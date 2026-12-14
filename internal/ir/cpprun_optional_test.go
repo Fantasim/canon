@@ -7,10 +7,10 @@ import (
 
 const (
 	cppRunOptional = "testdata/e2e/cpprun/optional_elems.txtar"
-	// optionalSheet is the sheet ob bakes and od's json emit writes, as the probe prints it.
+	// optionalSheet is the sheet ob bakes and od's bin emit writes, as the probe prints it.
 	optionalSheet = "ints=[1,none,3] words=[none,w] cells=[n4,none] counts={a=none,b=2} byMood={calm=none,angry=n5} moods=[none,angry] waits=[5000ms,none]"
 	// optionalData is the probe's argument loading od's data file, from the cases directory.
-	optionalData = "data:../od/out/sheet.json"
+	optionalData = "data:../od/out/sheet.cbin"
 	// optionalEmpty is a types file whose required lists and maps are empty.
 	optionalEmpty = `"ints": [], "words": [], "cells": [], "counts": {}, "byMood": {}`
 )

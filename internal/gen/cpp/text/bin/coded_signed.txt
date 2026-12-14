@@ -1,0 +1,2 @@
+int64_t x%[1]d = 0;
+if (!c.Int(%[2]s, %[3]s, %[4]s, x%[1]d)) return false;

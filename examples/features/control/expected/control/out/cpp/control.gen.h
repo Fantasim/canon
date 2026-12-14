@@ -9,8 +9,6 @@
 #include <utility>
 #include <variant>
 
-#include <nlohmann/json_fwd.hpp>
-
 #include "canon_runtime.h"
 
 namespace features::control {
@@ -30,7 +28,6 @@ std::string_view ToWire(Tone v);
 bool IsRetired(Tone v);
 std::optional<Tone> ToneFromWire(std::string_view wire);
 
-/// nlohmann/json would write the position: write ToWire(v), read ToneFromWire(s).
 template <typename J> void to_json(J&, Tone) = delete;
 template <typename J> void from_json(const J&, Tone&) = delete;
 
@@ -77,7 +74,6 @@ std::string_view ToWire(LootKind v);
 bool IsRetired(LootKind v);
 std::optional<LootKind> LootKindFromWire(std::string_view wire);
 
-/// nlohmann/json would write the position: write ToWire(v), read LootKindFromWire(s).
 template <typename J> void to_json(J&, LootKind) = delete;
 template <typename J> void from_json(const J&, LootKind&) = delete;
 
@@ -90,11 +86,6 @@ class Chest;
 namespace detail {
 struct ControlAccess;
 struct ControlMake;
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Loot& out);
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, LootCoin& out);
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, LootGem& out);
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, LootKey& out);
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Chest& out);
 
 // Translated from features/control/control.canon (Chest.bonus). The method and the
 // conformance test both call it, so the test checks the code that runs.
@@ -123,7 +114,6 @@ public:
 private:
     friend struct detail::ControlAccess;
     friend struct detail::ControlMake;
-    friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, LootCoin&);
 
     int64_t amount_ = 0;
 };
@@ -137,7 +127,6 @@ public:
 private:
     friend struct detail::ControlAccess;
     friend struct detail::ControlMake;
-    friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, LootGem&);
 
     int64_t carats_ = 0;
 };
@@ -151,7 +140,6 @@ public:
 private:
     friend struct detail::ControlAccess;
     friend struct detail::ControlMake;
-    friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, LootKey&);
 
     int64_t door_ = 0;
 };
@@ -167,7 +155,6 @@ public:
 private:
     friend struct detail::ControlAccess;
     friend struct detail::ControlMake;
-    friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Loot&);
 
     std::variant<LootCoin, LootGem, LootKey> value_;
 };
@@ -191,7 +178,6 @@ public:
 private:
     friend struct detail::ControlAccess;
     friend struct detail::ControlMake;
-    friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Chest&);
 
     Loot loot_;
     int64_t level_ = 0;

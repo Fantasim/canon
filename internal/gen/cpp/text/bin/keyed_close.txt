@@ -1,0 +1,1 @@
+%[2]s = canon::KeyedList<%[3]s, %[4]s>::FromRows(std::move(r%[1]d), std::move(k%[1]d));

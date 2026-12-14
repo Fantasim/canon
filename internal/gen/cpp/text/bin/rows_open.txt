@@ -1,0 +1,17 @@
+static bool %[1]s(const canon::bin::Head& h, %[2]s& out, canon::bin::Refusal& r) {
+%[7]s    const bool whole = (h.size - h.headSize) / (4 + %[3]s) >= h.rows;
+    if (whole) out.rows_.reserve(h.rows);
+    for (uint32_t ch = 0; ch < h.chunks; ++ch) {
+        canon::bin::Chunk k;
+        if (!canon::bin::ReadChunk(h, ch, k, r)) return false;
+        if (!whole) {
+            out.rows_.clear();
+            out.rows_.reserve(k.count);
+        }
+        for (uint32_t j = 0; j < k.count; ++j) {
+            const uint32_t i = static_cast<uint32_t>(k.first) + j;
+            canon::bin::Cursor c = k.Row(j, r);
+            [[maybe_unused]] const uint64_t start = c.Offset();
+            auto& row = out.rows_.emplace_back(%[4]s);
+            if (!c.Enter() || !%[5]s(c, %[6]s)) return false;
+            if (!c.AtEnd()) return canon::bin::Fail(r, c.Offset(), canon::bin::text::kRowLength, std::to_string(i));

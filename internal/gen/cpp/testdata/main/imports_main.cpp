@@ -1,5 +1,5 @@
 // Drives two packages, demo.app holding the types of demo.base (CODEGEN.md §2.8): argv[1]
-// holds orders.json. Prints one line per failing check.
+// holds orders.cbin. Prints one line per failing check.
 #include "demo/app/out/app.gen.h"
 
 #include <cstdio>
@@ -25,7 +25,7 @@ int main(int argc, char** argv) {
     Check(demo::app::conformance::RunAppConformance() == 0, "RunAppConformance() == 0");
     Check(demo::app::Warm(Color::red) && !demo::app::Warm(Color::green), "a foreign enum parameter");
     std::string error;
-    std::shared_ptr<const demo::app::Orders> orders = demo::app::Orders::Load(std::string(argv[1]) + "/orders.json", error);
+    std::shared_ptr<const demo::app::Orders> orders = demo::app::Orders::Load(std::string(argv[1]) + "/orders.cbin", error);
     Check(orders != nullptr, "Orders::Load: " + error);
     if (orders == nullptr) return failures;
     const demo::app::Order* o1 = orders->Find("o1");

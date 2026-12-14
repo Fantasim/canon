@@ -47,6 +47,61 @@ func TestCppNamePlanMatchesGeneratedCpp(t *testing.T) {
 	}, golden.Expected(planFile))
 }
 
+// TestCppDataPlanMatchesGeneratedCpp is decision 37 and CODEGEN.md §7.6, §7.9 over every case of the package's testdata that builds clean: the plan of a data-mode emit holds exactly the names its binary readers declare in detail, its access struct, its read states and its containers: the head slots, the helpers, the read states, the row bounds, Open<V>, Load<V> and Read<T>.
+func TestCppDataPlanMatchesGeneratedCpp(t *testing.T) {
+	n := 0
+	eachCppEmit(t, func(t *testing.T, _ golden.Case, p *ir.Package, e *ir.Emit, files []ir.File) {
+		t.Helper()
+		if e.Mode != ir.ModeData {
+			return
+		}
+		n++
+		pl := ir.PlanCppNames(p, e)
+		got, want := scanCpp(e, files).names, cppPlanned(p, pl)
+		want = optReadUnwritten(want, got)
+		want[optReadDetail] = withoutNames(want[optReadDetail], unscannedDetail(p, pl, want[optReadDetail]))
+		scopes := []string{optReadDetail, pl.AccessName()}
+		for sc := range want { //canon:unordered sorted below
+			if strings.HasSuffix(sc, ir.CppReadState) {
+				scopes = append(scopes, sc)
+			}
+		}
+		for _, v := range p.Values {
+			if ir.IsContainer(v) {
+				scopes = append(scopes, pl.ContainerName(v))
+			}
+		}
+		for _, sc := range slices.Sorted(slices.Values(scopes)) {
+			sameNames(t, p.Name+" "+sc, got[sc], want[sc])
+		}
+	})
+	if n == 0 {
+		t.Error("no case writes a data-mode emit")
+	}
+}
+
+// unscannedDetail are the names of detail, among planned, no scan of a case's files meets: the input namespace, which the scan takes for a scope, and, in a case that gives its load.defines tables no value, the tables and their lookup.
+func unscannedDetail(p *ir.Package, pl *ir.CppNamePlan, planned map[string]bool) []string {
+	out := []string{pl.Inputs().Namespace}
+	for n := range planned { //canon:unordered a set
+		if len(p.Defines) == 0 && (n == "DefineAt" || strings.HasSuffix(n, "Defines")) {
+			out = append(out, n)
+		}
+	}
+	return out
+}
+
+// scanCpp are the names the header, source and conformance files of e declare, by scope.
+func scanCpp(e *ir.Emit, files []ir.File) *cppScan {
+	scan := newCppScan(e.Namespace)
+	for _, f := range files {
+		if strings.HasSuffix(f.Path, cppSourceSuffix) || strings.HasSuffix(f.Path, headerSuffix) && !strings.HasPrefix(path.Base(f.Path), cppRuntimePrefix) {
+			scan.file(string(f.Content))
+		}
+	}
+	return scan
+}
+
 // compareCpp checks that gen/cpp generates the package and that its files declare, scope by scope (the namespace, detail, conformance, each class, struct and enum), exactly the plan's names.
 func compareCpp(t *testing.T, p *ir.Package, e *ir.Emit, pl *ir.CppNamePlan) {
 	t.Helper()
@@ -54,13 +109,8 @@ func compareCpp(t *testing.T, p *ir.Package, e *ir.Emit, pl *ir.CppNamePlan) {
 	if err != nil || len(pl.Problems()) > 0 {
 		t.Fatalf("%s: gen/cpp says %v, the plan %+v", p.Name, err, pl.Problems())
 	}
-	scan := newCppScan(e.Namespace)
-	for _, f := range files {
-		if strings.HasSuffix(f.Path, cppSourceSuffix) || strings.HasSuffix(f.Path, headerSuffix) && !strings.HasPrefix(path.Base(f.Path), cppRuntimePrefix) {
-			scan.file(string(f.Content))
-		}
-	}
-	want := optReadWithoutPending(cppPlanned(p, pl), scan.names, p, pl)
+	scan := scanCpp(e, files)
+	want := optReadUnwritten(cppPlanned(p, pl), scan.names)
 	for _, class := range cppOpenClasses(p, e, pl) {
 		want[class] = withoutNames(want[class], []string{class})
 	}

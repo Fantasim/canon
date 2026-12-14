@@ -1,0 +1,2 @@
+std::vector<std::string> kw%[1]d;
+kw%[1]d.reserve(%[2]s);

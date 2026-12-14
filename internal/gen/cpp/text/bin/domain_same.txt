@@ -1,0 +1,2 @@
+if (dbad%[1]d != 0) return canon::bin::Fail(c.Failure(), dbad%[1]d, %[2]s, %[3]s);
+if (!dsame%[1]d) return canon::bin::Fail(c.Failure(), dat%[1]d, %[4]s, %[3]s);

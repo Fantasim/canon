@@ -1,0 +1,8 @@
+template <std::size_t N>
+bool DefineAt(const std::array<std::pair<std::string_view, int64_t>, N>& defines, const std::string& name, int64_t& out) {
+    const auto it = std::lower_bound(defines.begin(), defines.end(), std::string_view(name),
+                                     [](const std::pair<std::string_view, int64_t>& e, std::string_view n) { return e.first < n; });
+    if (it == defines.end() || it->first != name) return false;
+    out = it->second;
+    return true;
+}

@@ -41,6 +41,7 @@ const (
 	rangeRunBinExt     = ".cbin"
 	rangeRunSkip       = "skip"
 	rangeRunTSData     = "ts-data"
+	rangeRunCppData    = "cpp-data"
 	rangeRunEmitBin    = "app/out/app/"
 	// rangeRunLoader loads value.json as lib's Probe and writes the value `load` gives as a data file, JSON and binary.
 	rangeRunLoader     = "package loader\n\nimport lib { Probe }\n\n/// The probe under test.\nlet value: Probe = load(\"value.json\")\n\nemit json { out: \"out/\" }\nemit bin { out: \"out/\" }\n"
@@ -91,7 +92,7 @@ var rangeRunFirstAt = strings.NewReplacer("first at $.", "first at ", "first at 
 // The readers each target prints, by name; a name is followed by / and the compiler that built it, in C++ and TypeScript.
 var (
 	rangeRunGoReaders  = []string{"go-types", "go-data", "go-file"}
-	rangeRunCppReaders = []string{"cpp-parse", "cpp-decode", "cpp-data", "cpp-file"}
+	rangeRunCppReaders = []string{"cpp-parse", "cpp-decode", rangeRunCppData, "cpp-file"}
 	rangeRunTSReaders  = []string{"ts-parse", "ts-decode", rangeRunTSData, "ts-file"}
 )
 
@@ -297,7 +298,7 @@ func rangeRunFiles(t *testing.T, dir, schema string, cases []rangeRunCase) []str
 	return args
 }
 
-// rangeRunWriteBin writes bin as the .cbin twin of the case at path, the file the binary data readers read (BINARY.md §1); a case with none has no twin, and a reader of it says `skip`. The Go and C++ data readers read the .data twin until their binary readers land; they switch to this twin by reading path + ".cbin" for path + ".data" in probe_go.txt and probe_cpp.txt, and by printing `skip` for a case with no twin, as probe_ts.txt does.
+// rangeRunWriteBin writes bin as the .cbin twin of the case at path, the file the binary data readers read (BINARY.md §1); a case with none has no twin, and a reader of it says `skip`. The C++ and TypeScript data readers read this twin; the Go data reader reads the .data twin until its binary reader lands, and switches by reading path + ".cbin" for path + ".data" in probe_go.txt and printing `skip` for a case with no twin.
 func rangeRunWriteBin(t *testing.T, path string, bin []byte) {
 	t.Helper()
 	if bin == nil {
@@ -386,7 +387,13 @@ func rangeRunCpp(t *testing.T, gen string, files []string) map[string]rangeRunRe
 		out = append(out, refRunOutput(t, gen, tag, exec.Command(bin, files...))...)
 		tags = append(tags, tag)
 	}
-	return rangeRunReaders(t, out, rangeRunCppReaders, tags)
+	readers := rangeRunReaders(t, out, rangeRunCppReaders, tags)
+	for _, tag := range tags {
+		if all := readers[rangeRunCppData+rangeRunReaderSep+tag]; !slices.ContainsFunc(all, func(v string) bool { return v != rangeRunSkip }) {
+			t.Errorf("%s read no .cbin", rangeRunCppData)
+		}
+	}
+	return readers
 }
 
 // rangeRunTS compiles lib.ts and app.ts with each compiler found and runs the TypeScript probe on them with node; without one it skips, or fails where TypeScript is required.

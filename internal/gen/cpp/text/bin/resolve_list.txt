@@ -1,0 +1,1 @@
+for (const auto& k : %[1]s) %[2]s.push_back(%[3]s);

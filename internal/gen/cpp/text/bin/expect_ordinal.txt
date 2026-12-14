@@ -1,0 +1,1 @@
+%[1]s.keys = canon::bin::KeyForm::ordinal; %[1]s.ordinals = %[2]d;

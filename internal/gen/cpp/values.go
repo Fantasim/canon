@@ -30,6 +30,16 @@ var (
 	bakedRowsAccessText string
 	//go:embed text/find_by_def.txt
 	findByDefText string
+	//go:embed text/bin/coded_get.txt
+	binCodedGetText string
+	//go:embed text/bin/row_of.txt
+	binRowOfText string
+	//go:embed text/bin/rows_member.txt
+	binRowsMemberText string
+	//go:embed text/bin/open_decl.txt
+	openDeclText string
+	//go:embed text/bin/foreign_open_decl.txt
+	foreignOpenDeclText string
 )
 
 // detailDecls: package fn prototypes when a pure fn calls one (log-2026-09-24), then §2.7 step 4, the key reads' helpers declared before the pure functions calling them.
@@ -55,8 +65,8 @@ func (g *gen) detailDecls() {
 	g.h.textf(0, accessDeclsText, g.pl.AccessName(), g.pl.MakeStruct(g.p.Name))
 	g.noDefaultsDecl()
 	for _, c := range g.declared() {
-		if g.baked() {
-			break // nothing is decoded (CODEGEN.md §2.2)
+		if !g.types() {
+			break // nothing is decoded from JSON (CODEGEN.md §2.2)
 		}
 		if c.dependent != nil {
 			g.dependentDecodeDecl(c.dependent)
@@ -109,6 +119,7 @@ type containerSpec struct {
 	name, elem, key, keyName, wireKey, render, id string
 	stable                                        []*ir.Field
 	code                                          *ir.Field
+	codeSet                                       *ir.IDSet
 }
 
 func (g *gen) containerSpec(v *ir.Value) containerSpec {
@@ -171,24 +182,13 @@ func (g *gen) container(v *ir.Value) {
 	g.h.printf(moveOnlyText, s.name)
 	if !v.Reload && !g.baked() {
 		g.fail(sc.add(ir.CppLoad, v.Name))
+		g.fail(sc.add(ir.CppOpen, v.Name))
 		g.h.linef(1, loadDeclFormat, s.name)
+		g.h.textf(1, openDeclText, s.name)
 	}
 	g.h.textf(1, g.form(rowsAccessText, bakedRowsAccessText), s.elem)
-	rec, ok := v.Type.Elem.Named.(*ir.Record)
-	switch {
-	case ok && g.baked() && v.Type.Kind == types.Table && s.code != nil:
-		g.fail(sc.add(ir.GoGet, v.Name))
-		g.codedGet(s)
-	case ok && g.baked() && v.Type.Kind == types.Table:
-		g.fail(sc.add(ir.GoGet, v.Name))
-		g.h.linef(1, getFormat, s.elem, g.pl.IDName(rec))
-	}
-	g.h.linef(1, findDocFormat, s.keyName)
-	if s.code != nil && !g.baked() {
-		g.codedFind(s, findName, verbatim(s.keyName), cppStringView, g.pl.EnumHelpers(s.id).FromWire)
-	} else {
-		g.h.linef(1, g.form(findFormat, bakedFindFormat), s.elem, lookupType(s.key), verbatim(s.keyName))
-	}
+	g.containerGet(sc, v, s)
+	g.containerFind(v, s)
 	for _, f := range s.stable {
 		g.findBy(sc, s, f)
 	}
@@ -201,7 +201,36 @@ func (g *gen) container(v *ir.Value) {
 	g.h.blank()
 }
 
-// form is the format a baked container uses where a loaded one uses keyed (CODEGEN.md §5.9, DECISIONS 432).
+// containerGet is a container's Get: a baked table's by its id, a coded table's by its id through rowOf_ (CODEGEN.md §5.3, §5.9).
+func (g *gen) containerGet(sc *scope, v *ir.Value, s containerSpec) {
+	rec, ok := v.Type.Elem.Named.(*ir.Record)
+	switch {
+	case ok && g.baked() && v.Type.Kind == types.Table && s.code != nil:
+		g.fail(sc.add(ir.GoGet, v.Name))
+		g.codedGet(s)
+	case ok && g.baked() && v.Type.Kind == types.Table:
+		g.fail(sc.add(ir.GoGet, v.Name))
+		g.h.linef(1, getFormat, s.elem, g.pl.IDName(rec))
+	case ok && s.code != nil:
+		g.fail(sc.add(ir.GoGet, v.Name))
+		g.h.textf(1, binCodedGetText, s.elem, s.id, detailPrefix+g.pl.EnumHelpers(s.id).Ordinal)
+	}
+}
+
+// containerFind is a container's Find by its key: a coded table's through its id, a baked one's over its rows, a loaded one's over order_ (CODEGEN.md §5.9).
+func (g *gen) containerFind(v *ir.Value, s containerSpec) {
+	g.h.linef(1, findDocFormat, s.keyName)
+	switch {
+	case s.code != nil && !g.baked():
+		g.codedFind(s, findName, verbatim(s.keyName), cppStringView, g.pl.EnumHelpers(s.id).FromWire)
+	case g.baked():
+		g.h.linef(1, bakedFindFormat, s.elem, lookupType(s.key), verbatim(s.keyName))
+	default:
+		g.binFindDecl(v, s)
+	}
+}
+
+// form is the format a baked container uses where a loaded one uses its own (CODEGEN.md §5.9, DECISIONS 432).
 func (g *gen) form(keyed, baked string) string {
 	if g.baked() {
 		return baked
@@ -209,13 +238,17 @@ func (g *gen) form(keyed, baked string) string {
 	return keyed
 }
 
-// rowsMembers are a container's private members: its rows, a baked one's alone; a loaded one's rows with their keys and index, and a @stable field's keys and index.
+// rowsMembers are a container's private members: its rows, a baked one's alone; a loaded one's rows, never moved once read, the head's order, a coded table's row of each id position, and a @stable field's keys and index (CODEGEN.md §5.9; ADR-0028 §6.7, §6.8).
 func (g *gen) rowsMembers(s containerSpec) {
 	if g.baked() {
 		g.h.linef(1, bakedRowsFormat, s.elem)
 		return
 	}
-	g.h.linef(1, rowsMemberFormat, s.key, s.elem)
+	g.h.textf(1, binRowsMemberText, s.elem)
+	g.h.linef(1, vectorDeclFormat, cppUint32, ir.CppOrderMember)
+	if s.code != nil {
+		g.h.textf(1, binRowOfText, len(s.codeSet.Codes))
+	}
 	for _, f := range s.indexed() {
 		fb := g.pl.FindBy(f)
 		g.h.linef(1, vectorDeclFormat, g.storage(f.Type), fb.Keys)
@@ -265,7 +298,7 @@ func (g *gen) snapshot() {
 	var files []string
 	for _, v := range g.values {
 		if v.Reload {
-			files = append(files, dataFile(v))
+			files = append(files, binFile(v))
 		}
 	}
 	g.h.printf(snapshotDocText, g.p.Name)
@@ -319,6 +352,7 @@ func (g *gen) foreignLoaderDecls() {
 	for _, v := range g.values {
 		if name := g.pl.ForeignLoader(v); name != "" {
 			g.h.linef(0, foreignLoadDeclFormat, g.valueClass(v), name)
+			g.h.textf(0, foreignOpenDeclText, g.valueClass(v), g.pl.OpenName(v))
 			wrote = true
 		}
 	}

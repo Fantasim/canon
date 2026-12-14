@@ -1,0 +1,1 @@
+inline constexpr std::size_t %s = (std::max)({%s});

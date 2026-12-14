@@ -7,346 +7,339 @@
 #include <memory>
 #include <optional>
 #include <string>
-#include <string_view>
 #include <utility>
 #include <vector>
 
-#include "canon_runtime_json.h"
+#include "canon_runtime_bin.h"
 
 namespace game::world {
 
 namespace detail {
 
+struct Game_Core_MarkerReadState {
+    uint64_t area = 0;
+    unsigned char ba[1] = {};
+};
+
+struct ZoneReadState {
+    std::vector<std::array<uint64_t, 3>> deps;
+};
+
 namespace {
-[[maybe_unused]] bool Read_Game_Core_LevelRange(const nlohmann::json& v, canon::json::Decoder& dec, ::game::core::LevelRange& out);
-[[maybe_unused]] bool Read_Game_Core_Reward(const nlohmann::json& v, canon::json::Decoder& dec, ::game::core::Reward& out);
-[[maybe_unused]] bool Read_Game_Core_RewardCoins(const nlohmann::json& v, canon::json::Decoder& dec, ::game::core::RewardCoins& out);
-[[maybe_unused]] bool Read_Game_Core_Param(const nlohmann::json& v, std::string_view key, ::game::tone::Tone disc, canon::json::Decoder& dec, ::game::core::Param& out);
-[[maybe_unused]] bool Read_Game_Core_Marker(const nlohmann::json& v, canon::json::Decoder& dec, ::game::core::Marker& out);
-[[maybe_unused]] bool Read_Game_Core_StatBonus(const nlohmann::json& v, canon::json::Decoder& dec, ::game::core::StatBonus& out);
-[[maybe_unused]] bool Read_Game_Core_Kit(const nlohmann::json& v, canon::json::Decoder& dec, ::game::core::Kit& out);
-[[maybe_unused]] bool Read_Game_Core_Item(const nlohmann::json& v, canon::json::Decoder& dec, ::game::core::Item& out);
-[[maybe_unused]] bool Read_Game_Core_Bell(const nlohmann::json& v, canon::json::Decoder& dec, ::game::core::Bell& out);
-[[maybe_unused]] bool Read_Game_Tone_Chime(const nlohmann::json& v, canon::json::Decoder& dec, ::game::tone::Chime& out);
-[[maybe_unused]] bool Read_Game_Core_Gear(const nlohmann::json& v, canon::json::Decoder& dec, ::game::core::Gear& out);
+template <class K>
+bool KeysDistinct(const std::vector<K>& keys, const std::vector<uint64_t>& starts, canon::bin::Refusal& r) {
+    std::vector<uint32_t> idx(keys.size());
+    for (uint32_t i = 0; i < idx.size(); ++i) idx[i] = i;
+    std::stable_sort(idx.begin(), idx.end(), [&keys](uint32_t a, uint32_t b) { return keys[a] < keys[b]; });
+    std::size_t first = keys.size();
+    for (std::size_t i = 1; i < idx.size(); ++i) {
+        if (!(keys[idx[i - 1]] < keys[idx[i]]) && idx[i] < first) first = idx[i];
+    }
+    if (first == keys.size()) return !r.Failed();
+    r = canon::bin::Refusal{};
+    return canon::bin::Fail(r, starts[first], canon::bin::text::kKeyRepeat);
+}
 }  // namespace
 
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Zone& out) {
-    if (!canon::json::detail::Keys(v, dec, {"$band", "$id", "$retired", "bell", "byName", "gear", "kit", "levels", "markers", "param", "reward", "stat0", "stat1", "tone", "trail", "value0", "value1"})) return false;
-    if (const nlohmann::json* x1 = dec.Required(v, "levels")) {
-        dec.Push("levels");
-        Read_Game_Core_LevelRange((*x1), dec, out.levels_);
-        dec.Pop();
-    }
-    if (const nlohmann::json* x1 = dec.Required(v, "trail")) {
-        if (!(*x1).is_array()) {
-            dec.Fail("trail", "expected an array");
-        } else {
-            for (size_t i2 = 0; i2 < (*x1).size(); ++i2) {
-                ::game::core::LevelRange e2;
-                dec.Push("trail[" + std::to_string(i2) + "]");
-                Read_Game_Core_LevelRange((*x1)[i2], dec, e2);
-                dec.Pop();
-                out.trail_.push_back(std::move(e2));
-            }
-        }
-    }
-    if (const nlohmann::json* x1 = dec.Required(v, "byName")) {
-        dec.Push("byName");
-        std::vector<canon::json::detail::MapEntry> mm2;
-        if (canon::json::detail::Members((*x1), dec, mm2)) {
-            std::vector<canon::FlatMap<std::string, ::game::core::LevelRange>::Entry> me2;
-            for (size_t mi2 = 0; mi2 < mm2.size(); ++mi2) {
-                std::string mk2;
-                ::game::core::LevelRange mv2;
-                const nlohmann::json mj2(*mm2[mi2].key);
-                dec.AsString(mj2, *mm2[mi2].key, mk2);
-                dec.Push(*mm2[mi2].key);
-                Read_Game_Core_LevelRange((*mm2[mi2].value), dec, mv2);
-                dec.Pop();
-                me2.emplace_back(std::move(mk2), std::move(mv2));
-            }
-            out.byName_ = canon::FlatMap<std::string, ::game::core::LevelRange>::FromEntries(std::move(me2));
-        }
-        dec.Pop();
-    }
-    if (const nlohmann::json* x1 = dec.Required(v, "reward")) {
-        dec.Push("reward");
-        Read_Game_Core_Reward((*x1), dec, out.reward_);
-        dec.Pop();
-    }
-    dec.Enum(v, "tone", &::game::tone::ToneFromWire, out.tone_);
-    if (const nlohmann::json* x1 = dec.Required(v, "param")) {
-        Read_Game_Core_Param((*x1), "param", out.GetTone(), dec, out.param_);
-    }
-    if (const nlohmann::json* x1 = dec.Required(v, "markers")) {
-        dec.Push("markers");
-        std::vector<canon::json::detail::TableEntry> tab2;
-        if (canon::json::detail::Table((*x1), dec, tab2)) {
-            std::vector<MarkerRow> tv2(tab2.size());
-            std::vector<std::string> tk2;
-            for (size_t ti2 = 0; ti2 < tab2.size(); ++ti2) {
-                dec.Push(*tab2[ti2].key);
-                Read_Game_Core_Marker(*tab2[ti2].row, dec, tv2[ti2]);
-                dec.Pop();
-                tv2[ti2].id_ = *tab2[ti2].key;
-                tv2[ti2].retired_ = tab2[ti2].retired;
-                tk2.push_back(*tab2[ti2].key);
-            }
-            out.markers_ = canon::KeyedList<std::string, MarkerRow>::FromRows(std::move(tv2), std::move(tk2));
-        }
-        dec.Pop();
-    }
-    {
-        constexpr const char* w0[] = {"stat0", "stat1"};
-        constexpr const char* w1[] = {"value0", "value1"};
-        bool empty = false;
-        for (size_t s = 0; s < 2; ++s) {
-            if (!canon::json::detail::Slot(v, dec, w0[s], w1[s], empty)) continue;
-            std::string e_stat_;
-            int64_t e_value_ = 0;
-            if (const nlohmann::json* x3 = dec.Required(v, w0[s])) {
-                dec.AsString((*x3), w0[s], e_stat_);
-            }
-            dec.Int(v, w1[s], e_value_);
-            if (::game::core::AllKinds().Find(e_stat_) == nullptr) return dec.Fail(w0[s], "no entry " + std::string(e_stat_)), false;
-            out.bonuses_.push_back(::game::core::detail::CoreMake::StatBonus(std::move(e_stat_), std::move(e_value_)));
-        }
-    }
-    if (const nlohmann::json* x1 = dec.Required(v, "kit")) {
-        dec.Push("kit");
-        Read_Game_Core_Kit((*x1), dec, out.kit_);
-        dec.Pop();
-    }
-    if (const nlohmann::json* x1 = dec.Required(v, "bell")) {
-        dec.Push("bell");
-        Read_Game_Core_Bell((*x1), dec, out.bell_);
-        dec.Pop();
-    }
-    if (const nlohmann::json* x1 = dec.Required(v, "gear")) {
-        dec.Push("gear");
-        Read_Game_Core_Gear((*x1), dec, out.gear_);
-        dec.Pop();
-    }
-    if (const nlohmann::json* x1 = dec.Required(v, "$band")) {
-        dec.Push("$band");
-        Read_Game_Core_LevelRange((*x1), dec, out.band_);
-        dec.Pop();
-    }
-    return dec.Ok();
-}
-
 namespace {
+[[maybe_unused]] bool Read_Game_Core_LevelRange(canon::bin::Cursor& c, ::game::core::LevelRange& out);
+[[maybe_unused]] bool Read_Game_Core_Reward(canon::bin::Cursor& c, ::game::core::Reward& out);
+[[maybe_unused]] bool Read_Game_Core_RewardCoins(canon::bin::Cursor& c, ::game::core::RewardCoins& out);
+[[maybe_unused]] bool Read_Game_Core_Marker(canon::bin::Cursor& c, ::game::core::Marker& out);
+[[maybe_unused]] bool Read_Game_Core_StatBonus(canon::bin::Cursor& c, ::game::core::StatBonus& out);
+[[maybe_unused]] bool Read_Game_Core_Kit(canon::bin::Cursor& c, ::game::core::Kit& out);
+[[maybe_unused]] bool Read_Game_Core_Item(canon::bin::Cursor& c, ::game::core::Item& out);
+[[maybe_unused]] bool Read_Game_Core_Bell(canon::bin::Cursor& c, ::game::core::Bell& out);
+[[maybe_unused]] bool Read_Game_Tone_Chime(canon::bin::Cursor& c, ::game::tone::Chime& out);
+[[maybe_unused]] bool Read_Game_Core_Gear(canon::bin::Cursor& c, ::game::core::Gear& out);
 
-bool Read_Game_Core_LevelRange(const nlohmann::json& v, canon::json::Decoder& dec, ::game::core::LevelRange& out) {
-    if (!canon::json::detail::Keys(v, dec, {"$id", "$retired", "$width", "labels", "max", "min", "status", "tone"})) return false;
+bool Read_Game_Core_LevelRange(canon::bin::Cursor& c, ::game::core::LevelRange& out) {
     int64_t min_ = 0;
     int64_t max_ = 0;
     std::vector<std::string> labels_;
     ::game::tone::Tone tone_{};
     ::game::core::StatusId status_{};
     int64_t width_ = 0;
-    dec.Int(v, "min", min_);
-    dec.Int(v, "max", max_);
-    if (const nlohmann::json* x1 = dec.Required(v, "labels")) {
-        if (!(*x1).is_array()) {
-            dec.Fail("labels", "expected an array");
-        } else {
-            for (size_t i2 = 0; i2 < (*x1).size(); ++i2) {
-                if ((*x1)[i2].is_null()) return dec.Fail("labels[" + std::to_string(i2) + "]", "null"), false;
-                std::string e2;
-                dec.AsString((*x1)[i2], "labels[" + std::to_string(i2) + "]", e2);
-                labels_.push_back(std::move(e2));
+    {
+        if (!c.Enter()) return false;
+        int64_t x1 = 0;
+        if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x1)) return false;
+        min_ = static_cast<int64_t>(x1);
+        c.Leave();
+    }
+    {
+        if (!c.Enter()) return false;
+        int64_t x1 = 0;
+        if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x1)) return false;
+        max_ = static_cast<int64_t>(x1);
+        c.Leave();
+    }
+    {
+        if (!c.Enter()) return false;
+        std::size_t n1 = 0;
+        if (!c.Count(1, n1)) return false;
+        labels_.reserve(n1);
+        for (std::size_t i1 = 0; i1 < n1; ++i1) {
+            auto& e1 = labels_.emplace_back();
+            {
+                if (!c.Enter()) return false;
+                if (!c.Str(e1)) return false;
+                c.Leave();
             }
         }
+        c.Leave();
     }
-    dec.Enum(v, "tone", &::game::tone::ToneFromWire, tone_);
-    if (const nlohmann::json* x1 = dec.Required(v, "status")) {
-        if (std::string k2; dec.AsString((*x1), "status", k2)) {
-            if (const auto entry = ::game::core::StatusIdFromWire(k2)) status_ = *entry; else dec.Fail("status", "no entry " + k2);
-        }
+    {
+        if (!c.Enter()) return false;
+        std::size_t o1 = 0;
+        if (!c.Ordinal(2, canon::bin::text::kMember, "game.tone.Tone", o1)) return false;
+        tone_ = ::game::tone::kToneMembers[o1];
+        c.Leave();
     }
-    dec.Int(v, "$width", width_);
-    if (!dec.Ok()) return false;
+    {
+        if (!c.Enter()) return false;
+        const uint64_t at1 = c.Offset();
+        std::string k1;
+        if (!c.Str(k1)) return false;
+        const auto y1 = ::game::core::StatusIdFromWire(k1);
+        if (!y1) return canon::bin::Fail(c.Failure(), at1, "{file}: byte {offset}: {site}: unknown value {key}; rebuild the data or regenerate the reader", "game.core.LevelRange.status", k1);
+        status_ = *y1;
+        c.Leave();
+    }
+    {
+        if (!c.Enter()) return false;
+        int64_t x1 = 0;
+        if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x1)) return false;
+        width_ = static_cast<int64_t>(x1);
+        c.Leave();
+    }
     out = ::game::core::detail::CoreMake::LevelRange(std::move(min_), std::move(max_), std::move(labels_), std::move(tone_), std::move(status_), std::move(width_));
     return true;
 }
 
-bool Read_Game_Core_Reward(const nlohmann::json& v, canon::json::Decoder& dec, ::game::core::Reward& out) {
-    if (!canon::json::detail::Keys(v, dec, {"kind"})) return false;
-    std::string tag;
-    if (!dec.String(v, "kind", tag)) return false;
-    if (tag == "coins") {
-        if (!canon::json::detail::Keys(v, dec, {"amount", "kind"})) return false;
+bool Read_Game_Core_Reward(canon::bin::Cursor& c, ::game::core::Reward& out) {
+    const uint64_t at0 = c.Offset();
+    std::size_t k = 0;
+    if (!c.Ordinal(2, canon::bin::text::kCase, "game.core.Reward", k)) return false;
+    if (k == 0) {
         int64_t amount_ = 0;
-        dec.Int(v, "amount", amount_);
-        if (!dec.Ok()) return false;
+        {
+            if (!c.Enter()) return false;
+            int64_t x1 = 0;
+            if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x1)) return false;
+            amount_ = static_cast<int64_t>(x1);
+            c.Leave();
+        }
         out = ::game::core::detail::CoreMake::Reward_Coins(std::move(amount_));
         return true;
-    } else if (tag == "nothing") {
-        out = ::game::core::detail::CoreMake::Reward_Nothing();
-    } else {
-        dec.Fail("kind", "unknown case " + tag);
     }
-    return dec.Ok();
+    if (k == 1) return out = ::game::core::detail::CoreMake::Reward_Nothing(), true;
+    return canon::bin::Fail(c.Failure(), at0, canon::bin::text::kCase, std::to_string(k), "game.core.Reward");
 }
 
-bool Read_Game_Core_RewardCoins(const nlohmann::json& v, canon::json::Decoder& dec, ::game::core::RewardCoins& out) {
-    if (!canon::json::detail::Keys(v, dec, {"amount", "kind"})) return false;
+bool Read_Game_Core_RewardCoins(canon::bin::Cursor& c, ::game::core::RewardCoins& out) {
     int64_t amount_ = 0;
-    dec.Int(v, "amount", amount_);
-    if (!dec.Ok()) return false;
+    {
+        if (!c.Enter()) return false;
+        int64_t x1 = 0;
+        if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x1)) return false;
+        amount_ = static_cast<int64_t>(x1);
+        c.Leave();
+    }
     out = ::game::core::detail::CoreMake::Case_Reward_Coins(std::move(amount_));
     return true;
 }
 
-bool Read_Game_Core_Param(const nlohmann::json& v, std::string_view key, ::game::tone::Tone disc, canon::json::Decoder& dec, ::game::core::Param& out) {
-    switch (disc) {
-    case ::game::tone::Tone::soft: {
-        std::string t2;
-        dec.AsString(v, key, t2);
-        out = ::game::core::detail::CoreMake::Param_Soft(std::move(t2));
-        return dec.Ok();
-    }
-    case ::game::tone::Tone::loud: {
-        int64_t t2{};
-        dec.AsInt(v, key, t2);
-        out = ::game::core::detail::CoreMake::Param_Loud(std::move(t2));
-        return dec.Ok();
-    }
-    default: break;
-    }
-    dec.Fail(key, "no branch for this value");
-    return false;
-}
-
-bool Read_Game_Core_Marker(const nlohmann::json& v, canon::json::Decoder& dec, ::game::core::Marker& out) {
-    if (!canon::json::detail::Keys(v, dec, {"$id", "$retired", "code", "next"})) return false;
+bool Read_Game_Core_Marker(canon::bin::Cursor& c, ::game::core::Marker& out) {
     std::string code_;
     std::unique_ptr<::game::core::Marker> next_;
-    dec.String(v, "code", code_);
-    if (const nlohmann::json* x1 = dec.Optional(v, "next")) {
-        auto& o1 = *(next_ = std::make_unique<::game::core::Marker>());
-        dec.Push("next");
-        Read_Game_Core_Marker((*x1), dec, o1);
-        dec.Pop();
+    Game_Core_MarkerReadState st;
+    st.area = c.Offset();
+    if (!c.Bits(1, st.ba)) return false;
+    {
+        if (!c.Enter()) return false;
+        if (!c.Str(code_)) return false;
+        c.Leave();
     }
-    if (!dec.Ok()) return false;
+    if (canon::bin::Bit(st.ba, 0)) {
+        next_ = std::make_unique<::game::core::Marker>();
+        {
+            if (!c.Enter()) return false;
+            if (!Read_Game_Core_Marker(c, (*next_))) return false;
+            c.Leave();
+        }
+    }
     out = ::game::core::detail::CoreMake::Marker(std::move(code_), std::move(next_));
     return true;
 }
 
-bool Read_Game_Core_StatBonus(const nlohmann::json& v, canon::json::Decoder& dec, ::game::core::StatBonus& out) {
-    if (!canon::json::detail::Keys(v, dec, {"stat", "value"})) return false;
+bool Read_Game_Core_StatBonus(canon::bin::Cursor& c, ::game::core::StatBonus& out) {
     std::string stat_;
     int64_t value_ = 0;
-    if (const nlohmann::json* x1 = dec.Required(v, "stat")) {
-        dec.AsString((*x1), "stat", stat_);
+    {
+        if (!c.Enter()) return false;
+        const uint64_t at1 = c.Offset();
+        if (!c.Str(stat_)) return false;
+        if (::game::core::AllKinds().Find(stat_) == nullptr) return canon::bin::Fail(c.Failure(), at1, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "game.core.StatBonus.stat", stat_);
+        c.Leave();
     }
-    dec.Int(v, "value", value_);
-    if (!dec.Ok()) return false;
-    if (::game::core::AllKinds().Find(stat_) == nullptr) return dec.Fail("stat", "no entry " + std::string(stat_)), false;
+    {
+        if (!c.Enter()) return false;
+        int64_t x1 = 0;
+        if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x1)) return false;
+        value_ = static_cast<int64_t>(x1);
+        c.Leave();
+    }
     out = ::game::core::detail::CoreMake::StatBonus(std::move(stat_), std::move(value_));
     return true;
 }
 
-bool Read_Game_Core_Kit(const nlohmann::json& v, canon::json::Decoder& dec, ::game::core::Kit& out) {
-    if (!canon::json::detail::Keys(v, dec, {"items"})) return false;
+bool Read_Game_Core_Kit(canon::bin::Cursor& c, ::game::core::Kit& out) {
     canon::KeyedList<std::string, ::game::core::Item> items_;
-    if (const nlohmann::json* x1 = dec.Required(v, "items")) {
-        dec.Push("items");
-        std::vector<canon::json::detail::TableEntry> tab2;
-        if (canon::json::detail::Table((*x1), dec, tab2)) {
-            std::vector<::game::core::Item> tv2(tab2.size());
-            std::vector<std::string> tk2;
-            for (size_t ti2 = 0; ti2 < tab2.size(); ++ti2) {
-                dec.Push(*tab2[ti2].key);
-                Read_Game_Core_Item(*tab2[ti2].row, dec, tv2[ti2]);
-                dec.Pop();
-                tv2[ti2] = ::game::core::detail::CoreMake::Entry_Item(std::move(tv2[ti2]), *tab2[ti2].key, tab2[ti2].retired);
-                tk2.push_back(*tab2[ti2].key);
-            }
-            items_ = canon::KeyedList<std::string, ::game::core::Item>::FromRows(std::move(tv2), std::move(tk2));
+    {
+        if (!c.Enter()) return false;
+        std::size_t n1 = 0;
+        if (!c.Count(1, n1)) return false;
+        std::vector<unsigned char> b1((n1 + 7) / 8);
+        if (!c.Bits(n1, b1.data())) return false;
+        std::vector<std::string> k1;
+        k1.reserve(n1);
+        std::vector<uint64_t> s1;
+        s1.reserve(n1);
+        for (std::size_t i1 = 0; i1 < n1; ++i1) {
+            s1.push_back(c.Offset());
+            std::string e1;
+            if (![&]() -> bool {
+                {
+                    if (!c.Enter()) return false;
+                    if (!c.Str(e1)) return false;
+                    c.Leave();
+                }
+                return true;
+            }()) return KeysDistinct(k1, s1, c.Failure());
+            k1.push_back(std::move(e1));
         }
-        dec.Pop();
+        if (!KeysDistinct(k1, s1, c.Failure())) return false;
+        std::vector<::game::core::Item> r1;
+        r1.reserve(n1);
+        for (std::size_t i1 = 0; i1 < n1; ++i1) {
+            auto& e1 = r1.emplace_back();
+            {
+                if (!c.Enter()) return false;
+                if (!Read_Game_Core_Item(c, e1)) return false;
+                c.Leave();
+            }
+            e1 = ::game::core::detail::CoreMake::Entry_Item(std::move(e1), k1[i1], canon::bin::Bit(b1.data(), i1));
+        }
+        items_ = canon::KeyedList<std::string, ::game::core::Item>::FromRows(std::move(r1), std::move(k1));
+        c.Leave();
     }
-    if (!dec.Ok()) return false;
     out = ::game::core::detail::CoreMake::Kit(std::move(items_));
     return true;
 }
 
-bool Read_Game_Core_Item(const nlohmann::json& v, canon::json::Decoder& dec, ::game::core::Item& out) {
-    if (!canon::json::detail::Keys(v, dec, {"$id", "$retired", "name"})) return false;
+bool Read_Game_Core_Item(canon::bin::Cursor& c, ::game::core::Item& out) {
     std::string name_;
-    dec.String(v, "name", name_);
-    if (!dec.Ok()) return false;
+    {
+        if (!c.Enter()) return false;
+        if (!c.Str(name_)) return false;
+        c.Leave();
+    }
     out = ::game::core::detail::CoreMake::Item(std::move(name_));
     return true;
 }
 
-bool Read_Game_Core_Bell(const nlohmann::json& v, canon::json::Decoder& dec, ::game::core::Bell& out) {
-    if (!canon::json::detail::Keys(v, dec, {"chimes"})) return false;
+bool Read_Game_Core_Bell(canon::bin::Cursor& c, ::game::core::Bell& out) {
     canon::KeyedList<std::string, ::game::core::ChimeRow> chimes_;
-    if (const nlohmann::json* x1 = dec.Required(v, "chimes")) {
-        dec.Push("chimes");
-        std::vector<canon::json::detail::TableEntry> tab2;
-        if (canon::json::detail::Table((*x1), dec, tab2)) {
-            std::vector<::game::core::ChimeRow> tv2(tab2.size());
-            std::vector<std::string> tk2;
-            for (size_t ti2 = 0; ti2 < tab2.size(); ++ti2) {
-                dec.Push(*tab2[ti2].key);
-                Read_Game_Tone_Chime(*tab2[ti2].row, dec, tv2[ti2]);
-                dec.Pop();
-                tv2[ti2] = ::game::core::detail::CoreMake::ChimeRow(std::move(static_cast<::game::tone::Chime&>(tv2[ti2])), *tab2[ti2].key, tab2[ti2].retired);
-                tk2.push_back(*tab2[ti2].key);
-            }
-            chimes_ = canon::KeyedList<std::string, ::game::core::ChimeRow>::FromRows(std::move(tv2), std::move(tk2));
+    {
+        if (!c.Enter()) return false;
+        std::size_t n1 = 0;
+        if (!c.Count(1, n1)) return false;
+        std::vector<unsigned char> b1((n1 + 7) / 8);
+        if (!c.Bits(n1, b1.data())) return false;
+        std::vector<std::string> k1;
+        k1.reserve(n1);
+        std::vector<uint64_t> s1;
+        s1.reserve(n1);
+        for (std::size_t i1 = 0; i1 < n1; ++i1) {
+            s1.push_back(c.Offset());
+            std::string e1;
+            if (![&]() -> bool {
+                {
+                    if (!c.Enter()) return false;
+                    if (!c.Str(e1)) return false;
+                    c.Leave();
+                }
+                return true;
+            }()) return KeysDistinct(k1, s1, c.Failure());
+            k1.push_back(std::move(e1));
         }
-        dec.Pop();
+        if (!KeysDistinct(k1, s1, c.Failure())) return false;
+        std::vector<::game::core::ChimeRow> r1;
+        r1.reserve(n1);
+        for (std::size_t i1 = 0; i1 < n1; ++i1) {
+            auto& e1 = r1.emplace_back();
+            {
+                if (!c.Enter()) return false;
+                if (!Read_Game_Tone_Chime(c, static_cast<::game::tone::Chime&>(e1))) return false;
+                c.Leave();
+            }
+            e1 = ::game::core::detail::CoreMake::ChimeRow(std::move(static_cast<::game::tone::Chime&>(e1)), k1[i1], canon::bin::Bit(b1.data(), i1));
+        }
+        chimes_ = canon::KeyedList<std::string, ::game::core::ChimeRow>::FromRows(std::move(r1), std::move(k1));
+        c.Leave();
     }
-    if (!dec.Ok()) return false;
     out = ::game::core::detail::CoreMake::Bell(std::move(chimes_));
     return true;
 }
 
-bool Read_Game_Tone_Chime(const nlohmann::json& v, canon::json::Decoder& dec, ::game::tone::Chime& out) {
-    if (!canon::json::detail::Keys(v, dec, {"$id", "$retired", "pitch"})) return false;
+bool Read_Game_Tone_Chime(canon::bin::Cursor& c, ::game::tone::Chime& out) {
     int64_t pitch_ = 0;
-    dec.Int(v, "pitch", pitch_);
-    if (!dec.Ok()) return false;
+    {
+        if (!c.Enter()) return false;
+        int64_t x1 = 0;
+        if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x1)) return false;
+        pitch_ = static_cast<int64_t>(x1);
+        c.Leave();
+    }
     out = ::game::tone::detail::ToneMake::Chime(std::move(pitch_));
     return true;
 }
 
-bool Read_Game_Core_Gear(const nlohmann::json& v, canon::json::Decoder& dec, ::game::core::Gear& out) {
-    if (!canon::json::detail::Keys(v, dec, {"$best", "$kindFor", "kind"})) return false;
+bool Read_Game_Core_Gear(canon::bin::Cursor& c, ::game::core::Gear& out) {
     std::string kind_;
     std::string best_;
     std::array<std::optional<std::string>, 2> kindFor_{};
-    if (const nlohmann::json* x1 = dec.Required(v, "kind")) {
-        dec.AsString((*x1), "kind", kind_);
+    {
+        if (!c.Enter()) return false;
+        const uint64_t at1 = c.Offset();
+        if (!c.Str(kind_)) return false;
+        if (::game::core::AllKinds().Find(kind_) == nullptr) return canon::bin::Fail(c.Failure(), at1, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "game.core.Gear.kind", kind_);
+        c.Leave();
     }
-    if (const nlohmann::json* x1 = dec.Required(v, "$best")) {
-        dec.AsString((*x1), "$best", best_);
+    {
+        if (!c.Enter()) return false;
+        const uint64_t at1 = c.Offset();
+        if (!c.Str(best_)) return false;
+        if (::game::core::AllKinds().Find(best_) == nullptr) return canon::bin::Fail(c.Failure(), at1, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "game.core.Gear.$best", best_);
+        c.Leave();
     }
-    if (const nlohmann::json* f0 = dec.Object(v, "$kindFor")) {
-        dec.Push("$kindFor");
-        constexpr const char* w0[] = {"soft", "loud"};
-        canon::json::detail::Keys((*f0), dec, {"loud", "soft"});
-        for (size_t a0 = 0; a0 < 2; ++a0) {
-            if (const nlohmann::json* x3 = canon::json::detail::Cell((*f0), dec, w0[a0], true)) {
-                auto& o3 = kindFor_[a0].emplace();
-                dec.AsString((*x3), w0[a0], o3);
+    {
+        if (!c.Enter()) return false;
+        std::vector<unsigned char> b1((2 + 7) / 8);
+        if (!c.Bits(2, b1.data())) return false;
+        for (std::size_t i1 = 0; i1 < 2; ++i1) {
+            if (!canon::bin::Bit(b1.data(), i1)) continue;
+            kindFor_[i1].emplace();
+            {
+                if (!c.Enter()) return false;
+                const uint64_t at2 = c.Offset();
+                if (!c.Str((*kindFor_[i1]))) return false;
+                if (::game::core::AllKinds().Find((*kindFor_[i1])) == nullptr) return canon::bin::Fail(c.Failure(), at2, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "game.core.Gear.$kindFor()", (*kindFor_[i1]));
+                c.Leave();
             }
         }
-        dec.Pop();
-    }
-    if (!dec.Ok()) return false;
-    if (::game::core::AllKinds().Find(kind_) == nullptr) return dec.Fail("kind", "no entry " + std::string(kind_)), false;
-    if (::game::core::AllKinds().Find(best_) == nullptr) return dec.Fail("$best", "no entry " + std::string(best_)), false;
-    for (size_t c = 0; c < 2; ++c) {
-        constexpr const char* cells[] = {"$kindFor.soft", "$kindFor.loud"};
-        if (kindFor_[c] && ::game::core::AllKinds().Find(*kindFor_[c]) == nullptr) return dec.Fail(cells[c], "no entry " + std::string(*kindFor_[c])), false;
+        c.Leave();
     }
     out = ::game::core::detail::CoreMake::Gear(std::move(kind_), std::move(best_), std::move(kindFor_));
     return true;
@@ -355,92 +348,350 @@ bool Read_Game_Core_Gear(const nlohmann::json& v, canon::json::Decoder& dec, ::g
 }  // namespace
 
 struct WorldAccess {
-    static bool LoadZones(const std::string& path, Zones& out, std::string& error) {
-        std::string text;
-        nlohmann::json doc;
-        canon::json::Float32Tokens tokens;
-        canon::json::KeyOrders orders;
-        if (!canon::json::ReadFile(path, text, error)) return false;
-        if (!canon::json::ParseDataFile(path, text, kZonesSchema, doc, error, tokens, orders)) return false;
-        canon::json::Decoder dec(path, tokens, orders);
-        const nlohmann::json* rows = dec.Array(doc, "rows");
-        if (rows == nullptr) return error = dec.Error(), false;
-        std::vector<Zone> values(rows->size());
-        std::vector<std::string> keys(rows->size());
-        for (size_t i = 0; i < rows->size(); ++i) {
-            dec.Push("rows[" + std::to_string(i) + "]");
-            canon::json::detail::Row((*rows)[i], dec, values[i].id_, values[i].retired_);
-            Decode((*rows)[i], dec, values[i]);
-            dec.Pop();
-            if (!dec.Ok()) return error = dec.Error(), false;
-            keys[i] = values[i].id_;
+    static bool ReadZone(canon::bin::Cursor& c, Zone& out) {
+        ZoneReadState st;
+        {
+            if (!c.Enter()) return false;
+            if (!Read_Game_Core_LevelRange(c, out.levels_)) return false;
+            c.Leave();
         }
-        if (!canon::json::detail::CheckUnique(keys, dec, "$id", "rows", [](const auto& k) { return canon::json::detail::KeyToken(k); })) return error = dec.Error(), false;
-        out.rows_ = canon::KeyedList<std::string, Zone>::FromRows(std::move(values), std::move(keys));
+        {
+            if (!c.Enter()) return false;
+            std::size_t n1 = 0;
+            if (!c.Count(1, n1)) return false;
+            out.trail_.reserve(n1);
+            for (std::size_t i1 = 0; i1 < n1; ++i1) {
+                auto& e1 = out.trail_.emplace_back();
+                {
+                    if (!c.Enter()) return false;
+                    if (!Read_Game_Core_LevelRange(c, e1)) return false;
+                    c.Leave();
+                }
+            }
+            c.Leave();
+        }
+        {
+            if (!c.Enter()) return false;
+            std::size_t n1 = 0;
+            if (!c.Count(1, n1)) return false;
+            std::vector<std::string> k1;
+            k1.reserve(n1);
+            std::vector<uint64_t> s1;
+            s1.reserve(n1);
+            for (std::size_t i1 = 0; i1 < n1; ++i1) {
+                s1.push_back(c.Offset());
+                std::string e1{};
+                if (![&]() -> bool {
+                    {
+                        if (!c.Enter()) return false;
+                        if (!c.Str(e1)) return false;
+                        c.Leave();
+                    }
+                    return true;
+                }()) return KeysDistinct(k1, s1, c.Failure());
+                k1.push_back(std::move(e1));
+            }
+            if (!KeysDistinct(k1, s1, c.Failure())) return false;
+            std::vector<::game::core::LevelRange> v1;
+            v1.reserve(n1);
+            for (std::size_t i1 = 0; i1 < n1; ++i1) {
+                auto& e1 = v1.emplace_back();
+                {
+                    if (!c.Enter()) return false;
+                    if (!Read_Game_Core_LevelRange(c, e1)) return false;
+                    c.Leave();
+                }
+            }
+            std::vector<std::pair<std::string, ::game::core::LevelRange>> m1;
+            m1.reserve(n1);
+            for (std::size_t i1 = 0; i1 < n1; ++i1) m1.emplace_back(std::move(k1[i1]), std::move(v1[i1]));
+            out.byName_ = canon::FlatMap<std::string, ::game::core::LevelRange>::FromEntries(std::move(m1));
+            c.Leave();
+        }
+        {
+            if (!c.Enter()) return false;
+            if (!Read_Game_Core_Reward(c, out.reward_)) return false;
+            c.Leave();
+        }
+        {
+            if (!c.Enter()) return false;
+            std::size_t o1 = 0;
+            if (!c.Ordinal(2, canon::bin::text::kMember, "game.tone.Tone", o1)) return false;
+            out.tone_ = ::game::tone::kToneMembers[o1];
+            c.Leave();
+        }
+        {
+            if (!c.Enter()) return false;
+            const uint64_t at1 = c.Offset();
+            std::size_t o1 = 0;
+            if (!c.Ordinal(2, canon::bin::text::kArm, "game.core.Param(*)", o1)) return false;
+            st.deps.push_back({0, at1, o1});
+            switch (o1) {
+            case 0:
+                {
+                    std::string a1{};
+                    {
+                        if (!c.Enter()) return false;
+                        if (!c.Str(a1)) return false;
+                        c.Leave();
+                    }
+                    out.param_ = ::game::core::detail::CoreMake::Param_Soft(std::move(a1));
+                    break;
+                }
+            case 1:
+                {
+                    int64_t a1{};
+                    {
+                        if (!c.Enter()) return false;
+                        int64_t x2 = 0;
+                        if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x2)) return false;
+                        a1 = static_cast<int64_t>(x2);
+                        c.Leave();
+                    }
+                    out.param_ = ::game::core::detail::CoreMake::Param_Loud(std::move(a1));
+                    break;
+                }
+            default:
+                return canon::bin::Fail(c.Failure(), at1, canon::bin::text::kArm, std::to_string(o1), "game.core.Param(*)");
+            }
+            c.Leave();
+        }
+        {
+            if (!c.Enter()) return false;
+            std::size_t n1 = 0;
+            if (!c.Count(1, n1)) return false;
+            std::vector<unsigned char> b1((n1 + 7) / 8);
+            if (!c.Bits(n1, b1.data())) return false;
+            std::vector<std::string> k1;
+            k1.reserve(n1);
+            std::vector<uint64_t> s1;
+            s1.reserve(n1);
+            for (std::size_t i1 = 0; i1 < n1; ++i1) {
+                s1.push_back(c.Offset());
+                std::string e1;
+                if (![&]() -> bool {
+                    {
+                        if (!c.Enter()) return false;
+                        if (!c.Str(e1)) return false;
+                        c.Leave();
+                    }
+                    return true;
+                }()) return KeysDistinct(k1, s1, c.Failure());
+                k1.push_back(std::move(e1));
+            }
+            if (!KeysDistinct(k1, s1, c.Failure())) return false;
+            std::vector<MarkerRow> r1;
+            r1.reserve(n1);
+            for (std::size_t i1 = 0; i1 < n1; ++i1) {
+                auto& e1 = r1.emplace_back();
+                {
+                    if (!c.Enter()) return false;
+                    if (!Read_Game_Core_Marker(c, static_cast<::game::core::Marker&>(e1))) return false;
+                    c.Leave();
+                }
+                e1.id_ = k1[i1];
+                e1.retired_ = canon::bin::Bit(b1.data(), i1);
+            }
+            out.markers_ = canon::KeyedList<std::string, MarkerRow>::FromRows(std::move(r1), std::move(k1));
+            c.Leave();
+        }
+        {
+            if (!c.Enter()) return false;
+            std::size_t n1 = 0;
+            if (!c.Count(1, n1)) return false;
+            out.bonuses_.reserve(n1);
+            for (std::size_t i1 = 0; i1 < n1; ++i1) {
+                auto& e1 = out.bonuses_.emplace_back();
+                {
+                    if (!c.Enter()) return false;
+                    if (!Read_Game_Core_StatBonus(c, e1)) return false;
+                    c.Leave();
+                }
+            }
+            c.Leave();
+        }
+        {
+            if (!c.Enter()) return false;
+            if (!Read_Game_Core_Kit(c, out.kit_)) return false;
+            c.Leave();
+        }
+        {
+            if (!c.Enter()) return false;
+            if (!Read_Game_Core_Bell(c, out.bell_)) return false;
+            c.Leave();
+        }
+        {
+            if (!c.Enter()) return false;
+            if (!Read_Game_Core_Gear(c, out.gear_)) return false;
+            c.Leave();
+        }
+        {
+            if (!c.Enter()) return false;
+            if (!Read_Game_Core_LevelRange(c, out.band_)) return false;
+            c.Leave();
+        }
+        for (const auto& d : st.deps) {
+            if (d[0] == 0 && static_cast<size_t>(out.tone_) != d[2]) return canon::bin::Fail(c.Failure(), d[1], "{file}: byte {offset}: {site}: the arm differs from its discriminant {want}; rebuild or re-fetch the file", "Zone.param", std::string(ToName(out.tone_)));
+        }
         return true;
     }
 
-    static bool LoadBands(const std::string& path, Bands& out, std::string& error) {
-        std::string text;
-        nlohmann::json doc;
-        canon::json::Float32Tokens tokens;
-        canon::json::KeyOrders orders;
-        if (!canon::json::ReadFile(path, text, error)) return false;
-        if (!canon::json::ParseDataFile(path, text, kBandsSchema, doc, error, tokens, orders)) return false;
-        canon::json::Decoder dec(path, tokens, orders);
-        const nlohmann::json* rows = dec.Array(doc, "rows");
-        if (rows == nullptr) return error = dec.Error(), false;
-        std::vector<LevelRangeRow> values(rows->size());
-        std::vector<std::string> keys(rows->size());
-        for (size_t i = 0; i < rows->size(); ++i) {
-            dec.Push("rows[" + std::to_string(i) + "]");
-            canon::json::detail::Row((*rows)[i], dec, values[i].id_, values[i].retired_);
-            Read_Game_Core_LevelRange((*rows)[i], dec, values[i]);
-            dec.Pop();
-            if (!dec.Ok()) return error = dec.Error(), false;
-            keys[i] = values[i].id_;
+    static bool OpenZones(const canon::bin::Head& h, Zones& out, canon::bin::Refusal& r) {
+        const bool whole = (h.size - h.headSize) / (4 + kZoneMinRow) >= h.rows;
+        if (whole) out.rows_.reserve(h.rows);
+        for (uint32_t ch = 0; ch < h.chunks; ++ch) {
+            canon::bin::Chunk k;
+            if (!canon::bin::ReadChunk(h, ch, k, r)) return false;
+            if (!whole) {
+                out.rows_.clear();
+                out.rows_.reserve(k.count);
+            }
+            for (uint32_t j = 0; j < k.count; ++j) {
+                const uint32_t i = static_cast<uint32_t>(k.first) + j;
+                canon::bin::Cursor c = k.Row(j, r);
+                [[maybe_unused]] const uint64_t start = c.Offset();
+                auto& row = out.rows_.emplace_back();
+                if (!c.Enter() || !ReadZone(c, row)) return false;
+                if (!c.AtEnd()) return canon::bin::Fail(r, c.Offset(), canon::bin::text::kRowLength, std::to_string(i));
+                row.id_ = std::string(h.StringKey(i));
+                row.retired_ = h.Retired(i);
+            }
         }
-        if (!canon::json::detail::CheckUnique(keys, dec, "$id", "rows", [](const auto& k) { return canon::json::detail::KeyToken(k); })) return error = dec.Error(), false;
-        out.rows_ = canon::KeyedList<std::string, LevelRangeRow>::FromRows(std::move(values), std::move(keys));
+        if (out.rows_.size() != h.rows) return canon::bin::Fail(r, 20, canon::bin::text::kRowCount, std::to_string(h.rows));
+        out.order_.resize(h.rows);
+        for (uint32_t i = 0; i < h.rows; ++i) out.order_[i] = h.Order(i);
         return true;
     }
 
-    static bool LoadStart(const std::string& path, ::game::core::LevelRange& out, std::string& error) {
-        std::string text;
-        nlohmann::json doc;
-        canon::json::Float32Tokens tokens;
-        canon::json::KeyOrders orders;
-        if (!canon::json::ReadFile(path, text, error)) return false;
-        if (!canon::json::ParseDataFile(path, text, kStartSchema, doc, error, tokens, orders)) return false;
-        canon::json::Decoder dec(path, tokens, orders);
-        const nlohmann::json* value = dec.Required(doc, "value");
-        if (value == nullptr) return error = dec.Error(), false;
-        dec.Push("value");
-        Read_Game_Core_LevelRange(*value, dec, out);
-        dec.Pop();
-        if (!dec.Ok()) return error = dec.Error(), false;
+    static std::shared_ptr<const Zones> LoadZones(const void* data, uint64_t size, const std::string& file, std::string& error) {
+        canon::bin::Expect want;
+        want.schema = kZonesSchema;
+        want.kind = canon::bin::Kind::table;
+        want.keys = canon::bin::KeyForm::string;
+        canon::bin::Head h;
+        canon::bin::Refusal r;
+        std::shared_ptr<Zones> out;
+        bool ok = canon::bin::ReadHead(data, size, want, h, r);
+        if (ok) {
+            out = std::make_shared<Zones>();
+            ok = OpenZones(h, *out, r);
+        }
+        if (!ok) {
+            error = canon::bin::Render(r, file);
+            return nullptr;
+        }
+        return out;
+    }
+
+    static bool OpenBands(const canon::bin::Head& h, Bands& out, canon::bin::Refusal& r) {
+        const bool whole = (h.size - h.headSize) / (4 + kGame_Core_LevelRangeMinRow) >= h.rows;
+        if (whole) out.rows_.reserve(h.rows);
+        for (uint32_t ch = 0; ch < h.chunks; ++ch) {
+            canon::bin::Chunk k;
+            if (!canon::bin::ReadChunk(h, ch, k, r)) return false;
+            if (!whole) {
+                out.rows_.clear();
+                out.rows_.reserve(k.count);
+            }
+            for (uint32_t j = 0; j < k.count; ++j) {
+                const uint32_t i = static_cast<uint32_t>(k.first) + j;
+                canon::bin::Cursor c = k.Row(j, r);
+                [[maybe_unused]] const uint64_t start = c.Offset();
+                auto& row = out.rows_.emplace_back();
+                if (!c.Enter() || !Read_Game_Core_LevelRange(c, static_cast<::game::core::LevelRange&>(row))) return false;
+                if (!c.AtEnd()) return canon::bin::Fail(r, c.Offset(), canon::bin::text::kRowLength, std::to_string(i));
+                row.id_ = std::string(h.StringKey(i));
+                row.retired_ = h.Retired(i);
+            }
+        }
+        if (out.rows_.size() != h.rows) return canon::bin::Fail(r, 20, canon::bin::text::kRowCount, std::to_string(h.rows));
+        out.order_.resize(h.rows);
+        for (uint32_t i = 0; i < h.rows; ++i) out.order_[i] = h.Order(i);
         return true;
+    }
+
+    static std::shared_ptr<const Bands> LoadBands(const void* data, uint64_t size, const std::string& file, std::string& error) {
+        canon::bin::Expect want;
+        want.schema = kBandsSchema;
+        want.kind = canon::bin::Kind::table;
+        want.keys = canon::bin::KeyForm::string;
+        canon::bin::Head h;
+        canon::bin::Refusal r;
+        std::shared_ptr<Bands> out;
+        bool ok = canon::bin::ReadHead(data, size, want, h, r);
+        if (ok) {
+            out = std::make_shared<Bands>();
+            ok = OpenBands(h, *out, r);
+        }
+        if (!ok) {
+            error = canon::bin::Render(r, file);
+            return nullptr;
+        }
+        return out;
+    }
+
+    static bool OpenStart(const canon::bin::Head& h, ::game::core::LevelRange& out, canon::bin::Refusal& r) {
+        canon::bin::Chunk k;
+        if (!canon::bin::ReadChunk(h, 0, k, r)) return false;
+        canon::bin::Cursor c = k.Row(0, r);
+        if (!c.Enter() || !Read_Game_Core_LevelRange(c, out)) return false;
+        if (!c.AtEnd()) return canon::bin::Fail(r, c.Offset(), canon::bin::text::kRowLength, std::to_string(0));
+        return true;
+    }
+
+    static std::shared_ptr<const ::game::core::LevelRange> LoadStart(const void* data, uint64_t size, const std::string& file, std::string& error) {
+        canon::bin::Expect want;
+        want.schema = kStartSchema;
+        want.kind = canon::bin::Kind::value;
+        canon::bin::Head h;
+        canon::bin::Refusal r;
+        std::shared_ptr<::game::core::LevelRange> out;
+        bool ok = canon::bin::ReadHead(data, size, want, h, r);
+        if (ok) {
+            out = std::make_shared<::game::core::LevelRange>();
+            ok = OpenStart(h, *out, r);
+        }
+        if (!ok) {
+            error = canon::bin::Render(r, file);
+            return nullptr;
+        }
+        return out;
     }
 };
 
 }  // namespace detail
 
+std::shared_ptr<const Zones> Zones::Open(const void* data, std::size_t size, std::string& error) {
+    return detail::WorldAccess::LoadZones(data, size, "zones.cbin", error);
+}
+
 std::shared_ptr<const Zones> Zones::Load(const std::string& path, std::string& error) {
-    auto out = std::make_shared<Zones>();
-    if (!detail::WorldAccess::LoadZones(path, *out, error)) return nullptr;
-    return out;
+    std::vector<unsigned char> bytes;
+    uint64_t size = 0;
+    if (!canon::bin::ReadFile(path, bytes, size, error)) return nullptr;
+    return detail::WorldAccess::LoadZones(bytes.data(), size, path, error);
+}
+
+std::shared_ptr<const Bands> Bands::Open(const void* data, std::size_t size, std::string& error) {
+    return detail::WorldAccess::LoadBands(data, size, "bands.cbin", error);
 }
 
 std::shared_ptr<const Bands> Bands::Load(const std::string& path, std::string& error) {
-    auto out = std::make_shared<Bands>();
-    if (!detail::WorldAccess::LoadBands(path, *out, error)) return nullptr;
-    return out;
+    std::vector<unsigned char> bytes;
+    uint64_t size = 0;
+    if (!canon::bin::ReadFile(path, bytes, size, error)) return nullptr;
+    return detail::WorldAccess::LoadBands(bytes.data(), size, path, error);
+}
+
+std::shared_ptr<const ::game::core::LevelRange> OpenStart(const void* data, std::size_t size, std::string& error) {
+    return detail::WorldAccess::LoadStart(data, size, "start.cbin", error);
 }
 
 std::shared_ptr<const ::game::core::LevelRange> LoadStart(const std::string& path, std::string& error) {
-    auto out = std::make_shared<::game::core::LevelRange>();
-    if (!detail::WorldAccess::LoadStart(path, *out, error)) return nullptr;
-    return out;
+    std::vector<unsigned char> bytes;
+    uint64_t size = 0;
+    if (!canon::bin::ReadFile(path, bytes, size, error)) return nullptr;
+    return detail::WorldAccess::LoadStart(bytes.data(), size, path, error);
 }
 
 }  // namespace game::world

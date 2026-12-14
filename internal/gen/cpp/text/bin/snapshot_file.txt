@@ -1,0 +1,12 @@
+const std::string p%[1]d = dir + %[2]s;
+std::vector<unsigned char> b%[1]d;
+uint64_t n%[1]d = 0;
+canon::bin::Head h%[1]d;
+if (!canon::bin::ReadFile(p%[1]d, b%[1]d, n%[1]d, error)) return nullptr;
+{
+    canon::bin::Refusal r;
+    if (!canon::bin::ReadHead(b%[1]d.data(), n%[1]d, %[3]s, h%[1]d, r)) {
+        error = canon::bin::Render(r, p%[1]d);
+        return nullptr;
+    }
+}

@@ -1,0 +1,6 @@
+{
+    static constexpr int64_t codes[] = {%[3]s};
+    static constexpr const char* keys[] = {%[4]s};
+    static const canon::bin::Coded coded{%[2]d, [](int64_t x) -> std::size_t { return %[5]s(static_cast<%[6]s>(x)); }, codes, keys};
+    %[1]s.coded = &coded;
+}

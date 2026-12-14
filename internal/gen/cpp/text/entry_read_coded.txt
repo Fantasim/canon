@@ -1,2 +1,0 @@
-            std::string wire;
-            canon::json::detail::Row((*rows)[i], dec, wire, values[i].retired_);

@@ -1,0 +1,2 @@
+st.area = c.Offset();
+if (!c.Bits(%[1]d, st.ba)) return false;

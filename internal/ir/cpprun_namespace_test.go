@@ -12,8 +12,8 @@ func TestSharedNamespaceCompilesAndRuns(t *testing.T) {
 		{name: "lookups", want: "5 2"},
 		{name: "translated", want: "42 15"},
 		{name: "conformance", want: "0 0"},
-		{name: "gamma:../c/out/gammaRows.json", want: "first:3"},
-		{name: "delta:../d/out/deltaCells.json", want: "second:4"},
+		{name: "gamma:../c/out/gammaRows.cbin", want: "first:3"},
+		{name: "delta:../d/out/deltaCells.cbin", want: "second:4"},
 	}
 	cppRunCheck(t, cppRunNamespace, func(string) []cppRunFile { return files })
 }

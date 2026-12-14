@@ -72,7 +72,11 @@ func importBase() *ir.Package { base, _ := importPair(); return base }
 
 func importApp() *ir.Package { _, app := importPair(); return app }
 
-// CODEGEN.md §2.8: imported headers by relative path, qualified types, their own decoders.
+// importOrders is orders.cbin's value in the value notation (binread_values_test.go): an inline variant's case, an optional record, a dependent value over an imported enum whose blue arm is Never, a lookup's cells.
+const importOrders = `[{"id": "o1", "color": "blue", "at": {"x": 3}, "trail": [{"x": 1}, {"x": 2}], "paint": {"$case": "solid", "tint": "green"}, "alt": null, "shade": null, "$hue": {"red": 1, "green": 2, "blue": 3}},` +
+	` {"id": "o2", "color": "red", "at": {"x": -1}, "trail": [], "paint": {"$case": "clear"}, "alt": {"x": 9}, "shade": {"$arm": "red", "v": "warm"}, "$hue": {"red": 4, "green": 5, "blue": 6}}]`
+
+// CODEGEN.md §2.8, §5.9: imported headers by relative path, qualified types, their own readers, reading binwire's orders.cbin.
 func TestImportsCompileAndRun(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
@@ -84,8 +88,8 @@ func TestImportsCompileAndRun(t *testing.T) {
 		writeFiles(t, out, generate(t, p))
 	}
 	copyFile(t, filepath.Join("testdata", "main", "imports_main.cpp"), filepath.Join(dir, "main.cpp"), same)
-	data := filepath.Join("testdata", "main", "imports", "orders.json")
-	copyFile(t, data, filepath.Join(dir, "orders.json"), same)
+	app := importApp()
+	writeBytes(t, filepath.Join(dir, "orders"+binExt), bvFile(t, app, app.Values[0], importOrders))
 	sources := []string{"demo/base/out/base.gen.cpp", "demo/app/out/app.gen.cpp", "demo/app/out/app_conformance.gen.cpp", "main.cpp"}
 	for _, out := range buildAndRun(t, dir, sources, dir) {
 		if !strings.Contains(out, "failures: 0\n") {

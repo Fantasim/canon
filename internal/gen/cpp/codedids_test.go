@@ -2,7 +2,6 @@ package cppgen_test
 
 import (
 	"errors"
-	"fmt"
 	"maps"
 	"os"
 	"os/exec"
@@ -21,8 +20,8 @@ const (
 	cdDir    = "testdata/codedids"
 	cdOK     = "ok\n"
 	cdJSON   = "@out/"
-	cdStyles = "json/dt/styles.json"
-	cdHolder = "json/dt/holders.json"
+	cdStyles = "json/dt/styles.cbin"
+	cdHolder = "json/dt/holders.cbin"
 )
 
 // cdBuilt is the fixture's build, made once per test binary.
@@ -88,7 +87,7 @@ var cdOrders = []struct{ file, line, why string }{
 	{"bk/bk.gen.cpp", "constexpr std::array<BadgeId, 3> kSlotsFindKeys = {BadgeId::founder, BadgeId::veteran, BadgeId::champion};", "a find table keyed by a coded id, by code"},
 	{"bk/bk.gen.cpp", "constexpr std::array<uint32_t, 3> kSlotsFindRows = {1, 2, 0};", "its rows beside the codes"},
 	{"bk/bk.defines.gen.h", "#define BADGE_founder 1\n#define BADGE_veteran 2\n#define BADGE_pioneer 3\n#define BADGE_champion 7\n", "a coded table's defines, in code order"},
-	{"dt/dt.gen.cpp", "    {StyleId::ghost, ::cd::dt::Shape::count},\n    {StyleId::staff, ::cd::dt::Shape::word},\n    {StyleId::guard, ::cd::dt::Shape::word},\n    {StyleId::patron, ::cd::dt::Shape::count},\n", "a branch table keyed by a coded id, by code"},
+	{"dt/dt.gen.h", "const Style& Get(StyleId id) const { const size_t i = detail::StyleIdOrdinal(id); if (i >= rowOf_.size()) std::abort(); return rows_[rowOf_[i]]; }", "a data container's Get through the ordinal and its row by id (ADR-0028 §6.7)"},
 	{"ty/ty.gen.cpp", "    {TierId::silver, ::cd::ty::Shape::word},\n    {TierId::gold, ::cd::ty::Shape::count},\n", "a types decoder's branch table, by code"},
 	{"bk/bk.gen.h", "const Badge& Get(BadgeId id) const { const size_t i = detail::BadgeIdOrdinal(id); if (i >= rows_.size()) std::abort(); return rows_[i]; }", "Get through the ordinal"},
 }
@@ -120,42 +119,6 @@ func TestCodedIDsRun(t *testing.T) {
 			}
 			osRunAll(t, build{dir: dir, sources: sources}, args, cdOK)
 		})
-	}
-}
-
-// cdRefusals are the interim JSON loader's refusals of a coded table (owed 69, until CPP-BINREAD removes it): an edit of one data file, and what the load prints.
-var cdRefusals = []struct{ file, good, bad, want string }{
-	{cdStyles, `"$id": "staff"`, `"$id": "nope"`, "styles.json: rows[1].$id: unknown value nope"},
-	{cdStyles, `"code": 2,`, `"code": 77,`, "styles.json: rows[1].code: code 77 of staff is not its code 2"},
-	{cdStyles, `"$id": "staff", "code": 2, "label": "s"`, `"$id": "nope", "code": 2, "label": 5`, "styles.json: rows[1].label: expected a string"},
-	{cdHolder, `"style": "staff"`, `"style": "nope"`, "holders.json: rows[0].style: unknown value nope"},
-}
-
-// CODEGEN.md §5.3, §5.8 (DECISIONS 619; owed 69): the data loader refuses a row whose $id the coded id lacks, a row whose code differs from its id's code, and a ref naming no member, with every compiler; as Go's and TypeScript's interim loaders do, it decodes the row before it judges the $id, so a row with both faults names its field.
-func TestCodedIDsDataRefusals(t *testing.T) {
-	dir, sources := cdLayout(t, "data.cpp")
-	compilers, include := cxx.Toolchain(t)
-	for _, cc := range compilers {
-		b := build{cc: cc, include: include, bin: filepath.Join(dir, exe(filepath.Base(cc))), dir: dir, sources: sources}
-		for i, r := range cdRefusals {
-			raw, err := os.ReadFile(filepath.Join(dir, filepath.FromSlash(r.file)))
-			if err != nil {
-				t.Fatal(err)
-			}
-			bad := filepath.Join(dir, fmt.Sprintf("bad%d", i), filepath.Base(r.file))
-			if err := os.MkdirAll(filepath.Dir(bad), 0o755); err != nil {
-				t.Fatal(err)
-			}
-			if err := os.WriteFile(bad, []byte(strings.Replace(string(raw), r.good, r.bad, 1)), 0o644); err != nil {
-				t.Fatal(err)
-			}
-			args := []string{filepath.Join(dir, filepath.FromSlash(cdStyles)), filepath.Join(dir, filepath.FromSlash(cdHolder))}
-			args[slices.Index([]string{cdStyles, cdHolder}, r.file)] = bad
-			got, err := buildOne(b, args)
-			if err != nil || !strings.Contains(got, r.want) {
-				t.Errorf("%s %s: %q, %v; want %q", filepath.Base(cc), r.bad, got, err, r.want)
-			}
-		}
 	}
 }
 

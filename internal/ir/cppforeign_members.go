@@ -32,6 +32,8 @@ func (pl *CppNamePlan) memberLocals() []memberLocal {
 		for _, c := range readClasses(pl.foreign) {
 			out = append(out, pl.hookLocals(c, "", false)...)
 		}
+	}
+	if pl.decodes() { // a binary file writes no pairs slot
 		out = append(out, pl.slotLocals()...)
 	}
 	for _, c := range pl.blockRoots() {

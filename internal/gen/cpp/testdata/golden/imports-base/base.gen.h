@@ -9,8 +9,6 @@
 #include <utility>
 #include <variant>
 
-#include <nlohmann/json_fwd.hpp>
-
 #include "canon_runtime.h"
 
 namespace demo::base {
@@ -29,7 +27,6 @@ std::string_view ToWire(Color v);
 bool IsRetired(Color v);
 std::optional<Color> ColorFromWire(std::string_view wire);
 
-/// nlohmann/json would write the position: write ToWire(v), read ColorFromWire(s).
 template <typename J> void to_json(J&, Color) = delete;
 template <typename J> void from_json(const J&, Color&) = delete;
 
@@ -46,7 +43,6 @@ std::string_view ToWire(PaintKind v);
 bool IsRetired(PaintKind v);
 std::optional<PaintKind> PaintKindFromWire(std::string_view wire);
 
-/// nlohmann/json would write the position: write ToWire(v), read PaintKindFromWire(s).
 template <typename J> void to_json(J&, PaintKind) = delete;
 template <typename J> void from_json(const J&, PaintKind&) = delete;
 
@@ -55,7 +51,6 @@ enum class ShadeBranch : uint8_t {
     green,
 };
 
-/// nlohmann/json would write the position: store the discriminant.
 template <typename J> void to_json(J&, ShadeBranch) = delete;
 template <typename J> void from_json(const J&, ShadeBranch&) = delete;
 
@@ -67,10 +62,6 @@ class Shade;
 namespace detail {
 struct BaseAccess;
 struct BaseMake;
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Pt& out);
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Paint& out);
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, PaintSolid& out);
-bool DecodeShade(const nlohmann::json& v, std::string_view key, ::demo::base::Color disc, canon::json::Decoder& dec, ::demo::base::Shade& out);
 }  // namespace detail
 
 class Pt {
@@ -80,7 +71,6 @@ public:
 private:
     friend struct detail::BaseAccess;
     friend struct detail::BaseMake;
-    friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Pt&);
 
     int32_t x_ = 0;
 };
@@ -92,7 +82,6 @@ public:
 private:
     friend struct detail::BaseAccess;
     friend struct detail::BaseMake;
-    friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, PaintSolid&);
 
     Color tint_{};
 };
@@ -105,7 +94,6 @@ public:
 private:
     friend struct detail::BaseAccess;
     friend struct detail::BaseMake;
-    friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Paint&);
 
     std::variant<PaintSolid, std::monostate> value_;
 };
@@ -119,7 +107,6 @@ public:
 private:
     friend struct detail::BaseAccess;
     friend struct detail::BaseMake;
-    friend bool detail::DecodeShade(const nlohmann::json&, std::string_view, ::demo::base::Color, canon::json::Decoder&, ::demo::base::Shade&);
 
     std::variant<std::string, int32_t> value_;
 };

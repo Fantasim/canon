@@ -11,125 +11,247 @@
 #include <utility>
 #include <vector>
 
-#include "canon_runtime_json.h"
+#include "canon_runtime_bin.h"
 
 namespace features::dependent {
 
 namespace detail {
 
-bool DecodeTarget(const nlohmann::json& v, std::string_view key, ::features::dependent::Goal disc, canon::json::Decoder& dec, ::features::dependent::Target& out) {
-    switch (disc) {
-    case ::features::dependent::Goal::kill: {
-        std::string t2;
-        dec.AsString(v, key, t2);
-        if (!(static_cast<int64_t>(t2.size()) >= 1)) dec.Fail(key, "expected a byte length in 1..");
-        out.value_.emplace<0>(std::move(t2));
-        return dec.Ok();
-    }
-    case ::features::dependent::Goal::collect: {
-        int64_t t2{};
-        dec.AsInt(v, key, t2);
-        if (!(static_cast<int64_t>(t2) >= 1)) dec.Fail(key, "expected a value in 1..");
-        out.value_.emplace<1>(std::move(t2));
-        return dec.Ok();
-    }
-    case ::features::dependent::Goal::reach_level: {
-        int64_t t2{};
-        dec.AsInt(v, key, t2);
-        if (!(static_cast<int64_t>(t2) >= 1 && static_cast<int64_t>(t2) <= 300)) dec.Fail(key, "expected a value in 1..=300");
-        out.value_.emplace<2>(std::move(t2));
-        return dec.Ok();
-    }
-    default: break;
-    }
-    dec.Fail(key, "no branch for this value");
-    return false;
-}
+struct PlaceReadState {
+    uint64_t area = 0;
+    unsigned char ba[1] = {};
+};
 
-bool DecodeReward(const nlohmann::json& v, std::string_view key, bool disc, canon::json::Decoder& dec, ::features::dependent::Reward& out) {
-    switch (static_cast<int64_t>(disc)) {
-    case 0: {
-        int64_t t2{};
-        dec.AsInt(v, key, t2);
-        if (!(static_cast<int64_t>(t2) >= 1)) dec.Fail(key, "expected a value in 1..");
-        out.value_.emplace<0>(std::move(t2));
-        return dec.Ok();
-    }
-    case 1: {
-        std::string t2;
-        dec.AsString(v, key, t2);
-        if (!(static_cast<int64_t>(t2.size()) >= 1)) dec.Fail(key, "expected a byte length in 1..");
-        out.value_.emplace<1>(std::move(t2));
-        return dec.Ok();
-    }
-    default: break;
-    }
-    dec.Fail(key, "no branch for this value");
-    return false;
-}
-
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Place& out) {
-    if (!canon::json::detail::Keys(v, dec, {"items"})) return false;
-    dec.Bool(v, "items", out.items_);
-    return dec.Ok();
-}
-
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Objective& out) {
-    if (!canon::json::detail::Keys(v, dec, {"$id", "$retired", "bonus", "goal", "itemRewards", "place", "rewards", "target"})) return false;
-    dec.Enum(v, "goal", &GoalFromWire, out.goal_);
-    std::optional<::features::dependent::Target> target_;
-    if (const nlohmann::json* x1 = dec.Optional(v, "target")) {
-        auto& o1 = target_.emplace();
-        DecodeTarget((*x1), "target", out.GetGoal(), dec, o1);
-    }
-    out.opt.set_target(std::move(target_));
-    dec.Bool(v, "itemRewards", out.itemRewards_);
-    if (const nlohmann::json* x1 = dec.Required(v, "rewards")) {
-        if (!(*x1).is_array()) {
-            dec.Fail("rewards", "expected an array");
-        } else {
-            for (size_t i2 = 0; i2 < (*x1).size(); ++i2) {
-                if ((*x1)[i2].is_null()) return dec.Fail("rewards[" + std::to_string(i2) + "]", "null"), false;
-                Reward e2;
-                DecodeReward((*x1)[i2], "rewards[" + std::to_string(i2) + "]", out.GetItemRewards(), dec, e2);
-                out.rewards_.push_back(std::move(e2));
-            }
-        }
-    }
-    if (const nlohmann::json* x1 = dec.Required(v, "place")) {
-        dec.Push("place");
-        Decode((*x1), dec, out.place_);
-        dec.Pop();
-    }
-    if (const nlohmann::json* x1 = dec.Required(v, "bonus")) {
-        DecodeReward((*x1), "bonus", out.GetPlace().GetItems(), dec, out.bonus_);
-    }
-    return dec.Ok();
-}
+struct ObjectiveReadState {
+    uint64_t area = 0;
+    unsigned char ba[1] = {};
+    std::vector<std::array<uint64_t, 3>> deps;
+};
 
 struct DependentAccess {
-    static bool LoadObjectives(const std::string& path, Objectives& out, std::string& error) {
-        std::string text;
-        nlohmann::json doc;
-        canon::json::Float32Tokens tokens;
-        if (!canon::json::ReadFile(path, text, error)) return false;
-        if (!canon::json::ParseDataFile(path, text, kObjectivesSchema, doc, error, tokens)) return false;
-        canon::json::Decoder dec(path, tokens);
-        const nlohmann::json* rows = dec.Array(doc, "rows");
-        if (rows == nullptr) return error = dec.Error(), false;
-        std::vector<Objective> values(rows->size());
-        std::vector<std::string> keys(rows->size());
-        for (size_t i = 0; i < rows->size(); ++i) {
-            dec.Push("rows[" + std::to_string(i) + "]");
-            canon::json::detail::Row((*rows)[i], dec, values[i].id_, values[i].retired_);
-            Decode((*rows)[i], dec, values[i]);
-            dec.Pop();
-            if (!dec.Ok()) return error = dec.Error(), false;
-            keys[i] = values[i].id_;
-        }
-        if (!canon::json::detail::CheckUnique(keys, dec, "$id", "rows", [](const auto& k) { return canon::json::detail::KeyToken(k); })) return error = dec.Error(), false;
-        out.rows_ = canon::KeyedList<std::string, Objective>::FromRows(std::move(values), std::move(keys));
+    static bool ReadPlace(canon::bin::Cursor& c, Place& out) {
+        PlaceReadState st;
+        st.area = c.Offset();
+        if (!c.Bits(1, st.ba)) return false;
+        out.items_ = canon::bin::Bit(st.ba, 0);
         return true;
+    }
+
+    static bool ReadObjective(canon::bin::Cursor& c, Objective& out) {
+        ObjectiveReadState st;
+        st.area = c.Offset();
+        if (!c.Bits(2, st.ba)) return false;
+        {
+            if (!c.Enter()) return false;
+            std::size_t o1 = 0;
+            if (!c.Ordinal(4, canon::bin::text::kMember, "features.dependent.Goal", o1)) return false;
+            out.goal_ = kGoalMembers[o1];
+            c.Leave();
+        }
+        if (canon::bin::Bit(st.ba, 0)) {
+            std::optional<Target> ov1;
+            ov1.emplace();
+            {
+                if (!c.Enter()) return false;
+                const uint64_t at1 = c.Offset();
+                std::size_t o1 = 0;
+                if (!c.Ordinal(4, canon::bin::text::kArm, "features.dependent.Target(*)", o1)) return false;
+                st.deps.push_back({0, at1, o1});
+                switch (o1) {
+                case 0:
+                    {
+                        auto& a1 = (*ov1).value_.emplace<0>();
+                        {
+                            if (!c.Enter()) return false;
+                            const uint64_t at2 = c.Offset();
+                            if (!c.Str(a1)) return false;
+                            if (!(static_cast<int64_t>(a1.size()) >= 1)) return canon::bin::Fail(c.Failure(), at2, "{file}: byte {offset}: {site}: expected a byte length in {bound}; rebuild the data", "Objective.target", "1..");
+                            c.Leave();
+                        }
+                        break;
+                    }
+                case 1:
+                    {
+                        auto& a1 = (*ov1).value_.emplace<1>();
+                        {
+                            if (!c.Enter()) return false;
+                            const uint64_t at2 = c.Offset();
+                            int64_t x2 = 0;
+                            if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x2)) return false;
+                            a1 = static_cast<int64_t>(x2);
+                            if (!(static_cast<int64_t>(a1) >= 1)) return canon::bin::Fail(c.Failure(), at2, "{file}: byte {offset}: {site}: expected a value in {bound}; rebuild the data", "Objective.target", "1..");
+                            c.Leave();
+                        }
+                        break;
+                    }
+                case 2:
+                    {
+                        auto& a1 = (*ov1).value_.emplace<2>();
+                        {
+                            if (!c.Enter()) return false;
+                            const uint64_t at2 = c.Offset();
+                            int64_t x2 = 0;
+                            if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x2)) return false;
+                            a1 = static_cast<int64_t>(x2);
+                            if (!(static_cast<int64_t>(a1) >= 1 && static_cast<int64_t>(a1) <= 300)) return canon::bin::Fail(c.Failure(), at2, "{file}: byte {offset}: {site}: expected a value in {bound}; rebuild the data", "Objective.target", "1..=300");
+                            c.Leave();
+                        }
+                        break;
+                    }
+                default:
+                    return canon::bin::Fail(c.Failure(), at1, canon::bin::text::kArm, std::to_string(o1), "features.dependent.Target(*)");
+                }
+                c.Leave();
+            }
+            out.opt.set_target(std::move(ov1));
+        } else {
+            out.opt.set_target(std::nullopt);
+        }
+        out.itemRewards_ = canon::bin::Bit(st.ba, 1);
+        {
+            if (!c.Enter()) return false;
+            std::size_t n1 = 0;
+            if (!c.Count(1, n1)) return false;
+            out.rewards_.reserve(n1);
+            for (std::size_t i1 = 0; i1 < n1; ++i1) {
+                auto& e1 = out.rewards_.emplace_back();
+                {
+                    if (!c.Enter()) return false;
+                    const uint64_t at2 = c.Offset();
+                    std::size_t o2 = 0;
+                    if (!c.Ordinal(2, canon::bin::text::kArm, "features.dependent.Reward(*)", o2)) return false;
+                    st.deps.push_back({1, at2, o2});
+                    switch (o2) {
+                    case 0:
+                        {
+                            auto& a2 = e1.value_.emplace<0>();
+                            {
+                                if (!c.Enter()) return false;
+                                const uint64_t at3 = c.Offset();
+                                int64_t x3 = 0;
+                                if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x3)) return false;
+                                a2 = static_cast<int64_t>(x3);
+                                if (!(static_cast<int64_t>(a2) >= 1)) return canon::bin::Fail(c.Failure(), at3, "{file}: byte {offset}: {site}: expected a value in {bound}; rebuild the data", "Objective.rewards[]", "1..");
+                                c.Leave();
+                            }
+                            break;
+                        }
+                    case 1:
+                        {
+                            auto& a2 = e1.value_.emplace<1>();
+                            {
+                                if (!c.Enter()) return false;
+                                const uint64_t at3 = c.Offset();
+                                if (!c.Str(a2)) return false;
+                                if (!(static_cast<int64_t>(a2.size()) >= 1)) return canon::bin::Fail(c.Failure(), at3, "{file}: byte {offset}: {site}: expected a byte length in {bound}; rebuild the data", "Objective.rewards[]", "1..");
+                                c.Leave();
+                            }
+                            break;
+                        }
+                    default:
+                        return canon::bin::Fail(c.Failure(), at2, canon::bin::text::kArm, std::to_string(o2), "features.dependent.Reward(*)");
+                    }
+                    c.Leave();
+                }
+            }
+            c.Leave();
+        }
+        {
+            if (!c.Enter()) return false;
+            if (!ReadPlace(c, out.place_)) return false;
+            c.Leave();
+        }
+        {
+            if (!c.Enter()) return false;
+            const uint64_t at1 = c.Offset();
+            std::size_t o1 = 0;
+            if (!c.Ordinal(2, canon::bin::text::kArm, "features.dependent.Reward(*)", o1)) return false;
+            st.deps.push_back({2, at1, o1});
+            switch (o1) {
+            case 0:
+                {
+                    auto& a1 = out.bonus_.value_.emplace<0>();
+                    {
+                        if (!c.Enter()) return false;
+                        const uint64_t at2 = c.Offset();
+                        int64_t x2 = 0;
+                        if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x2)) return false;
+                        a1 = static_cast<int64_t>(x2);
+                        if (!(static_cast<int64_t>(a1) >= 1)) return canon::bin::Fail(c.Failure(), at2, "{file}: byte {offset}: {site}: expected a value in {bound}; rebuild the data", "Objective.bonus", "1..");
+                        c.Leave();
+                    }
+                    break;
+                }
+            case 1:
+                {
+                    auto& a1 = out.bonus_.value_.emplace<1>();
+                    {
+                        if (!c.Enter()) return false;
+                        const uint64_t at2 = c.Offset();
+                        if (!c.Str(a1)) return false;
+                        if (!(static_cast<int64_t>(a1.size()) >= 1)) return canon::bin::Fail(c.Failure(), at2, "{file}: byte {offset}: {site}: expected a byte length in {bound}; rebuild the data", "Objective.bonus", "1..");
+                        c.Leave();
+                    }
+                    break;
+                }
+            default:
+                return canon::bin::Fail(c.Failure(), at1, canon::bin::text::kArm, std::to_string(o1), "features.dependent.Reward(*)");
+            }
+            c.Leave();
+        }
+        for (const auto& d : st.deps) {
+            if (d[0] == 0 && static_cast<size_t>(out.goal_) != d[2]) return canon::bin::Fail(c.Failure(), d[1], "{file}: byte {offset}: {site}: the arm differs from its discriminant {want}; rebuild or re-fetch the file", "Objective.target", std::string(ToName(out.goal_)));
+            if (d[0] == 1 && static_cast<size_t>(out.itemRewards_) != d[2]) return canon::bin::Fail(c.Failure(), d[1], "{file}: byte {offset}: {site}: the arm differs from its discriminant {want}; rebuild or re-fetch the file", "Objective.rewards[]", std::string(out.itemRewards_ ? "true" : "false"));
+            if (d[0] == 2 && static_cast<size_t>(out.place_.items_) != d[2]) return canon::bin::Fail(c.Failure(), d[1], "{file}: byte {offset}: {site}: the arm differs from its discriminant {want}; rebuild or re-fetch the file", "Objective.bonus", std::string(out.place_.items_ ? "true" : "false"));
+        }
+        return true;
+    }
+
+    static bool OpenObjectives(const canon::bin::Head& h, Objectives& out, canon::bin::Refusal& r) {
+        const bool whole = (h.size - h.headSize) / (4 + kObjectiveMinRow) >= h.rows;
+        if (whole) out.rows_.reserve(h.rows);
+        for (uint32_t ch = 0; ch < h.chunks; ++ch) {
+            canon::bin::Chunk k;
+            if (!canon::bin::ReadChunk(h, ch, k, r)) return false;
+            if (!whole) {
+                out.rows_.clear();
+                out.rows_.reserve(k.count);
+            }
+            for (uint32_t j = 0; j < k.count; ++j) {
+                const uint32_t i = static_cast<uint32_t>(k.first) + j;
+                canon::bin::Cursor c = k.Row(j, r);
+                [[maybe_unused]] const uint64_t start = c.Offset();
+                auto& row = out.rows_.emplace_back();
+                if (!c.Enter() || !ReadObjective(c, row)) return false;
+                if (!c.AtEnd()) return canon::bin::Fail(r, c.Offset(), canon::bin::text::kRowLength, std::to_string(i));
+                row.id_ = std::string(h.StringKey(i));
+                row.retired_ = h.Retired(i);
+            }
+        }
+        if (out.rows_.size() != h.rows) return canon::bin::Fail(r, 20, canon::bin::text::kRowCount, std::to_string(h.rows));
+        out.order_.resize(h.rows);
+        for (uint32_t i = 0; i < h.rows; ++i) out.order_[i] = h.Order(i);
+        return true;
+    }
+
+    static std::shared_ptr<const Objectives> LoadObjectives(const void* data, uint64_t size, const std::string& file, std::string& error) {
+        canon::bin::Expect want;
+        want.schema = kObjectivesSchema;
+        want.kind = canon::bin::Kind::table;
+        want.keys = canon::bin::KeyForm::string;
+        canon::bin::Head h;
+        canon::bin::Refusal r;
+        std::shared_ptr<Objectives> out;
+        bool ok = canon::bin::ReadHead(data, size, want, h, r);
+        if (ok) {
+            out = std::make_shared<Objectives>();
+            ok = OpenObjectives(h, *out, r);
+        }
+        if (!ok) {
+            error = canon::bin::Render(r, file);
+            return nullptr;
+        }
+        return out;
     }
 };
 
@@ -175,10 +297,15 @@ std::optional<Goal> GoalFromWire(std::string_view wire) {
     return std::nullopt;
 }
 
+std::shared_ptr<const Objectives> Objectives::Open(const void* data, std::size_t size, std::string& error) {
+    return detail::DependentAccess::LoadObjectives(data, size, "objectives.cbin", error);
+}
+
 std::shared_ptr<const Objectives> Objectives::Load(const std::string& path, std::string& error) {
-    auto out = std::make_shared<Objectives>();
-    if (!detail::DependentAccess::LoadObjectives(path, *out, error)) return nullptr;
-    return out;
+    std::vector<unsigned char> bytes;
+    uint64_t size = 0;
+    if (!canon::bin::ReadFile(path, bytes, size, error)) return nullptr;
+    return detail::DependentAccess::LoadObjectives(bytes.data(), size, path, error);
 }
 
 }  // namespace features::dependent

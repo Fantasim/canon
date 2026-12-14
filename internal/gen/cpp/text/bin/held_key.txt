@@ -1,0 +1,2 @@
+std::string k%[1]d;
+if (!c.Str(k%[1]d)) return false;

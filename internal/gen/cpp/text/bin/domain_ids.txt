@@ -1,0 +1,17 @@
+static constexpr std::array<std::string_view, %[2]d> dwant%[1]d = {%[3]s};
+const uint64_t dat%[1]d = c.Offset();
+std::size_t dn%[1]d = 0;
+if (!c.Count(1, dn%[1]d)) return false;
+uint64_t dbad%[1]d = 0;
+bool dsame%[1]d = dn%[1]d == dwant%[1]d.size();
+{
+    std::string prev, key;
+    for (std::size_t i = 0; i < dn%[1]d; ++i) {
+        if (!c.Enter()) return false;
+        const uint64_t at = c.Offset();
+        if (!c.Str(key)) return false;
+        c.Leave();
+        if (i > 0 && dbad%[1]d == 0 && !(prev < key)) dbad%[1]d = at;
+%[4]s        prev.swap(key);
+    }
+}

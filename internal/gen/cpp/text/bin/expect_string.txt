@@ -1,0 +1,1 @@
+%s.keys = canon::bin::KeyForm::string;

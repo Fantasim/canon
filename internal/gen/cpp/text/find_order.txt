@@ -1,0 +1,4 @@
+const %[1]s* Find(%[2]s %[3]s) const {
+    const auto it = std::lower_bound(order_.begin(), order_.end(), %[3]s, [this](uint32_t i, %[2]s k) { return %[4]s < %[5]s; });
+    return it != order_.end() && !(%[6]s < %[7]s) ? &rows_[*it] : nullptr;
+}

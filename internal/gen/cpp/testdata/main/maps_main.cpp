@@ -1,7 +1,7 @@
-// Loads demo.maps' boards through the data loader (CODEGEN.md §5.9, WIRE.md §5.8, DECISIONS 312):
+// Loads demo.maps' boards through the binary reader (CODEGEN.md §5.9, BINARY.md §4.8, DECISIONS 312):
 // argv[1] is the directory of the data files, then one file name per argument. Prints one line per
 // file: each board's maps in file order, the slots' refs resolved to their boards, or the
-// loader's error without the directory.
+// reader's error without the directory.
 #include "maps.gen.h"
 
 #include <cstdio>

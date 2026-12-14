@@ -1,0 +1,10 @@
+std::vector<unsigned char> b%[1]d((%[2]s + 7) / 8);
+if (!c.Bits(%[2]s, b%[1]d.data())) return false;
+std::vector<std::string> k%[1]d;
+k%[1]d.reserve(%[2]s);
+std::vector<uint64_t> s%[1]d;
+s%[1]d.reserve(%[2]s);
+for (std::size_t i%[1]d = 0; i%[1]d < %[2]s; ++i%[1]d) {
+    s%[1]d.push_back(c.Offset());
+    std::string e%[1]d;
+    if (![&]() -> bool {

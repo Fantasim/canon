@@ -1,5 +1,5 @@
 features/math/out/cpp/canon_runtime.h math/out/cpp/canon_runtime.h
-features/math/out/cpp/canon_runtime_json.h math/out/cpp/canon_runtime_json.h
+features/math/out/cpp/canon_runtime_bin.h math/out/cpp/canon_runtime_bin.h
 features/math/out/cpp/math.gen.cpp math/out/cpp/math.gen.cpp
 features/math/out/cpp/math.gen.h math/out/cpp/math.gen.h
 features/math/out/cpp/math_conformance.gen.cpp math/out/cpp/math_conformance.gen.cpp

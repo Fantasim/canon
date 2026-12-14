@@ -2,36 +2,35 @@
 #pragma once
 
 #include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
 
-#include <nlohmann/json_fwd.hpp>
-
 #include "canon_runtime.h"
 #include "../core/core.gen.h"
 
 namespace features::shared {
 
-/// Fingerprint of the schema of zones.json (types, wire names, units), not of
+/// Fingerprint of the schema of zones.cbin (types, wire names, units), not of
 /// its values. The loader refuses a file built from another schema.
 inline constexpr std::string_view kZonesSchema = "features.shared.Zone@c16e7fd6";
 
-/// Fingerprint of the schema of bands.json (types, wire names, units), not of
+/// Fingerprint of the schema of bands.cbin (types, wire names, units), not of
 /// its values. The loader refuses a file built from another schema.
 inline constexpr std::string_view kBandsSchema = "features.shared.core.LevelRange@ae74488e";
 
-/// Fingerprint of the schema of moods.json (types, wire names, units), not of
+/// Fingerprint of the schema of moods.cbin (types, wire names, units), not of
 /// its values. The loader refuses a file built from another schema.
 inline constexpr std::string_view kMoodsSchema = "features.shared.core.Status@1834d224";
 
-/// Fingerprint of the schema of start.json (types, wire names, units), not of
+/// Fingerprint of the schema of start.cbin (types, wire names, units), not of
 /// its values. The loader refuses a file built from another schema.
 inline constexpr std::string_view kStartSchema = "features.shared.core.LevelRange@a09fefb2";
 
-/// Fingerprint of the schema of shelf.json (types, wire names, units), not of
+/// Fingerprint of the schema of shelf.cbin (types, wire names, units), not of
 /// its values. The loader refuses a file built from another schema.
 inline constexpr std::string_view kShelfSchema = "features.shared.core.Shelf@bc2db952";
 
@@ -46,7 +45,6 @@ class Moods;
 namespace detail {
 struct SharedAccess;
 struct SharedMake;
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Zone& out);
 }  // namespace detail
 
 class MarkerRow : public ::features::shared::core::Marker {
@@ -57,7 +55,6 @@ public:
 private:
     friend struct detail::SharedAccess;
     friend struct detail::SharedMake;
-    friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Zone&);
 
     std::string id_;
     bool retired_ = false;
@@ -80,7 +77,6 @@ public:
 private:
     friend struct detail::SharedAccess;
     friend struct detail::SharedMake;
-    friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Zone&);
 
     std::string id_;
     ::features::shared::core::LevelRange levels_;
@@ -171,16 +167,21 @@ public:
     Zones& operator=(Zones&&) = default;
 
     static std::shared_ptr<const Zones> Load(const std::string& path, std::string& error);
-    size_t Len() const { return rows_.All().size(); }
-    const Zone& At(size_t i) const { return rows_.At(i); }
-    const std::vector<Zone>& All() const { return rows_.All(); }
+    static std::shared_ptr<const Zones> Open(const void* data, std::size_t size, std::string& error);
+    size_t Len() const { return rows_.size(); }
+    const Zone& At(size_t i) const { return rows_[i]; }
+    const std::vector<Zone>& All() const { return rows_; }
     /// Binary search by id. Never allocates; nullptr when absent.
-    const Zone* Find(std::string_view id) const { return rows_.Find(id); }
+    const Zone* Find(std::string_view id) const {
+        const auto it = std::lower_bound(order_.begin(), order_.end(), id, [this](uint32_t i, std::string_view k) { return std::string_view(rows_[i].GetId()) < std::string_view(k); });
+        return it != order_.end() && !(std::string_view(id) < std::string_view(rows_[*it].GetId())) ? &rows_[*it] : nullptr;
+    }
 
 private:
     friend struct detail::SharedAccess;
 
-    canon::KeyedList<std::string, Zone> rows_;
+    std::vector<Zone> rows_;
+    std::vector<uint32_t> order_;
 };
 
 /// Level bands: core's LevelRange as this package's table.
@@ -193,16 +194,21 @@ public:
     Bands& operator=(Bands&&) = default;
 
     static std::shared_ptr<const Bands> Load(const std::string& path, std::string& error);
-    size_t Len() const { return rows_.All().size(); }
-    const LevelRangeRow& At(size_t i) const { return rows_.At(i); }
-    const std::vector<LevelRangeRow>& All() const { return rows_.All(); }
+    static std::shared_ptr<const Bands> Open(const void* data, std::size_t size, std::string& error);
+    size_t Len() const { return rows_.size(); }
+    const LevelRangeRow& At(size_t i) const { return rows_[i]; }
+    const std::vector<LevelRangeRow>& All() const { return rows_; }
     /// Binary search by id. Never allocates; nullptr when absent.
-    const LevelRangeRow* Find(std::string_view id) const { return rows_.Find(id); }
+    const LevelRangeRow* Find(std::string_view id) const {
+        const auto it = std::lower_bound(order_.begin(), order_.end(), id, [this](uint32_t i, std::string_view k) { return std::string_view(rows_[i].GetId()) < std::string_view(k); });
+        return it != order_.end() && !(std::string_view(id) < std::string_view(rows_[*it].GetId())) ? &rows_[*it] : nullptr;
+    }
 
 private:
     friend struct detail::SharedAccess;
 
-    canon::KeyedList<std::string, LevelRangeRow> rows_;
+    std::vector<LevelRangeRow> rows_;
+    std::vector<uint32_t> order_;
 };
 
 /// Moods of the world: core's Status, keyed by this package's own StatusID beside core's.
@@ -215,19 +221,37 @@ public:
     Moods& operator=(Moods&&) = default;
 
     static std::shared_ptr<const Moods> Load(const std::string& path, std::string& error);
-    size_t Len() const { return rows_.All().size(); }
-    const StatusRow& At(size_t i) const { return rows_.At(i); }
-    const std::vector<StatusRow>& All() const { return rows_.All(); }
+    static std::shared_ptr<const Moods> Open(const void* data, std::size_t size, std::string& error);
+    size_t Len() const { return rows_.size(); }
+    const StatusRow& At(size_t i) const { return rows_[i]; }
+    const std::vector<StatusRow>& All() const { return rows_; }
     /// Binary search by id. Never allocates; nullptr when absent.
-    const StatusRow* Find(std::string_view id) const { return rows_.Find(id); }
+    const StatusRow* Find(std::string_view id) const {
+        const auto it = std::lower_bound(order_.begin(), order_.end(), id, [this](uint32_t i, std::string_view k) { return std::string_view(rows_[i].GetId()) < std::string_view(k); });
+        return it != order_.end() && !(std::string_view(id) < std::string_view(rows_[*it].GetId())) ? &rows_[*it] : nullptr;
+    }
 
 private:
     friend struct detail::SharedAccess;
 
-    canon::KeyedList<std::string, StatusRow> rows_;
+    std::vector<StatusRow> rows_;
+    std::vector<uint32_t> order_;
 };
 
+namespace detail {
+inline constexpr std::size_t kZoneMinRow = 9;
+inline constexpr std::size_t kFeatures_Shared_Core_LevelRangeMinRow = 4;
+inline constexpr std::size_t kFeatures_Shared_Core_StatusMinRow = 1;
+inline constexpr std::size_t kZonesAllocPerByte = (std::max)({sizeof(Zone) + 16, sizeof(::features::shared::core::Marker) + sizeof(std::string) + 16});
+inline constexpr std::size_t kBandsAllocPerByte = (std::max)({sizeof(LevelRangeRow) + 16});
+inline constexpr std::size_t kMoodsAllocPerByte = (std::max)({sizeof(StatusRow) + 16});
+inline constexpr std::size_t kStartAllocPerByte = (std::max)({sizeof(::features::shared::core::LevelRange)});
+inline constexpr std::size_t kShelfAllocPerByte = (std::max)({sizeof(::features::shared::core::Shelf), sizeof(::features::shared::core::Marker) + sizeof(std::string) + 16});
+}  // namespace detail
+
 std::shared_ptr<const ::features::shared::core::LevelRange> LoadStart(const std::string& path, std::string& error);
+std::shared_ptr<const ::features::shared::core::LevelRange> OpenStart(const void* data, std::size_t size, std::string& error);
 std::shared_ptr<const ::features::shared::core::Shelf> LoadShelf(const std::string& path, std::string& error);
+std::shared_ptr<const ::features::shared::core::Shelf> OpenShelf(const void* data, std::size_t size, std::string& error);
 
 }  // namespace features::shared

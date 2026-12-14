@@ -1,4 +1,4 @@
-// Loads dependent-typed fields through the data loader (CODEGEN.md §5.6, §7.6): argv[1] holds one
+// Loads dependent-typed fields through the binary reader (CODEGEN.md §5.6, §7.6): argv[1] holds one
 // data file per case. Prints one line per file: each branch read, or the loader's error without
 // the directory.
 #include "demo.gen.h"
@@ -32,7 +32,7 @@ std::string Deep(const demo::Depth& d) {
 
 void Show(const std::string& dir, const char* name) {
     std::string error;
-    auto e = demo::Event::Load(dir + "/" + name + ".json", error);
+    auto e = demo::Event::Load(dir + "/" + name + ".cbin", error);
     if (e == nullptr) {
         std::printf("%s: error %s\n", name, error.substr(dir.size() + 1).c_str());
         return;
@@ -47,7 +47,7 @@ void Show(const std::string& dir, const char* name) {
 
 int main(int argc, char** argv) {
     if (argc != 2) return 100;
-    for (const char* name : {"ok1", "ok2", "ok3", "ok4", "neverwritten", "badenum", "badint", "baddefine", "badbranch"}) {
+    for (const char* name : {"ok1", "ok2", "ok3", "ok4", "neverwritten", "baddefine"}) {
         Show(argv[1], name);
     }
     return 0;

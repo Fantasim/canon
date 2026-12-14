@@ -7,46 +7,41 @@ import (
 
 const (
 	cppRunUnchecked = "testdata/e2e/cpprun/unchecked_keys.txtar"
-	uncheckedData   = "ud/out/exchanges.json"
-	// uncheckedRowA and uncheckedRowB are the rows of that file, every position of row b holding the key a.
-	uncheckedRowA = `{"$id": "a", "n": 1, "p": "PENYA", "l": [], "lo": [], "lr": [], "mv": {}, "mu": {}, "mr": {}, "ml": {}, "nl": [], "nr": []}`
-	uncheckedRowB = `{"$id": "b", "n": 2, "p": "a", "l": ["a", "PENYA"], "lo": [null, "a"], "lr": ["a", null], "mv": {"k": "a"}, "mu": {"k": "a"}, "mr": {"k": "a"}, "ml": {"k": ["a"]}, "nl": [["a"]], "nr": [["a", null]]}`
+	// uncheckedData is the binary data file ud's bin emit writes, under the build's directory.
+	uncheckedData = "ud/out/exchanges.cbin"
+	// uncheckedEntry is the entry of ud.exchanges, b, whose every position holds the key a.
+	uncheckedEntry = 1
 )
 
-// uncheckedCase is the file with one position holding zz for the key a, and where a loader that checks it names the error.
-type uncheckedCase struct{ name, from, to, at string }
-
-// uncheckedOpen: the positions where a plain ref is a key only (CODEGEN.md §5.8), read unchecked.
-var uncheckedOpen = []uncheckedCase{
-	{"mv", `"mv": {"k": "a"}`, `"mv": {"k": "zz"}`, ""},
-	{"mu", `"mu": {"k": "a"}`, `"mu": {"k": "zz"}`, ""},
-	{"mr", `"mr": {"k": "a"}`, `"mr": {"k": "zz"}`, ""},
-	{"ml", `"ml": {"k": ["a"]}`, `"ml": {"k": ["zz"]}`, ""},
-	{"nl", `"nl": [["a"]]`, `"nl": [["zz"]]`, ""},
-	{"nr", `"nr": [["a", null]]`, `"nr": [["zz", null]]`, ""},
+// uncheckedCases are b with one position naming zz, and the site of its refusal: a union or an optional ref under a map value or at a second list level, and one at a field's top or one list level deep.
+var uncheckedCases = []struct {
+	edit cbinEdit
+	site string
+}{
+	{cbinEdit{"mv.cbin", uncheckedEntry, "mv.k"}, "Exchange.mv{value}"},
+	{cbinEdit{"mu.cbin", uncheckedEntry, "mu.k"}, "Exchange.mu{value}"},
+	{cbinEdit{"mr.cbin", uncheckedEntry, "mr.k"}, "Exchange.mr{value}"},
+	{cbinEdit{"ml.cbin", uncheckedEntry, "ml.k[0]"}, "Exchange.ml{value}[]"},
+	{cbinEdit{"nl.cbin", uncheckedEntry, "nl[0][0]"}, "Exchange.nl[][]"},
+	{cbinEdit{"nr.cbin", uncheckedEntry, "nr[0][0]"}, "Exchange.nr[][]"},
+	{cbinEdit{"p.cbin", uncheckedEntry, "p"}, "Exchange.p"},
+	{cbinEdit{"l.cbin", uncheckedEntry, "l[1]"}, "Exchange.l[]"},
+	{cbinEdit{"lo.cbin", uncheckedEntry, "lo[1]"}, "Exchange.lo[]"},
+	{cbinEdit{"lr.cbin", uncheckedEntry, "lr[0]"}, "Exchange.lr[]"},
 }
 
-// uncheckedShut: the positions where a plain ref is resolved, checked (DECISIONS 385, 387).
-var uncheckedShut = []uncheckedCase{
-	{"p", `"p": "a"`, `"p": "zz"`, "p"},
-	{"l", `"l": ["a", "PENYA"]`, `"l": ["a", "zz"]`, "l[1]"},
-	{"lo", `"lo": [null, "a"]`, `"lo": [null, "zz"]`, "lo[1]"},
-	{"lr", `"lr": ["a", null]`, `"lr": ["zz", null]`, "lr[0]"},
-}
-
-// TestCppUncheckedKeysRun is CODEGEN.md §5.8 and DECISIONS 312, 385, 387 compiled and run: a cpp data loader reads a union or an optional ref under a map value or at a second list level unchecked, as a plain ref there is a key only, and checks one at a field's top or one list level deep; the go loader does the same (TestGoUncheckedKeysRun).
+// TestCppUncheckedKeysRun is CODEGEN.md §5.8, DECISIONS 312, 385, 387 and BINARY.md §6.3 compiled and run: a cpp data reader of a binwire-written file whose union or optional ref names no entry of its own table, at a field's top, one or two list levels deep or under a map value, is refused `noEntry` there, at every one of the ten positions, with binwire.Verdict's text: a file's own key column is always looked up (the JSON loader left six of them unchecked, ADR-0028 §6).
 func TestCppUncheckedKeysRun(t *testing.T) {
 	t.Parallel()
 	cppRunCheck(t, cppRunUnchecked, func(dir string) []cppRunFile {
-		head := `{"$schema": "` + cppRunSchema(t, dir, uncheckedData) + `", "rows": [`
+		p, v := cppRunValue(t, dir, "ud", "exchanges")
 		files := []cppRunFile{{name: "data:../" + uncheckedData, want: "ok"}}
-		for _, c := range append(append([]uncheckedCase{}, uncheckedOpen...), uncheckedShut...) {
-			body := strings.Replace(head+uncheckedRowA+", "+uncheckedRowB+"]}", c.from, c.to, 1)
-			want := "ok"
-			if c.at != "" {
-				want = "error " + c.name + ".json: rows[1]." + c.at + ": no entry zz"
+		for _, c := range uncheckedCases {
+			file, refusal := cppRunRekeyed(t, p, v, c.edit)
+			if !strings.Contains(refusal, ": "+c.site+": no entry zz; ") {
+				t.Errorf("%s: binwire gives %q, want noEntry at %s", c.edit.name, refusal, c.site)
 			}
-			files = append(files, cppRunFile{name: c.name + ".json", body: body, quiet: true}, cppRunFile{name: "data:" + c.name + ".json", want: want})
+			files = append(files, cppRunFile{name: c.edit.name, body: string(file), quiet: true}, cppRunFile{name: "data:" + c.edit.name, want: "error " + refusal})
 		}
 		return files
 	})

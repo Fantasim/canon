@@ -14,8 +14,6 @@
 #include <variant>
 #include <vector>
 
-#include <nlohmann/json_fwd.hpp>
-
 #include "canon_runtime.h"
 
 #pragma push_macro("IK1_WEAPON")
@@ -40,19 +38,19 @@ inline const canon::FlatMap<std::string, int64_t> LIMITS = canon::FlatMap<std::s
 
 inline constexpr bool delete_ = true;
 
-/// Fingerprint of the schema of items.json (types, wire names, units), not of
+/// Fingerprint of the schema of items.cbin (types, wire names, units), not of
 /// its values. The loader refuses a file built from another schema.
 inline constexpr std::string_view kItemsSchema = "demo.shop.Item@0000000a";
 
-/// Fingerprint of the schema of shelves.json (types, wire names, units), not of
+/// Fingerprint of the schema of shelves.cbin (types, wire names, units), not of
 /// its values. The loader refuses a file built from another schema.
 inline constexpr std::string_view kShelvesSchema = "demo.shop.Shelf@0000000b";
 
-/// Fingerprint of the schema of config.json (types, wire names, units), not of
+/// Fingerprint of the schema of config.cbin (types, wire names, units), not of
 /// its values. The loader refuses a file built from another schema.
 inline constexpr std::string_view kConfigSchema = "demo.shop.Config@0000000c";
 
-/// Fingerprint of the schema of home.json (types, wire names, units), not of
+/// Fingerprint of the schema of home.cbin (types, wire names, units), not of
 /// its values. The loader refuses a file built from another schema.
 inline constexpr std::string_view kHomeSchema = "demo.shop.Point@0000000d";
 
@@ -74,7 +72,6 @@ std::string_view ToWire(Tone v);
 bool IsRetired(Tone v);
 std::optional<Tone> ToneFromWire(std::string_view wire);
 
-/// nlohmann/json would write the position: write ToWire(v), read ToneFromWire(s).
 template <typename J> void to_json(J&, Tone) = delete;
 template <typename J> void from_json(const J&, Tone&) = delete;
 
@@ -177,7 +174,6 @@ std::string_view ToWire(RewardKind v);
 bool IsRetired(RewardKind v);
 std::optional<RewardKind> RewardKindFromWire(std::string_view wire);
 
-/// nlohmann/json would write the position: write ToWire(v), read RewardKindFromWire(s).
 template <typename J> void to_json(J&, RewardKind) = delete;
 template <typename J> void from_json(const J&, RewardKind&) = delete;
 
@@ -194,7 +190,6 @@ std::string_view ToWire(BadgeKind v);
 bool IsRetired(BadgeKind v);
 std::optional<BadgeKind> BadgeKindFromWire(std::string_view wire);
 
-/// nlohmann/json would write the position: write ToWire(v), read BadgeKindFromWire(s).
 template <typename J> void to_json(J&, BadgeKind) = delete;
 template <typename J> void from_json(const J&, BadgeKind&) = delete;
 
@@ -242,17 +237,6 @@ inline int64_t IncTwice(int64_t x);
 namespace detail {
 struct ShopAccess;
 struct ShopMake;
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Point& out);
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Reward& out);
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, RewardItem& out);
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Coins& out);
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Item& out);
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Bonus& out);
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Shelf& out);
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Config& out);
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Node& out);
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Badge& out);
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, BadgeStar& out);
 
 // Translated from demo/shop/shop.canon (Reward.item.total). The method and the
 // conformance test both call it, so the test checks the code that runs.
@@ -318,13 +302,13 @@ inline int64_t half(int64_t d) {
 class Point {
 public:
     static std::shared_ptr<const Point> Load(const std::string& path, std::string& error);
+    static std::shared_ptr<const Point> Open(const void* data, std::size_t size, std::string& error);
     int16_t GetX() const { return x_; }
     int16_t GetY() const { return y_; }
 
 private:
     friend struct detail::ShopAccess;
     friend struct detail::ShopMake;
-    friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Point&);
 
     int16_t x_ = 0;
     int16_t y_ = 0;
@@ -341,7 +325,6 @@ public:
 private:
     friend struct detail::ShopAccess;
     friend struct detail::ShopMake;
-    friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, RewardItem&);
 
     std::string itemId_;
     int32_t count_ = 0;
@@ -354,7 +337,6 @@ public:
 private:
     friend struct detail::ShopAccess;
     friend struct detail::ShopMake;
-    friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Coins&);
 
     uint64_t amount_ = 0;
 };
@@ -369,7 +351,6 @@ public:
 private:
     friend struct detail::ShopAccess;
     friend struct detail::ShopMake;
-    friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Reward&);
 
     std::variant<RewardItem, Coins, std::monostate> value_;
 };
@@ -460,7 +441,6 @@ public:
 private:
     friend struct detail::ShopAccess;
     friend struct detail::ShopMake;
-    friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Item&);
 
     class opt_t {
     public:
@@ -520,8 +500,6 @@ public:
 private:
     friend struct detail::ShopAccess;
     friend struct detail::ShopMake;
-    friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Bonus&);
-    friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Shelf&);
 
     int64_t amount_ = 0;
     Tone stat_{};
@@ -544,7 +522,6 @@ public:
 private:
     friend struct detail::ShopAccess;
     friend struct detail::ShopMake;
-    friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Shelf&);
 
     class opt_t {
     public:
@@ -574,7 +551,6 @@ public:
 private:
     friend struct detail::ShopAccess;
     friend struct detail::ShopMake;
-    friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, BadgeStar&);
 
     std::string of_;
     const Item* of_ref_ = nullptr;
@@ -588,7 +564,6 @@ public:
 private:
     friend struct detail::ShopAccess;
     friend struct detail::ShopMake;
-    friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Badge&);
 
     std::variant<BadgeStar, std::monostate> value_;
 };
@@ -608,7 +583,6 @@ public:
 private:
     friend struct detail::ShopAccess;
     friend struct detail::ShopMake;
-    friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Node&);
 
     class opt_t {
     public:
@@ -649,7 +623,6 @@ public:
 private:
     friend struct detail::ShopAccess;
     friend struct detail::ShopMake;
-    friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Config&);
 
     class opt_t {
     public:
@@ -747,20 +720,24 @@ public:
     Items(Items&&) = default;
     Items& operator=(Items&&) = default;
 
-    size_t Len() const { return rows_.All().size(); }
-    const Item& At(size_t i) const { return rows_.At(i); }
-    const std::vector<Item>& All() const { return rows_.All(); }
+    size_t Len() const { return rows_.size(); }
+    const Item& At(size_t i) const { return rows_[i]; }
+    const std::vector<Item>& All() const { return rows_; }
     /// Binary search by id. Never allocates; nullptr when absent.
-    const Item* Find(std::string_view id) const { return rows_.Find(id); }
+    const Item* Find(std::string_view id) const {
+        const auto it = std::lower_bound(order_.begin(), order_.end(), id, [this](uint32_t i, std::string_view k) { return std::string_view(rows_[i].GetId()) < std::string_view(k); });
+        return it != order_.end() && !(std::string_view(id) < std::string_view(rows_[*it].GetId())) ? &rows_[*it] : nullptr;
+    }
     const Item* FindByCode(uint16_t code) const {
         const auto i = canon::detail::FindSorted(byCodeKeys_, byCode_, code);
-        return i < 0 ? nullptr : &rows_.At(static_cast<size_t>(i));
+        return i < 0 ? nullptr : &rows_[static_cast<size_t>(i)];
     }
 
 private:
     friend struct detail::ShopAccess;
 
-    canon::KeyedList<std::string, Item> rows_;
+    std::vector<Item> rows_;
+    std::vector<uint32_t> order_;
     std::vector<uint16_t> byCodeKeys_;
     std::vector<uint32_t> byCode_;
 };
@@ -774,29 +751,43 @@ public:
     Shelves& operator=(Shelves&&) = default;
 
     static std::shared_ptr<const Shelves> Load(const std::string& path, std::string& error);
-    size_t Len() const { return rows_.All().size(); }
-    const Shelf& At(size_t i) const { return rows_.At(i); }
-    const std::vector<Shelf>& All() const { return rows_.All(); }
+    static std::shared_ptr<const Shelves> Open(const void* data, std::size_t size, std::string& error);
+    size_t Len() const { return rows_.size(); }
+    const Shelf& At(size_t i) const { return rows_[i]; }
+    const std::vector<Shelf>& All() const { return rows_; }
     /// Binary search by id. Never allocates; nullptr when absent.
-    const Shelf* Find(std::string_view id) const { return rows_.Find(id); }
+    const Shelf* Find(std::string_view id) const {
+        const auto it = std::lower_bound(order_.begin(), order_.end(), id, [this](uint32_t i, std::string_view k) { return std::string_view(rows_[i].GetId()) < std::string_view(k); });
+        return it != order_.end() && !(std::string_view(id) < std::string_view(rows_[*it].GetId())) ? &rows_[*it] : nullptr;
+    }
     const Shelf* FindByDelete(int64_t delete_) const {
         const auto i = canon::detail::FindSorted(byDeleteKeys_, byDelete_, delete_);
-        return i < 0 ? nullptr : &rows_.At(static_cast<size_t>(i));
+        return i < 0 ? nullptr : &rows_[static_cast<size_t>(i)];
     }
     const Shelf* FindByI(int64_t i) const {
         const auto i_ = canon::detail::FindSorted(byIKeys_, byI_, i);
-        return i_ < 0 ? nullptr : &rows_.At(static_cast<size_t>(i_));
+        return i_ < 0 ? nullptr : &rows_[static_cast<size_t>(i_)];
     }
 
 private:
     friend struct detail::ShopAccess;
 
-    canon::KeyedList<std::string, Shelf> rows_;
+    std::vector<Shelf> rows_;
+    std::vector<uint32_t> order_;
     std::vector<int64_t> byDeleteKeys_;
     std::vector<uint32_t> byDelete_;
     std::vector<int64_t> byIKeys_;
     std::vector<uint32_t> byI_;
 };
+
+namespace detail {
+inline constexpr std::size_t kItemMinRow = 23;
+inline constexpr std::size_t kShelfMinRow = 9;
+inline constexpr std::size_t kItemsAllocPerByte = (std::max)({sizeof(Item) + 16, sizeof(std::string), sizeof(Point), sizeof(std::string), sizeof(std::string)});
+inline constexpr std::size_t kShelvesAllocPerByte = (std::max)({sizeof(Shelf) + 16, sizeof(std::string), sizeof(Bonus), sizeof(Flag), sizeof(std::chrono::milliseconds)});
+inline constexpr std::size_t kConfigAllocPerByte = (std::max)({sizeof(Config), sizeof(Tone), sizeof(Node), sizeof(std::string), sizeof(std::string)});
+inline constexpr std::size_t kHomeAllocPerByte = (std::max)({sizeof(Point)});
+}  // namespace detail
 
 inline int64_t Mix(int64_t a, int64_t b, int64_t c, int64_t d) {
     const int64_t t1 = canon::MulInt(a, b);
@@ -1055,9 +1046,10 @@ public:
     ShopSnapshot(ShopSnapshot&&) = default;
     ShopSnapshot& operator=(ShopSnapshot&&) = default;
 
-    /// Reads items.json, config.json from `dir`. Returns nullptr and sets `error` if a file is
-    /// missing, is not JSON, was built from another schema, or holds a value outside
-    /// its range or length refinement; `canon build` made every other check.
+    /// Reads items.cbin, config.cbin from `dir`: every file's head first, then every file's rows,
+    /// in that order. Returns nullptr and sets `error` to the first refusal if a file
+    /// is missing or unreadable, is no canon-bin/1 file of this schema, or holds a
+    /// value outside its type or its refinement.
     static std::shared_ptr<const ShopSnapshot> Load(const std::string& dir, std::string& error);
 
     /// Everything on sale.

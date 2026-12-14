@@ -2,134 +2,266 @@
 #include "tables.gen.h"
 
 #include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
-#include "canon_runtime_json.h"
+#include "canon_runtime_bin.h"
 
 namespace demo::tables {
 
 namespace detail {
 
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Slot& out) {
-    if (!canon::json::detail::Keys(v, dec, {"$id", "$retired", "home", "n"})) return false;
-    dec.Int(v, "n", out.n_);
-    if (const nlohmann::json* x1 = dec.Required(v, "home")) {
-        dec.AsString((*x1), "home", out.home_);
-    }
-    return dec.Ok();
-}
+struct ShelfReadState {
+    uint64_t area = 0;
+    unsigned char ba[1] = {};
+};
 
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Shelf& out) {
-    if (!canon::json::detail::Keys(v, dec, {"$id", "$retired", "slots", "spare"})) return false;
-    if (const nlohmann::json* x1 = dec.Required(v, "slots")) {
-        dec.Push("slots");
-        std::vector<canon::json::detail::TableEntry> tab2;
-        if (canon::json::detail::Table((*x1), dec, tab2)) {
-            std::vector<Slot> tv2(tab2.size());
-            std::vector<std::string> tk2;
-            for (size_t ti2 = 0; ti2 < tab2.size(); ++ti2) {
-                dec.Push(*tab2[ti2].key);
-                Decode(*tab2[ti2].row, dec, tv2[ti2]);
-                dec.Pop();
-                tv2[ti2].id_ = *tab2[ti2].key;
-                tv2[ti2].retired_ = tab2[ti2].retired;
-                tk2.push_back(*tab2[ti2].key);
-            }
-            out.slots_ = canon::KeyedList<std::string, Slot>::FromRows(std::move(tv2), std::move(tk2));
+namespace {
+template <class K, class Key>
+bool KeyAt(const canon::bin::Head& h, K key, Key k) {
+    uint32_t lo = 0;
+    uint32_t hi = h.rows;
+    while (lo < hi) {
+        const uint32_t mid = lo + (hi - lo) / 2;
+        if (key(h, h.Order(mid)) < k) {
+            lo = mid + 1;
+        } else {
+            hi = mid;
         }
-        dec.Pop();
     }
-    std::optional<canon::KeyedList<std::string, ::demo::tables::Slot>> spare_;
-    if (const nlohmann::json* x1 = dec.Optional(v, "spare")) {
-        auto& o1 = spare_.emplace();
-        dec.Push("spare");
-        std::vector<canon::json::detail::TableEntry> tab2;
-        if (canon::json::detail::Table((*x1), dec, tab2)) {
-            std::vector<Slot> tv2(tab2.size());
-            std::vector<std::string> tk2;
-            for (size_t ti2 = 0; ti2 < tab2.size(); ++ti2) {
-                dec.Push(*tab2[ti2].key);
-                Decode(*tab2[ti2].row, dec, tv2[ti2]);
-                dec.Pop();
-                tv2[ti2].id_ = *tab2[ti2].key;
-                tv2[ti2].retired_ = tab2[ti2].retired;
-                tk2.push_back(*tab2[ti2].key);
-            }
-            o1 = canon::KeyedList<std::string, Slot>::FromRows(std::move(tv2), std::move(tk2));
-        }
-        dec.Pop();
-    }
-    out.opt.set_spare(std::move(spare_));
-    return dec.Ok();
+    return lo < h.rows && !(k < key(h, h.Order(lo)));
 }
+[[maybe_unused]] bool HasKey(const canon::bin::Head& h, std::string_view k) {
+    return KeyAt(h, [](const canon::bin::Head& x, uint32_t i) { return x.StringKey(i); }, k);
+}
+[[maybe_unused]] bool HasKey(const canon::bin::Head& h, int64_t k) {
+    return KeyAt(h, [](const canon::bin::Head& x, uint32_t i) { return x.IntKey(i); }, k);
+}
+[[maybe_unused]] bool HasKey(const canon::bin::Head& h, std::size_t k) {
+    return KeyAt(h, [](const canon::bin::Head& x, uint32_t i) { return std::size_t{x.OrdinalKey(i)}; }, k);
+}
+template <class K>
+bool KeysDistinct(const std::vector<K>& keys, const std::vector<uint64_t>& starts, canon::bin::Refusal& r) {
+    std::vector<uint32_t> idx(keys.size());
+    for (uint32_t i = 0; i < idx.size(); ++i) idx[i] = i;
+    std::stable_sort(idx.begin(), idx.end(), [&keys](uint32_t a, uint32_t b) { return keys[a] < keys[b]; });
+    std::size_t first = keys.size();
+    for (std::size_t i = 1; i < idx.size(); ++i) {
+        if (!(keys[idx[i - 1]] < keys[idx[i]]) && idx[i] < first) first = idx[i];
+    }
+    if (first == keys.size()) return !r.Failed();
+    r = canon::bin::Refusal{};
+    return canon::bin::Fail(r, starts[first], canon::bin::text::kKeyRepeat);
+}
+}  // namespace
 
 struct TablesAccess {
-    static bool LoadShelves(const std::string& path, Shelves& out, std::string& error) {
-        std::string text;
-        nlohmann::json doc;
-        canon::json::Float32Tokens tokens;
-        canon::json::KeyOrders orders;
-        if (!canon::json::ReadFile(path, text, error)) return false;
-        if (!canon::json::ParseDataFile(path, text, kShelvesSchema, doc, error, tokens, orders)) return false;
-        canon::json::Decoder dec(path, tokens, orders);
-        const nlohmann::json* rows = dec.Array(doc, "rows");
-        if (rows == nullptr) return error = dec.Error(), false;
-        std::vector<Shelf> values(rows->size());
-        std::vector<std::string> keys(rows->size());
-        for (size_t i = 0; i < rows->size(); ++i) {
-            dec.Push("rows[" + std::to_string(i) + "]");
-            canon::json::detail::Row((*rows)[i], dec, values[i].id_, values[i].retired_);
-            Decode((*rows)[i], dec, values[i]);
-            dec.Pop();
-            if (!dec.Ok()) return error = dec.Error(), false;
-            keys[i] = values[i].id_;
+    static inline thread_local const canon::bin::Head* heads_[1] = {};
+    struct heads_guard_ {
+        heads_guard_() = default;
+        heads_guard_(const heads_guard_&) = delete;
+        heads_guard_& operator=(const heads_guard_&) = delete;
+        ~heads_guard_() {
+            for (const canon::bin::Head*& x : heads_) x = nullptr;
         }
-        if (!canon::json::detail::CheckUnique(keys, dec, "$id", "rows", [](const auto& k) { return canon::json::detail::KeyToken(k); })) return error = dec.Error(), false;
-        out.rows_ = canon::KeyedList<std::string, Shelf>::FromRows(std::move(values), std::move(keys));
-        for (size_t i = 0; i < out.rows_.Len(); ++i) {
-            dec.Push("rows[" + std::to_string(i) + "]");
-            if (!Resolve(const_cast<Shelf&>(out.rows_.At(i)), out, dec)) return error = dec.Error(), false;
-            dec.Pop();
+    };
+
+    static bool ReadSlot(canon::bin::Cursor& c, Slot& out) {
+        {
+            if (!c.Enter()) return false;
+            int64_t x1 = 0;
+            if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x1)) return false;
+            out.n_ = static_cast<int64_t>(x1);
+            c.Leave();
+        }
+        {
+            if (!c.Enter()) return false;
+            const uint64_t at1 = c.Offset();
+            if (!c.Str(out.home_)) return false;
+            if (heads_[0] != nullptr && !HasKey(*heads_[0], out.home_)) return canon::bin::Fail(c.Failure(), at1, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Slot.home", out.home_);
+            c.Leave();
         }
         return true;
     }
 
-    static bool Resolve(Slot& x, const Shelves& ctx, canon::json::Decoder& dec) {
-        if ((x.home_ref_ = ctx.rows_.Find(x.home_)) == nullptr) return dec.Fail("home", "no entry " + std::string(x.home_)), false;
-        return true;
-    }
-
-    static bool Resolve(Shelf& x, const Shelves& ctx, canon::json::Decoder& dec) {
-        dec.Push("slots");
-        for (size_t i2 = 0; i2 < x.slots_.Len(); ++i2) {
-            dec.Push(x.slots_.At(i2).id_);
-            if (!Resolve(const_cast<Slot&>(x.slots_.At(i2)), ctx, dec)) return false;
-            dec.Pop();
-        }
-        dec.Pop();
-        if (const_cast<canon::KeyedList<std::string, ::demo::tables::Slot>*>(x.opt.get_spare())) {
-            dec.Push("spare");
-            for (size_t i3 = 0; i3 < (*const_cast<canon::KeyedList<std::string, ::demo::tables::Slot>*>(x.opt.get_spare())).Len(); ++i3) {
-                dec.Push((*const_cast<canon::KeyedList<std::string, ::demo::tables::Slot>*>(x.opt.get_spare())).At(i3).id_);
-                if (!Resolve(const_cast<Slot&>((*const_cast<canon::KeyedList<std::string, ::demo::tables::Slot>*>(x.opt.get_spare())).At(i3)), ctx, dec)) return false;
-                dec.Pop();
+    static bool ReadShelf(canon::bin::Cursor& c, Shelf& out) {
+        ShelfReadState st;
+        st.area = c.Offset();
+        if (!c.Bits(1, st.ba)) return false;
+        {
+            if (!c.Enter()) return false;
+            std::size_t n1 = 0;
+            if (!c.Count(1, n1)) return false;
+            std::vector<unsigned char> b1((n1 + 7) / 8);
+            if (!c.Bits(n1, b1.data())) return false;
+            std::vector<std::string> k1;
+            k1.reserve(n1);
+            std::vector<uint64_t> s1;
+            s1.reserve(n1);
+            for (std::size_t i1 = 0; i1 < n1; ++i1) {
+                s1.push_back(c.Offset());
+                std::string e1;
+                if (![&]() -> bool {
+                    {
+                        if (!c.Enter()) return false;
+                        if (!c.Str(e1)) return false;
+                        c.Leave();
+                    }
+                    return true;
+                }()) return KeysDistinct(k1, s1, c.Failure());
+                k1.push_back(std::move(e1));
             }
-            dec.Pop();
+            if (!KeysDistinct(k1, s1, c.Failure())) return false;
+            std::vector<Slot> r1;
+            r1.reserve(n1);
+            for (std::size_t i1 = 0; i1 < n1; ++i1) {
+                auto& e1 = r1.emplace_back();
+                {
+                    if (!c.Enter()) return false;
+                    if (!ReadSlot(c, e1)) return false;
+                    c.Leave();
+                }
+                e1.id_ = k1[i1];
+                e1.retired_ = canon::bin::Bit(b1.data(), i1);
+            }
+            out.slots_ = canon::KeyedList<std::string, Slot>::FromRows(std::move(r1), std::move(k1));
+            c.Leave();
+        }
+        if (canon::bin::Bit(st.ba, 0)) {
+            std::optional<canon::KeyedList<std::string, Slot>> ov1;
+            ov1.emplace();
+            {
+                if (!c.Enter()) return false;
+                std::size_t n1 = 0;
+                if (!c.Count(1, n1)) return false;
+                std::vector<unsigned char> b1((n1 + 7) / 8);
+                if (!c.Bits(n1, b1.data())) return false;
+                std::vector<std::string> k1;
+                k1.reserve(n1);
+                std::vector<uint64_t> s1;
+                s1.reserve(n1);
+                for (std::size_t i1 = 0; i1 < n1; ++i1) {
+                    s1.push_back(c.Offset());
+                    std::string e1;
+                    if (![&]() -> bool {
+                        {
+                            if (!c.Enter()) return false;
+                            if (!c.Str(e1)) return false;
+                            c.Leave();
+                        }
+                        return true;
+                    }()) return KeysDistinct(k1, s1, c.Failure());
+                    k1.push_back(std::move(e1));
+                }
+                if (!KeysDistinct(k1, s1, c.Failure())) return false;
+                std::vector<Slot> r1;
+                r1.reserve(n1);
+                for (std::size_t i1 = 0; i1 < n1; ++i1) {
+                    auto& e1 = r1.emplace_back();
+                    {
+                        if (!c.Enter()) return false;
+                        if (!ReadSlot(c, e1)) return false;
+                        c.Leave();
+                    }
+                    e1.id_ = k1[i1];
+                    e1.retired_ = canon::bin::Bit(b1.data(), i1);
+                }
+                (*ov1) = canon::KeyedList<std::string, Slot>::FromRows(std::move(r1), std::move(k1));
+                c.Leave();
+            }
+            out.opt.set_spare(std::move(ov1));
+        } else {
+            out.opt.set_spare(std::nullopt);
         }
         return true;
+    }
+
+    static bool OpenShelves(const canon::bin::Head& h, Shelves& out, canon::bin::Refusal& r) {
+        const bool whole = (h.size - h.headSize) / (4 + kShelfMinRow) >= h.rows;
+        if (whole) out.rows_.reserve(h.rows);
+        for (uint32_t ch = 0; ch < h.chunks; ++ch) {
+            canon::bin::Chunk k;
+            if (!canon::bin::ReadChunk(h, ch, k, r)) return false;
+            if (!whole) {
+                out.rows_.clear();
+                out.rows_.reserve(k.count);
+            }
+            for (uint32_t j = 0; j < k.count; ++j) {
+                const uint32_t i = static_cast<uint32_t>(k.first) + j;
+                canon::bin::Cursor c = k.Row(j, r);
+                [[maybe_unused]] const uint64_t start = c.Offset();
+                auto& row = out.rows_.emplace_back();
+                if (!c.Enter() || !ReadShelf(c, row)) return false;
+                if (!c.AtEnd()) return canon::bin::Fail(r, c.Offset(), canon::bin::text::kRowLength, std::to_string(i));
+                row.id_ = std::string(h.StringKey(i));
+                row.retired_ = h.Retired(i);
+            }
+        }
+        if (out.rows_.size() != h.rows) return canon::bin::Fail(r, 20, canon::bin::text::kRowCount, std::to_string(h.rows));
+        out.order_.resize(h.rows);
+        for (uint32_t i = 0; i < h.rows; ++i) out.order_[i] = h.Order(i);
+        return true;
+    }
+
+    static std::shared_ptr<const Shelves> LoadShelves(const void* data, uint64_t size, const std::string& file, std::string& error) {
+        canon::bin::Expect want;
+        want.schema = kShelvesSchema;
+        want.kind = canon::bin::Kind::table;
+        want.keys = canon::bin::KeyForm::string;
+        canon::bin::Head h;
+        canon::bin::Refusal r;
+        const heads_guard_ guard;
+        heads_[0] = &h;
+        std::shared_ptr<Shelves> out;
+        bool ok = canon::bin::ReadHead(data, size, want, h, r);
+        if (ok) {
+            out = std::make_shared<Shelves>();
+            ok = OpenShelves(h, *out, r);
+        }
+        if (!ok) {
+            error = canon::bin::Render(r, file);
+            return nullptr;
+        }
+        for (auto& row : out->rows_) Resolve(row, *out);
+        return out;
+    }
+
+    static void Resolve(Slot& x, const Shelves& ctx) {
+        static_cast<void>(x);
+        static_cast<void>(ctx);
+        x.home_ref_ = ctx.Find(x.home_);
+    }
+
+    static void Resolve(Shelf& x, const Shelves& ctx) {
+        static_cast<void>(x);
+        static_cast<void>(ctx);
+        for (size_t i2 = 0; i2 < x.slots_.Len(); ++i2) {
+            Resolve(const_cast<Slot&>(x.slots_.At(i2)), ctx);
+        }
+        if (const_cast<canon::KeyedList<std::string, ::demo::tables::Slot>*>(x.opt.get_spare())) {
+            for (size_t i3 = 0; i3 < (*const_cast<canon::KeyedList<std::string, ::demo::tables::Slot>*>(x.opt.get_spare())).Len(); ++i3) {
+                Resolve(const_cast<Slot&>((*const_cast<canon::KeyedList<std::string, ::demo::tables::Slot>*>(x.opt.get_spare())).At(i3)), ctx);
+            }
+        }
     }
 };
 
 }  // namespace detail
 
+std::shared_ptr<const Shelves> Shelves::Open(const void* data, std::size_t size, std::string& error) {
+    return detail::TablesAccess::LoadShelves(data, size, "shelves.cbin", error);
+}
+
 std::shared_ptr<const Shelves> Shelves::Load(const std::string& path, std::string& error) {
-    auto out = std::make_shared<Shelves>();
-    if (!detail::TablesAccess::LoadShelves(path, *out, error)) return nullptr;
-    return out;
+    std::vector<unsigned char> bytes;
+    uint64_t size = 0;
+    if (!canon::bin::ReadFile(path, bytes, size, error)) return nullptr;
+    return detail::TablesAccess::LoadShelves(bytes.data(), size, path, error);
 }
 
 }  // namespace demo::tables

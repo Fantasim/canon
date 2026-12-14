@@ -5,7 +5,7 @@
 
 int main(int, char** argv) {
     std::string e;
-    const auto items = st::n::Items::Load(std::string(argv[1]) + "/items.json", e);
+    const auto items = st::n::Items::Load(std::string(argv[1]) + "/items.cbin", e);
     const st::n::Item* a = items ? items->Find("a") : nullptr;
     const st::n::Item* b = items ? items->Find("b") : nullptr;
     const st::n::Item d;

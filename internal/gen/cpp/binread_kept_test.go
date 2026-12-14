@@ -1,0 +1,94 @@
+package cppgen_test
+
+import (
+	"os/exec"
+	"path/filepath"
+	"testing"
+
+	"github.com/fantasim/canonlang/internal/testkit/cxx"
+)
+
+// brKeptDriver opens the fixture's items table from a buffer, sums every row through its getters, overwrites the buffer with 0xFF, and sums again, then sums it from eight threads at once: a container keeping no byte of its input, immutable once Open returns, gives one sum (ADR-0028 §6.2; CODEGEN.md §5.9). Find returns the row At gives, across calls (401).
+const brKeptDriver = `#include "o/o.gen.h"
+#include <cstdio>
+#include <string>
+#include <thread>
+#include <vector>
+
+namespace {
+std::vector<unsigned char> Bytes(const char* path) {
+    std::vector<unsigned char> out;
+    std::FILE* f = std::fopen(path, "rb");
+    if (f == nullptr) return out;
+    unsigned char block[4096];
+    for (std::size_t n; (n = std::fread(block, 1, sizeof block, f)) > 0;) out.insert(out.end(), block, block + n);
+    std::fclose(f);
+    return out;
+}
+std::string Sum(const os::o::Items& items) {
+    std::string s;
+    for (std::size_t i = 0; i < items.Len(); ++i) {
+        const os::o::Item& it = items.At(i);
+        if (items.Find(it.GetId()) != &it) s += "find!";
+        s += it.GetId() + ":" + it.GetName() + ":" + (it.GetPrice() ? std::to_string(*it.GetPrice()) : "-") + ":";
+        s += (it.GetX() ? std::to_string(*it.GetX()) : "-") + ":" + (it.GetHot() ? "1" : "0") + ":";
+        s += (it.GetNote() ? *it.GetNote() : std::string("-")) + ":" + std::to_string(it.GetTags() ? it.GetTags()->size() : 99) + ";";
+    }
+    return s;
+}
+}  // namespace
+
+int main(int argc, char** argv) {
+    if (argc < 2) return 1;
+    std::vector<unsigned char> b = Bytes(argv[1]);
+    std::string e;
+    const auto items = os::o::Items::Open(b.data(), b.size(), e);
+    if (!items) {
+        std::printf("ERR %s\n", e.c_str());
+        return 0;
+    }
+    const std::string before = Sum(*items);
+    for (unsigned char& x : b) x = 0xFF;
+    const std::string after = Sum(*items);
+    std::vector<std::string> sums(8);
+    std::vector<std::thread> ts;
+    for (std::size_t t = 0; t < sums.size(); ++t) ts.emplace_back([&, t] { sums[t] = Sum(*items); });
+    for (std::thread& t : ts) t.join();
+    bool same = before == after;
+    for (const std::string& s : sums) same = same && s == before;
+    std::printf("%s %zu %s\n", same ? "same" : "differs", items->Len(), before.c_str());
+    return 0;
+}
+`
+
+// brKeptWant is what the driver prints of the fixture's items: every row, its getters' values (testdata/optstore/src/o/o.canon).
+const brKeptWant = "same 8 a:a:1:5:1:n:2;b:b:-:-:0:-:99;c:c:-:3:0:n:99;d:d:-:5:1:n:99;e:e:-:5:0:n:99;g:g:-:5:0:n:0;h:h:8:5:1:n:99;i:i:-:5:0:n:99;\n"
+
+// ADR-0028 §6.2 (D-CPPBINREAD), CODEGEN.md §5.9: Open over a buffer that is then overwritten with 0xFF keeps every row and every getter's value, as read; Find returns the row At gives.
+func TestBinReadNoBytesKept(t *testing.T) {
+	b := brBuild(t, osSrc, brData, func(_ string, s []byte) []byte { return s })
+	dir, sources := stLayout(t, b.cpp, brKeptDriver)
+	path := filepath.Join(dir, "items"+binExt)
+	writeBytes(t, path, b.bins["items"])
+	osRunAll(t, build{dir: dir, sources: sources}, []string{path}, brKeptWant)
+}
+
+// D-CPPBINREAD (ADR-0028 §6.2): eight threads read one container under -fsanitize=thread with no race reported, each reading what Open read; skipped where clang++ cannot build with TSan.
+func TestBinReadConcurrent(t *testing.T) {
+	b := brBuild(t, osSrc, brData, func(_ string, s []byte) []byte { return s })
+	dir, sources := stLayout(t, b.cpp, brKeptDriver)
+	path := filepath.Join(dir, "items"+binExt)
+	writeBytes(t, path, b.bins["items"])
+	clang, err := exec.LookPath("clang++")
+	if err != nil {
+		t.Skip("no clang++ for -fsanitize=thread")
+	}
+	_, include := cxx.Toolchain(t)
+	got, err := buildOne(build{cc: clang, include: include, bin: filepath.Join(dir, exe("tsan")), dir: dir, mode: []string{"-fsanitize=thread", "-g"}, sources: sources}, []string{path})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got != brKeptWant {
+		t.Errorf("%q, want %q", got, brKeptWant)
+	}
+}

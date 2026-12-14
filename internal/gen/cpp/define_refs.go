@@ -7,9 +7,13 @@ import (
 	"github.com/fantasim/canonlang/internal/types"
 )
 
-// defineTables writes each define table the fields ref, sorted by name, in the .gen.cpp's detail namespace before the decoders that search it (CODEGEN.md §5.8).
+// defineTables writes each define table the fields ref, sorted by name, in the .gen.cpp's detail namespace before the decoders that search it (CODEGEN.md §5.8); a data emit's readers and a types emit's decoders also look up the tables of the other packages' classes they build (ir.EmitDefines, as Go's; CODEGEN.md §2.8).
 func (g *gen) defineTables() {
-	for _, d := range ir.OwnDefines(g.p) {
+	tables := ir.OwnDefines(g.p)
+	if g.data() || g.types() {
+		tables = ir.EmitDefines(g.p, g.emit)
+	}
+	for _, d := range tables {
 		if len(d.Names) != len(d.Values) {
 			g.malformed(defineMissing, d.Pkg+qnameSep+d.Value)
 			continue

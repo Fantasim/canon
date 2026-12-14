@@ -14,6 +14,7 @@ import (
 var (
 	runtimeText     = cppruntime.Header
 	runtimeJSONText = cppruntime.JSON
+	runtimeBinText  = cppruntime.Bin
 )
 
 // gen is one run of the generator over a package and one of its cpp emits.
@@ -62,6 +63,15 @@ type gen struct {
 	defaultFriends map[any][]string
 	aligns         map[any]int  // per class, its alignment, once computed (CODEGEN.md §7.2)
 	blanks         map[any]bool // per class, whether writers build it without opt_t()'s defaults (blankClass), once computed
+
+	bin         *binClass                  // the class whose data reader is being written (ADR-0028 §6.6)
+	cState      writer                     // the data readers' detail::<T>ReadState, written before them
+	binStates   map[string]bool            // the ones written
+	binKeyed    map[*ir.Record][]*ir.Field // per record, the key fields whose wire texts its reader hands over (binWireFields), once computed
+	binHeads    bool                       // a data reader looks a ref's key up in a head: the access struct keeps head slots
+	binHas      bool                       // the key lookup helper is called
+	binDistinct bool                       // the repeated-key helper is called
+	binDefine   bool                       // the define lookup helper is called
 }
 
 // method is a translated method with the class that owns it and that class's fields.
@@ -198,8 +208,11 @@ func (g *gen) files() []ir.File {
 	g.included = maps.Clone(g.imported)
 	source := g.source()
 	out := []ir.File{{Path: runtimeFile, Content: []byte(runtimeText)}}
-	if !g.baked() {
+	if g.types() {
 		out = append(out, ir.File{Path: runtimeJSONFile, Content: []byte(runtimeJSONText)})
+	}
+	if g.data() {
+		out = append(out, ir.File{Path: binRuntimeFile, Content: []byte(runtimeBinText)})
 	}
 	out = append(out, ir.File{Path: g.last + genHeaderSuffix, Content: header}, ir.File{Path: g.last + genSourceSuffix, Content: source})
 	if g.translated() {
@@ -241,7 +254,7 @@ func (g *gen) header() []byte {
 	g.h, g.afterNS = writer{}, writer{}
 	sections := []func(){
 		g.constants, g.schemaConstants, g.enums, g.enumConstants, g.forwards,
-		g.detailDecls, g.classDecls, g.makeStructDef, g.optCtors, g.containers, g.accessors, g.foreignLoaderDecls, g.lateHooks, g.deferredDefs, g.textDeclarations,
+		g.detailDecls, g.classDecls, g.makeStructDef, g.optCtors, g.containers, g.binSizes, g.accessors, g.foreignLoaderDecls, g.lateHooks, g.deferredDefs, g.textDeclarations,
 		g.packageFns, g.snapshot, g.inputsDecl,
 		g.conformanceDecl,
 	}
@@ -257,10 +270,10 @@ func (g *gen) header() []byte {
 	return out.bytes()
 }
 
-// headerGroups are <nlohmann/json_fwd.hpp> when the header declares a decoder, then the runtime.
+// headerGroups are <nlohmann/json_fwd.hpp> when a types-mode header declares a decoder, then the runtime (CODEGEN.md §7.1).
 func headerGroups(g *gen) [][]string {
 	last := append([]string{includeRuntime}, g.importIncludes()...)
-	if len(g.classes) == 0 || g.baked() {
+	if len(g.classes) == 0 || !g.types() {
 		return [][]string{last}
 	}
 	return [][]string{{includeJSONFwd}, last}
@@ -269,11 +282,16 @@ func headerGroups(g *gen) [][]string {
 // source is <last>.gen.cpp: the helpers decoders call, decoders, the access struct, out-of-line members, then the runtime inputs (§2.7, §7.7).
 func (g *gen) source() []byte {
 	g.c = writer{}
-	g.defineTables()
-	g.branchTables()
-	if g.baked() {
+	switch {
+	case g.baked():
+		g.defineTables()
+		g.branchTables()
 		g.bakedAccess()
-	} else {
+	case g.data():
+		g.binAccess()
+	default:
+		g.defineTables()
+		g.branchTables()
 		g.readerDecls()
 		g.detailDefinitions()
 	}
@@ -290,9 +308,12 @@ func (g *gen) source() []byte {
 	out.printf(markerFormat, g.p.Dir)
 	out.linef(0, includeQuotedFormat, g.last+genHeaderSuffix)
 	out.blank()
-	var last []string // the runtime of a mode that decodes JSON, then the imports the code names and the header did not include
-	if !g.baked() {
+	var last []string // the runtime of a mode that reads data, then the imports the code names and the header did not include
+	switch {
+	case g.types():
 		last = append(last, includeRuntimeJSON)
+	case g.data():
+		last = append(last, includeRuntimeBin)
 	}
 	last = append(last, g.sourceIncludes()...)
 	var groups [][]string
@@ -339,9 +360,6 @@ func (g *gen) recordLoader(v *ir.Value) {
 		g.loaders[rec] = v
 	}
 }
-
-// dataFile is the file the package's emit json writes v to: <value>.json (WIRE.md §8.1, E8153).
-func dataFile(v *ir.Value) string { return v.Name + ir.JSONExt }
 
 func modeText(m ir.Mode) string {
 	if int(m) < len(modeNames) {

@@ -214,7 +214,7 @@ int main() {
 }
 `
 
-// CODEGEN.md §5.4 (zeros and defaults), §5.13, §5.14, §7.2 (DECISIONS 623, ADR-0028 §6.4 adjudication R2): an optional whose default is not none starts present (x = 5, note = "n"), one without starts absent, and none for a defaulted optional stays none when given by the make hook (std::nullopt), by a baked row, by a record value and by a types decoder (null); an absent key takes the default in types mode (CODEGEN.md §5.13), y and pin stay none. The same holds for defaults no initialiser writes (a record, a variant, another package's record, a list of records: structured's W.b case), which opt_t's constructor runs. The binary reader's case waits for CPP-BINREAD. A hook that skipped an absent value, or a setter that only set the bit, fails the hook and baked-row checks.
+// CODEGEN.md §5.4 (zeros and defaults), §5.13, §5.14, §7.2 (DECISIONS 623, ADR-0028 §6.4 adjudication R2): an optional whose default is not none starts present (x = 5, note = "n"), one without starts absent, and none for a defaulted optional stays none when given by the make hook (std::nullopt), by a baked row, by a record value and by a types decoder (null); an absent key takes the default in types mode (CODEGEN.md §5.13), y and pin stay none. The same holds for defaults no initialiser writes (a record, a variant, another package's record, a list of records: structured's W.b case), which opt_t's constructor runs. The binary reader's case is TestOptStoreDefaultsBinary. A hook that skipped an absent value, or a setter that only set the bit, fails the hook and baked-row checks.
 func TestOptStoreDefaults(t *testing.T) {
 	files := osFiles(t, "baked")
 	dir, sources := stLayout(t, files, osDefaultsMain)

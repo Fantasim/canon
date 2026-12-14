@@ -75,7 +75,7 @@ func bodies(t *testing.T, files []ir.File) []fnsize.Func {
 	return funcs
 }
 
-// CODEGEN.md §2.11, §7.6, DECISIONS 435 (D-SIZE): a decoder over the budget is cut into Decode<N> parts of detail::<P>Access that Decode calls in order; the access struct, with the declarations first, is written before the cut decoders. The golden is pipeline cut at 2 lines (-update writes it).
+// CODEGEN.md §2.11, §7.6, DECISIONS 435 (D-SIZE; ADR-0028 §6.6): a data reader over the budget is cut into Read<T><N> parts of detail::<P>Access that Read<T> calls in order, each holding whole fields and taking the cursor, the class's detail::<T>ReadState and the value. The golden is pipeline cut at 2 lines (-update writes it).
 func TestDecodeIsCut(t *testing.T) {
 	files := generateAt(t, pipeline(), partsTinyCut)
 	dir := filepath.Join("testdata", "golden", partsGolden)
@@ -93,13 +93,13 @@ func TestDecodeIsCut(t *testing.T) {
 		}
 	}
 	src := sourceOf(t, files)
-	decl := strings.Index(src, "static bool Decode0(")
-	first := strings.Index(src, "bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Potion& out) {")
-	if decl < 0 || first < 0 || decl > first || strings.Index(src, "struct PipelineAccess {") > decl {
-		t.Errorf("the access struct does not declare Decode0 before the cut decoder (%d, %d)", decl, first)
+	first := strings.Index(src, "static bool ReadPotion1(")
+	whole := strings.Index(src, "static bool ReadPotion(canon::bin::Cursor& c, Potion& out) {")
+	if first < 0 || whole < 0 || first > whole {
+		t.Errorf("the access struct does not define ReadPotion1 before the cut reader (%d, %d)", first, whole)
 	}
-	if !strings.Contains(src, "if (!PipelineAccess::Decode0(v, dec, out)) return false;") {
-		t.Error("Decode does not call its first part")
+	if !strings.Contains(src, "if (!ReadPotion1(c, st, out)) return false;") {
+		t.Error("ReadPotion does not call its first part")
 	}
 }
 

@@ -62,7 +62,7 @@ func (g *gen) rowClassDecl(rec *ir.Record) {
 	g.h.line(privateLabel)
 	g.h.linef(1, friendAccessFormat, g.pl.AccessName())
 	g.h.linef(1, friendAccessFormat, g.pl.MakeStruct(g.p.Name))
-	if !g.baked() {
+	if g.types() {
 		for _, n := range g.rowFriends[rec] {
 			g.h.linef(1, friendDecodeFormat, n)
 		}

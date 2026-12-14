@@ -3,20 +3,21 @@ package golden
 import (
 	"bytes"
 	"context"
-	"encoding/json"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/fantasim/canonlang/internal/binwire"
+	"github.com/fantasim/canonlang/internal/testkit/bindiff"
 	"github.com/fantasim/canonlang/internal/testkit/cxx"
 )
 
 // cppCompileDir holds the driver TestPipelineCppCompiles compiles alongside the golden.
 var cppCompileDir = filepath.Join("testdata", "cpp")
 
-// staleSchema is a fingerprint that never matches potions.json's real one (CPP-06).
+// staleSchema is a fingerprint that never matches potions.cbin's real one (CPP-06).
 const staleSchema = "pipeline.Potion@00000000"
 
 // buildAndRun compiles sources in dir with every compiler cxx.Toolchain finds and every mode of
@@ -57,7 +58,7 @@ func buildAndRun(t *testing.T, dir string, sources []string, args ...string) []s
 func copyGolden(t *testing.T, expected, dir string) {
 	t.Helper()
 	for _, name := range []string{
-		"canon_runtime.h", "canon_runtime_json.h",
+		"canon_runtime.h", "canon_runtime_bin.h",
 		"pipeline.gen.h", "pipeline.gen.cpp", "pipeline_conformance.gen.cpp",
 	} {
 		b, err := os.ReadFile(filepath.Join(expected, name))
@@ -70,29 +71,22 @@ func copyGolden(t *testing.T, expected, dir string) {
 	}
 }
 
-// potionsSchema is data's "$schema" envelope value, read from the golden itself so this test
-// never needs its own copy of the fingerprint.
-func potionsSchema(t *testing.T, data []byte) string {
-	t.Helper()
-	var envelope struct {
-		Schema string `json:"$schema"`
-	}
-	if err := json.Unmarshal(data, &envelope); err != nil {
-		t.Fatal(err)
-	}
-	return envelope.Schema
-}
+// potionsCbin is the pipeline's binary data file, which its data-mode snapshot reads (CODEGEN.md §5.11; BINARY.md §5).
+const potionsCbin = "potions.cbin"
 
-// writeDataDirs lays out good/ (the regenerated potions.json), stale/ (its schema replaced) and
-// an empty missing/, as the driver's argv[1] expects (CPP-06, M2 acceptance 5).
+// writeDataDirs lays out good/ (potions.cbin), stale/ (its schema replaced, resealed) and an empty missing/ (CPP-06, ADR-0028 §6.14).
 func writeDataDirs(t *testing.T, expected, dir string) {
 	t.Helper()
-	data, err := os.ReadFile(filepath.Join(expected, "potions.json"))
+	data, err := os.ReadFile(filepath.Join(expected, potionsCbin))
+	if err != nil {
+		t.Fatal(err)
+	}
+	schema, err := binwire.HeadSchema(data)
 	if err != nil {
 		t.Fatal(err)
 	}
 	writeFile := func(sub string, b []byte) {
-		full := filepath.Join(dir, sub, "potions.json")
+		full := filepath.Join(dir, sub, potionsCbin)
 		if err := os.MkdirAll(filepath.Dir(full), dirPerm); err != nil {
 			t.Fatal(err)
 		}
@@ -101,7 +95,7 @@ func writeDataDirs(t *testing.T, expected, dir string) {
 		}
 	}
 	writeFile("good", data)
-	writeFile("stale", bytes.Replace(data, []byte(potionsSchema(t, data)), []byte(staleSchema), 1))
+	writeFile("stale", bindiff.Reseal(bytes.Replace(data, []byte(schema), []byte(staleSchema), 1)))
 	if err := os.MkdirAll(filepath.Join(dir, "missing"), dirPerm); err != nil {
 		t.Fatal(err)
 	}

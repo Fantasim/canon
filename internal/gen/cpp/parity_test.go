@@ -13,26 +13,75 @@ import (
 	gogen "github.com/fantasim/canonlang/internal/gen/go"
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/testkit/cxx"
+	"github.com/fantasim/canonlang/internal/types"
 )
 
 const parityModule = "example.com/parity"
 
-// parityPackage is the constructs fixture with a Go data emit beside its C++ one: one schema,
-// two loaders. Package fns have no key in these files and are left out.
+// Labels of the records holding a data file's rows or value: the types-mode decoders the parity drivers read (CODEGEN.md §5.13).
+const (
+	shelfRows = "ShelfRows"
+	itemRows  = "ItemRows"
+	configDoc = "ConfigDoc"
+	holderDoc = "HolderDoc"
+)
+
+// typesEmits are package p's C++ and Go emits in types mode (ADR-0028 §6: the JSON-token cases of loader parity move to types mode in both targets).
+func typesEmits(p *ir.Package, last string) []*ir.Emit {
+	return []*ir.Emit{
+		{Target: ir.TargetCpp, Out: "out/cpp/", Dir: p.Dir + "/out/cpp", Mode: ir.ModeTypes, Namespace: "demo::" + last},
+		{Target: ir.TargetGo, Out: "out/go/", Dir: p.Dir + "/out/go", GoImport: parityModule + "/" + last, Mode: ir.ModeTypes, GoPackage: last},
+	}
+}
+
+// translatedOnly is fns less the stored ones, which types mode has no data for (E8014, CODEGEN.md §5.13).
+func translatedOnly(fns []*ir.ExportFn) []*ir.ExportFn {
+	var out []*ir.ExportFn
+	for _, fn := range fns {
+		if fn.Kind == ir.FnTranslated {
+			out = append(out, fn)
+		}
+	}
+	return out
+}
+
+// holding is a record named name of package pkg with one field, wire, of type t: a data file's rows or value, read by a types-mode decoder that ignores the file's $schema (CODEGEN.md §5.13).
+func holding(pkg, name, wire string, t ir.TypeRef) *ir.Record {
+	return &ir.Record{Pkg: pkg, Name: name, Fields: []*ir.Field{field(wire, wire, "", t)}}
+}
+
+// parityPackage is the constructs fixture in types mode in C++ and Go, its stored fns left out (E8014), with a record holding each data file's rows or value: ShelfRows (the shelves keyed by id), ItemRows (the items, a list) and ConfigDoc (the config).
 func parityPackage() (*ir.Package, *ir.Emit) {
 	p := constructs()
 	p.Fns = nil
-	e := &ir.Emit{Target: ir.TargetGo, Out: "out/go/", Dir: "demo/shop/out/go", GoImport: parityModule + "/shop", Mode: ir.ModeData, GoPackage: "shop"}
-	p.Emits = append(p.Emits, e)
-	return p, e
+	byName := map[string]*ir.Record{}
+	for _, ty := range p.Types {
+		if r, ok := ty.(*ir.Record); ok {
+			r.Methods = translatedOnly(r.Methods)
+			byName[r.Name] = r
+		}
+	}
+	shelf, item := ir.TypeRef{Kind: types.Record, Named: byName["Shelf"]}, ir.TypeRef{Kind: types.Record, Named: byName["Item"]}
+	p.Types = append(p.Types,
+		holding(shopPkg, shelfRows, "rows", ir.TypeRef{Kind: types.List, Elem: &shelf, KeyedBy: &ir.KeyField{Name: "id", WirePath: []string{"id"}}}),
+		holding(shopPkg, itemRows, "rows", listOf(item)),
+		holding(shopPkg, configDoc, "value", ir.TypeRef{Kind: types.Record, Named: byName["Config"]}))
+	p.Emits = typesEmits(p, "shop")
+	return p, p.Emits[1]
 }
 
-// nestParityPackage is nestPackage with a Go data emit beside its C++ one (log-2026-09-24 A1: duplicate ids of every keyable() type, TYPES.md §9.1).
+// nestParityPackage is nestPackage in types mode in C++ and Go, Holder's lookup left out (E8014), with HolderDoc holding the value (log-2026-09-24 A1: duplicate ids of every keyable() type, TYPES.md §9.1).
 func nestParityPackage() (*ir.Package, *ir.Emit) {
 	p := nestPackage()
-	e := &ir.Emit{Target: ir.TargetGo, Out: "out/go/", Dir: "demo/nest/out/go", GoImport: parityModule + "/nest", Mode: ir.ModeData, GoPackage: "nest"}
-	p.Emits = append(p.Emits, e)
-	return p, e
+	var holder *ir.Record
+	for _, ty := range p.Types {
+		if r, ok := ty.(*ir.Record); ok && r.Name == "Holder" {
+			holder, r.Methods = r, nil
+		}
+	}
+	p.Types = append(p.Types, holding(nestPkg, holderDoc, "value", ir.TypeRef{Kind: types.Record, Named: holder}))
+	p.Emits = typesEmits(p, "nest")
+	return p, p.Emits[1]
 }
 
 // parityUnit is one package's C++ sources and Go build input for TestLoaderParity.
@@ -42,7 +91,7 @@ type parityUnit struct {
 	cppFile string
 }
 
-// log-2026-09-24 "Loader parity", A1 and A1 C++ Float32: the Go and C++ loaders of demo.shop and demo.nest turn the same files, canon-written or edited by hand (some loaded by the C++ driver under a ',' locale), into byte-identical lines, and those are the vocabulary's.
+// log-2026-09-24 "Loader parity", A1 and A1 C++ Float32, CODEGEN.md §5.13, ADR-0028 §6: the Go and C++ types-mode decoders of demo.shop and demo.nest, reading the text (Go Decode<T>, C++ Parse), turn the same files, canon-written or edited by hand (some read by the C++ driver under a ',' locale), into byte-identical lines, and those are the vocabulary's. The data loaders' cases ($schema, $id, $retired, stored results, refs) went with the JSON data loader: binary parity is TestBinaryVerdicts'.
 func TestLoaderParity(t *testing.T) {
 	if testing.Short() {
 		t.Skip("compiles generated Go and C++")

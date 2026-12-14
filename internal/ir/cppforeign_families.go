@@ -21,7 +21,7 @@ func (pl *CppNamePlan) families() []nameFamily {
 	switch {
 	case pl.baked():
 		out = append(out, nameFamily{prefix: cppBuild, origin: pl.p.Name}, nameFamily{prefix: cppBulkPrefix, origin: pl.p.Name})
-	case len(pl.classes()) > 0:
+	case !pl.data() && len(pl.classes()) > 0:
 		out = append(out, nameFamily{prefix: CppDecode, origin: pl.p.Name})
 	}
 	nested := false

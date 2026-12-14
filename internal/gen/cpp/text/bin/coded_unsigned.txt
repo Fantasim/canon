@@ -1,0 +1,3 @@
+uint64_t u%[1]d = 0;
+if (!c.UInt(%[3]s, %[4]s, u%[1]d)) return false;
+const int64_t x%[1]d = static_cast<int64_t>(u%[1]d);

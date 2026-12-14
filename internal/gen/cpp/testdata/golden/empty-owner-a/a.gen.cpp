@@ -2,44 +2,73 @@
 #include "a.gen.h"
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <utility>
+#include <vector>
 
-#include "canon_runtime_json.h"
+#include "canon_runtime_bin.h"
 
 namespace e::a {
 
 namespace detail {
 
 namespace {
-[[maybe_unused]] bool Read_E_B_Band(const nlohmann::json& v, canon::json::Decoder& dec, ::e::b::Band& out);
-}  // namespace
+[[maybe_unused]] bool Read_E_B_Band(canon::bin::Cursor& c, ::e::b::Band& out);
 
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Zone& out) {
-    if (!canon::json::detail::Keys(v, dec, {"band"})) return false;
-    if (const nlohmann::json* x1 = dec.Required(v, "band")) {
-        dec.Push("band");
-        Read_E_B_Band((*x1), dec, out.band_);
-        dec.Pop();
-    }
-    return dec.Ok();
-}
-
-namespace {
-
-bool Read_E_B_Band(const nlohmann::json& v, canon::json::Decoder& dec, ::e::b::Band& out) {
-    if (!canon::json::detail::Keys(v, dec, {"$bonus", "base"})) return false;
+bool Read_E_B_Band(canon::bin::Cursor& c, ::e::b::Band& out) {
     int64_t base_ = 0;
     std::array<int64_t, 0> bonus_{};
-    dec.Int(v, "base", base_);
-    if (const nlohmann::json* f0 = dec.Object(v, "$bonus")) {
-        dec.Push("$bonus");
-        static_cast<void>(f0);
-        dec.Pop();
+    {
+        if (!c.Enter()) return false;
+        int64_t x1 = 0;
+        if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x1)) return false;
+        base_ = static_cast<int64_t>(x1);
+        c.Leave();
     }
-    if (!dec.Ok()) return false;
+    {
+        if (!c.Enter()) return false;
+        const uint64_t ds1 = c.Offset();
+        static constexpr std::array<std::string_view, 0> dwant1 = {};
+        const uint64_t dat1 = c.Offset();
+        std::size_t dn1 = 0;
+        if (!c.Count(1, dn1)) return false;
+        uint64_t dbad1 = 0;
+        bool dsame1 = dn1 == dwant1.size();
+        {
+            std::string prev, key;
+            for (std::size_t i = 0; i < dn1; ++i) {
+                if (!c.Enter()) return false;
+                const uint64_t at = c.Offset();
+                if (!c.Str(key)) return false;
+                c.Leave();
+                if (i > 0 && dbad1 == 0 && !(prev < key)) dbad1 = at;
+                prev.swap(key);
+            }
+        }
+        {
+            const uint64_t counts[] = {uint64_t{dn1}};
+            bool empty = false;
+            for (const uint64_t d : counts) empty = empty || d == 0;
+            uint64_t cells = 1;
+            bool fit = true;
+            for (const uint64_t d : counts) {
+                if (empty) break;
+                if (d > 8192 || cells * d > 8192) {
+                    fit = false;
+                    break;
+                }
+                cells *= d;
+            }
+            if (!fit) return canon::bin::Fail(c.Failure(), ds1, canon::bin::text::kCells);
+        }
+        if (dbad1 != 0) return canon::bin::Fail(c.Failure(), dbad1, "{file}: byte {offset}: {site}: the lookup's keys do not increase; rebuild or re-fetch the file", "e.b.Band.$bonus");
+        if (!dsame1) return canon::bin::Fail(c.Failure(), dat1, "{file}: byte {offset}: {site}: the lookup's domain differs from this reader's; rebuild the data or regenerate the reader", "e.b.Band.$bonus");
+        c.Leave();
+    }
     out = ::e::b::detail::BMake::Band(std::move(base_), std::move(bonus_));
     return true;
 }
@@ -47,29 +76,55 @@ bool Read_E_B_Band(const nlohmann::json& v, canon::json::Decoder& dec, ::e::b::B
 }  // namespace
 
 struct AAccess {
-    static bool LoadZone(const std::string& path, Zone& out, std::string& error) {
-        std::string text;
-        nlohmann::json doc;
-        canon::json::Float32Tokens tokens;
-        if (!canon::json::ReadFile(path, text, error)) return false;
-        if (!canon::json::ParseDataFile(path, text, kZoneSchema, doc, error, tokens)) return false;
-        canon::json::Decoder dec(path, tokens);
-        const nlohmann::json* value = dec.Required(doc, "value");
-        if (value == nullptr) return error = dec.Error(), false;
-        dec.Push("value");
-        Decode(*value, dec, out);
-        dec.Pop();
-        if (!dec.Ok()) return error = dec.Error(), false;
+    static bool ReadZone(canon::bin::Cursor& c, Zone& out) {
+        {
+            if (!c.Enter()) return false;
+            if (!Read_E_B_Band(c, out.band_)) return false;
+            c.Leave();
+        }
         return true;
+    }
+
+    static bool OpenZone(const canon::bin::Head& h, Zone& out, canon::bin::Refusal& r) {
+        canon::bin::Chunk k;
+        if (!canon::bin::ReadChunk(h, 0, k, r)) return false;
+        canon::bin::Cursor c = k.Row(0, r);
+        if (!c.Enter() || !ReadZone(c, out)) return false;
+        if (!c.AtEnd()) return canon::bin::Fail(r, c.Offset(), canon::bin::text::kRowLength, std::to_string(0));
+        return true;
+    }
+
+    static std::shared_ptr<const Zone> LoadZone(const void* data, uint64_t size, const std::string& file, std::string& error) {
+        canon::bin::Expect want;
+        want.schema = kZoneSchema;
+        want.kind = canon::bin::Kind::value;
+        canon::bin::Head h;
+        canon::bin::Refusal r;
+        std::shared_ptr<Zone> out;
+        bool ok = canon::bin::ReadHead(data, size, want, h, r);
+        if (ok) {
+            out = std::make_shared<Zone>();
+            ok = OpenZone(h, *out, r);
+        }
+        if (!ok) {
+            error = canon::bin::Render(r, file);
+            return nullptr;
+        }
+        return out;
     }
 };
 
 }  // namespace detail
 
+std::shared_ptr<const Zone> Zone::Open(const void* data, std::size_t size, std::string& error) {
+    return detail::AAccess::LoadZone(data, size, "zone.cbin", error);
+}
+
 std::shared_ptr<const Zone> Zone::Load(const std::string& path, std::string& error) {
-    auto out = std::make_shared<Zone>();
-    if (!detail::AAccess::LoadZone(path, *out, error)) return nullptr;
-    return out;
+    std::vector<unsigned char> bytes;
+    uint64_t size = 0;
+    if (!canon::bin::ReadFile(path, bytes, size, error)) return nullptr;
+    return detail::AAccess::LoadZone(bytes.data(), size, path, error);
 }
 
 }  // namespace e::a

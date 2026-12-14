@@ -1,0 +1,9 @@
+static inline thread_local const canon::bin::Head* heads_[%d] = {};
+struct heads_guard_ {
+    heads_guard_() = default;
+    heads_guard_(const heads_guard_&) = delete;
+    heads_guard_& operator=(const heads_guard_&) = delete;
+    ~heads_guard_() {
+        for (const canon::bin::Head*& x : heads_) x = nullptr;
+    }
+};

@@ -1,0 +1,70 @@
+/// Binary readers (ADR-0028 §6): a snapshot of two values, one holding refs into the other; gates holding refs into it; a keyed list whose count is refined; dependent values whose discriminant stays in their record or crosses a ref.
+package r
+
+/// What a token is.
+enum Kind { word, count }
+
+/// A token's payload, by kind.
+type Payload(k: Kind) = match k {
+  word => String
+  count => Int(0..)
+}
+
+/// A zone.
+record Zone {
+  /// Its name.
+  name: String
+  /// Its kind.
+  kind: Kind
+}
+
+/// The zones.
+@reload
+let zones: [Zone] keyed by name = [{ name: "a", kind: word }, { name: "b", kind: count }]
+
+/// The places gates lead to: zones that do not reload, which a discriminant may cross (E8019).
+let places: [Zone] keyed by name = [{ name: "a", kind: word }, { name: "b", kind: count }]
+
+/// A gate, leading to a place.
+record Gate {
+  /// Its id.
+  id: String
+  /// Where it leads.
+  to: ref places
+  /// Its kind.
+  kind: Kind
+  /// Its payload, by its own kind.
+  own: Payload(kind)
+  /// Its payload, by its zone's kind.
+  far: Payload(to.kind)
+}
+
+/// A link to a zone, reloaded with the zones.
+record Link {
+  /// Its id.
+  id: String
+  /// The zone it names.
+  to: ref zones
+  /// A count.
+  n: Int8
+}
+
+/// The links.
+@reload
+let links: [Link] keyed by id = [{ id: "l1", to: "a", n: 1 }, { id: "l2", to: "b", n: 2 }]
+
+/// The gates.
+let gates: [Gate] keyed by id = [{ id: "g1", to: "a", kind: word, own: "w", far: "x" }, { id: "g2", to: "b", kind: count, own: 3, far: 4 }]
+
+/// A tag.
+record Tag {
+  /// Its name.
+  name: String
+}
+
+/// At most three tags.
+let tags: [Tag](..=3) keyed by name = [{ name: "x" }, { name: "y" }, { name: "z" }]
+
+emit json { out: "@out/json/r" }
+emit bin { out: "@out/json/r" }
+emit cpp { out: "@out/cpp/r", namespace: "br::r", mode: baked }

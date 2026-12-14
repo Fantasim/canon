@@ -1,0 +1,16 @@
+{
+    const uint64_t counts[] = {%[1]s};
+    bool empty = false;
+    for (const uint64_t d : counts) empty = empty || d == 0;
+    uint64_t cells = 1;
+    bool fit = true;
+    for (const uint64_t d : counts) {
+        if (empty) break;
+        if (d > %[2]d || cells * d > %[2]d) {
+            fit = false;
+            break;
+        }
+        cells *= d;
+    }
+    if (!fit) return canon::bin::Fail(c.Failure(), ds%[3]d, canon::bin::text::kCells);
+}

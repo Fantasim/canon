@@ -1,7 +1,7 @@
-// Loads demo.tables' shelves through the data loader (CODEGEN.md §4.2, §5.8; WIRE.md §5.7):
+// Loads demo.tables' shelves through the binary reader (CODEGEN.md §4.2, §5.8, §5.9; BINARY.md §4.7):
 // argv[1] is the directory of the data files, then one file name per argument. Prints one line per
 // file: each shelf's nested slots in order, with their retired flags and resolved shelves, or the
-// loader's error without the directory.
+// reader's error without the directory.
 #include "tables.gen.h"
 
 #include <cstdio>

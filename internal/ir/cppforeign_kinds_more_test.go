@@ -265,7 +265,6 @@ var hintMorePrograms = []hintProgram{
 		defineRow("GetKey", "p.Thing.key", `key: input String? from env "KEY"`, `key: input String? from env "KEY" @cpp(name: "GetToken")`),
 		defineRow("Pay", "p.Pay", "type Pay(k: K)", "@cpp(name: \"Body\")\ntype Pay(k: K)"),
 		defineRow("PayBranch", "p.Pay", "type Pay(k: K)", "@cpp(name: \"Body\")\ntype Pay(k: K)"),
-		defineRow("DecodePay", "p.Pay", "type Pay(k: K)", "@cpp(name: \"Body\")\ntype Pay(k: K)"),
 		defineRow("Thing", "p.Thing", "record Thing {", `record Thing @cpp(name: "Item") {`),
 	}},
 	{files: map[string]string{canonFile: hintTypesSrc}, rows: []hintRow{
@@ -335,7 +334,7 @@ var hintOptPrograms = []hintProgram{
 	}},
 }
 
-// allHintPrograms are hintPrograms and hintMorePrograms.
+// allHintPrograms are every program of hint rows.
 func allHintPrograms() []hintProgram {
-	return slices.Concat(hintPrograms, hintMorePrograms, hintOptPrograms)
+	return slices.Concat(hintPrograms, hintMorePrograms, hintOptPrograms, hintBinPrograms)
 }

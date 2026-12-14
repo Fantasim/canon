@@ -99,7 +99,6 @@ const (
 	lookupParams       = "a finite parameter that is not an enum, a Bool or a package-level fn's integer"
 	keyReadValue       = "a key read of no table, keyed list or map, or outside a baked emit"
 	unknownReads       = "a read of self that is not a path of fields"
-	inlineFoldKeys     = "an inline variant key equal to another key of its parent but for letter case"
 	bakedReload        = "a @reload value in baked mode"
 	bakedEntryKey      = "a container entry whose key is not its id, or a ref to no entry"
 	defineNoCodeFormat = "a define of key %s, which its coded table's id lacks"
@@ -129,15 +128,11 @@ var (
 
 // The load errors generated code reports, and the conformance failure line (CODEGEN.md §7.6; CONFORMANCE.md §7.2).
 const (
-	unknownCaseFormat     = "dec.Fail(%s, \"unknown case \" + tag);"
-	resolveOptionalFormat = "if (%s && (%s = %s%s)) == nullptr) return dec.Fail(%s, \"no entry \" + %s), false;"
-	resolveFormat         = "if ((%s = %s%s)) == nullptr) return dec.Fail(%s, \"no entry \" + %s), false;"
-	failLoadText          = "error = dec.Error(), false"
-	failSnapshotText      = "error = dec.Error(), nullptr"
-	failMissingFormat     = "dec.Fail(%s, \"missing\");"
-	noBranchAtFormat      = "dec.Fail(%s, \"no branch for this value\");"
-	nullElemFormat        = "if (%s.is_null()) return dec.Fail(%s, \"null\"), false;"
-	failureTextFormat     = "%s: %s(%s) = %s [%%.*s], canon says %s [%%s]\n"
+	unknownCaseFormat = "dec.Fail(%s, \"unknown case \" + tag);"
+	failMissingFormat = "dec.Fail(%s, \"missing\");"
+	noBranchAtFormat  = "dec.Fail(%s, \"no branch for this value\");"
+	nullElemFormat    = "if (%s.is_null()) return dec.Fail(%s, \"null\"), false;"
+	failureTextFormat = "%s: %s(%s) = %s [%%.*s], canon says %s [%%s]\n"
 )
 
 // E8302's signal, and the conditions under which LoadInputs refuses a variable (CODEGEN.md §5.12; EVALUATION.md §11.3).
@@ -188,9 +183,6 @@ const (
 const (
 	tableIDFormat      = "tv%[1]d[ti%[1]d]." + idMember + " = *tab%[1]d[ti%[1]d].key;"
 	tableRetiredFormat = "tv%[1]d[ti%[1]d]." + retiredMember + " = tab%[1]d[ti%[1]d].retired;"
-	tableIDExprFormat  = "%s.At(%s)." + idMember
-	tableOrdersDecl    = "\n        canon::json::KeyOrders orders;"
-	tableOrdersArg     = ", orders"
 	tableFieldText     = "a table field of a record of another package, or of no record"
 )
 
@@ -203,8 +195,6 @@ const (
 	mapIntCheckFmt   = "if (!" + jsonDetail + "IntKey(" + mapKeyExpr + ", dec, mj%[1]d)) continue;"
 	mapJSONKeyFormat = "mj%d"
 	mapElemFormat    = "const_cast<%s&>(%s.At(%s).second)"
-	mapEntryFormat   = "%s.At(%s)"
-	mapPathFormat    = jsonDetail + "KeyPath(%s, %s)"
 	mapKeyCheckFmt   = "if (%s%s) == nullptr) return dec.Fail(%s, \"no entry \" + %s), false;"
 	mapKeyLocal      = "mk%d"
 	mapValueLocal    = "mv%d"
@@ -287,7 +277,7 @@ const (
 	idFromJSONDeleted = "template <typename J> void from_json(const J&, %s&) = delete;"
 	getFormat         = "const %s& Get(%s id) const { const size_t i = static_cast<size_t>(id); if (i >= rows_.size()) std::abort(); return rows_[i]; }"
 	codedGetFormat    = "const %s& Get(%s id) const { const size_t i = %s(id); if (i >= rows_.size()) std::abort(); return rows_[i]; }"
-	codedFindFormat   = "const %[1]s* %[2]s(%[3]s %[4]s) const { const std::optional<%[5]s> %[6]s = %[7]s(%[4]s); return %[6]s ? rows_.Find(*%[6]s) : nullptr; }"
+	codedFindFormat   = "const %[1]s* %[2]s(%[3]s %[4]s) const { const std::optional<%[5]s> %[6]s = %[7]s(%[4]s); return %[6]s ? &Get(*%[6]s) : nullptr; }"
 	// maxInline is the widest initializer written on one line; a longer one puts one item per line.
 	maxInline = 80
 )
@@ -403,7 +393,6 @@ const (
 	unionEntryFormat    = "if (%s!%s(%s)) dec.Fail(%s, \"no entry \" + %s);"
 	unionOwnEntryFormat = "if (%s!%s(%s)) dec.Fail(%s, \"unknown value \" + %s);"
 	// checkReturnFormat and checkFailFormat refuse a key naming no entry, in a Resolve and in a reader: an if-init, then the condition.
-	checkReturnFormat    = "if (%s%s) return dec.Fail(%s, \"no entry \" + %s), false;"
 	checkFailFormat      = "if (%s%s) dec.Fail(%s, \"no entry \" + %s);"
 	nullCompare          = ") == nullptr"
 	enumKeyInitFormat    = "const auto ke = %s(%s); "
@@ -466,4 +455,34 @@ const (
 	probeTempFormat = "#%d"
 	gotoWord        = "goto"
 	labelMark       = ":"
+)
+
+// A data reader's refusals and checks: the E8154 variants a generated reader fails with, their templates copied from diag (ADR-0028 §6.3), and the C++ tests and sizes it writes.
+const (
+	binVariantValue, binVariantByteLength, binVariantElementCount = "value", "byteLength", "elementCount"
+	binVariantNoEntry, binVariantUnknownValue                     = "noEntry", "unknownValue"
+	binVariantArmMismatch, binVariantNoneArg                      = "armMismatch", "noneArg"
+	binVariantDomain, binVariantDomainOrder                       = "domain", "domainOrder"
+	binTextMember                                                 = "canon::bin::text::kMember"
+	binBitFormat, binRetiredAtFormat                              = "canon::bin::Bit(st.ba, %d)", "canon::bin::Bit(b%[1]d.data(), i%[1]d)"
+	binOptBoolFormat                                              = "(canon::bin::Bit(st.ba, %d) ? std::optional<bool>(%s) : std::nullopt)"
+	binAbsentFormat                                               = "(!canon::bin::Bit(st.ba, %d) && canon::bin::Bit(st.ba, %d))"
+	binStringDiffersFormat, binIntDiffersFormat                   = "std::string_view(%s) != h.StringKey(i)", "static_cast<int64_t>(%s) != h.IntKey(i)"
+	binOrdinalDiffersFormat, binDiffersFormat                     = "%s != h.OrdinalKey(i)", "%s != d[2]"
+	binNotFormat, binGuardFormat, binGuardedFormat                = "!(%s)", "%s > 0", "if (%s) %s"
+	binBoolNameFormat                                             = "std::string(%s ? \"true\" : \"false\")"
+	binCodeLitFormat                                              = "%du"
+	binPushFormat                                                 = "st.deps.push_back({%d, %s, %s});"
+	binFindFormat, binGetFormat                                   = "%s.Find(%s)", "&%s.Get(%s)"
+	binResolveRowsFormat                                          = "for (auto& row : %srows_) Resolve(row, %s);"
+	binSizeofFormat, binBitTermFormat, binRowSizeFormat           = "sizeof(%s)", "8 * sizeof(%s)", "sizeof(%s) + 16"
+	binKeyedTermFormat                                            = "sizeof(%s) + sizeof(%s) + 16"
+	binMapTermFormat                                              = "2 * sizeof(%[1]s) + sizeof(std::pair<%[1]s, %[2]s>) + sizeof(%[2]s) + 16"
+	binEmptyValues, binUnionSep                                   = "std::vector<int64_t>{}", " | "
+	binU64Format, binDomainCountFormat, binDomainStartFormat      = "uint64_t{%s}", "dn%d", "const uint64_t ds%d = c.Offset();"
+	binWiresVar, binWiresGuard                                    = "keys", "if (keys != nullptr) " // binwires.go: a reader's wire texts of its key fields
+	binWiresParamText                                             = "std::string* keys"
+	binWireFormat, binWireArrayFormat, binWiresFormat             = "kt%d", "%s[%d]", "kw%d"
+	binWireDeclFormat, binWireTermText                            = "    std::string %s;\n", " + sizeof(std::string)"
+	binDomainSameFormat                                           = "        dsame%[1]d = dsame%[1]d && i < dwant%[1]d.size() && key == dwant%[1]d[i];\n"
 )

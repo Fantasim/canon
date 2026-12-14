@@ -193,7 +193,7 @@ type refRunLoad struct {
 	data, bin []byte
 }
 
-// refRunLoads builds a package loading c's book as lib's Book (WIRE.md §5). The Go and C++ data readers read the data file (.data) until their binary readers land; they switch to the binary one (loaded.bin, written as .cbin) by reading path + ".cbin" for path + ".data" in probe_go.txt and probe_cpp.txt and printing `skip` for a case with none, as probe_ts.txt does.
+// refRunLoads builds a package loading c's book as lib's Book (WIRE.md §5). The C++ and TypeScript data readers read the binary file (loaded.bin, written as .cbin) and print `skip` for a case with none; the Go data reader reads the data file (.data) until its binary reader lands, and switches by reading path + ".cbin" for path + ".data" in probe_go.txt.
 func refRunLoads(t *testing.T, dir string, c refRunCase) refRunLoad {
 	t.Helper()
 	pkg := filepath.Join(dir, refRunLoadPkg)
@@ -308,13 +308,14 @@ func refRunOutput(t *testing.T, dir, tag string, cmd *exec.Cmd) []string {
 // refRunCompare checks every probe line, `<reader> <verdict>`, in case order per reader, against the case's verdict, and that each reader gave one per case.
 func refRunCompare(t *testing.T, lines []string) {
 	t.Helper()
-	readers := map[string]int{}
+	readers, skipped := map[string]int{}, map[string]int{}
 	for _, line := range lines {
 		t.Log(line)
 		reader, got, _ := strings.Cut(line, " ")
 		i := readers[reader]
 		readers[reader]++
 		if got == refRunSkip {
+			skipped[reader]++
 			continue
 		}
 		if i >= len(refRunCases) {
@@ -328,6 +329,9 @@ func refRunCompare(t *testing.T, lines []string) {
 	for reader, n := range readers { //canon:unordered each reader is checked alone
 		if n != len(refRunCases) {
 			t.Errorf("%s gave %d verdicts for %d cases", reader, n, len(refRunCases))
+		}
+		if skipped[reader] == n {
+			t.Errorf("%s read no .cbin", reader)
 		}
 	}
 	if len(readers) == 0 {

@@ -1,0 +1,11 @@
+uint64_t q%[1]d = 0;
+if (!c.Uvarint(q%[1]d)) return false;
+uint64_t r%[1]d = q%[1]d;
+static constexpr uint64_t kc%[1]d[] = {%[3]s};
+static constexpr std::size_t ko%[1]d[] = {%[4]s};
+for (std::size_t i%[1]d = 0; i%[1]d < %[2]d; ++i%[1]d) {
+    if ((q%[1]d & kc%[1]d[i%[1]d]) != kc%[1]d[i%[1]d]) continue;
+    %[5]s.push_back(%[6]s[ko%[1]d[i%[1]d]]);
+    r%[1]d &= ~kc%[1]d[i%[1]d];
+}
+if (q%[1]d > static_cast<uint64_t>(canon::kIntMax) || r%[1]d != 0) return canon::bin::Fail(c.Failure(), %[7]s, canon::bin::text::kBitsMask);

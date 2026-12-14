@@ -41,7 +41,7 @@ func emptyOwnerB() *ir.Package { b, _ := emptyOwner(); return b }
 
 func emptyOwnerA() *ir.Package { _, a := emptyOwner(); return a }
 
-// CODEGEN.md §5.10, §2.8: a reader of another package's record whose lookup takes a ref into the owner's empty table reads `$bonus` without a cell, and compiles under every §9 compiler.
+// CODEGEN.md §5.10, §2.8, §5.9: a binary reader of another package's record whose lookup takes a ref into the owner's empty table reads `$bonus` without a cell (BINARY.md §4.12, from binwire's zone.cbin), and compiles under every §9 compiler.
 func TestEmptyOwnerDomainCompilesAndRuns(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
@@ -57,7 +57,8 @@ func TestEmptyOwnerDomainCompilesAndRuns(t *testing.T) {
 		sources = append(sources, e.Dir+"/"+segs[len(segs)-1]+".gen.cpp")
 	}
 	copyFile(t, filepath.Join("testdata", "main", "empty_owner_main.cpp"), filepath.Join(dir, "main.cpp"), same)
-	copyFile(t, filepath.Join("testdata", "main", "empty_owner", "zone.json"), filepath.Join(dir, "zone.json"), same)
+	reader := emptyOwnerA()
+	writeBytes(t, filepath.Join(dir, "zone"+binExt), bvEncode(t, reader, reader.Values[0]))
 	for _, out := range buildAndRun(t, dir, append(sources, "main.cpp"), dir) {
 		if !strings.HasSuffix(out, "failures: 0\n") {
 			t.Errorf("driver output:\n%s", out)

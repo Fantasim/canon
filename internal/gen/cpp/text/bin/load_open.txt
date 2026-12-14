@@ -1,0 +1,1 @@
+static std::shared_ptr<const %[2]s> %[1]s(const void* data, uint64_t size, const std::string& file, std::string& error) {

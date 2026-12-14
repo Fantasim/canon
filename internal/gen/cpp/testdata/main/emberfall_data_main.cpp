@@ -1,7 +1,9 @@
 // Drives game.world in data mode: its readers read game.core's classes and build them through
 // game.core's make hooks (CODEGEN.md §2.8, §5.9, §5.14, §7.6; DECISIONS 323). argv[1] holds
-// zones.json, bands.json and start.json; argv[2] a bands.json with a key naming no entry.
-// Prints one line per failing check, then the bad file's error.
+// zones.cbin, bands.cbin, start.cbin and camp.cbin; argv[2] a bands.cbin with a key into a baked
+// table that names no entry, and zones files whose refs into game.core's keyed list name no element
+// of it, each refused as the ref is read, so no resolved getter meets a missing row (CODEGEN.md §2.8
+// Refs, §5.9). Prints one line per failing check, then each bad file's error.
 #include "game/camp/out/camp.gen.h"
 #include "game/world/out/world.gen.h"
 
@@ -57,28 +59,30 @@ int main(int argc, char** argv) {
     if (argc != 3) return 100;
     const std::string dir(argv[1]);
     std::string error;
-    auto zones = game::world::Zones::Load(dir + "/zones.json", error);
+    auto zones = game::world::Zones::Load(dir + "/zones.cbin", error);
     Check(zones != nullptr, "Zones::Load: " + error);
     if (zones != nullptr) CheckZones(*zones);
     // game.camp, emitted into game.world's namespace, reads game.core's LevelRange with its own reader.
-    std::shared_ptr<const game::world::Camp> camp = game::world::Camp::Load(dir + "/camp.json", error);
+    std::shared_ptr<const game::world::Camp> camp = game::world::Camp::Load(dir + "/camp.cbin", error);
     Check(camp != nullptr && camp->GetLevels().GetMax() == 9 && camp->GetLevels().GetStatus().GetLabel() == "Closed",
           "two packages of one namespace read one foreign class: " + error);
-    auto bands = game::world::Bands::Load(dir + "/bands.json", error);
+    auto bands = game::world::Bands::Load(dir + "/bands.cbin", error);
     Check(bands != nullptr, "Bands::Load: " + error);
     if (bands != nullptr) {
         const game::world::LevelRangeRow* high = bands->Find("high");
         Check(high != nullptr && high->GetId() == "high" && high->GetRetired() && high->Width() == 4, "a table value's row");
     }
-    std::shared_ptr<const game::core::LevelRange> start = game::world::LoadStart(dir + "/start.json", error);
+    std::shared_ptr<const game::core::LevelRange> start = game::world::LoadStart(dir + "/start.cbin", error);
     Check(start != nullptr && start->GetMax() == 2 && start->GetTone() == game::tone::Tone::loud, "the free Load<V>: " + error);
     error.clear();
-    Check(game::world::Bands::Load(std::string(argv[2]) + "/bands.json", error) == nullptr, "a key naming no entry is refused");
+    Check(game::world::Bands::Load(std::string(argv[2]) + "/bands.cbin", error) == nullptr, "a key naming no entry is refused");
     std::printf("bad: %s\n", error.c_str());
-    for (const char* file : {"/zones.json", "/cells.json", "/pairs.json", "/best.json"}) {
+    error.clear();
+    for (const char* name : {"zones", "cells", "pairs", "best"}) {
         error.clear();
-        Check(game::world::Zones::Load(std::string(argv[2]) + file, error) == nullptr, std::string("a key naming no entry is refused: ") + file);
-        std::printf("bad: %s\n", error.c_str());
+        Check(game::world::Zones::Load(std::string(argv[2]) + "/" + name + ".cbin", error) == nullptr,
+              std::string("a key naming no element of the owner's keyed list is refused: ") + name);
+        std::printf("bad %s: %s\n", name, error.c_str());
     }
     std::printf("failures: %d\n", failures);
     return failures;

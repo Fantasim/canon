@@ -1,0 +1,6 @@
+    const std::string v%[1]d = %[2]s;
+    for (const std::string_view l : w%[1]d) {
+        if (l == v%[1]d) return canon::bin::Fail(c.Failure(), at%[1]d, canon::bin::text::kLiteral, %[3]s);
+    }
+    %[4]s = v%[1]d;
+}

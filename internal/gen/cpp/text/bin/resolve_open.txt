@@ -1,0 +1,3 @@
+static void Resolve(%[1]s& x, const %[2]s& ctx) {
+    static_cast<void>(x);
+    static_cast<void>(ctx);

@@ -17,19 +17,18 @@
 #include <utility>
 #include <vector>
 
-#include "canon_runtime_json.h"
+#include "canon_runtime_bin.h"
 
 namespace demo {
 
 namespace detail {
 
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Config& out) {
-    if (!canon::json::detail::Object(v, dec)) return false;
-    static_cast<void>(out);
-    return dec.Ok();
-}
-
 struct DemoAccess {
+    static bool ReadConfig(canon::bin::Cursor& c, Config& out) {
+        static_cast<void>(c);
+        static_cast<void>(out);
+        return true;
+    }
 };
 
 }  // namespace detail

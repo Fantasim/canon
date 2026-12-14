@@ -11,487 +11,1029 @@
 #include <utility>
 #include <vector>
 
-#include "canon_runtime_json.h"
+#include "canon_runtime_bin.h"
 
 namespace demo::maps {
 
 namespace detail {
 
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Slot& out) {
-    if (!canon::json::detail::Keys(v, dec, {"home", "n"})) return false;
-    dec.Int(v, "n", out.n_);
-    if (const nlohmann::json* x1 = dec.Required(v, "home")) {
-        dec.AsString((*x1), "home", out.home_);
-    }
-    return dec.Ok();
-}
+struct BoardReadState {
+    uint64_t area = 0;
+    unsigned char ba[1] = {};
+};
 
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Board& out) {
-    if (!canon::json::detail::Keys(v, dec, {"$byBoardTotals", "$id", "$perTone", "$retired", "$totals", "byBoard", "byLit", "byNode", "deep", "elemSlots", "extra", "groups", "levels", "moods", "names", "power", "rankSlots", "ranks", "slots", "small", "tones"})) return false;
-    if (const nlohmann::json* x1 = dec.Required(v, "power")) {
-        dec.Push("power");
-        std::vector<canon::json::detail::MapEntry> mm2;
-        if (canon::json::detail::Members((*x1), dec, mm2)) {
-            std::vector<canon::FlatMap<Element, int64_t>::Entry> me2;
-            for (size_t mi2 = 0; mi2 < mm2.size(); ++mi2) {
-                Element mk2{};
-                int64_t mv2{};
-                const nlohmann::json mj2(*mm2[mi2].key);
-                dec.AsEnum(mj2, *mm2[mi2].key, &ElementFromWire, mk2);
-                if ((*mm2[mi2].value).is_null()) return dec.Fail(*mm2[mi2].key, "null"), false;
-                dec.AsInt((*mm2[mi2].value), *mm2[mi2].key, mv2);
-                me2.emplace_back(std::move(mk2), std::move(mv2));
-            }
-            out.power_ = canon::FlatMap<Element, int64_t>::FromEntries(std::move(me2));
+namespace {
+template <class K, class Key>
+bool KeyAt(const canon::bin::Head& h, K key, Key k) {
+    uint32_t lo = 0;
+    uint32_t hi = h.rows;
+    while (lo < hi) {
+        const uint32_t mid = lo + (hi - lo) / 2;
+        if (key(h, h.Order(mid)) < k) {
+            lo = mid + 1;
+        } else {
+            hi = mid;
         }
-        dec.Pop();
     }
-    if (const nlohmann::json* x1 = dec.Required(v, "names")) {
-        dec.Push("names");
-        std::vector<canon::json::detail::MapEntry> mm2;
-        if (canon::json::detail::Members((*x1), dec, mm2)) {
-            std::vector<canon::FlatMap<std::string, std::string>::Entry> me2;
-            for (size_t mi2 = 0; mi2 < mm2.size(); ++mi2) {
-                std::string mk2;
-                std::string mv2;
-                const nlohmann::json mj2(*mm2[mi2].key);
-                dec.AsString(mj2, *mm2[mi2].key, mk2);
-                if ((*mm2[mi2].value).is_null()) return dec.Fail(*mm2[mi2].key, "null"), false;
-                dec.AsString((*mm2[mi2].value), *mm2[mi2].key, mv2);
-                me2.emplace_back(std::move(mk2), std::move(mv2));
-            }
-            out.names_ = canon::FlatMap<std::string, std::string>::FromEntries(std::move(me2));
-        }
-        dec.Pop();
-    }
-    if (const nlohmann::json* x1 = dec.Required(v, "levels")) {
-        dec.Push("levels");
-        std::vector<canon::json::detail::MapEntry> mm2;
-        if (canon::json::detail::Members((*x1), dec, mm2)) {
-            std::vector<canon::FlatMap<int64_t, std::string>::Entry> me2;
-            for (size_t mi2 = 0; mi2 < mm2.size(); ++mi2) {
-                int64_t mk2{};
-                std::string mv2;
-                nlohmann::json mj2;
-                if (!canon::json::detail::IntKey(*mm2[mi2].key, dec, mj2)) continue;
-                dec.AsInt(mj2, *mm2[mi2].key, mk2);
-                if ((*mm2[mi2].value).is_null()) return dec.Fail(*mm2[mi2].key, "null"), false;
-                dec.AsString((*mm2[mi2].value), *mm2[mi2].key, mv2);
-                me2.emplace_back(std::move(mk2), std::move(mv2));
-            }
-            out.levels_ = canon::FlatMap<int64_t, std::string>::FromEntries(std::move(me2));
-        }
-        dec.Pop();
-    }
-    if (const nlohmann::json* x1 = dec.Required(v, "groups")) {
-        dec.Push("groups");
-        std::vector<canon::json::detail::MapEntry> mm2;
-        if (canon::json::detail::Members((*x1), dec, mm2)) {
-            std::vector<canon::FlatMap<std::string, std::vector<int64_t>>::Entry> me2;
-            for (size_t mi2 = 0; mi2 < mm2.size(); ++mi2) {
-                std::string mk2;
-                std::vector<int64_t> mv2;
-                const nlohmann::json mj2(*mm2[mi2].key);
-                dec.AsString(mj2, *mm2[mi2].key, mk2);
-                if ((*mm2[mi2].value).is_null()) return dec.Fail(*mm2[mi2].key, "null"), false;
-                if (!(*mm2[mi2].value).is_array()) {
-                    dec.Fail(*mm2[mi2].key, "expected an array");
-                } else {
-                    for (size_t i4 = 0; i4 < (*mm2[mi2].value).size(); ++i4) {
-                        if ((*mm2[mi2].value)[i4].is_null()) return dec.Fail(std::string(*mm2[mi2].key) + "[" + std::to_string(i4) + "]", "null"), false;
-                        int64_t e4{};
-                        dec.AsInt((*mm2[mi2].value)[i4], std::string(*mm2[mi2].key) + "[" + std::to_string(i4) + "]", e4);
-                        mv2.push_back(std::move(e4));
-                    }
-                }
-                me2.emplace_back(std::move(mk2), std::move(mv2));
-            }
-            out.groups_ = canon::FlatMap<std::string, std::vector<int64_t>>::FromEntries(std::move(me2));
-        }
-        dec.Pop();
-    }
-    if (const nlohmann::json* x1 = dec.Required(v, "slots")) {
-        dec.Push("slots");
-        std::vector<canon::json::detail::MapEntry> mm2;
-        if (canon::json::detail::Members((*x1), dec, mm2)) {
-            std::vector<canon::FlatMap<std::string, Slot>::Entry> me2;
-            for (size_t mi2 = 0; mi2 < mm2.size(); ++mi2) {
-                std::string mk2;
-                Slot mv2;
-                const nlohmann::json mj2(*mm2[mi2].key);
-                dec.AsString(mj2, *mm2[mi2].key, mk2);
-                dec.Push(*mm2[mi2].key);
-                Decode((*mm2[mi2].value), dec, mv2);
-                dec.Pop();
-                me2.emplace_back(std::move(mk2), std::move(mv2));
-            }
-            out.slots_ = canon::FlatMap<std::string, Slot>::FromEntries(std::move(me2));
-        }
-        dec.Pop();
-    }
-    std::optional<canon::FlatMap<std::string, int64_t>> extra_;
-    if (const nlohmann::json* x1 = dec.Optional(v, "extra")) {
-        auto& o1 = extra_.emplace();
-        dec.Push("extra");
-        std::vector<canon::json::detail::MapEntry> mm2;
-        if (canon::json::detail::Members((*x1), dec, mm2)) {
-            std::vector<canon::FlatMap<std::string, int64_t>::Entry> me2;
-            for (size_t mi2 = 0; mi2 < mm2.size(); ++mi2) {
-                std::string mk2;
-                int64_t mv2{};
-                const nlohmann::json mj2(*mm2[mi2].key);
-                dec.AsString(mj2, *mm2[mi2].key, mk2);
-                if ((*mm2[mi2].value).is_null()) return dec.Fail(*mm2[mi2].key, "null"), false;
-                dec.AsInt((*mm2[mi2].value), *mm2[mi2].key, mv2);
-                me2.emplace_back(std::move(mk2), std::move(mv2));
-            }
-            o1 = canon::FlatMap<std::string, int64_t>::FromEntries(std::move(me2));
-        }
-        dec.Pop();
-    }
-    out.opt.set_extra(std::move(extra_));
-    if (const nlohmann::json* x1 = dec.Required(v, "ranks")) {
-        dec.Push("ranks");
-        std::vector<canon::json::detail::MapEntry> mm2;
-        if (canon::json::detail::Members((*x1), dec, mm2)) {
-            std::vector<canon::FlatMap<Rank, int64_t>::Entry> me2;
-            for (size_t mi2 = 0; mi2 < mm2.size(); ++mi2) {
-                Rank mk2{};
-                int64_t mv2{};
-                nlohmann::json mj2;
-                if (!canon::json::detail::IntKey(*mm2[mi2].key, dec, mj2)) continue;
-                dec.AsEnum(mj2, *mm2[mi2].key, &RankFromCode, mk2);
-                if ((*mm2[mi2].value).is_null()) return dec.Fail(*mm2[mi2].key, "null"), false;
-                dec.AsInt((*mm2[mi2].value), *mm2[mi2].key, mv2);
-                me2.emplace_back(std::move(mk2), std::move(mv2));
-            }
-            out.ranks_ = canon::FlatMap<Rank, int64_t>::FromEntries(std::move(me2));
-        }
-        dec.Pop();
-    }
-    if (const nlohmann::json* x1 = dec.Required(v, "tones")) {
-        dec.Push("tones");
-        std::vector<canon::json::detail::MapEntry> mm2;
-        if (canon::json::detail::Members((*x1), dec, mm2)) {
-            std::vector<canon::FlatMap<std::string, int64_t>::Entry> me2;
-            for (size_t mi2 = 0; mi2 < mm2.size(); ++mi2) {
-                std::string mk2;
-                int64_t mv2{};
-                const nlohmann::json mj2(*mm2[mi2].key);
-                dec.AsString(mj2, *mm2[mi2].key, mk2);
-                if (mk2 != "all" && mk2 != "plain" && mk2 != "series-1") dec.Fail(*mm2[mi2].key, "unknown value " + mk2);
-                if ((*mm2[mi2].value).is_null()) return dec.Fail(*mm2[mi2].key, "null"), false;
-                dec.AsInt((*mm2[mi2].value), *mm2[mi2].key, mv2);
-                me2.emplace_back(std::move(mk2), std::move(mv2));
-            }
-            out.tones_ = canon::FlatMap<std::string, int64_t>::FromEntries(std::move(me2));
-        }
-        dec.Pop();
-    }
-    if (const nlohmann::json* x1 = dec.Required(v, "byLit")) {
-        dec.Push("byLit");
-        std::vector<canon::json::detail::MapEntry> mm2;
-        if (canon::json::detail::Members((*x1), dec, mm2)) {
-            std::vector<canon::FlatMap<std::string, Slot>::Entry> me2;
-            for (size_t mi2 = 0; mi2 < mm2.size(); ++mi2) {
-                std::string mk2;
-                Slot mv2;
-                const nlohmann::json mj2(*mm2[mi2].key);
-                dec.AsString(mj2, *mm2[mi2].key, mk2);
-                if (mk2 != "all" && mk2 != "plain" && mk2 != "series-1") dec.Fail(*mm2[mi2].key, "unknown value " + mk2);
-                dec.Push(*mm2[mi2].key);
-                Decode((*mm2[mi2].value), dec, mv2);
-                dec.Pop();
-                me2.emplace_back(std::move(mk2), std::move(mv2));
-            }
-            out.byLit_ = canon::FlatMap<std::string, Slot>::FromEntries(std::move(me2));
-        }
-        dec.Pop();
-    }
-    if (const nlohmann::json* x1 = dec.Required(v, "moods")) {
-        dec.Push("moods");
-        std::vector<canon::json::detail::MapEntry> mm2;
-        if (canon::json::detail::Members((*x1), dec, mm2)) {
-            std::vector<canon::FlatMap<std::string, std::string>::Entry> me2;
-            for (size_t mi2 = 0; mi2 < mm2.size(); ++mi2) {
-                std::string mk2;
-                std::string mv2;
-                const nlohmann::json mj2(*mm2[mi2].key);
-                dec.AsString(mj2, *mm2[mi2].key, mk2);
-                if ((*mm2[mi2].value).is_null()) return dec.Fail(*mm2[mi2].key, "null"), false;
-                dec.AsString((*mm2[mi2].value), *mm2[mi2].key, mv2);
-                if (mv2 != "all" && mv2 != "plain" && mv2 != "series-1") dec.Fail(*mm2[mi2].key, "unknown value " + mv2);
-                me2.emplace_back(std::move(mk2), std::move(mv2));
-            }
-            out.moods_ = canon::FlatMap<std::string, std::string>::FromEntries(std::move(me2));
-        }
-        dec.Pop();
-    }
-    if (const nlohmann::json* x1 = dec.Required(v, "small")) {
-        dec.Push("small");
-        std::vector<canon::json::detail::MapEntry> mm2;
-        if (canon::json::detail::Members((*x1), dec, mm2)) {
-            std::vector<canon::FlatMap<int8_t, std::string>::Entry> me2;
-            for (size_t mi2 = 0; mi2 < mm2.size(); ++mi2) {
-                int8_t mk2{};
-                std::string mv2;
-                nlohmann::json mj2;
-                if (!canon::json::detail::IntKey(*mm2[mi2].key, dec, mj2)) continue;
-                int64_t n = 0;
-                if (dec.AsIntIn(mj2, *mm2[mi2].key, -128, 127, n)) mk2 = static_cast<int8_t>(n);
-                if ((*mm2[mi2].value).is_null()) return dec.Fail(*mm2[mi2].key, "null"), false;
-                dec.AsString((*mm2[mi2].value), *mm2[mi2].key, mv2);
-                me2.emplace_back(std::move(mk2), std::move(mv2));
-            }
-            out.small_ = canon::FlatMap<int8_t, std::string>::FromEntries(std::move(me2));
-        }
-        dec.Pop();
-    }
-    if (const nlohmann::json* x1 = dec.Required(v, "byBoard")) {
-        dec.Push("byBoard");
-        std::vector<canon::json::detail::MapEntry> mm2;
-        if (canon::json::detail::Members((*x1), dec, mm2)) {
-            std::vector<canon::FlatMap<std::string, int64_t>::Entry> me2;
-            for (size_t mi2 = 0; mi2 < mm2.size(); ++mi2) {
-                std::string mk2;
-                int64_t mv2{};
-                const nlohmann::json mj2(*mm2[mi2].key);
-                dec.AsString(mj2, *mm2[mi2].key, mk2);
-                if ((*mm2[mi2].value).is_null()) return dec.Fail(*mm2[mi2].key, "null"), false;
-                dec.AsInt((*mm2[mi2].value), *mm2[mi2].key, mv2);
-                me2.emplace_back(std::move(mk2), std::move(mv2));
-            }
-            out.byBoard_ = canon::FlatMap<std::string, int64_t>::FromEntries(std::move(me2));
-        }
-        dec.Pop();
-    }
-    if (const nlohmann::json* x1 = dec.Required(v, "byNode")) {
-        dec.Push("byNode");
-        std::vector<canon::json::detail::MapEntry> mm2;
-        if (canon::json::detail::Members((*x1), dec, mm2)) {
-            std::vector<canon::FlatMap<int64_t, std::string>::Entry> me2;
-            for (size_t mi2 = 0; mi2 < mm2.size(); ++mi2) {
-                int64_t mk2{};
-                std::string mv2;
-                nlohmann::json mj2;
-                if (!canon::json::detail::IntKey(*mm2[mi2].key, dec, mj2)) continue;
-                dec.AsInt(mj2, *mm2[mi2].key, mk2);
-                if ((*mm2[mi2].value).is_null()) return dec.Fail(*mm2[mi2].key, "null"), false;
-                dec.AsString((*mm2[mi2].value), *mm2[mi2].key, mv2);
-                me2.emplace_back(std::move(mk2), std::move(mv2));
-            }
-            out.byNode_ = canon::FlatMap<int64_t, std::string>::FromEntries(std::move(me2));
-        }
-        dec.Pop();
-    }
-    if (const nlohmann::json* x1 = dec.Required(v, "deep")) {
-        dec.Push("deep");
-        std::vector<canon::json::detail::MapEntry> mm2;
-        if (canon::json::detail::Members((*x1), dec, mm2)) {
-            std::vector<canon::FlatMap<std::string, canon::FlatMap<int64_t, std::string>>::Entry> me2;
-            for (size_t mi2 = 0; mi2 < mm2.size(); ++mi2) {
-                std::string mk2;
-                canon::FlatMap<int64_t, std::string> mv2;
-                const nlohmann::json mj2(*mm2[mi2].key);
-                dec.AsString(mj2, *mm2[mi2].key, mk2);
-                if ((*mm2[mi2].value).is_null()) return dec.Fail(*mm2[mi2].key, "null"), false;
-                dec.Push(*mm2[mi2].key);
-                std::vector<canon::json::detail::MapEntry> mm4;
-                if (canon::json::detail::Members((*mm2[mi2].value), dec, mm4)) {
-                    std::vector<canon::FlatMap<int64_t, std::string>::Entry> me4;
-                    for (size_t mi4 = 0; mi4 < mm4.size(); ++mi4) {
-                        int64_t mk4{};
-                        std::string mv4;
-                        nlohmann::json mj4;
-                        if (!canon::json::detail::IntKey(*mm4[mi4].key, dec, mj4)) continue;
-                        dec.AsInt(mj4, *mm4[mi4].key, mk4);
-                        if ((*mm4[mi4].value).is_null()) return dec.Fail(*mm4[mi4].key, "null"), false;
-                        dec.AsString((*mm4[mi4].value), *mm4[mi4].key, mv4);
-                        me4.emplace_back(std::move(mk4), std::move(mv4));
-                    }
-                    mv2 = canon::FlatMap<int64_t, std::string>::FromEntries(std::move(me4));
-                }
-                dec.Pop();
-                me2.emplace_back(std::move(mk2), std::move(mv2));
-            }
-            out.deep_ = canon::FlatMap<std::string, canon::FlatMap<int64_t, std::string>>::FromEntries(std::move(me2));
-        }
-        dec.Pop();
-    }
-    if (const nlohmann::json* x1 = dec.Required(v, "rankSlots")) {
-        dec.Push("rankSlots");
-        std::vector<canon::json::detail::MapEntry> mm2;
-        if (canon::json::detail::Members((*x1), dec, mm2)) {
-            std::vector<canon::FlatMap<Rank, Slot>::Entry> me2;
-            for (size_t mi2 = 0; mi2 < mm2.size(); ++mi2) {
-                Rank mk2{};
-                Slot mv2;
-                nlohmann::json mj2;
-                if (!canon::json::detail::IntKey(*mm2[mi2].key, dec, mj2)) continue;
-                dec.AsEnum(mj2, *mm2[mi2].key, &RankFromCode, mk2);
-                dec.Push(*mm2[mi2].key);
-                Decode((*mm2[mi2].value), dec, mv2);
-                dec.Pop();
-                me2.emplace_back(std::move(mk2), std::move(mv2));
-            }
-            out.rankSlots_ = canon::FlatMap<Rank, Slot>::FromEntries(std::move(me2));
-        }
-        dec.Pop();
-    }
-    if (const nlohmann::json* x1 = dec.Required(v, "elemSlots")) {
-        dec.Push("elemSlots");
-        std::vector<canon::json::detail::MapEntry> mm2;
-        if (canon::json::detail::Members((*x1), dec, mm2)) {
-            std::vector<canon::FlatMap<Element, Slot>::Entry> me2;
-            for (size_t mi2 = 0; mi2 < mm2.size(); ++mi2) {
-                Element mk2{};
-                Slot mv2;
-                const nlohmann::json mj2(*mm2[mi2].key);
-                dec.AsEnum(mj2, *mm2[mi2].key, &ElementFromWire, mk2);
-                dec.Push(*mm2[mi2].key);
-                Decode((*mm2[mi2].value), dec, mv2);
-                dec.Pop();
-                me2.emplace_back(std::move(mk2), std::move(mv2));
-            }
-            out.elemSlots_ = canon::FlatMap<Element, Slot>::FromEntries(std::move(me2));
-        }
-        dec.Pop();
-    }
-    if (const nlohmann::json* x1 = dec.Required(v, "$totals")) {
-        dec.Push("$totals");
-        std::vector<canon::json::detail::MapEntry> mm2;
-        if (canon::json::detail::Members((*x1), dec, mm2)) {
-            std::vector<canon::FlatMap<std::string, int64_t>::Entry> me2;
-            for (size_t mi2 = 0; mi2 < mm2.size(); ++mi2) {
-                std::string mk2;
-                int64_t mv2{};
-                const nlohmann::json mj2(*mm2[mi2].key);
-                dec.AsString(mj2, *mm2[mi2].key, mk2);
-                if ((*mm2[mi2].value).is_null()) return dec.Fail(*mm2[mi2].key, "null"), false;
-                dec.AsInt((*mm2[mi2].value), *mm2[mi2].key, mv2);
-                me2.emplace_back(std::move(mk2), std::move(mv2));
-            }
-            out.totals_ = canon::FlatMap<std::string, int64_t>::FromEntries(std::move(me2));
-        }
-        dec.Pop();
-    }
-    if (const nlohmann::json* x1 = dec.Required(v, "$byBoardTotals")) {
-        dec.Push("$byBoardTotals");
-        std::vector<canon::json::detail::MapEntry> mm2;
-        if (canon::json::detail::Members((*x1), dec, mm2)) {
-            std::vector<canon::FlatMap<std::string, int64_t>::Entry> me2;
-            for (size_t mi2 = 0; mi2 < mm2.size(); ++mi2) {
-                std::string mk2;
-                int64_t mv2{};
-                const nlohmann::json mj2(*mm2[mi2].key);
-                dec.AsString(mj2, *mm2[mi2].key, mk2);
-                if ((*mm2[mi2].value).is_null()) return dec.Fail(*mm2[mi2].key, "null"), false;
-                dec.AsInt((*mm2[mi2].value), *mm2[mi2].key, mv2);
-                me2.emplace_back(std::move(mk2), std::move(mv2));
-            }
-            out.byBoardTotals_ = canon::FlatMap<std::string, int64_t>::FromEntries(std::move(me2));
-        }
-        dec.Pop();
-    }
-    if (const nlohmann::json* f0 = dec.Object(v, "$perTone")) {
-        dec.Push("$perTone");
-        constexpr const char* w0[] = {"plain", "series-1"};
-        canon::json::detail::Keys((*f0), dec, {"plain", "series-1"});
-        for (size_t a0 = 0; a0 < 2; ++a0) {
-            if (const nlohmann::json* x3 = canon::json::detail::Cell((*f0), dec, w0[a0], false)) {
-                dec.Push(w0[a0]);
-                std::vector<canon::json::detail::MapEntry> mm4;
-                if (canon::json::detail::Members((*x3), dec, mm4)) {
-                    std::vector<canon::FlatMap<std::string, int64_t>::Entry> me4;
-                    for (size_t mi4 = 0; mi4 < mm4.size(); ++mi4) {
-                        std::string mk4;
-                        int64_t mv4{};
-                        const nlohmann::json mj4(*mm4[mi4].key);
-                        dec.AsString(mj4, *mm4[mi4].key, mk4);
-                        if ((*mm4[mi4].value).is_null()) return dec.Fail(*mm4[mi4].key, "null"), false;
-                        dec.AsInt((*mm4[mi4].value), *mm4[mi4].key, mv4);
-                        me4.emplace_back(std::move(mk4), std::move(mv4));
-                    }
-                    out.perTone_[a0] = canon::FlatMap<std::string, int64_t>::FromEntries(std::move(me4));
-                }
-                dec.Pop();
-            }
-        }
-        dec.Pop();
-    }
-    return dec.Ok();
+    return lo < h.rows && !(k < key(h, h.Order(lo)));
 }
+[[maybe_unused]] bool HasKey(const canon::bin::Head& h, std::string_view k) {
+    return KeyAt(h, [](const canon::bin::Head& x, uint32_t i) { return x.StringKey(i); }, k);
+}
+[[maybe_unused]] bool HasKey(const canon::bin::Head& h, int64_t k) {
+    return KeyAt(h, [](const canon::bin::Head& x, uint32_t i) { return x.IntKey(i); }, k);
+}
+[[maybe_unused]] bool HasKey(const canon::bin::Head& h, std::size_t k) {
+    return KeyAt(h, [](const canon::bin::Head& x, uint32_t i) { return std::size_t{x.OrdinalKey(i)}; }, k);
+}
+template <class K>
+bool KeysDistinct(const std::vector<K>& keys, const std::vector<uint64_t>& starts, canon::bin::Refusal& r) {
+    std::vector<uint32_t> idx(keys.size());
+    for (uint32_t i = 0; i < idx.size(); ++i) idx[i] = i;
+    std::stable_sort(idx.begin(), idx.end(), [&keys](uint32_t a, uint32_t b) { return keys[a] < keys[b]; });
+    std::size_t first = keys.size();
+    for (std::size_t i = 1; i < idx.size(); ++i) {
+        if (!(keys[idx[i - 1]] < keys[idx[i]]) && idx[i] < first) first = idx[i];
+    }
+    if (first == keys.size()) return !r.Failed();
+    r = canon::bin::Refusal{};
+    return canon::bin::Fail(r, starts[first], canon::bin::text::kKeyRepeat);
+}
+}  // namespace
 
 struct MapsAccess {
-    static bool LoadBoards(const std::string& path, Boards& out, std::string& error) {
-        std::string text;
-        nlohmann::json doc;
-        canon::json::Float32Tokens tokens;
-        canon::json::KeyOrders orders;
-        if (!canon::json::ReadFile(path, text, error)) return false;
-        if (!canon::json::ParseDataFile(path, text, kBoardsSchema, doc, error, tokens, orders)) return false;
-        canon::json::Decoder dec(path, tokens, orders);
-        const nlohmann::json* rows = dec.Array(doc, "rows");
-        if (rows == nullptr) return error = dec.Error(), false;
-        std::vector<Board> values(rows->size());
-        std::vector<std::string> keys(rows->size());
-        for (size_t i = 0; i < rows->size(); ++i) {
-            dec.Push("rows[" + std::to_string(i) + "]");
-            canon::json::detail::Row((*rows)[i], dec, values[i].id_, values[i].retired_);
-            Decode((*rows)[i], dec, values[i]);
-            dec.Pop();
-            if (!dec.Ok()) return error = dec.Error(), false;
-            keys[i] = values[i].id_;
+    static inline thread_local const canon::bin::Head* heads_[1] = {};
+    struct heads_guard_ {
+        heads_guard_() = default;
+        heads_guard_(const heads_guard_&) = delete;
+        heads_guard_& operator=(const heads_guard_&) = delete;
+        ~heads_guard_() {
+            for (const canon::bin::Head*& x : heads_) x = nullptr;
         }
-        if (!canon::json::detail::CheckUnique(keys, dec, "$id", "rows", [](const auto& k) { return canon::json::detail::KeyToken(k); })) return error = dec.Error(), false;
-        out.rows_ = canon::KeyedList<std::string, Board>::FromRows(std::move(values), std::move(keys));
-        for (size_t i = 0; i < out.rows_.Len(); ++i) {
-            dec.Push("rows[" + std::to_string(i) + "]");
-            if (!Resolve(const_cast<Board&>(out.rows_.At(i)), out, dec)) return error = dec.Error(), false;
-            dec.Pop();
+    };
+
+    static bool ReadSlot(canon::bin::Cursor& c, Slot& out) {
+        {
+            if (!c.Enter()) return false;
+            int64_t x1 = 0;
+            if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x1)) return false;
+            out.n_ = static_cast<int64_t>(x1);
+            c.Leave();
+        }
+        {
+            if (!c.Enter()) return false;
+            const uint64_t at1 = c.Offset();
+            if (!c.Str(out.home_)) return false;
+            if (heads_[0] != nullptr && !HasKey(*heads_[0], out.home_)) return canon::bin::Fail(c.Failure(), at1, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Slot.home", out.home_);
+            c.Leave();
         }
         return true;
     }
 
-    static bool Resolve(Slot& x, const Boards& ctx, canon::json::Decoder& dec) {
-        if ((x.home_ref_ = ctx.rows_.Find(x.home_)) == nullptr) return dec.Fail("home", "no entry " + std::string(x.home_)), false;
+    static bool ReadBoard(canon::bin::Cursor& c, Board& out) {
+        BoardReadState st;
+        st.area = c.Offset();
+        if (!c.Bits(1, st.ba)) return false;
+        {
+            if (!c.Enter()) return false;
+            std::size_t n1 = 0;
+            if (!c.Count(1, n1)) return false;
+            std::vector<Element> k1;
+            k1.reserve(n1);
+            std::vector<uint64_t> s1;
+            s1.reserve(n1);
+            for (std::size_t i1 = 0; i1 < n1; ++i1) {
+                s1.push_back(c.Offset());
+                Element e1{};
+                if (![&]() -> bool {
+                    {
+                        if (!c.Enter()) return false;
+                        std::size_t o2 = 0;
+                        if (!c.Ordinal(2, canon::bin::text::kMember, "demo.maps.Element", o2)) return false;
+                        e1 = kElementMembers[o2];
+                        c.Leave();
+                    }
+                    return true;
+                }()) return KeysDistinct(k1, s1, c.Failure());
+                k1.push_back(std::move(e1));
+            }
+            if (!KeysDistinct(k1, s1, c.Failure())) return false;
+            std::vector<int64_t> v1;
+            v1.reserve(n1);
+            for (std::size_t i1 = 0; i1 < n1; ++i1) {
+                auto& e1 = v1.emplace_back();
+                {
+                    if (!c.Enter()) return false;
+                    int64_t x2 = 0;
+                    if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x2)) return false;
+                    e1 = static_cast<int64_t>(x2);
+                    c.Leave();
+                }
+            }
+            std::vector<std::pair<Element, int64_t>> m1;
+            m1.reserve(n1);
+            for (std::size_t i1 = 0; i1 < n1; ++i1) m1.emplace_back(std::move(k1[i1]), std::move(v1[i1]));
+            out.power_ = canon::FlatMap<Element, int64_t>::FromEntries(std::move(m1));
+            c.Leave();
+        }
+        {
+            if (!c.Enter()) return false;
+            std::size_t n1 = 0;
+            if (!c.Count(1, n1)) return false;
+            std::vector<std::string> k1;
+            k1.reserve(n1);
+            std::vector<uint64_t> s1;
+            s1.reserve(n1);
+            for (std::size_t i1 = 0; i1 < n1; ++i1) {
+                s1.push_back(c.Offset());
+                std::string e1{};
+                if (![&]() -> bool {
+                    {
+                        if (!c.Enter()) return false;
+                        if (!c.Str(e1)) return false;
+                        c.Leave();
+                    }
+                    return true;
+                }()) return KeysDistinct(k1, s1, c.Failure());
+                k1.push_back(std::move(e1));
+            }
+            if (!KeysDistinct(k1, s1, c.Failure())) return false;
+            std::vector<std::string> v1;
+            v1.reserve(n1);
+            for (std::size_t i1 = 0; i1 < n1; ++i1) {
+                auto& e1 = v1.emplace_back();
+                {
+                    if (!c.Enter()) return false;
+                    if (!c.Str(e1)) return false;
+                    c.Leave();
+                }
+            }
+            std::vector<std::pair<std::string, std::string>> m1;
+            m1.reserve(n1);
+            for (std::size_t i1 = 0; i1 < n1; ++i1) m1.emplace_back(std::move(k1[i1]), std::move(v1[i1]));
+            out.names_ = canon::FlatMap<std::string, std::string>::FromEntries(std::move(m1));
+            c.Leave();
+        }
+        {
+            if (!c.Enter()) return false;
+            std::size_t n1 = 0;
+            if (!c.Count(1, n1)) return false;
+            std::vector<int64_t> k1;
+            k1.reserve(n1);
+            std::vector<uint64_t> s1;
+            s1.reserve(n1);
+            for (std::size_t i1 = 0; i1 < n1; ++i1) {
+                s1.push_back(c.Offset());
+                int64_t e1{};
+                if (![&]() -> bool {
+                    {
+                        if (!c.Enter()) return false;
+                        int64_t x2 = 0;
+                        if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x2)) return false;
+                        e1 = static_cast<int64_t>(x2);
+                        c.Leave();
+                    }
+                    return true;
+                }()) return KeysDistinct(k1, s1, c.Failure());
+                k1.push_back(std::move(e1));
+            }
+            if (!KeysDistinct(k1, s1, c.Failure())) return false;
+            std::vector<std::string> v1;
+            v1.reserve(n1);
+            for (std::size_t i1 = 0; i1 < n1; ++i1) {
+                auto& e1 = v1.emplace_back();
+                {
+                    if (!c.Enter()) return false;
+                    if (!c.Str(e1)) return false;
+                    c.Leave();
+                }
+            }
+            std::vector<std::pair<int64_t, std::string>> m1;
+            m1.reserve(n1);
+            for (std::size_t i1 = 0; i1 < n1; ++i1) m1.emplace_back(std::move(k1[i1]), std::move(v1[i1]));
+            out.levels_ = canon::FlatMap<int64_t, std::string>::FromEntries(std::move(m1));
+            c.Leave();
+        }
+        {
+            if (!c.Enter()) return false;
+            std::size_t n1 = 0;
+            if (!c.Count(1, n1)) return false;
+            std::vector<std::string> k1;
+            k1.reserve(n1);
+            std::vector<uint64_t> s1;
+            s1.reserve(n1);
+            for (std::size_t i1 = 0; i1 < n1; ++i1) {
+                s1.push_back(c.Offset());
+                std::string e1{};
+                if (![&]() -> bool {
+                    {
+                        if (!c.Enter()) return false;
+                        if (!c.Str(e1)) return false;
+                        c.Leave();
+                    }
+                    return true;
+                }()) return KeysDistinct(k1, s1, c.Failure());
+                k1.push_back(std::move(e1));
+            }
+            if (!KeysDistinct(k1, s1, c.Failure())) return false;
+            std::vector<std::vector<int64_t>> v1;
+            v1.reserve(n1);
+            for (std::size_t i1 = 0; i1 < n1; ++i1) {
+                auto& e1 = v1.emplace_back();
+                {
+                    if (!c.Enter()) return false;
+                    std::size_t n2 = 0;
+                    if (!c.Count(1, n2)) return false;
+                    e1.reserve(n2);
+                    for (std::size_t i2 = 0; i2 < n2; ++i2) {
+                        auto& e2 = e1.emplace_back();
+                        {
+                            if (!c.Enter()) return false;
+                            int64_t x3 = 0;
+                            if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x3)) return false;
+                            e2 = static_cast<int64_t>(x3);
+                            c.Leave();
+                        }
+                    }
+                    c.Leave();
+                }
+            }
+            std::vector<std::pair<std::string, std::vector<int64_t>>> m1;
+            m1.reserve(n1);
+            for (std::size_t i1 = 0; i1 < n1; ++i1) m1.emplace_back(std::move(k1[i1]), std::move(v1[i1]));
+            out.groups_ = canon::FlatMap<std::string, std::vector<int64_t>>::FromEntries(std::move(m1));
+            c.Leave();
+        }
+        {
+            if (!c.Enter()) return false;
+            std::size_t n1 = 0;
+            if (!c.Count(1, n1)) return false;
+            std::vector<std::string> k1;
+            k1.reserve(n1);
+            std::vector<uint64_t> s1;
+            s1.reserve(n1);
+            for (std::size_t i1 = 0; i1 < n1; ++i1) {
+                s1.push_back(c.Offset());
+                std::string e1{};
+                if (![&]() -> bool {
+                    {
+                        if (!c.Enter()) return false;
+                        if (!c.Str(e1)) return false;
+                        c.Leave();
+                    }
+                    return true;
+                }()) return KeysDistinct(k1, s1, c.Failure());
+                k1.push_back(std::move(e1));
+            }
+            if (!KeysDistinct(k1, s1, c.Failure())) return false;
+            std::vector<Slot> v1;
+            v1.reserve(n1);
+            for (std::size_t i1 = 0; i1 < n1; ++i1) {
+                auto& e1 = v1.emplace_back();
+                {
+                    if (!c.Enter()) return false;
+                    if (!ReadSlot(c, e1)) return false;
+                    c.Leave();
+                }
+            }
+            std::vector<std::pair<std::string, Slot>> m1;
+            m1.reserve(n1);
+            for (std::size_t i1 = 0; i1 < n1; ++i1) m1.emplace_back(std::move(k1[i1]), std::move(v1[i1]));
+            out.slots_ = canon::FlatMap<std::string, Slot>::FromEntries(std::move(m1));
+            c.Leave();
+        }
+        if (canon::bin::Bit(st.ba, 0)) {
+            std::optional<canon::FlatMap<std::string, int64_t>> ov1;
+            ov1.emplace();
+            {
+                if (!c.Enter()) return false;
+                std::size_t n1 = 0;
+                if (!c.Count(1, n1)) return false;
+                std::vector<std::string> k1;
+                k1.reserve(n1);
+                std::vector<uint64_t> s1;
+                s1.reserve(n1);
+                for (std::size_t i1 = 0; i1 < n1; ++i1) {
+                    s1.push_back(c.Offset());
+                    std::string e1{};
+                    if (![&]() -> bool {
+                        {
+                            if (!c.Enter()) return false;
+                            if (!c.Str(e1)) return false;
+                            c.Leave();
+                        }
+                        return true;
+                    }()) return KeysDistinct(k1, s1, c.Failure());
+                    k1.push_back(std::move(e1));
+                }
+                if (!KeysDistinct(k1, s1, c.Failure())) return false;
+                std::vector<int64_t> v1;
+                v1.reserve(n1);
+                for (std::size_t i1 = 0; i1 < n1; ++i1) {
+                    auto& e1 = v1.emplace_back();
+                    {
+                        if (!c.Enter()) return false;
+                        int64_t x2 = 0;
+                        if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x2)) return false;
+                        e1 = static_cast<int64_t>(x2);
+                        c.Leave();
+                    }
+                }
+                std::vector<std::pair<std::string, int64_t>> m1;
+                m1.reserve(n1);
+                for (std::size_t i1 = 0; i1 < n1; ++i1) m1.emplace_back(std::move(k1[i1]), std::move(v1[i1]));
+                (*ov1) = canon::FlatMap<std::string, int64_t>::FromEntries(std::move(m1));
+                c.Leave();
+            }
+            out.opt.set_extra(std::move(ov1));
+        } else {
+            out.opt.set_extra(std::nullopt);
+        }
+        {
+            if (!c.Enter()) return false;
+            std::size_t n1 = 0;
+            if (!c.Count(1, n1)) return false;
+            std::vector<Rank> k1;
+            k1.reserve(n1);
+            std::vector<uint64_t> s1;
+            s1.reserve(n1);
+            for (std::size_t i1 = 0; i1 < n1; ++i1) {
+                s1.push_back(c.Offset());
+                Rank e1{};
+                if (![&]() -> bool {
+                    {
+                        if (!c.Enter()) return false;
+                        std::size_t o2 = 0;
+                        if (!c.Ordinal(2, canon::bin::text::kMember, "demo.maps.Rank", o2)) return false;
+                        e1 = kRankMembers[o2];
+                        c.Leave();
+                    }
+                    return true;
+                }()) return KeysDistinct(k1, s1, c.Failure());
+                k1.push_back(std::move(e1));
+            }
+            if (!KeysDistinct(k1, s1, c.Failure())) return false;
+            std::vector<int64_t> v1;
+            v1.reserve(n1);
+            for (std::size_t i1 = 0; i1 < n1; ++i1) {
+                auto& e1 = v1.emplace_back();
+                {
+                    if (!c.Enter()) return false;
+                    int64_t x2 = 0;
+                    if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x2)) return false;
+                    e1 = static_cast<int64_t>(x2);
+                    c.Leave();
+                }
+            }
+            std::vector<std::pair<Rank, int64_t>> m1;
+            m1.reserve(n1);
+            for (std::size_t i1 = 0; i1 < n1; ++i1) m1.emplace_back(std::move(k1[i1]), std::move(v1[i1]));
+            out.ranks_ = canon::FlatMap<Rank, int64_t>::FromEntries(std::move(m1));
+            c.Leave();
+        }
+        {
+            if (!c.Enter()) return false;
+            std::size_t n1 = 0;
+            if (!c.Count(1, n1)) return false;
+            std::vector<std::string> k1;
+            k1.reserve(n1);
+            std::vector<uint64_t> s1;
+            s1.reserve(n1);
+            for (std::size_t i1 = 0; i1 < n1; ++i1) {
+                s1.push_back(c.Offset());
+                std::string e1{};
+                if (![&]() -> bool {
+                    {
+                        if (!c.Enter()) return false;
+                        const uint64_t at2 = c.Offset();
+                        std::size_t q2 = 0;
+                        if (!c.Ordinal(2, canon::bin::text::kSelector, "demo.maps.Tone | \"all\"", q2)) return false;
+                        static constexpr std::string_view w2[] = {"all"};
+                        if (q2 > 0) {
+                            e1 = std::string(w2[q2 - 1]);
+                        } else {
+                            Tone y2{};
+                            std::size_t o3 = 0;
+                            if (!c.Ordinal(2, canon::bin::text::kMember, "demo.maps.Tone", o3)) return false;
+                            y2 = kToneMembers[o3];
+                            const std::string v2 = std::string(ToWire(y2));
+                            for (const std::string_view l : w2) {
+                                if (l == v2) return canon::bin::Fail(c.Failure(), at2, canon::bin::text::kLiteral, "demo.maps.Tone | \"all\"");
+                            }
+                            e1 = v2;
+                        }
+                        c.Leave();
+                    }
+                    return true;
+                }()) return KeysDistinct(k1, s1, c.Failure());
+                k1.push_back(std::move(e1));
+            }
+            if (!KeysDistinct(k1, s1, c.Failure())) return false;
+            std::vector<int64_t> v1;
+            v1.reserve(n1);
+            for (std::size_t i1 = 0; i1 < n1; ++i1) {
+                auto& e1 = v1.emplace_back();
+                {
+                    if (!c.Enter()) return false;
+                    int64_t x2 = 0;
+                    if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x2)) return false;
+                    e1 = static_cast<int64_t>(x2);
+                    c.Leave();
+                }
+            }
+            std::vector<std::pair<std::string, int64_t>> m1;
+            m1.reserve(n1);
+            for (std::size_t i1 = 0; i1 < n1; ++i1) m1.emplace_back(std::move(k1[i1]), std::move(v1[i1]));
+            out.tones_ = canon::FlatMap<std::string, int64_t>::FromEntries(std::move(m1));
+            c.Leave();
+        }
+        {
+            if (!c.Enter()) return false;
+            std::size_t n1 = 0;
+            if (!c.Count(1, n1)) return false;
+            std::vector<std::string> k1;
+            k1.reserve(n1);
+            std::vector<uint64_t> s1;
+            s1.reserve(n1);
+            for (std::size_t i1 = 0; i1 < n1; ++i1) {
+                s1.push_back(c.Offset());
+                std::string e1{};
+                if (![&]() -> bool {
+                    {
+                        if (!c.Enter()) return false;
+                        const uint64_t at2 = c.Offset();
+                        std::size_t q2 = 0;
+                        if (!c.Ordinal(2, canon::bin::text::kSelector, "demo.maps.Tone | \"all\"", q2)) return false;
+                        static constexpr std::string_view w2[] = {"all"};
+                        if (q2 > 0) {
+                            e1 = std::string(w2[q2 - 1]);
+                        } else {
+                            Tone y2{};
+                            std::size_t o3 = 0;
+                            if (!c.Ordinal(2, canon::bin::text::kMember, "demo.maps.Tone", o3)) return false;
+                            y2 = kToneMembers[o3];
+                            const std::string v2 = std::string(ToWire(y2));
+                            for (const std::string_view l : w2) {
+                                if (l == v2) return canon::bin::Fail(c.Failure(), at2, canon::bin::text::kLiteral, "demo.maps.Tone | \"all\"");
+                            }
+                            e1 = v2;
+                        }
+                        c.Leave();
+                    }
+                    return true;
+                }()) return KeysDistinct(k1, s1, c.Failure());
+                k1.push_back(std::move(e1));
+            }
+            if (!KeysDistinct(k1, s1, c.Failure())) return false;
+            std::vector<Slot> v1;
+            v1.reserve(n1);
+            for (std::size_t i1 = 0; i1 < n1; ++i1) {
+                auto& e1 = v1.emplace_back();
+                {
+                    if (!c.Enter()) return false;
+                    if (!ReadSlot(c, e1)) return false;
+                    c.Leave();
+                }
+            }
+            std::vector<std::pair<std::string, Slot>> m1;
+            m1.reserve(n1);
+            for (std::size_t i1 = 0; i1 < n1; ++i1) m1.emplace_back(std::move(k1[i1]), std::move(v1[i1]));
+            out.byLit_ = canon::FlatMap<std::string, Slot>::FromEntries(std::move(m1));
+            c.Leave();
+        }
+        {
+            if (!c.Enter()) return false;
+            std::size_t n1 = 0;
+            if (!c.Count(1, n1)) return false;
+            std::vector<std::string> k1;
+            k1.reserve(n1);
+            std::vector<uint64_t> s1;
+            s1.reserve(n1);
+            for (std::size_t i1 = 0; i1 < n1; ++i1) {
+                s1.push_back(c.Offset());
+                std::string e1{};
+                if (![&]() -> bool {
+                    {
+                        if (!c.Enter()) return false;
+                        if (!c.Str(e1)) return false;
+                        c.Leave();
+                    }
+                    return true;
+                }()) return KeysDistinct(k1, s1, c.Failure());
+                k1.push_back(std::move(e1));
+            }
+            if (!KeysDistinct(k1, s1, c.Failure())) return false;
+            std::vector<std::string> v1;
+            v1.reserve(n1);
+            for (std::size_t i1 = 0; i1 < n1; ++i1) {
+                auto& e1 = v1.emplace_back();
+                {
+                    if (!c.Enter()) return false;
+                    const uint64_t at2 = c.Offset();
+                    std::size_t q2 = 0;
+                    if (!c.Ordinal(2, canon::bin::text::kSelector, "demo.maps.Tone | \"all\"", q2)) return false;
+                    static constexpr std::string_view w2[] = {"all"};
+                    if (q2 > 0) {
+                        e1 = std::string(w2[q2 - 1]);
+                    } else {
+                        Tone y2{};
+                        std::size_t o3 = 0;
+                        if (!c.Ordinal(2, canon::bin::text::kMember, "demo.maps.Tone", o3)) return false;
+                        y2 = kToneMembers[o3];
+                        const std::string v2 = std::string(ToWire(y2));
+                        for (const std::string_view l : w2) {
+                            if (l == v2) return canon::bin::Fail(c.Failure(), at2, canon::bin::text::kLiteral, "demo.maps.Tone | \"all\"");
+                        }
+                        e1 = v2;
+                    }
+                    c.Leave();
+                }
+            }
+            std::vector<std::pair<std::string, std::string>> m1;
+            m1.reserve(n1);
+            for (std::size_t i1 = 0; i1 < n1; ++i1) m1.emplace_back(std::move(k1[i1]), std::move(v1[i1]));
+            out.moods_ = canon::FlatMap<std::string, std::string>::FromEntries(std::move(m1));
+            c.Leave();
+        }
+        {
+            if (!c.Enter()) return false;
+            std::size_t n1 = 0;
+            if (!c.Count(1, n1)) return false;
+            std::vector<int8_t> k1;
+            k1.reserve(n1);
+            std::vector<uint64_t> s1;
+            s1.reserve(n1);
+            for (std::size_t i1 = 0; i1 < n1; ++i1) {
+                s1.push_back(c.Offset());
+                int8_t e1{};
+                if (![&]() -> bool {
+                    {
+                        if (!c.Enter()) return false;
+                        int64_t x2 = 0;
+                        if (!c.Int(-128, 127, "Int8", x2)) return false;
+                        e1 = static_cast<int8_t>(x2);
+                        c.Leave();
+                    }
+                    return true;
+                }()) return KeysDistinct(k1, s1, c.Failure());
+                k1.push_back(std::move(e1));
+            }
+            if (!KeysDistinct(k1, s1, c.Failure())) return false;
+            std::vector<std::string> v1;
+            v1.reserve(n1);
+            for (std::size_t i1 = 0; i1 < n1; ++i1) {
+                auto& e1 = v1.emplace_back();
+                {
+                    if (!c.Enter()) return false;
+                    if (!c.Str(e1)) return false;
+                    c.Leave();
+                }
+            }
+            std::vector<std::pair<int8_t, std::string>> m1;
+            m1.reserve(n1);
+            for (std::size_t i1 = 0; i1 < n1; ++i1) m1.emplace_back(std::move(k1[i1]), std::move(v1[i1]));
+            out.small_ = canon::FlatMap<int8_t, std::string>::FromEntries(std::move(m1));
+            c.Leave();
+        }
+        {
+            if (!c.Enter()) return false;
+            std::size_t n1 = 0;
+            if (!c.Count(1, n1)) return false;
+            std::vector<std::string> k1;
+            k1.reserve(n1);
+            std::vector<uint64_t> s1;
+            s1.reserve(n1);
+            for (std::size_t i1 = 0; i1 < n1; ++i1) {
+                s1.push_back(c.Offset());
+                std::string e1{};
+                if (![&]() -> bool {
+                    {
+                        if (!c.Enter()) return false;
+                        const uint64_t at2 = c.Offset();
+                        if (!c.Str(e1)) return false;
+                        if (heads_[0] != nullptr && !HasKey(*heads_[0], e1)) return canon::bin::Fail(c.Failure(), at2, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Board.byBoard{key}", e1);
+                        c.Leave();
+                    }
+                    return true;
+                }()) return KeysDistinct(k1, s1, c.Failure());
+                k1.push_back(std::move(e1));
+            }
+            if (!KeysDistinct(k1, s1, c.Failure())) return false;
+            std::vector<int64_t> v1;
+            v1.reserve(n1);
+            for (std::size_t i1 = 0; i1 < n1; ++i1) {
+                auto& e1 = v1.emplace_back();
+                {
+                    if (!c.Enter()) return false;
+                    int64_t x2 = 0;
+                    if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x2)) return false;
+                    e1 = static_cast<int64_t>(x2);
+                    c.Leave();
+                }
+            }
+            std::vector<std::pair<std::string, int64_t>> m1;
+            m1.reserve(n1);
+            for (std::size_t i1 = 0; i1 < n1; ++i1) m1.emplace_back(std::move(k1[i1]), std::move(v1[i1]));
+            out.byBoard_ = canon::FlatMap<std::string, int64_t>::FromEntries(std::move(m1));
+            c.Leave();
+        }
+        {
+            if (!c.Enter()) return false;
+            std::size_t n1 = 0;
+            if (!c.Count(1, n1)) return false;
+            std::vector<int64_t> k1;
+            k1.reserve(n1);
+            std::vector<uint64_t> s1;
+            s1.reserve(n1);
+            for (std::size_t i1 = 0; i1 < n1; ++i1) {
+                s1.push_back(c.Offset());
+                int64_t e1{};
+                if (![&]() -> bool {
+                    {
+                        if (!c.Enter()) return false;
+                        int64_t x2 = 0;
+                        if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x2)) return false;
+                        e1 = static_cast<int64_t>(x2);
+                        c.Leave();
+                    }
+                    return true;
+                }()) return KeysDistinct(k1, s1, c.Failure());
+                k1.push_back(std::move(e1));
+            }
+            if (!KeysDistinct(k1, s1, c.Failure())) return false;
+            std::vector<std::string> v1;
+            v1.reserve(n1);
+            for (std::size_t i1 = 0; i1 < n1; ++i1) {
+                auto& e1 = v1.emplace_back();
+                {
+                    if (!c.Enter()) return false;
+                    if (!c.Str(e1)) return false;
+                    c.Leave();
+                }
+            }
+            std::vector<std::pair<int64_t, std::string>> m1;
+            m1.reserve(n1);
+            for (std::size_t i1 = 0; i1 < n1; ++i1) m1.emplace_back(std::move(k1[i1]), std::move(v1[i1]));
+            out.byNode_ = canon::FlatMap<int64_t, std::string>::FromEntries(std::move(m1));
+            c.Leave();
+        }
+        {
+            if (!c.Enter()) return false;
+            std::size_t n1 = 0;
+            if (!c.Count(1, n1)) return false;
+            std::vector<std::string> k1;
+            k1.reserve(n1);
+            std::vector<uint64_t> s1;
+            s1.reserve(n1);
+            for (std::size_t i1 = 0; i1 < n1; ++i1) {
+                s1.push_back(c.Offset());
+                std::string e1{};
+                if (![&]() -> bool {
+                    {
+                        if (!c.Enter()) return false;
+                        if (!c.Str(e1)) return false;
+                        c.Leave();
+                    }
+                    return true;
+                }()) return KeysDistinct(k1, s1, c.Failure());
+                k1.push_back(std::move(e1));
+            }
+            if (!KeysDistinct(k1, s1, c.Failure())) return false;
+            std::vector<canon::FlatMap<int64_t, std::string>> v1;
+            v1.reserve(n1);
+            for (std::size_t i1 = 0; i1 < n1; ++i1) {
+                auto& e1 = v1.emplace_back();
+                {
+                    if (!c.Enter()) return false;
+                    std::size_t n2 = 0;
+                    if (!c.Count(1, n2)) return false;
+                    std::vector<int64_t> k2;
+                    k2.reserve(n2);
+                    std::vector<uint64_t> s2;
+                    s2.reserve(n2);
+                    for (std::size_t i2 = 0; i2 < n2; ++i2) {
+                        s2.push_back(c.Offset());
+                        int64_t e2{};
+                        if (![&]() -> bool {
+                            {
+                                if (!c.Enter()) return false;
+                                int64_t x3 = 0;
+                                if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x3)) return false;
+                                e2 = static_cast<int64_t>(x3);
+                                c.Leave();
+                            }
+                            return true;
+                        }()) return KeysDistinct(k2, s2, c.Failure());
+                        k2.push_back(std::move(e2));
+                    }
+                    if (!KeysDistinct(k2, s2, c.Failure())) return false;
+                    std::vector<std::string> v2;
+                    v2.reserve(n2);
+                    for (std::size_t i2 = 0; i2 < n2; ++i2) {
+                        auto& e2 = v2.emplace_back();
+                        {
+                            if (!c.Enter()) return false;
+                            if (!c.Str(e2)) return false;
+                            c.Leave();
+                        }
+                    }
+                    std::vector<std::pair<int64_t, std::string>> m2;
+                    m2.reserve(n2);
+                    for (std::size_t i2 = 0; i2 < n2; ++i2) m2.emplace_back(std::move(k2[i2]), std::move(v2[i2]));
+                    e1 = canon::FlatMap<int64_t, std::string>::FromEntries(std::move(m2));
+                    c.Leave();
+                }
+            }
+            std::vector<std::pair<std::string, canon::FlatMap<int64_t, std::string>>> m1;
+            m1.reserve(n1);
+            for (std::size_t i1 = 0; i1 < n1; ++i1) m1.emplace_back(std::move(k1[i1]), std::move(v1[i1]));
+            out.deep_ = canon::FlatMap<std::string, canon::FlatMap<int64_t, std::string>>::FromEntries(std::move(m1));
+            c.Leave();
+        }
+        {
+            if (!c.Enter()) return false;
+            std::size_t n1 = 0;
+            if (!c.Count(1, n1)) return false;
+            std::vector<Rank> k1;
+            k1.reserve(n1);
+            std::vector<uint64_t> s1;
+            s1.reserve(n1);
+            for (std::size_t i1 = 0; i1 < n1; ++i1) {
+                s1.push_back(c.Offset());
+                Rank e1{};
+                if (![&]() -> bool {
+                    {
+                        if (!c.Enter()) return false;
+                        std::size_t o2 = 0;
+                        if (!c.Ordinal(2, canon::bin::text::kMember, "demo.maps.Rank", o2)) return false;
+                        e1 = kRankMembers[o2];
+                        c.Leave();
+                    }
+                    return true;
+                }()) return KeysDistinct(k1, s1, c.Failure());
+                k1.push_back(std::move(e1));
+            }
+            if (!KeysDistinct(k1, s1, c.Failure())) return false;
+            std::vector<Slot> v1;
+            v1.reserve(n1);
+            for (std::size_t i1 = 0; i1 < n1; ++i1) {
+                auto& e1 = v1.emplace_back();
+                {
+                    if (!c.Enter()) return false;
+                    if (!ReadSlot(c, e1)) return false;
+                    c.Leave();
+                }
+            }
+            std::vector<std::pair<Rank, Slot>> m1;
+            m1.reserve(n1);
+            for (std::size_t i1 = 0; i1 < n1; ++i1) m1.emplace_back(std::move(k1[i1]), std::move(v1[i1]));
+            out.rankSlots_ = canon::FlatMap<Rank, Slot>::FromEntries(std::move(m1));
+            c.Leave();
+        }
+        {
+            if (!c.Enter()) return false;
+            std::size_t n1 = 0;
+            if (!c.Count(1, n1)) return false;
+            std::vector<Element> k1;
+            k1.reserve(n1);
+            std::vector<uint64_t> s1;
+            s1.reserve(n1);
+            for (std::size_t i1 = 0; i1 < n1; ++i1) {
+                s1.push_back(c.Offset());
+                Element e1{};
+                if (![&]() -> bool {
+                    {
+                        if (!c.Enter()) return false;
+                        std::size_t o2 = 0;
+                        if (!c.Ordinal(2, canon::bin::text::kMember, "demo.maps.Element", o2)) return false;
+                        e1 = kElementMembers[o2];
+                        c.Leave();
+                    }
+                    return true;
+                }()) return KeysDistinct(k1, s1, c.Failure());
+                k1.push_back(std::move(e1));
+            }
+            if (!KeysDistinct(k1, s1, c.Failure())) return false;
+            std::vector<Slot> v1;
+            v1.reserve(n1);
+            for (std::size_t i1 = 0; i1 < n1; ++i1) {
+                auto& e1 = v1.emplace_back();
+                {
+                    if (!c.Enter()) return false;
+                    if (!ReadSlot(c, e1)) return false;
+                    c.Leave();
+                }
+            }
+            std::vector<std::pair<Element, Slot>> m1;
+            m1.reserve(n1);
+            for (std::size_t i1 = 0; i1 < n1; ++i1) m1.emplace_back(std::move(k1[i1]), std::move(v1[i1]));
+            out.elemSlots_ = canon::FlatMap<Element, Slot>::FromEntries(std::move(m1));
+            c.Leave();
+        }
+        {
+            if (!c.Enter()) return false;
+            std::size_t n1 = 0;
+            if (!c.Count(1, n1)) return false;
+            std::vector<std::string> k1;
+            k1.reserve(n1);
+            std::vector<uint64_t> s1;
+            s1.reserve(n1);
+            for (std::size_t i1 = 0; i1 < n1; ++i1) {
+                s1.push_back(c.Offset());
+                std::string e1{};
+                if (![&]() -> bool {
+                    {
+                        if (!c.Enter()) return false;
+                        if (!c.Str(e1)) return false;
+                        c.Leave();
+                    }
+                    return true;
+                }()) return KeysDistinct(k1, s1, c.Failure());
+                k1.push_back(std::move(e1));
+            }
+            if (!KeysDistinct(k1, s1, c.Failure())) return false;
+            std::vector<int64_t> v1;
+            v1.reserve(n1);
+            for (std::size_t i1 = 0; i1 < n1; ++i1) {
+                auto& e1 = v1.emplace_back();
+                {
+                    if (!c.Enter()) return false;
+                    int64_t x2 = 0;
+                    if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x2)) return false;
+                    e1 = static_cast<int64_t>(x2);
+                    c.Leave();
+                }
+            }
+            std::vector<std::pair<std::string, int64_t>> m1;
+            m1.reserve(n1);
+            for (std::size_t i1 = 0; i1 < n1; ++i1) m1.emplace_back(std::move(k1[i1]), std::move(v1[i1]));
+            out.totals_ = canon::FlatMap<std::string, int64_t>::FromEntries(std::move(m1));
+            c.Leave();
+        }
+        {
+            if (!c.Enter()) return false;
+            std::size_t n1 = 0;
+            if (!c.Count(1, n1)) return false;
+            std::vector<std::string> k1;
+            k1.reserve(n1);
+            std::vector<uint64_t> s1;
+            s1.reserve(n1);
+            for (std::size_t i1 = 0; i1 < n1; ++i1) {
+                s1.push_back(c.Offset());
+                std::string e1{};
+                if (![&]() -> bool {
+                    {
+                        if (!c.Enter()) return false;
+                        const uint64_t at2 = c.Offset();
+                        if (!c.Str(e1)) return false;
+                        if (heads_[0] != nullptr && !HasKey(*heads_[0], e1)) return canon::bin::Fail(c.Failure(), at2, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Board.$byBoardTotals{key}", e1);
+                        c.Leave();
+                    }
+                    return true;
+                }()) return KeysDistinct(k1, s1, c.Failure());
+                k1.push_back(std::move(e1));
+            }
+            if (!KeysDistinct(k1, s1, c.Failure())) return false;
+            std::vector<int64_t> v1;
+            v1.reserve(n1);
+            for (std::size_t i1 = 0; i1 < n1; ++i1) {
+                auto& e1 = v1.emplace_back();
+                {
+                    if (!c.Enter()) return false;
+                    int64_t x2 = 0;
+                    if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x2)) return false;
+                    e1 = static_cast<int64_t>(x2);
+                    c.Leave();
+                }
+            }
+            std::vector<std::pair<std::string, int64_t>> m1;
+            m1.reserve(n1);
+            for (std::size_t i1 = 0; i1 < n1; ++i1) m1.emplace_back(std::move(k1[i1]), std::move(v1[i1]));
+            out.byBoardTotals_ = canon::FlatMap<std::string, int64_t>::FromEntries(std::move(m1));
+            c.Leave();
+        }
+        {
+            if (!c.Enter()) return false;
+            for (std::size_t i1 = 0; i1 < 2; ++i1) {
+                {
+                    if (!c.Enter()) return false;
+                    std::size_t n2 = 0;
+                    if (!c.Count(1, n2)) return false;
+                    std::vector<std::string> k2;
+                    k2.reserve(n2);
+                    std::vector<uint64_t> s2;
+                    s2.reserve(n2);
+                    for (std::size_t i2 = 0; i2 < n2; ++i2) {
+                        s2.push_back(c.Offset());
+                        std::string e2{};
+                        if (![&]() -> bool {
+                            {
+                                if (!c.Enter()) return false;
+                                const uint64_t at3 = c.Offset();
+                                if (!c.Str(e2)) return false;
+                                if (heads_[0] != nullptr && !HasKey(*heads_[0], e2)) return canon::bin::Fail(c.Failure(), at3, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Board.$perTone(){key}", e2);
+                                c.Leave();
+                            }
+                            return true;
+                        }()) return KeysDistinct(k2, s2, c.Failure());
+                        k2.push_back(std::move(e2));
+                    }
+                    if (!KeysDistinct(k2, s2, c.Failure())) return false;
+                    std::vector<int64_t> v2;
+                    v2.reserve(n2);
+                    for (std::size_t i2 = 0; i2 < n2; ++i2) {
+                        auto& e2 = v2.emplace_back();
+                        {
+                            if (!c.Enter()) return false;
+                            int64_t x3 = 0;
+                            if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x3)) return false;
+                            e2 = static_cast<int64_t>(x3);
+                            c.Leave();
+                        }
+                    }
+                    std::vector<std::pair<std::string, int64_t>> m2;
+                    m2.reserve(n2);
+                    for (std::size_t i2 = 0; i2 < n2; ++i2) m2.emplace_back(std::move(k2[i2]), std::move(v2[i2]));
+                    out.perTone_[i1] = canon::FlatMap<std::string, int64_t>::FromEntries(std::move(m2));
+                    c.Leave();
+                }
+            }
+            c.Leave();
+        }
         return true;
     }
 
-    static bool Resolve(Board& x, const Boards& ctx, canon::json::Decoder& dec) {
-        for (size_t i2 = 0; i2 < x.byBoardTotals_.Len(); ++i2) {
-            if (ctx.rows_.Find(x.byBoardTotals_.At(i2).first) == nullptr) return dec.Fail(canon::json::detail::KeyPath("$byBoardTotals", std::string(x.byBoardTotals_.At(i2).first)), "no entry " + std::string(x.byBoardTotals_.At(i2).first)), false;
-        }
-        for (size_t c = 0; c < 2; ++c) {
-            constexpr const char* cells[] = {"$perTone.plain", "$perTone.series-1"};
-            for (size_t i3 = 0; i3 < x.perTone_[c].Len(); ++i3) {
-                if (ctx.rows_.Find(x.perTone_[c].At(i3).first) == nullptr) return dec.Fail(canon::json::detail::KeyPath(cells[c], std::string(x.perTone_[c].At(i3).first)), "no entry " + std::string(x.perTone_[c].At(i3).first)), false;
+    static bool OpenBoards(const canon::bin::Head& h, Boards& out, canon::bin::Refusal& r) {
+        const bool whole = (h.size - h.headSize) / (4 + kBoardMinRow) >= h.rows;
+        if (whole) out.rows_.reserve(h.rows);
+        for (uint32_t ch = 0; ch < h.chunks; ++ch) {
+            canon::bin::Chunk k;
+            if (!canon::bin::ReadChunk(h, ch, k, r)) return false;
+            if (!whole) {
+                out.rows_.clear();
+                out.rows_.reserve(k.count);
+            }
+            for (uint32_t j = 0; j < k.count; ++j) {
+                const uint32_t i = static_cast<uint32_t>(k.first) + j;
+                canon::bin::Cursor c = k.Row(j, r);
+                [[maybe_unused]] const uint64_t start = c.Offset();
+                auto& row = out.rows_.emplace_back();
+                if (!c.Enter() || !ReadBoard(c, row)) return false;
+                if (!c.AtEnd()) return canon::bin::Fail(r, c.Offset(), canon::bin::text::kRowLength, std::to_string(i));
+                row.id_ = std::string(h.StringKey(i));
+                row.retired_ = h.Retired(i);
             }
         }
+        if (out.rows_.size() != h.rows) return canon::bin::Fail(r, 20, canon::bin::text::kRowCount, std::to_string(h.rows));
+        out.order_.resize(h.rows);
+        for (uint32_t i = 0; i < h.rows; ++i) out.order_[i] = h.Order(i);
+        return true;
+    }
+
+    static std::shared_ptr<const Boards> LoadBoards(const void* data, uint64_t size, const std::string& file, std::string& error) {
+        canon::bin::Expect want;
+        want.schema = kBoardsSchema;
+        want.kind = canon::bin::Kind::table;
+        want.keys = canon::bin::KeyForm::string;
+        canon::bin::Head h;
+        canon::bin::Refusal r;
+        const heads_guard_ guard;
+        heads_[0] = &h;
+        std::shared_ptr<Boards> out;
+        bool ok = canon::bin::ReadHead(data, size, want, h, r);
+        if (ok) {
+            out = std::make_shared<Boards>();
+            ok = OpenBoards(h, *out, r);
+        }
+        if (!ok) {
+            error = canon::bin::Render(r, file);
+            return nullptr;
+        }
+        for (auto& row : out->rows_) Resolve(row, *out);
+        return out;
+    }
+
+    static void Resolve(Slot& x, const Boards& ctx) {
+        static_cast<void>(x);
+        static_cast<void>(ctx);
+        x.home_ref_ = ctx.Find(x.home_);
+    }
+
+    static void Resolve(Board& x, const Boards& ctx) {
+        static_cast<void>(x);
+        static_cast<void>(ctx);
         for (size_t i2 = 0; i2 < x.slots_.Len(); ++i2) {
-            dec.Push(canon::json::detail::KeyPath("slots", std::string(x.slots_.At(i2).first)));
-            if (!Resolve(const_cast<Slot&>(x.slots_.At(i2).second), ctx, dec)) return false;
-            dec.Pop();
+            Resolve(const_cast<Slot&>(x.slots_.At(i2).second), ctx);
         }
         for (size_t i2 = 0; i2 < x.byLit_.Len(); ++i2) {
-            dec.Push(canon::json::detail::KeyPath("byLit", std::string(x.byLit_.At(i2).first)));
-            if (!Resolve(const_cast<Slot&>(x.byLit_.At(i2).second), ctx, dec)) return false;
-            dec.Pop();
-        }
-        for (size_t i2 = 0; i2 < x.byBoard_.Len(); ++i2) {
-            if (ctx.rows_.Find(x.byBoard_.At(i2).first) == nullptr) return dec.Fail(canon::json::detail::KeyPath("byBoard", std::string(x.byBoard_.At(i2).first)), "no entry " + std::string(x.byBoard_.At(i2).first)), false;
+            Resolve(const_cast<Slot&>(x.byLit_.At(i2).second), ctx);
         }
         for (size_t i2 = 0; i2 < x.rankSlots_.Len(); ++i2) {
-            dec.Push(canon::json::detail::KeyPath("rankSlots", std::to_string(static_cast<int64_t>(x.rankSlots_.At(i2).first))));
-            if (!Resolve(const_cast<Slot&>(x.rankSlots_.At(i2).second), ctx, dec)) return false;
-            dec.Pop();
+            Resolve(const_cast<Slot&>(x.rankSlots_.At(i2).second), ctx);
         }
         for (size_t i2 = 0; i2 < x.elemSlots_.Len(); ++i2) {
-            dec.Push(canon::json::detail::KeyPath("elemSlots", std::string(ToWire(x.elemSlots_.At(i2).first))));
-            if (!Resolve(const_cast<Slot&>(x.elemSlots_.At(i2).second), ctx, dec)) return false;
-            dec.Pop();
+            Resolve(const_cast<Slot&>(x.elemSlots_.At(i2).second), ctx);
         }
-        return true;
     }
 };
 
@@ -624,10 +1166,15 @@ std::optional<Tone> ToneFromWire(std::string_view wire) {
     return std::nullopt;
 }
 
+std::shared_ptr<const Boards> Boards::Open(const void* data, std::size_t size, std::string& error) {
+    return detail::MapsAccess::LoadBoards(data, size, "boards.cbin", error);
+}
+
 std::shared_ptr<const Boards> Boards::Load(const std::string& path, std::string& error) {
-    auto out = std::make_shared<Boards>();
-    if (!detail::MapsAccess::LoadBoards(path, *out, error)) return nullptr;
-    return out;
+    std::vector<unsigned char> bytes;
+    uint64_t size = 0;
+    if (!canon::bin::ReadFile(path, bytes, size, error)) return nullptr;
+    return detail::MapsAccess::LoadBoards(bytes.data(), size, path, error);
 }
 
 }  // namespace demo::maps

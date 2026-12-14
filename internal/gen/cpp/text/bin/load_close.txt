@@ -1,0 +1,13 @@
+canon::bin::Head h;
+canon::bin::Refusal r;
+%[3]sstd::shared_ptr<%[1]s> out;
+bool ok = canon::bin::ReadHead(data, size, want, h, r);
+if (ok) {
+    out = std::make_shared<%[1]s>(%[2]s);
+    ok = %[4]s(h, *out, r);
+}
+if (!ok) {
+    error = canon::bin::Render(r, file);
+    return nullptr;
+}
+%[5]sreturn out;

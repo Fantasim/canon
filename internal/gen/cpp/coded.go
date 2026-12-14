@@ -8,14 +8,8 @@ import (
 	"github.com/fantasim/canonlang/internal/ir"
 )
 
-var (
-	//go:embed text/find_by_code.txt
-	findByCodeText string
-	//go:embed text/entry_read_coded.txt
-	entryReadCodedText string
-	//go:embed text/row_decode_coded.txt
-	rowDecodeCodedText string
-)
+//go:embed text/find_by_code.txt
+var findByCodeText string
 
 // codedSpec fills container spec s of coded table value v of rec: its code field, whose FindBy<F> goes through the id and holds no index, and, in a loaded container, its rows keyed by the coded id (CODEGEN.md §5.3, §5.9; DECISIONS 619).
 func (g *gen) codedSpec(s *containerSpec, v *ir.Value, rec *ir.Record) {
@@ -23,7 +17,7 @@ func (g *gen) codedSpec(s *containerSpec, v *ir.Value, rec *ir.Record) {
 	if !ok || at >= len(rec.Fields) {
 		return
 	}
-	s.code, s.id = rec.Fields[at], g.pl.IDName(rec)
+	s.code, s.id, s.codeSet = rec.Fields[at], g.pl.IDName(rec), v.Type.Coded
 	if !g.baked() {
 		s.key = s.id
 	}
@@ -64,13 +58,6 @@ func (g *gen) codedFindByDef(s containerSpec) {
 	fn := g.pl.FindBy(s.code).Func
 	sig := fmt.Sprintf(findDefFormat, s.elem, s.name, fn, g.storage(s.code.Type))
 	g.c.printf(findByCodeText, sig, s.id, g.pl.EnumHelpers(s.id).FromCode)
-}
-
-// codedRowRead reads a loaded coded table's row: its $id and $retired, then the row, then its $id through <Id>FromWire, a key the id lacks refused with `unknown value <key>`, then its code field, which must be its id's code, in the order of Go's and TypeScript's loaders (CODEGEN.md §5.3; owed 69: until the binary reader replaces this loader).
-func (g *gen) codedRowRead(s containerSpec, rec *ir.Record, decode string) {
-	g.c.write(entryReadCodedText)
-	code := g.entryField(rec, s.code)
-	g.c.printf(rowDecodeCodedText, decode, idMember, code, g.storage(s.code.Type), quote(wireName(s.code)), g.pl.EnumHelpers(s.id).FromWire)
 }
 
 // codeRank is the place of key among C++'s values of coded id set: its code, the id's underlying value (CODEGEN.md §5.6, §5.9; DECISIONS 619). A key the id lacks is malformed IR, which valid IR never reaches.
@@ -121,6 +108,12 @@ func (g *gen) codedOrdinal(t ir.TypeRef) string {
 	}
 	rec, _ := t.Ref.Elem.(*ir.Record)
 	return g.qualifier(t.Ref.Pkg) + detailPrefix + g.pl.EnumHelpers(g.pl.IDName(rec)).Ordinal
+}
+
+// codedOrdinalOfCode is coded id t's detail::<Id>OrdinalOfCode, qualified when imported, which finds a member's position from a code (CODEGEN.md §5.3).
+func (g *gen) codedOrdinalOfCode(t ir.TypeRef) string {
+	rec, _ := t.Ref.Elem.(*ir.Record)
+	return g.qualifier(t.Ref.Pkg) + detailPrefix + g.pl.EnumHelpers(g.pl.IDName(rec)).OrdinalOfCode
 }
 
 // refText is the format turning the key of ref t into the text of a load error: a coded id's wire, through ToWire, else its key's text (CODEGEN.md §5.3, §5.8; DECISIONS 619).

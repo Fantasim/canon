@@ -1,0 +1,2 @@
+    uint64_t area = 0;
+    unsigned char ba[%[1]d] = {};

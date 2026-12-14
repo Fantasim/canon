@@ -1,0 +1,1 @@
+const %s& Get(%s id) const { const size_t i = %s(id); if (i >= rowOf_.size()) std::abort(); return rows_[rowOf_[i]]; }

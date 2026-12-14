@@ -1,0 +1,7 @@
+        if (%[2]s(static_cast<%[3]s>(x%[1]d)) >= %[4]d) return canon::bin::Fail(c.Failure(), at, %[5]s, %[6]s, std::to_string(x%[1]d));
+        c.Leave();
+        if (i > 0 && dbad%[1]d == 0 && !(prev < x%[1]d)) dbad%[1]d = at;
+        dsame%[1]d = dsame%[1]d && i < dwant%[1]d.size() && x%[1]d == dwant%[1]d[i];
+        prev = x%[1]d;
+    }
+}

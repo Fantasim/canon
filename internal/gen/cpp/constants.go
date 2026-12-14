@@ -278,24 +278,14 @@ const (
 
 // Containers, loaders, snapshot and store (CODEGEN.md §5.9, §5.11, §7.6, T4–T6, T8, T9).
 const (
-	idKeyName                = "id"
-	loadDeclFormat           = "static std::shared_ptr<const %s> " + ir.CppLoad + "(const std::string& path, std::string& error);"
-	findDocFormat            = "/// Binary search by %s. Never allocates; nullptr when absent."
-	findFormat               = "const %s* Find(%s %[3]s) const { return rows_.Find(%[3]s); }"
-	indexLocal               = "i"
-	rowsMemberFormat         = "canon::KeyedList<%s, %s> rows_;"
-	structOpenFormat         = "struct %s {\n"
-	loaderOpenFormat         = "static bool %s(const std::string& path, %s& out, std::string& error) {"
-	stableKeyFormat          = "out.%s.push_back(values[i].%s);"
-	fromRowsOutFormat        = "out.rows_ = canon::KeyedList<%s, %s>::FromRows(std::move(values), std::move(keys));"
-	checkUniqueFormat        = "if (!canon::json::detail::CheckUnique(keys, dec, %s, \"rows\", %s)) return error = dec.Error(), false;"
-	checkUniqueIDLine        = "if (!canon::json::detail::CheckUnique(keys, dec, \"$id\", \"rows\", " + genericKeyRender + ")) return error = dec.Error(), false;"
-	sortedIndexFormat        = "out.%s = canon::detail::SortedIndex(out.%s);"
-	returnTrue               = "return true;"
-	snapshotLoaderOpenFormat = "static std::shared_ptr<const %s> %s(const std::string& dir, std::string& error) {"
-	makeSnapFormat           = "auto snap = std::make_shared<%s>();"
-	loadIntoFormat           = "if (!%s(dir + %s, snap->%s, error)) return nullptr;"
-	returnSnap               = "return snap;"
+	idKeyName         = "id"
+	loadDeclFormat    = "static std::shared_ptr<const %s> " + ir.CppLoad + "(const std::string& path, std::string& error);"
+	findDocFormat     = "/// Binary search by %s. Never allocates; nullptr when absent."
+	indexLocal        = "i"
+	structOpenFormat  = "struct %s {\n"
+	sortedIndexFormat = "out.%s = canon::detail::SortedIndex(out.%s);"
+	returnTrue        = "return true;"
+	returnSnap        = "return snap;"
 )
 
 // Translated functions (CODEGEN.md §5.10, T3; CONFORMANCE.md §2–§3).
@@ -413,24 +403,17 @@ const (
 
 // Resolving refs at load (CODEGEN.md §5.8, §5.9, §5.11; log-2026-09-24, gen/cpp round 3).
 const (
-	resolveOpenFormat = "static bool " + ir.CppResolve + "(%s& x, const %s& ctx, canon::json::Decoder& dec) {"
-	resolveCaseFormat = "if (auto* c = std::get_if<%d>(&x." + ir.CppVariantMember + "); c != nullptr && !" + ir.CppResolve + "(*c, ctx, dec)) return false;"
-	findPrefix        = "ctx.rows_.Find("
-	ctxPrefix         = "ctx."
-	rowsFind          = ".rows_.Find("
-	xPrefix           = "x."
-	cellLoopVar       = "c"
-	refsVar           = "refs"
-	derefStar         = "*"
-	keyPlaceholder    = "%s"
-	rowsKey           = "rows"
-	rowsMember        = ".rows_"
-	walkFormat        = "if (!" + ir.CppResolve + "(%s, ctx, dec)) return false;"
-	keyedElemFormat   = "const_cast<%s&>(%s.At(%s))"
-	lenLoopFormat     = "for (size_t %s = 0; %s < %s.Len(); ++%s) {"
-	snapDecoderFormat = "canon::json::Decoder dec(dir + %s);"
-	snapHolder        = "snap->"
-	snapCtx           = "*snap"
+	ctxPrefix       = "ctx."
+	xPrefix         = "x."
+	cellLoopVar     = "c"
+	refsVar         = "refs"
+	derefStar       = "*"
+	keyPlaceholder  = "%s"
+	rowsMember      = ".rows_"
+	keyedElemFormat = "const_cast<%s&>(%s.At(%s))"
+	lenLoopFormat   = "for (size_t %s = 0; %s < %s.Len(); ++%s) {"
+	snapHolder      = "snap->"
+	snapCtx         = "*snap"
 )
 
 // escapes are the bytes a C++ string literal writes with a backslash; other controls are octal.
@@ -439,8 +422,6 @@ var escapes = map[byte]string{'"': `\"`, '\\': `\\`, '\n': `\n`, '\t': `\t`}
 // Refinements at run time and bound constants (CODEGEN.md §2.5 T19, §5.15).
 const (
 	rangeCheckFormat  = "if (!(%s)) dec.Fail(%s, %s);"
-	rowsValues        = "values"
-	rowsOkLine        = "if (!dec.Ok()) return error = dec.Error(), false;"
 	countFormat       = "%s.count()"
 	valueLenFormat    = "%s.Len()"
 	compareFormat     = "%s %s %s"
@@ -492,3 +473,26 @@ const (
 	alignByte, alignTwo, alignFour = 1, 2, 4
 	alignWord                      = 8 // a pointer's: a String's, a container's, a Duration's
 )
+
+// A data emit's binary readers (ADR-0028 §6): the runtime file, the reader's own names, the locals each value's read names by its nesting, the head's slots and the numbers a reader's text needs.
+const (
+	binRuntimeFile                                          = "canon_runtime_bin.h"
+	includeRuntimeBin                                       = "#include \"" + binRuntimeFile + "\""
+	binCursorVar, binCtx, binRowVar, binKeysVar             = "c", "ctx", "row", "k"
+	binAtFormat, binBaseFormat, binCountFormat              = "at%d", "y%d", "n%d"
+	binValuesFormat, binOptVarFormat                        = "v%d", "ov%d"
+	binDefineLocalFormat, binWantIndexFormat, binWantVar    = "dv%d", "expect%d", "want"
+	binCellFormat, binElemOptFormat, binKeyAtFormat         = "%s[%s]", "(*%s[i%d])", "k%[1]d[i%[1]d]"
+	binCellOptFormat, binCellIndexFormat, binCellPermFormat = "(*%s[%s])", "i%[1]d", "dp%[1]d[i%[1]d]"
+	binOffsetExpr, binAreaOffset, binOutArrow, binOutObj    = "c.Offset()", "st.area", "out->", "*out"
+	binF64, binF32                                          = "F64", "F32"
+	binFindHit, binRowAtFormat, binViewProj                 = "*it", "rows_[%s]", "std::string_view(%s)"
+	binHeadSlotFormat, binHeadSetFormat                     = "heads_[%d]", "%s = &h%s;"
+	binHeadLines, binTailLines, binRowDepth                 = 6, 4, 4  // a reader's open and close around its parts; a row's checks, inside Open<V>'s loops
+	binKindKeyed, binKindTable                              = 2, 3     // BINARY.md §5.1
+	binMaxCount                                             = 16777215 // BINARY.md §7
+	binDomainCodeDepth                                      = 2        // a domain key's read: inside its block and its loop
+)
+
+// binKinds are the C++ names of a binary data file's kinds, indexed by kind (BINARY.md §5.1).
+var binKinds = [...]string{"canon::bin::Kind::value", "canon::bin::Kind::list", "canon::bin::Kind::keyed", "canon::bin::Kind::table"}

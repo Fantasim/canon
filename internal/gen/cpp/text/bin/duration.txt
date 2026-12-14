@@ -1,0 +1,3 @@
+int64_t x%[1]d = 0;
+if (!c.Int(-canon::bin::kDurationMaxMs, canon::bin::kDurationMaxMs, %[2]s, x%[1]d)) return false;
+%[3]s = std::chrono::milliseconds(x%[1]d);

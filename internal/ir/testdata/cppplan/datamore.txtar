@@ -99,21 +99,26 @@ Role: admin user
 detail: NamesAccess NamesMake kRoleByWire kRoleNames kRoleRetired
 names: IsRetired Role RoleFromWire ToName ToWire from_json kRoleLiveMembers kRoleMembers to_json
 Bonus: GetStat GetValue stat_ value_
+BonusReadState: area ba deps
 Club: GetCaptain GetCaptainKey GetTitle captain_ captain_ref_ title_
-ClubAccess: LoadClub LoadMembers LoadSettings LoadSnapshot OpenClub OpenMembers OpenSettings ReadBonus ReadClub ReadMember ReadSettings ReadShape ReadShapeCircle Resolve
+ClubAccess: LoadSettings LoadSnapshot OpenClub OpenMembers OpenSettings ReadBonus ReadClub ReadMember ReadSettings ReadShape ReadShapeCircle Resolve heads_ heads_guard_
 ClubMake: Bonus Case_Shape_Circle Club Entry_Member Member Settings Shape_Circle Shape_Dot
+ClubReadState: area ba deps
 ClubSnapshot: GetClub GetMembers Load club_ members_
 ClubStore: Current Reload current_
 Member: GetBonuses GetCode GetDeep GetFriend GetFriendKey GetId GetRetired GetRole GetShape bonuses_ code_ deep_ friend_ref_ id_ kBonusesLenMax opt opt_t retired_ role_ shape_
 Member::opt_t: friend_ get_friend presence set_friend
 MemberId: ann bob
-Members: All At Find FindByCode Len Open order_ rowOf_ rows_
+MemberReadState: area ba deps
+Members: All At Find FindByCode Get Len order_ rowOf_ rows_
 Settings: GetTitle Load Open title_
+SettingsReadState: area ba deps
 Shape: AsCircle GetKind value_
 ShapeCircle: GetRadius Scaled radius_
+ShapeCircleReadState: area ba deps
 ShapeCircleScaledVector: code n radius want
 ShapeKind: circle dot
 club: Bonus Club ClubSnapshot ClubStore IsRetired Member MemberId MemberIdFromCode MemberIdFromWire Members Settings Shape ShapeCircle ShapeKind ShapeKindFromWire ToName ToPosition ToWire from_json kClubSchema kMemberIdLiveMembers kMemberIdMembers kMembersSchema kSettingsSchema kShapeKindLiveMembers kShapeKindMembers to_json
 conformance: Capture RunClubConformance ShapeCircleScaledVector g_code kShapeCircleScaled
-detail: BonusReadState ClubAccess ClubMake ClubReadState Decode MemberIdOrdinal MemberIdOrdinalOfCode MemberReadState SettingsReadState ShapeCircleReadState ShapeCircle_scaled ShapeReadState kBonusMinRow kClubAllocPerByte kClubMinRow kMemberIdByWire kMemberIdRetired kMemberIdWires kMemberMinRow kMembersAllocPerByte kSettingsAllocPerByte kSettingsMinRow kShapeCircleMinRow kShapeKindByWire kShapeKindNames kShapeKindRetired kShapeMinRow
+detail: BonusReadState ClubAccess ClubMake ClubReadState HasKey KeyAt MemberIdOrdinal MemberIdOrdinalOfCode MemberReadState SettingsReadState ShapeCircleReadState ShapeCircle_scaled kClubAllocPerByte kMemberIdByWire kMemberIdRetired kMemberIdWires kMemberMinRow kMembersAllocPerByte kSettingsAllocPerByte kShapeKindByWire kShapeKindNames kShapeKindRetired
 0 errors, 0 warnings in 2 packages (…)

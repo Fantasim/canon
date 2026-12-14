@@ -74,11 +74,11 @@ func (g *gen) dependentClass(d *ir.Dependent) {
 	g.h.line(privateLabel)
 	g.h.linef(1, friendAccessFormat, g.pl.AccessName())
 	g.h.linef(1, friendAccessFormat, g.pl.MakeStruct(g.p.Name))
-	if !g.baked() {
+	if g.types() {
 		g.h.linef(1, friendDependentFormat, n.Decode, g.global(*d.Disc), g.qualifiedOwn(d))
-	}
-	for _, w := range g.defaultFriends[d] { // a decoder whose built default holds it (DECISIONS 386)
-		g.h.linef(1, friendDecodeFormat, w)
+		for _, w := range g.defaultFriends[d] { // a decoder whose built default holds it (DECISIONS 386)
+			g.h.linef(1, friendDecodeFormat, w)
+		}
 	}
 	g.h.blank()
 	g.h.linef(1, variantMemberFormat, strings.Join(alts, listSep))

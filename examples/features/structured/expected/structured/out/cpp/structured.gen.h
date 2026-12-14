@@ -10,8 +10,6 @@
 #include <variant>
 #include <vector>
 
-#include <nlohmann/json_fwd.hpp>
-
 #include "canon_runtime.h"
 
 namespace features::structured {
@@ -31,7 +29,6 @@ std::string_view ToWire(Tone v);
 bool IsRetired(Tone v);
 std::optional<Tone> ToneFromWire(std::string_view wire);
 
-/// nlohmann/json would write the position: write ToWire(v), read ToneFromWire(s).
 template <typename J> void to_json(J&, Tone) = delete;
 template <typename J> void from_json(const J&, Tone&) = delete;
 
@@ -50,7 +47,6 @@ std::string_view ToWire(ShapeKind v);
 bool IsRetired(ShapeKind v);
 std::optional<ShapeKind> ShapeKindFromWire(std::string_view wire);
 
-/// nlohmann/json would write the position: write ToWire(v), read ShapeKindFromWire(s).
 template <typename J> void to_json(J&, ShapeKind) = delete;
 template <typename J> void from_json(const J&, ShapeKind&) = delete;
 
@@ -64,12 +60,6 @@ class View;
 namespace detail {
 struct StructuredAccess;
 struct StructuredMake;
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Shape& out);
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, ShapeBox& out);
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, ShapeRing& out);
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Stats& out);
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Item& out);
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, View& out);
 
 // Translated from features/structured/structured.canon (features.structured.power). The public function and the
 // conformance test both call it, so the test checks the code that runs.
@@ -114,7 +104,6 @@ public:
 private:
     friend struct detail::StructuredAccess;
     friend struct detail::StructuredMake;
-    friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, ShapeBox&);
 
     int64_t side_ = 0;
 };
@@ -128,7 +117,6 @@ public:
 private:
     friend struct detail::StructuredAccess;
     friend struct detail::StructuredMake;
-    friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, ShapeRing&);
 
     int64_t radius_ = 0;
 };
@@ -143,7 +131,6 @@ public:
 private:
     friend struct detail::StructuredAccess;
     friend struct detail::StructuredMake;
-    friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Shape&);
 
     std::variant<std::monostate, ShapeBox, ShapeRing> value_;
 };
@@ -163,7 +150,6 @@ public:
 private:
     friend struct detail::StructuredAccess;
     friend struct detail::StructuredMake;
-    friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Stats&);
 
     float speed_ = 0.0f;
     int16_t atk_ = 0;
@@ -186,7 +172,6 @@ public:
 private:
     friend struct detail::StructuredAccess;
     friend struct detail::StructuredMake;
-    friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Item&);
 
     class opt_t {
     public:
@@ -217,7 +202,6 @@ public:
 private:
     friend struct detail::StructuredAccess;
     friend struct detail::StructuredMake;
-    friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, View&);
 
     class opt_t {
     public:

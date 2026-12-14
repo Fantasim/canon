@@ -1,0 +1,3 @@
+canon::bin::Refusal r;
+std::string file;
+bool ok = true;

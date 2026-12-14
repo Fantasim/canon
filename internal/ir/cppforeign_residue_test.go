@@ -165,6 +165,9 @@ func (sc scope) built(id string) bool {
 	if len(parts) > 1 && !slices.ContainsFunc(parts, func(w string) bool { return w != "" && !known(w) }) {
 		return true
 	}
+	if constant, ok := strings.CutSuffix(id, ir.CppMinRow); ok && ownedConstant(constant, known) {
+		return true
+	}
 	if id[0] >= 'A' && id[0] <= 'Z' {
 		return upperPrefixed(id, known)
 	}
@@ -175,6 +178,14 @@ func (sc scope) built(id string) bool {
 		rest, ok := strings.CutPrefix(id, prefix)
 		return ok && rest != "" && rest[0] >= 'A' && rest[0] <= 'Z' && upperPrefixed(rest, known)
 	})
+}
+
+// ownedConstant reports the stem of a constant a data emit builds on another package's class, k<Seg>_…_<T>: `k`, the package's segments upper-cased, then the class (CODEGEN.md §7.6; ir's MinRowName).
+func ownedConstant(stem string, known func(string) bool) bool {
+	parts := strings.Split(strings.TrimPrefix(stem, "k"), "_")
+	last := len(parts) - 1
+	return strings.HasPrefix(stem, "k") && last > 0 && known(parts[last]) &&
+		!slices.ContainsFunc(parts[:last], func(seg string) bool { return seg == "" || !known(strings.ToLower(seg[:1])+seg[1:]) })
 }
 
 // upperPrefixed reports a name starting with a known word, upper-cased as a C++ type is, at a word boundary.

@@ -9,8 +9,8 @@ import (
 	"github.com/fantasim/canonlang/internal/types"
 )
 
-// A data-mode cpp emit writes the runtime headers, the package header and its source; the
-// loader of a keyed list is a static Load on its container.
+// A data-mode cpp emit writes the runtime headers, the binary one among them, the package header
+// and its source; the reader of a keyed list is a static Load (and Open) on its container.
 func ExampleGenerate() {
 	cup := &ir.Record{Pkg: "shop", Name: "Cup", Fields: []*ir.Field{
 		{Name: "size", WirePath: []string{"size"}, Type: ir.TypeRef{Kind: types.String}},
@@ -31,5 +31,5 @@ func ExampleGenerate() {
 		paths = append(paths, f.Path)
 	}
 	fmt.Println(strings.Join(paths, " "), strings.Contains(string(files[2].Content), "static std::shared_ptr<const Cups> Load("))
-	// Output: canon_runtime.h canon_runtime_json.h shop.gen.h shop.gen.cpp true
+	// Output: canon_runtime.h canon_runtime_bin.h shop.gen.h shop.gen.cpp true
 }

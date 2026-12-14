@@ -1,4 +1,4 @@
-CODEGEN.md §7.9 (TIDY fixed locals): a variant's decoder names its local `tag`, a data loader its rows `values`, outside any translated body, so a #define spelled so by a package the emit does not read is E8005 foreignFixed at the emit (b's types decoder, c's data loader); a types emit of the same table writes no loader (e), and an emit that reads the defining package wraps the define (d).
+CODEGEN.md §7.9 (TIDY fixed locals): a variant's decoder names its local `tag`, a data loader the file's `bytes`, outside any translated body, so a #define spelled so by a package the emit does not read is E8005 foreignFixed at the emit (b's types decoder, c's data loader); a types emit of the same table writes no loader (e), and an emit that reads the defining package wraps the define (d).
 -- a/a.canon --
 package a
 
@@ -6,8 +6,8 @@ package a
 enum Word @cpp(defines: "") {
   /// Spelled like a variant decoder's tag.
   tag
-  /// Spelled like a data loader's rows.
-  values
+  /// Spelled like a data loader's file.
+  bytes
 }
 
 emit cpp { out: "@features/a", namespace: "a", mode: types }
@@ -78,6 +78,6 @@ error[E8005]  b/b.canon:14:6
   tag is declared by the generator for b and written as a #define for a.Word.tag, in a package this one does not read, so its headers cannot guard it; no @cpp(name:) renames it, so use a type of that package here
 
 error[E8005]  c/c.canon:12:6
-  values is declared by the generator for c and written as a #define for a.Word.values, in a package this one does not read, so its headers cannot guard it; no @cpp(name:) renames it, so use a type of that package here
+  bytes is declared by the generator for c and written as a #define for a.Word.bytes, in a package this one does not read, so its headers cannot guard it; no @cpp(name:) renames it, so use a type of that package here
 
 2 errors, 0 warnings in 5 packages (…)

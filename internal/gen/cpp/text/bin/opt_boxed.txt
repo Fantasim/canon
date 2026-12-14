@@ -1,0 +1,2 @@
+if (%[1]s) {
+    %[2]s = std::make_unique<%[3]s>(%[4]s);

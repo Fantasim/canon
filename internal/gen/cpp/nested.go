@@ -71,57 +71,6 @@ func walkTypeRef(t ir.TypeRef, visit func(ir.TypeRef)) {
 	}
 }
 
-// readsNested reports a package one of whose loaders can read a nested table, in a class of its own, in the type of one of its values, or in a package it imports: or a map, its loaders then keep each object's file order (WIRE.md §5.7, §5.8).
-func (g *gen) readsNested() bool {
-	seen := map[any]bool{}
-	var holds func(t ir.TypeRef) bool
-	var fieldsHold func(fields []*ir.Field) bool
-	holds = func(t ir.TypeRef) bool {
-		found := false
-		walkTypeRef(t, func(x ir.TypeRef) {
-			switch {
-			case x.Kind == types.Table, x.Kind == types.Map:
-				found = true
-			case x.Named == nil || seen[x.Named]:
-			default:
-				seen[x.Named] = true
-				found = found || namedHolds(x.Named, fieldsHold)
-			}
-		})
-		return found
-	}
-	fieldsHold = func(fields []*ir.Field) bool {
-		return slices.ContainsFunc(fields, func(f *ir.Field) bool { return holds(f.Type) })
-	}
-	for _, c := range g.declared() {
-		fields, _ := c.shape()
-		if fieldsHold(fields) {
-			return true
-		}
-	}
-	for _, v := range g.values {
-		root := v.Type
-		if root.Kind == types.Table && root.Elem != nil {
-			root = *root.Elem // the value's own table is a loader's, not a nested one
-		}
-		if holds(root) {
-			return true
-		}
-	}
-	return false
-}
-
-// namedHolds applies fieldsHold to the fields of a record, or of every case of a variant.
-func namedHolds(named ir.Type, fieldsHold func([]*ir.Field) bool) bool {
-	switch x := named.(type) {
-	case *ir.Record:
-		return fieldsHold(x.Fields)
-	case *ir.Variant:
-		return slices.ContainsFunc(x.Cases, func(c *ir.Case) bool { return fieldsHold(c.Fields) })
-	}
-	return false
-}
-
 // The text a nested table's read opens with, and closes with once its rows are decoded (WIRE.md §5.7).
 var (
 	//go:embed text/nested_table.txt
@@ -146,17 +95,6 @@ func (g *gen) decodeNested(depth int, src, key string, l leaf) {
 		g.c.linef(depth+depthTwo, tableRetiredFormat, d)
 	}
 	g.c.textf(depth, nestedTableCloseText, d, l.dst, elem)
-}
-
-// walkTable resolves the refs of a table field's rows, each on the decoder's path by its id.
-func (g *gen) walkTable(depth int, t ir.TypeRef, expr, key string) {
-	n := fmt.Sprintf(indexVarFormat, depth)
-	elem := fmt.Sprintf(keyedElemFormat, g.storage(*t.Elem), expr, n)
-	g.c.linef(depth, pushFormat, key)
-	g.c.linef(depth, lenLoopFormat, n, n, expr, n)
-	g.walkValue(depth+1, *t.Elem, false, elem, fmt.Sprintf(tableIDExprFormat, expr, n))
-	g.c.linef(depth, closeBrace)
-	g.c.linef(depth, popLine)
 }
 
 // tableLit is the literal of a table field's empty default; a row needs a record literal, which E8019 RecordConstant refuses (CODEGEN.md §5.1).

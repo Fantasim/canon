@@ -1,14 +1,10 @@
 package ir_test
 
-import (
-	"strings"
-	"testing"
-)
+import "testing"
 
 const (
-	foreignBranchesCpp    = "testdata/e2e/cpprun/foreign_branches.txtar"
-	foreignBranchesSchema = "fd/out/rewards.json"
-	foreignBranchesBase   = "ok sword=count:3/shield=place:y shield=place:x/sword=count:2 ghost=none/ghost=none"
+	foreignBranchesCpp  = "testdata/e2e/cpprun/foreign_branches.txtar"
+	foreignBranchesBase = "ok sword=count:3/shield=place:y shield=place:x/sword=count:2 ghost=none/ghost=none"
 )
 
 // foreignBranchesCases: a reward whose event is a ref held as the id enum of another package's table, alone or through a keyed list keyed by one, picks its param's branch by the id; a Never arm selects no branch, an id the enum lacks or a value of the other branch's type is refused otherwise (DECISIONS 350, 456).
@@ -28,18 +24,10 @@ func TestCppForeignBranchesRun(t *testing.T) {
 		t.Skip("compiles and runs generated code")
 	}
 	dir := cppRunBuild(t, foreignBranchesCpp)
-	schema := cppRunSchema(t, dir, foreignBranchesSchema)
-	var files []cppRunFile
-	var want strings.Builder
-	for _, c := range foreignBranchesCases {
-		name := c.name + nestedRefsExt
-		wrapped := `{"$schema": "` + schema + `", "value": ` + c.json + "}\n"
-		files = append(files, cppRunFile{name: name, body: c.json + "\n"}, cppRunFile{name: name + nestedBranchesData, body: wrapped, quiet: true})
-		want.WriteString("types " + c.want + "\ndata " + c.want + "\n")
-	}
+	files, want := nestedBranchesFiles(t, dir, "fd", foreignBranchesCases)
 	for _, got := range cppRunOutputs(t, dir, cppRunWrite(t, dir, files)) {
-		if got != want.String() {
-			t.Errorf("got:\n%s\nwant:\n%s", got, want.String())
+		if got != want {
+			t.Errorf("got:\n%s\nwant:\n%s", got, want)
 		}
 	}
 }

@@ -4,6 +4,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
 #include <memory>
 #include <optional>
 #include <string>
@@ -12,17 +13,15 @@
 #include <variant>
 #include <vector>
 
-#include <nlohmann/json_fwd.hpp>
-
 #include "canon_runtime.h"
 
 namespace cd::dt {
 
-/// Fingerprint of the schema of styles.json (types, wire names, units), not of
+/// Fingerprint of the schema of styles.cbin (types, wire names, units), not of
 /// its values. The loader refuses a file built from another schema.
 inline constexpr std::string_view kStylesSchema = "dt.Style@48e00121";
 
-/// Fingerprint of the schema of holders.json (types, wire names, units), not of
+/// Fingerprint of the schema of holders.cbin (types, wire names, units), not of
 /// its values. The loader refuses a file built from another schema.
 inline constexpr std::string_view kHoldersSchema = "dt.Holder@94141f16";
 
@@ -40,7 +39,6 @@ std::string_view ToWire(Shape v);
 bool IsRetired(Shape v);
 std::optional<Shape> ShapeFromWire(std::string_view wire);
 
-/// nlohmann/json would write the position: write ToWire(v), read ShapeFromWire(s).
 template <typename J> void to_json(J&, Shape) = delete;
 template <typename J> void from_json(const J&, Shape&) = delete;
 
@@ -49,7 +47,6 @@ enum class ParamBranch : uint8_t {
     word,
 };
 
-/// nlohmann/json would write the position: store the discriminant.
 template <typename J> void to_json(J&, ParamBranch) = delete;
 template <typename J> void from_json(const J&, ParamBranch&) = delete;
 
@@ -80,7 +77,6 @@ bool IsRetired(StyleId v);
 std::optional<StyleId> StyleIdFromWire(std::string_view key);
 std::optional<StyleId> StyleIdFromCode(int64_t code);
 
-/// nlohmann/json would write the code: write ToWire(id), read StyleIdFromWire(s).
 template <typename J> void to_json(J&, StyleId) = delete;
 template <typename J> void from_json(const J&, StyleId&) = delete;
 
@@ -93,9 +89,6 @@ class Holders;
 namespace detail {
 struct DtAccess;
 struct DtMake;
-bool DecodeParam(const nlohmann::json& v, std::string_view key, ::cd::dt::Shape disc, canon::json::Decoder& dec, ::cd::dt::Param& out);
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Style& out);
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Holder& out);
 }  // namespace detail
 
 /// A parameter, by shape.
@@ -108,7 +101,6 @@ public:
 private:
     friend struct detail::DtAccess;
     friend struct detail::DtMake;
-    friend bool detail::DecodeParam(const nlohmann::json&, std::string_view, ::cd::dt::Shape, canon::json::Decoder&, ::cd::dt::Param&);
 
     std::variant<int64_t, std::string> value_;
 };
@@ -128,7 +120,6 @@ public:
 private:
     friend struct detail::DtAccess;
     friend struct detail::DtMake;
-    friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Style&);
 
     StyleId id_{};
     int64_t code_ = 0;
@@ -152,7 +143,6 @@ public:
 private:
     friend struct detail::DtAccess;
     friend struct detail::DtMake;
-    friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Holder&);
 
     class opt_t {
     public:
@@ -227,21 +217,25 @@ public:
     Styles& operator=(Styles&&) = default;
 
     static std::shared_ptr<const Styles> Load(const std::string& path, std::string& error);
-    size_t Len() const { return rows_.All().size(); }
-    const Style& At(size_t i) const { return rows_.At(i); }
-    const std::vector<Style>& All() const { return rows_.All(); }
+    static std::shared_ptr<const Styles> Open(const void* data, std::size_t size, std::string& error);
+    size_t Len() const { return rows_.size(); }
+    const Style& At(size_t i) const { return rows_[i]; }
+    const std::vector<Style>& All() const { return rows_; }
+    const Style& Get(StyleId id) const { const size_t i = detail::StyleIdOrdinal(id); if (i >= rowOf_.size()) std::abort(); return rows_[rowOf_[i]]; }
     /// Binary search by id. Never allocates; nullptr when absent.
-    const Style* Find(std::string_view id) const { const std::optional<StyleId> i = StyleIdFromWire(id); return i ? rows_.Find(*i) : nullptr; }
-    const Style* FindByCode(int64_t code) const { const std::optional<StyleId> i = StyleIdFromCode(code); return i ? rows_.Find(*i) : nullptr; }
+    const Style* Find(std::string_view id) const { const std::optional<StyleId> i = StyleIdFromWire(id); return i ? &Get(*i) : nullptr; }
+    const Style* FindByCode(int64_t code) const { const std::optional<StyleId> i = StyleIdFromCode(code); return i ? &Get(*i) : nullptr; }
     const Style* FindByLabel(std::string_view label) const {
         const auto i = canon::detail::FindSorted(byLabelKeys_, byLabel_, label);
-        return i < 0 ? nullptr : &rows_.At(static_cast<size_t>(i));
+        return i < 0 ? nullptr : &rows_[static_cast<size_t>(i)];
     }
 
 private:
     friend struct detail::DtAccess;
 
-    canon::KeyedList<StyleId, Style> rows_;
+    std::vector<Style> rows_;
+    std::vector<uint32_t> order_;
+    std::array<uint32_t, 4> rowOf_{};
     std::vector<std::string> byLabelKeys_;
     std::vector<uint32_t> byLabel_;
 };
@@ -256,17 +250,29 @@ public:
     Holders& operator=(Holders&&) = default;
 
     static std::shared_ptr<const Holders> Load(const std::string& path, std::string& error);
-    size_t Len() const { return rows_.All().size(); }
-    const Holder& At(size_t i) const { return rows_.At(i); }
-    const std::vector<Holder>& All() const { return rows_.All(); }
+    static std::shared_ptr<const Holders> Open(const void* data, std::size_t size, std::string& error);
+    size_t Len() const { return rows_.size(); }
+    const Holder& At(size_t i) const { return rows_[i]; }
+    const std::vector<Holder>& All() const { return rows_; }
     /// Binary search by id. Never allocates; nullptr when absent.
-    const Holder* Find(std::string_view id) const { return rows_.Find(id); }
+    const Holder* Find(std::string_view id) const {
+        const auto it = std::lower_bound(order_.begin(), order_.end(), id, [this](uint32_t i, std::string_view k) { return std::string_view(rows_[i].GetId()) < std::string_view(k); });
+        return it != order_.end() && !(std::string_view(id) < std::string_view(rows_[*it].GetId())) ? &rows_[*it] : nullptr;
+    }
 
 private:
     friend struct detail::DtAccess;
 
-    canon::KeyedList<std::string, Holder> rows_;
+    std::vector<Holder> rows_;
+    std::vector<uint32_t> order_;
 };
+
+namespace detail {
+inline constexpr std::size_t kStyleMinRow = 3;
+inline constexpr std::size_t kHolderMinRow = 4;
+inline constexpr std::size_t kStylesAllocPerByte = (std::max)({sizeof(Style) + 16});
+inline constexpr std::size_t kHoldersAllocPerByte = (std::max)({sizeof(Holder) + 16});
+}  // namespace detail
 
 /// The style of a number as text: a ref in a template is written by its key, never by its code.
 inline std::string StyleText(int64_t n) {

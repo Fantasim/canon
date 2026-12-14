@@ -339,7 +339,7 @@ func (g *gen) schemaConstants() {
 			g.fail(fmt.Errorf("%w: value %s without a schema", ErrMalformed, v.Name))
 			continue
 		}
-		g.h.printf(schemaDocText, dataFile(v))
+		g.h.printf(schemaDocText, binFile(v))
 		g.h.printf(constexprFormat, cppStringView, g.pl.SchemaName(v), quote(v.Schema))
 		g.h.blank()
 	}

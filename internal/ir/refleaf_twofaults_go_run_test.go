@@ -36,7 +36,7 @@ type twoFaultsCase struct {
 	firstError   string
 }
 
-// twoFaultsCases: a ref's key is read at the chain's leaf, and a data reader checks it against the owner's outermost list once, after the object, as C++ does; a types reader checks no key (CODEGEN.md §5.8, §5.13, DECISIONS 456). A fault in how the leaf is read comes first, in field order; a type error of a later field comes before the check of an earlier ref; of two refs the map key, checked as it is read, comes before the field, checked after the object. The value is written compact: `"f":"z2"`.
+// twoFaultsCases: a ref's key is read at the chain's leaf, and the Go data reader, which reads the data file, checks it against the owner's outermost list once, after the object (C++'s reads a binary one, twoFaultsBinCases); a types reader checks no key (CODEGEN.md §5.8, §5.13, DECISIONS 456). A fault in how the leaf is read comes first, in field order; a type error of a later field comes before the check of an earlier ref; of two refs the map key, checked as it is read, comes before the field, checked after the object. The value is written compact: `"f":"z2"`.
 var twoFaultsCases = []twoFaultsCase{
 	{"good", "rd", [2][2]string{}, ""},
 	{"ref_then_type", "rd", [2][2]string{{`"f":"z2"`, `"f":"first"`}, {`"n":1`, `"n":"x"`}}, "value.n: expected an integer"},
@@ -80,7 +80,7 @@ func twoFaultsValue(t *testing.T, dir string, r twoFaultsReader) (value, schema 
 	return compact.String(), doc.Schema
 }
 
-// twoFaultsWrite writes the cases and their list into dir and returns the probe arguments, `reader:file`.
+// twoFaultsWrite writes the cases and their list into dir and returns the C++ probe's arguments for its types readers, `reader:file`.
 func twoFaultsWrite(t *testing.T, dir string) []string {
 	t.Helper()
 	cases := filepath.Join(dir, cppRunCases)
@@ -112,7 +112,9 @@ func twoFaultsWrite(t *testing.T, dir string) []string {
 		if err := os.WriteFile(filepath.Join(cases, c.name), []byte(body), e2eFileMode); err != nil {
 			t.Fatal(err)
 		}
-		args = append(args, c.reader+":"+c.name)
+		if r.kind == twoFaultsType { // C++'s data readers read twoFaultsBinCases
+			args = append(args, c.reader+":"+c.name)
+		}
 		list = append(list, c.name+twoFaultsTab+c.reader+twoFaultsTab+c.firstError)
 	}
 	if err := os.WriteFile(filepath.Join(dir, twoFaultsList), []byte(strings.Join(list, "\n")+"\n"), e2eFileMode); err != nil {
@@ -121,15 +123,14 @@ func twoFaultsWrite(t *testing.T, dir string) []string {
 	return args
 }
 
-// twoFaultsWant is what the C++ probe prints for the cases: `<file>: ok`, or the first error after the path for a data reader.
+// twoFaultsWant is what the C++ probe prints for the cases of its types readers: `<file>: ok`, or the first error.
 func twoFaultsWant() string {
 	var want strings.Builder
 	for _, c := range twoFaultsCases {
 		switch {
+		case strings.HasPrefix(c.reader, "rd"):
 		case c.firstError == "":
 			want.WriteString(c.name + ": ok\n")
-		case strings.HasPrefix(c.reader, "rd"):
-			want.WriteString(c.name + ": error " + c.name + ": " + c.firstError + "\n")
 		default:
 			want.WriteString(c.name + ": error " + c.firstError + "\n")
 		}
@@ -137,7 +138,7 @@ func twoFaultsWant() string {
 	return want.String()
 }
 
-// TestTwoFaultsRun is DECISIONS 456 and CODEGEN.md §5.8, §5.13 (first failure in order) built and run on both targets: the Go loader and the C++ loader of a data reader and of a types reader of another package's class, whose refs go through a list keyed by a ref ending in an enum or in a table's ids, give the same first error for a file with two faults.
+// TestTwoFaultsRun is DECISIONS 456 and CODEGEN.md §5.8, §5.13 (first failure in order) built and run on both targets: the Go loader and the C++ loader of a data reader and of a types reader of another package's class, whose refs go through a list keyed by a ref ending in an enum or in a table's ids, give the first error of a file with two faults: the types readers the same one, the C++ data reader, of a binary file, the one BINARY.md §6.3's order meets first.
 func TestTwoFaultsRun(t *testing.T) {
 	t.Parallel()
 	if testing.Short() {
@@ -145,7 +146,8 @@ func TestTwoFaultsRun(t *testing.T) {
 	}
 	dir := cppRunBuild(t, twoFaultsPath)
 	args := twoFaultsWrite(t, dir)
-	want := twoFaultsWant()
+	binArgs, binWant := twoFaultsBinArgs(t, dir)
+	args, want := append(args, binArgs...), twoFaultsWant()+binWant
 	for _, got := range cppRunOutputs(t, dir, args) {
 		if got != want {
 			t.Errorf("c++ got:\n%s\nwant:\n%s", got, want)

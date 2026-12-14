@@ -2,6 +2,7 @@ package ir
 
 import (
 	"slices"
+	"strings"
 
 	"github.com/fantasim/canonlang/internal/types"
 )
@@ -85,15 +86,17 @@ func (pl *CppNamePlan) storesOptional(c, item any) bool {
 	return slices.ContainsFunc(pl.optionalSlots(c, ""), func(s optSlot) bool { return s.item == item })
 }
 
-// declareDataContainer declares a data container's Open and order_, and a coded table's rowOf_, its index from an id's position to its row (CODEGEN.md §5.9; ADR-0028 §6.4): fixed names.
+// declareDataContainer declares a data container's order_, its Open unless @reload, and a coded table's Get and rowOf_, its index from an id's position to its row (CODEGEN.md §5.9; ADR-0028 §6.4): fixed names.
 func (pl *CppNamePlan) declareDataContainer(sc *nameScope, v *Value, origin string) {
 	if pl.e.Mode != ModeData {
 		return
 	}
-	for _, n := range cppDataContainer {
-		pl.declare(sc, n, origin, v)
+	pl.declare(sc, CppOrderMember, origin, v)
+	if !v.Reload { // the snapshot's loader opens a @reload value
+		pl.declare(sc, CppOpen, origin, v)
 	}
 	if v.Type.Coded != nil {
+		pl.declare(sc, GoGet, origin, v)
 		pl.declare(sc, CppRowOfMember, origin, v)
 	}
 }
@@ -109,10 +112,18 @@ func (pl *CppNamePlan) declareBuilt(sc *nameScope, c any, build func() string) {
 	if pl.refused(c) || pl.refusedVariant(c) {
 		return
 	}
-	origin, name := pl.classOrigin(c), build()
+	origin, name := pl.binOrigin(c), build()
 	pl.renamed(sc, name, func() {
 		pl.declareInner(sc, name, origin, c)
 	})
+}
+
+// binOrigin is a class a data emit reads, as messages name it, this package's or another's.
+func (pl *CppNamePlan) binOrigin(c any) string {
+	if pl.foreignClass(c) {
+		return pl.foreign.classOrigin(c)
+	}
+	return pl.classOrigin(c)
 }
 
 // refusedVariant reports a case class whose name is built on a variant that is refused.
@@ -125,12 +136,30 @@ func (pl *CppNamePlan) refusedVariant(c any) bool {
 	return from != nil && pl.refused(from)
 }
 
+// binClassName is T in the names a data emit builds on class: its C++ name, behind its package's segments as its reader's for another package's (ReaderName without Read_), so that two classes named alike never give one name.
+func (pl *CppNamePlan) binClassName(class any) string {
+	if pl.foreignClass(class) {
+		return strings.TrimPrefix(pl.ReaderName(class), cppReadPrefix+underscore)
+	}
+	return pl.className(class)
+}
+
+// foreignClass reports a class of another package the emit reads, or one of its cases.
+func (pl *CppNamePlan) foreignClass(class any) bool {
+	if c, ok := class.(*Case); ok {
+		v := pl.foreign.VariantOf(c)
+		return v != nil && v.Pkg != pl.p.Name
+	}
+	t, ok := class.(Type)
+	return ok && PkgOf(t) != pl.p.Name
+}
+
 // ReadStateName is detail::<T>ReadState of class.
-func (pl *CppNamePlan) ReadStateName(class any) string { return pl.className(class) + CppReadState }
+func (pl *CppNamePlan) ReadStateName(class any) string { return pl.binClassName(class) + CppReadState }
 
 // MinRowName is detail::k<T>MinRow of class.
 func (pl *CppNamePlan) MinRowName(class any) string {
-	return cppConstPrefix + pl.className(class) + CppMinRow
+	return cppConstPrefix + pl.binClassName(class) + CppMinRow
 }
 
 // AllocPerByteName is detail::k<V>AllocPerByte of value v.
@@ -151,15 +180,25 @@ func (pl *CppNamePlan) declareDataAccess(sc *nameScope) {
 	}
 }
 
-// declareDataDetail declares, in a data emit, detail's <T>ReadState and k<T>MinRow of each class and k<V>AllocPerByte of each value (CODEGEN.md §7.6).
+// declareDataDetail declares, in a data emit, detail's <T>ReadState of each record and case read, with its members, whatever its reader keeps in one (its width decides whether it is cut), k<T>MinRow of each row's record, k<V>AllocPerByte of each value and the helpers the readers call (CODEGEN.md §7.6).
 func (pl *CppNamePlan) declareDataDetail(sc *nameScope) {
-	if pl.e.Mode != ModeData {
+	if !pl.data() {
 		return
 	}
-	for _, c := range pl.classes() {
+	for _, c := range pl.binClasses() {
+		if fields, fns := classBody(c); len(fields)+len(fns) == 0 || pl.refused(c) || pl.refusedVariant(c) {
+			continue
+		}
 		pl.declareBuilt(sc, c, func() string { return pl.ReadStateName(c) })
-		pl.declareBuilt(sc, c, func() string { return pl.MinRowName(c) })
+		state := pl.scope(pl.ReadStateName(c))
+		for _, n := range cppReadState {
+			pl.declare(state, n, pl.binOrigin(c), nil)
+		}
 	}
+	for _, rec := range pl.RowRecords() {
+		pl.declareBuilt(sc, rec, func() string { return pl.MinRowName(rec) })
+	}
+	pl.declareBinHelpers(sc)
 	for _, v := range pl.values {
 		name := pl.AllocPerByteName(v)
 		pl.noteDeclared(sc, name, foreignNote{derived: true}, func() { pl.declareInner(sc, name, pl.valueOrigin(v), v) })

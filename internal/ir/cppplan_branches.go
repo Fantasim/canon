@@ -4,7 +4,7 @@ import "cmp"
 
 // BranchTables are the tables the cpp emit's decoders read, detail::k<T><F>Branches (CODEGEN.md §5.6, DECISIONS 350): every class of the package, which a data or types emit decodes, then each class of another package its readers read; none in baked mode, whose literals write the branch the evaluator decided.
 func (pl *CppNamePlan) BranchTables() []NamedBranches {
-	if pl.baked() || pl.tabled {
+	if pl.e.Mode != ModeTypes || pl.tabled { // a data reader takes the arm a file's tag names (BINARY.md §4.11)
 		return pl.tables
 	}
 	pl.tabled = true

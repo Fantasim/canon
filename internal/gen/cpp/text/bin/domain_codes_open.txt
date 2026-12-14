@@ -1,0 +1,11 @@
+static constexpr std::array<int64_t, %[2]d> dwant%[1]d = {%[3]s};
+const uint64_t dat%[1]d = c.Offset();
+std::size_t dn%[1]d = 0;
+if (!c.Count(1, dn%[1]d)) return false;
+uint64_t dbad%[1]d = 0;
+bool dsame%[1]d = dn%[1]d == dwant%[1]d.size();
+{
+    int64_t prev = 0;
+    for (std::size_t i = 0; i < dn%[1]d; ++i) {
+        if (!c.Enter()) return false;
+        const uint64_t at = c.Offset();

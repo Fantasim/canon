@@ -47,7 +47,9 @@ func (g *gen) recordClass(c class) {
 	g.boundConsts(c, fields)
 	if c.rec != nil && g.loaders[c.rec] != nil {
 		g.fail(sc.add(ir.CppLoad, g.loaders[c.rec].Name))
+		g.fail(sc.add(ir.CppOpen, g.loaders[c.rec].Name))
 		g.h.linef(1, loadDeclFormat, name)
+		g.h.textf(1, openDeclText, name)
 	}
 	if c.rec != nil && g.entries[c.rec] {
 		idLine, idDecl := getIDLine, idMemberDecl
@@ -106,7 +108,7 @@ func (g *gen) private(name string, members bool, writers ...string) {
 	g.h.linef(1, friendAccessFormat, g.pl.MakeStruct(g.p.Name))
 	var written []string
 	for _, n := range append([]string{name}, writers...) {
-		if !g.baked() && !slices.Contains(written, n) {
+		if g.types() && !slices.Contains(written, n) {
 			written = append(written, n)
 			g.h.linef(1, friendDecodeFormat, n)
 		}

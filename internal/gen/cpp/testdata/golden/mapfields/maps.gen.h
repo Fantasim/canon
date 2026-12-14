@@ -12,13 +12,11 @@
 #include <utility>
 #include <vector>
 
-#include <nlohmann/json_fwd.hpp>
-
 #include "canon_runtime.h"
 
 namespace demo::maps {
 
-/// Fingerprint of the schema of boards.json (types, wire names, units), not of
+/// Fingerprint of the schema of boards.cbin (types, wire names, units), not of
 /// its values. The loader refuses a file built from another schema.
 inline constexpr std::string_view kBoardsSchema = "demo.maps.Board@0000000e";
 
@@ -36,7 +34,6 @@ std::string_view ToWire(Element v);
 bool IsRetired(Element v);
 std::optional<Element> ElementFromWire(std::string_view wire);
 
-/// nlohmann/json would write the position: write ToWire(v), read ElementFromWire(s).
 template <typename J> void to_json(J&, Element) = delete;
 template <typename J> void from_json(const J&, Element&) = delete;
 
@@ -90,7 +87,6 @@ std::string_view ToWire(Tone v);
 bool IsRetired(Tone v);
 std::optional<Tone> ToneFromWire(std::string_view wire);
 
-/// nlohmann/json would write the position: write ToWire(v), read ToneFromWire(s).
 template <typename J> void to_json(J&, Tone) = delete;
 template <typename J> void from_json(const J&, Tone&) = delete;
 
@@ -101,8 +97,6 @@ class Boards;
 namespace detail {
 struct MapsAccess;
 struct MapsMake;
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Slot& out);
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Board& out);
 }  // namespace detail
 
 /// A slot.
@@ -117,7 +111,6 @@ public:
 private:
     friend struct detail::MapsAccess;
     friend struct detail::MapsMake;
-    friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Slot&);
 
     int64_t n_ = 0;
     std::string home_;
@@ -178,7 +171,6 @@ public:
 private:
     friend struct detail::MapsAccess;
     friend struct detail::MapsMake;
-    friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Board&);
 
     class opt_t {
     public:
@@ -257,16 +249,26 @@ public:
     Boards& operator=(Boards&&) = default;
 
     static std::shared_ptr<const Boards> Load(const std::string& path, std::string& error);
-    size_t Len() const { return rows_.All().size(); }
-    const Board& At(size_t i) const { return rows_.At(i); }
-    const std::vector<Board>& All() const { return rows_.All(); }
+    static std::shared_ptr<const Boards> Open(const void* data, std::size_t size, std::string& error);
+    size_t Len() const { return rows_.size(); }
+    const Board& At(size_t i) const { return rows_[i]; }
+    const std::vector<Board>& All() const { return rows_; }
     /// Binary search by id. Never allocates; nullptr when absent.
-    const Board* Find(std::string_view id) const { return rows_.Find(id); }
+    const Board* Find(std::string_view id) const {
+        const auto it = std::lower_bound(order_.begin(), order_.end(), id, [this](uint32_t i, std::string_view k) { return std::string_view(rows_[i].GetId()) < std::string_view(k); });
+        return it != order_.end() && !(std::string_view(id) < std::string_view(rows_[*it].GetId())) ? &rows_[*it] : nullptr;
+    }
 
 private:
     friend struct detail::MapsAccess;
 
-    canon::KeyedList<std::string, Board> rows_;
+    std::vector<Board> rows_;
+    std::vector<uint32_t> order_;
 };
+
+namespace detail {
+inline constexpr std::size_t kBoardMinRow = 18;
+inline constexpr std::size_t kBoardsAllocPerByte = (std::max)({sizeof(Board) + 16, 2 * sizeof(Element) + sizeof(std::pair<Element, int64_t>) + sizeof(int64_t) + 16, sizeof(int64_t), 2 * sizeof(std::string) + sizeof(std::pair<std::string, std::string>) + sizeof(std::string) + 16, sizeof(std::string), 2 * sizeof(int64_t) + sizeof(std::pair<int64_t, std::string>) + sizeof(std::string) + 16, sizeof(std::string), 2 * sizeof(std::string) + sizeof(std::pair<std::string, std::vector<int64_t>>) + sizeof(std::vector<int64_t>) + 16, sizeof(std::vector<int64_t>), sizeof(int64_t), 2 * sizeof(std::string) + sizeof(std::pair<std::string, Slot>) + sizeof(Slot) + 16, sizeof(Slot), 2 * sizeof(std::string) + sizeof(std::pair<std::string, int64_t>) + sizeof(int64_t) + 16, sizeof(int64_t), 2 * sizeof(Rank) + sizeof(std::pair<Rank, int64_t>) + sizeof(int64_t) + 16, sizeof(int64_t), 2 * sizeof(std::string) + sizeof(std::pair<std::string, int64_t>) + sizeof(int64_t) + 16, sizeof(int64_t), 2 * sizeof(std::string) + sizeof(std::pair<std::string, Slot>) + sizeof(Slot) + 16, sizeof(Slot), 2 * sizeof(std::string) + sizeof(std::pair<std::string, std::string>) + sizeof(std::string) + 16, sizeof(std::string), 2 * sizeof(int8_t) + sizeof(std::pair<int8_t, std::string>) + sizeof(std::string) + 16, sizeof(std::string), 2 * sizeof(std::string) + sizeof(std::pair<std::string, int64_t>) + sizeof(int64_t) + 16, sizeof(int64_t), 2 * sizeof(int64_t) + sizeof(std::pair<int64_t, std::string>) + sizeof(std::string) + 16, sizeof(std::string), 2 * sizeof(std::string) + sizeof(std::pair<std::string, canon::FlatMap<int64_t, std::string>>) + sizeof(canon::FlatMap<int64_t, std::string>) + 16, sizeof(canon::FlatMap<int64_t, std::string>), 2 * sizeof(int64_t) + sizeof(std::pair<int64_t, std::string>) + sizeof(std::string) + 16, sizeof(std::string), 2 * sizeof(Rank) + sizeof(std::pair<Rank, Slot>) + sizeof(Slot) + 16, sizeof(Slot), 2 * sizeof(Element) + sizeof(std::pair<Element, Slot>) + sizeof(Slot) + 16, sizeof(Slot), 2 * sizeof(std::string) + sizeof(std::pair<std::string, int64_t>) + sizeof(int64_t) + 16, sizeof(int64_t), 2 * sizeof(std::string) + sizeof(std::pair<std::string, int64_t>) + sizeof(int64_t) + 16, sizeof(int64_t), 2 * sizeof(std::string) + sizeof(std::pair<std::string, int64_t>) + sizeof(int64_t) + 16, sizeof(int64_t)});
+}  // namespace detail
 
 }  // namespace demo::maps

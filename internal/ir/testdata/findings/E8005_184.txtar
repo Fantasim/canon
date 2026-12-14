@@ -1,0 +1,51 @@
+CODEGEN.md §3.5, §7.6, §7.9: a data-mode cpp emit whose readers judge repeated keys writes the helper KeysDistinct in detail, where it hides a record of that name (a); the same record in a types emit, which writes no reader, is accepted (b); Load<V> of a @reload value is not written, so a record LoadLive is accepted beside one (c).
+-- a/a.canon --
+package a
+
+/// Named like a helper of the binary readers.
+record KeysDistinct {
+  /// Its counts.
+  counts: {String: Int}
+}
+
+/// The value.
+let held: KeysDistinct = { counts: {} }
+
+emit cpp { out: "@features/a", namespace: "a", mode: data }
+emit json { out: "out/" }
+emit bin { out: "out/" }
+-- a.held.json --
+{ "counts": {} }
+-- b/b.canon --
+package b
+
+/// Named like a helper of the binary readers.
+record KeysDistinct {
+  /// Its counts.
+  counts: {String: Int}
+}
+
+emit cpp { out: "@features/b", namespace: "b", mode: types }
+-- c/c.canon --
+package c
+
+/// Named like a loader no emit writes.
+record LoadLive {
+  /// Its weight.
+  weight: Int
+}
+
+/// The live value.
+@reload
+let live: LoadLive = { weight: 1 }
+
+emit cpp { out: "@features/c", namespace: "c", mode: data }
+emit json { out: "out/" }
+emit bin { out: "out/" }
+-- c.live.json --
+{ "weight": 1 }
+-- findings.txt --
+error[E8005]  a/a.canon:4:8
+  cpp: KeysDistinct is generated for both a.KeysDistinct and a; rename one of them with @cpp(name:)
+
+1 error, 0 warnings in 3 packages (…)

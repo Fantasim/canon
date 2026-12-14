@@ -29,7 +29,9 @@ AAccess: LoadShelf OpenShelf ReadShelf ReadSlot
 AMake: Entry_Slot Shelf Slot
 Shelf: GetSlots GetSpare Load Open opt opt_t slots_
 Shelf::opt_t: get_spare presence set_spare spare_
+ShelfReadState: area ba deps
 Slot: GetId GetN GetRetired id_ n_ retired_
+SlotReadState: area ba deps
 a: Shelf Slot kShelfSchema
-detail: AAccess AMake Decode ShelfReadState SlotReadState kShelfAllocPerByte kShelfMinRow kSlotMinRow
+detail: AAccess AMake KeysDistinct ShelfReadState SlotReadState kShelfAllocPerByte
 0 errors, 0 warnings in 1 package (…)

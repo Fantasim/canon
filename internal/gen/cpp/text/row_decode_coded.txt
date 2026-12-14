@@ -1,8 +1,0 @@
-            %[1]s((*rows)[i], dec, values[i]);
-            if (dec.Ok()) {
-                if (const auto entry = %[6]s(wire)) values[i].id_ = *entry; else dec.Fail("$id", "unknown value " + wire);
-            }
-            if (dec.Ok() && values[i].%[3]s != static_cast<%[4]s>(values[i].id_)) dec.Fail(%[5]s, "code " + std::to_string(values[i].%[3]s) + " of " + std::string(ToWire(values[i].id_)) + " is not its code " + std::to_string(static_cast<%[4]s>(values[i].id_)));
-            dec.Pop();
-            if (!dec.Ok()) return error = dec.Error(), false;
-            keys[i] = values[i].%[2]s;

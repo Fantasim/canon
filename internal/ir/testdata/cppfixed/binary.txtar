@@ -1,0 +1,141 @@
+CODEGEN.md §5.8, §5.10, §7.9, DECISIONS 619: a data-mode emit whose readers read every shape another package's classes give them: a lookup over an unsigned coded id whose codes are not in entry order, one over a String id, a dependent value whose arm refs a define table, a chain of refs ending in a closed id, a union over it, a bit set, a mask, optional elements, a map and a nested table; and a list keyed by a String id whose rows ref it as a map's key and as the key of a list inside them.
+-- q/q.canon --
+/// The owner.
+package q
+
+local let codes = load.defines("@features/q/codes.h")
+
+/// An item, coded.
+record Item {
+  /// Its code.
+  code: UInt8 @stable
+  /// Its rank.
+  rank: Int
+}
+
+/// The items.
+let items: stable table Item = {
+  low { code: 7, rank: 1 }
+  high { code: 3, rank: 2 }
+}
+
+/// A place.
+record Place {
+  /// Its size.
+  size: Int
+}
+
+/// The places.
+let places: table Place = {
+  town { size: 2 }
+  camp { size: 1 }
+}
+
+/// A stay at a place.
+record Stay {
+  /// The place.
+  place: ref places
+}
+
+/// The stays.
+let stays: [Stay] keyed by place = [{ place: town }, { place: camp }]
+
+/// A discriminant.
+enum Kind { code, num }
+
+/// A define ref, or a number.
+type Arm(k: Kind) = match k {
+  code => ref codes
+  num => Int
+}
+
+/// A band.
+record Band {
+  /// Its base.
+  base: Int
+  /// Its discriminant.
+  k: Kind
+  /// Its arm.
+  v: Arm(k)
+  /// Its bonus for an item.
+  export fn bonus(self, t: ref items) -> Int { return self.base + t.rank }
+  /// Its size at a place.
+  export fn at(self, p: ref places) -> Int { return self.base + p.size }
+}
+
+emit cpp { out: "@features/q", namespace: "q", mode: baked }
+-- q.codes.json --
+{ "C_ONE": { "value": 1 }, "C_TWO": { "value": 2 } }
+-- q.items.json --
+{ "low": { "code": 7, "rank": 1 }, "high": { "code": 3, "rank": 2 } }
+-- q.places.json --
+{ "town": { "size": 2 }, "camp": { "size": 1 } }
+-- q.stays.json --
+[{ "place": "town" }, { "place": "camp" }]
+-- r/r.canon --
+/// The reader.
+package r
+
+import q { Band, places, stays }
+
+/// A flag.
+enum Flag @codes(UInt8) { A = 1, B = 2 }
+
+/// A note.
+record Note {
+  /// Its text.
+  text: String
+}
+
+/// A holder of everything.
+record Holder {
+  /// A band.
+  band: Band
+  /// A stay: a chain ending in a place.
+  stay: ref stays
+  /// A stay, or a word.
+  word: ref stays | "x"
+  /// Bits.
+  bits: [Bool]
+  /// Optional numbers.
+  opts: [Int?]
+  /// Optional notes by name.
+  notes: {String: Note?}
+  /// Flags.
+  flags: [Flag] @json(bits)
+  /// Counts by place.
+  counts: {ref places: Int}
+}
+
+/// The holder.
+let holder: Holder = {
+  band: { base: 3, k: code, v: "C_ONE" }
+  stay: town, word: "x", bits: [true], opts: [1, none], notes: {}, flags: [A], counts: { town: 1 }
+}
+
+/// A neighbour of a zone.
+record Near {
+  /// The zone.
+  to: ref zones
+}
+
+/// A zone of a place.
+record Zone {
+  /// Its place.
+  place: ref places
+  /// Counts by zone.
+  by: {ref zones: Int}
+  /// Its neighbours.
+  near: [Near] keyed by to
+}
+
+/// The zones.
+let zones: [Zone] keyed by place = [{ place: town, by: { town: 1 }, near: [{ to: town }] }]
+
+emit cpp { out: "@features/r", namespace: "r", mode: data }
+emit json { out: "out/" }
+emit bin { out: "out/" }
+-- r.holder.json --
+{ "band": { "base": 3, "k": "code", "v": "C_ONE" }, "stay": "town", "word": "x", "bits": [true], "opts": [1, null], "notes": {}, "flags": 1, "counts": { "town": 1 } }
+-- r.zones.json --
+[{ "place": "town", "by": { "town": 1 }, "near": [{ "to": "town" }] }]

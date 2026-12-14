@@ -28,14 +28,14 @@ func strictNodeReads() []strictNodeRead {
 	return []strictNodeRead{
 		{"check", "[" + strings.Join(elems, ", ") + "]", "check ok=1 taken=0:" + orders.String()},
 		{"check", `[[{"d": 1, "c": 2}, {"d": 3, "c": 4}], [{"f": 5, "e": 6}]]`, "check ok=1 taken=0: /0/0=d,c /0/1=d,c /1/0=f,e"},
-		{"check", `{"z": [{"y": 1, "x": 2}, {"y": 3, "x": 4}], "a": {"c": [{"q": 1, "p": 2}], "b": 1}}`,
-			"check ok=1 taken=0: =z,a /a=c,b /a/c/0=q,p /z/0=y,x /z/1=y,x"},
+		{
+			"check", `{"z": [{"y": 1, "x": 2}, {"y": 3, "x": 4}], "a": {"c": [{"q": 1, "p": 2}], "b": 1}}`,
+			"check ok=1 taken=0: =z,a /a=c,b /a/c/0=q,p /z/0=y,x /z/1=y,x",
+		},
 		{"check", `{"a": {"b": 1, "c": 2}, "~/": {"y": 1, "x": 2}}`, "check ok=1 taken=0: /~0~1=y,x"},
 		{"text", `{"z": 1, "a": 2, "b": 3}`, "text ok=1: =z,a,b"},
 		{"text", `{"z": 1e400, "a": [{"y": 1, "x": 2}]}`, "text ok=1: =z,a /a/0=y,x"},
 		{"text", `[` + readerUnsorted + `, [{"d": 1, "c": 2}]]`, "text ok=1: /0=b,a /1/0=d,c"},
-		{"data", `{"rows": [{"y": 1, "x": 2}], "$schema": "s", "value": {"z": {"y": 1, "x": 2}}}`,
-			"data ok=1: =rows,$schema,value /rows/0=y,x /value/z=y,x"},
 		{"old", `{"b": {"d~/": {"f": 1, "e": 2}, "c": 3}, "a": [{"y": 1, "x": 2}]}`, "old ok=1" +
 			" [keepOrders] /b/d~0~1=f,e /b=d~/,c /a/0=y,x =b,a" +
 			" [anyRoot] /b/d~0~1=f,e /b=d~/,c /a/0=y,x =b,a" +

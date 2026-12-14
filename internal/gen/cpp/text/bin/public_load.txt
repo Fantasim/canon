@@ -1,0 +1,7 @@
+std::shared_ptr<const %[1]s> %[2]s(const std::string& path, std::string& error) {
+    std::vector<unsigned char> bytes;
+    uint64_t size = 0;
+    if (!canon::bin::ReadFile(path, bytes, size, error)) return nullptr;
+    return detail::%[3]s::%[4]s(bytes.data(), size, path, error);
+}
+

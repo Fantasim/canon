@@ -109,7 +109,6 @@ func (g *gen) readFields(c class, pkg, hook string, members []ir.CppHookMember) 
 	g.dst = ""
 	defer func() { g.dst = prev }()
 	fields, fns := c.shape()
-	g.inlineFolds(c)
 	g.checkKeys(1, sourceVar, g.wireKeys(g.objectKeys(c)), true)
 	g.hookLocals(1, members, "")
 	g.decodeBody(fields, fns)

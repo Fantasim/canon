@@ -1,0 +1,2 @@
+static std::shared_ptr<const %[1]s> %[2]s(const std::string& dir, std::string& error) {
+    auto snap = std::make_shared<%[1]s>();

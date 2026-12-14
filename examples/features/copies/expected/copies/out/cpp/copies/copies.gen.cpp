@@ -2,55 +2,88 @@
 #include "copies.gen.h"
 
 #include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <string>
-#include <utility>
 #include <vector>
 
-#include "canon_runtime_json.h"
+#include "canon_runtime_bin.h"
 
 namespace features::copies {
 
 namespace detail {
 
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Badge& out) {
-    if (!canon::json::detail::Keys(v, dec, {"$id", "$retired", "tone"})) return false;
-    dec.Enum(v, "tone", &::features::copies::base::ToneFromWire, out.tone_);
-    return dec.Ok();
-}
-
 struct CopiesAccess {
-    static bool LoadBadges(const std::string& path, Badges& out, std::string& error) {
-        std::string text;
-        nlohmann::json doc;
-        canon::json::Float32Tokens tokens;
-        if (!canon::json::ReadFile(path, text, error)) return false;
-        if (!canon::json::ParseDataFile(path, text, kBadgesSchema, doc, error, tokens)) return false;
-        canon::json::Decoder dec(path, tokens);
-        const nlohmann::json* rows = dec.Array(doc, "rows");
-        if (rows == nullptr) return error = dec.Error(), false;
-        std::vector<Badge> values(rows->size());
-        std::vector<std::string> keys(rows->size());
-        for (size_t i = 0; i < rows->size(); ++i) {
-            dec.Push("rows[" + std::to_string(i) + "]");
-            canon::json::detail::Row((*rows)[i], dec, values[i].id_, values[i].retired_);
-            Decode((*rows)[i], dec, values[i]);
-            dec.Pop();
-            if (!dec.Ok()) return error = dec.Error(), false;
-            keys[i] = values[i].id_;
+    static bool ReadBadge(canon::bin::Cursor& c, Badge& out) {
+        {
+            if (!c.Enter()) return false;
+            std::size_t o1 = 0;
+            if (!c.Ordinal(2, canon::bin::text::kMember, "features.copies.base.Tone", o1)) return false;
+            out.tone_ = ::features::copies::base::kToneMembers[o1];
+            c.Leave();
         }
-        if (!canon::json::detail::CheckUnique(keys, dec, "$id", "rows", [](const auto& k) { return canon::json::detail::KeyToken(k); })) return error = dec.Error(), false;
-        out.rows_ = canon::KeyedList<std::string, Badge>::FromRows(std::move(values), std::move(keys));
         return true;
+    }
+
+    static bool OpenBadges(const canon::bin::Head& h, Badges& out, canon::bin::Refusal& r) {
+        const bool whole = (h.size - h.headSize) / (4 + kBadgeMinRow) >= h.rows;
+        if (whole) out.rows_.reserve(h.rows);
+        for (uint32_t ch = 0; ch < h.chunks; ++ch) {
+            canon::bin::Chunk k;
+            if (!canon::bin::ReadChunk(h, ch, k, r)) return false;
+            if (!whole) {
+                out.rows_.clear();
+                out.rows_.reserve(k.count);
+            }
+            for (uint32_t j = 0; j < k.count; ++j) {
+                const uint32_t i = static_cast<uint32_t>(k.first) + j;
+                canon::bin::Cursor c = k.Row(j, r);
+                [[maybe_unused]] const uint64_t start = c.Offset();
+                auto& row = out.rows_.emplace_back();
+                if (!c.Enter() || !ReadBadge(c, row)) return false;
+                if (!c.AtEnd()) return canon::bin::Fail(r, c.Offset(), canon::bin::text::kRowLength, std::to_string(i));
+                row.id_ = std::string(h.StringKey(i));
+                row.retired_ = h.Retired(i);
+            }
+        }
+        if (out.rows_.size() != h.rows) return canon::bin::Fail(r, 20, canon::bin::text::kRowCount, std::to_string(h.rows));
+        out.order_.resize(h.rows);
+        for (uint32_t i = 0; i < h.rows; ++i) out.order_[i] = h.Order(i);
+        return true;
+    }
+
+    static std::shared_ptr<const Badges> LoadBadges(const void* data, uint64_t size, const std::string& file, std::string& error) {
+        canon::bin::Expect want;
+        want.schema = kBadgesSchema;
+        want.kind = canon::bin::Kind::table;
+        want.keys = canon::bin::KeyForm::string;
+        canon::bin::Head h;
+        canon::bin::Refusal r;
+        std::shared_ptr<Badges> out;
+        bool ok = canon::bin::ReadHead(data, size, want, h, r);
+        if (ok) {
+            out = std::make_shared<Badges>();
+            ok = OpenBadges(h, *out, r);
+        }
+        if (!ok) {
+            error = canon::bin::Render(r, file);
+            return nullptr;
+        }
+        return out;
     }
 };
 
 }  // namespace detail
 
+std::shared_ptr<const Badges> Badges::Open(const void* data, std::size_t size, std::string& error) {
+    return detail::CopiesAccess::LoadBadges(data, size, "badges.cbin", error);
+}
+
 std::shared_ptr<const Badges> Badges::Load(const std::string& path, std::string& error) {
-    auto out = std::make_shared<Badges>();
-    if (!detail::CopiesAccess::LoadBadges(path, *out, error)) return nullptr;
-    return out;
+    std::vector<unsigned char> bytes;
+    uint64_t size = 0;
+    if (!canon::bin::ReadFile(path, bytes, size, error)) return nullptr;
+    return detail::CopiesAccess::LoadBadges(bytes.data(), size, path, error);
 }
 
 }  // namespace features::copies

@@ -46,8 +46,11 @@ func (pl *CppNamePlan) declareDetail() {
 	}
 }
 
-// declareDecoders declares detail's Decode overloads when a class is decoded, and each dependent type's Decode<Alias> (CODEGEN.md §5.6, §7.2).
+// declareDecoders declares, in a types emit, detail's Decode overloads when a class is decoded, and each dependent type's Decode<Alias> (CODEGEN.md §5.6, §7.2); a data emit reads no JSON.
 func (pl *CppNamePlan) declareDecoders(sc *nameScope) {
+	if pl.data() {
+		return
+	}
 	if len(pl.classes()) > 0 {
 		pl.declareInner(sc, CppDecode, pl.p.Name, nil)
 		pl.shareAs(pl.e.Namespace+cppScope+cppDetail, CppDecode, pl.p.Name, nil, meetsOverload)
@@ -257,12 +260,15 @@ func (pl *CppNamePlan) showsOptional(methods []cppMethod, fns []*ExportFn) bool 
 	return slices.ContainsFunc(methods, func(m cppMethod) bool { return showsOptionalInput(m.fn) }) || slices.ContainsFunc(fns, showsOptionalInput)
 }
 
-// declareAccess declares the access struct's members (CODEGEN.md §7.6): Load<V> per value, LoadSnapshot with @reload values, Resolve when a class resolves a ref at load.
+// declareAccess declares the access struct's members (CODEGEN.md §7.6): Load<V> per value that is not @reload, LoadSnapshot with @reload values, Resolve when a class resolves a ref at load.
 func (pl *CppNamePlan) declareAccess(access string) *nameScope {
 	sc := pl.accessScope(access)
 	for _, v := range pl.values {
-		pl.declareDerived(sc, pl.AccessLoader(v), v)
+		if !v.Reload { // the snapshot's loader reads it
+			pl.declareDerived(sc, pl.AccessLoader(v), v)
+		}
 	}
+	pl.declareBinHeads(sc)
 	pl.declareDataAccess(sc)
 	if pl.reloads() {
 		pl.declare(sc, pl.AccessSnapshotLoader(), pl.p.Name, nil)

@@ -168,9 +168,8 @@ record Thing {
 /// The thing.
 let thing: Thing = { ev: "x", r: 1 }
 
-emit cpp { out: "@features/p", namespace: "p", mode: data }
+emit cpp { out: "@features/p", namespace: "p", mode: types }
 emit json { out: "out/" }
-emit bin { out: "out/" }
 `
 	hintDefinesSrc = `package p
 
@@ -289,7 +288,6 @@ var hintPrograms = []hintProgram{
 		derivedRow("byRank_", "p.Tier.rank", "rank", "level"),
 		derivedRow("byRankKeys_", "p.Tier.rank", "rank", "level"),
 		fixedRow("GetId", "p.Tier"),
-		fixedRow("Decode", "p"), fixedRow("Decode4", "p"),
 	}},
 	{files: map[string]string{canonFile: hintBakedSrc, "p.tiers.json": `{ "x": { "rank": 1 }, "zed": { "rank": 2 } }`, "p.unit.json": hintUnitJ}, rows: []hintRow{
 		fixedRow("Get", "p.tiers"), fixedRow("Get", "p"), fixedRow("Data", "p"), fixedRow("Build", "p"), fixedRow("Build3", "p"), fixedRow("kBulk2", "p"), fixedRow("PAccess", "p"),
@@ -310,7 +308,7 @@ var hintPrograms = []hintProgram{
 		defineRow("Twice", "p.twice", "export fn twice", "@cpp(name: \"Doubler\")\nexport fn twice"),
 		fixedRow("wantOk", "p.Potion.healFor"), fixedRow("wantOk", "p.twice"), fixedRow("g_code", "p.conformance"),
 		fixedRow("Capture", "p.conformance"), fixedRow("RunPConformance", "p"), fixedRow("ToName", "p"),
-		fixedRow("Decode", "p.Potion"), fixedRow("Decode", "p"), fixedRow("Parse", "p.Potion"),
+		fixedRow("Decode", "p.Potion"), fixedRow("Decode", "p"), fixedRow("Decode4", "p"), fixedRow("Parse", "p.Potion"),
 	}},
 	{files: map[string]string{canonFile: hintReloadSrc, "p.thing.json": `{ "k": "one", "pay": 1 }`, "p.live.json": `{ "weight": 3 }`, "p.tiers.json": `{ "x": { "weight": 1 } }`}, rows: []hintRow{
 		derivedRow("key_", "p.Thing.key", "key:", "token:"),
@@ -321,6 +319,7 @@ var hintPrograms = []hintProgram{
 	}},
 	{files: map[string]string{canonFile: hintBranchSrc, "p.thing.json": `{ "ev": "x", "r": 1 }`, "p.evs.json": `{ "x": { "k": "one" } }`}, rows: []hintRow{
 		derivedRow("kThingRBranches", "p.Thing.r", "r: R(ev)", "pay: R(ev)", `"r"`, `"pay"`, ", r: 1", ", pay: 1"),
+		defineRow("DecodeR", "p.R", "type R(e: Ev)", "@cpp(name: \"Body\")\ntype R(e: Ev)"),
 	}},
 	{files: map[string]string{canonFile: hintDefinesSrc, "p.books.json": `{ "one": { "monster": "M" } }`}, rows: []hintRow{
 		derivedRow("doubled_", "p.Book.doubled", "doubled", "twofold"),

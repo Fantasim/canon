@@ -5,7 +5,7 @@
 
 int main(int, char** argv) {
     std::string e;
-    const auto r = st::n::A::Load(std::string(argv[1]) + "/root.json", e);
+    const auto r = st::n::A::Load(std::string(argv[1]) + "/root.cbin", e);
     const st::n::A d;
     const st::n::V dv;
     const auto* xs = r ? r->GetB().GetXs() : nullptr;

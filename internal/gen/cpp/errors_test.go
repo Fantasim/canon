@@ -51,7 +51,7 @@ func refusals() []struct {
 		want error
 	}{
 		{"embedded mode, unbuilt (DECISIONS 320)", func(_ *ir.Package, e *ir.Emit) { e.Mode = ir.ModeEmbedded }, cppgen.ErrMalformed},
-		{"a ref into a load.defines table the IR does not hold", withField(field("j", "j", "", ir.TypeRef{Kind: types.Ref, Key: &tString, Ref: &ir.RefTarget{Coll: types.CollDefines, Pkg: "demo", Value: "jobs"}})), cppgen.ErrMalformed},
+		{"a ref into a load.defines table the IR does not hold", inTypes(withField(field("j", "j", "", ir.TypeRef{Kind: types.Ref, Key: &tString, Ref: &ir.RefTarget{Coll: types.CollDefines, Pkg: "demo", Value: "jobs"}}))), cppgen.ErrMalformed},
 		// unreachable: check refuses it first (E3002, TYPES.md §13.2).
 		{"a non-string literal union", withField(field("u", "u", "", ir.TypeRef{Kind: types.LitUnion, Elem: &tInt})), cppgen.ErrMalformed},
 		{"a legacy struct, refused first (DECISIONS 320)", func(p *ir.Package, _ *ir.Emit) { thing(p).Cpp.Struct = "ItemProp" }, cppgen.ErrMalformed},
@@ -68,10 +68,10 @@ func refusals() []struct {
 		// stage E never builds a dependent type without its discriminant (CODEGEN.md §5.6).
 		{"a dependent type without its discriminant", func(p *ir.Package, _ *ir.Emit) { p.Types = append(p.Types, &ir.Dependent{Pkg: "demo", Name: "D"}) }, cppgen.ErrMalformed},
 		{"an optional element without its element type", withField(field("o", "o", "", listOf(ir.TypeRef{Kind: types.Optional}))), cppgen.ErrMalformed},
-		// unreachable in this data-mode package: stage E refuses it first (E8019 DependentOutsideField, CODEGEN.md §5.9, DECISIONS 312); a baked emit writes it (TestBakedDependentMapCompilesAndRuns, §4.2).
-		{"a dependent map field", withField(field("m", "m", "", ir.TypeRef{Kind: types.DepMap, Key: &tString, Elem: &tInt})), cppgen.ErrMalformed},
+		// unreachable: stage E refuses it first (E8019 DependentOutsideField, CODEGEN.md §5.9, DECISIONS 312); a baked emit writes it (TestBakedDependentMapCompilesAndRuns, §4.2).
+		{"a dependent map field", inTypes(withField(field("m", "m", "", ir.TypeRef{Kind: types.DepMap, Key: &tString, Elem: &tInt}))), cppgen.ErrMalformed},
 		// unreachable: stage E refuses it first (check's E3316).
-		{"an optional inline field", func(p *ir.Package, _ *ir.Emit) { optionalInline(p) }, cppgen.ErrMalformed},
+		{"an optional inline field", inTypes(func(p *ir.Package, _ *ir.Emit) { optionalInline(p) }), cppgen.ErrMalformed},
 		// unreachable: stage E refuses it first (E8013 refParam (a finite parameter is a Bool, an enum or a ref)).
 		{"a lookup over an Int", withMethod(&ir.ExportFn{Name: "f", Kind: ir.FnLookup, Result: tInt, Params: []*ir.Param{{Name: "n", Type: tInt}}}), cppgen.ErrMalformed},
 		// unreachable: stage E refuses it first (E8019 SelfReadNotAPath).
@@ -79,10 +79,6 @@ func refusals() []struct {
 		// unreachable: stage E refuses it first (ir's CallFn (package fns only) and E8013).
 		{"a call to another method", func(p *ir.Package, _ *ir.Emit) { methodCall(p) }, cppgen.ErrMalformed},
 		// unreachable: stage E refuses it first (E8019 ForeignPairsField).
-		// unreachable: stage E refuses it first (E8019 InlineFoldedKey).
-		{"an inline case key equal to a parent key but for case", func(p *ir.Package, _ *ir.Emit) { inlineFold(p, "k", "A") }, cppgen.ErrMalformed},
-		// unreachable: stage E refuses it first (E8019 InlineFoldedKey).
-		{"an inline tag equal to a parent key but for case", func(p *ir.Package, _ *ir.Emit) { inlineFold(p, "A", "c") }, cppgen.ErrMalformed},
 		// unreachable: stage E refuses it first (E8013 package).
 		{"a package-level stored fn", func(p *ir.Package, _ *ir.Emit) {
 			p.Fns = []*ir.ExportFn{{Name: "f", Kind: ir.FnPrecomputed, Result: tInt}}
@@ -101,7 +97,7 @@ func refusals() []struct {
 			fn.File = ""
 			thing(p).Methods = append(thing(p).Methods, fn)
 		}, cppgen.ErrMalformed},
-		{"bits over a negative code", func(p *ir.Package, _ *ir.Emit) { negativeBits(p) }, cppgen.ErrMalformed},
+		{"bits over a negative code", inTypes(func(p *ir.Package, _ *ir.Emit) { negativeBits(p) }), cppgen.ErrMalformed},
 		{"a keyed list without its key field", func(p *ir.Package, _ *ir.Emit) {
 			withValues(p, false, "things")
 			p.Values[0].Type.KeyedBy.Name = "nope"
@@ -113,6 +109,14 @@ func refusals() []struct {
 		{"a field ending in _ (§3.4, §7.2)", withField(field("a_", "b", "", tInt)), cppgen.ErrMalformed},
 		{"FindBy names that collide (§3.5)", func(p *ir.Package, _ *ir.Emit) { stableCollision(p) }, cppgen.ErrMalformed},
 		{"fields named alike (§3.5)", withField(field("A", "c", "", tInt)), cppgen.ErrMalformed},
+	}
+}
+
+// inTypes is edit in a types-mode emit: a refusal of the JSON decoder, which a data emit no longer writes (CODEGEN.md §2.2; ADR-0028 §6.13 A7).
+func inTypes(edit func(*ir.Package, *ir.Emit)) func(*ir.Package, *ir.Emit) {
+	return func(p *ir.Package, e *ir.Emit) {
+		e.Mode = ir.ModeTypes
+		edit(p, e)
 	}
 }
 

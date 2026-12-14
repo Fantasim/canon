@@ -1,8 +1,8 @@
 // probe checks DECISIONS 401 and CODEGEN.md §5.9 (Addresses) on generated C++ and prints one
 // `<check> ok` or `<check> FAIL` line each (TestStableAddressesCpp): baked rows (bk), a types-mode
 // holder, moved and copied (ty), and a reloadable snapshot (da). It runs in a directory beside the
-// project's, holding an empty reload/, and copies da/out/items.json, the data file the build
-// wrote, there before each run.
+// project's, holding an empty reload/, and copies da/out/items.cbin, the binary data file the build
+// wrote, there before the first Reload, then da/out/items9.cbin, the test's second build of it.
 #include <fstream>
 #include <iostream>
 #include <memory>
@@ -19,7 +19,7 @@ namespace {
 void Check(const char* name, bool ok) { std::cout << name << (ok ? " ok" : " FAIL") << "\n"; }
 
 std::string Slurp(const std::string& path) {
-    std::ifstream in(path);
+    std::ifstream in(path, std::ios::binary);
     std::stringstream text;
     text << in.rdbuf();
     return text.str();
@@ -71,15 +71,12 @@ void Types() {
 
 void Data() {
     std::string error;
-    std::ofstream("reload/items.json") << Slurp("../da/out/items.json");
+    std::ofstream("reload/items.cbin", std::ios::binary) << Slurp("../da/out/items.cbin");
     Check("data-first-reload", ::da::DaStore::Reload("reload", error));
     std::shared_ptr<const ::da::DaSnapshot> old = ::da::DaStore::Current();
     const ::da::Item* a = old->GetItems().Find("a");
     Check("data-find-is-at", a == &old->GetItems().At(0));
-    std::string text = Slurp("reload/items.json");
-    const std::string from = "\"qty\": 1";
-    text.replace(text.find(from), from.size(), "\"qty\": 9");
-    std::ofstream("reload/items.json") << text;
+    std::ofstream("reload/items.cbin", std::ios::binary) << Slurp("../da/out/items9.cbin");
     Check("data-second-reload", ::da::DaStore::Reload("reload", error));
     std::shared_ptr<const ::da::DaSnapshot> fresh = ::da::DaStore::Current();
     Check("data-reload-swaps-snapshot", fresh != old);

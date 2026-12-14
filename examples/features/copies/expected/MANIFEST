@@ -3,7 +3,7 @@
 @sovcommon/copies/cpp/base/canon_runtime.h sovcommon/copies/cpp/base/canon_runtime.h
 @sovcommon/copies/cpp/base/canon_runtime_json.h sovcommon/copies/cpp/base/canon_runtime_json.h
 @sovcommon/copies/cpp/copies/canon_runtime.h sovcommon/copies/cpp/copies/canon_runtime.h
-@sovcommon/copies/cpp/copies/canon_runtime_json.h sovcommon/copies/cpp/copies/canon_runtime_json.h
+@sovcommon/copies/cpp/copies/canon_runtime_bin.h sovcommon/copies/cpp/copies/canon_runtime_bin.h
 @sovcommon/copies/cpp/copies/copies.gen.cpp sovcommon/copies/cpp/copies/copies.gen.cpp
 @sovcommon/copies/cpp/copies/copies.gen.h sovcommon/copies/cpp/copies/copies.gen.h
 @sovcommon/copies/data/badges.cbin sovcommon/copies/data/badges.cbin
@@ -21,7 +21,7 @@ features/copies/out/cpp/base/base.gen.h copies/out/cpp/base/base.gen.h
 features/copies/out/cpp/base/canon_runtime.h copies/out/cpp/base/canon_runtime.h
 features/copies/out/cpp/base/canon_runtime_json.h copies/out/cpp/base/canon_runtime_json.h
 features/copies/out/cpp/copies/canon_runtime.h copies/out/cpp/copies/canon_runtime.h
-features/copies/out/cpp/copies/canon_runtime_json.h copies/out/cpp/copies/canon_runtime_json.h
+features/copies/out/cpp/copies/canon_runtime_bin.h copies/out/cpp/copies/canon_runtime_bin.h
 features/copies/out/cpp/copies/copies.gen.cpp copies/out/cpp/copies/copies.gen.cpp
 features/copies/out/cpp/copies/copies.gen.h copies/out/cpp/copies/copies.gen.h
 features/copies/out/data/badges.cbin copies/out/data/badges.cbin

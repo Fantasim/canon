@@ -1,0 +1,1 @@
+if (heads_[%[1]d] != nullptr && !HasKey(*heads_[%[1]d], %[2]s)) return canon::bin::Fail(c.Failure(), %[3]s, %[4]s, %[5]s, %[6]s);

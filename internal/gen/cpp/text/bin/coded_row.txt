@@ -1,0 +1,1 @@
+{ const std::size_t p = %s(static_cast<%s>(h.IntKey(i))); row.id_ = %s[p]; out.rowOf_[p] = i; }

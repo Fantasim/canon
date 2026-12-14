@@ -52,23 +52,6 @@ func (g *gen) mapKey(depth, d int, kt ir.TypeRef) {
 	g.decodeValue(depth, fmt.Sprintf(mapJSONKeyFormat, d), fmt.Sprintf(mapKeyExpr, d), leaf{t: kt, dst: fmt.Sprintf(mapKeyLocal, d), nested: true})
 }
 
-// walkMap checks the ref keys of a map name an entry and resolves the classes its values hold, each member in turn, on the path its key gives (WIRE.md §5.8, §5.9).
-func (g *gen) walkMap(depth int, t ir.TypeRef, expr, key string) {
-	n := fmt.Sprintf(indexVarFormat, depth)
-	entry := fmt.Sprintf(mapEntryFormat, expr, n)
-	text := fmt.Sprintf(g.keyText(t.Key), entry+entryFirst)
-	at := fmt.Sprintf(mapPathFormat, key, text)
-	g.c.linef(depth, lenLoopFormat, n, n, expr, n)
-	if target := g.keyTarget(t, g.walking); target != nil {
-		init, cond := g.missing(*t.Key, g.findFor(target), entry+entryFirst)
-		g.c.linef(depth+1, checkReturnFormat, init, cond, at, text)
-	}
-	if g.holdsWalk(*t.Elem) {
-		g.walkValue(depth+1, *t.Elem, false, fmt.Sprintf(mapElemFormat, g.storage(*t.Elem), expr, n), at)
-	}
-	g.c.linef(depth, closeBrace)
-}
-
 // keyTarget is the value the ref keys of map t resolve into at load, in class c, a union's ref arm's included (DECISIONS 387): nil when t's key is no ref or its target is none c's holders resolve into (CODEGEN.md §5.8), where the key is read unchecked.
 func (g *gen) keyTarget(t ir.TypeRef, c class) *ir.Value {
 	if t.Kind != types.Map || t.Key == nil {

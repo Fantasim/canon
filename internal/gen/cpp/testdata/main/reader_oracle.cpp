@@ -12,8 +12,3 @@ bool OracleText(std::string_view text, nlohmann::json& doc, std::string& error, 
                 canon::json::KeyOrders* orders) {
     return canon::json::ParseTextFile("T", text, doc, error, tokens, orders);
 }
-
-bool OracleData(const std::string& text, std::string_view schema, nlohmann::json& doc, std::string& error,
-                canon::json::Float32Tokens& tokens, canon::json::KeyOrders* orders) {
-    return canon::json::ParseDataFile("D", text, schema, doc, error, tokens, orders);
-}

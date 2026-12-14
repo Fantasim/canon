@@ -1,4 +1,4 @@
-DECISIONS 566 (D-DEFINEFAMILIES), CODEGEN.md §7.9: a foreign #define named like Decode<N>, the n-th part of a decoded class's detail::Decode, is E8005 foreignFixed whatever the class's width: this one has one field and Decode4 is never written.
+DECISIONS 566 (D-DEFINEFAMILIES), CODEGEN.md §7.9: a foreign #define named like Decode<N>, the n-th part of a decoded class's detail::Decode, is E8005 foreignFixed whatever the class's width: this one has one field and Decode4 is never written; only a types emit writes decoders.
 -- a/a.canon --
 package a
 
@@ -21,9 +21,8 @@ record Thing {
 /// The things.
 let things: [Thing] keyed by a = [{ a: 1 }]
 
-emit cpp { out: "@features/b", namespace: "b", mode: data }
+emit cpp { out: "@features/b", namespace: "b", mode: types }
 emit json { out: "out/" }
-emit bin { out: "out/" }
 -- b.things.json --
 [{ "a": 1 }]
 -- findings.txt --

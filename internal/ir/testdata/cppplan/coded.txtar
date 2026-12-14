@@ -188,15 +188,17 @@ VoidId:
 Voids: All At Find FindByCode Get Len rows_
 a: Badge BadgeId BadgeIdFromCode BadgeIdFromWire Badges Dense DenseFromCode DenseFromWire Element ElementFromCode ElementFromWire GetBadges GetRanks GetSlots GetTones GetVoids IsRetired Rank RankId RankIdFromCode RankIdFromWire Ranks Shuffled ShuffledFromCode ShuffledFromWire Slot Slots Sparse SparseFromCode SparseFromWire ToName ToPosition ToWire Tone ToneId ToneIdFromCode ToneIdFromWire Tones Void VoidId VoidIdFromCode VoidIdFromWire Voids from_json kBadgeIdLiveMembers kBadgeIdMembers kDenseLiveMembers kDenseMembers kElementLiveMembers kElementMembers kRankIdLiveMembers kRankIdMembers kShuffledLiveMembers kShuffledMembers kSparseLiveMembers kSparseMembers kToneIdLiveMembers kToneIdMembers kVoidIdLiveMembers kVoidIdMembers to_json
 detail: AAccess AMake BadgeIdOrdinal BadgeIdOrdinalOfCode DenseOrdinal DenseOrdinalOfCode ElementOrdinal ElementOrdinalOfCode RankIdOrdinal RankIdOrdinalOfCode ShuffledOrdinal ShuffledOrdinalOfCode SparseOrdinal SparseOrdinalOfCode ToneIdOrdinal ToneIdOrdinalOfCode VoidIdOrdinal VoidIdOrdinalOfCode kBadgeIdByWire kBadgeIdCodeSlots kBadgeIdRetired kBadgeIdWires kDenseByWire kDenseNames kDenseRetired kElementByWire kElementCodeSlots kElementNames kElementRetired kRankIdByWire kRankIdCodeOrdinals kRankIdCodes kRankIdRetired kRankIdWires kShuffledByWire kShuffledCodeSlots kShuffledNames kShuffledRetired kSlotsFindKeys kSlotsFindRows kSparseByWire kSparseCodeOrdinals kSparseCodes kSparseNames kSparseRetired kToneIdByWire kToneIdRetired kToneIdWires kVoidIdByWire kVoidIdRetired kVoidIdWires
-BAccess: LoadHolders LoadStyles OpenHolders OpenStyles ReadHolder ReadStyle
+BAccess: LoadHolders LoadStyles OpenHolders OpenStyles ReadHolder ReadStyle heads_ heads_guard_
 BMake: Entry_Holder Entry_Style Holder Style
 Holder: GetId GetRetired GetStyleKey id_ retired_ style_
+HolderReadState: area ba deps
 Holders: All At Find Len Load Open order_ rows_
 Style: GetCode GetId GetLabel GetRetired code_ id_ label_ retired_
 StyleId: patron staff
-Styles: All At Find FindByCode FindByLabel Len Load Open byLabelKeys_ byLabel_ order_ rowOf_ rows_
+StyleReadState: area ba deps
+Styles: All At Find FindByCode FindByLabel Get Len Load Open byLabelKeys_ byLabel_ order_ rowOf_ rows_
 b: Holder Holders IsRetired Style StyleId StyleIdFromCode StyleIdFromWire Styles ToPosition ToWire from_json kHoldersSchema kStyleIdLiveMembers kStyleIdMembers kStylesSchema to_json
-detail: BAccess BMake Decode HolderReadState StyleIdOrdinal StyleIdOrdinalOfCode StyleReadState kHolderMinRow kHoldersAllocPerByte kStyleIdByWire kStyleIdRetired kStyleIdWires kStyleMinRow kStylesAllocPerByte
+detail: BAccess BMake HasKey HolderReadState KeyAt StyleIdOrdinal StyleIdOrdinalOfCode StyleReadState kHolderMinRow kHoldersAllocPerByte kStyleIdByWire kStyleIdRetired kStyleIdWires kStyleMinRow kStylesAllocPerByte
 CAccess: 
 CMake: Pick Tier
 Pick: Decode GetTierKey Parse tier_

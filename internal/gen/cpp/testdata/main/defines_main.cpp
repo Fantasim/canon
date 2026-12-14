@@ -1,4 +1,4 @@
-// Loads each argument, a hits.json path, with the generated C++ demo.defs loader and prints one
+// Loads each argument, a hits.cbin path, with the generated C++ demo.defs reader and prints one
 // line per argument: the load error, or every row's define refs as key=value (CODEGEN.md §5.8).
 // The C++ twin of defines_main.go (TestDefineParity).
 #include "defs.gen.h"

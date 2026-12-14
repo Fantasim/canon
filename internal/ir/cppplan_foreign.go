@@ -108,12 +108,15 @@ func (pl *CppNamePlan) inheritedGetters(f *Field, rec *Record) []string {
 	return out
 }
 
-// declareReaders declares, in detail, this package's reader of each class of another package its loaders or decoders read (CODEGEN.md §2.7, §2.8): the .gen.cpp declares them, no header, so other packages never meet them.
+// declareReaders declares, in detail, this package's reader of each class of another package its loaders or decoders read (CODEGEN.md §2.7, §2.8): the .gen.cpp declares them, no header, so other packages never meet them; a data emit reads a dependent value where it stands.
 func (pl *CppNamePlan) declareReaders(detail *nameScope) {
 	if pl.baked() {
 		return
 	}
 	for _, c := range pl.foreign.Read {
+		if pl.data() && dependentClass(c) {
+			continue
+		}
 		name := pl.ReaderName(c)
 		pl.renamed(detail, name, func() { pl.declareInner(detail, name, pl.foreign.classOrigin(c), nil) })
 	}

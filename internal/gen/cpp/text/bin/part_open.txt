@@ -1,0 +1,1 @@
+static bool %[1]s([[maybe_unused]] canon::bin::Cursor& c, [[maybe_unused]] %[2]s& st, %[3]s& out%[4]s) {

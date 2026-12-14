@@ -1,7 +1,6 @@
 package cppgen_test
 
 import (
-	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -30,28 +29,29 @@ func severalHoldersFixture() *ir.Package {
 	}
 }
 
-// TestSeveralHoldersCompileAndRun: a good file resolves the ref, a bad key refuses the Reload (CODEGEN.md §5.8, §5.11).
+// severalHoldersFiles are the two snapshots' files by value, in the value notation (binread_values_test.go): good, whose right's peer is in left, and bad, whose right's peer names no row of left.
+var severalHoldersFiles = []struct{ dir, left, right string }{
+	{"good", `[{"a": "L1", "peer": "L1"}]`, `[{"a": "R1", "peer": "L1"}]`},
+	{"bad", `[{"a": "L1", "peer": "L1"}]`, `[{"a": "R1", "peer": "nope"}]`},
+}
+
+// TestSeveralHoldersCompileAndRun: a good snapshot resolves the ref into the other value; a key that value lacks refuses the Reload with `noEntry` as it is read (CODEGEN.md §5.8, §5.9, §5.11; ADR-0028 §6.14, C2). The files are binwire's.
 func TestSeveralHoldersCompileAndRun(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
-	writeTree(t, dir, generate(t, severalHoldersFixture()), "severalholders_main.cpp")
-	for _, sub := range []string{"good", "bad"} {
-		entries, err := os.ReadDir(filepath.Join("testdata", "main", "severalholders", sub))
-		if err != nil {
-			t.Fatal(err)
-		}
-		for _, e := range entries {
-			from := filepath.Join("testdata", "main", "severalholders", sub, e.Name())
-			copyFile(t, from, filepath.Join(dir, sub, e.Name()), same)
-		}
+	p := severalHoldersFixture()
+	writeTree(t, dir, generate(t, p), "severalholders_main.cpp")
+	for _, f := range severalHoldersFiles {
+		writeBytes(t, filepath.Join(dir, f.dir, "left"+binExt), bvFile(t, p, p.Values[0], f.left))
+		writeBytes(t, filepath.Join(dir, f.dir, "right"+binExt), bvFile(t, p, p.Values[1], f.right))
 	}
 	outs := buildAndRun(t, dir, []string{"holders.gen.cpp", "main.cpp"}, dir)
 	for _, out := range outs {
 		if !strings.Contains(out, "failures: 0\n") {
 			t.Errorf("driver output:\n%s", out)
 		}
-		if !strings.Contains(out, "no entry nope") {
-			t.Errorf("bad key refusal:\n%s\nwant \"no entry nope\"", out)
+		if !strings.Contains(out, "right.cbin: byte ") || !strings.Contains(out, ": no entry nope; rebuild the data") {
+			t.Errorf("bad key refusal:\n%s\nwant noEntry for nope in right.cbin", out)
 		}
 	}
 }

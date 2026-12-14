@@ -1,0 +1,1 @@
+static std::shared_ptr<const %s> Open(const void* data, std::size_t size, std::string& error);

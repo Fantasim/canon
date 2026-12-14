@@ -37,6 +37,7 @@ AInputs: Gen
 AInputs::Gen: code_ plain_
 AMake: Gen
 Gen: GetCode GetPlain Load Open
+GenReadState: area ba deps
 a: EnvText Gen LoadInputs MatchPattern ParseStringLiteral kSettingsSchema
-detail: AAccess AInputs AInputsLoaded AMake Decode GenReadState kGenMinRow kSettingsAllocPerByte
+detail: AAccess AInputs AInputsLoaded AMake GenReadState kSettingsAllocPerByte
 0 errors, 0 warnings in 1 package (…)

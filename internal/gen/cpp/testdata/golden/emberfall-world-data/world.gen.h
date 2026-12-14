@@ -2,13 +2,12 @@
 #pragma once
 
 #include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
-
-#include <nlohmann/json_fwd.hpp>
 
 #include "canon_runtime.h"
 #include "../../core/out/core.gen.h"
@@ -16,15 +15,15 @@
 
 namespace game::world {
 
-/// Fingerprint of the schema of zones.json (types, wire names, units), not of
+/// Fingerprint of the schema of zones.cbin (types, wire names, units), not of
 /// its values. The loader refuses a file built from another schema.
 inline constexpr std::string_view kZonesSchema = "game.world.Zone@00000001";
 
-/// Fingerprint of the schema of bands.json (types, wire names, units), not of
+/// Fingerprint of the schema of bands.cbin (types, wire names, units), not of
 /// its values. The loader refuses a file built from another schema.
 inline constexpr std::string_view kBandsSchema = "game.core.LevelRange@00000002";
 
-/// Fingerprint of the schema of start.json (types, wire names, units), not of
+/// Fingerprint of the schema of start.cbin (types, wire names, units), not of
 /// its values. The loader refuses a file built from another schema.
 inline constexpr std::string_view kStartSchema = "game.core.LevelRange@00000002";
 
@@ -40,7 +39,6 @@ class Bands;
 namespace detail {
 struct WorldAccess;
 struct WorldMake;
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Zone& out);
 }  // namespace detail
 
 class MarkerRow : public ::game::core::Marker {
@@ -51,7 +49,6 @@ public:
 private:
     friend struct detail::WorldAccess;
     friend struct detail::WorldMake;
-    friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Zone&);
 
     std::string id_;
     bool retired_ = false;
@@ -81,7 +78,6 @@ public:
 private:
     friend struct detail::WorldAccess;
     friend struct detail::WorldMake;
-    friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Zone&);
 
     std::string id_;
     ::game::core::LevelRange levels_;
@@ -167,16 +163,21 @@ public:
     Zones& operator=(Zones&&) = default;
 
     static std::shared_ptr<const Zones> Load(const std::string& path, std::string& error);
-    size_t Len() const { return rows_.All().size(); }
-    const Zone& At(size_t i) const { return rows_.At(i); }
-    const std::vector<Zone>& All() const { return rows_.All(); }
+    static std::shared_ptr<const Zones> Open(const void* data, std::size_t size, std::string& error);
+    size_t Len() const { return rows_.size(); }
+    const Zone& At(size_t i) const { return rows_[i]; }
+    const std::vector<Zone>& All() const { return rows_; }
     /// Binary search by id. Never allocates; nullptr when absent.
-    const Zone* Find(std::string_view id) const { return rows_.Find(id); }
+    const Zone* Find(std::string_view id) const {
+        const auto it = std::lower_bound(order_.begin(), order_.end(), id, [this](uint32_t i, std::string_view k) { return std::string_view(rows_[i].GetId()) < std::string_view(k); });
+        return it != order_.end() && !(std::string_view(id) < std::string_view(rows_[*it].GetId())) ? &rows_[*it] : nullptr;
+    }
 
 private:
     friend struct detail::WorldAccess;
 
-    canon::KeyedList<std::string, Zone> rows_;
+    std::vector<Zone> rows_;
+    std::vector<uint32_t> order_;
 };
 
 /// Level bands.
@@ -189,18 +190,32 @@ public:
     Bands& operator=(Bands&&) = default;
 
     static std::shared_ptr<const Bands> Load(const std::string& path, std::string& error);
-    size_t Len() const { return rows_.All().size(); }
-    const LevelRangeRow& At(size_t i) const { return rows_.At(i); }
-    const std::vector<LevelRangeRow>& All() const { return rows_.All(); }
+    static std::shared_ptr<const Bands> Open(const void* data, std::size_t size, std::string& error);
+    size_t Len() const { return rows_.size(); }
+    const LevelRangeRow& At(size_t i) const { return rows_[i]; }
+    const std::vector<LevelRangeRow>& All() const { return rows_; }
     /// Binary search by id. Never allocates; nullptr when absent.
-    const LevelRangeRow* Find(std::string_view id) const { return rows_.Find(id); }
+    const LevelRangeRow* Find(std::string_view id) const {
+        const auto it = std::lower_bound(order_.begin(), order_.end(), id, [this](uint32_t i, std::string_view k) { return std::string_view(rows_[i].GetId()) < std::string_view(k); });
+        return it != order_.end() && !(std::string_view(id) < std::string_view(rows_[*it].GetId())) ? &rows_[*it] : nullptr;
+    }
 
 private:
     friend struct detail::WorldAccess;
 
-    canon::KeyedList<std::string, LevelRangeRow> rows_;
+    std::vector<LevelRangeRow> rows_;
+    std::vector<uint32_t> order_;
 };
 
+namespace detail {
+inline constexpr std::size_t kZoneMinRow = 24;
+inline constexpr std::size_t kGame_Core_LevelRangeMinRow = 6;
+inline constexpr std::size_t kZonesAllocPerByte = (std::max)({sizeof(Zone) + 16, sizeof(std::string), sizeof(::game::core::LevelRange), 2 * sizeof(std::string) + sizeof(std::pair<std::string, ::game::core::LevelRange>) + sizeof(::game::core::LevelRange) + 16, sizeof(::game::core::LevelRange), sizeof(::game::core::Marker) + sizeof(std::string) + 16, sizeof(::game::core::StatBonus), sizeof(::game::core::Item) + sizeof(std::string) + 16, sizeof(::game::tone::Chime) + sizeof(std::string) + 16});
+inline constexpr std::size_t kBandsAllocPerByte = (std::max)({sizeof(LevelRangeRow) + 16, sizeof(std::string)});
+inline constexpr std::size_t kStartAllocPerByte = (std::max)({sizeof(::game::core::LevelRange), sizeof(std::string)});
+}  // namespace detail
+
 std::shared_ptr<const ::game::core::LevelRange> LoadStart(const std::string& path, std::string& error);
+std::shared_ptr<const ::game::core::LevelRange> OpenStart(const void* data, std::size_t size, std::string& error);
 
 }  // namespace game::world

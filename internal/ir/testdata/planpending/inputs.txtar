@@ -72,10 +72,15 @@ AInputs::A_b: c_
 AInputs::Gen: codePattern_ code_ flagX_
 AInputs::GenFlag: x_
 AMake: A A_b Gen GenFlag Root
+AReadState: area ba deps
 A_b: GetC
+A_bReadState: area ba deps
 Gen: GetCode GetCodePattern GetFlagX GetSize size_
 GenFlag: GetX
+GenFlagReadState: area ba deps
+GenReadState: area ba deps
 Root: GetA GetAb GetGen GetGenFlag Load Open a_ ab_ genFlag_ gen_
+RootReadState: area ba deps
 a: A A_b AllDigits EnvText Gen GenFlag IsDecDigit LoadInputs MatchPattern ParseBoolLiteral ParseIntLiteral ParseStringLiteral Root kSettingsSchema
-detail: AAccess AInputs AInputsLoaded AMake AReadState A_bReadState Decode GenFlagReadState GenReadState RootReadState kAMinRow kA_bMinRow kGenFlagMinRow kGenMinRow kRootMinRow kSettingsAllocPerByte
+detail: AAccess AInputs AInputsLoaded AMake AReadState A_bReadState GenFlagReadState GenReadState RootReadState kSettingsAllocPerByte
 0 errors, 0 warnings in 1 package (…)

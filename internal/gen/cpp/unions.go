@@ -73,12 +73,6 @@ func (g *gen) leafText(t ir.TypeRef) string {
 	return stringOfFormat
 }
 
-// leafCheck refuses, in a Resolve, a key k of t at key naming no entry of target: the plain ref's check and text (CODEGEN.md §5.8, DECISIONS 312, 387).
-func (g *gen) leafCheck(depth int, t ir.TypeRef, target *ir.Value, k, key string) {
-	init, cond := g.missing(t, g.findFor(target), k)
-	g.c.linef(depth, checkReturnFormat, init, cond, key, fmt.Sprintf(g.leafText(t), k))
-}
-
 // foreignRefCheck refuses, in a reader of another package's class, a key k of ref r naming no entry of the owner's container its hook resolves r into, where no hook member's check reaches it (a map key or value, a nested list, an optional element, a union): CODEGEN.md §2.8's every position.
 func (g *gen) foreignRefCheck(depth int, t, r ir.TypeRef, k, key string) {
 	if g.view == "" || g.view == g.p.Name || !g.pl.OwnerChecks(r, g.view) {

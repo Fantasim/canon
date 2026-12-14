@@ -1,3 +1,3 @@
-size_t Len() const { return rows_.All().size(); }
-const %[1]s& At(size_t i) const { return rows_.At(i); }
-const std::vector<%[1]s>& All() const { return rows_.All(); }
+size_t Len() const { return rows_.size(); }
+const %[1]s& At(size_t i) const { return rows_[i]; }
+const std::vector<%[1]s>& All() const { return rows_; }

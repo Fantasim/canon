@@ -86,13 +86,3 @@ func (g *gen) boundLit(t ir.TypeRef, l types.Limit) string {
 	}
 	return intLit(l.I)
 }
-
-// rowsRange checks the count of a data file's rows, held in values, after their duplicates (CODEGEN.md §5.15).
-func (g *gen) rowsRange(v *ir.Value) {
-	t := v.Type
-	t.KeyedBy = nil // the rows are still a vector
-	if line := g.rangeLine(t, rowsValues, quote(rowsKey)); line != "" {
-		g.c.lineAt(depthTwo, line)
-		g.c.lineAt(depthTwo, rowsOkLine)
-	}
-}

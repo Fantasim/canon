@@ -26,14 +26,14 @@ import (
 const (
 	// readerOracle holds `git show v0.2.0:internal/gen/cpp/runtime/<name>.txt`, in no dir the runtime text checker reads.
 	readerOracle = "testdata/reader/v0.2.0"
-	// readerSchema is the $schema the driver's ParseDataFile expects.
+	// readerSchema is the $schema of a seed shaped as a JSON data file.
 	readerSchema = "reader@1"
 	// readerDriverDir is where a fuzzing run's workers find the driver its coordinator built, by content key.
 	readerDriverDir = "canon-reader-diff"
 	// The least a TestReaderMatchesV020 run must see, so that it never passes on nothing.
 	minReaderValid, minReaderTokens, minReaderOrders = 5000, 1000, 1000
-	// readerSettings are the driver's: text with key orders and without, data with and without.
-	readerSettings = 4
+	// readerSettings are the driver's: text with key orders and without (ParseDataFile is gone with the JSON data loaders, ADR-0028 §6.13 A7).
+	readerSettings = 2
 	// readerManyElements is how many unsorted objects a seed's array holds: past several reallocations of its buffer.
 	readerManyElements = 40
 	// readerUnsorted is an object whose keys are out of byte order.
@@ -53,7 +53,7 @@ var readerOracleFiles = []struct {
 var readerSources = []string{"reader_diff_main.cpp", "reader_oracle.cpp", "reader_subject.cpp"}
 
 // readerReport is a summary line of the enumerating driver, one per setting.
-var readerReport = regexp.MustCompile(`(?m)^(\S+): (\d+) inputs, (\d+) valid, (\d+) with Float32 tokens, (\d+) with key orders, (\d+) NUL refusals, (\d+) differences$`)
+var readerReport = regexp.MustCompile(`(?m)^(\S+): (\d+) inputs, (\d+) valid, (\d+) with Float32 tokens, (\d+) with key orders, (\d+) differences$`)
 
 // readerSchemaKey is a data file's "$schema" member, which readerSeeds sets to readerSchema.
 var readerSchemaKey = regexp.MustCompile(`"\$schema": "[^"]*"`)
@@ -178,7 +178,7 @@ func TestReaderOracleIsV020(t *testing.T) {
 	}
 }
 
-// CODEGEN.md §5.13, §7.5, WIRE.md §3.1-§3.3, DECISIONS 431: on the seeds' neighbourhood, as a text and as a data file, with key orders and without, this compiler's reader gives v0.2.0's verdict, message, typed document, Float32 tokens and key orders, but for its one listed difference: a NUL after a data document is refused.
+// CODEGEN.md §5.13, §7.5, WIRE.md §3.1-§3.3, DECISIONS 431: on the seeds' neighbourhood, as a text, with key orders and without, this compiler's reader gives v0.2.0's verdict, message, typed document, Float32 tokens and key orders (ADR-0028 §6.13: the data settings went with ParseDataFile, readerSettings 4 → 2).
 func TestReaderMatchesV020(t *testing.T) {
 	if testing.Short() {
 		t.Skip("compiles and runs the reader driver")
@@ -199,7 +199,7 @@ func TestReaderMatchesV020(t *testing.T) {
 }
 
 // checkReaderReport holds one enumerating run to its bounds: no difference, and enough valid texts, tokens,
-// orders and NUL refusals that it compared something.
+// and orders that it compared something.
 func checkReaderReport(t *testing.T, build, out string) {
 	t.Helper()
 	lines := readerReport.FindAllStringSubmatch(out, -1)
@@ -212,17 +212,15 @@ func checkReaderReport(t *testing.T, build, out string) {
 		for i := 2; i < len(m); i++ {
 			n[i], _ = strconv.Atoi(m[i])
 		}
-		valid, tokens, orders, nul, diffs := n[3], n[4], n[5], n[6], n[7]
-		data, keepOrders := strings.HasPrefix(m[1], "data"), strings.HasSuffix(m[1], "+orders")
+		valid, tokens, orders, diffs := n[3], n[4], n[5], n[6]
+		keepOrders := strings.HasSuffix(m[1], "+orders")
 		switch {
 		case diffs != 0:
 			t.Errorf("%s: %s differs from v0.2.0's reader %d times:\n%s", build, m[1], diffs, out)
-		case !data && (valid < minReaderValid || tokens < minReaderTokens):
+		case valid < minReaderValid || tokens < minReaderTokens:
 			t.Errorf("%s: %s: %d valid, %d with tokens; want at least %d and %d", build, m[0], valid, tokens, minReaderValid, minReaderTokens)
-		case !data && keepOrders && orders < minReaderOrders:
+		case keepOrders && orders < minReaderOrders:
 			t.Errorf("%s: %s: want at least %d with key orders", build, m[0], minReaderOrders)
-		case data && nul == 0:
-			t.Errorf("%s: %s: no NUL after a data document was refused", build, m[0])
 		}
 	}
 }

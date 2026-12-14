@@ -1,7 +1,6 @@
 // TestReaderMatchesV020 and FuzzReaderMatchesV020 (DECISIONS 431): v0.2.0's reader and this compiler's give the
 // same verdict, message, typed document, Float32 tokens and key orders on every text, as a ParseTextFile with key
-// orders and without, and as a ParseDataFile with and without. The one listed difference: ParseDataFile refuses a
-// NUL after the document, where v0.2.0's read the text up to it (WIRE.md §3.1).
+// orders and without (a data file is binary in data mode, ADR-0028 §6.13 A7: ParseDataFile is gone).
 //
 //   reader_diff enumerate <seed>...  every prefix and deletion of each seed and, for a seed of at most 512 bytes,
 //                                    every insertion and substitution of a byte of kBytes; one summary line per
@@ -23,21 +22,13 @@ using Doc = nlohmann::json;
 using Tokens = std::map<const Doc*, std::string>;
 using Orders = std::map<const Doc*, std::vector<std::string>>;
 
-// reader_oracle.cpp: v0.2.0's ParseTextFile and ParseDataFile.
+// reader_oracle.cpp: v0.2.0's ParseTextFile.
 bool OracleText(std::string_view text, Doc& doc, std::string& error, Tokens& tokens, Orders* orders);
-bool OracleData(const std::string& text, std::string_view schema, Doc& doc, std::string& error, Tokens& tokens,
-                Orders* orders);
 // reader_subject.cpp: this compiler's.
 bool SubjectText(std::string_view text, Doc& doc, std::string& error, Tokens& tokens, Orders* orders);
-bool SubjectData(const std::string& text, std::string_view schema, Doc& doc, std::string& error, Tokens& tokens,
-                 Orders* orders);
 
 namespace {
 
-constexpr std::string_view kSchema = "reader@1";
-constexpr std::string_view kNulRefusal = "D: not a canon data file (invalid JSON)";
-constexpr std::string_view kSchemaRefusal = "D: built from schema ";
-const char* const kEnvelope[] = {"$fns", "$schema", "rows", "value"};  // keys whose letter case ParseDataFile checks
 const char* const kUntouched = "untouched";                             // the document a read starts from
 constexpr size_t kSmallSeed = 512;  // a seed this long or shorter also gets every insertion and substitution
 constexpr size_t kShowBytes = 160;  // how much of an input a DIFF line shows
@@ -60,16 +51,13 @@ struct Outcome {
 
 struct Setting {
     const char* name;
-    bool data;
     bool orders;
-    long inputs, valid, tokens, ordered, nul, diffs;
+    long inputs, valid, tokens, ordered, diffs;
 };
 
 Setting settings[] = {
-    {"text+orders", false, true, 0, 0, 0, 0, 0, 0},
-    {"text", false, false, 0, 0, 0, 0, 0, 0},
-    {"data+orders", true, true, 0, 0, 0, 0, 0, 0},
-    {"data", true, false, 0, 0, 0, 0, 0, 0},
+    {"text+orders", true, 0, 0, 0, 0, 0},
+    {"text", false, 0, 0, 0, 0, 0},
 };
 
 long shown = 0;
@@ -142,11 +130,7 @@ Outcome Read(bool oracle, const Setting& s, const std::string& text) {
     Tokens tokens;
     Orders orders;
     Orders* keep = s.orders ? &orders : nullptr;
-    if (s.data) {
-        o.ok = (oracle ? OracleData : SubjectData)(text, kSchema, doc, o.error, tokens, keep);
-    } else {
-        o.ok = (oracle ? OracleText : SubjectText)(text, doc, o.error, tokens, keep);
-    }
+    o.ok = (oracle ? OracleText : SubjectText)(text, doc, o.error, tokens, keep);
     o.tokens = tokens.size();
     o.orders = orders.size();
     std::map<const Doc*, std::string> where;
@@ -181,31 +165,6 @@ std::string Show(const std::string& s) {
     return out + (s.size() > kShowBytes ? "..." : "");
 }
 
-bool EndsWith(const std::string& s, const std::string& end) {
-    return s.size() >= end.size() && s.compare(s.size() - end.size(), end.size(), end) == 0;
-}
-
-// A finding of ParseDataFile's envelope, made after the byte rules passed: "D: built from schema …", or
-// "D: <key>: differs from "<envelope key>" only in letter case".
-bool Envelope(const std::string& error) {
-    if (error.rfind(std::string(kSchemaRefusal), 0) == 0) return true;
-    if (error.rfind("D: ", 0) != 0) return false;
-    for (const char* key : kEnvelope) {
-        if (EndsWith(error, std::string(": differs from \"") + key + "\" only in letter case")) return true;
-    }
-    return false;
-}
-
-// v0.2.0's ParseDataFile read a text up to its first NUL (nlohmann's end of input); this compiler's refuses a
-// NUL after the document: where v0.2.0's passed the byte rules, the new reader says the text is not JSON and
-// leaves the document untouched.
-bool NulRefusal(const Setting& s, const std::string& text, const Outcome& old, const Outcome& now) {
-    if (!s.data || text.find('\0') == std::string::npos || now.ok || now.error != kNulRefusal) return false;
-    std::string untouched;
-    Typed(Doc(kUntouched), untouched);
-    return now.detail == untouched && (old.ok || Envelope(old.error));
-}
-
 // The first difference of the two readers on `text` under `s`, counted in its stats; empty when they agree.
 std::string Differ(Setting& s, const std::string& text) {
     ++s.inputs;
@@ -217,10 +176,6 @@ std::string Differ(Setting& s, const std::string& text) {
         if (old.orders > 0) ++s.ordered;
     }
     if (old.ok == now.ok && old.error == now.error && old.detail == now.detail) return std::string();
-    if (NulRefusal(s, text, old, now)) {
-        ++s.nul;
-        return std::string();
-    }
     ++s.diffs;
     std::string what = old.ok != now.ok ? "verdict" : old.error != now.error ? "message" : "document";
     return "DIFF " + std::string(s.name) + " " + what + " [" + Show(text) + "] old ok=" + std::to_string(old.ok) +
@@ -303,8 +258,8 @@ int main(int argc, char** argv) {
     if (mode != "enumerate") return 2;
     for (int i = 2; i < argc; ++i) Enumerate(ReadFile(argv[i]));
     for (const Setting& s : settings) {
-        std::printf("%s: %ld inputs, %ld valid, %ld with Float32 tokens, %ld with key orders, %ld NUL refusals, %ld differences\n",
-                    s.name, s.inputs, s.valid, s.tokens, s.ordered, s.nul, s.diffs);
+        std::printf("%s: %ld inputs, %ld valid, %ld with Float32 tokens, %ld with key orders, %ld differences\n", s.name,
+                    s.inputs, s.valid, s.tokens, s.ordered, s.diffs);
     }
     return 0;
 }

@@ -1,11 +1,15 @@
 package cppgen_test
 
 import (
+	"bytes"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/fantasim/canonlang/internal/binwire"
+	"github.com/fantasim/canonlang/internal/diag"
 	"github.com/fantasim/canonlang/internal/ir"
 )
 
@@ -55,21 +59,81 @@ func TestEmberfallTypesCompilesAndRuns(t *testing.T) {
 	}
 }
 
-// CODEGEN.md §2.8 Readers and Refs, §5.9, §7.6, DECISIONS 323: readers, hooks, `no entry <key>`.
+// emberRange is a LevelRange's levels and labels, and emberLevels the LevelRange in the value notation (binread_values_test.go), its tone, status and stored width given.
+type emberRange struct {
+	lo, hi int
+	labels string
+}
+
+func emberLevels(r emberRange, tone, status string, width int) string {
+	return fmt.Sprintf(`{"min": %d, "max": %d, "labels": [%s], "tone": %q, "status": %q, "$width": %d}`, r.lo, r.hi, r.labels, tone, status, width)
+}
+
+// emberZones is zones.cbin's value in the notation: the forest of every construct, its gear's kind, best, soft cell and first pairs stat as given.
+func emberZones(kind, best, soft, stat string) string {
+	return `{"forest": {"levels": ` + emberLevels(emberRange{1, 5, `"a", "b"`}, "soft", "open", 4) + `, "trail": [` + emberLevels(emberRange{2, 4, ""}, "loud", "closed", 2) + `], ` +
+		`"byName": {"east": ` + emberLevels(emberRange{3, 9, ""}, "soft", "open", 6) + `}, "reward": {"$case": "coins", "amount": 3}, "tone": "loud", "param": {"$arm": "loud", "v": 7}, ` +
+		`"markers": {"gate": {"code": "g", "next": {"code": "n"}}, "well": {"$retired": true, "code": "w"}}, "bonuses": [{"stat": "` + stat + `", "value": 2}, {"stat": "b", "value": 1}], ` +
+		`"kit": {"items": {"sword": {"name": "Sword"}}}, "bell": {"chimes": {"c1": {"$retired": true, "pitch": 440}}}, ` +
+		`"gear": {"kind": "` + kind + `", "$best": "` + best + `", "$kindFor": {"soft": "` + soft + `", "loud": null}}, "$band": ` + emberLevels(emberRange{10, 20, ""}, "loud", "closed", 10) + `}}`
+}
+
+// emberHeld holds game.core's baked table statuses, whose closed id a data reader of game.world holds (bindiff.HeldOf; BINARY.md §6.3).
+var emberHeld = binwire.Held{"game.core.statuses": {"open": true, "closed": true}}
+
+// emberBad is one zones file of bad/ whose ref into game.core's keyed list kinds names no element of it: its name, its value in the notation, the key and the site its refusal names.
+type emberBad struct{ name, text, key, site string }
+
+// emberBads are the four positions a Gear or StatBonus refs kinds at: a field, a lookup cell, a pairs element, a stored result (CODEGEN.md §2.8 Refs).
+var emberBads = []emberBad{
+	{"zones", emberZones("zz", "b", "b", "a"), "zz", "game.core.Gear.kind"},
+	{"cells", emberZones("a", "b", "yy", "a"), "yy", "game.core.Gear.$kindFor()"},
+	{"pairs", emberZones("a", "b", "b", "nope"), "nope", "game.core.StatBonus.stat"},
+	{"best", emberZones("a", "nope", "b", "a"), "nope", "game.core.Gear.$best"},
+}
+
+// emberFiles writes the data driver's files under files, and bad/ beneath it, by binwire, and returns the bad files' lines: the bad bands file's refusal, binwire.Verdict's text, then each of emberBads refused `noEntry` at its key's first byte (CODEGEN.md §5.9), which binwire.Verdict, holding no keyed list, accepts.
+func emberFiles(t *testing.T, files string) string {
+	t.Helper()
+	world, camp := emberWorld(ir.ModeData)(), emberCamp()
+	bands, zones := bvValue(t, world, "bands"), bvValue(t, world, "zones")
+	write := func(path string, p *ir.Package, v *ir.Value, text string) []byte {
+		b := bvFile(t, p, v, text)
+		writeBytes(t, filepath.Join(files, filepath.FromSlash(path)), b)
+		return b
+	}
+	write("zones"+binExt, world, zones, emberZones("a", "b", "b", "a"))
+	write("bands"+binExt, world, bands, `{"low": `+emberLevels(emberRange{1, 3, ""}, "soft", "open", 2)+`, "high": `+strings.Replace(emberLevels(emberRange{4, 8, ""}, "loud", "closed", 4), "{", `{"$retired": true, `, 1)+`}`)
+	write("start"+binExt, world, bvValue(t, world, "start"), emberLevels(emberRange{1, 2, ""}, "loud", "open", 1))
+	write("camp"+binExt, camp, camp.Values[0], `{"levels": `+emberLevels(emberRange{7, 9, ""}, "loud", "closed", 2)+`}`)
+	bad := write("bad/bands"+binExt, world, bands, `{"low": `+emberLevels(emberRange{1, 3, ""}, "soft", "nowhere", 2)+`}`)
+	path := filepath.Join(files, "bad", "bands"+binExt)
+	lines := "bad: " + bvVerdict(t, world, bands, bad, binwire.Reader{Label: path, Held: emberHeld}) + "\n"
+	for _, c := range emberBads {
+		b := write("bad/"+c.name+binExt, world, zones, c.text)
+		if _, err := binwire.Verdict(world, zones, b, binwire.Reader{Mode: binwire.Strict, Held: emberHeld}); err != nil {
+			t.Fatalf("%s: binwire refuses it: %v", c.name, err)
+		}
+		key := append([]byte{byte(len(c.key))}, c.key...) // a String key: its uvarint length, then its bytes (BINARY.md §4.4)
+		if bytes.Count(b, key) != 1 {
+			t.Fatalf("%s: the key %q is not once in the file", c.name, c.key)
+		}
+		at := int64(bytes.Index(b, key))
+		lines += "bad " + c.name + ": " + diag.E8154.TextNoEntry(filepath.Join(files, "bad", c.name+binExt), at, c.site, c.key) + "\n"
+	}
+	return lines
+}
+
+// CODEGEN.md §2.8 Readers and Refs, §5.9, §7.6, DECISIONS 323; BINARY.md §6.3: readers of another package's classes read binwire's files and build them through the owner's hooks; a key into the owner's baked table that names no entry is `unknownValue`, binwire.Verdict's text; a key naming no element of the owner's keyed list, in a field, a lookup cell, a pairs element or a stored result, is refused `noEntry` as it is read (CODEGEN.md §5.9, beyond binwire.Verdict, which holds no keyed list), so no resolved getter meets a missing row; run once more under -fsanitize=address,undefined,alignment.
 func TestEmberfallDataCompilesAndRuns(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
 	sources := emberTree(t, dir, ir.ModeData, "emberfall_data_main.cpp")
-	data := filepath.Join("testdata", "main", "emberfall")
-	for _, f := range []string{"zones.json", "bands.json", "start.json", "bad/bands.json", "bad/zones.json", "bad/cells.json", "bad/pairs.json", "bad/best.json", "camp.json"} {
-		copyFile(t, filepath.Join(data, filepath.FromSlash(f)), filepath.Join(dir, "files", filepath.FromSlash(f)), same)
-	}
 	files := filepath.Join(dir, "files")
-	for _, out := range buildAndRun(t, dir, sources, files, filepath.Join(files, "bad")) {
-		if !strings.HasSuffix(out, "failures: 0\n") || !strings.Contains(out, "rows[0].status: no entry nowhere\n") ||
-			!strings.Contains(out, "rows[0].gear.kind: no entry zz\n") || !strings.Contains(out, "rows[0].gear.$kindFor.soft: no entry yy\n") ||
-			!strings.Contains(out, "rows[0].stat0: no entry nope\n") || !strings.Contains(out, "rows[0].gear.$best: no entry nope\n") {
-			t.Errorf("driver output:\n%s", out)
+	want := emberFiles(t, files)
+	for _, out := range buildAndRunModes(t, dir, sources, [][]string{nil, brSanitize}, files, filepath.Join(files, "bad")) {
+		if !strings.HasSuffix(out, "failures: 0\n") || !strings.Contains(out, want) {
+			t.Errorf("driver output:\n%s\nwant the lines\n%s", out, want)
 		}
 	}
 }

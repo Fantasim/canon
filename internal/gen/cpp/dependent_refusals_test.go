@@ -49,12 +49,6 @@ func TestDependentAndInputRefusals(t *testing.T) {
 		{"a discriminant that is a dependent map key (§4.2)", "whose discriminant is not read from earlier required fields", withDependent("p", func(d *ir.Dependent) ir.TypeRef {
 			return ir.TypeRef{Kind: types.TypeApp, Named: d, Args: []*ir.Source{{From: types.ArgKey}}}
 		}), cppgen.ErrMalformed},
-		{"a dependent stored result", "not a field's type", func(p *ir.Package, _ *ir.Emit) {
-			d := payloadOf()
-			p.Types = append(p.Types, d)
-			thing(p).Fields = append(thing(p).Fields, flag)
-			thing(p).Methods = []*ir.ExportFn{{Name: "f", Kind: ir.FnPrecomputed, Result: appOf(d, "flag")}}
-		}, cppgen.ErrMalformed},
 		{"a dependent type every arm of which is Never (log-2026-09-28)", "every arm of which is Never", func(p *ir.Package, _ *ir.Emit) {
 			p.Types = append(p.Types, allNever)
 		}, cppgen.ErrMalformed},
@@ -73,8 +67,10 @@ func TestDependentAndInputRefusals(t *testing.T) {
 		{"a discriminant of another enum", "whose discriminant is not read from earlier required fields", func(p *ir.Package, _ *ir.Emit) {
 			disc, other := enumOf("D", "x", "y"), enumOf("O", "x", "y")
 			tDisc := ir.TypeRef{Kind: types.Enum, Named: disc}
-			d := &ir.Dependent{Pkg: "demo", Name: "P", Params: 1, Disc: &tDisc, ByMember: []int{0, 0},
-				Branches: []*ir.Branch{{Name: "x", Members: []int{0, 1}, Type: tString}}}
+			d := &ir.Dependent{
+				Pkg: "demo", Name: "P", Params: 1, Disc: &tDisc, ByMember: []int{0, 0},
+				Branches: []*ir.Branch{{Name: "x", Members: []int{0, 1}, Type: tString}},
+			}
 			p.Types = append(p.Types, disc, other, d)
 			thing(p).Fields = append(thing(p).Fields, field("o", "o", "", ir.TypeRef{Kind: types.Enum, Named: other}), field("p", "p", "", appOf(d, "o")))
 		}, cppgen.ErrMalformed},
@@ -95,13 +91,15 @@ func TestDependentAndInputRefusals(t *testing.T) {
 				return ir.TypeRef{Kind: types.LitUnion, Elem: &app}
 			})(p, e)
 		}, cppgen.ErrMalformed},
-		{"a union over an Int-keyed ref (check refuses it)", "a literal union whose wire is not a string",
-			withField(field("u", "u", "", ir.TypeRef{Kind: types.LitUnion, Elem: &ir.TypeRef{Kind: types.Ref, Key: &tInt}})), cppgen.ErrMalformed},
+		{
+			"a union over an Int-keyed ref (check refuses it)", "a literal union whose wire is not a string",
+			withField(field("u", "u", "", ir.TypeRef{Kind: types.LitUnion, Elem: &ir.TypeRef{Kind: types.Ref, Key: &tInt}})), cppgen.ErrMalformed,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			p, e := small(field("a", "a", "", tInt))
-			tt.edit(p, e)
+			inTypes(tt.edit)(p, e) // the decoder's refusals: a data emit reads the arm by its tag (BINARY.md §4.11)
 			_, err := cppgen.Generate(p, e)
 			if !errors.Is(err, tt.want) || err == nil || !strings.Contains(err.Error(), tt.words) {
 				t.Errorf("Generate: %v, want %v with %q", err, tt.want, tt.words)

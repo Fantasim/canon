@@ -1,7 +1,8 @@
 // probe decodes each book file named on the command line with lib's types-mode decoder and
-// with app's data loader (the file's .data twin), printing one verdict line each
+// with app's data loader (the file's .cbin twin, `skip` where it has none), printing one verdict line each
 // (TestRefDependentRoundTrip, DECISIONS 350).
 #include <fstream>
+#include <sys/stat.h>
 #include <iostream>
 #include <sstream>
 #include <string>
@@ -62,7 +63,13 @@ int main(int argc, char** argv) {
         std::optional<::lib::Book> typed = ::lib::Book::Decode(doc, error);
         std::cout << "cpp-types " << Verdict(typed ? &*typed : nullptr, error) << "\n";
         error.clear();
-        std::shared_ptr<const ::lib::Book> data = ::app::LoadBook(std::string(argv[i]) + ".data", error);
+        const std::string bin = std::string(argv[i]) + ".cbin";
+        struct stat st;
+        if (stat(bin.c_str(), &st) != 0) {
+            std::cout << "cpp-data skip\n";
+            continue;
+        }
+        std::shared_ptr<const ::lib::Book> data = ::app::LoadBook(bin, error);
         std::cout << "cpp-data " << Verdict(data.get(), error) << "\n";
     }
     return 0;

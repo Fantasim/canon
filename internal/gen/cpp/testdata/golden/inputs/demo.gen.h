@@ -9,8 +9,6 @@
 #include <string>
 #include <string_view>
 
-#include <nlohmann/json_fwd.hpp>
-
 #include "canon_runtime.h"
 
 namespace demo {
@@ -30,7 +28,6 @@ std::string_view ToWire(Color v);
 bool IsRetired(Color v);
 std::optional<Color> ColorFromWire(std::string_view wire);
 
-/// nlohmann/json would write the position: write ToWire(v), read ColorFromWire(s).
 template <typename J> void to_json(J&, Color) = delete;
 template <typename J> void from_json(const J&, Color&) = delete;
 
@@ -63,7 +60,6 @@ class Config;
 namespace detail {
 struct DemoAccess;
 struct DemoMake;
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Config& out);
 inline bool DemoInputsLoaded = false;
 namespace DemoInputs {
 namespace Config {
@@ -101,7 +97,6 @@ public:
 private:
     friend struct detail::DemoAccess;
     friend struct detail::DemoMake;
-    friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Config&);
 };
 
 namespace detail {

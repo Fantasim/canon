@@ -9,99 +9,147 @@
 #include <string_view>
 #include <utility>
 
-#include "canon_runtime_json.h"
+#include "canon_runtime_bin.h"
 
 namespace features::structured {
 
 namespace detail {
 
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Shape& out) {
-    if (!canon::json::detail::Keys(v, dec, {"kind"})) return false;
-    std::string tag;
-    if (!dec.String(v, "kind", tag)) return false;
-    if (tag == "dot") {
-        out.value_.emplace<0>();
-    } else if (tag == "box") {
-        Decode(v, dec, out.value_.emplace<1>());
-    } else if (tag == "ring") {
-        Decode(v, dec, out.value_.emplace<2>());
-    } else {
-        dec.Fail("kind", "unknown case " + tag);
-    }
-    return dec.Ok();
-}
+struct ItemReadState {
+    uint64_t area = 0;
+    unsigned char ba[1] = {};
+};
 
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, ShapeBox& out) {
-    if (!canon::json::detail::Keys(v, dec, {"kind", "side"})) return false;
-    dec.Int(v, "side", out.side_);
-    return dec.Ok();
-}
-
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, ShapeRing& out) {
-    if (!canon::json::detail::Keys(v, dec, {"kind", "radius"})) return false;
-    dec.Int(v, "radius", out.radius_);
-    return dec.Ok();
-}
-
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Stats& out) {
-    if (!canon::json::detail::Keys(v, dec, {"atk", "speed"})) return false;
-    if (const nlohmann::json* x1 = dec.Required(v, "atk")) {
-        int64_t n = 0;
-        if (dec.AsIntIn((*x1), "atk", -32768, 32767, n)) out.atk_ = static_cast<int16_t>(n);
-        if (!(static_cast<int64_t>(out.atk_) >= 0 && static_cast<int64_t>(out.atk_) <= 100)) dec.Fail("atk", "expected a value in 0..=100");
-    }
-    if (const nlohmann::json* x1 = dec.Required(v, "speed")) {
-        dec.AsFloat32((*x1), "speed", out.speed_);
-    }
-    return dec.Ok();
-}
-
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Item& out) {
-    if (!canon::json::detail::Keys(v, dec, {"$heavy", "bonus", "stats", "weight"})) return false;
-    if (const nlohmann::json* x1 = dec.Required(v, "stats")) {
-        dec.Push("stats");
-        Decode((*x1), dec, out.stats_);
-        dec.Pop();
-    }
-    std::optional<::features::structured::Stats> bonus_;
-    if (const nlohmann::json* x1 = dec.Optional(v, "bonus")) {
-        auto& o1 = bonus_.emplace();
-        dec.Push("bonus");
-        Decode((*x1), dec, o1);
-        dec.Pop();
-    }
-    out.opt.set_bonus(std::move(bonus_));
-    dec.Int(v, "weight", out.weight_);
-    dec.Bool(v, "$heavy", out.heavy_);
-    return dec.Ok();
-}
-
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, View& out) {
-    if (!canon::json::detail::Keys(v, dec, {"bonus", "label", "level", "stats"})) return false;
-    if (const nlohmann::json* x1 = dec.Required(v, "stats")) {
-        dec.Push("stats");
-        Decode((*x1), dec, out.stats_);
-        dec.Pop();
-    }
-    std::optional<::features::structured::Stats> bonus_;
-    if (const nlohmann::json* x1 = dec.Optional(v, "bonus")) {
-        auto& o1 = bonus_.emplace();
-        dec.Push("bonus");
-        Decode((*x1), dec, o1);
-        dec.Pop();
-    }
-    out.opt.set_bonus(std::move(bonus_));
-    dec.String(v, "label", out.label_);
-    std::optional<int64_t> level_;
-    if (const nlohmann::json* x1 = dec.Optional(v, "level")) {
-        auto& o1 = level_.emplace();
-        dec.AsInt((*x1), "level", o1);
-    }
-    out.opt.set_level(std::move(level_));
-    return dec.Ok();
-}
+struct ViewReadState {
+    uint64_t area = 0;
+    unsigned char ba[1] = {};
+};
 
 struct StructuredAccess {
+    static bool ReadShapeBox(canon::bin::Cursor& c, ShapeBox& out) {
+        {
+            if (!c.Enter()) return false;
+            int64_t x1 = 0;
+            if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x1)) return false;
+            out.side_ = static_cast<int64_t>(x1);
+            c.Leave();
+        }
+        return true;
+    }
+
+    static bool ReadShapeRing(canon::bin::Cursor& c, ShapeRing& out) {
+        {
+            if (!c.Enter()) return false;
+            int64_t x1 = 0;
+            if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x1)) return false;
+            out.radius_ = static_cast<int64_t>(x1);
+            c.Leave();
+        }
+        return true;
+    }
+
+    static bool ReadShape(canon::bin::Cursor& c, Shape& out) {
+        const uint64_t at0 = c.Offset();
+        std::size_t k = 0;
+        if (!c.Ordinal(3, canon::bin::text::kCase, "features.structured.Shape", k)) return false;
+        if (k == 0) return out.value_.emplace<0>(), true;
+        if (k == 1) return ReadShapeBox(c, out.value_.emplace<1>());
+        if (k == 2) return ReadShapeRing(c, out.value_.emplace<2>());
+        return canon::bin::Fail(c.Failure(), at0, canon::bin::text::kCase, std::to_string(k), "features.structured.Shape");
+    }
+
+    static bool ReadStats(canon::bin::Cursor& c, Stats& out) {
+        {
+            if (!c.Enter()) return false;
+            const uint64_t at1 = c.Offset();
+            int64_t x1 = 0;
+            if (!c.Int(-32768, 32767, "Int16", x1)) return false;
+            out.atk_ = static_cast<int16_t>(x1);
+            if (!(static_cast<int64_t>(out.atk_) >= 0 && static_cast<int64_t>(out.atk_) <= 100)) return canon::bin::Fail(c.Failure(), at1, "{file}: byte {offset}: {site}: expected a value in {bound}; rebuild the data", "Stats.atk", "0..=100");
+            c.Leave();
+        }
+        {
+            if (!c.Enter()) return false;
+            if (!c.F32(out.speed_)) return false;
+            c.Leave();
+        }
+        return true;
+    }
+
+    static bool ReadItem(canon::bin::Cursor& c, Item& out) {
+        ItemReadState st;
+        st.area = c.Offset();
+        if (!c.Bits(2, st.ba)) return false;
+        {
+            if (!c.Enter()) return false;
+            if (!ReadStats(c, out.stats_)) return false;
+            c.Leave();
+        }
+        if (canon::bin::Bit(st.ba, 0)) {
+            std::optional<Stats> ov1;
+            ov1.emplace();
+            {
+                if (!c.Enter()) return false;
+                if (!ReadStats(c, (*ov1))) return false;
+                c.Leave();
+            }
+            out.opt.set_bonus(std::move(ov1));
+        } else {
+            out.opt.set_bonus(std::nullopt);
+        }
+        {
+            if (!c.Enter()) return false;
+            int64_t x1 = 0;
+            if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x1)) return false;
+            out.weight_ = static_cast<int64_t>(x1);
+            c.Leave();
+        }
+        out.heavy_ = canon::bin::Bit(st.ba, 1);
+        return true;
+    }
+
+    static bool ReadView(canon::bin::Cursor& c, View& out) {
+        ViewReadState st;
+        st.area = c.Offset();
+        if (!c.Bits(2, st.ba)) return false;
+        {
+            if (!c.Enter()) return false;
+            if (!ReadStats(c, out.stats_)) return false;
+            c.Leave();
+        }
+        if (canon::bin::Bit(st.ba, 0)) {
+            std::optional<Stats> ov1;
+            ov1.emplace();
+            {
+                if (!c.Enter()) return false;
+                if (!ReadStats(c, (*ov1))) return false;
+                c.Leave();
+            }
+            out.opt.set_bonus(std::move(ov1));
+        } else {
+            out.opt.set_bonus(std::nullopt);
+        }
+        {
+            if (!c.Enter()) return false;
+            if (!c.Str(out.label_)) return false;
+            c.Leave();
+        }
+        if (canon::bin::Bit(st.ba, 1)) {
+            std::optional<int64_t> ov1;
+            ov1.emplace();
+            {
+                if (!c.Enter()) return false;
+                int64_t x1 = 0;
+                if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x1)) return false;
+                (*ov1) = static_cast<int64_t>(x1);
+                c.Leave();
+            }
+            out.opt.set_level(std::move(ov1));
+        } else {
+            out.opt.set_level(std::nullopt);
+        }
+        return true;
+    }
 };
 
 }  // namespace detail

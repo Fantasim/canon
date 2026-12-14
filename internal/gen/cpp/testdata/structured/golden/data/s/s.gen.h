@@ -12,8 +12,6 @@
 #include <variant>
 #include <vector>
 
-#include <nlohmann/json_fwd.hpp>
-
 #include "canon_runtime.h"
 #include "../f/f.gen.h"
 
@@ -34,7 +32,6 @@ std::string_view ToWire(Tone v);
 bool IsRetired(Tone v);
 std::optional<Tone> ToneFromWire(std::string_view wire);
 
-/// nlohmann/json would write the position: write ToWire(v), read ToneFromWire(s).
 template <typename J> void to_json(J&, Tone) = delete;
 template <typename J> void from_json(const J&, Tone&) = delete;
 
@@ -52,7 +49,6 @@ std::string_view ToWire(ShapeKind v);
 bool IsRetired(ShapeKind v);
 std::optional<ShapeKind> ShapeKindFromWire(std::string_view wire);
 
-/// nlohmann/json would write the position: write ToWire(v), read ShapeKindFromWire(s).
 template <typename J> void to_json(J&, ShapeKind) = delete;
 template <typename J> void from_json(const J&, ShapeKind&) = delete;
 
@@ -104,17 +100,6 @@ struct SNoDefaults {
     template <typename T> static T New() { return T(SNoDefaults{}); }
     template <typename T, size_t... I> static std::array<T, sizeof...(I)> New(std::index_sequence<I...>) { return {{(static_cast<void>(I), T(SNoDefaults{}))...}}; }
 };
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Shape& out);
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, ShapeBox& out);
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Stats& out);
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Item& out);
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Holder& out);
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, View& out);
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Tg& out);
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, H& out);
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, D& out);
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, W& out);
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Kept& out);
 
 // Translated from s/s.canon (Item.plus). The method and the
 // conformance test both call it, so the test checks the code that runs.
@@ -271,7 +256,6 @@ public:
 private:
     friend struct detail::SAccess;
     friend struct detail::SMake;
-    friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, ShapeBox&);
 
     class opt_t {
     public:
@@ -294,7 +278,6 @@ public:
 private:
     friend struct detail::SAccess;
     friend struct detail::SMake;
-    friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Shape&);
 
     std::variant<std::monostate, ShapeBox> value_;
 };
@@ -316,7 +299,6 @@ public:
 private:
     friend struct detail::SAccess;
     friend struct detail::SMake;
-    friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Stats&);
 
     std::chrono::milliseconds wait_{0};
     float speed_ = 0.0f;
@@ -356,7 +338,6 @@ public:
 private:
     friend struct detail::SAccess;
     friend struct detail::SMake;
-    friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Item&);
 
     class opt_t {
     public:
@@ -389,7 +370,6 @@ public:
 private:
     friend struct detail::SAccess;
     friend struct detail::SMake;
-    friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Holder&);
 
     class opt_t {
     public:
@@ -422,7 +402,6 @@ public:
 private:
     friend struct detail::SAccess;
     friend struct detail::SMake;
-    friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, View&);
 
     class opt_t {
     public:
@@ -457,7 +436,6 @@ public:
 private:
     friend struct detail::SAccess;
     friend struct detail::SMake;
-    friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Tg&);
 
     class opt_t {
     public:
@@ -483,7 +461,6 @@ public:
 private:
     friend struct detail::SAccess;
     friend struct detail::SMake;
-    friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, H&);
 
     class opt_t {
     public:
@@ -508,7 +485,6 @@ public:
 private:
     friend struct detail::SAccess;
     friend struct detail::SMake;
-    friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, D&);
 
     uint64_t g_ = 0;
     int64_t n_ = 0;
@@ -528,7 +504,6 @@ public:
 private:
     friend struct detail::SAccess;
     friend struct detail::SMake;
-    friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, W&);
 
     friend struct detail::SNoDefaults;
     explicit W(detail::SNoDefaults) : opt(detail::SNoDefaults{}) {}
@@ -559,7 +534,6 @@ public:
 private:
     friend struct detail::SAccess;
     friend struct detail::SMake;
-    friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Kept&);
 
     class opt_t {
     public:

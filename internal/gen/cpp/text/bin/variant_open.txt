@@ -1,0 +1,3 @@
+const uint64_t at0 = c.Offset();
+std::size_t k = 0;
+if (!c.Ordinal(%[1]d, canon::bin::text::kCase, %[2]s, k)) return false;

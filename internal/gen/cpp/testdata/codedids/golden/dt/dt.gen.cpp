@@ -11,140 +11,253 @@
 #include <utility>
 #include <vector>
 
-#include "canon_runtime_json.h"
+#include "canon_runtime_bin.h"
 
 namespace cd::dt {
 
 namespace detail {
 
-constexpr std::array<std::pair<StyleId, ::cd::dt::Shape>, 4> kHolderParamBranches = {{
-    {StyleId::ghost, ::cd::dt::Shape::count},
-    {StyleId::staff, ::cd::dt::Shape::word},
-    {StyleId::guard, ::cd::dt::Shape::word},
-    {StyleId::patron, ::cd::dt::Shape::count},
-}};
+struct HolderReadState {
+    uint64_t area = 0;
+    unsigned char ba[1] = {};
+};
 
-bool DecodeParam(const nlohmann::json& v, std::string_view key, ::cd::dt::Shape disc, canon::json::Decoder& dec, ::cd::dt::Param& out) {
-    switch (disc) {
-    case ::cd::dt::Shape::count: {
-        int64_t t2{};
-        dec.AsInt(v, key, t2);
-        if (!(static_cast<int64_t>(t2) >= 0)) dec.Fail(key, "expected a value in 0..");
-        out.value_.emplace<0>(std::move(t2));
-        return dec.Ok();
-    }
-    case ::cd::dt::Shape::word: {
-        std::string t2;
-        dec.AsString(v, key, t2);
-        out.value_.emplace<1>(std::move(t2));
-        return dec.Ok();
-    }
-    default: break;
-    }
-    dec.Fail(key, "no branch for this value");
-    return false;
-}
-
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Style& out) {
-    if (!canon::json::detail::Keys(v, dec, {"$id", "$retired", "code", "label", "shape"})) return false;
-    dec.Int(v, "code", out.code_);
-    dec.String(v, "label", out.label_);
-    dec.Enum(v, "shape", &ShapeFromWire, out.shape_);
-    return dec.Ok();
-}
-
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Holder& out) {
-    if (!canon::json::detail::Keys(v, dec, {"$id", "$retired", "other", "param", "style"})) return false;
-    if (const nlohmann::json* x1 = dec.Required(v, "style")) {
-        if (std::string k2; dec.AsString((*x1), "style", k2)) {
-            if (const auto entry = StyleIdFromWire(k2)) out.style_ = *entry; else dec.Fail("style", "unknown value " + k2);
+namespace {
+template <class K, class Key>
+bool KeyAt(const canon::bin::Head& h, K key, Key k) {
+    uint32_t lo = 0;
+    uint32_t hi = h.rows;
+    while (lo < hi) {
+        const uint32_t mid = lo + (hi - lo) / 2;
+        if (key(h, h.Order(mid)) < k) {
+            lo = mid + 1;
+        } else {
+            hi = mid;
         }
     }
-    std::optional<::cd::dt::StyleId> other_;
-    if (const nlohmann::json* x1 = dec.Optional(v, "other")) {
-        auto& o1 = other_.emplace();
-        if (std::string k2; dec.AsString((*x1), "other", k2)) {
-            if (const auto entry = StyleIdFromWire(k2)) o1 = *entry; else dec.Fail("other", "unknown value " + k2);
-        }
-    }
-    out.opt.set_other(std::move(other_));
-    if (const nlohmann::json* x1 = dec.Required(v, "param")) {
-        {
-            const auto& key2 = out.GetStyleKey();
-            size_t lo2 = 0;
-            size_t hi2 = kHolderParamBranches.size();
-            while (lo2 < hi2) {
-                const size_t mid2 = lo2 + (hi2 - lo2) / 2;
-                if (kHolderParamBranches[mid2].first < key2) {
-                    lo2 = mid2 + 1;
-                } else {
-                    hi2 = mid2;
-                }
-            }
-            if (lo2 == kHolderParamBranches.size() || !(kHolderParamBranches[lo2].first == key2)) {
-                dec.Fail("param", "no branch for this value");
-            } else {
-                DecodeParam((*x1), "param", kHolderParamBranches[lo2].second, dec, out.param_);
-            }
-        }
-    }
-    return dec.Ok();
+    return lo < h.rows && !(k < key(h, h.Order(lo)));
 }
+[[maybe_unused]] bool HasKey(const canon::bin::Head& h, std::string_view k) {
+    return KeyAt(h, [](const canon::bin::Head& x, uint32_t i) { return x.StringKey(i); }, k);
+}
+[[maybe_unused]] bool HasKey(const canon::bin::Head& h, int64_t k) {
+    return KeyAt(h, [](const canon::bin::Head& x, uint32_t i) { return x.IntKey(i); }, k);
+}
+[[maybe_unused]] bool HasKey(const canon::bin::Head& h, std::size_t k) {
+    return KeyAt(h, [](const canon::bin::Head& x, uint32_t i) { return std::size_t{x.OrdinalKey(i)}; }, k);
+}
+}  // namespace
 
 struct DtAccess {
-    static bool LoadStyles(const std::string& path, Styles& out, std::string& error) {
-        std::string text;
-        nlohmann::json doc;
-        canon::json::Float32Tokens tokens;
-        if (!canon::json::ReadFile(path, text, error)) return false;
-        if (!canon::json::ParseDataFile(path, text, kStylesSchema, doc, error, tokens)) return false;
-        canon::json::Decoder dec(path, tokens);
-        const nlohmann::json* rows = dec.Array(doc, "rows");
-        if (rows == nullptr) return error = dec.Error(), false;
-        std::vector<Style> values(rows->size());
-        std::vector<StyleId> keys(rows->size());
-        for (size_t i = 0; i < rows->size(); ++i) {
-            dec.Push("rows[" + std::to_string(i) + "]");
-            std::string wire;
-            canon::json::detail::Row((*rows)[i], dec, wire, values[i].retired_);
-            Decode((*rows)[i], dec, values[i]);
-            if (dec.Ok()) {
-                if (const auto entry = StyleIdFromWire(wire)) values[i].id_ = *entry; else dec.Fail("$id", "unknown value " + wire);
-            }
-            if (dec.Ok() && values[i].code_ != static_cast<int64_t>(values[i].id_)) dec.Fail("code", "code " + std::to_string(values[i].code_) + " of " + std::string(ToWire(values[i].id_)) + " is not its code " + std::to_string(static_cast<int64_t>(values[i].id_)));
-            dec.Pop();
-            if (!dec.Ok()) return error = dec.Error(), false;
-            keys[i] = values[i].id_;
-            out.byLabelKeys_.push_back(values[i].label_);
+    static inline thread_local const canon::bin::Head* heads_[2] = {};
+    struct heads_guard_ {
+        heads_guard_() = default;
+        heads_guard_(const heads_guard_&) = delete;
+        heads_guard_& operator=(const heads_guard_&) = delete;
+        ~heads_guard_() {
+            for (const canon::bin::Head*& x : heads_) x = nullptr;
         }
-        if (!canon::json::detail::CheckUnique(keys, dec, "$id", "rows", [](StyleId e) { return canon::json::detail::KeyToken(std::string(ToWire(e))); })) return error = dec.Error(), false;
-        out.rows_ = canon::KeyedList<StyleId, Style>::FromRows(std::move(values), std::move(keys));
+    };
+
+    static bool ReadStyle(canon::bin::Cursor& c, Style& out) {
+        {
+            if (!c.Enter()) return false;
+            int64_t x1 = 0;
+            if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x1)) return false;
+            out.code_ = static_cast<int64_t>(x1);
+            c.Leave();
+        }
+        {
+            if (!c.Enter()) return false;
+            if (!c.Str(out.label_)) return false;
+            c.Leave();
+        }
+        {
+            if (!c.Enter()) return false;
+            std::size_t o1 = 0;
+            if (!c.Ordinal(2, canon::bin::text::kMember, "dt.Shape", o1)) return false;
+            out.shape_ = kShapeMembers[o1];
+            c.Leave();
+        }
+        return true;
+    }
+
+    static bool ReadHolder(canon::bin::Cursor& c, Holder& out) {
+        HolderReadState st;
+        st.area = c.Offset();
+        if (!c.Bits(1, st.ba)) return false;
+        {
+            if (!c.Enter()) return false;
+            const uint64_t at1 = c.Offset();
+            int64_t x1 = 0;
+            if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x1)) return false;
+            const std::size_t p1 = detail::StyleIdOrdinalOfCode(static_cast<int64_t>(x1));
+            if (p1 >= 4) return canon::bin::Fail(c.Failure(), at1, "{file}: byte {offset}: {site}: unknown value {key}; rebuild the data or regenerate the reader", "Holder.style", std::to_string(x1));
+            out.style_ = kStyleIdMembers[p1];
+            if (heads_[0] != nullptr && !HasKey(*heads_[0], x1)) return canon::bin::Fail(c.Failure(), at1, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Holder.style", std::string(ToWire(out.style_)));
+            c.Leave();
+        }
+        if (canon::bin::Bit(st.ba, 0)) {
+            std::optional<StyleId> ov1;
+            ov1.emplace();
+            {
+                if (!c.Enter()) return false;
+                const uint64_t at1 = c.Offset();
+                int64_t x1 = 0;
+                if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x1)) return false;
+                const std::size_t p1 = detail::StyleIdOrdinalOfCode(static_cast<int64_t>(x1));
+                if (p1 >= 4) return canon::bin::Fail(c.Failure(), at1, "{file}: byte {offset}: {site}: unknown value {key}; rebuild the data or regenerate the reader", "Holder.other", std::to_string(x1));
+                (*ov1) = kStyleIdMembers[p1];
+                if (heads_[0] != nullptr && !HasKey(*heads_[0], x1)) return canon::bin::Fail(c.Failure(), at1, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Holder.other", std::string(ToWire((*ov1))));
+                c.Leave();
+            }
+            out.opt.set_other(std::move(ov1));
+        } else {
+            out.opt.set_other(std::nullopt);
+        }
+        {
+            if (!c.Enter()) return false;
+            const uint64_t at1 = c.Offset();
+            std::size_t o1 = 0;
+            if (!c.Ordinal(2, canon::bin::text::kArm, "dt.Param(*)", o1)) return false;
+            switch (o1) {
+            case 0:
+                {
+                    auto& a1 = out.param_.value_.emplace<0>();
+                    {
+                        if (!c.Enter()) return false;
+                        const uint64_t at2 = c.Offset();
+                        int64_t x2 = 0;
+                        if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x2)) return false;
+                        a1 = static_cast<int64_t>(x2);
+                        if (!(static_cast<int64_t>(a1) >= 0)) return canon::bin::Fail(c.Failure(), at2, "{file}: byte {offset}: {site}: expected a value in {bound}; rebuild the data", "Holder.param", "0..");
+                        c.Leave();
+                    }
+                    break;
+                }
+            case 1:
+                {
+                    auto& a1 = out.param_.value_.emplace<1>();
+                    {
+                        if (!c.Enter()) return false;
+                        if (!c.Str(a1)) return false;
+                        c.Leave();
+                    }
+                    break;
+                }
+            default:
+                return canon::bin::Fail(c.Failure(), at1, canon::bin::text::kArm, std::to_string(o1), "dt.Param(*)");
+            }
+            c.Leave();
+        }
+        return true;
+    }
+
+    static bool OpenStyles(const canon::bin::Head& h, Styles& out, canon::bin::Refusal& r) {
+        const bool whole = (h.size - h.headSize) / (4 + kStyleMinRow) >= h.rows;
+        if (whole) out.rows_.reserve(h.rows);
+        for (uint32_t ch = 0; ch < h.chunks; ++ch) {
+            canon::bin::Chunk k;
+            if (!canon::bin::ReadChunk(h, ch, k, r)) return false;
+            if (!whole) {
+                out.rows_.clear();
+                out.rows_.reserve(k.count);
+            }
+            for (uint32_t j = 0; j < k.count; ++j) {
+                const uint32_t i = static_cast<uint32_t>(k.first) + j;
+                canon::bin::Cursor c = k.Row(j, r);
+                [[maybe_unused]] const uint64_t start = c.Offset();
+                auto& row = out.rows_.emplace_back();
+                if (!c.Enter() || !ReadStyle(c, row)) return false;
+                if (!c.AtEnd()) return canon::bin::Fail(r, c.Offset(), canon::bin::text::kRowLength, std::to_string(i));
+                if (static_cast<int64_t>(row.code_) != h.IntKey(i)) return canon::bin::Fail(r, start, canon::bin::text::kCodeField, std::to_string(i));
+                { const std::size_t p = detail::StyleIdOrdinalOfCode(static_cast<int64_t>(h.IntKey(i))); row.id_ = kStyleIdMembers[p]; out.rowOf_[p] = i; }
+                row.retired_ = h.Retired(i);
+                out.byLabelKeys_.push_back(row.label_);
+            }
+        }
+        if (out.rows_.size() != h.rows) return canon::bin::Fail(r, 20, canon::bin::text::kRowCount, std::to_string(h.rows));
+        out.order_.resize(h.rows);
+        for (uint32_t i = 0; i < h.rows; ++i) out.order_[i] = h.Order(i);
         out.byLabel_ = canon::detail::SortedIndex(out.byLabelKeys_);
         return true;
     }
 
-    static bool LoadHolders(const std::string& path, Holders& out, std::string& error) {
-        std::string text;
-        nlohmann::json doc;
-        canon::json::Float32Tokens tokens;
-        if (!canon::json::ReadFile(path, text, error)) return false;
-        if (!canon::json::ParseDataFile(path, text, kHoldersSchema, doc, error, tokens)) return false;
-        canon::json::Decoder dec(path, tokens);
-        const nlohmann::json* rows = dec.Array(doc, "rows");
-        if (rows == nullptr) return error = dec.Error(), false;
-        std::vector<Holder> values(rows->size());
-        std::vector<std::string> keys(rows->size());
-        for (size_t i = 0; i < rows->size(); ++i) {
-            dec.Push("rows[" + std::to_string(i) + "]");
-            canon::json::detail::Row((*rows)[i], dec, values[i].id_, values[i].retired_);
-            Decode((*rows)[i], dec, values[i]);
-            dec.Pop();
-            if (!dec.Ok()) return error = dec.Error(), false;
-            keys[i] = values[i].id_;
+    static std::shared_ptr<const Styles> LoadStyles(const void* data, uint64_t size, const std::string& file, std::string& error) {
+        canon::bin::Expect want;
+        want.schema = kStylesSchema;
+        want.kind = canon::bin::Kind::table;
+        want.keys = canon::bin::KeyForm::integer; want.keyMin = canon::kIntMin; want.keyMax = canon::kIntMax;
+        {
+            static constexpr int64_t codes[] = {-1, 2, 5, 7};
+            static constexpr const char* keys[] = {"ghost", "staff", "guard", "patron"};
+            static const canon::bin::Coded coded{4, [](int64_t x) -> std::size_t { return detail::StyleIdOrdinalOfCode(static_cast<int64_t>(x)); }, codes, keys};
+            want.coded = &coded;
         }
-        if (!canon::json::detail::CheckUnique(keys, dec, "$id", "rows", [](const auto& k) { return canon::json::detail::KeyToken(k); })) return error = dec.Error(), false;
-        out.rows_ = canon::KeyedList<std::string, Holder>::FromRows(std::move(values), std::move(keys));
+        canon::bin::Head h;
+        canon::bin::Refusal r;
+        const heads_guard_ guard;
+        heads_[0] = &h;
+        std::shared_ptr<Styles> out;
+        bool ok = canon::bin::ReadHead(data, size, want, h, r);
+        if (ok) {
+            out = std::make_shared<Styles>();
+            ok = OpenStyles(h, *out, r);
+        }
+        if (!ok) {
+            error = canon::bin::Render(r, file);
+            return nullptr;
+        }
+        return out;
+    }
+
+    static bool OpenHolders(const canon::bin::Head& h, Holders& out, canon::bin::Refusal& r) {
+        const bool whole = (h.size - h.headSize) / (4 + kHolderMinRow) >= h.rows;
+        if (whole) out.rows_.reserve(h.rows);
+        for (uint32_t ch = 0; ch < h.chunks; ++ch) {
+            canon::bin::Chunk k;
+            if (!canon::bin::ReadChunk(h, ch, k, r)) return false;
+            if (!whole) {
+                out.rows_.clear();
+                out.rows_.reserve(k.count);
+            }
+            for (uint32_t j = 0; j < k.count; ++j) {
+                const uint32_t i = static_cast<uint32_t>(k.first) + j;
+                canon::bin::Cursor c = k.Row(j, r);
+                [[maybe_unused]] const uint64_t start = c.Offset();
+                auto& row = out.rows_.emplace_back();
+                if (!c.Enter() || !ReadHolder(c, row)) return false;
+                if (!c.AtEnd()) return canon::bin::Fail(r, c.Offset(), canon::bin::text::kRowLength, std::to_string(i));
+                row.id_ = std::string(h.StringKey(i));
+                row.retired_ = h.Retired(i);
+            }
+        }
+        if (out.rows_.size() != h.rows) return canon::bin::Fail(r, 20, canon::bin::text::kRowCount, std::to_string(h.rows));
+        out.order_.resize(h.rows);
+        for (uint32_t i = 0; i < h.rows; ++i) out.order_[i] = h.Order(i);
         return true;
+    }
+
+    static std::shared_ptr<const Holders> LoadHolders(const void* data, uint64_t size, const std::string& file, std::string& error) {
+        canon::bin::Expect want;
+        want.schema = kHoldersSchema;
+        want.kind = canon::bin::Kind::table;
+        want.keys = canon::bin::KeyForm::string;
+        canon::bin::Head h;
+        canon::bin::Refusal r;
+        const heads_guard_ guard;
+        heads_[1] = &h;
+        std::shared_ptr<Holders> out;
+        bool ok = canon::bin::ReadHead(data, size, want, h, r);
+        if (ok) {
+            out = std::make_shared<Holders>();
+            ok = OpenHolders(h, *out, r);
+        }
+        if (!ok) {
+            error = canon::bin::Render(r, file);
+            return nullptr;
+        }
+        return out;
     }
 };
 
@@ -230,16 +343,26 @@ std::optional<StyleId> StyleIdFromCode(int64_t code) {
     return kStyleIdMembers[i];
 }
 
+std::shared_ptr<const Styles> Styles::Open(const void* data, std::size_t size, std::string& error) {
+    return detail::DtAccess::LoadStyles(data, size, "styles.cbin", error);
+}
+
 std::shared_ptr<const Styles> Styles::Load(const std::string& path, std::string& error) {
-    auto out = std::make_shared<Styles>();
-    if (!detail::DtAccess::LoadStyles(path, *out, error)) return nullptr;
-    return out;
+    std::vector<unsigned char> bytes;
+    uint64_t size = 0;
+    if (!canon::bin::ReadFile(path, bytes, size, error)) return nullptr;
+    return detail::DtAccess::LoadStyles(bytes.data(), size, path, error);
+}
+
+std::shared_ptr<const Holders> Holders::Open(const void* data, std::size_t size, std::string& error) {
+    return detail::DtAccess::LoadHolders(data, size, "holders.cbin", error);
 }
 
 std::shared_ptr<const Holders> Holders::Load(const std::string& path, std::string& error) {
-    auto out = std::make_shared<Holders>();
-    if (!detail::DtAccess::LoadHolders(path, *out, error)) return nullptr;
-    return out;
+    std::vector<unsigned char> bytes;
+    uint64_t size = 0;
+    if (!canon::bin::ReadFile(path, bytes, size, error)) return nullptr;
+    return detail::DtAccess::LoadHolders(bytes.data(), size, path, error);
 }
 
 }  // namespace cd::dt

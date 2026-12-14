@@ -1,0 +1,13 @@
+%[3]s.resize(%[2]s);
+const uint64_t ba%[1]d = c.Offset();
+if (c.Left() < (%[2]s + 7) / 8) return canon::bin::Fail(c.Failure(), ba%[1]d, canon::bin::text::kTruncated);
+for (std::size_t i%[1]d = 0; i%[1]d < %[2]s; i%[1]d += 8) {
+    unsigned char bb%[1]d = 0;
+    if (!c.Bits(8, &bb%[1]d)) return false;
+    if (%[2]s - i%[1]d < 8 && (bb%[1]d >> (%[2]s - i%[1]d)) != 0) return canon::bin::Fail(c.Failure(), ba%[1]d, canon::bin::text::kBitSet);
+    for (std::size_t j%[1]d = 0; j%[1]d < 8 && i%[1]d + j%[1]d < %[2]s; ++j%[1]d) {
+        if (((bb%[1]d >> j%[1]d) & 1u) != 0) %[3]s[i%[1]d + j%[1]d].emplace(%[4]s);
+    }
+}
+for (std::size_t i%[1]d = 0; i%[1]d < %[2]s; ++i%[1]d) {
+    if (!%[3]s[i%[1]d]) continue;

@@ -59,9 +59,9 @@ var optReadRows = []optReadRow{
 	{"k<V>AllocPerByte is a plan name of a data emit", "kThings" + ir.CppAllocPerByte, "", "", "data", optReadE8005, false, false},
 	{"k<V>AllocPerByte is no name of a baked emit", "kThings" + ir.CppAllocPerByte, "", "", "baked", optReadClean, false, false},
 	{"order_ is a plan name of a data container", "order_", "", "", "data", optReadE8005, false, false},
-	{"rowOf_ is a plan name of a data coded table", "rowOf_", "", optReadStable, "data", optReadE8005, true, true},
-	{"rowOf_ is no name of a data table without a code (DECISIONS 619)", "rowOf_", "", "", "data", optReadClean, true, false},
-	{"rowOf_ is no name of a data keyed list", "rowOf_", "", "", "data", optReadClean, false, false},
+	{"rowOf_ is a plan name of a data coded table", ir.CppRowOfMember, "", optReadStable, "data", optReadE8005, true, true},
+	{"rowOf_ is no name of a data table without a code (DECISIONS 619)", ir.CppRowOfMember, "", "", "data", optReadClean, true, false},
+	{"rowOf_ is no name of a data keyed list", ir.CppRowOfMember, "", "", "data", optReadClean, false, false},
 	{"order_ is no name of a baked container", "order_", "", "", "baked", optReadClean, false, false},
 }
 
@@ -92,47 +92,18 @@ func TestOptionalAndReaderNames(t *testing.T) {
 	}
 }
 
-// optReadPending are the names the plan holds ahead of gen/cpp (CPP-BINREAD writes them): each scope's, from the plan's own methods. TestCppNamePlanMatchesGeneratedCpp drops one the generator does not write yet, and this goes with those units.
-func optReadPending(p *ir.Package, pl *ir.CppNamePlan) map[string][]string {
-	out := map[string][]string{}
-	var classes []any
-	for _, ty := range p.Types {
-		switch x := ty.(type) {
-		case *ir.Record:
-			classes = append(classes, x)
-		case *ir.Variant:
-			classes = append(classes, x)
-			for _, c := range x.Cases {
-				classes = append(classes, c)
-			}
-		}
-	}
-	for _, c := range classes {
-		out[pl.AccessName()] = append(out[pl.AccessName()], pl.ReadName(c))
-		out[optReadDetail] = append(out[optReadDetail], pl.ReadStateName(c), pl.MinRowName(c))
-	}
-	for _, v := range p.Values {
-		out[pl.AccessName()] = append(out[pl.AccessName()], pl.OpenName(v))
-		out[optReadDetail] = append(out[optReadDetail], pl.AllocPerByteName(v))
-		if rec, ok := v.Type.Named.(*ir.Record); ok {
-			out[pl.TypeName(rec)] = append(out[pl.TypeName(rec)], ir.CppOpen)
-		}
-		out[pl.ContainerName(v)] = append(out[pl.ContainerName(v)], ir.CppOpen, ir.CppOrderMember, ir.CppRowOfMember)
-	}
-	return out
-}
-
-// optReadWithoutPending is want less the readers' names the plan holds ahead of gen/cpp, kept where the generator writes one: optReadPending's names. The optional storage, which gen/cpp writes (CPP-OPTSTORE), is compared whole.
-func optReadWithoutPending(want, generated map[string]map[string]bool, p *ir.Package, pl *ir.CppNamePlan) map[string]map[string]bool {
+// optReadUnwritten is want less each <T>ReadState, and each of its members, gen/cpp does not write: the plan reserves one for every record and case a data emit reads, whose reader keeps a state for a bit area, for judgements, or once it is cut, which its width decides (CODEGEN.md §2.11, §7.6, §7.9). Every other name of the readers is compared whole.
+func optReadUnwritten(want, generated map[string]map[string]bool) map[string]map[string]bool {
 	out := maps.Clone(want)
-	for scope, names := range optReadPending(p, pl) { //canon:unordered each scope alone
+	for scope, names := range want { //canon:unordered each scope alone
 		var drop []string
-		for _, n := range names {
-			if !generated[scope][n] {
+		for n := range names { //canon:unordered a set
+			state := strings.HasSuffix(scope, ir.CppReadState) || scope == optReadDetail && strings.HasSuffix(n, ir.CppReadState)
+			if state && !generated[scope][n] {
 				drop = append(drop, n)
 			}
 		}
-		out[scope] = withoutNames(out[scope], drop)
+		out[scope] = withoutNames(names, drop)
 	}
 	return out
 }

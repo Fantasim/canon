@@ -1,8 +1,10 @@
 // probe reads each case named on the command line, `<kind>:<path>`, with the generated C++
 // readers and prints one `<reader> <verdict>` line each (TestRangeRoundTrip, CODEGEN.md §5.15):
 // a probe case with lib's Parse (the text), lib's Decode (the parsed value) and app's data loader
-// on the file's .data twin; an items or tags file with app's data loader.
+// on the file's .cbin twin; an items or tags file with app's data loader on its .cbin twin. A case with no
+// .cbin twin (no binary form: `load` or the encoder refuses it at build time) prints `cpp-data skip`.
 #include <fstream>
+#include <sys/stat.h>
 #include <iostream>
 #include <sstream>
 #include <string>
@@ -29,6 +31,23 @@ void Report(const char* reader, bool ok, const std::string& error) {
     std::cout << reader << " " << (ok ? std::string("ok") : "error " + flat) << "\n";
 }
 
+bool HasBin(const std::string& path) {
+    struct stat st;
+    return stat((path + ".cbin").c_str(), &st) == 0;
+}
+
+// ReportBin reports load(path + ".cbin") as cpp-data, or `cpp-data skip` where the case has no twin.
+template <typename Load>
+void ReportBin(const std::string& path, Load load) {
+    if (!HasBin(path)) {
+        std::cout << "cpp-data skip\n";
+        return;
+    }
+    std::string error;
+    bool ok = load(path + ".cbin", error);
+    Report("cpp-data", ok, error);
+}
+
 void Probe(const std::string& path) {
     std::string text = Slurp(path);
     std::string error;
@@ -37,7 +56,7 @@ void Probe(const std::string& path) {
     nlohmann::json doc = nlohmann::json::parse(text, nullptr, false);
     Report("cpp-decode", ::lib::Probe::Decode(doc, error).has_value(), error);
     error.clear();
-    Report("cpp-data", ::app::LoadProbe(path + ".data", error) != nullptr, error);
+    ReportBin(path, [](const std::string& f, std::string& e) { return ::app::LoadProbe(f, e) != nullptr; });
 }
 
 }  // namespace
@@ -54,9 +73,9 @@ int main(int argc, char** argv) {
         } else if (kind == "caps") {
             Report("cpp-file", ::lib::DecodeCapsFile(Slurp(path), error).has_value(), error);
         } else if (kind == "items") {
-            Report("cpp-data", ::app::Items::Load(path, error) != nullptr, error);
+            ReportBin(path, [](const std::string& f, std::string& e) { return ::app::Items::Load(f, e) != nullptr; });
         } else if (kind == "tags") {
-            Report("cpp-data", ::app::Tags::Load(path, error) != nullptr, error);
+            ReportBin(path, [](const std::string& f, std::string& e) { return ::app::Tags::Load(f, e) != nullptr; });
         }
     }
     return 0;

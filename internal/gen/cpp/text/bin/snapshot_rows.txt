@@ -1,0 +1,4 @@
+if (ok) {
+    file = p%[1]d;
+    ok = %[2]s(h%[1]d, snap->%[3]s, r);
+}

@@ -1,0 +1,1 @@
+    kw%[1]d.push_back(std::move(%[2]s));

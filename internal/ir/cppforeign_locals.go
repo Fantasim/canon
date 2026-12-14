@@ -46,12 +46,24 @@ var cppFixedConstructs = []struct {
 	{func(pl *CppNamePlan) bool { return pl.decodesClass(dependentClass) }, "dependent decoder"},
 	{(*CppNamePlan).decodesEntryID, "entry id"},
 	{func(pl *CppNamePlan) bool { return len(pl.BranchTables()) > 0 }, "branch lookup"},
-	{(*CppNamePlan).loadsRows, "data loader"},
-	{(*CppNamePlan).loadsCodedRows, "coded rows"},
+	{(*CppNamePlan).loadsFiles, "data loader"},
+	{(*CppNamePlan).looksUpHeads, "data heads"},
+	{(*CppNamePlan).readsBin, "data reader"},
+	{(*CppNamePlan).readsBinVariant, "data variant"},
+	{readsBinKind(types.List), "data list"},
+	{(*CppNamePlan).judgesRepeats, "data keys"},
+	{(*CppNamePlan).keepsWires, "data wires"},
+	{(*CppNamePlan).readsBinBits, "data bits"},
+	{(*CppNamePlan).readsBinMask, "data mask"},
+	{readsBinKind(types.Optional), "data optional"},
+	{(*CppNamePlan).readsBinID, "data id"},
+	{(*CppNamePlan).readsBinCode, "data code"},
+	{readsBinKind(types.LitUnion), "data union"},
+	{readsBinKind(types.TypeApp), "data arm"},
+	{(*CppNamePlan).readsBinCells, "data cells"},
+	{(*CppNamePlan).readsBinDomains, "data domains"},
 	{(*CppNamePlan).reloads, "snapshot"},
 	{(*CppNamePlan).resolves, "resolve"},
-	{(*CppNamePlan).checksForeignKeys, "reader check"},
-	{(*CppNamePlan).checksCells, "lookup cells"},
 	{(*CppNamePlan).buildsEntries, "entry hook"},
 	{func(pl *CppNamePlan) bool { return pl.baked() && len(hookSites(pl.p)) > 0 }, "make hook"},
 	{func(pl *CppNamePlan) bool { return pl.baked() && len(pl.values) > 0 }, "baked rows"},
@@ -128,14 +140,14 @@ func familyNamed(name string) nameFamily {
 	return nameFamily{prefix: prefix, first: first}
 }
 
-// decodes reports an emit writing a JSON decoder: of a class, a dependent type, or a reader of another package's class.
+// decodes reports a types emit writing a JSON decoder: of a class, a dependent type, or a reader of another package's class.
 func (pl *CppNamePlan) decodes() bool {
-	return !pl.baked() && (len(pl.classes()) > 0 || len(pl.foreign.Read) > 0 || pl.decodesClass(dependentClass))
+	return pl.e.Mode == ModeTypes && (len(pl.classes()) > 0 || len(pl.foreign.Read) > 0 || pl.decodesClass(dependentClass))
 }
 
 // decodesClass reports an emit decoding a type of this package, or reading one of another, that is accepts.
 func (pl *CppNamePlan) decodesClass(is func(any) bool) bool {
-	if pl.baked() {
+	if pl.e.Mode != ModeTypes {
 		return false
 	}
 	return slices.ContainsFunc(pl.p.Types, func(t Type) bool { return is(t) }) || slices.ContainsFunc(pl.foreign.Read, is)
@@ -202,36 +214,6 @@ func typesOf(read []any) []Type {
 // decodesEntryID reports a decoder reading a ref held as another package's table id enum.
 func (pl *CppNamePlan) decodesEntryID() bool {
 	return pl.decodesType(func(t TypeRef) bool { return pl.IDTable(t) != nil })
-}
-
-// loadsCodedRows reports a data loader reading a coded table's rows, each $id through the coded id (CODEGEN.md §5.3, DECISIONS 619).
-func (pl *CppNamePlan) loadsCodedRows() bool {
-	return pl.e.Mode == ModeData && slices.ContainsFunc(pl.values, func(v *Value) bool { return v.Type.Coded != nil })
-}
-
-// loadsRows reports a data loader reading a table's or a keyed list's rows.
-func (pl *CppNamePlan) loadsRows() bool {
-	return pl.e.Mode == ModeData && slices.ContainsFunc(pl.values, IsContainer)
-}
-
-// checksForeignKeys reports a data reader checking a key into another package's container.
-func (pl *CppNamePlan) checksForeignKeys() bool {
-	return pl.e.Mode == ModeData && len(pl.foreign.Read) > 0
-}
-
-// checksCells reports a Resolve or a data reader checking the keys a lookup's cells hold: a lookup fn of a decoded class whose result holds a ref.
-func (pl *CppNamePlan) checksCells() bool {
-	if !pl.resolves() && !pl.checksForeignKeys() {
-		return false
-	}
-	return slices.ContainsFunc(append(pl.classes(), readClasses(pl.foreign)...), func(c any) bool {
-		_, fns := classBody(c)
-		return slices.ContainsFunc(fns, func(fn *ExportFn) bool {
-			held := false
-			walkTypeRef(fn.Result, func(t TypeRef) { held = held || t.Kind == types.Ref })
-			return fn.Kind == FnLookup && held
-		})
-	})
 }
 
 // searchesEnums reports an emit writing a lower-bound search: an enum's or a variant's kind enum's helpers or a coded id's <Rec>IdFromWire, in every mode, or, baked, a public table's <Rec>IdFromWire, selected or not (idenums.go), or a selected container's Find.

@@ -1,11 +1,13 @@
-// Loads each argument, <kind>[:<locale>]=<path>, with the generated demo.shop and demo.nest
-// loaders: "shelves" a file through Shelves::Load, "reload" a directory through
-// ShopStore::Reload, "nested" a file through demo::nest::Holder::Load. A <locale> is set for the
-// load only and must use ',' for the decimal point (the loaders ignore the process locale:
-// log-2026-09-24 A1 C++ Float32). Prints one line per argument: the load error, or a canonical
-// dump of the loaded Int/Float/Float32 fields (every one, optionals included), so the Go and C++
-// loaders are compared on values, not only on refusals (log-2026-09-24 loader parity). The C++
-// twin of strict_main.go.
+// Reads each argument, <kind>[:<locale>]=<path>, with the generated C++ types-mode decoders of
+// demo.shop and demo.nest (CODEGEN.md §5.13), each a record holding a data file's rows or value,
+// through Parse, which reads the text with canon::json::ParseTextFile: "shelves" a file as a
+// ShelfRows, "reload" a directory's items.json as an ItemRows then its config.json as a
+// ConfigDoc, "nested" a file as a demo::nest::HolderDoc. A <locale> is set for the read only and
+// must use ',' for the decimal point (the decoders ignore the process locale: log-2026-09-24 A1
+// C++ Float32). Prints one line per argument: the first decoder error, or a canonical dump of
+// the decoded Int/Float/Float32 fields (every one, optionals included), so the Go and C++
+// decoders are compared on values, not only on refusals (log-2026-09-24 loader parity,
+// ADR-0028 §6). The C++ twin of strict_main.go.
 #include "nest.gen.h"
 #include "shop.gen.h"
 
@@ -14,6 +16,8 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <fstream>
+#include <iterator>
 #include <optional>
 #include <string>
 
@@ -40,7 +44,7 @@ std::string Bits(float f) {
     return buf;
 }
 
-std::string DumpShelves(const demo::shop::Shelves& rows) {
+std::string DumpShelves(const canon::KeyedList<std::string, demo::shop::Shelf>& rows) {
     std::string out;
     for (size_t i = 0; i < rows.Len(); ++i) {
         const demo::shop::Shelf& r = rows.At(i);
@@ -51,12 +55,13 @@ std::string DumpShelves(const demo::shop::Shelves& rows) {
     return out;
 }
 
-std::string DumpItems(const demo::shop::Items& rows) {
+// Every row, label:code=,…: a list element has no id.
+std::string DumpItems(const std::vector<demo::shop::Item>& rows) {
     std::string out;
-    for (size_t i = 0; i < rows.Len(); ++i) {
-        const demo::shop::Item& r = rows.At(i);
+    for (size_t i = 0; i < rows.size(); ++i) {
+        const demo::shop::Item& r = rows[i];
         if (i > 0) out += ' ';
-        out += r.GetId() + ":code=" + std::to_string(r.GetCode()) + ",price=" + SignedFloat(r.GetPrice(), 17) +
+        out += r.GetLabel() + ":code=" + std::to_string(r.GetCode()) + ",price=" + SignedFloat(r.GetPrice(), 17) +
                ",weight=" + SignedFloat(r.GetWeight(), 9) + ",bonus=" + OptInt(r.GetBonus()) +
                ",legacyMax=" + std::to_string(r.GetLegacyMax());
     }
@@ -76,7 +81,7 @@ std::string DumpDrawers(const canon::KeyedList<std::string, demo::nest::Drawer>&
     return out;
 }
 
-// Every Float32 of demo.nest's Holder, as Bits: f32s, "a.b", path a.b, shape's circle r, $scale.
+// Every Float32 of demo.nest's Holder, as Bits: f32s, "a.b", path a.b, shape's circle r.
 std::string DumpHolder(const demo::nest::Holder& h) {
     std::string out = "f32s=";
     for (size_t i = 0; i < h.GetF32S().size(); ++i) {
@@ -89,30 +94,45 @@ std::string DumpHolder(const demo::nest::Holder& h) {
     else out += "none";
     out += " fav=" + h.GetFavKey();
     return out + " a.b=" + Bits(h.GetDotted()) + " a/b=" + Bits(h.GetDeep()) +
-           " shape.r=" + (circle != nullptr ? Bits(circle->GetR()) : std::string("none")) +
-           " $scale=" + Bits(h.Scale(demo::nest::Size::small)) + "," + Bits(h.Scale(demo::nest::Size::medium));
+           " shape.r=" + (circle != nullptr ? Bits(circle->GetR()) : std::string("none"));
 }
 
-// Loads `path` as `kind`, then puts the "C" locale back before dumping: the dump or the error.
-std::string Load(const std::string& kind, const std::string& path) {
-    std::string error, out;
-    if (kind == "shelves") {
-        const auto s = demo::shop::Shelves::Load(path, error);
-        std::setlocale(LC_ALL, "C");
-        if (s) out = DumpShelves(*s);
-    } else if (kind == "reload") {
-        const bool ok = demo::shop::ShopStore::Reload(path, error);
-        std::setlocale(LC_ALL, "C");
-        if (ok) {
-            const demo::shop::ShopSnapshot& snap = *demo::shop::ShopStore::Current();
-            out = DumpItems(snap.GetItems()) + " " + DumpConfig(snap.GetConfig());
-        }
-    } else {
-        const auto h = demo::nest::Holder::Load(path, error);
-        std::setlocale(LC_ALL, "C");
-        if (h) out = DumpHolder(*h);
+// The bytes of the file at path; false when it cannot be read.
+bool ReadText(const std::string& path, std::string& text) {
+    std::ifstream in(path, std::ios::binary);
+    if (!in) return false;
+    text.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+    return true;
+}
+
+// T::Parse of the file at path; none, with error set, when it fails.
+template <class T>
+std::optional<T> Decode(const std::string& path, std::string& error) {
+    std::string text;
+    if (!ReadText(path, text)) {
+        error = "cannot read " + path;
+        return std::nullopt;
     }
-    return error.empty() ? out : error;
+    return T::Parse(text, error);
+}
+
+// Decodes `path` as `kind`, then puts the "C" locale back before dumping: the dump or the error.
+std::string Load(const std::string& kind, const std::string& path) {
+    std::string error;
+    if (kind == "shelves") {
+        const auto s = Decode<demo::shop::ShelfRows>(path, error);
+        std::setlocale(LC_ALL, "C");
+        return s ? DumpShelves(s->GetRows()) : error;
+    }
+    if (kind == "reload") {
+        const auto items = Decode<demo::shop::ItemRows>(path + "/items.json", error);
+        const auto config = items ? Decode<demo::shop::ConfigDoc>(path + "/config.json", error) : std::nullopt;
+        std::setlocale(LC_ALL, "C");
+        return config ? DumpItems(items->GetRows()) + " " + DumpConfig(config->GetValue()) : error;
+    }
+    const auto h = Decode<demo::nest::HolderDoc>(path, error);
+    std::setlocale(LC_ALL, "C");
+    return h ? DumpHolder(h->GetValue()) : error;
 }
 
 }  // namespace

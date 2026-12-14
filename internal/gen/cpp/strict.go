@@ -88,26 +88,6 @@ func nextSegments(fields []*ir.Field, prefix []string) []string {
 	return keys
 }
 
-// inlineFolds refuses an inline variant a key of which equals one of its parent's other keys but
-// for ASCII letter case: its case decoder reads the parent's object, and would take that key for
-// a misspelling of its own.
-func (g *gen) inlineFolds(c class) {
-	if g.types() { // no key is checked (wireKeys), so none folds onto another
-		return
-	}
-	fields, _ := c.shape()
-	all := g.objectKeys(c)
-	for _, f := range fields {
-		if !f.Inline {
-			continue
-		}
-		if ir.FoldsOnto(g.fieldKeys(f), all) {
-			g.malformed(inlineFoldKeys, c.canonName()+qnameSep+f.Name) // E8019 InlineFoldedKey
-			return
-		}
-	}
-}
-
 // cellPaths are a lookup's cells as a load error names them, `$<fn>.<key>...`, in row-major order (WIRE.md §5.11).
 func cellPaths(fn string, doms []domain) []string {
 	paths := []string{dollar + fn}

@@ -132,7 +132,7 @@ func rangeItems() *ir.Package {
 		{Name: "rank", Kind: ir.FnLookup, Result: within(tInt, bound(1, 6)), Params: []*ir.Param{{Name: "t", Type: ir.TypeRef{Kind: types.Enum, Named: tone}}}},
 	}
 	elem := ir.TypeRef{Kind: types.Record, Named: item}
-	items := &ir.Value{Name: "items", Schema: "demo.items.Item@1", Type: within(
+	items := &ir.Value{Name: "items", Schema: "demo.items.Item@00000001", Type: within(
 		ir.TypeRef{Kind: types.List, Elem: &elem, KeyedBy: &ir.KeyField{Name: "name", WirePath: []string{"name"}}}, upTo(2))}
 	emit := &ir.Emit{Target: ir.TargetCpp, Out: "out/", Dir: "demo/items/out", Mode: ir.ModeData, Namespace: "demo::items"}
 	return &ir.Package{Name: "demo.items", Dir: "demo/items", Types: []ir.Type{tone, item}, Values: []*ir.Value{items}, Emits: []*ir.Emit{emit}}

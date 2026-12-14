@@ -1,0 +1,8 @@
+const uint64_t at%[1]d = c.Offset();
+std::size_t q%[1]d = 0;
+if (!c.Ordinal(%[2]d, canon::bin::text::kSelector, %[3]s, q%[1]d)) return false;
+static constexpr std::string_view w%[1]d[] = {%[4]s};
+if (q%[1]d > 0) {
+    %[5]s = std::string(w%[1]d[q%[1]d - 1]);
+} else {
+    %[6]s y%[1]d%[7]s;

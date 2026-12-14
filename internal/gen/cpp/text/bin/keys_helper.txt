@@ -1,0 +1,13 @@
+template <class K>
+bool KeysDistinct(const std::vector<K>& keys, const std::vector<uint64_t>& starts, canon::bin::Refusal& r) {
+    std::vector<uint32_t> idx(keys.size());
+    for (uint32_t i = 0; i < idx.size(); ++i) idx[i] = i;
+    std::stable_sort(idx.begin(), idx.end(), [&keys](uint32_t a, uint32_t b) { return keys[a] < keys[b]; });
+    std::size_t first = keys.size();
+    for (std::size_t i = 1; i < idx.size(); ++i) {
+        if (!(keys[idx[i - 1]] < keys[idx[i]]) && idx[i] < first) first = idx[i];
+    }
+    if (first == keys.size()) return !r.Failed();
+    r = canon::bin::Refusal{};
+    return canon::bin::Fail(r, starts[first], canon::bin::text::kKeyRepeat);
+}

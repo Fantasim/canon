@@ -7,6 +7,9 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	cppruntime "github.com/fantasim/canonlang/internal/gen/cpp/runtime"
+	"github.com/fantasim/canonlang/internal/ir"
 )
 
 const (
@@ -25,9 +28,7 @@ const (
 	f32Up  = "+1.00000012"
 	f32Max = "+3.40282347e+38"
 	// fitsFloat32 is the refusal of sword's weight.
-	fitsFloat32 = "rows[0].weight: expected a number that fits Float32"
-	// noToken is the internal error of a midpoint read with no token on record.
-	noToken = "internal error: no token on record for a Float32 rounding midpoint"
+	fitsFloat32 = "$.rows[0].weight: expected a number that fits Float32"
 	// unsettled is what a Decoder with no token table, a types-mode one, tells a midpoint (CODEGEN.md §5.13).
 	unsettled = "expected a Float32: the number lies halfway between two Float32 values"
 	// sixtyDigitZeros pads midpoint1 (25 digits) to a 60-digit token with a final 1.
@@ -42,7 +43,7 @@ const (
 
 // swordDump is strict_main's dump of the good items.json and config.json, sword's weight read as weight.
 func swordDump(weight string) string {
-	return "sword:code=300,price=+12.5,weight=" + weight + ",bonus=none,legacyMax=9 " + goodAnvilAir + " " + goodConfig
+	return "Sword:code=300,price=+12.5,weight=" + weight + ",bonus=none,legacyMax=9 " + goodAnvilAir + " " + goodConfig
 }
 
 // weightCase writes tok as sword's weight: the load dumps weight, or fails with want when want is set.
@@ -82,10 +83,9 @@ func float32Cases() []strictCase {
 func nestFloat32Cases(rule string) []strictCase {
 	const fits = ": expected a number that fits Float32"
 	return []strictCase{
-		{"nestf32list", rule + " (list element)", nestValueFile, nestMaxOld, "3.4028235677973367e38]", "value.f32s[3]" + fits, "", nestFile},
-		{"nestf32dotted", rule + " (dotted wire name)", nestValueFile, `"a.b": ` + aboveMidpoint1, `"a.b": 1e39`, "value.a.b" + fits, "", nestFile},
-		{"nestf32case", rule + " (variant case field)", nestValueFile, `"r": ` + circleR, `"r": -1e39`, "value.shape.r" + fits, "", nestFile},
-		{"nestf32cell", rule + " ($fn cell)", nestValueFile, `"small": ` + subnormalAbove, `"small": 1e39`, "value.$scale.small" + fits, "", nestFile},
+		{"nestf32list", rule + " (list element)", nestValueFile, nestMaxOld, "3.4028235677973367e38]", "$.value.f32s[3]" + fits, "", nestFile},
+		{"nestf32dotted", rule + " (dotted wire name)", nestValueFile, `"a.b": ` + aboveMidpoint1, `"a.b": 1e39`, "$.value.a.b" + fits, "", nestFile},
+		{"nestf32case", rule + " (variant case field)", nestValueFile, `"r": ` + circleR, `"r": -1e39`, "$.value.shape.r" + fits, "", nestFile},
 	}
 }
 
@@ -117,15 +117,19 @@ func buildCommaLocale(t *testing.T) (string, error) {
 	return dir, nil
 }
 
-// log-2026-09-24 A1 C++ Float32: a midpoint read with no token on record fails loudly; a Decoder with no table at all (types mode) refuses the number; a Decoder takes no temporary token table.
+// log-2026-09-24 A1 C++ Float32, CODEGEN.md §5.13: a Decoder with no token table (types mode) refuses a midpoint; a Decoder takes no temporary token table. The data loader's token cases went with it (ADR-0028 §6.13: a binary file holds a Float32's bits, no token).
 func TestFloat32MidpointWithoutToken(t *testing.T) {
 	t.Parallel()
 	if testing.Short() {
 		t.Skip("compiles generated C++")
 	}
 	dir := t.TempDir()
-	writeTree(t, dir, generate(t, nestPackage()), "f32_main.cpp")
-	want := "3f800001\ng.json: value.w: " + unsettled + "\nf.json: value.w: " + noToken + "\n"
+	runtime := []ir.File{
+		{Path: "canon_runtime.h", Content: []byte(cppruntime.Header)},
+		{Path: "canon_runtime_json.h", Content: []byte(cppruntime.JSON)},
+	}
+	writeTree(t, dir, runtime, "f32_main.cpp")
+	want := "g.json: value.w: " + unsettled + "\n"
 	for _, out := range buildAndRun(t, dir, []string{"main.cpp"}) {
 		if out != want {
 			t.Errorf("got\n%swant\n%s", out, want)

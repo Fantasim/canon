@@ -1,0 +1,1 @@
+%[1]s.keys = canon::bin::KeyForm::integer; %[1]s.keyMin = %[2]s; %[1]s.keyMax = %[3]s;

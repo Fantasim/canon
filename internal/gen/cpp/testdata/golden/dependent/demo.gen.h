@@ -2,6 +2,7 @@
 #pragma once
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <optional>
@@ -11,13 +12,11 @@
 #include <variant>
 #include <vector>
 
-#include <nlohmann/json_fwd.hpp>
-
 #include "canon_runtime.h"
 
 namespace demo {
 
-/// Fingerprint of the schema of event.json (types, wire names, units), not of
+/// Fingerprint of the schema of event.cbin (types, wire names, units), not of
 /// its values. The loader refuses a file built from another schema.
 inline constexpr std::string_view kEventSchema = "demo.Event@00000001";
 
@@ -34,7 +33,6 @@ std::string_view ToWire(Kind v);
 bool IsRetired(Kind v);
 std::optional<Kind> KindFromWire(std::string_view wire);
 
-/// nlohmann/json would write the position: write ToWire(v), read KindFromWire(s).
 template <typename J> void to_json(J&, Kind) = delete;
 template <typename J> void from_json(const J&, Kind&) = delete;
 
@@ -54,7 +52,6 @@ std::string_view ToWire(Kind3 v);
 bool IsRetired(Kind3 v);
 std::optional<Kind3> Kind3FromWire(std::string_view wire);
 
-/// nlohmann/json would write the position: write ToWire(v), read Kind3FromWire(s).
 template <typename J> void to_json(J&, Kind3) = delete;
 template <typename J> void from_json(const J&, Kind3&) = delete;
 
@@ -63,7 +60,6 @@ enum class PayloadBranch : uint8_t {
     true_,
 };
 
-/// nlohmann/json would write the position: store the discriminant.
 template <typename J> void to_json(J&, PayloadBranch) = delete;
 template <typename J> void from_json(const J&, PayloadBranch&) = delete;
 
@@ -73,7 +69,6 @@ enum class MultiBranch : uint8_t {
     c,
 };
 
-/// nlohmann/json would write the position: store the discriminant.
 template <typename J> void to_json(J&, MultiBranch) = delete;
 template <typename J> void from_json(const J&, MultiBranch&) = delete;
 
@@ -82,7 +77,6 @@ enum class DepthBranch : uint8_t {
     b,
 };
 
-/// nlohmann/json would write the position: store the discriminant.
 template <typename J> void to_json(J&, DepthBranch) = delete;
 template <typename J> void from_json(const J&, DepthBranch&) = delete;
 
@@ -95,11 +89,6 @@ class Event;
 namespace detail {
 struct DemoAccess;
 struct DemoMake;
-bool DecodePayload(const nlohmann::json& v, std::string_view key, bool disc, canon::json::Decoder& dec, ::demo::Payload& out);
-bool DecodeMulti(const nlohmann::json& v, std::string_view key, ::demo::Kind3 disc, canon::json::Decoder& dec, ::demo::Multi& out);
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, EventType& out);
-bool DecodeDepth(const nlohmann::json& v, std::string_view key, ::demo::Kind3 disc, canon::json::Decoder& dec, ::demo::Depth& out);
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Event& out);
 }  // namespace detail
 
 /// What an event carries.
@@ -112,7 +101,6 @@ public:
 private:
     friend struct detail::DemoAccess;
     friend struct detail::DemoMake;
-    friend bool detail::DecodePayload(const nlohmann::json&, std::string_view, bool, canon::json::Decoder&, ::demo::Payload&);
 
     std::variant<std::string, Kind> value_;
 };
@@ -128,7 +116,6 @@ public:
 private:
     friend struct detail::DemoAccess;
     friend struct detail::DemoMake;
-    friend bool detail::DecodeMulti(const nlohmann::json&, std::string_view, ::demo::Kind3, canon::json::Decoder&, ::demo::Multi&);
 
     std::variant<std::string, std::string, int32_t> value_;
     int64_t defineValue_ = 0;
@@ -141,7 +128,6 @@ public:
 private:
     friend struct detail::DemoAccess;
     friend struct detail::DemoMake;
-    friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, EventType&);
 
     Kind3 param_{};
 };
@@ -155,7 +141,6 @@ public:
 private:
     friend struct detail::DemoAccess;
     friend struct detail::DemoMake;
-    friend bool detail::DecodeDepth(const nlohmann::json&, std::string_view, ::demo::Kind3, canon::json::Decoder&, ::demo::Depth&);
 
     std::variant<bool, double> value_;
 };
@@ -163,6 +148,7 @@ private:
 class Event {
 public:
     static std::shared_ptr<const Event> Load(const std::string& path, std::string& error);
+    static std::shared_ptr<const Event> Open(const void* data, std::size_t size, std::string& error);
     bool GetActive() const { return active_; }
     const Payload& GetPayload() const { return payload_; }
     Kind3 GetKind3() const { return kind3_; }
@@ -174,7 +160,6 @@ public:
 private:
     friend struct detail::DemoAccess;
     friend struct detail::DemoMake;
-    friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Event&);
 
     class opt_t {
     public:
@@ -256,6 +241,10 @@ struct DemoMake {
         return out;
     }
 };
+}  // namespace detail
+
+namespace detail {
+inline constexpr std::size_t kEventAllocPerByte = (std::max)({sizeof(Event), sizeof(Payload)});
 }  // namespace detail
 
 }  // namespace demo

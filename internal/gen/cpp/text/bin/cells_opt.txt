@@ -1,0 +1,5 @@
+std::vector<unsigned char> b%[1]d((%[2]d + 7) / 8);
+if (!c.Bits(%[2]d, b%[1]d.data())) return false;
+for (std::size_t i%[1]d = 0; i%[1]d < %[2]d; ++i%[1]d) {
+    if (!canon::bin::Bit(b%[1]d.data(), i%[1]d)) continue;
+    %[3]s[%[5]s].emplace(%[4]s);

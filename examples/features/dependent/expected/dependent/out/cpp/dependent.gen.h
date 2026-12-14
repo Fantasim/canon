@@ -12,13 +12,11 @@
 #include <variant>
 #include <vector>
 
-#include <nlohmann/json_fwd.hpp>
-
 #include "canon_runtime.h"
 
 namespace features::dependent {
 
-/// Fingerprint of the schema of objectives.json (types, wire names, units), not of
+/// Fingerprint of the schema of objectives.cbin (types, wire names, units), not of
 /// its values. The loader refuses a file built from another schema.
 inline constexpr std::string_view kObjectivesSchema = "features.dependent.Objective@f9f99655";
 
@@ -38,7 +36,6 @@ std::string_view ToWire(Goal v);
 bool IsRetired(Goal v);
 std::optional<Goal> GoalFromWire(std::string_view wire);
 
-/// nlohmann/json would write the position: write ToWire(v), read GoalFromWire(s).
 template <typename J> void to_json(J&, Goal) = delete;
 template <typename J> void from_json(const J&, Goal&) = delete;
 
@@ -48,7 +45,6 @@ enum class TargetBranch : uint8_t {
     reach_level,
 };
 
-/// nlohmann/json would write the position: store the discriminant.
 template <typename J> void to_json(J&, TargetBranch) = delete;
 template <typename J> void from_json(const J&, TargetBranch&) = delete;
 
@@ -57,7 +53,6 @@ enum class RewardBranch : uint8_t {
     true_,
 };
 
-/// nlohmann/json would write the position: store the discriminant.
 template <typename J> void to_json(J&, RewardBranch) = delete;
 template <typename J> void from_json(const J&, RewardBranch&) = delete;
 
@@ -70,10 +65,6 @@ class Objectives;
 namespace detail {
 struct DependentAccess;
 struct DependentMake;
-bool DecodeTarget(const nlohmann::json& v, std::string_view key, ::features::dependent::Goal disc, canon::json::Decoder& dec, ::features::dependent::Target& out);
-bool DecodeReward(const nlohmann::json& v, std::string_view key, bool disc, canon::json::Decoder& dec, ::features::dependent::Reward& out);
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Place& out);
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Objective& out);
 }  // namespace detail
 
 /// What an objective aims at, by goal: a monster, a number of items, a level. Visiting a
@@ -88,7 +79,6 @@ public:
 private:
     friend struct detail::DependentAccess;
     friend struct detail::DependentMake;
-    friend bool detail::DecodeTarget(const nlohmann::json&, std::string_view, ::features::dependent::Goal, canon::json::Decoder&, ::features::dependent::Target&);
 
     std::variant<std::string, int64_t, int64_t> value_;
 };
@@ -103,7 +93,6 @@ public:
 private:
     friend struct detail::DependentAccess;
     friend struct detail::DependentMake;
-    friend bool detail::DecodeReward(const nlohmann::json&, std::string_view, bool, canon::json::Decoder&, ::features::dependent::Reward&);
 
     std::variant<int64_t, std::string> value_;
 };
@@ -117,7 +106,6 @@ public:
 private:
     friend struct detail::DependentAccess;
     friend struct detail::DependentMake;
-    friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Place&);
 
     bool items_ = false;
 };
@@ -143,7 +131,6 @@ public:
 private:
     friend struct detail::DependentAccess;
     friend struct detail::DependentMake;
-    friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Objective&);
 
     class opt_t {
     public:
@@ -232,16 +219,26 @@ public:
     Objectives& operator=(Objectives&&) = default;
 
     static std::shared_ptr<const Objectives> Load(const std::string& path, std::string& error);
-    size_t Len() const { return rows_.All().size(); }
-    const Objective& At(size_t i) const { return rows_.At(i); }
-    const std::vector<Objective>& All() const { return rows_.All(); }
+    static std::shared_ptr<const Objectives> Open(const void* data, std::size_t size, std::string& error);
+    size_t Len() const { return rows_.size(); }
+    const Objective& At(size_t i) const { return rows_[i]; }
+    const std::vector<Objective>& All() const { return rows_; }
     /// Binary search by id. Never allocates; nullptr when absent.
-    const Objective* Find(std::string_view id) const { return rows_.Find(id); }
+    const Objective* Find(std::string_view id) const {
+        const auto it = std::lower_bound(order_.begin(), order_.end(), id, [this](uint32_t i, std::string_view k) { return std::string_view(rows_[i].GetId()) < std::string_view(k); });
+        return it != order_.end() && !(std::string_view(id) < std::string_view(rows_[*it].GetId())) ? &rows_[*it] : nullptr;
+    }
 
 private:
     friend struct detail::DependentAccess;
 
-    canon::KeyedList<std::string, Objective> rows_;
+    std::vector<Objective> rows_;
+    std::vector<uint32_t> order_;
 };
+
+namespace detail {
+inline constexpr std::size_t kObjectiveMinRow = 6;
+inline constexpr std::size_t kObjectivesAllocPerByte = (std::max)({sizeof(Objective) + 16, sizeof(Reward)});
+}  // namespace detail
 
 }  // namespace features::dependent

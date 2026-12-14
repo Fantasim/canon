@@ -1,0 +1,4 @@
+std::shared_ptr<const %[1]s> %[2]s(const void* data, std::size_t size, std::string& error) {
+    return detail::%[3]s::%[4]s(data, size, %[5]s, error);
+}
+

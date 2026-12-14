@@ -13,620 +13,932 @@
 #include <variant>
 #include <vector>
 
-#include "canon_runtime_json.h"
+#include "canon_runtime_bin.h"
 
 namespace demo::shop {
 
 namespace detail {
 
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Point& out) {
-    if (!canon::json::detail::Keys(v, dec, {"x", "y"})) return false;
-    if (const nlohmann::json* x1 = dec.Required(v, "x")) {
-        int64_t n = 0;
-        if (dec.AsIntIn((*x1), "x", -32768, 32767, n)) out.x_ = static_cast<int16_t>(n);
-    }
-    if (const nlohmann::json* x1 = dec.Required(v, "y")) {
-        int64_t n = 0;
-        if (dec.AsIntIn((*x1), "y", -32768, 32767, n)) out.y_ = static_cast<int16_t>(n);
-    }
-    return dec.Ok();
-}
+struct ItemReadState {
+    uint64_t area = 0;
+    unsigned char ba[1] = {};
+};
 
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Reward& out) {
-    if (!canon::json::detail::Keys(v, dec, {"type"})) return false;
-    std::string tag;
-    if (!dec.String(v, "type", tag)) return false;
-    if (tag == "item") {
-        Decode(v, dec, out.value_.emplace<0>());
-    } else if (tag == "gold") {
-        Decode(v, dec, out.value_.emplace<1>());
-    } else if (tag == "none") {
-        out.value_.emplace<2>();
-    } else {
-        dec.Fail("type", "unknown case " + tag);
-    }
-    return dec.Ok();
-}
+struct ShelfReadState {
+    uint64_t area = 0;
+    unsigned char ba[1] = {};
+};
 
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, RewardItem& out) {
-    if (!canon::json::detail::Keys(v, dec, {"count", "itemId", "type"})) return false;
-    dec.String(v, "itemId", out.itemId_);
-    if (const nlohmann::json* x1 = dec.Required(v, "count")) {
-        int64_t n = 0;
-        if (dec.AsIntIn((*x1), "count", -2147483648, 2147483647, n)) out.count_ = static_cast<int32_t>(n);
-    }
-    return dec.Ok();
-}
+struct NodeReadState {
+    uint64_t area = 0;
+    unsigned char ba[1] = {};
+};
 
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Coins& out) {
-    if (!canon::json::detail::Keys(v, dec, {"amount", "type"})) return false;
-    if (const nlohmann::json* x1 = dec.Required(v, "amount")) {
-        int64_t n = 0;
-        if (dec.AsIntIn((*x1), "amount", 0, canon::kIntMax, n)) out.amount_ = static_cast<uint64_t>(n);
-    }
-    return dec.Ok();
-}
+struct ConfigReadState {
+    uint64_t area = 0;
+    unsigned char ba[1] = {};
+};
 
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Item& out) {
-    if (!canon::json::detail::Keys(v, dec, {"$best", "$heavy", "$id", "$kin", "$labelIn", "$nick", "$pairFor", "$rank", "$related", "$retired", "bonus", "code", "delaySec", "element", "isTradable", "label", "legacy", "note", "origin", "path", "price", "reward", "shelf", "tags", "tone", "weight"})) return false;
-    if (const nlohmann::json* x1 = dec.Required(v, "code")) {
-        int64_t n = 0;
-        if (dec.AsIntIn((*x1), "code", 0, 65535, n)) out.code_ = static_cast<uint16_t>(n);
-    }
-    dec.String(v, "label", out.label_);
-    dec.Float(v, "price", out.price_);
-    if (const nlohmann::json* x1 = dec.Required(v, "weight")) {
-        dec.AsFloat32((*x1), "weight", out.weight_);
-    }
-    if (const nlohmann::json* x1 = dec.Required(v, "isTradable")) {
-        int64_t n = 0;
-        if (dec.AsIntIn((*x1), "isTradable", 0, 1, n)) out.tradable_ = n == 1;
-    }
-    dec.Enum(v, "tone", &ToneFromWire, out.tone_);
-    dec.Enum(v, "element", &ElementFromCode, out.element_);
-    dec.Duration(v, "delaySec", 1000, out.delay_);
-    std::optional<std::string> note_;
-    if (const nlohmann::json* x1 = dec.Optional(v, "note"); x1 != nullptr && !(x1->is_string() && x1->get_ref<const std::string&>() == "")) {
-        auto& o1 = note_.emplace();
-        dec.AsString((*x1), "note", o1);
-    }
-    out.opt.set_note(std::move(note_));
-    std::optional<int64_t> bonus_;
-    if (const nlohmann::json* x1 = dec.Optional(v, "bonus")) {
-        auto& o1 = bonus_.emplace();
-        dec.AsInt((*x1), "bonus", o1);
-    }
-    out.opt.set_bonus(std::move(bonus_));
-    std::optional<::demo::shop::Point> origin_;
-    if (const nlohmann::json* x1 = dec.Optional(v, "origin")) {
-        auto& o1 = origin_.emplace();
-        dec.Push("origin");
-        Decode((*x1), dec, o1);
-        dec.Pop();
-    }
-    out.opt.set_origin(std::move(origin_));
-    if (const nlohmann::json* x1 = dec.Required(v, "tags")) {
-        if (!(*x1).is_array()) {
-            dec.Fail("tags", "expected an array");
+namespace {
+template <class K, class Key>
+bool KeyAt(const canon::bin::Head& h, K key, Key k) {
+    uint32_t lo = 0;
+    uint32_t hi = h.rows;
+    while (lo < hi) {
+        const uint32_t mid = lo + (hi - lo) / 2;
+        if (key(h, h.Order(mid)) < k) {
+            lo = mid + 1;
         } else {
-            for (size_t i2 = 0; i2 < (*x1).size(); ++i2) {
-                if ((*x1)[i2].is_null()) return dec.Fail("tags[" + std::to_string(i2) + "]", "null"), false;
-                std::string e2;
-                dec.AsString((*x1)[i2], "tags[" + std::to_string(i2) + "]", e2);
-                out.tags_.push_back(std::move(e2));
-            }
+            hi = mid;
         }
     }
-    if (const nlohmann::json* x1 = dec.Required(v, "path")) {
-        if (!(*x1).is_array()) {
-            dec.Fail("path", "expected an array");
-        } else {
-            for (size_t i2 = 0; i2 < (*x1).size(); ++i2) {
-                Point e2;
-                dec.Push("path[" + std::to_string(i2) + "]");
-                Decode((*x1)[i2], dec, e2);
-                dec.Pop();
-                out.path_.push_back(std::move(e2));
-            }
-        }
-    }
-    if (const nlohmann::json* x1 = dec.Required(v, "reward")) {
-        dec.Push("reward");
-        Decode((*x1), dec, out.reward_);
-        dec.Pop();
-    }
-    std::optional<std::string> shelf_;
-    if (const nlohmann::json* x1 = dec.Optional(v, "shelf")) {
-        auto& o1 = shelf_.emplace();
-        dec.AsString((*x1), "shelf", o1);
-    }
-    out.opt.set_shelf(std::move(shelf_));
-    if (const nlohmann::json* p0 = canon::json::detail::Step(v, dec, "legacy")) {
-        dec.Push("legacy");
-        canon::json::detail::Keys((*p0), dec, {"max"});
-        dec.Int((*p0), "max", out.legacyMax_);
-        dec.Pop();
-    } else {
-        dec.Fail("legacy.max", "missing");
-    }
-    dec.Bool(v, "$heavy", out.heavy_);
-    std::optional<std::string> nick_;
-    if (const nlohmann::json* x1 = dec.Optional(v, "$nick")) {
-        auto& o1 = nick_.emplace();
-        dec.AsString((*x1), "$nick", o1);
-    }
-    out.opt.set_nick(std::move(nick_));
-    if (const nlohmann::json* f0 = dec.Object(v, "$rank")) {
-        dec.Push("$rank");
-        constexpr const char* w0[] = {"warning", "info", "series-1", "legacy"};
-        constexpr const char* w1[] = {"false", "true"};
-        canon::json::detail::Keys((*f0), dec, {"info", "legacy", "series-1", "warning"});
-        for (size_t a0 = 0; a0 < 4; ++a0) {
-            if (const nlohmann::json* f1 = dec.Object((*f0), w0[a0])) {
-                dec.Push(w0[a0]);
-                canon::json::detail::Keys((*f1), dec, {"false", "true"});
-                for (size_t a1 = 0; a1 < 2; ++a1) {
-                    if (const nlohmann::json* x5 = canon::json::detail::Cell((*f1), dec, w1[a1], false)) {
-                        dec.AsInt((*x5), w1[a1], out.rank_[a0 * 2 + a1]);
-                    }
-                }
-                dec.Pop();
-            }
-        }
-        dec.Pop();
-    }
-    if (const nlohmann::json* f0 = dec.Object(v, "$labelIn")) {
-        dec.Push("$labelIn");
-        constexpr const char* w0[] = {"1", "300"};
-        canon::json::detail::Keys((*f0), dec, {"1", "300"});
-        for (size_t a0 = 0; a0 < 2; ++a0) {
-            if (const nlohmann::json* x3 = canon::json::detail::Cell((*f0), dec, w0[a0], true)) {
-                auto& o3 = out.labelIn_[a0].emplace();
-                dec.AsString((*x3), w0[a0], o3);
-            }
-        }
-        dec.Pop();
-    }
-    if (const nlohmann::json* x1 = dec.Required(v, "$best")) {
-        dec.AsString((*x1), "$best", out.best_);
-    }
-    std::optional<std::vector<std::string>> related_;
-    if (const nlohmann::json* x1 = dec.Optional(v, "$related")) {
-        auto& o1 = related_.emplace();
-        if (!(*x1).is_array()) {
-            dec.Fail("$related", "expected an array");
-        } else {
-            for (size_t i2 = 0; i2 < (*x1).size(); ++i2) {
-                if ((*x1)[i2].is_null()) return dec.Fail("$related[" + std::to_string(i2) + "]", "null"), false;
-                std::string e2;
-                dec.AsString((*x1)[i2], "$related[" + std::to_string(i2) + "]", e2);
-                o1.push_back(std::move(e2));
-            }
-        }
-    }
-    out.opt.set_related(std::move(related_));
-    if (const nlohmann::json* f0 = dec.Object(v, "$pairFor")) {
-        dec.Push("$pairFor");
-        constexpr const char* w0[] = {"warning", "info", "series-1", "legacy"};
-        canon::json::detail::Keys((*f0), dec, {"info", "legacy", "series-1", "warning"});
-        for (size_t a0 = 0; a0 < 4; ++a0) {
-            if (const nlohmann::json* x3 = canon::json::detail::Cell((*f0), dec, w0[a0], true)) {
-                auto& o3 = out.pairFor_[a0].emplace();
-                dec.AsString((*x3), w0[a0], o3);
-            }
-        }
-        dec.Pop();
-    }
-    if (const nlohmann::json* f0 = dec.Object(v, "$kin")) {
-        dec.Push("$kin");
-        constexpr const char* w0[] = {"false", "true"};
-        canon::json::detail::Keys((*f0), dec, {"false", "true"});
-        for (size_t a0 = 0; a0 < 2; ++a0) {
-            if (const nlohmann::json* x3 = canon::json::detail::Cell((*f0), dec, w0[a0], false)) {
-                if (!(*x3).is_array()) {
-                    dec.Fail(w0[a0], "expected an array");
-                } else {
-                    for (size_t i4 = 0; i4 < (*x3).size(); ++i4) {
-                        if ((*x3)[i4].is_null()) return dec.Fail(std::string(w0[a0]) + "[" + std::to_string(i4) + "]", "null"), false;
-                        std::string e4;
-                        dec.AsString((*x3)[i4], std::string(w0[a0]) + "[" + std::to_string(i4) + "]", e4);
-                        out.kin_[a0].push_back(std::move(e4));
-                    }
-                }
-            }
-        }
-        dec.Pop();
-    }
-    return dec.Ok();
+    return lo < h.rows && !(k < key(h, h.Order(lo)));
 }
-
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Bonus& out) {
-    if (!canon::json::detail::Keys(v, dec, {"amount", "stat"})) return false;
-    dec.Enum(v, "stat", &ToneFromWire, out.stat_);
-    dec.Int(v, "amount", out.amount_);
-    return dec.Ok();
+[[maybe_unused]] bool HasKey(const canon::bin::Head& h, std::string_view k) {
+    return KeyAt(h, [](const canon::bin::Head& x, uint32_t i) { return x.StringKey(i); }, k);
 }
-
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Shelf& out) {
-    if (!canon::json::detail::Keys(v, dec, {"b0", "b1", "b2", "delete", "flags", "i", "id", "items", "next", "slots", "v0", "v1", "v2", "waits"})) return false;
-    dec.String(v, "id", out.id_);
-    if (const nlohmann::json* x1 = dec.Required(v, "slots")) {
-        int64_t n = 0;
-        if (dec.AsIntIn((*x1), "slots", -128, 127, n)) out.slots_ = static_cast<int8_t>(n);
-    }
-    if (const nlohmann::json* x1 = dec.Required(v, "items")) {
-        if (!(*x1).is_array()) {
-            dec.Fail("items", "expected an array");
-        } else {
-            for (size_t i2 = 0; i2 < (*x1).size(); ++i2) {
-                if ((*x1)[i2].is_null()) return dec.Fail("items[" + std::to_string(i2) + "]", "null"), false;
-                std::string e2;
-                dec.AsString((*x1)[i2], "items[" + std::to_string(i2) + "]", e2);
-                out.items_.push_back(std::move(e2));
-            }
-        }
-    }
-    std::optional<std::string> next_;
-    if (const nlohmann::json* x1 = dec.Optional(v, "next")) {
-        auto& o1 = next_.emplace();
-        dec.AsString((*x1), "next", o1);
-    }
-    out.opt.set_next(std::move(next_));
-    dec.Int(v, "delete", out.delete_);
-    dec.Int(v, "i", out.i_);
-    {
-        constexpr const char* w0[] = {"b0", "b1", "b2"};
-        constexpr const char* w1[] = {"v0", "v1", "v2"};
-        bool empty = false;
-        for (size_t s = 0; s < 3; ++s) {
-            if (!canon::json::detail::Slot(v, dec, w0[s], w1[s], empty)) continue;
-            Bonus e;
-            dec.Enum(v, w0[s], &ToneFromWire, e.stat_);
-            dec.Int(v, w1[s], e.amount_);
-            out.bonuses_.push_back(std::move(e));
-        }
-    }
-    if (const nlohmann::json* x1 = dec.Required(v, "flags")) {
-        uint64_t n = 0;
-        if (canon::json::detail::Bits((*x1), dec, "flags", 0x7, n)) {
-            constexpr Flag bits[] = {Flag::a, Flag::b, Flag::c};
-            for (Flag m : bits) {
-                if ((n & static_cast<uint64_t>(m)) != 0) out.flags_.push_back(m);
-            }
-        }
-    }
-    if (const nlohmann::json* x1 = dec.Required(v, "waits")) {
-        if (!(*x1).is_array()) {
-            dec.Fail("waits", "expected an array");
-        } else {
-            for (size_t i2 = 0; i2 < (*x1).size(); ++i2) {
-                if ((*x1)[i2].is_null()) return dec.Fail("waits[" + std::to_string(i2) + "]", "null"), false;
-                std::chrono::milliseconds e2{};
-                dec.AsDuration((*x1)[i2], "waits[" + std::to_string(i2) + "]", 1000, e2);
-                out.waits_.push_back(std::move(e2));
-            }
-        }
-    }
-    return dec.Ok();
+[[maybe_unused]] bool HasKey(const canon::bin::Head& h, int64_t k) {
+    return KeyAt(h, [](const canon::bin::Head& x, uint32_t i) { return x.IntKey(i); }, k);
 }
-
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Config& out) {
-    if (!canon::json::detail::Keys(v, dec, {"alts", "amount", "count", "featured", "flags", "itemId", "motd", "picks", "scale", "spawn", "tree", "type"})) return false;
-    dec.String(v, "motd", out.motd_);
-    if (const nlohmann::json* x1 = dec.Required(v, "spawn")) {
-        dec.Push("spawn");
-        Decode((*x1), dec, out.spawn_);
-        dec.Pop();
-    }
-    Decode(v, dec, out.event_);
-    if (const nlohmann::json* x1 = dec.Required(v, "flags")) {
-        if (!(*x1).is_array()) {
-            dec.Fail("flags", "expected an array");
-        } else {
-            for (size_t i2 = 0; i2 < (*x1).size(); ++i2) {
-                if ((*x1)[i2].is_null()) return dec.Fail("flags[" + std::to_string(i2) + "]", "null"), false;
-                Tone e2{};
-                dec.AsEnum((*x1)[i2], "flags[" + std::to_string(i2) + "]", &ToneFromWire, e2);
-                out.flags_.push_back(std::move(e2));
-            }
-        }
-    }
-    std::optional<double> scale_;
-    if (const nlohmann::json* x1 = dec.Optional(v, "scale")) {
-        auto& o1 = scale_.emplace();
-        dec.AsFloat((*x1), "scale", o1);
-    }
-    out.opt.set_scale(std::move(scale_));
-    if (const nlohmann::json* x1 = dec.Required(v, "tree")) {
-        dec.Push("tree");
-        Decode((*x1), dec, out.tree_);
-        dec.Pop();
-    }
-    if (const nlohmann::json* x1 = dec.Required(v, "featured")) {
-        dec.AsString((*x1), "featured", out.featured_);
-    }
-    if (const nlohmann::json* x1 = dec.Required(v, "picks")) {
-        if (!(*x1).is_array()) {
-            dec.Fail("picks", "expected an array");
-        } else {
-            for (size_t i2 = 0; i2 < (*x1).size(); ++i2) {
-                if ((*x1)[i2].is_null()) return dec.Fail("picks[" + std::to_string(i2) + "]", "null"), false;
-                std::string e2;
-                dec.AsString((*x1)[i2], "picks[" + std::to_string(i2) + "]", e2);
-                out.picks_.push_back(std::move(e2));
-            }
-        }
-    }
-    std::optional<std::vector<std::string>> alts_;
-    if (const nlohmann::json* x1 = dec.Optional(v, "alts")) {
-        auto& o1 = alts_.emplace();
-        if (!(*x1).is_array()) {
-            dec.Fail("alts", "expected an array");
-        } else {
-            for (size_t i2 = 0; i2 < (*x1).size(); ++i2) {
-                if ((*x1)[i2].is_null()) return dec.Fail("alts[" + std::to_string(i2) + "]", "null"), false;
-                std::string e2;
-                dec.AsString((*x1)[i2], "alts[" + std::to_string(i2) + "]", e2);
-                o1.push_back(std::move(e2));
-            }
-        }
-    }
-    out.opt.set_alts(std::move(alts_));
-    return dec.Ok();
+[[maybe_unused]] bool HasKey(const canon::bin::Head& h, std::size_t k) {
+    return KeyAt(h, [](const canon::bin::Head& x, uint32_t i) { return std::size_t{x.OrdinalKey(i)}; }, k);
 }
-
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Node& out) {
-    if (!canon::json::detail::Keys(v, dec, {"badge", "hot", "kids", "label", "next"})) return false;
-    dec.String(v, "label", out.label_);
-    if (const nlohmann::json* x1 = dec.Optional(v, "next")) {
-        auto& o1 = *(out.next_ = std::make_unique<Node>());
-        dec.Push("next");
-        Decode((*x1), dec, o1);
-        dec.Pop();
-    }
-    if (const nlohmann::json* x1 = dec.Required(v, "kids")) {
-        if (!(*x1).is_array()) {
-            dec.Fail("kids", "expected an array");
-        } else {
-            for (size_t i2 = 0; i2 < (*x1).size(); ++i2) {
-                Node e2;
-                dec.Push("kids[" + std::to_string(i2) + "]");
-                Decode((*x1)[i2], dec, e2);
-                dec.Pop();
-                out.kids_.push_back(std::move(e2));
-            }
-        }
-    }
-    std::optional<std::string> hot_;
-    if (const nlohmann::json* x1 = dec.Optional(v, "hot")) {
-        auto& o1 = hot_.emplace();
-        dec.AsString((*x1), "hot", o1);
-    }
-    out.opt.set_hot(std::move(hot_));
-    std::optional<::demo::shop::Badge> badge_;
-    if (const nlohmann::json* x1 = dec.Optional(v, "badge")) {
-        auto& o1 = badge_.emplace();
-        dec.Push("badge");
-        Decode((*x1), dec, o1);
-        dec.Pop();
-    }
-    out.opt.set_badge(std::move(badge_));
-    return dec.Ok();
-}
-
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Badge& out) {
-    if (!canon::json::detail::Keys(v, dec, {"kind"})) return false;
-    std::string tag;
-    if (!dec.String(v, "kind", tag)) return false;
-    if (tag == "star") {
-        Decode(v, dec, out.value_.emplace<0>());
-    } else if (tag == "plain") {
-        out.value_.emplace<1>();
-    } else {
-        dec.Fail("kind", "unknown case " + tag);
-    }
-    return dec.Ok();
-}
-
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, BadgeStar& out) {
-    if (!canon::json::detail::Keys(v, dec, {"kind", "of"})) return false;
-    if (const nlohmann::json* x1 = dec.Required(v, "of")) {
-        dec.AsString((*x1), "of", out.of_);
-    }
-    return dec.Ok();
-}
+}  // namespace
 
 struct ShopAccess {
-    static bool LoadItems(const std::string& path, Items& out, std::string& error) {
-        std::string text;
-        nlohmann::json doc;
-        canon::json::Float32Tokens tokens;
-        if (!canon::json::ReadFile(path, text, error)) return false;
-        if (!canon::json::ParseDataFile(path, text, kItemsSchema, doc, error, tokens)) return false;
-        canon::json::Decoder dec(path, tokens);
-        const nlohmann::json* rows = dec.Array(doc, "rows");
-        if (rows == nullptr) return error = dec.Error(), false;
-        std::vector<Item> values(rows->size());
-        std::vector<std::string> keys(rows->size());
-        for (size_t i = 0; i < rows->size(); ++i) {
-            dec.Push("rows[" + std::to_string(i) + "]");
-            canon::json::detail::Row((*rows)[i], dec, values[i].id_, values[i].retired_);
-            Decode((*rows)[i], dec, values[i]);
-            dec.Pop();
-            if (!dec.Ok()) return error = dec.Error(), false;
-            keys[i] = values[i].id_;
-            out.byCodeKeys_.push_back(values[i].code_);
+    static inline thread_local const canon::bin::Head* heads_[4] = {};
+    struct heads_guard_ {
+        heads_guard_() = default;
+        heads_guard_(const heads_guard_&) = delete;
+        heads_guard_& operator=(const heads_guard_&) = delete;
+        ~heads_guard_() {
+            for (const canon::bin::Head*& x : heads_) x = nullptr;
         }
-        if (!canon::json::detail::CheckUnique(keys, dec, "$id", "rows", [](const auto& k) { return canon::json::detail::KeyToken(k); })) return error = dec.Error(), false;
-        out.rows_ = canon::KeyedList<std::string, Item>::FromRows(std::move(values), std::move(keys));
+    };
+
+    static bool ReadPoint(canon::bin::Cursor& c, Point& out) {
+        {
+            if (!c.Enter()) return false;
+            int64_t x1 = 0;
+            if (!c.Int(-32768, 32767, "Int16", x1)) return false;
+            out.x_ = static_cast<int16_t>(x1);
+            c.Leave();
+        }
+        {
+            if (!c.Enter()) return false;
+            int64_t x1 = 0;
+            if (!c.Int(-32768, 32767, "Int16", x1)) return false;
+            out.y_ = static_cast<int16_t>(x1);
+            c.Leave();
+        }
+        return true;
+    }
+
+    static bool ReadRewardItem(canon::bin::Cursor& c, RewardItem& out) {
+        {
+            if (!c.Enter()) return false;
+            if (!c.Str(out.itemId_)) return false;
+            c.Leave();
+        }
+        {
+            if (!c.Enter()) return false;
+            int64_t x1 = 0;
+            if (!c.Int(-2147483648, 2147483647, "Int32", x1)) return false;
+            out.count_ = static_cast<int32_t>(x1);
+            c.Leave();
+        }
+        return true;
+    }
+
+    static bool ReadCoins(canon::bin::Cursor& c, Coins& out) {
+        {
+            if (!c.Enter()) return false;
+            uint64_t x1 = 0;
+            if (!c.UInt(canon::kIntMax, "UInt64", x1)) return false;
+            out.amount_ = static_cast<uint64_t>(x1);
+            c.Leave();
+        }
+        return true;
+    }
+
+    static bool ReadReward(canon::bin::Cursor& c, Reward& out) {
+        const uint64_t at0 = c.Offset();
+        std::size_t k = 0;
+        if (!c.Ordinal(3, canon::bin::text::kCase, "demo.shop.Reward", k)) return false;
+        if (k == 0) return ReadRewardItem(c, out.value_.emplace<0>());
+        if (k == 1) return ReadCoins(c, out.value_.emplace<1>());
+        if (k == 2) return out.value_.emplace<2>(), true;
+        return canon::bin::Fail(c.Failure(), at0, canon::bin::text::kCase, std::to_string(k), "demo.shop.Reward");
+    }
+
+    static bool ReadItem(canon::bin::Cursor& c, Item& out) {
+        ItemReadState st;
+        st.area = c.Offset();
+        if (!c.Bits(8, st.ba)) return false;
+        {
+            if (!c.Enter()) return false;
+            uint64_t x1 = 0;
+            if (!c.UInt(65535, "UInt16", x1)) return false;
+            out.code_ = static_cast<uint16_t>(x1);
+            c.Leave();
+        }
+        {
+            if (!c.Enter()) return false;
+            if (!c.Str(out.label_)) return false;
+            c.Leave();
+        }
+        {
+            if (!c.Enter()) return false;
+            if (!c.F64(out.price_)) return false;
+            c.Leave();
+        }
+        {
+            if (!c.Enter()) return false;
+            if (!c.F32(out.weight_)) return false;
+            c.Leave();
+        }
+        out.tradable_ = canon::bin::Bit(st.ba, 0);
+        {
+            if (!c.Enter()) return false;
+            std::size_t o1 = 0;
+            if (!c.Ordinal(4, canon::bin::text::kMember, "demo.shop.Tone", o1)) return false;
+            out.tone_ = kToneMembers[o1];
+            c.Leave();
+        }
+        {
+            if (!c.Enter()) return false;
+            std::size_t o1 = 0;
+            if (!c.Ordinal(2, canon::bin::text::kMember, "demo.shop.Element", o1)) return false;
+            out.element_ = kElementMembers[o1];
+            c.Leave();
+        }
+        {
+            if (!c.Enter()) return false;
+            int64_t x1 = 0;
+            if (!c.Int(-canon::bin::kDurationMaxMs, canon::bin::kDurationMaxMs, "Duration", x1)) return false;
+            out.delay_ = std::chrono::milliseconds(x1);
+            c.Leave();
+        }
+        if (canon::bin::Bit(st.ba, 1)) {
+            std::optional<std::string> ov1;
+            ov1.emplace();
+            {
+                if (!c.Enter()) return false;
+                if (!c.Str((*ov1))) return false;
+                c.Leave();
+            }
+            out.opt.set_note(std::move(ov1));
+        } else {
+            out.opt.set_note(std::nullopt);
+        }
+        if (canon::bin::Bit(st.ba, 2)) {
+            std::optional<int64_t> ov1;
+            ov1.emplace();
+            {
+                if (!c.Enter()) return false;
+                int64_t x1 = 0;
+                if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x1)) return false;
+                (*ov1) = static_cast<int64_t>(x1);
+                c.Leave();
+            }
+            out.opt.set_bonus(std::move(ov1));
+        } else {
+            out.opt.set_bonus(std::nullopt);
+        }
+        if (canon::bin::Bit(st.ba, 3)) {
+            std::optional<Point> ov1;
+            ov1.emplace();
+            {
+                if (!c.Enter()) return false;
+                if (!ReadPoint(c, (*ov1))) return false;
+                c.Leave();
+            }
+            out.opt.set_origin(std::move(ov1));
+        } else {
+            out.opt.set_origin(std::nullopt);
+        }
+        {
+            if (!c.Enter()) return false;
+            std::size_t n1 = 0;
+            if (!c.Count(1, n1)) return false;
+            out.tags_.reserve(n1);
+            for (std::size_t i1 = 0; i1 < n1; ++i1) {
+                auto& e1 = out.tags_.emplace_back();
+                {
+                    if (!c.Enter()) return false;
+                    if (!c.Str(e1)) return false;
+                    c.Leave();
+                }
+            }
+            c.Leave();
+        }
+        {
+            if (!c.Enter()) return false;
+            std::size_t n1 = 0;
+            if (!c.Count(1, n1)) return false;
+            out.path_.reserve(n1);
+            for (std::size_t i1 = 0; i1 < n1; ++i1) {
+                auto& e1 = out.path_.emplace_back();
+                {
+                    if (!c.Enter()) return false;
+                    if (!ReadPoint(c, e1)) return false;
+                    c.Leave();
+                }
+            }
+            c.Leave();
+        }
+        {
+            if (!c.Enter()) return false;
+            if (!ReadReward(c, out.reward_)) return false;
+            c.Leave();
+        }
+        if (canon::bin::Bit(st.ba, 4)) {
+            std::optional<std::string> ov1;
+            ov1.emplace();
+            {
+                if (!c.Enter()) return false;
+                const uint64_t at1 = c.Offset();
+                if (!c.Str((*ov1))) return false;
+                if (heads_[1] != nullptr && !HasKey(*heads_[1], (*ov1))) return canon::bin::Fail(c.Failure(), at1, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Item.shelf", (*ov1));
+                c.Leave();
+            }
+            out.opt.set_shelf(std::move(ov1));
+        } else {
+            out.opt.set_shelf(std::nullopt);
+        }
+        {
+            if (!c.Enter()) return false;
+            int64_t x1 = 0;
+            if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x1)) return false;
+            out.legacyMax_ = static_cast<int64_t>(x1);
+            c.Leave();
+        }
+        out.heavy_ = canon::bin::Bit(st.ba, 5);
+        if (canon::bin::Bit(st.ba, 6)) {
+            std::optional<std::string> ov1;
+            ov1.emplace();
+            {
+                if (!c.Enter()) return false;
+                if (!c.Str((*ov1))) return false;
+                c.Leave();
+            }
+            out.opt.set_nick(std::move(ov1));
+        } else {
+            out.opt.set_nick(std::nullopt);
+        }
+        {
+            if (!c.Enter()) return false;
+            for (std::size_t i1 = 0; i1 < 8; ++i1) {
+                {
+                    if (!c.Enter()) return false;
+                    int64_t x2 = 0;
+                    if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x2)) return false;
+                    out.rank_[i1] = static_cast<int64_t>(x2);
+                    c.Leave();
+                }
+            }
+            c.Leave();
+        }
+        {
+            if (!c.Enter()) return false;
+            std::vector<unsigned char> b1((2 + 7) / 8);
+            if (!c.Bits(2, b1.data())) return false;
+            for (std::size_t i1 = 0; i1 < 2; ++i1) {
+                if (!canon::bin::Bit(b1.data(), i1)) continue;
+                out.labelIn_[i1].emplace();
+                {
+                    if (!c.Enter()) return false;
+                    if (!c.Str((*out.labelIn_[i1]))) return false;
+                    c.Leave();
+                }
+            }
+            c.Leave();
+        }
+        {
+            if (!c.Enter()) return false;
+            const uint64_t at1 = c.Offset();
+            if (!c.Str(out.best_)) return false;
+            if (heads_[0] != nullptr && !HasKey(*heads_[0], out.best_)) return canon::bin::Fail(c.Failure(), at1, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Item.$best", out.best_);
+            c.Leave();
+        }
+        if (canon::bin::Bit(st.ba, 7)) {
+            std::optional<std::vector<std::string>> ov1;
+            ov1.emplace();
+            {
+                if (!c.Enter()) return false;
+                std::size_t n1 = 0;
+                if (!c.Count(1, n1)) return false;
+                (*ov1).reserve(n1);
+                for (std::size_t i1 = 0; i1 < n1; ++i1) {
+                    auto& e1 = (*ov1).emplace_back();
+                    {
+                        if (!c.Enter()) return false;
+                        const uint64_t at2 = c.Offset();
+                        if (!c.Str(e1)) return false;
+                        if (heads_[0] != nullptr && !HasKey(*heads_[0], e1)) return canon::bin::Fail(c.Failure(), at2, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Item.$related[]", e1);
+                        c.Leave();
+                    }
+                }
+                c.Leave();
+            }
+            out.opt.set_related(std::move(ov1));
+        } else {
+            out.opt.set_related(std::nullopt);
+        }
+        {
+            if (!c.Enter()) return false;
+            std::vector<unsigned char> b1((4 + 7) / 8);
+            if (!c.Bits(4, b1.data())) return false;
+            for (std::size_t i1 = 0; i1 < 4; ++i1) {
+                if (!canon::bin::Bit(b1.data(), i1)) continue;
+                out.pairFor_[i1].emplace();
+                {
+                    if (!c.Enter()) return false;
+                    const uint64_t at2 = c.Offset();
+                    if (!c.Str((*out.pairFor_[i1]))) return false;
+                    if (heads_[0] != nullptr && !HasKey(*heads_[0], (*out.pairFor_[i1]))) return canon::bin::Fail(c.Failure(), at2, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Item.$pairFor()", (*out.pairFor_[i1]));
+                    c.Leave();
+                }
+            }
+            c.Leave();
+        }
+        {
+            if (!c.Enter()) return false;
+            for (std::size_t i1 = 0; i1 < 2; ++i1) {
+                {
+                    if (!c.Enter()) return false;
+                    std::size_t n2 = 0;
+                    if (!c.Count(1, n2)) return false;
+                    out.kin_[i1].reserve(n2);
+                    for (std::size_t i2 = 0; i2 < n2; ++i2) {
+                        auto& e2 = out.kin_[i1].emplace_back();
+                        {
+                            if (!c.Enter()) return false;
+                            const uint64_t at3 = c.Offset();
+                            if (!c.Str(e2)) return false;
+                            if (heads_[0] != nullptr && !HasKey(*heads_[0], e2)) return canon::bin::Fail(c.Failure(), at3, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Item.$kin()[]", e2);
+                            c.Leave();
+                        }
+                    }
+                    c.Leave();
+                }
+            }
+            c.Leave();
+        }
+        return true;
+    }
+
+    static bool ReadBonus(canon::bin::Cursor& c, Bonus& out) {
+        {
+            if (!c.Enter()) return false;
+            std::size_t o1 = 0;
+            if (!c.Ordinal(4, canon::bin::text::kMember, "demo.shop.Tone", o1)) return false;
+            out.stat_ = kToneMembers[o1];
+            c.Leave();
+        }
+        {
+            if (!c.Enter()) return false;
+            int64_t x1 = 0;
+            if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x1)) return false;
+            out.amount_ = static_cast<int64_t>(x1);
+            c.Leave();
+        }
+        return true;
+    }
+
+    static bool ReadShelf(canon::bin::Cursor& c, Shelf& out) {
+        ShelfReadState st;
+        st.area = c.Offset();
+        if (!c.Bits(1, st.ba)) return false;
+        {
+            if (!c.Enter()) return false;
+            if (!c.Str(out.id_)) return false;
+            c.Leave();
+        }
+        {
+            if (!c.Enter()) return false;
+            int64_t x1 = 0;
+            if (!c.Int(-128, 127, "Int8", x1)) return false;
+            out.slots_ = static_cast<int8_t>(x1);
+            c.Leave();
+        }
+        {
+            if (!c.Enter()) return false;
+            std::size_t n1 = 0;
+            if (!c.Count(1, n1)) return false;
+            out.items_.reserve(n1);
+            for (std::size_t i1 = 0; i1 < n1; ++i1) {
+                auto& e1 = out.items_.emplace_back();
+                {
+                    if (!c.Enter()) return false;
+                    const uint64_t at2 = c.Offset();
+                    if (!c.Str(e1)) return false;
+                    if (heads_[0] != nullptr && !HasKey(*heads_[0], e1)) return canon::bin::Fail(c.Failure(), at2, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Shelf.items[]", e1);
+                    c.Leave();
+                }
+            }
+            c.Leave();
+        }
+        if (canon::bin::Bit(st.ba, 0)) {
+            std::optional<std::string> ov1;
+            ov1.emplace();
+            {
+                if (!c.Enter()) return false;
+                const uint64_t at1 = c.Offset();
+                if (!c.Str((*ov1))) return false;
+                if (heads_[1] != nullptr && !HasKey(*heads_[1], (*ov1))) return canon::bin::Fail(c.Failure(), at1, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Shelf.next", (*ov1));
+                c.Leave();
+            }
+            out.opt.set_next(std::move(ov1));
+        } else {
+            out.opt.set_next(std::nullopt);
+        }
+        {
+            if (!c.Enter()) return false;
+            int64_t x1 = 0;
+            if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x1)) return false;
+            out.delete_ = static_cast<int64_t>(x1);
+            c.Leave();
+        }
+        {
+            if (!c.Enter()) return false;
+            int64_t x1 = 0;
+            if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x1)) return false;
+            out.i_ = static_cast<int64_t>(x1);
+            c.Leave();
+        }
+        {
+            if (!c.Enter()) return false;
+            std::size_t n1 = 0;
+            if (!c.Count(1, n1)) return false;
+            out.bonuses_.reserve(n1);
+            for (std::size_t i1 = 0; i1 < n1; ++i1) {
+                auto& e1 = out.bonuses_.emplace_back();
+                {
+                    if (!c.Enter()) return false;
+                    if (!ReadBonus(c, e1)) return false;
+                    c.Leave();
+                }
+            }
+            c.Leave();
+        }
+        {
+            if (!c.Enter()) return false;
+            const uint64_t at1 = c.Offset();
+            uint64_t q1 = 0;
+            if (!c.Uvarint(q1)) return false;
+            uint64_t r1 = q1;
+            static constexpr uint64_t kc1[] = {1u, 2u, 4u};
+            static constexpr std::size_t ko1[] = {0, 2, 1};
+            for (std::size_t i1 = 0; i1 < 3; ++i1) {
+                if ((q1 & kc1[i1]) != kc1[i1]) continue;
+                out.flags_.push_back(kFlagMembers[ko1[i1]]);
+                r1 &= ~kc1[i1];
+            }
+            if (q1 > static_cast<uint64_t>(canon::kIntMax) || r1 != 0) return canon::bin::Fail(c.Failure(), at1, canon::bin::text::kBitsMask);
+            c.Leave();
+        }
+        {
+            if (!c.Enter()) return false;
+            std::size_t n1 = 0;
+            if (!c.Count(1, n1)) return false;
+            out.waits_.reserve(n1);
+            for (std::size_t i1 = 0; i1 < n1; ++i1) {
+                auto& e1 = out.waits_.emplace_back();
+                {
+                    if (!c.Enter()) return false;
+                    int64_t x2 = 0;
+                    if (!c.Int(-canon::bin::kDurationMaxMs, canon::bin::kDurationMaxMs, "Duration", x2)) return false;
+                    e1 = std::chrono::milliseconds(x2);
+                    c.Leave();
+                }
+            }
+            c.Leave();
+        }
+        return true;
+    }
+
+    static bool ReadBadgeStar(canon::bin::Cursor& c, BadgeStar& out) {
+        {
+            if (!c.Enter()) return false;
+            const uint64_t at1 = c.Offset();
+            if (!c.Str(out.of_)) return false;
+            if (heads_[0] != nullptr && !HasKey(*heads_[0], out.of_)) return canon::bin::Fail(c.Failure(), at1, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Badge.star.of", out.of_);
+            c.Leave();
+        }
+        return true;
+    }
+
+    static bool ReadBadge(canon::bin::Cursor& c, Badge& out) {
+        const uint64_t at0 = c.Offset();
+        std::size_t k = 0;
+        if (!c.Ordinal(2, canon::bin::text::kCase, "demo.shop.Badge", k)) return false;
+        if (k == 0) return ReadBadgeStar(c, out.value_.emplace<0>());
+        if (k == 1) return out.value_.emplace<1>(), true;
+        return canon::bin::Fail(c.Failure(), at0, canon::bin::text::kCase, std::to_string(k), "demo.shop.Badge");
+    }
+
+    static bool ReadNode(canon::bin::Cursor& c, Node& out) {
+        NodeReadState st;
+        st.area = c.Offset();
+        if (!c.Bits(3, st.ba)) return false;
+        {
+            if (!c.Enter()) return false;
+            if (!c.Str(out.label_)) return false;
+            c.Leave();
+        }
+        if (canon::bin::Bit(st.ba, 0)) {
+            out.next_ = std::make_unique<Node>();
+            {
+                if (!c.Enter()) return false;
+                if (!ReadNode(c, (*out.next_))) return false;
+                c.Leave();
+            }
+        }
+        {
+            if (!c.Enter()) return false;
+            std::size_t n1 = 0;
+            if (!c.Count(1, n1)) return false;
+            out.kids_.reserve(n1);
+            for (std::size_t i1 = 0; i1 < n1; ++i1) {
+                auto& e1 = out.kids_.emplace_back();
+                {
+                    if (!c.Enter()) return false;
+                    if (!ReadNode(c, e1)) return false;
+                    c.Leave();
+                }
+            }
+            c.Leave();
+        }
+        if (canon::bin::Bit(st.ba, 1)) {
+            std::optional<std::string> ov1;
+            ov1.emplace();
+            {
+                if (!c.Enter()) return false;
+                const uint64_t at1 = c.Offset();
+                if (!c.Str((*ov1))) return false;
+                if (heads_[0] != nullptr && !HasKey(*heads_[0], (*ov1))) return canon::bin::Fail(c.Failure(), at1, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Node.hot", (*ov1));
+                c.Leave();
+            }
+            out.opt.set_hot(std::move(ov1));
+        } else {
+            out.opt.set_hot(std::nullopt);
+        }
+        if (canon::bin::Bit(st.ba, 2)) {
+            std::optional<Badge> ov1;
+            ov1.emplace();
+            {
+                if (!c.Enter()) return false;
+                if (!ReadBadge(c, (*ov1))) return false;
+                c.Leave();
+            }
+            out.opt.set_badge(std::move(ov1));
+        } else {
+            out.opt.set_badge(std::nullopt);
+        }
+        return true;
+    }
+
+    static bool ReadConfig(canon::bin::Cursor& c, Config& out) {
+        ConfigReadState st;
+        st.area = c.Offset();
+        if (!c.Bits(2, st.ba)) return false;
+        {
+            if (!c.Enter()) return false;
+            if (!c.Str(out.motd_)) return false;
+            c.Leave();
+        }
+        {
+            if (!c.Enter()) return false;
+            if (!ReadPoint(c, out.spawn_)) return false;
+            c.Leave();
+        }
+        {
+            if (!c.Enter()) return false;
+            if (!ReadReward(c, out.event_)) return false;
+            c.Leave();
+        }
+        {
+            if (!c.Enter()) return false;
+            std::size_t n1 = 0;
+            if (!c.Count(1, n1)) return false;
+            out.flags_.reserve(n1);
+            for (std::size_t i1 = 0; i1 < n1; ++i1) {
+                auto& e1 = out.flags_.emplace_back();
+                {
+                    if (!c.Enter()) return false;
+                    std::size_t o2 = 0;
+                    if (!c.Ordinal(4, canon::bin::text::kMember, "demo.shop.Tone", o2)) return false;
+                    e1 = kToneMembers[o2];
+                    c.Leave();
+                }
+            }
+            c.Leave();
+        }
+        if (canon::bin::Bit(st.ba, 0)) {
+            std::optional<double> ov1;
+            ov1.emplace();
+            {
+                if (!c.Enter()) return false;
+                if (!c.F64((*ov1))) return false;
+                c.Leave();
+            }
+            out.opt.set_scale(std::move(ov1));
+        } else {
+            out.opt.set_scale(std::nullopt);
+        }
+        {
+            if (!c.Enter()) return false;
+            if (!ReadNode(c, out.tree_)) return false;
+            c.Leave();
+        }
+        {
+            if (!c.Enter()) return false;
+            const uint64_t at1 = c.Offset();
+            if (!c.Str(out.featured_)) return false;
+            if (heads_[0] != nullptr && !HasKey(*heads_[0], out.featured_)) return canon::bin::Fail(c.Failure(), at1, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Config.featured", out.featured_);
+            c.Leave();
+        }
+        {
+            if (!c.Enter()) return false;
+            std::size_t n1 = 0;
+            if (!c.Count(1, n1)) return false;
+            out.picks_.reserve(n1);
+            for (std::size_t i1 = 0; i1 < n1; ++i1) {
+                auto& e1 = out.picks_.emplace_back();
+                {
+                    if (!c.Enter()) return false;
+                    const uint64_t at2 = c.Offset();
+                    if (!c.Str(e1)) return false;
+                    if (heads_[0] != nullptr && !HasKey(*heads_[0], e1)) return canon::bin::Fail(c.Failure(), at2, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Config.picks[]", e1);
+                    c.Leave();
+                }
+            }
+            c.Leave();
+        }
+        if (canon::bin::Bit(st.ba, 1)) {
+            std::optional<std::vector<std::string>> ov1;
+            ov1.emplace();
+            {
+                if (!c.Enter()) return false;
+                std::size_t n1 = 0;
+                if (!c.Count(1, n1)) return false;
+                (*ov1).reserve(n1);
+                for (std::size_t i1 = 0; i1 < n1; ++i1) {
+                    auto& e1 = (*ov1).emplace_back();
+                    {
+                        if (!c.Enter()) return false;
+                        const uint64_t at2 = c.Offset();
+                        if (!c.Str(e1)) return false;
+                        if (heads_[0] != nullptr && !HasKey(*heads_[0], e1)) return canon::bin::Fail(c.Failure(), at2, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Config.alts[]", e1);
+                        c.Leave();
+                    }
+                }
+                c.Leave();
+            }
+            out.opt.set_alts(std::move(ov1));
+        } else {
+            out.opt.set_alts(std::nullopt);
+        }
+        return true;
+    }
+
+    static bool OpenItems(const canon::bin::Head& h, Items& out, canon::bin::Refusal& r) {
+        const bool whole = (h.size - h.headSize) / (4 + kItemMinRow) >= h.rows;
+        if (whole) out.rows_.reserve(h.rows);
+        for (uint32_t ch = 0; ch < h.chunks; ++ch) {
+            canon::bin::Chunk k;
+            if (!canon::bin::ReadChunk(h, ch, k, r)) return false;
+            if (!whole) {
+                out.rows_.clear();
+                out.rows_.reserve(k.count);
+            }
+            for (uint32_t j = 0; j < k.count; ++j) {
+                const uint32_t i = static_cast<uint32_t>(k.first) + j;
+                canon::bin::Cursor c = k.Row(j, r);
+                [[maybe_unused]] const uint64_t start = c.Offset();
+                auto& row = out.rows_.emplace_back();
+                if (!c.Enter() || !ReadItem(c, row)) return false;
+                if (!c.AtEnd()) return canon::bin::Fail(r, c.Offset(), canon::bin::text::kRowLength, std::to_string(i));
+                row.id_ = std::string(h.StringKey(i));
+                row.retired_ = h.Retired(i);
+                out.byCodeKeys_.push_back(row.code_);
+            }
+        }
+        if (out.rows_.size() != h.rows) return canon::bin::Fail(r, 20, canon::bin::text::kRowCount, std::to_string(h.rows));
+        out.order_.resize(h.rows);
+        for (uint32_t i = 0; i < h.rows; ++i) out.order_[i] = h.Order(i);
         out.byCode_ = canon::detail::SortedIndex(out.byCodeKeys_);
         return true;
     }
 
-    static bool LoadShelves(const std::string& path, Shelves& out, std::string& error) {
-        std::string text;
-        nlohmann::json doc;
-        canon::json::Float32Tokens tokens;
-        if (!canon::json::ReadFile(path, text, error)) return false;
-        if (!canon::json::ParseDataFile(path, text, kShelvesSchema, doc, error, tokens)) return false;
-        canon::json::Decoder dec(path, tokens);
-        const nlohmann::json* rows = dec.Array(doc, "rows");
-        if (rows == nullptr) return error = dec.Error(), false;
-        std::vector<Shelf> values(rows->size());
-        std::vector<std::string> keys(rows->size());
-        for (size_t i = 0; i < rows->size(); ++i) {
-            dec.Push("rows[" + std::to_string(i) + "]");
-            Decode((*rows)[i], dec, values[i]);
-            dec.Pop();
-            if (!dec.Ok()) return error = dec.Error(), false;
-            keys[i] = values[i].id_;
-            out.byDeleteKeys_.push_back(values[i].delete_);
-            out.byIKeys_.push_back(values[i].i_);
+    static bool OpenShelves(const canon::bin::Head& h, Shelves& out, canon::bin::Refusal& r) {
+        const bool whole = (h.size - h.headSize) / (4 + kShelfMinRow) >= h.rows;
+        if (whole) out.rows_.reserve(h.rows);
+        for (uint32_t ch = 0; ch < h.chunks; ++ch) {
+            canon::bin::Chunk k;
+            if (!canon::bin::ReadChunk(h, ch, k, r)) return false;
+            if (!whole) {
+                out.rows_.clear();
+                out.rows_.reserve(k.count);
+            }
+            for (uint32_t j = 0; j < k.count; ++j) {
+                const uint32_t i = static_cast<uint32_t>(k.first) + j;
+                canon::bin::Cursor c = k.Row(j, r);
+                [[maybe_unused]] const uint64_t start = c.Offset();
+                auto& row = out.rows_.emplace_back();
+                if (!c.Enter() || !ReadShelf(c, row)) return false;
+                if (!c.AtEnd()) return canon::bin::Fail(r, c.Offset(), canon::bin::text::kRowLength, std::to_string(i));
+                if (std::string_view(row.id_) != h.StringKey(i)) return canon::bin::Fail(r, start, canon::bin::text::kKeyField, std::to_string(i));
+                out.byDeleteKeys_.push_back(row.delete_);
+                out.byIKeys_.push_back(row.i_);
+            }
         }
-        if (!canon::json::detail::CheckUnique(keys, dec, "id", "rows", [](const auto& k) { return canon::json::detail::KeyToken(k); })) return error = dec.Error(), false;
-        out.rows_ = canon::KeyedList<std::string, Shelf>::FromRows(std::move(values), std::move(keys));
+        if (out.rows_.size() != h.rows) return canon::bin::Fail(r, 20, canon::bin::text::kRowCount, std::to_string(h.rows));
+        out.order_.resize(h.rows);
+        for (uint32_t i = 0; i < h.rows; ++i) out.order_[i] = h.Order(i);
         out.byDelete_ = canon::detail::SortedIndex(out.byDeleteKeys_);
         out.byI_ = canon::detail::SortedIndex(out.byIKeys_);
-        for (size_t i = 0; i < out.rows_.Len(); ++i) {
-            dec.Push("rows[" + std::to_string(i) + "]");
-            if (!Resolve(const_cast<Shelf&>(out.rows_.At(i)), out, dec)) return error = dec.Error(), false;
-            dec.Pop();
+        return true;
+    }
+
+    static std::shared_ptr<const Shelves> LoadShelves(const void* data, uint64_t size, const std::string& file, std::string& error) {
+        canon::bin::Expect want;
+        want.schema = kShelvesSchema;
+        want.kind = canon::bin::Kind::keyed;
+        want.keys = canon::bin::KeyForm::string;
+        canon::bin::Head h;
+        canon::bin::Refusal r;
+        const heads_guard_ guard;
+        heads_[1] = &h;
+        std::shared_ptr<Shelves> out;
+        bool ok = canon::bin::ReadHead(data, size, want, h, r);
+        if (ok) {
+            out = std::make_shared<Shelves>();
+            ok = OpenShelves(h, *out, r);
         }
+        if (!ok) {
+            error = canon::bin::Render(r, file);
+            return nullptr;
+        }
+        for (auto& row : out->rows_) Resolve(row, *out);
+        return out;
+    }
+
+    static bool OpenConfig(const canon::bin::Head& h, Config& out, canon::bin::Refusal& r) {
+        canon::bin::Chunk k;
+        if (!canon::bin::ReadChunk(h, 0, k, r)) return false;
+        canon::bin::Cursor c = k.Row(0, r);
+        if (!c.Enter() || !ReadConfig(c, out)) return false;
+        if (!c.AtEnd()) return canon::bin::Fail(r, c.Offset(), canon::bin::text::kRowLength, std::to_string(0));
         return true;
     }
 
-    static bool LoadConfig(const std::string& path, Config& out, std::string& error) {
-        std::string text;
-        nlohmann::json doc;
-        canon::json::Float32Tokens tokens;
-        if (!canon::json::ReadFile(path, text, error)) return false;
-        if (!canon::json::ParseDataFile(path, text, kConfigSchema, doc, error, tokens)) return false;
-        canon::json::Decoder dec(path, tokens);
-        const nlohmann::json* value = dec.Required(doc, "value");
-        if (value == nullptr) return error = dec.Error(), false;
-        dec.Push("value");
-        Decode(*value, dec, out);
-        dec.Pop();
-        if (!dec.Ok()) return error = dec.Error(), false;
+    static bool OpenHome(const canon::bin::Head& h, Point& out, canon::bin::Refusal& r) {
+        canon::bin::Chunk k;
+        if (!canon::bin::ReadChunk(h, 0, k, r)) return false;
+        canon::bin::Cursor c = k.Row(0, r);
+        if (!c.Enter() || !ReadPoint(c, out)) return false;
+        if (!c.AtEnd()) return canon::bin::Fail(r, c.Offset(), canon::bin::text::kRowLength, std::to_string(0));
         return true;
     }
 
-    static bool LoadHome(const std::string& path, Point& out, std::string& error) {
-        std::string text;
-        nlohmann::json doc;
-        canon::json::Float32Tokens tokens;
-        if (!canon::json::ReadFile(path, text, error)) return false;
-        if (!canon::json::ParseDataFile(path, text, kHomeSchema, doc, error, tokens)) return false;
-        canon::json::Decoder dec(path, tokens);
-        const nlohmann::json* value = dec.Required(doc, "value");
-        if (value == nullptr) return error = dec.Error(), false;
-        dec.Push("value");
-        Decode(*value, dec, out);
-        dec.Pop();
-        if (!dec.Ok()) return error = dec.Error(), false;
-        return true;
+    static std::shared_ptr<const Point> LoadHome(const void* data, uint64_t size, const std::string& file, std::string& error) {
+        canon::bin::Expect want;
+        want.schema = kHomeSchema;
+        want.kind = canon::bin::Kind::value;
+        canon::bin::Head h;
+        canon::bin::Refusal r;
+        const heads_guard_ guard;
+        heads_[3] = &h;
+        std::shared_ptr<Point> out;
+        bool ok = canon::bin::ReadHead(data, size, want, h, r);
+        if (ok) {
+            out = std::make_shared<Point>();
+            ok = OpenHome(h, *out, r);
+        }
+        if (!ok) {
+            error = canon::bin::Render(r, file);
+            return nullptr;
+        }
+        return out;
     }
 
     static std::shared_ptr<const ShopSnapshot> LoadSnapshot(const std::string& dir, std::string& error) {
         auto snap = std::make_shared<ShopSnapshot>();
-        if (!LoadItems(dir + "/items.json", snap->items_, error)) return nullptr;
-        if (!LoadConfig(dir + "/config.json", snap->config_, error)) return nullptr;
+        canon::bin::Expect expect0;
+        expect0.schema = kItemsSchema;
+        expect0.kind = canon::bin::Kind::table;
+        expect0.keys = canon::bin::KeyForm::string;
+        const std::string p0 = dir + "/items.cbin";
+        std::vector<unsigned char> b0;
+        uint64_t n0 = 0;
+        canon::bin::Head h0;
+        if (!canon::bin::ReadFile(p0, b0, n0, error)) return nullptr;
         {
-            canon::json::Decoder dec(dir + "/items.json");
-            for (size_t i = 0; i < snap->items_.rows_.Len(); ++i) {
-                dec.Push("rows[" + std::to_string(i) + "]");
-                if (!Resolve(const_cast<Item&>(snap->items_.rows_.At(i)), *snap, dec)) return error = dec.Error(), nullptr;
-                dec.Pop();
+            canon::bin::Refusal r;
+            if (!canon::bin::ReadHead(b0.data(), n0, expect0, h0, r)) {
+                error = canon::bin::Render(r, p0);
+                return nullptr;
             }
         }
+        canon::bin::Expect expect2;
+        expect2.schema = kConfigSchema;
+        expect2.kind = canon::bin::Kind::value;
+        const std::string p2 = dir + "/config.cbin";
+        std::vector<unsigned char> b2;
+        uint64_t n2 = 0;
+        canon::bin::Head h2;
+        if (!canon::bin::ReadFile(p2, b2, n2, error)) return nullptr;
         {
-            canon::json::Decoder dec(dir + "/config.json");
-            dec.Push("value");
-            if (!Resolve(snap->config_, *snap, dec)) return error = dec.Error(), nullptr;
-            dec.Pop();
+            canon::bin::Refusal r;
+            if (!canon::bin::ReadHead(b2.data(), n2, expect2, h2, r)) {
+                error = canon::bin::Render(r, p2);
+                return nullptr;
+            }
         }
+        canon::bin::Refusal r;
+        std::string file;
+        bool ok = true;
+        const heads_guard_ guard;
+        heads_[0] = &h0;
+        heads_[2] = &h2;
+        if (ok) {
+            file = p0;
+            ok = OpenItems(h0, snap->items_, r);
+        }
+        if (ok) {
+            file = p2;
+            ok = OpenConfig(h2, snap->config_, r);
+        }
+        if (!ok) {
+            error = canon::bin::Render(r, file);
+            return nullptr;
+        }
+        for (auto& row : snap->items_.rows_) Resolve(row, *snap);
+        Resolve(snap->config_, *snap);
         return snap;
     }
 
-    static bool Resolve(Item& x, const ShopSnapshot& ctx, canon::json::Decoder& dec) {
-        if ((x.best_ref_ = ctx.items_.rows_.Find(x.best_)) == nullptr) return dec.Fail("$best", "no entry " + std::string(x.best_)), false;
+    static void Resolve(Item& x, const ShopSnapshot& ctx) {
+        static_cast<void>(x);
+        static_cast<void>(ctx);
+        x.best_ref_ = ctx.items_.Find(x.best_);
         if (x.opt.get_related()) {
             auto& refs = x.related_ref_.emplace();
-            for (size_t i = 0; i < (*x.opt.get_related()).size(); ++i) {
-                const auto* e = ctx.items_.rows_.Find((*x.opt.get_related())[i]);
-                if (e == nullptr) return dec.Fail("$related[" + std::to_string(i) + "]", "no entry " + std::string((*x.opt.get_related())[i])), false;
-                refs.push_back(e);
-            }
+            for (const auto& k : (*x.opt.get_related())) refs.push_back(ctx.items_.Find(k));
         }
         for (size_t c = 0; c < 4; ++c) {
-            constexpr const char* cells[] = {"$pairFor.warning", "$pairFor.info", "$pairFor.series-1", "$pairFor.legacy"};
-            if (x.pairFor_[c] && (x.pairFor_ref_[c] = ctx.items_.rows_.Find(*x.pairFor_[c])) == nullptr) return dec.Fail(cells[c], "no entry " + std::string(*x.pairFor_[c])), false;
+            if (x.pairFor_[c]) x.pairFor_ref_[c] = ctx.items_.Find((*x.pairFor_[c]));
         }
         for (size_t c = 0; c < 2; ++c) {
-            constexpr const char* cells[] = {"$kin.false", "$kin.true"};
-            for (size_t i = 0; i < x.kin_[c].size(); ++i) {
-                const auto* e = ctx.items_.rows_.Find(x.kin_[c][i]);
-                if (e == nullptr) return dec.Fail(std::string(cells[c]) + "[" + std::to_string(i) + "]", "no entry " + std::string(x.kin_[c][i])), false;
-                x.kin_ref_[c].push_back(e);
-            }
+            for (const auto& k : x.kin_[c]) x.kin_ref_[c].push_back(ctx.items_.Find(k));
         }
-        return true;
     }
 
-    static bool Resolve(Shelf& x, const Shelves& ctx, canon::json::Decoder& dec) {
-        if (x.opt.get_next() && (x.next_ref_ = ctx.rows_.Find(*x.opt.get_next())) == nullptr) return dec.Fail("next", "no entry " + std::string(*x.opt.get_next())), false;
-        return true;
+    static void Resolve(Shelf& x, const Shelves& ctx) {
+        static_cast<void>(x);
+        static_cast<void>(ctx);
+        if (x.opt.get_next()) x.next_ref_ = ctx.Find((*x.opt.get_next()));
     }
 
-    static bool Resolve(BadgeStar& x, const ShopSnapshot& ctx, canon::json::Decoder& dec) {
-        if ((x.of_ref_ = ctx.items_.rows_.Find(x.of_)) == nullptr) return dec.Fail("of", "no entry " + std::string(x.of_)), false;
-        return true;
+    static void Resolve(BadgeStar& x, const ShopSnapshot& ctx) {
+        static_cast<void>(x);
+        static_cast<void>(ctx);
+        x.of_ref_ = ctx.items_.Find(x.of_);
     }
 
-    static bool Resolve(Badge& x, const ShopSnapshot& ctx, canon::json::Decoder& dec) {
-        if (auto* c = std::get_if<0>(&x.value_); c != nullptr && !Resolve(*c, ctx, dec)) return false;
-        return true;
+    static void Resolve(Badge& x, const ShopSnapshot& ctx) {
+        static_cast<void>(x);
+        static_cast<void>(ctx);
+        if (auto* c = std::get_if<0>(&x.value_); c != nullptr) Resolve(*c, ctx);
     }
 
-    static bool Resolve(Node& x, const ShopSnapshot& ctx, canon::json::Decoder& dec) {
-        if (x.opt.get_hot() && (x.hot_ref_ = ctx.items_.rows_.Find(*x.opt.get_hot())) == nullptr) return dec.Fail("hot", "no entry " + std::string(*x.opt.get_hot())), false;
+    static void Resolve(Node& x, const ShopSnapshot& ctx) {
+        static_cast<void>(x);
+        static_cast<void>(ctx);
+        if (x.opt.get_hot()) x.hot_ref_ = ctx.items_.Find((*x.opt.get_hot()));
         if (x.next_) {
-            dec.Push("next");
-            if (!Resolve((*x.next_), ctx, dec)) return false;
-            dec.Pop();
+            Resolve((*x.next_), ctx);
         }
         for (size_t i2 = 0; i2 < x.kids_.size(); ++i2) {
-            dec.Push("kids[" + std::to_string(i2) + "]");
-            if (!Resolve(x.kids_[i2], ctx, dec)) return false;
-            dec.Pop();
+            Resolve(x.kids_[i2], ctx);
         }
         if (const_cast<::demo::shop::Badge*>(x.opt.get_badge())) {
-            dec.Push("badge");
-            if (!Resolve((*const_cast<::demo::shop::Badge*>(x.opt.get_badge())), ctx, dec)) return false;
-            dec.Pop();
+            Resolve((*const_cast<::demo::shop::Badge*>(x.opt.get_badge())), ctx);
         }
-        return true;
     }
 
-    static bool Resolve(Config& x, const ShopSnapshot& ctx, canon::json::Decoder& dec) {
-        if ((x.featured_ref_ = ctx.items_.rows_.Find(x.featured_)) == nullptr) return dec.Fail("featured", "no entry " + std::string(x.featured_)), false;
-        for (size_t i = 0; i < x.picks_.size(); ++i) {
-            const auto* e = ctx.items_.rows_.Find(x.picks_[i]);
-            if (e == nullptr) return dec.Fail("picks[" + std::to_string(i) + "]", "no entry " + std::string(x.picks_[i])), false;
-            x.picks_ref_.push_back(e);
-        }
+    static void Resolve(Config& x, const ShopSnapshot& ctx) {
+        static_cast<void>(x);
+        static_cast<void>(ctx);
+        x.featured_ref_ = ctx.items_.Find(x.featured_);
+        for (const auto& k : x.picks_) x.picks_ref_.push_back(ctx.items_.Find(k));
         if (x.opt.get_alts()) {
             auto& refs = x.alts_ref_.emplace();
-            for (size_t i = 0; i < (*x.opt.get_alts()).size(); ++i) {
-                const auto* e = ctx.items_.rows_.Find((*x.opt.get_alts())[i]);
-                if (e == nullptr) return dec.Fail("alts[" + std::to_string(i) + "]", "no entry " + std::string((*x.opt.get_alts())[i])), false;
-                refs.push_back(e);
-            }
+            for (const auto& k : (*x.opt.get_alts())) refs.push_back(ctx.items_.Find(k));
         }
-        dec.Push("tree");
-        if (!Resolve(x.tree_, ctx, dec)) return false;
-        dec.Pop();
-        return true;
+        Resolve(x.tree_, ctx);
     }
 };
 
@@ -892,16 +1204,26 @@ std::optional<BadgeKind> BadgeKindFromWire(std::string_view wire) {
     return std::nullopt;
 }
 
+std::shared_ptr<const Point> Point::Open(const void* data, std::size_t size, std::string& error) {
+    return detail::ShopAccess::LoadHome(data, size, "home.cbin", error);
+}
+
 std::shared_ptr<const Point> Point::Load(const std::string& path, std::string& error) {
-    auto out = std::make_shared<Point>();
-    if (!detail::ShopAccess::LoadHome(path, *out, error)) return nullptr;
-    return out;
+    std::vector<unsigned char> bytes;
+    uint64_t size = 0;
+    if (!canon::bin::ReadFile(path, bytes, size, error)) return nullptr;
+    return detail::ShopAccess::LoadHome(bytes.data(), size, path, error);
+}
+
+std::shared_ptr<const Shelves> Shelves::Open(const void* data, std::size_t size, std::string& error) {
+    return detail::ShopAccess::LoadShelves(data, size, "shelves.cbin", error);
 }
 
 std::shared_ptr<const Shelves> Shelves::Load(const std::string& path, std::string& error) {
-    auto out = std::make_shared<Shelves>();
-    if (!detail::ShopAccess::LoadShelves(path, *out, error)) return nullptr;
-    return out;
+    std::vector<unsigned char> bytes;
+    uint64_t size = 0;
+    if (!canon::bin::ReadFile(path, bytes, size, error)) return nullptr;
+    return detail::ShopAccess::LoadShelves(bytes.data(), size, path, error);
 }
 
 std::shared_ptr<const ShopSnapshot> ShopSnapshot::Load(const std::string& dir, std::string& error) {

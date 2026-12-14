@@ -152,6 +152,10 @@ func TestDependentNames(t *testing.T) {
 		t.Errorf("go package %v, problems %+v", gs["package"], gp.Problems())
 	}
 	p, d = dependentPackage(ir.TargetCpp)
+	if ir.CppScopeNames(ir.PlanCppNames(p, p.Emits[0]))["detail"]["DecodeR"] {
+		t.Error("a data emit, which reads no JSON, plans a dependent type's decoder")
+	}
+	p.Emits[0].Mode = ir.ModeTypes
 	cp := ir.PlanCppNames(p, p.Emits[0])
 	c := cp.Dependent(d)
 	if c.Class != "R" || c.Branch != "RBranch" || c.GetBranch != "GetBranch" || c.Value != ir.CppVariantMember || c.Decode != "DecodeR" ||
@@ -206,17 +210,24 @@ func TestCppPlanLookups(t *testing.T) {
 		{ns, h.FromWire, "ToneFromWire"},
 		{ns, h.FromCode, "ToneFromCode"},
 		{"detail", pl.AccessName(), "ShopAccess"},
-		{pl.AccessName(), pl.AccessLoader(v), "LoadItems"},
+		{pl.AccessName(), pl.OpenName(v), "OpenItems"},
 		{pl.AccessName(), pl.AccessSnapshotLoader(), "LoadSnapshot"},
 		{pl.AccessName(), ir.CppResolve, "Resolve"},
 		{pl.SnapshotName(), ir.CppLoad, "Load"},
-		{"detail", ir.CppDecode, "Decode"},
 		{ns, ir.CppToName, "ToName"},
 		{ns, ir.CppToWire, "ToWire"},
 	} {
 		if c.name != c.want || !sc[c.scope][c.name] {
 			t.Errorf("%s: %q, want %q declared", c.scope, c.name, c.want)
 		}
+	}
+	v.Reload = false // Load<V> is a value's that is not @reload, Decode a types emit's (CODEGEN.md §7.6, §7.2)
+	if sc = ir.CppScopeNames(ir.PlanCppNames(p, p.Emits[0])); !sc[pl.AccessName()][pl.AccessLoader(v)] || pl.AccessLoader(v) != "LoadItems" || sc["detail"][ir.CppDecode] {
+		t.Errorf("a data emit's Load<V> and no Decode: %v, %v", sc[pl.AccessName()], sc["detail"])
+	}
+	p.Emits[0].Mode = ir.ModeTypes
+	if sc = ir.CppScopeNames(ir.PlanCppNames(p, p.Emits[0])); !sc["detail"][ir.CppDecode] {
+		t.Errorf("a types emit's Decode: %v", sc["detail"])
 	}
 	if vec := pl.Vector("", item.Methods[0]); vec.Struct != "TimesVector" || vec.Table != "kTimes" {
 		t.Errorf("package fn vector %+v", vec)

@@ -7,65 +7,44 @@
 #include <optional>
 #include <string>
 #include <string_view>
-#include <utility>
 
-#include "canon_runtime_json.h"
+#include "canon_runtime_bin.h"
 
 namespace demo::base {
 
 namespace detail {
 
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Pt& out) {
-    if (!canon::json::detail::Keys(v, dec, {"x"})) return false;
-    if (const nlohmann::json* x1 = dec.Required(v, "x")) {
-        int64_t n = 0;
-        if (dec.AsIntIn((*x1), "x", -2147483648, 2147483647, n)) out.x_ = static_cast<int32_t>(n);
-    }
-    return dec.Ok();
-}
-
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Paint& out) {
-    if (!canon::json::detail::Keys(v, dec, {"kind"})) return false;
-    std::string tag;
-    if (!dec.String(v, "kind", tag)) return false;
-    if (tag == "solid") {
-        Decode(v, dec, out.value_.emplace<0>());
-    } else if (tag == "clear") {
-        out.value_.emplace<1>();
-    } else {
-        dec.Fail("kind", "unknown case " + tag);
-    }
-    return dec.Ok();
-}
-
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, PaintSolid& out) {
-    if (!canon::json::detail::Keys(v, dec, {"kind", "tint"})) return false;
-    dec.Enum(v, "tint", &ColorFromWire, out.tint_);
-    return dec.Ok();
-}
-
-bool DecodeShade(const nlohmann::json& v, std::string_view key, ::demo::base::Color disc, canon::json::Decoder& dec, ::demo::base::Shade& out) {
-    switch (disc) {
-    case ::demo::base::Color::red: {
-        std::string t2;
-        dec.AsString(v, key, t2);
-        out.value_.emplace<0>(std::move(t2));
-        return dec.Ok();
-    }
-    case ::demo::base::Color::green: {
-        int32_t t2{};
-        int64_t n = 0;
-        if (dec.AsIntIn(v, key, -2147483648, 2147483647, n)) t2 = static_cast<int32_t>(n);
-        out.value_.emplace<1>(std::move(t2));
-        return dec.Ok();
-    }
-    default: break;
-    }
-    dec.Fail(key, "no branch for this value");
-    return false;
-}
-
 struct BaseAccess {
+    static bool ReadPt(canon::bin::Cursor& c, Pt& out) {
+        {
+            if (!c.Enter()) return false;
+            int64_t x1 = 0;
+            if (!c.Int(-2147483648, 2147483647, "Int32", x1)) return false;
+            out.x_ = static_cast<int32_t>(x1);
+            c.Leave();
+        }
+        return true;
+    }
+
+    static bool ReadPaintSolid(canon::bin::Cursor& c, PaintSolid& out) {
+        {
+            if (!c.Enter()) return false;
+            std::size_t o1 = 0;
+            if (!c.Ordinal(3, canon::bin::text::kMember, "demo.base.Color", o1)) return false;
+            out.tint_ = kColorMembers[o1];
+            c.Leave();
+        }
+        return true;
+    }
+
+    static bool ReadPaint(canon::bin::Cursor& c, Paint& out) {
+        const uint64_t at0 = c.Offset();
+        std::size_t k = 0;
+        if (!c.Ordinal(2, canon::bin::text::kCase, "demo.base.Paint", k)) return false;
+        if (k == 0) return ReadPaintSolid(c, out.value_.emplace<0>());
+        if (k == 1) return out.value_.emplace<1>(), true;
+        return canon::bin::Fail(c.Failure(), at0, canon::bin::text::kCase, std::to_string(k), "demo.base.Paint");
+    }
 };
 
 }  // namespace detail

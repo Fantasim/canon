@@ -1,18 +1,18 @@
 package cppgen_test
 
 import (
-	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/fantasim/canonlang/internal/binwire"
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
 )
 
 // definesParityPackage is demo.defs: a table hits of Hit, whose fields ref the define table
-// monsters (one, optional, a list, an optional list), with a Go and a C++ data emit.
-func definesParityPackage() (*ir.Package, *ir.Emit) {
+// monsters (one, optional, a list, an optional list, a path, pairs), with a C++ data emit.
+func definesParityPackage() *ir.Package {
 	mon := ir.TypeRef{Kind: types.Ref, Key: &tString, Ref: &ir.RefTarget{Coll: types.CollDefines, Pkg: "demo.defs", Value: "monsters", Local: true}}
 	optional := func(f *ir.Field) *ir.Field { f.Optional = true; return f }
 	bonus := &ir.Record{Pkg: "demo.defs", Name: "Bonus", Fields: []*ir.Field{field("kind", "kind", "", mon), field("amount", "amount", "", tInt)}}
@@ -24,72 +24,62 @@ func definesParityPackage() (*ir.Package, *ir.Emit) {
 	}}
 	elem := ir.TypeRef{Kind: types.Record, Named: hit}
 	hits := &ir.Value{Name: "hits", Schema: "demo.defs.Hit@00000001", IDs: []string{"a"}, Type: ir.TypeRef{Kind: types.Table, Elem: &elem}}
-	goEmit := &ir.Emit{Target: ir.TargetGo, Out: "out/go/", Dir: "demo/defs/out/go", GoImport: parityModule + "/defs", Mode: ir.ModeData, GoPackage: "defs"}
 	cppEmit := &ir.Emit{Target: ir.TargetCpp, Out: "out/", Dir: "demo/defs/out", Mode: ir.ModeData, Namespace: "demo::defs"}
 	return &ir.Package{
-		Name: "demo.defs", Dir: "demo/defs", Types: []ir.Type{bonus, hit}, Values: []*ir.Value{hits}, Emits: []*ir.Emit{cppEmit, goEmit},
+		Name: "demo.defs", Dir: "demo/defs", Types: []ir.Type{bonus, hit}, Values: []*ir.Value{hits}, Emits: []*ir.Emit{cppEmit},
 		Defines: []*ir.DefineTable{{Pkg: "demo.defs", Value: "monsters", Names: []string{"MI_A", "MI_B"}, Values: []int64{7, 9}}},
-	}, goEmit
+	}
 }
 
-// defineParityRows are hits.json rows and what both drivers print for them.
+// definesHeld holds demo.defs' define table as binwire.Verdict's held set: the C++ reader looks each define key up as it reads it (CODEGEN.md §5.8; owed 112).
+var definesHeld = binwire.Held{"demo.defs.monsters": {"MI_A": true, "MI_B": true}}
+
+// defineParityRows are hits rows in the value notation (binread_values_test.go) and what the driver prints for them ("" for binwire.Verdict's refusal, `unknownValue`).
 var defineParityRows = []struct{ name, rows, want string }{
-	{"good", `{"$id": "a", "monster": "MI_A", "alt": "MI_B", "all": ["MI_A", "MI_B"], "maybe": null, "legacy": {"deep": "MI_B"}, "k0": "MI_B", "a0": 3},` +
-		`{"$id": "b", "monster": "MI_B", "alt": null, "all": [], "maybe": ["MI_A"], "legacy": {"deep": "MI_A"}}`,
+	{
+		"good", `"a": {"monster": "MI_A", "alt": "MI_B", "all": ["MI_A", "MI_B"], "maybe": null, "deep": "MI_B", "bonuses": [{"kind": "MI_B", "amount": 3}]},` +
+			`"b": {"monster": "MI_B", "alt": null, "all": [], "maybe": ["MI_A"], "deep": "MI_A", "bonuses": []}`,
 		"a monster=MI_A=7 alt=MI_B=9 all=[MI_A=7,MI_B=9] maybe=none deep=MI_B=9 bonuses=[MI_B=9:3]" +
-			" | b monster=MI_B=9 alt=none all=[] maybe=[MI_A=7] deep=MI_A=7 bonuses=[]"},
-	{"one", `{"$id": "a", "monster": "MI_Z", "alt": null, "all": [], "maybe": null, "legacy": {"deep": "MI_A"}}`,
-		"rows[0].monster: define MI_Z is not in this program's Monsters table"},
-	{"optional", `{"$id": "a", "monster": "MI_A", "alt": "mi_b", "all": [], "maybe": null, "legacy": {"deep": "MI_A"}}`,
-		"rows[0].alt: define mi_b is not in this program's Monsters table"},
-	{"list", `{"$id": "a", "monster": "MI_A", "alt": null, "all": ["MI_B", "MI_C"], "maybe": null, "legacy": {"deep": "MI_A"}}`,
-		"rows[0].all[1]: define MI_C is not in this program's Monsters table"},
-	{"optlist", `{"$id": "a", "monster": "MI_A", "alt": null, "all": [], "maybe": ["MI_"], "legacy": {"deep": "MI_A"}}`,
-		"rows[0].maybe[0]: define MI_ is not in this program's Monsters table"},
-	{"order", `{"$id": "a", "monster": "MI_Z", "alt": 3, "all": [], "maybe": null, "legacy": {"deep": "MI_A"}}`,
-		"rows[0].monster: define MI_Z is not in this program's Monsters table"},
-	{"path", `{"$id": "a", "monster": "MI_A", "alt": null, "all": [], "maybe": null, "legacy": {"deep": "MI_D"}}`,
-		"rows[0].legacy.deep: define MI_D is not in this program's Monsters table"},
-	{"pairs", `{"$id": "a", "monster": "MI_A", "alt": null, "all": [], "maybe": null, "legacy": {"deep": "MI_A"}, "k0": "MI_A", "a0": 1, "k1": "MI_E", "a1": 2}`,
-		"rows[0].k1: define MI_E is not in this program's Monsters table"},
-	{"kind", `{"$id": "a", "monster": 1, "alt": null, "all": [], "maybe": null, "legacy": {"deep": "MI_A"}}`, "rows[0].monster: expected a string"},
+			" | b monster=MI_B=9 alt=none all=[] maybe=[MI_A=7] deep=MI_A=7 bonuses=[]",
+	},
+	{"one", `"a": {"monster": "MI_Z", "all": [], "deep": "MI_A", "bonuses": []}`, ""},
+	{"optional", `"a": {"monster": "MI_A", "alt": "mi_b", "all": [], "deep": "MI_A", "bonuses": []}`, ""},
+	{"list", `"a": {"monster": "MI_A", "all": ["MI_B", "MI_C"], "deep": "MI_A", "bonuses": []}`, ""},
+	{"optlist", `"a": {"monster": "MI_A", "all": [], "maybe": ["MI_"], "deep": "MI_A", "bonuses": []}`, ""},
+	{"path", `"a": {"monster": "MI_A", "all": [], "deep": "MI_D", "bonuses": []}`, ""},
+	{"pairs", `"a": {"monster": "MI_A", "all": [], "deep": "MI_A", "bonuses": [{"kind": "MI_A", "amount": 1}, {"kind": "MI_E", "amount": 2}]}`, ""},
 }
 
-// CODEGEN.md §5.8: both loaders look define refs up as they read them, with the same accepts, refusals and texts.
+// CODEGEN.md §5.8, §5.9: the binary reader looks define refs up as it reads them, from binwire's file: a key the program's table lacks is `unknownValue`, with binwire.Verdict's text given the table as held (BINARY.md §6.3). The Go driver and its JSON half went with the JSON data loaders (ADR-0028 §6.13).
 func TestDefineParity(t *testing.T) {
 	t.Parallel()
 	if testing.Short() {
-		t.Skip("compiles generated Go and C++")
+		t.Skip("compiles generated C++")
 	}
-	p, goEmit := definesParityPackage()
+	p := definesParityPackage()
+	v := bvValue(t, p, "hits")
 	dir := t.TempDir()
-	args := make([]string, len(defineParityRows))
+	args, wants := make([]string, len(defineParityRows)), make([]string, len(defineParityRows))
 	for i, r := range defineParityRows {
-		args[i] = filepath.Join(dir, r.name+".json")
-		body := `{"$schema": "demo.defs.Hit@00000001", "rows": [` + r.rows + "]}\n"
-		if err := os.WriteFile(args[i], []byte(body), 0o644); err != nil {
-			t.Fatal(err)
+		args[i] = filepath.Join(dir, r.name+binExt)
+		file := bvFile(t, p, v, "{"+r.rows+"}")
+		writeBytes(t, args[i], file)
+		wants[i] = r.want
+		if r.want == "" {
+			wants[i] = "error " + bvVerdict(t, p, v, file, binwire.Reader{Label: args[i], Held: definesHeld})
 		}
 	}
-	check := func(target, out string) {
-		got := strings.Split(strings.TrimSuffix(out, "\n"), "\n")
-		if len(got) != len(defineParityRows) {
-			t.Fatalf("%s: %d lines for %d files:\n%s", target, len(got), len(defineParityRows), out)
-		}
-		for i, r := range defineParityRows {
-			want := r.want
-			if strings.HasPrefix(want, "rows[") {
-				want = "error " + args[i] + ": " + want
-			}
-			if got[i] != want {
-				t.Errorf("%s: %s:\n got %s\nwant %s", target, r.name, got[i], want)
-			}
-		}
-	}
-	check("go", runGo(t, []parityUnit{{pkg: p, goEmit: goEmit}}, "defines_main.go", args))
 	writeFiles(t, dir, generate(t, p))
 	copyFile(t, filepath.Join("testdata", "main", "defines_main.cpp"), filepath.Join(dir, "main.cpp"), same)
 	for _, out := range buildAndRun(t, dir, []string{"main.cpp", "defs.gen.cpp"}, args...) {
-		check("c++", out)
+		got := strings.Split(strings.TrimSuffix(out, "\n"), "\n")
+		if len(got) != len(defineParityRows) {
+			t.Fatalf("%d lines for %d files:\n%s", len(got), len(defineParityRows), out)
+		}
+		for i, r := range defineParityRows {
+			if got[i] != wants[i] {
+				t.Errorf("%s:\n got %s\nwant %s", r.name, got[i], wants[i])
+			}
+		}
 	}
 }

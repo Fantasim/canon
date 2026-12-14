@@ -209,8 +209,14 @@ var (
 
 // The names of a class's optional storage (§7.2) and of a data container (§5.9, §7.6).
 var (
-	cppOptMembers    = []string{CppOptMember, CppOptClass}
-	cppDataContainer = []string{CppOpen, CppOrderMember}
+	cppOptMembers  = []string{CppOptMember, CppOptClass}
+	cppHeadMembers = []string{"heads_", "heads_guard_"} // the access struct's, §5.9
+	cppReadState   = []string{"area", "ba", "deps"}     // a <T>ReadState's bit area and judgements, §7.6
+	cppBinHelpers  = []binHelper{                       // §7.6, in gen/cpp's order
+		{(*CppNamePlan).looksUpHeads, []string{"KeyAt", "HasKey"}},
+		{(*CppNamePlan).judgesRepeats, []string{"KeysDistinct"}},
+		{(*CppNamePlan).looksUpDefines, []string{"DefineAt"}},
+	}
 )
 
 // cppInputHelper is a set of §7.7 helpers with the input kinds that use it; nil kinds: always.

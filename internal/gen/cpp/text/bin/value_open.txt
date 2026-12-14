@@ -1,0 +1,9 @@
+static bool %[1]s(const canon::bin::Head& h, %[2]s& out, canon::bin::Refusal& r) {
+    canon::bin::Chunk k;
+    if (!canon::bin::ReadChunk(h, 0, k, r)) return false;
+    canon::bin::Cursor c = k.Row(0, r);
+    if (!c.Enter() || !%[3]s(c, out)) return false;
+    if (!c.AtEnd()) return canon::bin::Fail(r, c.Offset(), canon::bin::text::kRowLength, std::to_string(0));
+    return true;
+}
+

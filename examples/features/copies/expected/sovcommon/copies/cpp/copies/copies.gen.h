@@ -2,20 +2,19 @@
 #pragma once
 
 #include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
 
-#include <nlohmann/json_fwd.hpp>
-
 #include "canon_runtime.h"
 #include "../base/base.gen.h"
 
 namespace features::copies {
 
-/// Fingerprint of the schema of badges.json (types, wire names, units), not of
+/// Fingerprint of the schema of badges.cbin (types, wire names, units), not of
 /// its values. The loader refuses a file built from another schema.
 inline constexpr std::string_view kBadgesSchema = "features.copies.Badge@40a78b03";
 
@@ -25,7 +24,6 @@ class Badges;
 namespace detail {
 struct CopiesAccess;
 struct CopiesMake;
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Badge& out);
 }  // namespace detail
 
 /// A badge.
@@ -39,7 +37,6 @@ public:
 private:
     friend struct detail::CopiesAccess;
     friend struct detail::CopiesMake;
-    friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Badge&);
 
     std::string id_;
     bool retired_ = false;
@@ -74,16 +71,26 @@ public:
     Badges& operator=(Badges&&) = default;
 
     static std::shared_ptr<const Badges> Load(const std::string& path, std::string& error);
-    size_t Len() const { return rows_.All().size(); }
-    const Badge& At(size_t i) const { return rows_.At(i); }
-    const std::vector<Badge>& All() const { return rows_.All(); }
+    static std::shared_ptr<const Badges> Open(const void* data, std::size_t size, std::string& error);
+    size_t Len() const { return rows_.size(); }
+    const Badge& At(size_t i) const { return rows_[i]; }
+    const std::vector<Badge>& All() const { return rows_; }
     /// Binary search by id. Never allocates; nullptr when absent.
-    const Badge* Find(std::string_view id) const { return rows_.Find(id); }
+    const Badge* Find(std::string_view id) const {
+        const auto it = std::lower_bound(order_.begin(), order_.end(), id, [this](uint32_t i, std::string_view k) { return std::string_view(rows_[i].GetId()) < std::string_view(k); });
+        return it != order_.end() && !(std::string_view(id) < std::string_view(rows_[*it].GetId())) ? &rows_[*it] : nullptr;
+    }
 
 private:
     friend struct detail::CopiesAccess;
 
-    canon::KeyedList<std::string, Badge> rows_;
+    std::vector<Badge> rows_;
+    std::vector<uint32_t> order_;
 };
+
+namespace detail {
+inline constexpr std::size_t kBadgeMinRow = 1;
+inline constexpr std::size_t kBadgesAllocPerByte = (std::max)({sizeof(Badge) + 16});
+}  // namespace detail
 
 }  // namespace features::copies

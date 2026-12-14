@@ -1,0 +1,4 @@
+if (!ok) {
+    error = canon::bin::Render(r, file);
+    return nullptr;
+}

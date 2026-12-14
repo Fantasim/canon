@@ -111,7 +111,7 @@ void CheckConfig(const Config& config) {
 
 void CheckShelves(const std::string& root) {
     std::string error;
-    std::shared_ptr<const demo::shop::Shelves> shelves = demo::shop::Shelves::Load(root + "/good/shelves.json", error);
+    std::shared_ptr<const demo::shop::Shelves> shelves = demo::shop::Shelves::Load(root + "/good/shelves.cbin", error);
     Check(shelves != nullptr, "Shelves::Load: " + error);
     if (shelves != nullptr) {
         const Shelf* front = shelves->Find("front");
@@ -128,10 +128,10 @@ void CheckShelves(const std::string& root) {
         }
     }
     error.clear();
-    std::shared_ptr<const Point> home = Point::Load(root + "/good/home.json", error);
+    std::shared_ptr<const Point> home = Point::Load(root + "/good/home.cbin", error);
     Check(home != nullptr && home->GetX() == 5 && home->GetY() == -6, "a record value's static Load: " + error);
     error.clear();
-    Check(demo::shop::Shelves::Load(root + "/bad/shelves.json", error) == nullptr, "a bad file is refused");
+    Check(demo::shop::Shelves::Load(root + "/bad/shelves.cbin", error) == nullptr, "a bad file is refused");
     std::printf("bad: %s\n", error.c_str());
 }
 

@@ -1,4 +1,4 @@
-// Loads each argument file "<name>.json" of argv[1] with the generated demo.items loader (CODEGEN.md §5.15).
+// Loads each argument file "<name>.cbin" of argv[1] with the generated demo.items reader (CODEGEN.md §5.15).
 // Prints "== <name>" and "ok <rows>" or "error " and the loader's message.
 #include "items.gen.h"
 
@@ -12,7 +12,7 @@ int main(int argc, char** argv) {
     for (int i = 2; i < argc; ++i) {
         std::string error;
         std::printf("== %s\n", argv[i]);
-        const auto items = demo::items::Items::Load(dir + "/" + argv[i] + ".json", error);
+        const auto items = demo::items::Items::Load(dir + "/" + argv[i] + ".cbin", error);
         if (items) {
             std::printf("ok %zu\n", items->Len());
         } else {

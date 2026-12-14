@@ -53,7 +53,6 @@ func (g *gen) decoderClose() {
 
 // decodeHead checks a record's object and keys before its fields are read (§7.6, WIRE.md §5.11).
 func (g *gen) decodeHead(c class, fields []*ir.Field, fns []*ir.ExportFn) {
-	g.inlineFolds(c)
 	g.checkKeys(1, sourceVar, g.wireKeys(g.objectKeys(c)), true)
 	if !anyFieldDecodes(fields) && !hasStored(fns) {
 		g.c.linef(1, unusedFormat, outVar)

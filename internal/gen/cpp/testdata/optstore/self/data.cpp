@@ -5,8 +5,8 @@
 
 int main(int, char** argv) {
     std::string e;
-    const auto r = st::n::N::Load(std::string(argv[1]) + "/root.json", e);
-    const auto ns = st::n::Ns::Load(std::string(argv[1]) + "/ns.json", e);
+    const auto r = st::n::N::Load(std::string(argv[1]) + "/root.cbin", e);
+    const auto ns = st::n::Ns::Load(std::string(argv[1]) + "/ns.cbin", e);
     const st::n::N* a = ns ? ns->Find("a") : nullptr;
     const st::n::N* b = ns ? ns->Find("b") : nullptr;
     const bool rows = a != nullptr && b != nullptr && a->GetKids() != nullptr && a->GetKids()->size() == 1 && b->GetKids() == nullptr;

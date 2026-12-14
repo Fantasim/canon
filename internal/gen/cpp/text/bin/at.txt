@@ -1,0 +1,1 @@
+const uint64_t at%[1]d = c.Offset();

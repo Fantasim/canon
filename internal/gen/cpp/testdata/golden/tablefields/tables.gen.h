@@ -10,13 +10,11 @@
 #include <utility>
 #include <vector>
 
-#include <nlohmann/json_fwd.hpp>
-
 #include "canon_runtime.h"
 
 namespace demo::tables {
 
-/// Fingerprint of the schema of shelves.json (types, wire names, units), not of
+/// Fingerprint of the schema of shelves.cbin (types, wire names, units), not of
 /// its values. The loader refuses a file built from another schema.
 inline constexpr std::string_view kShelvesSchema = "demo.tables.Shelf@0000000c";
 
@@ -27,8 +25,6 @@ class Shelves;
 namespace detail {
 struct TablesAccess;
 struct TablesMake;
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Slot& out);
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Shelf& out);
 }  // namespace detail
 
 /// A slot.
@@ -45,8 +41,6 @@ public:
 private:
     friend struct detail::TablesAccess;
     friend struct detail::TablesMake;
-    friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Slot&);
-    friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Shelf&);
 
     std::string id_;
     int64_t n_ = 0;
@@ -68,7 +62,6 @@ public:
 private:
     friend struct detail::TablesAccess;
     friend struct detail::TablesMake;
-    friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Shelf&);
 
     class opt_t {
     public:
@@ -121,16 +114,26 @@ public:
     Shelves& operator=(Shelves&&) = default;
 
     static std::shared_ptr<const Shelves> Load(const std::string& path, std::string& error);
-    size_t Len() const { return rows_.All().size(); }
-    const Shelf& At(size_t i) const { return rows_.At(i); }
-    const std::vector<Shelf>& All() const { return rows_.All(); }
+    static std::shared_ptr<const Shelves> Open(const void* data, std::size_t size, std::string& error);
+    size_t Len() const { return rows_.size(); }
+    const Shelf& At(size_t i) const { return rows_[i]; }
+    const std::vector<Shelf>& All() const { return rows_; }
     /// Binary search by id. Never allocates; nullptr when absent.
-    const Shelf* Find(std::string_view id) const { return rows_.Find(id); }
+    const Shelf* Find(std::string_view id) const {
+        const auto it = std::lower_bound(order_.begin(), order_.end(), id, [this](uint32_t i, std::string_view k) { return std::string_view(rows_[i].GetId()) < std::string_view(k); });
+        return it != order_.end() && !(std::string_view(id) < std::string_view(rows_[*it].GetId())) ? &rows_[*it] : nullptr;
+    }
 
 private:
     friend struct detail::TablesAccess;
 
-    canon::KeyedList<std::string, Shelf> rows_;
+    std::vector<Shelf> rows_;
+    std::vector<uint32_t> order_;
 };
+
+namespace detail {
+inline constexpr std::size_t kShelfMinRow = 2;
+inline constexpr std::size_t kShelvesAllocPerByte = (std::max)({sizeof(Shelf) + 16, sizeof(Slot) + sizeof(std::string) + 16, sizeof(Slot) + sizeof(std::string) + 16});
+}  // namespace detail
 
 }  // namespace demo::tables

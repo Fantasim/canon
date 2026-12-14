@@ -1,0 +1,5 @@
+        }
+    }
+    if (out.rows_.size() != h.rows) return canon::bin::Fail(r, 20, canon::bin::text::kRowCount, std::to_string(h.rows));
+    out.order_.resize(h.rows);
+    for (uint32_t i = 0; i < h.rows; ++i) out.order_[i] = h.Order(i);

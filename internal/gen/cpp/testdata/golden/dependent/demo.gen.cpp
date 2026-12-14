@@ -9,8 +9,9 @@
 #include <string>
 #include <string_view>
 #include <utility>
+#include <vector>
 
-#include "canon_runtime_json.h"
+#include "canon_runtime_bin.h"
 
 namespace demo {
 
@@ -21,135 +22,254 @@ constexpr std::array<std::pair<std::string_view, int64_t>, 2> kMonstersDefines =
     {"MI_B", 9},
 }};
 
-bool DecodePayload(const nlohmann::json& v, std::string_view key, bool disc, canon::json::Decoder& dec, ::demo::Payload& out) {
-    switch (static_cast<int64_t>(disc)) {
-    case 0: {
-        std::string t2;
-        dec.AsString(v, key, t2);
-        out.value_.emplace<0>(std::move(t2));
-        return dec.Ok();
-    }
-    case 1: {
-        ::demo::Kind t2{};
-        dec.AsEnum(v, key, &KindFromWire, t2);
-        out.value_.emplace<1>(std::move(t2));
-        return dec.Ok();
-    }
-    default: break;
-    }
-    dec.Fail(key, "no branch for this value");
-    return false;
-}
+struct EventReadState {
+    uint64_t area = 0;
+    unsigned char ba[1] = {};
+    std::vector<std::array<uint64_t, 3>> deps;
+};
 
-bool DecodeMulti(const nlohmann::json& v, std::string_view key, ::demo::Kind3 disc, canon::json::Decoder& dec, ::demo::Multi& out) {
-    switch (disc) {
-    case ::demo::Kind3::a: {
-        std::string t2;
-        dec.AsString(v, key, t2);
-        out.value_.emplace<0>(std::move(t2));
-        return dec.Ok();
-    }
-    case ::demo::Kind3::b: {
-        std::string t2;
-        dec.AsString(v, key, t2);
-        canon::json::detail::Define(kMonstersDefines, "Monsters", dec, key, t2, out.defineValue_);
-        out.value_.emplace<1>(std::move(t2));
-        return dec.Ok();
-    }
-    case ::demo::Kind3::c:
-    case ::demo::Kind3::e: {
-        int32_t t2{};
-        int64_t n = 0;
-        if (dec.AsIntIn(v, key, -2147483648, 2147483647, n)) t2 = static_cast<int32_t>(n);
-        out.value_.emplace<2>(std::move(t2));
-        return dec.Ok();
-    }
-    default: break;
-    }
-    dec.Fail(key, "no branch for this value");
-    return false;
+namespace {
+template <std::size_t N>
+bool DefineAt(const std::array<std::pair<std::string_view, int64_t>, N>& defines, const std::string& name, int64_t& out) {
+    const auto it = std::lower_bound(defines.begin(), defines.end(), std::string_view(name),
+                                     [](const std::pair<std::string_view, int64_t>& e, std::string_view n) { return e.first < n; });
+    if (it == defines.end() || it->first != name) return false;
+    out = it->second;
+    return true;
 }
-
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, EventType& out) {
-    if (!canon::json::detail::Keys(v, dec, {"param"})) return false;
-    dec.Enum(v, "param", &Kind3FromWire, out.param_);
-    return dec.Ok();
-}
-
-bool DecodeDepth(const nlohmann::json& v, std::string_view key, ::demo::Kind3 disc, canon::json::Decoder& dec, ::demo::Depth& out) {
-    switch (disc) {
-    case ::demo::Kind3::a: {
-        bool t2{};
-        dec.AsBool(v, key, t2);
-        out.value_.emplace<0>(std::move(t2));
-        return dec.Ok();
-    }
-    case ::demo::Kind3::b:
-    case ::demo::Kind3::c:
-    case ::demo::Kind3::d:
-    case ::demo::Kind3::e: {
-        double t2{};
-        dec.AsFloat(v, key, t2);
-        out.value_.emplace<1>(std::move(t2));
-        return dec.Ok();
-    }
-    default: break;
-    }
-    dec.Fail(key, "no branch for this value");
-    return false;
-}
-
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Event& out) {
-    if (!canon::json::detail::Keys(v, dec, {"active", "deep", "et", "kind3", "many", "multi", "payload"})) return false;
-    dec.Bool(v, "active", out.active_);
-    if (const nlohmann::json* x1 = dec.Required(v, "payload")) {
-        DecodePayload((*x1), "payload", out.GetActive(), dec, out.payload_);
-    }
-    dec.Enum(v, "kind3", &Kind3FromWire, out.kind3_);
-    std::optional<::demo::Multi> multi_;
-    if (const nlohmann::json* x1 = dec.Optional(v, "multi")) {
-        auto& o1 = multi_.emplace();
-        DecodeMulti((*x1), "multi", out.GetKind3(), dec, o1);
-    }
-    out.opt.set_multi(std::move(multi_));
-    if (const nlohmann::json* x1 = dec.Required(v, "et")) {
-        dec.Push("et");
-        Decode((*x1), dec, out.et_);
-        dec.Pop();
-    }
-    if (const nlohmann::json* x1 = dec.Required(v, "deep")) {
-        DecodeDepth((*x1), "deep", out.GetEt().GetParam(), dec, out.deep_);
-    }
-    if (const nlohmann::json* x1 = dec.Required(v, "many")) {
-        if (!(*x1).is_array()) {
-            dec.Fail("many", "expected an array");
-        } else {
-            for (size_t i2 = 0; i2 < (*x1).size(); ++i2) {
-                if ((*x1)[i2].is_null()) return dec.Fail("many[" + std::to_string(i2) + "]", "null"), false;
-                Payload e2;
-                DecodePayload((*x1)[i2], "many[" + std::to_string(i2) + "]", out.GetActive(), dec, e2);
-                out.many_.push_back(std::move(e2));
-            }
-        }
-    }
-    return dec.Ok();
-}
+}  // namespace
 
 struct DemoAccess {
-    static bool LoadEvent(const std::string& path, Event& out, std::string& error) {
-        std::string text;
-        nlohmann::json doc;
-        canon::json::Float32Tokens tokens;
-        if (!canon::json::ReadFile(path, text, error)) return false;
-        if (!canon::json::ParseDataFile(path, text, kEventSchema, doc, error, tokens)) return false;
-        canon::json::Decoder dec(path, tokens);
-        const nlohmann::json* value = dec.Required(doc, "value");
-        if (value == nullptr) return error = dec.Error(), false;
-        dec.Push("value");
-        Decode(*value, dec, out);
-        dec.Pop();
-        if (!dec.Ok()) return error = dec.Error(), false;
+    static bool ReadEventType(canon::bin::Cursor& c, EventType& out) {
+        {
+            if (!c.Enter()) return false;
+            std::size_t o1 = 0;
+            if (!c.Ordinal(5, canon::bin::text::kMember, "demo.Kind3", o1)) return false;
+            out.param_ = kKind3Members[o1];
+            c.Leave();
+        }
         return true;
+    }
+
+    static bool ReadEvent(canon::bin::Cursor& c, Event& out) {
+        EventReadState st;
+        st.area = c.Offset();
+        if (!c.Bits(2, st.ba)) return false;
+        out.active_ = canon::bin::Bit(st.ba, 0);
+        {
+            if (!c.Enter()) return false;
+            const uint64_t at1 = c.Offset();
+            std::size_t o1 = 0;
+            if (!c.Ordinal(2, canon::bin::text::kArm, "demo.Payload(*)", o1)) return false;
+            st.deps.push_back({0, at1, o1});
+            switch (o1) {
+            case 0:
+                {
+                    auto& a1 = out.payload_.value_.emplace<0>();
+                    {
+                        if (!c.Enter()) return false;
+                        if (!c.Str(a1)) return false;
+                        c.Leave();
+                    }
+                    break;
+                }
+            case 1:
+                {
+                    auto& a1 = out.payload_.value_.emplace<1>();
+                    {
+                        if (!c.Enter()) return false;
+                        std::size_t o2 = 0;
+                        if (!c.Ordinal(2, canon::bin::text::kMember, "demo.Kind", o2)) return false;
+                        a1 = kKindMembers[o2];
+                        c.Leave();
+                    }
+                    break;
+                }
+            default:
+                return canon::bin::Fail(c.Failure(), at1, canon::bin::text::kArm, std::to_string(o1), "demo.Payload(*)");
+            }
+            c.Leave();
+        }
+        {
+            if (!c.Enter()) return false;
+            std::size_t o1 = 0;
+            if (!c.Ordinal(5, canon::bin::text::kMember, "demo.Kind3", o1)) return false;
+            out.kind3_ = kKind3Members[o1];
+            c.Leave();
+        }
+        if (canon::bin::Bit(st.ba, 1)) {
+            std::optional<Multi> ov1;
+            ov1.emplace();
+            {
+                if (!c.Enter()) return false;
+                const uint64_t at1 = c.Offset();
+                std::size_t o1 = 0;
+                if (!c.Ordinal(5, canon::bin::text::kArm, "demo.Multi(*)", o1)) return false;
+                st.deps.push_back({1, at1, o1});
+                switch (o1) {
+                case 0:
+                    {
+                        auto& a1 = (*ov1).value_.emplace<0>();
+                        {
+                            if (!c.Enter()) return false;
+                            if (!c.Str(a1)) return false;
+                            c.Leave();
+                        }
+                        break;
+                    }
+                case 1:
+                    {
+                        auto& a1 = (*ov1).value_.emplace<1>();
+                        {
+                            if (!c.Enter()) return false;
+                            const uint64_t at2 = c.Offset();
+                            if (!c.Str(a1)) return false;
+                            if (!DefineAt(kMonstersDefines, a1, (*ov1).defineValue_)) return canon::bin::Fail(c.Failure(), at2, "{file}: byte {offset}: {site}: unknown value {key}; rebuild the data or regenerate the reader", "Event.multi", a1);
+                            c.Leave();
+                        }
+                        break;
+                    }
+                case 2:
+                case 4:
+                    {
+                        auto& a1 = (*ov1).value_.emplace<2>();
+                        {
+                            if (!c.Enter()) return false;
+                            int64_t x2 = 0;
+                            if (!c.Int(-2147483648, 2147483647, "Int32", x2)) return false;
+                            a1 = static_cast<int32_t>(x2);
+                            c.Leave();
+                        }
+                        break;
+                    }
+                default:
+                    return canon::bin::Fail(c.Failure(), at1, canon::bin::text::kArm, std::to_string(o1), "demo.Multi(*)");
+                }
+                c.Leave();
+            }
+            out.opt.set_multi(std::move(ov1));
+        } else {
+            out.opt.set_multi(std::nullopt);
+        }
+        {
+            if (!c.Enter()) return false;
+            if (!ReadEventType(c, out.et_)) return false;
+            c.Leave();
+        }
+        {
+            if (!c.Enter()) return false;
+            const uint64_t at1 = c.Offset();
+            std::size_t o1 = 0;
+            if (!c.Ordinal(5, canon::bin::text::kArm, "demo.Deep(*)", o1)) return false;
+            st.deps.push_back({2, at1, o1});
+            switch (o1) {
+            case 0:
+                {
+                    auto& a1 = out.deep_.value_.emplace<0>();
+                    {
+                        if (!c.Enter()) return false;
+                        if (!c.Byte01(a1)) return false;
+                        c.Leave();
+                    }
+                    break;
+                }
+            case 1:
+            case 2:
+            case 3:
+            case 4:
+                {
+                    auto& a1 = out.deep_.value_.emplace<1>();
+                    {
+                        if (!c.Enter()) return false;
+                        if (!c.F64(a1)) return false;
+                        c.Leave();
+                    }
+                    break;
+                }
+            default:
+                return canon::bin::Fail(c.Failure(), at1, canon::bin::text::kArm, std::to_string(o1), "demo.Deep(*)");
+            }
+            c.Leave();
+        }
+        {
+            if (!c.Enter()) return false;
+            std::size_t n1 = 0;
+            if (!c.Count(1, n1)) return false;
+            out.many_.reserve(n1);
+            for (std::size_t i1 = 0; i1 < n1; ++i1) {
+                auto& e1 = out.many_.emplace_back();
+                {
+                    if (!c.Enter()) return false;
+                    const uint64_t at2 = c.Offset();
+                    std::size_t o2 = 0;
+                    if (!c.Ordinal(2, canon::bin::text::kArm, "demo.Payload(*)", o2)) return false;
+                    st.deps.push_back({3, at2, o2});
+                    switch (o2) {
+                    case 0:
+                        {
+                            auto& a2 = e1.value_.emplace<0>();
+                            {
+                                if (!c.Enter()) return false;
+                                if (!c.Str(a2)) return false;
+                                c.Leave();
+                            }
+                            break;
+                        }
+                    case 1:
+                        {
+                            auto& a2 = e1.value_.emplace<1>();
+                            {
+                                if (!c.Enter()) return false;
+                                std::size_t o3 = 0;
+                                if (!c.Ordinal(2, canon::bin::text::kMember, "demo.Kind", o3)) return false;
+                                a2 = kKindMembers[o3];
+                                c.Leave();
+                            }
+                            break;
+                        }
+                    default:
+                        return canon::bin::Fail(c.Failure(), at2, canon::bin::text::kArm, std::to_string(o2), "demo.Payload(*)");
+                    }
+                    c.Leave();
+                }
+            }
+            c.Leave();
+        }
+        for (const auto& d : st.deps) {
+            if (d[0] == 0 && static_cast<size_t>(out.active_) != d[2]) return canon::bin::Fail(c.Failure(), d[1], "{file}: byte {offset}: {site}: the arm differs from its discriminant {want}; rebuild or re-fetch the file", "Event.payload", std::string(out.active_ ? "true" : "false"));
+            if (d[0] == 1 && static_cast<size_t>(out.kind3_) != d[2]) return canon::bin::Fail(c.Failure(), d[1], "{file}: byte {offset}: {site}: the arm differs from its discriminant {want}; rebuild or re-fetch the file", "Event.multi", std::string(ToName(out.kind3_)));
+            if (d[0] == 2 && static_cast<size_t>(out.et_.param_) != d[2]) return canon::bin::Fail(c.Failure(), d[1], "{file}: byte {offset}: {site}: the arm differs from its discriminant {want}; rebuild or re-fetch the file", "Event.deep", std::string(ToName(out.et_.param_)));
+            if (d[0] == 3 && static_cast<size_t>(out.active_) != d[2]) return canon::bin::Fail(c.Failure(), d[1], "{file}: byte {offset}: {site}: the arm differs from its discriminant {want}; rebuild or re-fetch the file", "Event.many[]", std::string(out.active_ ? "true" : "false"));
+        }
+        return true;
+    }
+
+    static bool OpenEvent(const canon::bin::Head& h, Event& out, canon::bin::Refusal& r) {
+        canon::bin::Chunk k;
+        if (!canon::bin::ReadChunk(h, 0, k, r)) return false;
+        canon::bin::Cursor c = k.Row(0, r);
+        if (!c.Enter() || !ReadEvent(c, out)) return false;
+        if (!c.AtEnd()) return canon::bin::Fail(r, c.Offset(), canon::bin::text::kRowLength, std::to_string(0));
+        return true;
+    }
+
+    static std::shared_ptr<const Event> LoadEvent(const void* data, uint64_t size, const std::string& file, std::string& error) {
+        canon::bin::Expect want;
+        want.schema = kEventSchema;
+        want.kind = canon::bin::Kind::value;
+        canon::bin::Head h;
+        canon::bin::Refusal r;
+        std::shared_ptr<Event> out;
+        bool ok = canon::bin::ReadHead(data, size, want, h, r);
+        if (ok) {
+            out = std::make_shared<Event>();
+            ok = OpenEvent(h, *out, r);
+        }
+        if (!ok) {
+            error = canon::bin::Render(r, file);
+            return nullptr;
+        }
+        return out;
     }
 };
 
@@ -235,10 +355,15 @@ std::optional<Kind3> Kind3FromWire(std::string_view wire) {
     return std::nullopt;
 }
 
+std::shared_ptr<const Event> Event::Open(const void* data, std::size_t size, std::string& error) {
+    return detail::DemoAccess::LoadEvent(data, size, "event.cbin", error);
+}
+
 std::shared_ptr<const Event> Event::Load(const std::string& path, std::string& error) {
-    auto out = std::make_shared<Event>();
-    if (!detail::DemoAccess::LoadEvent(path, *out, error)) return nullptr;
-    return out;
+    std::vector<unsigned char> bytes;
+    uint64_t size = 0;
+    if (!canon::bin::ReadFile(path, bytes, size, error)) return nullptr;
+    return detail::DemoAccess::LoadEvent(bytes.data(), size, path, error);
 }
 
 }  // namespace demo

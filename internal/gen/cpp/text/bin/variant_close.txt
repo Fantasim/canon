@@ -1,0 +1,1 @@
+return canon::bin::Fail(c.Failure(), at0, canon::bin::text::kCase, std::to_string(k), %s);

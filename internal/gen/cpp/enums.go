@@ -144,10 +144,12 @@ func (g *gen) enum(s enumSpec) {
 	g.h.blank()
 }
 
-// deletedJSON writes the T21 comment, then the deleted to_json and from_json of a type whose values are declaration positions (CODEGEN.md §2.5, §5.2; DECISIONS 402).
+// deletedJSON writes the T21 comment, then the deleted to_json and from_json of a type whose values are declaration positions (CODEGEN.md §2.5, §5.2; DECISIONS 402); a data emit, which names no nlohmann (A7, ADR-0028 §6.13), writes the pair without the comment.
 func (g *gen) deletedJSON(name, doc string) {
 	g.h.blank()
-	g.doc(0, doc)
+	if !g.data() {
+		g.doc(0, doc)
+	}
 	g.h.linef(0, idToJSONDeleted, name)
 	g.h.linef(0, idFromJSONDeleted, name)
 }

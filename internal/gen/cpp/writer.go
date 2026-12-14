@@ -45,6 +45,11 @@ func (w *writer) textf(depth int, format string, args ...any) {
 	w.write(indented(fmt.Sprintf(format, args...), w.base+depth))
 }
 
+// textAt writes text as it is, each of its lines indented at depth on top of its own: a template with no argument.
+func (w *writer) textAt(depth int, text string) {
+	w.write(indented(text, w.base+depth))
+}
+
 // indented prefixes every non-empty line of text with depth levels of indentation; a line holding only whitespace is left as is, so no trailing whitespace is written.
 func indented(text string, depth int) string {
 	lines := strings.SplitAfter(text, newline)

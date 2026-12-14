@@ -112,7 +112,7 @@ func TestPipelineFiles(t *testing.T) {
 			t.Errorf("%s does not end with exactly one line break", f.Path)
 		}
 	}
-	want := []string{"canon_runtime.h", "canon_runtime_json.h", "pipeline.gen.h", "pipeline.gen.cpp", "pipeline_conformance.gen.cpp"}
+	want := []string{"canon_runtime.h", "canon_runtime_bin.h", "pipeline.gen.h", "pipeline.gen.cpp", "pipeline_conformance.gen.cpp"}
 	if !slices.Equal(names, want) {
 		t.Errorf("files %v, want %v", names, want)
 	}

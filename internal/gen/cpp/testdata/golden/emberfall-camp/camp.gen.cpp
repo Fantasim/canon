@@ -8,7 +8,7 @@
 #include <utility>
 #include <vector>
 
-#include "canon_runtime_json.h"
+#include "canon_runtime_bin.h"
 #include "../../tone/out/tone.gen.h"
 
 namespace game::world {
@@ -16,51 +16,68 @@ namespace game::world {
 namespace detail {
 
 namespace {
-[[maybe_unused]] bool Read_Game_Core_LevelRange(const nlohmann::json& v, canon::json::Decoder& dec, ::game::core::LevelRange& out);
-}  // namespace
+[[maybe_unused]] bool Read_Game_Core_LevelRange(canon::bin::Cursor& c, ::game::core::LevelRange& out);
 
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Camp& out) {
-    if (!canon::json::detail::Keys(v, dec, {"levels"})) return false;
-    if (const nlohmann::json* x1 = dec.Required(v, "levels")) {
-        dec.Push("levels");
-        Read_Game_Core_LevelRange((*x1), dec, out.levels_);
-        dec.Pop();
-    }
-    return dec.Ok();
-}
-
-namespace {
-
-bool Read_Game_Core_LevelRange(const nlohmann::json& v, canon::json::Decoder& dec, ::game::core::LevelRange& out) {
-    if (!canon::json::detail::Keys(v, dec, {"$width", "labels", "max", "min", "status", "tone"})) return false;
+bool Read_Game_Core_LevelRange(canon::bin::Cursor& c, ::game::core::LevelRange& out) {
     int64_t min_ = 0;
     int64_t max_ = 0;
     std::vector<std::string> labels_;
     ::game::tone::Tone tone_{};
     ::game::core::StatusId status_{};
     int64_t width_ = 0;
-    dec.Int(v, "min", min_);
-    dec.Int(v, "max", max_);
-    if (const nlohmann::json* x1 = dec.Required(v, "labels")) {
-        if (!(*x1).is_array()) {
-            dec.Fail("labels", "expected an array");
-        } else {
-            for (size_t i2 = 0; i2 < (*x1).size(); ++i2) {
-                if ((*x1)[i2].is_null()) return dec.Fail("labels[" + std::to_string(i2) + "]", "null"), false;
-                std::string e2;
-                dec.AsString((*x1)[i2], "labels[" + std::to_string(i2) + "]", e2);
-                labels_.push_back(std::move(e2));
+    {
+        if (!c.Enter()) return false;
+        int64_t x1 = 0;
+        if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x1)) return false;
+        min_ = static_cast<int64_t>(x1);
+        c.Leave();
+    }
+    {
+        if (!c.Enter()) return false;
+        int64_t x1 = 0;
+        if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x1)) return false;
+        max_ = static_cast<int64_t>(x1);
+        c.Leave();
+    }
+    {
+        if (!c.Enter()) return false;
+        std::size_t n1 = 0;
+        if (!c.Count(1, n1)) return false;
+        labels_.reserve(n1);
+        for (std::size_t i1 = 0; i1 < n1; ++i1) {
+            auto& e1 = labels_.emplace_back();
+            {
+                if (!c.Enter()) return false;
+                if (!c.Str(e1)) return false;
+                c.Leave();
             }
         }
+        c.Leave();
     }
-    dec.Enum(v, "tone", &::game::tone::ToneFromWire, tone_);
-    if (const nlohmann::json* x1 = dec.Required(v, "status")) {
-        if (std::string k2; dec.AsString((*x1), "status", k2)) {
-            if (const auto entry = ::game::core::StatusIdFromWire(k2)) status_ = *entry; else dec.Fail("status", "no entry " + k2);
-        }
+    {
+        if (!c.Enter()) return false;
+        std::size_t o1 = 0;
+        if (!c.Ordinal(2, canon::bin::text::kMember, "game.tone.Tone", o1)) return false;
+        tone_ = ::game::tone::kToneMembers[o1];
+        c.Leave();
     }
-    dec.Int(v, "$width", width_);
-    if (!dec.Ok()) return false;
+    {
+        if (!c.Enter()) return false;
+        const uint64_t at1 = c.Offset();
+        std::string k1;
+        if (!c.Str(k1)) return false;
+        const auto y1 = ::game::core::StatusIdFromWire(k1);
+        if (!y1) return canon::bin::Fail(c.Failure(), at1, "{file}: byte {offset}: {site}: unknown value {key}; rebuild the data or regenerate the reader", "game.core.LevelRange.status", k1);
+        status_ = *y1;
+        c.Leave();
+    }
+    {
+        if (!c.Enter()) return false;
+        int64_t x1 = 0;
+        if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x1)) return false;
+        width_ = static_cast<int64_t>(x1);
+        c.Leave();
+    }
     out = ::game::core::detail::CoreMake::LevelRange(std::move(min_), std::move(max_), std::move(labels_), std::move(tone_), std::move(status_), std::move(width_));
     return true;
 }
@@ -68,29 +85,55 @@ bool Read_Game_Core_LevelRange(const nlohmann::json& v, canon::json::Decoder& de
 }  // namespace
 
 struct CampAccess {
-    static bool LoadCamp(const std::string& path, Camp& out, std::string& error) {
-        std::string text;
-        nlohmann::json doc;
-        canon::json::Float32Tokens tokens;
-        if (!canon::json::ReadFile(path, text, error)) return false;
-        if (!canon::json::ParseDataFile(path, text, kCampSchema, doc, error, tokens)) return false;
-        canon::json::Decoder dec(path, tokens);
-        const nlohmann::json* value = dec.Required(doc, "value");
-        if (value == nullptr) return error = dec.Error(), false;
-        dec.Push("value");
-        Decode(*value, dec, out);
-        dec.Pop();
-        if (!dec.Ok()) return error = dec.Error(), false;
+    static bool ReadCamp(canon::bin::Cursor& c, Camp& out) {
+        {
+            if (!c.Enter()) return false;
+            if (!Read_Game_Core_LevelRange(c, out.levels_)) return false;
+            c.Leave();
+        }
         return true;
+    }
+
+    static bool OpenCamp(const canon::bin::Head& h, Camp& out, canon::bin::Refusal& r) {
+        canon::bin::Chunk k;
+        if (!canon::bin::ReadChunk(h, 0, k, r)) return false;
+        canon::bin::Cursor c = k.Row(0, r);
+        if (!c.Enter() || !ReadCamp(c, out)) return false;
+        if (!c.AtEnd()) return canon::bin::Fail(r, c.Offset(), canon::bin::text::kRowLength, std::to_string(0));
+        return true;
+    }
+
+    static std::shared_ptr<const Camp> LoadCamp(const void* data, uint64_t size, const std::string& file, std::string& error) {
+        canon::bin::Expect want;
+        want.schema = kCampSchema;
+        want.kind = canon::bin::Kind::value;
+        canon::bin::Head h;
+        canon::bin::Refusal r;
+        std::shared_ptr<Camp> out;
+        bool ok = canon::bin::ReadHead(data, size, want, h, r);
+        if (ok) {
+            out = std::make_shared<Camp>();
+            ok = OpenCamp(h, *out, r);
+        }
+        if (!ok) {
+            error = canon::bin::Render(r, file);
+            return nullptr;
+        }
+        return out;
     }
 };
 
 }  // namespace detail
 
+std::shared_ptr<const Camp> Camp::Open(const void* data, std::size_t size, std::string& error) {
+    return detail::CampAccess::LoadCamp(data, size, "camp.cbin", error);
+}
+
 std::shared_ptr<const Camp> Camp::Load(const std::string& path, std::string& error) {
-    auto out = std::make_shared<Camp>();
-    if (!detail::CampAccess::LoadCamp(path, *out, error)) return nullptr;
-    return out;
+    std::vector<unsigned char> bytes;
+    uint64_t size = 0;
+    if (!canon::bin::ReadFile(path, bytes, size, error)) return nullptr;
+    return detail::CampAccess::LoadCamp(bytes.data(), size, path, error);
 }
 
 }  // namespace game::world

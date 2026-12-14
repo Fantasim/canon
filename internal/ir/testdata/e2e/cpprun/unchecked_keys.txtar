@@ -1,4 +1,4 @@
-CODEGEN.md §5.8, DECISIONS 312, 385, 387: the same Exchange as gorun/unchecked_keys.txtar in a cpp data emit: a data loader checks a union over a ref or an optional ref exactly where it checks a plain ref (a field's top, a list one level deep, a map key) and reads one under a map value or at a second list level unchecked, as a plain ref there is a key only. probe.cpp prints, per argument, `ok` for the exchanges ud loads from a data file (`data:<file>`) or the loader's error.
+CODEGEN.md §5.8, DECISIONS 312, 385, 387: the same Exchange as gorun/unchecked_keys.txtar in a cpp data emit: a binary data reader looks a union over a ref or an optional ref into the file's own table up at every position (BINARY.md §6.3), a field's top, a list one or two levels deep, a map value. probe.cpp prints, per argument, `ok` for the exchanges ud loads from a data file (`data:<file>`) or the loader's error.
 -- ud/ud.canon --
 /// UD.
 package ud
@@ -10,13 +10,13 @@ type Pick = ref exchanges | "PENYA"
 record Exchange {
   /// Its number.
   n: Int
-  /// A pick, checked.
+  /// A pick.
   p: Pick = "PENYA"
-  /// Picks, checked one level deep.
+  /// Picks.
   l: [Pick] = []
-  /// Optional picks, checked one level deep.
+  /// Optional picks.
   lo: [Pick?] = []
-  /// Optional refs, checked one level deep.
+  /// Optional refs.
   lr: [(ref exchanges)?] = []
   /// Picks by name: a map value.
   mv: {String: Pick} = {}

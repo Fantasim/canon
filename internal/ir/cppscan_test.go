@@ -115,6 +115,9 @@ func (s *cppScan) decl(top *cppFrame, line string) string {
 		}
 		return m[1]
 	}
+	if _, rest, ok := strings.Cut(line, "]] "); ok && strings.HasPrefix(line, "[[") { // an attribute
+		line = rest
+	}
 	name := line
 	if i := strings.IndexAny(line, "(=;{["); i >= 0 && line[i] == '(' {
 		name = line[:i]

@@ -2,7 +2,7 @@ features/shared/out/cpp/core/canon_runtime.h shared/out/cpp/core/canon_runtime.h
 features/shared/out/cpp/core/core.gen.cpp shared/out/cpp/core/core.gen.cpp
 features/shared/out/cpp/core/core.gen.h shared/out/cpp/core/core.gen.h
 features/shared/out/cpp/shared/canon_runtime.h shared/out/cpp/shared/canon_runtime.h
-features/shared/out/cpp/shared/canon_runtime_json.h shared/out/cpp/shared/canon_runtime_json.h
+features/shared/out/cpp/shared/canon_runtime_bin.h shared/out/cpp/shared/canon_runtime_bin.h
 features/shared/out/cpp/shared/shared.gen.cpp shared/out/cpp/shared/shared.gen.cpp
 features/shared/out/cpp/shared/shared.gen.h shared/out/cpp/shared/shared.gen.h
 features/shared/out/data/bands.cbin shared/out/data/bands.cbin

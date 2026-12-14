@@ -1,5 +1,6 @@
 // Drives the regenerated pipeline C++ (examples/pipeline/expected/*.gen.{h,cpp}), CPP-06,
-// IMPLEMENTATION-PLAN.md §6 M2 acceptance 2 and 5: argv[1] holds good/, stale/ and an empty
+// IMPLEMENTATION-PLAN.md §6 M2 acceptance 2 and 5: argv[1] holds good/ and stale/, each a potions.cbin
+// written by canon (the snapshot reads binary data, CODEGEN.md §5.11), and an empty
 // missing/. Prints one line per check that fails and returns their number.
 #include "pipeline.gen.h"
 

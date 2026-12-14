@@ -6,35 +6,59 @@
 #include <string>
 #include <utility>
 
-#include "canon_runtime_json.h"
+#include "canon_runtime_bin.h"
 
 namespace st::f {
 
 namespace detail {
 
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Spot& out) {
-    if (!canon::json::detail::Keys(v, dec, {"tag", "x"})) return false;
-    dec.Int(v, "x", out.x_);
-    std::optional<std::string> tag_;
-    if (const nlohmann::json* x1 = dec.Optional(v, "tag")) {
-        auto& o1 = tag_.emplace();
-        dec.AsString((*x1), "tag", o1);
-    }
-    out.opt.set_tag(std::move(tag_));
-    return dec.Ok();
-}
-
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Badge& out) {
-    if (!canon::json::detail::Keys(v, dec, {"level", "note"})) return false;
-    if (const nlohmann::json* x1 = dec.Required(v, "level")) {
-        int64_t n = 0;
-        if (dec.AsIntIn((*x1), "level", -128, 127, n)) out.level_ = static_cast<int8_t>(n);
-    }
-    dec.String(v, "note", out.note_);
-    return dec.Ok();
-}
+struct SpotReadState {
+    uint64_t area = 0;
+    unsigned char ba[1] = {};
+};
 
 struct FAccess {
+    static bool ReadSpot(canon::bin::Cursor& c, Spot& out) {
+        SpotReadState st;
+        st.area = c.Offset();
+        if (!c.Bits(1, st.ba)) return false;
+        {
+            if (!c.Enter()) return false;
+            int64_t x1 = 0;
+            if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x1)) return false;
+            out.x_ = static_cast<int64_t>(x1);
+            c.Leave();
+        }
+        if (canon::bin::Bit(st.ba, 0)) {
+            std::optional<std::string> ov1;
+            ov1.emplace();
+            {
+                if (!c.Enter()) return false;
+                if (!c.Str((*ov1))) return false;
+                c.Leave();
+            }
+            out.opt.set_tag(std::move(ov1));
+        } else {
+            out.opt.set_tag(std::nullopt);
+        }
+        return true;
+    }
+
+    static bool ReadBadge(canon::bin::Cursor& c, Badge& out) {
+        {
+            if (!c.Enter()) return false;
+            int64_t x1 = 0;
+            if (!c.Int(-128, 127, "Int8", x1)) return false;
+            out.level_ = static_cast<int8_t>(x1);
+            c.Leave();
+        }
+        {
+            if (!c.Enter()) return false;
+            if (!c.Str(out.note_)) return false;
+            c.Leave();
+        }
+        return true;
+    }
 };
 
 }  // namespace detail

@@ -12,14 +12,12 @@
 #include <utility>
 #include <vector>
 
-#include <nlohmann/json_fwd.hpp>
-
 #include "canon_runtime.h"
 #include "../../base/out/base.gen.h"
 
 namespace demo::app {
 
-/// Fingerprint of the schema of orders.json (types, wire names, units), not of
+/// Fingerprint of the schema of orders.cbin (types, wire names, units), not of
 /// its values. The loader refuses a file built from another schema.
 inline constexpr std::string_view kOrdersSchema = "demo.app.Order@00000001";
 
@@ -30,8 +28,6 @@ class Orders;
 namespace detail {
 struct AppAccess;
 struct AppMake;
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, demo& out);
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Order& out);
 }  // namespace detail
 
 class demo {
@@ -41,7 +37,6 @@ public:
 private:
     friend struct detail::AppAccess;
     friend struct detail::AppMake;
-    friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, demo&);
 
     int64_t n_ = 0;
 };
@@ -65,7 +60,6 @@ public:
 private:
     friend struct detail::AppAccess;
     friend struct detail::AppMake;
-    friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Order&);
 
     class opt_t {
     public:
@@ -119,17 +113,27 @@ public:
     Orders& operator=(Orders&&) = default;
 
     static std::shared_ptr<const Orders> Load(const std::string& path, std::string& error);
-    size_t Len() const { return rows_.All().size(); }
-    const Order& At(size_t i) const { return rows_.At(i); }
-    const std::vector<Order>& All() const { return rows_.All(); }
+    static std::shared_ptr<const Orders> Open(const void* data, std::size_t size, std::string& error);
+    size_t Len() const { return rows_.size(); }
+    const Order& At(size_t i) const { return rows_[i]; }
+    const std::vector<Order>& All() const { return rows_; }
     /// Binary search by id. Never allocates; nullptr when absent.
-    const Order* Find(std::string_view id) const { return rows_.Find(id); }
+    const Order* Find(std::string_view id) const {
+        const auto it = std::lower_bound(order_.begin(), order_.end(), id, [this](uint32_t i, std::string_view k) { return std::string_view(rows_[i].GetId()) < std::string_view(k); });
+        return it != order_.end() && !(std::string_view(id) < std::string_view(rows_[*it].GetId())) ? &rows_[*it] : nullptr;
+    }
 
 private:
     friend struct detail::AppAccess;
 
-    canon::KeyedList<std::string, Order> rows_;
+    std::vector<Order> rows_;
+    std::vector<uint32_t> order_;
 };
+
+namespace detail {
+inline constexpr std::size_t kOrderMinRow = 6;
+inline constexpr std::size_t kOrdersAllocPerByte = (std::max)({sizeof(Order) + 16, sizeof(::demo::base::Pt)});
+}  // namespace detail
 
 inline bool Warm(::demo::base::Color c) {
     return c == ::demo::base::Color::red;

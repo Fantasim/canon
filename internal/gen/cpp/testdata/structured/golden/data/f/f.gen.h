@@ -6,8 +6,6 @@
 #include <string>
 #include <utility>
 
-#include <nlohmann/json_fwd.hpp>
-
 #include "canon_runtime.h"
 
 namespace st::f {
@@ -18,8 +16,6 @@ class Badge;
 namespace detail {
 struct FAccess;
 struct FMake;
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Spot& out);
-bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Badge& out);
 }  // namespace detail
 
 /// A foreign point.
@@ -33,7 +29,6 @@ public:
 private:
     friend struct detail::FAccess;
     friend struct detail::FMake;
-    friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Spot&);
 
     class opt_t {
     public:
@@ -58,7 +53,6 @@ public:
 private:
     friend struct detail::FAccess;
     friend struct detail::FMake;
-    friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Badge&);
 
     std::string note_;
     int8_t level_ = 0;

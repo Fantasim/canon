@@ -77,9 +77,8 @@ std::string Read(const std::string& kind, const std::string& text) {
         const size_t taken = check.TakeOrders().size();
         return kind + " ok=" + std::to_string(ok) + " taken=" + std::to_string(taken) + ":" + ByNode(doc, orders);
     }
-    if (kind == "text" || kind == "data") {
-        const bool ok = kind == "text" ? cj::ParseTextFile("T", text, doc, error, tokens, orders)
-                                       : cj::ParseDataFile("D", text, "s", doc, error, tokens, &orders);
+    if (kind == "text") {
+        const bool ok = cj::ParseTextFile("T", text, doc, error, tokens, orders);
         return kind + " ok=" + std::to_string(ok) + ":" + ByNode(doc, orders);
     }
     cj::StrictCheck keep(true), any(true, /*anyRoot=*/true, "$"), build(doc, true, /*anyRoot=*/true, "$");

@@ -2,7 +2,6 @@ package ir_test
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"os"
 	"os/exec"
@@ -163,20 +162,4 @@ func cppRunCheck(t *testing.T, path string, filesOf func(dir string) []cppRunFil
 			t.Errorf("got:\n%s\nwant:\n%s", got, want.String())
 		}
 	}
-}
-
-// cppRunSchema is the $schema of the data file at rel under dir, which a json emit of the build wrote.
-func cppRunSchema(t *testing.T, dir, rel string) string {
-	t.Helper()
-	raw, err := os.ReadFile(filepath.Join(dir, filepath.FromSlash(rel)))
-	if err != nil {
-		t.Fatal(err)
-	}
-	var head struct {
-		Schema string `json:"$schema"`
-	}
-	if err := json.Unmarshal(raw, &head); err != nil || head.Schema == "" {
-		t.Fatalf("no $schema in %s: %v", rel, err)
-	}
-	return head.Schema
 }

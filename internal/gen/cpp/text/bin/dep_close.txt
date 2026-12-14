@@ -1,0 +1,3 @@
+default:
+    return canon::bin::Fail(c.Failure(), %[1]s, canon::bin::text::kArm, std::to_string(%[3]s), %[2]s);
+}
