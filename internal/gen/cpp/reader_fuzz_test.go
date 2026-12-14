@@ -86,15 +86,26 @@ func libFuzzerMissing(t *testing.T, why string) {
 	t.Skip(why)
 }
 
-// buildLibFuzzer compiles the driver's sources with libFuzzer's instrumentation, concurrently, and links bin.
-func buildLibFuzzer(t *testing.T, cc, include, dir, bin string) {
+// libFuzzBuild is what buildLibFuzzer builds: sources (paths under dir) with the include directories, linked as bin by the compiler cc.
+type libFuzzBuild struct {
+	cc, dir, bin      string
+	sources, includes []string
+}
+
+// buildLibFuzzer compiles the sources with libFuzzer's instrumentation, concurrently, and links the binary.
+func buildLibFuzzer(t *testing.T, o libFuzzBuild) {
 	t.Helper()
-	objs, errs := make([]string, len(readerSources)), make([]error, len(readerSources))
+	cc, dir, sources, includes, bin := o.cc, o.dir, o.sources, o.includes, o.bin
+	objs, errs := make([]string, len(sources)), make([]error, len(sources))
 	var wg sync.WaitGroup
-	for i, src := range readerSources {
-		objs[i] = filepath.Join(dir, strings.TrimSuffix(src, ".cpp")+".o")
+	for i, src := range sources {
+		objs[i] = filepath.Join(dir, strings.ReplaceAll(strings.TrimSuffix(src, ".cpp"), "/", "_")+".o")
 		wg.Go(func() {
-			args := append(libFuzzerFlags(false), "-I", dir, "-I", include, "-c", "-o", objs[i], filepath.Join(dir, src))
+			args := libFuzzerFlags(false)
+			for _, inc := range includes {
+				args = append(args, "-I", inc)
+			}
+			args = append(args, "-c", "-o", objs[i], filepath.Join(dir, src))
 			if out, err := compile(cc, args, dir); err != nil {
 				errs[i] = fmt.Errorf("%s: %w\n%s", src, err, out)
 			}
@@ -140,20 +151,52 @@ func failureTails(dir string) string {
 	return out.String()
 }
 
-// libFuzzerArgs are the fuzzer's flags and directories: the corpus (new units land there) then the seeds.
-func libFuzzerArgs(t *testing.T, work string, total time.Duration) []string {
+// libFuzz is one libFuzzer run: the binary, the directory it works in (corpus and seeds under it), how long, how many jobs and workers, -max_len and an optional dictionary.
+type libFuzz struct {
+	bin, work, dict string
+	total           time.Duration
+	jobs, maxLen    int
+}
+
+// args are the fuzzer's flags and directories: the corpus (new units land there) then the seeds.
+func (f libFuzz) args() []string {
+	out := []string{
+		"-max_len=" + strconv.Itoa(f.maxLen), "-timeout=" + strconv.Itoa(readerFuzzTimeout),
+		"-rss_limit_mb=" + strconv.Itoa(readerFuzzRSS), "-jobs=" + strconv.Itoa(f.jobs),
+		"-workers=" + strconv.Itoa(f.jobs), "-max_total_time=" + strconv.Itoa(int(f.total.Seconds())),
+		"-print_final_stats=1", "-artifact_prefix=" + f.work + string(filepath.Separator),
+	}
+	if f.dict != "" {
+		out = append(out, "-dict="+f.dict)
+	}
+	return append(out, filepath.Join(f.work, "corpus"), filepath.Join(f.work, "seeds"))
+}
+
+// run runs the fuzzer in its work directory and fails the test, with the tails of the worker logs, when it exits with an error.
+func (f libFuzz) run(t *testing.T) {
 	t.Helper()
-	dict, err := filepath.Abs(filepath.Join("testdata", "reader", readerFuzzDict))
+	ctx, cancel := context.WithTimeout(context.Background(), f.total+readerFuzzMargin)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, f.bin, f.args()...)
+	cmd.Dir, cmd.WaitDelay = f.work, readerFuzzMargin
+	out, err := cmd.CombinedOutput()
+	t.Logf("%s", out)
 	if err != nil {
-		t.Fatal(err)
+		t.Fatalf("libFuzzer: %v\n%s", err, failureTails(f.work))
 	}
-	return []string{
-		"-max_len=" + strconv.Itoa(readerFuzzMaxLen), "-timeout=" + strconv.Itoa(readerFuzzTimeout),
-		"-rss_limit_mb=" + strconv.Itoa(readerFuzzRSS), "-jobs=" + strconv.Itoa(*readerFuzzWorkers),
-		"-workers=" + strconv.Itoa(*readerFuzzWorkers), "-max_total_time=" + strconv.Itoa(int(total.Seconds())),
-		"-print_final_stats=1", "-dict=" + dict, "-artifact_prefix=" + work + string(filepath.Separator),
-		filepath.Join(work, "corpus"), filepath.Join(work, "seeds"),
+}
+
+// libFuzzDuration is the duration of the flag name's value v, at least a second, or fails the test; jobs must be at least 1.
+func libFuzzDuration(t *testing.T, name, v string, jobs int) time.Duration {
+	t.Helper()
+	total, err := time.ParseDuration(v)
+	if err != nil || total < time.Second {
+		t.Fatalf("-%s=%q: want a duration of a second or more", name, v)
 	}
+	if jobs < 1 {
+		t.Fatalf("-%s jobs=%d: want at least 1", name, jobs)
+	}
+	return total
 }
 
 // ADR-0027 section 15.2, DECISIONS 548 (D-ORDERNODE): libFuzzer under ASan and UBSan on the differential driver.
@@ -161,13 +204,7 @@ func TestReaderLibFuzzer(t *testing.T) {
 	if *readerLibFuzz == "" {
 		t.Skip("make fuzz-reader runs it: -reader.libfuzz=<duration>")
 	}
-	total, err := time.ParseDuration(*readerLibFuzz)
-	if err != nil || total < time.Second {
-		t.Fatalf("-reader.libfuzz=%q: want a duration of a second or more", *readerLibFuzz)
-	}
-	if *readerFuzzWorkers < 1 {
-		t.Fatalf("-reader.jobs=%d: want at least 1", *readerFuzzWorkers)
-	}
+	total := libFuzzDuration(t, "reader.libfuzz", *readerLibFuzz, *readerFuzzWorkers)
 	cc := libFuzzerClang(t)
 	include, ok := cxx.FindNlohmann()
 	if !ok {
@@ -177,23 +214,19 @@ func TestReaderLibFuzzer(t *testing.T) {
 	if work == "" {
 		work = t.TempDir()
 	}
-	work, err = filepath.Abs(work)
+	work, err := filepath.Abs(work)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dict, err := filepath.Abs(filepath.Join("testdata", "reader", readerFuzzDict))
 	if err != nil {
 		t.Fatal(err)
 	}
 	bin := filepath.Join(dir, exe("reader_fuzz"))
-	buildLibFuzzer(t, cc, include, dir, bin)
+	buildLibFuzzer(t, libFuzzBuild{cc: cc, dir: dir, bin: bin, sources: readerSources, includes: []string{dir, include}})
 	writeReaderSeeds(t, filepath.Join(work, "seeds"))
 	if err := os.MkdirAll(filepath.Join(work, "corpus"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), total+readerFuzzMargin)
-	defer cancel()
-	cmd := exec.CommandContext(ctx, bin, libFuzzerArgs(t, work, total)...)
-	cmd.Dir, cmd.WaitDelay = work, readerFuzzMargin
-	out, err := cmd.CombinedOutput()
-	t.Logf("%s", out)
-	if err != nil {
-		t.Fatalf("libFuzzer: %v\n%s", err, failureTails(work))
-	}
+	libFuzz{bin: bin, work: work, dict: dict, total: total, jobs: *readerFuzzWorkers, maxLen: readerFuzzMaxLen}.run(t)
 }

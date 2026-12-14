@@ -47,3 +47,6 @@ Thumbs.db
 
 # FuzzOpenBinary's kept crashers (make fuzz-open-binary copies the smoke module's testdata/fuzz back here).
 /internal/testkit/golden/testdata/smoke/binary/testdata/fuzz/
+
+# make fuzz-bin-reader's kept corpus (copied back after every run; make fuzz-binary replays it).
+/internal/gen/cpp/testdata/binfuzz/corpus/

@@ -1,0 +1,56 @@
+
+// libFuzzer's entry (ADR-0028 section 9.7): byte 0 of an input picks the value, the rest is the file. Each input is read
+// as it is and with its checksums resealed, so that it reaches past the checksums (BINARY.md section 5.2-5.4; the ruling
+// of FuzzOpenBinary). A refused file is no finding; an accepted one has every getter read by the dump, and the driver's
+// address rule failing traps. The driver replaces operator new with malloc, so ASan's new/delete mismatch check is off.
+#include "canon_runtime_bin.h"
+
+namespace {
+const char* const kFuzzValues[] = {%[1]s};
+
+constexpr std::size_t kKindAt = 12, kHeadSizeAt = 16, kRowCountAt = 20, kSchemaAt = 24, kSchemaFirst = 26;
+constexpr std::size_t kEntryBytes = 8, kHeadTail = 8, kMinHead = 32, kAlign = 8, kRowsPerChunk = 256;
+
+void Put32(Bytes& b, std::size_t at, uint32_t v) {
+    for (std::size_t i = 0; i < 4; ++i) b[at + i] = static_cast<unsigned char>((v >> (8 * i)) & 0xFFu);
+}
+
+// Resealed is b with the CRC-32C of each chunk its directory names, then the head's, recomputed; a part whose bounds b does not hold is left as it is.
+Bytes Resealed(Bytes b) {
+    if (b.size() < kMinHead) return b;
+    const std::size_t h = canon::bin::Le32(b.data() + kHeadSizeAt);
+    if (h < kMinHead || h > b.size()) return b;
+    std::size_t chunks = 1;
+    if (b[kKindAt] != 0) chunks = (std::size_t{canon::bin::Le32(b.data() + kRowCountAt)} + kRowsPerChunk - 1) / kRowsPerChunk;
+    const std::size_t schemaLen = std::size_t{b[kSchemaAt]} | (std::size_t{b[kSchemaAt + 1]} << 8);
+    const std::size_t dirAt = (kSchemaFirst + schemaLen + kAlign - 1) & ~(kAlign - 1);
+    std::size_t start = h;
+    for (std::size_t c = 0; c < chunks; ++c) {
+        const std::size_t entry = dirAt + kEntryBytes * c;
+        if (entry + kEntryBytes > h - kHeadTail) break;
+        const std::size_t end = canon::bin::Le32(b.data() + entry);
+        if (end < start || end > b.size()) break;
+        Put32(b, entry + 4, canon::bin::Crc32c(b.data() + start, end - start));
+        start = end;
+    }
+    Put32(b, h - kHeadTail, canon::bin::Crc32c(b.data(), h - kHeadTail));
+    return b;
+}
+
+void FuzzOne(const std::string& value, const Bytes& b) {
+    Text dump;
+    std::string e;
+    std::size_t s = 0;
+    const bool ok = Dispatch(value, b, dump, e, s);
+    if (!ok && e.rfind(%[2]s, 0) == 0) std::abort();
+}
+}  // namespace
+
+extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
+    if (size == 0) return 0;
+    const std::string value = kFuzzValues[data[0] %% (sizeof kFuzzValues / sizeof *kFuzzValues)];
+    const Bytes b(data + 1, data + size);
+    FuzzOne(value, b);
+    FuzzOne(value, Resealed(b));
+    return 0;
+}

@@ -409,6 +409,35 @@ fuzz-reader-judge:
 	      || fail "$$n: no new coverage past the seeds: the fuzzer never left them"; \
 	  done'
 
+# ADR-0028 §9.7 (FUZZ-BIN-READER): fuzz-reader's run on the acceptance package's generated C++ binary reader
+# (examples/features/binary, data mode; internal/gen/cpp's TestBinReaderLibFuzzer): libFuzzer under ASan and UBSan,
+# byte 0 of an input the value, the rest the file, seeded from the good files, the directed hostile files and the
+# mutants (and the package's hostile set once it exists). The same judge reads the run (fuzz-reader-judge: an artifact,
+# a sanitizer report, the execution floor, new coverage past the seeds), then the kept corpus is replayed
+# through bindiff against binwire.Verdict (TestBinReaderReplay: a verdict that differs fails and names the file).
+# Opt-in, 10 minutes with FUZZ_BIN_READER_JOBS workers under a 6G cap; a failed run is kept in /var/tmp, its path printed.
+FUZZ_BIN_READER_TIME ?= 10m
+FUZZ_BIN_READER_JOBS ?= 2
+# Each run starts from the seeds only (the goldens, the hostile set, the mutants); its new units are merged into this
+# directory with libFuzzer's -merge=1 when it ends (git-ignored), and `make fuzz-binary` replays it through the binary
+# differential. Its format: byte 0 indexes the sorted value names of features.binary modulo their count, then the file,
+# read as it is and resealed.
+BIN_READER_KEEP := internal/gen/cpp/testdata/binfuzz/corpus
+.PHONY: fuzz-bin-reader
+fuzz-bin-reader:
+	systemd-run --user --scope -q -p MemoryMax=6G -p MemorySwapMax=0 env GOTOOLCHAIN=local TMPDIR=/var/tmp CANON_REQUIRE_CXX=1 \
+	  T=$(FUZZ_BIN_READER_TIME) J=$(FUZZ_BIN_READER_JOBS) bash -c '\
+	  set -o pipefail; \
+	  dir=$$(mktemp -d /var/tmp/canon-fuzz-bin-reader-XXXXXX); keep="$(CURDIR)/$(BIN_READER_KEEP)"; \
+	  mkdir -p "$$keep"; \
+	  go test -v -count=1 -timeout 0 -run "^TestBinReaderLibFuzzer$$" ./internal/gen/cpp \
+	    -binfuzz.libfuzz="$$T" -binfuzz.jobs="$$J" -binfuzz.dir="$$dir" -binfuzz.keep="$$keep" 2>&1 | tee "$$dir/log"; rc=$$?; \
+	  [ "$$rc" -ne 0 ] || { $(MAKE) --no-print-directory fuzz-reader-judge FUZZ_READER_DIR="$$dir" FUZZ_READER_JOBS="$$J"; rc=$$?; }; \
+	  [ "$$rc" -ne 0 ] || { go test -v -count=1 -timeout 0 -run "^TestBinReaderReplay$$" ./internal/gen/cpp \
+	    -binfuzz.replay="$$keep" 2>&1 | tee "$$dir/replay.log"; rc=$$?; }; \
+	  [ "$$rc" -ne 0 ] || { rm -r "$$dir"; exit 0; }; \
+	  echo "fuzz-bin-reader: FAILED; the run is kept in $$dir"; ls "$$dir" | grep -E "^(crash|timeout|oom|leak|slow-unit)-"; exit "$$rc"'
+
 # IMPLEMENTATION-PLAN.md §6 M4 item 4, §7.6: NFR-01 on a benchmark project of BENCH_EDIT_N
 # entries and on the examples, printed with the machine. Gated: cold check and its RSS per
 # project, Edit and refresh p95, view model size; the warm check and the Evaluate p95 are

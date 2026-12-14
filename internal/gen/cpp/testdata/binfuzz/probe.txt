@@ -1,0 +1,22 @@
+
+// A probe main for the entry's reseal: `<value> <path>` lines on stdin, a value with the reseal prefix read after Resealed; the verdict as the driver prints it.
+int main() {
+    std::string line;
+    while (std::getline(std::cin, line)) {
+        const std::size_t sp = line.find(' ');
+        std::string value = line.substr(0, sp);
+        const std::string path = line.substr(sp + 1);
+        Bytes b;
+        if (!Read(path, b)) return 1;
+        if (value.rfind(%[1]s, 0) == 0) {
+            value = value.substr(%[2]d);
+            b = Resealed(b);
+        }
+        Text dump;
+        std::string e;
+        std::size_t s = 0;
+        const bool ok = Dispatch(value, b, dump, e, s);
+        Show(path, ok, dump, e);
+    }
+    return 0;
+}
