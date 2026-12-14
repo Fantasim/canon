@@ -20,9 +20,8 @@ const (
 	addressesGoChecks = 18
 	// The reloadable value's source: the changed file the probe reloads is built from it with the first quantity 9.
 	addressesDA      = "da/da.canon"
-	addressesQty1    = "qty: 1"
-	addressesQty9    = "qty: 9"
-	addressesItems   = "da/out/items.cbin"
+	addressesGoQty1  = "qty: 1"
+	addressesGoQty9  = "qty: 9"
 	addressesChanged = "da/out/items-changed.cbin"
 )
 
@@ -38,9 +37,9 @@ func addressesChangedBin(t *testing.T) []byte {
 	if err != nil {
 		t.Fatal(err)
 	}
-	changed := strings.Replace(string(text), addressesQty1, addressesQty9, 1)
+	changed := strings.Replace(string(text), addressesGoQty1, addressesGoQty9, 1)
 	if changed == string(text) {
-		t.Fatalf("%s holds no %q", addressesDA, addressesQty1)
+		t.Fatalf("%s holds no %q", addressesDA, addressesGoQty1)
 	}
 	if err := os.WriteFile(src, []byte(changed), e2eFileMode); err != nil {
 		t.Fatal(err)
