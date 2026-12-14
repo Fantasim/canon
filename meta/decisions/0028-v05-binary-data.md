@@ -8555,7 +8555,8 @@ never reports them.
   among them) through the driver's `alloc` mode, which first opens a valid file of the same value in the same process
   (warm-up), then runs each file under `node --max-old-space-size` set from `n × <v>AllocPerByte` plus a baseline
   measured on that warm-up: a transient allocation past the bound (a `new Array(R)` on a refused head) runs out of
-  heap and fails the test, which retained-memory readings alone cannot catch.
+  heap and fails the test, which retained-memory readings alone cannot catch. Replaced: the driver COUNTS TypeScript's allocation (amended 2026-12-13, log 12-13, TS-BINDRIVE round 3's RULING A: on node 24.18 `--max-old-space-size` does not stop one large array): in `alloc` mode it replaces `Array`, `ArrayBuffer` and the typed array constructors with counting proxies, 8 bytes per slot of an `Array` built by length plus every buffer's bytes, in Open and in the read; each file's count is at most `n × S`, refused files included; the heap flag stays a backstop at max(64 MB, baseline + `n × S`) and proves nothing; `bindiff.ParseAlloc`
+  reads the driver's `alloc <bytes>` lines.
 - §10's acceptance driver `internal/gen/ts/testdata/drivers-examples/binary.test.js` (owner §10, EX-BINARY): a stub
   `fetchRange` counting requests; one row by id costs the head (one request when it is at most 64 KiB) and exactly one
   chunk; a row of the last, partial chunk fetches that chunk only; `find(k) === at(i)`; `notAttached` and
@@ -9131,7 +9132,7 @@ Rejected: checking refs across files. Files load independently, it is today's ru
   `FindBy` maps) are not counted; the tests say so (adjudication R7, finding D-28).
 - TypeScript has no allocation counter: `TestBinAllocBoundTS` runs each file under `node --max-old-space-size` set to
   the driver's peak heap after the warm-up on the valid file, measured in the same test, plus `n × S`, rounded up to
-  a megabyte; a transient allocation past it fails the run (adjudication R24, finding B-19).
+  a megabyte; a transient allocation past it fails the run (adjudication R24, finding B-19). Replaced: the driver COUNTS TypeScript's allocation (amended 2026-12-13, log 12-13, TS-BINDRIVE round 3's RULING A: on node 24.18 `--max-old-space-size` does not stop one large array): in `alloc` mode it replaces `Array`, `ArrayBuffer` and the typed array constructors with counting proxies, 8 bytes per slot of an `Array` built by length plus every buffer's bytes, in Open and in the read; each file's count is at most `n × S`, refused files included; the heap flag stays a backstop at max(64 MB, baseline + `n × S`) and proves nothing.
 
 ### 9.6 The differential: drivers, mutants, the directed hostile set, rule coverage (D-BINDIFF)
 
@@ -9144,7 +9145,7 @@ Rejected: checking refs across files. Files load independently, it is today's ru
    the dump lines, or `ERR <text>`. It has two more modes: `walk` (reads every field, prints nothing; the bench's B2,
    §10.4) and `alloc` (after a warm-up open of a valid file in the same process, prints the bytes allocated while
    reading: C++ counts `operator new` bytes in the driver, Go `runtime.MemStats.TotalAlloc`; TypeScript, which has no
-   allocation counter, is bounded by `node --max-old-space-size` instead, §9.5).
+   allocation counter, is counted by the driver's proxies instead, §9.5 as amended 2026-12-13).
    On every accepted file a driver also checks, for every row, that `Find(key)` returns `At(i)`'s address (401) and,
    for a coded table, that `Get(id)` does too; a failure prints `ERR addr <row>` and fails the comparison.
    These drivers are the one equivalence mechanism of v0.5: §7's research's `internal/testkit/bindump` driver
@@ -9705,7 +9706,7 @@ All of these fail today: `internal/binwire`, the generated readers and `bindiff`
 | `TestBinaryVerdicts`: Go, C++ (g++ and clang++ `-O2`; the hostile set also under `-fsanitize=address,undefined`) and TypeScript drivers over every binary golden of `examples/`, the vectors (§9.8), both hostile sets and 64 mutants per golden equal `expected/verdicts.txt` (its `TS:` line for TypeScript) and `binwire.Verdict` in the driver's mode with the driver's held-id set | CONFORMANCE §9 | `internal/testkit/golden` |
 | `TestBinaryHostileGenerated`: asserts the acceptance package's three drivers' `HeldOf` sets equal (the vectors': empty); `-update` writes the acceptance package's and the vectors' (§9.8) `hostile/` and `expected/verdicts.txt`, each `==` line naming its held set, from `bindiff.Hostile` and `binwire.Verdict`; without `-update` they are compared | D-BINDIFF | `testkit/golden` |
 | `TestBinaryStaleReader` (§9.3): the v1 readers of `staledep` read v2 data (swapped discriminants) by the tag in three targets, dump equal to `binwire`'s of the v2 file | BIN-12 | `testkit/golden` |
-| `TestBinAllocBound{Go,Cpp,TS}`: after a warm-up open of a valid file in the same process (R7), §9.2's hostile files and `claim16M`, `count16M` and `none8x` through each driver's `alloc` mode allocate at most `n × S`, `S` the reader's generated constant; TypeScript runs under `node --max-old-space-size` set from the warm-up's peak heap plus `n × S` (R24) | BIN-25 | `testkit/golden` |
+| `TestBinAllocBound{Go,Cpp,TS}`: after a warm-up open of a valid file in the same process (R7), §9.2's hostile files and `claim16M`, `count16M` and `none8x` through each driver's `alloc` mode allocate at most `n × S`, `S` the reader's generated constant; TypeScript's allocation counted by the driver (§9.5 as amended 2026-12-13; the heap flag a backstop) | BIN-25 | `testkit/golden` |
 | `TestNoHostByteOrder`: the generated readers and helpers of every golden contain no `unsafe`, `binary.NativeEndian`, reinterpreting cast or typed array over file bytes (a text scan) | A8, A21 | `testkit/golden` |
 | `TestHostileCoverage`: every `E8154` variant except `noValue`, `tsUnsafe` and the five TypeScript API variants is the first failure of some file in hostile ∪ the short corpus | D-BINDIFF | `internal/testkit/bindiff` |
 | `TestPlantedCheck`: for each variant, a `binwire` with that check removed (unexported test hook) disagrees with the drivers on at least one file; `cells`, `domain`, `domainOrder` and the `$fns` block's checks with the reviewed `verdicts.txt` instead; `tsUnsafe`, `headShort`, `wholeFile`, `notAttached` in TypeScript mode with the TypeScript driver; `noValue`, `attachLength`, `fetchLength` excluded (§9.6, B-14) | D-BINDIFF | `bindiff` |
