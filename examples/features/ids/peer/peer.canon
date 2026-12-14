@@ -1,0 +1,31 @@
+/// Coded ids on the wire (CODEGEN.md §5.3): a message names a tier of its own package, whose codes
+/// start below zero, and a badge of another package. Types mode, tiers open: an unknown tier is
+/// kept and reports Known() false; an unknown badge is refused.
+package features.ids.peer
+
+import features.ids { badges }
+
+/// A tier. The packets store `code`.
+record Tier {
+  /// The number sent; negative, so code to id reads an offset table.
+  code: Int8 @stable
+}
+
+/// Codes -1, 0 and 1.
+let tiers: stable table Tier = {
+  low { code: -1 }
+  mid { code: 0 }
+  high { code: 1 }
+}
+
+/// A packet's body.
+record Message {
+  /// Its tier.
+  tier: ref tiers
+  /// Its badge.
+  badge: ref badges
+}
+
+emit go { out: "out/go/peer/", mode: types, open: [tiers] }
+emit cpp { out: "out/cpp/peer/", namespace: "features::ids::peer", mode: types, open: [tiers] }
+emit ts { out: "out/ts/peer.ts", mode: types, open: [tiers] }

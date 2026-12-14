@@ -34,9 +34,10 @@ const (
 
 // exampleExtra are extra selectors an example's Build needs beyond its own package: sovcommon.ui and
 // sovcommon.roles are emitted, not just imported (M1 acceptance 3); features.copies.base's copies
-// (DECISIONS 229) and features.shared.core's hooks (DECISIONS 323) are what their importers use.
+// (DECISIONS 229), features.shared.core's hooks (DECISIONS 323) and features.ids' ids are what their importers use.
 var exampleExtra = map[string][]string{
 	"teamboard": {"sovcommon..."}, "features.copies": {"features.copies.base"}, "features.shared": {"features.shared.core"},
+	"features.ids.loaded": {"features.ids"}, "features.ids.peer": {"features.ids"},
 }
 
 // outDir is the directory name an emit's own out: option always writes under: copyProject skips

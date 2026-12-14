@@ -1,0 +1,104 @@
+1:0-97 "/// Coded tables read from data (CODEGEN.md §5.3, BINARY.md §11): a coded key column of its own" comment.line.documentation.canon
+2:0-90 "/// (medals, a sparse code set searched) and coded refs into another package's coded table" comment.line.documentation.canon
+3:0-100 "/// (grants.badge into features.ids badges). Rows are a table, never a list: data mode emits tables." comment.line.documentation.canon
+4:0-7 "package" keyword.other.canon
+4:8-27 "features.ids.loaded" entity.name.namespace.canon
+6:0-6 "import" keyword.other.canon
+6:15-16 "." punctuation.accessor.canon
+6:16-19 "ids" variable.other.property.canon
+8:0-40 "/// A medal. The database stores `code`." comment.line.documentation.canon
+9:0-6 "record" storage.type.canon
+9:7-12 "Medal" entity.name.type.canon
+10:0-74 "  /// The number stored and sent; never renumbered or reused (canon.lock)." comment.line.documentation.canon
+11:2-6 "code" variable.other.property.canon
+11:6-7 ":" punctuation.separator.key.canon
+11:8-14 "UInt32" entity.name.type.canon
+11:15-16 "@" punctuation.definition.annotation.canon
+11:16-22 "stable" entity.name.function.decorator.canon
+12:0-17 "  /// Shown name." comment.line.documentation.canon
+13:2-7 "label" variable.other.property.canon
+13:7-8 ":" punctuation.separator.key.canon
+13:9-15 "String" entity.name.type.canon
+13:16-17 "1" constant.numeric.integer.canon
+13:17-19 ".." keyword.operator.canon
+16:0-85 "/// Codes 10, 1000 and 100000: too sparse for a direct table, so code to id searches." comment.line.documentation.canon
+17:0-3 "let" storage.type.canon
+17:4-10 "medals" variable.other.property.canon
+17:10-11 ":" punctuation.separator.key.canon
+17:12-18 "stable" storage.modifier.canon
+17:19-24 "table" storage.type.canon
+17:25-30 "Medal" entity.name.type.canon
+17:31-32 "=" keyword.operator.canon
+18:11-15 "code" variable.other.property.canon
+18:15-16 ":" punctuation.separator.key.canon
+18:17-19 "10" constant.numeric.integer.canon
+18:21-26 "label" variable.other.property.canon
+18:26-27 ":" punctuation.separator.key.canon
+18:28-36 "\"Bronze\"" string.quoted.double.canon
+19:11-15 "code" variable.other.property.canon
+19:15-16 ":" punctuation.separator.key.canon
+19:17-22 "1_000" constant.numeric.integer.canon
+19:24-29 "label" variable.other.property.canon
+19:29-30 ":" punctuation.separator.key.canon
+19:31-39 "\"Silver\"" string.quoted.double.canon
+20:9-13 "code" variable.other.property.canon
+20:13-14 ":" punctuation.separator.key.canon
+20:15-22 "100_000" constant.numeric.integer.canon
+20:24-29 "label" variable.other.property.canon
+20:29-30 ":" punctuation.separator.key.canon
+20:31-37 "\"Gold\"" string.quoted.double.canon
+23:0-58 "/// A grant pairs a badge of another package with a medal." comment.line.documentation.canon
+24:0-6 "record" storage.type.canon
+24:7-12 "Grant" entity.name.type.canon
+25:0-24 "  /// The badge granted." comment.line.documentation.canon
+26:2-7 "badge" variable.other.property.canon
+26:7-8 ":" punctuation.separator.key.canon
+26:9-12 "ref" storage.modifier.canon
+27:0-24 "  /// The medal granted." comment.line.documentation.canon
+28:2-7 "medal" variable.other.property.canon
+28:7-8 ":" punctuation.separator.key.canon
+28:9-12 "ref" storage.modifier.canon
+31:0-21 "/// What was granted." comment.line.documentation.canon
+32:0-3 "let" storage.type.canon
+32:4-10 "grants" variable.other.property.canon
+32:10-11 ":" punctuation.separator.key.canon
+32:12-17 "table" storage.type.canon
+32:18-23 "Grant" entity.name.type.canon
+32:24-25 "=" keyword.operator.canon
+33:10-15 "badge" variable.other.property.canon
+33:15-16 ":" punctuation.separator.key.canon
+33:26-31 "medal" variable.other.property.canon
+33:31-32 ":" punctuation.separator.key.canon
+34:11-16 "badge" variable.other.property.canon
+34:16-17 ":" punctuation.separator.key.canon
+34:28-33 "medal" variable.other.property.canon
+34:33-34 ":" punctuation.separator.key.canon
+37:0-4 "emit" keyword.other.canon
+37:10-13 "out" variable.other.property.canon
+37:13-14 ":" punctuation.separator.key.canon
+37:15-31 "\"out/go/loaded/\"" string.quoted.double.canon
+37:33-37 "mode" variable.other.property.canon
+37:37-38 ":" punctuation.separator.key.canon
+38:0-4 "emit" keyword.other.canon
+38:11-14 "out" variable.other.property.canon
+38:14-15 ":" punctuation.separator.key.canon
+38:16-33 "\"out/cpp/loaded/\"" string.quoted.double.canon
+38:35-44 "namespace" variable.other.property.canon
+38:44-45 ":" punctuation.separator.key.canon
+38:46-69 "\"features::ids::loaded\"" string.quoted.double.canon
+38:71-75 "mode" variable.other.property.canon
+38:75-76 ":" punctuation.separator.key.canon
+39:0-4 "emit" keyword.other.canon
+39:10-13 "out" variable.other.property.canon
+39:13-14 ":" punctuation.separator.key.canon
+39:15-33 "\"out/ts/loaded.ts\"" string.quoted.double.canon
+39:35-39 "mode" variable.other.property.canon
+39:39-40 ":" punctuation.separator.key.canon
+40:0-4 "emit" keyword.other.canon
+40:12-15 "out" variable.other.property.canon
+40:15-16 ":" punctuation.separator.key.canon
+40:17-28 "\"out/data/\"" string.quoted.double.canon
+41:0-4 "emit" keyword.other.canon
+41:11-14 "out" variable.other.property.canon
+41:14-15 ":" punctuation.separator.key.canon
+41:16-27 "\"out/data/\"" string.quoted.double.canon

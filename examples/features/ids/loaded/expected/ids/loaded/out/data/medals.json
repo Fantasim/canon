@@ -1,0 +1,8 @@
+{
+  "$schema": "features.ids.loaded.Medal@3b811f92",
+  "rows": [
+    {"$id": "bronze", "code": 10, "label": "Bronze"},
+    {"$id": "silver", "code": 1000, "label": "Silver"},
+    {"$id": "gold", "code": 100000, "label": "Gold"}
+  ]
+}

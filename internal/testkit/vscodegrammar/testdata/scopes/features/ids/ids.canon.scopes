@@ -1,0 +1,123 @@
+1:0-93 "/// One declaration per id (LOCK.md §1, CODEGEN.md §5.3): a stable table whose record has a" comment.line.documentation.canon
+2:0-91 "/// @stable integer field is coded. Each entry declares its key, its code and its row once." comment.line.documentation.canon
+3:0-7 "package" keyword.other.canon
+3:8-20 "features.ids" entity.name.namespace.canon
+5:0-61 "/// A guild badge. The database and the packets store `code`." comment.line.documentation.canon
+6:0-6 "record" storage.type.canon
+6:7-12 "Badge" entity.name.type.canon
+7:0-74 "  /// The number stored and sent; never renumbered or reused (canon.lock)." comment.line.documentation.canon
+8:2-6 "code" variable.other.property.canon
+8:6-7 ":" punctuation.separator.key.canon
+8:8-14 "UInt16" entity.name.type.canon
+8:15-16 "@" punctuation.definition.annotation.canon
+8:16-22 "stable" entity.name.function.decorator.canon
+9:0-17 "  /// Shown name." comment.line.documentation.canon
+10:2-7 "label" variable.other.property.canon
+10:7-8 ":" punctuation.separator.key.canon
+10:9-15 "String" entity.name.type.canon
+10:16-17 "1" constant.numeric.integer.canon
+10:17-19 ".." keyword.operator.canon
+11:0-29 "  /// Fame needed to earn it." comment.line.documentation.canon
+12:2-6 "fame" variable.other.property.canon
+12:6-7 ":" punctuation.separator.key.canon
+12:8-11 "Int" entity.name.type.canon
+12:12-13 "0" constant.numeric.integer.canon
+12:13-15 ".." keyword.operator.canon
+12:17-18 "=" keyword.operator.canon
+12:19-20 "0" constant.numeric.integer.canon
+15:0-75 "/// Codes 1, 2, 3 and 7: a hole at 4-6, so code to id reads a direct table." comment.line.documentation.canon
+16:0-1 "@" meta.annotation.canon punctuation.definition.annotation.canon
+16:1-4 "cpp" meta.annotation.canon entity.name.function.decorator.canon
+16:4-5 "(" meta.annotation.canon
+16:5-12 "defines" meta.annotation.canon variable.parameter.canon
+16:12-13 ":" meta.annotation.canon punctuation.separator.key.canon
+16:13-14 " " meta.annotation.canon
+16:14-22 "\"BADGE_\"" meta.annotation.canon string.quoted.double.canon
+16:22-23 ")" meta.annotation.canon
+17:0-3 "let" storage.type.canon
+17:4-10 "badges" variable.other.property.canon
+17:10-11 ":" punctuation.separator.key.canon
+17:12-18 "stable" storage.modifier.canon
+17:19-24 "table" storage.type.canon
+17:25-30 "Badge" entity.name.type.canon
+17:31-32 "=" keyword.operator.canon
+18:12-16 "code" variable.other.property.canon
+18:16-17 ":" punctuation.separator.key.canon
+18:18-19 "1" constant.numeric.integer.canon
+18:21-26 "label" variable.other.property.canon
+18:26-27 ":" punctuation.separator.key.canon
+18:28-37 "\"Founder\"" string.quoted.double.canon
+19:12-16 "code" variable.other.property.canon
+19:16-17 ":" punctuation.separator.key.canon
+19:18-19 "2" constant.numeric.integer.canon
+19:21-26 "label" variable.other.property.canon
+19:26-27 ":" punctuation.separator.key.canon
+19:28-37 "\"Veteran\"" string.quoted.double.canon
+19:39-43 "fame" variable.other.property.canon
+19:43-44 ":" punctuation.separator.key.canon
+19:45-48 "500" constant.numeric.integer.canon
+20:2-9 "retired" storage.modifier.canon
+20:20-24 "code" variable.other.property.canon
+20:24-25 ":" punctuation.separator.key.canon
+20:26-27 "3" constant.numeric.integer.canon
+20:29-34 "label" variable.other.property.canon
+20:34-35 ":" punctuation.separator.key.canon
+20:36-45 "\"Pioneer\"" string.quoted.double.canon
+21:13-17 "code" variable.other.property.canon
+21:17-18 ":" punctuation.separator.key.canon
+21:19-20 "7" constant.numeric.integer.canon
+21:22-27 "label" variable.other.property.canon
+21:27-28 ":" punctuation.separator.key.canon
+21:29-39 "\"Champion\"" string.quoted.double.canon
+21:41-45 "fame" variable.other.property.canon
+21:45-46 ":" punctuation.separator.key.canon
+21:47-52 "5_000" constant.numeric.integer.canon
+24:0-52 "/// A reward grants a badge, held as the badge's id." comment.line.documentation.canon
+25:0-6 "record" storage.type.canon
+25:7-13 "Reward" entity.name.type.canon
+26:0-24 "  /// The badge granted." comment.line.documentation.canon
+27:2-7 "badge" variable.other.property.canon
+27:7-8 ":" punctuation.separator.key.canon
+27:9-12 "ref" storage.modifier.canon
+28:0-15 "  /// How many." comment.line.documentation.canon
+29:2-7 "count" variable.other.property.canon
+29:7-8 ":" punctuation.separator.key.canon
+29:9-12 "Int" entity.name.type.canon
+29:13-14 "1" constant.numeric.integer.canon
+29:14-16 ".." keyword.operator.canon
+29:18-19 "=" keyword.operator.canon
+29:20-21 "1" constant.numeric.integer.canon
+32:0-23 "/// A season's rewards." comment.line.documentation.canon
+33:0-3 "let" storage.type.canon
+33:4-11 "rewards" variable.other.property.canon
+33:11-12 ":" punctuation.separator.key.canon
+33:14-20 "Reward" entity.name.type.canon
+33:22-23 "=" keyword.operator.canon
+33:27-32 "badge" variable.other.property.canon
+33:32-33 ":" punctuation.separator.key.canon
+33:47-52 "badge" variable.other.property.canon
+33:52-53 ":" punctuation.separator.key.canon
+33:64-69 "count" variable.other.property.canon
+33:69-70 ":" punctuation.separator.key.canon
+33:71-72 "2" constant.numeric.integer.canon
+35:0-4 "emit" keyword.other.canon
+35:10-13 "out" variable.other.property.canon
+35:13-14 ":" punctuation.separator.key.canon
+35:15-28 "\"out/go/ids/\"" string.quoted.double.canon
+35:30-34 "mode" variable.other.property.canon
+35:34-35 ":" punctuation.separator.key.canon
+36:0-4 "emit" keyword.other.canon
+36:11-14 "out" variable.other.property.canon
+36:14-15 ":" punctuation.separator.key.canon
+36:16-30 "\"out/cpp/ids/\"" string.quoted.double.canon
+36:32-41 "namespace" variable.other.property.canon
+36:41-42 ":" punctuation.separator.key.canon
+36:43-58 "\"features::ids\"" string.quoted.double.canon
+37:0-4 "emit" keyword.other.canon
+37:10-13 "out" variable.other.property.canon
+37:13-14 ":" punctuation.separator.key.canon
+37:15-30 "\"out/ts/ids.ts\"" string.quoted.double.canon
+38:0-4 "emit" keyword.other.canon
+38:12-15 "out" variable.other.property.canon
+38:15-16 ":" punctuation.separator.key.canon
+38:17-28 "\"out/data/\"" string.quoted.double.canon

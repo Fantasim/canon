@@ -1,0 +1,103 @@
+File: File FileKind=source @1:1-32:1
+  Doc: DocComment "Coded ids on the wire (CODEGEN.md §5.3): a message names a tier of its own package, whose codes\nstart below zero, and a badge of another package. Types mode, tiers open: an unknown tier is\nkept and reports Known() false; an unknown badge is refused." @1:1-3:65
+  Package: QualifiedName features.ids.peer @4:9-4:26
+  Imports[0]: Import @6:1-6:31
+    Path: QualifiedName features.ids @6:8-6:20
+    Names[0]: Ident badges @6:23-6:29
+  Decls[0]: RecordDecl @9:1-12:2
+    Doc: DocComment "A tier. The packets store `code`." @8:1-8:38
+    Name: Ident Tier @9:8-9:12
+    Body: RecordBody @9:13-12:2
+      Items[0]: FieldDecl @11:3-11:21
+        Doc: DocComment "The number sent; negative, so code to id reads an offset table." @10:3-10:70
+        Name: Ident code @11:3-11:7
+        Type: NamedType @11:9-11:13
+          Name: QualifiedName Int8 @11:9-11:13
+        Annotations[0]: Annotation @11:14-11:21
+          Name: Ident stable @11:15-11:21
+  Decls[1]: LetDecl @15:1-19:2
+    Doc: DocComment "Codes -1, 0 and 1." @14:1-14:23
+    Name: Ident tiers @15:5-15:10
+    Type: TableType Stable="stable" @15:12-15:29
+      Name: QualifiedName Tier @15:25-15:29
+    Value: BraceLit @15:32-19:2
+      Items[0]: EntryItem @16:3-16:19
+        Key: Ident low @16:3-16:6
+        Value: BraceLit @16:7-16:19
+          Items[0]: FieldItem @16:9-16:17
+            Name: Ident code @16:9-16:13
+            Value: IntLit Value=-1 @16:15-16:17
+      Items[1]: EntryItem @17:3-17:18
+        Key: Ident mid @17:3-17:6
+        Value: BraceLit @17:7-17:18
+          Items[0]: FieldItem @17:9-17:16
+            Name: Ident code @17:9-17:13
+            Value: IntLit Value=0 @17:15-17:16
+      Items[2]: EntryItem @18:3-18:19
+        Key: Ident high @18:3-18:7
+        Value: BraceLit @18:8-18:19
+          Items[0]: FieldItem @18:10-18:17
+            Name: Ident code @18:10-18:14
+            Value: IntLit Value=1 @18:16-18:17
+  Decls[2]: RecordDecl @22:1-27:2
+    Doc: DocComment "A packet's body." @21:1-21:21
+    Name: Ident Message @22:8-22:15
+    Body: RecordBody @22:16-27:2
+      Items[0]: FieldDecl @24:3-24:18
+        Doc: DocComment "Its tier." @23:3-23:16
+        Name: Ident tier @24:3-24:7
+        Type: RefType @24:9-24:18
+          Name: QualifiedName tiers @24:13-24:18
+      Items[1]: FieldDecl @26:3-26:20
+        Doc: DocComment "Its badge." @25:3-25:17
+        Name: Ident badge @26:3-26:8
+        Type: RefType @26:10-26:20
+          Name: QualifiedName badges @26:14-26:20
+  Decls[3]: EmitDecl @29:1-29:60
+    Target: Ident go @29:6-29:8
+    Options: BraceLit @29:9-29:60
+      Items[0]: FieldItem @29:11-29:30
+        Name: Ident out @29:11-29:14
+        Value: StringLit @29:16-29:30
+          Parts[0]: text "out/go/peer/"
+      Items[1]: FieldItem @29:32-29:43
+        Name: Ident mode @29:32-29:36
+        Value: IdentExpr types @29:38-29:43
+      Items[2]: FieldItem @29:45-29:58
+        Name: Ident open @29:45-29:49
+        Value: ListLit @29:51-29:58
+          Elems[0]: IdentExpr tiers @29:52-29:57
+  Decls[4]: EmitDecl @30:1-30:96
+    Target: Ident cpp @30:6-30:9
+    Options: BraceLit @30:10-30:96
+      Items[0]: FieldItem @30:12-30:32
+        Name: Ident out @30:12-30:15
+        Value: StringLit @30:17-30:32
+          Parts[0]: text "out/cpp/peer/"
+      Items[1]: FieldItem @30:34-30:66
+        Name: Ident namespace @30:34-30:43
+        Value: StringLit @30:45-30:66
+          Parts[0]: text "features::ids::peer"
+      Items[2]: FieldItem @30:68-30:79
+        Name: Ident mode @30:68-30:72
+        Value: IdentExpr types @30:74-30:79
+      Items[3]: FieldItem @30:81-30:94
+        Name: Ident open @30:81-30:85
+        Value: ListLit @30:87-30:94
+          Elems[0]: IdentExpr tiers @30:88-30:93
+  Decls[5]: EmitDecl @31:1-31:62
+    Target: Ident ts @31:6-31:8
+    Options: BraceLit @31:9-31:62
+      Items[0]: FieldItem @31:11-31:32
+        Name: Ident out @31:11-31:14
+        Value: StringLit @31:16-31:32
+          Parts[0]: text "out/ts/peer.ts"
+      Items[1]: FieldItem @31:34-31:45
+        Name: Ident mode @31:34-31:38
+        Value: IdentExpr types @31:40-31:45
+      Items[2]: FieldItem @31:47-31:60
+        Name: Ident open @31:47-31:51
+        Value: ListLit @31:53-31:60
+          Elems[0]: IdentExpr tiers @31:54-31:59
+== findings
+0 errors, 0 warnings in 1 package (…)

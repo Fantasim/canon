@@ -1,0 +1,73 @@
+1:0-100 "/// Coded ids on the wire (CODEGEN.md §5.3): a message names a tier of its own package, whose codes" comment.line.documentation.canon
+2:0-96 "/// start below zero, and a badge of another package. Types mode, tiers open: an unknown tier is" comment.line.documentation.canon
+3:0-64 "/// kept and reports Known() false; an unknown badge is refused." comment.line.documentation.canon
+4:0-7 "package" keyword.other.canon
+4:8-25 "features.ids.peer" entity.name.namespace.canon
+6:0-6 "import" keyword.other.canon
+6:15-16 "." punctuation.accessor.canon
+6:16-19 "ids" variable.other.property.canon
+8:0-37 "/// A tier. The packets store `code`." comment.line.documentation.canon
+9:0-6 "record" storage.type.canon
+9:7-11 "Tier" entity.name.type.canon
+10:0-69 "  /// The number sent; negative, so code to id reads an offset table." comment.line.documentation.canon
+11:2-6 "code" variable.other.property.canon
+11:6-7 ":" punctuation.separator.key.canon
+11:8-12 "Int8" entity.name.type.canon
+11:13-14 "@" punctuation.definition.annotation.canon
+11:14-20 "stable" entity.name.function.decorator.canon
+14:0-22 "/// Codes -1, 0 and 1." comment.line.documentation.canon
+15:0-3 "let" storage.type.canon
+15:4-9 "tiers" variable.other.property.canon
+15:9-10 ":" punctuation.separator.key.canon
+15:11-17 "stable" storage.modifier.canon
+15:18-23 "table" storage.type.canon
+15:24-28 "Tier" entity.name.type.canon
+15:29-30 "=" keyword.operator.canon
+16:8-12 "code" variable.other.property.canon
+16:12-13 ":" punctuation.separator.key.canon
+16:14-15 "-" keyword.operator.canon
+16:15-16 "1" constant.numeric.integer.canon
+17:8-12 "code" variable.other.property.canon
+17:12-13 ":" punctuation.separator.key.canon
+17:14-15 "0" constant.numeric.integer.canon
+18:9-13 "code" variable.other.property.canon
+18:13-14 ":" punctuation.separator.key.canon
+18:15-16 "1" constant.numeric.integer.canon
+21:0-20 "/// A packet's body." comment.line.documentation.canon
+22:0-6 "record" storage.type.canon
+22:7-14 "Message" entity.name.type.canon
+23:0-15 "  /// Its tier." comment.line.documentation.canon
+24:2-6 "tier" variable.other.property.canon
+24:6-7 ":" punctuation.separator.key.canon
+24:8-11 "ref" storage.modifier.canon
+25:0-16 "  /// Its badge." comment.line.documentation.canon
+26:2-7 "badge" variable.other.property.canon
+26:7-8 ":" punctuation.separator.key.canon
+26:9-12 "ref" storage.modifier.canon
+29:0-4 "emit" keyword.other.canon
+29:10-13 "out" variable.other.property.canon
+29:13-14 ":" punctuation.separator.key.canon
+29:15-29 "\"out/go/peer/\"" string.quoted.double.canon
+29:31-35 "mode" variable.other.property.canon
+29:35-36 ":" punctuation.separator.key.canon
+29:44-48 "open" variable.other.property.canon
+29:48-49 ":" punctuation.separator.key.canon
+30:0-4 "emit" keyword.other.canon
+30:11-14 "out" variable.other.property.canon
+30:14-15 ":" punctuation.separator.key.canon
+30:16-31 "\"out/cpp/peer/\"" string.quoted.double.canon
+30:33-42 "namespace" variable.other.property.canon
+30:42-43 ":" punctuation.separator.key.canon
+30:44-65 "\"features::ids::peer\"" string.quoted.double.canon
+30:67-71 "mode" variable.other.property.canon
+30:71-72 ":" punctuation.separator.key.canon
+30:80-84 "open" variable.other.property.canon
+30:84-85 ":" punctuation.separator.key.canon
+31:0-4 "emit" keyword.other.canon
+31:10-13 "out" variable.other.property.canon
+31:13-14 ":" punctuation.separator.key.canon
+31:15-31 "\"out/ts/peer.ts\"" string.quoted.double.canon
+31:33-37 "mode" variable.other.property.canon
+31:37-38 ":" punctuation.separator.key.canon
+31:46-50 "open" variable.other.property.canon
+31:50-51 ":" punctuation.separator.key.canon

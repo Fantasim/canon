@@ -1,0 +1,7 @@
+# canon.lock v1
+field  features.ids.loaded.medals.code  10  bronze
+field  features.ids.loaded.medals.code  1000  silver
+field  features.ids.loaded.medals.code  100000  gold
+table  features.ids.loaded.medals  bronze
+table  features.ids.loaded.medals  gold
+table  features.ids.loaded.medals  silver

@@ -1,0 +1,41 @@
+/// Coded tables read from data (CODEGEN.md §5.3, BINARY.md §11): a coded key column of its own
+/// (medals, a sparse code set searched) and coded refs into another package's coded table
+/// (grants.badge into features.ids badges). Rows are a table, never a list: data mode emits tables.
+package features.ids.loaded
+
+import features.ids { badges }
+
+/// A medal. The database stores `code`.
+record Medal {
+  /// The number stored and sent; never renumbered or reused (canon.lock).
+  code: UInt32 @stable
+  /// Shown name.
+  label: String(1..)
+}
+
+/// Codes 10, 1000 and 100000: too sparse for a direct table, so code to id searches.
+let medals: stable table Medal = {
+  bronze { code: 10, label: "Bronze" }
+  silver { code: 1_000, label: "Silver" }
+  gold { code: 100_000, label: "Gold" }
+}
+
+/// A grant pairs a badge of another package with a medal.
+record Grant {
+  /// The badge granted.
+  badge: ref badges
+  /// The medal granted.
+  medal: ref medals
+}
+
+/// What was granted.
+let grants: table Grant = {
+  first { badge: founder, medal: gold }
+  second { badge: champion, medal: bronze }
+}
+
+emit go { out: "out/go/loaded/", mode: data }
+emit cpp { out: "out/cpp/loaded/", namespace: "features::ids::loaded", mode: data }
+emit ts { out: "out/ts/loaded.ts", mode: data }
+emit json { out: "out/data/" }
+emit bin { out: "out/data/" }

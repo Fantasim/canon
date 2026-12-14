@@ -1,0 +1,9 @@
+{
+  "$schema": "features.ids.Badge@df51d334",
+  "rows": [
+    {"$id": "founder", "code": 1, "label": "Founder", "fame": 0},
+    {"$id": "veteran", "code": 2, "label": "Veteran", "fame": 500},
+    {"$id": "pioneer", "$retired": true, "code": 3, "label": "Pioneer", "fame": 0},
+    {"$id": "champion", "code": 7, "label": "Champion", "fame": 5000}
+  ]
+}

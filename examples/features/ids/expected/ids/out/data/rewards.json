@@ -1,0 +1,7 @@
+{
+  "$schema": "features.ids.Reward@798c3e66",
+  "rows": [
+    {"badge": "founder", "count": 1},
+    {"badge": "champion", "count": 2}
+  ]
+}

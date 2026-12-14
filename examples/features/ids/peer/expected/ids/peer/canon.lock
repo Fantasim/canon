@@ -1,0 +1,7 @@
+# canon.lock v1
+field  features.ids.peer.tiers.code  -1  low
+field  features.ids.peer.tiers.code  0  mid
+field  features.ids.peer.tiers.code  1  high
+table  features.ids.peer.tiers  high
+table  features.ids.peer.tiers  low
+table  features.ids.peer.tiers  mid

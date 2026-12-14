@@ -1,0 +1,163 @@
+File: File FileKind=source @1:1-39:1
+  Doc: DocComment "One declaration per id (LOCK.md §1, CODEGEN.md §5.3): a stable table whose record has a\n@stable integer field is coded. Each entry declares its key, its code and its row once." @1:1-2:92
+  Package: QualifiedName features.ids @3:9-3:21
+  Decls[0]: RecordDecl @6:1-13:2
+    Doc: DocComment "A guild badge. The database and the packets store `code`." @5:1-5:62
+    Name: Ident Badge @6:8-6:13
+    Body: RecordBody @6:14-13:2
+      Items[0]: FieldDecl @8:3-8:23
+        Doc: DocComment "The number stored and sent; never renumbered or reused (canon.lock)." @7:3-7:75
+        Name: Ident code @8:3-8:7
+        Type: NamedType @8:9-8:15
+          Name: QualifiedName UInt16 @8:9-8:15
+        Annotations[0]: Annotation @8:16-8:23
+          Name: Ident stable @8:17-8:23
+      Items[1]: FieldDecl @10:3-10:21
+        Doc: DocComment "Shown name." @9:3-9:18
+        Name: Ident label @10:3-10:8
+        Type: NamedType @10:10-10:21
+          Name: QualifiedName String @10:10-10:16
+          Args: TypeArgs @10:16-10:21
+            Args[0]: RangeExpr Op=.. @10:17-10:20
+              Lo: IntLit Value=1 @10:17-10:18
+      Items[2]: FieldDecl @12:3-12:21
+        Doc: DocComment "Fame needed to earn it." @11:3-11:30
+        Name: Ident fame @12:3-12:7
+        Type: NamedType @12:9-12:17
+          Name: QualifiedName Int @12:9-12:12
+          Args: TypeArgs @12:12-12:17
+            Args[0]: RangeExpr Op=.. @12:13-12:16
+              Lo: IntLit Value=0 @12:13-12:14
+        Default: IntLit Value=0 @12:20-12:21
+  Decls[1]: LetDecl @16:1-22:2
+    Doc: DocComment "Codes 1, 2, 3 and 7: a hole at 4-6, so code to id reads a direct table." @15:1-15:76
+    Annotations[0]: Annotation @16:1-16:24
+      Name: Ident cpp @16:2-16:5
+      Args[0]: AnnotationArg @16:6-16:23
+        Name: Ident defines @16:6-16:13
+        Value: StringLit @16:15-16:23
+          Parts[0]: text "BADGE_"
+    Name: Ident badges @17:5-17:11
+    Type: TableType Stable="stable" @17:13-17:31
+      Name: QualifiedName Badge @17:26-17:31
+    Value: BraceLit @17:34-22:2
+      Items[0]: EntryItem @18:3-18:40
+        Key: Ident founder @18:3-18:10
+        Value: BraceLit @18:11-18:40
+          Items[0]: FieldItem @18:13-18:20
+            Name: Ident code @18:13-18:17
+            Value: IntLit Value=1 @18:19-18:20
+          Items[1]: FieldItem @18:22-18:38
+            Name: Ident label @18:22-18:27
+            Value: StringLit @18:29-18:38
+              Parts[0]: text "Founder"
+      Items[1]: EntryItem @19:3-19:51
+        Key: Ident veteran @19:3-19:10
+        Value: BraceLit @19:11-19:51
+          Items[0]: FieldItem @19:13-19:20
+            Name: Ident code @19:13-19:17
+            Value: IntLit Value=2 @19:19-19:20
+          Items[1]: FieldItem @19:22-19:38
+            Name: Ident label @19:22-19:27
+            Value: StringLit @19:29-19:38
+              Parts[0]: text "Veteran"
+          Items[2]: FieldItem @19:40-19:49
+            Name: Ident fame @19:40-19:44
+            Value: IntLit Value=500 @19:46-19:49
+      Items[2]: EntryItem @20:3-20:48
+        Mods: Modifiers Retired="retired" @20:3-20:10
+        Key: Ident pioneer @20:11-20:18
+        Value: BraceLit @20:19-20:48
+          Items[0]: FieldItem @20:21-20:28
+            Name: Ident code @20:21-20:25
+            Value: IntLit Value=3 @20:27-20:28
+          Items[1]: FieldItem @20:30-20:46
+            Name: Ident label @20:30-20:35
+            Value: StringLit @20:37-20:46
+              Parts[0]: text "Pioneer"
+      Items[3]: EntryItem @21:3-21:55
+        Key: Ident champion @21:3-21:11
+        Value: BraceLit @21:12-21:55
+          Items[0]: FieldItem @21:14-21:21
+            Name: Ident code @21:14-21:18
+            Value: IntLit Value=7 @21:20-21:21
+          Items[1]: FieldItem @21:23-21:40
+            Name: Ident label @21:23-21:28
+            Value: StringLit @21:30-21:40
+              Parts[0]: text "Champion"
+          Items[2]: FieldItem @21:42-21:53
+            Name: Ident fame @21:42-21:46
+            Value: IntLit Value=5000 @21:48-21:53
+  Decls[2]: RecordDecl @25:1-30:2
+    Doc: DocComment "A reward grants a badge, held as the badge's id." @24:1-24:53
+    Name: Ident Reward @25:8-25:14
+    Body: RecordBody @25:15-30:2
+      Items[0]: FieldDecl @27:3-27:20
+        Doc: DocComment "The badge granted." @26:3-26:25
+        Name: Ident badge @27:3-27:8
+        Type: RefType @27:10-27:20
+          Name: QualifiedName badges @27:14-27:20
+      Items[1]: FieldDecl @29:3-29:22
+        Doc: DocComment "How many." @28:3-28:16
+        Name: Ident count @29:3-29:8
+        Type: NamedType @29:10-29:18
+          Name: QualifiedName Int @29:10-29:13
+          Args: TypeArgs @29:13-29:18
+            Args[0]: RangeExpr Op=.. @29:14-29:17
+              Lo: IntLit Value=1 @29:14-29:15
+        Default: IntLit Value=1 @29:21-29:22
+  Decls[3]: LetDecl @33:1-33:76
+    Doc: DocComment "A season's rewards." @32:1-32:24
+    Name: Ident rewards @33:5-33:12
+    Type: ListType @33:14-33:22
+      Elem: NamedType @33:15-33:21
+        Name: QualifiedName Reward @33:15-33:21
+    Value: ListLit @33:25-33:76
+      Elems[0]: BraceLit @33:26-33:44
+        Items[0]: FieldItem @33:28-33:42
+          Name: Ident badge @33:28-33:33
+          Value: IdentExpr founder @33:35-33:42
+      Elems[1]: BraceLit @33:46-33:75
+        Items[0]: FieldItem @33:48-33:63
+          Name: Ident badge @33:48-33:53
+          Value: IdentExpr champion @33:55-33:63
+        Items[1]: FieldItem @33:65-33:73
+          Name: Ident count @33:65-33:70
+          Value: IntLit Value=2 @33:72-33:73
+  Decls[4]: EmitDecl @35:1-35:44
+    Target: Ident go @35:6-35:8
+    Options: BraceLit @35:9-35:44
+      Items[0]: FieldItem @35:11-35:29
+        Name: Ident out @35:11-35:14
+        Value: StringLit @35:16-35:29
+          Parts[0]: text "out/go/ids/"
+      Items[1]: FieldItem @35:31-35:42
+        Name: Ident mode @35:31-35:35
+        Value: IdentExpr baked @35:37-35:42
+  Decls[5]: EmitDecl @36:1-36:61
+    Target: Ident cpp @36:6-36:9
+    Options: BraceLit @36:10-36:61
+      Items[0]: FieldItem @36:12-36:31
+        Name: Ident out @36:12-36:15
+        Value: StringLit @36:17-36:31
+          Parts[0]: text "out/cpp/ids/"
+      Items[1]: FieldItem @36:33-36:59
+        Name: Ident namespace @36:33-36:42
+        Value: StringLit @36:44-36:59
+          Parts[0]: text "features::ids"
+  Decls[6]: EmitDecl @37:1-37:33
+    Target: Ident ts @37:6-37:8
+    Options: BraceLit @37:9-37:33
+      Items[0]: FieldItem @37:11-37:31
+        Name: Ident out @37:11-37:14
+        Value: StringLit @37:16-37:31
+          Parts[0]: text "out/ts/ids.ts"
+  Decls[7]: EmitDecl @38:1-38:31
+    Target: Ident json @38:6-38:10
+    Options: BraceLit @38:11-38:31
+      Items[0]: FieldItem @38:13-38:29
+        Name: Ident out @38:13-38:16
+        Value: StringLit @38:18-38:29
+          Parts[0]: text "out/data/"
+== findings
+0 errors, 0 warnings in 1 package (…)

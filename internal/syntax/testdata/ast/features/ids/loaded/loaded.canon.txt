@@ -1,0 +1,149 @@
+File: File FileKind=source @1:1-42:1
+  Doc: DocComment "Coded tables read from data (CODEGEN.md §5.3, BINARY.md §11): a coded key column of its own\n(medals, a sparse code set searched) and coded refs into another package's coded table\n(grants.badge into features.ids badges). Rows are a table, never a list: data mode emits tables." @1:1-3:101
+  Package: QualifiedName features.ids.loaded @4:9-4:28
+  Imports[0]: Import @6:1-6:31
+    Path: QualifiedName features.ids @6:8-6:20
+    Names[0]: Ident badges @6:23-6:29
+  Decls[0]: RecordDecl @9:1-14:2
+    Doc: DocComment "A medal. The database stores `code`." @8:1-8:41
+    Name: Ident Medal @9:8-9:13
+    Body: RecordBody @9:14-14:2
+      Items[0]: FieldDecl @11:3-11:23
+        Doc: DocComment "The number stored and sent; never renumbered or reused (canon.lock)." @10:3-10:75
+        Name: Ident code @11:3-11:7
+        Type: NamedType @11:9-11:15
+          Name: QualifiedName UInt32 @11:9-11:15
+        Annotations[0]: Annotation @11:16-11:23
+          Name: Ident stable @11:17-11:23
+      Items[1]: FieldDecl @13:3-13:21
+        Doc: DocComment "Shown name." @12:3-12:18
+        Name: Ident label @13:3-13:8
+        Type: NamedType @13:10-13:21
+          Name: QualifiedName String @13:10-13:16
+          Args: TypeArgs @13:16-13:21
+            Args[0]: RangeExpr Op=.. @13:17-13:20
+              Lo: IntLit Value=1 @13:17-13:18
+  Decls[1]: LetDecl @17:1-21:2
+    Doc: DocComment "Codes 10, 1000 and 100000: too sparse for a direct table, so code to id searches." @16:1-16:86
+    Name: Ident medals @17:5-17:11
+    Type: TableType Stable="stable" @17:13-17:31
+      Name: QualifiedName Medal @17:26-17:31
+    Value: BraceLit @17:34-21:2
+      Items[0]: EntryItem @18:3-18:39
+        Key: Ident bronze @18:3-18:9
+        Value: BraceLit @18:10-18:39
+          Items[0]: FieldItem @18:12-18:20
+            Name: Ident code @18:12-18:16
+            Value: IntLit Value=10 @18:18-18:20
+          Items[1]: FieldItem @18:22-18:37
+            Name: Ident label @18:22-18:27
+            Value: StringLit @18:29-18:37
+              Parts[0]: text "Bronze"
+      Items[1]: EntryItem @19:3-19:42
+        Key: Ident silver @19:3-19:9
+        Value: BraceLit @19:10-19:42
+          Items[0]: FieldItem @19:12-19:23
+            Name: Ident code @19:12-19:16
+            Value: IntLit Value=1000 @19:18-19:23
+          Items[1]: FieldItem @19:25-19:40
+            Name: Ident label @19:25-19:30
+            Value: StringLit @19:32-19:40
+              Parts[0]: text "Silver"
+      Items[2]: EntryItem @20:3-20:40
+        Key: Ident gold @20:3-20:7
+        Value: BraceLit @20:8-20:40
+          Items[0]: FieldItem @20:10-20:23
+            Name: Ident code @20:10-20:14
+            Value: IntLit Value=100000 @20:16-20:23
+          Items[1]: FieldItem @20:25-20:38
+            Name: Ident label @20:25-20:30
+            Value: StringLit @20:32-20:38
+              Parts[0]: text "Gold"
+  Decls[2]: RecordDecl @24:1-29:2
+    Doc: DocComment "A grant pairs a badge of another package with a medal." @23:1-23:59
+    Name: Ident Grant @24:8-24:13
+    Body: RecordBody @24:14-29:2
+      Items[0]: FieldDecl @26:3-26:20
+        Doc: DocComment "The badge granted." @25:3-25:25
+        Name: Ident badge @26:3-26:8
+        Type: RefType @26:10-26:20
+          Name: QualifiedName badges @26:14-26:20
+      Items[1]: FieldDecl @28:3-28:20
+        Doc: DocComment "The medal granted." @27:3-27:25
+        Name: Ident medal @28:3-28:8
+        Type: RefType @28:10-28:20
+          Name: QualifiedName medals @28:14-28:20
+  Decls[3]: LetDecl @32:1-35:2
+    Doc: DocComment "What was granted." @31:1-31:22
+    Name: Ident grants @32:5-32:11
+    Type: TableType @32:13-32:24
+      Name: QualifiedName Grant @32:19-32:24
+    Value: BraceLit @32:27-35:2
+      Items[0]: EntryItem @33:3-33:40
+        Key: Ident first @33:3-33:8
+        Value: BraceLit @33:9-33:40
+          Items[0]: FieldItem @33:11-33:25
+            Name: Ident badge @33:11-33:16
+            Value: IdentExpr founder @33:18-33:25
+          Items[1]: FieldItem @33:27-33:38
+            Name: Ident medal @33:27-33:32
+            Value: IdentExpr gold @33:34-33:38
+      Items[1]: EntryItem @34:3-34:44
+        Key: Ident second @34:3-34:9
+        Value: BraceLit @34:10-34:44
+          Items[0]: FieldItem @34:12-34:27
+            Name: Ident badge @34:12-34:17
+            Value: IdentExpr champion @34:19-34:27
+          Items[1]: FieldItem @34:29-34:42
+            Name: Ident medal @34:29-34:34
+            Value: IdentExpr bronze @34:36-34:42
+  Decls[4]: EmitDecl @37:1-37:46
+    Target: Ident go @37:6-37:8
+    Options: BraceLit @37:9-37:46
+      Items[0]: FieldItem @37:11-37:32
+        Name: Ident out @37:11-37:14
+        Value: StringLit @37:16-37:32
+          Parts[0]: text "out/go/loaded/"
+      Items[1]: FieldItem @37:34-37:44
+        Name: Ident mode @37:34-37:38
+        Value: IdentExpr data @37:40-37:44
+  Decls[5]: EmitDecl @38:1-38:84
+    Target: Ident cpp @38:6-38:9
+    Options: BraceLit @38:10-38:84
+      Items[0]: FieldItem @38:12-38:34
+        Name: Ident out @38:12-38:15
+        Value: StringLit @38:17-38:34
+          Parts[0]: text "out/cpp/loaded/"
+      Items[1]: FieldItem @38:36-38:70
+        Name: Ident namespace @38:36-38:45
+        Value: StringLit @38:47-38:70
+          Parts[0]: text "features::ids::loaded"
+      Items[2]: FieldItem @38:72-38:82
+        Name: Ident mode @38:72-38:76
+        Value: IdentExpr data @38:78-38:82
+  Decls[6]: EmitDecl @39:1-39:48
+    Target: Ident ts @39:6-39:8
+    Options: BraceLit @39:9-39:48
+      Items[0]: FieldItem @39:11-39:34
+        Name: Ident out @39:11-39:14
+        Value: StringLit @39:16-39:34
+          Parts[0]: text "out/ts/loaded.ts"
+      Items[1]: FieldItem @39:36-39:46
+        Name: Ident mode @39:36-39:40
+        Value: IdentExpr data @39:42-39:46
+  Decls[7]: EmitDecl @40:1-40:31
+    Target: Ident json @40:6-40:10
+    Options: BraceLit @40:11-40:31
+      Items[0]: FieldItem @40:13-40:29
+        Name: Ident out @40:13-40:16
+        Value: StringLit @40:18-40:29
+          Parts[0]: text "out/data/"
+  Decls[8]: EmitDecl @41:1-41:30
+    Target: Ident bin @41:6-41:9
+    Options: BraceLit @41:10-41:30
+      Items[0]: FieldItem @41:12-41:28
+        Name: Ident out @41:12-41:15
+        Value: StringLit @41:17-41:28
+          Parts[0]: text "out/data/"
+== findings
+0 errors, 0 warnings in 1 package (…)

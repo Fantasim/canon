@@ -1,0 +1,9 @@
+# canon.lock v1
+field  features.ids.badges.code  1  founder
+field  features.ids.badges.code  2  veteran
+field  features.ids.badges.code  3  pioneer
+field  features.ids.badges.code  7  champion
+table  features.ids.badges  champion
+table  features.ids.badges  founder
+table  features.ids.badges  pioneer  retired
+table  features.ids.badges  veteran

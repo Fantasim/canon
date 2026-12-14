@@ -1,0 +1,7 @@
+{
+  "$schema": "features.ids.loaded.Grant@7b06ce40",
+  "rows": [
+    {"$id": "first", "badge": "founder", "medal": "gold"},
+    {"$id": "second", "badge": "champion", "medal": "bronze"}
+  ]
+}

@@ -1,0 +1,10 @@
+features/ids/out/cpp/ids/canon_runtime.h ids/out/cpp/ids/canon_runtime.h
+features/ids/out/cpp/ids/ids.defines.gen.h ids/out/cpp/ids/ids.defines.gen.h
+features/ids/out/cpp/ids/ids.gen.cpp ids/out/cpp/ids/ids.gen.cpp
+features/ids/out/cpp/ids/ids.gen.h ids/out/cpp/ids/ids.gen.h
+features/ids/out/data/badges.json ids/out/data/badges.json
+features/ids/out/data/rewards.json ids/out/data/rewards.json
+features/ids/out/go/ids/ids.gen.go ids/out/go/ids/ids.gen.go
+features/ids/out/go/ids/rt/rt.go ids/out/go/ids/rt/rt.go
+features/ids/out/ts/ids.ts ids/out/ts/ids.ts
+features/ids/canon.lock ids/canon.lock
