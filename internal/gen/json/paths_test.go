@@ -11,7 +11,7 @@ import (
 
 // layoutErrs are the refusals of an emit's layout, which Paths makes as Generate does; the others
 // are refusals of a file's content, which Paths never encodes.
-var layoutErrs = []error{jsongen.ErrEmit, jsongen.ErrValues, jsongen.ErrFileMode, jsongen.ErrDataMode}
+var layoutErrs = []error{jsongen.ErrEmit, jsongen.ErrValues, jsongen.ErrFileMode}
 
 // DECISIONS 355, WIRE.md §8.1 (decision 127): Paths names Generate's files, in its order, in either mode.
 func TestPathsAreGeneratesFiles(t *testing.T) {

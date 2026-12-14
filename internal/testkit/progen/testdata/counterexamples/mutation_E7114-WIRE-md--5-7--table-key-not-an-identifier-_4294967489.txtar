@@ -39,6 +39,7 @@ view Potion {
 emit json { }
 emit go { out: "out/go/", package: "potions", mode: data }
 emit view { out: "out/potion.view.json" }
+emit bin { out: "out/" }
 
 /// Sub.
 record ZzSub {

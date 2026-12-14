@@ -2609,9 +2609,8 @@ var Registry = []Def{
 	{
 		Code: "E8153", Severity: Error, Package: "ir",
 		Variants: []Variant{
-			{Name: "notWritten", Args: []Arg{{Name: "value", Type: ArgTypeName}}, Template: "{value} is emitted in data mode but not written by emit json"},
-			{Name: "fileName", Args: []Arg{{Name: "value", Type: ArgTypeName}}, Template: "{value} is emitted in data mode but its file must be {value}.json"},
-			{Name: "directory", Args: []Arg{{Name: "value", Type: ArgTypeName}}, Template: "{value} is emitted in data mode but @reload files must share a directory"},
+			{Name: "notWritten", Args: []Arg{{Name: "value", Type: ArgTypeName}}, Template: "{value} is emitted in data mode but not written by emit bin: add it to the values of emit bin"},
+			{Name: "reload", Args: []Arg{{Name: "value", Type: ArgTypeName}}, Template: "{value} is @reload but not written by emit bin: add it to the values of emit bin"},
 		},
 	},
 	{
@@ -8248,7 +8247,7 @@ func (codeE8152) AtDirCase(span source.Span, a string, b string) *Builder {
 	return newBuilder(&Registry[295], 1, span, a, b)
 }
 
-// E8153: a `data`-mode or `@reload` value not written by the package's `emit json` as `<value>.json` (WIRE.md §8.1).
+// E8153: a `data`-mode or `@reload` value not written by the package's `emit bin` (WIRE.md §8.6).
 var E8153 codeE8153
 
 type codeE8153 struct{}
@@ -8256,19 +8255,14 @@ type codeE8153 struct{}
 // Def is the registry entry of E8153.
 func (codeE8153) Def() *Def { return &Registry[296] }
 
-// AtNotWritten reports: {value} is emitted in data mode but not written by emit json
+// AtNotWritten reports: {value} is emitted in data mode but not written by emit bin: add it to the values of emit bin
 func (codeE8153) AtNotWritten(span source.Span, value string) *Builder {
 	return newBuilder(&Registry[296], 0, span, value)
 }
 
-// AtFileName reports: {value} is emitted in data mode but its file must be {value}.json
-func (codeE8153) AtFileName(span source.Span, value string) *Builder {
+// AtReload reports: {value} is @reload but not written by emit bin: add it to the values of emit bin
+func (codeE8153) AtReload(span source.Span, value string) *Builder {
 	return newBuilder(&Registry[296], 1, span, value)
-}
-
-// AtDirectory reports: {value} is emitted in data mode but @reload files must share a directory
-func (codeE8153) AtDirectory(span source.Span, value string) *Builder {
-	return newBuilder(&Registry[296], 2, span, value)
 }
 
 // E8154: a binary data file a reader or `canon decode` refuses: not a binary data file of this format, another schema, bytes that break a rule of BINARY.md §6, a TypeScript reader given or fetched the wrong bytes, or (`canon decode`) no selected value with its schema (BINARY.md §6).

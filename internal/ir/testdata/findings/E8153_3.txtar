@@ -1,4 +1,4 @@
-WIRE.md §8.1, DECISIONS 229: each copy of an emit json is judged as an out, so an @reload value its first copy writes under another name is E8153, whatever a later copy writes.
+WIRE.md §8.6, DECISIONS 270, 611: E8153 is judged per copy of the emit bin; an @reload value no copy writes is reported once, whatever the copies of its emit json write.
 -- a/a.canon --
 package a
 
@@ -11,10 +11,13 @@ record Place {
 /// Every place.
 @reload let places: [Place] keyed by id = [{ id: "home" }]
 
-emit json { out: ["@features/a/all.json", "@sovcommon/a/places.json"], values: [places] }
-emit bin { out: ["@features/a/", "@sovcommon/a/"], values: [places] }
+/// The other places.
+let others: [Place] keyed by id = []
+
+emit json { out: ["@features/a/places.json", "@sovcommon/a/places.json"], values: [places] }
+emit bin { out: ["@features/a/", "@sovcommon/a/"], values: [others] }
 -- findings.txt --
 error[E8153]  a/a.canon:10:13
-  places is emitted in data mode but its file must be places.json
+  places is @reload but not written by emit bin: add it to the values of emit bin
 
 1 error, 0 warnings in 1 package (…)

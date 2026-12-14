@@ -236,12 +236,12 @@ error[E8005]  game/world/world.canon:13:3
   ts: retired is generated for both CanonRow of game.core.Marker and game.core.Marker.code; rename one of them with @ts(name:)
 
 error[E8153]  game/world/world.canon:17:5
-  zones is emitted in data mode but not written by emit json
+  zones is emitted in data mode but not written by emit bin: add it to the values of emit bin
 
 error[E8153]  game/world/world.canon:26:5
-  bands is emitted in data mode but not written by emit json
+  bands is emitted in data mode but not written by emit bin: add it to the values of emit bin
 
 error[E8153]  game/world/world.canon:31:5
-  start is emitted in data mode but not written by emit json
+  start is emitted in data mode but not written by emit bin: add it to the values of emit bin
 
 7 errors, 0 warnings in 4 packages (…)

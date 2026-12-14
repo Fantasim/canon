@@ -574,9 +574,8 @@ E8151 define: value resource.vocab.items is a load.defines table or record, whic
 E8151 zeroSize: value resource.vocab.items has no binary form: Int is a list of a record that encodes to no byte; give the record a field that is optional, a Bool or holds a value, or keep a count instead
 E8152 file: outputs collide: @resource/Server/Item/propItem.json and @resource/Server/Item/propItem.json
 E8152 dirCase: output directories @resource/Server/Item/propItem.json and @resource/Server/Item/propItem.json differ only in letter case
-E8153 notWritten: resource.vocab.items is emitted in data mode but not written by emit json
-E8153 fileName: resource.vocab.items is emitted in data mode but its file must be resource.vocab.items.json
-E8153 directory: resource.vocab.items is emitted in data mode but @reload files must share a directory
+E8153 notWritten: resource.vocab.items is emitted in data mode but not written by emit bin: add it to the values of emit bin
+E8153 reload: resource.vocab.items is @reload but not written by emit bin: add it to the values of emit bin
 E8154 notData: @resource/Server/Item/propItem.json: not a Canon binary data file; give the reader a file canon build writes for emit bin
 E8154 version: @resource/Server/Item/propItem.json: binary data format canon-bin/-42; this reader reads canon-bin/1: rebuild the file and the reader with one compiler
 E8154 length: @resource/Server/Item/propItem.json: -42 bytes is no binary data file's length (a multiple of 8, at most 1073741824); rebuild or re-fetch the file

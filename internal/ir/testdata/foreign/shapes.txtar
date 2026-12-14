@@ -221,7 +221,7 @@ error[E8019]  shapes/app/app.canon:22:5
   emit go in data mode cannot generate a record of another package whose loader resolves one of its refs; emit the owning package in baked mode, or keep the record inside the owner's value
 
 error[E8153]  shapes/app/app.canon:22:5
-  screens is emitted in data mode but not written by emit json
+  screens is emitted in data mode but not written by emit bin: add it to the values of emit bin
 
 error[E8017]  shapes/lib/lib.canon:15:6
   branch flag of P has type shapes.kinds.Flag: dependent types may only have scalar, String, enum or ref branches

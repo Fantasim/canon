@@ -51,6 +51,7 @@ let three: table RowThree = {
 
 emit go { out: "out/go/zzm/", mode: data }
 emit json { out: "out/data/" }
+emit bin { out: "out/data/" }
 `
 
 // shapesProject is the examples' project holding shapesPackage under the features root.
@@ -81,8 +82,8 @@ func indexOf(t *testing.T, code diag.Code) int {
 	return 0
 }
 
-// WIRE.md §8.1 (E8153)
-func TestDropJSONEmitSeveralValues(t *testing.T) {
+// WIRE.md §8.6 (E8153)
+func TestDropBinEmitSeveralValues(t *testing.T) {
 	p, tg := shapesProject(t, shapesPackage)
 	o := emitOperators()[indexOf(t, diag.E8153.Def().Code)]
 	r := run{pkgs: []string{tg.pkg}}

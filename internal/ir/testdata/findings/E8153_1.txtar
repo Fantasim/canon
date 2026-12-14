@@ -1,4 +1,4 @@
-WIRE.md §8.1: a value of a data-mode emit that the package's emit json does not write.
+WIRE.md §8.6: a value of a data-mode emit that the package's emit bin does not write (E8153_4: whatever the emit json writes).
 -- a/a.canon --
 package a
 
@@ -19,6 +19,6 @@ emit json { out: "out/", values: [others] }
 emit bin { out: "out/", values: [others] }
 -- findings.txt --
 error[E8153]  a/a.canon:10:5
-  places is emitted in data mode but not written by emit json
+  places is emitted in data mode but not written by emit bin: add it to the values of emit bin
 
 1 error, 0 warnings in 1 package (…)

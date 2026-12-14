@@ -438,7 +438,7 @@ func (codeE8154) AtVariant(variant string, args ...any) (*Builder, error)
 
 ---
 
-The catalogue holds 347 codes: 309 errors, 34 warnings and 4 run-time codes, with 733 messages.
+The catalogue holds 347 codes: 309 errors, 34 warnings and 4 run-time codes, with 732 messages.
 
 ## W00xx: Lints
 
@@ -1396,7 +1396,7 @@ Owner: CODEGEN.md, WIRE.md.
 | E8150 | error | check | WIRE.md §8.1 | `emit json` file mode with other than one value |
 | E8151 | error | ir | WIRE.md §5.9, BINARY.md §4.13 | a value with no wire form (`Range`, function, `Pair`, variant kind) emitted to JSON or binary, or written by a `@text` fn (DECISIONS 308); or a list of a zero-size record emitted to binary |
 | E8152 | error | build | WIRE.md §8.1, §8.6 | two outputs of a build with the same path, or paths differing only in letter case, or output directories, or one and a package directory, differing only in letter case |
-| E8153 | error | ir | WIRE.md §8.1 | a `data`-mode or `@reload` value not written by the package's `emit json` as `<value>.json` |
+| E8153 | error | ir | WIRE.md §8.6 | a `data`-mode or `@reload` value not written by the package's `emit bin` |
 | E8154 | error | binwire | BINARY.md §6 | a binary data file a reader or `canon decode` refuses: not a binary data file of this format, another schema, bytes that break a rule of BINARY.md §6, a TypeScript reader given or fetched the wrong bytes, or (`canon decode`) no selected value with its schema |
 | E8155 | error | build | BINARY.md §5.3, §7 | a value past a limit of the binary encoding: file size, element count, nesting, schema identifier length |
 | E8201 | error | ir | CODEGEN.md §5.11 | `@reload` on data mapped to a legacy struct in `fields` or `both` mode |
@@ -1527,9 +1527,8 @@ Owner: CODEGEN.md, WIRE.md.
 | E8151 | zeroSize | value:Name, typ:Type | `value {value} has no binary form: {typ} is a list of a record that encodes to no byte; give the record a field that is optional, a Bool or holds a value, or keep a count instead` |
 | E8152 | file | a:Path, b:Path | `outputs collide: {a} and {b}` |
 | E8152 | dirCase | a:Path, b:Path | `output directories {a} and {b} differ only in letter case` |
-| E8153 | notWritten | value:Name | `{value} is emitted in data mode but not written by emit json` |
-| E8153 | fileName | value:Name | `{value} is emitted in data mode but its file must be {value}.json` |
-| E8153 | directory | value:Name | `{value} is emitted in data mode but @reload files must share a directory` |
+| E8153 | notWritten | value:Name | `{value} is emitted in data mode but not written by emit bin: add it to the values of emit bin` |
+| E8153 | reload | value:Name | `{value} is @reload but not written by emit bin: add it to the values of emit bin` |
 | E8154 | notData | file:Path | `{file}: not a Canon binary data file; give the reader a file canon build writes for emit bin` |
 | E8154 | version | file:Path, version:Int | `{file}: binary data format canon-bin/{version}; this reader reads canon-bin/1: rebuild the file and the reader with one compiler` |
 | E8154 | length | file:Path, n:Int | `{file}: {n} bytes is no binary data file's length (a multiple of 8, at most 1073741824); rebuild or re-fetch the file` |

@@ -23,7 +23,7 @@ func emitOperators() []operator {
 	e8151.also = []diag.Code{diag.E8012.Def().Code}
 	e8152 := op(diag.E8152.Def().Code, "WIRE.md §8.1 (two outputs, one path)", collidingOutputs)
 	e8152.build = true
-	e8153 := op(diag.E8153.Def().Code, "WIRE.md §8.1 (data value not in emit json)", dropJSONEmit)
+	e8153 := op(diag.E8153.Def().Code, "WIRE.md §8.6 (data value not in emit bin)", dropBinEmit)
 	e8153.many, e8153.loose = true, true // one finding per public value, each at its own let
 	// A list result is refused whatever the lookup rule does (D-ONE-RULE: a finite function over the cell cap is translated, and the translation is refused); the refused result and the list literal are findings of the same function.
 	e9002 := op(diag.E9002.Def().Code, "DECISIONS 529 (D-ONE-RULE), CONFORMANCE.md §8 (finite function over the cell cap, translation refused)", withoutTypes("", withEmit("go", wideEnum()+"\n\n/// Same.\nexport fn ", "zzSame(x: ZzWide, y: ZzWide) -> [Int] { return [1] }", "")))
@@ -493,10 +493,10 @@ func fromDir(tg, other target, dir string) string {
 	return filepath.ToSlash(rel) + "/"
 }
 
-// dropJSONEmit drops the only emit json of a data-mode package (WIRE.md §8.1).
-func dropJSONEmit(tg target) []progen.Site {
-	js := emitsOf(tg, "json")
-	if len(js) != 1 || !hasDataModeEmit(tg) {
+// dropBinEmit drops the only emit bin of a data-mode package (WIRE.md §8.6).
+func dropBinEmit(tg target) []progen.Site {
+	bs := emitsOf(tg, kindBin)
+	if len(bs) != 1 || !hasDataModeEmit(tg) {
 		return nil
 	}
 	for _, d := range nodes[*syntax.LetDecl](tg) {
@@ -504,13 +504,13 @@ func dropJSONEmit(tg target) []progen.Site {
 			continue
 		}
 		ns, ne := span(tg, d.Name)
-		s, e := span(tg, js[0])
+		s, e := span(tg, bs[0])
 		return []progen.Site{seq(0, mark(tg, ns, ne), replace(s, e, ""))}
 	}
 	return nil
 }
 
-// hasDataModeEmit tells a package with a code emit in data mode, whichever its target (WIRE.md §8.1).
+// hasDataModeEmit tells a package with a code emit in data mode, whichever its target (WIRE.md §8.6).
 func hasDataModeEmit(tg target) bool {
 	for _, p := range peers(tg) {
 		for _, d := range emitsOf(p, "") {

@@ -149,7 +149,7 @@ func TestCollectionsHoldDefines(t *testing.T) {
 	}
 }
 
-// CODEGEN.md §2.2 (E8015), WIRE.md §8.1 (E8153): data or embedded mode, whatever the emit's target.
+// CODEGEN.md §2.2 (E8015), WIRE.md §8.6 (E8153): data or embedded mode, whatever the emit's target.
 func TestDataModeCoversEveryCodeEmit(t *testing.T) {
 	for _, tc := range []struct {
 		src  string

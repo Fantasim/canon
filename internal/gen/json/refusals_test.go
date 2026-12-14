@@ -42,20 +42,6 @@ func refusals() []refusal {
 			p.Values[1].Name = p.Values[0].Name
 			return p.Emits[2]
 		}, jsongen.ErrValues},
-		// WIRE.md §8.1, E8153: data-mode and @reload values are written, as <value>.json.
-		{"@reload value renamed", pipeline, func(p *ir.Package) *ir.Emit { p.Emits[0].FileName = "items.json"; return p.Emits[0] }, jsongen.ErrDataMode},
-		{"@reload value not written", teamboard, func(p *ir.Package) *ir.Emit {
-			p.Values[5].Reload = true
-			return jsonEmit("data", "deck")
-		}, jsongen.ErrDataMode},
-		{"data-mode go emit reads more", teamboard, func(p *ir.Package) *ir.Emit {
-			p.Emits[0].Mode = ir.ModeData
-			return jsonEmit("data", "statuses")
-		}, jsongen.ErrDataMode},
-		{"data-mode ts emit of one unwritten value", teamboard, func(p *ir.Package) *ir.Emit {
-			p.Emits[1].Mode, p.Emits[1].Values = ir.ModeData, []string{"areas"}
-			return jsonEmit("data", "statuses")
-		}, jsongen.ErrDataMode},
 		// FINGERPRINT.md §2: the loaders' compiled-in identifier is the file's.
 		{"stale Value.Schema", pipeline, func(p *ir.Package) *ir.Emit { p.Values[0].Schema = "pipeline.Potion@00000000"; return p.Emits[0] }, jsongen.ErrSchema},
 		// WIRE.md §5.11: every stored fn has its data, every receiver its instance.

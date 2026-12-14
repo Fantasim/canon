@@ -52,9 +52,6 @@ func plan(p *ir.Package, e *ir.Emit) ([]*ir.Value, []string, error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	if err := dataMode(p, e, values, paths); err != nil {
-		return nil, nil, err
-	}
 	return values, paths, nil
 }
 

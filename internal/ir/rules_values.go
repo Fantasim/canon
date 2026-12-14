@@ -6,37 +6,27 @@ import (
 	"github.com/fantasim/canonlang/internal/diag"
 )
 
-// checkDataLink is E8153: each value of a data-mode code emit, and each @reload value, is written by the package's emit json as `<value>.json` (WIRE.md §8.1).
+// checkDataLink is E8153: each value of a data-mode code emit, and each @reload value, is written by the package's emit bin; a value a data-mode emit needs is notWritten, an @reload value no data-mode emit needs reload (WIRE.md §8.6, DECISIONS 611). Every copy of the one emit bin writes the same values, so a value is judged once.
 func (s *stage) checkDataLink(u *unit) {
-	written := writtenFiles(u)
+	written := binNames(u)
 	need := dataModeNames(u)
 	for _, v := range u.values {
-		file, ok := written[v.v.Name]
 		switch {
-		case !need[v.v.Name] && !v.v.Reload:
-		case !ok:
+		case written[v.v.Name]:
+		case need[v.v.Name]:
 			u.report(diag.E8153.AtNotWritten(v.span().span(), v.v.Name))
-		case file != v.v.Name+JSONExt:
-			u.report(diag.E8153.AtFileName(v.span().span(), v.v.Name))
+		case v.v.Reload:
+			u.report(diag.E8153.AtReload(v.span().span(), v.v.Name))
 		}
 	}
 }
 
-// writtenFiles is the file each value name is written to by u's emit json, if any (WIRE.md §8.1).
-func writtenFiles(u *unit) map[string]string {
-	written := map[string]string{}
-	for _, es := range u.emits {
-		if es.e.Target != TargetJSON {
-			continue
-		}
+// binNames are the value names u's emit bin writes, every copy alike (WIRE.md §8.6).
+func binNames(u *unit) map[string]bool {
+	written := map[string]bool{}
+	for _, es := range emitsFor(u, TargetBin) {
 		for _, name := range selectedNames(u, es.e) {
-			if prev, ok := written[name]; ok && prev != name+JSONExt {
-				continue // a copy already misnames it (CODEGEN.md §2.1: each copy is judged as an out)
-			}
-			written[name] = name + JSONExt
-			if es.e.FileName != "" {
-				written[name] = es.e.FileName
-			}
+			written[name] = true
 		}
 	}
 	return written

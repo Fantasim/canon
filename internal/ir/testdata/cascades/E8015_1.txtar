@@ -1,4 +1,4 @@
-CODEGEN.md §2.2, WIRE.md §8.1: a value data mode refuses (E8015) is not emitted in data mode, so no emit json must write it (no E8153).
+CODEGEN.md §2.2, WIRE.md §8.6: a value data mode refuses (E8015) is not emitted in data mode, so no emit bin must write it (no E8153).
 -- a/a.canon --
 package a
 

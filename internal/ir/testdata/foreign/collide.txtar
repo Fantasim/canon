@@ -106,6 +106,6 @@ error[E8005]  q/q.canon:5:1
   go: corert is generated for both example.com/features/one/go/rt and example.com/features/two/go/rt; give one of their emits a distinct package option
 
 error[E8153]  q/q.canon:16:5
-  pair is emitted in data mode but not written by emit json
+  pair is emitted in data mode but not written by emit bin: add it to the values of emit bin
 
 4 errors, 0 warnings in 3 packages (…)
