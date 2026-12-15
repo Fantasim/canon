@@ -1,0 +1,106 @@
+// The C++ harness of the binary data bench over the `data` header (ADR-0028 §10.4): open of the file in memory and one row, and the bytes the reader keeps.
+#include "@DATA_HEADER@"
+
+#include <cstdio>
+#include <cstdlib>
+#include <ctime>
+#include <fstream>
+#include <iterator>
+#include <memory>
+#include <new>
+#include <optional>
+#include <string>
+#include <type_traits>
+#include <vector>
+
+namespace {
+std::size_t g_news = 0;
+long long g_live = 0;
+constexpr std::size_t kHeader = 16;
+}  // namespace
+
+void* operator new(std::size_t n) {
+    auto* p = static_cast<unsigned char*>(std::malloc(n + kHeader));
+    if (p == nullptr) std::abort();
+    *reinterpret_cast<std::size_t*>(p) = n;
+    ++g_news;
+    g_live += static_cast<long long>(n);
+    return p + kHeader;
+}
+void* operator new[](std::size_t n) { return operator new(n); }
+void operator delete(void* q) noexcept {
+    if (q == nullptr) return;
+    auto* p = static_cast<unsigned char*>(q) - kHeader;
+    g_live -= static_cast<long long>(*reinterpret_cast<std::size_t*>(p));
+    std::free(p);
+}
+void operator delete[](void* q) noexcept { operator delete(q); }
+void operator delete(void* q, std::size_t) noexcept { operator delete(q); }
+void operator delete[](void* q, std::size_t) noexcept { operator delete(q); }
+
+namespace {
+long long CpuNs() {
+    timespec ts;
+    clock_gettime(CLOCK_PROCESS_CPUTIME_ID, &ts);
+    return static_cast<long long>(ts.tv_sec) * 1000000000LL + ts.tv_nsec;
+}
+
+std::vector<unsigned char> Read(const char* path) {
+    std::ifstream in(path, std::ios::binary);
+    return std::vector<unsigned char>(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+}
+
+int One(const char* path, const char* key, int reps) {
+    const std::vector<unsigned char> raw = Read(path);
+    for (int i = 0; i < reps; ++i) {
+        std::string error;
+        g_news = 0;
+        const long long c0 = CpuNs();
+        auto c = @OPEN@(raw.data(), raw.size(), error);
+        const auto* row = @FIND@;
+        const long long c1 = CpuNs();
+        if (row == nullptr) {
+            std::fprintf(stderr, "no row %s: %s\n", key, error.c_str());
+            return 1;
+        }
+        std::printf("one cpu_ns=%lld news=%zu rows=%zu\n", c1 - c0, g_news, @ROWS@);
+    }
+    return 0;
+}
+
+// IdBytes is what a table's ids cost its rows beyond the types decoder's, whose rows have no id: the id member of
+// each row and the heap of a copy of each string id (ADR-0028 §10.4 B6 (a)).
+template <class Rows>
+long long IdBytes(const Rows& rows) {
+    using Id = std::decay_t<decltype(rows.front().GetId())>;
+    long long held = static_cast<long long>(sizeof(Id) * rows.size());
+    if constexpr (std::is_same_v<Id, std::string>) {
+        std::vector<std::string> copies;
+        copies.reserve(rows.size());
+        const long long live0 = g_live;
+        for (const auto& r : rows) copies.emplace_back(r.GetId());
+        held += g_live - live0;
+    }
+    return held;
+}
+
+int Kept(const char* path) {
+    const long long live0 = g_live;
+    std::string error;
+    std::vector<unsigned char> raw = Read(path);
+    auto c = @OPEN@(raw.data(), raw.size(), error);
+    if (!c) return 1;
+    std::vector<unsigned char>().swap(raw);
+    const long long kept = g_live - live0;
+    std::printf("kept bytes=%lld rows=%zu ids=%lld\n", kept, @ROWS@, @IDS@);
+    return 0;
+}
+}  // namespace
+
+int main(int argc, char** argv) {
+    if (argc < 3) return 2;
+    const std::string mode = argv[1];
+    if (mode == "one" && argc > 4) return One(argv[2], argv[3], std::atoi(argv[4]));
+    if (mode == "keptbin") return Kept(argv[2]);
+    return 2;
+}

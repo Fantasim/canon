@@ -1,0 +1,51 @@
+/// The binary data bench's package (ADR-0028 §10.4): one table shaped like Resource's largest.
+package items
+
+/// The discriminants of the dependent fields.
+enum Kind { a, b, c }
+
+/// The enum of the arm a.
+enum ArmA { m0, m1, m2, m3 }
+
+/// The enum of the arm b.
+enum ArmB { m0, m1, m2, m3 }
+
+/// A flag.
+enum Flag { f0, f1, f2, f3, f4, f5, f6, f7 }
+%[1]s
+/// A text the rows refer to.
+record Text {
+  /// Its text.
+  text: String
+}
+
+/// What a dependent field holds, by its discriminant.
+type Arm(k: Kind) = match k {
+  a => ArmA
+  b => ArmB
+  c => Never
+}
+
+/// A nested record.
+record Inner {
+  /// A number.
+  bonusNumber: Int?
+  /// A string.
+  bonusLabel: String?
+  /// A bool.
+  bonusActive: Bool?
+}
+
+/// A row, shaped like Resource's largest.
+record Item {
+%[2]s}
+
+/// The texts.
+let texts: table Text = {
+%[3]s}
+
+/// The rows.
+let items: table Item = {
+%[4]s}
+
+%[5]s

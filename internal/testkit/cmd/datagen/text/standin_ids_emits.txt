@@ -1,0 +1,4 @@
+emit go { out: ["@data/go/ids", "@types/go/ids"], package: "ids" }
+emit cpp { out: "@data/cpp/ids", namespace: "bd::ids" }
+emit cpp { out: "@types/cpp/ids", namespace: "bt::ids" }
+emit ts { out: ["@data/ts/ids.ts", "@types/ts/ids.ts"] }

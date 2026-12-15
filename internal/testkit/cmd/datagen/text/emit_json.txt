@@ -1,0 +1,1 @@
+emit json { out: "@data/json/items", values: [items] }

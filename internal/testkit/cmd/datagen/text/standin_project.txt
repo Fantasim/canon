@@ -1,0 +1,12 @@
+project standin {
+  canon: "0.2"
+  roots {
+    resource: "resource"
+    data: "out/data"
+    types: "out/types"
+  }
+  go_module {
+    data: "example.com/standin/data"
+    types: "example.com/standin/types"
+  }
+}

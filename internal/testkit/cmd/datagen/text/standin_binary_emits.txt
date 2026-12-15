@@ -1,0 +1,7 @@
+emit bin { out: "@data/bin/binary", values: [items, big, tree] }
+emit go { out: "@data/go/binary", package: "bindata", mode: data, values: [items, big, tree] }
+emit cpp { out: "@data/cpp/binary", namespace: "bd::binary", mode: data, values: [items, big, tree] }
+emit ts { out: "@data/ts/binary.ts", mode: data, values: [items, big, tree] }
+emit go { out: "@types/go/binary", package: "bintypes", mode: types }
+emit cpp { out: "@types/cpp/binary", namespace: "bt::binary", mode: types }
+emit ts { out: "@types/ts/binary.ts", mode: types }

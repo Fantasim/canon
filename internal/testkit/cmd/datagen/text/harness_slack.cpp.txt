@@ -1,0 +1,20 @@
+// Slack is the spare capacity of a list of rows the decoder holds: its growth policy, not its layout, which B6 (a)
+// leaves out (log 2026-12-15). The getters give const access only, so the harness cannot shrink_to_fit the vector
+// and subtracts (capacity - size) x sizeof(row) instead. A required list's getter is a reference, an optional one's a
+// pointer, null when absent; any other getter holds no list of rows.
+template <class X>
+long long Slack(const X&) {
+    return 0;
+}
+template <class T>
+long long Slack(const std::vector<T>& v) {
+    return static_cast<long long>((v.capacity() - v.size()) * sizeof(T));
+}
+template <class T>
+long long Slack(const std::optional<std::vector<T>>& v) {
+    return v ? Slack(*v) : 0;
+}
+template <class T>
+long long Slack(const std::vector<T>* v) {
+    return v != nullptr ? Slack(*v) : 0;
+}

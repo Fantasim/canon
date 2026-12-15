@@ -50,3 +50,6 @@ Thumbs.db
 
 # make fuzz-bin-reader's kept corpus (copied back after every run; make fuzz-binary replays it).
 /internal/gen/cpp/testdata/binfuzz/corpus/
+
+# datagen built by hand (go build ./internal/testkit/cmd/datagen).
+/internal/testkit/cmd/datagen/datagen

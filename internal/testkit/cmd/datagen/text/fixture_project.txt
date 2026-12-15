@@ -1,0 +1,4 @@
+/// The project of the shapes fixture.
+project shapes {
+  canon: "0.2"
+}

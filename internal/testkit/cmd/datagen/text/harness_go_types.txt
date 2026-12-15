@@ -1,0 +1,133 @@
+// The Go harness of the binary data bench (ADR-0028 §10.4): the `types` decoder of the JSON text, the baseline.
+package main
+
+import (
+	"fmt"
+	"os"
+	"reflect"
+	"runtime"
+	"strconv"
+	"strings"
+	"syscall"
+	"time"
+
+	types "@TYPES_IMPORT@"
+)
+
+func cpu() time.Duration {
+	var u syscall.Rusage
+	if err := syscall.Getrusage(syscall.RUSAGE_SELF, &u); err != nil {
+		panic(err)
+	}
+	return time.Duration(u.Utime.Nano() + u.Stime.Nano())
+}
+
+func must(err error) {
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+}
+
+func read(path string) []byte {
+	b, err := os.ReadFile(path)
+	must(err)
+	return b
+}
+
+func count(s string) int {
+	n, err := strconv.Atoi(s)
+	must(err)
+	return n
+}
+
+func heap() uint64 {
+	var m runtime.MemStats
+	runtime.GC()
+	runtime.GC()
+	runtime.ReadMemStats(&m)
+	return m.HeapAlloc
+}
+
+func line(name string, c time.Duration, m0, m1 *runtime.MemStats, rows int) {
+	fmt.Printf("%s cpu_ns=%d mallocs=%d bytes=%d rows=%d\n", name, int64(c), m1.Mallocs-m0.Mallocs, m1.TotalAlloc-m0.TotalAlloc, rows)
+}
+
+// parse decodes the JSON text reps times.
+func parse(path string, reps int) {
+	if reps == 0 {
+		return
+	}
+	raw := read(path)
+	for range reps {
+		var m0, m1 runtime.MemStats
+		runtime.GC()
+		runtime.ReadMemStats(&m0)
+		c0 := cpu()
+		f, err := types.Decode@REC@(raw)
+		c1 := cpu()
+		runtime.ReadMemStats(&m1)
+		must(err)
+		kept = f
+		line("parse", c1-c0, &m0, &m1, 0)
+	}
+}
+
+var kept any
+
+// keptJSON is the heap the decoded rows hold, the text dropped, and the spare capacity of its lists of rows.
+func keptJSON(path string, rows int) {
+	h0 := heap()
+	raw := read(path)
+	f, err := types.Decode@REC@(raw)
+	must(err)
+	raw = nil
+	kept = f
+	fmt.Printf("kept bytes=%d rows=%d slack=%d\n", heap()-h0, rows, slack(f))
+}
+
+// slack is the spare capacity of the decoded record's lists of rows (a slice, or an rt.List over one, whose elements are
+// records or pointers to them): the decoder's growth policy, not its layout, which B6 (a) leaves out (log 2026-12-15).
+// The fields are unexported, so the harness cannot shrink them and subtracts (cap - len) x the element's size instead.
+func slack(f any) uintptr {
+	v := reflect.Indirect(reflect.ValueOf(f))
+	if v.Kind() != reflect.Struct {
+		return 0
+	}
+	var n uintptr
+	for i := range v.NumField() {
+		s := v.Field(i)
+		if s.Kind() == reflect.Struct && strings.HasPrefix(s.Type().Name(), "List[") && s.NumField() == 1 {
+			s = s.Field(0)
+		}
+		if s.Kind() != reflect.Slice {
+			continue
+		}
+		elem := s.Type().Elem()
+		row := elem
+		if row.Kind() == reflect.Pointer {
+			row = row.Elem()
+		}
+		if row.Kind() == reflect.Struct {
+			n += uintptr(s.Cap()-s.Len()) * elem.Size()
+		}
+	}
+	return n
+}
+
+// extra are the modes a file of this package adds.
+var extra = map[string]func([]string){}
+
+func main() {
+	args := os.Args[1:]
+	switch {
+	case args[0] == "parse":
+		parse(args[1], count(args[2]))
+	case args[0] == "keptjson":
+		keptJSON(args[1], count(args[2]))
+	case extra[args[0]] != nil:
+		extra[args[0]](args[1:])
+	default:
+		os.Exit(2)
+	}
+}

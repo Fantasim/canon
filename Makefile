@@ -232,7 +232,7 @@ fuzz-formulas:
 	    -progen.n $(FORMULAS_N) -progen.seed $$seed -progen.keep || status=1; \
 	done; exit $$status
 
-# `bench` is `bench-check`, `bench-scale` and `bench-conform`, all opt-in and too heavy for `make check`
+# `bench` is `bench-check`, `bench-scale`, `bench-conform` and `bench-binary`, all opt-in and too heavy for `make check`
 # (`TestCheckClean` there runs at the PR size, 1,000). The NFR-01 time and memory targets are
 # measured by `bench-edit` below (§7.6).
 # bench-check: a zero-findings check of the benchmark project at its default 7,000-entry size
@@ -248,7 +248,7 @@ BENCH_UNIT_N    ?= 15000
 BENCH_SCALE_CAP ?= 12G
 BENCH_SCALE_OUT ?= /var/tmp/canon-bench-scale.tsv
 .PHONY: bench bench-check bench-scale
-bench: bench-check bench-scale bench-conform
+bench: bench-check bench-scale bench-conform bench-binary
 
 bench-check:
 	systemd-run --user --scope -q -p MemoryMax=6G env GOTOOLCHAIN=local go test -count=1 -timeout 0 \
@@ -273,6 +273,20 @@ bench-conform:
 	systemd-run --user --scope -q -p MemoryMax=3G -p MemorySwapMax=0 env GOTOOLCHAIN=local TMPDIR=/var/tmp \
 	  go test -count=1 -timeout 0 -run '^TestBenchConform$$' -v ./internal/testkit/cmd/vectorgen \
 	  -vectorgen.n $(BENCH_CONFORM_N) -vectorgen.recvs '$(BENCH_CONFORM_RECVS)'
+
+# bench-binary (ADR-0028 §10.4, D-BINBENCH; IMPLEMENTATION-PLAN.md §7.6; a release gate, unlike bench-scale: any miss
+# exits 1 and blocks the tag): the binary data bench, B1-B8 per target at BENCH_BINARY_SCALES times 7,696 rows (the 1x
+# project goes through `canon build`, larger sizes through the build's writers), the generated Go, C++ (g++, clang++ at -O2)
+# and TypeScript (node) readers against the `types` decoders of the same value's JSON text. It prints the machine, the
+# sizes, CPU times, allocations, peak memory and each ratio beside its bound. Opt-in, one 3G cap.
+BENCH_BINARY_SCALES ?= 1 10 100
+.PHONY: bench-binary
+bench-binary: export CANON_REQUIRE_CXX=1
+bench-binary: export CANON_REQUIRE_TS=1
+bench-binary:
+	systemd-run --user --scope -q -p MemoryMax=3G -p MemorySwapMax=0 env GOTOOLCHAIN=local TMPDIR=/var/tmp \
+	  go test -count=1 -timeout 0 -run '^TestBenchBinary$$' -v ./internal/testkit/cmd/datagen \
+	  -datagen.scales '$(BENCH_BINARY_SCALES)'
 
 # Project-size report: git-tracked code lines, blanks and comments excluded (tools/scope.sh).
 scope:

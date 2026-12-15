@@ -1,0 +1,35 @@
+/// The shapes the harnesses must tell apart: a record holding a list of rows, an optional one and a list of numbers,
+/// and a keyed list whose key is an enum (log 2026-12-15).
+package shapes
+
+/// A colour, the key of the tints.
+enum Color { red, green, blue }
+
+/// A row.
+record Row {
+  /// Its number.
+  n: Int
+}
+
+/// A record holding lists.
+record Holder {
+  /// Rows.
+  rows: [Row]
+  /// Rows, maybe.
+  maybe: [Row]?
+  /// Numbers, no rows.
+  nums: [Int]
+}
+
+/// A tint, keyed by its colour.
+record Tint {
+  /// Its colour.
+  c: Color
+  /// Its value.
+  v: Int
+}
+
+/// The tints.
+let tints: [Tint] keyed by c = [{ c: red, v: 1 }, { c: blue, v: 2 }]
+
+emit cpp { out: "out/cpp/shapes", mode: types }

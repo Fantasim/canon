@@ -1,0 +1,96 @@
+// The TypeScript harness of the binary data bench (ADR-0028 §10.4): the `types` decoder of the JSON text, the baseline; the data reader's head and one chunk; the bytes each loader keeps (the method of mem.mjs: each loader alone, double collection, heapUsed plus arrayBuffers).
+import { readFileSync } from "node:fs";
+import { @OPEN@, canonHeadSize } from "./@DATA_JS@";
+import { decode@REC@, parse@REC@ } from "./@TYPES_JS@";
+
+const [mode, ...args] = process.argv.slice(2);
+const cpu = () => {
+  const u = process.cpuUsage();
+  return u.user + u.system;
+};
+const live = () => {
+  globalThis.gc();
+  globalThis.gc();
+  const m = process.memoryUsage();
+  return m.heapUsed + m.arrayBuffers;
+};
+// keyOf is a key's text as the reader's find takes it; hasRows tells a table or keyed list from a value read whole.
+const keyOf = (k) => @KEY@;
+const hasRows = @HAS_ROWS@;
+
+function parse(path, reps) {
+  if (reps === 0) return;
+  const text = readFileSync(path, "utf8");
+  for (let i = 0; i < reps; i++) {
+    globalThis.gc();
+    const c0 = cpu();
+    const f = parse@REC@(text);
+    const c1 = cpu();
+    const j = JSON.parse(text);
+    const c2 = cpu();
+    decode@REC@(j);
+    const c3 = cpu();
+    globalThis.kept = f;
+    console.log(`parse parse_us=${c1 - c0} json_us=${c2 - c1} decode_us=${c3 - c2} rows=0`);
+  }
+}
+
+function keptJSON(path, rows) {
+  const b0 = live();
+  let text = readFileSync(path, "utf8");
+  const f = decode@REC@(JSON.parse(text));
+  text = null;
+  globalThis.kept = f;
+  console.log(`kept bytes=${live() - b0} rows=${rows}`);
+}
+
+function keptBin(path) {
+  const b0 = live();
+  const bytes = new Uint8Array(readFileSync(path));
+  const t = @OPEN@(bytes);
+  globalThis.kept = hasRows ? [bytes, t, Array.from(t.all)] : [bytes, t];
+  console.log(`kept bytes=${live() - b0} rows=${hasRows ? t.length : 1}`);
+}
+
+const slice = (bytes) => (s, e) => Promise.resolve(bytes.subarray(s, e));
+
+// openHead is the open of the head alone: its bytes are in memory, as a fetch would hand them over.
+function openHead(bytes) {
+  return @OPEN@(bytes.subarray(0, canonHeadSize(bytes.subarray(0, 24))));
+}
+
+async function oneRow(bytes, key) {
+  const t = openHead(bytes);
+  await t.load(slice(bytes), [keyOf(key)]);
+  if (t.find(keyOf(key)) === null) throw new Error("no row " + key);
+}
+
+async function timed(f) {
+  const c0 = cpu();
+  await f();
+  return cpu() - c0;
+}
+
+async function minOf(reps, f) {
+  for (let i = 0; i < reps; i++) await f();
+  let best = Infinity;
+  for (let i = 0; i < reps; i++) best = Math.min(best, await timed(f));
+  return best;
+}
+
+// scale measures, warm and in this one process, the open and the open plus one row of the 1x file and of the larger one.
+async function scale(small, large, keySmall, keyLarge, reps) {
+  const a = new Uint8Array(readFileSync(small));
+  const b = new Uint8Array(readFileSync(large));
+  for (const bytes of [a, b]) await oneRow(bytes, bytes === a ? keySmall : keyLarge);
+  const out = {
+    open1: await minOf(reps, () => openHead(a)),
+    one1: await minOf(reps, () => oneRow(a, keySmall)),
+    openN: await minOf(reps, () => openHead(b)),
+    oneN: await minOf(reps, () => oneRow(b, keyLarge)),
+  };
+  console.log(`scale open1_us=${out.open1} one1_us=${out.one1} openN_us=${out.openN} oneN_us=${out.oneN}`);
+}
+
+const table = { parse: () => parse(args[0], Number(args[1])), keptjson: () => keptJSON(args[0], Number(args[1])), keptbin: () => keptBin(args[0]), scale: () => scale(args[0], args[1], args[2], args[3], Number(args[4])) };
+await table[mode]();

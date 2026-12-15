@@ -1,0 +1,95 @@
+// The Go harness of the binary data bench, its data reader's part (ADR-0028 §10.4): one row, and the bytes the opened reader keeps.
+package main
+
+import (
+	"fmt"
+	"iter"
+	"reflect"
+	"runtime"
+	"strconv"
+	"strings"
+
+	data "@DATA_IMPORT@"
+)
+
+func init() {
+	extra["one"] = func(args []string) { one(args[0], args[1], count(args[2])) }
+	extra["keptbin"] = func(args []string) { keptBin(args[0]) }
+}
+
+// keyOf is key as the type K of the reader's Find: its text for a string key, its number for an integer one.
+func keyOf[K any](key string) K {
+	var k K
+	v := reflect.ValueOf(&k).Elem()
+	switch {
+	case v.Kind() == reflect.String:
+		v.SetString(key)
+	case v.CanInt():
+		n, err := strconv.ParseInt(key, 10, 64)
+		must(err)
+		v.SetInt(n)
+	case v.CanUint():
+		n, err := strconv.ParseUint(key, 10, 64)
+		must(err)
+		v.SetUint(n)
+	default:
+		must(fmt.Errorf("a key of kind %s", v.Kind()))
+	}
+	return k
+}
+
+// find is the row of key through the reader's Find.
+func find[K, R any](f func(K) (R, bool), key string) (R, bool) { return f(keyOf[K](key)) }
+
+// idBytes is the heap copies of a table's string ids take, made as the reader makes them, one allocation each: what
+// its rows keep beyond the types decoder's, whose rows hold the same id field, empty (ADR-0028 §10.4 B6 (a)). The
+// bytes allocated, which no collection between the two reads can lower.
+func idBytes[R interface{ ID() K }, K any](all iter.Seq[R]) uint64 {
+	var ids []string
+	for r := range all {
+		if v := reflect.ValueOf(r.ID()); v.Kind() == reflect.String {
+			ids = append(ids, v.String())
+		}
+	}
+	copies := make([]string, len(ids))
+	var m0, m1 runtime.MemStats
+	runtime.ReadMemStats(&m0)
+	for i, id := range ids {
+		copies[i] = strings.Clone(id)
+	}
+	runtime.ReadMemStats(&m1)
+	runtime.KeepAlive(copies)
+	return m1.TotalAlloc - m0.TotalAlloc
+}
+
+// one opens the file from memory and reads the row of key, reps times.
+func one(path, key string, reps int) {
+	raw := read(path)
+	for range reps {
+		var m0, m1 runtime.MemStats
+		runtime.GC()
+		runtime.ReadMemStats(&m0)
+		c0 := cpu()
+		c, err := data.@OPEN@(raw)
+		must(err)
+		_, ok := @FIND@
+		c1 := cpu()
+		runtime.ReadMemStats(&m1)
+		if !ok {
+			must(fmt.Errorf("no row %s", key))
+		}
+		line("one", c1-c0, &m0, &m1, @ROWS@)
+	}
+}
+
+// keptBin is the heap the opened reader holds, the file dropped, and the heap of its rows' ids.
+func keptBin(path string) {
+	h0 := heap()
+	raw := read(path)
+	c, err := data.@OPEN@(raw)
+	must(err)
+	raw = nil
+	kept = c
+	bytes := heap() - h0
+	fmt.Printf("kept bytes=%d rows=%d ids=%d\n", bytes, @ROWS@, @IDS@)
+}

@@ -1,0 +1,25 @@
+// The probe of the C++ types harness's Slack (log 2026-12-15): over a decoded Holder, the slack Slack gives for its
+// optional list of rows and the one its vector has.
+#include "@TYPES_HEADER@"
+
+#include <cstdio>
+#include <optional>
+#include <string>
+#include <vector>
+
+namespace {
+@SLACK_FNS@
+}  // namespace
+
+int main() {
+    std::string error;
+    const auto h = @TYPES_CLASS@::Parse(R"(@JSON@)", error);
+    if (!h || h->GetMaybe() == nullptr) {
+        std::fprintf(stderr, "%s\n", error.c_str());
+        return 1;
+    }
+    const auto& v = *h->GetMaybe();
+    const long long direct = static_cast<long long>((v.capacity() - v.size()) * sizeof(v[0]));
+    std::printf("slack maybe=%lld direct=%lld\n", Slack(h->GetMaybe()), direct);
+    return 0;
+}

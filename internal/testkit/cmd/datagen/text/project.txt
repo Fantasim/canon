@@ -1,0 +1,12 @@
+/// The binary data bench's project (ADR-0028 §10.4): the data emits' root and the types emits' root.
+project bench {
+  canon: "0.2"
+  roots {
+    data: "out/data"
+    types: "out/types"
+  }
+  go_module {
+    data: "example.com/bench/data"
+    types: "example.com/bench/types"
+  }
+}

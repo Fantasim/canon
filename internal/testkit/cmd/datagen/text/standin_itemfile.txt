@@ -1,0 +1,40 @@
+/// The values the stand-in measures, as JSON files: the items table's rows, the big keyed list's rows and the
+/// tree record.
+package features.binary.itemfile
+
+import features.binary
+
+/// The rows of the items table.
+record ItemFile {
+  /// The rows.
+  items: [binary.Item]
+}
+
+/// The rows of the big keyed list.
+record BigFile {
+  /// The rows.
+  rows: [binary.Row]
+}
+
+/// The items as JSON text.
+@text("items.json")
+export fn itemsFile() -> ItemFile {
+  return { items: [i for i in binary.items] }
+}
+
+/// The big keyed list as JSON text.
+@text("big.json")
+export fn bigFile() -> BigFile {
+  return { rows: [r for r in binary.big] }
+}
+
+/// The tree record as JSON text.
+@text("tree.json")
+export fn treeFile() -> binary.Node {
+  return binary.tree
+}
+
+emit go { out: "@types/go/itemfile", package: "itemfile", mode: types }
+emit cpp { out: "@types/cpp/itemfile", namespace: "bt::itemfile", mode: types }
+emit ts { out: "@types/ts/itemfile.ts", mode: types }
+emit text { out: "@types/text" }

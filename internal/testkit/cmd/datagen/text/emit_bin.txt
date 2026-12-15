@@ -1,0 +1,1 @@
+emit bin { out: "@data/bin/items", values: [items] }
