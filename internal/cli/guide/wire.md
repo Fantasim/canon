@@ -249,5 +249,8 @@ Wires that differ only in letter case, or equal wires in two different enums, ar
   key. A wrong form is `E3316` at the annotation.
 - `canon build` writes Canon's data wire for `emit json` (`$schema`, `rows`, every field) and the
   legacy shape for a `@text` function (`canon guide port`). Both use the wire names.
+- A `data`-mode runtime reads the binary file `emit bin` writes, never this JSON: the JSON is for
+  tools and review. `canon decode <file.cbin>` prints a binary file as the JSON `emit json`
+  writes (`canon guide binary`).
 - A `@json` form is part of the type's fingerprint: changing one changes the `$schema` of
   emitted data, and `data` runtimes refuse older files until rebuilt (`canon guide recipes`).

@@ -64,9 +64,9 @@ emit json { out: "@gen/data/" }
 
 | Target | `out` | Options |
 |---|---|---|
-| `go` | directory | `mode`, `package` (default: last element of `out`), `values` |
-| `cpp` | directory | `mode`, `namespace` (default: package path with `::`; not in `defines` mode), `values` (not in `defines` mode) |
-| `ts` | a `.ts` file | `mode`, `values` |
+| `go` | directory | `mode`, `package` (default: last element of `out`), `values`, `open` (`types` mode) |
+| `cpp` | directory | `mode`, `namespace` (default: package path with `::`; not in `defines` mode), `values` (not in `defines` mode), `open` (`types` mode) |
+| `ts` | a `.ts` file | `mode`, `values`, `open` (`types` mode) |
 | `json` | a `.json` file (one value) or a directory (`<value>.json` each) | `values` |
 | `bin` | a directory (`<value>.cbin` each) | `values` |
 | `view` | a file | none |
@@ -137,8 +137,8 @@ In `data` mode a value change rebuilds only the data file. `@reload` on a `let` 
 `defines` mode (C++ only) is for a package whose only C++ consumer is legacy code that includes
 its `#define`s (`@cpp(defines:)`, `## C++ names and #defines`): it writes that header and no type,
 value, runtime header or conformance file. Only `out` and `mode` apply: `namespace` or `values`
-is `E8009` `definesOption`, and a package with no public enum that has `@cpp(defines:)` and at
-least one member, and no public `const` that has it, is `E8009` `definesEmpty`. A cpp emit that
+is `E8009` `definesOption`, and a package with no public enum, public `const` or coded table that
+has `@cpp(defines:)` is `E8009` `definesEmpty`. A cpp emit that
 uses one of its types is `E8004` `definesOnly` (give it a `baked`, `data` or `types` cpp emit).
 Every other rule about generated C++ reads the package as having no cpp emit, and no function of
 it is translated into C++.
@@ -155,12 +155,10 @@ The class is read from the signature alone. A method's integer parameter is neve
 table would be stored once per receiver), and neither is an optional parameter, a `ref` into a
 keyed list or a `local let`, or a `ref` into a table a `let` path reaches. A function of 14 `Bool`s
 (16,384 combinations) is translated, so its body must be portable; a `ref` function with more
-than 8,192 cells, or a larger finite function whose translation is refused, is `E9002`. The class
-shapes the generated API: a lookup returns sized types, `time.Duration`, chrono and a ref's record,
-a package-level translated function returns `int64`, milliseconds and the key, and C++ loses
-`constexpr` (a translated method's public function converts its arguments and result back to the
-declared types). A package-level function whose domain grows past 8,192 cells therefore changes
-its result types.
+than 8,192 cells, or a larger finite function whose translation is refused, is `E9002`. The class barely shows in the
+generated API: every package-level function returns its declared types; C++ loses `constexpr` and
+returns `std::string` for a `String`, and Go returns a `ref` result's key, when a function is
+translated.
 
 A translated body may contain only:
 
@@ -172,8 +170,8 @@ A translated body may contain only:
 - arithmetic and comparisons on `Int`, `Float`, `Float32` and `Duration`; `Float(x)`, `Float32(x)`,
   `Int(f)`, `min`, `max`, `abs`, `floor`, `ceil`, `round`, `clamp`, `sqrt`, `pow` with an `Int`
   exponent and the bit functions (`bitAnd`, `bitOr`, `bitXor`, `bitNot`, `shiftLeft`, `shiftRight`);
-- string templates over `String`, integers, enums, `Float`, `Float32` and `Duration` (format specs
-  on integers and floats);
+- string templates over `String`, integers, enums, `Bool`, table refs, `Float`, `Float32` and `Duration`
+  (format specs on integers and floats);
 - `and` `or` `not` `??`; fields of `self` and of parameters; enum members and variant cases;
 - key reads of a public top-level `let` of the package (below);
 - calls to other `export fn` of the package, never leading back to the caller. A list argument's
@@ -241,8 +239,8 @@ translated function with a structured parameter (a record, an optional record or
 
 Every decoder the generators write refuses a value outside the range or length refinement of its
 type at its position, in Go, C++ and TypeScript: `data` loaders and snapshots, `types`-mode
-decoders (`Decode`, `Parse`, `parse`, `Decode<Fn>File`), TypeScript `decode<V>` and `parse<V>`, and
-the readers of other packages' classes. Baked data has no decoder, so nothing to check.
+decoders (`Decode`, `Parse`, `parse`, `Decode<Fn>File`), TypeScript `decode<V>`, `parse<V>` and
+`open<V>`, and the readers of other packages' classes. Baked data has no decoder, so nothing to check.
 
 ```canon limits/limits.canon
 /// Limits of a profile, written as constants in every target.
@@ -432,10 +430,9 @@ keep `"type": "module"`.
   from any one module and read `e.code`. A barrel that re-exports two generated modules with
   `export *` gets `TS2308`: name `CanonEvalError`, `CanonTable` and `CanonRow` from one of them
   (`export { CanonEvalError, type CanonTable } from "./items.js"`).
-- Go is the other way round: every output directory has its own `rt` package, so the
-  `*rt.EvalError` a translated function panics with is one type per directory. Type-assert
-  against the `rt` of the directory whose function you call; a panic from another directory's
-  function is another type.
+- Go: every output directory has its own `rt` package, so `*rt.EvalError` is one type per directory.
+  Recognise an evaluation error from any directory through its method: `if e, ok :=
+  recover().(interface{ CanonEvalCode() string }); ok { code := e.CanonEvalCode() }`.
 
 ## C++ names and `#define`s
 

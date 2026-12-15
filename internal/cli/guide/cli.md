@@ -125,6 +125,8 @@ pattern, kind and target type, with up to three example pairs. No argument. A le
 a ref, member, entry or element but cannot be computed (or whose type is the error type) fails the
 command (exit 1): its findings and the error, no graph line.
 
+On a project of 158 packages, `canon graph` peaked at 3.15 to 3.21 GB: run it without a 3 GB limit.
+
 ## edit
 
 ```json

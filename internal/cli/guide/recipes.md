@@ -45,7 +45,8 @@ its source (`explain` shows it). Save the printed `undo` object as a file to rev
 Add it with a default or as optional, so every literal and data file stays valid (a new
 required field is `E3302` in every entry): `bundle: Int(1..) = 1 @json("nBundle")`. Then
 `canon fmt`, `canon check`, `canon build`. The `$schema` fingerprint of emitted data changes:
-`data`-mode runtimes refuse old data until rebuilt. Deploy code and data together.
+`data`-mode runtimes refuse old data until rebuilt (the `.cbin` file's schema text, `E8154`). Deploy code
+and data together.
 
 ## Rename a field (or type, function, let)
 

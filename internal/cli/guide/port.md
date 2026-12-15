@@ -234,7 +234,8 @@ rows keep the shape of step 1; a key the model defaults is written (`dwCooldownS
 ```
 
 - `emit json` writes Canon's own data wire (`$schema`, `rows`) with the same field names: for
-  Canon runtimes. The `@text` file is the one a legacy reader opens.
+  tools and review (a `data`-mode runtime reads the binary file of `emit bin`:
+  `canon guide binary`). The `@text` file is the one a legacy reader opens.
 - A `@text` function is for the shape of a file, not for data: a count it derives, a wrapper, a
   sentinel row. If the same irregularity appears in every file, the type is wrong: look for a
   `wire` form first.
@@ -266,7 +267,7 @@ table  guide.legacyport.weapons  bow
 | `W0005` | a string holding the words of canon's generated marker |
 | `W0006` | `@files` entries that sit off the path their template gives |
 | `W0007` | a source file over 5,000 lines held by one `let`: split its rows into files |
-| `W0008` | a C++ name that a text output or a loaded header `#define`s and no `@cpp(defines:)` guard covers |
+| `W0008` | a C++ name that a text output or a loaded header `#define`s and no `@cpp(defines:)` guard covers; the finding offers `@cpp(defines:)` where the declaration can take it (an enum, a constant with a C++ literal, a coded table: `definesTable` for its ids) and `@cpp(name:)` alone elsewhere (`renameOnly`); for a coded table's ids, `renameEntries` (only when an id's C++ name is escaped) says to rename those entries |
 
 `canon lint` always prints JSON lines, whatever `--format` says; with `--fix` it first prints a
 `{"fix": ...}` line per finding that one edit repairs, holding a complete `canon edit` request.

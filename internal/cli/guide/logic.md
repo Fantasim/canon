@@ -122,7 +122,7 @@ enum, a variant, a `Bool`, or an optional of one (`none` pattern). No literal pa
 | On | Functions |
 |---|---|
 | numbers | `Int(f)` `Float(i)` `Float32(x)` `String(x)` `abs` `min(a, b, ...)` `max` `clamp(x, lo, hi)` `floor` `ceil` `round` `sqrt` `pow(x, n)` with an `Int` exponent or `pow(x, y)` with a `Float` one (computed at build time only: `E9001` in a translated function) |
-| bits | `bitAnd(a, b, ...)` `bitOr` `bitXor` `bitNot(x)` `shiftLeft(x, n)` `shiftRight(x, n)`: on the 64-bit pattern of an `Int`, a count outside 0..63 is `E4109`; no bitwise operators, no logical right shift |
+| bits | `bitAnd(a, b, ...)` `bitOr` `bitXor` `bitNot(x)` `shiftLeft(x, n)` `shiftRight(x, n)`: on the 64-bit pattern of an `Int`, a count outside 0..63 is `E4109`; no bitwise operators, no logical right shift (mask after shifting: STDLIB.md §2.5) |
 | strings | `len()` (bytes) `isEmpty()` `contains` `startsWith` `endsWith` `split(sep)` `trim()` `lower()` `upper()` `replace(a, b)` `matches(/re/)` `find(s)` `s[a..b]` |
 | lists, tables, keyed lists | `len` `isEmpty` `first()` `last()` `first(pred)` `get` `contains` `indexOf` `map` `filter` `flatMap` `flatten` `any` `all` `count` `sum` `min` `max` `minBy` `maxBy` `sortBy` `reverse` `groupBy` `unique` `duplicates` (each repeated element once, first-seen order) `isUnique` `enumerate` `pairs` `zip` `join(sep)` `intersect` `union` `diff` `toMap(kf, vf)` |
 | tables, keyed lists | `t[k]` `t.k` `get(k)` `hasKey(k)` `find(k)` `at(i)` `keys()` `values()`; tables: `active()` (not retired) |

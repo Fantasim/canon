@@ -23,14 +23,14 @@ length. A project is the directory holding `project.canon`.
 | `data` | `let`/`const`, tables, `entry` files, `load`, `@json` wire names, stable ids and `canon.lock` |
 | `wire` | `@json` forms in depth: names, `Bool` as 0/1, `Duration` units, bitmasks, parallel keys (`pairs`), inline variants |
 | `port` | porting a legacy file: clean names in Canon, legacy names on the wire, a whole worked project, `canon lint` on the port |
-| `stable` | stable tables and `@stable` fields: what, when, the lock, generated ids and lookups, mistakes |
+| `stable` | stable tables and `@stable` fields: what, when, the lock, generated ids and lookups, coded tables (an integer `@stable` field: the id carries the code), mistakes |
 | `assets` | asset types: files that must exist, exact letter case, roots, the studio's picker |
 | `logic` | functions, methods, expressions, `match`, standard library, checks, tests, `expect package` for package checks |
 | `emit` | `emit` targets and modes, what is generated, checked decoders and bound constants, opaque enums, TypeScript in a bundle, C++ `#define`s and `defines` mode, `export fn`, text files (`emit text`, `@text`) |
 | `binary` | `data` mode: choosing it, moving a `@text` file or a `baked` package to binary data, a copy that chooses its mode, loading in C++, Go and TypeScript, `canon decode`, mistakes |
 | `formulas` | translated `export fn` in depth: what translates, lookups, `Float32`, conformance tests, porting a legacy formula with captured vectors |
 | `views-i18n` | views, the studio package, the JSON of the `tags` `positional` `enumRow` `cards` controls, translation files |
-| `changes` | what 0.4 changed in the meaning of existing source, the one-line `project.canon` edit and what to re-check |
+| `changes` | what 0.4 changed in the meaning of existing source, the one-line `project.canon` edit and what to re-check; what 0.5 changes in generated code and files (the language is the same) |
 | `layers` | `amend`, layer files, `--layer`, runtime `input` fields |
 | `cli` | commands, value paths, the JSON of `check`, `explain`, `refs`, `graph`, `edit`, `rename` |
 | `errors` | reading a finding, common codes, edit refusals |
