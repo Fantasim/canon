@@ -282,7 +282,7 @@ func parse(name string, src []byte) *syntax.File {
 var goAndJSON = []ir.Target{ir.TargetGo, ir.TargetJSON}
 
 // suites are the suites in the order that spaces their seeds apart.
-var suites = []string{suiteMutation, suiteGrammar, suiteCorrupt, suiteTyped, suiteMeta, suiteFormulas}
+var suites = []string{suiteMutation, suiteGrammar, suiteCorrupt, suiteTyped, suiteMeta, suiteFormulas, suiteBinData, suiteBinReaders}
 
 // caseSeed is the seed of case i of a suite: suites draw from disjoint runs of seeds.
 func caseSeed(suite string, i int) uint64 {

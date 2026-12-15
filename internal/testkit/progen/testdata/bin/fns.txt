@@ -1,0 +1,24 @@
+package %[1]s.fns
+
+record Carrier {
+  label: String
+}
+
+let carrier: Carrier = { label: %[2]s }
+
+record Step {
+  n: Int
+}
+
+let steps: table Step = {
+  s0 { n: 1 }
+  s1 { n: 2 }
+  s2 { n: 3 }
+}
+
+export fn bonus(level: Int(0..=%[3]d)) -> Int { return level * %[4]d }
+
+export fn same(a: ref steps, b: ref steps) -> Bool { return a == b }
+
+emit bin { out: "@out/bin/%[1]s/fns/" }
+emit json { out: "@out/json/%[1]s/fns/" }

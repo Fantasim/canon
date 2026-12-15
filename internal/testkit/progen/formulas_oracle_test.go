@@ -207,7 +207,7 @@ func writeFormulaOutputs(dir string, outs []build.Output, plant func(string, []b
 		}
 		mains = append(mains, cppEntries(rel, content)...)
 	}
-	mod := "module " + formulaModule + "\n\ngo " + goLangVersion() + "\n"
+	mod := goModText(formulaModule)
 	if err := writeTypedFile(filepath.Join(dir, goModFile), []byte(mod)); err != nil {
 		return err
 	}

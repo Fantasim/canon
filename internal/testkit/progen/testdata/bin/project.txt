@@ -1,0 +1,11 @@
+project binprogs {
+  canon: "0.2"
+  budget: 50_000_000
+  roots {
+    out: "out"
+    web: "web"
+  }
+  go_module {
+    out: "example.com/binprogs"
+  }
+}

@@ -1293,7 +1293,7 @@ The edit fuzz (`make fuzz-edit`) fails when it never leaves its baseline or fall
 throughput floor (§7.6): a fuzz run that does not fuzz is not a pass. The C++ reader's coverage-guided fuzz (`make fuzz-reader`) drives TestReaderMatchesV020's differential driver (v0.2.0's reader against this compiler's) with clang's libFuzzer under AddressSanitizer and UndefinedBehaviorSanitizer; it fails on a difference, a sanitizer report (in either reader), or a run that never leaves its seeds' coverage or falls under its execution floor, and it requires clang's libFuzzer: where a piece is missing the target fails, while the bare test skips. The generated C++ binary reader's coverage-guided fuzz (`make fuzz-bin-reader`) runs libFuzzer under AddressSanitizer and UndefinedBehaviorSanitizer on the acceptance package's reader, with fuzz-reader's judge; the corpora it and the Go fuzz targets grow are replayed through the binary differential. The other targets have no
 such judge yet (DECISIONS 261).
 
-A program generator in `internal/testkit` (M1.5, DECISIONS 200) drives five nightly property
+A program generator in `internal/testkit` (M1.5, DECISIONS 200) drives six nightly property
 suites, each under a memory cap:
 
 1. **Rule mutation** of the examples: one operator per ERRORS.md rule; each mutant gets exactly
@@ -1311,6 +1311,7 @@ suites, each under a memory cap:
    release: `make fuzz-formulas` must be clean on its three seeds (`FORMULAS_SEEDS`, by default 1,
    1000003 and 2000029: case i of seed s is case i+d of seed s−d, so nearby seeds would share
    cases), 2,000 cases each (DECISIONS 546).
+6. **Binary data**: generated data-mode programs written with `emit bin` (`TestBinData`: `canon decode` of each file is `emit json`'s bytes; that the reference decoder re-encodes each file is `binwire`'s `TestCanonicalReencode` and `FuzzBinRoundTrip`) and their generated readers (`TestBinReaders`: on each file and on its deterministic mutants, the verdict of the Go, C++ and TypeScript readers of every value equals the reference decoder's in the reader's mode, TypeScript's per BINARY.md §6.4, with the reader's held set, BINARY.md §6.3; CONFORMANCE.md §9). It gates every release (`make fuzz-binary`).
 
 A counterexample is shrunk and kept as a txtar case.
 

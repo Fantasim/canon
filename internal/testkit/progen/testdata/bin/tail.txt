@@ -1,0 +1,6 @@
+
+emit bin { out: "@out/bin/%[1]s/" }
+emit json { out: "@out/json/%[1]s/" }
+emit go { out: "@out/go/%[1]s/", package: "%[1]s", mode: data }
+emit cpp { out: "@out/cpp/%[1]s/", mode: data }
+emit ts { out: "@out/ts/%[1]s.ts", mode: data }

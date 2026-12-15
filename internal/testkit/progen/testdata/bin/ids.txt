@@ -1,0 +1,31 @@
+package %[1]s.ids
+
+enum Medium { text, sound }
+
+record Tag {
+  code: UInt16 @stable
+  medium: Medium
+}
+
+let tags: stable table Tag = {
+  t0 { code: 1, medium: text }
+  retired t1 { code: 2, medium: sound }
+  t2 { code: 9, medium: sound }
+  t3 { code: 65535, medium: text }
+}
+
+record Mat {
+  w: Int
+}
+
+let mats: table Mat = {
+  iron { w: 1 }
+  wood { w: 2 }
+  retired gold { w: 3 }
+}
+
+emit go { out: "@out/go/%[1]s/ids/", package: "ids" }
+emit cpp { out: "@out/cpp/%[1]s/ids/" }
+emit ts { out: ["@out/ts/%[1]s/ids.ts", "@web/%[1]s/ids.ts"] }
+emit bin { out: "@out/bin/%[1]s/ids/" }
+emit json { out: "@out/json/%[1]s/ids/" }

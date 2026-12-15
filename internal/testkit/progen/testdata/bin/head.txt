@@ -1,0 +1,43 @@
+package %[1]s
+
+import %[1]s.ids { Medium, mats, tags }
+
+enum E @codes(UInt8) { e1 = 1, e2 = 2, retired e3 = 3, e4 = 200 }
+
+enum F @codes(UInt32) { f1 = 1, f2 = 2, f3 = 4 }
+
+enum K { k0, k1, k2 }
+
+variant V {
+  c1 { n: Int }
+  c2
+  c3 { s: String, b: Bool = false }
+}
+
+type P(k: K) = match k {
+  k0 => Int
+  k1 => String
+  k2 => Bool
+}
+
+type L(m: Medium) = match m {
+  text => String
+  sound => Int
+}
+
+record In {
+  key: String
+  n: Int
+}
+
+record Key {
+  w: Int
+  t: ref tags
+  m: ref mats
+}
+
+let keys: table Key = {
+  a { w: 1, t: t0, m: iron }
+  b { w: 2, t: t2, m: wood }
+  retired c { w: 3, t: t3, m: iron }
+}

@@ -202,8 +202,14 @@ realdata-compile:
 # writes the shrunk counterexamples. Every seed runs even when one fails. TestTyped caps its
 # cases at 1000 (each compiles and tests a Go module), TestMetamorphic at 5000. Cost, measured
 # at N=5000 on 4 cores: about 10 min a seed (TestTyped 7 of them); at N=10000 an estimated 13 min.
-PROGEN_N     ?= 10000
-PROGEN_SEEDS ?= 1 1000001 2000001
+# The binary data suites (ADR-0028 §9.10, IMPLEMENTATION-PLAN.md §7.7 item 6) run at their own sizes, BIN_DATA_N
+# programs of TestBinData and BIN_READERS_N of TestBinReaders a seed, 8 a batch, every reader built. ADR-0028 §9 Gap 6
+# estimated 12 s a batch; measured 2026-12-15 at load 13-15: 30 to 50 s a batch (about 100 CPU-s), so BIN_READERS_N is
+# 60 (log 12-15), about 4 to 6 min a seed. A missing C++ or TypeScript toolchain fails TestBinReaders.
+PROGEN_N      ?= 10000
+PROGEN_SEEDS  ?= 1 1000001 2000001
+BIN_DATA_N    ?= 2000
+BIN_READERS_N ?= 60
 .PHONY: progen-nightly
 progen-nightly:
 	@status=0; for seed in $(PROGEN_SEEDS); do \
@@ -211,6 +217,11 @@ progen-nightly:
 	  systemd-run --user --scope -q -p MemoryMax=3G env GOTOOLCHAIN=local go test -count=1 -timeout 0 \
 	    -run 'TestMutations|TestGrammar|TestCorruption|TestTyped|TestMetamorphic' ./internal/testkit/progen \
 	    -progen.n $(PROGEN_N) -progen.seed $$seed -progen.keep || status=1; \
+	  systemd-run --user --scope -q -p MemoryMax=3G env GOTOOLCHAIN=local go test -count=1 -timeout 0 \
+	    -run '^TestBinData$$' ./internal/testkit/progen -progen.n $(BIN_DATA_N) -progen.seed $$seed || status=1; \
+	  systemd-run --user --scope -q -p MemoryMax=3G -p MemorySwapMax=0 env GOTOOLCHAIN=local \
+	    CANON_REQUIRE_CXX=1 CANON_REQUIRE_TS=1 go test -count=1 -timeout 0 \
+	    -run '^TestBinReaders$$' ./internal/testkit/progen -progen.n $(BIN_READERS_N) -progen.seed $$seed || status=1; \
 	done; exit $$status
 
 # DECISIONS 546 (D-FUZZFORMULAS), a release gate: progen-nightly restricted to TestFormulas, the
@@ -231,6 +242,33 @@ fuzz-formulas:
 	    -run '^TestFormulas$$' ./internal/testkit/progen \
 	    -progen.n $(FORMULAS_N) -progen.seed $$seed -progen.keep || status=1; \
 	done; exit $$status
+
+# ADR-0028 §9.10 release phase B (IMPLEMENTATION-PLAN.md §7.7 item 6), a release gate, clean before the tag: the
+# generated binary readers of TestBinReaders on every seed of PROGEN_SEEDS, FUZZ_BINARY_N programs a seed; then
+# fuzz-bin-reader and fuzz-open-binary for FUZZ_BINARY_TIME each; then their corpora (fuzz-bin-reader's kept corpus,
+# FuzzOpenBinary's kept and cached ones) replayed by TestBinCorpora through the acceptance package's Go, C++ and
+# TypeScript readers against binwire.Verdict. Every step runs even when one fails. FUZZ_BINARY_N is 80 (log 12-15): at the
+# measured 30 to 50 s a batch of 8, 5 to 8 min a seed, so with the two 10-minute fuzzers the target takes about 45 min.
+FUZZ_BINARY_N    ?= 80
+FUZZ_BINARY_TIME ?= 10m
+FUZZ_OPEN_PKG    := example.com/features/binary/out/go/smoke
+.PHONY: fuzz-binary
+fuzz-binary:
+	@status=0; for seed in $(PROGEN_SEEDS); do \
+	  echo "fuzz-binary: TestBinReaders seed $$seed"; \
+	  systemd-run --user --scope -q -p MemoryMax=3G -p MemorySwapMax=0 env GOTOOLCHAIN=local \
+	    CANON_REQUIRE_CXX=1 CANON_REQUIRE_TS=1 go test -count=1 -timeout 0 -v \
+	    -run '^TestBinReaders$$' ./internal/testkit/progen -progen.n $(FUZZ_BINARY_N) -progen.seed $$seed || status=1; \
+	done; \
+	$(MAKE) --no-print-directory fuzz-bin-reader FUZZ_BIN_READER_TIME=$(FUZZ_BINARY_TIME) || status=1; \
+	$(MAKE) --no-print-directory fuzz-open-binary FUZZ_TIME=$(FUZZ_BINARY_TIME) || status=1; \
+	echo "fuzz-binary: the corpora through the four-way differential"; \
+	systemd-run --user --scope -q -p MemoryMax=3G -p MemorySwapMax=0 env GOTOOLCHAIN=local \
+	  CANON_REQUIRE_CXX=1 CANON_REQUIRE_TS=1 go test -count=1 -timeout 0 -v -run '^TestBinCorpora$$' ./internal/testkit/progen \
+	  -progen.bincorpus "$(CURDIR)/$(BIN_READER_KEEP)" \
+	  -progen.opencorpus "$(CURDIR)/$(BINARY_FUZZ_KEEP)/FuzzOpenBinary:$$(go env GOCACHE)/fuzz/$(FUZZ_OPEN_PKG)/FuzzOpenBinary" \
+	  || status=1; \
+	exit $$status
 
 # `bench` is `bench-check`, `bench-scale`, `bench-conform` and `bench-binary`, all opt-in and too heavy for `make check`
 # (`TestCheckClean` there runs at the PR size, 1,000). The NFR-01 time and memory targets are

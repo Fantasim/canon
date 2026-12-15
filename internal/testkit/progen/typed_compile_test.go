@@ -39,7 +39,7 @@ func compileTyped(outputs []build.Output, smoke []byte) verdict {
 		return harnessVerdict(err)
 	}
 	defer os.RemoveAll(dir)
-	mod := "module " + typedModule + "\n\ngo " + goLangVersion() + "\n"
+	mod := goModText(typedModule)
 	files := map[string][]byte{"go.mod": []byte(mod), filepath.Join("smoke", "smoke_test.go"): smoke}
 	for _, o := range outputs {
 		if rel, ok := strings.CutPrefix(o.Path, typedGoOut); ok {

@@ -1,0 +1,174 @@
+package progen_test
+
+import (
+	"errors"
+	"fmt"
+	"time"
+)
+
+// The binary data suites' sizes, ADR-0028 §9.10's: short runs of 3 and 4 cases, 8 programs a batch, 256 mutants.
+const (
+	testBinData       = "TestBinData"
+	testBinReaders    = "TestBinReaders"
+	suiteBinData      = "bindata"
+	suiteBinReaders   = "binreaders"
+	shortBinData      = 3
+	shortBinReaders   = 4
+	binBatch          = 8
+	binMutants        = 256
+	binPkgPrefix      = "b"
+	binFns            = ".fns"
+	binTemplates      = "testdata/bin/"
+	binProjectTpl     = binTemplates + "project.txt"
+	binHeadTpl        = binTemplates + "head.txt"
+	binTailTpl        = binTemplates + "tail.txt"
+	binIDsTpl         = binTemplates + "ids.txt"
+	binFnsTpl         = binTemplates + "fns.txt"
+	binGoModTpl       = binTemplates + "gomod.txt"
+	binWebEmit        = "emit ts { out: \"@web/%[1]s.ts\", mode: data, values: [%[2]s] }\n"
+	binTempPattern    = "progen-bin-*"
+	binRequestFmt     = "%05d.cbin"
+	binDriverPrefix   = "drv_"
+	binExeDir         = "exe"
+	binLibcxx         = "libcxx"
+	binGenHeader      = ".gen.h"
+	binCppExts        = ".h .cpp .hpp"
+	binCppSource      = ".cpp"
+	binGoExt          = ".go"
+	binTSExt          = ".ts"
+	binJSExt          = ".js"
+	binModuleJSON     = "{\"type\":\"module\"}\n"
+	binNeverBit       = "BIN-NEVERBIT (DECISIONS 690, in review): a set Never? presence bit is ErrNoForm on main"
+	binDirPerm        = 0o755
+	binFilePerm       = 0o644
+	binDriverTimeout  = 10 * time.Minute
+	binMaxFields      = 7
+	binMaxRows        = 4
+	binMaxList        = 4
+	binMaxStr         = 12
+	binLongStr        = 200
+	binBoundOneIn     = 3
+	binOptOneIn       = 3
+	binProdOneIn      = 2
+	binDepth          = 2
+	binMaxDurMs       = 1_000_000_000
+	binSafeInt        = 1<<53 - 1
+	binDrawShift      = 62
+	binDrawMid        = 31
+	binFloatBits      = 64
+	binFloat32Bits    = 32
+	binMapKeys        = 3
+	binFnsMax         = 3
+	binFnsMul         = 10
+	binHexClip        = 2000
+	binCodeSpan       = 1000
+	binJSONExt        = ".json"
+	binBinDir         = "/bin/"
+	binJSONDir        = "/json/"
+	binVariantCases   = 3
+	binCppRuntime     = "/canon_runtime_bin.h"
+	binCppSite        = "if (b > 1) return Fail(*r_, Offset(), text::kBoolByte, std::to_string(b));"
+	binCppWith        = "if (false) return Fail(*r_, Offset(), text::kBoolByte, std::to_string(b));"
+	binTSSite         = "if (b === 0) canonBinFail(c.file, c.at,"
+	binTSWith         = "if (false) canonBinFail(c.file, c.at,"
+	binHangWith       = "for {\n}\n"
+	binHangLimit      = 3 * time.Second
+	binNoEnd          = "had no end after"
+	binDriverLimit    = 5 * time.Minute
+	binNeverPresent   = "neverPresent"
+	binDisagrees      = "disagrees with binwire.Verdict"
+	binResealed       = " (resealed)"
+	halvesOf          = 2 // a Go fuzz corpus file's lines: its head and one argument
+	goCorpusHead      = "go test fuzz v1"
+	goCorpusBytesOpen = "[]byte("
+	binGoRuntime      = "/rt/bin.go"
+	binPlantSite      = "if crc32.Checksum(f.b[s:e], binCRC) != u32At(f.b, f.dir+c*binDirEntry+binU32) {"
+	binPlantWith      = "if false {"
+	binWorkDir        = "work"
+	binFilesDir       = "files"
+	binGoMain         = "main.go"
+	binExeSuffix      = "-bin"
+	binHalf           = 2
+	binLetters        = "abcdefghijklmnopqrstuvwxyz0123456789 "
+)
+
+// The coverage rows of the binary suites (ADR-0028 §9.6's tests table), each a construct emit bin must write.
+const (
+	covScalarBounds  = "scalars at their bounds"
+	covF32Subnormal  = "Float32 subnormal"
+	covNegZero       = "-0.0"
+	covDuration      = "Duration"
+	covStrEmpty      = "empty string"
+	covStrNonASCII   = "non-ASCII string"
+	covStrNUL        = "NUL string"
+	covEnumCodes     = "enum with @codes"
+	covEnumRetired   = "enum with a retired member"
+	covBits          = "@json(bits)"
+	covOptional      = "optional field"
+	covBoolField     = "Bool field"
+	covBoolList      = "[Bool]"
+	covBoolOptList   = "[Bool?]"
+	covMapString     = "map keyed by String"
+	covMapNegInt     = "map keyed by a negative Int"
+	covMapEnum       = "map keyed by an enum"
+	covMapRef        = "map keyed by a ref"
+	covFieldless     = "field-less variant case"
+	covNestedRetired = "nested table with a retired entry"
+	covNestedKeyed   = "nested keyed list"
+	covLitString     = "literal union over String"
+	covLitEnum       = "literal union over an enum"
+	covLitRef        = "literal union over a ref"
+	covDepInRecord   = "dependent field, in-record discriminant"
+	covDepRef        = "dependent field through a ref"
+	covLookupEnum    = "lookup over an enum"
+	covLookupBool    = "lookup over Bool"
+	covLookupInt     = "lookup over Int"
+	covLookupRef     = "lookup over a ref"
+	covFnsBlock      = "package $fns"
+	covCodedSigned   = "signed coded table"
+	covCodedUnsigned = "unsigned coded table"
+	covCodedRef      = "coded ref"
+	covLocalCoded    = "local coded table and refs into it"
+	covSeveral       = "several emits per target"
+	covRowsFmt       = "%d rows"
+)
+
+// bmapRows is the coverage row of a map by its key's kind; an Int key counts only when negative.
+var bmapRows = map[bkind]string{bkString: covMapString, bkK: covMapEnum, bkE: covMapEnum, bkRef: covMapRef, bkHeld: covMapRef}
+
+// binRowCounts are the row counts the coverage table asks of tables and keyed lists (comprehensions past 1).
+var binRowCounts = []int{0, 1, 255, 256, 257, 513}
+
+// binReaderOnly are the rows no data-mode reader takes (E8013): TestBinReaders does not ask for them.
+var binReaderOnly = []string{covFnsBlock, covLookupInt, covLookupRef}
+
+// binRows are every coverage row, the row counts last.
+func binRows() []string {
+	rows := []string{covScalarBounds, covF32Subnormal, covNegZero, covDuration, covStrEmpty, covStrNonASCII, covStrNUL,
+		covEnumCodes, covEnumRetired, covBits, covOptional, covBoolField, covBoolList, covBoolOptList, covMapString,
+		covMapNegInt, covMapEnum, covMapRef, covFieldless, covNestedRetired, covNestedKeyed, covLitString, covLitEnum,
+		covLitRef, covDepInRecord, covDepRef, covLookupEnum, covLookupBool, covLookupInt, covLookupRef, covFnsBlock,
+		covCodedSigned, covCodedUnsigned, covCodedRef, covLocalCoded, covSeveral}
+	for _, n := range binRowCounts {
+		rows = append(rows, fmt.Sprintf(covRowsFmt, n))
+	}
+	return rows
+}
+
+// The binary suites' failures of their own.
+var (
+	errBinFindings  = errors.New("the program does not build")
+	errBinNoTwin    = errors.New("emit json wrote no file beside it")
+	errBinUndecoded = errors.New("canon decode refuses it")
+	errBinDocument  = errors.New("canon decode's document is not emit json's file")
+	errBinNoModule  = errors.New("no go_module holds the Go emit")
+	errBinCorpus    = errors.New("not a Go fuzz corpus file of one []byte")
+	errBinNoProgram = errors.New("no program of the batch holds the package")
+	errBinNoFile    = errors.New("emit bin wrote no file of a value a data emit selects")
+)
+
+// binNightlySeeds are the Makefile's PROGEN_SEEDS, which progen-nightly and fuzz-binary run.
+var binNightlySeeds = []uint64{1, 1000001, 2000001}
+
+// binAcceptance are the packages TestBinCorpora builds: the acceptance package first, and the coded package it imports.
+var binAcceptance = []string{"features.binary", "features.binary.ids"}
