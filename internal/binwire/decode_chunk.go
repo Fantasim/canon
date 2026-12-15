@@ -34,7 +34,7 @@ func (d *decoder) fnsSection(at int) (int, error) {
 	}
 	d.level = 0
 	if d.cur.pos != d.cur.end && kept(vRowLength) {
-		return 0, refuseAt(vRowLength, int64(d.cur.pos), 0)
+		return 0, refuseAt(vRowLength, int64(d.cur.pos), int64(0))
 	}
 	return int(end) + padLen(int(end%align)), nil
 }

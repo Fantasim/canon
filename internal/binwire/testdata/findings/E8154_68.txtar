@@ -1,0 +1,45 @@
+BINARY.md §6.1 step 12 (BIN-24): rowLength at the end of the $fns block, its row end one byte past its last value.
+-- project.canon --
+/// The ten vectors of BINARY.md §11.
+project vectors {
+  canon: "0.2"
+}
+-- flow/flow.canon --
+/// BINARY.md §11, Vector 7: package functions (WIRE.md §8.3).
+package flow
+
+/// A status.
+record Status {
+  label: String
+  next: [ref Status] = []
+  /// A stored Bool.
+  export fn isTerminal(self) -> Bool { return next.isEmpty() }
+}
+
+/// Vector 7.
+let statuses: stable table Status = {
+  open { label: "Open", next: [closed] }
+  closed { label: "Closed" }
+  retired stale { label: "Stale" }
+}
+
+/// A stored package function over two ref domains.
+export fn canTransition(from: ref Status, to: ref Status) -> Bool { return from.next.contains(to) }
+
+emit json { out: "json/" }
+emit bin { out: "bin/" }
+-- value --
+flow.statuses
+-- file.hex --
+89434e420d0a1a0a0100000003010000a8000000030000001400666c6f772e53
+74617475734065663863323831310000d80000009e7bf31b040000000a000000
+0f0000006f70656e636c6f7365647374616c6500000000000100000000000000
+02000000000000000400000000000000290000000306636c6f736564046f7065
+6e057374616c650306636c6f736564046f70656e057374616c65080000000000
+4649f2d1000000000e000000170000001f00000000044f70656e0106636c6f73
+65640106436c6f7365640001055374616c65000000000000
+-- findings.txt --
+error[E8154]
+  statuses.cbin: byte 156: row 0 holds bytes after its value; rebuild or re-fetch the file
+
+1 error, 0 warnings in 1 package (…)

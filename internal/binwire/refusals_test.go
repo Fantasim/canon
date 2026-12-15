@@ -97,6 +97,8 @@ var refusalCases = []refusalCase{
 		text: func(f string) string { return e.TextSection(f, 0x30, diag.KindBinDirectory) }},
 	{name: "a $fns row end past the head", sample: "flow.statuses", item: 2, mutate: set32(0x70, 0x100),
 		variant: "section", offset: 0x70, text: func(f string) string { return e.TextSection(f, 0x70, diag.KindBinFns) }},
+	{name: "a $fns row end one byte past its value", sample: "flow.statuses", item: 2, mutate: set32(0x70, 0x29),
+		variant: "rowLength", offset: 0x9c, text: func(f string) string { return e.TextRowLength(f, 0x9c, 0) }},
 	{name: "an end not a multiple of 8", sample: "vec.scalars", item: 2, mutate: set32(0x30, 0x69), variant: "chunkEnd",
 		offset: 0x30, text: func(f string) string { return e.TextChunkEnd(f, 0x30, 0) }},
 	{name: "8 bytes after the last chunk", sample: "vec.scalars", item: 5, mutate: plus(0, 0, 0, 0, 0, 0, 0, 0),
@@ -405,6 +407,9 @@ func TestEveryVariant(t *testing.T) {
 		}
 		if got, want := r.Text(label), c.text(label); got != want || r.Error() != want {
 			t.Errorf("%s:\n got %s\nwant %s", c.name, got, want)
+		}
+		if _, err := diag.E8154.AtVariant(r.Variant, append([]any{label}, r.Args...)...); err != nil {
+			t.Errorf("%s: %v", c.name, err)
 		}
 		seen[r.Variant] = true
 	}

@@ -12,7 +12,9 @@ import (
 	"testing"
 
 	"github.com/fantasim/canonlang/internal/binwire"
+	"github.com/fantasim/canonlang/internal/diag"
 	"github.com/fantasim/canonlang/internal/testkit/bindiff"
+	"github.com/fantasim/canonlang/internal/types"
 )
 
 // hostileDir and verdictsFile are where GOLDEN-BINVERDICT writes its hostile set and the list of its files.
@@ -125,7 +127,7 @@ func (s fuzzSeeds) hostile(f *testing.F) []base {
 	return out
 }
 
-// checkDecode is FuzzBinDecode's property: a value or a *RefusalError, Decode and Verdict agreeing, and an accepted file re-encodes to its bytes.
+// checkDecode is FuzzBinDecode's property: a value or a *RefusalError whose arguments fit its E8154 variant (the finding renders), Decode and Verdict agreeing, and an accepted file re-encodes to its bytes.
 func checkDecode(t *testing.T, s sample, file []byte) *binwire.Doc {
 	doc, err := throughVerdict(file, s.p, s.v, nil)
 	var r *binwire.RefusalError
@@ -135,6 +137,9 @@ func checkDecode(t *testing.T, s sample, file []byte) *binwire.Doc {
 	if err != nil {
 		if !errors.As(err, &r) {
 			t.Fatalf("%s: %v, want a value or a refusal", s.v.Name, err)
+		}
+		if _, err := diag.E8154.AtVariant(r.Variant, append([]any{s.v.Name + types.BinaryDataExt}, r.Args...)...); err != nil {
+			t.Fatalf("%s: %s: %v", s.v.Name, r.Variant, err)
 		}
 		return nil
 	}
