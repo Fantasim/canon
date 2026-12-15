@@ -47,10 +47,8 @@ mid1+
 # bin/public_load.txt
 bytes
 [data heads]
-# bin/has_key.txt, heads_hold.txt: a ref's key looked up in a head (heads_ and the helpers are plan names)
-Key
+# bin/heads_hold.txt: the load's guard (heads_, the helpers and the key search, now the runtime's KeyColumnRow, are plan or runtime names)
 guard
-mid
 [data reader]
 # bin/state_local.txt, at.txt, int.txt, enum.txt, opt_field.txt: what any class's reader can write
 at1+
