@@ -130,7 +130,8 @@ A record value, or the fields of a case, is written as:
      outer `?` removed) is `Bool`.
 
    A presence bit is 1 when the value is not `none`. A value bit is the `Bool`; it is 0 when its
-   field or result is `none`.
+   field or result is `none`. A `Never?` field's or stored result's presence bit is always 0; a
+   reader refuses a 1 (`neverPresent`, §6.3).
 2. **The fields**: each non-input field in declaration order, except `Bool` fields and fields that
    are `none`, as its type's value (an `enc=bits` field per §4.2).
 3. **The stored functions**: each one in declaration order, except those wholly in the bit area: a
@@ -448,7 +449,8 @@ first byte), then its bytes (`utf8`, offset: the length's first byte).
 Then:
 
 - **A record**: the bit area within the row (`truncated`), no bit past it set (`bitSet`), then no
-  absent `Bool`'s value bit set (`absentBit`), all at the bit area's first byte, before any field;
+  absent `Bool`'s value bit set (`absentBit`), a `Never?` field's or result's presence bit set
+  (`neverPresent`), all at the bit area's first byte, before any field;
   then fields and stored functions (§4.5); then, in field order, each value of a type application a
   field holds (the field itself, or an element, map key or value or lookup cell inside it, in encoding
   order): first, when one of its arguments (a `dep`'s, or an `nn(…)`'s sources, FINGERPRINT.md §4.4)
@@ -599,32 +601,33 @@ A reader refuses a file in which:
 7. an integer or `Duration` is outside its type's range, a `Bool` or presence byte is not `00` or
    `01`, a float is NaN, infinite or negative zero, a string is not UTF-8;
 8. a bit past the end of a bit set is set, or a value bit of a `none` field or result is set;
-9. an ordinal, a case ordinal, a union selector or an arm is out of range, or the arm is `never`; or a
-   code, in a coded ref or a coded table's key column, that no member of the id block holds;
-10. a `bits` mask has a bit no member code holds, or exceeds 2^63 − 1;
-11. the file's length exceeds §7's limit, or a count exceeds §7's limits or the bytes left (§7);
-12. two keys are equal in a map, a nested table, a keyed list or a key column (two equal codes
+9. a presence bit of a `Never?` field or result is set (`neverPresent`, §6.3);
+10. an ordinal, a case ordinal, a union selector or an arm is out of range, or the arm is `never`; or
+    a code, in a coded ref or a coded table's key column, that no member of the id block holds;
+11. a `bits` mask has a bit no member code holds, or exceeds 2^63 − 1;
+12. the file's length exceeds §7's limit, or a count exceeds §7's limits or the bytes left (§7);
+13. two keys are equal in a map, a nested table, a keyed list or a key column (two equal codes
     included);
-13. the order is not the permutation that sorts the keys: along it, keys and codes increase strictly;
-14. a keyed list's key column differs from its rows' key fields, or a coded table's from its rows'
+14. the order is not the permutation that sorts the keys: along it, keys and codes increase strictly;
+15. a keyed list's key column differs from its rows' key fields, or a coded table's from its rows'
     code fields;
-15. the kind, the schema or the row count does not fit the value its reader reads, a coded table's
+16. the kind, the schema or the row count does not fit the value its reader reads, a coded table's
     row count included: it equals its id block's member count;
-16. data nests deeper than 512 levels;
-17. a literal union's base value whose wire is a string equal to one of its literals;
-18. an integer lookup domain outside its parameter's type, or other than the reader's; a ref
+17. data nests deeper than 512 levels;
+18. a literal union's base value whose wire is a string equal to one of its literals;
+19. an integer lookup domain outside its parameter's type, or other than the reader's; a ref
     domain whose keys do not increase strictly, or that is other than the reader's (the target's
     entries, retired ones included);
-19. a dependent value whose arm differs from the member a discriminant inside its record reads
+20. a dependent value whose arm differs from the member a discriminant inside its record reads
     (§4.11);
-20. a schema identifier that does not match WIRE.md §8.4's pattern;
-21. a present value of a type application one of whose arguments reads `none` along a path inside its
+21. a schema identifier that does not match WIRE.md §8.4's pattern;
+22. a present value of a type application one of whose arguments reads `none` along a path inside its
     record (`noneArg`, §6.3).
 
 Every other byte sequence is the encoding of exactly one value: each rule of §3-§5 leaves no choice
 to the writer. A `@stable` field's values are unique among its table's entries, retired ones
 included (LOCK.md §1, `E3102`), so a writer never writes two equal ones: in a coded table they are
-the codes (item 12); a reader checks repeats only for a coded table's codes, and in a file `canon
+the codes (item 13); a reader checks repeats only for a coded table's codes, and in a file `canon
 build` did not write, `FindBy<F>` on a repeated value of any other `@stable` field gives the first row
 in file order in every target (CODEGEN.md §5.9). A reader also refuses,
 after decoding, what §6.1 and §6.3 refuse beyond this list: a row count outside its refinement

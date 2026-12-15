@@ -8331,3 +8331,8 @@ round 2", "PS1 review", "PS2 round 2"):
      121, 124, 133): §6.3 named "a ref into a table", not a chain, so `binwire` and TypeScript read a key no member
      of the chain's leaf id has, which the Go and C++ readers refuse; a first ruling that looked an own-file ref
      up in its key column only made every reader hold a key that is no member of a closed id.
+
+690. **A set presence bit of an optional `Never` field or stored result is refused (BINARY.md §4.5, §6.3).**
+     `E8154` `neverPresent`, at the bit area's first byte, is judged in the whole-area check after `absentBit`:
+     truncated, `bitSet`, `absentBit`, `neverPresent`, before any field, in `binwire.Verdict` and in every generated
+     reader. owed 113.

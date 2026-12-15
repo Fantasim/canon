@@ -438,7 +438,7 @@ func (codeE8154) AtVariant(variant string, args ...any) (*Builder, error)
 
 ---
 
-The catalogue holds 347 codes: 309 errors, 34 warnings and 4 run-time codes, with 732 messages.
+The catalogue holds 347 codes: 309 errors, 34 warnings and 4 run-time codes, with 733 messages.
 
 ## W00xx: Lints
 
@@ -1567,6 +1567,7 @@ Owner: CODEGEN.md, WIRE.md.
 | E8154 | float | file:Path, offset:Int | `{file}: byte {offset}: a float is NaN, infinite or negative zero; rebuild or re-fetch the file` |
 | E8154 | utf8 | file:Path, offset:Int | `{file}: byte {offset}: a string is not UTF-8; rebuild or re-fetch the file` |
 | E8154 | absentBit | file:Path, offset:Int | `{file}: byte {offset}: the value bit of an absent Bool is set; rebuild or re-fetch the file` |
+| E8154 | neverPresent | file:Path, offset:Int | `{file}: byte {offset}: the presence bit of a Never? field or result is set; rebuild or re-fetch the file` |
 | E8154 | member | file:Path, offset:Int, got:UInt, typ:Type | `{file}: byte {offset}: ordinal {got} names no member of {typ}; rebuild or re-fetch the file` |
 | E8154 | case | file:Path, offset:Int, got:UInt, typ:Type | `{file}: byte {offset}: ordinal {got} names no case of {typ}; rebuild or re-fetch the file` |
 | E8154 | selector | file:Path, offset:Int, got:UInt, typ:Type | `{file}: byte {offset}: selector {got} names no literal of {typ}; rebuild or re-fetch the file` |
