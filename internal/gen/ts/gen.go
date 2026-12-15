@@ -28,6 +28,7 @@ type gen struct {
 	variantOf    map[*ir.Case]*ir.Variant
 	pures        []*pureFn // translated fns written that have vectors, in declaration order: the conformance file tests them (DECISIONS 594)
 	decoded      map[any]bool
+	hoisted      map[string]string  // module constants made once for reads that hold nothing of their row, by text (bin_hoist.go)
 	branches     []ir.NamedBranches // the build-time branch tables the readers read, in first-read order (DECISIONS 350)
 	tables       []ir.NamedBranches // every table the readers may read (ir.TSBranchTables), computed once
 	needed       []ir.Type          // the classes of other packages the readers read, in the order they were needed
@@ -86,7 +87,7 @@ func newGen(p *ir.Package, e *ir.Emit) *gen {
 	g := &gen{
 		p: p, e: e, at: p.Name, names: map[string]string{}, used: map[string]bool{},
 		imports: map[string]*nsImport{},
-		entries: map[*ir.Record]bool{}, loose: map[*ir.Record]bool{}, rowSites: map[*ir.Record]int{}, variantOf: map[*ir.Case]*ir.Variant{}, decoded: map[any]bool{}, ownIDItems: map[string]int{}, ownIDDone: map[string]bool{}, foreignIDDone: map[string]bool{}, props: map[string]bool{}, unionNames: map[string]string{},
+		entries: map[*ir.Record]bool{}, loose: map[*ir.Record]bool{}, rowSites: map[*ir.Record]int{}, variantOf: map[*ir.Case]*ir.Variant{}, decoded: map[any]bool{}, hoisted: map[string]string{}, ownIDItems: map[string]int{}, ownIDDone: map[string]bool{}, foreignIDDone: map[string]bool{}, props: map[string]bool{}, unionNames: map[string]string{},
 		instances: map[*ir.ExportFn]map[*value.Record]*ir.Instance{},
 	}
 	for _, name := range ir.TSHelperNames() {

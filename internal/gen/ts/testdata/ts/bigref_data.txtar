@@ -136,6 +136,8 @@ export function openH(bytes: ArrayBuffer | Uint8Array): H {
   return binValue(bytes, "h.cbin", hSchema, "h", ($c) => readH($c));
 }
 
+const $$read0 = ($c: BinCursor) => binIntBig($c, true, "Int");
+
 function readK($c: BinCursor): K {
   const $v1 = binInt($c, true, "Int");
   if (typeof $v1 === "bigint") canonBinFail($c.file, $c.at, "{file}: byte {offset}: {site}: integer outside the TypeScript safe range; narrow its range to ±(2^53 - 1) or mark it @ts(bigint), then rebuild the data and the reader", "K.n");
@@ -151,7 +153,7 @@ function readB($c: BinCursor): B {
 function readH($c: BinCursor): H {
   const $a = binBitArea($c, 1);
   const $v3 = binCount($c, false);
-  const $v4 = binMap($c, $v3, ($c) => { const $v1 = binInt($c, true, "Int"); if (typeof $v1 === "bigint") canonBinFail($c.file, $c.at, "{file}: byte {offset}: {site}: integer outside the TypeScript safe range; narrow its range to ±(2^53 - 1) or mark it @ts(bigint), then rebuild the data and the reader", "H.m{key}"); const $v2 = $v1; if ($c.h.name === "ks" && binFindInt($c.h, $v2) < 0) canonBinFail($c.file, $c.at, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "H.m{key}", String($v2)); return $v2; }, ($c, $n) => binEach($c, $n, ($c) => binIntBig($c, true, "Int")));
+  const $v4 = binMap($c, $v3, ($c) => { const $v1 = binInt($c, true, "Int"); if (typeof $v1 === "bigint") canonBinFail($c.file, $c.at, "{file}: byte {offset}: {site}: integer outside the TypeScript safe range; narrow its range to ±(2^53 - 1) or mark it @ts(bigint), then rebuild the data and the reader", "H.m{key}"); const $v2 = $v1; if ($c.h.name === "ks" && binFindInt($c.h, $v2) < 0) canonBinFail($c.file, $c.at, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "H.m{key}", String($v2)); return $v2; }, ($c, $n) => binEach($c, $n, $$read0));
   const $v5: ReadonlyMap<number, bigint> = $v4;
   const $v6 = binCount($c, false);
   const $v7 = binMap($c, $v6, ($c) => binIntBig($c, true, "Int"), ($c, $n) => binEach($c, $n, ($c) => { const $v8 = binInt($c, true, "Int"); if (typeof $v8 === "bigint") canonBinFail($c.file, $c.at, "{file}: byte {offset}: {site}: integer outside the TypeScript safe range; narrow its range to ±(2^53 - 1) or mark it @ts(bigint), then rebuild the data and the reader", "H.byBig{value}"); const $v9 = $v8; if ($c.h.name === "ks" && binFindInt($c.h, $v9) < 0) canonBinFail($c.file, $c.at, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "H.byBig{value}", String($v9)); return $v9; }));
@@ -258,7 +260,7 @@ class BinCursor {
   wide = 0n;
   tag = 0;
   readonly deps: number[] = [];
-  readonly chars: number[] = [];
+  readonly chars: number[][] = [];
   constructor(u8: Uint8Array, base: number, h: BinHead) {
     this.u8 = u8;
     this.dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);

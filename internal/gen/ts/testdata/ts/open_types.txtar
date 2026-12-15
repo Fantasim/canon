@@ -563,7 +563,7 @@ function readRule($raw: unknown, $path: string): Rule {
   const $v2: Tone = decString(decGet($o, "tone", $path + ".tone"), $path + ".tone") as Tone;
   const $v3: Grade = decCode(decInt(decGet($o, "grade", $path + ".grade"), $path + ".grade", 0, 255), $path + ".grade", GradeMembers, GradeCodes);
   const $r4 = decGet($o, "mood", $path + ".mood", true);
-  const $v4: ToneKnown | "any" = $r4 === undefined ? "any" : decEnum(decString($r4, $path + ".mood"), $path + ".mood", $union1);
+  const $v4: ToneKnown | "any" = $r4 === undefined ? "any" : decEnum(decString($r4, $path + ".mood"), $path + ".mood", $$union1);
   const $r5 = decGet($o, "byTone", $path + ".byTone", true);
   const $v5: ReadonlyMap<Tone, number> = $r5 === undefined ? /*#__PURE__*/ new CanonMap<Tone, number>([]) : decMap($r5, $path + ".byTone", ($k, $p) => decString($k, $p) as Tone, ($x, $p) => decInt($x, $p, -9223372036854776000, 9223372036854776000));
   const $r6 = decGet($o, "tones", $path + ".tones", true);
@@ -637,4 +637,4 @@ export function parseMaybeFile(text: string): ReadonlyArray<Rule> {
   return decodeMaybeFile(decParse(text, "MaybeFile", "$"));
 }
 
-const $union1: ReadonlyArray<ToneKnown | "any"> = [...ToneMembers, "any"];
+const $$union1: ReadonlyArray<ToneKnown | "any"> = [...ToneMembers, "any"];

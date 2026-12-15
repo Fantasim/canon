@@ -386,6 +386,40 @@ export function openScalars(bytes: ArrayBuffer | Uint8Array): Scalars {
   return binValue(bytes, "scalars.cbin", scalarsSchema, "scalars", ($c) => readScalars($c));
 }
 
+const $$read0 = ($c: BinCursor) => readNode($c);
+
+const $$read1 = ($c: BinCursor) => binByte01($c);
+
+const $$read2 = ($c: BinCursor) => readProbe($c);
+
+const $$read3 = ($c: BinCursor) => binStr($c);
+
+const $$read4 = ($c: BinCursor) => readPart($c);
+
+const $$read5 = ($c: BinCursor) => binS($c, -128, 127, "Int8");
+
+const $$read6 = ($c: BinCursor) => binU($c, 255, "UInt8");
+
+const $$read7 = ($c: BinCursor) => binS($c, -32768, 32767, "Int16");
+
+const $$read8 = ($c: BinCursor) => binU($c, 65535, "UInt16");
+
+const $$read9 = ($c: BinCursor) => binS($c, -2147483648, 2147483647, "Int32");
+
+const $$read10 = ($c: BinCursor) => binU($c, 4294967295, "UInt32");
+
+const $$read11 = ($c: BinCursor) => binIntBig($c, true, "Int");
+
+const $$read12 = ($c: BinCursor) => binIntBig($c, false, "UInt64");
+
+const $$read13 = ($c: BinCursor) => binF64($c);
+
+const $$read14 = ($c: BinCursor) => binF32($c);
+
+const $$read15 = ($c: BinCursor) => binDur($c);
+
+const $$read16 = ($c: BinCursor) => WideMembers[binOrd($c, 300, 0, "features.binary.Wide")];
+
 function readRow($c: BinCursor): Row {
   const $a = binBitArea($c, 3);
   binDown($c);
@@ -462,7 +496,7 @@ function readNode($c: BinCursor): Node {
   const $v2: string = $v1;
   binDown($c);
   const $v3 = binCount($c, false);
-  const $v4 = binEach($c, $v3, ($c) => readNode($c));
+  const $v4 = binEach($c, $v3, $$read0);
   const $v5 = $v4;
   $c.lv--;
   const $v6: ReadonlyArray<Node> = $v5;
@@ -663,13 +697,13 @@ function readItem($c: BinCursor, $rowId: ItemId, $rowRetired: boolean): Item {
   const $v22: string = $v21;
   binDown($c);
   const $v23 = binCount($c, true);
-  const $v24 = binOpts($c, $v23, ($c) => binByte01($c));
+  const $v24 = binOpts($c, $v23, $$read1);
   const $v25 = $v24;
   $c.lv--;
   const $v26: ReadonlyArray<boolean | null> = $v25;
   binDown($c);
   const $v27 = binCount($c, true);
-  const $v28 = binOpts($c, $v27, ($c) => readProbe($c));
+  const $v28 = binOpts($c, $v27, $$read2);
   const $v29 = $v28;
   $c.lv--;
   const $v30: ReadonlyArray<Probe | null> = $v29;
@@ -689,13 +723,13 @@ function readItem($c: BinCursor, $rowId: ItemId, $rowRetired: boolean): Item {
   const $v41: ReadonlyArray<number> = $v40;
   binDown($c);
   const $v42 = binCount($c, true);
-  const $v43 = binOpts($c, $v42, ($c) => binStr($c));
+  const $v43 = binOpts($c, $v42, $$read3);
   const $v44 = $v43;
   $c.lv--;
   const $v45: ReadonlyArray<string | null> = $v44;
   binDown($c);
   const $v46 = binCount($c, false);
-  const $v47 = binEach($c, $v46, ($c) => readPart($c));
+  const $v47 = binEach($c, $v46, $$read4);
   const $v48 = $v47;
   $c.lv--;
   const $v49: ReadonlyArray<Part> = $v48;
@@ -712,7 +746,7 @@ function readItem($c: BinCursor, $rowId: ItemId, $rowRetired: boolean): Item {
   const $v57: ReadonlyMap<string, number> = $v56;
   binDown($c);
   const $v59 = binCount($c, false);
-  const $v60 = binMap($c, $v59, ($c) => { const $v58 = binInt($c, true, "Int"); if (typeof $v58 === "bigint") canonBinFail($c.file, $c.at, "{file}: byte {offset}: {site}: integer outside the TypeScript safe range; narrow its range to ±(2^53 - 1) or mark it @ts(bigint), then rebuild the data and the reader", "Item.byDelta{key}"); return $v58; }, ($c, $n) => binEach($c, $n, ($c) => binStr($c)));
+  const $v60 = binMap($c, $v59, ($c) => { const $v58 = binInt($c, true, "Int"); if (typeof $v58 === "bigint") canonBinFail($c.file, $c.at, "{file}: byte {offset}: {site}: integer outside the TypeScript safe range; narrow its range to ±(2^53 - 1) or mark it @ts(bigint), then rebuild the data and the reader", "Item.byDelta{key}"); return $v58; }, ($c, $n) => binEach($c, $n, $$read3));
   const $v61 = $v60;
   $c.lv--;
   const $v62: ReadonlyMap<number, string> = $v61;
@@ -804,79 +838,79 @@ function readScalars($c: BinCursor): Scalars {
   const $v4: ReadonlyArray<boolean> = $v3;
   binDown($c);
   const $v5 = binCount($c, false);
-  const $v6 = binEach($c, $v5, ($c) => binS($c, -128, 127, "Int8"));
+  const $v6 = binEach($c, $v5, $$read5);
   const $v7 = $v6;
   $c.lv--;
   const $v8: ReadonlyArray<number> = $v7;
   binDown($c);
   const $v9 = binCount($c, false);
-  const $v10 = binEach($c, $v9, ($c) => binU($c, 255, "UInt8"));
+  const $v10 = binEach($c, $v9, $$read6);
   const $v11 = $v10;
   $c.lv--;
   const $v12: ReadonlyArray<number> = $v11;
   binDown($c);
   const $v13 = binCount($c, false);
-  const $v14 = binEach($c, $v13, ($c) => binS($c, -32768, 32767, "Int16"));
+  const $v14 = binEach($c, $v13, $$read7);
   const $v15 = $v14;
   $c.lv--;
   const $v16: ReadonlyArray<number> = $v15;
   binDown($c);
   const $v17 = binCount($c, false);
-  const $v18 = binEach($c, $v17, ($c) => binU($c, 65535, "UInt16"));
+  const $v18 = binEach($c, $v17, $$read8);
   const $v19 = $v18;
   $c.lv--;
   const $v20: ReadonlyArray<number> = $v19;
   binDown($c);
   const $v21 = binCount($c, false);
-  const $v22 = binEach($c, $v21, ($c) => binS($c, -2147483648, 2147483647, "Int32"));
+  const $v22 = binEach($c, $v21, $$read9);
   const $v23 = $v22;
   $c.lv--;
   const $v24: ReadonlyArray<number> = $v23;
   binDown($c);
   const $v25 = binCount($c, false);
-  const $v26 = binEach($c, $v25, ($c) => binU($c, 4294967295, "UInt32"));
+  const $v26 = binEach($c, $v25, $$read10);
   const $v27 = $v26;
   $c.lv--;
   const $v28: ReadonlyArray<number> = $v27;
   binDown($c);
   const $v29 = binCount($c, false);
-  const $v30 = binEach($c, $v29, ($c) => binIntBig($c, true, "Int"));
+  const $v30 = binEach($c, $v29, $$read11);
   const $v31 = $v30;
   $c.lv--;
   const $v32: ReadonlyArray<bigint> = $v31;
   binDown($c);
   const $v33 = binCount($c, false);
-  const $v34 = binEach($c, $v33, ($c) => binIntBig($c, false, "UInt64"));
+  const $v34 = binEach($c, $v33, $$read12);
   const $v35 = $v34;
   $c.lv--;
   const $v36: ReadonlyArray<bigint> = $v35;
   binDown($c);
   const $v37 = binCount($c, false);
-  const $v38 = binEach($c, $v37, ($c) => binF64($c));
+  const $v38 = binEach($c, $v37, $$read13);
   const $v39 = $v38;
   $c.lv--;
   const $v40: ReadonlyArray<number> = $v39;
   binDown($c);
   const $v41 = binCount($c, false);
-  const $v42 = binEach($c, $v41, ($c) => binF32($c));
+  const $v42 = binEach($c, $v41, $$read14);
   const $v43 = $v42;
   $c.lv--;
   const $v44: ReadonlyArray<number> = $v43;
   binDown($c);
   const $v45 = binCount($c, false);
-  const $v46 = binEach($c, $v45, ($c) => binDur($c));
+  const $v46 = binEach($c, $v45, $$read15);
   const $v47 = $v46;
   $c.lv--;
   const $v48: ReadonlyArray<number> = $v47;
   binDown($c);
   const $v49 = binCount($c, false);
-  const $v50 = binEach($c, $v49, ($c) => binStr($c));
+  const $v50 = binEach($c, $v49, $$read3);
   const $v51 = $v50;
   $c.lv--;
   const $v52: ReadonlyArray<string> = $v51;
   binDown($c);
   const $v53 = binCount($c, false);
-  const $v54 = binEach($c, $v53, ($c) => WideMembers[binOrd($c, 300, 0, "features.binary.Wide")]);
+  const $v54 = binEach($c, $v53, $$read16);
   const $v55 = $v54;
   $c.lv--;
   const $v56: ReadonlyArray<Wide> = $v55;
@@ -981,7 +1015,7 @@ class BinCursor {
   wide = 0n;
   tag = 0;
   readonly deps: number[] = [];
-  readonly chars: number[] = [];
+  readonly chars: number[][] = [];
   constructor(u8: Uint8Array, base: number, h: BinHead) {
     this.u8 = u8;
     this.dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
@@ -1231,10 +1265,16 @@ function binStr(c: BinCursor): string {
         return String.fromCharCode(u8[p], u8[p + 1], u8[p + 2]);
       case 4:
         return String.fromCharCode(u8[p], u8[p + 1], u8[p + 2], u8[p + 3]);
-      default:
-        c.chars.length = n;
-        for (let i = 0; i < n; i++) c.chars[i] = u8[p + i];
-        return String.fromCharCode.apply(null, c.chars);
+      default: {
+        let a = c.chars[n];
+        if (a === undefined) {
+          a = [];
+          for (let i = 0; i < n; i++) a.push(0);
+          c.chars[n] = a;
+        }
+        for (let i = 0; i < n; i++) a[i] = u8[p + i];
+        return String.fromCharCode.apply(null, a);
+      }
     }
   }
   try {
@@ -1603,12 +1643,18 @@ function binKey(h: BinHead, i: number, c?: BinCursor): string {
   const p = h.keyText + binKeyEnd(h, i - 1);
   const n = h.keyText + binKeyEnd(h, i) - p;
   const u8 = h.u8;
+  if (c === undefined) return binText().decode(u8.subarray(p, p + n));
   let any = 0;
   for (let j = p; n <= 32 && j < p + n; j++) any |= u8[j];
-  if (c === undefined || n > 32 || any >= 0x80) return binText().decode(u8.subarray(p, p + n));
-  c.chars.length = n;
-  for (let j = 0; j < n; j++) c.chars[j] = u8[p + j];
-  return String.fromCharCode.apply(null, c.chars);
+  if (n > 32 || any >= 0x80) return binText().decode(u8.subarray(p, p + n));
+  let a = c.chars[n];
+  if (a === undefined) {
+    a = [];
+    for (let j = 0; j < n; j++) a.push(0);
+    c.chars[n] = a;
+  }
+  for (let j = 0; j < n; j++) a[j] = u8[p + j];
+  return String.fromCharCode.apply(null, a);
 }
 
 /** The integer key or code of row i, a number (checked safe at open) or, for a bigint key field, a bigint. */
@@ -1646,15 +1692,26 @@ function binFindKey(h: BinHead, key: string): number {
   for (let i = 0; ascii && i < key.length; i++) ascii = key.charCodeAt(i) < 0x80;
   const k = ascii ? undefined : binEncoder().encode(key);
   const kn = k === undefined ? key.length : k.length;
-  return binSearch(h, (r) => {
+  let lo = 0;
+  let hi = h.rows;
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1;
+    const r = binU32At(h.u8, h.order + 4 * mid);
     const s = h.keyText + binKeyEnd(h, r - 1);
     const n = h.keyText + binKeyEnd(h, r) - s;
+    let d = n - kn;
     for (let i = 0; i < n && i < kn; i++) {
-      const d = h.u8[s + i] - (k === undefined ? key.charCodeAt(i) : k[i]);
-      if (d !== 0) return d;
+      const x = h.u8[s + i] - (k === undefined ? key.charCodeAt(i) : k[i]);
+      if (x !== 0) {
+        d = x;
+        break;
+      }
     }
-    return n - kn;
-  });
+    if (d === 0) return r;
+    if (d < 0) lo = mid + 1;
+    else hi = mid;
+  }
+  return -1;
 }
 
 /** The row of an integer key or code, a number or, for a bigint key field, a bigint. */

@@ -242,12 +242,12 @@ func (g *gen) binRefineCond(t ir.TypeRef, v, variant string, big bool) string {
 	return strings.Join(conds, orSep)
 }
 
-// binCounted is a collection: its count, a local, its first byte in another when its type is refined, the elements elems reads, then the count within its refinement (elementCount at the count's first byte, BINARY.md §6.3).
+// binCounted is a collection: its count, a local, its first byte in another when its refinement is checked (one that admits every count writes neither), the elements elems reads, then the count within its refinement (elementCount at the count's first byte, BINARY.md §6.3).
 func (g *gen) binCounted(t ir.TypeRef, s binSite, bits bool, elems func(n string) string) binCode {
 	n, v := g.local(), g.local()
 	stmts := []string{fmt.Sprintf(localFormat, n, fmt.Sprintf(binCountFormat, bits))}
 	at := binAt
-	if t.Range != nil {
+	if g.binRefineCond(t, n, binElementCount, false) != "" {
 		at = g.local()
 		stmts = append(stmts, fmt.Sprintf(localFormat, at, binAt))
 	}
@@ -275,10 +275,10 @@ func (g *gen) binElems(t, elem ir.TypeRef, n string, s binSite) string {
 		return fmt.Sprintf(binElemReads[types.Bool], n, id)
 	case types.Optional:
 		inner := g.elem(elem)
-		return fmt.Sprintf(binElemReads[types.Optional], n, g.binValue(inner, s).lambda(), binZeroArg(inner))
+		return fmt.Sprintf(binElemReads[types.Optional], n, g.binRead(g.binValue(inner, s)), binZeroArg(inner))
 	default:
 	}
-	read := g.binValue(elem, s).lambda()
+	read := g.binRead(g.binValue(elem, s))
 	rec, ok := elem.Named.(*ir.Record)
 	if t.KeyedBy == nil || !ok {
 		return fmt.Sprintf(binEachFormat, n, read, binZeroArg(elem))

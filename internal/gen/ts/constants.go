@@ -95,7 +95,7 @@ const (
 	tsBigint                       = "bigint"
 	tsNull                         = "null"
 	tsUndefined                    = "undefined"
-	unionConstPrefix               = "$union"
+	unionConstPrefix               = "$$union"
 	spreadMark                     = "..."
 	tsUnknown                      = "unknown"
 	tsNever                        = "never"
@@ -434,17 +434,14 @@ const (
 	binFormString, binFormInt, binFormOrd       = 0, 1, 2
 	binCaseKind                                 = 1
 	driverSuffix                                = "_bindriver.ts"
-	driverVar, driverDump, driverVarLine        = "f", "$d%d", "    let f: any;\n"
+	driverVar, driverDump, driverVarLine        = "f", "$d%d", "    let %s: any;\n"
 	driverConst, driverCall, driverMark         = "  const %s: D = %s;\n", "%s(%s, o)", "    o.t(\"|\");\n"
 	binNoBit                                    = -1
 	binCursorParam                              = "$c: BinCursor"
-	binSiteParam                                = "$s"
-	binSiteParamDecl                            = ", $s: string"
+	binSiteParam, binSiteParamDecl              = "$s", ", $s: string"
 	binRetiredParam                             = "$rowRetired"
-	binIParam                                   = "$i"
-	binN                                        = "$n"
-	binAt                                       = "$c.at"
-	binFile                                     = "$c.file"
+	binIParam, binN                             = "$i", "$n"
+	binAt, binFile                              = "$c.at", "$c.file"
 	binSizeExpr                                 = "$c.size"
 	binRowsExpr                                 = "$h.rows"
 	binDownStmt, binUpStmt                      = "binDown($c);", "$c.lv--;"
@@ -473,13 +470,11 @@ const (
 	binForeignRowFormat                         = "Object.freeze({ id: %s, retired: %s, ...%s($c) }) as %s"
 	binAreaFormat, binAreaReadFormat            = "const $a = binBitArea($c, %d%s);", "binBitArea($c, %d%s);"
 	binBitFormat                                = "binBit($c, $a, %d)"
-	binLetNullFormat                            = "let %s: %s = null;"
-	binSetFormat                                = "  %s = %s;"
+	binLetNullFormat, binSetFormat              = "let %s: %s = null;", "  %s = %s;"
 	binMaskFormat                               = "binMask<%s>($c, [%s], [%s])"
 	binLookupFormat                             = "binLookup($c, [%s], ($c, $n) => %s, %s, %s, %s) as %s"
 	binDomainFormat                             = "{ read: %s, want: [%s], keys: [%s], pos: [%s] }"
-	binRowParamsFormat                          = ", $rowId%s: %s, $rowRetired%s: boolean"
-	binRowLambdaFormat                          = "($c, $i) => %s"
+	binRowParamsFormat, binRowLambdaFormat      = ", $rowId%s: %s, $rowRetired%s: boolean", "($c, $i) => %s"
 	binRetiredFormat                            = "binRetired($h, %s)"
 	binSameFormat                               = ", ($r, $i) => $r.%s === %s, %t"
 	binDataTypeFormat                           = "CanonData<%s, %s>"
@@ -489,10 +484,17 @@ const (
 	binKeyStrFormat, binKeyCursorFormat         = "binKey($h, %s)", "binKey($h, %s, $c)"
 	binKeyIntFormat, binKeyBigFormat            = "binKeyInt($h, %s)", "binKeyBig($h, %s)"
 	binKeyOrdFormat                             = "%s[binKeyOrd($h, %s)]"
-	binFindKeyLambda                            = "($k) => binFindKey($h, $k)"
-	binFindIntLambda                            = "($k) => binFindInt($h, $k)"
+	binFindKeyLambda, binFindIntLambda          = "($k) => binFindKey($h, $k)", "($k) => binFindInt($h, $k)"
 	binFindOrdLambda                            = "($k) => binFindOrd($h, %s, $k)"
 	binCodedSearchFormat                        = "($k) => Object.prototype.hasOwnProperty.call(%s, $k) ? binFindInt($h, %s[$k]) : -1"
 	binCodedFindFormat                          = "%s: ($code: %s): %s | null => { const $id = %s($code); return $id === null ? null : $t.find($id); }"
 	binFindByFormat                             = "%s: binFindBy($t, %s)"
+)
+
+// Module-level names the generator makes begin with `$$`, which no pure name (`$` and a Canon public name) can (CODEGEN.md §3.3), and the texts of the constants a bit area and a read hold once.
+const (
+	binConstFormat, binConstName              = "const %s%s = %s;", "$$%s%d"
+	binBitsPrefix, binBitsType, binReadPrefix = "bits", ": ReadonlyArray<number>", "read"
+	binTypedLambda                            = "($c: BinCursor) => %s"
+	binDollarPat, binClosedPat                = `\$[A-Za-z_]\w*`, `^[A-Za-z_]\w*[\[(]`
 )

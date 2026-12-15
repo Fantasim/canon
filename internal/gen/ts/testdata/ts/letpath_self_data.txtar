@@ -361,6 +361,14 @@ export function openMarks(bytes: ArrayBuffer | Uint8Array): CanonData<BadgeId, M
   return $r;
 }
 
+const $$read0 = ($c: BinCursor) => readRow($c);
+
+const $$read1 = ($c: BinCursor) => readSub($c);
+
+const $$read2 = ($c: BinCursor) => readNum($c);
+
+const $$read3 = ($c: BinCursor) => readShade($c);
+
 function readBadge($c: BinCursor, $rowId: BadgeId, $rowRetired: boolean): Badge {
   const $v1: number = binU($c, 255, "UInt8");
   return Object.freeze({ id: $rowId, retired: $rowRetired, code: $v1 });
@@ -411,7 +419,7 @@ function readShade($c: BinCursor): Shade {
 
 function readCoded($c: BinCursor): Coded {
   const $v1 = binCount($c, false);
-  const $v2 = binKeyed($c, $v1, ($c) => readRow($c), ($x) => $x.badge);
+  const $v2 = binKeyed($c, $v1, $$read0, ($x) => $x.badge);
   const $v3: ReadonlyArray<Row> = $v2;
   return Object.freeze({ rows: $v3 });
 }
@@ -419,7 +427,7 @@ function readCoded($c: BinCursor): Coded {
 function readHolder($c: BinCursor): Holder {
   const $a = binBitArea($c, 1);
   const $v1 = binCount($c, false);
-  const $v2 = binKeyed($c, $v1, ($c) => readRow($c), ($x) => $x.badge);
+  const $v2 = binKeyed($c, $v1, $$read0, ($x) => $x.badge);
   const $v3: ReadonlyArray<Row> = $v2;
   const $v4: Coded = readCoded($c);
   const $v5 = binU($c, 255, "UInt8");
@@ -448,13 +456,13 @@ function readBag($c: BinCursor): Bag {
   const $v2 = binNested($c, $v1, ($c, $rowId, $rowRetired) => readCell($c, $rowId as string, $rowRetired) as CanonRow<Cell, string>);
   const $v3: ReadonlyArray<CanonRow<Cell, string>> = $v2;
   const $v4 = binCount($c, false);
-  const $v5 = binKeyed($c, $v4, ($c) => readSub($c), ($x) => $x.id);
+  const $v5 = binKeyed($c, $v4, $$read1, ($x) => $x.id);
   const $v6: ReadonlyArray<Sub> = $v5;
   const $v7 = binCount($c, false);
-  const $v8 = binKeyed($c, $v7, ($c) => readNum($c), ($x) => $x.n);
+  const $v8 = binKeyed($c, $v7, $$read2, ($x) => $x.n);
   const $v9: ReadonlyArray<Num> = $v8;
   const $v10 = binCount($c, false);
-  const $v11 = binKeyed($c, $v10, ($c) => readShade($c), ($x) => $x.tone);
+  const $v11 = binKeyed($c, $v10, $$read3, ($x) => $x.tone);
   const $v12: ReadonlyArray<Shade> = $v11;
   return Object.freeze({ cells: $v3, subs: $v6, nums: $v9, shades: $v12 });
 }
@@ -585,7 +593,7 @@ class BinCursor {
   wide = 0n;
   tag = 0;
   readonly deps: number[] = [];
-  readonly chars: number[] = [];
+  readonly chars: number[][] = [];
   constructor(u8: Uint8Array, base: number, h: BinHead) {
     this.u8 = u8;
     this.dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
@@ -770,10 +778,16 @@ function binStr(c: BinCursor): string {
         return String.fromCharCode(u8[p], u8[p + 1], u8[p + 2]);
       case 4:
         return String.fromCharCode(u8[p], u8[p + 1], u8[p + 2], u8[p + 3]);
-      default:
-        c.chars.length = n;
-        for (let i = 0; i < n; i++) c.chars[i] = u8[p + i];
-        return String.fromCharCode.apply(null, c.chars);
+      default: {
+        let a = c.chars[n];
+        if (a === undefined) {
+          a = [];
+          for (let i = 0; i < n; i++) a.push(0);
+          c.chars[n] = a;
+        }
+        for (let i = 0; i < n; i++) a[i] = u8[p + i];
+        return String.fromCharCode.apply(null, a);
+      }
     }
   }
   try {

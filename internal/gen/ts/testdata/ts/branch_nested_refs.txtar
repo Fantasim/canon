@@ -304,6 +304,8 @@ export function openRewards(bytes: ArrayBuffer | Uint8Array): RF {
   return binValue(bytes, "rewards.cbin", rewardsSchema, "rewards", ($c) => readRF($c));
 }
 
+const $$read0 = ($c: BinCursor) => readReward($c);
+
 function readER($c: BinCursor): ER {
   const $v1: Elem = ElemMembers[binOrd($c, 3, 0, "bd.Elem")];
   return Object.freeze({ e: $v1 });
@@ -373,7 +375,7 @@ function readReward($c: BinCursor): Reward {
 
 function readRF($c: BinCursor): RF {
   const $v1 = binCount($c, false);
-  const $v2 = binEach($c, $v1, ($c) => readReward($c));
+  const $v2 = binEach($c, $v1, $$read0);
   const $v3: ReadonlyArray<Reward> = $v2;
   return Object.freeze({ rewards: $v3 });
 }
@@ -468,7 +470,7 @@ class BinCursor {
   wide = 0n;
   tag = 0;
   readonly deps: number[] = [];
-  readonly chars: number[] = [];
+  readonly chars: number[][] = [];
   constructor(u8: Uint8Array, base: number, h: BinHead) {
     this.u8 = u8;
     this.dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
@@ -646,10 +648,16 @@ function binStr(c: BinCursor): string {
         return String.fromCharCode(u8[p], u8[p + 1], u8[p + 2]);
       case 4:
         return String.fromCharCode(u8[p], u8[p + 1], u8[p + 2], u8[p + 3]);
-      default:
-        c.chars.length = n;
-        for (let i = 0; i < n; i++) c.chars[i] = u8[p + i];
-        return String.fromCharCode.apply(null, c.chars);
+      default: {
+        let a = c.chars[n];
+        if (a === undefined) {
+          a = [];
+          for (let i = 0; i < n; i++) a.push(0);
+          c.chars[n] = a;
+        }
+        for (let i = 0; i < n; i++) a[i] = u8[p + i];
+        return String.fromCharCode.apply(null, a);
+      }
     }
   }
   try {

@@ -98,6 +98,8 @@ export function openRs(bytes: ArrayBuffer | Uint8Array): CanonData<bigint, R> {
   return $r;
 }
 
+const $$read0 = ($c: BinCursor) => binIntBig($c, true, "Int");
+
 function readR($c: BinCursor): R {
   const $a = binBitArea($c, 2);
   const $v1: bigint = binIntBig($c, true, "Int");
@@ -108,10 +110,10 @@ function readR($c: BinCursor): R {
     $v3 = $v2;
   }
   const $v4 = binCount($c, false);
-  const $v5 = binMap($c, $v4, ($c) => binIntBig($c, true, "Int"), ($c, $n) => binEach($c, $n, ($c) => binIntBig($c, true, "Int")));
+  const $v5 = binMap($c, $v4, ($c) => binIntBig($c, true, "Int"), ($c, $n) => binEach($c, $n, $$read0));
   const $v6: ReadonlyMap<bigint, bigint> = $v5;
   const $v7 = binCount($c, false);
-  const $v8 = binEach($c, $v7, ($c) => binIntBig($c, true, "Int"));
+  const $v8 = binEach($c, $v7, $$read0);
   const $v9: ReadonlyArray<bigint> = $v8;
   const $v10: bigint | null = binBit($c, $a, 1) ? binIntBig($c, true, "Int") : null;
   const $v12 = binCount($c, false);
@@ -210,7 +212,7 @@ class BinCursor {
   wide = 0n;
   tag = 0;
   readonly deps: number[] = [];
-  readonly chars: number[] = [];
+  readonly chars: number[][] = [];
   constructor(u8: Uint8Array, base: number, h: BinHead) {
     this.u8 = u8;
     this.dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);

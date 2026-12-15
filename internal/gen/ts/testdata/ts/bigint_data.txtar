@@ -107,15 +107,17 @@ export function openVaults(bytes: ArrayBuffer | Uint8Array): CanonData<string, V
   return $r;
 }
 
+const $$read0 = ($c: BinCursor) => binIntBig($c, true, "Int");
+
 function readVault($c: BinCursor): Vault {
   const $v1: string = binStr($c);
   const $v2: bigint = binIntBig($c, true, "Int");
   const $v3: number = binDur($c);
   const $v4: bigint = binIntBig($c, true, "Int");
-  const $v5: Readonly<Record<Tier, bigint>> = binLookup($c, [TierMembers], ($c, $n) => binEach($c, $n, ($c) => binIntBig($c, true, "Int")), "Vault.$per", "{file}: byte {offset}: {site}: the lookup's domain differs from this reader's; rebuild the data or regenerate the reader", "{file}: byte {offset}: {site}: the lookup's keys do not increase; rebuild or re-fetch the file") as Readonly<Record<Tier, bigint>>;
+  const $v5: Readonly<Record<Tier, bigint>> = binLookup($c, [TierMembers], ($c, $n) => binEach($c, $n, $$read0), "Vault.$per", "{file}: byte {offset}: {site}: the lookup's domain differs from this reader's; rebuild the data or regenerate the reader", "{file}: byte {offset}: {site}: the lookup's keys do not increase; rebuild or re-fetch the file") as Readonly<Record<Tier, bigint>>;
   const $v6: bigint = BigInt(binDur($c));
   const $v7 = binCount($c, true);
-  const $v8 = binOpts($c, $v7, ($c) => binIntBig($c, true, "Int"));
+  const $v8 = binOpts($c, $v7, $$read0);
   const $v9: ReadonlyArray<bigint | null> = $v8;
   return Object.freeze({ name: $v1, amount: $v2, wait: $v3, doubled: $v4, per: $v5, waited: $v6, pair: $v9 });
 }
@@ -210,7 +212,7 @@ class BinCursor {
   wide = 0n;
   tag = 0;
   readonly deps: number[] = [];
-  readonly chars: number[] = [];
+  readonly chars: number[][] = [];
   constructor(u8: Uint8Array, base: number, h: BinHead) {
     this.u8 = u8;
     this.dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
@@ -398,10 +400,16 @@ function binStr(c: BinCursor): string {
         return String.fromCharCode(u8[p], u8[p + 1], u8[p + 2]);
       case 4:
         return String.fromCharCode(u8[p], u8[p + 1], u8[p + 2], u8[p + 3]);
-      default:
-        c.chars.length = n;
-        for (let i = 0; i < n; i++) c.chars[i] = u8[p + i];
-        return String.fromCharCode.apply(null, c.chars);
+      default: {
+        let a = c.chars[n];
+        if (a === undefined) {
+          a = [];
+          for (let i = 0; i < n; i++) a.push(0);
+          c.chars[n] = a;
+        }
+        for (let i = 0; i < n; i++) a[i] = u8[p + i];
+        return String.fromCharCode.apply(null, a);
+      }
     }
   }
   try {
@@ -730,27 +738,18 @@ function binKey(h: BinHead, i: number, c?: BinCursor): string {
   const p = h.keyText + binKeyEnd(h, i - 1);
   const n = h.keyText + binKeyEnd(h, i) - p;
   const u8 = h.u8;
+  if (c === undefined) return binText().decode(u8.subarray(p, p + n));
   let any = 0;
   for (let j = p; n <= 32 && j < p + n; j++) any |= u8[j];
-  if (c === undefined || n > 32 || any >= 0x80) return binText().decode(u8.subarray(p, p + n));
-  c.chars.length = n;
-  for (let j = 0; j < n; j++) c.chars[j] = u8[p + j];
-  return String.fromCharCode.apply(null, c.chars);
-}
-
-/** The row of key, by binary search over the order with cmp(row) the row's key against key; -1 when none (BINARY.md §5.5). */
-function binSearch(h: BinHead, cmp: (row: number) => number): number {
-  let lo = 0;
-  let hi = h.rows;
-  while (lo < hi) {
-    const mid = (lo + hi) >>> 1;
-    const r = binU32At(h.u8, h.order + 4 * mid);
-    const d = cmp(r);
-    if (d === 0) return r;
-    if (d < 0) lo = mid + 1;
-    else hi = mid;
+  if (n > 32 || any >= 0x80) return binText().decode(u8.subarray(p, p + n));
+  let a = c.chars[n];
+  if (a === undefined) {
+    a = [];
+    for (let j = 0; j < n; j++) a.push(0);
+    c.chars[n] = a;
   }
-  return -1;
+  for (let j = 0; j < n; j++) a[j] = u8[p + j];
+  return String.fromCharCode.apply(null, a);
 }
 
 /** The row of a String key: its UTF-8 bytes against the keys' (CODEGEN.md §8.3); an ASCII key is compared in place, any other is encoded first. */
@@ -759,15 +758,26 @@ function binFindKey(h: BinHead, key: string): number {
   for (let i = 0; ascii && i < key.length; i++) ascii = key.charCodeAt(i) < 0x80;
   const k = ascii ? undefined : binEncoder().encode(key);
   const kn = k === undefined ? key.length : k.length;
-  return binSearch(h, (r) => {
+  let lo = 0;
+  let hi = h.rows;
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1;
+    const r = binU32At(h.u8, h.order + 4 * mid);
     const s = h.keyText + binKeyEnd(h, r - 1);
     const n = h.keyText + binKeyEnd(h, r) - s;
+    let d = n - kn;
     for (let i = 0; i < n && i < kn; i++) {
-      const d = h.u8[s + i] - (k === undefined ? key.charCodeAt(i) : k[i]);
-      if (d !== 0) return d;
+      const x = h.u8[s + i] - (k === undefined ? key.charCodeAt(i) : k[i]);
+      if (x !== 0) {
+        d = x;
+        break;
+      }
     }
-    return n - kn;
-  });
+    if (d === 0) return r;
+    if (d < 0) lo = mid + 1;
+    else hi = mid;
+  }
+  return -1;
 }
 
 /** A table or keyed list over a checked head (CODEGEN.md §8.3): read builds row i from the cursor holding it alone; search finds a key's row; same, when given, judges a row's key field (keyField) or, coded, its code field (codeField) against its key. A chunk is checked whole and its rows built at its first use, then kept. */

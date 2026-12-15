@@ -775,7 +775,7 @@ function readSkill($raw: unknown, $path: string): Skill {
   const $r6 = decGet($o, "bTwoHanded", $path + ".bTwoHanded", true);
   const $v6: boolean = $r6 === undefined ? false : decBit($r6, $path + ".bTwoHanded");
   const $r7 = decGet($o, "side", $path + ".side", true);
-  const $v7: Side | "both" = $r7 === undefined ? "both" : decEnum(decString($r7, $path + ".side"), $path + ".side", $union1);
+  const $v7: Side | "both" = $r7 === undefined ? "both" : decEnum(decString($r7, $path + ".side"), $path + ".side", $$union1);
   const $r8 = decGet($o, "cast_time");
   const $v8: number | null = $r8 === undefined || $r8 === null ? null : decDuration($r8, $path + ".cast_time", 1000);
   const $r9 = decGet($o, "weights", $path + ".weights", true);
@@ -798,4 +798,4 @@ export function parseSkill(text: string): Skill {
   return decodeSkill(decParse(text, "Skill", "$"));
 }
 
-const $union1: ReadonlyArray<Side | "both"> = [...SideMembers, "both"];
+const $$union1: ReadonlyArray<Side | "both"> = [...SideMembers, "both"];

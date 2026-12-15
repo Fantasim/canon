@@ -386,6 +386,12 @@ export function openMarks(bytes: ArrayBuffer | Uint8Array): CanonData<string, Ma
   return $r;
 }
 
+const $$read0 = ($c: BinCursor) => binF64($c);
+
+const $$read1 = ($c: BinCursor) => readStatBonus($c);
+
+const $$read2 = ($c: BinCursor) => readObjective($c);
+
 function readTarget($c: BinCursor, $s: string): Target {
   const $m = binOrd($c, 3, 3, "a.Target(*)", [2]);
   let $v: Target;
@@ -481,19 +487,19 @@ function readSkill($c: BinCursor): Skill {
   const $v10: Side | "both" = binUnion($c, ["both"], "a.Side | \"both\"", true, ($c) => SideMembers[binOrd($c, 2, 0, "a.Side")]) as Side | "both";
   const $v11: number | null = binBit($c, $a, 2) ? binDur($c) : null;
   const $v12 = binCount($c, false);
-  const $v13 = binMap($c, $v12, ($c) => ElementMembers[binOrd($c, 3, 0, "a.Element")], ($c, $n) => binEach($c, $n, ($c) => binF64($c)));
+  const $v13 = binMap($c, $v12, ($c) => ElementMembers[binOrd($c, 3, 0, "a.Element")], ($c, $n) => binEach($c, $n, $$read0));
   const $v14: ReadonlyMap<Element, number> = $v13;
   const $v16 = binCount($c, false);
   const $v17 = binMap($c, $v16, ($c) => { const $v15 = binInt($c, true, "Int"); if (typeof $v15 === "bigint") canonBinFail($c.file, $c.at, "{file}: byte {offset}: {site}: integer outside the TypeScript safe range; narrow its range to ±(2^53 - 1) or mark it @ts(bigint), then rebuild the data and the reader", "Skill.counts{key}"); return $v15; }, ($c, $n) => binEach($c, $n, ($c) => { const $v18 = binInt($c, true, "Int"); if (typeof $v18 === "bigint") canonBinFail($c.file, $c.at, "{file}: byte {offset}: {site}: integer outside the TypeScript safe range; narrow its range to ±(2^53 - 1) or mark it @ts(bigint), then rebuild the data and the reader", "Skill.counts{value}"); return $v18; }));
   const $v19: ReadonlyMap<number, number> = $v17;
   const $v20 = binCount($c, false);
   const $v22 = $c.at;
-  const $v21 = binEach($c, $v20, ($c) => readStatBonus($c));
+  const $v21 = binEach($c, $v20, $$read1);
   if ($v20 > 3) canonBinFail($c.file, $v22, "{file}: byte {offset}: {site}: expected an element count in {bound}; rebuild the data", "Skill.stats", "..=3");
   const $v23: ReadonlyArray<StatBonus> = $v21;
   const $v24: Kind = readKind($c);
   const $v25 = binCount($c, false);
-  const $v26 = binEach($c, $v25, ($c) => readObjective($c));
+  const $v26 = binEach($c, $v25, $$read2);
   const $v27: ReadonlyArray<Objective> = $v26;
   const $v28: boolean = binBit($c, $a, 3);
   const $v30: Readonly<Record<Element, number>> = binLookup($c, [ElementMembers], ($c, $n) => binEach($c, $n, ($c) => { const $v29 = binInt($c, true, "Int"); if (typeof $v29 === "bigint") canonBinFail($c.file, $c.at, "{file}: byte {offset}: {site}: integer outside the TypeScript safe range; narrow its range to ±(2^53 - 1) or mark it @ts(bigint), then rebuild the data and the reader", "Skill.$resist()"); return $v29; }), "Skill.$resist", "{file}: byte {offset}: {site}: the lookup's domain differs from this reader's; rebuild the data or regenerate the reader", "{file}: byte {offset}: {site}: the lookup's keys do not increase; rebuild or re-fetch the file") as Readonly<Record<Element, number>>;
@@ -608,7 +614,7 @@ class BinCursor {
   wide = 0n;
   tag = 0;
   readonly deps: number[] = [];
-  readonly chars: number[] = [];
+  readonly chars: number[][] = [];
   constructor(u8: Uint8Array, base: number, h: BinHead) {
     this.u8 = u8;
     this.dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
@@ -832,10 +838,16 @@ function binStr(c: BinCursor): string {
         return String.fromCharCode(u8[p], u8[p + 1], u8[p + 2]);
       case 4:
         return String.fromCharCode(u8[p], u8[p + 1], u8[p + 2], u8[p + 3]);
-      default:
-        c.chars.length = n;
-        for (let i = 0; i < n; i++) c.chars[i] = u8[p + i];
-        return String.fromCharCode.apply(null, c.chars);
+      default: {
+        let a = c.chars[n];
+        if (a === undefined) {
+          a = [];
+          for (let i = 0; i < n; i++) a.push(0);
+          c.chars[n] = a;
+        }
+        for (let i = 0; i < n; i++) a[i] = u8[p + i];
+        return String.fromCharCode.apply(null, a);
+      }
     }
   }
   try {
@@ -1233,32 +1245,23 @@ function binKey(h: BinHead, i: number, c?: BinCursor): string {
   const p = h.keyText + binKeyEnd(h, i - 1);
   const n = h.keyText + binKeyEnd(h, i) - p;
   const u8 = h.u8;
+  if (c === undefined) return binText().decode(u8.subarray(p, p + n));
   let any = 0;
   for (let j = p; n <= 32 && j < p + n; j++) any |= u8[j];
-  if (c === undefined || n > 32 || any >= 0x80) return binText().decode(u8.subarray(p, p + n));
-  c.chars.length = n;
-  for (let j = 0; j < n; j++) c.chars[j] = u8[p + j];
-  return String.fromCharCode.apply(null, c.chars);
+  if (n > 32 || any >= 0x80) return binText().decode(u8.subarray(p, p + n));
+  let a = c.chars[n];
+  if (a === undefined) {
+    a = [];
+    for (let j = 0; j < n; j++) a.push(0);
+    c.chars[n] = a;
+  }
+  for (let j = 0; j < n; j++) a[j] = u8[p + j];
+  return String.fromCharCode.apply(null, a);
 }
 
 /** Row i of a table is retired (BINARY.md §5.6). */
 function binRetired(h: BinHead, i: number): boolean {
   return ((h.u8[h.retired + (i >> 3)] >> (i & 7)) & 1) === 1;
-}
-
-/** The row of key, by binary search over the order with cmp(row) the row's key against key; -1 when none (BINARY.md §5.5). */
-function binSearch(h: BinHead, cmp: (row: number) => number): number {
-  let lo = 0;
-  let hi = h.rows;
-  while (lo < hi) {
-    const mid = (lo + hi) >>> 1;
-    const r = binU32At(h.u8, h.order + 4 * mid);
-    const d = cmp(r);
-    if (d === 0) return r;
-    if (d < 0) lo = mid + 1;
-    else hi = mid;
-  }
-  return -1;
 }
 
 /** The row of a String key: its UTF-8 bytes against the keys' (CODEGEN.md §8.3); an ASCII key is compared in place, any other is encoded first. */
@@ -1267,15 +1270,26 @@ function binFindKey(h: BinHead, key: string): number {
   for (let i = 0; ascii && i < key.length; i++) ascii = key.charCodeAt(i) < 0x80;
   const k = ascii ? undefined : binEncoder().encode(key);
   const kn = k === undefined ? key.length : k.length;
-  return binSearch(h, (r) => {
+  let lo = 0;
+  let hi = h.rows;
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1;
+    const r = binU32At(h.u8, h.order + 4 * mid);
     const s = h.keyText + binKeyEnd(h, r - 1);
     const n = h.keyText + binKeyEnd(h, r) - s;
+    let d = n - kn;
     for (let i = 0; i < n && i < kn; i++) {
-      const d = h.u8[s + i] - (k === undefined ? key.charCodeAt(i) : k[i]);
-      if (d !== 0) return d;
+      const x = h.u8[s + i] - (k === undefined ? key.charCodeAt(i) : k[i]);
+      if (x !== 0) {
+        d = x;
+        break;
+      }
     }
-    return n - kn;
-  });
+    if (d === 0) return r;
+    if (d < 0) lo = mid + 1;
+    else hi = mid;
+  }
+  return -1;
 }
 
 /** The one value of a record file, its whole file given (wholeFile after the head, BINARY.md §6.4): its chunk checked and read at open. */

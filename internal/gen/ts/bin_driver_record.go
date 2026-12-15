@@ -29,13 +29,13 @@ func recordSource(written, stored []slotDump) string {
 				fmt.Fprintf(&consts, driverConst, name, s.dump)
 				call = fmt.Sprintf(driverCall, name, driverVar)
 			}
-			fmt.Fprintf(&body, binDriverSlot, quote(s.name), call)
+			fmt.Fprintf(&body, binDriverSlot, quote(s.name), call, driverVar)
 		}
 	}
 	slots(written)
 	vars := ""
 	if len(written)+len(stored) > 0 {
-		vars = driverVarLine
+		vars = fmt.Sprintf(driverVarLine, driverVar)
 	}
 	if len(stored) > 0 {
 		body.WriteString(driverMark)

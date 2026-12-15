@@ -132,3 +132,29 @@ func TestBinDriverSpeedText(t *testing.T) {
 		}
 	}
 }
+
+// TestHoistedNamesMeetNoPureName is CODEGEN.md §3.3, §3.4 (owed 169): a data-mode and a types-mode package whose fns are named read0, bits0 and union1, and whose methods @ts(name:) renames read0, build and type-check, since the constants the generator makes (`$$bits0`, `$$read0`, `$$union1`) never take the `$` and a public name of a pure fn.
+func TestHoistedNamesMeetNoPureName(t *testing.T) {
+	tc := tsc.Find(t)
+	w := rangeWorld(t, "hoisted_names")
+	if all, errs := w.findings(t); errs > 0 {
+		t.Fatalf("the project does not build: %v", all)
+	}
+	root := t.TempDir()
+	paths := writeOutputs(t, root, w.generate(t))
+	strictCheck(t, tc, paths)
+	compile(t, tc, root, paths...)
+}
+
+// TestRefinedToEverythingWritesNoCheck is CODEGEN.md §5.15, §8.3 (FUZZ-OWED): a list, a map and a String refined by `(0..)` admit every count and length, so the reader writes no check and no offset for it, and the data module type-checks under noUnusedLocals (TS6133 otherwise).
+func TestRefinedToEverythingWritesNoCheck(t *testing.T) {
+	tc := tsc.Find(t)
+	w := rangeWorld(t, "refine_admits_all")
+	if all, errs := w.findings(t); errs > 0 {
+		t.Fatalf("the project does not build: %v", all)
+	}
+	root := t.TempDir()
+	paths := writeOutputs(t, root, w.generate(t))
+	strictCheck(t, tc, paths)
+	compile(t, tc, root, paths...)
+}
