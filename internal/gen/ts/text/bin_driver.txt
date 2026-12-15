@@ -275,6 +275,8 @@ for (const [i, r] of reqs.entries()) {
   const v = values[r.name];
   if (v === undefined) throw new DriverFault("no value " + r.name);
   const bytes = new Uint8Array(readFileSync(r.path));
+  // alloc's bound is per file read: the warm-up file is read once first, uncounted, so that what the runtime builds once per process (the CRC tables) is not a file's allocation.
+  if (mode === "alloc" && i === 0) open(v, bytes, new Touch());
   allocated = 0;
   const o = mode === undefined ? new Dump() : new Touch();
   const got = open(v, bytes, o);

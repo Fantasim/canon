@@ -242,7 +242,7 @@ var arrayHolds = []string{
 	`new Uint8Array(2) instanceof Uint8Array`, `new ArrayBuffer(2) instanceof ArrayBuffer`,
 }
 
-// TestBinDriverAllocCounts is ADR-0028 §9.5: the alloc mode counts each construction by length at its exact bytes, and the constructors it replaces behave as before: planted at the opening of fix.slots, whose second file runs them and whose third does not.
+// TestBinDriverAllocCounts is ADR-0028 §9.5: the alloc mode counts each construction by length at its exact bytes, and the constructors it replaces behave as before: planted at the opening of fix.slots, whose second file runs them (the warm-up is opened twice, the first uncounted) and whose third does not.
 func TestBinDriverAllocCounts(t *testing.T) {
 	fix := fixSubject(t, tsc.Find(t))
 	open := `export function openSlots(bytes) {`
@@ -254,7 +254,7 @@ func TestBinDriverAllocCounts(t *testing.T) {
 	good := fix.good(t, "slots")
 	files := []driverFile{good, good, good}
 	at := func(body string) driverPlant {
-		return driverPlant{open, "let $opened = 0;\n" + open + "\n  if (++$opened === 2) { " + body + " }", true, false}
+		return driverPlant{open, "let $opened = 0;\n" + open + "\n  if (++$opened === 3) { " + body + " }", true, false}
 	}
 	blocks, _ := fix.replanted(t, at(strings.Join(calls, " "))).alloc(t, files)
 	if got := blocks[1].Bytes - blocks[2].Bytes; got != want {

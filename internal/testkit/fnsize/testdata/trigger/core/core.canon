@@ -1,408 +1,410 @@
-/// The wide class: 200 members, read across packages by the packages beside it.
+/// The wide class: 200 members, every even one optional, read across packages by the packages beside it.
+/// An optional member is read with its presence, so the Go bin_ reader of 200 members passes 750 lines
+/// (ADR-0028 §11.8, RD-TRIGGERS).
 package core
 
-/// Two hundred members.
+/// Two hundred members, every even one optional.
 record Wide {
   /// Member 001.
   f001: Int = 0
   /// Member 002.
-  f002: Int = 0
+  f002: Int?
   /// Member 003.
   f003: Int = 0
   /// Member 004.
-  f004: Int = 0
+  f004: Int?
   /// Member 005.
   f005: Int = 0
   /// Member 006.
-  f006: Int = 0
+  f006: Int?
   /// Member 007.
   f007: Int = 0
   /// Member 008.
-  f008: Int = 0
+  f008: Int?
   /// Member 009.
   f009: Int = 0
   /// Member 010.
-  f010: Int = 0
+  f010: Int?
   /// Member 011.
   f011: Int = 0
   /// Member 012.
-  f012: Int = 0
+  f012: Int?
   /// Member 013.
   f013: Int = 0
   /// Member 014.
-  f014: Int = 0
+  f014: Int?
   /// Member 015.
   f015: Int = 0
   /// Member 016.
-  f016: Int = 0
+  f016: Int?
   /// Member 017.
   f017: Int = 0
   /// Member 018.
-  f018: Int = 0
+  f018: Int?
   /// Member 019.
   f019: Int = 0
   /// Member 020.
-  f020: Int = 0
+  f020: Int?
   /// Member 021.
   f021: Int = 0
   /// Member 022.
-  f022: Int = 0
+  f022: Int?
   /// Member 023.
   f023: Int = 0
   /// Member 024.
-  f024: Int = 0
+  f024: Int?
   /// Member 025.
   f025: Int = 0
   /// Member 026.
-  f026: Int = 0
+  f026: Int?
   /// Member 027.
   f027: Int = 0
   /// Member 028.
-  f028: Int = 0
+  f028: Int?
   /// Member 029.
   f029: Int = 0
   /// Member 030.
-  f030: Int = 0
+  f030: Int?
   /// Member 031.
   f031: Int = 0
   /// Member 032.
-  f032: Int = 0
+  f032: Int?
   /// Member 033.
   f033: Int = 0
   /// Member 034.
-  f034: Int = 0
+  f034: Int?
   /// Member 035.
   f035: Int = 0
   /// Member 036.
-  f036: Int = 0
+  f036: Int?
   /// Member 037.
   f037: Int = 0
   /// Member 038.
-  f038: Int = 0
+  f038: Int?
   /// Member 039.
   f039: Int = 0
   /// Member 040.
-  f040: Int = 0
+  f040: Int?
   /// Member 041.
   f041: Int = 0
   /// Member 042.
-  f042: Int = 0
+  f042: Int?
   /// Member 043.
   f043: Int = 0
   /// Member 044.
-  f044: Int = 0
+  f044: Int?
   /// Member 045.
   f045: Int = 0
   /// Member 046.
-  f046: Int = 0
+  f046: Int?
   /// Member 047.
   f047: Int = 0
   /// Member 048.
-  f048: Int = 0
+  f048: Int?
   /// Member 049.
   f049: Int = 0
   /// Member 050.
-  f050: Int = 0
+  f050: Int?
   /// Member 051.
   f051: Int = 0
   /// Member 052.
-  f052: Int = 0
+  f052: Int?
   /// Member 053.
   f053: Int = 0
   /// Member 054.
-  f054: Int = 0
+  f054: Int?
   /// Member 055.
   f055: Int = 0
   /// Member 056.
-  f056: Int = 0
+  f056: Int?
   /// Member 057.
   f057: Int = 0
   /// Member 058.
-  f058: Int = 0
+  f058: Int?
   /// Member 059.
   f059: Int = 0
   /// Member 060.
-  f060: Int = 0
+  f060: Int?
   /// Member 061.
   f061: Int = 0
   /// Member 062.
-  f062: Int = 0
+  f062: Int?
   /// Member 063.
   f063: Int = 0
   /// Member 064.
-  f064: Int = 0
+  f064: Int?
   /// Member 065.
   f065: Int = 0
   /// Member 066.
-  f066: Int = 0
+  f066: Int?
   /// Member 067.
   f067: Int = 0
   /// Member 068.
-  f068: Int = 0
+  f068: Int?
   /// Member 069.
   f069: Int = 0
   /// Member 070.
-  f070: Int = 0
+  f070: Int?
   /// Member 071.
   f071: Int = 0
   /// Member 072.
-  f072: Int = 0
+  f072: Int?
   /// Member 073.
   f073: Int = 0
   /// Member 074.
-  f074: Int = 0
+  f074: Int?
   /// Member 075.
   f075: Int = 0
   /// Member 076.
-  f076: Int = 0
+  f076: Int?
   /// Member 077.
   f077: Int = 0
   /// Member 078.
-  f078: Int = 0
+  f078: Int?
   /// Member 079.
   f079: Int = 0
   /// Member 080.
-  f080: Int = 0
+  f080: Int?
   /// Member 081.
   f081: Int = 0
   /// Member 082.
-  f082: Int = 0
+  f082: Int?
   /// Member 083.
   f083: Int = 0
   /// Member 084.
-  f084: Int = 0
+  f084: Int?
   /// Member 085.
   f085: Int = 0
   /// Member 086.
-  f086: Int = 0
+  f086: Int?
   /// Member 087.
   f087: Int = 0
   /// Member 088.
-  f088: Int = 0
+  f088: Int?
   /// Member 089.
   f089: Int = 0
   /// Member 090.
-  f090: Int = 0
+  f090: Int?
   /// Member 091.
   f091: Int = 0
   /// Member 092.
-  f092: Int = 0
+  f092: Int?
   /// Member 093.
   f093: Int = 0
   /// Member 094.
-  f094: Int = 0
+  f094: Int?
   /// Member 095.
   f095: Int = 0
   /// Member 096.
-  f096: Int = 0
+  f096: Int?
   /// Member 097.
   f097: Int = 0
   /// Member 098.
-  f098: Int = 0
+  f098: Int?
   /// Member 099.
   f099: Int = 0
   /// Member 100.
-  f100: Int = 0
+  f100: Int?
   /// Member 101.
   f101: Int = 0
   /// Member 102.
-  f102: Int = 0
+  f102: Int?
   /// Member 103.
   f103: Int = 0
   /// Member 104.
-  f104: Int = 0
+  f104: Int?
   /// Member 105.
   f105: Int = 0
   /// Member 106.
-  f106: Int = 0
+  f106: Int?
   /// Member 107.
   f107: Int = 0
   /// Member 108.
-  f108: Int = 0
+  f108: Int?
   /// Member 109.
   f109: Int = 0
   /// Member 110.
-  f110: Int = 0
+  f110: Int?
   /// Member 111.
   f111: Int = 0
   /// Member 112.
-  f112: Int = 0
+  f112: Int?
   /// Member 113.
   f113: Int = 0
   /// Member 114.
-  f114: Int = 0
+  f114: Int?
   /// Member 115.
   f115: Int = 0
   /// Member 116.
-  f116: Int = 0
+  f116: Int?
   /// Member 117.
   f117: Int = 0
   /// Member 118.
-  f118: Int = 0
+  f118: Int?
   /// Member 119.
   f119: Int = 0
   /// Member 120.
-  f120: Int = 0
+  f120: Int?
   /// Member 121.
   f121: Int = 0
   /// Member 122.
-  f122: Int = 0
+  f122: Int?
   /// Member 123.
   f123: Int = 0
   /// Member 124.
-  f124: Int = 0
+  f124: Int?
   /// Member 125.
   f125: Int = 0
   /// Member 126.
-  f126: Int = 0
+  f126: Int?
   /// Member 127.
   f127: Int = 0
   /// Member 128.
-  f128: Int = 0
+  f128: Int?
   /// Member 129.
   f129: Int = 0
   /// Member 130.
-  f130: Int = 0
+  f130: Int?
   /// Member 131.
   f131: Int = 0
   /// Member 132.
-  f132: Int = 0
+  f132: Int?
   /// Member 133.
   f133: Int = 0
   /// Member 134.
-  f134: Int = 0
+  f134: Int?
   /// Member 135.
   f135: Int = 0
   /// Member 136.
-  f136: Int = 0
+  f136: Int?
   /// Member 137.
   f137: Int = 0
   /// Member 138.
-  f138: Int = 0
+  f138: Int?
   /// Member 139.
   f139: Int = 0
   /// Member 140.
-  f140: Int = 0
+  f140: Int?
   /// Member 141.
   f141: Int = 0
   /// Member 142.
-  f142: Int = 0
+  f142: Int?
   /// Member 143.
   f143: Int = 0
   /// Member 144.
-  f144: Int = 0
+  f144: Int?
   /// Member 145.
   f145: Int = 0
   /// Member 146.
-  f146: Int = 0
+  f146: Int?
   /// Member 147.
   f147: Int = 0
   /// Member 148.
-  f148: Int = 0
+  f148: Int?
   /// Member 149.
   f149: Int = 0
   /// Member 150.
-  f150: Int = 0
+  f150: Int?
   /// Member 151.
   f151: Int = 0
   /// Member 152.
-  f152: Int = 0
+  f152: Int?
   /// Member 153.
   f153: Int = 0
   /// Member 154.
-  f154: Int = 0
+  f154: Int?
   /// Member 155.
   f155: Int = 0
   /// Member 156.
-  f156: Int = 0
+  f156: Int?
   /// Member 157.
   f157: Int = 0
   /// Member 158.
-  f158: Int = 0
+  f158: Int?
   /// Member 159.
   f159: Int = 0
   /// Member 160.
-  f160: Int = 0
+  f160: Int?
   /// Member 161.
   f161: Int = 0
   /// Member 162.
-  f162: Int = 0
+  f162: Int?
   /// Member 163.
   f163: Int = 0
   /// Member 164.
-  f164: Int = 0
+  f164: Int?
   /// Member 165.
   f165: Int = 0
   /// Member 166.
-  f166: Int = 0
+  f166: Int?
   /// Member 167.
   f167: Int = 0
   /// Member 168.
-  f168: Int = 0
+  f168: Int?
   /// Member 169.
   f169: Int = 0
   /// Member 170.
-  f170: Int = 0
+  f170: Int?
   /// Member 171.
   f171: Int = 0
   /// Member 172.
-  f172: Int = 0
+  f172: Int?
   /// Member 173.
   f173: Int = 0
   /// Member 174.
-  f174: Int = 0
+  f174: Int?
   /// Member 175.
   f175: Int = 0
   /// Member 176.
-  f176: Int = 0
+  f176: Int?
   /// Member 177.
   f177: Int = 0
   /// Member 178.
-  f178: Int = 0
+  f178: Int?
   /// Member 179.
   f179: Int = 0
   /// Member 180.
-  f180: Int = 0
+  f180: Int?
   /// Member 181.
   f181: Int = 0
   /// Member 182.
-  f182: Int = 0
+  f182: Int?
   /// Member 183.
   f183: Int = 0
   /// Member 184.
-  f184: Int = 0
+  f184: Int?
   /// Member 185.
   f185: Int = 0
   /// Member 186.
-  f186: Int = 0
+  f186: Int?
   /// Member 187.
   f187: Int = 0
   /// Member 188.
-  f188: Int = 0
+  f188: Int?
   /// Member 189.
   f189: Int = 0
   /// Member 190.
-  f190: Int = 0
+  f190: Int?
   /// Member 191.
   f191: Int = 0
   /// Member 192.
-  f192: Int = 0
+  f192: Int?
   /// Member 193.
   f193: Int = 0
   /// Member 194.
-  f194: Int = 0
+  f194: Int?
   /// Member 195.
   f195: Int = 0
   /// Member 196.
-  f196: Int = 0
+  f196: Int?
   /// Member 197.
   f197: Int = 0
   /// Member 198.
-  f198: Int = 0
+  f198: Int?
   /// Member 199.
   f199: Int = 0
   /// Member 200.
-  f200: Int = 0
+  f200: Int?
 }
 
 emit go { out: "@out/go/core/" }

@@ -3,8 +3,10 @@
 // verdict dump (CONFORMANCE §9.2), or `ERR <text>`. `walk` reads every field of each file and prints nothing (a refused file exits 1 with
 // its text on stderr). `alloc` prints each file's status and `alloc <bytes>`, the bytes runtime.MemStats counted while Open and the read
 // ran, and on stderr `mallocs <calls in Open> <calls in the read>`; its first file is a warm-up, which must be accepted and of the value
-// measured, since first-use tables (a member table, an index) are built there. A line with no path, an unreadable file and a
-// refused warm-up exit 1 with their text on stderr, an unknown mode exits 2; a panic is a fault of the driver, never an ERR.
+// measured, since first-use tables (a member table, an index) are built there. It runs with the collector off: a collection adds the
+// runtime's own allocations to runtime.MemStats while it runs, even in a read that allocates nothing. A line with no path, an
+// unreadable file and a refused warm-up exit 1 with their text on stderr, an unknown mode exits 2; a panic is a fault of the driver,
+// never an ERR.
 package main
 
 import (
@@ -13,6 +15,7 @@ import (
 	"math"
 	"os"
 	"runtime"
+	"runtime/debug"
 	"strconv"
 	"strings"
 	"time"
@@ -257,6 +260,9 @@ func main() {
 	if mode != "" && mode != "walk" && mode != "alloc" {
 		os.Stderr.WriteString(%[7]s + mode + "\n")
 		os.Exit(2)
+	}
+	if mode == "alloc" {
+		debug.SetGCPercent(-1)
 	}
 	w, in := bufio.NewWriter(os.Stdout), bufio.NewReader(os.Stdin)
 	for first := true; ; first = false {
