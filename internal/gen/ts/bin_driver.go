@@ -100,14 +100,17 @@ func (d *driver) enumTable(e *ir.Enum) string {
 	return n
 }
 
-// pair is the entry `[name, dump]` of a record's field, a variant's case or a dependent type's arm.
+// pair is the entry `[name, dump]` of a variant's case or a dependent type's arm.
 func (d *driver) pair(name, dump string) string {
 	return lbracket + quote(name) + listSep + dump + rbracket
 }
 
+// slotDump is a field's or stored fn's property name and the dump of its value.
+type slotDump struct{ name, dump string }
+
 // class is the dump of a record's or case's fields and stored fns, in the order its reader reads them (BINARY.md §4.5, ADR-0028 §9.2).
 func (d *driver) class(fields []*ir.Field, fns []*ir.ExportFn) string {
-	var written, stored []string
+	var written, stored []slotDump
 	for _, f := range fields {
 		if f.Input == nil {
 			written = append(written, d.field(f))
@@ -118,19 +121,19 @@ func (d *driver) class(fields []*ir.Field, fns []*ir.ExportFn) string {
 			stored = append(stored, d.stored(fn))
 		}
 	}
-	return fmt.Sprintf(driverTexts[types.Record], joinArgs(written), joinArgs(stored))
+	return recordSource(written, stored)
 }
 
 // field is a written field's entry: none for an optional Never field (CODEGEN.md §4.4), an `enc=bits` list as its mask, else its value.
-func (d *driver) field(f *ir.Field) string {
+func (d *driver) field(f *ir.Field) slotDump {
 	if f.Optional && f.Type.Kind == types.Never {
-		return d.pair(fieldProp(f), driverTexts[types.Never])
+		return slotDump{fieldProp(f), driverTexts[types.Never]}
 	}
 	item := d.dump(f.Type)
 	if enc, ok := driverEncs[f.Enc]; ok {
 		item = fmt.Sprintf(enc, d.enumTable(d.listEnum(f.Type)))
 	}
-	return d.pair(fieldProp(f), item)
+	return slotDump{fieldProp(f), item}
 }
 
 // listEnum is the enum a list of enum members holds.
@@ -144,19 +147,19 @@ func (d *driver) listEnum(t ir.TypeRef) *ir.Enum {
 }
 
 // stored is a stored fn's entry: its result, its outer `?` removed, or a lookup (BINARY.md §4.12).
-func (d *driver) stored(fn *ir.ExportFn) string {
+func (d *driver) stored(fn *ir.ExportFn) slotDump {
 	base := fn.Result
 	if base.Kind == types.Optional && base.Elem != nil {
 		base = *base.Elem
 	}
 	if len(fn.Params) == 0 {
-		return d.pair(fnProp(fn), d.dump(base))
+		return slotDump{fnProp(fn), d.dump(base)}
 	}
 	doms := make([]string, len(fn.Params))
 	for i, p := range fn.Params {
 		doms[i] = d.domain(fn, i, p.Type)
 	}
-	return d.pair(fnProp(fn), fmt.Sprintf(driverTexts[types.Func], joinArgs(doms), d.dump(base)))
+	return slotDump{fnProp(fn), fmt.Sprintf(driverTexts[types.Func], joinArgs(doms), d.dump(base))}
 }
 
 // domain is lookup parameter i's domain, as the file writes it (BINARY.md §4.12): an enum's or a Bool's count, a ref's keys in the file's order.

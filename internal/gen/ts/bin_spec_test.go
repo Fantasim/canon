@@ -68,7 +68,7 @@ func TestNoTypedArrayOverFileBytes(t *testing.T) {
 			t.Errorf("the binary runtime builds a %s", strings.TrimSuffix(typed, "("))
 		}
 	}
-	if n := strings.Count(text, "Int32Array("); n != 1 || !strings.Contains(text, "t = new Int32Array(256)") {
+	if n := strings.Count(text, "Int32Array("); n != 1 || !strings.Contains(text, "t = new Int32Array(2048)") {
 		t.Errorf("the binary runtime builds %d Int32Array, want only the CRC table's", n)
 	}
 	getters := regexp.MustCompile(`\.get(?:Uint|Int|Float|BigInt|BigUint)\d+\(([^)]*)\)`)

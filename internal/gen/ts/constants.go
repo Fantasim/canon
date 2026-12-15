@@ -434,6 +434,8 @@ const (
 	binFormString, binFormInt, binFormOrd       = 0, 1, 2
 	binCaseKind                                 = 1
 	driverSuffix                                = "_bindriver.ts"
+	driverVar, driverDump, driverVarLine        = "f", "$d%d", "    let f: any;\n"
+	driverConst, driverCall, driverMark         = "  const %s: D = %s;\n", "%s(%s, o)", "    o.t(\"|\");\n"
 	binNoBit                                    = -1
 	binCursorParam                              = "$c: BinCursor"
 	binSiteParam                                = "$s"
@@ -484,7 +486,7 @@ const (
 	binSpecFormat                               = "{ kind: %d, %s, name: %s }"
 	binSpecKeysFormat                           = "form: %d, lo: %v, hi: %v, big: %t, unsafe: %s"
 	binSpecCodedFormat                          = ", coded: { fromCode: %s, codes: %s }"
-	binKeyStrFormat                             = "binKey($h, %s)"
+	binKeyStrFormat, binKeyCursorFormat         = "binKey($h, %s)", "binKey($h, %s, $c)"
 	binKeyIntFormat, binKeyBigFormat            = "binKeyInt($h, %s)", "binKeyBig($h, %s)"
 	binKeyOrdFormat                             = "%s[binKeyOrd($h, %s)]"
 	binFindKeyLambda                            = "($k) => binFindKey($h, $k)"

@@ -97,9 +97,9 @@ func TestBinDriverWrongTypes(t *testing.T) {
 		name, value string
 		driverPlant
 	}{
-		{"string", "opts", driverPlant{`name: $v1, hp: $v3`, `name: [$v1, 5][1] as unknown as string, hp: $v3`, true}},
-		{"Bool", "opts", driverPlant{`hasHp: $v10`, `hasHp: [$v10, 1][1] as unknown as boolean`, true}},
-		{"retired", "statuses", driverPlant{`retired: $rowRetired, label: $v1, next: $v5`, `retired: 1 as unknown as boolean, label: $v1, next: $v5`, true}},
+		{"string", "opts", driverPlant{`name: $v1, hp: $v3`, `name: [$v1, 5][1] as unknown as string, hp: $v3`, true, false}},
+		{"Bool", "opts", driverPlant{`hasHp: $v10`, `hasHp: [$v10, 1][1] as unknown as boolean`, true, false}},
+		{"retired", "statuses", driverPlant{`retired: $rowRetired, label: $v1, next: $v5`, `retired: 1 as unknown as boolean, label: $v1, next: $v5`, true, false}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			vec := vecSubject(t, tc, c.driverPlant)
@@ -120,7 +120,7 @@ func TestBinDriverOwnFaults(t *testing.T) {
 		driverPlant
 	}{
 		{"RangeError: Invalid string length", driverPlant{old: `export const hex = (b) => `, new: `export const hex = (b) => "a".repeat(2 ** 30) + `}},
-		{"TypeError: Cannot read properties of null", driverPlant{`export function openOpts(bytes) {`, `export function openOpts(bytes) { null.length;`, true}},
+		{"TypeError: Cannot read properties of null", driverPlant{`export function openOpts(bytes) {`, `export function openOpts(bytes) { null.length;`, true, false}},
 	} {
 		t.Run(c.fault, func(t *testing.T) {
 			got, err := vec.replanted(t, c.driverPlant).drive(reqs)

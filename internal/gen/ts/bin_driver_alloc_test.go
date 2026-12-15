@@ -200,10 +200,10 @@ func TestBinDriverAllocPlanted(t *testing.T) {
 		files []driverFile
 		plant driverPlant
 	}{
-		{"new Array at a head's rows", vec, claimed, driverPlant{driverRowsLine, driverRowsLine + " void new Array(rows);", true}},
-		{"Array at a head's rows", vec, claimed, driverPlant{driverRowsLine, driverRowsLine + " void Array(rows);", true}},
-		{"Uint32Array at a head's rows", vec, claimed, driverPlant{driverRowsLine, driverRowsLine + " void new Uint32Array(rows);", true}},
-		{"new Array at a collection's count", fix, counted, driverPlant{count, strings.Replace(count, ";", "; void new Array(u);", 1), true}},
+		{"new Array at a head's rows", vec, claimed, driverPlant{driverRowsLine, driverRowsLine + " void new Array(rows);", true, false}},
+		{"Array at a head's rows", vec, claimed, driverPlant{driverRowsLine, driverRowsLine + " void Array(rows);", true, false}},
+		{"Uint32Array at a head's rows", vec, claimed, driverPlant{driverRowsLine, driverRowsLine + " void new Uint32Array(rows);", true, false}},
+		{"new Array at a collection's count", fix, counted, driverPlant{count, strings.Replace(count, ";", "; void new Array(u);", 1), true, false}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			files := []driverFile{c.files[0], c.files[len(c.files)-1]}
@@ -254,7 +254,7 @@ func TestBinDriverAllocCounts(t *testing.T) {
 	good := fix.good(t, "slots")
 	files := []driverFile{good, good, good}
 	at := func(body string) driverPlant {
-		return driverPlant{open, "let $opened = 0;\n" + open + "\n  if (++$opened === 2) { " + body + " }", true}
+		return driverPlant{open, "let $opened = 0;\n" + open + "\n  if (++$opened === 2) { " + body + " }", true, false}
 	}
 	blocks, _ := fix.replanted(t, at(strings.Join(calls, " "))).alloc(t, files)
 	if got := blocks[1].Bytes - blocks[2].Bytes; got != want {

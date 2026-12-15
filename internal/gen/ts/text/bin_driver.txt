@@ -65,17 +65,34 @@ export const dInt: D = (x, o) => o.num(x);
 export const dDur: D = (x, o) => o.dur(x);
 export const dStr: D = (x, o) => o.str(x);
 export const dFloat = (width: number): D => (x, o) => o.flt(width, x);
-export const dEnum = (members: string[]): D => (x, o) => {
-  o.t("#");
-  o.ord(members.indexOf(x));
-};
-export const dBits = (members: string[]): D => (x, o) => {
-  o.t("B");
-  for (const e of x as string[]) {
-    o.t("#");
-    o.ord(members.indexOf(e));
-    o.t(",");
+const ordinals = new WeakMap<string[], Map<string, number>>();
+// ordinalsOf is each member's first position, built once per members array: an enum of 12,000 members is not searched linearly for every field.
+const ordinalsOf = (members: string[]): Map<string, number> => {
+  let at = ordinals.get(members);
+  if (at === undefined) {
+    at = new Map<string, number>();
+    for (let i = members.length - 1; i >= 0; i--) at.set(members[i], i);
+    ordinals.set(members, at);
   }
+  return at;
+};
+export const dEnum = (members: string[]): D => {
+  const at = ordinalsOf(members);
+  return (x, o) => {
+    o.t("#");
+    o.ord(at.get(x) ?? -1);
+  };
+};
+export const dBits = (members: string[]): D => {
+  const at = ordinalsOf(members);
+  return (x, o) => {
+    o.t("B");
+    for (const e of x as string[]) {
+      o.t("#");
+      o.ord(at.get(e) ?? -1);
+      o.t(",");
+    }
+  };
 };
 export const dOpt = (d: D): D => (x, o) => {
   if (x === null) o.t("~");
@@ -143,20 +160,6 @@ export const dDep = (arms: Entry[]): D => (x, o) => {
   o.t("D");
   o.ord(i);
   arms[i][1](x.value, o);
-};
-const slot = (x: any, e: Entry, o: Out): void => {
-  if (x[e[0]] === null) o.t("~");
-  else e[1](x[e[0]], o);
-  o.t(" ");
-};
-export const dRecord = (fields: Entry[], stored: Entry[]): D => (x, o) => {
-  o.t("{");
-  for (const e of fields) slot(x, e, o);
-  if (stored.length > 0) {
-    o.t("|");
-    for (const e of stored) slot(x, e, o);
-  }
-  o.t("}");
 };
 const entryOrder = (keys: string[]): string[] => Object.keys(Object.fromEntries(keys.map((k) => [k, 0])));
 export const dCount = (keys: string[]): Dom => ({ keys: entryOrder(keys), order: keys, text: String(keys.length) });

@@ -178,17 +178,34 @@ export const dInt: D = (x, o) => o.num(x);
 export const dDur: D = (x, o) => o.dur(x);
 export const dStr: D = (x, o) => o.str(x);
 export const dFloat = (width: number): D => (x, o) => o.flt(width, x);
-export const dEnum = (members: string[]): D => (x, o) => {
-  o.t("#");
-  o.ord(members.indexOf(x));
-};
-export const dBits = (members: string[]): D => (x, o) => {
-  o.t("B");
-  for (const e of x as string[]) {
-    o.t("#");
-    o.ord(members.indexOf(e));
-    o.t(",");
+const ordinals = new WeakMap<string[], Map<string, number>>();
+// ordinalsOf is each member's first position, built once per members array: an enum of 12,000 members is not searched linearly for every field.
+const ordinalsOf = (members: string[]): Map<string, number> => {
+  let at = ordinals.get(members);
+  if (at === undefined) {
+    at = new Map<string, number>();
+    for (let i = members.length - 1; i >= 0; i--) at.set(members[i], i);
+    ordinals.set(members, at);
   }
+  return at;
+};
+export const dEnum = (members: string[]): D => {
+  const at = ordinalsOf(members);
+  return (x, o) => {
+    o.t("#");
+    o.ord(at.get(x) ?? -1);
+  };
+};
+export const dBits = (members: string[]): D => {
+  const at = ordinalsOf(members);
+  return (x, o) => {
+    o.t("B");
+    for (const e of x as string[]) {
+      o.t("#");
+      o.ord(at.get(e) ?? -1);
+      o.t(",");
+    }
+  };
 };
 export const dOpt = (d: D): D => (x, o) => {
   if (x === null) o.t("~");
@@ -257,20 +274,6 @@ export const dDep = (arms: Entry[]): D => (x, o) => {
   o.ord(i);
   arms[i][1](x.value, o);
 };
-const slot = (x: any, e: Entry, o: Out): void => {
-  if (x[e[0]] === null) o.t("~");
-  else e[1](x[e[0]], o);
-  o.t(" ");
-};
-export const dRecord = (fields: Entry[], stored: Entry[]): D => (x, o) => {
-  o.t("{");
-  for (const e of fields) slot(x, e, o);
-  if (stored.length > 0) {
-    o.t("|");
-    for (const e of stored) slot(x, e, o);
-  }
-  o.t("}");
-};
 const entryOrder = (keys: string[]): string[] => Object.keys(Object.fromEntries(keys.map((k) => [k, 0])));
 export const dCount = (keys: string[]): Dom => ({ keys: entryOrder(keys), order: keys, text: String(keys.length) });
 export const dKeys = (entry: string[], file: string[]): Dom => ({ keys: entryOrder(entry), order: file, text: file.map((k) => "s" + hex(utf8.encode(k)) + ",").join("") });
@@ -306,17 +309,208 @@ const $r0: string[] = ["FIRE", "WATER", "WIND"];
 const $r1: string[] = ["tradable", "droppable", "soulbound"];
 const $r2: string[] = ["left", "RIGHT"];
 const $r3: string[] = ["a", "b", "c"];
-const $v0: D = lazy(() => dRecord([["b", dBool], ["i", dInt], ["u", dInt], ["f", dFloat(64)], ["g", dFloat(32)], ["s", dStr], ["d", dDur], ["e", dEnum($r0)], ["hp", dInt], ["tags", dList(dOpt(dStr))], ["flags", dBits($r1)]], [["hasHp", dBool], ["weight", dLookup([dCount($r0)], dInt)]]));
-const $v3: D = lazy(() => dRecord([["id", dStr], ["count", dInt]], []));
-const $v4: D = lazy(() => dRecord([["amount", dInt]], []));
-const $v5: D = lazy(() => dRecord([], []));
+const $v0: D = lazy(() => (() => {
+  const $d0: D = dEnum($r0);
+  const $d1: D = dList(dOpt(dStr));
+  const $d2: D = dBits($r1);
+  const $d3: D = dLookup([dCount($r0)], dInt);
+  return (x: any, o: Out): void => {
+    let f: any;
+    o.t("{");
+    f = x["b"];
+    if (f === null) o.t("~");
+    else o.bool(f);
+    o.t(" ");
+    f = x["i"];
+    if (f === null) o.t("~");
+    else o.num(f);
+    o.t(" ");
+    f = x["u"];
+    if (f === null) o.t("~");
+    else o.num(f);
+    o.t(" ");
+    f = x["f"];
+    if (f === null) o.t("~");
+    else o.flt(64, f);
+    o.t(" ");
+    f = x["g"];
+    if (f === null) o.t("~");
+    else o.flt(32, f);
+    o.t(" ");
+    f = x["s"];
+    if (f === null) o.t("~");
+    else o.str(f);
+    o.t(" ");
+    f = x["d"];
+    if (f === null) o.t("~");
+    else o.dur(f);
+    o.t(" ");
+    f = x["e"];
+    if (f === null) o.t("~");
+    else $d0(f, o);
+    o.t(" ");
+    f = x["hp"];
+    if (f === null) o.t("~");
+    else o.num(f);
+    o.t(" ");
+    f = x["tags"];
+    if (f === null) o.t("~");
+    else $d1(f, o);
+    o.t(" ");
+    f = x["flags"];
+    if (f === null) o.t("~");
+    else $d2(f, o);
+    o.t(" ");
+    o.t("|");
+    f = x["hasHp"];
+    if (f === null) o.t("~");
+    else o.bool(f);
+    o.t(" ");
+    f = x["weight"];
+    if (f === null) o.t("~");
+    else $d3(f, o);
+    o.t(" ");
+    o.t("}");
+  };
+})());
+const $v3: D = lazy(() => (() => {
+  return (x: any, o: Out): void => {
+    let f: any;
+    o.t("{");
+    f = x["id"];
+    if (f === null) o.t("~");
+    else o.str(f);
+    o.t(" ");
+    f = x["count"];
+    if (f === null) o.t("~");
+    else o.num(f);
+    o.t(" ");
+    o.t("}");
+  };
+})());
+const $v4: D = lazy(() => (() => {
+  return (x: any, o: Out): void => {
+    let f: any;
+    o.t("{");
+    f = x["amount"];
+    if (f === null) o.t("~");
+    else o.num(f);
+    o.t(" ");
+    o.t("}");
+  };
+})());
+const $v5: D = lazy(() => (() => {
+  return (x: any, o: Out): void => {
+    o.t("{");
+    o.t("}");
+  };
+})());
 const $v2: D = lazy(() => dVariant([["item", $v3], ["gold", $v4], ["nothing", $v5]]));
-const $v6: D = lazy(() => dRecord([["n", dInt], ["sq", dInt]], []));
+const $v6: D = lazy(() => (() => {
+  return (x: any, o: Out): void => {
+    let f: any;
+    o.t("{");
+    f = x["n"];
+    if (f === null) o.t("~");
+    else o.num(f);
+    o.t(" ");
+    f = x["sq"];
+    if (f === null) o.t("~");
+    else o.num(f);
+    o.t(" ");
+    o.t("}");
+  };
+})());
 const $v7: D = lazy(() => dDep([["a", dInt], ["b", dStr]]));
-const $v1: D = lazy(() => dRecord([["main", $v2], ["alt", $v2], ["weights", dMap(dEnum($r0), dFloat(32))], ["side", dUnion(["both"], dEnum($r2))], ["sub", dTable($v6)], ["kind", dEnum($r3)], ["arm", $v7]], []));
-const $v8: D = lazy(() => dRecord([["label", dStr], ["next", dList(dRef(dStr))]], []));
-const $v9: D = lazy(() => dRecord([["code", dInt], ["label", dStr]], []));
-const $v10: D = lazy(() => dRecord([["badge", dRef(dStr)], ["n", dInt]], []));
+const $v1: D = lazy(() => (() => {
+  const $d0: D = $v2;
+  const $d1: D = $v2;
+  const $d2: D = dMap(dEnum($r0), dFloat(32));
+  const $d3: D = dUnion(["both"], dEnum($r2));
+  const $d4: D = dTable($v6);
+  const $d5: D = dEnum($r3);
+  const $d6: D = $v7;
+  return (x: any, o: Out): void => {
+    let f: any;
+    o.t("{");
+    f = x["main"];
+    if (f === null) o.t("~");
+    else $d0(f, o);
+    o.t(" ");
+    f = x["alt"];
+    if (f === null) o.t("~");
+    else $d1(f, o);
+    o.t(" ");
+    f = x["weights"];
+    if (f === null) o.t("~");
+    else $d2(f, o);
+    o.t(" ");
+    f = x["side"];
+    if (f === null) o.t("~");
+    else $d3(f, o);
+    o.t(" ");
+    f = x["sub"];
+    if (f === null) o.t("~");
+    else $d4(f, o);
+    o.t(" ");
+    f = x["kind"];
+    if (f === null) o.t("~");
+    else $d5(f, o);
+    o.t(" ");
+    f = x["arm"];
+    if (f === null) o.t("~");
+    else $d6(f, o);
+    o.t(" ");
+    o.t("}");
+  };
+})());
+const $v8: D = lazy(() => (() => {
+  const $d0: D = dList(dRef(dStr));
+  return (x: any, o: Out): void => {
+    let f: any;
+    o.t("{");
+    f = x["label"];
+    if (f === null) o.t("~");
+    else o.str(f);
+    o.t(" ");
+    f = x["next"];
+    if (f === null) o.t("~");
+    else $d0(f, o);
+    o.t(" ");
+    o.t("}");
+  };
+})());
+const $v9: D = lazy(() => (() => {
+  return (x: any, o: Out): void => {
+    let f: any;
+    o.t("{");
+    f = x["code"];
+    if (f === null) o.t("~");
+    else o.num(f);
+    o.t(" ");
+    f = x["label"];
+    if (f === null) o.t("~");
+    else o.str(f);
+    o.t(" ");
+    o.t("}");
+  };
+})());
+const $v10: D = lazy(() => (() => {
+  const $d0: D = dRef(dStr);
+  return (x: any, o: Out): void => {
+    let f: any;
+    o.t("{");
+    f = x["badge"];
+    if (f === null) o.t("~");
+    else $d0(f, o);
+    o.t(" ");
+    f = x["n"];
+    if (f === null) o.t("~");
+    else o.num(f);
+    o.t(" ");
+    o.t("}");
+  };
+})());
 
 export const values: { [name: string]: Value } = {
   "scalars": { open: m.openScalars, kind: 0, row: $v0 },

@@ -559,7 +559,7 @@ function readBadge($c: BinCursor, $rowId: BadgeId, $rowRetired: boolean): Badge 
 }
 
 function readArm($c: BinCursor, $s: string): Arm {
-  const $m = binOrd($c, 2, 3, "a.Arm(*)", []);
+  const $m = binOrd($c, 2, 3, "a.Arm(*)");
   let $v: Arm;
   switch ($m) {
     case 0:
@@ -636,7 +636,7 @@ function readPeer($c: BinCursor): Peer {
   const $v30: ReadonlyMap<string, BadgeId> = $v27;
   const $v33: string = binUnion($c, ["none"], "ref a.peers | \"none\"", true, ($c) => { const $v31 = binU($c, 255, "UInt8"); const $v32 = badgeIdFromCode($v31); if ($v32 === null) canonBinFail($c.file, $c.at, "{file}: byte {offset}: {site}: unknown value {key}; rebuild the data or regenerate the reader", "Peer.either", String($v31)); if ($c.h.name === "peers" && binFindInt($c.h, $v31) < 0) canonBinFail($c.file, $c.at, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Peer.either", $v32); return $v32; }) as string;
   const $v34: Kind = KindMembers[binOrd($c, 2, 0, "a.Kind")];
-  const $v35: Arm = binDep($c, 0, ($c) => readArm($c, "Peer.arm"));
+  const $v35: Arm = binDep($c, 0, readArm, "Peer.arm");
   const $v36: Gift = readGift($c);
   const $v39: Readonly<Record<"false" | "true", BadgeId>> = binLookup($c, [["false", "true"]], ($c, $n) => binEach($c, $n, ($c) => { const $v37 = binU($c, 255, "UInt8"); const $v38 = badgeIdFromCode($v37); if ($v38 === null) canonBinFail($c.file, $c.at, "{file}: byte {offset}: {site}: unknown value {key}; rebuild the data or regenerate the reader", "Peer.$pick()", String($v37)); if ($c.h.name === "peers" && binFindInt($c.h, $v37) < 0) canonBinFail($c.file, $c.at, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Peer.$pick()", $v38); return $v38; }), "Peer.$pick", "{file}: byte {offset}: {site}: the lookup's domain differs from this reader's; rebuild the data or regenerate the reader", "{file}: byte {offset}: {site}: the lookup's keys do not increase; rebuild or re-fetch the file") as Readonly<Record<"false" | "true", BadgeId>>;
   for (let $k = $mark; $k < $c.deps.length; $k += 3) {
@@ -831,7 +831,7 @@ const binMaxDepth = 512;
 const binMaxSchema = 486;
 const binHeadProbe = 65536;
 
-/** One chunk, or one row, being read: its bytes, a DataView over them for floats, the file offset of their first byte, the file's head, the read position and the row's end (indexes into u8), the first byte of the last item (a file offset) and a string's byte length, the level (BINARY.md §7), a uvarint past 2^53 - 1, a dependent value's tag, the values whose checks wait for their record's end. */
+/** One chunk, or one row, being read: its bytes, a DataView over them for floats, the file offset of their first byte, the file's head, the read position and the row's end (indexes into u8), the first byte of the last item (a file offset) and a string's byte length, the level (BINARY.md §7), a uvarint past 2^53 - 1, a dependent value's tag, the values whose checks wait for their record's end, the bytes of a string being built (reused, so that no view of the file is made for it). */
 class BinCursor {
   readonly u8: Uint8Array;
   readonly dv: DataView;
@@ -846,6 +846,7 @@ class BinCursor {
   wide = 0n;
   tag = 0;
   readonly deps: number[] = [];
+  readonly chars: number[] = [];
   constructor(u8: Uint8Array, base: number, h: BinHead) {
     this.u8 = u8;
     this.dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
@@ -896,20 +897,28 @@ function binI64Big(u8: Uint8Array, p: number): bigint {
 
 let binCrcTable: Int32Array | undefined;
 
-/** CRC-32C of u8[start, end) (BINARY.md §3): its 256-entry table, the runtime's own, is built at the first call. */
+/** CRC-32C of u8[start, end) (BINARY.md §3), eight bytes to a step and the rest by one: the eight 256-entry tables of the sliced form (table k at 256 * k), the runtime's own, are built at the first call. */
 function binCrc(u8: Uint8Array, start: number, end: number): number {
   let t = binCrcTable;
   if (t === undefined) {
-    t = new Int32Array(256);
+    t = new Int32Array(2048);
     for (let i = 0; i < 256; i++) {
       let c = i;
       for (let k = 0; k < 8; k++) c = c & 1 ? (c >>> 1) ^ 0x82f63b78 : c >>> 1;
       t[i] = c;
     }
+    for (let i = 0; i < 256; i++) {
+      for (let k = 1; k < 8; k++) t[256 * k + i] = (t[256 * (k - 1) + i] >>> 8) ^ t[t[256 * (k - 1) + i] & 0xff];
+    }
     binCrcTable = t;
   }
   let c = -1;
-  for (let i = start; i < end; i++) c = t[(c ^ u8[i]) & 0xff] ^ (c >>> 8);
+  let i = start;
+  for (; i + 8 <= end; i += 8) {
+    const w = c ^ (u8[i] | (u8[i + 1] << 8) | (u8[i + 2] << 16) | (u8[i + 3] << 24));
+    c = t[1792 + (w & 0xff)] ^ t[1536 + ((w >>> 8) & 0xff)] ^ t[1280 + ((w >>> 16) & 0xff)] ^ t[1024 + (w >>> 24)] ^ t[768 + u8[i + 4]] ^ t[512 + u8[i + 5]] ^ t[256 + u8[i + 6]] ^ t[u8[i + 7]];
+  }
+  for (; i < end; i++) c = t[(c ^ u8[i]) & 0xff] ^ (c >>> 8);
   return (c ^ -1) >>> 0;
 }
 
@@ -1021,7 +1030,7 @@ function binEncoder(): TextEncoder {
   return binUtf8Out;
 }
 
-/** A String: its length within the row (truncated), then UTF-8 (utf8), both at the length's first byte, which c.at holds, its byte length in c.size; ASCII up to 32 bytes is built without the decoder, never by += (BINARY.md §6.3). */
+/** A String: its length within the row (truncated), then UTF-8 (utf8), both at the length's first byte, which c.at holds, its byte length in c.size; ASCII up to 32 bytes is built without the decoder, by one fromCharCode call, never by += (BINARY.md §6.3). */
 function binStr(c: BinCursor): string {
   const n = binUv(c);
   if (n < 0 || n > c.end - c.p) binShort(c, c.at);
@@ -1029,9 +1038,26 @@ function binStr(c: BinCursor): string {
   const p = c.p;
   c.p = p + n;
   c.size = n;
-  let i = p;
-  while (n <= 32 && i < p + n && u8[i] < 0x80) i++;
-  if (n <= 32 && i === p + n) return String.fromCharCode.apply(null, u8.subarray(p, p + n) as unknown as number[]);
+  let any = 0;
+  for (let i = p; n <= 32 && i < p + n; i++) any |= u8[i];
+  if (n <= 32 && any < 0x80) {
+    switch (n) {
+      case 0:
+        return "";
+      case 1:
+        return String.fromCharCode(u8[p]);
+      case 2:
+        return String.fromCharCode(u8[p], u8[p + 1]);
+      case 3:
+        return String.fromCharCode(u8[p], u8[p + 1], u8[p + 2]);
+      case 4:
+        return String.fromCharCode(u8[p], u8[p + 1], u8[p + 2], u8[p + 3]);
+      default:
+        c.chars.length = n;
+        for (let i = 0; i < n; i++) c.chars[i] = u8[p + i];
+        return String.fromCharCode.apply(null, c.chars);
+    }
+  }
   try {
     return binText().decode(u8.subarray(p, p + n));
   } catch {
@@ -1198,11 +1224,11 @@ function binLookup<V>(c: BinCursor, doms: ReadonlyArray<ReadonlyArray<string> | 
   return level(0, 0);
 }
 
-/** A value its record judges at its end (BINARY.md §6.3), read by read: recorded with its check k and its first byte before it is read, as the values its arms hold are after it, then with its tag when it is a dependent value, whose reader leaves it in c.tag. */
-function binDep<T>(c: BinCursor, k: number, read: (c: BinCursor) => T): T {
+/** A value its record judges at its end (BINARY.md §6.3), read by read (a lambda, or a reader given its site and base, which makes no closure per value): recorded with its check k and its first byte before it is read, as the values its arms hold are after it, then with its tag when it is a dependent value, whose reader leaves it in c.tag. */
+function binDep<T>(c: BinCursor, k: number, read: (c: BinCursor, s: string, base: number) => T, s?: string, base?: number): T {
   const i = c.deps.length;
   c.deps.push(k, c.base + c.p, 0);
-  const v = read(c);
+  const v = read(c, s as string, base as number);
   c.deps[i + 2] = c.tag;
   return v;
 }

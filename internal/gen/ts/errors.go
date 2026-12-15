@@ -137,6 +137,7 @@ const (
 	binNoNone           = "-1"
 	binPushFormat       = "$c.deps.push(%d, $c.base + $a, 0);"
 	binDepFormat        = "binDep($c, %s, %s)"
+	binDepReaderFormat  = "binDep($c, %s, %s, %s)"
 	binCheckCaseFormat  = "      case %d:\n"
 	binCheckFailFormat  = "        %s\n"
 	binBreakLine        = "        break;\n"

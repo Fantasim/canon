@@ -21,9 +21,11 @@ var (
 
 // binKeyPlan is how an opener reads its file (BINARY.md §5.5): its keys' TypeScript type, the head's expectation of them, its row type and the read of row `$i`, the key of row `$i`, the search of a key, and the check of a row's key or code field against it.
 type binKeyPlan struct {
-	k, spec    string
-	row, read  string
-	key, own   func(i string) string
+	k, spec   string
+	row, read string
+	key, own  func(i string) string
+	// rowKey is key read through the row's cursor, when it has a faster read.
+	rowKey     func(i string) string
 	search     string
 	field      string
 	coded      bool
@@ -71,7 +73,11 @@ func (g *gen) binTableOpener(v *ir.Value, name string) {
 		kp.field, kp.coded = fieldProp(code), true
 	}
 	kp.row = g.rowType(rec, idName(rec))
-	kp.read = fmt.Sprintf(binRowLambdaFormat, g.binRowRead(rec, kp.key(binIParam), fmt.Sprintf(binRetiredFormat, binIParam), idName(rec)))
+	rowKey := kp.key
+	if kp.rowKey != nil {
+		rowKey = kp.rowKey
+	}
+	kp.read = fmt.Sprintf(binRowLambdaFormat, g.binRowRead(rec, rowKey(binIParam), fmt.Sprintf(binRetiredFormat, binIParam), idName(rec)))
 	g.binOpener(v, name, kp, g.binFinderValues(rec, kp.row, code, kp))
 }
 
@@ -128,6 +134,7 @@ func (g *gen) binStringKeys(k string) binKeyPlan {
 	return binKeyPlan{
 		k: k, spec: fmt.Sprintf(binSpecKeysFormat, binFormString, 0, 0, false, emptyString),
 		key:    func(i string) string { return fmt.Sprintf(binKeyStrFormat, i) + asKw + k },
+		rowKey: func(i string) string { return fmt.Sprintf(binKeyCursorFormat, i) + asKw + k },
 		search: binFindKeyLambda,
 	}
 }
@@ -195,6 +202,7 @@ func (g *gen) binKeyedKeys(f *ir.Field) binKeyPlan {
 	kp := g.binStringKeys(k)
 	if k == tsString {
 		kp.key = func(i string) string { return fmt.Sprintf(binKeyStrFormat, i) }
+		kp.rowKey = func(i string) string { return fmt.Sprintf(binKeyCursorFormat, i) }
 	}
 	return kp
 }

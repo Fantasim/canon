@@ -173,7 +173,7 @@ const binMaxDepth = 512;
 const binMaxSchema = 486;
 const binHeadProbe = 65536;
 
-/** One chunk, or one row, being read: its bytes, a DataView over them for floats, the file offset of their first byte, the file's head, the read position and the row's end (indexes into u8), the first byte of the last item (a file offset) and a string's byte length, the level (BINARY.md §7), a uvarint past 2^53 - 1, a dependent value's tag, the values whose checks wait for their record's end. */
+/** One chunk, or one row, being read: its bytes, a DataView over them for floats, the file offset of their first byte, the file's head, the read position and the row's end (indexes into u8), the first byte of the last item (a file offset) and a string's byte length, the level (BINARY.md §7), a uvarint past 2^53 - 1, a dependent value's tag, the values whose checks wait for their record's end, the bytes of a string being built (reused, so that no view of the file is made for it). */
 class BinCursor {
   readonly u8: Uint8Array;
   readonly dv: DataView;
@@ -188,6 +188,7 @@ class BinCursor {
   wide = 0n;
   tag = 0;
   readonly deps: number[] = [];
+  readonly chars: number[] = [];
   constructor(u8: Uint8Array, base: number, h: BinHead) {
     this.u8 = u8;
     this.dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
@@ -238,20 +239,28 @@ function binI64Big(u8: Uint8Array, p: number): bigint {
 
 let binCrcTable: Int32Array | undefined;
 
-/** CRC-32C of u8[start, end) (BINARY.md §3): its 256-entry table, the runtime's own, is built at the first call. */
+/** CRC-32C of u8[start, end) (BINARY.md §3), eight bytes to a step and the rest by one: the eight 256-entry tables of the sliced form (table k at 256 * k), the runtime's own, are built at the first call. */
 function binCrc(u8: Uint8Array, start: number, end: number): number {
   let t = binCrcTable;
   if (t === undefined) {
-    t = new Int32Array(256);
+    t = new Int32Array(2048);
     for (let i = 0; i < 256; i++) {
       let c = i;
       for (let k = 0; k < 8; k++) c = c & 1 ? (c >>> 1) ^ 0x82f63b78 : c >>> 1;
       t[i] = c;
     }
+    for (let i = 0; i < 256; i++) {
+      for (let k = 1; k < 8; k++) t[256 * k + i] = (t[256 * (k - 1) + i] >>> 8) ^ t[t[256 * (k - 1) + i] & 0xff];
+    }
     binCrcTable = t;
   }
   let c = -1;
-  for (let i = start; i < end; i++) c = t[(c ^ u8[i]) & 0xff] ^ (c >>> 8);
+  let i = start;
+  for (; i + 8 <= end; i += 8) {
+    const w = c ^ (u8[i] | (u8[i + 1] << 8) | (u8[i + 2] << 16) | (u8[i + 3] << 24));
+    c = t[1792 + (w & 0xff)] ^ t[1536 + ((w >>> 8) & 0xff)] ^ t[1280 + ((w >>> 16) & 0xff)] ^ t[1024 + (w >>> 24)] ^ t[768 + u8[i + 4]] ^ t[512 + u8[i + 5]] ^ t[256 + u8[i + 6]] ^ t[u8[i + 7]];
+  }
+  for (; i < end; i++) c = t[(c ^ u8[i]) & 0xff] ^ (c >>> 8);
   return (c ^ -1) >>> 0;
 }
 
@@ -331,7 +340,7 @@ function binEncoder(): TextEncoder {
   return binUtf8Out;
 }
 
-/** A String: its length within the row (truncated), then UTF-8 (utf8), both at the length's first byte, which c.at holds, its byte length in c.size; ASCII up to 32 bytes is built without the decoder, never by += (BINARY.md §6.3). */
+/** A String: its length within the row (truncated), then UTF-8 (utf8), both at the length's first byte, which c.at holds, its byte length in c.size; ASCII up to 32 bytes is built without the decoder, by one fromCharCode call, never by += (BINARY.md §6.3). */
 function binStr(c: BinCursor): string {
   const n = binUv(c);
   if (n < 0 || n > c.end - c.p) binShort(c, c.at);
@@ -339,9 +348,26 @@ function binStr(c: BinCursor): string {
   const p = c.p;
   c.p = p + n;
   c.size = n;
-  let i = p;
-  while (n <= 32 && i < p + n && u8[i] < 0x80) i++;
-  if (n <= 32 && i === p + n) return String.fromCharCode.apply(null, u8.subarray(p, p + n) as unknown as number[]);
+  let any = 0;
+  for (let i = p; n <= 32 && i < p + n; i++) any |= u8[i];
+  if (n <= 32 && any < 0x80) {
+    switch (n) {
+      case 0:
+        return "";
+      case 1:
+        return String.fromCharCode(u8[p]);
+      case 2:
+        return String.fromCharCode(u8[p], u8[p + 1]);
+      case 3:
+        return String.fromCharCode(u8[p], u8[p + 1], u8[p + 2]);
+      case 4:
+        return String.fromCharCode(u8[p], u8[p + 1], u8[p + 2], u8[p + 3]);
+      default:
+        c.chars.length = n;
+        for (let i = 0; i < n; i++) c.chars[i] = u8[p + i];
+        return String.fromCharCode.apply(null, c.chars);
+    }
+  }
   try {
     return binText().decode(u8.subarray(p, p + n));
   } catch {

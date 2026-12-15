@@ -201,11 +201,10 @@ func binDependent(g *gen, t ir.TypeRef, s binSite) binCode {
 	if size > 0 {
 		args = append(args, base)
 	}
-	read := binCode{expr: fmt.Sprintf(callFormat, g.readerName(d), joinArgs(args))}
 	if id == "" {
-		return read
+		return binCode{expr: fmt.Sprintf(callFormat, g.readerName(d), joinArgs(args))}
 	}
-	return binCode{expr: fmt.Sprintf(binDepFormat, id, read.lambda())}
+	return binCode{expr: fmt.Sprintf(binDepReaderFormat, id, g.readerName(d), joinArgs(args[1:]))}
 }
 
 // binRefine is the statement refusing v, at at, outside t's range or length refinement (variant, site s) (CODEGEN.md §5.15).

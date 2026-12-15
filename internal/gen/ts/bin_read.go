@@ -180,7 +180,11 @@ func (g *gen) binDependentReader(d *ir.Dependent) string {
 		}
 		g.binArm(&arms, br, nest)
 	}
-	body := fmt.Sprintf(binDependentFormat, len(d.ByMember), typ, joinArgs(never), g.named(d), arms.String())
+	var neverArg string
+	if len(never) > 0 {
+		neverArg = listSep + lbracket + joinArgs(never) + rbracket
+	}
+	body := fmt.Sprintf(binDependentFormat, len(d.ByMember), typ, neverArg, g.named(d), arms.String())
 	params := binCursorParam + binSiteParamDecl
 	if binNestSize(d) > 0 {
 		params += binNestParamDecl

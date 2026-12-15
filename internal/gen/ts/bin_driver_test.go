@@ -198,6 +198,8 @@ type driverPlan struct {
 type driverPlant struct {
 	old, new string
 	module   bool
+	// all plants every occurrence, none being fine too (a driver without the form), for a text a straight-line dump writes once per field.
+	all bool
 }
 
 // applyTo is a module's content with the fault planted if it holds its text: a project's other modules do not.
@@ -215,10 +217,14 @@ func (p driverPlant) apply(t *testing.T, content []byte, module bool) []byte {
 	if p.old == "" || p.module != module {
 		return content
 	}
-	if n := bytes.Count(content, []byte(p.old)); n != 1 {
+	n := bytes.Count(content, []byte(p.old))
+	if n == 0 && p.all {
+		return content
+	}
+	if n != 1 && !p.all {
 		t.Fatalf("the text holds %q %d times, want once", p.old, n)
 	}
-	return bytes.Replace(content, []byte(p.old), []byte(p.new), 1)
+	return bytes.ReplaceAll(content, []byte(p.old), []byte(p.new))
 }
 
 // driverSource writes the driver of plan beside its module, rooted at dir, and returns its path and its compiled script's name.
