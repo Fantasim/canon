@@ -9243,7 +9243,7 @@ A mismatch these productions find is a new bug under §0's rule (a FIX unit in i
 | Where | What | Cost / cap |
 |---|---|---|
 | `make check` | the `binwire` tests; `TestBinaryVerdicts` (hostile set about 70 files plus 64 mutants × about 12 goldens, through drivers §10's acceptance already compiles); `TestBinaryStaleReader`; short `TestBinData` (3 cases) and `TestBinReaders` (1 batch of 4 programs); fuzz seeds | about 60 CPU-s added, re-estimated (finding B-25): the prototype's 20,734 files through 13 `-O1` readers took 10.65 CPU-s, but `TestBinaryVerdicts` builds the acceptance package's C++ drivers with g++ and clang++ at `-O2` and again under ASan/UBSan (four builds of a few translation units at about 2-3 CPU-s each, from §6's 2.1-3.3 s per reader unit), plus tsc and a Go build. GOLDEN-BINVERDICT logs the first measurement, and §13's gate budget takes it |
-| nightly (`progen-nightly` gains `TestBinData\|TestBinReaders`) | `TestBinData` N=2,000 and `TestBinReaders` N=200 per seed | 3G; `TestBinReaders` about 12 s per batch of 8 programs, as `TestFormulas` (estimate: 25 batches, about 5 min per seed; Gap 6) |
+| nightly (`progen-nightly` gains `TestBinData\|TestBinReaders`) | `TestBinData` N=2,000 and `TestBinReaders` N=60 per seed (N=200 until measured: 30-50 s a batch of 8; log 12-15 08:45) | 3G; `TestBinReaders` about 12 s per batch of 8 programs, as `TestFormulas` (estimate: 25 batches, about 5 min per seed; Gap 6) |
 | nightly native fuzz | `FuzzBinDecode`, `FuzzBinMutate`, `FuzzBinRoundTrip` (in `internal/binwire`), `FuzzOpenBinary` (through `make fuzz-open-binary`, its module being outside the main module's `go test ./...`), 10 min each | `-parallel 4`, 3G |
 | release phase A (§16) | the same four targets, 3 min each, with every other fuzz target | `-parallel 4`, 3G |
 | release phase B (§16; `make fuzz-binary`) | `TestBinReaders` on `PROGEN_SEEDS`, N=400; `make fuzz-bin-reader` 10 min, 2 jobs, 6G, with fuzz-reader's judge; `FuzzOpenBinary` 10 min; replay of the libFuzzer and Go corpora through the four-way differential | must be clean before the tag |
@@ -9712,8 +9712,8 @@ All of these fail today: `internal/binwire`, the generated readers and `bindiff`
 | `TestNoHostByteOrder`: the generated readers and helpers of every golden contain no `unsafe`, `binary.NativeEndian`, reinterpreting cast or typed array over file bytes (a text scan) | A8, A21 | `testkit/golden` |
 | `TestHostileCoverage`: every `E8154` variant except `noValue`, `tsUnsafe` and the five TypeScript API variants is the first failure of some file in hostile ∪ the short corpus | D-BINDIFF | `internal/testkit/bindiff` |
 | `TestPlantedCheck`: for each variant, a `binwire` with that check removed (unexported test hook) disagrees with the drivers on at least one file; `cells`, `domain`, `domainOrder` and the `$fns` block's checks with the reviewed `verdicts.txt` instead; `tsUnsafe`, `headShort`, `wholeFile`, `notAttached` in TypeScript mode with the TypeScript driver; `noValue`, `attachLength`, `fetchLength` excluded (§9.6, B-14) | D-BINDIFF | `bindiff` |
-| `TestBinData` (short: 3 cases; nightly N=2,000): `canon decode` of each `.cbin` equals `emit json`'s file byte for byte, `$fns` included; `Encode` of the value its `Doc` rebuilds gives the file | A7 (a) | `internal/testkit/progen` |
-| `TestBinReaders` (short: 1 batch of 4; nightly N=200): generated readers of 8 programs per batch, all files plus 256 mutants each; each reader's verdict equals `binwire.Verdict` in its mode (TypeScript's per BINARY.md §6.4) with its held set (§6.3) | A7 (b), D-BINDIFF | `progen` |
+| `TestBinData` (short: 3 cases; nightly N=2,000): `canon decode` of each `.cbin` equals `emit json`'s file byte for byte, `$fns` included (the re-encode property stays in binwire's `TestCanonicalReencode` and `FuzzBinRoundTrip`: no public API rebuilds a value from a `Doc`; log 12-15 07:45) | A7 (a) | `internal/testkit/progen` |
+| `TestBinReaders` (short: 1 batch of 4; nightly N=60, release N=80, log 12-15 08:45): generated readers of 8 programs per batch, all files plus 256 mutants each; each reader's verdict equals `binwire.Verdict` in its mode (TypeScript's per BINARY.md §6.4) with its held set (§6.3) | A7 (b), D-BINDIFF | `progen` |
 | `TestFormulasOwed`: the rows 61, 82, 99, 100 productions appear in the coverage table | D-FUZZOWED | `progen` |
 | Fuzz `FuzzOpenBinary` (seeds: the acceptance package's goldens and hostile set); the three `binwire` targets are §3's BIN-FUZZ | §7.7 | the smoke module (EX-BINARY) |
 | `TestAtVariantEveryVariant`: for each `E8154` variant, `AtVariant` with its `Args` builds a finding whose message equals `Text<Variant>`'s; an unknown name and a wrong argument count each return an error wrapping `diag.ErrVariant` | ERRORS §2.2 | `internal/diag` |
@@ -15160,7 +15160,7 @@ landed after step 4 means steps 4-8 are redone on the new `main`.
      - A crasher, a new corpus entry under a `testdata/fuzz/` directory, or an OOM kill is a bug.
    - **Phase B** (about 4 h 15; ADR-0027 forecast 25 min a seed for `fuzz-formulas`, the truth was 55):
      - `make progen-nightly` (3 seeds at N=10000; about 32 min in v0.4, plus `TestBinData` N=2,000 and
-       `TestBinReaders` N=200 per seed, about 5 min a seed: §9.10, an estimate);
+       `TestBinReaders` N=60 per seed, about 4-6 min a seed, measured; log 12-15 08:45);
      - `make fuzz-formulas` (3 seeds, about 55 min each), whose productions now include §9.9's owed rows
        (D-FUZZOWED);
      - `make fuzz-reader` (10 min, 2 workers, 6G), which runs its judge itself (a bare `make fuzz-reader-judge` has no
