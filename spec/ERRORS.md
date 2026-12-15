@@ -310,6 +310,10 @@ literals in their one refusal function (`binFail`, `canon::bin::Fail`; C++ also 
 generated reader renders the variants that hold a `site` from their templates, which its generator
 takes from `diag`.
 
+The `path` argument of `E8155` `count` and `depth` (`binwire.LimitError.Path`) is the value's name
+followed by one step for each level the encoder walked into: `.<field>`, `.$<fn>` for a stored
+function or a package function, `[<i>]` for the element or row at index `i`, `{key}` and `{value}` for a map's key and its value (`pay.rows[3].tags{value}`).
+
 ---
 
 ## 2. Generating the registry

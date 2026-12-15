@@ -279,7 +279,7 @@ any other type, save a ref, or a name that is not a value (a type, a built-in, a
 package), is `E3027`, whose message says to write the key as a string (`"n"`), as a member of an enum key,
 or, where the key read at its chain's leaf is an integer type, as a literal of that type (DECISIONS
 318, 493, 495). The same holds wherever a key is expected: a key argument of `hasKey`, `get`, `find` and `xs[k]` (STDLIB.md §5, DECISIONS 318). Only
-a name that resolves nowhere becomes a **symbolic key** of `C`, checked at evaluation (`E3501`).
+a name that resolves nowhere becomes a **symbolic key** of `C`, checked at evaluation (`E3501` where it is the value of a `ref C` field, §9.4; `E4002` where it is the key of `xs[k]`, which is missing; `get`, `find` and `hasKey` give `none` or `false`, STDLIB.md §5, DECISIONS 490).
 `II_GEN_GOLD` in a `ref items` field is a symbolic key. For a dependent field (§11.4) the rule applies when some branch takes
 dynamic keys; when every ref branch has static keys, a bare name stays one of those keys.
 A map literal key against a key type with static keys (an enum, a table literal) is that key when
@@ -1108,6 +1108,12 @@ RES-07). Other packages then validate against that collection.
   where the computed type applies the same record to different arguments (`l: x.l` into a
   record whose `L(ev)` computes `L(b)` while `x.l` was built as `L(a)`), it is `E3802` at that
   field.
+- The arguments of an applied record are read when the instance is built (DECISIONS 220), while a
+  level-1 `ref` binds only when the enclosing record instance is complete (EVALUATION.md §3.4). An
+  argument read through such a ref, as `h: AD(kind.shape)` is where `kind: ref kinds` is a ref into
+  the enclosing record's own table, is therefore `E3505` at the enclosing record literal, its path ending at the field, whatever the emit. The way out
+  is a type function over the argument (`h: Param(kind.shape)`, `type Param(s: Shape) = match s { … }`),
+  which the checker accepts there.
 - An argument must be a stable path rooted at a type parameter, an **earlier** field of the
   same record, or the binder of a dependent map (§11.5). A later field, the field itself, or any
   other expression is `E3805` (for fields) or `E3803` (otherwise). An optional segment inside the

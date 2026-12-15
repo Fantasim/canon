@@ -247,6 +247,8 @@ chunks are byte ranges of that file (§5.4), never files of their own.
 | 2, keyed list | `[T] keyed by f` | its elements |
 | 3, table | `table T`, `stable table T` | its entries' records, without their keys |
 
+A row of kind 1 or 2 is one value of the element type written as §4.1 writes a value anywhere else, not packed as §4.7's list elements are: a `Bool` row is one byte, `00` or `01`, and an optional row is a presence byte, `00` for `none`, or `01` followed by the value (§4.3). A row's bytes never share a bit set with another row's.
+
 ### 5.2 Layout (BIN-16)
 
 | Section | When |
@@ -404,7 +406,7 @@ With `n` the file's length:
     - **package functions**: a chunk of one row without a checksum, from its first byte `s`: its
       padding, from `s + 4 + rowEnd[0]` to the next multiple of 8, is zero, else `padding`; then its
       row is read as §6.2 step 4 reads a row (a value, then `rowLength`), the row holding the
-      package functions in declaration order.
+      package functions in declaration order; a `rowLength` there has `row` 0, the one row of this chunk of one row (it is not a table's first row).
 13. The last section ends at `H − 8`, else `headEnd`.
 14. `R` is within the value's count refinement (the rows of a top-level list or keyed list,
     CODEGEN.md §5.15), else `elementCount` (offset 20; site: the value's name). Every reader checks it
@@ -487,7 +489,7 @@ Then:
 - **A ref**: a coded ref as above (a ref whose chain ends at a coded table's id is one), and then,
   coded or not: a ref whose chain ends at a table whose closed id the reader holds (its target's
   `baked` or `embedded` copy of that table; a ref into such a table is one), or, where a Go or C++
-  loader reads the define's value (a field's own, a list field's elements, a dependent arm's:
+  loader reads the define's value (a field's own, a list field's elements, a dependent arm's, which is a direct `ref D` branch:
   CODEGEN.md §5.8, §5.6), a ref into a load.defines table whose values the reader holds (every Go and
   C++ reader; no TypeScript one): the reader's `held` set, names a key of it (a member of that id, or a define name),
   else `unknownValue`; only then does a ref into the value the file holds (its key column) name a key
@@ -530,7 +532,7 @@ a chunk not held is `notAttached`; bytes given to `attach` that are not exactly 
 chunk's range are `attachLength`, before §6.2's steps; `canonFetchHead` refuses a response of
 another length than it asked for (`fetchLength`). Given the whole file and read row by row in
 ascending order, a TypeScript reader gives the verdict of `binwire.Verdict`'s TypeScript mode,
-which applies these readings and `tsUnsafe`.
+which applies these readings and `tsUnsafe`. The arguments: `headShort`'s `size` is `H` and its `got` is `n`; `wholeFile`'s `size` is the end of the directory's last chunk and its `got` is `n`; `notAttached`'s `chunk` is the chunk's number, `start` and `end` its byte range, `end` exclusive.
 
 ### 6.5 Texts
 

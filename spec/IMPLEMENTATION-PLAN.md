@@ -543,6 +543,8 @@ type Value struct {
     IDs    []string          // table ids in entry order, for id enums (EMT-04)
 }
 // Value gains Schema string: the $schema of the value's JSON and binary data files, which every data reader compares (605, 616). Package gains FnsValue string: the value whose data files carry $fns, the first of emit json's values, else of emit bin's (WIRE.md §8.6). Target gains TargetBin (§4 review rule)
+// Package gains Entry func(*value.Ref) *value.Record: the entry record a ref names, nil for a ref outside its index, which holds the lets and let-path tables a dependent type's discriminant path crosses (DECISIONS 606, 686; nil in a hand-built Package; §4 review rule).
+// ir gains `func ZeroSize(t *TypeRef) bool` (a type whose values the binary encoding writes in no byte, which a list may not hold: BINARY.md §4.7, §4.13; §4 review rule), `func DataMethods(p *Package) (wire.Methods, func() error)` (the `$` keys of p's data files, WIRE.md §5.11; the func gives the first failure), `func PackageFns(fns []*ExportFn) ([]wire.Fn, error)` (the `$fns` of a data file: every package fn but the translated, in order) and `type StoredError struct{ Fn string }` (the error DataMethods and PackageFns give for a stored fn without its result, lookup table or receiver instance; §4 review rule).
 type ExportFn struct {
     Name string; Receiver *Record; Params []Param; Result TypeRef
     Kind    FnKind           // Precomputed | Lookup | Translated (SPEC §9.4)
@@ -911,6 +913,12 @@ type Plan struct {
 }
 
 func PlanOf(fields []*ir.Field, fns []*ir.ExportFn) *Plan
+
+// Reads: a bit of the area is read by some field or stored result (not only an optional Never's presence bit).
+func (p *Plan) Reads() bool
+
+// Never: the presence bits of the optional Never fields and stored results, in slot order (DECISIONS 690; Reads and Never added by BIN-NEVERBIT, §4 review rule).
+func (p *Plan) Never() []int
 ```
 
 Bits are given slot by slot, a presence bit before a value bit; no consumer counts them again. `TestPlanShape` pins

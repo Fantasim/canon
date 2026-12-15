@@ -131,7 +131,7 @@ The way out is the build: an `export fn` whose parameters are all finite (SPEC Â
 Its parameters, in order: one per distinct path the body reads, of `self` (field declaration order,
 depth first; `self_` prefixed when the name equals a declared parameter's or a structured read's),
 then of each structured parameter in parameter order (`<param>_<path>`; the parameter itself
-`<param>`), then the other declared parameters. A read whose name a local or a parameter of the body already takes is refused (`E9001` `name`): rename the local or the parameter. A read whose name another read takes (`self.a_b` and `self.a.b`) is refused (`E9001` `readName`): rename one of the fields they read.
+`<param>`), then the other declared parameters. A read whose name a local or a parameter of the body already takes is refused (`E9001` `name`): rename the local or the parameter. A read whose name another read takes (`self.a_b` and `self.a.b`) is refused (`E9001` `readName`): rename one of the fields they read. These two are judged only when the body has no other refusal, so they appear on a later run, once the others are fixed.
 Types: every integer is `int64` / `int64_t` / `number`; `Float` is `float64` / `double` / `number` and `Float32` is `float32` / `float` / `number` (a binary32 value); `Duration` is milliseconds in `int64` / `int64_t` / `number`; `String` is
 `string` / `std::string_view` / `string`; enums are the enum type. An optional read `T?` is `(x T,
 xOk bool)` in Go, `std::optional<T>` in C++, `T | null` in TS. `[T]` is `rt.List[T]` /
@@ -717,10 +717,10 @@ readings).
 
 The verdict dump of a file is, one per line: each row's dump, in row order; for kinds 2 and 3, a
 line `K:` and then each key's dump on a line of its own, in row order (a coded table's key is its
-entry's key, a `String`, never its code); for kind 3, one line `R:` followed by one character per
+entry's key, a `String`, never its code; a keyed list keyed by a `ref` prints the bare leaf key's dump, without `@`); for kind 3, one line `R:` followed by one character per
 row, in row order, `1` for a retired row and `0` otherwise, with no space (`R:0010`); for a file
 with package functions, a line `$fns ` followed by each stored package function's dump in
-declaration order, each followed by a space. A value's dump:
+declaration order (a function's result dump, or `F[` â€¦ `]` for a lookup, never prefixed by `?`), each followed by a space. A value's dump:
 
 | Value | Dump |
 |---|---|
