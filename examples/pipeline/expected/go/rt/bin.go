@@ -81,6 +81,7 @@ const (
 // The forms of a varint (BINARY.md §3) and of a schema identifier (WIRE.md §8.4).
 const (
 	binVarintBytes   = 10
+	binVarintPair    = 2
 	binVarintLast    = 0x01
 	binVarintMore    = 0x80
 	binVarintPayload = 0x7f
@@ -728,23 +729,29 @@ func (f *BinFile) Order() []uint32 {
 }
 
 // Find is the row whose String key is key, by binary search over the order: how a reader checks a
-// ref into the value a file holds (BINARY.md §6.3).
+// ref into the value a file holds (BINARY.md §6.3). OpenBin has checked the keys strictly increase
+// along the order, so the first key equal to key is the only one, and the search stops there; the
+// comparisons of a key's bytes with key allocate nothing. It is search written out for String keys,
+// without a closure: a change to one is made to the other.
 func (f *BinFile) Find(key string) (int, bool) {
 	if !f.holds(0, BinKeyString) {
 		return 0, false
 	}
-	return f.search(func(i int) int { return binCompareText(f.keyBytes(i), key) })
-}
-
-// binCompareText compares the bytes k with s, as strings, allocating nothing.
-func binCompareText(k []byte, s string) int {
-	switch {
-	case string(k) < s:
-		return -1
-	case string(k) > s:
-		return 1
+	lo, hi := 0, f.rows
+	for lo < hi {
+		m := int(uint(lo+hi) >> 1)
+		row := f.orderAt(m)
+		k := f.keyBytes(row)
+		switch {
+		case string(k) == key:
+			return row, true
+		case string(k) < key:
+			lo = m + 1
+		default:
+			hi = m
+		}
 	}
-	return 0
+	return 0, false
 }
 
 // FindInt is the row whose integer key, code or enum ordinal is key.
@@ -758,19 +765,22 @@ func (f *BinFile) FindInt(key int64) (int, bool) {
 	return 0, false
 }
 
-// search is the row along the order whose key compares equal, by binary search.
+// search is the row along the order whose key compares equal, by binary search, which stops at the
+// first equal key: OpenBin has checked the keys strictly increase along the order. Find writes the
+// same search out for String keys: a change to one is made to the other.
 func (f *BinFile) search(compare func(row int) int) (int, bool) {
 	lo, hi := 0, f.rows
 	for lo < hi {
 		m := int(uint(lo+hi) >> 1)
-		if compare(f.orderAt(m)) < 0 {
+		row := f.orderAt(m)
+		switch c := compare(row); {
+		case c == 0:
+			return row, true
+		case c < 0:
 			lo = m + 1
-		} else {
+		default:
 			hi = m
 		}
-	}
-	if lo < f.rows && compare(f.orderAt(lo)) == 0 {
-		return f.orderAt(lo), true
 	}
 	return 0, false
 }
@@ -925,10 +935,38 @@ func (r *BinReader) Uvarint() uint64 {
 	return x
 }
 
+// uvarint is Uvarint and whether it was read. The readers called once per value (Int, Uint,
+// Ordinal, Count, String) take its two steps themselves, so that shortVarint is inlined in them.
 func (r *BinReader) uvarint() (uint64, bool) {
+	if x, ok := r.shortVarint(); ok {
+		return x, true
+	}
+	return r.uvarintLong()
+}
+
+// shortVarint reads a varint of one byte, below 0x80, which is the whole check of such a varint;
+// for any other item, or after a failure, it reads nothing and reports false, and uvarintLong reads
+// it. It is small enough for the compiler to inline.
+func (r *BinReader) shortVarint() (uint64, bool) {
+	if r.err == nil && r.pos < r.end && r.f.b[r.pos] < binVarintMore {
+		r.pos++
+		return uint64(r.f.b[r.pos-1]), true
+	}
+	return 0, false
+}
+
+// uvarintLong reads a uvarint with every check of Uvarint: a varint of two bytes whose second is
+// neither 00 nor continued at once, which passes them all; any other byte by byte.
+func (r *BinReader) uvarintLong() (uint64, bool) {
 	at := r.pos
 	if r.err != nil {
 		return 0, false
+	}
+	if at+binVarintPair <= r.end {
+		if c0, c1 := r.f.b[at], r.f.b[at+1]; c0 >= binVarintMore && c1 < binVarintMore && c1 != 0 {
+			r.pos = at + binVarintPair
+			return uint64(c0&binVarintPayload) | uint64(c1)<<binVarintGroup, true
+		}
 	}
 	var x uint64
 	for i := 0; ; i++ {
@@ -956,7 +994,10 @@ func (r *BinReader) uvarint() (uint64, bool) {
 // else `intRange` naming typ.
 func (r *BinReader) Int(lo, hi int64, typ string) int64 {
 	at := r.pos
-	u, ok := r.uvarint()
+	u, ok := r.shortVarint()
+	if !ok {
+		u, ok = r.uvarintLong()
+	}
 	x := int64(u>>1) ^ -int64(u&1)
 	if ok && (x < lo || x > hi) {
 		r.intRange(at, typ)
@@ -969,7 +1010,10 @@ func (r *BinReader) Int(lo, hi int64, typ string) int64 {
 // the type (BINARY.md §4.1), else `intRange` naming typ.
 func (r *BinReader) Uint(hi uint64, typ string) uint64 {
 	at := r.pos
-	u, ok := r.uvarint()
+	u, ok := r.shortVarint()
+	if !ok {
+		u, ok = r.uvarintLong()
+	}
 	if ok && (u > hi || u > math.MaxInt64) {
 		r.intRange(at, typ)
 		return 0
@@ -987,13 +1031,22 @@ func (r *BinReader) intRange(at int, typ string) {
 // that holds no value, is `arm` too.
 func (r *BinReader) Ordinal(n, of int, typ string, never ...int) int {
 	at := r.pos
-	u, ok := r.uvarint()
+	u, ok := r.shortVarint()
+	if !ok {
+		u, ok = r.uvarintLong()
+	}
 	if !ok {
 		return 0
 	}
 	if u < uint64(max(n, 0)) && !slices.Contains(never, int(u)) {
 		return int(u)
 	}
+	r.badOrdinal(at, u, of, typ)
+	return 0
+}
+
+// badOrdinal is the refusal of the ordinal u at at, which names nothing of what of the type typ names.
+func (r *BinReader) badOrdinal(at int, u uint64, of int, typ string) {
 	got := strconv.FormatUint(u, binDecimal)
 	switch of {
 	case BinCase:
@@ -1005,7 +1058,6 @@ func (r *BinReader) Ordinal(n, of int, typ string, never ...int) int {
 	default:
 		r.set(binFail(r.f.label, int64(at), "{file}: byte {offset}: ordinal {got} names no member of {typ}; rebuild or re-fetch the file", got, typ))
 	}
-	return 0
 }
 
 // Count reads a collection's count (a list, keyed list, nested table or map, or a ref domain's key
@@ -1014,7 +1066,10 @@ func (r *BinReader) Ordinal(n, of int, typ string, never ...int) int {
 // is allocated by a count before it.
 func (r *BinReader) Count(perByte int) int {
 	at := r.pos
-	u, ok := r.uvarint()
+	u, ok := r.shortVarint()
+	if !ok {
+		u, ok = r.uvarintLong()
+	}
 	if ok && (u > binMaxCount || u > uint64(r.end-r.pos)*uint64(max(perByte, 0))) {
 		r.set(binFail(r.f.label, int64(at), "{file}: byte {offset}: a count past 16777215 or the bytes left in its row; rebuild or re-fetch the file"))
 		return 0
@@ -1122,7 +1177,10 @@ func (r *BinReader) Float32() float32 {
 // (`truncated`), then its bytes, UTF-8 (`utf8`), both at the length's first byte. It is a copy.
 func (r *BinReader) String() string {
 	at := r.pos
-	n, ok := r.uvarint()
+	n, ok := r.shortVarint()
+	if !ok {
+		n, ok = r.uvarintLong()
+	}
 	if !ok {
 		return ""
 	}
@@ -1182,7 +1240,14 @@ func (r *BinReader) Cells(at int64, counts ...uint64) int {
 // not entered. Pop leaves it.
 func (r *BinReader) Push() {
 	r.level++
-	if r.level > binMaxDepth && r.err == nil {
+	if r.level > binMaxDepth {
+		r.deep()
+	}
+}
+
+// deep is the refusal of a value entered past level 512, at its first byte, unless the row has failed already.
+func (r *BinReader) deep() {
+	if r.err == nil {
 		r.set(binFail(r.f.label, int64(r.pos), "{file}: byte {offset}: data nests deeper than 512 levels; rebuild or re-fetch the file"))
 	}
 }

@@ -117,28 +117,21 @@ func LoadShelf(path string) (*Shelf, error) {
 }
 
 func binSlot(r *rt.BinReader, out *Slot) {
-	r.Push()
 	v1 := r.Int(-9223372036854775808, 9223372036854775807, "Int")
-	r.Pop()
 	out.n = v1
 }
 
 func binShelf(r *rt.BinReader, out *Shelf) {
 	area := r.Area(2, nil)
-	r.Push()
 	v1 := r.String()
-	r.Pop()
 	out.title = v1
-	r.Push()
 	v2 := r.Count(1)
 	v3 := r.Bits(v2)
 	k4 := make([]string, 0, v2)
 	at5 := make([]int64, 0, v2)
 	for range v2 {
 		at6 := r.Offset()
-		r.Push()
 		v7 := r.String()
-		r.Pop()
 		if r.Failed() {
 			break
 		}
@@ -152,25 +145,19 @@ func binShelf(r *rt.BinReader, out *Shelf) {
 		if r.Failed() {
 			break
 		}
-		r.Push()
 		binSlot(r, &v10[j12])
-		r.Pop()
 		v10[j12].id, v10[j12].retired = SlotID(k4[j12]), v3[j12>>3]&(1<<(j12&7)) != 0
 		k11[j12] = v10[j12].id
 	}
-	r.Pop()
 	out.slots = rt.MakeKeyedList(v10, k11)
 	if area[0]&(1<<0) != 0 {
-		r.Push()
 		v13 := r.Count(1)
 		v14 := r.Bits(v13)
 		k15 := make([]string, 0, v13)
 		at16 := make([]int64, 0, v13)
 		for range v13 {
 			at17 := r.Offset()
-			r.Push()
 			v18 := r.String()
-			r.Pop()
 			if r.Failed() {
 				break
 			}
@@ -184,24 +171,17 @@ func binShelf(r *rt.BinReader, out *Shelf) {
 			if r.Failed() {
 				break
 			}
-			r.Push()
 			binSlot(r, &v21[j23])
-			r.Pop()
 			v21[j23].id, v21[j23].retired = SlotID(k15[j23]), v14[j23>>3]&(1<<(j23&7)) != 0
 			k22[j23] = v21[j23].id
 		}
-		r.Pop()
 		out.spare = rt.MakeKeyedList(v21, k22)
 		out.present_bits[0] |= 1 << 0
 	}
-	r.Push()
 	v24 := r.String()
-	r.Pop()
 	out.fav_id = SlotID(v24)
 	if area[0]&(1<<1) != 0 {
-		r.Push()
 		v25 := r.String()
-		r.Pop()
 		out.next_id = SlotID(v25)
 		out.present_bits[0] |= 1 << 1
 	}

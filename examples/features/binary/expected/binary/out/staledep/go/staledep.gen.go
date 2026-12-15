@@ -416,32 +416,22 @@ func LoadRows(path string) (*Rows, error) {
 }
 
 func binSpec(r *rt.BinReader, out *Spec) {
-	r.Push()
 	v1 := r.Ordinal(2, rt.BinMember, "features.binary.staledep.Kind")
-	r.Pop()
 	out.kind = Kind{uint8(v1)}
 }
 
 func binRow(r *rt.BinReader, out *Row) {
-	r.Push()
 	v1 := r.String()
-	r.Pop()
 	out.spec_id = SpecID(v1)
-	r.Push()
 	v3 := r.Ordinal(2, rt.BinArm, "features.binary.staledep.Payload(*)")
 	v4 := new(Payload)
 	switch v3 {
 	case 0:
-		r.Push()
 		v5 := r.String()
-		r.Pop()
 		v4.branch, v4.value = PayloadBranchText, v5
 	case 1:
-		r.Push()
 		v6 := r.String()
-		r.Pop()
 		v4.branch, v4.value = PayloadBranchSound, v6
 	}
-	r.Pop()
 	out.p = v4
 }

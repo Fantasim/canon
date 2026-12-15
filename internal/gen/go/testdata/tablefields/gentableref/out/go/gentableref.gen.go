@@ -144,18 +144,14 @@ func LoadShelves(path string) (*Shelves, error) {
 }
 
 func binSlot(r *rt.BinReader, out *Slot, ctx *Shelves) {
-	r.Push()
 	v1 := r.Int(-9223372036854775808, 9223372036854775807, "Int")
-	r.Pop()
 	out.n = v1
-	r.Push()
 	at2 := r.Offset()
 	v3 := r.String()
 	j5, ok4 := r.File().Find(v3)
 	if !ok4 {
 		r.Refuse(at2, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Slot.home", v3)
 	}
-	r.Pop()
 	out.home_id = ShelfID(v3)
 	var e6 *Shelf
 	if ok4 && j5 < len(ctx.rows) {
@@ -165,16 +161,13 @@ func binSlot(r *rt.BinReader, out *Slot, ctx *Shelves) {
 }
 
 func binShelf(r *rt.BinReader, out *Shelf, ctx *Shelves) {
-	r.Push()
 	v1 := r.Count(1)
 	v2 := r.Bits(v1)
 	k3 := make([]string, 0, v1)
 	at4 := make([]int64, 0, v1)
 	for range v1 {
 		at5 := r.Offset()
-		r.Push()
 		v6 := r.String()
-		r.Pop()
 		if r.Failed() {
 			break
 		}
@@ -188,12 +181,9 @@ func binShelf(r *rt.BinReader, out *Shelf, ctx *Shelves) {
 		if r.Failed() {
 			break
 		}
-		r.Push()
 		binSlot(r, &v9[j11], ctx)
-		r.Pop()
 		v9[j11].id, v9[j11].retired = SlotID(k3[j11]), v2[j11>>3]&(1<<(j11&7)) != 0
 		k10[j11] = v9[j11].id
 	}
-	r.Pop()
 	out.slots = rt.MakeKeyedList(v9, k10)
 }

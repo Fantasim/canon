@@ -317,11 +317,8 @@ func LoadThings(path string) (*Things, error) {
 
 func binThing(r *rt.BinReader, out *Thing) {
 	var later func()
-	r.Push()
 	v1 := r.Ordinal(3, rt.BinMember, "dep.K")
-	r.Pop()
 	out.k = K{uint8(v1)}
-	r.Push()
 	at2 := r.Offset()
 	v3 := r.Ordinal(3, rt.BinArm, "dep.P(*)", 2)
 	if later == nil && (v3 != int(out.k.Position())) {
@@ -332,12 +329,9 @@ func binThing(r *rt.BinReader, out *Thing) {
 	v4 := new(P)
 	switch v3 {
 	case 0:
-		r.Push()
 		v5 := r.Int(-9223372036854775808, 9223372036854775807, "Int")
-		r.Pop()
 		v4.branch, v4.value = PBranchOne, v5
 	case 1:
-		r.Push()
 		at6 := r.Offset()
 		v7 := r.String()
 		j8, ok9 := slices.BinarySearchFunc(definesMonsters, v7, func(a struct {
@@ -353,11 +347,9 @@ func binThing(r *rt.BinReader, out *Thing) {
 		if ok9 {
 			v10 = definesMonsters[j8].value
 		}
-		r.Pop()
 		v4.define_value = v10
 		v4.branch, v4.value = PBranchTwo, v7
 	}
-	r.Pop()
 	out.p = v4
 	if later != nil {
 		later()

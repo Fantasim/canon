@@ -431,32 +431,23 @@ func LoadStart(path string) (*core.LevelRange, error) {
 
 func binZone(r *rt.BinReader, out *Zone) {
 	var later func()
-	r.Push()
 	v1 := new(core.LevelRange)
 	bin_core_LevelRange(r, v1)
-	r.Pop()
 	out.levels = v1
-	r.Push()
 	v2 := r.Count(1)
 	v5 := make([]core.LevelRange, v2)
 	v3 := make([]*core.LevelRange, v2)
 	for j4 := range v2 {
-		r.Push()
 		bin_core_LevelRange(r, &v5[j4])
-		r.Pop()
 		v3[j4] = &v5[j4]
 	}
-	r.Pop()
 	out.bands = rt.MakeList(v3)
-	r.Push()
 	v6 := r.Count(1)
 	k7 := make([]string, 0, v6)
 	at8 := make([]int64, 0, v6)
 	for range v6 {
 		at9 := r.Offset()
-		r.Push()
 		v10 := r.String()
-		r.Pop()
 		if r.Failed() {
 			break
 		}
@@ -467,23 +458,15 @@ func binZone(r *rt.BinReader, out *Zone) {
 	v15 := make([]core.LevelRange, v6)
 	v13 := make([]*core.LevelRange, v6)
 	for j14 := range v6 {
-		r.Push()
 		bin_core_LevelRange(r, &v15[j14])
-		r.Pop()
 		v13[j14] = &v15[j14]
 	}
-	r.Pop()
 	out.named = rt.MakeMap(k7, v13)
-	r.Push()
 	v16 := new(core.Reward)
 	bin_core_Reward(r, v16)
-	r.Pop()
 	out.reward = v16
-	r.Push()
 	v17 := r.Ordinal(2, rt.BinMember, "game.core.Kind")
-	r.Pop()
 	out.kind = membersCoreKind()[v17]
-	r.Push()
 	at18 := r.Offset()
 	v19 := r.Ordinal(2, rt.BinArm, "game.core.Param(*)")
 	if later == nil && (v19 != int(out.kind.Position())) {
@@ -494,28 +477,20 @@ func binZone(r *rt.BinReader, out *Zone) {
 	v20 := new(core.Param)
 	switch v19 {
 	case 0:
-		r.Push()
 		v21 := r.Int(-9223372036854775808, 9223372036854775807, "Int")
-		r.Pop()
 		*v20 = core.Make_Param_Num(v21)
 	case 1:
-		r.Push()
 		v22 := r.String()
-		r.Pop()
 		*v20 = core.Make_Param_Word(v22)
 	}
-	r.Pop()
 	out.param = v20
-	r.Push()
 	v23 := r.Count(1)
 	v24 := r.Bits(v23)
 	k25 := make([]string, 0, v23)
 	at26 := make([]int64, 0, v23)
 	for range v23 {
 		at27 := r.Offset()
-		r.Push()
 		v28 := r.String()
-		r.Pop()
 		if r.Failed() {
 			break
 		}
@@ -529,23 +504,16 @@ func binZone(r *rt.BinReader, out *Zone) {
 		if r.Failed() {
 			break
 		}
-		r.Push()
 		bin_core_Marker(r, &v31[j33].record)
-		r.Pop()
 		v31[j33].id, v31[j33].retired = MarkerID(k25[j33]), v24[j33>>3]&(1<<(j33&7)) != 0
 		k32[j33] = v31[j33].id
 	}
-	r.Pop()
 	out.markers = rt.MakeKeyedList(v31, k32)
-	r.Push()
 	v34 := new(core.Region)
 	bin_core_Region(r, v34)
-	r.Pop()
 	out.region = v34
-	r.Push()
 	v35 := new(core.LevelRange)
 	bin_core_LevelRange(r, v35)
-	r.Pop()
 	out.best = v35
 	if later != nil {
 		later()
@@ -580,86 +548,63 @@ func bin_core_LevelRange(r *rt.BinReader, dst *core.LevelRange) {
 		ranksFor_ok [2]bool
 	}{}
 	area := r.Area(4, nil)
-	r.Push()
 	v1 := r.Int(-9223372036854775808, 9223372036854775807, "Int")
-	r.Pop()
 	out.min_ = v1
-	r.Push()
 	v2 := r.Int(-9223372036854775808, 9223372036854775807, "Int")
-	r.Pop()
 	out.max_ = v2
-	r.Push()
 	v3 := r.Count(1)
 	v4 := make([]string, 0, v3)
 	for range v3 {
-		r.Push()
 		v6 := r.String()
-		r.Pop()
 		v4 = append(v4, v6)
 	}
-	r.Pop()
 	out.labels = corert.MakeList(v4)
-	r.Push()
 	v7 := r.Ordinal(2, rt.BinMember, "game.core.Tone")
-	r.Pop()
 	out.tone = membersCoreTone()[v7]
-	r.Push()
 	at8 := r.Offset()
 	v9 := r.String()
 	v10, ok11 := core.ParseStatusID(v9)
 	if !ok11 {
 		r.Refuse(at8, "{file}: byte {offset}: {site}: unknown value {key}; rebuild the data or regenerate the reader", "game.core.LevelRange.status", v9)
 	}
-	r.Pop()
 	out.status_id = v10
 	if area[0]&(1<<0) != 0 {
-		r.Push()
 		v12 := r.String()
-		r.Pop()
 		out.hint = v12
 		out.hint_ok = true
 	}
 	if area[0]&(1<<1) != 0 {
-		r.Push()
 		at13 := r.Offset()
 		v14 := r.String()
 		_, ok15 := core.GetRanks().Find(v14)
 		if !ok15 {
 			r.Refuse(at13, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "game.core.LevelRange.rank", v14)
 		}
-		r.Pop()
 		out.rank_id = v14
 		out.rank_ok = true
 	}
 	if area[0]&(1<<2) != 0 {
-		r.Push()
 		v16 := r.Count(1)
 		k17 := make([]string, 0, v16)
 		for range v16 {
-			r.Push()
 			at18 := r.Offset()
 			v19 := r.String()
 			_, ok20 := core.GetRanks().Find(v19)
 			if !ok20 {
 				r.Refuse(at18, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "game.core.LevelRange.alts[]", v19)
 			}
-			r.Pop()
 			k17 = append(k17, v19)
 		}
 		out.alts_ids = corert.MakeList(k17)
-		r.Pop()
 		out.alts_ok = true
 	}
 	if area[0]&(1<<3) != 0 {
-		r.Push()
 		v21 := r.Count(1)
 		k22 := make([]string, 0, v21)
 		at23 := make([]int64, 0, v21)
 		for range v21 {
 			at24 := r.Offset()
-			r.Push()
 			v25 := r.String()
-			r.Pop()
 			if r.Failed() {
 				break
 			}
@@ -669,99 +614,73 @@ func bin_core_LevelRange(r *rt.BinReader, dst *core.LevelRange) {
 		_ = rt.FirstRepeat(r, k22, at23, func(a26, a27 string) int { return rt.BinCompare(a26, a27) })
 		v28 := make([]core.StatusID, 0, v21)
 		for range v21 {
-			r.Push()
 			at30 := r.Offset()
 			v31 := r.String()
 			v32, ok33 := core.ParseStatusID(v31)
 			if !ok33 {
 				r.Refuse(at30, "{file}: byte {offset}: {site}: unknown value {key}; rebuild the data or regenerate the reader", "game.core.LevelRange.marks{value}", v31)
 			}
-			r.Pop()
 			v28 = append(v28, v32)
 		}
-		r.Pop()
 		out.marks = corert.MakeMap(k22, v28)
 		out.marks_ok = true
 	}
-	r.Push()
 	v34 := r.Count(1)
 	v37 := make([]core.Boost, v34)
 	v35 := make([]*core.Boost, v34)
 	for j36 := range v34 {
-		r.Push()
 		bin_core_Boost(r, &v37[j36])
-		r.Pop()
 		v35[j36] = &v37[j36]
 	}
-	r.Pop()
 	out.boosts = corert.MakeList(v35)
-	r.Push()
 	v38 := r.Int(-9223372036854775808, 9223372036854775807, "Int")
-	r.Pop()
 	out.width = v38
-	r.Push()
 	j39 := 0
 	for j40 := range 2 {
-		r.Push()
 		v41 := r.Int(-9223372036854775808, 9223372036854775807, "Int")
-		r.Pop()
 		out.scaled[j40] = v41
 		j39++
 	}
 	_ = j39
-	r.Pop()
-	r.Push()
 	v42 := r.Bits(2)
 	j43 := 0
 	for j44 := range 2 {
 		if v42[j43>>3]&(1<<(j43&7)) != 0 {
-			r.Push()
 			v45 := r.String()
-			r.Pop()
 			out.labelFor[j44] = v45
 			out.labelFor_ok[j44] = true
 		}
 		j43++
 	}
 	_ = j43
-	r.Pop()
-	r.Push()
 	v46 := r.Bits(2)
 	j47 := 0
 	for j48 := range 2 {
 		if v46[j47>>3]&(1<<(j47&7)) != 0 {
-			r.Push()
 			at49 := r.Offset()
 			v50 := r.String()
 			_, ok51 := core.GetRanks().Find(v50)
 			if !ok51 {
 				r.Refuse(at49, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "game.core.LevelRange.$rankFor()", v50)
 			}
-			r.Pop()
 			out.rankFor[j48] = v50
 			out.rankFor_ok[j48] = true
 		}
 		j47++
 	}
 	_ = j47
-	r.Pop()
-	r.Push()
 	j52 := 0
 	for j53 := range 2 {
-		r.Push()
 		at54 := r.Offset()
 		v55 := r.String()
 		v56, ok57 := core.ParseStatusID(v55)
 		if !ok57 {
 			r.Refuse(at54, "{file}: byte {offset}: {site}: unknown value {key}; rebuild the data or regenerate the reader", "game.core.LevelRange.$statusFor()", v55)
 		}
-		r.Pop()
 		out.statusFor[j53] = v56
 		j52++
 	}
 	_ = j52
-	r.Pop()
-	r.Push()
 	at58 := r.Offset()
 	at59 := r.Offset()
 	v60 := r.Count(1)
@@ -769,10 +688,8 @@ func bin_core_LevelRange(r *rt.BinReader, dst *core.LevelRange) {
 	ok62, at63 := v60 == 2, int64(-1)
 	var k64 string
 	for j65 := range v60 {
-		r.Push()
 		at66 := r.Offset()
 		v67 := r.String()
-		r.Pop()
 		if j65 > 0 && at63 < 0 && v67 <= k64 {
 			at63 = at66
 		}
@@ -790,15 +707,11 @@ func bin_core_LevelRange(r *rt.BinReader, dst *core.LevelRange) {
 	}
 	j68 := 0
 	for j69 := range 2 {
-		r.Push()
 		v70 := r.Int(-9223372036854775808, 9223372036854775807, "Int")
-		r.Pop()
 		out.bonusFor[[...]int{1, 0}[j69]] = v70
 		j68++
 	}
 	_ = j68
-	r.Pop()
-	r.Push()
 	at71 := r.Offset()
 	at72 := r.Offset()
 	v73 := r.Count(1)
@@ -806,10 +719,8 @@ func bin_core_LevelRange(r *rt.BinReader, dst *core.LevelRange) {
 	ok75, at76 := v73 == 2, int64(-1)
 	var k77 string
 	for j78 := range v73 {
-		r.Push()
 		at79 := r.Offset()
 		v80 := r.String()
-		r.Pop()
 		if j78 > 0 && at76 < 0 && v80 <= k77 {
 			at76 = at79
 		}
@@ -829,28 +740,23 @@ func bin_core_LevelRange(r *rt.BinReader, dst *core.LevelRange) {
 	j82 := 0
 	for j83 := range 2 {
 		if v81[j82>>3]&(1<<(j82&7)) != 0 {
-			r.Push()
 			v84 := r.Count(1)
 			v85 := make([]string, 0, v84)
 			for range v84 {
-				r.Push()
 				at87 := r.Offset()
 				v88 := r.String()
 				_, ok89 := core.GetRanks().Find(v88)
 				if !ok89 {
 					r.Refuse(at87, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "game.core.LevelRange.$ranksFor()[]", v88)
 				}
-				r.Pop()
 				v85 = append(v85, v88)
 			}
-			r.Pop()
 			out.ranksFor[[...]int{1, 0}[j83]] = corert.MakeList(v85)
 			out.ranksFor_ok[[...]int{1, 0}[j83]] = true
 		}
 		j82++
 	}
 	_ = j82
-	r.Pop()
 	*dst = core.Make_LevelRange(out.min_, out.max_, out.labels, out.tone, out.status_id, out.hint, out.hint_ok, out.rank_id, out.rank_ok, out.alts_ids, out.alts_ok, out.marks, out.marks_ok, out.boosts, out.width, out.scaled, out.labelFor, out.labelFor_ok, out.rankFor, out.rankFor_ok, out.statusFor, out.bonusFor, out.ranksFor, out.ranksFor_ok)
 }
 
@@ -859,18 +765,14 @@ func bin_core_Boost(r *rt.BinReader, dst *core.Boost) {
 		rank_id string
 		n       int64
 	}{}
-	r.Push()
 	at1 := r.Offset()
 	v2 := r.String()
 	_, ok3 := core.GetRanks().Find(v2)
 	if !ok3 {
 		r.Refuse(at1, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "game.core.Boost.rank", v2)
 	}
-	r.Pop()
 	out.rank_id = v2
-	r.Push()
 	v4 := r.Int(-9223372036854775808, 9223372036854775807, "Int")
-	r.Pop()
 	out.n = v4
 	*dst = core.Make_Boost(out.rank_id, out.n)
 }
@@ -888,42 +790,34 @@ func bin_core_Reward(r *rt.BinReader, dst *core.Reward) {
 				rankAt_ok [2]bool
 			}{}
 			area := r.Area(1, nil)
-			r.Push()
 			v2 := r.Int(-9223372036854775808, 9223372036854775807, "Int")
-			r.Pop()
 			out.amount = v2
 			if area[0]&(1<<0) != 0 {
-				r.Push()
 				at3 := r.Offset()
 				v4 := r.String()
 				_, ok5 := core.GetRanks().Find(v4)
 				if !ok5 {
 					r.Refuse(at3, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "game.core.Reward.coins.rank", v4)
 				}
-				r.Pop()
 				out.rank_id = v4
 				out.rank_ok = true
 			}
-			r.Push()
 			v6 := r.Bits(2)
 			j7 := 0
 			for j8 := range 2 {
 				if v6[j7>>3]&(1<<(j7&7)) != 0 {
-					r.Push()
 					at9 := r.Offset()
 					v10 := r.String()
 					_, ok11 := core.GetRanks().Find(v10)
 					if !ok11 {
 						r.Refuse(at9, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "game.core.Reward.coins.$rankAt()", v10)
 					}
-					r.Pop()
 					out.rankAt[j8] = v10
 					out.rankAt_ok[j8] = true
 				}
 				j7++
 			}
 			_ = j7
-			r.Pop()
 			*dst = core.Make_Reward_Coins(out.amount, out.rank_id, out.rank_ok, out.rankAt, out.rankAt_ok)
 		}
 	case 1:
@@ -940,42 +834,34 @@ func bin_core_RewardCoins(r *rt.BinReader, dst *core.RewardCoins) {
 		rankAt_ok [2]bool
 	}{}
 	area := r.Area(1, nil)
-	r.Push()
 	v1 := r.Int(-9223372036854775808, 9223372036854775807, "Int")
-	r.Pop()
 	out.amount = v1
 	if area[0]&(1<<0) != 0 {
-		r.Push()
 		at2 := r.Offset()
 		v3 := r.String()
 		_, ok4 := core.GetRanks().Find(v3)
 		if !ok4 {
 			r.Refuse(at2, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "game.core.Reward.coins.rank", v3)
 		}
-		r.Pop()
 		out.rank_id = v3
 		out.rank_ok = true
 	}
-	r.Push()
 	v5 := r.Bits(2)
 	j6 := 0
 	for j7 := range 2 {
 		if v5[j6>>3]&(1<<(j6&7)) != 0 {
-			r.Push()
 			at8 := r.Offset()
 			v9 := r.String()
 			_, ok10 := core.GetRanks().Find(v9)
 			if !ok10 {
 				r.Refuse(at8, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "game.core.Reward.coins.$rankAt()", v9)
 			}
-			r.Pop()
 			out.rankAt[j7] = v9
 			out.rankAt_ok[j7] = true
 		}
 		j6++
 	}
 	_ = j6
-	r.Pop()
 	*dst = core.MakeCase_Reward_Coins(out.amount, out.rank_id, out.rank_ok, out.rankAt, out.rankAt_ok)
 }
 
@@ -984,13 +870,9 @@ func bin_core_Marker(r *rt.BinReader, dst *core.Marker) {
 		code string
 		heal int64
 	}{}
-	r.Push()
 	v1 := r.String()
-	r.Pop()
 	out.code = v1
-	r.Push()
 	v2 := r.Int(-9223372036854775808, 9223372036854775807, "Int")
-	r.Pop()
 	out.heal = v2
 	*dst = core.Make_Marker(out.code, out.heal)
 }
@@ -1000,20 +882,15 @@ func bin_core_Region(r *rt.BinReader, dst *core.Region) {
 		name  string
 		spots corert.KeyedList[core.SpotID, core.Spot]
 	}{}
-	r.Push()
 	v1 := r.String()
-	r.Pop()
 	out.name = v1
-	r.Push()
 	v2 := r.Count(1)
 	v3 := r.Bits(v2)
 	k4 := make([]string, 0, v2)
 	at5 := make([]int64, 0, v2)
 	for range v2 {
 		at6 := r.Offset()
-		r.Push()
 		v7 := r.String()
-		r.Pop()
 		if r.Failed() {
 			break
 		}
@@ -1028,13 +905,10 @@ func bin_core_Region(r *rt.BinReader, dst *core.Region) {
 			break
 		}
 		x13 := new(core.Spot)
-		r.Push()
 		bin_core_Spot(r, x13)
-		r.Pop()
 		v10[j12] = core.MakeEntry_Spot(*x13, core.SpotID(k4[j12]), v3[j12>>3]&(1<<(j12&7)) != 0)
 		k11[j12] = v10[j12].ID()
 	}
-	r.Pop()
 	out.spots = corert.MakeKeyedList(v10, k11)
 	*dst = core.Make_Region(out.name, out.spots)
 }
@@ -1043,9 +917,7 @@ func bin_core_Spot(r *rt.BinReader, dst *core.Spot) {
 	out := &struct {
 		x int64
 	}{}
-	r.Push()
 	v1 := r.Int(-9223372036854775808, 9223372036854775807, "Int")
-	r.Pop()
 	out.x = v1
 	*dst = core.Make_Spot(out.x)
 }

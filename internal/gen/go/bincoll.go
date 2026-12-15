@@ -68,12 +68,12 @@ func (g *gen) binElems(sb *strings.Builder, t ir.TypeRef, n string, at binAt) st
 func (g *gen) binChildInto(sb *strings.Builder, t ir.TypeRef, p string, at binAt) {
 	push := !ir.ZeroSize(&t)
 	if push {
-		fmt.Fprintf(sb, binPushFormat, g.lc.R)
+		g.binPush(sb)
 	}
 	g.binNoneArgs(sb, t.NoneArgs, at, "")
 	fmt.Fprintf(sb, binStatementFormat, g.binCallClass(t.Named, p, g.binHolderOf(at.class)))
 	if push {
-		fmt.Fprintf(sb, binPopFormat, g.lc.R)
+		g.binPop(sb)
 	}
 }
 
@@ -201,9 +201,9 @@ func (g *gen) binNested(sb *strings.Builder, t ir.TypeRef, at binAt) string {
 	fmt.Fprintf(sb, binMakeCapFormat, ats, goInt64, n)
 	fmt.Fprintf(sb, rangeBareFormat, n)
 	start := g.binOffset(sb)
-	fmt.Fprintf(sb, binPushFormat, g.lc.R)
+	g.binPush(sb)
 	k := g.binCall(sb, binStringCall)
-	fmt.Fprintf(sb, binPopFormat, g.lc.R)
+	g.binPop(sb)
 	fmt.Fprintf(sb, binBreakFailedFormat, g.lc.R)
 	fmt.Fprintf(sb, binKeepMapKeyFormat, ids, k, ats, start)
 	sb.WriteString(closeBrace)
@@ -275,9 +275,9 @@ func (g *gen) binRefLists(sb *strings.Builder, s *slot, t ir.TypeRef, at binAt) 
 		fmt.Fprintf(sb, binMakeCapFormat, values, goInt64, n)
 	}
 	fmt.Fprintf(sb, rangeBareFormat, n)
-	fmt.Fprintf(sb, binPushFormat, g.lc.R)
+	g.binPush(sb)
 	k := g.binRefRead(sb, elem, elemAt, s.Main)
-	fmt.Fprintf(sb, binPopFormat, g.lc.R)
+	g.binPop(sb)
 	fmt.Fprintf(sb, binAppendFormat, keys, k.stored)
 	if s.Main {
 		fmt.Fprintf(sb, binAppendFormat, entries, g.binResolve(sb, s.Ref, k, elemAt))

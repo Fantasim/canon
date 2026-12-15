@@ -31,7 +31,7 @@ const (
 	widePkg       = "wd"
 )
 
-// wideData is a data-mode package whose keyed list ws holds a record of n members cycling through Int, Int?, Bool and Bool?, then its key, and, with rows, a table of rows entries of it.
+// wideData is a data-mode package whose keyed list ws holds a record of n members cycling through Int, Int?, Bool and Bool?, then its key, then an optional record of its own type, so its data can nest past level 512 and its reader enters each level with Push (BINARY.md §7), and, with rows, a table of rows entries of it.
 func wideData(n, rows int) *ir.Package {
 	optInt := func(name string) *ir.Field { return opt(wired(name, name, "", intT)) }
 	optBool := func(name string) *ir.Field { return opt(wired(name, name, "", boolT)) }
@@ -43,8 +43,8 @@ func wideData(n, rows int) *ir.Package {
 	for i := range n {
 		rec.Fields = append(rec.Fields, makers[i%len(makers)]("f"+strconv.Itoa(i)))
 	}
-	rec.Fields = append(rec.Fields, wired("k", "k", "", strT))
 	elem := typed(rec, types.Record)
+	rec.Fields = append(rec.Fields, wired("k", "k", "", strT), opt(wired("deeper", "deeper", "", elem)))
 	p := &ir.Package{Name: widePkg, Dir: widePkg, Types: []ir.Type{rec}, Emits: []*ir.Emit{goData(widePkg, widePkg)}}
 	p.Values = append(p.Values, &ir.Value{Name: wideValue, Schema: "wd.W@00000001", Type: ir.TypeRef{
 		Kind: types.List, Elem: &elem, KeyedBy: &ir.KeyField{Name: "k", WirePath: []string{"k"}},

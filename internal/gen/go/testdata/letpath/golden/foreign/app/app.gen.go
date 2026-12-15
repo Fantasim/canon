@@ -139,26 +139,19 @@ func LoadRows(path string) (*Rows, error) {
 
 func binRow(r *rt.BinReader, out *Row) {
 	area := r.Area(1, nil)
-	r.Push()
 	v1 := r.String()
-	r.Pop()
 	out.t_id = lib.QID(v1)
 	if area[0]&(1<<0) != 0 {
-		r.Push()
 		v2 := r.String()
-		r.Pop()
 		out.o_id = lib.QID(v2)
 		out.present_bits[0] |= 1 << 0
 	}
-	r.Push()
 	v3 := r.Count(1)
 	k4 := make([]lib.QID, 0, v3)
 	at5 := make([]int64, 0, v3)
 	for range v3 {
 		at6 := r.Offset()
-		r.Push()
 		v7 := r.String()
-		r.Pop()
 		if r.Failed() {
 			break
 		}
@@ -168,11 +161,8 @@ func binRow(r *rt.BinReader, out *Row) {
 	_ = rt.FirstRepeat(r, k4, at5, func(a8, a9 lib.QID) int { return rt.BinCompare(a8, a9) })
 	v10 := make([]int64, 0, v3)
 	for range v3 {
-		r.Push()
 		v12 := r.Int(-9223372036854775808, 9223372036854775807, "Int")
-		r.Pop()
 		v10 = append(v10, v12)
 	}
-	r.Pop()
 	out.m = rt.MakeMap(k4, v10)
 }

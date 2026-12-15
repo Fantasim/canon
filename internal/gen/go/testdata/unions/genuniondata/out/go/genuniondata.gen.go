@@ -207,7 +207,6 @@ func LoadItems(path string) (*Items, error) {
 }
 
 func binItem(r *rt.BinReader, out *Item) {
-	r.Push()
 	at1 := r.Offset()
 	v2 := r.Ordinal(2, rt.BinSelector, "genuniondata.Status | \"unknown\"")
 	var v3 string
@@ -220,6 +219,5 @@ func binItem(r *rt.BinReader, out *Item) {
 	} else {
 		v3 = [...]string{"unknown"}[v2-1]
 	}
-	r.Pop()
 	out.status = v3
 }

@@ -102,14 +102,14 @@ func (g *gen) binValue(sb *strings.Builder, t ir.TypeRef, at binAt) string {
 	return binReaders[t.Kind](g, sb, t, at)
 }
 
-// binChild reads a value of t one level below the current one (BINARY.md §7): Push judges the depth at its first byte, unless its type is zero-size, whose values have no byte of their own.
+// binChild reads a value of t one level below the current one (BINARY.md §7): where the data can nest past level 512 (binNests), Push judges the depth at its first byte, unless its type is zero-size, whose values have no byte of their own.
 func (g *gen) binChild(sb *strings.Builder, t ir.TypeRef, at binAt) string {
 	if ir.ZeroSize(&t) {
 		return g.binValue(sb, t, at)
 	}
-	fmt.Fprintf(sb, binPushFormat, g.lc.R)
+	g.binPush(sb)
 	x := g.binValue(sb, t, at)
-	fmt.Fprintf(sb, binPopFormat, g.lc.R)
+	g.binPop(sb)
 	return x
 }
 

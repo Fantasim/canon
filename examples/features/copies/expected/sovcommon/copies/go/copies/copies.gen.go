@@ -124,9 +124,7 @@ func LoadBadges(path string) (*Badges, error) {
 }
 
 func binBadge(r *rt.BinReader, out *Badge) {
-	r.Push()
 	v1 := r.Ordinal(2, rt.BinMember, "features.copies.base.Tone")
-	r.Pop()
 	out.tone = membersBaseTone()[v1]
 }
 

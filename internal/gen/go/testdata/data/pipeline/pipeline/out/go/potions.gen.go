@@ -190,26 +190,16 @@ var Store PipelineStore
 
 func binPotion(r *rt.BinReader, out *Potion) {
 	area := r.Area(1, nil)
-	r.Push()
 	v1 := r.String()
-	r.Pop()
 	out.id = v1
-	r.Push()
 	v2 := r.String()
-	r.Pop()
 	out.name = v2
-	r.Push()
 	v3 := r.Int(-9223372036854775808, 9223372036854775807, "Int")
-	r.Pop()
 	out.heal = v3
-	r.Push()
 	v4 := r.Int(-9223372036854, 9223372036854, "Duration")
 	v5 := rt.DurationFromMs(v4)
-	r.Pop()
 	out.cooldown = v5
-	r.Push()
 	v6 := r.Int(-9223372036854775808, 9223372036854775807, "Int")
-	r.Pop()
 	out.stack = v6
 	out.isStrong = area[0]&(1<<0) != 0
 }

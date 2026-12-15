@@ -205,38 +205,28 @@ var Store PipelineStore
 
 func binPotion(r *rt.BinReader, out *Potion) {
 	area := r.Area(1, nil)
-	r.Push()
 	v1 := r.String()
-	r.Pop()
 	out.id = v1
-	r.Push()
 	v2 := r.String()
-	r.Pop()
 	out.name = v2
-	r.Push()
 	at3 := r.Offset()
 	v4 := r.Int(-9223372036854775808, 9223372036854775807, "Int")
 	if !(v4 >= 1 && v4 <= 100000) {
 		r.Refuse(at3, "{file}: byte {offset}: {site}: expected a value in {bound}; rebuild the data", "Potion.heal", "1..=100000")
 	}
-	r.Pop()
 	out.heal = v4
-	r.Push()
 	at5 := r.Offset()
 	v6 := r.Int(-9223372036854, 9223372036854, "Duration")
 	v7 := rt.DurationFromMs(v6)
 	if !(v7.Milliseconds() >= 0 && v7.Milliseconds() <= 600000) {
 		r.Refuse(at5, "{file}: byte {offset}: {site}: expected a value in {bound}; rebuild the data", "Potion.cooldown", "0s..=10m")
 	}
-	r.Pop()
 	out.cooldown = v7
-	r.Push()
 	at8 := r.Offset()
 	v9 := r.Int(-9223372036854775808, 9223372036854775807, "Int")
 	if !(v9 >= 1 && v9 <= 9999) {
 		r.Refuse(at8, "{file}: byte {offset}: {site}: expected a value in {bound}; rebuild the data", "Potion.stack", "1..=9999")
 	}
-	r.Pop()
 	out.stack = v9
 	out.isStrong = area[0]&(1<<0) != 0
 }

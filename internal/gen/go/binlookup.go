@@ -25,7 +25,7 @@ func (g *gen) binLookup(sb *strings.Builder, b *body, fn *ir.ExportFn, at binAt)
 	}
 	cat := at.in(binSite{owner: at.site.owner, field: dollar + fn.Name + funcScopeSuffix})
 	cells := f.cells()
-	fmt.Fprintf(sb, binPushFormat, g.lc.R)
+	g.binPush(sb)
 	index := g.binDomains(sb, f, at.in(binSite{owner: at.site.owner, field: dollar + fn.Name}))
 	res := f.res.T
 	set := ""
@@ -47,7 +47,7 @@ func (g *gen) binLookup(sb *strings.Builder, b *body, fn *ir.ExportFn, at binAt)
 	fmt.Fprintf(sb, binIncFormat, c)
 	sb.WriteString(strings.Repeat(closeBrace, len(f.dims)))
 	fmt.Fprintf(sb, discardFormat, c)
-	fmt.Fprintf(sb, binPopFormat, g.lc.R)
+	g.binPop(sb)
 }
 
 // binResultWalks reports a lookup result holding, through collections and an optional, a class that resolves a ref at load, which stage E refuses (E8019 ResolvedLookupResult).
@@ -84,14 +84,14 @@ func (g *gen) binCell(sb *strings.Builder, f *finiteMethod, cell binCellAt, at b
 	case !res.Optional && res.T.Kind == types.Bool && !res.List:
 		g.binCellStore(sb, f, cell.recv+dot+f.store+cell.sub, binDynBit(cell.set, cell.c))
 	case res.Ref != nil && !res.List:
-		fmt.Fprintf(sb, binPushFormat, g.lc.R)
+		g.binPush(sb)
 		k := g.binRefRead(sb, res.T, at, res.Main)
-		fmt.Fprintf(sb, binPopFormat, g.lc.R)
+		g.binPop(sb)
 		g.binRefCell(sb, f, cell, k, at)
 	case res.Ref != nil && res.Resolved && res.Main:
-		fmt.Fprintf(sb, binPushFormat, g.lc.R)
+		g.binPush(sb)
 		keys, entries, _ := g.binRefLists(sb, res, res.T, at)
-		fmt.Fprintf(sb, binPopFormat, g.lc.R)
+		g.binPop(sb)
 		g.binListCell(sb, f, cell, binListRead{keys, entries})
 	default:
 		g.binCellStore(sb, f, cell.recv+dot+f.store+cell.sub, g.binChild(sb, f.res.T, at))
@@ -200,9 +200,9 @@ func (g *gen) binArm(sb *strings.Builder, d *ir.Dependent, i int, v string, at b
 	at.define = ir.DefineTarget(t) != nil
 	var x, define string
 	if g.names.Dependent(d).Branches[i].AsValue != "" && t.Kind == types.Ref {
-		fmt.Fprintf(sb, binPushFormat, g.lc.R)
+		g.binPush(sb)
 		k := g.binRefRead(sb, t, at, false)
-		fmt.Fprintf(sb, binPopFormat, g.lc.R)
+		g.binPop(sb)
 		x, define = k.stored, k.define
 	} else {
 		x = g.binChild(sb, t, at)
@@ -271,9 +271,9 @@ func (g *gen) binRefDomain(sb, judge *strings.Builder, t ir.TypeRef, want []valu
 	n := g.binCall(sb, fmt.Sprintf(binCountCall, 1))
 	keys, perm, typ := g.binDomainKeys(t, want)
 	table, same, order, prev, j, kat := g.temp(tempValue), g.temp(tempOK), g.temp(localAt), g.temp(tempKey), g.temp(tempIndex), g.temp(localAt)
-	fmt.Fprintf(sb, binDomainOpenFormat, table, typ, strings.Join(keys, listSep), same, order, n, len(keys), prev, j, g.lc.R, kat)
+	fmt.Fprintf(sb, binDomainOpenFormat, table, typ, strings.Join(keys, listSep), same, order, n, len(keys), prev, j, g.lc.R, kat, g.binPushText())
 	k := g.binDomainKey(sb, t, at, kat)
-	fmt.Fprintf(sb, binDomainCloseFormat, g.lc.R, j, order, k, prev, kat, table, same)
+	fmt.Fprintf(sb, binDomainCloseFormat, g.binPopText(), j, order, k, prev, kat, table, same)
 	fmt.Fprintf(judge, ifOpenFormat, order+binNotBefore)
 	judge.WriteString(g.binRefuse(order, binDomainOrderVariant, at.site))
 	judge.WriteString(closeBrace)

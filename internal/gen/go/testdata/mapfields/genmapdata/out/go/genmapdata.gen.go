@@ -490,18 +490,14 @@ func LoadBoards(path string) (*Boards, error) {
 }
 
 func binSlot(r *rt.BinReader, out *Slot, ctx *Boards) {
-	r.Push()
 	v1 := r.Int(-9223372036854775808, 9223372036854775807, "Int")
-	r.Pop()
 	out.n = v1
-	r.Push()
 	at2 := r.Offset()
 	v3 := r.String()
 	j5, ok4 := r.File().Find(v3)
 	if !ok4 {
 		r.Refuse(at2, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Slot.home", v3)
 	}
-	r.Pop()
 	out.home_id = BoardID(v3)
 	var e6 *Board
 	if ok4 && j5 < len(ctx.rows) {
@@ -512,15 +508,12 @@ func binSlot(r *rt.BinReader, out *Slot, ctx *Boards) {
 
 func binBoard(r *rt.BinReader, out *Board, ctx *Boards) {
 	area := r.Area(1, nil)
-	r.Push()
 	v1 := r.Count(1)
 	k2 := make([]Element, 0, v1)
 	at3 := make([]int64, 0, v1)
 	for range v1 {
 		at4 := r.Offset()
-		r.Push()
 		v5 := r.Ordinal(2, rt.BinMember, "genmapdata.Element")
-		r.Pop()
 		if r.Failed() {
 			break
 		}
@@ -530,22 +523,16 @@ func binBoard(r *rt.BinReader, out *Board, ctx *Boards) {
 	_ = rt.FirstRepeat(r, k2, at3, func(a6, a7 Element) int { return rt.BinCompare(int64(int(a6.Position())), int64(int(a7.Position()))) })
 	v8 := make([]int64, 0, v1)
 	for range v1 {
-		r.Push()
 		v10 := r.Int(-9223372036854775808, 9223372036854775807, "Int")
-		r.Pop()
 		v8 = append(v8, v10)
 	}
-	r.Pop()
 	out.power = rt.MakeMap(k2, v8)
-	r.Push()
 	v11 := r.Count(1)
 	k12 := make([]string, 0, v11)
 	at13 := make([]int64, 0, v11)
 	for range v11 {
 		at14 := r.Offset()
-		r.Push()
 		v15 := r.String()
-		r.Pop()
 		if r.Failed() {
 			break
 		}
@@ -555,22 +542,16 @@ func binBoard(r *rt.BinReader, out *Board, ctx *Boards) {
 	_ = rt.FirstRepeat(r, k12, at13, func(a16, a17 string) int { return rt.BinCompare(a16, a17) })
 	v18 := make([]string, 0, v11)
 	for range v11 {
-		r.Push()
 		v20 := r.String()
-		r.Pop()
 		v18 = append(v18, v20)
 	}
-	r.Pop()
 	out.names = rt.MakeMap(k12, v18)
-	r.Push()
 	v21 := r.Count(1)
 	k22 := make([]int64, 0, v21)
 	at23 := make([]int64, 0, v21)
 	for range v21 {
 		at24 := r.Offset()
-		r.Push()
 		v25 := r.Int(-9223372036854775808, 9223372036854775807, "Int")
-		r.Pop()
 		if r.Failed() {
 			break
 		}
@@ -580,22 +561,16 @@ func binBoard(r *rt.BinReader, out *Board, ctx *Boards) {
 	_ = rt.FirstRepeat(r, k22, at23, func(a26, a27 int64) int { return rt.BinCompare(a26, a27) })
 	v28 := make([]string, 0, v21)
 	for range v21 {
-		r.Push()
 		v30 := r.String()
-		r.Pop()
 		v28 = append(v28, v30)
 	}
-	r.Pop()
 	out.levels = rt.MakeMap(k22, v28)
-	r.Push()
 	v31 := r.Count(1)
 	k32 := make([]string, 0, v31)
 	at33 := make([]int64, 0, v31)
 	for range v31 {
 		at34 := r.Offset()
-		r.Push()
 		v35 := r.String()
-		r.Pop()
 		if r.Failed() {
 			break
 		}
@@ -605,29 +580,21 @@ func binBoard(r *rt.BinReader, out *Board, ctx *Boards) {
 	_ = rt.FirstRepeat(r, k32, at33, func(a36, a37 string) int { return rt.BinCompare(a36, a37) })
 	v38 := make([]rt.List[int64], 0, v31)
 	for range v31 {
-		r.Push()
 		v40 := r.Count(1)
 		v41 := make([]int64, 0, v40)
 		for range v40 {
-			r.Push()
 			v43 := r.Int(-9223372036854775808, 9223372036854775807, "Int")
-			r.Pop()
 			v41 = append(v41, v43)
 		}
-		r.Pop()
 		v38 = append(v38, rt.MakeList(v41))
 	}
-	r.Pop()
 	out.groups = rt.MakeMap(k32, v38)
-	r.Push()
 	v44 := r.Count(1)
 	k45 := make([]string, 0, v44)
 	at46 := make([]int64, 0, v44)
 	for range v44 {
 		at47 := r.Offset()
-		r.Push()
 		v48 := r.String()
-		r.Pop()
 		if r.Failed() {
 			break
 		}
@@ -638,23 +605,17 @@ func binBoard(r *rt.BinReader, out *Board, ctx *Boards) {
 	v53 := make([]Slot, v44)
 	v51 := make([]*Slot, v44)
 	for j52 := range v44 {
-		r.Push()
 		binSlot(r, &v53[j52], ctx)
-		r.Pop()
 		v51[j52] = &v53[j52]
 	}
-	r.Pop()
 	out.slots = rt.MakeMap(k45, v51)
 	if area[0]&(1<<0) != 0 {
-		r.Push()
 		v54 := r.Count(1)
 		k55 := make([]string, 0, v54)
 		at56 := make([]int64, 0, v54)
 		for range v54 {
 			at57 := r.Offset()
-			r.Push()
 			v58 := r.String()
-			r.Pop()
 			if r.Failed() {
 				break
 			}
@@ -664,24 +625,18 @@ func binBoard(r *rt.BinReader, out *Board, ctx *Boards) {
 		_ = rt.FirstRepeat(r, k55, at56, func(a59, a60 string) int { return rt.BinCompare(a59, a60) })
 		v61 := make([]int64, 0, v54)
 		for range v54 {
-			r.Push()
 			v63 := r.Int(-9223372036854775808, 9223372036854775807, "Int")
-			r.Pop()
 			v61 = append(v61, v63)
 		}
-		r.Pop()
 		out.extra = rt.MakeMap(k55, v61)
 		out.present_bits[0] |= 1 << 0
 	}
-	r.Push()
 	v64 := r.Count(1)
 	k65 := make([]Rank, 0, v64)
 	at66 := make([]int64, 0, v64)
 	for range v64 {
 		at67 := r.Offset()
-		r.Push()
 		v68 := r.Ordinal(2, rt.BinMember, "genmapdata.Rank")
-		r.Pop()
 		if r.Failed() {
 			break
 		}
@@ -693,20 +648,15 @@ func binBoard(r *rt.BinReader, out *Board, ctx *Boards) {
 	})
 	v71 := make([]int64, 0, v64)
 	for range v64 {
-		r.Push()
 		v73 := r.Int(-9223372036854775808, 9223372036854775807, "Int")
-		r.Pop()
 		v71 = append(v71, v73)
 	}
-	r.Pop()
 	out.ranks = rt.MakeMap(k65, v71)
-	r.Push()
 	v74 := r.Count(1)
 	k75 := make([]string, 0, v74)
 	at76 := make([]int64, 0, v74)
 	for range v74 {
 		at77 := r.Offset()
-		r.Push()
 		at78 := r.Offset()
 		v79 := r.Ordinal(2, rt.BinSelector, "genmapdata.Tone | \"all\"")
 		var v80 string
@@ -719,7 +669,6 @@ func binBoard(r *rt.BinReader, out *Board, ctx *Boards) {
 		} else {
 			v80 = [...]string{"all"}[v79-1]
 		}
-		r.Pop()
 		if r.Failed() {
 			break
 		}
@@ -729,20 +678,15 @@ func binBoard(r *rt.BinReader, out *Board, ctx *Boards) {
 	_ = rt.FirstRepeat(r, k75, at76, func(a82, a83 string) int { return rt.BinCompare(a82, a83) })
 	v84 := make([]int64, 0, v74)
 	for range v74 {
-		r.Push()
 		v86 := r.Int(-9223372036854775808, 9223372036854775807, "Int")
-		r.Pop()
 		v84 = append(v84, v86)
 	}
-	r.Pop()
 	out.tones = rt.MakeMap(k75, v84)
-	r.Push()
 	v87 := r.Count(1)
 	k88 := make([]string, 0, v87)
 	at89 := make([]int64, 0, v87)
 	for range v87 {
 		at90 := r.Offset()
-		r.Push()
 		at91 := r.Offset()
 		v92 := r.Ordinal(2, rt.BinSelector, "genmapdata.Tone | \"all\"")
 		var v93 string
@@ -755,7 +699,6 @@ func binBoard(r *rt.BinReader, out *Board, ctx *Boards) {
 		} else {
 			v93 = [...]string{"all"}[v92-1]
 		}
-		r.Pop()
 		if r.Failed() {
 			break
 		}
@@ -766,22 +709,16 @@ func binBoard(r *rt.BinReader, out *Board, ctx *Boards) {
 	v99 := make([]Slot, v87)
 	v97 := make([]*Slot, v87)
 	for j98 := range v87 {
-		r.Push()
 		binSlot(r, &v99[j98], ctx)
-		r.Pop()
 		v97[j98] = &v99[j98]
 	}
-	r.Pop()
 	out.byLit = rt.MakeMap(k88, v97)
-	r.Push()
 	v100 := r.Count(1)
 	k101 := make([]string, 0, v100)
 	at102 := make([]int64, 0, v100)
 	for range v100 {
 		at103 := r.Offset()
-		r.Push()
 		v104 := r.String()
-		r.Pop()
 		if r.Failed() {
 			break
 		}
@@ -791,7 +728,6 @@ func binBoard(r *rt.BinReader, out *Board, ctx *Boards) {
 	_ = rt.FirstRepeat(r, k101, at102, func(a105, a106 string) int { return rt.BinCompare(a105, a106) })
 	v107 := make([]string, 0, v100)
 	for range v100 {
-		r.Push()
 		at109 := r.Offset()
 		v110 := r.Ordinal(2, rt.BinSelector, "genmapdata.Tone | \"all\"")
 		var v111 string
@@ -804,20 +740,15 @@ func binBoard(r *rt.BinReader, out *Board, ctx *Boards) {
 		} else {
 			v111 = [...]string{"all"}[v110-1]
 		}
-		r.Pop()
 		v107 = append(v107, v111)
 	}
-	r.Pop()
 	out.moods = rt.MakeMap(k101, v107)
-	r.Push()
 	v113 := r.Count(1)
 	k114 := make([]int8, 0, v113)
 	at115 := make([]int64, 0, v113)
 	for range v113 {
 		at116 := r.Offset()
-		r.Push()
 		v117 := r.Int(-128, 127, "Int8")
-		r.Pop()
 		if r.Failed() {
 			break
 		}
@@ -827,27 +758,21 @@ func binBoard(r *rt.BinReader, out *Board, ctx *Boards) {
 	_ = rt.FirstRepeat(r, k114, at115, func(a118, a119 int8) int { return rt.BinCompare(a118, a119) })
 	v120 := make([]string, 0, v113)
 	for range v113 {
-		r.Push()
 		v122 := r.String()
-		r.Pop()
 		v120 = append(v120, v122)
 	}
-	r.Pop()
 	out.small = rt.MakeMap(k114, v120)
-	r.Push()
 	v123 := r.Count(1)
 	k124 := make([]BoardID, 0, v123)
 	at125 := make([]int64, 0, v123)
 	for range v123 {
 		at126 := r.Offset()
-		r.Push()
 		at127 := r.Offset()
 		v128 := r.String()
 		_, ok129 := r.File().Find(v128)
 		if !ok129 {
 			r.Refuse(at127, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Board.byBoard{key}", v128)
 		}
-		r.Pop()
 		if r.Failed() {
 			break
 		}
@@ -857,22 +782,16 @@ func binBoard(r *rt.BinReader, out *Board, ctx *Boards) {
 	_ = rt.FirstRepeat(r, k124, at125, func(a130, a131 BoardID) int { return rt.BinCompare(a130, a131) })
 	v132 := make([]int64, 0, v123)
 	for range v123 {
-		r.Push()
 		v134 := r.Int(-9223372036854775808, 9223372036854775807, "Int")
-		r.Pop()
 		v132 = append(v132, v134)
 	}
-	r.Pop()
 	out.byBoard = rt.MakeMap(k124, v132)
-	r.Push()
 	v135 := r.Count(1)
 	k136 := make([]int64, 0, v135)
 	at137 := make([]int64, 0, v135)
 	for range v135 {
 		at138 := r.Offset()
-		r.Push()
 		v139 := r.Int(-9223372036854775808, 9223372036854775807, "Int")
-		r.Pop()
 		if r.Failed() {
 			break
 		}
@@ -882,22 +801,16 @@ func binBoard(r *rt.BinReader, out *Board, ctx *Boards) {
 	_ = rt.FirstRepeat(r, k136, at137, func(a140, a141 int64) int { return rt.BinCompare(a140, a141) })
 	v142 := make([]string, 0, v135)
 	for range v135 {
-		r.Push()
 		v144 := r.String()
-		r.Pop()
 		v142 = append(v142, v144)
 	}
-	r.Pop()
 	out.byNode = rt.MakeMap(k136, v142)
-	r.Push()
 	v145 := r.Count(1)
 	k146 := make([]string, 0, v145)
 	at147 := make([]int64, 0, v145)
 	for range v145 {
 		at148 := r.Offset()
-		r.Push()
 		v149 := r.String()
-		r.Pop()
 		if r.Failed() {
 			break
 		}
@@ -907,15 +820,12 @@ func binBoard(r *rt.BinReader, out *Board, ctx *Boards) {
 	_ = rt.FirstRepeat(r, k146, at147, func(a150, a151 string) int { return rt.BinCompare(a150, a151) })
 	v152 := make([]rt.Map[int64, string], 0, v145)
 	for range v145 {
-		r.Push()
 		v154 := r.Count(1)
 		k155 := make([]int64, 0, v154)
 		at156 := make([]int64, 0, v154)
 		for range v154 {
 			at157 := r.Offset()
-			r.Push()
 			v158 := r.Int(-9223372036854775808, 9223372036854775807, "Int")
-			r.Pop()
 			if r.Failed() {
 				break
 			}
@@ -925,25 +835,18 @@ func binBoard(r *rt.BinReader, out *Board, ctx *Boards) {
 		_ = rt.FirstRepeat(r, k155, at156, func(a159, a160 int64) int { return rt.BinCompare(a159, a160) })
 		v161 := make([]string, 0, v154)
 		for range v154 {
-			r.Push()
 			v163 := r.String()
-			r.Pop()
 			v161 = append(v161, v163)
 		}
-		r.Pop()
 		v152 = append(v152, rt.MakeMap(k155, v161))
 	}
-	r.Pop()
 	out.deep = rt.MakeMap(k146, v152)
-	r.Push()
 	v164 := r.Count(1)
 	k165 := make([]Rank, 0, v164)
 	at166 := make([]int64, 0, v164)
 	for range v164 {
 		at167 := r.Offset()
-		r.Push()
 		v168 := r.Ordinal(2, rt.BinMember, "genmapdata.Rank")
-		r.Pop()
 		if r.Failed() {
 			break
 		}
@@ -956,22 +859,16 @@ func binBoard(r *rt.BinReader, out *Board, ctx *Boards) {
 	v173 := make([]Slot, v164)
 	v171 := make([]*Slot, v164)
 	for j172 := range v164 {
-		r.Push()
 		binSlot(r, &v173[j172], ctx)
-		r.Pop()
 		v171[j172] = &v173[j172]
 	}
-	r.Pop()
 	out.rankSlots = rt.MakeMap(k165, v171)
-	r.Push()
 	v174 := r.Count(1)
 	k175 := make([]Element, 0, v174)
 	at176 := make([]int64, 0, v174)
 	for range v174 {
 		at177 := r.Offset()
-		r.Push()
 		v178 := r.Ordinal(2, rt.BinMember, "genmapdata.Element")
-		r.Pop()
 		if r.Failed() {
 			break
 		}
@@ -984,22 +881,16 @@ func binBoard(r *rt.BinReader, out *Board, ctx *Boards) {
 	v183 := make([]Slot, v174)
 	v181 := make([]*Slot, v174)
 	for j182 := range v174 {
-		r.Push()
 		binSlot(r, &v183[j182], ctx)
-		r.Pop()
 		v181[j182] = &v183[j182]
 	}
-	r.Pop()
 	out.elemSlots = rt.MakeMap(k175, v181)
-	r.Push()
 	v184 := r.Count(1)
 	k185 := make([]string, 0, v184)
 	at186 := make([]int64, 0, v184)
 	for range v184 {
 		at187 := r.Offset()
-		r.Push()
 		v188 := r.String()
-		r.Pop()
 		if r.Failed() {
 			break
 		}
@@ -1009,27 +900,21 @@ func binBoard(r *rt.BinReader, out *Board, ctx *Boards) {
 	_ = rt.FirstRepeat(r, k185, at186, func(a189, a190 string) int { return rt.BinCompare(a189, a190) })
 	v191 := make([]int64, 0, v184)
 	for range v184 {
-		r.Push()
 		v193 := r.Int(-9223372036854775808, 9223372036854775807, "Int")
-		r.Pop()
 		v191 = append(v191, v193)
 	}
-	r.Pop()
 	out.totals = rt.MakeMap(k185, v191)
-	r.Push()
 	v194 := r.Count(1)
 	k195 := make([]BoardID, 0, v194)
 	at196 := make([]int64, 0, v194)
 	for range v194 {
 		at197 := r.Offset()
-		r.Push()
 		at198 := r.Offset()
 		v199 := r.String()
 		_, ok200 := r.File().Find(v199)
 		if !ok200 {
 			r.Refuse(at198, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Board.$byBoardTotals{key}", v199)
 		}
-		r.Pop()
 		if r.Failed() {
 			break
 		}
@@ -1039,30 +924,23 @@ func binBoard(r *rt.BinReader, out *Board, ctx *Boards) {
 	_ = rt.FirstRepeat(r, k195, at196, func(a201, a202 BoardID) int { return rt.BinCompare(a201, a202) })
 	v203 := make([]int64, 0, v194)
 	for range v194 {
-		r.Push()
 		v205 := r.Int(-9223372036854775808, 9223372036854775807, "Int")
-		r.Pop()
 		v203 = append(v203, v205)
 	}
-	r.Pop()
 	out.byBoardTotals = rt.MakeMap(k195, v203)
-	r.Push()
 	j206 := 0
 	for j207 := range 2 {
-		r.Push()
 		v208 := r.Count(1)
 		k209 := make([]BoardID, 0, v208)
 		at210 := make([]int64, 0, v208)
 		for range v208 {
 			at211 := r.Offset()
-			r.Push()
 			at212 := r.Offset()
 			v213 := r.String()
 			_, ok214 := r.File().Find(v213)
 			if !ok214 {
 				r.Refuse(at212, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Board.$perTone(){key}", v213)
 			}
-			r.Pop()
 			if r.Failed() {
 				break
 			}
@@ -1072,17 +950,13 @@ func binBoard(r *rt.BinReader, out *Board, ctx *Boards) {
 		_ = rt.FirstRepeat(r, k209, at210, func(a215, a216 BoardID) int { return rt.BinCompare(a215, a216) })
 		v217 := make([]int64, 0, v208)
 		for range v208 {
-			r.Push()
 			v219 := r.Int(-9223372036854775808, 9223372036854775807, "Int")
-			r.Pop()
 			v217 = append(v217, v219)
 		}
-		r.Pop()
 		out.perTone[j207] = rt.MakeMap(k209, v217)
 		j206++
 	}
 	_ = j206
-	r.Pop()
 }
 
 // enumRank_Rank ranks a member of Rank by its place among the members: the order of a key column of Rank (BINARY.md §5.5).

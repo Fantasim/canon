@@ -371,37 +371,29 @@ func LoadGrants(path string) (*Grants, error) {
 }
 
 func binMedal(r *rt.BinReader, out *Medal) {
-	r.Push()
 	v1 := r.Uint(4294967295, "UInt32")
-	r.Pop()
 	out.code = uint32(v1)
-	r.Push()
 	at2 := r.Offset()
 	v3 := r.String()
 	if !(int64(len(v3)) >= 1) {
 		r.Refuse(at2, "{file}: byte {offset}: {site}: expected a byte length in {bound}; rebuild the data", "Medal.label", "1..")
 	}
-	r.Pop()
 	out.label = v3
 }
 
 func binGrant(r *rt.BinReader, out *Grant) {
-	r.Push()
 	at1 := r.Offset()
 	v2 := r.Uint(65535, "UInt16")
 	v4, ok3 := ids.BadgeIDFromCode(uint16(v2))
 	if !ok3 {
 		r.Refuse(at1, "{file}: byte {offset}: {site}: unknown value {key}; rebuild the data or regenerate the reader", "Grant.badge", strconv.FormatInt(int64(uint16(v2)), 10))
 	}
-	r.Pop()
 	out.badge_id = v4
-	r.Push()
 	at5 := r.Offset()
 	v6 := r.Uint(4294967295, "UInt32")
 	v8, ok7 := MedalIDFromCode(uint32(v6))
 	if !ok7 {
 		r.Refuse(at5, "{file}: byte {offset}: {site}: unknown value {key}; rebuild the data or regenerate the reader", "Grant.medal", strconv.FormatInt(int64(uint32(v6)), 10))
 	}
-	r.Pop()
 	out.medal_id = v8
 }

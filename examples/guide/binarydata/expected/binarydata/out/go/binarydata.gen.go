@@ -235,35 +235,25 @@ func LoadItems(path string) (*Items, error) {
 }
 
 func binItem(r *rt.BinReader, out *Item) {
-	r.Push()
 	at1 := r.Offset()
 	v2 := r.String()
 	if !(int64(len(v2)) >= 1) {
 		r.Refuse(at1, "{file}: byte {offset}: {site}: expected a byte length in {bound}; rebuild the data", "Item.name", "1..")
 	}
-	r.Pop()
 	out.name = v2
-	r.Push()
 	at3 := r.Offset()
 	v4 := r.Int(-9223372036854775808, 9223372036854775807, "Int")
 	if !(v4 >= 0) {
 		r.Refuse(at3, "{file}: byte {offset}: {site}: expected a value in {bound}; rebuild the data", "Item.price", "0..")
 	}
-	r.Pop()
 	out.price = v4
-	r.Push()
 	v5 := r.Ordinal(3, rt.BinMember, "guide.binarydata.Material")
-	r.Pop()
 	out.material = Material{uint8(v5)}
-	r.Push()
 	v6 := r.Count(1)
 	v7 := make([]string, 0, v6)
 	for range v6 {
-		r.Push()
 		v9 := r.String()
-		r.Pop()
 		v7 = append(v7, v9)
 	}
-	r.Pop()
 	out.tags = rt.MakeList(v7)
 }

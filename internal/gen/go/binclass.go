@@ -224,9 +224,9 @@ func (g *gen) binField(sb *strings.Builder, b *body, f *ir.Field, ps binwire.Slo
 		areaUsed = g.binNoneArgs(sb, f.Type.NoneArgs, fat, at.rec.areaAt)
 		g.binStore(sb, s, at.rec.recv, binAreaBit(g.local(localArea), ps.Value))
 	case f.Enc == types.EncBits:
-		fmt.Fprintf(sb, binPushFormat, g.lc.R)
+		g.binPush(sb)
 		x := g.binMask(sb, f.Type, fat)
-		fmt.Fprintf(sb, binPopFormat, g.lc.R)
+		g.binPop(sb)
 		g.binStore(sb, s, at.rec.recv, x)
 	default:
 		g.binSlotValue(sb, s, f.Type, fat)
@@ -326,13 +326,13 @@ func (g *gen) binSlotValue(sb *strings.Builder, s *slot, t ir.TypeRef, at binAt)
 	recv := at.rec.recv
 	switch {
 	case s.Ref != nil && s.List:
-		fmt.Fprintf(sb, binPushFormat, g.lc.R)
+		g.binPush(sb)
 		g.binRefList(sb, s, t, at)
-		fmt.Fprintf(sb, binPopFormat, g.lc.R)
+		g.binPop(sb)
 	case s.Ref != nil:
-		fmt.Fprintf(sb, binPushFormat, g.lc.R)
+		g.binPush(sb)
 		k := g.binRefRead(sb, t, at, s.Main)
-		fmt.Fprintf(sb, binPopFormat, g.lc.R)
+		g.binPop(sb)
 		g.binRefStore(sb, s, k, at)
 	default:
 		g.binStore(sb, s, recv, g.binChild(sb, t, at))
