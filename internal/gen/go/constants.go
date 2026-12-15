@@ -463,8 +463,7 @@ const (
 	localLabel, binBytesLocal, blankLocal        = "label", "b", "_"
 	localHold, binExpectVarFormat                = "hold", "var %s = %s\n\n" // the holder's name; a value's expected head, held once
 	goInt, oneLit                                = "int", "1"
-	binDependentAll, binUnionSep                 = "(*)", " | " // a dependent type's static view, a literal union's separator (ERRORS.md §1.3)
-	binWholeLines, binPartLines                  = 2, 1         // the lines a reader holds outside its units, and a part adds
+	binWholeLines, binPartLines                  = 2, 1 // the lines a reader holds outside its units, and a part adds
 )
 
 // BinExpect's fields and the rt names of a file's kind and key form (BINARY.md §5.1, §5.5, §6.1).

@@ -34,56 +34,8 @@ func (g *gen) binOwner(pkg, name string) string {
 	return pkg + dot + name
 }
 
-// binTypeText is t's canonical text in a refusal's {typ} (ERRORS.md §1.3 `Type`), as binwire's reference decoder writes it: a basic name, a qualified declaration, a literal union over its base, a dependent type's static view.
-func binTypeText(t ir.TypeRef) string {
-	switch n := t.Named.(type) {
-	case *ir.Enum:
-		return binQualified(n.Pkg, n.Name)
-	case *ir.Record:
-		return binQualified(n.Pkg, n.Name)
-	case *ir.Variant:
-		return binQualified(n.Pkg, n.Name)
-	case *ir.Dependent:
-		return binQualified(n.Pkg, n.Name) + binDependentAll
-	}
-	if t.Kind == types.LitUnion && t.Elem != nil {
-		return binUnionText(t)
-	}
-	if t.Kind == types.Ref && t.Ref != nil {
-		return binRefText(t.Ref)
-	}
-	return types.Basic{K: t.Kind, Bits: t.Bits, Signed: t.Signed}.String()
-}
-
-// binUnionText is a literal union's text: its base, its refinement, then each literal quoted (TYPES.md §13.2).
-func binUnionText(t ir.TypeRef) string {
-	var b strings.Builder
-	b.WriteString(binTypeText(*t.Elem))
-	if r := ir.RangeText(t.Elem); r != "" {
-		b.WriteString(lparen + r + rparen)
-	}
-	for _, l := range t.Literals {
-		b.WriteString(binUnionSep + types.QuoteString(l))
-	}
-	return b.String()
-}
-
-// binRefText is a ref type's text as types.RefType writes it.
-func binRefText(r *ir.RefTarget) string {
-	c := &types.Collection{Kind: types.CollLet, Pkg: r.Pkg, Name: r.Value, FieldPath: r.Path}
-	if r.Value == "" && r.Elem != nil {
-		c = &types.Collection{Kind: types.CollLet, Name: r.Elem.QName()}
-	}
-	return (&types.RefType{Target: c}).String()
-}
-
-// binQualified is pkg.name, or name without a package.
-func binQualified(pkg, name string) string {
-	if pkg == "" {
-		return name
-	}
-	return pkg + dot + name
-}
+// binTypeText is t's canonical text in a refusal's {typ} (ERRORS.md §1.3 `Type`): binwire's, the reference decoder's.
+func binTypeText(t ir.TypeRef) string { return binwire.TypeName(&t) }
 
 // binIntType is the {typ} of an integer of t's width and sign: Int, Int32, UInt8...
 func binIntType(t ir.TypeRef) string {

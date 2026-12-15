@@ -5,7 +5,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
-	"runtime"
 	"strconv"
 	"strings"
 	"testing"
@@ -212,38 +211,9 @@ func TestTranslatedFloatNeverFuses(t *testing.T) {
 	}
 }
 
-// v3Flags are the /proc/cpuinfo flags GOAMD64=v3 needs (lzcnt is abm; Linux lists no osxsave, and clears avx when the OS does not save its state).
-var v3Flags = []string{"avx", "avx2", "bmi1", "bmi2", "f16c", "fma", "abm", "movbe"}
-
-// hasV3 reports whether this machine runs GOAMD64=v3 code.
-func hasV3() bool {
-	if runtime.GOARCH != archAmd64 || runtime.GOOS != "linux" {
-		return false
-	}
-	info, err := os.ReadFile("/proc/cpuinfo")
-	if err != nil {
-		return false
-	}
-	have := map[string]bool{}
-	for _, line := range strings.Split(string(info), "\n") {
-		if name, list, found := strings.Cut(line, ":"); found && strings.TrimSpace(name) == "flags" {
-			for _, f := range strings.Fields(list) {
-				have[f] = true
-			}
-			break
-		}
-	}
-	for _, f := range v3Flags {
-		if !have[f] {
-			return false
-		}
-	}
-	return true
-}
-
 // CONFORMANCE.md §5 (CNF-03), DECISIONS 517 (D-FPCONTRACT): the fixture's generated conformance test passes when compiled for GOAMD64=v3, where Go fuses.
 func TestTranslatedFloatConformanceV3(t *testing.T) {
-	if !hasV3() {
+	if !cxx.V3Host() {
 		t.Skip("this CPU does not run GOAMD64=v3")
 	}
 	out, err := goTest(t, calcFiles(t, fmaPkg()), "GOAMD64=v3")

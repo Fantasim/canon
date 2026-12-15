@@ -164,6 +164,7 @@ func TestUnreadLets(t *testing.T) {
 	byValue := &ir.Let{T: walkInt, Name: "v", Value: wLocal("v"), Body: wLit(6)}
 	inBlock := &ir.LetStmt{Name: "k", Value: wLit(7)}
 	byBlock := &ir.Let{T: walkInt, Name: "k", Value: wLit(8), Body: wBlock(inBlock, wRet(wLocal("k")))}
+	byLoop := &ir.Let{T: walkInt, Name: "i", Value: wLit(10), Body: wBlock(&ir.ForRange{Var: "i", Lo: wLit(0), Hi: wLit(2), Body: wBlock(wRet(wLocal("i")))}, wRet(wLit(11)))}
 	stmt := &ir.LetStmt{Name: "v", Value: wLit(9)}
 	sum := func(xs ...ir.PExpr) ir.PExpr {
 		acc := xs[0]
@@ -172,7 +173,7 @@ func TestUnreadLets(t *testing.T) {
 		}
 		return acc
 	}
-	body := wBlock(stmt, wRet(sum(read, unread, shadowed, byValue, byBlock)))
+	body := wBlock(stmt, wRet(sum(read, unread, shadowed, byValue, byBlock, byLoop)))
 	got := ir.UnreadLets(body)
 	for _, tc := range []struct {
 		name string
@@ -185,13 +186,14 @@ func TestUnreadLets(t *testing.T) {
 		{"shadowed by an inner let", shadowed, true},
 		{"its own name read in its value only", byValue, true},
 		{"shadowed by a let of its block", byBlock, true},
+		{"shadowed by a loop variable of its block", byLoop, true},
 	} {
 		if got[tc.let] != tc.want {
 			t.Errorf("%s: unread %v, want %v", tc.name, got[tc.let], tc.want)
 		}
 	}
-	if n := len(got); n != 4 {
-		t.Errorf("UnreadLets has %d lets, want 4: %v", n, got)
+	if n := len(got); n != 5 {
+		t.Errorf("UnreadLets has %d lets, want 5: %v", n, got)
 	}
 	if stmts := ir.Unread(body); len(stmts) != 0 {
 		t.Errorf("Unread = %v, want none: the let statement is read by a Let's value, a Let is no statement", stmts)

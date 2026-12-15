@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/fantasim/canonlang/internal/cli"
+	"github.com/fantasim/canonlang/internal/testkit/golden"
 )
 
 // failedCount reads the failed count of canon test's summary line (CLI.md §3.5).
@@ -39,7 +40,7 @@ func testsMismatch(code int, out, want string) string {
 	return "exit " + strconv.Itoa(code) + "\n--- want\n" + want + "--- got\n" + got
 }
 
-// ADR-0023 §2, DECISIONS 398: `canon test <pkg>` prints exactly expected/tests.txt (§7.9).
+// ADR-0023 §2, DECISIONS 398: `canon test <pkg>` prints exactly expected/tests.txt (§7.9); `-update` writes the file from that output (owed 66).
 func TestExampleTests(t *testing.T) {
 	for _, pkg := range exampleExpected(t, testsFile) {
 		t.Run(pkg, func(t *testing.T) {
@@ -49,6 +50,12 @@ func TestExampleTests(t *testing.T) {
 				t.Fatal(err)
 			}
 			code, out := commandExample(t, "test", pkg)
+			if golden.Updating() { // owed 66: -update writes the file from canon test's own output, durations masked
+				want = []byte(durations.ReplaceAllString(out, "(…)"))
+				if err := os.WriteFile(path, want, 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
 			if msg := testsMismatch(code, out, string(want)); msg != "" {
 				t.Error(msg)
 			}

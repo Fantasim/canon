@@ -145,7 +145,7 @@ func (d *decoder) union(t *ir.TypeRef) (Node, error) {
 		return Node{}, err
 	}
 	if s, ok := wireText(t.Elem, base); ok && slices.Contains(t.Literals, s) && kept(vLiteral) {
-		return Node{}, refuseAt(vLiteral, int64(at), typeText(typeName(t)))
+		return Node{}, refuseAt(vLiteral, int64(at), typeText(TypeName(t)))
 	}
 	return Node{form: formUnion, kids: []Node{base}}, nil
 }
@@ -183,7 +183,7 @@ func (d *decoder) dependent(t *ir.TypeRef) (Node, error) {
 	u, at, err := d.cur.uvarint()
 	m := toInt64(u)
 	if err == nil && (m >= int64(len(dep.ByMember)) || dep.ByMember[m] < 0 || dep.ByMember[m] >= len(dep.Branches)) && kept(vArm) {
-		err = refuseAt(vArm, int64(at), u, typeText(typeName(t)))
+		err = refuseAt(vArm, int64(at), u, typeText(TypeName(t)))
 	}
 	d.noteItem(at, lsTag, m)
 	if err != nil {

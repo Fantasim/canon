@@ -141,7 +141,7 @@ func (d *decoder) ordinal(count int, variant string, t *ir.TypeRef) (int64, int,
 	u, at, err := d.cur.uvarint()
 	n := toInt64(u)
 	if err == nil && (u > math.MaxInt64 || n >= int64(count)) && kept(variant) {
-		err = refuseAt(variant, int64(at), u, typeText(typeName(t)))
+		err = refuseAt(variant, int64(at), u, typeText(TypeName(t)))
 	}
 	return n, at, err
 }
@@ -157,8 +157,8 @@ func (d *decoder) optional(t *ir.TypeRef) (Node, error) {
 	return some(v), err
 }
 
-// typeName is t's canonical type text in a refusal (ERRORS.md §1.3 `Type`): a basic name, a qualified declaration, a literal union over its base, a dependent type's static view `F(*)`.
-func typeName(t *ir.TypeRef) string {
+// TypeName is t's canonical type text in a refusal (ERRORS.md §1.3 `Type`): a basic name, a qualified declaration, a literal union over its base, a dependent type's static view `F(*)`.
+func TypeName(t *ir.TypeRef) string {
 	switch n := t.Named.(type) {
 	case *ir.Enum:
 		return qualified(n.Pkg, n.Name)
@@ -181,7 +181,7 @@ func typeName(t *ir.TypeRef) string {
 // unionName is a literal union's text: its base, its refinement, then each literal quoted (TYPES.md §13.2).
 func unionName(t *ir.TypeRef) string {
 	var b strings.Builder
-	b.WriteString(typeName(t.Elem))
+	b.WriteString(TypeName(t.Elem))
 	if r := ir.RangeText(t.Elem); r != "" {
 		b.WriteString(stepParen + r + stepParenEnd)
 	}

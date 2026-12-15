@@ -245,6 +245,14 @@ func TestDependentInternal(t *testing.T) {
 	}
 }
 
+// BINARY.md §4.2, owed 119: a member built by hand without its Enum is refused with ErrInternal, never a nil dereference; Canon-built IR always sets it.
+func TestEnumWithoutType(t *testing.T) {
+	kind := &ir.Enum{Pkg: "fix", Name: "Kind", Members: []*ir.EnumMember{{Name: "a"}}}
+	if _, err := encodeOne(ir.TypeRef{Kind: types.Enum, Named: kind}, &value.Member{}); !errors.Is(err, ErrInternal) {
+		t.Errorf("a member without its enum: %v, want ErrInternal", err)
+	}
+}
+
 // BINARY.md §9 (BIN-17, BIN-27): an identifier of 486 bytes ends at byte 512, where Marker reads it; a 26-byte prefix with L = 0 has no marker.
 func TestMarker(t *testing.T) {
 	id := "fix." + strings.Repeat("a", MaxSchemaBytes-len("fix.@00000000")) + "@00000000"

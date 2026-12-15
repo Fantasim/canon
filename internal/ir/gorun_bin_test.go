@@ -70,15 +70,14 @@ type goBinValue struct {
 	pl   *ir.GoNamePlan
 	held binwire.Held
 	file []byte
-	// lists is held with the owners' keyed lists (goBinHeld.owner).
+	// lists is held with the owners' keyed lists (goBinHeld).
 	lists binwire.Held
 }
 
-// goBinHeld is the keys of target, `<package>.<let>`, a reader of value holds beyond bindiff.HeldOf. owner says target is a keyed list of the package whose class refs it: the reader refuses a key it lacks `noEntry`, where binwire, given the keys, says `unknownValue` (CODEGEN.md §2.8, §5.9; DECISIONS 688). Only an owner's list is one: a ref whose chain ends in a held closed id is bindiff.HeldOf's, judged by binwire.Verdict itself (DECISIONS 689).
+// goBinHeld is the keys of target, `<package>.<let>`, a reader of value holds beyond bindiff.HeldOf. target is a keyed list of the package whose class refs it, and every goBinHeld is one: the reader refuses a key it lacks `noEntry`, where binwire, given the keys, says `unknownValue` (CODEGEN.md §2.8, §5.9; DECISIONS 688). Only an owner's list is one: a ref whose chain ends in a held closed id is bindiff.HeldOf's, judged by binwire.Verdict itself (DECISIONS 689).
 type goBinHeld struct {
 	value, target string
 	keys          map[string]bool
-	owner         bool
 }
 
 func (b goBinValue) name() string { return b.p.Name + "." + b.v.Name }
@@ -120,7 +119,7 @@ func (b goBinValue) holding(also []goBinHeld) goBinValue {
 		b.lists = binwire.Held{}
 	}
 	for _, h := range also {
-		if h.value == b.name() && h.owner {
+		if h.value == b.name() {
 			b.lists[h.target] = h.keys
 		}
 	}

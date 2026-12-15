@@ -66,3 +66,24 @@ func TestTestStaticTruncationCounts(t *testing.T) {
 		t.Errorf("kept %d, summary %+v: want 3 kept, 3 errors + 2 warnings, truncated %+v", len(res.Static.List), sum, want)
 	}
 }
+
+// API.md B5, F7 (DECISIONS 651; owed 20): through Project.Test with MaxFindings 3, package a's 5 phase-2 errors keep 3, count 5, and report one truncation of the 2 errors the cut dropped, which addErrors adds back from the bag's own summary.
+func TestTestStaticErrorsTruncationCounts(t *testing.T) {
+	fsys := roFS{
+		"law/project.canon": srcFile("project acme {\n  canon: \"0.2\"\n}\n"),
+		"law/a/a.canon":     srcFile("/// A.\npackage a\n\n/// A.\nlet a: Int = \"a\"\n\n/// B.\nlet b: Int = \"b\"\n\n/// C.\nlet c: Int = \"c\"\n\n/// D.\nlet d: Int = \"d\"\n\n/// E.\nlet e: Int = \"e\"\n"),
+	}
+	p, err := Open(fsys, "/law", Options{MaxFindings: 3})
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, err := p.Test(context.Background(), []string{"a"}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sum := res.Static.Summary
+	want := diag.Truncation{Package: "a", Errors: 2}
+	if len(res.Static.List) != 3 || sum.Errors != 5 || len(sum.Truncated) != 1 || sum.Truncated[0] != want {
+		t.Errorf("kept %d, summary %+v: want 3 kept, 5 errors, truncated %+v", len(res.Static.List), sum, want)
+	}
+}

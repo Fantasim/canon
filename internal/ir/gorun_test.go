@@ -72,7 +72,7 @@ func TestGoPairsUnionsRun(t *testing.T) {
 // TestGoForeignKeysRun is CODEGEN.md §2.8 (Refs) and DECISIONS 385 and 387 built and run: a types decoder of another package's class refuses a ref naming no entry of the owner's keyed list in every position, with the loader text `no entry <key>`; its binary data reader in every position too, a union's key included (`noEntry`, CODEGEN.md §5.9).
 func TestGoForeignKeysRun(t *testing.T) {
 	t.Parallel()
-	goRunBinCheck(t, goRunKeys, []string{goBinNoEntry}, goBinHeld{value: "dt.offer", target: "lib.shelves", keys: map[string]bool{"a": true, "b": true}, owner: true})
+	goRunBinCheck(t, goRunKeys, []string{goBinNoEntry}, goBinHeld{value: "dt.offer", target: "lib.shelves", keys: map[string]bool{"a": true, "b": true}})
 }
 
 // TestGoForeignRefUnionRun is DECISIONS 387 and 323 (CODEGEN.md §2.8) built and run: another package's record holding a union over a ref into its baked table is read by a package's own reader, a data reader checking a key that is no literal against the owner's id enum (`unknownValue`, BINARY.md §6.3), a types decoder reading it unchecked.

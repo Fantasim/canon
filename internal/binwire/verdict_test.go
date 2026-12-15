@@ -122,6 +122,11 @@ func (j judge) expect(name string, s sample, file []byte, mode binwire.Mode, wan
 	case r.Variant != want.variant || r.Offset != want.offset || r.Text(labelOf(s)) != want.text:
 		t.Errorf("%s (mode %d): %s at %d:\n got %s\nwant %s", name, mode, r.Variant, r.Offset, r.Text(labelOf(s)), want.text)
 	}
+	if r != nil { // the arguments are rendered by the registry too, so an argument of the wrong type is no zero value (owed 159)
+		if _, e := diag.E8154.AtVariant(r.Variant, append([]any{labelOf(s)}, r.Args...)...); e != nil {
+			t.Errorf("%s (mode %d): %s: %v", name, mode, r.Variant, e)
+		}
+	}
 	return dump
 }
 

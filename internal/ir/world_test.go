@@ -90,7 +90,16 @@ func (w *world) add(t *testing.T, name string, data []byte) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	w.files = append(w.files, syntax.Parse(src, syntax.FileSource, w.parse))
+	scratch := diag.NewBag(w.fs, "")
+	bag := w.parse // a file without a package declaration has no package's bag
+	if head := syntax.Parse(src, syntax.FileSource, scratch).Package; head != nil {
+		pkg := syntax.Qualified(head)
+		if w.bags[pkg] == nil {
+			w.bags[pkg] = diag.NewBag(w.fs, pkg)
+		}
+		bag = w.bags[pkg] // DECISIONS 214: check reads a file's syntax findings from its package's bag
+	}
+	w.files = append(w.files, syntax.Parse(src, syntax.FileSource, bag))
 }
 
 // examples adds every .canon file under the example directories dirs, in path order.

@@ -1,0 +1,31 @@
+CLI.md §3.5 (ADR-0028 §12.10; owed 30): an overflow into Float32 outside the expect, in a `let`
+the expect then compares, breaks the test at the let's own finding and prints no `expected:` or
+`got:` line, so no `-+.Inf` text.
+-- args --
+test
+-- project.canon --
+project probe {
+  canon: "0.2"
+}
+-- p/p.canon --
+package p
+
+local fn narrow(x: Float32) -> Float32 { return x }
+
+local fn twice(x: Float) -> Float32 { return narrow(x * 2.0) }
+
+local let big: Float = -1e38
+
+test "a let holding one" {
+  let o: Float32? = twice(big * 10.0)
+  expect o == 0.0
+}
+-- want --
+[exit 1]
+[stdout]
+FAIL  p/p.canon:9  a let holding one
+  p/p.canon:11  expect o == 0.0
+  p/p.canon:5  error[E3202]  -2e+39 overflows Float32
+
+0 passed, 1 failed (…)
+[stderr]

@@ -261,3 +261,21 @@ func covering(arms []*MatchArm, index int) *MatchArm {
 	}
 	return nil
 }
+
+// JoinedPresence is the optional Bool whose presence test b joins to its value, the condition of a match on it whose none shares an arm (CODEGEN.md §5.10; DECISIONS 653): `and` of Not(IsNone(v)) and Unwrap(v), `or` of IsNone(v) and Unwrap(v), one node v; false for any other b.
+func JoinedPresence(b *Binary) (PExpr, bool) {
+	tested := b.X
+	if b.Op == OpAnd {
+		not, isNot := tested.(*Unary)
+		if !isNot || not.Op != OpNot {
+			return nil, false
+		}
+		tested = not.X
+	}
+	none, isNone := tested.(*IsNone)
+	value, isValue := b.Y.(*Unwrap)
+	if (b.Op != OpAnd && b.Op != OpOr) || !isNone || !isValue || none.X != value.X {
+		return nil, false
+	}
+	return none.X, true
+}

@@ -163,7 +163,7 @@ func (h *hostile) keep(c Case) {
 	h.cases = append(h.cases, c)
 }
 
-// variant is the variant binwire.Verdict, in mode with the held set held, refuses b with first; "" when it accepts b.
+// variant is the variant binwire.Verdict, in mode with the held set held, refuses b with first; "" when it accepts b or fails with a Go error that is no refusal, which try and tie drop as they drop an accepted file.
 func (h *hostile) variant(b []byte, mode binwire.Mode, held binwire.Held) string {
 	_, err := binwire.Verdict(h.p, h.v, b, binwire.Reader{Label: h.v.Name + types.BinaryDataExt, Mode: mode, Held: held})
 	var r *binwire.RefusalError

@@ -294,7 +294,7 @@ func (e *encoder) duration(t *ir.TypeRef, v value.Value) error {
 func (e *encoder) enum(t *ir.TypeRef, v value.Value) error {
 	x, ok := v.(*value.Member)
 	en, isEnum := t.Named.(*ir.Enum)
-	if !ok || !isEnum || x.Index < 0 || x.Index >= len(en.Members) || x.Enum.Name != en.Name || x.Enum.Pkg != en.Pkg {
+	if !ok || !isEnum || x.Enum == nil || x.Index < 0 || x.Index >= len(en.Members) || x.Enum.Name != en.Name || x.Enum.Pkg != en.Pkg {
 		return mismatch(t, v)
 	}
 	e.uvarint(uint64(x.Index))
