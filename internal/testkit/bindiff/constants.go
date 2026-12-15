@@ -258,7 +258,7 @@ const unknownValue = "unknownValue"
 
 // The ties (TestFirstErrorOrder's pairs, BINARY.md §6), each `<first> <second>`, and the variants only a TypeScript reader gives (§6.3, §6.4), as ERRORS.md names E8154's variants.
 const (
-	tieText    = "length notData, notData length, headChecksum flags, schema kind, rowCount padding, section chunkEnd, absentBit utf8, keyField truncated, value intRange, keyRepeat byteLength, cells truncated, chunkLength padding"
+	tieText    = "length notData, notData length, headChecksum flags, schema kind, rowCount padding, section chunkEnd, absentBit utf8, bitSet neverPresent, absentBit neverPresent, keyField truncated, value intRange, keyRepeat byteLength, cells truncated, chunkLength padding"
 	tsOnlyText = "tsUnsafe headShort wholeFile notAttached"
 	pairSep    = ","
 	pairFields = 2

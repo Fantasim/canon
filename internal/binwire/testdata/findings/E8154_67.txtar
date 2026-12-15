@@ -1,0 +1,33 @@
+DECISIONS 690: neverPresent, a set presence bit of an optional Never stored result.
+-- project.canon --
+/// A record with a stored result of no value (DECISIONS 690).
+project fp {
+  canon: "0.2"
+}
+-- fp/fp.canon --
+/// A stored result of no value.
+package fp
+
+/// A record with a stored result of no value.
+record R {
+  /// A number.
+  a: Int
+  /// Never there.
+  export fn z(self) -> Never? { return none }
+}
+
+/// An R.
+let r: R = { a: 1 }
+
+emit bin { out: "bin/" }
+emit json { out: "json/" }
+-- value --
+fp.r
+-- file.hex --
+89434e420d0a1a0a010000000000000038000000010000000d0066702e524030
+66333965356364004000000071b07a8cbd12461f000000000200000001020000
+-- findings.txt --
+error[E8154]
+  r.cbin: byte 60: the presence bit of a Never? field or result is set; rebuild or re-fetch the file
+
+1 error, 0 warnings in 1 package (…)

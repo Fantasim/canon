@@ -1061,9 +1061,10 @@ func (r *BinReader) Bits(n int) []byte {
 
 // Area reads a record's bit area of bits bits, checked whole before any field (BINARY.md §6.3):
 // within the row (`truncated`), no bit past bits set (`bitSet`), then no absent Bool's value bit
-// set (`absentBit`), all at its first byte. pairs are each optional Bool slot's presence bit and
-// value bit, in pairs, from the plan.
-func (r *BinReader) Area(bits int, pairs []uint16) []byte {
+// set (`absentBit`), then no Never? field's presence bit set (`neverPresent`), all at its first
+// byte. pairs are each optional Bool slot's presence bit and value bit, in pairs, and never each
+// optional Never field's presence bit, from the plan.
+func (r *BinReader) Area(bits int, pairs []uint16, never ...uint16) []byte {
 	at := r.pos
 	area, ok := r.bitSet(bits)
 	if !ok {
@@ -1072,6 +1073,12 @@ func (r *BinReader) Area(bits int, pairs []uint16) []byte {
 	for k := 0; k+1 < len(pairs); k += 2 {
 		if !binBit(area, int(pairs[k])) && binBit(area, int(pairs[k+1])) {
 			r.set(binFail(r.f.label, int64(at), "{file}: byte {offset}: the value bit of an absent Bool is set; rebuild or re-fetch the file"))
+			return make([]byte, len(area))
+		}
+	}
+	for _, b := range never {
+		if binBit(area, int(b)) {
+			r.set(binFail(r.f.label, int64(at), "{file}: byte {offset}: the presence bit of a Never? field or result is set; rebuild or re-fetch the file"))
 			return make([]byte, len(area))
 		}
 	}

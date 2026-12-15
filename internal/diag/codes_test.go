@@ -616,6 +616,7 @@ var constructed = []*Builder{
 	E8154.AtFloat(sampleSpan, samplePath, sampleInt),
 	E8154.AtUtf8(sampleSpan, samplePath, sampleInt),
 	E8154.AtAbsentBit(sampleSpan, samplePath, sampleInt),
+	E8154.AtNeverPresent(sampleSpan, samplePath, sampleInt),
 	E8154.AtMember(sampleSpan, samplePath, sampleInt, sampleUInt, sampleType),
 	E8154.AtCase(sampleSpan, samplePath, sampleInt, sampleUInt, sampleType),
 	E8154.AtSelector(sampleSpan, samplePath, sampleInt, sampleUInt, sampleType),

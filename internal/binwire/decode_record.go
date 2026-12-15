@@ -97,7 +97,8 @@ type areaBits struct {
 }
 
 // bitArea is the record's bit area, checked whole at its first byte: within the row (`truncated`), no bit past it
-// (`bitSet`), no absent Bool's value bit (`absentBit`).
+// (`bitSet`), no absent Bool's value bit (`absentBit`), then no optional Never field's or stored result's
+// presence bit (`neverPresent`, DECISIONS 690).
 func (d *decoder) bitArea(plan *Plan) (areaBits, error) {
 	area, at, err := d.cur.bitSet(plan.Bits)
 	if err != nil {
@@ -106,6 +107,11 @@ func (d *decoder) bitArea(plan *Plan) (areaBits, error) {
 	for _, s := range plan.Slots {
 		if s.Presence >= 0 && s.Value >= 0 && !bitAt(area, s.Presence) && bitAt(area, s.Value) && kept(vAbsentBit) {
 			return areaBits{}, refuseAt(vAbsentBit, int64(at))
+		}
+	}
+	for _, s := range plan.Slots {
+		if s.never() && bitAt(area, s.Presence) && kept(vNeverPresent) {
+			return areaBits{}, refuseAt(vNeverPresent, int64(at))
 		}
 	}
 	if plan.Bits > 0 {

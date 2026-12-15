@@ -156,11 +156,19 @@ func binRun(t *testing.T, tc tsc.Toolchain, src string, cases *binCases, driver 
 	runTests(t, tc, out)
 }
 
-// binSelectable are the values of p a data-mode TypeScript emit can select (CODEGEN.md §2.2, E8015, E8013): tables, keyed lists and records, none carrying package functions.
+// binSelectable are the values of p a data-mode TypeScript emit can select (CODEGEN.md §2.2, E8015, E8013, E8012): tables, keyed lists and records, none carrying package functions or a stored Never? result.
 func binSelectable(p *ir.Package) []*ir.Value {
 	return slices.DeleteFunc(slices.Clone(p.Values), func(v *ir.Value) bool {
 		plain := v.Type.Kind == types.List && v.Type.KeyedBy == nil
-		return plain || v.Name == p.FnsValue && len(p.Fns) > 0 || v.Type.Kind != types.Table && v.Type.Kind != types.List && v.Type.Kind != types.Record
+		return plain || v.Name == p.FnsValue && len(p.Fns) > 0 || v.Type.Kind != types.Table && v.Type.Kind != types.List && v.Type.Kind != types.Record || neverResult(v)
+	})
+}
+
+// neverResult reports a record value with a stored Never? result, which no code emit holds (E8012): binwire's fixture nfn.r, read by binwire alone (DECISIONS 690).
+func neverResult(v *ir.Value) bool {
+	rec, ok := v.Type.Named.(*ir.Record)
+	return ok && slices.ContainsFunc(rec.Methods, func(fn *ir.ExportFn) bool {
+		return fn.Result.Kind == types.Optional && fn.Result.Elem != nil && fn.Result.Elem.Kind == types.Never
 	})
 }
 

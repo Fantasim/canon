@@ -380,5 +380,19 @@ record NoneFlags {
 /// Its argument present.
 let noneflags: NoneFlags = { o: ka, f: true, fs: [true] }
 
+/// An optional Never field, then an optional Bool and a string: the field's presence bit is the bit area's first
+/// (BINARY.md §4.5, §6.3; DECISIONS 690).
+record Nev {
+  /// Never there.
+  n: Never?
+  /// An optional Bool.
+  b: Bool?
+  /// A string after the bit area.
+  s: String
+}
+
+/// The Bool present.
+let nev: Nev = { b: true, s: "x" }
+
 emit json { out: "json/" }
 emit bin { out: "bin/" }

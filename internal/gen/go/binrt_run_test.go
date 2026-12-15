@@ -46,7 +46,7 @@ var binNightly = flag.Bool("gobinrt.nightly", false, "run TestBinReadFileLength:
 
 // driverValues are the values the driver holds a reader of, `<package>.<value>`.
 var driverValues = []string{
-	"rtv.mix", "rtv.node", "rtv.look", "rtv.items", "rtv.few", "rtv.shades", "rtv.steps", "rtv.tbl",
+	"rtv.mix", "rtv.node", "rtv.look", "rtv.nev", "rtv.items", "rtv.few", "rtv.shades", "rtv.steps", "rtv.tbl",
 	"rtv.ints", "rtv.blank", "rtv.many", "rtv.bare", "vec.cells", "coded.badges", "coded.unsorted", "coded.streams",
 }
 

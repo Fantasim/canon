@@ -1,6 +1,8 @@
 package binwire
 
 import (
+	"slices"
+
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
 )
@@ -46,6 +48,31 @@ func (p *Plan) add(s Slot, optional, isBool bool) {
 		s.Value, p.Bits = p.Bits, p.Bits+1
 	}
 	p.Slots = append(p.Slots, s)
+}
+
+// Reads reports a bit area some field or stored result reads a bit of: any bit but an optional Never field's or stored result's presence bit, which only the area's whole check reads (BINARY.md §4.5, §6.3; CODEGEN.md §4.4).
+func (p *Plan) Reads() bool {
+	return slices.ContainsFunc(p.Slots, func(s Slot) bool { return !s.never() && (s.Presence >= 0 || s.Value >= 0) })
+}
+
+// Never are the presence bits of the optional Never fields and stored results, in slot order: each is 0, a 1 refused at the bit area's first byte after absentBit (`neverPresent`, BINARY.md §4.5, §6.3; DECISIONS 690).
+func (p *Plan) Never() []int {
+	var out []int
+	for _, s := range p.Slots {
+		if s.never() {
+			out = append(out, s.Presence)
+		}
+	}
+	return out
+}
+
+// never reports the slot of an optional Never field or stored result, whose presence bit is always 0 (BINARY.md §4.5).
+func (s Slot) never() bool {
+	if s.Field != nil {
+		return s.Field.Optional && s.Field.Type.Kind == types.Never
+	}
+	opt, base := optionalOf(&s.Fn.Result)
+	return opt && base.Kind == types.Never
 }
 
 // storedFn reports an export fn whose results data stores: every one but the translated (WIRE.md §5.11).

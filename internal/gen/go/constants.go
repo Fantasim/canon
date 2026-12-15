@@ -432,7 +432,7 @@ const (
 	binSelectorKind, binArmKind                  = "BinSelector", "BinArm"
 	binLiteralFormat                             = "%s.Literal(%s, %s)\n"
 	binLiteralPickFormat                         = "%s = [...]string{%s}[%s-1]\n"
-	binAreaFormat, binBitFormat                  = "%s.Area(%d, %s)", "%s[%d]&(1<<%d) != 0"
+	binAreaFormat, binBitFormat                  = "%s.Area(%d, %s%s)", "%s[%d]&(1<<%d) != 0"
 	binDynBitFormat                              = "%[1]s[%[2]s>>3]&(1<<(%[2]s&7)) != 0"
 	binFuncOpenFormat, binBlockOpen              = "func %s(%s)%s {\n", "{\n"
 	binMakeFormat, binMakeCapFormat              = "%s := make([]%s, %s)\n", "%s := make([]%s, 0, %s)\n"

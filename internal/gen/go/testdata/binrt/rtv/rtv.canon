@@ -179,5 +179,18 @@ let tbl: table Cell = {
   c { n: 3 }
 }
 
+/// A field of no value, then an optional Bool and a String: n's presence bit is the bit area's first (DECISIONS 690).
+record Nev {
+  /// Never there.
+  n: Never?
+  /// A Bool, maybe.
+  b: Bool?
+  /// A String after the bit area.
+  s: String
+}
+
+/// The Bool present.
+let nev: Nev = { b: true, s: "x" }
+
 emit bin { out: "bin/" }
 emit json { out: "json/" }

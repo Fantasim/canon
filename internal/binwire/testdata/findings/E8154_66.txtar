@@ -1,0 +1,32 @@
+DECISIONS 690: neverPresent, a set presence bit of an optional Never field.
+-- project.canon --
+/// A record with a field of no value (DECISIONS 690).
+project nv {
+  canon: "0.2"
+}
+-- nv/nv.canon --
+/// A field of no value.
+package nv
+
+/// A field of no value before a number.
+record R {
+  /// Never there.
+  n: Never?
+  /// A number.
+  a: Int
+}
+
+/// An R.
+let r: R = { a: 1 }
+
+emit bin { out: "bin/" }
+-- value --
+nv.r
+-- file.hex --
+89434e420d0a1a0a010000000000000038000000010000000d006e762e524030
+33313135373031004000000071b07a8c1aed2c63000000000200000001020000
+-- findings.txt --
+error[E8154]
+  r.cbin: byte 60: the presence bit of a Never? field or result is set; rebuild or re-fetch the file
+
+1 error, 0 warnings in 1 package (…)

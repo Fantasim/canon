@@ -60,7 +60,7 @@ type binCase struct {
 // binCases are the directed cases over the values: BINARY.md §6.1's head, §6.2's chunks, §6.3's items.
 func binCases(t *testing.T, values map[string]binValue) []binCase {
 	t.Helper()
-	return slices.Concat(binHeadCases(values), binSectionCases(values), binKeyCases(t, values), binChunkCases(values), binItemCases(t, values), binCollectionCases(t, values), binListCases(t, values), binUnsortedCases(t, values))
+	return slices.Concat(binHeadCases(values), binSectionCases(values), binKeyCases(t, values), binChunkCases(values), binItemCases(t, values), binNeverCases(t, values), binCollectionCases(t, values), binListCases(t, values), binUnsortedCases(t, values))
 }
 
 func zigzag(n int64) []byte { return binary.AppendUvarint(nil, uint64(n<<1^n>>(widthBits-1))) }
@@ -279,6 +279,18 @@ func binItemCases(t *testing.T, values map[string]binValue) []binCase {
 		{"arm never", "rtv.mix", "arm", resealed(mix, replace(at("mix.p"), 2))},
 		{"arm past", "rtv.mix", "arm", resealed(mix, replace(at("mix.p"), 3))},
 		{"armMismatch", "rtv.mix", "armMismatch", resealed(mix, splice(at("mix.p"), 2, 1, 1, 'x'))},
+	}
+}
+
+// binNeverCases are BINARY.md §6.3's bit area, DECISIONS 690, on rtv.nev (n's presence bit 0, b's pair 1 and 2, 0x06 as built): a Never? field's presence bit set, after bitSet and absentBit, before any field.
+func binNeverCases(t *testing.T, values map[string]binValue) []binCase {
+	bv := values["rtv.nev"]
+	nev, area, s := bv.file, bv.itemAt(t, "nev: bit area of 3"), bv.itemAt(t, "nev.s")
+	return []binCase{
+		{"neverPresent", "rtv.nev", "neverPresent", resealed(nev, replace(area, 0x07))},
+		{"bitSet before neverPresent", "rtv.nev", "bitSet", resealed(nev, replace(area, 0x0f))},
+		{"absentBit before neverPresent", "rtv.nev", "absentBit", resealed(nev, replace(area, 0x05))},
+		{"neverPresent before a field's utf8", "rtv.nev", "neverPresent", resealed(nev, replace(area, 0x07), replace(s+1, badByte))},
 	}
 }
 

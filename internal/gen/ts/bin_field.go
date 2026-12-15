@@ -31,10 +31,10 @@ func (g *gen) binBody(c *binClass, fields []*ir.Field, fns []*ir.ExportFn, owner
 	plan := binwire.PlanOf(fields, fns)
 	if plan.Bits > 0 {
 		format := binAreaReadFormat
-		if binAreaRead(plan) {
+		if plan.Reads() {
 			format = binAreaFormat
 		}
-		c.stmts = append(c.stmts, fmt.Sprintf(format, plan.Bits, binAbsent(plan)))
+		c.stmts = append(c.stmts, fmt.Sprintf(format, plan.Bits, binAreaArgs(plan)))
 	}
 	slot := 0
 	for _, f := range fields {
@@ -55,27 +55,31 @@ func (g *gen) binBody(c *binClass, fields []*ir.Field, fns []*ir.ExportFn, owner
 	}
 }
 
-// binAreaRead reports a bit area some field or stored fn reads a bit of: every bit but an optional Never field's presence bit, which only the area's checks read (CODEGEN.md §4.4).
-func binAreaRead(plan *binwire.Plan) bool {
-	return slices.ContainsFunc(plan.Slots, func(s binwire.Slot) bool {
-		never := s.Field != nil && s.Field.Optional && s.Field.Type.Kind == types.Never
-		return !never && (s.Presence >= 0 || s.Value >= 0)
-	})
-}
-
-// binAbsent is the bit area's presence and value bit pairs of its optional Bools, which absentBit judges: `, [p, v, …]`, or nothing.
-func binAbsent(plan *binwire.Plan) string {
-	var pairs []string
+// binAreaArgs are binBitArea's last arguments: the bit area's presence and value bit pairs of its optional Bools, which absentBit judges, then the presence bits of its optional Never fields, which neverPresent judges after them (BINARY.md §6.3; DECISIONS 690): `, [p, v, …]`, `, [p, v, …], [n, …]`, `, undefined, [n, …]`, or nothing.
+func binAreaArgs(plan *binwire.Plan) string {
+	var pairs, never []string
 	for _, s := range plan.Slots {
 		if s.Presence >= 0 && s.Value >= 0 {
 			pairs = append(pairs, strconv.Itoa(s.Presence), strconv.Itoa(s.Value))
 		}
 	}
-	if len(pairs) == 0 {
-		return ""
+	for _, b := range plan.Never() {
+		never = append(never, strconv.Itoa(b))
 	}
-	return listSep + lbracket + joinArgs(pairs) + rbracket
+	out := ""
+	if len(pairs) > 0 {
+		out = binBitList(pairs)
+	} else if len(never) > 0 {
+		out = listSep + tsUndefined
+	}
+	if len(never) > 0 {
+		out += binBitList(never)
+	}
+	return out
 }
+
+// binBitList is one array argument of bit indices: `, [a, b, …]`.
+func binBitList(bits []string) string { return listSep + lbracket + joinArgs(bits) + rbracket }
 
 // binField reads one non-input field: a Bool from the bit area, an `enc=bits` list as its mask, else its value one level down; an optional one only when its presence bit is set (BINARY.md §4.3, §4.5).
 func (g *gen) binField(c *binClass, f *ir.Field, sl binwire.Slot, owner string) {

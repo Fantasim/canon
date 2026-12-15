@@ -20,6 +20,7 @@ var readers = map[string]reader{
 	"rtv.mix":    {want: rt.BinExpect{Kind: rt.BinValue}, row: func(r *rt.BinReader, _ int) { readMix(r) }},
 	"rtv.node":   {want: rt.BinExpect{Kind: rt.BinValue}, row: func(r *rt.BinReader, _ int) { readNode(r) }},
 	"rtv.look":   {want: rt.BinExpect{Kind: rt.BinValue}, row: func(r *rt.BinReader, _ int) { readLook(r) }},
+	"rtv.nev":    {want: rt.BinExpect{Kind: rt.BinValue}, row: func(r *rt.BinReader, _ int) { readNev(r) }},
 	"rtv.items":  {want: rt.BinExpect{Kind: rt.BinKeyed, Key: rt.BinKeyString}, row: readItemRow},
 	"rtv.few":    {want: rt.BinExpect{Kind: rt.BinKeyed, Key: rt.BinKeyString, CountMax: 2, Site: "few", Bound: "..=2"}, row: readItemRow, count: true},
 	"rtv.ints":   {want: rt.BinExpect{Kind: rt.BinList, CountMin: 1, CountMax: 3, Site: "ints", Bound: "1..=3"}, row: readIntRow, count: true},
@@ -185,6 +186,12 @@ func readNode(r *rt.BinReader) {
 	if area := r.Area(1, nil); bit(area, 0) {
 		in(r, func() { readNode(r) })
 	}
+}
+
+// readNev is a Nev: its bit area (n's presence bit 0, refused set after b's pair 1 and 2), then s.
+func readNev(r *rt.BinReader) {
+	r.Area(3, []uint16{1, 2}, 0)
+	in(r, func() { _ = r.String() })
 }
 
 // readLook is a Look: k, then the lookup w over a ref domain, one level down: its key count and

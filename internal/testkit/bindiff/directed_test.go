@@ -32,6 +32,7 @@ var directedFiles = []directedFile{
 	{"vec.scalars", "varintLong.tenth"}, {"vec.scalars", "varintPadded.padded"}, {"fix.probe", "intRange.v256"},
 	{"coded.rewards", "intRange.int32Past"}, {"fix.slots", "boolByte.set"}, {"vec.scalars", "float.nan"},
 	{"vec.scalars", "float.negZero"}, {"vec.scalars", "utf8.set"}, {"vec.opts", "absentBit.flipArea"},
+	{"fix.nev", "neverPresent.flipArea"},
 	{"vec.scalars", "member.set"}, {"vec.drop", "case.set"}, {"vec.misc", "selector.set"}, {"fix.task", "arm.set"},
 	{"fix.tag", "literal.literal"}, {"vec.opts", "bitsMask.set"}, {"fix.probe", "count.count16M"},
 	{"fix.carrier", "cells.cells8193.fns"}, {"fix.probe", "keyRepeat.copyKey"}, {"fix.probe", "keyRepeat.copyElem"},

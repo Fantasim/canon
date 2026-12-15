@@ -98,7 +98,7 @@ func floatOps(s slot) []candidate {
 	return out
 }
 
-// flipOps flip each bit of a bit area's (flipArea) or bit set's (flipSet) first bytes: a bit past its n, a value bit of an absent Bool, a presence bit (BINARY.md §6.3 `bitSet`, `absentBit`).
+// flipOps flip each bit of a bit area's (flipArea) or bit set's (flipSet) first bytes: a bit past its n, a value bit of an absent Bool, a presence bit, a Never? field's among them (BINARY.md §6.3 `bitSet`, `absentBit`, `neverPresent`; DECISIONS 690).
 func flipOps(s slot) []candidate {
 	if !strings.Contains(s.it.what, bitWord) {
 		return nil

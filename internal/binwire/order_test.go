@@ -55,6 +55,10 @@ var firstErrorCases = []refusalCase{
 		variant: "section", then: "chunkEnd", offset: 0x30},
 	{name: "absent bit and a later bad string: absentBit", sample: "vec.opts", mutate: editRow(then(at(0, 0x0d), at(2, 0xc0))),
 		variant: "absentBit", then: "utf8", offset: 0x44},
+	{name: "a bit past the area and a Never? presence bit: bitSet", sample: "fix.nev", mutate: editRow(at(0, 0x0f)),
+		variant: "bitSet", then: "neverPresent", offset: 0x44},
+	{name: "an absent Bool's value bit and a Never? presence bit: absentBit", sample: "fix.nev",
+		mutate: editRow(at(0, 0x05)), variant: "absentBit", then: "neverPresent", offset: 0x44},
 	{name: "key field row 0 and truncated row 1: keyField", sample: "fix.awards", mutate: then(setByte(0x63, 0x82), setByte(0x60, 1)),
 		variant: "keyField", then: "truncated", offset: 0x60},
 	{name: "a refinement and a later range: value", sample: "fix.probe", mutate: editRow(then(spliced(6, 1, 0x80, 2), at(0, 0))),
@@ -67,9 +71,15 @@ var firstErrorCases = []refusalCase{
 		variant: "chunkLength", then: "padding", offset: 104},
 }
 
-// BINARY.md §6 (BIN-24): of two faults, the one §6's total order meets first is the refusal.
+// BINARY.md §6 (BIN-24), DECISIONS 690 (truncated, bitSet, absentBit, neverPresent, before any field): of two faults, the one §6's total order meets first is the refusal.
 func TestFirstErrorOrder(t *testing.T) {
 	runCases(t, samples(t), firstErrorCases)
+}
+
+// DECISIONS 690, BINARY.md §6.3: a set Never? presence bit beside a later bad string is the refusal, at the bit area's first byte, before any field (no pair of TestFirstErrorOrder: without its check the decoder reads a value Never has not, ErrNoForm, so no file ties it).
+func TestNeverPresentBeforeFields(t *testing.T) {
+	runCases(t, samples(t), []refusalCase{{name: "a Never? presence bit and a later bad string", sample: "fix.nev",
+		mutate: editRow(then(at(0, 0x07), at(2, 0xc0))), variant: "neverPresent", offset: 0x44}})
 }
 
 // BINARY.md §3 (BIN-02), §6.3 (BIN-24), §8 item 6 (BIN-26): a tenth byte 0x81 with the row's end right after, 0x02 (past 2^64 − 1) or 0x00 (a tenth byte other than 01, before varintPadded) is varintLong; a tenth byte 01 is read.
@@ -153,7 +163,7 @@ func cells48(b []byte) []byte {
 	return reseal(b)
 }
 
-// BINARY.md §8 r17 (BIN-26; ADR-0028 finding B-13): every accepted seed re-encodes, its tags from its Doc, to its bytes, fix.deep's nested dependent maps included (TYPES.md §11.5, DECISIONS 682); a String literal-union base equal to a literal is refused.
+// BINARY.md §8 r18 (BIN-26; ADR-0028 finding B-13): every accepted seed re-encodes, its tags from its Doc, to its bytes, fix.deep's nested dependent maps included (TYPES.md §11.5, DECISIONS 682); a String literal-union base equal to a literal is refused.
 func TestCanonicalReencode(t *testing.T) {
 	all := samples(t)
 	for _, name := range sortedNames(all) {
@@ -188,7 +198,7 @@ func TestDepTag(t *testing.T) {
 	}
 }
 
-// BINARY.md §4.9, §5.5, §8 items 9, 12-15 (BIN-10, BIN-20, BIN-26): coded tables' refusals on Vectors 8 and 10.
+// BINARY.md §4.9, §5.5, §8 items 10, 13-16 (BIN-10, BIN-20, BIN-26): coded tables' refusals on Vectors 8 and 10.
 func TestCodedRefusals(t *testing.T) {
 	names := []string{"a ref code 4", "key column 1, 2, 2, 7", "order 1, 0, 2, 3", "row 3's code field 6",
 		"R = 3 without champion", "a key-column code 7 written 5", "a coded ref's code past Int32"}
@@ -243,7 +253,7 @@ func TestNegativeZero(t *testing.T) {
 		mutate: editRow(spliced(15, 8, 0, 0, 0, 0, 0, 0, 0, 0x80)), variant: "float", offset: 0x53}})
 }
 
-// BINARY.md §4.12, §8 item 18 (BIN-13, BIN-26): an integer domain whose lo or count differs is domain (a lo outside Int(0..=3) too, never intRange); Vector 7's ref domain in entry order is domainOrder; one without stale is domain.
+// BINARY.md §4.12, §8 item 19 (BIN-13, BIN-26): an integer domain whose lo or count differs is domain (a lo outside Int(0..=3) too, never intRange); Vector 7's ref domain in entry order is domainOrder; one without stale is domain.
 func TestIntDomain(t *testing.T) {
 	runCases(t, samples(t), []refusalCase{
 		refusalNamed(t, "an integer domain lo 1"),

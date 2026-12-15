@@ -2654,6 +2654,7 @@ var Registry = []Def{
 			{Name: "float", Args: []Arg{{Name: "file", Type: ArgTypePath}, {Name: "offset", Type: ArgTypeInt}}, Template: "{file}: byte {offset}: a float is NaN, infinite or negative zero; rebuild or re-fetch the file"},
 			{Name: "utf8", Args: []Arg{{Name: "file", Type: ArgTypePath}, {Name: "offset", Type: ArgTypeInt}}, Template: "{file}: byte {offset}: a string is not UTF-8; rebuild or re-fetch the file"},
 			{Name: "absentBit", Args: []Arg{{Name: "file", Type: ArgTypePath}, {Name: "offset", Type: ArgTypeInt}}, Template: "{file}: byte {offset}: the value bit of an absent Bool is set; rebuild or re-fetch the file"},
+			{Name: "neverPresent", Args: []Arg{{Name: "file", Type: ArgTypePath}, {Name: "offset", Type: ArgTypeInt}}, Template: "{file}: byte {offset}: the presence bit of a Never? field or result is set; rebuild or re-fetch the file"},
 			{Name: "member", Args: []Arg{{Name: "file", Type: ArgTypePath}, {Name: "offset", Type: ArgTypeInt}, {Name: "got", Type: ArgTypeUInt}, {Name: "typ", Type: ArgTypeType}}, Template: "{file}: byte {offset}: ordinal {got} names no member of {typ}; rebuild or re-fetch the file"},
 			{Name: "case", Args: []Arg{{Name: "file", Type: ArgTypePath}, {Name: "offset", Type: ArgTypeInt}, {Name: "got", Type: ArgTypeUInt}, {Name: "typ", Type: ArgTypeType}}, Template: "{file}: byte {offset}: ordinal {got} names no case of {typ}; rebuild or re-fetch the file"},
 			{Name: "selector", Args: []Arg{{Name: "file", Type: ArgTypePath}, {Name: "offset", Type: ArgTypeInt}, {Name: "got", Type: ArgTypeUInt}, {Name: "typ", Type: ArgTypeType}}, Template: "{file}: byte {offset}: selector {got} names no literal of {typ}; rebuild or re-fetch the file"},
@@ -8463,144 +8464,149 @@ func (codeE8154) AtAbsentBit(span source.Span, file string, offset int64) *Build
 	return newBuilder(&Registry[297], 37, span, file, offset)
 }
 
+// AtNeverPresent reports: {file}: byte {offset}: the presence bit of a Never? field or result is set; rebuild or re-fetch the file
+func (codeE8154) AtNeverPresent(span source.Span, file string, offset int64) *Builder {
+	return newBuilder(&Registry[297], 38, span, file, offset)
+}
+
 // AtMember reports: {file}: byte {offset}: ordinal {got} names no member of {typ}; rebuild or re-fetch the file
 func (codeE8154) AtMember(span source.Span, file string, offset int64, got uint64, typ TypeArg) *Builder {
-	return newBuilder(&Registry[297], 38, span, file, offset, got, typ)
+	return newBuilder(&Registry[297], 39, span, file, offset, got, typ)
 }
 
 // AtCase reports: {file}: byte {offset}: ordinal {got} names no case of {typ}; rebuild or re-fetch the file
 func (codeE8154) AtCase(span source.Span, file string, offset int64, got uint64, typ TypeArg) *Builder {
-	return newBuilder(&Registry[297], 39, span, file, offset, got, typ)
+	return newBuilder(&Registry[297], 40, span, file, offset, got, typ)
 }
 
 // AtSelector reports: {file}: byte {offset}: selector {got} names no literal of {typ}; rebuild or re-fetch the file
 func (codeE8154) AtSelector(span source.Span, file string, offset int64, got uint64, typ TypeArg) *Builder {
-	return newBuilder(&Registry[297], 40, span, file, offset, got, typ)
+	return newBuilder(&Registry[297], 41, span, file, offset, got, typ)
 }
 
 // AtArm reports: {file}: byte {offset}: ordinal {got} names no arm of {typ} that holds a value; rebuild or re-fetch the file
 func (codeE8154) AtArm(span source.Span, file string, offset int64, got uint64, typ TypeArg) *Builder {
-	return newBuilder(&Registry[297], 41, span, file, offset, got, typ)
+	return newBuilder(&Registry[297], 42, span, file, offset, got, typ)
 }
 
 // AtLiteral reports: {file}: byte {offset}: a {typ} value equal to one of its literals is written as its base; rebuild or re-fetch the file
 func (codeE8154) AtLiteral(span source.Span, file string, offset int64, typ TypeArg) *Builder {
-	return newBuilder(&Registry[297], 42, span, file, offset, typ)
+	return newBuilder(&Registry[297], 43, span, file, offset, typ)
 }
 
 // AtBitsMask reports: {file}: byte {offset}: a bits mask holds a bit no member's code holds, or is past 2^63 - 1; rebuild or re-fetch the file
 func (codeE8154) AtBitsMask(span source.Span, file string, offset int64) *Builder {
-	return newBuilder(&Registry[297], 43, span, file, offset)
+	return newBuilder(&Registry[297], 44, span, file, offset)
 }
 
 // AtCount reports: {file}: byte {offset}: a count past 16777215 or the bytes left in its row; rebuild or re-fetch the file
 func (codeE8154) AtCount(span source.Span, file string, offset int64) *Builder {
-	return newBuilder(&Registry[297], 44, span, file, offset)
+	return newBuilder(&Registry[297], 45, span, file, offset)
 }
 
 // AtCells reports: {file}: byte {offset}: a lookup of more than 8192 cells; rebuild or re-fetch the file
 func (codeE8154) AtCells(span source.Span, file string, offset int64) *Builder {
-	return newBuilder(&Registry[297], 45, span, file, offset)
+	return newBuilder(&Registry[297], 46, span, file, offset)
 }
 
 // AtKeyRepeat reports: {file}: byte {offset}: a key repeats in its map, table or keyed list; rebuild or re-fetch the file
 func (codeE8154) AtKeyRepeat(span source.Span, file string, offset int64) *Builder {
-	return newBuilder(&Registry[297], 46, span, file, offset)
+	return newBuilder(&Registry[297], 47, span, file, offset)
 }
 
 // AtDepth reports: {file}: byte {offset}: data nests deeper than 512 levels; rebuild or re-fetch the file
 func (codeE8154) AtDepth(span source.Span, file string, offset int64) *Builder {
-	return newBuilder(&Registry[297], 47, span, file, offset)
+	return newBuilder(&Registry[297], 48, span, file, offset)
 }
 
 // AtRowLength reports: {file}: byte {offset}: row {row} holds bytes after its value; rebuild or re-fetch the file
 func (codeE8154) AtRowLength(span source.Span, file string, offset int64, row int64) *Builder {
-	return newBuilder(&Registry[297], 48, span, file, offset, row)
+	return newBuilder(&Registry[297], 49, span, file, offset, row)
 }
 
 // AtKeyField reports: {file}: byte {offset}: the key field of row {row} differs from its key in the head; rebuild or re-fetch the file
 func (codeE8154) AtKeyField(span source.Span, file string, offset int64, row int64) *Builder {
-	return newBuilder(&Registry[297], 49, span, file, offset, row)
+	return newBuilder(&Registry[297], 50, span, file, offset, row)
 }
 
 // AtCodeField reports: {file}: byte {offset}: the code field of row {row} differs from its code in the head; rebuild or re-fetch the file
 func (codeE8154) AtCodeField(span source.Span, file string, offset int64, row int64) *Builder {
-	return newBuilder(&Registry[297], 50, span, file, offset, row)
+	return newBuilder(&Registry[297], 51, span, file, offset, row)
 }
 
 // AtArmMismatch reports: {file}: byte {offset}: {site}: the arm differs from its discriminant {want}; rebuild or re-fetch the file
 func (codeE8154) AtArmMismatch(span source.Span, file string, offset int64, site string, want string) *Builder {
-	return newBuilder(&Registry[297], 51, span, file, offset, site, want)
+	return newBuilder(&Registry[297], 52, span, file, offset, site, want)
 }
 
 // AtNoneArg reports: {file}: byte {offset}: {site}: a value whose type is Never, as an argument of it reads none; rebuild or re-fetch the file
 func (codeE8154) AtNoneArg(span source.Span, file string, offset int64, site string) *Builder {
-	return newBuilder(&Registry[297], 52, span, file, offset, site)
+	return newBuilder(&Registry[297], 53, span, file, offset, site)
 }
 
 // AtUnknownValue reports: {file}: byte {offset}: {site}: unknown value {key}; rebuild the data or regenerate the reader
 func (codeE8154) AtUnknownValue(span source.Span, file string, offset int64, site string, key string) *Builder {
-	return newBuilder(&Registry[297], 53, span, file, offset, site, key)
+	return newBuilder(&Registry[297], 54, span, file, offset, site, key)
 }
 
 // AtNoEntry reports: {file}: byte {offset}: {site}: no entry {key}; rebuild the data
 func (codeE8154) AtNoEntry(span source.Span, file string, offset int64, site string, key string) *Builder {
-	return newBuilder(&Registry[297], 54, span, file, offset, site, key)
+	return newBuilder(&Registry[297], 55, span, file, offset, site, key)
 }
 
 // AtDomain reports: {file}: byte {offset}: {site}: the lookup's domain differs from this reader's; rebuild the data or regenerate the reader
 func (codeE8154) AtDomain(span source.Span, file string, offset int64, site string) *Builder {
-	return newBuilder(&Registry[297], 55, span, file, offset, site)
+	return newBuilder(&Registry[297], 56, span, file, offset, site)
 }
 
 // AtDomainOrder reports: {file}: byte {offset}: {site}: the lookup's keys do not increase; rebuild or re-fetch the file
 func (codeE8154) AtDomainOrder(span source.Span, file string, offset int64, site string) *Builder {
-	return newBuilder(&Registry[297], 56, span, file, offset, site)
+	return newBuilder(&Registry[297], 57, span, file, offset, site)
 }
 
 // AtValue reports: {file}: byte {offset}: {site}: expected a value in {bound}; rebuild the data
 func (codeE8154) AtValue(span source.Span, file string, offset int64, site string, bound string) *Builder {
-	return newBuilder(&Registry[297], 57, span, file, offset, site, bound)
+	return newBuilder(&Registry[297], 58, span, file, offset, site, bound)
 }
 
 // AtByteLength reports: {file}: byte {offset}: {site}: expected a byte length in {bound}; rebuild the data
 func (codeE8154) AtByteLength(span source.Span, file string, offset int64, site string, bound string) *Builder {
-	return newBuilder(&Registry[297], 58, span, file, offset, site, bound)
+	return newBuilder(&Registry[297], 59, span, file, offset, site, bound)
 }
 
 // AtElementCount reports: {file}: byte {offset}: {site}: expected an element count in {bound}; rebuild the data
 func (codeE8154) AtElementCount(span source.Span, file string, offset int64, site string, bound string) *Builder {
-	return newBuilder(&Registry[297], 59, span, file, offset, site, bound)
+	return newBuilder(&Registry[297], 60, span, file, offset, site, bound)
 }
 
 // AtTsUnsafe reports: {file}: byte {offset}: {site}: integer outside the TypeScript safe range; narrow its range to ±(2^53 - 1) or mark it @ts(bigint), then rebuild the data and the reader
 func (codeE8154) AtTsUnsafe(span source.Span, file string, offset int64, site string) *Builder {
-	return newBuilder(&Registry[297], 60, span, file, offset, site)
+	return newBuilder(&Registry[297], 61, span, file, offset, site)
 }
 
 // AtNotAttached reports: {file}: chunk {chunk} (bytes {start} to {end}) is not attached: fetch those bytes and attach({chunk}, bytes) them, or await load(fetchRange) first
 func (codeE8154) AtNotAttached(span source.Span, file string, chunk int64, start int64, end int64) *Builder {
-	return newBuilder(&Registry[297], 61, span, file, chunk, start, end)
+	return newBuilder(&Registry[297], 62, span, file, chunk, start, end)
 }
 
 // AtAttachLength reports: {file}: chunk {chunk} is {size} bytes, and attach was given {got}: give it exactly rangeOf({chunk}) of the file, uncompressed
 func (codeE8154) AtAttachLength(span source.Span, file string, chunk int64, size int64, got int64) *Builder {
-	return newBuilder(&Registry[297], 62, span, file, chunk, size, got)
+	return newBuilder(&Registry[297], 63, span, file, chunk, size, got)
 }
 
 // AtHeadShort reports: {file}: the head is {size} bytes, and open was given {got}: give it at least canonHeadSize(bytes) bytes from the start of the file
 func (codeE8154) AtHeadShort(span source.Span, file string, size int64, got int64) *Builder {
-	return newBuilder(&Registry[297], 63, span, file, size, got)
+	return newBuilder(&Registry[297], 64, span, file, size, got)
 }
 
 // AtWholeFile reports: {file}: open reads a value from its whole file, {size} bytes, and was given {got}: give it the whole file
 func (codeE8154) AtWholeFile(span source.Span, file string, size int64, got int64) *Builder {
-	return newBuilder(&Registry[297], 64, span, file, size, got)
+	return newBuilder(&Registry[297], 65, span, file, size, got)
 }
 
 // AtFetchLength reports: {file}: fetchRange({start}, {end}) gave {got} bytes: serve the file with Range requests and no content coding, or split it at deploy
 func (codeE8154) AtFetchLength(span source.Span, file string, start int64, end int64, got int64) *Builder {
-	return newBuilder(&Registry[297], 65, span, file, start, end, got)
+	return newBuilder(&Registry[297], 66, span, file, start, end, got)
 }
 
 // TextNotData renders: {file}: not a Canon binary data file; give the reader a file canon build writes for emit bin
@@ -8793,144 +8799,149 @@ func (codeE8154) TextAbsentBit(file string, offset int64) string {
 	return renderText(&Registry[297], 37, file, offset)
 }
 
+// TextNeverPresent renders: {file}: byte {offset}: the presence bit of a Never? field or result is set; rebuild or re-fetch the file
+func (codeE8154) TextNeverPresent(file string, offset int64) string {
+	return renderText(&Registry[297], 38, file, offset)
+}
+
 // TextMember renders: {file}: byte {offset}: ordinal {got} names no member of {typ}; rebuild or re-fetch the file
 func (codeE8154) TextMember(file string, offset int64, got uint64, typ TypeArg) string {
-	return renderText(&Registry[297], 38, file, offset, got, typ)
+	return renderText(&Registry[297], 39, file, offset, got, typ)
 }
 
 // TextCase renders: {file}: byte {offset}: ordinal {got} names no case of {typ}; rebuild or re-fetch the file
 func (codeE8154) TextCase(file string, offset int64, got uint64, typ TypeArg) string {
-	return renderText(&Registry[297], 39, file, offset, got, typ)
+	return renderText(&Registry[297], 40, file, offset, got, typ)
 }
 
 // TextSelector renders: {file}: byte {offset}: selector {got} names no literal of {typ}; rebuild or re-fetch the file
 func (codeE8154) TextSelector(file string, offset int64, got uint64, typ TypeArg) string {
-	return renderText(&Registry[297], 40, file, offset, got, typ)
+	return renderText(&Registry[297], 41, file, offset, got, typ)
 }
 
 // TextArm renders: {file}: byte {offset}: ordinal {got} names no arm of {typ} that holds a value; rebuild or re-fetch the file
 func (codeE8154) TextArm(file string, offset int64, got uint64, typ TypeArg) string {
-	return renderText(&Registry[297], 41, file, offset, got, typ)
+	return renderText(&Registry[297], 42, file, offset, got, typ)
 }
 
 // TextLiteral renders: {file}: byte {offset}: a {typ} value equal to one of its literals is written as its base; rebuild or re-fetch the file
 func (codeE8154) TextLiteral(file string, offset int64, typ TypeArg) string {
-	return renderText(&Registry[297], 42, file, offset, typ)
+	return renderText(&Registry[297], 43, file, offset, typ)
 }
 
 // TextBitsMask renders: {file}: byte {offset}: a bits mask holds a bit no member's code holds, or is past 2^63 - 1; rebuild or re-fetch the file
 func (codeE8154) TextBitsMask(file string, offset int64) string {
-	return renderText(&Registry[297], 43, file, offset)
+	return renderText(&Registry[297], 44, file, offset)
 }
 
 // TextCount renders: {file}: byte {offset}: a count past 16777215 or the bytes left in its row; rebuild or re-fetch the file
 func (codeE8154) TextCount(file string, offset int64) string {
-	return renderText(&Registry[297], 44, file, offset)
+	return renderText(&Registry[297], 45, file, offset)
 }
 
 // TextCells renders: {file}: byte {offset}: a lookup of more than 8192 cells; rebuild or re-fetch the file
 func (codeE8154) TextCells(file string, offset int64) string {
-	return renderText(&Registry[297], 45, file, offset)
+	return renderText(&Registry[297], 46, file, offset)
 }
 
 // TextKeyRepeat renders: {file}: byte {offset}: a key repeats in its map, table or keyed list; rebuild or re-fetch the file
 func (codeE8154) TextKeyRepeat(file string, offset int64) string {
-	return renderText(&Registry[297], 46, file, offset)
+	return renderText(&Registry[297], 47, file, offset)
 }
 
 // TextDepth renders: {file}: byte {offset}: data nests deeper than 512 levels; rebuild or re-fetch the file
 func (codeE8154) TextDepth(file string, offset int64) string {
-	return renderText(&Registry[297], 47, file, offset)
+	return renderText(&Registry[297], 48, file, offset)
 }
 
 // TextRowLength renders: {file}: byte {offset}: row {row} holds bytes after its value; rebuild or re-fetch the file
 func (codeE8154) TextRowLength(file string, offset int64, row int64) string {
-	return renderText(&Registry[297], 48, file, offset, row)
+	return renderText(&Registry[297], 49, file, offset, row)
 }
 
 // TextKeyField renders: {file}: byte {offset}: the key field of row {row} differs from its key in the head; rebuild or re-fetch the file
 func (codeE8154) TextKeyField(file string, offset int64, row int64) string {
-	return renderText(&Registry[297], 49, file, offset, row)
+	return renderText(&Registry[297], 50, file, offset, row)
 }
 
 // TextCodeField renders: {file}: byte {offset}: the code field of row {row} differs from its code in the head; rebuild or re-fetch the file
 func (codeE8154) TextCodeField(file string, offset int64, row int64) string {
-	return renderText(&Registry[297], 50, file, offset, row)
+	return renderText(&Registry[297], 51, file, offset, row)
 }
 
 // TextArmMismatch renders: {file}: byte {offset}: {site}: the arm differs from its discriminant {want}; rebuild or re-fetch the file
 func (codeE8154) TextArmMismatch(file string, offset int64, site string, want string) string {
-	return renderText(&Registry[297], 51, file, offset, site, want)
+	return renderText(&Registry[297], 52, file, offset, site, want)
 }
 
 // TextNoneArg renders: {file}: byte {offset}: {site}: a value whose type is Never, as an argument of it reads none; rebuild or re-fetch the file
 func (codeE8154) TextNoneArg(file string, offset int64, site string) string {
-	return renderText(&Registry[297], 52, file, offset, site)
+	return renderText(&Registry[297], 53, file, offset, site)
 }
 
 // TextUnknownValue renders: {file}: byte {offset}: {site}: unknown value {key}; rebuild the data or regenerate the reader
 func (codeE8154) TextUnknownValue(file string, offset int64, site string, key string) string {
-	return renderText(&Registry[297], 53, file, offset, site, key)
+	return renderText(&Registry[297], 54, file, offset, site, key)
 }
 
 // TextNoEntry renders: {file}: byte {offset}: {site}: no entry {key}; rebuild the data
 func (codeE8154) TextNoEntry(file string, offset int64, site string, key string) string {
-	return renderText(&Registry[297], 54, file, offset, site, key)
+	return renderText(&Registry[297], 55, file, offset, site, key)
 }
 
 // TextDomain renders: {file}: byte {offset}: {site}: the lookup's domain differs from this reader's; rebuild the data or regenerate the reader
 func (codeE8154) TextDomain(file string, offset int64, site string) string {
-	return renderText(&Registry[297], 55, file, offset, site)
+	return renderText(&Registry[297], 56, file, offset, site)
 }
 
 // TextDomainOrder renders: {file}: byte {offset}: {site}: the lookup's keys do not increase; rebuild or re-fetch the file
 func (codeE8154) TextDomainOrder(file string, offset int64, site string) string {
-	return renderText(&Registry[297], 56, file, offset, site)
+	return renderText(&Registry[297], 57, file, offset, site)
 }
 
 // TextValue renders: {file}: byte {offset}: {site}: expected a value in {bound}; rebuild the data
 func (codeE8154) TextValue(file string, offset int64, site string, bound string) string {
-	return renderText(&Registry[297], 57, file, offset, site, bound)
+	return renderText(&Registry[297], 58, file, offset, site, bound)
 }
 
 // TextByteLength renders: {file}: byte {offset}: {site}: expected a byte length in {bound}; rebuild the data
 func (codeE8154) TextByteLength(file string, offset int64, site string, bound string) string {
-	return renderText(&Registry[297], 58, file, offset, site, bound)
+	return renderText(&Registry[297], 59, file, offset, site, bound)
 }
 
 // TextElementCount renders: {file}: byte {offset}: {site}: expected an element count in {bound}; rebuild the data
 func (codeE8154) TextElementCount(file string, offset int64, site string, bound string) string {
-	return renderText(&Registry[297], 59, file, offset, site, bound)
+	return renderText(&Registry[297], 60, file, offset, site, bound)
 }
 
 // TextTsUnsafe renders: {file}: byte {offset}: {site}: integer outside the TypeScript safe range; narrow its range to ±(2^53 - 1) or mark it @ts(bigint), then rebuild the data and the reader
 func (codeE8154) TextTsUnsafe(file string, offset int64, site string) string {
-	return renderText(&Registry[297], 60, file, offset, site)
+	return renderText(&Registry[297], 61, file, offset, site)
 }
 
 // TextNotAttached renders: {file}: chunk {chunk} (bytes {start} to {end}) is not attached: fetch those bytes and attach({chunk}, bytes) them, or await load(fetchRange) first
 func (codeE8154) TextNotAttached(file string, chunk int64, start int64, end int64) string {
-	return renderText(&Registry[297], 61, file, chunk, start, end)
+	return renderText(&Registry[297], 62, file, chunk, start, end)
 }
 
 // TextAttachLength renders: {file}: chunk {chunk} is {size} bytes, and attach was given {got}: give it exactly rangeOf({chunk}) of the file, uncompressed
 func (codeE8154) TextAttachLength(file string, chunk int64, size int64, got int64) string {
-	return renderText(&Registry[297], 62, file, chunk, size, got)
+	return renderText(&Registry[297], 63, file, chunk, size, got)
 }
 
 // TextHeadShort renders: {file}: the head is {size} bytes, and open was given {got}: give it at least canonHeadSize(bytes) bytes from the start of the file
 func (codeE8154) TextHeadShort(file string, size int64, got int64) string {
-	return renderText(&Registry[297], 63, file, size, got)
+	return renderText(&Registry[297], 64, file, size, got)
 }
 
 // TextWholeFile renders: {file}: open reads a value from its whole file, {size} bytes, and was given {got}: give it the whole file
 func (codeE8154) TextWholeFile(file string, size int64, got int64) string {
-	return renderText(&Registry[297], 64, file, size, got)
+	return renderText(&Registry[297], 65, file, size, got)
 }
 
 // TextFetchLength renders: {file}: fetchRange({start}, {end}) gave {got} bytes: serve the file with Range requests and no content coding, or split it at deploy
 func (codeE8154) TextFetchLength(file string, start int64, end int64, got int64) string {
-	return renderText(&Registry[297], 65, file, start, end, got)
+	return renderText(&Registry[297], 66, file, start, end, got)
 }
 
 // AtVariant builds the finding of the variant named variant from its arguments in order, with no

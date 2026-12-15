@@ -614,6 +614,7 @@ E8154 boolByte: @resource/Server/Item/propItem.json: byte -42: a Bool or presenc
 E8154 float: @resource/Server/Item/propItem.json: byte -42: a float is NaN, infinite or negative zero; rebuild or re-fetch the file
 E8154 utf8: @resource/Server/Item/propItem.json: byte -42: a string is not UTF-8; rebuild or re-fetch the file
 E8154 absentBit: @resource/Server/Item/propItem.json: byte -42: the value bit of an absent Bool is set; rebuild or re-fetch the file
+E8154 neverPresent: @resource/Server/Item/propItem.json: byte -42: the presence bit of a Never? field or result is set; rebuild or re-fetch the file
 E8154 member: @resource/Server/Item/propItem.json: byte -42: ordinal 18446744073709551615 names no member of Int; rebuild or re-fetch the file
 E8154 case: @resource/Server/Item/propItem.json: byte -42: ordinal 18446744073709551615 names no case of Int; rebuild or re-fetch the file
 E8154 selector: @resource/Server/Item/propItem.json: byte -42: selector 18446744073709551615 names no literal of Int; rebuild or re-fetch the file

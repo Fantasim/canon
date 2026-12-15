@@ -38,6 +38,32 @@ func TestPlan(t *testing.T) {
 	}
 }
 
+// BINARY.md §4.5, §6.3 (DECISIONS 690; CODEGEN.md §4.4): Never is each optional Never field's presence bit, in slot order, and Reads holds for an area with any other bit: fix.nev's n at bit 0 beside b's two bits; two Never? fields alone (no bit read); nfn.R's stored Never? result alone; vec.opts' Bools, no Never.
+func TestPlanNever(t *testing.T) {
+	never := func(name string) *ir.Field {
+		return &ir.Field{Name: name, Optional: true, Type: ir.TypeRef{Kind: types.Never}}
+	}
+	_, nev := valueIn(t, analyze(t, fixturesProject, nil), "fix", "nev")
+	_, opts := valueIn(t, analyze(t, vectorsDir, nil), "vec", "opts")
+	_, nfn := valueIn(t, analyze(t, fixturesProject, nil), "nfn", "r")
+	nevRec, optsRec, nfnRec := nev.Type.Named.(*ir.Record), opts.Type.Named.(*ir.Record), nfn.Type.Named.(*ir.Record)
+	for _, c := range []struct {
+		name  string
+		plan  *binwire.Plan
+		never []int
+		reads bool
+	}{
+		{"fix.Nev", binwire.PlanOf(nevRec.Fields, nevRec.Methods), []int{0}, true},
+		{"two Never? fields", binwire.PlanOf([]*ir.Field{never("n"), never("m")}, nil), []int{0, 1}, false},
+		{"vec.Opts", binwire.PlanOf(optsRec.Fields, optsRec.Methods), nil, true},
+		{"nfn.R's stored Never? result", binwire.PlanOf(nfnRec.Fields, nfnRec.Methods), []int{0}, false},
+	} {
+		if got := c.plan.Never(); !slices.Equal(got, c.never) || c.plan.Reads() != c.reads {
+			t.Errorf("%s: Never %v, Reads %v; want %v, %v", c.name, got, c.plan.Reads(), c.never, c.reads)
+		}
+	}
+}
+
 // BINARY.md §4.5 (BIN-06), IMPLEMENTATION-PLAN §4.9: Slot's four fields, Plan's two, and the exported constants.
 func TestPlanShape(t *testing.T) {
 	shapes := []struct {

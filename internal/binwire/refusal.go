@@ -95,6 +95,7 @@ var variantTexts = map[string]textFn{
 	vByteLength: text3(diag.E8154.TextByteLength), vElementCount: text3(diag.E8154.TextElementCount),
 	vTsUnsafe: text2(diag.E8154.TextTsUnsafe), vNotAttached: text3(diag.E8154.TextNotAttached),
 	vHeadShort: text2(diag.E8154.TextHeadShort), vWholeFile: text2(diag.E8154.TextWholeFile),
+	vNeverPresent: text1(diag.E8154.TextNeverPresent),
 }
 
 // removedCheck is the variant whose checks a test removed (RemoveCheck; ADR-0028 §9.6 Decision 4, TestPlantedCheck), nil for none.

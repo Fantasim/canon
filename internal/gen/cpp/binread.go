@@ -35,6 +35,8 @@ var (
 	binStateNotesText string
 	//go:embed text/bin/absent_line.txt
 	binAbsentLineText string
+	//go:embed text/bin/never_line.txt
+	binNeverLineText string
 	//go:embed text/bin/case_empty.txt
 	binCaseEmptyText string
 	//go:embed text/bin/state_local.txt
@@ -207,20 +209,26 @@ func (g *gen) binState(name string, bits int, deps bool) {
 	g.cState.textf(0, binStateText, name, area, notes)
 }
 
-// binArea reads the bit area whole and checks it at its first byte: within the row (`truncated`), no bit past it set (`bitSet`), no absent Bool's value bit set (`absentBit`), before any field (BINARY.md §6.3).
+// binArea reads the bit area whole and checks it at its first byte: within the row (`truncated`), no bit past it set (`bitSet`), no absent Bool's value bit set (`absentBit`), no Never? field's presence bit set (`neverPresent`, DECISIONS 690), before any field (BINARY.md §6.3).
 func (g *gen) binArea(depth int, plan *binwire.Plan) {
 	if plan.Bits == 0 {
 		return
 	}
-	var absent []string
+	var absent, never []string
 	for _, s := range plan.Slots {
 		if s.Presence >= 0 && s.Value >= 0 {
 			absent = append(absent, fmt.Sprintf(binAbsentFormat, s.Presence, s.Value))
 		}
 	}
+	for _, b := range plan.Never() {
+		never = append(never, fmt.Sprintf(binBitFormat, b))
+	}
 	g.c.textf(depth, binAreaText, plan.Bits)
 	if len(absent) > 0 {
 		g.c.textf(depth, binAbsentLineText, strings.Join(absent, orSep))
+	}
+	if len(never) > 0 {
+		g.c.textf(depth, binNeverLineText, strings.Join(never, orSep))
 	}
 }
 

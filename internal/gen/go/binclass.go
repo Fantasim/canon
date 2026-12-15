@@ -47,7 +47,7 @@ func (g *gen) binClassFunc(b *body, name string) {
 	if areaUsed {
 		g.printf(binOffsetFormat, rec.areaAt, g.lc.R)
 	}
-	kept := binReadsArea(plan)
+	kept := plan.Reads()
 	g.binArea(plan, kept)
 	if rec.used {
 		g.printf(varFormat, rec.later, binLaterType)
@@ -120,12 +120,12 @@ func (g *gen) binArgs(b *body) []string {
 	return args
 }
 
-// binArea writes the read of a class's bit area when it has a bit, checked whole before any field (BINARY.md §4.5, §6.3): kept in area when a field or stored result reads a bit of it, else the call alone, whose checks are made all the same (an optional Never field's presence bit, which nothing reads: CODEGEN.md §4.4).
+// binArea writes the read of a class's bit area when it has a bit, checked whole before any field (BINARY.md §4.5, §6.3; DECISIONS 690): kept in area when a field or stored result reads a bit of it (binwire.Plan.Reads), else the call alone, whose checks are made all the same (an optional Never field's presence bit, which nothing reads: CODEGEN.md §4.4).
 func (g *gen) binArea(plan *binwire.Plan, kept bool) {
 	if plan.Bits == 0 {
 		return
 	}
-	call := fmt.Sprintf(binAreaFormat, g.lc.R, plan.Bits, binPairs(plan))
+	call := fmt.Sprintf(binAreaFormat, g.lc.R, plan.Bits, binPairs(plan), binNever(plan))
 	if kept {
 		g.printf(defineFormat, g.local(localArea), call)
 		return
@@ -133,15 +133,13 @@ func (g *gen) binArea(plan *binwire.Plan, kept bool) {
 	g.printf(binStatementFormat, call)
 }
 
-// binReadsArea reports a bit area with a bit some field or stored result reads: any bit but an optional Never field's presence bit (CODEGEN.md §4.4).
-func binReadsArea(plan *binwire.Plan) bool {
-	for _, s := range plan.Slots {
-		never := s.Field != nil && s.Field.Optional && s.Field.Type.Kind == types.Never
-		if (s.Presence >= 0 || s.Value >= 0) && !never {
-			return true
-		}
+// binNever is Area's last arguments: each optional Never field's presence bit, from the plan, which Area refuses set after the pairs (`neverPresent`, DECISIONS 690); nothing when there is none.
+func binNever(plan *binwire.Plan) string {
+	var out strings.Builder
+	for _, b := range plan.Never() {
+		out.WriteString(listSep + strconv.Itoa(b))
 	}
-	return false
+	return out.String()
 }
 
 // binPairs is Area's pairs argument: each optional Bool slot's presence bit and value bit, from the plan (D13).

@@ -457,8 +457,8 @@ function binStr(c: BinCursor): string {
   }
 }
 
-/** A bit set of n bits within the row (truncated), its bits past n 0 (bitSet), then, for a record's bit area, no value bit set of an absent Bool (absentBit: presence and value bit pairs), all at its first byte; that byte's index (BINARY.md §3, §6.3). */
-function binBitArea(c: BinCursor, n: number, absent?: ReadonlyArray<number>): number {
+/** A bit set of n bits within the row (truncated), its bits past n 0 (bitSet), then, for a record's bit area, no value bit set of an absent Bool (absentBit: presence and value bit pairs), then no presence bit set of a Never? field (neverPresent: those bits), all at its first byte; that byte's index (BINARY.md §3, §6.3). */
+function binBitArea(c: BinCursor, n: number, absent?: ReadonlyArray<number>, never?: ReadonlyArray<number>): number {
   const p = c.p;
   const len = (n + 7) >> 3;
   c.at = c.base + p;
@@ -466,6 +466,9 @@ function binBitArea(c: BinCursor, n: number, absent?: ReadonlyArray<number>): nu
   if ((n & 7) !== 0 && c.u8[p + len - 1] >> (n & 7) !== 0) canonBinFail(c.file, c.at, "{file}: byte {offset}: a bit past the end of a bit set is set; rebuild or re-fetch the file");
   for (let i = 0; absent !== undefined && i < absent.length; i += 2) {
     if (!binBit(c, p, absent[i]) && binBit(c, p, absent[i + 1])) canonBinFail(c.file, c.at, "{file}: byte {offset}: the value bit of an absent Bool is set; rebuild or re-fetch the file");
+  }
+  for (let i = 0; never !== undefined && i < never.length; i++) {
+    if (binBit(c, p, never[i])) canonBinFail(c.file, c.at, "{file}: byte {offset}: the presence bit of a Never? field or result is set; rebuild or re-fetch the file");
   }
   c.p = p + len;
   return p;

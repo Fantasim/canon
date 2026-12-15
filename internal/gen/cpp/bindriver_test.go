@@ -130,7 +130,7 @@ var bdProjects = []bdProject{
 	{name: "o", src: osSrc, pkg: "o", san: true,
 		values: []string{"items", "wnone", "wdefault", "hold", "holder"}},
 	{name: "fix", src: "../../binwire/testdata/fixtures", edit: bdFixEdit(""), pkg: "fix", warn: true, san: true, libcxx: true,
-		values: []string{"tree", "task", "specs", "use", "slots", "badges", "awards", "shades", "grid", "holder8", "holder7", "ints", "probe", "swatches", "kouts", "kins", "nonearg", "noneother", "noneflags", "peers"}},
+		values: []string{"tree", "task", "specs", "use", "slots", "badges", "awards", "shades", "grid", "holder8", "holder7", "ints", "probe", "swatches", "kouts", "kins", "nonearg", "noneother", "noneflags", "peers", "nev"}},
 	{name: "forms", src: "testdata/bindriver/src", pkg: "forms", san: true,
 		values: []string{"keys", "codes", "evs", "rows"}},
 	{name: "dt", src: cdDir + "/src", edit: bdOnly("dt/"), pkg: "dt",

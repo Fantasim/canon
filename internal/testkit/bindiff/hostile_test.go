@@ -43,7 +43,7 @@ func hostileOf(t *testing.T) map[string][]bindiff.Case {
 	return hostileSets
 }
 
-// ADR-0028 §9.6 Decision 3 (D-BINDIFF), TestHostileCoverage: every E8154 variant but noValue, tsUnsafe and the five TypeScript API variants is the first failure, under binwire.Verdict, of some file of Hostile's set for the vectors and fixtures; each case's Want is that verdict, in its mode.
+// ADR-0028 §9.6 Decision 3 (D-BINDIFF), TestHostileCoverage: every E8154 variant (neverPresent included, DECISIONS 690: fix.nev's flipped presence bit) but noValue, tsUnsafe and the five TypeScript API variants is the first failure, under binwire.Verdict, of some file of Hostile's set for the vectors and fixtures; each case's Want is that verdict, in its mode.
 func TestHostileCoverage(t *testing.T) {
 	all := hostileOf(t)
 	cov := bindiff.Coverage{}

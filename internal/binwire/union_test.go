@@ -35,7 +35,7 @@ func TestLimitsResolvesRefs(t *testing.T) {
 	}
 }
 
-// BINARY.md §6.3 (BIN-24), §8 item 17 (BIN-26): mem.h's `u` written as selector 0 and the base ref ea, whose wire is the literal's string, is `literal` at the selector.
+// BINARY.md §6.3 (BIN-24), §8 item 18 (BIN-26): mem.h's `u` written as selector 0 and the base ref ea, whose wire is the literal's string, is `literal` at the selector.
 func TestUnionRefLiteral(t *testing.T) {
 	p, v := valueIn(t, analyze(t, membersDir, nil), membersPkg, "h")
 	b, err := binwire.Encode(inputOf(t, p, v))

@@ -119,6 +119,7 @@ const (
 	vFloat         = "float"
 	vUTF8          = "utf8"
 	vAbsentBit     = "absentBit"
+	vNeverPresent  = "neverPresent"
 	vMember        = "member"
 	vCase          = "case"
 	vSelector      = "selector"

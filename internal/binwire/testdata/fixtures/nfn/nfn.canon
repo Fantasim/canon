@@ -1,0 +1,16 @@
+/// A stored result of no value, which no code emit holds (E8012) and binary data does (DECISIONS 690).
+package nfn
+
+/// A number, then a stored result of no value: its presence bit is the bit area's only bit.
+record R {
+  /// A number.
+  a: Int
+  /// Never there.
+  export fn z(self) -> Never? { return none }
+}
+
+/// An R.
+let r: R = { a: 1 }
+
+emit json { out: "json/" }
+emit bin { out: "bin/" }

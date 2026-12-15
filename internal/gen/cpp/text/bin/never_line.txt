@@ -1,0 +1,1 @@
+if (%s) return canon::bin::Fail(c.Failure(), st.area, canon::bin::text::kNeverPresent);
