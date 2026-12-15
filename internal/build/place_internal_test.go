@@ -21,6 +21,8 @@ func TestCollisions(t *testing.T) {
 	}{
 		{"runtime", "/o/g/rt/rt.go", "/o/g/rt/rt.go", 1, 0},
 		{"C++ runtime", "/o/c/canon_runtime.h", "/o/c/canon_runtime.h", 1, 0},
+		{"C++ binary runtime", "/o/c/canon_runtime_bin.h", "/o/c/canon_runtime_bin.h", 1, 0},
+		{"Go binary runtime", "/o/g/rt/bin.go", "/o/g/rt/bin.go", 1, 0},
 		{"data file", "/o/v.json", "/o/v.json", 1, 1},
 		{"letter case", "/o/g/rt/rt.go", "/o/G/rt/rt.go", 1, 1},
 	} {
