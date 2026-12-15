@@ -8423,7 +8423,7 @@ export function canonFetchHead(fetchRange: CanonFetchRange): Promise<Uint8Array>
 - **Bytes.** Integers are composed from their bytes by shifts, floats read with `DataView` getters
   with `littleEndian` `true`; no typed array is laid over the file's bytes (BINARY.md §6.6). Strings
   are decoded by a `TextDecoder("utf-8", { fatal: true, ignoreBOM: true })`; a `String` key is
-  encoded by a `TextEncoder`. Positions that are `bigint` (§4.1) are read exactly as bigints; an
+  compared as its UTF-8 bytes (an ASCII key in place, TS-BINSPEED; owed 155). Positions that are `bigint` (§4.1) are read exactly as bigints; an
   `Int` or `UInt64` held as a number past ±(2^53 − 1) is refused (`E8154` `tsUnsafe`, §5.15).
 - **Failures** throw an `Error` (not `CanonEvalError`) whose text is an `E8154` template
   (BINARY.md §6.5) labelled `<value>.cbin`, the same bytes as Go, C++ and `canon decode` give for
@@ -9242,7 +9242,7 @@ A mismatch these productions find is a new bug under §0's rule (a FIX unit in i
 
 | Where | What | Cost / cap |
 |---|---|---|
-| `make check` | the `binwire` tests; `TestBinaryVerdicts` (hostile set about 70 files plus 64 mutants × about 12 goldens, through drivers §10's acceptance already compiles); `TestBinaryStaleReader`; short `TestBinData` (3 cases) and `TestBinReaders` (1 batch of 4 programs); fuzz seeds | about 60 CPU-s added, re-estimated (finding B-25): the prototype's 20,734 files through 13 `-O1` readers took 10.65 CPU-s, but `TestBinaryVerdicts` builds the acceptance package's C++ drivers with g++ and clang++ at `-O2` and again under ASan/UBSan (four builds of a few translation units at about 2-3 CPU-s each, from §6's 2.1-3.3 s per reader unit), plus tsc and a Go build. GOLDEN-BINVERDICT logs the first measurement, and §13's gate budget takes it |
+| `make check` | the `binwire` tests; `TestBinaryVerdicts` (hostile set about 70 files plus 64 mutants × about 12 goldens, through drivers §10's acceptance already compiles); `TestBinaryStaleReader`; short `TestBinData` (3 cases) and `TestBinReaders` (1 batch of 4 programs); fuzz seeds | about 60 CPU-s added, re-estimated (finding B-25): the prototype's 20,734 files through 13 `-O1` readers took 10.65 CPU-s, but `TestBinaryVerdicts` builds the acceptance package's C++ drivers with g++ and clang++ at `-O2` and again under ASan/UBSan (four builds of a few translation units at about 2-3 CPU-s each, from §6's 2.1-3.3 s per reader unit), plus tsc and a Go build. GOLDEN-BINVERDICT logs the first measurement, and §13's gate budget takes it. Measured (log 12-15): about 226-265 CPU-s over every binary golden, mostly C++ compiles (owed 149) |
 | nightly (`progen-nightly` gains `TestBinData\|TestBinReaders`) | `TestBinData` N=2,000 and `TestBinReaders` N=60 per seed (N=200 until measured: 30-50 s a batch of 8; log 12-15 08:45) | 3G; `TestBinReaders` about 12 s per batch of 8 programs, as `TestFormulas` (estimate: 25 batches, about 5 min per seed; Gap 6) |
 | nightly native fuzz | `FuzzBinDecode`, `FuzzBinMutate`, `FuzzBinRoundTrip` (in `internal/binwire`), `FuzzOpenBinary` (through `make fuzz-open-binary`, its module being outside the main module's `go test ./...`), 10 min each | `-parallel 4`, 3G |
 | release phase A (§16) | the same four targets, 3 min each, with every other fuzz target | `-parallel 4`, 3G |
@@ -10339,7 +10339,7 @@ canon.TargetTS, canon.TargetJSON, canon.TargetBin}` of `exampleTargets` in `inte
 - `internal/testkit/cmd/datagen/`: `doc.go`; `constants.go` (§10.1's profile: `rows1x = 7696`, `fieldCount = 90`,
   `optionalCount = 81`, `nonePermille = 665`, `defaultPermille = 87`, the Int magnitude mix 780/120/100 per mille, the
   enum sizes, `textRefTarget = 21287`, `stringDistinctPermille = 333`, `scales = "1 10 100"`, the bounds of B1-B8,
-  and `v040KeptPerRowCpp`, `v040KeptPerRowGo`, measured once with canon 0.4.0 as §10.4 says);
+  and `v040KeptPerRowCpp`, `v040KeptPerRowGo`, measured once with canon 0.4.0 as §10.4 says; these test-only constants sit in a test file, since the audit's dead-unexported rule refuses them in `constants.go`: owed 151);
   `gen.go` (writes the project and the values); `bench_test.go` (`TestBenchBinary`: runs the three targets through
   §9's drivers and the `types` decoders, prints the table, fails on B1-B8; the `-datagen.real` mode);
   `example_test.go`.
