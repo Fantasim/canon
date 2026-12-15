@@ -26,6 +26,9 @@ const (
 // binwireAlone are the vectors' values no generated reader reads: flow.statuses holds package functions (E8013) and coded.rewards is a plain list (E8015). A tie file from one would be read by binwire alone, so none is taken from them.
 var binwireAlone = []string{"flow.statuses", "coded.rewards"}
 
+// neverTies are the pairs whose first fault needs a Never? field, which no vector holds (DECISIONS 690): TestHostileTies builds them from fix.nev, and each reader's TestBinDriverNeverArea drives their order on value m.
+var neverTies = []bindiff.Tie{{First: "bitSet", Second: "neverPresent"}, {First: "absentBit", Second: "neverPresent"}}
+
 // vectorPackages are the packages of BINARY.md §11's vectors.
 var vectorPackages = []string{"vec", "coded", "flow"}
 
@@ -87,8 +90,8 @@ func tiesOnDisk(t *testing.T) map[string][]byte {
 // ADR-0028 §9.6 (D-BINDIFF: one hostile file per tie the order closes, the pairs of TestFirstErrorOrder), §9.8: the vectors' hostile/ directory holds the tie files bindiff.Hostile builds from the vectors' values with binwire's RemoveCheck, which only this package reaches; `-update` writes them (golden's TestBinaryHostileGenerated lists them in verdicts.txt), and without it they are compared. It fails when a tie file is missing, changed or stale.
 func TestVectorTieFiles(t *testing.T) {
 	want := tieFiles(t)
-	if n := len(bindiff.Ties()) - len(noTieFile); len(want) != n {
-		t.Fatalf("%d tie files, want one for each of the %d pairs a file can tie (noTieFile names the others, with its reason): %v", len(want), n, slices.Sorted(maps.Keys(want)))
+	if n := len(bindiff.Ties()) - len(noTieFile) - len(neverTies); len(want) != n {
+		t.Fatalf("%d tie files, want one for each of the %d pairs a vector can tie (noTieFile and neverTies name the others, with their reasons): %v", len(want), n, slices.Sorted(maps.Keys(want)))
 	}
 	if golden.Updating() {
 		dir := filepath.Join(vectorsDir, hostileDir)

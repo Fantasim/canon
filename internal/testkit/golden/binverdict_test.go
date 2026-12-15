@@ -420,10 +420,13 @@ func TestBinaryHostileDepthAndTies(t *testing.T) {
 			t.Errorf("%s is a tie file of %s, which no driver reads", r.path, r.value)
 		}
 	}
-	if want := len(bindiff.Ties()) - unbuildableTies; len(ties) != want {
+	if want := len(bindiff.Ties()) - unbuildableTies - neverTies; len(ties) != want {
 		t.Errorf("%d tie files in the vectors' hostile set, want %d: %v", len(ties), want, ties)
 	}
 }
 
 // unbuildableTies are the pairs no file can tie, binwire's noTieFile: (length, notData) and (cells, truncated).
 const unbuildableTies = 2
+
+// neverTies are the pairs whose first fault needs a Never? field, which no vector holds: binwire's neverTies, (bitSet, neverPresent) and (absentBit, neverPresent); each reader's TestBinDriverNeverArea drives their order (DECISIONS 690).
+const neverTies = 2
