@@ -94,6 +94,22 @@ bool Read(bin::Cursor& c, const std::vector<std::string>& f, std::string& value)
         return ok;
     }
     if (op == "str") return c.Str(value);
+    if (op == "notes") {  // f[4] notes, each {i, i+1, i+2}, read back in order
+        bin::JudgementNotes notes;
+        const uint64_t n = std::stoull(f[4]);
+        for (uint64_t i = 0; i < n; ++i) notes.push_back({i, i + 1, i + 2});
+        for (const auto& d : notes) value += std::to_string(d[0]) + "." + std::to_string(d[1]) + "." + std::to_string(d[2]) + ",";
+        return true;
+    }
+    if (op == "leaf") {  // f[4] levels entered, then a value that enters none
+        const int entered = std::stoi(f[4]);
+        for (int i = 0; i < entered; ++i) {
+            if (!c.Enter()) return false;
+        }
+        if (!c.EnterLeaveLeaf()) return false;
+        value = std::to_string(entered);
+        return true;
+    }
     const int levels = std::stoi(f[4]);
     for (int i = 0; i < levels; ++i) {
         if (!c.Enter()) return false;

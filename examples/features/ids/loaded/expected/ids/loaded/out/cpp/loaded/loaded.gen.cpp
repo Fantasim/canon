@@ -17,63 +17,46 @@ namespace features::ids::loaded {
 namespace detail {
 
 namespace {
-template <class K, class Key>
-bool KeyAt(const canon::bin::Head& h, K key, Key k) {
-    uint32_t lo = 0;
-    uint32_t hi = h.rows;
-    while (lo < hi) {
-        const uint32_t mid = lo + (hi - lo) / 2;
-        if (key(h, h.Order(mid)) < k) {
-            lo = mid + 1;
-        } else {
-            hi = mid;
-        }
-    }
-    return lo < h.rows && !(k < key(h, h.Order(lo)));
+template <class K>
+bool KeyAt(const canon::bin::Head& h, K k) {
+    return canon::bin::KeyColumnRow(h, k) < h.rows;
 }
-[[maybe_unused]] bool HasKey(const canon::bin::Head& h, std::string_view k) {
-    return KeyAt(h, [](const canon::bin::Head& x, uint32_t i) { return x.StringKey(i); }, k);
-}
-[[maybe_unused]] bool HasKey(const canon::bin::Head& h, int64_t k) {
-    return KeyAt(h, [](const canon::bin::Head& x, uint32_t i) { return x.IntKey(i); }, k);
-}
-[[maybe_unused]] bool HasKey(const canon::bin::Head& h, std::size_t k) {
-    return KeyAt(h, [](const canon::bin::Head& x, uint32_t i) { return std::size_t{x.OrdinalKey(i)}; }, k);
-}
+[[maybe_unused]] bool HasKey(const canon::bin::Head& h, std::string_view k) { return KeyAt(h, k); }
+[[maybe_unused]] bool HasKey(const canon::bin::Head& h, int64_t k) { return KeyAt(h, k); }
+[[maybe_unused]] bool HasKey(const canon::bin::Head& h, std::size_t k) { return KeyAt(h, k); }
 }  // namespace
 
 struct LoadedAccess {
     static inline thread_local const canon::bin::Head* heads_[2] = {};
-    struct heads_guard_ {
-        heads_guard_() = default;
+    struct heads_guard_ : canon::bin::KeptKeyColumnRows {
+        heads_guard_() : canon::bin::KeptKeyColumnRows(0) { canon::bin::KeptKeyColumnRowsOfLoad<heads_guard_>::keptRowsOfLoad_ = this; }
         heads_guard_(const heads_guard_&) = delete;
         heads_guard_& operator=(const heads_guard_&) = delete;
         ~heads_guard_() {
             for (const canon::bin::Head*& x : heads_) x = nullptr;
+            canon::bin::KeptKeyColumnRowsOfLoad<heads_guard_>::keptRowsOfLoad_ = nullptr;
         }
     };
 
     static bool ReadMedal(canon::bin::Cursor& c, Medal& out) {
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             uint64_t x1 = 0;
             if (!c.UInt(4294967295, "UInt32", x1)) return false;
             out.code_ = static_cast<uint32_t>(x1);
-            c.Leave();
         }
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             const uint64_t at1 = c.Offset();
             if (!c.Str(out.label_)) return false;
             if (!(static_cast<int64_t>(out.label_.size()) >= 1)) return canon::bin::Fail(c.Failure(), at1, "{file}: byte {offset}: {site}: expected a byte length in {bound}; rebuild the data", "Medal.label", "1..");
-            c.Leave();
         }
         return true;
     }
 
     static bool ReadGrant(canon::bin::Cursor& c, Grant& out) {
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             const uint64_t at1 = c.Offset();
             uint64_t u1 = 0;
             if (!c.UInt(65535, "UInt16", u1)) return false;
@@ -81,10 +64,9 @@ struct LoadedAccess {
             const std::size_t p1 = ::features::ids::detail::BadgeIdOrdinalOfCode(static_cast<uint16_t>(x1));
             if (p1 >= 4) return canon::bin::Fail(c.Failure(), at1, "{file}: byte {offset}: {site}: unknown value {key}; rebuild the data or regenerate the reader", "Grant.badge", std::to_string(x1));
             out.badge_ = ::features::ids::kBadgeIdMembers[p1];
-            c.Leave();
         }
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             const uint64_t at1 = c.Offset();
             uint64_t u1 = 0;
             if (!c.UInt(4294967295, "UInt32", u1)) return false;
@@ -93,7 +75,6 @@ struct LoadedAccess {
             if (p1 >= 3) return canon::bin::Fail(c.Failure(), at1, "{file}: byte {offset}: {site}: unknown value {key}; rebuild the data or regenerate the reader", "Grant.medal", std::to_string(x1));
             out.medal_ = kMedalIdMembers[p1];
             if (heads_[0] != nullptr && !HasKey(*heads_[0], x1)) return canon::bin::Fail(c.Failure(), at1, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Grant.medal", std::string(ToWire(out.medal_)));
-            c.Leave();
         }
         return true;
     }

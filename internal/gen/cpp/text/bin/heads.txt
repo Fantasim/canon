@@ -1,9 +1,10 @@
-static inline thread_local const canon::bin::Head* heads_[%d] = {};
-struct heads_guard_ {
-    heads_guard_() = default;
+static inline thread_local const canon::bin::Head* heads_[%[1]d] = {};
+struct heads_guard_ : canon::bin::KeptKeyColumnRows {
+    heads_guard_() : canon::bin::KeptKeyColumnRows(%[2]d) { canon::bin::KeptKeyColumnRowsOfLoad<heads_guard_>::keptRowsOfLoad_ = this; }
     heads_guard_(const heads_guard_&) = delete;
     heads_guard_& operator=(const heads_guard_&) = delete;
     ~heads_guard_() {
         for (const canon::bin::Head*& x : heads_) x = nullptr;
+        canon::bin::KeptKeyColumnRowsOfLoad<heads_guard_>::keptRowsOfLoad_ = nullptr;
     }
 };

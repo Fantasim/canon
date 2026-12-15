@@ -25,7 +25,7 @@ constexpr std::array<std::pair<std::string_view, int64_t>, 2> kMonstersDefines =
 struct EventReadState {
     uint64_t area = 0;
     unsigned char ba[1] = {};
-    std::vector<std::array<uint64_t, 3>> deps;
+    canon::bin::JudgementNotes deps;
 };
 
 namespace {
@@ -42,11 +42,10 @@ bool DefineAt(const std::array<std::pair<std::string_view, int64_t>, N>& defines
 struct DemoAccess {
     static bool ReadEventType(canon::bin::Cursor& c, EventType& out) {
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             std::size_t o1 = 0;
             if (!c.Ordinal(5, canon::bin::text::kMember, "demo.Kind3", o1)) return false;
             out.param_ = kKind3Members[o1];
-            c.Leave();
         }
         return true;
     }
@@ -67,9 +66,8 @@ struct DemoAccess {
                 {
                     auto& a1 = out.payload_.value_.emplace<0>();
                     {
-                        if (!c.Enter()) return false;
+                        if (!c.EnterLeaveLeaf()) return false;
                         if (!c.Str(a1)) return false;
-                        c.Leave();
                     }
                     break;
                 }
@@ -77,11 +75,10 @@ struct DemoAccess {
                 {
                     auto& a1 = out.payload_.value_.emplace<1>();
                     {
-                        if (!c.Enter()) return false;
+                        if (!c.EnterLeaveLeaf()) return false;
                         std::size_t o2 = 0;
                         if (!c.Ordinal(2, canon::bin::text::kMember, "demo.Kind", o2)) return false;
                         a1 = kKindMembers[o2];
-                        c.Leave();
                     }
                     break;
                 }
@@ -91,15 +88,13 @@ struct DemoAccess {
             c.Leave();
         }
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             std::size_t o1 = 0;
             if (!c.Ordinal(5, canon::bin::text::kMember, "demo.Kind3", o1)) return false;
             out.kind3_ = kKind3Members[o1];
-            c.Leave();
         }
         if (canon::bin::Bit(st.ba, 1)) {
-            std::optional<Multi> ov1;
-            ov1.emplace();
+            Multi ov1{};
             {
                 if (!c.Enter()) return false;
                 const uint64_t at1 = c.Offset();
@@ -109,36 +104,33 @@ struct DemoAccess {
                 switch (o1) {
                 case 0:
                     {
-                        auto& a1 = (*ov1).value_.emplace<0>();
+                        auto& a1 = ov1.value_.emplace<0>();
                         {
-                            if (!c.Enter()) return false;
+                            if (!c.EnterLeaveLeaf()) return false;
                             if (!c.Str(a1)) return false;
-                            c.Leave();
                         }
                         break;
                     }
                 case 1:
                     {
-                        auto& a1 = (*ov1).value_.emplace<1>();
+                        auto& a1 = ov1.value_.emplace<1>();
                         {
-                            if (!c.Enter()) return false;
+                            if (!c.EnterLeaveLeaf()) return false;
                             const uint64_t at2 = c.Offset();
                             if (!c.Str(a1)) return false;
-                            if (!DefineAt(kMonstersDefines, a1, (*ov1).defineValue_)) return canon::bin::Fail(c.Failure(), at2, "{file}: byte {offset}: {site}: unknown value {key}; rebuild the data or regenerate the reader", "Event.multi", a1);
-                            c.Leave();
+                            if (!DefineAt(kMonstersDefines, a1, ov1.defineValue_)) return canon::bin::Fail(c.Failure(), at2, "{file}: byte {offset}: {site}: unknown value {key}; rebuild the data or regenerate the reader", "Event.multi", a1);
                         }
                         break;
                     }
                 case 2:
                 case 4:
                     {
-                        auto& a1 = (*ov1).value_.emplace<2>();
+                        auto& a1 = ov1.value_.emplace<2>();
                         {
-                            if (!c.Enter()) return false;
+                            if (!c.EnterLeaveLeaf()) return false;
                             int64_t x2 = 0;
                             if (!c.Int(-2147483648, 2147483647, "Int32", x2)) return false;
                             a1 = static_cast<int32_t>(x2);
-                            c.Leave();
                         }
                         break;
                     }
@@ -167,9 +159,8 @@ struct DemoAccess {
                 {
                     auto& a1 = out.deep_.value_.emplace<0>();
                     {
-                        if (!c.Enter()) return false;
+                        if (!c.EnterLeaveLeaf()) return false;
                         if (!c.Byte01(a1)) return false;
-                        c.Leave();
                     }
                     break;
                 }
@@ -180,9 +171,8 @@ struct DemoAccess {
                 {
                     auto& a1 = out.deep_.value_.emplace<1>();
                     {
-                        if (!c.Enter()) return false;
+                        if (!c.EnterLeaveLeaf()) return false;
                         if (!c.F64(a1)) return false;
-                        c.Leave();
                     }
                     break;
                 }
@@ -209,9 +199,8 @@ struct DemoAccess {
                         {
                             auto& a2 = e1.value_.emplace<0>();
                             {
-                                if (!c.Enter()) return false;
+                                if (!c.EnterLeaveLeaf()) return false;
                                 if (!c.Str(a2)) return false;
-                                c.Leave();
                             }
                             break;
                         }
@@ -219,11 +208,10 @@ struct DemoAccess {
                         {
                             auto& a2 = e1.value_.emplace<1>();
                             {
-                                if (!c.Enter()) return false;
+                                if (!c.EnterLeaveLeaf()) return false;
                                 std::size_t o3 = 0;
                                 if (!c.Ordinal(2, canon::bin::text::kMember, "demo.Kind", o3)) return false;
                                 a2 = kKindMembers[o3];
-                                c.Leave();
                             }
                             break;
                         }

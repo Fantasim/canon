@@ -64,13 +64,14 @@ type gen struct {
 	aligns         map[any]int  // per class, its alignment, once computed (CODEGEN.md §7.2)
 	blanks         map[any]bool // per class, whether writers build it without opt_t()'s defaults (blankClass), once computed
 
-	bin         *binClass       // the class whose data reader is being written (ADR-0028 §6.6)
-	cState      writer          // the data readers' detail::<T>ReadState, written before them
-	binStates   map[string]bool // the ones written
-	binHeads    bool            // a data reader looks a ref's key up in a head: the access struct keeps head slots
-	binHas      bool            // the key lookup helper is called
-	binDistinct bool            // the repeated-key helper is called
-	binDefine   bool            // the define lookup helper is called
+	bin         *binClass          // the class whose data reader is being written (ADR-0028 §6.6)
+	cState      writer             // the data readers' detail::<T>ReadState, written before them
+	binStates   map[string]bool    // the ones written
+	binHeads    bool               // a data reader looks a ref's key up in a head: the access struct keeps head slots
+	binHas      bool               // the key lookup helper is called
+	binDistinct bool               // the repeated-key helper is called
+	binDefine   bool               // the define lookup helper is called
+	binSites    map[binSiteKey]int // the field sites whose refs a reader keeps the rows of for its resolver, numbered (ADR-0028 §6.8)
 }
 
 // method is a translated method with the class that owns it and that class's fields.

@@ -1,3 +1,2 @@
 if (%[1]s) {
-    std::optional<%[2]s> %[3]s;
-    %[3]s.emplace(%[4]s);
+    %[2]s %[3]s%[4]s;

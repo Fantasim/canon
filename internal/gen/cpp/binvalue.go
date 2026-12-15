@@ -85,11 +85,11 @@ func (g *gen) binElems(a binAt, t ir.TypeRef, n, into string, site binSite) {
 	case t.Kind == types.Optional && t.Elem != nil:
 		inner := *t.Elem
 		g.c.textf(a.depth, binOptSetText, a.n, n, into, g.blankExpr(g.storage(inner), inner.Named))
-		g.binChild(binAt{depth: a.depth + 1, t: inner, dst: fmt.Sprintf(binElemOptFormat, into, a.n), site: site, n: a.n + 1})
+		g.binChild(binAt{depth: a.depth + 1, t: inner, dst: fmt.Sprintf(binElemOptFormat, into, a.n), site: site, n: a.n + 1, kept: a.kept})
 		g.c.linef(a.depth, closeBrace)
 	default:
 		g.c.textf(a.depth, binElemsOpenText, a.n, n, into, g.blankExpr(g.storage(t), t.Named))
-		g.binChild(binAt{depth: a.depth + 1, t: t, dst: fmt.Sprintf(elemVarFormat, a.n), site: site, n: a.n + 1, define: a.define})
+		g.binChild(binAt{depth: a.depth + 1, t: t, dst: fmt.Sprintf(elemVarFormat, a.n), site: site, n: a.n + 1, define: a.define, kept: a.kept})
 		g.c.linef(a.depth, closeBrace)
 	}
 }
@@ -134,7 +134,16 @@ func (g *gen) binMap(a binAt) {
 	g.c.textf(a.depth, binLocalText, fmt.Sprintf(vectorFormat, vs), values)
 	g.binElems(a, vt, n, values, a.site.below(binwire.LevelValue))
 	g.binRefine(a, countType(a.t), n, at, binVariantElementCount)
-	g.c.textf(a.depth, binMapCloseText, a.n, a.dst, ks, vs)
+	key, value := fmt.Sprintf(binKeyAtFormat, a.n), fmt.Sprintf(indexFormat, values, fmt.Sprintf(binCellIndexFormat, a.n))
+	g.c.textf(a.depth, binMapCloseText, a.n, a.dst, ks, vs, binTake(ks, key), binTake(vs, value))
+}
+
+// binTake is element x of a staging std::vector<storage> as an entry takes it: moved, but a std::vector<bool>'s element, a proxy temporary a move would only pessimise (clang's -Wpessimizing-move), converted in place.
+func binTake(storage, x string) string {
+	if storage == cppBool {
+		return x
+	}
+	return fmt.Sprintf(moveFormat, x)
 }
 
 // binNestedTable is a table inside a value: its count, its retired bits, its keys (each one level below, a repeat `keyRepeat`), then its records, all in entry order; it is never coded (BINARY.md §4.7).

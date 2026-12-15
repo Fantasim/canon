@@ -69,7 +69,7 @@ var (
 
 // binAccess writes the data readers: each reader's detail::<T>ReadState, the helpers they call, this package's readers of other packages' classes, then the access struct with its readers' head slots, each class's Read<T>, each value's Open<V> and Load<V>, the snapshot's loader and the resolvers (CODEGEN.md §7.6).
 func (g *gen) binAccess() {
-	g.cState, g.binStates = writer{}, map[string]bool{}
+	g.cState, g.binStates, g.binSites = writer{}, map[string]bool{}, map[binSiteKey]int{}
 	foreign := g.capture(g.binForeignReaders)
 	body := g.capture(func() {
 		g.binReaders()
@@ -92,7 +92,7 @@ func (g *gen) binAccess() {
 	g.c.write(foreign)
 	g.c.printf(structOpenFormat, g.pl.AccessName())
 	if g.binHeads {
-		g.c.textf(1, binHeadsText, len(g.values))
+		g.c.textf(1, binHeadsText, len(g.values), len(g.binSites))
 		g.c.blank()
 	}
 	g.c.write(strings.TrimSuffix(body, newline))

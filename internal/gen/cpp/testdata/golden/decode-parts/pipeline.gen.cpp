@@ -23,51 +23,46 @@ struct PotionReadState {
 struct PipelineAccess {
     static bool ReadPotion1([[maybe_unused]] canon::bin::Cursor& c, [[maybe_unused]] PotionReadState& st, Potion& out) {
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             if (!c.Str(out.id_)) return false;
-            c.Leave();
         }
         return true;
     }
 
     static bool ReadPotion2([[maybe_unused]] canon::bin::Cursor& c, [[maybe_unused]] PotionReadState& st, Potion& out) {
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             if (!c.Str(out.name_)) return false;
-            c.Leave();
         }
         return true;
     }
 
     static bool ReadPotion3([[maybe_unused]] canon::bin::Cursor& c, [[maybe_unused]] PotionReadState& st, Potion& out) {
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             int64_t x1 = 0;
             if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x1)) return false;
             out.heal_ = static_cast<int64_t>(x1);
-            c.Leave();
         }
         return true;
     }
 
     static bool ReadPotion4([[maybe_unused]] canon::bin::Cursor& c, [[maybe_unused]] PotionReadState& st, Potion& out) {
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             int64_t x1 = 0;
             if (!c.Int(-canon::bin::kDurationMaxMs, canon::bin::kDurationMaxMs, "Duration", x1)) return false;
             out.cooldown_ = std::chrono::milliseconds(x1);
-            c.Leave();
         }
         return true;
     }
 
     static bool ReadPotion5([[maybe_unused]] canon::bin::Cursor& c, [[maybe_unused]] PotionReadState& st, Potion& out) {
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             int64_t x1 = 0;
             if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x1)) return false;
             out.stack_ = static_cast<int64_t>(x1);
-            c.Leave();
         }
         return true;
     }

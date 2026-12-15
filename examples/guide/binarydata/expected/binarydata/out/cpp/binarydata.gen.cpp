@@ -19,27 +19,24 @@ namespace detail {
 struct BinarydataAccess {
     static bool ReadItem(canon::bin::Cursor& c, Item& out) {
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             const uint64_t at1 = c.Offset();
             if (!c.Str(out.name_)) return false;
             if (!(static_cast<int64_t>(out.name_.size()) >= 1)) return canon::bin::Fail(c.Failure(), at1, "{file}: byte {offset}: {site}: expected a byte length in {bound}; rebuild the data", "Item.name", "1..");
-            c.Leave();
         }
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             const uint64_t at1 = c.Offset();
             int64_t x1 = 0;
             if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x1)) return false;
             out.price_ = static_cast<int64_t>(x1);
             if (!(static_cast<int64_t>(out.price_) >= 0)) return canon::bin::Fail(c.Failure(), at1, "{file}: byte {offset}: {site}: expected a value in {bound}; rebuild the data", "Item.price", "0..");
-            c.Leave();
         }
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             std::size_t o1 = 0;
             if (!c.Ordinal(3, canon::bin::text::kMember, "guide.binarydata.Material", o1)) return false;
             out.material_ = kMaterialMembers[o1];
-            c.Leave();
         }
         {
             if (!c.Enter()) return false;
@@ -49,9 +46,8 @@ struct BinarydataAccess {
             for (std::size_t i1 = 0; i1 < n1; ++i1) {
                 auto& e1 = out.tags_.emplace_back();
                 {
-                    if (!c.Enter()) return false;
+                    if (!c.EnterLeaveLeaf()) return false;
                     if (!c.Str(e1)) return false;
-                    c.Leave();
                 }
             }
             c.Leave();

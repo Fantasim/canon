@@ -17,60 +17,43 @@ namespace features::binary::staledep {
 namespace detail {
 
 namespace {
-template <class K, class Key>
-bool KeyAt(const canon::bin::Head& h, K key, Key k) {
-    uint32_t lo = 0;
-    uint32_t hi = h.rows;
-    while (lo < hi) {
-        const uint32_t mid = lo + (hi - lo) / 2;
-        if (key(h, h.Order(mid)) < k) {
-            lo = mid + 1;
-        } else {
-            hi = mid;
-        }
-    }
-    return lo < h.rows && !(k < key(h, h.Order(lo)));
+template <class K>
+bool KeyAt(const canon::bin::Head& h, K k) {
+    return canon::bin::KeyColumnRow(h, k) < h.rows;
 }
-[[maybe_unused]] bool HasKey(const canon::bin::Head& h, std::string_view k) {
-    return KeyAt(h, [](const canon::bin::Head& x, uint32_t i) { return x.StringKey(i); }, k);
-}
-[[maybe_unused]] bool HasKey(const canon::bin::Head& h, int64_t k) {
-    return KeyAt(h, [](const canon::bin::Head& x, uint32_t i) { return x.IntKey(i); }, k);
-}
-[[maybe_unused]] bool HasKey(const canon::bin::Head& h, std::size_t k) {
-    return KeyAt(h, [](const canon::bin::Head& x, uint32_t i) { return std::size_t{x.OrdinalKey(i)}; }, k);
-}
+[[maybe_unused]] bool HasKey(const canon::bin::Head& h, std::string_view k) { return KeyAt(h, k); }
+[[maybe_unused]] bool HasKey(const canon::bin::Head& h, int64_t k) { return KeyAt(h, k); }
+[[maybe_unused]] bool HasKey(const canon::bin::Head& h, std::size_t k) { return KeyAt(h, k); }
 }  // namespace
 
 struct StaledepAccess {
     static inline thread_local const canon::bin::Head* heads_[2] = {};
-    struct heads_guard_ {
-        heads_guard_() = default;
+    struct heads_guard_ : canon::bin::KeptKeyColumnRows {
+        heads_guard_() : canon::bin::KeptKeyColumnRows(0) { canon::bin::KeptKeyColumnRowsOfLoad<heads_guard_>::keptRowsOfLoad_ = this; }
         heads_guard_(const heads_guard_&) = delete;
         heads_guard_& operator=(const heads_guard_&) = delete;
         ~heads_guard_() {
             for (const canon::bin::Head*& x : heads_) x = nullptr;
+            canon::bin::KeptKeyColumnRowsOfLoad<heads_guard_>::keptRowsOfLoad_ = nullptr;
         }
     };
 
     static bool ReadSpec(canon::bin::Cursor& c, Spec& out) {
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             std::size_t o1 = 0;
             if (!c.Ordinal(2, canon::bin::text::kMember, "features.binary.staledep.Kind", o1)) return false;
             out.kind_ = kKindMembers[o1];
-            c.Leave();
         }
         return true;
     }
 
     static bool ReadRow(canon::bin::Cursor& c, Row& out) {
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             const uint64_t at1 = c.Offset();
             if (!c.Str(out.spec_)) return false;
             if (heads_[0] != nullptr && !HasKey(*heads_[0], out.spec_)) return canon::bin::Fail(c.Failure(), at1, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Row.spec", out.spec_);
-            c.Leave();
         }
         {
             if (!c.Enter()) return false;
@@ -82,9 +65,8 @@ struct StaledepAccess {
                 {
                     auto& a1 = out.p_.value_.emplace<0>();
                     {
-                        if (!c.Enter()) return false;
+                        if (!c.EnterLeaveLeaf()) return false;
                         if (!c.Str(a1)) return false;
-                        c.Leave();
                     }
                     break;
                 }
@@ -92,9 +74,8 @@ struct StaledepAccess {
                 {
                     auto& a1 = out.p_.value_.emplace<1>();
                     {
-                        if (!c.Enter()) return false;
+                        if (!c.EnterLeaveLeaf()) return false;
                         if (!c.Str(a1)) return false;
-                        c.Leave();
                     }
                     break;
                 }

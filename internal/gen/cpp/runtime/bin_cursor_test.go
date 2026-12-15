@@ -122,13 +122,58 @@ func formCases() []itemCase {
 		{op: "str", row: "03eda080", want: e.TextUtf8(cursorLabel, rowAt)},
 		{op: "enter", row: "", args: []string{strconv.Itoa(depthLimit)}, want: ok(strconv.Itoa(depthLimit))},
 		{op: "enter", row: "", args: []string{strconv.Itoa(depthLimit + 1)}, want: e.TextDepth(cursorLabel, rowAt)},
+		{op: "leaf", row: "", args: []string{strconv.Itoa(depthLimit - 1)}, want: ok(strconv.Itoa(depthLimit - 1))},
+		{op: "leaf", row: "", args: []string{strconv.Itoa(depthLimit)}, want: e.TextDepth(cursorLabel, rowAt)},
 	}
+}
+
+// shortCases pin each read's common case (a one- or two-byte varint) to its whole rules, BINARY.md §6.3.
+func shortCases() []itemCase {
+	e := diag.E8154
+	tone := typeName("Tone")
+	return []itemCase{
+		{op: "int", row: "04", args: []string{"-1", "1", "Int8"}, want: e.TextIntRange(cursorLabel, rowAt, typeName("Int8"))},
+		{op: "int", row: "8001", args: []string{"-64", "64", "Int8"}, want: ok("64")},
+		{op: "int", row: "8201", args: []string{"-64", "64", "Int8"}, want: e.TextIntRange(cursorLabel, rowAt, typeName("Int8"))},
+		{op: "int", row: "8000", args: []string{"-64", "64", "Int8"}, want: e.TextVarintPadded(cursorLabel, rowAt)},
+		{op: "uint", row: "ff7f", args: []string{"16383", "UInt16"}, want: ok("16383")},
+		{op: "uint", row: "ff7f", args: []string{"16382", "UInt16"}, want: e.TextIntRange(cursorLabel, rowAt, typeName("UInt16"))},
+		{op: "uint", row: "808001", args: []string{"65535", "UInt16"}, want: ok("16384")},
+		{op: "ordinal", row: "8101", args: []string{"200", "member", "Tone"}, want: ok("129")},
+		{op: "ordinal", row: "8101", args: []string{"129", "member", "Tone"}, want: e.TextMember(cursorLabel, rowAt, 129, tone)},
+		{op: "ordinal", row: "81", args: []string{"200", "member", "Tone"}, want: e.TextTruncated(cursorLabel, rowAt)},
+		{op: "count", row: "8001", zeros: 128, args: []string{"1"}, want: ok("128")},
+		{op: "count", row: "8001", zeros: 127, args: []string{"1"}, want: e.TextCount(cursorLabel, rowAt)},
+		{op: "count", row: "8001", zeros: 16, args: []string{"8"}, want: ok("128")},
+		{op: "str", row: "0161", want: ok("a")},
+		{op: "str", row: "0261", want: e.TextTruncated(cursorLabel, rowAt)},
+		{op: "str", row: "00", want: ok("")},
+		{op: "byte01", row: "00", want: ok("0")},
+		{op: "f64", row: "0000000000000000", want: ok("0000000000000000")},
+		{op: "f32", row: "00000000", want: ok("00000000")},
+	}
+}
+
+// noteCases are ADR-0028 §6.6's judgements kept in encoding order: few in place, more past the inline ones.
+func noteCases() []itemCase {
+	seq := func(n int) string {
+		var b strings.Builder
+		for i := range n {
+			b.WriteString(strconv.Itoa(i) + "." + strconv.Itoa(i+1) + "." + strconv.Itoa(i+2) + ",")
+		}
+		return b.String()
+	}
+	var out []itemCase
+	for _, n := range []int{0, 3, 8, 9, 20} {
+		out = append(out, itemCase{op: "notes", row: "", args: []string{strconv.Itoa(n)}, want: ok(seq(n))})
+	}
+	return out
 }
 
 // TestBinCursor proves BINARY.md §6.3 for canon_runtime_bin.h's Cursor on every compiler row: each item's bytes, form and range in that order, refused at its first byte, counted from the file's first byte, with diag's text.
 func TestBinCursor(t *testing.T) {
 	var cases []probeCase
-	for _, group := range [][]itemCase{varintCases(), rangeCases(), countCases(), formCases()} {
+	for _, group := range [][]itemCase{varintCases(), rangeCases(), countCases(), formCases(), shortCases(), noteCases()} {
 		for _, c := range group {
 			cases = append(cases, c.probe())
 		}

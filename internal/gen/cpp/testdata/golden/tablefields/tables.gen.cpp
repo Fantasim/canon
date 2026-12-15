@@ -22,29 +22,13 @@ struct ShelfReadState {
 };
 
 namespace {
-template <class K, class Key>
-bool KeyAt(const canon::bin::Head& h, K key, Key k) {
-    uint32_t lo = 0;
-    uint32_t hi = h.rows;
-    while (lo < hi) {
-        const uint32_t mid = lo + (hi - lo) / 2;
-        if (key(h, h.Order(mid)) < k) {
-            lo = mid + 1;
-        } else {
-            hi = mid;
-        }
-    }
-    return lo < h.rows && !(k < key(h, h.Order(lo)));
+template <class K>
+bool KeyAt(const canon::bin::Head& h, K k) {
+    return canon::bin::KeyColumnRow(h, k) < h.rows;
 }
-[[maybe_unused]] bool HasKey(const canon::bin::Head& h, std::string_view k) {
-    return KeyAt(h, [](const canon::bin::Head& x, uint32_t i) { return x.StringKey(i); }, k);
-}
-[[maybe_unused]] bool HasKey(const canon::bin::Head& h, int64_t k) {
-    return KeyAt(h, [](const canon::bin::Head& x, uint32_t i) { return x.IntKey(i); }, k);
-}
-[[maybe_unused]] bool HasKey(const canon::bin::Head& h, std::size_t k) {
-    return KeyAt(h, [](const canon::bin::Head& x, uint32_t i) { return std::size_t{x.OrdinalKey(i)}; }, k);
-}
+[[maybe_unused]] bool HasKey(const canon::bin::Head& h, std::string_view k) { return KeyAt(h, k); }
+[[maybe_unused]] bool HasKey(const canon::bin::Head& h, int64_t k) { return KeyAt(h, k); }
+[[maybe_unused]] bool HasKey(const canon::bin::Head& h, std::size_t k) { return KeyAt(h, k); }
 template <class K>
 bool KeysDistinct(const std::vector<K>& keys, const std::vector<uint64_t>& starts, canon::bin::Refusal& r) {
     std::vector<uint32_t> idx(keys.size());
@@ -62,29 +46,28 @@ bool KeysDistinct(const std::vector<K>& keys, const std::vector<uint64_t>& start
 
 struct TablesAccess {
     static inline thread_local const canon::bin::Head* heads_[1] = {};
-    struct heads_guard_ {
-        heads_guard_() = default;
+    struct heads_guard_ : canon::bin::KeptKeyColumnRows {
+        heads_guard_() : canon::bin::KeptKeyColumnRows(1) { canon::bin::KeptKeyColumnRowsOfLoad<heads_guard_>::keptRowsOfLoad_ = this; }
         heads_guard_(const heads_guard_&) = delete;
         heads_guard_& operator=(const heads_guard_&) = delete;
         ~heads_guard_() {
             for (const canon::bin::Head*& x : heads_) x = nullptr;
+            canon::bin::KeptKeyColumnRowsOfLoad<heads_guard_>::keptRowsOfLoad_ = nullptr;
         }
     };
 
     static bool ReadSlot(canon::bin::Cursor& c, Slot& out) {
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             int64_t x1 = 0;
             if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x1)) return false;
             out.n_ = static_cast<int64_t>(x1);
-            c.Leave();
         }
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             const uint64_t at1 = c.Offset();
             if (!c.Str(out.home_)) return false;
-            if (heads_[0] != nullptr && !HasKey(*heads_[0], out.home_)) return canon::bin::Fail(c.Failure(), at1, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Slot.home", out.home_);
-            c.Leave();
+            if (heads_[0] != nullptr && !canon::bin::KeptKeyColumnRowsOfLoad<heads_guard_>::keptRowsOfLoad_->KeepKeyColumnRow(0, *heads_[0], out.home_)) return canon::bin::Fail(c.Failure(), at1, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Slot.home", out.home_);
         }
         return true;
     }
@@ -108,9 +91,8 @@ struct TablesAccess {
                 std::string e1;
                 if (![&]() -> bool {
                     {
-                        if (!c.Enter()) return false;
+                        if (!c.EnterLeaveLeaf()) return false;
                         if (!c.Str(e1)) return false;
-                        c.Leave();
                     }
                     return true;
                 }()) return KeysDistinct(k1, s1, c.Failure());
@@ -133,8 +115,7 @@ struct TablesAccess {
             c.Leave();
         }
         if (canon::bin::Bit(st.ba, 0)) {
-            std::optional<canon::KeyedList<std::string, Slot>> ov1;
-            ov1.emplace();
+            canon::KeyedList<std::string, Slot> ov1{};
             {
                 if (!c.Enter()) return false;
                 std::size_t n1 = 0;
@@ -150,9 +131,8 @@ struct TablesAccess {
                     std::string e1;
                     if (![&]() -> bool {
                         {
-                            if (!c.Enter()) return false;
+                            if (!c.EnterLeaveLeaf()) return false;
                             if (!c.Str(e1)) return false;
-                            c.Leave();
                         }
                         return true;
                     }()) return KeysDistinct(k1, s1, c.Failure());
@@ -171,7 +151,7 @@ struct TablesAccess {
                     e1.id_ = k1[i1];
                     e1.retired_ = canon::bin::Bit(b1.data(), i1);
                 }
-                (*ov1) = canon::KeyedList<std::string, Slot>::FromRows(std::move(r1), std::move(k1));
+                ov1 = canon::KeyedList<std::string, Slot>::FromRows(std::move(r1), std::move(k1));
                 c.Leave();
             }
             out.opt.set_spare(std::move(ov1));
@@ -234,7 +214,7 @@ struct TablesAccess {
     static void Resolve(Slot& x, const Shelves& ctx) {
         static_cast<void>(x);
         static_cast<void>(ctx);
-        x.home_ref_ = ctx.Find(x.home_);
+        x.home_ref_ = (heads_[0] != nullptr ? canon::bin::KeptKeyColumnRowsOfLoad<heads_guard_>::keptRowsOfLoad_->KeptKeyColumnRow(0, ctx.rows_, *heads_[0], std::string_view(x.home_)) : ctx.Find(x.home_));
     }
 
     static void Resolve(Shelf& x, const Shelves& ctx) {

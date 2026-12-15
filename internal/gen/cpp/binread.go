@@ -57,6 +57,7 @@ type binClass struct {
 	fields []*ir.Field
 	deps   []binDep
 	binds  [][]*ir.Source
+	kept   map[string]int // per member whose refs its resolver sets from kept rows, 1 + its site (binKept)
 }
 
 // binDep is a judgement a reader makes after its record (BINARY.md §6.3): the site of the value it judges, the wire paths in the record of the arguments that make its type Never when one reads none, and, for a dependent value whose discriminant stays in the record, that discriminant's wire path and type.
@@ -127,7 +128,7 @@ func (g *gen) binClassParts(c class, recv binRecv) *binClassRead {
 	fields, fns := c.shape()
 	b := &binClassRead{plan: binwire.PlanOf(fields, fns)}
 	outer := g.bin
-	g.bin = &binClass{recv: recv, fields: fields}
+	g.bin = &binClass{recv: recv, fields: fields, kept: g.binKept(c, recv)}
 	b.units, b.lines = g.binUnits(c, b.plan)
 	b.judge = g.capture(func() { g.binJudge(depthTwo) })
 	b.deps = len(g.bin.deps) > 0
@@ -288,7 +289,7 @@ func (g *gen) binField(f *ir.Field, s binwire.Slot, owner string) {
 	defer leave()
 	m, err := g.member(f.Name)
 	g.fail(err)
-	a := binAt{depth: depthTwo, t: f.Type, site: binSite{owner: owner, field: f.Name}, n: 1}
+	a := binAt{depth: depthTwo, t: f.Type, site: binSite{owner: owner, field: f.Name}, n: 1, kept: g.bin.kept[m]}
 	store := g.bin.recv.store(f.Name, m, f.Type, g.optField(f), g.boxed[f])
 	write := g.binChild
 	if f.Enc == types.EncBits {
@@ -331,7 +332,7 @@ func (g *gen) binStored(fn *ir.ExportFn, s binwire.Slot, owner string) {
 		return
 	}
 	store := g.bin.recv.store(fn.Name, m, t, optFn(fn), false)
-	g.binSlot(binAt{depth: depthTwo, t: t, site: site, n: 1}, s, store, g.binChild, nil)
+	g.binSlot(binAt{depth: depthTwo, t: t, site: site, n: 1, kept: g.bin.kept[m]}, s, store, g.binChild, nil)
 }
 
 // binSlot reads a field's or result's slot into store: its bits, else its value through write when present.

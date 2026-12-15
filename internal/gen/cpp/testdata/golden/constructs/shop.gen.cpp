@@ -40,83 +40,63 @@ struct ConfigReadState {
 };
 
 namespace {
-template <class K, class Key>
-bool KeyAt(const canon::bin::Head& h, K key, Key k) {
-    uint32_t lo = 0;
-    uint32_t hi = h.rows;
-    while (lo < hi) {
-        const uint32_t mid = lo + (hi - lo) / 2;
-        if (key(h, h.Order(mid)) < k) {
-            lo = mid + 1;
-        } else {
-            hi = mid;
-        }
-    }
-    return lo < h.rows && !(k < key(h, h.Order(lo)));
+template <class K>
+bool KeyAt(const canon::bin::Head& h, K k) {
+    return canon::bin::KeyColumnRow(h, k) < h.rows;
 }
-[[maybe_unused]] bool HasKey(const canon::bin::Head& h, std::string_view k) {
-    return KeyAt(h, [](const canon::bin::Head& x, uint32_t i) { return x.StringKey(i); }, k);
-}
-[[maybe_unused]] bool HasKey(const canon::bin::Head& h, int64_t k) {
-    return KeyAt(h, [](const canon::bin::Head& x, uint32_t i) { return x.IntKey(i); }, k);
-}
-[[maybe_unused]] bool HasKey(const canon::bin::Head& h, std::size_t k) {
-    return KeyAt(h, [](const canon::bin::Head& x, uint32_t i) { return std::size_t{x.OrdinalKey(i)}; }, k);
-}
+[[maybe_unused]] bool HasKey(const canon::bin::Head& h, std::string_view k) { return KeyAt(h, k); }
+[[maybe_unused]] bool HasKey(const canon::bin::Head& h, int64_t k) { return KeyAt(h, k); }
+[[maybe_unused]] bool HasKey(const canon::bin::Head& h, std::size_t k) { return KeyAt(h, k); }
 }  // namespace
 
 struct ShopAccess {
     static inline thread_local const canon::bin::Head* heads_[4] = {};
-    struct heads_guard_ {
-        heads_guard_() = default;
+    struct heads_guard_ : canon::bin::KeptKeyColumnRows {
+        heads_guard_() : canon::bin::KeptKeyColumnRows(8) { canon::bin::KeptKeyColumnRowsOfLoad<heads_guard_>::keptRowsOfLoad_ = this; }
         heads_guard_(const heads_guard_&) = delete;
         heads_guard_& operator=(const heads_guard_&) = delete;
         ~heads_guard_() {
             for (const canon::bin::Head*& x : heads_) x = nullptr;
+            canon::bin::KeptKeyColumnRowsOfLoad<heads_guard_>::keptRowsOfLoad_ = nullptr;
         }
     };
 
     static bool ReadPoint(canon::bin::Cursor& c, Point& out) {
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             int64_t x1 = 0;
             if (!c.Int(-32768, 32767, "Int16", x1)) return false;
             out.x_ = static_cast<int16_t>(x1);
-            c.Leave();
         }
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             int64_t x1 = 0;
             if (!c.Int(-32768, 32767, "Int16", x1)) return false;
             out.y_ = static_cast<int16_t>(x1);
-            c.Leave();
         }
         return true;
     }
 
     static bool ReadRewardItem(canon::bin::Cursor& c, RewardItem& out) {
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             if (!c.Str(out.itemId_)) return false;
-            c.Leave();
         }
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             int64_t x1 = 0;
             if (!c.Int(-2147483648, 2147483647, "Int32", x1)) return false;
             out.count_ = static_cast<int32_t>(x1);
-            c.Leave();
         }
         return true;
     }
 
     static bool ReadCoins(canon::bin::Cursor& c, Coins& out) {
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             uint64_t x1 = 0;
             if (!c.UInt(canon::kIntMax, "UInt64", x1)) return false;
             out.amount_ = static_cast<uint64_t>(x1);
-            c.Leave();
         }
         return true;
     }
@@ -136,81 +116,69 @@ struct ShopAccess {
         st.area = c.Offset();
         if (!c.Bits(8, st.ba)) return false;
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             uint64_t x1 = 0;
             if (!c.UInt(65535, "UInt16", x1)) return false;
             out.code_ = static_cast<uint16_t>(x1);
-            c.Leave();
         }
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             if (!c.Str(out.label_)) return false;
-            c.Leave();
         }
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             if (!c.F64(out.price_)) return false;
-            c.Leave();
         }
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             if (!c.F32(out.weight_)) return false;
-            c.Leave();
         }
         out.tradable_ = canon::bin::Bit(st.ba, 0);
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             std::size_t o1 = 0;
             if (!c.Ordinal(4, canon::bin::text::kMember, "demo.shop.Tone", o1)) return false;
             out.tone_ = kToneMembers[o1];
-            c.Leave();
         }
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             std::size_t o1 = 0;
             if (!c.Ordinal(2, canon::bin::text::kMember, "demo.shop.Element", o1)) return false;
             out.element_ = kElementMembers[o1];
-            c.Leave();
         }
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             int64_t x1 = 0;
             if (!c.Int(-canon::bin::kDurationMaxMs, canon::bin::kDurationMaxMs, "Duration", x1)) return false;
             out.delay_ = std::chrono::milliseconds(x1);
-            c.Leave();
         }
         if (canon::bin::Bit(st.ba, 1)) {
-            std::optional<std::string> ov1;
-            ov1.emplace();
+            std::string ov1{};
             {
-                if (!c.Enter()) return false;
-                if (!c.Str((*ov1))) return false;
-                c.Leave();
+                if (!c.EnterLeaveLeaf()) return false;
+                if (!c.Str(ov1)) return false;
             }
             out.opt.set_note(std::move(ov1));
         } else {
             out.opt.set_note(std::nullopt);
         }
         if (canon::bin::Bit(st.ba, 2)) {
-            std::optional<int64_t> ov1;
-            ov1.emplace();
+            int64_t ov1{};
             {
-                if (!c.Enter()) return false;
+                if (!c.EnterLeaveLeaf()) return false;
                 int64_t x1 = 0;
                 if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x1)) return false;
-                (*ov1) = static_cast<int64_t>(x1);
-                c.Leave();
+                ov1 = static_cast<int64_t>(x1);
             }
             out.opt.set_bonus(std::move(ov1));
         } else {
             out.opt.set_bonus(std::nullopt);
         }
         if (canon::bin::Bit(st.ba, 3)) {
-            std::optional<Point> ov1;
-            ov1.emplace();
+            Point ov1{};
             {
                 if (!c.Enter()) return false;
-                if (!ReadPoint(c, (*ov1))) return false;
+                if (!ReadPoint(c, ov1)) return false;
                 c.Leave();
             }
             out.opt.set_origin(std::move(ov1));
@@ -225,9 +193,8 @@ struct ShopAccess {
             for (std::size_t i1 = 0; i1 < n1; ++i1) {
                 auto& e1 = out.tags_.emplace_back();
                 {
-                    if (!c.Enter()) return false;
+                    if (!c.EnterLeaveLeaf()) return false;
                     if (!c.Str(e1)) return false;
-                    c.Leave();
                 }
             }
             c.Leave();
@@ -253,34 +220,29 @@ struct ShopAccess {
             c.Leave();
         }
         if (canon::bin::Bit(st.ba, 4)) {
-            std::optional<std::string> ov1;
-            ov1.emplace();
+            std::string ov1{};
             {
-                if (!c.Enter()) return false;
+                if (!c.EnterLeaveLeaf()) return false;
                 const uint64_t at1 = c.Offset();
-                if (!c.Str((*ov1))) return false;
-                if (heads_[1] != nullptr && !HasKey(*heads_[1], (*ov1))) return canon::bin::Fail(c.Failure(), at1, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Item.shelf", (*ov1));
-                c.Leave();
+                if (!c.Str(ov1)) return false;
+                if (heads_[1] != nullptr && !HasKey(*heads_[1], ov1)) return canon::bin::Fail(c.Failure(), at1, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Item.shelf", ov1);
             }
             out.opt.set_shelf(std::move(ov1));
         } else {
             out.opt.set_shelf(std::nullopt);
         }
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             int64_t x1 = 0;
             if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x1)) return false;
             out.legacyMax_ = static_cast<int64_t>(x1);
-            c.Leave();
         }
         out.heavy_ = canon::bin::Bit(st.ba, 5);
         if (canon::bin::Bit(st.ba, 6)) {
-            std::optional<std::string> ov1;
-            ov1.emplace();
+            std::string ov1{};
             {
-                if (!c.Enter()) return false;
-                if (!c.Str((*ov1))) return false;
-                c.Leave();
+                if (!c.EnterLeaveLeaf()) return false;
+                if (!c.Str(ov1)) return false;
             }
             out.opt.set_nick(std::move(ov1));
         } else {
@@ -290,11 +252,10 @@ struct ShopAccess {
             if (!c.Enter()) return false;
             for (std::size_t i1 = 0; i1 < 8; ++i1) {
                 {
-                    if (!c.Enter()) return false;
+                    if (!c.EnterLeaveLeaf()) return false;
                     int64_t x2 = 0;
                     if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x2)) return false;
                     out.rank_[i1] = static_cast<int64_t>(x2);
-                    c.Leave();
                 }
             }
             c.Leave();
@@ -307,36 +268,32 @@ struct ShopAccess {
                 if (!canon::bin::Bit(b1.data(), i1)) continue;
                 out.labelIn_[i1].emplace();
                 {
-                    if (!c.Enter()) return false;
+                    if (!c.EnterLeaveLeaf()) return false;
                     if (!c.Str((*out.labelIn_[i1]))) return false;
-                    c.Leave();
                 }
             }
             c.Leave();
         }
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             const uint64_t at1 = c.Offset();
             if (!c.Str(out.best_)) return false;
-            if (heads_[0] != nullptr && !HasKey(*heads_[0], out.best_)) return canon::bin::Fail(c.Failure(), at1, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Item.$best", out.best_);
-            c.Leave();
+            if (heads_[0] != nullptr && !canon::bin::KeptKeyColumnRowsOfLoad<heads_guard_>::keptRowsOfLoad_->KeepKeyColumnRow(0, *heads_[0], out.best_)) return canon::bin::Fail(c.Failure(), at1, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Item.$best", out.best_);
         }
         if (canon::bin::Bit(st.ba, 7)) {
-            std::optional<std::vector<std::string>> ov1;
-            ov1.emplace();
+            std::vector<std::string> ov1{};
             {
                 if (!c.Enter()) return false;
                 std::size_t n1 = 0;
                 if (!c.Count(1, n1)) return false;
-                (*ov1).reserve(n1);
+                ov1.reserve(n1);
                 for (std::size_t i1 = 0; i1 < n1; ++i1) {
-                    auto& e1 = (*ov1).emplace_back();
+                    auto& e1 = ov1.emplace_back();
                     {
-                        if (!c.Enter()) return false;
+                        if (!c.EnterLeaveLeaf()) return false;
                         const uint64_t at2 = c.Offset();
                         if (!c.Str(e1)) return false;
-                        if (heads_[0] != nullptr && !HasKey(*heads_[0], e1)) return canon::bin::Fail(c.Failure(), at2, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Item.$related[]", e1);
-                        c.Leave();
+                        if (heads_[0] != nullptr && !canon::bin::KeptKeyColumnRowsOfLoad<heads_guard_>::keptRowsOfLoad_->KeepKeyColumnRow(1, *heads_[0], e1)) return canon::bin::Fail(c.Failure(), at2, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Item.$related[]", e1);
                     }
                 }
                 c.Leave();
@@ -353,11 +310,10 @@ struct ShopAccess {
                 if (!canon::bin::Bit(b1.data(), i1)) continue;
                 out.pairFor_[i1].emplace();
                 {
-                    if (!c.Enter()) return false;
+                    if (!c.EnterLeaveLeaf()) return false;
                     const uint64_t at2 = c.Offset();
                     if (!c.Str((*out.pairFor_[i1]))) return false;
                     if (heads_[0] != nullptr && !HasKey(*heads_[0], (*out.pairFor_[i1]))) return canon::bin::Fail(c.Failure(), at2, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Item.$pairFor()", (*out.pairFor_[i1]));
-                    c.Leave();
                 }
             }
             c.Leave();
@@ -373,11 +329,10 @@ struct ShopAccess {
                     for (std::size_t i2 = 0; i2 < n2; ++i2) {
                         auto& e2 = out.kin_[i1].emplace_back();
                         {
-                            if (!c.Enter()) return false;
+                            if (!c.EnterLeaveLeaf()) return false;
                             const uint64_t at3 = c.Offset();
                             if (!c.Str(e2)) return false;
                             if (heads_[0] != nullptr && !HasKey(*heads_[0], e2)) return canon::bin::Fail(c.Failure(), at3, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Item.$kin()[]", e2);
-                            c.Leave();
                         }
                     }
                     c.Leave();
@@ -390,18 +345,16 @@ struct ShopAccess {
 
     static bool ReadBonus(canon::bin::Cursor& c, Bonus& out) {
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             std::size_t o1 = 0;
             if (!c.Ordinal(4, canon::bin::text::kMember, "demo.shop.Tone", o1)) return false;
             out.stat_ = kToneMembers[o1];
-            c.Leave();
         }
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             int64_t x1 = 0;
             if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x1)) return false;
             out.amount_ = static_cast<int64_t>(x1);
-            c.Leave();
         }
         return true;
     }
@@ -411,16 +364,14 @@ struct ShopAccess {
         st.area = c.Offset();
         if (!c.Bits(1, st.ba)) return false;
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             if (!c.Str(out.id_)) return false;
-            c.Leave();
         }
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             int64_t x1 = 0;
             if (!c.Int(-128, 127, "Int8", x1)) return false;
             out.slots_ = static_cast<int8_t>(x1);
-            c.Leave();
         }
         {
             if (!c.Enter()) return false;
@@ -430,42 +381,37 @@ struct ShopAccess {
             for (std::size_t i1 = 0; i1 < n1; ++i1) {
                 auto& e1 = out.items_.emplace_back();
                 {
-                    if (!c.Enter()) return false;
+                    if (!c.EnterLeaveLeaf()) return false;
                     const uint64_t at2 = c.Offset();
                     if (!c.Str(e1)) return false;
                     if (heads_[0] != nullptr && !HasKey(*heads_[0], e1)) return canon::bin::Fail(c.Failure(), at2, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Shelf.items[]", e1);
-                    c.Leave();
                 }
             }
             c.Leave();
         }
         if (canon::bin::Bit(st.ba, 0)) {
-            std::optional<std::string> ov1;
-            ov1.emplace();
+            std::string ov1{};
             {
-                if (!c.Enter()) return false;
+                if (!c.EnterLeaveLeaf()) return false;
                 const uint64_t at1 = c.Offset();
-                if (!c.Str((*ov1))) return false;
-                if (heads_[1] != nullptr && !HasKey(*heads_[1], (*ov1))) return canon::bin::Fail(c.Failure(), at1, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Shelf.next", (*ov1));
-                c.Leave();
+                if (!c.Str(ov1)) return false;
+                if (heads_[1] != nullptr && !canon::bin::KeptKeyColumnRowsOfLoad<heads_guard_>::keptRowsOfLoad_->KeepKeyColumnRow(2, *heads_[1], ov1)) return canon::bin::Fail(c.Failure(), at1, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Shelf.next", ov1);
             }
             out.opt.set_next(std::move(ov1));
         } else {
             out.opt.set_next(std::nullopt);
         }
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             int64_t x1 = 0;
             if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x1)) return false;
             out.delete_ = static_cast<int64_t>(x1);
-            c.Leave();
         }
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             int64_t x1 = 0;
             if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x1)) return false;
             out.i_ = static_cast<int64_t>(x1);
-            c.Leave();
         }
         {
             if (!c.Enter()) return false;
@@ -506,11 +452,10 @@ struct ShopAccess {
             for (std::size_t i1 = 0; i1 < n1; ++i1) {
                 auto& e1 = out.waits_.emplace_back();
                 {
-                    if (!c.Enter()) return false;
+                    if (!c.EnterLeaveLeaf()) return false;
                     int64_t x2 = 0;
                     if (!c.Int(-canon::bin::kDurationMaxMs, canon::bin::kDurationMaxMs, "Duration", x2)) return false;
                     e1 = std::chrono::milliseconds(x2);
-                    c.Leave();
                 }
             }
             c.Leave();
@@ -520,11 +465,10 @@ struct ShopAccess {
 
     static bool ReadBadgeStar(canon::bin::Cursor& c, BadgeStar& out) {
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             const uint64_t at1 = c.Offset();
             if (!c.Str(out.of_)) return false;
-            if (heads_[0] != nullptr && !HasKey(*heads_[0], out.of_)) return canon::bin::Fail(c.Failure(), at1, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Badge.star.of", out.of_);
-            c.Leave();
+            if (heads_[0] != nullptr && !canon::bin::KeptKeyColumnRowsOfLoad<heads_guard_>::keptRowsOfLoad_->KeepKeyColumnRow(3, *heads_[0], out.of_)) return canon::bin::Fail(c.Failure(), at1, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Badge.star.of", out.of_);
         }
         return true;
     }
@@ -543,9 +487,8 @@ struct ShopAccess {
         st.area = c.Offset();
         if (!c.Bits(3, st.ba)) return false;
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             if (!c.Str(out.label_)) return false;
-            c.Leave();
         }
         if (canon::bin::Bit(st.ba, 0)) {
             out.next_ = std::make_unique<Node>();
@@ -571,25 +514,22 @@ struct ShopAccess {
             c.Leave();
         }
         if (canon::bin::Bit(st.ba, 1)) {
-            std::optional<std::string> ov1;
-            ov1.emplace();
+            std::string ov1{};
             {
-                if (!c.Enter()) return false;
+                if (!c.EnterLeaveLeaf()) return false;
                 const uint64_t at1 = c.Offset();
-                if (!c.Str((*ov1))) return false;
-                if (heads_[0] != nullptr && !HasKey(*heads_[0], (*ov1))) return canon::bin::Fail(c.Failure(), at1, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Node.hot", (*ov1));
-                c.Leave();
+                if (!c.Str(ov1)) return false;
+                if (heads_[0] != nullptr && !canon::bin::KeptKeyColumnRowsOfLoad<heads_guard_>::keptRowsOfLoad_->KeepKeyColumnRow(4, *heads_[0], ov1)) return canon::bin::Fail(c.Failure(), at1, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Node.hot", ov1);
             }
             out.opt.set_hot(std::move(ov1));
         } else {
             out.opt.set_hot(std::nullopt);
         }
         if (canon::bin::Bit(st.ba, 2)) {
-            std::optional<Badge> ov1;
-            ov1.emplace();
+            Badge ov1{};
             {
                 if (!c.Enter()) return false;
-                if (!ReadBadge(c, (*ov1))) return false;
+                if (!ReadBadge(c, ov1)) return false;
                 c.Leave();
             }
             out.opt.set_badge(std::move(ov1));
@@ -604,9 +544,8 @@ struct ShopAccess {
         st.area = c.Offset();
         if (!c.Bits(2, st.ba)) return false;
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             if (!c.Str(out.motd_)) return false;
-            c.Leave();
         }
         {
             if (!c.Enter()) return false;
@@ -626,22 +565,19 @@ struct ShopAccess {
             for (std::size_t i1 = 0; i1 < n1; ++i1) {
                 auto& e1 = out.flags_.emplace_back();
                 {
-                    if (!c.Enter()) return false;
+                    if (!c.EnterLeaveLeaf()) return false;
                     std::size_t o2 = 0;
                     if (!c.Ordinal(4, canon::bin::text::kMember, "demo.shop.Tone", o2)) return false;
                     e1 = kToneMembers[o2];
-                    c.Leave();
                 }
             }
             c.Leave();
         }
         if (canon::bin::Bit(st.ba, 0)) {
-            std::optional<double> ov1;
-            ov1.emplace();
+            double ov1{};
             {
-                if (!c.Enter()) return false;
-                if (!c.F64((*ov1))) return false;
-                c.Leave();
+                if (!c.EnterLeaveLeaf()) return false;
+                if (!c.F64(ov1)) return false;
             }
             out.opt.set_scale(std::move(ov1));
         } else {
@@ -653,11 +589,10 @@ struct ShopAccess {
             c.Leave();
         }
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             const uint64_t at1 = c.Offset();
             if (!c.Str(out.featured_)) return false;
-            if (heads_[0] != nullptr && !HasKey(*heads_[0], out.featured_)) return canon::bin::Fail(c.Failure(), at1, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Config.featured", out.featured_);
-            c.Leave();
+            if (heads_[0] != nullptr && !canon::bin::KeptKeyColumnRowsOfLoad<heads_guard_>::keptRowsOfLoad_->KeepKeyColumnRow(5, *heads_[0], out.featured_)) return canon::bin::Fail(c.Failure(), at1, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Config.featured", out.featured_);
         }
         {
             if (!c.Enter()) return false;
@@ -667,31 +602,28 @@ struct ShopAccess {
             for (std::size_t i1 = 0; i1 < n1; ++i1) {
                 auto& e1 = out.picks_.emplace_back();
                 {
-                    if (!c.Enter()) return false;
+                    if (!c.EnterLeaveLeaf()) return false;
                     const uint64_t at2 = c.Offset();
                     if (!c.Str(e1)) return false;
-                    if (heads_[0] != nullptr && !HasKey(*heads_[0], e1)) return canon::bin::Fail(c.Failure(), at2, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Config.picks[]", e1);
-                    c.Leave();
+                    if (heads_[0] != nullptr && !canon::bin::KeptKeyColumnRowsOfLoad<heads_guard_>::keptRowsOfLoad_->KeepKeyColumnRow(6, *heads_[0], e1)) return canon::bin::Fail(c.Failure(), at2, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Config.picks[]", e1);
                 }
             }
             c.Leave();
         }
         if (canon::bin::Bit(st.ba, 1)) {
-            std::optional<std::vector<std::string>> ov1;
-            ov1.emplace();
+            std::vector<std::string> ov1{};
             {
                 if (!c.Enter()) return false;
                 std::size_t n1 = 0;
                 if (!c.Count(1, n1)) return false;
-                (*ov1).reserve(n1);
+                ov1.reserve(n1);
                 for (std::size_t i1 = 0; i1 < n1; ++i1) {
-                    auto& e1 = (*ov1).emplace_back();
+                    auto& e1 = ov1.emplace_back();
                     {
-                        if (!c.Enter()) return false;
+                        if (!c.EnterLeaveLeaf()) return false;
                         const uint64_t at2 = c.Offset();
                         if (!c.Str(e1)) return false;
-                        if (heads_[0] != nullptr && !HasKey(*heads_[0], e1)) return canon::bin::Fail(c.Failure(), at2, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Config.alts[]", e1);
-                        c.Leave();
+                        if (heads_[0] != nullptr && !canon::bin::KeptKeyColumnRowsOfLoad<heads_guard_>::keptRowsOfLoad_->KeepKeyColumnRow(7, *heads_[0], e1)) return canon::bin::Fail(c.Failure(), at2, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Config.alts[]", e1);
                     }
                 }
                 c.Leave();
@@ -883,10 +815,10 @@ struct ShopAccess {
     static void Resolve(Item& x, const ShopSnapshot& ctx) {
         static_cast<void>(x);
         static_cast<void>(ctx);
-        x.best_ref_ = ctx.items_.Find(x.best_);
+        x.best_ref_ = (heads_[0] != nullptr ? canon::bin::KeptKeyColumnRowsOfLoad<heads_guard_>::keptRowsOfLoad_->KeptKeyColumnRow(0, ctx.items_.rows_, *heads_[0], std::string_view(x.best_)) : ctx.items_.Find(x.best_));
         if (x.opt.get_related()) {
             auto& refs = x.related_ref_.emplace();
-            for (const auto& k : (*x.opt.get_related())) refs.push_back(ctx.items_.Find(k));
+            for (const auto& k : (*x.opt.get_related())) refs.push_back((heads_[0] != nullptr ? canon::bin::KeptKeyColumnRowsOfLoad<heads_guard_>::keptRowsOfLoad_->KeptKeyColumnRow(1, ctx.items_.rows_, *heads_[0], std::string_view(k)) : ctx.items_.Find(k)));
         }
         for (size_t c = 0; c < 4; ++c) {
             if (x.pairFor_[c]) x.pairFor_ref_[c] = ctx.items_.Find((*x.pairFor_[c]));
@@ -899,13 +831,13 @@ struct ShopAccess {
     static void Resolve(Shelf& x, const Shelves& ctx) {
         static_cast<void>(x);
         static_cast<void>(ctx);
-        if (x.opt.get_next()) x.next_ref_ = ctx.Find((*x.opt.get_next()));
+        if (x.opt.get_next()) x.next_ref_ = (heads_[1] != nullptr ? canon::bin::KeptKeyColumnRowsOfLoad<heads_guard_>::keptRowsOfLoad_->KeptKeyColumnRow(2, ctx.rows_, *heads_[1], std::string_view((*x.opt.get_next()))) : ctx.Find((*x.opt.get_next())));
     }
 
     static void Resolve(BadgeStar& x, const ShopSnapshot& ctx) {
         static_cast<void>(x);
         static_cast<void>(ctx);
-        x.of_ref_ = ctx.items_.Find(x.of_);
+        x.of_ref_ = (heads_[0] != nullptr ? canon::bin::KeptKeyColumnRowsOfLoad<heads_guard_>::keptRowsOfLoad_->KeptKeyColumnRow(3, ctx.items_.rows_, *heads_[0], std::string_view(x.of_)) : ctx.items_.Find(x.of_));
     }
 
     static void Resolve(Badge& x, const ShopSnapshot& ctx) {
@@ -917,13 +849,13 @@ struct ShopAccess {
     static void Resolve(Node& x, const ShopSnapshot& ctx) {
         static_cast<void>(x);
         static_cast<void>(ctx);
-        if (x.opt.get_hot()) x.hot_ref_ = ctx.items_.Find((*x.opt.get_hot()));
         if (x.next_) {
             Resolve((*x.next_), ctx);
         }
         for (size_t i2 = 0; i2 < x.kids_.size(); ++i2) {
             Resolve(x.kids_[i2], ctx);
         }
+        if (x.opt.get_hot()) x.hot_ref_ = (heads_[0] != nullptr ? canon::bin::KeptKeyColumnRowsOfLoad<heads_guard_>::keptRowsOfLoad_->KeptKeyColumnRow(4, ctx.items_.rows_, *heads_[0], std::string_view((*x.opt.get_hot()))) : ctx.items_.Find((*x.opt.get_hot())));
         if (const_cast<::demo::shop::Badge*>(x.opt.get_badge())) {
             Resolve((*const_cast<::demo::shop::Badge*>(x.opt.get_badge())), ctx);
         }
@@ -932,13 +864,13 @@ struct ShopAccess {
     static void Resolve(Config& x, const ShopSnapshot& ctx) {
         static_cast<void>(x);
         static_cast<void>(ctx);
-        x.featured_ref_ = ctx.items_.Find(x.featured_);
-        for (const auto& k : x.picks_) x.picks_ref_.push_back(ctx.items_.Find(k));
+        Resolve(x.tree_, ctx);
+        x.featured_ref_ = (heads_[0] != nullptr ? canon::bin::KeptKeyColumnRowsOfLoad<heads_guard_>::keptRowsOfLoad_->KeptKeyColumnRow(5, ctx.items_.rows_, *heads_[0], std::string_view(x.featured_)) : ctx.items_.Find(x.featured_));
+        for (const auto& k : x.picks_) x.picks_ref_.push_back((heads_[0] != nullptr ? canon::bin::KeptKeyColumnRowsOfLoad<heads_guard_>::keptRowsOfLoad_->KeptKeyColumnRow(6, ctx.items_.rows_, *heads_[0], std::string_view(k)) : ctx.items_.Find(k)));
         if (x.opt.get_alts()) {
             auto& refs = x.alts_ref_.emplace();
-            for (const auto& k : (*x.opt.get_alts())) refs.push_back(ctx.items_.Find(k));
+            for (const auto& k : (*x.opt.get_alts())) refs.push_back((heads_[0] != nullptr ? canon::bin::KeptKeyColumnRowsOfLoad<heads_guard_>::keptRowsOfLoad_->KeptKeyColumnRow(7, ctx.items_.rows_, *heads_[0], std::string_view(k)) : ctx.items_.Find(k)));
         }
-        Resolve(x.tree_, ctx);
     }
 };
 

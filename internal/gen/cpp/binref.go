@@ -16,6 +16,8 @@ var (
 	binCodedRefText string
 	//go:embed text/bin/no_entry.txt
 	binNoEntryText string
+	//go:embed text/bin/kept_entry.txt
+	binKeptEntryText string
 	//go:embed text/bin/owner_entry.txt
 	binOwnerEntryText string
 	//go:embed text/bin/union_open.txt
@@ -98,6 +100,10 @@ func (g *gen) binLookup(a binAt, k binKey, at string) {
 	}
 	key, wire := g.binKeyRead(k, a.n, a.dst)
 	g.binUsesHas()
+	if a.kept > 0 && k.set == nil { // a coded ref's resolver reads its row by its code, no search to spare
+		g.c.textf(a.depth, binKeptEntryText, slot, key, at, g.siteTemplate(binVariantNoEntry), quote(a.site.text()), wire, a.kept-1)
+		return
+	}
 	g.c.textf(a.depth, binNoEntryText, slot, key, at, g.siteTemplate(binVariantNoEntry), quote(a.site.text()), wire)
 }
 

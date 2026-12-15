@@ -30,9 +30,8 @@ bool Read_Demo_Rdown_H(canon::bin::Cursor& c, ::demo::rdown::H& out) {
     st.area = c.Offset();
     if (!c.Bits(1, st.ba)) return false;
     {
-        if (!c.Enter()) return false;
+        if (!c.EnterLeaveLeaf()) return false;
         if (!c.Str(ev_)) return false;
-        c.Leave();
     }
     if (canon::bin::Bit(st.ba, 0)) {
         param_.emplace();
@@ -46,11 +45,10 @@ bool Read_Demo_Rdown_H(canon::bin::Cursor& c, ::demo::rdown::H& out) {
                 {
                     int64_t a1{};
                     {
-                        if (!c.Enter()) return false;
+                        if (!c.EnterLeaveLeaf()) return false;
                         int64_t x2 = 0;
                         if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x2)) return false;
                         a1 = static_cast<int64_t>(x2);
-                        c.Leave();
                     }
                     (*param_) = ::demo::rdown::detail::RdownMake::Param_Count(std::move(a1));
                     break;
@@ -59,9 +57,8 @@ bool Read_Demo_Rdown_H(canon::bin::Cursor& c, ::demo::rdown::H& out) {
                 {
                     std::string a1{};
                     {
-                        if (!c.Enter()) return false;
+                        if (!c.EnterLeaveLeaf()) return false;
                         if (!c.Str(a1)) return false;
-                        c.Leave();
                     }
                     (*param_) = ::demo::rdown::detail::RdownMake::Param_Place(std::move(a1));
                     break;

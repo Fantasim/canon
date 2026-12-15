@@ -69,12 +69,12 @@ func (s binStore) optional(g *gen, a binAt, present string, write func(binAt)) {
 	}
 	storage := g.storage(s.t)
 	blank := g.blankExpr(storage, s.t.Named)
-	inner := binAt{depth: a.depth + 1, t: s.t, site: a.site, n: a.n, define: a.define}
+	inner := binAt{depth: a.depth + 1, t: s.t, site: a.site, n: a.n, define: a.define, kept: a.kept}
 	switch {
-	case s.opt:
+	case s.opt: // read into a local of its storage type, which its setter takes as a present value
 		v := fmt.Sprintf(binOptVarFormat, a.n)
-		g.c.textf(a.depth, binOptFieldText, present, storage, v, blank)
-		inner.dst = fmt.Sprintf(derefFormat, v)
+		g.c.textf(a.depth, binOptFieldText, present, storage, v, g.blankInit(storage, s.t.Named, initBraces))
+		inner.dst = v
 		write(inner)
 		g.c.lineAt(a.depth+1, g.optStmt(outVar, s.canon, fmt.Sprintf(moveFormat, v)))
 		g.c.linef(a.depth, elseOpen)

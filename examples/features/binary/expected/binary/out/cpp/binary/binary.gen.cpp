@@ -26,33 +26,17 @@ struct RowReadState {
 struct ItemReadState {
     uint64_t area = 0;
     unsigned char ba[2] = {};
-    std::vector<std::array<uint64_t, 3>> deps;
+    canon::bin::JudgementNotes deps;
 };
 
 namespace {
-template <class K, class Key>
-bool KeyAt(const canon::bin::Head& h, K key, Key k) {
-    uint32_t lo = 0;
-    uint32_t hi = h.rows;
-    while (lo < hi) {
-        const uint32_t mid = lo + (hi - lo) / 2;
-        if (key(h, h.Order(mid)) < k) {
-            lo = mid + 1;
-        } else {
-            hi = mid;
-        }
-    }
-    return lo < h.rows && !(k < key(h, h.Order(lo)));
+template <class K>
+bool KeyAt(const canon::bin::Head& h, K k) {
+    return canon::bin::KeyColumnRow(h, k) < h.rows;
 }
-[[maybe_unused]] bool HasKey(const canon::bin::Head& h, std::string_view k) {
-    return KeyAt(h, [](const canon::bin::Head& x, uint32_t i) { return x.StringKey(i); }, k);
-}
-[[maybe_unused]] bool HasKey(const canon::bin::Head& h, int64_t k) {
-    return KeyAt(h, [](const canon::bin::Head& x, uint32_t i) { return x.IntKey(i); }, k);
-}
-[[maybe_unused]] bool HasKey(const canon::bin::Head& h, std::size_t k) {
-    return KeyAt(h, [](const canon::bin::Head& x, uint32_t i) { return std::size_t{x.OrdinalKey(i)}; }, k);
-}
+[[maybe_unused]] bool HasKey(const canon::bin::Head& h, std::string_view k) { return KeyAt(h, k); }
+[[maybe_unused]] bool HasKey(const canon::bin::Head& h, int64_t k) { return KeyAt(h, k); }
+[[maybe_unused]] bool HasKey(const canon::bin::Head& h, std::size_t k) { return KeyAt(h, k); }
 template <class K>
 bool KeysDistinct(const std::vector<K>& keys, const std::vector<uint64_t>& starts, canon::bin::Refusal& r) {
     std::vector<uint32_t> idx(keys.size());
@@ -70,12 +54,13 @@ bool KeysDistinct(const std::vector<K>& keys, const std::vector<uint64_t>& start
 
 struct BinaryAccess {
     static inline thread_local const canon::bin::Head* heads_[6] = {};
-    struct heads_guard_ {
-        heads_guard_() = default;
+    struct heads_guard_ : canon::bin::KeptKeyColumnRows {
+        heads_guard_() : canon::bin::KeptKeyColumnRows(1) { canon::bin::KeptKeyColumnRowsOfLoad<heads_guard_>::keptRowsOfLoad_ = this; }
         heads_guard_(const heads_guard_&) = delete;
         heads_guard_& operator=(const heads_guard_&) = delete;
         ~heads_guard_() {
             for (const canon::bin::Head*& x : heads_) x = nullptr;
+            canon::bin::KeptKeyColumnRowsOfLoad<heads_guard_>::keptRowsOfLoad_ = nullptr;
         }
     };
 
@@ -84,102 +69,88 @@ struct BinaryAccess {
         st.area = c.Offset();
         if (!c.Bits(3, st.ba)) return false;
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             int64_t x1 = 0;
             if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x1)) return false;
             out.n_ = static_cast<int64_t>(x1);
-            c.Leave();
         }
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             const uint64_t at1 = c.Offset();
             int64_t x1 = 0;
             if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x1)) return false;
             out.small_ = static_cast<int64_t>(x1);
             if (!(static_cast<int64_t>(out.small_) >= 0 && static_cast<int64_t>(out.small_) <= 6)) return canon::bin::Fail(c.Failure(), at1, "{file}: byte {offset}: {site}: expected a value in {bound}; rebuild the data", "Row.small", "0..=6");
-            c.Leave();
         }
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             int64_t x1 = 0;
             if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x1)) return false;
             out.wide_ = static_cast<int64_t>(x1);
-            c.Leave();
         }
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             if (!c.Str(out.label_)) return false;
-            c.Leave();
         }
         if (canon::bin::Bit(st.ba, 0)) {
-            std::optional<int64_t> ov1;
-            ov1.emplace();
+            int64_t ov1{};
             {
-                if (!c.Enter()) return false;
+                if (!c.EnterLeaveLeaf()) return false;
                 int64_t x1 = 0;
                 if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x1)) return false;
-                (*ov1) = static_cast<int64_t>(x1);
-                c.Leave();
+                ov1 = static_cast<int64_t>(x1);
             }
             out.opt.set_opt(std::move(ov1));
         } else {
             out.opt.set_opt(std::nullopt);
         }
         if (canon::bin::Bit(st.ba, 1)) {
-            std::optional<std::string> ov1;
-            ov1.emplace();
+            std::string ov1{};
             {
-                if (!c.Enter()) return false;
-                if (!c.Str((*ov1))) return false;
-                c.Leave();
+                if (!c.EnterLeaveLeaf()) return false;
+                if (!c.Str(ov1)) return false;
             }
             out.opt.set_text(std::move(ov1));
         } else {
             out.opt.set_text(std::nullopt);
         }
         if (canon::bin::Bit(st.ba, 2)) {
-            std::optional<float> ov1;
-            ov1.emplace();
+            float ov1{};
             {
-                if (!c.Enter()) return false;
-                if (!c.F32((*ov1))) return false;
-                c.Leave();
+                if (!c.EnterLeaveLeaf()) return false;
+                if (!c.F32(ov1)) return false;
             }
             out.opt.set_half(std::move(ov1));
         } else {
             out.opt.set_half(std::nullopt);
         }
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             std::size_t o1 = 0;
             if (!c.Ordinal(5, canon::bin::text::kMember, "features.binary.Grade", o1)) return false;
             out.grade_ = kGradeMembers[o1];
-            c.Leave();
         }
         return true;
     }
 
     static bool ReadCap(canon::bin::Cursor& c, Cap& out) {
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             int64_t x1 = 0;
             if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x1)) return false;
             out.k_ = static_cast<int64_t>(x1);
-            c.Leave();
         }
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             if (!c.Str(out.v_)) return false;
-            c.Leave();
         }
         return true;
     }
 
     static bool ReadNode(canon::bin::Cursor& c, Node& out) {
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             if (!c.Str(out.label_)) return false;
-            c.Leave();
         }
         {
             if (!c.Enter()) return false;
@@ -201,36 +172,32 @@ struct BinaryAccess {
 
     static bool ReadEffectHeal(canon::bin::Cursor& c, EffectHeal& out) {
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             const uint64_t at1 = c.Offset();
             int64_t x1 = 0;
             if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x1)) return false;
             out.amount_ = static_cast<int64_t>(x1);
             if (!(static_cast<int64_t>(out.amount_) >= 1)) return canon::bin::Fail(c.Failure(), at1, "{file}: byte {offset}: {site}: expected a value in {bound}; rebuild the data", "Effect.heal.amount", "1..");
-            c.Leave();
         }
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             int64_t x1 = 0;
             if (!c.Int(-canon::bin::kDurationMaxMs, canon::bin::kDurationMaxMs, "Duration", x1)) return false;
             out.over_ = std::chrono::milliseconds(x1);
-            c.Leave();
         }
         return true;
     }
 
     static bool ReadEffectBuff(canon::bin::Cursor& c, EffectBuff& out) {
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             std::size_t o1 = 0;
             if (!c.Ordinal(3, canon::bin::text::kMember, "features.binary.Rarity", o1)) return false;
             out.stat_ = kRarityMembers[o1];
-            c.Leave();
         }
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             if (!c.F32(out.factor_)) return false;
-            c.Leave();
         }
         return true;
     }
@@ -247,43 +214,38 @@ struct BinaryAccess {
 
     static bool ReadProbe(canon::bin::Cursor& c, Probe& out) {
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             int64_t x1 = 0;
             if (!c.Int(-128, 127, "Int8", x1)) return false;
             out.n_ = static_cast<int8_t>(x1);
-            c.Leave();
         }
         return true;
     }
 
     static bool ReadPart(canon::bin::Cursor& c, Part& out) {
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             if (!c.Str(out.name_)) return false;
-            c.Leave();
         }
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             uint64_t x1 = 0;
             if (!c.UInt(255, "UInt8", x1)) return false;
             out.count_ = static_cast<uint8_t>(x1);
-            c.Leave();
         }
         return true;
     }
 
     static bool ReadLevel(canon::bin::Cursor& c, Level& out) {
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             int64_t x1 = 0;
             if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x1)) return false;
             out.n_ = static_cast<int64_t>(x1);
-            c.Leave();
         }
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             if (!c.Str(out.name_)) return false;
-            c.Leave();
         }
         return true;
     }
@@ -293,83 +255,71 @@ struct BinaryAccess {
         st.area = c.Offset();
         if (!c.Bits(9, st.ba)) return false;
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             if (!c.Str(out.title_)) return false;
-            c.Leave();
         }
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             std::size_t o1 = 0;
             if (!c.Ordinal(3, canon::bin::text::kMember, "features.binary.Rarity", o1)) return false;
             out.rarity_ = kRarityMembers[o1];
-            c.Leave();
         }
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             std::size_t o1 = 0;
             if (!c.Ordinal(5, canon::bin::text::kMember, "features.binary.Grade", o1)) return false;
             out.grade_ = kGradeMembers[o1];
-            c.Leave();
         }
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             const uint64_t at1 = c.Offset();
             int64_t x1 = 0;
             if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x1)) return false;
             out.level_ = static_cast<int64_t>(x1);
             if (!(static_cast<int64_t>(out.level_) >= 0 && static_cast<int64_t>(out.level_) <= 99)) return canon::bin::Fail(c.Failure(), at1, "{file}: byte {offset}: {site}: expected a value in {bound}; rebuild the data", "Item.level", "0..=99");
-            c.Leave();
         }
         if (canon::bin::Bit(st.ba, 0)) {
-            std::optional<std::string> ov1;
-            ov1.emplace();
+            std::string ov1{};
             {
-                if (!c.Enter()) return false;
-                if (!c.Str((*ov1))) return false;
-                c.Leave();
+                if (!c.EnterLeaveLeaf()) return false;
+                if (!c.Str(ov1)) return false;
             }
             out.opt.set_note(std::move(ov1));
         } else {
             out.opt.set_note(std::nullopt);
         }
         if (canon::bin::Bit(st.ba, 1)) {
-            std::optional<double> ov1;
-            ov1.emplace();
+            double ov1{};
             {
-                if (!c.Enter()) return false;
-                if (!c.F64((*ov1))) return false;
-                c.Leave();
+                if (!c.EnterLeaveLeaf()) return false;
+                if (!c.F64(ov1)) return false;
             }
             out.opt.set_weight(std::move(ov1));
         } else {
             out.opt.set_weight(std::nullopt);
         }
         if (canon::bin::Bit(st.ba, 2)) {
-            std::optional<std::string> ov1;
-            ov1.emplace();
+            std::string ov1{};
             {
-                if (!c.Enter()) return false;
-                if (!c.Str((*ov1))) return false;
-                c.Leave();
+                if (!c.EnterLeaveLeaf()) return false;
+                if (!c.Str(ov1)) return false;
             }
             out.opt.set_alias(std::move(ov1));
         } else {
             out.opt.set_alias(std::nullopt);
         }
         if (canon::bin::Bit(st.ba, 3)) {
-            std::optional<std::string> ov1;
-            ov1.emplace();
+            std::string ov1{};
             {
-                if (!c.Enter()) return false;
-                if (!c.Str((*ov1))) return false;
-                c.Leave();
+                if (!c.EnterLeaveLeaf()) return false;
+                if (!c.Str(ov1)) return false;
             }
             out.opt.set_icon(std::move(ov1));
         } else {
             out.opt.set_icon(std::nullopt);
         }
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             const uint64_t at1 = c.Offset();
             std::size_t q1 = 0;
             if (!c.Ordinal(3, canon::bin::text::kSelector, "String | \"any\" | \"none\"", q1)) return false;
@@ -385,14 +335,12 @@ struct BinaryAccess {
                 }
                 out.tag_ = v1;
             }
-            c.Leave();
         }
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             const uint64_t at1 = c.Offset();
             if (!c.Str(out.code_)) return false;
             if (!(static_cast<int64_t>(out.code_.size()) <= 8)) return canon::bin::Fail(c.Failure(), at1, "{file}: byte {offset}: {site}: expected a byte length in {bound}; rebuild the data", "Item.code", "..=8");
-            c.Leave();
         }
         {
             if (!c.Enter()) return false;
@@ -412,9 +360,8 @@ struct BinaryAccess {
             for (std::size_t i1 = 0; i1 < n1; ++i1) {
                 if (!out.flags_[i1]) continue;
                 {
-                    if (!c.Enter()) return false;
+                    if (!c.EnterLeaveLeaf()) return false;
                     if (!c.Byte01((*out.flags_[i1]))) return false;
-                    c.Leave();
                 }
             }
             c.Leave();
@@ -453,11 +400,10 @@ struct BinaryAccess {
             for (std::size_t i1 = 0; i1 < n1; ++i1) {
                 auto& e1 = out.counts_.emplace_back();
                 {
-                    if (!c.Enter()) return false;
+                    if (!c.EnterLeaveLeaf()) return false;
                     int64_t x2 = 0;
                     if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x2)) return false;
                     e1 = static_cast<int64_t>(x2);
-                    c.Leave();
                 }
             }
             if (!(static_cast<int64_t>(n1) <= 4)) return canon::bin::Fail(c.Failure(), at1, "{file}: byte {offset}: {site}: expected an element count in {bound}; rebuild the data", "Item.counts", "..=4");
@@ -471,11 +417,10 @@ struct BinaryAccess {
             for (std::size_t i1 = 0; i1 < n1; ++i1) {
                 auto& e1 = out.scores_.emplace_back();
                 {
-                    if (!c.Enter()) return false;
+                    if (!c.EnterLeaveLeaf()) return false;
                     int64_t x2 = 0;
                     if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x2)) return false;
                     e1 = static_cast<int64_t>(x2);
-                    c.Leave();
                 }
             }
             c.Leave();
@@ -498,9 +443,8 @@ struct BinaryAccess {
             for (std::size_t i1 = 0; i1 < n1; ++i1) {
                 if (!out.tags_[i1]) continue;
                 {
-                    if (!c.Enter()) return false;
+                    if (!c.EnterLeaveLeaf()) return false;
                     if (!c.Str((*out.tags_[i1]))) return false;
-                    c.Leave();
                 }
             }
             c.Leave();
@@ -549,9 +493,8 @@ struct BinaryAccess {
                 std::string e1{};
                 if (![&]() -> bool {
                     {
-                        if (!c.Enter()) return false;
+                        if (!c.EnterLeaveLeaf()) return false;
                         if (!c.Str(e1)) return false;
-                        c.Leave();
                     }
                     return true;
                 }()) return KeysDistinct(k1, s1, c.Failure());
@@ -563,11 +506,10 @@ struct BinaryAccess {
             for (std::size_t i1 = 0; i1 < n1; ++i1) {
                 auto& e1 = v1.emplace_back();
                 {
-                    if (!c.Enter()) return false;
+                    if (!c.EnterLeaveLeaf()) return false;
                     int64_t x2 = 0;
                     if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x2)) return false;
                     e1 = static_cast<int64_t>(x2);
-                    c.Leave();
                 }
             }
             std::vector<std::pair<std::string, int64_t>> m1;
@@ -589,11 +531,10 @@ struct BinaryAccess {
                 int64_t e1{};
                 if (![&]() -> bool {
                     {
-                        if (!c.Enter()) return false;
+                        if (!c.EnterLeaveLeaf()) return false;
                         int64_t x2 = 0;
                         if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x2)) return false;
                         e1 = static_cast<int64_t>(x2);
-                        c.Leave();
                     }
                     return true;
                 }()) return KeysDistinct(k1, s1, c.Failure());
@@ -605,9 +546,8 @@ struct BinaryAccess {
             for (std::size_t i1 = 0; i1 < n1; ++i1) {
                 auto& e1 = v1.emplace_back();
                 {
-                    if (!c.Enter()) return false;
+                    if (!c.EnterLeaveLeaf()) return false;
                     if (!c.Str(e1)) return false;
-                    c.Leave();
                 }
             }
             std::vector<std::pair<int64_t, std::string>> m1;
@@ -629,11 +569,10 @@ struct BinaryAccess {
                 Rarity e1{};
                 if (![&]() -> bool {
                     {
-                        if (!c.Enter()) return false;
+                        if (!c.EnterLeaveLeaf()) return false;
                         std::size_t o2 = 0;
                         if (!c.Ordinal(3, canon::bin::text::kMember, "features.binary.Rarity", o2)) return false;
                         e1 = kRarityMembers[o2];
-                        c.Leave();
                     }
                     return true;
                 }()) return KeysDistinct(k1, s1, c.Failure());
@@ -645,11 +584,10 @@ struct BinaryAccess {
             for (std::size_t i1 = 0; i1 < n1; ++i1) {
                 auto& e1 = v1.emplace_back();
                 {
-                    if (!c.Enter()) return false;
+                    if (!c.EnterLeaveLeaf()) return false;
                     int64_t x2 = 0;
                     if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x2)) return false;
                     e1 = static_cast<int64_t>(x2);
-                    c.Leave();
                 }
             }
             std::vector<std::pair<Rarity, int64_t>> m1;
@@ -671,11 +609,10 @@ struct BinaryAccess {
                 std::string e1{};
                 if (![&]() -> bool {
                     {
-                        if (!c.Enter()) return false;
+                        if (!c.EnterLeaveLeaf()) return false;
                         const uint64_t at2 = c.Offset();
                         if (!c.Str(e1)) return false;
                         if (heads_[4] != nullptr && !HasKey(*heads_[4], e1)) return canon::bin::Fail(c.Failure(), at2, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Item.byItem{key}", e1);
-                        c.Leave();
                     }
                     return true;
                 }()) return KeysDistinct(k1, s1, c.Failure());
@@ -687,11 +624,10 @@ struct BinaryAccess {
             for (std::size_t i1 = 0; i1 < n1; ++i1) {
                 auto& e1 = v1.emplace_back();
                 {
-                    if (!c.Enter()) return false;
+                    if (!c.EnterLeaveLeaf()) return false;
                     int64_t x2 = 0;
                     if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x2)) return false;
                     e1 = static_cast<int64_t>(x2);
-                    c.Leave();
                 }
             }
             std::vector<std::pair<std::string, int64_t>> m1;
@@ -706,11 +642,10 @@ struct BinaryAccess {
             c.Leave();
         }
         if (canon::bin::Bit(st.ba, 4)) {
-            std::optional<Effect> ov1;
-            ov1.emplace();
+            Effect ov1{};
             {
                 if (!c.Enter()) return false;
-                if (!ReadEffect(c, (*ov1))) return false;
+                if (!ReadEffect(c, ov1)) return false;
                 c.Leave();
             }
             out.opt.set_alt(std::move(ov1));
@@ -718,15 +653,13 @@ struct BinaryAccess {
             out.opt.set_alt(std::nullopt);
         }
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             std::size_t o1 = 0;
             if (!c.Ordinal(3, canon::bin::text::kMember, "features.binary.Shape", o1)) return false;
             out.shape_ = kShapeMembers[o1];
-            c.Leave();
         }
         if (canon::bin::Bit(st.ba, 5)) {
-            std::optional<Param> ov1;
-            ov1.emplace();
+            Param ov1{};
             {
                 if (!c.Enter()) return false;
                 const uint64_t at1 = c.Offset();
@@ -736,27 +669,25 @@ struct BinaryAccess {
                 switch (o1) {
                 case 0:
                     {
-                        auto& a1 = (*ov1).value_.emplace<0>();
+                        auto& a1 = ov1.value_.emplace<0>();
                         {
-                            if (!c.Enter()) return false;
+                            if (!c.EnterLeaveLeaf()) return false;
                             const uint64_t at2 = c.Offset();
                             int64_t x2 = 0;
                             if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x2)) return false;
                             a1 = static_cast<int64_t>(x2);
                             if (!(static_cast<int64_t>(a1) >= 0)) return canon::bin::Fail(c.Failure(), at2, "{file}: byte {offset}: {site}: expected a value in {bound}; rebuild the data", "Item.param", "0..");
-                            c.Leave();
                         }
                         break;
                     }
                 case 1:
                     {
-                        auto& a1 = (*ov1).value_.emplace<1>();
+                        auto& a1 = ov1.value_.emplace<1>();
                         {
-                            if (!c.Enter()) return false;
+                            if (!c.EnterLeaveLeaf()) return false;
                             const uint64_t at2 = c.Offset();
                             if (!c.Str(a1)) return false;
                             if (!(static_cast<int64_t>(a1.size()) >= 1)) return canon::bin::Fail(c.Failure(), at2, "{file}: byte {offset}: {site}: expected a byte length in {bound}; rebuild the data", "Item.param", "1..");
-                            c.Leave();
                         }
                         break;
                     }
@@ -770,7 +701,7 @@ struct BinaryAccess {
             out.opt.set_param(std::nullopt);
         }
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             const uint64_t at1 = c.Offset();
             uint64_t u1 = 0;
             if (!c.UInt(65535, "UInt16", u1)) return false;
@@ -778,7 +709,6 @@ struct BinaryAccess {
             const std::size_t p1 = ::features::binary::ids::detail::BadgeIdOrdinalOfCode(static_cast<uint16_t>(x1));
             if (p1 >= 5) return canon::bin::Fail(c.Failure(), at1, "{file}: byte {offset}: {site}: unknown value {key}; rebuild the data or regenerate the reader", "Item.badge", std::to_string(x1));
             out.badge_ = ::features::binary::ids::kBadgeIdMembers[p1];
-            c.Leave();
         }
         {
             if (!c.Enter()) return false;
@@ -790,11 +720,10 @@ struct BinaryAccess {
                 {
                     auto& a1 = out.lesson_.value_.emplace<0>();
                     {
-                        if (!c.Enter()) return false;
+                        if (!c.EnterLeaveLeaf()) return false;
                         const uint64_t at2 = c.Offset();
                         if (!c.Str(a1)) return false;
                         if (!(static_cast<int64_t>(a1.size()) >= 1)) return canon::bin::Fail(c.Failure(), at2, "{file}: byte {offset}: {site}: expected a byte length in {bound}; rebuild the data", "Item.lesson", "1..");
-                        c.Leave();
                     }
                     break;
                 }
@@ -802,13 +731,12 @@ struct BinaryAccess {
                 {
                     auto& a1 = out.lesson_.value_.emplace<1>();
                     {
-                        if (!c.Enter()) return false;
+                        if (!c.EnterLeaveLeaf()) return false;
                         const uint64_t at2 = c.Offset();
                         int64_t x2 = 0;
                         if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x2)) return false;
                         a1 = static_cast<int64_t>(x2);
                         if (!(static_cast<int64_t>(a1) >= 1)) return canon::bin::Fail(c.Failure(), at2, "{file}: byte {offset}: {site}: expected a value in {bound}; rebuild the data", "Item.lesson", "1..");
-                        c.Leave();
                     }
                     break;
                 }
@@ -818,30 +746,26 @@ struct BinaryAccess {
             c.Leave();
         }
         if (canon::bin::Bit(st.ba, 6)) {
-            std::optional<std::string> ov1;
-            ov1.emplace();
+            std::string ov1{};
             {
-                if (!c.Enter()) return false;
+                if (!c.EnterLeaveLeaf()) return false;
                 const uint64_t at1 = c.Offset();
-                if (!c.Str((*ov1))) return false;
-                if (heads_[4] != nullptr && !HasKey(*heads_[4], (*ov1))) return canon::bin::Fail(c.Failure(), at1, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Item.next", (*ov1));
-                c.Leave();
+                if (!c.Str(ov1)) return false;
+                if (heads_[4] != nullptr && !canon::bin::KeptKeyColumnRowsOfLoad<heads_guard_>::keptRowsOfLoad_->KeepKeyColumnRow(0, *heads_[4], ov1)) return canon::bin::Fail(c.Failure(), at1, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Item.next", ov1);
             }
             out.opt.set_next(std::move(ov1));
         } else {
             out.opt.set_next(std::nullopt);
         }
         if (canon::bin::Bit(st.ba, 7)) {
-            std::optional<int64_t> ov1;
-            ov1.emplace();
+            int64_t ov1{};
             {
-                if (!c.Enter()) return false;
+                if (!c.EnterLeaveLeaf()) return false;
                 const uint64_t at1 = c.Offset();
                 int64_t x1 = 0;
                 if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x1)) return false;
-                (*ov1) = static_cast<int64_t>(x1);
-                if (heads_[3] != nullptr && !HasKey(*heads_[3], static_cast<int64_t>((*ov1)))) return canon::bin::Fail(c.Failure(), at1, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Item.stage", std::to_string(static_cast<int64_t>((*ov1))));
-                c.Leave();
+                ov1 = static_cast<int64_t>(x1);
+                if (heads_[3] != nullptr && !HasKey(*heads_[3], static_cast<int64_t>(ov1))) return canon::bin::Fail(c.Failure(), at1, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Item.stage", std::to_string(static_cast<int64_t>(ov1)));
             }
             out.opt.set_stage(std::move(ov1));
         } else {
@@ -878,11 +802,10 @@ struct BinaryAccess {
             for (std::size_t i1 = 0; i1 < n1; ++i1) {
                 auto& e1 = out.i8_.emplace_back();
                 {
-                    if (!c.Enter()) return false;
+                    if (!c.EnterLeaveLeaf()) return false;
                     int64_t x2 = 0;
                     if (!c.Int(-128, 127, "Int8", x2)) return false;
                     e1 = static_cast<int8_t>(x2);
-                    c.Leave();
                 }
             }
             c.Leave();
@@ -895,11 +818,10 @@ struct BinaryAccess {
             for (std::size_t i1 = 0; i1 < n1; ++i1) {
                 auto& e1 = out.u8_.emplace_back();
                 {
-                    if (!c.Enter()) return false;
+                    if (!c.EnterLeaveLeaf()) return false;
                     uint64_t x2 = 0;
                     if (!c.UInt(255, "UInt8", x2)) return false;
                     e1 = static_cast<uint8_t>(x2);
-                    c.Leave();
                 }
             }
             c.Leave();
@@ -912,11 +834,10 @@ struct BinaryAccess {
             for (std::size_t i1 = 0; i1 < n1; ++i1) {
                 auto& e1 = out.i16_.emplace_back();
                 {
-                    if (!c.Enter()) return false;
+                    if (!c.EnterLeaveLeaf()) return false;
                     int64_t x2 = 0;
                     if (!c.Int(-32768, 32767, "Int16", x2)) return false;
                     e1 = static_cast<int16_t>(x2);
-                    c.Leave();
                 }
             }
             c.Leave();
@@ -929,11 +850,10 @@ struct BinaryAccess {
             for (std::size_t i1 = 0; i1 < n1; ++i1) {
                 auto& e1 = out.u16_.emplace_back();
                 {
-                    if (!c.Enter()) return false;
+                    if (!c.EnterLeaveLeaf()) return false;
                     uint64_t x2 = 0;
                     if (!c.UInt(65535, "UInt16", x2)) return false;
                     e1 = static_cast<uint16_t>(x2);
-                    c.Leave();
                 }
             }
             c.Leave();
@@ -946,11 +866,10 @@ struct BinaryAccess {
             for (std::size_t i1 = 0; i1 < n1; ++i1) {
                 auto& e1 = out.i32_.emplace_back();
                 {
-                    if (!c.Enter()) return false;
+                    if (!c.EnterLeaveLeaf()) return false;
                     int64_t x2 = 0;
                     if (!c.Int(-2147483648, 2147483647, "Int32", x2)) return false;
                     e1 = static_cast<int32_t>(x2);
-                    c.Leave();
                 }
             }
             c.Leave();
@@ -963,11 +882,10 @@ struct BinaryAccess {
             for (std::size_t i1 = 0; i1 < n1; ++i1) {
                 auto& e1 = out.u32_.emplace_back();
                 {
-                    if (!c.Enter()) return false;
+                    if (!c.EnterLeaveLeaf()) return false;
                     uint64_t x2 = 0;
                     if (!c.UInt(4294967295, "UInt32", x2)) return false;
                     e1 = static_cast<uint32_t>(x2);
-                    c.Leave();
                 }
             }
             c.Leave();
@@ -980,11 +898,10 @@ struct BinaryAccess {
             for (std::size_t i1 = 0; i1 < n1; ++i1) {
                 auto& e1 = out.ints_.emplace_back();
                 {
-                    if (!c.Enter()) return false;
+                    if (!c.EnterLeaveLeaf()) return false;
                     int64_t x2 = 0;
                     if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x2)) return false;
                     e1 = static_cast<int64_t>(x2);
-                    c.Leave();
                 }
             }
             c.Leave();
@@ -997,11 +914,10 @@ struct BinaryAccess {
             for (std::size_t i1 = 0; i1 < n1; ++i1) {
                 auto& e1 = out.u64_.emplace_back();
                 {
-                    if (!c.Enter()) return false;
+                    if (!c.EnterLeaveLeaf()) return false;
                     uint64_t x2 = 0;
                     if (!c.UInt(canon::kIntMax, "UInt64", x2)) return false;
                     e1 = static_cast<uint64_t>(x2);
-                    c.Leave();
                 }
             }
             c.Leave();
@@ -1014,9 +930,8 @@ struct BinaryAccess {
             for (std::size_t i1 = 0; i1 < n1; ++i1) {
                 auto& e1 = out.floats_.emplace_back();
                 {
-                    if (!c.Enter()) return false;
+                    if (!c.EnterLeaveLeaf()) return false;
                     if (!c.F64(e1)) return false;
-                    c.Leave();
                 }
             }
             c.Leave();
@@ -1029,9 +944,8 @@ struct BinaryAccess {
             for (std::size_t i1 = 0; i1 < n1; ++i1) {
                 auto& e1 = out.floats32_.emplace_back();
                 {
-                    if (!c.Enter()) return false;
+                    if (!c.EnterLeaveLeaf()) return false;
                     if (!c.F32(e1)) return false;
-                    c.Leave();
                 }
             }
             c.Leave();
@@ -1044,11 +958,10 @@ struct BinaryAccess {
             for (std::size_t i1 = 0; i1 < n1; ++i1) {
                 auto& e1 = out.durations_.emplace_back();
                 {
-                    if (!c.Enter()) return false;
+                    if (!c.EnterLeaveLeaf()) return false;
                     int64_t x2 = 0;
                     if (!c.Int(-canon::bin::kDurationMaxMs, canon::bin::kDurationMaxMs, "Duration", x2)) return false;
                     e1 = std::chrono::milliseconds(x2);
-                    c.Leave();
                 }
             }
             c.Leave();
@@ -1061,9 +974,8 @@ struct BinaryAccess {
             for (std::size_t i1 = 0; i1 < n1; ++i1) {
                 auto& e1 = out.strings_.emplace_back();
                 {
-                    if (!c.Enter()) return false;
+                    if (!c.EnterLeaveLeaf()) return false;
                     if (!c.Str(e1)) return false;
-                    c.Leave();
                 }
             }
             c.Leave();
@@ -1076,26 +988,23 @@ struct BinaryAccess {
             for (std::size_t i1 = 0; i1 < n1; ++i1) {
                 auto& e1 = out.wide_.emplace_back();
                 {
-                    if (!c.Enter()) return false;
+                    if (!c.EnterLeaveLeaf()) return false;
                     std::size_t o2 = 0;
                     if (!c.Ordinal(300, canon::bin::text::kMember, "features.binary.Wide", o2)) return false;
                     e1 = kWideMembers[o2];
-                    c.Leave();
                 }
             }
             c.Leave();
         }
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             std::size_t o1 = 0;
             if (!c.Ordinal(3, canon::bin::text::kMember, "features.binary.Rarity", o1)) return false;
             out.rarity_ = kRarityMembers[o1];
-            c.Leave();
         }
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             if (!c.Str(out.rarityName_)) return false;
-            c.Leave();
         }
         return true;
     }
@@ -1358,7 +1267,7 @@ struct BinaryAccess {
     static void Resolve(Item& x, const Items& ctx) {
         static_cast<void>(x);
         static_cast<void>(ctx);
-        if (x.opt.get_next()) x.next_ref_ = ctx.Find((*x.opt.get_next()));
+        if (x.opt.get_next()) x.next_ref_ = (heads_[4] != nullptr ? canon::bin::KeptKeyColumnRowsOfLoad<heads_guard_>::keptRowsOfLoad_->KeptKeyColumnRow(0, ctx.rows_, *heads_[4], std::string_view((*x.opt.get_next()))) : ctx.Find((*x.opt.get_next())));
     }
 };
 

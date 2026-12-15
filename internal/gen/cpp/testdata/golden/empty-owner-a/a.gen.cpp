@@ -23,11 +23,10 @@ bool Read_E_B_Band(canon::bin::Cursor& c, ::e::b::Band& out) {
     int64_t base_ = 0;
     std::array<int64_t, 0> bonus_{};
     {
-        if (!c.Enter()) return false;
+        if (!c.EnterLeaveLeaf()) return false;
         int64_t x1 = 0;
         if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x1)) return false;
         base_ = static_cast<int64_t>(x1);
-        c.Leave();
     }
     {
         if (!c.Enter()) return false;

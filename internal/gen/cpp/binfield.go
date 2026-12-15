@@ -14,6 +14,8 @@ var (
 	binChildOpenText string
 	//go:embed text/bin/child_close.txt
 	binChildCloseText string
+	//go:embed text/bin/leaf_open.txt
+	binLeafOpenText string
 	//go:embed text/bin/at.txt
 	binAtText string
 	//go:embed text/bin/bool.txt
@@ -46,18 +48,22 @@ type binAt struct {
 	site   binSite
 	n      int
 	define string // the int64_t lvalue a ref into a load.defines table stores its define's value in (CODEGEN.md §5.8)
+	kept   int    // 1 + the site of a ref, or of each ref of a list, its resolver sets: the row its lookup finds is kept there for it, 0 for none (ADR-0028 §6.8)
 }
 
 // in is a value of type t into dst one nesting below a, at a's site, indented once more.
 func (a binAt) in(t ir.TypeRef, dst string) binAt {
-	return binAt{depth: a.depth + 1, t: t, dst: dst, site: a.site, n: a.n + 1}
+	return binAt{depth: a.depth + 1, t: t, dst: dst, site: a.site, n: a.n + 1, kept: a.kept}
 }
 
 // binForm writes the read of a value of one kind into its storage (BINARY.md §4).
 type binForm func(*gen, binAt)
 
-// binReads dispatches a value written as its own bytes on its type's kind (DECISIONS 26); nil has no binary form in a data emit.
-var binReads [types.Error + 1]binForm
+// binReads dispatches a value written as its own bytes on its type's kind (DECISIONS 26); nil has no binary form in a data emit. binLeaves are the kinds whose read enters no level (binLeaf).
+var (
+	binReads  [types.Error + 1]binForm
+	binLeaves [types.Error + 1]bool
+)
 
 func init() {
 	binReads[types.Bool], binReads[types.Int], binReads[types.Float] = (*gen).binBool, (*gen).binInt, (*gen).binFloat
@@ -66,6 +72,9 @@ func init() {
 	binReads[types.Optional], binReads[types.List], binReads[types.Table] = (*gen).binOptional, (*gen).binList, (*gen).binNestedTable
 	binReads[types.Map], binReads[types.DepMap], binReads[types.Ref] = (*gen).binMap, (*gen).binMap, (*gen).binRef
 	binReads[types.LitUnion], binReads[types.TypeApp] = (*gen).binUnion, (*gen).binDependent
+	for _, k := range []types.Kind{types.Bool, types.Int, types.Float, types.String, types.Duration, types.Enum, types.Ref, types.LitUnion} {
+		binLeaves[k] = true
+	}
 }
 
 // binValue reads a value written outside a bit area (BINARY.md §4, §6.3): one whose type an argument reading none makes Never is noted at its first byte, judged with its record.
@@ -78,17 +87,31 @@ func (g *gen) binValue(a binAt) {
 	binReads[a.t.Kind](g, a)
 }
 
-// binChild reads a value one level below the current one (BINARY.md §7): Enter judges its level before its first item; a value with no byte of its own is not judged.
+// binChild reads a value one level below the current one (BINARY.md §7): Enter judges its level before its first item, EnterLeaveLeaf for a value that enters no level below its own, the same judgement at the same byte; a value with no byte of its own is not judged.
 func (g *gen) binChild(a binAt) {
 	if ir.ZeroSize(&a.t) {
 		g.binValue(a)
 		return
 	}
-	g.c.textAt(a.depth, binChildOpenText)
 	inner := a
 	inner.depth++
+	if binLeaf(a.t) {
+		g.c.textAt(a.depth, binLeafOpenText)
+		g.binValue(inner)
+		g.c.linef(a.depth, closeBrace)
+		return
+	}
+	g.c.textAt(a.depth, binChildOpenText)
 	g.binValue(inner)
 	g.c.textAt(a.depth, binChildCloseText)
+}
+
+// binLeaf reports a value whose read enters no level below its own: a scalar, an enum, a ref's key, a literal union's selector and base, or an optional of one (BINARY.md §4.3, §7).
+func binLeaf(t ir.TypeRef) bool {
+	if t.Kind == types.Optional {
+		return t.Elem != nil && binLeaf(*t.Elem)
+	}
+	return int(t.Kind) < len(binLeaves) && binLeaves[t.Kind]
 }
 
 // binAtLocal declares at<n>, the offset of the value's first byte, when its refinement or a later check names it.

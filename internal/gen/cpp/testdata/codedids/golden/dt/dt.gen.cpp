@@ -23,61 +23,43 @@ struct HolderReadState {
 };
 
 namespace {
-template <class K, class Key>
-bool KeyAt(const canon::bin::Head& h, K key, Key k) {
-    uint32_t lo = 0;
-    uint32_t hi = h.rows;
-    while (lo < hi) {
-        const uint32_t mid = lo + (hi - lo) / 2;
-        if (key(h, h.Order(mid)) < k) {
-            lo = mid + 1;
-        } else {
-            hi = mid;
-        }
-    }
-    return lo < h.rows && !(k < key(h, h.Order(lo)));
+template <class K>
+bool KeyAt(const canon::bin::Head& h, K k) {
+    return canon::bin::KeyColumnRow(h, k) < h.rows;
 }
-[[maybe_unused]] bool HasKey(const canon::bin::Head& h, std::string_view k) {
-    return KeyAt(h, [](const canon::bin::Head& x, uint32_t i) { return x.StringKey(i); }, k);
-}
-[[maybe_unused]] bool HasKey(const canon::bin::Head& h, int64_t k) {
-    return KeyAt(h, [](const canon::bin::Head& x, uint32_t i) { return x.IntKey(i); }, k);
-}
-[[maybe_unused]] bool HasKey(const canon::bin::Head& h, std::size_t k) {
-    return KeyAt(h, [](const canon::bin::Head& x, uint32_t i) { return std::size_t{x.OrdinalKey(i)}; }, k);
-}
+[[maybe_unused]] bool HasKey(const canon::bin::Head& h, std::string_view k) { return KeyAt(h, k); }
+[[maybe_unused]] bool HasKey(const canon::bin::Head& h, int64_t k) { return KeyAt(h, k); }
+[[maybe_unused]] bool HasKey(const canon::bin::Head& h, std::size_t k) { return KeyAt(h, k); }
 }  // namespace
 
 struct DtAccess {
     static inline thread_local const canon::bin::Head* heads_[2] = {};
-    struct heads_guard_ {
-        heads_guard_() = default;
+    struct heads_guard_ : canon::bin::KeptKeyColumnRows {
+        heads_guard_() : canon::bin::KeptKeyColumnRows(0) { canon::bin::KeptKeyColumnRowsOfLoad<heads_guard_>::keptRowsOfLoad_ = this; }
         heads_guard_(const heads_guard_&) = delete;
         heads_guard_& operator=(const heads_guard_&) = delete;
         ~heads_guard_() {
             for (const canon::bin::Head*& x : heads_) x = nullptr;
+            canon::bin::KeptKeyColumnRowsOfLoad<heads_guard_>::keptRowsOfLoad_ = nullptr;
         }
     };
 
     static bool ReadStyle(canon::bin::Cursor& c, Style& out) {
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             int64_t x1 = 0;
             if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x1)) return false;
             out.code_ = static_cast<int64_t>(x1);
-            c.Leave();
         }
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             if (!c.Str(out.label_)) return false;
-            c.Leave();
         }
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             std::size_t o1 = 0;
             if (!c.Ordinal(2, canon::bin::text::kMember, "dt.Shape", o1)) return false;
             out.shape_ = kShapeMembers[o1];
-            c.Leave();
         }
         return true;
     }
@@ -87,7 +69,7 @@ struct DtAccess {
         st.area = c.Offset();
         if (!c.Bits(1, st.ba)) return false;
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             const uint64_t at1 = c.Offset();
             int64_t x1 = 0;
             if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x1)) return false;
@@ -95,21 +77,18 @@ struct DtAccess {
             if (p1 >= 4) return canon::bin::Fail(c.Failure(), at1, "{file}: byte {offset}: {site}: unknown value {key}; rebuild the data or regenerate the reader", "Holder.style", std::to_string(x1));
             out.style_ = kStyleIdMembers[p1];
             if (heads_[0] != nullptr && !HasKey(*heads_[0], x1)) return canon::bin::Fail(c.Failure(), at1, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Holder.style", std::string(ToWire(out.style_)));
-            c.Leave();
         }
         if (canon::bin::Bit(st.ba, 0)) {
-            std::optional<StyleId> ov1;
-            ov1.emplace();
+            StyleId ov1{};
             {
-                if (!c.Enter()) return false;
+                if (!c.EnterLeaveLeaf()) return false;
                 const uint64_t at1 = c.Offset();
                 int64_t x1 = 0;
                 if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x1)) return false;
                 const std::size_t p1 = detail::StyleIdOrdinalOfCode(static_cast<int64_t>(x1));
                 if (p1 >= 4) return canon::bin::Fail(c.Failure(), at1, "{file}: byte {offset}: {site}: unknown value {key}; rebuild the data or regenerate the reader", "Holder.other", std::to_string(x1));
-                (*ov1) = kStyleIdMembers[p1];
-                if (heads_[0] != nullptr && !HasKey(*heads_[0], x1)) return canon::bin::Fail(c.Failure(), at1, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Holder.other", std::string(ToWire((*ov1))));
-                c.Leave();
+                ov1 = kStyleIdMembers[p1];
+                if (heads_[0] != nullptr && !HasKey(*heads_[0], x1)) return canon::bin::Fail(c.Failure(), at1, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Holder.other", std::string(ToWire(ov1)));
             }
             out.opt.set_other(std::move(ov1));
         } else {
@@ -125,13 +104,12 @@ struct DtAccess {
                 {
                     auto& a1 = out.param_.value_.emplace<0>();
                     {
-                        if (!c.Enter()) return false;
+                        if (!c.EnterLeaveLeaf()) return false;
                         const uint64_t at2 = c.Offset();
                         int64_t x2 = 0;
                         if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x2)) return false;
                         a1 = static_cast<int64_t>(x2);
                         if (!(static_cast<int64_t>(a1) >= 0)) return canon::bin::Fail(c.Failure(), at2, "{file}: byte {offset}: {site}: expected a value in {bound}; rebuild the data", "Holder.param", "0..");
-                        c.Leave();
                     }
                     break;
                 }
@@ -139,9 +117,8 @@ struct DtAccess {
                 {
                     auto& a1 = out.param_.value_.emplace<1>();
                     {
-                        if (!c.Enter()) return false;
+                        if (!c.EnterLeaveLeaf()) return false;
                         if (!c.Str(a1)) return false;
-                        c.Leave();
                     }
                     break;
                 }

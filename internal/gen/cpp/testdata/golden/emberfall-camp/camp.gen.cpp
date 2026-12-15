@@ -26,18 +26,16 @@ bool Read_Game_Core_LevelRange(canon::bin::Cursor& c, ::game::core::LevelRange& 
     ::game::core::StatusId status_{};
     int64_t width_ = 0;
     {
-        if (!c.Enter()) return false;
+        if (!c.EnterLeaveLeaf()) return false;
         int64_t x1 = 0;
         if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x1)) return false;
         min_ = static_cast<int64_t>(x1);
-        c.Leave();
     }
     {
-        if (!c.Enter()) return false;
+        if (!c.EnterLeaveLeaf()) return false;
         int64_t x1 = 0;
         if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x1)) return false;
         max_ = static_cast<int64_t>(x1);
-        c.Leave();
     }
     {
         if (!c.Enter()) return false;
@@ -47,36 +45,32 @@ bool Read_Game_Core_LevelRange(canon::bin::Cursor& c, ::game::core::LevelRange& 
         for (std::size_t i1 = 0; i1 < n1; ++i1) {
             auto& e1 = labels_.emplace_back();
             {
-                if (!c.Enter()) return false;
+                if (!c.EnterLeaveLeaf()) return false;
                 if (!c.Str(e1)) return false;
-                c.Leave();
             }
         }
         c.Leave();
     }
     {
-        if (!c.Enter()) return false;
+        if (!c.EnterLeaveLeaf()) return false;
         std::size_t o1 = 0;
         if (!c.Ordinal(2, canon::bin::text::kMember, "game.tone.Tone", o1)) return false;
         tone_ = ::game::tone::kToneMembers[o1];
-        c.Leave();
     }
     {
-        if (!c.Enter()) return false;
+        if (!c.EnterLeaveLeaf()) return false;
         const uint64_t at1 = c.Offset();
         std::string k1;
         if (!c.Str(k1)) return false;
         const auto y1 = ::game::core::StatusIdFromWire(k1);
         if (!y1) return canon::bin::Fail(c.Failure(), at1, "{file}: byte {offset}: {site}: unknown value {key}; rebuild the data or regenerate the reader", "game.core.LevelRange.status", k1);
         status_ = *y1;
-        c.Leave();
     }
     {
-        if (!c.Enter()) return false;
+        if (!c.EnterLeaveLeaf()) return false;
         int64_t x1 = 0;
         if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x1)) return false;
         width_ = static_cast<int64_t>(x1);
-        c.Leave();
     }
     out = ::game::core::detail::CoreMake::LevelRange(std::move(min_), std::move(max_), std::move(labels_), std::move(tone_), std::move(status_), std::move(width_));
     return true;

@@ -22,7 +22,7 @@ struct Game_Core_MarkerReadState {
 };
 
 struct ZoneReadState {
-    std::vector<std::array<uint64_t, 3>> deps;
+    canon::bin::JudgementNotes deps;
 };
 
 namespace {
@@ -61,18 +61,16 @@ bool Read_Game_Core_LevelRange(canon::bin::Cursor& c, ::game::core::LevelRange& 
     ::game::core::StatusId status_{};
     int64_t width_ = 0;
     {
-        if (!c.Enter()) return false;
+        if (!c.EnterLeaveLeaf()) return false;
         int64_t x1 = 0;
         if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x1)) return false;
         min_ = static_cast<int64_t>(x1);
-        c.Leave();
     }
     {
-        if (!c.Enter()) return false;
+        if (!c.EnterLeaveLeaf()) return false;
         int64_t x1 = 0;
         if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x1)) return false;
         max_ = static_cast<int64_t>(x1);
-        c.Leave();
     }
     {
         if (!c.Enter()) return false;
@@ -82,36 +80,32 @@ bool Read_Game_Core_LevelRange(canon::bin::Cursor& c, ::game::core::LevelRange& 
         for (std::size_t i1 = 0; i1 < n1; ++i1) {
             auto& e1 = labels_.emplace_back();
             {
-                if (!c.Enter()) return false;
+                if (!c.EnterLeaveLeaf()) return false;
                 if (!c.Str(e1)) return false;
-                c.Leave();
             }
         }
         c.Leave();
     }
     {
-        if (!c.Enter()) return false;
+        if (!c.EnterLeaveLeaf()) return false;
         std::size_t o1 = 0;
         if (!c.Ordinal(2, canon::bin::text::kMember, "game.tone.Tone", o1)) return false;
         tone_ = ::game::tone::kToneMembers[o1];
-        c.Leave();
     }
     {
-        if (!c.Enter()) return false;
+        if (!c.EnterLeaveLeaf()) return false;
         const uint64_t at1 = c.Offset();
         std::string k1;
         if (!c.Str(k1)) return false;
         const auto y1 = ::game::core::StatusIdFromWire(k1);
         if (!y1) return canon::bin::Fail(c.Failure(), at1, "{file}: byte {offset}: {site}: unknown value {key}; rebuild the data or regenerate the reader", "game.core.LevelRange.status", k1);
         status_ = *y1;
-        c.Leave();
     }
     {
-        if (!c.Enter()) return false;
+        if (!c.EnterLeaveLeaf()) return false;
         int64_t x1 = 0;
         if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x1)) return false;
         width_ = static_cast<int64_t>(x1);
-        c.Leave();
     }
     out = ::game::core::detail::CoreMake::LevelRange(std::move(min_), std::move(max_), std::move(labels_), std::move(tone_), std::move(status_), std::move(width_));
     return true;
@@ -124,11 +118,10 @@ bool Read_Game_Core_Reward(canon::bin::Cursor& c, ::game::core::Reward& out) {
     if (k == 0) {
         int64_t amount_ = 0;
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             int64_t x1 = 0;
             if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x1)) return false;
             amount_ = static_cast<int64_t>(x1);
-            c.Leave();
         }
         out = ::game::core::detail::CoreMake::Reward_Coins(std::move(amount_));
         return true;
@@ -140,11 +133,10 @@ bool Read_Game_Core_Reward(canon::bin::Cursor& c, ::game::core::Reward& out) {
 bool Read_Game_Core_RewardCoins(canon::bin::Cursor& c, ::game::core::RewardCoins& out) {
     int64_t amount_ = 0;
     {
-        if (!c.Enter()) return false;
+        if (!c.EnterLeaveLeaf()) return false;
         int64_t x1 = 0;
         if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x1)) return false;
         amount_ = static_cast<int64_t>(x1);
-        c.Leave();
     }
     out = ::game::core::detail::CoreMake::Case_Reward_Coins(std::move(amount_));
     return true;
@@ -157,9 +149,8 @@ bool Read_Game_Core_Marker(canon::bin::Cursor& c, ::game::core::Marker& out) {
     st.area = c.Offset();
     if (!c.Bits(1, st.ba)) return false;
     {
-        if (!c.Enter()) return false;
+        if (!c.EnterLeaveLeaf()) return false;
         if (!c.Str(code_)) return false;
-        c.Leave();
     }
     if (canon::bin::Bit(st.ba, 0)) {
         next_ = std::make_unique<::game::core::Marker>();
@@ -177,18 +168,16 @@ bool Read_Game_Core_StatBonus(canon::bin::Cursor& c, ::game::core::StatBonus& ou
     std::string stat_;
     int64_t value_ = 0;
     {
-        if (!c.Enter()) return false;
+        if (!c.EnterLeaveLeaf()) return false;
         const uint64_t at1 = c.Offset();
         if (!c.Str(stat_)) return false;
         if (::game::core::AllKinds().Find(stat_) == nullptr) return canon::bin::Fail(c.Failure(), at1, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "game.core.StatBonus.stat", stat_);
-        c.Leave();
     }
     {
-        if (!c.Enter()) return false;
+        if (!c.EnterLeaveLeaf()) return false;
         int64_t x1 = 0;
         if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x1)) return false;
         value_ = static_cast<int64_t>(x1);
-        c.Leave();
     }
     out = ::game::core::detail::CoreMake::StatBonus(std::move(stat_), std::move(value_));
     return true;
@@ -211,9 +200,8 @@ bool Read_Game_Core_Kit(canon::bin::Cursor& c, ::game::core::Kit& out) {
             std::string e1;
             if (![&]() -> bool {
                 {
-                    if (!c.Enter()) return false;
+                    if (!c.EnterLeaveLeaf()) return false;
                     if (!c.Str(e1)) return false;
-                    c.Leave();
                 }
                 return true;
             }()) return KeysDistinct(k1, s1, c.Failure());
@@ -241,9 +229,8 @@ bool Read_Game_Core_Kit(canon::bin::Cursor& c, ::game::core::Kit& out) {
 bool Read_Game_Core_Item(canon::bin::Cursor& c, ::game::core::Item& out) {
     std::string name_;
     {
-        if (!c.Enter()) return false;
+        if (!c.EnterLeaveLeaf()) return false;
         if (!c.Str(name_)) return false;
-        c.Leave();
     }
     out = ::game::core::detail::CoreMake::Item(std::move(name_));
     return true;
@@ -266,9 +253,8 @@ bool Read_Game_Core_Bell(canon::bin::Cursor& c, ::game::core::Bell& out) {
             std::string e1;
             if (![&]() -> bool {
                 {
-                    if (!c.Enter()) return false;
+                    if (!c.EnterLeaveLeaf()) return false;
                     if (!c.Str(e1)) return false;
-                    c.Leave();
                 }
                 return true;
             }()) return KeysDistinct(k1, s1, c.Failure());
@@ -296,11 +282,10 @@ bool Read_Game_Core_Bell(canon::bin::Cursor& c, ::game::core::Bell& out) {
 bool Read_Game_Tone_Chime(canon::bin::Cursor& c, ::game::tone::Chime& out) {
     int64_t pitch_ = 0;
     {
-        if (!c.Enter()) return false;
+        if (!c.EnterLeaveLeaf()) return false;
         int64_t x1 = 0;
         if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x1)) return false;
         pitch_ = static_cast<int64_t>(x1);
-        c.Leave();
     }
     out = ::game::tone::detail::ToneMake::Chime(std::move(pitch_));
     return true;
@@ -311,18 +296,16 @@ bool Read_Game_Core_Gear(canon::bin::Cursor& c, ::game::core::Gear& out) {
     std::string best_;
     std::array<std::optional<std::string>, 2> kindFor_{};
     {
-        if (!c.Enter()) return false;
+        if (!c.EnterLeaveLeaf()) return false;
         const uint64_t at1 = c.Offset();
         if (!c.Str(kind_)) return false;
         if (::game::core::AllKinds().Find(kind_) == nullptr) return canon::bin::Fail(c.Failure(), at1, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "game.core.Gear.kind", kind_);
-        c.Leave();
     }
     {
-        if (!c.Enter()) return false;
+        if (!c.EnterLeaveLeaf()) return false;
         const uint64_t at1 = c.Offset();
         if (!c.Str(best_)) return false;
         if (::game::core::AllKinds().Find(best_) == nullptr) return canon::bin::Fail(c.Failure(), at1, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "game.core.Gear.$best", best_);
-        c.Leave();
     }
     {
         if (!c.Enter()) return false;
@@ -332,11 +315,10 @@ bool Read_Game_Core_Gear(canon::bin::Cursor& c, ::game::core::Gear& out) {
             if (!canon::bin::Bit(b1.data(), i1)) continue;
             kindFor_[i1].emplace();
             {
-                if (!c.Enter()) return false;
+                if (!c.EnterLeaveLeaf()) return false;
                 const uint64_t at2 = c.Offset();
                 if (!c.Str((*kindFor_[i1]))) return false;
                 if (::game::core::AllKinds().Find((*kindFor_[i1])) == nullptr) return canon::bin::Fail(c.Failure(), at2, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "game.core.Gear.$kindFor()", (*kindFor_[i1]));
-                c.Leave();
             }
         }
         c.Leave();
@@ -383,9 +365,8 @@ struct WorldAccess {
                 std::string e1{};
                 if (![&]() -> bool {
                     {
-                        if (!c.Enter()) return false;
+                        if (!c.EnterLeaveLeaf()) return false;
                         if (!c.Str(e1)) return false;
-                        c.Leave();
                     }
                     return true;
                 }()) return KeysDistinct(k1, s1, c.Failure());
@@ -414,11 +395,10 @@ struct WorldAccess {
             c.Leave();
         }
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             std::size_t o1 = 0;
             if (!c.Ordinal(2, canon::bin::text::kMember, "game.tone.Tone", o1)) return false;
             out.tone_ = ::game::tone::kToneMembers[o1];
-            c.Leave();
         }
         {
             if (!c.Enter()) return false;
@@ -431,9 +411,8 @@ struct WorldAccess {
                 {
                     std::string a1{};
                     {
-                        if (!c.Enter()) return false;
+                        if (!c.EnterLeaveLeaf()) return false;
                         if (!c.Str(a1)) return false;
-                        c.Leave();
                     }
                     out.param_ = ::game::core::detail::CoreMake::Param_Soft(std::move(a1));
                     break;
@@ -442,11 +421,10 @@ struct WorldAccess {
                 {
                     int64_t a1{};
                     {
-                        if (!c.Enter()) return false;
+                        if (!c.EnterLeaveLeaf()) return false;
                         int64_t x2 = 0;
                         if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x2)) return false;
                         a1 = static_cast<int64_t>(x2);
-                        c.Leave();
                     }
                     out.param_ = ::game::core::detail::CoreMake::Param_Loud(std::move(a1));
                     break;
@@ -471,9 +449,8 @@ struct WorldAccess {
                 std::string e1;
                 if (![&]() -> bool {
                     {
-                        if (!c.Enter()) return false;
+                        if (!c.EnterLeaveLeaf()) return false;
                         if (!c.Str(e1)) return false;
-                        c.Leave();
                     }
                     return true;
                 }()) return KeysDistinct(k1, s1, c.Failure());

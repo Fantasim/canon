@@ -19,6 +19,18 @@
 #include <string_view>
 #include <vector>
 
+// A generated reader is one long function, whose later reads a compiler takes for cold and would call
+// out of line: GCC and Clang are asked to inline each read's common case and to keep its whole rules
+// out of line; any other compiler decides alone. The two names are the runtime's own, never undefined
+// (an `#undef` would reserve the word against a user's defines, CODEGEN.md §7.9).
+#if defined(__GNUC__) || defined(__clang__)
+#define CANON_RUNTIME_BIN_INLINE_COMMON_CASE __attribute__((__always_inline__))
+#define CANON_RUNTIME_BIN_OUT_OF_LINE_RULES __attribute__((__noinline__, __cold__))
+#else
+#define CANON_RUNTIME_BIN_INLINE_COMMON_CASE
+#define CANON_RUNTIME_BIN_OUT_OF_LINE_RULES
+#endif
+
 namespace canon {
 inline namespace rt_v1_@CANON_STAMP@ {
 namespace bin {
@@ -226,7 +238,7 @@ struct Refusal {
 /// The one refusal function: records the first failure, raw, and returns false; a later failure is
 /// never recorded over it. The arguments are the variant's own after {file} and {offset}, in order.
 template <class... T>
-bool Fail(Refusal& r, uint64_t offset, const char* tmpl, const T&... args) {
+CANON_RUNTIME_BIN_OUT_OF_LINE_RULES bool Fail(Refusal& r, uint64_t offset, const char* tmpl, const T&... args) {
     if (r.tmpl != nullptr) return false;
     r.tmpl = tmpl;
     r.offset = offset;
@@ -280,6 +292,10 @@ inline std::string Render(const Refusal& r, std::string_view file) {
 
 /// Bounded reads over one row of a file whose first byte is `file`. Every read checks its item's
 /// bytes, then its form, then its range, and fails by value through Fail at the item's first byte.
+/// A read takes its common case in place (a minimal varint of one or two bytes, a string's ASCII or
+/// UTF-8 bytes, a finite float) when that case passes every check; any other bytes, and every
+/// refusal, go through the read's whole rules from the same place (its Checked form, out of line), so
+/// a verdict never depends on the path.
 class Cursor {
 public:
     Cursor(const unsigned char* file, const unsigned char* p, const unsigned char* end, Refusal& r)
@@ -292,11 +308,137 @@ public:
     Refusal& Failure() const { return *r_; }
 
     /// A minimal LEB128 varint of at most 10 bytes, its tenth byte 01.
-    bool Uvarint(uint64_t& v) {
+    CANON_RUNTIME_BIN_INLINE_COMMON_CASE bool Uvarint(uint64_t& v) {
         if (p_ != end_ && *p_ < 0x80u) {  // one byte: always minimal
             v = *p_++;
             return true;
         }
+        return UvarintWholeRules(v);
+    }
+    /// A zigzag varint.
+    CANON_RUNTIME_BIN_INLINE_COMMON_CASE bool Svarint(int64_t& v) {
+        uint64_t u = 0;
+        if (!Uvarint(u)) return false;
+        v = ZigzagDecoded(u);
+        return true;
+    }
+    /// A signed integer of the type `typ`, whose range is lo..=hi (an Int type, or Duration).
+    CANON_RUNTIME_BIN_INLINE_COMMON_CASE bool Int(int64_t lo, int64_t hi, const char* typ, int64_t& v) {
+        uint64_t u = 0;
+        const std::size_t n = ShortVarintAt(u);
+        const int64_t x = ZigzagDecoded(u);
+        if (n == 0 || x < lo || x > hi) return IntWholeRules(lo, hi, typ, v);
+        p_ += n;
+        v = x;
+        return true;
+    }
+    /// An unsigned integer of the type `typ`, at most hi.
+    CANON_RUNTIME_BIN_INLINE_COMMON_CASE bool UInt(uint64_t hi, const char* typ, uint64_t& v) {
+        uint64_t u = 0;
+        const std::size_t n = ShortVarintAt(u);
+        if (n == 0 || u > hi) return UIntWholeRules(hi, typ, v);
+        p_ += n;
+        v = u;
+        return true;
+    }
+    /// An ordinal below count; `tmpl` is text::kMember, kCase, kSelector or kArm, `typ` its type.
+    CANON_RUNTIME_BIN_INLINE_COMMON_CASE bool Ordinal(std::size_t count, const char* tmpl, const char* typ, std::size_t& v) {
+        uint64_t u = 0;
+        const std::size_t n = ShortVarintAt(u);
+        if (n == 0 || u >= count) return OrdinalWholeRules(count, tmpl, typ, v);
+        p_ += n;
+        v = static_cast<std::size_t>(u);
+        return true;
+    }
+    /// An element count, at most kMaxCount and the bytes left times perByte: 8 for a list or keyed
+    /// list of Bool or optional elements, 1 otherwise. Nothing is sized by a count before it.
+    CANON_RUNTIME_BIN_INLINE_COMMON_CASE bool Count(unsigned perByte, std::size_t& n) {
+        uint64_t u = 0;
+        const std::size_t len = ShortVarintAt(u);
+        if (len == 0 || u > kMaxCount || u > static_cast<uint64_t>(Left() - len) * perByte) return CountWholeRules(perByte, n);
+        p_ += len;
+        n = static_cast<std::size_t>(u);
+        return true;
+    }
+    /// A bit set of n bits copied into out ((n + 7) / 8 bytes), its spare bits clear.
+    bool Bits(std::size_t n, unsigned char* out) {
+        const uint64_t at = Offset();
+        const std::size_t len = (n + 7) / 8;
+        if (Left() < len) return Fail(*r_, at, text::kTruncated);
+        if (n % 8 != 0 && (p_[len - 1] >> (n % 8)) != 0) return Fail(*r_, at, text::kBitSet);
+        for (std::size_t i = 0; i < len; ++i) out[i] = p_[i];
+        p_ += len;
+        return true;
+    }
+    /// A Bool or presence byte: 00 or 01.
+    CANON_RUNTIME_BIN_INLINE_COMMON_CASE bool Byte01(bool& v) {
+        if (p_ == end_ || *p_ > 1) return Byte01WholeRules(v);
+        v = *p_++ == 1;
+        return true;
+    }
+    /// A Float: finite and not negative zero, its integer copied into the double.
+    CANON_RUNTIME_BIN_INLINE_COMMON_CASE bool F64(double& v) {
+        if (Left() < sizeof v || !F64BitsReadable(Le64(p_))) return F64WholeRules(v);
+        const uint64_t u = Le64(p_);
+        p_ += sizeof v;
+        std::memcpy(&v, &u, sizeof v);
+        return true;
+    }
+    /// A Float32, as F64.
+    CANON_RUNTIME_BIN_INLINE_COMMON_CASE bool F32(float& v) {
+        if (Left() < sizeof v || !F32BitsReadable(Le32(p_))) return F32WholeRules(v);
+        const uint32_t u = Le32(p_);
+        p_ += sizeof v;
+        std::memcpy(&v, &u, sizeof v);
+        return true;
+    }
+    /// A string, two items: its length (at most the bytes left), then its UTF-8 bytes; both fail
+    /// at the length's first byte.
+    CANON_RUNTIME_BIN_INLINE_COMMON_CASE bool Str(std::string& v) {
+        uint64_t u = 0;
+        const std::size_t n = ShortVarintAt(u);
+        if (n == 0 || u > Left() - n || !ValidUtf8(p_ + n, static_cast<std::size_t>(u))) return StrWholeRules(v);
+        v.assign(reinterpret_cast<const char*>(p_ + n), static_cast<std::size_t>(u));
+        p_ += n + static_cast<std::size_t>(u);
+        return true;
+    }
+    /// Enters a value one level down (BINARY.md §7: a row is level 1), judged before its first item.
+    CANON_RUNTIME_BIN_INLINE_COMMON_CASE bool Enter() {
+        if (level_ >= kMaxDepth) return RefuseDepth();
+        ++level_;
+        return true;
+    }
+    CANON_RUNTIME_BIN_INLINE_COMMON_CASE void Leave() { --level_; }
+    /// Enter then Leave, for a value that enters no level below its own (a scalar, an enum, a ref's
+    /// key, a literal union): the same judgement, before its first item.
+    CANON_RUNTIME_BIN_INLINE_COMMON_CASE bool EnterLeaveLeaf() { return level_ < kMaxDepth || RefuseDepth(); }
+
+private:
+    static constexpr unsigned kVarintBytes = 10;
+    static constexpr std::size_t kShortVarintBytes = 2;
+    static constexpr uint64_t kF64Exponent = 0x7FF0000000000000u;
+    static constexpr uint64_t kF64NegZero = 0x8000000000000000u;
+    static constexpr uint32_t kF32Exponent = 0x7F800000u;
+    static constexpr uint32_t kF32NegZero = 0x80000000u;
+
+    CANON_RUNTIME_BIN_INLINE_COMMON_CASE static int64_t ZigzagDecoded(uint64_t u) { return static_cast<int64_t>((u >> 1) ^ (~(u & 1u) + 1u)); }
+    CANON_RUNTIME_BIN_INLINE_COMMON_CASE static bool F64BitsReadable(uint64_t u) { return (u & kF64Exponent) != kF64Exponent && u != kF64NegZero; }
+    CANON_RUNTIME_BIN_INLINE_COMMON_CASE static bool F32BitsReadable(uint32_t u) { return (u & kF32Exponent) != kF32Exponent && u != kF32NegZero; }
+    /// The varint at the cursor when it is minimal and one or two bytes long, read but not consumed:
+    /// its length, or 0 for any other bytes.
+    CANON_RUNTIME_BIN_INLINE_COMMON_CASE std::size_t ShortVarintAt(uint64_t& u) const {
+        if (p_ == end_) return 0;
+        const unsigned lead = *p_;
+        if (lead < 0x80u) {
+            u = lead;
+            return 1;
+        }
+        if (Left() < kShortVarintBytes || p_[1] == 0 || p_[1] >= 0x80u) return 0;
+        u = (lead & 0x7Fu) | (static_cast<uint64_t>(p_[1]) << 7);
+        return kShortVarintBytes;
+    }
+
+    CANON_RUNTIME_BIN_OUT_OF_LINE_RULES bool UvarintWholeRules(uint64_t& v) {
         const uint64_t at = Offset();
         uint64_t x = 0;
         for (unsigned i = 0; i < kVarintBytes; ++i) {
@@ -312,27 +454,17 @@ public:
         }
         return Fail(*r_, at, text::kVarintLong);
     }
-    /// A zigzag varint.
-    bool Svarint(int64_t& v) {
-        uint64_t u = 0;
-        if (!Uvarint(u)) return false;
-        v = static_cast<int64_t>((u >> 1) ^ (~(u & 1u) + 1u));
-        return true;
-    }
-    /// A signed integer of the type `typ`, whose range is lo..=hi (an Int type, or Duration).
-    bool Int(int64_t lo, int64_t hi, const char* typ, int64_t& v) {
+    CANON_RUNTIME_BIN_OUT_OF_LINE_RULES bool IntWholeRules(int64_t lo, int64_t hi, const char* typ, int64_t& v) {
         const uint64_t at = Offset();
         if (!Svarint(v)) return false;
         return (v >= lo && v <= hi) || Fail(*r_, at, text::kIntRange, typ);
     }
-    /// An unsigned integer of the type `typ`, at most hi.
-    bool UInt(uint64_t hi, const char* typ, uint64_t& v) {
+    CANON_RUNTIME_BIN_OUT_OF_LINE_RULES bool UIntWholeRules(uint64_t hi, const char* typ, uint64_t& v) {
         const uint64_t at = Offset();
         if (!Uvarint(v)) return false;
         return v <= hi || Fail(*r_, at, text::kIntRange, typ);
     }
-    /// An ordinal below count; `tmpl` is text::kMember, kCase, kSelector or kArm, `typ` its type.
-    bool Ordinal(std::size_t count, const char* tmpl, const char* typ, std::size_t& v) {
+    CANON_RUNTIME_BIN_OUT_OF_LINE_RULES bool OrdinalWholeRules(std::size_t count, const char* tmpl, const char* typ, std::size_t& v) {
         const uint64_t at = Offset();
         uint64_t u = 0;
         if (!Uvarint(u)) return false;
@@ -340,9 +472,7 @@ public:
         v = static_cast<std::size_t>(u);
         return true;
     }
-    /// An element count, at most kMaxCount and the bytes left times perByte: 8 for a list or keyed
-    /// list of Bool or optional elements, 1 otherwise. Nothing is sized by a count before it.
-    bool Count(unsigned perByte, std::size_t& n) {
+    CANON_RUNTIME_BIN_OUT_OF_LINE_RULES bool CountWholeRules(unsigned perByte, std::size_t& n) {
         const uint64_t at = Offset();
         uint64_t u = 0;
         if (!Uvarint(u)) return false;
@@ -350,18 +480,7 @@ public:
         n = static_cast<std::size_t>(u);
         return true;
     }
-    /// A bit set of n bits copied into out ((n + 7) / 8 bytes), its spare bits clear.
-    bool Bits(std::size_t n, unsigned char* out) {
-        const uint64_t at = Offset();
-        const std::size_t len = (n + 7) / 8;
-        if (Left() < len) return Fail(*r_, at, text::kTruncated);
-        if (n % 8 != 0 && (p_[len - 1] >> (n % 8)) != 0) return Fail(*r_, at, text::kBitSet);
-        for (std::size_t i = 0; i < len; ++i) out[i] = p_[i];
-        p_ += len;
-        return true;
-    }
-    /// A Bool or presence byte: 00 or 01.
-    bool Byte01(bool& v) {
+    CANON_RUNTIME_BIN_OUT_OF_LINE_RULES bool Byte01WholeRules(bool& v) {
         if (p_ == end_) return Fail(*r_, Offset(), text::kTruncated);
         const unsigned char b = *p_;
         if (b > 1) return Fail(*r_, Offset(), text::kBoolByte, std::to_string(b));
@@ -369,27 +488,23 @@ public:
         v = b == 1;
         return true;
     }
-    /// A Float: finite and not negative zero, its integer copied into the double.
-    bool F64(double& v) {
+    CANON_RUNTIME_BIN_OUT_OF_LINE_RULES bool F64WholeRules(double& v) {
         if (Left() < sizeof v) return Fail(*r_, Offset(), text::kTruncated);
         const uint64_t u = Le64(p_);
-        if ((u & kF64Exponent) == kF64Exponent || u == kF64NegZero) return Fail(*r_, Offset(), text::kFloat);
+        if (!F64BitsReadable(u)) return Fail(*r_, Offset(), text::kFloat);
         p_ += sizeof v;
         std::memcpy(&v, &u, sizeof v);
         return true;
     }
-    /// A Float32, as F64.
-    bool F32(float& v) {
+    CANON_RUNTIME_BIN_OUT_OF_LINE_RULES bool F32WholeRules(float& v) {
         if (Left() < sizeof v) return Fail(*r_, Offset(), text::kTruncated);
         const uint32_t u = Le32(p_);
-        if ((u & kF32Exponent) == kF32Exponent || u == kF32NegZero) return Fail(*r_, Offset(), text::kFloat);
+        if (!F32BitsReadable(u)) return Fail(*r_, Offset(), text::kFloat);
         p_ += sizeof v;
         std::memcpy(&v, &u, sizeof v);
         return true;
     }
-    /// A string, two items: its length (at most the bytes left), then its UTF-8 bytes; both fail
-    /// at the length's first byte.
-    bool Str(std::string& v) {
+    CANON_RUNTIME_BIN_OUT_OF_LINE_RULES bool StrWholeRules(std::string& v) {
         const uint64_t at = Offset();
         uint64_t n = 0;
         if (!Uvarint(n)) return false;
@@ -400,20 +515,7 @@ public:
         p_ += len;
         return true;
     }
-    /// Enters a value one level down (BINARY.md §7: a row is level 1), judged before its first item.
-    bool Enter() {
-        if (level_ >= kMaxDepth) return Fail(*r_, Offset(), text::kDepth);
-        ++level_;
-        return true;
-    }
-    void Leave() { --level_; }
-
-private:
-    static constexpr unsigned kVarintBytes = 10;
-    static constexpr uint64_t kF64Exponent = 0x7FF0000000000000u;
-    static constexpr uint64_t kF64NegZero = 0x8000000000000000u;
-    static constexpr uint32_t kF32Exponent = 0x7F800000u;
-    static constexpr uint32_t kF32NegZero = 0x80000000u;
+    CANON_RUNTIME_BIN_OUT_OF_LINE_RULES bool RefuseDepth() { return Fail(*r_, Offset(), text::kDepth); }
 
     const unsigned char* file_;
     const unsigned char* p_;
@@ -423,7 +525,32 @@ private:
 };
 
 /// Bit i of a bit set.
-inline bool Bit(const unsigned char* bits, std::size_t i) { return ((bits[i >> 3] >> (i & 7u)) & 1u) != 0; }
+CANON_RUNTIME_BIN_INLINE_COMMON_CASE inline bool Bit(const unsigned char* bits, std::size_t i) { return ((bits[i >> 3] >> (i & 7u)) & 1u) != 0; }
+
+/// The notes a reader keeps of one record's judgements, in encoding order (BINARY.md §6.3): each the
+/// judgement's number, the offset it is refused at and a member. The first kJudgementNotesInPlace stay in
+/// place, so a record with few judgements allocates nothing for them.
+class JudgementNotes {
+public:
+    using JudgementNote = std::array<uint64_t, 3>;
+    CANON_RUNTIME_BIN_INLINE_COMMON_CASE void push_back(const JudgementNote& n) {
+        if (noteCount_ < kJudgementNotesInPlace) {
+            notesInPlace_[noteCount_++] = n;
+            return;
+        }
+        if (noteCount_ == kJudgementNotesInPlace) notesOnHeap_.assign(notesInPlace_.begin(), notesInPlace_.end());
+        notesOnHeap_.push_back(n);
+        ++noteCount_;
+    }
+    const JudgementNote* begin() const { return noteCount_ <= kJudgementNotesInPlace ? notesInPlace_.data() : notesOnHeap_.data(); }
+    const JudgementNote* end() const { return begin() + noteCount_; }
+
+private:
+    static constexpr std::size_t kJudgementNotesInPlace = 8;
+    std::array<JudgementNote, kJudgementNotesInPlace> notesInPlace_{};
+    std::vector<JudgementNote> notesOnHeap_;
+    std::size_t noteCount_ = 0;
+};
 
 // ---- the head (BINARY.md §5, §6.1) -----------------------------------------------------------
 
@@ -729,6 +856,98 @@ inline bool ReadHead(const void* data, uint64_t size, const Expect& want, Head& 
     }
     return true;
 }
+
+// ---- refs (BINARY.md §6.3; ADR-0028 §6.8) ------------------------------------------------------
+
+/// The row of a checked head whose key is k, h.rows for none: a binary search along the order, strings
+/// compared by bytes, integers and ordinals by value. KeyColumnKeyOf reads row i's key.
+inline std::string_view KeyColumnKeyOf(const Head& h, uint32_t i, std::string_view) { return h.StringKey(i); }
+inline int64_t KeyColumnKeyOf(const Head& h, uint32_t i, int64_t) { return h.IntKey(i); }
+inline std::size_t KeyColumnKeyOf(const Head& h, uint32_t i, std::size_t) { return std::size_t{h.OrdinalKey(i)}; }
+template <class T>
+uint32_t KeyColumnRowOf(const Head& h, T k) {
+    uint32_t lo = 0;
+    uint32_t hi = h.rows;
+    while (lo < hi) {
+        const uint32_t m = lo + (hi - lo) / 2;
+        if (KeyColumnKeyOf(h, h.Order(m), k) < k) {
+            lo = m + 1;
+        } else {
+            hi = m;
+        }
+    }
+    return lo < h.rows && !(k < KeyColumnKeyOf(h, h.Order(lo), k)) ? h.Order(lo) : h.rows;
+}
+inline uint32_t KeyColumnRow(const Head& h, std::string_view k) { return KeyColumnRowOf(h, k); }
+inline uint32_t KeyColumnRow(const Head& h, int64_t k) { return KeyColumnRowOf(h, k); }
+inline uint32_t KeyColumnRow(const Head& h, std::size_t k) { return KeyColumnRowOf(h, k); }
+
+/// The rows a load's reader found for the refs its resolvers set once the last row is read (ADR-0028
+/// §6.8), one list per site: a field or stored result whose refs a resolver sets, numbered by the
+/// generator. A site's rows are kept in the order its reader met them and taken in that order, so no
+/// key is searched twice whatever the order of the sites; a kept row is a hint the head checks, never
+/// trusted unchecked. The load's guard holds it on its stack, as its base.
+class KeptKeyColumnRows {
+public:
+    explicit KeptKeyColumnRows(std::size_t n) : keptRowsOfSite_(n), nextKeptRowOfSite_(n, 0) {}
+
+    /// Site s's ref key looked up as it is read: false when no row of the head holds it, else that row kept.
+    bool KeepKeyColumnRow(std::size_t s, const Head& h, std::string_view k) { return KeepKeyColumnRowOf(s, h, k); }
+    bool KeepKeyColumnRow(std::size_t s, const Head& h, int64_t k) { return KeepKeyColumnRowOf(s, h, k); }
+    bool KeepKeyColumnRow(std::size_t s, const Head& h, std::size_t k) { return KeepKeyColumnRowOf(s, h, k); }
+    /// The row a resolver sets site s's ref of key k to: the site's next kept row when the head gives it key
+    /// k, else the row searched again.
+    template <class Row>
+    const Row* KeptKeyColumnRow(std::size_t s, const std::vector<Row>& rows, const Head& h, std::string_view k) {
+        return KeptKeyColumnRowOf(s, rows, h, k);
+    }
+    template <class Row>
+    const Row* KeptKeyColumnRow(std::size_t s, const std::vector<Row>& rows, const Head& h, int64_t k) {
+        return KeptKeyColumnRowOf(s, rows, h, k);
+    }
+    template <class Row>
+    const Row* KeptKeyColumnRow(std::size_t s, const std::vector<Row>& rows, const Head& h, std::size_t k) {
+        return KeptKeyColumnRowOf(s, rows, h, k);
+    }
+
+private:
+    template <class T>
+    bool KeepKeyColumnRowOf(std::size_t s, const Head& h, T k) {
+        const uint32_t i = KeyColumnRowOf(h, k);
+        if (i >= h.rows) return false;
+        if (s < keptRowsOfSite_.size()) keptRowsOfSite_[s].push_back(i);
+        return true;
+    }
+    template <class Row, class T>
+    const Row* KeptKeyColumnRowOf(std::size_t s, const std::vector<Row>& rows, const Head& h, T k) {
+        if (s < keptRowsOfSite_.size() && nextKeptRowOfSite_[s] < keptRowsOfSite_[s].size()) {
+            const uint32_t i = keptRowsOfSite_[s][nextKeptRowOfSite_[s]];
+            if (i < rows.size() && !(KeyColumnKeyOf(h, i, k) < k) && !(k < KeyColumnKeyOf(h, i, k))) {
+                ++nextKeptRowOfSite_[s];
+#if defined(CANON_RUNTIME_BIN_KEPT_PROBE)
+                CANON_RUNTIME_BIN_KEPT_PROBE(true);  // a test's hook: a resolve that searched nothing
+#endif
+                return &rows[i];
+            }
+        }
+#if defined(CANON_RUNTIME_BIN_KEPT_PROBE)
+        CANON_RUNTIME_BIN_KEPT_PROBE(false);  // a test's hook: a resolve that searched again
+#endif
+        const uint32_t i = KeyColumnRowOf(h, k);
+        return i < rows.size() ? &rows[i] : nullptr;
+    }
+
+    std::vector<std::vector<uint32_t>> keptRowsOfSite_;
+    std::vector<std::size_t> nextKeptRowOfSite_;
+};
+
+/// The kept rows of the load in progress on this thread for the readers whose load guard is T: a
+/// pointer the guard sets to itself and clears, trivially destructible, so one package's load never
+/// reaches another's rows and nothing outlives the guard's stack.
+template <class T>
+struct KeptKeyColumnRowsOfLoad {
+    static inline thread_local KeptKeyColumnRows* keptRowsOfLoad_ = nullptr;
+};
 
 // ---- chunks (BINARY.md §5.4, §6.2) -----------------------------------------------------------
 

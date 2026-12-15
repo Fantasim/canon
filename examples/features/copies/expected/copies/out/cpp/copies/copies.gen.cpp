@@ -16,11 +16,10 @@ namespace detail {
 struct CopiesAccess {
     static bool ReadBadge(canon::bin::Cursor& c, Badge& out) {
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             std::size_t o1 = 0;
             if (!c.Ordinal(2, canon::bin::text::kMember, "features.copies.base.Tone", o1)) return false;
             out.tone_ = ::features::copies::base::kToneMembers[o1];
-            c.Leave();
         }
         return true;
     }

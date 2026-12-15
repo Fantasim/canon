@@ -25,7 +25,7 @@ struct PlaceReadState {
 struct ObjectiveReadState {
     uint64_t area = 0;
     unsigned char ba[1] = {};
-    std::vector<std::array<uint64_t, 3>> deps;
+    canon::bin::JudgementNotes deps;
 };
 
 struct DependentAccess {
@@ -42,15 +42,13 @@ struct DependentAccess {
         st.area = c.Offset();
         if (!c.Bits(2, st.ba)) return false;
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             std::size_t o1 = 0;
             if (!c.Ordinal(4, canon::bin::text::kMember, "features.dependent.Goal", o1)) return false;
             out.goal_ = kGoalMembers[o1];
-            c.Leave();
         }
         if (canon::bin::Bit(st.ba, 0)) {
-            std::optional<Target> ov1;
-            ov1.emplace();
+            Target ov1{};
             {
                 if (!c.Enter()) return false;
                 const uint64_t at1 = c.Offset();
@@ -60,41 +58,38 @@ struct DependentAccess {
                 switch (o1) {
                 case 0:
                     {
-                        auto& a1 = (*ov1).value_.emplace<0>();
+                        auto& a1 = ov1.value_.emplace<0>();
                         {
-                            if (!c.Enter()) return false;
+                            if (!c.EnterLeaveLeaf()) return false;
                             const uint64_t at2 = c.Offset();
                             if (!c.Str(a1)) return false;
                             if (!(static_cast<int64_t>(a1.size()) >= 1)) return canon::bin::Fail(c.Failure(), at2, "{file}: byte {offset}: {site}: expected a byte length in {bound}; rebuild the data", "Objective.target", "1..");
-                            c.Leave();
                         }
                         break;
                     }
                 case 1:
                     {
-                        auto& a1 = (*ov1).value_.emplace<1>();
+                        auto& a1 = ov1.value_.emplace<1>();
                         {
-                            if (!c.Enter()) return false;
+                            if (!c.EnterLeaveLeaf()) return false;
                             const uint64_t at2 = c.Offset();
                             int64_t x2 = 0;
                             if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x2)) return false;
                             a1 = static_cast<int64_t>(x2);
                             if (!(static_cast<int64_t>(a1) >= 1)) return canon::bin::Fail(c.Failure(), at2, "{file}: byte {offset}: {site}: expected a value in {bound}; rebuild the data", "Objective.target", "1..");
-                            c.Leave();
                         }
                         break;
                     }
                 case 2:
                     {
-                        auto& a1 = (*ov1).value_.emplace<2>();
+                        auto& a1 = ov1.value_.emplace<2>();
                         {
-                            if (!c.Enter()) return false;
+                            if (!c.EnterLeaveLeaf()) return false;
                             const uint64_t at2 = c.Offset();
                             int64_t x2 = 0;
                             if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x2)) return false;
                             a1 = static_cast<int64_t>(x2);
                             if (!(static_cast<int64_t>(a1) >= 1 && static_cast<int64_t>(a1) <= 300)) return canon::bin::Fail(c.Failure(), at2, "{file}: byte {offset}: {site}: expected a value in {bound}; rebuild the data", "Objective.target", "1..=300");
-                            c.Leave();
                         }
                         break;
                     }
@@ -126,13 +121,12 @@ struct DependentAccess {
                         {
                             auto& a2 = e1.value_.emplace<0>();
                             {
-                                if (!c.Enter()) return false;
+                                if (!c.EnterLeaveLeaf()) return false;
                                 const uint64_t at3 = c.Offset();
                                 int64_t x3 = 0;
                                 if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x3)) return false;
                                 a2 = static_cast<int64_t>(x3);
                                 if (!(static_cast<int64_t>(a2) >= 1)) return canon::bin::Fail(c.Failure(), at3, "{file}: byte {offset}: {site}: expected a value in {bound}; rebuild the data", "Objective.rewards[]", "1..");
-                                c.Leave();
                             }
                             break;
                         }
@@ -140,11 +134,10 @@ struct DependentAccess {
                         {
                             auto& a2 = e1.value_.emplace<1>();
                             {
-                                if (!c.Enter()) return false;
+                                if (!c.EnterLeaveLeaf()) return false;
                                 const uint64_t at3 = c.Offset();
                                 if (!c.Str(a2)) return false;
                                 if (!(static_cast<int64_t>(a2.size()) >= 1)) return canon::bin::Fail(c.Failure(), at3, "{file}: byte {offset}: {site}: expected a byte length in {bound}; rebuild the data", "Objective.rewards[]", "1..");
-                                c.Leave();
                             }
                             break;
                         }
@@ -172,13 +165,12 @@ struct DependentAccess {
                 {
                     auto& a1 = out.bonus_.value_.emplace<0>();
                     {
-                        if (!c.Enter()) return false;
+                        if (!c.EnterLeaveLeaf()) return false;
                         const uint64_t at2 = c.Offset();
                         int64_t x2 = 0;
                         if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x2)) return false;
                         a1 = static_cast<int64_t>(x2);
                         if (!(static_cast<int64_t>(a1) >= 1)) return canon::bin::Fail(c.Failure(), at2, "{file}: byte {offset}: {site}: expected a value in {bound}; rebuild the data", "Objective.bonus", "1..");
-                        c.Leave();
                     }
                     break;
                 }
@@ -186,11 +178,10 @@ struct DependentAccess {
                 {
                     auto& a1 = out.bonus_.value_.emplace<1>();
                     {
-                        if (!c.Enter()) return false;
+                        if (!c.EnterLeaveLeaf()) return false;
                         const uint64_t at2 = c.Offset();
                         if (!c.Str(a1)) return false;
                         if (!(static_cast<int64_t>(a1.size()) >= 1)) return canon::bin::Fail(c.Failure(), at2, "{file}: byte {offset}: {site}: expected a byte length in {bound}; rebuild the data", "Objective.bonus", "1..");
-                        c.Leave();
                     }
                     break;
                 }

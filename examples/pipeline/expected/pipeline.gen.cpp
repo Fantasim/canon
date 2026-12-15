@@ -26,41 +26,36 @@ struct PipelineAccess {
         st.area = c.Offset();
         if (!c.Bits(1, st.ba)) return false;
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             if (!c.Str(out.id_)) return false;
-            c.Leave();
         }
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             if (!c.Str(out.name_)) return false;
-            c.Leave();
         }
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             const uint64_t at1 = c.Offset();
             int64_t x1 = 0;
             if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x1)) return false;
             out.heal_ = static_cast<int64_t>(x1);
             if (!(static_cast<int64_t>(out.heal_) >= 1 && static_cast<int64_t>(out.heal_) <= 100000)) return canon::bin::Fail(c.Failure(), at1, "{file}: byte {offset}: {site}: expected a value in {bound}; rebuild the data", "Potion.heal", "1..=100000");
-            c.Leave();
         }
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             const uint64_t at1 = c.Offset();
             int64_t x1 = 0;
             if (!c.Int(-canon::bin::kDurationMaxMs, canon::bin::kDurationMaxMs, "Duration", x1)) return false;
             out.cooldown_ = std::chrono::milliseconds(x1);
             if (!(out.cooldown_.count() >= 0 && out.cooldown_.count() <= 600000)) return canon::bin::Fail(c.Failure(), at1, "{file}: byte {offset}: {site}: expected a value in {bound}; rebuild the data", "Potion.cooldown", "0s..=10m");
-            c.Leave();
         }
         {
-            if (!c.Enter()) return false;
+            if (!c.EnterLeaveLeaf()) return false;
             const uint64_t at1 = c.Offset();
             int64_t x1 = 0;
             if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x1)) return false;
             out.stack_ = static_cast<int64_t>(x1);
             if (!(static_cast<int64_t>(out.stack_) >= 1 && static_cast<int64_t>(out.stack_) <= 9999)) return canon::bin::Fail(c.Failure(), at1, "{file}: byte {offset}: {site}: expected a value in {bound}; rebuild the data", "Potion.stack", "1..=9999");
-            c.Leave();
         }
         out.isStrong_ = canon::bin::Bit(st.ba, 0);
         return true;
