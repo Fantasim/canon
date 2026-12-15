@@ -4332,7 +4332,7 @@ DECISIONS read: 319, 339, 348, 362, 365, 369, 379, 383, 389, 390, 392, 393, 395,
 #### 5.3 The coded id is closed and the same in `baked`, `embedded`, `data` and `types` mode
 
 The program's ids are its build's. The fingerprint covers them (5.9), so a data file from another build is refused at
-`$schema`; a binary file naming a code no member holds is refused by every reader (BINARY §8 rule 9, `E8154`
+`$schema`; a binary file naming a code no member holds is refused by every reader (BINARY §8 rule 10 since DECISIONS 690, `E8154`
 `keyCode` or `unknownValue`); a `types`-mode decoder refuses a key the id lacks with `unknown value <key>`, as for an
 enum member. Shapes per target (CODEGEN §5.3's block below is the exact text):
 
@@ -4436,7 +4436,7 @@ for an id, code order for Go's tables of a closed `@codes` enum (which are in co
 - **Binary** (§3, D-BINCODED, BINARY §4.9, §5.5): a ref into a coded table, and a coded table's key column, are the
   code (uvarint for an unsigned code type, svarint for a signed one); no key of a coded table is in the file (readers
   take keys from the id they were generated with). A coded table's row **keeps** its `@stable` field, and the key
-  column repeats it, checked (BINARY §8 rule 14).
+  column repeats it, checked (BINARY §8 rule 15).
 - Considered and ruled out: writing the code once per row (adjudication A17): one record encoding everywhere, since a
   coded table's record also appears as a plain record, at a cost of 1-3 bytes per row.
 - A ref is never a generation-time entry position in any file.
@@ -4491,7 +4491,7 @@ aborts (296). The lock is unchanged.
   code there, turns it into the key through the id (`<Id>FromCode`, then the key).
 - The values of a `@stable` field are unique among a table's entries, retired included (LOCK §1, `E3102`), in every
   file `canon build` writes, so `FindBy<F>` finds at most one row in every target. A reader checks repeats only for
-  a coded table's codes (BINARY §8: rule 12 on the key column, with rule 14); for any other `@stable` field, in a file
+  a coded table's codes (BINARY §8: rule 13 on the key column, with rule 15); for any other `@stable` field, in a file
   `canon build` did not write, `FindBy<F>` gives the first row in file order, in every target (adjudications R8, R32,
   R37; tested in the three targets, Tests).
 
