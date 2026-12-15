@@ -60,8 +60,8 @@ release ([meta/state.md](meta/state.md)); v0.6 is next. [README.md](README.md) m
 
 ## Forbidden without asking Louis
 
-- A new third-party dependency (it also needs a row in IMPLEMENTATION-PLAN §11); a change to a
-  frozen contract (IMPLEMENTATION-PLAN §4, `api/canon.go`) outside §4's review rule.
+- A new third-party dependency, with its IMPLEMENTATION-PLAN §11 row (test-only toolchains: the
+  orchestrator's, Louis 2026-12-15); a frozen-contract change (§4, `api/canon.go`) outside §4's rule.
 - Loosening `.sovaudit/`. (The spec text follows DECISIONS: synced by the orchestrator, 207.)
 
 ## Core tasks

@@ -1575,7 +1575,9 @@ that changes one stops only the units it names.
    sh, and node's `util.parseEnv` if TESTKIT-SHELL's probe qualifies it (§5.1; node itself is already required by
    `CANON_REQUIRE_TS`), are test toolchains, never imported by the compiler, as Louis ruled for the TypeScript
    compiler in DECISIONS 277 ("a test toolchain, like `g++` for C++, never as a dependency of the compiler", Louis,
-   2026-10-02). Default: §6's §11 row as written, no Go dependency added.
+   2026-10-02). Default: §6's §11 row as written, no Go dependency added. **Ruled** (Louis, 2026-12-15: "Yes its fine
+   test tools you dont need to ask me if you feel its relevant"): the rows stand, and a test toolchain the compiler
+   never imports is from now on the orchestrator's call, its §11 row included (CLAUDE.md).
 
 ## 12. What could not be verified
 
