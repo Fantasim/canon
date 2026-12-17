@@ -14,6 +14,10 @@ func (c *checker) load(env *env, e *syntax.LoadExpr, want types.Type) types.Type
 	if !c.literalPath(env, e) {
 		return types.ErrorType
 	}
+	if c.binaryPath(e) { // E7007 binaryData is the checker's, alone, evaluated or not (WIRE.md §6.2, DECISIONS 698)
+		c.report(env, diag.E7007.AtBinaryData(env.span(e), c.pathText(e)))
+		return types.ErrorType
+	}
 	form := loadForm
 	if e.Method != nil {
 		form = e.Method.Name
@@ -23,9 +27,6 @@ func (c *checker) load(env *env, e *syntax.LoadExpr, want types.Type) types.Type
 		return &types.TableType{Elem: types.DefineType}
 	case loadText:
 		return c.loadText(env, e, want)
-	}
-	if c.binaryPath(e) && want != nil { // E7007 binaryData stands alone: a .cbin path fits any type (WIRE.md §6.2)
-		return want
 	}
 	if want == nil {
 		c.report(env, diag.E7002.At(env.span(e)))
@@ -78,14 +79,19 @@ func (c *checker) loadFits(e *syntax.LoadExpr, form string, want types.Type) boo
 	}
 }
 
-// binaryPath reports a load whose literal path names a .cbin, which the loader refuses alone (E7007 binaryData, WIRE.md §6.2).
+// binaryPath reports a load whose literal path or pattern ends in .cbin, in any letter case (WIRE.md §6.2).
 func (c *checker) binaryPath(e *syntax.LoadExpr) bool {
+	return types.IsBinaryDataPath(c.pathText(e))
+}
+
+// pathText is the literal text of a load's path, empty when it is no literal; literalPath has judged it.
+func (c *checker) pathText(e *syntax.LoadExpr) string {
 	s, ok := e.Args[0].Value.(syntax.StrLit)
 	if !ok {
-		return false
+		return ""
 	}
-	text, literal := LiteralText(s)
-	return literal && types.IsBinaryDataPath(text)
+	text, _ := LiteralText(s)
+	return text
 }
 
 // loadFormat is the format `format:` names, else when byPath its path literal's extension's (WIRE.md §6.2).
@@ -121,9 +127,6 @@ func dirFits(f types.LoadFormat, t types.Type) bool {
 func (c *checker) loadText(env *env, e *syntax.LoadExpr, want types.Type) types.Type {
 	if want == nil || holds(want, types.Error) {
 		return types.StringType
-	}
-	if c.binaryPath(e) {
-		return want
 	}
 	if want.Base().Kind() != types.String {
 		c.report(env, diag.E7116.At(env.span(e), loadName+dot+loadText, want))

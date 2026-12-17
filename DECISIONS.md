@@ -8379,7 +8379,7 @@ round 2", "PS1 review", "PS2 round 2"):
      `Rename` applied with `AllowErrors` that leaves its root with no value is accepted (E22). owed 34.
 
 698. **A `load` whose literal path ends in `.cbin` is refused by `check` itself (WIRE.md §6.2).**
-     `E7007` `binaryData` is reported at the `load`, in every form (`load`, `load.csv`, `load.text`, `load.dir`, with
+     `E7007` `binaryData` is reported at the `load`, in every form (`load`, `load.csv`, `load.text`, `load.dir`, `load.defines`, with
      or without `format:`), evaluated or not, whether or not the file exists, and alone for that `load`. A `.cbin`
      matched by a pattern that does not end so stays the loader's. owed 43.
 

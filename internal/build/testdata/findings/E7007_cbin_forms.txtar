@@ -1,0 +1,54 @@
+WIRE.md §6.2, DECISIONS 698: a literal path or pattern ending in .cbin is E7007 binaryData at the load, alone, in every form, with or without format: or an expected type, in any letter case, whether or not the file exists.
+-- project.canon --
+project acme {
+  canon: "0.2"
+}
+-- a/a.canon --
+package a
+
+/// Plain.
+let plain: Int = load("x.cbin")
+/// Forced.
+let forced: Int = load("x.cbin", format: csv)
+/// Csv.
+let rows: Int = load.csv("x.cbin")
+/// Text.
+let note: Int = load.text("x.cbin")
+/// Capitals.
+let caps: String = load.text("X.CBIN")
+/// Defines.
+let defs: Int = load.defines("x.cbin")
+local let bare = load("x.cbin")
+-- b/b.canon --
+package b
+
+/// Dir with a match.
+let some: [String] = load.dir("data/*.cbin", format: json)
+-- b/data/one.cbin --
+x
+-- findings.txt --
+error[E7007]  a/a.canon:4:18
+  x.cbin is a Canon binary data file, an output of canon build that load does not read: load the sources it is built from, or import the package that emits it
+
+error[E7007]  a/a.canon:6:19
+  x.cbin is a Canon binary data file, an output of canon build that load does not read: load the sources it is built from, or import the package that emits it
+
+error[E7007]  a/a.canon:8:17
+  x.cbin is a Canon binary data file, an output of canon build that load does not read: load the sources it is built from, or import the package that emits it
+
+error[E7007]  a/a.canon:10:17
+  x.cbin is a Canon binary data file, an output of canon build that load does not read: load the sources it is built from, or import the package that emits it
+
+error[E7007]  a/a.canon:12:20
+  X.CBIN is a Canon binary data file, an output of canon build that load does not read: load the sources it is built from, or import the package that emits it
+
+error[E7007]  a/a.canon:14:17
+  x.cbin is a Canon binary data file, an output of canon build that load does not read: load the sources it is built from, or import the package that emits it
+
+error[E7007]  a/a.canon:15:18
+  x.cbin is a Canon binary data file, an output of canon build that load does not read: load the sources it is built from, or import the package that emits it
+
+error[E7007]  b/b.canon:4:22
+  data/*.cbin is a Canon binary data file, an output of canon build that load does not read: load the sources it is built from, or import the package that emits it
+
+8 errors, 0 warnings in 2 packages (…)

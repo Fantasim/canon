@@ -1,0 +1,25 @@
+WIRE.md §6.2, DECISIONS 698 (owed 43): format: csv on a .cbin path is E7007 binaryData alone, no E7116; a file of another extension still is E7116.
+-- project.canon --
+project acme {
+  canon: "0.2"
+}
+-- a/a.canon --
+package a
+
+/// Forced.
+let v: Int = load("x.cbin", format: csv)
+-- b/b.canon --
+package b
+
+/// Control.
+let v: Int = load("x.txt", format: csv)
+-- b/x.txt --
+x
+-- findings.txt --
+error[E7007]  a/a.canon:4:14
+  x.cbin is a Canon binary data file, an output of canon build that load does not read: load the sources it is built from, or import the package that emits it
+
+error[E7116]  b/b.canon:4:14
+  load cannot produce Int
+
+2 errors, 0 warnings in 2 packages (…)

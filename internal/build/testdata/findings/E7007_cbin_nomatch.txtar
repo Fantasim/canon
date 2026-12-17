@@ -1,0 +1,15 @@
+WIRE.md §6.2, DECISIONS 698: load.dir of a pattern ending in .cbin with no matching file is E7007 binaryData at the load, the file existing or not, and no value is decoded into Int.
+-- project.canon --
+project acme {
+  canon: "0.2"
+}
+-- a/a.canon --
+package a
+
+/// Dir with no match.
+let empty: Int = load.dir("*.cbin")
+-- findings.txt --
+error[E7007]  a/a.canon:4:18
+  *.cbin is a Canon binary data file, an output of canon build that load does not read: load the sources it is built from, or import the package that emits it
+
+1 error, 0 warnings in 1 package (…)
