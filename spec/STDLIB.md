@@ -23,7 +23,7 @@ function<T>(param: Type) -> Result
 ```
 
 - Type parameters are bound as TYPES.md §12.2 says: from non-lambda arguments first, then
-  lambdas. Refinements, a sized integer's width included (DECISIONS 702), are dropped when binding; refs bind as refs.
+  lambdas. Refinements are dropped when binding, and so is the width of a sized integer an argument binds by itself; a component of an argument or of the receiver (an element, a key, a value) keeps its width (DECISIONS 702); refs bind as refs.
 - Parameters may be passed by position or by name, like user functions.
 - Every method that takes a function accepts a lambda, a shorthand (`.f`, `.m()`) or a
   top-level `fn` of the right type.

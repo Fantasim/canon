@@ -7945,7 +7945,7 @@ round 2", "PS1 review", "PS2 round 2"):
      CHECK-COALNONE ruling of log-2026-11-23).** Without an expected type, `b` is checked against
      `T`, and `none` or an operand of type `T?` is accepted and makes the whole `T?`. Reason:
      `let x = a ?? none` was `E3403` while §5.7's table types it `T?`. [note, v0.5 run:
-     TYPES.md has no §5.7; the `??` table is §6.5, the operator row §7.1]
+     TYPES.md has no §5.7; the `??` table is §6.5, the operator row §7.1] [amended by 702]
 
 658. **W0008 offers `@cpp(defines:)` only where the declaration can take it (API.md L9; ERRORS.md
      W0008; follows 305).** An enum, a constant whose type has a C++ literal, or the `let` of a
@@ -8412,15 +8412,21 @@ round 2", "PS1 review", "PS2 round 2"):
      literal on either side. Canon folds neither (602): `x = -2` tells them apart. The C++ target writes the second
      comparison's literal as `float{L}` or `double{L}`, the same value. Every other pair, and Go and TypeScript, keep
      their text. Reason (v0.5 release, fuzz-formulas): valid Canon gave C++ a consumer's `-Werror` refused; a sweep of
-     89,568 pairs found exactly these wrong in clang++ 21.1.8, and none in g++ 15.2.
+     89,568 pairs found exactly these wrong in clang++ 21.1.8, and none in g++ 15.2; other Clang versions are not measured.
 
-702. **A sized integer's width is a refinement that every join and binding drops (TYPES.md §6.4, §7.2; STDLIB.md
-     §1.1; amends 572, 691).** The width of `Int8` … `UInt64` is an implicit range. So a join with no expected type
-     (`if`, `match`, list elements, map values, `[S] + [T]`), `a ?? b` with no expected type and the binding of a
-     built-in's type parameters give `Int` for any sized integer, in either operand order and at any depth: list
-     element, optional value, map value. A map key keeps its width, on which neither identity, lookup nor the wire
-     depends. `Float32` is a type, no refinement, and keeps its width (§7.3). With an expected type every static
-     check stays. A `var` whose type comes from such a join or binding is `Int`, so a later assignment is not held to
-     the width. Where no join is computed (`[b]`, `[]` beside a list) the type stays as it was, refinements included.
-     Limit of v0.5: a `Duration` literal past the stored limit is still `E3201` at a join. Reason (v0.5 release,
-     fuzz-formulas): `min(b, -345)` and `o ?? -345` with `b: UInt8` were refused, and `[b, i]` was where `[i, b]` was not.
+702. **A sized integer by itself loses its width in a join or a binding; a list or a map keeps the width its sides
+     share (TYPES.md §6.4, §7.2; STDLIB.md §1.1; amends 572, 657, 691).** The width of `Int8` … `UInt64` is an
+     implicit range. With no expected type:
+     - A sized integer by itself, or as an optional's value, joins to `Int` (`if`, `match`, the elements of a list
+       literal, the values of a map literal), and so does the left of `a ?? b` and what an argument binds a type
+       parameter to. `min(b, -345)`, `o ?? -345`, `[b, 300]`, `[b, i]` and `[i, b]` with `b: UInt8` are accepted.
+     - In a list's element, a map's key or a map's value, at any depth, a width both operands hold is kept; two
+       widths, `Int` being one, join to `Int` in either order. `[S] + [T]` joins its elements so.
+     - A type parameter bound by a component of an argument or of the receiver (an element, a key, a value) keeps that
+       component's width: `xs.map(v => v)` of a `[UInt8]` is a `[UInt8]`, `xs.contains(300)` stays `E3201`.
+     `Float32` is a type, no refinement, and keeps its width (§7.3). With an expected type every static check stays. A
+     `var` whose type is such an `Int` is not held to the width by a later assignment. Limit of v0.5: a `Duration`
+     literal past the stored limit is still `E3201` at a join. Reason (v0.5 release, fuzz-formulas): those programs
+     were refused, `[b, i]` was where `[i, b]` was not, and no output was wrong; a list keeps its width because a
+     translated function cannot convert a list's element type (`E9001`), so `let zs = if c { xs } else { ys }` of two
+     `[UInt8]` must stay a `[UInt8]`.
