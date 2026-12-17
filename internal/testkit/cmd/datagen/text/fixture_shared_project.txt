@@ -1,0 +1,7 @@
+/// The project of the shared-class fixture.
+project shared {
+  canon: "0.2"
+  roots {
+    data: "out/data"
+  }
+}

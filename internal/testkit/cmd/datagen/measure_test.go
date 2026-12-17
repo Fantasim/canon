@@ -450,6 +450,14 @@ const (
 	fixtureHolderSlack = "Slack(f->GetRows()) + Slack(f->GetMaybe())"
 )
 
+// The shared-class fixture (DECISIONS 692): two values of one record class and one value of another, in one data emit.
+const (
+	textSharedProject = "text/fixture_shared_project.txt"
+	textSharedSource  = "text/fixture_shared.txt"
+	sharedSource      = "shared/shared.canon"
+	sharedPackage     = "shared"
+)
+
 // The Slack functions' text and its token, and the probe that runs them over the shapes fixture.
 const (
 	textCxxSlack      = "text/harness_slack.cpp.txt"

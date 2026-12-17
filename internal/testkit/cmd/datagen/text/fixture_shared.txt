@@ -1,0 +1,26 @@
+/// Two values of one record class and one value of another (DECISIONS 692).
+package shared
+
+/// A model.
+record Model {
+  /// Its number.
+  n: Int
+}
+
+/// A lone record.
+record Lone {
+  /// Its number.
+  n: Int
+}
+
+/// The first model.
+let alpha: Model = { n: 1 }
+
+/// The second model.
+let beta: Model = { n: 2 }
+
+/// The only value of its class.
+let solo: Lone = { n: 3 }
+
+emit bin { out: "@data/bin/shared", values: [alpha, beta, solo] }
+emit cpp { out: "@data/cpp/shared", namespace: "sh::shared", mode: data, values: [alpha, beta, solo] }

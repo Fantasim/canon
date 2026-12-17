@@ -117,7 +117,7 @@ func (s valueShape) tsTokens() []string {
 	return []string{tokKey, key, tokHasRows, strconv.FormatBool(s.hasRows)}
 }
 
-// cxxOpenOf is v's from-bytes entry in data emit e of p, as the C++ driver opens it (CODEGEN.md §5.9): its container's Open, its own record's Open, or another package's record's free Open<V>.
+// cxxOpenOf is v's from-bytes entry in data emit e of p, as the C++ driver opens it (CODEGEN.md §5.9): its container's Open, its own record's static Open when v is its only value, or the free Open<V> of a value FreeLoader names (another package's record, or an own class two or more values share).
 func cxxOpenOf(p *ir.Package, e *ir.Emit, v *ir.Value) string {
 	pl := ir.PlanCppNames(p, e)
 	ns := e.Namespace + scopeSep
@@ -125,10 +125,33 @@ func cxxOpenOf(p *ir.Package, e *ir.Emit, v *ir.Value) string {
 	switch {
 	case v.Type.Kind != types.Record || !ok:
 		return ns + pl.ContainerName(v) + scopeSep + ir.CppOpen
-	case rec.Pkg != p.Name:
+	case pl.FreeLoader(v) != "":
 		return ns + pl.OpenName(v)
 	}
 	return ns + pl.TypeName(rec) + scopeSep + ir.CppOpen
+}
+
+// DECISIONS 692, CODEGEN.md §3.3, §5.9: the harness opens a value of a record class two or more values share by its free Open<V>, and a class's only value by the class's static Open.
+func TestCxxOpenOfShared(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, projectFileName, []byte(text(t, textSharedProject)))
+	write(t, dir, sharedSource, []byte(text(t, textSharedSource)))
+	p := packageNamed(t, analyseAll(t, dir), sharedPackage)
+	e := need(t, emitOf(p, ir.TargetCpp, ir.ModeData), p, "cpp data emit")
+	want := map[string]string{"alpha": "sh::shared::OpenAlpha", "beta": "sh::shared::OpenBeta", "solo": "sh::shared::Lone::Open"}
+	for _, v := range p.Values {
+		w, ok := want[v.Name]
+		if !ok {
+			continue
+		}
+		if got := cxxOpenOf(p, e, v); got != w {
+			t.Errorf("%s: opened by %s, want %s", v.Name, got, w)
+		}
+		delete(want, v.Name)
+	}
+	if len(want) > 0 {
+		t.Errorf("values not found: %v", want)
+	}
 }
 
 // cxxSlackOf is the C++ types harness's sum of the spare capacity of record's list-of-record fields in p, the decoder's growth slack B6 (a) leaves out (log 2026-12-15); "0LL" when it has none.
