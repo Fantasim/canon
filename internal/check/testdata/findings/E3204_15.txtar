@@ -1,0 +1,62 @@
+TYPES.md §5.1, §5.3, §6.4: an expected type reaches the branches of an `if` or a `match` and the elements and values of a list or map literal, so a literal outside its refinement is a static E3204 there (and at a return or an argument); with no expected type the branches join, without refinements, and the same literal is accepted.
+-- a/a.canon --
+package a
+
+local record R {
+  h: Float32(0.0..=1.0)
+  w: Float(0.0..=1.0)
+}
+
+local let r: R = { h: 0.5, w: 0.5 }
+
+local let c: Bool = true
+
+local let wantIf: Float32(0.0..=1.0) = if c { r.h } else { 5.0 }
+
+local let wantMatch: Float(0.0..=1.0) = match c { true => r.w, false => 5.0 }
+
+local let wantList: [Float32(0.0..=1.0)] = [r.h, 5.0]
+
+local let wantMap: {String: Float(0.0..=1.0)} = { "a": r.w, "b": 5.0 }
+
+local fn ret(x: Float32(0.0..=1.0)) -> Float32(0.0..=1.0) {
+  return if c { x } else { 5.0 }
+}
+
+local fn arg(v: Float(0.0..=1.0)) -> Float { return v }
+
+local let wantArg = arg(if c { r.w } else { 5.0 })
+
+local let freeIf = if c { r.h } else { 5.0 }
+
+local let freeMatch = match c { true => r.w, false => 5.0 }
+
+local let freeList = [r.h, 5.0]
+
+local let freeMap = { "a": r.w, "b": 5.0 }
+-- findings.txt --
+error[E3204]  a/a.canon:12:60
+  5 is outside 0.0..=1.0
+  expected by a/a.canon:12 (wantIf: Float32(0.0..=1.0))
+
+error[E3204]  a/a.canon:14:73
+  5 is outside 0.0..=1.0
+  expected by a/a.canon:14 (wantMatch: Float(0.0..=1.0))
+
+error[E3204]  a/a.canon:16:50
+  5 is outside 0.0..=1.0
+  expected by a/a.canon:16 (wantList: [Float32(0.0..=1.0)])
+
+error[E3204]  a/a.canon:18:66
+  5 is outside 0.0..=1.0
+  expected by a/a.canon:18 (wantMap: {String: Float(0.0..=1.0)})
+
+error[E3204]  a/a.canon:21:28
+  5 is outside 0.0..=1.0
+  expected by a/a.canon:20 (Float32(0.0..=1.0))
+
+error[E3204]  a/a.canon:26:45
+  5 is outside 0.0..=1.0
+  expected by a/a.canon:24 (v: Float(0.0..=1.0))
+
+6 errors, 0 warnings in 1 package (…)

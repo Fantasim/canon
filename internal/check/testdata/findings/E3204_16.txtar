@@ -1,0 +1,59 @@
+TYPES.md §5.1, §6.4; STDLIB.md §1.1 (DECISIONS 572): with an expected type, `a ?? b` checks b against it, so a literal outside its refinement is a static E3204 there, and a numeric built-in's own E3204 is gone (`wantMinIf` proves only that: min of a 0..=1 value and a join cannot leave 0..=1, so it has no finding); with none, `??` and a built-in's binding are joins, without refinements, and those forms are accepted; a record literal's field keeps its declared refinement inside a compared list.
+-- a/a.canon --
+package a
+
+local record R {
+  h: Float32(0.0..=1.0)
+}
+
+local let r: R = { h: 0.5 }
+
+local let c: Bool = true
+
+local let o: Float32(0.0..=1.0)? = none
+
+local let ow: Float(0.0..=1.0)? = none
+
+local let oi: Int(0..=1)? = none
+
+local let wantCoal: Float32(0.0..=1.0) = o ?? 5.0
+
+local let wantCoal64: Float(0.0..=1.0) = ow ?? 5.0
+
+local let wantCoalInt: Int(0..=1) = oi ?? 5
+
+local fn ret() -> Float32(0.0..=1.0) {
+  return o ?? 5.0
+}
+
+local let wantMinIf: Float32(0.0..=1.0) = min(r.h, if c { r.h } else { 5.0 })
+
+local let fieldInList = [r] == [R { h: 5.0 }]
+
+local let freeCoal = o ?? 5.0
+
+local let freeCoalInt = oi ?? 5
+
+local let freeMinIf = min(r.h, if c { r.h } else { 5.0 })
+-- findings.txt --
+error[E3204]  a/a.canon:17:47
+  5 is outside 0.0..=1.0
+  expected by a/a.canon:17 (wantCoal: Float32(0.0..=1.0))
+
+error[E3204]  a/a.canon:19:48
+  5 is outside 0.0..=1.0
+  expected by a/a.canon:19 (wantCoal64: Float(0.0..=1.0))
+
+error[E3204]  a/a.canon:21:43
+  5 is outside 0..=1
+  expected by a/a.canon:21 (wantCoalInt: Int(0..=1))
+
+error[E3204]  a/a.canon:24:15
+  5 is outside 0.0..=1.0
+  expected by a/a.canon:23 (Float32(0.0..=1.0))
+
+error[E3204]  a/a.canon:29:40
+  5 is outside 0.0..=1.0
+  expected by a/a.canon:4 (h: Float32(0.0..=1.0))
+
+5 errors, 0 warnings in 1 package (…)

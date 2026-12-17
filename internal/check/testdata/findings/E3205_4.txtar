@@ -1,0 +1,13 @@
+TYPES.md §6.4 (row 1), §7.4: with an expected type, `a ?? b` checks a literal b against T's pattern, so "ABC" is E3205 there; with none, `??` is a join without refinements (row 1) and the same literal is accepted (accept/float_join_refined.txtar).
+-- a/a.canon --
+package a
+
+local let os: String(/^[a-z]+$/)? = none
+
+local let want: String(/^[a-z]+$/) = os ?? "ABC"
+-- findings.txt --
+error[E3205]  a/a.canon:5:44
+  "ABC" does not match /^[a-z]+$/
+  expected by a/a.canon:5 (want: String(/^[a-z]+$/))
+
+1 error, 0 warnings in 1 package (…)

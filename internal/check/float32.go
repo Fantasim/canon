@@ -408,13 +408,13 @@ func (c *checker) ownType(env *env, e syntax.Expr, j types.Type) types.Type {
 	return c.settleOperand(e, j)
 }
 
-// joinArg is j ⊔ t, j when they have no join (accept then reports t), t when j is none; an argument in error joins nothing.
+// joinArg is j ⊔ t, j when they have no join (accept then reports t), t's base (no refinements, §6.4) when j is none; an argument in error joins nothing.
 func (c *checker) joinArg(j, t types.Type) types.Type {
 	switch {
 	case t.Kind() == types.Error:
 		return j
 	case j == nil:
-		return t
+		return t.Base()
 	}
 	if u, ok := types.Join(c.unbroken(j), c.unbroken(t)); ok {
 		return u

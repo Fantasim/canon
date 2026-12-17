@@ -1,0 +1,40 @@
+TYPES.md §5.1, §5.3, §6.4: a literal in a list compared with a Float32, a `??` fallback joined with a Float32 and a literal result of a numeric built-in's argument take binary32, and one that rounds to an infinity there is a static E3202, as beside a scalar.
+-- a/a.canon --
+package a
+
+local record R {
+  h: Float32(0.0..=1.0)
+}
+
+local let r: R = { h: 0.5 }
+
+local let c: Bool = true
+
+local let o: Float32(0.0..=1.0)? = none
+
+local let scalar = r.h == 1e39
+
+local let list = [r.h] == [1e39]
+
+local let listIf = [r.h] == [if c { r.h } else { 1e39 }]
+
+local let coal = o ?? 1e39
+
+local let minIf = min(r.h, if c { r.h } else { 1e39 })
+-- findings.txt --
+error[E3202]  a/a.canon:13:27
+  1e+39 overflows Float32
+
+error[E3202]  a/a.canon:15:28
+  1e+39 overflows Float32
+
+error[E3202]  a/a.canon:17:50
+  1e+39 overflows Float32
+
+error[E3202]  a/a.canon:19:23
+  1e+39 overflows Float32
+
+error[E3202]  a/a.canon:21:48
+  1e+39 overflows Float32
+
+5 errors, 0 warnings in 1 package (…)

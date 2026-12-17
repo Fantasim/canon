@@ -100,7 +100,7 @@ func (c *checker) literalBranches(env *env, branches []syntax.Expr, ts []types.T
 	}
 }
 
-// join2 joins two branch types with the literal rows of §6.4: a numeric literal takes the float of the other branches.
+// join2 joins two branch types with the literal rows of §6.4: a numeric literal takes the float of the other branches, without its refinements (row 1).
 func (c *checker) join2(a, b types.Type, before []syntax.Expr, next syntax.Expr) (types.Type, bool) {
 	switch {
 	case a == emptyList && b.Base().Kind() == types.List, a == emptyMap && anyMap(b):
@@ -108,9 +108,9 @@ func (c *checker) join2(a, b types.Type, before []syntax.Expr, next syntax.Expr)
 	case b == emptyList && a.Base().Kind() == types.List, b == emptyMap && anyMap(a):
 		return a, true
 	case a.Base().Kind() == types.Float && isNumLiteral(next):
-		return a, true
+		return a.Base(), true
 	case b.Base().Kind() == types.Float && allNumLiterals(before):
-		return b, true
+		return b.Base(), true
 	case c.sameKept(a, b):
 		return a, true
 	}

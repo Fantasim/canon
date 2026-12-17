@@ -340,29 +340,10 @@ func optFloat(f ffield) bool {
 	return f.shape == shapeOptional && (f.ty.kind == fkF32 || f.ty.kind == fkFloat)
 }
 
-// unrange is t with the range of the first of kids that reads a ranged Float32, whose join then writes each Float32
-// literal of kids, nested joins included, as Float32(lit): the checker holds a literal joined with a ranged operand
-// to its range, as refit's Int literals are, and a conversion to none (row 61).
+// unrange is t with the range of the first of kids that reads a ranged Float32 (row 61); a bare literal joined with it stays bare.
 func unrange(kids []*fnode, t ftype) ftype {
-	i := slices.IndexFunc(kids, func(k *fnode) bool { return k.decl.f32r > 0 })
-	if i < 0 {
-		return t
+	if i := slices.IndexFunc(kids, func(k *fnode) bool { return k.decl.f32r > 0 }); i >= 0 {
+		t.f32r = kids[i].decl.f32r
 	}
-	for _, k := range kids {
-		convertF32(k)
-	}
-	t.f32r = kids[i].decl.f32r
 	return t
-}
-
-// convertF32 writes n, a Float32 literal, as Float32(lit), and so each one of a nested join.
-func convertF32(n *fnode) {
-	switch {
-	case n.joinAt > 0:
-		for _, k := range n.kids[n.joinAt-1:] {
-			convertF32(k)
-		}
-	case len(n.kids) == 0 && !n.anchored && n.ty.kind == fkF32:
-		n.format, n.anchored = f32Call+n.format+")", true
-	}
 }
