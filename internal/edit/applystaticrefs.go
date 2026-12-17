@@ -13,8 +13,9 @@ import (
 // refsOf lists them but the root's own, read from its .canon items (statesAll); cause when listing one needs a
 // value: computed, in JSON, or in another let with none (API.md R7, E12, E19; DECISIONS 697).
 func (x *opCtx) statedRefs(key string, tt *types.TableType, items []item, cause error) ([]Ref, []resolution, error) {
-	s, root := x.a.snap, x.res.root
-	tg := &target{ident: &value.Identity{Coll: s.letCollOf(root, tt), Key: value.Key{S: key}}, s: s, paths: map[*types.Collection]bool{}, res: x.res}
+	s, root, res := x.a.snap, x.res.root, x.res
+	res.Steps = []Step{{Seg: entrySeg(value.Key{S: key}), Container: root.obj.Type()}} // the entry's step, its value none
+	tg := &target{ident: &value.Identity{Coll: s.letCollOf(root, tt), Key: value.Key{S: key}}, s: s, paths: map[*types.Collection]bool{}, res: res}
 	tg.objects = s.entryObjects(tg.ident)
 	if tg.mayHold(root.obj.Type()) && !s.statesAll(tg, tt, items) {
 		return nil, nil, cause

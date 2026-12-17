@@ -1,6 +1,7 @@
 package edit
 
 import (
+	"path"
 	"slices"
 
 	"github.com/fantasim/canonlang/internal/syntax"
@@ -42,10 +43,43 @@ func renameSource(t *srcTable, p Path) error {
 			if err != nil {
 				return err
 			}
-			return r.replace(n.file, e.Key, text, false)
+			if err := r.replace(n.file, e.Key, text, false); err != nil {
+				return err
+			}
+			return t.placedByKey(r, n.file.Src.Path)
 		}
 		return t.cause
 	})
+}
+
+// placedByKey moves the named entry's own file, at file, with its key when its let's @files template
+// reads only `{id}` and the old key places it there, as on the valued path; under any other template
+// the file keeps its name (API.md E11, E19, L7; DECISIONS 649, 697).
+func (t *srcTable) placedByKey(r *renaming, file string) error {
+	x := t.x
+	let, isLet := x.res.root.obj.Decl().(*syntax.LetDecl)
+	if !isLet {
+		return nil
+	}
+	tpl, has := x.a.snap.fileTemplate(let)
+	if _, method := tpl.methods[pseudoID]; !has || method || !keyOnly(tpl.text) {
+		return nil
+	}
+	dir := packageDir(x.res.root.pkg)
+	oldRel, err := x.expand(tpl, nil, r.from)
+	switch {
+	case unplaced(err):
+		return nil
+	case err != nil:
+		return err
+	case path.Join(dir, oldRel) != file:
+		return nil
+	}
+	newRel, err := x.expand(tpl, nil, r.to)
+	if err != nil {
+		return err
+	}
+	return r.move(file, path.Join(dir, newRel), dir)
 }
 
 // renameMemberSource renames the named member of a single-file JSON table with no value, as
