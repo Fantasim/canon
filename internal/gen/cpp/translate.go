@@ -265,6 +265,9 @@ func (t *tr) binary(x *ir.Binary, b *block) string {
 	}
 	if x.Op == ir.OpAnd || x.Op == ir.OpOr {
 		left := t.expr(x.X, b)
+		if c, refused := misjudged(x.Op, x.X, x.Y); refused {
+			return fmt.Sprintf(nativeFormat, left, opText[x.Op], t.braced(c, b))
+		}
 		return fmt.Sprintf(nativeFormat, left, opText[x.Op], t.sub(x.Y))
 	}
 	ops := t.operands([]ir.PExpr{x.X, x.Y}, b)
