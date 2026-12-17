@@ -42,6 +42,8 @@ inline constexpr size_t kMaxNesting = 512;
 
 /// The largest Duration in milliseconds, either sign (TYPES.md §7.2).
 inline constexpr int64_t kDurationMaxMs = 9223372036854;
+/// What a source-wire Duration outside the Duration range fails with, in every target (CODEGEN.md §5.13).
+inline constexpr std::string_view kDurationRangeText = "expected a duration within the Duration range";
 
 /// The smallest magnitude a Float32 rounds to infinity from, 2^128 - 2^103: halfway between
 /// FLT_MAX and 2^128, a double. A number that large is refused (WIRE.md §5.1).
@@ -1410,15 +1412,24 @@ inline bool Bits(const Json& x, Decoder& dec, std::string_view key, uint64_t mas
     return false;
 }
 
-/// A source-wire Duration (WIRE.md §5.1, §5.13): an integer count of `unitMs` as AsDuration reads
-/// it, or a fraction that is a whole number of milliseconds within kDurationMaxMs. A fraction is
+/// A source-wire Duration (WIRE.md §5.1, §5.13): any number that is a whole number of milliseconds
+/// within kDurationMaxMs, refused with the texts CODEGEN.md §5.13 shares with Go and TypeScript
+/// (a non-number is "expected a number"). An integer is a count of `unitMs`; a fraction is
 /// judged on nlohmann's double, the one the caller parsed: its token is not on record.
 inline bool SourceDuration(const Json& v, Decoder& dec, std::string_view key, int64_t unitMs,
                            std::chrono::milliseconds& out) {
-    if (!v.is_number_float()) return dec.AsDuration(v, key, unitMs, out);
+    if (!v.is_number()) return dec.Fail(key, "expected a number"), false;
+    if (!v.is_number_float()) {
+        const int64_t limit = kDurationMaxMs / unitMs;
+        const bool over = v.is_number_unsigned() ? v.get<uint64_t>() > static_cast<uint64_t>(limit)
+                                                 : (v.get<int64_t>() < -limit || v.get<int64_t>() > limit);
+        if (over) return dec.Fail(key, kDurationRangeText), false;
+        out = std::chrono::milliseconds(v.get<int64_t>() * unitMs);
+        return true;
+    }
     const double d = v.get<double>();
     const double ms = d * static_cast<double>(unitMs);
-    if (!(std::fabs(ms) <= static_cast<double>(kDurationMaxMs))) return dec.Fail(key, "expected a duration within the Duration range"), false;
+    if (!(std::fabs(ms) <= static_cast<double>(kDurationMaxMs))) return dec.Fail(key, kDurationRangeText), false;
     const int64_t n = static_cast<int64_t>(std::llround(ms));
     if (static_cast<double>(n) / static_cast<double>(unitMs) != d) return dec.Fail(key, "expected a whole number of milliseconds"), false;
     out = std::chrono::milliseconds(n);
