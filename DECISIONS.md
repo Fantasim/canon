@@ -8394,9 +8394,12 @@ round 2", "PS1 review", "PS2 round 2"):
      milliseconds in range is read where Go and TypeScript's `parse<T>` refuse it (`1e-400`); `canon check` refuses
      such a source (`E3203`). The exact token is v0.6. owed 116.
 
-700. **A refused mode judges a translated function only as every valid mode of its target would (CODEGEN.md §3.5; extends 429).**
+700. **A refused mode judges a public fn only as every valid mode of its target would (CONFORMANCE.md §2.1,
+     CODEGEN.md §3.5; extends 429, amends 529).**
      Under an emit mode `check` refused (`E8009`), a finding about a translated function (the portable subset, its
-     signature, its tests and its caps) is reported for that emit only when every valid mode of the target would report
-     it. `defines` translates nothing, so a refused `cpp` mode judges none; `go` and `ts` translate in every mode, so
-     theirs still do. Another emit of the package keeps its own findings, and an unbuilt mode (`E8019`) is out of this
-     rule. Reason: a misspelled `mode: defines` gave a second, misleading error on a function C++ never gets.
+     signature, its tests and its caps) or about a lookup's cells (`E9002` `cells`) is reported for that emit only when
+     every valid mode of the target would report it. For `cpp` those modes include `defines`, which translates nothing
+     and writes no lookup, so a refused `cpp` mode judges none, as a `defines` emit does; 429 leaves `defines` out only
+     because it compares name plans, and `defines` has none. `go` and `ts` translate in every mode, so their refused
+     modes still judge. 529's "at any emit" means any emit but these two `cpp` ones. Another emit of the package keeps
+     its own findings. An unbuilt mode (`E8019`) is a valid word for a mode that translates: it judges fns as `baked` does. Reason: a misspelled `mode: defines` gave a second, misleading error on a function C++ never gets.

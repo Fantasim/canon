@@ -57,7 +57,7 @@ A translated method, and a translated function with a structured parameter, must
 least one `test` of its package: the calls give the conformance test its receivers and structured
 values (`E9008`, §6.1).
 
-Only a code emit (`go`, `cpp` in a mode other than `defines`, `ts`) translates a function, so
+Only a code emit (`go`, `cpp` in a mode other than `defines`, `ts`; a `cpp` emit whose mode `check` refused does not count, DECISIONS 700) translates a function, so
 vectors, `E9008` and `E9009` apply only to a package with at least one of them. A package emitted only to `json` or `view` has no
 translated function and no conformance file (§7.1).
 
