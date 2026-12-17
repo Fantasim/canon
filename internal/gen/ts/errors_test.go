@@ -41,7 +41,7 @@ func TestCollisionsAreE8005(t *testing.T) {
 func TestHelperNamesAreStageEs(t *testing.T) {
 	decl := regexp.MustCompile(multiline + tsgen.DeclPattern)
 	var got []string
-	for _, f := range append([]string{helperFile, "runtime/decode.ts.txt"}, binRuntimeFiles...) {
+	for _, f := range append([]string{helperFile, decodeRuntime}, binRuntimeFiles...) {
 		data, err := os.ReadFile(f)
 		if err != nil {
 			t.Fatal(err)

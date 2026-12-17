@@ -165,7 +165,7 @@ func fixFiles(t *testing.T, fix *driverSubject) []driverFile {
 	return []driverFile{good, good, {"none8x", good.v, binValueFile(good.v.Schema, row)}, probe[i]}
 }
 
-// TestBinDriverAllocBound is ADR-0028 §9.5: reading a file of n bytes allocates at most n × S, counted by the alloc mode as the bytes of every array, buffer and typed array the reader builds by length, for each file, accepted or refused: none8x, claim16M, count16M, and vec.statuses' good file and hostile set. The heap flag, at least 64 MB and the warm-up's heap plus n × S, is a backstop: node lets one large array past it, so that the run ends says nothing.
+// TestBinDriverAllocBound is ADR-0028 §9.5: reading a file of n bytes allocates at most n × S, counted by the alloc mode as the bytes of every array, buffer and typed array the reader builds by length, for each file, accepted or refused: none8x, claim16M, count16M, and vec.statuses' good file and hostile set. The heap flag, at least 64 MB and the warm-up's heap plus n × S, is a backstop: node lets one large array past it, so that the run ends says nothing. It is below the 128 MB of one array sized by a claimed count of 16,777,215, so a by-length plant ends as a count failure or as V8's heap abort, as V8 chooses; the test fails either way, and TestBinDriverAllocPlanted is what proves the counter sees it.
 func TestBinDriverAllocBound(t *testing.T) {
 	tc := tsc.Find(t)
 	vec, fix := vecSubject(t, tc), fixSubject(t, tc)

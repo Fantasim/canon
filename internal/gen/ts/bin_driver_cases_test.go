@@ -81,7 +81,7 @@ func TestBinDriverExamples(t *testing.T) {
 // driverLeftOut are the modules of driverExamples that are not driven: the second copy of features.copies and of the package it imports, written under the root sovcommon, outside the project, so outside the directory the modules are compiled from (tsc's rootDir); the first copies, under the root features, are driven.
 var driverLeftOut = []string{"../../sovcommon/copies/ts/base.ts", "../../sovcommon/copies/ts/copies.ts"}
 
-// exampleWorlds are the worlds of driverExamples, each built from the sources in its directory and the ones below it.
+// exampleWorlds are the worlds of driverExamples, each built from the sources in its directory and in its subdirectories one level down: the two globs below.
 func exampleWorlds(t *testing.T) []namedWorld {
 	t.Helper()
 	var worlds []namedWorld

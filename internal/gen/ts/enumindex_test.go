@@ -27,8 +27,9 @@ const (
 	linearFind       = "members.find("
 	enumIndexHead    = "/// Enum lookups at scale.\npackage a\n\n/// Many members.\nenum Big { "
 	enumIndexCoded   = " }\n\n/// Many codes.\nenum Coded @codes(UInt16) @json(codes) { "
-	enumIndexTail    = " }\n\n/// What the driver decodes.\nrecord Lookups {\n  /// A count by member.\n" +
-		"  counts: {Big: Int} = {}\n  /// Members by code.\n  coded: [Coded] = []\n}\n\n" +
+	enumIndexOdd     = " }\n\n/// Members named like Object.prototype's.\nenum Odd @codes(UInt8) @json(codes) { zero = 0, constructor = 1, toString = 2, __proto__ = 3 }\n\n"
+	enumIndexTail    = "/// What the driver decodes.\nrecord Lookups {\n  /// A count by member.\n" +
+		"  counts: {Big: Int} = {}\n  /// Members by code.\n  coded: [Coded] = []\n  /// Prototype-named members by code.\n  odd: [Odd] = []\n}\n\n" +
 		"emit ts { out: \"@features/a/a.ts\", mode: types }\n"
 )
 
@@ -49,6 +50,7 @@ func enumIndexText() []byte {
 		}
 		fmt.Fprintf(&b, "c%d = %d", i, i+1)
 	}
+	b.WriteString(enumIndexOdd)
 	b.WriteString(enumIndexTail)
 	return []byte(b.String())
 }

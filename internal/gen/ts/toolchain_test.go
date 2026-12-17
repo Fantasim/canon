@@ -50,7 +50,7 @@ func compile(t *testing.T, tc tsc.Toolchain, root string, files ...string) strin
 	if res, err := run(tc, args, ""); err != nil {
 		t.Fatalf("%s: %v\n%s", tc.Compilers[0].Name, err, res)
 	}
-	if err := os.WriteFile(filepath.Join(out, "package.json"), []byte("{\"type\":\"module\"}\n"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(out, moduleManifest), []byte(esModule), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	return out

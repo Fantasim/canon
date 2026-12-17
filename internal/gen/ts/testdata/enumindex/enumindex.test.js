@@ -46,3 +46,14 @@ test("an unknown member or code is refused with its wire, as before (CODEGEN.md 
   assert.equal(decodeLookups({ counts: { m7: 3 } }).counts.get("m7"), 3);
   assert.equal(decodeLookups({ coded: [8] }).coded[0], "c7");
 });
+
+test("a code reads by value on the coded side: -0 is the code 0", () => {
+  assert.deepEqual(decodeLookups({ odd: [-0, 0] }).odd, ["zero", "zero"]);
+  assert.throws(() => decodeLookups({ coded: [-0] }), /^Error: Lookups: \$\.coded\[0\]: unknown value 0$/);
+});
+
+test("members named like Object.prototype's are found by their codes, and no other code finds one", () => {
+  assert.deepEqual(decodeLookups({ odd: [1, 2, 3, 1] }).odd, ["constructor", "toString", "__proto__", "constructor"]);
+  assert.throws(() => decodeLookups({ odd: [4] }), /^Error: Lookups: \$\.odd\[0\]: unknown value 4$/);
+  assert.throws(() => decodeLookups({ odd: ["constructor"] }), /^Error: Lookups: \$\.odd\[0\]: expected an integer$/);
+});
