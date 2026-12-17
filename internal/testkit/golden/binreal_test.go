@@ -144,7 +144,7 @@ func (b *binBuilt) checkRealDriven(t *testing.T) {
 			delete(want, v)
 		}
 		if got, wanted := slices.Sorted(maps.Keys(driven)), slices.Sorted(maps.Keys(want)); !slices.Equal(got, wanted) {
-			t.Errorf("the drivers of target #%d read %v, the binary files on disk less the reviewed constant are %v", target, got, wanted)
+			t.Errorf("the %s drivers read %v, the binary files on disk less the reviewed constant are %v", readerNames[target], got, wanted)
 		}
 	}
 }

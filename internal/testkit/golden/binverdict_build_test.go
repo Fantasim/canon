@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"io/fs"
+	"maps"
 	"os"
 	"path"
 	"path/filepath"
@@ -271,12 +272,18 @@ func vectorEmitsOf(pkg string) string {
 	return b.String()
 }
 
+// scratchFiles are files with vectorsProject's project file, in a copy: the caller's map is not written.
+func scratchFiles(files map[string][]byte) map[string][]byte {
+	out := maps.Clone(files)
+	out[project.FileName] = []byte(vectorsProject)
+	return out
+}
+
 // scratchBuilt is the project of files (paths under the project) with vectorsProject's project file, built in a new directory under binWork for the readers' targets.
 func scratchBuilt(t *testing.T, name string, files map[string][]byte) *binBuilt {
 	t.Helper()
 	dir := workDir(t, name)
-	files[project.FileName] = []byte(vectorsProject)
-	writeFiles(t, dir, files)
+	writeFiles(t, dir, scratchFiles(files))
 	p, err := build.Open(project.OS(), filepath.ToSlash(dir), build.Options{})
 	if err != nil {
 		t.Fatal(err)

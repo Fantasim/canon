@@ -225,7 +225,7 @@ func (b *binBuilt) checkUndriven(t *testing.T, recs []verdictRec) {
 		}
 		slices.Sort(got)
 		if want := slices.Sorted(maps.Keys(undriven[b.name][target])); !slices.Equal(got, want) {
-			t.Errorf("%s: the values of verdicts.txt that the %v drivers do not read are %v, the constant says %v", b.name, target, got, want)
+			t.Errorf("%s: the values of verdicts.txt that the %s drivers do not read are %v, the constant says %v", b.name, readerNames[target], got, want)
 		}
 	}
 }

@@ -70,6 +70,9 @@ func dataEmit(p *ir.Package, t ir.Target) *ir.Emit {
 // readerTargets are the targets whose generated binary readers the drivers read.
 var readerTargets = []ir.Target{ir.TargetGo, ir.TargetCpp, ir.TargetTS}
 
+// readerNames are the readerTargets' names, as a test message gives them.
+var readerNames = map[ir.Target]string{ir.TargetGo: "Go", ir.TargetCpp: "C++", ir.TargetTS: "TypeScript"}
+
 // heldOf is the held-id set of the readers of p, the same in every target that has a data emit of p (ADR-0028 §9.8, adjudication R35); nil when p has none.
 func (b *binBuilt) heldOf(t *testing.T, p *ir.Package) binwire.Held {
 	t.Helper()
@@ -416,7 +419,7 @@ func TestBinaryHostileDepthAndTies(t *testing.T) {
 			continue
 		}
 		ties = append(ties, r.path)
-		if _, alone := undriven[vectorsName][ir.TargetGo][r.value]; alone {
+		if undrivenEverywhere(undriven[vectorsName], r.value) {
 			t.Errorf("%s is a tie file of %s, which no driver reads", r.path, r.value)
 		}
 	}
