@@ -58,7 +58,7 @@ func (b *binding) shown(pat types.Type) types.Type {
 // bind sets v to t with its refinements dropped (refs stay refs); false when v is bound to
 // another type.
 func (b *binding) bind(v *tvar, t types.Type) bool {
-	t = dropRefinements(t)
+	t = types.Unrefined(t)
 	if old, ok := b.vars[v]; ok {
 		o, n := b.judged(old), b.judged(t)
 		if j, joined := types.Join(o, n); joined && types.Identical(j, o) {
@@ -69,19 +69,6 @@ func (b *binding) bind(v *tvar, t types.Type) bool {
 	b.vars[v] = t
 	b.order = append(b.order, v)
 	return true
-}
-
-// dropRefinements removes the aliases and refinements of t and of its components.
-func dropRefinements(t types.Type) types.Type {
-	switch x := t.Base().(type) {
-	case *types.ListType:
-		return &types.ListType{Elem: dropRefinements(x.Elem), KeyedBy: x.KeyedBy}
-	case *types.OptionalType:
-		return &types.OptionalType{Elem: dropRefinements(x.Elem)}
-	case *types.MapType:
-		return &types.MapType{Key: dropRefinements(x.Key), Value: dropRefinements(x.Value)}
-	}
-	return t.Base()
 }
 
 // unify matches a pattern against a type, binding the pattern's parameters; false when they

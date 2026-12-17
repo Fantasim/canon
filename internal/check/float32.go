@@ -414,7 +414,7 @@ func (c *checker) joinArg(j, t types.Type) types.Type {
 	case t.Kind() == types.Error:
 		return j
 	case j == nil:
-		return t.Base()
+		return types.Unrefined(t)
 	}
 	if u, ok := types.Join(c.unbroken(j), c.unbroken(t)); ok {
 		return u

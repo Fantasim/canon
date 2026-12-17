@@ -102,6 +102,8 @@ func Join(a, b Type) (Type, bool) {
 		return joinMaps(a.(*MapType), b.(*MapType))
 	case a.Kind() == Float && b.Kind() == Float && a != b: // Float32 ⊔ Float (TYPES.md §6.4, DECISIONS 534)
 		return FloatType, true
+	case a.Kind() == Int && b.Kind() == Int: // a width is a refinement (TYPES.md §7.2, DECISIONS 702)
+		return IntType, true
 	case Identical(a, b):
 		return a, true
 	}
@@ -333,9 +335,9 @@ func joinOptional(a, b Type) (Type, bool) {
 	case x == nil && y == nil:
 		return NoneType, true
 	case x == nil:
-		return &OptionalType{Elem: y.Base()}, true
+		return &OptionalType{Elem: Unrefined(y)}, true
 	case y == nil:
-		return &OptionalType{Elem: x.Base()}, true
+		return &OptionalType{Elem: Unrefined(x)}, true
 	}
 	j, ok := Join(x, y)
 	if !ok {
@@ -369,7 +371,7 @@ func joinLists(a, b *ListType) (Type, bool) {
 }
 
 func joinMaps(a, b *MapType) (Type, bool) {
-	k, ok := Join(a.Key, b.Key)
+	k, ok := joinKeys(a.Key, b.Key)
 	if !ok {
 		return nil, false
 	}
@@ -378,6 +380,31 @@ func joinMaps(a, b *MapType) (Type, bool) {
 		return nil, false
 	}
 	return &MapType{Key: k, Value: v}, true
+}
+
+// joinKeys joins two map keys: integer keys keep the first's width, as a map's key type is no refinement to drop (DECISIONS 702).
+func joinKeys(a, b Type) (Type, bool) {
+	if a.Base().Kind() == Int && b.Base().Kind() == Int {
+		return a.Base(), true
+	}
+	return Join(a, b)
+}
+
+// Unrefined is t without aliases, refinements or integer widths, in elements and values too, keys kept (DECISIONS 702).
+func Unrefined(t Type) Type {
+	switch x := t.Base().(type) {
+	case *ListType:
+		return &ListType{Elem: Unrefined(x.Elem), KeyedBy: x.KeyedBy}
+	case *OptionalType:
+		return &OptionalType{Elem: Unrefined(x.Elem)}
+	case *MapType:
+		return &MapType{Key: x.Key.Base(), Value: Unrefined(x.Value)}
+	case Basic:
+		if x.K == Int {
+			return IntType
+		}
+	}
+	return t.Base()
 }
 
 // joinRef is `T ⊔ ref T = T` with a the ref.

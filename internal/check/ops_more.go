@@ -25,7 +25,7 @@ func (c *checker) coalesce(env *env, e *syntax.BinaryExpr, want types.Type) type
 		return c.synth(env, e.Y)
 	}
 	// Without E, `??` is a join: T without its refinements (TYPES.md §6.4 row 1).
-	elem := optElem(ta).Base()
+	elem := types.Unrefined(optElem(ta))
 	if _, isNone := inner(e.Y).(*syntax.NoneLit); isNone { // `none` makes the whole T? (DECISIONS 657)
 		return coalesced(c.expr(env, e.Y, optionalOf(elem)), elem)
 	}

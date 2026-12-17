@@ -1,0 +1,145 @@
+DECISIONS 702 (TYPES.md §6.4, §7.2; STDLIB.md §1.1), CONFORMANCE.md §2.3: a translated body binding `min` over a UInt8 and a literal
+below its width, `??` of an optional UInt8 and such a literal, and a var typed by a join of a UInt8 and an Int, then stored past 255,
+builds for go, cpp and ts; every target's conformance file passes, and no vector signals E3201.
+-- sj/sj.canon --
+/// Sized joins in translated bodies.
+package sj
+
+/// min of a UInt8 and a literal below its width, then a store into a var it typed.
+export fn minLit(b: UInt8) -> Int {
+  var v = min(b, -345)
+  v = v - 1
+  return v
+}
+
+/// ?? of an optional UInt8 and a literal below its width, then a store into a var it typed.
+export fn coal(o: UInt8?) -> Int {
+  var v = o ?? -345
+  v = v * 2
+  return v
+}
+
+/// A var typed by a join of a UInt8 and an Int, stored past 255.
+export fn mixed(b: UInt8, i: Int, c: Bool) -> Int {
+  var v = if c { b } else { i }
+  v = v + 1
+  return v
+}
+
+test "calls" {
+  expect minLit(200) passes
+  expect coal(none) passes
+  expect coal(7) passes
+  expect mixed(200, 300, false) passes
+  expect mixed(255, 0, true) passes
+}
+
+emit go { out: "@features/sj", package: "sj", mode: baked }
+emit cpp { out: "@features/sjc", namespace: "sj", mode: baked }
+emit ts { out: "@features/sj.ts", mode: baked }
+-- vectors.txt --
+func TestMinLitConformance(t *testing.T) {
+	vectors := []struct {
+		b    int64
+		want int64
+		code string // expected error code; empty when want is expected
+	}{
+		{200, -346, ""},
+		{0, -346, ""},
+		{1, -346, ""},
+		{255, -346, ""},
+	}
+	for _, v := range vectors {
+		got, code := canonCatch(func() int64 { return MinLit(v.b) })
+		if code != v.code || (v.code == "" && got != v.want) {
+			t.Errorf("minLit(b=%d) = %d [%s], canon says %d [%s]",
+				v.b, got, code, v.want, v.code)
+		}
+	}
+}
+func TestCoalConformance(t *testing.T) {
+	vectors := []struct {
+		o    int64
+		oOk  bool
+		want int64
+		code string // expected error code; empty when want is expected
+	}{
+		{0, false, -690, ""},
+		{7, true, 14, ""},
+		{0, true, 0, ""},
+		{1, true, 2, ""},
+		{255, true, 510, ""},
+	}
+	for _, v := range vectors {
+		got, code := canonCatch(func() int64 { return Coal(v.o, v.oOk) })
+		if code != v.code || (v.code == "" && got != v.want) {
+			t.Errorf("coal(o=%s) = %d [%s], canon says %d [%s]",
+				canonShow(v.o, v.oOk), got, code, v.want, v.code)
+		}
+	}
+}
+func TestMixedConformance(t *testing.T) {
+	vectors := []struct {
+		b    int64
+		i    int64
+		c    bool
+		want int64
+		code string // expected error code; empty when want is expected
+	}{
+		{200, 300, false, 301, ""},
+		{255, 0, true, 256, ""},
+		{0, math.MinInt64, false, -9223372036854775807, ""},
+		{0, math.MinInt64, true, 1, ""},
+		{0, -1, false, 0, ""},
+		{0, -1, true, 1, ""},
+		{0, 0, false, 1, ""},
+		{0, 0, true, 1, ""},
+		{0, 1, false, 2, ""},
+		{0, 1, true, 1, ""},
+		{0, 300, false, 301, ""},
+		{0, 300, true, 1, ""},
+		{0, math.MaxInt64, false, 0, "E4101"},
+		{0, math.MaxInt64, true, 1, ""},
+		{1, math.MinInt64, false, -9223372036854775807, ""},
+		{1, math.MinInt64, true, 2, ""},
+		{1, -1, false, 0, ""},
+		{1, -1, true, 2, ""},
+		{1, 0, false, 1, ""},
+		{1, 0, true, 2, ""},
+		{1, 1, false, 2, ""},
+		{1, 1, true, 2, ""},
+		{1, 300, false, 301, ""},
+		{1, 300, true, 2, ""},
+		{1, math.MaxInt64, false, 0, "E4101"},
+		{1, math.MaxInt64, true, 2, ""},
+		{200, math.MinInt64, false, -9223372036854775807, ""},
+		{200, math.MinInt64, true, 201, ""},
+		{200, -1, false, 0, ""},
+		{200, -1, true, 201, ""},
+		{200, 0, false, 1, ""},
+		{200, 0, true, 201, ""},
+		{200, 1, false, 2, ""},
+		{200, 1, true, 201, ""},
+		{200, 300, true, 201, ""},
+		{200, math.MaxInt64, false, 0, "E4101"},
+		{200, math.MaxInt64, true, 201, ""},
+		{255, math.MinInt64, false, -9223372036854775807, ""},
+		{255, math.MinInt64, true, 256, ""},
+		{255, -1, false, 0, ""},
+		{255, -1, true, 256, ""},
+		{255, 0, false, 1, ""},
+		{255, 1, false, 2, ""},
+		{255, 1, true, 256, ""},
+		{255, 300, false, 301, ""},
+		{255, 300, true, 256, ""},
+		{255, math.MaxInt64, false, 0, "E4101"},
+		{255, math.MaxInt64, true, 256, ""},
+	}
+	for _, v := range vectors {
+		got, code := canonCatch(func() int64 { return Mixed(v.b, v.i, v.c) })
+		if code != v.code || (v.code == "" && got != v.want) {
+			t.Errorf("mixed(b=%d, i=%d, c=%v) = %d [%s], canon says %d [%s]",
+				v.b, v.i, v.c, got, code, v.want, v.code)
+		}
+	}
+}

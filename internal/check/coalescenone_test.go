@@ -15,7 +15,7 @@ import (
 
 const coalesceNoneCase = "testdata/accept/coalesce_none.txtar"
 
-// TYPES.md §5.1, §6.5, §7.1, DECISIONS 657: without an expected type, `a ?? none` and `a?.b ?? none` are T?, as is `a ?? b` with b: T?; a literal right operand is still checked against T, so `u ?? 3` with u: UInt8? stays UInt8 (a pin: typing `3` by synthesis would make it Int).
+// TYPES.md §5.1, §6.5, §7.1, DECISIONS 657, 702: without an expected type, `a ?? none` and `a?.b ?? none` are T?, as is `a ?? b` with b: T?; a literal right operand is checked against T, which drops a width as a refinement, so `u ?? 3` with u: UInt8? is Int.
 func TestCoalesceNoneTypes(t *testing.T) {
 	f, info := checkAcceptCase(t, coalesceNoneCase)
 	for _, want := range []struct{ let, expr, typ string }{
@@ -24,8 +24,8 @@ func TestCoalesceNoneTypes(t *testing.T) {
 		{"z", "r?.b ?? none", "Int?"},
 		{"zGone", "noR?.b ?? none", "Int?"},
 		{"paren", "a ?? (none)", "Int?"},
-		{"w", "u ?? 3", "UInt8"},
-		{"narrow", "w", "UInt8"},
+		{"w", "u ?? 3", "Int"},
+		{"narrow", "w", "Int"},
 		{"v", "a ?? o", "Int?"},
 		{"vGone", "gone ?? o", "Int?"},
 	} {

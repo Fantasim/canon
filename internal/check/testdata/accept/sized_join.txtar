@@ -1,0 +1,79 @@
+DECISIONS 702 (TYPES.md §6.4, §7.2; STDLIB.md §1.1): the width of a sized integer is an implicit range refinement, so a join without an expected type, `??` without one and a built-in's binding drop it, in either operand order and through lists, optionals and map values; Float32 keeps its width; a var typed by such a join stores past the narrower width.
+-- a/a.canon --
+package a
+
+local let b: UInt8 = 200
+
+local let i: Int = 300
+
+local let c: Bool = false
+
+local let o: UInt8? = none
+
+local let f: Int? = none
+
+local let g: Float32 = 1.5
+
+local let h: Float = 2.5
+
+local let ifMixed = if c { b } else { i }
+
+local let ifMixedRev = if c { i } else { b }
+
+local let ifOne = if c { b } else { b }
+
+local let ifLit = if c { b } else { -345 }
+
+local let listMixed = [b, i]
+
+local let listMixedRev = [i, b]
+
+local let listLit = [b, -345]
+
+local let listOpt = [o, -345]
+
+local let mapMixed = { "a": b, "b": i }
+
+local let matchMixed = match c { true => b, false => i }
+
+local let coalMixed = o ?? i
+
+local let coalLit = o ?? -345
+
+local let minLit = min(b, -345)
+
+local let maxMixed = max(b, i)
+
+local let maxMixedRev = max(i, b)
+
+local let clamped = clamp(clamp(b, b, b), (f ?? -345), i)
+
+local let floatOne = if c { g } else { g }
+
+local let floatMixed = if c { g } else { h }
+
+local let floatList = [g, g]
+
+local fn bump(x: UInt8, y: Int, d: Bool) -> Int {
+  var v = if d { x } else { y }
+  v = v + 1
+  return v
+}
+
+test "sized joins hold every value" {
+  expect ifMixed == 300
+  expect ifMixedRev == 200
+  expect ifLit == -345
+  expect listMixed[1] == 300
+  expect listLit[1] == -345
+  expect listOpt[1] == -345
+  expect mapMixed["b"] == 300
+  expect matchMixed == 300
+  expect coalMixed == 300
+  expect coalLit == -345
+  expect minLit == -345
+  expect maxMixed == 300
+  expect clamped == 200
+  expect bump(200, 300, false) == 301
+  expect bump(255, 0, true) == 256
+}
