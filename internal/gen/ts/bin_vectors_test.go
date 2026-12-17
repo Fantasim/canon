@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/fantasim/canonlang/internal/ir"
+	"github.com/fantasim/canonlang/internal/testkit/bindiff"
 	"github.com/fantasim/canonlang/internal/testkit/tsc"
 	"github.com/fantasim/canonlang/internal/types"
 )
@@ -81,7 +82,7 @@ func binMutants(t *testing.T, cases *binCases, base binCase, r binRead) {
 		for _, m := range binMasks {
 			mut := slices.Clone(file)
 			mut[at] ^= m
-			binReseal(mut)
+			bindiff.Reseal(mut)
 			c := base
 			c.Name = fmt.Sprintf("%s@%d^%#x", base.Name, at, m)
 			cases.add(t, c, binRead{p: r.p, v: r.v, file: mut, held: r.held})

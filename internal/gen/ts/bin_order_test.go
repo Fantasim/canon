@@ -16,6 +16,7 @@ import (
 
 	"github.com/fantasim/canonlang/internal/binwire"
 	"github.com/fantasim/canonlang/internal/ir"
+	"github.com/fantasim/canonlang/internal/testkit/bindiff"
 	"github.com/fantasim/canonlang/internal/testkit/tsc"
 	"github.com/fantasim/canonlang/internal/types"
 )
@@ -177,7 +178,7 @@ func binListing(t *testing.T, file []byte, p *ir.Package, v *ir.Value) binItems 
 // binSet writes b at at, then reseals.
 func binSet(file []byte, at int, b ...byte) []byte {
 	copy(file[at:], b)
-	binReseal(file)
+	bindiff.Reseal(file)
 	return file
 }
 

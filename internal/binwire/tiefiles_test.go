@@ -23,9 +23,6 @@ const (
 	tieSamplePfx = "tie."
 )
 
-// binwireAlone are the vectors' values no generated reader reads: flow.statuses holds package functions (E8013) and coded.rewards is a plain list (E8015). A tie file from one would be read by binwire alone, so none is taken from them.
-var binwireAlone = []string{"flow.statuses", "coded.rewards"}
-
 // neverTies are the pairs whose first fault needs a Never? field, which no vector holds (DECISIONS 690): TestHostileTies builds them from fix.nev, and each reader's TestBinDriverNeverArea drives their order on value m.
 var neverTies = []bindiff.Tie{{First: "bitSet", Second: "neverPresent"}, {First: "absentBit", Second: "neverPresent"}}
 
@@ -45,7 +42,7 @@ func tieFiles(t *testing.T) map[string][]byte {
 	best := map[string]tieFile{}
 	for _, name := range sortedNames(all) {
 		s := all[name]
-		if !slices.Contains(vectorPackages, s.p.Name) || slices.Contains(binwireAlone, name) {
+		if !slices.Contains(vectorPackages, s.p.Name) || bindiff.BinwireAlone()[name] != "" {
 			continue
 		}
 		cases, err := bindiff.Hostile(s.file, s.p, s.v, binwire.RemoveCheck)

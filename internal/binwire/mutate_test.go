@@ -2,19 +2,16 @@ package binwire_test
 
 import (
 	"encoding/binary"
-	"hash/crc32"
 	"maps"
 	"slices"
 	"testing"
 
 	"github.com/fantasim/canonlang/internal/binwire"
 	"github.com/fantasim/canonlang/internal/ir"
+	"github.com/fantasim/canonlang/internal/testkit/bindiff"
 )
 
 const fixturesProject = "testdata/fixtures"
-
-// castagnoli is CRC-32C's table (BINARY.md §3).
-var castagnoli = crc32.MakeTable(crc32.Castagnoli)
 
 // sample is one value's file, its package and value.
 type sample struct {
@@ -61,32 +58,11 @@ func chunkCount(b []byte) int {
 	return (u32(b, 20) + binwire.ChunkRows - 1) / binwire.ChunkRows
 }
 
-// reseal recomputes every chunk's checksum in the directory, then the head's (BINARY.md §5.4, §5.8).
-func reseal(b []byte) []byte {
-	h, dir := headSize(b), dirAt(b)
-	if h < 32 || h > len(b) {
-		return b
-	}
-	start := h
-	for i := range chunkCount(b) {
-		if dir+8*i+8 > h-8 {
-			break
-		}
-		end := u32(b, dir+8*i)
-		if end <= len(b) && start <= end {
-			put32(b, dir+8*i+4, int(crc32.Checksum(b[start:end], castagnoli)))
-		}
-		start = end
-	}
-	put32(b, h-8, int(crc32.Checksum(b[:h-8], castagnoli)))
-	return b
-}
-
 // setByte is file with byte at set to x, resealed.
 func setByte(at int, x byte) func([]byte) []byte {
 	return func(b []byte) []byte {
 		b[at] = x
-		return reseal(b)
+		return bindiff.Reseal(b)
 	}
 }
 
@@ -105,7 +81,7 @@ func withRow(row []byte) func([]byte) []byte {
 		chunk = append(chunk, make([]byte, pad8(len(chunk))-len(chunk))...)
 		out := append(slices.Clone(b[:h]), chunk...)
 		put32(out, dirAt(out), len(out))
-		return reseal(out)
+		return bindiff.Reseal(out)
 	}
 }
 

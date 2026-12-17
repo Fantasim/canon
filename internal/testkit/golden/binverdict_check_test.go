@@ -181,23 +181,27 @@ var modeNames = map[binwire.Mode]string{binwire.Strict: "strict", binwire.TypeSc
 
 // The reasons a target does not read a value of verdicts.txt (ADR-0028 §9.8's reviewed constant).
 const (
-	noDataEmit  = "package functions: a data emit refuses them, and its package has no code emit; binwire alone reads it"
-	notSelected = "a list: a data emit selects only tables, keyed lists and records; binwire alone reads it"
-	tsBeyond    = "a UInt64 past 2^53, which a TypeScript module refuses to hold"
+	tsBeyond = "a UInt64 past 2^53, which a TypeScript module refuses to hold"
 )
 
 // undriven are, by project and target, the values verdicts.txt lists that no driver of that target reads, each with its reason: ADR-0028 §9.8's "reviewed constant". TestBinaryVerdicts fails when the values a target does not drive are not these. coded.rewards, a plain list (Vector 10), is among them for every target.
 var undriven = map[string]map[ir.Target]map[string]string{
 	acceptancePkgs: {
-		ir.TargetGo:  {"features.binary.fns.carrier": noDataEmit, "features.binary.fns.steps": noDataEmit},
-		ir.TargetCpp: {"features.binary.fns.carrier": noDataEmit, "features.binary.fns.steps": noDataEmit},
-		ir.TargetTS:  {"features.binary.fns.carrier": noDataEmit, "features.binary.fns.steps": noDataEmit},
+		ir.TargetGo:  {"features.binary.fns.carrier": bindiff.NoDataEmit, "features.binary.fns.steps": bindiff.NoDataEmit},
+		ir.TargetCpp: {"features.binary.fns.carrier": bindiff.NoDataEmit, "features.binary.fns.steps": bindiff.NoDataEmit},
+		ir.TargetTS:  {"features.binary.fns.carrier": bindiff.NoDataEmit, "features.binary.fns.steps": bindiff.NoDataEmit},
 	},
 	vectorsName: {
-		ir.TargetGo:  {"flow.statuses": noDataEmit, "coded.rewards": notSelected},
-		ir.TargetCpp: {"flow.statuses": noDataEmit, "coded.rewards": notSelected},
-		ir.TargetTS:  {"flow.statuses": noDataEmit, "coded.rewards": notSelected, "vec.scalars": tsBeyond},
+		ir.TargetGo:  bindiff.BinwireAlone(),
+		ir.TargetCpp: bindiff.BinwireAlone(),
+		ir.TargetTS:  withValue(bindiff.BinwireAlone(), "vec.scalars", tsBeyond),
 	},
+}
+
+// withValue is m with value and its reason added.
+func withValue(m map[string]string, value, reason string) map[string]string {
+	m[value] = reason
+	return m
 }
 
 // checkUndriven fails t for each target whose undriven values of verdicts.txt (recs) are not the constant's.

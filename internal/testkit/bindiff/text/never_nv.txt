@@ -1,0 +1,118 @@
+/// Fields of no value.
+package nv
+
+import nvlib
+
+/// A field of no value between two numbers: its presence bit is the bit area's only bit.
+record R {
+  /// A number.
+  a: Int
+  /// Never there.
+  n: Never?
+  /// Another number.
+  b: Int
+}
+
+/// Only fields of no value.
+record O {
+  /// Never there.
+  n: Never?
+  /// Never there either.
+  m: Never?
+}
+
+/// A field of no value among optional fields that are not Bool.
+record P {
+  /// An optional number.
+  x: Int?
+  /// Never there.
+  n: Never?
+  /// An optional text.
+  y: String?
+}
+
+/// R nested, R in a list, cases, and a record of another package.
+record H {
+  /// A nested R.
+  inner: R
+  /// Rs in a list.
+  rs: [R]
+  /// A case with no other field.
+  vc: V
+  /// A case with a number.
+  vd: V
+  /// A record of nvlib.
+  f: nvlib.F
+}
+
+/// Cases holding a field of no value.
+variant V {
+  /// Only a field of no value.
+  c {
+    /// Never there.
+    n: Never?
+  }
+  /// A number and a field of no value.
+  d {
+    /// A number.
+    k: Int
+    /// Never there.
+    n: Never?
+  }
+}
+
+/// A row holding a field of no value.
+record K {
+  /// Its key.
+  id: String
+  /// Never there.
+  n: Never?
+}
+
+/// A field of no value beside Bools: presence bits among a Bool's value bit and an optional Bool's two bits.
+record M {
+  /// A Bool.
+  a: Bool
+  /// Never there.
+  n: Never?
+  /// An optional Bool.
+  o: Bool?
+  /// An optional number.
+  x: Int?
+  /// Never there either.
+  n2: Never?
+}
+
+/// A case and no bit of its own.
+record W {
+  /// A case.
+  v: V
+}
+
+/// An R.
+let r: R = { a: 1, b: 2 }
+
+/// An O.
+let o: O = {}
+
+/// A P.
+let p: P = { x: 3 }
+
+/// An H.
+let h: H = { inner: { a: 4, b: 5 }, rs: [{ a: 6, b: 7 }, { a: 8, b: 9 }], vc: c {}, vd: d { k: 11 }, f: nvlib.F { w: 10 } }
+
+/// Rows.
+let ks: [K] keyed by id = [{ id: "one" }, { id: "two" }]
+
+/// An M, its optionals present.
+let m: M = { a: true, o: false, x: 5 }
+
+/// An M, its optionals absent.
+let m2: M = { a: false }
+
+/// A case holding only a field of no value, in a record of no bit: its bit area is the file's first.
+let vc: W = { v: c {} }
+
+/// A record of nvlib, as a value: its bit area is the file's first.
+let f: nvlib.F = { w: 10 }
+

@@ -7,6 +7,7 @@ import (
 
 	"github.com/fantasim/canonlang/internal/binwire"
 	"github.com/fantasim/canonlang/internal/diag"
+	"github.com/fantasim/canonlang/internal/testkit/bindiff"
 )
 
 // heldChainDir holds refs whose chain ends at lib's table items: hc.link's into another value, zones, and zones' own into itself, each keyed by an item.
@@ -55,7 +56,7 @@ func TestHeldChain(t *testing.T) {
 		}
 		at += headSize(file)
 		copy(file[at+1:], c.key)
-		file = reseal(file)
+		file = bindiff.Reseal(file)
 		_, err = throughVerdict(file, p, v, c.held)
 		_, tsErr := binwire.Verdict(p, v, file, binwire.Reader{Mode: binwire.TypeScript, Held: c.held})
 		want := heldChainText(c, v.Name, int64(at))

@@ -8,6 +8,7 @@ import (
 
 	"github.com/fantasim/canonlang/internal/binwire"
 	"github.com/fantasim/canonlang/internal/diag"
+	"github.com/fantasim/canonlang/internal/testkit/bindiff"
 	"github.com/fantasim/canonlang/internal/value"
 )
 
@@ -43,10 +44,10 @@ var (
 	plus  = func(tail ...byte) func([]byte) []byte { return func(b []byte) []byte { return append(b, tail...) } }
 	stale = func(at int, x byte) func([]byte) []byte { return func(b []byte) []byte { b[at] ^= x; return b } }
 	set32 = func(at, x int) func([]byte) []byte {
-		return func(b []byte) []byte { put32(b, at, x); return reseal(b) }
+		return func(b []byte) []byte { put32(b, at, x); return bindiff.Reseal(b) }
 	}
 	setAll = func(at int, xs ...byte) func([]byte) []byte {
-		return func(b []byte) []byte { copy(b[at:], xs); return reseal(b) }
+		return func(b []byte) []byte { copy(b[at:], xs); return bindiff.Reseal(b) }
 	}
 )
 
@@ -269,7 +270,7 @@ func padded(r []byte) []byte { return append(r[:33], 0x81, 0x00) }
 
 // codeAt writes an i64 code at at.
 func codeAt(at int, x int64) func([]byte) []byte {
-	return func(b []byte) []byte { put64(b, at, x); return reseal(b) }
+	return func(b []byte) []byte { put64(b, at, x); return bindiff.Reseal(b) }
 }
 
 // orderOf writes an order section at at.
@@ -278,7 +279,7 @@ func orderOf(at int, rows ...int) func([]byte) []byte {
 		for i, r := range rows {
 			put32(b, at+4*i, r)
 		}
-		return reseal(b)
+		return bindiff.Reseal(b)
 	}
 }
 
@@ -290,7 +291,7 @@ func rewardsStream(b []byte) []byte {
 	chunk = append(chunk, make([]byte, pad8(len(chunk))-len(chunk))...)
 	out := append(slices.Clone(b[:h]), chunk...)
 	put32(out, dirAt(out), len(out))
-	return reseal(out)
+	return bindiff.Reseal(out)
 }
 
 func le32(x int) []byte { b := make([]byte, 4); put32(b, 0, x); return b }
@@ -301,14 +302,14 @@ func headGrown(b []byte) []byte {
 	out := slices.Concat(b[:h-8], make([]byte, 8), b[h-8:])
 	put32(out, 16, h+8)
 	put32(out, dirAt(out), u32(out, dirAt(out))+8)
-	return reseal(out)
+	return bindiff.Reseal(out)
 }
 
 // chunkGrown makes the chunk 8 bytes longer than its rows, the directory moved.
 func chunkGrown(b []byte) []byte {
 	out := append(slices.Clone(b), make([]byte, 8)...)
 	put32(out, dirAt(out), len(out))
-	return reseal(out)
+	return bindiff.Reseal(out)
 }
 
 // deepRow is fix.tree's row nested 513 levels: 512 present `next`, then none.

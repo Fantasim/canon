@@ -1,0 +1,11 @@
+/// A record of another package.
+package nvlib
+
+/// A number and a field of no value.
+record F {
+  /// A number.
+  w: Int
+  /// Never there.
+  n: Never?
+}
+

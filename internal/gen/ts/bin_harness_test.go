@@ -2,10 +2,8 @@ package tsgen_test
 
 import (
 	"context"
-	"encoding/binary"
 	"encoding/json"
 	"errors"
-	"hash/crc32"
 	"os"
 	"path/filepath"
 	"slices"
@@ -170,33 +168,4 @@ func neverResult(v *ir.Value) bool {
 	return ok && slices.ContainsFunc(rec.Methods, func(fn *ir.ExportFn) bool {
 		return fn.Result.Kind == types.Optional && fn.Result.Elem != nil && fn.Result.Elem.Kind == types.Never
 	})
-}
-
-// binReseal rewrites file's chunk checksums, then its head checksum, wherever its head still says where they are (BINARY.md §5.4, §5.8): a mutation then reaches the checks past them.
-func binReseal(file []byte) {
-	h := int(binary.LittleEndian.Uint32(file[binHeadAt:]))
-	if h%binAlign != 0 || h < binFixed || h > len(file) {
-		return
-	}
-	l := int(binary.LittleEndian.Uint16(file[binSchemaAt:]))
-	dir := (binFixed + l + binAlign - 1) / binAlign * binAlign
-	chunks := (int(binary.LittleEndian.Uint32(file[binRowsAt:])) + binChunk - 1) / binChunk
-	if file[binKindAt] == binwire.KindValue {
-		chunks = 1
-	}
-	crc := crc32.MakeTable(crc32.Castagnoli)
-	start := h
-	for i := range chunks {
-		at := dir + i*binDirEntry
-		if at+binDirEntry > h-binTail {
-			break
-		}
-		end := int(binary.LittleEndian.Uint32(file[at:]))
-		if end < start || end > len(file) {
-			break
-		}
-		binary.LittleEndian.PutUint32(file[at+binU32:], crc32.Checksum(file[start:end], crc))
-		start = end
-	}
-	binary.LittleEndian.PutUint32(file[h-binTail:], crc32.Checksum(file[:h-binTail], crc))
 }

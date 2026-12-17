@@ -21,6 +21,25 @@ const (
 	wordRange   = 1 << 32
 )
 
+// The reasons a value of the vectors is read by binwire alone (BinwireAlone), which the verdicts' reviewed constant of undriven values cites too (ADR-0028 §9.8).
+const (
+	NoDataEmit  = "package functions: a data emit refuses them, and its package has no code emit; binwire alone reads it"
+	notSelected = "a list: a data emit selects only tables, keyed lists and records; binwire alone reads it"
+)
+
+// NeverFaults are the two faults of each of NeverFiles: a bit past the area and n's bit, o absent with its value bit and n's bit, n's bit and x's varint cut.
+var NeverFaults = []NeverFault{
+	{"bitSet before neverPresent", 0x97, false, "bitSet"},
+	{"absentBit before neverPresent", 0x1b, false, "absentBit"},
+	{"neverPresent before a field's truncated", 0x17, true, "neverPresent"},
+}
+
+// The never fixture: the value whose bit area NeverFiles sets, and the byte that leaves a varint without its last one.
+const (
+	NeverOrderValue = "m"
+	NeverVarintMore = 0x80
+)
+
 // The forms of a key column (BINARY.md §5.5).
 const (
 	keyString keyForm = iota

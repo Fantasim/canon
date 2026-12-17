@@ -13,6 +13,7 @@ import (
 
 	"github.com/fantasim/canonlang/internal/binwire"
 	"github.com/fantasim/canonlang/internal/diag"
+	"github.com/fantasim/canonlang/internal/testkit/bindiff"
 )
 
 // refusalNamed is the case of refusalCases named name.
@@ -160,7 +161,7 @@ func cells48(b []byte) []byte {
 	row := []byte{0, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x40, 0}
 	put32(b, 0x38, len(row))
 	copy(b[0x3c:0x48], append(row, 0, 0, 0))
-	return reseal(b)
+	return bindiff.Reseal(b)
 }
 
 // BINARY.md §8 r18 (BIN-26; ADR-0028 finding B-13): every accepted seed re-encodes, its tags from its Doc, to its bytes, fix.deep's nested dependent maps included (TYPES.md §11.5, DECISIONS 682); a String literal-union base equal to a literal is refused.
