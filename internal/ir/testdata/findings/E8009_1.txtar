@@ -1,0 +1,38 @@
+DECISIONS 695, CODEGEN.md §2.1: a defines emit whose package's only @cpp(defines:) is on a public coded table with no entry would write no #define: E8009 `definesEmpty` at stage E, at the target word, once for the emit's two copies (a); a coded table whose one entry another file declares writes its define (b, no finding).
+-- a/a.canon --
+package a
+
+/// A tier.
+record Tier {
+  /// Its code.
+  code: Int @stable
+}
+
+/// The tiers: none.
+@cpp(defines: "T_")
+let tiers: stable table Tier = {}
+
+emit cpp { out: ["@features/a", "@source/a"], mode: defines }
+-- b/b.canon --
+package b
+
+/// A tier.
+record Tier {
+  /// Its code.
+  code: Int @stable
+}
+
+/// The tiers.
+@cpp(defines: "T_")
+let tiers: stable table Tier = {}
+
+emit cpp { out: "@features/b", mode: defines }
+-- b/gold.canon --
+package b
+
+entry tiers.gold { code: 1 }
+-- findings.txt --
+error[E8009]  a/a.canon:13:6
+  emit cpp in defines mode writes nothing: no public enum, constant or coded table of this package has @cpp(defines:)
+
+1 error, 0 warnings in 2 packages (…)

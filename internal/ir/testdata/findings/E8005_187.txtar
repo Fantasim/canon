@@ -1,0 +1,28 @@
+CODEGEN.md §3.5, DECISIONS 305: two table entries whose ids meet in a target (delete and delete_: Go's TIDDelete, C++'s escaped delete_) are E8005 `derived` in each: no @go(name:) or @cpp(name:) renames an entry; renaming one in Canon does.
+-- a/a.canon --
+package a
+
+/// T.
+record T {
+  /// Its n.
+  n: Int = 0
+}
+
+/// Ts.
+let ts: table T = {
+  delete {}
+  delete_ {}
+}
+
+emit go { out: "@features/a", package: "a", mode: baked }
+emit cpp { out: "@source/a", namespace: "a", mode: baked }
+-- a.ts.json --
+{ "delete": { "n": 0 }, "delete_": { "n": 0 } }
+-- findings.txt --
+error[E8005]  a/a.canon:10:5
+  cpp: delete_ is generated for both a.ts.delete and a.ts.delete_, and @cpp(name:) renames neither; rename one of them in Canon
+
+error[E8005]  a/a.canon:10:5
+  go: TIDDelete is generated for both a.ts.delete and a.ts.delete_, and @go(name:) renames neither; rename one of them in Canon
+
+2 errors, 0 warnings in 1 package (…)

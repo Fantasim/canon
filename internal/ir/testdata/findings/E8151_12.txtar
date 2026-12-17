@@ -1,0 +1,79 @@
+DECISIONS 694, BINARY.md §4.7: a stored result that writes no byte gives its record no size: a list of a record whose one stored fn returns a record with no field (a), whose lookup's cells are such records (b) or whose lookup has no cell (d) is E8151 `zeroSize`; a stored Int writes its value, so a list of its record is written (c).
+-- a/a.canon --
+package a
+
+/// Empty.
+record E {}
+
+/// R.
+record R {
+  /// Its e.
+  export fn e(self) -> E { return {} }
+}
+
+/// H.
+record H {
+  /// Its rs.
+  rs: [R]
+}
+
+/// Rs.
+let rs: H = { rs: [{}, {}, {}] }
+
+emit bin { out: "out/" }
+-- b/b.canon --
+package b
+
+/// Empty.
+record E {}
+
+/// R.
+record R {
+  /// Its e for each flag.
+  export fn e(self, on: Bool) -> E { return {} }
+}
+
+/// Rs.
+let rs: [R] = [{}, {}]
+
+emit bin { out: "out/" }
+-- c/c.canon --
+package c
+
+/// R.
+record R {
+  /// Its n.
+  export fn n(self) -> Int { return 1 }
+}
+
+/// Rs.
+let rs: [R] = [{}, {}]
+
+emit bin { out: "out/" }
+-- d/d.canon --
+package d
+
+/// No kind.
+enum Kind {}
+
+/// R.
+record R {
+  /// Its weight for each kind.
+  export fn weight(self, k: Kind) -> Int { return 1 }
+}
+
+/// Rs.
+let rs: [R] = [{}, {}]
+
+emit bin { out: "out/" }
+-- findings.txt --
+error[E8151]  a/a.canon:19:5
+  value rs has no binary form: [a.R] is a list of a record that encodes to no byte; give the record a field that is optional, a Bool or holds a value, or keep a count instead
+
+error[E8151]  b/b.canon:13:5
+  value rs has no binary form: [b.R] is a list of a record that encodes to no byte; give the record a field that is optional, a Bool or holds a value, or keep a count instead
+
+error[E8151]  d/d.canon:13:5
+  value rs has no binary form: [d.R] is a list of a record that encodes to no byte; give the record a field that is optional, a Bool or holds a value, or keep a count instead
+
+3 errors, 0 warnings in 4 packages (…)

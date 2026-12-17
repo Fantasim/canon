@@ -59,7 +59,7 @@ func (pl *GoNamePlan) declareValues(top *nameScope) {
 		pl.declare(top, n, pl.p.Name, nil)
 	}
 	if local, ok := pl.local(goDataLocal); !ok {
-		pl.problems = append(pl.problems, GoNameProblem{Kind: GoCollision, Scope: d.Build, Name: local, First: pl.imports[local], Origin: pl.p.Name})
+		pl.problems = append(pl.problems, pl.importCollision(d.Build, local, pl.p.Name, nil))
 	}
 	for _, v := range pl.emitted {
 		if IsContainer(v) {

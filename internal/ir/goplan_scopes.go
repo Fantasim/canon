@@ -287,9 +287,7 @@ func (pl *GoNamePlan) declareIDEnums(top *nameScope) map[string]bool {
 			strs[name] = true
 			continue
 		}
-		for _, id := range v.IDs {
-			pl.declareFrom(top, pl.valueOrigin(v)+qnameSep+id, v, derivation{rec, func() string { return pl.IDMemberName(rec, id) }})
-		}
+		pl.declareIDMembers(top, v, rec)
 		pl.declareFrom(top, pl.valueOrigin(v), v, derivation{rec, func() string { return pl.ParseName(pl.IDTypeName(rec)) }})
 		pl.declareTables(top, name, pl.valueOrigin(v), v, GoTableNames, GoTableByWire)
 		pl.declareMethods(name, pl.valueOrigin(v), v, goIDMethods)
@@ -463,7 +461,7 @@ func (pl *GoNamePlan) declareParams(root, origin string, fn *ExportFn) {
 		name := goStorageName(p.Name)
 		local, ok := pl.local(name)
 		if !ok {
-			pl.problems = append(pl.problems, GoNameProblem{Kind: GoCollision, Scope: sc.what, Name: local, First: pl.imports[local], Origin: origin + qnameSep + p.Name, Item: p})
+			pl.problems = append(pl.problems, pl.importCollision(sc.what, local, origin+qnameSep+p.Name, p))
 		}
 		pl.declare(sc, local, origin+qnameSep+p.Name, p)
 		if index := indexLocal(local, p.Type); index != "" {

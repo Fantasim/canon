@@ -1,0 +1,42 @@
+CODEGEN.md §3.4, DECISIONS 305, 442: a lookup parameter `name` escapes to name_ beside an imported go package named name, and an imported go package named name_ too is E8005 `reachedImport`: an @go(name:) renames neither the parameter nor the import, a distinct package option on the import's emit does.
+-- p/p.canon --
+package p
+
+/// A role.
+enum Role { user, admin }
+
+emit go { out: "@features/p", package: "name", mode: baked }
+-- n/n.canon --
+package n
+
+/// A size.
+enum Size { small, large }
+
+emit go { out: "@features/n", package: "name_", mode: baked }
+-- a/a.canon --
+package a
+
+import p { Role }
+import n { Size }
+
+/// A thing.
+record Thing {
+  /// Its id.
+  a: Int
+  /// Its role.
+  role: Role
+  /// Its weight for a size.
+  export fn weight(self, name: Size) -> Int { return 1 }
+}
+
+/// The things.
+let things: [Thing] keyed by a = [{ a: 1, role: user }]
+
+emit go { out: "@features/a", package: "a", mode: baked }
+-- a.things.json --
+[{ "a": 1, "role": "user" }]
+-- findings.txt --
+error[E8005]  a/a.canon:13:26
+  go: name_ is generated for both a.Thing.weight.name and example.com/features/n; give the emit of example.com/features/n's package a distinct package option
+
+1 error, 0 warnings in 3 packages (…)

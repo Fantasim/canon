@@ -18,9 +18,7 @@ func (pl *GoNamePlan) CountName(id string) string { return id + goCountSuffix }
 func (pl *GoNamePlan) declareCodedID(top *nameScope, v *Value, rec *Record) {
 	name, origin := pl.IDTypeName(rec), pl.valueOrigin(v)
 	pl.declareFrom(top, origin, v, derivation{rec, func() string { return pl.IDTypeName(rec) }})
-	for _, id := range v.IDs {
-		pl.declareFrom(top, origin+qnameSep+id, v, derivation{rec, func() string { return pl.IDMemberName(rec, id) }})
-	}
+	pl.declareIDMembers(top, v, rec)
 	fns := []func(string) string{pl.ParseName, pl.MembersName, pl.LiveMembersName, pl.FromCodeName}
 	if !OpenID(pl.e, v) {
 		fns = append(fns, pl.CountName)
@@ -76,4 +74,14 @@ func CodeField(v *Value) (int, bool) {
 		}
 	}
 	return 0, false
+}
+
+// declareIDMembers declares the id constant of each key of table value v, built on rec's Go name: two that meet are E8005 `derived`, since an override of rec renames both and none renames an entry (CODEGEN.md §3.5, DECISIONS 305).
+func (pl *GoNamePlan) declareIDMembers(top *nameScope, v *Value, rec *Record) {
+	for _, id := range v.IDs {
+		build := func() string { return pl.IDMemberName(rec, id) }
+		pl.noteDeclared(top, build(), foreignNote{derived: true, owner: rec}, func() {
+			pl.declareFrom(top, pl.valueOrigin(v)+qnameSep+id, v, derivation{rec, build})
+		})
+	}
 }

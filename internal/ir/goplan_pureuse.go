@@ -7,7 +7,7 @@ import (
 	"github.com/fantasim/canonlang/internal/value"
 )
 
-// translated marks what gen/go writes for a translated fn (CODEGEN.md §5.10; CONFORMANCE.md §2.3, §3): rt for the entry and exit checks (a Float32 result rounds nothing: a Convert rounds the value returned, DECISIONS 534 (D-F32ARITH)), the Duration conversions of a public method or of a split package fn's public function and every checked operation, time for the Duration it converts (a method's parameters and result, a structured fn's parameters, a PublicApart fn's result; DECISIONS 524 (D-STRUCTPARAM), 644 (D-FNRESULT)), strconv for an integer in a template, math for a -0.0, and the package of each enum and key it names.
+// translated marks what gen/go writes for a translated fn (CODEGEN.md §5.10; CONFORMANCE.md §2.3, §3): rt for the entry and exit checks (a Float32 result rounds nothing: a Convert rounds the value returned, DECISIONS 534 (D-F32ARITH)), the Duration conversions of a public method or of a split package fn's public function and every checked operation, time for the Duration it converts (a method's parameters and result, a structured fn's parameters, a PublicApart fn's result; DECISIONS 524 (D-STRUCTPARAM), 644 (D-FNRESULT)), rt for a Duration read of a method or of a structured fn, which its public function converts by rt.DurationToMs, strconv for an integer in a template, math for a -0.0, and the package of each enum and key it names.
 func (u *goImportUse) translated(fn *ExportFn, method bool) {
 	for _, p := range fn.Params {
 		u.pureSig(p.Type, method || HasStructured(fn))
@@ -19,7 +19,7 @@ func (u *goImportUse) translated(fn *ExportFn, method bool) {
 	u.std[GoRT] = u.std[GoRT] || checksWidth(fn.Result) || bound
 	for _, r := range fn.Reads {
 		u.pkgRef(&r.Type)
-		u.std[GoRT] = u.std[GoRT] || method && r.Type.Kind == types.Duration
+		u.std[GoRT] = u.std[GoRT] || (method || HasStructured(fn)) && r.Type.Kind == types.Duration
 	}
 	u.pexpr(fn.Body)
 }

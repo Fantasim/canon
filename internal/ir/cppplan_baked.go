@@ -109,7 +109,7 @@ func (pl *CppNamePlan) declareBaked() {
 	}
 }
 
-// declareIDEnum declares table value v's id enum <Rec>Id and <Rec>IdFromWire, which a foreign define's finding names after rec, whose @cpp(name:) renames them, then the enum's members, each a table id, in the scope it returns (CODEGEN.md §3.5, §5.3, §7.9).
+// declareIDEnum declares table value v's id enum <Rec>Id and <Rec>IdFromWire, which a foreign define's finding names after rec, whose @cpp(name:) renames them, then the enum's members, each a table id, in the scope it returns: two that meet are E8005 `derived`, since no @cpp(name:) renames an entry (CODEGEN.md §3.5, §5.3, §7.9; DECISIONS 305).
 func (pl *CppNamePlan) declareIDEnum(v *Value, rec *Record) *nameScope {
 	origin, byRecord := pl.valueOrigin(v), foreignNote{origin: rec.QName(), renamed: true}
 	for _, build := range []func() string{func() string { return pl.IDName(rec) }, func() string { return pl.IDName(rec) + cppFromWire }} {
@@ -118,7 +118,7 @@ func (pl *CppNamePlan) declareIDEnum(v *Value, rec *Record) *nameScope {
 	sc := pl.scope(pl.IDName(rec))
 	sc.ids = true
 	for _, id := range v.IDs {
-		pl.declare(sc, pl.IDMember(id), origin+qnameSep+id, v)
+		pl.declareOwn(sc, pl.IDMember(id), origin+qnameSep+id, v)
 	}
 	return sc
 }

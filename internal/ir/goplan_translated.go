@@ -244,7 +244,7 @@ func (pl *GoNamePlan) declareVectorFields(p *GoPure) {
 	}
 	local, ok := pl.local(goTestingLocal)
 	if !ok {
-		pl.problems = append(pl.problems, GoNameProblem{Kind: GoCollision, Scope: p.Test, Name: local, First: pl.imports[local], Origin: p.origin, Item: fn})
+		pl.problems = append(pl.problems, pl.importCollision(p.Test, local, p.origin, fn))
 	}
 	p.TestLocal = local
 }

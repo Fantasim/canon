@@ -28,10 +28,38 @@ func (s *stage) checkCppDefines(u *unit) {
 	for _, site := range u.consts {
 		c.consts[site.c] = site
 	}
-	for _, d := range CppDefineLines(u.p) {
+	lines := CppDefineLines(u.p)
+	for _, d := range lines {
 		c.line(d)
 	}
 	c.definesTables()
+	if len(lines) == 0 {
+		c.definesEmpty()
+	}
+}
+
+// definesEmpty is E8009 `definesEmpty` at the target word of the package's first defines emit, once, when every public let with @cpp(defines:) is a coded table whose files write no entry: the emit would write no #define (CODEGEN.md §2.1, DECISIONS 695). With no such let it is check's finding; a let that is no coded table, or whose entries a load gives, is E8012's.
+func (c *defineCheck) definesEmpty() {
+	i := slices.IndexFunc(c.u.emits, func(es *emitSite) bool { return es.e.Target == TargetCpp && es.e.Mode == ModeDefines })
+	if i >= 0 && c.onlyEmptyTables() {
+		c.u.report(diag.E8009.AtDefinesEmpty(c.u.emits[i].span()))
+	}
+}
+
+// onlyEmptyTables reports at least one public let with @cpp(defines:), each a coded table whose files write no entry.
+func (c *defineCheck) onlyEmptyTables() bool {
+	found := false
+	for _, v := range c.u.values {
+		if _, present := definesOf(v.decl.Annotations); !present || local(v.decl.Mods) {
+			continue
+		}
+		keys, written := writtenEntries(sourceFiles(c.u.cp), v.decl)
+		if !codedType(v.t) || !written || len(keys) > 0 {
+			return false
+		}
+		found = true
+	}
+	return found
 }
 
 // definesTables is E8012 at each public let whose @cpp(defines:) has no written entries to define: `definesTable` at the let when it is no coded table, `definesLoaded` at the annotation when a load gives its entries, whose names the project scan cannot read (CODEGEN.md §7.9, DECISIONS 390, 619, 681); a local one is E1118's (checkTargetAnnotations).

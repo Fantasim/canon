@@ -119,3 +119,28 @@ func TestTemplatePartsImports(t *testing.T) {
 		}
 	}
 }
+
+// DECISIONS 524 (D-STRUCTPARAM), CODEGEN.md §5.10: a Duration read is converted by rt.DurationToMs in the public function of a method and of a split structured fn alike, so both import rt; an Int read imports none. It fails when a structured fn's Duration read is left unmarked (owed 48): its rt would meet a Canon import named rt with no E8005.
+func TestDurationReadImportsRT(t *testing.T) {
+	i64 := TypeRef{Kind: types.Int, Bits: types.IntType.Bits, Signed: true}
+	spot := TypeRef{Kind: types.Record, Named: &Record{Pkg: "a", Name: "Spot"}}
+	for _, c := range []struct {
+		name   string
+		read   types.Kind
+		params []*Param
+		method bool
+		rt     bool
+	}{
+		{"method, Duration read", types.Duration, nil, true, true},
+		{"structured fn, Duration read", types.Duration, []*Param{{Name: "s", Type: spot}}, false, true},
+		{"structured fn, Int read", types.Int, []*Param{{Name: "s", Type: spot}}, false, false},
+		{"method, Int read", types.Int, nil, true, false},
+	} {
+		read := &Read{Name: "s_wait", Type: TypeRef{Kind: c.read}, Param: len(c.params)}
+		u := &goImportUse{std: map[string]bool{}, pkgs: map[string]bool{}}
+		u.translated(&ExportFn{Name: c.name, Kind: FnTranslated, Params: c.params, Result: i64, Reads: []*Read{read}, Body: &ReadRef{T: i64}}, c.method)
+		if u.std[GoRT] != c.rt {
+			t.Errorf("%s: rt imported = %v, want %v", c.name, u.std[GoRT], c.rt)
+		}
+	}
+}

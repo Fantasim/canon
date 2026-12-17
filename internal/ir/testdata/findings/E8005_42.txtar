@@ -1,4 +1,4 @@
-CODEGEN.md §3.4, §3.5, decision 182: with two imported go packages named label_ (q and r) and one named label, data mode's reader local label escapes to label_, which collides; its E8005 names the first import named label_, q, as the first one, and q and r collide with each other.
+CODEGEN.md §3.4, §3.5, decision 182: with two imported go packages named label_ (q and r) and one named label, data mode's reader local label escapes to label_, which collides; its E8005 names the first import named label_, q, as the first one, and q and r collide with each other; the local's way out is a distinct package option on q's emit, `reachedImport` (DECISIONS 305, 442).
 -- p/p.canon --
 package p
 
@@ -52,6 +52,6 @@ error[E8005]  a/a.canon:5:1
   go: label_ is generated for both example.com/features/q and example.com/features/r; give one of their emits a distinct package option
 
 error[E8005]  a/a.canon:22:6
-  go: label_ is generated for both example.com/features/q and a; rename one of them with @go(name:)
+  go: label_ is generated for both a and example.com/features/q; give the emit of example.com/features/q's package a distinct package option
 
 2 errors, 0 warnings in 4 packages (…)

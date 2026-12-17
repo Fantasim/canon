@@ -8,12 +8,13 @@ import (
 
 // GoNamePlan is every Go name gen/go declares for a package and its go emit, per scope (CODEGEN.md §3.3–§3.5), in baked, data and types mode, translated fns and their conformance test included: stage E reports E8005 and E8011 from its problems and gen/go writes every name from its lookups (decision 194); a lookup also names another package's type, member or id.
 type GoNamePlan struct {
-	p       *Package
-	e       *Emit
-	emitted []*Value
-	byValue map[string]*Value
-	pkgFns  map[*ExportFn]bool
-	imports map[string]string // the Go package name of each imported Canon package's go emit → its import path
+	p        *Package
+	e        *Emit
+	emitted  []*Value
+	byValue  map[string]*Value
+	pkgFns   map[*ExportFn]bool
+	imports  map[string]string      // the Go package name of each imported Canon package's go emit → its import path
+	importOf map[string]*PackageRef // the same names → the import, an escaped name's first item (importCollision)
 	namer
 	classOf     map[any]any    // each own field and export method → its *Record or *Case
 	goNameOf    map[any]string // each own record, variant, case with fields and dependent type → its Go type
@@ -78,7 +79,7 @@ type GoData struct {
 // PlanGoNames is the name plan of p's go emit e, with every problem found.
 func PlanGoNames(p *Package, e *Emit) *GoNamePlan {
 	pl := &GoNamePlan{
-		p: p, e: e, byValue: map[string]*Value{}, pkgFns: map[*ExportFn]bool{}, imports: map[string]string{},
+		p: p, e: e, byValue: map[string]*Value{}, pkgFns: map[*ExportFn]bool{}, imports: map[string]string{}, importOf: map[string]*PackageRef{},
 		namer: newNamer(p.Name, goValidIdent), pures: map[*ExportFn]*GoPure{},
 	}
 	for _, fn := range p.Fns {
@@ -88,6 +89,7 @@ func PlanGoNames(p *Package, e *Emit) *GoNamePlan {
 		for _, imp := range ref.Emits {
 			if _, seen := pl.imports[GoImportName(imp.GoPackage)]; imp.Target == TargetGo && !seen {
 				pl.imports[GoImportName(imp.GoPackage)] = imp.GoImport // the first copy: copies share the name (CODEGEN.md §2.1)
+				pl.importOf[GoImportName(imp.GoPackage)] = ref
 			}
 		}
 	}
@@ -376,6 +378,11 @@ func (pl *GoNamePlan) local(name string) (string, bool) {
 	}
 	_, clash := pl.imports[name+underscore]
 	return name + underscore, !clash
+}
+
+// importCollision is E8005 for local, a parameter or local escaped to the Go name of an import: the import is its first item, so the finding names the way out, a distinct package option on the import's emit (reachedImport; DECISIONS 305, 442), for an @go(name:) renames neither.
+func (pl *GoNamePlan) importCollision(scope, local, origin string, item any) GoNameProblem {
+	return GoNameProblem{Kind: GoCollision, Scope: scope, Name: local, First: pl.imports[local], Origin: origin, Item: item, FirstItem: pl.importOf[local]}
 }
 
 // GoPointerKind reports a kind whose Go type is a pointer to its own type, nil marking absent: a record, variant, case or dependent type, whose optional list element or map value is that same pointer (CODEGEN.md §4.2, §4.3; DECISIONS 385).

@@ -1,0 +1,20 @@
+DECISIONS 695, 619: a defines emit whose only @cpp(defines:) is on an empty table that is no coded table is E8012 `definesTable` alone, the way out that clears it: no E8009 `definesEmpty` beside it.
+-- a/a.canon --
+package a
+
+/// A row.
+record Row {
+  /// Its number.
+  n: Int
+}
+
+/// The rows: none.
+@cpp(defines: "R_")
+let rows: table Row = {}
+
+emit cpp { out: "@features/a", mode: defines }
+-- findings.txt --
+error[E8012]  a/a.canon:11:5
+  @cpp(defines:) on rows writes nothing: only a stable table whose record has a @stable integer field has codes to define; give its record one, or declare the numbers as an enum with @codes
+
+1 error, 0 warnings in 1 package (…)

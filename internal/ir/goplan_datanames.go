@@ -228,7 +228,7 @@ func (pl *GoNamePlan) declareDataLocals() {
 func (pl *GoNamePlan) declareFixedLocal(sc *nameScope, name string) {
 	local, ok := pl.local(name)
 	if !ok {
-		pl.problems = append(pl.problems, GoNameProblem{Kind: GoCollision, Scope: sc.what, Name: local, First: pl.imports[local], Origin: pl.p.Name})
+		pl.problems = append(pl.problems, pl.importCollision(sc.what, local, pl.p.Name, nil))
 	}
 	pl.declare(sc, local, pl.p.Name, nil)
 }
