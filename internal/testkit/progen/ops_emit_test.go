@@ -52,12 +52,12 @@ func emitOperators() []operator {
 		op(diag.E8012.Def().Code, "CODEGEN.md §4.4 (Range field, no json emit)", goRecordField("zzSpan", ": Range = 0..1")),
 		op(diag.E8013.Def().Code, "CODEGEN.md §5.10 (package fn in data mode)", withMode("go", "data", "/// Weight.\nexport fn ", "zzWeight", "(heavy: Bool) -> Int { return if heavy { 2 } else { 1 } }")),
 		op(diag.E8014.Def().Code, "CODEGEN.md §5.13 (types mode, precomputed fn)", withoutData(withMode("", modeTypes, "/// An answer.\nexport fn ", "zzAnswer", "() -> Int { return 42 }"))),
-		op(diag.E8015.Def().Code, "CODEGEN.md §2.2 (data mode Int value)", withMode("go", "data", "/// A cap.\n@menu(items)\nlet ", "zzCap", ": Int = 3")),
+		op(diag.E8015.Def().Code, "CODEGEN.md §2.2 (data mode Int value)", dataIntValue),
 		op(diag.E8017.Def().Code, "CODEGEN.md §5.6 (list branch)", withEmit("go", "/// Kinds.\nenum ZzKind { one, many }\n\n/// Amounts.\ntype ", "ZzAmount", "(k: ZzKind) = match k { one => Int, many => [Int] }")),
 		op(diag.E8020.Def().Code, "CODEGEN.md §5.1 (Float constant of -0.0)", withEmit("go", "/// Zero, negative.\nconst ", "ZZ_NEG", " = -0.0")),
 		op(diag.E8021.Def().Code, "CODEGEN.md §2.9 (@text on a let)", appendSite("/// A text.\n", "@text(\"zz.sql\")", "\nlocal let zzText: String = \"x\"")),
 		e8029,
-		op(diag.E8101.Def().Code, "CODEGEN.md §4.1 (integer past the TS range)", withoutTypes("ts", withEmit("ts", "/// Big.\nlet ", "zzBig", ": Int = 9_007_199_254_740_993"))),
+		op(diag.E8101.Def().Code, "CODEGEN.md §4.1 (integer past the TS range)", tsBigValue),
 		op(diag.E8104.Def().Code, "CODEGEN.md §5.12 (TS emit with inputs)", tsWithInputs),
 		op(diag.E8150.Def().Code, "WIRE.md §8.1 (file out, two values)", jsonFileTwoValues),
 		e8151,
@@ -140,6 +140,28 @@ func withMode(kind, mode, before, focus, after string) func(target) []progen.Sit
 		}
 		return nil
 	}
+}
+
+// writingAll keeps f's sites, a new public let, where tg's file has an emit of the target kind in mode ("" any) with no `values` list, which would leave the let out; types, constants and fns are emitted whatever it says (CODEGEN.md §2.1).
+func writingAll(kind, mode string, f func(target) []progen.Site) func(target) []progen.Site {
+	return func(tg target) []progen.Site {
+		for _, d := range emitsOf(tg, kind) {
+			if option(d, "values") == nil && (mode == "" || optionText(tg, d, "mode") == mode) {
+				return f(tg)
+			}
+		}
+		return nil
+	}
+}
+
+// dataIntValue adds an Int let beside a data-mode go emit that writes it: E8015 (CODEGEN.md §2.2).
+func dataIntValue(tg target) []progen.Site {
+	return writingAll(kindGo, modeData, withMode(kindGo, modeData, "/// A cap.\n@menu(items)\nlet ", "zzCap", ": Int = 3"))(tg)
+}
+
+// tsBigValue adds an Int let past ±(2^53 − 1) beside a ts emit that writes it, in no types mode: E8101 (CODEGEN.md §4.1).
+func tsBigValue(tg target) []progen.Site {
+	return writingAll(kindTS, "", withoutTypes(kindTS, withEmit(kindTS, "/// Big.\nlet ", "zzBig", ": Int = 9_007_199_254_740_993")))(tg)
 }
 
 // withoutData keeps f's sites where no emit is data mode, which refuses a package fn on its own (CODEGEN.md §5.10, DECISIONS 289).

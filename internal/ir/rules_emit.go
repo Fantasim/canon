@@ -29,7 +29,7 @@ func init() {
 
 // validate reports every emit rule of one package, writing nothing (EVALUATION.md §1 phase 7). A cpp emit in defines mode is judged by §7.9's define rules, the out rules and @cpp(name:)'s validity alone: for every other rule the package has no cpp emit (CODEGEN.md §2.2, DECISIONS 569 (D-CPPDEFINESONLY)).
 func (s *stage) validate(u *unit) {
-	if slices.ContainsFunc(u.emits, func(es *emitSite) bool { return es.e.Mode != ModeDefines }) { // a defines emit does not count: alone, it judges no fn signature (DECISIONS 529, 569)
+	if slices.ContainsFunc(u.emits, func(es *emitSite) bool { return JudgesFns(es.e) }) { // a defines emit does not count: alone, it judges no fn signature (DECISIONS 529, 569); nor a cpp emit whose mode check refused (DECISIONS 700)
 		s.checkFnSignatures(u)
 	}
 	if hasCodeEmit(u) || hasTarget(u, TargetCpp) {
@@ -40,7 +40,7 @@ func (s *stage) validate(u *unit) {
 		s.checkOrderedCodes(u)
 		s.checkRepresentable(u)
 		s.checkBranches(u)
-		s.translateFns(u) // before the name plans: each reserves the helpers of the bodies' key reads (DECISIONS 531 (D-KEYREAD))
+		s.translateJudged(u) // before the name plans: each reserves the helpers of the bodies' key reads (DECISIONS 531 (D-KEYREAD))
 		s.checkGoNames(u)
 		s.checkCppNames(u)
 		s.checkTSNames(u)
@@ -67,6 +67,23 @@ func writesCode(e *Emit) bool { return isCode(e.Target) && e.Mode != ModeDefines
 
 func hasCodeEmit(u *unit) bool {
 	return slices.ContainsFunc(u.emits, func(es *emitSite) bool { return writesCode(es.e) })
+}
+
+// JudgesFns reports an emit under which translated fns are judged: every one but a cpp emit in defines mode, which translates nothing (DECISIONS 569 (D-CPPDEFINESONLY)), or in a mode check refused, a finding being reported for it only when every valid mode of its target would report it, defines included (DECISIONS 700, extending 429). A go or ts emit translates in every mode, so its refused mode still judges; an unbuilt mode (E8019) is not refused here.
+func JudgesFns(e *Emit) bool {
+	return e.Target != TargetCpp || e.Mode != ModeDefines && e.Mode != ModeNone
+}
+
+// translateJudged translates u's fns, reporting their findings only when an emit that writes code judges them (JudgesFns); otherwise the translations are still made, unreported, so every later rule (the name plans of a refused mode, DECISIONS 429, 531 (D-KEYREAD)) reads the IR a judging emit would (DECISIONS 700).
+func (s *stage) translateJudged(u *unit) {
+	if slices.ContainsFunc(u.emits, func(es *emitSite) bool { return writesCode(es.e) && JudgesFns(es.e) }) {
+		s.translateFns(u)
+		return
+	}
+	bag := u.bag
+	u.bag = nil // report adds nothing to a unit without a bag
+	s.translateFns(u)
+	u.bag = bag
 }
 
 // selectedValues are the value sites an emit selects, in its order; none in types or defines mode, which write no value (CODEGEN.md §2.2).

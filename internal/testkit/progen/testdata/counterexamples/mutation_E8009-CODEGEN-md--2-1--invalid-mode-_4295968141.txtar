@@ -1,0 +1,45 @@
+suite mutation
+name E8009 CODEGEN.md §2.1 (invalid mode)
+case 844
+seed 4295968141
+born mismatch extra E9001/construct
+sig extra E9001/construct
+packages features.definesonly
+want E8009 features/definesonly/definesonly.canon 467 473 check
+failure extra [E9001 features/definesonly/definesonly.canon:15:16 "DEFINESONLY_MAX_WINDOW is not allowed in translated function isWindow: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions"] besides [E8009 features/definesonly/definesonly.canon:17:31 "invalid mode zzmode for emit cpp: expected one of baked, embedded, data, types, defines"]
+-- features/definesonly/definesonly.canon --
+package features.definesonly
+/// Window ids the legacy code includes as DO_ macros.
+enum WindowId @codes(UInt8) @cpp(defines: "DO_") {
+}
+const DEFINESONLY_MAX_WINDOW = 2
+/// A window's title.
+record Window {
+  /// Its title.
+  title: String
+}
+let windows: table Window = {
+}
+/// Whether id names a window (translated for other targets, never written in C++).
+export fn isWindow(id: Int) -> Bool {
+  return id <= DEFINESONLY_MAX_WINDOW
+}
+emit cpp { out: "out/", mode: zzmode }
+-- project.canon --
+project sovereign {
+  canon: "0.2"
+  roots {
+    resource: "../../../Resource"
+    client: "../../../Client"
+    source: "../../../Source"
+    services: "../.."
+    sovcommon: "../../sovcommon"
+    web: "../../sovcommon/web/src/lib"
+    parity: "../../balance/parity"
+    generated: "../../resourcestudio/generated"
+  }
+  go_module {
+  }
+}
+-- sovcommon/time/time.canon --
+-- studio/studio.canon --

@@ -32,6 +32,7 @@ var (
 
 const (
 	examplesDir      = "../../../examples"
+	specStdlib       = "../../../spec/STDLIB.md" // the built-ins' signatures, where extraArgument reads which take any number of arguments
 	expectedDir      = "expected"
 	projectFile      = "project.canon"
 	lockFile         = "canon.lock"

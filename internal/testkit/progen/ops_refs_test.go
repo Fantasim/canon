@@ -12,65 +12,43 @@ import (
 	"github.com/fantasim/canonlang/internal/testkit/progen"
 )
 
-// refFields are the field names of tg's package whose type holds a ref.
-func refFields(tg target) map[string]bool {
-	out := map[string]bool{}
-	for _, p := range peers(tg) {
-		for _, f := range nodes[*syntax.FieldDecl](p) {
-			if strings.Contains(text(p, f.Type), "ref ") {
-				out[f.Name.Name] = true
-			}
-		}
-	}
-	return out
-}
-
-// refIdents are the bare identifiers given to ref fields in let literals.
-func refIdents(tg target) []*syntax.IdentExpr {
-	fields := refFields(tg)
-	var out []*syntax.IdentExpr
-	for _, b := range valueLiterals(tg) {
-		for _, it := range b.Items {
-			f, ok := it.(*syntax.FieldItem)
-			if !ok || !fields[f.Name.Name] {
-				continue
-			}
-			syntax.Inspect(f.Value, func(n syntax.Node) bool {
-				if id, ok := n.(*syntax.IdentExpr); ok {
-					out = append(out, id)
-				}
-				return true
-			})
-		}
-	}
-	return out
-}
-
 // isRetired tells an item marked `retired`.
 func isRetired(m *syntax.Modifiers) bool { return m != nil && m.Retired.Valid() }
 
-// retiredKeys are the keys of retired entries of the file's table literals.
-func retiredKeys(tg target) []string {
-	var out []string
-	for _, it := range nodes[*syntax.EntryItem](tg) {
-		if isRetired(it.Mods) {
-			out = append(out, it.Key.Name)
+// retiredEntry is a retired key of a table let's literal, with the let and its element type.
+type retiredEntry struct{ table, elem, key string }
+
+// retiredEntries are the retired entries of the file's table lets.
+func retiredEntries(tg target) []retiredEntry {
+	var out []retiredEntry
+	for _, d := range nodes[*syntax.LetDecl](tg) {
+		t, isTable := d.Type.(*syntax.TableType)
+		lit, isLit := d.Value.(*syntax.BraceLit)
+		if !isTable || !isLit {
+			continue
+		}
+		for _, it := range lit.Items {
+			if e, ok := it.(*syntax.EntryItem); ok && isRetired(e.Mods) {
+				out = append(out, retiredEntry{table: d.Name.Name, elem: text(tg, t.Name), key: e.Key.Name})
+			}
 		}
 	}
 	return out
 }
 
+// refToRetired writes, in a live entry, a retired key of a table where a ref to that same table is given (TYPES.md §10.3); a ref to another collection holds no such key.
 func refToRetired(tg target) []progen.Site {
 	var out []progen.Site
-	for _, key := range retiredKeys(tg) {
+	targets := refTargets(tg)
+	for _, r := range retiredEntries(tg) {
 		for _, it := range nodes[*syntax.EntryItem](tg) {
-			if it.Mods != nil && it.Mods.Retired.Valid() {
+			if isRetired(it.Mods) {
 				continue
 			}
 			syntax.Inspect(it.Value, func(n syntax.Node) bool {
-				if id, ok := n.(*syntax.IdentExpr); ok && id.Name != key && isRefIdent(tg, id) {
+				if id, ok := n.(*syntax.IdentExpr); ok && id.Name != r.key && refsInto(tg, targets[id], r) {
 					s, e := span(tg, id)
-					out = append(out, site(replace(s, e, key)))
+					out = append(out, site(replace(s, e, r.key)))
 				}
 				return true
 			})
@@ -79,13 +57,76 @@ func refToRetired(tg target) []progen.Site {
 	return out
 }
 
-func isRefIdent(tg target, id *syntax.IdentExpr) bool {
-	for _, r := range refIdents(tg) {
-		if r == id {
-			return true
+// refTargets are the ref types of the field each bare identifier of tg's let literals is given
+// to, every declaration of that field name in tg's package together; none for a field with no ref.
+func refTargets(tg target) map[*syntax.IdentExpr][]*syntax.RefType {
+	byField := map[string][]*syntax.RefType{}
+	for _, p := range peers(tg) {
+		for _, f := range nodes[*syntax.FieldDecl](p) {
+			syntax.Inspect(f.Type, func(n syntax.Node) bool {
+				if r, ok := n.(*syntax.RefType); ok && r.Name != nil {
+					byField[f.Name.Name] = append(byField[f.Name.Name], r)
+				}
+				return true
+			})
 		}
 	}
-	return false
+	out := map[*syntax.IdentExpr][]*syntax.RefType{}
+	for _, b := range valueLiterals(tg) {
+		for _, it := range b.Items {
+			if f, ok := it.(*syntax.FieldItem); ok && len(byField[f.Name.Name]) > 0 {
+				addIdents(out, f.Value, byField[f.Name.Name])
+			}
+		}
+	}
+	return out
+}
+
+// addIdents maps every identifier under v to refs.
+func addIdents(into map[*syntax.IdentExpr][]*syntax.RefType, v syntax.Node, refs []*syntax.RefType) {
+	syntax.Inspect(v, func(n syntax.Node) bool {
+		if id, ok := n.(*syntax.IdentExpr); ok {
+			into[id] = refs
+		}
+		return true
+	})
+}
+
+// refsInto tells refs, a field's ref types, all naming r's table, by the let or by its element record when onlyCollection (TYPES.md §10.2), never as a `past ref` (§8.4).
+func refsInto(tg target, refs []*syntax.RefType, r retiredEntry) bool {
+	if len(refs) == 0 {
+		return false
+	}
+	for _, ref := range refs {
+		name := ref.Name.Parts[len(ref.Name.Parts)-1].Name
+		if ref.Past.Valid() || len(ref.Name.Parts) > 1 || name != r.table && (name != r.elem || !onlyCollection(tg, r)) {
+			return false
+		}
+	}
+	return true
+}
+
+// onlyCollection tells r's table the one top-level let of tg's package holding r's element, with no field holding one (TYPES.md §10.2's levels).
+func onlyCollection(tg target, r retiredEntry) bool {
+	var lets []string
+	for _, p := range peers(tg) {
+		for _, d := range nodes[*syntax.LetDecl](p) {
+			if d.Type != nil && holdsCollectionOf(text(p, d.Type), r.elem) {
+				lets = append(lets, d.Name.Name)
+			}
+		}
+		for _, f := range nodes[*syntax.FieldDecl](p) {
+			if holdsCollectionOf(text(p, f.Type), r.elem) {
+				return false
+			}
+		}
+	}
+	return len(lets) == 1 && lets[0] == r.table
+}
+
+// holdsCollectionOf tells a type's text holding a table or a list of elem.
+func holdsCollectionOf(typ, elem string) bool {
+	return strings.Contains(typ, "table "+elem) || strings.Contains(typ, "["+elem)
 }
 
 func refToConst(tg target) []progen.Site {

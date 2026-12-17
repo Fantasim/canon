@@ -449,11 +449,14 @@ func boundNames(tg target) map[string]bool {
 	return out
 }
 
-// unknownName misspells a bound name in a body, never beside a context-dependent operand (TYPES.md §5.1) nor as a key (§4.1, §1).
+// unknownName misspells a bound name in a body, never beside a context-dependent operand (TYPES.md §5.1), as a key (§4.1, §1) nor as a match subject an arm reads again (§6.6).
 func unknownName(tg target) []progen.Site {
 	bound := boundNames(tg)
 	skip := contextOperands(tg, bound)
 	for id := range keyOperands(tg) { //canon:unordered builds a set
+		skip[id] = true
+	}
+	for id := range rereadSubjects(tg) { //canon:unordered builds a set
 		skip[id] = true
 	}
 	var out []progen.Site
@@ -467,6 +470,61 @@ func unknownName(tg target) []progen.Site {
 		})
 	}
 	return out
+}
+
+// rereadSubjects are the names match subjects start with that an arm reads again: misspelt, the subject narrows nothing (TYPES.md §6.6 has no row for a match), so the arm's read is a finding of its own.
+func rereadSubjects(tg target) map[*syntax.IdentExpr]bool {
+	out := map[*syntax.IdentExpr]bool{}
+	for _, a := range matches(tg) {
+		root := subjectRoot(a.match)
+		if root != nil && slices.ContainsFunc(a.arms, func(arm syntax.Node) bool { return armReads(arm, root.Name) }) {
+			out[root] = true
+		}
+	}
+	return out
+}
+
+// subjectRoot is the name a match's subject starts with, through fields, optional steps and
+// parentheses; nil for any other subject.
+func subjectRoot(m syntax.Node) *syntax.IdentExpr {
+	var e syntax.Expr
+	switch x := m.(type) {
+	case *syntax.MatchExpr:
+		e = x.Scrutinee
+	case *syntax.MatchStmt:
+		e = x.Scrutinee
+	}
+	for {
+		switch x := e.(type) {
+		case *syntax.IdentExpr:
+			return x
+		case *syntax.SelectorExpr:
+			e = x.X
+		case *syntax.ParenExpr:
+			e = x.X
+		default:
+			return nil
+		}
+	}
+}
+
+// armReads tells a match arm whose body, its patterns left out, reads name.
+func armReads(arm syntax.Node, name string) bool {
+	switch a := arm.(type) {
+	case *syntax.MatchArm:
+		return a.Body != nil && readsName(a.Body, name)
+	case *syntax.StmtArm:
+		return a.Block != nil && readsName(a.Block, name) || a.X != nil && readsName(a.X, name)
+	}
+	return false
+}
+
+// readsName tells n holding the identifier name.
+func readsName(n syntax.Node, name string) bool {
+	return holds(n, func(c syntax.Node) bool {
+		id, ok := c.(*syntax.IdentExpr)
+		return ok && id.Name == name
+	})
 }
 
 // checkedPairs are the comparison and arithmetic operators, whose operands TYPES.md §5.1 types as a pair.

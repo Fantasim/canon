@@ -1,10 +1,12 @@
 package progen_test
 
 import (
+	"os"
 	"regexp"
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/fantasim/canonlang/internal/diag"
 	"github.com/fantasim/canonlang/internal/syntax"
@@ -151,8 +153,22 @@ func unknownMember(tg target) []progen.Site {
 	})
 }
 
-// variadic are the built-ins that take any number of arguments (STDLIB.md §2.2).
-var variadic = map[string]bool{"min": true, "max": true}
+// reVariadic is a row of STDLIB.md's signature tables whose function takes any number of
+// arguments from two, its name captured: `min<T: NumD>(a: T, b: T, …: T)`, `bitAnd(a: Int, b: Int, …: Int)`.
+var reVariadic = regexp.MustCompile("(?m)^\\| `([a-z][A-Za-z0-9]*)(?:<[^>]*>)?\\([^)`]*…:")
+
+// variadic are the built-ins STDLIB.md §2.2 and §2.5 let take any number of arguments, read from the document; false when it cannot be read.
+var variadic = sync.OnceValues(func() (map[string]bool, bool) {
+	doc, err := os.ReadFile(specStdlib)
+	if err != nil {
+		return nil, false
+	}
+	out := map[string]bool{}
+	for _, m := range reVariadic.FindAllSubmatch(doc, -1) {
+		out[string(m[1])] = true
+	}
+	return out, len(out) > 0
+})
 
 // typeFunctions names the peers' type functions: TYPES.md §4.3, decision 306.
 func typeFunctions(tg target) map[string]bool {
@@ -167,11 +183,16 @@ func typeFunctions(tg target) map[string]bool {
 	return out
 }
 
+// extraArgument adds a positional argument to a call (TYPES.md §12.2), never to a variadic built-in nor a type function; none when STDLIB.md cannot be read.
 func extraArgument(tg target) []progen.Site {
 	typeFns := typeFunctions(tg)
+	many, known := variadic()
+	if !known {
+		return nil
+	}
 	return sitesOf(tg, func(c *syntax.CallExpr) bool {
 		fn, isName := c.Fun.(*syntax.IdentExpr)
-		return isSource(tg) && len(c.Args) > 0 && c.Args[len(c.Args)-1].Name == nil && !(isName && (variadic[fn.Name] || typeFns[fn.Name]))
+		return isSource(tg) && len(c.Args) > 0 && c.Args[len(c.Args)-1].Name == nil && !(isName && (many[fn.Name] || typeFns[fn.Name]))
 	},
 		func(c *syntax.CallExpr) progen.Site {
 			s, _ := span(tg, c)

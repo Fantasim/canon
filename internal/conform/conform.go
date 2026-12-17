@@ -105,10 +105,10 @@ func isCode(t ir.Target) bool {
 	return t == ir.TargetGo || t == ir.TargetCpp || t == ir.TargetTS
 }
 
-// writesCode reports an emit of p that translates export fns: a go, cpp or ts emit, a cpp emit in defines mode excepted (DECISIONS 569 (D-CPPDEFINESONLY)).
+// writesCode reports an emit of p that translates export fns: a go, cpp or ts emit, a cpp emit in defines mode or in a mode check refused excepted (DECISIONS 569 (D-CPPDEFINESONLY), 700; ir.JudgesFns).
 func writesCode(p *ir.Package) bool {
 	for _, e := range p.Emits {
-		if isCode(e.Target) && e.Mode != ir.ModeDefines {
+		if isCode(e.Target) && ir.JudgesFns(e) {
 			return true
 		}
 	}
