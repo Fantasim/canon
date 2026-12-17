@@ -58,6 +58,8 @@ readonly DATAGEN_SKIP=()
 
 self=$(readlink -f "$0")
 repo=$(dirname "$(dirname "$self")")
+# shellcheck source=tools/realdata-common.sh
+source "$repo/tools/realdata-common.sh"
 
 sovereign=${SOVEREIGN:-$repo/../..}
 if ! sovereign=$(cd "$sovereign" 2> /dev/null && pwd); then
@@ -133,10 +135,7 @@ fail() {
 
 # apply <diff> <resource-dir>: a diff that does not apply ends the run with exit 2.
 apply() {
-  if ! patch -p1 --forward --batch -d "$2" -i "$1" > /dev/null 2>&1; then
-    echo "realdata-binary: $(basename "$1") does not apply to $2" >&2
-    exit 2
-  fi
+  rd_apply_patch "$1" "$2" "realdata-binary: $(basename "$1") does not apply to $2"
 }
 
 # build <project dir> <log>: `canon build` under the memory cap; prints wall, CPU and peak memory.
@@ -168,15 +167,7 @@ echo "realdata-binary: Sovereign $sovereign, scratch tree in $work"
 }
 
 phase "copying the project"
-mkdir -p "$work/plain/services"
-rsync -a --exclude=/.git --exclude=/Model --exclude=/World --exclude=/UI --exclude=/Effects \
-  --exclude=/Audio "$sovereign/Resource/" "$work/plain/Resource/"
-rsync -a --exclude=/.git --exclude=/build --exclude=/External "$sovereign/Source/" "$work/plain/Source/"
-for svc in "${SERVICES[@]}"; do
-  mkdir -p "$work/plain/services/$svc"
-  cp "$sovereign/services/$svc/go.mod" "$work/plain/services/$svc/"
-  if [ -f "$sovereign/services/$svc/go.sum" ]; then cp "$sovereign/services/$svc/go.sum" "$work/plain/services/$svc/"; fi
-done
+rd_copy_project "$sovereign" "$work/plain"
 if [ -n "$rd_patch" ]; then apply "$rd_patch" "$work/plain/Resource"; fi
 cp -a "$work/plain" "$work/bin"
 apply "$bin_patch" "$work/bin/Resource"

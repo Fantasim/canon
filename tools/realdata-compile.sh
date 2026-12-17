@@ -41,6 +41,8 @@ readonly FAIL_LINES=30 # lines of a failing unit's output shown
 self=$(readlink -f "$0")
 repo=$(dirname "$(dirname "$self")")
 ts_modules="$repo/tools/tsc/node_modules"
+# shellcheck source=tools/realdata-common.sh
+source "$repo/tools/realdata-common.sh"
 
 # measure <kind> <unit> <command...>: runs the command under the memory cap and the runaway
 # timeout, appends "kind unit peak-RSS-KB seconds exit log" to $RD_RESULTS, returns its exit code.
@@ -62,12 +64,7 @@ measure() {
 # apply_patch <diff> <resource-dir>: applies the unified diff to the scratch Resource copy
 # (ADR-0023 §12 RD-PATCH); a diff that does not apply ends the run with exit 2.
 apply_patch() {
-  local diff
-  diff=$(readlink -f "$1")
-  if ! patch -p1 --forward --batch -d "$2" -i "$diff" > /dev/null 2>&1; then
-    echo "realdata-compile: RD_PATCH does not apply" >&2
-    exit 2
-  fi
+  rd_apply_patch "$1" "$2" "realdata-compile: RD_PATCH does not apply"
 }
 
 # Worker modes, re-entered through xargs and go -toolexec.
@@ -168,15 +165,7 @@ echo "realdata-compile: Sovereign $sovereign, $jobs jobs, scratch tree in $work"
 (cd "$repo" && GOTOOLCHAIN=local go build -o "$work/canon" ./cmd/canon) || die "building canon"
 
 phase "copying the project"
-rsync -a --exclude=/.git --exclude=/Model --exclude=/World --exclude=/UI --exclude=/Effects \
-  --exclude=/Audio "$sovereign/Resource/" "$proj/Resource/" || die "copying Resource"
-rsync -a --exclude=/.git --exclude=/build --exclude=/External "$sovereign/Source/" "$proj/Source/" ||
-  die "copying Source"
-for svc in "${SERVICES[@]}"; do
-  mkdir -p "$proj/services/$svc"
-  cp "$sovereign/services/$svc/go.mod" "$proj/services/$svc/"
-  if [ -f "$sovereign/services/$svc/go.sum" ]; then cp "$sovereign/services/$svc/go.sum" "$proj/services/$svc/"; fi
-done
+rd_copy_project "$sovereign" "$proj" || die "copying the project"
 
 if [ -n "${RD_PATCH:-}" ]; then
   phase "applying RD_PATCH"
