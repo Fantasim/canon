@@ -616,7 +616,7 @@ stats: [StatBonus](..=6) = [] @json(pairs: ["dwDestParam{i}", "nAdjParamVal{i}"]
 ### 6.2 Format detection (LOD-08)
 
 From the extension of the file name, compared ASCII case-insensitively: `.json` → json, `.csv` →
-csv, `.txt` → text. Any other extension (including `.h`, `.hpp`, which only `load.defines` reads) is `E7007` unless `format:` is given; `.cbin`, a binary data file (§8.6), is `E7007` `binaryData` whatever the options, named or matched by a glob or `load.dir`: it is an output of `canon build`, never a source. `load.csv` and `load.text` fix their format; `format:` on
+csv, `.txt` → text. Any other extension (including `.h`, `.hpp`, which only `load.defines` reads) is `E7007` unless `format:` is given; `.cbin`, a binary data file (§8.6), is `E7007` `binaryData` whatever the options, named or matched by a glob or `load.dir`: a literal path or pattern that ends in `.cbin`, in any letter case, is refused where it is written, evaluated or not and whether the file exists or not, and nothing else is reported of that `load` (DECISIONS 698): it is an output of `canon build`, never a source. `load.csv` and `load.text` fix their format; `format:` on
 them is `E7006`.
 
 ### 6.3 The `at:` path (LOD-03)

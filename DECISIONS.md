@@ -8377,3 +8377,14 @@ round 2", "PS1 review", "PS2 round 2"):
 697. **`Rename` of an entry works on a root with no value (API.md E19).**
      It is written from source as `Remove` and `Move` are, the entry's file keeping its name (L7), so the Undo of a
      `Rename` applied with `AllowErrors` that leaves its root with no value is accepted (E22). owed 34.
+
+698. **A `load` whose literal path ends in `.cbin` is refused by `check` itself (WIRE.md §6.2).**
+     `E7007` `binaryData` is reported at the `load`, in every form (`load`, `load.csv`, `load.text`, `load.dir`, with
+     or without `format:`), evaluated or not, whether or not the file exists, and alone for that `load`. A `.cbin`
+     matched by a pattern that does not end so stays the loader's. owed 43.
+
+699. **A source-wire `Duration` fails in one order in every target: a number, its range, whole milliseconds
+     (CODEGEN.md §5.13).** A value both out of range and not whole is out of range. Limit of v0.5: a C++ `types`
+     decoder judges a fraction on the double the JSON parser made of it, so a token whose double is a whole number of
+     milliseconds in range is read where Go and TypeScript's `parse<T>` refuse it (`1e-400`); `canon check` refuses
+     such a source (`E3203`). The exact token is v0.6. owed 116.

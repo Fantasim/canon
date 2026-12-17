@@ -2194,7 +2194,9 @@ export function decodeEventConfig(json: unknown): EventConfig;
   Go and C++ write `expected an integer from <lo> to <hi>`, or `expected an integer` where the
   range is `Int`'s; TypeScript writes `integer out of range`, `expected an integer`, `expected a
   non-negative integer` or, past a JavaScript number's exact range, `integer outside the
-  TypeScript safe range`. The shared texts include:
+  TypeScript safe range`. A source-wire `Duration` is
+  judged as a number first, then against the `Duration` range, then as a whole number of milliseconds
+  (DECISIONS 699). The shared texts include:
   - `missing`: a key that must be present (a required field, a case tag, a `$<fn>` result, a
     lookup cell, a `@json(path:)` member, a data file's `rows` and a row's `$id`) is absent, at
     its path (`$.shape.kind: missing`);
