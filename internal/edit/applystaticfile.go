@@ -21,7 +21,7 @@ import (
 var fileOps = map[sourceShape]func(*dirTable, Path) error{
 	{OpRemove, 1}: removeMember, {OpSet, 1}: setEntryDir, {OpSet, stableDepth}: setFieldDir,
 	{OpReset, stableDepth}: resetDir, {OpAddEntry, 0}: addMember, {OpMove, 1}: moveMember,
-	{OpRetire, 1}: retireDir,
+	{OpRetire, 1}: retireDir, {OpRename, 1}: renameMemberSource,
 }
 
 // fileSource plans x's operation on its root, a table of type tt with no value a single-file JSON

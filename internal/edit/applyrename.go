@@ -57,7 +57,7 @@ func (x *opCtx) renameTo(parent, old, k value.Value, kt types.Type) error {
 	renamed := childPath(x.parentPath(), keySegOf(parent, k, kt))
 	x.inverse(Operation{Kind: OpRename, Path: renamed, Key: keyLit(old)}) // it cascades as this one does
 	x.w.rekey = append(x.w.rekey, pathMove{from: x.res.Canonical, to: renamed})
-	r := &renaming{x: x, after: renamed, from: old, to: k, text: map[string][]format.Change{}, done: map[tokenPlace]bool{}, pkgs: map[string]string{}, moved: map[string]bool{}, items: map[*syntax.FieldItem]keyedName{}}
+	r := newRenaming(x, renamed, old, k)
 	if err := r.key(parent); err != nil {
 		return err
 	}
@@ -139,8 +139,15 @@ func (x *opCtx) renameRefs(parent value.Value) ([]Ref, []resolution, error) {
 	if err != nil {
 		return nil, nil, x.otherRoot(err)
 	}
+	return x.judgedRefs(l)
+}
+
+// judgedRefs are the refs of l a rename rewrites, all but the computed ones, and the keyed-list
+// elements it moves; a ref not editable refuses it (API.md E12; DECISIONS 310, 503).
+func (x *opCtx) judgedRefs(l *refList) ([]Ref, []resolution, error) {
 	why, moved := x.a.planSide().judge(l)
-	if why, err = x.sessionStuck(why, l); err != nil {
+	why, err := x.sessionStuck(why, l)
+	if err != nil {
 		return nil, nil, err
 	}
 	if stuck := why.all(); len(stuck) > 0 {
@@ -155,6 +162,11 @@ func blame(r, why Reason) Reason {
 		return r
 	}
 	return why
+}
+
+// newRenaming is the rename of the item from key from to key to, its canonical path after once renamed.
+func newRenaming(x *opCtx, after string, from, to value.Value) *renaming {
+	return &renaming{x: x, after: after, from: from, to: to, text: map[string][]format.Change{}, done: map[tokenPlace]bool{}, pkgs: map[string]string{}, moved: map[string]bool{}, items: map[*syntax.FieldItem]keyedName{}}
 }
 
 // renaming is one rename's token replacements, by .canon file, and its JSON edits.

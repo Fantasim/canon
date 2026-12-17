@@ -36,6 +36,7 @@ type sourceShape struct {
 var sourceOps = map[sourceShape]func(*srcTable, Path) error{
 	{OpRemove, 1}: removeSource, {OpMove, 1}: moveSource, {OpSet, 1}: setEntrySource, {OpRetire, 1}: retireSource,
 	{OpSet, stableDepth}: setFieldSource, {OpReset, stableDepth}: resetSource, {OpAddEntry, 0}: addSource,
+	{OpRename, 1}: renameSource,
 }
 
 // loadSources plan, from its JSON files, an operation on a root table with no value that a load

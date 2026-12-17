@@ -59,8 +59,9 @@ func stillPoisoned(t *testing.T, name string, op canon.Op, want []canon.Op) {
 	}
 }
 
-// API.md E4, E1, DECISIONS 309: on a poisoned stable table a held entry stays unremovable, a
-// missing one is ErrNoPath, and an operation the sources alone do not decide stays ErrNoValue.
+// API.md E4, E13, E1, DECISIONS 309, 697: on a poisoned stable table a held entry stays unremovable
+// and unrenamable, a missing one is ErrNoPath, and an operation the sources alone do not decide
+// stays ErrNoValue.
 func TestEditPoisonedRefused(t *testing.T) {
 	cases := []struct {
 		op   canon.Op
@@ -68,7 +69,7 @@ func TestEditPoisonedRefused(t *testing.T) {
 	}{
 		{canon.Remove("p:ms.wolf"), canon.ErrStableKey},
 		{canon.Remove("p:ms.owl"), canon.ErrNoPath},
-		{canon.Rename("p:ms.bat", canon.Key("owl")), canon.ErrNoValue},
+		{canon.Rename("p:ms.wolf", canon.Key("owl")), canon.ErrStableKey},
 		{canon.Set("p:ms", canon.Source(`{ wolf { hp: 1 } }`)), canon.ErrNoValue},
 	}
 	for _, c := range cases {
