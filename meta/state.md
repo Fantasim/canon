@@ -1,7 +1,7 @@
 # State — Canon compiler
 
-Updated: 2026-12-17. **v0.5, binary data, is in its last units** ([ADR-0028](decisions/0028-v05-binary-data.md), DECISIONS 604-692):
-**102 of 104 planned units on `main`** (left: TIDY-V05, in gate b77, and CLEANUP), plus the added ones (`/var/tmp/canon-v050/status.sh e95d549b`). Latest release: **v0.4.0**
+Updated: 2026-12-17. **v0.5, binary data, is in its last units** ([ADR-0028](decisions/0028-v05-binary-data.md), DECISIONS 604-699):
+**every planned unit (104) built**, the last (TIDY-V05) closing with gate b79, plus the added ones (`/var/tmp/canon-v050/status.sh e95d549b`). Latest release: **v0.4.0**
 ([ADR-0027](decisions/0027-v04-formulas.md), tag `5992542a`, published 2026-12-01; [reply](handoff/2026-12-01-canon-reply-v040.md));
 it reads `canon: "0.2"` only. Older releases: [releases.md](releases.md). Nothing is installed or pushed without Louis's word;
 for the rest he follows the recommendations (2026-12-17): decide, log and report, do not ask.
@@ -12,8 +12,8 @@ for the rest he follows the recommendations (2026-12-17): decide, log and report
 flight, per unit: [status](handoff/2026-12-05-v050-status.md), rewritten after every landing and pause.
 **On `main`:** the encoder, decoder, verdict and fuzzers (`internal/binwire`), `emit bin`, `canon decode`, coded tables,
 `canon-fp v2`, the Go record layout and runtime, the Go, C++ and TypeScript readers, the TypeScript and C++ drivers (data mode reads only `.cbin`).
-**Resumed 2026-12-17** ([log 12-17](decisions/log-2026-12-17.md)): b74-b76 landed, b77 holds TIDY-V05 phase 2. Every reader agrees with
-`binwire` on the real data. Then CLEANUP, Louis's answer on the bench bounds, and the release (ADR §16).
+**Resumed 2026-12-17** ([log 12-17](decisions/log-2026-12-17.md)): b74-b78 landed; b79 holds the owed audit's bug fixes. Every reader agrees with
+`binwire` on the real data; the bench bounds are DECISIONS 693. Then the release (ADR §16).
 **Next for the Sovereign sessions:** the pin moved (Resource's pre-push and Scripts' `lib/canon_gate.sh` pin 0.2.0;
 Resource `23d54ac6`); the v0.3 reply's migrations remain (Go: wiki 5, monitoring 3, trello 2 sites; TS: admin 1,
 monitoring 3; Source: 70 `...FileFile` call sites; Resource: the `WindowIds.h` defines, `expect package` for its
