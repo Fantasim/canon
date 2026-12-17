@@ -107,8 +107,6 @@ const (
 	nestedType   = "Inner"
 	rootDir      = "items"
 	canonFile    = "items.canon"
-	fileDir      = "itemfile"
-	fileCanon    = "itemfile.canon"
 )
 
 // Value literal formats.
@@ -171,9 +169,8 @@ var texts embed.FS
 
 // The texts of the project: its head and the emits of each variant.
 const (
-	textProject  = "text/project.txt"
-	textSchema   = "text/schema.txt"
-	textItemFile = "text/itemfile.txt"
+	textProject = "text/project.txt"
+	textSchema  = "text/schema.txt"
 )
 
 // emitTexts are the emit lines of each variant, by their text files, in order.

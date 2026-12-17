@@ -13,10 +13,10 @@ import (
 	"github.com/fantasim/canonlang/internal/wire"
 )
 
-// analysed are the two packages of the project: the one holding the table and the one whose `@text` fn writes the JSON text.
+// analysed are the project's one package, holding the table and the `@text` fn that writes the JSON text, and all of them.
 type analysed struct {
-	items, file *ir.Package
-	all         []*ir.Package
+	items *ir.Package
+	all   []*ir.Package
 }
 
 // analyseAll is the IR of every package of the project in dir, analysed in process.
@@ -33,20 +33,17 @@ func analyseAll(t *testing.T, dir string) []*ir.Package {
 	return a.IR()
 }
 
-// analyse is the IR of the bench project in dir: its two packages and all of them.
+// analyse is the IR of the bench project in dir: its one package and all of them.
 func analyse(t *testing.T, dir string) analysed {
 	t.Helper()
 	out := analysed{all: analyseAll(t, dir)}
 	for _, pkg := range out.all {
-		switch pkg.Name {
-		case pkgName:
+		if pkg.Name == pkgName {
 			out.items = pkg
-		case fileDir:
-			out.file = pkg
 		}
 	}
-	if out.items == nil || out.file == nil {
-		t.Fatalf("the project lacks package %s or %s", pkgName, fileDir)
+	if out.items == nil {
+		t.Fatalf("the project lacks package %s", pkgName)
 	}
 	return out
 }
@@ -103,7 +100,7 @@ func binFile(t *testing.T, q *ir.Package) []byte {
 	return files[0].Content
 }
 
-// jsonFile is the `@text` file of the package of the JSON text with its list holding entries, written by the writer `canon build` uses for a `@text` result (ir.TextFiles' wire.Text).
+// jsonFile is the `@text` file of the package with its list holding entries, written by the writer `canon build` uses for a `@text` result (ir.TextFiles' wire.Text).
 func jsonFile(t *testing.T, file *ir.Package, entries []*value.Record) []byte {
 	t.Helper()
 	rec, ok := file.TextFns[0].Value.(*value.Record)

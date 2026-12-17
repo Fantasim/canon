@@ -48,4 +48,16 @@ let texts: table Text = {
 let items: table Item = {
 %[4]s}
 
+/// The rows as a file, in entry order: the JSON text is the baseline of every ratio (ADR-0028 §10.4).
+record ItemFile {
+  /// The rows.
+  items: [Item]
+}
+
+/// The rows as JSON text.
+@text("items.json")
+export fn itemsFile() -> ItemFile {
+  return { items: [i for i in items] }
+}
+
 %[5]s

@@ -376,7 +376,7 @@ const (
 )
 
 // benchValue is the bench project's value: its table and the package and record of its JSON text.
-var benchValue = realValue{pkg: pkgName, name: tableName, textPkg: fileDir, record: itemFileRecord}
+var benchValue = realValue{pkg: pkgName, name: tableName, textPkg: pkgName, record: itemFileRecord}
 
 // The harnesses' expressions by the shape of the value: Go, C++ and TypeScript; a value read whole has no row to find,
 // one row and no ids.

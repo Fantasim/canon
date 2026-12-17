@@ -160,7 +160,7 @@ func (b *bench) scaleFiles(a analysed, s int, built, builtJSON string) fileSet {
 	jsonPath := ""
 	if s <= scaleJSONMax {
 		jsonPath = filepath.Join(dir, jsonName)
-		write(b.t, dir, jsonName, jsonFile(b.t, a.file, entries))
+		write(b.t, dir, jsonName, jsonFile(b.t, a.items, entries))
 	}
 	return fileOf(b.t, binPath, jsonPath, rows1x*s, fmt.Sprintf(itemKeyFmt, rows1x*s))
 }

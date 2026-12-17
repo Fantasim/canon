@@ -168,11 +168,7 @@ func writeProject(out, variant string, n int) error {
 	if err != nil {
 		return err
 	}
-	file, err := readText(textItemFile)
-	if err != nil {
-		return err
-	}
-	for rel, text := range map[string]string{project.FileName: projectText, filepath.Join(rootDir, canonFile): src, filepath.Join(fileDir, fileCanon): file} { //canon:unordered each file alone
+	for rel, text := range map[string]string{project.FileName: projectText, filepath.Join(rootDir, canonFile): src} { //canon:unordered each file alone
 		path := filepath.Join(out, rel)
 		if err := os.MkdirAll(filepath.Dir(path), dirPerm); err != nil {
 			return fmt.Errorf("%w: %w", errWrite, err)

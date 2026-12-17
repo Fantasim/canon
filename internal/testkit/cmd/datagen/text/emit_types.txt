@@ -1,3 +1,4 @@
 emit go { out: "@types/go/items", package: "items", mode: types }
 emit cpp { out: "@types/cpp/items", namespace: "bt::items", mode: types }
 emit ts { out: "@types/ts/items.ts", mode: types }
+emit text { out: "@types/text" }

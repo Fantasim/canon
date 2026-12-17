@@ -119,7 +119,7 @@ func jsonTextOf1x(t *testing.T) int {
 	}
 	a := analyse(t, dir)
 	_, entries := scaledItems(t, a.items, 1)
-	return len(jsonFile(t, a.file, entries)) * rows1x / n
+	return len(jsonFile(t, a.items, entries)) * rows1x / n
 }
 
 // ADR-0028 §10.4 Decision 2, log 2026-12-14 04:05 (R2): 66.5% of the optional cells are none (written `none` with a default, omitted without), 8.7% of a defaulted field's cells hold its default, and the Int cells not none are 78/12/10% of one, two, three or four bytes.
@@ -273,7 +273,7 @@ func TestScaledValue(t *testing.T) {
 	if len(threeEntries) != rowsSmall*scaleCheck || len(keys) != len(threeEntries) {
 		t.Errorf("%d entries, %d keys; want %d each", len(threeEntries), len(keys), rowsSmall*scaleCheck)
 	}
-	if len(binFile(t, three)) <= len(files[0].Content) || len(jsonFile(t, a.file, threeEntries)) <= len(jsonFile(t, a.file, oneEntries)) {
+	if len(binFile(t, three)) <= len(files[0].Content) || len(jsonFile(t, a.items, threeEntries)) <= len(jsonFile(t, a.items, oneEntries)) {
 		t.Errorf("the scaled files are no larger than the 1x ones")
 	}
 }
