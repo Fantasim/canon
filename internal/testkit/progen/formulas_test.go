@@ -170,11 +170,38 @@ func constructsOf(first uint64, n int) map[string]int {
 	return got
 }
 
+// formulaSeeds are the seeds the coverage tests run: this run's, then the gate's that it is not one of.
+func formulaSeeds() []uint64 {
+	if slices.Contains(formulaGateSeeds, *flagSeed) {
+		return formulaGateSeeds
+	}
+	return append([]uint64{*flagSeed}, formulaGateSeeds...)
+}
+
+// TestFormulaSeedsDistinct: formulaSeeds lists a seed once whether -progen.seed is a gate seed (the default 1 is) or
+// not, and holds every gate seed. It fails when the run's seed is listed beside the gate's own.
+func TestFormulaSeedsDistinct(t *testing.T) {
+	saved := *flagSeed
+	defer func() { *flagSeed = saved }()
+	for _, seed := range []uint64{formulaGateSeeds[0], formulaGateSeeds[len(formulaGateSeeds)-1] + 1} {
+		*flagSeed = seed
+		got := formulaSeeds()
+		if len(slices.Compact(slices.Sorted(slices.Values(got)))) != len(got) {
+			t.Errorf("-progen.seed %d: formulaSeeds %v lists a seed twice", seed, got)
+		}
+		for _, g := range formulaGateSeeds {
+			if !slices.Contains(got, g) {
+				t.Errorf("-progen.seed %d: formulaSeeds %v lacks the gate seed %d", seed, got, g)
+			}
+		}
+	}
+}
+
 // TestFormulaCoverage is DECISIONS 261's judge on the short run of this seed and of the release
 // gate's, toolchains or not: its cases hold every row of the coverage table, the v0.4 constructs of
 // DECISIONS 546 (D-FUZZFORMULAS) included, and no row is listed twice.
 func TestFormulaCoverage(t *testing.T) {
-	for _, seed := range append([]uint64{*flagSeed}, formulaGateSeeds...) {
+	for _, seed := range formulaSeeds() {
 		first := caseSeed(suiteFormulas, 0) - *flagSeed + seed
 		if missing := missingConstructs(first, shortFormulas); len(missing) > 0 {
 			t.Errorf("seed %d: the first %d cases generate none of %v", seed, shortFormulas, missing)

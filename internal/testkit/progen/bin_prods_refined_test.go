@@ -51,9 +51,11 @@ func (g *bgen) inRange(r brange) int64 {
 }
 
 // atLow is a length or a count r admits, its least one time in two: a mutant one shorter is then refused by the
-// refinement (byteLength, elementCount), judged right after the value, before any later rule.
+// refinement (byteLength, elementCount), judged right after the value, before any later rule. A `(..=hi)` range past
+// its width has no such least value (span's is hi - width, which a shorter value also meets), so it draws as inRange.
 func (g *bgen) atLow(r brange) int64 {
-	if lo, _ := r.span(); g.r.OneIn(binHalf) {
+	lo, _ := r.span()
+	if g.r.OneIn(binHalf) && (r.form != binRefOpenLo || lo == r.floor) {
 		return lo
 	}
 	return g.inRange(r)

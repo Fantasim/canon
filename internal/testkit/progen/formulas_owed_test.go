@@ -286,11 +286,7 @@ func TestFormulasOwed(t *testing.T) {
 			t.Errorf("the coverage table has no row %s", row)
 		}
 	}
-	seeds := formulaGateSeeds
-	if !slices.Contains(seeds, *flagSeed) {
-		seeds = append([]uint64{*flagSeed}, seeds...)
-	}
-	for _, seed := range seeds {
+	for _, seed := range formulaSeeds() {
 		first := caseSeed(suiteFormulas, 0) - *flagSeed + seed
 		got := constructsOf(first, shortFormulas)
 		for _, row := range owedConstructs {
