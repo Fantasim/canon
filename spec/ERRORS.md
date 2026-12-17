@@ -1466,7 +1466,7 @@ Owner: CODEGEN.md, WIRE.md.
 | E8009 | outTemplate | name:Name, target:Name | `{name} in out of emit {target} names no {target} template of out_templates in project.canon: add one there, or write the path as a string` |
 | E8009 | outQuoted | name:Name, target:Name | `out of emit {target} holds the path "{name}", the name of a root with a {target} template: write {name} without quotes to use the template, or "./{name}" for the directory beside this file` |
 | E8009 | definesOption | option:Name | `option {option} of emit cpp is not written in defines mode, which writes only the #define header: remove it` |
-| E8009 | definesEmpty | - | `emit cpp in defines mode writes nothing: no public enum, constant or coded table of this package has @cpp(defines:)` |
+| E8009 | definesEmpty | - | `emit cpp in defines mode writes nothing: no public constant, enum with a member or coded table with an entry of this package has @cpp(defines:)` |
 | E8009 | optionTwice | option:Name, target:Name | `option {option} of emit {target} is given twice: keep one` |
 | E8009 | binFile | value:Text | `invalid out "{value}" for emit bin: out is the directory each value is written to as <value>.cbin; remove the file name` |
 | E8009 | openTable | target:Name, name:Name | `open of emit {target}: the ids of table {name} carry no code, and types mode already holds them as strings that accept any key: remove {name} from open` |

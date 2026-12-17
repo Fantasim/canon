@@ -8360,7 +8360,9 @@ round 2", "PS1 review", "PS2 round 2"):
 
 694. **A stored result that writes no byte does not give its record a size (BINARY.md §4.7).**
      A record or case type is zero-size when every non-input field and every stored result, a lookup's cells included,
-     is non-optional, not `Bool` and of a zero-size type; a lookup with no cell writes nothing. A list of one is
+     is non-optional, not `Bool` and of a zero-size type. A lookup with a ref or an integer parameter writes that
+     parameter's count (BINARY.md §4.12), so it always has a size; one whose parameters are enums and `Bool`s is judged
+     by its cells, and writes nothing when it has none. A list of one is
      `E8151` `zeroSize`. Before, any stored function counted as a size, and `emit bin` wrote a file every reader
      refuses. owed 27.
 

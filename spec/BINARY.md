@@ -164,8 +164,9 @@ a case type `case(@N,"c")` is the case's fields per §4.5, with no ordinal. `@js
 - A list whose element type is **zero-size** has no binary form (`E8151` `zeroSize`), wherever the
   encoding would write it: a field, an element, a map key or value, a dependent arm, a stored result,
   a package function's result. A record or case type is zero-size when each of its non-input fields
-  and each of its stored results is non-optional, not `Bool` and of a zero-size type, a lookup with no
-  cell counting as none (a record with no field and no stored function is one; DECISIONS 694).
+  and each of its stored results is non-optional, not `Bool` and of a zero-size type; a lookup with a ref or an integer
+  parameter writes that parameter's count (§4.12) and so always has a size, and one with no cell and
+  neither writes nothing (a record with no field and no stored function is one; DECISIONS 694).
 
 ### 4.8 Maps and dependent maps (BIN-09)
 
