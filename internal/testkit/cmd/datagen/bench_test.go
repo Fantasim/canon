@@ -34,6 +34,7 @@ type result struct {
 	id, target string
 	scale      int
 	got, bound float64
+	reported   bool
 }
 
 // fileSet are the files of one scale: the binary file and the JSON text (none past 10×), with their sizes and the key of the last row.
@@ -57,18 +58,37 @@ type bench struct {
 	results []result
 	walks   map[string]time.Duration
 	grows   map[string]int64
+
+	bounds    map[boundKey]limit
+	reportAll bool
 }
 
-// check records one result and prints it beside its bound.
-func (b *bench) check(id, target string, scale int, got, bound float64) {
+// limitOf is the rule of check id on target: the run's table, else the bound std the caller names; a value reported whole
+// (DECISIONS 693) has none but B1's, which stays bounded.
+func (b *bench) limitOf(id, target string, std float64) limit {
+	if b.reportAll && id != idB1 {
+		return limit{reported: true}
+	}
+	if l, ok := b.bounds[boundKey{id, familyOf(target)}]; ok {
+		return l
+	}
+	return limit{bound: std}
+}
+
+// check records one result and prints it beside its bound, or reported alone when it has none (DECISIONS 693).
+func (b *bench) check(id, target string, scale int, got, std float64) {
 	b.t.Helper()
-	r := result{id, target, scale, got, bound}
-	b.results = append(b.results, r)
+	l := b.limitOf(id, target, std)
+	b.results = append(b.results, result{id, target, scale, got, l.bound, l.reported})
+	if l.reported {
+		b.t.Logf(reportedFmt, id, target, scale, got)
+		return
+	}
 	verdict := verdictOK
-	if got > bound {
+	if got > l.bound {
 		verdict = verdictMiss
 	}
-	b.t.Logf(resultFmt, id, target, scale, got, bound, verdict)
+	b.t.Logf(resultFmt, id, target, scale, got, l.bound, verdict)
 }
 
 // ratio records got/base as check id; a base that is not positive or a measure that is negative (a value too small for
@@ -83,11 +103,11 @@ func (b *bench) ratio(id, target string, scale int, got, base, bound float64) {
 	b.check(id, target, scale, got/base, bound)
 }
 
-// failures are the checks over their bounds.
+// failures are the checks over their bounds; a reported one has none.
 func (b *bench) failures() []result {
 	var out []result
 	for _, r := range b.results {
-		if r.got > r.bound {
+		if !r.reported && r.got > r.bound {
 			out = append(out, r)
 		}
 	}
@@ -179,7 +199,7 @@ func TestBenchBinary(t *testing.T) {
 		t.Skip("guarded by -datagen.scales: run with `make bench-binary`")
 	}
 	t.Log(benchkit.Machine())
-	b := &bench{t: t, scales: scales, dir: t.TempDir(), walks: map[string]time.Duration{}, grows: map[string]int64{}}
+	b := &bench{t: t, scales: scales, bounds: generatedBounds, dir: t.TempDir(), walks: map[string]time.Duration{}, grows: map[string]int64{}}
 	b.canon = benchkit.BuildCanon(context.Background(), t)
 	dir := b.buildFull()
 	src := b.stageIR(dir)

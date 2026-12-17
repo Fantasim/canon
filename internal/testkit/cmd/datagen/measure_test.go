@@ -232,17 +232,19 @@ const (
 
 // The output of the bench, the places of its files and the scales that have a JSON text.
 const (
-	verdictOK    = "ok"
-	verdictMiss  = "MISS"
-	resultFmt    = "%-3s %-8s %4dx  %12.5g  (bound %.4g)  %s"
-	buildFmt     = "canon build, %s: CPU %v, peak RSS %d bytes"
-	fullDir      = "full"
-	builtBin     = "data/bin/items/items.cbin"
-	builtJSON    = "types/text/items.json"
-	scaleDirFmt  = "scale%d"
-	binName      = "items.cbin"
-	jsonName     = "items.json"
-	scaleJSONMax = 10
+	verdictOK        = "ok"
+	verdictMiss      = "MISS"
+	resultFmt        = "%-3s %-8s %4dx  %12.5g  (bound %.4g)  %s"
+	reportedFmt      = "%-3s %-8s %4dx  %12.5g  (reported, no bound)"
+	reportedValueFmt = "%s/%s: every ratio but B1 is reported with no bound: %s"
+	buildFmt         = "canon build, %s: CPU %v, peak RSS %d bytes"
+	fullDir          = "full"
+	builtBin         = "data/bin/items/items.cbin"
+	builtJSON        = "types/text/items.json"
+	scaleDirFmt      = "scale%d"
+	binName          = "items.cbin"
+	jsonName         = "items.json"
+	scaleJSONMax     = 10
 )
 
 // The ids and targets of the checks, the lines of the report, the real mode's separators and the builds' repeats.
@@ -403,7 +405,7 @@ const (
 const (
 	keyIDs        = "ids"
 	keptBinFmt    = "%s %dx: the reader keeps %.1f bytes per row, of which %.1f the key order and %.1f the ids"
-	unmeasuredFmt = "%s %s %dx: unmeasured (measure %v, base %v): a miss"
+	unmeasuredFmt = "%s %s %dx: unmeasured (measure %v, base %v)"
 )
 
 // standInKeyed are the stand-in's values by `<package>/<value>`, and whether each has rows to look up by key.

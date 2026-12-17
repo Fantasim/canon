@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -29,8 +30,12 @@ const (
 	boundB5TS          = 0.6
 	boundB6Rows        = 1.05
 	boundB6Cpp         = 0.75
-	boundB6Go          = 0.5
-	boundB6TS          = 0.5
+	boundB6Go          = 0.75
+	boundB6TS          = 1.15
+	boundRealB2TS      = 0.15
+	boundRealB4Cpp     = 0.15
+	boundRealB6Go      = 1.25
+	boundRealB6Cpp     = 1.10
 	boundB7            = 12
 	capB7              = 3 << 30
 	boundB8CPU         = 1.25
@@ -278,13 +283,14 @@ func TestScaledValue(t *testing.T) {
 	}
 }
 
-// ADR-0028 §10.4 Decision 5 (adjudication B3, final): the bounds are the ones the ADR fixes, and the scales those of `make bench-binary`.
+// ADR-0028 §10.4 Decision 5 (adjudication B3, final) and DECISIONS 693: the bounds are the ones the ADR fixes as 693 amends them, the real run's and the generated run's tables are pinned, and the scales are those of `make bench-binary`.
 func TestBoundsAreTheADRs(t *testing.T) {
 	want := map[string][2]float64{
 		"B1": {boundB1, 0.10}, "B2": {boundB2, 0.10}, "B2 JSON.parse + decode": {boundB2JSON, 0.5},
 		"B3 C++ and Go": {boundB3Native, 0.02}, "B3 TypeScript, 1x (ns)": {float64(boundB3TS), float64(5 * time.Millisecond)}, "B3 TypeScript, 100x": {boundB3TSScale, 1.5},
 		"B4": {boundB4, 0.05}, "B5 C++ and Go": {boundB5Native, 0.25}, "B5 TypeScript": {boundB5TS, 0.6},
-		"B6 rows": {boundB6Rows, 1.05}, "B6 C++": {boundB6Cpp, 0.75}, "B6 Go": {boundB6Go, 0.5}, "B6 TypeScript": {boundB6TS, 0.5},
+		"B6 rows": {boundB6Rows, 1.05}, "B6 C++": {boundB6Cpp, 0.75}, "B6 Go (b)": {boundB6Go, 0.75}, "B6 TypeScript": {boundB6TS, 1.15},
+		"real B2 TypeScript": {boundRealB2TS, 0.15}, "real B4 C++": {boundRealB4Cpp, 0.15}, "real B6 (a) Go": {boundRealB6Go, 1.25}, "real B6 (a) C++": {boundRealB6Cpp, 1.10},
 		"B7": {boundB7, 12}, "B7 cap": {capB7, 3 << 30},
 		"B8 CPU": {boundB8CPU, 1.25}, "B8 RSS": {boundB8RSS, 1.10}, "B8 emit": {boundB8Emit, 1.5},
 	}
@@ -292,6 +298,17 @@ func TestBoundsAreTheADRs(t *testing.T) {
 		if b[0] != b[1] {
 			t.Errorf("%s: the bound is %v, the ADR says %v", name, b[0], b[1])
 		}
+	}
+	wantGenerated := map[boundKey]limit{{idB6V040, familyGo}: {bound: 0.75}, {idB6, familyTS}: {bound: 1.15}}
+	wantReal := map[boundKey]limit{
+		{idB2, familyTS}: {bound: 0.15}, {idB2 + jsonSuffix, familyTS}: {reported: true}, {idB4, familyCpp}: {bound: 0.15},
+		{idB6Rows, familyGo}: {bound: 1.25}, {idB6Rows, familyCpp}: {bound: 1.10}, {idB6, familyTS}: {bound: 1.15},
+	}
+	if !maps.Equal(generatedBounds, wantGenerated) || !maps.Equal(realBounds, wantReal) {
+		t.Errorf("DECISIONS 693: the generated bounds are %v and the real ones %v, want %v and %v", generatedBounds, realBounds, wantGenerated, wantReal)
+	}
+	if _, ok := reportedValues["text.client/textClientTable"]; !ok || len(reportedValues) != 1 {
+		t.Errorf("DECISIONS 693: the reported values are %v, want text.client/textClientTable alone", reportedValues)
 	}
 	profile := map[string][2]int{
 		"rows": {rows1x, 7696}, "fields": {fieldCount, 90}, "optional": {optionalCount, 81}, "none": {nonePermille, adrNonePermille},

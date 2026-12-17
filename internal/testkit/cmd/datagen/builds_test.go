@@ -153,7 +153,11 @@ func realBinary(t *testing.T, dir, values string, gate bool) map[string][]result
 			t.Fatalf("package %s has no emit bin", v.pkg)
 		}
 		files := map[int]fileSet{1: fileOf(t, filepath.Join(dir, filepath.FromSlash(bin.Dir), v.name+types.BinaryDataExt), filepath.Join(dir, filepath.FromSlash(v.json)), sub.shape.rows, sub.shape.key)}
-		b := &bench{t: t, scales: []int{1}, files: files, real: true, sub: sub, walks: map[string]time.Duration{}, grows: map[string]int64{}}
+		reason, reported := reportedValues[v.pkg+pathSep+v.name]
+		if reported {
+			t.Logf(reportedValueFmt, v.pkg, v.name, reason)
+		}
+		b := &bench{t: t, scales: []int{1}, files: files, real: true, bounds: realBounds, reportAll: reported, sub: sub, walks: map[string]time.Duration{}, grows: map[string]int64{}}
 		b.rd = sub.buildReaders(t, filepath.Join(t.TempDir(), workDirName), src)
 		b.sizes()
 		for _, tg := range targetsOf(b.rd, v.name) {
