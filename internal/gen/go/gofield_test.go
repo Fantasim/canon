@@ -94,6 +94,7 @@ type goFieldMode struct {
 	stored, baked       bool
 }
 
+// goFieldModes are the fixture's packages, one per mode, each with the statements that read its two holders.
 var goFieldModes = []goFieldMode{
 	{"bk", "\ths := bk.GetHs()\n\th1, h2 := hs.At(0), hs.At(1)\n", "", true, true},
 	{"dt", "\ths := must(dt.LoadHs(os.Args[1]))\n\th1, h2 := hs.At(0), hs.At(1)\n", "", true, false},

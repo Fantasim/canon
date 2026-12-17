@@ -51,7 +51,7 @@ conformance tests, and the test files themselves. Names, files and the pure-func
 | refinements | ranges on numbers and durations; sized integers; `Float32`; a list parameter's element count; the same on a returned record's fields | `E9007` (`where`, regex, `String` length) |
 
 `E9006` names its way out for each kind (ERRORS.md). A structured parameter of another package is
-read through its public getters. A parameter `E9006` refuses is the function's finding: its uses in the body report nothing more (TYPES.md §1).
+read through its public getters, as is the rest of a path of `self` that enters another package's record. A parameter `E9006` refuses is the function's finding: its uses in the body report nothing more (TYPES.md §1).
 
 A translated method, and a translated function with a structured parameter, must be called by at
 least one `test` of its package: the calls give the conformance test its receivers and structured
