@@ -152,6 +152,7 @@ var durCases = []durCase{
 	{name: "ms_over_half", key: "millis", raw: "9223372036855.5", err: durRange},
 	{name: "ms_max_tenth_thousandth", key: "millis", raw: "9223372036854.0001", err: durRange, limit: true},
 	{name: "d_last_over_half", key: "days", raw: "106751.99116730063", err: durRange},
+	{name: "ms_over_long", key: "millis", raw: "100000000000000000000.0000000000000000000000000000000000000000000000000000000000000000000001", err: durRange},
 	{name: "list_int", key: "waits[0]", raw: "2", ms: 2000},
 	{name: "list_over", key: "waits[0]", raw: "9223372037", err: durRange},
 	{name: "list_not_whole", key: "waits[0]", raw: "0.0005", err: durWhole},
