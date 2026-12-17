@@ -33,7 +33,7 @@ const (
 		"emit ts { out: \"@features/a/a.ts\", mode: types }\n"
 )
 
-// enumIndexText is a types-mode package with two enums of enumIndexMembers members, `m<i>` and `c<i>` coded i+1, and a record decoding a map keyed by the first and a list of the second.
+// enumIndexText is a types-mode package with two enums of enumIndexMembers members, `m<i>` and `c<i>` coded i+1, the small coded enum Odd with a zero code and prototype-named members, and a record decoding a map keyed by the first and a list of each of the others.
 func enumIndexText() []byte {
 	var b strings.Builder
 	b.WriteString(enumIndexHead)

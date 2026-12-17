@@ -4,7 +4,8 @@ import { decodeLookups } from "./features/a/a.js";
 
 // CODEGEN.md §8.1, DECISIONS 631: an enum member, or a member by its code, is found in constant time. The package
 // (enumindex_test.go) has `enum Big { m0, …, m39999 }`, `enum Coded @codes(UInt16) @json(codes) { c0 = 1, …,
-// c39999 = 40000 }` and `record Lookups { counts: {Big: Int} = {}, coded: [Coded] = [] }`. A search of the members
+// c39999 = 40000 }`, the small coded `enum Odd`, and `record Lookups`, whose fields are counts: {Big: Int}, coded:
+// [Coded] and odd: [Odd]. A search of the members
 // list costs about 800 M comparisons per decode here, some 30 s; a lookup in constant time, milliseconds.
 const n = 40000;
 const boundMs = 2000;

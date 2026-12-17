@@ -1,4 +1,4 @@
-/// The binary data bench's package (ADR-0028 §10.4): one table shaped like Resource's largest.
+/// The binary data bench's package (ADR-0028 §10.4): one table shaped like Resource's largest, and its rows as a JSON text.
 package items
 
 /// The discriminants of the dependent fields.
