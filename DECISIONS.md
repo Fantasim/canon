@@ -8393,3 +8393,10 @@ round 2", "PS1 review", "PS2 round 2"):
      decoder judges a fraction on the double the JSON parser made of it, so a token whose double is a whole number of
      milliseconds in range is read where Go and TypeScript's `parse<T>` refuse it (`1e-400`); `canon check` refuses
      such a source (`E3203`). The exact token is v0.6. owed 116.
+
+700. **A refused mode judges a translated function only as every valid mode of its target would (CODEGEN.md §3.5; extends 429).**
+     Under an emit mode `check` refused (`E8009`), a finding about a translated function (the portable subset, its
+     signature, its tests and its caps) is reported for that emit only when every valid mode of the target would report
+     it. `defines` translates nothing, so a refused `cpp` mode judges none; `go` and `ts` translate in every mode, so
+     theirs still do. Another emit of the package keeps its own findings, and an unbuilt mode (`E8019`) is out of this
+     rule. Reason: a misspelled `mode: defines` gave a second, misleading error on a function C++ never gets.
