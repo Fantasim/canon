@@ -38,9 +38,12 @@ func TestNeverFixtureShape(t *testing.T) {
 	}
 	p := pkgs[i]
 	j := slices.IndexFunc(p.Values, func(v *ir.Value) bool { return v.Name == bindiff.NeverOrderValue })
+	if j < 0 {
+		t.Fatalf("no value %s", bindiff.NeverOrderValue)
+	}
 	rec, ok := p.Values[j].Type.Named.(*ir.Record)
-	if j < 0 || !ok {
-		t.Fatalf("no record value %s", bindiff.NeverOrderValue)
+	if !ok {
+		t.Fatalf("value %s is no record", bindiff.NeverOrderValue)
 	}
 	if never := binwire.PlanOf(rec.Fields, rec.Methods).Never(); !slices.Equal(never, []int{1, 5}) {
 		t.Errorf("m's Never? presence bits are %v, want 1 and 5", never)

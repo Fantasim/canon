@@ -20,7 +20,6 @@ const (
 	includeJSONFwd      = "#include <nlohmann/json_fwd.hpp>"
 	includeRuntime      = "#include \"" + runtimeFile + "\""
 	includeRuntimeJSON  = "#include \"" + runtimeJSONFile + "\""
-	binPairWidth        = 2
 )
 
 // Layout of the text.
@@ -52,6 +51,7 @@ const (
 	depthTwo             = 2
 	depthThree           = 3
 	minParens            = 2
+	binPairWidth         = 2
 	visiting             = 1
 	visited              = 2
 	decimalBase          = 10
