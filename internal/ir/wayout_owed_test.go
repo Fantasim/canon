@@ -55,7 +55,7 @@ func adviceOf(t *testing.T, path, variant, findings string) {
 	variants := diag.E8005.Def().Variants
 	i := slices.IndexFunc(variants, func(v diag.Variant) bool { return v.Name == variant })
 	if i < 0 {
-		t.Fatalf("E8005 has no variant %s", variant)
+		t.Fatalf("%s: no variant %s", path, variant)
 	}
 	template := variants[i].Template
 	if way := template[strings.LastIndex(template, "}")+1:]; !strings.Contains(findings, way) {
