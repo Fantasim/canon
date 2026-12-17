@@ -105,7 +105,7 @@ in [§12](#12-diagnostics).
   default namespace, which nothing writes, is not judged; a `defines` emit of a package that would
   write no `#define` (no public enum, constant or `let` of the package has `@cpp(defines:)`, a `let`'s being a coded
   table's, else `E8012`; an enum counts with at least one member and a coded table with at least one entry, DECISIONS 619, 695) is `E8009` `definesEmpty`, at the target word, once
-  per package; a `values` name in a `defines` emit is still recorded in the name index, unjudged
+  per package (by `check`, and by `ir` when only coded tables with no entry carry the annotation); a `values` name in a `defines` emit is still recorded in the name index, unjudged
   (DECISIONS 275, 569).
   `out` is required for every target (`E8009` `missing` without it).
   Every segment of the project-relative path an `out` resolves to (its root's path included; for

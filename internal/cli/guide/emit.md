@@ -137,7 +137,7 @@ In `data` mode a value change rebuilds only the data file. `@reload` on a `let` 
 `defines` mode (C++ only) is for a package whose only C++ consumer is legacy code that includes
 its `#define`s (`@cpp(defines:)`, `## C++ names and #defines`): it writes that header and no type,
 value, runtime header or conformance file. Only `out` and `mode` apply: `namespace` or `values`
-is `E8009` `definesOption`, and a package with no public enum, public `const` or coded table that
+is `E8009` `definesOption`, and a package with no public `const`, enum with a member or coded table with an entry that
 has `@cpp(defines:)` is `E8009` `definesEmpty`. A cpp emit that
 uses one of its types is `E8004` `definesOnly` (give it a `baked`, `data` or `types` cpp emit).
 Every other rule about generated C++ reads the package as having no cpp emit, and no function of
