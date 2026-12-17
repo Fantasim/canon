@@ -2023,6 +2023,8 @@ the body as written:
   that checks, such as a `Duration` local without a written type, is written as its check, which no
   tool refuses, and may signal).
 
+- A pair no fold decides but Clang's `-Wtautological-overlap-compare` misjudges (DECISIONS 701) is written so that it compiles: when the two operands of one `&&` (`||`) compare one parameter, read or local `x` of a float type with a negative literal `L` above the type's lowest value, one `x != L` (`x == L`) and the other true exactly for `x <= L` (`x > L`), C++ writes the second comparison's literal as `float{L}` or `double{L}`.
+
 Folds apply innermost first and again over their own result, so one can make its parent fold; a
 folded condition of an `if` or a `match` on a `Bool` keeps its branches, each written as before.
 

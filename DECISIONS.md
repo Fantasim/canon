@@ -6845,7 +6845,7 @@ round 2", "PS1 review", "PS2 round 2"):
 
      Reason for both (v0.4 run, F32-CHECK, the run's ruling of 2026-11-16): an operand's own
      value must not depend on the other side unless the operand gives no width of its own
-     (compositionality; what synthesizing the operand alone gives, TYPES.md §6.4, R3(c)).
+     (compositionality; what synthesizing the operand alone gives, TYPES.md §6.4, R3(c)). [amended by 702]
 
 573. **A function type's float widths are compared (TYPES.md §6.2, the `Func` row; ERRORS.md
      E3002; follows 534).** `fn(Float) -> Float32` is not `fn(Float) -> Float`, through one
@@ -8341,7 +8341,7 @@ round 2", "PS1 review", "PS2 round 2"):
      A numeric literal joined with a refined operand, `a ?? b` and the binding of a numeric built-in's arguments
      (item 572) take the type without its refinements, so the literal, a String pattern, a length and a `where` are
      not checked there. With an expected type every static check stays, and a list comparison's literal keeps the checks
-     of item 572. owed 173.
+     of item 572. owed 173. [amended by 702]
 
 692. **A C++ record class that two or more values share has no static `Open` and `Load` (CODEGEN.md §3.3, §5.9).**
      When two or more non-`@reload` values of one `data` emit have one own record class, each is read by the free
@@ -8403,3 +8403,24 @@ round 2", "PS1 review", "PS2 round 2"):
      because it compares name plans, and `defines` has none. `go` and `ts` translate in every mode, so their refused
      modes still judge. 529's "at any emit" means any emit but these two `cpp` ones (a `bin` or `text` emit counts, as a `json` one does). Another emit of the package keeps
      its own findings. An unbuilt mode (`E8019`) is a valid word for a mode that translates: it judges fns as `baked` does. Reason: a misspelled `mode: defines` gave a second, misleading error on a function C++ never gets.
+
+701. **A comparison pair Clang misjudges is written with its second literal braced (CODEGEN.md §5.10, §9; follows 602).**
+     Clang 21's `-Wtautological-overlap-compare` calls undecided pairs decided when they are the two operands of one
+     `&&` or `||` and compare one parameter, read or local `x` of `Float` or `Float32` with a negative literal `L`
+     above the type's lowest value: `x != L && x <= L` (or `x < L⁺`) "always false", `x == L || x > L` (or
+     `x >= L⁺`) "always true", `L⁺` being the next value of the type above `L`, in either operand order and with the
+     literal on either side. Canon folds neither (602): `x = -2` tells them apart. The C++ target writes the second
+     comparison's literal as `float{L}` or `double{L}`, the same value. Every other pair, and Go and TypeScript, keep
+     their text. Reason (v0.5 release, fuzz-formulas): valid Canon gave C++ a consumer's `-Werror` refused; a sweep of
+     89,568 pairs found exactly these wrong in clang++ 21.1.8, and none in g++ 15.2.
+
+702. **A sized integer's width is a refinement that every join and binding drops (TYPES.md §6.4, §7.2; STDLIB.md
+     §1.1; amends 572, 691).** The width of `Int8` … `UInt64` is an implicit range. So a join with no expected type
+     (`if`, `match`, list elements, map values, `[S] + [T]`), `a ?? b` with no expected type and the binding of a
+     built-in's type parameters give `Int` for any sized integer, in either operand order and at any depth: list
+     element, optional value, map value. A map key keeps its width, on which neither identity, lookup nor the wire
+     depends. `Float32` is a type, no refinement, and keeps its width (§7.3). With an expected type every static
+     check stays. A `var` whose type comes from such a join or binding is `Int`, so a later assignment is not held to
+     the width. Where no join is computed (`[b]`, `[]` beside a list) the type stays as it was, refinements included.
+     Limit of v0.5: a `Duration` literal past the stored limit is still `E3201` at a join. Reason (v0.5 release,
+     fuzz-formulas): `min(b, -345)` and `o ?? -345` with `b: UInt8` were refused, and `[b, i]` was where `[i, b]` was not.
