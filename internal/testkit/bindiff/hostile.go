@@ -37,6 +37,9 @@ func Hostile(file []byte, p *ir.Package, v *ir.Value, without Without) ([]Case, 
 		h.try(c)
 	}
 	h.ties()
+	if h.err != nil {
+		return nil, h.err
+	}
 	return h.cases, nil
 }
 
@@ -53,6 +56,7 @@ type hostile struct {
 	cases []Case
 	seen  map[string]bool
 	gave  map[string][]candidate
+	err   error // the first Go error binwire.Verdict gave that is no refusal
 
 	without Without
 }
@@ -163,12 +167,15 @@ func (h *hostile) keep(c Case) {
 	h.cases = append(h.cases, c)
 }
 
-// variant is the variant binwire.Verdict, in mode with the held set held, refuses b with first; "" when it accepts b or fails with a Go error that is no refusal, which try and tie drop as they drop an accepted file.
+// variant is the variant binwire.Verdict, in mode with the held set held, refuses b with first; "" when it accepts b, or fails with a Go error that is no refusal (a value with no binary form): the first such error is kept in h.err, which Hostile returns, so that a failure is never read as an accepted file.
 func (h *hostile) variant(b []byte, mode binwire.Mode, held binwire.Held) string {
 	_, err := binwire.Verdict(h.p, h.v, b, binwire.Reader{Label: h.v.Name + types.BinaryDataExt, Mode: mode, Held: held})
 	var r *binwire.RefusalError
-	if errors.As(err, &r) {
+	switch {
+	case errors.As(err, &r):
 		return r.Variant
+	case err != nil && h.err == nil:
+		h.err = fmt.Errorf(whyWrap, errVerdict, err)
 	}
 	return ""
 }

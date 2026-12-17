@@ -5,6 +5,7 @@ import "errors"
 // The Go errors of the package: a file whose framing it cannot cut, a good file Hostile cannot start from, a driver that failed or broke the protocol (ADR-0028 §9.6 Decision 1), results that do not pair up.
 var (
 	errFraming   = errors.New("bindiff: the file's framing does not hold")
+	errVerdict   = errors.New("bindiff: binwire.Verdict failed with a Go error that is no refusal")
 	ErrNotGood   = errors.New("bindiff: not a good file of the value")
 	ErrDriver    = errors.New("bindiff: the driver failed")
 	ErrProtocol  = errors.New("bindiff: the driver broke the protocol")
