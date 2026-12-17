@@ -3,7 +3,8 @@
 Updated: 2026-12-17. **v0.5, binary data, is in its last units** ([ADR-0028](decisions/0028-v05-binary-data.md), DECISIONS 604-692):
 **102 of 104 planned units on `main`** (left: TIDY-V05, in gate b77, and CLEANUP), plus the added ones (`/var/tmp/canon-v050/status.sh e95d549b`). Latest release: **v0.4.0**
 ([ADR-0027](decisions/0027-v04-formulas.md), tag `5992542a`, published 2026-12-01; [reply](handoff/2026-12-01-canon-reply-v040.md));
-it reads `canon: "0.2"` only. Older releases: [releases.md](releases.md). Nothing is installed or pushed without Louis's word.
+it reads `canon: "0.2"` only. Older releases: [releases.md](releases.md). Nothing is installed or pushed without Louis's word;
+for the rest he follows the recommendations (2026-12-17): decide, log and report, do not ask.
 
 ## Current focus
 
