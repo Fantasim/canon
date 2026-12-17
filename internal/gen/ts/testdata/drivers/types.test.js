@@ -90,13 +90,13 @@ test("a types-mode Duration is any number whose exact value is a whole number of
   assert.equal(dur("1.5e0"), 1500);
   assert.equal(dur("2.0"), 2000);
   assert.equal(dur("0.001"), 1);
-  assert.throws(() => dur("0.0005"), /not a whole number of milliseconds/);
-  assert.throws(() => dur("1e-4"), /not a whole number of milliseconds/);
-  assert.throws(() => dur("9223372036855"), /duration out of range/);
+  assert.throws(() => dur("0.0005"), /expected a whole number of milliseconds/);
+  assert.throws(() => dur("1e-4"), /expected a whole number of milliseconds/);
+  assert.throws(() => dur("9223372036855"), /expected a duration within the Duration range/);
   assert.equal(dur("1" + "0".repeat(70) + "e-70"), 1000);
   assert.equal(dur("0." + "0".repeat(80) + "1e81"), 1000);
-  assert.throws(() => dur("1e-999999999"), /not a whole number of milliseconds/);
-  assert.throws(() => dur("1e999999999"), /duration out of range/);
+  assert.throws(() => dur("1e-999999999"), /expected a whole number of milliseconds/);
+  assert.throws(() => dur("1e999999999"), /expected a duration within the Duration range/);
 });
 
 test("parse<T> names a syntax error's UTF-8 byte offset, the same vectors as every target (CODEGEN.md §5.13, DECISIONS 361)", () => {
