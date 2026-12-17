@@ -8357,3 +8357,21 @@ round 2", "PS1 review", "PS2 round 2"):
      other bound stands. Reason: the first bounds were derived on the item table and on a prototype JSON loader that
      kept its text; measured on nine real values (log-2026-12-17), small and text-heavy values miss them while every
      reader is correct. owed 152.
+
+694. **A stored result that writes no byte does not give its record a size (BINARY.md §4.7).**
+     A record or case type is zero-size when every non-input field and every stored result, a lookup's cells included,
+     is non-optional, not `Bool` and of a zero-size type; a lookup with no cell writes nothing. A list of one is
+     `E8151` `zeroSize`. Before, any stored function counted as a size, and `emit bin` wrote a file every reader
+     refuses. owed 27.
+
+695. **A `defines` emit that would write no `#define` is `E8009` `definesEmpty` (CODEGEN.md §2.1).**
+     When every public declaration with `@cpp(defines:)` is a coded table with no entry, the emit writes nothing and is
+     refused at stage E, as one with no such declaration is. owed 35.
+
+696. **A `types`-mode decoder does not check that a present value's dependent argument is present (CODEGEN.md §5.13).**
+     It reads a file `canon check` validated (`E3802`), and checks the argument no more than a ref or a `where`. The
+     binary readers, which accept bytes from anywhere, refuse it (`E8154` `noneArg`). owed 90.
+
+697. **`Rename` of an entry works on a root with no value (API.md E19).**
+     It is written from source as `Remove` and `Move` are, the entry's file keeping its name (L7), so the Undo of a
+     `Rename` applied with `AllowErrors` that leaves its root with no value is accepted (E22). owed 34.

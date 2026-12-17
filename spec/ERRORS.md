@@ -404,8 +404,8 @@ func (codeE8154) AtVariant(variant string, args ...any) (*Builder, error)
   it. The code generators paste a variant's raw `Template` (placeholders kept) from `Def()`. Beside
   them, `AtVariant(variant, args…)` builds the finding of the variant named `variant` from its `Args`
   in order, with no span (`build` reports a `binwire.RefusalError` through it, CLI.md §3.20); an
-  unknown name, or arguments whose count or Go types differ from the variant's `Args`, is an error
-  wrapping `diag.ErrVariant`, never a finding. The rendered message equals `Text<Variant>`'s.
+  unknown name, or arguments whose count or Go types differ from the variant's `Args`, is a Go
+  error, never a finding. The rendered message equals `Text<Variant>`'s.
 - `TypeArg` is `interface{ String() string }`, which `types.Type` satisfies; `ValueArg` is
   `interface{ CanonText() string }`, which `value.Value` satisfies (IMPLEMENTATION-PLAN.md §4.3).
   `diag` imports neither package.

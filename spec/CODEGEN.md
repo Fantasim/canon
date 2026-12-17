@@ -104,7 +104,7 @@ in [§12](#12-diagnostics).
   `values`, `valuesTwice`, `valuesEmpty` or `kind`), though `optionTwice` still judges a repeat; its
   default namespace, which nothing writes, is not judged; a `defines` emit of a package that would
   write no `#define` (no public enum, constant or `let` of the package has `@cpp(defines:)`, a `let`'s being a coded
-  table's, else `E8012`; an enum counts with at least one member, DECISIONS 619) is `E8009` `definesEmpty`, at the target word, once
+  table's, else `E8012`; an enum counts with at least one member and a coded table with at least one entry, DECISIONS 619, 695) is `E8009` `definesEmpty`, at the target word, once
   per package; a `values` name in a `defines` emit is still recorded in the name index, unjudged
   (DECISIONS 275, 569).
   `out` is required for every target (`E8009` `missing` without it).
@@ -903,7 +903,8 @@ Parameters and locals keep their Canon names in every target (escaped, [§3.4](#
 ### 3.4 Escaping
 
 A generated name that is reserved in its position gets a `_` suffix (a TypeScript parameter or
-local a `$` suffix, below):
+local a `$` suffix, below). A name the TypeScript generator declares of its own at module level begins
+with `$$` (`$$read0`, `$$bits0`, `$$union1`), so that it never meets a pure function's `$` + name (§3.3):
 
 - **Go** lowercase positions (unexported fields, parameters, locals): Go keywords, predeclared
   identifiers (`any append bool byte cap clear close comparable complex complex64 complex128
@@ -2185,7 +2186,7 @@ export function decodeEventConfig(json: unknown): EventConfig;
   `decode<Fn>File(json: unknown): T` and `parse<Fn>File(text: string): T`; `<T>` the target's type
   of the result, `<Fn>` the UpperCamel of the fn's name in the target without a final `File` (TS `items` and `itemsFile` both give `decodeItemsFile`: two such fns in one package are `E8005`, the way out `@go(name:)`, `@cpp(name:)` or `@ts(name:)` on one of them; DECISIONS 340, 363, 407). A decoder's errors name `<Fn>File`. A runtime reads a `@text` file through its result type
   only when
-  that is a record or variant. It refuses a value outside its range or length refinement (§5.15) and checks no pattern, `where`, ref, key or check: the file is the one `canon check` validated (WIRE.md §5.13).
+  that is a record or variant. It refuses a value outside its range or length refinement (§5.15) and checks no pattern, `where`, ref, key, check or presence of a dependent type's argument (`E3802`, which the binary readers refuse as `noneArg`; DECISIONS 696): the file is the one `canon check` validated (WIRE.md §5.13).
 - **Failure texts.** Every decoder §5.15 lists but the binary `data` readers,
   writes a failure's text after its path in the same bytes in every target. The label before
   the path is the decoded type's name (or `<Fn>File`) in a `types`-mode decoder. One exception holds, the width of an
@@ -3234,6 +3235,7 @@ Written next to `canon_runtime.h` when the emit is in `data` mode (and `embedded
 - **`Cursor`**: bounded reads over one row, each checking its item's bytes, then its form, then its range in BINARY.md §6.3's order and failing by value: minimal LEB128 varints of at most 10 bytes, zigzag, an integer within its type's range, an ordinal below a count, an element count within BINARY.md §7 and the bytes left (times 8 only for a list or keyed list of `Bool` or optional elements), a bit set with clear spare bits checked right after its bytes, a `00`/`01` byte, finite floats that are not negative zero, a string as two items (its length, then its UTF-8 bytes), a nesting level of at most 512 judged on entering a value. It knows the file's first byte, so a failure's offset is from the start of the file.
 - **`ReadHead`**, **`ReadChunk`**: BINARY.md §6.1's and §6.2's steps in their order, the file's length first, given what the reader expects (kind, key form and key type, flags, retired bits, a coded table's id, the value's count refinement); **`ReadFile`**: a whole file through `std::fopen`/`std::fread`, keeping at most 2^30 bytes and counting the rest, so that a longer file is `length` with its length.
 - **Texts**: the template of every `E8154` variant whose arguments hold no `site` (ERRORS.md §1.6; BINARY.md §6.5), but `noValue` and the five TypeScript-only variants, as a literal of `namespace text` named `k` and the variant in UpperCamel (`text::kNotData`); `Fail`, the one refusal function, records the first failure's raw template, offset and arguments, and the text is rendered when `Open` returns by substituting `{file}` (the label), `{offset}` and the named arguments in order. A generated reader passes `Fail` the raw template of a variant with a site, copied from `diag`, with its static arguments as literals. `ReadFile`'s own failures are `cannot open <path>` and `cannot read <path>`. `diaggen -runtime` checks the literals (ERRORS.md §2.1).
+- **Speed.** The text may define macros of its own, prefixed `CANON_BIN_`, for inlining hints, undefined at its end; it may read a run of fixed-width or one-byte items with one bounds check, and keep the rows a load's refs resolved to for the length of that load, if every verdict, text and offset stays BINARY.md §6's. `CANON_RUNTIME_BIN_KEPT_PROBE` is a hook for the generator's own tests: a program never defines it.
 
 ### 7.6 Reader shape
 

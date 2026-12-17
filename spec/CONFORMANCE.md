@@ -90,7 +90,7 @@ SPEC §9.4 lists the constructs. Precisely:
   function receives the case kind).
 - **Functions:** `Float(x)`, `Float32(x)`, `Int(f)`, `min`, `max` (two or more arguments), `abs`, `clamp`,
   `floor`, `ceil`, `round`, `sqrt`, `pow` with an `Int` exponent, `bitAnd`, `bitOr`, `bitXor` (two or more arguments), `bitNot`, `shiftLeft`, `shiftRight`.
-- **Templates:** `"…{x}…"` where every `x` is a `String`, an integer, an enum (written by its Canon name), a `Bool` (`true` or `false`), a `ref` into a table (its key), a `Float`, a `Float32` or a `Duration`, written in its canonical text (STDLIB.md §9.1–§9.3; a `Float32` by its static type, with binary32 digits); an integer or a float of either width may carry any format spec of STDLIB.md §9.5. Every step of that text is defined on the exact value, so each target writes the evaluator's bytes (§3).
+- **Templates:** `"…{x}…"` where every `x` is a `String`, an integer, an enum (written by its Canon name), a `Bool` (`true` or `false`), a `ref` into a public table `let` (its key), a `Float`, a `Float32` or a `Duration`, written in its canonical text (STDLIB.md §9.1–§9.3; a `Float32` by its static type, with binary32 digits); an integer or a float of either width may carry any format spec of STDLIB.md §9.5. Every step of that text is defined on the exact value, so each target writes the evaluator's bytes (§3).
 - **Reads:** paths of `self` and of each structured parameter through record fields, optional records
   and cases, ending on a scalar, a list of scalars or a variant; a precomputed method read like a
   field; an optional record path compared with `none` is read as its presence (`false` where an optional step

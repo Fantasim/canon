@@ -279,7 +279,7 @@ any other type, save a ref, or a name that is not a value (a type, a built-in, a
 package), is `E3027`, whose message says to write the key as a string (`"n"`), as a member of an enum key,
 or, where the key read at its chain's leaf is an integer type, as a literal of that type (DECISIONS
 318, 493, 495). The same holds wherever a key is expected: a key argument of `hasKey`, `get`, `find` and `xs[k]` (STDLIB.md §5, DECISIONS 318). Only
-a name that resolves nowhere becomes a **symbolic key** of `C`, checked at evaluation (`E3501` where it is the value of a `ref C` field, §9.4; `E4002` where it is the key of `xs[k]`, which is missing; `get`, `find` and `hasKey` give `none` or `false`, STDLIB.md §5, DECISIONS 490).
+a name that resolves nowhere becomes a **symbolic key** of `C`, checked at evaluation (`E3501` where it is the value of a `ref C` field or `let`, §9.4; `E4002` where it is the key of `xs[k]`, which is missing; `get`, `find` and `hasKey` give `none` or `false`, STDLIB.md §5, DECISIONS 490).
 `II_GEN_GOLD` in a `ref items` field is a symbolic key. For a dependent field (§11.4) the rule applies when some branch takes
 dynamic keys; when every ref branch has static keys, a bare name stays one of those keys.
 A map literal key against a key type with static keys (an enum, a table literal) is that key when
