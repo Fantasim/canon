@@ -87,7 +87,10 @@ func unionCycles(fn *TypeFunc) bool {
 }
 
 // Join is the least common type of two branches (TYPES.md §6.4, TYP-05).
-func Join(a, b Type) (Type, bool) {
+func Join(a, b Type) (Type, bool) { return join(a, b, false) }
+
+// join is Join; inside a list element, a map key or a map value, an integer keeps a width both operands hold (DECISIONS 702).
+func join(a, b Type, inside bool) (Type, bool) {
 	a, b = a.Base(), b.Base()
 	switch {
 	case a.Kind() == Error:
@@ -95,15 +98,15 @@ func Join(a, b Type) (Type, bool) {
 	case b.Kind() == Error:
 		return a, true
 	case a.Kind() == None || b.Kind() == None || a.Kind() == Optional || b.Kind() == Optional:
-		return joinOptional(a, b)
+		return joinOptional(a, b, inside)
 	case a.Kind() == List && b.Kind() == List:
 		return joinLists(a.(*ListType), b.(*ListType))
 	case a.Kind() == Map && b.Kind() == Map:
 		return joinMaps(a.(*MapType), b.(*MapType))
 	case a.Kind() == Float && b.Kind() == Float && a != b: // Float32 ⊔ Float (TYPES.md §6.4, DECISIONS 534)
 		return FloatType, true
-	case a.Kind() == Int && b.Kind() == Int: // a width is a refinement (TYPES.md §7.2, DECISIONS 702)
-		return IntType, true
+	case a.Kind() == Int && b.Kind() == Int:
+		return joinInts(a, b, inside), true
 	case Identical(a, b):
 		return a, true
 	}
@@ -328,18 +331,26 @@ func assignToFunc(f, t Type) bool {
 	return ok && slices.EqualFunc(from.Params, to.Params, Identical) && Assignable(from.Result, to.Result)
 }
 
+// joinInts joins two integer types: Int, but inside a component the one width both hold (TYPES.md §6.4, §7.2; DECISIONS 702).
+func joinInts(a, b Type, inside bool) Type {
+	if inside && a == b {
+		return a
+	}
+	return IntType
+}
+
 // joinOptional joins when either side may be none: None and T, or T? and T, give T?.
-func joinOptional(a, b Type) (Type, bool) {
+func joinOptional(a, b Type, inside bool) (Type, bool) {
 	x, y := optionalElem(a), optionalElem(b)
 	switch {
 	case x == nil && y == nil:
 		return NoneType, true
 	case x == nil:
-		return &OptionalType{Elem: Unrefined(y)}, true
+		return &OptionalType{Elem: alone(y, inside)}, true
 	case y == nil:
-		return &OptionalType{Elem: Unrefined(x)}, true
+		return &OptionalType{Elem: alone(x, inside)}, true
 	}
-	j, ok := Join(x, y)
+	j, ok := join(x, y, inside)
 	if !ok {
 		return nil, false
 	}
@@ -358,8 +369,16 @@ func optionalElem(t Type) Type {
 	return t
 }
 
+// alone is the value t beside none: unrefined outside a component, its base inside one, where no one-operand drop enters.
+func alone(t Type, inside bool) Type {
+	if inside {
+		return t.Base()
+	}
+	return Unrefined(t)
+}
+
 func joinLists(a, b *ListType) (Type, bool) {
-	j, ok := Join(a.Elem, b.Elem)
+	j, ok := join(a.Elem, b.Elem, true)
 	if !ok {
 		return nil, false
 	}
@@ -371,37 +390,27 @@ func joinLists(a, b *ListType) (Type, bool) {
 }
 
 func joinMaps(a, b *MapType) (Type, bool) {
-	k, ok := joinKeys(a.Key, b.Key)
+	k, ok := join(a.Key, b.Key, true)
 	if !ok {
 		return nil, false
 	}
-	v, ok := Join(a.Value, b.Value)
+	v, ok := join(a.Value, b.Value, true)
 	if !ok {
 		return nil, false
 	}
 	return &MapType{Key: k, Value: v}, true
 }
 
-// joinKeys joins two map keys: integer keys keep the first's width, as a map's key type is no refinement to drop (DECISIONS 702).
-func joinKeys(a, b Type) (Type, bool) {
-	if a.Base().Kind() == Int && b.Base().Kind() == Int {
-		return a.Base(), true
-	}
-	return Join(a, b)
-}
-
-// Unrefined is t without aliases, refinements or integer widths, in elements and values too, keys kept (DECISIONS 702).
+// Unrefined is t's base, Int for a sized integer by itself or as an optional's value; a list or a map keeps its components (DECISIONS 702).
 func Unrefined(t Type) Type {
 	switch x := t.Base().(type) {
-	case *ListType:
-		return &ListType{Elem: Unrefined(x.Elem), KeyedBy: x.KeyedBy}
-	case *OptionalType:
-		return &OptionalType{Elem: Unrefined(x.Elem)}
-	case *MapType:
-		return &MapType{Key: x.Key.Base(), Value: Unrefined(x.Value)}
 	case Basic:
 		if x.K == Int {
 			return IntType
+		}
+	case *OptionalType:
+		if x.Elem.Base().Kind() == Int {
+			return &OptionalType{Elem: IntType}
 		}
 	}
 	return t.Base()

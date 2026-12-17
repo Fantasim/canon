@@ -1,4 +1,4 @@
-DECISIONS 702 (TYPES.md §6.4, §7.2; STDLIB.md §1.1): the width of a sized integer is an implicit range refinement, so a join without an expected type, `??` without one and a built-in's binding drop it, in either operand order and through lists, optionals and map values; Float32 keeps its width; a var typed by such a join stores past the narrower width.
+DECISIONS 702 (TYPES.md §6.4, §7.2; STDLIB.md §1.1): a sized integer by itself or as an optional's value loses its width in a join without an expected type, `??` without one and the binding of a type parameter; inside a list element, a map key or a map value a width both operands hold stays and two widths join to Int, in either order; a container bound to a type parameter keeps its components; Float32 keeps its width; a var typed by such a join stores past the narrower width.
 -- a/a.canon --
 package a
 
@@ -15,6 +15,44 @@ local let f: Int? = none
 local let g: Float32 = 1.5
 
 local let h: Float = 2.5
+
+local let b2: UInt8 = 100
+
+local let u8s: [UInt8] = [1, 2]
+
+local let u8t: [UInt8] = [3]
+
+local let m1: {UInt8: Int} = { 1: 1 }
+
+local let m2: {Int: Int} = { 300: 2 }
+
+local let listsOne = if c { u8s } else { u8t }
+
+local let listsLit = [u8s, u8t]
+
+local let mapIf = if c { m1 } else { m2 }
+
+local let mapIfRev = if c { m2 } else { m1 }
+
+local let mapList = [m1, m2]
+
+local let mapListRev = [m2, m1]
+
+local let mapped = u8s.map(v => v)
+
+local let summed = [b, b2].sum()
+
+local let firstOr = u8s.first() ?? 300
+
+local let keysOf = m1.keys()
+
+local let minIf = min((if c { b } else { -345 }), b)
+
+local let concatOne = u8s + u8t
+
+local let ints: [Int] = [300]
+
+local let concatMixed = u8t + ints
 
 local let ifMixed = if c { b } else { i }
 
@@ -76,4 +114,17 @@ test "sized joins hold every value" {
   expect clamped == 200
   expect bump(200, 300, false) == 301
   expect bump(255, 0, true) == 256
+  expect listsOne[0] == 3
+  expect listsLit[1][0] == 3
+  expect mapIf[300] == 2
+  expect mapIfRev[1] == 1
+  expect mapList[1][300] == 2
+  expect mapListRev[0][300] == 2
+  expect mapped[1] == 2
+  expect summed == 300
+  expect firstOr == 1
+  expect keysOf[0] == 1
+  expect minIf == -345
+  expect concatOne[2] == 3
+  expect concatMixed[1] == 300
 }

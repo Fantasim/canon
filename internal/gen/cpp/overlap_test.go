@@ -40,6 +40,8 @@ func overlapFns() []*ir.ExportFn {
 			vals(flt(-2), boolean(false)), vals(flt(-1), boolean(true)), vals(flt(5), boolean(true))),
 		pairSpec("nextPair32", tFloat32, bin(and, tBool, cmpOf(ir.OpNe, x32, f32(-1)), cmpOf(ir.OpLt, x32, f32(below32))),
 			vals(flt(-2), boolean(true)), vals(flt(-1), boolean(false)), vals(flt(below32), boolean(false))),
+		pairSpec("orNext32", tFloat32, bin(or, tBool, cmpOf(ir.OpEq, x32, f32(-1)), cmpOf(ir.OpGe, x32, f32(below32))),
+			vals(flt(-2), boolean(false)), vals(flt(-1), boolean(true)), vals(flt(below32), boolean(true))),
 		pairSpec("andPair64", tFloat, bin(and, tBool, cmpOf(ir.OpNe, x64, f64(-1)), cmpOf(ir.OpGe, f64(-1), x64)),
 			vals(flt(-2), boolean(true)), vals(flt(-1), boolean(false)), vals(flt(0), boolean(false))),
 		pairSpec("orPair64", tFloat, bin(or, tBool, cmpOf(ir.OpLt, f64(-1), x64), cmpOf(ir.OpEq, f64(-1), x64)),
@@ -81,7 +83,7 @@ func TestMisjudgedPairText(t *testing.T) {
 	header := fileOf(t, generate(t, overlapPackage()), "overlap.gen.h")
 	for _, want := range []string{
 		"return (-1.0f != x) && (x <= float{-1.0f});", "return (x == -1.0f) || (x > float{-1.0f});",
-		"return (x != -1.0f) && (x < float{-0.99999994f});", "return (x != -1.0) && (double{-1.0} >= x);",
+		"return (x != -1.0f) && (x < float{-0.99999994f});", "return (x == -1.0f) || (x >= float{-0.99999994f});", "return (x != -1.0) && (double{-1.0} >= x);",
 		"return (-1.0 < x) || (double{-1.0} == x);", "canon::AddInt(((x <= -2.5f) && (x != float{-2.5f})) ? 1 : 0, 10)",
 		"if ((x == -100.25) || (x > double{-100.25})) {",
 		"return (y && (x != -1.0f)) && (x <= -1.0f);", "return (x != 1.0f) && (x <= 1.0f);", "return (x != -1.0) && (x < -1.0);",
@@ -91,8 +93,8 @@ func TestMisjudgedPairText(t *testing.T) {
 			t.Errorf("header lacks %q", want)
 		}
 	}
-	if n := strings.Count(header, "{-"); n != 7 {
-		t.Errorf("%d braced literals, want the 7 of the misjudged pairs", n)
+	if n := strings.Count(header, "{-"); n != 8 {
+		t.Errorf("%d braced literals, want the 8 of the misjudged pairs", n)
 	}
 }
 

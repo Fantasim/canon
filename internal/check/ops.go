@@ -477,9 +477,5 @@ func (c *checker) listConcat(a, b types.Type) (types.Type, bool) {
 	if !okA || !okB {
 		return nil, false
 	}
-	j, ok := types.Join(la.Elem, lb.Elem)
-	if !ok {
-		return nil, false
-	}
-	return &types.ListType{Elem: j}, true
+	return types.Join(&types.ListType{Elem: la.Elem}, &types.ListType{Elem: lb.Elem}) // elements join as components (DECISIONS 702)
 }
