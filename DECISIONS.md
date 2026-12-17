@@ -8375,8 +8375,13 @@ round 2", "PS1 review", "PS2 round 2"):
      binary readers, which accept bytes from anywhere, refuse it (`E8154` `noneArg`). owed 90.
 
 697. **`Rename` of an entry works on a root with no value (API.md E19).**
-     It is written from source as `Remove` and `Move` are, the entry's file keeping its name (L7), so the Undo of a
-     `Rename` applied with `AllowErrors` that leaves its root with no value is accepted (E22). owed 34.
+     It is written from source as `Remove` and `Move` are, so the Undo of a `Rename` applied with `AllowErrors` that
+     leaves its root with no value is accepted and gives back what E22 asks. The entry's file keeps its name (L7),
+     unless its `@files` template reads only `{id}`: it then moves with the key (item 649), as on a root with a value.
+     Two cases keep the root's error, so that nothing is written that an Undo could not restore: an entry of a
+     `load.dir` table, whose file's stem is its key (E11), and an old key the load refuses. Two limits of v0.5 hold on every root, with a value or not: a reference the
+     rename had to quote (item 318) comes back quoted, and the file of an `{id}`-only template that was off its
+     template's path, under the stem of the new key, moves to that path at the Undo. owed 34, 174.
 
 698. **A `load` whose literal path ends in `.cbin` is refused by `check` itself (WIRE.md §6.2).**
      `E7007` `binaryData` is reported at the `load`, in every form (`load`, `load.csv`, `load.text`, `load.dir`, `load.defines`, with
