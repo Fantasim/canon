@@ -196,6 +196,20 @@ export SOVEREIGN
 realdata-compile:
 	@bash tools/realdata-compile.sh
 
+# ADR-0028 §10.5, D-REALBIN, the release gate that follows realdata-compile (IMPLEMENTATION-PLAN.md §7.6): the same
+# scratch copy of the Sovereign tree with RD_PATCH (optional) and BIN_PATCH (required: the orchestrator's diff,
+# written against the day's Resource and never committed, DECISIONS 29, that moves the values of §10.5 step 1 to
+# `data` mode; it and its BIN_PATCH.values live in the main checkout's git-ignored testdata-real/realdata-binary/),
+# then: the build with no new finding, every `@text` output unchanged, `canon decode` of every `.cbin` equal to its
+# `emit json` twin, a size table, step 6a (TestRealBinaryVerdicts: the Go, C++ and TypeScript readers against binwire
+# on every file and 100 mutants of it), step 6 (the readers' ratios through `TestBenchBinary -datagen.real` on
+# BIN_VALUES, `<package>/<value>=<JSON file>@<package>/<record>`, space-separated, or the file BIN_PATCH.values), and
+# `make realdata-compile` with both patches. Skips with a message when the Sovereign tree is absent; opt-in, never
+# part of `check`; about 40 minutes on a quiet machine (heavy slot).
+.PHONY: realdata-binary
+realdata-binary:
+	@bash tools/realdata-binary.sh
+
 # DECISIONS 200: the generated-program suites at nightly size, under the memory cap, once per
 # seed of PROGEN_SEEDS (decision log A3: larger N, several seeds; seeds a million apart so no
 # two runs share a case); a crash is reported with its seed and the suite goes on; -progen.keep

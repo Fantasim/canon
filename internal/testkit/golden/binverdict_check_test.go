@@ -92,7 +92,7 @@ func (b *binBuilt) corpus(t *testing.T, x *binExe, recs []verdictRec) []driven {
 			out = append(out, driven{r.path, v.Name, file, ref})
 		}
 		if !x.sanitized {
-			out = append(out, b.mutantsOf(t, x, bv)...)
+			out = append(out, b.mutantsOf(t, x, bv, verdictMutants)...)
 		}
 	}
 	return out
@@ -108,11 +108,11 @@ func (b *binBuilt) goodOf(t *testing.T, x *binExe, bv binValue) driven {
 	return driven{fmt.Sprintf("%s.%s good", x.p.Name, bv.v.Name), bv.v.Name, bv.file, ref}
 }
 
-// mutantsOf are the seeded mutants of bv's good file with the verdict binwire.Verdict gives each in x's mode.
-func (b *binBuilt) mutantsOf(t *testing.T, x *binExe, bv binValue) []driven {
+// mutantsOf are the seeded mutants of bv's good file with the verdict binwire.Verdict gives each in x's mode, n of them.
+func (b *binBuilt) mutantsOf(t *testing.T, x *binExe, bv binValue, n int) []driven {
 	t.Helper()
 	var out []driven
-	for i, m := range bindiff.Mutants(bv.file, verdictMutants) {
+	for i, m := range bindiff.Mutants(bv.file, n) {
 		ref, err := bindiff.Reference(x.p, bv.v, m.File, x.mode, x.held)
 		if err != nil {
 			t.Fatal(err)
