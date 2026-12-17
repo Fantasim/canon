@@ -513,7 +513,7 @@ E8009 outConsumer: @resource/Server/Item/propItem.json in out of emit resource.v
 E8009 outTemplate: resource.vocab.items in out of emit resource.vocab.items names no resource.vocab.items template of out_templates in project.canon: add one there, or write the path as a string
 E8009 outQuoted: out of emit resource.vocab.items holds the path "resource.vocab.items", the name of a root with a resource.vocab.items template: write resource.vocab.items without quotes to use the template, or "./resource.vocab.items" for the directory beside this file
 E8009 definesOption: option resource.vocab.items of emit cpp is not written in defines mode, which writes only the #define header: remove it
-E8009 definesEmpty: emit cpp in defines mode writes nothing: no public enum, constant or coded table of this package has @cpp(defines:)
+E8009 definesEmpty: emit cpp in defines mode writes nothing: no public constant, enum with a member or coded table with an entry of this package has @cpp(defines:)
 E8009 optionTwice: option resource.vocab.items of emit resource.vocab.items is given twice: keep one
 E8009 binFile: invalid out "0.9" for emit bin: out is the directory each value is written to as <value>.cbin; remove the file name
 E8009 openTable: open of emit resource.vocab.items: the ids of table resource.vocab.items carry no code, and types mode already holds them as strings that accept any key: remove resource.vocab.items from open

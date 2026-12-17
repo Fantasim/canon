@@ -1,4 +1,4 @@
-DECISIONS 694, BINARY.md §4.7: a stored result that writes no byte gives its record no size: a list of a record whose one stored fn returns a record with no field (a), whose lookup's cells are such records (b) or whose lookup has no cell (d) is E8151 `zeroSize`; a stored Int writes its value, so a list of its record is written (c).
+DECISIONS 694, BINARY.md §4.7, §4.12: a stored result that writes no byte gives its record no size: a list of a record whose one stored fn returns a record with no field (a), whose lookup over a Bool has such cells (b) or whose lookup over an enum with no member has no cell (d) is E8151 `zeroSize`; a stored Int writes its value (c), and a lookup over a ref writes its key count, into an empty table (e) or a full one (f), so a list of its record is written; a lookup with no cell writes no list of its result (g).
 -- a/a.canon --
 package a
 
@@ -66,6 +66,79 @@ record R {
 let rs: [R] = [{}, {}]
 
 emit bin { out: "out/" }
+-- e/e.canon --
+package e
+
+/// Empty.
+record E {}
+
+/// A tier.
+record T {
+  /// Its n.
+  n: Int = 0
+}
+
+/// No tier.
+let ts: table T = {}
+
+/// R.
+record R {
+  /// Its e for each tier.
+  export fn e(self, t: ref ts) -> E { return {} }
+}
+
+/// Rs.
+let rs: [R] = [{}, {}]
+
+emit bin { out: "out/" }
+-- f/f.canon --
+package f
+
+/// Empty.
+record E {}
+
+/// A tier.
+record T {
+  /// Its n.
+  n: Int = 0
+}
+
+/// The tiers.
+let ts: table T = {
+  gold {}
+}
+
+/// R.
+record R {
+  /// Its e for each tier.
+  export fn e(self, t: ref ts) -> E { return {} }
+}
+
+/// Rs.
+let rs: [R] = [{}, {}]
+
+emit bin { out: "out/" }
+-- g/g.canon --
+package g
+
+/// Empty.
+record M {}
+
+/// No kind.
+enum Kind {}
+
+/// R.
+record R {
+  /// Its n.
+  n: Int
+  /// Its marks for each kind.
+  export fn marks(self, k: Kind) -> [M] { return [] }
+}
+
+/// Rs.
+let rs: [R] = [{ n: 1 }]
+
+emit bin { out: "out/" }
 -- findings.txt --
 error[E8151]  a/a.canon:19:5
   value rs has no binary form: [a.R] is a list of a record that encodes to no byte; give the record a field that is optional, a Bool or holds a value, or keep a count instead
@@ -76,4 +149,4 @@ error[E8151]  b/b.canon:13:5
 error[E8151]  d/d.canon:13:5
   value rs has no binary form: [d.R] is a list of a record that encodes to no byte; give the record a field that is optional, a Bool or holds a value, or keep a count instead
 
-3 errors, 0 warnings in 4 packages (…)
+3 errors, 0 warnings in 7 packages (…)

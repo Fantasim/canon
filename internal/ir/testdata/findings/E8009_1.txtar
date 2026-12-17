@@ -33,6 +33,6 @@ package b
 entry tiers.gold { code: 1 }
 -- findings.txt --
 error[E8009]  a/a.canon:13:6
-  emit cpp in defines mode writes nothing: no public enum, constant or coded table of this package has @cpp(defines:)
+  emit cpp in defines mode writes nothing: no public constant, enum with a member or coded table with an entry of this package has @cpp(defines:)
 
 1 error, 0 warnings in 2 packages (…)

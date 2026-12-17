@@ -2403,7 +2403,7 @@ var Registry = []Def{
 			{Name: "outTemplate", Args: []Arg{{Name: "name", Type: ArgTypeName}, {Name: "target", Type: ArgTypeName}}, Template: "{name} in out of emit {target} names no {target} template of out_templates in project.canon: add one there, or write the path as a string"},
 			{Name: "outQuoted", Args: []Arg{{Name: "name", Type: ArgTypeName}, {Name: "target", Type: ArgTypeName}}, Template: "out of emit {target} holds the path \"{name}\", the name of a root with a {target} template: write {name} without quotes to use the template, or \"./{name}\" for the directory beside this file"},
 			{Name: "definesOption", Args: []Arg{{Name: "option", Type: ArgTypeName}}, Template: "option {option} of emit cpp is not written in defines mode, which writes only the #define header: remove it"},
-			{Name: "definesEmpty", Template: "emit cpp in defines mode writes nothing: no public enum, constant or coded table of this package has @cpp(defines:)"},
+			{Name: "definesEmpty", Template: "emit cpp in defines mode writes nothing: no public constant, enum with a member or coded table with an entry of this package has @cpp(defines:)"},
 			{Name: "optionTwice", Args: []Arg{{Name: "option", Type: ArgTypeName}, {Name: "target", Type: ArgTypeName}}, Template: "option {option} of emit {target} is given twice: keep one"},
 			{Name: "binFile", Args: []Arg{{Name: "value", Type: ArgTypeText}}, Template: "invalid out \"{value}\" for emit bin: out is the directory each value is written to as <value>.cbin; remove the file name"},
 			{Name: "openTable", Args: []Arg{{Name: "target", Type: ArgTypeName}, {Name: "name", Type: ArgTypeName}}, Template: "open of emit {target}: the ids of table {name} carry no code, and types mode already holds them as strings that accept any key: remove {name} from open"},
@@ -7719,7 +7719,7 @@ func (codeE8009) AtDefinesOption(span source.Span, option string) *Builder {
 	return newBuilder(&Registry[267], 25, span, option)
 }
 
-// AtDefinesEmpty reports: emit cpp in defines mode writes nothing: no public enum, constant or coded table of this package has @cpp(defines:)
+// AtDefinesEmpty reports: emit cpp in defines mode writes nothing: no public constant, enum with a member or coded table with an entry of this package has @cpp(defines:)
 func (codeE8009) AtDefinesEmpty(span source.Span) *Builder {
 	return newBuilder(&Registry[267], 26, span)
 }

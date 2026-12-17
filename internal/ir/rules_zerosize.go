@@ -80,11 +80,11 @@ func (s *stage) variantResults(b types.Type) []types.Type {
 	return out
 }
 
-// storedResults are the result types of the stored fns of fns, in order (isStoredFn: a translated fn writes nothing).
+// storedResults are the result types of the stored fns of fns, in order (isStoredFn: a translated fn writes nothing; noCell: a lookup with no cell writes no result).
 func (s *stage) storedResults(fns []*ExportFn) []types.Type {
 	var out []types.Type
 	for _, fn := range fns {
-		if site := s.fnObjs[fn]; site != nil && site.sig != nil && site.sig.Result != nil && isStoredFn(fn) {
+		if site := s.fnObjs[fn]; site != nil && site.sig != nil && site.sig.Result != nil && isStoredFn(fn) && !noCell(fn) {
 			out = append(out, site.sig.Result)
 		}
 	}

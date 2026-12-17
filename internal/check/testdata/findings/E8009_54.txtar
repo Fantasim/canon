@@ -50,16 +50,16 @@ const answer = 1
 emit cpp { out: "@a/ctl", mode: defines }
 -- findings.txt --
 error[E8009]  bare/bare.canon:8:6
-  emit cpp in defines mode writes nothing: no public enum, constant or coded table of this package has @cpp(defines:)
+  emit cpp in defines mode writes nothing: no public constant, enum with a member or coded table with an entry of this package has @cpp(defines:)
 
 error[E8009]  bare2/bare2.canon:7:6
-  emit cpp in defines mode writes nothing: no public enum, constant or coded table of this package has @cpp(defines:)
+  emit cpp in defines mode writes nothing: no public constant, enum with a member or coded table with an entry of this package has @cpp(defines:)
 
 error[E8009]  loc/loc.canon:8:6
-  emit cpp in defines mode writes nothing: no public enum, constant or coded table of this package has @cpp(defines:)
+  emit cpp in defines mode writes nothing: no public constant, enum with a member or coded table with an entry of this package has @cpp(defines:)
 
 error[E8009]  twice/twice.canon:3:6
-  emit cpp in defines mode writes nothing: no public enum, constant or coded table of this package has @cpp(defines:)
+  emit cpp in defines mode writes nothing: no public constant, enum with a member or coded table with an entry of this package has @cpp(defines:)
 
 error[E8002]  twice/twice.canon:5:6
   package twice has two emits for target cpp with the same options: write one emit whose out lists both places
