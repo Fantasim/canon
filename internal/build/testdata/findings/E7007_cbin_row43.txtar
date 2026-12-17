@@ -17,7 +17,7 @@ let v: Int = load("x.txt", format: csv)
 x
 -- findings.txt --
 error[E7007]  a/a.canon:4:14
-  x.cbin is a Canon binary data file, an output of canon build that load does not read: load the sources it is built from, or import the package that emits it
+  a/x.cbin is a Canon binary data file, an output of canon build that load does not read: load the sources it is built from, or import the package that emits it
 
 error[E7116]  b/b.canon:4:14
   load cannot produce Int

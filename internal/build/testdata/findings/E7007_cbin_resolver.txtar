@@ -1,0 +1,34 @@
+WIRE.md §2.2, §6.2, DECISIONS 698: a .cbin path the resolver refuses is the resolver's finding alone, once: an unknown root (E7003), a path leaving its root or the project (E7001).
+-- project.canon --
+project acme {
+  canon: "0.2"
+  roots {
+    res: "res"
+  }
+}
+-- a/a.canon --
+package a
+
+/// Unknown root.
+let v: Int = load("@nope/x.cbin")
+-- b/b.canon --
+package b
+
+/// Leaves its root.
+let v: Int = load("@res/../x.cbin")
+-- c/c.canon --
+package c
+
+/// Leaves the project.
+let v: Int = load.text("../../x.cbin")
+-- findings.txt --
+error[E7003]  a/a.canon:4:14
+  unknown root @nope; roots: res
+
+error[E7001]  b/b.canon:4:14
+  path @res/../x.cbin: leaves root @res
+
+error[E7001]  c/c.canon:4:14
+  path ../../x.cbin: leaves the project
+
+3 errors, 0 warnings in 3 packages (…)

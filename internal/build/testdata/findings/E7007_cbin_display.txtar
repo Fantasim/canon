@@ -1,0 +1,58 @@
+WIRE.md §2.3, §6.2, DECISIONS 698: E7007 binaryData shows the path in the loader's display form, project-relative and normalised, a pattern too; an option of the load is not judged (no E3002).
+-- project.canon --
+project acme {
+  canon: "0.2"
+  roots {
+    res: "res"
+  }
+}
+-- m/m.canon --
+package m
+
+/// Relative.
+let rel: Int = load("./sub/../x.cbin")
+/// Rooted.
+let rooted: Int = load("@res/a/../x.cbin")
+/// Pattern.
+let pat: Int = load.dir("./data/../data/*.CBIN")
+/// Option.
+let opt: Int = load("x.cbin", partial: 3)
+/// An S.
+local record S {
+  id: String
+  w: Int = 0
+}
+
+local let ss: [S] keyed by id = [{ id: "a" }]
+-- m/dev.layer.canon --
+package m
+layer dev
+
+amend ss {
+  a.w: load("sub/../z.cbin")
+}
+-- n/sub/n.canon --
+package n.sub
+
+/// Nested.
+let nested: Int = load("../y.cbin")
+-- findings.txt --
+error[E7007]  m/dev.layer.canon:5:8
+  m/z.cbin is a Canon binary data file, an output of canon build that load does not read: load the sources it is built from, or import the package that emits it
+
+error[E7007]  m/m.canon:4:16
+  m/x.cbin is a Canon binary data file, an output of canon build that load does not read: load the sources it is built from, or import the package that emits it
+
+error[E7007]  m/m.canon:6:19
+  @res/x.cbin is a Canon binary data file, an output of canon build that load does not read: load the sources it is built from, or import the package that emits it
+
+error[E7007]  m/m.canon:8:16
+  m/data/*.CBIN is a Canon binary data file, an output of canon build that load does not read: load the sources it is built from, or import the package that emits it
+
+error[E7007]  m/m.canon:10:16
+  m/x.cbin is a Canon binary data file, an output of canon build that load does not read: load the sources it is built from, or import the package that emits it
+
+error[E7007]  n/sub/n.canon:4:19
+  n/y.cbin is a Canon binary data file, an output of canon build that load does not read: load the sources it is built from, or import the package that emits it
+
+6 errors, 0 warnings in 2 packages (…)

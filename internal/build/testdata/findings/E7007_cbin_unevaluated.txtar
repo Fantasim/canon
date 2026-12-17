@@ -10,6 +10,6 @@ package a
 let v: String = if false { load.text("x.cbin") } else { "one" }
 -- findings.txt --
 error[E7007]  a/a.canon:4:28
-  x.cbin is a Canon binary data file, an output of canon build that load does not read: load the sources it is built from, or import the package that emits it
+  a/x.cbin is a Canon binary data file, an output of canon build that load does not read: load the sources it is built from, or import the package that emits it
 
 1 error, 0 warnings in 1 package (…)

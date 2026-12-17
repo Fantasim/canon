@@ -10,12 +10,12 @@ import (
 
 // load types a `load` form (WIRE.md §6.1).
 func (c *checker) load(env *env, e *syntax.LoadExpr, want types.Type) types.Type {
-	c.loadArgs(env, e)
-	if !c.literalPath(env, e) {
+	if c.binaryPath(e) { // E7007 binaryData is the checker's, alone, evaluated or not, before any option is typed (WIRE.md §6.2, DECISIONS 698)
+		c.refuseBinary(env, e)
 		return types.ErrorType
 	}
-	if c.binaryPath(e) { // E7007 binaryData is the checker's, alone, evaluated or not (WIRE.md §6.2, DECISIONS 698)
-		c.report(env, diag.E7007.AtBinaryData(env.span(e), c.pathText(e)))
+	c.loadArgs(env, e)
+	if !c.literalPath(env, e) {
 		return types.ErrorType
 	}
 	form := loadForm
@@ -84,14 +84,37 @@ func (c *checker) binaryPath(e *syntax.LoadExpr) bool {
 	return types.IsBinaryDataPath(c.pathText(e))
 }
 
-// pathText is the literal text of a load's path, empty when it is no literal; literalPath has judged it.
+// pathText is the literal text of a load's positional path, empty when it is no sound literal (E7008, a lexer error).
 func (c *checker) pathText(e *syntax.LoadExpr) string {
+	if len(e.Args) == 0 || e.Args[0].Name != nil || c.lexError(e.Args[0].Value) {
+		return ""
+	}
 	s, ok := e.Args[0].Value.(syntax.StrLit)
 	if !ok {
 		return ""
 	}
-	text, _ := LiteralText(s)
-	return text
+	if text, literal := LiteralText(s); literal {
+		return text
+	}
+	return ""
+}
+
+// refuseBinary is E7007 binaryData for a load of a .cbin path, shown in the display form the loader uses (WIRE.md §2.3); a path the resolver refuses (E7001, E7003) is that finding alone. Only the path is typed: the options are not judged (DECISIONS 698).
+func (c *checker) refuseBinary(env *env, e *syntax.LoadExpr) {
+	written := c.pathText(e)
+	c.expr(env.constant(diag.KindConstValue), e.Args[0].Value, types.StringType)
+	span := env.span(e)
+	display := written
+	if c.declaredLayout(env.pkg) != nil {
+		p, ok := c.resolveOut(env, written, span, scratchBag(env))
+		if !ok {
+			c.emit(env, func(bag *diag.Bag) { c.resolveOut(env, written, span, bag) })
+			c.counted(env)
+			return
+		}
+		display = p.Display
+	}
+	c.report(env, diag.E7007.AtBinaryData(span, display))
 }
 
 // loadFormat is the format `format:` names, else when byPath its path literal's extension's (WIRE.md §6.2).
