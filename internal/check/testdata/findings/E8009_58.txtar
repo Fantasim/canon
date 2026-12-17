@@ -1,0 +1,13 @@
+WIRE.md §8.6, §6.2: the .cbin of an emit bin out is judged ASCII case-insensitively, as load judges it: a name ending in .CBIN is E8009 binFile too.
+-- a/a.canon --
+package a
+
+/// One.
+let one: Int = 1
+
+emit bin { out: "@w/items.CBIN" }
+-- findings.txt --
+error[E8009]  a/a.canon:6:17
+  invalid out "@w/items.CBIN" for emit bin: out is the directory each value is written to as <value>.cbin; remove the file name
+
+1 error, 0 warnings in 1 package (…)

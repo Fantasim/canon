@@ -79,7 +79,7 @@ func (s *letSelection) add(e *syntax.EmitDecl) {
 	}
 }
 
-// EmitOption is the value of the option name of e, nil when absent; the one reader of an emit's options check, build and edit share.
+// EmitOption is the value of the option name of e, nil when absent; the one reader of an emit's options check, build, edit and ir share.
 func EmitOption(e *syntax.EmitDecl, name string) syntax.Expr {
 	for _, it := range e.Options.Items {
 		if fi, ok := it.(*syntax.FieldItem); ok && fi.Name != nil && fi.Name.Name == name {

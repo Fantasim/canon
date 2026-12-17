@@ -1,0 +1,23 @@
+API.md L5: an authoring-note wire name is W0004 when the type of a value an emit bin writes carries it, as for emit json.
+-- project.canon --
+project acme {
+  canon: "0.2"
+}
+-- m/m.canon --
+package m
+
+/// Item.
+record Item {
+  /// Its note.
+  note: String = "" @json("_note")
+}
+
+/// Items.
+let items: [Item] = []
+
+emit bin { out: "out" }
+-- findings.txt --
+warning[W0004]  m/m.canon:6:3
+  field note goes to the wire as _note, an authoring note, and emit bin of m writes it: move the note into a /// comment, or give the field a wire name without _
+
+0 errors, 1 warning in 1 package (…)

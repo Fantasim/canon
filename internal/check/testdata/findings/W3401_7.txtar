@@ -1,0 +1,15 @@
+TYPES.md §8.3, DECISIONS 657: a presence test of an untyped literal or of a value that is never none is W3401 alone: `3 ?? none` and `intVar ?? none` add no E3403.
+-- a/a.canon --
+package a
+
+local let n: Int = 3
+local let v = n ?? none
+local let w = 3 ?? none
+-- findings.txt --
+warning[W3401]  a/a.canon:4:15
+  n is never none: ?? has no effect
+
+warning[W3401]  a/a.canon:5:15
+  3 is never none: ?? has no effect
+
+0 errors, 2 warnings in 1 package (…)

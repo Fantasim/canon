@@ -44,9 +44,10 @@ func TestLimitErrorText(t *testing.T) {
 		what binwire.Limit
 		name string
 	}{{binwire.LimitFile, "fileSize"}, {binwire.LimitCount, "count"}, {binwire.LimitDepth, "depth"}, {binwire.LimitSchema, "schema"}} {
-		err := &binwire.LimitError{What: c.what, N: 2, Max: 1, Path: "v.f"}
-		if !strings.Contains(err.Error(), c.name) || !strings.Contains(err.Error(), "v.f") {
-			t.Errorf("%v: %q names no %s", c.what, err.Error(), c.name)
+		var err error = &binwire.LimitError{What: c.what, N: 2, Max: 1, Path: "v.f"}
+		var le *binwire.LimitError
+		if !errors.As(err, &le) || le.What != c.what || le.Path != "v.f" || le.N != 2 || le.Max != 1 {
+			t.Errorf("%v: errors.As gives %+v, want the variant, path and counts it was made with", c.what, le)
 		}
 	}
 }

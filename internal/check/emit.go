@@ -234,7 +234,7 @@ func firstSegment(ns string) string {
 	return first
 }
 
-// cLibraryName reports a first segment naming a global of the C library, which generated C++ includes; a nested segment is free (CODEGEN.md §2.1, DECISIONS 519).
+// cLibraryName reports a first segment naming a global name of the C library, which the C++17 headers for C library facilities put in the global namespace whether or not generated code names the header (E8009 cName); a nested segment is free (CODEGEN.md §2.1, DECISIONS 519, 576).
 func cLibraryName(ns string) bool { return cLibraryNames[firstSegment(ns)] }
 
 // emitMode is `mode: word`, a mode of the target (E8009), never looked up in scope.

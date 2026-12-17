@@ -172,7 +172,7 @@ func TestUnknownContextIsSilent(t *testing.T) {
 	})
 }
 
-// DECISIONS 215, WIRE.md §4.2: only keys taken from an argument holding a lexer error are unknown.
+// TYPES.md §1, DECISIONS 364, 427, WIRE.md §4.2: only keys taken from an argument holding a lexer error are unknown.
 func TestWireKeysOfOtherArguments(t *testing.T) {
 	runCodes(t, []codesCase{
 		{"bad none marker, known wire name", "local record R {\n  s: Int? @json(\"x\", none: \"a\\q\")\n  u: Int @json(\"x\")\n}\n",
@@ -231,8 +231,7 @@ func TestInputOfDoubleOptional(t *testing.T) {
 	})
 }
 
-// DECISIONS 215: an enum member's value or an annotation argument holding a lexer error has the
-// error type: no static check on the value the lexer made up.
+// TYPES.md §1, DECISIONS 364, 427: an enum member's value or an annotation argument holding a lexer error has the error type, so no static check judges the value the lexer made up.
 func TestLexErrorOutsideExpressions(t *testing.T) {
 	const pair = "local record Pair {\n  k: Int\n  v: Int\n}\n\n"
 	runCascades(t, []cascadeCase{
@@ -256,7 +255,7 @@ func TestLexErrorOutsideExpressions(t *testing.T) {
 	}
 }
 
-// TYPES.md §1, §7.4, §13.4, DECISIONS 215 (progen E1110_8010): a lexer error in a bound or an asset makes no E3316 or E3704.
+// TYPES.md §1, §7.4, §13.4, DECISIONS 364, 427 (progen E1110_8010): a lexer error in a bound or an asset makes no E3316 or E3704.
 func TestLexErrorInTypes(t *testing.T) {
 	const pair = "local record Pair {\n  k: Int\n  v: Int\n}\n\n"
 	runCascades(t, []cascadeCase{
@@ -267,7 +266,7 @@ func TestLexErrorInTypes(t *testing.T) {
 	})
 }
 
-// TYPES.md §1, §5.3, §7.2, DECISIONS 215, 460: a numeric literal the lexer rejects has no value to judge, so it is the lexer's finding alone, never a range or refinement finding (E3201, E3204) too: typed, refined, untyped, and negated.
+// TYPES.md §1, §5.3, §7.2, DECISIONS 364, 427, 460: a numeric literal the lexer rejects has no value to judge, so it is the lexer's finding alone, never a range or refinement finding (E3201, E3204) too: typed, refined, untyped, and negated.
 func TestLexErrorInLiteralRange(t *testing.T) {
 	const over = "9223372036854775808ms"
 	runCascades(t, []cascadeCase{
@@ -283,7 +282,7 @@ func TestLexErrorInLiteralRange(t *testing.T) {
 	})
 }
 
-// TYPES.md §5.2, §1, DECISIONS 215 (progen E1112_70091): a map key holding a lexer error is a string key (no E3305).
+// TYPES.md §5.2, §1, DECISIONS 364, 427 (progen E1112_70091): a map key holding a lexer error is a string key (no E3305).
 func TestLexErrorInMapKey(t *testing.T) {
 	runCascades(t, []cascadeCase{
 		{"empty interpolation", "const FAMILIES = {\n  \"{}IK3_YOBO\": [\"IK3_YOYO\"]\n}\n", diag.E1112.Def()},
