@@ -3,7 +3,9 @@ package cppgen_test
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -256,6 +258,7 @@ func TestBinAllocUnsetKeys(t *testing.T) {
 		t.Skip("compiles and runs generated C++")
 	}
 	b := brSources(t, map[string]string{"lib/lib.canon": unsetLib, "uz/uz.canon": fmt.Sprintf(unsetSrc, "")})
+	unsetAllocTerms(t, b.cpp[unsetHeader])
 	p, v := b.value(t, "uz", "zones")
 	cases, err := bindiff.Hostile(b.bins["zones"], p, v, nil)
 	if err != nil {
@@ -280,6 +283,32 @@ func TestBinAllocUnsetKeys(t *testing.T) {
 	}
 	for _, line := range strings.Split(strings.TrimSpace(brRunOne(t, dir, sources, args)), "\n")[1:] {
 		allocWithin(t, line)
+	}
+}
+
+// unsetHeader is the header of package uz; unsetBoundLine finds its bound S of zones, and unsetTerms the terms S is the largest of that the fixture's fields give it: the row's, a map's and a keyed list's (BINARY.md §7).
+const (
+	unsetHeader    = "uz/uz.gen.h"
+	unsetBoundLine = `kZonesAllocPerByte = [^\n]*`
+)
+
+var unsetTerms = map[string]string{
+	"row":        `\(std::max\)\(\{sizeof\(Zone\) \+ 16,`,
+	"map":        `, 2 \* sizeof\(::un::lib::ItemId\) \+ sizeof\(std::pair<::un::lib::ItemId, int64_t>\) \+ sizeof\(int64_t\) \+ 16[,}]`,
+	"keyed list": `, sizeof\(Peer\) \+ sizeof\(std::string\) \+ 16[,}]`,
+}
+
+// unsetAllocTerms requires S of zones, in header, to be the largest of the terms of unsetTerms. The row's term, sizeof(Zone), dominates S in this fixture, so no run of a reader tells a map's or a keyed list's term from a missing one: S is read as the generator writes it, and the test fails when a term is not in it.
+func unsetAllocTerms(t *testing.T, header []byte) {
+	t.Helper()
+	line := regexp.MustCompile(unsetBoundLine).Find(header)
+	if line == nil {
+		t.Fatalf("%s has no %s", unsetHeader, unsetBoundLine)
+	}
+	for _, name := range slices.Sorted(maps.Keys(unsetTerms)) {
+		if !regexp.MustCompile(unsetTerms[name]).Match(line) {
+			t.Errorf("S of zones lacks its %s term %s: %s", name, unsetTerms[name], line)
+		}
 	}
 }
 

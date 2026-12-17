@@ -126,8 +126,11 @@ func (g *gen) binResolveBody(c class, snapshot bool) {
 	fields, fns := c.shape()
 	for _, f := range fields {
 		m, err := g.member(f.Name)
+		if err != nil {
+			continue
+		}
 		take(m)
-		if err == nil && g.binHolds(f.Type) {
+		if g.binHolds(f.Type) {
 			g.binWalk(depthTwo, f.Type, f.Optional, g.walkRead(f.Name, m, f.Type, g.optField(f)))
 		}
 	}
@@ -142,9 +145,12 @@ func (g *gen) binResolveFns(fns []*ir.ExportFn, take func(string)) {
 	for _, fn := range fns {
 		t, optional := resultType(fn.Result)
 		m, err := g.member(fn.Name)
+		if err != nil {
+			continue
+		}
 		take(m)
 		switch {
-		case err != nil || fn.Kind == ir.FnTranslated || !g.binHolds(t) || fn.Kind == ir.FnLookup && cellCount(g.domains(fn)) == 0:
+		case fn.Kind == ir.FnTranslated || !g.binHolds(t) || fn.Kind == ir.FnLookup && cellCount(g.domains(fn)) == 0:
 		case fn.Kind == ir.FnLookup:
 			g.c.linef(depthTwo, countForFormat, cellLoopVar, cellLoopVar, cellCount(g.domains(fn)), cellLoopVar)
 			g.binWalk(depthTwo+1, t, optional, fmt.Sprintf(indexFormat, xPrefix+m, cellLoopVar))

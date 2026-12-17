@@ -1,0 +1,53 @@
+/// A split package fn takes its pure parameter types, whatever its parameter: DECISIONS 644.
+package p
+
+/// An enum parameter.
+enum Hue { red, green }
+
+/// A Duration parameter on a fn split for its UInt8 result.
+export fn pDur(w: Duration) -> UInt8 {
+  if w > 1s {
+    return 2
+  }
+  return 1
+}
+
+/// An optional UInt8 parameter on a fn split for its UInt8 result.
+export fn pOpt(x: Int, y: UInt8?) -> UInt8 { return y ?? 3 }
+
+/// A String parameter on a fn split for its UInt8 result.
+export fn pStr(t: String) -> UInt8 {
+  if t == "ab" {
+    return 2
+  }
+  return 1
+}
+
+/// A Float32 parameter on a fn split for its UInt8 result.
+export fn pF32(x: Float32) -> UInt8 {
+  if x > 1.5 {
+    return 2
+  }
+  return 1
+}
+
+/// An enum parameter, beside an Int that keeps the fn from being a lookup, on a fn split for its UInt8 result.
+export fn pHue(c: Hue, n: Int) -> UInt8 {
+  if c == Hue.green {
+    return 2 + n
+  }
+  return 1
+}
+
+/// A list parameter on a fn split for its UInt8 result.
+export fn pList(xs: [Int]) -> UInt8 { return xs.len() }
+
+/// An optional Int8 result, narrowed through std::optional's converting constructor.
+export fn pRes(x: Int) -> Int8? {
+  if x > 100 {
+    return none
+  }
+  return x
+}
+
+emit cpp { out: "@out/cpp/p", namespace: "fp::p", mode: baked }

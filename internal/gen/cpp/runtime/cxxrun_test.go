@@ -19,7 +19,6 @@ const (
 	sourceDir  = "testdata"
 	cppSuffix  = ".cpp"
 	amd64      = "amd64"
-	cpuinfo    = "/proc/cpuinfo"
 	clangMark  = "clang"
 	filePerm   = 0o644
 	outFlag    = "-o"
@@ -30,9 +29,6 @@ const (
 
 // strict are the warning flags every runtime compile passes (CODEGEN.md §9).
 var strict = []string{"-Wall", "-Wextra", "-Wpedantic", "-Werror"}
-
-// v3CPU are the /proc/cpuinfo flags a CPU needs to run -march=x86-64-v3 code that uses FMA.
-var v3CPU = []string{"fma", "avx2"}
 
 // scratch is a new directory holding header as canon_runtime.h beside the named testdata sources.
 func scratch(t *testing.T, header string, sources ...string) string {
@@ -132,21 +128,6 @@ func onX86(t *testing.T) {
 
 // onAMD64 reports an x86-64 host.
 func onAMD64() bool { return runtime.GOARCH == amd64 }
-
-// fmaCPU reports a CPU that runs -march=x86-64-v3 code.
-func fmaCPU() bool {
-	data, err := os.ReadFile(cpuinfo)
-	if err != nil {
-		return false
-	}
-	fields := strings.Fields(string(data))
-	for _, f := range v3CPU {
-		if !slices.Contains(fields, f) {
-			return false
-		}
-	}
-	return true
-}
 
 // compilers are cxx.Compilers' rows (g++, clang++, clang++ with libc++ where installed), or t is gated.
 func compilers(t *testing.T) []string { return cxx.Compilers(t) }

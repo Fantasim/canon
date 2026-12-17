@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/fantasim/canonlang/internal/diag"
+	"github.com/fantasim/canonlang/internal/testkit/cxx"
 )
 
 // The helper corpus's seed and size, and the edges it always holds.
@@ -95,7 +96,7 @@ func TestFormulaHelpers(t *testing.T) {
 	dir := scratch(t, Header, helpersMain)
 	for _, cc := range compilers(t) {
 		builds := [][]string{{std17, optFlag}, {std20, optFlag}}
-		if onAMD64() && fmaCPU() {
+		if onAMD64() && cxx.V3Host() {
 			builds = append(builds, append([]string{std17}, exactness()...))
 		}
 		for _, flags := range builds {

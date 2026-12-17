@@ -7,6 +7,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/fantasim/canonlang/internal/testkit/cxx"
 )
 
 // The probes of the float-exactness tests, and what the header prints or returns for each fault.
@@ -125,7 +127,7 @@ func TestFloatEnvironmentFault(t *testing.T) {
 	dir := scratch(t, Header, canaryMain)
 	for _, c := range compilers(t) {
 		checkCanary(t, dir, c, []string{optFlag})
-		if fmaCPU() {
+		if cxx.V3Host() {
 			checkCanary(t, dir, c, exactness())
 		}
 	}
@@ -135,7 +137,7 @@ func TestFloatEnvironmentFault(t *testing.T) {
 func TestFloatEnvironmentFaultSeesAFusedProduct(t *testing.T) {
 	t.Parallel()
 	onX86(t)
-	if !fmaCPU() {
+	if !cxx.V3Host() {
 		t.Skip("the CPU runs no FMA instruction")
 	}
 	gcc := ""

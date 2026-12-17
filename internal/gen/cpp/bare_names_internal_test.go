@@ -18,6 +18,7 @@ func TestBareNamesTokens(t *testing.T) {
 		{"label definition", "loop1:;", []string{}},
 		{"label after a block", "{ loop2:; }", []string{}},
 		{"ternary with a bare colon", "c?Alpha:Beta", []string{"Alpha", "Beta", "c"}},
+		{"case label with a brace", "case Alpha: {", []string{"Alpha", "case"}},
 		{"digit separator", "1'000 + After", []string{"After"}},
 		{"hex digit separator", "0xFF'FF + After", []string{"After"}},
 		{"character literal", "'a' + After", []string{"After"}},

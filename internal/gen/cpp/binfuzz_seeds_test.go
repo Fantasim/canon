@@ -119,7 +119,7 @@ var (
 	binFuzzSeedFiles []bdFile
 )
 
-// binFuzzHostileFiles are the .cbin files under binFuzzExample/hostile, at any depth (GOLDEN-BINVERDICT's layout is not known yet), each read as the values its path names: a path segment, split at '/', '.', '_' and '-', that is a value's name; as every value when it names none. Each has binwire's verdict. The verdicts.txt `==` lines are not used.
+// binFuzzHostileFiles are the .cbin files under binFuzzExample/hostile, at any depth (GOLDEN-BINVERDICT's layout is flat: `<package>.<value>.<variant>.cbin`; TestBinFuzzHostilePairing pins it), each read as the values its path names: a path segment, split at '/', '.', '_' and '-', that is a value's name; as every value when it names none. Each has binwire's verdict. The verdicts.txt `==` lines are not used.
 func binFuzzHostileFiles(t *testing.T, b *brProject, values []string) []bdFile {
 	t.Helper()
 	dir := filepath.Join(binFuzzExample, binFuzzHostile)

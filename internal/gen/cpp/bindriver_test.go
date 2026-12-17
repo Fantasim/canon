@@ -360,7 +360,7 @@ func TestBinDriverWalkReads(t *testing.T) {
 // bdLookupsAbort makes every lookup of the driver's address rule abort: a table's or keyed list's Find, a coded table's Get.
 var bdLookupsAbort = strings.NewReplacer("c->Find(", "(std::abort(), c)->Find(", "&c->Get(", "&(std::abort(), c)->Get(")
 
-// ADR-0028 §10.4 B2, B7: walk does no lookup of the address rule (a Find per row would make the walk n log n). Built so that each lookup aborts, walk reads a table, a coded table and a keyed list to the end where the dump mode dies on each.
+// ADR-0028 §10.4 B2, B7: walk does no lookup of the address rule (a Find per row would make the walk n log n). Built so that each lookup aborts, walk reads a table, a coded table and a keyed list to the end where the dump mode dies at the first lookup of each file, a Find or a Get: with both planted, the file of the coded table is stopped by whichever comes first, and planting Get alone stops that file's dump alone.
 func TestBinDriverWalkNoAddress(t *testing.T) {
 	t.Parallel()
 	pr := bdProjectNamed(t, "forms")
