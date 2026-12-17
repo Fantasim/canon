@@ -5,7 +5,6 @@ import (
 	"encoding/binary"
 	"fmt"
 	"os"
-	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
@@ -13,9 +12,7 @@ import (
 	"testing"
 
 	"github.com/fantasim/canonlang/internal/binwire"
-	"github.com/fantasim/canonlang/internal/build"
 	"github.com/fantasim/canonlang/internal/ir"
-	"github.com/fantasim/canonlang/internal/project"
 	"github.com/fantasim/canonlang/internal/testkit/bindiff"
 )
 
@@ -75,16 +72,7 @@ var (
 func allocProject(t *testing.T) *binBuilt {
 	t.Helper()
 	allocOnce.Do(func() {
-		dir := workDir(t, "alloc")
-		writeFiles(t, dir, map[string][]byte{
-			"project.canon": []byte(vectorsProject),
-			allocSubjectPkg + "/" + allocSubjectPkg + canonExt: []byte(allocSource),
-		})
-		p, err := build.Open(project.OS(), filepath.ToSlash(dir), build.Options{})
-		if err != nil {
-			t.Fatal(err)
-		}
-		allocBuilt = buildBinary(t, p, dir, nil)
+		allocBuilt = scratchBuilt(t, "alloc", map[string][]byte{allocSubjectPkg + "/" + allocSubjectPkg + canonExt: []byte(allocSource)})
 	})
 	if allocBuilt == nil {
 		t.Fatal("the allocation project did not build (the first test to need it says why)")

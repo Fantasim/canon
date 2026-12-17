@@ -38,8 +38,8 @@ var (
 	binRowsMemberText string
 	//go:embed text/bin/open_decl.txt
 	openDeclText string
-	//go:embed text/bin/foreign_open_decl.txt
-	foreignOpenDeclText string
+	//go:embed text/bin/free_open_decl.txt
+	freeOpenDeclText string
 )
 
 // detailDecls: package fn prototypes when a pure fn calls one (log-2026-09-24), then §2.7 step 4, the key reads' helpers declared before the pure functions calling them.
@@ -346,13 +346,13 @@ func (g *gen) conformanceDecl() {
 	}
 }
 
-// foreignLoaderDecls declare the free Load<V> of each data-mode value of another package's record, whose class cannot take a static member of this package (CODEGEN.md §5.9, §7.6).
-func (g *gen) foreignLoaderDecls() {
+// freeLoaderDecls declare the free Load<V> and Open<V> of each data-mode value FreeLoader names: a value of another package's record, whose class cannot take a static member of this package, or of an own record class two or more values share (CODEGEN.md §5.9, §7.6; log-2026-12-15 "CPP-VALUELABEL").
+func (g *gen) freeLoaderDecls() {
 	wrote := false
 	for _, v := range g.values {
-		if name := g.pl.ForeignLoader(v); name != "" {
-			g.h.linef(0, foreignLoadDeclFormat, g.valueClass(v), name)
-			g.h.textf(0, foreignOpenDeclText, g.valueClass(v), g.pl.OpenName(v))
+		if name := g.pl.FreeLoader(v); name != "" {
+			g.h.linef(0, freeLoadDeclFormat, g.valueClass(v), name)
+			g.h.textf(0, freeOpenDeclText, g.valueClass(v), g.pl.OpenName(v))
 			wrote = true
 		}
 	}

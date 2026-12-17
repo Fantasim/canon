@@ -203,7 +203,7 @@ func bdEmitted(p *ir.Package) []*ir.Value {
 	return out
 }
 
-// ADR-0028 §9.6: the values the driver opens are derived from the IR: each value a project's data emit writes is driven, or listed with the reason it is not (a @reload value, whose reason must be that it is one), and every driven or listed name is a value; o.wdefault is driven through its record's Open, which reads the file of any value of that record.
+// ADR-0028 §9.6: the values the driver opens are derived from the IR: each value a project's data emit writes is driven, or listed with the reason it is not (a @reload value, whose reason must be that it is one), and every driven or listed name is a value; o.wnone and o.wdefault, two values of one own record, are both in the driven set (that each refusal of theirs is labelled with its own value's file is TestBinDriverValueLabel's to prove, log-2026-12-15 "CPP-VALUELABEL").
 func TestBinDriverValues(t *testing.T) {
 	t.Parallel()
 	for _, pr := range bdProjects {

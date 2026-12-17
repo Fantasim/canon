@@ -36,7 +36,7 @@ func TestForeignPlanNames(t *testing.T) {
 		"cpp hooks":           cppPl.MakeName(levels) + " " + cppPl.MakeCaseName(reward, coins) + " " + cppPl.MakeCaseTypeName(reward, coins),
 		"cpp row":             cppPl.RowName(levels) + " " + cppPl.RowHook(levels),
 		"cpp reader":          cppPl.ReaderName(levels),
-		"cpp free loader":     cppPl.ForeignLoader(start),
+		"cpp free loader":     cppPl.FreeLoader(start),
 		"cpp row collision":   problemNames(cppPl.Problems()),
 	}
 	want := map[string]string{

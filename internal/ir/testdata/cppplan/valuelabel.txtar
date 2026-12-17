@@ -1,0 +1,50 @@
+CODEGEN.md §3.3, §3.5, §5.9 (log-2026-12-15 "CPP-VALUELABEL", option A): an own record class two data values share, W, keeps no static Open or Load; each of wnone and wdefault has the free Open<V> and Load<V> of the namespace; S, which one value has, keeps its static pair; wthird, a third value of W the emit's `values` leaves out, has no reader (TestCppSharedRecordReaders).
+-- vl/vl.canon --
+/// Values sharing a record.
+package vl
+
+/// A record two values share.
+record W {
+  /// Its n.
+  wn: Int
+}
+
+/// The first value.
+let wnone: W = { wn: 1 }
+
+/// The second value.
+let wdefault: W = { wn: 2 }
+
+/// A third value, which the cpp emit does not select.
+let wthird: W = { wn: 4 }
+
+/// A record one value has.
+record S {
+  /// Its n.
+  sn: Int
+}
+
+/// The only value.
+let solo: S = { sn: 3 }
+
+emit cpp { out: "@features/vl", namespace: "vl", mode: data, values: [wnone, wdefault, solo] }
+emit json { out: "out/" }
+emit bin { out: "out/" }
+-- vl.wnone.json --
+{ "wn": 1 }
+-- vl.wdefault.json --
+{ "wn": 2 }
+-- vl.wthird.json --
+{ "wn": 4 }
+-- vl.solo.json --
+{ "sn": 3 }
+-- plan.txt --
+S: GetSn Load Open sn_
+SReadState: area ba deps
+VlAccess: LoadSolo LoadWdefault LoadWnone OpenSolo OpenWdefault OpenWnone ReadS ReadW
+VlMake: S W
+W: GetWn wn_
+WReadState: area ba deps
+detail: SReadState VlAccess VlMake WReadState kSoloAllocPerByte kWdefaultAllocPerByte kWnoneAllocPerByte
+vl: LoadWdefault LoadWnone OpenWdefault OpenWnone S W kSoloSchema kWdefaultSchema kWnoneSchema
+0 errors, 0 warnings in 1 package (…)

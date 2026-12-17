@@ -47,7 +47,7 @@ int main(int argc, char** argv) {
         if (value == "items") Show(os::o::Items::Open(b.data(), b.size(), e), e);
         else if (value == "hold") Show(os::o::Hw::Open(b.data(), b.size(), e), e);
         else if (value == "holder") Show(os::o::Holder::Open(b.data(), b.size(), e), e);
-        else Show(os::o::W::Open(b.data(), b.size(), e), e);
+        else Show(os::o::OpenWnone(b.data(), b.size(), e), e);
     }
     return 0;
 }
@@ -57,7 +57,7 @@ int main(int argc, char** argv) {
 var brSanitize = []string{"-fsanitize=address,undefined,alignment", "-fno-sanitize-recover=all", "-fno-omit-frame-pointer"}
 
 // brValues are the fixture's values the driver opens.
-var brValues = []string{"items", "wnone", "hold", "holder"} // W::Open is wnone's, the first value of its record (CODEGEN.md §5.9)
+var brValues = []string{"items", "wnone", "hold", "holder"} // wnone is read by its free OpenWnone: W has two values, so no static Open (CODEGEN.md §5.9; log-2026-12-15 "CPP-VALUELABEL")
 
 // brMutants is how many seeded mutants of each value's file the hostile test reads (ADR-0028 §9.6).
 const brMutants = 60

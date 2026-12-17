@@ -77,7 +77,7 @@ func (d *driver) values() string {
 	return dispatch.String()
 }
 
-// openExpr is the public from-bytes entry of v: its container's Open, its record's Open (the one every value of an own record shares, its label the first value's), or the free Open<V> of a value of another package's record; "" when it has none (CODEGEN.md §5.9).
+// openExpr is the public from-bytes entry of v: its container's Open, its record's static Open when v is that record's only value, or the free Open<V> of any other record value (CODEGEN.md §5.9); "" when it has none.
 func (d *driver) openExpr(v *ir.Value) string {
 	g := d.g
 	if v.Type.Kind != types.Record {
@@ -87,7 +87,7 @@ func (d *driver) openExpr(v *ir.Value) string {
 	switch {
 	case !ok:
 		return ""
-	case g.pl.ForeignLoader(v) != "":
+	case g.pl.FreeLoader(v) != "":
 		return g.own() + g.pl.OpenName(v)
 	case g.loaders[rec] != nil:
 		return g.typeName(rec) + scopeSep + ir.CppOpen

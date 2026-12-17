@@ -322,7 +322,7 @@ const (
 	tableRowFormat         = "tv%[1]d[ti%[1]d]"
 	tableKeyFormat         = "*tab%[1]d[ti%[1]d].key"
 	tableRetiredExprFormat = "tab%[1]d[ti%[1]d].retired"
-	foreignLoadDeclFormat  = "std::shared_ptr<const %s> %s(const std::string& path, std::string& error);"
+	freeLoadDeclFormat     = "std::shared_ptr<const %s> %s(const std::string& path, std::string& error);"
 	readerDeclFormat       = "bool %s(const nlohmann::json& v, canon::json::Decoder& dec, %s& out);\n"
 	readerOpenFormat       = "bool %s(const nlohmann::json& v, canon::json::Decoder& dec, %s& out) {\n"
 	notOkReturnLine        = "if (!dec.Ok()) return false;"

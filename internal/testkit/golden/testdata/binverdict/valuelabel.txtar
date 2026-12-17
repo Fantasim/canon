@@ -1,0 +1,41 @@
+TestBinaryVerdicts's value-label project (log-2026-12-15 "CPP-VALUELABEL"): first and second, two data values of the own record class Pair (one class, one `$schema`), whose C++ class has no static Open, so each value is opened by its own free Open<V> and every refusal of its file names that file; solo, the only value of Solo, keeps its class's static Open.
+-- lbl/lbl.canon --
+/// Two data values of one record class, and the value of a class no other value has.
+package lbl
+
+/// A tone.
+enum Tone { low, high }
+
+/// A record two values share.
+record Pair {
+  /// A number.
+  n: Int(0..=99)
+  /// A text.
+  s: String
+  /// A tone.
+  tone: Tone = low
+  /// An optional number.
+  opt: Int?
+  /// Numbers.
+  xs: [Int] = []
+}
+
+/// The first value of Pair.
+let first: Pair = { n: 1, s: "one", opt: 5, xs: [1, 2] }
+
+/// The second value of Pair.
+let second: Pair = { n: 2, s: "two", tone: high }
+
+/// A record one value has.
+record Solo {
+  /// A text.
+  k: String
+}
+
+/// The value of Solo.
+let solo: Solo = { k: "alone" }
+
+emit bin { out: "@out/bin/lbl/" }
+emit go { out: "@out/go/lbl", package: "lbl", mode: data }
+emit cpp { out: "@out/cpp/lbl", namespace: "bv::lbl", mode: data }
+emit ts { out: "@out/ts/lbl.ts", mode: data }

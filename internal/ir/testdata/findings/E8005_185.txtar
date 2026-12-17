@@ -1,0 +1,89 @@
+CODEGEN.md §3.3, §3.5, §5.9 (log-2026-12-15 "CPP-VALUELABEL", option A): two data values of one own record class, wnone and wdefault, each get the free Open<V> and Load<V> of the emit's namespace, as a value of another package's record does (top), so a record of another package of that namespace named OpenWdefault or LoadTop meets them; a record W with one value keeps its static pair, so OpenSolo of package s is accepted beside s's value solo.
+-- a/a.canon --
+package a
+
+/// A record two values share.
+record W {
+  /// Its n.
+  wn: Int
+}
+
+/// The first value.
+let wnone: W = { wn: 1 }
+
+/// The second value.
+let wdefault: W = { wn: 2 }
+
+emit cpp { out: "@features/a", namespace: "ns", mode: data }
+emit json { out: "out/" }
+emit bin { out: "out/" }
+-- a.wnone.json --
+{ "wn": 1 }
+-- a.wdefault.json --
+{ "wn": 2 }
+-- b/b.canon --
+package b
+
+/// A tier.
+record Tier {
+  /// Its rank.
+  rank: Int
+}
+
+/// Named like a's free reader of wdefault.
+record OpenWdefault {
+  /// Its n.
+  n: Int
+}
+
+/// Named like d's free loader of top.
+record LoadTop {
+  /// Its n.
+  n: Int
+}
+
+/// Named like s's reader of solo, which its record's static Open is.
+record OpenSolo {
+  /// Its n.
+  n: Int
+}
+
+emit cpp { out: "@features/b", namespace: "ns", mode: types }
+-- d/d.canon --
+package d
+
+import b { Tier }
+
+/// The top tier, a record of another package.
+let top: Tier = { rank: 1 }
+
+emit cpp { out: "@features/d", namespace: "ns", mode: data }
+emit json { out: "out/" }
+emit bin { out: "out/" }
+-- d.top.json --
+{ "rank": 1 }
+-- s/s.canon --
+package s
+
+/// A record one value has.
+record S {
+  /// Its n.
+  sn: Int
+}
+
+/// The only value.
+let solo: S = { sn: 1 }
+
+emit cpp { out: "@features/s", namespace: "ns", mode: data }
+emit json { out: "out/" }
+emit bin { out: "out/" }
+-- s.solo.json --
+{ "sn": 1 }
+-- findings.txt --
+error[E8005]  b/b.canon:27:6
+  cpp: OpenWdefault is generated for both a.wdefault and b.OpenWdefault; rename one of them with @cpp(name:)
+
+error[E8005]  d/d.canon:8:6
+  cpp: LoadTop is generated for both b.LoadTop and d.top; rename one of them with @cpp(name:)
+
+2 errors, 0 warnings in 4 packages (…)

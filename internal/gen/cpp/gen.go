@@ -27,7 +27,7 @@ type gen struct {
 	last         string // the last segment of the package: the file stem
 	values       []*ir.Value
 	entries      map[*ir.Record]bool      // records that are entries of an emitted table
-	loaders      map[*ir.Record]*ir.Value // a record's static Load reads this non-@reload value
+	loaders      map[*ir.Record]*ir.Value // a record's static Open and Load read this value, its only non-@reload one
 	boxed        map[*ir.Field]bool       // optional fields held through a std::unique_ptr
 	imported     map[string]bool          // the headers of the imported packages the code uses
 	pairsFriends map[*ir.Record][]string  // the classes decoding a record from pairs: slots
@@ -254,7 +254,7 @@ func (g *gen) header() []byte {
 	g.h, g.afterNS = writer{}, writer{}
 	sections := []func(){
 		g.constants, g.schemaConstants, g.enums, g.enumConstants, g.forwards,
-		g.detailDecls, g.classDecls, g.makeStructDef, g.optCtors, g.containers, g.binSizes, g.accessors, g.foreignLoaderDecls, g.lateHooks, g.deferredDefs, g.textDeclarations,
+		g.detailDecls, g.classDecls, g.makeStructDef, g.optCtors, g.containers, g.binSizes, g.accessors, g.freeLoaderDecls, g.lateHooks, g.deferredDefs, g.textDeclarations,
 		g.packageFns, g.snapshot, g.inputsDecl,
 		g.conformanceDecl,
 	}
@@ -349,14 +349,14 @@ func (g *gen) selectValues() {
 	}
 }
 
-// recordLoader gives a record value's type its static Load, the first value's (CODEGEN.md §5.9).
+// recordLoader gives a record value's type its static Open and Load when it is the only non-@reload value of an own record; any other non-@reload record value has the free Open<V> and Load<V> (CODEGEN.md §5.9; log-2026-12-15 "CPP-VALUELABEL").
 func (g *gen) recordLoader(v *ir.Value) {
 	rec, ok := v.Type.Named.(*ir.Record)
 	if !ok {
 		g.fail(fmt.Errorf("%w: record value %s without its record", ErrMalformed, v.Name))
 		return
 	}
-	if _, seen := g.loaders[rec]; !seen && !v.Reload && rec.Pkg == g.p.Name { // another package's: the free Load<V> (§5.9)
+	if !v.Reload && rec.Pkg == g.p.Name && g.pl.FreeLoader(v) == "" {
 		g.loaders[rec] = v
 	}
 }

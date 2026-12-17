@@ -75,7 +75,7 @@ func (b *binBuilt) corpus(t *testing.T, x *binExe, recs []verdictRec) []driven {
 		}
 		name := fmt.Sprintf(valueFmt, x.p.Name, v.Name)
 		if b.dir == "" {
-			out = append(out, b.goodOf(t, x, bv))
+			out = append(out, b.scratchOf(t, x, bv)...)
 		}
 		for _, r := range recs {
 			if r.value != name {
@@ -98,14 +98,33 @@ func (b *binBuilt) corpus(t *testing.T, x *binExe, recs []verdictRec) []driven {
 	return out
 }
 
-// goodOf is bv's good file with the verdict binwire.Verdict gives it in x's mode, for a project that has no verdicts.txt.
-func (b *binBuilt) goodOf(t *testing.T, x *binExe, bv binValue) driven {
+// judged is file, a file of bv named name, with the verdict binwire.Verdict gives it in x's mode.
+func judged(t *testing.T, x *binExe, bv binValue, name string, file []byte) driven {
 	t.Helper()
-	ref, err := bindiff.Reference(x.p, bv.v, bv.file, x.mode, x.held)
+	ref, err := bindiff.Reference(x.p, bv.v, file, x.mode, x.held)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return driven{fmt.Sprintf("%s.%s good", x.p.Name, bv.v.Name), bv.v.Name, bv.file, ref}
+	return driven{name, bv.v.Name, file, ref}
+}
+
+// scratchOf are, for a project that has no verdicts.txt, bv's good file and, when b reads them, Hostile's directed files of it (those read with the reader's own held set), each with the verdict binwire.Verdict gives it in x's mode.
+func (b *binBuilt) scratchOf(t *testing.T, x *binExe, bv binValue) []driven {
+	t.Helper()
+	out := []driven{judged(t, x, bv, fmt.Sprintf("%s.%s good", x.p.Name, bv.v.Name), bv.file)}
+	if !b.hostile {
+		return out
+	}
+	cases, err := bindiff.Hostile(bv.file, bv.p, bv.v, nil)
+	if err != nil {
+		t.Fatalf("%s.%s: %v", bv.p.Name, bv.v.Name, err)
+	}
+	for _, c := range cases {
+		if c.Held == nil {
+			out = append(out, judged(t, x, bv, fmt.Sprintf("%s.%s hostile %s", x.p.Name, bv.v.Name, c.Name), c.File))
+		}
+	}
+	return out
 }
 
 // mutantsOf are the seeded mutants of bv's good file with the verdict binwire.Verdict gives each in x's mode, n of them.
@@ -113,11 +132,7 @@ func (b *binBuilt) mutantsOf(t *testing.T, x *binExe, bv binValue, n int) []driv
 	t.Helper()
 	var out []driven
 	for i, m := range bindiff.Mutants(bv.file, n) {
-		ref, err := bindiff.Reference(x.p, bv.v, m.File, x.mode, x.held)
-		if err != nil {
-			t.Fatal(err)
-		}
-		out = append(out, driven{fmt.Sprintf("%s.%s mutant %d %v", x.p.Name, bv.v.Name, i, m.Ops), bv.v.Name, m.File, ref})
+		out = append(out, judged(t, x, bv, fmt.Sprintf("%s.%s mutant %d %v", x.p.Name, bv.v.Name, i, m.Ops), m.File))
 	}
 	return out
 }
@@ -215,10 +230,10 @@ func (b *binBuilt) checkUndriven(t *testing.T, recs []verdictRec) {
 	}
 }
 
-// CONFORMANCE.md §9.1, §9.3, §9.4 (ADR-0028 §9.1, §9.6, §9.8; DECISIONS 689): the Go, C++ (g++ and clang++ at -O2, and the files of verdicts.txt again under the sanitizers) and TypeScript drivers read the vectors' and the acceptance package's binary files, both hostile sets (the tie files among them) and 64 seeded mutants of each good file, and give each the verdict verdicts.txt lists (its `TS:` line for TypeScript) and binwire.Verdict gives in the driver's mode with its held-id set, in full text, offsets included. The values a target does not read are the reviewed constant `undriven`, each with its reason (a package with functions, the plain list coded.rewards, the TypeScript copy of vec.scalars), and the test fails when the driven set differs from it. A @reload value is not read by the Go and C++ drivers (no public Open, CODEGEN.md §5.9), whose snapshot loaders gen/go's TestBinSnapshotRefs and TestBinReadUnsetSnapshot and gen/cpp's TestBinReadSnapshotOrder, TestBinReadIDSnapshot and TestBinReadUnsetSnapshot read in binary; TypeScript reads it with open<V>.
+// CONFORMANCE.md §9.1, §9.3, §9.4 (ADR-0028 §9.1, §9.6, §9.8; DECISIONS 689): the Go, C++ (g++ and clang++ at -O2, and the files of verdicts.txt again under the sanitizers) and TypeScript drivers read the vectors' and the acceptance package's binary files, both hostile sets (the tie files among them) and 64 seeded mutants of each good file, and give each the verdict verdicts.txt lists (its `TS:` line for TypeScript) and binwire.Verdict gives in the driver's mode with its held-id set, in full text, offsets included. The scratch project of testdata/binverdict/valuelabel.txtar (log-2026-12-15 "CPP-VALUELABEL"; BINARY.md §6, §6.5; ERRORS.md E8154 `{file}`) is read the same way, its good files, its directed hostile files and their mutants: two values of one own record class, each refusal of a value's file labelled with that value's file, which C++ opens through the value's own free Open<V>. The values a target does not read are the reviewed constant `undriven`, each with its reason (a package with functions, the plain list coded.rewards, the TypeScript copy of vec.scalars), and the test fails when the driven set differs from it. A @reload value is not read by the Go and C++ drivers (no public Open, CODEGEN.md §5.9), whose snapshot loaders gen/go's TestBinSnapshotRefs and TestBinReadUnsetSnapshot and gen/cpp's TestBinReadSnapshotOrder, TestBinReadIDSnapshot and TestBinReadUnsetSnapshot read in binary; TypeScript reads it with open<V>.
 func TestBinaryVerdicts(t *testing.T) {
 	driversRun := 0
-	subjects := append([]*binBuilt{acceptance(t), vectors(t)}, otherExamples(t)...)
+	subjects := append([]*binBuilt{acceptance(t), vectors(t), valueLabel(t)}, otherExamples(t)...)
 	for _, b := range subjects {
 		var recs []verdictRec
 		if b.dir != "" {

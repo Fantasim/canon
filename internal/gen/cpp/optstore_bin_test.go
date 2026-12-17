@@ -37,9 +37,9 @@ int main(int, char** argv) {
     }
     const auto holder = os::o::Holder::Load(dir + "/holder.cbin", e);
     check(holder != nullptr && holder->GetItem() != nullptr && !holder->GetItem()->GetX().has_value(), "x given none in a record value is none");
-    const auto wnone = os::o::W::Load(dir + "/wnone.cbin", e);
+    const auto wnone = os::o::LoadWnone(dir + "/wnone.cbin", e);
     check(wnone != nullptr && wnone->GetWb() == nullptr && wnone->GetWk() == nullptr && wnone->GetWs() != nullptr, "W's defaults given none are none, the others present");
-    const auto wdefault = os::o::W::Load(dir + "/wdefault.cbin", e);
+    const auto wdefault = os::o::LoadWdefault(dir + "/wdefault.cbin", e);
     check(wdefault != nullptr && wdefault->GetWb() != nullptr && wdefault->GetWb()->GetDx() == 5, "a W keeps the defaults it takes");
     std::printf("failures: %d\n", failures);
     return 0;

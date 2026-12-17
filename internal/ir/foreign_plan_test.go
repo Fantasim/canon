@@ -131,7 +131,7 @@ func dumpCppForeign(b *strings.Builder, p *ir.Package, e *ir.Emit, pl *ir.CppNam
 		fmt.Fprintf(b, "  row %s hook %s of %s, held by %s, scope %s\n", pl.RowName(row.Record), pl.RowHook(row.Record), row.Record.QName(), row.Origin, strings.Join(slices.Sorted(maps.Keys(ir.CppScopeNames(pl)[pl.RowName(row.Record)])), " "))
 	}
 	for _, v := range p.Values {
-		if l := pl.ForeignLoader(v); l != "" {
+		if l := pl.FreeLoader(v); l != "" {
 			fmt.Fprintf(b, "  free loader %s of %s\n", l, v.Name)
 		}
 	}

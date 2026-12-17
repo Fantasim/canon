@@ -17,6 +17,7 @@ import (
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/project"
 	"github.com/fantasim/canonlang/internal/types"
+	"golang.org/x/tools/txtar"
 )
 
 // The two projects whose binary files every reader reads (ADR-0028 §9.6, §9.8): the acceptance package of §10.2 and BINARY.md §11's vectors.
@@ -62,6 +63,8 @@ type binBuilt struct {
 	out    map[string][]byte
 	values []binValue
 	dir    string
+	// hostile: TestBinaryVerdicts reads the directed hostile files of each value of a project that has no verdicts.txt (the value-label project).
+	hostile bool
 }
 
 // pkg is the package named name.
@@ -266,6 +269,46 @@ func vectorEmitsOf(pkg string) string {
 		fmt.Fprintf(&b, f, pkg, values, tsValues)
 	}
 	return b.String()
+}
+
+// scratchBuilt is the project of files (paths under the project) with vectorsProject's project file, built in a new directory under binWork for the readers' targets.
+func scratchBuilt(t *testing.T, name string, files map[string][]byte) *binBuilt {
+	t.Helper()
+	dir := workDir(t, name)
+	files[project.FileName] = []byte(vectorsProject)
+	writeFiles(t, dir, files)
+	p, err := build.Open(project.OS(), filepath.ToSlash(dir), build.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return buildBinary(t, p, dir, nil)
+}
+
+// labelOnce builds the value-label project once per test binary.
+var (
+	labelOnce  sync.Once
+	labelBuilt *binBuilt
+)
+
+// valueLabel is the scratch project of testdata/binverdict/valuelabel.txtar built for the readers' targets: two data values of one own record class and the value of a class no other value has (log-2026-12-15 "CPP-VALUELABEL"), its directed hostile files read beside its good files and their mutants.
+func valueLabel(t *testing.T) *binBuilt {
+	t.Helper()
+	labelOnce.Do(func() {
+		ar, err := txtar.ParseFile("testdata/binverdict/valuelabel.txtar")
+		if err != nil {
+			t.Fatal(err)
+		}
+		files := map[string][]byte{}
+		for _, f := range ar.Files {
+			files[f.Name] = f.Data
+		}
+		labelBuilt = scratchBuilt(t, "valuelabel", files)
+		labelBuilt.name, labelBuilt.hostile = "valuelabel", true
+	})
+	if labelBuilt == nil {
+		t.Fatal("the value-label project did not build (the first test to need it says why)")
+	}
+	return labelBuilt
 }
 
 // buildBinary builds the project p at dir for the readers' targets and the binary files, selectors as given (none: every package); the outputs by the path their root resolves them to.

@@ -104,7 +104,7 @@ func (b *binBuilt) realCorpus(t *testing.T, x *binExe) (files []driven, counts m
 		if !ok {
 			t.Fatalf("%s.%s: the emit selects it and no emit bin wrote its file", x.p.Name, v.Name)
 		}
-		files = append(files, b.goodOf(t, x, bv))
+		files = append(files, b.scratchOf(t, x, bv)...)
 		c := [3]int{1, 0, 0}
 		for _, m := range b.mutantsOf(t, x, bv, realMutants) {
 			files = append(files, m)

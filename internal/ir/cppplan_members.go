@@ -110,12 +110,12 @@ func (pl *CppNamePlan) declarePublicDecode(sc *nameScope, origin string, item an
 	}
 }
 
-// declareRecordOwn declares a record's static Load, the first non-@reload record value's, and the id and retired getters and members of a table entry, a row of a table value or of a table field (CODEGEN.md §4.2, §5.3, §5.9).
+// declareRecordOwn declares a record's static Load and Open when exactly one non-@reload value of the emit has it (two or more each have a free pair, FreeLoader), and the id and retired getters and members of a table entry, a row of a table value or of a table field (CODEGEN.md §4.2, §5.3, §5.9).
 func (pl *CppNamePlan) declareRecordOwn(sc *nameScope, rec *Record, origin string) {
-	if i := slices.IndexFunc(pl.values, func(v *Value) bool { return !v.Reload && v.Type.Kind == types.Record && v.Type.Named == rec }); i >= 0 && !pl.baked() {
-		pl.declare(sc, CppLoad, pl.valueOrigin(pl.values[i]), pl.values[i])
+	if rs := pl.recordReaders(rec); len(rs) == 1 && !pl.baked() {
+		pl.declare(sc, CppLoad, pl.valueOrigin(rs[0]), rs[0])
 		if pl.e.Mode == ModeData {
-			pl.declare(sc, CppOpen, pl.valueOrigin(pl.values[i]), pl.values[i])
+			pl.declare(sc, CppOpen, pl.valueOrigin(rs[0]), rs[0])
 		}
 	}
 	if pl.NestedRow(rec) || slices.ContainsFunc(pl.values, func(v *Value) bool { return tableRecord(v) == rec }) {

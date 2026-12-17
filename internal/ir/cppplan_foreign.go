@@ -1,6 +1,7 @@
 package ir
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/fantasim/canonlang/internal/types"
@@ -15,13 +16,27 @@ func (pl *CppNamePlan) Rows() []ForeignRow { return pl.rows }
 // RowName is this package's row class of another package's record, <Element>Row, derived publicly from the record's class (CODEGEN.md §3.3, §5.9, §7.2).
 func (pl *CppNamePlan) RowName(rec *Record) string { return pl.TypeName(rec) + rowSuffix }
 
-// ForeignLoader is the free data-mode loader of a value whose record is another package's, Load<V> in this package's namespace; "" for any other value (CODEGEN.md §5.9, §7.6).
-func (pl *CppNamePlan) ForeignLoader(v *Value) string {
+// FreeLoader is the free data-mode loader of a value the emit reads, Load<V> in this package's namespace, beside its Open<V>: a value whose record is another package's, or one of two or more values that share an own record class, which then has no static Open and Load, so that each refusal names the value read (log-2026-12-15 "CPP-VALUELABEL"); "" for any other value, and for a value the emit does not select (CODEGEN.md §5.9, §7.6).
+func (pl *CppNamePlan) FreeLoader(v *Value) string {
 	rec, ok := v.Type.Named.(*Record)
-	if pl.baked() || v.Reload || v.Type.Kind != types.Record || !ok || rec.Pkg == pl.p.Name {
+	if pl.baked() || v.Reload || v.Type.Kind != types.Record || !ok || !slices.Contains(pl.values, v) {
+		return ""
+	}
+	if rec.Pkg == pl.p.Name && len(pl.recordReaders(rec)) == 1 {
 		return ""
 	}
 	return CppLoad + UpperCamel(v.Name)
+}
+
+// recordReaders are the non-@reload values of the emit whose type is record rec, in declaration order.
+func (pl *CppNamePlan) recordReaders(rec *Record) []*Value {
+	var out []*Value
+	for _, v := range pl.values {
+		if !v.Reload && v.Type.Kind == types.Record && v.Type.Named == rec {
+			out = append(out, v)
+		}
+	}
+	return out
 }
 
 // ReaderName is this package's reader of a class of another package, in its .gen.cpp's detail namespace (CODEGEN.md §2.7, §2.8): Read_<Seg1>_…_<SegN>_<T>, each segment of the class's whole package path in UpperCamel (`game.core` gives Read_Game_Core_LevelRange), T its class (a case's, its case class), so two reached packages never give one name (log-2026-10-06 "Ruling 4 refined").
@@ -40,7 +55,7 @@ func (pl *CppNamePlan) ReaderName(class any) string {
 	return strings.Join(append(parts, name), underscore)
 }
 
-// declareForeign declares, in the namespace, each row class with its members and the free loader of each value of another package's record (CODEGEN.md §5.9).
+// declareForeign declares, in the namespace, each row class with its members and the free loaders of each value FreeLoader names (CODEGEN.md §5.9).
 func (pl *CppNamePlan) declareForeign() {
 	for _, row := range pl.rows {
 		holder := rowHolder(row)
@@ -50,7 +65,7 @@ func (pl *CppNamePlan) declareForeign() {
 		pl.declareRowClass(row, holder)
 	}
 	for _, v := range pl.values {
-		if name := pl.ForeignLoader(v); name != "" {
+		if name := pl.FreeLoader(v); name != "" {
 			pl.shareDerived(name, v)
 			if pl.e.Mode == ModeData {
 				pl.shareDerived(pl.OpenName(v), v)

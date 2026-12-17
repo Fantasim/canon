@@ -17,7 +17,6 @@ import (
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/testkit/bindiff"
 	"github.com/fantasim/canonlang/internal/testkit/cxx"
-	"github.com/fantasim/canonlang/internal/types"
 )
 
 // bdMutants is how many seeded mutants of each good file a driver test reads (ADR-0028 §9.6).
@@ -285,23 +284,10 @@ func bdExecText(t *testing.T, bins map[string]string, in string, mode ...string)
 	return out
 }
 
-// bdLabelValue is the value whose name labels v's refusals: a record value of an own record is opened by the record's Open, the first value's, so its label is that value's (CODEGEN.md §5.9).
-func bdLabelValue(p *ir.Package, v *ir.Value) *ir.Value {
-	if v.Type.Kind != types.Record {
-		return v
-	}
-	for _, w := range p.Values {
-		if w.Type.Kind == types.Record && w.Type.Named == v.Type.Named && !w.Reload {
-			return w
-		}
-	}
-	return v
-}
-
 // bdWant is binwire.Verdict's verdict, dump included, on f as value v of p read with held.
 func bdWant(t *testing.T, p *ir.Package, v *ir.Value, f []byte, held binwire.Held) bindiff.Result {
 	t.Helper()
-	r, err := bindiff.Reference(p, bdLabelValue(p, v), f, binwire.Strict, held)
+	r, err := bindiff.Reference(p, v, f, binwire.Strict, held)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -330,7 +316,7 @@ func bdFiles(t *testing.T, b *brProject, pkg string, values []string, mutants in
 		name := good.value
 		_, v := b.value(t, pkg, name)
 		out = append(out, good)
-		cases, err := bindiff.Hostile(good.data, p, bdLabelValue(p, v), nil)
+		cases, err := bindiff.Hostile(good.data, p, v, nil)
 		if err != nil {
 			t.Fatal(err)
 		}

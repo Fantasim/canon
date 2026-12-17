@@ -39,7 +39,7 @@ func (g *gen) outOfLine() {
 	}
 }
 
-// binDefinitions are a data emit's public readers: each record value's and container's Open and Load, the free Open<V> and Load<V> of a value of another package's record, the snapshot's Load and the store's Reload (CODEGEN.md §5.9, §5.11).
+// binDefinitions are a data emit's public readers: each container's Open and Load, a record's static pair for its only value, the free Open<V> and Load<V> of any other record value, the snapshot's Load and the store's Reload (CODEGEN.md §5.9, §5.11).
 func (g *gen) binDefinitions() {
 	for _, c := range g.classes {
 		if v := g.loaders[c.rec]; c.rec != nil && v != nil {
@@ -54,7 +54,7 @@ func (g *gen) binDefinitions() {
 		}
 	}
 	for _, v := range g.values {
-		if name := g.pl.ForeignLoader(v); name != "" {
+		if name := g.pl.FreeLoader(v); name != "" {
 			g.binPublic(g.valueClass(v), g.pl.OpenName(v), name, v)
 		}
 	}
