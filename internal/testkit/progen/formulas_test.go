@@ -142,17 +142,14 @@ func judgeCoverage(t *testing.T, n int) {
 	for _, c := range missingConstructs(caseSeed(suiteFormulas, 0), n) {
 		t.Errorf("coverage: no case of this run generates %s", c)
 	}
+	excluded := constructsOf(caseSeed(suiteFormulas, 0), n)[tagPreNoCpp]
+	t.Logf("coverage: %d of %d cases have no cpp emit (%s: a method reads a precomputed method)", excluded, n, tagPreNoCpp)
 }
 
 // missingConstructs are the rows of formulaCoverage that none of cases 0..n-1 holds, case 0's
 // seed being first.
 func missingConstructs(first uint64, n int) []string {
-	got := map[string]int{}
-	for i := range n {
-		for tag, k := range genFormulaPkg(first+uint64(i), i).constructs() { //canon:unordered sums
-			got[tag] += k
-		}
-	}
+	got := constructsOf(first, n)
 	var missing []string
 	for _, c := range formulaCoverage {
 		if got[c] == 0 {
@@ -160,6 +157,17 @@ func missingConstructs(first uint64, n int) []string {
 		}
 	}
 	return missing
+}
+
+// constructsOf counts the constructs cases 0..n-1 hold, case 0's seed being first.
+func constructsOf(first uint64, n int) map[string]int {
+	got := map[string]int{}
+	for i := range n {
+		for tag, k := range genFormulaPkg(first+uint64(i), i).constructs() { //canon:unordered sums
+			got[tag] += k
+		}
+	}
+	return got
 }
 
 // TestFormulaCoverage is DECISIONS 261's judge on the short run of this seed and of the release
@@ -204,9 +212,9 @@ func TestFormulasWellTyped(t *testing.T) {
 	}
 }
 
-// TestFormulaRangedArguments pins, over many cases, that every argument a translated fn passes to
-// a range-refined parameter stays in its range: a test-block call past it reports and carries on,
-// its out-of-range bound reaching a loop.
+// TestFormulaRangedArguments pins that every argument a translated fn passes to a range-refined
+// parameter stays in its range, but at an unclamped call (row 100) to a callee with no for over one:
+// a test-block call past a range reports and carries on, its out-of-range bound reaching a loop.
 func TestFormulaRangedArguments(t *testing.T) {
 	for i := range rangedCases {
 		p := genFormulaPkg(caseSeed(suiteFormulas, i), i)
@@ -225,9 +233,14 @@ func TestFormulaRangedArguments(t *testing.T) {
 }
 
 // unranged is the text of an argument of call c to a range-refined parameter that may leave its
-// range, or "".
+// range, or "": an unclamped call's arguments may, unless its callee loops over one.
 func unranged(c *fnode) string {
-	if c.callee == nil || c.callee.lookup {
+	switch {
+	case c.callee == nil || c.callee.lookup:
+		return ""
+	case c.unclamped && c.callee.looped:
+		return "its arguments unclamped, though it runs a for over a ranged parameter"
+	case c.unclamped:
 		return ""
 	}
 	for i, p := range c.callee.params {

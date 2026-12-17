@@ -56,7 +56,7 @@ type bprod func(g *bgen, focus bool)
 var binProds = []bprod{
 	(*bgen).prodScalars, (*bgen).prodOpts, (*bgen).prodDrop, (*bgen).prodTable, (*bgen).prodChunks,
 	(*bgen).prodMisc, (*bgen).prodMaps, (*bgen).prodUnions, (*bgen).prodDep, (*bgen).prodCoded,
-	(*bgen).prodKeyed, (*bgen).prodSeveral,
+	(*bgen).prodKeyed, (*bgen).prodSeveral, (*bgen).prodRefined,
 }
 
 // genBinProgram is case i of a binary suite, drawn from seed.

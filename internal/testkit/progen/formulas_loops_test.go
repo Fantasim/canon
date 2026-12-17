@@ -72,6 +72,7 @@ func (g *fgen) loopOf(h fhead, first fstmtProd, depth int) ([]fstmt, bool) {
 	g.loops--
 	g.budget = outer - h.count*(1+inner-g.budget)
 	g.scope = g.scope[:n]
+	g.fn.looped = g.fn.looped || h.tag == tagForParam
 	return append(pre, fstmt{unit: g.unit(), tag: h.tag, loop: &floop{binder: binder, head: h.text, body: body}}), true
 }
 
@@ -89,8 +90,11 @@ func (g *fgen) rangeHead() (fhead, bool) {
 }
 
 // paramHead runs from a range-refined parameter's lower bound to it, or from it to its upper
-// bound, a span of at most maxParamSpan.
+// bound, a span of at most maxParamSpan; none in an unlooped fn.
 func (g *fgen) paramHead() (fhead, bool) {
+	if g.unlooped {
+		return fhead{}, false
+	}
 	var ps []fvar
 	for _, v := range g.fn.params {
 		if v.ty.kind == fkInt && !v.ty.list && v.ty.ranged && v.ty.hi-v.ty.lo <= maxParamSpan && v.ty.hi > v.ty.lo {

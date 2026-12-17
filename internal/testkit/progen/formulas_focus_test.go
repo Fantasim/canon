@@ -10,16 +10,18 @@ import (
 // holds every rare row of the coverage table, whatever its seed: the fn is a method, or its first
 // parameter is of param's type, and force writes the construct.
 type ffocus struct {
-	tag    string
-	method bool
-	param  func(g *fgen) ftype
-	force  func(g *fgen, depth int) []fstmt
-	last   string // the final return: tagIfElse or tagElseIf
+	tag      string
+	method   bool
+	param    func(g *fgen) ftype
+	force    func(g *fgen, depth int) []fstmt
+	last     string // the final return: tagIfElse or tagElseIf
+	unlooped bool   // no for over a ranged parameter, so that a caller may pass it unclamped (free)
+	callee   bool   // a focus's callee: no list parameter and calleeWorkCap, so that any focus fn can call it
 }
 
-// fneeds is what a package's focuses need of it: a record, its variant, an optional field and a
-// nested record, a lookup to call.
-type fneeds struct{ record, variant, optional, sub, lookup bool }
+// fneeds is what a package's focuses need of it: a record, its variant, an optional field, an
+// optional Float32 field and a nested record, a lookup to call, a collection keyed by Int.
+type fneeds struct{ record, variant, optional, optF32, sub, lookup, intKey bool }
 
 // focusOf is the focus of fn k of case i: the focuses are dealt minFormulaFns to each of the
 // short run's cases; nil past them, so a long run draws its constructs at their own rates.
@@ -40,6 +42,8 @@ func needsOf(i int) fneeds {
 			n.variant = n.variant || f.tag == tagIs
 			n.sub = n.sub || f.tag == tagNested
 			n.lookup = n.lookup || f.tag == tagLookupCall
+			n.optF32 = n.optF32 || f.tag == tagF32RangedCoalesce
+			n.intKey = n.intKey || f.tag == tagEdgeKeys
 		}
 	}
 	return n
@@ -164,7 +168,10 @@ func firstListElem(g *fgen) ftype { return g.lists[0].ty.elem().base() }
 
 // focuses are dealt to the fns of each case (focusOf), minFormulaFns to a case: the rows of the
 // coverage table a run of shortFormulas cases would otherwise miss now and then.
-var focuses = []ffocus{
+var focuses = slices.Concat(baseFocuses[:owedFocusAt], owedFocuses, baseFocuses[owedFocusAt:])
+
+// baseFocuses are the focuses of the v0.3 and v0.4 rows; the last one falls to case preCase.
+var baseFocuses = []ffocus{
 	focusExpr(tagOptional, true, nil, func(g *fgen, depth int) *fnode {
 		if len(g.opts) == 0 {
 			return nil

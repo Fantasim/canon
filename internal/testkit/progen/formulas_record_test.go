@@ -50,6 +50,9 @@ func (g *fgen) genFields(pre bool, needs fneeds) {
 	if needs.optional && !slices.ContainsFunc(g.p.fields, func(f ffield) bool { return f.shape == shapeOptional }) {
 		g.p.fields = append(g.p.fields, ffield{name: fmt.Sprintf("%s%d", formulaField, len(g.p.fields)), ty: g.genType(), shape: shapeOptional})
 	}
+	if needs.optF32 && !slices.ContainsFunc(g.p.fields, optFloat) {
+		g.p.fields = append(g.p.fields, ffield{name: fmt.Sprintf("%s%d", formulaField, len(g.p.fields)), ty: f32Type, shape: shapeOptional})
+	}
 	for j := range len(g.p.fields) {
 		if g.p.fields[j].shape == shapeSub {
 			for h := range 1 + g.r.Intn(maxSubFields) {
@@ -241,6 +244,7 @@ func (p *fpkg) constructs() map[string]int {
 			}
 		})
 	}
+	got[tagPreNoCpp] = boolInt(p.readsPre(nil, p.all()))
 	delete(got, "")
 	return got
 }

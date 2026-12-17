@@ -50,10 +50,14 @@ func (g *fgen) plain(t ftype) string {
 }
 
 // value is a test argument or a receiver's field (DECISIONS 546 (D-FUZZFORMULAS)): refinement
-// ranges, ±2^62, random doubles, k/100 decimals, near-integers and binary32-exact values.
+// ranges, ±2^62, random doubles, k/100 decimals, near-integers and binary32-exact values; a
+// ranged Float32 inside its range, as a literal past it is a static E3204.
 func (g *fgen) value(t ftype) string {
 	if t.list {
 		return g.listValue(t)
+	}
+	if t.f32r > 0 {
+		return g.inRangeF32(f32Ranges[t.f32r-1])
 	}
 	switch t.kind {
 	case fkInt:
@@ -90,6 +94,9 @@ func (g *fgen) float32Value() string {
 }
 
 func (g *fgen) intValue(t ftype) int64 {
+	if v, ok := g.edgeValue(t); ok {
+		return v
+	}
 	if t.sized != "" || t.ranged {
 		span := uint64(t.hi - t.lo)
 		return t.lo + int64(g.draw()%(span+1))

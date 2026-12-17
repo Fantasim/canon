@@ -90,6 +90,18 @@ const (
 	binExeSuffix      = "-bin"
 	binHalf           = 2
 	binLetters        = "abcdefghijklmnopqrstuvwxyz0123456789 "
+	binRefExclusive   = 1 // brangeFormats' indexes: `(lo..hi)`, `(lo..)`, `(..=hi)`
+	binRefOpenHi      = 2
+	binRefOpenLo      = 3
+	binRefLen         = 6 // a refined String's bounds, in bytes
+	binRefCount       = 3 // a refined list's bounds, in elements
+	binRefDigit       = 9 // a refined list's elements are Int(0..=binRefDigit)
+	binTwoByte        = "é"
+	binTwoByteOneIn   = 4
+	variantValue      = "value" // the E8154 variants of a refinement (BINARY.md §6.3)
+	variantByteLength = "byteLength"
+	variantCount      = "elementCount"
+	binRefReads       = 30 // judgeBinVariants' least refined values read: 0.784^30, about 7e-4, misses elementCount
 )
 
 // The coverage rows of the binary suites (ADR-0028 §9.6's tests table), each a construct emit bin must write.
@@ -130,6 +142,9 @@ const (
 	covCodedRef      = "coded ref"
 	covLocalCoded    = "local coded table and refs into it"
 	covSeveral       = "several emits per target"
+	covRefInt        = "refined Int"
+	covRefString     = "refined String"
+	covRefList       = "refined list"
 	covRowsFmt       = "%d rows"
 )
 
@@ -148,7 +163,7 @@ func binRows() []string {
 		covEnumCodes, covEnumRetired, covBits, covOptional, covBoolField, covBoolList, covBoolOptList, covMapString,
 		covMapNegInt, covMapEnum, covMapRef, covFieldless, covNestedRetired, covNestedKeyed, covLitString, covLitEnum,
 		covLitRef, covDepInRecord, covDepRef, covLookupEnum, covLookupBool, covLookupInt, covLookupRef, covFnsBlock,
-		covCodedSigned, covCodedUnsigned, covCodedRef, covLocalCoded, covSeveral}
+		covCodedSigned, covCodedUnsigned, covCodedRef, covLocalCoded, covSeveral, covRefInt, covRefString, covRefList}
 	for _, n := range binRowCounts {
 		rows = append(rows, fmt.Sprintf(covRowsFmt, n))
 	}

@@ -20,9 +20,9 @@ type fcoll struct {
 	text string
 }
 
-// genColls gives every package a table, a keyed list and a map, with their records. Their values
-// are body-sized literals: data TypeScript holds exactly.
-func (g *fgen) genColls() {
+// genColls gives every package a table, a keyed list and a map, with their records; with intKey,
+// one of them keyed by Int (edgeKey). Their values are body-sized literals: data TypeScript holds exactly.
+func (g *fgen) genColls(intKey bool) {
 	for k := range minRowFields + g.r.Intn(maxRowFields-minRowFields+1) {
 		g.p.rows = append(g.p.rows, fvar{name: fmt.Sprintf("%s%d", formulaRowField, k), ty: g.kindOf(collKinds)})
 	}
@@ -30,7 +30,7 @@ func (g *fgen) genColls() {
 	for k := range 1 + g.r.Intn(maxItemFields) {
 		g.p.items = append(g.p.items, fvar{name: fmt.Sprintf("%s%d", formulaItemField, k), ty: g.kindOf(collKinds)})
 	}
-	g.p.colls = []fcoll{g.genTable(), g.genKeyed(), g.genMap()}
+	g.p.colls = []fcoll{g.genTable(), g.genKeyed(), g.genMap(intKey && g.p.items[0].ty.kind != fkInt)}
 }
 
 // kindOf is a scalar type of one of kinds: a field's or a map value's (collKinds), a key's
@@ -102,8 +102,12 @@ func (g *fgen) genKeyed() fcoll {
 	return c
 }
 
-func (g *fgen) genMap() fcoll {
+// genMap is the map, keyed by Int when intKey asks.
+func (g *fgen) genMap(intKey bool) fcoll {
 	c := fcoll{name: formulaMap, kind: collMap, key: g.kindOf(keyKinds), val: g.kindOf(collKinds)}
+	if intKey {
+		c.key = intType
+	}
 	c.keys = g.keysOf(c.key, minEntries+g.r.Intn(maxEntries-minEntries+1))
 	pairs := make([]string, len(c.keys))
 	for i, k := range c.keys {
@@ -130,8 +134,12 @@ func (p *fpkg) writeColls(b *strings.Builder) {
 	}
 }
 
-// key is a key expression of c: one of its keys, written, or any expression of its key type.
+// key is a key expression of c: an Int computed at a domain edge (edgeKey), one of its keys, written,
+// or any expression of its key type.
 func (g *fgen) key(c fcoll, depth int) *fnode {
+	if n := g.edgeKey(c); n != nil {
+		return n
+	}
 	if g.r.OneIn(2) {
 		return leaf(c.key, progen.Pick(g.r, c.keys), false)
 	}

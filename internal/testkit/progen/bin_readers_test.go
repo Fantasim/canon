@@ -29,6 +29,7 @@ func TestBinReaders(t *testing.T) {
 	t.Logf("%s: %d programs, %d files read by the drivers, each compared with binwire.Verdict; %d skipped (%s); "+
 		"first refusals: %s; ties whose first variant no file meets: %s", testBinReaders, programs, all.read, all.skipped, binNeverBit, met, unmet)
 	judgeBinRows(t, seen, to-from, binReaderOnly)
+	judgeBinVariants(t, all.first, seen[covRefInt])
 }
 
 // binBatchProgs are cases from..to of TestBinReaders, each built alone first: a program that does not build fails the

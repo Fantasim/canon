@@ -298,5 +298,5 @@ var formulaConstructs = []string{
 	tagResult + "Enum", tagResult + "Duration", tagResult + "String",
 }
 
-// formulaCoverage is the whole coverage table: the v0.3 subset's constructs, then v0.4's.
-var formulaCoverage = append(slices.Clone(formulaConstructs), v04Constructs...)
+// formulaCoverage is the whole coverage table: the v0.3 subset's constructs, v0.4's, the owed rows (DECISIONS 640).
+var formulaCoverage = slices.Concat(formulaConstructs, v04Constructs, owedConstructs)

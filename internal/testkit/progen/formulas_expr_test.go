@@ -91,7 +91,7 @@ func (g *fgen) varOf(t ftype) *fnode {
 
 // joined are n operands a join types alike (an if-expression's branches, min, max, clamp), the
 // first typed by itself when anchorFirst, and their join type: the destination's narrowed by
-// every operand's declared refinement, into which refit draws their literals.
+// every operand's declared refinement, into which refit (unrange: a Float32's) draws their literals.
 func (g *fgen) joined(t ftype, depth, n int, anchorFirst bool) ([]*fnode, ftype) {
 	kids := make([]*fnode, n)
 	for i := range kids {
@@ -106,7 +106,7 @@ func (g *fgen) joined(t ftype, depth, n int, anchorFirst bool) ([]*fnode, ftype)
 	for _, k := range kids {
 		g.refit(k, t)
 	}
-	return kids, t
+	return kids, unrange(kids, t)
 }
 
 // refit draws again each literal of n's join, nested joins included, inside t, which checks it;
@@ -129,7 +129,7 @@ func (g *fgen) refit(n *fnode, t ftype) {
 // join marks n's kids from the from-th on as a join of type t.
 func join(n *fnode, from int, t ftype) *fnode {
 	n.joinAt = from + 1
-	if refined(t) {
+	if refined(t) || t.f32r > 0 {
 		n.decl = t
 	}
 	return n
@@ -490,13 +490,15 @@ func prodCall(g *fgen, t ftype, depth int) *fnode {
 	return g.callOf(progen.Pick(g.r, cands), t, depth)
 }
 
-// callOf calls fn k, of t's kind, its arguments at its parameters' types; nil when its work is
-// past the budget, or when no list variable can stand for a list parameter.
+// callOf calls fn k, of t's kind, its arguments at its parameters' types, clamped into a ranged
+// one's range unless free; nil when its work is past the budget, when an unlooped fn would call a
+// looped one, or when no list variable can stand for a list parameter.
 func (g *fgen) callOf(k int, t ftype, depth int) *fnode {
 	f := g.p.fns[k]
-	if f.work > g.budget {
+	if f.work > g.budget || g.unlooped && f.looped {
 		return nil
 	}
+	free := g.free(f)
 	g.budget -= f.work // reserved first: the arguments' own calls spend the rest
 	args := make([]*fnode, len(f.params))
 	for i, p := range f.params {
@@ -504,17 +506,19 @@ func (g *fgen) callOf(k int, t ftype, depth int) *fnode {
 			g.budget += f.work
 			return nil
 		}
-		if p.ty.ranged && !f.lookup {
+		if p.ty.ranged && !f.lookup && !free {
 			args[i] = g.within(args[i], p.ty)
 		}
 	}
 	g.fn.callees = append(g.fn.callees, k)
+	g.fn.looped = g.fn.looped || f.looped
 	tag := tagCall
 	if f.lookup {
 		tag = tagLookupCall
 	}
 	n := g.node(t, tag, f.name+"("+strings.TrimSuffix(strings.Repeat("%s, ", len(args)), ", ")+")", args...)
-	n.callee = f
+	n.callee, n.unclamped = f, free
+	n.more = owedTags(f, free)
 	return typed(n, f.result)
 }
 

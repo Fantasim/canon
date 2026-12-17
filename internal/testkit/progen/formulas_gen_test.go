@@ -27,6 +27,10 @@ type fgen struct {
 	in32      bool   // a Float expression where a Float32 is expected: no literal past binary32
 	last      string // the final return a focus asks for: tagIfElse, tagElseIf or any
 	budget    int    // the work the rest of the block may still do (genFor)
+	edge      string // the computed key the next key asks for (edgeKey), "" for none
+	unclamp   bool   // the next call passes its arguments unclamped when it may (free)
+	unlooped  bool   // the fn runs no for over a ranged parameter, nor calls one that does
+	cap       int    // the work the fn may do: fnWorkCap, calleeWorkCap for a focus's callee
 }
 
 // genFormulaPkg is case i's package, from its seed alone (DECISIONS 546 (D-FUZZFORMULAS)).
@@ -39,7 +43,7 @@ func genFormulaPkg(seed uint64, i int) *fpkg {
 	if g.r.Intn(recordOneIn) != 0 || i%preEvery == preCase || needs.record {
 		g.genFields(i%preEvery == preCase, needs)
 	}
-	g.genColls()
+	g.genColls(needs.intKey)
 	if needs.lookup {
 		g.genFn(&ffocus{tag: tagLookup})
 	}
@@ -91,7 +95,9 @@ func (g *fgen) paramType() ftype {
 	if g.r.OneIn(listParamOneIn) {
 		return g.listType()
 	}
-	return g.genType()
+	t := g.genType()
+	g.rangeF32(&t)
+	return t
 }
 
 // resultType is the next result type of a shuffled round of every kind, sized and range-refined
@@ -155,10 +161,14 @@ func (g *fgen) genFn(focus *ffocus) {
 		f.result = g.resultType()
 	}
 	g.enter(f, f.method)
-	g.budget = fnWorkCap - 1 // the final return's own step
-	g.last = ""
+	g.cap = fnWorkCap
+	if focus != nil && focus.callee {
+		g.cap = calleeWorkCap
+	}
+	g.budget = g.cap - 1 // the final return's own step
+	g.last, g.unlooped = "", false
 	if focus != nil {
-		g.last = focus.last
+		g.last, g.unlooped = focus.last, focus.unlooped
 	}
 	if focus != nil && focus.force != nil {
 		f.body = focus.force(g, maxFormulaDepth)
@@ -179,6 +189,9 @@ func (g *fgen) genParams(f *ffn, focus *ffocus) {
 	}
 	for k := range n {
 		t := g.paramType()
+		for t.list && focus != nil && focus.callee {
+			t = g.paramType() // every argument of a callee's call is then written (callOf)
+		}
 		if k == 0 && forced {
 			t = focus.param(g)
 		}
@@ -217,7 +230,7 @@ func (g *fgen) genLookup(f *ffn) {
 }
 
 // genBody writes its statements (bodyStmts), then the final return: a plain one or an if/else.
-// f's work is what the body spent of fnWorkCap.
+// f's work is what the body spent of its cap.
 func (g *fgen) genBody(f *ffn) {
 	depth := maxFormulaDepth
 	if g.safe {
@@ -238,16 +251,21 @@ func (g *fgen) genBody(f *ffn) {
 			f.last.cond2, f.last.expr2 = g.expr(boolType, depth), g.storeExpr(f.result, depth)
 		}
 	}
-	f.work = fnWorkCap - g.budget
+	f.work = g.cap - g.budget
 }
 
 // genLet binds a new local: untyped, or typed with its type's refinement (a storage point).
-func (g *fgen) genLet(depth int) fstmt { return g.genLetOf(g.genType(), depth) }
+// A Float32 one now and then carries a range refinement (rangeF32).
+func (g *fgen) genLet(depth int) fstmt {
+	t := g.genType()
+	g.rangeF32(&t)
+	return g.genLetOf(t, depth)
+}
 
 // genLetOf is genLet of a local of type t.
 func (g *fgen) genLetOf(t ftype, depth int) fstmt {
 	s := fstmt{unit: g.unit(), bound: &fvar{name: g.letName(), ty: t}}
-	s.typed = t.kind == fkEnum || t.sized != "" || t.ranged || g.r.OneIn(2)
+	s.typed = t.kind == fkEnum || t.sized != "" || t.ranged || t.f32r > 0 || g.r.OneIn(2)
 	s.tag = tagLetTyped
 	switch {
 	case s.typed:

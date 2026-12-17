@@ -6,9 +6,13 @@ import (
 	"github.com/fantasim/canonlang/internal/testkit/progen"
 )
 
-// storeExpr is an expression stored at type t (a typed let or var, an assignment, a return): of
-// t's kind, or now and then a Float where a Float32 is expected, which the store rounds.
+// storeExpr is an expression stored at type t (a typed let or var, an assignment, a return, an
+// argument): of t's kind, or now and then a Float where a Float32 is expected, which the store
+// rounds; f32RangedExpr's at a ranged Float32.
 func (g *fgen) storeExpr(t ftype, depth int) *fnode {
+	if t.f32r > 0 {
+		return g.f32RangedExpr(t, formF32Any, depth)
+	}
 	if t.kind != fkF32 || t.list || !g.r.OneIn(f32StoreOneIn) {
 		return g.expr(t, depth)
 	}

@@ -20,7 +20,7 @@ const (
 
 // ftype is a declared type: its kind, its enum, and the sized type or range refinement an
 // integer carries, which a storage point checks; a list parameter's is its element's, with the
-// element count refinement cnt (clo..=chi).
+// element count refinement cnt (clo..=chi); a Float32's range refinement is f32Ranges[f32r-1].
 type ftype struct {
 	kind     fkind
 	enum     int
@@ -30,6 +30,7 @@ type ftype struct {
 	list     bool
 	cnt      bool
 	clo, chi int64
+	f32r     int
 }
 
 // base is the type an expression computes in: a refinement is checked only where it is stored.
@@ -51,19 +52,20 @@ type fvar struct {
 // fnode is one expression node. A node with a unit is a shrink unit: dropped, it renders as
 // alt. format holds one %s per kid; a leaf's format is its text.
 type fnode struct {
-	unit     int
-	tag      string   // the construct it is, counted by the coverage judge
-	more     []string // the other constructs it holds (a template's parts and specs)
-	dflt     *fnode   // a ??'s default
-	callee   *ffn     // the fn a call calls
-	ty       ftype
-	format   string
-	kids     []*fnode
-	alt      *fnode
-	decl     ftype  // a variable's declared type, its refinement included
-	joinAt   int    // one plus the first kid a join types alike (refit), 0 for none
-	logic    string // the operator of an and/or chain (prodLogic)
-	anchored bool   // TYPES.md §5.1: not context-dependent, so an operator beside it is typed
+	unit      int
+	tag       string   // the construct it is, counted by the coverage judge
+	more      []string // the other constructs it holds (a template's parts and specs)
+	dflt      *fnode   // a ??'s default
+	callee    *ffn     // the fn a call calls
+	ty        ftype
+	format    string
+	kids      []*fnode
+	alt       *fnode
+	decl      ftype  // a variable's declared type, its refinement included
+	joinAt    int    // one plus the first kid a join types alike (refit), 0 for none
+	logic     string // the operator of an and/or chain (prodLogic)
+	anchored  bool   // TYPES.md §5.1: not context-dependent, so an operator beside it is typed
+	unclamped bool   // a call that passes its arguments unclamped (ADR-0028 §9.9 row 100)
 }
 
 // text renders n, every dropped unit replaced by its alternative.
@@ -125,7 +127,8 @@ type ffn struct {
 	body    []fstmt
 	last    fstmt
 	callees []int
-	work    int // an upper bound of CONFORMANCE.md §2.5's work, which a caller's loop multiplies
+	work    int  // an upper bound of CONFORMANCE.md §2.5's work, which a caller's loop multiplies
+	looped  bool // a for over a ranged parameter, here or in a callee: its work trusts the range
 }
 
 type fenum struct {
@@ -171,6 +174,8 @@ func (p *fpkg) typeText(t ftype) string {
 		return "[" + p.typeText(t.elem()) + "]"
 	case t.kind == fkEnum:
 		return p.enums[t.enum].name
+	case t.f32r > 0:
+		return fkindNames[fkF32] + f32Ranges[t.f32r-1].text()
 	case t.sized != "":
 		return t.sized
 	case t.ranged:
@@ -210,7 +215,7 @@ func (p *fpkg) source(only map[int]bool, keep []bool) []byte {
 	}
 	p.writeTest(&b, only, keep)
 	fmt.Fprintf(&b, emitGo, p.name)
-	if len(p.pre) == 0 {
+	if !p.readsPre(only, keep) {
 		fmt.Fprintf(&b, emitCpp, p.name)
 	}
 	fmt.Fprintf(&b, emitTS, p.name)
