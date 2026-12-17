@@ -8348,3 +8348,12 @@ round 2", "PS1 review", "PS2 round 2"):
      `Open<V>` and `Load<V>` of the package's namespace, as a value of another package's record is, so that each
      `E8154` names the file of the value read (BINARY.md §6). A class with one such value keeps its static pair. Adding
      a second value to the emit therefore replaces the first value's `<V>::Open` and `<V>::Load`.
+
+693. **The binary data bench's bounds follow the real data (ADR-0028 §10.4, §10.5; Louis, 2026-12-17).**
+     The real-data gate (`-datagen.real`) bounds TypeScript's B2 at 0.15, C++'s B4 at 0.15, and B6 (a) at 1.25 for Go
+     and 1.10 for C++; TypeScript's B6 at 1.15. TypeScript's B2 against `JSON.parse` plus decode is reported there, not
+     bounded. `text.client/textClientTable`, almost all text, is measured and reported with no speed or memory bound;
+     its correctness checks stay. The generated bench bounds Go's B6 (b) at 0.75 and TypeScript's B6 at 1.15. Every
+     other bound stands. Reason: the first bounds were derived on the item table and on a prototype JSON loader that
+     kept its text; measured on nine real values (log-2026-12-17), small and text-heavy values miss them while every
+     reader is correct. owed 152.
