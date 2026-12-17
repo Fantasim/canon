@@ -28,6 +28,8 @@ func familyOf(target string) string {
 		return familyGo
 	case targetTS:
 		return familyTS
+	case targetFile, targetBuild:
+		return ""
 	}
 	return familyCpp
 }
@@ -95,6 +97,7 @@ func TestBoundsOfTheTwoRuns(t *testing.T) {
 		}{
 			{idB2, targetTS, limit{bound: boundRealB2TS}, limit{bound: boundB2}},
 			{idB4, "g++", limit{bound: boundRealB4Cpp}, limit{bound: boundB4}},
+			{idB4, "clang++", limit{bound: boundRealB4Cpp}, limit{bound: boundB4}},
 			{idB6Rows, targetGo, limit{bound: boundRealB6Go}, limit{bound: boundB6Rows}},
 			{idB6V040, targetGo, limit{bound: boundB6Go}, limit{bound: boundB6Go}},
 		} {
