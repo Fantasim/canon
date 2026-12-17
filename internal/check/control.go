@@ -47,8 +47,12 @@ func (c *checker) armEnv(env *env, x syntax.Expr, ps []*syntax.Pattern, cov *cov
 	o := cov.arm(ps)
 	ae := env.push()
 	key, root, stable := c.pathKey(env, x)
-	if stable && hasNone && !hasNoneArm([][]*syntax.Pattern{ps}) {
+	switch other := hasNone && !hasNoneArm([][]*syntax.Pattern{ps}); {
+	case other && stable:
 		ae = ae.withFacts(facts{key: {root: root}})
+	case other && c.hidden(x): // a scrutinee in error: what some reading of it proves, unsurely (DECISIONS 516)
+		c.conds++
+		ae = ae.withFacts(c.patternFacts(env, x).tagged(c.conds, true))
 	}
 	if t := cov.info.Scrutinee; stable && cov.missed && someOf(t) != nil {
 		ae = ae.withFacts(facts{key: c.noCaseFact(root, t)})

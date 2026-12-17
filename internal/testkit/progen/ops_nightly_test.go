@@ -85,16 +85,19 @@ func TestExtraArgumentSkipsVariadics(t *testing.T) {
 	}}, false)
 }
 
-// unknownName misspells no match subject an arm reads again, a subject no arm reads and an `if`'s still (TYPES.md §6.6).
+// unknownName misspells no match subject whose case arm reads a member, every other subject and an `if`'s still (TYPES.md §6.6, DECISIONS 516).
 func TestUnknownNameSkipsRereadSubjects(t *testing.T) {
 	const shape = "package m\nvariant S {\n  box {\n    side: Int\n  }\n  ring {\n    radius: Int\n  }\n}\n"
 	checkSiteCases(t, []siteCase{
 		{"TYPES.md §6.6: no misspelt subject of a match whose arms read case fields",
 			shape + "fn f(v: S, n: Int) -> Int {\n  match v {\n    ring => {\n      return v.radius + n\n    }\n    box => {\n      return v.side\n    }\n  }\n}\n",
 			unknownName, []string{"zzv", "zzn", "zzv", "zzv", "zzn", "zzv"}}, // a nested block's names come again from it
-		{"TYPES.md §6.6: no misspelt subject of a match whose arm reads the present value",
-			"package m\nfn g(t: Int?, n: Int) -> Int {\n  return match t {\n    none => n\n    _ => t + n\n  }\n}\n",
-			unknownName, []string{"zzn", "zzt", "zzn"}},
+		{"TYPES.md §6.6, DECISIONS 516: an optional subject with a none arm is misspelt, the other arms holding an unsure fact",
+			"package m\nenum Tone { soft, loud }\nfn g(t: Tone?, n: Int) -> Int {\n  return match t {\n    none => n\n    _ => useT(t) + n\n  }\n}\n",
+			unknownName, []string{"zzt", "zzn", "zzt", "zzn"}},
+		{"TYPES.md §6.6: an optional subject with no none arm is misspelt, its arms reading it as optional",
+			"package m\nenum Tone { soft, loud }\nfn j(t: Tone?, n: Int) -> Int {\n  return match t {\n    soft => n\n    _ => useT(t ?? loud)\n  }\n}\n",
+			unknownName, []string{"zzt", "zzn", "zzt"}},
 		{"TYPES.md §6.6: a subject no arm reads is still misspelt",
 			"package m\nfn h(t: Int?, n: Int) -> Int {\n  return match t {\n    none => n\n    _ => n + n\n  }\n}\n",
 			unknownName, []string{"zzt", "zzn", "zzn", "zzn"}},

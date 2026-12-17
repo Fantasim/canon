@@ -472,13 +472,18 @@ func unknownName(tg target) []progen.Site {
 	return out
 }
 
-// rereadSubjects are the names match subjects start with that an arm reads again: misspelt, the subject narrows nothing (TYPES.md §6.6 has no row for a match), so the arm's read is a finding of its own.
+// rereadSubjects are the names match subjects start with that an arm naming a case reads a member of: misspelt, the subject gives an unsure fact, which never narrows to a case (TYPES.md §6.6, DECISIONS 516), so that read is a finding of its own.
 func rereadSubjects(tg target) map[*syntax.IdentExpr]bool {
 	out := map[*syntax.IdentExpr]bool{}
 	for _, a := range matches(tg) {
 		root := subjectRoot(a.match)
-		if root != nil && slices.ContainsFunc(a.arms, func(arm syntax.Node) bool { return armReads(arm, root.Name) }) {
-			out[root] = true
+		if root == nil {
+			continue
+		}
+		for i, arm := range a.arms {
+			if len(a.patterns[i]) == 1 && a.patterns[i][0].Name != nil && armReadsMember(arm, root.Name) {
+				out[root] = true
+			}
 		}
 	}
 	return out
@@ -508,22 +513,26 @@ func subjectRoot(m syntax.Node) *syntax.IdentExpr {
 	}
 }
 
-// armReads tells a match arm whose body, its patterns left out, reads name.
-func armReads(arm syntax.Node, name string) bool {
+// armReadsMember tells a match arm whose body, its patterns left out, reads a member of name other than its kind.
+func armReadsMember(arm syntax.Node, name string) bool {
 	switch a := arm.(type) {
 	case *syntax.MatchArm:
-		return a.Body != nil && readsName(a.Body, name)
+		return a.Body != nil && readsMember(a.Body, name)
 	case *syntax.StmtArm:
-		return a.Block != nil && readsName(a.Block, name) || a.X != nil && readsName(a.X, name)
+		return a.Block != nil && readsMember(a.Block, name) || a.X != nil && readsMember(a.X, name)
 	}
 	return false
 }
 
-// readsName tells n holding the identifier name.
-func readsName(n syntax.Node, name string) bool {
+// readsMember tells n holding name.f, f any member but kind (TYPES.md §8.3).
+func readsMember(n syntax.Node, name string) bool {
 	return holds(n, func(c syntax.Node) bool {
-		id, ok := c.(*syntax.IdentExpr)
-		return ok && id.Name == name
+		sel, ok := c.(*syntax.SelectorExpr)
+		if !ok || sel.Name == nil || sel.Name.Name == kindMember {
+			return false
+		}
+		id, isName := sel.X.(*syntax.IdentExpr)
+		return isName && id.Name == name
 	})
 }
 

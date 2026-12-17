@@ -142,7 +142,7 @@ func withMode(kind, mode, before, focus, after string) func(target) []progen.Sit
 	}
 }
 
-// writingAll keeps f's sites, a new public let, where tg's file has an emit of the target kind in mode ("" any) with no `values` list, which would leave the let out; types, constants and fns are emitted whatever it says (CODEGEN.md §2.1).
+// writingAll keeps f's sites, a new public let, where tg's file has an emit of the target kind in mode ("" any) that writes every public value, a `values` list leaving the let out; types, constants and fns are emitted whatever it says (CODEGEN.md §2.1). An empty list also means every value (DECISIONS 127) but is E8009 `valuesEmpty`, which no clean package holds.
 func writingAll(kind, mode string, f func(target) []progen.Site) func(target) []progen.Site {
 	return func(tg target) []progen.Site {
 		for _, d := range emitsOf(tg, kind) {

@@ -1,0 +1,109 @@
+DECISIONS 516, 555, 603: a match whose scrutinee is in error and which has a none arm gives every other arm an unsure fact that each path its scrutinee could read as is present, as `p != none` would, so `t + n` there is silent, as an expression (`expr`) and as a statement (`stmt`); what every reading reports stays: inside the none arm (`inNone`), a root declared after the match (`later`), a match with no none arm (`noNone`), and a field of a case, since an unsure fact never narrows to a case (`cased`).
+-- a/a.canon --
+package a
+
+local variant V {
+  ring {
+    radius: Int
+  }
+  box {
+    side: Int
+  }
+}
+
+local fn need(n: Int) -> Int {
+  return n
+}
+
+local fn opt() -> Int? {
+  return none
+}
+
+local fn expr(t: Int?, n: Int) -> Int {
+  return match zzt {
+    none => n
+    _ => t + n
+  }
+}
+
+local fn stmt(t: Int?, n: Int) -> Int {
+  match zzt {
+    none => {
+      return n
+    }
+    _ => {
+      return need(t)
+    }
+  }
+}
+
+local fn inNone(t: Int?, n: Int) -> Int {
+  return match zzt {
+    none => need(t)
+    _ => n
+  }
+}
+
+local fn later(t: Int?, n: Int) -> Int {
+  match zzt {
+    none => {
+      return n
+    }
+    _ => {
+      let x = opt()
+      return need(x)
+    }
+  }
+}
+
+local fn noNone(t: Int?, n: Int) -> Int {
+  return match zzt {
+    _ => t + n
+  }
+}
+
+local fn cased(v: V, n: Int) -> Int {
+  match zzv {
+    ring => {
+      return v.radius + n
+    }
+    box => {
+      return v.side
+    }
+  }
+}
+-- findings.txt --
+error[E2102]  a/a.canon:21:16
+  unknown name zzt (did you mean Int?)
+
+error[E2102]  a/a.canon:28:9
+  unknown name zzt (did you mean Int?)
+
+error[E2102]  a/a.canon:39:16
+  unknown name zzt (did you mean Int?)
+
+error[E3403]  a/a.canon:40:18
+  expected Int, found Int?: prove it is present (!= none, !, ??)
+
+error[E2102]  a/a.canon:46:9
+  unknown name zzt (did you mean Int?)
+
+error[E3403]  a/a.canon:52:19
+  expected Int, found Int?: prove it is present (!= none, !, ??)
+
+error[E2102]  a/a.canon:58:16
+  unknown name zzt (did you mean Int?)
+
+error[E3402]  a/a.canon:59:10
+  t may be none: use ?., !, ?? or test != none first
+
+error[E2102]  a/a.canon:64:9
+  unknown name zzv (did you mean v?)
+
+error[E3003]  a/a.canon:66:16
+  a.V has no field radius
+
+error[E3003]  a/a.canon:69:16
+  a.V has no field side
+
+11 errors, 0 warnings in 1 package (…)

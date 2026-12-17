@@ -9,13 +9,14 @@ import (
 
 const (
 	// refusedCppEmit, refusedGoEmit and refusedTSEmit are a's code emits in a mode check refuses (E8009); bakedGoEmit is a go emit that translates.
-	refusedCppEmit = "emit cpp { out: \"@features/a\", mode: zzmode }\n"
-	definesCppEmit = "emit cpp { out: \"@features/a\", mode: defines }\n"
-	bakedCppEmit   = "emit cpp { out: \"@features/a\", mode: baked }\n"
-	refusedGoEmit  = "emit go { out: \"@features/ago\", package: \"a\", mode: zzmode }\n"
-	bakedGoEmit    = "emit go { out: \"@features/ago\", package: \"a\" }\n"
-	refusedTSEmit  = "emit ts { out: \"@features/a/a.ts\", mode: zzmode }\n"
-	jsonEmit       = "emit json { out: \"out/\" }\n"
+	refusedCppEmit  = "emit cpp { out: \"@features/a\", mode: zzmode }\n"
+	definesCppEmit  = "emit cpp { out: \"@features/a\", mode: defines }\n"
+	bakedCppEmit    = "emit cpp { out: \"@features/a\", mode: baked }\n"
+	embeddedCppEmit = "emit cpp { out: \"@features/a\", mode: embedded }\n"
+	refusedGoEmit   = "emit go { out: \"@features/ago\", package: \"a\", mode: zzmode }\n"
+	bakedGoEmit     = "emit go { out: \"@features/ago\", package: \"a\" }\n"
+	refusedTSEmit   = "emit ts { out: \"@features/a/a.ts\", mode: zzmode }\n"
+	jsonEmit        = "emit json { out: \"out/\" }\n"
 	// windowFn is examples/features/definesonly as the nightly's counterexample shrank it: an export fn reading a const outside the portable subset (E9001 wherever it is translated).
 	windowFn = "/// The largest window id.\nconst MAX_WINDOW = 2\n\n/// Whether id names a window.\nexport fn isWindow(id: Int) -> Bool {\n  return id <= MAX_WINDOW\n}\n\n"
 	// belowFn is a while loop, outside the portable subset (E9001).
@@ -28,7 +29,7 @@ const (
 
 // TestRefusedModeTranslatedFns is DECISIONS 700, extending 429 to translated functions: under an emit mode check refused (E8009), a finding about a translated function (E9001, E9002 and the rest of the portable subset) is reported for that emit only when every valid mode of its target reports it. C++'s defines mode translates nothing, so a refused cpp emit judges no translated function; Go and TypeScript translate in every mode, so their refused emits keep judging; another emit of the package keeps every finding it gives.
 func TestRefusedModeTranslatedFns(t *testing.T) {
-	e8009, e9001, e9002 := diag.E8009.Def().Code, diag.E9001.Def().Code, diag.E9002.Def().Code
+	e8009, e8019, e9001, e9002 := diag.E8009.Def().Code, diag.E8019.Def().Code, diag.E9001.Def().Code, diag.E9002.Def().Code
 	for _, tc := range []struct {
 		name, body string
 		files      map[string]string
@@ -44,6 +45,7 @@ func TestRefusedModeTranslatedFns(t *testing.T) {
 		{name: "refused cpp beside a refused go emit", body: windowFn + refusedCppEmit + refusedGoEmit, want: []diag.Code{e8009, e8009, e9001}},
 		{name: "defines", body: windowFn + definesCppEmit, want: nil},
 		{name: "baked cpp", body: windowFn + bakedCppEmit, want: []diag.Code{e9001}},
+		{name: "unbuilt cpp embedded alone judges as baked", body: windowFn + embeddedCppEmit, want: []diag.Code{e8019, e9001}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			files := map[string]string{definesPkgFile: definesPackage + definesKind + tc.body}

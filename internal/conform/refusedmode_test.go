@@ -21,6 +21,7 @@ const (
 	bakedCpp   = "emit cpp { out: \"@features/a\", mode: baked }\n"
 	refusedGo  = "emit go { out: \"@features/ago\", package: \"a\", mode: zzmode }\n"
 	bakedGo    = "emit go { out: \"@features/ago\", package: \"a\" }\n"
+	refusedTS  = "emit ts { out: \"@features/a/a.ts\", mode: zzmode }\n"
 	// stepCapVectors are the vectors of deep the step cap cuts, each its own E9009.
 	stepCapVectors = 5
 )
@@ -35,6 +36,7 @@ func TestFillSkipsRefusedCppMode(t *testing.T) {
 		{"refused cpp alone", boxPkg + refusedCpp, []diag.Code{e8009}},
 		{"refused cpp beside a baked go emit", boxPkg + refusedCpp + bakedGo, []diag.Code{e8009, e9008}},
 		{"refused go", boxPkg + refusedGo, []diag.Code{e8009, e9008}},
+		{"refused ts", boxPkg + refusedTS, []diag.Code{e8009, e9008}},
 		{"baked cpp", boxPkg + bakedCpp, []diag.Code{e9008}},
 		{"refused cpp alone, past the step cap", deepPkg + refusedCpp, []diag.Code{e8009}},
 		{"baked cpp, past the step cap", deepPkg + bakedCpp, slices.Repeat([]diag.Code{e9009}, stepCapVectors)}, // one per vector cut

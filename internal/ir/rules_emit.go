@@ -69,7 +69,7 @@ func hasCodeEmit(u *unit) bool {
 	return slices.ContainsFunc(u.emits, func(es *emitSite) bool { return writesCode(es.e) })
 }
 
-// JudgesFns reports an emit under which translated fns are judged: every one but a cpp emit in defines mode, which translates nothing (DECISIONS 569 (D-CPPDEFINESONLY)), or in a mode check refused, a finding being reported for it only when every valid mode of its target would report it, defines included (DECISIONS 700, extending 429). A go or ts emit translates in every mode, so its refused mode still judges; an unbuilt mode (E8019) is not refused here.
+// JudgesFns reports an emit under which translated fns are judged: every one but a cpp emit in defines mode, which translates nothing (DECISIONS 569 (D-CPPDEFINESONLY)), or in a mode check refused, a finding being reported for it only when every valid mode of its target would report it, defines included (DECISIONS 700, extending 429). A go or ts emit translates in every mode, so its refused mode still judges; an unbuilt mode (E8019) judges as baked does.
 func JudgesFns(e *Emit) bool {
 	return e.Target != TargetCpp || e.Mode != ModeDefines && e.Mode != ModeNone
 }
@@ -81,9 +81,9 @@ func (s *stage) translateJudged(u *unit) {
 		return
 	}
 	bag := u.bag
-	u.bag = nil // report adds nothing to a unit without a bag
+	defer func() { u.bag = bag }()
+	u.bag = nil // no throwaway diag.NewBag(nil, …): E9001 renders its construct's source, which a bag with no files cannot read
 	s.translateFns(u)
-	u.bag = bag
 }
 
 // selectedValues are the value sites an emit selects, in its order; none in types or defines mode, which write no value (CODEGEN.md §2.2).
