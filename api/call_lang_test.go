@@ -187,7 +187,7 @@ func noValueIn(t *testing.T, p *canon.Project, path string) {
 func TestRefusalLang(t *testing.T) {
 	ctx := context.Background()
 	p := openCallLang(t, "")
-	op := canon.Rename("b:ms.bat", canon.Key("owl"))
+	op := canon.Unretire("b:ms.bat") // no op of E19's source route
 	calls := map[string]func(lang string) error{
 		"Edit": func(lang string) error {
 			_, err := p.Edit(ctx, canon.Edit{AllowErrors: true, Ops: []canon.Op{op}, Lang: lang})
