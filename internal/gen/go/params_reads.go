@@ -124,7 +124,7 @@ func (g *gen) selfType(b *body) ir.TypeRef {
 	return ir.TypeRef{}
 }
 
-// plainPath reports a path of fields, the first possibly a precomputed fn, through records: the storage reads it.
+// plainPath reports a path of fields, the first possibly a precomputed fn, through records of b's own package: the storage reads it. A field of another package's record is unexported there, so a path into one reads through its getters (CODEGEN.md §5.4).
 func plainPath(b *body, path []string) bool {
 	fields := b.fields
 	for i, seg := range path {
@@ -132,7 +132,7 @@ func plainPath(b *body, path []string) bool {
 		switch {
 		case f != nil:
 			rec, isRec := f.Type.Named.(*ir.Record)
-			if fields = nil; isRec && f.Type.Kind == types.Record {
+			if fields = nil; isRec && f.Type.Kind == types.Record && rec.Pkg == b.pkg {
 				fields = rec.Fields
 			}
 		case i == 0 && ir.MethodNamed(b.methods, seg) != nil:

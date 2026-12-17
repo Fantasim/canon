@@ -1,0 +1,745 @@
+DECISIONS 4, 323: a record of another package exposes its fields only through getters, so a translated function of this package reads every field of it through them, in every read form a translated body allows and in every mode. bk is a baked emit, dt a data emit (its values read from hs.cbin), ty a types emit (its holders decoded from the JSON rows dt's build writes); deep.Inner is two packages away from them. gofield_test.go compiles each module, runs its conformance tests, and prints every method and function on both holders beside the evaluator's answers.
+-- project.canon --
+project demo {
+  canon: "0.2"
+  roots {
+    gen: "gen"
+  }
+  go_module {
+    gen: "example.com/gen"
+  }
+}
+-- deep/deep.canon --
+/// Deep.
+package deep
+
+/// An inner.
+record Inner {
+  /// Z.
+  z: Int
+  /// W.
+  w: Int?
+}
+
+emit go { out: "@gen/deep/" }
+-- lib/lib.canon --
+/// Lib.
+package lib
+
+import deep { Inner }
+
+/// A color.
+enum Color { red, green, blue }
+
+/// An aim.
+enum Aim { gold, mood }
+
+/// A bonus.
+type Bonus(a: Aim) = match a {
+  gold => Int
+  mood => Color
+}
+
+/// A shape.
+variant Shape {
+  /// A dot.
+  dot
+  /// A box.
+  box {
+    /// Width.
+    w: Int
+  }
+}
+
+/// A tag.
+record Tag {
+  /// Its label.
+  label: String
+}
+
+/// Tags.
+let tags: table Tag = { t1 { label: "one" }, t2 { label: "two" } }
+
+/// A part.
+record Part {
+  /// A.
+  a: Int
+  /// B.
+  b: Int?
+  /// D.
+  d: Duration
+  /// Od.
+  od: Duration?
+  /// C.
+  c: Color
+  /// Oc.
+  oc: Color?
+  /// T.
+  t: ref tags
+  /// L.
+  l: [Int]
+  /// M.
+  m: {String: Int}
+  /// F.
+  f: Float32
+  /// Inner.
+  inner: Inner
+  /// Oinner.
+  oinner: Inner?
+  /// Shape.
+  shape: Shape
+  /// Aim.
+  aim: Aim
+  /// Bonus.
+  bonus: Bonus(aim)
+  /// S.
+  s: String
+  /// Plus.
+  export fn plus(self, k: Int) -> Int { return self.a + k }
+}
+
+/// Parts.
+let ps: [Part] = [{ a: 1, d: 1s, c: red, t: t1, l: [], m: {}, f: 0.5, inner: { z: 1 }, shape: dot, aim: mood, bonus: red, s: "" }]
+
+test "plus" {
+  expect ps[0].plus(1) == 2
+}
+
+emit go { out: "@gen/lib/" }
+-- bk/bk.canon --
+/// Package bk.
+package bk
+
+import lib { Part, Color, Shape, Aim, tags }
+
+/// A wrap of this package around a part.
+record Wrap {
+  /// N.
+  n: Int
+  /// Its part.
+  p: Part
+}
+
+/// A holder.
+record Holder {
+  /// Its part.
+  p: Part
+  /// Its optional part.
+  op: Part?
+  /// Its wrap.
+  w: Wrap
+  /// Stored.
+  export fn pa(self) -> Int { return self.p.a * 2 }
+  /// Lookup method.
+  export fn lk(self, c: Color) -> Int { return if self.p.c == c { self.p.a } else { 0 } }
+  /// fa.
+  export fn fa(self, k: Int) -> Int {
+    return self.p.a + k
+  }
+  /// fb.
+  export fn fb(self, k: Int) -> Int {
+    return self.p.b ?? k
+  }
+  /// fbp.
+  export fn fbp(self, k: Int) -> Int {
+    return if self.p.b != none { 1 } else { k }
+  }
+  /// fd.
+  export fn fd(self, k: Int) -> Duration {
+    return self.p.d * k
+  }
+  /// fod.
+  export fn fod(self, k: Int) -> Duration {
+    return self.p.od ?? 5ms
+  }
+  /// fc.
+  export fn fc(self, k: Int) -> Int {
+    return match self.p.c { red => k, green => k + 1, blue => k + 2 }
+  }
+  /// foc.
+  export fn foc(self, k: Int) -> Int {
+    return match self.p.oc { none => 0, red => k, _ => k + 1 }
+  }
+  /// fl.
+  export fn fl(self, k: Int) -> Int {
+    var s = k
+    for x in self.p.l {
+      s += x
+    }
+    return s
+  }
+  /// fll.
+  export fn fll(self, k: Int) -> Int {
+    return self.p.l.len() + k
+  }
+  /// ff.
+  export fn ff(self, k: Int) -> Float32 {
+    return self.p.f * Float32(k)
+  }
+  /// fz.
+  export fn fz(self, k: Int) -> Int {
+    return self.p.inner.z + k
+  }
+  /// fw.
+  export fn fw(self, k: Int) -> Int {
+    return self.p.inner.w ?? k
+  }
+  /// fow.
+  export fn fow(self, k: Int) -> Int {
+    return self.p.oinner?.w ?? k
+  }
+  /// foz.
+  export fn foz(self, k: Int) -> Int {
+    return self.p.oinner?.z ?? k
+  }
+  /// fopres.
+  export fn fopres(self, k: Int) -> Int {
+    return if self.p.oinner != none { k } else { 0 }
+  }
+  /// fsh.
+  export fn fsh(self, k: Int) -> Int {
+    return match self.p.shape { dot => k, box => self.p.shape.w + k }
+  }
+  /// fis.
+  export fn fis(self, k: Int) -> Int {
+    return if self.p.shape is box { k } else { 0 }
+  }
+  /// fbo.
+  export fn fbo(self, k: Int) -> Int {
+    return match self.p.aim { gold => k, mood => k + 1 }
+  }
+  /// fs.
+  export fn fs(self, k: Int) -> String {
+    return "{self.p.s}{k}"
+  }
+  /// fcmp.
+  export fn fcmp(self, k: Int) -> Bool {
+    return self.p.a < k + 5 and self.p.c != blue and self.p.d >= 1s
+  }
+  /// fletl.
+  export fn fletl(self, k: Int) -> Int {
+    let q = self.p.a
+    var r = 0
+    for i in 0..3 {
+      let z = self.p.inner.z
+      r += q + z + i
+    }
+    return r + k
+  }
+  /// fop.
+  export fn fop(self, k: Int) -> Int {
+    return self.op?.a ?? k
+  }
+  /// fopw.
+  export fn fopw(self, k: Int) -> Int {
+    return self.op?.inner.w ?? k
+  }
+  /// fpa.
+  export fn fpa(self, k: Int) -> Int {
+    return self.pa() + self.p.a + k
+  }
+  /// ftl.
+  export fn ftl(self, k: Int) -> String {
+    return "{self.p.inner.z}/{self.p.c}/{self.p.d}/{self.p.f}/{k}"
+  }
+  /// fwr.
+  export fn fwr(self, k: Int) -> Int {
+    return self.w.p.a + self.w.n + (self.w.p.b ?? k)
+  }
+  /// flk.
+  export fn flk(self, k: Int) -> Int {
+    return plk(self.p.c) + k
+  }
+}
+
+/// Reads a holder's part.
+export fn ha(h: Holder, k: Int) -> Int { return h.p.a + h.p.inner.z + (h.p.b ?? k) }
+
+/// Reads a part.
+export fn partSum(q: Part, k: Int) -> Int { return q.a + q.inner.z + (q.oinner?.w ?? k) + (if q.shape is box { 1 } else { 0 }) }
+
+/// A package lookup.
+export fn plk(c: Color) -> Int { return if c == green { 1 } else { 2 } }
+
+/// Holders.
+let hs: table Holder = {
+  h1 { p: { a: 3, b: 4, d: 2s, od: 7ms, c: green, oc: blue, t: t2, l: [1, 2], m: { "x": 1 }, f: 1.5, inner: { z: 5, w: 6 }, oinner: { z: 8, w: 10 }, shape: box { w: 9 }, aim: gold, bonus: 11, s: "q" }, op: { a: 20, d: 1s, c: red, t: t1, l: [], m: {}, f: 0.25, inner: { z: 1, w: 12 }, shape: dot, aim: mood, bonus: red, s: "" }, w: { n: 30, p: { a: 2, b: 5, d: 1s, c: red, t: t1, l: [], m: {}, f: 1.0, inner: { z: 0 }, shape: dot, aim: mood, bonus: red, s: "" } } }
+  h2 { p: { a: 7, d: 500ms, c: red, t: t1, l: [], m: {}, f: 2.5, inner: { z: -1 }, shape: dot, aim: mood, bonus: blue, s: "w" }, w: { n: -4, p: { a: 6, d: 1s, c: red, t: t1, l: [], m: {}, f: 1.0, inner: { z: 0 }, shape: dot, aim: mood, bonus: red, s: "" } } }
+}
+
+test "holders" {
+  expect hs.h1.fa(1) == hs.h1.fa(1)
+  expect hs.h2.fa(2) == hs.h2.fa(2)
+  expect hs.h1.fb(1) == hs.h1.fb(1)
+  expect hs.h2.fb(2) == hs.h2.fb(2)
+  expect hs.h1.fbp(1) == hs.h1.fbp(1)
+  expect hs.h2.fbp(2) == hs.h2.fbp(2)
+  expect hs.h1.fd(1) == hs.h1.fd(1)
+  expect hs.h2.fd(2) == hs.h2.fd(2)
+  expect hs.h1.fod(1) == hs.h1.fod(1)
+  expect hs.h2.fod(2) == hs.h2.fod(2)
+  expect hs.h1.fc(1) == hs.h1.fc(1)
+  expect hs.h2.fc(2) == hs.h2.fc(2)
+  expect hs.h1.foc(1) == hs.h1.foc(1)
+  expect hs.h2.foc(2) == hs.h2.foc(2)
+  expect hs.h1.fl(1) == hs.h1.fl(1)
+  expect hs.h2.fl(2) == hs.h2.fl(2)
+  expect hs.h1.fll(1) == hs.h1.fll(1)
+  expect hs.h2.fll(2) == hs.h2.fll(2)
+  expect hs.h1.ff(1) == hs.h1.ff(1)
+  expect hs.h2.ff(2) == hs.h2.ff(2)
+  expect hs.h1.fz(1) == hs.h1.fz(1)
+  expect hs.h2.fz(2) == hs.h2.fz(2)
+  expect hs.h1.fw(1) == hs.h1.fw(1)
+  expect hs.h2.fw(2) == hs.h2.fw(2)
+  expect hs.h1.fow(1) == hs.h1.fow(1)
+  expect hs.h2.fow(2) == hs.h2.fow(2)
+  expect hs.h1.foz(1) == hs.h1.foz(1)
+  expect hs.h2.foz(2) == hs.h2.foz(2)
+  expect hs.h1.fopres(1) == hs.h1.fopres(1)
+  expect hs.h2.fopres(2) == hs.h2.fopres(2)
+  expect hs.h1.fsh(1) == hs.h1.fsh(1)
+  expect hs.h2.fsh(2) == hs.h2.fsh(2)
+  expect hs.h1.fis(1) == hs.h1.fis(1)
+  expect hs.h2.fis(2) == hs.h2.fis(2)
+  expect hs.h1.fbo(1) == hs.h1.fbo(1)
+  expect hs.h2.fbo(2) == hs.h2.fbo(2)
+  expect hs.h1.fs(1) == hs.h1.fs(1)
+  expect hs.h2.fs(2) == hs.h2.fs(2)
+  expect hs.h1.fcmp(1) == hs.h1.fcmp(1)
+  expect hs.h2.fcmp(2) == hs.h2.fcmp(2)
+  expect hs.h1.fletl(1) == hs.h1.fletl(1)
+  expect hs.h2.fletl(2) == hs.h2.fletl(2)
+  expect hs.h1.fop(1) == hs.h1.fop(1)
+  expect hs.h2.fop(2) == hs.h2.fop(2)
+  expect hs.h1.fopw(1) == hs.h1.fopw(1)
+  expect hs.h2.fopw(2) == hs.h2.fopw(2)
+  expect hs.h1.fpa(1) == hs.h1.fpa(1)
+  expect hs.h2.fpa(2) == hs.h2.fpa(2)
+  expect hs.h1.ftl(1) == hs.h1.ftl(1)
+  expect hs.h2.ftl(2) == hs.h2.ftl(2)
+  expect hs.h1.fwr(1) == hs.h1.fwr(1)
+  expect hs.h2.fwr(2) == hs.h2.fwr(2)
+  expect hs.h1.flk(1) == hs.h1.flk(1)
+  expect hs.h2.flk(2) == hs.h2.flk(2)
+  expect ha(hs.h1, 1) == ha(hs.h1, 1)
+  expect partSum(hs.h1.p, 1) == partSum(hs.h1.p, 1)
+}
+
+emit go { out: "@gen/bk/" }
+-- dt/dt.canon --
+/// Package dt.
+package dt
+
+import lib { Part, Color, Shape, Aim, tags }
+
+/// A wrap of this package around a part.
+record Wrap {
+  /// N.
+  n: Int
+  /// Its part.
+  p: Part
+}
+
+/// A holder.
+record Holder {
+  /// Its part.
+  p: Part
+  /// Its optional part.
+  op: Part?
+  /// Its wrap.
+  w: Wrap
+  /// Stored.
+  export fn pa(self) -> Int { return self.p.a * 2 }
+  /// Lookup method.
+  export fn lk(self, c: Color) -> Int { return if self.p.c == c { self.p.a } else { 0 } }
+  /// fa.
+  export fn fa(self, k: Int) -> Int {
+    return self.p.a + k
+  }
+  /// fb.
+  export fn fb(self, k: Int) -> Int {
+    return self.p.b ?? k
+  }
+  /// fbp.
+  export fn fbp(self, k: Int) -> Int {
+    return if self.p.b != none { 1 } else { k }
+  }
+  /// fd.
+  export fn fd(self, k: Int) -> Duration {
+    return self.p.d * k
+  }
+  /// fod.
+  export fn fod(self, k: Int) -> Duration {
+    return self.p.od ?? 5ms
+  }
+  /// fc.
+  export fn fc(self, k: Int) -> Int {
+    return match self.p.c { red => k, green => k + 1, blue => k + 2 }
+  }
+  /// foc.
+  export fn foc(self, k: Int) -> Int {
+    return match self.p.oc { none => 0, red => k, _ => k + 1 }
+  }
+  /// fl.
+  export fn fl(self, k: Int) -> Int {
+    var s = k
+    for x in self.p.l {
+      s += x
+    }
+    return s
+  }
+  /// fll.
+  export fn fll(self, k: Int) -> Int {
+    return self.p.l.len() + k
+  }
+  /// ff.
+  export fn ff(self, k: Int) -> Float32 {
+    return self.p.f * Float32(k)
+  }
+  /// fz.
+  export fn fz(self, k: Int) -> Int {
+    return self.p.inner.z + k
+  }
+  /// fw.
+  export fn fw(self, k: Int) -> Int {
+    return self.p.inner.w ?? k
+  }
+  /// fow.
+  export fn fow(self, k: Int) -> Int {
+    return self.p.oinner?.w ?? k
+  }
+  /// foz.
+  export fn foz(self, k: Int) -> Int {
+    return self.p.oinner?.z ?? k
+  }
+  /// fopres.
+  export fn fopres(self, k: Int) -> Int {
+    return if self.p.oinner != none { k } else { 0 }
+  }
+  /// fsh.
+  export fn fsh(self, k: Int) -> Int {
+    return match self.p.shape { dot => k, box => self.p.shape.w + k }
+  }
+  /// fis.
+  export fn fis(self, k: Int) -> Int {
+    return if self.p.shape is box { k } else { 0 }
+  }
+  /// fbo.
+  export fn fbo(self, k: Int) -> Int {
+    return match self.p.aim { gold => k, mood => k + 1 }
+  }
+  /// fs.
+  export fn fs(self, k: Int) -> String {
+    return "{self.p.s}{k}"
+  }
+  /// fcmp.
+  export fn fcmp(self, k: Int) -> Bool {
+    return self.p.a < k + 5 and self.p.c != blue and self.p.d >= 1s
+  }
+  /// fletl.
+  export fn fletl(self, k: Int) -> Int {
+    let q = self.p.a
+    var r = 0
+    for i in 0..3 {
+      let z = self.p.inner.z
+      r += q + z + i
+    }
+    return r + k
+  }
+  /// fop.
+  export fn fop(self, k: Int) -> Int {
+    return self.op?.a ?? k
+  }
+  /// fopw.
+  export fn fopw(self, k: Int) -> Int {
+    return self.op?.inner.w ?? k
+  }
+  /// fpa.
+  export fn fpa(self, k: Int) -> Int {
+    return self.pa() + self.p.a + k
+  }
+  /// ftl.
+  export fn ftl(self, k: Int) -> String {
+    return "{self.p.inner.z}/{self.p.c}/{self.p.d}/{self.p.f}/{k}"
+  }
+  /// fwr.
+  export fn fwr(self, k: Int) -> Int {
+    return self.w.p.a + self.w.n + (self.w.p.b ?? k)
+  }
+}
+
+/// Reads a holder's part.
+export fn ha(h: Holder, k: Int) -> Int { return h.p.a + h.p.inner.z + (h.p.b ?? k) }
+
+/// Reads a part.
+export fn partSum(q: Part, k: Int) -> Int { return q.a + q.inner.z + (q.oinner?.w ?? k) + (if q.shape is box { 1 } else { 0 }) }
+
+/// Holders.
+let hs: table Holder = {
+  h1 { p: { a: 3, b: 4, d: 2s, od: 7ms, c: green, oc: blue, t: t2, l: [1, 2], m: { "x": 1 }, f: 1.5, inner: { z: 5, w: 6 }, oinner: { z: 8, w: 10 }, shape: box { w: 9 }, aim: gold, bonus: 11, s: "q" }, op: { a: 20, d: 1s, c: red, t: t1, l: [], m: {}, f: 0.25, inner: { z: 1, w: 12 }, shape: dot, aim: mood, bonus: red, s: "" }, w: { n: 30, p: { a: 2, b: 5, d: 1s, c: red, t: t1, l: [], m: {}, f: 1.0, inner: { z: 0 }, shape: dot, aim: mood, bonus: red, s: "" } } }
+  h2 { p: { a: 7, d: 500ms, c: red, t: t1, l: [], m: {}, f: 2.5, inner: { z: -1 }, shape: dot, aim: mood, bonus: blue, s: "w" }, w: { n: -4, p: { a: 6, d: 1s, c: red, t: t1, l: [], m: {}, f: 1.0, inner: { z: 0 }, shape: dot, aim: mood, bonus: red, s: "" } } }
+}
+
+test "holders" {
+  expect hs.h1.fa(1) == hs.h1.fa(1)
+  expect hs.h2.fa(2) == hs.h2.fa(2)
+  expect hs.h1.fb(1) == hs.h1.fb(1)
+  expect hs.h2.fb(2) == hs.h2.fb(2)
+  expect hs.h1.fbp(1) == hs.h1.fbp(1)
+  expect hs.h2.fbp(2) == hs.h2.fbp(2)
+  expect hs.h1.fd(1) == hs.h1.fd(1)
+  expect hs.h2.fd(2) == hs.h2.fd(2)
+  expect hs.h1.fod(1) == hs.h1.fod(1)
+  expect hs.h2.fod(2) == hs.h2.fod(2)
+  expect hs.h1.fc(1) == hs.h1.fc(1)
+  expect hs.h2.fc(2) == hs.h2.fc(2)
+  expect hs.h1.foc(1) == hs.h1.foc(1)
+  expect hs.h2.foc(2) == hs.h2.foc(2)
+  expect hs.h1.fl(1) == hs.h1.fl(1)
+  expect hs.h2.fl(2) == hs.h2.fl(2)
+  expect hs.h1.fll(1) == hs.h1.fll(1)
+  expect hs.h2.fll(2) == hs.h2.fll(2)
+  expect hs.h1.ff(1) == hs.h1.ff(1)
+  expect hs.h2.ff(2) == hs.h2.ff(2)
+  expect hs.h1.fz(1) == hs.h1.fz(1)
+  expect hs.h2.fz(2) == hs.h2.fz(2)
+  expect hs.h1.fw(1) == hs.h1.fw(1)
+  expect hs.h2.fw(2) == hs.h2.fw(2)
+  expect hs.h1.fow(1) == hs.h1.fow(1)
+  expect hs.h2.fow(2) == hs.h2.fow(2)
+  expect hs.h1.foz(1) == hs.h1.foz(1)
+  expect hs.h2.foz(2) == hs.h2.foz(2)
+  expect hs.h1.fopres(1) == hs.h1.fopres(1)
+  expect hs.h2.fopres(2) == hs.h2.fopres(2)
+  expect hs.h1.fsh(1) == hs.h1.fsh(1)
+  expect hs.h2.fsh(2) == hs.h2.fsh(2)
+  expect hs.h1.fis(1) == hs.h1.fis(1)
+  expect hs.h2.fis(2) == hs.h2.fis(2)
+  expect hs.h1.fbo(1) == hs.h1.fbo(1)
+  expect hs.h2.fbo(2) == hs.h2.fbo(2)
+  expect hs.h1.fs(1) == hs.h1.fs(1)
+  expect hs.h2.fs(2) == hs.h2.fs(2)
+  expect hs.h1.fcmp(1) == hs.h1.fcmp(1)
+  expect hs.h2.fcmp(2) == hs.h2.fcmp(2)
+  expect hs.h1.fletl(1) == hs.h1.fletl(1)
+  expect hs.h2.fletl(2) == hs.h2.fletl(2)
+  expect hs.h1.fop(1) == hs.h1.fop(1)
+  expect hs.h2.fop(2) == hs.h2.fop(2)
+  expect hs.h1.fopw(1) == hs.h1.fopw(1)
+  expect hs.h2.fopw(2) == hs.h2.fopw(2)
+  expect hs.h1.fpa(1) == hs.h1.fpa(1)
+  expect hs.h2.fpa(2) == hs.h2.fpa(2)
+  expect hs.h1.ftl(1) == hs.h1.ftl(1)
+  expect hs.h2.ftl(2) == hs.h2.ftl(2)
+  expect hs.h1.fwr(1) == hs.h1.fwr(1)
+  expect hs.h2.fwr(2) == hs.h2.fwr(2)
+  expect ha(hs.h1, 1) == ha(hs.h1, 1)
+  expect partSum(hs.h1.p, 1) == partSum(hs.h1.p, 1)
+}
+
+emit json { out: "@gen/json/" }
+emit bin { out: "@gen/json/" }
+emit go { out: "@gen/dt/", mode: data }
+-- ty/ty.canon --
+/// Package ty.
+package ty
+
+import lib { Part, Color, Shape, Aim, tags }
+
+/// A wrap of this package around a part.
+record Wrap {
+  /// N.
+  n: Int
+  /// Its part.
+  p: Part
+}
+
+/// A holder.
+record Holder {
+  /// Its part.
+  p: Part
+  /// Its optional part.
+  op: Part?
+  /// Its wrap.
+  w: Wrap
+  /// fa.
+  export fn fa(self, k: Int) -> Int {
+    return self.p.a + k
+  }
+  /// fb.
+  export fn fb(self, k: Int) -> Int {
+    return self.p.b ?? k
+  }
+  /// fbp.
+  export fn fbp(self, k: Int) -> Int {
+    return if self.p.b != none { 1 } else { k }
+  }
+  /// fd.
+  export fn fd(self, k: Int) -> Duration {
+    return self.p.d * k
+  }
+  /// fod.
+  export fn fod(self, k: Int) -> Duration {
+    return self.p.od ?? 5ms
+  }
+  /// fc.
+  export fn fc(self, k: Int) -> Int {
+    return match self.p.c { red => k, green => k + 1, blue => k + 2 }
+  }
+  /// foc.
+  export fn foc(self, k: Int) -> Int {
+    return match self.p.oc { none => 0, red => k, _ => k + 1 }
+  }
+  /// fl.
+  export fn fl(self, k: Int) -> Int {
+    var s = k
+    for x in self.p.l {
+      s += x
+    }
+    return s
+  }
+  /// fll.
+  export fn fll(self, k: Int) -> Int {
+    return self.p.l.len() + k
+  }
+  /// ff.
+  export fn ff(self, k: Int) -> Float32 {
+    return self.p.f * Float32(k)
+  }
+  /// fz.
+  export fn fz(self, k: Int) -> Int {
+    return self.p.inner.z + k
+  }
+  /// fw.
+  export fn fw(self, k: Int) -> Int {
+    return self.p.inner.w ?? k
+  }
+  /// fow.
+  export fn fow(self, k: Int) -> Int {
+    return self.p.oinner?.w ?? k
+  }
+  /// foz.
+  export fn foz(self, k: Int) -> Int {
+    return self.p.oinner?.z ?? k
+  }
+  /// fopres.
+  export fn fopres(self, k: Int) -> Int {
+    return if self.p.oinner != none { k } else { 0 }
+  }
+  /// fsh.
+  export fn fsh(self, k: Int) -> Int {
+    return match self.p.shape { dot => k, box => self.p.shape.w + k }
+  }
+  /// fis.
+  export fn fis(self, k: Int) -> Int {
+    return if self.p.shape is box { k } else { 0 }
+  }
+  /// fbo.
+  export fn fbo(self, k: Int) -> Int {
+    return match self.p.aim { gold => k, mood => k + 1 }
+  }
+  /// fs.
+  export fn fs(self, k: Int) -> String {
+    return "{self.p.s}{k}"
+  }
+  /// fcmp.
+  export fn fcmp(self, k: Int) -> Bool {
+    return self.p.a < k + 5 and self.p.c != blue and self.p.d >= 1s
+  }
+  /// fletl.
+  export fn fletl(self, k: Int) -> Int {
+    let q = self.p.a
+    var r = 0
+    for i in 0..3 {
+      let z = self.p.inner.z
+      r += q + z + i
+    }
+    return r + k
+  }
+  /// fop.
+  export fn fop(self, k: Int) -> Int {
+    return self.op?.a ?? k
+  }
+  /// fopw.
+  export fn fopw(self, k: Int) -> Int {
+    return self.op?.inner.w ?? k
+  }
+  /// ftl.
+  export fn ftl(self, k: Int) -> String {
+    return "{self.p.inner.z}/{self.p.c}/{self.p.d}/{self.p.f}/{k}"
+  }
+  /// fwr.
+  export fn fwr(self, k: Int) -> Int {
+    return self.w.p.a + self.w.n + (self.w.p.b ?? k)
+  }
+}
+
+/// Reads a holder's part.
+export fn ha(h: Holder, k: Int) -> Int { return h.p.a + h.p.inner.z + (h.p.b ?? k) }
+
+/// Reads a part.
+export fn partSum(q: Part, k: Int) -> Int { return q.a + q.inner.z + (q.oinner?.w ?? k) + (if q.shape is box { 1 } else { 0 }) }
+
+/// Holders.
+let hs: table Holder = {
+  h1 { p: { a: 3, b: 4, d: 2s, od: 7ms, c: green, oc: blue, t: t2, l: [1, 2], m: { "x": 1 }, f: 1.5, inner: { z: 5, w: 6 }, oinner: { z: 8, w: 10 }, shape: box { w: 9 }, aim: gold, bonus: 11, s: "q" }, op: { a: 20, d: 1s, c: red, t: t1, l: [], m: {}, f: 0.25, inner: { z: 1, w: 12 }, shape: dot, aim: mood, bonus: red, s: "" }, w: { n: 30, p: { a: 2, b: 5, d: 1s, c: red, t: t1, l: [], m: {}, f: 1.0, inner: { z: 0 }, shape: dot, aim: mood, bonus: red, s: "" } } }
+  h2 { p: { a: 7, d: 500ms, c: red, t: t1, l: [], m: {}, f: 2.5, inner: { z: -1 }, shape: dot, aim: mood, bonus: blue, s: "w" }, w: { n: -4, p: { a: 6, d: 1s, c: red, t: t1, l: [], m: {}, f: 1.0, inner: { z: 0 }, shape: dot, aim: mood, bonus: red, s: "" } } }
+}
+
+test "holders" {
+  expect hs.h1.fa(1) == hs.h1.fa(1)
+  expect hs.h2.fa(2) == hs.h2.fa(2)
+  expect hs.h1.fb(1) == hs.h1.fb(1)
+  expect hs.h2.fb(2) == hs.h2.fb(2)
+  expect hs.h1.fbp(1) == hs.h1.fbp(1)
+  expect hs.h2.fbp(2) == hs.h2.fbp(2)
+  expect hs.h1.fd(1) == hs.h1.fd(1)
+  expect hs.h2.fd(2) == hs.h2.fd(2)
+  expect hs.h1.fod(1) == hs.h1.fod(1)
+  expect hs.h2.fod(2) == hs.h2.fod(2)
+  expect hs.h1.fc(1) == hs.h1.fc(1)
+  expect hs.h2.fc(2) == hs.h2.fc(2)
+  expect hs.h1.foc(1) == hs.h1.foc(1)
+  expect hs.h2.foc(2) == hs.h2.foc(2)
+  expect hs.h1.fl(1) == hs.h1.fl(1)
+  expect hs.h2.fl(2) == hs.h2.fl(2)
+  expect hs.h1.fll(1) == hs.h1.fll(1)
+  expect hs.h2.fll(2) == hs.h2.fll(2)
+  expect hs.h1.ff(1) == hs.h1.ff(1)
+  expect hs.h2.ff(2) == hs.h2.ff(2)
+  expect hs.h1.fz(1) == hs.h1.fz(1)
+  expect hs.h2.fz(2) == hs.h2.fz(2)
+  expect hs.h1.fw(1) == hs.h1.fw(1)
+  expect hs.h2.fw(2) == hs.h2.fw(2)
+  expect hs.h1.fow(1) == hs.h1.fow(1)
+  expect hs.h2.fow(2) == hs.h2.fow(2)
+  expect hs.h1.foz(1) == hs.h1.foz(1)
+  expect hs.h2.foz(2) == hs.h2.foz(2)
+  expect hs.h1.fopres(1) == hs.h1.fopres(1)
+  expect hs.h2.fopres(2) == hs.h2.fopres(2)
+  expect hs.h1.fsh(1) == hs.h1.fsh(1)
+  expect hs.h2.fsh(2) == hs.h2.fsh(2)
+  expect hs.h1.fis(1) == hs.h1.fis(1)
+  expect hs.h2.fis(2) == hs.h2.fis(2)
+  expect hs.h1.fbo(1) == hs.h1.fbo(1)
+  expect hs.h2.fbo(2) == hs.h2.fbo(2)
+  expect hs.h1.fs(1) == hs.h1.fs(1)
+  expect hs.h2.fs(2) == hs.h2.fs(2)
+  expect hs.h1.fcmp(1) == hs.h1.fcmp(1)
+  expect hs.h2.fcmp(2) == hs.h2.fcmp(2)
+  expect hs.h1.fletl(1) == hs.h1.fletl(1)
+  expect hs.h2.fletl(2) == hs.h2.fletl(2)
+  expect hs.h1.fop(1) == hs.h1.fop(1)
+  expect hs.h2.fop(2) == hs.h2.fop(2)
+  expect hs.h1.fopw(1) == hs.h1.fopw(1)
+  expect hs.h2.fopw(2) == hs.h2.fopw(2)
+  expect hs.h1.ftl(1) == hs.h1.ftl(1)
+  expect hs.h2.ftl(2) == hs.h2.ftl(2)
+  expect hs.h1.fwr(1) == hs.h1.fwr(1)
+  expect hs.h2.fwr(2) == hs.h2.fwr(2)
+  expect ha(hs.h1, 1) == ha(hs.h1, 1)
+  expect partSum(hs.h1.p, 1) == partSum(hs.h1.p, 1)
+}
+
+emit go { out: "@gen/ty/", mode: types }
