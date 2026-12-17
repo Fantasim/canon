@@ -34,11 +34,8 @@ var NeverFaults = []NeverFault{
 	{"neverPresent before a field's truncated", 0x17, true, "neverPresent"},
 }
 
-// The never fixture: the value whose bit area NeverFiles sets, and the byte that leaves a varint without its last one.
-const (
-	NeverOrderValue = "m"
-	NeverVarintMore = 0x80
-)
+// NeverOrderValue is the never fixture's value whose bit area NeverFiles sets.
+const NeverOrderValue = "m"
 
 // The forms of a key column (BINARY.md §5.5).
 const (
@@ -185,7 +182,7 @@ const (
 	longChar       = "a"
 	deepLevels     = 512
 	maxVarint      = 10
-	varintMore     = 0x80
+	VarintMore     = 0x80 // the continuation bit; NeverFiles sets it to leave a varint without its last byte
 	tsUnsafeZigzag = 1 << 61
 	fnsLoc         = -1
 )

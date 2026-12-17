@@ -216,10 +216,8 @@ func (g *gen) binArea(depth int, plan *binwire.Plan) {
 		return
 	}
 	var absent, never []string
-	for _, s := range plan.Slots {
-		if s.Presence >= 0 && s.Value >= 0 {
-			absent = append(absent, fmt.Sprintf(binAbsentFormat, s.Presence, s.Value))
-		}
+	for pair := range slices.Chunk(plan.Pairs(), binPairWidth) {
+		absent = append(absent, fmt.Sprintf(binAbsentFormat, pair[0], pair[1]))
 	}
 	for _, b := range plan.Never() {
 		never = append(never, fmt.Sprintf(binBitFormat, b))

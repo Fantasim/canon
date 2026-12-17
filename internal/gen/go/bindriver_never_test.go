@@ -67,7 +67,7 @@ func bdNeverOrderFiles(t *testing.T, bv binValue) []diffFile {
 	for _, o := range bindiff.NeverFaults {
 		edits := []edit{setByte(area, o.Area)}
 		if o.Cut {
-			edits = append(edits, setByte(x, bindiff.NeverVarintMore))
+			edits = append(edits, setByte(x, bindiff.VarintMore))
 		}
 		f := sealed(bv.file, edits...)
 		if _, got := bv.verdict(t, f); got != o.Want {

@@ -45,7 +45,7 @@ func NeverFiles(good []byte) []NeverFile {
 		f := slices.Clone(good)
 		f[area] = o.Area
 		if o.Cut {
-			f[area+1] = NeverVarintMore
+			f[area+1] = VarintMore
 		}
 		out = append(out, NeverFile{o, Reseal(f)})
 	}

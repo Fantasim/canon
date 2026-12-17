@@ -37,7 +37,7 @@ func varintOps(s slot) []candidate {
 // varintLen is the length of the varint b starts with, at most 10 bytes, all of b when none ends in it.
 func varintLen(b []byte) int {
 	for i, x := range b[:min(len(b), maxVarint)] {
-		if x < varintMore {
+		if x < VarintMore {
 			return i + 1
 		}
 	}

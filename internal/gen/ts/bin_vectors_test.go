@@ -2,6 +2,7 @@ package tsgen_test
 
 import (
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -25,9 +26,6 @@ const (
 
 // binMasks are the bit flips each mutated byte gets.
 var binMasks = []byte{0x01, 0x80, 0xff}
-
-// binUnselectable are the vector values a TypeScript data-mode emit cannot select, read by binwire alone (ADR-0028 §9.8): flow.statuses carries package functions (E8013), coded.rewards is a plain list (E8015).
-var binUnselectable = []string{"flow.statuses", "coded.rewards"}
 
 // TestBinaryVectors is BINARY.md §11 and CODEGEN.md §8.3 (D-TSBINREAD, D-TSBINROWS): the vector package of internal/binwire/testdata/vectors, read in place, generates a data-mode and a baked TypeScript module per package; binvectors.test.js opens each vector a data emit can select (V1-V6, V8, V9; V7 is E8013, V10 E8015), every row equal to the baked copy's, then every resealed mutant and every prefix of it, each refusal's text, or its acceptance, binwire.Verdict's in TypeScript mode (BINARY.md §6.4).
 func TestBinaryVectors(t *testing.T) {
@@ -63,7 +61,7 @@ func TestBinaryVectors(t *testing.T) {
 		}
 	}
 	if selected != binVectorsSelected {
-		t.Fatalf("%d vectors selected, want %d, with %v read by binwire alone", selected, binVectorsSelected, binUnselectable)
+		t.Fatalf("%d vectors selected, want %d, with %v read by binwire alone", selected, binVectorsSelected, slices.Sorted(maps.Keys(bindiff.BinwireAlone())))
 	}
 	binRun(t, tc, src, cases, binVectorsJS)
 }

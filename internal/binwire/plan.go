@@ -66,6 +66,17 @@ func (p *Plan) Never() []int {
 	return out
 }
 
+// Pairs are the presence and value bit of each optional Bool slot, in slot order, two ints each: the bits absentBit judges, a value bit set while its presence bit is 0 (BINARY.md §4.5, §6.3).
+func (p *Plan) Pairs() []int {
+	var out []int
+	for _, s := range p.Slots {
+		if s.Presence >= 0 && s.Value >= 0 {
+			out = append(out, s.Presence, s.Value)
+		}
+	}
+	return out
+}
+
 // never reports the slot of an optional Never field or stored result, whose presence bit is always 0 (BINARY.md §4.5).
 func (s Slot) never() bool {
 	if s.Field != nil {

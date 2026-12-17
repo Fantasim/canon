@@ -145,10 +145,8 @@ func binNever(plan *binwire.Plan) string {
 // binPairs is Area's pairs argument: each optional Bool slot's presence bit and value bit, from the plan (D13).
 func binPairs(plan *binwire.Plan) string {
 	var items []string
-	for _, s := range plan.Slots {
-		if s.Presence >= 0 && s.Value >= 0 {
-			items = append(items, strconv.Itoa(s.Presence), strconv.Itoa(s.Value))
-		}
+	for _, b := range plan.Pairs() {
+		items = append(items, strconv.Itoa(b))
 	}
 	if len(items) == 0 {
 		return nilLit

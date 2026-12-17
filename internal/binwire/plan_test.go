@@ -64,6 +64,20 @@ func TestPlanNever(t *testing.T) {
 	}
 }
 
+// BINARY.md §4.5, §6.3: Pairs are the presence and value bit of each optional Bool slot in slot order, and no other slot's: an optional Int has a presence bit alone, a plain Bool a value bit alone.
+func TestPlanPairs(t *testing.T) {
+	field := func(name string, kind types.Kind, optional bool) *ir.Field {
+		return &ir.Field{Name: name, Optional: optional, Type: ir.TypeRef{Kind: kind}}
+	}
+	plan := binwire.PlanOf([]*ir.Field{field("a", types.Bool, true), field("b", types.Int, true), field("c", types.Bool, false), field("d", types.Bool, true)}, nil)
+	if got, want := plan.Pairs(), []int{0, 1, 4, 5}; !slices.Equal(got, want) {
+		t.Errorf("Pairs %v, want %v", got, want)
+	}
+	if got := binwire.PlanOf([]*ir.Field{field("n", types.Never, true)}, nil).Pairs(); got != nil {
+		t.Errorf("Pairs of a Never? field %v, want none", got)
+	}
+}
+
 // BINARY.md §4.5 (BIN-06), IMPLEMENTATION-PLAN §4.9: Slot's four fields, Plan's two, and the exported constants.
 func TestPlanShape(t *testing.T) {
 	shapes := []struct {

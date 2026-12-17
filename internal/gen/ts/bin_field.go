@@ -58,10 +58,8 @@ func (g *gen) binBody(c *binClass, fields []*ir.Field, fns []*ir.ExportFn, owner
 // binAreaArgs are binBitArea's last arguments: the bit area's presence and value bit pairs of its optional Bools, which absentBit judges, then the presence bits of its optional Never fields, which neverPresent judges after them (BINARY.md §6.3; DECISIONS 690): `, $bits0`, `, $bits0, $bits1`, `, undefined, $bits1`, or nothing, each a constant of the module holding the array (bin_hoist.go).
 func (g *gen) binAreaArgs(plan *binwire.Plan) string {
 	var pairs, never []string
-	for _, s := range plan.Slots {
-		if s.Presence >= 0 && s.Value >= 0 {
-			pairs = append(pairs, strconv.Itoa(s.Presence), strconv.Itoa(s.Value))
-		}
+	for _, b := range plan.Pairs() {
+		pairs = append(pairs, strconv.Itoa(b))
 	}
 	for _, b := range plan.Never() {
 		never = append(never, strconv.Itoa(b))
