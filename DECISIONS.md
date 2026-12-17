@@ -8424,8 +8424,9 @@ round 2", "PS1 review", "PS2 round 2"):
        widths, `Int` being one, join to `Int` in either order. `[S] + [T]` joins its elements so.
      - A type parameter bound by a component of an argument or of the receiver (an element, a key, a value) keeps that
        component's width: `xs.map(v => v)` of a `[UInt8]` is a `[UInt8]`, `xs.contains(300)` stays `E3201`.
-     `Float32` is a type, no refinement, and keeps its width (§7.3). With an expected type every static check stays. A
-     `var` whose type is such an `Int` is not held to the width by a later assignment. Limit of v0.5: a `Duration`
+     `Float32` is a type, no refinement, and keeps its width (§7.3). A join checked against an expected type keeps every static
+     check; a binding is `Int` whatever its call is given to, so `let x: UInt8 = min(b, -345)` is `E3201` on the
+     result, when it is evaluated. A `var` whose type is such an `Int` is not held to the width by a later assignment. Limit of v0.5: a `Duration`
      literal past the stored limit is still `E3201` at a join. Reason (v0.5 release, fuzz-formulas): those programs
      were refused, `[b, i]` was where `[i, b]` was not, and no output was wrong; a list keeps its width because a
      translated function cannot convert a list's element type (`E9001`), so `let zs = if c { xs } else { ys }` of two

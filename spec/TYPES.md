@@ -590,7 +590,7 @@ four ways:
 | Form | Type | At evaluation |
 |---|---|---|
 | narrowing: `x != none` in a condition (§6.6) | `x` is `T` where the condition holds | |
-| `x ?? y` | `T` if `y: T`; `T?` if `y: T?` | `y` is evaluated only if `x` is `none` |
+| `x ?? y` | `T`, as a join gives it (§6.4), if `y: T`; `T?` if `y: T?` | `y` is evaluated only if `x` is `none` |
 | `x!` (postfix) | `T` | `E4001` at the `!` if `x` is `none` |
 | `x?.f`, `x?.m(…)` | the chain's type, made optional | the rest of the chain is skipped if `x` is `none` |
 
@@ -798,7 +798,7 @@ In expressions every integer type is `Int` (64-bit signed). A sized type is `Int
 implicit range: `Int8` −128..=127, `Int16`, `Int32` likewise, `UInt8` 0..=255, `UInt16`,
 `UInt32`, and `UInt64` limited to `0..=9223372036854775807` in this version. The range is
 checked at storage points (`E3201`) and, for literals, statically. `code: UInt16` holding
-70000 is `E3201`. `code + 1` is an `Int`, and an integer joined or bound with no expected type loses its width (§6.4):
+70000 is `E3201`. `code + 1` is an `Int`, and an integer by itself loses its width in a join or a binding (§6.4):
 `min(b, -345)`, `o ?? -345` and `[b, 300]` with `b: UInt8` hold `Int`s. An integer literal past 64 bits is `E3201` against the
 integer type expected ("does not fit `UInt64`", with the declaration's note); with no expected type,
 and as the operand of a `-` that is not folded (§5.3), it is "does not fit `Int`".
