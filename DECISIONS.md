@@ -8336,3 +8336,15 @@ round 2", "PS1 review", "PS2 round 2"):
      `E8154` `neverPresent`, at the bit area's first byte, is judged in the whole-area check after `absentBit`:
      truncated, `bitSet`, `absentBit`, `neverPresent`, before any field, in `binwire.Verdict` and in every generated
      reader. owed 113.
+
+691. **With no expected type, a join drops refinements for a literal too (TYPES.md §5.1, §6.4).**
+     A numeric literal joined with a refined operand, `a ?? b` and the binding of a numeric built-in's arguments
+     (item 572) take the type without its refinements, so the literal, a String pattern, a length and a `where` are
+     not checked there. With an expected type every static check stays, and a list comparison's literal keeps the checks
+     of item 572. owed 173.
+
+692. **A C++ record class that two or more values share has no static `Open` and `Load` (CODEGEN.md §3.3, §5.9).**
+     When two or more non-`@reload` values of one `data` emit have one own record class, each is read by the free
+     `Open<V>` and `Load<V>` of the package's namespace, as a value of another package's record is, so that each
+     `E8154` names the file of the value read (BINARY.md §6). A class with one such value keeps its static pair. Adding
+     a second value to the emit therefore replaces the first value's `<V>::Open` and `<V>::Load`.
