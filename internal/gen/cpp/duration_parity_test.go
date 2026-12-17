@@ -4,11 +4,13 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
+	"github.com/fantasim/canonlang/internal/value"
 )
 
 const (
@@ -16,18 +18,41 @@ const (
 	clockDoc  = "ClockDoc"
 	clockFile = "clock.json"
 	// The Duration texts CODEGEN.md §5.13's Failure texts bind in every target.
-	durNull    = "null"
-	durNumber  = "expected a number"
-	durRange   = "expected a duration within the Duration range"
-	durWhole   = "expected a whole number of milliseconds"
-	clockStart = `{"value": {"millis": 0, "secs": 0, "mins": 0, "hours": 0, "days": 0}}`
+	durNull   = "null"
+	durNumber = "expected a number"
+	durRange  = "expected a duration within the Duration range"
+	durWhole  = "expected a whole number of milliseconds"
 )
 
-// clockUnits are ClockDoc.value's fields: one Duration of each wire unit, its wire key, and its unit (WIRE.md §5.1).
+// clockSlot is one place a Duration is read in demo.clock's Clock: its error path under $.value, the JSON text holding it (%s is the number), and the label its dump line gives it.
+type clockSlot struct {
+	key, site, label string
+}
+
+// clockSlots: a Duration of each wire unit, then one in a list, in an optional, under @json(path:) and in a variant case's field (WIRE.md §5.1, §5.4, §5.5.3, §5.6).
+var clockSlots = []clockSlot{
+	{"millis", `"millis": %s`, "millis"}, {"secs", `"secs": %s`, "secs"}, {"mins", `"mins": %s`, "mins"}, {"hours", `"hours": %s`, "hours"}, {"days", `"days": %s`, "days"},
+	{"waits[0]", `"waits": [%s]`, "waits"}, {"maybe", `"maybe": %s`, "maybe"}, {"legacy.delay", `"legacy": {"delay": %s}`, "legacy"},
+	{"event.after", `"event": {"kind": "wait", "after": %s}`, "after"},
+}
+
+// clockUnits are Clock's first fields: one Duration of each wire unit, its wire key, and its unit (WIRE.md §5.1).
 var clockUnits = []struct {
 	key  string
 	unit types.Unit
 }{{"millis", types.UnitMs}, {"secs", types.UnitS}, {"mins", types.UnitM}, {"hours", types.UnitH}, {"days", types.UnitD}}
+
+// clockStart is a ClockDoc with every Duration 0.
+func clockStart() string { return clockWith("", "") }
+
+// clockWith is clockStart with the slot at key holding raw.
+func clockWith(key, raw string) string {
+	parts := make([]string, len(clockSlots))
+	for i, s := range clockSlots {
+		parts[i] = fmt.Sprintf(s.site, map[bool]string{true: raw, false: "0"}[s.key == key])
+	}
+	return `{"value": {` + strings.Join(parts, ", ") + `}}`
+}
 
 // clockPackage is demo.clock in types mode in C++ and Go: a record of one Duration per wire unit, and ClockDoc holding it.
 func clockPackage() (*ir.Package, *ir.Emit) {
@@ -37,7 +62,19 @@ func clockPackage() (*ir.Package, *ir.Emit) {
 		f.Unit = u.unit
 		clock.Fields = append(clock.Fields, f)
 	}
-	p := &ir.Package{Name: clockPkg, Dir: "demo/clock", Types: []ir.Type{clock}}
+	secs := func(f *ir.Field) *ir.Field {
+		f.Unit = types.UnitS
+		return f
+	}
+	maybe := secs(field("maybe", "maybe", "", tDuration))
+	maybe.Optional, maybe.Default = true, &value.None{}
+	wait := &ir.Variant{Pkg: clockPkg, Name: "Event", Tag: "kind", Cases: []*ir.Case{
+		{Name: "wait", Wire: "wait", Fields: []*ir.Field{secs(field("after", "after", "", tDuration))}},
+	}}
+	clock.Fields = append(clock.Fields, secs(field("waits", "waits", "", listOf(tDuration))), maybe,
+		secs(&ir.Field{Name: "legacyDelay", WirePath: []string{"legacy", "delay"}, Type: tDuration}),
+		field("event", "event", "", ir.TypeRef{Kind: types.Variant, Named: wait}))
+	p := &ir.Package{Name: clockPkg, Dir: "demo/clock", Types: []ir.Type{wait, clock}}
 	p.Types = append(p.Types, holding(clockPkg, clockDoc, "value", ir.TypeRef{Kind: types.Record, Named: clock}))
 	p.Emits = typesEmits(p, "clock")
 	return p, p.Emits[1]
@@ -48,6 +85,9 @@ type durCase struct {
 	name, key, raw string
 	ms             int64
 	err            string
+	none           bool // an optional left none
+	// limit: a token whose double is not the token (9223372036854.0001): C++'s types decoders judge the double (DECISIONS 699, a limit of v0.5), as does TypeScript's decode<T>, which is handed one.
+	limit bool
 }
 
 // dump is the line both drivers print for a value: the milliseconds of each field.
@@ -55,13 +95,16 @@ func (c durCase) dump() string {
 	if c.err != "" {
 		return clockDoc + ": $.value." + c.key + ": " + c.err
 	}
-	var parts []string
-	for _, u := range clockUnits {
-		ms := int64(0)
-		if u.key == c.key {
-			ms = c.ms
+	parts := make([]string, len(clockSlots))
+	for i, s := range clockSlots {
+		got := "0"
+		if s.key == c.key {
+			got = strconv.FormatInt(c.ms, 10)
+			if c.none {
+				got = "none"
+			}
 		}
-		parts = append(parts, fmt.Sprintf("%s=%d", u.key, ms))
+		parts[i] = s.label + "=" + got
 	}
 	return strings.Join(parts, " ")
 }
@@ -104,6 +147,28 @@ var durCases = []durCase{
 	{name: "d_over", key: "days", raw: "106752", err: durRange},
 	{name: "d_under", key: "days", raw: "-106752", err: durRange},
 	{name: "d_not_whole", key: "days", raw: "0.00000001", err: durWhole},
+	{name: "ms_max_half", key: "millis", raw: "9223372036854.5", err: durRange},
+	{name: "ms_min_half", key: "millis", raw: "-9223372036854.5", err: durRange},
+	{name: "ms_over_half", key: "millis", raw: "9223372036855.5", err: durRange},
+	{name: "ms_max_tenth_thousandth", key: "millis", raw: "9223372036854.0001", err: durRange, limit: true},
+	{name: "d_last_over_half", key: "days", raw: "106751.99116730063", err: durRange},
+	{name: "list_int", key: "waits[0]", raw: "2", ms: 2000},
+	{name: "list_over", key: "waits[0]", raw: "9223372037", err: durRange},
+	{name: "list_not_whole", key: "waits[0]", raw: "0.0005", err: durWhole},
+	{name: "list_kind", key: "waits[0]", raw: "[]", err: durNumber},
+	{name: "list_null", key: "waits[0]", raw: "null", err: durNull},
+	{name: "optional_int", key: "maybe", raw: "1.5", ms: 1500},
+	{name: "optional_none", key: "maybe", raw: "null", none: true},
+	{name: "optional_over", key: "maybe", raw: "-9223372037", err: durRange},
+	{name: "optional_kind", key: "maybe", raw: "true", err: durNumber},
+	{name: "path_int", key: "legacy.delay", raw: "0.25", ms: 250},
+	{name: "path_over", key: "legacy.delay", raw: "9223372037", err: durRange},
+	{name: "path_not_whole", key: "legacy.delay", raw: "0.0005", err: durWhole},
+	{name: "path_null", key: "legacy.delay", raw: "null", err: durNull},
+	{name: "case_int", key: "event.after", raw: "3", ms: 3000},
+	{name: "case_over", key: "event.after", raw: "9223372037", err: durRange},
+	{name: "case_not_whole", key: "event.after", raw: "0.0005", err: durWhole},
+	{name: "case_kind", key: "event.after", raw: "{}", err: durNumber},
 	{name: "string", key: "secs", raw: `"5"`, err: durNumber},
 	{name: "bool", key: "millis", raw: "true", err: durNumber},
 	{name: "array", key: "secs", raw: "[1]", err: durNumber},
@@ -119,9 +184,9 @@ func (c durCase) write(t *testing.T, dir string) string {
 	if err := os.MkdirAll(caseDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	text := strings.Replace(clockStart, `"`+c.key+`": 0`, `"`+c.key+`": `+c.raw, 1)
-	if text == clockStart {
-		t.Fatalf("%s: no field %s", c.name, c.key)
+	text := clockWith(c.key, c.raw)
+	if text == clockStart() {
+		t.Fatalf("%s: no slot %s", c.name, c.key)
 	}
 	path := filepath.Join(caseDir, clockFile)
 	if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
@@ -147,7 +212,7 @@ func TestSourceDurationParity(t *testing.T) {
 			t.Fatalf("%s: %d lines for %d cases:\n%s", target, len(got), len(durCases), out)
 		}
 		for i, c := range durCases {
-			if got[i] != c.dump() {
+			if got[i] != c.dump() && !(c.limit && target == "c++") {
 				t.Errorf("%s: %s (%s):\n got %s\nwant %s", target, c.name, c.raw, got[i], c.dump())
 			}
 		}

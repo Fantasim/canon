@@ -20,7 +20,7 @@ const (
 	// clockTSScript reads each argument's file through parse<T> then decode<T> (of the text JSON.parse reads), printing the milliseconds of each field or the error's text.
 	clockTSScript = `import {parseClockDoc, decodeClockDoc} from './js/clock.js';
 import fs from 'node:fs';
-const show = (read) => { try { const v = read().value; return ['millis', 'secs', 'mins', 'hours', 'days'].map((k) => k + '=' + v[k]).join(' '); } catch (e) { return String(e.message); } };
+const show = (read) => { try { const v = read().value; const after = v.event.kind === 'wait' ? v.event.after : -1; return ['millis', 'secs', 'mins', 'hours', 'days'].map((k) => k + '=' + v[k]).join(' ') + ' waits=' + v.waits[0] + ' maybe=' + (v.maybe ?? 'none') + ' legacy=' + v.legacyDelay + ' after=' + after; } catch (e) { return String(e.message); } };
 for (const p of process.argv.slice(2)) {
   const text = fs.readFileSync(p, 'utf8');
   console.log(show(() => parseClockDoc(text)) + '\t' + show(() => decodeClockDoc(JSON.parse(text))));
@@ -100,7 +100,7 @@ func clockTSCompare(t *testing.T, compiler string, got []string) {
 	t.Helper()
 	for i, d := range durCases {
 		for k, line := range strings.Split(got[i], "\t") {
-			if k == 1 && jsonParseInfinite(d.raw) { // decode<T> is handed JSON.parse's value, which holds no token past a double's range
+			if k == 1 && (d.limit || jsonParseInfinite(d.raw)) { // decode<T> is handed JSON.parse's value, which holds no token past a double's range
 				continue
 			}
 			if line != d.dump() {

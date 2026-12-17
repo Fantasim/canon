@@ -7,6 +7,7 @@ package main
 import (
 	"fmt"
 	"os"
+	"strconv"
 
 	clock "example.com/parity/clock"
 )
@@ -23,7 +24,16 @@ func main() {
 			continue
 		}
 		v := doc.Value()
-		fmt.Printf("millis=%d secs=%d mins=%d hours=%d days=%d\n", v.Millis().Milliseconds(), v.Secs().Milliseconds(),
-			v.Mins().Milliseconds(), v.Hours().Milliseconds(), v.Days().Milliseconds())
+		maybe := "none"
+		if d, ok := v.Maybe(); ok {
+			maybe = strconv.FormatInt(d.Milliseconds(), 10)
+		}
+		after := int64(-1)
+		if w, ok := v.Event().AsWait(); ok {
+			after = w.After().Milliseconds()
+		}
+		fmt.Printf("millis=%d secs=%d mins=%d hours=%d days=%d waits=%d maybe=%s legacy=%d after=%d\n", v.Millis().Milliseconds(), v.Secs().Milliseconds(),
+			v.Mins().Milliseconds(), v.Hours().Milliseconds(), v.Days().Milliseconds(), v.Waits().At(0).Milliseconds(), maybe,
+			v.LegacyDelay().Milliseconds(), after)
 	}
 }

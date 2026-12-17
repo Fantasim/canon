@@ -180,9 +180,10 @@ function decDuration(raw: unknown, path: string, unit: number): number {
   if (d.exp > 20n) decFail(path, "expected a duration within the Duration range");
   const num = BigInt(d.digits) * BigInt(unit) * 10n ** (d.exp > 0n ? d.exp : 0n);
   const den = 10n ** (d.exp < 0n ? -d.exp : 0n);
+  // The range first, exactly on the fraction (CODEGEN.md §5.13, DECISIONS 699): 9223372036854.0001 ms is past it.
+  if (num > 9223372036854n * den) decFail(path, "expected a duration within the Duration range");
   if (num % den !== 0n) decFail(path, "expected a whole number of milliseconds");
   const ms = num / den;
-  if (ms > 9223372036854n) decFail(path, "expected a duration within the Duration range");
   return Number(d.neg ? -ms : ms);
 }
 

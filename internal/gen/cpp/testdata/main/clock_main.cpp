@@ -22,9 +22,14 @@ int main(int argc, char** argv) {
             continue;
         }
         const demo::clock::Clock& v = doc->GetValue();
-        std::printf("millis=%lld secs=%lld mins=%lld hours=%lld days=%lld\n", static_cast<long long>(v.GetMillis().count()),
-                    static_cast<long long>(v.GetSecs().count()), static_cast<long long>(v.GetMins().count()),
-                    static_cast<long long>(v.GetHours().count()), static_cast<long long>(v.GetDays().count()));
+        const auto maybe = v.GetMaybe();
+        const auto* wait = v.GetEvent().AsWait();
+        std::printf("millis=%lld secs=%lld mins=%lld hours=%lld days=%lld waits=%lld maybe=%s legacy=%lld after=%lld\n",
+                    static_cast<long long>(v.GetMillis().count()), static_cast<long long>(v.GetSecs().count()),
+                    static_cast<long long>(v.GetMins().count()), static_cast<long long>(v.GetHours().count()),
+                    static_cast<long long>(v.GetDays().count()), static_cast<long long>(v.GetWaits().at(0).count()),
+                    maybe ? std::to_string(maybe->count()).c_str() : "none", static_cast<long long>(v.GetLegacyDelay().count()),
+                    static_cast<long long>(wait != nullptr ? wait->GetAfter().count() : -1));
     }
     return 0;
 }
