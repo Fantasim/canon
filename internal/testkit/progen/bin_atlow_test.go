@@ -6,14 +6,6 @@ import (
 	"github.com/fantasim/canonlang/internal/testkit/progen"
 )
 
-// TestAtLowIsABound draws atLowDraws values of each range; the least one is drawn at least atLowOften of them where it
-// is a bound (about half, a draw in binHalf and a share of inRange's), at most atLowRarely where it is not.
-const (
-	atLowDraws  = 600
-	atLowOften  = 240
-	atLowRarely = 150
-)
-
 // ADR-0028 §9.6 (owed 162; log-2026-12-15 21:55 NIT 2): atLow draws a range's least value half of the time only where that value is a bound: a closed range's `lo`, the first of `(..=hi)` (0 for a length) but not its `hi - width` past the width. It fails when the least value of a wide `(..=hi)` is drawn about half of the time.
 func TestAtLowIsABound(t *testing.T) {
 	cases := []struct {

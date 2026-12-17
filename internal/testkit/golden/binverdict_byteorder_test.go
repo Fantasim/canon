@@ -41,15 +41,15 @@ var byteOrderRules = map[string][]byteOrderRule{
 		{what: "an Int32Array over a buffer", re: regexp.MustCompile(`new Int32Array\([^0-9]`), sample: `new Int32Array(b)`},
 		{what: "a DataView read without the byte order", re: regexp.MustCompile(`\.(?:get|set)(?:Int16|Uint16|Int32|Uint32|Float32|Float64|BigInt64|BigUint64)\((?:[^,()]|\((?:[^()]|\([^()]*\))*\))*\)`), sample: `c.dv.getFloat64(at(p, 1))`},
 		{what: "a typed array made from numbers", re: regexp.MustCompile(`(?:Int16|Uint16|Int32|Uint32|Float32|Float64|BigInt64|BigUint64)Array\.(?:from|of)\(`), sample: `Float64Array.from(b)`},
-		{what: "a Uint8Array over the buffer of another typed array", re: regexp.MustCompile(`new Uint8Array\(\s*new (?:Int16|Uint16|Int32|Uint32|Float32|Float64|BigInt64|BigUint64)Array\(`), sample: `new Uint8Array(new Int32Array(1).buffer)`},
+		{what: "a Uint8Array over the buffer of another typed array made inline (not one over a named Int32Array's buffer)", re: regexp.MustCompile(`new Uint8Array\(\s*new (?:Int16|Uint16|Int32|Uint32|Float32|Float64|BigInt64|BigUint64)Array\(`), sample: `new Uint8Array(new Int32Array(1).buffer)`},
 	},
 }
 
 // cppByteOrderRules are byteOrderRules of C++ headers and sources.
 var cppByteOrderRules = []byteOrderRule{
 	{what: "a reinterpreting cast to a wider type", re: regexp.MustCompile(`reinterpret_cast<(?:const )?(?:std::)?(?:u?int\d+_t|float|double)`), sample: `*reinterpret_cast<const uint32_t*>(p)`},
-	{what: "a C-style cast of bytes to a wider integer", re: regexp.MustCompile(`\*\s*\(\s*(?:const\s+)?(?:std::)?u?int\d+_t\s*\*\s*\)`), sample: `*(const uint32_t*)p`},
-	{what: "a C-style cast of bytes to a wider integer in parentheses", re: regexp.MustCompile(`\(\s*\(\s*(?:const\s+)?(?:std::)?u?int\d+_t\s*\*\s*\)`), sample: `((const uint32_t*)p)[0]`},
+	{what: "a C-style cast of bytes to a wider integer", re: regexp.MustCompile(`\*\s*\(\s*(?:const\s+)?(?:std::)?u?int(?:16|32|64)_t\s*\*\s*\)`), sample: `*(const uint32_t*)p`},
+	{what: "a C-style cast of bytes to a wider integer in parentheses", re: regexp.MustCompile(`\(\s*\(\s*(?:const\s+)?(?:std::)?u?int(?:16|32|64)_t\s*\*\s*\)`), sample: `((const uint32_t*)p)[0]`},
 	{what: "std::bit_cast", re: regexp.MustCompile(`bit_cast\s*<`), sample: `std::bit_cast<float>(p)`},
 	{what: "memmove", re: regexp.MustCompile(`\bmemmove\(`), sample: `std::memmove(&v, p, sizeof v)`},
 	{what: "a copy from other bytes than a local integer u", re: regexp.MustCompile(`\bmemcpy\(`), sample: `std::memcpy(&v, p, sizeof v)`,

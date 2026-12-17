@@ -10,3 +10,9 @@ func VariantOf(p *ir.Package, v *ir.Value, file []byte) (string, error) {
 	h := &hostile{p: p, v: v}
 	return h.variant(file, binwire.Strict, nil), h.err
 }
+
+// VariantWithoutOf is hostile.variantWithout of file read as v of p, first's checks removed by without, with the error kept in h.err.
+func VariantWithoutOf(p *ir.Package, v *ir.Value, file []byte, without Without) (string, error) {
+	h := &hostile{p: p, v: v, without: without}
+	return h.variantWithout(file, "x"), h.err
+}

@@ -89,6 +89,10 @@ const (
 	binGoMain         = "main.go"
 	binExeSuffix      = "-bin"
 	binHalf           = 2
+	// TestAtLowIsABound draws atLowDraws values of each range; the least is drawn at least atLowOften of them where it is a bound, at most atLowRarely where it is not.
+	atLowDraws        = 600
+	atLowOften        = 240
+	atLowRarely       = 150
 	binLetters        = "abcdefghijklmnopqrstuvwxyz0123456789 "
 	binRefExclusive   = 1 // brangeFormats' indexes: `(lo..hi)`, `(lo..)`, `(..=hi)`
 	binRefOpenHi      = 2

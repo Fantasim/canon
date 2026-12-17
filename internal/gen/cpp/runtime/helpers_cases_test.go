@@ -96,7 +96,7 @@ func TestFormulaHelpers(t *testing.T) {
 	dir := scratch(t, Header, helpersMain)
 	for _, cc := range compilers(t) {
 		builds := [][]string{{std17, optFlag}, {std20, optFlag}}
-		if onAMD64() && cxx.V3Host() {
+		if cxx.V3Host() {
 			builds = append(builds, append([]string{std17}, exactness()...))
 		}
 		for _, flags := range builds {

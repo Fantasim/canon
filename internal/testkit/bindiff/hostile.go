@@ -226,11 +226,12 @@ func (h *hostile) tieOf(c candidate, first, second string) bool {
 	return true
 }
 
-// variantWithout is the variant binwire refuses file with once first's checks are removed, "" when it accepts it or, its bounds no longer checked, panics.
+// variantWithout is the variant binwire refuses file with once first's checks are removed, "" when it accepts it or, its bounds no longer checked, panics or fails with a Go error: the error is dropped as the panic is, the tie skipped, and h.err is as it was.
 func (h *hostile) variantWithout(file []byte, first string) (variant string) {
-	restore := h.without(first)
+	restore, kept := h.without(first), h.err
 	defer func() {
 		restore()
+		h.err = kept
 		if recover() != nil {
 			variant = ""
 		}

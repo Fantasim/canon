@@ -138,7 +138,7 @@ func TestFloatEnvironmentFaultSeesAFusedProduct(t *testing.T) {
 	t.Parallel()
 	onX86(t)
 	if !cxx.V3Host() {
-		t.Skip("the CPU runs no FMA instruction")
+		t.Skip("the CPU lacks the x86-64-v3 flags (avx, avx2, bmi1, bmi2, f16c, fma, abm, movbe)")
 	}
 	gcc := ""
 	for _, c := range compilers(t) {

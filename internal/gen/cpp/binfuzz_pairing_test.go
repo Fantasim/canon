@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-// binFuzzHostileHead is the dotted head of every hostile file's name: the acceptance package's path (GOLDEN-BINVERDICT's layout is flat, `<package>.<value>.<variant>.<cbin>`).
+// binFuzzHostileHead is the dotted head of every hostile file's name: the acceptance package's path (GOLDEN-BINVERDICT's layout is flat, `<package path>.<value>.<variant>.<operator>.cbin`).
 const binFuzzHostileHead = 2
 
 // ADR-0028 section 9.7 (FUZZ-BIN-READER), owed 147: the hostile files of examples/features/binary/hostile, in the flat layout GOLDEN-BINVERDICT writes (package path, value, variant, mutation), are each read as the one value of the fuzzed package their third dotted segment names, and the files of the packages the fuzz project leaves out (staledep, fns) as every value. It fails when the pairing reads a file as a value its name does not give, or as none.
@@ -21,7 +21,10 @@ func TestBinFuzzHostilePairing(t *testing.T) {
 	}
 	named := map[string]int{}
 	for _, f := range files {
-		rel, _ := filepath.Rel(dir, f)
+		rel, err := filepath.Rel(dir, f)
+		if err != nil {
+			t.Fatal(err)
+		}
 		segments := strings.Split(rel, ".")
 		got := binFuzzNamed(values, filepath.ToSlash(rel))
 		want := values

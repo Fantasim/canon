@@ -20,3 +20,15 @@ func TestVariantKeepsGoError(t *testing.T) {
 		t.Errorf("a file read with no package: variant %q, error %v, want none and ErrInternal", got, err)
 	}
 }
+
+// ADR-0028 §9.6 (owed 158, review): a Go error inside variantWithout, its first's checks removed, is treated as its recovered panic: the tie is skipped ("" and no kept error), so a removed check cannot fail the whole Hostile call. It fails when the error is kept.
+func TestVariantWithoutSkipsGoError(t *testing.T) {
+	t.Parallel()
+	s := samples(t)[0]
+	removed := 0
+	without := func(string) func() { removed++; return func() { removed-- } }
+	got, err := bindiff.VariantWithoutOf(nil, s.v, s.file, without)
+	if got != "" || err != nil || removed != 0 {
+		t.Errorf("variantWithout with a Go error: variant %q, kept error %v, checks still removed %d; want none, nil, 0", got, err, removed)
+	}
+}
