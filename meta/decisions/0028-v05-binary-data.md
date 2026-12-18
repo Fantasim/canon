@@ -10199,7 +10199,9 @@ tied to legacy ports).
    `decodeItemFile`. Every ratio is taken in one run on one machine, CPU time, minimum of 5.
 5. **The thresholds** (adjudication B3, final; `make bench-binary` checks each at every scale where its baseline
    exists: B1, B2, B4, B5, B6 and C++/Go's B3 at 1× and 10×; TypeScript's B3 at 1× and 100×; B7 from 10× to 100×; B8
-   at 1×). Beside each bound, what the prototype readers measured on the real `items` at 1× (§6, §7, §8):
+   at 1×). DECISIONS 703 amends two of them at 10×: C++'s B3 is reported there, not bounded, and TypeScript's B6 is
+   bounded at 1.25; C++ and Go's open plus one row is timed warm (250 ms of CPU, then the minimum of 15 runs). Beside
+   each bound, what the prototype readers measured on the real `items` at 1× (§6, §7, §8):
 
    | # | Measure | Bound | C++ (§6) | Go (§7) | TypeScript (§8) |
    |---|---|---|---|---|---|
