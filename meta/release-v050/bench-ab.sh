@@ -18,12 +18,34 @@ for d in "$W"/b/examples/*/ "$W"/b/examples/*/*/; do  # examples only main has (
   rel=${d#"$W"/b/}
   [ -d "$W/a/$rel" ] || rm -rf "$W/b/$rel"
 done
+for t in a b; do  # a tier name whose packages were all removed above is E1018: drop it from the tiers lists
+  python3 -I - "$W/$t/examples" <<'PY' || exit 2
+import os, re, sys
+root = sys.argv[1]; path = os.path.join(root, 'project.canon'); src = open(path).read()
+def placed(name):
+    d = os.path.join(root, *name.split('.'))
+    return os.path.isdir(d) and any(f.endswith('.canon') for _, _, fs in os.walk(d) for f in fs)
+m = re.search(r'\n  tiers \{\n.*?\n  \}\n', src, re.S)
+if not m: sys.exit('no tiers block in ' + path)
+def prune(l):
+    names = [n.strip() for n in l.group(2).split(',')]
+    return l.group(1) + ', '.join(n for n in names if placed(n)) + ']'
+block = re.sub(r'(\n    \w+: \[)([^\]]*)\]', prune, m.group(0))
+open(path, 'w').write(src[:m.start()] + block + src[m.end():])
+PY
+done
 diff -r -q -x expected -x project.canon "$W/a/examples" "$W/b/examples" > "$W/examples.diff" 2>&1
 [ -s "$W/examples.diff" ] && { echo "the two example trees differ:"; cat "$W/examples.diff"; exit 2; }
 for run in 1 2; do
   for t in a b; do
     for target in bench-edit bench-lsp; do
-      (cd "$W/$t" && TMPDIR=$R/tmp make "$target") > "$W/$t.$target.$run.log" 2>&1 || { echo "$t $target failed"; exit 1; }
+      (cd "$W/$t" && TMPDIR=$R/tmp make "$target") > "$W/$t.$target.$run.log" 2>&1 && continue
+      # tree A missing its own bound is not the candidate's failure: its measures are still compared, and the miss is
+      # printed. Any other failure of A (no examples block, a FAIL that is not a bound), and every failure of B, stops.
+      if [ "$t" = a ] && grep -q 'EXCEEDED' "$W/$t.$target.$run.log" && ! grep -q 'is not measured' "$W/$t.$target.$run.log"; then
+        echo "tree A missed its own bound ($target, run $run):"; grep 'EXCEEDED' "$W/$t.$target.$run.log"; continue
+      fi
+      echo "$t $target failed"; exit 1
     done
   done
 done
