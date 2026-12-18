@@ -10196,7 +10196,8 @@ tied to legacy ports).
 4. **The readers.** Each scale is read by §9's generated drivers in their `walk` and `alloc` modes (Go, C++ with g++
    and clang++ at `-O2`, TypeScript on node), and, at 1× and 10×, by the `types`-mode decoder of the JSON text, the
    baseline (A7): C++ `ItemFile::Parse`, Go `DecodeItemFile`, TypeScript `parseItemFile` and `JSON.parse` +
-   `decodeItemFile`. Every ratio is taken in one run on one machine, CPU time, minimum of 5.
+   `decodeItemFile`. Every ratio is taken in one run on one machine, CPU time, minimum of 5 (C++ and Go's open plus one
+   row: warm, minimum of 15, DECISIONS 703).
 5. **The thresholds** (adjudication B3, final; `make bench-binary` checks each at every scale where its baseline
    exists: B1, B2, B4, B5, B6 and C++/Go's B3 at 1× and 10×; TypeScript's B3 at 1× and 100×; B7 from 10× to 100×; B8
    at 1×). DECISIONS 703 amends two of them at 10×: C++'s B3 is reported there, not bounded, and TypeScript's B6 is

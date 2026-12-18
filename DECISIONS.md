@@ -8435,13 +8435,17 @@ round 2", "PS1 review", "PS2 round 2"):
 703. **The binary data bench at 10×: C++'s B3 is reported, TypeScript's B6 is bounded at 1.25; native B3 is timed warm (ADR-0028 §10.4).**
      In the generated bench, C++'s B3 (open of the file in memory plus one row, against the JSON parse) is bounded at
      0.02 at 1× and reported with no bound at 10×; Go's stays bounded at 0.02 at 1× and 10×. TypeScript's B6 is bounded
-     at 1.15 at 1×, generated and real, and at 1.25 at 10×. The C++ and Go measure of open plus one row runs untimed for
-     250 ms of CPU, then takes the minimum of 15 timed runs; a run that did not warm fails the bench. Every other bound
-     stands, the real run's included. Reason (v0.5 release, phase C; log-2026-12-17): `make bench-binary` had never
-     passed at 10×. Above the allocator's mapping threshold every C++ open pays the kernel's fresh pages for the row
-     array, about 17% of the open against 1.5% of the JSON parse, so the ratio at 10× (0.022 to 0.025) measures the
-     allocator; the growth of the open is bounded by B7 from 10× to 100×. The JSON decoder keeps a fixed 1.3 to 1.6 MB,
-     170 to 190 bytes per row at 1× and nothing at 10×, and the 10× value repeats the 1× strings: TypeScript's per-row
-     ratio is 1.19 to 1.21 (1.225 measured at 10×). Cold, the 5 ms open ran on a slow core of a CPU with two kinds
-     about half the time while the JSON parse did not; warm it is 0.017 to 0.020 at 1×. No real value has the 10×
-     size. Amends 693. owed 178.
+     at 1.15, generated and real, and at 1.25 at the generated 10×. A scale that is not 10 takes the 1× bounds. The C++
+     and Go measure of open plus one row runs untimed for 250 ms of CPU, then takes the minimum of 15 timed runs; a run
+     that did not warm fails the bench. The TypeScript harness holds the reader's own array of every row, no copy of
+     it (about 8 bytes per row less in B6, both runs). Every other bound stands, the real run's included. Reason (v0.5
+     release, phase C; log-2026-12-17, "BINBENCH-10X"; the logs are in `/var/tmp/canon-v050/BINBENCH/logs`): `make
+     bench-binary` had never passed at 10×, in 19 runs. Above the allocator's mapping threshold every C++ open pays
+     the kernel's fresh pages for the row array (8 to 15 ms of 60 to 64 by the builder's sampling profile, of which no
+     log is kept), which the JSON parse hardly feels: the ratio at 10× is 0.022 to 0.025 in the bench and 0.034 on a
+     first run, and it measures the allocator. The walk, which holds the open, stays bounded by B7 from 10× to 100×.
+     TypeScript's B6 is 1.055 at 1× and 1.225 at 10×: the reader keeps 1,227 and 1,198 bytes per row, the JSON decoder
+     1,155 and 972, its fixed cost spread over ten times the rows and the 10× value repeating the 1× strings. Cold, the
+     5 ms open ran on a slow core of a CPU with two kinds about half the time while the JSON parse did not; warm, C++
+     at 1× is 0.0173 to 0.0195 in 39 runs of 40, and 0.026 to 0.027 on the first command after an idle spell, which
+     the bench's order avoids and no bound excuses. No real value has the 10× size. Amends 693. owed 178.
