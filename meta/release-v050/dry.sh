@@ -84,6 +84,8 @@ diff) rc=0  # the pinned canon's outputs against the candidate's, for the classi
   diff -r "$D/farms/P1/src" "$D/farms/C1/src" > "$D/diff/src.diff"
   : > "$D/diff/roots.diff"; for r in $CONS; do diff -r "$D/farms/P1/root-$r" "$D/farms/C1/root-$r" >> "$D/diff/roots.diff"; done
   wc -l "$D"/diff/*.diff ;;
+clean) rc=0  # one clean timing of check and build, the candidate against the pinned canon, 3 interleaved rounds
+  for n in 1 2 3; do for L in C1 P1; do for c in check build; do step "$L" "clean-$c.$n" $c -max-warnings 100000 || rc=1; done; done; done ;;
 probe) rc=0; L=${2:-J1}  # one binary, the build and the five roots, for a fix checked before its gate
   mkfarm "$L" || rc=2; step "$L" build build -max-warnings 0 -format json || rc=1
   for r in $CONS; do step "$L" "only-$r" build -only-root "$r" -format json || rc=1; done ;;
