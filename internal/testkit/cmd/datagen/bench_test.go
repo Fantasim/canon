@@ -268,8 +268,11 @@ func TestUnmeasuredIsAMiss(t *testing.T) {
 	}
 }
 
-// ADR-0028 §10.4 Decision 4, B3.
+// DECISIONS 703 (ADR-0028 §10.4 Decision 4, B3): 250 ms of CPU untimed, then the minimum of 15 runs.
 func TestOneIsWarm(t *testing.T) {
+	if warmOneMS != 250 || oneRuns != 15 {
+		t.Errorf("DECISIONS 703: the warm-up is %d ms and the timed runs %d, want 250 and 15", warmOneMS, oneRuns)
+	}
 	warm := int64(warmOneMS * time.Millisecond)
 	for _, c := range []struct {
 		name  string
