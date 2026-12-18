@@ -53,10 +53,12 @@ python3 -I - "$W" > "$W/bench-ab.txt" <<'PY'
 import re, sys, statistics
 W = sys.argv[1]
 def edit(path):
-    out = {}
+    out = {}; block = ''  # the two blocks (the benchmark, the examples) print measures of the same name
     for l in open(path):
-        m = re.search(r'editbench_test\.go:\d+: (.{48}) +([0-9.]+) s', l)
-        if m: out[m.group(1).strip()] = float(m.group(2))
+        m = re.match(r'=== RUN +TestBenchEdit/(\w+)', l)
+        if m: block = m.group(1)
+        m = re.search(r'editbench_test\.go:\d+: (.+?)\s{2,}([0-9.]+) s\b', l)
+        if m: out[block + ': ' + re.sub(r', p95 of \d+ .*', ', p95', m.group(1))] = float(m.group(2))
     return out
 def dur(s):
     m = re.match(r'([0-9.]+)(ms|s|µs)', s); v = float(m.group(1))
@@ -76,9 +78,9 @@ for target, parse in (('bench-edit', edit), ('bench-lsp', lsp)):
         a = statistics.mean(x[name] for x in runs['a'] if name in x)
         b = statistics.mean(x[name] for x in runs['b'] if name in x)
         ratio = b / a if a else 0
-        miss = ratio > 1.10 or (name.startswith('Edit') and b > 0.450)
+        miss = ratio > 1.10 or (': Edit' in name and b > 0.450)
         bad += miss
-        print(f'{target:10} {name:48} A {a:8.3f} s  B {b:8.3f} s  B/A {ratio:5.2f}  {"MISS" if miss else "ok"}')
+        print(f'{target:10} {name:62} A {a:8.3f} s  B {b:8.3f} s  B/A {ratio:5.2f}  {"MISS" if miss else "ok"}')
 print('exit=%d' % (1 if bad else 0))
 sys.exit(1 if bad else 0)
 PY
