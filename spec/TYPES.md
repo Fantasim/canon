@@ -578,8 +578,9 @@ same type for this table, and the join is the first operand's: `if c { b } else 
 `i: Int` is a `UInt8`, `[s, b]` with `s: UInt16` a `[UInt16]`; an integer literal is an `Int`, so
 `[5, b]` is an `[Int]`. A later integer literal outside the width the join has so far makes the join `Int`
 (an optional's value counts as its value type): `[b, 300]` is an `[Int]`, `o ?? -345` an `Int`, and so for
-the arms of `if` and `match`, a map literal's values and the right-hand list literal of `[S] + [...]`. A
-later operand that is no literal is not checked against the width here (DECISIONS 704).
+the arms of `if` and `match` and a map literal's values; the rule holds per join, and `[S] + [...]` is not
+one (`u8s + [300]` is `E3201`). A literal past 64 bits in the join leaves every literal checked against the
+width. A later operand that is no literal is not checked against the width statically (DECISIONS 704).
 
 `if c { [1] } else { [] }` is `[Int]`. With an expected type, each branch is checked against
 it and no join is computed.

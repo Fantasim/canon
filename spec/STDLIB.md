@@ -23,7 +23,7 @@ function<T>(param: Type) -> Result
 ```
 
 - Type parameters are bound as TYPES.md §12.2 says: from non-lambda arguments first, then
-  lambdas. Refinements are dropped when binding. A numeric built-in binds the type of its first argument that is no literal; a literal argument outside that width makes the binding `Int` (`min(b, -345)`, `max(300, b)` with `b: UInt8`), a literal past 64 bits is `E3201` (DECISIONS 704); refs bind as refs.
+  lambdas. Refinements are dropped when binding. A numeric built-in binds the type of its first argument that is no literal, an `if`, `match` or `??` argument after the others (DECISIONS 572); a literal argument outside that width, or such a literal among a branching argument's results, makes the binding `Int` (`min(b, -345)`, `max(300, b)` with `b: UInt8`), a literal past 64 bits is `E3201` (DECISIONS 704); refs bind as refs.
 - Parameters may be passed by position or by name, like user functions.
 - Every method that takes a function accepts a lambda, a shorthand (`.f`, `.m()`) or a
   top-level `fn` of the right type.

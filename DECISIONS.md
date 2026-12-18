@@ -8454,20 +8454,26 @@ round 2", "PS1 review", "PS2 round 2"):
 704. **A join of integers has the first operand's type, as in v0.4; only a later literal outside that width makes it `Int` (TYPES.md §6.4, §7.2; STDLIB.md §1.1; replaces 702's rule).**
      With no expected type, the arms of `if` and `match`, the elements of a list literal and the values of a map
      literal join to the first operand's type, a literal counting as `Int`; `a ?? b` has `a`'s value type; a numeric
-     built-in binds its first argument that is no literal. So `if c { b } else { i }` is a `UInt8`, `[b, s]` a
+     built-in binds its first argument that is no literal, an `if`, `match` or `??` argument after the others (572). So `if c { b } else { i }` is a `UInt8`, `[b, s]` a
      `[UInt8]`, `[[s], [b]]` a `[[UInt16]]`, `[5, b]` an `[Int]`, `l.exp ?? 0` with `exp: UInt32?` a `UInt32`,
      with `b: UInt8`, `s: UInt16`, `i: Int`. One thing differs from v0.4: a later integer literal outside the
      width the join has so far, within 64 bits, makes the join `Int` (`Int?` for an optional) where v0.4 gave
-     `E3201`: `min(b, -345)`, `max(300, b)`, `o ?? -345`, `[b, 300]`, `[o, -345]`, `u8s + [300]`, the literal
-     taken through parentheses, a negation and the results of an `if`, `match` or `??` argument. The rule holds per
+     `E3201`: `min(b, -345)`, `max(300, b)`, `o ?? -345`, `[b, 300]`, `[o, -345]`, the literal
+     taken through parentheses and a negation, and, for a numeric built-in, among the results of an `if`, `match`
+     or `??` argument. A literal past 64 bits in the join leaves v0.4's findings, each literal against the width.
+     `[S] + [...]` is no such join: `u8s + [300]` is `E3201`, as in v0.4. The rule holds per
      join: in `if c { b } else { o ?? 300 }` the inner join is `Int` and the outer one a `UInt8`. A later operand
-     that is no literal is not checked against the width, as in v0.4: `[b, i]` is a `[UInt8]` whatever `i` holds,
-     and only an `if` arm's value is checked when evaluated (`E3201`). Of 702 these stand: `Float32` keeps its
-     width, a join checked against an expected type keeps every static check, `xs.contains(300)` of a `[UInt8]` is
+     that is no literal is not checked against the width statically, as in v0.4: `[b, i]` is a `[UInt8]`. When
+     evaluated, a top-level value is checked where it is stored (`E3201`); a fn's local and `[S] + [T]` are not:
+     `var v = if c { b } else { i }` holds a -1 in a `UInt8` var, in v0.4 and here, the three targets agreeing.
+     Under an expected type, `if`, `match` and `??` keep their static check; a numeric built-in's binding is
+     `Int` whatever it is given to, and its result is checked where it is stored or returned, when evaluated
+     and by the generated code (`CheckIntWidth`). Of 702 these stand: `Float32` keeps its
+     width, `xs.contains(300)` of a `[UInt8]` is
      `E3201`, the `Duration` literal's limit. Reason (v0.5 release, the Resource dry run): 702 changed the type of
      programs v0.4 accepted, 977 of 1,425 in a corpus of joins, three generated Go functions of a consumer among
      them (`rt.List[uint32]` and `rt.List[int32]` had become `rt.List[int64]`), where v0.5 asks nothing at the
      upgrade. Checked against the 0.4.0 binary on 6,576 programs, two value sets: none accepted by both differs
-     in type, none is accepted by 0.4.0 alone, and the 1,350 accepted by this version alone are the later
-     literals, each typed with `Int` for the width. The unchecked later operand is v0.4's own gap; closing it
+     in type, none is accepted by 0.4.0 alone, and the 1,260 accepted by this version alone are the later
+     literals, each typed there with `Int` for the width; a reviewer's 410 other programs: none differs, none lost. The unchecked later operand is v0.4's own gap; closing it
      changes types or refuses accepted programs, so it waits for a release that says so. owed 179.
