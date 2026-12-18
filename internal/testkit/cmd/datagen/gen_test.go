@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"maps"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -298,17 +297,6 @@ func TestBoundsAreTheADRs(t *testing.T) {
 		if b[0] != b[1] {
 			t.Errorf("%s: the bound is %v, the ADR says %v", name, b[0], b[1])
 		}
-	}
-	wantGenerated := map[boundKey]limit{{idB6V040, familyGo}: {bound: 0.75}, {idB6, familyTS}: {bound: 1.15}}
-	wantReal := map[boundKey]limit{
-		{idB2, familyTS}: {bound: 0.15}, {idB2 + jsonSuffix, familyTS}: {reported: true}, {idB4, familyCpp}: {bound: 0.15},
-		{idB6Rows, familyGo}: {bound: 1.25}, {idB6Rows, familyCpp}: {bound: 1.10}, {idB6, familyTS}: {bound: 1.15},
-	}
-	if !maps.Equal(generatedBounds, wantGenerated) || !maps.Equal(realBounds, wantReal) {
-		t.Errorf("DECISIONS 693: the generated bounds are %v and the real ones %v, want %v and %v", generatedBounds, realBounds, wantGenerated, wantReal)
-	}
-	if _, ok := reportedValues["text.client/textClientTable"]; !ok || len(reportedValues) != 1 {
-		t.Errorf("DECISIONS 693: the reported values are %v, want text.client/textClientTable alone", reportedValues)
 	}
 	profile := map[string][2]int{
 		"rows": {rows1x, 7696}, "fields": {fieldCount, 90}, "optional": {optionalCount, 81}, "none": {nonePermille, adrNonePermille},

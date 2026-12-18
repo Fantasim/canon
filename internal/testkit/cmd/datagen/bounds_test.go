@@ -1,6 +1,9 @@
+//go:build linux
+
 package main
 
 import (
+	"maps"
 	"math"
 	"testing"
 )
@@ -109,4 +112,19 @@ func TestBoundsOfTheTwoRuns(t *testing.T) {
 			}
 		}
 	})
+}
+
+// DECISIONS 693 (ADR-0028 §10.4, §10.5): the real run's and the generated run's tables are pinned, and one value is reported alone.
+func TestBoundTablesAreTheADRs(t *testing.T) {
+	wantGenerated := map[boundKey]limit{{idB6V040, familyGo}: {bound: 0.75}, {idB6, familyTS}: {bound: 1.15}}
+	wantReal := map[boundKey]limit{
+		{idB2, familyTS}: {bound: 0.15}, {idB2 + jsonSuffix, familyTS}: {reported: true}, {idB4, familyCpp}: {bound: 0.15},
+		{idB6Rows, familyGo}: {bound: 1.25}, {idB6Rows, familyCpp}: {bound: 1.10}, {idB6, familyTS}: {bound: 1.15},
+	}
+	if !maps.Equal(generatedBounds, wantGenerated) || !maps.Equal(realBounds, wantReal) {
+		t.Errorf("DECISIONS 693: the generated bounds are %v and the real ones %v, want %v and %v", generatedBounds, realBounds, wantGenerated, wantReal)
+	}
+	if _, ok := reportedValues["text.client/textClientTable"]; !ok || len(reportedValues) != 1 {
+		t.Errorf("DECISIONS 693: the reported values are %v, want text.client/textClientTable alone", reportedValues)
+	}
 }
