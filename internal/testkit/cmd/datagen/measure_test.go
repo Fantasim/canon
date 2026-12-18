@@ -211,6 +211,9 @@ const (
 	cxxOpenNews   = 5
 	cxxReadNews   = 6
 	minimumOf     = 5
+	keyWarmNS     = "warm_ns"
+	warmOneMS     = 250
+	oneRuns       = 15
 	nodeBin       = "node"
 	nodeGC        = "--expose-gc"
 	nodeMemory    = "--max-old-space-size=2800"
@@ -308,6 +311,9 @@ const (
 
 // v040Tolerance is how far a remeasure may stray from the constants (GC and allocator noise).
 const v040Tolerance = 0.01
+
+// errCold is a line of the harness's one mode that timed its open before warming for warmOneMS of CPU (warmed).
+var errCold = errors.New("the one mode timed a cold open: it warms for warmOneMS of CPU first")
 
 // errBadValue is a -datagen.values word that is no <package>/<value>=<JSON file>@<package>/<record>.
 var errBadValue = errors.New("-datagen.values wants <package>/<value>=<JSON file>@<package>/<record>")

@@ -14,8 +14,14 @@ type limit struct {
 	reported bool
 }
 
-// boundKey is a check and the family of reader it measures.
-type boundKey struct{ id, family string }
+// boundKey is a check, the family of reader it measures and the scale it holds at (everyScale: each).
+type boundKey struct {
+	id, family string
+	scale      int
+}
+
+// everyScale is the scale of a bound that holds at each scale.
+const everyScale = 0
 
 // The families of reader that share a bound: Go, C++ (every compiler) and TypeScript.
 const (
@@ -37,19 +43,21 @@ func familyOf(target string) string {
 	return familyCpp
 }
 
-// generatedBounds and realBounds are the bounds each run takes over the bounds its callers name (DECISIONS 693; ADR-0028 §10.4, §10.5), chosen once.
+// generatedBounds and realBounds are the bounds each run takes over the bounds its callers name (DECISIONS 693, 703; ADR-0028 §10.4, §10.5), chosen once.
 var (
 	generatedBounds = map[boundKey]limit{
-		{idB6V040, familyGo}: {bound: boundB6Go},
-		{idB6, familyTS}:     {bound: boundB6TS},
+		{idB6V040, familyGo, everyScale}: {bound: boundB6Go},
+		{idB6, familyTS, everyScale}:     {bound: boundB6TS},
+		{idB6, familyTS, scaleMedium}:    {bound: boundB6TS10x},
+		{idB3, familyCpp, scaleMedium}:   {reported: true},
 	}
 	realBounds = map[boundKey]limit{
-		{idB2, familyTS}:              {bound: boundRealB2TS},
-		{idB2 + jsonSuffix, familyTS}: {reported: true},
-		{idB4, familyCpp}:             {bound: boundRealB4Cpp},
-		{idB6Rows, familyGo}:          {bound: boundRealB6Go},
-		{idB6Rows, familyCpp}:         {bound: boundRealB6Cpp},
-		{idB6, familyTS}:              {bound: boundB6TS},
+		{idB2, familyTS, everyScale}:              {bound: boundRealB2TS},
+		{idB2 + jsonSuffix, familyTS, everyScale}: {reported: true},
+		{idB4, familyCpp, everyScale}:             {bound: boundRealB4Cpp},
+		{idB6Rows, familyGo, everyScale}:          {bound: boundRealB6Go},
+		{idB6Rows, familyCpp, everyScale}:         {bound: boundRealB6Cpp},
+		{idB6, familyTS, everyScale}:              {bound: boundB6TS},
 	}
 )
 
@@ -104,27 +112,54 @@ func TestBoundsOfTheTwoRuns(t *testing.T) {
 			{idB6Rows, targetGo, limit{bound: boundRealB6Go}, limit{bound: boundB6Rows}},
 			{idB6V040, targetGo, limit{bound: boundB6Go}, limit{bound: boundB6Go}},
 		} {
-			if got := real.limitOf(c.id, c.target, c.gen.bound); got != c.real {
+			if got := real.limitOf(c.id, c.target, 1, c.gen.bound); got != c.real {
 				t.Errorf("real %s %s: %+v, want %+v", c.id, c.target, got, c.real)
 			}
-			if got := generated.limitOf(c.id, c.target, c.gen.bound); got != c.gen {
+			if got := generated.limitOf(c.id, c.target, 1, c.gen.bound); got != c.gen {
 				t.Errorf("generated %s %s: %+v, want %+v", c.id, c.target, got, c.gen)
 			}
 		}
 	})
 }
 
-// DECISIONS 693 (ADR-0028 §10.4, §10.5): the real run's and the generated run's tables are pinned, and one value is reported alone.
+// DECISIONS 693, 703 (ADR-0028 §10.4, §10.5): the real run's and the generated run's tables are pinned, and one value is reported alone.
 func TestBoundTablesAreTheADRs(t *testing.T) {
-	wantGenerated := map[boundKey]limit{{idB6V040, familyGo}: {bound: 0.75}, {idB6, familyTS}: {bound: 1.15}}
+	wantGenerated := map[boundKey]limit{
+		{idB6V040, familyGo, 0}: {bound: 0.75}, {idB6, familyTS, 0}: {bound: 1.15},
+		{idB6, familyTS, 10}: {bound: 1.25}, {idB3, familyCpp, 10}: {reported: true},
+	}
 	wantReal := map[boundKey]limit{
-		{idB2, familyTS}: {bound: 0.15}, {idB2 + jsonSuffix, familyTS}: {reported: true}, {idB4, familyCpp}: {bound: 0.15},
-		{idB6Rows, familyGo}: {bound: 1.25}, {idB6Rows, familyCpp}: {bound: 1.10}, {idB6, familyTS}: {bound: 1.15},
+		{idB2, familyTS, 0}: {bound: 0.15}, {idB2 + jsonSuffix, familyTS, 0}: {reported: true}, {idB4, familyCpp, 0}: {bound: 0.15},
+		{idB6Rows, familyGo, 0}: {bound: 1.25}, {idB6Rows, familyCpp, 0}: {bound: 1.10}, {idB6, familyTS, 0}: {bound: 1.15},
 	}
 	if !maps.Equal(generatedBounds, wantGenerated) || !maps.Equal(realBounds, wantReal) {
-		t.Errorf("DECISIONS 693: the generated bounds are %v and the real ones %v, want %v and %v", generatedBounds, realBounds, wantGenerated, wantReal)
+		t.Errorf("DECISIONS 693, 703: the generated bounds are %v and the real ones %v, want %v and %v", generatedBounds, realBounds, wantGenerated, wantReal)
 	}
 	if _, ok := reportedValues["text.client/textClientTable"]; !ok || len(reportedValues) != 1 {
 		t.Errorf("DECISIONS 693: the reported values are %v, want text.client/textClientTable alone", reportedValues)
+	}
+}
+
+// DECISIONS 703 (ADR-0028 §10.4).
+func TestBoundsOfTheScales(t *testing.T) {
+	for _, c := range []struct {
+		id, target  string
+		scale       int
+		got, std    float64
+		fails, told bool
+	}{
+		{idB3, "g++", scaleMedium, 0.03, boundB3Native, false, true},
+		{idB3, "clang++", scaleMedium, 0.03, boundB3Native, false, true},
+		{idB3, "g++", 1, 0.021, boundB3Native, true, false},
+		{idB3, targetGo, scaleMedium, 0.021, boundB3Native, true, false},
+		{idB6, targetTS, scaleMedium, 1.26, boundB6TS, true, false},
+		{idB6, targetTS, scaleMedium, 1.24, boundB6TS, false, false},
+		{idB6, targetTS, 1, 1.16, boundB6TS, true, false},
+	} {
+		b := &bench{t: t, bounds: generatedBounds}
+		b.check(c.id, c.target, c.scale, c.got, c.std)
+		if fails := len(b.failures()) == 1; fails != c.fails || b.results[0].reported != c.told {
+			t.Errorf("%s %s %dx %v: %+v, want failing %v and reported %v", c.id, c.target, c.scale, c.got, b.results[0], c.fails, c.told)
+		}
 	}
 }

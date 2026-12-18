@@ -5,6 +5,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"errors"
 	"flag"
 	"fmt"
 	"math"
@@ -63,14 +64,16 @@ type bench struct {
 	reportAll bool
 }
 
-// limitOf is the rule of check id on target: the run's table, else the bound std the caller names; a value reported whole
-// (DECISIONS 693) has none but B1's, which stays bounded.
-func (b *bench) limitOf(id, target string, std float64) limit {
+// limitOf is the rule of check id on target at scale: the run's table at that scale, else at every scale, else the bound
+// std the caller names; a value reported whole (DECISIONS 693) has none but B1's, which stays bounded.
+func (b *bench) limitOf(id, target string, scale int, std float64) limit {
 	if b.reportAll && id != idB1 {
 		return limit{reported: true}
 	}
-	if l, ok := b.bounds[boundKey{id, familyOf(target)}]; ok {
-		return l
+	for _, s := range []int{scale, everyScale} {
+		if l, ok := b.bounds[boundKey{id, familyOf(target), s}]; ok {
+			return l
+		}
 	}
 	return limit{bound: std}
 }
@@ -78,7 +81,7 @@ func (b *bench) limitOf(id, target string, std float64) limit {
 // check records one result and prints it beside its bound, or reported alone when it has none (DECISIONS 693).
 func (b *bench) check(id, target string, scale int, got, std float64) {
 	b.t.Helper()
-	l := b.limitOf(id, target, std)
+	l := b.limitOf(id, target, scale, std)
 	b.results = append(b.results, result{id, target, scale, got, l.bound, l.reported})
 	if l.reported {
 		b.t.Logf(reportedFmt, id, target, scale, got)
@@ -261,6 +264,24 @@ func TestUnmeasuredIsAMiss(t *testing.T) {
 		b.ratio(idB2, targetGo, 1, c.got, c.base, boundB2)
 		if len(b.failures()) != 1 {
 			t.Errorf("measure %v over base %v: %v, want a miss", c.got, c.base, b.results)
+		}
+	}
+}
+
+// ADR-0028 §10.4 Decision 4, B3.
+func TestOneIsWarm(t *testing.T) {
+	warm := int64(warmOneMS * time.Millisecond)
+	for _, c := range []struct {
+		name  string
+		lines []map[string]int64
+		cold  bool
+	}{
+		{"warmed", []map[string]int64{{keyCPUNS: 1, keyWarmNS: warm}, {keyCPUNS: 1, keyWarmNS: warm + 1}}, false},
+		{"one short", []map[string]int64{{keyCPUNS: 1, keyWarmNS: warm}, {keyCPUNS: 1, keyWarmNS: warm - 1}}, true},
+		{"no warm-up reported", []map[string]int64{{keyCPUNS: 1}}, true},
+	} {
+		if err := warmed(c.lines); errors.Is(err, errCold) != c.cold {
+			t.Errorf("%s: warmed = %v, want cold %v", c.name, err, c.cold)
 		}
 	}
 }

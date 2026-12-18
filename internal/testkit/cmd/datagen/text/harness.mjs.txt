@@ -48,7 +48,7 @@ function keptBin(path) {
   const b0 = live();
   const bytes = new Uint8Array(readFileSync(path));
   const t = @OPEN@(bytes);
-  globalThis.kept = hasRows ? [bytes, t, Array.from(t.all)] : [bytes, t];
+  globalThis.kept = hasRows ? [bytes, t, t.all] : [bytes, t];
   console.log(`kept bytes=${live() - b0} rows=${hasRows ? t.length : 1}`);
 }
 

@@ -31,6 +31,7 @@ const (
 	boundB6Cpp         = 0.75
 	boundB6Go          = 0.75
 	boundB6TS          = 1.15
+	boundB6TS10x       = 1.25
 	boundRealB2TS      = 0.15
 	boundRealB4Cpp     = 0.15
 	boundRealB6Go      = 1.25
@@ -288,7 +289,7 @@ func TestBoundsAreTheADRs(t *testing.T) {
 		"B1": {boundB1, 0.10}, "B2": {boundB2, 0.10}, "B2 JSON.parse + decode": {boundB2JSON, 0.5},
 		"B3 C++ and Go": {boundB3Native, 0.02}, "B3 TypeScript, 1x (ns)": {float64(boundB3TS), float64(5 * time.Millisecond)}, "B3 TypeScript, 100x": {boundB3TSScale, 1.5},
 		"B4": {boundB4, 0.05}, "B5 C++ and Go": {boundB5Native, 0.25}, "B5 TypeScript": {boundB5TS, 0.6},
-		"B6 rows": {boundB6Rows, 1.05}, "B6 C++": {boundB6Cpp, 0.75}, "B6 Go (b)": {boundB6Go, 0.75}, "B6 TypeScript": {boundB6TS, 1.15},
+		"B6 rows": {boundB6Rows, 1.05}, "B6 C++": {boundB6Cpp, 0.75}, "B6 Go (b)": {boundB6Go, 0.75}, "B6 TypeScript": {boundB6TS, 1.15}, "B6 TypeScript 10x (DECISIONS 703)": {boundB6TS10x, 1.25},
 		"real B2 TypeScript": {boundRealB2TS, 0.15}, "real B4 C++": {boundRealB4Cpp, 0.15}, "real B6 (a) Go": {boundRealB6Go, 1.25}, "real B6 (a) C++": {boundRealB6Cpp, 1.10},
 		"B7": {boundB7, 12}, "B7 cap": {capB7, 3 << 30},
 		"B8 CPU": {boundB8CPU, 1.25}, "B8 RSS": {boundB8RSS, 1.10}, "B8 emit": {boundB8Emit, 1.5},

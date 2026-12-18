@@ -50,8 +50,22 @@ std::vector<unsigned char> Read(const char* path) {
     return std::vector<unsigned char>(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
 }
 
-int One(const char* path, const char* key, int reps) {
+// One times the open and the find reps times, after running them untimed for warmMs of CPU: the JSON parse's least of
+// five follows its own first run, so a cold numerator would meet colder caches and often a slower core (B3).
+int One(const char* path, const char* key, int reps, long long warmMs) {
     const std::vector<unsigned char> raw = Read(path);
+    const long long w0 = CpuNs();
+    long long warm = 0;
+    do {
+        std::string error;
+        auto c = @OPEN@(raw.data(), raw.size(), error);
+        const auto* row = @FIND@;
+        if (row == nullptr) {
+            std::fprintf(stderr, "no row %s: %s\n", key, error.c_str());
+            return 1;
+        }
+        warm = CpuNs() - w0;
+    } while (warm < warmMs * 1000000LL);
     for (int i = 0; i < reps; ++i) {
         std::string error;
         g_news = 0;
@@ -63,7 +77,7 @@ int One(const char* path, const char* key, int reps) {
             std::fprintf(stderr, "no row %s: %s\n", key, error.c_str());
             return 1;
         }
-        std::printf("one cpu_ns=%lld news=%zu rows=%zu\n", c1 - c0, g_news, @ROWS@);
+        std::printf("one cpu_ns=%lld news=%zu rows=%zu warm_ns=%lld\n", c1 - c0, g_news, @ROWS@, warm);
     }
     return 0;
 }
@@ -100,7 +114,7 @@ int Kept(const char* path) {
 int main(int argc, char** argv) {
     if (argc < 3) return 2;
     const std::string mode = argv[1];
-    if (mode == "one" && argc > 4) return One(argv[2], argv[3], std::atoi(argv[4]));
+    if (mode == "one" && argc > 5) return One(argv[2], argv[3], std::atoi(argv[4]), std::atoll(argv[5]));
     if (mode == "keptbin") return Kept(argv[2]);
     return 2;
 }

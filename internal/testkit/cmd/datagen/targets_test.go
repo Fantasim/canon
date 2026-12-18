@@ -181,12 +181,27 @@ func (b *bench) versusJSON(tg target, s int, f fileSet) {
 	if tg.ts {
 		b.ratio(idB2+jsonSuffix, tg.name, s, walk, float64(via), boundB2JSON)
 	} else if f.key != "" {
-		one := least(fields(b.t, start(b.t, tg.bin(modeOne, f.bin, f.key, strconv.Itoa(minimumOf)), "").stdout, modeOne), keyCPUNS)
-		b.ratio(idB3, tg.name, s, float64(one), float64(dec), boundB3Native)
+		lines := fields(b.t, start(b.t, tg.bin(modeOne, f.bin, f.key, strconv.Itoa(oneRuns), strconv.Itoa(warmOneMS)), "").stdout, modeOne)
+		if err := warmed(lines); err != nil {
+			b.t.Fatalf("%s %dx: %v", tg.name, s, err)
+		}
+		b.ratio(idB3, tg.name, s, float64(least(lines, keyCPUNS)), float64(dec), boundB3Native)
 	}
 	b.allocations(tg, s, f)
 	b.memory(tg, s, f)
 	b.kept(tg, s, f)
+}
+
+// warmed is nil when each one-mode line first ran its open and find untimed for warmOneMS of CPU, as the JSON parse's
+// least of five follows its own first run: a cold numerator meets colder caches and often a slower core (B3).
+// A line that did not warm is errCold.
+func warmed(lines []map[string]int64) error {
+	for i, l := range lines {
+		if l[keyWarmNS] < int64(warmOneMS*time.Millisecond) {
+			return fmt.Errorf("line %d warmed %v: %w", i, time.Duration(l[keyWarmNS]), errCold)
+		}
+	}
+	return nil
 }
 
 // allocations is B4: the driver's allocations in Open and the read against the JSON parse's.
