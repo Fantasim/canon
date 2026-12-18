@@ -2,6 +2,12 @@
 
 Moved out of [state.md](state.md) on 2026-11-02 to keep it under its 80-line cap. Newest facts live in state.md and the reply of each release in [handoff/README.md](handoff/README.md).
 
+## v0.4.0 (2026-12-01)
+
+Formulas and language 0.2, DECISIONS 517-603 ([ADR-0027](decisions/0027-v04-formulas.md), [reply](handoff/2026-12-01-canon-reply-v040.md)).
+Tag `5992542a`, pushed and published at Louis's word; installed in `~/.local/bin` (the pin moved to 0.4.0).
+Superseded by v0.5.0 (2026-12-18), which is in [state.md](state.md).
+
 ## v0.3.0 (2026-11-07)
 
 Lean generated code, DECISIONS 430-516 ([ADR-0026](decisions/0026-v03-lean-generated-code.md), [reply](handoff/2026-11-07-canon-reply-v030.md)).

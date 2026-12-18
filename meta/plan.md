@@ -320,7 +320,7 @@ calls and two philosophy questions are flagged for Louis, none blocking
   Undo its template could not place refused up front.
 - [ ] The language version 0.2 (§21; 568), then the release gates (§23).
 
-## v0.5: binary data ([ADR-0028](decisions/0028-v05-binary-data.md), decision-complete, proposed 2026-12-01)
+## v0.5: binary data ([ADR-0028](decisions/0028-v05-binary-data.md)): released 2026-12-18 as v0.5.0 (tag `efae34fa`, [reply](handoff/2026-12-18-canon-reply-v050.md))
 
 104 units in 26 waves, DECISIONS 604-678; run by ADR-0028 §0 and §15, released by §16 (language `canon: "0.2"`
 unchanged; formats `canon-fp v2`, `canon-bin/1`). It waits for Louis's go. Thirteen calls and five philosophy

@@ -1,19 +1,19 @@
 # State — Canon compiler
 
-Updated: 2026-12-17. **v0.5, binary data, is in its last units** ([ADR-0028](decisions/0028-v05-binary-data.md), DECISIONS 604-699):
-**every planned unit (104) on `main`**, plus the added ones; the release (ADR §16) runs, logs in `/var/tmp/canon-v050/rel/` (`/var/tmp/canon-v050/status.sh e95d549b`). Latest release: **v0.4.0**
-([ADR-0027](decisions/0027-v04-formulas.md), tag `5992542a`, published 2026-12-01; [reply](handoff/2026-12-01-canon-reply-v040.md));
-it reads `canon: "0.2"` only. Older releases: [releases.md](releases.md). Louis's word of 2026-12-17: once ADR §16 has passed, tag, push and publish v0.5.0; install nothing (he downloads it);
-for the rest he follows the recommendations (2026-12-17): decide, log and report, do not ask.
+Updated: 2026-12-18. **v0.5.0, binary data, is released** ([ADR-0028](decisions/0028-v05-binary-data.md), DECISIONS 604-704):
+tag `v0.5.0` at `efae34fa`, published 2026-12-18 ([reply](handoff/2026-12-18-canon-reply-v050.md),
+[notes](handoff/2026-12-18-release-notes-v050.md), [acceptance](decisions/log-2026-12-17.md)). It reads `canon: "0.2"`; formats `canon-fp v2`,
+`canon-bin/1`. Not installed on this machine: Louis downloads it (his word of 2026-12-17); Resource's pre-push still pins 0.4.0.
+Older releases: [releases.md](releases.md). Louis follows the recommendations (2026-12-17): decide, log and report, do not ask.
 
 ## Current focus
 
-**The v0.5 run**, rules in the [start prompt](handoff/2026-12-01-v050-start-prompt.md) and ADR-0028 §0 and §15. What is in
-flight, per unit: [status](handoff/2026-12-05-v050-status.md), rewritten after every landing and pause.
-**On `main`:** the encoder, decoder, verdict and fuzzers (`internal/binwire`), `emit bin`, `canon decode`, coded tables,
-`canon-fp v2`, the Go record layout and runtime, the Go, C++ and TypeScript readers, the TypeScript and C++ drivers (data mode reads only `.cbin`).
-**Resumed 2026-12-17** ([log 12-17](decisions/log-2026-12-17.md)): b74-b78 landed; b79 holds the owed audit's bug fixes. Every reader agrees with
-`binwire` on the real data; the bench bounds are DECISIONS 693. Then the release (ADR §16).
+**Nothing in flight.** v0.5 ran by the [start prompt](handoff/2026-12-01-v050-start-prompt.md) and ADR-0028 §0, §15, §16: 104 planned
+units and 51 added, the last five inside the release (NIGHTLY-MUT, FORMULA-FINDS, XVET, BINBENCH-10X, JOIN-COMPAT; DECISIONS 700-704).
+**In v0.5.0:** `emit bin`, `canon decode`, the `.cbin` format (`internal/binwire`), coded tables and typed ids, the Go and C++
+record layout (presence bits), the Go, C++ and TypeScript binary readers (data mode reads only `.cbin`), a faster check and build.
+**Read before v0.6:** the reply's "What stays owed" and [owed-v050.md](owed-v050.md) (179 rows, each ruled); DECISIONS 704's gap
+(a join's later operand is not checked, owed 179); 703's bounds at 10×; the release's misses (the reply's "Recorded misses").
 **Next for the Sovereign sessions:** the pin moved (Resource's pre-push and Scripts' `lib/canon_gate.sh` pin 0.2.0;
 Resource `23d54ac6`); the v0.3 reply's migrations remain (Go: wiki 5, monitoring 3, trello 2 sites; TS: admin 1,
 monitoring 3; Source: 70 `...FileFile` call sites; Resource: the `WindowIds.h` defines, `expect package` for its
