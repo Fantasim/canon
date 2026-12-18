@@ -16,9 +16,9 @@ const (
 )
 
 // sizedJoinRun is sizedJoinProject's package.
-var sizedJoinRun = conformRun{pkg: "sj", fns: []string{"minLit", "coal", "lists", "listsMatch", "opts"}}
+var sizedJoinRun = conformRun{pkg: "sj", fns: []string{"minLit", "coal", "mixed", "lists", "listsMatch", "opts"}, signals: []fnSignal{{"mixed", e3201}}}
 
-// TestSizedJoinConformanceRun is DECISIONS 704 built and run: Go, C++ and TypeScript give the evaluator's results, pinned by vectors.txt.
+// TestSizedJoinConformanceRun is DECISIONS 704 built and run: Go, C++ and TypeScript give the evaluator's results, pinned by vectors.txt; only mixed signals E3201.
 func TestSizedJoinConformanceRun(t *testing.T) {
 	golden.Run(t, sizedJoinProject, func(t *testing.T, c golden.Case) []byte {
 		t.Helper()
@@ -34,9 +34,6 @@ func TestSizedJoinConformanceRun(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if strings.Contains(string(src), strconv.Quote(e3201)) {
-			t.Errorf("a vector signals %s:\n%s", e3201, src)
-		}
 		var b strings.Builder
 		for _, fn := range sizedJoinRun.fns {
 			head := keyInGoFunc + goTestStem(fn) + keyInConform
@@ -45,8 +42,21 @@ func TestSizedJoinConformanceRun(t *testing.T) {
 				t.Fatalf("no %s in the Go conformance file", head)
 			}
 			body, _, _ = strings.Cut(body, keyInGoEnd)
+			if !sizedJoinRun.signalling(fn) && strings.Contains(body, strconv.Quote(e3201)) {
+				t.Errorf("%s: a vector signals %s:\n%s", fn, e3201, body)
+			}
 			b.WriteString(head + body + keyInGoEnd)
 		}
 		return []byte(b.String())
 	}, golden.Expected(sizedJoinVectors))
+}
+
+// signalling reports a fn whose vectors may expect a code: one of r's signals.
+func (r conformRun) signalling(fn string) bool {
+	for _, s := range r.signals {
+		if s.fn == fn {
+			return true
+		}
+	}
+	return false
 }

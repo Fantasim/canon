@@ -245,24 +245,39 @@ func (c *checker) numArgsOf(env *env, bc *builtinCall, r row, m []int, v *tvar) 
 
 // literalResults reports an argument whose every result is a numeric literal or arithmetic of literals, through ifs, matches and `??`, and one a float (DECISIONS 572).
 func literalResults(e syntax.Expr) (lit, float bool) {
+	leaves := resultLeaves(e)
+	for _, l := range leaves {
+		if !isLiteralArith(l) {
+			return false, false
+		}
+		float = float || holdsFloatLiteral(l)
+	}
+	return len(leaves) > 0, float
+}
+
+// resultLeaves are e's results, through ifs, matches and `??` at any depth; e itself for any other expression.
+func resultLeaves(e syntax.Expr) []syntax.Expr {
+	var kids []syntax.Expr
 	switch x := inner(e).(type) {
 	case *syntax.IfExpr:
-		return allLiterals(ifResults(x))
+		kids = ifResults(x)
 	case *syntax.MatchExpr:
-		arms := make([]syntax.Expr, len(x.Arms))
-		for i, a := range x.Arms {
-			arms[i] = a.Body
+		for _, a := range x.Arms {
+			kids = append(kids, a.Body)
 		}
-		return allLiterals(arms)
 	case *syntax.BinaryExpr:
-		if x.Op == syntax.TokCoalesce {
-			return allLiterals([]syntax.Expr{x.X, x.Y})
+		if x.Op != syntax.TokCoalesce {
+			return []syntax.Expr{e}
 		}
+		kids = []syntax.Expr{x.X, x.Y}
+	default:
+		return []syntax.Expr{e}
 	}
-	if !isLiteralArith(e) {
-		return false, false
+	var out []syntax.Expr
+	for _, k := range kids {
+		out = append(out, resultLeaves(k)...)
 	}
-	return true, holdsFloatLiteral(e)
+	return out
 }
 
 // holdsFloatLiteral reports a float literal in e.
@@ -274,18 +289,6 @@ func holdsFloatLiteral(e syntax.Expr) bool {
 		return !found
 	})
 	return found
-}
-
-// allLiterals is literalResults over several results: all literals, and one a float.
-func allLiterals(es []syntax.Expr) (lit, float bool) {
-	for _, e := range es {
-		l, f := literalResults(e)
-		if !l {
-			return false, false
-		}
-		float = float || f
-	}
-	return len(es) > 0, float
 }
 
 // ifResults are the results of an if expression's branches.
@@ -373,7 +376,7 @@ func (c *checker) ownTypes(env *env, bc *builtinCall, own []int, v *tvar, lead t
 		for k, i := range own {
 			if e := bc.x.Args[i].Value; isBranching(inner(e)) == branching {
 				before := c.reported
-				j = pastWidth(j, leafInts(e)) // a branching argument's literal past the width: Int (DECISIONS 704)
+				j = pastWidth(j, leafIntsOf([]syntax.Expr{e})) // a branching argument's literal past the width: Int (DECISIONS 704)
 				ts[k] = c.ownType(env, e, against(orLead(j, lead), poisoned))
 				clean[k] = c.reported == before
 				poisoned = poisoned || ts[k].Kind() == types.Error

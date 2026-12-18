@@ -28,6 +28,10 @@ local let s: UInt16 = 9
 
 local let i: Int = 7
 
+local let n8: Int8 = -3
+
+local let u64: UInt64 = 5
+
 local let c: Bool = true
 
 local let o: UInt8? = none
@@ -102,8 +106,6 @@ local let maxPast = max(300, b)
 
 local let minIfPast = min(b, if c { 300 } else { 1 })
 
-local let concatPast = u8s + [300]
-
 local let clamped = clamp(clamp(b, b, b), (f ?? -345), i)
 
 local let firstOr = u8s.first() ?? 300
@@ -117,6 +119,20 @@ local let mapped = u8s.map(v => v)
 local let concatOne = u8s + u8t
 
 local let concatMixed = u8t + ints
+
+local let atMax = [b, 255]
+
+local let pastMax = [b, 256]
+
+local let atMin = [n8, -128]
+
+local let pastMin = [n8, -129]
+
+local let atZero = [b, 0]
+
+local let pastZero = [b, -1]
+
+local let atMax64 = [u64, 9223372036854775807]
 
 local let floatOne = if c { g } else { g }
 
@@ -137,9 +153,13 @@ test "joins hold their values" {
   expect listOptPast[1] == -345
   expect maxPast == 300
   expect minIfPast == 200
-  expect concatPast[2] == 300
   expect clamped == 7
   expect firstOr == 1
   expect listsOne[0] == 1
+  // v0.4's gap kept (owed 179): the element 300 is held in a [UInt8], as canon 0.4.0 held it.
   expect concatMixed[1] == 300
+  expect pastMax[1] == 256
+  expect pastMin[1] == -129
+  expect pastZero[1] == -1
+  expect atMax64[1] == 9223372036854775807
 }

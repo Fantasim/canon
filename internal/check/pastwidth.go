@@ -12,8 +12,8 @@ func pastWidth(j types.Type, vals []*big.Int) types.Type {
 	if j == nil {
 		return nil
 	}
-	b, opt := sizedOf(j)
-	if b == nil {
+	b, opt, sized := sizedOf(j)
+	if !sized {
 		return j
 	}
 	lo, hi, _ := b.Limits()
@@ -33,17 +33,13 @@ func pastWidth(j types.Type, vals []*big.Int) types.Type {
 	return types.IntType
 }
 
-// sizedOf is the sized integer t is, or holds as an optional's value, and whether it is optional; nil for any other type.
-func sizedOf(t types.Type) (*types.Basic, bool) {
-	opt := false
+// sizedOf is the sized integer t is, or holds as an optional's value, whether it is optional, and whether there is one.
+func sizedOf(t types.Type) (b types.Basic, opt, sized bool) {
 	if o, ok := t.Base().(*types.OptionalType); ok {
 		t, opt = o.Elem, true
 	}
 	b, ok := t.Base().(types.Basic)
-	if !ok || b.K != types.Int || b == types.IntType {
-		return nil, false
-	}
-	return &b, opt
+	return b, opt, ok && b.K == types.Int && b != types.IntType
 }
 
 // valueInts are the integer literals among es, each one itself (parenthesized or negated): those a join checks statically.
@@ -57,51 +53,11 @@ func valueInts(es []syntax.Expr) []*big.Int {
 	return out
 }
 
-// leafInts are the integer literals among e's results, through ifs, matches and `??`, which a binding checks (DECISIONS 572).
-func leafInts(e syntax.Expr) []*big.Int {
-	switch x := inner(e).(type) {
-	case *syntax.IfExpr:
-		return leafIntsOf(ifResults(x))
-	case *syntax.MatchExpr:
-		arms := make([]syntax.Expr, len(x.Arms))
-		for i, a := range x.Arms {
-			arms[i] = a.Body
-		}
-		return leafIntsOf(arms)
-	case *syntax.BinaryExpr:
-		if x.Op == syntax.TokCoalesce {
-			return leafIntsOf([]syntax.Expr{x.X, x.Y})
-		}
-	}
-	return valueInts([]syntax.Expr{e})
-}
-
-// leafIntsOf is leafInts over several expressions.
+// leafIntsOf are the integer literals among es's results, through ifs, matches and `??`, which a binding checks (DECISIONS 572).
 func leafIntsOf(es []syntax.Expr) []*big.Int {
 	var out []*big.Int
 	for _, e := range es {
-		out = append(out, leafInts(e)...)
+		out = append(out, valueInts(resultLeaves(e))...)
 	}
 	return out
-}
-
-// concatPast is l, the list `[S] + y` gives, its element Int when y is a list literal holding a literal past it (DECISIONS 704).
-func concatPast(y syntax.Expr, l types.Type) types.Type {
-	lit, isLit := inner(y).(*syntax.ListLit)
-	list, isList := l.Base().(*types.ListType)
-	if !isLit || !isList {
-		return l
-	}
-	if elem := pastWidth(list.Elem, leafIntsOf(lit.Elems)); elem != list.Elem {
-		return &types.ListType{Elem: elem}
-	}
-	return l
-}
-
-// rightOther is the type the right operand of e is checked against: tx, a list widened past its width for `[S] + [...]`.
-func rightOther(e *syntax.BinaryExpr, tx types.Type) types.Type {
-	if e.Op != syntax.TokPlus {
-		return tx
-	}
-	return concatPast(e.Y, tx)
 }
