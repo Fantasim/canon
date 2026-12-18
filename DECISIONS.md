@@ -8464,9 +8464,10 @@ round 2", "PS1 review", "PS2 round 2"):
      `[S] + [...]` is no such join: `u8s + [300]` is `E3201`, as in v0.4. The rule holds per
      join: in `if c { b } else { o ?? 300 }` the inner join is `Int` and the outer one a `UInt8`. A later operand
      that is no literal is not checked against the width statically, as in v0.4: `[b, i]` is a `[UInt8]`. When
-     evaluated, a top-level value is checked where it is stored (`E3201`); a fn's local and `[S] + [T]` are not:
+     evaluated by `canon check`, a top-level value is checked where it is stored (`E3201`), `[S] + [T]` like a
+     list literal; `canon test` reports neither, and a fn's local is not checked:
      `var v = if c { b } else { i }` holds a -1 in a `UInt8` var, in v0.4 and here, the three targets agreeing.
-     Under an expected type, `if`, `match` and `??` keep their static check; a numeric built-in's binding is
+     Under an expected type, `if`, `match` and `??` keep their static check; such a binding of a numeric built-in is
      `Int` whatever it is given to, and its result is checked where it is stored or returned, when evaluated
      and by the generated code (`CheckIntWidth`). Of 702 these stand: `Float32` keeps its
      width, `xs.contains(300)` of a `[UInt8]` is
