@@ -6845,7 +6845,7 @@ round 2", "PS1 review", "PS2 round 2"):
 
      Reason for both (v0.4 run, F32-CHECK, the run's ruling of 2026-11-16): an operand's own
      value must not depend on the other side unless the operand gives no width of its own
-     (compositionality; what synthesizing the operand alone gives, TYPES.md §6.4, R3(c)). [amended by 702]
+     (compositionality; what synthesizing the operand alone gives, TYPES.md §6.4, R3(c)). [amended by 704]
 
 573. **A function type's float widths are compared (TYPES.md §6.2, the `Func` row; ERRORS.md
      E3002; follows 534).** `fn(Float) -> Float32` is not `fn(Float) -> Float`, through one
@@ -7945,7 +7945,7 @@ round 2", "PS1 review", "PS2 round 2"):
      CHECK-COALNONE ruling of log-2026-11-23).** Without an expected type, `b` is checked against
      `T`, and `none` or an operand of type `T?` is accepted and makes the whole `T?`. Reason:
      `let x = a ?? none` was `E3403` while §5.7's table types it `T?`. [note, v0.5 run:
-     TYPES.md has no §5.7; the `??` table is §6.5, the operator row §7.1] [amended by 702]
+     TYPES.md has no §5.7; the `??` table is §6.5, the operator row §7.1] [amended by 704]
 
 658. **W0008 offers `@cpp(defines:)` only where the declaration can take it (API.md L9; ERRORS.md
      W0008; follows 305).** An enum, a constant whose type has a C++ literal, or the `let` of a
@@ -8341,7 +8341,7 @@ round 2", "PS1 review", "PS2 round 2"):
      A numeric literal joined with a refined operand, `a ?? b` and the binding of a numeric built-in's arguments
      (item 572) take the type without its refinements, so the literal, a String pattern, a length and a `where` are
      not checked there. With an expected type every static check stays, and a list comparison's literal keeps the checks
-     of item 572. owed 173. [amended by 702]
+     of item 572. owed 173. [amended by 704]
 
 692. **A C++ record class that two or more values share has no static `Open` and `Load` (CODEGEN.md §3.3, §5.9).**
      When two or more non-`@reload` values of one `data` emit have one own record class, each is read by the free
@@ -8414,7 +8414,7 @@ round 2", "PS1 review", "PS2 round 2"):
      their text. Reason (v0.5 release, fuzz-formulas): valid Canon gave C++ a consumer's `-Werror` refused; a sweep of
      89,568 pairs found exactly these wrong in clang++ 21.1.8, and none in g++ 15.2; other Clang versions are not measured.
 
-702. **A sized integer by itself loses its width in a join or a binding; a list or a map keeps the width its sides
+702. **[replaced by 704, but for `Float32`, the expected type and the `Duration` limit]** **A sized integer by itself loses its width in a join or a binding; a list or a map keeps the width its sides
      share (TYPES.md §6.4, §7.2; STDLIB.md §1.1; amends 572, 657, 691).** The width of `Int8` … `UInt64` is an
      implicit range. With no expected type:
      - A sized integer by itself, or as an optional's value, joins to `Int` (`if`, `match`, the elements of a list
@@ -8450,3 +8450,24 @@ round 2", "PS1 review", "PS2 round 2"):
      kinds, which the JSON parse seldom ran on; the logs hold no core of a run); warm, C++
      at 1× is 0.0173 to 0.0195 in 39 runs of 40, and 0.026 to 0.027 on the first command after an idle spell, which
      the bench's order avoids and no bound excuses. No real value has the 10× size. Amends 693. owed 178.
+
+704. **A join of integers has the first operand's type, as in v0.4; only a later literal outside that width makes it `Int` (TYPES.md §6.4, §7.2; STDLIB.md §1.1; replaces 702's rule).**
+     With no expected type, the arms of `if` and `match`, the elements of a list literal and the values of a map
+     literal join to the first operand's type, a literal counting as `Int`; `a ?? b` has `a`'s value type; a numeric
+     built-in binds its first argument that is no literal. So `if c { b } else { i }` is a `UInt8`, `[b, s]` a
+     `[UInt8]`, `[[s], [b]]` a `[[UInt16]]`, `[5, b]` an `[Int]`, `l.exp ?? 0` with `exp: UInt32?` a `UInt32`,
+     with `b: UInt8`, `s: UInt16`, `i: Int`. One thing differs from v0.4: a later integer literal outside the
+     width the join has so far, within 64 bits, makes the join `Int` (`Int?` for an optional) where v0.4 gave
+     `E3201`: `min(b, -345)`, `max(300, b)`, `o ?? -345`, `[b, 300]`, `[o, -345]`, `u8s + [300]`, the literal
+     taken through parentheses, a negation and the results of an `if`, `match` or `??` argument. The rule holds per
+     join: in `if c { b } else { o ?? 300 }` the inner join is `Int` and the outer one a `UInt8`. A later operand
+     that is no literal is not checked against the width, as in v0.4: `[b, i]` is a `[UInt8]` whatever `i` holds,
+     and only an `if` arm's value is checked when evaluated (`E3201`). Of 702 these stand: `Float32` keeps its
+     width, a join checked against an expected type keeps every static check, `xs.contains(300)` of a `[UInt8]` is
+     `E3201`, the `Duration` literal's limit. Reason (v0.5 release, the Resource dry run): 702 changed the type of
+     programs v0.4 accepted, 977 of 1,425 in a corpus of joins, three generated Go functions of a consumer among
+     them (`rt.List[uint32]` and `rt.List[int32]` had become `rt.List[int64]`), where v0.5 asks nothing at the
+     upgrade. Checked against the 0.4.0 binary on 6,576 programs, two value sets: none accepted by both differs
+     in type, none is accepted by 0.4.0 alone, and the 1,350 accepted by this version alone are the later
+     literals, each typed with `Int` for the width. The unchecked later operand is v0.4's own gap; closing it
+     changes types or refuses accepted programs, so it waits for a release that says so. owed 179.

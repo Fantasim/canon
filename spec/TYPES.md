@@ -573,11 +573,13 @@ literal), their types are joined pairwise:
 
 A literal joined with a refined operand is not held to the refinement, since the join has none:
 `if c { x } else { 5.0 }` with `x: Float32(0.0..=1.0)` is `Float32`, and so are `o ?? 5.0` and the
-binding of a numeric built-in's arguments (DECISIONS 691). A sized integer's width is an
-implicit range (§7.2): a sized integer by itself, or as an optional's value, joins to `Int`, whatever the
-other operand's width. Inside a list element, a map key or a map value, at any depth, a width both operands
-hold is kept, and two widths (`Int` being one) join to `Int`, in either order. The elements of a list literal
-join as integers by themselves, those of `[S] + [T]` as list elements (DECISIONS 702).
+binding of a numeric built-in's arguments (DECISIONS 691). Two integer types are the
+same type for this table, and the join is the first operand's: `if c { b } else { i }` with `b: UInt8` and
+`i: Int` is a `UInt8`, `[s, b]` with `s: UInt16` a `[UInt16]`; an integer literal is an `Int`, so
+`[5, b]` is an `[Int]`. A later integer literal outside the width the join has so far makes the join `Int`
+(an optional's value counts as its value type): `[b, 300]` is an `[Int]`, `o ?? -345` an `Int`, and so for
+the arms of `if` and `match`, a map literal's values and the right-hand list literal of `[S] + [...]`. A
+later operand that is no literal is not checked against the width here (DECISIONS 704).
 
 `if c { [1] } else { [] }` is `[Int]`. With an expected type, each branch is checked against
 it and no join is computed.
@@ -798,7 +800,7 @@ In expressions every integer type is `Int` (64-bit signed). A sized type is `Int
 implicit range: `Int8` −128..=127, `Int16`, `Int32` likewise, `UInt8` 0..=255, `UInt16`,
 `UInt32`, and `UInt64` limited to `0..=9223372036854775807` in this version. The range is
 checked at storage points (`E3201`) and, for literals, statically. `code: UInt16` holding
-70000 is `E3201`. `code + 1` is an `Int`, and an integer by itself loses its width in a join or a binding (§6.4):
+70000 is `E3201`. `code + 1` is an `Int`, and a join or a binding whose later literal lies outside the width is an `Int` (§6.4):
 `min(b, -345)`, `o ?? -345` and `[b, 300]` with `b: UInt8` hold `Int`s. An integer literal past 64 bits is `E3201` against the
 integer type expected ("does not fit `UInt64`", with the declaration's note); with no expected type,
 and as the operand of a `-` that is not folded (§5.3), it is "does not fit `Int`".
