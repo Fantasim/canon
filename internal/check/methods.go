@@ -47,22 +47,22 @@ func (c *checker) builtinMethod(env *env, x *syntax.CallExpr, s *syntax.Selector
 func (c *checker) methodRows(t types.Type, recvExpr syntax.Expr, name string, b *binding) []row {
 	switch x := t.Base().(type) {
 	case *types.MapType:
-		b.bindIn(tK, x.Key)
-		b.bindIn(tV, c.staticView(x.Value))
+		b.bind(tK, x.Key)
+		b.bind(tV, c.staticView(x.Value))
 		return rowsNamed(mapMethods, name)
 	case *types.DepMapType:
-		b.bindIn(tK, &types.RefType{Target: x.Coll})
-		b.bindIn(tV, c.staticView(x.Value))
+		b.bind(tK, &types.RefType{Target: x.Coll})
+		b.bind(tV, c.staticView(x.Value))
 		return rowsNamed(mapMethods, name)
 	case *types.ListType:
-		b.bindIn(tT, x.Elem)
+		b.bind(tT, x.Elem)
 		if x.KeyedBy == nil {
 			return append(rowsNamed(seqMethods, name), rowsNamed(listMethods, name)...)
 		}
 		c.bindKeyed(b, x.KeyedBy.Type, recvExpr)
 		return append(rowsNamed(seqMethods, name), withoutActive(rowsNamed(keyedMethods, name))...)
 	case *types.TableType:
-		b.bindIn(tT, x.Elem)
+		b.bind(tT, x.Elem)
 		c.bindKeyed(b, types.StringType, recvExpr)
 		return append(rowsNamed(seqMethods, name), rowsNamed(keyedMethods, name)...)
 	}
@@ -79,7 +79,7 @@ func (c *checker) methodRows(t types.Type, recvExpr syntax.Expr, name string, b 
 // bindKeyed binds a keyed collection's key type and, when the receiver names a collection,
 // the ref into it that keys() returns.
 func (c *checker) bindKeyed(b *binding, key types.Type, recvExpr syntax.Expr) {
-	b.bindIn(keyT, key)
+	b.bind(keyT, key)
 	if recvExpr == nil {
 		return
 	}
@@ -116,7 +116,7 @@ func (c *checker) receiverFits(env *env, bc *builtinCall, s *syntax.SelectorExpr
 			c.report(env, diag.E3002.At(env.span(s), listT(listT(elem)), recv))
 			return false
 		}
-		bc.b.bindIn(tU, inner.Elem)
+		bc.b.bind(tU, inner.Elem)
 		return true
 	}
 	if sig.elemCons != consNone && !satisfies(elem, sig.elemCons) {

@@ -1,4 +1,4 @@
-DECISIONS 657: without an expected type, `a ?? none` and `a?.b ?? none` are `T?`, as is `a ?? b` with `b: T?`; a literal right operand is checked against `T` without its refinements (`u ?? 3` with `u: UInt8?` is `Int`, DECISIONS 702); the value is none when `a` is none, `a`'s value otherwise.
+DECISIONS 657: without an expected type, `a ?? none` and `a?.b ?? none` are `T?`, as is `a ?? b` with `b: T?`; a literal right operand keeps its typing (`u ?? 3` with `u: UInt8?` is `UInt8`); the value is none when `a` is none, `a`'s value otherwise.
 -- a/a.canon --
 package a
 

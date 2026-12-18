@@ -87,10 +87,7 @@ func unionCycles(fn *TypeFunc) bool {
 }
 
 // Join is the least common type of two branches (TYPES.md §6.4, TYP-05).
-func Join(a, b Type) (Type, bool) { return join(a, b, false) }
-
-// join is Join; inside a list element, a map key or a map value, an integer keeps a width both operands hold (DECISIONS 702).
-func join(a, b Type, inside bool) (Type, bool) {
+func Join(a, b Type) (Type, bool) {
 	a, b = a.Base(), b.Base()
 	switch {
 	case a.Kind() == Error:
@@ -98,15 +95,13 @@ func join(a, b Type, inside bool) (Type, bool) {
 	case b.Kind() == Error:
 		return a, true
 	case a.Kind() == None || b.Kind() == None || a.Kind() == Optional || b.Kind() == Optional:
-		return joinOptional(a, b, inside)
+		return joinOptional(a, b)
 	case a.Kind() == List && b.Kind() == List:
 		return joinLists(a.(*ListType), b.(*ListType))
 	case a.Kind() == Map && b.Kind() == Map:
 		return joinMaps(a.(*MapType), b.(*MapType))
 	case a.Kind() == Float && b.Kind() == Float && a != b: // Float32 ⊔ Float (TYPES.md §6.4, DECISIONS 534)
 		return FloatType, true
-	case a.Kind() == Int && b.Kind() == Int:
-		return joinInts(a, b, inside), true
 	case Identical(a, b):
 		return a, true
 	}
@@ -331,26 +326,18 @@ func assignToFunc(f, t Type) bool {
 	return ok && slices.EqualFunc(from.Params, to.Params, Identical) && Assignable(from.Result, to.Result)
 }
 
-// joinInts joins two integer types: Int, but inside a component the one width both hold (TYPES.md §6.4, §7.2; DECISIONS 702).
-func joinInts(a, b Type, inside bool) Type {
-	if inside && a == b {
-		return a
-	}
-	return IntType
-}
-
 // joinOptional joins when either side may be none: None and T, or T? and T, give T?.
-func joinOptional(a, b Type, inside bool) (Type, bool) {
+func joinOptional(a, b Type) (Type, bool) {
 	x, y := optionalElem(a), optionalElem(b)
 	switch {
 	case x == nil && y == nil:
 		return NoneType, true
 	case x == nil:
-		return &OptionalType{Elem: alone(y, inside)}, true
+		return &OptionalType{Elem: y.Base()}, true
 	case y == nil:
-		return &OptionalType{Elem: alone(x, inside)}, true
+		return &OptionalType{Elem: x.Base()}, true
 	}
-	j, ok := join(x, y, inside)
+	j, ok := Join(x, y)
 	if !ok {
 		return nil, false
 	}
@@ -369,16 +356,8 @@ func optionalElem(t Type) Type {
 	return t
 }
 
-// alone is the value t beside none: unrefined outside a component, its base inside one, where no one-operand drop enters.
-func alone(t Type, inside bool) Type {
-	if inside {
-		return t.Base()
-	}
-	return Unrefined(t)
-}
-
 func joinLists(a, b *ListType) (Type, bool) {
-	j, ok := join(a.Elem, b.Elem, true)
+	j, ok := Join(a.Elem, b.Elem)
 	if !ok {
 		return nil, false
 	}
@@ -390,30 +369,15 @@ func joinLists(a, b *ListType) (Type, bool) {
 }
 
 func joinMaps(a, b *MapType) (Type, bool) {
-	k, ok := join(a.Key, b.Key, true)
+	k, ok := Join(a.Key, b.Key)
 	if !ok {
 		return nil, false
 	}
-	v, ok := join(a.Value, b.Value, true)
+	v, ok := Join(a.Value, b.Value)
 	if !ok {
 		return nil, false
 	}
 	return &MapType{Key: k, Value: v}, true
-}
-
-// Unrefined is t's base, Int for a sized integer by itself or as an optional's value; a list or a map keeps its components (DECISIONS 702).
-func Unrefined(t Type) Type {
-	switch x := t.Base().(type) {
-	case Basic:
-		if x.K == Int {
-			return IntType
-		}
-	case *OptionalType:
-		if x.Elem.Base().Kind() == Int {
-			return &OptionalType{Elem: IntType}
-		}
-	}
-	return t.Base()
 }
 
 // joinRef is `T ⊔ ref T = T` with a the ref.

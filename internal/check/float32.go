@@ -192,7 +192,8 @@ func (c *checker) widenArg(name string, arg syntax.Expr, at, param types.Type) {
 // numArgs are the arguments of one numeric parameter: those typing themselves, the count, the literals.
 type numArgs struct {
 	own     []int
-	n, lits int
+	n       int
+	lits    []syntax.Expr
 	floats  bool
 	first   int  // the first argument that is no integer literal or lambda, which bound the parameter before DECISIONS 572
 	foreign bool // an argument that is neither a literal, one typing itself nor a load: the arguments then bind in their order
@@ -209,7 +210,7 @@ func (c *checker) bindNumeric(env *env, bc *builtinCall, r row, m []int) ([]bool
 			ordered = true
 		case len(a.own) > 0:
 			c.joinArgs(env, bc, v, a, done)
-		case a.n > 0 && a.lits == a.n:
+		case a.n > 0 && len(a.lits) == a.n:
 			bc.b.bind(v, literalsType(v, a.floats))
 		}
 	}
@@ -230,7 +231,7 @@ func (c *checker) numArgsOf(env *env, bc *builtinCall, r row, m []int, v *tvar) 
 		lit, float := literalResults(arg.Value)
 		switch {
 		case lit:
-			a.lits++
+			a.lits = append(a.lits, arg.Value)
 			a.floats = a.floats || float
 		case c.ownTyped(env, arg.Value):
 			a.own = append(a.own, i)
@@ -345,6 +346,7 @@ func (c *checker) joinArgs(env *env, bc *builtinCall, v *tvar, a numArgs, done [
 		bc.b.poison(v)
 		return
 	}
+	j = pastWidth(j, leafIntsOf(a.lits)) // a literal argument past the width binds Int (DECISIONS 704)
 	if v.cons == consFlt && j.Base().Kind() == types.Int {
 		j = types.FloatType // an Int argument is then E3311, naming Float(n) (TYPES.md §5.3)
 	}
@@ -371,6 +373,7 @@ func (c *checker) ownTypes(env *env, bc *builtinCall, own []int, v *tvar, lead t
 		for k, i := range own {
 			if e := bc.x.Args[i].Value; isBranching(inner(e)) == branching {
 				before := c.reported
+				j = pastWidth(j, leafInts(e)) // a branching argument's literal past the width: Int (DECISIONS 704)
 				ts[k] = c.ownType(env, e, against(orLead(j, lead), poisoned))
 				clean[k] = c.reported == before
 				poisoned = poisoned || ts[k].Kind() == types.Error
@@ -414,7 +417,7 @@ func (c *checker) joinArg(j, t types.Type) types.Type {
 	case t.Kind() == types.Error:
 		return j
 	case j == nil:
-		return types.Unrefined(t)
+		return t.Base()
 	}
 	if u, ok := types.Join(c.unbroken(j), c.unbroken(t)); ok {
 		return u

@@ -198,7 +198,7 @@ func (c *checker) operands(env *env, e *syntax.BinaryExpr) (tx, ty types.Type, o
 		tx, ty = c.literalLeft(env, e)
 	default:
 		tx = c.synth(env, e.X)
-		ty = c.comparedOperand(env, e, e.Y, tx)
+		ty = c.comparedOperand(env, e, e.Y, rightOther(e, tx))
 	}
 	ok = tx.Kind() != types.Error && ty.Kind() != types.Error
 	return tx, ty, ok
@@ -438,6 +438,7 @@ func (c *checker) arithmetic(env *env, e *syntax.BinaryExpr, tx, ty types.Type) 
 	}
 	if e.Op == syntax.TokPlus {
 		if t, ok := c.listConcat(tx, ty); ok {
+			t = concatPast(e.Y, t)
 			c.joined(e.X, tx, t)
 			c.joined(e.Y, ty, t)
 			return t
@@ -477,5 +478,9 @@ func (c *checker) listConcat(a, b types.Type) (types.Type, bool) {
 	if !okA || !okB {
 		return nil, false
 	}
-	return types.Join(&types.ListType{Elem: la.Elem}, &types.ListType{Elem: lb.Elem}) // elements join as components (DECISIONS 702)
+	j, ok := types.Join(la.Elem, lb.Elem)
+	if !ok {
+		return nil, false
+	}
+	return &types.ListType{Elem: j}, true
 }

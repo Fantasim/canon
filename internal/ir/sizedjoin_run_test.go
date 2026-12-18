@@ -16,9 +16,9 @@ const (
 )
 
 // sizedJoinRun is sizedJoinProject's package.
-var sizedJoinRun = conformRun{pkg: "sj", fns: []string{"minLit", "coal", "mixed", "lists", "listsMatch", "opts"}}
+var sizedJoinRun = conformRun{pkg: "sj", fns: []string{"minLit", "coal", "lists", "listsMatch", "opts"}}
 
-// TestSizedJoinConformanceRun is DECISIONS 702 built and run: Go, C++ and TypeScript give the evaluator's results, pinned by vectors.txt.
+// TestSizedJoinConformanceRun is DECISIONS 704 built and run: Go, C++ and TypeScript give the evaluator's results, pinned by vectors.txt.
 func TestSizedJoinConformanceRun(t *testing.T) {
 	golden.Run(t, sizedJoinProject, func(t *testing.T, c golden.Case) []byte {
 		t.Helper()

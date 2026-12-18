@@ -81,8 +81,8 @@ func (c *checker) keptUnion(env *env, x *syntax.CallExpr, s *syntax.SelectorExpr
 		return types.ErrorType, true
 	}
 	b := newBinding(c.unbroken)
-	b.bindIn(tK, &types.RefType{Target: d.Coll})
-	b.bindIn(tV, c.staticView(d.Value))
+	b.bind(tK, &types.RefType{Target: d.Coll})
+	b.bind(tV, c.staticView(d.Value))
 	bc := &builtinCall{x: x, fun: s, name: methodUnion, kind: CalleeBuiltin, b: b}
 	r := rowsNamed(mapMethods, methodUnion)[0]
 	if _, fits := argMap(x, r.sig); !fits {

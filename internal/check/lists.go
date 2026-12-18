@@ -78,6 +78,7 @@ func (c *checker) joinTypes(env *env, at syntax.Node, branches []syntax.Expr, ts
 		c.report(env, diag.E3008.At(env.span(at)))
 		return types.ErrorType, false
 	}
+	j = pastWidth(j, valueInts(branches[1:])) // a later literal past the width: Int (DECISIONS 704)
 	for i, b := range branches {
 		if ts[i].Kind() != types.Error {
 			c.accept(env, b, ts[i], j)

@@ -10,11 +10,10 @@ import (
 
 // binding holds the type parameters of one built-in call as they are bound (TYPES.md §12.2).
 type binding struct {
-	vars   map[*tvar]types.Type
-	order  []*tvar
-	src    map[*tvar]syntax.Expr       // the argument or receiver that bound each parameter
-	judge  func(types.Type) types.Type // a type as a judgement reads it: a ref in error is the error type
-	inside int                         // the list, map, pair or function patterns unify is in: a width bound there stays
+	vars  map[*tvar]types.Type
+	order []*tvar
+	src   map[*tvar]syntax.Expr       // the argument or receiver that bound each parameter
+	judge func(types.Type) types.Type // a type as a judgement reads it: a ref in error is the error type
 }
 
 func newBinding(judge func(types.Type) types.Type) *binding {
@@ -60,9 +59,6 @@ func (b *binding) shown(pat types.Type) types.Type {
 // another type.
 func (b *binding) bind(v *tvar, t types.Type) bool {
 	t = dropRefinements(t)
-	if b.inside == 0 { // a sized integer by itself or as an optional's value binds Int (DECISIONS 702)
-		t = types.Unrefined(t)
-	}
 	if old, ok := b.vars[v]; ok {
 		o, n := b.judged(old), b.judged(t)
 		if j, joined := types.Join(o, n); joined && types.Identical(j, o) {
@@ -88,20 +84,6 @@ func dropRefinements(t types.Type) types.Type {
 	return t.Base()
 }
 
-// bindIn binds v to t, a component of a receiver or argument: its width stays.
-func (b *binding) bindIn(v *tvar, t types.Type) {
-	b.inside++
-	defer func() { b.inside-- }()
-	b.bind(v, t)
-}
-
-// within unifies pat with t as a component of a list, map, pair or function pattern.
-func (b *binding) within(pat, t types.Type) bool {
-	b.inside++
-	defer func() { b.inside-- }()
-	return b.unify(pat, t)
-}
-
 // unify matches a pattern against a type, binding the pattern's parameters; false when they
 // cannot match.
 func (b *binding) unify(pat, t types.Type) bool {
@@ -117,10 +99,10 @@ func (b *binding) unify(pat, t types.Type) bool {
 		return b.bind(p, t)
 	case *seqOf:
 		elem, ok := seqElem(t)
-		return ok && b.within(p.elem, elem)
+		return ok && b.unify(p.elem, elem)
 	case *types.ListType:
 		l, ok := t.Base().(*types.ListType)
-		return ok && b.within(p.Elem, l.Elem)
+		return ok && b.unify(p.Elem, l.Elem)
 	case *types.OptionalType:
 		if o, ok := t.Base().(*types.OptionalType); ok {
 			return b.unify(p.Elem, o.Elem)
@@ -128,10 +110,10 @@ func (b *binding) unify(pat, t types.Type) bool {
 		return b.unify(p.Elem, t)
 	case *types.MapType:
 		m, ok := t.Base().(*types.MapType)
-		return ok && b.within(p.Key, m.Key) && b.within(p.Value, m.Value)
+		return ok && b.unify(p.Key, m.Key) && b.unify(p.Value, m.Value)
 	case *types.PairType:
 		q, ok := t.Base().(*types.PairType)
-		return ok && b.within(p.A, q.A) && b.within(p.B, q.B)
+		return ok && b.unify(p.A, q.A) && b.unify(p.B, q.B)
 	case *types.FuncType:
 		return b.unifyFunc(p, t)
 	}
@@ -144,11 +126,11 @@ func (b *binding) unifyFunc(p *types.FuncType, t types.Type) bool {
 		return false
 	}
 	for i := range p.Params {
-		if !b.within(p.Params[i], f.Params[i]) {
+		if !b.unify(p.Params[i], f.Params[i]) {
 			return false
 		}
 	}
-	return b.within(p.Result, f.Result)
+	return b.unify(p.Result, f.Result)
 }
 
 // seqElem is the element of a list, a keyed list or a table.
