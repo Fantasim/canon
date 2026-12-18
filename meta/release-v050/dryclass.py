@@ -12,14 +12,18 @@ GO = [
  ('GO-DECODE', r'^(out\.\w+(, out\.\w+)? = .*|' + ID + r' := ' + ID + r'\{|return ' + ID + r'(\{)?|\w+(\.\w+)*, \w+(\.\w+)* = .*, true)$'),
  ('GO-LITERAL', r'^(' + ID + r'|"[^"]*"): +.*,$'),
  ('GO-TABLE', r'^(-?\d+, )*-?\d+,$'),
+ ('GO-CHUNK', r'^build\w+_\d+\(d\)$'),
+ ('GO-CODED', r'^var \w+ = \[\.\.\.\]\w+\{[\d, ]*\}$'),
  # §5 coded ids and typed ids: code tables read by index, the id type and its methods.
  ('GO-CODED', r'^((' + ID + r', )*' + ID + r',|("[^"]*", )*"[^"]*",||var \w+ = \[\.\.\.\]\w+\{|var \(|\)|const \w+ = \d+|const flags = "[01]*"|type \w+ (string|struct\{ \w+ \w+ \})|\w+ += \w+\{\d+\}|//.*|"iter"|"errors"|"slices"|"strconv"|"strings"|\*self = v|key := self\.String\(\)|func (\(\w+ \*?\w+\) )?\w+\(.*\) .*\{( return .* \})?|(if |for |return|i(, ok)? :=|v(, ok)? :=|yield\().*)$'),
 ]
 TS = [
  ('TS-ENUM-INDEX', r'^(export const \w+: \(\w+: \w+\) => \w+ \| null = /\*#__PURE__\*/ \w+\(\w+\);|\}|\};||/\*\* A .*|function \w+<K extends string, C extends .*|let \w+: Map<C, K> \| null = null;|return \(\w+\) => \{|if \(\w+ === null\) \{|\w+ = new Map\(\);|for \(const k of .*|return \w+\.get\(\w+\) \?\? null;)$'),
- ('TS-ENUM-SET', r'^(/\*\* .* as a Set, .*|const \w+ = /\*#__PURE__\*/ new WeakMap<.*|const m = \w+\.find\(\(x\) => x === s\);|if \(m === null\) \w+\(\w+, "[^"]*" \+ s\);|return m;|let set = \w+\.get\(\w+\);|if \(set === null\) \{|set = new Set<string>\(\w+\);|\w+\.set\(\w+, set\);|if \(!set\.has\(s\)\) \w+\(\w+, "[^"]*" \+ s\);|return s as T;)$'),
+ ('TS-ENUM-SET', r'^(/\*\* .* as a Set, .*|const \w+ = /\*#__PURE__\*/ new WeakMap<.*|const m = \w+\.find\(\(x\) => x === s\);|if \(m === (null|undefined)\) \w+\(\w+, "[^"]*" \+ s\);|return m;|let set = \w+\.get\(\w+\);|if \(set === (null|undefined)\) \{|set = new Set<string>\(\w+\);|\w+\.set\(\w+, set\);|if \(!set\.has\(s\)\) \w+\(\w+, "[^"]*" \+ s\);|return s as T;)$'),
 ]
 RULES = {'go': GO, 'ts': TS}
+# The files of the three tables that became coded (§5 "Sovereign impact"): what the other rules leave there is theirs.
+CODED_FILES = ('progression.gen.go', 'commonmigrate.gen.go', 'namefx.gen.go')
 def main():
     per = collections.defaultdict(lambda: ([], []))
     for f, s, l in hunks(sys.argv[1]):
@@ -33,6 +37,7 @@ def main():
         co, cn = collections.Counter(map(norm, old)), collections.Counter(map(norm, new))
         both = co & cn; cls['MOVED'] += 2 * sum(both.values())
         for l, n in list((co - both).items()) + list((cn - both).items()):
+            if k == 'go' and f.rsplit('/', 1)[-1] in CODED_FILES: cls['GO-CODED-TABLE (cardTitles, streams, styles: §5)'] += n; continue
             for name, pat in RULES.get(k, []):
                 if re.match(pat, l): cls[name] += n; break
             else: unk[k + ' ' + shape(l)] += n; unkfiles[k + ' ' + shape(l)].add(f.rsplit('/', 1)[-1])
