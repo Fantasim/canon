@@ -752,5 +752,5 @@ var constructed = []*Builder{
 	W8024.AtMany(sampleSpan, sampleInt, sampleName, sampleText),
 	W8030.At(sampleSpan, samplePath, sampleName),
 	W8031.At(sampleSpan, sampleName),
-	W8032.At(sampleSpan, samplePath, sampleInt),
+	W8032.At(sampleSpan, sampleInt),
 }

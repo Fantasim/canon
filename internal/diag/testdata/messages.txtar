@@ -54,7 +54,7 @@ E1017 name: invalid tier name "resource.vocab.items": a tier name is an identifi
 E1017 duplicate: tiers: resource.vocab.items is listed twice (first at @resource/Server/System/farm_config.json:1)
 E1018 unplaced: tiers: no tier places package resource.vocab.items; list it, or a package path above it, in a tier
 E1018 unused: tiers: resource.vocab.items places no package; remove it or correct it
-E1019 target: out_templates: "resource.vocab.items" is not an emit target: expected go, cpp, ts, json, bin, bash, env, view or text
+E1019 target: out_templates: "resource.vocab.items" is not an emit target: expected go, cpp, ts, json, bin, view or text
 E1019 targetQuoted: out_templates: the target "resource.vocab.items" is written as a string: write it as a word, resource.vocab.items
 E1019 placeholder: out_templates: a b in the resource.vocab.items template of root resource.vocab.items is not a placeholder: a template may use only {dir} and {dotted}
 E1019 rooted: out_templates: the resource.vocab.items template of root resource.vocab.items starts with @: write it relative to the root, without @resource.vocab.items/
@@ -468,7 +468,7 @@ E8002 view: package resource.vocab.items has two emits for target view: a packag
 E8002 root: @resource/Server/Item/propItem.json and @resource/Server/Item/propItem.json, copies of two emits resource.vocab.items of this package, share the root resource.vocab.items: each copy needs a root of its own, so an importing copy knows which one it uses
 E8002 options: package resource.vocab.items has two emits for target resource.vocab.items with the same options: write one emit whose out lists both places
 E8002 namespace: package resource.vocab.items has two emits cpp in namespace 0.9: a program linking both would hold two definitions of one C++ class; give one emit another namespace
-E8003 target: unknown emit target resource.vocab.items: expected go, cpp, ts, json, bin, bash, env, view or text
+E8003 target: unknown emit target resource.vocab.items: expected go, cpp, ts, json, bin, view or text
 E8003 option: unknown option resource.vocab.items for emit resource.vocab.items
 E8004 noEmit: resource.vocab.items of package resource.vocab.items is used by this resource.vocab.items emit, but resource.vocab.items has no resource.vocab.items emit
 E8004 noCopy: resource.vocab.items of package resource.vocab.items is used by this resource.vocab.items copy under root resource.vocab.items, but resource.vocab.items has several resource.vocab.items copies and none under resource.vocab.items
@@ -520,11 +520,11 @@ E8009 definesEmpty: emit cpp in defines mode writes nothing: no public constant,
 E8009 optionTwice: option resource.vocab.items of emit resource.vocab.items is given twice: keep one
 E8009 binFile: invalid out "0.9" for emit bin: out is the directory each value is written to as <value>.cbin; remove the file name
 E8009 openTable: open of emit resource.vocab.items: the ids of table resource.vocab.items carry no code, and types mode already holds them as strings that accept any key: remove resource.vocab.items from open
-E8009 shOut: invalid out "0.9" for emit bash: it must name a file ending in .sh
-E8009 envOut: invalid out "0.9" for emit env: its file name must be .env, .env.<word> or end in .env
+E8009 shOut: invalid out "0.9" for emit bash: its file name must end in .sh, have at least one character before it and not start with .
+E8009 envOut: invalid out "0.9" for emit env: its file name must be .env, .env.<word> with <word> of A-Z a-z 0-9 _ -, or end in .env with at least one character before it and not start with .
 E8009 prefix: invalid prefix "0.9" for emit resource.vocab.items: write "" or upper-case letters, digits and _, starting with a letter
 E8009 shellValues: values of emit resource.vocab.items: resource.vocab.items is not a public let or const of this package
-E8009 shellEmpty: emit resource.vocab.items writes nothing: this package has no public const or let to write; remove the emit
+E8009 shellEmpty: emit resource.vocab.items writes nothing: this package has no public const or let, or every field of each it selects is an input; remove the emit
 E8010 -: ordered enum resource.vocab.items has codes that do not increase in declaration order
 E8011 override: 0.9 is not a valid resource.vocab.items identifier for @resource.vocab.items(name:)
 E8011 written: 0.9 is a name the generated resource.vocab.items code writes bare: choose another @resource.vocab.items(name:)
@@ -532,7 +532,7 @@ E8011 unexported: 0.9 is not exported: an @go(name:) override starts with an upp
 E8011 derived: 0.9, the resource.vocab.items name derived for resource.vocab.items, is not a valid identifier
 E8011 reserved: 0.9, the C++ name derived for resource.vocab.items, is a keyword or a reserved name
 E8011 macro: 0.9, the C++ name derived for resource.vocab.items, is a macro of the C++ standard library
-E8011 shellName: 0.9, the resource.vocab.items name derived for resource.vocab.items, is not a shell name; give the emit a prefix, or rename the declaration
+E8011 shellName: "0.9", the resource.vocab.items name derived for resource.vocab.items, is not a shell name; give the emit a prefix, or rename the declaration
 E8011 shellReserved: 0.9, the resource.vocab.items name derived for resource.vocab.items, is reserved; give the emit a prefix, or leave the declaration out of values
 E8012 type: resource.vocab.items cannot be emitted: Int has no representation in generated code
 E8012 define: resource.vocab.items cannot be emitted: a load.defines table or record has no representation in generated code
@@ -660,11 +660,11 @@ E8155 fileSize: the binary file of resource.vocab.items would pass -42 bytes, th
 E8155 count: resource.vocab.items holds -42 elements at resource.vocab.items, past the binary limit of -42; split the collection
 E8155 depth: resource.vocab.items nests deeper than -42 levels at resource.vocab.items; flatten its type
 E8155 schema: the schema identifier of resource.vocab.items is -42 bytes, past the binary limit of -42; shorten its package path, type or value name
-E8156 nul: emit resource.vocab.items: resource.vocab.items holds U+0000, which no shell or env file can hold; leave it out of values
-E8156 emptyKey: emit bash: a key of resource.vocab.items is the empty string, which bash refuses as an array subscript; give it another key, or leave it out of values
-E8156 envChar: emit env: resource.vocab.items holds U+001F, which env readers read differently; write it with emit bash, or leave it out of values
-E8156 envEnd: emit env: resource.vocab.items starts or ends with white space or U+FEFF, which env readers drop; write it with emit bash, or leave it out of values
-E8156 envLine: emit env: the line of resource.vocab.items is -42 bytes, past the -42 every env reader accepts; write it with emit bash, or leave it out of values
+E8156 nul: emit resource.vocab.items: resource.vocab.items holds U+0000, which no shell or env file can hold; leave its declaration out of values
+E8156 emptyKey: emit bash: a key of resource.vocab.items is the empty string, which bash refuses as an array subscript; give it another key, or leave its declaration out of values
+E8156 envChar: emit env: resource.vocab.items holds U+001F, which emit env never writes, so that every env reader reads the value alike; write it with emit bash, or leave its declaration out of values
+E8156 envEnd: emit env: resource.vocab.items starts or ends with white space or U+FEFF, which some env readers trim; write it with emit bash, or leave its declaration out of values
+E8156 envLine: emit env: the line of resource.vocab.items is -42 bytes, past the limit of -42 bytes; write it with emit bash, or leave its declaration out of values
 E8201 -: @reload on resource.vocab.items: resource.vocab.items maps onto legacy struct resource.vocab.items in resource.vocab.items mode, whose pointers legacy code keeps
 E8202 -: @reload on resource.vocab.items: the resource.vocab.items emit is in resource.vocab.items mode, which has no file to reload
 E8301 -: embedded data of resource.vocab.items failed to decode: 0.9
@@ -754,4 +754,4 @@ W8024 one: 1 output skipped: root @resource.vocab.items ("0.9") is optional and 
 W8024 many: -42 outputs skipped: root @resource.vocab.items ("0.9") is optional and not present on this machine; clone it or point to it in project.local.canon to write them
 W8030 -: @resource/Server/Item/propItem.json carries the generated marker of resource.vocab.items, but no emit of this build writes it: delete it
 W8031 -: a number or text made from an entry position is written to resource.vocab.items; positions change when entry files move: write the entry's key or a @stable field, or wrap the position in positional(…) to write it on purpose
-W8032 -: @resource/Server/Item/propItem.json writes -42 array elements, each costing about 3 µs and 150 bytes every time the file is sourced; emit bin is the form for large data
+W8032 -: emit bash writes -42 array elements, each costing about 3 µs and 150 bytes every time the file is sourced; emit bin is the form for large data

@@ -545,10 +545,10 @@ var kindWords = [...]string{
 	"make it a field of a record let",
 	"not before v0.2: emit the package in baked mode meanwhile",
 	"read self through paths of fields (self.a.b)",
-	"hold the case's fields in a record, or leave it out of values",
-	"write it with emit bash, join it into a String let, or leave it out of values",
-	"add a let that projects it into one level, or leave it out of values",
-	"hold it as a record with an enum field and optional fields, or leave it out of values",
+	"hold the case's fields in a record, or leave the declaration out of values",
+	"write it with emit bash, join it into a String let, or leave the declaration out of values",
+	"add a let that projects it into one level, or leave the declaration out of values",
+	"hold it as a record with an enum field and optional fields, or leave the declaration out of values",
 	"hold it in a keyed list",
 	"add the value to the emit's `values`, or remove `values` to emit every value",
 	"move the method onto each case",
@@ -717,7 +717,7 @@ var Registry = []Def{
 	{
 		Code: "E1019", Severity: Error, Package: "project",
 		Variants: []Variant{
-			{Name: "target", Args: []Arg{{Name: "name", Type: ArgTypeName}}, Template: "out_templates: \"{name}\" is not an emit target: expected go, cpp, ts, json, bin, bash, env, view or text"},
+			{Name: "target", Args: []Arg{{Name: "name", Type: ArgTypeName}}, Template: "out_templates: \"{name}\" is not an emit target: expected go, cpp, ts, json, bin, view or text"},
 			{Name: "targetQuoted", Args: []Arg{{Name: "name", Type: ArgTypeName}}, Template: "out_templates: the target \"{name}\" is written as a string: write it as a word, {name}"},
 			{Name: "placeholder", Args: []Arg{{Name: "text", Type: ArgTypeExpr}, {Name: "target", Type: ArgTypeName}, {Name: "root", Type: ArgTypeName}}, Template: "out_templates: {text} in the {target} template of root {root} is not a placeholder: a template may use only {{dir}} and {{dotted}}"},
 			{Name: "rooted", Args: []Arg{{Name: "target", Type: ArgTypeName}, {Name: "root", Type: ArgTypeName}}, Template: "out_templates: the {target} template of root {root} starts with @: write it relative to the root, without @{root}/"},
@@ -2354,7 +2354,7 @@ var Registry = []Def{
 	{
 		Code: "E8003", Severity: Error, Package: "check",
 		Variants: []Variant{
-			{Name: "target", Args: []Arg{{Name: "target", Type: ArgTypeName}}, Template: "unknown emit target {target}: expected go, cpp, ts, json, bin, bash, env, view or text"},
+			{Name: "target", Args: []Arg{{Name: "target", Type: ArgTypeName}}, Template: "unknown emit target {target}: expected go, cpp, ts, json, bin, view or text"},
 			{Name: "option", Args: []Arg{{Name: "option", Type: ArgTypeName}, {Name: "target", Type: ArgTypeName}}, Template: "unknown option {option} for emit {target}"},
 		},
 	},
@@ -2431,11 +2431,11 @@ var Registry = []Def{
 			{Name: "optionTwice", Args: []Arg{{Name: "option", Type: ArgTypeName}, {Name: "target", Type: ArgTypeName}}, Template: "option {option} of emit {target} is given twice: keep one"},
 			{Name: "binFile", Args: []Arg{{Name: "value", Type: ArgTypeText}}, Template: "invalid out \"{value}\" for emit bin: out is the directory each value is written to as <value>.cbin; remove the file name"},
 			{Name: "openTable", Args: []Arg{{Name: "target", Type: ArgTypeName}, {Name: "name", Type: ArgTypeName}}, Template: "open of emit {target}: the ids of table {name} carry no code, and types mode already holds them as strings that accept any key: remove {name} from open"},
-			{Name: "shOut", Args: []Arg{{Name: "value", Type: ArgTypeText}}, Template: "invalid out \"{value}\" for emit bash: it must name a file ending in .sh"},
-			{Name: "envOut", Args: []Arg{{Name: "value", Type: ArgTypeText}}, Template: "invalid out \"{value}\" for emit env: its file name must be .env, .env.<word> or end in .env"},
+			{Name: "shOut", Args: []Arg{{Name: "value", Type: ArgTypeText}}, Template: "invalid out \"{value}\" for emit bash: its file name must end in .sh, have at least one character before it and not start with ."},
+			{Name: "envOut", Args: []Arg{{Name: "value", Type: ArgTypeText}}, Template: "invalid out \"{value}\" for emit env: its file name must be .env, .env.<word> with <word> of A-Z a-z 0-9 _ -, or end in .env with at least one character before it and not start with ."},
 			{Name: "prefix", Args: []Arg{{Name: "value", Type: ArgTypeText}, {Name: "target", Type: ArgTypeName}}, Template: "invalid prefix \"{value}\" for emit {target}: write \"\" or upper-case letters, digits and _, starting with a letter"},
 			{Name: "shellValues", Args: []Arg{{Name: "name", Type: ArgTypeName}, {Name: "target", Type: ArgTypeName}}, Template: "values of emit {target}: {name} is not a public let or const of this package"},
-			{Name: "shellEmpty", Args: []Arg{{Name: "target", Type: ArgTypeName}}, Template: "emit {target} writes nothing: this package has no public const or let to write; remove the emit"},
+			{Name: "shellEmpty", Args: []Arg{{Name: "target", Type: ArgTypeName}}, Template: "emit {target} writes nothing: this package has no public const or let, or every field of each it selects is an input; remove the emit"},
 		},
 	},
 	{
@@ -2453,7 +2453,7 @@ var Registry = []Def{
 			{Name: "derived", Args: []Arg{{Name: "name", Type: ArgTypeText}, {Name: "origin", Type: ArgTypeName}, {Name: "target", Type: ArgTypeName}}, Template: "{name}, the {target} name derived for {origin}, is not a valid identifier"},
 			{Name: "reserved", Args: []Arg{{Name: "name", Type: ArgTypeText}, {Name: "origin", Type: ArgTypeName}}, Template: "{name}, the C++ name derived for {origin}, is a keyword or a reserved name"},
 			{Name: "macro", Args: []Arg{{Name: "name", Type: ArgTypeText}, {Name: "origin", Type: ArgTypeName}}, Template: "{name}, the C++ name derived for {origin}, is a macro of the C++ standard library"},
-			{Name: "shellName", Args: []Arg{{Name: "name", Type: ArgTypeText}, {Name: "origin", Type: ArgTypeName}, {Name: "target", Type: ArgTypeName}}, Template: "{name}, the {target} name derived for {origin}, is not a shell name; give the emit a prefix, or rename the declaration"},
+			{Name: "shellName", Args: []Arg{{Name: "name", Type: ArgTypeText}, {Name: "origin", Type: ArgTypeName}, {Name: "target", Type: ArgTypeName}}, Template: "\"{name}\", the {target} name derived for {origin}, is not a shell name; give the emit a prefix, or rename the declaration"},
 			{Name: "shellReserved", Args: []Arg{{Name: "name", Type: ArgTypeText}, {Name: "origin", Type: ArgTypeName}, {Name: "target", Type: ArgTypeName}}, Template: "{name}, the {target} name derived for {origin}, is reserved; give the emit a prefix, or leave the declaration out of values"},
 		},
 	},
@@ -2731,11 +2731,11 @@ var Registry = []Def{
 	{
 		Code: "E8156", Severity: Error, Package: "ir",
 		Variants: []Variant{
-			{Name: "nul", Args: []Arg{{Name: "target", Type: ArgTypeName}, {Name: "path", Type: ArgTypeName}}, Template: "emit {target}: {path} holds U+0000, which no shell or env file can hold; leave it out of values"},
-			{Name: "emptyKey", Args: []Arg{{Name: "path", Type: ArgTypeName}}, Template: "emit bash: a key of {path} is the empty string, which bash refuses as an array subscript; give it another key, or leave it out of values"},
-			{Name: "envChar", Args: []Arg{{Name: "path", Type: ArgTypeName}, {Name: "char", Type: ArgTypeRune}}, Template: "emit env: {path} holds {char}, which env readers read differently; write it with emit bash, or leave it out of values"},
-			{Name: "envEnd", Args: []Arg{{Name: "path", Type: ArgTypeName}}, Template: "emit env: {path} starts or ends with white space or U+FEFF, which env readers drop; write it with emit bash, or leave it out of values"},
-			{Name: "envLine", Args: []Arg{{Name: "path", Type: ArgTypeName}, {Name: "n", Type: ArgTypeInt}, {Name: "limit", Type: ArgTypeInt}}, Template: "emit env: the line of {path} is {n} bytes, past the {limit} every env reader accepts; write it with emit bash, or leave it out of values"},
+			{Name: "nul", Args: []Arg{{Name: "target", Type: ArgTypeName}, {Name: "path", Type: ArgTypeName}}, Template: "emit {target}: {path} holds U+0000, which no shell or env file can hold; leave its declaration out of values"},
+			{Name: "emptyKey", Args: []Arg{{Name: "path", Type: ArgTypeName}}, Template: "emit bash: a key of {path} is the empty string, which bash refuses as an array subscript; give it another key, or leave its declaration out of values"},
+			{Name: "envChar", Args: []Arg{{Name: "path", Type: ArgTypeName}, {Name: "char", Type: ArgTypeRune}}, Template: "emit env: {path} holds {char}, which emit env never writes, so that every env reader reads the value alike; write it with emit bash, or leave its declaration out of values"},
+			{Name: "envEnd", Args: []Arg{{Name: "path", Type: ArgTypeName}}, Template: "emit env: {path} starts or ends with white space or U+FEFF, which some env readers trim; write it with emit bash, or leave its declaration out of values"},
+			{Name: "envLine", Args: []Arg{{Name: "path", Type: ArgTypeName}, {Name: "n", Type: ArgTypeInt}, {Name: "limit", Type: ArgTypeInt}}, Template: "emit env: the line of {path} is {n} bytes, past the limit of {limit} bytes; write it with emit bash, or leave its declaration out of values"},
 		},
 	},
 	{
@@ -3070,7 +3070,7 @@ var Registry = []Def{
 	{
 		Code: "W8032", Severity: Warning, Package: "ir",
 		Variants: []Variant{
-			{Args: []Arg{{Name: "file", Type: ArgTypePath}, {Name: "n", Type: ArgTypeInt}}, Template: "{file} writes {n} array elements, each costing about 3 µs and 150 bytes every time the file is sourced; emit bin is the form for large data"},
+			{Args: []Arg{{Name: "n", Type: ArgTypeInt}}, Template: "emit bash writes {n} array elements, each costing about 3 µs and 150 bytes every time the file is sourced; emit bin is the form for large data"},
 		},
 	},
 }
@@ -3484,7 +3484,7 @@ type codeE1019 struct{}
 // Def is the registry entry of E1019.
 func (codeE1019) Def() *Def { return &Registry[17] }
 
-// AtTarget reports: out_templates: "{name}" is not an emit target: expected go, cpp, ts, json, bin, bash, env, view or text
+// AtTarget reports: out_templates: "{name}" is not an emit target: expected go, cpp, ts, json, bin, view or text
 func (codeE1019) AtTarget(span source.Span, name string) *Builder {
 	return newBuilder(&Registry[17], 0, span, name)
 }
@@ -7504,7 +7504,7 @@ type codeE8003 struct{}
 // Def is the registry entry of E8003.
 func (codeE8003) Def() *Def { return &Registry[262] }
 
-// AtTarget reports: unknown emit target {target}: expected go, cpp, ts, json, bin, bash, env, view or text
+// AtTarget reports: unknown emit target {target}: expected go, cpp, ts, json, bin, view or text
 func (codeE8003) AtTarget(span source.Span, target string) *Builder {
 	return newBuilder(&Registry[262], 0, span, target)
 }
@@ -7547,7 +7547,7 @@ func (codeE8004) AtCopyOptions(span source.Span, pkg string, imp string, root st
 	return newBuilder(&Registry[263], 4, span, pkg, imp, root, other)
 }
 
-// E8005: two generated names collide in one scope (two packages a Go emit reaches included), or a C++ name equals a #define of a package it does not read (CODEGEN.md §3.5).
+// E8005: two generated names collide in one scope (two packages a Go emit reaches included), or a C++ name equals a #define of a package it does not read (CODEGEN.md §3.5, SHELL.md §5).
 var E8005 codeE8005
 
 type codeE8005 struct{}
@@ -7646,7 +7646,7 @@ func (codeE8008) At(span source.Span, dir string, a string, b string) *Builder {
 	return newBuilder(&Registry[266], 0, span, dir, a, b)
 }
 
-// E8009: invalid emit option value (mode, package, namespace, out, values, prefix, an empty `values`), option of the wrong kind, an option given twice, or an invalid `out` path (a character outside the portable set, DECISIONS 424) or `out` list (empty, two entries sharing an owning root, different last elements without `package`, JSON files mixed with directories, a `text` copy under a consumer root), or an invalid `open` (DECISIONS 339, 343, 362, 619: a name that is no public enum or coded table's `let`, or a table whose ids carry no code), an `out` root name with no template for the target, or a quoted root name (DECISIONS 439); `namespace` or `values` on a `defines`-mode cpp emit, or one with no `@cpp(defines:)` to write; a `bin` `out` entry naming a file (CODEGEN.md §2.1, §2.8, SHELL.md §2).
+// E8009: invalid emit option value (mode, package, namespace, out, values, prefix, an empty `values`; a bash or env `out` file name SH-02 refuses; a bash or env `values` name that is no public let or const; a bash or env emit that writes nothing), option of the wrong kind, an option given twice, or an invalid `out` path (a character outside the portable set, DECISIONS 424) or `out` list (empty, two entries sharing an owning root, different last elements without `package`, JSON files mixed with directories, a `text` copy under a consumer root), or an invalid `open` (DECISIONS 339, 343, 362, 619: a name that is no public enum or coded table's `let`, or a table whose ids carry no code), an `out` root name with no template for the target, or a quoted root name (DECISIONS 439); `namespace` or `values` on a `defines`-mode cpp emit, or one with no `@cpp(defines:)` to write; a `bin` `out` entry naming a file (CODEGEN.md §2.1, §2.8, SHELL.md §2).
 var E8009 codeE8009
 
 type codeE8009 struct{}
@@ -7804,12 +7804,12 @@ func (codeE8009) AtOpenTable(span source.Span, target string, name string) *Buil
 	return newBuilder(&Registry[267], 29, span, target, name)
 }
 
-// AtShOut reports: invalid out "{value}" for emit bash: it must name a file ending in .sh
+// AtShOut reports: invalid out "{value}" for emit bash: its file name must end in .sh, have at least one character before it and not start with .
 func (codeE8009) AtShOut(span source.Span, value string) *Builder {
 	return newBuilder(&Registry[267], 30, span, value)
 }
 
-// AtEnvOut reports: invalid out "{value}" for emit env: its file name must be .env, .env.<word> or end in .env
+// AtEnvOut reports: invalid out "{value}" for emit env: its file name must be .env, .env.<word> with <word> of A-Z a-z 0-9 _ -, or end in .env with at least one character before it and not start with .
 func (codeE8009) AtEnvOut(span source.Span, value string) *Builder {
 	return newBuilder(&Registry[267], 31, span, value)
 }
@@ -7824,7 +7824,7 @@ func (codeE8009) AtShellValues(span source.Span, name string, target string) *Bu
 	return newBuilder(&Registry[267], 33, span, name, target)
 }
 
-// AtShellEmpty reports: emit {target} writes nothing: this package has no public const or let to write; remove the emit
+// AtShellEmpty reports: emit {target} writes nothing: this package has no public const or let, or every field of each it selects is an input; remove the emit
 func (codeE8009) AtShellEmpty(span source.Span, target string) *Builder {
 	return newBuilder(&Registry[267], 34, span, target)
 }
@@ -7842,7 +7842,7 @@ func (codeE8010) At(span source.Span, enum string) *Builder {
 	return newBuilder(&Registry[268], 0, span, enum)
 }
 
-// E8011: an override or a derived name that is not a usable identifier in the target (CODEGEN.md §3.5).
+// E8011: an override or a derived name that is not a usable identifier in the target (CODEGEN.md §3.5, SHELL.md §5).
 var E8011 codeE8011
 
 type codeE8011 struct{}
@@ -7880,7 +7880,7 @@ func (codeE8011) AtMacro(span source.Span, name string, origin string) *Builder 
 	return newBuilder(&Registry[269], 5, span, name, origin)
 }
 
-// AtShellName reports: {name}, the {target} name derived for {origin}, is not a shell name; give the emit a prefix, or rename the declaration
+// AtShellName reports: "{name}", the {target} name derived for {origin}, is not a shell name; give the emit a prefix, or rename the declaration
 func (codeE8011) AtShellName(span source.Span, name string, origin string, target string) *Builder {
 	return newBuilder(&Registry[269], 6, span, name, origin, target)
 }
@@ -7985,7 +7985,7 @@ func (codeE8017) At(span source.Span, branch string, alias string, typ TypeArg) 
 	return newBuilder(&Registry[274], 0, span, branch, alias, typ)
 }
 
-// E8019: an emit whose generator cannot produce a construct valid Canon allows, or a mode not built yet (DECISIONS 320); the message names the way out (DECISIONS 305) (EVALUATION.md §1).
+// E8019: an emit whose generator cannot produce a construct valid Canon allows, or a mode not built yet (DECISIONS 320); the message names the way out (DECISIONS 305) (EVALUATION.md §1, SHELL.md §4).
 var E8019 codeE8019
 
 type codeE8019 struct{}
@@ -8317,7 +8317,7 @@ func (codeE8150) At(span source.Span, out string, n int64) *Builder {
 	return newBuilder(&Registry[293], 0, span, out, n)
 }
 
-// E8151: a value with no wire form (`Range`, function, `Pair`, variant kind) emitted to JSON or binary, or to a bash or env file (SHELL.md SH-13), or written by a `@text` fn (DECISIONS 308); or a list of a zero-size record emitted to binary (WIRE.md §5.9, BINARY.md §4.13).
+// E8151: a value with no wire form (`Range`, function, `Pair`, variant kind) emitted to JSON or binary, or to a bash or env file (SHELL.md SH-13), or written by a `@text` fn (DECISIONS 308); or a list of a zero-size record emitted to binary (WIRE.md §5.9, BINARY.md §4.13, SHELL.md §4).
 var E8151 codeE8151
 
 type codeE8151 struct{}
@@ -9101,27 +9101,27 @@ type codeE8156 struct{}
 // Def is the registry entry of E8156.
 func (codeE8156) Def() *Def { return &Registry[299] }
 
-// AtNul reports: emit {target}: {path} holds U+0000, which no shell or env file can hold; leave it out of values
+// AtNul reports: emit {target}: {path} holds U+0000, which no shell or env file can hold; leave its declaration out of values
 func (codeE8156) AtNul(span source.Span, target string, path string) *Builder {
 	return newBuilder(&Registry[299], 0, span, target, path)
 }
 
-// AtEmptyKey reports: emit bash: a key of {path} is the empty string, which bash refuses as an array subscript; give it another key, or leave it out of values
+// AtEmptyKey reports: emit bash: a key of {path} is the empty string, which bash refuses as an array subscript; give it another key, or leave its declaration out of values
 func (codeE8156) AtEmptyKey(span source.Span, path string) *Builder {
 	return newBuilder(&Registry[299], 1, span, path)
 }
 
-// AtEnvChar reports: emit env: {path} holds {char}, which env readers read differently; write it with emit bash, or leave it out of values
+// AtEnvChar reports: emit env: {path} holds {char}, which emit env never writes, so that every env reader reads the value alike; write it with emit bash, or leave its declaration out of values
 func (codeE8156) AtEnvChar(span source.Span, path string, char rune) *Builder {
 	return newBuilder(&Registry[299], 2, span, path, char)
 }
 
-// AtEnvEnd reports: emit env: {path} starts or ends with white space or U+FEFF, which env readers drop; write it with emit bash, or leave it out of values
+// AtEnvEnd reports: emit env: {path} starts or ends with white space or U+FEFF, which some env readers trim; write it with emit bash, or leave its declaration out of values
 func (codeE8156) AtEnvEnd(span source.Span, path string) *Builder {
 	return newBuilder(&Registry[299], 3, span, path)
 }
 
-// AtEnvLine reports: emit env: the line of {path} is {n} bytes, past the {limit} every env reader accepts; write it with emit bash, or leave it out of values
+// AtEnvLine reports: emit env: the line of {path} is {n} bytes, past the limit of {limit} bytes; write it with emit bash, or leave its declaration out of values
 func (codeE8156) AtEnvLine(span source.Span, path string, n int64, limit int64) *Builder {
 	return newBuilder(&Registry[299], 4, span, path, n, limit)
 }
@@ -9943,7 +9943,7 @@ type codeW8032 struct{}
 // Def is the registry entry of W8032.
 func (codeW8032) Def() *Def { return &Registry[348] }
 
-// At reports: {file} writes {n} array elements, each costing about 3 µs and 150 bytes every time the file is sourced; emit bin is the form for large data
-func (codeW8032) At(span source.Span, file string, n int64) *Builder {
-	return newBuilder(&Registry[348], 0, span, file, n)
+// At reports: emit bash writes {n} array elements, each costing about 3 µs and 150 bytes every time the file is sourced; emit bin is the form for large data
+func (codeW8032) At(span source.Span, n int64) *Builder {
+	return newBuilder(&Registry[348], 0, span, n)
 }
