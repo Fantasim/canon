@@ -29,8 +29,8 @@ func envVerdict(name, s string) shellVerdict {
 	return shellVerdict{}
 }
 
-// envRefusedRune reports a character rule B refuses anywhere: a C0 control, DEL or a C1 control (unicode.IsControl's exact set), or one of envRefused.
-func envRefusedRune(r rune) bool { return unicode.IsControl(r) || strings.ContainsRune(envRefused, r) }
+// envRefusedRune reports a character rule B refuses anywhere: a C0 control, DEL or a C1 control (unicode.IsControl's exact set), or one of envRefusedAnywhere.
+func envRefusedRune(r rune) bool { return unicode.IsControl(r) || envRefusedAnywhere[r] }
 
 // envEnds reports a string that starts or ends with a character of Unicode's White_Space property or U+FEFF.
 func envEnds(s string) bool {
@@ -39,7 +39,7 @@ func envEnds(s string) bool {
 	return s != "" && (envEndRune(first) || envEndRune(last))
 }
 
-func envEndRune(r rune) bool { return unicode.Is(unicode.White_Space, r) || r == byteOrderMark }
+func envEndRune(r rune) bool { return unicode.Is(unicode.White_Space, r) || envRefusedAtEnd[r] }
 
 // bashVerdict is a bash file's judgement of a string (SH-19, SH-25): a shell variable cannot hold U+0000; a key is also refused empty, which bash refuses as a subscript.
 func bashVerdict(s string, key bool) shellVerdict {

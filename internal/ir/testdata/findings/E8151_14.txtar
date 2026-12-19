@@ -14,6 +14,6 @@ let rule: Rule = { span: 0..3 }
 emit env { out: "out/a.env" }
 -- findings.txt --
 error[E8151]  a/a.canon:10:5
-  value rule of type a.Rule has no form in an emit env file; leave it out of values
+  value rule.span of type Range has no form in an emit env file; leave it out of values
 
 1 error, 0 warnings in 1 package (…)

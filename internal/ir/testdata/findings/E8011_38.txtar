@@ -1,0 +1,19 @@
+DECISIONS 707: a @json(path:) field's shell name is its Canon name under the record's @json(case:), so under kebab a word boundary gives a name no shell reads: E8011 derived.
+-- a/a.canon --
+package a
+
+/// A rule.
+record Rule @json(case: kebab) {
+  /// The requirement.
+  reqMp: Int = 0 @json(path: "legacy.reqMp")
+}
+
+/// The rule.
+let rule: Rule = {}
+
+emit env { out: "out/a.env" }
+-- findings.txt --
+error[E8011]  a/a.canon:10:5
+  RULE_REQ-MP, the env name derived for rule.reqMp, is not a valid identifier
+
+1 error, 0 warnings in 1 package (…)

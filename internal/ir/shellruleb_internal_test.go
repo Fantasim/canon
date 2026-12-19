@@ -135,10 +135,10 @@ func FuzzEnvQuote(f *testing.F) {
 		f.Add(row.value)
 	}
 	f.Fuzz(func(t *testing.T, s string) {
-		if !utf8.ValidString(s) {
-			return // every Canon String is UTF-8: its source, JSON and CSV are read strictly (WIRE.md §3.1)
-		}
 		got := envVerdict(envProbeName, s)
+		if !utf8.ValidString(s) {
+			return // judged, not read: every Canon String is UTF-8, its source, JSON and CSV read strictly (WIRE.md §3.1)
+		}
 		if got.why != shellOK {
 			checkRefusal(t, s, got)
 			return

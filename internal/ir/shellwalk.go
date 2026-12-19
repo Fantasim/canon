@@ -7,11 +7,18 @@ import (
 	"github.com/fantasim/canonlang/internal/types"
 )
 
-// shellAt is where a shell form is walked: the name and Canon origin so far, the field positions to the collection (outer) and from its element (inner), and the collection whose element this is, nil outside one.
+// shellAt is where a shell form is walked: the name and Canon origin so far, the field positions to the collection (outer) and from its element (inner), the steps through the checked type that reach it, and the collection whose element this is, nil outside one.
 type shellAt struct {
 	name, origin string
 	outer, inner []int
+	steps        []shellStep
 	elem         *shellElem
+}
+
+// shellStep is one step from a type to a part of it: a record's field by position, or a collection's element.
+type shellStep struct {
+	field int
+	elem  bool
 }
 
 // shellElem is how a collection's element leaves are written: in indexed or associative arrays, keyed how.
@@ -32,7 +39,7 @@ type shellWalker struct {
 func (w *shellWalker) walk(t TypeRef, at shellAt) {
 	switch {
 	case noShellKinds[t.Kind] || t.Kind == types.Table && t.Elem != nil && t.Elem.Kind == types.Define:
-		w.refuse(shellNoForm)
+		w.refuse(&shellPart{noForm: true, origin: at.origin, steps: at.steps})
 	case t.Kind == types.Optional:
 		w.walk(*t.Elem, at)
 	case t.Kind == types.Variant:
@@ -43,16 +50,34 @@ func (w *shellWalker) walk(t TypeRef, at shellAt) {
 		w.record(t, at)
 	case shellCollections[t.Kind]:
 		w.collection(t, at)
+	case t.Kind == types.TypeApp:
+		w.dependent(t, at)
 	default:
 		w.leaf(at, ShellScalar, ShellKeyNone)
 	}
 }
 
-// refuse notes part, once per declaration.
+// refuse notes part once per declaration: each kind pair once, the first part with no wire form, each dependent type once.
 func (w *shellWalker) refuse(part *shellPart) {
-	if !slices.Contains(w.parts, part) {
+	if !slices.ContainsFunc(w.parts, part.same) {
 		w.parts = append(w.parts, part)
 	}
+}
+
+// same reports q the same refusal as p, wherever met.
+func (p *shellPart) same(q *shellPart) bool {
+	return p.what == q.what && p.way == q.way && p.noForm == q.noForm && p.dep == q.dep
+}
+
+// dependent is a dependent value's form, its selected branch's (SH-09): a scalar, unless a branch is not a scalar, String, enum or ref (E8017).
+func (w *shellWalker) dependent(t TypeRef, at shellAt) {
+	if d, ok := t.Named.(*Dependent); ok {
+		if i := slices.IndexFunc(d.Branches, func(b *Branch) bool { return !branchKinds[b.Type.Kind] }); i >= 0 {
+			w.refuse(&shellPart{dep: d, branch: d.Branches[i]})
+			return
+		}
+	}
+	w.leaf(at, ShellScalar, ShellKeyNone)
 }
 
 // record is the forms of a record's fields but its inputs, in declaration order; a record already on the path since the last collection contains itself (DECISIONS 714).
@@ -96,7 +121,7 @@ func (w *shellWalker) arrays(t TypeRef, at shellAt) {
 	}
 	path := w.path
 	w.path = nil
-	w.walk(*t.Elem, shellAt{name: at.name, origin: at.origin, outer: at.outer, elem: &elem})
+	w.walk(*t.Elem, shellAt{name: at.name, origin: at.origin, outer: at.outer, steps: append(slices.Clone(at.steps), shellStep{elem: true}), elem: &elem})
 	w.path = path
 	if t.Kind == types.Table {
 		w.leaf(at.suffixed(shellRetired), ShellRetired, ShellKeyEntry)
@@ -127,6 +152,7 @@ func (at shellAt) field(i int, f *Field) shellAt {
 	next := at
 	next.name = at.name + underscore + check.ConvertCase(shellWire(f), upperSnake)
 	next.origin = at.origin + qnameSep + f.Name
+	next.steps = append(slices.Clone(at.steps), shellStep{field: i})
 	if at.elem == nil {
 		next.outer = append(slices.Clone(at.outer), i)
 	} else {
@@ -141,10 +167,5 @@ func (at shellAt) suffixed(suffix string) shellAt {
 	return at
 }
 
-// shellWire is a field's wire name (WIRE.md §5.5.2): its key, or its Canon name for a field whose key is a @json(path:) or that has none (inline, pairs), which E34 gives no positional name (SH-18).
-func shellWire(f *Field) string {
-	if len(f.WirePath) == 1 {
-		return f.WirePath[0]
-	}
-	return f.Name
-}
+// shellWire is a field's wire name (WIRE.md §5.5.2), a @json(path:) or pairs: field's its Canon name under the nearest @json(case:) (SH-14, SH-18).
+func shellWire(f *Field) string { return f.Wire }

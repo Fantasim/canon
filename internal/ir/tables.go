@@ -182,7 +182,6 @@ var (
 	shellNested        = &shellPart{what: diag.KindShellNestedCollection, way: diag.KindWayShellNestedCollection}
 	shellEnvCollection = &shellPart{what: diag.KindShellCollection, way: diag.KindWayShellCollection}
 	shellRecordCycle   = &shellPart{what: diag.KindRecordFieldCycle, way: diag.KindWayShellRecordCycle}
-	shellNoForm        = &shellPart{noForm: true}
 )
 
 // shellCollections are the kinds SH-11 writes as arrays; noShellKinds those SH-13's last row refuses (E8151), as WIRE.md §5.9 refuses them in JSON.
@@ -190,6 +189,21 @@ var (
 	shellCollections = kindSet(types.List, types.Map, types.DepMap, types.Table)
 	noShellKinds     = kindSet(types.Range, types.Func, types.Pair, types.VariantKind, types.Define)
 )
+
+// The characters rule B refuses beyond the controls (SHELL.md SH-23): anywhere, and at an end beside white space.
+var (
+	envRefusedAnywhere = runeSet('"', '\'', '`', '$', '\\', '#')
+	envRefusedAtEnd    = runeSet('\ufeff')
+)
+
+// runeSet is the set of the given characters.
+func runeSet(rs ...rune) map[rune]bool {
+	s := make(map[rune]bool, len(rs))
+	for _, r := range rs {
+		s[r] = true
+	}
+	return s
+}
 
 // shellNameFindings is the E8011 variant of each name problem of a shell plan (SHELL.md SH-15, SH-17).
 var shellNameFindings = map[GoProblemKind]func(span source.Span, name, origin, target string) *diag.Builder{

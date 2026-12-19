@@ -41,10 +41,14 @@ type ShellVar struct {
 	Key    ShellKeyForm // ShellAssoc and ShellKeys: ShellKeyEntry (a table's key), ShellKeyField (a keyed list's key field), ShellKeyMap (a map's key, by its key type); ShellKeyNone otherwise
 }
 
-// shellPart is a part of a type SH-13 refuses: E8019's kind pair, or E8151's row (noForm).
+// shellPart is a part of a type SH-13 refuses: E8019's kind pair; E8151's row (noForm), with the part's origin and its steps from the declaration's type; or a dependent type with a branch SH-09 cannot write (E8017).
 type shellPart struct {
 	what, way diag.Kind
 	noForm    bool
+	origin    string
+	steps     []shellStep
+	dep       *Dependent
+	branch    *Branch
 }
 
 // shellRefusal is why stage E refuses a string of a bash or env file (SH-25).

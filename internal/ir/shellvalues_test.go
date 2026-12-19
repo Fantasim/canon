@@ -222,3 +222,38 @@ func TestShellEmitsDoNotPrecompute(t *testing.T) {
 		t.Errorf("stage E called %d stored fns for a package with no emit that writes them:\n%s", calls, w.findings(t))
 	}
 }
+
+// depOwn is package a with its own dependent type F, whose branch b is a record, and the declarations given.
+func depOwn(decls string) string {
+	return "package a\n\n/// A kind.\nenum K { a, b }\n\n/// A pair.\nrecord Two {\n  /// The first.\n  x: Int\n}\n\n" +
+		"/// The value's type.\ntype F(k: K) = match k {\n  a => Int\n  _ => Two\n}\n\n/// A row.\nrecord R {\n  /// Its kind.\n  k: K\n  /// Its value.\n  v: F(k)\n}\n\n" + decls
+}
+
+// SHELL.md SH-09 (the ruling on IR-SHPLAN's review): E8017 judges the dependent types a selected declaration reaches, at that declaration, once per type per emit: none for a type no selected declaration holds, as under emit json.
+func TestShellDependentBranches(t *testing.T) {
+	code := "[" + string(diag.E8017.Def().Code) + "]"
+	for _, c := range []struct {
+		name, decls string
+		want        int
+	}{
+		{"an unused type", "/// The port.\nlet port: Int = 1\n\nemit bash { out: \"out/a.sh\" }\n", 0},
+		{"two declarations of one type", "/// One.\nlet one: R = { k: a, v: 1 }\n\n/// Two.\nlet two: R = { k: a, v: 1 }\n\nemit bash { out: \"out/a.sh\" }\n", 1},
+		{"two emits give it alike, once (CODEGEN.md §2.1)", "/// One.\nlet one: R = { k: a, v: 1 }\n\nemit bash { out: \"out/a.sh\" }\nemit env { out: \"out/a.env\" }\n", 1},
+	} {
+		out := shellFindings(t, map[string]string{"a/a.canon": depOwn(c.decls)})
+		if got := strings.Count(out, code); got != c.want || strings.Count(out, "error[") != c.want {
+			t.Errorf("%s: %d findings of %s, want %d and nothing else:\n%s", c.name, got, code, c.want, out)
+		}
+		if c.want > 0 && !strings.Contains(out, "a/a.canon:27:") {
+			t.Errorf("%s: %s belongs at the first selecting declaration (line 27):\n%s", c.name, code, out)
+		}
+	}
+}
+
+// SHELL.md SH-13: E8151 shell names the refused part, its path and its own type, not the declaration's.
+func TestShellE8151NamesPart(t *testing.T) {
+	out := shellFindings(t, map[string]string{"a/a.canon": "package a\n\n/// A rule.\nrecord Rule {\n  /// Its tag.\n  tag: String\n  /// The allowed span.\n  span: Range?\n}\n\n/// The rule.\nlet rule: Rule = { tag: \"t\" }\n\nemit env { out: \"out/a.env\" }\n"})
+	if !strings.Contains(out, "value rule.span of type Range has no form") {
+		t.Errorf("the finding must name the part rule.span and its type Range:\n%s", out)
+	}
+}

@@ -1,0 +1,40 @@
+DECISIONS 708: a dependent type of another package is judged where a bash emit selects a declaration holding it: its record branch has no shell form, E8017 at the selecting declaration.
+-- b/b.canon --
+package b
+
+/// A kind.
+enum K { a, b }
+
+/// A pair.
+record Two {
+  /// The first.
+  x: Int
+}
+
+/// The value's type.
+type F(k: K) = match k {
+  a => Int
+  _ => Two
+}
+
+/// A row.
+record R {
+  /// Its kind.
+  k: K
+  /// Its value.
+  v: F(k)
+}
+-- a/a.canon --
+package a
+
+import b
+
+/// The row.
+let row: b.R = { k: b, v: { x: 1 } }
+
+emit bash { out: "out/a.sh" }
+-- findings.txt --
+error[E8017]  a/a.canon:6:5
+  branch b of F has type b.Two: dependent types may only have scalar, String, enum or ref branches
+
+1 error, 0 warnings in 2 packages (…)

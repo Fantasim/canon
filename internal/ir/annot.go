@@ -43,6 +43,12 @@ func definesOf(anns []*syntax.Annotation) (prefix string, present bool) {
 	return argText(a, syntax.ArgDefines), arg(a, syntax.ArgDefines) != nil
 }
 
+// jsonCase is the @json(case:) of a record, case or variant, "" without one (WIRE.md §5.5.2).
+func jsonCase(anns []*syntax.Annotation) string {
+	c, _ := argWord(annotation(anns, syntax.AnnJSON), syntax.ArgCase)
+	return c
+}
+
 // argWord is a symbol argument (`access: fields`, `unit: s`).
 func argWord(a *syntax.Annotation, key string) (string, bool) {
 	q, ok := arg(a, key).(*syntax.QualifiedName)

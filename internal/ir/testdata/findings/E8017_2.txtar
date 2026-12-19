@@ -1,4 +1,4 @@
-DECISIONS 708: a dependent value is written as its selected branch, a scalar, String, enum or ref, so a branch that is a record is refused for a package whose only emit is bash, as for a code emit.
+DECISIONS 708: a dependent value is written as its selected branch, a scalar, String, enum or ref, so a type with a record branch is E8017 at the declaration a bash emit selects that holds it.
 -- a/a.canon --
 package a
 
@@ -30,7 +30,7 @@ let row: R = { k: a, v: 1 }
 
 emit bash { out: "out/a.sh" }
 -- findings.txt --
-error[E8017]  a/a.canon:13:6
+error[E8017]  a/a.canon:27:5
   branch b of F has type a.Two: dependent types may only have scalar, String, enum or ref branches
 
 1 error, 0 warnings in 1 package (…)

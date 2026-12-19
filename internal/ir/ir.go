@@ -78,6 +78,7 @@ type Field struct {
 	Go, TS     NameOptions
 	BigInt     bool
 	Branches   *BranchTable
+	Wire       string
 }
 
 // BranchTable maps sorted ref keys to the dependent type's branch index (CODEGEN.md §5.6, DECISIONS 350).

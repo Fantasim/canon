@@ -88,12 +88,6 @@ const (
 	refuseEnvLine
 )
 
-// The characters rule B refuses beyond the controls: anywhere, and at an end beside white space (SHELL.md SH-23).
-const (
-	envRefused    = "\"'`$\\#"
-	byteOrderMark = '\ufeff'
-)
-
 // The words of the decoders' refinement failures, the same bytes in every target (CODEGEN.md §5.15).
 const (
 	textLower, textUpper, textExclusive      = "lower bound", "upper bound", "exclusive upper bound"

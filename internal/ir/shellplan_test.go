@@ -207,10 +207,10 @@ let server: Server = { port: 1 }
 
 emit bash { out: "out/a.sh" }
 `, want: []string{"SERVER_PORT scalar [1] [] server.port"}},
-	{name: "SH-14, SH-18: a @json(path:) field has no positional wire name, so its Canon name names it", target: ir.TargetEnv, src: `package a
+	{name: "SH-14, SH-18: a @json(path:) field has no positional wire name: its Canon name under the record's case names it", target: ir.TargetEnv, src: `package a
 
 /// A rule.
-record Rule {
+record Rule @json(case: snake) {
   /// The requirement.
   reqMp: Int = 0 @json(path: "legacy.reqMp")
 }
@@ -299,6 +299,19 @@ let rule: Rule = { maxHp: 1 }
 
 emit bash { out: "out/a.sh" }
 `, want: []string{"char RULE_MAX-HP rule.maxHp"}},
+	{name: "SH-14, SH-15: under @json(case: kebab) a @json(path:) field's name is derived like its siblings'", target: ir.TargetEnv, src: `package a
+
+/// A rule.
+record Rule @json(case: kebab) {
+  /// The requirement.
+  reqMp: Int = 0 @json(path: "legacy.reqMp")
+}
+
+/// The rule.
+let rule: Rule = {}
+
+emit env { out: "out/a.env" }
+`, want: []string{"char RULE_REQ-MP rule.reqMp"}},
 	{name: "SH-17: bash reserves HOME", target: ir.TargetBash, src: `package a
 
 /// Home.

@@ -10,8 +10,8 @@ import (
 	"github.com/fantasim/canonlang/internal/types"
 )
 
-// fields are the IR fields of a record or case with their wire mapping (WIRE.md §4, §5); a field's type loses its outer `?`, which Optional keeps. params are the check objects of the owner record's own value parameters (nil for a case), so fieldDefault reads only those, not a lambda's own parameter.
-func (s *stage) fields(fs []*types.Field, items []syntax.RecordItem, owner check.Object, params map[check.Object]bool) []*Field {
+// fields are the IR fields of a record or case with their wire mapping (WIRE.md §4, §5); a field's type loses its outer `?`, which Optional keeps. params are the check objects of the owner record's own value parameters (nil for a case), so fieldDefault reads only those, not a lambda's own parameter; wireCase is the owner's @json(case:), which gives a path: or pairs: field its wire name (SHELL.md SH-14).
+func (s *stage) fields(fs []*types.Field, items []syntax.RecordItem, owner check.Object, params map[check.Object]bool, wireCase string) []*Field {
 	out := make([]*Field, 0, len(fs))
 	for _, f := range fs {
 		t, opt := unwrapOptional(f.Type)
@@ -21,6 +21,10 @@ func (s *stage) fields(fs []*types.Field, items []syntax.RecordItem, owner check
 		}
 		if !f.Inline && f.Pairs == nil {
 			fd.WirePath = f.WirePath
+		}
+		fd.Wire = f.Wire
+		if f.Pairs != nil || len(f.WirePath) > 1 { // no positional @json("…") beside path: or pairs: (WIRE.md §5.5.2)
+			fd.Wire = check.ConvertCase(f.Name, wireCase)
 		}
 		if f.Input != nil {
 			fd.Range, fd.Patterns = ownRefinements(t)

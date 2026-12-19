@@ -76,7 +76,7 @@ func ExampleCppNamePlan_OwnerAccessor() {
 // The shell plan of an env emit: every public const, then every public let, each name prefixed, a record's fields joined by their wire names (SHELL.md SH-04, SH-14).
 func ExamplePlanShellNames() {
 	intT := ir.TypeRef{Kind: types.Int, Bits: 64, Signed: true}
-	server := &ir.Record{Pkg: "svc", Name: "Server", Fields: []*ir.Field{{Name: "readOnly", WirePath: []string{"readOnly"}, Type: ir.TypeRef{Kind: types.Bool}}, {Name: "port", WirePath: []string{"nPort"}, Type: intT}}}
+	server := &ir.Record{Pkg: "svc", Name: "Server", Fields: []*ir.Field{{Name: "readOnly", Wire: "readOnly", Type: ir.TypeRef{Kind: types.Bool}}, {Name: "port", Wire: "nPort", Type: intT}}}
 	emit := &ir.Emit{Target: ir.TargetEnv, Prefix: "RS_"}
 	p := &ir.Package{Name: "svc", Consts: []*ir.Const{{Name: "maxQuests", Type: intT}}, Values: []*ir.Value{{Name: "server", Type: ir.TypeRef{Kind: types.Record, Named: server}}}, Emits: []*ir.Emit{emit}}
 	pl := ir.PlanShellNames(p, emit)

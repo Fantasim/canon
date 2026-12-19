@@ -46,8 +46,6 @@ func (s *stage) validate(u *unit) {
 		s.checkGoNames(u)
 		s.checkCppNames(u)
 		s.checkTSNames(u)
-	} else if slices.ContainsFunc(u.emits, func(es *emitSite) bool { return isShell(es.e.Target) }) {
-		s.checkBranches(u) // a dependent value is written as its branch, a scalar, String, enum or ref (SHELL.md SH-09)
 	}
 	s.checkCppDefines(u)
 	for _, es := range u.emits {

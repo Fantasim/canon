@@ -1,6 +1,8 @@
 package ir
 
 import (
+	"cmp"
+
 	"github.com/fantasim/canonlang/internal/check"
 	"github.com/fantasim/canonlang/internal/syntax"
 	"github.com/fantasim/canonlang/internal/types"
@@ -58,7 +60,9 @@ func (s *stage) record(r *types.RecordType) *Record {
 	s.named[r] = out
 	var items []syntax.RecordItem
 	var owner check.Object
+	wireCase := ""
 	if r.Decl != nil {
+		wireCase = jsonCase(r.Decl.Annotations)
 		s.decls[out] = s.site(r.Decl.Name, r.Decl.Name)
 		owner = s.info.Defs[r.Decl.Name]
 		n := nameOverrides(r.Decl.Annotations)
@@ -68,7 +72,7 @@ func (s *stage) record(r *types.RecordType) *Record {
 			items = r.Decl.Body.Items
 		}
 	}
-	out.Fields = s.fields(r.Fields, items, owner, check.RecordParams(s.info, r))
+	out.Fields = s.fields(r.Fields, items, owner, check.RecordParams(s.info, r), wireCase)
 	out.Methods = s.methods(r.Methods, items, out.Name, r)
 	return out
 }
@@ -82,7 +86,9 @@ func (s *stage) variant(v *types.VariantType) *Variant {
 	out := &Variant{Pkg: v.Pkg, Name: v.Name, Doc: v.Doc, Tag: v.Tag}
 	s.named[v] = out
 	var items []syntax.VariantItem
+	wireCase := ""
 	if v.Decl != nil {
+		wireCase = jsonCase(v.Decl.Annotations)
 		s.decls[out] = s.site(v.Decl.Name, v.Decl.Name)
 		s.members[out] = s.variantMembers(s.decls[out].file, v.Decl.Items)
 		n := nameOverrides(v.Decl.Annotations)
@@ -97,16 +103,18 @@ func (s *stage) variant(v *types.VariantType) *Variant {
 		if d != nil {
 			s.nodeSites[out.Cases[i]] = declSite{file: s.decls[out].file, node: d.Name}
 		}
-		s.fillCase(out.Cases[i], c, d, out.Name)
+		s.fillCase(out.Cases[i], c, d, out.Name, wireCase)
 	}
 	return out
 }
 
-// fillCase fills a case's fields and methods once every case exists (a field may name its variant).
-func (s *stage) fillCase(ic *Case, c *types.CaseType, d *syntax.VariantCase, variant string) {
+// fillCase fills a case's fields and methods once every case exists (a field may name its variant); variantCase is the variant's @json(case:), which the case's own overrides (WIRE.md §5.5.2).
+func (s *stage) fillCase(ic *Case, c *types.CaseType, d *syntax.VariantCase, variant, variantCase string) {
 	var items []syntax.RecordItem
 	var owner check.Object
+	wireCase := variantCase
 	if d != nil {
+		wireCase = cmp.Or(jsonCase(d.Annotations), variantCase)
 		owner = s.info.Defs[d.Name]
 		n := nameOverrides(d.Annotations)
 		ic.Go, ic.TS = n.goName, n.ts
@@ -115,7 +123,7 @@ func (s *stage) fillCase(ic *Case, c *types.CaseType, d *syntax.VariantCase, var
 			items = d.Body.Items
 		}
 	}
-	ic.Fields = s.fields(c.Fields, items, owner, nil)
+	ic.Fields = s.fields(c.Fields, items, owner, nil, wireCase)
 	ic.Methods = s.methods(c.Methods, items, variant+qnameSep+c.Name, c)
 }
 
