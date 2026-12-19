@@ -1,0 +1,29 @@
+DECISIONS 355, 710: two env outputs app.env and App.env, both valid names, collide by case: E8152.
+-- project.canon --
+project acme {
+  canon: "0.2"
+  roots {
+    out: "out"
+  }
+}
+-- a/a.canon --
+/// A.
+package a
+
+/// V.
+let v: Int = 1
+
+emit env { out: "@out/app.env" }
+-- b/b.canon --
+/// A.
+package b
+
+/// V.
+let v: Int = 1
+
+emit env { out: "@out/App.env" }
+-- findings.txt --
+error[E8152]  b/b.canon:7:17
+  outputs collide: @out/app.env and @out/App.env
+
+1 error, 0 warnings in 2 packages (…)

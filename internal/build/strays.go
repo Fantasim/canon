@@ -164,14 +164,27 @@ func (r *run) markerOf(abs string) (marker, bool, error) {
 	if err != nil {
 		return marker{}, false, ignoreGone(err)
 	}
-	line := firstLine(head)
+	m, ok := lineMarker(firstLine(head), path.Base(abs))
+	return m, ok, nil
+}
+
+// lineMarker is the marker a file named base carries on its first line: a code marker's directory or a runtime; the # form of SH-05 only on a file named as SH-02 names a bash or env output, so a canon.outputs is never a stray (CODEGEN.md §2.4).
+func lineMarker(line []byte, base string) (marker, bool) {
 	if m := markerDir.FindSubmatch(line); m != nil {
-		return marker{name: dotted(string(m[1]))}, true, nil
+		return marker{name: dotted(string(m[1]))}, true
 	}
 	if m := markerRuntime.FindSubmatch(line); m != nil {
-		return marker{name: string(m[1]), runtime: true}, true, nil
+		return marker{name: string(m[1]), runtime: true}, true
 	}
-	return marker{}, false, nil
+	if m := markerShell.FindSubmatch(line); m != nil && shellName(base) {
+		return marker{name: dotted(string(m[1]))}, true
+	}
+	return marker{}, false
+}
+
+// shellName reports a visible name of SH-02's forms: at least one character before .sh or .env, none a dot first; .env and .env.<word> are hidden, so never scanned.
+func shellName(base string) bool {
+	return !hidden(base) && slices.ContainsFunc(shellEndings[:], func(ending string) bool { return len(base) > len(ending) && strings.HasSuffix(base, ending) })
 }
 
 // ignoreGone is err, nil when the file is gone meanwhile: it is no stray then.

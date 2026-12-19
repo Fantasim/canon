@@ -119,6 +119,8 @@ func marked(o Output, content []byte) bool {
 	switch {
 	case o.Target == ir.TargetView:
 		return jsonMarked(content, viewMarker)
+	case o.Target == ir.TargetBash || o.Target == ir.TargetEnv:
+		return firstLineMatches(content, textMarker) // SH-05: the # form
 	case path.Ext(o.Abs) == ir.JSONExt:
 		return jsonMarked(content, wire.SchemaPattern)
 	case path.Ext(o.Abs) == types.BinaryDataExt:
