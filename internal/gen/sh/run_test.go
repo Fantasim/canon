@@ -3,6 +3,8 @@ package shgen_test
 import (
 	"maps"
 	"os"
+	"os/exec"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -13,16 +15,23 @@ import (
 
 // The run test (ADR-0029 §5.2, GEN-SH-RUN): what the files say, read from real shells and compared with SHELL.md §4 as the test's own reference (run_ref_test.go) maps the IR's values.
 const (
-	clipLen     = 80
-	hostileLets = 120
-	hostileRows = 30
-	exprPrefix  = "RS_"
-	baitFile    = "h"
-	bashLog     = "bash %s (%s)"
-	batchLog    = "seed %d: %d names, %d bytes"
+	clipLen        = 80
+	hostileLets    = 120
+	hostileRows    = 30
+	exprPrefix     = "RS_"
+	baitFile       = "h"
+	bashLog        = "bash %s (%s)"
+	ranPrefix      = "a value ran a command: "
+	rejectedPrefix = "the shell rejected the file: "
+	rejectScript   = `set -eu; f() { . "$1"; }; f "$1"`
+	flagC          = "-c"
+	nameSh         = "sh"
+	nameBusybox    = "busybox"
+	hitMark        = "$(: > "
+	batchLog       = "seed %d: %d names, %d bytes"
 )
 
-// hostileSeeds are the seeds of P1's fuzzq runs (seeds 7, 11 and 31).
+// hostileSeeds are P1's seed numbers (fuzzq's runs 7, 11 and 31), here feeding another generator: the same numbers do not draw the same strings.
 var hostileSeeds = []uint64{7, 11, 31}
 
 // runCase is one fixture: its package, its prefix, whether it is POSIX sh (no collection, SH-21), and the plain lists whose _LEN it holds.
@@ -45,6 +54,11 @@ var runCases = []runCase{
 		"REFS_LEN": "2", "TEXTS_LEN": "5", "ALL_NONE_LEN": "2", "EMPTY_LEN": "0", "NUMS_LEN": "3"}},
 	{name: "record lists", build: recordListsPkg, lens: map[string]string{"ROWS_LEN": "2", "MAYBE_LEN": "3", "CFG_NONE_HOSTS_LEN": "", "CFG_EMPTY_HOSTS_LEN": "0",
 		"CFG_FULL_HOSTS_LEN": "2"}},
+	{name: "ref chain, enum wire", build: refsByEnum},
+	{name: "ref chain, @json(codes) enum", build: refsByCodes},
+	{name: "refs into a stable table", build: stableRefsPkg, lens: map[string]string{"ALL_LEN": "2"}},
+	{name: "dependent maps", build: depMapPkg},
+	{name: "float edges", build: floatEdgesPkg, lens: map[string]string{"FS_LEN": "2"}},
 	{name: "maps", build: mapsPkg},
 	{name: "tables", build: tablesPkg},
 	{name: "consts, collections, prefixed", build: constsCollectionsPkg, prefix: exprPrefix},
@@ -68,17 +82,48 @@ func runFile(t *testing.T, p *ir.Package, prefix string) (string, map[string]she
 	return content, referenceOf(t, p, prefix)
 }
 
-// sourceProblems sources content in tool and returns what differs from want, and a command a value ran (SH-22: a file in the sentinel directory).
-func sourceProblems(t *testing.T, tool shell.Tool, content string, want map[string]shell.Var, sentinel string) []string {
+// ranProblems is a command a value ran (SH-22: a file in the sentinel directory), nothing for "".
+func ranProblems(t *testing.T, sentinel string) []string {
 	t.Helper()
-	probs := diffVars(sourced(t, tool, content), want)
-	if ran, _ := os.ReadDir(sentinel); len(ran) > 0 {
-		probs = append(probs, "a value ran a command: "+ran[0].Name())
+	if sentinel == "" {
+		return nil
 	}
-	return probs
+	ran, err := os.ReadDir(sentinel)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(ran) > 0 {
+		return []string{ranPrefix + ran[0].Name()}
+	}
+	return nil
 }
 
-// SH-08 to SH-12, SH-19 to SH-22, SH-04: every fixture's file is sourced (twice, in a function) and every name's bytes, and the set of names, equal the reference's; a fixture without a collection is also sourced by dash and busybox; nothing ran.
+// sourceProblems sources content in tool and returns what differs from want, and a command a value ran in sentinel.
+func sourceProblems(t *testing.T, tool shell.Tool, content string, want map[string]shell.Var, sentinel string) []string {
+	t.Helper()
+	return append(diffVars(sourced(t, tool, content), want), ranProblems(t, sentinel)...)
+}
+
+// mutantProblems is sourceProblems for a file that may not be shell: one the shell rejects (Source would fail the test) is a problem, a command it ran before that too.
+func mutantProblems(t *testing.T, tool shell.Tool, content string, want map[string]shell.Var, sentinel string) []string {
+	t.Helper()
+	file := filepath.Join(t.TempDir(), "m.sh")
+	if err := os.WriteFile(file, []byte(content), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	args := []string{flagC, rejectScript, nameSh, file}
+	if tool.Name == nameBusybox {
+		args = append([]string{nameSh}, args...)
+	}
+	cmd := exec.Command(tool.Path, args...)
+	cmd.Env, cmd.Dir = []string{}, t.TempDir() // a mutant that redirects writes where it runs
+	if out, err := cmd.CombinedOutput(); err != nil {
+		return append([]string{rejectedPrefix + clip(string(out))}, ranProblems(t, sentinel)...)
+	}
+	return sourceProblems(t, tool, content, want, sentinel)
+}
+
+// SH-08 to SH-12, SH-19 to SH-21, SH-04, SH-09: every fixture's file is sourced (twice, in a function) and every name's bytes, and the set of names, equal the reference's; a fixture without a collection is also sourced by dash and busybox. (No sentinel here: the hostile tests hold SH-22.)
 func TestRunFixtures(t *testing.T) {
 	tl := runTools(t)
 	for _, c := range runCases {
@@ -89,7 +134,7 @@ func TestRunFixtures(t *testing.T) {
 		}
 		for _, tool := range tools {
 			t.Run(c.name+"/"+tool.Name, func(t *testing.T) {
-				for _, p := range sourceProblems(t, tool.OrSkip(t), content, want, t.TempDir()) {
+				for _, p := range sourceProblems(t, tool.OrSkip(t), content, want, "") {
 					t.Error(p)
 				}
 			})
@@ -206,11 +251,51 @@ func TestRunOracleReportsMutantQuoting(t *testing.T) {
 				t.Fatalf("the unmutated file: %v", probs)
 			}
 			probs := sourceProblems(t, tool, mutateQuote(content), want, dir)
-			if len(probs) == 0 || !slices.ContainsFunc(probs, func(p string) bool { return strings.HasPrefix(p, "a value ran") }) {
+			if len(probs) == 0 || !slices.ContainsFunc(probs, func(p string) bool { return strings.HasPrefix(p, ranPrefix) }) {
 				t.Errorf("the mutant file was read back, or ran nothing: %v", probs)
 			}
 			if _, err := os.Stat(dir + "/" + baitFile); err != nil {
 				t.Errorf("the mutant's command left no file: %v", err)
+			}
+		})
+	}
+}
+
+// doubleQuoted is P1's other mutant of SH-19: each name and text of the reference written as NAME="text" with only the double quote escaped; the texts that run a command through $(...) come first, since a text ending in a backslash swallows the lines after it.
+func doubleQuoted(want map[string]shell.Var, sentinel string) string {
+	names := slices.Sorted(maps.Keys(want))
+	hits := func(n string) bool { return strings.Contains(want[n].Value, hitMark+sentinel) }
+	slices.SortStableFunc(names, func(a, b string) int {
+		switch {
+		case hits(a) == hits(b):
+			return 0
+		case hits(a):
+			return -1
+		}
+		return 1
+	})
+	var b strings.Builder
+	for _, n := range names {
+		b.WriteString(n + "=\"" + strings.ReplaceAll(want[n].Value, "\"", "\\\"") + "\"\n")
+	}
+	return b.String()
+}
+
+// ADR-0029 §5.3 (the oracle bites, P1's two mutant quotings over the hostile table): the unescaped single-quote mutant of a generated file, and the double-quote mutant built from the reference's names and texts, are each reported in every shell; the double-quote one also runs a command the sentinel directory catches (SH-22).
+func TestRunOracleReportsMutantsOverHostileTable(t *testing.T) {
+	for _, tool := range posixTools(runTools(t)) {
+		t.Run(tool.Name, func(t *testing.T) {
+			tool = tool.OrSkip(t)
+			single := t.TempDir()
+			content, want := runFile(t, hostileScalarsPkg(newPool(hostileSeeds[0], single), hostileLets, false), "")
+			if probs := mutantProblems(t, tool, mutateQuote(content), want, single); len(probs) == 0 {
+				t.Errorf("the unescaped single-quote mutant was read back")
+			}
+			double := t.TempDir()
+			_, want = runFile(t, hostileScalarsPkg(newPool(hostileSeeds[0], double), hostileLets, false), "")
+			probs := mutantProblems(t, tool, doubleQuoted(want, double), want, double)
+			if len(probs) == 0 || !slices.ContainsFunc(probs, func(p string) bool { return strings.HasPrefix(p, ranPrefix) }) {
+				t.Errorf("the double-quote mutant was read back, or ran nothing: %d problems", len(probs))
 			}
 		})
 	}

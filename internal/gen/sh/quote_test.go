@@ -32,7 +32,9 @@ func hostile() []string {
 		"[a]", "~", "~root", "{a,b}", "#", "%s%n", "\x7f", "\r\n", "a\nb", "\n", "\xe2\x80\xa8", "\xe2\x80\xa9", "\xc2\xa0",
 		"\xef\xbb\xbf", "\xe2\x80\xae", "\xc2\x85", "漢字", "\xf4\x8f\xbf\xbf", "\x1b[31mred\x1b[0m", "-e", "--",
 		"declare -A x", "unset PATH", "IFS=x", "exit 1", "\x81'", "\x81\\", "\xff\xfe'", "it's", "a'b'c", "'; touch @S@/h; X='",
-		"\"$(touch @S@/i)\"", "\\$x", strings.Repeat("ab'", 30000),
+		"\"$(touch @S@/i)\"", "\\$x", "$(: > @S@/n)", "; : > @S@/m", "a b", "x=1",
+		">(touch @S@/k)", "$((1+1))", "$[1+1]", "$@", "$*", "$#", "$?", "$!", "$-", "$_", "$0", "$\"x\"", "!$", "!-1", "~+", "2>&1", ">|", "[[", "return 1",
+		"PATH=/", "\ntouch @S@/l\n", strings.Repeat("ab'", 30000),
 	}
 	for c := byte(1); c < ' '; c++ {
 		out = append(out, string([]byte{'a', c, c, 'b'}))

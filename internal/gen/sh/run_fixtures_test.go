@@ -3,10 +3,13 @@ package shgen_test
 import (
 	"fmt"
 	"math/rand/v2"
+	"slices"
 	"strings"
 	"unicode/utf8"
 
+	shgen "github.com/fantasim/canonlang/internal/gen/sh"
 	"github.com/fantasim/canonlang/internal/ir"
+	"github.com/fantasim/canonlang/internal/types"
 	"github.com/fantasim/canonlang/internal/value"
 )
 
@@ -135,35 +138,33 @@ const (
 	surrogateLo = 0xD800
 	surrogateHi = 0xDFFF
 	keyTries    = 1000
-	hostileMark = "@S@"
+	fallbackPad = "x"
+	maxFragLen  = 256
 	letFmt      = "s%03d"
 	memberFmt   = "m%d=%s"
 )
 
-// hostileFragments is P1's fragment pool: sentinelMark stands for the sentinel directory. Every C0 control but U+0000 is added by fragments().
-var hostileFragments = []string{
-	"'", "'\\''", "\"", "\\", "$HOME", "${IFS}", "$(touch @S@/a)", "`touch @S@/b`", "<(touch @S@/c)", "; touch @S@/d", "&& touch @S@/e",
-	"| touch @S@/f", "> @S@/g", "; : > @S@/h", "$'\\x41'", "!", "!!", "^a^b", "*", "?", "[a-z]", "~", "~root", "a:~/b", "{a,b}", "{1..3}", "#",
-	"%s%n", "\x7f", "\r\n", "\n", "\u2028", "\u2029", "\u00a0", "\ufeff", "\u202e", "\u0085", "漢字", "\U0010ffff", "\x1b[31mred\x1b[0m",
-	"-e", "--", "declare -A x", "unset PATH", "IFS=x", "exit 1", "a b", "x=1", "'; : > @S@/i; X='", "\"$(touch @S@/j)\"", "\\$x",
-}
-
 // pool draws hostile strings from a seeded generator: the same seed, the same strings, on every run.
 type pool struct {
-	rng  *rand.Rand
-	dir  string
-	seen map[string]bool
+	rng   *rand.Rand
+	dir   string
+	seen  map[string]bool
+	frags []string
 }
 
 func newPool(seed uint64, dir string) *pool {
-	return &pool{rng: rand.New(rand.NewPCG(seed, seedStream)), dir: dir, seen: map[string]bool{}}
+	p := &pool{rng: rand.New(rand.NewPCG(seed, seedStream)), dir: dir, seen: map[string]bool{}}
+	p.frags = p.fragments()
+	return p
 }
 
-// fragments is the pool with the sentinel directory in place and every C0 control but U+0000 in a fragment of its own.
+// fragments is P1's pool, quote_test.go's, with the sentinel directory in place, the pieces too long to be fragments and the empty string left out (a long run is draw's), and every C0 control but U+0000 in a fragment of its own.
 func (p *pool) fragments() []string {
-	out := make([]string, 0, len(hostileFragments)+' ')
-	for _, f := range hostileFragments {
-		out = append(out, strings.ReplaceAll(f, hostileMark, p.dir))
+	var out []string
+	for _, f := range shgen.Hostile() {
+		if f != "" && len(f) <= maxFragLen && utf8.ValidString(f) {
+			out = append(out, strings.ReplaceAll(f, shgen.SentinelMark, p.dir))
+		}
 	}
 	for c := byte(1); c < ' '; c++ {
 		out = append(out, string([]byte{'a', c, 'b'}))
@@ -173,7 +174,7 @@ func (p *pool) fragments() []string {
 
 // draw is one string: one in longOneIn a long run of a fragment, one in longOneIn random code points, else 1 to maxFragment fragments joined.
 func (p *pool) draw() string {
-	frags := p.fragments()
+	frags := p.frags
 	switch p.rng.IntN(longOneIn) {
 	case 0:
 		f := frags[p.rng.IntN(len(frags))]
@@ -204,7 +205,12 @@ func (p *pool) key() string {
 			return k
 		}
 	}
-	return fmt.Sprint(len(p.seen))
+	k := fmt.Sprint(len(p.seen))
+	for p.seen[k] {
+		k += fallbackPad
+	}
+	p.seen[k] = true
+	return k
 }
 
 // hostileEnum is an enum whose wire values are hostile strings (a member's wire is written as a string and as a map's key).
@@ -219,7 +225,7 @@ func (p *pool) hostileEnum() enumDef {
 // hostileScalarsPkg is a let per fragment and per drawn string, a record, an enum and a ref of hostile text: no collection, so POSIX sh (SH-21). The huge string is in the first batch only.
 func hostileScalarsPkg(p *pool, drawn int, huge bool) *ir.Package {
 	var lets []*ir.Value
-	texts := append(p.fragments(), "", "'", "''")
+	texts := append(slices.Clone(p.frags), "", "'", "''")
 	for range drawn {
 		texts = append(texts, p.draw())
 	}
@@ -271,4 +277,51 @@ func hostileCollectionsPkg(p *pool, n int) *ir.Package {
 // baitPkg is two strings an unescaped single quote reads as other bytes or a command: the mutant of ADR-0029 §5.3 must fail on them.
 func baitPkg(dir string) *ir.Package {
 	return pkg("a", nil, let("quoted", tString, str("a'b'c")), let("injected", tString, str("'; : > "+dir+"/h; X='")))
+}
+
+// depMapOf is `{e in coll: val}`, keyed by refs of type key into coll (SH-11, TYPES.md §11.5).
+func depMapOf(coll *types.Collection, key, val ftype) ftype {
+	k := key.ir
+	return ftype{&types.DepMapType{Binder: "e", Coll: coll, Value: val.t}, ir.TypeRef{Kind: types.DepMap, Key: &k, Elem: &val.ir}}
+}
+
+// depMapPkg is dependent maps (SH-11's {e in t: D(e)} and {e in t: R(e)} rows) keyed by refs into a keyed list whose key chain ends at an enum with a wire value: scalar values, a Never branch (a none, an absent key), and record values.
+func depMapPkg() *ir.Package {
+	color := newEnum("Color", "red=crimson", "blue")
+	item := newRecord("Item", fld("kind", color.typ()), fld("label", tString))
+	items := keyedListOf(item, "kind")
+	coll := &types.Collection{Kind: types.CollLet, Pkg: fixturePkg, Name: "items", Elem: item.t, KeyedBy: item.t.Fields[0]}
+	toItem := ftype{&types.RefType{Target: coll}, ir.TypeRef{Kind: types.Ref}}
+	refTo := func(member string) *value.Ref { return &value.Ref{T: toItem.t, Key: value.Key{S: member}} }
+	stat := newRecord("Stat", fld("hp", tInt), fld("note", optOf(tString)))
+	byHp, byNote, byStat := depMapOf(coll, toItem, tInt), depMapOf(coll, toItem, optOf(tString)), depMapOf(coll, toItem, stat.typ())
+	return pkg("a", nil,
+		let("items", items, list(items, item.entry(skey("red"), false, color.m("red"), str("R")), item.entry(skey("blue"), false, color.m("blue"), str("B")))),
+		let("byHp", byHp, mapv(byHp, refTo("red"), num(3), refTo("blue"), num(4))),
+		let("byNote", byNote, mapv(byNote, refTo("red"), none(), refTo("blue"), str("it's"))),
+		let("byStat", byStat, mapv(byStat, refTo("blue"), stat.rec(num(1), none()), refTo("red"), stat.rec(num(2), str("n")))))
+}
+
+// stableRefsPkg is a stable table with a code field, refs into it (written as the entry key, never a code) and a list of them.
+func stableRefsPkg() *ir.Package {
+	row := newRecord("Row", fld("code", tInt), fld("label", tString))
+	row.t.Fields[0].Stable = true
+	elem := row.typ()
+	rows := ftype{&types.TableType{Elem: row.t, Stable: true}, ir.TypeRef{Kind: types.Table, Elem: &elem.ir}}
+	coll := &types.Collection{Kind: types.CollLet, Pkg: fixturePkg, Name: "rows", Elem: row.t}
+	toRow := ftype{&types.RefType{Target: coll}, ir.TypeRef{Kind: types.Ref}}
+	refTo := func(key string) *value.Ref { return &value.Ref{T: toRow.t, Key: skey(key)} }
+	refs := listOf(toRow)
+	return pkg("a", nil,
+		let("rows", rows, table(rows, row.entry(skey("open"), false, num(10), str("Open")), row.entry(skey("stale"), true, num(20), str("Stale")))),
+		let("best", toRow, refTo("open")), let("all", refs, list(refs, refTo("stale"), refTo("open"))))
+}
+
+// floatEdgesPkg is the edges of WIRE.md §7.2's n: float32 1e-6 (a decimal), 1e-7 and 1e21 (exponents), 1e20 (a decimal), in a scalar and a list.
+func floatEdgesPkg() *ir.Package {
+	fs := listOf(tFloat32)
+	return pkg("a", nil,
+		let("small32", tFloat32, flt(float64(float32(1e-6)), tFloat32)), let("small64", tFloat, flt(1e-6, tFloat)),
+		let("tiny", tFloat, flt(1e-7, tFloat)), let("big", tFloat, flt(1e21, tFloat)), let("high", tFloat, flt(1e20, tFloat)),
+		let("mixed", tFloat, flt(123456.789, tFloat)), let("fs", fs, list(fs, flt(float64(float32(1e-6)), tFloat32), flt(float64(float32(1e-7)), tFloat32))))
 }

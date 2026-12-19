@@ -3,7 +3,6 @@ package shgen_test
 import (
 	"cmp"
 	"maps"
-	"math"
 	"slices"
 	"strconv"
 	"strings"
@@ -27,8 +26,8 @@ const (
 	expMark       = "e"
 	expPlus       = "+"
 	expMinus      = "-"
-	expBelow      = 1e-6
-	expAbove      = 1e21
+	expLow        = -6
+	expHigh       = 21
 	bitsFloat32   = 32
 	bitsFloat64   = 64
 	decimal       = 10
@@ -64,21 +63,21 @@ func upperSnake(x string) string {
 	return strings.Join(words, nameSep)
 }
 
-// floatText is WIRE.md §7.2's text of a float of bits: the shortest decimal that reads back, an exponent for 1e21 and above and below 1e-6, -0 as 0.
+// floatText is WIRE.md §7.2's text of a float of bits: the shortest decimal that reads back; with n the decimal exponent plus one, a decimal for -6 < n <= 21, else an exponent; -0 as 0.
 func floatText(x float64, bits int) string {
 	if x == 0 {
 		return textZero
 	}
-	if a := math.Abs(x); a < expBelow || a >= expAbove {
-		mant, exp, _ := strings.Cut(strconv.FormatFloat(x, 'e', -1, bits), expMark)
-		n, _ := strconv.Atoi(exp)
-		sign := expPlus
-		if n < 0 {
-			sign, n = expMinus, -n
-		}
-		return mant + expMark + sign + strconv.Itoa(n)
+	mant, exp, _ := strings.Cut(strconv.FormatFloat(x, 'e', -1, bits), expMark)
+	n, _ := strconv.Atoi(exp)
+	if n+1 > expLow && n+1 <= expHigh {
+		return strconv.FormatFloat(x, 'f', -1, bits)
 	}
-	return strconv.FormatFloat(x, 'f', -1, bits)
+	sign := expPlus
+	if n < 0 {
+		sign, n = expMinus, -n
+	}
+	return mant + expMark + sign + strconv.Itoa(n)
 }
 
 // keyText is a key as SH-09 writes a value of its type: a string verbatim, an integer in decimal.
@@ -97,14 +96,21 @@ type leaf struct {
 
 // reference is SHELL.md §4 for bash, written from the spec's text: the variables a package's values must define, by name.
 type reference struct {
-	t    *testing.T
-	vars map[string]shell.Var
+	t     *testing.T
+	vars  map[string]shell.Var
+	decls map[string]value.Value // the package's declarations by name, where a ref's target is found
 }
 
 // referenceOf is every name and its bytes a bash file of p's consts then lets, written under prefix, defines (SH-04, SH-14).
 func referenceOf(t *testing.T, p *ir.Package, prefix string) map[string]shell.Var {
 	t.Helper()
-	r := &reference{t: t, vars: map[string]shell.Var{}}
+	r := &reference{t: t, vars: map[string]shell.Var{}, decls: map[string]value.Value{}}
+	for _, c := range p.Consts {
+		r.decls[c.Name] = c.V
+	}
+	for _, v := range p.Values {
+		r.decls[v.Name] = v.V
+	}
 	for _, c := range p.Consts {
 		r.form(prefix+upperSnake(c.Name), c.V)
 	}
@@ -143,10 +149,40 @@ func (r *reference) text(v value.Value) string {
 	case *value.Member:
 		return x.Enum.Members[x.Index].Wire
 	case *value.Ref:
-		return keyText(x.Key)
+		return r.refText(x)
 	}
 	r.t.Fatalf("no scalar form for %T (SH-13)", v)
 	return ""
+}
+
+// refText is a ref's text (SH-09): a table's or define table's entry key; a keyed list's key field read to its chain's leaf, a ref met on the way followed, an enum leaf as its member's wire value, never its code (@json(codes) included, ruled 2026-12-19).
+func (r *reference) refText(x *value.Ref) string {
+	r.t.Helper()
+	rt, ok := x.T.(*types.RefType)
+	if !ok || rt.Target == nil || rt.Target.KeyedBy == nil {
+		return keyText(x.Key)
+	}
+	list, ok := r.decls[rt.Target.Name].(*value.List)
+	if !ok {
+		r.t.Fatalf("SH-09: the target %s of a ref is no keyed list of the package", rt.Target.Name)
+	}
+	for _, e := range list.Elems {
+		if rec, ok := e.(*value.Record); ok && rec.Ident != nil && rec.Ident.Key == x.Key {
+			return r.text(rec.Fields[rt.Target.KeyedBy.Index])
+		}
+	}
+	r.t.Fatalf("SH-09: no entry %v in %s", x.Key, rt.Target.Name)
+	return ""
+}
+
+// typeAs is t as a T, or a failure naming the rule that expects it.
+func typeAs[T types.Type](r *reference, t types.Type, rule string) T {
+	r.t.Helper()
+	v, ok := t.(T)
+	if !ok {
+		r.t.Fatalf("%s: a value of type %T", rule, t)
+	}
+	return v
 }
 
 // scalar is a scalar variable of text.
@@ -158,7 +194,7 @@ func (r *reference) form(name string, v value.Value) {
 	switch x := v.(type) {
 	case nil, *value.None:
 	case *value.Record:
-		rt := x.T.(*types.RecordType)
+		rt := typeAs[*types.RecordType](r, x.T, "SH-08")
 		for i, f := range rt.Fields {
 			if f.Input == nil {
 				r.form(name+nameSep+upperSnake(f.Wire), x.Fields[i])
@@ -252,7 +288,7 @@ func indexes(n int) []string {
 // list is a plain list (name_LEN and indexed arrays) or a keyed list (name_KEYS and associative arrays) (SH-11).
 func (r *reference) list(name string, l *value.List) {
 	r.t.Helper()
-	lt := l.T.(*types.ListType)
+	lt := typeAs[*types.ListType](r, l.T, "SH-11")
 	if lt.KeyedBy == nil {
 		r.put(name+suffixLen, scalarOf(strconv.Itoa(len(l.Elems))))
 		r.arrays(name, shell.KindIndexed, lt.Elem, indexes(len(l.Elems)), l.Elems)
@@ -260,28 +296,45 @@ func (r *reference) list(name string, l *value.List) {
 	}
 	keys := make([]string, len(l.Elems))
 	for i, e := range l.Elems {
-		keys[i] = r.text(e.(*value.Record).Fields[lt.KeyedBy.Index])
+		rec, ok := e.(*value.Record)
+		if !ok {
+			r.t.Fatalf("SH-11: a keyed list element %T", e)
+		}
+		keys[i] = r.text(rec.Fields[lt.KeyedBy.Index])
 	}
 	r.keys(name, keys)
 	r.arrays(name, shell.KindAssoc, lt.Elem, keys, l.Elems)
 }
 
+// mapValueType is the value type of {K: V} or of a dependent map {e in t: D(e)} (SH-11): a Never branch is a none, an absent key.
+func (r *reference) mapValueType(t types.Type) types.Type {
+	r.t.Helper()
+	switch m := t.(type) {
+	case *types.MapType:
+		return m.Value
+	case *types.DepMapType:
+		return m.Value
+	}
+	r.t.Fatalf("SH-11: a map of type %T", t)
+	return nil
+}
+
 // mapOf is name_KEYS in insertion order and associative arrays keyed by the map's keys (SH-11).
 func (r *reference) mapOf(name string, m *value.Map) {
 	r.t.Helper()
-	mt := m.T.(*types.MapType)
+	elem := r.mapValueType(m.T)
 	keys := make([]string, len(m.Keys))
 	for i, k := range m.Keys {
 		keys[i] = r.text(k)
 	}
 	r.keys(name, keys)
-	r.arrays(name, shell.KindAssoc, mt.Value, keys, m.Vals)
+	r.arrays(name, shell.KindAssoc, elem, keys, m.Vals)
 }
 
 // table is name_KEYS with every entry, retired ones too, the leaves keyed by entry key, and name_RETIRED, always defined (SH-11, SH-12).
 func (r *reference) table(name string, tb *value.Table) {
 	r.t.Helper()
-	tt := tb.T.(*types.TableType)
+	tt := typeAs[*types.TableType](r, tb.T, "SH-11")
 	keys := make([]string, len(tb.Entries))
 	vals := make([]value.Value, len(tb.Entries))
 	retired := shell.Var{Kind: shell.KindAssoc}
@@ -318,13 +371,16 @@ func diffVars(res shell.Result, want map[string]shell.Var) []string {
 	return probs
 }
 
+// kindName names the array kinds in a failure.
+var kindName = map[shell.Kind]string{shell.KindIndexed: "indexed array", shell.KindAssoc: "associative array"}
+
 // describe is v printed with its bytes quoted and cut to clipLen.
 func describe(v shell.Var) string {
 	if v.Kind == shell.KindScalar {
 		return "scalar " + clip(v.Value)
 	}
 	var b strings.Builder
-	b.WriteString("array")
+	b.WriteString(kindName[v.Kind])
 	for _, e := range v.Elems {
 		b.WriteString(" [" + clip(e.Key) + "]=" + clip(e.Value))
 	}
