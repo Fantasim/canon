@@ -245,6 +245,7 @@ func TestRunOracleReportsMutantQuoting(t *testing.T) {
 	for _, tool := range posixTools(tl) {
 		t.Run(tool.Name, func(t *testing.T) {
 			tool = tool.OrSkip(t)
+			t.Chdir(t.TempDir()) // a mutant that redirects writes where Source runs it, never in the package directory
 			dir := t.TempDir()
 			content, want := runFile(t, baitPkg(dir), "")
 			if probs := sourceProblems(t, tool, content, want, dir); len(probs) > 0 {
@@ -281,11 +282,29 @@ func doubleQuoted(want map[string]shell.Var, sentinel string) string {
 	return b.String()
 }
 
+// expanding are texts a double quote reads as other bytes though nothing runs: a doubled backslash, a backslash before a line break.
+var expanding = map[string]string{"EXPAND_BACKSLASH": "x\\\\y", "EXPAND_JOIN": "p\\\nq"}
+
+// parseable is the part of want that a double-quote mutant file still parses without a command (no $ or backtick, no trailing backslash), with the texts of expanding.
+func parseable(want map[string]shell.Var) map[string]shell.Var {
+	out := map[string]shell.Var{}
+	for n, v := range expanding { //canon:unordered a map built from a map
+		out[n] = scalarOf(v)
+	}
+	for _, n := range slices.Sorted(maps.Keys(want)) {
+		if v := want[n].Value; !strings.ContainsAny(v, "$`") && !strings.HasSuffix(v, "\\") {
+			out[n] = want[n]
+		}
+	}
+	return out
+}
+
 // ADR-0029 §5.3 (the oracle bites, P1's two mutant quotings over the hostile table): the unescaped single-quote mutant of a generated file, and the double-quote mutant built from the reference's names and texts, are each reported in every shell; the double-quote one also runs a command the sentinel directory catches (SH-22).
 func TestRunOracleReportsMutantsOverHostileTable(t *testing.T) {
 	for _, tool := range posixTools(runTools(t)) {
 		t.Run(tool.Name, func(t *testing.T) {
 			tool = tool.OrSkip(t)
+			t.Chdir(t.TempDir()) // as above: mutants write nowhere in the package directory
 			single := t.TempDir()
 			content, want := runFile(t, hostileScalarsPkg(newPool(hostileSeeds[0], single), hostileLets, false), "")
 			if probs := mutantProblems(t, tool, mutateQuote(content), want, single); len(probs) == 0 {
@@ -296,6 +315,11 @@ func TestRunOracleReportsMutantsOverHostileTable(t *testing.T) {
 			probs := mutantProblems(t, tool, doubleQuoted(want, double), want, double)
 			if len(probs) == 0 || !slices.ContainsFunc(probs, func(p string) bool { return strings.HasPrefix(p, ranPrefix) }) {
 				t.Errorf("the double-quote mutant was read back, or ran nothing: %d problems", len(probs))
+			}
+			sub := parseable(want)
+			probs = mutantProblems(t, tool, doubleQuoted(sub, ""), sub, "")
+			if !slices.ContainsFunc(probs, func(p string) bool { return !strings.HasPrefix(p, rejectedPrefix) && !strings.HasPrefix(p, ranPrefix) }) {
+				t.Errorf("the double-quote mutant over the texts that parse was not read as other bytes: %v", probs)
 			}
 		})
 	}

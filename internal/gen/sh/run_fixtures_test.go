@@ -294,12 +294,17 @@ func depMapPkg() *ir.Package {
 	toItem := ftype{&types.RefType{Target: coll}, ir.TypeRef{Kind: types.Ref}}
 	refTo := func(member string) *value.Ref { return &value.Ref{T: toItem.t, Key: value.Key{S: member}} }
 	stat := newRecord("Stat", fld("hp", tInt), fld("note", optOf(tString)))
-	byHp, byNote, byStat := depMapOf(coll, toItem, tInt), depMapOf(coll, toItem, optOf(tString)), depMapOf(coll, toItem, stat.typ())
+	applied := &types.AppliedRecord{Rec: stat.t}
+	dep := ftype{&types.TypeAppType{Fn: &types.TypeFunc{Name: "D"}}, ir.TypeRef{Kind: types.TypeApp}} // D(e): a String branch, a Never branch
+	byHp, byNote, byStat := depMapOf(coll, toItem, tInt), depMapOf(coll, toItem, dep), depMapOf(coll, toItem, ftype{applied, stat.typ().ir})
+	appliedRec := func(fields ...value.Value) *value.Record { // R(e): its record value carries the applied type
+		return &value.Record{T: applied, Fields: fields, Set: make([]bool, len(fields))}
+	}
 	return pkg("a", nil,
 		let("items", items, list(items, item.entry(skey("red"), false, color.m("red"), str("R")), item.entry(skey("blue"), false, color.m("blue"), str("B")))),
 		let("byHp", byHp, mapv(byHp, refTo("red"), num(3), refTo("blue"), num(4))),
 		let("byNote", byNote, mapv(byNote, refTo("red"), none(), refTo("blue"), str("it's"))),
-		let("byStat", byStat, mapv(byStat, refTo("blue"), stat.rec(num(1), none()), refTo("red"), stat.rec(num(2), str("n")))))
+		let("byStat", byStat, mapv(byStat, refTo("blue"), appliedRec(num(1), none()), refTo("red"), appliedRec(num(2), str("n")))))
 }
 
 // stableRefsPkg is a stable table with a code field, refs into it (written as the entry key, never a code) and a list of them.

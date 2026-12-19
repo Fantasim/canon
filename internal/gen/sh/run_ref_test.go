@@ -194,7 +194,7 @@ func (r *reference) form(name string, v value.Value) {
 	switch x := v.(type) {
 	case nil, *value.None:
 	case *value.Record:
-		rt := typeAs[*types.RecordType](r, x.T, "SH-08")
+		rt := r.recordType(x.T)
 		for i, f := range rt.Fields {
 			if f.Input == nil {
 				r.form(name+nameSep+upperSnake(f.Wire), x.Fields[i])
@@ -211,6 +211,15 @@ func (r *reference) form(name string, v value.Value) {
 	}
 }
 
+// recordType is a record value's type, the record of an applied one (R(e), TYP-18: arguments are erased).
+func (r *reference) recordType(t types.Type) *types.RecordType {
+	r.t.Helper()
+	if a, ok := t.(*types.AppliedRecord); ok {
+		return a.Rec
+	}
+	return typeAs[*types.RecordType](r, t, "SH-08")
+}
+
 // leaves are the scalars of an element of type t, in field order, depth first, whether or not v holds them: names depend on types alone (SH-18).
 func (r *reference) leaves(t types.Type, v value.Value, path string) []leaf {
 	r.t.Helper()
@@ -220,8 +229,11 @@ func (r *reference) leaves(t types.Type, v value.Value, path string) []leaf {
 			v = nil
 		}
 	}
+	if a, ok := t.(*types.AppliedRecord); ok {
+		t = a.Rec
+	}
 	switch tt := t.(type) {
-	case *types.ListType, *types.MapType, *types.TableType:
+	case *types.ListType, *types.MapType, *types.DepMapType, *types.TableType:
 		r.t.Fatalf("a collection inside an element (SH-13): %T", tt)
 	case *types.RecordType:
 		var out []leaf
@@ -236,6 +248,9 @@ func (r *reference) leaves(t types.Type, v value.Value, path string) []leaf {
 			}
 		}
 		return out
+	}
+	if _, none := v.(*value.None); none { // a Never branch of a dependent type (TypeApp, DepUnion) is a none: an absent leaf (SH-09)
+		v = nil
 	}
 	return []leaf{{path, v}}
 }

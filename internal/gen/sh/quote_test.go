@@ -29,7 +29,7 @@ func hostile() []string {
 	out := []string{
 		"", "'", "''", "'\\''", "\"", "\\", "\\'", "'\\", "$HOME", "${IFS}", "$(touch @S@/a)", "`touch @S@/b`",
 		"<(touch @S@/c)", "; touch @S@/d", "&& touch @S@/e", "| touch @S@/f", "> @S@/g", "$'\\x41'", "!", "!!", "^a^b", "*", "?",
-		"[a]", "~", "~root", "{a,b}", "#", "%s%n", "\x7f", "\r\n", "a\nb", "\n", "\xe2\x80\xa8", "\xe2\x80\xa9", "\xc2\xa0",
+		"[a]", "[a-z]", "~", "~root", "a:~/b", "{a,b}", "{1..3}", "#", "%s%n", "\x7f", "\r\n", "a\nb", "\n", "\xe2\x80\xa8", "\xe2\x80\xa9", "\xc2\xa0",
 		"\xef\xbb\xbf", "\xe2\x80\xae", "\xc2\x85", "漢字", "\xf4\x8f\xbf\xbf", "\x1b[31mred\x1b[0m", "-e", "--",
 		"declare -A x", "unset PATH", "IFS=x", "exit 1", "\x81'", "\x81\\", "\xff\xfe'", "it's", "a'b'c", "'; touch @S@/h; X='",
 		"\"$(touch @S@/i)\"", "\\$x", "$(: > @S@/n)", "; : > @S@/m", "a b", "x=1",
