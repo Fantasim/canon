@@ -301,6 +301,12 @@ func (s shellSite) verify(t *testing.T, tools shell.Tools) {
 	for _, procs := range shellProcs {
 		t.Run(fmt.Sprintf(procsName, procs), func(t *testing.T) { s.sameBuild(t, procs) })
 	}
+	s.verifyFiles(t, tools)
+}
+
+// verifyFiles reads each shell golden of the site with the real tools against its reference.
+func (s shellSite) verifyFiles(t *testing.T, tools shell.Tools) {
+	t.Helper()
 	for _, f := range s.rt.shellFiles(t) {
 		t.Run(f.golden, func(t *testing.T) {
 			data, err := os.ReadFile(filepath.Join(s.rt.expected, filepath.FromSlash(f.golden)))

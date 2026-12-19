@@ -193,7 +193,11 @@ fma-scan:
 # SOVEREIGN is the Sovereign root (Resource/, Source/, services/), read-only: the project is
 # copied into a scratch tree of the run, removed on exit (DECISIONS 29). Skips with a message
 # when the tree is absent. RD_PATCH=<diff> (a/ b/ prefixes, paths from the Resource root) is
-# applied to the scratch Resource before the build; one that does not apply exits 2.
+# applied to the scratch Resource before the build; one that does not apply exits 2. SH_PATCH=<diff> (ADR-0029
+# §5.5, the same form, applied after RD_PATCH and never committed, DECISIONS 29) adds `emit bash` and `emit env`
+# to the project and turns on the shell units: envread on each env file, dash -n on each bash file without
+# arrays, and TestShellRoundTripProject over the built project (bash, dash and node must exist); one that does
+# not apply exits 2. Both patches pass through the environment.
 # About 9 min on 24 cores (4 jobs); opt-in, never part of `check`.
 SOVEREIGN ?= ../..
 export SOVEREIGN
