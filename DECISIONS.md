@@ -8567,3 +8567,10 @@ round 2", "PS1 review", "PS2 round 2"):
      written for every release, phases A, B, C and X, `realdata-compile` and `realdata-binary`
      included. Reason: nothing forbids a feature in a point release (v0.1.11-v0.1.13 added
      some), and a lighter list would let a point release skip what 546, 638, 642 and 643 require.
+714. **A record type that contains itself has no shell form (SHELL.md SH-13; follows 707, 708).** A record
+     reachable from one of its own fields, an optional included (`record R { next: R? }`), gives an endless name
+     plan, since a shell name depends on types and never on values (707): stage E refuses the selected declaration
+     at the type level, `E8019` `bash` / `env` with the kinds `RecordFieldCycle` / `WayShellRecordCycle`; for SH-04,
+     `check` counts such a record as writing a name, so `shellEmpty` never claims it. A `ref` into a table writes a
+     key and ends the plan. Reason: CHECK-SHEMIT's review (v0.5.1 run, 2026-12-19) found SHELL.md silent on recursive
+     records, which Canon accepts; refusing is the only reading that keeps 707.

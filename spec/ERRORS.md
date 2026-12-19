@@ -254,6 +254,7 @@ wording is a variant, and a closed set of words is a `Kind`.
 | `WayShellCase` | hold the case's fields in a record, or leave the declaration out of values | `E8019` |
 | `WayShellCollection` | write it with emit bash, join it into a String let, or leave the declaration out of values | `E8019` |
 | `WayShellNestedCollection` | add a let that projects it into one level, or leave the declaration out of values | `E8019` |
+| `WayShellRecordCycle` | hold the link as a ref into a table, or leave the declaration out of values | `E8019` |
 | `WayShellVariant` | hold it as a record with an enum field and optional fields, or leave the declaration out of values | `E8019` |
 | `WayTableField` | hold it in a keyed list | `E8019` |
 | `WayUnselectedTableRead` | add the value to the emit's `values`, or remove `values` to emit every value | `E8019` |

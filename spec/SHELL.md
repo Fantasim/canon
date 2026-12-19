@@ -206,11 +206,13 @@ at the declaration, naming the part and the way out; `canon check` reports it wi
 | a `Case` type (`V.c`, TYPES.md §2): a variant's value, written with its tag (WIRE.md §5.6) | none | none | `E8019` `bash` / `env`, as a variant | a record holding the case's fields; or leave it out of `values` |
 | a collection inside an element of a collection (`[[T]]`, `{K: [T]}`, a list field in a table's record, a table field in a list's element) | none | none | `E8019` `bash` / `env` | a `let` that projects what the script needs into one level (`let itemNames: {ItemId: String} = …`); or leave it out of `values` |
 | any list, map, keyed list or table | SH-11 | none | `E8019` `env` | `emit bash`; a `String` `let` built with `join`; or leave it out of `values` |
+| a record reachable from its own fields (`record R { next: R? }`): its name plan has no end, since names depend on types (DECISIONS 707) | none | none | `E8019` `bash` / `env` | hold the link as a `ref` into a table, which writes a key; or leave the declaration out of `values` |
 | `Range`, a function type, `Pair`, a variant kind, the `Define` record of `load.defines` or a define table | none | none | `E8151` `shell` (new variant), as WIRE.md §5.9 refuses them in JSON | leave it out of `values` |
 
 `E8019`'s kinds (ERRORS.md §1.4), what / way: a variant, `ShellVariant` / `WayShellVariant`; a `Case` type,
 `CaseField` / `WayShellCase`; a collection inside an element, `ShellNestedCollection` / `WayShellNestedCollection`; a
-collection under `env`, `ShellCollection` / `WayShellCollection` (only `env` reports it).
+collection under `env`, `ShellCollection` / `WayShellCollection` (only `env` reports it); a record that contains itself,
+`RecordFieldCycle` / `WayShellRecordCycle` (DECISIONS 714). For SH-04, `check` counts such a record as writing a name.
 
 A `ref` into a define table is a key and is written. Why: a variant's names would depend on its active case, and the
 static form that avoids it (the tag at `N_KIND` and the union of every case's leaves) is new surface for a point

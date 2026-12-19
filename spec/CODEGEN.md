@@ -595,7 +595,7 @@ TYPES.md §10.2, §11.4), whose `<id type>` the key has.
 
 - **Owning root and copies** (DECISIONS 229). An output's owning root is the declared root
   (GRAMMAR.md §7.1 `roots`) whose directory is the output's directory (a file's directory, for a
-  `ts` or a `json` file) or its closest ancestor, judged lexically on project-relative paths as
+  `ts`, `json`, `bash`, `env` or `view` file) or its closest ancestor, judged lexically on project-relative paths as
   `GoImport` and `E8007` are, so a root reached through `..` never owns an output inside the project
   (of two roots with the same directory, the one declared first in `roots`); an output under no
   declared root is owned by the project itself, written `project <name>` in findings
