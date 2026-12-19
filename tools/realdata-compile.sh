@@ -37,8 +37,9 @@ export LC_ALL=C
 readonly MAX_RSS_KB=1572864 # 1.5 GB
 readonly MAX_SECS=60
 # The shellrt unit (one test run over the whole built project: it loads and checks the project as
-# `canon build` does, then sources every bash file twice and reads every env file) is bounded apart.
-# Not measured yet: the first release run logs the real figures (ADR-0029 §9).
+# `canon build` does, then sources every bash file twice and reads every env file) is bounded apart:
+# meta/decisions/log-2026-12-19.md (REALDATA-SH review) rules 3 GB, 600 s and a 900 s kill, provisional
+# until the release's first real run measures it (ADR-0029 §9); the PASS line prints them.
 readonly SHELLRT_MAX_RSS_KB=3145728 # 3 GB, under MEM_CAP
 readonly SHELLRT_MAX_SECS=600
 readonly SHELLRT_KILL_SECS=900
@@ -59,13 +60,15 @@ source "$repo/tools/realdata-common.sh"
 
 # measure <kind> <unit> <command...>: runs the command under the memory cap and the runaway
 # timeout, appends "kind unit peak-RSS-KB seconds exit log" to $RD_RESULTS, returns its exit code.
+kill_secs=$KILL_SECS # the runaway guard of measure; shell_units sets shellrt's own, never the environment
+
 measure() {
   local kind=$1 unit=$2
   shift 2
   local log rss secs rc
   log=$(mktemp "$RD_LOGS/unit.XXXXXX")
   systemd-run --user --scope -q -p MemoryMax="$MEM_CAP" -p MemorySwapMax=0 \
-    timeout "${RD_KILL_SECS:-$KILL_SECS}" /usr/bin/time -f 'RDTIME %M %e %x' "$@" > "$log" 2>&1 || true
+    timeout "$kill_secs" /usr/bin/time -f 'RDTIME %M %e %x' "$@" > "$log" 2>&1 || true
   read -r _ rss secs rc < <(grep -a '^RDTIME' "$log" | tail -1 || true) || true
   if [ -z "${rc:-}" ] || grep -aq '^Command terminated by signal' "$log"; then
     rss=${rss:-0} secs=${secs:-0} rc=137 # killed: the cap or a signal
@@ -84,7 +87,8 @@ apply_patch() {
 # shell_units: the per-file cheap units, then the round trip of every file against its emit json
 # twin. Not part of the worker modes: it runs in the main flow, after the build.
 shell_units() {
-  local f nshell=0 flags
+  local f nshell=0 flags bash_bin shellrt_log
+  bash_bin=$(command -v bash)
   (cd "$repo" && GOTOOLCHAIN=local go build -o "$work/envread" ./internal/testkit/cmd/envread) || die "building envread"
   (cd "$repo" && GOTOOLCHAIN=local go test -c -o "$work/golden.test" ./internal/testkit/golden) || die "building the golden tests"
   while IFS= read -r -d '' f; do
@@ -92,13 +96,23 @@ shell_units() {
     nshell=$((nshell + 1))
     case "$f" in
       *.env | */.env*) measure env "${f#"$proj"/}" bash -c '"$1" "$2" > /dev/null' _ "$work/envread" "$f" || true ;;
-      *) if ! grep -aq '^declare -g' "$f"; then measure bash "dash -n ${f#"$proj"/}" dash -n "$f" || true; fi ;;
+      *)
+        # §5.5: sourced as shell.Source does, twice inside a function, under set -eu and env -i.
+        measure bash "${f#"$proj"/}" env -i "$bash_bin" -c 'set -eu; f() { . "$1"; . "$1"; }; f "$1"' _ "$f" || true
+        if ! grep -aq '^declare -g' "$f"; then measure bash "dash -n ${f#"$proj"/}" dash -n "$f" || true; fi
+        ;;
     esac
   done < <(find "$proj" -type f \( -name '*.sh' -o -name '*.env' -o -name '.env*' \) -print0 | sort -z)
   if [ "$nshell" -eq 0 ]; then die "SH_PATCH wrote no bash or env file"; fi
-  flags=(-test.run '^TestShellRoundTripProject$' -shellrt.project "$proj/Resource/Config")
-  RD_KILL_SECS=$SHELLRT_KILL_SECS measure shellrt "$nshell shell files" \
-    env CANON_REQUIRE_SHELL=1 "$work/golden.test" "${flags[@]}" || true
+  flags=(-test.run '^TestShellRoundTripProject$' -test.v -shellrt.project "$proj/Resource/Config")
+  kill_secs=$SHELLRT_KILL_SECS
+  measure shellrt "$nshell shell files" env CANON_REQUIRE_SHELL=1 "$work/golden.test" "${flags[@]}" || true
+  kill_secs=$KILL_SECS
+  # A renamed or skipped test must not read as ok: the log must hold the test's own PASS line.
+  shellrt_log=$(tail -n 1 "$RD_RESULTS" | cut -f 6)
+  if ! grep -aq '^--- PASS: TestShellRoundTripProject' "$shellrt_log"; then
+    printf 'shellrt\tTestShellRoundTripProject did not pass\t0\t0\t1\t%s\n' "$shellrt_log" >> "$RD_RESULTS"
+  fi
 }
 
 # Worker modes, re-entered through xargs and go -toolexec.
@@ -303,4 +317,6 @@ if [ "$nfail" -gt 0 ]; then
   echo "realdata-compile: FAIL ($nfail of $units units, ${elapsed}s)"
   exit 1
 fi
-echo "realdata-compile: PASS ($units units, limits ${MAX_RSS_KB} KB and ${MAX_SECS} s, ${elapsed}s)"
+shellrt_note=""
+if [ -n "${SH_PATCH:-}" ]; then shellrt_note="; shellrt limits ${SHELLRT_MAX_RSS_KB} KB and ${SHELLRT_MAX_SECS} s, kill ${SHELLRT_KILL_SECS} s"; fi
+echo "realdata-compile: PASS ($units units, limits ${MAX_RSS_KB} KB and ${MAX_SECS} s${shellrt_note}, ${elapsed}s)"

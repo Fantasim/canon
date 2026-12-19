@@ -2,7 +2,6 @@ package golden
 
 import (
 	"bytes"
-	"context"
 	"fmt"
 	"maps"
 	"os"
@@ -301,13 +300,13 @@ func (s shellSite) verify(t *testing.T, tools shell.Tools) {
 	for _, procs := range shellProcs {
 		t.Run(fmt.Sprintf(procsName, procs), func(t *testing.T) { s.sameBuild(t, procs) })
 	}
-	s.verifyFiles(t, tools)
+	s.verifyFiles(t, tools, s.rt.shellFiles(t))
 }
 
-// verifyFiles reads each shell golden of the site with the real tools against its reference.
-func (s shellSite) verifyFiles(t *testing.T, tools shell.Tools) {
+// verifyFiles reads each shell golden of files with the real tools against its reference.
+func (s shellSite) verifyFiles(t *testing.T, tools shell.Tools, files []shellFile) {
 	t.Helper()
-	for _, f := range s.rt.shellFiles(t) {
+	for _, f := range files {
 		t.Run(f.golden, func(t *testing.T) {
 			data, err := os.ReadFile(filepath.Join(s.rt.expected, filepath.FromSlash(f.golden)))
 			if err != nil {
@@ -338,11 +337,7 @@ func TestShellRoundTrip(t *testing.T) {
 
 // ADR-0029 §5.4, DECISIONS 201: the fixture's goldens are the build's (-update rewrites them and MANIFEST), its lock included.
 func TestShellFixtureGoldens(t *testing.T) {
-	dir, p := openProject(t, shellFixtureProject)
-	res, err := p.Build(context.Background(), canon.BuildOptions{Targets: shellTargets})
-	if err != nil || res.Check.Summary.Errors > 0 {
-		t.Fatalf("build: %v, %+v", err, res.Check.Findings)
-	}
+	dir, res := builtFixture(t)
 	roots := map[string]string{genDir: filepath.Join(dir, genDir)}
 	listed := compareManifest(t, shellFixtureExpected, dir, roots, res)
 	checkNothingUnlisted(t, res, listed)

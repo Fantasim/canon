@@ -34,6 +34,8 @@ const (
 
 var shellrtProject = flag.String(projectFlag, "", projectUsage)
 
+// The refusals of the entry, a json twin that is not written (the reference's noEmitFmt) and a shell file the build did not write (notBuiltPathFmt), are t.Fatal paths a passing test cannot reach without a broken build; the reviewer checked both by hand (REALDATA-SH review).
+
 // linkOutputs is the entries of the bash, env and emit json files the project's emits write, each linked under r.expected as MANIFEST names it, so the round trip reads a built project as it reads an example (it has no MANIFEST).
 func (r roundTripper) linkOutputs(t *testing.T) []manifestEntry {
 	t.Helper()
@@ -148,33 +150,34 @@ func TestShellRoundTripProject(t *testing.T) {
 	}
 	tools := shell.Find(t)
 	site := projectSite(t, dir)
-	if len(site.rt.shellFiles(t)) == 0 {
+	files := site.rt.shellFiles(t)
+	if len(files) == 0 {
 		t.Fatalf(noShellFileFmt, dir)
 	}
-	site.verifyFiles(t, tools)
+	site.verifyFiles(t, tools, files)
 }
 
-// builtFixture is the fixture project built into a temporary directory, as a built project is.
-func builtFixture(t *testing.T) string {
+// builtFixture is the fixture project built into a temporary directory, as a built project is, and the build's result.
+func builtFixture(t *testing.T) (string, *canon.BuildResult) {
 	t.Helper()
 	dir, p := openProject(t, shellFixtureProject)
 	res, err := p.Build(context.Background(), canon.BuildOptions{Targets: shellTargets})
 	if err != nil || res.Check.Summary.Errors > 0 {
 		t.Fatalf("build: %v, %+v", err, res.Check.Findings)
 	}
-	return dir
+	return dir, res
 }
 
 // ADR-0029 §5.5: the project entry reads a built project (the fixture) as the example round trip does, and fails on an edited output.
 func TestShellRoundTripProjectEntry(t *testing.T) {
 	tools := shell.Find(t)
-	dir := builtFixture(t)
+	dir, _ := builtFixture(t)
 	site := projectSite(t, dir)
 	files := site.rt.shellFiles(t)
 	if len(files) == 0 {
 		t.Fatalf(noShellFileFmt, dir)
 	}
-	site.verifyFiles(t, tools)
+	site.verifyFiles(t, tools, files)
 	path := filepath.Join(dir, filepath.FromSlash(fixtureShell))
 	data, err := os.ReadFile(path)
 	if err != nil {

@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -23,11 +24,20 @@ const (
 	exitNotApplied = 2
 	shPatch        = "SH_PATCH"
 	rdPatch        = "RD_PATCH"
+	skipNoTools    = "the patch worker needs Linux, bash and patch"
 )
 
 // patchRun runs the script's _patch worker on diff over a scratch Resource holding one file, naming the input when label is not empty; it returns the exit code, the stderr and the file after.
 func patchRun(t *testing.T, diff, label string) (int, string, string) {
 	t.Helper()
+	if runtime.GOOS != "linux" {
+		t.Skip(skipNoTools)
+	}
+	for _, tool := range []string{"bash", "patch"} {
+		if _, err := exec.LookPath(tool); err != nil {
+			t.Skip(skipNoTools)
+		}
+	}
 	dir := t.TempDir()
 	file := filepath.Join(dir, filepath.FromSlash(patchTarget))
 	if err := os.MkdirAll(filepath.Dir(file), dirMode); err != nil {

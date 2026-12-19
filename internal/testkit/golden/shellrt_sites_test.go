@@ -29,11 +29,7 @@ func fixtureSite(t *testing.T) shellSite {
 	}
 	rt := roundTripper{p, layout, shellFixtureExpected, entries, shellFixtureSelectors}
 	return shellSite{name: shellFixtureName, rt: rt, rebuild: func(t *testing.T) map[string][]byte {
-		dir, cp := openProject(t, shellFixtureProject)
-		res, err := cp.Build(context.Background(), canon.BuildOptions{Targets: shellTargets})
-		if err != nil || res.Check.Summary.Errors > 0 {
-			t.Fatalf("build: %v, %+v", err, res.Check.Findings)
-		}
+		dir, res := builtFixture(t)
 		return outputsOf(t, res, dir, map[string]string{genDir: filepath.Join(dir, genDir)})
 	}}
 }
