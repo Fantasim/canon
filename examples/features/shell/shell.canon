@@ -95,10 +95,7 @@ let limits: {String: Int(0..)} = { "daily": 100, "hourly": 10 }
 let ports: [Int(1..=65535)] = [80, 443, 8080]
 
 /// The routes.
-let routes: [Route] = [
-  { path: "/", port: 80 },
-  { path: "/api", port: 8080, tls: true },
-]
+let routes: [Route] = [{ path: "/", port: 80 }, { path: "/api", port: 8080, tls: true }]
 
 /// What each kind aims at: its selected branch, and `none` where the kind aims at nothing.
 let aims: {k in kinds: Aim(k)?} = { name: "wolf", size: 10, flag: none }
@@ -114,5 +111,12 @@ let slots: {k in kinds: Slot(k)} = {
 }
 
 emit bash { out: "out/shell.sh" }
-emit env { out: "out/app.env", values: [REQUEST_TIMEOUT, BACKOFF_FACTOR, DISPLAY_NAME, WORKERS, service], prefix: "APP_" }
-emit json { out: "out/data/", values: [kinds, service, limits, ports, routes, aims, aimsBare, slots] }
+emit env {
+  out: "out/app.env"
+  values: [REQUEST_TIMEOUT, BACKOFF_FACTOR, DISPLAY_NAME, WORKERS, service]
+  prefix: "APP_"
+}
+emit json {
+  out: "out/data/"
+  values: [kinds, service, limits, ports, routes, aims, aimsBare, slots]
+}
