@@ -1,0 +1,36 @@
+SHELL.md SH-09, DECISIONS 706: a ref whose key chain ends at an @json(codes) enum is written as the member's wire value, never its code, so rule B judges that text: E8156 envChar.
+-- a/a.canon --
+package a
+
+/// A tier.
+enum Tier @codes(UInt8) @json(codes) {
+  /// Gold.
+  gold = 7 @json("a$u")
+  /// Iron.
+  iron = 9
+}
+
+/// A row.
+record Row {
+  /// Its tier.
+  tier: Tier
+  /// Its label.
+  label: String
+}
+
+/// The rows.
+let rows: [Row] keyed by tier = [{ tier: gold, label: "G" }]
+
+/// The best.
+let best: ref rows = gold
+
+emit env { out: "out/a.env", values: [best] }
+-- a.rows.json --
+[{ "tier": 7, "label": "G" }]
+-- a.best.json --
+7
+-- findings.txt --
+error[E8156]  a/a.canon:23:5
+  emit env: best holds U+0024, which emit env never writes, so that every env reader reads the value alike; write it with emit bash, or leave its declaration out of values
+
+1 error, 0 warnings in 1 package (…)

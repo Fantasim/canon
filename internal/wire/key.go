@@ -55,34 +55,41 @@ func memberKey(enum *types.EnumType, index int) (string, error) {
 
 // refKey is a ref's entry key as text: the key field's wire value, decimal for an integer.
 func refKey(r *value.Ref) (string, error) {
-	if r.Key.IsInt {
-		return strconv.FormatInt(r.Key.I, decimalBase), nil
-	}
-	enum := keyEnum(r)
-	if enum == nil {
-		return r.Key.S, nil
-	}
-	i, err := memberNamed(enum, r.Key.S)
+	leaf, err := RefLeaf(r)
 	if err != nil {
 		return "", err
 	}
-	return memberKey(enum, i)
+	return keyOf(leaf)
 }
 
-// refNode is a ref's key (§5.9): a string, an integer, or an enum key field's wire value.
-func refNode(r *value.Ref) (*node, error) {
+// RefLeaf is a ref's key as its key chain's leaf holds it (§5.9): a *value.Member of the leaf enum, a *value.Int for an integer key, else a *value.Str; its wire form (a code under @json(codes) in JSON) is the caller's.
+func RefLeaf(r *value.Ref) (value.Value, error) {
 	if r.Key.IsInt {
-		return scalar(strconv.AppendInt(nil, r.Key.I, decimalBase)), nil
+		return &value.Int{V: r.Key.I, T: types.IntType}, nil
 	}
 	enum := keyEnum(r)
 	if enum == nil {
-		return stringNode(r.Key.S), nil
+		return &value.Str{V: r.Key.S, T: types.StringType}, nil
 	}
 	i, err := memberNamed(enum, r.Key.S)
 	if err != nil {
 		return nil, err
 	}
-	return memberNode(enum, i)
+	return &value.Member{Enum: enum, Index: i}, nil
+}
+
+// refNode is a ref's key (§5.9): a string, an integer, or an enum key field's wire value.
+func refNode(r *value.Ref) (*node, error) {
+	leaf, err := RefLeaf(r)
+	switch x := leaf.(type) {
+	case *value.Member:
+		return memberNode(x.Enum, x.Index)
+	case *value.Int:
+		return scalar(strconv.AppendInt(nil, x.V, decimalBase)), nil
+	case *value.Str:
+		return stringNode(x.V), nil
+	}
+	return nil, err
 }
 
 func memberNamed(enum *types.EnumType, name string) (int, error) {

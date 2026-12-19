@@ -139,7 +139,7 @@ func (w *shellValueWalk) report(verdict shellVerdict, path string) {
 	}
 }
 
-// shellText is the text SH-09 and SH-11 write as a string for x: a string or an asset's path, an enum member's wire value, a ref's key chain leaf's wire text (DECISIONS 456, wire.KeyText); false for a number, a Bool, a none.
+// shellText is the text SH-09 and SH-11 write as a string for x: a string or an asset's path, an enum member's wire value, a ref's key chain leaf (wire.RefLeaf), an enum leaf's wire value and never its code (SH-09); false for a number, a Bool, a none.
 func shellText(x value.Value) (string, bool) {
 	switch v := x.(type) {
 	case *value.Str:
@@ -147,8 +147,11 @@ func shellText(x value.Value) (string, bool) {
 	case *value.Member:
 		return v.Enum.Members[v.Index].Wire, true
 	case *value.Ref:
-		text, err := wire.KeyText(v)
-		return text, err == nil && !v.Key.IsInt
+		leaf, err := wire.RefLeaf(v)
+		if err != nil || v.Key.IsInt {
+			return "", false
+		}
+		return shellText(leaf)
 	}
 	return "", false
 }

@@ -239,7 +239,7 @@ func (w *writer) form(name string, x value.Value) (string, error) {
 	return quote(text), nil
 }
 
-// scalarText is SH-09's text of the scalar x, and whether it is written as a string: an enum member's wire value, never its code; a ref's key chain leaf's wire text (DECISIONS 456, wire.KeyText); a Duration in milliseconds; a Float as WIRE.md §7.2.
+// scalarText is SH-09's text of the scalar x, and whether it is written as a string: an enum member's wire value, never its code; a ref's key chain leaf (wire.RefLeaf) written as that scalar, an enum leaf's wire value and never its code; a Duration in milliseconds; a Float as WIRE.md §7.2.
 func scalarText(x value.Value) (string, bool, error) {
 	switch v := x.(type) {
 	case *value.Bool:
@@ -253,22 +253,18 @@ func scalarText(x value.Value) (string, bool, error) {
 	case *value.Str:
 		return v.V, true, nil
 	case *value.Ref:
-		text, err := wire.KeyText(v)
-		return text, err == nil, refused(err)
+		leaf, err := wire.RefLeaf(v)
+		if err != nil {
+			return "", false, ErrForm
+		}
+		text, _, err := scalarText(leaf)
+		return text, true, err
 	case *value.Member:
 		if v.Enum != nil && v.Index >= 0 && v.Index < len(v.Enum.Members) {
 			return v.Enum.Members[v.Index].Wire, true, nil
 		}
 	}
 	return "", false, ErrForm
-}
-
-// refused is ErrForm for a ref wire.KeyText cannot write (a member its enum does not hold), nil for none.
-func refused(err error) error {
-	if err != nil {
-		return ErrForm
-	}
-	return nil
 }
 
 // floatBits is the width of a Float value's type: 32 for Float32, 64 otherwise.
