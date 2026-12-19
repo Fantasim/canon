@@ -1,0 +1,35 @@
+DECISIONS 705: the report groups follow go, cpp, ts, json, bin, bash, env, view, text; bash and env sit between bin and view.
+-- args --
+build
+--check
+-- project.canon --
+project acme {
+  canon: "0.2"
+  roots {
+    out: "out"
+  }
+}
+-- a/a.canon --
+/// A.
+package a
+
+/// V.
+let v: Int = 1
+
+emit json { out: "@out/" }
+emit bin { out: "@out/" }
+emit bash { out: "@out/config.sh" }
+emit env { out: "@out/app.env" }
+-- want --
+[exit 1]
+[stdout]
+0 errors, 0 warnings in 1 package (…)
+json:
+  stale @out/v.json
+bin:
+  stale @out/v.cbin
+bash:
+  stale @out/config.sh
+env:
+  stale @out/app.env
+[stderr]

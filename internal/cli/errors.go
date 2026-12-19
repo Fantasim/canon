@@ -20,7 +20,7 @@ var (
 	errLayerDecode    = errors.New("not taken by decode: a layer changes values, never a schema")
 	errBadLock        = errors.New("want: canon lock check [packages...]")
 	errBadMax         = errors.New("want a count of 0 or more")
-	errBadTarget      = errors.New("want go, cpp, ts, json, bin, view or text")
+	errBadTarget      = errors.New("want go, cpp, ts, json, bin, bash, env, view or text")
 	errNoRootName     = errors.New("want the name of a consumer root")
 	errBadName        = errors.New("not an identifier; give the project name with --name")
 	errBadPackage     = errors.New("each segment must be a lowerCamel identifier")

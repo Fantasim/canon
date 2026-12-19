@@ -1,4 +1,4 @@
-CLI.md §3.4: --target accepts only go, cpp, ts, json, bin, view or text.
+CLI.md §3.4: --target accepts only go, cpp, ts, json, bin, bash, env, view or text.
 -- args --
 build
 --target
@@ -7,7 +7,7 @@ foo
 [exit 2]
 [stdout]
 [stderr]
-canon: invalid value "foo" for flag -target: "foo": want go, cpp, ts, json, bin, view or text
+canon: invalid value "foo" for flag -target: "foo": want go, cpp, ts, json, bin, bash, env, view or text
 usage: canon <command> [arguments] [flags]
 
 commands:
@@ -55,6 +55,6 @@ flags:
   -root name=dir
     	use name=dir for a declared root; repeatable
   -target target
-    	emit only this target (go, cpp, ts, json, bin, view, text); repeatable
+    	emit only this target (go, cpp, ts, json, bin, bash, env, view, text); repeatable
   -watch
     	run again after every change, printing what changed
