@@ -1,0 +1,7 @@
+{
+  "$schema": "demo.waits@e3e14340",
+  "value": {
+    "fast": 5000,
+    "SLOW": 60000
+  }
+}

@@ -1,0 +1,10 @@
+# canon.lock v1
+enum   demo.Perm  1  read
+enum   demo.Perm  2  write
+enum   demo.Perm  4  exec  retired
+enum   demo.Rank  1  master
+enum   demo.Rank  2  captain
+enum   demo.Rank  3  old  retired
+table  demo.tiers  closed
+table  demo.tiers  open
+table  demo.tiers  stale  retired

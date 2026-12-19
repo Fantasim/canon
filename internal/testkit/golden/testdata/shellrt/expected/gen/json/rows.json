@@ -1,0 +1,7 @@
+{
+  "$schema": "demo.Row@795c0590",
+  "rows": [
+    {"name": "a", "qty": 1, "flag": 1},
+    {"name": "b\nc", "qty": null, "flag": 0}
+  ]
+}

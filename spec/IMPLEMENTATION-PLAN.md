@@ -1156,6 +1156,13 @@ determinism job green (§7.5), and every new registry code tested (§7.2).
   M2, the illustrative pipeline goldens are compared semantically (parsed JSON; Go and C++ modulo
   comments and whitespace) and the test is marked "illustrative".
 - **Binary goldens.** A golden ending in `.cbin` is compared byte for byte, and the harness writes (under `-update`) and compares beside it `<golden>.dump`, `binwire.Listing`'s annotated listing: a header line naming the schema identifier and the chunk count, then one line per encoded item, its offset as 8 hex digits, up to 16 of its bytes in hex, its value path and what the bytes encode. A review reads the `.dump` diff; every MANIFEST `.cbin` has its `.dump`, which is not a build output and not listed in MANIFEST. Each binary golden decodes (`Project.Decode`) to the JSON golden of the same value, byte for byte.
+- **Shell goldens.** `TestShellRoundTrip` takes every example whose MANIFEST lists a `bash` or `env` output (and a
+  fixture of its own under `testdata/shellrt`) and reads each file with the real shells: bash always, dash and busybox
+  too when it holds no collection, and for `env` the Go reference reader of rule B and node's `util.parseEnv`. Every
+  name's bytes, and an `env` file's line order, equal a test-side reference of SHELL.md §4 applied to the example's
+  `emit json` golden of the same `let`, read with the value's declared type so that the JSON-only annotations SH-09
+  ignores are undone (`@json(codes)`, `@json(unit:)`, `@json(int)`, `@json(bits)`, `@json(none:)`). `const`s are
+  `internal/gen/sh`'s run test's. Each such example is rebuilt under `GOMAXPROCS=1` and `8` (§7.5). DECISIONS 711.
 - **Update.** `go test ./internal/testkit/golden -update` rewrites goldens (`Check`, then `Build`
   into the fixture roots). CI never updates; a golden change is reviewed in the diff like code.
 - **Smoke tests.** `expected/` holds only compiler output. The smoke test of an example's

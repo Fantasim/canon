@@ -1,0 +1,4 @@
+{
+  "$schema": "demo.greeting@0b62bbbd",
+  "value": "it's $HOME `id` \"q\" end"
+}

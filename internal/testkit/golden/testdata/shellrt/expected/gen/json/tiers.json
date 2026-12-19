@@ -1,0 +1,8 @@
+{
+  "$schema": "demo.Tier@ffc1e393",
+  "rows": [
+    {"$id": "open", "label": "Open", "wait": 2, "mode": "fast", "grace": 90},
+    {"$id": "closed", "label": "Closed", "wait": 0, "mode": null, "grace": -1},
+    {"$id": "stale", "$retired": true, "label": "It's stale", "wait": 1, "mode": null, "grace": -1}
+  ]
+}

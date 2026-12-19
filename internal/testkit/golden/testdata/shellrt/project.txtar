@@ -1,0 +1,218 @@
+ADR-0029 5.4 (GOLDEN-SHRUN), SHELL.md SH-08 to SH-13: the fixture of TestShellRoundTrip. Package demo emits bash (prefix APP_), env (a subset) and json of every let; demo.flat holds scalars only, so its bash file is POSIX sh (SH-21). internal/testkit/golden/shellrt_test.go reads the shell goldens back with real shells and compares them with SHELL.md 4 applied to the json goldens.
+-- project.canon --
+project demo {
+  canon: "0.2"
+  roots {
+    gen: "gen"
+  }
+}
+-- demo/demo.canon --
+/// The shell round-trip fixture (ADR-0029 5.4): every shape of SHELL.md 4, with the JSON-only annotations SH-09 ignores.
+package demo
+
+/// A plain enum; slow has a wire value of its own.
+enum Mode { fast, slow = "SLOW" }
+
+/// Permission bits.
+enum Perm @codes(UInt8) { read = 1, write = 2, retired exec = 4 }
+
+/// A coded enum: its JSON file holds the number, its shell file the wire value.
+enum Rank @codes(UInt8) @json(codes) { master = 1, captain = 2, retired old = 3 }
+
+/// A service.
+record Service {
+  /// Its host.
+  host: String
+  /// Its port.
+  port: Int
+  /// Verbose, written 0 or 1 in JSON.
+  verbose: Bool = false @json(int)
+  /// The timeout, written in seconds in JSON.
+  timeout: Duration @json("timeoutSec", unit: s)
+  /// The grace, written in minutes, -1 for none.
+  grace: Duration? @json(unit: m, none: -1)
+  /// The mode.
+  mode: Mode
+  /// The rank, a code in JSON.
+  rank: Rank
+  /// The ratio.
+  ratio: Float
+  /// A note, none here.
+  note: String?
+  /// A region.
+  region: String? = "eu"
+  /// The key, from the environment: no value in the build.
+  apiKey: input String(1..)? from env "DEMO_API_KEY"
+}
+
+/// The service.
+let service: Service = {
+  host: "db.local"
+  port: 8080
+  verbose: true
+  timeout: 90s
+  grace: none
+  mode: slow
+  rank: captain
+  ratio: 0.5
+}
+
+/// A string no env file may hold.
+let greeting: String = "it's $HOME `id` \"q\" end"
+
+/// A rank, a code in JSON.
+let topRank: Rank = master
+
+/// A duration, in milliseconds in JSON.
+let wait: Duration = 1500ms
+
+/// A float32.
+let rate: Float32 = 0.1
+
+/// An absent value.
+let maybe: Int? = none
+
+/// A seat, keyed by its rank.
+record Seat {
+  /// The rank.
+  rank: Rank
+  /// The label.
+  label: String
+}
+
+/// The seats.
+let seats: [Seat] keyed by rank = [
+  { rank: master, label: "Master" },
+  { rank: captain, label: "Captain" },
+]
+
+/// A tier.
+record Tier {
+  /// The label.
+  label: String
+  /// The wait, in hours in JSON.
+  wait: Duration @json(unit: h)
+  /// A mode, none for some.
+  mode: Mode?
+  /// A grace, in minutes in JSON, -1 for none.
+  grace: Duration? @json(unit: m, none: -1)
+}
+
+/// Tiers, one retired.
+let tiers: stable table Tier = {
+  open { label: "Open", wait: 2h, mode: fast, grace: 90m }
+  closed { label: "Closed", wait: 0ms }
+  retired stale { label: "It's stale", wait: 1h }
+}
+
+/// A pick: a ref into a keyed list by an enum, and one into a table.
+record Pick {
+  /// The seat.
+  seat: ref seats
+  /// The tier.
+  tier: ref tiers
+}
+
+/// The pick.
+let pick: Pick = { seat: captain, tier: open }
+
+/// Many picks.
+let picks: [Pick] = [{ seat: master, tier: closed }, { seat: captain, tier: closed }]
+
+/// A row of a list.
+record Row {
+  /// The name.
+  name: String
+  /// A quantity, none for some.
+  qty: Int?
+  /// A flag, written 0 or 1.
+  flag: Bool @json(int)
+}
+
+/// Rows.
+let rows: [Row] = [
+  { name: "a", qty: 1, flag: true },
+  { name: "b\nc", qty: none, flag: false },
+]
+
+/// Ports.
+let ports: [Int] = [80, 443]
+
+/// Holes.
+let holes: [String?] = ["x", none, "z"]
+
+/// No ports.
+let nothing: [Int] = []
+
+/// Flags by name.
+let flags: {String: Bool} = { "a b": true, "it's": false }
+
+/// Names by rank, the keys codes in JSON.
+let names: {Rank: String} = { master: "M", captain: "C" }
+
+/// Waits by mode, in seconds in JSON.
+let waits: {Mode: Duration} = { fast: 5s, slow: 1m }
+
+/// Bits.
+record Cfg {
+  /// Tags.
+  tags: [String]
+  /// Limits.
+  limits: {String: Int}
+  /// An inner record, none here.
+  inner: Inner?
+  /// The flags, a bitmask in JSON.
+  perms: [Perm] where it.isUnique() @json(bits)
+}
+
+/// Inner.
+record Inner {
+  /// A value.
+  x: Int
+}
+
+/// A config.
+let cfg: Cfg = { tags: ["t1", "t 2"], limits: { "m": 3 }, inner: none, perms: [read, write] }
+
+/// A constant: the JSON files hold none.
+const LIMIT = 5
+
+/// A string constant.
+const BANNER = "it's"
+
+emit bash { out: "@gen/demo.sh", prefix: "APP_" }
+emit env { out: "@gen/demo.env", prefix: "APP_", values: [service, topRank, wait, rate, maybe, pick, LIMIT] }
+emit json { out: "@gen/json" }
+-- demo/flat/flat.canon --
+/// Scalars only: its bash file is POSIX sh (SH-21).
+package demo.flat
+
+/// A level, a code in JSON.
+enum Level @codes(UInt8) @json(codes) { low = 1, high = 2 }
+
+/// Limits.
+record Limits {
+  /// The maximum.
+  max: Int
+  /// The wait, in seconds in JSON.
+  wait: Duration @json(unit: s)
+  /// On, written 0 or 1.
+  on: Bool @json(int)
+  /// The level.
+  level: Level?
+  /// A label, none here.
+  label: String?
+}
+
+/// The limits.
+let limits: Limits = { max: 7, wait: 2s, on: false, level: high }
+
+/// A title no env file may hold.
+let title: String = "it's a $x\n"
+
+/// A level.
+let top: Level = low
+
+emit bash { out: "@gen/flat.sh" }
+emit env { out: "@gen/flat.env", values: [limits, top] }
+emit json { out: "@gen/flat" }

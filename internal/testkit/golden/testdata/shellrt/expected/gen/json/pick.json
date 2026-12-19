@@ -1,0 +1,7 @@
+{
+  "$schema": "demo.Pick@f78402d4",
+  "value": {
+    "seat": 2,
+    "tier": "open"
+  }
+}

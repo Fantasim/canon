@@ -1,0 +1,7 @@
+{
+  "$schema": "demo.Seat@acff8cbe",
+  "rows": [
+    {"rank": 1, "label": "Master"},
+    {"rank": 2, "label": "Captain"}
+  ]
+}

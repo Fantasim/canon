@@ -1,0 +1,7 @@
+{
+  "$schema": "demo.flags@e39d6398",
+  "value": {
+    "a b": true,
+    "it's": false
+  }
+}

@@ -1,0 +1,3 @@
+# canon.lock v1
+enum   demo.flat.Level  1  low
+enum   demo.flat.Level  2  high

@@ -1,0 +1,14 @@
+{
+  "$schema": "demo.Cfg@da144045",
+  "value": {
+    "tags": [
+      "t1",
+      "t 2"
+    ],
+    "limits": {
+      "m": 3
+    },
+    "inner": null,
+    "perms": 3
+  }
+}

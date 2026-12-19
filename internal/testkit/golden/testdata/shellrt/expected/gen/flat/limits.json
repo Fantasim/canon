@@ -1,0 +1,10 @@
+{
+  "$schema": "demo.flat.Limits@26f1d061",
+  "value": {
+    "max": 7,
+    "wait": 2,
+    "on": 0,
+    "level": 2,
+    "label": null
+  }
+}
