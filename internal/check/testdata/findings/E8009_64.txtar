@@ -1,0 +1,48 @@
+DECISIONS 705, 706: values of emit bash and emit env names public lets and consts of the package: a type, a function, a local const or a missing name is E8009 shellValues; emit json still takes lets only.
+-- a/a.canon --
+package a
+
+/// Port.
+const port = 8080
+
+/// Name.
+let name: String = "x"
+
+/// T.
+record T {
+  /// N.
+  n: Int
+}
+
+local const hidden = 1
+
+/// F.
+fn f() -> Int {
+  return hidden
+}
+
+emit bash { out: "@client/a.sh", values: [port, name, T, f, hidden, nope] }
+
+emit env { out: "@client/.env", values: [Int, port] }
+
+emit json { out: "@client/a.json", values: [port] }
+-- findings.txt --
+error[E8009]  a/a.canon:22:55
+  values of emit bash: T is not a public let or const of this package
+
+error[E8009]  a/a.canon:22:58
+  values of emit bash: f is not a public let or const of this package
+
+error[E8009]  a/a.canon:22:61
+  values of emit bash: hidden is not a public let or const of this package
+
+error[E8009]  a/a.canon:22:69
+  values of emit bash: nope is not a public let or const of this package
+
+error[E8009]  a/a.canon:24:42
+  values of emit env: Int is not a public let or const of this package
+
+error[E8009]  a/a.canon:26:45
+  values of emit json: port is not a public let of this package
+
+6 errors, 0 warnings in 1 package (…)

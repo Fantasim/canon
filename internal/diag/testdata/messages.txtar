@@ -468,7 +468,7 @@ E8002 view: package resource.vocab.items has two emits for target view: a packag
 E8002 root: @resource/Server/Item/propItem.json and @resource/Server/Item/propItem.json, copies of two emits resource.vocab.items of this package, share the root resource.vocab.items: each copy needs a root of its own, so an importing copy knows which one it uses
 E8002 options: package resource.vocab.items has two emits for target resource.vocab.items with the same options: write one emit whose out lists both places
 E8002 namespace: package resource.vocab.items has two emits cpp in namespace 0.9: a program linking both would hold two definitions of one C++ class; give one emit another namespace
-E8003 target: unknown emit target resource.vocab.items: expected go, cpp, ts, json, bin, view or text
+E8003 target: unknown emit target resource.vocab.items: expected go, cpp, ts, json, bin, bash, env, view or text
 E8003 option: unknown option resource.vocab.items for emit resource.vocab.items
 E8004 noEmit: resource.vocab.items of package resource.vocab.items is used by this resource.vocab.items emit, but resource.vocab.items has no resource.vocab.items emit
 E8004 noCopy: resource.vocab.items of package resource.vocab.items is used by this resource.vocab.items copy under root resource.vocab.items, but resource.vocab.items has several resource.vocab.items copies and none under resource.vocab.items

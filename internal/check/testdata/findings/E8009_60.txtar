@@ -1,0 +1,28 @@
+DECISIONS 706, 710: an emit env out entry is .env, .env.<word> or a name ending in .env that does not start with a dot, case-sensitive: E8009 envOut at each entry refused.
+-- a/a.canon --
+package a
+
+/// Port.
+const port = 8080
+
+emit env { out: ["@client/.env", "@features/.env.production", "@generated/app.env", "@parity/App.ENV", "@resource/.x.env", "@services/.env.", "@source/.env.a.b", "@sovcommon/env", "@web/x.env.local"] }
+-- findings.txt --
+error[E8009]  a/a.canon:6:85
+  invalid out "@parity/App.ENV" for emit env: its file name must be .env, .env.<word> with <word> of A-Z a-z 0-9 _ -, or end in .env with at least one character before it and not start with .
+
+error[E8009]  a/a.canon:6:104
+  invalid out "@resource/.x.env" for emit env: its file name must be .env, .env.<word> with <word> of A-Z a-z 0-9 _ -, or end in .env with at least one character before it and not start with .
+
+error[E8009]  a/a.canon:6:124
+  invalid out "@services/.env." for emit env: its file name must be .env, .env.<word> with <word> of A-Z a-z 0-9 _ -, or end in .env with at least one character before it and not start with .
+
+error[E8009]  a/a.canon:6:143
+  invalid out "@source/.env.a.b" for emit env: its file name must be .env, .env.<word> with <word> of A-Z a-z 0-9 _ -, or end in .env with at least one character before it and not start with .
+
+error[E8009]  a/a.canon:6:163
+  invalid out "@sovcommon/env" for emit env: its file name must be .env, .env.<word> with <word> of A-Z a-z 0-9 _ -, or end in .env with at least one character before it and not start with .
+
+error[E8009]  a/a.canon:6:181
+  invalid out "@web/x.env.local" for emit env: its file name must be .env, .env.<word> with <word> of A-Z a-z 0-9 _ -, or end in .env with at least one character before it and not start with .
+
+6 errors, 0 warnings in 1 package (…)

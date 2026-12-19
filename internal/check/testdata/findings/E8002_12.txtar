@@ -1,0 +1,19 @@
+DECISIONS 706: a package declares emit env once, across its files in path order: E8002 once at the later emit env; one emit bash beside it is free.
+-- a/a.canon --
+package a
+
+/// Port.
+const port = 8080
+
+emit env { out: "@client/.env" }
+
+emit bash { out: "@client/a.sh" }
+-- a/b.canon --
+package a
+
+emit env { out: "@web/app.env" }
+-- findings.txt --
+error[E8002]  a/b.canon:3:6
+  package a has two emits for target env, which a package declares once: list every place in the out of one emit
+
+1 error, 0 warnings in 1 package (…)

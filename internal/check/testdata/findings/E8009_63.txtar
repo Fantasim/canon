@@ -1,0 +1,28 @@
+DECISIONS 705: prefix is a constant string: another kind of value is E8009 kind, an interpolation E1132.
+-- a/a.canon --
+package a
+
+/// Port.
+const port = 8080
+
+emit bash { out: "@client/a.sh", prefix: 3 }
+
+emit env { out: "@client/.env", prefix: RS }
+-- b/b.canon --
+package b
+
+/// Port.
+const port = 8080
+
+emit env { out: "@client/.env", prefix: "A{port}" }
+-- findings.txt --
+error[E8009]  a/a.canon:6:42
+  option prefix of emit bash must be a constant string
+
+error[E8009]  a/a.canon:8:41
+  option prefix of emit env must be a constant string
+
+error[E1132]  b/b.canon:6:41
+  this string must be constant (no interpolation)
+
+3 errors, 0 warnings in 2 packages (…)

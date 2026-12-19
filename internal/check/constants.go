@@ -295,12 +295,15 @@ const (
 	TargetBin    = "bin"
 	TargetView   = "view"
 	TargetText   = syntax.WordText
+	TargetBash   = "bash"
+	TargetEnv    = "env"
 	OptOut       = "out"
 	OptMode      = "mode"
 	OptPackage   = "package"
 	OptNamespace = "namespace"
 	OptValues    = methodValues
 	OptOpen      = "open"
+	OptPrefix    = "prefix"
 	ModeBaked    = "baked"
 	ModeEmbedded = "embedded"
 	ModeData     = "data"
@@ -309,7 +312,14 @@ const (
 )
 
 // oneEmitTargets are the targets a package declares once, E8002 `once` at each later emit (CODEGEN.md §2.1, DECISIONS 612).
-var oneEmitTargets = map[string]bool{TargetJSON: true, TargetBin: true, TargetText: true}
+var oneEmitTargets = map[string]bool{TargetJSON: true, TargetBin: true, TargetText: true, TargetBash: true, TargetEnv: true}
+
+// The forms SHELL.md fixes: a bash out's last segment, an env out's (SH-02), a prefix (SH-03).
+const (
+	shOutPattern  = `^[^.].*\.sh$`
+	envOutPattern = `^(\.env(\.[A-Za-z0-9_-]+)?|[^.].*\.env)$`
+	prefixPattern = `^([A-Z][A-Z0-9_]*)?$`
+)
 
 // Load forms and options (WIRE.md §6.1).
 const (

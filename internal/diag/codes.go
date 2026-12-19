@@ -2354,7 +2354,7 @@ var Registry = []Def{
 	{
 		Code: "E8003", Severity: Error, Package: "check",
 		Variants: []Variant{
-			{Name: "target", Args: []Arg{{Name: "target", Type: ArgTypeName}}, Template: "unknown emit target {target}: expected go, cpp, ts, json, bin, view or text"},
+			{Name: "target", Args: []Arg{{Name: "target", Type: ArgTypeName}}, Template: "unknown emit target {target}: expected go, cpp, ts, json, bin, bash, env, view or text"},
 			{Name: "option", Args: []Arg{{Name: "option", Type: ArgTypeName}, {Name: "target", Type: ArgTypeName}}, Template: "unknown option {option} for emit {target}"},
 		},
 	},
@@ -7504,7 +7504,7 @@ type codeE8003 struct{}
 // Def is the registry entry of E8003.
 func (codeE8003) Def() *Def { return &Registry[262] }
 
-// AtTarget reports: unknown emit target {target}: expected go, cpp, ts, json, bin, view or text
+// AtTarget reports: unknown emit target {target}: expected go, cpp, ts, json, bin, bash, env, view or text
 func (codeE8003) AtTarget(span source.Span, target string) *Builder {
 	return newBuilder(&Registry[262], 0, span, target)
 }

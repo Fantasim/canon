@@ -42,6 +42,7 @@ func (c *checker) checkEmits(p *pkgState) {
 			}
 			texts = c.emitTextEmpty(env, e, texts)
 			empty = c.emitDefinesEmpty(env, p, e, empty)
+			c.emitShellEmpty(env, e)
 		}
 	}
 	c.checkEmitGroups(sites)
@@ -168,7 +169,7 @@ func itemName(it syntax.BraceItem) string {
 	return ""
 }
 
-// emitString is package or namespace: a constant string of a valid form (E8009).
+// emitString is package, namespace or prefix: a constant string of a valid form (E8009; SHELL.md SH-03).
 func (c *checker) emitString(env *env, fi *syntax.FieldItem, target string) {
 	text, ok := c.constOption(env, fi.Value, fi.Name.Name, target, diag.KindConstantString)
 	switch {
@@ -177,6 +178,8 @@ func (c *checker) emitString(env *env, fi *syntax.FieldItem, target string) {
 		c.report(env, diag.E8009.AtPackage(env.span(fi.Value), text))
 	case fi.Name.Name == OptNamespace:
 		c.namespaceFinding(env, fi.Value, text)
+	case fi.Name.Name == OptPrefix && !prefixRe.MatchString(text):
+		c.report(env, diag.E8009.AtPrefix(env.span(fi.Value), text, target))
 	}
 }
 
@@ -249,8 +252,8 @@ func (c *checker) emitMode(env *env, fi *syntax.FieldItem, target string, modes 
 	}
 }
 
-// emitValues is `values: [v, …]`: public top-level lets of the package, each once (E8009); it
-// returns their number.
+// emitValues is `values: [v, …]`: public top-level lets of the package, for bash and env lets and
+// consts, each once (E8009; SHELL.md SH-04); it returns their number.
 func (c *checker) emitValues(env *env, fi *syntax.FieldItem, target string) int {
 	list, ok := fi.Value.(*syntax.ListLit)
 	if !ok {
@@ -269,12 +272,12 @@ func (c *checker) emitValues(env *env, fi *syntax.FieldItem, target string) int 
 			continue
 		}
 		o := env.pkg.names[id.Name]
-		if o != nil && o.kind == ObjLet {
+		if valueObject(o, target) {
 			c.info.Uses[id] = o // recorded for the name index even when E8009 fires (DECISIONS 275)
 		}
 		switch {
-		case o == nil || o.kind != ObjLet || o.local:
-			c.report(env, diag.E8009.AtValues(env.span(id), id.Name, target))
+		case !valueObject(o, target) || o.local:
+			c.report(env, notValue(target)(env.span(id), id.Name, target))
 		case seen[id.Name]:
 			c.report(env, diag.E8009.AtValuesTwice(env.span(id), id.Name, target))
 		}

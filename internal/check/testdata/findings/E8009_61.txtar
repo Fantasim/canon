@@ -1,0 +1,37 @@
+DECISIONS 705, 706, 710: a bash or env template of out_templates is judged on each expansion: a hidden last segment is E8009 shOut or envOut at the root name, while .{dir}.env expands to a valid name.
+-- project.canon --
+project acme {
+  canon: "0.2"
+  roots {
+    gen: "gen"
+    ops: "ops"
+  }
+  out_templates {
+    bash: { gen: ".{dotted}.sh" }
+    env: { gen: ".{dir}.env", ops: "{dir}/.env" }
+  }
+}
+-- a/a.canon --
+package a
+
+/// Port.
+const port = 8080
+
+emit bash { out: gen }
+
+emit env { out: [gen, ops] }
+-- b/c/c.canon --
+package b.c
+
+/// Port.
+const port = 8080
+
+emit env { out: [gen, ops] }
+-- findings.txt --
+error[E8009]  a/a.canon:6:18
+  invalid out "@gen/.a.sh" for emit bash: its file name must end in .sh, have at least one character before it and not start with .
+
+error[E8009]  a/a.canon:8:18
+  invalid out "@gen/.a.env" for emit env: its file name must be .env, .env.<word> with <word> of A-Z a-z 0-9 _ -, or end in .env with at least one character before it and not start with .
+
+2 errors, 0 warnings in 2 packages (…)

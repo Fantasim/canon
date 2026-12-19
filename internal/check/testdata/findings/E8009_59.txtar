@@ -1,0 +1,25 @@
+DECISIONS 705: the last segment of each emit bash out entry ends in .sh after at least one character and does not start with a dot, case-sensitive: E8009 shOut at each entry refused, a hidden literal name included.
+-- a/a.canon --
+package a
+
+/// Port.
+const port = 8080
+
+emit bash { out: ["@client/config", "@features/.x.sh", "@generated/.sh", "@parity/config.SH", "@resource/run.bash", "@services/ok.sh", "@source/x/a.b.sh"] }
+-- findings.txt --
+error[E8009]  a/a.canon:6:19
+  invalid out "@client/config" for emit bash: its file name must end in .sh, have at least one character before it and not start with .
+
+error[E8009]  a/a.canon:6:37
+  invalid out "@features/.x.sh" for emit bash: its file name must end in .sh, have at least one character before it and not start with .
+
+error[E8009]  a/a.canon:6:56
+  invalid out "@generated/.sh" for emit bash: its file name must end in .sh, have at least one character before it and not start with .
+
+error[E8009]  a/a.canon:6:74
+  invalid out "@parity/config.SH" for emit bash: its file name must end in .sh, have at least one character before it and not start with .
+
+error[E8009]  a/a.canon:6:95
+  invalid out "@resource/run.bash" for emit bash: its file name must end in .sh, have at least one character before it and not start with .
+
+5 errors, 0 warnings in 1 package (…)

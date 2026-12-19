@@ -1,0 +1,20 @@
+DECISIONS 705: a package declares emit bash once: E8002 once at each emit bash after the first, in source order.
+-- a/a.canon --
+package a
+
+/// Port.
+const port = 8080
+
+emit bash { out: "@client/a.sh" }
+
+emit bash { out: "@web/a.sh" }
+
+emit bash { out: "@sovcommon/a.sh" }
+-- findings.txt --
+error[E8002]  a/a.canon:8:6
+  package a has two emits for target bash, which a package declares once: list every place in the out of one emit
+
+error[E8002]  a/a.canon:10:6
+  package a has two emits for target bash, which a package declares once: list every place in the out of one emit
+
+2 errors, 0 warnings in 1 package (…)

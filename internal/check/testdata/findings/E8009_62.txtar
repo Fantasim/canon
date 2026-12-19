@@ -1,0 +1,42 @@
+DECISIONS 705, 707: prefix is "" or upper-case letters, digits and _, starting with a letter: E8009 prefix otherwise.
+-- a/a.canon --
+package a
+
+/// Port.
+const port = 8080
+
+emit bash { out: "@client/a.sh", prefix: "rs_" }
+
+emit env { out: "@client/.env", prefix: "" }
+-- b/b.canon --
+package b
+
+/// Port.
+const port = 8080
+
+emit bash { out: "@client/b.sh", prefix: "1A" }
+
+emit env { out: "@client/b.env", prefix: "RS_1" }
+-- c/c.canon --
+package c
+
+/// Port.
+const port = 8080
+
+emit bash { out: "@client/c.sh", prefix: "_A" }
+
+emit env { out: "@client/c.env", prefix: "A-B" }
+-- findings.txt --
+error[E8009]  a/a.canon:6:42
+  invalid prefix "rs_" for emit bash: write "" or upper-case letters, digits and _, starting with a letter
+
+error[E8009]  b/b.canon:6:42
+  invalid prefix "1A" for emit bash: write "" or upper-case letters, digits and _, starting with a letter
+
+error[E8009]  c/c.canon:6:42
+  invalid prefix "_A" for emit bash: write "" or upper-case letters, digits and _, starting with a letter
+
+error[E8009]  c/c.canon:8:42
+  invalid prefix "A-B" for emit env: write "" or upper-case letters, digits and _, starting with a letter
+
+4 errors, 0 warnings in 3 packages (…)

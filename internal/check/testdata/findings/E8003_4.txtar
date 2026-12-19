@@ -1,0 +1,32 @@
+DECISIONS 705, 706: emit bash and emit env take out, values and prefix alone: mode, package, namespace and open are E8003 option.
+-- a/a.canon --
+package a
+
+/// Port.
+const port = 8080
+
+emit bash { out: "@client/a.sh", mode: baked, package: "a" }
+-- b/b.canon --
+package b
+
+/// Port.
+const port = 8080
+
+emit env { out: "@client/.env", namespace: "b", open: [port], mode: data }
+-- findings.txt --
+error[E8003]  a/a.canon:6:34
+  unknown option mode for emit bash
+
+error[E8003]  a/a.canon:6:47
+  unknown option package for emit bash
+
+error[E8003]  b/b.canon:6:33
+  unknown option namespace for emit env
+
+error[E8003]  b/b.canon:6:49
+  unknown option open for emit env
+
+error[E8003]  b/b.canon:6:63
+  unknown option mode for emit env
+
+5 errors, 0 warnings in 2 packages (…)

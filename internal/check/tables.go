@@ -1,9 +1,11 @@
 package check
 
 import (
+	"regexp"
 	"slices"
 	"strings"
 
+	"github.com/fantasim/canonlang/internal/diag"
 	"github.com/fantasim/canonlang/internal/types"
 )
 
@@ -196,8 +198,16 @@ var emitSpecs = map[string]emitSpec{
 	TargetTS:   {options: []string{OptOut, OptMode, OptValues, OptOpen}, modes: codeModes},
 	TargetJSON: {options: []string{OptOut, OptValues}},
 	TargetBin:  {options: []string{OptOut, OptValues}},
+	TargetBash: {options: []string{OptOut, OptValues, OptPrefix}},
+	TargetEnv:  {options: []string{OptOut, OptValues, OptPrefix}},
 	TargetView: {options: []string{OptOut}},
 	TargetText: {options: []string{OptOut}},
+}
+
+// shellOuts are the forms of a bash and an env out's last segment once expanded, and the finding of one that has neither (SHELL.md SH-02).
+var shellOuts = map[string]shellOut{
+	TargetBash: {form: regexp.MustCompile(shOutPattern), refuse: diag.E8009.AtShOut},
+	TargetEnv:  {form: regexp.MustCompile(envOutPattern), refuse: diag.E8009.AtEnvOut},
 }
 
 // codeGroupRules are the E8002 rules judging several emits of one code target, in order (CODEGEN.md §2.1, DECISIONS 612).

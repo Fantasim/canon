@@ -1,0 +1,21 @@
+DECISIONS 705, 706: prefix given twice in one emit bash or env is E8009 optionTwice at each occurrence after the first, the first one read.
+-- a/a.canon --
+package a
+
+/// Port.
+const port = 8080
+
+emit bash { out: "@client/a.sh", prefix: "A_", prefix: "b" }
+
+emit env { out: "@client/.env", prefix: "A_", prefix: "B_", prefix: 3 }
+-- findings.txt --
+error[E8009]  a/a.canon:6:48
+  option prefix of emit bash is given twice: keep one
+
+error[E8009]  a/a.canon:8:47
+  option prefix of emit env is given twice: keep one
+
+error[E8009]  a/a.canon:8:61
+  option prefix of emit env is given twice: keep one
+
+3 errors, 0 warnings in 1 package (…)

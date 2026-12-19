@@ -48,7 +48,7 @@ func (c *checker) emitOut(env *env, fi *syntax.FieldItem, target string) outOpti
 	return out
 }
 
-// outPath is one out path x, a constant string or a root name's expansion (outText), of portable characters (E8009 `outChars`), ending in .ts for a ts emit (E8009 `tsOut`), reported at x; a path with other characters is not an entry.
+// outPath is one out path x, a constant string or a root name's expansion (outText), of portable characters (E8009 `outChars`), ending in .ts for a ts emit (E8009 `tsOut`), named as SH-02 says for a bash or env emit (`shOut`, `envOut`), reported at x; a path with other characters is not an entry.
 func (c *checker) outPath(env *env, x syntax.Expr, target string, expected diag.Kind) (string, bool) {
 	text, ok := c.outText(env, x, target, expected)
 	if !ok {
@@ -57,6 +57,7 @@ func (c *checker) outPath(env *env, x syntax.Expr, target string, expected diag.
 	if target == TargetTS && !strings.HasSuffix(text, tsSuffix) {
 		c.report(env, diag.E8009.AtTsOut(env.span(x), text))
 	}
+	c.shellOutName(env, x, target, text)
 	if target == TargetBin && types.IsBinaryDataPath(path.Base(text)) { // out names the directory (WIRE.md §8.6)
 		c.report(env, diag.E8009.AtBinFile(env.span(x), text))
 	}
@@ -120,9 +121,9 @@ func (c *checker) copyRoots(env *env, target string, out outOption) []rootedCopy
 	return copies
 }
 
-// outputDir is the directory of an output resolved to abs, written as out: abs, or its parent for a ts or json file (CODEGEN.md §2.8).
+// outputDir is the directory of an output resolved to abs, written as out: abs, or its parent for a ts, json, bash or env file (CODEGEN.md §2.8, SHELL.md SH-01).
 func outputDir(abs, out, target string) string {
-	if target == TargetTS || target == TargetView || target == TargetJSON && JSONFile(out) {
+	if target == TargetTS || target == TargetView || isShellTarget(target) || target == TargetJSON && JSONFile(out) {
 		return path.Dir(abs)
 	}
 	return abs

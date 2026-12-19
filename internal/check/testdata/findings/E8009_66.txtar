@@ -1,0 +1,59 @@
+DECISIONS 705, 706: an emit whose every selected declaration is a record whose every field, recursively, is an input writes nothing, judged from types: E8009 shellEmpty; a const beside it, or a type stage E refuses, writes a name.
+-- a/a.canon --
+package a
+
+local record Gen {
+  key: input String? from env "KEY"
+}
+
+local record More {
+  key: input Int? from env "MORE"
+}
+
+local record Wrap {
+  gen: Gen
+  more: More?
+}
+
+local record Other {
+  key: input Bool? from env "OTHER"
+}
+
+/// W.
+let w: Wrap = { gen: {} }
+
+/// O.
+let o: Other? = none
+
+emit env { out: "@client/.env" }
+-- b/b.canon --
+package b
+
+local record Gen {
+  key: input String? from env "KEY"
+}
+
+/// Port.
+const port = 8080
+
+/// G.
+let g: Gen = {}
+
+emit bash { out: "@client/b.sh", values: [g] }
+
+emit env { out: "@client/b.env", values: [g, port] }
+-- c/c.canon --
+package c
+
+/// Xs.
+const xs = [1]
+
+emit env { out: "@client/c.env" }
+-- findings.txt --
+error[E8009]  a/a.canon:26:6
+  emit env writes nothing: this package has no public const or let, or every field of each it selects is an input; remove the emit
+
+error[E8009]  b/b.canon:13:6
+  emit bash writes nothing: this package has no public const or let, or every field of each it selects is an input; remove the emit
+
+2 errors, 0 warnings in 3 packages (…)

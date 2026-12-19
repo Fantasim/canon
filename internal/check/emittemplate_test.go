@@ -3,6 +3,7 @@ package check_test
 import (
 	"errors"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -119,25 +120,31 @@ func templateFor(target, lit string) string {
 	return "project acme {\n  canon: \"0.2\"\n  roots {\n    gen: \"gen\"\n  }\n  out_templates {\n    " + target + ": { gen: " + lit + " }\n  }\n}\n"
 }
 
-// GRAMMAR.md §7.1, CODEGEN.md §2.1, DECISIONS 439: out_templates takes exactly check's emit targets, only ts needing .ts.
+// GRAMMAR.md §7.1, CODEGEN.md §2.1, DECISIONS 439, SHELL.md SH-02: out_templates takes exactly check's emit targets, each word accepted by one iff by the other; only ts, bash and env need an ending.
 func TestTemplateTargetsMatchEmitTargets(t *testing.T) {
 	targets := check.EmitTargets()
 	if len(targets) == 0 {
 		t.Fatal("no emit target")
 	}
-	for _, target := range targets {
-		if _, found := loadProject(t, templateFor(target, `"x.ts"`)); len(found) != 0 {
-			t.Errorf("target %s refused in out_templates: %v", target, found)
+	endings := map[string]string{check.TargetTS: "x" + check.TSSuffix, check.TargetBash: "x.sh", check.TargetEnv: ".env"}
+	words := append([]string{"bash", "env", "sh", "dotenv", "rust", "Go", "views", "texts", "jsonl", "c"}, targets...)
+	slices.Sort(words)
+	for _, word := range slices.Compact(words) {
+		lit, ending := endings[word]
+		if !ending {
+			lit = "x"
 		}
-		_, found := loadProject(t, templateFor(target, `"x"`))
-		if refused := len(found) != 0; refused != (target == check.TargetTS) {
-			t.Errorf("target %s, a template not ending in %s: findings %v", target, check.TSSuffix, found)
-		}
-	}
-	for _, word := range []string{"rust", "Go", "views", "texts", "jsonl", "c"} {
-		_, found := loadProject(t, templateFor(word, `"x"`))
-		if len(found) != 1 || found[0].Code != diag.E1019.Def().Code {
+		_, found := loadProject(t, templateFor(word, strconv.Quote(lit)))
+		switch target := slices.Contains(targets, word); {
+		case target && len(found) != 0:
+			t.Errorf("emit target %s refused in out_templates: %v", word, found)
+		case !target && (len(found) != 1 || found[0].Code != diag.E1019.Def().Code):
 			t.Errorf("%s is no emit target, yet out_templates gives %v", word, found)
+		case target:
+			_, found = loadProject(t, templateFor(word, `"x"`))
+			if refused := len(found) != 0; refused != ending {
+				t.Errorf("target %s, a template with no ending: findings %v", word, found)
+			}
 		}
 	}
 }
