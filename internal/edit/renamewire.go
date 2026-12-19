@@ -241,7 +241,7 @@ func (s *Snapshot) loadRoots(p *check.Package, f *syntax.File) []root {
 	return out
 }
 
-// emitRoots are the declared types of the values f's emits write: `emit json`, `emit bin`, and go, cpp or ts in a data mode.
+// emitRoots are the declared types of the values f's emits write: `emit json`, `bin`, `bash` and `env`, and go, cpp or ts in a data mode.
 func (s *Snapshot) emitRoots(p *check.Package, f *syntax.File) []root {
 	var out []root
 	for _, d := range f.Decls {
@@ -271,13 +271,13 @@ func (s *Snapshot) textRoots(p *check.Package, f *syntax.File) []root {
 	return out
 }
 
-// emitsData reports an `emit json` or `emit bin`, or a go, cpp or ts emit in mode embedded, data or types
-// (API.md E34, L5).
+// emitsData reports an `emit json`, `bin`, `bash` or `env`, or a go, cpp or ts emit in mode embedded, data
+// or types (API.md E34, L5).
 func emitsData(e *syntax.EmitDecl) bool {
 	if e.Target == nil || e.Options == nil {
 		return false
 	}
-	if e.Target.Name == syntax.AnnJSON || e.Target.Name == check.TargetBin {
+	if dataTargets[e.Target.Name] {
 		return true
 	}
 	mode := check.EmitOption(e, check.OptMode)
@@ -286,7 +286,8 @@ func emitsData(e *syntax.EmitDecl) bool {
 }
 
 // emitted are the declared types of the values an emit writes: those `values:` lists, else (or
-// with an empty list) every public let of its package (WIRE.md 8.1, CODEGEN.md 2.1).
+// with an empty list) every public let of its package, and every public const for bash and env
+// (WIRE.md 8.1, CODEGEN.md 2.1, SHELL.md SH-04).
 func (s *Snapshot) emitted(p *check.Package, e *syntax.EmitDecl) []types.Type {
 	var out []types.Type
 	if list, ok := check.EmitOption(e, check.OptValues).(*syntax.ListLit); ok {
@@ -299,8 +300,9 @@ func (s *Snapshot) emitted(p *check.Package, e *syntax.EmitDecl) []types.Type {
 	if len(out) > 0 {
 		return out
 	}
+	consts := shellTargets[e.Target.Name]
 	for _, obj := range p.Decls {
-		if obj.Kind() == check.ObjLet && public(obj) {
+		if public(obj) && (obj.Kind() == check.ObjLet || consts && obj.Kind() == check.ObjConst) {
 			out = append(out, obj.Type())
 		}
 	}
