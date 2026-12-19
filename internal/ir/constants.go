@@ -183,7 +183,10 @@ const (
 	visited
 )
 
-// Generated C++ names gen/cpp declares (CODEGEN.md §3.3, §5, §7.2, CONFORMANCE.md §7.2).
+// A C++ name reserved to the implementation starts `_[A-Z]` or holds cppReservedRun (CODEGEN.md §3.4).
+var cppReservedStart = regexp.MustCompile(`^_[A-Z]`)
+
+// Generated C++ names gen/cpp declares (CODEGEN.md §3.3, §5, §7.2, CONFORMANCE.md §7.2); CppLoad is the static Load of records, containers and the snapshot and detail's Load<V>, cppShow the conformance file's printer of an optional input.
 const (
 	cppDetail        = "detail"
 	cppConformance   = "conformance"
@@ -241,7 +244,7 @@ const (
 	meetsNamespace
 )
 
-// The fixed Go names the plan declares and gen/go's templates write (CODEGEN.md §5.2–§6.2).
+// The fixed Go names the plan declares and gen/go's templates write (CODEGEN.md §5.2–§6.2); GoID, GoKind and GoGet also form an id type's and a key getter's, a kind enum's and an accessor's names.
 const (
 	GoID            = "ID"
 	GoRetired       = "Retired"
@@ -272,22 +275,23 @@ const (
 
 // Generated Go names and the reference layout's own names (CODEGEN.md §3.3, §5.2–§6.2).
 const (
-	goAsPrefix, goParsePrefix = "As", "Parse"
-	goMembersSuffix           = "Members"
-	liveMembersSuffix         = "LiveMembers"
-	fromCodeSuffix            = "FromCode"
-	goCountSuffix             = "Count"
-	goFindByPrefix            = "FindBy"
-	goIndexSuffix             = "Index"
-	goTableSuffix             = "Table"
-	goDataSuffix              = "Data"
-	goValuesSuffix            = "Values"
-	goBuildPrefix             = "build"
-	goDataLocal               = "d"
-	goPluralSuffix            = "s"
-	goSelf                    = "self"
-	goScopePackage            = "package"
-	goParamsSuffix            = "()"
+	goAsPrefix        = "As"
+	goParsePrefix     = "Parse"
+	goMembersSuffix   = "Members"
+	liveMembersSuffix = "LiveMembers"
+	fromCodeSuffix    = "FromCode"
+	goCountSuffix     = "Count"
+	goFindByPrefix    = "FindBy"
+	goIndexSuffix     = "Index"
+	goTableSuffix     = "Table"
+	goDataSuffix      = "Data"
+	goValuesSuffix    = "Values"
+	goBuildPrefix     = "build"
+	goDataLocal       = "d"
+	goPluralSuffix    = "s"
+	goSelf            = "self"
+	goScopePackage    = "package"
+	goParamsSuffix    = "()"
 	// The package-level tables an enum's methods read, by role; the type's name follows after an underscore (DECISIONS 393).
 	GoTableNames, GoTableWires, GoTableKeys, GoTableByWire      = "enumNames", "enumWires", "enumKeys", "enumByWire"
 	GoTableCodes, GoTableMembers, GoTableNumbers, GoTableByCode = "enumCodes", "enumMembers", "enumNumbers", "enumByCode"
@@ -331,7 +335,7 @@ const (
 	cppBranchesSuffix                     = "Branches" // detail::k<T><F>Branches (CODEGEN.md §5.6, DECISIONS 350)
 )
 
-// Data mode's generated names and its loaders' fixed locals (CODEGEN.md §3.3, §5.9–§6.1).
+// Data mode's generated names and its loaders' fixed locals (CODEGEN.md §3.3, §5.9–§6.1); goStoreSuffix also names the store variable.
 const (
 	goSchemaSuffix                                     = "Schema"
 	goLoadPrefix                                       = "Load"
@@ -361,6 +365,10 @@ const (
 	GoRefHolderFile
 	GoRefSnapshot
 )
+
+var goBinLocals = []string{ // the fixed locals of data mode's binary readers and openers (CODEGEN.md §3.4, decision 182)
+	"r", goOut, "ctx", "dst", "f", "err", "i", "c", "s", "dir", "path", "label", "b", "n", GoRows, "area", "later", "areaAt", "hold", "key", GoIDStore,
+}
 
 // Make hooks, rows and readers of other packages' classes (CODEGEN.md §2.8, §5.9, §5.14; DECISIONS 323).
 const (
@@ -395,6 +403,9 @@ const (
 	PatternAtBegin PatternAt = 1 << iota // the start of the text: `^`
 	PatternAtEnd                         // its end: `$`
 )
+
+// tsIdentPattern is a TypeScript identifier as generated code spells it: `$` starts a method's pure function.
+var tsIdentPattern = regexp.MustCompile(`^[A-Za-z_$][A-Za-z0-9_$]*$`)
 
 const (
 	tsModuleScope                               = "module"
@@ -458,13 +469,3 @@ const goLookupKeys, goLookupAt, noMemberKindFormat, loopLabelPrefix = "lookupKey
 
 // A pure function's caller beside the conformance test, the wording both generators share (DECISIONS 644 (D-FNRESULT)).
 const PureCallerMethod, PureCallerFn = "The method", "The public function"
-
-// A C++ name reserved to the implementation starts `_[A-Z]` or holds cppReservedRun (CODEGEN.md §3.4).
-var cppReservedStart = regexp.MustCompile(`^_[A-Z]`)
-
-// tsIdentPattern is a TypeScript identifier as generated code spells it: `$` starts a method's pure function.
-var tsIdentPattern = regexp.MustCompile(`^[A-Za-z_$][A-Za-z0-9_$]*$`)
-
-var goBinLocals = []string{ // the fixed locals of data mode's binary readers and openers (CODEGEN.md §3.4, decision 182)
-	"r", goOut, "ctx", "dst", "f", "err", "i", "c", "s", "dir", "path", "label", "b", "n", GoRows, "area", "later", "areaAt", "hold", "key", GoIDStore,
-}
