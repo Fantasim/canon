@@ -113,7 +113,9 @@ func (s *shellVars) form(name string, t types.Type, v *rv) {
 	}
 }
 
-// shellWire is the wire name SH-14 derives a field's name from: the field's own, but a @json(path:) or @json(pairs:) field has no positional name, so its Canon name stands (ruled 2026-12-19; types.Field.Wire holds the last path segment).
+// shellWire is the wire name SH-14 derives a field's name from: the field's own, but a @json(path:) or @json(pairs:) field has no positional name, so its Canon name
+// stands (ruled 2026-12-19; types.Field.Wire holds the last path segment). The nearest @json(case:) would convert that name, but U() splits it into the same words
+// whatever the case (snake, upper_snake, camel), and kebab's hyphen is E8011, so no compiling golden differs.
 func shellWire(f *types.Field) string {
 	if len(f.WirePath) > 1 || f.Pairs != nil {
 		return f.Name

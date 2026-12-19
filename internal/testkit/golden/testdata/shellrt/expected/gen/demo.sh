@@ -2,6 +2,10 @@
 # shellcheck shell=bash disable=all
 APP_LIMIT=5
 APP_BANNER='it'\''s'
+APP_BIG=1e+21
+APP_NEG0=0
+APP_GRACE=90000
+APP_CHOSEN='SLOW'
 APP_SERVICE_HOST='db.local'
 APP_SERVICE_PORT=8080
 APP_SERVICE_VERBOSE=true

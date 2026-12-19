@@ -311,6 +311,18 @@ const LIMIT = 5
 /// A string constant.
 const BANNER = "it's"
 
+/// A large float constant.
+const BIG = 1e21
+
+/// A negative zero constant.
+const NEG0 = -0.0
+
+/// A duration constant.
+const GRACE = 90s
+
+/// An enum member constant.
+const CHOSEN = Mode.slow
+
 emit bash { out: "@gen/demo.sh", prefix: "APP_" }
 emit env { out: "@gen/demo.env", prefix: "APP_", values: [service, topRank, wait, rate, maybe, pick, LIMIT] }
 emit json { out: "@gen/json" }

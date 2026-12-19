@@ -28,7 +28,7 @@ const (
 	procsName            = "GOMAXPROCS=%d"
 	scratchBash          = "scratch.sh"
 	scratchEnv           = "scratch.env"
-	declareMark          = "declare -g"
+	declareMark          = `(?m)^declare -g`
 	docRows              = "rows"
 	docValue             = "value"
 	shellExt             = ".sh"
@@ -56,6 +56,8 @@ const (
 )
 
 var (
+	// declareLine is a line that starts an array declaration (SH-20): a POSIX file holds none (SH-21).
+	declareLine = regexp.MustCompile(declareMark)
 	// shellName matches the names SH-02 gives a bash or an env file.
 	shellName = regexp.MustCompile(shellNamePattern)
 	// shellFixtureSelectors are the packages of the fixture project.
@@ -98,15 +100,20 @@ func (s shellRef) sameVar(name string, got, want shell.Var) bool {
 	if !s.vars.sets[name] {
 		return slices.Equal(got.Elems, want.Elems)
 	}
-	values := func(v shell.Var) []string {
-		out := make([]string, len(v.Elems))
-		for i, e := range v.Elems {
-			out[i] = e.Value
+	values := make([]string, len(got.Elems))
+	for i, e := range got.Elems {
+		if e.Key != strconv.Itoa(i) { // element i is at index i even when the order is free (SH-11)
+			return false
 		}
-		slices.Sort(out)
-		return out
+		values[i] = e.Value
 	}
-	return slices.Equal(values(got), values(want))
+	wantValues := make([]string, len(want.Elems))
+	for i, e := range want.Elems {
+		wantValues[i] = e.Value
+	}
+	slices.Sort(values)
+	slices.Sort(wantValues)
+	return slices.Equal(values, wantValues)
 }
 
 // diffVars is what differs between a sourced file and the reference: a name missing or extra, another kind, other bytes, other elements.
@@ -147,7 +154,7 @@ func (s shellRef) bashProblems(t *testing.T, tools shell.Tools, data []byte) []s
 	writeTestFile(t, file, data)
 	tl := []shell.Tool{tools.Bash}
 	var probs []string
-	if s.posix() && bytes.Contains(data, []byte(declareMark)) {
+	if s.posix() && declareLine.Match(data) {
 		probs = append(probs, posixHoldsFmt)
 	} else if s.posix() {
 		tl = append(tl, tools.Dash, tools.Busybox)
