@@ -158,6 +158,9 @@ const (
 	KindRefinementBound
 	KindResolvedLookupResult
 	KindSelfReadNotAPath
+	KindShellCollection
+	KindShellNestedCollection
+	KindShellVariant
 	KindSpread
 	KindStableValue
 	KindString
@@ -209,6 +212,10 @@ const (
 	KindWayRefConstant
 	KindWayResolvedLookupResult
 	KindWaySelfReadNotAPath
+	KindWayShellCase
+	KindWayShellCollection
+	KindWayShellNestedCollection
+	KindWayShellVariant
 	KindWayTableField
 	KindWayUnselectedTableRead
 	KindWayVariantMethod
@@ -328,6 +335,9 @@ var kindNames = [...]string{
 	"RefinementBound",
 	"ResolvedLookupResult",
 	"SelfReadNotAPath",
+	"ShellCollection",
+	"ShellNestedCollection",
+	"ShellVariant",
 	"Spread",
 	"StableValue",
 	"String",
@@ -379,6 +389,10 @@ var kindNames = [...]string{
 	"WayRefConstant",
 	"WayResolvedLookupResult",
 	"WaySelfReadNotAPath",
+	"WayShellCase",
+	"WayShellCollection",
+	"WayShellNestedCollection",
+	"WayShellVariant",
 	"WayTableField",
 	"WayUnselectedTableRead",
 	"WayVariantMethod",
@@ -477,6 +491,9 @@ var kindWords = [...]string{
 	"refinement bound",
 	"a lookup method whose result holds a ref resolved at load",
 	"a read of self that is not a path of fields",
+	"a list, map, keyed list or table",
+	"a collection inside an element of a collection",
+	"a variant",
 	"spread",
 	"stable value",
 	"a string",
@@ -528,6 +545,10 @@ var kindWords = [...]string{
 	"make it a field of a record let",
 	"not before v0.2: emit the package in baked mode meanwhile",
 	"read self through paths of fields (self.a.b)",
+	"hold the case's fields in a record, or leave it out of values",
+	"write it with emit bash, join it into a String let, or leave it out of values",
+	"add a let that projects it into one level, or leave it out of values",
+	"hold it as a record with an enum field and optional fields, or leave it out of values",
 	"hold it in a keyed list",
 	"add the value to the emit's `values`, or remove `values` to emit every value",
 	"move the method onto each case",
@@ -696,13 +717,15 @@ var Registry = []Def{
 	{
 		Code: "E1019", Severity: Error, Package: "project",
 		Variants: []Variant{
-			{Name: "target", Args: []Arg{{Name: "name", Type: ArgTypeName}}, Template: "out_templates: \"{name}\" is not an emit target: expected go, cpp, ts, json, bin, view or text"},
+			{Name: "target", Args: []Arg{{Name: "name", Type: ArgTypeName}}, Template: "out_templates: \"{name}\" is not an emit target: expected go, cpp, ts, json, bin, bash, env, view or text"},
 			{Name: "targetQuoted", Args: []Arg{{Name: "name", Type: ArgTypeName}}, Template: "out_templates: the target \"{name}\" is written as a string: write it as a word, {name}"},
 			{Name: "placeholder", Args: []Arg{{Name: "text", Type: ArgTypeExpr}, {Name: "target", Type: ArgTypeName}, {Name: "root", Type: ArgTypeName}}, Template: "out_templates: {text} in the {target} template of root {root} is not a placeholder: a template may use only {{dir}} and {{dotted}}"},
 			{Name: "rooted", Args: []Arg{{Name: "target", Type: ArgTypeName}, {Name: "root", Type: ArgTypeName}}, Template: "out_templates: the {target} template of root {root} starts with @: write it relative to the root, without @{root}/"},
 			{Name: "path", Args: []Arg{{Name: "target", Type: ArgTypeName}, {Name: "root", Type: ArgTypeName}}, Template: "out_templates: the {target} template of root {root} is not a relative path of non-empty segments: no leading or trailing /, no //, no . or .. segment"},
 			{Name: "chars", Args: []Arg{{Name: "target", Type: ArgTypeName}, {Name: "root", Type: ArgTypeName}, {Name: "char", Type: ArgTypeRune}}, Template: "out_templates: the {target} template of root {root} holds {char}: its text may use only A-Z a-z 0-9 . _ - and /"},
 			{Name: "ts", Args: []Arg{{Name: "root", Type: ArgTypeName}}, Template: "out_templates: the ts template of root {root} must end in .ts"},
+			{Name: "sh", Args: []Arg{{Name: "root", Type: ArgTypeName}}, Template: "out_templates: the bash template of root {root} must end in .sh"},
+			{Name: "env", Args: []Arg{{Name: "root", Type: ArgTypeName}}, Template: "out_templates: the env template of root {root} must name a .env file: .env, .env.<word> or a name ending in .env"},
 		},
 	},
 	{
@@ -2331,7 +2354,7 @@ var Registry = []Def{
 	{
 		Code: "E8003", Severity: Error, Package: "check",
 		Variants: []Variant{
-			{Name: "target", Args: []Arg{{Name: "target", Type: ArgTypeName}}, Template: "unknown emit target {target}: expected go, cpp, ts, json, bin, view or text"},
+			{Name: "target", Args: []Arg{{Name: "target", Type: ArgTypeName}}, Template: "unknown emit target {target}: expected go, cpp, ts, json, bin, bash, env, view or text"},
 			{Name: "option", Args: []Arg{{Name: "option", Type: ArgTypeName}, {Name: "target", Type: ArgTypeName}}, Template: "unknown option {option} for emit {target}"},
 		},
 	},
@@ -2360,6 +2383,7 @@ var Registry = []Def{
 			{Name: "foreignDerived", Args: []Arg{{Name: "name", Type: ArgTypeName}, {Name: "a", Type: ArgTypeName}, {Name: "b", Type: ArgTypeName}}, Template: "{name} is derived from {a} and written as a #define for {b}, in a package this one does not read, so its headers cannot guard it; rename {a}, or use a type of that package here"},
 			{Name: "foreignFixed", Args: []Arg{{Name: "name", Type: ArgTypeName}, {Name: "a", Type: ArgTypeName}, {Name: "b", Type: ArgTypeName}}, Template: "{name} is declared by the generator for {a} and written as a #define for {b}, in a package this one does not read, so its headers cannot guard it; no @cpp(name:) renames it, so use a type of that package here"},
 			{Name: "foreignDefinesOnly", Args: []Arg{{Name: "name", Type: ArgTypeName}, {Name: "a", Type: ArgTypeName}, {Name: "b", Type: ArgTypeName}}, Template: "{name} is declared for {a} and written as a #define for {b} by a package whose cpp emit writes only its defines, which no package can read, so no header of this one can guard it; change the @cpp(defines:) prefix that writes {b}, or give that package a baked, data or types cpp emit and use a type of it here"},
+			{Name: "shell", Args: []Arg{{Name: "target", Type: ArgTypeName}, {Name: "name", Type: ArgTypeName}, {Name: "a", Type: ArgTypeName}, {Name: "b", Type: ArgTypeName}}, Template: "{target}: {name} is written for both {a} and {b}; rename one declaration, give one field another wire name, or leave one out of values"},
 		},
 	},
 	{
@@ -2407,6 +2431,11 @@ var Registry = []Def{
 			{Name: "optionTwice", Args: []Arg{{Name: "option", Type: ArgTypeName}, {Name: "target", Type: ArgTypeName}}, Template: "option {option} of emit {target} is given twice: keep one"},
 			{Name: "binFile", Args: []Arg{{Name: "value", Type: ArgTypeText}}, Template: "invalid out \"{value}\" for emit bin: out is the directory each value is written to as <value>.cbin; remove the file name"},
 			{Name: "openTable", Args: []Arg{{Name: "target", Type: ArgTypeName}, {Name: "name", Type: ArgTypeName}}, Template: "open of emit {target}: the ids of table {name} carry no code, and types mode already holds them as strings that accept any key: remove {name} from open"},
+			{Name: "shOut", Args: []Arg{{Name: "value", Type: ArgTypeText}}, Template: "invalid out \"{value}\" for emit bash: it must name a file ending in .sh"},
+			{Name: "envOut", Args: []Arg{{Name: "value", Type: ArgTypeText}}, Template: "invalid out \"{value}\" for emit env: its file name must be .env, .env.<word> or end in .env"},
+			{Name: "prefix", Args: []Arg{{Name: "value", Type: ArgTypeText}, {Name: "target", Type: ArgTypeName}}, Template: "invalid prefix \"{value}\" for emit {target}: write \"\" or upper-case letters, digits and _, starting with a letter"},
+			{Name: "shellValues", Args: []Arg{{Name: "name", Type: ArgTypeName}, {Name: "target", Type: ArgTypeName}}, Template: "values of emit {target}: {name} is not a public let or const of this package"},
+			{Name: "shellEmpty", Args: []Arg{{Name: "target", Type: ArgTypeName}}, Template: "emit {target} writes nothing: this package has no public const or let to write; remove the emit"},
 		},
 	},
 	{
@@ -2424,6 +2453,8 @@ var Registry = []Def{
 			{Name: "derived", Args: []Arg{{Name: "name", Type: ArgTypeText}, {Name: "origin", Type: ArgTypeName}, {Name: "target", Type: ArgTypeName}}, Template: "{name}, the {target} name derived for {origin}, is not a valid identifier"},
 			{Name: "reserved", Args: []Arg{{Name: "name", Type: ArgTypeText}, {Name: "origin", Type: ArgTypeName}}, Template: "{name}, the C++ name derived for {origin}, is a keyword or a reserved name"},
 			{Name: "macro", Args: []Arg{{Name: "name", Type: ArgTypeText}, {Name: "origin", Type: ArgTypeName}}, Template: "{name}, the C++ name derived for {origin}, is a macro of the C++ standard library"},
+			{Name: "shellName", Args: []Arg{{Name: "name", Type: ArgTypeText}, {Name: "origin", Type: ArgTypeName}, {Name: "target", Type: ArgTypeName}}, Template: "{name}, the {target} name derived for {origin}, is not a shell name; give the emit a prefix, or rename the declaration"},
+			{Name: "shellReserved", Args: []Arg{{Name: "name", Type: ArgTypeText}, {Name: "origin", Type: ArgTypeName}, {Name: "target", Type: ArgTypeName}}, Template: "{name}, the {target} name derived for {origin}, is reserved; give the emit a prefix, or leave the declaration out of values"},
 		},
 	},
 	{
@@ -2469,6 +2500,8 @@ var Registry = []Def{
 			{Name: "json", Args: []Arg{{Name: "what", Type: ArgTypeKind}, {Name: "way", Type: ArgTypeKind}}, Template: "emit json cannot generate {what}; {way}"},
 			{Name: "bin", Args: []Arg{{Name: "what", Type: ArgTypeKind}, {Name: "way", Type: ArgTypeKind}}, Template: "emit bin cannot generate {what}; {way}"},
 			{Name: "unbuilt", Args: []Arg{{Name: "target", Type: ArgTypeName}, {Name: "mode", Type: ArgTypeName}, {Name: "alt", Type: ArgTypeName}}, Template: "emit {target} cannot use {mode} mode yet; use {alt} mode"},
+			{Name: "bash", Args: []Arg{{Name: "what", Type: ArgTypeKind}, {Name: "way", Type: ArgTypeKind}}, Template: "emit bash cannot generate {what}; {way}"},
+			{Name: "env", Args: []Arg{{Name: "what", Type: ArgTypeKind}, {Name: "way", Type: ArgTypeKind}}, Template: "emit env cannot generate {what}; {way}"},
 		},
 	},
 	{
@@ -2597,6 +2630,7 @@ var Registry = []Def{
 			{Name: "type", Args: []Arg{{Name: "value", Type: ArgTypeName}, {Name: "typ", Type: ArgTypeType}}, Template: "value {value} of type {typ} has no wire form"},
 			{Name: "define", Args: []Arg{{Name: "value", Type: ArgTypeName}}, Template: "value {value} is a load.defines table or record, which has no wire form"},
 			{Name: "zeroSize", Args: []Arg{{Name: "value", Type: ArgTypeName}, {Name: "typ", Type: ArgTypeType}}, Template: "value {value} has no binary form: {typ} is a list of a record that encodes to no byte; give the record a field that is optional, a Bool or holds a value, or keep a count instead"},
+			{Name: "shell", Args: []Arg{{Name: "value", Type: ArgTypeName}, {Name: "typ", Type: ArgTypeType}, {Name: "target", Type: ArgTypeName}}, Template: "value {value} of type {typ} has no form in an emit {target} file; leave it out of values"},
 		},
 	},
 	{
@@ -2692,6 +2726,16 @@ var Registry = []Def{
 			{Name: "count", Args: []Arg{{Name: "value", Type: ArgTypeName}, {Name: "path", Type: ArgTypeName}, {Name: "n", Type: ArgTypeInt}, {Name: "limit", Type: ArgTypeInt}}, Template: "{value} holds {n} elements at {path}, past the binary limit of {limit}; split the collection"},
 			{Name: "depth", Args: []Arg{{Name: "value", Type: ArgTypeName}, {Name: "path", Type: ArgTypeName}, {Name: "limit", Type: ArgTypeInt}}, Template: "{value} nests deeper than {limit} levels at {path}; flatten its type"},
 			{Name: "schema", Args: []Arg{{Name: "value", Type: ArgTypeName}, {Name: "n", Type: ArgTypeInt}, {Name: "limit", Type: ArgTypeInt}}, Template: "the schema identifier of {value} is {n} bytes, past the binary limit of {limit}; shorten its package path, type or value name"},
+		},
+	},
+	{
+		Code: "E8156", Severity: Error, Package: "ir",
+		Variants: []Variant{
+			{Name: "nul", Args: []Arg{{Name: "target", Type: ArgTypeName}, {Name: "path", Type: ArgTypeName}}, Template: "emit {target}: {path} holds U+0000, which no shell or env file can hold; leave it out of values"},
+			{Name: "emptyKey", Args: []Arg{{Name: "path", Type: ArgTypeName}}, Template: "emit bash: a key of {path} is the empty string, which bash refuses as an array subscript; give it another key, or leave it out of values"},
+			{Name: "envChar", Args: []Arg{{Name: "path", Type: ArgTypeName}, {Name: "char", Type: ArgTypeRune}}, Template: "emit env: {path} holds {char}, which env readers read differently; write it with emit bash, or leave it out of values"},
+			{Name: "envEnd", Args: []Arg{{Name: "path", Type: ArgTypeName}}, Template: "emit env: {path} starts or ends with white space or U+FEFF, which env readers drop; write it with emit bash, or leave it out of values"},
+			{Name: "envLine", Args: []Arg{{Name: "path", Type: ArgTypeName}, {Name: "n", Type: ArgTypeInt}, {Name: "limit", Type: ArgTypeInt}}, Template: "emit env: the line of {path} is {n} bytes, past the {limit} every env reader accepts; write it with emit bash, or leave it out of values"},
 		},
 	},
 	{
@@ -3021,6 +3065,12 @@ var Registry = []Def{
 		Code: "W8031", Severity: Warning, Package: "ir",
 		Variants: []Variant{
 			{Args: []Arg{{Name: "output", Type: ArgTypeName}}, Template: "a number or text made from an entry position is written to {output}; positions change when entry files move: write the entry's key or a @stable field, or wrap the position in positional(…) to write it on purpose"},
+		},
+	},
+	{
+		Code: "W8032", Severity: Warning, Package: "ir",
+		Variants: []Variant{
+			{Args: []Arg{{Name: "file", Type: ArgTypePath}, {Name: "n", Type: ArgTypeInt}}, Template: "{file} writes {n} array elements, each costing about 3 µs and 150 bytes every time the file is sourced; emit bin is the form for large data"},
 		},
 	},
 }
@@ -3426,7 +3476,7 @@ func (codeE1018) AtUnused(span source.Span, path string) *Builder {
 	return newBuilder(&Registry[16], 1, span, path)
 }
 
-// E1019: an invalid out_templates target or template: not an emit target, a placeholder other than {dir} and {dotted}, a rooted, malformed or non-portable path, or a ts template not ending in .ts, or a target written as a string (DECISIONS 439) (GRAMMAR.md §7.1).
+// E1019: an invalid out_templates target or template: not an emit target, a placeholder other than {dir} and {dotted}, a rooted, malformed or non-portable path, or a ts template not ending in .ts, a bash template not ending in .sh or an env template not naming a .env file (SHELL.md SH-02), or a target written as a string (DECISIONS 439) (GRAMMAR.md §7.1).
 var E1019 codeE1019
 
 type codeE1019 struct{}
@@ -3434,7 +3484,7 @@ type codeE1019 struct{}
 // Def is the registry entry of E1019.
 func (codeE1019) Def() *Def { return &Registry[17] }
 
-// AtTarget reports: out_templates: "{name}" is not an emit target: expected go, cpp, ts, json, bin, view or text
+// AtTarget reports: out_templates: "{name}" is not an emit target: expected go, cpp, ts, json, bin, bash, env, view or text
 func (codeE1019) AtTarget(span source.Span, name string) *Builder {
 	return newBuilder(&Registry[17], 0, span, name)
 }
@@ -3467,6 +3517,16 @@ func (codeE1019) AtChars(span source.Span, target string, root string, char rune
 // AtTs reports: out_templates: the ts template of root {root} must end in .ts
 func (codeE1019) AtTs(span source.Span, root string) *Builder {
 	return newBuilder(&Registry[17], 6, span, root)
+}
+
+// AtSh reports: out_templates: the bash template of root {root} must end in .sh
+func (codeE1019) AtSh(span source.Span, root string) *Builder {
+	return newBuilder(&Registry[17], 7, span, root)
+}
+
+// AtEnv reports: out_templates: the env template of root {root} must name a .env file: .env, .env.<word> or a name ending in .env
+func (codeE1019) AtEnv(span source.Span, root string) *Builder {
+	return newBuilder(&Registry[17], 8, span, root)
 }
 
 // E1101: invalid format spec in an interpolation (`[+][0][W][,][.N][xX]`, W ≤ 99, N ≤ 20) (GRAMMAR.md §2.6).
@@ -7403,7 +7463,7 @@ func (codeE8001) At(span source.Span, path string) *Builder {
 	return newBuilder(&Registry[260], 0, span, path)
 }
 
-// E8002: two emits of `json`, `bin`, `view` or `text` in one package; two emits of a code target whose copies share an owning root or whose options are the same; two `cpp` emits outside `defines` mode with one namespace (CODEGEN.md §2.1).
+// E8002: two emits of `json`, `bin`, `bash`, `env`, `view` or `text` in one package; two emits of a code target whose copies share an owning root or whose options are the same; two `cpp` emits outside `defines` mode with one namespace (CODEGEN.md §2.1).
 var E8002 codeE8002
 
 type codeE8002 struct{}
@@ -7444,7 +7504,7 @@ type codeE8003 struct{}
 // Def is the registry entry of E8003.
 func (codeE8003) Def() *Def { return &Registry[262] }
 
-// AtTarget reports: unknown emit target {target}: expected go, cpp, ts, json, bin, view or text
+// AtTarget reports: unknown emit target {target}: expected go, cpp, ts, json, bin, bash, env, view or text
 func (codeE8003) AtTarget(span source.Span, target string) *Builder {
 	return newBuilder(&Registry[262], 0, span, target)
 }
@@ -7555,6 +7615,11 @@ func (codeE8005) AtForeignDefinesOnly(span source.Span, name string, a string, b
 	return newBuilder(&Registry[264], 11, span, name, a, b)
 }
 
+// AtShell reports: {target}: {name} is written for both {a} and {b}; rename one declaration, give one field another wire name, or leave one out of values
+func (codeE8005) AtShell(span source.Span, target string, name string, a string, b string) *Builder {
+	return newBuilder(&Registry[264], 12, span, target, name, a, b)
+}
+
 // E8007: a Go output under no root mapped by `go_module` (CODEGEN.md §2.8).
 var E8007 codeE8007
 
@@ -7581,7 +7646,7 @@ func (codeE8008) At(span source.Span, dir string, a string, b string) *Builder {
 	return newBuilder(&Registry[266], 0, span, dir, a, b)
 }
 
-// E8009: invalid emit option value (mode, package, namespace, out, values, an empty `values`), option of the wrong kind, an option given twice, or an invalid `out` path (a character outside the portable set, DECISIONS 424) or `out` list (empty, two entries sharing an owning root, different last elements without `package`, JSON files mixed with directories, a `text` copy under a consumer root), or an invalid `open` (DECISIONS 339, 343, 362, 619: a name that is no public enum or coded table's `let`, or a table whose ids carry no code), an `out` root name with no template for the target, or a quoted root name (DECISIONS 439); `namespace` or `values` on a `defines`-mode cpp emit, or one with no `@cpp(defines:)` to write; a `bin` `out` entry naming a file (CODEGEN.md §2.1, §2.8).
+// E8009: invalid emit option value (mode, package, namespace, out, values, prefix, an empty `values`), option of the wrong kind, an option given twice, or an invalid `out` path (a character outside the portable set, DECISIONS 424) or `out` list (empty, two entries sharing an owning root, different last elements without `package`, JSON files mixed with directories, a `text` copy under a consumer root), or an invalid `open` (DECISIONS 339, 343, 362, 619: a name that is no public enum or coded table's `let`, or a table whose ids carry no code), an `out` root name with no template for the target, or a quoted root name (DECISIONS 439); `namespace` or `values` on a `defines`-mode cpp emit, or one with no `@cpp(defines:)` to write; a `bin` `out` entry naming a file (CODEGEN.md §2.1, §2.8, SHELL.md §2).
 var E8009 codeE8009
 
 type codeE8009 struct{}
@@ -7739,6 +7804,31 @@ func (codeE8009) AtOpenTable(span source.Span, target string, name string) *Buil
 	return newBuilder(&Registry[267], 29, span, target, name)
 }
 
+// AtShOut reports: invalid out "{value}" for emit bash: it must name a file ending in .sh
+func (codeE8009) AtShOut(span source.Span, value string) *Builder {
+	return newBuilder(&Registry[267], 30, span, value)
+}
+
+// AtEnvOut reports: invalid out "{value}" for emit env: its file name must be .env, .env.<word> or end in .env
+func (codeE8009) AtEnvOut(span source.Span, value string) *Builder {
+	return newBuilder(&Registry[267], 31, span, value)
+}
+
+// AtPrefix reports: invalid prefix "{value}" for emit {target}: write "" or upper-case letters, digits and _, starting with a letter
+func (codeE8009) AtPrefix(span source.Span, value string, target string) *Builder {
+	return newBuilder(&Registry[267], 32, span, value, target)
+}
+
+// AtShellValues reports: values of emit {target}: {name} is not a public let or const of this package
+func (codeE8009) AtShellValues(span source.Span, name string, target string) *Builder {
+	return newBuilder(&Registry[267], 33, span, name, target)
+}
+
+// AtShellEmpty reports: emit {target} writes nothing: this package has no public const or let to write; remove the emit
+func (codeE8009) AtShellEmpty(span source.Span, target string) *Builder {
+	return newBuilder(&Registry[267], 34, span, target)
+}
+
 // E8010: an `ordered` enum whose codes do not increase (CODEGEN.md §5.2).
 var E8010 codeE8010
 
@@ -7788,6 +7878,16 @@ func (codeE8011) AtReserved(span source.Span, name string, origin string) *Build
 // AtMacro reports: {name}, the C++ name derived for {origin}, is a macro of the C++ standard library
 func (codeE8011) AtMacro(span source.Span, name string, origin string) *Builder {
 	return newBuilder(&Registry[269], 5, span, name, origin)
+}
+
+// AtShellName reports: {name}, the {target} name derived for {origin}, is not a shell name; give the emit a prefix, or rename the declaration
+func (codeE8011) AtShellName(span source.Span, name string, origin string, target string) *Builder {
+	return newBuilder(&Registry[269], 6, span, name, origin, target)
+}
+
+// AtShellReserved reports: {name}, the {target} name derived for {origin}, is reserved; give the emit a prefix, or leave the declaration out of values
+func (codeE8011) AtShellReserved(span source.Span, name string, origin string, target string) *Builder {
+	return newBuilder(&Registry[269], 7, span, name, origin, target)
 }
 
 // E8012: an emitted type or value with no representation in generated code; `@cpp(defines:)` on a `let` that is not a coded table, or on one whose entries a `load` gives (CODEGEN.md §4.4, §7.9).
@@ -7911,6 +8011,16 @@ func (codeE8019) AtBin(span source.Span, what Kind, way Kind) *Builder {
 // AtUnbuilt reports: emit {target} cannot use {mode} mode yet; use {alt} mode
 func (codeE8019) AtUnbuilt(span source.Span, target string, mode string, alt string) *Builder {
 	return newBuilder(&Registry[275], 3, span, target, mode, alt)
+}
+
+// AtBash reports: emit bash cannot generate {what}; {way}
+func (codeE8019) AtBash(span source.Span, what Kind, way Kind) *Builder {
+	return newBuilder(&Registry[275], 4, span, what, way)
+}
+
+// AtEnv reports: emit env cannot generate {what}; {way}
+func (codeE8019) AtEnv(span source.Span, what Kind, way Kind) *Builder {
+	return newBuilder(&Registry[275], 5, span, what, way)
 }
 
 // E8020: a Go constant of -0.0, which Go constants cannot hold (CODEGEN.md §5.1).
@@ -8207,7 +8317,7 @@ func (codeE8150) At(span source.Span, out string, n int64) *Builder {
 	return newBuilder(&Registry[293], 0, span, out, n)
 }
 
-// E8151: a value with no wire form (`Range`, function, `Pair`, variant kind) emitted to JSON or binary, or written by a `@text` fn (DECISIONS 308); or a list of a zero-size record emitted to binary (WIRE.md §5.9, BINARY.md §4.13).
+// E8151: a value with no wire form (`Range`, function, `Pair`, variant kind) emitted to JSON or binary, or to a bash or env file (SHELL.md SH-13), or written by a `@text` fn (DECISIONS 308); or a list of a zero-size record emitted to binary (WIRE.md §5.9, BINARY.md §4.13).
 var E8151 codeE8151
 
 type codeE8151 struct{}
@@ -8228,6 +8338,11 @@ func (codeE8151) AtDefine(span source.Span, value string) *Builder {
 // AtZeroSize reports: value {value} has no binary form: {typ} is a list of a record that encodes to no byte; give the record a field that is optional, a Bool or holds a value, or keep a count instead
 func (codeE8151) AtZeroSize(span source.Span, value string, typ TypeArg) *Builder {
 	return newBuilder(&Registry[294], 2, span, value, typ)
+}
+
+// AtShell reports: value {value} of type {typ} has no form in an emit {target} file; leave it out of values
+func (codeE8151) AtShell(span source.Span, value string, typ TypeArg, target string) *Builder {
+	return newBuilder(&Registry[294], 3, span, value, typ, target)
 }
 
 // E8152: two outputs of a build with the same path, or paths differing only in letter case, or output directories, or one and a package directory, differing only in letter case (WIRE.md §8.1, §8.6).
@@ -8978,17 +9093,50 @@ func (codeE8155) AtSchema(span source.Span, value string, n int64, limit int64) 
 	return newBuilder(&Registry[298], 3, span, value, n, limit)
 }
 
+// E8156: a value a `bash` or `env` file cannot hold: U+0000, an empty key in `bash`, a character or an end rule B refuses or a line past 65,535 bytes in `env` (DECISIONS 706, 708, 709) (SHELL.md §8).
+var E8156 codeE8156
+
+type codeE8156 struct{}
+
+// Def is the registry entry of E8156.
+func (codeE8156) Def() *Def { return &Registry[299] }
+
+// AtNul reports: emit {target}: {path} holds U+0000, which no shell or env file can hold; leave it out of values
+func (codeE8156) AtNul(span source.Span, target string, path string) *Builder {
+	return newBuilder(&Registry[299], 0, span, target, path)
+}
+
+// AtEmptyKey reports: emit bash: a key of {path} is the empty string, which bash refuses as an array subscript; give it another key, or leave it out of values
+func (codeE8156) AtEmptyKey(span source.Span, path string) *Builder {
+	return newBuilder(&Registry[299], 1, span, path)
+}
+
+// AtEnvChar reports: emit env: {path} holds {char}, which env readers read differently; write it with emit bash, or leave it out of values
+func (codeE8156) AtEnvChar(span source.Span, path string, char rune) *Builder {
+	return newBuilder(&Registry[299], 2, span, path, char)
+}
+
+// AtEnvEnd reports: emit env: {path} starts or ends with white space or U+FEFF, which env readers drop; write it with emit bash, or leave it out of values
+func (codeE8156) AtEnvEnd(span source.Span, path string) *Builder {
+	return newBuilder(&Registry[299], 3, span, path)
+}
+
+// AtEnvLine reports: emit env: the line of {path} is {n} bytes, past the {limit} every env reader accepts; write it with emit bash, or leave it out of values
+func (codeE8156) AtEnvLine(span source.Span, path string, n int64, limit int64) *Builder {
+	return newBuilder(&Registry[299], 4, span, path, n, limit)
+}
+
 // E8201: `@reload` on data mapped to a legacy struct in `fields` or `both` mode (CODEGEN.md §5.11).
 var E8201 codeE8201
 
 type codeE8201 struct{}
 
 // Def is the registry entry of E8201.
-func (codeE8201) Def() *Def { return &Registry[299] }
+func (codeE8201) Def() *Def { return &Registry[300] }
 
 // At reports: @reload on {value}: {typ} maps onto legacy struct {legacy} in {access} mode, whose pointers legacy code keeps
 func (codeE8201) At(span source.Span, value string, typ string, legacy string, access string) *Builder {
-	return newBuilder(&Registry[299], 0, span, value, typ, legacy, access)
+	return newBuilder(&Registry[300], 0, span, value, typ, legacy, access)
 }
 
 // E8202: `@reload` on a value emitted in a mode that has no file to reload (CODEGEN.md §5.11).
@@ -8997,11 +9145,11 @@ var E8202 codeE8202
 type codeE8202 struct{}
 
 // Def is the registry entry of E8202.
-func (codeE8202) Def() *Def { return &Registry[300] }
+func (codeE8202) Def() *Def { return &Registry[301] }
 
 // At reports: @reload on {value}: the {target} emit is in {mode} mode, which has no file to reload
 func (codeE8202) At(span source.Span, value string, target string, mode string) *Builder {
-	return newBuilder(&Registry[300], 0, span, value, target, mode)
+	return newBuilder(&Registry[301], 0, span, value, target, mode)
 }
 
 // E8301: embedded binary data failed to decode (signalled at run time) (CODEGEN.md §5.9).
@@ -9010,7 +9158,7 @@ var E8301 codeE8301
 type codeE8301 struct{}
 
 // Def is the registry entry of E8301.
-func (codeE8301) Def() *Def { return &Registry[301] }
+func (codeE8301) Def() *Def { return &Registry[302] }
 
 // E8302: an input getter called before `LoadInputs` (signalled at run time) (CODEGEN.md §5.12).
 var E8302 codeE8302
@@ -9018,7 +9166,7 @@ var E8302 codeE8302
 type codeE8302 struct{}
 
 // Def is the registry entry of E8302.
-func (codeE8302) Def() *Def { return &Registry[302] }
+func (codeE8302) Def() *Def { return &Registry[303] }
 
 // E8303: an integer outside the TypeScript safe range in translated code (signalled at run time) (CODEGEN.md §8.2).
 var E8303 codeE8303
@@ -9026,7 +9174,7 @@ var E8303 codeE8303
 type codeE8303 struct{}
 
 // Def is the registry entry of E8303.
-func (codeE8303) Def() *Def { return &Registry[303] }
+func (codeE8303) Def() *Def { return &Registry[304] }
 
 // E8304: a translated `match` without `_` met a value no Canon program holds (`fn`: `<package>.<fn>`, a method as `<package>.<Type>.<method>`) (CODEGEN.md §5.10).
 var E8304 codeE8304
@@ -9034,7 +9182,7 @@ var E8304 codeE8304
 type codeE8304 struct{}
 
 // Def is the registry entry of E8304.
-func (codeE8304) Def() *Def { return &Registry[304] }
+func (codeE8304) Def() *Def { return &Registry[305] }
 
 // E9001: a construct outside the portable subset in a translated function (CONFORMANCE.md §2.2).
 var E9001 codeE9001
@@ -9042,61 +9190,61 @@ var E9001 codeE9001
 type codeE9001 struct{}
 
 // Def is the registry entry of E9001.
-func (codeE9001) Def() *Def { return &Registry[305] }
+func (codeE9001) Def() *Def { return &Registry[306] }
 
 // AtConstruct reports: {construct} is not allowed in translated function {fn}: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
 func (codeE9001) AtConstruct(span source.Span, construct source.Span, fn string) *Builder {
-	return newBuilder(&Registry[305], 0, span, construct, fn)
+	return newBuilder(&Registry[306], 0, span, construct, fn)
 }
 
 // AtWhile reports: {construct} is not allowed in translated function {fn}: generated code has no step budget, so its loops must end by construction; write it as a for over a range whose bounds are integer literals or refined values, or compute it at build time in an export fn over finite parameters
 func (codeE9001) AtWhile(span source.Span, construct source.Span, fn string) *Builder {
-	return newBuilder(&Registry[305], 1, span, construct, fn)
+	return newBuilder(&Registry[306], 1, span, construct, fn)
 }
 
 // AtRecursion reports: {construct} makes translated function {fn} recursive: generated code has no call-depth limit; write the repetition as a for over a bounded range, or compute it at build time in an export fn over finite parameters
 func (codeE9001) AtRecursion(span source.Span, construct source.Span, fn string) *Builder {
-	return newBuilder(&Registry[305], 2, span, construct, fn)
+	return newBuilder(&Registry[306], 2, span, construct, fn)
 }
 
 // AtList reports: {construct} is not allowed in translated function {fn}: a translated function reads a list only through len(), an index and for; write the computation as a for loop
 func (codeE9001) AtList(span source.Span, construct source.Span, fn string) *Builder {
-	return newBuilder(&Registry[305], 3, span, construct, fn)
+	return newBuilder(&Registry[306], 3, span, construct, fn)
 }
 
 // AtRecord reports: {construct} is not allowed in translated function {fn}: a record, variant or ref value is read through its fields, and a record is only returned or copied into a returned record; pass the fields the computation needs
 func (codeE9001) AtRecord(span source.Span, construct source.Span, fn string) *Builder {
-	return newBuilder(&Registry[305], 4, span, construct, fn)
+	return newBuilder(&Registry[306], 4, span, construct, fn)
 }
 
 // AtDefault reports: {construct} is not allowed in translated function {fn}: it omits field {field}, whose default is computed from other fields; write {field} in the literal
 func (codeE9001) AtDefault(span source.Span, construct source.Span, fn string, field string) *Builder {
-	return newBuilder(&Registry[305], 5, span, construct, fn, field)
+	return newBuilder(&Registry[306], 5, span, construct, fn, field)
 }
 
 // AtValue reports: {construct} reads {value} in translated function {fn}, and no generated code of this package holds it: read a public value of the package, pass what it reads as a parameter, or compute it at build time, in an export fn over finite parameters that this function calls
 func (codeE9001) AtValue(span source.Span, construct source.Span, value string, fn string) *Builder {
-	return newBuilder(&Registry[305], 6, span, construct, value, fn)
+	return newBuilder(&Registry[306], 6, span, construct, value, fn)
 }
 
 // AtRealExponent reports: {construct} is not allowed in translated function {fn}: pow with a Float exponent has no portable definition; give it an Int exponent, pow(x, n), or compute it at build time, in an export fn over finite parameters that this function calls
 func (codeE9001) AtRealExponent(span source.Span, construct source.Span, fn string) *Builder {
-	return newBuilder(&Registry[305], 7, span, construct, fn)
+	return newBuilder(&Registry[306], 7, span, construct, fn)
 }
 
 // AtName reports: {construct} reaches the generated code of translated function {fn} as {name}, a name a local or a parameter of its body already takes: rename that local or parameter
 func (codeE9001) AtName(span source.Span, construct source.Span, name string, fn string) *Builder {
-	return newBuilder(&Registry[305], 8, span, construct, name, fn)
+	return newBuilder(&Registry[306], 8, span, construct, name, fn)
 }
 
 // AtReadName reports: {construct} and {other} both reach the generated code of translated function {fn} as {name}: rename one of the fields they read
 func (codeE9001) AtReadName(span source.Span, construct source.Span, other source.Span, name string, fn string) *Builder {
-	return newBuilder(&Registry[305], 9, span, construct, other, name, fn)
+	return newBuilder(&Registry[306], 9, span, construct, other, name, fn)
 }
 
 // AtKeyMethod reports: {construct} calls a method of an element read by key in translated function {fn}: take the entry's record as a parameter and call the method on it, or pass the method's result as a parameter
 func (codeE9001) AtKeyMethod(span source.Span, construct source.Span, fn string) *Builder {
-	return newBuilder(&Registry[305], 10, span, construct, fn)
+	return newBuilder(&Registry[306], 10, span, construct, fn)
 }
 
 // E9002: an export fn over finite parameters with more than 8 192 combinations that cannot be translated (CONFORMANCE.md §8 (CODEGEN.md §5.10)).
@@ -9105,26 +9253,26 @@ var E9002 codeE9002
 type codeE9002 struct{}
 
 // Def is the registry entry of E9002.
-func (codeE9002) Def() *Def { return &Registry[306] }
+func (codeE9002) Def() *Def { return &Registry[307] }
 
 // AtCells reports: lookup table of {fn} would have {n} cells (limit 8192); a function taking a ref is never translated: split its parameters, or make it a method of the record the ref names, computed per entry
 func (codeE9002) AtCells(span source.Span, fn string, n int64) *Builder {
-	return newBuilder(&Registry[306], 0, span, fn, n)
+	return newBuilder(&Registry[307], 0, span, fn, n)
 }
 
 // AtTranslated reports: {fn} takes {n} combinations of finite inputs, more than the 8192 a lookup table holds, so it is translated, and its translation is refused: give it fewer or smaller parameters, or keep its signature and body in the portable subset
 func (codeE9002) AtTranslated(span source.Span, fn string, n int64) *Builder {
-	return newBuilder(&Registry[306], 1, span, fn, n)
+	return newBuilder(&Registry[307], 1, span, fn, n)
 }
 
 // AtCellsHuge reports: lookup table of {fn} would have more cells than a 64-bit count holds (limit 8192); a function taking a ref is never translated: split its parameters, or make it a method of the record the ref names, computed per entry
 func (codeE9002) AtCellsHuge(span source.Span, fn string) *Builder {
-	return newBuilder(&Registry[306], 2, span, fn)
+	return newBuilder(&Registry[307], 2, span, fn)
 }
 
 // AtTranslatedHuge reports: {fn} takes more combinations of finite inputs than a 64-bit count holds, more than the 8192 a lookup table holds, so it is translated, and its translation is refused: give it fewer or smaller parameters, or keep its signature and body in the portable subset
 func (codeE9002) AtTranslatedHuge(span source.Span, fn string) *Builder {
-	return newBuilder(&Registry[306], 3, span, fn)
+	return newBuilder(&Registry[307], 3, span, fn)
 }
 
 // E9004: a translated function returns a type that is not allowed (CONFORMANCE.md §2.1).
@@ -9133,31 +9281,31 @@ var E9004 codeE9004
 type codeE9004 struct{}
 
 // Def is the registry entry of E9004.
-func (codeE9004) Def() *Def { return &Registry[307] }
+func (codeE9004) Def() *Def { return &Registry[308] }
 
 // AtType reports: translated function {fn} returns {typ}: a translated function returns Bool, integers, Float, Float32, String, Duration, enums, refs, records built of these, and optionals of them; return the values separately, or compute the result at build time
 func (codeE9004) AtType(span source.Span, fn string, typ TypeArg) *Builder {
-	return newBuilder(&Registry[307], 0, span, fn, typ)
+	return newBuilder(&Registry[308], 0, span, fn, typ)
 }
 
 // AtField reports: translated function {fn} returns {typ}, whose field {field} has type {fieldType}: a record built at run time holds only Bool, integers, Float, Float32, String, Duration, enums, records built of these and optionals of them; return the values separately, or compute the record at build time
 func (codeE9004) AtField(span source.Span, fn string, typ TypeArg, field string, fieldType TypeArg) *Builder {
-	return newBuilder(&Registry[307], 1, span, fn, typ, field, fieldType)
+	return newBuilder(&Registry[308], 1, span, fn, typ, field, fieldType)
 }
 
 // AtStored reports: translated function {fn} returns {typ}, and export fn {method} of {owner} is stored: a record built at run time has no precomputed results; make {method} a package-level export fn that takes the values it reads
 func (codeE9004) AtStored(span source.Span, fn string, typ TypeArg, owner TypeArg, method string) *Builder {
-	return newBuilder(&Registry[307], 2, span, fn, typ, owner, method)
+	return newBuilder(&Registry[308], 2, span, fn, typ, owner, method)
 }
 
 // AtCheck reports: translated function {fn} returns {typ}, and {owner} declares a check: a record built at run time is never checked; return a record without checks, or compute it at build time
 func (codeE9004) AtCheck(span source.Span, fn string, typ TypeArg, owner TypeArg) *Builder {
-	return newBuilder(&Registry[307], 3, span, fn, typ, owner)
+	return newBuilder(&Registry[308], 3, span, fn, typ, owner)
 }
 
 // AtInput reports: translated function {fn} returns {typ}, whose field {field} is a runtime input: a record built at run time has no input; return a record without inputs
 func (codeE9004) AtInput(span source.Span, fn string, typ TypeArg, field string) *Builder {
-	return newBuilder(&Registry[307], 4, span, fn, typ, field)
+	return newBuilder(&Registry[308], 4, span, fn, typ, field)
 }
 
 // E9006: a translated function parameter of a type that is not allowed (CONFORMANCE.md §2.1).
@@ -9166,36 +9314,36 @@ var E9006 codeE9006
 type codeE9006 struct{}
 
 // Def is the registry entry of E9006.
-func (codeE9006) Def() *Def { return &Registry[308] }
+func (codeE9006) Def() *Def { return &Registry[309] }
 
 // AtParam reports: parameter {param} of {fn} has type {typ}: a translated function takes Bool, integers, Float, Float32, String, Duration and enums, lists and optionals of these, records, optional records and variants; pass the values the body reads as parameters of those types
 func (codeE9006) AtParam(span source.Span, param string, fn string, typ TypeArg) *Builder {
-	return newBuilder(&Registry[308], 0, span, param, fn, typ)
+	return newBuilder(&Registry[309], 0, span, param, fn, typ)
 }
 
 // AtMap reports: parameter {param} of {fn} has type {typ}: a translated function takes no map; pass the values the body looks up as parameters, or the keys and the values as two lists
 func (codeE9006) AtMap(span source.Span, param string, fn string, typ TypeArg) *Builder {
-	return newBuilder(&Registry[308], 1, span, param, fn, typ)
+	return newBuilder(&Registry[309], 1, span, param, fn, typ)
 }
 
 // AtList reports: parameter {param} of {fn} has type {typ}: a translated function takes lists of Bool, integers, Float, Float32, String, Duration and enums only; pass one list per field the body reads
 func (codeE9006) AtList(span source.Span, param string, fn string, typ TypeArg) *Builder {
-	return newBuilder(&Registry[308], 2, span, param, fn, typ)
+	return newBuilder(&Registry[309], 2, span, param, fn, typ)
 }
 
 // AtRead reports: {fn} reads {param} of type {typ}: a translated function reads Bool, integers, Float, Float32, String, Duration, enums, lists of these and variants through self and its record parameters, never a ref, a map or a list of records; pass the value the body needs as a parameter
 func (codeE9006) AtRead(span source.Span, param string, fn string, typ TypeArg) *Builder {
-	return newBuilder(&Registry[308], 3, span, param, fn, typ)
+	return newBuilder(&Registry[309], 3, span, param, fn, typ)
 }
 
 // AtRef reports: parameter {param} of {fn} has type {typ}: a translated function takes no ref; take the entry's record as a parameter, or, for a public table of the package, its key, and read the table by key
 func (codeE9006) AtRef(span source.Span, param string, fn string, typ TypeArg) *Builder {
-	return newBuilder(&Registry[308], 4, span, param, fn, typ)
+	return newBuilder(&Registry[309], 4, span, param, fn, typ)
 }
 
 // AtBigintRead reports: {fn} uses {param}, a @ts(bigint) field: add @ts(bigint) to {fn}, so that TypeScript computes its integers as bigints
 func (codeE9006) AtBigintRead(span source.Span, param string, fn string) *Builder {
-	return newBuilder(&Registry[308], 5, span, param, fn)
+	return newBuilder(&Registry[309], 5, span, param, fn)
 }
 
 // E9007: a refinement on a translated parameter or result that cannot be checked at run time (CONFORMANCE.md §2.1).
@@ -9204,21 +9352,21 @@ var E9007 codeE9007
 type codeE9007 struct{}
 
 // Def is the registry entry of E9007.
-func (codeE9007) Def() *Def { return &Registry[309] }
+func (codeE9007) Def() *Def { return &Registry[310] }
 
 // AtParam reports: refinement {refinement} of parameter {param} of {fn} cannot be checked at run time
 func (codeE9007) AtParam(span source.Span, refinement source.Span, param string, fn string) *Builder {
-	return newBuilder(&Registry[309], 0, span, refinement, param, fn)
+	return newBuilder(&Registry[310], 0, span, refinement, param, fn)
 }
 
 // AtResult reports: refinement {refinement} of the result of {fn} cannot be checked at run time
 func (codeE9007) AtResult(span source.Span, refinement source.Span, fn string) *Builder {
-	return newBuilder(&Registry[309], 1, span, refinement, fn)
+	return newBuilder(&Registry[310], 1, span, refinement, fn)
 }
 
 // AtField reports: refinement {refinement} of field {field} of {typ}, which {fn} returns, cannot be checked at run time
 func (codeE9007) AtField(span source.Span, refinement source.Span, field string, typ TypeArg, fn string) *Builder {
-	return newBuilder(&Registry[309], 2, span, refinement, field, typ, fn)
+	return newBuilder(&Registry[310], 2, span, refinement, field, typ, fn)
 }
 
 // E9008: a translated method, or a translated function with a structured parameter, that no test of its package calls (CONFORMANCE.md §6.1).
@@ -9227,21 +9375,21 @@ var E9008 codeE9008
 type codeE9008 struct{}
 
 // Def is the registry entry of E9008.
-func (codeE9008) Def() *Def { return &Registry[310] }
+func (codeE9008) Def() *Def { return &Registry[311] }
 
 // AtReceiver reports: translated method {typ}.{fn} is called by no test of package {pkg}: add one, it gives the conformance test its receiver
 func (codeE9008) AtReceiver(span source.Span, typ string, fn string, pkg string) *Builder {
-	return newBuilder(&Registry[310], 0, span, typ, fn, pkg)
+	return newBuilder(&Registry[311], 0, span, typ, fn, pkg)
 }
 
 // AtParam reports: translated function {fn} takes {param} of type {typ}, which no test of package {pkg} passes: add one, it gives the conformance test its values
 func (codeE9008) AtParam(span source.Span, fn string, param string, typ TypeArg, pkg string) *Builder {
-	return newBuilder(&Registry[310], 1, span, fn, param, typ, pkg)
+	return newBuilder(&Registry[311], 1, span, fn, param, typ, pkg)
 }
 
 // AtStopped reports: translated function {fn} is called by no test of package {pkg} before test {test} stopped: canon test {pkg} shows why; fix it, or call {fn} in a test that runs to its end
 func (codeE9008) AtStopped(span source.Span, fn string, test ValueArg, pkg string) *Builder {
-	return newBuilder(&Registry[310], 2, span, fn, test, pkg)
+	return newBuilder(&Registry[311], 2, span, fn, test, pkg)
 }
 
 // E9009: a conformance vector exceeds its step cap or the call-depth limit (CONFORMANCE.md §6.5).
@@ -9250,16 +9398,16 @@ var E9009 codeE9009
 type codeE9009 struct{}
 
 // Def is the registry entry of E9009.
-func (codeE9009) Def() *Def { return &Registry[311] }
+func (codeE9009) Def() *Def { return &Registry[312] }
 
 // AtSteps reports: conformance vector {n} of {fn} at {inputs} exceeds {limit} steps: narrow the ranges or lists its loops run over, or compute the result at build time in an export fn over finite parameters
 func (codeE9009) AtSteps(span source.Span, n int64, fn string, inputs ValueArg, limit int64) *Builder {
-	return newBuilder(&Registry[311], 0, span, n, fn, inputs, limit)
+	return newBuilder(&Registry[312], 0, span, n, fn, inputs, limit)
 }
 
 // AtDepth reports: conformance vector {n} of {fn} at {inputs} exceeds the call-depth limit inside a function it calls at build time: make that function nest less deeply
 func (codeE9009) AtDepth(span source.Span, n int64, fn string, inputs ValueArg) *Builder {
-	return newBuilder(&Registry[311], 1, span, n, fn, inputs)
+	return newBuilder(&Registry[312], 1, span, n, fn, inputs)
 }
 
 // E9010: a translated `for` that can do more than 1,000,000 units of work (CONFORMANCE.md §2.5).
@@ -9268,11 +9416,11 @@ var E9010 codeE9010
 type codeE9010 struct{}
 
 // Def is the registry entry of E9010.
-func (codeE9010) Def() *Def { return &Registry[312] }
+func (codeE9010) Def() *Def { return &Registry[313] }
 
 // At reports: {construct} can run its body more than {limit} times in translated function {fn}, counting the loops it nests and the translated functions it calls; bound it by integer literals or refined values, or compute it at build time in an export fn over finite parameters
 func (codeE9010) At(span source.Span, construct source.Span, limit int64, fn string) *Builder {
-	return newBuilder(&Registry[312], 0, span, construct, limit, fn)
+	return newBuilder(&Registry[313], 0, span, construct, limit, fn)
 }
 
 // W0001: a field name keeps a legacy type prefix (API.md §5.7).
@@ -9281,11 +9429,11 @@ var W0001 codeW0001
 type codeW0001 struct{}
 
 // Def is the registry entry of W0001.
-func (codeW0001) Def() *Def { return &Registry[313] }
+func (codeW0001) Def() *Def { return &Registry[314] }
 
 // At reports: field {field} keeps the legacy prefix {prefix} in its Canon name: rename it {name} (canon rename keeps the old wire name with @json where a load, a data emit or a @text result reaches the field)
 func (codeW0001) At(span source.Span, field string, prefix string, name string) *Builder {
-	return newBuilder(&Registry[313], 0, span, field, prefix, name)
+	return newBuilder(&Registry[314], 0, span, field, prefix, name)
 }
 
 // W0002: numbered sibling fields that one list would hold (API.md §5.7).
@@ -9294,16 +9442,16 @@ var W0002 codeW0002
 type codeW0002 struct{}
 
 // Def is the registry entry of W0002.
-func (codeW0002) Def() *Def { return &Registry[314] }
+func (codeW0002) Def() *Def { return &Registry[315] }
 
 // AtList reports: fields {first} to {last} are numbered siblings: make them one list
 func (codeW0002) AtList(span source.Span, first string, last string) *Builder {
-	return newBuilder(&Registry[314], 0, span, first, last)
+	return newBuilder(&Registry[315], 0, span, first, last)
 }
 
 // AtPairs reports: fields {first} to {last} are two numbered columns: one list with @json(pairs: ["{key}{{i}}", "{value}{{i}}"]) keeps the wire
 func (codeW0002) AtPairs(span source.Span, first string, last string, key string, value string) *Builder {
-	return newBuilder(&Registry[314], 1, span, first, last, key, value)
+	return newBuilder(&Registry[315], 1, span, first, last, key, value)
 }
 
 // W0003: a String limited to enum member names (API.md §5.7).
@@ -9312,16 +9460,16 @@ var W0003 codeW0003
 type codeW0003 struct{}
 
 // Def is the registry entry of W0003.
-func (codeW0003) Def() *Def { return &Registry[315] }
+func (codeW0003) Def() *Def { return &Registry[316] }
 
 // AtSingle reports: {typ} is a String limited to the member names of {enum}: type it {enum}
 func (codeW0003) AtSingle(span source.Span, typ string, enum string) *Builder {
-	return newBuilder(&Registry[315], 0, span, typ, enum)
+	return newBuilder(&Registry[316], 0, span, typ, enum)
 }
 
 // AtSeveral reports: {typ} is a String limited to the member names of {enums}: type it with the enum, or with a dependent type on the field that decides which enum
 func (codeW0003) AtSeveral(span source.Span, typ string, enums []string) *Builder {
-	return newBuilder(&Registry[315], 1, span, typ, enums)
+	return newBuilder(&Registry[316], 1, span, typ, enums)
 }
 
 // W0004: an authoring-note wire name (starting with `_`) that an output writes (API.md §5.7).
@@ -9330,11 +9478,11 @@ var W0004 codeW0004
 type codeW0004 struct{}
 
 // Def is the registry entry of W0004.
-func (codeW0004) Def() *Def { return &Registry[316] }
+func (codeW0004) Def() *Def { return &Registry[317] }
 
 // At reports: field {field} goes to the wire as {wire}, an authoring note, and {output} writes it: move the note into a /// comment, or give the field a wire name without _
 func (codeW0004) At(span source.Span, field string, wire string, output string) *Builder {
-	return newBuilder(&Registry[316], 0, span, field, wire, output)
+	return newBuilder(&Registry[317], 0, span, field, wire, output)
 }
 
 // W0005: a source string holding the words of canon's generated marker (API.md §5.7).
@@ -9343,11 +9491,11 @@ var W0005 codeW0005
 type codeW0005 struct{}
 
 // Def is the registry entry of W0005.
-func (codeW0005) Def() *Def { return &Registry[317] }
+func (codeW0005) Def() *Def { return &Registry[318] }
 
 // At reports: this string holds the words of canon's generated marker: an output built from it claims to come from canon's generators; give it a marker of its own
 func (codeW0005) At(span source.Span) *Builder {
-	return newBuilder(&Registry[317], 0, span)
+	return newBuilder(&Registry[318], 0, span)
 }
 
 // W0006: entry files off the path their `@files` template gives (API.md §5.7).
@@ -9356,11 +9504,11 @@ var W0006 codeW0006
 type codeW0006 struct{}
 
 // Def is the registry entry of W0006.
-func (codeW0006) Def() *Def { return &Registry[318] }
+func (codeW0006) Def() *Def { return &Registry[319] }
 
 // At reports: {count} entry files of {let} are off the path its @files template gives; first: {file}, which belongs at {want}
 func (codeW0006) At(span source.Span, let string, count int64, file string, want string) *Builder {
-	return newBuilder(&Registry[318], 0, span, let, count, file, want)
+	return newBuilder(&Registry[319], 0, span, let, count, file, want)
 }
 
 // W0007: a source file over 5,000 lines held by one `let` (API.md §5.7).
@@ -9369,11 +9517,11 @@ var W0007 codeW0007
 type codeW0007 struct{}
 
 // Def is the registry entry of W0007.
-func (codeW0007) Def() *Def { return &Registry[319] }
+func (codeW0007) Def() *Def { return &Registry[320] }
 
 // At reports: this file has {lines} lines, {declLines} of them in {decl}: hold its rows as entries in files of their own (@files)
 func (codeW0007) At(span source.Span, lines int64, decl string, declLines int64) *Builder {
-	return newBuilder(&Registry[319], 0, span, lines, decl, declLines)
+	return newBuilder(&Registry[320], 0, span, lines, decl, declLines)
 }
 
 // W0008: a C++ name that a text output or a loaded header `#define`s and no guard covers (API.md §5.7).
@@ -9382,26 +9530,26 @@ var W0008 codeW0008
 type codeW0008 struct{}
 
 // Def is the registry entry of W0008.
-func (codeW0008) Def() *Def { return &Registry[320] }
+func (codeW0008) Def() *Def { return &Registry[321] }
 
 // AtDefines reports: {count} names of {decl} are #defined by {file}, which no guard covers: add @cpp(defines: "{prefix}") to {decl}, or rename them with @cpp(name:)
 func (codeW0008) AtDefines(span source.Span, decl string, count int64, file string, prefix string) *Builder {
-	return newBuilder(&Registry[320], 0, span, decl, count, file, prefix)
+	return newBuilder(&Registry[321], 0, span, decl, count, file, prefix)
 }
 
 // AtRenameOnly reports: {count} names of {decl} are #defined by {file}, which no guard covers: rename them with @cpp(name:)
 func (codeW0008) AtRenameOnly(span source.Span, decl string, count int64, file string) *Builder {
-	return newBuilder(&Registry[320], 1, span, decl, count, file)
+	return newBuilder(&Registry[321], 1, span, decl, count, file)
 }
 
 // AtDefinesTable reports: {count} ids of {decl} are #defined by {file}, which no guard covers: add @cpp(defines: "{prefix}") to {decl}, or rename those entries
 func (codeW0008) AtDefinesTable(span source.Span, decl string, count int64, file string, prefix string) *Builder {
-	return newBuilder(&Registry[320], 2, span, decl, count, file, prefix)
+	return newBuilder(&Registry[321], 2, span, decl, count, file, prefix)
 }
 
 // AtRenameEntries reports: {count} ids of {decl} are #defined by {file}, which no guard covers: rename those entries
 func (codeW0008) AtRenameEntries(span source.Span, decl string, count int64, file string) *Builder {
-	return newBuilder(&Registry[320], 3, span, decl, count, file)
+	return newBuilder(&Registry[321], 3, span, decl, count, file)
 }
 
 // W1001: a doc comment attaches to nothing (blank line, wrong position, after code) (GRAMMAR.md §9.1).
@@ -9410,11 +9558,11 @@ var W1001 codeW1001
 type codeW1001 struct{}
 
 // Def is the registry entry of W1001.
-func (codeW1001) Def() *Def { return &Registry[321] }
+func (codeW1001) Def() *Def { return &Registry[322] }
 
 // At reports: doc comment is not attached to anything
 func (codeW1001) At(span source.Span) *Builder {
-	return newBuilder(&Registry[321], 0, span)
+	return newBuilder(&Registry[322], 0, span)
 }
 
 // W1002: a public type, field or `export fn` has no doc comment (GRAMMAR.md §9.1).
@@ -9423,11 +9571,11 @@ var W1002 codeW1002
 type codeW1002 struct{}
 
 // Def is the registry entry of W1002.
-func (codeW1002) Def() *Def { return &Registry[322] }
+func (codeW1002) Def() *Def { return &Registry[323] }
 
 // At reports: {kind} {name} has no doc comment
 func (codeW1002) At(span source.Span, kind Kind, name string) *Builder {
-	return newBuilder(&Registry[322], 0, span, kind, name)
+	return newBuilder(&Registry[323], 0, span, kind, name)
 }
 
 // W1003: a declared name breaks its naming convention (GRAMMAR.md §9.2).
@@ -9436,11 +9584,11 @@ var W1003 codeW1003
 type codeW1003 struct{}
 
 // Def is the registry entry of W1003.
-func (codeW1003) Def() *Def { return &Registry[323] }
+func (codeW1003) Def() *Def { return &Registry[324] }
 
 // At reports: {kind} name "{name}" should be {convention}
 func (codeW1003) At(span source.Span, kind Kind, name string, convention Kind) *Builder {
-	return newBuilder(&Registry[323], 0, span, kind, name, convention)
+	return newBuilder(&Registry[324], 0, span, kind, name, convention)
 }
 
 // W1016: a `dev` compiler cannot honour the project's compiler pin (DECISIONS 354) (GRAMMAR.md §7.1).
@@ -9449,11 +9597,11 @@ var W1016 codeW1016
 type codeW1016 struct{}
 
 // Def is the registry entry of W1016.
-func (codeW1016) Def() *Def { return &Registry[324] }
+func (codeW1016) Def() *Def { return &Registry[325] }
 
 // At reports: the project pins canon {want}; this dev build of canon is not checked against the pin
 func (codeW1016) At(span source.Span, want string) *Builder {
-	return newBuilder(&Registry[324], 0, span, want)
+	return newBuilder(&Registry[325], 0, span, want)
 }
 
 // W1604: a field named `key` or `index` hides the view's magic name (VIEWMODEL.md §3.4).
@@ -9462,11 +9610,11 @@ var W1604 codeW1604
 type codeW1604 struct{}
 
 // Def is the registry entry of W1604.
-func (codeW1604) Def() *Def { return &Registry[325] }
+func (codeW1604) Def() *Def { return &Registry[326] }
 
 // At reports: field {name} of {typ} hides the view name {name}: {{{name}}} reads the field
 func (codeW1604) At(span source.Span, name string, typ string) *Builder {
-	return newBuilder(&Registry[325], 0, span, name, typ)
+	return newBuilder(&Registry[326], 0, span, name, typ)
 }
 
 // W1640: an editable public value has no menu (packages with an `emit view` only) (VIEWMODEL.md §10).
@@ -9475,11 +9623,11 @@ var W1640 codeW1640
 type codeW1640 struct{}
 
 // Def is the registry entry of W1640.
-func (codeW1640) Def() *Def { return &Registry[326] }
+func (codeW1640) Def() *Def { return &Registry[327] }
 
 // At reports: value {value} has no menu: the studio lists it under "No menu"
 func (codeW1640) At(span source.Span, value string) *Builder {
-	return newBuilder(&Registry[326], 0, span, value)
+	return newBuilder(&Registry[327], 0, span, value)
 }
 
 // W1641: a required field without a default is `hidden` (VIEWMODEL.md §5.5).
@@ -9488,11 +9636,11 @@ var W1641 codeW1641
 type codeW1641 struct{}
 
 // Def is the registry entry of W1641.
-func (codeW1641) Def() *Def { return &Registry[327] }
+func (codeW1641) Def() *Def { return &Registry[328] }
 
 // At reports: required field {field} is hidden: new values cannot be completed in the studio
 func (codeW1641) At(span source.Span, field string) *Builder {
-	return newBuilder(&Registry[327], 0, span, field)
+	return newBuilder(&Registry[328], 0, span, field)
 }
 
 // W1642: a deprecated field is named in a group (VIEWMODEL.md §5.2).
@@ -9501,11 +9649,11 @@ var W1642 codeW1642
 type codeW1642 struct{}
 
 // Def is the registry entry of W1642.
-func (codeW1642) Def() *Def { return &Registry[328] }
+func (codeW1642) Def() *Def { return &Registry[329] }
 
 // At reports: deprecated field {field} is named in group {group}; it is shown under "Unused fields"
 func (codeW1642) At(span source.Span, field string, group string) *Builder {
-	return newBuilder(&Registry[328], 0, span, field, group)
+	return newBuilder(&Registry[329], 0, span, field, group)
 }
 
 // W1701: a package that emits a view has translations missing in a language (one per package and language) (I18N.md §5).
@@ -9514,16 +9662,16 @@ var W1701 codeW1701
 type codeW1701 struct{}
 
 // Def is the registry entry of W1701.
-func (codeW1701) Def() *Def { return &Registry[329] }
+func (codeW1701) Def() *Def { return &Registry[330] }
 
 // AtOne reports: 1 text of package {pkg} has no {lang} translation (canon i18n status {pkg} --lang {lang} --list)
 func (codeW1701) AtOne(span source.Span, pkg string, lang string) *Builder {
-	return newBuilder(&Registry[329], 0, span, pkg, lang)
+	return newBuilder(&Registry[330], 0, span, pkg, lang)
 }
 
 // AtMany reports: {n} texts of package {pkg} have no {lang} translation (canon i18n status {pkg} --lang {lang} --list)
 func (codeW1701) AtMany(span source.Span, n int64, pkg string, lang string) *Builder {
-	return newBuilder(&Registry[329], 1, span, n, pkg, lang)
+	return newBuilder(&Registry[330], 1, span, n, pkg, lang)
 }
 
 // W1912: an amend path that selects a table, keyed-list or map entry by position (`[#n]`) instead of by key (DECISIONS 379) (EVALUATION.md §9.2).
@@ -9532,11 +9680,11 @@ var W1912 codeW1912
 type codeW1912 struct{}
 
 // Def is the registry entry of W1912.
-func (codeW1912) Def() *Def { return &Registry[330] }
+func (codeW1912) Def() *Def { return &Registry[331] }
 
 // At reports: amend path {path} selects an entry by position, and the entry at a position changes when entries are added or entry files move: select it by key
 func (codeW1912) At(span source.Span, path string) *Builder {
-	return newBuilder(&Registry[330], 0, span, path)
+	return newBuilder(&Registry[331], 0, span, path)
 }
 
 // W3001: an optional field written with `= none`, which is already its default (DECISIONS 319) (TYPES.md §15).
@@ -9545,11 +9693,11 @@ var W3001 codeW3001
 type codeW3001 struct{}
 
 // Def is the registry entry of W3001.
-func (codeW3001) Def() *Def { return &Registry[331] }
+func (codeW3001) Def() *Def { return &Registry[332] }
 
 // At reports: {field} is optional: none is already its default; remove = none
 func (codeW3001) At(span source.Span, field string) *Builder {
-	return newBuilder(&Registry[331], 0, span, field)
+	return newBuilder(&Registry[332], 0, span, field)
 }
 
 // W3002: a scan of `E.members` by name that `E.named` reads directly (DECISIONS 372) (TYPES.md §4.3).
@@ -9558,11 +9706,11 @@ var W3002 codeW3002
 type codeW3002 struct{}
 
 // Def is the registry entry of W3002.
-func (codeW3002) Def() *Def { return &Registry[332] }
+func (codeW3002) Def() *Def { return &Registry[333] }
 
 // At reports: this visits every member of {enum}: use {enum}.named({expr})
 func (codeW3002) At(span source.Span, enum string, expr source.Span) *Builder {
-	return newBuilder(&Registry[332], 0, span, enum, expr)
+	return newBuilder(&Registry[333], 0, span, enum, expr)
 }
 
 // W3301: use of a deprecated field, member or entry in Canon source (TYPES.md §16).
@@ -9571,16 +9719,16 @@ var W3301 codeW3301
 type codeW3301 struct{}
 
 // Def is the registry entry of W3301.
-func (codeW3301) Def() *Def { return &Registry[333] }
+func (codeW3301) Def() *Def { return &Registry[334] }
 
 // AtPlain reports: {name} is deprecated
 func (codeW3301) AtPlain(span source.Span, name string) *Builder {
-	return newBuilder(&Registry[333], 0, span, name)
+	return newBuilder(&Registry[334], 0, span, name)
 }
 
 // AtReason reports: {name} is deprecated: {reason}
 func (codeW3301) AtReason(span source.Span, name string, reason string) *Builder {
-	return newBuilder(&Registry[333], 1, span, name, reason)
+	return newBuilder(&Registry[334], 1, span, name, reason)
 }
 
 // W3401: `!`, `?.`, `??` or a `none` test on a value that is never `none` (TYPES.md §6.5).
@@ -9589,11 +9737,11 @@ var W3401 codeW3401
 type codeW3401 struct{}
 
 // Def is the registry entry of W3401.
-func (codeW3401) Def() *Def { return &Registry[334] }
+func (codeW3401) Def() *Def { return &Registry[335] }
 
 // At reports: {expr} is never none: {op} has no effect
 func (codeW3401) At(span source.Span, expr source.Span, op string) *Builder {
-	return newBuilder(&Registry[334], 0, span, expr, op)
+	return newBuilder(&Registry[335], 0, span, expr, op)
 }
 
 // W3601: an unreachable `_` arm (TYPES.md §12.6).
@@ -9602,11 +9750,11 @@ var W3601 codeW3601
 type codeW3601 struct{}
 
 // Def is the registry entry of W3601.
-func (codeW3601) Def() *Def { return &Registry[335] }
+func (codeW3601) Def() *Def { return &Registry[336] }
 
 // At reports: _ is unreachable: every case is covered
 func (codeW3601) At(span source.Span) *Builder {
-	return newBuilder(&Registry[335], 0, span)
+	return newBuilder(&Registry[336], 0, span)
 }
 
 // W4001: values not evaluated or checked because their record or variant is broken (DECISIONS 209) (EVALUATION.md §1).
@@ -9615,16 +9763,16 @@ var W4001 codeW4001
 type codeW4001 struct{}
 
 // Def is the registry entry of W4001.
-func (codeW4001) Def() *Def { return &Registry[336] }
+func (codeW4001) Def() *Def { return &Registry[337] }
 
 // AtOne reports: 1 value was not evaluated or checked because {typ} is broken: fix the errors in it or in the types it names
 func (codeW4001) AtOne(span source.Span, typ string) *Builder {
-	return newBuilder(&Registry[336], 0, span, typ)
+	return newBuilder(&Registry[337], 0, span, typ)
 }
 
 // AtMany reports: {n} values were not evaluated or checked because {typ} is broken: fix the errors in it or in the types it names
 func (codeW4001) AtMany(span source.Span, n int64, typ string) *Builder {
-	return newBuilder(&Registry[336], 1, span, n, typ)
+	return newBuilder(&Registry[337], 1, span, n, typ)
 }
 
 // W5001: a one-line `warn` is false (EVALUATION.md §8.3).
@@ -9633,11 +9781,11 @@ var W5001 codeW5001
 type codeW5001 struct{}
 
 // Def is the registry entry of W5001.
-func (codeW5001) Def() *Def { return &Registry[337] }
+func (codeW5001) Def() *Def { return &Registry[338] }
 
 // At reports: {message}
 func (codeW5001) At(span source.Span, message string) *Builder {
-	return newBuilder(&Registry[337], 0, span, message)
+	return newBuilder(&Registry[338], 0, span, message)
 }
 
 // W5002: `warn(at, message)` in a check block (EVALUATION.md §8.3).
@@ -9646,11 +9794,11 @@ var W5002 codeW5002
 type codeW5002 struct{}
 
 // Def is the registry entry of W5002.
-func (codeW5002) Def() *Def { return &Registry[338] }
+func (codeW5002) Def() *Def { return &Registry[339] }
 
 // At reports: {message}
 func (codeW5002) At(span source.Span, message string) *Builder {
-	return newBuilder(&Registry[338], 0, span, message)
+	return newBuilder(&Registry[339], 0, span, message)
 }
 
 // W6006: stable values not yet in `canon.lock` (`canon lock check` only) (LOCK.md §8).
@@ -9659,16 +9807,16 @@ var W6006 codeW6006
 type codeW6006 struct{}
 
 // Def is the registry entry of W6006.
-func (codeW6006) Def() *Def { return &Registry[339] }
+func (codeW6006) Def() *Def { return &Registry[340] }
 
 // AtOne reports: 1 stable value is not in canon.lock yet: run canon build
 func (codeW6006) AtOne(span source.Span) *Builder {
-	return newBuilder(&Registry[339], 0, span)
+	return newBuilder(&Registry[340], 0, span)
 }
 
 // AtMany reports: {n} stable values are not in canon.lock yet: run canon build
 func (codeW6006) AtMany(span source.Span, n int64) *Builder {
-	return newBuilder(&Registry[339], 1, span, n)
+	return newBuilder(&Registry[340], 1, span, n)
 }
 
 // W7101: `load.defines` skipped defines it cannot evaluate (once per file) (WIRE.md §6.8).
@@ -9677,16 +9825,16 @@ var W7101 codeW7101
 type codeW7101 struct{}
 
 // Def is the registry entry of W7101.
-func (codeW7101) Def() *Def { return &Registry[340] }
+func (codeW7101) Def() *Def { return &Registry[341] }
 
 // AtOne reports: 1 define skipped in {path} ({name}): not a supported integer expression
 func (codeW7101) AtOne(span source.Span, path string, name string) *Builder {
-	return newBuilder(&Registry[340], 0, span, path, name)
+	return newBuilder(&Registry[341], 0, span, path, name)
 }
 
 // AtMany reports: {n} defines skipped in {path} (first: {name}): not a supported integer expression
 func (codeW7101) AtMany(span source.Span, n int64, path string, name string) *Builder {
-	return newBuilder(&Registry[340], 1, span, n, path, name)
+	return newBuilder(&Registry[341], 1, span, n, path, name)
 }
 
 // W7107: a glob matches no file (WIRE.md §6.5).
@@ -9695,11 +9843,11 @@ var W7107 codeW7107
 type codeW7107 struct{}
 
 // Def is the registry entry of W7107.
-func (codeW7107) Def() *Def { return &Registry[341] }
+func (codeW7107) Def() *Def { return &Registry[342] }
 
 // At reports: glob {pattern} matches no file
 func (codeW7107) At(span source.Span, pattern string) *Builder {
-	return newBuilder(&Registry[341], 0, span, pattern)
+	return newBuilder(&Registry[342], 0, span, pattern)
 }
 
 // W7115: a symbolic link skipped: outside the roots, dangling, looping or unreadable (WIRE.md §6.5).
@@ -9708,26 +9856,26 @@ var W7115 codeW7115
 type codeW7115 struct{}
 
 // Def is the registry entry of W7115.
-func (codeW7115) Def() *Def { return &Registry[342] }
+func (codeW7115) Def() *Def { return &Registry[343] }
 
 // AtOutsideRoots reports: symbolic link {path} points outside the roots; skipped
 func (codeW7115) AtOutsideRoots(span source.Span, path string) *Builder {
-	return newBuilder(&Registry[342], 0, span, path)
+	return newBuilder(&Registry[343], 0, span, path)
 }
 
 // AtDangling reports: symbolic link {path} points to nothing; skipped
 func (codeW7115) AtDangling(span source.Span, path string) *Builder {
-	return newBuilder(&Registry[342], 1, span, path)
+	return newBuilder(&Registry[343], 1, span, path)
 }
 
 // AtLooping reports: symbolic link {path} is part of a loop; skipped
 func (codeW7115) AtLooping(span source.Span, path string) *Builder {
-	return newBuilder(&Registry[342], 2, span, path)
+	return newBuilder(&Registry[343], 2, span, path)
 }
 
 // AtStatFailed reports: symbolic link {path} cannot be resolved or read; skipped
 func (codeW7115) AtStatFailed(span source.Span, path string) *Builder {
-	return newBuilder(&Registry[342], 3, span, path)
+	return newBuilder(&Registry[343], 3, span, path)
 }
 
 // W8006: a generated C++ name is a common platform macro (CODEGEN.md §3.5).
@@ -9736,11 +9884,11 @@ var W8006 codeW8006
 type codeW8006 struct{}
 
 // Def is the registry entry of W8006.
-func (codeW8006) Def() *Def { return &Registry[343] }
+func (codeW8006) Def() *Def { return &Registry[344] }
 
 // At reports: C++ name {name} (from {item}) is a macro in common platform headers
 func (codeW8006) At(span source.Span, name string, item string) *Builder {
-	return newBuilder(&Registry[343], 0, span, name, item)
+	return newBuilder(&Registry[344], 0, span, name, item)
 }
 
 // W8024: outputs under an optional root absent on this machine were skipped; one per root (DECISIONS 332) (CODEGEN.md §2.4).
@@ -9749,16 +9897,16 @@ var W8024 codeW8024
 type codeW8024 struct{}
 
 // Def is the registry entry of W8024.
-func (codeW8024) Def() *Def { return &Registry[344] }
+func (codeW8024) Def() *Def { return &Registry[345] }
 
 // AtOne reports: 1 output skipped: root @{root} ("{path}") is optional and not present on this machine; clone it or point to it in project.local.canon to write it
 func (codeW8024) AtOne(span source.Span, root string, path string) *Builder {
-	return newBuilder(&Registry[344], 0, span, root, path)
+	return newBuilder(&Registry[345], 0, span, root, path)
 }
 
 // AtMany reports: {n} outputs skipped: root @{root} ("{path}") is optional and not present on this machine; clone it or point to it in project.local.canon to write them
 func (codeW8024) AtMany(span source.Span, n int64, root string, path string) *Builder {
-	return newBuilder(&Registry[344], 1, span, n, root, path)
+	return newBuilder(&Registry[345], 1, span, n, root, path)
 }
 
 // W8030: a file with a generated marker that no emit writes, found by a plain build (DECISIONS 356) (CODEGEN.md §2.4).
@@ -9767,11 +9915,11 @@ var W8030 codeW8030
 type codeW8030 struct{}
 
 // Def is the registry entry of W8030.
-func (codeW8030) Def() *Def { return &Registry[345] }
+func (codeW8030) Def() *Def { return &Registry[346] }
 
 // At reports: {path} carries the generated marker of {pkg}, but no emit of this build writes it: delete it
 func (codeW8030) At(span source.Span, path string, pkg string) *Builder {
-	return newBuilder(&Registry[345], 0, span, path, pkg)
+	return newBuilder(&Registry[346], 0, span, path, pkg)
 }
 
 // W8031: an entry position, or a number or text made from one, written to an output: an emitted value, a stored export fn result or a `@text` file (DECISIONS 379) (CODEGEN.md §2.10).
@@ -9780,9 +9928,22 @@ var W8031 codeW8031
 type codeW8031 struct{}
 
 // Def is the registry entry of W8031.
-func (codeW8031) Def() *Def { return &Registry[346] }
+func (codeW8031) Def() *Def { return &Registry[347] }
 
 // At reports: a number or text made from an entry position is written to {output}; positions change when entry files move: write the entry's key or a @stable field, or wrap the position in positional(…) to write it on purpose
 func (codeW8031) At(span source.Span, output string) *Builder {
-	return newBuilder(&Registry[346], 0, span, output)
+	return newBuilder(&Registry[347], 0, span, output)
+}
+
+// W8032: a `bash` file past 100,000 array element assignments, with the cost of sourcing it (DECISIONS 705) (SHELL.md §8).
+var W8032 codeW8032
+
+type codeW8032 struct{}
+
+// Def is the registry entry of W8032.
+func (codeW8032) Def() *Def { return &Registry[348] }
+
+// At reports: {file} writes {n} array elements, each costing about 3 µs and 150 bytes every time the file is sourced; emit bin is the form for large data
+func (codeW8032) At(span source.Span, file string, n int64) *Builder {
+	return newBuilder(&Registry[348], 0, span, file, n)
 }
