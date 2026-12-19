@@ -376,12 +376,12 @@ once, in that walk; the generator only writes what it passed.
 
 | Finding | Target | When |
 |---|---|---|
-| `E8xxx` `nul` (new, numbered at S2) | both | a string, a key or an asset path holds U+0000 |
-| `E8xxx` `emptyKey` | `bash` | a map or keyed-list key is the empty string: bash refuses an empty subscript (`bad array subscript`), and the rest of the line does not run |
-| `E8xxx` `envChar` | `env` | a string holds a character SH-23 refuses; the message names it |
-| `E8xxx` `envEnd` | `env` | a string starts or ends with white space or U+FEFF |
-| `E8xxx` `envLine` | `env` | a line passes SH-24's 65,535 bytes; the message gives its length |
-| `W8xxx` (new, numbered at S2) | `bash` | the file writes more than 100,000 element assignments; the message gives the count and the measured cost, about 3 µs and 150 bytes per element each time the file is sourced. Never an error: the size is the reader's choice, and `emit bin` is the form for large data |
+| `E8156` `nul` | both | a string, a key or an asset path holds U+0000 |
+| `E8156` `emptyKey` | `bash` | a map or keyed-list key is the empty string: bash refuses an empty subscript (`bad array subscript`), and the rest of the line does not run |
+| `E8156` `envChar` | `env` | a string holds a character SH-23 refuses; the message names it |
+| `E8156` `envEnd` | `env` | a string starts or ends with white space or U+FEFF |
+| `E8156` `envLine` | `env` | a line passes SH-24's 65,535 bytes; the message gives its length |
+| `W8032` | `bash` | the file writes more than 100,000 element assignments; the message gives the count and the measured cost, about 3 µs and 150 bytes per element each time the file is sourced. Never an error: the size is the reader's choice, and `emit bin` is the form for large data |
 
 ## 9. Readers and shells
 
@@ -434,8 +434,8 @@ DECISIONS 356): `E8001`, `E8023`, `W8024`, `E8027`, `E8028`, `E8029` and `W8030`
 | `E8005` | `shell` | ir | SH-16 |
 | `E8011` | `shellName`, `shellReserved` | ir | SH-15 (a leading digit), SH-17 |
 | `E8011` | `derived` | ir | SH-15 (a wire name's character) |
-| `E8xxx` (new, numbered at S2) | `nul`, `emptyKey`, `envChar`, `envEnd`, `envLine` | ir | SH-25 |
-| `W8xxx` (new, numbered at S2) | — | ir | SH-25 |
+| `E8156` | `nul`, `emptyKey`, `envChar`, `envEnd`, `envLine` | ir | SH-25 |
+| `W8032` | — | ir | SH-25 |
 | `E8001`, `E8026`, `E8027`, `E8028`, `E8029`, `W8030`, `E8023`, `W8024`, `E8152`, `W8031` | unchanged | build, ir | apply to both targets' files as to any output |
 
 ## 12. Samples

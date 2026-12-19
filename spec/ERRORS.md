@@ -197,6 +197,9 @@ wording is a variant, and a closed set of words is a `Kind`.
 | `RefinementBound` | refinement bound | `E3015` |
 | `ResolvedLookupResult` | a lookup method whose result holds a ref resolved at load | `E8019` |
 | `SelfReadNotAPath` | a read of self that is not a path of fields | `E8019` |
+| `ShellCollection` | a list, map, keyed list or table | `E8019` |
+| `ShellNestedCollection` | a collection inside an element of a collection | `E8019` |
+| `ShellVariant` | a variant | `E8019` |
 | `Spread` | spread | `E3320` |
 | `StableValue` | stable value | `E6001` |
 | `String` | a string | `E7110` |
@@ -248,6 +251,10 @@ wording is a variant, and a closed set of words is a `Kind`.
 | `WayRefConstant` | make it a field of a record let | `E8019` |
 | `WayResolvedLookupResult` | not before v0.2: emit the package in baked mode meanwhile | `E8019` |
 | `WaySelfReadNotAPath` | read self through paths of fields (self.a.b) | `E8019` |
+| `WayShellCase` | hold the case's fields in a record, or leave it out of values | `E8019` |
+| `WayShellCollection` | write it with emit bash, join it into a String let, or leave it out of values | `E8019` |
+| `WayShellNestedCollection` | add a let that projects it into one level, or leave it out of values | `E8019` |
+| `WayShellVariant` | hold it as a record with an enum field and optional fields, or leave it out of values | `E8019` |
 | `WayTableField` | hold it in a keyed list | `E8019` |
 | `WayUnselectedTableRead` | add the value to the emit's `values`, or remove `values` to emit every value | `E8019` |
 | `WayVariantMethod` | move the method onto each case | `E8019` |
@@ -442,7 +449,7 @@ func (codeE8154) AtVariant(variant string, args ...any) (*Builder, error)
 
 ---
 
-The catalogue holds 347 codes: 309 errors, 34 warnings and 4 run-time codes, with 733 messages.
+The catalogue holds 349 codes: 310 errors, 35 warnings and 4 run-time codes, with 752 messages.
 
 ## W00xx: Lints
 
@@ -502,7 +509,7 @@ Owner: GRAMMAR.md.
 | W1016 | warning | project | GRAMMAR.md §7.1 | a `dev` compiler cannot honour the project's compiler pin (DECISIONS 354) |
 | E1017 | error | project | GRAMMAR.md §7.1 | a `tiers` name that is not an identifier, or a package path listed twice in `tiers` (DECISIONS 380) |
 | E1018 | error | project | GRAMMAR.md §7.1 | with `tiers` declared, a package no listed path places, or a listed path that places no package (DECISIONS 380) |
-| E1019 | error | project | GRAMMAR.md §7.1 | an invalid out_templates target or template: not an emit target, a placeholder other than {dir} and {dotted}, a rooted, malformed or non-portable path, or a ts template not ending in .ts, or a target written as a string (DECISIONS 439) |
+| E1019 | error | project | GRAMMAR.md §7.1 | an invalid out_templates target or template: not an emit target, a placeholder other than {dir} and {dotted}, a rooted, malformed or non-portable path, or a ts template not ending in .ts, a bash template not ending in .sh or an env template not naming a .env file (SHELL.md SH-02), or a target written as a string (DECISIONS 439) |
 
 | Code | Variant | Args | Template |
 |---|---|---|---|
@@ -563,13 +570,15 @@ Owner: GRAMMAR.md.
 | E1017 | duplicate | path:Name, first:Loc | `tiers: {path} is listed twice (first at {first})` |
 | E1018 | unplaced | pkg:Name | `tiers: no tier places package {pkg}; list it, or a package path above it, in a tier` |
 | E1018 | unused | path:Name | `tiers: {path} places no package; remove it or correct it` |
-| E1019 | target | name:Name | `out_templates: "{name}" is not an emit target: expected go, cpp, ts, json, bin, view or text` |
+| E1019 | target | name:Name | `out_templates: "{name}" is not an emit target: expected go, cpp, ts, json, bin, bash, env, view or text` |
 | E1019 | targetQuoted | name:Name | `out_templates: the target "{name}" is written as a string: write it as a word, {name}` |
 | E1019 | placeholder | text:Expr, target:Name, root:Name | `out_templates: {text} in the {target} template of root {root} is not a placeholder: a template may use only {{dir}} and {{dotted}}` |
 | E1019 | rooted | target:Name, root:Name | `out_templates: the {target} template of root {root} starts with @: write it relative to the root, without @{root}/` |
 | E1019 | path | target:Name, root:Name | `out_templates: the {target} template of root {root} is not a relative path of non-empty segments: no leading or trailing /, no //, no . or .. segment` |
 | E1019 | chars | target:Name, root:Name, char:Rune | `out_templates: the {target} template of root {root} holds {char}: its text may use only A-Z a-z 0-9 . _ - and /` |
 | E1019 | ts | root:Name | `out_templates: the ts template of root {root} must end in .ts` |
+| E1019 | sh | root:Name | `out_templates: the bash template of root {root} must end in .sh` |
+| E1019 | env | root:Name | `out_templates: the env template of root {root} must name a .env file: .env, .env.<word> or a name ending in .env` |
 
 ## E11xx: Lexer and parser
 
@@ -1361,14 +1370,14 @@ Owner: CODEGEN.md, WIRE.md.
 | Code | Severity | Package | Owner | Meaning |
 |---|---|---|---|---|
 | E8001 | error | build | CODEGEN.md §2.4 | refuses to overwrite a file that `canon` did not generate |
-| E8002 | error | check | CODEGEN.md §2.1 | two emits of `json`, `bin`, `view` or `text` in one package; two emits of a code target whose copies share an owning root or whose options are the same; two `cpp` emits outside `defines` mode with one namespace |
+| E8002 | error | check | CODEGEN.md §2.1 | two emits of `json`, `bin`, `bash`, `env`, `view` or `text` in one package; two emits of a code target whose copies share an owning root or whose options are the same; two `cpp` emits outside `defines` mode with one namespace |
 | E8003 | error | check | CODEGEN.md §2.1 | unknown emit target or emit option |
 | E8004 | error | ir | CODEGEN.md §2.8 | a type of a package that has no emit for the same target, or no copy this copy can use (none under its root among several, or its only copy under another consumer root); or a type of a package whose cpp copy this copy uses is in `defines` mode (DECISIONS 569, 612); or two copies of one emit using copies of an imported package that differ in mode or options (DECISIONS 680) |
 | E8005 | error | ir | CODEGEN.md §3.5 | two generated names collide in one scope (two packages a Go emit reaches included), or a C++ name equals a #define of a package it does not read |
 | W8006 | warning | ir | CODEGEN.md §3.5 | a generated C++ name is a common platform macro |
 | E8007 | error | ir | CODEGEN.md §2.8 | a Go output under no root mapped by `go_module` |
 | E8008 | error | ir | CODEGEN.md §2.3 | two Go emits write into one directory |
-| E8009 | error | check | CODEGEN.md §2.1, §2.8 | invalid emit option value (mode, package, namespace, out, values, an empty `values`), option of the wrong kind, an option given twice, or an invalid `out` path (a character outside the portable set, DECISIONS 424) or `out` list (empty, two entries sharing an owning root, different last elements without `package`, JSON files mixed with directories, a `text` copy under a consumer root), or an invalid `open` (DECISIONS 339, 343, 362, 619: a name that is no public enum or coded table's `let`, or a table whose ids carry no code), an `out` root name with no template for the target, or a quoted root name (DECISIONS 439); `namespace` or `values` on a `defines`-mode cpp emit, or one with no `@cpp(defines:)` to write; a `bin` `out` entry naming a file |
+| E8009 | error | check | CODEGEN.md §2.1, §2.8, SHELL.md §2 | invalid emit option value (mode, package, namespace, out, values, prefix, an empty `values`), option of the wrong kind, an option given twice, or an invalid `out` path (a character outside the portable set, DECISIONS 424) or `out` list (empty, two entries sharing an owning root, different last elements without `package`, JSON files mixed with directories, a `text` copy under a consumer root), or an invalid `open` (DECISIONS 339, 343, 362, 619: a name that is no public enum or coded table's `let`, or a table whose ids carry no code), an `out` root name with no template for the target, or a quoted root name (DECISIONS 439); `namespace` or `values` on a `defines`-mode cpp emit, or one with no `@cpp(defines:)` to write; a `bin` `out` entry naming a file |
 | E8010 | error | ir | CODEGEN.md §5.2 | an `ordered` enum whose codes do not increase |
 | E8011 | error | ir | CODEGEN.md §3.5 | an override or a derived name that is not a usable identifier in the target |
 | E8012 | error | ir | CODEGEN.md §4.4, §7.9 | an emitted type or value with no representation in generated code; `@cpp(defines:)` on a `let` that is not a coded table, or on one whose entries a `load` gives |
@@ -1389,6 +1398,7 @@ Owner: CODEGEN.md, WIRE.md.
 | E8029 | error | build | CODEGEN.md §2.4 | `build --check`: a file with a generated marker that no emit writes (DECISIONS 356) |
 | W8030 | warning | build | CODEGEN.md §2.4 | a file with a generated marker that no emit writes, found by a plain build (DECISIONS 356) |
 | W8031 | warning | ir | CODEGEN.md §2.10 | an entry position, or a number or text made from one, written to an output: an emitted value, a stored export fn result or a `@text` file (DECISIONS 379) |
+| W8032 | warning | ir | SHELL.md §8 | a `bash` file past 100,000 array element assignments, with the cost of sourcing it (DECISIONS 705) |
 | E8101 | error | ir | CODEGEN.md §4.1 | an emitted integer outside the TypeScript safe range without `@ts(bigint)` |
 | E8102 | error | wire | WIRE.md §5.1 | a value with no wire form for its field or `@text` result part (not a whole unit, equals the `none` marker, repeated bits member; DECISIONS 308) |
 | E8103 | error | ir | CODEGEN.md §7.8.1 | a string or list longer than its fixed-size legacy C++ array |
@@ -1398,11 +1408,12 @@ Owner: CODEGEN.md, WIRE.md.
 | E8108 | error | ir | CODEGEN.md §7.8.1 | a case of an inline variant on a legacy struct lacks `@cpp(value:)` |
 | E8109 | error | ir | CODEGEN.md §7.8 | invalid `@cpp(struct:)` mapping (missing header, bad access, unmappable field) |
 | E8150 | error | check | WIRE.md §8.1 | `emit json` file mode with other than one value |
-| E8151 | error | ir | WIRE.md §5.9, BINARY.md §4.13 | a value with no wire form (`Range`, function, `Pair`, variant kind) emitted to JSON or binary, or written by a `@text` fn (DECISIONS 308); or a list of a zero-size record emitted to binary |
+| E8151 | error | ir | WIRE.md §5.9, BINARY.md §4.13 | a value with no wire form (`Range`, function, `Pair`, variant kind) emitted to JSON or binary, or to a bash or env file (SHELL.md SH-13), or written by a `@text` fn (DECISIONS 308); or a list of a zero-size record emitted to binary |
 | E8152 | error | build | WIRE.md §8.1, §8.6 | two outputs of a build with the same path, or paths differing only in letter case, or output directories, or one and a package directory, differing only in letter case |
 | E8153 | error | ir | WIRE.md §8.6 | a `data`-mode or `@reload` value not written by the package's `emit bin` |
 | E8154 | error | binwire | BINARY.md §6 | a binary data file a reader or `canon decode` refuses: not a binary data file of this format, another schema, bytes that break a rule of BINARY.md §6, a TypeScript reader given or fetched the wrong bytes, or (`canon decode`) no selected value with its schema |
 | E8155 | error | build | BINARY.md §5.3, §7 | a value past a limit of the binary encoding: file size, element count, nesting, schema identifier length |
+| E8156 | error | ir | SHELL.md §8 | a value a `bash` or `env` file cannot hold: U+0000, an empty key in `bash`, a character or an end rule B refuses or a line past 65,535 bytes in `env` (DECISIONS 706, 708, 709) |
 | E8201 | error | ir | CODEGEN.md §5.11 | `@reload` on data mapped to a legacy struct in `fields` or `both` mode |
 | E8202 | error | ir | CODEGEN.md §5.11 | `@reload` on a value emitted in a mode that has no file to reload |
 | E8301 | runtime | gen | CODEGEN.md §5.9 | embedded binary data failed to decode (signalled at run time) |
@@ -1418,7 +1429,7 @@ Owner: CODEGEN.md, WIRE.md.
 | E8002 | root | a:Path, b:Path, root:Name, target:Name | `{a} and {b}, copies of two emits {target} of this package, share the root {root}: each copy needs a root of its own, so an importing copy knows which one it uses` |
 | E8002 | options | pkg:Name, target:Name | `package {pkg} has two emits for target {target} with the same options: write one emit whose out lists both places` |
 | E8002 | namespace | pkg:Name, ns:Text | `package {pkg} has two emits cpp in namespace {ns}: a program linking both would hold two definitions of one C++ class; give one emit another namespace` |
-| E8003 | target | target:Name | `unknown emit target {target}: expected go, cpp, ts, json, bin, view or text` |
+| E8003 | target | target:Name | `unknown emit target {target}: expected go, cpp, ts, json, bin, bash, env, view or text` |
 | E8003 | option | option:Name, target:Name | `unknown option {option} for emit {target}` |
 | E8004 | noEmit | typ:Name, pkg:Name, target:Name | `{typ} of package {pkg} is used by this {target} emit, but {pkg} has no {target} emit` |
 | E8004 | noCopy | typ:Name, pkg:Name, target:Name, root:Name | `{typ} of package {pkg} is used by this {target} copy under root {root}, but {pkg} has several {target} copies and none under {root}` |
@@ -1437,6 +1448,7 @@ Owner: CODEGEN.md, WIRE.md.
 | E8005 | foreignDerived | name:Name, a:Name, b:Name | `{name} is derived from {a} and written as a #define for {b}, in a package this one does not read, so its headers cannot guard it; rename {a}, or use a type of that package here` |
 | E8005 | foreignFixed | name:Name, a:Name, b:Name | `{name} is declared by the generator for {a} and written as a #define for {b}, in a package this one does not read, so its headers cannot guard it; no @cpp(name:) renames it, so use a type of that package here` |
 | E8005 | foreignDefinesOnly | name:Name, a:Name, b:Name | `{name} is declared for {a} and written as a #define for {b} by a package whose cpp emit writes only its defines, which no package can read, so no header of this one can guard it; change the @cpp(defines:) prefix that writes {b}, or give that package a baked, data or types cpp emit and use a type of it here` |
+| E8005 | shell | target:Name, name:Name, a:Name, b:Name | `{target}: {name} is written for both {a} and {b}; rename one declaration, give one field another wire name, or leave one out of values` |
 | W8006 | - | name:Name, item:Name | `C++ name {name} (from {item}) is a macro in common platform headers` |
 | E8007 | - | out:Path | `Go output {out} is under no root listed in go_module: map its root in project.canon go_module` |
 | E8008 | - | dir:Path, a:Name, b:Name | `Go directory {dir} is written by two emits ({a}, {b})` |
@@ -1470,6 +1482,11 @@ Owner: CODEGEN.md, WIRE.md.
 | E8009 | optionTwice | option:Name, target:Name | `option {option} of emit {target} is given twice: keep one` |
 | E8009 | binFile | value:Text | `invalid out "{value}" for emit bin: out is the directory each value is written to as <value>.cbin; remove the file name` |
 | E8009 | openTable | target:Name, name:Name | `open of emit {target}: the ids of table {name} carry no code, and types mode already holds them as strings that accept any key: remove {name} from open` |
+| E8009 | shOut | value:Text | `invalid out "{value}" for emit bash: it must name a file ending in .sh` |
+| E8009 | envOut | value:Text | `invalid out "{value}" for emit env: its file name must be .env, .env.<word> or end in .env` |
+| E8009 | prefix | value:Text, target:Name | `invalid prefix "{value}" for emit {target}: write "" or upper-case letters, digits and _, starting with a letter` |
+| E8009 | shellValues | name:Name, target:Name | `values of emit {target}: {name} is not a public let or const of this package` |
+| E8009 | shellEmpty | target:Name | `emit {target} writes nothing: this package has no public const or let to write; remove the emit` |
 | E8010 | - | enum:Name | `ordered enum {enum} has codes that do not increase in declaration order` |
 | E8011 | override | name:Text, target:Name | `{name} is not a valid {target} identifier for @{target}(name:)` |
 | E8011 | written | name:Text, target:Name | `{name} is a name the generated {target} code writes bare: choose another @{target}(name:)` |
@@ -1477,6 +1494,8 @@ Owner: CODEGEN.md, WIRE.md.
 | E8011 | derived | name:Text, origin:Name, target:Name | `{name}, the {target} name derived for {origin}, is not a valid identifier` |
 | E8011 | reserved | name:Text, origin:Name | `{name}, the C++ name derived for {origin}, is a keyword or a reserved name` |
 | E8011 | macro | name:Text, origin:Name | `{name}, the C++ name derived for {origin}, is a macro of the C++ standard library` |
+| E8011 | shellName | name:Text, origin:Name, target:Name | `{name}, the {target} name derived for {origin}, is not a shell name; give the emit a prefix, or rename the declaration` |
+| E8011 | shellReserved | name:Text, origin:Name, target:Name | `{name}, the {target} name derived for {origin}, is reserved; give the emit a prefix, or leave the declaration out of values` |
 | E8012 | type | typ:Name, what:Type | `{typ} cannot be emitted: {what} has no representation in generated code` |
 | E8012 | define | typ:Name | `{typ} cannot be emitted: a load.defines table or record has no representation in generated code` |
 | E8012 | cppDefine | name:Name, what:Type | `{name} cannot be a #define: {what} has no C++ literal` |
@@ -1492,6 +1511,8 @@ Owner: CODEGEN.md, WIRE.md.
 | E8019 | json | what:Kind, way:Kind | `emit json cannot generate {what}; {way}` |
 | E8019 | bin | what:Kind, way:Kind | `emit bin cannot generate {what}; {way}` |
 | E8019 | unbuilt | target:Name, mode:Name, alt:Name | `emit {target} cannot use {mode} mode yet; use {alt} mode` |
+| E8019 | bash | what:Kind, way:Kind | `emit bash cannot generate {what}; {way}` |
+| E8019 | env | what:Kind, way:Kind | `emit env cannot generate {what}; {way}` |
 | E8020 | - | name:Name | `constant {name} is -0.0, which a Go constant cannot hold: make it a let` |
 | E8021 | position | - | `@text belongs on a public package-level export fn with no parameter, returning String or a value with a wire form` |
 | E8021 | file | value:Text | `invalid @text file name "{value}": not a portable file name (empty, . or .., a path separator, a reserved character or Windows device name, or a final dot or space)` |
@@ -1511,6 +1532,7 @@ Owner: CODEGEN.md, WIRE.md.
 | E8029 | - | path:Path, pkg:Name | `{path} carries the generated marker of {pkg}, but no emit of this build writes it: delete it` |
 | W8030 | - | path:Path, pkg:Name | `{path} carries the generated marker of {pkg}, but no emit of this build writes it: delete it` |
 | W8031 | - | output:Name | `a number or text made from an entry position is written to {output}; positions change when entry files move: write the entry's key or a @stable field, or wrap the position in positional(…) to write it on purpose` |
+| W8032 | - | file:Path, n:Int | `{file} writes {n} array elements, each costing about 3 µs and 150 bytes every time the file is sourced; emit bin is the form for large data` |
 | E8101 | field | value:Value, field:Name | `{value} does not fit a TypeScript number; add @ts(bigint) to {field}` |
 | E8101 | result | value:Value, fn:Name | `{value} does not fit a TypeScript number; add @ts(bigint) to {fn}` |
 | E8101 | literal | value:Value, fn:Name | `{value} does not fit a TypeScript number, which would round it, in translated function {fn}; add @ts(bigint) to {fn}, so that TypeScript computes its integers as bigints` |
@@ -1529,6 +1551,7 @@ Owner: CODEGEN.md, WIRE.md.
 | E8151 | type | value:Name, typ:Type | `value {value} of type {typ} has no wire form` |
 | E8151 | define | value:Name | `value {value} is a load.defines table or record, which has no wire form` |
 | E8151 | zeroSize | value:Name, typ:Type | `value {value} has no binary form: {typ} is a list of a record that encodes to no byte; give the record a field that is optional, a Bool or holds a value, or keep a count instead` |
+| E8151 | shell | value:Name, typ:Type, target:Name | `value {value} of type {typ} has no form in an emit {target} file; leave it out of values` |
 | E8152 | file | a:Path, b:Path | `outputs collide: {a} and {b}` |
 | E8152 | dirCase | a:Path, b:Path | `output directories {a} and {b} differ only in letter case` |
 | E8153 | notWritten | value:Name | `{value} is emitted in data mode but not written by emit bin: add it to the values of emit bin` |
@@ -1604,6 +1627,11 @@ Owner: CODEGEN.md, WIRE.md.
 | E8155 | count | value:Name, path:Name, n:Int, limit:Int | `{value} holds {n} elements at {path}, past the binary limit of {limit}; split the collection` |
 | E8155 | depth | value:Name, path:Name, limit:Int | `{value} nests deeper than {limit} levels at {path}; flatten its type` |
 | E8155 | schema | value:Name, n:Int, limit:Int | `the schema identifier of {value} is {n} bytes, past the binary limit of {limit}; shorten its package path, type or value name` |
+| E8156 | nul | target:Name, path:Name | `emit {target}: {path} holds U+0000, which no shell or env file can hold; leave it out of values` |
+| E8156 | emptyKey | path:Name | `emit bash: a key of {path} is the empty string, which bash refuses as an array subscript; give it another key, or leave it out of values` |
+| E8156 | envChar | path:Name, char:Rune | `emit env: {path} holds {char}, which env readers read differently; write it with emit bash, or leave it out of values` |
+| E8156 | envEnd | path:Name | `emit env: {path} starts or ends with white space or U+FEFF, which env readers drop; write it with emit bash, or leave it out of values` |
+| E8156 | envLine | path:Name, n:Int, limit:Int | `emit env: the line of {path} is {n} bytes, past the {limit} every env reader accepts; write it with emit bash, or leave it out of values` |
 | E8201 | - | value:Name, typ:Name, legacy:Name, access:Name | `@reload on {value}: {typ} maps onto legacy struct {legacy} in {access} mode, whose pointers legacy code keeps` |
 | E8202 | - | value:Name, target:Name, mode:Name | `@reload on {value}: the {target} emit is in {mode} mode, which has no file to reload` |
 | E8301 | - | value:Name, cause:Text | `embedded data of {value} failed to decode: {cause}` |
