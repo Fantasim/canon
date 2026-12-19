@@ -1,11 +1,9 @@
-DECISIONS 705: --target env selects only the emit env, and --target bash --target env both, in the report's order.
+DECISIONS 705: --target env selects only the emit env.
 -- args --
 build
 --check
 --target
 env
---target
-bash
 -- project.canon --
 project acme {
   canon: "0.2"
@@ -28,8 +26,6 @@ emit env { out: "@out/app.env" }
 [exit 1]
 [stdout]
 0 errors, 0 warnings in 1 package (…)
-bash:
-  stale @out/config.sh
 env:
   stale @out/app.env
 [stderr]

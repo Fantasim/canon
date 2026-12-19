@@ -1,4 +1,4 @@
-DECISIONS 705: the report groups follow go, cpp, ts, json, bin, bash, env, view, text; bash and env sit between bin and view.
+DECISIONS 705: the report groups follow go, cpp, ts, json, bin, bash, env, view, text; bash and env sit between bin and view, whatever the order the emits are declared in.
 -- args --
 build
 --check
@@ -16,14 +16,18 @@ package a
 /// V.
 let v: Int = 1
 
-emit json { out: "@out/" }
+emit view { out: "@out/a.view.json" }
+emit env { out: "@out/app.env" }
 emit bin { out: "@out/" }
 emit bash { out: "@out/config.sh" }
-emit env { out: "@out/app.env" }
+emit json { out: "@out/" }
 -- want --
 [exit 1]
 [stdout]
-0 errors, 0 warnings in 1 package (…)
+warning[W1640]  a/a.canon:5:5
+  value v has no menu: the studio lists it under "No menu"
+
+0 errors, 1 warning in 1 package (…)
 json:
   stale @out/v.json
 bin:
@@ -32,4 +36,6 @@ bash:
   stale @out/config.sh
 env:
   stale @out/app.env
+view:
+  stale @out/a.view.json
 [stderr]

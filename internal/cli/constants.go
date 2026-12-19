@@ -125,7 +125,7 @@ commands:
 flags:
 `
 
-// buildTargets are the target words --target accepts, in the report's group order (CLI.md §3.4): go, cpp, ts, json, bin, bash, env, view, text.
+// buildTargets are the target words --target accepts, in the report's group order (CLI.md §3.4).
 var buildTargets = [...]canon.Target{canon.TargetGo, canon.TargetCpp, canon.TargetTS, canon.TargetJSON, canon.TargetBin, canon.TargetBash, canon.TargetEnv, canon.TargetView, canon.TargetText}
 
 // Output of version (CLI.md §3.14, IMPLEMENTATION-PLAN.md §8.5).
