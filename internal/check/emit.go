@@ -28,7 +28,7 @@ type emitSite struct {
 // options (E8003), valid values (E8009, E8150), p's `@text` fns (E8021), then the emits of each
 // target together (E8002). Nothing in an emit is an expression or is resolved in scope.
 func (c *checker) checkEmits(p *pkgState) {
-	texts, empty := c.checkTexts(p), false
+	texts, empty, shells := c.checkTexts(p), false, map[string]bool{}
 	var sites []emitSite // in file path, then source order
 	for _, f := range p.files {
 		for _, d := range f.Decls {
@@ -42,7 +42,7 @@ func (c *checker) checkEmits(p *pkgState) {
 			}
 			texts = c.emitTextEmpty(env, e, texts)
 			empty = c.emitDefinesEmpty(env, p, e, empty)
-			c.emitShellEmpty(env, e)
+			c.emitShellEmpty(env, e, shells)
 		}
 	}
 	c.checkEmitGroups(sites)

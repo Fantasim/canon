@@ -215,6 +215,7 @@ const (
 	KindWayShellCase
 	KindWayShellCollection
 	KindWayShellNestedCollection
+	KindWayShellRecordCycle
 	KindWayShellVariant
 	KindWayTableField
 	KindWayUnselectedTableRead
@@ -392,6 +393,7 @@ var kindNames = [...]string{
 	"WayShellCase",
 	"WayShellCollection",
 	"WayShellNestedCollection",
+	"WayShellRecordCycle",
 	"WayShellVariant",
 	"WayTableField",
 	"WayUnselectedTableRead",
@@ -548,6 +550,7 @@ var kindWords = [...]string{
 	"hold the case's fields in a record, or leave the declaration out of values",
 	"write it with emit bash, join it into a String let, or leave the declaration out of values",
 	"add a let that projects it into one level, or leave the declaration out of values",
+	"hold the link as a ref into a table, or leave the declaration out of values",
 	"hold it as a record with an enum field and optional fields, or leave the declaration out of values",
 	"hold it in a keyed list",
 	"add the value to the emit's `values`, or remove `values` to emit every value",

@@ -120,7 +120,7 @@ func templateFor(target, lit string) string {
 	return "project acme {\n  canon: \"0.2\"\n  roots {\n    gen: \"gen\"\n  }\n  out_templates {\n    " + target + ": { gen: " + lit + " }\n  }\n}\n"
 }
 
-// GRAMMAR.md §7.1, CODEGEN.md §2.1, DECISIONS 439, SHELL.md SH-02: out_templates takes exactly check's emit targets, each word accepted by one iff by the other; only ts, bash and env need an ending.
+// GRAMMAR.md §7.1, CODEGEN.md §2.1, DECISIONS 439, SHELL.md SH-02: out_templates accepts each of check's emit targets and refuses each listed word that is not one; only ts, bash and env need an ending.
 func TestTemplateTargetsMatchEmitTargets(t *testing.T) {
 	targets := check.EmitTargets()
 	if len(targets) == 0 {

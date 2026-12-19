@@ -119,6 +119,8 @@ func TestShellEmitOptions(t *testing.T) {
 		{"prefix twice", shellPort + "emit bash { out: \"@client/c.sh\", prefix: \"A_\", prefix: \"B_\" }\n", []findingAt{atTwo(diag.E8009.AtOptionTwice, check.OptPrefix, bash)}},
 		{"two emits env", shellPort + "emit env { out: \"@client/.env\" }\nemit env { out: \"@web/.env\" }\n", []findingAt{atTwo(diag.E8002.AtOnce, "a", env)}},
 		{"two emits bash", shellPort + "emit bash { out: \"@client/a.sh\" }\nemit bash { out: \"@web/a.sh\" }\n", []findingAt{atTwo(diag.E8002.AtOnce, "a", bash)}},
+		{"bash without out", shellPort + "emit bash { values: [port] }\n", []findingAt{atTwo(diag.E8009.AtMissing, check.OptOut, bash)}},
+		{"env without out", shellPort + "emit env { prefix: \"A_\" }\n", []findingAt{atTwo(diag.E8009.AtMissing, check.OptOut, env)}},
 		{"one emit of each", shellPort + "emit bash { out: \"@client/a.sh\" }\nemit env { out: \"@client/.env\" }\n", nil},
 		{"prefix interpolated", shellPort + "emit env { out: \"@client/.env\", prefix: \"A{port}\" }\n", []findingAt{func(s source.Span) *diag.Builder { return diag.E1132.At(s) }}},
 		{"prefix of another kind", shellPort + "emit env { out: \"@client/.env\", prefix: 3 }\n", []findingAt{atKind(check.OptPrefix, env, diag.KindConstantString)}},
@@ -214,6 +216,9 @@ func TestShellSelection(t *testing.T) {
 		{"values selecting a const too", shellPort + shellInputs + "/// W.\nlet w: Wrap = { gen: {} }\n\nemit bash { out: \"@client/c.sh\", values: [w, port] }\n", nil},
 		{"no values, a const beside the inputs", shellPort + shellInputs + "/// W.\nlet w: Wrap = { gen: {} }\n\nemit bash { out: \"@client/c.sh\" }\n", nil},
 		{"a field that is no input", "local record H {\n  key: input String? from env \"KEY\"\n  n: Int\n}\n\n/// H.\nlet h: H = { n: 1 }\n\nemit env { out: \"@client/.env\" }\n", nil},
+		{"a record used twice, judged by its fields", "local record Nil {\n}\n\nlocal record Two {\n  a: Nil\n  b: Nil?\n}\n\n/// T.\nlet two: Two = { a: {}, b: {} }\n\nemit env { out: \"@client/.env\" }\n", []findingAt{atOne(diag.E8009.AtShellEmpty, env)}},
+		{"a record that contains itself writes (DECISIONS 714)", "local record R {\n  next: R?\n}\n\n/// X.\nlet x: R = {}\n\nemit bash { out: \"@client/c.sh\" }\n", nil},
+		{"a mutual cycle writes (DECISIONS 714)", "local record A {\n  b: B?\n}\n\nlocal record B {\n  a: A?\n}\n\n/// X.\nlet x: A = {}\n\nemit env { out: \"@client/.env\" }\n", nil},
 		{"a type refused in stage E counts as writing", "/// Xs.\nconst xs = [1]\n\nemit env { out: \"@client/.env\" }\n", nil},
 		{"values naming nothing valid", "emit env { out: \"@client/.env\", values: [nope] }\n", []findingAt{atTwo(diag.E8009.AtShellValues, "nope", env)}},
 	})

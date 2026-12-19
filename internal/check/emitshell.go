@@ -43,13 +43,14 @@ func notValue(target string) func(span source.Span, name, target string) *diag.B
 	return diag.E8009.AtValues
 }
 
-// emitShellEmpty is E8009 `shellEmpty` at the target word of a bash or env emit whose name plan is empty, judged from types: no public const or let is selected, or each selected one's form writes nothing (SHELL.md SH-04).
-func (c *checker) emitShellEmpty(env *env, e *syntax.EmitDecl) {
-	if e.Target == nil || !isShellTarget(e.Target.Name) {
+// emitShellEmpty is E8009 `shellEmpty` at the target word of a package's first bash or env emit of a target whose name plan is empty, judged from types: no public const or let is selected, or each selected one's form writes nothing; judged records the targets already judged, once each (SHELL.md SH-04, CODEGEN.md §2.1, DECISIONS 705).
+func (c *checker) emitShellEmpty(env *env, e *syntax.EmitDecl, judged map[string]bool) {
+	if e.Target == nil || !isShellTarget(e.Target.Name) || judged[e.Target.Name] {
 		return
 	}
-	selected, judged := shellSelection(env.pkg, e)
-	if judged && !slices.ContainsFunc(selected, writesName) {
+	judged[e.Target.Name] = true
+	selected, known := shellSelection(env.pkg, e)
+	if known && !slices.ContainsFunc(selected, writesName) {
 		c.report(env, diag.E8009.AtShellEmpty(env.span(e.Target), e.Target.Name))
 	}
 }
@@ -80,11 +81,16 @@ func publicShellValue(o *object) bool {
 
 // writesName reports a selected declaration whose shell form writes a name; a type stage E refuses (SH-13), or one in error, counts as writing (SHELL.md SH-04).
 func writesName(o *object) bool {
-	return !writesNothing(o.typ, map[*types.RecordType]bool{})
+	return !writesNothing(o.typ, shellWalk{path: map[*types.RecordType]bool{}, empty: map[*types.RecordType]bool{}})
 }
 
-// writesNothing reports t, or the T of t = T?, a record whose every field is an input or itself writes nothing, recursively; a record met again on the way is taken as writing nothing (SHELL.md SH-08).
-func writesNothing(t types.Type, seen map[*types.RecordType]bool) bool {
+// shellWalk is the state of writesNothing: the records on the current path, and those already found to write nothing.
+type shellWalk struct {
+	path, empty map[*types.RecordType]bool
+}
+
+// writesNothing reports t, or the T of t = T?, a record whose every field is an input or itself writes nothing, recursively (SHELL.md SH-08); a record met again on its own path contains itself and counts as writing, as stage E refuses it (DECISIONS 714).
+func writesNothing(t types.Type, w shellWalk) bool {
 	if t == nil {
 		return false
 	}
@@ -92,11 +98,14 @@ func writesNothing(t types.Type, seen map[*types.RecordType]bool) bool {
 		t = opt.Elem
 	}
 	r := shellRecord(t.Base())
-	if r == nil || seen[r] {
-		return r != nil
+	if r == nil || w.path[r] || w.empty[r] {
+		return r != nil && w.empty[r]
 	}
-	seen[r] = true
-	return !slices.ContainsFunc(r.Fields, func(f *types.Field) bool { return f.Input == nil && !writesNothing(f.Type, seen) })
+	w.path[r] = true
+	nothing := !slices.ContainsFunc(r.Fields, func(f *types.Field) bool { return f.Input == nil && !writesNothing(f.Type, w) })
+	delete(w.path, r)
+	w.empty[r] = nothing
+	return nothing
 }
 
 // shellRecord is the record t is, applied or not; nil for any other type, a `Define` record included (SHELL.md SH-08, SH-13).

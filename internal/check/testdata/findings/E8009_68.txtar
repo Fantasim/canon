@@ -1,0 +1,29 @@
+DECISIONS 705, 706: shellEmpty is reported once per target in a package, at its first emit of that target in file path then source order, as textEmpty and definesEmpty are; the later emits get E8002 once alone.
+-- a/a.canon --
+package a
+
+local const x = 1
+
+emit bash { out: "@client/a.sh" }
+
+emit env { out: "@client/.env" }
+
+emit bash { out: "@web/a.sh" }
+-- a/b.canon --
+package a
+
+emit env { out: "@web/.env" }
+-- findings.txt --
+error[E8009]  a/a.canon:5:6
+  emit bash writes nothing: this package has no public const or let, or every field of each it selects is an input; remove the emit
+
+error[E8009]  a/a.canon:7:6
+  emit env writes nothing: this package has no public const or let, or every field of each it selects is an input; remove the emit
+
+error[E8002]  a/a.canon:9:6
+  package a has two emits for target bash, which a package declares once: list every place in the out of one emit
+
+error[E8002]  a/b.canon:3:6
+  package a has two emits for target env, which a package declares once: list every place in the out of one emit
+
+4 errors, 0 warnings in 1 package (…)
