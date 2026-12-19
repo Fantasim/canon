@@ -59,6 +59,8 @@ emit env  { out: "<file>.env", values: [d1, d2, …], prefix: "<PREFIX>" }
 - `env`: is `.env`; or `.env.` followed by one or more of `A-Z a-z 0-9 _ -` (`.env.production`, compose's
   convention); or ends in `.env`, has at least one character before it, and does not start with `.` (`app.env`)
   [`E8009` `envOut`]. `.env` and `.env.<word>` are the exception because they are the names their readers look for.
+  `<word>` is never `canon-tmp`: `.env.canon-tmp` ends in the staging suffix and is the fixed staging name of a
+  file named `env` (DECISIONS 351), so the build could not tell it from its own staging file (DECISIONS 715).
 
 The forms are case-sensitive, as CODEGEN.md §2.1's `.ts` is: `App.ENV` is `envOut`. A template of `out_templates`
 (GRAMMAR.md §7.1) has two placeholders (`internal/project/constants.go:136`): `{dir}`, the package path with `.`

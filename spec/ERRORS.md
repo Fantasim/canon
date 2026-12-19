@@ -1484,7 +1484,7 @@ Owner: CODEGEN.md, WIRE.md.
 | E8009 | binFile | value:Text | `invalid out "{value}" for emit bin: out is the directory each value is written to as <value>.cbin; remove the file name` |
 | E8009 | openTable | target:Name, name:Name | `open of emit {target}: the ids of table {name} carry no code, and types mode already holds them as strings that accept any key: remove {name} from open` |
 | E8009 | shOut | value:Text | `invalid out "{value}" for emit bash: its file name must end in .sh, have at least one character before it and not start with .` |
-| E8009 | envOut | value:Text | `invalid out "{value}" for emit env: its file name must be .env, .env.<word> with <word> of A-Z a-z 0-9 _ -, or end in .env with at least one character before it and not start with .` |
+| E8009 | envOut | value:Text | `invalid out "{value}" for emit env: its file name must be .env, .env.<word> with <word> of A-Z a-z 0-9 _ - other than canon-tmp, or end in .env with at least one character before it and not start with .` |
 | E8009 | prefix | value:Text, target:Name | `invalid prefix "{value}" for emit {target}: write "" or upper-case letters, digits and _, starting with a letter` |
 | E8009 | shellValues | name:Name, target:Name | `values of emit {target}: {name} is not a public let or const of this package` |
 | E8009 | shellEmpty | target:Name | `emit {target} writes nothing: this package has no public const or let, or every field of each it selects is an input; remove the emit` |

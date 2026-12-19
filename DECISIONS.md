@@ -8574,3 +8574,9 @@ round 2", "PS1 review", "PS2 round 2"):
      `check` counts such a record as writing a name, so `shellEmpty` never claims it. A `ref` into a table writes a
      key and ends the plan. Reason: CHECK-SHEMIT's review (v0.5.1 run, 2026-12-19) found SHELL.md silent on recursive
      records, which Canon accepts; refusing is the only reading that keeps 707.
+715. **`.env.canon-tmp` is no `env` file name (SHELL.md SH-02; follows 351, 706, 710).** SH-02's `.env.<word>` form
+     excludes the word `canon-tmp` (`E8009` `envOut`): the name ends in the staging suffix, which the build's sweep
+     takes for its own staging files, and it is DECISIONS 351's fixed staging name of a file named `env`, so an output
+     of that name would block the sweep beside it and could be taken for a stage. Reason: BUILD-SH's review (v0.5.1
+     run, 2026-12-19) measured a dead stage left unswept beside `@out/.env.canon-tmp`; refusing the one name is the
+     strictest reading (25) and keeps 710's "the staging sweep never takes it" true.
