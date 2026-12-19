@@ -8577,7 +8577,8 @@ round 2", "PS1 review", "PS2 round 2"):
 715. **`.env.canon-tmp` is no `env` file name (SHELL.md SH-02; follows 351, 706, 710).** SH-02's `.env.<word>` form
      excludes the word `canon-tmp` (`E8009` `envOut`): the name ends in the staging suffix, which the build's sweep
      takes for its own staging files, and it is DECISIONS 351's fixed staging name of a file named `env`, so an output
-     of that name would block the sweep beside it and could be taken for a stage. An `out_templates` template is
-     not judged on this word: each expansion is, so a project naming it is refused by the same finding. Reason: BUILD-SH's review (v0.5.1
+     of that name would block the sweep beside it and could be taken for a stage. An `out_templates`
+     template is not judged on this word: each expansion is, so every emit using it is refused by the same
+     finding. Reason: BUILD-SH's review (v0.5.1
      run, 2026-12-19) measured a dead stage left unswept beside `@out/.env.canon-tmp`; refusing the one name is the
      strictest reading (25) and keeps 710's "the staging sweep never takes it" true.
