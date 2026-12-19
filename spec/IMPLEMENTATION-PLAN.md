@@ -1163,7 +1163,8 @@ determinism job green (§7.5), and every new registry code tested (§7.2).
   `emit json` golden of the same `let`, read with the value's declared type so that the JSON-only annotations SH-09
   ignores are undone (`@json(codes)`, `@json(unit:)`, `@json(int)`, `@json(none:)`; a `@json(bits)` list compares as a
   set, since the wire keeps no order, WIRE §5.3). Dependent values take their branch from the decoded discriminant.
-  Each selected `const` is compared too, its type from `check`, its value from the IR, so the name set is exact. Each such example is rebuilt under `GOMAXPROCS=1` and `8` (§7.5). DECISIONS 711.
+  Each selected `const` is compared too, its type from `check`, its value from the IR, so the name set is exact. Each
+  such example is rebuilt under `GOMAXPROCS=1` and `8` (§7.5). DECISIONS 711.
 - **Update.** `go test ./internal/testkit/golden -update` rewrites goldens (`Check`, then `Build`
   into the fixture roots). CI never updates; a golden change is reviewed in the diff like code.
 - **Smoke tests.** `expected/` holds only compiler output. The smoke test of an example's
