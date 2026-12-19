@@ -12,7 +12,7 @@ import (
 const (
 	shellEnvOut  = "zzshell.env"
 	shellBashOut = "zzshell.sh"
-	shellLineLen = 65536 // one byte past SHELL.md SH-24's line limit, the name and the = included
+	shellLineLen = 65536 // past SHELL.md SH-24's 65,535-byte line limit on its own
 	shellListLen = 2000  // elements of one list of W8032's file
 	shellLists   = 51    // lists: 51 * 2,000 elements is past SH-25's 100,000
 )
