@@ -2,6 +2,7 @@ package shell
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"io"
 	"os/exec"
@@ -11,21 +12,33 @@ import (
 // execute runs path with an empty environment (env -i) and stdin, returning its stdout; a failure
 // carries the process's stderr. A process still running after runTimeout is killed.
 func execute(stdin io.Reader, path string, args ...string) ([]byte, error) {
+	return executeWithin(runTimeout, stdin, path, args...)
+}
+
+// executeWithin is execute with the time limit given: the shell is killed at limit, and a
+// grandchild that outlives it while holding an output pipe is an error after waitDelay.
+func executeWithin(limit time.Duration, stdin io.Reader, path string, args ...string) ([]byte, error) {
 	var stdout, stderr bytes.Buffer
+	// Not exec.CommandContext: gosec G204 reads its variable path as a tainted launch (as benchkit/helper_linux.go does).
 	cmd := &exec.Cmd{
-		Path:   path,
-		Args:   append([]string{path}, args...),
-		Env:    []string{},
-		Stdin:  stdin,
-		Stdout: &stdout,
-		Stderr: &stderr,
+		Path:      path,
+		Args:      append([]string{path}, args...),
+		Env:       []string{},
+		Stdin:     stdin,
+		Stdout:    &stdout,
+		Stderr:    &stderr,
+		WaitDelay: waitDelay,
 	}
 	if err := cmd.Start(); err != nil {
 		return nil, fmt.Errorf(badToolFmt, path, err)
 	}
-	timer := time.AfterFunc(runTimeout, func() { _ = cmd.Process.Kill() })
+	timer := time.AfterFunc(limit, func() { _ = cmd.Process.Kill() })
 	defer timer.Stop()
-	if err := cmd.Wait(); err != nil {
+	err := cmd.Wait()
+	if errors.Is(err, exec.ErrWaitDelay) {
+		err = errWaitDelay
+	}
+	if err != nil {
 		return stdout.Bytes(), fmt.Errorf(badToolFmt, path, fmt.Errorf(execFailFmt, err, stderr.String()))
 	}
 	return stdout.Bytes(), nil

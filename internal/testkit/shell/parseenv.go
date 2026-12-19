@@ -24,7 +24,7 @@ func ParseEnv(t *testing.T, node Tool, files ...[]byte) []map[string]string {
 	}
 	lines := strings.Split(strings.TrimSuffix(string(out), newline), newline)
 	if len(lines) != len(files) {
-		t.Fatalf("node read %d files, returned %d", len(files), len(lines))
+		t.Fatalf(nodeCountFmt, len(files), len(lines))
 	}
 	maps := make([]map[string]string, len(lines))
 	for i, l := range lines {

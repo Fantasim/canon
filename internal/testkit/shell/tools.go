@@ -38,7 +38,7 @@ type Tools struct {
 // test, or fails it when CANON_REQUIRE_SHELL is set; a missing busybox does neither.
 func Find(t *testing.T) Tools {
 	t.Helper()
-	return find(t, exec.LookPath, config.RequireShell())
+	return find(t, exec.LookPath, realProbes, config.RequireShell())
 }
 
 // reporter is the part of testing.T that find uses, so a test can stand in for it.
@@ -55,16 +55,22 @@ type lookupFunc func(name string) (string, error)
 // probeFunc runs a program found at path and returns its version, or an error when it is not usable.
 type probeFunc func(look lookupFunc, path string) (string, error)
 
-// find is Find with the lookup and the switch injected.
-func find(r reporter, look lookupFunc, require bool) Tools {
+// probes are the version probes of the four tools.
+type probes struct{ bash, dash, busybox, node probeFunc }
+
+// realProbes run the tools.
+var realProbes = probes{bash: bashVersion, dash: dashVersion, busybox: busyboxVersion, node: nodeVersion}
+
+// find is Find with the lookup, the probes and the switch injected.
+func find(r reporter, look lookupFunc, pr probes, require bool) Tools {
 	r.Helper()
 	tl := Tools{
-		Bash:    need(r, require, look, nameBash, bashVersion),
-		Dash:    need(r, require, look, nameDash, dashVersion),
-		Node:    need(r, require, look, nameNode, nodeVersion),
+		Bash:    need(r, require, look, nameBash, pr.bash),
+		Dash:    need(r, require, look, nameDash, pr.dash),
+		Node:    need(r, require, look, nameNode, pr.node),
 		Busybox: Tool{Name: nameBusybox},
 	}
-	if b, err := locate(look, nameBusybox, busyboxVersion); err == nil {
+	if b, err := locate(look, nameBusybox, pr.busybox); err == nil {
 		tl.Busybox = b
 	}
 	for _, tool := range []Tool{tl.Bash, tl.Dash, tl.Busybox, tl.Node} {
@@ -156,8 +162,14 @@ func busyboxVersion(_ lookupFunc, path string) (string, error) {
 	return strings.TrimSpace(first), nil
 }
 
-// nodeVersion is node's --version.
+// nodeVersion is node's version, refused when util.parseEnv is missing.
 func nodeVersion(_ lookupFunc, path string) (string, error) {
-	out, err := execute(nil, path, flagVersion)
-	return strings.TrimSpace(string(out)), err
+	out, err := execute(nil, path, flagEval, nodeVersionScript)
+	if err != nil {
+		return "", err
+	}
+	if v := strings.TrimSpace(string(out)); v != "" {
+		return v, nil
+	}
+	return "", fmt.Errorf(badToolFmt, nameNode, errNoParseEnv)
 }

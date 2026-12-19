@@ -25,25 +25,41 @@ type Var struct {
 	Elems []Elem
 }
 
-// Result is what a sourced file defined: the sorted set of names, and each one's bytes.
+// Result is what a sourced file defined: the sorted names and each one's bytes, and the sorted
+// names the file removed (present before, absent after).
 type Result struct {
-	Names []string
-	Vars  map[string]Var
+	Names   []string
+	Vars    map[string]Var
+	Removed []string
 }
 
 // Source sources file twice in a function in tool (env -i, set -eu) and returns the variables it
-// defined: absent, or holding other bytes, in a run that sourced /dev/null. It writes nothing.
+// defined: absent, or holding other bytes, in a run that sourced /dev/null. A file that removes a
+// variable fails the test. It writes nothing.
 func Source(t *testing.T, tool Tool, file string) Result {
 	t.Helper()
-	before, err := variables(tool, devNull)
+	res, err := sourceFile(tool, file)
 	if err != nil {
 		t.Fatal(err)
+	}
+	return res
+}
+
+// sourceFile is Source's work: the result, and an error when a run failed or the file removed a variable.
+func sourceFile(tool Tool, file string) (Result, error) {
+	before, err := variables(tool, devNull)
+	if err != nil {
+		return Result{}, err
 	}
 	after, err := variables(tool, file)
 	if err != nil {
-		t.Fatal(err)
+		return Result{}, err
 	}
-	return defined(before, after)
+	res := defined(before, after)
+	if len(res.Removed) > 0 {
+		return res, fmt.Errorf(removedFmt, errRemoved, res.Removed)
+	}
+	return res, nil
 }
 
 // variables is every variable tool holds after sourcing file twice.
@@ -66,6 +82,11 @@ func variables(tool Tool, file string) (map[string]Var, error) {
 // defined is the variables of after that before does not hold, or holds with other bytes.
 func defined(before, after map[string]Var) Result {
 	res := Result{Vars: map[string]Var{}}
+	for _, name := range slices.Sorted(maps.Keys(before)) {
+		if _, ok := after[name]; !ok {
+			res.Removed = append(res.Removed, name)
+		}
+	}
 	for _, name := range slices.Sorted(maps.Keys(after)) {
 		v := after[name]
 		if b, ok := before[name]; ok && b.Kind == v.Kind && b.Value == v.Value && slices.Equal(b.Elems, v.Elems) {
