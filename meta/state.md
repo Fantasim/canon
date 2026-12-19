@@ -8,7 +8,9 @@ Older releases: [releases.md](releases.md). Louis follows the recommendations (2
 
 ## Current focus
 
-**Nothing in flight.** v0.5 ran by the [start prompt](handoff/2026-12-01-v050-start-prompt.md) and ADR-0028 §0, §15, §16: 104 planned
+**In flight (2026-12-19): the v0.5.1 run**, [ADR-0029](decisions/0029-v051-bash-env.md) (`emit bash`, `emit env`; 19 units;
+Louis's go 12-19; [status](handoff/2026-12-19-v051-status.md), [log](decisions/log-2026-12-19.md)); ADR-0030 (0.5.2, C baked) and ADR-0031
+(0.5.3, C data) follow it, each after Louis's go. v0.5 ran by the [start prompt](handoff/2026-12-01-v050-start-prompt.md) and ADR-0028 §0, §15, §16: 104 planned
 units and 51 added, the last five inside the release (NIGHTLY-MUT, FORMULA-FINDS, XVET, BINBENCH-10X, JOIN-COMPAT; DECISIONS 700-704).
 **In v0.5.0:** `emit bin`, `canon decode`, the `.cbin` format (`internal/binwire`), coded tables and typed ids, the Go and C++
 record layout (presence bits), the Go, C++ and TypeScript binary readers (data mode reads only `.cbin`), a faster check and build.
@@ -21,7 +23,7 @@ monitoring 3; Source: 70 `...FileFile` call sites; Resource: the `WindowIds.h` d
 **After v0.5:** v0.6 runtime values are direction ([roadmap](handoff/2026-10-31-canon-roadmap-v02-v04.md)); the on-disk cache (Q3) and N1 parked. [Plan](plan.md);
 [handoffs](handoff/README.md). `RD_PATCH` applies a diff before `make realdata-compile` (required before every tag, 394).
 
-**Owed (v0.5 run):** [owed-v050.md](owed-v050.md), one line per item, each ruled.
+**Owed (v0.5.1 run):** [owed-v051.md](owed-v051.md). **Owed (v0.5 run):** [owed-v050.md](owed-v050.md), one line per item, each ruled.
 **Owed:** ADR-0027 §24 and the v0.4 run's owed lines are each ruled in ADR-0028 §11-§12; what stays out is its §17. Parked: the cache's stat table,
 `evalAnalysis` -> `KeptSelection`; M4 call (b) declined. Open: studio full reload.
 **Documented limits:** `NoHook` is filled for the import closure only (ADR-0021 §2.5); MSVC at scale.
