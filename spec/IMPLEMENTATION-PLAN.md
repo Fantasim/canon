@@ -1,3 +1,4 @@
+| `gen/sh` | `constants.go`, `errors.go`, `gen.go` (`Generate`, `Paths`, the header lines), `flatten.go` (SH-07-SH-12 over the plan's `Outer`/`Inner`, the scalar texts, the defect checks), `quote.go` (SH-19), `FuzzShQuote` beside it |
 # Canon implementation plan
 
 Status: **normative for the implementation team**, for language version 0.2. This document says
@@ -124,6 +125,7 @@ one position type; JSON sources get their own syntax tree (`jsonsrc`) because bo
 | `binwire` | the binary data encoding `canon-bin/1`: bit plan, encoder, checked reference decoder and verdict, canonical dump, golden listing, marker, limits | BINARY.md | ir, value, types, wire |
 | `gen/json` | `emit json` files | WIRE.md (emit layout) | ir, wire |
 | `gen/bin` | `emit bin` files, `<value>.cbin`, every byte `binwire`'s (package `bingen`; ADR-0028 §4) | WIRE.md §8.6, BINARY.md §5.7 | ir, binwire, types, wire |
+| `gen/sh` | `emit bash` and `emit env` files, every name `ir.PlanShellNames`' (package `shgen`; ADR-0029 §4.3) | SHELL.md | ir, value, types |
 | `gen/go` | Go code, `rt` package, Go conformance tests | CODEGEN.md (Go), CONFORMANCE.md | ir, binwire, conform |
 | `gen/cpp` | C++17 code, `canon_runtime.h`, legacy struct modes, C++ conformance | CODEGEN.md (C++), CONFORMANCE.md | ir, binwire, conform, gen/cpp/runtime |
 | `gen/ts` | TypeScript code, TS conformance | CODEGEN.md (TS), CONFORMANCE.md | ir, binwire, conform |
@@ -940,7 +942,7 @@ every change to its frozen contract.
 | **EVL** | `value`, `eval` (+ `eval/std`), `conform` | EVALUATION.md, STDLIB.md, CONFORMANCE.md (vectors) |
 | **VER** | `verify`, `rules`, `lock` | TYPES.md (verification), EVALUATION.md (checks, tests), LOCK.md |
 | **LOD** | `project`, `wire`, `load` | WIRE.md, SPEC §3, §13 |
-| **IR** | `ir`, `gen/json`, `binwire`, `gen/bin`, `build` | §4.5 (the IR), FINGERPRINT.md, BINARY.md, CODEGEN.md §2 (files, headers), WIRE.md (emit layout) |
+| **IR** | `ir`, `gen/json`, `binwire`, `gen/bin`, `gen/sh`, `build` | §4.5 (the IR), FINGERPRINT.md, BINARY.md, SHELL.md, CODEGEN.md §2 (files, headers), WIRE.md (emit layout) |
 | **GO** | `gen/go` | CODEGEN.md (Go), CONFORMANCE.md (Go) |
 | **CPP** | `gen/cpp` | CODEGEN.md (C++), CONFORMANCE.md (C++) |
 | **TS** | `gen/ts` | CODEGEN.md (TS), CONFORMANCE.md (TS) |
@@ -1299,7 +1301,7 @@ the `Undo`. A coverage test lists the rule ids found in API.md and fails when on
 Native Go fuzz targets, run 10 minutes nightly each: the lexer and parser (no panic; every error
 has a span), `Format` idempotence, `FormatJSONSource` idempotence, wire round trip
 (`decode(encode(v)) == v`, the `@text` JSON form of WIRE.md §8.5 included, DECISIONS 308), path
-`Parse`/`String` round trip, edit invariants (API.md M6), and the binary reference decoder (`FuzzBinDecode`: arbitrary bytes give a verdict, never a panic, and an accepted file re-encodes to its bytes from the value its decoding rebuilds; `FuzzBinMutate`: the same over structure-aware mutants with checksums recomputed; `FuzzBinRoundTrip`: an accepted file's JSON document is built, deterministic, and carries the value's `$schema`). The acceptance package's generated Go binary readers are fuzzed too (`FuzzOpenBinary`: no panic, and every getter returns after an accepted open).
+`Parse`/`String` round trip, edit invariants (API.md M6), and the binary reference decoder (`FuzzBinDecode`: arbitrary bytes give a verdict, never a panic, and an accepted file re-encodes to its bytes from the value its decoding rebuilds; `FuzzBinMutate`: the same over structure-aware mutants with checksums recomputed; `FuzzBinRoundTrip`: an accepted file's JSON document is built, deterministic, and carries the value's `$schema`). The acceptance package's generated Go binary readers are fuzzed too (`FuzzOpenBinary`: no panic, and every getter returns after an accepted open). The shell quoting (`FuzzShQuote`, `gen/sh`): any string, quoted by SH-19 and sourced in bash, dash and busybox, reads back the same bytes and runs nothing; P1's two mutant quotings (`"…"` with `\"`, `'…'` unescaped) fail it on its seeds (DECISIONS 711). Rule B (`FuzzEnvQuote`, `ir`): a string the walk accepts is read back identically by `testkit/shell`'s reference reader and by node's `util.parseEnv`.
 The edit fuzz (`make fuzz-edit`) fails when it never leaves its baseline or falls under its
 throughput floor (§7.6): a fuzz run that does not fuzz is not a pass. The C++ reader's coverage-guided fuzz (`make fuzz-reader`) drives TestReaderMatchesV020's differential driver (v0.2.0's reader against this compiler's) with clang's libFuzzer under AddressSanitizer and UndefinedBehaviorSanitizer; it fails on a difference, a sanitizer report (in either reader), or a run that never leaves its seeds' coverage or falls under its execution floor, and it requires clang's libFuzzer: where a piece is missing the target fails, while the bare test skips. The generated C++ binary reader's coverage-guided fuzz (`make fuzz-bin-reader`) runs libFuzzer under AddressSanitizer and UndefinedBehaviorSanitizer on the acceptance package's reader, with fuzz-reader's judge; the corpora it and the Go fuzz targets grow are replayed through the binary differential. The other targets have no
 such judge yet (DECISIONS 261).
