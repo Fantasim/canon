@@ -208,6 +208,10 @@ at the declaration, naming the part and the way out; `canon check` reports it wi
 | any list, map, keyed list or table | SH-11 | none | `E8019` `env` | `emit bash`; a `String` `let` built with `join`; or leave it out of `values` |
 | `Range`, a function type, `Pair`, a variant kind, the `Define` record of `load.defines` or a define table | none | none | `E8151` `shell` (new variant), as WIRE.md §5.9 refuses them in JSON | leave it out of `values` |
 
+`E8019`'s kinds (ERRORS.md §1.4), what / way: a variant, `ShellVariant` / `WayShellVariant`; a `Case` type,
+`CaseField` / `WayShellCase`; a collection inside an element, `ShellNestedCollection` / `WayShellNestedCollection`; a
+collection under `env`, `ShellCollection` / `WayShellCollection` (only `env` reports it).
+
 A `ref` into a define table is a key and is written. Why: a variant's names would depend on its active case, and the
 static form that avoids it (the tag at `N_KIND` and the union of every case's leaves) is new surface for a point
 release (out of 0.5.1, with its trigger); bash has one array level; an `env` value is one string, and writing a
@@ -381,7 +385,7 @@ once, in that walk; the generator only writes what it passed.
 | `E8156` `envChar` | `env` | a string holds a character SH-23 refuses; the message names it |
 | `E8156` `envEnd` | `env` | a string starts or ends with white space or U+FEFF |
 | `E8156` `envLine` | `env` | a line passes SH-24's 65,535 bytes; the message gives its length |
-| `W8032` | `bash` | the file writes more than 100,000 element assignments; the message gives the count and the measured cost, about 3 µs and 150 bytes per element each time the file is sourced. Never an error: the size is the reader's choice, and `emit bin` is the form for large data |
+| `W8032` | `bash` | the file writes more than 100,000 element assignments; once per emit, at its target word, whatever its copies (they write the same bytes); the message gives the count and the measured cost, about 3 µs and 150 bytes per element each time the file is sourced. Never an error: the size is the reader's choice, and `emit bin` is the form for large data |
 
 ## 9. Readers and shells
 
