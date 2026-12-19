@@ -240,13 +240,14 @@ func lastSegment(text string) string {
 	return text[strings.LastIndex(text, sep)+len(sep):]
 }
 
-// shEndingOK is a name ending in .sh after at least one character, not hidden (SHELL.md SH-02).
+// shEndingOK is a name ending in .sh written after at least one character (SHELL.md SH-02); a hidden
+// name is judged on each expansion, by check.
 func shEndingOK(seg string) bool {
 	return endsAfterName(seg, shEnding)
 }
 
-// envEndingOK is .env, .env. and one or more word characters, or a name ending in .env after at least
-// one character, not hidden (SHELL.md SH-02).
+// envEndingOK is .env, .env. and one or more word characters, or a name ending in .env written after
+// at least one character (SHELL.md SH-02).
 func envEndingOK(seg string) bool {
 	if seg == envEnding {
 		return true
@@ -258,16 +259,20 @@ func envEndingOK(seg string) bool {
 	return endsAfterName(seg, envEnding)
 }
 
-// endsAfterName is seg ending in ending after a name that does not start with a dot.
+// endsAfterName is seg ending in ending after a name of at least one character.
 func endsAfterName(seg, ending string) bool {
 	name, found := strings.CutSuffix(seg, ending)
-	return found && name != "" && !strings.HasPrefix(name, dot)
+	return found && name != ""
+}
+
+// isASCIIAlnum is a character of A-Z a-z 0-9.
+func isASCIIAlnum(r rune) bool {
+	return r <= unicode.MaxASCII && (unicode.IsLetter(r) || unicode.IsDigit(r))
 }
 
 // notEnvWord is a character outside A-Z a-z 0-9 _ and -.
 func notEnvWord(r rune) bool {
-	alnum := r <= unicode.MaxASCII && (unicode.IsLetter(r) || unicode.IsDigit(r))
-	return !alnum && !strings.ContainsRune(envWordPunct, r)
+	return !isASCIIAlnum(r) && !strings.ContainsRune(envWordPunct, r)
 }
 
 // isBadSegment is an empty, `.` or `..` path segment.
@@ -277,8 +282,7 @@ func isBadSegment(seg string) bool {
 
 // notPortable is a character outside A-Z a-z 0-9 . _ - and / (DECISIONS 424).
 func notPortable(r rune) bool {
-	alnum := r <= unicode.MaxASCII && (unicode.IsLetter(r) || unicode.IsDigit(r))
-	return !alnum && !strings.ContainsRune(portablePunct, r)
+	return !isASCIIAlnum(r) && !strings.ContainsRune(portablePunct, r)
 }
 
 func hasTarget(name string) bool {

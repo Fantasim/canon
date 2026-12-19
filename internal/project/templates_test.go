@@ -93,53 +93,75 @@ func TestTemplateBinTarget(t *testing.T) {
 	}
 }
 
-// templateOK is whether one out_templates entry loads clean.
-func templateOK(target, tpl string) bool {
+// templateFindings are the messages of the findings of one out_templates entry for root web.
+func templateFindings(t *testing.T, target, tpl string) []string {
+	t.Helper()
 	text := "project acme {\n  canon: \"0.2\"\n  roots { web: \"../web\" }\n  out_templates { " + target + ": { web: \"" + tpl + "\" } }\n}\n"
 	set := &source.FileSet{}
 	src, err := set.Add(project.FileName, "/p/project.canon", []byte(text))
 	if err != nil {
-		return false
+		t.Fatal(err)
 	}
 	bag := diag.NewBag(set, "")
-	_, err = project.Load(src, bag)
-	return err == nil && bag.ErrorCount() == 0
+	_, _ = project.Load(src, bag)
+	var got []string
+	for _, f := range bag.Findings() {
+		got = append(got, f.Message)
+	}
+	return got
 }
 
-// SHELL.md SH-02: a bash or env template is judged on its last segment's fixed text, a placeholder
-// standing for one or more characters and never supplying an ending.
+// variantMessage is the message of an E1019 variant for root web, through the registry.
+func variantMessage(t *testing.T, at func(source.Span, string) *diag.Builder) string {
+	t.Helper()
+	set := &source.FileSet{}
+	src, err := set.Add(project.FileName, "/p/project.canon", []byte("project acme {}\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	bag := diag.NewBag(set, "")
+	at(source.Span{File: src.ID, Start: 0, End: 1}, "web").Report(bag)
+	return bag.Findings()[0].Message
+}
+
+// SHELL.md SH-02, CODEGEN.md §2.1 (ts and go rows).
 func TestTemplateShellEndings(t *testing.T) {
+	sh, env, ts := variantMessage(t, diag.E1019.AtSh), variantMessage(t, diag.E1019.AtEnv), variantMessage(t, diag.E1019.AtTs)
 	cases := []struct {
-		target, tpl string
-		ok          bool
+		target, tpl, want string // want is the one finding's message, "" for none
 	}{
-		{"bash", "config.sh", true},
-		{"bash", "{dotted}.sh", true},
-		{"bash", "gen/{dir}.sh", true},
-		{"bash", "{dir}", false},
-		{"bash", "{dotted}", false},
-		{"bash", ".sh", false},
-		{"bash", "x.SH", false},
-		{"bash", "{dir}/.sh", false},
-		{"env", ".env", true},
-		{"env", ".env.production", true},
-		{"env", ".env.prod-1_a", true},
-		{"env", "gen/.env.prod", true},
-		{"env", ".env.", false},
-		{"env", ".env.x/y", false},
-		{"env", ".env.{dir}", false},
-		{"env", "{dotted}.env", true},
-		{"env", "app.env", true},
-		{"env", "app.ENV", false},
-		{"env", "{dir}", false},
-		{"env", "{dotted}", false},
-		{"ts", "web/{dotted}.ts", true},
-		{"ts", "{dir}", false},
-		{"go", "{dir}", true},
+		{"bash", "config.sh", ""},
+		{"bash", "{dotted}.sh", ""},
+		{"bash", "gen/{dir}.sh", ""},
+		{"bash", ".x.sh", ""},
+		{"bash", ".{dir}.sh", ""},
+		{"bash", "{dir}", sh},
+		{"bash", "{dotted}", sh},
+		{"bash", ".sh", sh},
+		{"bash", "x.SH", sh},
+		{"bash", "{dir}/.sh", sh},
+		{"env", ".env", ""},
+		{"env", ".env.production", ""},
+		{"env", ".env.prod-1_a", ""},
+		{"env", "gen/.env.prod", ""},
+		{"env", "{dotted}.env", ""},
+		{"env", "app.env", ""},
+		{"env", ".app.env", ""},
+		{"env", ".env.x.env", ""},
+		{"env", ".env.", env},
+		{"env", ".env.x/y", env},
+		{"env", ".env.{dir}", env},
+		{"env", "app.ENV", env},
+		{"env", "{dir}", env},
+		{"env", "{dotted}", env},
+		{"ts", "web/{dotted}.ts", ""},
+		{"ts", "{dir}", ts},
+		{"go", "{dir}", ""},
 	}
 	for _, c := range cases {
-		if got := templateOK(c.target, c.tpl); got != c.ok {
-			t.Errorf("%s template %q: ok %v, want %v", c.target, c.tpl, got, c.ok)
+		got := templateFindings(t, c.target, c.tpl)
+		if (c.want == "") != (len(got) == 0) || len(got) > 1 || (len(got) == 1 && got[0] != c.want) {
+			t.Errorf("%s template %q: findings %q, want %q", c.target, c.tpl, got, c.want)
 		}
 	}
 }
