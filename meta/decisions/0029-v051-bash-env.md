@@ -1,6 +1,7 @@
 # ADR-0029 — v0.5.1, the `bash` and `env` emit targets: every decision, and how the run builds it
 
-Date: 2026-12-14. **Status: proposed** (Louis, 2026-12-14: "Would that take time to add support for C langage and bash
+Date: 2026-12-14. **Status: accepted** 2026-12-19 (Louis, 2026-12-19: "Can you start the adr 0.5.1 ?"; S1 numbered its tags
+DECISIONS 705-713, [log](log-2026-12-19.md)). Proposed 2026-12-14 (Louis, 2026-12-14: "Would that take time to add support for C langage and bash
 (bash to some extend of course but like having some config in bash would be a decent help i guess for people)"; then
 "do 0.5.1 0.5.2 0.5.3" and "Write the 3 adr now"). It does not run before the v0.5.0 tag and Louis's go; until then
 nothing it describes touches `main`, the gate worktree or the v0.5.0 run (Louis, 2026-12-14: "take care to not disturb

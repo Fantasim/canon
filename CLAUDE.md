@@ -26,7 +26,7 @@ section the task implements (its owning companion document under [spec/](spec), 
 
 Canon is a generic configuration language; `canon` is its compiler. It reads `.canon` sources
 (and legacy JSON/CSV/headers through `load`), checks them once at build time, and translates them
-into typed Go, C++17 and TypeScript, JSON data files and a studio view model. One Go module,
+into typed Go, C++17 and TypeScript, JSON data files, bash and env files and a studio view model. One Go module,
 `github.com/fantasim/canonlang` (Go 1.25), public on GitHub. v0.5.0 is the latest
 release ([meta/state.md](meta/state.md)); v0.6 is next. [README.md](README.md) maps every document.
 

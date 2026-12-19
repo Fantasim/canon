@@ -243,6 +243,7 @@ document in `spec/`, then the summaries in SPEC.md and CLI.md.
 | [spec/WIRE.md](spec/WIRE.md) | JSON reading and writing, `load.*` formats, `emit json` layout |
 | [spec/FINGERPRINT.md](spec/FINGERPRINT.md) | the schema fingerprint `canon-fp v2` and its test vectors |
 | [spec/BINARY.md](spec/BINARY.md) | the binary data format `canon-bin/1`: encoding, file layout, reader checks, vectors |
+| [spec/SHELL.md](spec/SHELL.md) | `emit bash` and `emit env`: shell and env files, names, quoting, the env value rule |
 | [spec/LOCK.md](spec/LOCK.md) | `canon.lock`: format, retire/rename/reuse, merges |
 | [spec/CODEGEN.md](spec/CODEGEN.md) | generated Go, C++17 and TypeScript: names, files, APIs, legacy C++ structs |
 | [spec/CONFORMANCE.md](spec/CONFORMANCE.md) | conformance tests of translated functions |

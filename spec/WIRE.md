@@ -15,6 +15,7 @@ Related documents:
 | [FINGERPRINT.md](FINGERPRINT.md) | the `$schema` value written by §8 |
 | [BINARY.md](BINARY.md) | the binary form of the data wire (`emit bin`, §8.6): the same values, the same `$schema` |
 | [LOCK.md](LOCK.md) | retired entries (§5.7 here) |
+| [SHELL.md](SHELL.md) | the same values written as shell and env files; wire names name their variables |
 | GRAMMAR.md | the syntax of annotations (`@json("x", unit: s)`, symbol arguments such as `inline`, `int`, `bits`, `codes`) and `E1104` for an unknown annotation or argument |
 | TYPES.md | the type rules and the codes they own: `E3201` (out of range), `E3202` (NaN/Inf), `E3301` (unknown field), `E3302` (missing required field), `E3312` (input field in data), `E3501`/`E3502` (refs), `E3701` (asset), `E3802` (dependent-type mismatch), `E3102` (duplicate key) |
 | EVALUATION.md | build phases, poisoning of failed values, and the provenance format (file, 1-based line, 1-based byte column, RFC 6901 pointer) |
@@ -931,6 +932,8 @@ The pipeline example: `emit json { out: "out/potions.json", values: [potions] }`
 file `pipeline/out/potions.json`; its `emit bin { out: "out/", values: [potions] }` writes `pipeline/out/potions.cbin`,
 which its `data`-mode readers and its `@reload` snapshot read (§8.6).
 
+`emit bash` and `emit env` write the same values, and the package's constants, as shell and env files: SHELL.md.
+
 ### 8.2 Document
 
 The top-level value is an object with, in order:
@@ -1260,7 +1263,7 @@ language <MAJOR.MINOR from project.canon>
 layer <name>                       one line per --layer, in the order given
 lang <code>                        the --lang value (source language if absent)
 command <check|build|test>
-target <go|cpp|ts|json|bin|view|text>  one line per selected target, sorted; all when none selected
+target <go|cpp|ts|json|bin|bash|env|view|text>  one line per selected target, sorted; all when none selected
 package <qualified name>           one line per selected package, sorted
 root <name> <dir>[ absent]         one line per declared root, sorted by name
 file <sha256> <path>               every file read, sorted by path bytes

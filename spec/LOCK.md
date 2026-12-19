@@ -279,6 +279,7 @@ Retired entries and members are part of every output; only `.active()` leaves th
 | JSON data files | written, with `"$retired": true` (WIRE.md §5.7, §8.3) |
 | generated code, `baked` and `embedded` | in the table, in its iteration, found by `Find`, flagged retired (CODEGEN.md names the getter); still members of the id enum, so stored data decodes |
 | generated code, `data` mode | loaded from the data file like live ones, flagged retired |
+| shell files (`emit bash`) | written in `<N>_KEYS` and every leaf array, flagged in `<N>_RETIRED` (SHELL.md SH-12); an env file holds no table |
 | generated enums (`@codes`) | retired members stay, with their code |
 | the id of a coded table (CODEGEN.md §5.3), every mode | retired entries stay members with their codes; `<Id>FromCode` finds them, the live members list leaves them out |
 | lookup tables of finite `export fn`s | retired members and entries are part of the domain (CG-08) |

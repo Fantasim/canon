@@ -29,6 +29,7 @@ over both; the choices it accepts are listed in
 | [spec/WIRE.md](spec/WIRE.md) | JSON decoding and canonical encoding, `load.*` formats, `at:` paths, globs, the `emit json` file layout |
 | [spec/FINGERPRINT.md](spec/FINGERPRINT.md) | the schema fingerprint: canonical shape serialization, inclusions, test vectors |
 | [spec/BINARY.md](spec/BINARY.md) | the binary data format `canon-bin/1`: the encoding of values, the file layout, what a reader checks, test vectors |
+| [spec/SHELL.md](spec/SHELL.md) | `emit bash` and `emit env`: what a shell or env file holds, its names, shell forms, quoting, the env value rule, the shells and readers it is tested against |
 | [spec/LOCK.md](spec/LOCK.md) | `canon.lock`: file grammar, sort order, what is locked, retire/rename/reuse, layers, edits and merges |
 | [spec/CODEGEN.md](spec/CODEGEN.md) | generated Go, C++17 and TypeScript: naming, file layout, exact APIs, runtime helpers, legacy C++ structs |
 | [spec/CONFORMANCE.md](spec/CONFORMANCE.md) | conformance tests of translated `export fn`s: vector selection, checked arithmetic, error signalling |
@@ -116,7 +117,7 @@ matchmaking rule) is runtime code, not config.
 | entry | An element of a table or keyed list: a value plus an identity (collection, key) (§5.8). |
 | wire form | How a value is written in a data file (JSON). May differ from Canon names (§5.12). |
 | finding | A diagnostic produced by the compiler or by a `check` (§21). |
-| target | An output kind: `go`, `cpp`, `ts`, `json`, `view` (§14). |
+| target | An output kind: `go`, `cpp`, `ts`, `json`, `bin`, `bash`, `env`, `view`, `text` (§14). |
 | runtime | A program that uses generated code: a server, a Go service, a web page. |
 
 ---
@@ -1489,13 +1490,14 @@ emit view { out: "@web/studio/generated/items.view.json" }
 
 | Option | Targets | Meaning |
 |---|---|---|
-| `out` | all | go, cpp: a directory; ts: a file ending in `.ts`; json: a file when it ends in `.json`, else a directory (§14.3); bin: a directory (§14.3); view: a file. Except for view, a list of such paths writes one copy per entry (§14.6) |
-| `values` | go, cpp, ts, json, bin | which public values to emit; default (option omitted): all public values; an empty list is `E8009` |
+| `out` | all | go, cpp: a directory; ts: a file ending in `.ts`; json: a file when it ends in `.json`, else a directory (§14.3); bin: a directory (§14.3); bash: a file ending in `.sh`; env: a `.env` file; view: a file. Except for view, a list of such paths writes one copy per entry (§14.6) |
+| `values` | go, cpp, ts, json, bin, bash, env | which public values to emit (bash, env: public `let`s and `const`s); default (option omitted): all public values (bash, env: every public `const`, then every public `let`); an empty list is `E8009` |
+| `prefix` | bash, env | a string prefixed to every name the file writes: `""` (default) or `^[A-Z][A-Z0-9_]*$` (SHELL.md SH-03) |
 | `mode` | go, cpp, ts | `baked` (default), `embedded`, `data` or `types` (§14.2); cpp also `defines` |
 | `package` | go | Go package name (default: the last element of `out`, which every entry of a list must share, else `E8009`) |
 | `namespace` | cpp | C++ namespace (default: the package path with `.` replaced by `::`; not in `defines` mode, §14.2) |
 
-- A package has at most one `emit` of `json`, `bin`, `view` and `text`, and may have several `go`, `cpp` or `ts` emits, so that a copy takes its own mode (§14.6); `E8002` refuses two whose copies share a root, whose options are the same, or (C++) whose namespaces are the same. An unknown option, including `mode` on
+- A package has at most one `emit` of `json`, `bin`, `bash`, `env`, `view` and `text`, and may have several `go`, `cpp` or `ts` emits, so that a copy takes its own mode (§14.6); `E8002` refuses two whose copies share a root, whose options are the same, or (C++) whose namespaces are the same. An unknown option, including `mode` on
   `emit json`, is `E8003`; an invalid value is `E8009`.
 - A code target (`go`, `cpp`, `ts`) always emits **every** public type, constant and `export fn`
   of the package, used or not, except a cpp emit in `defines` mode; `values` only selects values.
@@ -1559,6 +1561,7 @@ or paths that differ only in letter case, are `E8152`.
   to its `none` marker, a member twice in a `bits` list) is `E8102`, reported by `canon check`
   like any other finding. A value whose type contains a `Range` or a function type is `E8151`.
 - `emit json` writes Canon's JSON export of each value, for any reader. `emit bin` writes the binary data file of each value, `<out>/<value>.cbin`, which generated `data`-mode readers read in every target: one file under one schema identifier, the `$schema` of the value's JSON file. Every value a `data`-mode code emit reads, and each `@reload` value, must be written by the package's `emit bin` (`E8153`). `canon decode` prints a binary data file as the JSON document `emit json` writes (CLI.md §3.20). Details: [spec/WIRE.md](spec/WIRE.md) §8.6 and [spec/BINARY.md](spec/BINARY.md).
+- `emit bash` writes a package's public constants and values as a file a bash script sources; `emit env` writes them as an env file for Docker, compose, systemd and dotenv readers, never to be sourced. Details: [spec/SHELL.md](spec/SHELL.md).
 - Output is canonical: UTF-8, `\n` line endings and a final newline; the top-level keys on their
   own lines with a 2-space indent; each row on one line, indented 4 spaces (`": "` and `", "`, no
   alignment); a `value` or `$fns` pretty-printed like `JSON.stringify(v, null, 2)`; floats written
