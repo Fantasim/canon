@@ -32,6 +32,6 @@ error[E8009]  a/a.canon:6:18
   invalid out "@gen/.a.sh" for emit bash: its file name must end in .sh, have at least one character before it and not start with .
 
 error[E8009]  a/a.canon:8:18
-  invalid out "@gen/.a.env" for emit env: its file name must be .env, .env.<word> with <word> of A-Z a-z 0-9 _ -, or end in .env with at least one character before it and not start with .
+  invalid out "@gen/.a.env" for emit env: its file name must be .env, .env.<word> with <word> of A-Z a-z 0-9 _ - other than canon-tmp, or end in .env with at least one character before it and not start with .
 
 2 errors, 0 warnings in 2 packages (…)

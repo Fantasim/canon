@@ -319,6 +319,7 @@ const (
 	shOutPattern  = `^[^.].*\.sh$`
 	envOutPattern = `^(\.env(\.[A-Za-z0-9_-]+)?|[^.].*\.env)$`
 	prefixPattern = `^([A-Z][A-Z0-9_]*)?$`
+	envStageName  = ".env.canon-tmp"
 )
 
 // Load forms and options (WIRE.md §6.1).

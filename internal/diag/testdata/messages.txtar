@@ -521,7 +521,7 @@ E8009 optionTwice: option resource.vocab.items of emit resource.vocab.items is g
 E8009 binFile: invalid out "0.9" for emit bin: out is the directory each value is written to as <value>.cbin; remove the file name
 E8009 openTable: open of emit resource.vocab.items: the ids of table resource.vocab.items carry no code, and types mode already holds them as strings that accept any key: remove resource.vocab.items from open
 E8009 shOut: invalid out "0.9" for emit bash: its file name must end in .sh, have at least one character before it and not start with .
-E8009 envOut: invalid out "0.9" for emit env: its file name must be .env, .env.<word> with <word> of A-Z a-z 0-9 _ -, or end in .env with at least one character before it and not start with .
+E8009 envOut: invalid out "0.9" for emit env: its file name must be .env, .env.<word> with <word> of A-Z a-z 0-9 _ - other than canon-tmp, or end in .env with at least one character before it and not start with .
 E8009 prefix: invalid prefix "0.9" for emit resource.vocab.items: write "" or upper-case letters, digits and _, starting with a letter
 E8009 shellValues: values of emit resource.vocab.items: resource.vocab.items is not a public let or const of this package
 E8009 shellEmpty: emit resource.vocab.items writes nothing: this package has no public const or let, or every field of each it selects is an input; remove the emit

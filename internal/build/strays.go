@@ -5,11 +5,14 @@ import (
 	"context"
 	"io/fs"
 	"path"
+	"regexp"
 	"slices"
 	"strings"
 
 	"github.com/fantasim/canonlang/internal/binwire"
+	"github.com/fantasim/canonlang/internal/check"
 	"github.com/fantasim/canonlang/internal/diag"
+	shgen "github.com/fantasim/canonlang/internal/gen/sh"
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/project"
 	"github.com/fantasim/canonlang/internal/source"
@@ -182,9 +185,15 @@ func lineMarker(line []byte, base string) (marker, bool) {
 	return marker{}, false
 }
 
+// markerShellPattern is shgen.MarkerFormat as a pattern: its directory any text, the rest literal (SH-05).
+func markerShellPattern() string {
+	head, tail, _ := strings.Cut(strings.TrimSuffix(shgen.MarkerFormat, lineEnd), fmtDirVerb)
+	return "^" + regexp.QuoteMeta(head) + "(.+)" + regexp.QuoteMeta(tail) + "$"
+}
+
 // shellName reports a visible name of SH-02's forms: at least one character before .sh or .env, none a dot first; .env and .env.<word> are hidden, so never scanned.
 func shellName(base string) bool {
-	return !hidden(base) && slices.ContainsFunc(shellEndings[:], func(ending string) bool { return len(base) > len(ending) && strings.HasSuffix(base, ending) })
+	return !hidden(base) && check.ShellOutName(base)
 }
 
 // ignoreGone is err, nil when the file is gone meanwhile: it is no stray then.

@@ -2435,7 +2435,7 @@ var Registry = []Def{
 			{Name: "binFile", Args: []Arg{{Name: "value", Type: ArgTypeText}}, Template: "invalid out \"{value}\" for emit bin: out is the directory each value is written to as <value>.cbin; remove the file name"},
 			{Name: "openTable", Args: []Arg{{Name: "target", Type: ArgTypeName}, {Name: "name", Type: ArgTypeName}}, Template: "open of emit {target}: the ids of table {name} carry no code, and types mode already holds them as strings that accept any key: remove {name} from open"},
 			{Name: "shOut", Args: []Arg{{Name: "value", Type: ArgTypeText}}, Template: "invalid out \"{value}\" for emit bash: its file name must end in .sh, have at least one character before it and not start with ."},
-			{Name: "envOut", Args: []Arg{{Name: "value", Type: ArgTypeText}}, Template: "invalid out \"{value}\" for emit env: its file name must be .env, .env.<word> with <word> of A-Z a-z 0-9 _ -, or end in .env with at least one character before it and not start with ."},
+			{Name: "envOut", Args: []Arg{{Name: "value", Type: ArgTypeText}}, Template: "invalid out \"{value}\" for emit env: its file name must be .env, .env.<word> with <word> of A-Z a-z 0-9 _ - other than canon-tmp, or end in .env with at least one character before it and not start with ."},
 			{Name: "prefix", Args: []Arg{{Name: "value", Type: ArgTypeText}, {Name: "target", Type: ArgTypeName}}, Template: "invalid prefix \"{value}\" for emit {target}: write \"\" or upper-case letters, digits and _, starting with a letter"},
 			{Name: "shellValues", Args: []Arg{{Name: "name", Type: ArgTypeName}, {Name: "target", Type: ArgTypeName}}, Template: "values of emit {target}: {name} is not a public let or const of this package"},
 			{Name: "shellEmpty", Args: []Arg{{Name: "target", Type: ArgTypeName}}, Template: "emit {target} writes nothing: this package has no public const or let, or every field of each it selects is an input; remove the emit"},
@@ -7812,7 +7812,7 @@ func (codeE8009) AtShOut(span source.Span, value string) *Builder {
 	return newBuilder(&Registry[267], 30, span, value)
 }
 
-// AtEnvOut reports: invalid out "{value}" for emit env: its file name must be .env, .env.<word> with <word> of A-Z a-z 0-9 _ -, or end in .env with at least one character before it and not start with .
+// AtEnvOut reports: invalid out "{value}" for emit env: its file name must be .env, .env.<word> with <word> of A-Z a-z 0-9 _ - other than canon-tmp, or end in .env with at least one character before it and not start with .
 func (codeE8009) AtEnvOut(span source.Span, value string) *Builder {
 	return newBuilder(&Registry[267], 31, span, value)
 }

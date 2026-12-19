@@ -1,0 +1,13 @@
+DECISIONS 715, 710: an emit env out entry .env.canon-tmp is refused, E8009 envOut: the name is the build's staging suffix and DECISIONS 351's fixed staging name of a file named env; .env.prod and .env.canon are valid.
+-- a/a.canon --
+package a
+
+/// Port.
+const port = 8080
+
+emit env { out: ["@client/.env.canon-tmp", "@features/.env.prod", "@generated/.env.canon"] }
+-- findings.txt --
+error[E8009]  a/a.canon:6:18
+  invalid out "@client/.env.canon-tmp" for emit env: its file name must be .env, .env.<word> with <word> of A-Z a-z 0-9 _ - other than canon-tmp, or end in .env with at least one character before it and not start with .
+
+1 error, 0 warnings in 1 package (…)

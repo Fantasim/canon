@@ -13,11 +13,24 @@ import (
 
 // shellOut is the form a shell target's out file name takes, and the finding of one that does not.
 type shellOut struct {
-	form   *regexp.Regexp
+	form   func(base string) bool
 	refuse func(span source.Span, value string) *diag.Builder
 }
 
-var prefixRe = regexp.MustCompile(prefixPattern)
+var (
+	prefixRe = regexp.MustCompile(prefixPattern)
+	shOutRe  = regexp.MustCompile(shOutPattern)
+	envOutRe = regexp.MustCompile(envOutPattern)
+)
+
+// shOutName reports a file name of SH-02's bash form.
+func shOutName(base string) bool { return shOutRe.MatchString(base) }
+
+// envOutName reports a file name of SH-02's env forms: `.env.canon-tmp` is none, the build's staging name (DECISIONS 715).
+func envOutName(base string) bool { return envOutRe.MatchString(base) && base != envStageName }
+
+// ShellOutName reports a file name of either shell target's SH-02 forms: the build reads a marker only on such a name (SHELL.md SH-05).
+func ShellOutName(base string) bool { return shOutName(base) || envOutName(base) }
 
 // isShellTarget reports bash or env, whose values name consts as well as lets (SHELL.md SH-04).
 func isShellTarget(target string) bool { return target == TargetBash || target == TargetEnv }
@@ -25,7 +38,7 @@ func isShellTarget(target string) bool { return target == TargetBash || target =
 // shellOutName is E8009 `shOut` or `envOut` at x for a bash or env out whose last segment, once expanded, has none of its target's forms (SHELL.md SH-02).
 func (c *checker) shellOutName(env *env, x syntax.Expr, target, text string) {
 	rule, ok := shellOuts[target]
-	if ok && !rule.form.MatchString(text[strings.LastIndex(text, slash)+1:]) {
+	if ok && !rule.form(text[strings.LastIndex(text, slash)+1:]) {
 		c.report(env, rule.refuse(env.span(x), text))
 	}
 }

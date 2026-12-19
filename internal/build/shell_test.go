@@ -43,6 +43,17 @@ func TestShellEndToEnd(t *testing.T) {
 	}
 }
 
+// DECISIONS 710, 351, 715: a dead run's stage beside a valid .env.prod is swept.
+func TestShellEnvProdSwept(t *testing.T) {
+	dir := t.TempDir()
+	dead := "out/..env.prod.ZZZZZZZZZZZZZ.canon-tmp"
+	writeFiles(t, dir, map[string]string{"project.canon": textProject, "a/a.canon": strings.Replace(shellSource, "@out/.env", "@out/.env.prod", 1), dead: "half"})
+	res, err := buildOS(dir, build.BuildOptions{})
+	if _, statErr := os.Stat(filepath.Join(dir, dead)); err != nil || res.Summary.Errors != 0 || statErr == nil {
+		t.Errorf("%s.env.prod: %v, %v, stage left %t", shellRule, err, codes(res.List), statErr == nil)
+	}
+}
+
 // DECISIONS 710, 351: a .env is overwritten when canon's; under the build's locks a dead run's staging name of it, any token, is swept, while 0.1.5's fixed name, .env.production and the .env itself stay.
 func TestShellEnvOverwrittenAndSwept(t *testing.T) {
 	dir := t.TempDir()
@@ -60,6 +71,16 @@ func TestShellEnvOverwrittenAndSwept(t *testing.T) {
 		if _, err := os.Stat(filepath.Join(dir, name)); (err == nil) != want {
 			t.Errorf("%s%s: present %t, want %t", shellRule, name, err == nil, want)
 		}
+	}
+}
+
+// DECISIONS 710: --adopt never takes a hand-written bash or env file: E8001, both files as they were.
+func TestShellNeverAdopted(t *testing.T) {
+	fsys := shellTree()
+	fsys[shellBash], fsys[shellEnv] = file("echo mine\n"), file("V=1\n")
+	res := buildTree(t, fsys, build.BuildOptions{Adopt: []string{"@out/config.sh", "@out/.env"}})
+	if got := codes(res.List); !slices.Equal(got, []diag.Code{diag.E8001.Def().Code, diag.E8001.Def().Code}) || string(fsys[shellBash].Data) != "echo mine\n" || string(fsys[shellEnv].Data) != "V=1\n" {
+		t.Errorf("%sadopt: %v, %q, %q", shellRule, got, fsys[shellBash].Data, fsys[shellEnv].Data)
 	}
 }
 
