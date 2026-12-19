@@ -1,0 +1,9 @@
+{
+  "$schema": "features.shell.Service@563547fa",
+  "value": {
+    "host": "127.0.0.1",
+    "port": 9000,
+    "openBrowser": true,
+    "iconDir": null
+  }
+}

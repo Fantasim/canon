@@ -1,0 +1,7 @@
+{
+  "$schema": "features.shell.Route@97d1eb94",
+  "rows": [
+    {"path": "/", "port": 80, "tls": false},
+    {"path": "/api", "port": 8080, "tls": true}
+  ]
+}

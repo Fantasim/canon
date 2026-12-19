@@ -1,0 +1,8 @@
+{
+  "$schema": "features.shell.ports@ba5bc910",
+  "rows": [
+    80,
+    443,
+    8080
+  ]
+}

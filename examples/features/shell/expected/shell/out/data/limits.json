@@ -1,0 +1,7 @@
+{
+  "$schema": "features.shell.limits@658aded3",
+  "value": {
+    "daily": 100,
+    "hourly": 10
+  }
+}

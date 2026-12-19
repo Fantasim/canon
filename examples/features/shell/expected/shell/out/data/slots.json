@@ -1,0 +1,17 @@
+{
+  "$schema": "features.shell.slots@11afa666",
+  "value": {
+    "name": {
+      "weight": 2,
+      "aim": "wolf"
+    },
+    "size": {
+      "weight": 1,
+      "aim": 10
+    },
+    "flag": {
+      "weight": 0,
+      "aim": null
+    }
+  }
+}

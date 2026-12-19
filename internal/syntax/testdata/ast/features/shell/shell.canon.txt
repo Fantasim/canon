@@ -1,0 +1,406 @@
+File: File FileKind=source @1:1-116:1
+  Doc: DocComment "`emit bash` and `emit env` (SHELL.md): the values of a package as a file a shell sources and a\nfile a container runtime reads. A bash file holds scalars, records and collections of scalars;\nan env file holds only the scalars whose text every env reader reads alike (rule B), so the\nconsts with a `$` or a line break stay out of its `values`. The same lets are written as JSON,\nwhich a test compares with the shell file name by name." @1:1-5:60
+  Package: QualifiedName features.shell @6:9-6:23
+  Decls[0]: ConstDecl @10:1-10:35
+    Doc: DocComment "A greeting holding both kinds of quote: bash writes it in single quotes, and an env file\nrefuses it." @8:1-9:16
+    Name: Ident GREETING @10:7-10:15
+    Value: StringLit @10:18-10:35
+      Parts[0]: text "it's \"quoted\""
+  Decls[1]: ConstDecl @13:1-13:29
+    Doc: DocComment "A text holding a dollar sign, which an env reader may expand." @12:1-12:66
+    Name: Ident PRICE_TAG @13:7-13:16
+    Value: StringLit @13:19-13:29
+      Parts[0]: text "cost: $5"
+  Decls[2]: ConstDecl @16:1-16:41
+    Doc: DocComment "A text holding a line break, which ends a line of an env file." @15:1-15:67
+    Name: Ident BANNER @16:7-16:13
+    Value: StringLit @16:16-16:41
+      Parts[0]: text "first line\nsecond line"
+  Decls[3]: ConstDecl @19:1-19:28
+    Doc: DocComment "How long a request may take; a shell file holds its milliseconds." @18:1-18:70
+    Name: Ident REQUEST_TIMEOUT @19:7-19:22
+    Value: DurationLit Millis=30000 @19:25-19:28
+  Decls[4]: ConstDecl @22:1-22:27
+    Doc: DocComment "How fast the retry delay grows." @21:1-21:36
+    Name: Ident BACKOFF_FACTOR @22:7-22:21
+    Value: FloatLit Coef=15 Exp=-1 @22:24-22:27
+  Decls[5]: ConstDecl @25:1-25:34
+    Doc: DocComment "The name a log line starts with." @24:1-24:37
+    Name: Ident DISPLAY_NAME @25:7-25:19
+    Value: StringLit @25:22-25:34
+      Parts[0]: text "canon demo"
+  Decls[6]: ConstDecl @28:1-28:18
+    Doc: DocComment "How many workers run." @27:1-27:26
+    Name: Ident WORKERS @28:7-28:14
+    Value: IntLit Value=4 @28:17-28:18
+  Decls[7]: EnumDecl @31:1-31:34
+    Doc: DocComment "What a kind's aim is." @30:1-30:26
+    Name: Ident Shape @31:6-31:11
+    Members[0]: EnumMember @31:14-31:18
+      Name: Ident text @31:14-31:18
+    Members[1]: EnumMember @31:20-31:25
+      Name: Ident count @31:20-31:25
+    Members[2]: EnumMember @31:27-31:32
+      Name: Ident none_ @31:27-31:32
+  Decls[8]: RecordDecl @34:1-39:2
+    Doc: DocComment "A kind of check, a row of `kinds`." @33:1-33:39
+    Name: Ident Kind @34:8-34:12
+    Body: RecordBody @34:13-39:2
+      Items[0]: FieldDecl @36:3-36:21
+        Doc: DocComment "Shown to the user." @35:3-35:25
+        Name: Ident label @36:3-36:8
+        Type: NamedType @36:10-36:21
+          Name: QualifiedName String @36:10-36:16
+          Args: TypeArgs @36:16-36:21
+            Args[0]: RangeExpr Op=.. @36:17-36:20
+              Lo: IntLit Value=1 @36:17-36:18
+      Items[1]: FieldDecl @38:3-38:15
+        Doc: DocComment "What its aim is." @37:3-37:23
+        Name: Ident shape @38:3-38:8
+        Type: NamedType @38:10-38:15
+          Name: QualifiedName Shape @38:10-38:15
+  Decls[9]: LetDecl @42:1-47:2
+    Doc: DocComment "The kinds of check; `stale` went away and stays in the files, retired." @41:1-41:75
+    Name: Ident kinds @42:5-42:10
+    Type: TableType @42:12-42:22
+      Name: QualifiedName Kind @42:18-42:22
+    Value: BraceLit @42:25-47:2
+      Items[0]: EntryItem @43:3-43:38
+        Key: Ident name @43:3-43:7
+        Value: BraceLit @43:8-43:38
+          Items[0]: FieldItem @43:10-43:23
+            Name: Ident label @43:10-43:15
+            Value: StringLit @43:17-43:23
+              Parts[0]: text "Name"
+          Items[1]: FieldItem @43:25-43:36
+            Name: Ident shape @43:25-43:30
+            Value: IdentExpr text @43:32-43:36
+      Items[1]: EntryItem @44:3-44:39
+        Key: Ident size @44:3-44:7
+        Value: BraceLit @44:8-44:39
+          Items[0]: FieldItem @44:10-44:23
+            Name: Ident label @44:10-44:15
+            Value: StringLit @44:17-44:23
+              Parts[0]: text "Size"
+          Items[1]: FieldItem @44:25-44:37
+            Name: Ident shape @44:25-44:30
+            Value: IdentExpr count @44:32-44:37
+      Items[2]: EntryItem @45:3-45:39
+        Key: Ident flag @45:3-45:7
+        Value: BraceLit @45:8-45:39
+          Items[0]: FieldItem @45:10-45:23
+            Name: Ident label @45:10-45:15
+            Value: StringLit @45:17-45:23
+              Parts[0]: text "Flag"
+          Items[1]: FieldItem @45:25-45:37
+            Name: Ident shape @45:25-45:30
+            Value: IdentExpr none_ @45:32-45:37
+      Items[3]: EntryItem @46:3-46:48
+        Mods: Modifiers Retired="retired" @46:3-46:10
+        Key: Ident stale @46:11-46:16
+        Value: BraceLit @46:17-46:48
+          Items[0]: FieldItem @46:19-46:33
+            Name: Ident label @46:19-46:24
+            Value: StringLit @46:26-46:33
+              Parts[0]: text "Stale"
+          Items[1]: FieldItem @46:35-46:46
+            Name: Ident shape @46:35-46:40
+            Value: IdentExpr text @46:42-46:46
+  Decls[10]: TypeDecl @50:1-54:2
+    Doc: DocComment "What a check aims at, by its kind's shape: a text, a number, or nothing." @49:1-49:77
+    Name: Ident Aim @50:6-50:9
+    Params[0]: Param @50:10-50:17
+      Name: Ident k @50:10-50:11
+      Type: NamedType @50:13-50:17
+        Name: QualifiedName Kind @50:13-50:17
+    Type: MatchType @50:21-54:2
+      Scrutinee: SelectorExpr @50:27-50:34
+        X: IdentExpr k @50:27-50:28
+        Name: Ident shape @50:29-50:34
+      Arms[0]: TypeArm @51:3-51:22
+        Patterns[0]: Pattern @51:3-51:7
+          Name: QualifiedName text @51:3-51:7
+        Type: NamedType @51:11-51:22
+          Name: QualifiedName String @51:11-51:17
+          Args: TypeArgs @51:17-51:22
+            Args[0]: RangeExpr Op=.. @51:18-51:21
+              Lo: IntLit Value=1 @51:18-51:19
+      Arms[1]: TypeArm @52:3-52:20
+        Patterns[0]: Pattern @52:3-52:8
+          Name: QualifiedName count @52:3-52:8
+        Type: NamedType @52:12-52:20
+          Name: QualifiedName Int @52:12-52:15
+          Args: TypeArgs @52:15-52:20
+            Args[0]: RangeExpr Op=.. @52:16-52:19
+              Lo: IntLit Value=1 @52:16-52:17
+      Arms[2]: TypeArm @53:3-53:17
+        Patterns[0]: Pattern @53:3-53:8
+          Name: QualifiedName none_ @53:3-53:8
+        Type: NamedType @53:12-53:17
+          Name: QualifiedName Never @53:12-53:17
+  Decls[11]: RecordDecl @57:1-62:2
+    Doc: DocComment "A check's slot for kind `k`: a weight and an aim that kind chooses." @56:1-56:72
+    Name: Ident Slot @57:8-57:12
+    Params[0]: Param @57:13-57:20
+      Name: Ident k @57:13-57:14
+      Type: NamedType @57:16-57:20
+        Name: QualifiedName Kind @57:16-57:20
+    Body: RecordBody @57:22-62:2
+      Items[0]: FieldDecl @59:3-59:19
+        Doc: DocComment "How much it counts." @58:3-58:26
+        Name: Ident weight @59:3-59:9
+        Type: NamedType @59:11-59:19
+          Name: QualifiedName Int @59:11-59:14
+          Args: TypeArgs @59:14-59:19
+            Args[0]: RangeExpr Op=.. @59:15-59:18
+              Lo: IntLit Value=0 @59:15-59:16
+      Items[1]: FieldDecl @61:3-61:15
+        Doc: DocComment "What it aims at; none when the kind aims at nothing." @60:3-60:59
+        Name: Ident aim @61:3-61:6
+        Type: OptionalType @61:8-61:15
+          Elem: NamedType @61:8-61:14
+            Name: QualifiedName Aim @61:8-61:11
+            Args: TypeArgs @61:11-61:14
+              Args[0]: IdentExpr k @61:12-61:13
+  Decls[12]: RecordDecl @65:1-76:2
+    Doc: DocComment "A service's settings." @64:1-64:26
+    Name: Ident Service @65:8-65:15
+    Body: RecordBody @65:16-76:2
+      Items[0]: FieldDecl @67:3-67:29
+        Doc: DocComment "The host it binds." @66:3-66:25
+        Name: Ident host @67:3-67:7
+        Type: NamedType @67:9-67:15
+          Name: QualifiedName String @67:9-67:15
+        Default: StringLit @67:18-67:29
+          Parts[0]: text "127.0.0.1"
+      Items[1]: FieldDecl @69:3-69:30
+        Doc: DocComment "The port it listens on." @68:3-68:30
+        Name: Ident port @69:3-69:7
+        Type: NamedType @69:9-69:23
+          Name: QualifiedName Int @69:9-69:12
+          Args: TypeArgs @69:12-69:23
+            Args[0]: RangeExpr Op=..= @69:13-69:22
+              Lo: IntLit Value=1 @69:13-69:14
+              Hi: IntLit Value=65535 @69:17-69:22
+        Default: IntLit Value=8765 @69:26-69:30
+      Items[2]: FieldDecl @71:3-71:27
+        Doc: DocComment "Whether it opens a browser at start." @70:3-70:43
+        Name: Ident openBrowser @71:3-71:14
+        Type: NamedType @71:16-71:20
+          Name: QualifiedName Bool @71:16-71:20
+        Default: BoolLit Value @71:23-71:27
+      Items[3]: FieldDecl @73:3-73:19
+        Doc: DocComment "A directory for icons, when set." @72:3-72:39
+        Name: Ident iconDir @73:3-73:10
+        Type: OptionalType @73:12-73:19
+          Elem: NamedType @73:12-73:18
+            Name: QualifiedName String @73:12-73:18
+      Items[4]: FieldDecl Input="input" @75:3-75:62
+        Doc: DocComment "The key of its API; read from the environment, never built in." @74:3-74:69
+        Name: Ident apiKey @75:3-75:9
+        Type: OptionalType @75:17-75:29
+          Elem: NamedType @75:17-75:28
+            Name: QualifiedName String @75:17-75:23
+            Args: TypeArgs @75:23-75:28
+              Args[0]: RangeExpr Op=.. @75:24-75:27
+                Lo: IntLit Value=1 @75:24-75:25
+        Env: StringLit @75:39-75:62
+          Parts[0]: text "SHELL_EXAMPLE_API_KEY"
+  Decls[13]: RecordDecl @79:1-86:2
+    Doc: DocComment "A route of the service." @78:1-78:28
+    Name: Ident Route @79:8-79:13
+    Body: RecordBody @79:14-86:2
+      Items[0]: FieldDecl @81:3-81:20
+        Doc: DocComment "Its path." @80:3-80:16
+        Name: Ident path @81:3-81:7
+        Type: NamedType @81:9-81:20
+          Name: QualifiedName String @81:9-81:15
+          Args: TypeArgs @81:15-81:20
+            Args[0]: RangeExpr Op=.. @81:16-81:19
+              Lo: IntLit Value=1 @81:16-81:17
+      Items[1]: FieldDecl @83:3-83:23
+        Doc: DocComment "The port behind it." @82:3-82:26
+        Name: Ident port @83:3-83:7
+        Type: NamedType @83:9-83:23
+          Name: QualifiedName Int @83:9-83:12
+          Args: TypeArgs @83:12-83:23
+            Args[0]: RangeExpr Op=..= @83:13-83:22
+              Lo: IntLit Value=1 @83:13-83:14
+              Hi: IntLit Value=65535 @83:17-83:22
+      Items[2]: FieldDecl @85:3-85:20
+        Doc: DocComment "Whether it is served over TLS." @84:3-84:37
+        Name: Ident tls @85:3-85:6
+        Type: NamedType @85:8-85:12
+          Name: QualifiedName Bool @85:8-85:12
+        Default: BoolLit @85:15-85:20
+  Decls[14]: LetDecl @89:1-89:38
+    Doc: DocComment "The service, every setting at its default but one." @88:1-88:55
+    Name: Ident service @89:5-89:12
+    Type: NamedType @89:14-89:21
+      Name: QualifiedName Service @89:14-89:21
+    Value: BraceLit @89:24-89:38
+      Items[0]: FieldItem @89:26-89:36
+        Name: Ident port @89:26-89:30
+        Value: IntLit Value=9000 @89:32-89:36
+  Decls[15]: LetDecl @92:1-92:64
+    Doc: DocComment "Limits by name." @91:1-91:20
+    Name: Ident limits @92:5-92:11
+    Type: MapType @92:13-92:31
+      Key: NamedType @92:14-92:20
+        Name: QualifiedName String @92:14-92:20
+      Value: NamedType @92:22-92:30
+        Name: QualifiedName Int @92:22-92:25
+        Args: TypeArgs @92:25-92:30
+          Args[0]: RangeExpr Op=.. @92:26-92:29
+            Lo: IntLit Value=0 @92:26-92:27
+    Value: BraceLit @92:34-92:64
+      Items[0]: MapItem @92:36-92:48
+        Key: StringLit @92:36-92:43
+          Parts[0]: text "daily"
+        Value: IntLit Value=100 @92:45-92:48
+      Items[1]: MapItem @92:50-92:62
+        Key: StringLit @92:50-92:58
+          Parts[0]: text "hourly"
+        Value: IntLit Value=10 @92:60-92:62
+  Decls[16]: LetDecl @95:1-95:46
+    Doc: DocComment "The ports to probe." @94:1-94:24
+    Name: Ident ports @95:5-95:10
+    Type: ListType @95:12-95:28
+      Elem: NamedType @95:13-95:27
+        Name: QualifiedName Int @95:13-95:16
+        Args: TypeArgs @95:16-95:27
+          Args[0]: RangeExpr Op=..= @95:17-95:26
+            Lo: IntLit Value=1 @95:17-95:18
+            Hi: IntLit Value=65535 @95:21-95:26
+    Value: ListLit @95:31-95:46
+      Elems[0]: IntLit Value=80 @95:32-95:34
+      Elems[1]: IntLit Value=443 @95:36-95:39
+      Elems[2]: IntLit Value=8080 @95:41-95:45
+  Decls[17]: LetDecl @98:1-101:2
+    Doc: DocComment "The routes." @97:1-97:16
+    Name: Ident routes @98:5-98:11
+    Type: ListType @98:13-98:20
+      Elem: NamedType @98:14-98:19
+        Name: QualifiedName Route @98:14-98:19
+    Value: ListLit @98:23-101:2
+      Elems[0]: BraceLit @99:3-99:26
+        Items[0]: FieldItem @99:5-99:14
+          Name: Ident path @99:5-99:9
+          Value: StringLit @99:11-99:14
+            Parts[0]: text "/"
+        Items[1]: FieldItem @99:16-99:24
+          Name: Ident port @99:16-99:20
+          Value: IntLit Value=80 @99:22-99:24
+      Elems[1]: BraceLit @100:3-100:42
+        Items[0]: FieldItem @100:5-100:17
+          Name: Ident path @100:5-100:9
+          Value: StringLit @100:11-100:17
+            Parts[0]: text "/api"
+        Items[1]: FieldItem @100:19-100:29
+          Name: Ident port @100:19-100:23
+          Value: IntLit Value=8080 @100:25-100:29
+        Items[2]: FieldItem @100:31-100:40
+          Name: Ident tls @100:31-100:34
+          Value: BoolLit Value @100:36-100:40
+  Decls[18]: LetDecl @104:1-104:73
+    Doc: DocComment "What each kind aims at: its selected branch, and `none` where the kind aims at nothing." @103:1-103:92
+    Name: Ident aims @104:5-104:9
+    Type: DepMapType @104:11-104:32
+      Var: Ident k @104:12-104:13
+      Domain: IdentExpr kinds @104:17-104:22
+      Value: OptionalType @104:24-104:31
+        Elem: NamedType @104:24-104:30
+          Name: QualifiedName Aim @104:24-104:27
+          Args: TypeArgs @104:27-104:30
+            Args[0]: IdentExpr k @104:28-104:29
+    Value: BraceLit @104:35-104:73
+      Items[0]: FieldItem @104:37-104:49
+        Name: Ident name @104:37-104:41
+        Value: StringLit @104:43-104:49
+          Parts[0]: text "wolf"
+      Items[1]: FieldItem @104:51-104:59
+        Name: Ident size @104:51-104:55
+        Value: IntLit Value=10 @104:57-104:59
+      Items[2]: FieldItem @104:61-104:71
+        Name: Ident flag @104:61-104:65
+        Value: NoneLit @104:67-104:71
+  Decls[19]: LetDecl @107:1-111:2
+    Doc: DocComment "A slot for each kind." @106:1-106:26
+    Name: Ident slots @107:5-107:10
+    Type: DepMapType @107:12-107:33
+      Var: Ident k @107:13-107:14
+      Domain: IdentExpr kinds @107:18-107:23
+      Value: NamedType @107:25-107:32
+        Name: QualifiedName Slot @107:25-107:29
+        Args: TypeArgs @107:29-107:32
+          Args[0]: IdentExpr k @107:30-107:31
+    Value: BraceLit @107:36-111:2
+      Items[0]: FieldItem @108:3-108:35
+        Name: Ident name @108:3-108:7
+        Value: BraceLit @108:9-108:35
+          Items[0]: FieldItem @108:11-108:20
+            Name: Ident weight @108:11-108:17
+            Value: IntLit Value=2 @108:19-108:20
+          Items[1]: FieldItem @108:22-108:33
+            Name: Ident aim @108:22-108:25
+            Value: StringLit @108:27-108:33
+              Parts[0]: text "wolf"
+      Items[1]: FieldItem @109:3-109:31
+        Name: Ident size @109:3-109:7
+        Value: BraceLit @109:9-109:31
+          Items[0]: FieldItem @109:11-109:20
+            Name: Ident weight @109:11-109:17
+            Value: IntLit Value=1 @109:19-109:20
+          Items[1]: FieldItem @109:22-109:29
+            Name: Ident aim @109:22-109:25
+            Value: IntLit Value=10 @109:27-109:29
+      Items[2]: FieldItem @110:3-110:22
+        Name: Ident flag @110:3-110:7
+        Value: BraceLit @110:9-110:22
+          Items[0]: FieldItem @110:11-110:20
+            Name: Ident weight @110:11-110:17
+            Value: IntLit Value=0 @110:19-110:20
+  Decls[20]: EmitDecl @113:1-113:34
+    Target: Ident bash @113:6-113:10
+    Options: BraceLit @113:11-113:34
+      Items[0]: FieldItem @113:13-113:32
+        Name: Ident out @113:13-113:16
+        Value: StringLit @113:18-113:32
+          Parts[0]: text "out/shell.sh"
+  Decls[21]: EmitDecl @114:1-114:114
+    Target: Ident env @114:6-114:9
+    Options: BraceLit @114:10-114:114
+      Items[0]: FieldItem @114:12-114:30
+        Name: Ident out @114:12-114:15
+        Value: StringLit @114:17-114:30
+          Parts[0]: text "out/app.env"
+      Items[1]: FieldItem @114:32-114:96
+        Name: Ident values @114:32-114:38
+        Value: ListLit @114:40-114:96
+          Elems[0]: IdentExpr REQUEST_TIMEOUT @114:41-114:56
+          Elems[1]: IdentExpr BACKOFF_FACTOR @114:58-114:72
+          Elems[2]: IdentExpr DISPLAY_NAME @114:74-114:86
+          Elems[3]: IdentExpr WORKERS @114:88-114:95
+      Items[2]: FieldItem @114:98-114:112
+        Name: Ident prefix @114:98-114:104
+        Value: StringLit @114:106-114:112
+          Parts[0]: text "APP_"
+  Decls[22]: EmitDecl @115:1-115:93
+    Target: Ident json @115:6-115:10
+    Options: BraceLit @115:11-115:93
+      Items[0]: FieldItem @115:13-115:29
+        Name: Ident out @115:13-115:16
+        Value: StringLit @115:18-115:29
+          Parts[0]: text "out/data/"
+      Items[1]: FieldItem @115:31-115:91
+        Name: Ident values @115:31-115:37
+        Value: ListLit @115:39-115:91
+          Elems[0]: IdentExpr kinds @115:40-115:45
+          Elems[1]: IdentExpr service @115:47-115:54
+          Elems[2]: IdentExpr limits @115:56-115:62
+          Elems[3]: IdentExpr ports @115:64-115:69
+          Elems[4]: IdentExpr routes @115:71-115:77
+          Elems[5]: IdentExpr aims @115:79-115:83
+          Elems[6]: IdentExpr slots @115:85-115:90
+== findings
+0 errors, 0 warnings in 1 package (…)

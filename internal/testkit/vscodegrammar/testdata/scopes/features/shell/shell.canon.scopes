@@ -1,0 +1,318 @@
+1:0-98 "/// `emit bash` and `emit env` (SHELL.md): the values of a package as a file a shell sources and a" comment.line.documentation.canon
+2:0-98 "/// file a container runtime reads. A bash file holds scalars, records and collections of scalars;" comment.line.documentation.canon
+3:0-95 "/// an env file holds only the scalars whose text every env reader reads alike (rule B), so the" comment.line.documentation.canon
+4:0-98 "/// consts with a `$` or a line break stay out of its `values`. The same lets are written as JSON," comment.line.documentation.canon
+5:0-59 "/// which a test compares with the shell file name by name." comment.line.documentation.canon
+6:0-7 "package" keyword.other.canon
+6:8-22 "features.shell" entity.name.namespace.canon
+8:0-92 "/// A greeting holding both kinds of quote: bash writes it in single quotes, and an env file" comment.line.documentation.canon
+9:0-15 "/// refuses it." comment.line.documentation.canon
+10:0-5 "const" storage.type.canon
+10:6-14 "GREETING" constant.other.canon
+10:15-16 "=" keyword.operator.canon
+10:17-23 "\"it's " string.quoted.double.canon
+10:23-25 "\\\"" string.quoted.double.canon constant.character.escape.canon
+10:25-31 "quoted" string.quoted.double.canon
+10:31-33 "\\\"" string.quoted.double.canon constant.character.escape.canon
+10:33-34 "\"" string.quoted.double.canon
+12:0-65 "/// A text holding a dollar sign, which an env reader may expand." comment.line.documentation.canon
+13:0-5 "const" storage.type.canon
+13:6-15 "PRICE_TAG" constant.other.canon
+13:16-17 "=" keyword.operator.canon
+13:18-28 "\"cost: $5\"" string.quoted.double.canon
+15:0-66 "/// A text holding a line break, which ends a line of an env file." comment.line.documentation.canon
+16:0-5 "const" storage.type.canon
+16:6-12 "BANNER" constant.other.canon
+16:13-14 "=" keyword.operator.canon
+16:15-26 "\"first line" string.quoted.double.canon
+16:26-28 "\\n" string.quoted.double.canon constant.character.escape.canon
+16:28-40 "second line\"" string.quoted.double.canon
+18:0-69 "/// How long a request may take; a shell file holds its milliseconds." comment.line.documentation.canon
+19:0-5 "const" storage.type.canon
+19:6-21 "REQUEST_TIMEOUT" constant.other.canon
+19:22-23 "=" keyword.operator.canon
+19:24-27 "30s" constant.numeric.duration.canon
+21:0-35 "/// How fast the retry delay grows." comment.line.documentation.canon
+22:0-5 "const" storage.type.canon
+22:6-20 "BACKOFF_FACTOR" constant.other.canon
+22:21-22 "=" keyword.operator.canon
+22:23-26 "1.5" constant.numeric.float.canon
+24:0-36 "/// The name a log line starts with." comment.line.documentation.canon
+25:0-5 "const" storage.type.canon
+25:6-18 "DISPLAY_NAME" constant.other.canon
+25:19-20 "=" keyword.operator.canon
+25:21-33 "\"canon demo\"" string.quoted.double.canon
+27:0-25 "/// How many workers run." comment.line.documentation.canon
+28:0-5 "const" storage.type.canon
+28:6-13 "WORKERS" constant.other.canon
+28:14-15 "=" keyword.operator.canon
+28:16-17 "4" constant.numeric.integer.canon
+30:0-25 "/// What a kind's aim is." comment.line.documentation.canon
+31:0-4 "enum" storage.type.canon
+31:5-10 "Shape" entity.name.type.canon
+33:0-38 "/// A kind of check, a row of `kinds`." comment.line.documentation.canon
+34:0-6 "record" storage.type.canon
+34:7-11 "Kind" entity.name.type.canon
+35:0-24 "  /// Shown to the user." comment.line.documentation.canon
+36:2-7 "label" variable.other.property.canon
+36:7-8 ":" punctuation.separator.key.canon
+36:9-15 "String" entity.name.type.canon
+36:16-17 "1" constant.numeric.integer.canon
+36:17-19 ".." keyword.operator.canon
+37:0-22 "  /// What its aim is." comment.line.documentation.canon
+38:2-7 "shape" variable.other.property.canon
+38:7-8 ":" punctuation.separator.key.canon
+38:9-14 "Shape" entity.name.type.canon
+41:0-74 "/// The kinds of check; `stale` went away and stays in the files, retired." comment.line.documentation.canon
+42:0-3 "let" storage.type.canon
+42:4-9 "kinds" variable.other.property.canon
+42:9-10 ":" punctuation.separator.key.canon
+42:11-16 "table" storage.type.canon
+42:17-21 "Kind" entity.name.type.canon
+42:22-23 "=" keyword.operator.canon
+43:9-14 "label" variable.other.property.canon
+43:14-15 ":" punctuation.separator.key.canon
+43:16-22 "\"Name\"" string.quoted.double.canon
+43:24-29 "shape" variable.other.property.canon
+43:29-30 ":" punctuation.separator.key.canon
+44:9-14 "label" variable.other.property.canon
+44:14-15 ":" punctuation.separator.key.canon
+44:16-22 "\"Size\"" string.quoted.double.canon
+44:24-29 "shape" variable.other.property.canon
+44:29-30 ":" punctuation.separator.key.canon
+45:9-14 "label" variable.other.property.canon
+45:14-15 ":" punctuation.separator.key.canon
+45:16-22 "\"Flag\"" string.quoted.double.canon
+45:24-29 "shape" variable.other.property.canon
+45:29-30 ":" punctuation.separator.key.canon
+46:2-9 "retired" storage.modifier.canon
+46:18-23 "label" variable.other.property.canon
+46:23-24 ":" punctuation.separator.key.canon
+46:25-32 "\"Stale\"" string.quoted.double.canon
+46:34-39 "shape" variable.other.property.canon
+46:39-40 ":" punctuation.separator.key.canon
+49:0-76 "/// What a check aims at, by its kind's shape: a text, a number, or nothing." comment.line.documentation.canon
+50:0-4 "type" storage.type.canon
+50:5-8 "Aim" entity.name.type.canon
+50:9-10 "k" variable.other.property.canon
+50:10-11 ":" punctuation.separator.key.canon
+50:12-16 "Kind" entity.name.type.canon
+50:18-19 "=" keyword.operator.canon
+50:20-25 "match" keyword.control.canon
+50:27-28 "." punctuation.accessor.canon
+50:28-33 "shape" variable.other.property.canon
+51:7-9 "=>" keyword.operator.canon
+51:10-16 "String" entity.name.type.canon
+51:17-18 "1" constant.numeric.integer.canon
+51:18-20 ".." keyword.operator.canon
+52:8-10 "=>" keyword.operator.canon
+52:11-14 "Int" entity.name.type.canon
+52:15-16 "1" constant.numeric.integer.canon
+52:16-18 ".." keyword.operator.canon
+53:8-10 "=>" keyword.operator.canon
+53:11-16 "Never" entity.name.type.canon
+56:0-71 "/// A check's slot for kind `k`: a weight and an aim that kind chooses." comment.line.documentation.canon
+57:0-6 "record" storage.type.canon
+57:7-11 "Slot" entity.name.type.canon
+57:12-13 "k" variable.other.property.canon
+57:13-14 ":" punctuation.separator.key.canon
+57:15-19 "Kind" entity.name.type.canon
+58:0-25 "  /// How much it counts." comment.line.documentation.canon
+59:2-8 "weight" variable.other.property.canon
+59:8-9 ":" punctuation.separator.key.canon
+59:10-13 "Int" entity.name.type.canon
+59:14-15 "0" constant.numeric.integer.canon
+59:15-17 ".." keyword.operator.canon
+60:0-58 "  /// What it aims at; none when the kind aims at nothing." comment.line.documentation.canon
+61:2-5 "aim" variable.other.property.canon
+61:5-6 ":" punctuation.separator.key.canon
+61:7-10 "Aim" entity.name.type.canon
+61:13-14 "?" keyword.operator.canon
+64:0-25 "/// A service's settings." comment.line.documentation.canon
+65:0-6 "record" storage.type.canon
+65:7-14 "Service" entity.name.type.canon
+66:0-24 "  /// The host it binds." comment.line.documentation.canon
+67:2-6 "host" variable.other.property.canon
+67:6-7 ":" punctuation.separator.key.canon
+67:8-14 "String" entity.name.type.canon
+67:15-16 "=" keyword.operator.canon
+67:17-28 "\"127.0.0.1\"" string.quoted.double.canon
+68:0-29 "  /// The port it listens on." comment.line.documentation.canon
+69:2-6 "port" variable.other.property.canon
+69:6-7 ":" punctuation.separator.key.canon
+69:8-11 "Int" entity.name.type.canon
+69:12-13 "1" constant.numeric.integer.canon
+69:13-16 "..=" keyword.operator.canon
+69:16-21 "65535" constant.numeric.integer.canon
+69:23-24 "=" keyword.operator.canon
+69:25-29 "8765" constant.numeric.integer.canon
+70:0-42 "  /// Whether it opens a browser at start." comment.line.documentation.canon
+71:2-13 "openBrowser" variable.other.property.canon
+71:13-14 ":" punctuation.separator.key.canon
+71:15-19 "Bool" entity.name.type.canon
+71:20-21 "=" keyword.operator.canon
+71:22-26 "true" constant.language.canon
+72:0-38 "  /// A directory for icons, when set." comment.line.documentation.canon
+73:2-9 "iconDir" variable.other.property.canon
+73:9-10 ":" punctuation.separator.key.canon
+73:11-17 "String" entity.name.type.canon
+73:17-18 "?" keyword.operator.canon
+74:0-68 "  /// The key of its API; read from the environment, never built in." comment.line.documentation.canon
+75:2-8 "apiKey" variable.other.property.canon
+75:8-9 ":" punctuation.separator.key.canon
+75:10-15 "input" storage.modifier.canon
+75:16-22 "String" entity.name.type.canon
+75:23-24 "1" constant.numeric.integer.canon
+75:24-26 ".." keyword.operator.canon
+75:27-28 "?" keyword.operator.canon
+75:38-61 "\"SHELL_EXAMPLE_API_KEY\"" string.quoted.double.canon
+78:0-27 "/// A route of the service." comment.line.documentation.canon
+79:0-6 "record" storage.type.canon
+79:7-12 "Route" entity.name.type.canon
+80:0-15 "  /// Its path." comment.line.documentation.canon
+81:2-6 "path" variable.other.property.canon
+81:6-7 ":" punctuation.separator.key.canon
+81:8-14 "String" entity.name.type.canon
+81:15-16 "1" constant.numeric.integer.canon
+81:16-18 ".." keyword.operator.canon
+82:0-25 "  /// The port behind it." comment.line.documentation.canon
+83:2-6 "port" variable.other.property.canon
+83:6-7 ":" punctuation.separator.key.canon
+83:8-11 "Int" entity.name.type.canon
+83:12-13 "1" constant.numeric.integer.canon
+83:13-16 "..=" keyword.operator.canon
+83:16-21 "65535" constant.numeric.integer.canon
+84:0-36 "  /// Whether it is served over TLS." comment.line.documentation.canon
+85:2-5 "tls" variable.other.property.canon
+85:5-6 ":" punctuation.separator.key.canon
+85:7-11 "Bool" entity.name.type.canon
+85:12-13 "=" keyword.operator.canon
+85:14-19 "false" constant.language.canon
+88:0-54 "/// The service, every setting at its default but one." comment.line.documentation.canon
+89:0-3 "let" storage.type.canon
+89:4-11 "service" variable.other.property.canon
+89:11-12 ":" punctuation.separator.key.canon
+89:13-20 "Service" entity.name.type.canon
+89:21-22 "=" keyword.operator.canon
+89:25-29 "port" variable.other.property.canon
+89:29-30 ":" punctuation.separator.key.canon
+89:31-35 "9000" constant.numeric.integer.canon
+91:0-19 "/// Limits by name." comment.line.documentation.canon
+92:0-3 "let" storage.type.canon
+92:4-10 "limits" variable.other.property.canon
+92:10-11 ":" punctuation.separator.key.canon
+92:13-19 "String" variable.other.property.canon
+92:19-20 ":" punctuation.separator.key.canon
+92:21-24 "Int" entity.name.type.canon
+92:25-26 "0" constant.numeric.integer.canon
+92:26-28 ".." keyword.operator.canon
+92:31-32 "=" keyword.operator.canon
+92:35-42 "\"daily\"" string.quoted.double.canon
+92:44-47 "100" constant.numeric.integer.canon
+92:49-57 "\"hourly\"" string.quoted.double.canon
+92:59-61 "10" constant.numeric.integer.canon
+94:0-23 "/// The ports to probe." comment.line.documentation.canon
+95:0-3 "let" storage.type.canon
+95:4-9 "ports" variable.other.property.canon
+95:9-10 ":" punctuation.separator.key.canon
+95:12-15 "Int" entity.name.type.canon
+95:16-17 "1" constant.numeric.integer.canon
+95:17-20 "..=" keyword.operator.canon
+95:20-25 "65535" constant.numeric.integer.canon
+95:28-29 "=" keyword.operator.canon
+95:31-33 "80" constant.numeric.integer.canon
+95:35-38 "443" constant.numeric.integer.canon
+95:40-44 "8080" constant.numeric.integer.canon
+97:0-15 "/// The routes." comment.line.documentation.canon
+98:0-3 "let" storage.type.canon
+98:4-10 "routes" variable.other.property.canon
+98:10-11 ":" punctuation.separator.key.canon
+98:13-18 "Route" entity.name.type.canon
+98:20-21 "=" keyword.operator.canon
+99:4-8 "path" variable.other.property.canon
+99:8-9 ":" punctuation.separator.key.canon
+99:10-13 "\"/\"" string.quoted.double.canon
+99:15-19 "port" variable.other.property.canon
+99:19-20 ":" punctuation.separator.key.canon
+99:21-23 "80" constant.numeric.integer.canon
+100:4-8 "path" variable.other.property.canon
+100:8-9 ":" punctuation.separator.key.canon
+100:10-16 "\"/api\"" string.quoted.double.canon
+100:18-22 "port" variable.other.property.canon
+100:22-23 ":" punctuation.separator.key.canon
+100:24-28 "8080" constant.numeric.integer.canon
+100:30-33 "tls" variable.other.property.canon
+100:33-34 ":" punctuation.separator.key.canon
+100:35-39 "true" constant.language.canon
+103:0-91 "/// What each kind aims at: its selected branch, and `none` where the kind aims at nothing." comment.line.documentation.canon
+104:0-3 "let" storage.type.canon
+104:4-8 "aims" variable.other.property.canon
+104:8-9 ":" punctuation.separator.key.canon
+104:13-15 "in" keyword.operator.word.canon
+104:16-21 "kinds" variable.other.property.canon
+104:21-22 ":" punctuation.separator.key.canon
+104:23-26 "Aim" entity.name.type.canon
+104:29-30 "?" keyword.operator.canon
+104:32-33 "=" keyword.operator.canon
+104:36-40 "name" variable.other.property.canon
+104:40-41 ":" punctuation.separator.key.canon
+104:42-48 "\"wolf\"" string.quoted.double.canon
+104:50-54 "size" variable.other.property.canon
+104:54-55 ":" punctuation.separator.key.canon
+104:56-58 "10" constant.numeric.integer.canon
+104:60-64 "flag" variable.other.property.canon
+104:64-65 ":" punctuation.separator.key.canon
+104:66-70 "none" constant.language.canon
+106:0-25 "/// A slot for each kind." comment.line.documentation.canon
+107:0-3 "let" storage.type.canon
+107:4-9 "slots" variable.other.property.canon
+107:9-10 ":" punctuation.separator.key.canon
+107:14-16 "in" keyword.operator.word.canon
+107:17-22 "kinds" variable.other.property.canon
+107:22-23 ":" punctuation.separator.key.canon
+107:24-28 "Slot" entity.name.type.canon
+107:33-34 "=" keyword.operator.canon
+108:2-6 "name" variable.other.property.canon
+108:6-7 ":" punctuation.separator.key.canon
+108:10-16 "weight" variable.other.property.canon
+108:16-17 ":" punctuation.separator.key.canon
+108:18-19 "2" constant.numeric.integer.canon
+108:21-24 "aim" variable.other.property.canon
+108:24-25 ":" punctuation.separator.key.canon
+108:26-32 "\"wolf\"" string.quoted.double.canon
+109:2-6 "size" variable.other.property.canon
+109:6-7 ":" punctuation.separator.key.canon
+109:10-16 "weight" variable.other.property.canon
+109:16-17 ":" punctuation.separator.key.canon
+109:18-19 "1" constant.numeric.integer.canon
+109:21-24 "aim" variable.other.property.canon
+109:24-25 ":" punctuation.separator.key.canon
+109:26-28 "10" constant.numeric.integer.canon
+110:2-6 "flag" variable.other.property.canon
+110:6-7 ":" punctuation.separator.key.canon
+110:10-16 "weight" variable.other.property.canon
+110:16-17 ":" punctuation.separator.key.canon
+110:18-19 "0" constant.numeric.integer.canon
+113:0-4 "emit" keyword.other.canon
+113:12-15 "out" variable.other.property.canon
+113:15-16 ":" punctuation.separator.key.canon
+113:17-31 "\"out/shell.sh\"" string.quoted.double.canon
+114:0-4 "emit" keyword.other.canon
+114:11-14 "out" variable.other.property.canon
+114:14-15 ":" punctuation.separator.key.canon
+114:16-29 "\"out/app.env\"" string.quoted.double.canon
+114:31-37 "values" variable.other.property.canon
+114:37-38 ":" punctuation.separator.key.canon
+114:40-55 "REQUEST_TIMEOUT" constant.other.canon
+114:57-71 "BACKOFF_FACTOR" constant.other.canon
+114:73-85 "DISPLAY_NAME" constant.other.canon
+114:87-94 "WORKERS" constant.other.canon
+114:97-103 "prefix" variable.other.property.canon
+114:103-104 ":" punctuation.separator.key.canon
+114:105-111 "\"APP_\"" string.quoted.double.canon
+115:0-4 "emit" keyword.other.canon
+115:12-15 "out" variable.other.property.canon
+115:15-16 ":" punctuation.separator.key.canon
+115:17-28 "\"out/data/\"" string.quoted.double.canon
+115:30-36 "values" variable.other.property.canon
+115:36-37 ":" punctuation.separator.key.canon

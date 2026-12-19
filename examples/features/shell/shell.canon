@@ -1,0 +1,115 @@
+/// `emit bash` and `emit env` (SHELL.md): the values of a package as a file a shell sources and a
+/// file a container runtime reads. A bash file holds scalars, records and collections of scalars;
+/// an env file holds only the scalars whose text every env reader reads alike (rule B), so the
+/// consts with a `$` or a line break stay out of its `values`. The same lets are written as JSON,
+/// which a test compares with the shell file name by name.
+package features.shell
+
+/// A greeting holding both kinds of quote: bash writes it in single quotes, and an env file
+/// refuses it.
+const GREETING = "it's \"quoted\""
+
+/// A text holding a dollar sign, which an env reader may expand.
+const PRICE_TAG = "cost: $5"
+
+/// A text holding a line break, which ends a line of an env file.
+const BANNER = "first line\nsecond line"
+
+/// How long a request may take; a shell file holds its milliseconds.
+const REQUEST_TIMEOUT = 30s
+
+/// How fast the retry delay grows.
+const BACKOFF_FACTOR = 1.5
+
+/// The name a log line starts with.
+const DISPLAY_NAME = "canon demo"
+
+/// How many workers run.
+const WORKERS = 4
+
+/// What a kind's aim is.
+enum Shape { text, count, none_ }
+
+/// A kind of check, a row of `kinds`.
+record Kind {
+  /// Shown to the user.
+  label: String(1..)
+  /// What its aim is.
+  shape: Shape
+}
+
+/// The kinds of check; `stale` went away and stays in the files, retired.
+let kinds: table Kind = {
+  name { label: "Name", shape: text }
+  size { label: "Size", shape: count }
+  flag { label: "Flag", shape: none_ }
+  retired stale { label: "Stale", shape: text }
+}
+
+/// What a check aims at, by its kind's shape: a text, a number, or nothing.
+type Aim(k: Kind) = match k.shape {
+  text => String(1..)
+  count => Int(1..)
+  none_ => Never
+}
+
+/// A check's slot for kind `k`: a weight and an aim that kind chooses.
+record Slot(k: Kind) {
+  /// How much it counts.
+  weight: Int(0..)
+  /// What it aims at; none when the kind aims at nothing.
+  aim: Aim(k)?
+}
+
+/// A service's settings.
+record Service {
+  /// The host it binds.
+  host: String = "127.0.0.1"
+  /// The port it listens on.
+  port: Int(1..=65535) = 8765
+  /// Whether it opens a browser at start.
+  openBrowser: Bool = true
+  /// A directory for icons, when set.
+  iconDir: String?
+  /// The key of its API; read from the environment, never built in.
+  apiKey: input String(1..)? from env "SHELL_EXAMPLE_API_KEY"
+}
+
+/// A route of the service.
+record Route {
+  /// Its path.
+  path: String(1..)
+  /// The port behind it.
+  port: Int(1..=65535)
+  /// Whether it is served over TLS.
+  tls: Bool = false
+}
+
+/// The service, every setting at its default but one.
+let service: Service = { port: 9000 }
+
+/// Limits by name.
+let limits: {String: Int(0..)} = { "daily": 100, "hourly": 10 }
+
+/// The ports to probe.
+let ports: [Int(1..=65535)] = [80, 443, 8080]
+
+/// The routes.
+let routes: [Route] = [
+  { path: "/", port: 80 },
+  { path: "/api", port: 8080, tls: true },
+]
+
+/// What each kind aims at: its selected branch, and `none` where the kind aims at nothing.
+let aims: {k in kinds: Aim(k)?} = { name: "wolf", size: 10, flag: none }
+
+/// A slot for each kind.
+let slots: {k in kinds: Slot(k)} = {
+  name: { weight: 2, aim: "wolf" }
+  size: { weight: 1, aim: 10 }
+  flag: { weight: 0 }
+}
+
+emit bash { out: "out/shell.sh" }
+emit env { out: "out/app.env", values: [REQUEST_TIMEOUT, BACKOFF_FACTOR, DISPLAY_NAME, WORKERS], prefix: "APP_" }
+emit json { out: "out/data/", values: [kinds, service, limits, ports, routes, aims, slots] }

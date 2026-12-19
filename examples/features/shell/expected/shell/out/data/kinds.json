@@ -1,0 +1,9 @@
+{
+  "$schema": "features.shell.Kind@4612241f",
+  "rows": [
+    {"$id": "name", "label": "Name", "shape": "text"},
+    {"$id": "size", "label": "Size", "shape": "count"},
+    {"$id": "flag", "label": "Flag", "shape": "none_"},
+    {"$id": "stale", "$retired": true, "label": "Stale", "shape": "text"}
+  ]
+}

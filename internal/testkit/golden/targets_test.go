@@ -29,6 +29,7 @@ var exampleTargets = map[string][]canon.Target{
 	"features.textemit":    {canon.TargetGo, canon.TargetCpp, canon.TargetTS, canon.TargetJSON, canon.TargetText},
 	"features.gotypes":     {canon.TargetGo, canon.TargetText},
 	"features.definesonly": {canon.TargetCpp, canon.TargetView},
+	"features.shell":       {canon.TargetBash, canon.TargetEnv, canon.TargetJSON},
 	"features.ids":         {canon.TargetGo, canon.TargetCpp, canon.TargetTS, canon.TargetJSON},
 	"features.ids.loaded":  {canon.TargetGo, canon.TargetCpp, canon.TargetTS, canon.TargetJSON, canon.TargetBin},
 	"features.ids.peer":    {canon.TargetGo, canon.TargetCpp, canon.TargetTS},

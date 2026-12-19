@@ -1,0 +1,9 @@
+features/shell/out/app.env shell/out/app.env
+features/shell/out/data/aims.json shell/out/data/aims.json
+features/shell/out/data/kinds.json shell/out/data/kinds.json
+features/shell/out/data/limits.json shell/out/data/limits.json
+features/shell/out/data/ports.json shell/out/data/ports.json
+features/shell/out/data/routes.json shell/out/data/routes.json
+features/shell/out/data/service.json shell/out/data/service.json
+features/shell/out/data/slots.json shell/out/data/slots.json
+features/shell/out/shell.sh shell/out/shell.sh
