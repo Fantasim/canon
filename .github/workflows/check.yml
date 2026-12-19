@@ -27,7 +27,10 @@ jobs:
             tools/audit/toolchain/go.sum
       # make check requires the C++ toolchain (CANON_REQUIRE_CXX): g++ and clang++ are on the
       # runner, but neither nlohmann/json nor libc++ (clang++'s -stdlib=libc++ row) is.
-      - run: sudo apt-get update && sudo apt-get install -y nlohmann-json3-dev libc++-dev libc++abi-dev
+      - run: sudo apt-get update && sudo apt-get install -y nlohmann-json3-dev libc++-dev libc++abi-dev dash busybox
+      # make check also requires the shells (CANON_REQUIRE_SHELL, set by the Makefile): bash 4.2 or
+      # later and dash (dash and busybox installed above; busybox is optional), and node with
+      # util.parseEnv (Node 20.12 or 21.7 and later: the "node" release below satisfies it).
       # make check also requires the TypeScript toolchain (CANON_REQUIRE_TS): Node, and TypeScript
       # 5.0 and current, which tools/tsc installs for tests and CI only (DECISIONS 277).
       - uses: actions/setup-node@v4

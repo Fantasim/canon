@@ -1332,6 +1332,11 @@ GCC 9 and current, Clang 10 and current, MSVC 19.2x; nlohmann/json 3.9 and curre
 at each compiler's default contraction; the Float translations are also compiled at
 `-O2 -march=x86-64-v3` with GCC and Clang (`-ffp-contract=fast` for Clang), scanned for fused
 multiply-adds, and run where the CPU has FMA (CNF-03, CONFORMANCE.md §5).
+The shell and env files are sourced and parsed by real shells (DECISIONS 711; `internal/testkit/shell`): bash 4.2 or
+later, dash, busybox ash (optional) and node with `util.parseEnv` (Node 20.12 or 21.7 and later, §11). `make check`
+sets `CANON_REQUIRE_SHELL=1` beside `CANON_REQUIRE_CXX` and `CANON_REQUIRE_TS`: a missing bash or dash, or a node
+without `util.parseEnv`, fails the shell tests instead of skipping them, and a missing busybox does neither. CI
+installs dash and busybox with apt.
 
 ### 7.9 Missing feature examples (ORG-03)
 

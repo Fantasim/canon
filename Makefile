@@ -28,8 +28,13 @@ GO_FILES     = $(shell find . -name '*.go' -not -path './examples/*/expected/*' 
 # check must not pass green having skipped every C++ compile test for want of a toolchain.
 # CANON_REQUIRE_TS does the same for node and the TypeScript compilers (internal/testkit/tsc):
 # `npm ci --prefix tools/tsc` installs them (tests and CI only, DECISIONS 277).
+# CANON_REQUIRE_SHELL does the same for the shells of the generated shell and env files
+# (internal/testkit/shell, D-SHTESTS): bash 4.2 or later, dash, and node with util.parseEnv
+# (Node 20.12 or 21.7 and later) must be on PATH, else the test fails instead of skipping; busybox
+# is optional and never fails it.
 check: export CANON_REQUIRE_CXX=1
 check: export CANON_REQUIRE_TS=1
+check: export CANON_REQUIRE_SHELL=1
 check: fmt-check vet test stress-short goldens-vet goldens-check diag-check vm-check audit-self audit-check
 
 fmt-check:
