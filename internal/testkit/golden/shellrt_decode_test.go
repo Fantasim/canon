@@ -15,7 +15,7 @@ const (
 	missingFmt     = "WIRE.md §5.4: %s: no value for a field that is not optional"
 	badMemberFmt   = "WIRE.md §5.3: %s: %q is no member's wire value or code"
 	badNumberFmt   = "WIRE.md §5.1: %s: %q is no whole number"
-	unsupportedFmt = "the shell reference does not read %s.%s: a path, a pair list or an inline variant (WIRE.md §5.5.3, §5.14)"
+	unsupportedFmt = "the shell reference does not read %s.%s: an inline variant has no shell form (SH-13)"
 	badBitsFmt     = "WIRE.md §5.3: %s: the bit mask %d holds bits no member has"
 	keyedNoneFmt   = "SH-11: a keyed list entry has no key"
 	tableRowFmt    = "WIRE.md §5.7: %s: a table is neither rows nor an object"
@@ -53,6 +53,8 @@ type rv struct {
 	keyed   bool     // a collection with keys: a map, a keyed list, a table
 	keys    []string // its keys, as SH-09 writes them
 	retired []bool   // a table's entries, retired or not
+
+	unordered bool // a @json(bits) list: the wire does not keep its order (WIRE.md §5.3)
 }
 
 // noneValue is a none.
@@ -66,8 +68,10 @@ type decodeFn func(d *decoder, t types.Type, n *jnode, c wireCtx) *rv
 
 // decoder reads JSON goldens with their types.
 type decoder struct {
-	t  *testing.T
-	by map[types.Kind]decodeFn
+	t    *testing.T
+	by   map[types.Kind]decodeFn
+	sc   *scope                                   // the records and dependent maps being read, innermost first
+	lets func(pkg, name string) (*rv, types.Type) // a let of the project read from its json golden, for a ref a dependent type reads through
 }
 
 // newDecoder is a decoder failing t.
@@ -77,6 +81,7 @@ func newDecoder(t *testing.T) *decoder {
 		types.String: (*decoder).str, types.Duration: (*decoder).duration, types.Enum: (*decoder).enum,
 		types.Ref: (*decoder).ref, types.LitUnion: (*decoder).litUnion, types.Record: (*decoder).record,
 		types.List: (*decoder).list, types.Map: (*decoder).mapOf, types.Table: (*decoder).table,
+		types.TypeApp: (*decoder).typeApp, types.DepMap: (*decoder).depMap,
 	}}
 }
 
@@ -220,14 +225,15 @@ func (d *decoder) record(t types.Type, n *jnode, _ wireCtx) *rv {
 	d.expect(t, n, jObject)
 	rec := recordOf(t)
 	out := &rv{kind: rvRecord, elems: make([]*rv, len(rec.Fields))}
+	defer d.push(&scope{rec: rec, fields: out.elems, params: d.bindParams(t)})()
 	for i, f := range rec.Fields {
 		if f.Input != nil {
 			continue
 		}
-		if len(f.WirePath) > 1 || f.Inline || f.Pairs != nil {
+		if f.Inline {
 			d.t.Fatalf(unsupportedFmt, rec, f.Name)
 		}
-		out.elems[i] = d.field(f, n.get(f.Wire))
+		out.elems[i] = d.fieldAt(f, d.jsonOf(f, n))
 	}
 	return out
 }
@@ -248,9 +254,31 @@ func (d *decoder) isNone(f *types.Field, n *jnode) bool {
 	return sameJSON(n, marker)
 }
 
-// field reads one field's JSON under its own annotations: @json(unit:), @json(int), @json(bits) and @json(none:).
-func (d *decoder) field(f *types.Field, n *jnode) *rv {
+// jsonOf is the JSON of field f in object obj: at its @json(path:), or under its @json(pairs:) slots (WIRE.md §5.5.3, §5.14).
+func (d *decoder) jsonOf(f *types.Field, obj *jnode) *jnode {
 	d.t.Helper()
+	if f.Pairs != nil {
+		return obj
+	}
+	n, path := obj, f.WirePath
+	if len(path) == 0 {
+		path = []string{f.Wire}
+	}
+	for _, seg := range path {
+		if n == nil || n.kind != jObject {
+			return nil
+		}
+		n = n.get(seg)
+	}
+	return n
+}
+
+// fieldAt reads one field's JSON n under its own annotations: @json(unit:), @json(int), @json(bits), @json(none:) and @json(pairs:).
+func (d *decoder) fieldAt(f *types.Field, n *jnode) *rv {
+	d.t.Helper()
+	if f.Pairs != nil {
+		return d.pairs(f, n)
+	}
 	if d.isNone(f, n) {
 		if _, ok := f.Type.Base().(*types.OptionalType); !ok {
 			d.t.Fatalf(missingFmt, f.Name)
@@ -277,7 +305,7 @@ func (d *decoder) bits(f *types.Field, n *jnode) *rv {
 	}
 	members := slices.Clone(t.(*types.ListType).Elem.Base().(*types.EnumType).Members)
 	slices.SortFunc(members, func(a, b *types.Member) int { return int(a.Code - b.Code) })
-	out := &rv{kind: rvColl}
+	out := &rv{kind: rvColl, unordered: true}
 	for _, m := range members {
 		if m.HasCode && mask&m.Code != 0 {
 			mask &^= m.Code

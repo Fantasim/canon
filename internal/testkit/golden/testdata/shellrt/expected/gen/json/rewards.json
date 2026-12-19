@@ -1,0 +1,8 @@
+{
+  "$schema": "demo.Reward@fb3da2d8",
+  "rows": [
+    {"kind": "count", "dwParam": 5},
+    {"kind": "none_", "dwParam": "="},
+    {"kind": "place", "dwParam": "town"}
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "$schema": "demo.tierByMode@f402414f",
+  "value": {
+    "fast": {
+      "label": "F",
+      "wait": 1,
+      "mode": null,
+      "grace": -1
+    }
+  }
+}

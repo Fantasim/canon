@@ -63,6 +63,7 @@ type shellVars struct {
 	t     *testing.T
 	vars  map[string]shell.Var
 	order []string
+	sets  map[string]bool // the arrays whose order the wire does not keep: @json(bits) lists (WIRE.md §5.3)
 }
 
 // put defines name.
@@ -86,10 +87,10 @@ func (s *shellVars) form(name string, t types.Type, v *rv) {
 	s.t.Helper()
 	t = t.Base()
 	if o, ok := t.(*types.OptionalType); ok {
-		if v.kind == rvNone {
-			return
-		}
 		t = o.Elem.Base()
+	}
+	if v.kind == rvNone {
+		return
 	}
 	switch tt := t.(type) {
 	case *types.RecordType, *types.AppliedRecord:
@@ -97,6 +98,9 @@ func (s *shellVars) form(name string, t types.Type, v *rv) {
 	case *types.ListType:
 		s.list(name, tt, v)
 	case *types.MapType:
+		s.keys(name, v.keys)
+		s.arrays(name, shell.KindAssoc, tt.Value, v.keys, v.elems)
+	case *types.DepMapType:
 		s.keys(name, v.keys)
 		s.arrays(name, shell.KindAssoc, tt.Value, v.keys, v.elems)
 	case *types.TableType:
@@ -109,12 +113,20 @@ func (s *shellVars) form(name string, t types.Type, v *rv) {
 	}
 }
 
+// shellWire is the wire name SH-14 derives a field's name from: the field's own, but a @json(path:) or @json(pairs:) field has no positional name, so its Canon name stands (ruled 2026-12-19; types.Field.Wire holds the last path segment).
+func shellWire(f *types.Field) string {
+	if len(f.WirePath) > 1 || f.Pairs != nil {
+		return f.Name
+	}
+	return f.Wire
+}
+
 // record defines each written field at name_<U(wire)> (SH-14).
 func (s *shellVars) record(name string, rec *types.RecordType, v *rv) {
 	s.t.Helper()
 	for i, f := range rec.Fields {
 		if f.Input == nil {
-			s.form(name+nameSep+upperSnake(f.Wire), f.Type, v.elems[i])
+			s.form(name+nameSep+upperSnake(shellWire(f)), f.Type, v.elems[i])
 		}
 	}
 }
@@ -138,6 +150,7 @@ func (s *shellVars) list(name string, lt *types.ListType, v *rv) {
 	}
 	s.put(name+suffixLen, scalarVar(strconv.Itoa(len(v.elems))))
 	s.arrays(name, shell.KindIndexed, lt.Elem, indexes(len(v.elems)), v.elems)
+	s.sets[name] = v.unordered
 }
 
 // keys defines name_KEYS: an indexed array of the keys, dense, in order (SH-11).
@@ -182,7 +195,7 @@ func (s *shellVars) leaves(t types.Type, v *rv, path string) []leaf {
 		v = nil
 	}
 	switch tt := t.(type) {
-	case *types.ListType, *types.MapType, *types.TableType:
+	case *types.ListType, *types.MapType, *types.DepMapType, *types.TableType:
 		s.t.Fatalf(noFormFmt, tt)
 	case *types.RecordType, *types.AppliedRecord:
 		return s.recordLeaves(recordOf(tt), v, path)
@@ -210,7 +223,7 @@ func (s *shellVars) recordLeaves(rec *types.RecordType, v *rv, path string) []le
 		if v != nil {
 			fv = v.elems[i]
 		}
-		out = append(out, s.leaves(f.Type, fv, path+nameSep+upperSnake(f.Wire))...)
+		out = append(out, s.leaves(f.Type, fv, path+nameSep+upperSnake(shellWire(f)))...)
 	}
 	return out
 }
@@ -243,7 +256,7 @@ type refDecl struct {
 // referenceVars are the variables a bash file of decls under prefix defines, in file order (SH-04, SH-07, SH-14).
 func referenceVars(t *testing.T, decls []refDecl, prefix string) *shellVars {
 	t.Helper()
-	s := &shellVars{t: t, vars: map[string]shell.Var{}}
+	s := &shellVars{t: t, vars: map[string]shell.Var{}, sets: map[string]bool{}}
 	for _, d := range decls {
 		s.form(prefix+upperSnake(d.name), d.typ, d.val)
 	}

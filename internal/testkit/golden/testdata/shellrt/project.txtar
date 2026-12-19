@@ -172,7 +172,138 @@ record Inner {
 }
 
 /// A config.
-let cfg: Cfg = { tags: ["t1", "t 2"], limits: { "m": 3 }, inner: none, perms: [read, write] }
+let cfg: Cfg = { tags: ["t1", "t 2"], limits: { "m": 3 }, inner: none, perms: [write, read] }
+
+/// The shape of an event's parameter.
+enum Shape { count, place, none_ }
+
+/// An event type.
+record EventType {
+  /// The shape.
+  shape: Shape
+  /// The label.
+  label: String
+}
+
+/// The event types.
+let eventTypes: table EventType = {
+  hit { shape: count, label: "Hit" }
+  visit { shape: place, label: "Visit" }
+  idle { shape: none_, label: "Idle" }
+}
+
+/// A detail by shape: none_ takes none.
+type Detail(s: Shape) = match s {
+  count => Int(0..)
+  place => String
+  none_ => Never
+}
+
+/// A detail by event type.
+type EventDetail(e: ref eventTypes) = match e.shape {
+  count => Int(0..)
+  place => String
+  none_ => Never
+}
+
+/// A reward: a dependent field with a Never branch and a string none marker.
+record Reward {
+  /// The shape.
+  kind: Shape
+  /// The parameter.
+  param: Detail(kind)? @json("dwParam", none: "=")
+}
+
+/// Rewards.
+let rewards: [Reward] = [
+  { kind: count, param: 5 },
+  { kind: none_, param: none },
+  { kind: place, param: "town" },
+]
+
+/// Details by event type, a Never branch for one.
+let details: {e in eventTypes: EventDetail(e)} = { hit: 3, visit: "town" }
+
+/// A slot of an event type.
+record Slot(e: ref eventTypes) {
+  /// The label.
+  label: String
+  /// The detail.
+  arg: EventDetail(e)?
+}
+
+/// Slots by event type, a record applied to the binder.
+let slots: {e in eventTypes: Slot(e)} = {
+  hit: { label: "a", arg: 2 }
+  visit: { label: "b", arg: "x" }
+  idle: { label: "c" }
+}
+
+/// A seat count by seat, the key a ref into a keyed list by a coded enum.
+let bySeat: {ref seats: Int} = { master: 1, captain: 2 }
+
+/// Tiers by mode: a record per key.
+let tierByMode: {Mode: Tier} = {
+  fast: { label: "F", wait: 1h, mode: none, grace: none }
+}
+
+/// A record with a literal union, a nested table, numbers and a snake-case wire.
+record Misc @json(case: snake) {
+  /// A mode or both.
+  side: Mode | "both" = "both"
+  /// Another side.
+  other: Mode | "both" = fast
+  /// A table inside a record, written as an object.
+  inner: table Tier
+  /// A negative.
+  maxHp: Int
+  /// A large float.
+  bigNum: Float
+  /// A negative zero.
+  negZero: Float
+}
+
+/// The misc.
+let misc: Misc = {
+  side: "both"
+  other: slow
+  inner: {
+    a { label: "A", wait: 1h, mode: fast, grace: none }
+    retired b { label: "B", wait: 0ms, mode: none, grace: none }
+  }
+  maxHp: -5
+  bigNum: 1e21
+  negZero: -0.0
+}
+
+/// No tiers.
+let noTiers: table Tier = {}
+
+/// No limits.
+let noLimits: {String: Int} = {}
+
+/// A legacy record: fields under a path, and parallel keys.
+record Stat {
+  /// The attribute.
+  attribute: String
+  /// The value.
+  value: Int
+}
+
+/// A skill.
+record Skill {
+  /// Its id.
+  id: String
+  /// A path field.
+  reqMp: Int = 0 @json(path: "legacy.reqMp")
+  /// Another.
+  reqFp: Int = 0 @json(path: "legacy.reqFp")
+  /// Pairs.
+  stats: [Stat](..=3) = [] @json(pairs: ["dwDestParam{i}", "nAdjParamVal{i}"])
+}
+
+/// The skill.
+let skill: Skill = { id: "S1", reqMp: 12, stats: [{ attribute: "STR", value: 5 }, { attribute: "DEX", value: -2 }] }
 
 /// A constant: the JSON files hold none.
 const LIMIT = 5

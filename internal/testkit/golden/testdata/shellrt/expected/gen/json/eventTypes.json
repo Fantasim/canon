@@ -1,0 +1,8 @@
+{
+  "$schema": "demo.EventType@a3a1d4d5",
+  "rows": [
+    {"$id": "hit", "shape": "count", "label": "Hit"},
+    {"$id": "visit", "shape": "place", "label": "Visit"},
+    {"$id": "idle", "shape": "none_", "label": "Idle"}
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "$schema": "demo.slots@0f70bd05",
+  "value": {
+    "hit": {
+      "label": "a",
+      "arg": 2
+    },
+    "visit": {
+      "label": "b",
+      "arg": "x"
+    },
+    "idle": {
+      "label": "c",
+      "arg": null
+    }
+  }
+}

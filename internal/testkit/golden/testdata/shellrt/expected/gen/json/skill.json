@@ -1,0 +1,14 @@
+{
+  "$schema": "demo.Skill@2e77d865",
+  "value": {
+    "id": "S1",
+    "legacy": {
+      "reqMp": 12,
+      "reqFp": 0
+    },
+    "dwDestParam0": "STR",
+    "nAdjParamVal0": 5,
+    "dwDestParam1": "DEX",
+    "nAdjParamVal1": -2
+  }
+}
