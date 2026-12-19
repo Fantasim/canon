@@ -717,7 +717,7 @@ var Registry = []Def{
 	{
 		Code: "E1019", Severity: Error, Package: "project",
 		Variants: []Variant{
-			{Name: "target", Args: []Arg{{Name: "name", Type: ArgTypeName}}, Template: "out_templates: \"{name}\" is not an emit target: expected go, cpp, ts, json, bin, view or text"},
+			{Name: "target", Args: []Arg{{Name: "name", Type: ArgTypeName}}, Template: "out_templates: \"{name}\" is not an emit target: expected go, cpp, ts, json, bin, bash, env, view or text"},
 			{Name: "targetQuoted", Args: []Arg{{Name: "name", Type: ArgTypeName}}, Template: "out_templates: the target \"{name}\" is written as a string: write it as a word, {name}"},
 			{Name: "placeholder", Args: []Arg{{Name: "text", Type: ArgTypeExpr}, {Name: "target", Type: ArgTypeName}, {Name: "root", Type: ArgTypeName}}, Template: "out_templates: {text} in the {target} template of root {root} is not a placeholder: a template may use only {{dir}} and {{dotted}}"},
 			{Name: "rooted", Args: []Arg{{Name: "target", Type: ArgTypeName}, {Name: "root", Type: ArgTypeName}}, Template: "out_templates: the {target} template of root {root} starts with @: write it relative to the root, without @{root}/"},
@@ -3484,7 +3484,7 @@ type codeE1019 struct{}
 // Def is the registry entry of E1019.
 func (codeE1019) Def() *Def { return &Registry[17] }
 
-// AtTarget reports: out_templates: "{name}" is not an emit target: expected go, cpp, ts, json, bin, view or text
+// AtTarget reports: out_templates: "{name}" is not an emit target: expected go, cpp, ts, json, bin, bash, env, view or text
 func (codeE1019) AtTarget(span source.Span, name string) *Builder {
 	return newBuilder(&Registry[17], 0, span, name)
 }

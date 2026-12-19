@@ -135,12 +135,24 @@ const (
 
 var placeholders = map[string]partKind{"{dir}": partDir, "{dotted}": partDotted}
 
-// emitTargets are the targets an out_templates entry may name, each with the ending its template needs.
-var emitTargets = map[string]string{"go": "", "cpp": "", tsTarget: dot + tsTarget, "json": "", "bin": "", "view": "", "text": ""}
+// emitTargets are the targets an out_templates entry may name (SHELL.md SH-02 for bash and env).
+var emitTargets = map[string]bool{"go": true, "cpp": true, tsTarget: true, bashTarget: true, envTarget: true, "json": true, "bin": true, "view": true, "text": true}
 
-var tsTarget = "ts"
-
+// The targets whose template must end as their files do.
 const (
+	tsTarget   = "ts"
+	bashTarget = "bash"
+	envTarget  = "env"
+)
+
+// The endings of those targets' files; a placeholder is marked, in the text an ending is judged on, by a
+// character no ending holds (SHELL.md SH-02).
+const (
+	shEnding           = dot + "sh"
+	envEnding          = dot + envTarget
+	envWordMark        = envEnding + dot
+	placeholderMark    = "{"
+	envWordPunct       = "_-"
 	placeholderStandIn = "x"
 	portablePunct      = "._-/"
 )

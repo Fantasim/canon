@@ -192,17 +192,19 @@ func (r templateReader) placeholder(in *syntax.Interp) (partKind, bool) {
 }
 
 // refusal is the first finding that the text of a template, its placeholders replaced by a name,
-// deserves: rooted, then path, then chars, then ts.
+// deserves: rooted, then path, then chars, then the ending of its target (ts, sh or env).
 func (r templateReader) refusal(v syntax.ProjectValue, parts []templatePart) *diag.Builder {
-	var b strings.Builder
+	var b, m strings.Builder
 	for _, p := range parts {
 		if p.kind == partText {
 			b.WriteString(p.text)
+			m.WriteString(p.text)
 		} else {
 			b.WriteString(placeholderStandIn)
+			m.WriteString(placeholderMark)
 		}
 	}
-	text, span := b.String(), r.span(v)
+	text, marked, span := b.String(), m.String(), r.span(v)
 	bad := strings.IndexFunc(text, notPortable)
 	switch {
 	case strings.HasPrefix(text, rootMark):
@@ -212,10 +214,60 @@ func (r templateReader) refusal(v syntax.ProjectValue, parts []templatePart) *di
 	case bad >= 0:
 		c, _ := utf8.DecodeRuneInString(text[bad:])
 		return diag.E1019.AtChars(span, r.target, r.root, c)
-	case !strings.HasSuffix(text, emitTargets[r.target]):
-		return diag.E1019.AtTs(span, r.root)
+	}
+	if rule, ok := endings[r.target]; ok && !rule.ok(lastSegment(marked)) {
+		return rule.fail(span, r.root)
 	}
 	return nil
+}
+
+// endingRule is the ending a target's template needs: ok judges the template's last segment, its
+// placeholders marked, and fail is the finding when it does not hold.
+type endingRule struct {
+	ok   func(seg string) bool
+	fail func(span source.Span, root string) *diag.Builder
+}
+
+// endings are the targets whose template is judged on its last segment (CODEGEN.md §2.1, SHELL.md SH-02).
+var endings = map[string]endingRule{
+	tsTarget:   {ok: func(seg string) bool { return strings.HasSuffix(seg, dot+tsTarget) }, fail: diag.E1019.AtTs},
+	bashTarget: {ok: shEndingOK, fail: diag.E1019.AtSh},
+	envTarget:  {ok: envEndingOK, fail: diag.E1019.AtEnv},
+}
+
+// lastSegment is the text after the last /.
+func lastSegment(text string) string {
+	return text[strings.LastIndex(text, sep)+len(sep):]
+}
+
+// shEndingOK is a name ending in .sh after at least one character, not hidden (SHELL.md SH-02).
+func shEndingOK(seg string) bool {
+	return endsAfterName(seg, shEnding)
+}
+
+// envEndingOK is .env, .env. and one or more word characters, or a name ending in .env after at least
+// one character, not hidden (SHELL.md SH-02).
+func envEndingOK(seg string) bool {
+	if seg == envEnding {
+		return true
+	}
+	word, found := strings.CutPrefix(seg, envWordMark)
+	if found && word != "" && !strings.ContainsFunc(word, notEnvWord) {
+		return true
+	}
+	return endsAfterName(seg, envEnding)
+}
+
+// endsAfterName is seg ending in ending after a name that does not start with a dot.
+func endsAfterName(seg, ending string) bool {
+	name, found := strings.CutSuffix(seg, ending)
+	return found && name != "" && !strings.HasPrefix(name, dot)
+}
+
+// notEnvWord is a character outside A-Z a-z 0-9 _ and -.
+func notEnvWord(r rune) bool {
+	alnum := r <= unicode.MaxASCII && (unicode.IsLetter(r) || unicode.IsDigit(r))
+	return !alnum && !strings.ContainsRune(envWordPunct, r)
 }
 
 // isBadSegment is an empty, `.` or `..` path segment.
@@ -230,8 +282,7 @@ func notPortable(r rune) bool {
 }
 
 func hasTarget(name string) bool {
-	_, ok := emitTargets[name]
-	return ok
+	return emitTargets[name]
 }
 
 // isRefused reports a value the parser already refused; unlike isBad, an interpolated string is

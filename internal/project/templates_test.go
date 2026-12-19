@@ -92,3 +92,54 @@ func TestTemplateBinTarget(t *testing.T) {
 		t.Errorf("Templates = %v, want %v", got, want)
 	}
 }
+
+// templateOK is whether one out_templates entry loads clean.
+func templateOK(target, tpl string) bool {
+	text := "project acme {\n  canon: \"0.2\"\n  roots { web: \"../web\" }\n  out_templates { " + target + ": { web: \"" + tpl + "\" } }\n}\n"
+	set := &source.FileSet{}
+	src, err := set.Add(project.FileName, "/p/project.canon", []byte(text))
+	if err != nil {
+		return false
+	}
+	bag := diag.NewBag(set, "")
+	_, err = project.Load(src, bag)
+	return err == nil && bag.ErrorCount() == 0
+}
+
+// SHELL.md SH-02: a bash or env template is judged on its last segment's fixed text, a placeholder
+// standing for one or more characters and never supplying an ending.
+func TestTemplateShellEndings(t *testing.T) {
+	cases := []struct {
+		target, tpl string
+		ok          bool
+	}{
+		{"bash", "config.sh", true},
+		{"bash", "{dotted}.sh", true},
+		{"bash", "gen/{dir}.sh", true},
+		{"bash", "{dir}", false},
+		{"bash", "{dotted}", false},
+		{"bash", ".sh", false},
+		{"bash", "x.SH", false},
+		{"bash", "{dir}/.sh", false},
+		{"env", ".env", true},
+		{"env", ".env.production", true},
+		{"env", ".env.prod-1_a", true},
+		{"env", "gen/.env.prod", true},
+		{"env", ".env.", false},
+		{"env", ".env.x/y", false},
+		{"env", ".env.{dir}", false},
+		{"env", "{dotted}.env", true},
+		{"env", "app.env", true},
+		{"env", "app.ENV", false},
+		{"env", "{dir}", false},
+		{"env", "{dotted}", false},
+		{"ts", "web/{dotted}.ts", true},
+		{"ts", "{dir}", false},
+		{"go", "{dir}", true},
+	}
+	for _, c := range cases {
+		if got := templateOK(c.target, c.tpl); got != c.ok {
+			t.Errorf("%s template %q: ok %v, want %v", c.target, c.tpl, got, c.ok)
+		}
+	}
+}

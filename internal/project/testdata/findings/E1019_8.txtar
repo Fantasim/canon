@@ -1,0 +1,28 @@
+DECISIONS 705: a bash template whose last segment does not end in .sh written as fixed text after at least one character: a placeholder alone, a bare ending, a wrong case.
+-- project.canon --
+project acme {
+  canon: "0.2"
+  roots {
+    admin: "../admin"
+    web: "../web"
+    ops: "../ops"
+  }
+  out_templates {
+    bash: {
+      admin: "gen/{dir}"
+      web: "{dotted}"
+      ops: ".sh"
+    }
+  }
+}
+-- findings.txt --
+error[E1019]  project.canon:10:14
+  out_templates: the bash template of root admin must end in .sh
+
+error[E1019]  project.canon:11:12
+  out_templates: the bash template of root web must end in .sh
+
+error[E1019]  project.canon:12:12
+  out_templates: the bash template of root ops must end in .sh
+
+3 errors, 0 warnings in 1 package (…)

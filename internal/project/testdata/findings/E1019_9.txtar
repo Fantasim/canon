@@ -1,0 +1,28 @@
+DECISIONS 706: an env template that names no .env file: a placeholder alone, a case, an empty word.
+-- project.canon --
+project acme {
+  canon: "0.2"
+  roots {
+    admin: "../admin"
+    web: "../web"
+    ops: "../ops"
+  }
+  out_templates {
+    env: {
+      admin: "{dir}"
+      web: "app.ENV"
+      ops: ".env."
+    }
+  }
+}
+-- findings.txt --
+error[E1019]  project.canon:10:14
+  out_templates: the env template of root admin must name a .env file: .env, .env.<word> or a name ending in .env
+
+error[E1019]  project.canon:11:12
+  out_templates: the env template of root web must name a .env file: .env, .env.<word> or a name ending in .env
+
+error[E1019]  project.canon:12:12
+  out_templates: the env template of root ops must name a .env file: .env, .env.<word> or a name ending in .env
+
+3 errors, 0 warnings in 1 package (…)
