@@ -7,26 +7,34 @@ import (
 	canon "github.com/fantasim/canonlang/api"
 )
 
+const shellTestPackage = "/// a.\npackage a\n\n/// Port.\nconst PORT = 8080\n\n/// Host.\nlet host: String = \"x\"\n\n" +
+	"emit bash { out: \"@out/a/a.sh\" }\nemit env { out: \"@out/a/a.env\" }\n"
+
 // API.md B1b, DECISIONS 201's v0.5.1 note: TargetBash and TargetEnv are targets; a build selecting
-// one of them with a valid emit of that kind returns no error and no panic.
+// them over a valid emit bash and emit env passes the check, with no error and no panic. BUILD-SH
+// turns the last check into one output whose Target is TargetBash or TargetEnv (as TestBuildTargetBin does).
 func TestBuildTargetShell(t *testing.T) {
+	if canon.TargetBash != "bash" || canon.TargetEnv != "env" {
+		t.Fatalf("TargetBash = %q, TargetEnv = %q, want bash and env", canon.TargetBash, canon.TargetEnv)
+	}
 	for _, tc := range []struct {
-		target canon.Target
-		name   string
-		emit   string
+		name    string
+		targets []canon.Target
 	}{
-		{canon.TargetBash, "bash", "emit bash { out: \"@out/a/\" }\n"},
-		{canon.TargetEnv, "env", "emit env { out: \"@out/a/\" }\n"},
+		{"bash", []canon.Target{canon.TargetBash}},
+		{"env", []canon.Target{canon.TargetEnv}},
+		{"all", nil},
+		{"both", []canon.Target{canon.TargetBash, canon.TargetEnv}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			if string(tc.target) != tc.name {
-				t.Errorf("Target = %q, want %q", tc.target, tc.name)
-			}
-			pkg := append(tierPackage("a"), []byte(tc.emit)...)
-			fsys := newMemFS(map[string][]byte{"/law/project.canon": []byte(buildTestProject), "/law/a/a.canon": pkg})
+			fsys := newMemFS(map[string][]byte{"/law/project.canon": []byte(buildTestProject), "/law/a/a.canon": []byte(shellTestPackage)})
 			p := openTierProject(t, fsys)
-			if _, err := p.Build(context.Background(), canon.BuildOptions{Targets: []canon.Target{tc.target}}); err != nil {
-				t.Fatalf("Build(%s): %v", tc.name, err)
+			res, err := p.Build(context.Background(), canon.BuildOptions{Targets: tc.targets})
+			if err != nil {
+				t.Fatalf("Build(%v): %v", tc.targets, err)
+			}
+			if res.Check.HasErrors() || len(res.Outputs) != 0 {
+				t.Errorf("Build(%v): findings %v, outputs %v, want a clean check and no output yet", tc.targets, res.Check.Findings, res.Outputs)
 			}
 		})
 	}
