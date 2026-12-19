@@ -69,6 +69,14 @@ unset AIMS
 declare -gA AIMS=()
 AIMS['name']='wolf'
 AIMS['size']=10
+unset AIMS_BARE_KEYS
+declare -ga AIMS_BARE_KEYS=()
+AIMS_BARE_KEYS[0]='name'
+AIMS_BARE_KEYS[1]='size'
+unset AIMS_BARE
+declare -gA AIMS_BARE=()
+AIMS_BARE['name']='wolf'
+AIMS_BARE['size']=10
 unset SLOTS_KEYS
 declare -ga SLOTS_KEYS=()
 SLOTS_KEYS[0]='name'

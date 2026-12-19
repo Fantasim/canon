@@ -1,7 +1,7 @@
 /// `emit bash` and `emit env` (SHELL.md): the values of a package as a file a shell sources and a
 /// file a container runtime reads. A bash file holds scalars, records and collections of scalars;
 /// an env file holds only the scalars whose text every env reader reads alike (rule B), so the
-/// consts with a `$` or a line break stay out of its `values`. The same lets are written as JSON,
+/// consts with a quote, a `$` or a line break stay out of its `values`. The same lets are written as JSON,
 /// which a test compares with the shell file name by name.
 package features.shell
 
@@ -103,6 +103,9 @@ let routes: [Route] = [
 /// What each kind aims at: its selected branch, and `none` where the kind aims at nothing.
 let aims: {k in kinds: Aim(k)?} = { name: "wolf", size: 10, flag: none }
 
+/// The same, written bare: the kind that aims at nothing is left out, which is its absent key.
+let aimsBare: {k in kinds: Aim(k)} = { name: "wolf", size: 10 }
+
 /// A slot for each kind.
 let slots: {k in kinds: Slot(k)} = {
   name: { weight: 2, aim: "wolf" }
@@ -111,5 +114,5 @@ let slots: {k in kinds: Slot(k)} = {
 }
 
 emit bash { out: "out/shell.sh" }
-emit env { out: "out/app.env", values: [REQUEST_TIMEOUT, BACKOFF_FACTOR, DISPLAY_NAME, WORKERS], prefix: "APP_" }
-emit json { out: "out/data/", values: [kinds, service, limits, ports, routes, aims, slots] }
+emit env { out: "out/app.env", values: [REQUEST_TIMEOUT, BACKOFF_FACTOR, DISPLAY_NAME, WORKERS, service], prefix: "APP_" }
+emit json { out: "out/data/", values: [kinds, service, limits, ports, routes, aims, aimsBare, slots] }

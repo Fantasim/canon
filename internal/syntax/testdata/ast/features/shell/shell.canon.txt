@@ -1,5 +1,5 @@
-File: File FileKind=source @1:1-116:1
-  Doc: DocComment "`emit bash` and `emit env` (SHELL.md): the values of a package as a file a shell sources and a\nfile a container runtime reads. A bash file holds scalars, records and collections of scalars;\nan env file holds only the scalars whose text every env reader reads alike (rule B), so the\nconsts with a `$` or a line break stay out of its `values`. The same lets are written as JSON,\nwhich a test compares with the shell file name by name." @1:1-5:60
+File: File FileKind=source @1:1-119:1
+  Doc: DocComment "`emit bash` and `emit env` (SHELL.md): the values of a package as a file a shell sources and a\nfile a container runtime reads. A bash file holds scalars, records and collections of scalars;\nan env file holds only the scalars whose text every env reader reads alike (rule B), so the\nconsts with a quote, a `$` or a line break stay out of its `values`. The same lets are written as JSON,\nwhich a test compares with the shell file name by name." @1:1-5:60
   Package: QualifiedName features.shell @6:9-6:23
   Decls[0]: ConstDecl @10:1-10:35
     Doc: DocComment "A greeting holding both kinds of quote: bash writes it in single quotes, and an env file\nrefuses it." @8:1-9:16
@@ -324,83 +324,103 @@ File: File FileKind=source @1:1-116:1
       Items[2]: FieldItem @104:61-104:71
         Name: Ident flag @104:61-104:65
         Value: NoneLit @104:67-104:71
-  Decls[19]: LetDecl @107:1-111:2
-    Doc: DocComment "A slot for each kind." @106:1-106:26
-    Name: Ident slots @107:5-107:10
-    Type: DepMapType @107:12-107:33
-      Var: Ident k @107:13-107:14
-      Domain: IdentExpr kinds @107:18-107:23
-      Value: NamedType @107:25-107:32
-        Name: QualifiedName Slot @107:25-107:29
-        Args: TypeArgs @107:29-107:32
-          Args[0]: IdentExpr k @107:30-107:31
-    Value: BraceLit @107:36-111:2
-      Items[0]: FieldItem @108:3-108:35
-        Name: Ident name @108:3-108:7
-        Value: BraceLit @108:9-108:35
-          Items[0]: FieldItem @108:11-108:20
-            Name: Ident weight @108:11-108:17
-            Value: IntLit Value=2 @108:19-108:20
-          Items[1]: FieldItem @108:22-108:33
-            Name: Ident aim @108:22-108:25
-            Value: StringLit @108:27-108:33
+  Decls[19]: LetDecl @107:1-107:64
+    Doc: DocComment "The same, written bare: the kind that aims at nothing is left out, which is its absent key." @106:1-106:96
+    Name: Ident aimsBare @107:5-107:13
+    Type: DepMapType @107:15-107:35
+      Var: Ident k @107:16-107:17
+      Domain: IdentExpr kinds @107:21-107:26
+      Value: NamedType @107:28-107:34
+        Name: QualifiedName Aim @107:28-107:31
+        Args: TypeArgs @107:31-107:34
+          Args[0]: IdentExpr k @107:32-107:33
+    Value: BraceLit @107:38-107:64
+      Items[0]: FieldItem @107:40-107:52
+        Name: Ident name @107:40-107:44
+        Value: StringLit @107:46-107:52
+          Parts[0]: text "wolf"
+      Items[1]: FieldItem @107:54-107:62
+        Name: Ident size @107:54-107:58
+        Value: IntLit Value=10 @107:60-107:62
+  Decls[20]: LetDecl @110:1-114:2
+    Doc: DocComment "A slot for each kind." @109:1-109:26
+    Name: Ident slots @110:5-110:10
+    Type: DepMapType @110:12-110:33
+      Var: Ident k @110:13-110:14
+      Domain: IdentExpr kinds @110:18-110:23
+      Value: NamedType @110:25-110:32
+        Name: QualifiedName Slot @110:25-110:29
+        Args: TypeArgs @110:29-110:32
+          Args[0]: IdentExpr k @110:30-110:31
+    Value: BraceLit @110:36-114:2
+      Items[0]: FieldItem @111:3-111:35
+        Name: Ident name @111:3-111:7
+        Value: BraceLit @111:9-111:35
+          Items[0]: FieldItem @111:11-111:20
+            Name: Ident weight @111:11-111:17
+            Value: IntLit Value=2 @111:19-111:20
+          Items[1]: FieldItem @111:22-111:33
+            Name: Ident aim @111:22-111:25
+            Value: StringLit @111:27-111:33
               Parts[0]: text "wolf"
-      Items[1]: FieldItem @109:3-109:31
-        Name: Ident size @109:3-109:7
-        Value: BraceLit @109:9-109:31
-          Items[0]: FieldItem @109:11-109:20
-            Name: Ident weight @109:11-109:17
-            Value: IntLit Value=1 @109:19-109:20
-          Items[1]: FieldItem @109:22-109:29
-            Name: Ident aim @109:22-109:25
-            Value: IntLit Value=10 @109:27-109:29
-      Items[2]: FieldItem @110:3-110:22
-        Name: Ident flag @110:3-110:7
-        Value: BraceLit @110:9-110:22
-          Items[0]: FieldItem @110:11-110:20
-            Name: Ident weight @110:11-110:17
-            Value: IntLit Value=0 @110:19-110:20
-  Decls[20]: EmitDecl @113:1-113:34
-    Target: Ident bash @113:6-113:10
-    Options: BraceLit @113:11-113:34
-      Items[0]: FieldItem @113:13-113:32
-        Name: Ident out @113:13-113:16
-        Value: StringLit @113:18-113:32
+      Items[1]: FieldItem @112:3-112:31
+        Name: Ident size @112:3-112:7
+        Value: BraceLit @112:9-112:31
+          Items[0]: FieldItem @112:11-112:20
+            Name: Ident weight @112:11-112:17
+            Value: IntLit Value=1 @112:19-112:20
+          Items[1]: FieldItem @112:22-112:29
+            Name: Ident aim @112:22-112:25
+            Value: IntLit Value=10 @112:27-112:29
+      Items[2]: FieldItem @113:3-113:22
+        Name: Ident flag @113:3-113:7
+        Value: BraceLit @113:9-113:22
+          Items[0]: FieldItem @113:11-113:20
+            Name: Ident weight @113:11-113:17
+            Value: IntLit Value=0 @113:19-113:20
+  Decls[21]: EmitDecl @116:1-116:34
+    Target: Ident bash @116:6-116:10
+    Options: BraceLit @116:11-116:34
+      Items[0]: FieldItem @116:13-116:32
+        Name: Ident out @116:13-116:16
+        Value: StringLit @116:18-116:32
           Parts[0]: text "out/shell.sh"
-  Decls[21]: EmitDecl @114:1-114:114
-    Target: Ident env @114:6-114:9
-    Options: BraceLit @114:10-114:114
-      Items[0]: FieldItem @114:12-114:30
-        Name: Ident out @114:12-114:15
-        Value: StringLit @114:17-114:30
+  Decls[22]: EmitDecl @117:1-117:123
+    Target: Ident env @117:6-117:9
+    Options: BraceLit @117:10-117:123
+      Items[0]: FieldItem @117:12-117:30
+        Name: Ident out @117:12-117:15
+        Value: StringLit @117:17-117:30
           Parts[0]: text "out/app.env"
-      Items[1]: FieldItem @114:32-114:96
-        Name: Ident values @114:32-114:38
-        Value: ListLit @114:40-114:96
-          Elems[0]: IdentExpr REQUEST_TIMEOUT @114:41-114:56
-          Elems[1]: IdentExpr BACKOFF_FACTOR @114:58-114:72
-          Elems[2]: IdentExpr DISPLAY_NAME @114:74-114:86
-          Elems[3]: IdentExpr WORKERS @114:88-114:95
-      Items[2]: FieldItem @114:98-114:112
-        Name: Ident prefix @114:98-114:104
-        Value: StringLit @114:106-114:112
+      Items[1]: FieldItem @117:32-117:105
+        Name: Ident values @117:32-117:38
+        Value: ListLit @117:40-117:105
+          Elems[0]: IdentExpr REQUEST_TIMEOUT @117:41-117:56
+          Elems[1]: IdentExpr BACKOFF_FACTOR @117:58-117:72
+          Elems[2]: IdentExpr DISPLAY_NAME @117:74-117:86
+          Elems[3]: IdentExpr WORKERS @117:88-117:95
+          Elems[4]: IdentExpr service @117:97-117:104
+      Items[2]: FieldItem @117:107-117:121
+        Name: Ident prefix @117:107-117:113
+        Value: StringLit @117:115-117:121
           Parts[0]: text "APP_"
-  Decls[22]: EmitDecl @115:1-115:93
-    Target: Ident json @115:6-115:10
-    Options: BraceLit @115:11-115:93
-      Items[0]: FieldItem @115:13-115:29
-        Name: Ident out @115:13-115:16
-        Value: StringLit @115:18-115:29
+  Decls[23]: EmitDecl @118:1-118:103
+    Target: Ident json @118:6-118:10
+    Options: BraceLit @118:11-118:103
+      Items[0]: FieldItem @118:13-118:29
+        Name: Ident out @118:13-118:16
+        Value: StringLit @118:18-118:29
           Parts[0]: text "out/data/"
-      Items[1]: FieldItem @115:31-115:91
-        Name: Ident values @115:31-115:37
-        Value: ListLit @115:39-115:91
-          Elems[0]: IdentExpr kinds @115:40-115:45
-          Elems[1]: IdentExpr service @115:47-115:54
-          Elems[2]: IdentExpr limits @115:56-115:62
-          Elems[3]: IdentExpr ports @115:64-115:69
-          Elems[4]: IdentExpr routes @115:71-115:77
-          Elems[5]: IdentExpr aims @115:79-115:83
-          Elems[6]: IdentExpr slots @115:85-115:90
+      Items[1]: FieldItem @118:31-118:101
+        Name: Ident values @118:31-118:37
+        Value: ListLit @118:39-118:101
+          Elems[0]: IdentExpr kinds @118:40-118:45
+          Elems[1]: IdentExpr service @118:47-118:54
+          Elems[2]: IdentExpr limits @118:56-118:62
+          Elems[3]: IdentExpr ports @118:64-118:69
+          Elems[4]: IdentExpr routes @118:71-118:77
+          Elems[5]: IdentExpr aims @118:79-118:83
+          Elems[6]: IdentExpr aimsBare @118:85-118:93
+          Elems[7]: IdentExpr slots @118:95-118:100
 == findings
 0 errors, 0 warnings in 1 package (…)
