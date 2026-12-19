@@ -9,6 +9,7 @@ import (
 	"github.com/fantasim/canonlang/internal/check"
 	"github.com/fantasim/canonlang/internal/diag"
 	cppruntime "github.com/fantasim/canonlang/internal/gen/cpp/runtime"
+	"github.com/fantasim/canonlang/internal/source"
 	"github.com/fantasim/canonlang/internal/syntax"
 	"github.com/fantasim/canonlang/internal/types"
 )
@@ -20,6 +21,15 @@ var cppRuntimeNames = sync.OnceValue(func() map[string]bool { return nameSet(cpp
 
 //go:embed text/cpp_std_names.txt
 var cppStdNameText string
+
+//go:embed text/shell_reserved.txt
+var shellReservedText string
+
+// shellReservedNames are SH-17's reserved names, by target: the section of the file named by the target's word, a line ending in `_` reserving every name it starts.
+var shellReservedNames = sync.OnceValue(func() map[Target][]string {
+	sections := parseSections(shellReservedText)
+	return map[Target][]string{TargetBash: sections[check.TargetBash], TargetEnv: sections[check.TargetEnv]}
+})
 
 // cppStdNames are the standard-library names generated code writes and the runtime headers do not, which a define cannot take either (CODEGEN.md §7.9): the file's name lines.
 var cppStdNames = sync.OnceValue(func() map[string]bool {
@@ -135,7 +145,7 @@ var (
 	targetWords = [...]string{
 		TargetGo: check.TargetGo, TargetCpp: check.TargetCpp, TargetTS: check.TargetTS,
 		TargetJSON: check.TargetJSON, TargetView: check.TargetView, TargetText: check.TargetText,
-		TargetBin: check.TargetBin,
+		TargetBin: check.TargetBin, TargetBash: check.TargetBash, TargetEnv: check.TargetEnv,
 	}
 	modeWords = [...]string{
 		ModeNone: "", ModeBaked: check.ModeBaked, ModeEmbedded: check.ModeEmbedded,
@@ -163,6 +173,27 @@ var wayOf = map[diag.Kind]diag.Kind{
 	diag.KindVariantMethod: diag.KindWayVariantMethod,
 	diag.KindShellVariant:  diag.KindWayShellVariant, diag.KindShellNestedCollection: diag.KindWayShellNestedCollection,
 	diag.KindShellCollection: diag.KindWayShellCollection,
+}
+
+// The parts SH-13 refuses, each with its E8019 kind pair (ERRORS.md §1.4, DECISIONS 714), and the E8151 row's.
+var (
+	shellVariant       = &shellPart{what: diag.KindShellVariant, way: diag.KindWayShellVariant}
+	shellCase          = &shellPart{what: diag.KindCaseField, way: diag.KindWayShellCase}
+	shellNested        = &shellPart{what: diag.KindShellNestedCollection, way: diag.KindWayShellNestedCollection}
+	shellEnvCollection = &shellPart{what: diag.KindShellCollection, way: diag.KindWayShellCollection}
+	shellRecordCycle   = &shellPart{what: diag.KindRecordFieldCycle, way: diag.KindWayShellRecordCycle}
+	shellNoForm        = &shellPart{noForm: true}
+)
+
+// shellCollections are the kinds SH-11 writes as arrays; noShellKinds those SH-13's last row refuses (E8151), as WIRE.md §5.9 refuses them in JSON.
+var (
+	shellCollections = kindSet(types.List, types.Map, types.DepMap, types.Table)
+	noShellKinds     = kindSet(types.Range, types.Func, types.Pair, types.VariantKind, types.Define)
+)
+
+// shellNameFindings is the E8011 variant of each name problem of a shell plan (SHELL.md SH-15, SH-17).
+var shellNameFindings = map[GoProblemKind]func(span source.Span, name, origin, target string) *diag.Builder{
+	ShellNameStart: diag.E8011.AtShellName, ShellNameChar: diag.E8011.AtDerived, ShellReservedName: diag.E8011.AtShellReserved,
 }
 
 // unbuiltAlt is, for each mode a target's generator does not write yet, the mode an E8019 `unbuilt` finding offers instead (DECISIONS 320; owed for v0.2): baked, the one mode that always holds (CODEGEN.md §2.2); ModeNone for a mode that is built.

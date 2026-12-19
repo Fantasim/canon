@@ -1,0 +1,15 @@
+DECISIONS 707: env reserves PATH, which changes what the reading process executes: E8011 shellReserved.
+-- a/a.canon --
+package a
+
+/// The path.
+let path: String = "p"
+
+emit env { out: "out/a.env" }
+-- a.path.json --
+"p"
+-- findings.txt --
+error[E8011]  a/a.canon:4:5
+  PATH, the env name derived for path, is reserved; give the emit a prefix, or leave the declaration out of values
+
+1 error, 0 warnings in 1 package (…)

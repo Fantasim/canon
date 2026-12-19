@@ -80,7 +80,14 @@ var w8031Code = string(diag.W8031.Def().Code)
 
 // foldRecord folds a brace literal of a record type whose every field is written and foldable, in declaration order.
 func foldRecord(x *syntax.BraceLit, info *check.Info) (value.Value, bool) {
-	t := info.Types[x]
+	return foldRecordAs(x, info.Types[x], info)
+}
+
+// foldRecordAs folds the record literal x of type t: a typed literal's (`Big { … }`) is its own node's.
+func foldRecordAs(x *syntax.BraceLit, t types.Type, info *check.Info) (value.Value, bool) {
+	if t == nil {
+		return nil, false
+	}
 	if _, ok := t.Base().(*types.RecordType); !ok {
 		return nil, false
 	}

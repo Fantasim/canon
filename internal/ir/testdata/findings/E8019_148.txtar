@@ -1,0 +1,13 @@
+DECISIONS 708: bash has one array level, so a collection inside a collection's element is refused (ShellNestedCollection).
+-- a/a.canon --
+package a
+
+/// The grid.
+let grid: [[Int]] = []
+
+emit bash { out: "out/a.sh" }
+-- findings.txt --
+error[E8019]  a/a.canon:4:5
+  emit bash cannot generate a collection inside an element of a collection; add a let that projects it into one level, or leave the declaration out of values
+
+1 error, 0 warnings in 1 package (…)

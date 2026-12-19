@@ -22,6 +22,8 @@ func init() {
 		(*stage).checkWireForms, (*stage).checkFnResultForms, (*stage).checkZeroSize, (*stage).checkBinDependents,
 	}
 	emitRules[TargetText] = []func(*stage, *unit, *emitSite){(*stage).checkTextResults}
+	shell := []func(*stage, *unit, *emitSite){(*stage).checkShell}
+	emitRules[TargetBash], emitRules[TargetEnv] = shell, shell
 	modeRules[ModeEmbedded] = []func(*stage, *unit, *emitSite){(*stage).checkContainers, (*stage).checkFingerprinted}
 	modeRules[ModeData] = []func(*stage, *unit, *emitSite){(*stage).checkContainers, (*stage).checkDataFns, (*stage).checkFingerprinted}
 	modeRules[ModeTypes] = []func(*stage, *unit, *emitSite){(*stage).checkTypesMode}
@@ -44,6 +46,8 @@ func (s *stage) validate(u *unit) {
 		s.checkGoNames(u)
 		s.checkCppNames(u)
 		s.checkTSNames(u)
+	} else if slices.ContainsFunc(u.emits, func(es *emitSite) bool { return isShell(es.e.Target) }) {
+		s.checkBranches(u) // a dependent value is written as its branch, a scalar, String, enum or ref (SHELL.md SH-09)
 	}
 	s.checkCppDefines(u)
 	for _, es := range u.emits {
@@ -61,6 +65,9 @@ func (s *stage) validate(u *unit) {
 }
 
 func isCode(t Target) bool { return t == TargetGo || t == TargetCpp || t == TargetTS }
+
+// isShell reports bash or env: data files of a package's consts and lets, neither code nor wire data (SHELL.md SH-01).
+func isShell(t Target) bool { return t == TargetBash || t == TargetEnv }
 
 // writesCode reports a code emit that writes code: every one but a cpp emit in defines mode, which writes only its #define header (CODEGEN.md §2.2, DECISIONS 569 (D-CPPDEFINESONLY)).
 func writesCode(e *Emit) bool { return isCode(e.Target) && e.Mode != ModeDefines }

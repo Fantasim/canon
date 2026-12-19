@@ -304,6 +304,8 @@ func fold(e syntax.Expr, info *check.Info) (value.Value, bool) {
 		return foldList(x, info)
 	case *syntax.BraceLit:
 		return foldRecord(x, info)
+	case *syntax.TypedLit:
+		return foldRecordAs(x.Lit, t, info)
 	}
 	return nil, false
 }

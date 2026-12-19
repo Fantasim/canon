@@ -1,0 +1,21 @@
+DECISIONS 707: a wire name's character outside A-Za-z0-9_ gives a name no shell reads: E8011 derived.
+-- a/a.canon --
+package a
+
+/// A rule.
+record Rule {
+  /// Its points.
+  maxHp: Int @json("max-hp")
+}
+
+/// The rule.
+let rule: Rule = { maxHp: 1 }
+
+emit bash { out: "out/a.sh" }
+-- a.rule.json --
+{"max-hp": 1}
+-- findings.txt --
+error[E8011]  a/a.canon:10:5
+  RULE_MAX-HP, the bash name derived for rule.maxHp, is not a valid identifier
+
+1 error, 0 warnings in 1 package (…)

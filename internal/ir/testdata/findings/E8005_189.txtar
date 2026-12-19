@@ -1,0 +1,16 @@
+DECISIONS 707: the same under emit env.
+-- a/a.canon --
+package a
+
+/// One.
+let fooBar: Int = 1
+
+/// Two.
+let foo_bar: Int = 2
+
+emit env { out: "out/a.env" }
+-- findings.txt --
+error[E8005]  a/a.canon:7:5
+  env: FOO_BAR is written for both fooBar and foo_bar; rename one declaration, give one field another wire name, or leave one out of values
+
+1 error, 0 warnings in 1 package (…)

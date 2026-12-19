@@ -1,0 +1,13 @@
+DECISIONS 708: bash writes a list, so a Range in its element is the outermost part with no form: E8151 shell.
+-- a/a.canon --
+package a
+
+/// The spans.
+let spans: [Range] = []
+
+emit bash { out: "out/a.sh" }
+-- findings.txt --
+error[E8151]  a/a.canon:4:5
+  value spans of type [Range] has no form in an emit bash file; leave it out of values
+
+1 error, 0 warnings in 1 package (…)

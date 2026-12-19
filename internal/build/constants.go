@@ -146,16 +146,16 @@ var (
 	// runtimeFiles are the runtime helper files, by their path in an emit's directory.
 	runtimeFiles = [...]string{"rt/rt.go", "rt/bin.go", "canon_runtime.h", "canon_runtime_json.h", "canon_runtime_bin.h"}
 	// generators are the code generators by target; a missing one is not written yet (view: viewmodel.go; text: textemit.go, which reads the checked program).
-	generators = [...]ir.Generator{ir.TargetGo: gogen.Generate, ir.TargetCpp: cppgen.Generate, ir.TargetTS: tsgen.Generate, ir.TargetJSON: jsongen.Generate, ir.TargetView: nil, ir.TargetText: nil, ir.TargetBin: bingen.Generate}
+	generators = [...]ir.Generator{ir.TargetGo: gogen.Generate, ir.TargetCpp: cppgen.Generate, ir.TargetTS: tsgen.Generate, ir.TargetJSON: jsongen.Generate, ir.TargetView: nil, ir.TargetText: nil, ir.TargetBin: bingen.Generate, ir.TargetBash: nil, ir.TargetEnv: nil}
 	// pathNamers name an emit's files without encoding them, by target; the others run their generator (DECISIONS 355).
-	pathNamers = [...]func(*ir.Package, *ir.Emit) ([]string, error){ir.TargetGo: nil, ir.TargetCpp: nil, ir.TargetTS: nil, ir.TargetJSON: jsongen.Paths, ir.TargetView: nil, ir.TargetText: nil, ir.TargetBin: bingen.Paths}
+	pathNamers = [...]func(*ir.Package, *ir.Emit) ([]string, error){ir.TargetGo: nil, ir.TargetCpp: nil, ir.TargetTS: nil, ir.TargetJSON: jsongen.Paths, ir.TargetView: nil, ir.TargetText: nil, ir.TargetBin: bingen.Paths, ir.TargetBash: nil, ir.TargetEnv: nil}
 	// limits maps the evaluator's limits onto conform's (ADR-0003).
 	limits = [...]conform.Limit{eval.NoLimit: conform.NoLimit, eval.StepLimit: conform.StepLimit, eval.DepthLimit: conform.DepthLimit}
 	// targetWords are the emit target words (CODEGEN.md §2.1).
 	targetWords = [...]string{
 		ir.TargetGo: check.TargetGo, ir.TargetCpp: check.TargetCpp, ir.TargetTS: check.TargetTS,
 		ir.TargetJSON: check.TargetJSON, ir.TargetView: check.TargetView, ir.TargetText: check.TargetText,
-		ir.TargetBin: check.TargetBin,
+		ir.TargetBin: check.TargetBin, ir.TargetBash: check.TargetBash, ir.TargetEnv: check.TargetEnv,
 	}
 )
 

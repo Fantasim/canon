@@ -1,16 +1,18 @@
 package ir
 
 import (
+	"slices"
+
 	"github.com/fantasim/canonlang/internal/diag"
 	"github.com/fantasim/canonlang/internal/source"
 	"github.com/fantasim/canonlang/internal/value"
 	"github.com/fantasim/canonlang/internal/verify"
 )
 
-// checkPositions is W8031 on every package with an emit other than view (CODEGEN.md §2.10, EVALUATION.md §13.1, DECISIONS 379): it runs after precompute and walks its roots in precompute's order (precompute.go:17-21): the package fns, a fn's result and its lookup as two roots, then the lets, then the ts data defaults; within a root, the stored method results drain breadth-first, first queued first.
+// checkPositions is W8031 on every package with an emit that writes values (writesValues; CODEGEN.md §2.10, EVALUATION.md §13.1, DECISIONS 379): it runs after precompute and walks its roots in precompute's order (precompute.go:17-21): the package fns, a fn's result and its lookup as two roots, then the lets, then the consts a bash or env emit selects (SHELL.md SH-04), then the ts data defaults; within a root, the stored method results drain breadth-first, first queued first.
 func (s *stage) checkPositions() {
 	for _, u := range s.order {
-		if !u.selected || !hasDataEmit(u) {
+		if !u.selected || !writesValues(u) {
 			continue
 		}
 		w := &positionWalk{s: s, u: u, seen: map[value.Value]bool{}, sites: map[source.Span]bool{}, results: map[*ExportFn]map[*value.Record]*Instance{}}
@@ -20,8 +22,24 @@ func (s *stage) checkPositions() {
 		for _, v := range u.values {
 			w.root(v.obj.Pkg()+qnameSep+v.obj.Name(), v.span().span(), false, v.v.V)
 		}
+		for _, c := range shellConsts(u) {
+			w.root(c.obj.Pkg()+qnameSep+c.obj.Name(), c.span(), false, c.c.V)
+		}
 		w.defaults()
 	}
+}
+
+// shellConsts are the consts some bash or env emit of u selects, in declaration order (SHELL.md SH-04).
+func shellConsts(u *unit) []*constSite {
+	var out []*constSite
+	for _, c := range u.consts {
+		if slices.ContainsFunc(u.emits, func(es *emitSite) bool {
+			return isShell(es.e.Target) && (es.e.Values == nil || slices.Contains(es.e.Values, c.c.Name))
+		}) {
+			out = append(out, c)
+		}
+	}
+	return out
 }
 
 // positionWalk is stage E's walk of one package's outputs for marked values: composites already met, the sites already reported, each method's Instances by receiver, and the stored results still to walk.

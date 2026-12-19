@@ -1,0 +1,15 @@
+DECISIONS 706, 709: one finding per value, U+0000 first: a string holding U+0000 and $ is nul alone.
+-- a/a.canon --
+package a
+
+/// The note.
+let note: String = ""
+
+emit env { out: "out/a.env" }
+-- a.note.json --
+"a\u0000$"
+-- findings.txt --
+error[E8156]  a/a.canon:4:5
+  emit env: note holds U+0000, which no shell or env file can hold; leave its declaration out of values
+
+1 error, 0 warnings in 1 package (…)

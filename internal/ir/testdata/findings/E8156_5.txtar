@@ -1,0 +1,16 @@
+DECISIONS 706: rule B refuses white space at an end, which most env readers trim: E8156 envEnd, here on a constant (SHELL.md §12's last sample).
+-- a/a.canon --
+package a
+
+/// The skew.
+const JWT_CLOCK_SKEW = 30s
+
+/// The prefix.
+const BEARER_PREFIX = "Bearer "
+
+emit env { out: "out/a.env" }
+-- findings.txt --
+error[E8156]  a/a.canon:7:7
+  emit env: BEARER_PREFIX starts or ends with white space or U+FEFF, which some env readers trim; write it with emit bash, or leave its declaration out of values
+
+1 error, 0 warnings in 1 package (…)

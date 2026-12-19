@@ -114,7 +114,7 @@ func unbuiltMode(e *Emit) bool {
 	return int(e.Target) < len(unbuiltAlt) && unbuiltAlt[e.Target][e.Mode] != ModeNone
 }
 
-// readOptions types the options check validated (E8003, E8009), each at its first occurrence (DECISIONS 584, 660 (D-OPTTWICEEACH)): out, mode (ModeNone when check refused it, `defines` on a go or ts emit included: DECISIONS 213, 429, 569 (D-CPPDEFINESONLY)), values, package, namespace, open (a code emit's: go, cpp, ts; E8003 elsewhere); an absent `values` and an explicit `values: []` both read as nil, so selectedNames expands either to every public value (decision 127).
+// readOptions types the options check validated (E8003, E8009), each at its first occurrence (DECISIONS 584, 660 (D-OPTTWICEEACH)): out, mode (ModeNone when check refused it, `defines` on a go or ts emit included: DECISIONS 213, 429, 569 (D-CPPDEFINESONLY)), values (naming consts too for bash and env, SHELL.md SH-04), package, namespace, open (a code emit's: go, cpp, ts; E8003 elsewhere), prefix (bash and env, SH-03); an absent `values` and an explicit `values: []` both read as nil, so selectedNames expands either to every public value (decision 127).
 func (s *stage) readOptions(u *unit, es *emitSite) {
 	e := es.e
 	if e.Target == TargetGo || e.Target == TargetCpp || e.Target == TargetTS {
@@ -139,6 +139,9 @@ func (s *stage) readOptions(u *unit, es *emitSite) {
 	if x := opt(check.OptNamespace); x != nil {
 		e.Namespace = constString(x)
 	}
+	if x := opt(check.OptPrefix); x != nil {
+		e.Prefix = constString(x)
+	}
 	if e.Target == TargetCpp && e.Namespace == "" {
 		e.Namespace = strings.ReplaceAll(u.cp.Path, qnameSep, cppScope)
 	}
@@ -153,9 +156,9 @@ func modeOption(x syntax.Expr) Mode {
 	return ModeNone
 }
 
-// targetMode is mode m as an emit of target t reads it: `defines` is a mode of the cpp target only, so on another target it is the refused ModeNone, as any word check refused (E8009 `mode`; CODEGEN.md §2.1, DECISIONS 569 (D-CPPDEFINESONLY)).
+// targetMode is mode m as an emit of target t reads it: `defines` is a mode of the cpp target only, so on another target it is the refused ModeNone, as any word check refused (E8009 `mode`; CODEGEN.md §2.1, DECISIONS 569 (D-CPPDEFINESONLY)); bash and env have no mode, a `mode` option there being E8003 (SHELL.md SH-01).
 func targetMode(t Target, m Mode) Mode {
-	if m == ModeDefines && t != TargetCpp {
+	if m == ModeDefines && t != TargetCpp || isShell(t) {
 		return ModeNone
 	}
 	return m
@@ -210,7 +213,7 @@ func fileDir(f *syntax.File) string {
 	return ""
 }
 
-// resolveOut places the output through the declared roots, an unrooted out from the directory of the file holding the emit (WIRE.md §2.2): a ts or view emit, and a json emit in file mode, name a file in Dir (decision 127); a go emit gets its import path (E8007) and, unless it writes one, its package (goDefault).
+// resolveOut places the output through the declared roots, an unrooted out from the directory of the file holding the emit (WIRE.md §2.2): a ts, view, bash or env emit, and a json emit in file mode, name a file in Dir (decision 127, SHELL.md SH-02); a go emit gets its import path (E8007) and, unless it writes one, its package (goDefault).
 func (s *stage) resolveOut(u *unit, es *emitSite, layout *project.Layout, bag *diag.Bag) {
 	e := es.e
 	if e.Out == "" || layout == nil {
@@ -222,7 +225,7 @@ func (s *stage) resolveOut(u *unit, es *emitSite, layout *project.Layout, bag *d
 		return
 	}
 	es.display = p.Display
-	file := e.Target == TargetTS || e.Target == TargetView || e.Target == TargetJSON && check.JSONFile(e.Out)
+	file := e.Target == TargetTS || e.Target == TargetView || isShell(e.Target) || e.Target == TargetJSON && check.JSONFile(e.Out)
 	if file {
 		e.Dir, e.FileName = path.Dir(p.Abs), path.Base(p.Abs)
 		return

@@ -11,6 +11,8 @@ const (
 	TargetView
 	TargetText
 	TargetBin
+	TargetBash
+	TargetEnv
 	targetCount
 )
 
@@ -37,6 +39,32 @@ const (
 	FnPrecomputed FnKind = iota
 	FnLookup
 	FnTranslated
+)
+
+// The shapes of a variable a bash or env file writes (SHELL.md SH-09, SH-11).
+const (
+	ShellScalar ShellVarKind = iota
+	ShellIndexed
+	ShellAssoc
+	ShellKeys
+	ShellLen
+	ShellRetired
+)
+
+// How an associative array's or a _KEYS array's keys are read from its collection (SHELL.md SH-11).
+const (
+	ShellKeyNone ShellKeyForm = iota
+	ShellKeyEntry
+	ShellKeyField
+	ShellKeyMap
+)
+
+// A bash or env file's fixed spellings and limits (SHELL.md SH-11, SH-14, SH-24, SH-25).
+const (
+	shellKeys, shellLen, shellRetired = "_KEYS", "_LEN", "_RETIRED" // a collection's names
+	upperSnake                        = "upper_snake"               // U, WIRE.md §5.5.2's conversion
+	envLineMax                        = 65535                       // an env line's most bytes
+	shellElementsWarn                 = 100_000                     // W8032: the most element assignments a bash file writes unwarned
 )
 
 const (

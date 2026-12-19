@@ -1,0 +1,21 @@
+DECISIONS 707: the same under emit env.
+-- a/a.canon --
+package a
+
+/// A rule.
+record Rule {
+  /// Its points.
+  maxHp: Int @json("max-hp")
+}
+
+/// The rule.
+let rule: Rule = { maxHp: 1 }
+
+emit env { out: "out/a.env" }
+-- a.rule.json --
+{"max-hp": 1}
+-- findings.txt --
+error[E8011]  a/a.canon:10:5
+  RULE_MAX-HP, the env name derived for rule.maxHp, is not a valid identifier
+
+1 error, 0 warnings in 1 package (…)

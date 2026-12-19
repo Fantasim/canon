@@ -1,0 +1,18 @@
+DECISIONS 379, 705: a bash file writes values, so a package whose only emit is bash is walked for entry positions: W8031.
+-- a/a.canon --
+package a
+
+/// The slot.
+let slot: Int = 0
+
+emit bash { out: "out/a.sh" }
+-- a.slot.json --
+3
+-- marks.txt --
+a.slot 3
+-- findings.txt --
+warning[W8031]  a.slot.json:1:1
+  a number or text made from an entry position is written to a.slot; positions change when entry files move: write the entry's key or a @stable field, or wrap the position in positional(…) to write it on purpose
+  expected by a/a.canon:4 (slot)
+
+0 errors, 1 warning in 1 package (…)

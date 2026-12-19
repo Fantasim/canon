@@ -1,0 +1,19 @@
+DECISIONS 708: a record holding a Range under emit env: E8151 shell at the declaration.
+-- a/a.canon --
+package a
+
+/// A rule.
+record Rule {
+  /// The allowed span.
+  span: Range
+}
+
+/// The rule.
+let rule: Rule = { span: 0..3 }
+
+emit env { out: "out/a.env" }
+-- findings.txt --
+error[E8151]  a/a.canon:10:5
+  value rule of type a.Rule has no form in an emit env file; leave it out of values
+
+1 error, 0 warnings in 1 package (…)

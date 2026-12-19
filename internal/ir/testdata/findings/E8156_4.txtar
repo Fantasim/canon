@@ -1,0 +1,15 @@
+DECISIONS 706: rule B refuses $ anywhere, which compose and gotenv expand: E8156 envChar, naming the character.
+-- a/a.canon --
+package a
+
+/// The note.
+let note: String = ""
+
+emit env { out: "out/a.env" }
+-- a.note.json --
+"a$b"
+-- findings.txt --
+error[E8156]  a/a.canon:4:5
+  emit env: note holds U+0024, which emit env never writes, so that every env reader reads the value alike; write it with emit bash, or leave its declaration out of values
+
+1 error, 0 warnings in 1 package (…)

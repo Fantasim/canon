@@ -72,6 +72,26 @@ const (
 	GoUnexported
 	GoOverrideInvalid
 	goMacroName
+	ShellCollision    // E8005 shell (SHELL.md SH-16)
+	ShellNameStart    // E8011 shellName: a name that starts with a digit or is empty (SH-15)
+	ShellNameChar     // E8011 derived: a wire name's character outside A-Za-z0-9_ (SH-15)
+	ShellReservedName // E8011 shellReserved, per target (SH-17)
+)
+
+// Why stage E refuses a string of a bash or env file (SHELL.md SH-25), in SH-25's precedence; shellOK writes it.
+const (
+	shellOK shellRefusal = iota
+	refuseNul
+	refuseEmptyKey
+	refuseEnvChar
+	refuseEnvEnd
+	refuseEnvLine
+)
+
+// The characters rule B refuses beyond the controls: anywhere, and at an end beside white space (SHELL.md SH-23).
+const (
+	envRefused    = "\"'`$\\#"
+	byteOrderMark = '\ufeff'
 )
 
 // The words of the decoders' refinement failures, the same bytes in every target (CODEGEN.md §5.15).

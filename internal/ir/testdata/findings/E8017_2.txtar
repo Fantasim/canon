@@ -1,0 +1,36 @@
+DECISIONS 708: a dependent value is written as its selected branch, a scalar, String, enum or ref, so a branch that is a record is refused for a package whose only emit is bash, as for a code emit.
+-- a/a.canon --
+package a
+
+/// A kind.
+enum K { a, b }
+
+/// A pair of numbers.
+record Two {
+  /// The first.
+  x: Int
+}
+
+/// The value's type.
+type F(k: K) = match k {
+  a => Int
+  _ => Two
+}
+
+/// A row.
+record R {
+  /// Its kind.
+  k: K
+  /// Its value.
+  v: F(k)
+}
+
+/// The row.
+let row: R = { k: a, v: 1 }
+
+emit bash { out: "out/a.sh" }
+-- findings.txt --
+error[E8017]  a/a.canon:13:6
+  branch b of F has type a.Two: dependent types may only have scalar, String, enum or ref branches
+
+1 error, 0 warnings in 1 package (…)

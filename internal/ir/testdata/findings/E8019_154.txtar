@@ -1,0 +1,15 @@
+DECISIONS 708: a value refusal is reported not at all under a type refusal: the list's strings, which rule B would refuse, are not walked.
+-- a/a.canon --
+package a
+
+/// The tags.
+let tags: [String] = []
+
+emit env { out: "out/a.env" }
+-- a.tags.json --
+["a$b", "c#d"]
+-- findings.txt --
+error[E8019]  a/a.canon:4:5
+  emit env cannot generate a list, map, keyed list or table; write it with emit bash, join it into a String let, or leave the declaration out of values
+
+1 error, 0 warnings in 1 package (…)

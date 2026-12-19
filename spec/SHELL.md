@@ -219,7 +219,9 @@ static form that avoids it (the tag at `N_KIND` and the union of every case's le
 release (out of 0.5.1, with its trigger); bash has one array level; an `env` value is one string, and writing a
 collection into it needs a separator and an escaping that Canon would choose silently. The walk of a declaration's type
 stops at the outermost part that has no form: a `Range` inside a list under `env` is the list's `E8019` `env`, and
-nothing below it is judged.
+nothing below it is judged. So a record that reaches itself through a list or a map meets the collection row first
+(`record R { kids: [R] }` is the nested-collection row in `bash`, the collection row in `env`), and DECISIONS 714's
+row is met only through records and optionals.
 
 ## 5. Names
 

@@ -1,0 +1,21 @@
+DECISIONS 714: a record reachable from its own fields gives an endless name plan, so emit bash refuses it (RecordFieldCycle, WayShellRecordCycle).
+-- a/a.canon --
+package a
+
+/// A link.
+record Link {
+  /// Its label.
+  label: String
+  /// The next link.
+  next: Link?
+}
+
+/// The chain.
+let chain: Link = { label: "a" }
+
+emit bash { out: "out/a.sh" }
+-- findings.txt --
+error[E8019]  a/a.canon:12:5
+  emit bash cannot generate a cycle of records through their fields; hold the link as a ref into a table, or leave the declaration out of values
+
+1 error, 0 warnings in 1 package (…)

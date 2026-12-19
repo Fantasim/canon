@@ -1,0 +1,15 @@
+DECISIONS 709: a map key is written in every subscript: U+0000 in one is nul, reported at the _KEYS array with the entry's path.
+-- a/a.canon --
+package a
+
+/// The weights.
+let weights: {String: Int} = {}
+
+emit bash { out: "out/a.sh" }
+-- a.weights.json --
+{"a\u0000": 1}
+-- findings.txt --
+error[E8156]  a/a.canon:4:5
+  emit bash: weights["a\u0000"] holds U+0000, which no shell or env file can hold; leave its declaration out of values
+
+1 error, 0 warnings in 1 package (…)

@@ -1,0 +1,13 @@
+DECISIONS 708: a Range has no shell form, as it has no wire form: E8151 shell.
+-- a/a.canon --
+package a
+
+/// The span.
+let span: Range = 0..3
+
+emit bash { out: "out/a.sh" }
+-- findings.txt --
+error[E8151]  a/a.canon:4:5
+  value span of type Range has no form in an emit bash file; leave it out of values
+
+1 error, 0 warnings in 1 package (…)

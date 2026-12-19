@@ -1,0 +1,21 @@
+DECISIONS 714, 708: a cycle through a list meets the nested-collection row first, at the outermost part: never RecordFieldCycle.
+-- a/a.canon --
+package a
+
+/// A node.
+record Node {
+  /// Its label.
+  label: String
+  /// Its children.
+  kids: [Node]
+}
+
+/// The tree.
+let tree: Node = { label: "a", kids: [] }
+
+emit bash { out: "out/a.sh" }
+-- findings.txt --
+error[E8019]  a/a.canon:12:5
+  emit bash cannot generate a collection inside an element of a collection; add a let that projects it into one level, or leave the declaration out of values
+
+1 error, 0 warnings in 1 package (…)

@@ -1,0 +1,15 @@
+DECISIONS 708: one finding per field, at its first place: two refused elements of one list are one finding, at the first.
+-- a/a.canon --
+package a
+
+/// The notes.
+let notes: [String] = []
+
+emit bash { out: "out/a.sh" }
+-- a.notes.json --
+["a", "b\u0000", "c\u0000"]
+-- findings.txt --
+error[E8156]  a/a.canon:4:5
+  emit bash: notes[1] holds U+0000, which no shell or env file can hold; leave its declaration out of values
+
+1 error, 0 warnings in 1 package (…)

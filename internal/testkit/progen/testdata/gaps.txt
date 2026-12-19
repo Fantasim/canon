@@ -18,8 +18,10 @@ E8027 a symbolic link below an output's root (CODEGEN.md §2.4, DECISIONS 342), 
 E8028 build --only-root only (DECISIONS 343), which the harness never runs: it builds with no OnlyRoot; internal/build's E8028_*.txtar and internal/cli's build_only_root_lock.txtar produce it
 E8154 a binary data file read by canon decode (BINARY.md §6), which neither check nor build runs; internal/binwire's E8154_*.txtar produce it
 E8155 a limit of the binary encoding (BINARY.md §7): a file past 2^30 bytes, a list past 16,777,215 elements, data nested deeper than 512 levels or an identifier past 486 bytes, which no generated program holds; internal/build's E8155_*.txtar produce it
+E8156 a value a bash or env file cannot hold (SHELL.md SH-25): no generated program declares emit bash or emit env until PROGEN-SH (ADR-0029 §5.5); internal/ir's E8156_*.txtar produce it
 W6006 reported by canon lock check only (LOCK.md §8), which neither check nor build runs
 W8024 an output under an absent optional root (CODEGEN.md §2.4), a fact of the machine; internal/build's W8024_*.txtar produce it
 W8030 a plain build only (DECISIONS 356), which the harness never runs: it builds with Check, where the same stray is E8029, which has an operator; internal/build's W8030_*.txtar produce it
 W1912 no mutation operator rewrites an amend segment as [#n] on a table, keyed list or map yet (EVALUATION.md §9.2, DECISIONS 379); internal/check's W1912_*.txtar produce it
 W8031 no generated program writes an entry position: only enumerate or indexOf over a table, keyed list or ref makes one (EVALUATION.md §13.1), which no operator emits; internal/ir's W8031_*.txtar produce it
+W8032 a bash file past 100,000 array element assignments (SHELL.md SH-25), which no generated program writes; internal/ir's W8032_*.txtar produce it

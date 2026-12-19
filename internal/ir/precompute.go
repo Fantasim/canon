@@ -2,16 +2,17 @@ package ir
 
 import (
 	"math"
+	"slices"
 
 	"github.com/fantasim/canonlang/internal/types"
 	"github.com/fantasim/canonlang/internal/value"
 )
 
-// precompute evaluates every stored export fn of the assembled packages that have an emit other than view (EVALUATION.md §2.3): package fns once or per cell, methods per receiver reachable from the package's public values, then for a ts data emit from its field defaults (DECISIONS 278), in traversal order (§8.1), each receiver once. A stored result is encoded with its own `$` keys (WIRE.md §5.11, decision 128), so the receivers it holds are precomputed too, after the root that produced it.
+// precompute evaluates every stored export fn of the assembled packages that have an emit writing stored results (precomputes; EVALUATION.md §2.3): package fns once or per cell, methods per receiver reachable from the package's public values, then for a ts data emit from its field defaults (DECISIONS 278), in traversal order (§8.1), each receiver once. A stored result is encoded with its own `$` keys (WIRE.md §5.11, decision 128), so the receivers it holds are precomputed too, after the root that produced it.
 func (s *stage) precompute() {
 	pc := &precomputer{s: s, seen: map[*value.Record]bool{}, walked: map[value.Value]bool{}}
 	for _, u := range s.order {
-		if !u.selected || !hasDataEmit(u) {
+		if !u.selected || !precomputes(u) {
 			continue
 		}
 		s.precomputeFns(pc, u)
@@ -147,14 +148,16 @@ func ownDefaults(p *Package) []value.Value {
 	return out
 }
 
-// hasDataEmit reports an emit other than view that may write values: a cpp emit in defines mode writes none, so a package with no other is not precomputed nor walked for entry positions (CODEGEN.md §2.2, §2.10; DECISIONS 569 (D-CPPDEFINESONLY)).
-func hasDataEmit(u *unit) bool {
-	for _, es := range u.emits {
-		if es.e.Target != TargetView && es.e.Mode != ModeDefines {
-			return true
-		}
-	}
-	return false
+// writesValues reports an emit other than view that may write values: a cpp emit in defines mode writes none, so a package with no other is not walked for entry positions (CODEGEN.md §2.2, §2.10; DECISIONS 569 (D-CPPDEFINESONLY)); bash and env write values (SHELL.md SH-04).
+func writesValues(u *unit) bool {
+	return slices.ContainsFunc(u.emits, func(es *emitSite) bool { return es.e.Target != TargetView && es.e.Mode != ModeDefines })
+}
+
+// precomputes reports an emit that may write stored export fn results: writesValues' but bash and env, which write no `$` key (ADR-0029 §4.2).
+func precomputes(u *unit) bool {
+	return slices.ContainsFunc(u.emits, func(es *emitSite) bool {
+		return es.e.Target != TargetView && es.e.Mode != ModeDefines && !isShell(es.e.Target)
+	})
 }
 
 // receiver computes the stored methods of one receiver: a record or case instance, of this package or an imported one, whose encoded `$` keys need them too (WIRE.md §5.11, decision 128), and returns the Instances it added. A cyclic method (DECISIONS 284) is not computed: E8019 refuses it. A failed call leaves out this receiver's Instance only: every other receiver is still evaluated, each failure reported by the host (decision 194).

@@ -1,0 +1,19 @@
+DECISIONS 707: a table's _KEYS array meets the leaf array of its record's field keys.
+-- a/a.canon --
+package a
+
+/// A row.
+record Row {
+  /// Its keys.
+  keys: Int
+}
+
+/// The rows.
+let n: table Row = {}
+
+emit bash { out: "out/a.sh" }
+-- findings.txt --
+error[E8005]  a/a.canon:10:5
+  bash: N_KEYS is written for both n and n.keys; rename one declaration, give one field another wire name, or leave one out of values
+
+1 error, 0 warnings in 1 package (…)

@@ -1,0 +1,13 @@
+DECISIONS 706, 708: an env value is one string, so any collection is refused (ShellCollection).
+-- a/a.canon --
+package a
+
+/// The weights.
+let weights: {String: Int} = {}
+
+emit env { out: "out/a.env" }
+-- findings.txt --
+error[E8019]  a/a.canon:4:5
+  emit env cannot generate a list, map, keyed list or table; write it with emit bash, join it into a String let, or leave the declaration out of values
+
+1 error, 0 warnings in 1 package (…)

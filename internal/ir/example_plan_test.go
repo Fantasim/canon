@@ -72,3 +72,23 @@ func ExampleCppNamePlan_OwnerAccessor() {
 	fmt.Println(pl.OwnerAccessor(plain), pl.OwnerAccessor(named))
 	// Output: GetItems AllMonsters
 }
+
+// The shell plan of an env emit: every public const, then every public let, each name prefixed, a record's fields joined by their wire names (SHELL.md SH-04, SH-14).
+func ExamplePlanShellNames() {
+	intT := ir.TypeRef{Kind: types.Int, Bits: 64, Signed: true}
+	server := &ir.Record{Pkg: "svc", Name: "Server", Fields: []*ir.Field{{Name: "readOnly", WirePath: []string{"readOnly"}, Type: ir.TypeRef{Kind: types.Bool}}, {Name: "port", WirePath: []string{"nPort"}, Type: intT}}}
+	emit := &ir.Emit{Target: ir.TargetEnv, Prefix: "RS_"}
+	p := &ir.Package{Name: "svc", Consts: []*ir.Const{{Name: "maxQuests", Type: intT}}, Values: []*ir.Value{{Name: "server", Type: ir.TypeRef{Kind: types.Record, Named: server}}}, Emits: []*ir.Emit{emit}}
+	pl := ir.PlanShellNames(p, emit)
+	var names, origins []string
+	for _, d := range pl.Decls {
+		for _, v := range d.Vars {
+			names, origins = append(names, v.Name), append(origins, fmt.Sprint(v.Origin, v.Outer))
+		}
+	}
+	fmt.Println(names, len(pl.Problems()))
+	fmt.Println(origins)
+	// Output:
+	// [RS_MAX_QUESTS RS_SERVER_READ_ONLY RS_SERVER_N_PORT] 0
+	// [maxQuests[] server.readOnly[0] server.port[1]]
+}

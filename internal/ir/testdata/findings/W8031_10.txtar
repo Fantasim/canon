@@ -1,0 +1,18 @@
+DECISIONS 379, 705, 706: a constant an env emit selects is an output too, walked beside the lets: W8031.
+-- a/a.canon --
+package a
+
+/// The slot.
+const SLOT = 3
+
+emit env { out: "out/a.env", values: [SLOT] }
+-- a.SLOT.json --
+3
+-- marks.txt --
+a.SLOT 3
+-- findings.txt --
+warning[W8031]  a.SLOT.json:1:1
+  a number or text made from an entry position is written to a.SLOT; positions change when entry files move: write the entry's key or a @stable field, or wrap the position in positional(…) to write it on purpose
+  expected by a/a.canon:4 (SLOT)
+
+0 errors, 1 warning in 1 package (…)
