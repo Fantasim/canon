@@ -6,3 +6,4 @@ unruled.
 
 | # | Date | From | Item | Ruling |
 |---|---|---|---|---|
+| 1 | 2026-12-19 | ROOM-IR-051 review (NIT 4) | `internal/ir/constants.go` lines already over DECISIONS 678's three names a line before v0.5.1 (about :292-293, :347, :425 five unrelated names, :457 four) | CLEANUP-051 (if `ir`'s room allows; behaviour-neutral) |
