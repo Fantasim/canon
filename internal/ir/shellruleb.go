@@ -51,3 +51,11 @@ func bashVerdict(s string, key bool) shellVerdict {
 	}
 	return shellVerdict{}
 }
+
+// ShellStringRefused reports a string s that stage E refuses in a bash or env file (SHELL.md SH-25): under env, rule B on the line name=s (SH-23, SH-24); under bash, U+0000, or an empty key. gen/sh's defect check; stage E's walk reports the finding.
+func ShellStringRefused(env bool, name, s string, key bool) bool {
+	if env {
+		return envVerdict(name, s).why != shellOK
+	}
+	return bashVerdict(s, key).why != shellOK
+}

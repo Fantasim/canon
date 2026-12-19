@@ -43,7 +43,7 @@ type writer struct {
 
 // header is SH-05's lines: the marker naming the package directory dir, then a bash file's ShellCheck directive.
 func (w *writer) header(dir string) {
-	w.b.WriteString(markerOpen + dir + markerClose)
+	fmt.Fprintf(&w.b, MarkerFormat, dir)
 	if !w.env {
 		w.b.WriteString(shellcheckLine)
 	}

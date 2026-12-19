@@ -1,0 +1,36 @@
+DECISIONS 456, 706: a ref into a list keyed by an enum is written as the chain leaf's wire value, so rule B judges that text and not the member's name: E8156 envChar.
+-- a/a.canon --
+package a
+
+/// A color.
+enum Color {
+  /// Red.
+  red = "cr$mson"
+  /// Blue.
+  blue
+}
+
+/// An item.
+record Item {
+  /// Its color.
+  kind: Color
+  /// Its label.
+  label: String
+}
+
+/// The items.
+let items: [Item] keyed by kind = [{ kind: red, label: "R" }]
+
+/// The favourite.
+let fav: ref items = red
+
+emit env { out: "out/a.env", values: [fav] }
+-- a.items.json --
+[{ "kind": "cr$mson", "label": "R" }]
+-- a.fav.json --
+"cr$mson"
+-- findings.txt --
+error[E8156]  a/a.canon:23:5
+  emit env: fav holds U+0024, which emit env never writes, so that every env reader reads the value alike; write it with emit bash, or leave its declaration out of values
+
+1 error, 0 warnings in 1 package (…)

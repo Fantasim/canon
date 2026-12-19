@@ -1,6 +1,7 @@
 package shgen_test
 
 import (
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -212,6 +213,23 @@ func sourced(t *testing.T, tool shell.Tool, content string) shell.Result {
 		t.Fatal(err)
 	}
 	return shell.Source(t, tool, file)
+}
+
+// readEnv reads an env file with the reference reader of rule B and with node's util.parseEnv, holds the two equal, and returns what they read.
+func readEnv(t *testing.T, content string) map[string]string {
+	t.Helper()
+	entries, err := shell.ReadEnv([]byte(content))
+	if err != nil {
+		t.Fatal(err)
+	}
+	read := map[string]string{}
+	for _, e := range entries {
+		read[e.Name] = e.Value
+	}
+	if node := shell.ParseEnv(t, shell.Find(t).Node, []byte(content)); len(node) != 1 || !maps.Equal(node[0], read) {
+		t.Errorf("util.parseEnv read %v, ReadEnv %v", node, read)
+	}
+	return read
 }
 
 func scalar(v string) shell.Var { return shell.Var{Kind: shell.KindScalar, Value: v} }

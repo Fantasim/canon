@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/fantasim/canonlang/internal/check"
+	shgen "github.com/fantasim/canonlang/internal/gen/sh"
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/project"
 )
@@ -124,7 +125,7 @@ func listingOf(dir string, entries []listEntry) []byte {
 	entries = slices.Clone(entries)
 	slices.SortFunc(entries, func(a, b listEntry) int { return strings.Compare(a.path, b.path) })
 	var b strings.Builder
-	fmt.Fprintf(&b, textMarkerFormat, dir)
+	fmt.Fprintf(&b, shgen.MarkerFormat, dir)
 	for _, e := range slices.CompactFunc(entries, func(a, b listEntry) bool { return a.path == b.path }) {
 		b.WriteString(e.sum + listSumSep + e.path + lineEnd)
 	}
@@ -166,7 +167,7 @@ func (own *ownership) readLegacy(o *output, outputs []*output) error {
 	}
 	display := path.Join(path.Dir(o.Path), legacyListing)
 	data, err := own.r.p.fs.ReadFile(abs)
-	marker := strings.TrimSuffix(fmt.Sprintf(textMarkerFormat, pkgDir), lineEnd)
+	marker := strings.TrimSuffix(fmt.Sprintf(shgen.MarkerFormat, pkgDir), lineEnd)
 	switch {
 	case errors.Is(err, fs.ErrNotExist):
 		return own.sweep(o, abs, display, func(content []byte) bool { return firstLineIs(content, marker) })
@@ -253,7 +254,7 @@ func isMarkedListing(content []byte) bool { return firstLineMatches(content, tex
 
 // namesDir accepts a `canon.outputs` whose first line is the marker naming package pkg's own directory, exactly: the only list whose files a build removes (CODEGEN.md §2.9, DECISIONS 336).
 func namesDir(pkg string) func([]byte) bool {
-	marker := strings.TrimSuffix(fmt.Sprintf(textMarkerFormat, packageRel(pkg)), lineEnd)
+	marker := strings.TrimSuffix(fmt.Sprintf(shgen.MarkerFormat, packageRel(pkg)), lineEnd)
 	return func(content []byte) bool { return firstLineIs(content, marker) }
 }
 

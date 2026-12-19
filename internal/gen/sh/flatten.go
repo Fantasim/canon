@@ -4,13 +4,11 @@ import (
 	"fmt"
 	"slices"
 	"strconv"
-	"strings"
-	"unicode"
-	"unicode/utf8"
 
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
 	"github.com/fantasim/canonlang/internal/value"
+	"github.com/fantasim/canonlang/internal/wire"
 )
 
 // item is one element of a collection (SH-11): its value, its key value (a map's key, a keyed list's key field), its table entry key, and whether the table retired it.
@@ -160,7 +158,7 @@ func (w *writer) leaf(elem ir.TypeRef, v ir.ShellVar, sub string, it item) error
 	return err
 }
 
-// keyText is the text it's key is written with as a string (SH-11), read by form: a table's entry key, else its key value as SH-09 writes it. Bash refuses U+0000 and an empty subscript.
+// keyText is the text it's key is written with as a string (SH-11), read by form: a table's entry key, else its key value as SH-09 writes it; one stage E refuses (U+0000, empty) is ErrString.
 func (it item) keyText(form ir.ShellKeyForm) (string, error) {
 	var text string
 	switch {
@@ -175,7 +173,7 @@ func (it item) keyText(form ir.ShellKeyForm) (string, error) {
 	default:
 		return "", ErrForm
 	}
-	if text == "" || strings.Contains(text, nul) {
+	if ir.ShellStringRefused(false, "", text, true) {
 		return "", ErrString
 	}
 	return text, nil
@@ -231,29 +229,17 @@ func (w *writer) form(name string, x value.Value) (string, error) {
 	switch {
 	case err != nil:
 		return "", err
-	case w.env && (isString && envRefused(text) || len(name)+len(assign)+len(text) > envLineMax):
-		return "", ErrString
-	case w.env || !isString:
+	case !isString:
 		return text, nil
-	case strings.Contains(text, nul):
+	case ir.ShellStringRefused(w.env, name, text, false):
 		return "", ErrString
+	case w.env:
+		return text, nil
 	}
 	return quote(text), nil
 }
 
-// envRefused reports a string rule B refuses (SH-23): a control, DEL or one of envRefusedAnywhere anywhere, White_Space or U+FEFF at an end. Rule B is stage E's; this is the defect check of SHELL.md SH-25.
-func envRefused(s string) bool {
-	if strings.ContainsAny(s, envRefusedAnywhere) || strings.ContainsFunc(s, unicode.IsControl) {
-		return true
-	}
-	first, _ := utf8.DecodeRuneInString(s)
-	last, _ := utf8.DecodeLastRuneInString(s)
-	return s != "" && (atEnd(first) || atEnd(last))
-}
-
-func atEnd(r rune) bool { return unicode.Is(unicode.White_Space, r) || r == envRefusedAtEnd }
-
-// scalarText is SH-09's text of the scalar x, and whether it is written as a string: an enum member's wire value, a ref's key, a Duration in milliseconds, a Float as WIRE.md §7.2.
+// scalarText is SH-09's text of the scalar x, and whether it is written as a string: an enum member's wire value, never its code; a ref's key chain leaf's wire text (DECISIONS 456, wire.KeyText); a Duration in milliseconds; a Float as WIRE.md §7.2.
 func scalarText(x value.Value) (string, bool, error) {
 	switch v := x.(type) {
 	case *value.Bool:
@@ -267,13 +253,22 @@ func scalarText(x value.Value) (string, bool, error) {
 	case *value.Str:
 		return v.V, true, nil
 	case *value.Ref:
-		return v.Key.Text(), true, nil
+		text, err := wire.KeyText(v)
+		return text, err == nil, refused(err)
 	case *value.Member:
 		if v.Enum != nil && v.Index >= 0 && v.Index < len(v.Enum.Members) {
 			return v.Enum.Members[v.Index].Wire, true, nil
 		}
 	}
 	return "", false, ErrForm
+}
+
+// refused is ErrForm for a ref wire.KeyText cannot write (a member its enum does not hold), nil for none.
+func refused(err error) error {
+	if err != nil {
+		return ErrForm
+	}
+	return nil
 }
 
 // floatBits is the width of a Float value's type: 32 for Float32, 64 otherwise.

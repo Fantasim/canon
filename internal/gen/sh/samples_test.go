@@ -89,21 +89,14 @@ func TestSampleResourceStudioBash(t *testing.T) {
 	}
 }
 
-// SHELL.md §12, SH-05, SH-10, SH-23: rs.env byte for byte, read back by the reference reader of rule B.
+// SHELL.md §12, SH-05, SH-10, SH-23: rs.env byte for byte, read back by the reference reader of rule B and util.parseEnv.
 func TestSampleResourceStudioEnv(t *testing.T) {
 	p := resourcestudio()
 	got := generate(t, p, emit(p, ir.TargetEnv, "rs.env", "RS_"))
 	if got != rsEnv {
 		t.Fatalf("rs.env:\n%s\nwant:\n%s", got, rsEnv)
 	}
-	entries, err := shell.ReadEnv([]byte(got))
-	if err != nil {
-		t.Fatal(err)
-	}
-	read := map[string]string{}
-	for _, e := range entries {
-		read[e.Name] = e.Value
-	}
+	read := readEnv(t, got)
 	for _, name := range slices.Sorted(maps.Keys(rsVars)) {
 		if want := rsVars[name].Value; read["RS_"+name] != want {
 			t.Errorf("RS_%s = %q, want %q", name, read["RS_"+name], want)

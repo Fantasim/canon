@@ -8,6 +8,7 @@ import (
 	"github.com/fantasim/canonlang/internal/types"
 	"github.com/fantasim/canonlang/internal/value"
 	"github.com/fantasim/canonlang/internal/verify"
+	"github.com/fantasim/canonlang/internal/wire"
 )
 
 // shellItem is one element of a collection as SH-11 writes it: its index, its entry key for its path, the key value written (a map's key, a keyed list's key field), its value, whether a table retired it, and the map it is of.
@@ -138,7 +139,7 @@ func (w *shellValueWalk) report(verdict shellVerdict, path string) {
 	}
 }
 
-// shellText is the text SH-09 and SH-11 write as a string for x: a string or an asset's path, an enum member's wire value, a ref's key; false for a number, a Bool, a none.
+// shellText is the text SH-09 and SH-11 write as a string for x: a string or an asset's path, an enum member's wire value, a ref's key chain leaf's wire text (DECISIONS 456, wire.KeyText); false for a number, a Bool, a none.
 func shellText(x value.Value) (string, bool) {
 	switch v := x.(type) {
 	case *value.Str:
@@ -146,7 +147,8 @@ func shellText(x value.Value) (string, bool) {
 	case *value.Member:
 		return v.Enum.Members[v.Index].Wire, true
 	case *value.Ref:
-		return v.Key.S, !v.Key.IsInt
+		text, err := wire.KeyText(v)
+		return text, err == nil && !v.Key.IsInt
 	}
 	return "", false
 }

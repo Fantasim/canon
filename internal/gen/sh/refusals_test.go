@@ -99,6 +99,9 @@ func TestEnvWritten(t *testing.T) {
 	if want := lines(bashHeader, "S="+longText(65533), "T=a b\xe3\x80\x80c"); got != want {
 		t.Fatalf("a %d-byte file, want %d", len(got), len(want))
 	}
+	if read := readEnv(t, got); len(read) != 2 || read["S"] != longText(65533) || read["T"] != "a b\xe3\x80\x80c" {
+		t.Errorf("read back %d names, other bytes", len(read))
+	}
 }
 
 // longText is n bytes of x.

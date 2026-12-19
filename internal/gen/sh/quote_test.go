@@ -1,6 +1,7 @@
 package shgen
 
 import (
+	"hash/fnv"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -16,6 +17,9 @@ const sentinelMark = "@S@"
 
 // shortLen is the most bytes of a string a failure prints.
 const shortLen = 120
+
+// shellSample is one in how many fuzz inputs the shells source (ADR-0029 §5.3's sample); the Go reader reads every one.
+const shellSample = 64
 
 // shellSpecial are the bytes a POSIX shell may read specially outside quotes; the Go reader refuses them unquoted.
 const shellSpecial = "|&;<>()$`\"' \t\n*?[]#~=%{}!^"
@@ -135,6 +139,13 @@ func short(s string) string {
 	return strconv.Quote(s)
 }
 
+// sampledForShells reports a fuzz input the shells also source: one in shellSample, by its FNV-1a hash, so a seed is sampled or not on every run.
+func sampledForShells(s string) bool {
+	h := fnv.New32a()
+	_, _ = h.Write([]byte(s))
+	return h.Sum32()%shellSample == 0
+}
+
 // sentineled is values with the sentinel directory in place of sentinelMark.
 func sentineled(values []string, dir string) []string {
 	out := make([]string, len(values))
@@ -223,7 +234,7 @@ func assertBites(t *testing.T, tool shell.Tool, q quoter, bites []string) {
 	}
 }
 
-// FuzzShQuote (ADR-0029 §5.3, SH-19): any string, its U+0000 removed, quoted, is read back as its bytes by the Go reader and by bash, dash and busybox sourcing it (env -i, set -eu, twice in a function), and runs nothing.
+// FuzzShQuote (ADR-0029 §5.3, SH-19): any string, its U+0000 removed, quoted, is read back as its bytes by the Go reader; one in shellSample, by a hash of the string, also by bash, dash and busybox sourcing it (env -i, set -eu, twice in a function), and runs nothing.
 func FuzzShQuote(f *testing.F) {
 	for _, s := range hostile() {
 		f.Add(s)
@@ -232,12 +243,21 @@ func FuzzShQuote(f *testing.F) {
 	var tl shell.Tools
 	f.Fuzz(func(t *testing.T, s string) {
 		s = strings.ReplaceAll(s, "\x00", "") // SH-25: stage E refuses U+0000; the rest is still a string to quote
-		once.Do(func() { tl = shell.Find(t) })
-		dir := t.TempDir()
-		s = strings.ReplaceAll(s, sentinelMark, dir)
+		sampled := sampledForShells(s)
+		dir := ""
+		if sampled {
+			dir = t.TempDir()
+			s = strings.ReplaceAll(s, sentinelMark, dir)
+		}
 		if got, ok := readWord(quote(s)); !ok || got != s {
 			t.Fatalf("readWord(quote(%s)) = %s, %v", short(s), short(got), ok)
 		}
+		if !sampled {
+			return
+		}
+		once.Do(func() { tl = shell.Find(t) })
+		tl.Bash.OrSkip(t)
+		tl.Dash.OrSkip(t)
 		for _, tool := range shells(tl) {
 			if probs := sourceProblems(t, tool, quote, []string{s}, dir); len(probs) > 0 {
 				t.Fatal(strings.Join(probs, "\n"))

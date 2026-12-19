@@ -2,6 +2,8 @@ package shgen_test
 
 import (
 	"bytes"
+	"maps"
+	"slices"
 	"testing"
 
 	shgen "github.com/fantasim/canonlang/internal/gen/sh"
@@ -103,7 +105,7 @@ func TestScalarsBash(t *testing.T) {
 	}
 }
 
-// SH-09, SH-10, SH-23: every scalar form in env, unquoted; none writes no line; the reference reader reads the same bytes.
+// SH-09, SH-10, SH-23: every scalar form in env, unquoted; none writes no line; the reference reader and util.parseEnv read the same bytes.
 func TestScalarsEnv(t *testing.T) {
 	const text = "a b;c|d&e<f>g(h)!%*"
 	p := scalars(text)
@@ -114,17 +116,13 @@ func TestScalarsEnv(t *testing.T) {
 	if got != want {
 		t.Fatalf("a.env:\n%s\nwant:\n%s", got, want)
 	}
-	entries, err := shell.ReadEnv([]byte(got))
-	if err != nil {
-		t.Fatal(err)
+	read, wantVars := readEnv(t, got), scalarsWant(text)
+	if len(read) != len(wantVars) {
+		t.Fatalf("read %v", read)
 	}
-	wantVars := scalarsWant(text)
-	if len(entries) != len(wantVars) {
-		t.Fatalf("entries %v", entries)
-	}
-	for _, e := range entries {
-		if w, ok := wantVars[e.Name[len("APP_"):]]; !ok || w.Value != e.Value {
-			t.Errorf("%s=%q, want %q", e.Name, e.Value, w.Value)
+	for _, name := range slices.Sorted(maps.Keys(wantVars)) {
+		if g, w := read["APP_"+name], wantVars[name].Value; g != w {
+			t.Errorf("APP_%s=%q, want %q", name, g, w)
 		}
 	}
 }
@@ -132,8 +130,12 @@ func TestScalarsEnv(t *testing.T) {
 // SH-04, SH-10: an env file whose values are all none writes its header line alone.
 func TestEnvAllNone(t *testing.T) {
 	p := pkg("a", nil, let("gone", optOf(tInt), none()))
-	if got := generate(t, p, emit(p, ir.TargetEnv, ".env", "")); got != lines(bashHeader) {
+	got := generate(t, p, emit(p, ir.TargetEnv, ".env", ""))
+	if got != lines(bashHeader) {
 		t.Fatalf(".env:\n%q", got)
+	}
+	if read := readEnv(t, got); len(read) != 0 {
+		t.Errorf("read %v", read)
 	}
 }
 
@@ -141,9 +143,11 @@ func TestEnvAllNone(t *testing.T) {
 func TestWireName(t *testing.T) {
 	potion := newRecord("Potion", fld("heal", tInt).at("nHeal"))
 	p := pkg("a", nil, let("potion", potion.typ(), potion.rec(num(5))))
-	if got, want := generate(t, p, emit(p, ir.TargetBash, "a.sh", "")), lines(bashHeader, lintHeader, "POTION_N_HEAL=5"); got != want {
+	got := generate(t, p, emit(p, ir.TargetBash, "a.sh", ""))
+	if want := lines(bashHeader, lintHeader, "POTION_N_HEAL=5"); got != want {
 		t.Fatalf("a.sh:\n%s\nwant:\n%s", got, want)
 	}
+	assertVars(t, sourced(t, shell.Find(t).Bash, got), map[string]shell.Var{"POTION_N_HEAL": scalar("5")})
 }
 
 // SH-06: the same input gives the same bytes, run after run.
@@ -154,6 +158,7 @@ func TestDeterministic(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	sourced(t, shell.Find(t).Bash, string(first[0].Content))
 	for range 20 {
 		again, err := shgen.Generate(p, e)
 		if err != nil || !bytes.Equal(again[0].Content, first[0].Content) {
