@@ -24,6 +24,12 @@ const (
 	sentSource = "/// A.\npackage a\n\n/// Not written.\nrecord Kept {\n  /// A count.\n  count: Int\n}\n\n" +
 		"/// Kept.\nconst KEPT = Kept { count: 1 }\n\n/// Written.\nrecord Sent {\n  /// A number.\n  n: Int\n}\n\n" +
 		"/// Sent.\nlet sent: Sent = { n: 2 }\n\nemit bash { out: \"@out/config.sh\", values: [sent] }\n"
+	mixedSource = limitsSource + "/// Left out.\nrecord Other {\n  /// A width.\n  width: Int\n}\n\n/// Other.\nconst OTHER = Other { width: 4 }\n\n" +
+		"/// Listed.\nrecord Sent {\n  /// A number.\n  n: Int\n}\n\n/// Sent.\nlet sent: Sent = { n: 2 }\n\n" +
+		"emit bash { out: \"@out/config.sh\", values: [LIMITS, sent] }\n"
+	limitsPath = "a:Limits.maxQuests"
+	limitsTo   = "most"
+	limitsLine = "  most: Int @json(\"maxQuests\")\n"
 )
 
 // shellRename is one rename of a field SH-18 judges: package a's source, the field's path, its new name, and
@@ -33,8 +39,11 @@ type shellRename struct {
 }
 
 var shellRenames = []shellRename{
-	{"bash, every public const", limitsSource + "emit bash { out: \"@out/config.sh\" }\n", "a:Limits.maxQuests", "most", "  most: Int @json(\"maxQuests\")\n"},
-	{"bash, a const values names", limitsSource + "emit bash { out: \"@out/config.sh\", values: [LIMITS] }\n", "a:Limits.maxQuests", "most", "  most: Int @json(\"maxQuests\")\n"},
+	{"bash, every public const", limitsSource + "emit bash { out: \"@out/config.sh\" }\n", limitsPath, limitsTo, limitsLine},
+	{"env, every public const", limitsSource + "emit env { out: \"@out/.env\" }\n", limitsPath, limitsTo, limitsLine},
+	{"bash, a const values names", limitsSource + "emit bash { out: \"@out/config.sh\", values: [LIMITS] }\n", limitsPath, limitsTo, limitsLine},
+	{"bash, values names a const and a let", mixedSource, limitsPath, limitsTo, limitsLine},
+	{"bash, a const values leaves out beside one it names", mixedSource, "a:Other.width", "wide", "  wide: Int\n"},
 	{"env, a let values names", serverSource, "a:Server.port", "listen", "  listen: Int @json(\"port\")\n"},
 	{"bash, the let values names", sentSource, "a:Sent.n", "m", "  m: Int @json(\"n\")\n"},
 	{"bash, a const values leaves out", sentSource, "a:Kept.count", "total", "  total: Int\n"},
