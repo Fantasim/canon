@@ -14,6 +14,9 @@ jobs:
     runs-on: ubuntu-latest
     env:
       GOTOOLCHAIN: local
+      # internal/testkit/cxx/config.SlotsEnv is the slot COUNT (compiler processes at once); unset, a
+      # 4-vCPU runner gets 1 (NumCPU/4), which serialised internal/gen/cpp for 3582 s in v0.5.0.
+      CANON_CXX_SLOTS: "4"
     steps:
       - uses: actions/checkout@v4
         with:
@@ -39,8 +42,9 @@ jobs:
       - run: npm ci --prefix tools/tsc --no-audit --no-fund
       - run: make check
       # The Makefile's test timeout: three C++ toolchain rows under -race outlast go test's 10m
-      # default in internal/gen/cpp on a 2-core runner.
-      - run: go test -race -timeout 60m ./...
+      # default in internal/gen/cpp on a 2-core runner. 90m, not the Makefile's 60m: v0.5.0's race
+      # run of internal/gen/cpp hit 3600 s at one slot; the gate's own 60m (D-GATETIMEOUT) is unchanged.
+      - run: go test -race -timeout 90m ./...
 
   # The generated TypeScript (CODEGEN.md §9, IMPLEMENTATION-PLAN.md §7.8): tsc --strict (5.0 and
   # current, both from tools/tsc) and node --test, on Node 20 and the current release. A missing
@@ -81,6 +85,7 @@ jobs:
     env:
       GOTOOLCHAIN: local
       CANON_REQUIRE_CXX: "1"
+      CANON_CXX_SLOTS: "4"
     steps:
       - uses: actions/checkout@v4
         with:
@@ -97,12 +102,14 @@ jobs:
       - run: brew install nlohmann-json
       - run: echo "CANON_NLOHMANN_INCLUDE=$(brew --prefix nlohmann-json)/include" >> "$GITHUB_ENV"
       - run: go vet ./...
-      - run: go test ./...
+      # -timeout 60m: go test's 10m default killed internal/ir, internal/gen/cpp and internal/gen/go here.
+      - run: go test -timeout 60m ./...
 
   check-windows:
     runs-on: windows-latest
     env:
       GOTOOLCHAIN: local
+      CANON_CXX_SLOTS: "4"
     steps:
       - uses: actions/checkout@v4
         with:
@@ -118,7 +125,7 @@ jobs:
       # test cleanly where its toolchain (nlohmann/json, at this step) is missing instead of
       # failing the job. .gitattributes keeps the checkout LF, as the goldens are.
       - run: go vet ./...
-      - run: go test ./...
+      - run: go test -timeout 60m ./...
       # The three MSVC steps run even when go test failed (success() || failure(): not after a
       # cancel), so the cl.exe verdict on the C++ goldens is always visible.
       # A single pinned header, not vcpkg: nlohmann/json needs no build step and this avoids a

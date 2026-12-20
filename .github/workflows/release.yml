@@ -14,6 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       GOTOOLCHAIN: local
+      CANON_CXX_SLOTS: "4" # see check.yml: the slot count of the C++ compiler semaphore
       TAG: ${{ github.ref_name }}
       VERSION: ${{ github.ref_name }}
     steps:
