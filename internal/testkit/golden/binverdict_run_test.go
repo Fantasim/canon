@@ -208,6 +208,7 @@ type cppBuild struct {
 	san     bool
 	dir     string
 	sources []string
+	include string
 }
 
 // exe is the driver cb builds, as a binExe with its binary's path.
@@ -225,15 +226,16 @@ func (b *binBuilt) exe(cb cppBuild) (*binExe, string) {
 // cppBuilds are every driver to compile: each package with a cpp data emit, with each compiler, plain, and sanitized when b has a hostile set to read under them.
 func (b *binBuilt) cppBuilds(t *testing.T) []cppBuild {
 	t.Helper()
-	compilers := slices.DeleteFunc(cxx.Compilers(t), func(cc string) bool { return strings.Contains(filepath.Base(cc), libcxxName) })
+	all, include := cxx.Toolchain(t)
+	compilers := slices.DeleteFunc(all, func(cc string) bool { return strings.Contains(filepath.Base(cc), libcxxName) })
 	var out []cppBuild
 	for _, p := range b.emitted(ir.TargetCpp) {
 		e := dataEmit(p, ir.TargetCpp)
 		dir, sources := b.cppTree(t, p, e)
 		for _, cc := range compilers {
-			out = append(out, cppBuild{p, e, cc, false, dir, sources})
+			out = append(out, cppBuild{p, e, cc, false, dir, sources, include})
 			if b.dir != "" && sanitizersLink(t, cc) {
-				out = append(out, cppBuild{p, e, cc, true, dir, sources})
+				out = append(out, cppBuild{p, e, cc, true, dir, sources, include})
 			}
 		}
 	}
@@ -267,7 +269,7 @@ func (b *binBuilt) cppExes(t *testing.T) []*binExe {
 		wg.Go(func() {
 			sem <- struct{}{}
 			defer func() { <-sem }()
-			errs[i] = compileCpp(cb.cc, cb.dir, bin, cb.sources, cb.san)
+			errs[i] = compileCpp(cb, bin)
 		})
 	}
 	wg.Wait()
@@ -318,18 +320,23 @@ func (b *binBuilt) cppTree(t *testing.T, p *ir.Package, e *ir.Emit) (dir string,
 // lastSegment is the last segment of a package name.
 func lastSegment(name string) string { return name[strings.LastIndex(name, ".")+1:] }
 
-// compileCpp compiles sources, under dir, with cc at -O2, with the sanitizers when asked, into bin.
-func compileCpp(cc, dir, bin string, sources []string, san bool) error {
+// args are the compiler's arguments to build cb into bin: -O2, the sanitizers when asked, the project's directory and the nlohmann/json directory the testkit found (the generated runtime includes it).
+func (cb cppBuild) args(bin string) []string {
 	flags := slices.DeleteFunc(slices.Clone(cxx.Flags), func(f string) bool { return strings.HasPrefix(f, "-O") })
 	flags = append(flags, "-O2")
-	if san {
+	if cb.san {
 		flags = append(flags, sanitizeFlags...)
 	}
-	args := append(flags, "-I", dir, "-o", bin)
-	for _, s := range sources {
-		args = append(args, filepath.Join(dir, filepath.FromSlash(s)))
+	args := append(flags, "-I", cb.dir, "-I", cb.include, "-o", bin)
+	for _, s := range cb.sources {
+		args = append(args, filepath.Join(cb.dir, filepath.FromSlash(s)))
 	}
-	if out, err := cxx.Compile(exec.Command(cc, args...)); err != nil {
+	return args
+}
+
+// compileCpp compiles cb into bin.
+func compileCpp(cb cppBuild, bin string) error {
+	if out, err := cxx.Compile(exec.Command(cb.cc, cb.args(bin)...)); err != nil {
 		return fmt.Errorf("%w\n%s", err, out)
 	}
 	return nil
