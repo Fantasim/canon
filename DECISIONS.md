@@ -8586,7 +8586,9 @@ round 2", "PS1 review", "PS2 round 2"):
      follows 415, 618, 713).** Where `_MSC_VER` is defined (`cl.exe`, `clang-cl` and Clang on the MSVC headers),
      generated C++ and `canon_runtime_bin.h` open a file with `fopen_s(&f, path, "rb")`; elsewhere with `std::fopen`;
      the read is `std::fread` in both, and the verdicts and texts (`cannot open <path>`, `cannot read <path>`) are the
-     same. Defining `_CRT_SECURE_NO_WARNINGS` is not the way: a header cannot set it reliably, and a user's
+     same. The runtime text changes, so §7.4's stamp (DECISIONS 436, 626) moves: every `canon_runtime*.h` copy of every
+     C++ output changes in its stamp lines, and copies of 0.5.0 and 0.5.1 in one program meet the stamp's `#error`, not
+     an ODR violation. Defining `_CRT_SECURE_NO_WARNINGS` is not the way: a header cannot set it reliably, and a user's
      translation unit owns it. Reason: MSVC's C4996 on `fopen` broke §9's "warning-free with `/W4`" in every
      `data`-mode output since v0.5.0, found by CI's `cl.exe` golden compile (v0.5.1 run, 2026-12-20); a point
      release may carry it as a deliberate fix named in its reply (713).
