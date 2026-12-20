@@ -8613,3 +8613,8 @@ round 2", "PS1 review", "PS2 round 2"):
      switch; a CI job that runs it installs and requires every one. Reason: Windows CI paired clang 20 with MSVC 14.52's STL (STL1000) and
      found the MSYS shells (v0.5.1 run, 2026-12-20); failing on a host's toolchain tests the host, not Canon, and a
      silent drop would hide a lost row.
+719. **A bindiff reader folds a driver's CRLF on Windows (ADR-0028 §9.6 Decision 1; follows 718).** The `bindiff`
+     driver protocol is read line by line; on Windows a driver writing through text-mode stdout ends every line with
+     "\r\n", which the reader folds to "\n" before parsing, on Windows only. Every driver escapes `\\`, `\n` and `\r` in
+     the texts it prints, so the fold removes no byte of a verdict; a request path holding "\r" is refused like one
+     holding "\n". Reason: CI's Windows job read "OK\r" as no status line on every C++ driver run (v0.5.1 run, 2026-12-20).
