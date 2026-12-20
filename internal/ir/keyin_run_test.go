@@ -131,6 +131,10 @@ func (r conformRun) cppRun(t *testing.T, dir string) {
 func (r conformRun) tsRun(t *testing.T, gen string) {
 	t.Helper()
 	tc := tsc.Find(t)
+	gen, err := filepath.EvalSymlinks(gen) // tsc resolves its files to their real path, so --rootDir must be one (macOS reaches its temp dir through a link)
+	if err != nil {
+		t.Fatal(err)
+	}
 	for _, c := range tc.Compilers {
 		js := filepath.Join(gen, keyInJSDir+c.Name)
 		args := append([]string{c.Script, rangeRunOutDirFlag, js, keyInRootDir, gen}, tsc.Args(tc.Typings, r.pkg+keyInTSFile, r.pkg+keyInTSTest)...)
