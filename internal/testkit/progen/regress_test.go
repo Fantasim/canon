@@ -96,15 +96,32 @@ func replayInChild(t *testing.T, archive string, limit time.Duration) verdict {
 	if hung {
 		return hangVerdict(out, limit)
 	}
+	return settleReplay(t, archive, out, runErr)
+}
+
+// readVerdict is the verdict line a child printed in out, if any.
+func readVerdict(out []byte) (verdict, bool) {
 	sc := bufio.NewScanner(bytes.NewReader(out))
 	sc.Buffer(nil, scanLimit)
 	for sc.Scan() {
 		if rest, ok := strings.CutPrefix(sc.Text(), childMark); ok {
 			f := strings.SplitN(rest, "\t", verdictFields)
 			if len(f) == verdictFields {
-				return verdict{Kind: f[0], Sig: f[1], Text: f[2]}
+				return verdict{Kind: f[0], Sig: f[1], Text: f[2]}, true
 			}
 		}
+	}
+	return verdict{}, false
+}
+
+// settleReplay is the verdict of a child's output: its line (a skip one skips t, §7.8), else its crash.
+func settleReplay(t *testing.T, archive string, out []byte, runErr error) verdict {
+	t.Helper()
+	if v, ok := readVerdict(out); ok {
+		if v.Kind == kindSkip {
+			t.Skip(v.Text)
+		}
+		return v
 	}
 	if v, ok := crashVerdict(out); ok && runErr != nil {
 		return v
@@ -144,6 +161,19 @@ func firstLines(s string) string {
 	return strings.Join(lines[:min(len(lines), 3)], " | ")
 }
 
+// replayFormulasOrSkip replays c, or answers a skip verdict when formulaTargets skips (§7.8).
+func replayFormulasOrSkip(t *testing.T, c *progen.Counterexample) verdict {
+	var targets []ftarget
+	found := false
+	if !t.Run("targets", func(t *testing.T) { targets, found = formulaTargets(t), true }) {
+		t.FailNow()
+	}
+	if !found {
+		return verdict{Kind: kindSkip, Sig: kindSkip, Text: skipReason}
+	}
+	return replayFormulas(c, targets)
+}
+
 // TestReplayChild is the child side of TestCounterexamples.
 func TestReplayChild(t *testing.T) {
 	if *flagReplay == "" {
@@ -162,7 +192,7 @@ func TestReplayChild(t *testing.T) {
 	case suiteTyped:
 		v = replayTyped(c)
 	case suiteFormulas:
-		v = replayFormulas(c, formulaTargets(t))
+		v = replayFormulasOrSkip(t, c)
 	case suiteMeta:
 		v = replayMeta(c)
 	default:

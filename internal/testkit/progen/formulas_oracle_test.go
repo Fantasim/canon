@@ -64,7 +64,7 @@ func formulaTargets(t *testing.T) []ftarget {
 	}
 	found := map[string]bool{}
 	for _, cc := range cxx.Compilers(t) {
-		if base := filepath.Base(cc); base == gxx || base == clangxx {
+		if base := compilerName(cc); base == gxx || base == clangxx {
 			found[base] = true
 			for _, set := range cxx.RunSets(cc) {
 				targets = append(targets, ftarget{name: base + " " + strings.Join(set, " "), family: familyCpp, cc: cc, set: set})
@@ -81,6 +81,9 @@ func formulaTargets(t *testing.T) []ftarget {
 	}
 	return append(targets, ftarget{name: nodeTargetName, family: familyTS, ts: tsc.Find(t)})
 }
+
+// compilerName is the base name of the compiler cc without its .exe suffix (g++.exe is g++).
+func compilerName(cc string) string { return strings.TrimSuffix(filepath.Base(cc), exeSuffix) }
 
 // targetNamed is the target of targets a signature names (the longest name it holds, since one
 // name may begin another), or every target.

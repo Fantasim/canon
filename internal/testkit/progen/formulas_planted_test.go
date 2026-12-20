@@ -68,7 +68,7 @@ func plantTargets(t *testing.T) []ftarget {
 	var out []ftarget
 	for _, k := range plantKinds {
 		if i := slices.IndexFunc(all, func(tg ftarget) bool {
-			return tg.family == k.family && (k.cc == "" || filepath.Base(tg.cc) == k.cc)
+			return tg.family == k.family && (k.cc == "" || compilerName(tg.cc) == k.cc)
 		}); i >= 0 {
 			out = append(out, all[i])
 		}
