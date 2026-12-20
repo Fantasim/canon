@@ -62,6 +62,14 @@ type scope struct {
 // genSourceSuffix ends a generated C++ source; a hand-written .cpp beside the examples is no golden.
 const genSourceSuffix = ".gen.cpp"
 
+// slashSep is the separator of a Canon path; a walked host path is turned to it before it is compared with a '/' literal (DOCTRINE.md §5).
+const slashSep = "/"
+
+// slashed is p with the host separator sep turned to '/'; sep is a parameter so a Linux test can feed the Windows one.
+func slashed(p string, sep rune) string {
+	return strings.ReplaceAll(p, string(sep), slashSep)
+}
+
 // eachGolden calls scan with the path and text of every generated header and source under the golden directories.
 func eachGolden(t *testing.T, scan func(path, code string)) {
 	t.Helper()
@@ -71,7 +79,7 @@ func eachGolden(t *testing.T, scan func(path, code string)) {
 				return err
 			}
 			data, err := os.ReadFile(p)
-			scan(p, string(data))
+			scan(slashed(p, filepath.Separator), string(data))
 			return err
 		})
 		if err != nil {
@@ -373,7 +381,7 @@ func exampleWords(t *testing.T, root string) map[string]bool {
 		}
 		seen[dir] = true
 		err := filepath.WalkDir(dir, func(p string, d os.DirEntry, err error) error {
-			if err != nil || d.IsDir() && strings.Contains(p+"/", expectedDir) {
+			if err != nil || d.IsDir() && strings.Contains(slashed(p, filepath.Separator)+slashSep, expectedDir) {
 				return skipDir(err, d)
 			}
 			if d.IsDir() || !slices.Contains(canonExts, path.Ext(p)) {
