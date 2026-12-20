@@ -6,11 +6,14 @@ import (
 	"encoding/hex"
 	"errors"
 	"io"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/fantasim/canonlang/internal/diag"
 )
@@ -26,9 +29,49 @@ const (
 var fuzzRig struct {
 	once   sync.Once
 	values map[string]binValue
-	in     io.Writer
+	in     io.WriteCloser
 	out    *bufio.Reader
 	err    error
+	cmd    *exec.Cmd
+	dir    string
+}
+
+// fuzzRemoveTries and fuzzRemoveWait bound the removal of the rig's directory: on Windows an executable that has just exited stays locked for a moment.
+const (
+	fuzzRemoveTries = 20
+	fuzzRemoveWait  = 100 * time.Millisecond
+	fuzzRigDirName  = "canon-fuzz-rig"
+	fuzzRigExeName  = "rig.exe"
+	fuzzRigExeMode  = 0o755
+)
+
+// stopFuzzRig ends the rig's driver and removes its directory: the driver's input is closed, its exit waited for (a driver that fails is reported), then the directory removed, retried while a just-exited executable is locked; a directory that cannot be removed is reported.
+func stopFuzzRig(t testing.TB) {
+	t.Helper()
+	if fuzzRig.cmd != nil {
+		_ = fuzzRig.in.Close()
+		if err := fuzzRig.cmd.Wait(); err != nil {
+			t.Errorf("the fuzz driver: %v", err)
+		}
+	}
+	var err error
+	for range fuzzRemoveTries {
+		if err = os.RemoveAll(fuzzRig.dir); err == nil {
+			return
+		}
+		time.Sleep(fuzzRemoveWait)
+	}
+	t.Errorf("the fuzz rig's directory: %v", err)
+}
+
+// fuzzRigCopy copies the built driver exe into the rig's own directory, so that the running process never sits in a t.TempDir that a sub-test removes while it runs.
+func fuzzRigCopy(exe string) (string, error) {
+	b, err := os.ReadFile(exe)
+	if err != nil {
+		return "", err
+	}
+	to := filepath.Join(fuzzRig.dir, fuzzRigExeName)
+	return to, os.WriteFile(to, b, fuzzRigExeMode)
 }
 
 // errFuzzRig is the rig's error until the driver has started.
@@ -38,7 +81,12 @@ var errFuzzRig = errors.New("the fuzz driver did not start")
 func startFuzzRig(t *testing.T) {
 	fuzzRig.err = errFuzzRig
 	fuzzRig.values = binValues(t)
-	cmd := exec.Command(buildDriver(t))
+	exe, err := fuzzRigCopy(buildDriver(t))
+	if err != nil {
+		fuzzRig.err = err
+		return
+	}
+	cmd := exec.Command(exe)
 	in, err := cmd.StdinPipe()
 	if err != nil {
 		fuzzRig.err = err
@@ -52,6 +100,7 @@ func startFuzzRig(t *testing.T) {
 	if fuzzRig.err = cmd.Start(); fuzzRig.err != nil {
 		return
 	}
+	fuzzRig.cmd = cmd
 	fuzzRig.in, fuzzRig.out = in, bufio.NewReader(out)
 	for _, v := range diag.E8154.Def().Variants {
 		if slices.ContainsFunc(v.Args, func(a diag.Arg) bool { return a.Name == siteArg }) {
@@ -94,6 +143,12 @@ func fuzzSeal(b []byte) {
 
 // BINARY.md §6 (BIN-24, BIN-26): on any bytes, read as any value the driver holds, rt/bin.go's verdict equals binwire.Verdict's, byte for byte, and it never panics (the driver exits on a panic).
 func FuzzBinRuntime(f *testing.F) {
+	dir, err := os.MkdirTemp("", fuzzRigDirName)
+	if err != nil {
+		f.Fatal(err)
+	}
+	fuzzRig.dir = dir
+	f.Cleanup(func() { stopFuzzRig(f) })
 	for i := range driverValues {
 		f.Add(uint8(i), uint8(fuzzSealBit), []byte(nil))
 	}

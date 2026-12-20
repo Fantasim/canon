@@ -197,6 +197,7 @@ func TestBinSnapshotRefs(t *testing.T) {
 	missing := write("missing", "lefts.cbin", sealed(lefts, setByte(headSizeAt, 3)))
 	noKey := write("nokey", "lefts.cbin", sealed(lefts, replaceAt(to+1, "z")))
 	write("nokey", "rights.cbin", rights)
+	missing, noKey = snapArg(missing), snapArg(noKey)
 	got := b.drive(t, snapMode+fieldSep+missing, snapMode+fieldSep+noKey)
 	bad := b.values["lefts"]
 	head := snapLabel(missing, "lefts.cbin")
@@ -208,6 +209,24 @@ func TestBinSnapshotRefs(t *testing.T) {
 	label := snapLabel(noKey, "lefts.cbin")
 	if !strings.HasPrefix(got[1], label+": ") || !strings.Contains(got[1], "Link.to: ") || !strings.Contains(got[1], " z;") {
 		t.Errorf("a ref into rights lacking its key: got %q, want noEntry of z at Link.to, labelled %s", got[1], label)
+	}
+}
+
+// snapArg is dir as the driver receives it: with slashes only, which every host accepts. The driver prints a newline of its output as `\n` and drive reads that text back as a newline, so a Windows directory such as `C:\t\004\nokey` would come back with a newline in the label.
+func snapArg(dir string) string {
+	return strings.ReplaceAll(dir, `\`, "/")
+}
+
+// CODEGEN.md §5.11 (the label `<dir>/<value>.cbin`): a directory the driver receives has no backslash, so that drive's reading of `\n` as a newline cannot touch a label.
+func TestSnapArg(t *testing.T) {
+	for _, c := range []struct{ name, dir, want string }{
+		{"a slash directory", "/tmp/004/nokey", "/tmp/004/nokey"},
+		{"a backslash directory with an n after a backslash", `C:\Users\r\004\nokey`, "C:/Users/r/004/nokey"},
+	} {
+		got := snapArg(c.dir)
+		if got != c.want || strings.Contains(snapLabel(got, "lefts.cbin"), escapedLine) {
+			t.Errorf("%s: got %q, want %q", c.name, got, c.want)
+		}
 	}
 }
 
