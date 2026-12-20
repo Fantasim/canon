@@ -56,7 +56,7 @@ func TestDefineIntLongLong(t *testing.T) {
 
 // msvcOpen is DECISIONS 716's open: fopen_s where _MSC_VER is defined, std::fopen on the same path elsewhere.
 var (
-	plainOpen = regexp.MustCompile(`std::fopen\(`)
+	plainOpen = regexp.MustCompile(`\bfopen\(`)
 	msvcOpen  = regexp.MustCompile(`#ifdef _MSC_VER\n[^\n]*\bfopen_s\(&f, ([^,]+), "rb"\)[^\n]*\n#else\n[^\n]*= std::fopen\(([^,]+), "rb"\);\n#endif\n`)
 )
 
