@@ -8582,3 +8582,18 @@ round 2", "PS1 review", "PS2 round 2"):
      finding. Reason: BUILD-SH's review (v0.5.1
      run, 2026-12-19) measured a dead stage left unswept beside `@out/.env.canon-tmp`; refusing the one name is the
      strictest reading (25) and keeps 710's "the staging sweep never takes it" true.
+716. **A C++ reader opens its file with `fopen_s` under MSVC (CODEGEN.md §5.9 R1, D-CPPBINREAD, §7.5, §9;
+     follows 415, 618, 713).** Where `_MSC_VER` is defined (`cl.exe`, `clang-cl` and Clang on the MSVC headers),
+     generated C++ and `canon_runtime_bin.h` open a file with `fopen_s(&f, path, "rb")`; elsewhere with `std::fopen`;
+     the read is `std::fread` in both, and the verdicts and texts (`cannot open <path>`, `cannot read <path>`) are the
+     same. Defining `_CRT_SECURE_NO_WARNINGS` is not the way: a header cannot set it reliably, and a user's
+     translation unit owns it. Reason: MSVC's C4996 on `fopen` broke §9's "warning-free with `/W4`" in every
+     `data`-mode output since v0.5.0, found by CI's `cl.exe` golden compile (v0.5.1 run, 2026-12-20); a point
+     release may carry it as a deliberate fix named in its reply (713).
+717. **A C++ integer literal below −2^31 carries `LL` (CODEGEN.md §9; follows 392, 713).** Generated C++ writes an
+     `Int` value v with −2^63 < v < −2^31 + 1 as its decimal text followed by `LL` (`-2147483648LL`); every other
+     value is written as before, the int64 limits by the runtime's constants (CONFORMANCE.md §7.2). Reason: MSVC types
+     a decimal literal between 2^31 and 2^32 − 1 as `unsigned long`, so its negation is C4146 under `/W4 /WX`
+     (1,824 hits in the conformance goldens, found by CI, v0.5.1 run, 2026-12-20); `LL` makes the operand
+     `long long` on every compiler, and one bound for every negative keeps the rule simple. Outputs that hold such a
+     value change by the suffix alone, a deliberate fix named in the reply (713).
