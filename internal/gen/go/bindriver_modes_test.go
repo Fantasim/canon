@@ -163,18 +163,34 @@ type bdAllocRun struct {
 // bdAllocAttempts is how many times the alloc mode measures a file: a loaded machine adds allocations of its own to runtime.MemStats, so the least of the attempts is the file's (as testdata/binread/drvq/main.go measures).
 const bdAllocAttempts = 3
 
+// bdVerdictChanged reports a reader whose verdict on file i differs between two runs of the same bytes.
+const bdVerdictChanged = "file %d: verdict %v %q, then %v %q in a later attempt"
+
 // bdLeastAlloc is measure's blocks and calls of its first attempt, each block's Bytes lowered to the least of bdAllocAttempts attempts: a file allocating more than its bound in every attempt keeps the bound's overshoot.
-func bdLeastAlloc(measure func() ([]bindiff.Alloc, []bdCalls)) ([]bindiff.Alloc, []bdCalls) {
+func bdLeastAlloc(measure func() ([]bindiff.Alloc, []bdCalls)) ([]bindiff.Alloc, []bdCalls, error) {
 	blocks, calls := measure()
 	for range bdAllocAttempts - 1 {
 		again, _ := measure()
 		for i := range blocks {
-			if i < len(again) {
-				blocks[i].Bytes = min(blocks[i].Bytes, again[i].Bytes)
+			if again[i].OK != blocks[i].OK || again[i].Err != blocks[i].Err {
+				return blocks, calls, fmt.Errorf(bdVerdictChanged, i, blocks[i].OK, blocks[i].Err, again[i].OK, again[i].Err)
 			}
+			blocks[i].Bytes = min(blocks[i].Bytes, again[i].Bytes)
 		}
 	}
-	return blocks, calls
+	return blocks, calls, nil
+}
+
+// BINARY.md §6 (one verdict per bytes), §7: a reader whose verdict changes between attempts is an error, not a least.
+func TestBdLeastAllocVerdict(t *testing.T) {
+	n := 0
+	_, _, err := bdLeastAlloc(func() ([]bindiff.Alloc, []bdCalls) {
+		n++
+		return []bindiff.Alloc{{OK: n == 1, Err: "x"}}, []bdCalls{{}}
+	})
+	if err == nil {
+		t.Error("a verdict changing between attempts was accepted")
+	}
 }
 
 // BINARY.md §7 (n × S, measured by runtime.MemStats): one noisy attempt does not fail a file, and a file past its bound in every attempt keeps the least overshoot, so the bound still fails it.
@@ -190,11 +206,11 @@ func TestBdLeastAlloc(t *testing.T) {
 		{"every attempt past the bound", []uint64{5624, 4000, 5000}, 4000},
 	} {
 		n := 0
-		blocks, _ := bdLeastAlloc(func() ([]bindiff.Alloc, []bdCalls) {
+		blocks, _, err := bdLeastAlloc(func() ([]bindiff.Alloc, []bdCalls) {
 			n++
-			return []bindiff.Alloc{{Bytes: c.bytes[n-1]}}, []bdCalls{{}}
+			return []bindiff.Alloc{{Bytes: c.bytes[n-1], OK: true}}, []bdCalls{{}}
 		})
-		if n != bdAllocAttempts || blocks[0].Bytes != c.want || (blocks[0].Bytes > bound) != (c.want > bound) {
+		if err != nil || n != bdAllocAttempts || blocks[0].Bytes != c.want || (blocks[0].Bytes > bound) != (c.want > bound) {
 			t.Errorf("%s: %d attempts, got %d bytes, want %d", c.name, n, blocks[0].Bytes, c.want)
 		}
 	}
@@ -204,7 +220,10 @@ func TestBdLeastAlloc(t *testing.T) {
 func bdAllocOf(t *testing.T, b *bdBuilt, x *differential, exe string, files []diffFile) bdAllocRun {
 	t.Helper()
 	files = append(files[:1:1], files...)
-	blocks, mallocs := bdLeastAlloc(func() ([]bindiff.Alloc, []bdCalls) { return bdAlloc(t, exe, files) })
+	blocks, mallocs, err := bdLeastAlloc(func() ([]bindiff.Alloc, []bdCalls) { return bdAlloc(t, exe, files) })
+	if err != nil {
+		t.Fatal(err)
+	}
 	return bdAllocRun{b, x, files, blocks, mallocs}
 }
 
