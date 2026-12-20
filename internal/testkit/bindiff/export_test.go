@@ -1,6 +1,8 @@
 package bindiff
 
 import (
+	"os/exec"
+
 	"github.com/fantasim/canonlang/internal/binwire"
 	"github.com/fantasim/canonlang/internal/ir"
 )
@@ -15,4 +17,9 @@ func VariantOf(p *ir.Package, v *ir.Value, file []byte) (string, error) {
 func VariantWithoutOf(p *ir.Package, v *ir.Value, file []byte, without Without) (string, error) {
 	h := &hostile{p: p, v: v, without: without}
 	return h.variantWithout(file, "x"), h.err
+}
+
+// RunOn is Run as on the host goos.
+func RunOn(cmd *exec.Cmd, reqs []Request, goos string) ([]Result, error) {
+	return runOn(cmd, reqs, goos)
 }

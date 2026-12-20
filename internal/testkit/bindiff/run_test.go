@@ -42,6 +42,10 @@ func drive(mode string) int {
 		fmt.Fprintln(os.Stderr, "driver failed")
 		return 3
 	}
+	if mode == "crlf" {
+		fmt.Print("== a\r\nOK\r\n")
+		return 0
+	}
 	if mode == "junk" {
 		fmt.Fprint(os.Stderr, "junk on stderr")
 		fmt.Print("== a\nJUNKLINE\n" + strings.Repeat("z", junkPad))
@@ -182,6 +186,22 @@ func TestRunQuotesTheDriversOutput(t *testing.T) {
 	}
 	if len(err.Error()) > junkPad {
 		t.Errorf("the quoted output is not bounded: %d bytes", len(err.Error()))
+	}
+}
+
+// ADR-0028 §9.6 Decision 1: a Windows driver's text-mode lines end \r\n; Run folds them to \n on Windows only.
+func TestRunFoldsCRLFOnWindowsOnly(t *testing.T) {
+	run := func(goos string) error {
+		cmd := exec.CommandContext(context.Background(), os.Args[0])
+		cmd.Env = append(os.Environ(), fakeDriver+"=crlf")
+		_, err := bindiff.RunOn(cmd, []bindiff.Request{{Value: "vec.scalars", Path: "a"}}, goos)
+		return err
+	}
+	if err := run("windows"); err != nil {
+		t.Errorf("windows: %v", err)
+	}
+	if err := run("linux"); !errors.Is(err, bindiff.ErrProtocol) {
+		t.Errorf("linux: %v, want ErrProtocol", err)
 	}
 }
 

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"os/exec"
+	"runtime"
 	"slices"
 	"strings"
 
@@ -22,7 +23,10 @@ type Request struct {
 }
 
 // Run runs cmd, a driver its caller built, on reqs: one `<value> <path>` line per request on its stdin, then its output parsed (Parse), one block per request in its order; ErrRequest, before it starts cmd, for a value or path that line cannot carry (empty, or holding a space or a line break), ErrDriver when it fails, ErrProtocol when its blocks are not the requests' (ADR-0028 §9.6 Decision 1).
-func Run(cmd *exec.Cmd, reqs []Request) ([]Result, error) {
+func Run(cmd *exec.Cmd, reqs []Request) ([]Result, error) { return runOn(cmd, reqs, runtime.GOOS) }
+
+// runOn is Run on the host goos: on Windows a driver's stdout is read with each \r\n folded to \n, since its C runtime writes text-mode lines (no dump holds a raw \r: a refusal's text is escaped, DECISIONS 718 log 2026-12-19).
+func runOn(cmd *exec.Cmd, reqs []Request, goos string) ([]Result, error) {
 	var in, out, stderr bytes.Buffer
 	for _, r := range reqs {
 		if r.Path == "" || strings.ContainsAny(r.Path, reqSep+lineEnd) || strings.ContainsAny(r.Value, reqSep+lineEnd) {
@@ -32,18 +36,22 @@ func Run(cmd *exec.Cmd, reqs []Request) ([]Result, error) {
 	}
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = &in, &out, &stderr
 	if err := cmd.Run(); err != nil {
-		return nil, fmt.Errorf(whyStderr, ErrDriver, err, head(&stderr), head(&out))
+		return nil, fmt.Errorf(whyStderr, ErrDriver, err, stderr.String(), head(out.Bytes()))
 	}
-	results, err := checked(&out, reqs)
+	text := out.Bytes()
+	if goos == windowsOS {
+		text = bytes.ReplaceAll(text, []byte(crlf), []byte(lineEnd))
+	}
+	results, err := checked(text, reqs)
 	if err != nil {
-		return nil, fmt.Errorf(whyOutput, err, head(&out), head(&stderr))
+		return nil, fmt.Errorf(whyOutput, err, head(out.Bytes()), head(stderr.Bytes()))
 	}
 	return results, nil
 }
 
 // checked is the blocks of a driver's output, one per request in its order, or an ErrProtocol.
-func checked(out *bytes.Buffer, reqs []Request) ([]Result, error) {
-	results, err := Parse(bytes.NewReader(out.Bytes()))
+func checked(out []byte, reqs []Request) ([]Result, error) {
+	results, err := Parse(bytes.NewReader(out))
 	if err != nil {
 		return nil, err
 	}
@@ -58,9 +66,9 @@ func checked(out *bytes.Buffer, reqs []Request) ([]Result, error) {
 	return results, nil
 }
 
-// head is the first outputHead bytes of b's text.
-func head(b *bytes.Buffer) string {
-	return string(b.Next(outputHead))
+// head is the first outputHead bytes of b, as text.
+func head(b []byte) string {
+	return string(b[:min(len(b), outputHead)])
 }
 
 // Parse reads a driver's output (ADR-0028 §9.6 Decision 1): blocks of a `== <path>` line, then `OK` and the verdict dump's lines, or one `ERR <text>` line; ErrProtocol for anything else, a last line without its newline included.

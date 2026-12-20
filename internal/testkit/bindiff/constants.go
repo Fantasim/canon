@@ -21,8 +21,14 @@ const (
 	wordRange   = 1 << 32
 )
 
-// outputHead is how many bytes of a driver's stdout and stderr a failure of its run quotes.
+// outputHead is how many bytes of a driver's stdout (and of its stderr, in a protocol break) a failure of its run quotes.
 const outputHead = 2048
+
+// crlf is a line's ending in a Windows C runtime's text-mode stdout; windowsOS is runtime.GOOS there.
+const (
+	windowsOS = "windows"
+	crlf      = "\r\n"
+)
 
 // The reasons a value of the vectors is read by binwire alone (BinwireAlone), which the verdicts' reviewed constant of undriven values cites too (ADR-0028 §9.8).
 const (
