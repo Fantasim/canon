@@ -160,7 +160,7 @@ constexpr ExclusiveVector kExclusive[] = {
     {5, 8, 3, ""},
     {5, 5, 0, ""},
     {5, 4, 0, ""},
-    {canon::kIntMin, -9223372036854775806, 2, ""},
+    {canon::kIntMin, -9223372036854775806LL, 2, ""},
     {9223372036854775805, canon::kIntMax, 2, ""},
 };
 

@@ -52,7 +52,7 @@ constexpr int64_t kBulk3[] = {
     0,
     4611686018427387904,
     canon::kIntMin,
-    -4611686018427387904,
+    -4611686018427387904LL,
     canon::kIntMax,
     6,
     -6,
@@ -396,7 +396,7 @@ namespace detail {
 namespace {
 constexpr std::array<int64_t, 9> kNumbersFindKeys = {
     canon::kIntMin,
-    -4611686018427387904,
+    -4611686018427387904LL,
     -6,
     -5,
     0,

@@ -81,7 +81,7 @@ struct UnionVector {
 
 constexpr UnionVector kUnion[] = {
     {1, 2, 4, 7, ""},
-    {canon::kIntMin, 1, 0, -9223372036854775807, ""},
+    {canon::kIntMin, 1, 0, -9223372036854775807LL, ""},
 };
 
 struct FlipVector {

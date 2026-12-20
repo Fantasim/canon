@@ -868,7 +868,7 @@ struct BinaryAccess {
                 {
                     if (!c.EnterLeaveLeaf()) return false;
                     int64_t x2 = 0;
-                    if (!c.Int(-2147483648, 2147483647, "Int32", x2)) return false;
+                    if (!c.Int(-2147483648LL, 2147483647, "Int32", x2)) return false;
                     e1 = static_cast<int32_t>(x2);
                 }
             }

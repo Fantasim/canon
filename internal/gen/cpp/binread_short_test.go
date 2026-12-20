@@ -124,7 +124,13 @@ const shortDriver = `#include "o/o.gen.h"
 int main(int argc, char** argv) {
     for (int i = 1; i < argc; ++i) {
         std::vector<unsigned char> b;
-        if (std::FILE* f = std::fopen(argv[i], "rb")) {
+        std::FILE* f = nullptr;
+#ifdef _MSC_VER
+        if (fopen_s(&f, argv[i], "rb") != 0) f = nullptr;
+#else
+        f = std::fopen(argv[i], "rb");
+#endif
+        if (f != nullptr) {
             unsigned char block[4096];
             for (std::size_t n; (n = std::fread(block, 1, sizeof block, f)) > 0;) b.insert(b.end(), block, block + n);
             std::fclose(f);

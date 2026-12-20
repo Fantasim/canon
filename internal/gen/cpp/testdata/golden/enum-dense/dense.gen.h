@@ -84,7 +84,7 @@ std::optional<Wide> WideFromCode(int64_t code);
 
 enum class Floor : int64_t {
     m0 = canon::kIntMin,
-    m1 = -9223372036854775807,
+    m1 = -9223372036854775807LL,
 };
 
 inline constexpr std::array<Floor, 2> kFloorMembers = {Floor::m0, Floor::m1};

@@ -45,7 +45,16 @@ func intLit(v int64) string {
 	case math.MaxInt64:
 		return intMaxConst
 	}
-	return strconv.FormatInt(v, decimalBase)
+	return decimalLit(v)
+}
+
+// decimalLit is v in decimal, with LL below -2^31 + 1, whose digits MSVC types unsigned, so that their negation is no C4146 (DECISIONS 717).
+func decimalLit(v int64) string {
+	text := strconv.FormatInt(v, decimalBase)
+	if v <= math.MinInt32 {
+		return text + longLongSuffix
+	}
+	return text
 }
 
 // floatLit is ECMAScript's shortest text at its width, `.0` on an integral value, `-0.0` and `f` (CONFORMANCE.md §5); a float that is no finite value of that width is malformed IR (DECISIONS 534).

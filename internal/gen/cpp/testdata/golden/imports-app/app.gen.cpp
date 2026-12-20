@@ -32,7 +32,7 @@ bool Read_Demo_Base_Pt(canon::bin::Cursor& c, ::demo::base::Pt& out) {
     {
         if (!c.EnterLeaveLeaf()) return false;
         int64_t x1 = 0;
-        if (!c.Int(-2147483648, 2147483647, "Int32", x1)) return false;
+        if (!c.Int(-2147483648LL, 2147483647, "Int32", x1)) return false;
         x_ = static_cast<int32_t>(x1);
     }
     out = ::demo::base::detail::BaseMake::Pt(std::move(x_));
@@ -148,7 +148,7 @@ struct AppAccess {
                         {
                             if (!c.EnterLeaveLeaf()) return false;
                             int64_t x2 = 0;
-                            if (!c.Int(-2147483648, 2147483647, "Int32", x2)) return false;
+                            if (!c.Int(-2147483648LL, 2147483647, "Int32", x2)) return false;
                             a1 = static_cast<int32_t>(x2);
                         }
                         ov1 = ::demo::base::detail::BaseMake::Shade_Green(std::move(a1));

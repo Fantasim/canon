@@ -294,8 +294,8 @@ inline int64_t grow(int64_t x) {
 // Translated from demo/shop/shop.canon (demo.shop.half). The public function and the
 // conformance test both call it, so the test checks the code that runs.
 inline int64_t half(int64_t d) {
-    d = canon::CheckIntWidth(d, -9223372036854, 9223372036854);
-    return canon::CheckIntWidth(canon::DivInt(d, 2), -9223372036854, 9223372036854);
+    d = canon::CheckIntWidth(d, -9223372036854LL, 9223372036854);
+    return canon::CheckIntWidth(canon::DivInt(d, 2), -9223372036854LL, 9223372036854);
 }
 }  // namespace detail
 

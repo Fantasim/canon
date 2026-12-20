@@ -6,7 +6,6 @@ import (
 	"maps"
 	"math"
 	"slices"
-	"strconv"
 
 	cppruntime "github.com/fantasim/canonlang/internal/gen/cpp/runtime"
 	"github.com/fantasim/canonlang/internal/ir"
@@ -80,7 +79,7 @@ func defineInt(v int64) string {
 	if v == math.MinInt64 {
 		return intMinDefine
 	}
-	return strconv.FormatInt(v, decimalBase)
+	return decimalLit(v)
 }
 
 // macroSet is every macro a file of the emit can meet: ir.CppGuardNames, the set the foreign-define rule excepts (CODEGEN.md §7.9, DECISIONS 391, 403), built once.

@@ -384,7 +384,7 @@ bool LoadInputs(std::string& error) {
         int64_t val{};
         if (!ParseIntLiteral(raw, val)) {
             problems += "CANON_TEST_PORT: not a valid Int\n";
-        } else if (val < -2147483648 || val > 2147483647) {
+        } else if (val < -2147483648LL || val > 2147483647) {
             problems += "CANON_TEST_PORT: outside its refinement range\n";
         } else if (val < 1 || val > 65535) {
             problems += "CANON_TEST_PORT: outside its refinement range\n";

@@ -13,7 +13,12 @@ namespace {
 
 std::vector<unsigned char> Bytes(const char* path) {
     std::vector<unsigned char> out;
-    std::FILE* f = std::fopen(path, "rb");
+    std::FILE* f = nullptr;
+#ifdef _MSC_VER
+    if (fopen_s(&f, path, "rb") != 0) f = nullptr;
+#else
+    f = std::fopen(path, "rb");
+#endif
     if (f == nullptr) return out;
     unsigned char block[4096];
     for (std::size_t n; (n = std::fread(block, 1, sizeof block, f)) > 0;) out.insert(out.end(), block, block + n);

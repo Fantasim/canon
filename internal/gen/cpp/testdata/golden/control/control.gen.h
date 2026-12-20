@@ -491,7 +491,7 @@ inline int64_t Narrowed(int64_t n, int64_t d) {
 }
 
 inline int64_t Typed(int64_t x) {
-    int64_t unused = canon::CheckIntWidth(x, -2147483648, 2147483647);
+    int64_t unused = canon::CheckIntWidth(x, -2147483648LL, 2147483647);
     static_cast<void>(unused);
     const int64_t small = canon::CheckIntWidth(canon::AddInt(x, 1), -128, 127);
     return small;

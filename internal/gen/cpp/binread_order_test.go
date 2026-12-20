@@ -84,7 +84,13 @@ const orderDriver = `#include "q/q.gen.h"
 int main(int argc, char** argv) {
     for (int i = 1; i + 1 < argc; i += 2) {
         std::vector<unsigned char> b;
-        if (std::FILE* f = std::fopen(argv[i + 1], "rb")) {
+        std::FILE* f = nullptr;
+#ifdef _MSC_VER
+        if (fopen_s(&f, argv[i + 1], "rb") != 0) f = nullptr;
+#else
+        f = std::fopen(argv[i + 1], "rb");
+#endif
+        if (f != nullptr) {
             unsigned char block[4096];
             for (std::size_t n; (n = std::fread(block, 1, sizeof block, f)) > 0;) b.insert(b.end(), block, block + n);
             std::fclose(f);

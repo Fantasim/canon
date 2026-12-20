@@ -85,7 +85,7 @@ struct ShopAccess {
         {
             if (!c.EnterLeaveLeaf()) return false;
             int64_t x1 = 0;
-            if (!c.Int(-2147483648, 2147483647, "Int32", x1)) return false;
+            if (!c.Int(-2147483648LL, 2147483647, "Int32", x1)) return false;
             out.count_ = static_cast<int32_t>(x1);
         }
         return true;

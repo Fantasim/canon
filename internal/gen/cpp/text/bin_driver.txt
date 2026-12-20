@@ -257,7 +257,12 @@ bool Dispatch([[maybe_unused]] const std::string& value, [[maybe_unused]] const 
 }
 
 bool Read(const std::string& path, Bytes& out) {
-    std::FILE* f = std::fopen(path.c_str(), "rb");
+    std::FILE* f = nullptr;
+#ifdef _MSC_VER
+    if (fopen_s(&f, path.c_str(), "rb") != 0) f = nullptr;
+#else
+    f = std::fopen(path.c_str(), "rb");
+#endif
     if (f == nullptr) return false;
     unsigned char block[4096];
     for (std::size_t n; (n = std::fread(block, 1, sizeof block, f)) > 0;) out.insert(out.end(), block, block + n);
