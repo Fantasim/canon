@@ -431,29 +431,43 @@ func goRecordField(name, rest string) func(target) []progen.Site {
 
 func tsWithInputs(tg target) []progen.Site {
 	var out []progen.Site
+	if len(emitsOf(tg, "ts")) > 0 {
+		return nil
+	}
 	for _, f := range inputFields(tg) {
-		if len(emitsOf(tg, "ts")) > 0 {
-			continue
-		}
 		s, e := span(tg, f.Name)
 		end := declEnd(tg)
-		site := seq(0, mark(tg, s, e), insert(end, "\nemit ts { out: \"@web/zz.generated.ts\" }\n"))
-		if holdsOnlyCode(tg, site, diag.E8104.Def().Code) {
-			out = append(out, site)
-		}
+		out = append(out, seq(0, mark(tg, s, e), insert(end, "\nemit ts { out: \"@web/zz.generated.ts\" }\n")))
+	}
+	if len(out) > 0 && tsHoldsPackage(tg, out[0]) {
+		return nil
 	}
 	return out
 }
 
-// holdsOnlyCode tells that the mutant of site, which adds a code emit to tg's package, reports nothing but code: a package whose values the added emit cannot hold (E8019, a dependent map in baked mode) gives findings of its own, which the operator does not expect.
-func holdsOnlyCode(tg target, site progen.Site, code diag.Code) bool {
+// tsHoldsPackage tells that the emit ts site adds to tg's package refuses a type of the package that emit ts cannot hold (E8019: a dependent map in baked mode, or a dependent value decided through an optional): the mutant then reports E8019 beside E8104, which the operator does not expect. Any other finding the emit adds beside E8104 is no reason to skip: it fails the case.
+func tsHoldsPackage(tg target, site progen.Site) bool {
 	site.Path = tg.path
 	m, err := site.Mutate(tg.project)
 	if err != nil {
 		return false
 	}
-	out := progen.Run(context.Background(), m.Project, progen.RunOptions{Packages: []string{tg.pkg}, Roots: exampleRoots(), Targets: goAndJSON})
-	return !slices.ContainsFunc(out.Findings, func(f progen.Finding) bool { return f.Code != code })
+	opt := progen.RunOptions{Packages: []string{tg.pkg}, Roots: exampleRoots(), Targets: goAndJSON}
+	before := map[baselineKey]bool{}
+	for _, f := range progen.Run(context.Background(), tg.project, opt).Findings {
+		before[keyOf(f)] = true
+	}
+	refused := false
+	for _, f := range progen.Run(context.Background(), m.Project, opt).Findings {
+		switch {
+		case before[keyOf(f)] || f.Code == diag.E8104.Def().Code:
+		case f.Code == diag.E8019.Def().Code:
+			refused = true
+		default:
+			return false
+		}
+	}
+	return refused
 }
 
 func jsonFileTwoValues(tg target) []progen.Site {
