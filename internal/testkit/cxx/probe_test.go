@@ -3,6 +3,7 @@ package cxx
 import (
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -134,8 +135,12 @@ func TestDroppedReasonHoldsStartError(t *testing.T) {
 	if err := os.WriteFile(notExec, []byte("x"), probePerm); err != nil {
 		t.Fatal(err)
 	}
+	startErr := (&exec.Cmd{Path: notExec, Args: []string{notExec}}).Start()
+	if startErr == nil {
+		t.Fatal("starting a non-executable file succeeded")
+	}
 	_, failures, _ := filterRows([]string{notExec})
-	if len(failures) != 1 || !strings.Contains(failures[0], "permission denied") {
+	if len(failures) != 1 || !strings.Contains(failures[0], startErr.Error()) {
 		t.Errorf("failures = %q, want the start error quoted", failures)
 	}
 }

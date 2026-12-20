@@ -60,7 +60,7 @@ func rowProbe(cc string) (bool, string) {
 func buildTrivial(cc string, extra []string) (bool, string) {
 	out, err := runProbe(cc, slices.Concat(Flags, extra), probeSource, nil)
 	if err != nil {
-		return false, strings.TrimSpace(out + lineSep + err.Error())
+		return false, strings.TrimRight(out, lineSep) + lineSep + err.Error()
 	}
 	return true, out
 }
