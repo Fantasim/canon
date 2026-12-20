@@ -15,7 +15,8 @@ jobs:
     env:
       GOTOOLCHAIN: local
       # internal/testkit/cxx/config.SlotsEnv is the slot COUNT (compiler processes at once); unset, a
-      # 4-vCPU runner gets 1 (NumCPU/4), which serialised internal/gen/cpp for 3582 s in v0.5.0 (check job log, make check step, line 416 of its saved copy).
+      # 4-vCPU runner gets 1 (NumCPU/4), which serialised internal/gen/cpp in v0.5.0's make check
+      # (an hour, past the race step's and the release's 60m).
       CANON_CXX_SLOTS: "4"
     steps:
       - uses: actions/checkout@v4
