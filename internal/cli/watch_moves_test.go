@@ -14,7 +14,7 @@ import (
 )
 
 // moves is every change the workspace's own watcher saw in a case's project, one line each: its
-// cause, the names that changed and the directories relisted, relative to the project.
+// cause, the names that changed, the directories relisted and the names changed themselves.
 type moves struct {
 	mu    sync.Mutex
 	dir   string
@@ -24,7 +24,7 @@ type moves struct {
 func (m *moves) add(_ context.Context, c workspace.Change) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	m.lines = append(m.lines, fmt.Sprintf("%s changed %v relisted %v", c.Cause, m.rel(c.Changed), m.rel(c.Relisted)))
+	m.lines = append(m.lines, fmt.Sprintf("%s changed %v relisted %v itself %v", c.Cause, m.rel(c.Changed), m.rel(c.Relisted), m.rel(c.Itself)))
 }
 
 func (m *moves) rel(names []string) []string {
