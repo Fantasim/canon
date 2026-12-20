@@ -3547,7 +3547,7 @@ applies).
   standard-library macro (`E8011` `macro`, §3.4). The `_`-uppercase and `__` shapes are allowed, a
   define naming a legacy macro. Two equal define names in one file are `E8005` `define`.
 - A member's value is its code with `@codes`, else its index, in decimal (CPP-03); retired
-  members are written. A constant's value is decimal for an integer, the member's value for an
+  members are written. A constant's value is decimal for an integer (`LL` below −2^31, DECISIONS 717), the member's value for an
   enum member, `1`/`0` for a `Bool`, a C string literal for a `String`; any other type is
   `E8012` `cppDefine`. Lines follow declaration order (§2.7).
 - A coded table writes one define per entry, retired ones included: the key if it starts with the prefix, else prefix + key (the member rule above), valued its code in decimal; its lines follow the codes ascending, since entry order moves with entry files (§2.10). On any other `let` the annotation is `E8012` `definesTable`. A coded table's define names are its entry keys as its declaration and its package's entry files write them, read without evaluating it, so that another package's `E8005` against them never depends on the selection (DECISIONS 403, 681); on a coded table whose entries a `load` gives, the annotation is `E8012` `definesLoaded`. Since that read resolves no type, any `stable table` `let` carrying `@cpp(defines:)` with written entries counts for other packages, coded or not: when it has no code, its own package's `E8012` `definesTable` names the way out that clears both findings. A `defines` emit counts such a `let` as something to write (`E8009` `definesEmpty` otherwise). Table keys are defines only so (DECISIONS 390, 619).

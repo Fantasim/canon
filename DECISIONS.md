@@ -8592,7 +8592,8 @@ round 2", "PS1 review", "PS2 round 2"):
      release may carry it as a deliberate fix named in its reply (713).
 717. **A C++ integer literal below −2^31 carries `LL` (CODEGEN.md §9; follows 392, 713).** Generated C++ writes an
      `Int` value v with −2^63 < v < −2^31 + 1 as its decimal text followed by `LL` (`-2147483648LL`); every other
-     value is written as before, the int64 limits by the runtime's constants (CONFORMANCE.md §7.2). Reason: MSVC types
+     value is written as before, the int64 limits by the runtime's constants (CONFORMANCE.md §7.2). The defines header
+     (§7.9, CPP-03) follows the same rule: it is C++, and such a value would be C4146 wherever a define is used. Reason: MSVC types
      a decimal literal between 2^31 and 2^32 − 1 as `unsigned long`, so its negation is C4146 under `/W4 /WX`
      (1,824 hits in the conformance goldens, found by CI, v0.5.1 run, 2026-12-20); `LL` makes the operand
      `long long` on every compiler, and one bound for every negative keeps the rule simple. Outputs that hold such a
