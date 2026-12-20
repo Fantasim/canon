@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// DECISIONS 718: every driver build passes the nlohmann/json directory the testkit found (CANON_NLOHMANN_INCLUDE on macOS), which the generated runtime includes.
+// IMPLEMENTATION-PLAN §7.8 (nlohmann/json among the CI toolchains), DECISIONS 718 (the require gate): every driver build passes the nlohmann/json directory the testkit found (CANON_NLOHMANN_INCLUDE on macOS), which the generated runtime includes.
 func TestCppDriverArgsHoldTheNlohmannInclude(t *testing.T) {
 	cb := cppBuild{cc: "g++", dir: argsDir, sources: []string{argsSource}, include: argsInclude}
 	args := cb.args(argsBin)

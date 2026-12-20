@@ -45,26 +45,3 @@ func TestRowsForSanitizedPolicy(t *testing.T) {
 		})
 	}
 }
-
-// DECISIONS 718: a build whose first caller skipped is not used by a later caller, which skips too, naming the first; a build that finished is run once and shared.
-func TestBuildMemoRemembersItsEnd(t *testing.T) {
-	var skipped buildMemo
-	t.Run("first", func(t *testing.T) { skipped.do(t, "the probe", func() { t.Skip("no toolchain") }) })
-	later := false
-	t.Run("later", func(t *testing.T) {
-		defer func() { later = t.Skipped() }()
-		skipped.do(t, "the probe", func() { t.Error("built twice") })
-		t.Error("went on with a build that never finished")
-	})
-	if !later {
-		t.Error("the later caller did not skip")
-	}
-	var built buildMemo
-	runs := 0
-	for range 2 {
-		built.do(t, "the value", func() { runs++ })
-	}
-	if runs != 1 {
-		t.Errorf("built %d times, want once", runs)
-	}
-}

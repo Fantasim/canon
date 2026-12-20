@@ -21,6 +21,7 @@ import (
 	"github.com/fantasim/canonlang/internal/binwire"
 	cppgen "github.com/fantasim/canonlang/internal/gen/cpp"
 	"github.com/fantasim/canonlang/internal/testkit/bindiff"
+	"github.com/fantasim/canonlang/internal/testkit/memo"
 )
 
 // The kept corpus of make fuzz-bin-reader, a contract for make fuzz-binary (PROGEN-BIN): byte 0 of each file indexes the
@@ -191,7 +192,7 @@ func binFuzzCorpus(t *testing.T, dir string) []bdFile {
 func binFuzzProbeOf(t *testing.T) (bin, dir string) {
 	t.Helper()
 	bdRows(t, bdBuildOpts{mode: bdSanitize, one: true}) // a caller after a skipped build skips with the rows' own reason
-	binFuzzProbeMemo.do(t, "the probe", func() {
+	binFuzzProbeMemo.Do(t, "the probe", func() {
 		src, _ := binFuzzTree(t, true)
 		files := map[string][]byte{}
 		err := filepath.WalkDir(src, func(p string, d fs.DirEntry, err error) error {
@@ -218,7 +219,7 @@ func binFuzzProbeOf(t *testing.T) (bin, dir string) {
 
 // binFuzzProbeMemo, binFuzzProbeBin and binFuzzProbeDir memoise binFuzzProbeOf.
 var (
-	binFuzzProbeMemo buildMemo
+	binFuzzProbeMemo memo.Memo[struct{}]
 	binFuzzProbeBin  string
 	binFuzzProbeDir  string
 )

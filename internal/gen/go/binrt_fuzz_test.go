@@ -45,9 +45,10 @@ const (
 	fuzzRigExeMode  = 0o755
 )
 
-// stopFuzzRig ends the rig's driver and removes its directory: the driver's input is closed, its exit waited for (a driver that fails is reported), then the directory removed, retried while a just-exited executable is locked; a directory that cannot be removed is reported.
+// stopFuzzRig ends the rig's driver, removes its directory and resets the rig, so a second run of the target (-count=2) starts its own: the driver's input is closed, its exit waited for (a driver that fails is reported), then the directory removed, retried while a just-exited executable is locked; a directory that cannot be removed is reported.
 func stopFuzzRig(t testing.TB) {
 	t.Helper()
+	defer resetFuzzRig()
 	if fuzzRig.cmd != nil {
 		_ = fuzzRig.in.Close()
 		if err := fuzzRig.cmd.Wait(); err != nil {
@@ -62,6 +63,12 @@ func stopFuzzRig(t testing.TB) {
 		time.Sleep(fuzzRemoveWait)
 	}
 	t.Errorf("the fuzz rig's directory: %v", err)
+}
+
+// resetFuzzRig puts the rig back as it was before its first start.
+func resetFuzzRig() {
+	fuzzRig.once = sync.Once{}
+	fuzzRig.values, fuzzRig.in, fuzzRig.out, fuzzRig.err, fuzzRig.cmd, fuzzRig.dir = nil, nil, nil, nil, nil, ""
 }
 
 // fuzzRigCopy copies the built driver exe into the rig's own directory, so that the running process never sits in a t.TempDir that a sub-test removes while it runs.

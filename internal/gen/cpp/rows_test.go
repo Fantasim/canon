@@ -5,20 +5,16 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
-	"sync"
-	"testing"
 
 	"github.com/fantasim/canonlang/internal/testkit/cxx"
 	"github.com/fantasim/canonlang/internal/testkit/cxx/config"
 )
 
-// The rows a build of this package's tests runs on, and what a lost row or an unbuilt build says (DECISIONS 718).
+// The rows a build of this package's tests runs on, and what a lost row or a build no row serves says (DECISIONS 718).
 const (
 	sanitizeFlagPrefix = "-fsanitize="
 	lostSanitizedRow   = "%s cannot link %v: its sanitized row is dropped (DECISIONS 718)\n%s"
 	noRowBuilds        = "no C++ row builds %v (DECISIONS 718)"
-	memoSkipped        = "%s: skipped, as in %s, whose log says why"
-	memoFailed         = "%s: did not build, as in %s, which says why"
 )
 
 // rowReporter is the part of testing.T the row choice uses, so a test can stand in for it.
@@ -76,30 +72,4 @@ func gateRows(t rowReporter, msg string) {
 		return
 	}
 	t.Skip(msg)
-}
-
-// buildMemo runs a build once per test binary and remembers how it ended: a later caller of a build that skipped skips, of one that failed fails, each naming the first caller, never going on with what was not built.
-type buildMemo struct {
-	once    sync.Once
-	ended   string
-	skipped bool
-}
-
-// do runs build on t's first call; on every call, t ends as the first caller did when its build did not finish.
-func (m *buildMemo) do(t *testing.T, what string, build func()) {
-	t.Helper()
-	m.once.Do(func() {
-		m.ended = t.Name()
-		defer func() { m.skipped = m.ended != "" && t.Skipped() && !t.Failed() }()
-		build()
-		m.ended = ""
-	})
-	switch {
-	case m.ended == "":
-		return
-	case m.skipped:
-		t.Skipf(memoSkipped, what, m.ended)
-	default:
-		t.Fatalf(memoFailed, what, m.ended)
-	}
 }

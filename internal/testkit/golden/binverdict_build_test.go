@@ -17,6 +17,7 @@ import (
 	"github.com/fantasim/canonlang/internal/diag"
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/project"
+	"github.com/fantasim/canonlang/internal/testkit/memo"
 	"github.com/fantasim/canonlang/internal/types"
 	"golang.org/x/tools/txtar"
 )
@@ -88,7 +89,7 @@ func (b *binBuilt) valueOf(pkg, name string) (binValue, bool) {
 
 // binSubjects are the projects built, once each per test binary: a build outlives the test that asked first.
 var (
-	acceptanceBuilt, vectorsBuilt memo[*binBuilt]
+	acceptanceBuilt, vectorsBuilt memo.Memo[*binBuilt]
 )
 
 // binWork is the directory every reader of every subject is built in, removed when the tests end.
@@ -116,8 +117,8 @@ func workDir(t *testing.T, name string) string {
 
 // examplesProject is a copy of examples/ opened for building, once: a build outlives the test that made it.
 var (
-	examplesOpen memo[openedExamples]
-	othersBuilt  memo[[]*binBuilt]
+	examplesOpen memo.Memo[openedExamples]
+	othersBuilt  memo.Memo[[]*binBuilt]
 )
 
 // openedExamples is the copy of examples/ and the project opened on it.
@@ -129,7 +130,7 @@ type openedExamples struct {
 // exampleProject is examples/ copied and opened (the read roots redirected), once per test binary.
 func exampleProject(t *testing.T) (*build.Project, string) {
 	t.Helper()
-	o := examplesOpen.get(t, "examples/", func() openedExamples { return openExamplesCopy(t) })
+	o := examplesOpen.Get(t, "examples/", func() openedExamples { return openExamplesCopy(t) })
 	return o.p, o.copy
 }
 
@@ -155,7 +156,7 @@ func openExamplesCopy(t *testing.T) openedExamples {
 // otherExamples are the examples with a binary golden but the acceptance package, each built for the readers' targets: their good files are read by every driver their package has, with the mutants of each.
 func otherExamples(t *testing.T) []*binBuilt {
 	t.Helper()
-	return othersBuilt.get(t, "the other examples", func() []*binBuilt {
+	return othersBuilt.Get(t, "the other examples", func() []*binBuilt {
 		root, err := filepath.Abs(examplesDir)
 		if err != nil {
 			t.Fatal(err)
@@ -178,7 +179,7 @@ func otherExamples(t *testing.T) []*binBuilt {
 // acceptance is the acceptance package built (ADR-0028 §10.2): its goldens' binary files are its values.
 func acceptance(t *testing.T) *binBuilt {
 	t.Helper()
-	return acceptanceBuilt.get(t, "the acceptance package", func() *binBuilt {
+	return acceptanceBuilt.Get(t, "the acceptance package", func() *binBuilt {
 		p, proj := exampleProject(t)
 		selectors := append([]string{acceptancePkgs}, exampleExtra[acceptancePkgs]...)
 		b := buildBinary(t, p, proj, selectors)
@@ -191,7 +192,7 @@ func acceptance(t *testing.T) *binBuilt {
 // vectors are BINARY.md §11's vectors built with a data emit per target (ADR-0028 §9.8), their files the committed ones.
 func vectors(t *testing.T) *binBuilt {
 	t.Helper()
-	return vectorsBuilt.get(t, "the vectors", func() *binBuilt {
+	return vectorsBuilt.Get(t, "the vectors", func() *binBuilt {
 		proj := workDir(t, "vectors")
 		editVectors(t, proj)
 		p, err := build.Open(project.OS(), filepath.ToSlash(proj), build.Options{})
@@ -290,12 +291,12 @@ func scratchBuilt(t *testing.T, name string, files map[string][]byte) *binBuilt 
 }
 
 // labelBuilt is the value-label project, built once per test binary.
-var labelBuilt memo[*binBuilt]
+var labelBuilt memo.Memo[*binBuilt]
 
 // valueLabel is the scratch project of testdata/binverdict/valuelabel.txtar built for the readers' targets: two data values of one own record class and the value of a class no other value has (log-2026-12-15 "CPP-VALUELABEL"), its directed hostile files read beside its good files and their mutants.
 func valueLabel(t *testing.T) *binBuilt {
 	t.Helper()
-	return labelBuilt.get(t, "the value-label project", func() *binBuilt {
+	return labelBuilt.Get(t, "the value-label project", func() *binBuilt {
 		ar, err := txtar.ParseFile("testdata/binverdict/valuelabel.txtar")
 		if err != nil {
 			t.Fatal(err)

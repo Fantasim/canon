@@ -17,6 +17,7 @@ import (
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/testkit/bindiff"
 	"github.com/fantasim/canonlang/internal/testkit/cxx"
+	"github.com/fantasim/canonlang/internal/testkit/memo"
 )
 
 // bdMutants is how many seeded mutants of each good file a driver test reads (ADR-0028 §9.6).
@@ -30,7 +31,7 @@ type bdPlant func(name, text string) string
 
 // bdBuilt is a project built once, whatever test asks first: the build is in memory, so the first test's end removes nothing it needs.
 type bdBuilt struct {
-	memo buildMemo
+	memo memo.Memo[struct{}]
 	b    *brProject
 }
 
@@ -42,7 +43,7 @@ func bdProjectOf(t *testing.T, pr bdProject) *brProject {
 	t.Helper()
 	v, _ := bdProjectCache.LoadOrStore(pr.name, &bdBuilt{})
 	c := v.(*bdBuilt)
-	c.memo.do(t, "project "+pr.name, func() {
+	c.memo.Do(t, "project "+pr.name, func() {
 		if pr.sources != nil {
 			c.b = brSources(t, pr.sources)
 			return
@@ -66,7 +67,7 @@ type bdBuildOpts struct {
 
 // bdBinary is a driver built with each compiler, once per project and flags.
 type bdBinary struct {
-	memo buildMemo
+	memo memo.Memo[struct{}]
 	bins map[string]string
 	dir  string
 	err  error
@@ -106,7 +107,7 @@ func bdBinaries(t *testing.T, pr bdProject, mode []string) (map[string]string, s
 	c := v.(*bdBinary)
 	o := bdBuildOpts{mode: mode, libcxx: pr.libcxx && mode == nil, one: mode != nil || pr.one}
 	bdRows(t, o) // a caller after a skipped build skips with the rows' own reason
-	c.memo.do(t, "the driver of "+pr.name, func() { c.bins, c.dir, c.err = bdCompile(t, b, pr, o) })
+	c.memo.Do(t, "the driver of "+pr.name, func() { c.bins, c.dir, c.err = bdCompile(t, b, pr, o) })
 	if c.err != nil {
 		t.Fatal(c.err)
 	}

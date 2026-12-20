@@ -50,12 +50,17 @@ func TestWatchListingAloneIsNotItself(t *testing.T) {
 			t.Errorf("a link retargeted: changed %v, itself %v", c.Changed, c.Itself)
 		}
 	})
-	retarget := func(fsys *memFS) { fsys.link("/law", "/elsewhere/law") }
-	listing := func(fsys *memFS) { _ = fsys.WriteFile("/law/.x.swp", nil) }
+	retarget := func(_ *testing.T, fsys *memFS) { fsys.link("/law", "/elsewhere/law") }
+	listing := func(t *testing.T, fsys *memFS) {
+		t.Helper()
+		if err := fsys.WriteFile("/law/.x.swp", nil); err != nil {
+			t.Fatal(err)
+		}
+	}
 	orders := []struct {
 		name  string
-		steps []func(*memFS)
-	}{{"retarget, then a listing", []func(*memFS){retarget, listing}}, {"a listing, then retarget", []func(*memFS){listing, retarget}}}
+		steps []func(*testing.T, *memFS)
+	}{{"retarget, then a listing", []func(*testing.T, *memFS){retarget, listing}}, {"a listing, then retarget", []func(*testing.T, *memFS){listing, retarget}}}
 	for _, o := range orders {
 		t.Run("merged while queued: "+o.name, func(t *testing.T) {
 			fsys, p, pub := linkedLaw(t)
@@ -65,7 +70,7 @@ func TestWatchListingAloneIsNotItself(t *testing.T) {
 			write(t, fsys, "/law/.canon/writers/a", "") // delivered, held by fn until taken
 			polled(t, clk)
 			for _, step := range o.steps { // queued one after the other, the same cause: merged (W15)
-				step(fsys)
+				step(t, fsys)
 				polled(t, clk)
 			}
 			if n := len(pub.all()); n != len(o.steps)+1 {

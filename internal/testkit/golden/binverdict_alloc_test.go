@@ -13,6 +13,7 @@ import (
 	"github.com/fantasim/canonlang/internal/binwire"
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/testkit/bindiff"
+	"github.com/fantasim/canonlang/internal/testkit/memo"
 )
 
 // The allocation bound's files and slacks (ADR-0028 §9.5; BINARY.md §7).
@@ -62,12 +63,12 @@ emit ts { out: "@out/ts/al.ts", mode: data }
 `
 
 // allocBuilt is the scratch package built, once.
-var allocBuilt memo[*binBuilt]
+var allocBuilt memo.Memo[*binBuilt]
 
 // allocProject is the scratch package of allocSource built for the readers' targets.
 func allocProject(t *testing.T) *binBuilt {
 	t.Helper()
-	return allocBuilt.get(t, "the allocation project", func() *binBuilt {
+	return allocBuilt.Get(t, "the allocation project", func() *binBuilt {
 		return scratchBuilt(t, "alloc", map[string][]byte{allocSubjectPkg + "/" + allocSubjectPkg + canonExt: []byte(allocSource)})
 	})
 }

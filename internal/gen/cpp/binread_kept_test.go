@@ -1,12 +1,41 @@
 package cppgen_test
 
 import (
+	"fmt"
+	"os/exec"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/fantasim/canonlang/internal/testkit/cxx"
+	"github.com/fantasim/canonlang/internal/testkit/cxx/config"
 )
+
+// What the ThreadSanitizer probe builds and says (DECISIONS 718).
+const (
+	tsanFlag      = "-fsanitize=thread"
+	tsanProbeSrc  = "int main() { return 0; }\n"
+	tsanProbeExe  = "tsanprobe"
+	tsanLostFmt   = "%s cannot link %s: the ThreadSanitizer row is dropped (DECISIONS 718)\n%s"
+	tsanProbeLang = "c++"
+)
+
+// tsanLinks reports whether cc links a trivial program under ThreadSanitizer (Windows clang has no TSan runtime): a row that cannot ends t, a skip, a failure under CANON_REQUIRE_CXX, quoting the compiler's output.
+func tsanLinks(t *testing.T, cc string) {
+	t.Helper()
+	cmd := exec.Command(cc, tsanFlag, "-x", tsanProbeLang, "-", "-o", filepath.Join(t.TempDir(), exe(tsanProbeExe)))
+	cmd.Stdin = strings.NewReader(tsanProbeSrc)
+	out, err := cmd.CombinedOutput()
+	if err == nil {
+		return
+	}
+	msg := fmt.Sprintf(tsanLostFmt, filepath.Base(cc), tsanFlag, out)
+	if config.RequireCxx() {
+		t.Fatal(msg)
+	}
+	t.Skip(msg)
+}
 
 // brKeptDriver opens the fixture's items table from a buffer, sums every row through its getters, overwrites the buffer with 0xFF, and sums again, then sums it from eight threads at once: a container keeping no byte of its input, immutable once Open returns, gives one sum (ADR-0028 §6.2; CODEGEN.md §5.9). Find returns the row At gives, across calls (401).
 const brKeptDriver = `#include "o/o.gen.h"
@@ -90,7 +119,8 @@ func TestBinReadConcurrent(t *testing.T) {
 		t.Skip("no Clang row for -fsanitize=thread")
 	}
 	clang := compilers[i]
-	got, err := buildOne(build{cc: clang, include: include, bin: filepath.Join(dir, exe("tsan")), dir: dir, mode: []string{"-fsanitize=thread", "-g"}, sources: sources}, []string{path})
+	tsanLinks(t, clang)
+	got, err := buildOne(build{cc: clang, include: include, bin: filepath.Join(dir, exe("tsan")), dir: dir, mode: []string{tsanFlag, "-g"}, sources: sources}, []string{path})
 	if err != nil {
 		t.Fatal(err)
 	}

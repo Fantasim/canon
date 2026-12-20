@@ -131,7 +131,7 @@ func (r conformRun) cppRun(t *testing.T, dir string) {
 func (r conformRun) tsRun(t *testing.T, gen string) {
 	t.Helper()
 	tc := tsc.Find(t)
-	gen, err := filepath.EvalSymlinks(gen) // tsc resolves its files to their real path, so --rootDir must be one (macOS reaches its temp dir through a link)
+	gen, err := filepath.EvalSymlinks(gen) // the file arguments are relative and tsc resolves them against the working directory, which the OS reports as the real path, so --rootDir must be that path too (macOS reaches its temp dir through a link, which --rootDir would keep)
 	if err != nil {
 		t.Fatal(err)
 	}

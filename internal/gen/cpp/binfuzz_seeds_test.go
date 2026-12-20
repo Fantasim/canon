@@ -13,6 +13,8 @@ import (
 	"strings"
 	"sync"
 	"testing"
+
+	"github.com/fantasim/canonlang/internal/testkit/memo"
 )
 
 const (
@@ -106,7 +108,7 @@ func binFuzzValues(t *testing.T) []string {
 // binFuzzFiles are the seed files: for each value its good file, its directed hostile files (strict mode) and its mutants, each with binwire's verdict, and the files of the package's hostile directory when it exists.
 func binFuzzFiles(t *testing.T) []bdFile {
 	t.Helper()
-	binFuzzSeedMemo.do(t, "the seeds", func() {
+	binFuzzSeedMemo.Do(t, "the seeds", func() {
 		b, values := bdProjectOf(t, binFuzzProject(t)), binFuzzValues(t)
 		binFuzzSeedFiles = append(bdFiles(t, b, binFuzzPkg, values, binFuzzMutants), binFuzzHostileFiles(t, b, values)...)
 	})
@@ -115,7 +117,7 @@ func binFuzzFiles(t *testing.T) []bdFile {
 
 // binFuzzSeedMemo and binFuzzSeedFiles memoise binFuzzFiles: the seeds' verdicts are computed once per test binary.
 var (
-	binFuzzSeedMemo  buildMemo
+	binFuzzSeedMemo  memo.Memo[struct{}]
 	binFuzzSeedFiles []bdFile
 )
 

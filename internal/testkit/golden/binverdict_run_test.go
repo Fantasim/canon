@@ -20,6 +20,7 @@ import (
 	"github.com/fantasim/canonlang/internal/testkit/bindiff"
 	"github.com/fantasim/canonlang/internal/testkit/cxx"
 	cxxconfig "github.com/fantasim/canonlang/internal/testkit/cxx/config"
+	"github.com/fantasim/canonlang/internal/testkit/memo"
 	"github.com/fantasim/canonlang/internal/testkit/tsc"
 )
 
@@ -82,8 +83,8 @@ var exesOf sync.Map
 // readers are the drivers of every package of b with a data emit, in package, then target order: Go, C++ with g++ and clang++ at -O2 and under the sanitizers, TypeScript.
 func (b *binBuilt) readers(t *testing.T) []*binExe {
 	t.Helper()
-	v, _ := exesOf.LoadOrStore(b, &memo[[]*binExe]{})
-	exes := v.(*memo[[]*binExe]).get(t, "the drivers", func() []*binExe {
+	v, _ := exesOf.LoadOrStore(b, &memo.Memo[[]*binExe]{})
+	exes := v.(*memo.Memo[[]*binExe]).Get(t, "the drivers", func() []*binExe {
 		tc := b.tsToolchain(t)
 		return slices.Concat(b.goExes(t), b.cppExes(t), b.tsExes(t, tc))
 	})
@@ -242,8 +243,15 @@ func (b *binBuilt) cppBuilds(t *testing.T) []cppBuild {
 	return out
 }
 
+// sanitizerReporter is the part of testing.T the sanitizer probe uses, so a test can stand in for it.
+type sanitizerReporter interface {
+	Helper()
+	Logf(format string, args ...any)
+	Fatalf(format string, args ...any)
+}
+
 // sanitizersLink reports whether cc links a program under the sanitizers (MinGW's g++ cannot): a row that cannot is skipped and logged with the compiler's output, and fails quoting it under CANON_REQUIRE_CXX (DECISIONS 718).
-func sanitizersLink(t tester, cc string) bool {
+func sanitizersLink(t sanitizerReporter, cc string) bool {
 	t.Helper()
 	ok, out := cxx.SanitizersProbe(cc)
 	if ok {

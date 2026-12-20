@@ -1,6 +1,6 @@
 // Command drv reads binary data files through the readers canon generates for package br, for the
 // reader tests of internal/gen/go (ADR-0028 §7). Each input line is a case and each output line its
-// verdict: "ok", or the refusal's text, its newlines escaped.
+// verdict: "ok", or the refusal's text, its backslashes doubled and its newlines escaped.
 //
 //	open <value> <hex>    the bytes, opened by Open<V>, labelled <value>.cbin
 //	snap <dir>            LoadBrSnapshot of the directory
@@ -51,7 +51,7 @@ func verdict(f []string) string {
 		err = open(b)
 	}
 	if err != nil {
-		return strings.ReplaceAll(err.Error(), "\n", `\n`)
+		return strings.NewReplacer(`\`, `\\`, "\n", `\n`).Replace(err.Error())
 	}
 	return "ok"
 }
