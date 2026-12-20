@@ -595,7 +595,7 @@ DECISIONS 12, API-03. The studio edits values; the compiler writes text. The con
   indentation is refused rather than folded outside the units.
 - **Item.** A top-level declaration, an item of a brace list (field, member, case, table entry,
   brace-literal item, statement, view item, amend item, project item), a translation entry, or an
-  element of a `( )`/`[ ]` list. Edits change items only: a change to an import's path or name, to
+  element of a `( )`/`[ ]` list; a list inside an interpolation is part of its string (§5, §10) and has no items. Edits change items only: a change to an import's path or name, to
   the package clause or to the file as a whole is refused.
 - **Unit.** For each change, the unit is the smallest item whose text changes. For an insertion it
   is the new item; for a removal, the removed item.
