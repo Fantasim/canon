@@ -1,6 +1,7 @@
 package format_test
 
 import (
+	"errors"
 	"slices"
 	"testing"
 
@@ -94,6 +95,39 @@ func TestRemoveDeclarationTakesItsTrailingComment(t *testing.T) {
 		got, err := format.Rewrite(f, f.FileKind, []format.Change{change})
 		if err != nil || string(got) != c.want {
 			t.Fatalf("%s: got %q, %v; want %q", c.name, got, err, c.want)
+		}
+	}
+}
+
+// interpolatedLists are canonical files whose every list literal lies inside an interpolation;
+// the first is FuzzRewrite's ff8a8dc43979cc18, trimmed.
+var interpolatedLists = []struct{ name, in string }{
+	{"listInCall", "package A\n\nfn A() -> A { return \"{[.A%\"\"%.A or 0 in 0].A(\"\")}\" }\n"},
+	{"twoElements", "package p\n\nconst s = \"{[1, 2]}\"\n"},
+	{"braceLiteral", "package p\n\nconst s = \"{f({ a: 1, b: 2 })}\"\n"},
+}
+
+// FORMATTER.md §5, §10, §13: a list inside an interpolation takes no Insert or Move (ErrChange).
+func TestInterpolatedListsTakeNoInsertOrMove(t *testing.T) {
+	for _, c := range interpolatedLists {
+		ex := example{path: "a/a.canon", data: []byte(c.in)}
+		f := parse(t, ex.path, ex.data).file
+		if out := mustFile(t, f); string(out) != c.in {
+			t.Fatalf("%s: the input is not canonical:\n%s", c.name, lineDiff(ex.data, out))
+		}
+		n := find(t, f, func(n syntax.Node) bool { return n.Kind() == syntax.KindListLit || n.Kind() == syntax.KindBraceLit })
+		first := find(t, f, func(m syntax.Node) bool { return m != n && n.First() <= m.First() && m.Last() < n.Last() })
+		changes := []format.Change{
+			{Kind: format.Insert, List: n.First(), At: 0, Text: string(ex.data[f.Span(first).Start:f.Span(first).End])},
+			{Kind: format.Move, Node: first, List: n.First(), At: 1},
+		}
+		for _, ch := range changes {
+			if _, err := format.Rewrite(f, f.FileKind, []format.Change{ch}); !errors.Is(err, format.ErrChange) {
+				t.Errorf("%s: change %d inside an interpolation gave %v, want ErrChange", c.name, ch.Kind, err)
+			}
+		}
+		if asked := insertCopies(t, ex, f, n) + moveCopies(t, ex, f, n); asked != 0 {
+			t.Errorf("%s: the oracles asked for %d changes inside an interpolation", c.name, asked)
 		}
 	}
 }

@@ -247,7 +247,8 @@ func checkNode(t *testing.T, ex example, f *syntax.File, n syntax.Node) (removed
 }
 
 // insertCopies inserts the single-line text of the first item of list literal n first and
-// last in it, and reports how many of these Rewrites were checked; each must be.
+// last in it, and reports how many of these Rewrites were checked; each must be. A list inside
+// an interpolation, part of its string, takes none.
 func insertCopies(t *testing.T, ex example, f *syntax.File, n syntax.Node) int {
 	t.Helper()
 	var first syntax.Node
@@ -267,7 +268,7 @@ func insertCopies(t *testing.T, ex example, f *syntax.File, n syntax.Node) int {
 		return 0
 	}
 	flat, err := format.Flat(f, first)
-	if err != nil {
+	if err != nil || interpolated(f, n) {
 		return 0
 	}
 	positions := []int{0, count}
@@ -281,7 +282,7 @@ func insertCopies(t *testing.T, ex example, f *syntax.File, n syntax.Node) int {
 
 // moveCopies moves the first item of list literal n last and its last item first, and reports
 // how many of these Rewrites were checked, every comment kept on its token (log-2026-09-29 M4
-// U1b); each must be.
+// U1b); each must be. A list inside an interpolation takes none, as for insertCopies.
 func moveCopies(t *testing.T, ex example, f *syntax.File, n syntax.Node) int {
 	t.Helper()
 	var ns []syntax.Node
@@ -293,7 +294,7 @@ func moveCopies(t *testing.T, ex example, f *syntax.File, n syntax.Node) int {
 	case *syntax.ListLit:
 		ns = nodes(l.Elems)
 	}
-	if len(ns) < minMoved {
+	if len(ns) < minMoved || interpolated(f, n) {
 		return 0
 	}
 	moves := []format.Change{
@@ -306,6 +307,20 @@ func moveCopies(t *testing.T, ex example, f *syntax.File, n syntax.Node) int {
 		}
 	}
 	return len(moves)
+}
+
+// interpolated reports n inside an interpolation of f, which the formatter keeps byte for byte
+// with its string.
+func interpolated(f *syntax.File, n syntax.Node) bool {
+	// FORMATTER.md §5, §10
+	in := false
+	syntax.Inspect(f, func(c syntax.Node) bool {
+		if q, ok := c.(*syntax.Interp); ok && q.First() <= n.First() && n.Last() <= q.Last() {
+			in = true
+		}
+		return !in
+	})
+	return in
 }
 
 // corpusWants are the expected outputs of the corpus, fixed points (FORMATTER.md §12).

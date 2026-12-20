@@ -1,0 +1,3 @@
+go test fuzz v1
+[]byte("package A\nconst A=0\nfn A()->A{return\"{[.A%\"\"%.A or 0 in 0].A(\"\")}\"}\nvariant A{}\nlocal record A{}\nexport fn A()->A{{0:A{0:\"\",0:\"\"},0:A{0:\"\"},A{0:0},A{A{0:\"\",0:0},A{0:\"\",0:0}}}}\nemit A{0:\"\"}\nemit A{0:\"\"}\nemit A{0:\"\"}\nemit A{0:\"\"}\nemit A{0:\"\",0:[]}")
+uint16(145)
