@@ -439,14 +439,14 @@ func tsWithInputs(tg target) []progen.Site {
 		end := declEnd(tg)
 		out = append(out, seq(0, mark(tg, s, e), insert(end, "\nemit ts { out: \"@web/zz.generated.ts\" }\n")))
 	}
-	if len(out) > 0 && tsHoldsPackage(tg, out[0]) {
+	if len(out) > 0 && tsRefusesPackage(tg, out[0]) {
 		return nil
 	}
 	return out
 }
 
-// tsHoldsPackage tells that the emit ts site adds to tg's package refuses a type of the package that emit ts cannot hold (E8019: a dependent map in baked mode, or a dependent value decided through an optional): the mutant then reports E8019 beside E8104, which the operator does not expect. Any other finding the emit adds beside E8104 is no reason to skip: it fails the case.
-func tsHoldsPackage(tg target, site progen.Site) bool {
+// tsRefusesPackage tells that the emit ts site adds to tg's package refuses a type of the package that emit ts cannot hold (E8019: a dependent map in baked mode, or a dependent value decided through an optional): the mutant then reports E8019 beside E8104, which the operator does not expect. Any other finding the emit adds beside E8104 is no reason to skip: it fails the case.
+func tsRefusesPackage(tg target, site progen.Site) bool {
 	site.Path = tg.path
 	m, err := site.Mutate(tg.project)
 	if err != nil {
