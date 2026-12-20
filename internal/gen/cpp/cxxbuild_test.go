@@ -170,19 +170,26 @@ func buildAndRun(t *testing.T, dir string, sources []string, args ...string) []s
 	return buildAndRunModes(t, dir, sources, cxx.Modes, args...)
 }
 
-// buildAndRunModes is buildAndRun over the given modes.
+// buildAndRunModes is buildAndRun over the given modes, a sanitized one on the rows that link it (rowServes).
 func buildAndRunModes(t *testing.T, dir string, sources []string, modes [][]string, args ...string) []string {
 	t.Helper()
 	compilers, include := cxx.Toolchain(t)
-	n := len(modes)
-	outs, errs := make([]string, len(compilers)*n), make([]error, len(compilers)*n)
-	var wg sync.WaitGroup
-	for c, cc := range compilers {
+	var builds []build
+	for _, cc := range compilers {
 		for m, mode := range modes {
-			bin := filepath.Join(dir, filepath.Base(cc)+"-"+string(rune('a'+m)))
-			b := build{cc: cc, include: include, bin: bin, dir: dir, mode: mode, sources: sources}
-			wg.Go(func() { outs[c*n+m], errs[c*n+m] = buildOne(b, args) })
+			if rowServes(t, cc, mode) {
+				bin := filepath.Join(dir, exe(filepath.Base(cc)+"-"+string(rune('a'+m))))
+				builds = append(builds, build{cc: cc, include: include, bin: bin, dir: dir, mode: mode, sources: sources})
+			}
 		}
+	}
+	if len(builds) == 0 {
+		gateRows(t, fmt.Sprintf(noRowBuilds, modes))
+	}
+	outs, errs := make([]string, len(builds)), make([]error, len(builds))
+	var wg sync.WaitGroup
+	for i, b := range builds {
+		wg.Go(func() { outs[i], errs[i] = buildOne(b, args) })
 	}
 	wg.Wait()
 	if err := joinErrs(errs); err != nil {

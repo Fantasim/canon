@@ -169,7 +169,8 @@ func brRun(t *testing.T, b *brProject, driver string, mode []string, files []brF
 		}
 		args = append(args, f.value, p)
 	}
-	compilers, include := cxx.Toolchain(t)
+	all, include := cxx.Toolchain(t)
+	compilers := rowsFor(t, all, mode)
 	outs, errs := make([]string, len(compilers)), make([]error, len(compilers))
 	var wg sync.WaitGroup
 	for i, cc := range compilers {

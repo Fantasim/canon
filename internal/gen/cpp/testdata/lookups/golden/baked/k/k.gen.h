@@ -165,7 +165,7 @@ inline int64_t Item_price(int64_t base, std::string_view k) {
 // Translated from k/k.canon (k.waitAt). The public function and the
 // conformance test both call it, so the test checks the code that runs.
 inline int64_t waitAt(std::string_view k) {
-    return canon::CheckIntWidth(detail::keyAt_rates_wait(k), -9223372036854, 9223372036854);
+    return canon::CheckIntWidth(detail::keyAt_rates_wait(k), -9223372036854LL, 9223372036854);
 }
 }  // namespace detail
 
@@ -617,7 +617,7 @@ inline constexpr std::array<int64_t, 3> kLeastCells = {-1, 0, 1};
 
 /// The least int64 as the lower bound.
 inline constexpr int64_t Least(int64_t n) {
-    if (n > -9223372036854775806) { canon::RangeFault(); n = canon::kIntMin; }
+    if (n > -9223372036854775806LL) { canon::RangeFault(); n = canon::kIntMin; }
     const size_t i0 = static_cast<size_t>(static_cast<uint64_t>(n) - static_cast<uint64_t>(canon::kIntMin));
     return detail::kLeastCells[i0];
 }

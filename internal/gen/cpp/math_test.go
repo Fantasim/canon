@@ -140,7 +140,7 @@ func TestMathBuiltinsCompileAndRun(t *testing.T) {
 	signalled := fmt.Sprintf("shl=0 shr=0 root=0 power=0 codes=%[1]s %[1]s %[2]s %[2]s \n", codeShift, codeNotFinite)
 	for _, cc := range compilers {
 		for i, set := range cxx.RunSets(cc) {
-			b := build{cc: cc, include: include, bin: filepath.Join(dir, fmt.Sprintf("%s-%d", filepath.Base(cc), i)), dir: dir, mode: set, sources: []string{"math.gen.cpp", "math_conformance.gen.cpp", "main.cpp"}}
+			b := build{cc: cc, include: include, bin: filepath.Join(dir, exe(fmt.Sprintf("%s-%d", filepath.Base(cc), i))), dir: dir, mode: set, sources: []string{"math.gen.cpp", "math_conformance.gen.cpp", "main.cpp"}}
 			wg.Go(func() {
 				out, err := buildOne(b, nil)
 				mu.Lock()

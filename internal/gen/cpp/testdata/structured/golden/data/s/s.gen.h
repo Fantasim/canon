@@ -112,10 +112,10 @@ inline int64_t Item_plus(int64_t weight, int64_t o_weight, int64_t n) {
 inline std::optional<int64_t> Item_od(int64_t k) {
     if (k > 0) {
         const std::optional<int64_t> t1 = std::optional<int64_t>();
-        return t1 ? std::optional<int64_t>(canon::CheckIntWidth(*t1, -9223372036854, 9223372036854)) : std::optional<int64_t>(t1);
+        return t1 ? std::optional<int64_t>(canon::CheckIntWidth(*t1, -9223372036854LL, 9223372036854)) : std::optional<int64_t>(t1);
     }
     const std::optional<int64_t> t2 = std::optional<int64_t>(5);
-    return t2 ? std::optional<int64_t>(canon::CheckIntWidth(*t2, -9223372036854, 9223372036854)) : std::optional<int64_t>(t2);
+    return t2 ? std::optional<int64_t>(canon::CheckIntWidth(*t2, -9223372036854LL, 9223372036854)) : std::optional<int64_t>(t2);
 }
 
 inline View Item_seen(int64_t stats_atk, float stats_speed, int64_t stats_wait, bool bonus, std::optional<int64_t> bonus_atk, std::optional<float> bonus_speed, std::optional<int64_t> bonus_wait, int64_t k);
@@ -135,10 +135,10 @@ inline int64_t Kept_bound(std::optional<int64_t> n, int64_t z) {
 inline std::optional<int64_t> odur(int64_t k) {
     if (k > 0) {
         const std::optional<int64_t> t1 = std::optional<int64_t>();
-        return t1 ? std::optional<int64_t>(canon::CheckIntWidth(*t1, -9223372036854, 9223372036854)) : std::optional<int64_t>(t1);
+        return t1 ? std::optional<int64_t>(canon::CheckIntWidth(*t1, -9223372036854LL, 9223372036854)) : std::optional<int64_t>(t1);
     }
     const std::optional<int64_t> t2 = std::optional<int64_t>(canon::MulInt(1, k));
-    return t2 ? std::optional<int64_t>(canon::CheckIntWidth(*t2, -9223372036854, 9223372036854)) : std::optional<int64_t>(t2);
+    return t2 ? std::optional<int64_t>(canon::CheckIntWidth(*t2, -9223372036854LL, 9223372036854)) : std::optional<int64_t>(t2);
 }
 
 inline Tg copyT(int64_t h_t_x, std::optional<std::string_view> h_t_tag, std::string_view h_t_nm);
@@ -687,7 +687,7 @@ inline View shown(int64_t i_stats_atk, float i_stats_speed, int64_t i_stats_wait
     const Stats t1 = detail::SMake::Stats(static_cast<int16_t>(i_stats_atk), i_stats_speed, std::chrono::milliseconds(i_stats_wait));
     const std::optional<Stats> t2 = i_bonus ? std::optional<Stats>(detail::SMake::Stats(static_cast<int16_t>(*i_bonus_atk), *i_bonus_speed, std::chrono::milliseconds(*i_bonus_wait))) : std::optional<Stats>();
     const std::optional<int64_t> t3 = std::optional<int64_t>(2);
-    const std::optional<int64_t> t4 = t3 ? std::optional<int64_t>(canon::CheckIntWidth(*t3, -9223372036854, 9223372036854)) : std::optional<int64_t>(t3);
+    const std::optional<int64_t> t4 = t3 ? std::optional<int64_t>(canon::CheckIntWidth(*t3, -9223372036854LL, 9223372036854)) : std::optional<int64_t>(t3);
     return detail::SMake::View(t1, t2, "plain", std::optional<int64_t>(n), 0.5f, std::optional<std::chrono::milliseconds>(t4));
 }
 
@@ -699,7 +699,7 @@ inline View picked(int64_t i_stats_atk, float i_stats_speed, int64_t i_stats_wai
         return detail::SMake::View(t1, std::optional<Stats>(), "plain", std::optional<int64_t>(n), 0.5f, std::nullopt);
     }
     const int64_t t2 = canon::CheckIntRange(canon::CheckIntWidth(n, -32768, 32767), 0, 100);
-    const int64_t t3 = canon::CheckIntWidth(0, -9223372036854, 9223372036854);
+    const int64_t t3 = canon::CheckIntWidth(0, -9223372036854LL, 9223372036854);
     const Stats t4 = detail::SMake::Stats(static_cast<int16_t>(t2), 1.0f, std::chrono::milliseconds(t3));
     const std::optional<Stats> t5 = i_bonus ? std::optional<Stats>(detail::SMake::Stats(static_cast<int16_t>(*i_bonus_atk), *i_bonus_speed, std::chrono::milliseconds(*i_bonus_wait))) : std::optional<Stats>();
     return detail::SMake::View(t4, t5, "plain", std::optional<int64_t>(), 0.5f, std::nullopt);
@@ -713,7 +713,7 @@ inline std::optional<Stats> maybe(bool i_bonus, std::optional<int64_t> i_bonus_a
     }
     if (n > 0) {
         const int64_t t1 = canon::CheckIntRange(canon::CheckIntWidth(n, -32768, 32767), 0, 100);
-        const int64_t t2 = canon::CheckIntWidth(1, -9223372036854, 9223372036854);
+        const int64_t t2 = canon::CheckIntWidth(1, -9223372036854LL, 9223372036854);
         return std::optional<Stats>(detail::SMake::Stats(static_cast<int16_t>(t1), 0.5f, std::chrono::milliseconds(t2)));
     }
     if (i_bonus) {
@@ -1000,7 +1000,7 @@ inline int64_t Sizes(const std::vector<int64_t>& xs, const std::vector<float>& w
 inline int64_t Waits(const std::vector<std::chrono::milliseconds>& ds, const std::vector<int8_t>& cs) {
     const std::uint64_t t2 = canon::EvalSignals();
     for (const auto& e : ds) {
-        static_cast<void>(canon::CheckIntWidth(e.count(), -9223372036854, 9223372036854));
+        static_cast<void>(canon::CheckIntWidth(e.count(), -9223372036854LL, 9223372036854));
     }
     for (const auto& e : cs) {
         static_cast<void>(canon::CheckIntRange(static_cast<int64_t>(e), 0, 9));
@@ -1060,7 +1060,7 @@ inline View Built(int64_t n, double x) {
     x = canon::CheckFloatArg(x);
     const float t1 = canon::ToFloat32(canon::MulFloat(x, 2.0));
     const int64_t t2 = canon::CheckIntRange(canon::CheckIntWidth(n, -32768, 32767), 0, 100);
-    const int64_t t3 = canon::CheckIntWidth(5, -9223372036854, 9223372036854);
+    const int64_t t3 = canon::CheckIntWidth(5, -9223372036854LL, 9223372036854);
     const Stats t4 = detail::SMake::Stats(static_cast<int16_t>(t2), t1, std::chrono::milliseconds(t3));
     return detail::SMake::View(t4, std::nullopt, std::string("x"), std::optional<int64_t>(), 0.5f, std::nullopt);
 }
@@ -1068,7 +1068,7 @@ inline View Built(int64_t n, double x) {
 /// The first field's check fails before the second is computed: its code wins.
 inline Stats Ordered(int64_t n) {
     const int64_t t1 = canon::CheckIntRange(canon::CheckIntWidth(n, -32768, 32767), 0, 100);
-    const int64_t t2 = canon::CheckIntWidth(canon::DivInt(1000, canon::SubInt(n, 200)), -9223372036854, 9223372036854);
+    const int64_t t2 = canon::CheckIntWidth(canon::DivInt(1000, canon::SubInt(n, 200)), -9223372036854LL, 9223372036854);
     return detail::SMake::Stats(static_cast<int16_t>(t1), 1.0f, std::chrono::milliseconds(t2));
 }
 

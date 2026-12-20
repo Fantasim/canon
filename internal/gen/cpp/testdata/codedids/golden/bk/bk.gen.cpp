@@ -109,7 +109,7 @@ BkAccess::Data BkAccess::Build() {
     {
         auto& r2 = d.lows.rows_[1];
         r2.id_ = LowId::b;
-        r2.code_ = -9223372036854775807;
+        r2.code_ = -9223372036854775807LL;
     }
     {
         auto& r2 = d.highs.rows_[0];

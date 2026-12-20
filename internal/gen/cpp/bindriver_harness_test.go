@@ -30,7 +30,7 @@ type bdPlant func(name, text string) string
 
 // bdBuilt is a project built once, whatever test asks first: the build is in memory, so the first test's end removes nothing it needs.
 type bdBuilt struct {
-	once sync.Once
+	memo buildMemo
 	b    *brProject
 }
 
@@ -42,7 +42,7 @@ func bdProjectOf(t *testing.T, pr bdProject) *brProject {
 	t.Helper()
 	v, _ := bdProjectCache.LoadOrStore(pr.name, &bdBuilt{})
 	c := v.(*bdBuilt)
-	c.once.Do(func() {
+	c.memo.do(t, "project "+pr.name, func() {
 		if pr.sources != nil {
 			c.b = brSources(t, pr.sources)
 			return
@@ -53,9 +53,6 @@ func bdProjectOf(t *testing.T, pr bdProject) *brProject {
 		}
 		c.b = brBuildWarn(t, pr.src, brData, edit, pr.warn)
 	})
-	if c.b == nil {
-		t.Fatalf("project %s did not build (the first test to need it says why)", pr.name)
-	}
 	return c.b
 }
 
@@ -69,7 +66,7 @@ type bdBuildOpts struct {
 
 // bdBinary is a driver built with each compiler, once per project and flags.
 type bdBinary struct {
-	once sync.Once
+	memo buildMemo
 	bins map[string]string
 	dir  string
 	err  error
@@ -90,15 +87,26 @@ func bdCompilers(t *testing.T, libcxx bool) (compilers []string, include string)
 	return compilers, include
 }
 
+// bdRows are the compilers a build with o runs on (bdCompilers): those that build its mode (rowsFor), the first alone with o.one.
+func bdRows(t *testing.T, o bdBuildOpts) (compilers []string, include string) {
+	t.Helper()
+	all, include := bdCompilers(t, o.libcxx)
+	compilers = rowsFor(t, all, o.mode)
+	if o.one {
+		compilers = compilers[:1]
+	}
+	return compilers, include
+}
+
 // bdBinaries is the driver of pr built with the flags mode: shared by every test that builds it unplanted.
 func bdBinaries(t *testing.T, pr bdProject, mode []string) (map[string]string, string) {
 	t.Helper()
 	b := bdProjectOf(t, pr)
 	v, _ := bdBinaryCache.LoadOrStore(pr.name+"|"+strings.Join(mode, " "), &bdBinary{})
 	c := v.(*bdBinary)
-	c.once.Do(func() {
-		c.bins, c.dir, c.err = bdCompile(t, b, pr, bdBuildOpts{mode: mode, libcxx: pr.libcxx && mode == nil, one: mode != nil || pr.one})
-	})
+	o := bdBuildOpts{mode: mode, libcxx: pr.libcxx && mode == nil, one: mode != nil || pr.one}
+	bdRows(t, o) // a caller after a skipped build skips with the rows' own reason
+	c.memo.do(t, "the driver of "+pr.name, func() { c.bins, c.dir, c.err = bdCompile(t, b, pr, o) })
 	if c.err != nil {
 		t.Fatal(c.err)
 	}
@@ -149,10 +157,7 @@ func bdBuildFiles(t *testing.T, files map[string][]byte, o bdBuildOpts) (bins ma
 			sources = append(sources, k)
 		}
 	}
-	compilers, include := bdCompilers(t, o.libcxx)
-	if o.one {
-		compilers = compilers[:1]
-	}
+	compilers, include := bdRows(t, o)
 	bins = map[string]string{}
 	errs := make([]error, len(compilers))
 	var wg sync.WaitGroup

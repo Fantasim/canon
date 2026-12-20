@@ -1,8 +1,8 @@
 package cppgen_test
 
 import (
-	"os/exec"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/fantasim/canonlang/internal/testkit/cxx"
@@ -84,11 +84,12 @@ func TestBinReadConcurrent(t *testing.T) {
 	dir, sources := stLayout(t, b.cpp, brKeptDriver)
 	path := filepath.Join(dir, "items"+binExt)
 	writeBytes(t, path, b.bins["items"])
-	clang, err := exec.LookPath("clang++")
-	if err != nil {
-		t.Skip("no clang++ for -fsanitize=thread")
+	compilers, include := cxx.Toolchain(t)
+	i := slices.IndexFunc(compilers, cxx.IsClang)
+	if i < 0 {
+		t.Skip("no Clang row for -fsanitize=thread")
 	}
-	_, include := cxx.Toolchain(t)
+	clang := compilers[i]
 	got, err := buildOne(build{cc: clang, include: include, bin: filepath.Join(dir, exe("tsan")), dir: dir, mode: []string{"-fsanitize=thread", "-g"}, sources: sources}, []string{path})
 	if err != nil {
 		t.Fatal(err)

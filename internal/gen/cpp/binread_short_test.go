@@ -56,8 +56,8 @@ func TestBinReadShortRows(t *testing.T) {
 	b := allocBuild(t)
 	path, want := shortRowsHelper(t)
 	dir, sources := stLayout(t, b.cpp, shortDriver)
-	compilers, include := cxx.Toolchain(t)
-	for _, cc := range compilers { // one at a time: each run holds the 200 MB file
+	all, include := cxx.Toolchain(t)
+	for _, cc := range rowsFor(t, all, brSanitize) { // one at a time: each run holds the 200 MB file
 		out, err := buildOne(build{cc: cc, include: include, bin: filepath.Join(dir, exe(filepath.Base(cc))), dir: dir, mode: brSanitize, sources: sources}, []string{path})
 		if err != nil || out != "ERR "+want+"\n" {
 			t.Errorf("%s: %v %q, want ERR %q", filepath.Base(cc), err, out, want)

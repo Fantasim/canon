@@ -278,7 +278,7 @@ template <typename J> void from_json(const J&, NegId&) = delete;
 /// when entry files move; its position is detail::LowIdOrdinal(id).
 enum class LowId : int64_t {
     a = canon::kIntMin,
-    b = -9223372036854775807,
+    b = -9223372036854775807LL,
 };
 
 inline constexpr std::array<LowId, 2> kLowIdMembers = {LowId::a, LowId::b};

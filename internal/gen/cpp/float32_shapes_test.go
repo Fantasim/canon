@@ -132,13 +132,11 @@ func TestFloat32NeverFusesCanFail(t *testing.T) {
 	}
 	gcc := ""
 	compilers, _ := cxx.Toolchain(t)
-	for _, cc := range compilers {
-		if filepath.Base(cc) == "g++" {
-			gcc = cc
-		}
+	if i := slices.IndexFunc(compilers, func(cc string) bool { return !cxx.IsClang(cc) }); i >= 0 {
+		gcc = compilers[i]
 	}
 	if gcc == "" {
-		t.Skip("no g++ on PATH")
+		t.Skip("no GCC row")
 	}
 	dir, _ := f32Flat(t, f32Files(t, f32Shared), f32Main[f32Shared])
 	header := filepath.Join(dir, "canon_runtime.h")

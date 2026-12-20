@@ -203,7 +203,7 @@ inline std::string Twice(float x) {
 
 /// A Duration and a Float.
 inline std::string Spans(int64_t d, double f) {
-    d = canon::CheckIntWidth(d, -9223372036854, 9223372036854);
+    d = canon::CheckIntWidth(d, -9223372036854LL, 9223372036854);
     f = canon::CheckFloatArg(f);
     return std::string("<") + canon::DurationText(d) + "|" + canon::FloatText(f) + "|" + canon::FixedText(f, 0) + "|" + canon::FormatSpec(canon::FixedText(f, 2), true, true, false, 0) + ">";
 }

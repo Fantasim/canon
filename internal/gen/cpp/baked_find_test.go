@@ -89,7 +89,7 @@ var bakedFindShapes = []struct {
 	{"source defines FindBy", "source", "const Entry* Names::FindByAlias(std::string_view key) const {\n"},
 	{"table's Find is its id enum's FromWire", "source", "const std::optional<KindId> id = KindIdFromWire(key);"},
 	{"a String key sorted by bytes", "source", "constexpr std::array<std::string_view, 8> kNamesFindKeys = {\"Z\", \"_\", \"a\", std::string_view(\"a\\000b\", 3), \"ab\", \"pre\", \"prefix\", \"é\"};"},
-	{"an Int key sorted by value", "source", "constexpr std::array<int64_t, 9> kNumbersFindKeys = {\n    canon::kIntMin,\n    -4611686018427387904,\n    -6,\n    -5,\n    0,\n    6,\n    7,\n    4611686018427387904,\n    canon::kIntMax,\n};\n"},
+	{"an Int key sorted by value", "source", "constexpr std::array<int64_t, 9> kNumbersFindKeys = {\n    canon::kIntMin,\n    -4611686018427387904LL,\n    -6,\n    -5,\n    0,\n    6,\n    7,\n    4611686018427387904,\n    canon::kIntMax,\n};\n"},
 	{"an Int key sorted by value: rows", "source", "constexpr std::array<uint32_t, 9> kNumbersFindRows = {4, 5, 8, 1, 2, 7, 0, 3, 6};"},
 	{"an enum key by position", "source", "constexpr std::array<Tone, 3> kTonesFindKeys = {Tone::first, Tone::second, Tone::third};"},
 	{"an enum key by position: rows", "source", "constexpr std::array<uint32_t, 3> kTonesFindRows = {1, 2, 0};"},

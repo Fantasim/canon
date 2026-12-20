@@ -246,7 +246,7 @@ func f32Sets(cc string) [][]string {
 	for _, opt := range []string{"-O2", "-O3"} {
 		for _, set := range cxx.RunSets(cc) {
 			out = append(out, append(slices.Clone(set), opt))
-			if strings.Contains(filepath.Base(cc), "g++") && slices.Contains(set, "-march=x86-64-v3") {
+			if !cxx.IsClang(cc) && slices.Contains(set, "-march=x86-64-v3") {
 				out = append(out, append(slices.Clone(set), opt, "-ffp-contract=fast"))
 			}
 		}
@@ -265,7 +265,7 @@ func f32Run(t *testing.T, dir string, sources []string) map[string]string {
 		for i, set := range f32Sets(cc) {
 			label := filepath.Base(cc) + " " + strings.Join(set, " ")
 			units, plain := splitDecoders(sources)
-			b := build{cc: cc, include: include, bin: filepath.Join(dir, fmt.Sprintf("%s-%d", filepath.Base(cc), i)), dir: dir, mode: set, sources: units, plain: plain}
+			b := build{cc: cc, include: include, bin: filepath.Join(dir, exe(fmt.Sprintf("%s-%d", filepath.Base(cc), i))), dir: dir, mode: set, sources: units, plain: plain}
 			wg.Go(func() {
 				out, err := buildOne(b, nil)
 				mu.Lock()

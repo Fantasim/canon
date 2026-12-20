@@ -49,7 +49,7 @@ func scalePackage() *ir.Package {
 func TestConformanceTableScales(t *testing.T) {
 	t.Parallel()
 	compilers, _ := cxx.Toolchain(t)
-	if !slices.ContainsFunc(compilers, func(cc string) bool { return strings.Contains(filepath.Base(cc), "clang") }) {
+	if !slices.ContainsFunc(compilers, cxx.IsClang) {
 		if config.RequireCxx() {
 			t.Fatal("no clang++ on PATH: DECISIONS 543's table is proved under clang++")
 		}

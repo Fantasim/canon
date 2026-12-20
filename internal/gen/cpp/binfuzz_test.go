@@ -16,7 +16,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"sync"
 	"testing"
 
 	"github.com/fantasim/canonlang/internal/binwire"
@@ -191,7 +190,8 @@ func binFuzzCorpus(t *testing.T, dir string) []bdFile {
 // binFuzzProbeOf builds the probe (the driver, the entry and probe.txt) with one compiler and the sanitizers, once per test binary: its binary and directory.
 func binFuzzProbeOf(t *testing.T) (bin, dir string) {
 	t.Helper()
-	binFuzzProbeOnce.Do(func() {
+	bdRows(t, bdBuildOpts{mode: bdSanitize, one: true}) // a caller after a skipped build skips with the rows' own reason
+	binFuzzProbeMemo.do(t, "the probe", func() {
 		src, _ := binFuzzTree(t, true)
 		files := map[string][]byte{}
 		err := filepath.WalkDir(src, func(p string, d fs.DirEntry, err error) error {
@@ -213,15 +213,12 @@ func binFuzzProbeOf(t *testing.T) (bin, dir string) {
 		}
 		binFuzzProbeBin, binFuzzProbeDir = bins[slices.Sorted(maps.Keys(bins))[0]], built
 	})
-	if binFuzzProbeBin == "" {
-		t.Fatal("the probe did not build (the first test to need it says why)")
-	}
 	return binFuzzProbeBin, binFuzzProbeDir
 }
 
-// binFuzzProbeOnce, binFuzzProbeBin and binFuzzProbeDir memoise binFuzzProbeOf.
+// binFuzzProbeMemo, binFuzzProbeBin and binFuzzProbeDir memoise binFuzzProbeOf.
 var (
-	binFuzzProbeOnce sync.Once
+	binFuzzProbeMemo buildMemo
 	binFuzzProbeBin  string
 	binFuzzProbeDir  string
 )

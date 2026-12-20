@@ -120,7 +120,7 @@ func TestMisjudgedPairCompiles(t *testing.T) {
 	var wg sync.WaitGroup
 	for _, cc := range compilers {
 		for i, set := range append([][]string{nil}, cxx.RunSets(cc)...) {
-			b := build{cc: cc, include: include, bin: filepath.Join(dir, fmt.Sprintf("%s-%d", filepath.Base(cc), i)), dir: dir, mode: set, sources: []string{"overlap.gen.cpp", "overlap_conformance.gen.cpp", "main.cpp"}}
+			b := build{cc: cc, include: include, bin: filepath.Join(dir, exe(fmt.Sprintf("%s-%d", filepath.Base(cc), i))), dir: dir, mode: set, sources: []string{"overlap.gen.cpp", "overlap_conformance.gen.cpp", "main.cpp"}}
 			wg.Go(func() {
 				out, err := buildOne(b, nil)
 				mu.Lock()

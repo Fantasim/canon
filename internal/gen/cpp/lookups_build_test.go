@@ -95,7 +95,7 @@ func TestLookupsConformanceRuns(t *testing.T) {
 	for _, cc := range compilers {
 		for i, set := range cxx.RunSets(cc) {
 			units, plain := splitDecoders(sources)
-			b := build{cc: cc, include: include, bin: filepath.Join(dir, fmt.Sprintf("%s-%d", filepath.Base(cc), i)), dir: dir, mode: set, sources: units, plain: plain}
+			b := build{cc: cc, include: include, bin: filepath.Join(dir, exe(fmt.Sprintf("%s-%d", filepath.Base(cc), i))), dir: dir, mode: set, sources: units, plain: plain}
 			wg.Go(func() {
 				out, err := buildOne(b, nil)
 				mu.Lock()
