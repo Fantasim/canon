@@ -17,7 +17,7 @@ func TestUnaryParenthesized(t *testing.T) {
 	src := t.TempDir()
 	paths := writeOutputs(t, src, rangeWorld(t, "unary_paren").generate(t))
 	for _, p := range paths {
-		if !strings.HasSuffix(p, "/up/up.ts") {
+		if !hasPathSuffix(p, "/up/up.ts") {
 			continue
 		}
 		if text := readFile(t, p); strings.Contains(text, "--a") || !strings.Contains(text, "-(-") {
