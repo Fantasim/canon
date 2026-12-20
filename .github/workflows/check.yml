@@ -86,6 +86,9 @@ jobs:
     env:
       GOTOOLCHAIN: local
       CANON_REQUIRE_CXX: "1"
+      # The binary verdicts compare the Go, C++ and TypeScript readers: without tsc they skip whole, Go and C++
+      # included, so this job installs and requires it (DECISIONS 718).
+      CANON_REQUIRE_TS: "1"
       CANON_CXX_SLOTS: "4"
     steps:
       - uses: actions/checkout@v4
@@ -98,6 +101,10 @@ jobs:
             go.sum
             tools/audit/go.sum
             tools/audit/toolchain/go.sum
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: npm ci --prefix tools/tsc --no-audit --no-fund
       # Apple clang links against libc++ by default: internal/testkit/cxx's clang++ row and its
       # -stdlib=libc++ probe both run here for real.
       - run: brew install nlohmann-json
