@@ -37,6 +37,12 @@ func ExampleSanitizersLink() {
 	// Output: false -fsanitize=address,undefined
 }
 
+func ExampleSanitizersProbe() {
+	ok, out := cxx.SanitizersProbe(missingCompiler)
+	fmt.Println(ok, out != "")
+	// Output: false true
+}
+
 func ExampleHold() {
 	func() {
 		defer cxx.Hold()()

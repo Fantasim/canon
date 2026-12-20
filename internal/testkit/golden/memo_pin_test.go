@@ -7,6 +7,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/fantasim/canonlang/internal/testkit/cxx"
 	cxxconfig "github.com/fantasim/canonlang/internal/testkit/cxx/config"
 )
 
@@ -48,11 +49,11 @@ func TestMemoRemembersHowTheBuildEnded(t *testing.T) {
 		build               func(first *stand) int
 		firstSkip, firstBad bool
 		laterSkip, laterBad bool
-		wantBuilds          int
+		wantFmt             string
 	}{
-		{"skip", func(s *stand) int { s.Skipf(memoCaseReason); return 0 }, true, false, true, false, 1},
-		{"fatal", func(s *stand) int { s.Fatalf(memoCaseReason); return 0 }, false, true, false, true, 1},
-		{"built", func(*stand) int { return memoCaseValue }, false, false, false, false, 1},
+		{"skip", func(s *stand) int { s.Skipf(memoCaseReason); return 0 }, true, false, true, false, memoSkipFmt},
+		{"fatal", func(s *stand) int { s.Fatalf(memoCaseReason); return 0 }, false, true, false, true, memoFailFmt},
+		{"built", func(*stand) int { return memoCaseValue }, false, false, false, false, ""},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -73,13 +74,31 @@ func TestMemoRemembersHowTheBuildEnded(t *testing.T) {
 			if later.skipped != c.laterSkip || later.failed != c.laterBad {
 				t.Errorf("later: skipped %t failed %t (%s)", later.skipped, later.failed, later.msg)
 			}
-			if builds != c.wantBuilds {
-				t.Errorf("%d builds, want %d", builds, c.wantBuilds)
+			if builds != 1 {
+				t.Errorf("%d builds, want 1", builds)
 			}
-			if (c.laterSkip || c.laterBad) && later.msg != fmt.Sprintf(map[bool]string{true: memoSkipFmt, false: memoFailFmt}[c.laterSkip], memoCaseWhat, memoFirstName) {
+			if c.wantFmt != "" && later.msg != fmt.Sprintf(c.wantFmt, memoCaseWhat, memoFirstName) {
 				t.Errorf("later message %q does not name the first caller", later.msg)
 			}
 		})
+	}
+}
+
+// DECISIONS 718: a caller that starts while the first build is still running waits for it and then skips with it, where the first build skips late.
+func TestMemoLaterCallerWaitsForTheFirstBuild(t *testing.T) {
+	var m memo[int]
+	first, later := &stand{name: memoFirstName}, &stand{name: memoLaterName}
+	started, release := make(chan struct{}), make(chan struct{})
+	var wg sync.WaitGroup
+	wg.Go(func() {
+		m.get(first, memoCaseWhat, func() int { close(started); <-release; first.Skipf(memoCaseReason); return 0 })
+	})
+	<-started
+	wg.Go(func() { m.get(later, memoCaseWhat, func() int { t.Error("the later caller built"); return 0 }) })
+	close(release)
+	wg.Wait()
+	if !first.skipped || !later.skipped || later.failed {
+		t.Errorf("first skipped %t, later skipped %t failed %t (%s)", first.skipped, later.skipped, later.failed, later.msg)
 	}
 }
 
@@ -92,9 +111,11 @@ func TestSanitizersLinkPolicy(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			t.Setenv(cxxconfig.RequireCxxEnv, c.require)
 			s := &stand{name: memoFirstName}
+			cc := filepath.Join(t.TempDir(), noCompiler)
 			ok := false
-			inGoroutine(func() { ok = sanitizersLink(s, filepath.Join(t.TempDir(), noCompiler)) })
-			if ok || s.failed != c.wantFailed || s.msg != fmt.Sprintf(sanitizerLostFmt, noCompiler) {
+			inGoroutine(func() { ok = sanitizersLink(s, cc) })
+			_, out := cxx.SanitizersProbe(cc)
+			if ok || s.failed != c.wantFailed || out == "" || s.msg != fmt.Sprintf(sanitizerLostFmt, noCompiler, out) {
 				t.Errorf("ok %t failed %t message %q", ok, s.failed, s.msg)
 			}
 		})

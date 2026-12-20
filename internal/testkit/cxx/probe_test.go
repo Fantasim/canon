@@ -76,6 +76,17 @@ func TestSanitizersLink(t *testing.T) {
 	}
 }
 
+// DECISIONS 718: SanitizersProbe hands out the compiler's output with a failed probe, for the log of a dropped sanitized row.
+func TestSanitizersProbeOutput(t *testing.T) {
+	ok, out := SanitizersProbe(fakeCompiler(t, "nosan2", fakeNoSanScript))
+	if ok || !strings.Contains(out, "cannot find -lasan") {
+		t.Errorf("SanitizersProbe = %t, %q; want false quoting the linker's output", ok, out)
+	}
+	if ok, out := SanitizersProbe(fakeCompiler(t, "san2", fakeOKScript)); !ok || out != "" {
+		t.Errorf("SanitizersProbe = %t, %q; want true and no output", ok, out)
+	}
+}
+
 // TestProbesConcurrent proves the caches are once-safe: many goroutines get one answer (-race, GOMAXPROCS 2 and 4).
 func TestProbesConcurrent(t *testing.T) {
 	cc := fakeCompiler(t, "g++", fakeClangScript)

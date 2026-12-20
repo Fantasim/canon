@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -50,7 +51,7 @@ func TestFormulasCapturedFromLegacy(t *testing.T) {
 	}
 }
 
-// DECISIONS 718, ADR-0027 §13.2: the capture program's output compares equal to the committed file whatever line ends its platform's stdout writes.
+// ADR-0027 §13.2: the capture program's output compares equal to the committed file whatever line ends its platform's stdout writes.
 func TestUnixLines(t *testing.T) {
 	cases := []struct{ name, in, want string }{
 		{"windows", "a\r\nb\r\n", "a\nb\n"},
@@ -78,10 +79,13 @@ func runCapture(t *testing.T, cc, legacy string) []byte {
 	if err != nil {
 		t.Fatalf("%s: run: %v", filepath.Base(cc), err)
 	}
-	return unixLines(out)
+	if runtime.GOOS == windowsGOOS {
+		out = unixLines(out)
+	}
+	return out
 }
 
-// unixLines is out with every "\r\n" a "\n": Windows' text-mode stdout ends lines "\r\n", every other platform and the committed files "\n" (DECISIONS 718).
+// unixLines is out with every "\r\n" a "\n": the Windows C runtime's text-mode stdout ends lines "\r\n", every other platform and the committed files "\n".
 func unixLines(out []byte) []byte {
 	return bytes.ReplaceAll(out, []byte(crlf), []byte(lf))
 }

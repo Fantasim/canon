@@ -289,7 +289,7 @@ func scratchBuilt(t *testing.T, name string, files map[string][]byte) *binBuilt 
 	return buildBinary(t, p, dir, nil)
 }
 
-// labelOnce builds the value-label project once per test binary.
+// labelBuilt is the value-label project, built once per test binary.
 var labelBuilt memo[*binBuilt]
 
 // valueLabel is the scratch project of testdata/binverdict/valuelabel.txtar built for the readers' targets: two data values of one own record class and the value of a class no other value has (log-2026-12-15 "CPP-VALUELABEL"), its directed hostile files read beside its good files and their mutants.

@@ -40,7 +40,7 @@ const (
 	sanitizedTag = " asan+ubsan"
 	plainTag     = " -O2"
 
-	sanitizerLostFmt = "%s cannot link a program under the sanitizers: its sanitized rows are not run (DECISIONS 718)"
+	sanitizerLostFmt = "%s cannot link a program under the sanitizers: its sanitized rows are not run (DECISIONS 718):\n%s"
 )
 
 // sanitizeFlags are the flags of the sanitized C++ build (ADR-0028 §9.6).
@@ -83,9 +83,14 @@ var exesOf sync.Map
 func (b *binBuilt) readers(t *testing.T) []*binExe {
 	t.Helper()
 	v, _ := exesOf.LoadOrStore(b, &memo[[]*binExe]{})
-	return v.(*memo[[]*binExe]).get(t, "the drivers", func() []*binExe {
-		return slices.Concat(b.goExes(t), b.cppExes(t), b.tsExes(t))
+	exes := v.(*memo[[]*binExe]).get(t, "the drivers", func() []*binExe {
+		tc := b.tsToolchain(t)
+		return slices.Concat(b.goExes(t), b.cppExes(t), b.tsExes(t, tc))
 	})
+	if len(exes) == 0 {
+		t.Fatal("the drivers: none built")
+	}
+	return exes
 }
 
 // emitted are the packages of b that have a data emit of target.
@@ -235,23 +240,17 @@ func (b *binBuilt) cppBuilds(t *testing.T) []cppBuild {
 	return out
 }
 
-// sanitizerReporter is the part of testing.T that sanitizersLink uses, so a test can stand in for it.
-type sanitizerReporter interface {
-	Helper()
-	Logf(format string, args ...any)
-	Fatalf(format string, args ...any)
-}
-
-// sanitizersLink reports whether cc links a program under the sanitizers (MinGW's g++ cannot): a row that cannot is skipped and logged, and fails under CANON_REQUIRE_CXX (DECISIONS 718).
-func sanitizersLink(t sanitizerReporter, cc string) bool {
+// sanitizersLink reports whether cc links a program under the sanitizers (MinGW's g++ cannot): a row that cannot is skipped and logged with the compiler's output, and fails quoting it under CANON_REQUIRE_CXX (DECISIONS 718).
+func sanitizersLink(t tester, cc string) bool {
 	t.Helper()
-	if cxx.SanitizersLink(cc) {
+	ok, out := cxx.SanitizersProbe(cc)
+	if ok {
 		return true
 	}
 	if cxxconfig.RequireCxx() {
-		t.Fatalf(sanitizerLostFmt, filepath.Base(cc))
+		t.Fatalf(sanitizerLostFmt, filepath.Base(cc), out)
 	}
-	t.Logf(sanitizerLostFmt, filepath.Base(cc))
+	t.Logf(sanitizerLostFmt, filepath.Base(cc), out)
 	return false
 }
 
@@ -336,14 +335,22 @@ func compileCpp(cc, dir, bin string, sources []string, san bool) error {
 	return nil
 }
 
+// tsToolchain is the TypeScript toolchain when b has a ts data emit, found before any other driver is built so that a host without it skips at no cost (DECISIONS 718); zero otherwise.
+func (b *binBuilt) tsToolchain(t *testing.T) tsc.Toolchain {
+	t.Helper()
+	if len(b.emitted(ir.TargetTS)) == 0 {
+		return tsc.Toolchain{}
+	}
+	return tsc.Find(t)
+}
+
 // tsExes are the TypeScript drivers of b: each package with a ts data emit, its module and driver compiled with the first TypeScript compiler, run by node.
-func (b *binBuilt) tsExes(t *testing.T) []*binExe {
+func (b *binBuilt) tsExes(t *testing.T, tc tsc.Toolchain) []*binExe {
 	t.Helper()
 	pkgs := b.emitted(ir.TargetTS)
 	if len(pkgs) == 0 {
 		return nil
 	}
-	tc := tsc.Find(t)
 	src := workDir(t, "ts")
 	files := map[string][]byte{}
 	for q, body := range b.out { //canon:unordered each file alone

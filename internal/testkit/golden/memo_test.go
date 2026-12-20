@@ -8,6 +8,7 @@ import (
 type tester interface {
 	Helper()
 	Name() string
+	Logf(format string, args ...any)
 	Skipf(format string, args ...any)
 	Fatalf(format string, args ...any)
 	Skipped() bool

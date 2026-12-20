@@ -46,8 +46,13 @@ func IsClang(cc string) bool {
 // (MinGW's g++ cannot), probed once per path; callers skip sanitized rows where false and probe any extra
 // sanitizer flags (alignment, thread, fuzzer) themselves.
 func SanitizersLink(cc string) bool {
-	ok, _ := cachedProbe(kindSanitize, cc, func() (bool, string) { return buildTrivial(cc, SanitizerFlags) })
+	ok, _ := SanitizersProbe(cc)
 	return ok
+}
+
+// SanitizersProbe is SanitizersLink's answer with the compiler's output (and the error that ended a failed probe), for a caller that logs a dropped sanitized row (DECISIONS 718).
+func SanitizersProbe(cc string) (ok bool, output string) {
+	return cachedProbe(kindSanitize, cc, func() (bool, string) { return buildTrivial(cc, SanitizerFlags) })
 }
 
 // rowProbe reports whether cc compiles and links a trivial C++17 program with Flags, and its output.
