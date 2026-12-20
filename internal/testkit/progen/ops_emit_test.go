@@ -1,6 +1,7 @@
 package progen_test
 
 import (
+	"context"
 	"fmt"
 	"path"
 	"path/filepath"
@@ -436,9 +437,23 @@ func tsWithInputs(tg target) []progen.Site {
 		}
 		s, e := span(tg, f.Name)
 		end := declEnd(tg)
-		out = append(out, seq(0, mark(tg, s, e), insert(end, "\nemit ts { out: \"@web/zz.generated.ts\" }\n")))
+		site := seq(0, mark(tg, s, e), insert(end, "\nemit ts { out: \"@web/zz.generated.ts\" }\n"))
+		if holdsOnlyCode(tg, site, diag.E8104.Def().Code) {
+			out = append(out, site)
+		}
 	}
 	return out
+}
+
+// holdsOnlyCode tells that the mutant of site, which adds a code emit to tg's package, reports nothing but code: a package whose values the added emit cannot hold (E8019, a dependent map in baked mode) gives findings of its own, which the operator does not expect.
+func holdsOnlyCode(tg target, site progen.Site, code diag.Code) bool {
+	site.Path = tg.path
+	m, err := site.Mutate(tg.project)
+	if err != nil {
+		return false
+	}
+	out := progen.Run(context.Background(), m.Project, progen.RunOptions{Packages: []string{tg.pkg}, Roots: exampleRoots(), Targets: goAndJSON})
+	return !slices.ContainsFunc(out.Findings, func(f progen.Finding) bool { return f.Code != code })
 }
 
 func jsonFileTwoValues(tg target) []progen.Site {
