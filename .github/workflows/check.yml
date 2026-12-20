@@ -15,7 +15,7 @@ jobs:
     env:
       GOTOOLCHAIN: local
       # internal/testkit/cxx/config.SlotsEnv is the slot COUNT (compiler processes at once); unset, a
-      # 4-vCPU runner gets 1 (NumCPU/4), which serialised internal/gen/cpp for 3582 s in v0.5.0.
+      # 4-vCPU runner gets 1 (NumCPU/4), which serialised internal/gen/cpp for 3582 s in v0.5.0 (check job log, make check step, line 416 of its saved copy).
       CANON_CXX_SLOTS: "4"
     steps:
       - uses: actions/checkout@v4
@@ -41,9 +41,9 @@ jobs:
           node-version: "node"
       - run: npm ci --prefix tools/tsc --no-audit --no-fund
       - run: make check
-      # The Makefile's test timeout: three C++ toolchain rows under -race outlast go test's 10m
-      # default in internal/gen/cpp on a 2-core runner. 90m, not the Makefile's 60m: v0.5.0's race
-      # run of internal/gen/cpp hit 3600 s at one slot; the gate's own 60m (D-GATETIMEOUT) is unchanged.
+      # An explicit timeout: three C++ toolchain rows under -race outlast go test's 10m default in
+      # internal/gen/cpp on a 2-core runner. 90m, longer than the Makefile's 60m (D-GATETIMEOUT, which
+      # stays): v0.5.0's race run of internal/gen/cpp hit 3600 s at one slot.
       - run: go test -race -timeout 90m ./...
 
   # The generated TypeScript (CODEGEN.md §9, IMPLEMENTATION-PLAN.md §7.8): tsc --strict (5.0 and
@@ -102,7 +102,8 @@ jobs:
       - run: brew install nlohmann-json
       - run: echo "CANON_NLOHMANN_INCLUDE=$(brew --prefix nlohmann-json)/include" >> "$GITHUB_ENV"
       - run: go vet ./...
-      # -timeout 60m: go test's 10m default killed internal/ir, internal/gen/cpp and internal/gen/go here.
+      # -timeout 60m: go test's 10m default killed internal/ir and internal/gen/cpp here (internal/gen/go
+      # passed in 348 s; it timed out on Windows).
       - run: go test -timeout 60m ./...
 
   check-windows:
@@ -125,7 +126,15 @@ jobs:
       # test cleanly where its toolchain (nlohmann/json, at this step) is missing instead of
       # failing the job. .gitattributes keeps the checkout LF, as the goldens are.
       - run: go vet ./...
-      - run: go test -timeout 60m ./...
+      - run: go test -timeout 60m ./... # internal/gen/go timed out here at go test's 10m default
+      # DECISIONS 718: this job has no require switch (CANON_REQUIRE_CXX, CANON_REQUIRE_SHELL), so
+      # these two steps print the rows it lost: the C++ rows dropped, the shell tools found or why not.
+      - name: report the C++ rows this job dropped
+        if: success() || failure()
+        run: go test -count=1 -v -run 'TestReportDroppedRows' ./internal/testkit/cxx
+      - name: report the shells this job found
+        if: success() || failure()
+        run: go test -count=1 -v -run 'TestFindReal' ./internal/testkit/shell
       # The three MSVC steps run even when go test failed (success() || failure(): not after a
       # cancel), so the cl.exe verdict on the C++ goldens is always visible.
       # A single pinned header, not vcpkg: nlohmann/json needs no build step and this avoids a
