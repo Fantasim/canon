@@ -19,7 +19,6 @@ const (
 	sourceDir  = "testdata"
 	cppSuffix  = ".cpp"
 	amd64      = "amd64"
-	clangMark  = "clang"
 	filePerm   = 0o644
 	outFlag    = "-o"
 	std17      = "-std=c++17"
@@ -68,7 +67,7 @@ func build(t *testing.T, dir, compiler, source string, flags ...string) string {
 	return path
 }
 
-// execute runs exe with stdin and args and returns its standard output, failing t when it fails.
+// execute runs exe with stdin and args and returns its standard output, line breaks as unixLines reads them, failing t when it fails.
 func execute(t *testing.T, exe, stdin string, args ...string) string {
 	t.Helper()
 	cmd := exec.Command(exe, args...)
@@ -81,7 +80,7 @@ func execute(t *testing.T, exe, stdin string, args ...string) string {
 	if err != nil {
 		t.Fatalf("%s %s: %v", exe, strings.Join(args, " "), err)
 	}
-	return string(out)
+	return unixLines(string(out))
 }
 
 // probeCase is one input line of a driver (with its line break) and the line it must print.
@@ -112,8 +111,8 @@ func compareOutput(t *testing.T, label, exe string, cases []probeCase) {
 	}
 }
 
-// isClang reports a clang++ row of cxx.Compilers, its libc++ row included.
-func isClang(compiler string) bool { return strings.Contains(filepath.Base(compiler), clangMark) }
+// unixLines is a child's output with each "\r\n" read as "\n": a Windows C runtime writes text-mode stdout's line breaks so.
+func unixLines(out string) string { return strings.ReplaceAll(out, crlf, newline) }
 
 // exactness are the flags under which a compiler most readily fuses a product into a sum, named explicitly for both compilers (GCC's C++ default is the same contraction): -O2 -march=x86-64-v3 -ffp-contract=fast.
 func exactness() []string { return []string{"-O2", "-march=x86-64-v3", "-ffp-contract=fast"} }

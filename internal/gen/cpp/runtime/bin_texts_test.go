@@ -128,6 +128,7 @@ func TestBinRuntimeTexts(t *testing.T) {
 	}
 	for _, compiler := range compilers(t) {
 		t.Run(name(compiler), func(t *testing.T) {
+			sanitizedRow(t, compiler)
 			dir := binScratch(t, textsMain)
 			if err := os.WriteFile(filepath.Join(dir, textsTable), []byte(table.String()), filePerm); err != nil {
 				t.Fatal(err)

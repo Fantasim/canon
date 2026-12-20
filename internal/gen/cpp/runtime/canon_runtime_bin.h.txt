@@ -989,11 +989,17 @@ inline bool ReadChunk(const Head& h, uint32_t c, Chunk& out, Refusal& r) {
     return true;
 }
 
-/// Reads a whole file through std::fopen and std::fread: `size` is its length, counted to its end,
-/// and `out` keeps its bytes while they are at most kMaxFileBytes (none of a longer file, which
-/// ReadHead then refuses before reading a byte). Its own failures are I/O failures, not refusals.
+/// Reads a whole file through std::fread, opened with fopen_s where _MSC_VER is defined and
+/// std::fopen elsewhere (CODEGEN.md §7.5a): `size` is its length, counted to its end, and `out`
+/// keeps its bytes while they are at most kMaxFileBytes (none of a longer file, which ReadHead then
+/// refuses before reading a byte). Its own failures are I/O failures, not refusals.
 inline bool ReadFile(const std::string& path, std::vector<unsigned char>& out, uint64_t& size, std::string& error) {
-    std::FILE* f = std::fopen(path.c_str(), "rb");
+    std::FILE* f = nullptr;
+#ifdef _MSC_VER
+    if (fopen_s(&f, path.c_str(), "rb") != 0) f = nullptr;
+#else
+    f = std::fopen(path.c_str(), "rb");
+#endif
     if (f == nullptr) {
         error = "cannot open " + path;
         return false;

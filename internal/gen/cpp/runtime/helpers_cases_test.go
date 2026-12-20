@@ -77,15 +77,18 @@ func (c *calls) zeroPowers() {
 // sanitizeDivision makes a floating-point division by zero, undefined in C++, stop the driver.
 var sanitizeDivision = []string{"-fsanitize=float-divide-by-zero", "-fno-sanitize-recover=float-divide-by-zero"}
 
-// CONFORMANCE.md §3, §5, STDLIB.md §2.2 (DECISIONS 532): PowFloat with a negative exponent whose r is zero (pow(0.0, -1), pow(1e-200, -2)) signals E4104 before dividing, so the division-by-zero sanitizer stays silent.
+// CONFORMANCE.md §3, §5, STDLIB.md §2.2 (DECISIONS 532): PowFloat with a negative exponent whose r is zero (pow(0.0, -1), pow(1e-200, -2)) signals E4104 before dividing, so the division-by-zero sanitizer stays silent; a row that cannot link that sanitizer is lost (DECISIONS 718).
 func TestPowFloatNeverDividesByZero(t *testing.T) {
 	t.Parallel()
 	c := &calls{}
 	c.zeroPowers()
 	dir := scratch(t, Header, helpersMain)
 	for _, cc := range compilers(t) {
-		exe := build(t, dir, cc, helpersMain, append(append([]string{std17, optFlag}, sanitizeDivision...), strict...)...)
-		compareOutput(t, name(cc), exe, c.cases)
+		t.Run(name(cc), func(t *testing.T) {
+			linksWith(t, cc, sanitizeDivision)
+			exe := build(t, dir, cc, helpersMain, append(append([]string{std17, optFlag}, sanitizeDivision...), strict...)...)
+			compareOutput(t, name(cc), exe, c.cases)
+		})
 	}
 }
 

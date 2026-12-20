@@ -35,11 +35,14 @@ func binScratch(t *testing.T, sources ...string) string {
 	return dir
 }
 
-// eachCompiler builds source of a binScratch directory with flags on every compiler row and runs check on its executable.
+// eachCompiler builds source of a binScratch directory with flags on every compiler row and runs check on its executable; a sanitized build runs where its row links the sanitizers (sanitizedRow).
 func eachCompiler(t *testing.T, source string, flags []string, check func(t *testing.T, exe string)) {
 	t.Helper()
 	for _, compiler := range compilers(t) {
 		t.Run(name(compiler), func(t *testing.T) {
+			if slices.Contains(flags, sanitizers) {
+				sanitizedRow(t, compiler)
+			}
 			dir := binScratch(t, source)
 			check(t, build(t, dir, compiler, source, flags...))
 		})

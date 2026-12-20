@@ -2,6 +2,8 @@
 // text helpers, one line each. A line is: kind value decimals hex plus comma zero width, where
 // kind is d (a double, its bits in hex), f (a float, its bits in hex), i (an int64) or t (a
 // Duration in ms); decimals is -1 without `.N`; hex is 0, 1 (`x`) or 2 (`X`).
+// A test driver, not generated code: the UCRT's deprecation of std::scanf is silenced (DECISIONS 716).
+#define _CRT_SECURE_NO_WARNINGS
 #include <cinttypes>
 #include <cstdio>
 #include <cstring>

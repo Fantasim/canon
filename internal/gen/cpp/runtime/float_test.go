@@ -98,7 +98,7 @@ func TestFloatGuards(t *testing.T) {
 	t.Parallel()
 	dir := scratch(t, Header, guardProbe)
 	for _, c := range compilers(t) {
-		for _, g := range guardCases(isClang(c), onAMD64()) {
+		for _, g := range guardCases(cxx.IsClang(c), onAMD64()) {
 			t.Run(name(c)+strings.Join(g.flags, ""), func(t *testing.T) {
 				t.Parallel()
 				checkGuard(t, dir, c, g)
