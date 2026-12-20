@@ -19,21 +19,26 @@ const (
 	lostRowFormat  = "%s cannot link %v: its sanitized row does not run (DECISIONS 718)\n%s"
 )
 
-// lostRow ends t for a compiler row that cannot link its sanitizers: a skip, a failure under CANON_REQUIRE_CXX (DECISIONS 718).
+// lostRow ends t for a compiler row that cannot link its sanitizers, quoting the compiler's output.
 func lostRow(t *testing.T, compiler string, flags []string, out string) {
 	t.Helper()
-	msg := fmt.Sprintf(lostRowFormat, name(compiler), flags, out)
+	gateRow(t, fmt.Sprintf(lostRowFormat, name(compiler), flags, out))
+}
+
+// gateRow ends t for a row the toolchain cannot serve: a skip, a failure under CANON_REQUIRE_CXX (DECISIONS 718).
+func gateRow(t *testing.T, msg string) {
+	t.Helper()
 	if config.RequireCxx() {
 		t.Fatal(msg)
 	}
 	t.Skip(msg)
 }
 
-// sanitizedRow ends t where compiler cannot link cxx.SanitizerFlags, as MinGW's g++, which ships no ASan or UBSan runtime.
+// sanitizedRow ends t where compiler cannot link cxx.SanitizerFlags, as MinGW's g++, which ships no ASan or UBSan runtime; linksWith quotes why, and where it links after all the row's own build stands.
 func sanitizedRow(t *testing.T, compiler string) {
 	t.Helper()
 	if !cxx.SanitizersLink(compiler) {
-		lostRow(t, compiler, cxx.SanitizerFlags, "")
+		linksWith(t, compiler, cxx.SanitizerFlags)
 	}
 }
 

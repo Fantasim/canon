@@ -11,6 +11,7 @@ import (
 const (
 	jsonHeaderFile = "canon_runtime_json.h"
 	crlf           = "\r\n"
+	linuxOS        = "linux"
 	anyOpen        = "fopen("
 	msvcOpenBlock  = "#ifdef _MSC_VER\n    if (fopen_s(&f, path.c_str(), \"rb\") != 0) f = nullptr;\n#else\n    f = std::fopen(path.c_str(), \"rb\");\n#endif\n"
 	cppGlob        = "*.cpp"
@@ -41,18 +42,19 @@ func TestReadFileOpensUnderMSVC(t *testing.T) {
 	}
 }
 
-// TestUnixLines pins the reading of a child's output (DECISIONS 718: a host's toolchain is tested, not Canon): a Windows C runtime writes text-mode stdout's "\n" as "\r\n", read back as "\n"; a lone "\r" is the child's own and stays.
+// TestUnixLines pins the reading of a child's output: on Windows, whose C runtime writes text-mode stdout's "\n" as "\r\n", each "\r\n" is read back as "\n" and a lone "\r" is the child's own; on any other host the output is kept as written.
 func TestUnixLines(t *testing.T) {
 	t.Parallel()
-	for _, c := range []struct{ in, want string }{
-		{"0" + crlf + "-5e-324" + crlf, "0" + newline + "-5e-324" + newline},
-		{"0 x" + crlf + "0 -" + newline, "0 x" + newline + "0 -" + newline},
-		{"a\rb" + newline, "a\rb" + newline},
-		{crlf + crlf, newline + newline},
-		{"", ""},
+	for _, c := range []struct{ goos, in, want string }{
+		{windowsOS, "0" + crlf + "-5e-324" + crlf, "0" + newline + "-5e-324" + newline},
+		{windowsOS, "0 x" + crlf + "0 -" + newline, "0 x" + newline + "0 -" + newline},
+		{windowsOS, "a\rb" + newline, "a\rb" + newline},
+		{windowsOS, crlf + crlf, newline + newline},
+		{windowsOS, "", ""},
+		{linuxOS, "0" + crlf + "a\rb" + newline, "0" + crlf + "a\rb" + newline},
 	} {
-		if got := unixLines(c.in); got != c.want {
-			t.Errorf("unixLines(%q) = %q, want %q", c.in, got, c.want)
+		if got := unixLines(c.in, c.goos); got != c.want {
+			t.Errorf("unixLines(%q, %s) = %q, want %q", c.in, c.goos, got, c.want)
 		}
 	}
 }

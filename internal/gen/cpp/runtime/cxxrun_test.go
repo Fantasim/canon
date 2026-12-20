@@ -19,6 +19,7 @@ const (
 	sourceDir  = "testdata"
 	cppSuffix  = ".cpp"
 	amd64      = "amd64"
+	windowsOS  = "windows"
 	filePerm   = 0o644
 	outFlag    = "-o"
 	std17      = "-std=c++17"
@@ -80,7 +81,7 @@ func execute(t *testing.T, exe, stdin string, args ...string) string {
 	if err != nil {
 		t.Fatalf("%s %s: %v", exe, strings.Join(args, " "), err)
 	}
-	return unixLines(string(out))
+	return unixLines(string(out), runtime.GOOS)
 }
 
 // probeCase is one input line of a driver (with its line break) and the line it must print.
@@ -111,8 +112,13 @@ func compareOutput(t *testing.T, label, exe string, cases []probeCase) {
 	}
 }
 
-// unixLines is a child's output with each "\r\n" read as "\n": a Windows C runtime writes text-mode stdout's line breaks so.
-func unixLines(out string) string { return strings.ReplaceAll(out, crlf, newline) }
+// unixLines is a child's output read back on goos: a Windows C runtime writes text-mode stdout's "\n" as "\r\n", folded back to "\n"; elsewhere the output is kept as written.
+func unixLines(out, goos string) string {
+	if goos != windowsOS {
+		return out
+	}
+	return strings.ReplaceAll(out, crlf, newline)
+}
 
 // exactness are the flags under which a compiler most readily fuses a product into a sum, named explicitly for both compilers (GCC's C++ default is the same contraction): -O2 -march=x86-64-v3 -ffp-contract=fast.
 func exactness() []string { return []string{"-O2", "-march=x86-64-v3", "-ffp-contract=fast"} }

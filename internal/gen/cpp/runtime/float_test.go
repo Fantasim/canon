@@ -30,7 +30,7 @@ const (
 	modeUpward   = "upward"
 	volatileMul  = "    volatile double product = a * b;\n    return CheckFloat(product);\n"
 	plainMul     = "    return CheckFloat(a * b);\n"
-	gccName      = "g++"
+	noGCCRow     = "no GCC row: every compiler row is clang"
 	contractFast = "-ffp-contract=fast"
 	fusedPattern = `vfmadd|vfmsub|vfnmadd|vfnmsub`
 )
@@ -133,22 +133,14 @@ func TestFloatEnvironmentFault(t *testing.T) {
 	}
 }
 
-// CONFORMANCE.md §5 (DECISIONS 517 (D-FPCONTRACT)): with MulFloat's product not stored in its volatile local (a scratch copy of the header), g++ -O2 -march=x86-64-v3 -ffp-contract=fast fuses it and the canary reports "a product is fused into a sum".
+// CONFORMANCE.md §5 (DECISIONS 517 (D-FPCONTRACT)): with MulFloat's product not stored in its volatile local (a scratch copy of the header), GCC (the first row cxx.IsClang denies) at -O2 -march=x86-64-v3 -ffp-contract=fast fuses it and the canary reports "a product is fused into a sum".
 func TestFloatEnvironmentFaultSeesAFusedProduct(t *testing.T) {
 	t.Parallel()
 	onX86(t)
 	if !cxx.V3Host() {
 		t.Skip("the CPU lacks the x86-64-v3 flags (avx, avx2, bmi1, bmi2, f16c, fma, abm, movbe)")
 	}
-	gcc := ""
-	for _, c := range compilers(t) {
-		if name(c) == gccName {
-			gcc = c
-		}
-	}
-	if gcc == "" {
-		t.Skip("no g++ on PATH")
-	}
+	gcc := gccRow(t)
 	if strings.Count(Header, volatileMul) != 1 {
 		t.Fatalf("canon_runtime.h does not hold MulFloat's volatile body %q once", volatileMul)
 	}
@@ -157,6 +149,18 @@ func TestFloatEnvironmentFaultSeesAFusedProduct(t *testing.T) {
 	if got := strings.TrimSpace(execute(t, build(t, dir, gcc, canaryMain, flags...), "")); got != fusedFault {
 		t.Errorf("a plain product under %v: canary says %q, want %q", flags, got, fusedFault)
 	}
+}
+
+// gccRow is the first compiler row that is not clang, whatever its file name (Apple's g++ is clang, MinGW's is g++.exe); none ends t as gateRow does.
+func gccRow(t *testing.T) string {
+	t.Helper()
+	for _, c := range compilers(t) {
+		if !cxx.IsClang(c) {
+			return c
+		}
+	}
+	gateRow(t, noGCCRow)
+	return ""
 }
 
 // fusedIn compiles src to assembly with args and returns the fused multiply-adds it holds.

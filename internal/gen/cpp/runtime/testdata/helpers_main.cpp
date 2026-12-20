@@ -2,7 +2,7 @@
 // low 32, or an int64's two's complement), calls one runtime helper under a capturing handler and
 // prints its result and the code it signalled ("-" for none): a double or float as its bits in
 // hex, an integer as its pattern in hex, a string between quotes.
-// A test driver, not generated code: the UCRT's deprecation of std::scanf is silenced (DECISIONS 716).
+// A driver owns its translation unit (DECISIONS 716): it silences the UCRT's deprecation of std::scanf.
 #define _CRT_SECURE_NO_WARNINGS
 #include <chrono>
 #include <cinttypes>
