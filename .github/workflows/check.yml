@@ -110,9 +110,10 @@ jobs:
       - run: brew install nlohmann-json
       - run: echo "CANON_NLOHMANN_INCLUDE=$(brew --prefix nlohmann-json)/include" >> "$GITHUB_ENV"
       - run: go vet ./...
-      # -timeout 60m: go test's 10m default killed internal/ir and internal/gen/cpp here (internal/gen/go
-      # passed in 348 s; it timed out on Windows).
-      - run: go test -timeout 60m ./...
+      # -timeout 120m: go test's 10m default killed internal/ir and internal/gen/cpp here, and v0.5.1's
+      # first run of internal/gen/cpp took 3452 s on this 3-vCPU runner (internal/gen/go passed; it timed
+      # out on Windows).
+      - run: go test -timeout 120m ./...
 
   check-windows:
     runs-on: windows-latest
