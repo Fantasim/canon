@@ -10,7 +10,7 @@ const (
 	goosDarwin = "darwin"
 )
 
-// SHELL.md SH-26, IMPLEMENTATION-PLAN §7.8: on windows find reports bash, dash and busybox not found.
+// DECISIONS 718: find stops at bash, the first refused need; TestHostedWindows proves dash and busybox.
 func TestFindWindowsHosts(t *testing.T) {
 	g := &fakeT{}
 	var tl Tools
@@ -23,7 +23,7 @@ func TestFindWindowsHosts(t *testing.T) {
 	}
 }
 
-// SHELL.md SH-26: under CANON_REQUIRE_SHELL a windows host that is refused fails the test.
+// DECISIONS 718: under CANON_REQUIRE_SHELL a windows host that is refused fails the test.
 func TestFindWindowsRequire(t *testing.T) {
 	g := &fakeT{}
 	g.ran(func() { find(g, fakeLook(), fakeProbes(nil), true, goosWindows) })
@@ -32,7 +32,7 @@ func TestFindWindowsRequire(t *testing.T) {
 	}
 }
 
-// SHELL.md SH-26: the refusal names its reason; node is still looked up.
+// DECISIONS 718: the refusal names its reason; node is still looked up.
 func TestHostedWindows(t *testing.T) {
 	look := hosted(fakeLook(), goosWindows)
 	for _, name := range []string{nameBash, nameDash, nameBusybox} {
@@ -48,7 +48,7 @@ func TestHostedWindows(t *testing.T) {
 	}
 }
 
-// SHELL.md SH-26: linux and macOS hand out every tool as before.
+// DECISIONS 718: linux and macOS hand out every tool as before.
 func TestFindPOSIXHosts(t *testing.T) {
 	for _, goos := range []string{goosLinux, goosDarwin} {
 		g := &fakeT{}

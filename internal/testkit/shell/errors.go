@@ -25,5 +25,5 @@ var (
 	errNotOnPath      = errors.New("shell: tool not on PATH")
 	errOldBash        = errors.New("shell: bash older than 4.2")
 	errNotBusybox     = errors.New("shell: not BusyBox")
-	errNotPOSIXHost   = errors.New("shell: on windows Git for Windows' MSYS shells are not POSIX hosts (SH-26)")
+	errNotPOSIXHost   = errors.New("shell: on windows Git for Windows' MSYS shells are not POSIX hosts")
 )

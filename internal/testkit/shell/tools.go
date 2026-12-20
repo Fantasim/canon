@@ -37,7 +37,8 @@ type Tools struct {
 }
 
 // Find locates the tools on PATH and logs each version. A missing bash, dash or node skips the
-// test, or fails it when CANON_REQUIRE_SHELL is set; a missing busybox does neither.
+// test, or fails it when CANON_REQUIRE_SHELL is set; a missing busybox does neither. On windows
+// bash, dash and busybox are refused as not found (DECISIONS 718).
 func Find(t *testing.T) Tools {
 	t.Helper()
 	return find(t, exec.LookPath, realProbes, config.RequireShell(), runtime.GOOS)
@@ -64,7 +65,7 @@ type probes struct{ bash, dash, busybox, node probeFunc }
 var realProbes = probes{bash: bashVersion, dash: dashVersion, busybox: busyboxVersion, node: nodeVersion}
 
 // hosted is look with the shells that are no POSIX host refused: on windows Git for Windows' MSYS
-// bash, dash and busybox strip CR, eat backslash paths and cannot source a native path (SH-26).
+// bash, dash and busybox strip CR, eat backslash paths and cannot source a native path (DECISIONS 718).
 func hosted(look lookupFunc, goos string) lookupFunc {
 	if goos != goosWindows {
 		return look
