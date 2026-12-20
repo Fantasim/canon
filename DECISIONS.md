@@ -8607,6 +8607,9 @@ round 2", "PS1 review", "PS2 round 2"):
      busybox are no hosts for SHELL.md's readers (they rewrite native paths, strip CR and set variables of their
      own): `internal/testkit/shell` reports them as not found, a failure under `CANON_REQUIRE_SHELL`; the shell
      targets are proven on Linux and macOS. A CI job that runs without a require switch prints the rows it lost in a
-     verbose step, so a loss stays visible. Reason: Windows CI paired clang 20 with MSVC 14.52's STL (STL1000) and
+     verbose step, so a loss stays visible. Every row a test drops for its toolchain, a sanitized row included, is logged with
+     the toolchain's output, and a required drop quotes it. A test whose oracle compares several toolchains (the binary
+     verdicts: the Go, C++ and TypeScript readers) skips whole when one is missing, a failure under that toolchain's
+     switch; a CI job that runs it installs and requires every one. Reason: Windows CI paired clang 20 with MSVC 14.52's STL (STL1000) and
      found the MSYS shells (v0.5.1 run, 2026-12-20); failing on a host's toolchain tests the host, not Canon, and a
      silent drop would hide a lost row.

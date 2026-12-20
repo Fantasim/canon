@@ -1350,8 +1350,9 @@ sets `CANON_REQUIRE_SHELL=1` beside `CANON_REQUIRE_CXX` and `CANON_REQUIRE_TS`: 
 without `util.parseEnv`, fails the shell tests instead of skipping them, and a missing busybox does neither. CI
 installs dash and busybox with apt. A C++ compiler that cannot build a trivial C++17 program with its row's flags is
 dropped and logged, a failure under `CANON_REQUIRE_CXX`; on Windows, Git for Windows' bash, dash and busybox are no
-reader hosts, a failure under `CANON_REQUIRE_SHELL`; a CI job without a require switch prints the rows it lost
-(DECISIONS 718).
+reader hosts, a failure under `CANON_REQUIRE_SHELL`; a CI job without a require switch prints the rows it lost; a
+sanitized row dropped is logged with the link's output; the binary verdicts, which compare the Go, C++ and TypeScript
+readers, skip whole without one of them, so the jobs that run them install and require all three (DECISIONS 718).
 
 ### 7.9 Missing feature examples (ORG-03)
 
