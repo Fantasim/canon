@@ -27,7 +27,9 @@ type operator struct {
 	many  bool   // the code may be reported more than once in the region, once per use
 	loose bool   // the owning rule fixes no location: the finding may be anywhere
 	also  []diag.Code
-	sites func(tg target) []progen.Site
+	// cascade are the shapes (code/variant) verification may still report anywhere after the case's soft finding (EVALUATION.md §7.1).
+	cascade []string
+	sites   func(tg target) []progen.Site
 }
 
 func op(code diag.Code, rule string, sites func(tg target) []progen.Site) operator {
@@ -163,6 +165,8 @@ func sorted(o operator, r run, at progen.Place, p *progen.Project, base map[base
 			// a broken type's silence, a consequence of the case's error.
 		case base[keyOf(f)]:
 			// the run's own unmutated finding, same code and position: neither hit nor extra.
+		case slices.Contains(o.cascade, shapeOf(f.Code, f.Message)):
+			// verification of a value the soft finding left valid (EVALUATION.md §7.1).
 		case !inside || !slices.Contains(o.also, f.Code):
 			j.other = append(j.other, f)
 		}

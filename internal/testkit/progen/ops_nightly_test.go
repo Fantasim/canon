@@ -1,9 +1,11 @@
 package progen_test
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
+	"github.com/fantasim/canonlang/internal/diag"
 	"github.com/fantasim/canonlang/internal/testkit/progen"
 )
 
@@ -105,4 +107,81 @@ func TestUnknownNameSkipsRereadSubjects(t *testing.T) {
 			"package m\nfn k(x: Int?, n: Int) -> Int {\n  if x == none {\n    return n\n  }\n  return x + n\n}\n",
 			unknownName, []string{"zzn", "zzx", "zzn", "zzn"}},
 	}, false)
+}
+
+// literalFields writes no Int into a dependent value, which verification judges (TYPES.md §6.2, §11.5, §11.6).
+func TestLiteralFieldsSkipDependentValues(t *testing.T) {
+	const head = "package m\nenum G { a, b }\nrecord K { g: G }\nlet ks: table K = {\n  x { g: a }\n}\n" +
+		"type T(k: K) = match k.g {\n  a => String(1..)\n  b => Int\n}\n"
+	checkSiteCases(t, []siteCase{
+		{"TYPES.md §6.2, §11.5, §11.6: no string of a dependent map's literal, optional or not",
+			head + "let d: {k in ks: T(k)?} = { x: \"w\" }\nlet e: {k in ks: T(k)} = { x: \"u\" }\nrecord R { s: String }\nlet r: R = { s: \"y\" }\n",
+			literalFields(isString, "1"), []string{`"y"`}},
+		{"TYPES.md §11.4, §11.5: no string inside a dependent field's value",
+			head + "record R {\n  m: {k in ks: T(k)}\n  s: String\n}\nlet r: R = { m: { x: \"v\" }, s: \"y\" }\n",
+			literalFields(isString, "1"), []string{`"y"`}},
+	}, true)
+}
+
+// callConstant calls no constant an emit's options name: they are no expressions (CODEGEN.md §2.1, SHELL.md SH-04).
+func TestCallConstantSkipsEmitOptions(t *testing.T) {
+	checkSiteCases(t, []siteCase{{
+		"CODEGEN.md §2.1, SHELL.md SH-04: a constant in a values list is no call site, one in a let's value is",
+		"package m\nconst C = 1\nconst D = 2\nlet v: Int = D\nemit env { out: \"o/app.env\", values: [C, v] }\nemit bash { out: \"o/app.sh\", values: [C, D] }\n",
+		callConstant, []string{"D"},
+	}}, true)
+}
+
+// emitOut writes its path, which names no file, into no out that must name one (CODEGEN.md §2.1, SHELL.md SH-02).
+func TestEmitOutSkipsFileNamedTargets(t *testing.T) {
+	checkSiteCases(t, []siteCase{{
+		"WIRE.md §2, §2.1, SHELL.md SH-02: only the go emit's out is replaced",
+		"package m\nlet v: Int = 1\nemit go { out: \"o/\", package: \"m\" }\nemit ts { out: \"o/m.ts\" }\n" +
+			"emit bash { out: \"o/m.sh\" }\nemit env { out: \"o/m.env\" }\n",
+		emitOut(`"@nowhere/zz/"`), []string{`"o/"`},
+	}}, true)
+}
+
+// bitsPackage fills a @json(bits) field with two members of its @codes enum.
+const bitsPackage = `/// Bits.
+package features.zzm
+
+/// A permission.
+enum Perm @codes(UInt32) { read = 1, write = 2, admin = 4 }
+
+/// A holder.
+record Holder {
+  /// Its permissions.
+  perms: [Perm] where it.isUnique() = [] @json(bits)
+}
+
+/// One.
+let holder: Holder = { perms: [read, write] }
+
+emit json { out: "out/data/" }
+`
+
+// E3102 is soft, so a bits list of two members sharing a code is still verified (EVALUATION.md §7.1, WIRE.md §5.3).
+func TestCodeTwiceAcceptsBitsCascade(t *testing.T) {
+	p, tg := shapesProject(t, bitsPackage)
+	ops := typesOperators()
+	i := slices.IndexFunc(ops, func(o operator) bool { return o.code == diag.E3102.Def().Code })
+	r := run{pkgs: []string{tg.pkg}}
+	if base := progen.Run(t.Context(), p, progen.RunOptions{Packages: r.pkgs, Roots: exampleRoots()}); len(base.Findings) > 0 {
+		t.Fatalf("fixture is not clean: %s", describe(base.Findings))
+	}
+	sites := ops[i].sites(tg)
+	if len(sites) != 2 {
+		t.Fatalf("%d sites, want write and admin given read's code", len(sites))
+	}
+	for _, s := range sites {
+		s.Path = tg.path
+		m, err := s.Mutate(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if v := judge(ops[i], r, m.At, m.Project, nil); v.Kind != "" {
+			t.Errorf("%s: %s", v.Kind, v.Text)
+		}
+	}
 }

@@ -109,6 +109,7 @@ const (
 	classProperty    = "property" // born of a grammar or corruption property
 	shapeSep         = ", "
 	variantSep       = "/"
+	variantBits      = "bits"                       // E8102's variant for a repeated bits member (ERRORS.md)
 	countSep         = "*"                          // between a leftover's shape and its count
 	childTimeout     = 2 * time.Minute * raceScale  // -progen.childtimeout's default
 	watchChecks      = 8                            // idle checks per child time limit

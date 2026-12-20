@@ -43,7 +43,8 @@ func typesOperators() []operator {
 		op(diag.E3025.Def().Code, "TYPES.md §13.3 (Float bound in a Range)", fnStatementFocus("let zzR: Range = ", "1.5..3", "")),
 		op(diag.E3028.Def().Code, "TYPES.md §13.2 (a type after a union's first alternative)", appendSite("local type ZzE3028 = String | ", "Int", "")),
 		op(diag.E3101.Def().Code, "TYPES.md §9.3 (duplicate table key)", duplicateTableEntry),
-		{code: diag.E3102.Def().Code, rule: "TYPES.md §9.1 (@codes code twice)", also: []diag.Code{diag.E6002.Def().Code}, sites: codeTwice},
+		{code: diag.E3102.Def().Code, rule: "TYPES.md §9.1 (@codes code twice)", also: []diag.Code{diag.E6002.Def().Code},
+			cascade: []string{string(diag.E8102.Def().Code) + variantSep + variantBits}, sites: codeTwice}, // WIRE.md §5.3: two members sharing a code in a bits list
 		op(diag.E3103.Def().Code, "TYPES.md §9.3 (entry of a non-table)", entryOfNonTable),
 		op(diag.E3201.Def().Code, "TYPES.md §7.2 (code outside its @codes type)", codeOutOfRange),
 		op(diag.E3204.Def().Code, "TYPES.md §7.4 (default below its range)", defaultBelowRange),
@@ -84,28 +85,39 @@ func fnStatementFocus(before, focus, after string) func(target) []progen.Site {
 func valueLiterals(tg target) []*syntax.BraceLit {
 	var out []*syntax.BraceLit
 	for _, d := range nodes[*syntax.LetDecl](tg) {
-		if d.Value == nil {
-			continue
+		if d.Value != nil {
+			out = append(out, braceLits(d.Value)...)
 		}
-		syntax.Inspect(d.Value, func(n syntax.Node) bool {
-			if b, ok := n.(*syntax.BraceLit); ok {
-				out = append(out, b)
-			}
-			return true
-		})
 	}
+	return out
+}
+
+// braceLits are the brace literals of n, n included.
+func braceLits(n syntax.Node) []*syntax.BraceLit {
+	var out []*syntax.BraceLit
+	syntax.Inspect(n, func(c syntax.Node) bool {
+		if b, ok := c.(*syntax.BraceLit); ok {
+			out = append(out, b)
+		}
+		return true
+	})
 	return out
 }
 
 // isString tells a string literal: the values the E3002 operator replaces with an Int.
 func isString(v syntax.Expr) bool { _, ok := v.(*syntax.StringLit); return ok }
 
-// literalFields replaces each let literal item keep accepts, but a dependent field's (TYPES.md §11.4).
+// literalFields replaces each let literal item keep accepts, but a dependent field's or one inside a dependent value (TYPES.md §6.2, §11.4–§11.6).
 func literalFields(keep func(syntax.Expr) bool, with string) func(target) []progen.Site {
 	return func(tg target) []progen.Site {
 		var out []progen.Site
-		dependent := dependentFields(tg)
+		fns := corpusTypeFunctions(tg)
+		dependent := fieldsApplying(tg, fns)
+		judged := dependentLiterals(tg, fns, dependent)
 		for _, b := range valueLiterals(tg) {
+			if judged[b] {
+				continue
+			}
 			for _, it := range b.Items {
 				if f, ok := it.(*syntax.FieldItem); ok && keep(f.Value) && !dependent[f.Name.Name] {
 					s, e := span(tg, f.Value)
@@ -119,16 +131,50 @@ func literalFields(keep func(syntax.Expr) bool, with string) func(target) []prog
 
 // dependentFields are the names of tg's package's fields whose type applies a type function.
 func dependentFields(tg target) map[string]bool {
+	return fieldsApplying(tg, corpusTypeFunctions(tg))
+}
+
+// corpusTypeFunctions names the type functions of every package of the corpus (TYPES.md §11.2).
+func corpusTypeFunctions(tg target) map[string]bool {
 	fns := map[string]bool{}
 	for _, other := range *tg.all {
 		for _, d := range nodes[*syntax.TypeDecl](other) {
 			fns[d.Name.Name] = fns[d.Name.Name] || len(d.Params) > 0
 		}
 	}
+	return fns
+}
+
+// fieldsApplying are the names of tg's package's fields whose type applies one of fns.
+func fieldsApplying(tg target, fns map[string]bool) map[string]bool {
 	out := map[string]bool{}
 	for _, p := range peers(tg) {
 		for _, f := range nodes[*syntax.FieldDecl](p) {
 			out[f.Name.Name] = out[f.Name.Name] || applies(f.Type, fns)
+		}
+	}
+	return out
+}
+
+// dependentLiterals are the brace literals of tg's lets inside a dependent map's or a dependent field's value (TYPES.md §11.4, §11.5).
+func dependentLiterals(tg target, fns, dependent map[string]bool) map[*syntax.BraceLit]bool {
+	out := map[*syntax.BraceLit]bool{}
+	var values []syntax.Expr
+	for _, d := range nodes[*syntax.LetDecl](tg) {
+		if d.Value != nil && d.Type != nil && applies(d.Type, fns) {
+			values = append(values, d.Value)
+		}
+	}
+	for _, b := range valueLiterals(tg) {
+		for _, it := range b.Items {
+			if f, ok := it.(*syntax.FieldItem); ok && f.Value != nil && dependent[f.Name.Name] {
+				values = append(values, f.Value)
+			}
+		}
+	}
+	for _, v := range values {
+		for _, b := range braceLits(v) {
+			out[b] = true
 		}
 	}
 	return out
@@ -201,12 +247,17 @@ func extraArgument(tg target) []progen.Site {
 		})
 }
 
+// callConstant calls a constant an expression reads, never one an emit's options name (CODEGEN.md §2.1, SHELL.md SH-04).
 func callConstant(tg target) []progen.Site {
 	consts := map[string]bool{}
 	for _, name := range declared(tg, func(d *syntax.ConstDecl) *syntax.Ident { return d.Name }) {
 		consts[name] = true
 	}
-	return sitesOf(tg, func(id *syntax.IdentExpr) bool { return consts[id.Name] }, func(id *syntax.IdentExpr) progen.Site {
+	options := map[syntax.Node]bool{}
+	for _, d := range nodes[*syntax.EmitDecl](tg) {
+		syntax.Inspect(d, func(n syntax.Node) bool { options[n] = true; return true })
+	}
+	return sitesOf(tg, func(id *syntax.IdentExpr) bool { return consts[id.Name] && !options[id] }, func(id *syntax.IdentExpr) progen.Site {
 		s, e := span(tg, id)
 		return site(mark(tg, s, e), insert(e, "(1)"))
 	})

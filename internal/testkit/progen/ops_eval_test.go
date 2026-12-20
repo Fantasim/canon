@@ -2,6 +2,7 @@ package progen_test
 
 import (
 	"path"
+	"slices"
 	"strings"
 
 	"github.com/fantasim/canonlang/internal/diag"
@@ -263,12 +264,12 @@ func lockGarbage(tg target) []progen.Site {
 	return []progen.Site{site(insert(len(tg.src), "zz"), insert(len(tg.src), "\n"))}
 }
 
-// emitOut replaces the out: option of every emit of the file.
+// emitOut replaces the out of every emit of the file but a ts, bash or env one, whose out names a file (CODEGEN.md §2.1, SHELL.md SH-02).
 func emitOut(path string) func(target) []progen.Site {
 	return func(tg target) []progen.Site {
 		var out []progen.Site
 		for _, d := range nodes[*syntax.EmitDecl](tg) {
-			if d.Target.Name == "ts" {
+			if slices.Contains([]string{kindTS, kindBash, kindEnv}, d.Target.Name) {
 				continue
 			}
 			for _, it := range d.Options.Items {
