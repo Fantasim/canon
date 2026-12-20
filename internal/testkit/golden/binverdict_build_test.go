@@ -88,8 +88,7 @@ func (b *binBuilt) valueOf(pkg, name string) (binValue, bool) {
 
 // binSubjects are the projects built, once each per test binary: a build outlives the test that asked first.
 var (
-	acceptanceOnce, vectorsOnce   sync.Once
-	acceptanceBuilt, vectorsBuilt *binBuilt
+	acceptanceBuilt, vectorsBuilt memo[*binBuilt]
 )
 
 // binWork is the directory every reader of every subject is built in, removed when the tests end.
@@ -117,95 +116,94 @@ func workDir(t *testing.T, name string) string {
 
 // examplesProject is a copy of examples/ opened for building, once: a build outlives the test that made it.
 var (
-	examplesOnce sync.Once
-	examplesOpen *build.Project
-	examplesCopy string
-	othersOnce   sync.Once
-	othersBuilt  []*binBuilt
+	examplesOpen memo[openedExamples]
+	othersBuilt  memo[[]*binBuilt]
 )
+
+// openedExamples is the copy of examples/ and the project opened on it.
+type openedExamples struct {
+	p    *build.Project
+	copy string
+}
 
 // exampleProject is examples/ copied and opened (the read roots redirected), once per test binary.
 func exampleProject(t *testing.T) (*build.Project, string) {
 	t.Helper()
-	examplesOnce.Do(func() {
-		root, err := filepath.Abs(examplesDir)
-		if err != nil {
-			t.Fatal(err)
-		}
-		proj := exampleCopy(workDir(t, "examples"))
-		if err := copyProject(proj, root); err != nil {
-			t.Fatal(err)
-		}
-		_, read := exampleRoots(t, proj)
-		p, err := build.Open(project.OS(), filepath.ToSlash(proj), build.Options{Roots: read})
-		if err != nil {
-			t.Fatal(err)
-		}
-		examplesOpen, examplesCopy = p, proj
-	})
-	if examplesOpen == nil {
-		t.Fatal("examples/ did not open (the first test to need it says why)")
+	o := examplesOpen.get(t, "examples/", func() openedExamples { return openExamplesCopy(t) })
+	return o.p, o.copy
+}
+
+// openExamplesCopy copies examples/ and opens the copy.
+func openExamplesCopy(t *testing.T) openedExamples {
+	t.Helper()
+	root, err := filepath.Abs(examplesDir)
+	if err != nil {
+		t.Fatal(err)
 	}
-	return examplesOpen, examplesCopy
+	proj := exampleCopy(workDir(t, "examples"))
+	if err := copyProject(proj, root); err != nil {
+		t.Fatal(err)
+	}
+	_, read := exampleRoots(t, proj)
+	p, err := build.Open(project.OS(), filepath.ToSlash(proj), build.Options{Roots: read})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return openedExamples{p, proj}
 }
 
 // otherExamples are the examples with a binary golden but the acceptance package, each built for the readers' targets: their good files are read by every driver their package has, with the mutants of each.
 func otherExamples(t *testing.T) []*binBuilt {
 	t.Helper()
-	othersOnce.Do(func() {
+	return othersBuilt.get(t, "the other examples", func() []*binBuilt {
 		root, err := filepath.Abs(examplesDir)
 		if err != nil {
 			t.Fatal(err)
 		}
 		all, _ := exampleBins(t, root)
 		p, proj := exampleProject(t)
+		var built []*binBuilt
 		for _, ex := range all {
 			if ex.name == acceptancePkgs {
 				continue
 			}
 			b := buildBinary(t, p, proj, append([]string{ex.name}, exampleExtra[ex.name]...))
 			b.name = ex.name
-			othersBuilt = append(othersBuilt, b)
+			built = append(built, b)
 		}
+		return built
 	})
-	return othersBuilt
 }
 
 // acceptance is the acceptance package built (ADR-0028 §10.2): its goldens' binary files are its values.
 func acceptance(t *testing.T) *binBuilt {
 	t.Helper()
-	acceptanceOnce.Do(func() {
+	return acceptanceBuilt.get(t, "the acceptance package", func() *binBuilt {
 		p, proj := exampleProject(t)
 		selectors := append([]string{acceptancePkgs}, exampleExtra[acceptancePkgs]...)
-		acceptanceBuilt = buildBinary(t, p, proj, selectors)
-		acceptanceBuilt.name = acceptancePkgs
-		acceptanceBuilt.dir = filepath.Join(examplesDir, filepath.FromSlash(strings.ReplaceAll(acceptancePkgs, ".", "/")))
+		b := buildBinary(t, p, proj, selectors)
+		b.name = acceptancePkgs
+		b.dir = filepath.Join(examplesDir, filepath.FromSlash(strings.ReplaceAll(acceptancePkgs, ".", "/")))
+		return b
 	})
-	if acceptanceBuilt == nil {
-		t.Fatal("the acceptance package did not build (the first test to need it says why)")
-	}
-	return acceptanceBuilt
 }
 
 // vectors are BINARY.md §11's vectors built with a data emit per target (ADR-0028 §9.8), their files the committed ones.
 func vectors(t *testing.T) *binBuilt {
 	t.Helper()
-	vectorsOnce.Do(func() {
+	return vectorsBuilt.get(t, "the vectors", func() *binBuilt {
 		proj := workDir(t, "vectors")
 		editVectors(t, proj)
 		p, err := build.Open(project.OS(), filepath.ToSlash(proj), build.Options{})
 		if err != nil {
 			t.Fatal(err)
 		}
-		vectorsBuilt = buildBinary(t, p, proj, nil)
-		vectorsBuilt.name = vectorsName
-		vectorsBuilt.dir = vectorsDir
-		vectorsBuilt.values = vectorFiles(t, vectorsBuilt)
+		b := buildBinary(t, p, proj, nil)
+		b.name = vectorsName
+		b.dir = vectorsDir
+		b.values = vectorFiles(t, b)
+		return b
 	})
-	if vectorsBuilt == nil {
-		t.Fatal("the vectors did not build (the first test to need it says why)")
-	}
-	return vectorsBuilt
 }
 
 // vectorFiles are the committed files of every value of the vectors (BINARY.md §11): `<package>.<value>.cbin`.
@@ -292,15 +290,12 @@ func scratchBuilt(t *testing.T, name string, files map[string][]byte) *binBuilt 
 }
 
 // labelOnce builds the value-label project once per test binary.
-var (
-	labelOnce  sync.Once
-	labelBuilt *binBuilt
-)
+var labelBuilt memo[*binBuilt]
 
 // valueLabel is the scratch project of testdata/binverdict/valuelabel.txtar built for the readers' targets: two data values of one own record class and the value of a class no other value has (log-2026-12-15 "CPP-VALUELABEL"), its directed hostile files read beside its good files and their mutants.
 func valueLabel(t *testing.T) *binBuilt {
 	t.Helper()
-	labelOnce.Do(func() {
+	return labelBuilt.get(t, "the value-label project", func() *binBuilt {
 		ar, err := txtar.ParseFile("testdata/binverdict/valuelabel.txtar")
 		if err != nil {
 			t.Fatal(err)
@@ -309,13 +304,10 @@ func valueLabel(t *testing.T) *binBuilt {
 		for _, f := range ar.Files {
 			files[f.Name] = f.Data
 		}
-		labelBuilt = scratchBuilt(t, "valuelabel", files)
-		labelBuilt.name, labelBuilt.hostile = "valuelabel", true
+		b := scratchBuilt(t, "valuelabel", files)
+		b.name, b.hostile = "valuelabel", true
+		return b
 	})
-	if labelBuilt == nil {
-		t.Fatal("the value-label project did not build (the first test to need it says why)")
-	}
-	return labelBuilt
 }
 
 // buildBinary builds the project p at dir for the readers' targets and the binary files, selectors as given (none: every package); the outputs by the path their root resolves them to.

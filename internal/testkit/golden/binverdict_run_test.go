@@ -19,6 +19,7 @@ import (
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/testkit/bindiff"
 	"github.com/fantasim/canonlang/internal/testkit/cxx"
+	cxxconfig "github.com/fantasim/canonlang/internal/testkit/cxx/config"
 	"github.com/fantasim/canonlang/internal/testkit/tsc"
 )
 
@@ -38,10 +39,12 @@ const (
 	libcxxName   = "libcxx"
 	sanitizedTag = " asan+ubsan"
 	plainTag     = " -O2"
+
+	sanitizerLostFmt = "%s cannot link a program under the sanitizers: its sanitized rows are not run (DECISIONS 718)"
 )
 
 // sanitizeFlags are the flags of the sanitized C++ build (ADR-0028 §9.6).
-var sanitizeFlags = []string{"-fsanitize=address,undefined", "-fno-sanitize-recover=all", "-fno-omit-frame-pointer"}
+var sanitizeFlags = append(slices.Clone(cxx.SanitizerFlags), "-fno-omit-frame-pointer")
 
 // binExe is one built driver: a reader of the values of package p its emit e selects, in the mode its verdicts are judged in, holding held; start gives the command that runs it in an argument mode ("" for the verdict dump).
 type binExe struct {
@@ -73,26 +76,16 @@ func (x *binExe) drive(reqs []bindiff.Request, mode ...string) ([]bindiff.Result
 	return bindiff.Run(x.start(mode...), reqs)
 }
 
-// exesOnce builds each target's drivers once per project.
-type exesOnce struct {
-	once sync.Once
-	exes []*binExe
-}
-
+// exesOf holds, per project, the memo of its drivers.
 var exesOf sync.Map
 
 // readers are the drivers of every package of b with a data emit, in package, then target order: Go, C++ with g++ and clang++ at -O2 and under the sanitizers, TypeScript.
 func (b *binBuilt) readers(t *testing.T) []*binExe {
 	t.Helper()
-	v, _ := exesOf.LoadOrStore(b, &exesOnce{})
-	o := v.(*exesOnce)
-	o.once.Do(func() {
-		o.exes = slices.Concat(b.goExes(t), b.cppExes(t), b.tsExes(t))
+	v, _ := exesOf.LoadOrStore(b, &memo[[]*binExe]{})
+	return v.(*memo[[]*binExe]).get(t, "the drivers", func() []*binExe {
+		return slices.Concat(b.goExes(t), b.cppExes(t), b.tsExes(t))
 	})
-	if o.exes == nil {
-		t.Fatal("the drivers did not build (the first test to need them says why)")
-	}
-	return o.exes
 }
 
 // emitted are the packages of b that have a data emit of target.
@@ -234,12 +227,32 @@ func (b *binBuilt) cppBuilds(t *testing.T) []cppBuild {
 		dir, sources := b.cppTree(t, p, e)
 		for _, cc := range compilers {
 			out = append(out, cppBuild{p, e, cc, false, dir, sources})
-			if b.dir != "" {
+			if b.dir != "" && sanitizersLink(t, cc) {
 				out = append(out, cppBuild{p, e, cc, true, dir, sources})
 			}
 		}
 	}
 	return out
+}
+
+// sanitizerReporter is the part of testing.T that sanitizersLink uses, so a test can stand in for it.
+type sanitizerReporter interface {
+	Helper()
+	Logf(format string, args ...any)
+	Fatalf(format string, args ...any)
+}
+
+// sanitizersLink reports whether cc links a program under the sanitizers (MinGW's g++ cannot): a row that cannot is skipped and logged, and fails under CANON_REQUIRE_CXX (DECISIONS 718).
+func sanitizersLink(t sanitizerReporter, cc string) bool {
+	t.Helper()
+	if cxx.SanitizersLink(cc) {
+		return true
+	}
+	if cxxconfig.RequireCxx() {
+		t.Fatalf(sanitizerLostFmt, filepath.Base(cc))
+	}
+	t.Logf(sanitizerLostFmt, filepath.Base(cc))
+	return false
 }
 
 // cppExes are the C++ drivers of b: each package with a cpp data emit, compiled by g++ and clang++ at -O2 and again under the sanitizers, compileJobs at a time.

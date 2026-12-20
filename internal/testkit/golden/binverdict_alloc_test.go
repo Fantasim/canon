@@ -8,7 +8,6 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
-	"sync"
 	"testing"
 
 	"github.com/fantasim/canonlang/internal/binwire"
@@ -63,21 +62,14 @@ emit ts { out: "@out/ts/al.ts", mode: data }
 `
 
 // allocBuilt is the scratch package built, once.
-var (
-	allocOnce  sync.Once
-	allocBuilt *binBuilt
-)
+var allocBuilt memo[*binBuilt]
 
 // allocProject is the scratch package of allocSource built for the readers' targets.
 func allocProject(t *testing.T) *binBuilt {
 	t.Helper()
-	allocOnce.Do(func() {
-		allocBuilt = scratchBuilt(t, "alloc", map[string][]byte{allocSubjectPkg + "/" + allocSubjectPkg + canonExt: []byte(allocSource)})
+	return allocBuilt.get(t, "the allocation project", func() *binBuilt {
+		return scratchBuilt(t, "alloc", map[string][]byte{allocSubjectPkg + "/" + allocSubjectPkg + canonExt: []byte(allocSource)})
 	})
-	if allocBuilt == nil {
-		t.Fatal("the allocation project did not build (the first test to need it says why)")
-	}
-	return allocBuilt
 }
 
 // none8x is the file of value bv whose one row is a list claiming 16,777,215 optional elements, all absent, in 2 MiB (BINARY.md §7): its chunk rebuilt, its checksums resealed.

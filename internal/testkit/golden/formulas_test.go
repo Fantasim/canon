@@ -21,6 +21,8 @@ const (
 	formulasStdFlag    = "-std=c++17"
 	formulasOptFlag    = "-O2"
 	formulasContractOf = "-ffp-contract=off"
+	crlf               = "\r\n"
+	lf                 = "\n"
 )
 
 // formulasDir is examples/features/formulas.
@@ -48,6 +50,22 @@ func TestFormulasCapturedFromLegacy(t *testing.T) {
 	}
 }
 
+// DECISIONS 718, ADR-0027 §13.2: the capture program's output compares equal to the committed file whatever line ends its platform's stdout writes.
+func TestUnixLines(t *testing.T) {
+	cases := []struct{ name, in, want string }{
+		{"windows", "a\r\nb\r\n", "a\nb\n"},
+		{"unix", "a\nb\n", "a\nb\n"},
+		{"lone CR kept", "a\rb\r\n", "a\rb\n"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if got := string(unixLines([]byte(c.in))); got != c.want {
+				t.Errorf("unixLines(%q) = %q, want %q", c.in, got, c.want)
+			}
+		})
+	}
+}
+
 // runCapture builds legacy/capture.cpp with cc in a temporary directory and returns its output.
 func runCapture(t *testing.T, cc, legacy string) []byte {
 	t.Helper()
@@ -60,7 +78,12 @@ func runCapture(t *testing.T, cc, legacy string) []byte {
 	if err != nil {
 		t.Fatalf("%s: run: %v", filepath.Base(cc), err)
 	}
-	return out
+	return unixLines(out)
+}
+
+// unixLines is out with every "\r\n" a "\n": Windows' text-mode stdout ends lines "\r\n", every other platform and the committed files "\n" (DECISIONS 718).
+func unixLines(out []byte) []byte {
+	return bytes.ReplaceAll(out, []byte(crlf), []byte(lf))
 }
 
 // firstDifference names the first line where want and got differ.
