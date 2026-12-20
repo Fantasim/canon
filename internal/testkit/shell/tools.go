@@ -1,8 +1,10 @@
 package shell
 
 import (
+	"errors"
 	"fmt"
 	"os/exec"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -38,7 +40,7 @@ type Tools struct {
 // test, or fails it when CANON_REQUIRE_SHELL is set; a missing busybox does neither.
 func Find(t *testing.T) Tools {
 	t.Helper()
-	return find(t, exec.LookPath, realProbes, config.RequireShell())
+	return find(t, exec.LookPath, realProbes, config.RequireShell(), runtime.GOOS)
 }
 
 // reporter is the part of testing.T that find uses, so a test can stand in for it.
@@ -61,9 +63,25 @@ type probes struct{ bash, dash, busybox, node probeFunc }
 // realProbes run the tools.
 var realProbes = probes{bash: bashVersion, dash: dashVersion, busybox: busyboxVersion, node: nodeVersion}
 
-// find is Find with the lookup, the probes and the switch injected.
-func find(r reporter, look lookupFunc, pr probes, require bool) Tools {
+// hosted is look with the shells that are no POSIX host refused: on windows Git for Windows' MSYS
+// bash, dash and busybox strip CR, eat backslash paths and cannot source a native path (SH-26).
+func hosted(look lookupFunc, goos string) lookupFunc {
+	if goos != goosWindows {
+		return look
+	}
+	return func(name string) (string, error) {
+		switch name {
+		case nameBash, nameDash, nameBusybox:
+			return "", errNotPOSIXHost
+		}
+		return look(name)
+	}
+}
+
+// find is Find with the lookup, the probes, the switch and the host's GOOS injected.
+func find(r reporter, look lookupFunc, pr probes, require bool, goos string) Tools {
 	r.Helper()
+	look = hosted(look, goos)
 	tl := Tools{
 		Bash:    need(r, require, look, nameBash, pr.bash),
 		Dash:    need(r, require, look, nameDash, pr.dash),
@@ -98,6 +116,9 @@ func need(r reporter, require bool, look lookupFunc, name string, probe probeFun
 // locate finds name on PATH and probes it.
 func locate(look lookupFunc, name string, probe probeFunc) (Tool, error) {
 	path, err := look(name)
+	if errors.Is(err, errNotPOSIXHost) {
+		return Tool{}, fmt.Errorf(badToolFmt, name, err)
+	}
 	if err != nil {
 		return Tool{}, fmt.Errorf(badToolFmt, name, errNotOnPath)
 	}

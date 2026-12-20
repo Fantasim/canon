@@ -12,6 +12,8 @@ const (
 	nameNode    = "node"
 	nameDpkg    = "dpkg-query"
 	nameSh      = "sh"
+	// goosWindows is runtime.GOOS on Windows, where MSYS bash, dash and busybox are not handed out.
+	goosWindows = "windows"
 
 	// bashFloorMajor and bashFloorMinor are SH-26's floor: bash 4.2.
 	bashFloorMajor = 4

@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -76,7 +77,7 @@ func TestFindGate(t *testing.T) {
 	for _, tt := range tests {
 		for _, require := range []bool{false, true} {
 			g := &fakeT{}
-			g.ran(func() { find(g, fakeLook(tt.missing), fakeProbes(tt.nodeErr), require) })
+			g.ran(func() { find(g, fakeLook(tt.missing), fakeProbes(tt.nodeErr), require, goosLinux) })
 			if g.skipped == require || g.failed != require {
 				t.Errorf("%s, require=%v: skipped=%v failed=%v", tt.name, require, g.skipped, g.failed)
 			}
@@ -89,7 +90,7 @@ func TestBusyboxOptional(t *testing.T) {
 	for _, require := range []bool{false, true} {
 		g := &fakeT{}
 		var tl Tools
-		g.ran(func() { tl = find(g, fakeLook(nameBusybox), fakeProbes(nil), require) })
+		g.ran(func() { tl = find(g, fakeLook(nameBusybox), fakeProbes(nil), require, goosLinux) })
 		if g.skipped || g.failed || tl.Busybox.Found() || !tl.Bash.Found() {
 			t.Fatalf("require=%v: skipped=%v failed=%v busybox=%v", require, g.skipped, g.failed, tl.Busybox)
 		}
@@ -113,6 +114,9 @@ func script(t *testing.T, body string) string {
 
 // SHELL.md SH-23: a node that prints no version (no util.parseEnv) is refused; one that does is read.
 func TestNodeVersion(t *testing.T) {
+	if runtime.GOOS == goosWindows {
+		t.Skip("the fake node is a #!/bin/sh script without .exe")
+	}
 	if _, err := nodeVersion(nil, script(t, ":")); !errors.Is(err, errNoParseEnv) {
 		t.Errorf("a node without util.parseEnv: error %v", err)
 	}
@@ -125,7 +129,7 @@ func TestNodeVersion(t *testing.T) {
 func TestFindReal(t *testing.T) {
 	g := &fakeT{}
 	var tl Tools
-	g.ran(func() { tl = find(g, exec.LookPath, realProbes, config.RequireShell()) })
+	g.ran(func() { tl = find(g, exec.LookPath, realProbes, config.RequireShell(), runtime.GOOS) })
 	switch {
 	case g.skipped:
 		t.Skip("a required tool is missing")
