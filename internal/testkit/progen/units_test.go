@@ -162,6 +162,13 @@ func TestRunWatched(t *testing.T) {
 	}
 }
 
+// A -race child gets raceScale times the limits, since it runs several times slower on shared CPUs; TestRunWatched pins that a silent child is still a hang at an explicit limit.
+func TestRaceScalesTheLimits(t *testing.T) {
+	if childTimeout != 2*time.Minute*raceScale || replayTimeout != 20*time.Second*raceScale {
+		t.Errorf("limits %v, %v are not the plain ones times %d", childTimeout, replayTimeout, raceScale)
+	}
+}
+
 // zzSpin is the synthetic compiler loop of TestLoopChild; zzStep the call it makes and leaves.
 //
 //go:noinline
