@@ -46,12 +46,26 @@ func lookupCompilers(t *testing.T) (found []string) {
 		if err != nil {
 			continue
 		}
-		found = append(found, p)
+		rows := []string{p}
 		if c == clangxx {
-			found = append(found, libcxxRow(t, p)...)
+			rows = append(rows, libcxxRow(t, p)...)
 		}
+		found = append(found, usableRows(t, rows)...)
 	}
 	return found
+}
+
+// usableRows is filterRows with the policy: a dropped row is logged, or fails the test under CANON_REQUIRE_CXX.
+func usableRows(t *testing.T, rows []string) []string {
+	t.Helper()
+	kept, failures := filterRows(rows)
+	for _, msg := range failures {
+		if config.RequireCxx() {
+			t.Fatal(msg)
+		}
+		t.Log(msg)
+	}
+	return kept
 }
 
 // gate skips the test on msg, or fails it when config.RequireCxx is set.

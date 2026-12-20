@@ -7,6 +7,7 @@ import (
 	"runtime"
 	"slices"
 	"strconv"
+	"strings"
 	"testing"
 )
 
@@ -66,7 +67,7 @@ func TestExactnessSets(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := exactnessSets(tt.cc, tt.goarch)
+			got := exactnessSets(tt.goarch, strings.Contains(tt.cc, "clang"))
 			if !slices.EqualFunc(got, tt.want, slices.Equal[[]string]) {
 				t.Errorf("exactnessSets(%q, %q) = %v, want %v", tt.cc, tt.goarch, got, tt.want)
 			}
@@ -91,7 +92,7 @@ func TestRunSets(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := runSets(tt.cc, tt.goarch, tt.fma)
+			got := runSets(tt.goarch, tt.fma, strings.Contains(tt.cc, "clang"))
 			if !slices.EqualFunc(got, tt.want, slices.Equal[[]string]) {
 				t.Errorf("runSets = %v, want %v", got, tt.want)
 			}

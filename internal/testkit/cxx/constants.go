@@ -31,11 +31,27 @@ const (
 
 	clExe = "cl.exe"
 
+	sanitizeFlag    = "-fsanitize=address,undefined"
+	noRecoverFlag   = "-fno-sanitize-recover=all"
+	probeKeySep     = "\x00"
+	kindClang       = "clang"
+	kindSanitize    = "sanitize"
+	kindRow         = "row"
+	probeDirPattern = "canon-cxx-probe-*"
+	probeSrcName    = "probe.cpp"
+	probeBinName    = "probe.bin"
+	probePerm       = 0o600
+	clangDefine     = "#define __clang__ "
+	probeSource     = "#include <cstdint>\n#include <string>\n#include <vector>\nint main() {\n\tstd::vector<std::string> v{\"x\"};\n\tstd::int32_t n = static_cast<std::int32_t>(v.size());\n\treturn n - 1;\n}\n"
+
 	msvcIncludeFlag = "/I"
 	msvcCompileFlag = "/c"
 	msvcObjFlag     = "/Fo"
 	msvcExeFlag     = "/Fe"
 )
+
+// clangPreprocessArgs make a compiler print its predefined macros for an empty C++ file.
+var clangPreprocessArgs = []string{"-dM", "-E", "-x", "c++"}
 
 // compilerNames are the C++ compilers Toolchain looks for, in order.
 var compilerNames = []string{"g++", clangxx}

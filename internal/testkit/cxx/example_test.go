@@ -9,9 +9,11 @@ import (
 )
 
 const (
-	goBinary  = "go"
-	goVersion = "version"
-	versionIs = "go version"
+	goBinary = "go"
+	// missingCompiler names no file: every probe of it answers false.
+	missingCompiler = "/nonexistent/canon-cxx-probe"
+	goVersion       = "version"
+	versionIs       = "go version"
 )
 
 // Example shows the first flag every compile uses; it never invokes a compiler.
@@ -23,6 +25,16 @@ func Example() {
 func ExampleExactnessSets() {
 	fmt.Println(cxx.ExactnessSets("/usr/bin/g++")[0][0])
 	// Output: -O2
+}
+
+func ExampleIsClang() {
+	fmt.Println(cxx.IsClang(missingCompiler))
+	// Output: false
+}
+
+func ExampleSanitizersLink() {
+	fmt.Println(cxx.SanitizersLink(missingCompiler), cxx.SanitizerFlags[0])
+	// Output: false -fsanitize=address,undefined
 }
 
 func ExampleHold() {

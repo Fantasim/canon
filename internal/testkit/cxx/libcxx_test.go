@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"sync"
 	"testing"
 )
@@ -91,6 +92,9 @@ const (
 
 // TestLibcxxWrapperConcurrentWriters proves writers sharing one TMPDIR never fail or tear (DOCTRINE §5).
 func TestLibcxxWrapperConcurrentWriters(t *testing.T) {
+	if runtime.GOOS == osWindows {
+		t.Skip("the libc++ wrapper is a #!/bin/sh script, written only where a POSIX shell is; Windows holds the file open")
+	}
 	for round := 0; round < wrapperRounds; round++ {
 		t.Setenv("TMPDIR", t.TempDir())
 		var wg sync.WaitGroup
