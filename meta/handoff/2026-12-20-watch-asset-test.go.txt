@@ -1,0 +1,42 @@
+package canon_test
+
+import (
+	"context"
+	"maps"
+	"slices"
+	"testing"
+
+	canon "github.com/fantasim/canonlang/api"
+)
+
+// watchAsset is a package whose one value is an asset, a file only the asset check reads.
+const watchAsset = "/// Items.\npackage items\n\n/// Item.\nrecord Item {\n  /// Icon.\n" +
+	"  icon: asset(\"icons\", ext: [png])\n}\n\n/// Sword.\nlet sword: Item = { icon: \"a.png\" }\n"
+
+// API.md S5, W13 (TYPES.md §13.4): a file only an asset check consulted, deleted, re-checks its
+// package, which then holds E3701; created again, it re-checks the package clean.
+func TestWatchAssetFile(t *testing.T) {
+	files := maps.Clone(watchLaw)
+	files["items/items.canon"] = watchAsset
+	files["items/icons/a.png"] = ""
+	p, opts := openLaw(t, files)
+	if res, err := p.Check(context.Background()); err != nil || res.HasErrors() {
+		t.Fatalf("Check: %v %+v", err, res)
+	}
+	events, _ := watch(t, p, nil)
+	if err := opts.FS.Remove("/law/items/icons/a.png"); err != nil {
+		t.Fatal(err)
+	}
+	if ev := nextEvent(t, events); !slices.Equal(ev.Packages, []string{"items"}) || !holdsCode(ev, "E3701") {
+		t.Errorf("an asset deleted: packages %v, findings %v, err %v", ev.Packages, ev.Findings, ev.Err)
+	}
+	writeLaw(t, opts.FS, "items/icons/a.png", "")
+	if ev := nextEvent(t, events); !slices.Equal(ev.Packages, []string{"items"}) || holdsCode(ev, "E3701") {
+		t.Errorf("an asset created again: packages %v, findings %v, err %v", ev.Packages, ev.Findings, ev.Err)
+	}
+}
+
+// holdsCode reports a finding of ev with code.
+func holdsCode(ev canon.Event, code string) bool {
+	return slices.ContainsFunc(ev.Findings, func(f canon.Finding) bool { return f.Code == code })
+}
