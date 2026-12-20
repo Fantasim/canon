@@ -1348,7 +1348,10 @@ The shell and env files are sourced by real shells and parsed by node's `util.pa
 later, dash, busybox sh (optional) and node with `util.parseEnv` (Node 20.12 or 21.7 and later, §11). `make check`
 sets `CANON_REQUIRE_SHELL=1` beside `CANON_REQUIRE_CXX` and `CANON_REQUIRE_TS`: a missing bash or dash, or a node
 without `util.parseEnv`, fails the shell tests instead of skipping them, and a missing busybox does neither. CI
-installs dash and busybox with apt.
+installs dash and busybox with apt. A C++ compiler that cannot build a trivial C++17 program with its row's flags is
+dropped and logged, a failure under `CANON_REQUIRE_CXX`; on Windows, Git for Windows' bash, dash and busybox are no
+reader hosts, a failure under `CANON_REQUIRE_SHELL`; a CI job without a require switch prints the rows it lost
+(DECISIONS 718).
 
 ### 7.9 Missing feature examples (ORG-03)
 

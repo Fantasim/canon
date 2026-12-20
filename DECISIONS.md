@@ -8597,3 +8597,13 @@ round 2", "PS1 review", "PS2 round 2"):
      (1,824 hits in the conformance goldens, found by CI, v0.5.1 run, 2026-12-20); `LL` makes the operand
      `long long` on every compiler, and one bound for every negative keeps the rule simple. Outputs that hold such a
      value change by the suffix alone, a deliberate fix named in the reply (713).
+718. **A test toolchain that cannot serve is dropped and logged; a required one fails (IMPLEMENTATION-PLAN §7.8;
+     follows 711).** A C++ compiler found on PATH that cannot compile and link a trivial C++17 program with its row's
+     flags is dropped from the rows `internal/testkit/cxx` hands out, with its output logged; under
+     `CANON_REQUIRE_CXX` the drop is a failure quoting that output. On Windows, Git for Windows' MSYS bash, dash and
+     busybox are no hosts for SHELL.md's readers (they rewrite native paths, strip CR and set variables of their
+     own): `internal/testkit/shell` reports them as not found, a failure under `CANON_REQUIRE_SHELL`; the shell
+     targets are proven on Linux and macOS. A CI job that runs without a require switch prints the rows it lost in a
+     verbose step, so a loss stays visible. Reason: Windows CI paired clang 20 with MSVC 14.52's STL (STL1000) and
+     found the MSYS shells (v0.5.1 run, 2026-12-20); failing on a host's toolchain tests the host, not Canon, and a
+     silent drop would hide a lost row.
