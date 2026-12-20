@@ -178,6 +178,7 @@ const (
 	docSep              = "\n\n" // GRAMMAR.md §9.1: package docs of several files
 	boolFalse, boolTrue = "false", "true"
 	cppReservedRun      = "__"
+	cppReservedPattern  = "^_[A-Z]" // a C++ name reserved to the implementation starts `_[A-Z]` (CODEGEN.md §3.4)
 	canonSelf           = "self"
 	selfPrefix          = canonSelf + underscore
 	presenceMark        = "?"
@@ -431,6 +432,7 @@ const (
 const (
 	tsModuleScope                               = "module"
 	tsPureMark                                  = "$"
+	TSIdentPattern                              = `^[A-Za-z_$][A-Za-z0-9_$]*$` // a TypeScript identifier as generated code spells it; gen/ts compiles the same text
 	tsIDSuffix, tsKindSuffix, tsBranchSuffix    = "Id", "Kind", "Branch"
 	tsDecodePrefix, tsParsePrefix, tsReadPrefix = "decode", "parse", "read"
 	tsSchemaSuffix                              = "Schema"

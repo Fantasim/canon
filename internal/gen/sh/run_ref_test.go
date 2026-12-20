@@ -255,7 +255,7 @@ func (r *reference) leaves(t types.Type, v value.Value, path string) []leaf {
 	return []leaf{{path, v}}
 }
 
-// dependent tells a type whose Never branch is a none (TypeApp, DepUnion), the only leaf a none is absent at.
+// dependent tells a type whose Never branch is a none (TypeApp, DepUnion), the only non-optional leaf a none is absent at.
 func dependent(t types.Type) bool {
 	switch t.(type) {
 	case *types.TypeAppType, *types.DepUnionType:

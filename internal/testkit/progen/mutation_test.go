@@ -67,7 +67,7 @@ func (o operator) placements(c *corpus) []placed {
 	return out
 }
 
-// everySite judges the mutant of every site of o that keep accepts (nil accepts all) and reports each that gains a finding beyond o's own; it returns how many it judged.
+// everySite judges the mutant of every site of o that keep accepts (nil accepts all) and reports each whose verdict is not o's code at the site and nothing else; it returns how many it judged.
 func everySite(t *testing.T, c *corpus, o operator, keep func(placed) bool) int {
 	t.Helper()
 	n := 0

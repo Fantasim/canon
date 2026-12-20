@@ -14,7 +14,6 @@ const (
 	helperOrigin              = "the helper block"
 	importOrigin              = "an import of %s"
 	bannerLines               = 3
-	identPattern              = `^[A-Za-z_$][A-Za-z0-9_$]*$`
 	declPattern               = `^(?:export )?(?:class|function|interface|type|const|let) ([A-Za-z_$][A-Za-z0-9_$]*)`
 	canonEvalErrorName        = "CanonEvalError"
 	canonTableInterface       = "CanonTable"

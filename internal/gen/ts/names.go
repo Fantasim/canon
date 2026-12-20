@@ -68,7 +68,7 @@ func escape(name string) string {
 	return name
 }
 
-var identifier = regexp.MustCompile(identPattern)
+var identifier = regexp.MustCompile(ir.TSIdentPattern)
 
 // property is a name as an object key: bare when it is an identifier, else a quoted string; `__proto__` is the computed key `["__proto__"]`, since a plain or quoted one would set the literal's prototype and drop the entry (CODEGEN.md §8.2).
 func property(name string) string {
