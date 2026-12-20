@@ -217,6 +217,21 @@ func TestBinSnapshotRefs(t *testing.T) {
 	}
 }
 
+// CODEGEN.md §5.11 (the label `<dir>/<value>.cbin`): the driver prints a backslash as two and a newline as backslash-n, and unescapeVerdict reads each back once, left to right, so a Windows directory keeps its backslashes.
+func TestUnescapeVerdict(t *testing.T) {
+	for _, c := range []struct{ name, line, want string }{
+		{"a backslash directory", `C:\\t\\004\\nokey`, `C:\t\004\nokey`},
+		{"a doubled backslash before a newline", `a\\\nb`, "a\\\nb"},
+		{"an escaped backslash then n", `\\n`, `\n`},
+		{"a plain newline escape", `a\nb`, "a\nb"},
+		{"no escape", "ok", "ok"},
+	} {
+		if got := unescapeVerdict(c.line); got != c.want {
+			t.Errorf("%s: got %q, want %q", c.name, got, c.want)
+		}
+	}
+}
+
 // snapLabelSep joins a snapshot's directory to a file's name in the label of a refusal (CODEGEN.md §5.11: `<dir>/<value>.cbin`), whatever the host's separator.
 const snapLabelSep = "/"
 

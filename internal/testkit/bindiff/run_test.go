@@ -205,9 +205,9 @@ func TestRunFoldsCRLFOnWindowsOnly(t *testing.T) {
 	}
 }
 
-// ADR-0028 §9.6 Decision 1: a request is one line of a value and a path separated by a space, so Run refuses a path holding a space or a line break, or an empty one, before it starts the driver (ErrRequest).
+// ADR-0028 §9.6 Decision 1: a request is one line of a value and a path separated by a space, so Run refuses a path holding a space, a line feed or a carriage return (DECISIONS 719), or an empty one, before it starts the driver (ErrRequest).
 func TestRunRefusesARequestTheProtocolCannotCarry(t *testing.T) {
-	for _, path := range []string{"a b.cbin", "a\nb.cbin", ""} {
+	for _, path := range []string{"a b.cbin", "a\nb.cbin", "a\rb.cbin", ""} {
 		cmd := exec.CommandContext(context.Background(), os.Args[0])
 		cmd.Env = append(os.Environ(), fakeDriver+"=strict")
 		if _, err := bindiff.Run(cmd, []bindiff.Request{{Value: "vec.scalars", Path: path}}); !errors.Is(err, bindiff.ErrRequest) {

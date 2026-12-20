@@ -22,14 +22,14 @@ type Request struct {
 	Value, Path string
 }
 
-// Run runs cmd, a driver its caller built, on reqs: one `<value> <path>` line per request on its stdin, then its output parsed (Parse), one block per request in its order; ErrRequest, before it starts cmd, for a value or path that line cannot carry (empty, or holding a space or a line break), ErrDriver when it fails, ErrProtocol when its blocks are not the requests' (ADR-0028 §9.6 Decision 1).
+// Run runs cmd, a driver its caller built, on reqs: one `<value> <path>` line per request on its stdin, then its output parsed (Parse), one block per request in its order; ErrRequest, before it starts cmd, for a value or path that line cannot carry (empty, or holding a space, a line feed or a carriage return), ErrDriver when it fails, ErrProtocol when its blocks are not the requests' (ADR-0028 §9.6 Decision 1).
 func Run(cmd *exec.Cmd, reqs []Request) ([]Result, error) { return runOn(cmd, reqs, runtime.GOOS) }
 
-// runOn is Run on the host goos: on Windows a driver's stdout is read with each \r\n folded to \n, since its C runtime writes text-mode lines (no dump holds a raw \r: a refusal's text is escaped, DECISIONS 718 log 2026-12-19).
+// runOn is Run on the host goos: on Windows a driver's stdout is read with each \r\n folded to \n, since its C runtime writes text-mode lines (no dump holds a raw \r: a refusal's text is escaped, DECISIONS 719 and ADR-0028 §9.6 Decision 1).
 func runOn(cmd *exec.Cmd, reqs []Request, goos string) ([]Result, error) {
 	var in, out, stderr bytes.Buffer
 	for _, r := range reqs {
-		if r.Path == "" || strings.ContainsAny(r.Path, reqSep+lineEnd) || strings.ContainsAny(r.Value, reqSep+lineEnd) {
+		if r.Path == "" || strings.ContainsAny(r.Path, reqSep+lineEnd+carriage) || strings.ContainsAny(r.Value, reqSep+lineEnd+carriage) {
 			return nil, fmt.Errorf(whyWrapText, ErrRequest, fmt.Sprintf(whyQuoted, r.Value+reqSep+r.Path))
 		}
 		in.WriteString(r.Value + reqSep + r.Path + lineEnd)

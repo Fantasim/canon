@@ -78,7 +78,7 @@ func TestMemoRemembersHowTheBuildEnded(t *testing.T) {
 	}
 }
 
-// DECISIONS 718: a caller that starts while the first build is still running waits for it and then skips with it, where the first build skips late.
+// DECISIONS 718: a caller that starts while the first build is still running waits for it and then skips with it, where the first build skips late. The blocked-waiter interleaving is likely, not guaranteed: the later goroutine may run only after the build ends, which the memo answers alike.
 func TestMemoLaterCallerWaitsForTheFirstBuild(t *testing.T) {
 	var m Memo[int]
 	first, later := &stand{name: firstName}, &stand{name: laterName}

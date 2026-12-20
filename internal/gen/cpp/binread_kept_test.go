@@ -24,9 +24,9 @@ const (
 // tsanLinks reports whether cc links a trivial program under ThreadSanitizer (Windows clang has no TSan runtime): a row that cannot ends t, a skip, a failure under CANON_REQUIRE_CXX, quoting the compiler's output.
 func tsanLinks(t *testing.T, cc string) {
 	t.Helper()
-	cmd := exec.Command(cc, tsanFlag, "-x", tsanProbeLang, "-", "-o", filepath.Join(t.TempDir(), exe(tsanProbeExe)))
+	cmd := exec.CommandContext(t.Context(), cc, tsanFlag, "-x", tsanProbeLang, "-", "-o", filepath.Join(t.TempDir(), exe(tsanProbeExe)))
 	cmd.Stdin = strings.NewReader(tsanProbeSrc)
-	out, err := cmd.CombinedOutput()
+	out, err := cxx.Compile(cmd) // a slot, and cxx.Timeout once it is held
 	if err == nil {
 		return
 	}

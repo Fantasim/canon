@@ -343,16 +343,13 @@ func bdNoEntry(got, want bindiff.Result) bool {
 	return !got.OK && want.OK && strings.Contains(got.Err, getterNoEntry)
 }
 
-// bdCompare fails each file whose verdict in any compiler differs from binwire's in full text, offsets and dump included. A C++-only noEntry (BINARY.md §6) is no disagreement for the files named in exempt, and only for them: each must be refused so by every compiler, and no other file may be. A file whose binwire text holds a backslash, a line feed or a carriage return is left out (the driver escapes them, bindiff's side does not yet). It returns how many files binwire accepted and refused.
+// bdCompare fails each file whose verdict in any compiler differs from binwire's in full text, offsets and dump included. A C++-only noEntry (BINARY.md §6) is no disagreement for the files named in exempt, and only for them: each must be refused so by every compiler, and no other file may be. The texts compared are bindiff.Reference's and the driver's, both with a backslash, a line feed and a carriage return escaped (DECISIONS 719), so no file is left out. It returns how many files binwire accepted and refused.
 func bdCompare(t *testing.T, got map[string][]bindiff.Result, files []bdFile, exempt ...string) (accepted, refused int) {
 	t.Helper()
-	skipped := 0
 	for _, cc := range slices.Sorted(maps.Keys(got)) {
 		var noEntry []string
 		for i, r := range got[cc] {
 			switch {
-			case strings.ContainsAny(files[i].want.Err, "\\\n\r"):
-				skipped++
 			case bdNoEntry(r, files[i].want):
 				noEntry = append(noEntry, files[i].name)
 			case !bindiff.Agree(r, files[i].want):
@@ -362,9 +359,6 @@ func bdCompare(t *testing.T, got map[string][]bindiff.Result, files []bdFile, ex
 		if !slices.Equal(slices.Sorted(slices.Values(noEntry)), slices.Sorted(slices.Values(exempt))) {
 			t.Errorf("%s: noEntry refusals of %q, want exactly %q", cc, noEntry, exempt)
 		}
-	}
-	if skipped > 0 {
-		t.Logf("%d verdicts left out: binwire's text holds a backslash, a line feed or a carriage return, which the driver escapes (bindiff's side does not yet)", skipped)
 	}
 	for _, f := range files {
 		if f.want.OK {
