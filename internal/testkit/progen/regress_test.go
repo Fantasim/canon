@@ -90,7 +90,7 @@ func writeArchive(t *testing.T, p string, c *progen.Counterexample) {
 // otherwise without a verdict fails t.
 func replayInChild(t *testing.T, archive string, limit time.Duration) verdict {
 	t.Helper()
-	cmd, cancel := childCommand(t, "-test.run="+childTest, "-progen.replay="+archive)
+	cmd, cancel := childCommand(t, verboseFlag, "-test.run="+childTest, "-progen.replay="+archive)
 	defer cancel()
 	out, hung, runErr := runWatched(cmd, limit)
 	if hung {
@@ -114,20 +114,52 @@ func readVerdict(out []byte) (verdict, bool) {
 	return verdict{}, false
 }
 
+// honoured is the verdict of a child's output that its exit backs: a skip line only from a clean
+// exit, a crash only from a failed one.
+func honoured(out []byte, runErr error) (verdict, bool) {
+	if v, ok := readVerdict(out); ok && (v.Kind != kindSkip || runErr == nil) {
+		return v, true
+	}
+	if v, ok := crashVerdict(out); ok && runErr != nil {
+		return v, true
+	}
+	return verdict{}, false
+}
+
 // settleReplay is the verdict of a child's output: its line (a skip one skips t, §7.8), else its crash.
 func settleReplay(t *testing.T, archive string, out []byte, runErr error) verdict {
 	t.Helper()
-	if v, ok := readVerdict(out); ok {
+	if v, ok := honoured(out, runErr); ok {
 		if v.Kind == kindSkip {
-			t.Skip(v.Text)
+			t.Skip(v.Text + gateLog(out))
 		}
-		return v
-	}
-	if v, ok := crashVerdict(out); ok && runErr != nil {
 		return v
 	}
 	t.Errorf("the replay of %s printed no verdict (%v):\n%s", archive, runErr, out)
 	return verdict{Kind: kindHarness, Sig: kindHarness, Text: "no verdict"}
+}
+
+// gateLog is ": " and the log lines of the child's gated "targets" subtest (the gate's own message,
+// DECISIONS 718), or nothing.
+func gateLog(out []byte) string {
+	var msgs []string
+	in := false
+	for _, line := range strings.Split(string(out), "\n") {
+		switch {
+		case strings.HasPrefix(line, runPrefix) && strings.HasSuffix(line, targetsSuffix):
+			in = true
+		case strings.HasPrefix(line, "--- ") || strings.HasPrefix(line, "=== "):
+			in = false
+		case in:
+			if m := reGateLog.FindStringSubmatch(line); m != nil {
+				msgs = append(msgs, m[1])
+			}
+		}
+	}
+	if len(msgs) == 0 {
+		return ""
+	}
+	return ": " + strings.Join(msgs, "; ")
 }
 
 // replayLimit is how long the replay of c may stay silent: a typed archive compiles and tests a
@@ -161,11 +193,11 @@ func firstLines(s string) string {
 	return strings.Join(lines[:min(len(lines), 3)], " | ")
 }
 
-// replayFormulasOrSkip replays c, or answers a skip verdict when formulaTargets skips (§7.8).
-func replayFormulasOrSkip(t *testing.T, c *progen.Counterexample) verdict {
+// replayFormulasOrSkip replays c on what gate finds, or answers a skip verdict when gate skips (§7.8).
+func replayFormulasOrSkip(t *testing.T, c *progen.Counterexample, gate func(*testing.T) []ftarget) verdict {
 	var targets []ftarget
 	found := false
-	if !t.Run("targets", func(t *testing.T) { targets, found = formulaTargets(t), true }) {
+	if !t.Run("targets", func(t *testing.T) { targets, found = gate(t), true }) {
 		t.FailNow()
 	}
 	if !found {
@@ -192,11 +224,15 @@ func TestReplayChild(t *testing.T) {
 	case suiteTyped:
 		v = replayTyped(c)
 	case suiteFormulas:
-		v = replayFormulasOrSkip(t, c)
+		v = replayFormulasOrSkip(t, c, formulaTargets)
 	case suiteMeta:
 		v = replayMeta(c)
 	default:
 		v = replayProgram(c)
 	}
+	printVerdict(v)
+}
+
+func printVerdict(v verdict) {
 	fmt.Printf("%s%s\t%s\t%s\n", childMark, v.Kind, sigKey(v.Sig), sigKey(v.Text))
 }

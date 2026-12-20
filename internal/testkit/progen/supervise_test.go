@@ -29,6 +29,7 @@ var (
 
 var (
 	reAnnounce = regexp.MustCompile(`progen: \S+ .* case (\d+) seed (\d+)`)
+	reGateLog  = regexp.MustCompile(`^\s+\S+\.go:\d+: (.*)$`)
 	reCrash    = regexp.MustCompile(`(?m)^(fatal error: |panic: .*\n\ngoroutine )`)
 	reFailure  = regexp.MustCompile(`(?m)^` + failMark + `(.*)$`)
 	reRelay    = regexp.MustCompile(`(?m)^` + relayMark + `(.*)$`)
