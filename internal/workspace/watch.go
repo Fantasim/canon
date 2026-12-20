@@ -18,6 +18,7 @@ type Change struct {
 	Files    []Path
 	Changed  []string
 	Relisted []string // the directories among Changed whose listing changed
+	Itself   []string // the names among Changed whose own content, stat or link target changed, not a listing alone (W13)
 	Err      error
 }
 
@@ -103,6 +104,7 @@ func (w *Watcher) push(c Change) {
 		tail.Files = unionPaths(tail.Files, c.Files)
 		tail.Changed = union(tail.Changed, c.Changed)
 		tail.Relisted = union(tail.Relisted, c.Relisted)
+		tail.Itself = union(tail.Itself, c.Itself)
 	} else {
 		w.queue = append(w.queue, c)
 	}

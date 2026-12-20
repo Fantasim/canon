@@ -19,11 +19,12 @@ var loaders = [...]func(*snapFS, string) *entry{
 }
 
 // diff is what differs between two snapshots, by absolute name: every entry and listed name,
-// and the files among them.
+// the files among them, the directories relisted, and the names whose own entry changed.
 type diff struct {
 	changed  []string
 	files    []string
 	relisted []string
+	itself   []string
 }
 
 // since is what differs from from, published before s, run as s is published: the files that
@@ -46,17 +47,21 @@ func (s *Snapshot) since(from *Snapshot, published []string) Change {
 	for _, disp := range published {
 		if a, ok := s.b.Abs(disp); ok {
 			files = append(files, Path{Display: disp, Abs: a})
-			d.changed = append(d.changed, a)
+			d.changed, d.itself = append(d.changed, a), append(d.itself, a)
 		}
 	}
-	return Change{Files: unionPaths(files, nil), Changed: union(d.changed, nil), Relisted: union(d.relisted, nil)}
+	return Change{Files: unionPaths(files, nil), Changed: union(d.changed, nil), Relisted: union(d.relisted, nil), Itself: union(d.itself, nil)}
 }
 
-// add records n, whose entry was e and is now: a file, or the names a listing gained or lost.
+// add records n, whose entry was e and is now: a file, a stat or a link that changed itself, or
+// a listing, with the names it gained or lost; a listing's own name did not change itself (W13).
 func (d *diff) add(n name, e, now *entry) {
 	d.changed = append(d.changed, n.abs)
 	if n.kind == kindFile {
 		d.files = append(d.files, n.abs)
+	}
+	if n.kind != kindDir {
+		d.itself = append(d.itself, n.abs)
 	}
 	if n.kind == kindDir {
 		d.relisted = append(d.relisted, n.abs)

@@ -25,6 +25,7 @@ const (
 	watchWait   = 20 * time.Second
 	watchPoll   = 10 * time.Millisecond
 	exitWatched = 130
+	linkName    = "link" // the symbolic link a project is reached through
 )
 
 // summaries counts the summary lines of a text or JSON run, the initial run's then each cycle's, and the line of a cycle that ends unsettled.
@@ -98,12 +99,12 @@ func waitFor(t *testing.T, out *syncBuffer, n int) {
 	t.Fatalf("no summary number %d in %s", n, watchWait)
 }
 
-// watched runs a case's command line with --watch until its last step's cycle is printed,
-// then interrupts it, and returns what it printed.
-func watched(t *testing.T, a *txtar.Archive) string {
+// watched runs a case's command line with --watch in tmp until its last step's cycle is printed,
+// then interrupts it, and returns what it printed; a failing case also prints what moved.
+func watched(t *testing.T, a *txtar.Archive, tmp string) string {
 	t.Helper()
-	tmp := t.TempDir()
 	writeProject(t, a, tmp)
+	watchMoves(t, tmp)
 	text, _ := archived(a, argsFile)
 	args := strings.Fields(strings.ReplaceAll(text, tmpMark, filepath.ToSlash(tmp)))
 	ctx, cancel := context.WithCancel(context.Background())
@@ -142,7 +143,7 @@ func watched(t *testing.T, a *txtar.Archive) string {
 func TestWatch(t *testing.T) {
 	golden.Run(t, "testdata/watch/*.txtar", func(t *testing.T, c golden.Case) []byte {
 		t.Helper()
-		return []byte(watched(t, c.Archive))
+		return []byte(watched(t, c.Archive, t.TempDir()))
 	})
 }
 

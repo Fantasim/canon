@@ -96,7 +96,7 @@ func (g *relevance) names(c workspace.Change, listed, sources map[string]string)
 	for _, n := range c.Changed {
 		_, before := g.w.listed[n]
 		_, now := listed[n]
-		if before || now || g.w.readItself(n) || g.globbedName(n, slices.Contains(c.Relisted, n)) {
+		if before || now || g.w.readItself(n, c.Itself) || g.globbedName(n, slices.Contains(c.Relisted, n)) {
 			out = append(out, n)
 		}
 	}
@@ -120,8 +120,13 @@ func (g *relevance) globbedName(n string, relisted bool) bool {
 	return true
 }
 
-// readItself reports name a file, stat or link a package read, not a directory it listed.
-func (w *watching) readItself(name string) bool {
+// readItself reports name a file, stat or link a package read, not a directory it listed, and
+// among itself, the names whose own entry changed: a link to a directory whose listing alone
+// changed did not change (W13).
+func (w *watching) readItself(name string, itself []string) bool {
+	if _, found := slices.BinarySearch(itself, name); !found {
+		return false
+	}
 	//canon:unordered any package that read it will do
 	for _, r := range w.reads {
 		if r.files[name] && !r.listings[name] {
