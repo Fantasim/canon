@@ -71,9 +71,14 @@ const (
 	vrStemsFiles vrVariant = "stems differ, @files"
 )
 
-// vrStem is the stem a key's file takes: the key when a file can be named so, else p9.
+// vrNotPortable are the characters of a key that Windows reads as more than a file name's: a
+// backslash is a directory separator there, and the rest it forbids in a name (the sweep's files
+// are named alike on every OS, so a row proves the same on each).
+const vrNotPortable = `\<>:"|?*`
+
+// vrStem is the stem a key's file takes: the key when a file can be named so on every host, else p9.
 func vrStem(key string) string {
-	if key == "" || strings.ContainsAny(key, "/") || strings.HasPrefix(key, ".") {
+	if key == "" || strings.ContainsAny(key, "/"+vrNotPortable) || strings.HasPrefix(key, ".") {
 		return "p9"
 	}
 	return key
@@ -344,6 +349,18 @@ func vrSame(m *memFS, want map[string]string, why string) string {
 		}
 	}
 	return why + " the files differ:" + diff.String()
+}
+
+// API.md E22, N4; WIRE.md 6.5: a key Windows reads as a path or forbids in a name (a backslash, `<>:"|?*`)
+// has no file of its own stem on any host, so the sweep gives its element the stem p9 everywhere.
+func TestVrStemPortable(t *testing.T) {
+	for _, tt := range []struct{ key, want string }{
+		{"e", "e"}, {`a\b`, "p9"}, {"a:b", "p9"}, {"a?b", "p9"}, {"a/b", "p9"}, {"", "p9"}, {".a", "p9"}, {"a b", "a b"},
+	} {
+		if got := vrStem(tt.key); got != tt.want {
+			t.Errorf("vrStem(%q) = %q, want %q", tt.key, got, tt.want)
+		}
+	}
 }
 
 // API.md E22, E23, N4, W5; DECISIONS 466, 474, 583: each edit of a load's root, every glob, variant and
