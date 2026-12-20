@@ -37,9 +37,19 @@ func Toolchain(t *testing.T) (found []string, include string) {
 	return nil, ""
 }
 
-// lookupCompilers is every compilerNames entry found on PATH, with clang++'s libc++ row
-// (libcxxRow) appended right after plain clang++ when it applies.
-func lookupCompilers(t *testing.T) (found []string) {
+// lookupCompilers is every compilerNames entry found on PATH that passes its probe, with clang++'s
+// libc++ row (libcxxRow) right after plain clang++ when it applies.
+func lookupCompilers(t *testing.T) []string {
+	t.Helper()
+	var found []string
+	for _, rows := range candidateRows(t) {
+		found = append(found, usableRows(t, rows, config.RequireCxx())...)
+	}
+	return found
+}
+
+// candidateRows is every compilerNames entry found on PATH, with its libc++ row: one group per compiler, unprobed.
+func candidateRows(t *testing.T) (groups [][]string) {
 	t.Helper()
 	for _, c := range compilerNames {
 		p, err := exec.LookPath(c)
@@ -50,20 +60,30 @@ func lookupCompilers(t *testing.T) (found []string) {
 		if c == clangxx {
 			rows = append(rows, libcxxRow(t, p)...)
 		}
-		found = append(found, usableRows(t, rows)...)
+		groups = append(groups, rows)
 	}
-	return found
+	return groups
 }
 
-// usableRows is filterRows with the policy: a dropped row is logged, or fails the test under CANON_REQUIRE_CXX.
-func usableRows(t *testing.T, rows []string) []string {
-	t.Helper()
-	kept, failures := filterRows(rows)
+// reporter is the part of testing.T that usableRows uses, so a test can stand in for it.
+type reporter interface {
+	Helper()
+	Log(args ...any)
+	Fatal(args ...any)
+}
+
+// usableRows is filterRows with the policy (DECISIONS 718): a dropped row is logged, or fails the test when require.
+func usableRows(r reporter, rows []string, require bool) []string {
+	r.Helper()
+	kept, failures, notes := filterRows(rows)
+	for _, msg := range notes {
+		r.Log(msg)
+	}
 	for _, msg := range failures {
-		if config.RequireCxx() {
-			t.Fatal(msg)
+		if require {
+			r.Fatal(msg)
 		}
-		t.Log(msg)
+		r.Log(msg)
 	}
 	return kept
 }

@@ -34,6 +34,7 @@ const (
 	sanitizeFlag    = "-fsanitize=address,undefined"
 	noRecoverFlag   = "-fno-sanitize-recover=all"
 	probeKeySep     = "\x00"
+	lineSep         = "\n"
 	kindClang       = "clang"
 	kindSanitize    = "sanitize"
 	kindRow         = "row"

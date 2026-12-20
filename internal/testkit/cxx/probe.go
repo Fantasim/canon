@@ -1,7 +1,6 @@
 package cxx
 
 import (
-	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -32,9 +31,9 @@ func cachedProbe(kind, cc string, run func() (bool, string)) (bool, string) {
 	return p.ok, p.out
 }
 
-// IsClang reports whether the compiler cc defines __clang__, which Apple clang does under the name g++ and
-// the libc++ wrapper does too. The answer is probed once per process and per path, never read from the file
-// name; a compiler that cannot run is not clang.
+// IsClang reports whether the compiler cc (a path, or a name looked up on PATH) defines __clang__, which
+// Apple clang does under the name g++ and the libc++ wrapper does too. The answer is probed once per
+// process and per cc, never read from the file name; a compiler that cannot run is not clang.
 func IsClang(cc string) bool {
 	ok, _ := cachedProbe(kindClang, cc, func() (bool, string) {
 		out, err := runProbe(cc, nil, "", clangPreprocessArgs)
@@ -44,8 +43,8 @@ func IsClang(cc string) bool {
 }
 
 // SanitizersLink reports whether cc compiles and links a trivial program with Flags and SanitizerFlags
-// (MinGW's g++ cannot: no libasan). The answer is probed once per process and per path. A caller skips its
-// sanitized rows where it is false.
+// (MinGW's g++ cannot), probed once per path; callers skip sanitized rows where false and probe any extra
+// sanitizer flags (alignment, thread, fuzzer) themselves.
 func SanitizersLink(cc string) bool {
 	ok, _ := cachedProbe(kindSanitize, cc, func() (bool, string) { return buildTrivial(cc, SanitizerFlags) })
 	return ok
@@ -56,20 +55,31 @@ func rowProbe(cc string) (bool, string) {
 	return cachedProbe(kindRow, cc, func() (bool, string) { return buildTrivial(cc, nil) })
 }
 
-// buildTrivial compiles and links probeSource with Flags and extra flags.
+// buildTrivial compiles and links probeSource with Flags and extra flags. A failure's text holds
+// the compiler's output and the error (a start failure, a timeout) that ended it.
 func buildTrivial(cc string, extra []string) (bool, string) {
 	out, err := runProbe(cc, slices.Concat(Flags, extra), probeSource, nil)
-	return err == nil, out
+	if err != nil {
+		return false, strings.TrimSpace(out + lineSep + err.Error())
+	}
+	return true, out
 }
 
-// runProbe runs cc in a fresh directory: with src non-empty it builds src with flags into an executable,
-// else it runs cc with the fixed args on an empty C++ file. It returns the combined output.
+// runProbe builds src with flags (else runs cc with fixed args on an empty file) and returns the output.
+// A bare cc is looked up on PATH; err is the compile's alone, a directory left behind is a line of out.
 func runProbe(cc string, flags []string, src string, fixed []string) (out string, err error) {
 	dir, err := os.MkdirTemp("", probeDirPattern)
 	if err != nil {
 		return "", fmt.Errorf("probe dir: %w", err)
 	}
-	defer func() { err = errors.Join(err, os.RemoveAll(dir)) }()
+	defer func() {
+		if rerr := os.RemoveAll(dir); rerr != nil {
+			out += fmt.Sprintf(cleanupFmt, rerr)
+		}
+	}()
+	if p, lerr := exec.LookPath(cc); lerr == nil {
+		cc = p
+	}
 	srcPath := filepath.Join(dir, probeSrcName)
 	if err := os.WriteFile(srcPath, []byte(src), probePerm); err != nil {
 		return "", fmt.Errorf("probe source: %w", err)
@@ -85,14 +95,19 @@ func runProbe(cc string, flags []string, src string, fixed []string) (out string
 }
 
 // filterRows keeps the rows that pass rowProbe, and returns one failure text per dropped row,
-// naming the compiler and quoting the probe's output.
-func filterRows(rows []string) (kept, failures []string) {
+// naming the compiler and quoting the probe's output, and one note per kept row that printed anything.
+func filterRows(rows []string) (kept, failures, notes []string) {
 	for _, cc := range rows {
-		if ok, out := rowProbe(cc); ok {
+		ok, out := rowProbe(cc)
+		switch {
+		case !ok:
+			failures = append(failures, fmt.Sprintf(droppedFmt, cc, strings.TrimRight(out, lineSep)))
+		case out != "":
 			kept = append(kept, cc)
-		} else {
-			failures = append(failures, fmt.Sprintf(droppedFmt, cc, out))
+			notes = append(notes, fmt.Sprintf(noteFmt, cc, strings.TrimRight(out, lineSep)))
+		default:
+			kept = append(kept, cc)
 		}
 	}
-	return kept, failures
+	return kept, failures, notes
 }

@@ -69,7 +69,7 @@ func TestExactnessSets(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			got := exactnessSets(tt.goarch, strings.Contains(tt.cc, "clang"))
 			if !slices.EqualFunc(got, tt.want, slices.Equal[[]string]) {
-				t.Errorf("exactnessSets(%q, %q) = %v, want %v", tt.cc, tt.goarch, got, tt.want)
+				t.Errorf("exactnessSets(%q, clang of %q) = %v, want %v", tt.goarch, tt.cc, got, tt.want)
 			}
 		})
 	}

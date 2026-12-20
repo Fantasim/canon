@@ -1,6 +1,7 @@
 package cxx
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -31,11 +32,11 @@ func fakeCompiler(t *testing.T, name, script string) string {
 	return path
 }
 
-// IMPLEMENTATION-PLAN.md §7.8: a row that cannot build the trivial C++17 program is dropped and named with its output.
+// DECISIONS 718: a row that cannot build the trivial C++17 program is dropped and named with its output.
 func TestFilterRowsDropsBrokenCompiler(t *testing.T) {
 	good := fakeCompiler(t, "good", fakeOKScript)
 	bad := fakeCompiler(t, "bad", fakeFailScript)
-	kept, failures := filterRows([]string{good, bad})
+	kept, failures, _ := filterRows([]string{good, bad})
 	if len(kept) != 1 || kept[0] != good {
 		t.Errorf("kept = %v, want [%s]", kept, good)
 	}
@@ -91,4 +92,63 @@ func TestProbesConcurrent(t *testing.T) {
 		}()
 	}
 	wg.Wait()
+}
+
+// spyReporter records what usableRows tells a test.
+type spyReporter struct{ logs, fatals []string }
+
+func (s *spyReporter) Helper()        {}
+func (s *spyReporter) Log(a ...any)   { s.logs = append(s.logs, fmt.Sprint(a...)) }
+func (s *spyReporter) Fatal(a ...any) { s.fatals = append(s.fatals, fmt.Sprint(a...)) }
+
+// DECISIONS 718: a dropped row is logged, and under the require switch it is a failure quoting the output.
+func TestUsableRowsRequire(t *testing.T) {
+	bad := fakeCompiler(t, "bad", fakeFailScript)
+	tests := []struct {
+		name       string
+		require    bool
+		wantFatals int
+	}{{"logged", false, 0}, {"required", true, 1}}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			spy := &spyReporter{}
+			if kept := usableRows(spy, []string{bad}, tt.require); len(kept) != 0 {
+				t.Errorf("kept = %v, want none", kept)
+			}
+			if len(spy.fatals) != tt.wantFatals {
+				t.Fatalf("fatals = %q, want %d", spy.fatals, tt.wantFatals)
+			}
+			if tt.wantFatals == 1 && (!strings.Contains(spy.fatals[0], bad) || !strings.Contains(spy.fatals[0], "STL1000")) {
+				t.Errorf("fatal %q must name the compiler and quote the output", spy.fatals[0])
+			}
+			if len(spy.logs) == 0 && !tt.require {
+				t.Error("a dropped row left no log")
+			}
+		})
+	}
+}
+
+// DECISIONS 718: a compiler that cannot even start is dropped with the start error as its reason.
+func TestDroppedReasonHoldsStartError(t *testing.T) {
+	notExec := filepath.Join(t.TempDir(), "g++")
+	if err := os.WriteFile(notExec, []byte("x"), probePerm); err != nil {
+		t.Fatal(err)
+	}
+	_, failures, _ := filterRows([]string{notExec})
+	if len(failures) != 1 || !strings.Contains(failures[0], "permission denied") {
+		t.Errorf("failures = %q, want the start error quoted", failures)
+	}
+}
+
+// TestReportDroppedRows logs every compiler row found on PATH, kept or dropped with its reason (DECISIONS 718); it passes either way.
+func TestReportDroppedRows(t *testing.T) {
+	for _, rows := range candidateRows(t) {
+		kept, failures, _ := filterRows(rows)
+		for _, cc := range kept {
+			t.Logf("row kept: %s", cc)
+		}
+		for _, msg := range failures {
+			t.Logf("row dropped: %s", msg)
+		}
+	}
 }
