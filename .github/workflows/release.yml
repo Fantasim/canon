@@ -38,7 +38,8 @@ jobs:
         run: |
           [ "$(printf '%s\n' "$TAG" | wc -l)" -eq 1 ] || { echo "bad tag: not one line"; exit 1; }
           printf '%s\n' "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$' || { echo "bad tag"; exit 1; }
-      - run: make check
+      # DECISIONS 720: the 4-vCPU runner needs more than the Makefile's 60m test timeout.
+      - run: make check TEST_TIMEOUT=120m
       - run: make dist
       - name: publish the release
         env:

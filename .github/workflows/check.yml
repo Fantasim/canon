@@ -41,11 +41,12 @@ jobs:
         with:
           node-version: "node"
       - run: npm ci --prefix tools/tsc --no-audit --no-fund
-      - run: make check
+      # DECISIONS 720: internal/gen/cpp took 3600 s of the Makefile's 60m on this 4-vCPU runner.
+      - run: make check TEST_TIMEOUT=120m
       # An explicit timeout: three C++ toolchain rows under -race outlast go test's 10m default in
       # internal/gen/cpp on a 2-core runner. 90m, longer than the Makefile's 60m (D-GATETIMEOUT, which
-      # stays): v0.5.0's race run of internal/gen/cpp hit 3600 s at one slot.
-      - run: go test -race -timeout 90m ./...
+      # stays): v0.5.0's race run of internal/gen/cpp hit 3600 s at one slot. 180m: DECISIONS 720.
+      - run: go test -race -timeout 180m ./...
 
   # The generated TypeScript (CODEGEN.md §9, IMPLEMENTATION-PLAN.md §7.8): tsc --strict (5.0 and
   # current, both from tools/tsc) and node --test, on Node 20 and the current release. A missing

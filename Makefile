@@ -11,6 +11,10 @@ ifneq ($(findstring $$,$(value VERSION)),)
 $(error VERSION must be vX.Y.Z[-suffix])
 endif
 
+# DECISIONS 720 (amends 677, D-GATETIMEOUT): the test target's go test timeout; a CI job on a small
+# runner passes TEST_TIMEOUT=120m, the local gate keeps 60m.
+TEST_TIMEOUT ?= 60m
+
 AUDIT_DIR   := tools/audit
 AUDIT       := cd $(AUDIT_DIR) && go run .
 # Every Go module holding generated goldens: vetted and tested in place, never formatted or
@@ -47,7 +51,7 @@ vet:
 
 test:
 	@echo "== test $$(date -u +%FT%TZ)"
-	go test -timeout 60m ./...
+	go test -timeout $(TEST_TIMEOUT) ./...
 
 # IMPLEMENTATION-PLAN.md §6 M4 item 6: 8 readers, 1 editor and 1 watcher on one project on the
 # OS's file system, under -race, 2 s here; `make stress` runs it for STRESS_TIME (60 s).
