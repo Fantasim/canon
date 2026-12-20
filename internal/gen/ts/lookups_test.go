@@ -19,9 +19,9 @@ func lookupsFiles(t *testing.T) lookupFiles {
 	f.paths = writeOutputs(t, f.root, rangeWorld(t, lookupsCase).generate(t))
 	for _, p := range f.paths {
 		switch {
-		case hasPathSuffix(p, testSuffix2):
+		case strings.HasSuffix(filepath.ToSlash(p), conformanceSuffix):
 			f.conformance = readFile(t, p)
-		case hasPathSuffix(p, moduleSuffix):
+		case strings.HasSuffix(filepath.ToSlash(p), moduleSuffix):
 			f.module = readFile(t, p)
 		}
 	}
@@ -149,9 +149,9 @@ func TestLookupsForeignRefsRun(t *testing.T) {
 	var module, conformance string
 	for _, p := range paths {
 		switch {
-		case hasPathSuffix(p, testSuffix2):
+		case strings.HasSuffix(filepath.ToSlash(p), conformanceSuffix):
 			conformance = readFile(t, p)
-		case hasPathSuffix(p, moduleSuffix):
+		case strings.HasSuffix(filepath.ToSlash(p), moduleSuffix):
 			module = readFile(t, p)
 		}
 	}

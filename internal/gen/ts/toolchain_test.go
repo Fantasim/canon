@@ -18,7 +18,10 @@ const (
 	expectedDir = "expected"
 	tsSuffix    = ".ts"
 	testSuffix  = ".test.js"
-	timeout     = 5 * time.Minute
+
+	conformanceSuffix = "/a/a.conformance.test.ts"
+	moduleSuffix      = "/a/a.ts"
+	timeout           = 5 * time.Minute
 )
 
 // run runs node with args under the toolchain's timeout, in dir when given, and returns its combined output.

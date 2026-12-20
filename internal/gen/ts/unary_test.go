@@ -2,6 +2,7 @@ package tsgen_test
 
 import (
 	"fmt"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -17,7 +18,7 @@ func TestUnaryParenthesized(t *testing.T) {
 	src := t.TempDir()
 	paths := writeOutputs(t, src, rangeWorld(t, "unary_paren").generate(t))
 	for _, p := range paths {
-		if !hasPathSuffix(p, "/up/up.ts") {
+		if !strings.HasSuffix(filepath.ToSlash(p), "/up/up.ts") {
 			continue
 		}
 		if text := readFile(t, p); strings.Contains(text, "--a") || !strings.Contains(text, "-(-") {

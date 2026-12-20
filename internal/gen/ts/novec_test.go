@@ -1,6 +1,7 @@
 package tsgen_test
 
 import (
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -15,9 +16,9 @@ func TestNoVectorsWrittenUntested(t *testing.T) {
 	var module, conformance string
 	for _, p := range paths {
 		switch {
-		case hasPathSuffix(p, testSuffix2):
+		case strings.HasSuffix(filepath.ToSlash(p), conformanceSuffix):
 			conformance = readFile(t, p)
-		case hasPathSuffix(p, moduleSuffix):
+		case strings.HasSuffix(filepath.ToSlash(p), moduleSuffix):
 			module = readFile(t, p)
 		}
 	}

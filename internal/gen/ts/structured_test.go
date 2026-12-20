@@ -27,9 +27,9 @@ func structuredFiles(t *testing.T) float32Files {
 	f.paths = writeOutputs(t, f.root, rangeWorld(t, structuredCase).generate(t))
 	for _, p := range f.paths {
 		switch {
-		case hasPathSuffix(p, testSuffix2):
+		case strings.HasSuffix(filepath.ToSlash(p), conformanceSuffix):
 			f.conformance = readFile(t, p)
-		case hasPathSuffix(p, moduleSuffix):
+		case strings.HasSuffix(filepath.ToSlash(p), moduleSuffix):
 			f.module = readFile(t, p)
 		}
 	}
