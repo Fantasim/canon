@@ -596,7 +596,7 @@ generated type and no loader (SHELL.md).
 - `emit bash` writes a file a bash script **sources**: `. ./config.sh`.
 - `emit env` writes a `.env` file for Docker's env-file option, docker compose `env_file`, systemd
   `EnvironmentFile=` and the dotenv libraries. **Never source an env file**: its strings are not
-  quoted for a shell, so `. ./app.env` (exporting or not) runs whatever a value's space, `;`,
+  quoted for a shell, so `. ./app.env` (exporting or not) runs or redirects whatever a value's space, `;`,
   `&`, `|`, `<` or `>` says. A shell script reads the file of `emit bash`.
 
 ```canon settings/settings.canon
@@ -701,11 +701,11 @@ package, `E8002` `once`):
 - `out` (required): a file, a root name with a `bash` or `env` template of `out_templates`, or a list
   of them; each entry is a copy of the same bytes. A `bash` file name ends in `.sh`, with a
   character before it and not starting with `.` (`E8009` `shOut`). An `env` file name is `.env`,
-  `.env.<word>` (`.env.production`; the word is never `canon-tmp`), or ends in `.env` with a character
-  before it (`app.env`), else `E8009` `envOut`. A template is judged on its fixed text: a `bash`
+  `.env.<word>` (`<word>` of `A-Z a-z 0-9 _ -`, never `canon-tmp`: `.env.production`), or ends in
+  `.env` with a character before it and does not start with `.` (`app.env`), else `E8009` `envOut`. A template is judged on its fixed text: a `bash`
   template ends in `.sh` written after a placeholder or other text, an `env` one is `.env`,
-  `.env.<word>` or ends in `.env` after at least one character (`{dotted}.env`); `{dir}` alone is
-  `E1019` `sh` or `env`.
+  `.env.<word>` or ends in `.env` after at least one character (`{dotted}.env`); `{dir}` or `{dotted}` alone
+  is `E1019` `sh` or `env`.
 - `values`: public `let`s and `const`s of the package, each once (`valuesTwice`; a name that is
   neither is `E8009` `shellValues`; an empty list is `valuesEmpty`). Without it, every public
   `const`, then every public `let`, in declaration order. Never written: types, functions, `input`
@@ -728,12 +728,13 @@ name, so its shell name follows a rename of the field.
   table, `_RETIRED` (an associative array: retired key to `true`; a table always writes it, empty
   when nothing is retired). Retired entries are written like live ones (`canon guide stable`).
 - Every name is an identifier: a name starting with a digit is `E8011` `shellName` (give the emit a
-  `prefix`); a wire name with another character (`@json("max-hp")`) is `E8011` `derived`.
+  `prefix`, or rename the declaration); a wire name with another character (`@json("max-hp")`) is
+  `E8011` `derived` (leave the declaration out of `values`, or select a `let` that projects it).
 - Two names equal byte for byte are `E8005` `shell` (`fooBar` and `foo_bar`; a table `n` with a field
   `keys` and `N_KEYS`): rename one, give a field another wire name, or leave one out of `values`.
 - **Reserved names**, each refused for the harm its file can do, `E8011` `shellReserved`; the way
   out is a `prefix`, or `values` without the declaration. `bash`: a name the shell, POSIX or the
-  dynamic loader gives a meaning (`IFS`, `PATH`, `HOME`, `PS1`, `RANDOM`, `SECONDS`, `UID`, every
+  dynamic loader gives a meaning (`IFS`, `PATH`, `HOME`, `PS1`, `USER`, `TERM`, `LANG`, `TZ`, `TMPDIR`, `SHELL`, `HOSTNAME`, `LINES`, `COLUMNS`, `RANDOM`, `SECONDS`, `UID`, every
   `BASH_`, `COMP_`, `DYLD_`, `LC_`, `LD_` and `READLINE_` name, and the rest of SHELL.md SH-17's list),
   since sourcing would assign it in the running shell. `env`: only the names that change what the
   process executes: `PATH`, `LD_*` and `DYLD_*`; `TZ`, `LANG`, `HOME` are fine there.
@@ -755,48 +756,55 @@ name, so its shell name follows a rename of the field.
 | a list, map, keyed list, table of scalars or of records of scalars | arrays (below) | **refused**: `E8019` `env` |
 
 - Every string is quoted in a bash file, always, even when it needs nothing; nothing inside the quotes
-  is read by any shell. A line break is written as it is, inside the quotes. A file never writes
+  is read by sh or bash. A line break is written as it is, inside the quotes. A file never writes
   `readonly`, `export`, `eval` or a command.
-- Arrays are assigned element by element, never `N=( ... )`: `unset N`, a global `declare` of an indexed array (an associative one for a map or table), then `N[0]='...'` or `N['key']=...`. A list is an indexed array and
-  `N_LEN`; a map or a keyed list `[R] keyed by f` is `N_KEYS` and an associative array (a keyed list
-  writes no `_LEN`); a table or a map of records is `N_KEYS` and one associative array per leaf of the
-  record, `N_<LEAF>`, keyed by entry key. A `none` element is an absent index or key, while `_KEYS`
-  still lists it and `_LEN` still counts it. A map written `{k in kinds: Aim(k)}` writes the selected
-  branch of its dependent type; a `Never` branch is `none`.
+- Arrays are assigned element by element, never `N=( ... )`: `unset N`, a global `declare` of an indexed array (an associative one for anything keyed), then `N[0]='...'` or `N['key']=...`. A list of scalars is
+  `N_LEN` and an indexed array `N`; a list of records `[R]` is `N_LEN` and one indexed array per leaf,
+  `N_<LEAF>`; a map of scalars is `N_KEYS` and an associative array `N`; a table, a keyed list
+  `[R] keyed by f` or a map of records is `N_KEYS` and one associative array per leaf of the record,
+  `N_<LEAF>`, keyed by the entry's key (a table adds `N_RETIRED`; a keyed list writes no `_LEN`). A `none` element is an absent index or key, while `_KEYS`
+  still lists it and `_LEN` still counts it. A dependent map `{e in t: D(e)}` writes the selected
+  branch of its type function; a `Never` branch is `none`.
 - Only one collection lies on a path from a declaration to a leaf (`bash` has one array level).
-- The floor is **bash 4.2** (the global `declare`), run on 5.1, 5.2 and 5.3. A file whose selected declarations
+- The floor is **bash 4.2** (the global `declare`), from bash's documentation; it was run on bash 5.1, 5.2 and 5.3 only. A file whose selected declarations
   hold **no collection** is POSIX sh, and dash and busybox ash source it unchanged. bash 3.2 (macOS's
-  `/bin/bash`) fails a file with an array at the global `declare`. zsh, ksh, fish and PowerShell are not
-  supported.
+  `/bin/bash`) fails a file with an array at the global `declare` (not run). zsh, ksh, fish, csh and PowerShell are
+  not supported.
 
 ### Rule B: what an env value may hold
 
-A string is written to an env file only when every reader reads it alike: Docker, compose, systemd,
-node dotenv, godotenv and gotenv. Otherwise the build refuses it, at the declaration naming the
-field's value path, **once per field**, at its first place (`E8156`):
+A string is written to an env file only when it holds none of the characters below. Docker, compose,
+systemd, node dotenv, godotenv and gotenv then all read it as the same bytes. Rule B is the strictest
+set: it also refuses some characters every reader reads alike (a tab, `"` or `'` inside), so that one
+rule holds wherever a character stands. A string that breaks it is refused, at the declaration naming
+the field's value path, **once per field**, at its first place (`E8156`):
 
 - `envChar`: a control character (U+0000-U+001F, so a tab and a line break, U+007F, U+0080-U+009F),
   or any of `"` `'` a backtick `$` `\` `#`, anywhere; the message names the character.
 - `envEnd`: white space or U+FEFF as the first or last character (a trailing space is refused).
 - `envLine`: a line `NAME=text` past 65,535 bytes.
 - Everything else is written as it is: letters of any script, interior spaces, and `! % & ( ) * + , - . / : ; < = > ? @ [ ] ^ _ { | } ~`. The empty string is `NAME=`.
-- `nul` (U+0000 in a string, a key or an asset path) is refused in both targets. `emptyKey`: an empty
-  map or keyed-list key in `bash`, which bash refuses as a subscript.
+- `nul` (U+0000 in a string, a key or an asset path) is refused in both targets: change the value or
+  key, or leave the declaration out of the emit's `values`. `emptyKey`: an empty map or keyed-list key
+  in `bash`, which bash refuses as a subscript: change the key, or leave the declaration out.
 - When several apply to one string, `nul` wins, then `envChar`, `envEnd`, `envLine`. A refusal
   of a type (below) comes first, and its values are not walked.
 
-The way out is to write the declaration with `emit bash`, or to leave it out of the env emit's
-`values`: in the example above `GREETING` has an apostrophe, so the env emit lists the others.
+For `envChar`, `envEnd` and `envLine` the way out is to write the declaration with `emit bash`, or to
+leave it out of the env emit's `values`: in the example above `GREETING` has an apostrophe, so the env
+emit lists the others.
 
 ### What has no shell form
 
 | Part | Finding | Way out |
 |---|---|---|
-| a variant, or a `Case` type (`V.c`) | `E8019` `bash` or `env` | a record with an enum field and optional fields |
+| a variant, or a `Case` type (`V.c`) | `E8019` `bash` or `env` | a record with an enum field and optional fields (a `Case` type: a record holding the case's fields) |
 | a collection inside an element of a collection (`[[T]]`, `{K: [T]}`, a list field of a table's record) | `E8019` | a `let` that projects what the script needs into one level |
 | any list, map, keyed list or table, in `env` | `E8019` `env` | `emit bash`; a `String` `let` built with `join` |
 | a record that contains itself (`record R { next: R? }`), an optional included | `E8019` | hold the link as a `ref` into a table, which writes a key |
 | `Range`, a function type, `Pair`, a variant kind, a `Define` record or a define table | `E8151` `shell` | leave it out of `values` |
+
+Every row's other way out is to leave the declaration out of `values`.
 
 A `ref` into a table (or a define table) is written as its key and has a form. The check goes
 down a declaration's type and stops at the outermost part without a form.
@@ -804,13 +812,13 @@ down a declaration's type and stops at the outermost part without a form.
 ### For the script that reads the file
 
 ```sh
-. ./config.sh                         # with the ./ : dash and bash in POSIX mode look a bare name up in PATH
+. ./settings.sh                       # with the ./ : dash and bash in POSIX mode look a bare name up in PATH
 for id in "${KINDS_KEYS[@]}"; do
   [ -n "${KINDS_RETIRED[$id]-}" ] && continue          # live entries only
   printf '%s\n' "${KINDS_LABEL[$id]-}"
 done
 printf '%s\n' "${SERVICE_ICON_DIR-none}"              # none is unset: ${N-default}, ${N+set}
-set -a; . ./config.sh; set +a                         # export the scalars
+set -a; . ./settings.sh; set +a                         # export the scalars
 ```
 
 - `${A[$k]-}` and `${A[$k]+set}` are safe with any key. `[[ -v A[$k] ]]`, `(( A[$k] ))` and `unset
@@ -818,7 +826,7 @@ set -a; . ./config.sh; set +a                         # export the scalars
 - `none` is `unset`: under the shell's nounset option write `${N-}`.
 - **An array that became a scalar** (a name that changed shape between two versions of the file):
   bash assigns `N=x` to `N[0]`, so the old elements above index 0 stay. Sourcing a newer file over an
-  older one is exact for every name that kept its shape (the file also `unset`s each name first);
+  older one is exact for every name that kept its shape (each array is `unset` before it is declared, and a `none` is written as `unset`);
   for a name that changed shape, start a fresh shell or `unset` those names before sourcing (SH-10).
   An array that became another array kind (a list that became a map) is exact.
 - **Cost**: sourcing takes about 3 µs and 150 bytes per array element, every time. A table of 7,696

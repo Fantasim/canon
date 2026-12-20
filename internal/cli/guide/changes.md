@@ -222,10 +222,10 @@ how to turn a `@codes` enum and its table into one coded table.
 
 ## What 0.5.1 changes
 
-Additive: two emit targets, `bash` and `env` (`canon guide emit`). Nothing that built in 0.5 changes
-meaning or output: source stays `canon: "0.2"`, the generated code, the data files, the `$schema`
-fingerprints and `canon.lock` are the bytes 0.5 wrote, and no edit to a source is required (DECISIONS
-712, 713). Before 0.5.1, `emit bash` and `emit env` were `E8003` (`target`); now they are valid.
+Additive: two emit targets, `bash` and `env` (`canon guide emit`). Nothing 0.5 accepted changes meaning or
+output (DECISIONS 712): source stays `canon: "0.2"`, every file 0.5 writes (generated code, data files and
+their `$schema`, `canon.lock`, `canon.outputs`) is written again byte for byte (713), and no source needs an
+edit. Before 0.5.1, `emit bash` and `emit env` were `E8003` (`target`); now they are valid.
 
 - `emit bash { out: "config.sh" }` writes a file a bash script sources; `emit env { out: ".env" }` writes
   a `.env` file for Docker, compose, systemd and dotenv readers, never to be sourced. Options: `out`,
@@ -234,7 +234,7 @@ fingerprints and `canon.lock` are the bytes 0.5 wrote, and no edit to a source i
   `shellValues`, `shellEmpty`), `E1019` (`sh`, `env`), `E8019` (`bash`, `env`), `E8151` (`shell`), `E8005`
   (`shell`), `E8011` (`shellName`, `shellReserved`), `E8156` (`nul`, `emptyKey`, `envChar`, `envEnd`,
   `envLine`) and the warning `W8032` (`canon guide errors`).
-- A project that writes none of the two emits sees no difference: `canon check`, `canon build`, the
-  files and their hashes are the same as with 0.5.
+- A project that writes neither emit builds the same files with the same hashes as with 0.5; only the
+  `E8003` and `E1019` target messages now list `bash` and `env`.
 - A new `out_templates` target may be `bash` or `env`; the shell files are owned by their first-line
   marker, never listed in `canon.outputs`, and `.env` is a valid file name (`canon guide emit`).
