@@ -8590,7 +8590,7 @@ round 2", "PS1 review", "PS2 round 2"):
      translation unit owns it. Reason: MSVC's C4996 on `fopen` broke §9's "warning-free with `/W4`" in every
      `data`-mode output since v0.5.0, found by CI's `cl.exe` golden compile (v0.5.1 run, 2026-12-20); a point
      release may carry it as a deliberate fix named in its reply (713).
-717. **A C++ integer literal below −2^31 carries `LL` (CODEGEN.md §9; follows 392, 713).** Generated C++ writes an
+717. **A C++ integer literal at or below −2^31 carries `LL` (CODEGEN.md §9; follows 392, 713).** Generated C++ writes an
      `Int` value v with −2^63 < v < −2^31 + 1 as its decimal text followed by `LL` (`-2147483648LL`); every other
      value is written as before, the int64 limits by the runtime's constants (CONFORMANCE.md §7.2). The defines header
      (§7.9, CPP-03) follows the same rule: it is C++, and such a value would be C4146 wherever a define is used. Reason: MSVC types
