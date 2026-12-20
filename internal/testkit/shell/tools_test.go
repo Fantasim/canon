@@ -2,6 +2,7 @@ package shell
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -18,13 +19,14 @@ type stopped struct{}
 // fakeT records how a gate ended.
 type fakeT struct {
 	skipped, failed bool
+	msg             string
 	logs            []string
 }
 
 func (f *fakeT) Helper()                 {}
 func (f *fakeT) Logf(s string, a ...any) { f.logs = append(f.logs, s) }
-func (f *fakeT) Skip(...any)             { f.skipped = true; panic(stopped{}) }
-func (f *fakeT) Fatal(...any)            { f.failed = true; panic(stopped{}) }
+func (f *fakeT) Skip(a ...any)           { f.skipped, f.msg = true, fmt.Sprint(a...); panic(stopped{}) }
+func (f *fakeT) Fatal(a ...any)          { f.failed, f.msg = true, fmt.Sprint(a...); panic(stopped{}) }
 
 // ran runs do, absorbing the stop of Skip or Fatal and re-panicking anything else.
 func (f *fakeT) ran(do func()) *fakeT {
@@ -125,16 +127,34 @@ func TestNodeVersion(t *testing.T) {
 	}
 }
 
+// logLocated logs each tool's locate result, the version and path or the reason it is lost, so one -v run shows all four.
+func logLocated(t *testing.T) {
+	t.Helper()
+	look := hosted(exec.LookPath, runtime.GOOS)
+	for _, row := range []struct {
+		name  string
+		probe probeFunc
+	}{{nameBash, realProbes.bash}, {nameDash, realProbes.dash}, {nameBusybox, realProbes.busybox}, {nameNode, realProbes.node}} {
+		tool, err := locate(look, row.name, row.probe)
+		if err != nil {
+			t.Logf("lost %s", err)
+			continue
+		}
+		t.Logf(foundFmt, tool.Name, tool.Version, tool.Path)
+	}
+}
+
 // SHELL.md SH-26: bash is found at 4.2 or later; every tool's version is logged.
 func TestFindReal(t *testing.T) {
+	logLocated(t)
 	g := &fakeT{}
 	var tl Tools
 	g.ran(func() { tl = find(g, exec.LookPath, realProbes, config.RequireShell(), runtime.GOOS) })
 	switch {
 	case g.skipped:
-		t.Skip("a required tool is missing")
+		t.Skip(g.msg)
 	case g.failed:
-		t.Fatal("a required tool is missing under CANON_REQUIRE_SHELL")
+		t.Fatal(g.msg)
 	}
 	for _, tool := range []Tool{tl.Bash, tl.Dash, tl.Node} {
 		if !tool.Found() || tool.Version == "" {
