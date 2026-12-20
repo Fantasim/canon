@@ -150,22 +150,11 @@ func TestMutatorsAvoidStructuredSites(t *testing.T) {
 func TestUnknownMemberComparedWithName(t *testing.T) {
 	c := examples(t)
 	o := op(diag.E3003.Def().Code, "TYPES.md §3.5 (unknown member)", unknownMember)
-	n := 0
-	for _, p := range o.placements(c) {
+	n := everySite(t, c, o, func(p placed) bool {
 		src, _ := c.project.Get(p.site.Path)
 		at := p.site.Edits[0]
-		if !comparedWithName.Match(src[at.End:min(len(src), at.End+comparedLookahead)]) {
-			continue
-		}
-		n++
-		m, err := p.site.Mutate(c.project)
-		if err != nil {
-			t.Fatalf("%s: %v", p.site.Path, err)
-		}
-		if v := judge(o, p.run, m.At, m.Project, c.baselineOf(p.run.pkgs)); v.Kind != "" {
-			t.Errorf("%s %q: %s", p.site.Path, at.Text, v.Text)
-		}
-	}
+		return comparedWithName.Match(src[at.End:min(len(src), at.End+comparedLookahead)])
+	})
 	if n == 0 {
 		t.Fatal("no site compares a renamed field with a bare name")
 	}

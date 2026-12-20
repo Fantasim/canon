@@ -249,10 +249,19 @@ func (r *reference) leaves(t types.Type, v value.Value, path string) []leaf {
 		}
 		return out
 	}
-	if _, none := v.(*value.None); none { // a Never branch of a dependent type (TypeApp, DepUnion) is a none: an absent leaf (SH-09)
+	if _, none := v.(*value.None); none && dependent(t) { // a Never branch of a dependent type is a none: an absent leaf (SH-09)
 		v = nil
 	}
 	return []leaf{{path, v}}
+}
+
+// dependent tells a type whose Never branch is a none (TypeApp, DepUnion), the only leaf a none is absent at.
+func dependent(t types.Type) bool {
+	switch t.(type) {
+	case *types.TypeAppType, *types.DepUnionType:
+		return true
+	}
+	return false
 }
 
 // arrays defines one array of kind per leaf of elemT at name+leaf path, element i at subs[i], an absent leaf left out (SH-10, SH-11).

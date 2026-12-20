@@ -67,6 +67,26 @@ func (o operator) placements(c *corpus) []placed {
 	return out
 }
 
+// everySite judges the mutant of every site of o that keep accepts (nil accepts all) and reports each that gains a finding beyond o's own; it returns how many it judged.
+func everySite(t *testing.T, c *corpus, o operator, keep func(placed) bool) int {
+	t.Helper()
+	n := 0
+	for _, p := range o.placements(c) {
+		if keep != nil && !keep(p) {
+			continue
+		}
+		n++
+		m, err := p.site.Mutate(c.project)
+		if err != nil {
+			t.Fatalf("%s: %v", p.site.Path, err)
+		}
+		if v := judge(o, p.run, m.At, m.Project, c.baselineOf(p.run.pkgs)); v.Kind != "" {
+			t.Errorf("%s %v %q: %s", p.site.Path, p.run.pkgs, p.site.Edits[0].Text, v.Text)
+		}
+	}
+	return n
+}
+
 // TestMutations applies every operator of the catalogue to the examples, at one seeded site in
 // the short run, at -progen.n seeded sites round the catalogue in the nightly one (DECISIONS
 // 200). Each case must report its operator's code at its site and nothing else.

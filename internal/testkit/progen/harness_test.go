@@ -56,6 +56,8 @@ const (
 	modeDefines      = "defines"  // an emit mode (CODEGEN.md §2.1, DECISIONS 569)
 	kindCpp          = "cpp"      // an emit target
 	kindGo           = "go"
+	kindBash         = "bash"
+	kindEnv          = "env"
 	kindTS           = "ts"
 	kindJSON         = "json"
 	kindBin          = "bin"

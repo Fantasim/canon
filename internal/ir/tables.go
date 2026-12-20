@@ -2,6 +2,7 @@ package ir
 
 import (
 	_ "embed"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -327,6 +328,8 @@ var (
 	goStdOfKind    = map[types.Kind]string{
 		types.List: GoRT, types.Map: GoRT, types.DepMap: GoRT, types.Duration: goTime,
 	}
+	cppReservedStart = regexp.MustCompile(`^_[A-Z]`)                    // a C++ name reserved to the implementation starts `_[A-Z]` or holds cppReservedRun (CODEGEN.md §3.4)
+	tsIdentPattern   = regexp.MustCompile(`^[A-Za-z_$][A-Za-z0-9_$]*$`) // a TypeScript identifier as generated code spells it: `$` starts a method's pure function
 )
 
 // The decoder's failure prefixes of a refinement (CODEGEN.md §5.15), each the run of E8154's variant between its site and its bound: one source for the text in every target.

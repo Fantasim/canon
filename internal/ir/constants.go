@@ -1,7 +1,5 @@
 package ir
 
-import "regexp"
-
 // The emit targets of CODEGEN.md §2.1.
 const (
 	TargetGo Target = iota
@@ -211,9 +209,6 @@ const (
 	visited
 )
 
-// A C++ name reserved to the implementation starts `_[A-Z]` or holds cppReservedRun (CODEGEN.md §3.4).
-var cppReservedStart = regexp.MustCompile(`^_[A-Z]`)
-
 // Generated C++ names gen/cpp declares (CODEGEN.md §3.3, §5, §7.2, CONFORMANCE.md §7.2); CppLoad is the static Load of records, containers and the snapshot and detail's Load<V>, cppShow the conformance file's printer of an optional input.
 const (
 	cppDetail        = "detail"
@@ -321,10 +316,10 @@ const (
 	goScopePackage    = "package"
 	goParamsSuffix    = "()"
 	// The package-level tables an enum's methods read, by role; the type's name follows after an underscore (DECISIONS 393).
-	GoTableNames, GoTableWires, GoTableKeys, GoTableByWire      = "enumNames", "enumWires", "enumKeys", "enumByWire"
-	GoTableCodes, GoTableMembers, GoTableNumbers, GoTableByCode = "enumCodes", "enumMembers", "enumNumbers", "enumByCode"
-	GoTableCodeOf, GoTableCodeSlots                             = "enumCodeOf", "enumCodeSlots" // a coded id's codes in entry order; a direct strategy's slots (DECISIONS 620)
-	GoTableRank                                                 = "enumRank"
+	GoTableNames, GoTableWires, GoTableKeys     = "enumNames", "enumWires", "enumKeys"
+	GoTableByWire, GoTableCodes, GoTableMembers = "enumByWire", "enumCodes", "enumMembers"
+	GoTableNumbers, GoTableByCode, GoTableRank  = "enumNumbers", "enumByCode", "enumRank"
+	GoTableCodeOf, GoTableCodeSlots             = "enumCodeOf", "enumCodeSlots" // a coded id's codes in entry order; a direct strategy's slots (DECISIONS 620)
 )
 
 // The standard packages generated Go imports, by the name code uses; GoRT names the runtime's directory too (CODEGEN.md §2.3, §2.8).
@@ -365,25 +360,26 @@ const (
 
 // Data mode's generated names and its loaders' fixed locals (CODEGEN.md §3.3, §5.9–§6.1); goStoreSuffix also names the store variable.
 const (
-	goSchemaSuffix                                     = "Schema"
-	goLoadPrefix                                       = "Load"
-	goDecodePrefix                                     = "decode"
-	branchesPrefix                                     = "branches" // a build-time branch table, Go and TS (CODEGEN.md §5.6, DECISIONS 350)
-	goSnapshotSuffix                                   = "Snapshot"
-	goStoreSuffix                                      = "Store"
-	goBinPrefix                                        = "bin"
-	goMembersPrefix                                    = "members"
-	goMinRowPrefix                                     = "binMinRow"
-	goOpenPrefix, tsOpenPrefix                         = "Open", "open"
-	goAllocSuffix, tsAllocSuffix                       = "AllocPerByte", "AllocPerByte"
-	goJSONRowID, goJSONTable, goJSONMap, goJSONKeyPath = "jsonRowID", "jsonTable", "jsonMap", "jsonKeyPath"
-	goPublicDecode                                     = CppDecode // types mode's public Decode<T> (CODEGEN.md §5.13)
-	goTextFileSuffix                                   = "File"    // a @text fn's types-mode Decode<Fn>File (DECISIONS 340)
-	goJSONDocument                                     = "jsonDocument"
-	goPkgSuffix                                        = "pkg" // the alias of an import Go-named like a predeclared identifier, maxpkg (CODEGEN.md §3.4)
-	goJSONDuration                                     = "jsonDuration"
-	goInt64Bits                                        = 64
-	goRankPrefix, goExpectPrefix                       = "rank", "binExpect"
+	goSchemaSuffix                      = "Schema"
+	goLoadPrefix                        = "Load"
+	goDecodePrefix                      = "decode"
+	branchesPrefix                      = "branches" // a build-time branch table, Go and TS (CODEGEN.md §5.6, DECISIONS 350)
+	goSnapshotSuffix                    = "Snapshot"
+	goStoreSuffix                       = "Store"
+	goBinPrefix                         = "bin"
+	goMembersPrefix                     = "members"
+	goMinRowPrefix                      = "binMinRow"
+	goOpenPrefix, tsOpenPrefix          = "Open", "open"
+	goAllocSuffix, tsAllocSuffix        = "AllocPerByte", "AllocPerByte"
+	goJSONRowID, goJSONTable, goJSONMap = "jsonRowID", "jsonTable", "jsonMap"
+	goJSONKeyPath                       = "jsonKeyPath"
+	goPublicDecode                      = CppDecode // types mode's public Decode<T> (CODEGEN.md §5.13)
+	goTextFileSuffix                    = "File"    // a @text fn's types-mode Decode<Fn>File (DECISIONS 340)
+	goJSONDocument                      = "jsonDocument"
+	goPkgSuffix                         = "pkg" // the alias of an import Go-named like a predeclared identifier, maxpkg (CODEGEN.md §3.4)
+	goJSONDuration                      = "jsonDuration"
+	goInt64Bits                         = 64
+	goRankPrefix, goExpectPrefix        = "rank", "binExpect"
 )
 
 // How a data reader checks a ref (GoNamePlan.RefCheck; BINARY.md §6.3): not at all; in the file read, its target alone holding the class or one of several; in its target's file of the snapshot.
@@ -432,9 +428,6 @@ const (
 	PatternAtEnd                         // its end: `$`
 )
 
-// tsIdentPattern is a TypeScript identifier as generated code spells it: `$` starts a method's pure function.
-var tsIdentPattern = regexp.MustCompile(`^[A-Za-z_$][A-Za-z0-9_$]*$`)
-
 const (
 	tsModuleScope                               = "module"
 	tsPureMark                                  = "$"
@@ -457,11 +450,12 @@ const (
 
 // The names a baked cpp emit adds (CODEGEN.md §5.3, §5.10, §7.3; decision 293).
 const (
-	cppIDSuffix                                                                   = "Id"
-	cppRefData                                                                    = "_ref"
-	cppCellsSuffix                                                                = "Cells"
-	cppDataStruct, cppBuild                                                       = "Data", "Build"
-	CppBulkMinElems, cppBulkPrefix, cppElemsSuffix, cppNestedIndex, cppTempPrefix = 8, "kBulk", "Elems", "n", "t" // t<N>, a translated body's temporaries; gen/cpp's fewest array elements, kBulk<N>, k<NAME>Elems (DECISIONS 392), the lambda index temporaries n<N>
+	cppIDSuffix                                    = "Id"
+	cppRefData                                     = "_ref"
+	cppCellsSuffix                                 = "Cells"
+	cppDataStruct, cppBuild                        = "Data", "Build"
+	CppBulkMinElems, cppBulkPrefix, cppElemsSuffix = 8, "kBulk", "Elems" // gen/cpp's fewest array elements, kBulk<N>, k<NAME>Elems (DECISIONS 392)
+	cppNestedIndex, cppTempPrefix                  = "n", "t"            // the lambda index temporaries n<N>, a translated body's temporaries t<N>
 	// a dependent type's define value storage (DECISIONS 298): Go's carries an interior `_`, C++'s a final one, as every generated member.
 	goDefineStore                                   = "define_value"
 	cppDefineValue                                  = "defineValue_"
@@ -493,7 +487,11 @@ const (
 
 const variantValue, variantByteLength, variantElementCount = "value", "byteLength", "elementCount"
 
-const goLookupKeys, goLookupAt, noMemberKindFormat, loopLabelPrefix = "lookupKeys", "lookupAt", "Kind(%s)", "loop" // loopLabelPrefix starts LoopLabel; noMemberKindFormat is E8304's typ for a variant's case kind; a lookup's enum tables lookupKeys_<E>, lookupAt_<E> (CODEGEN.md §5.10)
+const goLookupKeys, goLookupAt = "lookupKeys", "lookupAt" // a lookup's enum tables lookupKeys_<E>, lookupAt_<E> (CODEGEN.md §5.10)
+
+const noMemberKindFormat = "Kind(%s)" // E8304's typ for a variant's case kind
+
+const loopLabelPrefix = "loop" // starts LoopLabel
 
 // A pure function's caller beside the conformance test, the wording both generators share (DECISIONS 644 (D-FNRESULT)).
 const PureCallerMethod, PureCallerFn = "The method", "The public function"

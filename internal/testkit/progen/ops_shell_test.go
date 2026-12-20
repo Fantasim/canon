@@ -29,11 +29,11 @@ type shellValue struct {
 // shellValues are SHELL.md SH-23 and SH-25's value refusals, one operator each (E8156 nul, emptyKey, envChar, envEnd, envLine).
 func shellValues() []shellValue {
 	return []shellValue{
-		{"SHELL.md SH-25 (nul)", "bash", "/// Nul.\nconst ", "ZZ_NUL", ` = "a\u{0}b"`},
-		{"SHELL.md SH-25 (emptyKey)", "bash", "/// Keys.\n@menu(items)\nlet ", "zzKeys", `: {String: Int} = { "": 1 }`},
-		{"SHELL.md SH-23 (envChar)", "env", "/// Dollar.\nconst ", "ZZ_DOLLAR", ` = "a$b"`},
-		{"SHELL.md SH-23 (envEnd)", "env", "/// Space.\nconst ", "ZZ_SPACE", ` = "a "`},
-		{"SHELL.md SH-24 (envLine)", "env", "/// Long.\nconst ", "ZZ_LONG", fmt.Sprintf(" = %q", strings.Repeat("z", shellLineLen))},
+		{"SHELL.md SH-25 (nul)", kindBash, "/// Nul.\nconst ", "ZZ_NUL", ` = "a\u{0}b"`},
+		{"SHELL.md SH-25 (emptyKey)", kindBash, "/// Keys.\n@menu(items)\nlet ", "zzKeys", `: {String: Int} = { "": 1 }`},
+		{"SHELL.md SH-23 (envChar)", kindEnv, "/// Dollar.\nconst ", "ZZ_DOLLAR", ` = "a$b"`},
+		{"SHELL.md SH-23 (envEnd)", kindEnv, "/// Space.\nconst ", "ZZ_SPACE", ` = "a "`},
+		{"SHELL.md SH-24 (envLine)", kindEnv, "/// Long.\nconst ", "ZZ_LONG", fmt.Sprintf(" = %q", strings.Repeat("z", shellLineLen))},
 	}
 }
 
@@ -42,18 +42,8 @@ func TestShellOperators(t *testing.T) {
 	c := examples(t)
 	for i, o := range shellOperators() {
 		t.Run(fmt.Sprintf("%s_%d", o.code, i), func(t *testing.T) {
-			sites := o.placements(c)
-			if len(sites) == 0 {
+			if everySite(t, c, o, nil) == 0 {
 				t.Fatalf("%s: no site in the examples", o.name())
-			}
-			for _, p := range sites {
-				m, err := p.site.Mutate(c.project)
-				if err != nil {
-					t.Fatal(err)
-				}
-				if v := judge(o, p.run, m.At, m.Project, c.baselineOf(p.run.pkgs)); v.Kind != "" {
-					t.Errorf("%s %s: %s", m.At.Path, v.Kind, v.Text)
-				}
 			}
 		})
 	}
@@ -61,7 +51,7 @@ func TestShellOperators(t *testing.T) {
 
 // shellOut is the file an emit of the target kind writes in the mutants.
 func shellOut(target string) string {
-	if target == "bash" {
+	if target == kindBash {
 		return shellBashOut
 	}
 	return shellEnvOut
@@ -90,7 +80,7 @@ func withShellEmit(v shellValue) func(target) []progen.Site {
 // hasShellEmit tells a package with an emit bash or env, of which it has at most one each (SHELL.md SH-01).
 func hasShellEmit(tg target) bool {
 	for _, p := range peers(tg) {
-		if len(emitsOf(p, "bash")) > 0 || len(emitsOf(p, "env")) > 0 {
+		if len(emitsOf(p, kindBash)) > 0 || len(emitsOf(p, kindEnv)) > 0 {
 			return true
 		}
 	}
@@ -110,5 +100,5 @@ func manyElements(tg target) []progen.Site {
 	before := "/// Many lists.\nrecord ZzLists {\n" + strings.Join(rec, "") + "}\n\n" +
 		"/// One list.\nconst ZZ_L = [" + strings.TrimSuffix(strings.Repeat("0, ", shellListLen), ", ") + "]\n\n" +
 		"/// The lists.\n@menu(items)\nlet zzBig: ZzLists = { " + strings.Join(use, ", ") + " }\n\nemit "
-	return []progen.Site{appendDecl(tg, before, "bash", fmt.Sprintf(" { out: %q, values: [zzBig] }", shellBashOut))}
+	return []progen.Site{appendDecl(tg, before, kindBash, fmt.Sprintf(" { out: %q, values: [zzBig] }", shellBashOut))}
 }

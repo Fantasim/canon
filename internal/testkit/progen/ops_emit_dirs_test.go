@@ -70,15 +70,7 @@ func goDirs(tg, other target) []goDir {
 func TestSharedGoDirEverySite(t *testing.T) {
 	c := examples(t)
 	o := sharedGoDirOp()
-	for _, p := range o.placements(c) {
-		m, err := p.site.Mutate(c.project)
-		if err != nil {
-			t.Fatalf("%s: %v", p.site.Path, err)
-		}
-		if v := judge(o, p.run, m.At, m.Project, c.baselineOf(p.run.pkgs)); v.Kind != "" {
-			t.Errorf("%s %v %q: %s", p.site.Path, p.run.pkgs, p.site.Edits[0].Text, v.Text)
-		}
-	}
+	everySite(t, c, o, nil)
 }
 
 // CODEGEN.md §2.1: `out` may be a list, which names no one directory; a string or no `out` is not a list.
