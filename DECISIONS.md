@@ -8618,3 +8618,8 @@ round 2", "PS1 review", "PS2 round 2"):
      "\r\n", which the reader folds to "\n" before parsing, on Windows only. Every driver escapes `\\`, `\n` and `\r` in
      the texts it prints, so the fold removes no byte of a verdict; a request path holding "\r" is refused like one
      holding "\n". Reason: CI's Windows job read "OK\r" as no status line on every C++ driver run (v0.5.1 run, 2026-12-20).
+720. **CI runners raise the test timeout through a variable (amends 677, D-GATETIMEOUT).** `make check` runs `go test`
+     under `TEST_TIMEOUT`, 60 minutes by default, so the local gate keeps 677's limit; a CI job on a small runner passes
+     `TEST_TIMEOUT=120m` (check.yml's `check` job and release.yml), and its race step runs at 180 minutes. Reason:
+     `internal/gen/cpp` took 2,508 s and then 3,600 s of the 60-minute limit on GitHub's 4-vCPU runner (v0.5.1 run,
+     2026-12-20), where the 24-CPU machine the limit was set on takes about 13 minutes.
