@@ -67,8 +67,8 @@ const (
 	binJSONDir        = "/json/"
 	binVariantCases   = 3
 	binCppRuntime     = "/canon_runtime_bin.h"
-	binCppSite        = "if (b > 1) return Fail(*r_, Offset(), text::kBoolByte, std::to_string(b));"
-	binCppWith        = "if (false) return Fail(*r_, Offset(), text::kBoolByte, std::to_string(b));"
+	binCppSite        = "if (b > 1) return Fail(*r_, Offset(), text::kBoolByte, std::to_string(b));\n        ++p_;\n        v = b == 1;"
+	binCppWith        = "++p_;\n        v = b != 0;" // accepts any nonzero byte as true: a defined value, where the checked one refuses
 	binTSSite         = "if (b === 0) canonBinFail(c.file, c.at,"
 	binTSWith         = "if (false) canonBinFail(c.file, c.at,"
 	binHangWith       = "for {\n}\n"

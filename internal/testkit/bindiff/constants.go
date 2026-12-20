@@ -21,6 +21,9 @@ const (
 	wordRange   = 1 << 32
 )
 
+// outputHead is how many bytes of a driver's stdout and stderr a failure of its run quotes.
+const outputHead = 2048
+
 // The reasons a value of the vectors is read by binwire alone (BinwireAlone), which the verdicts' reviewed constant of undriven values cites too (ADR-0028 §9.8).
 const (
 	NoDataEmit  = "package functions: a data emit refuses them, and its package has no code emit; binwire alone reads it"

@@ -42,6 +42,11 @@ func drive(mode string) int {
 		fmt.Fprintln(os.Stderr, "driver failed")
 		return 3
 	}
+	if mode == "junk" {
+		fmt.Fprint(os.Stderr, "junk on stderr")
+		fmt.Print("== a\nJUNKLINE\n" + strings.Repeat("z", junkPad))
+		return 0
+	}
 	all, errText := loadSamples()
 	if errText != "" {
 		fmt.Fprintln(os.Stderr, errText)
@@ -149,11 +154,34 @@ func TestRunAgainstTheReference(t *testing.T) {
 	}
 	if _, err := bindiff.Run(driver("fail"), reqs); !errors.Is(err, bindiff.ErrDriver) {
 		t.Errorf("a failing driver: %v, want ErrDriver", err)
+	} else if !strings.Contains(err.Error(), "driver failed") {
+		t.Errorf("a failing driver's error does not quote its stderr: %v", err)
 	}
 	for _, mode := range []string{"drop", "rename"} {
 		if _, err := bindiff.Run(driver(mode), reqs); !errors.Is(err, bindiff.ErrProtocol) {
 			t.Errorf("driver %s: %v, want ErrProtocol", mode, err)
 		}
+	}
+}
+
+// junkPad is more than twice the head of a driver's output an error quotes.
+const junkPad = 5000
+
+// ADR-0028 §9.6 Decision 1: a protocol break quotes the head of the driver's stdout and stderr, bounded, and still is ErrProtocol.
+func TestRunQuotesTheDriversOutput(t *testing.T) {
+	cmd := exec.CommandContext(context.Background(), os.Args[0])
+	cmd.Env = append(os.Environ(), fakeDriver+"=junk")
+	_, err := bindiff.Run(cmd, []bindiff.Request{{Value: "vec.scalars", Path: "a"}})
+	if !errors.Is(err, bindiff.ErrProtocol) {
+		t.Fatalf("junk output: %v, want ErrProtocol", err)
+	}
+	for _, want := range []string{"JUNKLINE", "junk on stderr"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("the error does not quote %q: %.200s", want, err)
+		}
+	}
+	if len(err.Error()) > junkPad {
+		t.Errorf("the quoted output is not bounded: %d bytes", len(err.Error()))
 	}
 }
 

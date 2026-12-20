@@ -32,9 +32,18 @@ func Run(cmd *exec.Cmd, reqs []Request) ([]Result, error) {
 	}
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = &in, &out, &stderr
 	if err := cmd.Run(); err != nil {
-		return nil, fmt.Errorf(whyStderr, ErrDriver, err, stderr.String())
+		return nil, fmt.Errorf(whyStderr, ErrDriver, err, head(&stderr), head(&out))
 	}
-	results, err := Parse(&out)
+	results, err := checked(&out, reqs)
+	if err != nil {
+		return nil, fmt.Errorf(whyOutput, err, head(&out), head(&stderr))
+	}
+	return results, nil
+}
+
+// checked is the blocks of a driver's output, one per request in its order, or an ErrProtocol.
+func checked(out *bytes.Buffer, reqs []Request) ([]Result, error) {
+	results, err := Parse(bytes.NewReader(out.Bytes()))
 	if err != nil {
 		return nil, err
 	}
@@ -47,6 +56,11 @@ func Run(cmd *exec.Cmd, reqs []Request) ([]Result, error) {
 		}
 	}
 	return results, nil
+}
+
+// head is the first outputHead bytes of b's text.
+func head(b *bytes.Buffer) string {
+	return string(b.Next(outputHead))
 }
 
 // Parse reads a driver's output (ADR-0028 §9.6 Decision 1): blocks of a `== <path>` line, then `OK` and the verdict dump's lines, or one `ERR <text>` line; ErrProtocol for anything else, a last line without its newline included.
