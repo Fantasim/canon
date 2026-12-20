@@ -199,15 +199,36 @@ func TestBinSnapshotRefs(t *testing.T) {
 	write("nokey", "rights.cbin", rights)
 	got := b.drive(t, snapMode+fieldSep+missing, snapMode+fieldSep+noKey)
 	bad := b.values["lefts"]
-	head := filepath.Join(missing, "lefts.cbin")
+	head := snapLabel(missing, "lefts.cbin")
 	_, err := binwire.Verdict(bad.p, bad.v, sealed(lefts, setByte(headSizeAt, 3)), binwire.Reader{Label: head})
 	var refusal *binwire.RefusalError
 	if !errors.As(err, &refusal) || got[0] != refusal.Text(head) {
 		t.Errorf("bad head, then a missing file: got %q, want the head's refusal %v", got[0], err)
 	}
-	label := filepath.Join(noKey, "lefts.cbin")
+	label := snapLabel(noKey, "lefts.cbin")
 	if !strings.HasPrefix(got[1], label+": ") || !strings.Contains(got[1], "Link.to: ") || !strings.Contains(got[1], " z;") {
 		t.Errorf("a ref into rights lacking its key: got %q, want noEntry of z at Link.to, labelled %s", got[1], label)
+	}
+}
+
+// snapLabelSep joins a snapshot's directory to a file's name in the label of a refusal (CODEGEN.md §5.11: `<dir>/<value>.cbin`), whatever the host's separator.
+const snapLabelSep = "/"
+
+// snapLabel is the label the generated snapshot reader gives `name` in `dir`: dir, a slash, name, never the host's separator.
+func snapLabel(dir, name string) string {
+	return dir + snapLabelSep + name
+}
+
+// CODEGEN.md §5.11 (the label `<dir>/<value>.cbin`): a directory written with backslashes keeps them and gains one slash.
+func TestSnapLabel(t *testing.T) {
+	for _, c := range []struct{ name, dir, want string }{
+		{"a slash directory", "/tmp/004/missing", "/tmp/004/missing/lefts.cbin"},
+		{"a backslash directory", `C:\t\004\missing`, `C:\t\004\missing/lefts.cbin`},
+		{"a mixed directory", `C:\t/004\nokey`, `C:\t/004\nokey/lefts.cbin`},
+	} {
+		if got := snapLabel(c.dir, "lefts.cbin"); got != c.want {
+			t.Errorf("%s: got %q, want %q", c.name, got, c.want)
+		}
 	}
 }
 

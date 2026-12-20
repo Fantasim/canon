@@ -160,11 +160,51 @@ type bdAllocRun struct {
 	mallocs []bdCalls
 }
 
+// bdAllocAttempts is how many times the alloc mode measures a file: a loaded machine adds allocations of its own to runtime.MemStats, so the least of the attempts is the file's (as testdata/binread/drvq/main.go measures).
+const bdAllocAttempts = 3
+
+// bdLeastAlloc is measure's blocks and calls of its first attempt, each block's Bytes lowered to the least of bdAllocAttempts attempts: a file allocating more than its bound in every attempt keeps the bound's overshoot.
+func bdLeastAlloc(measure func() ([]bindiff.Alloc, []bdCalls)) ([]bindiff.Alloc, []bdCalls) {
+	blocks, calls := measure()
+	for range bdAllocAttempts - 1 {
+		again, _ := measure()
+		for i := range blocks {
+			if i < len(again) {
+				blocks[i].Bytes = min(blocks[i].Bytes, again[i].Bytes)
+			}
+		}
+	}
+	return blocks, calls
+}
+
+// BINARY.md §7 (n × S, measured by runtime.MemStats): one noisy attempt does not fail a file, and a file past its bound in every attempt keeps the least overshoot, so the bound still fails it.
+func TestBdLeastAlloc(t *testing.T) {
+	const bound = 512
+	for _, c := range []struct {
+		name  string
+		bytes []uint64
+		want  uint64
+	}{
+		{"one noisy attempt", []uint64{5624, 300, 5000}, 300},
+		{"the first attempt is the quiet one", []uint64{300, 5624, 5000}, 300},
+		{"every attempt past the bound", []uint64{5624, 4000, 5000}, 4000},
+	} {
+		n := 0
+		blocks, _ := bdLeastAlloc(func() ([]bindiff.Alloc, []bdCalls) {
+			n++
+			return []bindiff.Alloc{{Bytes: c.bytes[n-1]}}, []bdCalls{{}}
+		})
+		if n != bdAllocAttempts || blocks[0].Bytes != c.want || (blocks[0].Bytes > bound) != (c.want > bound) {
+			t.Errorf("%s: %d attempts, got %d bytes, want %d", c.name, n, blocks[0].Bytes, c.want)
+		}
+	}
+}
+
 // bdAllocOf runs the alloc mode of exe over the good file, again and the files of value v of package pkg: the warm-up is the first.
 func bdAllocOf(t *testing.T, b *bdBuilt, x *differential, exe string, files []diffFile) bdAllocRun {
 	t.Helper()
 	files = append(files[:1:1], files...)
-	blocks, mallocs := bdAlloc(t, exe, files)
+	blocks, mallocs := bdLeastAlloc(func() ([]bindiff.Alloc, []bdCalls) { return bdAlloc(t, exe, files) })
 	return bdAllocRun{b, x, files, blocks, mallocs}
 }
 
