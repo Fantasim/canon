@@ -457,7 +457,7 @@ func (codeE8154) AtVariant(variant string, args ...any) (*Builder, error)
 
 ---
 
-The catalogue holds 349 codes: 310 errors, 35 warnings and 4 run-time codes, with 758 messages.
+The catalogue holds 349 codes: 310 errors, 35 warnings and 4 run-time codes, with 759 messages.
 
 ## W00xx: Lints
 
@@ -1444,7 +1444,7 @@ Owner: CODEGEN.md, WIRE.md.
 | E8004 | noCopy | typ:Name, pkg:Name, target:Name, root:Name | `{typ} of package {pkg} is used by this {target} copy under root {root}, but {pkg} has several {target} copies and none under {root}` |
 | E8004 | consumerCopy | pkg:Name, target:Name, root:Name, other:Name | `package {pkg} is used by this {target} copy under root {root}, but its only {target} copy is under consumer root {other}, which builds alone: give the {target} emit of {pkg} a copy under {root}` |
 | E8004 | definesOnly | typ:Name, pkg:Name | `{typ} of package {pkg} is used by this cpp emit, but the cpp copy of {pkg} this copy uses is in defines mode, which writes only its #define header: give {pkg} a baked, data or types cpp emit under this root` |
-| E8004 | copyMix | target:Name, pkg:Name, via:Name, root:Name, other:Name | `this {target} copy uses the {target} copy of package {pkg} under root {root}, but its copy of package {via} uses the one under root {other}: one program would hold two {target} types for one Canon type; emit {via} under root {root} too, or give {pkg} one {target} emit` |
+| E8004 | copyMix | pkg:Name, via:Name, root:Name, other:Name | `this c copy uses the c copy of package {pkg} under root {root}, but its copy of package {via} uses the one under root {other}: one program would hold two C types for one Canon type; emit {via} under root {root} too, or give {pkg} one c emit` |
 | E8004 | copyOptions | pkg:Name, imp:Name, root:Name, other:Name | `the copies of this emit of package {pkg} under roots {root} and {other} use copies of package {imp} with different modes or options: declare one emit of {pkg} per root` |
 | E8005 | both | target:Name, name:Name, a:Name, b:Name | `{target}: {name} is generated for both {a} and {b}; rename one of them with @{target}(name:)` |
 | E8005 | reached | target:Name, name:Name, a:Name, b:Name | `{target}: {name} is generated for both {a} and {b}; give one of their emits a distinct package option` |
