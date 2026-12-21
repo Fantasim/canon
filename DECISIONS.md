@@ -8943,3 +8943,16 @@ round 2", "PS1 review", "PS2 round 2"):
      branch takes a position of its own; a stored structured per-row result takes `<P>_<Fn>`; a map whose values are collections uses
      `<P>_Elem`. (6) `@c(name:)` on a value renames `pfx_Get<V>` only (744 (3)). Reason: each keeps generated C valid and
      every collision a finding, by the strictest reading (25) where the C rules were silent (IR-CPLAN-DATA, v0.5.2 run, 2026-12-21).
+747. **C value names, second set (CODEGEN.md §3.3 CN-03, CN-10, CN-11, §3.5 CN-08, §8a.2 CL-15, §8a.6 CS-20, CS-21, §8a.7 CS-25;
+     amends 746 (3); follows 744, 745).** (1) `@c(name:)` on a function renames every name built from it: `pfx_<Fn>`, `<Fn>Result`,
+     `pfx_Get<Fn>Result`, `pfx_<Fn>ResultRow`. (2) The pool of a package is `pfx_d_<package path with . → _>_pool`, unique per package,
+     so packages may share a prefix as CN-01 says; it stays in the one scope. (3) A dependent field's arm of type `ref D` (a define)
+     carries `<arm>Value` beside the arm's key in the view's union; a `[ref D]` list field carries only the list's handle (`AtValue`
+     reads it). (4) A lookup's structured result of a list, map or dependent type returns its collection handle at `<Fn>Result`'s
+     position; `pfx_<Fn>ResultRow` exists only for a record or variant result. (5) A `Never?` field has no getter and no view member,
+     as C++. (6) A root map or dependent map of records reads through `ValueAt`, `Row`, `Read`. (7) An optional stored result's view
+     member takes `_` and a `has_` bit, as an optional field's. (8) The prototype words (`ev`, `v`, `row`, `cells`), the parts `_L`
+     and `pool`, and the `CMember*` words are `cruntime`'s (745), pinned by `TestCWords`. (9) Stamp and array objects carry the
+     header block's hash, so the plan does not judge them; two equal hashes of two packages sharing a prefix would be an `E8005` the
+     plan cannot see, which a hash of distinct blocks makes negligible. Reason: each keeps the C surface one name per thing, every
+     name the plan's, C++'s shape where C has one, and a shared prefix usable (IR-CPLAN-DATA's review, v0.5.2 run, 2026-12-21).
