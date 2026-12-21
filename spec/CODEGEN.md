@@ -4295,7 +4295,7 @@ The storage of a baked value is reference layout (§1.3): no program names it, a
   - **(b) a length prefix** (each kept string preceded in the pool by its length as a varint; suffix sharing stops; one offset column) is refused.
   - A terminated pool with a length taken by `strlen` is not constant-time for `canon_str` and is refused.
 
-  **Every package uses (a)** (DECISIONS 735): over the real project's 155 packages, (a) holds 16,882 bytes fewer than (b), (b)'s offsets counted from 0 as CL-06 says. An absent or empty string reads as offset 0, length 0: its `ptr` is the pool's start, never NULL. A program needing a C string copies it with `canon_str_copy` (CS-32); C++ consumers make a `std::string_view` of `{ptr, len}`.
+  **Every package uses (a)** (DECISIONS 735): over the real project's 155 packages, (a) holds 16,117 bytes fewer than (b), (b)'s offsets counted from 0 as CL-06 says. An absent or empty string reads as offset 0, length 0: its `ptr` is the pool's start, never NULL. A program needing a C string copies it with `canon_str_copy` (CS-32); C++ consumers make a `std::string_view` of `{ptr, len}`.
 
 #### 8a.2.6 Lookups and the id tables
 

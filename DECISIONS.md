@@ -8846,7 +8846,7 @@ round 2", "PS1 review", "PS2 round 2"):
      field. (3) Where a table's rows are a recursive class, that class's segment keeps the coded table's code field as a
      column over every row, and the root's retired column, absent on rows that are no entries; an optional variant has no
      presence column, its none an absent cell of its kind column. Reason: the C target stores the fewest bytes (723). Over
-     the real project's 155 packages and 479,445 string cells, (a) holds 9,801,414 bytes and (b) 9,818,296 with its
+     the real project's 155 packages and 479,866 string cells, (a) holds 9,803,063 bytes and (b) 9,819,180 with its
      offsets counted from 0 as CL-06 says (a first measurement that counted them from the smallest offset gave (b) 1,991
      bytes fewer; the v0.5.2 run's review found the error), and (a) never stores the empty string, which (b) would have
      to, against CL-15 and CS-32's `ptr`. On a recursive fixture, field-major holds 1,577 bytes and row-major 1,585 (ends
