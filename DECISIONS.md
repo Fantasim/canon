@@ -8896,3 +8896,13 @@ round 2", "PS1 review", "PS2 round 2"):
      the checks read ELF objects (`readelf`, `nm`, `size -A`); a Windows runner's Mingw gcc writes COFF and a macOS runner has no
      `readelf`, so running there would fail on the host, not on Canon, which 718 exists to prevent (GATE-CC's review, v0.5.2 run,
      2026-12-21).
+742. **C names: which E8005 variant a collision takes, and a view member's word (CODEGEN.md §3.5 CN-06, CN-08, CN-10; follows
+     305, 722, 734).** In CN-08's one scope, two names equal across two emits c of one package with different prefixes are `E8005`
+     `reached` (its way out, a distinct package option, is another prefix); two include guards equal across packages (`a.b_c` and
+     `a_b.c`) are `E8005` `derived` (the guard follows the package path, so the way out is a Canon rename); two `#define`s of two
+     packages' defines headers are `E8005` `define`; `prefix` stays for two packages whose prefixed names meet. A view member is the
+     field's C word (its `@c(name:)` override, else its Canon name) escaped as CN-06 escapes a parameter; an `@c(name:)` that names a
+     word the plan writes bare and that escaping would change is `E8011` `written`; a member whose escaped word is still reserved is
+     `E8011` `cReserved`. Reason: each finding names a way out that works (305); a collision between two emits of one package is no
+     collision between packages; a view member is written bare, so CN-06's escape is what keeps it valid C, and CN-10's `written`
+     check exists for that bare word (IR-CPLAN, v0.5.2 run, 2026-12-21).
