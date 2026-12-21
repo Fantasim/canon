@@ -16,6 +16,8 @@ const (
 	abortC     = "#include <stdlib.h>\nvoid canon_trap(void);\nvoid canon_trap(void) { abort(); }\n"
 	externC    = "extern int canon_ext(void);\nint canon_call(void);\nint canon_call(void) { return canon_ext(); }\n"
 	externName = "canon_ext"
+	switchC    = "extern int canon_f0(void);\nextern int canon_f1(void);\nextern int canon_f2(void);\nextern int canon_f3(void);\nextern int canon_f4(void);\nextern int canon_f5(void);\nint canon_sw(int v);\nint canon_sw(int v) {\n\tswitch (v) {\n\tcase 0: return canon_f0();\n\tcase 1: return canon_f1();\n\tcase 2: return canon_f2();\n\tcase 3: return canon_f3();\n\tcase 4: return canon_f4();\n\tcase 5: return canon_f5();\n\tdefault: return 0;\n\t}\n}\n"
+	tentativeC = "int canon_tentative;\nint canon_read(void);\nint canon_read(void) { return canon_tentative; }\n"
 	picFlag    = "-fPIC"
 	strlenName = "strlen"
 )
@@ -48,6 +50,9 @@ func TestSize(t *testing.T) {
 			if _, ok := pure[".text"]; !ok || len(cc.DataSections(pure)) != 0 {
 				t.Errorf("pure function: sections %v, data %v", pure, cc.DataSections(pure))
 			}
+			if got := cc.DataSections(cc.Size(t, built(t, row, tentativeC))); !slices.Equal(got, []string{".bss"}) {
+				t.Errorf("tentative definition: data sections %v, want [.bss]", got)
+			}
 			written := cc.DataSections(cc.Size(t, built(t, row, writtenC)))
 			if !slices.Equal(written, []string{".data"}) {
 				t.Errorf("written global: data sections %v, want [.data]", written)
@@ -62,6 +67,9 @@ func TestRelocs(t *testing.T) {
 		t.Run(row.Name, func(t *testing.T) {
 			if got := cc.Relocs(t, built(t, row, tableC, picFlag)); len(got) != 0 {
 				t.Errorf("integer table: relocations %v", got)
+			}
+			if got := cc.Relocs(t, built(t, row, switchC, picFlag)); len(got) != 0 {
+				t.Errorf("jump table: relocations %v (DECISIONS 740: .rodata does not count)", got)
 			}
 			if got := cc.Relocs(t, built(t, row, pointerC, picFlag)); len(got) == 0 {
 				t.Error("pointer in const data: no relocation found")

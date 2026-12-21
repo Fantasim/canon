@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/fantasim/canonlang/internal/testkit/cc/config"
@@ -27,7 +28,7 @@ type Toolchain struct {
 }
 
 // Row is a compiler and its flags: one of CS-34's reference rows, a CT-07 standard, or a C++ row.
-// Flags carry the standard, the warning set and, for the reference rows, -fno-stack-protector.
+// Flags carry the standard, the warning set, -fno-stack-protector and -fno-common (every C row, StandardRows included).
 type Row struct {
 	Name     string
 	Compiler string
@@ -69,9 +70,9 @@ func gate(r reporter, msg string) {
 	r.Skip(msg)
 }
 
-// strict is the flags of a C compile: standard, §9's warnings with -Werror, and -fno-stack-protector.
+// strict is the flags of a C compile: standard, -fno-stack-protector, -fno-common (a tentative definition lands in .bss), and §9's warnings with -Werror.
 func strict(std string) []string {
-	return slices.Concat([]string{std, noProtector}, Warnings, cWarnings)
+	return slices.Concat([]string{std, noProtector, noCommon}, Warnings, cWarnings)
 }
 
 // Rows are CS-34's reference rows (and the AArch64 ones) this machine can build: each at C99 with its flags.
@@ -119,7 +120,7 @@ func usableRows(r reporter, dir string, rows []Row) []Row {
 	r.Helper()
 	kept := make([]Row, 0, len(rows))
 	for _, row := range rows {
-		out, err := probe(dir, row)
+		out, err := probeCached(dir, row)
 		switch {
 		case err == nil:
 			kept = append(kept, row)
@@ -144,6 +145,31 @@ func probe(dir string, row Row) (string, error) {
 		return "", fmt.Errorf(writeFmt, err)
 	}
 	return compile(dir, row.Compiler, append(slices.Clone(row.Flags), syntaxOnly, name)...)
+}
+
+// probed is a probe's outcome, kept for the process: a row's compiler and flags do not change.
+type probed struct {
+	out string
+	err error
+}
+
+// probes caches the probe of each row, keyed by its name and compiler path.
+var (
+	probesMu sync.Mutex
+	probes   = map[string]probed{}
+)
+
+// probeCached is probe once per process for each row.
+func probeCached(dir string, row Row) (string, error) {
+	probesMu.Lock()
+	defer probesMu.Unlock()
+	key := row.Name + keySep + row.Compiler
+	if p, ok := probes[key]; ok {
+		return p.out, p.err
+	}
+	out, err := probe(dir, row)
+	probes[key] = probed{out, err}
+	return out, err
 }
 
 // compile runs compiler with args in dir once a slot of cxx.Hold is free, and returns what it printed.

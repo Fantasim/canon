@@ -64,14 +64,14 @@ func named(name string, prefixes []string) bool {
 	return false
 }
 
-// Relocs are the relocation sections of the object that patch data: a .rela or .rel section, with bytes, whose target is read-only or mutable data.
+// Relocs are the relocation sections of the object that patch data: a .rela or .rel section, with bytes, whose target is mutable or relocated data (not .rodata: DECISIONS 740).
 // Build the object -fPIC: a pointer in const data shows (DECISIONS 728); calls in code do not count.
 func Relocs(t *testing.T, obj string) []string {
 	t.Helper()
 	var found []string
 	for _, m := range reSection.FindAllStringSubmatch(run(t, find(t).Readelf, readelfWide, obj), -1) {
 		target, ok := relocTarget(m[1])
-		if n, err := strconv.ParseUint(m[sizeGroup], hexBase, sizeBits); ok && err == nil && n > 0 && named(target, relocatedNames) {
+		if n, err := strconv.ParseUint(m[sizeGroup], hexBase, sizeBits); ok && err == nil && n > 0 && named(target, dataNames) {
 			found = append(found, m[1])
 		}
 	}

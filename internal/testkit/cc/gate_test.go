@@ -2,13 +2,18 @@ package cc
 
 import (
 	"fmt"
+	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/fantasim/canonlang/internal/testkit/cc/config"
 )
 
 // missingCompiler names no file: every probe of it fails.
-const missingCompiler = "/nonexistent/canon-cc-probe"
+const (
+	missingCompiler = "/nonexistent/canon-cc-probe"
+	aarch64Name     = "aarch64"
+)
 
 // recorder stands in for *testing.T: it records what a gate asked for and returns, so the code after it runs.
 type recorder struct {
@@ -16,11 +21,10 @@ type recorder struct {
 	logged          []string
 }
 
-func (r *recorder) Helper()               {}
-func (r *recorder) Log(args ...any)       { r.logged = append(r.logged, fmt.Sprint(args...)) }
-func (r *recorder) Skip(args ...any)      { r.skipped = true }
-func (r *recorder) Fatal(args ...any)     { r.failed = true }
-func (r *recorder) Fatalf(string, ...any) { r.failed = true }
+func (r *recorder) Helper()           {}
+func (r *recorder) Log(args ...any)   { r.logged = append(r.logged, fmt.Sprint(args...)) }
+func (r *recorder) Skip(args ...any)  { r.skipped = true }
+func (r *recorder) Fatal(args ...any) { r.failed = true }
 
 // CODEGEN.md §8a.11 CT-07 (DECISIONS 731): a missing toolchain skips the test, and fails it under CANON_REQUIRE_CC.
 func TestFindGate(t *testing.T) {
@@ -68,5 +72,26 @@ func TestUsableRows(t *testing.T) {
 				t.Errorf("kept %d, failed %v, logged %d", len(kept), r.failed, len(r.logged))
 			}
 		})
+	}
+}
+
+// DECISIONS 740 (CT-09 "when testkit/cc has that row"): the AArch64 rows are optional, every other reference row is required.
+func TestOptionalRows(t *testing.T) {
+	for _, s := range referenceSpecs {
+		if want := strings.Contains(s.name, aarch64Name); s.optional != want {
+			t.Errorf("%s: optional = %v, want %v", s.name, s.optional, want)
+		}
+	}
+}
+
+// CODEGEN.md §8a.11 CT-07: a row's probe runs once per process, so the second call needs no directory.
+func TestProbeCached(t *testing.T) {
+	tc := find(t)
+	row := Row{Name: "cached", Compiler: tc.GCC, Flags: []string{std99}}
+	if out, err := probeCached(t.TempDir(), row); err != nil {
+		t.Fatalf("%v: %s", err, out)
+	}
+	if out, err := probeCached(filepath.Join(t.TempDir(), "absent"), row); err != nil {
+		t.Errorf("second probe ran again: %v: %s", err, out)
 	}
 }

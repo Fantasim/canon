@@ -14,7 +14,7 @@ type rowSpec struct {
 	optional       bool
 }
 
-// referenceSpecs are CODEGEN.md §8a.8 CS-34's rows and the AArch64 rows its popcount rule asks for (CS-32), with and without NEON.
+// referenceSpecs are CODEGEN.md §8a.8 CS-34's rows and the AArch64 rows its popcount rule asks for (CS-32), with and without NEON; the AArch64 rows are optional (DECISIONS 740).
 var referenceSpecs = []rowSpec{
 	{"hosted gcc x86-64", gccName, nil, true, false},
 	{"hosted clang x86-64", clangName, nil, true, false},
@@ -23,13 +23,7 @@ var referenceSpecs = []rowSpec{
 	{"freestanding clang powerpc", clangName, []string{targetPowerpc, freestanding, noStdlibInc, noPIC}, false, false},
 	{"freestanding clang cortex-m4", clangName, []string{targetM4, cortexM4, freestanding, noStdlibInc}, false, false},
 	{"freestanding gcc x86-64", gccName, []string{freestanding}, false, false},
-	{"freestanding clang aarch64", clangName, []string{targetAArch64, freestanding, noStdlibInc}, false, false},
-	{"freestanding clang aarch64 without NEON", clangName, []string{targetAArch64, freestanding, noStdlibInc, generalRegs}, false, false},
+	{"freestanding clang aarch64", clangName, []string{targetAArch64, freestanding, noStdlibInc}, false, true},
+	{"freestanding clang aarch64 without NEON", clangName, []string{targetAArch64, freestanding, noStdlibInc, generalRegs}, false, true},
 	{"hosted clang aarch64", clangName, []string{targetAArch64Hosted}, true, true},
 }
-
-// dataNames are the sections that hold mutable or initialised bytes (DECISIONS 728); relocatedNames add the read-only data a relocation would patch.
-var (
-	dataNames      = []string{".data", ".bss", ".tdata", ".tbss", ".init_array", ".fini_array", ".preinit_array"}
-	relocatedNames = append([]string{".rodata"}, dataNames...)
-)

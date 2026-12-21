@@ -19,6 +19,8 @@ const (
 	std23        = "-std=c23"
 	stdCXX17     = "-std=c++17"
 	stdCXX20     = "-std=c++20"
+	noCommon     = "-fno-common"
+	keySep       = "\x00"
 	noProtector  = "-fno-stack-protector"
 	freestanding = "-ffreestanding"
 	noStdlibInc  = "-nostdlibinc"
@@ -65,6 +67,8 @@ const (
 	optionalFmt = "%s: optional row dropped, no target or headers for it (%v):\n%s"
 	writeFmt    = "probe source: %w"
 	sizeGroup   = 2
+	buildFmt    = "%w: %v\n%s"
+	runFmt      = "%w\n%s"
 	failedFmt   = "%s %s: %v\n%s"
 )
 
@@ -79,3 +83,6 @@ var (
 	}
 	cWarnings = []string{"-Wstrict-prototypes", "-Wmissing-prototypes"}
 )
+
+// dataNames are the sections a mutable, initialised or dynamically relocated value would occupy (DECISIONS 728, 740): .data.rel.ro is a .data form.
+var dataNames = []string{".data", ".bss", ".tdata", ".tbss", ".init_array", ".fini_array", ".preinit_array"}
