@@ -1,6 +1,7 @@
 package clayout_test
 
 import (
+	"errors"
 	"slices"
 	"testing"
 
@@ -90,5 +91,22 @@ func checkCells(t *testing.T, c *clayout.Column, optional bool) {
 	sparse := c.Form == clayout.FormSentinel || c.Form == clayout.FormBitmapDense || c.Form == clayout.FormBitmapRank || c.Form == clayout.FormBitmapConstant
 	if absent != optional || sparse != optional {
 		t.Errorf("%s: form %v, a cell absent %v; want optional %v", c.Arrays[0].Name, c.Form, absent, optional)
+	}
+}
+
+// precomputed is a package of one precomputed fn of result t whose value is v.
+func precomputed(t ir.TypeRef, v value.Value) *ir.Package {
+	return &ir.Package{Name: "demo", Fns: []*ir.ExportFn{{Name: "f", Kind: ir.FnPrecomputed, Result: t, Value: v}}}
+}
+
+// CODEGEN.md §8a.2 CL-15, CS-24: a none String result adds nothing to the pool; a result of another type is refused.
+func TestLayoutResultStrings(t *testing.T) {
+	str := ir.TypeRef{Kind: types.String}
+	lay, err := clayout.Layout(precomputed(ir.TypeRef{Kind: types.Optional, Elem: &str}, &value.None{}))
+	if err != nil || string(lay.Pool.Bytes) != "\x00" {
+		t.Errorf("a none String result: pool %q, %v; want the one 0 byte of an empty pool", lay.Pool.Bytes, err)
+	}
+	if _, err := clayout.Layout(precomputed(str, &value.Int{V: 1})); !errors.Is(err, clayout.ErrValue) {
+		t.Errorf("an Int where a String result stands: %v, want %v", err, clayout.ErrValue)
 	}
 }

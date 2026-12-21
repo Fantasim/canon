@@ -157,7 +157,11 @@ func layout(p *ir.Package, order func([]*occurrence), force *choice) (*Package, 
 		return nil, fmt.Errorf(fmtBoth, ErrValue, err)
 	}
 	out.IDs, out.Enums = idBlocks(p, out.Values), enumTables(p)
-	out.Pool = newPool(append(poolStrings(p, out), resultStrings(p, held)...))
+	results, err := resultStrings(p, held)
+	if err != nil {
+		return nil, err
+	}
+	out.Pool = newPool(append(poolStrings(p, out), results...))
 	e := &encoder{pool: out.Pool, force: force}
 	for _, v := range append(slices.Clip(out.Values), out.Fns...) {
 		e.value(v)

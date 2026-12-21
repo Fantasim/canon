@@ -1,6 +1,7 @@
 package clayout
 
 import (
+	"fmt"
 	"slices"
 
 	"github.com/fantasim/canonlang/internal/ir"
@@ -94,23 +95,28 @@ func scalar(t *ir.TypeRef) bool {
 }
 
 // resultStrings are the strings C returns of p's precomputed scalar results, as pool offsets and lengths
-// (CS-24, CL-15): a String or literal union result, and a ref result held by its string key.
-func resultStrings(p *ir.Package, held *heldTables) []string {
+// (CS-24, CL-15): a String or literal union result, and a ref result held by its string key; a none result
+// holds none, and a value that does not fit its result type is refused.
+func resultStrings(p *ir.Package, held *heldTables) ([]string, error) {
 	w := &walker{p: p, held: held}
 	var out []string
 	for _, fn := range p.Fns {
 		t, ok := storedScalar(fn)
-		if !ok {
+		if _, none := fn.Value.(*value.None); !ok || none {
 			continue
 		}
 		if _, _, byPosition := held.entries(t); byPosition {
 			continue
 		}
-		if c, err := w.code(t, fn.Value); err == nil && c.str != "" {
+		c, err := w.code(t, fn.Value)
+		if err != nil {
+			return nil, fmt.Errorf(fmtWrap, fn.Name, err)
+		}
+		if c.str != "" {
 			out = append(out, c.str)
 		}
 	}
-	return out
+	return out, nil
 }
 
 // storedScalar is the type of a precomputed scalar result C returns as a literal, its optional unwrapped.
