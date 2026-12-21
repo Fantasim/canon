@@ -1,0 +1,19 @@
+/// The importer: refs into each of the owner's tables.
+package uses
+
+import edges { words, badges, nodes }
+
+/// A pick.
+record Pick {
+  /// A word.
+  w: ref words
+  /// A badge.
+  b: ref badges
+  /// A node.
+  n: ref nodes
+}
+
+/// Picks.
+let picks: [Pick] = [Pick { w: word, b: first, n: a }, Pick { w: ord, b: third, n: a }]
+
+emit c { out: "@out/uses" }

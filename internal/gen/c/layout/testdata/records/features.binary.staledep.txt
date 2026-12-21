@@ -1,23 +1,23 @@
 pool 28
 value specs
-specs##6#codes form=constant coding=for width=0 base=0 count=2 dict=0 shares=-
 specs#kind#0#codes form=dense coding=for width=1 base=0 count=2 dict=0 shares=-
-specs##7#codes form=dense coding=lengths width=5 base=0 count=2 dict=0 shares=-
+specs##7#codes form=dense coding=lengths width=4 base=0 count=2 dict=0 shares=-
 specs##7#lengths form=dense coding=lengths width=0 base=1 count=2 dict=0 shares=-
+specs##6#codes form=constant coding=for width=0 base=0 count=2 dict=0 shares=-
 value rows
-rows##6#codes form=constant coding=for width=0 base=0 count=2 dict=0 shares=-
 rows#spec#0#codes form=dense coding=for width=1 base=0 count=2 dict=0 shares=-
 rows#p#3#codes form=dense coding=for width=1 base=0 count=2 dict=0 shares=-
-rows#p.text#0#codes form=sentinel coding=lengths width=1 base=0 count=2 dict=0 shares=-
+rows#p.text#0#codes form=sentinel coding=lengths width=5 base=0 count=2 dict=0 shares=-
 rows#p.text#0#lengths form=sentinel coding=lengths width=0 base=8 count=2 dict=0 shares=-
-rows#p.sound#0#codes form=sentinel coding=lengths width=4 base=0 count=2 dict=0 shares=-
+rows#p.sound#0#codes form=sentinel coding=lengths width=5 base=0 count=2 dict=0 shares=-
 rows#p.sound#0#lengths form=sentinel coding=lengths width=0 base=5 count=2 dict=0 shares=-
-rows##7#codes form=dense coding=lengths width=4 base=0 count=2 dict=0 shares=-
+rows##7#codes form=dense coding=lengths width=2 base=0 count=2 dict=0 shares=-
 rows##7#lengths form=dense coding=lengths width=0 base=2 count=2 dict=0 shares=-
+rows##6#codes form=constant coding=for width=0 base=0 count=2 dict=0 shares=-
 enum features.binary.staledep.Kind
-features.binary.staledep.Kind##10#codes form=dense coding=lengths width=5 base=0 count=2 dict=0 shares=-
+features.binary.staledep.Kind##10#codes form=dense coding=lengths width=4 base=0 count=2 dict=0 shares=-
 features.binary.staledep.Kind##10#lengths form=dense coding=lengths width=1 base=4 count=2 dict=0 shares=-
-features.binary.staledep.Kind##11#codes form=dense coding=lengths width=5 base=0 count=2 dict=0 shares=-
+features.binary.staledep.Kind##11#codes form=dense coding=lengths width=4 base=0 count=2 dict=0 shares=-
 features.binary.staledep.Kind##11#lengths form=dense coding=lengths width=1 base=4 count=2 dict=0 shares=-
 features.binary.staledep.Kind##6#codes form=constant coding=for width=0 base=0 count=2 dict=0 shares=-
 features.binary.staledep.Kind#enum#find form=sorted coding=for width=1 base=0 count=2 dict=0 shares=-

@@ -1,26 +1,26 @@
 pool 56
 value statuses
-statuses##6#codes form=dense coding=for width=64 base=0 count=3 dict=0 shares=-
-statuses#label#0#codes form=dense coding=lengths width=4 base=0 count=3 dict=0 shares=-
+statuses#label#0#codes form=dense coding=lengths width=6 base=0 count=3 dict=0 shares=-
 statuses#label#0#lengths form=dense coding=lengths width=2 base=4 count=3 dict=0 shares=-
 statuses##7#codes form=dense coding=lengths width=6 base=0 count=3 dict=0 shares=-
 statuses##7#lengths form=dense coding=lengths width=2 base=4 count=3 dict=0 shares=-
+statuses##6#codes form=dense coding=for width=64 base=0 count=3 dict=0 shares=-
 statuses##find form=sorted coding=for width=2 base=0 count=3 dict=0 shares=-
 enum features.shared.core.Aim
-features.shared.core.Aim##10#codes form=dense coding=lengths width=6 base=0 count=2 dict=0 shares=-
+features.shared.core.Aim##10#codes form=dense coding=lengths width=5 base=0 count=2 dict=0 shares=-
 features.shared.core.Aim##10#lengths form=dense coding=lengths width=0 base=4 count=2 dict=0 shares=-
-features.shared.core.Aim##11#codes form=dense coding=lengths width=6 base=0 count=2 dict=0 shares=-
+features.shared.core.Aim##11#codes form=dense coding=lengths width=5 base=0 count=2 dict=0 shares=-
 features.shared.core.Aim##11#lengths form=dense coding=lengths width=0 base=4 count=2 dict=0 shares=-
 features.shared.core.Aim##6#codes form=constant coding=for width=0 base=0 count=2 dict=0 shares=-
 enum features.shared.core.Mood
-features.shared.core.Mood##10#codes form=dense coding=lengths width=6 base=0 count=2 dict=0 shares=-
+features.shared.core.Mood##10#codes form=dense coding=lengths width=5 base=0 count=2 dict=0 shares=-
 features.shared.core.Mood##10#lengths form=dense coding=lengths width=0 base=4 count=2 dict=0 shares=-
-features.shared.core.Mood##11#codes form=dense coding=lengths width=6 base=0 count=2 dict=0 shares=-
+features.shared.core.Mood##11#codes form=dense coding=lengths width=5 base=0 count=2 dict=0 shares=-
 features.shared.core.Mood##11#lengths form=dense coding=lengths width=0 base=4 count=2 dict=0 shares=-
 features.shared.core.Mood##6#codes form=constant coding=for width=0 base=0 count=2 dict=0 shares=-
 enum features.shared.core.Reward
-features.shared.core.Reward##10#codes form=dense coding=lengths width=6 base=0 count=2 dict=0 shares=-
+features.shared.core.Reward##10#codes form=dense coding=lengths width=5 base=0 count=2 dict=0 shares=-
 features.shared.core.Reward##10#lengths form=dense coding=lengths width=2 base=5 count=2 dict=0 shares=-
-features.shared.core.Reward##11#codes form=dense coding=lengths width=6 base=0 count=2 dict=0 shares=-
+features.shared.core.Reward##11#codes form=dense coding=lengths width=5 base=0 count=2 dict=0 shares=-
 features.shared.core.Reward##11#lengths form=dense coding=lengths width=2 base=5 count=2 dict=0 shares=-
 features.shared.core.Reward##6#codes form=constant coding=for width=0 base=0 count=2 dict=0 shares=-

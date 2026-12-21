@@ -41,7 +41,6 @@ var wantRows = []struct {
 	{"chain", "id", "1 2 3", clayout.RoleValue},
 	{"shapes_Slot", "n", "1 2", clayout.RoleValue},
 	{"codes", "code", "7 3 9 70 90 900", clayout.RoleValue},
-	{"codes", "", "0 1 0 none none none", clayout.RoleRetired},
 }
 
 // CODEGEN.md §8a.11 CT-12 (CL-01-CL-03): the recursive fixture reads back, with CL-02's cuts, segments and queue order.
@@ -73,6 +72,19 @@ func TestLayoutRecursive(t *testing.T) {
 		}
 	}
 	deepChain(t, lay)
+	// the retired bits are the id block's, over the entries alone (DECISIONS 757), not a column of the class segment
+	codes := lay.Values[slices.IndexFunc(lay.Values, func(v *clayout.Value) bool { return v.Name == "codes" })]
+	var bits []string
+	for i := range codes.Len {
+		present, gone, _ := cellAt(codes.IDs.Retired, i)
+		bits = append(bits, fmt.Sprint(gone))
+		if !present {
+			t.Errorf("codes row %d: no retired bit", i)
+		}
+	}
+	if got := strings.Join(bits, " "); got != "0 1 0" {
+		t.Errorf("codes' retired bits %q, want \"0 1 0\"", got)
+	}
 }
 
 // oneSegmentPerClass checks that no two segments of v hold one class (CL-02).

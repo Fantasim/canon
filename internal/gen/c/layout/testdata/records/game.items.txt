@@ -1,10 +1,9 @@
 pool 899
 value items
-items##6#codes form=constant coding=for width=0 base=0 count=2 dict=0 shares=-
 items#version#0#codes form=dense coding=for width=1 base=6 count=2 dict=0 shares=-
-items#nameKey#0#codes form=dense coding=lengths width=8 base=0 count=2 dict=0 shares=-
+items#nameKey#0#codes form=dense coding=lengths width=10 base=0 count=2 dict=0 shares=-
 items#nameKey#0#lengths form=dense coding=lengths width=0 base=23 count=2 dict=0 shares=-
-items#descriptionKey#0#codes form=dense coding=lengths width=8 base=0 count=2 dict=0 shares=-
+items#descriptionKey#0#codes form=dense coding=lengths width=10 base=0 count=2 dict=0 shares=-
 items#descriptionKey#0#lengths form=dense coding=lengths width=0 base=23 count=2 dict=0 shares=-
 items#icon#0#codes form=dense coding=lengths width=10 base=0 count=2 dict=0 shares=-
 items#icon#0#lengths form=dense coding=lengths width=3 base=19 count=2 dict=0 shares=-
@@ -13,7 +12,7 @@ items#level#0#codes form=dense coding=for width=7 base=4 count=2 dict=0 shares=-
 items#rarity#0#codes form=dense coding=for width=8 base=50 count=2 dict=0 shares=-
 items#stackMax#0#codes form=dense coding=for width=14 base=1 count=2 dict=0 shares=-
 items#partsFile#0#codes form=constant coding=for width=0 base=0 count=2 dict=0 shares=-
-items#dropSound#0#codes form=constant coding=lengths width=0 base=706 count=2 dict=0 shares=-
+items#dropSound#0#codes form=constant coding=lengths width=0 base=867 count=2 dict=0 shares=-
 items#dropSound#0#lengths form=constant coding=lengths width=0 base=18 count=2 dict=0 shares=-
 items#dropSound#12#codes form=constant coding=for width=0 base=39 count=2 dict=0 shares=-
 items#kind#2#codes form=dense coding=for width=1 base=0 count=2 dict=0 shares=-
@@ -36,23 +35,24 @@ items#kind.IK1_WEAPON.endurance#0#bitmap form=bitmap+dense coding=for width=64 b
 items#kind.IK1_WEAPON.endurance#0#codes form=bitmap+dense coding=for width=0 base=8000000 count=2 dict=0 shares=-
 items#kind.IK1_WEAPON.stats#4#codes form=ends coding=for width=3 base=0 count=2 dict=0 shares=-
 items#kind.IK1_WEAPON.attackSound#0#bitmap form=bitmap+constant coding=lengths width=64 base=0 count=2 dict=0 shares=items#kind.IK1_WEAPON.attackSpeed#0#bitmap
-items#kind.IK1_WEAPON.attackSound#0#codes form=bitmap+constant coding=lengths width=0 base=724 count=2 dict=0 shares=-
+items#kind.IK1_WEAPON.attackSound#0#codes form=bitmap+constant coding=lengths width=0 base=885 count=2 dict=0 shares=-
 items#kind.IK1_WEAPON.attackSound#0#lengths form=bitmap+constant coding=lengths width=0 base=14 count=2 dict=0 shares=-
 items#kind.IK1_WEAPON.attackSound#12#bitmap form=bitmap+dense coding=for width=64 base=0 count=2 dict=0 shares=items#kind.IK1_WEAPON.attackSpeed#0#bitmap
 items#kind.IK1_WEAPON.attackSound#12#codes form=bitmap+dense coding=for width=0 base=117 count=2 dict=0 shares=-
 items#kind.IK1_GENERAL.kind2#2#codes form=sentinel coding=for width=1 base=0 count=2 dict=0 shares=-
 items#kind.IK1_GENERAL.kind2.IK2_MATERIAL.kind3#0#codes form=sentinel coding=for width=1 base=5 count=2 dict=0 shares=-
 items#kind.IK1_GENERAL.kind2.IK2_MATERIAL.element#0#codes form=sentinel coding=for width=1 base=0 count=2 dict=0 shares=-
-items.kind.IK1_WEAPON.stats#attribute#0#codes form=dense coding=lengths width=7 base=0 count=5 dict=0 shares=-
+items.kind.IK1_WEAPON.stats#attribute#0#codes form=dense coding=lengths width=10 base=0 count=5 dict=0 shares=-
 items.kind.IK1_WEAPON.stats#attribute#0#lengths form=dense coding=lengths width=4 base=7 count=5 dict=0 shares=-
 items.kind.IK1_WEAPON.stats#attribute#12#codes form=dense coding=for width=7 base=1 count=5 dict=0 shares=-
 items.kind.IK1_WEAPON.stats#value#0#codes form=dense coding=for width=8 base=4 count=5 dict=0 shares=-
-items##7#codes form=dense coding=lengths width=8 base=0 count=2 dict=0 shares=-
+items##7#codes form=dense coding=lengths width=7 base=0 count=2 dict=0 shares=-
 items##7#lengths form=dense coding=lengths width=3 base=16 count=2 dict=0 shares=-
+items##6#codes form=constant coding=for width=0 base=0 count=2 dict=0 shares=-
 enum game.items.Handed
-game.items.Handed##10#codes form=dense coding=lengths width=7 base=0 count=2 dict=0 shares=-
+game.items.Handed##10#codes form=dense coding=lengths width=6 base=0 count=2 dict=0 shares=-
 game.items.Handed##10#lengths form=dense coding=lengths width=0 base=6 count=2 dict=0 shares=-
-game.items.Handed##11#codes form=dense coding=lengths width=7 base=0 count=2 dict=0 shares=-
+game.items.Handed##11#codes form=dense coding=lengths width=6 base=0 count=2 dict=0 shares=-
 game.items.Handed##11#lengths form=dense coding=lengths width=0 base=6 count=2 dict=0 shares=-
 game.items.Handed##6#codes form=constant coding=for width=0 base=0 count=2 dict=0 shares=-
 enum game.items.AttackRange
@@ -70,23 +70,23 @@ game.items.WeaponType##11#lengths form=dense coding=lengths width=4 base=8 count
 game.items.WeaponType##6#codes form=constant coding=for width=0 base=0 count=10 dict=0 shares=-
 game.items.WeaponType#enum#find form=sorted coding=for width=4 base=0 count=10 dict=0 shares=-
 enum game.items.WeaponKind2
-game.items.WeaponKind2##10#codes form=dense coding=lengths width=9 base=0 count=4 dict=0 shares=-
+game.items.WeaponKind2##10#codes form=dense coding=lengths width=8 base=0 count=4 dict=0 shares=-
 game.items.WeaponKind2##10#lengths form=dense coding=lengths width=4 base=7 count=4 dict=0 shares=-
-game.items.WeaponKind2##11#codes form=dense coding=lengths width=9 base=0 count=4 dict=0 shares=-
+game.items.WeaponKind2##11#codes form=dense coding=lengths width=8 base=0 count=4 dict=0 shares=-
 game.items.WeaponKind2##11#lengths form=dense coding=lengths width=4 base=7 count=4 dict=0 shares=-
 game.items.WeaponKind2##6#codes form=constant coding=for width=0 base=0 count=4 dict=0 shares=-
 game.items.WeaponKind2#enum#find form=sorted coding=for width=2 base=0 count=4 dict=0 shares=-
 enum game.items.WeaponKind3
-game.items.WeaponKind3##10#codes form=dense coding=lengths width=10 base=0 count=10 dict=0 shares=-
+game.items.WeaponKind3##10#codes form=dense coding=lengths width=9 base=0 count=10 dict=0 shares=-
 game.items.WeaponKind3##10#lengths form=dense coding=lengths width=4 base=7 count=10 dict=0 shares=-
-game.items.WeaponKind3##11#codes form=dense coding=lengths width=10 base=0 count=10 dict=0 shares=-
+game.items.WeaponKind3##11#codes form=dense coding=lengths width=9 base=0 count=10 dict=0 shares=-
 game.items.WeaponKind3##11#lengths form=dense coding=lengths width=4 base=7 count=10 dict=0 shares=-
 game.items.WeaponKind3##6#codes form=constant coding=for width=0 base=0 count=10 dict=0 shares=-
 game.items.WeaponKind3#enum#find form=sorted coding=for width=4 base=0 count=10 dict=0 shares=-
 enum game.items.MaterialKind
-game.items.MaterialKind##10#codes form=dense coding=lengths width=10 base=0 count=8 dict=0 shares=-
+game.items.MaterialKind##10#codes form=dense coding=lengths width=9 base=0 count=8 dict=0 shares=-
 game.items.MaterialKind##10#lengths form=dense coding=lengths width=3 base=8 count=8 dict=0 shares=-
-game.items.MaterialKind##11#codes form=dense coding=lengths width=10 base=0 count=8 dict=0 shares=-
+game.items.MaterialKind##11#codes form=dense coding=lengths width=9 base=0 count=8 dict=0 shares=-
 game.items.MaterialKind##11#lengths form=dense coding=lengths width=3 base=8 count=8 dict=0 shares=-
 game.items.MaterialKind##6#codes form=constant coding=for width=0 base=0 count=8 dict=0 shares=-
 game.items.MaterialKind#enum#find form=sorted coding=for width=3 base=0 count=8 dict=0 shares=-
@@ -105,25 +105,25 @@ game.items.ItemElement##11#lengths form=dense coding=lengths width=3 base=5 coun
 game.items.ItemElement##6#codes form=constant coding=for width=0 base=0 count=6 dict=0 shares=-
 game.items.ItemElement#enum#find form=sorted coding=for width=3 base=0 count=6 dict=0 shares=-
 enum game.items.ItemFlag
-game.items.ItemFlag##10#codes form=dense coding=lengths width=10 base=0 count=3 dict=0 shares=-
+game.items.ItemFlag##10#codes form=dense coding=lengths width=9 base=0 count=3 dict=0 shares=-
 game.items.ItemFlag##10#lengths form=dense coding=lengths width=4 base=13 count=3 dict=0 shares=-
-game.items.ItemFlag##11#codes form=dense coding=lengths width=10 base=0 count=3 dict=0 shares=-
+game.items.ItemFlag##11#codes form=dense coding=lengths width=9 base=0 count=3 dict=0 shares=-
 game.items.ItemFlag##11#lengths form=dense coding=lengths width=4 base=13 count=3 dict=0 shares=-
 game.items.ItemFlag##6#codes form=constant coding=for width=0 base=0 count=3 dict=0 shares=-
 game.items.ItemFlag##9#codes form=dense coding=for width=2 base=1 count=3 dict=0 shares=-
 game.items.ItemFlag#enum#find form=sorted coding=for width=2 base=0 count=3 dict=0 shares=-
 game.items.ItemFlag#enum#ofcode form=search coding=for width=0 base=1 count=0 dict=0 shares=-
 enum game.items.ItemKind
-game.items.ItemKind##10#codes form=dense coding=lengths width=9 base=0 count=2 dict=0 shares=-
+game.items.ItemKind##10#codes form=dense coding=lengths width=7 base=0 count=2 dict=0 shares=-
 game.items.ItemKind##10#lengths form=dense coding=lengths width=1 base=10 count=2 dict=0 shares=-
-game.items.ItemKind##11#codes form=dense coding=lengths width=9 base=0 count=2 dict=0 shares=-
+game.items.ItemKind##11#codes form=dense coding=lengths width=7 base=0 count=2 dict=0 shares=-
 game.items.ItemKind##11#lengths form=dense coding=lengths width=1 base=10 count=2 dict=0 shares=-
 game.items.ItemKind##6#codes form=constant coding=for width=0 base=0 count=2 dict=0 shares=-
 game.items.ItemKind#enum#find form=sorted coding=for width=1 base=0 count=2 dict=0 shares=-
 enum game.items.GeneralKind
-game.items.GeneralKind##10#codes form=dense coding=lengths width=9 base=0 count=2 dict=0 shares=-
+game.items.GeneralKind##10#codes form=dense coding=lengths width=7 base=0 count=2 dict=0 shares=-
 game.items.GeneralKind##10#lengths form=dense coding=lengths width=3 base=8 count=2 dict=0 shares=-
-game.items.GeneralKind##11#codes form=dense coding=lengths width=9 base=0 count=2 dict=0 shares=-
+game.items.GeneralKind##11#codes form=dense coding=lengths width=7 base=0 count=2 dict=0 shares=-
 game.items.GeneralKind##11#lengths form=dense coding=lengths width=3 base=8 count=2 dict=0 shares=-
 game.items.GeneralKind##6#codes form=constant coding=for width=0 base=0 count=2 dict=0 shares=-
 game.items.GeneralKind#enum#find form=sorted coding=for width=1 base=0 count=2 dict=0 shares=-

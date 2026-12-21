@@ -1,12 +1,12 @@
 pool 66
 value tiers
-tiers##6#codes form=dense coding=for width=64 base=0 count=4 dict=0 shares=-
-tiers#label#0#codes form=dense coding=lengths width=5 base=0 count=4 dict=0 shares=-
+tiers#label#0#codes form=dense coding=lengths width=6 base=0 count=4 dict=0 shares=-
 tiers#label#0#lengths form=dense coding=lengths width=3 base=4 count=4 dict=0 shares=-
 tiers#chance#0#codes form=dense coding=for width=20 base=5000 count=4 dict=0 shares=-
 tiers#upgradesTo#0#codes form=sentinel coding=for width=2 base=1 count=4 dict=0 shares=-
-tiers##7#codes form=dense coding=lengths width=6 base=0 count=4 dict=0 shares=-
+tiers##7#codes form=dense coding=lengths width=5 base=0 count=4 dict=0 shares=-
 tiers##7#lengths form=dense coding=lengths width=3 base=4 count=4 dict=0 shares=-
+tiers##6#codes form=dense coding=for width=64 base=0 count=4 dict=0 shares=-
 tiers##find form=sorted coding=for width=2 base=0 count=4 dict=0 shares=-
 enum features.retirement.TicketKind
 features.retirement.TicketKind##10#codes form=dense coding=lengths width=6 base=0 count=3 dict=0 shares=-

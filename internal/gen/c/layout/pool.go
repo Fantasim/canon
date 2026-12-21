@@ -78,6 +78,29 @@ func reverse(s string) string {
 	return string(b)
 }
 
+// extend lays out strs that the pool does not hold yet after its bytes (DECISIONS 757): the declared prefix keeps every
+// offset, the values' strings follow, sorted and suffix-shared among themselves; an empty prefix's placeholder byte goes.
+func (p *Pool) extend(strs []string) {
+	if len(p.at) == 0 {
+		p.Bytes = nil
+	}
+	fresh := slices.DeleteFunc(slices.Clone(strs), func(s string) bool {
+		_, held := p.at[s]
+		return s == "" || held
+	})
+	slices.Sort(fresh)
+	q := &Pool{at: map[string]uint64{}}
+	q.shared(slices.Compact(fresh))
+	base := count(len(p.Bytes))
+	for s, at := range q.at { //canon:unordered each string's own offset, written once
+		p.at[s] = base + at
+	}
+	p.Bytes = append(p.Bytes, q.Bytes...)
+	if len(p.Bytes) == 0 {
+		p.Bytes = []byte{0}
+	}
+}
+
 // offset is where s lies; the empty string, never stored, at 0 (CL-16).
 func (p *Pool) offset(s string) uint64 {
 	return p.at[s]

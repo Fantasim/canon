@@ -72,12 +72,12 @@ extern const unsigned char fcore_d_ShapeKind_L1834c65520df3511;
 extern const unsigned char fcore_d_ShapeView_L92928ac433372a3f;
 extern const unsigned char fcore_d_NodeView_L14fed8a301a8d6f1;
 extern const unsigned char fcore_d_ItemId_L8b4668539e5a1c86;
-extern const fbaked_Home fbaked_d_Home_L98cbed6c7c539ad5;
-extern const unsigned char fbaked_d_Home_0_L98cbed6c7c539ad5[];
-extern const unsigned char fbaked_d_Home_1_L98cbed6c7c539ad5[];
-extern const unsigned char fbaked_d_Home_2_L98cbed6c7c539ad5[];
+extern const fbaked_Home fbaked_d_Home_L99dcce433ebde1ca;
+extern const unsigned char fbaked_d_Home_0_L99dcce433ebde1ca[];
+extern const unsigned char fbaked_d_Home_1_L99dcce433ebde1ca[];
+extern const unsigned char fbaked_d_Home_2_L99dcce433ebde1ca[];
 static inline const fbaked_Home *fbaked_GetHome(void) {
-    (void)*(const volatile unsigned char *)&fbaked_d_Home_L98cbed6c7c539ad5;
+    (void)*(const volatile unsigned char *)&fbaked_d_Home_L99dcce433ebde1ca;
     (void)*(const volatile unsigned char *)&fcore_d_Tone_L63d258a95b2c79d5;
     (void)*(const volatile unsigned char *)&fcore_d_Element_L05341354fdb70f95;
     (void)*(const volatile unsigned char *)&fcore_d_PointView_L13a95680cc1c4a60;
@@ -85,7 +85,7 @@ static inline const fbaked_Home *fbaked_GetHome(void) {
     (void)*(const volatile unsigned char *)&fcore_d_ShapeView_L92928ac433372a3f;
     (void)*(const volatile unsigned char *)&fcore_d_NodeView_L14fed8a301a8d6f1;
     (void)*(const volatile unsigned char *)&fcore_d_ItemId_L8b4668539e5a1c86;
-    return &fbaked_d_Home_L98cbed6c7c539ad5;
+    return &fbaked_d_Home_L99dcce433ebde1ca;
 }
 void fbaked_Home_Read(const fbaked_Home *v, fbaked_PlaceView *out);
 void fbaked_Home_At_Read(const fbaked_Home *v, fbaked_Home_AtRow row, fcore_PointView *out);
@@ -94,7 +94,7 @@ void fbaked_Home_Trail_Read(const fbaked_Home *v, fbaked_Home_TrailRow row, fcor
 void fbaked_Home_Node_Read(const fbaked_Home *v, fbaked_Home_NodeRow row, fcore_NodeView *out);
 static inline canon_str fbaked_Home_GetName(const fbaked_Home *v) {
     (void)v;
-    return canon_c_str(fbaked_d_fbaked_pool, (uint32_t)(UINT64_C(2)), (uint32_t)(UINT64_C(4)));
+    return canon_c_str(fbaked_d_fbaked_pool, (uint32_t)(UINT64_C(9)), (uint32_t)(UINT64_C(4)));
 }
 static inline fbaked_Home_AtRow fbaked_Home_GetAt(const fbaked_Home *v) {
     (void)v;
@@ -159,8 +159,8 @@ static inline canon_list fbaked_Home_GetTrail(const fbaked_Home *v) {
     (void)v;
     canon_list e;
     e.p_ = NULL;
-    e.at_ = (uint32_t)(((0u) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(fbaked_d_Home_0_L98cbed6c7c539ad5, (uint32_t)((0u) - 1u) * 1u, 1u)));
-    e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(fbaked_d_Home_0_L98cbed6c7c539ad5, (uint32_t)(0u) * 1u, 1u)) - (((0u) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(fbaked_d_Home_0_L98cbed6c7c539ad5, (uint32_t)((0u) - 1u) * 1u, 1u))));
+    e.at_ = (uint32_t)(((0u) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(fbaked_d_Home_0_L99dcce433ebde1ca, (uint32_t)((0u) - 1u) * 1u, 1u)));
+    e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(fbaked_d_Home_0_L99dcce433ebde1ca, (uint32_t)(0u) * 1u, 1u)) - (((0u) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(fbaked_d_Home_0_L99dcce433ebde1ca, (uint32_t)((0u) - 1u) * 1u, 1u))));
     return e;
 }
 static inline uint32_t fbaked_Home_Trail_Len(const fbaked_Home *v, canon_list l) {
@@ -230,14 +230,14 @@ static inline void fbaked_Home_Node_ReadRec(const fbaked_Home *v, canon_rec h, f
 static inline canon_str fbaked_Home_Node_GetLabel(const fbaked_Home *v, fbaked_Home_NodeRow row) {
     (void)v;
     (void)row;
-    return canon_c_str(fbaked_d_fbaked_pool, (uint32_t)((uint64_t)canon_c_bits32(fbaked_d_Home_1_L98cbed6c7c539ad5, (uint32_t)(row.i_) * 3u, 3u)), (uint32_t)(UINT64_C(1)));
+    return canon_c_str(fbaked_d_fbaked_pool, (uint32_t)((uint64_t)canon_c_bits32(fbaked_d_Home_1_L99dcce433ebde1ca, (uint32_t)(row.i_) * 4u, 4u)), (uint32_t)(UINT64_C(1)));
 }
 static inline bool fbaked_Home_Node_GetNext(const fbaked_Home *v, fbaked_Home_NodeRow row, fbaked_Home_NodeRow *out) {
     (void)v;
     (void)row;
-    if (((uint64_t)canon_c_bits32(fbaked_d_Home_2_L98cbed6c7c539ad5, (uint32_t)(row.i_) * 1u, 1u)) != UINT64_C(1)) {
+    if (((uint64_t)canon_c_bits32(fbaked_d_Home_2_L99dcce433ebde1ca, (uint32_t)(row.i_) * 1u, 1u)) != UINT64_C(1)) {
         fbaked_Home_NodeRow r;
-        r.i_ = (uint32_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(fbaked_d_Home_2_L98cbed6c7c539ad5, (uint32_t)(row.i_) * 1u, 1u)));
+        r.i_ = (uint32_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(fbaked_d_Home_2_L99dcce433ebde1ca, (uint32_t)(row.i_) * 1u, 1u)));
         *out = r;
         return true;
     }
@@ -260,20 +260,20 @@ extern const unsigned char fcore_d_ShapeKind_L1834c65520df3511;
 extern const unsigned char fcore_d_ShapeView_L92928ac433372a3f;
 extern const unsigned char fcore_d_NodeView_L14fed8a301a8d6f1;
 extern const unsigned char fcore_d_ItemId_L8b4668539e5a1c86;
-extern const fbaked_Places fbaked_d_Places_L2fdd3605a6f14a03;
-extern const unsigned char fbaked_d_Places_0_L2fdd3605a6f14a03[];
-extern const unsigned char fbaked_d_Places_1_L2fdd3605a6f14a03[];
-extern const unsigned char fbaked_d_Places_2_L2fdd3605a6f14a03[];
-extern const unsigned char fbaked_d_Places_3_L2fdd3605a6f14a03[];
-extern const unsigned char fbaked_d_Places_4_L2fdd3605a6f14a03[];
-extern const unsigned char fbaked_d_Places_5_L2fdd3605a6f14a03[];
-extern const unsigned char fbaked_d_Places_6_L2fdd3605a6f14a03[];
-extern const unsigned char fbaked_d_Places_7_L2fdd3605a6f14a03[];
-extern const unsigned char fbaked_d_Places_8_L2fdd3605a6f14a03[];
-extern const unsigned char fbaked_d_Places_9_L2fdd3605a6f14a03[];
-extern const unsigned char fbaked_d_Places_10_L2fdd3605a6f14a03[];
+extern const fbaked_Places fbaked_d_Places_L87218058d3abe6bd;
+extern const unsigned char fbaked_d_Places_0_L87218058d3abe6bd[];
+extern const unsigned char fbaked_d_Places_1_L87218058d3abe6bd[];
+extern const unsigned char fbaked_d_Places_2_L87218058d3abe6bd[];
+extern const unsigned char fbaked_d_Places_3_L87218058d3abe6bd[];
+extern const unsigned char fbaked_d_Places_4_L87218058d3abe6bd[];
+extern const unsigned char fbaked_d_Places_5_L87218058d3abe6bd[];
+extern const unsigned char fbaked_d_Places_6_L87218058d3abe6bd[];
+extern const unsigned char fbaked_d_Places_7_L87218058d3abe6bd[];
+extern const unsigned char fbaked_d_Places_8_L87218058d3abe6bd[];
+extern const unsigned char fbaked_d_Places_9_L87218058d3abe6bd[];
+extern const unsigned char fbaked_d_Places_10_L87218058d3abe6bd[];
 static inline const fbaked_Places *fbaked_GetPlaces(void) {
-    (void)*(const volatile unsigned char *)&fbaked_d_Places_L2fdd3605a6f14a03;
+    (void)*(const volatile unsigned char *)&fbaked_d_Places_L87218058d3abe6bd;
     (void)*(const volatile unsigned char *)&fcore_d_Tone_L63d258a95b2c79d5;
     (void)*(const volatile unsigned char *)&fcore_d_Element_L05341354fdb70f95;
     (void)*(const volatile unsigned char *)&fcore_d_PointView_L13a95680cc1c4a60;
@@ -281,7 +281,7 @@ static inline const fbaked_Places *fbaked_GetPlaces(void) {
     (void)*(const volatile unsigned char *)&fcore_d_ShapeView_L92928ac433372a3f;
     (void)*(const volatile unsigned char *)&fcore_d_NodeView_L14fed8a301a8d6f1;
     (void)*(const volatile unsigned char *)&fcore_d_ItemId_L8b4668539e5a1c86;
-    return &fbaked_d_Places_L2fdd3605a6f14a03;
+    return &fbaked_d_Places_L87218058d3abe6bd;
 }
 void fbaked_Places_Read(const fbaked_Places *v, fbaked_PlacesRow row, fbaked_PlaceView *out);
 void fbaked_Places_At_Read(const fbaked_Places *v, fbaked_Places_AtRow row, fcore_PointView *out);
@@ -302,7 +302,7 @@ static inline fbaked_PlacesRow fbaked_Places_At(const fbaked_Places *v, uint32_t
 static inline canon_str fbaked_Places_GetName(const fbaked_Places *v, fbaked_PlacesRow row) {
     (void)v;
     (void)row;
-    return canon_c_str(fbaked_d_fbaked_pool, (uint32_t)((uint64_t)canon_c_bits32(fbaked_d_Places_0_L2fdd3605a6f14a03, (uint32_t)(row.i_) * 1u, 1u)), (uint32_t)(UINT64_C(1)));
+    return canon_c_str(fbaked_d_fbaked_pool, (uint32_t)((uint64_t)canon_c_bits32(fbaked_d_Places_0_L87218058d3abe6bd, (uint32_t)(row.i_) * 4u, 4u)), (uint32_t)(UINT64_C(1)));
 }
 static inline fbaked_Places_AtRow fbaked_Places_GetAt(const fbaked_Places *v, fbaked_PlacesRow row) {
     (void)v;
@@ -314,23 +314,23 @@ static inline fbaked_Places_AtRow fbaked_Places_GetAt(const fbaked_Places *v, fb
 static inline int64_t fbaked_Places_At_GetX(const fbaked_Places *v, fbaked_Places_AtRow row) {
     (void)v;
     (void)row;
-    return (int64_t)((UINT64_C(18446744073709551615) + (uint64_t)canon_c_bits32(fbaked_d_Places_1_L2fdd3605a6f14a03, (uint32_t)(row.i_) * 4u, 4u)));
+    return (int64_t)((UINT64_C(18446744073709551615) + (uint64_t)canon_c_bits32(fbaked_d_Places_1_L87218058d3abe6bd, (uint32_t)(row.i_) * 4u, 4u)));
 }
 static inline int32_t fbaked_Places_At_GetY(const fbaked_Places *v, fbaked_Places_AtRow row) {
     (void)v;
     (void)row;
-    return (int32_t)((UINT64_C(18446744073709551608) + (uint64_t)canon_c_bits32(fbaked_d_Places_2_L2fdd3605a6f14a03, (uint32_t)(row.i_) * 4u, 4u)));
+    return (int32_t)((UINT64_C(18446744073709551608) + (uint64_t)canon_c_bits32(fbaked_d_Places_2_L87218058d3abe6bd, (uint32_t)(row.i_) * 4u, 4u)));
 }
 static inline fcore_Tone fbaked_Places_GetTone(const fbaked_Places *v, fbaked_PlacesRow row) {
     (void)v;
     (void)row;
-    return (fcore_Tone)((uint64_t)canon_c_bits32(fbaked_d_Places_3_L2fdd3605a6f14a03, (uint32_t)(row.i_) * 1u, 1u));
+    return (fcore_Tone)((uint64_t)canon_c_bits32(fbaked_d_Places_3_L87218058d3abe6bd, (uint32_t)(row.i_) * 1u, 1u));
 }
 static inline bool fbaked_Places_GetElement(const fbaked_Places *v, fbaked_PlacesRow row, fcore_Element *out) {
     (void)v;
     (void)row;
-    if (((uint64_t)canon_c_bits32(fbaked_d_Places_4_L2fdd3605a6f14a03, (uint32_t)(row.i_) * 1u, 1u)) != UINT64_C(1)) {
-        *out = (fcore_Element)(uint8_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(fbaked_d_Places_4_L2fdd3605a6f14a03, (uint32_t)(row.i_) * 1u, 1u)));
+    if (((uint64_t)canon_c_bits32(fbaked_d_Places_4_L87218058d3abe6bd, (uint32_t)(row.i_) * 1u, 1u)) != UINT64_C(1)) {
+        *out = (fcore_Element)(uint8_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(fbaked_d_Places_4_L87218058d3abe6bd, (uint32_t)(row.i_) * 1u, 1u)));
         return true;
     }
     *out = (fcore_Element)0;
@@ -346,12 +346,12 @@ static inline fbaked_Places_ShapeRow fbaked_Places_GetShape(const fbaked_Places 
 static inline fcore_ShapeKind fbaked_Places_Shape_GetKind(const fbaked_Places *v, fbaked_Places_ShapeRow row) {
     (void)v;
     (void)row;
-    return (fcore_ShapeKind)((uint64_t)canon_c_bits32(fbaked_d_Places_5_L2fdd3605a6f14a03, (uint32_t)(row.i_) * 1u, 1u));
+    return (fcore_ShapeKind)((uint64_t)canon_c_bits32(fbaked_d_Places_5_L87218058d3abe6bd, (uint32_t)(row.i_) * 1u, 1u));
 }
 static inline bool fbaked_Places_Shape_AsCircle(const fbaked_Places *v, fbaked_Places_ShapeRow row, fbaked_Places_Shape_CircleRow *out) {
     (void)v;
     (void)row;
-    if (((uint64_t)canon_c_bits32(fbaked_d_Places_5_L2fdd3605a6f14a03, (uint32_t)(row.i_) * 1u, 1u)) == 0u) {
+    if (((uint64_t)canon_c_bits32(fbaked_d_Places_5_L87218058d3abe6bd, (uint32_t)(row.i_) * 1u, 1u)) == 0u) {
         out->i_ = (uint32_t)(row.i_);
         return true;
     }
@@ -361,20 +361,20 @@ static inline bool fbaked_Places_Shape_AsCircle(const fbaked_Places *v, fbaked_P
 static inline int64_t fbaked_Places_Shape_Circle_GetR(const fbaked_Places *v, fbaked_Places_Shape_CircleRow row) {
     (void)v;
     (void)row;
-    return (int64_t)((UINT64_C(9) + (uint64_t)canon_c_bits32(fbaked_d_Places_6_L2fdd3605a6f14a03, (uint32_t)(row.i_) * 1u, 1u)));
+    return (int64_t)((UINT64_C(9) + (uint64_t)canon_c_bits32(fbaked_d_Places_6_L87218058d3abe6bd, (uint32_t)(row.i_) * 1u, 1u)));
 }
 static inline fcore_ItemId fbaked_Places_GetItem(const fbaked_Places *v, fbaked_PlacesRow row) {
     (void)v;
     (void)row;
-    return (fcore_ItemId)((uint64_t)canon_c_bits32(fbaked_d_Places_7_L2fdd3605a6f14a03, (uint32_t)(row.i_) * 1u, 1u));
+    return (fcore_ItemId)((uint64_t)canon_c_bits32(fbaked_d_Places_7_L87218058d3abe6bd, (uint32_t)(row.i_) * 1u, 1u));
 }
 static inline canon_list fbaked_Places_GetTrail(const fbaked_Places *v, fbaked_PlacesRow row) {
     (void)v;
     (void)row;
     canon_list e;
     e.p_ = NULL;
-    e.at_ = (uint32_t)(((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(fbaked_d_Places_8_L2fdd3605a6f14a03, (uint32_t)((row.i_) - 1u) * 2u, 2u)));
-    e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(fbaked_d_Places_8_L2fdd3605a6f14a03, (uint32_t)(row.i_) * 2u, 2u)) - (((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(fbaked_d_Places_8_L2fdd3605a6f14a03, (uint32_t)((row.i_) - 1u) * 2u, 2u))));
+    e.at_ = (uint32_t)(((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(fbaked_d_Places_8_L87218058d3abe6bd, (uint32_t)((row.i_) - 1u) * 2u, 2u)));
+    e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(fbaked_d_Places_8_L87218058d3abe6bd, (uint32_t)(row.i_) * 2u, 2u)) - (((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(fbaked_d_Places_8_L87218058d3abe6bd, (uint32_t)((row.i_) - 1u) * 2u, 2u))));
     return e;
 }
 static inline uint32_t fbaked_Places_Trail_Len(const fbaked_Places *v, canon_list l) {
@@ -416,12 +416,12 @@ static inline bool fbaked_Places_Trail_Next(const fbaked_Places *v, canon_cursor
 static inline int64_t fbaked_Places_Trail_GetX(const fbaked_Places *v, fbaked_Places_TrailRow row) {
     (void)v;
     (void)row;
-    return (int64_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(fbaked_d_Places_9_L2fdd3605a6f14a03, (uint32_t)(row.i_) * 1u, 1u)));
+    return (int64_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(fbaked_d_Places_9_L87218058d3abe6bd, (uint32_t)(row.i_) * 1u, 1u)));
 }
 static inline int32_t fbaked_Places_Trail_GetY(const fbaked_Places *v, fbaked_Places_TrailRow row) {
     (void)v;
     (void)row;
-    return (int32_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(fbaked_d_Places_10_L2fdd3605a6f14a03, (uint32_t)(row.i_) * 1u, 1u)));
+    return (int32_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(fbaked_d_Places_10_L87218058d3abe6bd, (uint32_t)(row.i_) * 1u, 1u)));
 }
 static inline bool fbaked_Places_GetHead(const fbaked_Places *v, fbaked_PlacesRow row, fbaked_Places_NodeRow *out) {
     (void)v;
@@ -464,13 +464,13 @@ static inline bool fbaked_Places_Node_GetNext(const fbaked_Places *v, fbaked_Pla
 typedef struct fbaked_Spots { unsigned char reserved_; } fbaked_Spots;
 typedef struct fbaked_SpotsRow { uint32_t i_; } fbaked_SpotsRow;
 extern const unsigned char fcore_d_PointView_L13a95680cc1c4a60;
-extern const fbaked_Spots fbaked_d_Spots_L5c3e6199cfd00ff0;
-extern const unsigned char fbaked_d_Spots_0_L5c3e6199cfd00ff0[];
-extern const unsigned char fbaked_d_Spots_1_L5c3e6199cfd00ff0[];
+extern const fbaked_Spots fbaked_d_Spots_L26536ccca587a6b3;
+extern const unsigned char fbaked_d_Spots_0_L26536ccca587a6b3[];
+extern const unsigned char fbaked_d_Spots_1_L26536ccca587a6b3[];
 static inline const fbaked_Spots *fbaked_GetSpots(void) {
-    (void)*(const volatile unsigned char *)&fbaked_d_Spots_L5c3e6199cfd00ff0;
+    (void)*(const volatile unsigned char *)&fbaked_d_Spots_L26536ccca587a6b3;
     (void)*(const volatile unsigned char *)&fcore_d_PointView_L13a95680cc1c4a60;
-    return &fbaked_d_Spots_L5c3e6199cfd00ff0;
+    return &fbaked_d_Spots_L26536ccca587a6b3;
 }
 void fbaked_Spots_Read(const fbaked_Spots *v, fbaked_SpotsRow row, fcore_PointView *out);
 static inline uint32_t fbaked_Spots_Len(const fbaked_Spots *v) {
@@ -483,7 +483,7 @@ static inline bool fbaked_Spots_Find(const fbaked_Spots *v, canon_str key, fbake
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
         const size_t at = (size_t)((uint64_t)canon_c_bits32(fbaked_d_PointId_2_L307b3b391215cb66, (uint32_t)(probe) * 1u, 1u));
-        const canon_str e = canon_c_str(fbaked_d_fbaked_pool, (uint32_t)((uint64_t)canon_c_bits32(fbaked_d_PointId_0_L307b3b391215cb66, (uint32_t)(at) * 4u, 4u)), (uint32_t)((UINT64_C(3) + (uint64_t)canon_c_bits32(fbaked_d_PointId_1_L307b3b391215cb66, (uint32_t)(at) * 1u, 1u))));
+        const canon_str e = canon_c_str(fbaked_d_fbaked_pool, (uint32_t)((uint64_t)canon_c_bits32(fbaked_d_PointId_0_L307b3b391215cb66, (uint32_t)(at) * 2u, 2u)), (uint32_t)((UINT64_C(3) + (uint64_t)canon_c_bits32(fbaked_d_PointId_1_L307b3b391215cb66, (uint32_t)(at) * 1u, 1u))));
         const int c = canon_str_cmp(e, key);
         if (c == 0) {
             out->i_ = (uint32_t)at;
@@ -501,7 +501,7 @@ static inline bool fbaked_Spots_Find(const fbaked_Spots *v, canon_str key, fbake
 static inline canon_str fbaked_Spots_Key(const fbaked_Spots *v, fbaked_SpotsRow row) {
     (void)v;
     (void)row;
-    return canon_c_str(fbaked_d_fbaked_pool, (uint32_t)((uint64_t)canon_c_bits32(fbaked_d_PointId_0_L307b3b391215cb66, (uint32_t)(row.i_) * 4u, 4u)), (uint32_t)((UINT64_C(3) + (uint64_t)canon_c_bits32(fbaked_d_PointId_1_L307b3b391215cb66, (uint32_t)(row.i_) * 1u, 1u))));
+    return canon_c_str(fbaked_d_fbaked_pool, (uint32_t)((uint64_t)canon_c_bits32(fbaked_d_PointId_0_L307b3b391215cb66, (uint32_t)(row.i_) * 2u, 2u)), (uint32_t)((UINT64_C(3) + (uint64_t)canon_c_bits32(fbaked_d_PointId_1_L307b3b391215cb66, (uint32_t)(row.i_) * 1u, 1u))));
 }
 static inline bool fbaked_Spots_Retired(const fbaked_Spots *v, fbaked_SpotsRow row) {
     (void)v;
@@ -531,12 +531,12 @@ static inline fbaked_SpotsRow fbaked_Spots_At(const fbaked_Spots *v, uint32_t i)
 static inline int64_t fbaked_Spots_GetX(const fbaked_Spots *v, fbaked_SpotsRow row) {
     (void)v;
     (void)row;
-    return (int64_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(fbaked_d_Spots_0_L5c3e6199cfd00ff0, (uint32_t)(row.i_) * 4u, 4u)));
+    return (int64_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(fbaked_d_Spots_0_L26536ccca587a6b3, (uint32_t)(row.i_) * 4u, 4u)));
 }
 static inline int32_t fbaked_Spots_GetY(const fbaked_Spots *v, fbaked_SpotsRow row) {
     (void)v;
     (void)row;
-    return (int32_t)((UINT64_C(18446744073709551607) + (uint64_t)canon_c_bits32(fbaked_d_Spots_1_L5c3e6199cfd00ff0, (uint32_t)(row.i_) * 4u, 4u)));
+    return (int32_t)((UINT64_C(18446744073709551607) + (uint64_t)canon_c_bits32(fbaked_d_Spots_1_L26536ccca587a6b3, (uint32_t)(row.i_) * 4u, 4u)));
 }
 
 /// A colour, read through a getter with no container.

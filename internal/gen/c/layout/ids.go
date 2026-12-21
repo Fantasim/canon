@@ -2,7 +2,6 @@ package clayout
 
 import (
 	"fmt"
-	"slices"
 
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
@@ -10,8 +9,8 @@ import (
 )
 
 // IDs is a table's id block (CL-18): its keys, its codes when coded (frame of reference from the smallest),
-// its retired bits, its sorted key index and its code-to-position (CL-17). A baked value reads the same
-// block, its retired bits being the value's own column; a coded table whose value is not baked has one too.
+// its retired bits, its sorted key index and its code-to-position (CL-17), laid out from the table's declaration and
+// entries alone (DECISIONS 757); a baked value reads the same block.
 type IDs struct {
 	Table   string
 	Keys    *Column
@@ -19,7 +18,6 @@ type IDs struct {
 	Retired *Column
 	Find    *Lookup
 	OfCode  *Lookup
-	value   *Value
 }
 
 // Enum is an enum's or a variant kind's tables (CS-08): names and wires by position, retired bits, an
@@ -32,31 +30,6 @@ type Enum struct {
 	Codes    *Column
 	FromWire *Lookup
 	OfCode   *Lookup
-}
-
-// idBlocks are the id blocks of p's table values, in declaration order.
-func idBlocks(p *ir.Package, values []*Value) []*IDs {
-	var out []*IDs
-	for _, v := range p.Values {
-		if v.Type.Kind != types.Table {
-			continue
-		}
-		set := v.Type.Coded
-		var b *IDs
-		if i := slices.IndexFunc(values, func(x *Value) bool { return x.Name == v.Name }); i >= 0 {
-			b = values[i].IDs
-		} else if set != nil {
-			b = &IDs{Table: v.Name, Keys: stringColumn(RoleKey, set.Keys), Retired: boolColumn(set.Retired)}
-		}
-		if b == nil {
-			continue
-		}
-		if set != nil {
-			b.Codes = codeColumn(set.Codes, set.Signed)
-		}
-		out = append(out, b)
-	}
-	return out
 }
 
 // Declared is what another package's type blocks read of p (DECISIONS 756 (1)): its class graph, its enums' tables and
@@ -157,15 +130,12 @@ func (e *encoder) tables(lay *Package) {
 	for _, b := range lay.IDs {
 		sh := &shared{}
 		e.column(b.Table, b.Keys, sh)
-		if b.value == nil {
-			e.column(b.Table, b.Retired, sh)
-		}
+		e.column(b.Table, b.Retired, sh)
 		b.Find = sortedIndex(columnKeys(b.Keys), "", fmt.Sprintf(fmtLookup, b.Table, "", nameFind))
 		if b.Codes != nil {
 			e.column(b.Table, b.Codes, sh)
-			// CL-17's "bytes of the table's value" (DECISIONS 737): the array bytes of the value's segment
-			// columns, its keys and its codes; no pool byte, no other index, no retired bit beyond the value's.
-			others := arrayBytes(b.Keys) + arrayBytes(b.Codes) + valueBytes(b.value)
+			// CL-17's "bytes of the table's value" (DECISIONS 737), its id block's alone since 757: its keys and codes.
+			others := arrayBytes(b.Keys) + arrayBytes(b.Codes)
 			b.OfCode = codeIndex(columnKeys(b.Codes), b.Codes.flip(), others, fmt.Sprintf(fmtLookup, b.Table, "", nameOfCode))
 		}
 	}
@@ -196,16 +166,4 @@ func arrayBytes(c *Column) uint64 {
 		total += a.Size()
 	}
 	return count(total)
-}
-
-// valueBytes are the bytes of a baked value's segments, 0 for none.
-func valueBytes(v *Value) uint64 {
-	if v == nil {
-		return 0
-	}
-	total := uint64(0)
-	for _, c := range valueColumns(v) {
-		total += arrayBytes(c)
-	}
-	return total
 }

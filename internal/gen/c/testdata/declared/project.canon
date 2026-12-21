@@ -1,0 +1,9 @@
+/// The three ways an owner's full layout could have moved its type blocks away from the declared layout an importer
+/// computes (DECISIONS 757): a key inside another string of the pool, a retired column beside an equal presence
+/// bitmap, a table of a recursive record. The out root is redirected by the test.
+project cdeclared {
+  canon: "0.2"
+  roots {
+    out: "out"
+  }
+}

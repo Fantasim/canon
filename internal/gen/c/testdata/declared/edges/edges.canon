@@ -1,0 +1,45 @@
+/// The owner: three tables, each one of the three cases.
+package edges
+
+/// A word.
+record Word {
+  /// Its text, which a key ends.
+  text: String
+  /// Its rank.
+  rank: Int
+}
+
+/// Words keyed by names that end other strings of the package.
+let words: table Word = {
+  word { text: "sword", rank: 1 }
+  ord { text: "chord", rank: 2 }
+}
+
+/// A badge.
+record Badge {
+  /// A note, set exactly on the retired entry.
+  note: String?
+}
+
+/// Badges, the retired bits equal to the notes' presence.
+let badges: table Badge = {
+  first {}
+  retired second { note: "old" }
+  third {}
+}
+
+/// A node of a list.
+record Node {
+  /// Its label.
+  label: String
+  /// The next one.
+  next: Node?
+}
+
+/// Nodes: a table of a recursive record, one retired.
+let nodes: table Node = {
+  a { label: "A", next: Node { label: "B" } }
+  retired b { label: "C" }
+}
+
+emit c { out: "@out/edges" }

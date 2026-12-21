@@ -271,7 +271,8 @@ func TestInlineHeaderSurvivesPoolMoves(t *testing.T) {
 	if fileOf(t, old, ".gen.h") != fileOf(t, edited, ".gen.h") {
 		t.Error("the inline header changed under an edit that only moves pool offsets")
 	}
-	for _, arr := range []string{"basic_d_Items_2_L", "basic_d_Dict_2_L", "basic_d_Index_0_L"} {
+	// items' slugs are its keys, in the declared prefix since DECISIONS 757, which a value's edit never moves
+	for _, arr := range []string{"basic_d_Dict_2_L", "basic_d_Index_0_L"} {
 		if arrayText(fileOf(t, old, ".gen.c"), arr) == arrayText(fileOf(t, edited, ".gen.c"), arr) {
 			t.Errorf("%s: the edit moved no offset of a value read inline", arr)
 		}

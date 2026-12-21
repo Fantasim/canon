@@ -1,6 +1,5 @@
-pool 51
+pool 52
 value zones
-zones##6#codes form=constant coding=for width=0 base=0 count=2 dict=0 shares=-
 zones#levels.min#0#codes form=dense coding=for width=2 base=1 count=2 dict=0 shares=-
 zones#levels.max#0#codes form=dense coding=for width=3 base=5 count=2 dict=0 shares=-
 zones#levels.status#0#codes form=dense coding=lengths width=6 base=0 count=2 dict=0 shares=-
@@ -15,25 +14,26 @@ zones#markers#4#codes form=ends coding=for width=2 base=0 count=2 dict=0 shares=
 zones.markers##7#codes form=dense coding=lengths width=6 base=0 count=2 dict=0 shares=-
 zones.markers##7#lengths form=dense coding=lengths width=0 base=4 count=2 dict=0 shares=-
 zones.markers##6#codes form=dense coding=for width=64 base=0 count=2 dict=0 shares=-
-zones.markers#code#0#codes form=dense coding=lengths width=5 base=0 count=2 dict=0 shares=-
+zones.markers#code#0#codes form=dense coding=lengths width=6 base=0 count=2 dict=0 shares=-
 zones.markers#code#0#lengths form=dense coding=lengths width=0 base=1 count=2 dict=0 shares=-
-zones##7#codes form=dense coding=lengths width=5 base=0 count=2 dict=0 shares=-
+zones##7#codes form=dense coding=lengths width=4 base=0 count=2 dict=0 shares=-
 zones##7#lengths form=dense coding=lengths width=1 base=5 count=2 dict=0 shares=-
+zones##6#codes form=constant coding=for width=0 base=0 count=2 dict=0 shares=-
 value bands
-bands##6#codes form=dense coding=for width=64 base=0 count=2 dict=0 shares=-
 bands#min#0#codes form=dense coding=for width=1 base=0 count=2 dict=0 shares=-
 bands#max#0#codes form=dense coding=for width=3 base=1 count=2 dict=0 shares=-
 bands#status#0#codes form=dense coding=lengths width=6 base=0 count=2 dict=0 shares=-
 bands#status#0#lengths form=dense coding=lengths width=0 base=4 count=2 dict=0 shares=-
 bands#width()#0#codes form=dense coding=for width=2 base=1 count=2 dict=0 shares=-
-bands##7#codes form=dense coding=lengths width=6 base=0 count=2 dict=0 shares=-
+bands##7#codes form=dense coding=lengths width=5 base=0 count=2 dict=0 shares=-
 bands##7#lengths form=dense coding=lengths width=0 base=3 count=2 dict=0 shares=-
+bands##6#codes form=dense coding=for width=64 base=0 count=2 dict=0 shares=-
 value moods
-moods##6#codes form=constant coding=for width=0 base=0 count=1 dict=0 shares=-
-moods#label#0#codes form=constant coding=lengths width=0 base=0 count=1 dict=0 shares=-
+moods#label#0#codes form=constant coding=lengths width=0 base=21 count=1 dict=0 shares=-
 moods#label#0#lengths form=constant coding=lengths width=0 base=4 count=1 dict=0 shares=-
-moods##7#codes form=constant coding=lengths width=0 base=4 count=1 dict=0 shares=-
+moods##7#codes form=constant coding=lengths width=0 base=0 count=1 dict=0 shares=-
 moods##7#lengths form=constant coding=lengths width=0 base=4 count=1 dict=0 shares=-
+moods##6#codes form=constant coding=for width=0 base=0 count=1 dict=0 shares=-
 value start
 start#min#0#codes form=constant coding=for width=0 base=1 count=1 dict=0 shares=-
 start#max#0#codes form=constant coding=for width=0 base=2 count=1 dict=0 shares=-
@@ -45,5 +45,5 @@ shelf#slots#4#codes form=ends coding=for width=1 base=0 count=1 dict=0 shares=-
 shelf.slots##7#codes form=constant coding=lengths width=0 base=44 count=1 dict=0 shares=-
 shelf.slots##7#lengths form=constant coding=lengths width=0 base=3 count=1 dict=0 shares=-
 shelf.slots##6#codes form=constant coding=for width=0 base=0 count=1 dict=0 shares=-
-shelf.slots#code#0#codes form=constant coding=lengths width=0 base=19 count=1 dict=0 shares=-
+shelf.slots#code#0#codes form=constant coding=lengths width=0 base=43 count=1 dict=0 shares=-
 shelf.slots#code#0#lengths form=constant coding=lengths width=0 base=1 count=1 dict=0 shares=-

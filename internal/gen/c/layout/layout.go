@@ -128,6 +128,7 @@ func fieldMajor(gen []*occurrence) {
 // layout is Layout with the order each generation's occurrences take their rows in, and a choice that
 // overrides the chooser's where it is valid (nil for none).
 func layout(p *ir.Package, order func([]*occurrence), force *choice) (*Package, error) {
+	decl := Declared(p) // the type blocks' tables, laid out and pooled first (DECISIONS 757)
 	g := newGraph(p)
 	m, failed := ir.DataMethods(p)
 	stored := func(r *value.Record) []storedFn {
@@ -137,7 +138,7 @@ func layout(p *ir.Package, order func([]*occurrence), force *choice) (*Package, 
 		}
 		return out
 	}
-	out := &Package{Classes: g.classes()}
+	out := &Package{Classes: decl.Classes, IDs: decl.IDs, Enums: decl.Enums}
 	held := &heldTables{p: p, index: map[string]map[string]int{}}
 	walk := func(v *ir.Value) (*Value, error) {
 		w := &walker{p: p, stored: stored, order: order, held: held}
@@ -157,18 +158,37 @@ func layout(p *ir.Package, order func([]*occurrence), force *choice) (*Package, 
 	if err = failed(); err != nil {
 		return nil, fmt.Errorf(fmtBoth, ErrValue, err)
 	}
-	out.IDs, out.Enums = idBlocks(p, out.Values), enumTables(p)
+	adoptIDs(out.Values, decl.IDs)
 	results, err := resultStrings(p, held)
 	if err != nil {
 		return nil, err
 	}
-	out.Pool = newPool(append(poolStrings(p, out), results...))
+	out.Pool = decl.Pool
+	out.Pool.extend(append(poolStrings(p, out), results...))
 	e := &encoder{pool: out.Pool, force: force}
 	for _, v := range append(slices.Clip(out.Values), out.Fns...) {
 		e.value(v)
 	}
-	e.tables(out)
 	return out, nil
+}
+
+// adoptIDs gives each table value the id block the declared layout made of its table, the value's own retired column
+// dropped: keys, retired bits, codes and their indexes are the type block's, read by the value through it (CL-18;
+// DECISIONS 757).
+func adoptIDs(values []*Value, ids []*IDs) {
+	for _, v := range values {
+		if v.IDs == nil {
+			continue
+		}
+		i := slices.IndexFunc(ids, func(b *IDs) bool { return b.Table == v.IDs.Table })
+		for _, s := range v.Segments {
+			s.Columns = slices.DeleteFunc(s.Columns, func(c *Column) bool { return c == v.IDs.Retired })
+		}
+		v.IDs = nil
+		if i >= 0 {
+			v.IDs = ids[i]
+		}
+	}
 }
 
 // walkAll lays out the value each of xs stores, skipping those that store none.

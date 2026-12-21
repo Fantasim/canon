@@ -30,26 +30,25 @@ levels#n#0#codes form=dense coding=for width=7 base=18446744073709551615 count=4
 levels#name#0#codes form=dense coding=lengths width=17 base=0 count=4 dict=0 shares=-
 levels#name#0#lengths form=dense coding=lengths width=2 base=3 count=4 dict=0 shares=-
 value items
-items##6#codes form=dense coding=for width=64 base=0 count=4 dict=0 shares=-
-items#title#0#codes form=dense coding=lengths width=8 base=0 count=4 dict=0 shares=-
+items#title#0#codes form=dense coding=lengths width=11 base=0 count=4 dict=0 shares=-
 items#title#0#lengths form=dense coding=lengths width=3 base=0 count=4 dict=0 shares=-
 items#rarity#0#codes form=dense coding=for width=1 base=0 count=4 dict=0 shares=-
 items#grade#0#codes form=dense coding=for width=2 base=0 count=4 dict=0 shares=-
 items#level#0#codes form=dense coding=for width=3 base=0 count=4 dict=0 shares=-
 items#note#0#bitmap form=bitmap+constant coding=lengths width=64 base=0 count=4 dict=0 shares=-
-items#note#0#codes form=bitmap+constant coding=lengths width=0 base=104780 count=4 dict=0 shares=-
+items#note#0#codes form=bitmap+constant coding=lengths width=0 base=106008 count=4 dict=0 shares=-
 items#note#0#lengths form=bitmap+constant coding=lengths width=0 base=5 count=4 dict=0 shares=-
 items#weight#0#dict form=sentinel coding=float-dict width=64 base=0 count=2 dict=2 shares=-
 items#weight#0#codes form=sentinel coding=float-dict width=2 base=0 count=4 dict=2 shares=-
 items#alias#0#bitmap form=bitmap+constant coding=lengths width=64 base=0 count=4 dict=0 shares=-
-items#alias#0#codes form=bitmap+constant coding=lengths width=0 base=104791 count=4 dict=0 shares=-
+items#alias#0#codes form=bitmap+constant coding=lengths width=0 base=106013 count=4 dict=0 shares=-
 items#alias#0#lengths form=bitmap+constant coding=lengths width=0 base=8 count=4 dict=0 shares=-
 items#icon#0#bitmap form=bitmap+constant coding=lengths width=64 base=0 count=4 dict=0 shares=items#note#0#bitmap
-items#icon#0#codes form=bitmap+constant coding=lengths width=0 base=200 count=4 dict=0 shares=-
+items#icon#0#codes form=bitmap+constant coding=lengths width=0 base=1505 count=4 dict=0 shares=-
 items#icon#0#lengths form=bitmap+constant coding=lengths width=0 base=23 count=4 dict=0 shares=-
 items#tag#0#codes form=dense coding=lengths width=17 base=0 count=4 dict=0 shares=-
 items#tag#0#lengths form=dense coding=lengths width=2 base=3 count=4 dict=0 shares=-
-items#code#0#codes form=dense coding=lengths width=8 base=0 count=4 dict=0 shares=-
+items#code#0#codes form=dense coding=lengths width=11 base=0 count=4 dict=0 shares=-
 items#code#0#lengths form=dense coding=lengths width=3 base=0 count=4 dict=0 shares=-
 items#flags#4#codes form=ends coding=for width=2 base=0 count=4 dict=0 shares=-
 items#slots#4#codes form=ends coding=for width=2 base=0 count=4 dict=0 shares=-
@@ -80,11 +79,11 @@ items#shape#0#codes form=dense coding=for width=2 base=0 count=4 dict=0 shares=-
 items#param.count#0#bitmap form=bitmap+dense coding=for width=64 base=0 count=4 dict=0 shares=items#note#0#bitmap
 items#param.count#0#codes form=bitmap+dense coding=for width=0 base=12 count=4 dict=0 shares=-
 items#param.name#0#bitmap form=bitmap+constant coding=lengths width=64 base=0 count=4 dict=0 shares=items#alias#0#bitmap
-items#param.name#0#codes form=bitmap+constant coding=lengths width=0 base=106031 count=4 dict=0 shares=-
+items#param.name#0#codes form=bitmap+constant coding=lengths width=0 base=106036 count=4 dict=0 shares=-
 items#param.name#0#lengths form=bitmap+constant coding=lengths width=0 base=4 count=4 dict=0 shares=-
 items#badge#0#codes form=dense coding=for width=16 base=1 count=4 dict=0 shares=-
 items#lesson#3#codes form=dense coding=for width=1 base=0 count=4 dict=0 shares=-
-items#lesson.text#0#codes form=sentinel coding=lengths width=9 base=0 count=4 dict=0 shares=-
+items#lesson.text#0#codes form=sentinel coding=lengths width=11 base=0 count=4 dict=0 shares=-
 items#lesson.text#0#lengths form=sentinel coding=lengths width=5 base=4 count=4 dict=0 shares=-
 items#lesson.sound#0#codes form=sentinel coding=for width=2 base=2 count=4 dict=0 shares=-
 items#next#0#bitmap form=bitmap+dense coding=for width=64 base=0 count=4 dict=0 shares=items#note#0#bitmap
@@ -98,7 +97,7 @@ items.counts##0#codes form=dense coding=for width=2 base=1 count=3 dict=0 shares
 items.scores##0#codes form=dense coding=for width=8 base=18446744073709551516 count=200 dict=0 shares=-
 items.tags##0#codes form=sentinel coding=lengths width=17 base=0 count=4 dict=0 shares=-
 items.tags##0#lengths form=sentinel coding=lengths width=1 base=1 count=4 dict=0 shares=-
-items.parts#name#0#codes form=dense coding=lengths width=9 base=0 count=2 dict=0 shares=-
+items.parts#name#0#codes form=dense coding=lengths width=11 base=0 count=2 dict=0 shares=-
 items.parts#name#0#lengths form=dense coding=lengths width=1 base=4 count=2 dict=0 shares=-
 items.parts#count#0#codes form=dense coding=for width=1 base=1 count=2 dict=0 shares=-
 items.byName#key#0#codes form=dense coding=lengths width=17 base=0 count=2 dict=0 shares=-
@@ -111,8 +110,9 @@ items.byRarity#key#0#codes form=dense coding=for width=2 base=0 count=2 dict=0 s
 items.byRarity#value#0#codes form=dense coding=for width=2 base=1 count=2 dict=0 shares=-
 items.byItem#key#0#codes form=dense coding=for width=1 base=0 count=2 dict=0 shares=-
 items.byItem#value#0#codes form=dense coding=for width=1 base=8 count=2 dict=0 shares=-
-items##7#codes form=dense coding=lengths width=17 base=0 count=4 dict=0 shares=-
+items##7#codes form=dense coding=lengths width=7 base=0 count=4 dict=0 shares=-
 items##7#lengths form=dense coding=lengths width=2 base=4 count=4 dict=0 shares=-
+items##6#codes form=dense coding=for width=64 base=0 count=4 dict=0 shares=-
 items##find form=sorted coding=for width=2 base=0 count=4 dict=0 shares=-
 value scalars
 scalars#bools#4#codes form=ends coding=for width=2 base=0 count=1 dict=0 shares=-
@@ -130,7 +130,7 @@ scalars#durations#4#codes form=ends coding=for width=3 base=0 count=1 dict=0 sha
 scalars#strings#4#codes form=ends coding=for width=4 base=0 count=1 dict=0 shares=-
 scalars#wide#4#codes form=ends coding=for width=3 base=0 count=1 dict=0 shares=-
 scalars#rarity#0#codes form=constant coding=for width=0 base=2 count=1 dict=0 shares=-
-scalars#rarityName#0#codes form=constant coding=lengths width=0 base=321 count=1 dict=0 shares=-
+scalars#rarityName#0#codes form=constant coding=lengths width=0 base=27 count=1 dict=0 shares=-
 scalars#rarityName#0#lengths form=constant coding=lengths width=0 base=4 count=1 dict=0 shares=-
 scalars.bools##0#codes form=dense coding=for width=64 base=0 count=2 dict=0 shares=-
 scalars.i8##0#codes form=dense coding=for width=8 base=18446744073709551488 count=6 dict=0 shares=-
@@ -149,46 +149,46 @@ scalars.strings##0#codes form=dense coding=lengths width=17 base=0 count=10 dict
 scalars.strings##0#lengths form=dense coding=lengths width=8 base=0 count=10 dict=0 shares=-
 scalars.wide##0#codes form=dense coding=for width=9 base=0 count=5 dict=0 shares=-
 enum features.binary.Rarity
-features.binary.Rarity##10#codes form=dense coding=lengths width=17 base=0 count=3 dict=0 shares=-
+features.binary.Rarity##10#codes form=dense coding=lengths width=7 base=0 count=3 dict=0 shares=-
 features.binary.Rarity##10#lengths form=dense coding=lengths width=2 base=4 count=3 dict=0 shares=-
-features.binary.Rarity##11#codes form=dense coding=lengths width=17 base=0 count=3 dict=0 shares=-
+features.binary.Rarity##11#codes form=dense coding=lengths width=7 base=0 count=3 dict=0 shares=-
 features.binary.Rarity##11#lengths form=dense coding=lengths width=2 base=4 count=3 dict=0 shares=-
 features.binary.Rarity##6#codes form=constant coding=for width=0 base=0 count=3 dict=0 shares=-
 features.binary.Rarity#enum#find form=sorted coding=for width=2 base=0 count=3 dict=0 shares=-
 enum features.binary.Grade
-features.binary.Grade##10#codes form=dense coding=lengths width=17 base=0 count=5 dict=0 shares=-
+features.binary.Grade##10#codes form=dense coding=lengths width=7 base=0 count=5 dict=0 shares=-
 features.binary.Grade##10#lengths form=dense coding=lengths width=1 base=3 count=5 dict=0 shares=-
-features.binary.Grade##11#codes form=dense coding=lengths width=17 base=0 count=5 dict=0 shares=-
+features.binary.Grade##11#codes form=dense coding=lengths width=7 base=0 count=5 dict=0 shares=-
 features.binary.Grade##11#lengths form=dense coding=lengths width=1 base=3 count=5 dict=0 shares=-
 features.binary.Grade##6#codes form=dense coding=for width=64 base=0 count=5 dict=0 shares=-
 features.binary.Grade##9#codes form=dense coding=for width=16 base=0 count=5 dict=0 shares=-
 features.binary.Grade#enum#find form=sorted coding=for width=3 base=0 count=5 dict=0 shares=-
 features.binary.Grade#enum#ofcode form=search coding=for width=3 base=0 count=5 dict=0 shares=-
 enum features.binary.Perm
-features.binary.Perm##10#codes form=dense coding=lengths width=17 base=0 count=3 dict=0 shares=-
+features.binary.Perm##10#codes form=dense coding=lengths width=11 base=0 count=3 dict=0 shares=-
 features.binary.Perm##10#lengths form=dense coding=lengths width=1 base=4 count=3 dict=0 shares=-
-features.binary.Perm##11#codes form=dense coding=lengths width=17 base=0 count=3 dict=0 shares=-
+features.binary.Perm##11#codes form=dense coding=lengths width=11 base=0 count=3 dict=0 shares=-
 features.binary.Perm##11#lengths form=dense coding=lengths width=1 base=4 count=3 dict=0 shares=-
 features.binary.Perm##6#codes form=constant coding=for width=0 base=0 count=3 dict=0 shares=-
 features.binary.Perm##9#codes form=dense coding=for width=2 base=1 count=3 dict=0 shares=-
 features.binary.Perm#enum#find form=sorted coding=for width=2 base=0 count=3 dict=0 shares=-
 features.binary.Perm#enum#ofcode form=search coding=for width=0 base=1 count=0 dict=0 shares=-
 enum features.binary.Shape
-features.binary.Shape##10#codes form=dense coding=lengths width=17 base=0 count=3 dict=0 shares=-
+features.binary.Shape##10#codes form=dense coding=lengths width=6 base=0 count=3 dict=0 shares=-
 features.binary.Shape##10#lengths form=dense coding=lengths width=2 base=4 count=3 dict=0 shares=-
-features.binary.Shape##11#codes form=dense coding=lengths width=17 base=0 count=3 dict=0 shares=-
+features.binary.Shape##11#codes form=dense coding=lengths width=6 base=0 count=3 dict=0 shares=-
 features.binary.Shape##11#lengths form=dense coding=lengths width=2 base=4 count=3 dict=0 shares=-
 features.binary.Shape##6#codes form=constant coding=for width=0 base=0 count=3 dict=0 shares=-
 enum features.binary.Effect
-features.binary.Effect##10#codes form=dense coding=lengths width=9 base=0 count=3 dict=0 shares=-
+features.binary.Effect##10#codes form=dense coding=lengths width=5 base=0 count=3 dict=0 shares=-
 features.binary.Effect##10#lengths form=dense coding=lengths width=2 base=4 count=3 dict=0 shares=-
-features.binary.Effect##11#codes form=dense coding=lengths width=9 base=0 count=3 dict=0 shares=-
+features.binary.Effect##11#codes form=dense coding=lengths width=5 base=0 count=3 dict=0 shares=-
 features.binary.Effect##11#lengths form=dense coding=lengths width=2 base=4 count=3 dict=0 shares=-
 features.binary.Effect##6#codes form=constant coding=for width=0 base=0 count=3 dict=0 shares=-
 features.binary.Effect#enum#find form=sorted coding=for width=2 base=0 count=3 dict=0 shares=-
 enum features.binary.Wide
-features.binary.Wide##10#codes form=dense coding=lengths width=17 base=0 count=300 dict=0 shares=-
+features.binary.Wide##10#codes form=dense coding=lengths width=11 base=0 count=300 dict=0 shares=-
 features.binary.Wide##10#lengths form=dense coding=lengths width=0 base=4 count=300 dict=0 shares=-
-features.binary.Wide##11#codes form=dense coding=lengths width=17 base=0 count=300 dict=0 shares=-
+features.binary.Wide##11#codes form=dense coding=lengths width=11 base=0 count=300 dict=0 shares=-
 features.binary.Wide##11#lengths form=dense coding=lengths width=0 base=4 count=300 dict=0 shares=-
 features.binary.Wide##6#codes form=constant coding=for width=0 base=0 count=300 dict=0 shares=-

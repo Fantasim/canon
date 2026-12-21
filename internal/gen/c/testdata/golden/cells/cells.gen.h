@@ -148,12 +148,12 @@ static inline int64_t cells_PrimesResult_At(const cells_PrimesResult *v, uint32_
 }
 
 typedef struct cells_AgesResult { unsigned char reserved_; } cells_AgesResult;
-extern const cells_AgesResult cells_d_AgesResult_L38c30a811cbc6c2d;
-extern const unsigned char cells_d_AgesResult_0_L38c30a811cbc6c2d[];
-extern const unsigned char cells_d_AgesResult_1_L38c30a811cbc6c2d[];
+extern const cells_AgesResult cells_d_AgesResult_Ld59e88280aaffb0a;
+extern const unsigned char cells_d_AgesResult_0_Ld59e88280aaffb0a[];
+extern const unsigned char cells_d_AgesResult_1_Ld59e88280aaffb0a[];
 static inline const cells_AgesResult *cells_GetAgesResult(void) {
-    (void)*(const volatile unsigned char *)&cells_d_AgesResult_L38c30a811cbc6c2d;
-    return &cells_d_AgesResult_L38c30a811cbc6c2d;
+    (void)*(const volatile unsigned char *)&cells_d_AgesResult_Ld59e88280aaffb0a;
+    return &cells_d_AgesResult_Ld59e88280aaffb0a;
 }
 static inline uint32_t cells_AgesResult_Len(const cells_AgesResult *v) {
     (void)v;
@@ -162,7 +162,7 @@ static inline uint32_t cells_AgesResult_Len(const cells_AgesResult *v) {
 static inline canon_str cells_AgesResult_KeyAt(const cells_AgesResult *v, uint32_t i) {
     (void)v;
     if (i >= 2u) CANON_C_TRAP();
-    return canon_c_str(cells_d_cells_pool, (uint32_t)((uint64_t)canon_c_bits32(cells_d_AgesResult_0_L38c30a811cbc6c2d, (uint32_t)(i) * 2u, 2u)), (uint32_t)(UINT64_C(3)));
+    return canon_c_str(cells_d_cells_pool, (uint32_t)((uint64_t)canon_c_bits32(cells_d_AgesResult_0_Ld59e88280aaffb0a, (uint32_t)(i) * 4u, 4u)), (uint32_t)(UINT64_C(3)));
 }
 static inline bool cells_AgesResult_Find(const cells_AgesResult *v, canon_str key, uint32_t *out) {
     (void)v;
@@ -172,7 +172,7 @@ static inline bool cells_AgesResult_Find(const cells_AgesResult *v, canon_str ke
         return false;
     }
     for (at = 0u; at < 2u; at++) {
-        const canon_str e = canon_c_str(cells_d_cells_pool, (uint32_t)((uint64_t)canon_c_bits32(cells_d_AgesResult_0_L38c30a811cbc6c2d, (uint32_t)(0u + at) * 2u, 2u)), (uint32_t)(UINT64_C(3)));
+        const canon_str e = canon_c_str(cells_d_cells_pool, (uint32_t)((uint64_t)canon_c_bits32(cells_d_AgesResult_0_Ld59e88280aaffb0a, (uint32_t)(0u + at) * 4u, 4u)), (uint32_t)(UINT64_C(3)));
         if (canon_str_eq(e, key)) {
             *out = at;
             return true;
@@ -184,7 +184,7 @@ static inline bool cells_AgesResult_Find(const cells_AgesResult *v, canon_str ke
 static inline int64_t cells_AgesResult_ValueAt(const cells_AgesResult *v, uint32_t i) {
     (void)v;
     if (i >= 2u) CANON_C_TRAP();
-    return (int64_t)((UINT64_C(31) + (uint64_t)canon_c_bits32(cells_d_AgesResult_1_L38c30a811cbc6c2d, (uint32_t)(i) * 4u, 4u)));
+    return (int64_t)((UINT64_C(31) + (uint64_t)canon_c_bits32(cells_d_AgesResult_1_Ld59e88280aaffb0a, (uint32_t)(i) * 4u, 4u)));
 }
 
 #ifdef __cplusplus

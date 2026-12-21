@@ -129,9 +129,9 @@ func (r *reader) table(iv *ir.Value) (node, error) {
 		if err != nil {
 			return node{}, err
 		}
-		gone, _, err := r.code(at{0, "", i}, clayout.RoleRetired)
-		if err != nil {
-			return node{}, err
+		present, gone, _ := cellAt(r.v.IDs.Retired, i) // the id block's, laid out from the declaration (DECISIONS 757)
+		if !present {
+			return node{}, fmt.Errorf("%s row %d: no retired bit", iv.Name, i)
 		}
 		var k node
 		switch {

@@ -62,7 +62,7 @@ func (w *walker) value(g *graph, v *ir.Value) (*Value, error) {
 		}
 	}
 	if v.Type.Kind == types.Table {
-		out.IDs = &IDs{Table: v.Name, Keys: keysColumn(rows), Retired: root.retired, value: out}
+		out.IDs = &IDs{Table: v.Name, Keys: keysColumn(rows), Retired: root.retired}
 	}
 	out.finds = valueFinds(v)
 	return out, w.drain()

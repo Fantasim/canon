@@ -35,9 +35,7 @@ func (ids *IDs) Record() string {
 
 func (ids *IDs) record(w io.Writer) {
 	writeColumn(w, ids.Keys)
-	if ids.value == nil {
-		writeColumn(w, ids.Retired)
-	}
+	writeColumn(w, ids.Retired)
 	if ids.Codes != nil {
 		writeColumn(w, ids.Codes)
 	}

@@ -1,13 +1,13 @@
 pool 39
 value carrier
-carrier#label#0#codes form=constant coding=lengths width=0 base=16 count=1 dict=0 shares=-
+carrier#label#0#codes form=constant coding=lengths width=0 base=32 count=1 dict=0 shares=-
 carrier#label#0#lengths form=constant coding=lengths width=0 base=7 count=1 dict=0 shares=-
 value steps
-steps##6#codes form=constant coding=for width=0 base=0 count=3 dict=0 shares=-
-steps#label#0#codes form=dense coding=lengths width=4 base=0 count=3 dict=0 shares=-
+steps#label#0#codes form=dense coding=lengths width=5 base=0 count=3 dict=0 shares=-
 steps#label#0#lengths form=dense coding=lengths width=1 base=5 count=3 dict=0 shares=-
-steps##7#codes form=dense coding=lengths width=6 base=0 count=3 dict=0 shares=-
+steps##7#codes form=dense coding=lengths width=4 base=0 count=3 dict=0 shares=-
 steps##7#lengths form=dense coding=lengths width=1 base=5 count=3 dict=0 shares=-
+steps##6#codes form=constant coding=for width=0 base=0 count=3 dict=0 shares=-
 fn bonusResult
 bonusResult##0#codes form=dense coding=for width=5 base=0 count=4 dict=0 shares=-
 fn linkedResult
