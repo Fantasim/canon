@@ -211,7 +211,7 @@ func TestCNamePlan(t *testing.T) {
 	}
 }
 
-// CODEGEN.md §3.3 CN-02, CN-05, CN-11 (DECISIONS 678, 722): the words gen/c writes C names from, exported by ir, are the spec's spellings; a word renamed here and not in the spec fails.
+// CODEGEN.md §3.3 CN-02, CN-05, CN-11 (DECISIONS 678, 722): the words gen/c writes C names from, exported by cruntime, are the spec's spellings; a word renamed here and not in the spec fails.
 func TestCWords(t *testing.T) {
 	got := []string{
 		cruntime.CToName, cruntime.CToWire, cruntime.CFromWire, cruntime.CIsRetired, cruntime.CMember, cruntime.CLiveMember, cruntime.CFromCode, cruntime.CToPosition,

@@ -462,11 +462,14 @@ const (
 	rangeExclusive, rangeInclusive  = "..", "..="
 )
 
+// A variant's value words, a lookup's enum tables, E8304's case-kind format and the loop label's start.
 const (
 	variantValue, variantByteLength, variantElementCount = "value", "byteLength", "elementCount"
-	goLookupKeys, goLookupAt                             = "lookupKeys", "lookupAt" // a lookup's enum tables lookupKeys_<E>, lookupAt_<E> (CODEGEN.md §5.10)
-	noMemberKindFormat                                   = "Kind(%s)"               // E8304's typ for a variant's case kind
-	loopLabelPrefix                                      = "loop"                   // starts LoopLabel
+	// a lookup's enum tables lookupKeys_<E>, lookupAt_<E> (CODEGEN.md §5.10)
+	goLookupKeys, goLookupAt = "lookupKeys", "lookupAt"
+	// E8304's typ for a variant's case kind
+	noMemberKindFormat = "Kind(%s)"
+	loopLabelPrefix    = "loop" // starts LoopLabel
 )
 
 // A pure function's caller beside the conformance test, the wording both generators share (DECISIONS 644 (D-FNRESULT)).
