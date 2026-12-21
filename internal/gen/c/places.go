@@ -280,9 +280,15 @@ func (w *walker) find(s site, role clayout.Role) *clayout.Column {
 	return nil
 }
 
-// cell renders column c's cell at idx for accessor a: its arrays read from the header when a is written there.
+// cell renders column c's cell at idx for accessor a, its arrays read from the header when a is written there: a coded
+// column's position (DECISIONS 751 (4)).
 func (w *walker) cell(a *accessor, c *clayout.Column, idx string) (cellRead, error) {
-	return readCell(&reading{b: w.vb.block, col: c, at: idx, inline: w.vb.header(a)})
+	return readCell(&reading{b: w.vb.block, col: c, at: idx, inline: w.vb.header(a), position: true})
+}
+
+// leafCell renders column c's leaf of type t at idx for accessor a: a coded column's code through t's code table (CL-18).
+func (w *walker) leafCell(a *accessor, c *clayout.Column, t *ir.TypeRef, idx string) (cellRead, error) {
+	return readCell(&reading{b: w.vb.block, col: c, at: idx, inline: w.vb.header(a), codeTable: w.codeTable(t)})
 }
 
 // paren is s in parentheses.

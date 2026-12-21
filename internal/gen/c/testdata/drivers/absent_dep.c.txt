@@ -1,0 +1,13 @@
+#include <stdio.h>
+#include <string.h>
+#include "%s"
+
+/* An absent optional dependent value reads as branch 0 and that branch's member zero (DECISIONS 751 (2)). */
+int main(void) {
+    const dep_Objs *v = dep_GetObjs();
+    dep_ObjView w;
+    memset(&w, 0xab, sizeof w);
+    dep_Objs_Read(v, dep_Objs_At(v, 2u), &w);
+    printf("%%s\n", w.p_.branch == (dep_ParamBranch)0 && w.p_.as.count == 0 ? "ok" : "bad");
+    return 0;
+}

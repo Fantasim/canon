@@ -1,0 +1,12 @@
+#include <stdio.h>
+#include <string.h>
+#include "%s"
+
+/* An absent optional variant reads as kind 0 and its first case's members zero (DECISIONS 751 (2)). */
+int main(void) {
+    basic_ShopView w;
+    memset(&w, 0xab, sizeof w);
+    basic_Bare_Read(basic_GetBare(), &w);
+    printf("%%s\n", w.maybe_.kind == (basic_EffectKind)0 && w.maybe_.as.heal.hp == 0 ? "ok" : "bad");
+    return 0;
+}

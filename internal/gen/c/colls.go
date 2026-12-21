@@ -273,7 +273,7 @@ func (w *walker) tableField(c *coll) error {
 		}
 		a := &accessor{name: w.g.pl.Accessor(c.q, f.word), params: c.index(w.vb.container)}
 		a.body.text(1, c.check())
-		cr, err := w.cell(a, col, c.row())
+		cr, err := w.leafCell(a, col, f.t, c.row())
 		if err != nil {
 			return err
 		}
@@ -288,7 +288,7 @@ func (w *walker) tableField(c *coll) error {
 	return nil
 }
 
-// cursor writes Begin and Next (CS-14): Next yields the elements in order through At, ReadAt, or a map's KeyAt and ValueAt; a list of optional elements and a map of optional values have none, CS-14 giving their step no form (a spec gap).
+// cursor writes Begin and Next (CS-14): Next yields the elements in order through At, ReadAt, or a map's KeyAt and ValueAt; a list of optional elements and a map of optional values have none (DECISIONS 750 (2)).
 func (w *walker) cursor(c *coll) error {
 	e := c.value()
 	if e.Kind == types.Optional {

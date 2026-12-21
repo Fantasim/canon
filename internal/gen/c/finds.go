@@ -91,7 +91,7 @@ func (w *walker) tableWords(c *coll) error {
 
 // leafAt is column col's leaf of type t at row idx.
 func (w *walker) leafAt(a *accessor, col *clayout.Column, t *ir.TypeRef, idx string) (got, error) {
-	cr, err := w.cell(a, col, idx)
+	cr, err := w.leafCell(a, col, t, idx)
 	if err != nil {
 		return got{}, err
 	}
@@ -160,7 +160,7 @@ func (w *walker) findBy(c *coll, name string, l *clayout.Lookup) error {
 
 // atText is col's leaf of type t, C type typ, at a position, as an expression (a lookup's key, CL-17).
 func (w *walker) atText(col *clayout.Column, t *ir.TypeRef, typ, at string) (string, error) {
-	cr, err := readCell(&reading{b: w.vb.block, col: col, at: at, inline: w.vb.inline})
+	cr, err := readCell(&reading{b: w.vb.block, col: col, at: at, inline: w.vb.inline, codeTable: w.codeTable(t)})
 	if err != nil {
 		return "", err
 	}
@@ -240,15 +240,15 @@ func (w *walker) collFind(c *coll) error {
 	if err != nil {
 		return err
 	}
-	check := fmt.Sprintf(spanCheckFormat, base, count, c.rows)
+	// a handle past its segment is a miss, never a trap (DECISIONS 751 (1))
 	if c.find == nil || c.find.Form != clayout.FormPermutation {
-		a.body.write(fmt.Sprintf(findLinearText, check, count, k.typ, elem, w.equal(k), cruntime.CLocalAt))
+		a.body.write(fmt.Sprintf(findLinearText, "", count, k.typ, elem, w.equal(k), cruntime.CLocalAt, base, c.rows))
 	} else {
 		probe, err := w.lookupAt(a, c.find, fmt.Sprintf(addRowFormat, base, cruntime.CLocalProbe))
 		if err != nil {
 			return err
 		}
-		a.body.write(fmt.Sprintf(findPermText, check, count, probe, k.typ, elem, w.compare(k, cruntime.CLocalEl, cruntime.CParamKey)))
+		a.body.write(fmt.Sprintf(findPermText, "", count, probe, k.typ, elem, w.compare(k, cruntime.CLocalEl, cruntime.CParamKey), base, c.rows))
 	}
 	w.vb.add(a)
 	return nil

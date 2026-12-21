@@ -414,6 +414,7 @@ void dep_Objs_Read(const dep_Objs *v, dep_ObjsRow row, dep_ObjView *out) {
     out->has_[0] = 0u;
     out->shape = (dep_Shape)((uint64_t)canon_c_bits32(dep_d_Objs_0_L14ce3b5da1eccbfb, (uint32_t)(row.i_) * 2u, 2u));
     out->p_.branch = (dep_ParamBranch)0;
+    out->p_.as.count = (int64_t)0;
     if (((((uint64_t)canon_c_bits32(dep_d_Objs_1_L14ce3b5da1eccbfb, (uint32_t)(row.i_) * 1u, 1u)) != UINT64_C(1)) && (true)) != 0) {
         out->has_[0] |= (uint8_t)1u;
         out->p_.branch = (dep_ParamBranch)0;
@@ -430,6 +431,7 @@ void dep_Objs_Read(const dep_Objs *v, dep_ObjsRow row, dep_ObjView *out) {
         dep_Objs_At_Read(v, r, &out->at);
     }
     out->q_.branch = (dep_ParamBranch)0;
+    out->q_.as.count = (int64_t)0;
     if (((((uint64_t)canon_c_bits32(dep_d_Objs_4_L14ce3b5da1eccbfb, (uint32_t)(row.i_) * 1u, 1u)) != UINT64_C(1)) && (true)) != 0) {
         out->has_[0] |= (uint8_t)2u;
         out->q_.branch = (dep_ParamBranch)0;

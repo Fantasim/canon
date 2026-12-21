@@ -50,6 +50,7 @@ type cArray struct {
 	name         string
 	used, extern bool
 	owner        *block
+	floats       []string
 }
 
 // open starts the type block of type name, with its type stamp object (CS-04 rule 1).
@@ -203,8 +204,8 @@ func arrayDef(ca *cArray) string {
 	for _, w := range ca.a.Words {
 		vals = append(vals, wordText(ca.a, w))
 	}
-	if ca.a.Kind == clayout.ArrayFloat32 || ca.a.Kind == clayout.ArrayFloat64 {
-		vals = floatTexts(ca.a)
+	if floatArrays[ca.a.Kind] {
+		vals = ca.floats
 	}
 	for i := 0; i < len(vals); i += valuesPerLine {
 		body.text(1, strings.Join(vals[i:min(i+valuesPerLine, len(vals))], listSep+space)+listSep)
@@ -232,11 +233,14 @@ func wordText(a *clayout.Array, w uint64) string {
 }
 
 // floatTexts are a float array's elements as float or double literals computed from their bits (CL-12).
-func floatTexts(a *clayout.Array) []string {
+func floatTexts(a *clayout.Array) ([]string, error) {
 	out := make([]string, len(a.Words))
 	for i, w := range a.Words {
-		lit := &clayout.Array{Kind: a.Kind, Base: w}
-		out[i], _ = literalOf(lit)
+		text, err := literalOf(&clayout.Array{Kind: a.Kind, Base: w})
+		if err != nil {
+			return nil, err
+		}
+		out[i] = text
 	}
-	return out
+	return out, nil
 }

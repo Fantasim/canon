@@ -253,12 +253,9 @@ func (w *walker) convert(t *ir.TypeRef, ret string, col *clayout.Column, vals []
 	case types.Bool:
 		return fmt.Sprintf(nonZeroFormat, x), nil
 	case types.Float:
-		if col.Elem == clayout.ElemFloat32 && width(*t) == bits64 {
-			return fmt.Sprintf(castFormat, doubleType, paren(x)), nil
-		}
-		return x, nil
+		return x, nil // leaf widens a binary32-stored Float (DECISIONS 750 (5)); no other reader holds a Float
 	case types.Enum:
-		return w.enumValue(t, ret, x), nil
+		return w.enumValue(t, ret, col, x)
 	case types.Ref:
 		return w.refValue(t, ret, col, x)
 	default:
@@ -266,12 +263,17 @@ func (w *walker) convert(t *ir.TypeRef, ret string, col *clayout.Column, vals []
 	}
 }
 
-// enumValue is an enum's value from its declaration position (CL-04): the position, or a @codes enum's code through Member (CS-08).
-func (w *walker) enumValue(t *ir.TypeRef, ret, x string) string {
-	if e, ok := t.Named.(*ir.Enum); ok && e.Codes != nil {
-		return fmt.Sprintf(callFormat, w.g.pl.Helper(ret, cruntime.CMember), fmt.Sprintf(castFormat, sizeType, paren(x)))
+// enumValue is an enum's value from its declaration position (CL-04): the position, or a @codes enum's code its column's
+// composed step read from the enum's code table (DECISIONS 751 (4)).
+func (w *walker) enumValue(t *ir.TypeRef, ret string, col *clayout.Column, x string) (string, error) {
+	e, ok := t.Named.(*ir.Enum)
+	if !ok || e.Codes == nil {
+		return fmt.Sprintf(castFormat, ret, paren(x)), nil
 	}
-	return fmt.Sprintf(castFormat, ret, paren(x))
+	if col.Elem != clayout.ElemCodedRef {
+		return "", fmt.Errorf(fmtColumn, errMalformed, col.Path, col.Role)
+	}
+	return fmt.Sprintf(doubleCastFormat, ret, intType(width(*e.Codes), e.Codes.Signed), paren(x)), nil
 }
 
 // refValue is a ref's value (CS-15): the target's id at an entry position, a coded id's code from its code table, else its key.
@@ -354,8 +356,16 @@ func returned(x string) string { return fmt.Sprintf(requiredGetText, "", x) }
 // countText is a count as an unsigned C literal.
 func countText(n int) string { return strconv.Itoa(n) + lowerUnsigned }
 
-// codeTable is the code table a ref into a coded table reads (CL-18): its id block's codes; nil for any other type.
+// codeTable is the code table a coded column reads (CL-18): a ref into a coded table's, its id block's codes; a @codes
+// enum's, its enum table's codes (DECISIONS 751 (4)); nil for any other type.
 func (w *walker) codeTable(t *ir.TypeRef) *clayout.Array {
+	if e, ok := t.Named.(*ir.Enum); ok && t.Kind == types.Enum && e.Codes != nil {
+		le, err := w.g.enumLayout(e.QName())
+		if err != nil || le.Codes == nil || len(le.Codes.Arrays) == 0 {
+			return nil
+		}
+		return le.Codes.Arrays[0]
+	}
 	if t.Kind != types.Ref {
 		return nil
 	}

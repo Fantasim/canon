@@ -1,5 +1,8 @@
     uint32_t at;
-    %[1]s
+    if ((uint64_t)%[7]s + %[2]s > UINT64_C(%[8]d)) {
+        *out = %[2]s;
+        return false;
+    }
     for (at = 0u; at < %[2]s; at++) {
         const %[3]s e = %[4]s;
         if (%[5]s) {

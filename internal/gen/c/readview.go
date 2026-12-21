@@ -232,7 +232,9 @@ func (w *walker) fillDependent(a *accessor, f *filling, fd *ir.Field, m viewFill
 	}
 	branch := m.lv + dot + cruntime.CMemberBranch
 	if fd.Optional {
-		a.body.line(f.depth, assignFormat, branch, fmt.Sprintf(castFormat, w.g.pl.BranchName(d), zeroText))
+		if err := w.zeroMember(a, f.depth, m.lv, &fd.Type, false); err != nil {
+			return err
+		}
 	} else {
 		b, err := w.branch(a, f.pl, bare(&fd.Type), f.fields, m.s)
 		if err != nil {
@@ -296,24 +298,42 @@ func (w *walker) zeroHas(a *accessor, f *filling, fields []*ir.Field, fns []*ir.
 	}
 }
 
-// zeroView writes an absent nested view as zero, member by member (CS-21): a variant's kind; a record's presence bytes,
-// values, handles, cuts and nested views; never an aggregate store, which a compiler may make a call to memset (CS-34).
+// zeroView writes an absent nested view as zero, member by member (CS-21; DECISIONS 751 (2)): a record's presence bytes,
+// values, handles, cuts and nested views; a variant's kind 0 and every member of its first case's view; never an aggregate
+// store, which a compiler may make a call to memset (CS-34).
 func (w *walker) zeroView(a *accessor, depth int, target string, c ir.Type) error {
-	x, ok := c.(*ir.Record)
+	if x, ok := c.(*ir.Record); ok {
+		return w.zeroFields(a, depth, target, class{x, x.QName(), x.Doc, x.Fields, x.Methods})
+	}
+	v, ok := c.(*ir.Variant)
 	if !ok {
-		a.body.line(depth, assignFormat, target+cruntime.CMemberKind, fmt.Sprintf(castFormat, w.g.pl.KindName(c.(*ir.Variant)), zeroText))
+		return fmt.Errorf(fmtWrap, errMalformed, c.QName())
+	}
+	a.body.line(depth, assignFormat, target+cruntime.CMemberKind, fmt.Sprintf(castFormat, w.g.pl.KindName(v), zeroText))
+	if len(v.Cases) == 0 || len(v.Cases[0].Fields) == 0 {
 		return nil
 	}
-	w.zeroHas(a, &filling{target: target, depth: depth}, x.Fields, x.Methods)
-	for _, fd := range x.Fields {
-		if fd.Input != nil || fd.Type.Kind == types.Never || w.g.memberless(x.QName(), fd) {
+	first := v.Cases[0]
+	cc := class{first, v.QName() + qnameSep + first.Name, first.Doc, first.Fields, first.Methods}
+	if w.g.viewless(cc) {
+		return nil
+	}
+	return w.zeroFields(a, depth, fmt.Sprintf(caseTargetFormat, target, cruntime.CMemberAs, w.g.pl.ViewCaseMember(first)), cc)
+}
+
+// zeroFields writes the members of a record's or case's view as zero: its presence bytes, each field's member, each
+// stored result's.
+func (w *walker) zeroFields(a *accessor, depth int, target string, c class) error {
+	w.zeroHas(a, &filling{target: target, depth: depth}, c.fields, c.fns)
+	for _, fd := range c.fields {
+		if fd.Input != nil || fd.Type.Kind == types.Never || w.g.memberless(c.qname, fd) {
 			continue
 		}
-		if err := w.zeroMember(a, depth, target+w.g.pl.ViewMember(fd), &fd.Type, w.cutClass(x.QName(), fd)); err != nil {
+		if err := w.zeroMember(a, depth, target+w.g.pl.ViewMember(fd), &fd.Type, w.cutClass(c.qname, fd)); err != nil {
 			return err
 		}
 	}
-	for _, fn := range x.Methods {
+	for _, fn := range c.fns {
 		if fn.Kind == ir.FnTranslated || neverStored(fn) {
 			continue
 		}
@@ -346,6 +366,9 @@ func (w *walker) zeroMember(a *accessor, depth int, member string, t *ir.TypeRef
 			return fmt.Errorf(fmtWrap, errMalformed, member)
 		}
 		a.body.line(depth, assignFormat, member+dot+cruntime.CMemberBranch, fmt.Sprintf(castFormat, w.g.pl.BranchName(d), zeroText))
+		if len(d.Branches) > 0 && d.Branches[0].Type.Kind != types.Never {
+			return w.zeroMember(a, depth, member+dot+cruntime.CMemberAs+dot+w.g.pl.ViewBranchMember(d.Branches[0]), &d.Branches[0].Type, false)
+		}
 	case classOf(t) != nil:
 		return w.zeroView(a, depth, member+dot, classOf(t))
 	case containedKinds[t.Kind]:

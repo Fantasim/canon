@@ -49,7 +49,7 @@ func dumped(t *testing.T, p *ir.Package, e *ir.Emit) ([]dumpedValue, string) {
 	return out, want.String()
 }
 
-// CODEGEN.md §8a.11 CT-01: every baked fixture value, read through its getters, Read, cursors and lookups, is DumpValue's.
+// CODEGEN.md §8a.11 CT-01, §8a.5 CS-11, CS-12, CS-13, CS-17, CS-23, DECISIONS 750 (3), (4): every baked fixture value, read through its field, nested-row, variant, dependent and optional-scalar getters, its recursive segments' Read and ReadRec, cursors and lookups, is DumpValue's.
 func TestBakedValuesRead(t *testing.T) {
 	for _, p := range bakedPackages(t) {
 		for _, header := range []ir.CHeader{ir.CHeaderInline, ir.CHeaderStable} {

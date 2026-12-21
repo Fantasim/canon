@@ -1,7 +1,6 @@
 package cgen
 
 import (
-	"encoding/binary"
 	"fmt"
 	"math"
 
@@ -19,6 +18,7 @@ type reading struct {
 	rank      string
 	codeTable *clayout.Array
 	noCount   bool
+	position  bool
 }
 
 // cellRead is a column's cell at a position: its presence, "" when every cell is present, and its values.
@@ -33,7 +33,8 @@ func read(b *block, col *clayout.Column, at string, inline bool) ([]string, erro
 	return c.vals, err
 }
 
-// readCell renders r's column at r.at: a column with no array holds no present cell (CL-06's constant form of absent cells).
+// readCell renders r's column at r.at: a column with no array holds no present cell (CL-06's constant form of absent cells);
+// a position reading stops a coded column's composed step before its code table (DECISIONS 751 (4)).
 func readCell(r *reading) (cellRead, error) {
 	col := r.col
 	if len(col.Arrays) == 0 {
@@ -48,6 +49,9 @@ func readCell(r *reading) (cellRead, error) {
 		return cellRead{}, fmt.Errorf(fmtForm, errMalformed, col.Form, col.Coding, col.Path)
 	}
 	for _, s := range steps {
+		if r.position && s.Of == clayout.ArrayCodeTable {
+			break
+		}
 		op := stepOps[s.Op]
 		if op == nil {
 			return cellRead{}, fmt.Errorf(fmtForm, ErrUnbuilt, col.Form, col.Coding, col.Path)
@@ -112,11 +116,7 @@ func literalOf(a *clayout.Array) (string, error) {
 }
 
 // low32 is the low 32 bits of x: a binary32's bits a literal array holds in its base.
-func low32(x uint64) uint32 {
-	var b [bits64 / bitsPerByte]byte
-	binary.LittleEndian.PutUint64(b[:], x)
-	return binary.LittleEndian.Uint32(b[:])
-}
+func low32(x uint64) uint32 { return uint32(x & math.MaxUint32) }
 
 func opWindow(r *reading, s clayout.Step) error {
 	a, err := r.array(s.Of)

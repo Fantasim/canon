@@ -101,10 +101,10 @@ const unsigned char cells_d_PrimesResult_0_L10486deb99c494b9[4] = {
     0x34, 0x00, 0x00, 0x00,
 };
 
-const cells_AgesResult cells_d_AgesResult_La879e8e35b122577 = {0};
-const unsigned char cells_d_AgesResult_0_La879e8e35b122577[4] = {
+const cells_AgesResult cells_d_AgesResult_Lab0b55a2620840d9 = {0};
+const unsigned char cells_d_AgesResult_0_Lab0b55a2620840d9[4] = {
     0x0c, 0x00, 0x00, 0x00,
 };
-const unsigned char cells_d_AgesResult_1_La879e8e35b122577[4] = {
+const unsigned char cells_d_AgesResult_1_Lab0b55a2620840d9[4] = {
     0xb0, 0x00, 0x00, 0x00,
 };

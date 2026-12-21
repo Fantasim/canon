@@ -1,6 +1,7 @@
 package cgen_test
 
 import (
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -10,7 +11,7 @@ import (
 	"github.com/fantasim/canonlang/internal/types"
 )
 
-// CODEGEN.md §8a.11 CT-09: no .data, .bss, data relocation or allocation; CS-34's undefined symbols on every row.
+// CODEGEN.md §8a.11 CT-09, §8a.2 CL-13: no .data, .bss, data relocation or allocation, each array its own section; CS-34's undefined symbols on every row.
 func TestBakedNoAlloc(t *testing.T) {
 	rows := cc.Rows(t)
 	hosted := hostedC99(t)[0]
@@ -37,9 +38,15 @@ func TestBakedNoAlloc(t *testing.T) {
 						}
 					}
 				}
-				obj := cc.Object(t, dir, hosted, last+".gen.c", "-O2", "-fPIC")
-				if data := cc.DataSections(cc.Size(t, obj)); len(data) > 0 {
+				obj := cc.Object(t, dir, hosted, last+".gen.c", "-O2", "-fPIC", "-fdata-sections")
+				sizes := cc.Size(t, obj)
+				if data := cc.DataSections(sizes); len(data) > 0 {
 					t.Errorf("data sections %v", data)
+				}
+				for _, name := range arrayNames(fileOf(t, files, ".gen.c")) {
+					if _, ok := sizes[rodataPrefix+name]; !ok {
+						t.Errorf("array %s shares a section (CL-13)", name)
+					}
 				}
 				if relocs := cc.Relocs(t, obj); len(relocs) > 0 {
 					t.Errorf("relocations into data %v", relocs)
@@ -53,16 +60,33 @@ func TestBakedNoAlloc(t *testing.T) {
 	}
 }
 
-const generalRegsOnly = "-mgeneral-regs-only"
+const (
+	generalRegsOnly = "-mgeneral-regs-only"
+	rodataPrefix    = ".rodata."
+)
 
-// holdsFloat reports a package declaring a Float (binary64) field or stored result, whose getter returns a double.
+// arrayDef is a data array's definition in a .gen.c (CL-13).
+var arrayDef = regexp.MustCompile(`(?m)^const [a-z0-9_ ]+ (\w+)\[\d*\] =`)
+
+// arrayNames are the data arrays a .gen.c defines.
+func arrayNames(src string) []string {
+	var out []string
+	for _, m := range arrayDef.FindAllStringSubmatch(src, -1) {
+		out = append(out, m[1])
+	}
+	return out
+}
+
+// holdsFloat reports a package declaring a Float (binary64) field, stored result, value or package fn result, whose
+// getter returns a double.
 func holdsFloat(p *ir.Package) bool {
 	for _, t := range p.Types {
 		if slices.ContainsFunc(bodies(t), floatBody) {
 			return true
 		}
 	}
-	return false
+	return slices.ContainsFunc(p.Values, func(v *ir.Value) bool { return holdsF64(&v.Type) }) ||
+		slices.ContainsFunc(p.Fns, func(fn *ir.ExportFn) bool { return holdsF64(&fn.Result) })
 }
 
 // body is a record's or case's fields and stored fns.

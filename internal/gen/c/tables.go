@@ -15,6 +15,9 @@ var constTexts = map[types.Kind]func(*gen, *ir.Const) (string, error){
 }
 
 // stepOps render CL-14's read steps, by op; the code-to-position's search loop is rendered by its own template (CL-17).
+// floatArrays are the array kinds whose elements are float or double literals (CL-12).
+var floatArrays = map[clayout.ArrayKind]bool{clayout.ArrayFloat32: true, clayout.ArrayFloat64: true}
+
 var stepOps = map[clayout.Op]func(*reading, clayout.Step) error{
 	clayout.OpLiteral: opLiteral, clayout.OpWindow: opWindow, clayout.OpAdd: opAdd, clayout.OpBit: opBit, clayout.OpPair: opPair,
 	clayout.OpWord: opWord, clayout.OpRank: opRank, clayout.OpSentinel: opSentinel, clayout.OpDict: opDict,

@@ -55,8 +55,7 @@ events.value.ledger#untilVersion#0#codes form=sentinel coding=for width=1 base=1
 events.value.ledger#note#0#codes form=dense coding=lengths width=13 base=0 count=16 dict=0 shares=-
 events.value.ledger#note#0#lengths form=dense coding=lengths width=6 base=34 count=16 dict=0 shares=-
 events.value.ledger.rows.some.kinds##3#codes form=dense coding=for width=3 base=0 count=15 dict=0 shares=-
-events.value.ledger.rows.some.kinds#farm_event_kind#0#dict form=sentinel coding=dict width=8 base=0 count=3 dict=3 shares=-
-events.value.ledger.rows.some.kinds#farm_event_kind#0#codes form=sentinel coding=dict width=2 base=0 count=15 dict=3 shares=-
+events.value.ledger.rows.some.kinds#farm_event_kind#0#codes form=sentinel coding=for width=4 base=0 count=15 dict=0 shares=-
 events.value.ledger.rows.some.kinds#sovereign_event_kind#0#codes form=sentinel coding=for width=1 base=3 count=15 dict=0 shares=-
 events.value.ledger.rows.some.kinds#grant_kind#0#codes form=sentinel coding=for width=4 base=0 count=15 dict=0 shares=-
 value headerColumns

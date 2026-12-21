@@ -100,7 +100,9 @@ func (g *gen) value(v *ir.Value, root, container, acquire string) error {
 	b := g.open(container)
 	b.global = g.globalRef
 	vb := &vblock{block: b, lv: lv, iv: v, container: container, inline: g.e.CHeader == ir.CHeaderInline}
-	g.ownValue(vb)
+	if err := g.ownValue(vb); err != nil {
+		return err
+	}
 	b.h.doc(0, v.Doc)
 	b.h.line(0, containerFormat, container)
 	w := &walker{g: g, vb: vb, root: root, segs: map[ir.Type]bool{}}
@@ -115,8 +117,8 @@ func (g *gen) value(v *ir.Value, root, container, acquire string) error {
 	return nil
 }
 
-// ownValue numbers the value's arrays in emission order, segment by segment, then its collections' and its own lookups (CN-03, CL-21); a table's id block owns its keys and retired bits (CL-18).
-func (g *gen) ownValue(vb *vblock) {
+// ownValue numbers the value's arrays in emission order, segment by segment, then its collections' and its own lookups (CN-03, CL-21), and writes its float arrays' literals (CL-12); a table's id block owns its keys and retired bits (CL-18).
+func (g *gen) ownValue(vb *vblock) error {
 	var arrays []*clayout.Array
 	var lookups []*clayout.Lookup
 	for _, s := range vb.lv.Segments {
@@ -128,6 +130,17 @@ func (g *gen) ownValue(vb *vblock) {
 		lookups = append(lookups, s.Find)
 	}
 	g.own(vb.block, append(arrays, arraysOf(nil, append(lookups, vb.lv.Lookups...)...)...))
+	for _, ca := range vb.arrays {
+		if !floatArrays[ca.a.Kind] {
+			continue
+		}
+		texts, err := floatTexts(ca.a)
+		if err != nil {
+			return err
+		}
+		ca.floats = texts
+	}
+	return nil
 }
 
 // scalarValue is a value with no container (CS-10, CS-04's container-less rule; DECISIONS 750 (3)): T pfx_Get<V>(void),
@@ -196,11 +209,13 @@ func (g *gen) zeroed(text string) string {
 // blocks at its place among the package's types (a variant's kind before its view, a dependent type's branch before its
 // view), then the tables' ids in the order of their lets.
 func (g *gen) namedTypes(text string) string {
+	words := map[string]bool{}
+	for _, w := range wordPattern.FindAllString(text, -1) {
+		words[w] = true
+	}
 	var named []typeText
 	for _, t := range g.types {
-		if slices.ContainsFunc(t.names, func(n string) bool {
-			return regexp.MustCompile(fmt.Sprintf(nameBoundFormat, regexp.QuoteMeta(n))).MatchString(text)
-		}) {
+		if slices.ContainsFunc(t.names, func(n string) bool { return words[n] }) {
 			named = append(named, t)
 		}
 	}
@@ -255,6 +270,9 @@ func tableRecordOf(v *ir.Value) *ir.Record {
 
 // typedefPattern finds the C names a type block declares: a typedef's last word (CS-04 rule 1).
 var typedefPattern = regexp.MustCompile(typedefNameRE)
+
+// wordPattern finds the words a block's text holds, each tokenised once: its C names.
+var wordPattern = regexp.MustCompile(wordRE)
 
 // names are the C type names the block declares.
 func (b *block) names() []string {

@@ -1,0 +1,21 @@
+#include <stdio.h>
+#include "%s"
+
+/* A handle forged past its segment: every collection Find writes *out as absent (the handle's count) and returns false,
+ * never traps (DECISIONS 751 (1)). */
+int main(void) {
+    const basic_Shop *s = basic_GetShop();
+    const basic_Dict *d = basic_GetDict();
+    canon_map ages = basic_Shop_GetAges(s), words = basic_Dict_GetWords(d);
+    canon_list shelf = basic_Shop_GetShelf(s);
+    uint32_t out = 7u;
+    int bad = 0;
+    ages.at_ = 0xffffff00u;
+    words.at_ = 0xffffff00u;
+    shelf.at_ = 0xffffff00u;
+    bad += basic_Shop_Ages_Find(s, ages, canon_str_of("ann"), &out) || out != ages.n_;
+    bad += basic_Dict_Words_Find(d, words, canon_str_of("kiwi"), &out) || out != words.n_;
+    bad += basic_Shop_Shelf_Find(s, shelf, canon_str_of("first"), &out) || out != shelf.n_;
+    printf("%%s\n", bad == 0 ? "ok" : "bad");
+    return 0;
+}

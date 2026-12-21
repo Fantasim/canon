@@ -150,7 +150,7 @@ const (
 	definedFnFormat    = "%s %s(%s) {\n%s}\n"
 	typedefNameRE      = `\}\s*(\w+);|typedef [^;{}]*\s(\w+);`
 	voidParams         = "void"
-	nameBoundFormat    = `(?:^|\W)%s(?:\W|$)`
+	wordRE             = `\w+`
 	nestedDepth        = 2 // a case's lines in Read, an optional member's
 	blocksPerType      = 2 // a type's kind or branch enum, then its view (CS-04 rule 2's declaration order)
 	stringCells        = 2 // a string cell's values: its offset and its length (CL-16)
@@ -205,7 +205,6 @@ const (
 	elemRowFormat     = "%s.at_ + %s"
 	maskCheckFormat   = "if (%[1]s >= %[2]s.n_ || %[2]s.at_ >= %[3]du) CANON_C_TRAP();"
 	elemCheckFormat   = "if (%[1]s >= %[2]s.n_ || (uint64_t)%[2]s.at_ + %[1]s >= UINT64_C(%[3]d)) CANON_C_TRAP();"
-	spanCheckFormat   = "if ((uint64_t)%s + %s > UINT64_C(%d)) CANON_C_TRAP();"
 	readCallFormat    = "%s(v, %s(v, %s, i), out);"
 	readNextFormat    = "%[1]s(v, %[2]s, cur->i_, %[3]s);"
 	atNextFormat      = "*%[3]s = %[1]s(v, %[2]s, cur->i_);"

@@ -422,46 +422,46 @@ typedef struct basic_Items_EffectsRow { uint32_t i_; } basic_Items_EffectsRow;
 typedef struct basic_Items_Effects_HealRow { uint32_t i_; } basic_Items_Effects_HealRow;
 typedef struct basic_Items_Effects_BuffRow { uint32_t i_; } basic_Items_Effects_BuffRow;
 typedef struct basic_Items_AgainRow { uint32_t i_; } basic_Items_AgainRow;
-extern const basic_Items basic_d_Items_L4af6ae1fbffc5d59;
-extern const unsigned char basic_d_Items_0_L4af6ae1fbffc5d59[];
-extern const unsigned char basic_d_Items_1_L4af6ae1fbffc5d59[];
-extern const unsigned char basic_d_Items_2_L4af6ae1fbffc5d59[];
-extern const unsigned char basic_d_Items_3_L4af6ae1fbffc5d59[];
-extern const unsigned char basic_d_Items_4_L4af6ae1fbffc5d59[];
-extern const unsigned char basic_d_Items_5_L4af6ae1fbffc5d59[];
-extern const float basic_d_Items_6_L4af6ae1fbffc5d59[];
-extern const unsigned char basic_d_Items_7_L4af6ae1fbffc5d59[];
-extern const unsigned char basic_d_Items_8_L4af6ae1fbffc5d59[];
-extern const unsigned char basic_d_Items_9_L4af6ae1fbffc5d59[];
-extern const unsigned char basic_d_Items_10_L4af6ae1fbffc5d59[];
-extern const unsigned char basic_d_Items_11_L4af6ae1fbffc5d59[];
-extern const unsigned char basic_d_Items_12_L4af6ae1fbffc5d59[];
-extern const unsigned char basic_d_Items_13_L4af6ae1fbffc5d59[];
-extern const unsigned char basic_d_Items_14_L4af6ae1fbffc5d59[];
-extern const unsigned char basic_d_Items_15_L4af6ae1fbffc5d59[];
-extern const unsigned char basic_d_Items_16_L4af6ae1fbffc5d59[];
-extern const float basic_d_Items_17_L4af6ae1fbffc5d59[];
-extern const unsigned char basic_d_Items_18_L4af6ae1fbffc5d59[];
-extern const unsigned char basic_d_Items_19_L4af6ae1fbffc5d59[];
-extern const uint64_t basic_d_Items_20_L4af6ae1fbffc5d59[];
-extern const uint64_t basic_d_Items_21_L4af6ae1fbffc5d59[];
-extern const uint64_t basic_d_Items_22_L4af6ae1fbffc5d59[];
-extern const unsigned char basic_d_Items_23_L4af6ae1fbffc5d59[];
-extern const unsigned char basic_d_Items_24_L4af6ae1fbffc5d59[];
-extern const uint8_t basic_d_Items_25_L4af6ae1fbffc5d59[];
-extern const float basic_d_Items_26_L4af6ae1fbffc5d59[];
-extern const unsigned char basic_d_Items_27_L4af6ae1fbffc5d59[];
-extern const unsigned char basic_d_Items_28_L4af6ae1fbffc5d59[];
-extern const unsigned char basic_d_Items_29_L4af6ae1fbffc5d59[];
-extern const unsigned char basic_d_Items_30_L4af6ae1fbffc5d59[];
-extern const unsigned char basic_d_Items_31_L4af6ae1fbffc5d59[];
-extern const unsigned char basic_d_Items_32_L4af6ae1fbffc5d59[];
-extern const unsigned char basic_d_Items_33_L4af6ae1fbffc5d59[];
-extern const unsigned char basic_d_Items_34_L4af6ae1fbffc5d59[];
-extern const unsigned char basic_d_Items_35_L4af6ae1fbffc5d59[];
-extern const unsigned char basic_d_Items_36_L4af6ae1fbffc5d59[];
-extern const unsigned char basic_d_Items_37_L4af6ae1fbffc5d59[];
-static inline const basic_Items *basic_GetItems(void) { return &basic_d_Items_L4af6ae1fbffc5d59; }
+extern const basic_Items basic_d_Items_L7d14aa21fa1869af;
+extern const unsigned char basic_d_Items_0_L7d14aa21fa1869af[];
+extern const unsigned char basic_d_Items_1_L7d14aa21fa1869af[];
+extern const unsigned char basic_d_Items_2_L7d14aa21fa1869af[];
+extern const unsigned char basic_d_Items_3_L7d14aa21fa1869af[];
+extern const unsigned char basic_d_Items_4_L7d14aa21fa1869af[];
+extern const unsigned char basic_d_Items_5_L7d14aa21fa1869af[];
+extern const float basic_d_Items_6_L7d14aa21fa1869af[];
+extern const unsigned char basic_d_Items_7_L7d14aa21fa1869af[];
+extern const unsigned char basic_d_Items_8_L7d14aa21fa1869af[];
+extern const unsigned char basic_d_Items_9_L7d14aa21fa1869af[];
+extern const unsigned char basic_d_Items_10_L7d14aa21fa1869af[];
+extern const unsigned char basic_d_Items_11_L7d14aa21fa1869af[];
+extern const unsigned char basic_d_Items_12_L7d14aa21fa1869af[];
+extern const unsigned char basic_d_Items_13_L7d14aa21fa1869af[];
+extern const unsigned char basic_d_Items_14_L7d14aa21fa1869af[];
+extern const unsigned char basic_d_Items_15_L7d14aa21fa1869af[];
+extern const unsigned char basic_d_Items_16_L7d14aa21fa1869af[];
+extern const float basic_d_Items_17_L7d14aa21fa1869af[];
+extern const unsigned char basic_d_Items_18_L7d14aa21fa1869af[];
+extern const unsigned char basic_d_Items_19_L7d14aa21fa1869af[];
+extern const uint64_t basic_d_Items_20_L7d14aa21fa1869af[];
+extern const uint64_t basic_d_Items_21_L7d14aa21fa1869af[];
+extern const uint64_t basic_d_Items_22_L7d14aa21fa1869af[];
+extern const unsigned char basic_d_Items_23_L7d14aa21fa1869af[];
+extern const unsigned char basic_d_Items_24_L7d14aa21fa1869af[];
+extern const uint8_t basic_d_Items_25_L7d14aa21fa1869af[];
+extern const float basic_d_Items_26_L7d14aa21fa1869af[];
+extern const unsigned char basic_d_Items_27_L7d14aa21fa1869af[];
+extern const unsigned char basic_d_Items_28_L7d14aa21fa1869af[];
+extern const unsigned char basic_d_Items_29_L7d14aa21fa1869af[];
+extern const unsigned char basic_d_Items_30_L7d14aa21fa1869af[];
+extern const unsigned char basic_d_Items_31_L7d14aa21fa1869af[];
+extern const unsigned char basic_d_Items_32_L7d14aa21fa1869af[];
+extern const unsigned char basic_d_Items_33_L7d14aa21fa1869af[];
+extern const unsigned char basic_d_Items_34_L7d14aa21fa1869af[];
+extern const unsigned char basic_d_Items_35_L7d14aa21fa1869af[];
+extern const unsigned char basic_d_Items_36_L7d14aa21fa1869af[];
+extern const unsigned char basic_d_Items_37_L7d14aa21fa1869af[];
+static inline const basic_Items *basic_GetItems(void) { return &basic_d_Items_L7d14aa21fa1869af; }
 void basic_Items_Read(const basic_Items *v, basic_ItemsRow row, basic_ItemView *out);
 void basic_Items_Price_Read(const basic_Items *v, basic_Items_PriceRow row, basic_PriceView *out);
 void basic_Items_Effects_Read(const basic_Items *v, basic_Items_EffectsRow row, basic_EffectView *out);
@@ -519,8 +519,8 @@ static inline bool basic_Items_FindBySlug(const basic_Items *v, canon_str key, b
     size_t lo = 0u, hi = 3u;
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
-        const size_t at = (size_t)((uint64_t)canon_c_bits32(basic_d_Items_37_L4af6ae1fbffc5d59, (uint32_t)(probe) * 2u, 2u));
-        const canon_str e = canon_c_str(basic_d_basic_pool, (uint32_t)((uint64_t)canon_c_bits32(basic_d_Items_2_L4af6ae1fbffc5d59, (uint32_t)(at) * 9u, 9u)), (uint32_t)((UINT64_C(4) + (uint64_t)canon_c_bits32(basic_d_Items_3_L4af6ae1fbffc5d59, (uint32_t)(at) * 2u, 2u))));
+        const size_t at = (size_t)((uint64_t)canon_c_bits32(basic_d_Items_37_L7d14aa21fa1869af, (uint32_t)(probe) * 2u, 2u));
+        const canon_str e = canon_c_str(basic_d_basic_pool, (uint32_t)((uint64_t)canon_c_bits32(basic_d_Items_2_L7d14aa21fa1869af, (uint32_t)(at) * 9u, 9u)), (uint32_t)((UINT64_C(4) + (uint64_t)canon_c_bits32(basic_d_Items_3_L7d14aa21fa1869af, (uint32_t)(at) * 2u, 2u))));
         const int c = canon_str_cmp(e, key);
         if (c == 0) {
             out->i_ = (uint32_t)at;
@@ -550,17 +550,17 @@ static inline uint16_t basic_Items_GetCode(const basic_Items *v, basic_ItemsRow 
 static inline canon_str basic_Items_GetName(const basic_Items *v, basic_ItemsRow row) {
     (void)v;
     (void)row;
-    return canon_c_str(basic_d_basic_pool, (uint32_t)((uint64_t)canon_c_bits32(basic_d_Items_0_L4af6ae1fbffc5d59, (uint32_t)(row.i_) * 6u, 6u)), (uint32_t)((UINT64_C(4) + (uint64_t)canon_c_bits32(basic_d_Items_1_L4af6ae1fbffc5d59, (uint32_t)(row.i_) * 2u, 2u))));
+    return canon_c_str(basic_d_basic_pool, (uint32_t)((uint64_t)canon_c_bits32(basic_d_Items_0_L7d14aa21fa1869af, (uint32_t)(row.i_) * 6u, 6u)), (uint32_t)((UINT64_C(4) + (uint64_t)canon_c_bits32(basic_d_Items_1_L7d14aa21fa1869af, (uint32_t)(row.i_) * 2u, 2u))));
 }
 static inline canon_str basic_Items_GetSlug(const basic_Items *v, basic_ItemsRow row) {
     (void)v;
     (void)row;
-    return canon_c_str(basic_d_basic_pool, (uint32_t)((uint64_t)canon_c_bits32(basic_d_Items_2_L4af6ae1fbffc5d59, (uint32_t)(row.i_) * 9u, 9u)), (uint32_t)((UINT64_C(4) + (uint64_t)canon_c_bits32(basic_d_Items_3_L4af6ae1fbffc5d59, (uint32_t)(row.i_) * 2u, 2u))));
+    return canon_c_str(basic_d_basic_pool, (uint32_t)((uint64_t)canon_c_bits32(basic_d_Items_2_L7d14aa21fa1869af, (uint32_t)(row.i_) * 9u, 9u)), (uint32_t)((UINT64_C(4) + (uint64_t)canon_c_bits32(basic_d_Items_3_L7d14aa21fa1869af, (uint32_t)(row.i_) * 2u, 2u))));
 }
 static inline basic_Rarity basic_Items_GetRarity(const basic_Items *v, basic_ItemsRow row) {
     (void)v;
     (void)row;
-    return (basic_Rarity)((uint64_t)canon_c_bits32(basic_d_Items_4_L4af6ae1fbffc5d59, (uint32_t)(row.i_) * 2u, 2u));
+    return (basic_Rarity)((uint64_t)canon_c_bits32(basic_d_Items_4_L7d14aa21fa1869af, (uint32_t)(row.i_) * 2u, 2u));
 }
 static inline basic_Items_PriceRow basic_Items_GetPrice(const basic_Items *v, basic_ItemsRow row) {
     (void)v;
@@ -572,13 +572,13 @@ static inline basic_Items_PriceRow basic_Items_GetPrice(const basic_Items *v, ba
 static inline int64_t basic_Items_Price_GetGold(const basic_Items *v, basic_Items_PriceRow row) {
     (void)v;
     (void)row;
-    return (int64_t)((UINT64_C(3) + (uint64_t)canon_c_bits32(basic_d_Items_5_L4af6ae1fbffc5d59, (uint32_t)(row.i_) * 8u, 8u)));
+    return (int64_t)((UINT64_C(3) + (uint64_t)canon_c_bits32(basic_d_Items_5_L7d14aa21fa1869af, (uint32_t)(row.i_) * 8u, 8u)));
 }
 static inline bool basic_Items_Price_GetDiscount(const basic_Items *v, basic_Items_PriceRow row, float *out) {
     (void)v;
     (void)row;
-    if (((uint64_t)canon_c_bits32(basic_d_Items_7_L4af6ae1fbffc5d59, (uint32_t)(row.i_) * 2u, 2u)) != UINT64_C(2)) {
-        *out = basic_d_Items_6_L4af6ae1fbffc5d59[(uint64_t)canon_c_bits32(basic_d_Items_7_L4af6ae1fbffc5d59, (uint32_t)(row.i_) * 2u, 2u)];
+    if (((uint64_t)canon_c_bits32(basic_d_Items_7_L7d14aa21fa1869af, (uint32_t)(row.i_) * 2u, 2u)) != UINT64_C(2)) {
+        *out = basic_d_Items_6_L7d14aa21fa1869af[(uint64_t)canon_c_bits32(basic_d_Items_7_L7d14aa21fa1869af, (uint32_t)(row.i_) * 2u, 2u)];
         return true;
     }
     *out = (float)0;
@@ -589,8 +589,8 @@ static inline canon_list basic_Items_GetTags(const basic_Items *v, basic_ItemsRo
     (void)row;
     canon_list e;
     e.p_ = NULL;
-    e.at_ = (uint32_t)(((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(basic_d_Items_8_L4af6ae1fbffc5d59, (uint32_t)((row.i_) - 1u) * 2u, 2u)));
-    e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(basic_d_Items_8_L4af6ae1fbffc5d59, (uint32_t)(row.i_) * 2u, 2u)) - (((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(basic_d_Items_8_L4af6ae1fbffc5d59, (uint32_t)((row.i_) - 1u) * 2u, 2u))));
+    e.at_ = (uint32_t)(((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(basic_d_Items_8_L7d14aa21fa1869af, (uint32_t)((row.i_) - 1u) * 2u, 2u)));
+    e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(basic_d_Items_8_L7d14aa21fa1869af, (uint32_t)(row.i_) * 2u, 2u)) - (((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(basic_d_Items_8_L7d14aa21fa1869af, (uint32_t)((row.i_) - 1u) * 2u, 2u))));
     return e;
 }
 static inline uint32_t basic_Items_Tags_Len(const basic_Items *v, canon_list l) {
@@ -600,7 +600,7 @@ static inline uint32_t basic_Items_Tags_Len(const basic_Items *v, canon_list l) 
 static inline canon_str basic_Items_Tags_At(const basic_Items *v, canon_list l, uint32_t i) {
     (void)v;
     if (i >= l.n_ || (uint64_t)l.at_ + i >= UINT64_C(3)) CANON_C_TRAP();
-    return canon_c_str(basic_d_basic_pool, (uint32_t)((uint64_t)canon_c_bits32(basic_d_Items_27_L4af6ae1fbffc5d59, (uint32_t)(l.at_ + i) * 9u, 9u)), (uint32_t)(UINT64_C(5)));
+    return canon_c_str(basic_d_basic_pool, (uint32_t)((uint64_t)canon_c_bits32(basic_d_Items_27_L7d14aa21fa1869af, (uint32_t)(l.at_ + i) * 9u, 9u)), (uint32_t)(UINT64_C(5)));
 }
 static inline void basic_Items_Tags_Begin(const basic_Items *v, canon_list l, canon_cursor *cur) {
     (void)v;
@@ -628,8 +628,8 @@ static inline canon_list basic_Items_GetWeights(const basic_Items *v, basic_Item
     (void)row;
     canon_list e;
     e.p_ = NULL;
-    e.at_ = (uint32_t)(((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(basic_d_Items_9_L4af6ae1fbffc5d59, (uint32_t)((row.i_) - 1u) * 3u, 3u)));
-    e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(basic_d_Items_9_L4af6ae1fbffc5d59, (uint32_t)(row.i_) * 3u, 3u)) - (((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(basic_d_Items_9_L4af6ae1fbffc5d59, (uint32_t)((row.i_) - 1u) * 3u, 3u))));
+    e.at_ = (uint32_t)(((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(basic_d_Items_9_L7d14aa21fa1869af, (uint32_t)((row.i_) - 1u) * 3u, 3u)));
+    e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(basic_d_Items_9_L7d14aa21fa1869af, (uint32_t)(row.i_) * 3u, 3u)) - (((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(basic_d_Items_9_L7d14aa21fa1869af, (uint32_t)((row.i_) - 1u) * 3u, 3u))));
     return e;
 }
 static inline uint32_t basic_Items_Weights_Len(const basic_Items *v, canon_list l) {
@@ -641,8 +641,8 @@ static inline canon_list basic_Items_Weights_At(const basic_Items *v, canon_list
     if (i >= l.n_ || (uint64_t)l.at_ + i >= UINT64_C(4)) CANON_C_TRAP();
     canon_list e;
     e.p_ = NULL;
-    e.at_ = (uint32_t)(((l.at_ + i) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(basic_d_Items_28_L4af6ae1fbffc5d59, (uint32_t)((l.at_ + i) - 1u) * 3u, 3u)));
-    e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(basic_d_Items_28_L4af6ae1fbffc5d59, (uint32_t)(l.at_ + i) * 3u, 3u)) - (((l.at_ + i) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(basic_d_Items_28_L4af6ae1fbffc5d59, (uint32_t)((l.at_ + i) - 1u) * 3u, 3u))));
+    e.at_ = (uint32_t)(((l.at_ + i) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(basic_d_Items_28_L7d14aa21fa1869af, (uint32_t)((l.at_ + i) - 1u) * 3u, 3u)));
+    e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(basic_d_Items_28_L7d14aa21fa1869af, (uint32_t)(l.at_ + i) * 3u, 3u)) - (((l.at_ + i) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(basic_d_Items_28_L7d14aa21fa1869af, (uint32_t)((l.at_ + i) - 1u) * 3u, 3u))));
     return e;
 }
 static inline void basic_Items_Weights_Begin(const basic_Items *v, canon_list l, canon_cursor *cur) {
@@ -673,7 +673,7 @@ static inline uint32_t basic_Items_Weights_Elem_Len(const basic_Items *v, canon_
 static inline int64_t basic_Items_Weights_Elem_At(const basic_Items *v, canon_list l, uint32_t i) {
     (void)v;
     if (i >= l.n_ || (uint64_t)l.at_ + i >= UINT64_C(4)) CANON_C_TRAP();
-    return (int64_t)((UINT64_C(18446744073709551612) + (uint64_t)canon_c_bits32(basic_d_Items_29_L4af6ae1fbffc5d59, (uint32_t)(l.at_ + i) * 3u, 3u)));
+    return (int64_t)((UINT64_C(18446744073709551612) + (uint64_t)canon_c_bits32(basic_d_Items_29_L7d14aa21fa1869af, (uint32_t)(l.at_ + i) * 3u, 3u)));
 }
 static inline void basic_Items_Weights_Elem_Begin(const basic_Items *v, canon_list l, canon_cursor *cur) {
     (void)v;
@@ -701,8 +701,8 @@ static inline canon_list basic_Items_GetEffects(const basic_Items *v, basic_Item
     (void)row;
     canon_list e;
     e.p_ = NULL;
-    e.at_ = (uint32_t)(((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(basic_d_Items_10_L4af6ae1fbffc5d59, (uint32_t)((row.i_) - 1u) * 2u, 2u)));
-    e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(basic_d_Items_10_L4af6ae1fbffc5d59, (uint32_t)(row.i_) * 2u, 2u)) - (((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(basic_d_Items_10_L4af6ae1fbffc5d59, (uint32_t)((row.i_) - 1u) * 2u, 2u))));
+    e.at_ = (uint32_t)(((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(basic_d_Items_10_L7d14aa21fa1869af, (uint32_t)((row.i_) - 1u) * 2u, 2u)));
+    e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(basic_d_Items_10_L7d14aa21fa1869af, (uint32_t)(row.i_) * 2u, 2u)) - (((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(basic_d_Items_10_L7d14aa21fa1869af, (uint32_t)((row.i_) - 1u) * 2u, 2u))));
     return e;
 }
 static inline uint32_t basic_Items_Effects_Len(const basic_Items *v, canon_list l) {
@@ -744,12 +744,12 @@ static inline bool basic_Items_Effects_Next(const basic_Items *v, canon_cursor *
 static inline basic_EffectKind basic_Items_Effects_GetKind(const basic_Items *v, basic_Items_EffectsRow row) {
     (void)v;
     (void)row;
-    return (basic_EffectKind)((uint64_t)canon_c_bits32(basic_d_Items_30_L4af6ae1fbffc5d59, (uint32_t)(row.i_) * 2u, 2u));
+    return (basic_EffectKind)((uint64_t)canon_c_bits32(basic_d_Items_30_L7d14aa21fa1869af, (uint32_t)(row.i_) * 2u, 2u));
 }
 static inline bool basic_Items_Effects_AsHeal(const basic_Items *v, basic_Items_EffectsRow row, basic_Items_Effects_HealRow *out) {
     (void)v;
     (void)row;
-    if (((uint64_t)canon_c_bits32(basic_d_Items_30_L4af6ae1fbffc5d59, (uint32_t)(row.i_) * 2u, 2u)) == 0u) {
+    if (((uint64_t)canon_c_bits32(basic_d_Items_30_L7d14aa21fa1869af, (uint32_t)(row.i_) * 2u, 2u)) == 0u) {
         out->i_ = (uint32_t)(row.i_);
         return true;
     }
@@ -759,12 +759,12 @@ static inline bool basic_Items_Effects_AsHeal(const basic_Items *v, basic_Items_
 static inline int64_t basic_Items_Effects_Heal_GetHp(const basic_Items *v, basic_Items_Effects_HealRow row) {
     (void)v;
     (void)row;
-    return (int64_t)((UINT64_C(5) + (uint64_t)canon_c_bits32(basic_d_Items_31_L4af6ae1fbffc5d59, (uint32_t)(row.i_) * 1u, 1u)));
+    return (int64_t)((UINT64_C(5) + (uint64_t)canon_c_bits32(basic_d_Items_31_L7d14aa21fa1869af, (uint32_t)(row.i_) * 1u, 1u)));
 }
 static inline bool basic_Items_Effects_AsBuff(const basic_Items *v, basic_Items_EffectsRow row, basic_Items_Effects_BuffRow *out) {
     (void)v;
     (void)row;
-    if (((uint64_t)canon_c_bits32(basic_d_Items_30_L4af6ae1fbffc5d59, (uint32_t)(row.i_) * 2u, 2u)) == 1u) {
+    if (((uint64_t)canon_c_bits32(basic_d_Items_30_L7d14aa21fa1869af, (uint32_t)(row.i_) * 2u, 2u)) == 1u) {
         out->i_ = (uint32_t)(row.i_);
         return true;
     }
@@ -774,20 +774,20 @@ static inline bool basic_Items_Effects_AsBuff(const basic_Items *v, basic_Items_
 static inline basic_Element basic_Items_Effects_Buff_GetElement(const basic_Items *v, basic_Items_Effects_BuffRow row) {
     (void)v;
     (void)row;
-    return basic_Element_Member((size_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(basic_d_Items_32_L4af6ae1fbffc5d59, (uint32_t)(row.i_) * 1u, 1u))));
+    return (basic_Element)(uint8_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(basic_d_Element_4_L567164d6048c22ca, (uint32_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(basic_d_Items_32_L7d14aa21fa1869af, (uint32_t)(row.i_) * 1u, 1u))) * 2u, 2u)));
 }
 static inline int64_t basic_Items_Effects_Buff_GetLength(const basic_Items *v, basic_Items_Effects_BuffRow row) {
     (void)v;
     (void)row;
-    return (int64_t)((UINT64_C(2000) + (uint64_t)canon_c_bits32(basic_d_Items_33_L4af6ae1fbffc5d59, (uint32_t)(row.i_) * 1u, 1u)));
+    return (int64_t)((UINT64_C(2000) + (uint64_t)canon_c_bits32(basic_d_Items_33_L7d14aa21fa1869af, (uint32_t)(row.i_) * 1u, 1u)));
 }
 static inline canon_map basic_Items_GetStock(const basic_Items *v, basic_ItemsRow row) {
     (void)v;
     (void)row;
     canon_map e;
     e.p_ = NULL;
-    e.at_ = (uint32_t)(((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(basic_d_Items_11_L4af6ae1fbffc5d59, (uint32_t)((row.i_) - 1u) * 2u, 2u)));
-    e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(basic_d_Items_11_L4af6ae1fbffc5d59, (uint32_t)(row.i_) * 2u, 2u)) - (((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(basic_d_Items_11_L4af6ae1fbffc5d59, (uint32_t)((row.i_) - 1u) * 2u, 2u))));
+    e.at_ = (uint32_t)(((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(basic_d_Items_11_L7d14aa21fa1869af, (uint32_t)((row.i_) - 1u) * 2u, 2u)));
+    e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(basic_d_Items_11_L7d14aa21fa1869af, (uint32_t)(row.i_) * 2u, 2u)) - (((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(basic_d_Items_11_L7d14aa21fa1869af, (uint32_t)((row.i_) - 1u) * 2u, 2u))));
     return e;
 }
 static inline uint32_t basic_Items_Stock_Len(const basic_Items *v, canon_map m) {
@@ -797,14 +797,17 @@ static inline uint32_t basic_Items_Stock_Len(const basic_Items *v, canon_map m) 
 static inline basic_Element basic_Items_Stock_KeyAt(const basic_Items *v, canon_map m, uint32_t i) {
     (void)v;
     if (i >= m.n_ || (uint64_t)m.at_ + i >= UINT64_C(3)) CANON_C_TRAP();
-    return basic_Element_Member((size_t)((uint64_t)canon_c_bits32(basic_d_Items_34_L4af6ae1fbffc5d59, (uint32_t)(m.at_ + i) * 2u, 2u)));
+    return (basic_Element)(uint8_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(basic_d_Element_4_L567164d6048c22ca, (uint32_t)((uint64_t)canon_c_bits32(basic_d_Items_34_L7d14aa21fa1869af, (uint32_t)(m.at_ + i) * 2u, 2u)) * 2u, 2u)));
 }
 static inline bool basic_Items_Stock_Find(const basic_Items *v, canon_map m, basic_Element key, uint32_t *out) {
     (void)v;
     uint32_t at;
-    if ((uint64_t)m.at_ + m.n_ > UINT64_C(3)) CANON_C_TRAP();
+    if ((uint64_t)m.at_ + m.n_ > UINT64_C(3)) {
+        *out = m.n_;
+        return false;
+    }
     for (at = 0u; at < m.n_; at++) {
-        const basic_Element e = basic_Element_Member((size_t)((uint64_t)canon_c_bits32(basic_d_Items_34_L4af6ae1fbffc5d59, (uint32_t)(m.at_ + at) * 2u, 2u)));
+        const basic_Element e = (basic_Element)(uint8_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(basic_d_Element_4_L567164d6048c22ca, (uint32_t)((uint64_t)canon_c_bits32(basic_d_Items_34_L7d14aa21fa1869af, (uint32_t)(m.at_ + at) * 2u, 2u)) * 2u, 2u)));
         if ((e) == (key)) {
             *out = at;
             return true;
@@ -816,7 +819,7 @@ static inline bool basic_Items_Stock_Find(const basic_Items *v, canon_map m, bas
 static inline int64_t basic_Items_Stock_ValueAt(const basic_Items *v, canon_map m, uint32_t i) {
     (void)v;
     if (i >= m.n_ || (uint64_t)m.at_ + i >= UINT64_C(3)) CANON_C_TRAP();
-    return (int64_t)((UINT64_C(18446744073709551614) + (uint64_t)canon_c_bits32(basic_d_Items_35_L4af6ae1fbffc5d59, (uint32_t)(m.at_ + i) * 3u, 3u)));
+    return (int64_t)((UINT64_C(18446744073709551614) + (uint64_t)canon_c_bits32(basic_d_Items_35_L7d14aa21fa1869af, (uint32_t)(m.at_ + i) * 3u, 3u)));
 }
 static inline void basic_Items_Stock_Begin(const basic_Items *v, canon_map m, canon_cursor *cur) {
     (void)v;
@@ -846,7 +849,7 @@ static inline canon_list basic_Items_GetFlags(const basic_Items *v, basic_ItemsR
     canon_list e;
     e.p_ = NULL;
     e.at_ = (uint32_t)(row.i_);
-    e.n_ = (uint32_t)((uint64_t)canon_c_popcount64((uint64_t)canon_c_bits32(basic_d_Items_12_L4af6ae1fbffc5d59, (uint32_t)(row.i_) * 8u, 8u)));
+    e.n_ = (uint32_t)((uint64_t)canon_c_popcount64((uint64_t)canon_c_bits32(basic_d_Items_12_L7d14aa21fa1869af, (uint32_t)(row.i_) * 8u, 8u)));
     return e;
 }
 static inline uint32_t basic_Items_Flags_Len(const basic_Items *v, canon_list l) {
@@ -856,7 +859,7 @@ static inline uint32_t basic_Items_Flags_Len(const basic_Items *v, canon_list l)
 static inline basic_Flag basic_Items_Flags_At(const basic_Items *v, canon_list l, uint32_t i) {
     (void)v;
     if (i >= l.n_ || l.at_ >= 3u) CANON_C_TRAP();
-    return (basic_Flag)(uint8_t)(UINT64_C(1) << canon_c_select64((uint64_t)canon_c_bits32(basic_d_Items_12_L4af6ae1fbffc5d59, (uint32_t)(l.at_) * 8u, 8u), i));
+    return (basic_Flag)(uint8_t)(UINT64_C(1) << canon_c_select64((uint64_t)canon_c_bits32(basic_d_Items_12_L7d14aa21fa1869af, (uint32_t)(l.at_) * 8u, 8u), i));
 }
 static inline void basic_Items_Flags_Begin(const basic_Items *v, canon_list l, canon_cursor *cur) {
     (void)v;
@@ -884,8 +887,8 @@ static inline canon_list basic_Items_GetMarks(const basic_Items *v, basic_ItemsR
     (void)row;
     canon_list e;
     e.p_ = NULL;
-    e.at_ = (uint32_t)(((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(basic_d_Items_13_L4af6ae1fbffc5d59, (uint32_t)((row.i_) - 1u) * 2u, 2u)));
-    e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(basic_d_Items_13_L4af6ae1fbffc5d59, (uint32_t)(row.i_) * 2u, 2u)) - (((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(basic_d_Items_13_L4af6ae1fbffc5d59, (uint32_t)((row.i_) - 1u) * 2u, 2u))));
+    e.at_ = (uint32_t)(((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(basic_d_Items_13_L7d14aa21fa1869af, (uint32_t)((row.i_) - 1u) * 2u, 2u)));
+    e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(basic_d_Items_13_L7d14aa21fa1869af, (uint32_t)(row.i_) * 2u, 2u)) - (((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(basic_d_Items_13_L7d14aa21fa1869af, (uint32_t)((row.i_) - 1u) * 2u, 2u))));
     return e;
 }
 static inline uint32_t basic_Items_Marks_Len(const basic_Items *v, canon_list l) {
@@ -895,7 +898,7 @@ static inline uint32_t basic_Items_Marks_Len(const basic_Items *v, canon_list l)
 static inline basic_Flag basic_Items_Marks_At(const basic_Items *v, canon_list l, uint32_t i) {
     (void)v;
     if (i >= l.n_ || (uint64_t)l.at_ + i >= UINT64_C(3)) CANON_C_TRAP();
-    return basic_Flag_Member((size_t)((uint64_t)canon_c_bits32(basic_d_Items_36_L4af6ae1fbffc5d59, (uint32_t)(l.at_ + i) * 2u, 2u)));
+    return (basic_Flag)(uint8_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(basic_d_Flag_5_Ld6286ab372d5132b, (uint32_t)((uint64_t)canon_c_bits32(basic_d_Items_36_L7d14aa21fa1869af, (uint32_t)(l.at_ + i) * 2u, 2u)) * 7u, 7u)));
 }
 static inline void basic_Items_Marks_Begin(const basic_Items *v, canon_list l, canon_cursor *cur) {
     (void)v;
@@ -921,8 +924,8 @@ static inline bool basic_Items_Marks_Next(const basic_Items *v, canon_cursor *cu
 static inline bool basic_Items_GetUpgrade(const basic_Items *v, basic_ItemsRow row, basic_ItemId *out) {
     (void)v;
     (void)row;
-    if (((uint64_t)canon_c_bits32(basic_d_Items_14_L4af6ae1fbffc5d59, (uint32_t)(row.i_) * 2u, 2u)) != UINT64_C(3)) {
-        *out = (basic_ItemId)(uint16_t)((UINT64_C(10) + (uint64_t)canon_c_bits32(basic_d_ItemId_4_L22145121628304b1, (uint32_t)((uint64_t)canon_c_bits32(basic_d_Items_14_L4af6ae1fbffc5d59, (uint32_t)(row.i_) * 2u, 2u)) * 4u, 4u)));
+    if (((uint64_t)canon_c_bits32(basic_d_Items_14_L7d14aa21fa1869af, (uint32_t)(row.i_) * 2u, 2u)) != UINT64_C(3)) {
+        *out = (basic_ItemId)(uint16_t)((UINT64_C(10) + (uint64_t)canon_c_bits32(basic_d_ItemId_4_L22145121628304b1, (uint32_t)((uint64_t)canon_c_bits32(basic_d_Items_14_L7d14aa21fa1869af, (uint32_t)(row.i_) * 2u, 2u)) * 4u, 4u)));
         return true;
     }
     *out = (basic_ItemId)0;
@@ -931,8 +934,8 @@ static inline bool basic_Items_GetUpgrade(const basic_Items *v, basic_ItemsRow r
 static inline bool basic_Items_GetNote(const basic_Items *v, basic_ItemsRow row, canon_str *out) {
     (void)v;
     (void)row;
-    if (((uint64_t)canon_c_bits32(basic_d_Items_15_L4af6ae1fbffc5d59, (uint32_t)(row.i_) * 7u, 7u)) != UINT64_C(96)) {
-        *out = canon_c_str(basic_d_basic_pool, (uint32_t)((uint64_t)canon_c_bits32(basic_d_Items_15_L4af6ae1fbffc5d59, (uint32_t)(row.i_) * 7u, 7u)), (uint32_t)((UINT64_C(5) + (uint64_t)canon_c_bits32(basic_d_Items_16_L4af6ae1fbffc5d59, (uint32_t)(row.i_) * 4u, 4u))));
+    if (((uint64_t)canon_c_bits32(basic_d_Items_15_L7d14aa21fa1869af, (uint32_t)(row.i_) * 7u, 7u)) != UINT64_C(96)) {
+        *out = canon_c_str(basic_d_basic_pool, (uint32_t)((uint64_t)canon_c_bits32(basic_d_Items_15_L7d14aa21fa1869af, (uint32_t)(row.i_) * 7u, 7u)), (uint32_t)((UINT64_C(5) + (uint64_t)canon_c_bits32(basic_d_Items_16_L7d14aa21fa1869af, (uint32_t)(row.i_) * 4u, 4u))));
         return true;
     }
     *out = canon_c_str(basic_d_basic_pool, (uint32_t)(UINT64_C(0)), (uint32_t)(UINT64_C(0)));
@@ -941,38 +944,38 @@ static inline bool basic_Items_GetNote(const basic_Items *v, basic_ItemsRow row,
 static inline double basic_Items_GetMass(const basic_Items *v, basic_ItemsRow row) {
     (void)v;
     (void)row;
-    return canon_c_f32_to_f64(basic_d_Items_17_L4af6ae1fbffc5d59[row.i_]);
+    return canon_c_f32_to_f64(basic_d_Items_17_L7d14aa21fa1869af[row.i_]);
 }
 static inline int64_t basic_Items_GetDelay(const basic_Items *v, basic_ItemsRow row) {
     (void)v;
     (void)row;
-    return (int64_t)((UINT64_C(18446744073709551596) + (uint64_t)canon_c_bits32(basic_d_Items_18_L4af6ae1fbffc5d59, (uint32_t)(row.i_) * 11u, 11u)));
+    return (int64_t)((UINT64_C(18446744073709551596) + (uint64_t)canon_c_bits32(basic_d_Items_18_L7d14aa21fa1869af, (uint32_t)(row.i_) * 11u, 11u)));
 }
 static inline int8_t basic_Items_GetSmall(const basic_Items *v, basic_ItemsRow row) {
     (void)v;
     (void)row;
-    return (int8_t)((UINT64_C(18446744073709551488) + (uint64_t)canon_c_bits32(basic_d_Items_19_L4af6ae1fbffc5d59, (uint32_t)(row.i_) * 8u, 8u)));
+    return (int8_t)((UINT64_C(18446744073709551488) + (uint64_t)canon_c_bits32(basic_d_Items_19_L7d14aa21fa1869af, (uint32_t)(row.i_) * 8u, 8u)));
 }
 static inline uint64_t basic_Items_GetBig(const basic_Items *v, basic_ItemsRow row) {
     (void)v;
     (void)row;
-    return (uint64_t)((uint64_t)basic_d_Items_20_L4af6ae1fbffc5d59[row.i_]);
+    return (uint64_t)((uint64_t)basic_d_Items_20_L7d14aa21fa1869af[row.i_]);
 }
 static inline bool basic_Items_GetSold(const basic_Items *v, basic_ItemsRow row) {
     (void)v;
     (void)row;
-    return ((uint64_t)canon_c_bit(basic_d_Items_21_L4af6ae1fbffc5d59, (uint32_t)(row.i_))) != 0u;
+    return ((uint64_t)canon_c_bit(basic_d_Items_21_L7d14aa21fa1869af, (uint32_t)(row.i_))) != 0u;
 }
 static inline bool basic_Items_IsCheap(const basic_Items *v, basic_ItemsRow row) {
     (void)v;
     (void)row;
-    return ((uint64_t)canon_c_bit(basic_d_Items_22_L4af6ae1fbffc5d59, (uint32_t)(row.i_))) != 0u;
+    return ((uint64_t)canon_c_bit(basic_d_Items_22_L7d14aa21fa1869af, (uint32_t)(row.i_))) != 0u;
 }
 static inline bool basic_Items_FirstTag(const basic_Items *v, basic_ItemsRow row, canon_str *out) {
     (void)v;
     (void)row;
-    if (((uint64_t)canon_c_bits32(basic_d_Items_23_L4af6ae1fbffc5d59, (uint32_t)(row.i_) * 9u, 9u)) != UINT64_C(286)) {
-        *out = canon_c_str(basic_d_basic_pool, (uint32_t)((uint64_t)canon_c_bits32(basic_d_Items_23_L4af6ae1fbffc5d59, (uint32_t)(row.i_) * 9u, 9u)), (uint32_t)(UINT64_C(5)));
+    if (((uint64_t)canon_c_bits32(basic_d_Items_23_L7d14aa21fa1869af, (uint32_t)(row.i_) * 9u, 9u)) != UINT64_C(286)) {
+        *out = canon_c_str(basic_d_basic_pool, (uint32_t)((uint64_t)canon_c_bits32(basic_d_Items_23_L7d14aa21fa1869af, (uint32_t)(row.i_) * 9u, 9u)), (uint32_t)(UINT64_C(5)));
         return true;
     }
     *out = canon_c_str(basic_d_basic_pool, (uint32_t)(UINT64_C(0)), (uint32_t)(UINT64_C(0)));
@@ -988,13 +991,13 @@ static inline basic_Items_AgainRow basic_Items_Again(const basic_Items *v, basic
 static inline int64_t basic_Items_Again_GetGold(const basic_Items *v, basic_Items_AgainRow row) {
     (void)v;
     (void)row;
-    return (int64_t)((UINT64_C(3) + (uint64_t)canon_c_bits32(basic_d_Items_24_L4af6ae1fbffc5d59, (uint32_t)(row.i_) * 8u, 8u)));
+    return (int64_t)((UINT64_C(3) + (uint64_t)canon_c_bits32(basic_d_Items_24_L7d14aa21fa1869af, (uint32_t)(row.i_) * 8u, 8u)));
 }
 static inline bool basic_Items_Again_GetDiscount(const basic_Items *v, basic_Items_AgainRow row, float *out) {
     (void)v;
     (void)row;
-    if ((uint64_t)canon_c_bit(basic_d_Items_21_L4af6ae1fbffc5d59, (uint32_t)(row.i_))) {
-        *out = basic_d_Items_26_L4af6ae1fbffc5d59[(uint64_t)canon_c_rank8(basic_d_Items_21_L4af6ae1fbffc5d59, basic_d_Items_25_L4af6ae1fbffc5d59, (uint32_t)(row.i_))];
+    if ((uint64_t)canon_c_bit(basic_d_Items_21_L7d14aa21fa1869af, (uint32_t)(row.i_))) {
+        *out = basic_d_Items_26_L7d14aa21fa1869af[(uint64_t)canon_c_rank8(basic_d_Items_21_L7d14aa21fa1869af, basic_d_Items_25_L7d14aa21fa1869af, (uint32_t)(row.i_))];
         return true;
     }
     *out = (float)0;
@@ -1215,31 +1218,31 @@ typedef struct basic_Shop_Maybe_BuffRow { uint32_t i_; } basic_Shop_Maybe_BuffRo
 typedef struct basic_Shop_SaleRow { uint32_t i_; } basic_Shop_SaleRow;
 typedef struct basic_Shop_ByNameRow { uint32_t i_; } basic_Shop_ByNameRow;
 typedef struct basic_Shop_ShelfRow { uint32_t i_; } basic_Shop_ShelfRow;
-extern const basic_Shop basic_d_Shop_Lfabc56fd15e8ddda;
-extern const unsigned char basic_d_Shop_0_Lfabc56fd15e8ddda[];
-extern const unsigned char basic_d_Shop_1_Lfabc56fd15e8ddda[];
-extern const unsigned char basic_d_Shop_2_Lfabc56fd15e8ddda[];
-extern const unsigned char basic_d_Shop_3_Lfabc56fd15e8ddda[];
-extern const unsigned char basic_d_Shop_4_Lfabc56fd15e8ddda[];
-extern const unsigned char basic_d_Shop_5_Lfabc56fd15e8ddda[];
-extern const unsigned char basic_d_Shop_6_Lfabc56fd15e8ddda[];
-extern const float basic_d_Shop_7_Lfabc56fd15e8ddda[];
-extern const unsigned char basic_d_Shop_8_Lfabc56fd15e8ddda[];
-extern const unsigned char basic_d_Shop_9_Lfabc56fd15e8ddda[];
-extern const uint64_t basic_d_Shop_10_Lfabc56fd15e8ddda[];
-extern const unsigned char basic_d_Shop_11_Lfabc56fd15e8ddda[];
-extern const unsigned char basic_d_Shop_12_Lfabc56fd15e8ddda[];
-extern const unsigned char basic_d_Shop_13_Lfabc56fd15e8ddda[];
-extern const unsigned char basic_d_Shop_14_Lfabc56fd15e8ddda[];
-extern const unsigned char basic_d_Shop_15_Lfabc56fd15e8ddda[];
-extern const float basic_d_Shop_16_Lfabc56fd15e8ddda[];
-extern const unsigned char basic_d_Shop_17_Lfabc56fd15e8ddda[];
-extern const unsigned char basic_d_Shop_18_Lfabc56fd15e8ddda[];
-extern const unsigned char basic_d_Shop_19_Lfabc56fd15e8ddda[];
-extern const uint64_t basic_d_Shop_20_Lfabc56fd15e8ddda[];
-extern const unsigned char basic_d_Shop_21_Lfabc56fd15e8ddda[];
-extern const unsigned char basic_d_Shop_22_Lfabc56fd15e8ddda[];
-static inline const basic_Shop *basic_GetShop(void) { return &basic_d_Shop_Lfabc56fd15e8ddda; }
+extern const basic_Shop basic_d_Shop_L343ebca8a41d4835;
+extern const unsigned char basic_d_Shop_0_L343ebca8a41d4835[];
+extern const unsigned char basic_d_Shop_1_L343ebca8a41d4835[];
+extern const unsigned char basic_d_Shop_2_L343ebca8a41d4835[];
+extern const unsigned char basic_d_Shop_3_L343ebca8a41d4835[];
+extern const unsigned char basic_d_Shop_4_L343ebca8a41d4835[];
+extern const unsigned char basic_d_Shop_5_L343ebca8a41d4835[];
+extern const unsigned char basic_d_Shop_6_L343ebca8a41d4835[];
+extern const float basic_d_Shop_7_L343ebca8a41d4835[];
+extern const unsigned char basic_d_Shop_8_L343ebca8a41d4835[];
+extern const unsigned char basic_d_Shop_9_L343ebca8a41d4835[];
+extern const uint64_t basic_d_Shop_10_L343ebca8a41d4835[];
+extern const unsigned char basic_d_Shop_11_L343ebca8a41d4835[];
+extern const unsigned char basic_d_Shop_12_L343ebca8a41d4835[];
+extern const unsigned char basic_d_Shop_13_L343ebca8a41d4835[];
+extern const unsigned char basic_d_Shop_14_L343ebca8a41d4835[];
+extern const unsigned char basic_d_Shop_15_L343ebca8a41d4835[];
+extern const float basic_d_Shop_16_L343ebca8a41d4835[];
+extern const unsigned char basic_d_Shop_17_L343ebca8a41d4835[];
+extern const unsigned char basic_d_Shop_18_L343ebca8a41d4835[];
+extern const unsigned char basic_d_Shop_19_L343ebca8a41d4835[];
+extern const uint64_t basic_d_Shop_20_L343ebca8a41d4835[];
+extern const unsigned char basic_d_Shop_21_L343ebca8a41d4835[];
+extern const unsigned char basic_d_Shop_22_L343ebca8a41d4835[];
+static inline const basic_Shop *basic_GetShop(void) { return &basic_d_Shop_L343ebca8a41d4835; }
 void basic_Shop_Read(const basic_Shop *v, basic_ShopView *out);
 void basic_Shop_Prices_Read(const basic_Shop *v, basic_Shop_PricesRow row, basic_PriceView *out);
 void basic_Shop_Effect_Read(const basic_Shop *v, basic_Shop_EffectRow row, basic_EffectView *out);
@@ -1263,8 +1266,8 @@ static inline canon_list basic_Shop_GetPrices(const basic_Shop *v) {
     (void)v;
     canon_list e;
     e.p_ = NULL;
-    e.at_ = (uint32_t)(((0u) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(basic_d_Shop_0_Lfabc56fd15e8ddda, (uint32_t)((0u) - 1u) * 2u, 2u)));
-    e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(basic_d_Shop_0_Lfabc56fd15e8ddda, (uint32_t)(0u) * 2u, 2u)) - (((0u) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(basic_d_Shop_0_Lfabc56fd15e8ddda, (uint32_t)((0u) - 1u) * 2u, 2u))));
+    e.at_ = (uint32_t)(((0u) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(basic_d_Shop_0_L343ebca8a41d4835, (uint32_t)((0u) - 1u) * 2u, 2u)));
+    e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(basic_d_Shop_0_L343ebca8a41d4835, (uint32_t)(0u) * 2u, 2u)) - (((0u) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(basic_d_Shop_0_L343ebca8a41d4835, (uint32_t)((0u) - 1u) * 2u, 2u))));
     return e;
 }
 static inline uint32_t basic_Shop_Prices_Len(const basic_Shop *v, canon_list l) {
@@ -1306,13 +1309,13 @@ static inline bool basic_Shop_Prices_Next(const basic_Shop *v, canon_cursor *cur
 static inline int64_t basic_Shop_Prices_GetGold(const basic_Shop *v, basic_Shop_PricesRow row) {
     (void)v;
     (void)row;
-    return (int64_t)((UINT64_C(100) + (uint64_t)canon_c_bits32(basic_d_Shop_6_Lfabc56fd15e8ddda, (uint32_t)(row.i_) * 8u, 8u)));
+    return (int64_t)((UINT64_C(100) + (uint64_t)canon_c_bits32(basic_d_Shop_6_L343ebca8a41d4835, (uint32_t)(row.i_) * 8u, 8u)));
 }
 static inline bool basic_Shop_Prices_GetDiscount(const basic_Shop *v, basic_Shop_PricesRow row, float *out) {
     (void)v;
     (void)row;
-    if (((uint64_t)canon_c_bits32(basic_d_Shop_8_Lfabc56fd15e8ddda, (uint32_t)(row.i_) * 1u, 1u)) != UINT64_C(1)) {
-        *out = basic_d_Shop_7_Lfabc56fd15e8ddda[(uint64_t)canon_c_bits32(basic_d_Shop_8_Lfabc56fd15e8ddda, (uint32_t)(row.i_) * 1u, 1u)];
+    if (((uint64_t)canon_c_bits32(basic_d_Shop_8_L343ebca8a41d4835, (uint32_t)(row.i_) * 1u, 1u)) != UINT64_C(1)) {
+        *out = basic_d_Shop_7_L343ebca8a41d4835[(uint64_t)canon_c_bits32(basic_d_Shop_8_L343ebca8a41d4835, (uint32_t)(row.i_) * 1u, 1u)];
         return true;
     }
     *out = (float)0;
@@ -1357,7 +1360,7 @@ static inline bool basic_Shop_Effect_AsBuff(const basic_Shop *v, basic_Shop_Effe
 static inline basic_Element basic_Shop_Effect_Buff_GetElement(const basic_Shop *v, basic_Shop_Effect_BuffRow row) {
     (void)v;
     (void)row;
-    return basic_Element_Member((size_t)(UINT64_C(2)));
+    return (basic_Element)(uint8_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(basic_d_Element_4_L567164d6048c22ca, (uint32_t)(UINT64_C(2)) * 2u, 2u)));
 }
 static inline int64_t basic_Shop_Effect_Buff_GetLength(const basic_Shop *v, basic_Shop_Effect_BuffRow row) {
     (void)v;
@@ -1408,7 +1411,7 @@ static inline bool basic_Shop_Maybe_AsBuff(const basic_Shop *v, basic_Shop_Maybe
 static inline basic_Element basic_Shop_Maybe_Buff_GetElement(const basic_Shop *v, basic_Shop_Maybe_BuffRow row) {
     (void)v;
     (void)row;
-    return basic_Element_Member((size_t)(UINT64_C(0)));
+    return (basic_Element)(uint8_t)(UINT64_C(0));
 }
 static inline int64_t basic_Shop_Maybe_Buff_GetLength(const basic_Shop *v, basic_Shop_Maybe_BuffRow row) {
     (void)v;
@@ -1445,8 +1448,8 @@ static inline canon_list basic_Shop_GetOdds(const basic_Shop *v) {
     (void)v;
     canon_list e;
     e.p_ = NULL;
-    e.at_ = (uint32_t)(((0u) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(basic_d_Shop_1_Lfabc56fd15e8ddda, (uint32_t)((0u) - 1u) * 2u, 2u)));
-    e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(basic_d_Shop_1_Lfabc56fd15e8ddda, (uint32_t)(0u) * 2u, 2u)) - (((0u) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(basic_d_Shop_1_Lfabc56fd15e8ddda, (uint32_t)((0u) - 1u) * 2u, 2u))));
+    e.at_ = (uint32_t)(((0u) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(basic_d_Shop_1_L343ebca8a41d4835, (uint32_t)((0u) - 1u) * 2u, 2u)));
+    e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(basic_d_Shop_1_L343ebca8a41d4835, (uint32_t)(0u) * 2u, 2u)) - (((0u) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(basic_d_Shop_1_L343ebca8a41d4835, (uint32_t)((0u) - 1u) * 2u, 2u))));
     return e;
 }
 static inline uint32_t basic_Shop_Odds_Len(const basic_Shop *v, canon_list l) {
@@ -1456,8 +1459,8 @@ static inline uint32_t basic_Shop_Odds_Len(const basic_Shop *v, canon_list l) {
 static inline bool basic_Shop_Odds_At(const basic_Shop *v, canon_list l, uint32_t i, int64_t *out) {
     (void)v;
     if (i >= l.n_ || (uint64_t)l.at_ + i >= UINT64_C(3)) CANON_C_TRAP();
-    if (((uint64_t)canon_c_bits32(basic_d_Shop_9_Lfabc56fd15e8ddda, (uint32_t)(l.at_ + i) * 2u, 2u)) != UINT64_C(3)) {
-        *out = (int64_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(basic_d_Shop_9_Lfabc56fd15e8ddda, (uint32_t)(l.at_ + i) * 2u, 2u)));
+    if (((uint64_t)canon_c_bits32(basic_d_Shop_9_L343ebca8a41d4835, (uint32_t)(l.at_ + i) * 2u, 2u)) != UINT64_C(3)) {
+        *out = (int64_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(basic_d_Shop_9_L343ebca8a41d4835, (uint32_t)(l.at_ + i) * 2u, 2u)));
         return true;
     }
     *out = (int64_t)0;
@@ -1467,8 +1470,8 @@ static inline canon_list basic_Shop_GetBits(const basic_Shop *v) {
     (void)v;
     canon_list e;
     e.p_ = NULL;
-    e.at_ = (uint32_t)(((0u) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(basic_d_Shop_2_Lfabc56fd15e8ddda, (uint32_t)((0u) - 1u) * 3u, 3u)));
-    e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(basic_d_Shop_2_Lfabc56fd15e8ddda, (uint32_t)(0u) * 3u, 3u)) - (((0u) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(basic_d_Shop_2_Lfabc56fd15e8ddda, (uint32_t)((0u) - 1u) * 3u, 3u))));
+    e.at_ = (uint32_t)(((0u) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(basic_d_Shop_2_L343ebca8a41d4835, (uint32_t)((0u) - 1u) * 3u, 3u)));
+    e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(basic_d_Shop_2_L343ebca8a41d4835, (uint32_t)(0u) * 3u, 3u)) - (((0u) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(basic_d_Shop_2_L343ebca8a41d4835, (uint32_t)((0u) - 1u) * 3u, 3u))));
     return e;
 }
 static inline uint32_t basic_Shop_Bits_Len(const basic_Shop *v, canon_list l) {
@@ -1478,7 +1481,7 @@ static inline uint32_t basic_Shop_Bits_Len(const basic_Shop *v, canon_list l) {
 static inline bool basic_Shop_Bits_At(const basic_Shop *v, canon_list l, uint32_t i) {
     (void)v;
     if (i >= l.n_ || (uint64_t)l.at_ + i >= UINT64_C(4)) CANON_C_TRAP();
-    return ((uint64_t)canon_c_bit(basic_d_Shop_10_Lfabc56fd15e8ddda, (uint32_t)(l.at_ + i))) != 0u;
+    return ((uint64_t)canon_c_bit(basic_d_Shop_10_L343ebca8a41d4835, (uint32_t)(l.at_ + i))) != 0u;
 }
 static inline void basic_Shop_Bits_Begin(const basic_Shop *v, canon_list l, canon_cursor *cur) {
     (void)v;
@@ -1505,8 +1508,8 @@ static inline canon_map basic_Shop_GetAges(const basic_Shop *v) {
     (void)v;
     canon_map e;
     e.p_ = NULL;
-    e.at_ = (uint32_t)(((0u) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(basic_d_Shop_3_Lfabc56fd15e8ddda, (uint32_t)((0u) - 1u) * 2u, 2u)));
-    e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(basic_d_Shop_3_Lfabc56fd15e8ddda, (uint32_t)(0u) * 2u, 2u)) - (((0u) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(basic_d_Shop_3_Lfabc56fd15e8ddda, (uint32_t)((0u) - 1u) * 2u, 2u))));
+    e.at_ = (uint32_t)(((0u) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(basic_d_Shop_3_L343ebca8a41d4835, (uint32_t)((0u) - 1u) * 2u, 2u)));
+    e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(basic_d_Shop_3_L343ebca8a41d4835, (uint32_t)(0u) * 2u, 2u)) - (((0u) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(basic_d_Shop_3_L343ebca8a41d4835, (uint32_t)((0u) - 1u) * 2u, 2u))));
     return e;
 }
 static inline uint32_t basic_Shop_Ages_Len(const basic_Shop *v, canon_map m) {
@@ -1516,14 +1519,17 @@ static inline uint32_t basic_Shop_Ages_Len(const basic_Shop *v, canon_map m) {
 static inline canon_str basic_Shop_Ages_KeyAt(const basic_Shop *v, canon_map m, uint32_t i) {
     (void)v;
     if (i >= m.n_ || (uint64_t)m.at_ + i >= UINT64_C(2)) CANON_C_TRAP();
-    return canon_c_str(basic_d_basic_pool, (uint32_t)((uint64_t)canon_c_bits32(basic_d_Shop_11_Lfabc56fd15e8ddda, (uint32_t)(m.at_ + i) * 7u, 7u)), (uint32_t)(UINT64_C(3)));
+    return canon_c_str(basic_d_basic_pool, (uint32_t)((uint64_t)canon_c_bits32(basic_d_Shop_11_L343ebca8a41d4835, (uint32_t)(m.at_ + i) * 7u, 7u)), (uint32_t)(UINT64_C(3)));
 }
 static inline bool basic_Shop_Ages_Find(const basic_Shop *v, canon_map m, canon_str key, uint32_t *out) {
     (void)v;
     uint32_t at;
-    if ((uint64_t)m.at_ + m.n_ > UINT64_C(2)) CANON_C_TRAP();
+    if ((uint64_t)m.at_ + m.n_ > UINT64_C(2)) {
+        *out = m.n_;
+        return false;
+    }
     for (at = 0u; at < m.n_; at++) {
-        const canon_str e = canon_c_str(basic_d_basic_pool, (uint32_t)((uint64_t)canon_c_bits32(basic_d_Shop_11_Lfabc56fd15e8ddda, (uint32_t)(m.at_ + at) * 7u, 7u)), (uint32_t)(UINT64_C(3)));
+        const canon_str e = canon_c_str(basic_d_basic_pool, (uint32_t)((uint64_t)canon_c_bits32(basic_d_Shop_11_L343ebca8a41d4835, (uint32_t)(m.at_ + at) * 7u, 7u)), (uint32_t)(UINT64_C(3)));
         if (canon_str_eq(e, key)) {
             *out = at;
             return true;
@@ -1535,8 +1541,8 @@ static inline bool basic_Shop_Ages_Find(const basic_Shop *v, canon_map m, canon_
 static inline bool basic_Shop_Ages_ValueAt(const basic_Shop *v, canon_map m, uint32_t i, int64_t *out) {
     (void)v;
     if (i >= m.n_ || (uint64_t)m.at_ + i >= UINT64_C(2)) CANON_C_TRAP();
-    if (((uint64_t)canon_c_bits32(basic_d_Shop_12_Lfabc56fd15e8ddda, (uint32_t)(m.at_ + i) * 1u, 1u)) != UINT64_C(1)) {
-        *out = (int64_t)((UINT64_C(31) + (uint64_t)canon_c_bits32(basic_d_Shop_12_Lfabc56fd15e8ddda, (uint32_t)(m.at_ + i) * 1u, 1u)));
+    if (((uint64_t)canon_c_bits32(basic_d_Shop_12_L343ebca8a41d4835, (uint32_t)(m.at_ + i) * 1u, 1u)) != UINT64_C(1)) {
+        *out = (int64_t)((UINT64_C(31) + (uint64_t)canon_c_bits32(basic_d_Shop_12_L343ebca8a41d4835, (uint32_t)(m.at_ + i) * 1u, 1u)));
         return true;
     }
     *out = (int64_t)0;
@@ -1546,8 +1552,8 @@ static inline canon_map basic_Shop_GetByName(const basic_Shop *v) {
     (void)v;
     canon_map e;
     e.p_ = NULL;
-    e.at_ = (uint32_t)(((0u) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(basic_d_Shop_4_Lfabc56fd15e8ddda, (uint32_t)((0u) - 1u) * 2u, 2u)));
-    e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(basic_d_Shop_4_Lfabc56fd15e8ddda, (uint32_t)(0u) * 2u, 2u)) - (((0u) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(basic_d_Shop_4_Lfabc56fd15e8ddda, (uint32_t)((0u) - 1u) * 2u, 2u))));
+    e.at_ = (uint32_t)(((0u) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(basic_d_Shop_4_L343ebca8a41d4835, (uint32_t)((0u) - 1u) * 2u, 2u)));
+    e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(basic_d_Shop_4_L343ebca8a41d4835, (uint32_t)(0u) * 2u, 2u)) - (((0u) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(basic_d_Shop_4_L343ebca8a41d4835, (uint32_t)((0u) - 1u) * 2u, 2u))));
     return e;
 }
 static inline uint32_t basic_Shop_ByName_Len(const basic_Shop *v, canon_map m) {
@@ -1557,14 +1563,17 @@ static inline uint32_t basic_Shop_ByName_Len(const basic_Shop *v, canon_map m) {
 static inline canon_str basic_Shop_ByName_KeyAt(const basic_Shop *v, canon_map m, uint32_t i) {
     (void)v;
     if (i >= m.n_ || (uint64_t)m.at_ + i >= UINT64_C(2)) CANON_C_TRAP();
-    return canon_c_str(basic_d_basic_pool, (uint32_t)((uint64_t)canon_c_bits32(basic_d_Shop_13_Lfabc56fd15e8ddda, (uint32_t)(m.at_ + i) * 7u, 7u)), (uint32_t)((UINT64_C(4) + (uint64_t)canon_c_bits32(basic_d_Shop_14_Lfabc56fd15e8ddda, (uint32_t)(m.at_ + i) * 1u, 1u))));
+    return canon_c_str(basic_d_basic_pool, (uint32_t)((uint64_t)canon_c_bits32(basic_d_Shop_13_L343ebca8a41d4835, (uint32_t)(m.at_ + i) * 7u, 7u)), (uint32_t)((UINT64_C(4) + (uint64_t)canon_c_bits32(basic_d_Shop_14_L343ebca8a41d4835, (uint32_t)(m.at_ + i) * 1u, 1u))));
 }
 static inline bool basic_Shop_ByName_Find(const basic_Shop *v, canon_map m, canon_str key, uint32_t *out) {
     (void)v;
     uint32_t at;
-    if ((uint64_t)m.at_ + m.n_ > UINT64_C(2)) CANON_C_TRAP();
+    if ((uint64_t)m.at_ + m.n_ > UINT64_C(2)) {
+        *out = m.n_;
+        return false;
+    }
     for (at = 0u; at < m.n_; at++) {
-        const canon_str e = canon_c_str(basic_d_basic_pool, (uint32_t)((uint64_t)canon_c_bits32(basic_d_Shop_13_Lfabc56fd15e8ddda, (uint32_t)(m.at_ + at) * 7u, 7u)), (uint32_t)((UINT64_C(4) + (uint64_t)canon_c_bits32(basic_d_Shop_14_Lfabc56fd15e8ddda, (uint32_t)(m.at_ + at) * 1u, 1u))));
+        const canon_str e = canon_c_str(basic_d_basic_pool, (uint32_t)((uint64_t)canon_c_bits32(basic_d_Shop_13_L343ebca8a41d4835, (uint32_t)(m.at_ + at) * 7u, 7u)), (uint32_t)((UINT64_C(4) + (uint64_t)canon_c_bits32(basic_d_Shop_14_L343ebca8a41d4835, (uint32_t)(m.at_ + at) * 1u, 1u))));
         if (canon_str_eq(e, key)) {
             *out = at;
             return true;
@@ -1609,13 +1618,13 @@ static inline bool basic_Shop_ByName_Next(const basic_Shop *v, canon_cursor *cur
 static inline int64_t basic_Shop_ByName_GetGold(const basic_Shop *v, basic_Shop_ByNameRow row) {
     (void)v;
     (void)row;
-    return (int64_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(basic_d_Shop_15_Lfabc56fd15e8ddda, (uint32_t)(row.i_) * 10u, 10u)));
+    return (int64_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(basic_d_Shop_15_L343ebca8a41d4835, (uint32_t)(row.i_) * 10u, 10u)));
 }
 static inline bool basic_Shop_ByName_GetDiscount(const basic_Shop *v, basic_Shop_ByNameRow row, float *out) {
     (void)v;
     (void)row;
-    if (((uint64_t)canon_c_bits32(basic_d_Shop_17_Lfabc56fd15e8ddda, (uint32_t)(row.i_) * 1u, 1u)) != UINT64_C(1)) {
-        *out = basic_d_Shop_16_Lfabc56fd15e8ddda[(uint64_t)canon_c_bits32(basic_d_Shop_17_Lfabc56fd15e8ddda, (uint32_t)(row.i_) * 1u, 1u)];
+    if (((uint64_t)canon_c_bits32(basic_d_Shop_17_L343ebca8a41d4835, (uint32_t)(row.i_) * 1u, 1u)) != UINT64_C(1)) {
+        *out = basic_d_Shop_16_L343ebca8a41d4835[(uint64_t)canon_c_bits32(basic_d_Shop_17_L343ebca8a41d4835, (uint32_t)(row.i_) * 1u, 1u)];
         return true;
     }
     *out = (float)0;
@@ -1625,8 +1634,8 @@ static inline canon_list basic_Shop_GetShelf(const basic_Shop *v) {
     (void)v;
     canon_list e;
     e.p_ = NULL;
-    e.at_ = (uint32_t)(((0u) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(basic_d_Shop_5_Lfabc56fd15e8ddda, (uint32_t)((0u) - 1u) * 2u, 2u)));
-    e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(basic_d_Shop_5_Lfabc56fd15e8ddda, (uint32_t)(0u) * 2u, 2u)) - (((0u) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(basic_d_Shop_5_Lfabc56fd15e8ddda, (uint32_t)((0u) - 1u) * 2u, 2u))));
+    e.at_ = (uint32_t)(((0u) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(basic_d_Shop_5_L343ebca8a41d4835, (uint32_t)((0u) - 1u) * 2u, 2u)));
+    e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(basic_d_Shop_5_L343ebca8a41d4835, (uint32_t)(0u) * 2u, 2u)) - (((0u) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(basic_d_Shop_5_L343ebca8a41d4835, (uint32_t)((0u) - 1u) * 2u, 2u))));
     return e;
 }
 static inline uint32_t basic_Shop_Shelf_Len(const basic_Shop *v, canon_list l) {
@@ -1636,19 +1645,22 @@ static inline uint32_t basic_Shop_Shelf_Len(const basic_Shop *v, canon_list l) {
 static inline canon_str basic_Shop_Shelf_Key(const basic_Shop *v, canon_list l, uint32_t i) {
     (void)v;
     if (i >= l.n_ || (uint64_t)l.at_ + i >= UINT64_C(2)) CANON_C_TRAP();
-    return canon_c_str(basic_d_basic_pool, (uint32_t)((uint64_t)canon_c_bits32(basic_d_Shop_18_Lfabc56fd15e8ddda, (uint32_t)(l.at_ + i) * 9u, 9u)), (uint32_t)((UINT64_C(5) + (uint64_t)canon_c_bits32(basic_d_Shop_19_Lfabc56fd15e8ddda, (uint32_t)(l.at_ + i) * 1u, 1u))));
+    return canon_c_str(basic_d_basic_pool, (uint32_t)((uint64_t)canon_c_bits32(basic_d_Shop_18_L343ebca8a41d4835, (uint32_t)(l.at_ + i) * 9u, 9u)), (uint32_t)((UINT64_C(5) + (uint64_t)canon_c_bits32(basic_d_Shop_19_L343ebca8a41d4835, (uint32_t)(l.at_ + i) * 1u, 1u))));
 }
 static inline bool basic_Shop_Shelf_Retired(const basic_Shop *v, canon_list l, uint32_t i) {
     (void)v;
     if (i >= l.n_ || (uint64_t)l.at_ + i >= UINT64_C(2)) CANON_C_TRAP();
-    return ((uint64_t)canon_c_bit(basic_d_Shop_20_Lfabc56fd15e8ddda, (uint32_t)(l.at_ + i))) != 0u;
+    return ((uint64_t)canon_c_bit(basic_d_Shop_20_L343ebca8a41d4835, (uint32_t)(l.at_ + i))) != 0u;
 }
 static inline bool basic_Shop_Shelf_Find(const basic_Shop *v, canon_list l, canon_str key, uint32_t *out) {
     (void)v;
     uint32_t at;
-    if ((uint64_t)l.at_ + l.n_ > UINT64_C(2)) CANON_C_TRAP();
+    if ((uint64_t)l.at_ + l.n_ > UINT64_C(2)) {
+        *out = l.n_;
+        return false;
+    }
     for (at = 0u; at < l.n_; at++) {
-        const canon_str e = canon_c_str(basic_d_basic_pool, (uint32_t)((uint64_t)canon_c_bits32(basic_d_Shop_18_Lfabc56fd15e8ddda, (uint32_t)(l.at_ + at) * 9u, 9u)), (uint32_t)((UINT64_C(5) + (uint64_t)canon_c_bits32(basic_d_Shop_19_Lfabc56fd15e8ddda, (uint32_t)(l.at_ + at) * 1u, 1u))));
+        const canon_str e = canon_c_str(basic_d_basic_pool, (uint32_t)((uint64_t)canon_c_bits32(basic_d_Shop_18_L343ebca8a41d4835, (uint32_t)(l.at_ + at) * 9u, 9u)), (uint32_t)((UINT64_C(5) + (uint64_t)canon_c_bits32(basic_d_Shop_19_L343ebca8a41d4835, (uint32_t)(l.at_ + at) * 1u, 1u))));
         if (canon_str_eq(e, key)) {
             *out = at;
             return true;
@@ -1692,12 +1704,12 @@ static inline bool basic_Shop_Shelf_Next(const basic_Shop *v, canon_cursor *cur,
 static inline canon_str basic_Shop_Shelf_GetName(const basic_Shop *v, basic_Shop_ShelfRow row) {
     (void)v;
     (void)row;
-    return canon_c_str(basic_d_basic_pool, (uint32_t)((uint64_t)canon_c_bits32(basic_d_Shop_21_Lfabc56fd15e8ddda, (uint32_t)(row.i_) * 7u, 7u)), (uint32_t)(UINT64_C(1)));
+    return canon_c_str(basic_d_basic_pool, (uint32_t)((uint64_t)canon_c_bits32(basic_d_Shop_21_L343ebca8a41d4835, (uint32_t)(row.i_) * 7u, 7u)), (uint32_t)(UINT64_C(1)));
 }
 static inline int64_t basic_Shop_Shelf_GetWeight(const basic_Shop *v, basic_Shop_ShelfRow row) {
     (void)v;
     (void)row;
-    return (int64_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(basic_d_Shop_22_Lfabc56fd15e8ddda, (uint32_t)(row.i_) * 1u, 1u)));
+    return (int64_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(basic_d_Shop_22_L343ebca8a41d4835, (uint32_t)(row.i_) * 1u, 1u)));
 }
 static inline bool basic_Shop_GetExtra(const basic_Shop *v, canon_list *out) {
     (void)v;
@@ -1755,10 +1767,10 @@ typedef struct basic_Bare_Maybe_BuffRow { uint32_t i_; } basic_Bare_Maybe_BuffRo
 typedef struct basic_Bare_SaleRow { uint32_t i_; } basic_Bare_SaleRow;
 typedef struct basic_Bare_ByNameRow { uint32_t i_; } basic_Bare_ByNameRow;
 typedef struct basic_Bare_ShelfRow { uint32_t i_; } basic_Bare_ShelfRow;
-extern const basic_Bare basic_d_Bare_L504c70c80be12c9d;
-extern const unsigned char basic_d_Bare_0_L504c70c80be12c9d[];
-extern const unsigned char basic_d_Bare_1_L504c70c80be12c9d[];
-static inline const basic_Bare *basic_GetBare(void) { return &basic_d_Bare_L504c70c80be12c9d; }
+extern const basic_Bare basic_d_Bare_Lc3e89e094cfdf8c7;
+extern const unsigned char basic_d_Bare_0_Lc3e89e094cfdf8c7[];
+extern const unsigned char basic_d_Bare_1_Lc3e89e094cfdf8c7[];
+static inline const basic_Bare *basic_GetBare(void) { return &basic_d_Bare_Lc3e89e094cfdf8c7; }
 void basic_Bare_Read(const basic_Bare *v, basic_ShopView *out);
 void basic_Bare_Prices_Read(const basic_Bare *v, basic_Bare_PricesRow row, basic_PriceView *out);
 void basic_Bare_Effect_Read(const basic_Bare *v, basic_Bare_EffectRow row, basic_EffectView *out);
@@ -1876,7 +1888,7 @@ static inline bool basic_Bare_Effect_AsBuff(const basic_Bare *v, basic_Bare_Effe
 static inline basic_Element basic_Bare_Effect_Buff_GetElement(const basic_Bare *v, basic_Bare_Effect_BuffRow row) {
     (void)v;
     (void)row;
-    return basic_Element_Member((size_t)(UINT64_C(0)));
+    return (basic_Element)(uint8_t)(UINT64_C(0));
 }
 static inline int64_t basic_Bare_Effect_Buff_GetLength(const basic_Bare *v, basic_Bare_Effect_BuffRow row) {
     (void)v;
@@ -1927,7 +1939,7 @@ static inline bool basic_Bare_Maybe_AsBuff(const basic_Bare *v, basic_Bare_Maybe
 static inline basic_Element basic_Bare_Maybe_Buff_GetElement(const basic_Bare *v, basic_Bare_Maybe_BuffRow row) {
     (void)v;
     (void)row;
-    return basic_Element_Member((size_t)(UINT64_C(0)));
+    return (basic_Element)(uint8_t)(UINT64_C(0));
 }
 static inline int64_t basic_Bare_Maybe_Buff_GetLength(const basic_Bare *v, basic_Bare_Maybe_BuffRow row) {
     (void)v;
@@ -2040,7 +2052,10 @@ static inline canon_str basic_Bare_Ages_KeyAt(const basic_Bare *v, canon_map m, 
 static inline bool basic_Bare_Ages_Find(const basic_Bare *v, canon_map m, canon_str key, uint32_t *out) {
     (void)v;
     uint32_t at;
-    if ((uint64_t)m.at_ + m.n_ > UINT64_C(0)) CANON_C_TRAP();
+    if ((uint64_t)m.at_ + m.n_ > UINT64_C(0)) {
+        *out = m.n_;
+        return false;
+    }
     for (at = 0u; at < m.n_; at++) {
         const canon_str e = canon_c_str(basic_d_basic_pool, (uint32_t)(UINT64_C(0)), (uint32_t)(UINT64_C(0)));
         if (canon_str_eq(e, key)) {
@@ -2081,7 +2096,10 @@ static inline canon_str basic_Bare_ByName_KeyAt(const basic_Bare *v, canon_map m
 static inline bool basic_Bare_ByName_Find(const basic_Bare *v, canon_map m, canon_str key, uint32_t *out) {
     (void)v;
     uint32_t at;
-    if ((uint64_t)m.at_ + m.n_ > UINT64_C(0)) CANON_C_TRAP();
+    if ((uint64_t)m.at_ + m.n_ > UINT64_C(0)) {
+        *out = m.n_;
+        return false;
+    }
     for (at = 0u; at < m.n_; at++) {
         const canon_str e = canon_c_str(basic_d_basic_pool, (uint32_t)(UINT64_C(0)), (uint32_t)(UINT64_C(0)));
         if (canon_str_eq(e, key)) {
@@ -2165,7 +2183,10 @@ static inline bool basic_Bare_Shelf_Retired(const basic_Bare *v, canon_list l, u
 static inline bool basic_Bare_Shelf_Find(const basic_Bare *v, canon_list l, canon_str key, uint32_t *out) {
     (void)v;
     uint32_t at;
-    if ((uint64_t)l.at_ + l.n_ > UINT64_C(0)) CANON_C_TRAP();
+    if ((uint64_t)l.at_ + l.n_ > UINT64_C(0)) {
+        *out = l.n_;
+        return false;
+    }
     for (at = 0u; at < l.n_; at++) {
         const canon_str e = canon_c_str(basic_d_basic_pool, (uint32_t)(UINT64_C(0)), (uint32_t)(UINT64_C(0)));
         if (canon_str_eq(e, key)) {
@@ -2223,8 +2244,8 @@ static inline bool basic_Bare_GetExtra(const basic_Bare *v, canon_list *out) {
     if ((UINT64_C(1)) != 0u) {
         canon_list e;
         e.p_ = NULL;
-        e.at_ = (uint32_t)(((0u) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(basic_d_Bare_0_L504c70c80be12c9d, (uint32_t)((0u) - 1u) * 2u, 2u)));
-        e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(basic_d_Bare_0_L504c70c80be12c9d, (uint32_t)(0u) * 2u, 2u)) - (((0u) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(basic_d_Bare_0_L504c70c80be12c9d, (uint32_t)((0u) - 1u) * 2u, 2u))));
+        e.at_ = (uint32_t)(((0u) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(basic_d_Bare_0_Lc3e89e094cfdf8c7, (uint32_t)((0u) - 1u) * 2u, 2u)));
+        e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(basic_d_Bare_0_Lc3e89e094cfdf8c7, (uint32_t)(0u) * 2u, 2u)) - (((0u) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(basic_d_Bare_0_Lc3e89e094cfdf8c7, (uint32_t)((0u) - 1u) * 2u, 2u))));
         *out = e;
         return true;
     }
@@ -2238,7 +2259,7 @@ static inline uint32_t basic_Bare_Extra_Len(const basic_Bare *v, canon_list l) {
 static inline int64_t basic_Bare_Extra_At(const basic_Bare *v, canon_list l, uint32_t i) {
     (void)v;
     if (i >= l.n_ || (uint64_t)l.at_ + i >= UINT64_C(2)) CANON_C_TRAP();
-    return (int64_t)((UINT64_C(5) + (uint64_t)canon_c_bits32(basic_d_Bare_1_L504c70c80be12c9d, (uint32_t)(l.at_ + i) * 1u, 1u)));
+    return (int64_t)((UINT64_C(5) + (uint64_t)canon_c_bits32(basic_d_Bare_1_Lc3e89e094cfdf8c7, (uint32_t)(l.at_ + i) * 1u, 1u)));
 }
 static inline void basic_Bare_Extra_Begin(const basic_Bare *v, canon_list l, canon_cursor *cur) {
     (void)v;
@@ -2329,10 +2350,10 @@ static inline bool basic_Grid_Elem_Next(const basic_Grid *v, canon_cursor *cur, 
 
 /// A map of scalars.
 typedef struct basic_Ages { unsigned char reserved_; } basic_Ages;
-extern const basic_Ages basic_d_Ages_L9294bd1035106610;
-extern const unsigned char basic_d_Ages_0_L9294bd1035106610[];
-extern const unsigned char basic_d_Ages_1_L9294bd1035106610[];
-static inline const basic_Ages *basic_GetAges(void) { return &basic_d_Ages_L9294bd1035106610; }
+extern const basic_Ages basic_d_Ages_Ld1aaab17ce24d5ad;
+extern const unsigned char basic_d_Ages_0_Ld1aaab17ce24d5ad[];
+extern const unsigned char basic_d_Ages_1_Ld1aaab17ce24d5ad[];
+static inline const basic_Ages *basic_GetAges(void) { return &basic_d_Ages_Ld1aaab17ce24d5ad; }
 static inline uint32_t basic_Ages_Len(const basic_Ages *v) {
     (void)v;
     return 2u;
@@ -2340,14 +2361,17 @@ static inline uint32_t basic_Ages_Len(const basic_Ages *v) {
 static inline canon_str basic_Ages_KeyAt(const basic_Ages *v, uint32_t i) {
     (void)v;
     if (i >= 2u) CANON_C_TRAP();
-    return canon_c_str(basic_d_basic_pool, (uint32_t)((uint64_t)canon_c_bits32(basic_d_Ages_0_L9294bd1035106610, (uint32_t)(i) * 7u, 7u)), (uint32_t)(UINT64_C(3)));
+    return canon_c_str(basic_d_basic_pool, (uint32_t)((uint64_t)canon_c_bits32(basic_d_Ages_0_Ld1aaab17ce24d5ad, (uint32_t)(i) * 7u, 7u)), (uint32_t)(UINT64_C(3)));
 }
 static inline bool basic_Ages_Find(const basic_Ages *v, canon_str key, uint32_t *out) {
     (void)v;
     uint32_t at;
-    if ((uint64_t)0u + 2u > UINT64_C(2)) CANON_C_TRAP();
+    if ((uint64_t)0u + 2u > UINT64_C(2)) {
+        *out = 2u;
+        return false;
+    }
     for (at = 0u; at < 2u; at++) {
-        const canon_str e = canon_c_str(basic_d_basic_pool, (uint32_t)((uint64_t)canon_c_bits32(basic_d_Ages_0_L9294bd1035106610, (uint32_t)(0u + at) * 7u, 7u)), (uint32_t)(UINT64_C(3)));
+        const canon_str e = canon_c_str(basic_d_basic_pool, (uint32_t)((uint64_t)canon_c_bits32(basic_d_Ages_0_Ld1aaab17ce24d5ad, (uint32_t)(0u + at) * 7u, 7u)), (uint32_t)(UINT64_C(3)));
         if (canon_str_eq(e, key)) {
             *out = at;
             return true;
@@ -2359,18 +2383,18 @@ static inline bool basic_Ages_Find(const basic_Ages *v, canon_str key, uint32_t 
 static inline int64_t basic_Ages_ValueAt(const basic_Ages *v, uint32_t i) {
     (void)v;
     if (i >= 2u) CANON_C_TRAP();
-    return (int64_t)((UINT64_C(31) + (uint64_t)canon_c_bits32(basic_d_Ages_1_L9294bd1035106610, (uint32_t)(i) * 4u, 4u)));
+    return (int64_t)((UINT64_C(31) + (uint64_t)canon_c_bits32(basic_d_Ages_1_Ld1aaab17ce24d5ad, (uint32_t)(i) * 4u, 4u)));
 }
 
 /// A map of records.
 typedef struct basic_Costs { unsigned char reserved_; } basic_Costs;
 typedef struct basic_CostsRow { uint32_t i_; } basic_CostsRow;
-extern const basic_Costs basic_d_Costs_L81c0a212c6f05683;
-extern const unsigned char basic_d_Costs_0_L81c0a212c6f05683[];
-extern const unsigned char basic_d_Costs_1_L81c0a212c6f05683[];
-extern const float basic_d_Costs_2_L81c0a212c6f05683[];
-extern const unsigned char basic_d_Costs_3_L81c0a212c6f05683[];
-static inline const basic_Costs *basic_GetCosts(void) { return &basic_d_Costs_L81c0a212c6f05683; }
+extern const basic_Costs basic_d_Costs_Ld747a75773a72b82;
+extern const unsigned char basic_d_Costs_0_Ld747a75773a72b82[];
+extern const unsigned char basic_d_Costs_1_Ld747a75773a72b82[];
+extern const float basic_d_Costs_2_Ld747a75773a72b82[];
+extern const unsigned char basic_d_Costs_3_Ld747a75773a72b82[];
+static inline const basic_Costs *basic_GetCosts(void) { return &basic_d_Costs_Ld747a75773a72b82; }
 void basic_Costs_Read(const basic_Costs *v, basic_CostsRow row, basic_PriceView *out);
 static inline uint32_t basic_Costs_Len(const basic_Costs *v) {
     (void)v;
@@ -2379,14 +2403,17 @@ static inline uint32_t basic_Costs_Len(const basic_Costs *v) {
 static inline basic_Rarity basic_Costs_KeyAt(const basic_Costs *v, uint32_t i) {
     (void)v;
     if (i >= 2u) CANON_C_TRAP();
-    return (basic_Rarity)((uint64_t)canon_c_bits32(basic_d_Costs_0_L81c0a212c6f05683, (uint32_t)(i) * 2u, 2u));
+    return (basic_Rarity)((uint64_t)canon_c_bits32(basic_d_Costs_0_Ld747a75773a72b82, (uint32_t)(i) * 2u, 2u));
 }
 static inline bool basic_Costs_Find(const basic_Costs *v, basic_Rarity key, uint32_t *out) {
     (void)v;
     uint32_t at;
-    if ((uint64_t)0u + 2u > UINT64_C(2)) CANON_C_TRAP();
+    if ((uint64_t)0u + 2u > UINT64_C(2)) {
+        *out = 2u;
+        return false;
+    }
     for (at = 0u; at < 2u; at++) {
-        const basic_Rarity e = (basic_Rarity)((uint64_t)canon_c_bits32(basic_d_Costs_0_L81c0a212c6f05683, (uint32_t)(0u + at) * 2u, 2u));
+        const basic_Rarity e = (basic_Rarity)((uint64_t)canon_c_bits32(basic_d_Costs_0_Ld747a75773a72b82, (uint32_t)(0u + at) * 2u, 2u));
         if ((e) == (key)) {
             *out = at;
             return true;
@@ -2405,13 +2432,13 @@ static inline basic_CostsRow basic_Costs_ValueAt(const basic_Costs *v, uint32_t 
 static inline int64_t basic_Costs_GetGold(const basic_Costs *v, basic_CostsRow row) {
     (void)v;
     (void)row;
-    return (int64_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(basic_d_Costs_1_L81c0a212c6f05683, (uint32_t)(row.i_) * 7u, 7u)));
+    return (int64_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(basic_d_Costs_1_Ld747a75773a72b82, (uint32_t)(row.i_) * 7u, 7u)));
 }
 static inline bool basic_Costs_GetDiscount(const basic_Costs *v, basic_CostsRow row, float *out) {
     (void)v;
     (void)row;
-    if (((uint64_t)canon_c_bits32(basic_d_Costs_3_L81c0a212c6f05683, (uint32_t)(row.i_) * 1u, 1u)) != UINT64_C(1)) {
-        *out = basic_d_Costs_2_L81c0a212c6f05683[(uint64_t)canon_c_bits32(basic_d_Costs_3_L81c0a212c6f05683, (uint32_t)(row.i_) * 1u, 1u)];
+    if (((uint64_t)canon_c_bits32(basic_d_Costs_3_Ld747a75773a72b82, (uint32_t)(row.i_) * 1u, 1u)) != UINT64_C(1)) {
+        *out = basic_d_Costs_2_Ld747a75773a72b82[(uint64_t)canon_c_bits32(basic_d_Costs_3_Ld747a75773a72b82, (uint32_t)(row.i_) * 1u, 1u)];
         return true;
     }
     *out = (float)0;
@@ -2423,12 +2450,12 @@ typedef struct basic_Effects { unsigned char reserved_; } basic_Effects;
 typedef struct basic_EffectsRow { uint32_t i_; } basic_EffectsRow;
 typedef struct basic_Effects_HealRow { uint32_t i_; } basic_Effects_HealRow;
 typedef struct basic_Effects_BuffRow { uint32_t i_; } basic_Effects_BuffRow;
-extern const basic_Effects basic_d_Effects_L9b1c723cf9868fd4;
-extern const unsigned char basic_d_Effects_0_L9b1c723cf9868fd4[];
-extern const unsigned char basic_d_Effects_1_L9b1c723cf9868fd4[];
-extern const unsigned char basic_d_Effects_2_L9b1c723cf9868fd4[];
-extern const unsigned char basic_d_Effects_3_L9b1c723cf9868fd4[];
-static inline const basic_Effects *basic_GetEffects(void) { return &basic_d_Effects_L9b1c723cf9868fd4; }
+extern const basic_Effects basic_d_Effects_L14276bbbc082aec1;
+extern const unsigned char basic_d_Effects_0_L14276bbbc082aec1[];
+extern const unsigned char basic_d_Effects_1_L14276bbbc082aec1[];
+extern const unsigned char basic_d_Effects_2_L14276bbbc082aec1[];
+extern const unsigned char basic_d_Effects_3_L14276bbbc082aec1[];
+static inline const basic_Effects *basic_GetEffects(void) { return &basic_d_Effects_L14276bbbc082aec1; }
 void basic_Effects_Read(const basic_Effects *v, basic_EffectsRow row, basic_EffectView *out);
 static inline uint32_t basic_Effects_Len(const basic_Effects *v) {
     (void)v;
@@ -2444,12 +2471,12 @@ static inline basic_EffectsRow basic_Effects_At(const basic_Effects *v, uint32_t
 static inline basic_EffectKind basic_Effects_GetKind(const basic_Effects *v, basic_EffectsRow row) {
     (void)v;
     (void)row;
-    return (basic_EffectKind)((uint64_t)canon_c_bits32(basic_d_Effects_0_L9b1c723cf9868fd4, (uint32_t)(row.i_) * 2u, 2u));
+    return (basic_EffectKind)((uint64_t)canon_c_bits32(basic_d_Effects_0_L14276bbbc082aec1, (uint32_t)(row.i_) * 2u, 2u));
 }
 static inline bool basic_Effects_AsHeal(const basic_Effects *v, basic_EffectsRow row, basic_Effects_HealRow *out) {
     (void)v;
     (void)row;
-    if (((uint64_t)canon_c_bits32(basic_d_Effects_0_L9b1c723cf9868fd4, (uint32_t)(row.i_) * 2u, 2u)) == 0u) {
+    if (((uint64_t)canon_c_bits32(basic_d_Effects_0_L14276bbbc082aec1, (uint32_t)(row.i_) * 2u, 2u)) == 0u) {
         out->i_ = (uint32_t)(row.i_);
         return true;
     }
@@ -2459,12 +2486,12 @@ static inline bool basic_Effects_AsHeal(const basic_Effects *v, basic_EffectsRow
 static inline int64_t basic_Effects_Heal_GetHp(const basic_Effects *v, basic_Effects_HealRow row) {
     (void)v;
     (void)row;
-    return (int64_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(basic_d_Effects_1_L9b1c723cf9868fd4, (uint32_t)(row.i_) * 1u, 1u)));
+    return (int64_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(basic_d_Effects_1_L14276bbbc082aec1, (uint32_t)(row.i_) * 1u, 1u)));
 }
 static inline bool basic_Effects_AsBuff(const basic_Effects *v, basic_EffectsRow row, basic_Effects_BuffRow *out) {
     (void)v;
     (void)row;
-    if (((uint64_t)canon_c_bits32(basic_d_Effects_0_L9b1c723cf9868fd4, (uint32_t)(row.i_) * 2u, 2u)) == 1u) {
+    if (((uint64_t)canon_c_bits32(basic_d_Effects_0_L14276bbbc082aec1, (uint32_t)(row.i_) * 2u, 2u)) == 1u) {
         out->i_ = (uint32_t)(row.i_);
         return true;
     }
@@ -2474,20 +2501,20 @@ static inline bool basic_Effects_AsBuff(const basic_Effects *v, basic_EffectsRow
 static inline basic_Element basic_Effects_Buff_GetElement(const basic_Effects *v, basic_Effects_BuffRow row) {
     (void)v;
     (void)row;
-    return basic_Element_Member((size_t)((uint64_t)canon_c_bits32(basic_d_Effects_2_L9b1c723cf9868fd4, (uint32_t)(row.i_) * 1u, 1u)));
+    return (basic_Element)(uint8_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(basic_d_Element_4_L567164d6048c22ca, (uint32_t)((uint64_t)canon_c_bits32(basic_d_Effects_2_L14276bbbc082aec1, (uint32_t)(row.i_) * 1u, 1u)) * 2u, 2u)));
 }
 static inline int64_t basic_Effects_Buff_GetLength(const basic_Effects *v, basic_Effects_BuffRow row) {
     (void)v;
     (void)row;
-    return (int64_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(basic_d_Effects_3_L9b1c723cf9868fd4, (uint32_t)(row.i_) * 1u, 1u)));
+    return (int64_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(basic_d_Effects_3_L14276bbbc082aec1, (uint32_t)(row.i_) * 1u, 1u)));
 }
 
 /// A variant value.
 typedef struct basic_Effect { unsigned char reserved_; } basic_Effect;
 typedef struct basic_Effect_HealRow { uint32_t i_; } basic_Effect_HealRow;
 typedef struct basic_Effect_BuffRow { uint32_t i_; } basic_Effect_BuffRow;
-extern const basic_Effect basic_d_Effect_L294d3eedd1afe8b6;
-static inline const basic_Effect *basic_GetEffect(void) { return &basic_d_Effect_L294d3eedd1afe8b6; }
+extern const basic_Effect basic_d_Effect_L1a6b0833f380fa31;
+static inline const basic_Effect *basic_GetEffect(void) { return &basic_d_Effect_L1a6b0833f380fa31; }
 void basic_Effect_Read(const basic_Effect *v, basic_EffectView *out);
 static inline basic_EffectKind basic_Effect_GetKind(const basic_Effect *v) {
     (void)v;
@@ -2519,7 +2546,7 @@ static inline bool basic_Effect_AsBuff(const basic_Effect *v, basic_Effect_BuffR
 static inline basic_Element basic_Effect_Buff_GetElement(const basic_Effect *v, basic_Effect_BuffRow row) {
     (void)v;
     (void)row;
-    return basic_Element_Member((size_t)(UINT64_C(0)));
+    return (basic_Element)(uint8_t)(UINT64_C(0));
 }
 static inline int64_t basic_Effect_Buff_GetLength(const basic_Effect *v, basic_Effect_BuffRow row) {
     (void)v;
@@ -2711,24 +2738,24 @@ static inline int64_t basic_Many_GetTier(const basic_Many *v, basic_ManyRow row)
 
 /// A dictionary.
 typedef struct basic_Dict { unsigned char reserved_; } basic_Dict;
-extern const basic_Dict basic_d_Dict_L331c4d52e4fca6e5;
-extern const unsigned char basic_d_Dict_0_L331c4d52e4fca6e5[];
-extern const unsigned char basic_d_Dict_1_L331c4d52e4fca6e5[];
-extern const unsigned char basic_d_Dict_2_L331c4d52e4fca6e5[];
-extern const unsigned char basic_d_Dict_3_L331c4d52e4fca6e5[];
-extern const unsigned char basic_d_Dict_4_L331c4d52e4fca6e5[];
-extern const unsigned char basic_d_Dict_5_L331c4d52e4fca6e5[];
-extern const unsigned char basic_d_Dict_6_L331c4d52e4fca6e5[];
-extern const unsigned char basic_d_Dict_7_L331c4d52e4fca6e5[];
-extern const unsigned char basic_d_Dict_8_L331c4d52e4fca6e5[];
-static inline const basic_Dict *basic_GetDict(void) { return &basic_d_Dict_L331c4d52e4fca6e5; }
+extern const basic_Dict basic_d_Dict_L366b18dc93cdf7d3;
+extern const unsigned char basic_d_Dict_0_L366b18dc93cdf7d3[];
+extern const unsigned char basic_d_Dict_1_L366b18dc93cdf7d3[];
+extern const unsigned char basic_d_Dict_2_L366b18dc93cdf7d3[];
+extern const unsigned char basic_d_Dict_3_L366b18dc93cdf7d3[];
+extern const unsigned char basic_d_Dict_4_L366b18dc93cdf7d3[];
+extern const unsigned char basic_d_Dict_5_L366b18dc93cdf7d3[];
+extern const unsigned char basic_d_Dict_6_L366b18dc93cdf7d3[];
+extern const unsigned char basic_d_Dict_7_L366b18dc93cdf7d3[];
+extern const unsigned char basic_d_Dict_8_L366b18dc93cdf7d3[];
+static inline const basic_Dict *basic_GetDict(void) { return &basic_d_Dict_L366b18dc93cdf7d3; }
 void basic_Dict_Read(const basic_Dict *v, basic_DictView *out);
 static inline canon_map basic_Dict_GetWords(const basic_Dict *v) {
     (void)v;
     canon_map e;
     e.p_ = NULL;
-    e.at_ = (uint32_t)(((0u) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(basic_d_Dict_0_L331c4d52e4fca6e5, (uint32_t)((0u) - 1u) * 5u, 5u)));
-    e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(basic_d_Dict_0_L331c4d52e4fca6e5, (uint32_t)(0u) * 5u, 5u)) - (((0u) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(basic_d_Dict_0_L331c4d52e4fca6e5, (uint32_t)((0u) - 1u) * 5u, 5u))));
+    e.at_ = (uint32_t)(((0u) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(basic_d_Dict_0_L366b18dc93cdf7d3, (uint32_t)((0u) - 1u) * 5u, 5u)));
+    e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(basic_d_Dict_0_L366b18dc93cdf7d3, (uint32_t)(0u) * 5u, 5u)) - (((0u) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(basic_d_Dict_0_L366b18dc93cdf7d3, (uint32_t)((0u) - 1u) * 5u, 5u))));
     return e;
 }
 static inline uint32_t basic_Dict_Words_Len(const basic_Dict *v, canon_map m) {
@@ -2738,16 +2765,19 @@ static inline uint32_t basic_Dict_Words_Len(const basic_Dict *v, canon_map m) {
 static inline canon_str basic_Dict_Words_KeyAt(const basic_Dict *v, canon_map m, uint32_t i) {
     (void)v;
     if (i >= m.n_ || (uint64_t)m.at_ + i >= UINT64_C(19)) CANON_C_TRAP();
-    return canon_c_str(basic_d_basic_pool, (uint32_t)((uint64_t)canon_c_bits32(basic_d_Dict_2_L331c4d52e4fca6e5, (uint32_t)(m.at_ + i) * 9u, 9u)), (uint32_t)((UINT64_C(3) + (uint64_t)canon_c_bits32(basic_d_Dict_3_L331c4d52e4fca6e5, (uint32_t)(m.at_ + i) * 3u, 3u))));
+    return canon_c_str(basic_d_basic_pool, (uint32_t)((uint64_t)canon_c_bits32(basic_d_Dict_2_L366b18dc93cdf7d3, (uint32_t)(m.at_ + i) * 9u, 9u)), (uint32_t)((UINT64_C(3) + (uint64_t)canon_c_bits32(basic_d_Dict_3_L366b18dc93cdf7d3, (uint32_t)(m.at_ + i) * 3u, 3u))));
 }
 static inline bool basic_Dict_Words_Find(const basic_Dict *v, canon_map m, canon_str key, uint32_t *out) {
     (void)v;
     size_t lo = 0u, hi = m.n_;
-    if ((uint64_t)m.at_ + m.n_ > UINT64_C(19)) CANON_C_TRAP();
+    if ((uint64_t)m.at_ + m.n_ > UINT64_C(19)) {
+        *out = m.n_;
+        return false;
+    }
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
-        const uint32_t at = (uint32_t)(size_t)((uint64_t)canon_c_bits32(basic_d_Dict_7_L331c4d52e4fca6e5, (uint32_t)(m.at_ + probe) * 5u, 5u));
-        const canon_str e = canon_c_str(basic_d_basic_pool, (uint32_t)((uint64_t)canon_c_bits32(basic_d_Dict_2_L331c4d52e4fca6e5, (uint32_t)(m.at_ + at) * 9u, 9u)), (uint32_t)((UINT64_C(3) + (uint64_t)canon_c_bits32(basic_d_Dict_3_L331c4d52e4fca6e5, (uint32_t)(m.at_ + at) * 3u, 3u))));
+        const uint32_t at = (uint32_t)(size_t)((uint64_t)canon_c_bits32(basic_d_Dict_7_L366b18dc93cdf7d3, (uint32_t)(m.at_ + probe) * 5u, 5u));
+        const canon_str e = canon_c_str(basic_d_basic_pool, (uint32_t)((uint64_t)canon_c_bits32(basic_d_Dict_2_L366b18dc93cdf7d3, (uint32_t)(m.at_ + at) * 9u, 9u)), (uint32_t)((UINT64_C(3) + (uint64_t)canon_c_bits32(basic_d_Dict_3_L366b18dc93cdf7d3, (uint32_t)(m.at_ + at) * 3u, 3u))));
         const int c = canon_str_cmp(e, key);
         if (c == 0) {
             *out = at;
@@ -2765,7 +2795,7 @@ static inline bool basic_Dict_Words_Find(const basic_Dict *v, canon_map m, canon
 static inline int64_t basic_Dict_Words_ValueAt(const basic_Dict *v, canon_map m, uint32_t i) {
     (void)v;
     if (i >= m.n_ || (uint64_t)m.at_ + i >= UINT64_C(19)) CANON_C_TRAP();
-    return (int64_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(basic_d_Dict_4_L331c4d52e4fca6e5, (uint32_t)(m.at_ + i) * 5u, 5u)));
+    return (int64_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(basic_d_Dict_4_L366b18dc93cdf7d3, (uint32_t)(m.at_ + i) * 5u, 5u)));
 }
 static inline void basic_Dict_Words_Begin(const basic_Dict *v, canon_map m, canon_cursor *cur) {
     (void)v;
@@ -2793,8 +2823,8 @@ static inline canon_map basic_Dict_GetByNumber(const basic_Dict *v) {
     (void)v;
     canon_map e;
     e.p_ = NULL;
-    e.at_ = (uint32_t)(((0u) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(basic_d_Dict_1_L331c4d52e4fca6e5, (uint32_t)((0u) - 1u) * 5u, 5u)));
-    e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(basic_d_Dict_1_L331c4d52e4fca6e5, (uint32_t)(0u) * 5u, 5u)) - (((0u) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(basic_d_Dict_1_L331c4d52e4fca6e5, (uint32_t)((0u) - 1u) * 5u, 5u))));
+    e.at_ = (uint32_t)(((0u) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(basic_d_Dict_1_L366b18dc93cdf7d3, (uint32_t)((0u) - 1u) * 5u, 5u)));
+    e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(basic_d_Dict_1_L366b18dc93cdf7d3, (uint32_t)(0u) * 5u, 5u)) - (((0u) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(basic_d_Dict_1_L366b18dc93cdf7d3, (uint32_t)((0u) - 1u) * 5u, 5u))));
     return e;
 }
 static inline uint32_t basic_Dict_ByNumber_Len(const basic_Dict *v, canon_map m) {
@@ -2804,16 +2834,19 @@ static inline uint32_t basic_Dict_ByNumber_Len(const basic_Dict *v, canon_map m)
 static inline int64_t basic_Dict_ByNumber_KeyAt(const basic_Dict *v, canon_map m, uint32_t i) {
     (void)v;
     if (i >= m.n_ || (uint64_t)m.at_ + i >= UINT64_C(17)) CANON_C_TRAP();
-    return (int64_t)((UINT64_C(18446744073709551566) + (uint64_t)canon_c_bits32(basic_d_Dict_5_L331c4d52e4fca6e5, (uint32_t)(m.at_ + i) * 11u, 11u)));
+    return (int64_t)((UINT64_C(18446744073709551566) + (uint64_t)canon_c_bits32(basic_d_Dict_5_L366b18dc93cdf7d3, (uint32_t)(m.at_ + i) * 11u, 11u)));
 }
 static inline bool basic_Dict_ByNumber_Find(const basic_Dict *v, canon_map m, int64_t key, uint32_t *out) {
     (void)v;
     size_t lo = 0u, hi = m.n_;
-    if ((uint64_t)m.at_ + m.n_ > UINT64_C(17)) CANON_C_TRAP();
+    if ((uint64_t)m.at_ + m.n_ > UINT64_C(17)) {
+        *out = m.n_;
+        return false;
+    }
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
-        const uint32_t at = (uint32_t)(size_t)((uint64_t)canon_c_bits32(basic_d_Dict_8_L331c4d52e4fca6e5, (uint32_t)(m.at_ + probe) * 5u, 5u));
-        const int64_t e = (int64_t)((UINT64_C(18446744073709551566) + (uint64_t)canon_c_bits32(basic_d_Dict_5_L331c4d52e4fca6e5, (uint32_t)(m.at_ + at) * 11u, 11u)));
+        const uint32_t at = (uint32_t)(size_t)((uint64_t)canon_c_bits32(basic_d_Dict_8_L366b18dc93cdf7d3, (uint32_t)(m.at_ + probe) * 5u, 5u));
+        const int64_t e = (int64_t)((UINT64_C(18446744073709551566) + (uint64_t)canon_c_bits32(basic_d_Dict_5_L366b18dc93cdf7d3, (uint32_t)(m.at_ + at) * 11u, 11u)));
         const int c = (e < key ? -1 : e > key ? 1 : 0);
         if (c == 0) {
             *out = at;
@@ -2831,7 +2864,7 @@ static inline bool basic_Dict_ByNumber_Find(const basic_Dict *v, canon_map m, in
 static inline basic_Element basic_Dict_ByNumber_ValueAt(const basic_Dict *v, canon_map m, uint32_t i) {
     (void)v;
     if (i >= m.n_ || (uint64_t)m.at_ + i >= UINT64_C(17)) CANON_C_TRAP();
-    return basic_Element_Member((size_t)((uint64_t)canon_c_bits32(basic_d_Dict_6_L331c4d52e4fca6e5, (uint32_t)(m.at_ + i) * 2u, 2u)));
+    return (basic_Element)(uint8_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(basic_d_Element_4_L567164d6048c22ca, (uint32_t)((uint64_t)canon_c_bits32(basic_d_Dict_6_L366b18dc93cdf7d3, (uint32_t)(m.at_ + i) * 2u, 2u)) * 2u, 2u)));
 }
 static inline void basic_Dict_ByNumber_Begin(const basic_Dict *v, canon_map m, canon_cursor *cur) {
     (void)v;
@@ -2858,11 +2891,11 @@ static inline bool basic_Dict_ByNumber_Next(const basic_Dict *v, canon_cursor *c
 
 /// A root map of more than 16 pairs.
 typedef struct basic_Index { unsigned char reserved_; } basic_Index;
-extern const basic_Index basic_d_Index_La12a93a688cef0b7;
-extern const unsigned char basic_d_Index_0_La12a93a688cef0b7[];
-extern const unsigned char basic_d_Index_1_La12a93a688cef0b7[];
-extern const unsigned char basic_d_Index_2_La12a93a688cef0b7[];
-static inline const basic_Index *basic_GetIndex(void) { return &basic_d_Index_La12a93a688cef0b7; }
+extern const basic_Index basic_d_Index_L193c41d38b28501f;
+extern const unsigned char basic_d_Index_0_L193c41d38b28501f[];
+extern const unsigned char basic_d_Index_1_L193c41d38b28501f[];
+extern const unsigned char basic_d_Index_2_L193c41d38b28501f[];
+static inline const basic_Index *basic_GetIndex(void) { return &basic_d_Index_L193c41d38b28501f; }
 static inline uint32_t basic_Index_Len(const basic_Index *v) {
     (void)v;
     return 18u;
@@ -2870,16 +2903,19 @@ static inline uint32_t basic_Index_Len(const basic_Index *v) {
 static inline canon_str basic_Index_KeyAt(const basic_Index *v, uint32_t i) {
     (void)v;
     if (i >= 18u) CANON_C_TRAP();
-    return canon_c_str(basic_d_basic_pool, (uint32_t)((uint64_t)canon_c_bits32(basic_d_Index_0_La12a93a688cef0b7, (uint32_t)(i) * 9u, 9u)), (uint32_t)(UINT64_C(1)));
+    return canon_c_str(basic_d_basic_pool, (uint32_t)((uint64_t)canon_c_bits32(basic_d_Index_0_L193c41d38b28501f, (uint32_t)(i) * 9u, 9u)), (uint32_t)(UINT64_C(1)));
 }
 static inline bool basic_Index_Find(const basic_Index *v, canon_str key, uint32_t *out) {
     (void)v;
     size_t lo = 0u, hi = 18u;
-    if ((uint64_t)0u + 18u > UINT64_C(18)) CANON_C_TRAP();
+    if ((uint64_t)0u + 18u > UINT64_C(18)) {
+        *out = 18u;
+        return false;
+    }
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
-        const uint32_t at = (uint32_t)(size_t)((uint64_t)canon_c_bits32(basic_d_Index_2_La12a93a688cef0b7, (uint32_t)(0u + probe) * 5u, 5u));
-        const canon_str e = canon_c_str(basic_d_basic_pool, (uint32_t)((uint64_t)canon_c_bits32(basic_d_Index_0_La12a93a688cef0b7, (uint32_t)(0u + at) * 9u, 9u)), (uint32_t)(UINT64_C(1)));
+        const uint32_t at = (uint32_t)(size_t)((uint64_t)canon_c_bits32(basic_d_Index_2_L193c41d38b28501f, (uint32_t)(0u + probe) * 5u, 5u));
+        const canon_str e = canon_c_str(basic_d_basic_pool, (uint32_t)((uint64_t)canon_c_bits32(basic_d_Index_0_L193c41d38b28501f, (uint32_t)(0u + at) * 9u, 9u)), (uint32_t)(UINT64_C(1)));
         const int c = canon_str_cmp(e, key);
         if (c == 0) {
             *out = at;
@@ -2897,7 +2933,7 @@ static inline bool basic_Index_Find(const basic_Index *v, canon_str key, uint32_
 static inline int64_t basic_Index_ValueAt(const basic_Index *v, uint32_t i) {
     (void)v;
     if (i >= 18u) CANON_C_TRAP();
-    return (int64_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(basic_d_Index_1_La12a93a688cef0b7, (uint32_t)(i) * 5u, 5u)));
+    return (int64_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(basic_d_Index_1_L193c41d38b28501f, (uint32_t)(i) * 5u, 5u)));
 }
 
 #ifdef __cplusplus

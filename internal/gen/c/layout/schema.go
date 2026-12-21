@@ -151,6 +151,11 @@ func (b *builder) leafSlot(sp *segPlan, path string, t *ir.TypeRef, _ *recordCtx
 	if t.Kind == types.Bool {
 		c.Elem = ElemBool
 	}
+	// A @codes enum is stored by its position, never dictionary-coded, and read as the composed step of a coded ref: its
+	// position, then its code table (DECISIONS 751 (4), 737).
+	if en, ok := t.Named.(*ir.Enum); ok && t.Kind == types.Enum && en.Codes != nil {
+		c.noDict, c.Elem = true, ElemCodedRef
+	}
 	return &slot{kind: slotLeaf, t: t, col: c}, nil
 }
 

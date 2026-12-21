@@ -12,9 +12,16 @@ import (
 	"github.com/fantasim/canonlang/internal/testkit/cc"
 )
 
-// boundedWords are the operations CL-14 names as no getters, bounded and exempt by name: the boundary lookups, a
-// map's Find, the reads that call the getters, LiveMember (DECISIONS 748 (5)) and the type helpers that search.
-var boundedWords = []string{"_Find", "_FindBy", "_FromWire", "_FromCode", "_LiveMember", "_Read", "_ReadRec", "_ReadAt", "_ReadValueAt"}
+// bounded are the operations CL-14 names as no getters, bounded and exempt by the exact last word of their name, its
+// stamp removed: the boundary lookups, a map's Find, the reads that call the getters, LiveMember (DECISIONS 748 (5)) and
+// the type helpers that search.
+var bounded = regexp.MustCompile(`_(?:Find|FindBy[A-Z]\w*|FromWire|FromCode|LiveMember|Read|ReadRec|ReadAt|ReadValueAt)$`)
+
+// stampSuffix is a stamped name's stamp (CS-04).
+var stampSuffix = regexp.MustCompile(`_L[0-9a-f]{16}$`)
+
+// localFn is a function symbol of objdump -t's table local to its object: a static helper.
+var localFn = regexp.MustCompile(`(?m)^[0-9a-f]+ l\s+F \.text\S*\s+[0-9a-f]+ (\S+)$`)
 
 var (
 	fnStart    = regexp.MustCompile(`^([0-9a-f]+) <([A-Za-z0-9_.]+)>:$`)
@@ -25,7 +32,7 @@ var (
 	maskAtDef  = regexp.MustCompile(`(?m)^\S+ (\S+)\([^)]*\) \{\n(?:    .*\n)*?    .*canon_c_select64`)
 )
 
-// CODEGEN.md §8a.11 CT-16: out-of-line getters hold no loop and call nothing but their object's functions and abort.
+// CODEGEN.md §8a.11 CT-16, DECISIONS 750 (1): out-of-line getters hold no cycle in their control-flow graph and call nothing but their object's functions and abort.
 func TestGetterObjects(t *testing.T) {
 	row := hostedC99(t)[0]
 	objdump, err := exec.LookPath("objdump")
@@ -49,13 +56,15 @@ func TestGetterObjects(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			defined := map[string]bool{}
-			for _, s := range strings.Fields(string(out)) {
-				if m := regexp.MustCompile(`^<([A-Za-z0-9_.]+)>:$`).FindStringSubmatch(s); m != nil {
-					defined[m[1]] = true
-				}
+			syms, err := exec.Command(objdump, "-t", obj).Output()
+			if err != nil {
+				t.Fatal(err)
 			}
-			checked := checkGetters(t, string(out), defined, exempt)
+			static := map[string]bool{}
+			for _, m := range localFn.FindAllStringSubmatch(string(syms), -1) {
+				static[m[1]] = true
+			}
+			checked := checkGetters(t, string(out), static, exempt)
 			if checked == 0 {
 				t.Fatal("no getter checked")
 			}
@@ -70,9 +79,9 @@ type insnAt struct {
 }
 
 // checkGetters walks objdump's listing function by function and reports, in a getter, a loop (a cycle of its control
-// flow: a backward branch that closes one; a backward jump of block layout is no loop) or a call to a symbol the object
-// does not define but abort; it returns how many getters it checked.
-func checkGetters(t *testing.T, listing string, defined, exempt map[string]bool) int {
+// flow: a backward branch that closes one; a backward jump of block layout is no loop) or a call to anything but a
+// checked getter, a static helper and abort; it returns how many getters it checked.
+func checkGetters(t *testing.T, listing string, static, exempt map[string]bool) int {
 	t.Helper()
 	fn, checked := "", 0
 	var body []insnAt
@@ -91,7 +100,7 @@ func checkGetters(t *testing.T, listing string, defined, exempt map[string]bool)
 			continue
 		}
 		if m := relocTo.FindStringSubmatch(line); m != nil && getter(fn, exempt) && len(body) > 0 && (strings.HasPrefix(body[len(body)-1].op, "call") || strings.HasPrefix(body[len(body)-1].op, "jmp")) {
-			if !defined[m[1]] && m[1] != cc.TrapSymbol && !strings.HasPrefix(m[1], ".text") {
+			if !allowedCall(fn, m[1], static, exempt) {
 				t.Errorf("%s calls %s", fn, m[1])
 			}
 			continue
@@ -157,12 +166,27 @@ func searchCallers(header, src string) []string {
 	return out
 }
 
+// allowedCall reports a call CL-14 lets getter fn make: a checked getter, a static helper, CANON_C_TRAP(); and a cursor's
+// Next filling the view it yields (CS-14) with Read or ReadRec, or stepping a mask-form bits list through its At (a gap:
+// CL-14 counts the Next step a getter).
+func allowedCall(fn, callee string, static, exempt map[string]bool) bool {
+	if getter(callee, exempt) || static[callee] || callee == cc.TrapSymbol || strings.HasPrefix(callee, ".text") {
+		return true
+	}
+	return cursorNext.MatchString(stampSuffix.ReplaceAllString(fn, "")) && (cursorFill.MatchString(callee) || exempt[callee])
+}
+
+var (
+	cursorNext = regexp.MustCompile(`_Next$`)
+	cursorFill = regexp.MustCompile(`_(?:Read|ReadRec)$`)
+)
+
 // getter reports a function CL-14 counts as a getter: a generated accessor that is no bounded operation.
 func getter(fn string, exempt map[string]bool) bool {
 	if fn == "" || exempt[fn] || strings.HasPrefix(fn, "canon_") || !strings.Contains(fn, "_") {
 		return false
 	}
-	return !slices.ContainsFunc(boundedWords, func(w string) bool { return strings.Contains(fn, w) })
+	return !bounded.MatchString(stampSuffix.ReplaceAllString(fn, ""))
 }
 
 func parseHex(s string) uint64 {

@@ -166,22 +166,26 @@ static inline uint32_t canon_c_popcount64(uint64_t x) {
 
 /* A binary32 float's value as the binary64 double it exactly is, by its bits alone, so a soft-double target calls no library
  * helper: zero, a subnormal normalised by its highest bit (found by a population count of its smeared mantissa), a normal
- * number's exponent rebased, an infinity or a NaN; the sign last. */
+ * number's exponent rebased, an infinity or a NaN; the sign last. The bits are copied by __builtin_memcpy, through a union
+ * only where no GNU C compiler is, C++ forbidding the union's pun. */
 static inline double canon_c_f32_to_f64(float x) {
+    uint32_t u, e, m, s;
+    uint64_t wide;
+    double d;
+#if defined(__GNUC__)
+    __builtin_memcpy(&u, &x, 4);
+#else
     union {
         float f;
         uint32_t u;
     } in;
-    union {
-        uint64_t u;
-        double d;
-    } wide;
-    uint32_t e, m, s;
     in.f = x;
-    e = (in.u >> 23) & 0xffu;
-    m = in.u & 0x7fffffu;
+    u = in.u;
+#endif
+    e = (u >> 23) & 0xffu;
+    m = u & 0x7fffffu;
     if (e == 0u) {
-        wide.u = 0u;
+        wide = 0u;
         if (m != 0u) {
             s = m | m >> 1;
             s |= s >> 2;
@@ -189,15 +193,27 @@ static inline double canon_c_f32_to_f64(float x) {
             s |= s >> 8;
             s |= s >> 16;
             s = canon_c_popcount64(s);
-            wide.u = ((uint64_t)(s + 873u) << 52) | (((uint64_t)m << (53u - s)) & UINT64_C(0xfffffffffffff));
+            wide = ((uint64_t)(s + 873u) << 52) | (((uint64_t)m << (53u - s)) & UINT64_C(0xfffffffffffff));
         }
     } else if (e == 0xffu) {
-        wide.u = (UINT64_C(0x7ff) << 52) | ((uint64_t)m << 29);
+        wide = (UINT64_C(0x7ff) << 52) | ((uint64_t)m << 29);
     } else {
-        wide.u = ((uint64_t)(e + 896u) << 52) | ((uint64_t)m << 29);
+        wide = ((uint64_t)(e + 896u) << 52) | ((uint64_t)m << 29);
     }
-    wide.u |= (uint64_t)(in.u >> 31) << 63;
-    return wide.d;
+    wide |= (uint64_t)(u >> 31) << 63;
+#if defined(__GNUC__)
+    __builtin_memcpy(&d, &wide, 8);
+#else
+    {
+        union {
+            uint64_t u;
+            double d;
+        } out;
+        out.u = wide;
+        d = out.d;
+    }
+#endif
+    return d;
 }
 
 /* Bit r of a presence or Bool bitmap. */
