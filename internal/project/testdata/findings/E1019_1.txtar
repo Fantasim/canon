@@ -1,4 +1,4 @@
-GRAMMAR.md §7.1 (DECISIONS 439): an out_templates target outside go, cpp, ts, json, bin, view and text; a quoted one is E1019_7.
+GRAMMAR.md §7.1 (DECISIONS 439): an out_templates target outside go, cpp, c, ts, json, bin, bash, env, view and text; a quoted one is E1019_7.
 -- project.canon --
 project acme {
   canon: "0.2"
