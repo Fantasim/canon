@@ -39,6 +39,16 @@ const (
 	CMemberHas                            = "has_"
 )
 
+// The parameters and locals the generated C writes beside the prototype words (DECISIONS 748 (6)): a FromWire's and a FromCode's parameters, a position, an index, a view reader's view; a search's bounds, probe, position and comparison, a scan's count.
+const (
+	CParamWire, CParamOut, CParamCode = "wire", "out", "code"
+	CParamPos, CParamIndex            = "p", "i"
+	CLocalProbe, CLocalAt             = "probe", "at"
+	cParamViewOf                      = "view"
+	cLocalLo, cLocalHi                = "lo", "hi"
+	cLocalCmp, cLocalSeen             = "c", "seen"
+)
+
 // C names' own parts: a count's and a code index's words, reference layout's d_, the include guard's ends (CODEGEN.md §3.3 CN-02, §3.5 CN-08), C's reserved shapes (_X, __ and C17 §7.31's library shapes) and the word CN-01 keeps for canon.
 const (
 	CCount, CLiveCount, COrdinalOfCode = "Count", "LiveCount", "OrdinalOfCode"

@@ -1,5 +1,7 @@
 package cgen
 
+import cruntime "github.com/fantasim/canonlang/internal/gen/c/runtime"
+
 // The files of an emit c (CODEGEN.md §2.3, §8a.1 CS-01) and the separator of a package path.
 const (
 	runtimeFile  = "canon_c.h"
@@ -109,17 +111,13 @@ const (
 	wrapperFormat    = "static inline %s %s(%s) { return %s(%s); }"
 	toPositionFormat = "static inline size_t %[1]s(%[2]s %[3]s) { return %[4]s((%[5]s)%[3]s); }"
 	valueParamFormat = "%s %s"
-	fromWireParams   = "canon_str wire, %s *out"
-	fromWireArgs     = "wire, out"
-	fromCodeParams   = "%s code, %s *out"
-	fromCodeArgs     = "code, out"
-	sizeParamIndex   = "size_t i"
-	positionVar      = "p"
-	indexVar         = "i"
-	probeVar         = "probe"
-	atVar            = "at"
-	missFormat       = "%s(code) >= %du"
-	noMemberFormat   = "%s(code) == 0u"
+	fromWireParams   = strType + space + cruntime.CParamWire + listSep + space + "%s *" + cruntime.CParamOut
+	fromWireArgs     = cruntime.CParamWire + listSep + space + cruntime.CParamOut
+	fromCodeParams   = "%s " + cruntime.CParamCode + listSep + space + "%s *" + cruntime.CParamOut
+	fromCodeArgs     = cruntime.CParamCode + listSep + space + cruntime.CParamOut
+	sizeParamIndex   = sizeType + space + cruntime.CParamIndex
+	missFormat       = "%s(" + cruntime.CParamCode + ") >= %du"
+	noMemberFormat   = "%s(" + cruntime.CParamCode + ") == 0u"
 )
 
 // A view (CS-17, CS-20, CS-21): its members' handles and types, the presence bits' type and size, a member line, its union, the alignments on LP64 that order members (a pointer's, a C enum's).

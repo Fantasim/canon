@@ -87,7 +87,7 @@ func (g *gen) helper(b *block, word, result, params, args string) string {
 	return stamped
 }
 
-// strings writes ToName (when the table has names) and ToWire: a member's string, trapping past the count (CS-08, CS-09).
+// stringHelpers writes ToName (when the table has names) and ToWire: a member's string, trapping past the count (CS-08, CS-09).
 func (g *gen) stringHelpers(b *block, t *table) error {
 	for _, w := range []struct {
 		word string
@@ -96,12 +96,12 @@ func (g *gen) stringHelpers(b *block, t *table) error {
 		if w.col == nil {
 			continue
 		}
-		s, err := read(b, w.col, positionVar, false)
+		s, err := read(b, w.col, cruntime.CParamPos, false)
 		if err != nil {
 			return err
 		}
 		name := g.helper(b, w.word, strType, fmt.Sprintf(valueParamFormat, t.typ, cruntime.CParamView), cruntime.CParamView)
-		b.c.write(fmt.Sprintf(toStringText, name, t.typ, t.position(cruntime.CParamView), check(positionVar, t.n), g.pl.Pool(), s[0], s[1], cruntime.CParamView))
+		b.c.write(fmt.Sprintf(toStringText, name, t.typ, t.position(cruntime.CParamView), check(cruntime.CParamPos, t.n), g.pl.Pool(), s[0], s[1], cruntime.CParamView))
 	}
 	return nil
 }
@@ -113,15 +113,15 @@ func (g *gen) fromWire(b *block, t *table) error {
 		b.c.write(fmt.Sprintf(fromWireNoneText, name, t.typ))
 		return nil
 	}
-	at, err := lookupAt(b, t.find, probeVar, false)
+	at, err := lookupAt(b, t.find, cruntime.CLocalProbe, false)
 	if err != nil {
 		return err
 	}
-	s, err := read(b, t.wires, atVar, false)
+	s, err := read(b, t.wires, cruntime.CLocalAt, false)
 	if err != nil {
 		return err
 	}
-	m, err := t.member(b, atVar, false)
+	m, err := t.member(b, cruntime.CLocalAt, false)
 	if err != nil {
 		return err
 	}
@@ -132,12 +132,12 @@ func (g *gen) fromWire(b *block, t *table) error {
 
 // isRetired is IsRetired: the retired bit of a member, trapping past the count (CS-08, CS-09).
 func (g *gen) isRetired(b *block, t *table) error {
-	r, err := read(b, t.retired, positionVar, false)
+	r, err := read(b, t.retired, cruntime.CParamPos, false)
 	if err != nil {
 		return err
 	}
 	name := g.helper(b, cruntime.CIsRetired, boolType, fmt.Sprintf(valueParamFormat, t.typ, cruntime.CParamView), cruntime.CParamView)
-	b.c.write(fmt.Sprintf(isRetiredText, name, t.typ, t.position(cruntime.CParamView), check(positionVar, t.n), r[0], cruntime.CParamView))
+	b.c.write(fmt.Sprintf(isRetiredText, name, t.typ, t.position(cruntime.CParamView), check(cruntime.CParamPos, t.n), r[0], cruntime.CParamView))
 	return nil
 }
 
@@ -153,24 +153,24 @@ func (g *gen) fromCode(b *block, t *table) {
 
 // liveMember is LiveMember: the i-th member not retired, in declaration order, trapping past the live count (CS-08).
 func (g *gen) liveMember(b *block, t *table, live int) error {
-	r, err := read(b, t.retired, positionVar, false)
+	r, err := read(b, t.retired, cruntime.CParamPos, false)
 	if err != nil {
 		return err
 	}
-	m, err := t.member(b, positionVar, false)
+	m, err := t.member(b, cruntime.CParamPos, false)
 	if err != nil {
 		return err
 	}
-	name := g.helper(b, cruntime.CLiveMember, t.typ, sizeParamIndex, indexVar)
-	b.c.write(fmt.Sprintf(liveMemberText, name, t.typ, check(indexVar, live), t.n, r[0], m))
+	name := g.helper(b, cruntime.CLiveMember, t.typ, sizeParamIndex, cruntime.CParamIndex)
+	b.c.write(fmt.Sprintf(liveMemberText, name, t.typ, check(cruntime.CParamIndex, live), t.n, r[0], m))
 	return nil
 }
 
 // memberFn is the inline Member: the member at a declaration position, trapping past the count (CS-08).
 func (g *gen) memberFn(b *block, t *table) error {
-	m, err := t.member(b, positionVar, true)
+	m, err := t.member(b, cruntime.CParamPos, true)
 	if err == nil {
-		b.inl.write(fmt.Sprintf(memberText, t.typ, g.pl.Helper(b.owner, cruntime.CMember), check(positionVar, t.n), m))
+		b.inl.write(fmt.Sprintf(memberText, t.typ, g.pl.Helper(b.owner, cruntime.CMember), check(cruntime.CParamPos, t.n), m))
 	}
 	return err
 }
@@ -185,17 +185,17 @@ func (g *gen) ordinalFn(b *block, t *table) error {
 	case l.Form == clayout.FormOffset:
 		text = fmt.Sprintf(ordinalOffsetText, t.ordinal, ct, l.Base, t.n)
 	case l.Form == clayout.FormDirect:
-		at, err := lookupAt(b, l, indexVar, true)
+		at, err := lookupAt(b, l, cruntime.CParamIndex, true)
 		if err != nil {
 			return err
 		}
 		text = fmt.Sprintf(ordinalDirectText, t.ordinal, ct, l.Base, l.Index.Count, at, t.n)
 	default:
-		at, err := lookupAt(b, l, probeVar, true)
+		at, err := lookupAt(b, l, cruntime.CLocalProbe, true)
 		if err != nil {
 			return err
 		}
-		code, err := read(b, t.codeCol, atVar, true)
+		code, err := read(b, t.codeCol, cruntime.CLocalAt, true)
 		if err != nil {
 			return err
 		}

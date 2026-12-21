@@ -44,7 +44,7 @@ func stamps(t *testing.T, files []ir.File) map[string]string {
 	return out
 }
 
-// CODEGEN.md §8a.3 CS-04 rules 1 and 3: every enum has a type stamp object, defined in .gen.c, and its helpers are declared under stamped names behind wrappers; a stamp is the hash of its block with comment lines removed, so a doc edit moves none, and a reordered member moves its type's stamp alone.
+// CODEGEN.md §8a.3 CS-04 rules 1 and 3, DECISIONS 748 (1): every enum has a type stamp object, defined in .gen.c, and its helpers are declared under stamped names behind wrappers; a stamp is the hash of its block with comment lines removed, so a doc edit moves none, and a reordered member moves its type's stamp alone.
 func TestTypeStamps(t *testing.T) {
 	a, b := handEnum("E", "a", "b"), handEnum("F", "x", "y")
 	base := handFiles(t, a, b)
@@ -70,6 +70,9 @@ func TestTypeStamps(t *testing.T) {
 	block.Doc = "A doc in a block comment \\\nthat ends */ inside."
 	if s := stamps(t, handFiles(t, block, b)); s["E"] != got["E"] {
 		t.Errorf("a block-comment doc moved E's stamp: %v, then %v", got, s)
+	}
+	if !retireStampsHold(t) {
+		t.Error("retiring a member moved a stamp no header count reads, or adding the first retired member did not")
 	}
 	if s := stamps(t, handFiles(t, handEnum("E", "b", "a"), b)); s["E"] == got["E"] || s["F"] != got["F"] {
 		t.Errorf("reordering E's members: %v, then %v", got, s)
@@ -106,4 +109,18 @@ func TestStaleHeaderFailsToLink(t *testing.T) {
 	if slices.Equal([]byte(fileOf(t, old, ".gen.h")), []byte(fileOf(t, rebuilt, ".gen.h"))) {
 		t.Error("the rebuilt header did not change")
 	}
+}
+
+// retireStampsHold reports DECISIONS 748 (1)'s rule: moving which member is retired, the live count unchanged, moves no stamp (every helper reading retired bits is in .gen.c), while retiring a first member, which adds the live count to the header, moves it.
+func retireStampsHold(t *testing.T) bool {
+	t.Helper()
+	retired := func(i int) *ir.Enum {
+		e := handEnum("E", "a", "b", "c")
+		if i >= 0 {
+			e.Members[i].Retired = true
+		}
+		return e
+	}
+	none, first, second := stamps(t, handFiles(t, retired(-1))), stamps(t, handFiles(t, retired(0))), stamps(t, handFiles(t, retired(1)))
+	return first["E"] == second["E"] && none["E"] != first["E"]
 }

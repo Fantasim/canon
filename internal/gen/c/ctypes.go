@@ -14,7 +14,8 @@ func (g *gen) cType(t ir.TypeRef) (string, int, error) {
 		return "", 0, fmt.Errorf(fmtForeign, ErrUnbuilt, t.Named.QName(), t.Named.QName(), ir.PkgOf(t.Named))
 	}
 	if d, ok := t.Named.(*ir.Dependent); ok {
-		return g.pl.ViewName(d), g.viewAlign(d), nil
+		align, err := g.viewAlign(d)
+		return g.pl.ViewName(d), align, err
 	}
 	if fixed, ok := fixedCTypes[t.Kind]; ok {
 		return fixed.typ, fixed.align, nil
@@ -73,7 +74,8 @@ func viewCType(g *gen, t ir.TypeRef) (string, int, error) {
 	if !viewed(t.Named) {
 		return "", 0, fmt.Errorf(fmtKindOf, errMalformed, t.Kind)
 	}
-	return g.pl.ViewName(t.Named), g.viewAlign(t.Named), nil
+	align, err := g.viewAlign(t.Named)
+	return g.pl.ViewName(t.Named), align, err
 }
 
 // refCType is a ref's key (CS-15): the id enum of a coded table, or of a table in a baked emit; else the key, a string, or a keyed list's key field's type.
@@ -123,40 +125,48 @@ func enumAlign(t enumType) int {
 	return alignEnum
 }
 
-// viewAlign is a view's alignment: its widest member's, at least its tag's (CS-20).
-func (g *gen) viewAlign(t ir.Type) int {
+// viewAlign is a view's alignment, from the members its view holds: a record's or case's widest, a variant's or dependent view's at least its tag's (CS-20).
+func (g *gen) viewAlign(t ir.Type) (int, error) {
 	switch x := t.(type) {
 	case *ir.Record:
-		if len(x.Methods) > 0 {
-			return alignPointer
-		}
-		return g.fieldsAlign(x.QName(), x.Fields, 1)
+		return g.classAlign(class{x, x.QName(), x.Doc, x.Fields, x.Methods}, 1)
 	case *ir.Variant:
 		align := alignEnum
 		for _, c := range x.Cases {
-			align = g.fieldsAlign(x.QName()+qnameSep+c.Name, c.Fields, align)
-		}
-		return align
-	case *ir.Dependent:
-		align := alignEnum
-		for _, br := range x.Branches {
-			if _, a, err := g.cType(br.Type); err == nil {
-				align = max(align, a)
+			var err error
+			if align, err = g.classAlign(class{c, x.QName() + qnameSep + c.Name, c.Doc, c.Fields, c.Methods}, align); err != nil {
+				return 0, err
 			}
 		}
-		return align
+		return align, nil
 	}
-	return 1
+	return g.dependentAlign(t.(*ir.Dependent))
 }
 
-// fieldsAlign is the widest of align and the fields' members' alignments, a cut's a pointer's.
-func (g *gen) fieldsAlign(class string, fields []*ir.Field, align int) int {
-	for _, f := range fields {
-		_, a, err := g.cType(f.Type)
-		if g.cut(class, f) || err != nil {
+// classAlign is the widest of align and the alignments of the members a class's view holds.
+func (g *gen) classAlign(c class, align int) (int, error) {
+	ms, _, err := g.members(c)
+	for _, m := range ms {
+		align = max(align, m.align)
+	}
+	return align, err
+}
+
+// dependentAlign is a dependent view's alignment: its branch's, its arms' and their define values'.
+func (g *gen) dependentAlign(d *ir.Dependent) (int, error) {
+	align := alignEnum
+	for _, br := range d.Branches {
+		if br.Type.Kind == types.Never {
+			continue
+		}
+		_, a, err := g.cType(br.Type)
+		if err != nil {
+			return 0, err
+		}
+		if br.Type.Kind == types.Ref && ir.DefineTarget(br.Type) != nil {
 			a = alignPointer
 		}
 		align = max(align, a)
 	}
-	return align
+	return align, nil
 }

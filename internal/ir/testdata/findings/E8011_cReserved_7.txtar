@@ -1,0 +1,16 @@
+DECISIONS 748 (6), CODEGEN.md §3.5 CN-08: a define named code, a parameter word generated C writes, is refused for a package with a C emit; canon_runtime.h's identifiers already hold code, so the C++ define check reports it first (DECISIONS 389).
+-- a/a.canon --
+package a
+
+/// Codes.
+enum Kind @cpp(defines: "") {
+  /// A member.
+  code
+}
+
+emit c { out: "@features/a/c" }
+-- findings.txt --
+error[E8011]  a/a.canon:6:3
+  code, the C++ name derived for a.Kind.code, is a keyword or a reserved name
+
+1 error, 0 warnings in 1 package (…)

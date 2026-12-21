@@ -1,0 +1,16 @@
+DECISIONS 748 (6), CODEGEN.md §3.5 CN-08: every parameter and local word generated C writes is in canon_c.h's identifier set, so for a package with a C emit a define named probe, a search's local that no C++ runtime holds, is E8011 cReserved.
+-- a/a.canon --
+package a
+
+/// Steps.
+enum Step @cpp(defines: "") {
+  /// A member.
+  probe
+}
+
+emit c { out: "@features/a/c" }
+-- findings.txt --
+error[E8011]  a/a.canon:6:3
+  probe, the C name derived for a.Step.probe, is a C or C++ keyword or a reserved name
+
+1 error, 0 warnings in 1 package (…)
