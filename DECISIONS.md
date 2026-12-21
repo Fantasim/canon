@@ -8885,7 +8885,7 @@ round 2", "PS1 review", "PS2 round 2"):
      follows 728, 731).** An object fails CT-09's relocation check when a relocation section points into its data: `.data*`
      (`.data.rel.ro*` included), `.bss`, thread-local sections, `.init_array`, `.fini_array`. A compiler's jump table in `.rodata`,
      whose relocations are PC-relative and resolved at static link, does not fail it. The freestanding AArch64 rows run when the C
-     compiler has the backend, and are dropped and logged otherwise, even under `CANON_REQUIRE_CC`. Reason: 728 forbids relocated data
+     compiler has the backend, and are dropped and logged otherwise, even under `CANON_REQUIRE_CC`. Every row carries `-fno-common`. Reason: 728 forbids relocated data
      for the dirty pages and load-time work it costs; a jump table costs neither, and a pointer in const data lands in `.data.rel.ro`
      under `-fPIC`, which the check sees; 731 names only Cortex-M4 and powerpc as rows a missing toolchain fails (TESTKIT-CC's review,
      v0.5.2 run, 2026-12-21).
