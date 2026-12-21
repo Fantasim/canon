@@ -80,7 +80,7 @@ const (
 	usageQuiet       = "print errors only"
 	usageMaxWarnings = "exit with code 4 when there are more than `n` warnings"
 	usageName        = "project `name` (default: the directory's name)"
-	usageTarget      = "emit only this `target` (go, cpp, ts, json, bin, bash, env, view, text); repeatable"
+	usageTarget      = "emit only this `target` (go, cpp, c, ts, json, bin, bash, env, view, text); repeatable"
 	usageCheck       = "write nothing; exit 1 if any output or lock would change"
 	usageAdopt       = "take over the hand-written file at `path` (repeatable)"
 	usageOnlyRoot    = "write only the outputs under the consumer root `name`, nothing of the project"
@@ -126,7 +126,7 @@ flags:
 `
 
 // buildTargets are the target words --target accepts, in the report's group order (CLI.md §3.4).
-var buildTargets = [...]canon.Target{canon.TargetGo, canon.TargetCpp, canon.TargetTS, canon.TargetJSON, canon.TargetBin, canon.TargetBash, canon.TargetEnv, canon.TargetView, canon.TargetText}
+var buildTargets = [...]canon.Target{canon.TargetGo, canon.TargetCpp, canon.TargetC, canon.TargetTS, canon.TargetJSON, canon.TargetBin, canon.TargetBash, canon.TargetEnv, canon.TargetView, canon.TargetText}
 
 // Output of version (CLI.md §3.14, IMPLEMENTATION-PLAN.md §8.5).
 const (

@@ -1,4 +1,4 @@
-DECISIONS 705: the report groups follow go, cpp, ts, json, bin, bash, env, view, text; bash and env sit between bin and view, whatever the order the emits are declared in.
+DECISIONS 705: the report groups follow go, cpp, c, ts, json, bin, bash, env, view, text; bash and env sit between bin and view, whatever the order the emits are declared in.
 -- args --
 build
 --check
@@ -21,6 +21,7 @@ emit env { out: "@out/app.env" }
 emit bin { out: "@out/" }
 emit bash { out: "@out/config.sh" }
 emit json { out: "@out/" }
+emit c { out: "@out/" }
 -- want --
 [exit 1]
 [stdout]

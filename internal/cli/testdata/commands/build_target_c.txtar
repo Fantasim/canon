@@ -1,0 +1,27 @@
+DECISIONS 721: --target c selects only the emit c; the filter leaves the json emit out.
+-- args --
+build
+--check
+--target
+c
+-- project.canon --
+project acme {
+  canon: "0.2"
+  roots {
+    out: "out"
+  }
+}
+-- a/a.canon --
+/// A.
+package a
+
+/// V.
+let v: Int = 1
+
+emit json { out: "@out/" }
+emit c { out: "@out/" }
+-- want --
+[exit 0]
+[stdout]
+0 errors, 0 warnings in 1 package (…)
+[stderr]

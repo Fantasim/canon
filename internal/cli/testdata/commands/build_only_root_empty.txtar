@@ -73,6 +73,6 @@ flags:
   -root name=dir
     	use name=dir for a declared root; repeatable
   -target target
-    	emit only this target (go, cpp, ts, json, bin, bash, env, view, text); repeatable
+    	emit only this target (go, cpp, c, ts, json, bin, bash, env, view, text); repeatable
   -watch
     	run again after every change, printing what changed
