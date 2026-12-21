@@ -242,13 +242,13 @@ func (w *walker) collFind(c *coll) error {
 	}
 	// a handle past its segment is a miss, never a trap (DECISIONS 751 (1))
 	if c.find == nil || c.find.Form != clayout.FormPermutation {
-		a.body.write(fmt.Sprintf(findLinearText, "", count, k.typ, elem, w.equal(k), cruntime.CLocalAt, base, c.rows))
+		a.body.write(fmt.Sprintf(findLinearText, count, k.typ, elem, w.equal(k), cruntime.CLocalAt, base, c.rows))
 	} else {
 		probe, err := w.lookupAt(a, c.find, fmt.Sprintf(addRowFormat, base, cruntime.CLocalProbe))
 		if err != nil {
 			return err
 		}
-		a.body.write(fmt.Sprintf(findPermText, "", count, probe, k.typ, elem, w.compare(k, cruntime.CLocalEl, cruntime.CParamKey), base, c.rows))
+		a.body.write(fmt.Sprintf(findPermText, count, probe, k.typ, elem, w.compare(k, cruntime.CLocalEl, cruntime.CParamKey), base, c.rows))
 	}
 	w.vb.add(a)
 	return nil

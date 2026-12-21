@@ -81,8 +81,10 @@ func (d *dumper) memberCheck(pos, args, view string, k checked, f *ir.Field) str
 	switch {
 	case t.Kind == types.TypeApp && !f.Optional:
 		return fmt.Sprintf("    if (%s.branch != %s(%s)) put(\"!R%s\");\n", member, d.pl.Getter(pos, f, cruntime.CBranch), args, f.Name)
-	case t.Kind == types.TypeApp, cut && f.Optional:
-		return ""
+	case t.Kind == types.TypeApp:
+		return d.optionalDependent(pos, args, view, k, f)
+	case cut && f.Optional:
+		return d.optionalCut(get, args, view, k, f)
 	case cut && c == d.rootClass:
 		return fmt.Sprintf("    if (%s.at_ != %s(%s).at_) put(\"!R%s\");\n", member, get, args, f.Name)
 	case cut:
@@ -96,6 +98,26 @@ func (d *dumper) memberCheck(pos, args, view string, k checked, f *ir.Field) str
 	}
 	return fmt.Sprintf("    { %s x, y; bool a = %s(%s, &x), c = %s(&%s, &y); if (a != c || (a && !(%s))) put(\"!R%s\"); }\n",
 		typ, get, args, d.pl.ViewGetter(k.of, f), view, eqText(typ, "x", "y"), f.Name)
+}
+
+// optionalDependent compares an optional dependent member through the view's Get<F> with the field's Get<F>Branch:
+// the same presence and, when present, the same branch.
+func (d *dumper) optionalDependent(pos, args, view string, k checked, f *ir.Field) string {
+	dep := f.Type.Named.(*ir.Dependent)
+	return fmt.Sprintf("    { %s x; %s y; bool a = %s(%s, &x), c = %s(&%s, &y); if (a != c || (a && x != y.branch)) put(\"!R%s\"); }\n",
+		d.pl.BranchName(dep), d.pl.ViewName(dep), d.pl.Getter(pos, f, cruntime.CBranch), args, d.pl.ViewGetter(k.of, f), view, f.Name)
+}
+
+// optionalCut compares an optional cut through the view's Get<F> with the field's getter: the same presence and, when
+// present, the same row (CS-17).
+func (d *dumper) optionalCut(get, args, view string, k checked, f *ir.Field) string {
+	c := classOf(bare(&f.Type))
+	typ, row := d.pl.Row(d.pl.SegmentPosition(d.root, &d.value.Type, c)), "i_"
+	if c == d.rootClass {
+		typ, row = "canon_rec", "at_"
+	}
+	return fmt.Sprintf("    { %s x; canon_rec y; bool a = %s(%s, &x), c = %s(&%s, &y); if (a != c || (a && x.%s != y.at_)) put(\"!R%s\"); }\n",
+		typ, get, args, d.pl.ViewGetter(k.of, f), view, row, f.Name)
 }
 
 // nestedCheck compares a nested view member with the getters at the row its getter gives (CS-12, CS-17, CS-21): a

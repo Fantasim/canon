@@ -35,6 +35,7 @@ bool features_ids_d_BadgeId_FromWire_L73df0fdda3c164ad(canon_str wire, features_
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
         const size_t at = (size_t)(uint64_t)canon_c_bits32(features_ids_d_BadgeId_3_L73df0fdda3c164ad, (uint32_t)(probe) * 2u, 2u);
+        (void)at;
         const int c = canon_str_cmp(canon_c_str(features_ids_d_features_ids_pool, (uint32_t)(uint64_t)canon_c_bits32(features_ids_d_BadgeId_0_L73df0fdda3c164ad, (uint32_t)(at) * 5u, 5u), (uint32_t)(UINT64_C(7) + (uint64_t)canon_c_bits32(features_ids_d_BadgeId_1_L73df0fdda3c164ad, (uint32_t)(at) * 1u, 1u))), wire);
         if (c == 0) {
             *out = (features_ids_BadgeId)(uint16_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(features_ids_d_BadgeId_4_L73df0fdda3c164ad, (uint32_t)(at) * 3u, 3u));

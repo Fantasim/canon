@@ -48,6 +48,7 @@ bool shop_d_Rarity_FromWire_Lb6cc4f2a1c77d4c9(canon_str wire, shop_Rarity *out) 
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
         const size_t at = probe;
+        (void)at;
         const int c = canon_str_cmp(canon_c_str(shop_d_shop_pool, (uint32_t)(uint64_t)canon_c_bits32(shop_d_Rarity_2_Lb6cc4f2a1c77d4c9, (uint32_t)(at) * 7u, 7u), (uint32_t)(UINT64_C(4) + (uint64_t)canon_c_bits32(shop_d_Rarity_3_Lb6cc4f2a1c77d4c9, (uint32_t)(at) * 2u, 2u))), wire);
         if (c == 0) {
             *out = (shop_Rarity)at;
@@ -103,6 +104,7 @@ bool shop_d_Element_FromWire_L2367bcd18bab46f8(canon_str wire, shop_Element *out
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
         const size_t at = probe;
+        (void)at;
         const int c = canon_str_cmp(canon_c_str(shop_d_shop_pool, (uint32_t)(uint64_t)canon_c_bits32(shop_d_Element_2_L2367bcd18bab46f8, (uint32_t)(at) * 6u, 6u), (uint32_t)(UINT64_C(4) + (uint64_t)canon_c_bits32(shop_d_Element_3_L2367bcd18bab46f8, (uint32_t)(at) * 1u, 1u))), wire);
         if (c == 0) {
             *out = (shop_Element)(uint8_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(shop_d_Element_4_L2367bcd18bab46f8, (uint32_t)(at) * 2u, 2u));
@@ -164,6 +166,7 @@ bool shop_d_Flag_FromWire_L17418fa11b61a872(canon_str wire, shop_Flag *out) {
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
         const size_t at = (size_t)(uint64_t)canon_c_bits32(shop_d_Flag_2_L17418fa11b61a872, (uint32_t)(probe) * 2u, 2u);
+        (void)at;
         const int c = canon_str_cmp(canon_c_str(shop_d_shop_pool, (uint32_t)(uint64_t)canon_c_bits32(shop_d_Flag_1_L17418fa11b61a872, (uint32_t)(at) * 8u, 8u), (uint32_t)UINT64_C(5)), wire);
         if (c == 0) {
             *out = (shop_Flag)(uint8_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(shop_d_Flag_3_L17418fa11b61a872, (uint32_t)(at) * 2u, 2u));
@@ -228,6 +231,7 @@ bool shop_d_EffectKind_FromWire_L41916c09ac65d76a(canon_str wire, shop_EffectKin
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
         const size_t at = (size_t)(uint64_t)canon_c_bits32(shop_d_EffectKind_4_L41916c09ac65d76a, (uint32_t)(probe) * 2u, 2u);
+        (void)at;
         const int c = canon_str_cmp(canon_c_str(shop_d_shop_pool, (uint32_t)(uint64_t)canon_c_bits32(shop_d_EffectKind_2_L41916c09ac65d76a, (uint32_t)(at) * 7u, 7u), (uint32_t)(UINT64_C(4) + (uint64_t)canon_c_bits32(shop_d_EffectKind_3_L41916c09ac65d76a, (uint32_t)(at) * 2u, 2u))), wire);
         if (c == 0) {
             *out = (shop_EffectKind)at;
@@ -277,6 +281,7 @@ bool shop_d_ShapeKind_FromWire_L453bf1ecda3d7ab8(canon_str wire, shop_ShapeKind 
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
         const size_t at = (size_t)(uint64_t)canon_c_bits32(shop_d_ShapeKind_4_L453bf1ecda3d7ab8, (uint32_t)(probe) * 1u, 1u);
+        (void)at;
         const int c = canon_str_cmp(canon_c_str(shop_d_shop_pool, (uint32_t)(uint64_t)canon_c_bits32(shop_d_ShapeKind_2_L453bf1ecda3d7ab8, (uint32_t)(at) * 7u, 7u), (uint32_t)(UINT64_C(4) + (uint64_t)canon_c_bits32(shop_d_ShapeKind_3_L453bf1ecda3d7ab8, (uint32_t)(at) * 2u, 2u))), wire);
         if (c == 0) {
             *out = (shop_ShapeKind)at;
@@ -322,6 +327,7 @@ bool shop_d_ItemId_FromWire_Ldb61163e5f9aa6b6(canon_str wire, shop_ItemId *out) 
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
         const size_t at = (size_t)(uint64_t)canon_c_bits32(shop_d_ItemId_2_Ldb61163e5f9aa6b6, (uint32_t)(probe) * 2u, 2u);
+        (void)at;
         const int c = canon_str_cmp(canon_c_str(shop_d_shop_pool, (uint32_t)(uint64_t)canon_c_bits32(shop_d_ItemId_0_Ldb61163e5f9aa6b6, (uint32_t)(at) * 8u, 8u), (uint32_t)(UINT64_C(4) + (uint64_t)canon_c_bits32(shop_d_ItemId_1_Ldb61163e5f9aa6b6, (uint32_t)(at) * 2u, 2u))), wire);
         if (c == 0) {
             *out = (shop_ItemId)(uint16_t)(UINT64_C(10) + (uint64_t)canon_c_bits32(shop_d_ItemId_3_Ldb61163e5f9aa6b6, (uint32_t)(at) * 4u, 4u));

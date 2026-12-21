@@ -43,6 +43,7 @@ bool rec_d_Holds_FromWire_L1971085ee27617cc(canon_str wire, rec_Holds *out) {
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
         const size_t at = (size_t)(uint64_t)canon_c_bits32(rec_d_Holds_4_L1971085ee27617cc, (uint32_t)(probe) * 1u, 1u);
+        (void)at;
         const int c = canon_str_cmp(canon_c_str(rec_d_rec_pool, (uint32_t)(uint64_t)canon_c_bits32(rec_d_Holds_2_L1971085ee27617cc, (uint32_t)(at) * 6u, 6u), (uint32_t)(UINT64_C(4) + (uint64_t)canon_c_bits32(rec_d_Holds_3_L1971085ee27617cc, (uint32_t)(at) * 1u, 1u))), wire);
         if (c == 0) {
             *out = (rec_Holds)at;
@@ -95,6 +96,7 @@ bool rec_d_ShapeKind_FromWire_Leceac06d65c85aed(canon_str wire, rec_ShapeKind *o
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
         const size_t at = probe;
+        (void)at;
         const int c = canon_str_cmp(canon_c_str(rec_d_rec_pool, (uint32_t)(uint64_t)canon_c_bits32(rec_d_ShapeKind_2_Leceac06d65c85aed, (uint32_t)(at) * 4u, 4u), (uint32_t)(UINT64_C(3) + (uint64_t)canon_c_bits32(rec_d_ShapeKind_3_Leceac06d65c85aed, (uint32_t)(at) * 2u, 2u))), wire);
         if (c == 0) {
             *out = (rec_ShapeKind)at;
@@ -129,6 +131,7 @@ bool rec_d_SideId_FromWire_Lac63afd7112aa2da(canon_str wire, rec_SideId *out) {
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
         const size_t at = probe;
+        (void)at;
         const int c = canon_str_cmp(canon_c_str(rec_d_rec_pool, (uint32_t)(uint64_t)canon_c_bits32(rec_d_SideId_0_Lac63afd7112aa2da, (uint32_t)(at) * 6u, 6u), (uint32_t)(UINT64_C(4) + (uint64_t)canon_c_bits32(rec_d_SideId_1_Lac63afd7112aa2da, (uint32_t)(at) * 1u, 1u))), wire);
         if (c == 0) {
             *out = (rec_SideId)at;
@@ -175,6 +178,7 @@ bool rec_d_CodeId_FromWire_Lf27b4052ac327ad8(canon_str wire, rec_CodeId *out) {
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
         const size_t at = probe;
+        (void)at;
         const int c = canon_str_cmp(canon_c_str(rec_d_rec_pool, (uint32_t)(uint64_t)canon_c_bits32(rec_d_CodeId_0_Lf27b4052ac327ad8, (uint32_t)(at) * 2u, 2u), (uint32_t)UINT64_C(1)), wire);
         if (c == 0) {
             *out = (rec_CodeId)(int64_t)(UINT64_C(3) + (uint64_t)canon_c_bits32(rec_d_CodeId_2_Lf27b4052ac327ad8, (uint32_t)(at) * 3u, 3u));

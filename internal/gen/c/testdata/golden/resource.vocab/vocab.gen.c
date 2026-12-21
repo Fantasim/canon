@@ -112,6 +112,7 @@ bool resource_vocab_d_Element_FromWire_L442c120d8991cbb7(canon_str wire, resourc
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
         const size_t at = (size_t)(uint64_t)canon_c_bits32(resource_vocab_d_Element_4_L442c120d8991cbb7, (uint32_t)(probe) * 3u, 3u);
+        (void)at;
         const int c = canon_str_cmp(canon_c_str(resource_vocab_d_resource_vocab_pool, (uint32_t)(uint64_t)canon_c_bits32(resource_vocab_d_Element_2_L442c120d8991cbb7, (uint32_t)(at) * 10u, 10u), (uint32_t)(UINT64_C(4) + (uint64_t)canon_c_bits32(resource_vocab_d_Element_3_L442c120d8991cbb7, (uint32_t)(at) * 3u, 3u))), wire);
         if (c == 0) {
             *out = (resource_vocab_Element)(uint8_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(resource_vocab_d_Element_5_L442c120d8991cbb7, (uint32_t)(at) * 3u, 3u));
@@ -170,6 +171,7 @@ bool resource_vocab_d_Stage_FromWire_L1cc60c2217110963(canon_str wire, resource_
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
         const size_t at = probe;
+        (void)at;
         const int c = canon_str_cmp(canon_c_str(resource_vocab_d_resource_vocab_pool, (uint32_t)(uint64_t)canon_c_bits32(resource_vocab_d_Stage_1_L1cc60c2217110963, (uint32_t)(at) * 10u, 10u), (uint32_t)UINT64_C(7)), wire);
         if (c == 0) {
             *out = (resource_vocab_Stage)(uint16_t)(UINT64_C(100) + (uint64_t)canon_c_bits32(resource_vocab_d_Stage_2_L1cc60c2217110963, (uint32_t)(at) * 2u, 2u));
@@ -237,6 +239,7 @@ bool resource_vocab_d_QuestStyle_FromWire_Leb6f39ccca52f364(canon_str wire, reso
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
         const size_t at = (size_t)(uint64_t)canon_c_bits32(resource_vocab_d_QuestStyle_4_Leb6f39ccca52f364, (uint32_t)(probe) * 3u, 3u);
+        (void)at;
         const int c = canon_str_cmp(canon_c_str(resource_vocab_d_resource_vocab_pool, (uint32_t)(uint64_t)canon_c_bits32(resource_vocab_d_QuestStyle_2_Leb6f39ccca52f364, (uint32_t)(at) * 10u, 10u), (uint32_t)(UINT64_C(3) + (uint64_t)canon_c_bits32(resource_vocab_d_QuestStyle_3_Leb6f39ccca52f364, (uint32_t)(at) * 4u, 4u))), wire);
         if (c == 0) {
             *out = (resource_vocab_QuestStyle)(uint8_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(resource_vocab_d_QuestStyle_5_Leb6f39ccca52f364, (uint32_t)(at) * 3u, 3u));
@@ -295,6 +298,7 @@ bool resource_vocab_d_RewardType_FromWire_La3ffa4b9d59a0c6d(canon_str wire, reso
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
         const size_t at = probe;
+        (void)at;
         const int c = canon_str_cmp(canon_c_str(resource_vocab_d_resource_vocab_pool, (uint32_t)(uint64_t)canon_c_bits32(resource_vocab_d_RewardType_1_La3ffa4b9d59a0c6d, (uint32_t)(at) * 10u, 10u), (uint32_t)UINT64_C(15)), wire);
         if (c == 0) {
             *out = (resource_vocab_RewardType)(uint8_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(resource_vocab_d_RewardType_2_La3ffa4b9d59a0c6d, (uint32_t)(at) * 1u, 1u));
@@ -359,6 +363,7 @@ bool resource_vocab_d_ItemKind1_FromWire_L27160990ffddfd76(canon_str wire, resou
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
         const size_t at = (size_t)(uint64_t)canon_c_bits32(resource_vocab_d_ItemKind1_4_L27160990ffddfd76, (uint32_t)(probe) * 3u, 3u);
+        (void)at;
         const int c = canon_str_cmp(canon_c_str(resource_vocab_d_resource_vocab_pool, (uint32_t)(uint64_t)canon_c_bits32(resource_vocab_d_ItemKind1_2_L27160990ffddfd76, (uint32_t)(at) * 9u, 9u), (uint32_t)(UINT64_C(8) + (uint64_t)canon_c_bits32(resource_vocab_d_ItemKind1_3_L27160990ffddfd76, (uint32_t)(at) * 2u, 2u))), wire);
         if (c == 0) {
             *out = (resource_vocab_ItemKind1)at;
@@ -416,6 +421,7 @@ bool resource_vocab_d_ParamKind_FromWire_L85d6ab9202e7ce1c(canon_str wire, resou
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
         const size_t at = (size_t)(uint64_t)canon_c_bits32(resource_vocab_d_ParamKind_4_L85d6ab9202e7ce1c, (uint32_t)(probe) * 4u, 4u);
+        (void)at;
         const int c = canon_str_cmp(canon_c_str(resource_vocab_d_resource_vocab_pool, (uint32_t)(uint64_t)canon_c_bits32(resource_vocab_d_ParamKind_2_L85d6ab9202e7ce1c, (uint32_t)(at) * 10u, 10u), (uint32_t)(UINT64_C(4) + (uint64_t)canon_c_bits32(resource_vocab_d_ParamKind_3_L85d6ab9202e7ce1c, (uint32_t)(at) * 3u, 3u))), wire);
         if (c == 0) {
             *out = (resource_vocab_ParamKind)at;
@@ -472,6 +478,7 @@ bool resource_vocab_d_EventTypeId_FromWire_L9184e9f2d1350895(canon_str wire, res
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
         const size_t at = (size_t)(uint64_t)canon_c_bits32(resource_vocab_d_EventTypeId_2_L9184e9f2d1350895, (uint32_t)(probe) * 5u, 5u);
+        (void)at;
         const int c = canon_str_cmp(canon_c_str(resource_vocab_d_resource_vocab_pool, (uint32_t)(uint64_t)canon_c_bits32(resource_vocab_d_EventTypeId_0_L9184e9f2d1350895, (uint32_t)(at) * 10u, 10u), (uint32_t)(UINT64_C(13) + (uint64_t)canon_c_bits32(resource_vocab_d_EventTypeId_1_L9184e9f2d1350895, (uint32_t)(at) * 5u, 5u))), wire);
         if (c == 0) {
             *out = (resource_vocab_EventTypeId)(uint16_t)(uint64_t)canon_c_bits32(resource_vocab_d_EventTypeId_3_L9184e9f2d1350895, (uint32_t)(at) * 13u, 13u);

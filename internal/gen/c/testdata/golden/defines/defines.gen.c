@@ -43,6 +43,7 @@ bool defines_d_Rank_FromWire_L63473deb71628209(canon_str wire, defines_Rank *out
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
         const size_t at = (size_t)(uint64_t)canon_c_bits32(defines_d_Rank_4_L63473deb71628209, (uint32_t)(probe) * 1u, 1u);
+        (void)at;
         const int c = canon_str_cmp(canon_c_str(defines_d_defines_pool, (uint32_t)(uint64_t)canon_c_bits32(defines_d_Rank_2_L63473deb71628209, (uint32_t)(at) * 5u, 5u), (uint32_t)(UINT64_C(3) + (uint64_t)canon_c_bits32(defines_d_Rank_3_L63473deb71628209, (uint32_t)(at) * 1u, 1u))), wire);
         if (c == 0) {
             *out = (defines_Rank)(uint8_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(defines_d_Rank_5_L63473deb71628209, (uint32_t)(at) * 4u, 4u));
@@ -104,6 +105,7 @@ bool defines_d_Side_FromWire_L3cc9fa73cefb6a5a(canon_str wire, defines_Side *out
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
         const size_t at = probe;
+        (void)at;
         const int c = canon_str_cmp(canon_c_str(defines_d_defines_pool, (uint32_t)(uint64_t)canon_c_bits32(defines_d_Side_2_L3cc9fa73cefb6a5a, (uint32_t)(at) * 5u, 5u), (uint32_t)(UINT64_C(4) + (uint64_t)canon_c_bits32(defines_d_Side_3_L3cc9fa73cefb6a5a, (uint32_t)(at) * 1u, 1u))), wire);
         if (c == 0) {
             *out = (defines_Side)at;
@@ -147,6 +149,7 @@ bool defines_d_SlotId_FromWire_L7419d99bc3047169(canon_str wire, defines_SlotId 
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
         const size_t at = (size_t)(uint64_t)canon_c_bits32(defines_d_SlotId_1_L7419d99bc3047169, (uint32_t)(probe) * 1u, 1u);
+        (void)at;
         const int c = canon_str_cmp(canon_c_str(defines_d_defines_pool, (uint32_t)(uint64_t)canon_c_bits32(defines_d_SlotId_0_L7419d99bc3047169, (uint32_t)(at) * 3u, 3u), (uint32_t)UINT64_C(4)), wire);
         if (c == 0) {
             *out = (defines_SlotId)(uint8_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(defines_d_SlotId_2_L7419d99bc3047169, (uint32_t)(at) * 2u, 2u));

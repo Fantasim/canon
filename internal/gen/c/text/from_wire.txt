@@ -3,6 +3,7 @@ bool %[1]s(canon_str wire, %[2]s *out) {
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
         const size_t at = %[4]s;
+        (void)at;
         const int c = canon_str_cmp(canon_c_str(%[5]s, (uint32_t)%[6]s, (uint32_t)%[7]s), wire);
         if (c == 0) {
             *out = %[8]s;

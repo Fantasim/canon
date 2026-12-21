@@ -1,13 +1,13 @@
-    size_t lo = 0u, hi = %[2]s;
-    if ((uint64_t)%[7]s + %[2]s > UINT64_C(%[8]d)) {
-        *out = %[2]s;
+    size_t lo = 0u, hi = %[1]s;
+    if ((uint64_t)%[6]s + %[1]s > UINT64_C(%[7]d)) {
+        *out = %[1]s;
         return false;
     }
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
-        const uint32_t at = (uint32_t)%[3]s;
-        const %[4]s e = %[5]s;
-        const int c = %[6]s;
+        const uint32_t at = (uint32_t)%[2]s;
+        const %[3]s e = %[4]s;
+        const int c = %[5]s;
         if (c == 0) {
             *out = at;
             return true;
@@ -18,5 +18,5 @@
             hi = probe;
         }
     }
-    *out = %[2]s;
+    *out = %[1]s;
     return false;

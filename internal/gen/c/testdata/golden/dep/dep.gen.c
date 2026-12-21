@@ -44,6 +44,7 @@ bool dep_d_Shape_FromWire_L032aad1f7f705605(canon_str wire, dep_Shape *out) {
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
         const size_t at = (size_t)(uint64_t)canon_c_bits32(dep_d_Shape_4_L032aad1f7f705605, (uint32_t)(probe) * 2u, 2u);
+        (void)at;
         const int c = canon_str_cmp(canon_c_str(dep_d_dep_pool, (uint32_t)(uint64_t)canon_c_bits32(dep_d_Shape_2_L032aad1f7f705605, (uint32_t)(at) * 6u, 6u), (uint32_t)(UINT64_C(5) + (uint64_t)canon_c_bits32(dep_d_Shape_3_L032aad1f7f705605, (uint32_t)(at) * 2u, 2u))), wire);
         if (c == 0) {
             *out = (dep_Shape)at;
@@ -96,6 +97,7 @@ bool dep_d_Event_FromWire_L0e025310819f8f9d(canon_str wire, dep_Event *out) {
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
         const size_t at = (size_t)(uint64_t)canon_c_bits32(dep_d_Event_3_L0e025310819f8f9d, (uint32_t)(probe) * 1u, 1u);
+        (void)at;
         const int c = canon_str_cmp(canon_c_str(dep_d_dep_pool, (uint32_t)(uint64_t)canon_c_bits32(dep_d_Event_1_L0e025310819f8f9d, (uint32_t)(at) * 5u, 5u), (uint32_t)(UINT64_C(2) + (uint64_t)canon_c_bits32(dep_d_Event_2_L0e025310819f8f9d, (uint32_t)(at) * 1u, 1u))), wire);
         if (c == 0) {
             *out = (dep_Event)at;
@@ -145,6 +147,7 @@ bool dep_d_Count_FromWire_L1c4fc9f4a31f3544(canon_str wire, dep_Count *out) {
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
         const size_t at = probe;
+        (void)at;
         const int c = canon_str_cmp(canon_c_str(dep_d_dep_pool, (uint32_t)(uint64_t)canon_c_bits32(dep_d_Count_2_L1c4fc9f4a31f3544, (uint32_t)(at) * 3u, 3u), (uint32_t)UINT64_C(7)), wire);
         if (c == 0) {
             *out = (dep_Count)at;
@@ -197,6 +200,7 @@ bool dep_d_Pick_FromWire_L9943fd09d5c270f0(canon_str wire, dep_Pick *out) {
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
         const size_t at = (size_t)(uint64_t)canon_c_bits32(dep_d_Pick_3_L9943fd09d5c270f0, (uint32_t)(probe) * 1u, 1u);
+        (void)at;
         const int c = canon_str_cmp(canon_c_str(dep_d_dep_pool, (uint32_t)(uint64_t)canon_c_bits32(dep_d_Pick_2_L9943fd09d5c270f0, (uint32_t)(at) * 7u, 7u), (uint32_t)UINT64_C(3)), wire);
         if (c == 0) {
             *out = (dep_Pick)at;
@@ -238,6 +242,7 @@ bool dep_d_MarkId_FromWire_L7d594cca39e97e9b(canon_str wire, dep_MarkId *out) {
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
         const size_t at = probe;
+        (void)at;
         const int c = canon_str_cmp(canon_c_str(dep_d_dep_pool, (uint32_t)(uint64_t)canon_c_bits32(dep_d_MarkId_0_L7d594cca39e97e9b, (uint32_t)(at) * 6u, 6u), (uint32_t)UINT64_C(2)), wire);
         if (c == 0) {
             *out = (dep_MarkId)at;

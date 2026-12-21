@@ -40,6 +40,7 @@ bool cells_d_Grade_FromWire_L37c9b033b09bec47(canon_str wire, cells_Grade *out) 
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
         const size_t at = (size_t)(uint64_t)canon_c_bits32(cells_d_Grade_4_L37c9b033b09bec47, (uint32_t)(probe) * 2u, 2u);
+        (void)at;
         const int c = canon_str_cmp(canon_c_str(cells_d_cells_pool, (uint32_t)(uint64_t)canon_c_bits32(cells_d_Grade_2_L37c9b033b09bec47, (uint32_t)(at) * 4u, 4u), (uint32_t)(UINT64_C(3) + (uint64_t)canon_c_bits32(cells_d_Grade_3_L37c9b033b09bec47, (uint32_t)(at) * 1u, 1u))), wire);
         if (c == 0) {
             *out = (cells_Grade)at;

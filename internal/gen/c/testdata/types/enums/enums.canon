@@ -38,6 +38,12 @@ enum Nothing {}
 /// A @codes enum of no member: a typedef of its code type.
 enum Spare @codes(UInt16) {}
 
+/// An enum of one member: FromWire's search of one wire reads no position (CT-07).
+enum Single { only }
+
+/// A @codes enum of one member.
+enum Lone @codes(UInt8) { solo = 5 }
+
 /// What using an item does.
 variant Effect {
   /// Restores hit points.

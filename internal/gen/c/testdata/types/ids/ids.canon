@@ -38,6 +38,17 @@ record Slot {
 /// No slot yet: its id is a typedef of the code type with no enumerator.
 let slots: stable table Slot = {}
 
+/// A coded record whose table holds one entry: FromWire's search of one wire reads no position (CT-07).
+record Seat {
+  /// Its code.
+  code: UInt8 @stable
+}
+
+/// One seat.
+let seats: stable table Seat = {
+  front { code: 3 }
+}
+
 /// A plain table: in types mode its id is a key, with no enum.
 record Zone {
   /// Its name.

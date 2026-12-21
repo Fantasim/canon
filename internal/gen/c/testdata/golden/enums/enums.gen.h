@@ -223,6 +223,51 @@ static inline bool enums_Spare_IsRetired(enums_Spare v) { return enums_d_Spare_I
 bool enums_d_Spare_FromCode_Lf27302e4136e5637(uint16_t code, enums_Spare *out);
 static inline bool enums_Spare_FromCode(uint16_t code, enums_Spare *out) { return enums_d_Spare_FromCode_Lf27302e4136e5637(code, out); }
 
+/// An enum of one member: FromWire's search of one wire reads no position (CT-07).
+typedef enum enums_Single {
+    enums_Single_only = 0
+} enums_Single;
+enum { enums_kSingleCount = 1 };
+extern const unsigned char enums_d_Single_L0f1bab4491e9aa5c;
+static inline enums_Single enums_Single_Member(size_t p) {
+    if (p >= 1u) CANON_C_TRAP();
+    return (enums_Single)p;
+}
+canon_str enums_d_Single_ToName_L0f1bab4491e9aa5c(enums_Single v);
+static inline canon_str enums_Single_ToName(enums_Single v) { return enums_d_Single_ToName_L0f1bab4491e9aa5c(v); }
+canon_str enums_d_Single_ToWire_L0f1bab4491e9aa5c(enums_Single v);
+static inline canon_str enums_Single_ToWire(enums_Single v) { return enums_d_Single_ToWire_L0f1bab4491e9aa5c(v); }
+bool enums_d_Single_FromWire_L0f1bab4491e9aa5c(canon_str wire, enums_Single *out);
+static inline bool enums_Single_FromWire(canon_str wire, enums_Single *out) { return enums_d_Single_FromWire_L0f1bab4491e9aa5c(wire, out); }
+bool enums_d_Single_IsRetired_L0f1bab4491e9aa5c(enums_Single v);
+static inline bool enums_Single_IsRetired(enums_Single v) { return enums_d_Single_IsRetired_L0f1bab4491e9aa5c(v); }
+
+/// A @codes enum of one member.
+typedef enum enums_Lone {
+    enums_Lone_solo = 5
+} enums_Lone;
+enum { enums_kLoneCount = 1 };
+extern const unsigned char enums_d_Lone_L4618881850e1d834;
+static inline size_t enums_d_LoneOrdinalOfCode(uint8_t code) {
+    const uint64_t i = (uint64_t)code - UINT64_C(5);
+    return i < UINT64_C(1) ? (size_t)i : 1u;
+}
+static inline size_t enums_Lone_ToPosition(enums_Lone v) { return enums_d_LoneOrdinalOfCode((uint8_t)v); }
+static inline enums_Lone enums_Lone_Member(size_t p) {
+    if (p >= 1u) CANON_C_TRAP();
+    return (enums_Lone)(uint8_t)UINT64_C(5);
+}
+canon_str enums_d_Lone_ToName_L4618881850e1d834(enums_Lone v);
+static inline canon_str enums_Lone_ToName(enums_Lone v) { return enums_d_Lone_ToName_L4618881850e1d834(v); }
+canon_str enums_d_Lone_ToWire_L4618881850e1d834(enums_Lone v);
+static inline canon_str enums_Lone_ToWire(enums_Lone v) { return enums_d_Lone_ToWire_L4618881850e1d834(v); }
+bool enums_d_Lone_FromWire_L4618881850e1d834(canon_str wire, enums_Lone *out);
+static inline bool enums_Lone_FromWire(canon_str wire, enums_Lone *out) { return enums_d_Lone_FromWire_L4618881850e1d834(wire, out); }
+bool enums_d_Lone_IsRetired_L4618881850e1d834(enums_Lone v);
+static inline bool enums_Lone_IsRetired(enums_Lone v) { return enums_d_Lone_IsRetired_L4618881850e1d834(v); }
+bool enums_d_Lone_FromCode_L4618881850e1d834(uint8_t code, enums_Lone *out);
+static inline bool enums_Lone_FromCode(uint8_t code, enums_Lone *out) { return enums_d_Lone_FromCode_L4618881850e1d834(code, out); }
+
 typedef enum enums_EffectKind {
     enums_EffectKind_heal = 0,
     enums_EffectKind_buff = 1,

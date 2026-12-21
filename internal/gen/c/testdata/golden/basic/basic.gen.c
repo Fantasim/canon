@@ -62,6 +62,7 @@ bool basic_d_Rarity_FromWire_L1d94f6feab4b952e(canon_str wire, basic_Rarity *out
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
         const size_t at = probe;
+        (void)at;
         const int c = canon_str_cmp(canon_c_str(basic_d_basic_pool, (uint32_t)(uint64_t)canon_c_bits32(basic_d_Rarity_2_L1d94f6feab4b952e, (uint32_t)(at) * 9u, 9u), (uint32_t)(UINT64_C(4) + (uint64_t)canon_c_bits32(basic_d_Rarity_3_L1d94f6feab4b952e, (uint32_t)(at) * 2u, 2u))), wire);
         if (c == 0) {
             *out = (basic_Rarity)at;
@@ -117,6 +118,7 @@ bool basic_d_Element_FromWire_L567164d6048c22ca(canon_str wire, basic_Element *o
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
         const size_t at = probe;
+        (void)at;
         const int c = canon_str_cmp(canon_c_str(basic_d_basic_pool, (uint32_t)(uint64_t)canon_c_bits32(basic_d_Element_2_L567164d6048c22ca, (uint32_t)(at) * 6u, 6u), (uint32_t)(UINT64_C(4) + (uint64_t)canon_c_bits32(basic_d_Element_3_L567164d6048c22ca, (uint32_t)(at) * 1u, 1u))), wire);
         if (c == 0) {
             *out = (basic_Element)(uint8_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(basic_d_Element_4_L567164d6048c22ca, (uint32_t)(at) * 2u, 2u));
@@ -184,6 +186,7 @@ bool basic_d_Flag_FromWire_Ld6286ab372d5132b(canon_str wire, basic_Flag *out) {
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
         const size_t at = (size_t)(uint64_t)canon_c_bits32(basic_d_Flag_4_Ld6286ab372d5132b, (uint32_t)(probe) * 2u, 2u);
+        (void)at;
         const int c = canon_str_cmp(canon_c_str(basic_d_basic_pool, (uint32_t)(uint64_t)canon_c_bits32(basic_d_Flag_2_Ld6286ab372d5132b, (uint32_t)(at) * 9u, 9u), (uint32_t)(UINT64_C(5) + (uint64_t)canon_c_bits32(basic_d_Flag_3_Ld6286ab372d5132b, (uint32_t)(at) * 1u, 1u))), wire);
         if (c == 0) {
             *out = (basic_Flag)(uint8_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(basic_d_Flag_5_Ld6286ab372d5132b, (uint32_t)(at) * 7u, 7u));
@@ -248,6 +251,7 @@ bool basic_d_EffectKind_FromWire_L22e1d1edbde88781(canon_str wire, basic_EffectK
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
         const size_t at = (size_t)(uint64_t)canon_c_bits32(basic_d_EffectKind_4_L22e1d1edbde88781, (uint32_t)(probe) * 2u, 2u);
+        (void)at;
         const int c = canon_str_cmp(canon_c_str(basic_d_basic_pool, (uint32_t)(uint64_t)canon_c_bits32(basic_d_EffectKind_2_L22e1d1edbde88781, (uint32_t)(at) * 8u, 8u), (uint32_t)(UINT64_C(4) + (uint64_t)canon_c_bits32(basic_d_EffectKind_3_L22e1d1edbde88781, (uint32_t)(at) * 2u, 2u))), wire);
         if (c == 0) {
             *out = (basic_EffectKind)at;
@@ -294,6 +298,7 @@ bool basic_d_ItemId_FromWire_L22145121628304b1(canon_str wire, basic_ItemId *out
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
         const size_t at = (size_t)(uint64_t)canon_c_bits32(basic_d_ItemId_3_L22145121628304b1, (uint32_t)(probe) * 2u, 2u);
+        (void)at;
         const int c = canon_str_cmp(canon_c_str(basic_d_basic_pool, (uint32_t)(uint64_t)canon_c_bits32(basic_d_ItemId_0_L22145121628304b1, (uint32_t)(at) * 9u, 9u), (uint32_t)(UINT64_C(4) + (uint64_t)canon_c_bits32(basic_d_ItemId_1_L22145121628304b1, (uint32_t)(at) * 2u, 2u))), wire);
         if (c == 0) {
             *out = (basic_ItemId)(uint16_t)(UINT64_C(10) + (uint64_t)canon_c_bits32(basic_d_ItemId_4_L22145121628304b1, (uint32_t)(at) * 4u, 4u));
@@ -349,6 +354,7 @@ bool basic_d_ZoneId_FromWire_Lc556579002dfc6ef(canon_str wire, basic_ZoneId *out
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
         const size_t at = (size_t)(uint64_t)canon_c_bits32(basic_d_ZoneId_3_Lc556579002dfc6ef, (uint32_t)(probe) * 2u, 2u);
+        (void)at;
         const int c = canon_str_cmp(canon_c_str(basic_d_basic_pool, (uint32_t)(uint64_t)canon_c_bits32(basic_d_ZoneId_0_Lc556579002dfc6ef, (uint32_t)(at) * 9u, 9u), (uint32_t)(UINT64_C(4) + (uint64_t)canon_c_bits32(basic_d_ZoneId_1_Lc556579002dfc6ef, (uint32_t)(at) * 1u, 1u))), wire);
         if (c == 0) {
             *out = (basic_ZoneId)at;

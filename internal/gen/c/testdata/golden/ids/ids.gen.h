@@ -100,6 +100,26 @@ static inline bool ids_SlotId_IsRetired(ids_SlotId v) { return ids_d_SlotId_IsRe
 bool ids_d_SlotId_FromCode_Lf25f0526323ad7bd(uint8_t code, ids_SlotId *out);
 static inline bool ids_SlotId_FromCode(uint8_t code, ids_SlotId *out) { return ids_d_SlotId_FromCode_Lf25f0526323ad7bd(code, out); }
 
+/// The key of an entry of seats. The value is the entry's code, which stays when entry files move; its position is ids_SeatId_ToPosition(id).
+typedef enum ids_SeatId {
+    ids_SeatId_front = 3
+} ids_SeatId;
+enum { ids_kSeatIdCount = 1 };
+extern const unsigned char ids_d_SeatId_L63d5492900d16ae6;
+static inline size_t ids_d_SeatIdOrdinalOfCode(uint8_t code) {
+    const uint64_t i = (uint64_t)code - UINT64_C(3);
+    return i < UINT64_C(1) ? (size_t)i : 1u;
+}
+static inline size_t ids_SeatId_ToPosition(ids_SeatId v) { return ids_d_SeatIdOrdinalOfCode((uint8_t)v); }
+canon_str ids_d_SeatId_ToWire_L63d5492900d16ae6(ids_SeatId v);
+static inline canon_str ids_SeatId_ToWire(ids_SeatId v) { return ids_d_SeatId_ToWire_L63d5492900d16ae6(v); }
+bool ids_d_SeatId_FromWire_L63d5492900d16ae6(canon_str wire, ids_SeatId *out);
+static inline bool ids_SeatId_FromWire(canon_str wire, ids_SeatId *out) { return ids_d_SeatId_FromWire_L63d5492900d16ae6(wire, out); }
+bool ids_d_SeatId_IsRetired_L63d5492900d16ae6(ids_SeatId v);
+static inline bool ids_SeatId_IsRetired(ids_SeatId v) { return ids_d_SeatId_IsRetired_L63d5492900d16ae6(v); }
+bool ids_d_SeatId_FromCode_L63d5492900d16ae6(uint8_t code, ids_SeatId *out);
+static inline bool ids_SeatId_FromCode(uint8_t code, ids_SeatId *out) { return ids_d_SeatId_FromCode_L63d5492900d16ae6(code, out); }
+
 /// A badge. The packets store `code`.
 typedef struct ids_BadgeView {
     /// Shown name.
@@ -122,6 +142,13 @@ typedef struct ids_SlotView {
     uint8_t code;
 } ids_SlotView;
 extern const unsigned char ids_d_SlotView_L36934296e9880c6a;
+
+/// A coded record whose table holds one entry: FromWire's search of one wire reads no position (CT-07).
+typedef struct ids_SeatView {
+    /// Its code.
+    uint8_t code;
+} ids_SeatView;
+extern const unsigned char ids_d_SeatView_L820ede93fe97a7fe;
 
 /// A plain table: in types mode its id is a key, with no enum.
 typedef struct ids_ZoneView {
