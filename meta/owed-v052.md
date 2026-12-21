@@ -38,3 +38,4 @@ unruled.
 | 30 | 2026-12-21 | IR-CPLAN (gaps 2-4) | view member words, CN-06's escape for members and parameters, `E8011` `written` for c (DECISIONS 742) | IR-CPLAN-DATA (views and accessors are its acceptance) |
 | 31 | 2026-12-21 | IR-CPLAN | `internal/ir/constants.go` at 499 lines after IR-CPLAN: IR-CPLAN-DATA has no room | a ROOM-IR-2 step (sonnet) before IR-CPLAN-DATA (D-CONSTROOM rule 5) |
 | 32 | 2026-12-21 | IR-CPLAN | `ir`'s `cPrefixForm` re-derives `check`'s CN-01 rule | CLEANUP-052: `check` exports its form and `ir` reads it |
+| 33 | 2026-12-21 | DIAG-CRT review (NITs) | the `canon_c_signal` pattern accepts only a bare identifier as the first argument (`&ev`, `ctx->ev`, `0` go unchecked); the test copies `checkRuntimeText`'s loop | CLEANUP-052: widen to any first argument; assert through the real path |
