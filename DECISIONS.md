@@ -8858,3 +8858,17 @@ round 2", "PS1 review", "PS2 round 2"):
      namespace rule).** Two `c` emits of one package whose prefix, written or default, is `E8009` `cPrefix` give that finding
      each and no `E8002` `prefix` between them. Reason: §2.1 already excludes a namespace `E8009` refuses from `E8002`
      `namespace`; a second finding on a prefix already refused names no new fault (CHECK-CEMIT's gap, v0.5.2 run, 2026-12-21).
+737. **Five readings of baked C's forms and lookups (CODEGEN.md §8a.2 CL-06, CL-14, CL-17; follows 723, 735).** (1) A `Bool`
+     column's dense form is a bitmap; its `bitmap + dense` form keeps packed codes. (2) The identity coding applies in the dense,
+     `bitmap + dense` and `bitmap + rank + present` forms, not the sentinel form. (3) CL-14's step table holds the composed reads: a
+     mask-form bits list's `Len` and a ref into a coded table. (4) CL-17 compares costs as packed arrays in bytes, tails included; a
+     coded table's `@stable` `String` field has its `FindBy` index; the tenth rule's value bytes are its segment columns' arrays plus its
+     key cells and codes. Reason: each is the reading CL-06's form list, CL-14's purpose and "fewest bytes" (723) support, found by
+     LAYOUT-FORMS's review (v0.5.2 run, 2026-12-21); the sentinel form has no code to hold `c + 1` under identity.
+738. **A C emit judges no translation (CONFORMANCE.md §1; CODEGEN.md §8a.1, §8a.9; follows 700, 721, 730).** A package's translated
+     functions under a `c` emit give `E8019` `CTranslatedFn` alone: no `E9001`, no `E8019` `UnselectedTableRead` or `SelfReadNotAPath`,
+     no `E8014` `TableRead` from the C emit; `E9002`'s cell limit still binds its lookups, and `CInputField` and `CTranslatedFn` are judged in
+     every mode, a refused or unbuilt one included (213, 700). A package that also has a `go`, `cpp` or `ts` emit is judged by it as
+     before. `types` mode refuses what C++ `types` refuses for want of a value (`E8014`). Reason: CONFORMANCE §1 says the C target translates
+     no function; findings about what a function reads at run time name no fault of a target that never runs it (IR-CEMIT, v0.5.2 run,
+     2026-12-21).
