@@ -1,0 +1,13 @@
+DECISIONS 722, CODEGEN.md §3.5 CN-08, §2.1: a derived C name equal to a name of the C library list is E8011 cLibrary: prefix SIZE with a constant MAX gives SIZE_MAX.
+-- a/a.canon --
+package a
+
+/// The most.
+const MAX = 3
+
+emit c { out: "@features/a/c", prefix: "SIZE" }
+-- findings.txt --
+error[E8011]  a/a.canon:4:7
+  SIZE_MAX, the C name derived for a.MAX, is a name of the C library
+
+1 error, 0 warnings in 1 package (…)

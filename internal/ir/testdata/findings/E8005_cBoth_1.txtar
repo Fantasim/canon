@@ -1,0 +1,22 @@
+DECISIONS 722, CODEGEN.md §3.3 CN-02, §3.5 CN-08: an enum A holding B_C and an enum A_B holding C both declare a_A_B_C in the one C scope; each name is renamed by an @c(name:) of its own, so E8005 both at the later member.
+-- a/a.canon --
+package a
+
+/// An enum.
+enum A {
+  /// A member.
+  B_C
+}
+
+/// Another enum.
+enum A_B {
+  /// A member.
+  C
+}
+
+emit c { out: "@features/a/c" }
+-- findings.txt --
+error[E8005]  a/a.canon:12:3
+  c: a_A_B_C is generated for both a.A.B_C and a.A_B.C; rename one of them with @c(name:)
+
+1 error, 0 warnings in 1 package (…)

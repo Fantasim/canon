@@ -1,0 +1,16 @@
+DECISIONS 722, 739, CODEGEN.md §3.5 CN-08: every identifier of canon_c.h is in the one C scope; prefix CANON with an enum C holding TRAP declares CANON_C_TRAP, canon_c.h's trap macro: E8005 at the member.
+-- a/a.canon --
+package a
+
+/// An enum.
+enum C {
+  /// A member.
+  TRAP
+}
+
+emit c { out: "@features/a/c", prefix: "CANON" }
+-- findings.txt --
+error[E8005]  a/a.canon:6:3
+  c: CANON_C_TRAP is generated for both a and a.C.TRAP; rename one of them with @c(name:)
+
+1 error, 0 warnings in 1 package (…)

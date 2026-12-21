@@ -1,0 +1,16 @@
+DECISIONS 722, 733, CODEGEN.md §3.5 CN-08: a C emit writes the defines header, whose #defines are in the one C scope: the define a_Tone of the member Tone meets the enum a_Tone, E8005 both at the enum.
+-- a/a.canon --
+package a
+
+/// A colour.
+enum Tone @cpp(defines: "a_") {
+  /// A member.
+  Tone
+}
+
+emit c { out: "@features/a/c" }
+-- findings.txt --
+error[E8005]  a/a.canon:4:6
+  c: a_Tone is generated for both a.Tone and a.Tone.Tone; rename one of them with @c(name:)
+
+1 error, 0 warnings in 1 package (…)

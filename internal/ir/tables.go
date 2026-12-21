@@ -9,6 +9,7 @@ import (
 
 	"github.com/fantasim/canonlang/internal/check"
 	"github.com/fantasim/canonlang/internal/diag"
+	cruntime "github.com/fantasim/canonlang/internal/gen/c/runtime"
 	cppruntime "github.com/fantasim/canonlang/internal/gen/cpp/runtime"
 	"github.com/fantasim/canonlang/internal/source"
 	"github.com/fantasim/canonlang/internal/syntax"
@@ -19,6 +20,25 @@ var defineKinds = []types.Kind{types.Int, types.Enum, types.Bool, types.String}
 
 // cppRuntimeNames are the runtime headers' identifiers, which a define cannot take (CODEGEN.md §7.9).
 var cppRuntimeNames = sync.OnceValue(func() map[string]bool { return nameSet(cppruntime.Identifiers()...) })
+
+// The C name sets gen/c/runtime holds, read, never copied (CODEGEN.md §3.4 CN-06, §3.5 CN-08; DECISIONS 722, 733, 739): C23's and C++20's keywords together, which a derived C name may not be (E8011 cReserved); C23's keywords C++20 lacks, which a define of a package with a C emit may not be, beside canon_c.h's identifiers; the C library list (E8011 cLibrary).
+var (
+	cKeywords = sync.OnceValue(func() map[string]bool {
+		return nameSet(slices.Concat(cruntime.C23Keywords(), cruntime.Cpp20Keywords())...)
+	})
+	cOnlyKeywords  = sync.OnceValue(func() map[string]bool { return cOnly(cruntime.C23Keywords(), nameSet(cruntime.Cpp20Keywords()...)) })
+	cRuntimeIdents = sync.OnceValue(func() map[string]bool { return nameSet(cruntime.Identifiers()...) })
+	cLibraryNames  = sync.OnceValue(func() map[string]bool { return nameSet(cruntime.CLibrary()...) })
+	cReservedShape = regexp.MustCompile(cReservedPattern)
+)
+
+// The helper words of C types and constants (CODEGEN.md §3.3 CN-02, §8a.4 CS-08, CS-09): an enum's, a kind enum's, an id's, and a list or map constant's, stored like a value without a container.
+var (
+	cEnumHelpers  = []string{CToName, CToWire, CFromWire, CIsRetired, CMember}
+	cKindHelpers  = []string{CToName, CToWire, CFromWire}
+	cIDHelpers    = []string{CToWire, CFromWire, CIsRetired}
+	cConstHelpers = map[types.Kind][]string{types.List: {CLen, CAt}, types.Map: {CLen, CKeyAt, CValueAt, CFind}}
+)
 
 //go:embed text/cpp_std_names.txt
 var cppStdNameText string

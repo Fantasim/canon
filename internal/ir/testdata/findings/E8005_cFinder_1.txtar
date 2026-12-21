@@ -1,0 +1,23 @@
+DECISIONS 369, 722, CODEGEN.md §3.3 CN-05, §8a.5 CS-10: a baked C table gets pfx_<V>_FindBy<F> per @stable field, named after the Canon field; foo_bar and fooBar both give a_Things_FindByFooBar: E8005 finder at the later field.
+-- a/a.canon --
+package a
+
+/// A thing.
+record Thing {
+  /// One code.
+  foo_bar: Int @stable
+  /// Another code.
+  fooBar: String @stable
+}
+
+/// The things.
+let things: stable table Thing = {
+  one { foo_bar: 1, fooBar: "b" }
+}
+
+emit c { out: "@features/a/c" }
+-- findings.txt --
+error[E8005]  a/a.canon:8:3
+  c: a_Things_FindByFooBar is generated for both @stable fields a.things.foo_bar and a.things.fooBar; rename one of the fields (a lookup is named after the Canon field)
+
+1 error, 0 warnings in 1 package (…)

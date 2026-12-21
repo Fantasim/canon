@@ -51,7 +51,7 @@ type Record struct {
 	Fields         []*Field
 	Methods        []*ExportFn
 	Cpp            CppOptions
-	Go, TS         NameOptions
+	Go, TS, C      NameOptions
 }
 
 func (r *Record) QName() string { return r.Pkg + qnameSep + r.Name }
@@ -75,7 +75,7 @@ type Field struct {
 	Range      *types.Bound     // an input's own range refinement, equal to Type.Range; LoadInputs checks it (CODEGEN.md §5.12)
 	Patterns   []*regexp.Regexp // idem: every distinct pattern of its alias chain, innermost first in alias-chain order (TYPES.md §7.4; DECISIONS 225)
 	Cpp        CppFieldOptions
-	Go, TS     NameOptions
+	Go, TS, C  NameOptions
 	BigInt     bool
 	Branches   *BranchTable
 	Wire       string
@@ -97,7 +97,7 @@ type Enum struct {
 	CppDefines     string
 	HasCppDefines  bool
 	Order          int // position among the package's declarations (CODEGEN.md §2.7)
-	Go, Cpp, TS    NameOptions
+	Go, Cpp, TS, C NameOptions
 }
 
 func (e *Enum) QName() string { return e.Pkg + qnameSep + e.Name }
@@ -109,14 +109,14 @@ type EnumMember struct {
 	Code            int64
 	Retired         bool
 	Deprecated      bool
-	Go, Cpp, TS     NameOptions
+	Go, Cpp, TS, C  NameOptions
 }
 
 // Variant is a variant type (CODEGEN.md §5.5).
 type Variant struct {
 	Pkg, Name, Doc, Tag string
 	Cases               []*Case
-	Go, Cpp, TS         NameOptions
+	Go, Cpp, TS, C      NameOptions
 }
 
 func (v *Variant) QName() string { return v.Pkg + qnameSep + v.Name }
@@ -128,7 +128,7 @@ type Case struct {
 	Methods         []*ExportFn
 	Retired         bool
 	Cpp             CppCaseOptions
-	Go, TS          NameOptions
+	Go, TS, C       NameOptions
 }
 
 // Dependent is a dependent type, emitted as the union of its branches (DEP-03). ByMember
@@ -141,7 +141,7 @@ type Dependent struct {
 	Disc           *TypeRef
 	Branches       []*Branch
 	ByMember       []int
-	Go, Cpp, TS    NameOptions
+	Go, Cpp, TS, C NameOptions
 }
 
 func (d *Dependent) QName() string { return d.Pkg + qnameSep + d.Name }
@@ -154,24 +154,24 @@ type Branch struct {
 }
 
 type Const struct {
-	Name, Doc     string
-	Type          TypeRef
-	V             value.Value
-	CppDefines    string
-	HasCppDefines bool
-	Order         int
-	Go, Cpp, TS   NameOptions
+	Name, Doc      string
+	Type           TypeRef
+	V              value.Value
+	CppDefines     string
+	HasCppDefines  bool
+	Order          int
+	Go, Cpp, TS, C NameOptions
 }
 
 // Value is an emitted value, evaluated and verified; IDs are its table keys (EMT-04).
 type Value struct {
-	Name, Doc   string
-	Type        TypeRef
-	V           value.Value
-	Reload      bool
-	IDs         []string
-	Schema      string // the $schema identifier (FINGERPRINT.md §2)
-	Go, Cpp, TS NameOptions
+	Name, Doc      string
+	Type           TypeRef
+	V              value.Value
+	Reload         bool
+	IDs            []string
+	Schema         string // the $schema identifier (FINGERPRINT.md §2)
+	Go, Cpp, TS, C NameOptions
 }
 
 // Emit is one `emit` declaration with its typed options and its output resolved in stage E:

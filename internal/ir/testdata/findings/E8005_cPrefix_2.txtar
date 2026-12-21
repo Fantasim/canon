@@ -1,0 +1,26 @@
+DECISIONS 722, CODEGEN.md §3.5 CN-08 (G4): the scope is the program's, not one per prefix: prefix a with an enum B holding C, and prefix a_B with an enum C, both declare a_B_C, E8005 prefix at the later package's emit.
+-- a/a.canon --
+package a
+
+/// An enum.
+enum B {
+  /// A member.
+  C
+}
+
+emit c { out: "@features/a/c" }
+-- ab/ab.canon --
+package ab
+
+/// An enum.
+enum C {
+  /// A member.
+  x
+}
+
+emit c { out: "@features/ab/c", prefix: "a_B" }
+-- findings.txt --
+error[E8005]  ab/ab.canon:9:6
+  c: a_B_C is generated for both a.B.C and ab.C, of two packages whose C names share one program; give one of their emits another prefix
+
+1 error, 0 warnings in 2 packages (…)

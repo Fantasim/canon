@@ -1,0 +1,29 @@
+DECISIONS 213, 734, CODEGEN.md §3.3 CN-01, §3.5 CN-08: a c emit whose prefix check refuses (E8009 cPrefix, here the default memo of package memo) names nothing in the C scope, so the enum Tone_, whose names would hold __ (E8011 cReserved), adds no finding, and neither does a package sharing its names.
+-- memo/memo.canon --
+package memo
+
+/// A colour.
+enum Tone_ {
+  /// Red.
+  red
+}
+
+emit c { out: "@features/memo/c" }
+-- other/other.canon --
+package other
+
+/// A colour.
+enum Tone_ {
+  /// Blue.
+  blue
+}
+
+emit c { out: "@features/other/c", prefix: "memo" }
+-- findings.txt --
+error[E8009]  memo/memo.canon:9:6
+  invalid prefix "memo" for emit c: expected words of letters and digits joined by _, starting with a letter, not canon or canon_… nor a shape C reserves
+
+error[E8009]  other/other.canon:9:44
+  invalid prefix "memo" for emit c: expected words of letters and digits joined by _, starting with a letter, not canon or canon_… nor a shape C reserves
+
+2 errors, 0 warnings in 2 packages (…)

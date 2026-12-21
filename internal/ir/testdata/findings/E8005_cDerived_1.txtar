@@ -1,0 +1,23 @@
+DECISIONS 722, 458, CODEGEN.md §3.3 CN-02, §3.5 CN-08: a table key ToWire gives the id member a_ItemId_ToWire, the id's own ToWire helper; both are built on the record's name and no @c(name:) renames an entry, so E8005 derived: a Canon rename.
+-- a/a.canon --
+package a
+
+/// An item.
+record Item {
+  /// Its price.
+  price: Int
+}
+
+/// The items.
+let items: table Item = {
+  ToWire { price: 1 }
+}
+
+emit c { out: "@features/a/c" }
+-- a.items.json --
+{ "ToWire": { "price": 1 } }
+-- findings.txt --
+error[E8005]  a/a.canon:10:5
+  c: a_ItemId_ToWire is generated for both a.items and a.items.ToWire, and @c(name:) renames neither; rename one of them in Canon
+
+1 error, 0 warnings in 1 package (…)

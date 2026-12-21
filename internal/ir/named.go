@@ -34,7 +34,7 @@ func (s *stage) enum(e *types.EnumType) *Enum {
 	if e.Decl != nil {
 		s.decls[out] = s.site(e.Decl.Name, e.Decl.Name)
 		n := nameOverrides(e.Decl.Annotations)
-		out.Go, out.Cpp, out.TS = n.goName, n.cpp, n.ts
+		out.Go, out.Cpp, out.TS, out.C = n.goName, n.cpp, n.ts, n.c
 		out.CppDefines, out.HasCppDefines = definesOf(e.Decl.Annotations)
 		decls = e.Decl.Members
 	}
@@ -42,7 +42,7 @@ func (s *stage) enum(e *types.EnumType) *Enum {
 		im := &EnumMember{Name: m.Name, Wire: m.Wire, Doc: m.Doc, Index: m.Index, Code: m.Code, Retired: m.Retired, Deprecated: m.Deprecated != nil}
 		if i < len(decls) {
 			n := nameOverrides(decls[i].Annotations)
-			im.Go, im.Cpp, im.TS = n.goName, n.cpp, n.ts
+			im.Go, im.Cpp, im.TS, im.C = n.goName, n.cpp, n.ts, n.c
 			s.nodeSites[im] = declSite{file: s.decls[out].file, node: decls[i].Name}
 		}
 		out.Members = append(out.Members, im)
@@ -66,7 +66,7 @@ func (s *stage) record(r *types.RecordType) *Record {
 		s.decls[out] = s.site(r.Decl.Name, r.Decl.Name)
 		owner = s.info.Defs[r.Decl.Name]
 		n := nameOverrides(r.Decl.Annotations)
-		out.Go, out.TS = n.goName, n.ts
+		out.Go, out.TS, out.C = n.goName, n.ts, n.c
 		out.Cpp = recordCpp(r.Decl.Annotations)
 		if r.Decl.Body != nil {
 			items = r.Decl.Body.Items
@@ -92,7 +92,7 @@ func (s *stage) variant(v *types.VariantType) *Variant {
 		s.decls[out] = s.site(v.Decl.Name, v.Decl.Name)
 		s.members[out] = s.variantMembers(s.decls[out].file, v.Decl.Items)
 		n := nameOverrides(v.Decl.Annotations)
-		out.Go, out.Cpp, out.TS = n.goName, n.cpp, n.ts
+		out.Go, out.Cpp, out.TS, out.C = n.goName, n.cpp, n.ts, n.c
 		items = v.Decl.Items
 	}
 	for _, c := range v.Cases {
@@ -117,7 +117,7 @@ func (s *stage) fillCase(ic *Case, c *types.CaseType, d *syntax.VariantCase, var
 		wireCase = cmp.Or(jsonCase(d.Annotations), variantCase)
 		owner = s.info.Defs[d.Name]
 		n := nameOverrides(d.Annotations)
-		ic.Go, ic.TS = n.goName, n.ts
+		ic.Go, ic.TS, ic.C = n.goName, n.ts, n.c
 		ic.Cpp = caseCpp(d.Annotations)
 		if d.Body != nil {
 			items = d.Body.Items
@@ -162,7 +162,7 @@ func (s *stage) nameDependent(out *Dependent, fn *types.TypeFunc) {
 	}
 	s.decls[out] = s.site(fn.Decl.Name, fn.Decl.Name)
 	n := nameOverrides(fn.Decl.Annotations)
-	out.Go, out.Cpp, out.TS = n.goName, n.cpp, n.ts
+	out.Go, out.Cpp, out.TS, out.C = n.goName, n.cpp, n.ts, n.c
 }
 
 // branches groups fn's arms by member (CODEGEN.md §5.6): each member's branch index (NoBranch for a Never arm or one it does not cover), and the branches themselves in arm order.

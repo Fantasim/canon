@@ -80,9 +80,9 @@ func hasFlag(a *syntax.Annotation, flag string) bool {
 	return false
 }
 
-// names are the @go, @cpp and @ts name overrides of one position (CODEGEN.md §3.5).
+// names are the @go, @cpp, @ts and @c name overrides of one position (CODEGEN.md §3.5 CN-10).
 type names struct {
-	goName, cpp, ts NameOptions
+	goName, cpp, ts, c NameOptions
 }
 
 func nameOverrides(anns []*syntax.Annotation) names {
@@ -90,6 +90,7 @@ func nameOverrides(anns []*syntax.Annotation) names {
 	n.goName.Name = argText(annotation(anns, syntax.AnnGo), syntax.ArgName)
 	n.cpp.Name = argText(annotation(anns, syntax.AnnCpp), syntax.ArgName)
 	n.ts.Name = argText(annotation(anns, syntax.AnnTS), syntax.ArgName)
+	n.c.Name = argText(annotation(anns, syntax.AnnC), syntax.ArgName)
 	return n
 }
 

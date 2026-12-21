@@ -1,0 +1,23 @@
+DECISIONS 742, 722, CODEGEN.md §3.5 CN-08: two emits c of one package with different prefixes are in the one C scope too: prefix a with an enum B holding C and prefix a_B with an enum C both declare a_B_C; a distinct package option, another prefix, is the way out: E8005 reached at the later emit.
+-- a/a.canon --
+package a
+
+/// An enum.
+enum B {
+  /// A member.
+  C
+}
+
+/// Another enum.
+enum C {
+  /// A member.
+  x
+}
+
+emit c { out: "@features/a/c" }
+emit c { out: "@binary_web/a/c", prefix: "a_B" }
+-- findings.txt --
+error[E8005]  a/a.canon:16:6
+  c: a_B_C is generated for both a.B.C and a.C; give one of their emits a distinct package option
+
+1 error, 0 warnings in 1 package (…)

@@ -1,0 +1,16 @@
+DECISIONS 733, 722, CODEGEN.md §3.5 CN-08: for a package with a C emit, E8011's define check adds the C-only keywords: an @cpp(defines:) member restrict, which C++ accepts, is E8011 cReserved.
+-- a/a.canon --
+package a
+
+/// Qualifiers.
+enum Qual @cpp(defines: "") {
+  /// A member.
+  restrict
+}
+
+emit c { out: "@features/a/c" }
+-- findings.txt --
+error[E8011]  a/a.canon:6:3
+  restrict, the C name derived for a.Qual.restrict, is a C or C++ keyword or a reserved name
+
+1 error, 0 warnings in 1 package (…)

@@ -1,0 +1,26 @@
+DECISIONS 742, 733, CODEGEN.md §3.5 CN-08: the #defines of two packages' defines headers are in the one C scope: both write IK_WEAPON, E8005 define at the later package's emit.
+-- a/a.canon --
+package a
+
+/// A kind.
+enum Kind @cpp(defines: "IK_") {
+  /// A weapon.
+  WEAPON
+}
+
+emit c { out: "@features/a/c" }
+-- b/b.canon --
+package b
+
+/// Another kind.
+enum Sort @cpp(defines: "IK_") {
+  /// A weapon.
+  WEAPON
+}
+
+emit c { out: "@features/b/c" }
+-- findings.txt --
+error[E8005]  b/b.canon:9:6
+  #define IK_WEAPON is written for both a.Kind.WEAPON and b.Sort.WEAPON; change one prefix, or rename one declaration
+
+1 error, 0 warnings in 2 packages (…)

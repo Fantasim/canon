@@ -47,6 +47,7 @@ func (s *stage) validate(u *unit) {
 		s.checkGoNames(u)
 		s.checkCppNames(u)
 		s.checkTSNames(u)
+		s.checkCNames(u)
 	}
 	s.checkCppDefines(u)
 	for _, es := range u.emits {
@@ -322,9 +323,10 @@ func (s *stage) checkFingerprinted(u *unit, es *emitSite) {
 	}
 }
 
-// crossPackage is E8008, two different Go emits of the build writing into one directory, two copies of one emit there being E8009 `outRoot` (CODEGEN.md §2.3), and E8005 for two packages declaring one name in a C++ namespace they share (§3.5).
+// crossPackage is E8008, two different Go emits of the build writing into one directory, two copies of one emit there being E8009 `outRoot` (CODEGEN.md §2.3), and E8005 for two packages declaring one name in a C++ namespace they share, or in the C program's one scope (§3.5, CN-08).
 func (s *stage) crossPackage() {
 	s.sharedCppNames()
+	s.sharedCNames()
 	type placed struct {
 		u  *unit
 		es *emitSite

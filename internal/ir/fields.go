@@ -30,7 +30,7 @@ func (s *stage) fields(fs []*types.Field, items []syntax.RecordItem, owner check
 			fd.Range, fd.Patterns = ownRefinements(t)
 		}
 		n := nameOverrides(f.Annotations)
-		fd.Go, fd.TS = n.goName, n.ts
+		fd.Go, fd.TS, fd.C = n.goName, n.ts, n.c
 		fd.Cpp = fieldCpp(f.Annotations)
 		fd.BigInt = hasFlag(annotation(f.Annotations, syntax.AnnTS), syntax.ArgBigint)
 		s.fieldDefault(fd, f, owner, params)

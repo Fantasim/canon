@@ -1,0 +1,26 @@
+DECISIONS 722, CODEGEN.md §3.3 CN-01, §3.5 CN-08: two packages may share a prefix, and their names then meet in the one C scope: both declare the enum g_Tone, E8005 prefix at the later package's emit.
+-- a/a.canon --
+package a
+
+/// A colour.
+enum Tone {
+  /// Red.
+  red
+}
+
+emit c { out: "@features/a/c", prefix: "g" }
+-- b/b.canon --
+package b
+
+/// A colour.
+enum Tone {
+  /// Blue.
+  blue
+}
+
+emit c { out: "@features/b/c", prefix: "g" }
+-- findings.txt --
+error[E8005]  b/b.canon:9:6
+  c: g_Tone is generated for both a.Tone and b.Tone, of two packages whose C names share one program; give one of their emits another prefix
+
+1 error, 0 warnings in 2 packages (…)

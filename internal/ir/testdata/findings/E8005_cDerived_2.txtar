@@ -1,0 +1,26 @@
+DECISIONS 742, 743, 722, CODEGEN.md §3.5 CN-08: the include guard of an emit with the default prefix, CANON_C_GEN_<package path with . → _>_H, is in the one C scope: packages a.b_c and a_b.c both write CANON_C_GEN_a_b_c_H; the guard follows the package path, not the prefix, so E8005 derived (a Canon rename) at the later package's emit.
+-- a/b_c/b_c.canon --
+package a.b_c
+
+/// A colour.
+enum Tone {
+  /// Red.
+  red
+}
+
+emit c { out: "@features/abc/c" }
+-- a_b/c/c.canon --
+package a_b.c
+
+/// A size.
+enum Size {
+  /// Small.
+  small
+}
+
+emit c { out: "@features/ab/c" }
+-- findings.txt --
+error[E8005]  a_b/c/c.canon:9:6
+  c: CANON_C_GEN_a_b_c_H is generated for both a.b_c and a_b.c, and @c(name:) renames neither; rename one of them in Canon
+
+1 error, 0 warnings in 2 packages (…)

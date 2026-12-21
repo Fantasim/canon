@@ -1,0 +1,16 @@
+DECISIONS 733, 739, CODEGEN.md §3.5 CN-08: for a package with a C emit, E8011's define check adds canon_c.h's identifiers: a define canon_str would rewrite canon_c.h's string type, E8011 cReserved.
+-- a/a.canon --
+package a
+
+/// Kinds.
+enum Kind @cpp(defines: "canon_") {
+  /// A member.
+  str
+}
+
+emit c { out: "@features/a/c" }
+-- findings.txt --
+error[E8011]  a/a.canon:6:3
+  canon_str, the C name derived for a.Kind.str, is a C or C++ keyword or a reserved name
+
+1 error, 0 warnings in 1 package (…)

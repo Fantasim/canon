@@ -17,15 +17,17 @@ type defineCheck struct {
 	consts   map[*Const]*constSite
 	first    map[string]string
 	reported map[any]bool
+	c        bool // a c emit writes the defines too: its names meet C's keywords and canon_c.h's (CN-08, DECISIONS 733)
 }
 
-// checkCppDefines is the rules of @cpp(defines:) on a package with a cpp or c emit that writes them (CODEGEN.md §7.9, §8a.1 CS-01, DECISIONS 389, 390, 619; 733 in part: defines judged for c, which writes C++'s bytes; the C keyword sets join at IR-CPLAN): E8012 `cppDefine` for a constant no #define holds, `definesTable` for a let that is no coded table; E8011 once per declaration, at its first bad name; E8005 for a name a line before wrote, at the later declaration. Every mode gen/cpp writes writes the defines, defines mode alone (DECISIONS 569 (D-CPPDEFINESONLY)), so a mode check refused keeps them judged (decision 213); an unbuilt one does not. The defines header is the package's, whichever of its cpp emits writes it (DECISIONS 612): it is judged once.
+// checkCppDefines is the rules of @cpp(defines:) on a package with a cpp or c emit that writes them (CODEGEN.md §7.9, §8a.1 CS-01, §3.5 CN-08, DECISIONS 389, 390, 619, 733: defines judged for c, which writes C++'s bytes, C's own keywords and canon_c.h's names added): E8012 `cppDefine` for a constant no #define holds, `definesTable` for a let that is no coded table; E8011 once per declaration, at its first bad name; E8005 for a name a line before wrote, at the later declaration. Every mode gen/cpp writes writes the defines, defines mode alone (DECISIONS 569 (D-CPPDEFINESONLY)), so a mode check refused keeps them judged (decision 213); an unbuilt one does not. The defines header is the package's, whichever of its cpp emits writes it (DECISIONS 612): it is judged once.
 func (s *stage) checkCppDefines(u *unit) {
 	writes := func(e *Emit) bool { return definesMode(e.Mode) && !unbuiltMode(e) }
-	if !anyEmit(u, TargetCpp, writes) && !anyEmit(u, TargetC, writes) {
+	cWrites := anyEmit(u, TargetC, writes)
+	if !anyEmit(u, TargetCpp, writes) && !cWrites {
 		return
 	}
-	c := &defineCheck{s: s, u: u, consts: map[*Const]*constSite{}, first: map[string]string{}, reported: map[any]bool{}}
+	c := &defineCheck{s: s, u: u, consts: map[*Const]*constSite{}, first: map[string]string{}, reported: map[any]bool{}, c: cWrites}
 	for _, site := range u.consts {
 		c.consts[site.c] = site
 	}
@@ -85,7 +87,7 @@ func (c *defineCheck) line(d CppDefine) {
 		c.u.report(diag.E8012.AtCppDefine(site.span(), d.Const.Name, site.obj.Type()))
 		return
 	}
-	if report := defineProblem(d.Name); report != nil {
+	if report := c.problem(d.Name); report != nil {
 		if !c.reported[d.decl()] {
 			c.reported[d.decl()] = true
 			span := c.s.itemSpan(d.Member, c.s.itemSpan(d.decl(), source.Span{}))
@@ -98,6 +100,14 @@ func (c *defineCheck) line(d CppDefine) {
 		return
 	}
 	c.first[d.Name] = d.origin()
+}
+
+// problem is the E8011 a define name of this package earns: C++'s (defineProblem), then, when a c emit writes the defines, cReserved for a keyword of C23 that C++20 lacks (restrict, _Bool, …) or an identifier of canon_c.h, which a macro would rewrite (CODEGEN.md §3.5 CN-08, DECISIONS 733, 739).
+func (c *defineCheck) problem(name string) func(source.Span, string, string) *diag.Builder {
+	if report := defineProblem(name); report != nil || !c.c || !cDefineReserved(name) {
+		return report
+	}
+	return func(span source.Span, n, origin string) *diag.Builder { return diag.E8011.AtCReserved(span, n, origin) }
 }
 
 // defineProblem is the E8011 a define name earns, nil for a name a #define can hold: an identifier that is no keyword, no reserved name, no name the runtime headers use nor a standard-library name generated code writes (neither can be wrapped, CODEGEN.md §2.3, §7.9) and no macro of the standard library; the `_`-uppercase and `__` shapes stay allowed, a define names a legacy macro (CODEGEN.md §7.9, DECISIONS 389).

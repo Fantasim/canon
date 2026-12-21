@@ -1,0 +1,19 @@
+DECISIONS 722, CODEGEN.md §3.5 CN-08: a derived C name holding __, which C++ reserves, is E8011 cReserved: the enum Tone_ gives a_Tone__red.
+-- a/a.canon --
+package a
+
+/// A colour.
+enum Tone_ {
+  /// Red.
+  red
+}
+
+emit c { out: "@features/a/c" }
+-- findings.txt --
+error[E8011]  a/a.canon:4:6
+  a_Tone__ToName, the C name derived for a.Tone_, is a C or C++ keyword or a reserved name
+
+error[E8011]  a/a.canon:6:3
+  a_Tone__red, the C name derived for a.Tone_.red, is a C or C++ keyword or a reserved name
+
+2 errors, 0 warnings in 1 package (…)

@@ -169,7 +169,7 @@ func (s *stage) letValue(obj check.Object, d *syntax.LetDecl) *valueSite {
 func (s *stage) constDecl(obj check.Object, d *syntax.ConstDecl) *Const {
 	c := &Const{Name: obj.Name(), Doc: docOf(d.Doc), Type: s.ref(obj.Type())}
 	n := nameOverrides(d.Annotations)
-	c.Go, c.Cpp, c.TS = n.goName, n.cpp, n.ts
+	c.Go, c.Cpp, c.TS, c.C = n.goName, n.cpp, n.ts, n.c
 	c.CppDefines, c.HasCppDefines = definesOf(d.Annotations)
 	return c
 }
@@ -179,7 +179,7 @@ func (s *stage) letDecl(obj check.Object, d *syntax.LetDecl) *Value {
 	v := &Value{Name: obj.Name(), Doc: docOf(d.Doc), Type: s.ref(obj.Type()), Reload: annotation(d.Annotations, syntax.AnnReload) != nil}
 	v.Type.Coded = s.codedSet(obj.Pkg(), obj.Name())
 	n := nameOverrides(d.Annotations)
-	v.Go, v.Cpp, v.TS = n.goName, n.cpp, n.ts
+	v.Go, v.Cpp, v.TS, v.C = n.goName, n.cpp, n.ts, n.c
 	return v
 }
 

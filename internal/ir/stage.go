@@ -121,6 +121,7 @@ type unit struct {
 	variantCalls []source.Span     // translated calls of a variant-level export fn (E8019 VariantMethod)
 
 	copyRefused map[*syntax.EmitDecl]bool // the emits E8004 copyOptions refuses, which no other per-emit rule judges (DECISIONS 680)
+	cNames      []cHolder
 }
 
 // constSite is a public const with its IR and declaration.

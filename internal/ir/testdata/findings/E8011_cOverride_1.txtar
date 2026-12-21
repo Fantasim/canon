@@ -1,0 +1,16 @@
+DECISIONS 722, CODEGEN.md §3.5 CN-10: @c(name: "N") must be a C identifier: E8011 override with target c.
+-- a/a.canon --
+package a
+
+/// A colour.
+enum Tone @c(name: "2tone") {
+  /// Red.
+  red
+}
+
+emit c { out: "@features/a/c" }
+-- findings.txt --
+error[E8011]  a/a.canon:4:6
+  2tone is not a valid c identifier for @c(name:)
+
+1 error, 0 warnings in 1 package (…)

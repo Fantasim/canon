@@ -1,0 +1,182 @@
+package ir
+
+import (
+	"slices"
+
+	"github.com/fantasim/canonlang/internal/check"
+	"github.com/fantasim/canonlang/internal/diag"
+	"github.com/fantasim/canonlang/internal/source"
+)
+
+// cHolder is a name a c emit of a package declares in the program's one scope, with that package and emit (CODEGEN.md §3.5 CN-08).
+type cHolder struct {
+	cShared
+	u  *unit
+	es *emitSite
+}
+
+// cJudged are what a c emit's names give stage E: its problems, the names it shares with every other C emit, and the FindBy<F> names whose meetings are E8005 finder.
+type cJudged struct {
+	problems []GoNameProblem
+	shared   []cShared
+	finders  map[string]bool
+	idOf     func(*Record) string
+}
+
+// checkCNames reports each c emit's type-level names from the plan gen/c writes from (CODEGEN.md §3.3, §3.5 CN-08, CN-10; DECISIONS 722): E8011 override for an @c(name:) that is no C identifier, cReserved and cLibrary for a derived name, E8005 for two names of the program's one scope met in the package, at the item named second; the names it shares wait for crossPackage. An emit whose prefix check refused (E8009 cPrefix) names nothing (DECISIONS 213, 734). Each emit is judged by its own plan, through its first copy (§2.1, DECISIONS 612).
+func (s *stage) checkCNames(u *unit) {
+	refused := map[any]bool{}
+	for _, es := range judgedEmits(u, TargetC) {
+		if !cPrefixForm(es.e.CPrefix) {
+			continue
+		}
+		j := cEmitNames(s.view(u, es), es.e)
+		reportCNames(u, nameReport{s.itemSpans(es), check.TargetC, j.idOf}, j, refused)
+		u.cNames = append(u.cNames, cHoldersOf(u, es, j.shared)...)
+	}
+}
+
+// cEmitNames judges c emit e of p: by its plan in baked and types mode; under a mode check refused, by what the baked and types plans have in common (DECISIONS 213, 429: §3.5's C row); an unbuilt mode (E8019) by its overrides alone.
+func cEmitNames(p *Package, e *Emit) cJudged {
+	if unbuiltMode(e) {
+		return cJudged{problems: cOverrideProblems(p)}
+	}
+	if e.Mode != ModeNone {
+		pl := PlanCNames(p, e)
+		return cJudged{pl.Problems(), pl.names, pl.finders, pl.IDName}
+	}
+	plans := []*CNamePlan{PlanCNames(p, inMode(e, ModeBaked)), PlanCNames(p, inMode(e, ModeTypes))}
+	collisions := make([][]GoNameProblem, len(plans))
+	for i, pl := range plans {
+		collisions[i] = pl.Problems()
+	}
+	problems := append(cOverrideProblems(p), commonInvalid(plans)...)
+	return cJudged{append(problems, inEveryMode(collisions)...), commonCShared(plans), plans[0].finders, plans[0].IDName}
+}
+
+// commonInvalid are the derived names every plan refuses (E8011 cReserved, cLibrary, derived), as the first plan finds them.
+func commonInvalid(plans []*CNamePlan) []GoNameProblem {
+	var out []GoNameProblem
+	for _, pr := range plans[0].Problems() {
+		if pr.Kind == GoNotIdentifier && !slices.ContainsFunc(plans[1:], func(pl *CNamePlan) bool { return !hasProblem(pl, pr) }) {
+			out = append(out, pr)
+		}
+	}
+	return out
+}
+
+// hasProblem reports pr's name refused for pr's origin in pl.
+func hasProblem(pl *CNamePlan, pr GoNameProblem) bool {
+	return slices.ContainsFunc(pl.Problems(), func(x GoNameProblem) bool { return x.Kind == pr.Kind && x.Name == pr.Name && x.Origin == pr.Origin })
+}
+
+// commonCShared are the shared names of plans[0] every plan declares for the same origin.
+func commonCShared(plans []*CNamePlan) []cShared {
+	var out []cShared
+	for _, n := range plans[0].names {
+		if !slices.ContainsFunc(plans[1:], func(pl *CNamePlan) bool { return !slices.Contains(pl.names, n) }) {
+			out = append(out, n)
+		}
+	}
+	return out
+}
+
+// reportCNames reports a c emit's problems: E8005 for a collision (finder for two @stable fields' FindBy<F>, else as every target's, DECISIONS 369, 458), E8011 once per declaration (decisions 202, 218).
+func reportCNames(u *unit, r nameReport, j cJudged, refused map[any]bool) {
+	for _, pr := range j.problems {
+		switch {
+		case pr.Kind == GoCollision && j.finders[pr.Name]:
+			u.report(diag.E8005.AtFinder(r.span(pr.Item), r.target, pr.Name, pr.First, pr.Origin))
+		case pr.Kind == GoCollision:
+			u.report(r.collisionFinding(pr))
+		case pr.Item == nil || !refused[pr.Item]:
+			refused[pr.Item] = true
+			u.report(cNameFinding(r.span(pr.Item), pr))
+		}
+	}
+}
+
+// cNameFinding is the E8011 variant of a C name problem: override (target c) for an @c(name:) that is no C identifier; cReserved for a derived name that is a keyword or a reserved shape; cLibrary for a name of the C library list; derived for one that is no identifier (CN-08, CN-10).
+func cNameFinding(span source.Span, pr GoNameProblem) *diag.Builder {
+	name := shownName(pr)
+	switch {
+	case pr.Kind == GoOverrideInvalid:
+		return diag.E8011.AtOverride(span, name, check.TargetC)
+	case pr.Reserved && cReserved(name):
+		return diag.E8011.AtCReserved(span, name, pr.Origin)
+	case pr.Reserved:
+		return diag.E8011.AtCLibrary(span, name, pr.Origin)
+	}
+	return diag.E8011.AtDerived(span, name, pr.Origin, check.TargetC)
+}
+
+// cHoldersOf are the shared names of u's c emit es, each with its package and emit.
+func cHoldersOf(u *unit, es *emitSite, names []cShared) []cHolder {
+	out := make([]cHolder, len(names))
+	for i, n := range names {
+		out[i] = cHolder{n, u, es}
+	}
+	return out
+}
+
+// sharedCNames is E8005 for a name two C emits of the project both declare: the program has one scope (CODEGEN.md §3.5 CN-08, G4), so prefixes shared or nested (a and a_B) meet there; once per pair of origins, at the later emit's package when it is selected, else at the earlier's (cSharedFinding gives the variant, DECISIONS 742).
+func (s *stage) sharedCNames() {
+	first := map[string]cHolder{}
+	seen := map[originPair]bool{}
+	for _, u := range s.order {
+		for _, h := range s.cNamesOf(u) {
+			f, held := first[h.name]
+			pair := originPair{f.origin, h.origin}
+			switch {
+			case !held:
+				first[h.name] = h
+			case f.es.decl != h.es.decl && !seen[pair] && !packageOwn(f, h):
+				seen[pair] = true
+				reportCShared(f, h)
+			}
+		}
+	}
+}
+
+// packageOwn reports two emits of one package meeting in a #define: their defines headers are the same bytes, so no collision (CS-01, DECISIONS 733, 743); their guards differ by prefix and are judged.
+func packageOwn(first, later cHolder) bool {
+	return first.u == later.u && first.define && later.define
+}
+
+// reportCShared reports two emits' one C name at the later one's emit when its package is selected, else at the earlier one's, when selected.
+func reportCShared(first, later cHolder) {
+	at := later
+	if !at.u.selected {
+		at = first
+	}
+	if at.u.selected {
+		at.u.report(cSharedFinding(at.es.span(), first, later))
+	}
+}
+
+// cSharedFinding is the E8005 variant two emits' one C name takes, each naming a way out that works (DECISIONS 305, 742): derived for two include guards, which follow the package path, so a Canon rename; reached for two emits of one package, another prefix being a distinct package option; define for two defines headers' #defines; prefix otherwise.
+func cSharedFinding(span source.Span, first, later cHolder) *diag.Builder {
+	switch {
+	case first.guard && later.guard:
+		return diag.E8005.AtDerived(span, check.TargetC, later.name, first.origin, later.origin)
+	case first.u == later.u:
+		return diag.E8005.AtReached(span, check.TargetC, later.name, first.origin, later.origin)
+	case first.define && later.define:
+		return diag.E8005.AtDefine(span, later.name, first.origin, later.origin)
+	}
+	return diag.E8005.AtPrefix(span, later.name, first.origin, later.origin)
+}
+
+// cNamesOf are the shared names of every c emit of u, each with its emit: their plans' when u is selected (checkCNames), else those of the plans of its declarations, values unevaluated: every C emit of the project is in the program's scope (CN-08).
+func (s *stage) cNamesOf(u *unit) []cHolder {
+	if u.selected {
+		return u.cNames
+	}
+	var out []cHolder
+	for _, es := range emitsFor(u, TargetC) {
+		if cPrefixForm(es.e.CPrefix) {
+			out = append(out, cHoldersOf(u, es, cEmitNames(s.declaredOnly(u), es.e).shared)...)
+		}
+	}
+	return out
+}
