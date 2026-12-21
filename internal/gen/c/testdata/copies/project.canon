@@ -1,0 +1,8 @@
+/// Copies under two roots (CODEGEN.md §2.1, §2.8; DECISIONS 754 (1)): each copy of q names the copies of p and r under its own root.
+project ccopies {
+  canon: "0.2"
+  roots {
+    a: "gen/a"
+    b: "gen/b"
+  }
+}

@@ -32,6 +32,12 @@ let places: [Place] = [
   Place { name: "B", at: Point { x: 7, y: -8 }, tone: Tone.blue, element: Element.FIRE, shape: Shape.circle { r: 9 }, item: shield, trail: [Point { x: 1, y: 1 }, Point { x: 2, y: 2 }] }
 ]
 
+/// Spots: a table of fcore's record, keyed by fbaked's own id (CS-16; DECISIONS 754 (2)).
+let spots: table Point = {
+  home { x: 1, y: 2 }
+  far { x: 9, y: -9 }
+}
+
 /// A colour, read through a getter with no container.
 let favourite: Tone = Tone.red
 

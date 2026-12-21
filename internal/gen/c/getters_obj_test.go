@@ -34,41 +34,47 @@ var (
 
 // CODEGEN.md §8a.11 CT-16, DECISIONS 750 (1): out-of-line getters hold no cycle in their control-flow graph and call nothing but their object's functions and abort.
 func TestGetterObjects(t *testing.T) {
+	for _, p := range bakedPackages(t) {
+		t.Run(p.Name, func(t *testing.T) {
+			files := genWith(t, p, ir.CHeaderStable)
+			last := p.Name[strings.LastIndex(p.Name, ".")+1:]
+			getterObjectChecks(t, files, writeFiles(t, files, nil), last+".gen.c")
+		})
+	}
+}
+
+// getterObjectChecks are CT-16's checks of the getters of the object src compiles to in dir, files its output.
+func getterObjectChecks(t *testing.T, files []ir.File, dir, src string) {
+	t.Helper()
 	row := hostedC99(t)[0]
 	objdump, err := exec.LookPath("objdump")
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, p := range bakedPackages(t) {
-		t.Run(p.Name, func(t *testing.T) {
-			files := genWith(t, p, ir.CHeaderStable)
-			last := p.Name[strings.LastIndex(p.Name, ".")+1:]
-			src := fileOf(t, files, ".gen.c")
-			exempt := map[string]bool{}
-			for _, m := range maskAtDef.FindAllStringSubmatch(src, -1) {
-				exempt[m[1]] = true
-			}
-			for _, name := range searchCallers(fileOf(t, files, ".gen.h"), src) {
-				exempt[name] = true
-			}
-			obj := cc.Object(t, writeFiles(t, files, nil), row, last+".gen.c", "-O2")
-			out, err := exec.Command(objdump, "-dr", "--no-show-raw-insn", obj).Output()
-			if err != nil {
-				t.Fatal(err)
-			}
-			syms, err := exec.Command(objdump, "-t", obj).Output()
-			if err != nil {
-				t.Fatal(err)
-			}
-			static := map[string]bool{}
-			for _, m := range localFn.FindAllStringSubmatch(string(syms), -1) {
-				static[m[1]] = true
-			}
-			checked := checkGetters(t, string(out), static, exempt)
-			if checked == 0 {
-				t.Fatal("no getter checked")
-			}
-		})
+	text := fileOf(t, files, ".gen.c")
+	exempt := map[string]bool{}
+	for _, m := range maskAtDef.FindAllStringSubmatch(text, -1) {
+		exempt[m[1]] = true
+	}
+	for _, name := range searchCallers(fileOf(t, files, ".gen.h"), text) {
+		exempt[name] = true
+	}
+	obj := cc.Object(t, dir, row, src, "-O2")
+	out, err := exec.Command(objdump, "-dr", "--no-show-raw-insn", obj).Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	syms, err := exec.Command(objdump, "-t", obj).Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	static := map[string]bool{}
+	for _, m := range localFn.FindAllStringSubmatch(string(syms), -1) {
+		static[m[1]] = true
+	}
+	checked := checkGetters(t, string(out), static, exempt)
+	if checked == 0 {
+		t.Fatal("no getter checked")
 	}
 }
 

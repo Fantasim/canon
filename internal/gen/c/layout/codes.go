@@ -74,13 +74,33 @@ func durCell(_ *walker, t *ir.TypeRef, v value.Value) (cell, error) {
 	return codeCell(twos(x.Ms)), nil
 }
 
-// enumCell is an enum by its declaration position, never its code.
-func enumCell(_ *walker, t *ir.TypeRef, v value.Value) (cell, error) {
+// enumCell is an enum by its declaration position, never its code; another package's @codes enum by its code
+// (DECISIONS 754 (3)).
+func enumCell(w *walker, t *ir.TypeRef, v value.Value) (cell, error) {
 	x, ok := v.(*value.Member)
 	if !ok {
 		return cell{}, mismatch(t)
 	}
-	return codeCell(count(x.Index)), nil
+	return codeCell(enumCode(w.p, t, x.Index)), nil
+}
+
+// foreignCodes is the @codes enum of another package than p that t is, held by its code (DECISIONS 754 (3)); nil
+// otherwise.
+func foreignCodes(p *ir.Package, t *ir.TypeRef) *ir.Enum {
+	en, ok := t.Named.(*ir.Enum)
+	if !ok || t.Kind != types.Enum || en.Codes == nil || en.Pkg == p.Name {
+		return nil
+	}
+	return en
+}
+
+// enumCode is member i of enum type t as a column holds it: its declaration position, or another package's @codes
+// enum's code (CL-04; DECISIONS 754 (3)).
+func enumCode(p *ir.Package, t *ir.TypeRef, i int) uint64 {
+	if en := foreignCodes(p, t); en != nil && i >= 0 && i < len(en.Members) {
+		return twos(en.Members[i].Code)
+	}
+	return count(i)
 }
 
 func kindCell(_ *walker, t *ir.TypeRef, v value.Value) (cell, error) {
@@ -123,7 +143,7 @@ func (w *walker) ref(t *ir.TypeRef, v value.Value) (cell, error) {
 		return codeCell(twos(r.Key.I)), nil
 	case kt.Kind == types.Enum && !r.Key.IsInt:
 		if en, isEnum := kt.Named.(*ir.Enum); isEnum && ir.MemberIndex(en, r.Key.S) >= 0 {
-			return codeCell(count(ir.MemberIndex(en, r.Key.S))), nil
+			return codeCell(enumCode(w.p, kt, ir.MemberIndex(en, r.Key.S))), nil
 		}
 	default:
 	}

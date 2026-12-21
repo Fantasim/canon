@@ -1,0 +1,7 @@
+/// A chain r <- p <- q (CODEGEN.md §2.8; DECISIONS 754 (1), (2)): q names p's record, which names r's enums.
+project cchain {
+  canon: "0.2"
+  roots {
+    out: "out"
+  }
+}

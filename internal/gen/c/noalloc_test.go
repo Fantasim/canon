@@ -13,8 +13,6 @@ import (
 
 // CODEGEN.md §8a.11 CT-09, §8a.2 CL-13: no .data, .bss, data relocation or allocation, each array its own section; CS-34's undefined symbols on every row.
 func TestBakedNoAlloc(t *testing.T) {
-	rows := cc.Rows(t)
-	hosted := hostedC99(t)[0]
 	for _, p := range bakedPackages(t) {
 		for _, header := range []ir.CHeader{ir.CHeaderInline, ir.CHeaderStable} {
 			t.Run(p.Name+headerNames[header], func(t *testing.T) {
@@ -26,37 +24,60 @@ func TestBakedNoAlloc(t *testing.T) {
 				values, want := dumped(t, p, &e)
 				lay := layoutOf(t, p)
 				dir := writeFiles(t, files, map[string]string{"dump.c": newDumper(p, &e, lay).source(last+".gen.h", values)})
-				for _, row := range rows {
-					if row.Optional && slices.Contains(row.Flags, generalRegsOnly) && holdsFloat(p) {
-						t.Logf("%s: no double exists under %s, so a Float getter cannot compile there (reported gap)", row.Name, generalRegsOnly)
-						continue
-					}
-					for _, opt := range []string{"-O2", "-Os"} {
-						syms := cc.UndefinedSymbols(t, cc.Object(t, dir, row, last+".gen.c", opt))
-						if bad := row.Unexpected(syms); len(bad) > 0 {
-							t.Errorf("%s %s: undefined %v", row.Name, opt, bad)
-						}
-					}
-				}
-				obj := cc.Object(t, dir, hosted, last+".gen.c", "-O2", "-fPIC", "-fdata-sections")
-				sizes := cc.Size(t, obj)
-				if data := cc.DataSections(sizes); len(data) > 0 {
-					t.Errorf("data sections %v", data)
-				}
-				for _, name := range arrayNames(fileOf(t, files, ".gen.c")) {
-					if _, ok := sizes[rodataPrefix+name]; !ok {
-						t.Errorf("array %s shares a section (CL-13)", name)
-					}
-				}
-				if relocs := cc.Relocs(t, obj); len(relocs) > 0 {
-					t.Errorf("relocations into data %v", relocs)
-				}
-				got, err := cc.NoAlloc(t, dir, hosted, "dump.c", last+".gen.c")
-				if err != nil || got != want {
-					t.Errorf("the driver with aborting allocators: %v\n%s\nwant:\n%s", err, got, want)
-				}
+				noAllocChecks(t, noAllocCase{p, files, dir, last + ".gen.c", nil, want})
 			})
 		}
+	}
+}
+
+// noAllocCase is a package p, its output files written in dir, its .gen.c src there, the other objects its driver dump.c
+// links (the packages it imports), and the dump the driver must print.
+type noAllocCase struct {
+	p        *ir.Package
+	files    []ir.File
+	dir, src string
+	others   []string
+	want     string
+}
+
+// noAllocChecks are CT-09's checks of c's object: CS-34's undefined symbols, the stamp objects of other packages its
+// header redeclares aside; no data section; one section per array; no data relocation; no allocation.
+func noAllocChecks(t *testing.T, c noAllocCase) {
+	t.Helper()
+	p, files, dir, src, others, want := c.p, c.files, c.dir, c.src, c.others, c.want
+	rows, hosted := cc.Rows(t), hostedC99(t)[0]
+	stamps := map[string]bool{}
+	for _, m := range redeclared.FindAllStringSubmatch(fileOf(t, files, ".gen.h"), -1) {
+		stamps[m[1]] = true // another package's stamp object, which the object reads (CS-04 rule 4; DECISIONS 754 (3))
+	}
+	for _, row := range rows {
+		if row.Optional && slices.Contains(row.Flags, generalRegsOnly) && holdsFloat(p) {
+			t.Logf("%s: no double exists under %s, so a Float getter cannot compile there (reported gap)", row.Name, generalRegsOnly)
+			continue
+		}
+		for _, opt := range []string{"-O2", "-Os"} {
+			syms := cc.UndefinedSymbols(t, cc.Object(t, dir, row, src, opt))
+			if bad := slices.DeleteFunc(row.Unexpected(syms), func(s string) bool { return stamps[s] }); len(bad) > 0 {
+				t.Errorf("%s %s: undefined %v", row.Name, opt, bad)
+			}
+		}
+	}
+	obj := cc.Object(t, dir, hosted, src, "-O2", "-fPIC", "-fdata-sections")
+	sizes := cc.Size(t, obj)
+	if data := cc.DataSections(sizes); len(data) > 0 {
+		t.Errorf("data sections %v", data)
+	}
+	for _, name := range arrayNames(fileOf(t, files, ".gen.c")) {
+		if _, ok := sizes[rodataPrefix+name]; !ok {
+			t.Errorf("array %s shares a section (CL-13)", name)
+		}
+	}
+	if relocs := cc.Relocs(t, obj); len(relocs) > 0 {
+		t.Errorf("relocations into data %v", relocs)
+	}
+	got, err := cc.NoAlloc(t, dir, hosted, append([]string{"dump.c", src}, others...)...)
+	if err != nil || got != want {
+		t.Errorf("the driver with aborting allocators: %v\n%s\nwant:\n%s", err, got, want)
 	}
 }
 

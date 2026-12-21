@@ -75,12 +75,7 @@ func (w *walker) readRec(pl place, c ir.Type) error {
 }
 
 // recGuard is ReadRec's trap of a handle past its segment, the trap alone when the segment holds no row (CS-17, §8a.9).
-func recGuard(at string, rows int) string {
-	if rows == 0 {
-		return indent + fmt.Sprintf(trapAlwaysFormat, at) + newline
-	}
-	return fmt.Sprintf(recGuardFormat, at, rows)
-}
+func recGuard(at string, rows int) string { return indent + check(at, rows) + newline }
 
 // fillVariant fills a variant's view: its kind, then the case that holds, from the case's cells in the same row (CS-13, CS-20).
 func (w *walker) fillVariant(a *accessor, f *filling, x *ir.Variant) error {

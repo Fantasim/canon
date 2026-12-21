@@ -50,7 +50,7 @@ func (d *dumper) refID(t *ir.TypeRef) string {
 	if v == nil {
 		return ""
 	}
-	return d.IDName(v.Type.Elem.Named.(*ir.Record))
+	return d.planOf(r.Pkg).IDName(v.Type.Elem.Named.(*ir.Record)) // the table's package keys it (CS-16)
 }
 
 // refKey is a keyed list's key field type, nil for a string key.

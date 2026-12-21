@@ -79,7 +79,7 @@ func TestForeignTypes(t *testing.T) {
 func TestForeignCompiles(t *testing.T) {
 	outputs := foreignOutputs(t)
 	uses := map[string]string{}
-	for _, name := range []string{foreignTypes, foreignBaked} {
+	for _, name := range []string{foreignTypes, foreignBaked, foreignCoded, "fref"} {
 		uses[name+"_use.cpp"] = driver(t, "header_use.cpp", name+"/"+name+".gen.h")
 	}
 	dir := writeTree(t, outputs, uses)

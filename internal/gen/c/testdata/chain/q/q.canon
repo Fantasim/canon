@@ -1,0 +1,16 @@
+/// The importer: p's value copied, and a table of p's record keyed by q's own id (CS-16).
+package q
+
+import p { Tint, base }
+import r { Hue, Level }
+
+/// One tint.
+let tint: Tint = base
+
+/// Tints by name.
+let tints: table Tint = {
+  first { hue: Hue.warm, level: Level.LOW, n: 1 }
+  second { hue: Hue.cool, level: Level.HIGH, n: 2 }
+}
+
+emit c { out: "@out/q" }

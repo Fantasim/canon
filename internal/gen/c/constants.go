@@ -238,7 +238,6 @@ const (
 	zeroCountFormat   = "%s.n_ = 0u;"
 	blockClose        = "}"
 	trapText          = "CANON_C_TRAP();"
-	recGuardFormat    = "    if (%s >= %du) {\n        CANON_C_TRAP();\n    }\n"
 	presentIfFormat   = "if ((%s) != 0) {"
 	recZeroFormat     = "%[1]s->p_ = NULL; %[1]s->at_ = 0u;"
 	idCheckFormat     = "if (at >= UINT64_C(%d)) CANON_C_TRAP();"

@@ -148,10 +148,10 @@ func (b *builder) leafSlot(sp *segPlan, path string, t *ir.TypeRef, _ *recordCtx
 	// A @codes enum is stored by its position, never dictionary-coded, and read as the composed step of a coded ref: its
 	// position, then its code table (DECISIONS 751 (4), 737).
 	if en, ok := t.Named.(*ir.Enum); ok && t.Kind == types.Enum && en.Codes != nil {
-		c.noDict = true
-		if en.Pkg == b.held.p.Name { // another package's code table is its own; its Member reads it (CS-16)
-			c.Elem = ElemCodedRef
-		}
+		c.noDict, c.Elem = true, ElemCodedRef
+	}
+	if en := foreignCodes(b.held.p, keyOrSelf(t)); en != nil { // its code, not its position (DECISIONS 754 (3))
+		c.signed, c.Elem = en.Codes.Signed, ElemCode
 	}
 	s := &slot{kind: slotLeaf, t: t, col: c}
 	if b.defines[t] {
@@ -182,6 +182,14 @@ func (b *builder) heldRef(sp *segPlan, path string, t *ir.TypeRef) *slot {
 		return &slot{kind: slotLeaf, t: t, col: c}
 	}
 	return nil
+}
+
+// keyOrSelf is a ref's key type, else t.
+func keyOrSelf(t *ir.TypeRef) *ir.TypeRef {
+	if t.Kind == types.Ref {
+		return keyType(t)
+	}
+	return t
 }
 
 // carry marks the ref whose define value a field's getters and view read, a column beside its key (CS-15, CS-20;

@@ -34,6 +34,21 @@ func TestForeignValuesRead(t *testing.T) {
 	}
 }
 
+// CODEGEN.md §8a.2 CL-04, §8a.5 CS-16, §8a.8 CS-34, DECISIONS 754 (2), (3): fbaked holds fcore's @codes Element by its code, its getter casting the code with no read of fcore's arrays, and its table of fcore's Point is keyed by fbaked's own id.
+func TestForeignHeldCodes(t *testing.T) {
+	h := fileOf(t, foreignOutputs(t)[foreignBaked], ".gen.h")
+	for _, bad := range []string{"fcore_Element_Member(", "fcore_Element_ToPosition(", "fcore_PointId"} {
+		if strings.Contains(h, bad) {
+			t.Errorf("fbaked's header holds %q", bad)
+		}
+	}
+	for _, want := range []string{"typedef enum fbaked_PointId {", "fbaked_Spots_Get(const fbaked_Spots *v, fbaked_PointId id)", "*out = (fcore_Element)(uint8_t)("} {
+		if !strings.Contains(h, want) {
+			t.Errorf("fbaked's header lacks %q", want)
+		}
+	}
+}
+
 // foreignRead compiles a driver dumping p's values, generated under header, with p's and fcore's .gen.c, and compares its
 // output with DumpValue's.
 func foreignRead(t *testing.T, p *ir.Package, header ir.CHeader) {

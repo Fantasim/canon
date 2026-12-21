@@ -1,0 +1,11 @@
+/// The far owner: an enum and a @codes enum, a copy under each root with its own prefix.
+package r
+
+/// A hue.
+enum Hue { warm, cool }
+
+/// A level, stored as a byte.
+enum Level @codes(UInt8) { LOW = 3, HIGH = 9 }
+
+emit c { out: "@a/r", prefix: "ra" }
+emit c { out: "@b/r", prefix: "rb" }

@@ -1,0 +1,19 @@
+/// The near owner: a record naming r's enums, and a value of it.
+package p
+
+import r { Hue, Level }
+
+/// A tint.
+record Tint {
+  /// Its hue.
+  hue: Hue
+  /// Its level.
+  level: Level
+  /// A number.
+  n: Int
+}
+
+/// The base tint.
+let base: Tint = Tint { hue: Hue.cool, level: Level.HIGH, n: 1 }
+
+emit c { out: "@out/p" }

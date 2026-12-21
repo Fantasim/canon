@@ -1,0 +1,10 @@
+/// The far owner.
+package r
+
+/// A hue.
+enum Hue { warm, cool }
+
+/// A level, stored as a byte.
+enum Level @codes(UInt8) { LOW = 3, HIGH = 9 }
+
+emit c { out: "@out/r" }

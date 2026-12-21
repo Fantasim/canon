@@ -49,8 +49,8 @@ func (g *gen) planOf(pkg string) *ir.CNamePlan {
 	return f.pl
 }
 
-// importOf is import pkg's ref and its emit c as this package's view leaves it (CopyOf narrows a copy's to one; an
-// import's own imports keep every copy, which E8004 copyOptions gives one set of options, so the first serves).
+// importOf is import pkg's ref and its emit c as this generation's view leaves it: the importer's CopyOf view first, so
+// every package another package's blocks name is the copy the importer's output includes (DECISIONS 754 (1)).
 func (g *gen) importOf(pkg string) (*ir.PackageRef, *ir.Emit) {
 	i := slices.IndexFunc(g.p.Imports, func(r *ir.PackageRef) bool { return r.Name == pkg })
 	if i < 0 {
@@ -90,10 +90,19 @@ func (g *gen) foreignOf(pkg string) *foreignPkg {
 	return f
 }
 
-// typeBlocksOf writes package p's type blocks as its emit e writes them, to read their names, texts and stamps.
+// typeBlocksOf writes package p's type blocks as its emit e writes them, to read their names, texts and stamps, through a
+// view of p whose imports are this generation's: the importer's copies, transitively (DECISIONS 754 (1)). The cache it
+// fills, g.foreign, lives for one Generate, that is one copy.
 func (g *gen) typeBlocksOf(p *ir.Package, e *ir.Emit) (*foreignPkg, error) {
-	sub := &gen{p: p, e: e, pl: ir.PlanCNames(p, e), arrays: map[string]*cArray{}, foreign: g.foreign, includes: map[string]bool{}}
-	lay, err := layoutOf(p, e)
+	view := *p
+	view.Imports = slices.Clone(g.p.Imports)
+	for _, ref := range p.Imports {
+		if !slices.ContainsFunc(view.Imports, func(r *ir.PackageRef) bool { return r.Name == ref.Name }) {
+			view.Imports = append(view.Imports, ref) // one the importer's view lacks names no block the importer names
+		}
+	}
+	sub := &gen{p: &view, e: e, pl: ir.PlanCNames(&view, e), arrays: map[string]*cArray{}, foreign: g.foreign, includes: map[string]bool{}}
+	lay, err := layoutOf(&view, e)
 	if err != nil {
 		return nil, err
 	}

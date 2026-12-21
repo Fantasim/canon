@@ -1,0 +1,11 @@
+/// The importer: a copy under each root, each naming p's and r's copies under its own.
+package q
+
+import p { Tint }
+import r { Hue, Level }
+
+/// One tint.
+let tint: Tint = Tint { hue: Hue.cool, level: Level.LOW, n: 2 }
+
+emit c { out: "@a/q", prefix: "qa" }
+emit c { out: "@b/q", prefix: "qb" }

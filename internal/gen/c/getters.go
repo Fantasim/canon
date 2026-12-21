@@ -300,8 +300,8 @@ func (w *walker) enumValue(t *ir.TypeRef, ret string, col *clayout.Column, x str
 	if !ok || e.Codes == nil {
 		return fmt.Sprintf(castFormat, ret, paren(x)), nil
 	}
-	if e.Pkg != w.g.p.Name { // its owner's Member reads its code table (CS-08, CS-16)
-		return fmt.Sprintf(callFormat, w.g.plan(e).Helper(ret, cruntime.CMember), fmt.Sprintf(castFormat, sizeType, paren(x))), nil
+	if e.Pkg != w.g.p.Name { // another package's: the column holds its code (DECISIONS 754 (3))
+		return fmt.Sprintf(doubleCastFormat, ret, intType(width(*e.Codes), e.Codes.Signed), paren(x)), nil
 	}
 	if col.Elem != clayout.ElemCodedRef {
 		return "", fmt.Errorf(fmtColumn, errMalformed, col.Path, col.Role)

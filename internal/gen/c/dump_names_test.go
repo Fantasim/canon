@@ -61,7 +61,6 @@ func (d *dumper) values(pkg string) []*ir.Value {
 func (d *dumper) EnumName(e *ir.Enum) string        { return d.planOf(e.Pkg).EnumName(e) }
 func (d *dumper) KindName(v *ir.Variant) string     { return d.planOf(v.Pkg).KindName(v) }
 func (d *dumper) BranchName(x *ir.Dependent) string { return d.planOf(x.Pkg).BranchName(x) }
-func (d *dumper) IDName(r *ir.Record) string        { return d.planOf(r.Pkg).IDName(r) }
 func (d *dumper) ViewName(class any) string         { return d.planOf(d.classPkg(class)).ViewName(class) }
 func (d *dumper) Enumerator(e *ir.Enum, m *ir.EnumMember) string {
 	return d.planOf(e.Pkg).Enumerator(e, m)

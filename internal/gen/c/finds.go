@@ -107,14 +107,14 @@ func (w *walker) columnAt(col *clayout.Column, typ string) func(string) (string,
 
 // ids writes a table's Get and GetId (CS-10): an entry position's id, or a coded table's code from its code table (CL-18).
 func (w *walker) ids(c *coll, pl place, rec *ir.Record) error {
-	id := w.g.plan(rec).IDName(rec)
+	id := w.g.pl.IDName(rec)
 	set := w.vb.iv.Type.Coded
 	get := &accessor{ret: pl.row, name: w.g.pl.Accessor(c.q, cruntime.CGet), params: fmt.Sprintf(idParams, w.vb.container, id)}
 	getID := &accessor{ret: id, name: w.g.pl.Accessor(c.q, cruntime.CGetID), params: pl.params(w.vb.container)}
 	at, idOf := fmt.Sprintf(castFormat, uint64Type, cruntime.CParamID), fmt.Sprintf(castFormat, id, paren(rowIndexText))
 	if set != nil {
 		ct := intType(width(ir.TypeRef{Bits: set.Bits}), set.Signed)
-		at = fmt.Sprintf(callCastFormat, w.g.plan(rec).IDOrdinalOfCode(rec), ct, cruntime.CParamID)
+		at = fmt.Sprintf(callCastFormat, w.g.pl.IDOrdinalOfCode(rec), ct, cruntime.CParamID)
 		cr, err := w.cell(getID, w.vb.lv.IDs.Codes, rowIndexText)
 		if err != nil {
 			return err
@@ -204,10 +204,11 @@ func (w *walker) lookupAt(a *accessor, l *clayout.Lookup, i string) (string, err
 	return fmt.Sprintf(castFormat, sizeType, paren(addBase(text, l.Index.Base))), err
 }
 
-// order is a key as the lookups order it (CL-21): a @codes enum by its declaration position, any other key as it is.
+// order is a key as the lookups order it (CL-21): this package's @codes enum by its declaration position, any other key
+// as it is (another package's @codes enum is held, and ordered, by its code; DECISIONS 754 (3)).
 func (w *walker) order(k keyRead, x string) string {
-	if e, ok := bare(k.t).Named.(*ir.Enum); ok && e.Codes != nil && bare(k.t).Kind == types.Enum {
-		return fmt.Sprintf(callFormat, w.g.pl.Helper(w.g.plan(e).EnumName(e), cruntime.CToPosition), x)
+	if e, ok := bare(k.t).Named.(*ir.Enum); ok && e.Codes != nil && bare(k.t).Kind == types.Enum && e.Pkg == w.g.p.Name {
+		return fmt.Sprintf(callFormat, w.g.pl.Helper(w.g.pl.EnumName(e), cruntime.CToPosition), x)
 	}
 	return x
 }
