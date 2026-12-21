@@ -40,6 +40,21 @@ var (
 	cConstHelpers = map[types.Kind][]string{types.List: {cruntime.CLen, cruntime.CAt}, types.Map: {cruntime.CLen, cruntime.CKeyAt, cruntime.CValueAt, cruntime.CFind}}
 )
 
+// The own words of a collection position below a value's root and at it, by kind, a keyed list's apart (CODEGEN.md §8a.5 CS-10, CS-14); the kinds of a structured fn result, stored as a value (§8a.2 CL-19), and of a value with a container (CS-10); CN-06's shapes an appended _ cannot clear (§3.4).
+var (
+	cCollWords = map[types.Kind]cWordSet{
+		types.List:   {[]string{cruntime.CLen, cruntime.CBegin, cruntime.CNext}, []string{cruntime.CLen, cruntime.CAt}},
+		types.Table:  {[]string{cruntime.CLen, cruntime.CFind, cruntime.CKey, cruntime.CRetired, cruntime.CBegin, cruntime.CNext}, []string{cruntime.CLen, cruntime.CAt, cruntime.CFind, cruntime.CKey, cruntime.CRetired}},
+		types.Map:    {[]string{cruntime.CLen, cruntime.CKeyAt, cruntime.CFind, cruntime.CBegin, cruntime.CNext}, []string{cruntime.CLen, cruntime.CKeyAt, cruntime.CFind}},
+		types.DepMap: {[]string{cruntime.CLen, cruntime.CKeyAt, cruntime.CFind, cruntime.CBegin, cruntime.CNext}, []string{cruntime.CLen, cruntime.CKeyAt, cruntime.CFind}},
+	}
+	cKeyedWords      = cWordSet{[]string{cruntime.CLen, cruntime.CFind, cruntime.CBegin, cruntime.CNext}, []string{cruntime.CLen, cruntime.CAt, cruntime.CFind}}
+	cStructuredKinds = map[types.Kind]bool{types.Record: true, types.Variant: true, types.List: true, types.Map: true, types.DepMap: true, types.Table: true, types.TypeApp: true}
+	cContainedKinds  = map[types.Kind]bool{types.Record: true, types.Variant: true, types.List: true, types.Map: true, types.DepMap: true, types.Table: true}
+	cMemberShape     = regexp.MustCompile(cMemberShapePattern)
+	cMethodWrites    = []string{cParamView, cParamRow, cParamCells} // a finite method's prototypes, its cell reader's included (CS-11, CS-20)
+)
+
 //go:embed text/cpp_std_names.txt
 var cppStdNameText string
 

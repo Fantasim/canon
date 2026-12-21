@@ -1,0 +1,33 @@
+DECISIONS 722, CODEGEN.md §3.3 CN-04, §8a.2 CL-02: a recursive class Node met below a value's root has its segment at <V>_Node, which a field node at the root also takes: E8005 both, renamed by @c(name:).
+-- a/a.canon --
+package a
+
+/// A node.
+record Node {
+  /// Its children.
+  kids: [Node] = []
+}
+
+/// A point.
+record Point {
+  /// Its x.
+  x: Int
+}
+
+/// A shelf.
+record Shelf {
+  /// A point named node.
+  node: Point
+  /// A tree.
+  top: Node?
+}
+
+/// The shelf.
+let shelf: Shelf = { node: { x: 1 } }
+
+emit c { out: "@features/a/c" }
+-- findings.txt --
+error[E8005]  a/a.canon:4:8
+  c: a_Shelf_NodeRow is generated for both a.Shelf.node and a.Node; rename one of them with @c(name:)
+
+1 error, 0 warnings in 1 package (…)

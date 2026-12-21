@@ -56,7 +56,7 @@ func cEmitNames(p *Package, e *Emit) cJudged {
 func commonInvalid(plans []*CNamePlan) []GoNameProblem {
 	var out []GoNameProblem
 	for _, pr := range plans[0].Problems() {
-		if pr.Kind == GoNotIdentifier && !slices.ContainsFunc(plans[1:], func(pl *CNamePlan) bool { return !hasProblem(pl, pr) }) {
+		if (pr.Kind == GoNotIdentifier || pr.Kind == cWrittenName) && !slices.ContainsFunc(plans[1:], func(pl *CNamePlan) bool { return !hasProblem(pl, pr) }) {
 			out = append(out, pr)
 		}
 	}
@@ -81,10 +81,12 @@ func commonCShared(plans []*CNamePlan) []cShared {
 
 // reportCNames reports a c emit's problems: E8005 for a collision (finder for two @stable fields' FindBy<F>, else as every target's, DECISIONS 369, 458), E8011 once per declaration (decisions 202, 218).
 func reportCNames(u *unit, r nameReport, j cJudged, refused map[any]bool) {
+	found := finderPairs(j)
 	for _, pr := range j.problems {
 		switch {
 		case pr.Kind == GoCollision && j.finders[pr.Name]:
 			u.report(diag.E8005.AtFinder(r.span(pr.Item), r.target, pr.Name, pr.First, pr.Origin))
+		case pr.Kind == GoCollision && found[itemPair{pr.FirstItem, pr.Item}]: // the finder pair's getters: reported at finder
 		case pr.Kind == GoCollision:
 			u.report(r.collisionFinding(pr))
 		case pr.Item == nil || !refused[pr.Item]:
@@ -94,12 +96,28 @@ func reportCNames(u *unit, r nameReport, j cJudged, refused map[any]bool) {
 	}
 }
 
+// itemPair is the two items a collision meets.
+type itemPair struct{ first, later any }
+
+// finderPairs are the pairs of @stable fields whose FindBy<F> meet (E8005 finder): their getters meet too at the container's position, one cause reported once, at finder (DECISIONS 458).
+func finderPairs(j cJudged) map[itemPair]bool {
+	out := map[itemPair]bool{}
+	for _, pr := range j.problems {
+		if pr.Kind == GoCollision && j.finders[pr.Name] {
+			out[itemPair{pr.FirstItem, pr.Item}] = true
+		}
+	}
+	return out
+}
+
 // cNameFinding is the E8011 variant of a C name problem: override (target c) for an @c(name:) that is no C identifier; cReserved for a derived name that is a keyword or a reserved shape; cLibrary for a name of the C library list; derived for one that is no identifier (CN-08, CN-10).
 func cNameFinding(span source.Span, pr GoNameProblem) *diag.Builder {
 	name := shownName(pr)
 	switch {
 	case pr.Kind == GoOverrideInvalid:
 		return diag.E8011.AtOverride(span, name, check.TargetC)
+	case pr.Kind == cWrittenName:
+		return diag.E8011.AtWritten(span, name, check.TargetC)
 	case pr.Reserved && cReserved(name):
 		return diag.E8011.AtCReserved(span, name, pr.Origin)
 	case pr.Reserved:

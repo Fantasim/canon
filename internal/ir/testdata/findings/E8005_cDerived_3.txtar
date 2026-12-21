@@ -1,0 +1,22 @@
+DECISIONS 722, 737 (5), 744 (3), CODEGEN.md §3.3 CN-03, §8a.2 CL-19: a precomputed fn cost's record result is the value costResult, whose container a_CostResult a let costResult also takes; containers follow Canon names alone: E8005 derived at the fn.
+-- a/a.canon --
+package a
+
+/// A cost.
+record Cost {
+  /// Its gold.
+  gold: Int
+}
+
+/// A cost value.
+let costResult: Cost = { gold: 1 }
+
+/// A cost fn.
+export fn cost() -> Cost { return { gold: 2 } }
+
+emit c { out: "@features/a/c" }
+-- findings.txt --
+error[E8005]  a/a.canon:13:11
+  c: a_CostResult is generated for both a.costResult and a.cost, and @c(name:) renames neither; rename one of them in Canon
+
+1 error, 0 warnings in 1 package (…)

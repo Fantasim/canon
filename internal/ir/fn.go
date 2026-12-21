@@ -30,6 +30,7 @@ type ExportFn struct {
 	Err         error // ErrInternal: a translated fn stage E could not translate, or a stored fn whose results met their receiver past DECISIONS 284, with no error reported
 	BigInt      bool  // @ts(bigint) on the fn: TypeScript holds its own integer and Duration positions as bigints, whatever its kind (CODEGEN.md §4.1; DECISIONS 540 (D-TSBIGFN), 581)
 	Go, Cpp, TS NameOptions
+	C           NameOptions // @c(name:) on the fn: its C word (CODEGEN.md §3.5 CN-10)
 }
 
 // Param is a parameter; Range is its range refinement, checked on entry of a translation.

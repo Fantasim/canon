@@ -12,6 +12,7 @@ func (pl *CNamePlan) declareAll() {
 	for _, name := range cruntime.Identifiers() {
 		pl.fixed(name, false)
 	}
+	pl.put(pl.p.Name, nil, nil, foreignNote{}, pl.Pool)
 	for _, t := range pl.p.Types {
 		pl.declareType(t)
 	}
@@ -20,7 +21,33 @@ func (pl *CNamePlan) declareAll() {
 	}
 	pl.declareIDs()
 	pl.declareFinders()
+	for _, v := range pl.values {
+		pl.declareValue(v, pl.p.Name+qnameSep+v.Name, v)
+	}
+	pl.declareFns()
+	if pl.e.Mode == ModeBaked {
+		pl.declareLookupParams()
+	}
 	pl.declareDefines()
+}
+
+// declareFns declares each package fn's names in a baked emit (CODEGEN.md §8a.7 CS-24, CS-25): the function pfx_<Fn> of a precomputed scalar result or of a lookup, and the value <Fn>Result a structured result is stored as (CL-19), built on the fn's Canon name as a value's container is.
+func (pl *CNamePlan) declareFns() {
+	if pl.e.Mode != ModeBaked {
+		return
+	}
+	for _, fn := range pl.p.Fns {
+		if fn.Kind == FnTranslated {
+			continue
+		}
+		origin, r := pl.fnOrigin(fn), FnResult(fn)
+		if r == nil || fn.Kind == FnLookup {
+			pl.put(origin, fn, nil, foreignNote{}, func() string { return pl.FnName(fn) })
+		}
+		if r != nil {
+			pl.declareValue(r, origin, fn)
+		}
+	}
 }
 
 // fixed holds a name the plan's own text writes, against the package: the include guard, which another package's C emit can meet (shared), or one of canon_c.h's, which every C emit holds alike.
@@ -45,16 +72,23 @@ func (pl *CNamePlan) put(origin string, item, from any, note foreignNote, build 
 
 // putRaw declares a name the namer's identifier test does not judge, a #define of the defines header (CODEGEN.md §7.9), which meets the plan's names all the same.
 func (pl *CNamePlan) putRaw(name, origin string, item any) {
-	if first, held := pl.sc.names[name]; held {
-		pl.collide(pl.sc, name, first, origin, item)
-		return
+	if pl.hold(pl.sc, name, origin, item) {
+		pl.names = append(pl.names, cShared{name: name, origin: pl.qualified(origin), item: item, define: true})
 	}
-	pl.sc.names[name] = origin
-	if pl.sc.items == nil {
-		pl.sc.items = map[string]any{}
+}
+
+// hold declares in sc a name the plan judged already, a #define or a view member, reporting whether sc did not hold it: one it holds is E8005.
+func (pl *CNamePlan) hold(sc *nameScope, name, origin string, item any) bool {
+	if first, held := sc.names[name]; held {
+		pl.collide(sc, name, first, origin, item)
+		return false
 	}
-	pl.sc.items[name] = item
-	pl.names = append(pl.names, cShared{name: name, origin: pl.qualified(origin), item: item, define: true})
+	sc.names[name] = origin
+	if sc.items == nil {
+		sc.items = map[string]any{}
+	}
+	sc.items[name] = item
+	return true
 }
 
 // declareType declares a type's names: an enum's, a record's view, a variant's view, kind enum and case views, a dependent type's view and branch enum (CN-02).
@@ -64,6 +98,7 @@ func (pl *CNamePlan) declareType(t Type) {
 		pl.declareEnum(x)
 	case *Record:
 		pl.declareClass(x, x.QName(), nil, x.Fields)
+		pl.declareMembers(pl.ViewName(x), x.QName(), x.Fields, x.Methods)
 	case *Variant:
 		pl.declareVariant(x)
 	case *Dependent:
@@ -137,8 +172,10 @@ func (pl *CNamePlan) declareVariant(v *Variant) {
 	for _, c := range v.Cases {
 		if len(c.Fields) > 0 {
 			pl.declareClass(c, origin+qnameSep+c.Name, unlessOverridden(c.C, v), c.Fields)
+			pl.declareMembers(pl.ViewName(c), origin+qnameSep+c.Name, c.Fields, c.Methods)
 		}
 	}
+	pl.declareCaseMembers(v)
 }
 
 // declareDependent declares a dependent type's view and its branch enum with its members, which no @c(name:) renames (CN-02, CS-20).
@@ -149,6 +186,7 @@ func (pl *CNamePlan) declareDependent(d *Dependent) {
 	for _, b := range d.Branches {
 		pl.put(origin+qnameSep+b.Name, d, d, foreignNote{derived: true, owner: d}, func() string { return pl.BranchMember(d, b) })
 	}
+	pl.declareBranchMembers(d)
 }
 
 // declareConst declares a constant, a macro, and a list or map constant's accessors (CN-02, CS-08).
@@ -248,20 +286,26 @@ func cOverrideProblems(p *Package) []GoNameProblem {
 	for _, v := range p.Values {
 		add(v, p.Name+qnameSep+v.Name, v.C)
 	}
+	for _, fn := range p.Fns {
+		add(fn, p.Name+qnameSep+fn.Name, fn.C)
+	}
 	return out
 }
 
 // cTypeOverrides passes each @c(name:) of a type and of what it holds to add.
 func cTypeOverrides(t Type, add func(any, string, NameOptions)) {
-	fields := func(owner string, fs []*Field) {
+	fields := func(owner string, fs []*Field, fns []*ExportFn) {
 		for _, f := range fs {
 			add(f, owner+qnameSep+f.Name, f.C)
+		}
+		for _, fn := range fns {
+			add(fn, owner+qnameSep+fn.Name, fn.C)
 		}
 	}
 	switch x := t.(type) {
 	case *Record:
 		add(x, x.QName(), x.C)
-		fields(x.QName(), x.Fields)
+		fields(x.QName(), x.Fields, x.Methods)
 	case *Enum:
 		add(x, x.QName(), x.C)
 		for _, m := range x.Members {
@@ -271,7 +315,7 @@ func cTypeOverrides(t Type, add func(any, string, NameOptions)) {
 		add(x, x.QName(), x.C)
 		for _, c := range x.Cases {
 			add(c, x.QName()+qnameSep+c.Name, c.C)
-			fields(x.QName()+qnameSep+c.Name, c.Fields)
+			fields(x.QName()+qnameSep+c.Name, c.Fields, c.Methods)
 		}
 	case *Dependent:
 		add(x, x.QName(), x.C)

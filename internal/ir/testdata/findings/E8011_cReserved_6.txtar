@@ -1,0 +1,16 @@
+DECISIONS 746 (2), CODEGEN.md §3.4 CN-06, §8a.6 CS-21: an optional field's member is its escaped word then _; new escapes to new_, so its member new__ would hold __: E8011 cReserved, renamed by @c(name:).
+-- a/a.canon --
+package a
+
+/// A record.
+record Rec {
+  /// Maybe new.
+  new: Int?
+}
+
+emit c { out: "@features/a/c" }
+-- findings.txt --
+error[E8011]  a/a.canon:6:3
+  new__, the C name derived for a.Rec.new, is a C or C++ keyword or a reserved name
+
+1 error, 0 warnings in 1 package (…)

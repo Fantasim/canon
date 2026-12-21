@@ -9,12 +9,13 @@ import (
 	cruntime "github.com/fantasim/canonlang/internal/gen/c/runtime"
 )
 
-// CNamePlan is the C name plan of a package and its c emit for every type-level construct (CODEGEN.md §3.3 CN-01, CN-02, §3.5 CN-08, CN-10; §8a.4, §8a.6): each enum with its members, count and helpers, each kind and branch enum, each table id, each constant, each view with its optional readers, the bound constants, a baked container's FindBy<F>, the include guard and the defines, every one beginning with the emit's prefix, in the one scope of the C program, canon_c.h's identifiers included. Stage E reports E8005 and E8011 from its problems and across every package's C emits (CN-08); gen/c writes every name from its lookups and the C words (CN-11). It keeps the values a baked emit selects, each case's variant, the FindBy<F> names (whose meetings are E8005 finder) and every name but canon_c.h's that another package's C emit can meet.
+// CNamePlan is the C name plan of a package and its c emit for every type-level construct (CODEGEN.md §3.3 CN-01, CN-02, §3.5 CN-08, CN-10; §8a.4, §8a.6): each enum with its members, count and helpers, each kind and branch enum, each table id, each constant, each view with its optional readers and its members (CS-20, CS-21; DECISIONS 742), the bound constants, a baked container's FindBy<F>, the include guard and the defines; and for a baked emit each value's container, acquisition, positions with their row types and words, recursive segments, and each package fn's function and <Fn>Result (CN-03 to CN-05), every one beginning with the emit's prefix, in the one scope of the C program, canon_c.h's identifiers included. Stage E reports E8005 and E8011 from its problems and across every package's C emits (CN-08); gen/c writes every name from its lookups and the C words (CN-11). It keeps the values a baked emit selects, each case's variant, the FindBy<F> names (whose meetings are E8005 finder) and every name but canon_c.h's that another package's C emit can meet.
 type CNamePlan struct {
 	p *Package
 	e *Emit
 	namer
 	sc      *nameScope
+	cycles  *ClassCycles
 	values  []*Value
 	caseOf  map[*Case]*Variant
 	finders map[string]bool
@@ -30,7 +31,7 @@ type cShared struct {
 
 // PlanCNames is the type-level C name plan of p's c emit e, with every problem found (CODEGEN.md §3.3, §3.5); a types-mode emit selects no value, so its ids are the coded tables' alone (§8a.4 CS-09).
 func PlanCNames(p *Package, e *Emit) *CNamePlan {
-	pl := &CNamePlan{p: p, e: e, namer: newNamer(p.Name, cValidIdent), caseOf: map[*Case]*Variant{}, finders: map[string]bool{}}
+	pl := &CNamePlan{p: p, e: e, namer: newNamer(p.Name, cValidIdent), cycles: NewClassCycles(), caseOf: map[*Case]*Variant{}, finders: map[string]bool{}}
 	pl.sc = pl.scope(e.CPrefix)
 	for _, t := range p.Types {
 		if v, ok := t.(*Variant); ok {

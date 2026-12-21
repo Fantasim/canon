@@ -76,6 +76,7 @@ const (
 	ShellNameStart    // E8011 shellName: a name that starts with a digit or is empty (SH-15)
 	ShellNameChar     // E8011 derived: a wire name's character outside A-Za-z0-9_ (SH-15)
 	ShellReservedName // E8011 shellReserved, per target (SH-17)
+	cWrittenName
 )
 
 // Why stage E refuses a string of a bash or env file (SHELL.md SH-25), in SH-25's precedence; shellOK writes it.

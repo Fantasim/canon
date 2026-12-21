@@ -1,0 +1,21 @@
+DECISIONS 722, CODEGEN.md §3.3 CN-05, §8a.5 CS-10, CS-11: a stored result's word is UpperCamel of its fn, so a method len of a list value's records gives a_Items_Len, the container's Len: E8005 both at the method, renamed by @c(name:).
+-- a/a.canon --
+package a
+
+/// An item.
+record Item {
+  /// Its weight.
+  w: Int
+  /// Its length, stored.
+  export fn len(self) -> Int { return w }
+}
+
+/// The items.
+let items: [Item] = [{ w: 1 }]
+
+emit c { out: "@features/a/c" }
+-- findings.txt --
+error[E8005]  a/a.canon:8:13
+  c: a_Items_Len is generated for both a.items and a.Item.len; rename one of them with @c(name:)
+
+1 error, 0 warnings in 1 package (…)

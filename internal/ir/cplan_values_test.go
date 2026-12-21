@@ -1,0 +1,237 @@
+package ir_test
+
+import (
+	"slices"
+	"testing"
+
+	cruntime "github.com/fantasim/canonlang/internal/gen/c/runtime"
+	"github.com/fantasim/canonlang/internal/ir"
+)
+
+// cPlanDeck holds every value-level construct of the C plan: a table renamed in C whose record nests a record, a list, a list of lists, a variant, a dependent field, an optional field renamed in C, a recursive class met at an optional field, a keyword field, a stored result and a finite method; a list whose rows are a recursive class; a scalar value; a lookup with a structured result, a precomputed scalar renamed in C and a precomputed record.
+const cPlanDeck = `package game.deck
+
+/// A suit.
+enum Suit {
+  /// Hearts.
+  hearts
+  /// Spades.
+  spades
+}
+
+/// A size.
+enum Size {
+  /// Small.
+  small
+  /// Large.
+  large
+}
+
+/// A fit.
+type Fit(s: Size) = match s {
+  small => Int
+  large => String
+}
+
+/// A cost.
+record Cost {
+  /// Its gold.
+  gold: Int
+}
+
+/// An effect.
+variant Effect {
+  /// Heals.
+  heal {
+    /// Hit points.
+    hp: Int
+  }
+  /// Nothing.
+  nothing
+}
+
+/// A node, recursive through a list.
+record Node {
+  /// Its label.
+  label: String
+  /// Its children.
+  kids: [Node] = []
+}
+
+/// A card.
+record Card {
+  /// Its suit.
+  suit: Suit
+  /// Its cost, nested.
+  cost: Cost
+  /// Its tags.
+  tags: [String]
+  /// Its grid, a list of lists.
+  grid: [[Int]]
+  /// Its effect.
+  effect: Effect
+  /// Its size.
+  size: Size
+  /// Its fit.
+  fit: Fit(size)
+  /// Its bonus, renamed in C.
+  bonus: Int? @c(name: "Extra")
+  /// Its tree, a recursive class met at an optional field.
+  tree: Node?
+  /// A C keyword.
+  new: Int
+  /// Its worth, stored.
+  export fn worth(self) -> Int { return cost.gold * 2 }
+  /// Its price for a suit, a finite method.
+  export fn priceFor(self, s: Suit) -> Int {
+    return match s {
+      hearts => cost.gold
+      spades => cost.gold + 1
+    }
+  }
+}
+
+/// The cards, renamed in C.
+@c(name: "Deck")
+let cards: table Card = {
+  ace { suit: hearts, cost: { gold: 1 }, tags: ["a"], grid: [[1]], effect: heal { hp: 2 }, size: small, fit: 3, bonus: 4, tree: { label: "r", kids: [{ label: "k" }] }, new: 1 }
+}
+
+/// Roots, whose rows are a recursive class.
+let roots: [Node] = [{ label: "x" }]
+
+/// A limit.
+let limit: Int = 3
+
+/// A cost by suit: a lookup with a structured result.
+export fn costOf(s: Suit) -> Cost {
+  return match s {
+    hearts => { gold: 1 }
+    spades => { gold: 2 }
+  }
+}
+
+/// A precomputed scalar, renamed in C.
+@c(name: "Total")
+export fn total() -> Int { return 3 }
+
+/// A precomputed record.
+export fn origin() -> Cost { return { gold: 0 } }
+
+emit c { out: "@features/deck/c", prefix: "gd" }
+`
+
+// cDeck is cPlanDeck's IR and its C plan.
+type cDeck struct {
+	p  *ir.Package
+	pl *ir.CNamePlan
+}
+
+func (d cDeck) value(name string) *ir.Value {
+	return d.p.Values[slices.IndexFunc(d.p.Values, func(v *ir.Value) bool { return v.Name == name })]
+}
+
+func (d cDeck) fn(name string) *ir.ExportFn {
+	return d.p.Fns[slices.IndexFunc(d.p.Fns, func(f *ir.ExportFn) bool { return f.Name == name })]
+}
+
+// cValueRows are the value-level names PlanCNames gives cPlanDeck, each against the CODEGEN.md rule that spells it.
+func cValueRows(d cDeck) []cPlanRow {
+	pl, cards := d.pl, d.value("cards")
+	card, node := cType[*ir.Record](d.p, "Card"), cType[*ir.Record](d.p, "Node")
+	f := func(name string) *ir.Field {
+		return card.Fields[slices.IndexFunc(card.Fields, func(f *ir.Field) bool { return f.Name == name })]
+	}
+	effect, fit := cType[*ir.Variant](d.p, "Effect"), cType[*ir.Dependent](d.p, "Fit")
+	cost := cType[*ir.Record](d.p, "Cost")
+	nodeSeg := pl.SegmentPosition(cards, node)
+	return []cPlanRow{
+		{"CN-03, DECISIONS 744 (3): container from the Canon name", pl.Container(cards), "gd_Cards"},
+		{"CN-03, CN-10: acquisition renamed by @c(name:)", pl.Acquire(cards), "gd_GetDeck"},
+		{"CN-03: stamp object", pl.Stamped(pl.Container(cards), "0123456789abcdef"), "gd_d_Cards_L0123456789abcdef"},
+		{"CN-03: array", pl.Stamped(pl.ArrayStem(pl.Container(cards), 3), "0123456789abcdef"), "gd_d_Cards_3_L0123456789abcdef"},
+		{"CN-03, CL-15: the pool", pl.Pool(), "gd_d_pool"},
+		{"CN-03, CS-10: a scalar value's accessor", pl.Acquire(d.value("limit")), "gd_GetLimit"},
+		{"CN-04, CS-06: root row type", pl.Row(pl.RootPosition(cards)), "gd_CardsRow"},
+		{"CN-05, CS-10: Len", pl.Accessor(pl.RootPosition(cards), cruntime.CLen), "gd_Cards_Len"},
+		{"CN-05, CS-10: Get by id", pl.Accessor(pl.RootPosition(cards), cruntime.CGet), "gd_Cards_Get"},
+		{"CN-05, CS-10: GetId", pl.Accessor(pl.RootPosition(cards), cruntime.CGetID), "gd_Cards_GetId"},
+		{"CN-05, CS-10: Read", pl.Accessor(pl.RootPosition(cards), cruntime.CRead), "gd_Cards_Read"},
+		{"CN-05, CS-11: field getter", pl.Getter("Cards", f("suit"), ""), "gd_Cards_GetSuit"},
+		{"CN-05, CN-10: getter of a field renamed by @c(name:)", pl.Getter("Cards", f("bonus"), ""), "gd_Cards_GetExtra"},
+		{"CN-04, CS-12: nested record position's row type", pl.Row(pl.FieldPosition("Cards", f("cost"))), "gd_Cards_CostRow"},
+		{"CN-04, CS-12: nested record's field getter", pl.Getter(pl.FieldPosition("Cards", f("cost")), cost.Fields[0], ""), "gd_Cards_Cost_GetGold"},
+		{"CN-04, CS-14: a list field's Len", pl.Accessor(pl.FieldPosition("Cards", f("tags")), cruntime.CLen), "gd_Cards_Tags_Len"},
+		{"CN-04, CS-14: a list of lists' elements", pl.Accessor(pl.ElemPosition(pl.FieldPosition("Cards", f("grid"))), cruntime.CLen), "gd_Cards_Grid_Elem_Len"},
+		{"CN-05, CS-13: GetKind", pl.Accessor(pl.FieldPosition("Cards", f("effect")), cruntime.CGetKind), "gd_Cards_Effect_GetKind"},
+		{"CN-05, CS-13: As<Case>", pl.CaseAs(pl.FieldPosition("Cards", f("effect")), effect.Cases[0]), "gd_Cards_Effect_AsHeal"},
+		{"CN-04, CS-06: a case's row type", pl.Row(pl.CasePosition(pl.FieldPosition("Cards", f("effect")), effect.Cases[0])), "gd_Cards_Effect_HealRow"},
+		{"CN-05, CS-13: Get<F>Branch", pl.Getter("Cards", f("fit"), cruntime.CBranch), "gd_Cards_GetFitBranch"},
+		{"CN-05, CS-13: Get<F>As<Branch>", pl.Getter("Cards", f("fit"), ir.BranchAs(fit.Branches[0])), "gd_Cards_GetFitAsSmall"},
+		{"CN-04, CL-02: a recursive class's segment below the root", nodeSeg, "Cards_Node"},
+		{"CN-04, CS-17: its row type", pl.Row(nodeSeg), "gd_Cards_NodeRow"},
+		{"CN-05, CS-17: ReadRec", pl.Accessor(nodeSeg, cruntime.CReadRec), "gd_Cards_Node_ReadRec"},
+		{"CN-04, CS-14: a recursive collection's ReadAt", pl.Accessor(pl.FieldPosition(nodeSeg, node.Fields[1]), cruntime.CReadAt), "gd_Cards_Node_Kids_ReadAt"},
+		{"CN-04, CL-02: the segment of a value whose rows are the class's", pl.SegmentPosition(d.value("roots"), node), "Roots"},
+		{"CN-05, CS-11: stored result", pl.Stored("Cards", card.Methods[0]), "gd_Cards_Worth"},
+		{"CN-04, CS-20: a finite method's cells", pl.CellPosition("Cards", card.Methods[1]), "Cards_PriceForCell"},
+		{"CN-03, CS-25: a lookup", pl.FnName(d.fn("costOf")), "gd_CostOf"},
+		{"CN-03, CL-19: a structured result's value", pl.Container(ir.FnResult(d.fn("costOf"))), "gd_CostOfResult"},
+		{"CN-04, CS-25: a lookup's result row", pl.Row(pl.RootPosition(ir.FnResult(d.fn("costOf")))), "gd_CostOfResultRow"},
+		{"CN-03, CN-10, CS-24: a precomputed scalar renamed by @c(name:)", pl.FnName(d.fn("total")), "gd_Total"},
+		{"CN-03, CS-24: a precomputed record's acquisition", pl.Acquire(ir.FnResult(d.fn("origin"))), "gd_GetOriginResult"},
+		{"CS-20, DECISIONS 742: a member escaped as CN-06 escapes a parameter", pl.ViewMember(f("new")), "new_"},
+		{"CS-21, CN-10: an optional member renamed by @c(name:)", pl.ViewMember(f("bonus")), "Extra_"},
+		{"CS-20: a stored result's member", pl.ViewResultMember(card.Methods[0]), "worth"},
+		{"CS-20: a case's union member", pl.ViewCaseMember(effect.Cases[0]), "heal"},
+		{"CS-20: a branch's union member", pl.ViewBranchMember(fit.Branches[0]), "small"},
+		{"CS-20: a define ref's value member", pl.ViewValueMember(f("suit")) + "|" + ir.CMemberAs + "|" + ir.CMemberKind + "|" + ir.CMemberBranch + "|" + ir.CMemberHas, "suitValue|as|kind|branch|has_"},
+		{"CN-05, CS-14: At<Branch>", pl.AtBranch("Cards_Fits", fit.Branches[1]), "gd_Cards_Fits_AtLarge"},
+		{"CN-04, CL-03: a stored result's position, as a field's", pl.StoredPosition("Cards", card.Methods[0]), "Cards_Worth"},
+		{"CN-06: a C library name", ir.CParamName("errno"), "errno_"},
+		{"CN-06: a canon prefix", ir.CParamName("canonical"), "canonical_"},
+		{"CN-06: a plain name", ir.CParamName("gold"), "gold"},
+	}
+}
+
+// CODEGEN.md §3.3 CN-03 to CN-06, CN-10, CN-11, §8a.2 CL-02, CL-19, §8a.5, §8a.6, §8a.7 (DECISIONS 722, 737 (5), 742, 744 (3)): the C plan names every value-level construct of a baked emit, values, positions and their row types, recursive segments, accessors, the view's members and functions, and finds no problem in them.
+func TestCNamePlanValues(t *testing.T) {
+	w := newWorld(t)
+	w.add(t, "game/deck/deck.canon", []byte(cPlanDeck))
+	pkgs := w.build(t)
+	if out := w.findings(t); reFindingCode.MatchString(out) {
+		t.Fatalf("findings, want none:\n%s", out)
+	}
+	i := slices.IndexFunc(pkgs, func(p *ir.Package) bool { return p.Name == "game.deck" })
+	if i < 0 {
+		t.Fatal("game.deck was not built")
+	}
+	d := cDeck{pkgs[i], ir.PlanCNames(pkgs[i], pkgs[i].Emits[0])}
+	if got := d.pl.Problems(); len(got) > 0 {
+		t.Errorf("problems %+v, want none", got)
+	}
+	for _, row := range cValueRows(d) {
+		if row.got != row.want {
+			t.Errorf("%s: %q, want %q", row.rule, row.got, row.want)
+		}
+	}
+}
+
+// CODEGEN.md §8a.2 CL-02: ClassDeps draws the class graph, ClassCycles its components; a recursive class lies on a cycle, a field of one holding a class of its own component is a cut.
+func TestClassCycles(t *testing.T) {
+	w := newWorld(t)
+	w.add(t, "game/deck/deck.canon", []byte(cPlanDeck))
+	pkgs := w.build(t)
+	p := pkgs[slices.IndexFunc(pkgs, func(p *ir.Package) bool { return p.Name == "game.deck" })]
+	card, node, effect := cType[*ir.Record](p, "Card"), cType[*ir.Record](p, "Node"), cType[*ir.Variant](p, "Effect")
+	g := ir.NewClassCycles()
+	if !g.Recursive(node) || g.Recursive(card) || g.Recursive(effect) {
+		t.Errorf("recursive: Node %v, Card %v, Effect %v; want true, false, false", g.Recursive(node), g.Recursive(card), g.Recursive(effect))
+	}
+	if got := ir.ClassDeps(effect); !slices.Equal(got, ir.CasesWithFields(effect)) || len(got) != 1 || got[0] != any(effect.Cases[0]) {
+		t.Errorf("Effect's deps %v, want its case with fields", got)
+	}
+	if !g.SameCycle(node, node) || g.SameCycle(card, node) {
+		t.Error("Node's cut kids is its own component's; Card is on none of Node's")
+	}
+}

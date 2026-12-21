@@ -1,0 +1,16 @@
+DECISIONS 742, CODEGEN.md §3.5 CN-10, §8a.6 CS-20: a view writes its member bare; an @c(name:) that CN-06's escape would change, new, is refused rather than escaped: E8011 written.
+-- a/a.canon --
+package a
+
+/// A record.
+record Rec {
+  /// A count.
+  count: Int @c(name: "new")
+}
+
+emit c { out: "@features/a/c" }
+-- findings.txt --
+error[E8011]  a/a.canon:6:3
+  new is a name the generated c code writes bare: choose another @c(name:)
+
+1 error, 0 warnings in 1 package (…)

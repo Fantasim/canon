@@ -1,0 +1,13 @@
+DECISIONS 746 (4), CODEGEN.md §3.4 CN-06, §8a.7 CS-26: a lookup with an integer parameter takes canon_eval *ev first; a parameter named ev meets it: E8005 both at the parameter.
+-- a/a.canon --
+package a
+
+/// A step.
+export fn step(ev: Int(0..=3)) -> Int { return ev + 1 }
+
+emit c { out: "@features/a/c" }
+-- findings.txt --
+error[E8005]  a/a.canon:4:16
+  c: ev is generated for both a.step and a.step.ev; rename one of them with @c(name:)
+
+1 error, 0 warnings in 1 package (…)

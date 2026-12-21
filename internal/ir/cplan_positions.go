@@ -1,0 +1,286 @@
+package ir
+
+import (
+	"slices"
+
+	cruntime "github.com/fantasim/canonlang/internal/gen/c/runtime"
+	"github.com/fantasim/canonlang/internal/types"
+)
+
+// cValueWalk declares one stored value's names in the plan's scope, depth first in declaration order as clayout lays its segments out (CODEGEN.md §3.3 CN-03 to CN-05; §8a.2 CL-01, CL-02; §8a.5): each position's row type and words, each field's getters, the positions below, and each recursive class's one segment when first met.
+type cValueWalk struct {
+	pl     *CNamePlan
+	v      *Value
+	origin string
+	item   any
+	segs   map[Type]bool
+}
+
+// cWordSet are a collection position's own words below a value's root (CS-14) and at it (CS-10).
+type cWordSet struct {
+	field, root []string
+}
+
+// declareValue declares stored value v's names for origin at item (CN-03, CN-04; §8a.3 CS-04, §8a.5 CS-10): a scalar value's accessor alone; else its container, built on its Canon name alone (E8005 derived, DECISIONS 744 (3)), its acquisition, and its root position's names.
+func (pl *CNamePlan) declareValue(v *Value, origin string, item any) {
+	t := refBare(&v.Type)
+	if !cContainedKinds[t.Kind] {
+		pl.put(origin, item, nil, foreignNote{}, func() string { return pl.Acquire(v) })
+		return
+	}
+	pl.put(origin, item, nil, foreignNote{derived: true}, func() string { return pl.Container(v) })
+	pl.put(origin, item, nil, foreignNote{}, func() string { return pl.Acquire(v) })
+	w := &cValueWalk{pl: pl, v: v, origin: origin, item: item, segs: map[Type]bool{}}
+	w.root(pl.RootPosition(v), t)
+}
+
+// refBare is t without its outer `?`.
+func refBare(t *TypeRef) *TypeRef {
+	if t.Kind == types.Optional && t.Elem != nil {
+		return t.Elem
+	}
+	return t
+}
+
+// put declares name for origin at item; a name origin holds already is a nested name of a second value at the same root position, whose meeting the root's own names report (E8005 derived), so it is not declared twice.
+func (w *cValueWalk) put(name, origin string, item any) {
+	if w.pl.sc.names[name] != origin {
+		w.pl.put(origin, item, nil, foreignNote{}, func() string { return name })
+	}
+}
+
+// own declares a name of the value's root position, built on its Canon name alone, which no @c(name:) changes (E8005 derived).
+func (w *cValueWalk) own(name string) {
+	w.pl.put(w.origin, w.item, nil, foreignNote{derived: true}, func() string { return name })
+}
+
+// root declares the root position p of a value of type t (CS-10): a record's or variant's one instance; a container's words, then its rows' or its values' names.
+func (w *cValueWalk) root(p string, t *TypeRef) {
+	if c := classOf(t); c != nil {
+		w.class(p, c, false, w.own)
+		return
+	}
+	for _, word := range w.collWords(t, true) {
+		w.own(w.pl.Accessor(p, word))
+	}
+	if t.Elem != nil {
+		w.elems(p, t.Elem, w.own, true)
+	}
+}
+
+// collWords are a collection position's words but its elements' positions (CS-10 at a value's root, CS-14 below it): its kind's own, a table's Get and GetId at the root, then its elements' or values'.
+func (w *cValueWalk) collWords(t *TypeRef, root bool) []string {
+	set := cCollWords[t.Kind]
+	if t.Kind == types.List && t.KeyedBy != nil {
+		set = cKeyedWords
+	}
+	words := slices.Clone(set.field)
+	if root {
+		words = slices.Clone(set.root)
+	}
+	if root && t.Kind == types.Table && tableRecord(w.v) != nil {
+		words = append(words, cruntime.CGet, cruntime.CGetID)
+	}
+	if t.Elem == nil {
+		return words
+	}
+	return append(words, elemWords(t, root)...)
+}
+
+// elemWords are the words a collection's elements or values give its position (CS-14): a map's ValueAt; At below the root but for dependent elements, which have At<Branch>; ReadAt or ReadValueAt for records and variants below the root; a list of refs into a load.defines table's AtValue.
+func elemWords(t *TypeRef, root bool) []string {
+	e, isMap := t.Elem, t.Kind == types.Map || t.Kind == types.DepMap
+	var out []string
+	switch {
+	case isMap:
+		out = append(out, cruntime.CValueAt)
+	case !root && dependentOf(e) == nil:
+		out = append(out, cruntime.CAt)
+	}
+	if !root && classOf(refBare(e)) != nil {
+		out = append(out, readWord(isMap))
+	}
+	if !isMap && DefineTarget(*t) != nil {
+		out = append(out, cruntime.CAtValue)
+	}
+	return out
+}
+
+// readWord is the word reading a collection's record or variant element into its view: a map's ReadValueAt, a list's ReadAt (CS-14).
+func readWord(isMap bool) string {
+	if isMap {
+		return cruntime.CReadValueAt
+	}
+	return cruntime.CReadAt
+}
+
+// elems declares the names the elements, or the values, of type e of a collection at p give it (CS-14, CS-17): a record's or variant's rows and body, the segment of a recursive class unless the value's rows are its instances, the position <P>_Elem of collections, a dependent value's At<Branch>.
+func (w *cValueWalk) elems(p string, e *TypeRef, put func(string), root bool) {
+	e = refBare(e)
+	c := classOf(e)
+	switch {
+	case c != nil && w.pl.cycles.Recursive(c) && (!root || rowClass(&w.v.Type) != c):
+		w.segment(c)
+	case c != nil:
+		w.class(p, c, true, put)
+	case cContainedKinds[e.Kind]:
+		w.coll(w.pl.ElemPosition(p), e, put)
+	case dependentOf(e) != nil:
+		for _, b := range dependentOf(e).Branches {
+			put(w.pl.AtBranch(p, b))
+		}
+	}
+}
+
+// coll declares collection position p of type t: its words, then its elements' names.
+func (w *cValueWalk) coll(p string, t *TypeRef, put func(string)) {
+	for _, word := range w.collWords(t, false) {
+		put(w.pl.Accessor(p, word))
+	}
+	if t.Elem != nil {
+		w.elems(p, t.Elem, put, false)
+	}
+}
+
+// class declares position p holding instances of record or variant c (CS-06, CS-17, CS-22): its row type where rows hold them, Read, ReadRec for a recursive class's segment, then its body.
+func (w *cValueWalk) class(p string, c Type, row bool, put func(string)) {
+	recursive := w.pl.cycles.Recursive(c)
+	if row || recursive {
+		put(w.pl.Row(p))
+	}
+	put(w.pl.Accessor(p, cruntime.CRead))
+	if recursive {
+		w.segs[c] = true
+		put(w.pl.Accessor(p, cruntime.CReadRec))
+	}
+	switch x := c.(type) {
+	case *Record:
+		w.members(p, x.QName(), x.Fields, x.Methods)
+	case *Variant:
+		w.variant(p, x)
+	}
+}
+
+// segment declares recursive class c's segment, once per value, under c's names (CL-02, CS-17).
+func (w *cValueWalk) segment(c Type) {
+	if w.segs[c] {
+		return
+	}
+	w.segs[c] = true
+	w.class(w.pl.SegmentPosition(w.v, c), c, true, func(name string) { w.put(name, c.QName(), c) })
+}
+
+// variant declares variant position p's GetKind, then each case with fields' As<Case>, its position's row type and its members (CS-06, CS-13).
+func (w *cValueWalk) variant(p string, v *Variant) {
+	w.put(w.pl.Accessor(p, cruntime.CGetKind), v.QName(), v)
+	for _, c := range v.Cases {
+		if len(c.Fields) == 0 {
+			continue
+		}
+		at := v.QName() + qnameSep + c.Name
+		q := w.pl.CasePosition(p, c)
+		w.put(w.pl.CaseAs(p, c), at, c)
+		w.put(w.pl.Row(q), at, c)
+		w.members(q, at, c.Fields, c.Methods)
+	}
+}
+
+// members declares the getters of a record's or case's fields at position p, then of its stored results (CS-11): an input field has no value (C refuses its package, §8a.9) and a translated method no column.
+func (w *cValueWalk) members(p, owner string, fields []*Field, fns []*ExportFn) {
+	for _, f := range fields {
+		if f.Input == nil {
+			w.field(p, owner+qnameSep+f.Name, f)
+		}
+	}
+	for _, fn := range fns {
+		if fn.Kind != FnTranslated {
+			w.stored(p, owner+qnameSep+fn.Name, fn)
+		}
+	}
+}
+
+// field declares field f's names at record position p (CS-11 to CS-15): Get<F>, a define ref's Get<F>Value, a dependent field's branch getters, and the position <P>_<F> of a record, variant or collection.
+func (w *cValueWalk) field(p, origin string, f *Field) {
+	put := func(name string) { w.put(name, origin, f) }
+	put(w.pl.Getter(p, f, ""))
+	if DefinesRef(f.Type) {
+		put(w.pl.Getter(p, f, cruntime.CValue))
+	}
+	w.branches(p, f, put)
+	w.nested(w.pl.FieldPosition(p, f), &f.Type, put)
+}
+
+// branches declares a dependent field's Get<F>Branch and, for one value, each branch's Get<F>As<Branch> and a define ref's Get<F>As<Branch>Value (CS-13); a list of dependent values has its branch getter alone, its elements' At<Branch> being its position's (CS-14).
+func (w *cValueWalk) branches(p string, f *Field, put func(string)) {
+	t, list := &f.Type, f.Type.Kind == types.List && f.Type.Elem != nil
+	if list {
+		t = t.Elem
+	}
+	d := dependentOf(t)
+	if d == nil {
+		return
+	}
+	put(w.pl.Getter(p, f, cruntime.CBranch))
+	for _, b := range d.Branches {
+		if !list {
+			put(w.pl.Getter(p, f, BranchAs(b)))
+		}
+		if !list && DefinesRef(b.Type) {
+			put(w.pl.Getter(p, f, BranchAs(b)+cruntime.CValue))
+		}
+	}
+}
+
+// nested declares position q, which a record, variant or collection of type t takes below its record (CN-04); an occurrence of a recursive class takes none, reading its segment's rows.
+func (w *cValueWalk) nested(q string, t *TypeRef, put func(string)) {
+	t = refBare(t)
+	switch c := classOf(t); {
+	case c != nil && w.pl.cycles.Recursive(c):
+		w.segment(c)
+	case c != nil:
+		w.class(q, c, true, put)
+	case cContainedKinds[t.Kind]:
+		w.coll(q, t, put)
+	}
+}
+
+// stored declares method fn's names at record position p (CS-11, CS-20): its stored result, or its finite method, pfx_<P>_<Fn>; a stored result's position <P>_<Fn> as a field's (CL-03: a stored result is a column as a field is); a finite method's cell reader and its cells' position <P>_<Fn>Cell (CN-04).
+func (w *cValueWalk) stored(p, origin string, fn *ExportFn) {
+	put := func(name string) { w.put(name, origin, fn) }
+	put(w.pl.Stored(p, fn))
+	if len(fn.Params) == 0 {
+		w.nested(w.pl.StoredPosition(p, fn), &fn.Result, put)
+		return
+	}
+	cells := w.pl.CellPosition(p, fn)
+	put(w.pl.name(cells))
+	w.nested(cells, &fn.Result, put)
+}
+
+// dependentOf is the dependent type of t, an application of one, nil for any other type.
+func dependentOf(t *TypeRef) *Dependent {
+	d, _ := t.Named.(*Dependent)
+	if t.Kind != types.TypeApp {
+		return nil
+	}
+	return d
+}
+
+// BranchAs is branch b's word As<Branch> (CN-05, CS-13).
+func BranchAs(b *Branch) string { return cruntime.CAs + UpperCamel(b.Name) }
+
+// CaseAs is case c's As<Case> at p (CN-05, CS-13).
+func (pl *CNamePlan) CaseAs(p string, c *Case) string { return pl.name(p, cruntime.CAs+caseWord(c)) }
+
+// AtBranch is branch b's At<Branch> at p (CN-05, CS-14).
+func (pl *CNamePlan) AtBranch(p string, b *Branch) string {
+	return pl.name(p, cruntime.CAt+UpperCamel(b.Name))
+}
+
+// StoredPosition is method fn's structured result's position, <P>_<Fn> (CN-04, CL-03).
+func (pl *CNamePlan) StoredPosition(p string, fn *ExportFn) string {
+	return p + underscore + fnWord(fn)
+}
+
+// Stored is method fn's stored result or finite method at p, pfx_<P>_<Fn> (CN-05, CS-11).
+func (pl *CNamePlan) Stored(p string, fn *ExportFn) string { return pl.name(p, fnWord(fn)) }
