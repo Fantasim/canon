@@ -1,0 +1,30 @@
+pool 70
+value eventShapes
+eventShapes#event#0#codes form=dense coding=for width=2 base=0 count=3 dict=0 shares=-
+eventShapes#shape#0#codes form=dense coding=for width=2 base=0 count=3 dict=0 shares=-
+value regionNames
+regionNames##6#codes form=constant coding=for width=0 base=0 count=2 dict=0 shares=-
+regionNames#text#0#codes form=dense coding=lengths width=4 base=0 count=2 dict=0 shares=-
+regionNames#text#0#lengths form=dense coding=lengths width=0 base=5 count=2 dict=0 shares=-
+regionNames##7#codes form=dense coding=lengths width=7 base=0 count=2 dict=0 shares=-
+regionNames##7#lengths form=dense coding=lengths width=0 base=5 count=2 dict=0 shares=-
+value stageNames
+stageNames##6#codes form=constant coding=for width=0 base=0 count=1 dict=0 shares=-
+stageNames#text#0#codes form=constant coding=lengths width=0 base=0 count=1 dict=0 shares=-
+stageNames#text#0#lengths form=constant coding=lengths width=0 base=5 count=1 dict=0 shares=-
+stageNames##7#codes form=constant coding=lengths width=0 base=32 count=1 dict=0 shares=-
+stageNames##7#lengths form=constant coding=lengths width=0 base=5 count=1 dict=0 shares=-
+enum features.refdep.Shape
+features.refdep.Shape##10#codes form=dense coding=lengths width=6 base=0 count=3 dict=0 shares=-
+features.refdep.Shape##10#lengths form=dense coding=lengths width=0 base=5 count=3 dict=0 shares=-
+features.refdep.Shape##11#codes form=dense coding=lengths width=6 base=0 count=3 dict=0 shares=-
+features.refdep.Shape##11#lengths form=dense coding=lengths width=0 base=5 count=3 dict=0 shares=-
+features.refdep.Shape##6#codes form=constant coding=for width=0 base=0 count=3 dict=0 shares=-
+features.refdep.Shape#enum#find form=sorted coding=for width=2 base=0 count=3 dict=0 shares=-
+enum features.refdep.Event
+features.refdep.Event##10#codes form=dense coding=lengths width=6 base=0 count=3 dict=0 shares=-
+features.refdep.Event##10#lengths form=dense coding=lengths width=3 base=7 count=3 dict=0 shares=-
+features.refdep.Event##11#codes form=dense coding=lengths width=6 base=0 count=3 dict=0 shares=-
+features.refdep.Event##11#lengths form=dense coding=lengths width=3 base=7 count=3 dict=0 shares=-
+features.refdep.Event##6#codes form=constant coding=for width=0 base=0 count=3 dict=0 shares=-
+features.refdep.Event#enum#find form=sorted coding=for width=2 base=0 count=3 dict=0 shares=-

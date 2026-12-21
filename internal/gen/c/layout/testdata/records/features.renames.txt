@@ -1,0 +1,47 @@
+pool 91
+value missions
+missions##6#codes form=constant coding=for width=0 base=0 count=2 dict=0 shares=-
+missions#name#0#codes form=dense coding=lengths width=5 base=0 count=2 dict=0 shares=-
+missions#name#0#lengths form=dense coding=lengths width=2 base=11 count=2 dict=0 shares=-
+missions#level#0#codes form=dense coding=for width=3 base=1 count=2 dict=0 shares=-
+missions#rarity#0#codes form=dense coding=for width=1 base=0 count=2 dict=0 shares=-
+missions#reward#2#codes form=dense coding=for width=1 base=0 count=2 dict=0 shares=-
+missions#reward.gold.amount#0#codes form=sentinel coding=for width=1 base=10 count=2 dict=0 shares=-
+missions#reward.item.itemId#0#codes form=sentinel coding=lengths width=7 base=0 count=2 dict=0 shares=-
+missions#reward.item.itemId#0#lengths form=sentinel coding=lengths width=0 base=5 count=2 dict=0 shares=-
+missions#reward.item.count#0#codes form=sentinel coding=for width=1 base=2 count=2 dict=0 shares=-
+missions#next#0#codes form=sentinel coding=for width=1 base=1 count=2 dict=0 shares=-
+missions##7#codes form=dense coding=lengths width=6 base=0 count=2 dict=0 shares=-
+missions##7#lengths form=dense coding=lengths width=1 base=4 count=2 dict=0 shares=-
+missions##find form=sorted coding=for width=1 base=0 count=2 dict=0 shares=-
+value capacity
+capacity#players#0#codes form=constant coding=for width=0 base=200 count=1 dict=0 shares=-
+capacity#queue#0#codes form=constant coding=for width=0 base=20 count=1 dict=0 shares=-
+value setup
+setup#maxPlayers#0#codes form=constant coding=for width=0 base=8 count=1 dict=0 shares=-
+setup#welcomeText#0#codes form=constant coding=lengths width=0 base=36 count=1 dict=0 shares=-
+setup#welcomeText#0#lengths form=constant coding=lengths width=0 base=7 count=1 dict=0 shares=-
+value deployment
+deployment#capacity.players#0#codes form=constant coding=for width=0 base=100 count=1 dict=0 shares=-
+deployment#capacity.queue#0#codes form=constant coding=for width=0 base=5 count=1 dict=0 shares=-
+value scratch
+scratch#memo#0#codes form=constant coding=lengths width=0 base=68 count=1 dict=0 shares=-
+scratch#memo#0#lengths form=constant coding=lengths width=0 base=8 count=1 dict=0 shares=-
+value ladder
+ladder##6#codes form=constant coding=for width=0 base=0 count=2 dict=0 shares=-
+ladder#label#0#codes form=dense coding=lengths width=5 base=0 count=2 dict=0 shares=-
+ladder#label#0#lengths form=dense coding=lengths width=0 base=6 count=2 dict=0 shares=-
+ladder##7#codes form=dense coding=lengths width=7 base=0 count=2 dict=0 shares=-
+ladder##7#lengths form=dense coding=lengths width=0 base=6 count=2 dict=0 shares=-
+enum features.renames.Rarity
+features.renames.Rarity##10#codes form=dense coding=lengths width=7 base=0 count=2 dict=0 shares=-
+features.renames.Rarity##10#lengths form=dense coding=lengths width=2 base=4 count=2 dict=0 shares=-
+features.renames.Rarity##11#codes form=dense coding=lengths width=7 base=0 count=2 dict=0 shares=-
+features.renames.Rarity##11#lengths form=dense coding=lengths width=2 base=4 count=2 dict=0 shares=-
+features.renames.Rarity##6#codes form=constant coding=for width=0 base=0 count=2 dict=0 shares=-
+enum features.renames.Prize
+features.renames.Prize##10#codes form=dense coding=lengths width=7 base=0 count=2 dict=0 shares=-
+features.renames.Prize##10#lengths form=dense coding=lengths width=0 base=4 count=2 dict=0 shares=-
+features.renames.Prize##11#codes form=dense coding=lengths width=7 base=0 count=2 dict=0 shares=-
+features.renames.Prize##11#lengths form=dense coding=lengths width=0 base=4 count=2 dict=0 shares=-
+features.renames.Prize##6#codes form=constant coding=for width=0 base=0 count=2 dict=0 shares=-

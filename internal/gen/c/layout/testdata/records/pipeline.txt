@@ -1,0 +1,10 @@
+pool 70
+value potions
+potions#id#0#codes form=dense coding=lengths width=6 base=0 count=2 dict=0 shares=-
+potions#id#0#lengths form=dense coding=lengths width=0 base=13 count=2 dict=0 shares=-
+potions#name#0#codes form=dense coding=lengths width=5 base=0 count=2 dict=0 shares=-
+potions#name#0#lengths form=dense coding=lengths width=0 base=22 count=2 dict=0 shares=-
+potions#heal#0#codes form=dense coding=for width=11 base=500 count=2 dict=0 shares=-
+potions#cooldown#0#codes form=dense coding=for width=13 base=3000 count=2 dict=0 shares=-
+potions#stack#0#codes form=dense coding=for width=7 base=20 count=2 dict=0 shares=-
+potions#isStrong()#0#codes form=dense coding=for width=64 base=0 count=2 dict=0 shares=-

@@ -1,0 +1,43 @@
+pool 232
+value settings
+settings#charName#0#codes form=constant coding=lengths width=0 base=13 count=1 dict=0 shares=-
+settings#charName#0#lengths form=constant coding=lengths width=0 base=10 count=1 dict=0 shares=-
+settings#hitsPerBlock#0#codes form=constant coding=for width=0 base=120 count=1 dict=0 shares=-
+settings#actionDelay#0#codes form=constant coding=for width=0 base=700 count=1 dict=0 shares=-
+settings#profiles#4#codes form=ends coding=for width=2 base=0 count=1 dict=0 shares=-
+settings#includePuppeteer#0#codes form=constant coding=for width=0 base=0 count=1 dict=0 shares=-
+settings.profiles##0#codes form=dense coding=for width=1 base=0 count=2 dict=0 shares=-
+value plan
+plan#charName#0#codes form=constant coding=lengths width=0 base=13 count=1 dict=0 shares=-
+plan#charName#0#lengths form=constant coding=lengths width=0 base=10 count=1 dict=0 shares=-
+plan#hitsPerBlock#0#codes form=constant coding=for width=0 base=120 count=1 dict=0 shares=-
+plan#actionDelay#0#codes form=constant coding=for width=0 base=700 count=1 dict=0 shares=-
+plan#totemIndex#4#codes form=ends coding=for width=2 base=0 count=1 dict=0 shares=-
+plan#combos#4#codes form=ends coding=for width=3 base=0 count=1 dict=0 shares=-
+plan.totemIndex#key#0#codes form=dense coding=for width=1 base=0 count=2 dict=0 shares=-
+plan.totemIndex#value#0#codes form=dense coding=for width=3 base=3588 count=2 dict=0 shares=-
+plan.combos#job#0#codes form=dense coding=lengths width=8 base=0 count=5 dict=0 shares=-
+plan.combos#job#0#lengths form=dense coding=lengths width=2 base=10 count=5 dict=0 shares=-
+plan.combos#jobToken#0#codes form=dense coding=lengths width=8 base=0 count=5 dict=0 shares=-
+plan.combos#jobToken#0#lengths form=dense coding=lengths width=2 base=6 count=5 dict=0 shares=-
+plan.combos#level#0#dict form=dense coding=dict width=8 base=0 count=2 dict=2 shares=-
+plan.combos#level#0#codes form=dense coding=dict width=1 base=0 count=5 dict=2 shares=-
+plan.combos#weapon#0#codes form=dense coding=lengths width=7 base=0 count=5 dict=0 shares=-
+plan.combos#weapon#0#lengths form=dense coding=lengths width=2 base=15 count=5 dict=0 shares=-
+plan.combos#weaponId#0#codes form=dense coding=for width=12 base=16 count=5 dict=0 shares=-
+plan.combos#weaponKind#0#codes form=dense coding=lengths width=8 base=0 count=5 dict=0 shares=-
+plan.combos#weaponKind#0#lengths form=dense coding=lengths width=4 base=7 count=5 dict=0 shares=-
+plan.combos#ranged#0#codes form=dense coding=for width=64 base=0 count=5 dict=0 shares=-
+plan.combos#profiles#4#codes form=ends coding=for width=4 base=0 count=5 dict=0 shares=-
+plan.combos#skills#4#codes form=ends coding=for width=4 base=0 count=5 dict=0 shares=-
+plan.combos.profiles##0#codes form=dense coding=for width=1 base=0 count=10 dict=0 shares=-
+plan.combos.skills#slot#0#codes form=dense coding=for width=2 base=0 count=11 dict=0 shares=-
+plan.combos.skills#id#0#codes form=dense coding=for width=8 base=1 count=11 dict=0 shares=-
+plan.combos.skills#mp#0#dict form=dense coding=dict width=8 base=0 count=2 dict=2 shares=-
+plan.combos.skills#mp#0#codes form=dense coding=dict width=1 base=0 count=11 dict=2 shares=-
+enum balance.parity.Profile
+balance.parity.Profile##10#codes form=dense coding=lengths width=8 base=0 count=2 dict=0 shares=-
+balance.parity.Profile##10#lengths form=dense coding=lengths width=0 base=3 count=2 dict=0 shares=-
+balance.parity.Profile##11#codes form=dense coding=lengths width=8 base=0 count=2 dict=0 shares=-
+balance.parity.Profile##11#lengths form=dense coding=lengths width=0 base=3 count=2 dict=0 shares=-
+balance.parity.Profile##6#codes form=constant coding=for width=0 base=0 count=2 dict=0 shares=-

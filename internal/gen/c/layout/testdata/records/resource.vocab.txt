@@ -1,0 +1,72 @@
+pool 2303
+value items
+items#id#0#codes form=dense coding=lengths width=11 base=0 count=16 dict=0 shares=-
+items#id#0#lengths form=dense coding=lengths width=4 base=15 count=16 dict=0 shares=-
+items#nameKey#0#codes form=dense coding=lengths width=10 base=0 count=16 dict=0 shares=-
+items#nameKey#0#lengths form=dense coding=lengths width=3 base=23 count=16 dict=0 shares=-
+items#kind#0#codes form=dense coding=for width=3 base=1 count=16 dict=0 shares=-
+items#job#0#pairoffsets form=sentinel coding=pairs width=11 base=0 count=5 dict=5 shares=-
+items#job#0#pairlengths form=sentinel coding=pairs width=2 base=10 count=5 dict=5 shares=-
+items#job#0#codes form=sentinel coding=pairs width=3 base=0 count=16 dict=5 shares=-
+items#level#0#codes form=sentinel coding=for width=8 base=1 count=16 dict=0 shares=-
+items#stackMax#0#dict form=dense coding=dict width=16 base=0 count=2 dict=2 shares=-
+items#stackMax#0#codes form=dense coding=dict width=1 base=0 count=16 dict=2 shares=-
+items#icon#0#codes form=dense coding=lengths width=12 base=0 count=16 dict=0 shares=-
+items#icon#0#lengths form=dense coding=lengths width=5 base=13 count=16 dict=0 shares=-
+items##findby form=sorted coding=for width=4 base=0 count=16 dict=0 shares=-
+value eventTypes
+eventTypes##6#codes form=constant coding=for width=0 base=0 count=27 dict=0 shares=-
+eventTypes#display#0#codes form=dense coding=lengths width=11 base=0 count=27 dict=0 shares=-
+eventTypes#display#0#lengths form=dense coding=lengths width=4 base=8 count=27 dict=0 shares=-
+eventTypes#param#0#codes form=dense coding=for width=4 base=0 count=27 dict=0 shares=-
+eventTypes#flag#0#bitmap form=bitmap+constant coding=lengths width=64 base=0 count=27 dict=0 shares=-
+eventTypes#flag#0#codes form=bitmap+constant coding=lengths width=0 base=1968 count=27 dict=0 shares=-
+eventTypes#flag#0#lengths form=bitmap+constant coding=lengths width=0 base=17 count=27 dict=0 shares=-
+eventTypes##7#codes form=dense coding=lengths width=11 base=0 count=27 dict=0 shares=-
+eventTypes##7#lengths form=dense coding=lengths width=5 base=13 count=27 dict=0 shares=-
+eventTypes##9#codes form=dense coding=for width=13 base=0 count=27 dict=0 shares=-
+eventTypes##find form=sorted coding=for width=5 base=0 count=27 dict=0 shares=-
+enum resource.vocab.Element
+resource.vocab.Element##10#codes form=dense coding=lengths width=11 base=0 count=5 dict=0 shares=-
+resource.vocab.Element##10#lengths form=dense coding=lengths width=3 base=4 count=5 dict=0 shares=-
+resource.vocab.Element##11#codes form=dense coding=lengths width=11 base=0 count=5 dict=0 shares=-
+resource.vocab.Element##11#lengths form=dense coding=lengths width=3 base=4 count=5 dict=0 shares=-
+resource.vocab.Element##6#codes form=constant coding=for width=0 base=0 count=5 dict=0 shares=-
+resource.vocab.Element##9#codes form=dense coding=for width=3 base=1 count=5 dict=0 shares=-
+resource.vocab.Element#enum#find form=sorted coding=for width=3 base=0 count=5 dict=0 shares=-
+enum resource.vocab.Stage
+resource.vocab.Stage##10#codes form=dense coding=lengths width=11 base=0 count=3 dict=0 shares=-
+resource.vocab.Stage##10#lengths form=dense coding=lengths width=0 base=7 count=3 dict=0 shares=-
+resource.vocab.Stage##11#codes form=dense coding=lengths width=11 base=0 count=3 dict=0 shares=-
+resource.vocab.Stage##11#lengths form=dense coding=lengths width=0 base=7 count=3 dict=0 shares=-
+resource.vocab.Stage##6#codes form=constant coding=for width=0 base=0 count=3 dict=0 shares=-
+resource.vocab.Stage##9#codes form=dense coding=for width=2 base=100 count=3 dict=0 shares=-
+enum resource.vocab.QuestStyle
+resource.vocab.QuestStyle##10#codes form=dense coding=lengths width=12 base=0 count=6 dict=0 shares=-
+resource.vocab.QuestStyle##10#lengths form=dense coding=lengths width=4 base=3 count=6 dict=0 shares=-
+resource.vocab.QuestStyle##11#codes form=dense coding=lengths width=12 base=0 count=6 dict=0 shares=-
+resource.vocab.QuestStyle##11#lengths form=dense coding=lengths width=4 base=3 count=6 dict=0 shares=-
+resource.vocab.QuestStyle##6#codes form=constant coding=for width=0 base=0 count=6 dict=0 shares=-
+resource.vocab.QuestStyle##9#codes form=dense coding=for width=3 base=1 count=6 dict=0 shares=-
+resource.vocab.QuestStyle#enum#find form=sorted coding=for width=3 base=0 count=6 dict=0 shares=-
+enum resource.vocab.RewardType
+resource.vocab.RewardType##10#codes form=dense coding=lengths width=12 base=0 count=2 dict=0 shares=-
+resource.vocab.RewardType##10#lengths form=dense coding=lengths width=0 base=15 count=2 dict=0 shares=-
+resource.vocab.RewardType##11#codes form=dense coding=lengths width=12 base=0 count=2 dict=0 shares=-
+resource.vocab.RewardType##11#lengths form=dense coding=lengths width=0 base=15 count=2 dict=0 shares=-
+resource.vocab.RewardType##6#codes form=constant coding=for width=0 base=0 count=2 dict=0 shares=-
+resource.vocab.RewardType##9#codes form=dense coding=for width=1 base=1 count=2 dict=0 shares=-
+enum resource.vocab.ItemKind1
+resource.vocab.ItemKind1##10#codes form=dense coding=lengths width=11 base=0 count=8 dict=0 shares=-
+resource.vocab.ItemKind1##10#lengths form=dense coding=lengths width=2 base=8 count=8 dict=0 shares=-
+resource.vocab.ItemKind1##11#codes form=dense coding=lengths width=11 base=0 count=8 dict=0 shares=-
+resource.vocab.ItemKind1##11#lengths form=dense coding=lengths width=2 base=8 count=8 dict=0 shares=-
+resource.vocab.ItemKind1##6#codes form=constant coding=for width=0 base=0 count=8 dict=0 shares=-
+resource.vocab.ItemKind1#enum#find form=sorted coding=for width=3 base=0 count=8 dict=0 shares=-
+enum resource.vocab.ParamKind
+resource.vocab.ParamKind##10#codes form=dense coding=lengths width=12 base=0 count=9 dict=0 shares=-
+resource.vocab.ParamKind##10#lengths form=dense coding=lengths width=4 base=4 count=9 dict=0 shares=-
+resource.vocab.ParamKind##11#codes form=dense coding=lengths width=12 base=0 count=9 dict=0 shares=-
+resource.vocab.ParamKind##11#lengths form=dense coding=lengths width=3 base=4 count=9 dict=0 shares=-
+resource.vocab.ParamKind##6#codes form=constant coding=for width=0 base=0 count=9 dict=0 shares=-
+resource.vocab.ParamKind#enum#find form=sorted coding=for width=4 base=0 count=9 dict=0 shares=-

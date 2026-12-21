@@ -193,19 +193,19 @@ func TestLayoutDeterministic(t *testing.T) {
 func dumpLayout(b *strings.Builder, lay *clayout.Package) {
 	fmt.Fprintf(b, "pool %x\n", lay.Pool.Bytes)
 	for _, v := range lay.Values {
-		fmt.Fprintf(b, "value %s %d\n", v.Name, v.Len)
+		fmt.Fprintf(b, "value %s %d\n%s", v.Name, v.Len, v.Record())
 		cols := []*clayout.Column{}
 		for _, s := range v.Segments {
 			fmt.Fprintf(b, "segment %s %s %d\n", s.Position, s.Class, s.Rows)
 			cols = append(cols, s.Columns...)
 		}
-		if v.Keys != nil {
-			cols = append(cols, v.Keys)
+		if v.IDs != nil {
+			cols = append(cols, v.IDs.Keys)
 		}
 		for _, c := range cols {
-			fmt.Fprintf(b, "column %q %d %d %d %d %q\n", c.Path, c.Role, c.Kind, c.Segment, c.Form, c.Entries)
+			fmt.Fprintf(b, "column %q %d %d %d %d %d %q\n", c.Path, c.Role, c.Kind, c.Segment, c.Form, c.Coding, c.Entries)
 			for _, a := range c.Arrays {
-				fmt.Fprintf(b, "%s %d %d %d %d %x %x\n", a.Name, a.Kind, a.Width, a.Base, a.Count, a.Bytes, a.Words)
+				fmt.Fprintf(b, "%s %d %d %d %d %d %s %x %x\n", a.Name, a.Kind, a.Width, a.Base, a.Count, a.Sentinel, a.Shares, a.Bytes, a.Words)
 			}
 		}
 	}

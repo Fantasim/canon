@@ -1,0 +1,70 @@
+pool 69
+value evs
+evs#event#0#codes form=dense coding=for width=1 base=0 count=2 dict=0 shares=-
+evs#shape#0#codes form=dense coding=for width=1 base=0 count=2 dict=0 shares=-
+value rewards
+rewards#ev#0#codes form=dense coding=for width=1 base=0 count=2 dict=0 shares=-
+rewards#param#3#codes form=dense coding=for width=1 base=0 count=2 dict=0 shares=-
+rewards#param.count#0#codes form=sentinel coding=for width=1 base=1 count=2 dict=0 shares=-
+rewards#param.place#0#codes form=sentinel coding=lengths width=7 base=0 count=2 dict=0 shares=-
+rewards#param.place#0#lengths form=sentinel coding=lengths width=0 base=1 count=2 dict=0 shares=-
+value marks
+marks##6#codes form=constant coding=for width=0 base=0 count=2 dict=0 shares=-
+marks#w#0#codes form=dense coding=for width=1 base=1 count=2 dict=0 shares=-
+marks##7#codes form=dense coding=lengths width=6 base=0 count=2 dict=0 shares=-
+marks##7#lengths form=dense coding=lengths width=0 base=2 count=2 dict=0 shares=-
+value objs
+objs#shape#0#codes form=dense coding=for width=2 base=0 count=3 dict=0 shares=-
+objs#p.count#0#codes form=sentinel coding=for width=1 base=3 count=3 dict=0 shares=-
+objs#p.place#0#codes form=sentinel coding=lengths width=6 base=0 count=3 dict=0 shares=-
+objs#p.place#0#lengths form=sentinel coding=lengths width=0 base=1 count=3 dict=0 shares=-
+objs#at.shape#0#codes form=dense coding=for width=2 base=0 count=3 dict=0 shares=-
+objs#q.count#0#codes form=sentinel coding=for width=1 base=5 count=3 dict=0 shares=-
+objs#q.place#0#codes form=sentinel coding=lengths width=6 base=0 count=3 dict=0 shares=-
+objs#q.place#0#lengths form=sentinel coding=lengths width=0 base=1 count=3 dict=0 shares=-
+objs#ps#4#codes form=ends coding=for width=2 base=0 count=3 dict=0 shares=-
+objs#ss#4#codes form=ends coding=for width=2 base=0 count=3 dict=0 shares=-
+objs#mk#0#codes form=dense coding=lengths width=6 base=0 count=3 dict=0 shares=-
+objs#mk#0#lengths form=dense coding=lengths width=2 base=2 count=3 dict=0 shares=-
+objs#ev#0#codes form=dense coding=lengths width=5 base=0 count=3 dict=0 shares=-
+objs#ev#0#lengths form=dense coding=lengths width=0 base=3 count=3 dict=0 shares=-
+objs#tc#0#codes form=dense coding=lengths width=6 base=0 count=3 dict=0 shares=-
+objs#tc#0#lengths form=dense coding=lengths width=2 base=4 count=3 dict=0 shares=-
+objs#er#0#codes form=dense coding=lengths width=6 base=0 count=3 dict=0 shares=-
+objs#er#0#lengths form=dense coding=lengths width=2 base=2 count=3 dict=0 shares=-
+objs#pk#0#codes form=dense coding=lengths width=7 base=0 count=3 dict=0 shares=-
+objs#pk#0#lengths form=dense coding=lengths width=0 base=3 count=3 dict=0 shares=-
+objs.ps##3#codes form=dense coding=for width=1 base=0 count=3 dict=0 shares=-
+objs.ps#count#0#codes form=sentinel coding=for width=2 base=1 count=3 dict=0 shares=-
+objs.ps#place#0#codes form=sentinel coding=lengths width=6 base=0 count=3 dict=0 shares=-
+objs.ps#place#0#lengths form=sentinel coding=lengths width=0 base=1 count=3 dict=0 shares=-
+objs.ss##3#codes form=dense coding=for width=1 base=0 count=3 dict=0 shares=-
+objs.ss#count#0#codes form=sentinel coding=for width=1 base=5 count=3 dict=0 shares=-
+objs.ss#place#0#codes form=sentinel coding=for width=2 base=6 count=3 dict=0 shares=-
+enum d.Shape
+d.Shape##10#codes form=dense coding=lengths width=6 base=0 count=3 dict=0 shares=-
+d.Shape##10#lengths form=dense coding=lengths width=2 base=5 count=3 dict=0 shares=-
+d.Shape##11#codes form=dense coding=lengths width=6 base=0 count=3 dict=0 shares=-
+d.Shape##11#lengths form=dense coding=lengths width=2 base=5 count=3 dict=0 shares=-
+d.Shape##6#codes form=constant coding=for width=0 base=0 count=3 dict=0 shares=-
+d.Shape#enum#find form=sorted coding=for width=2 base=0 count=3 dict=0 shares=-
+enum d.Event
+d.Event##10#codes form=dense coding=lengths width=6 base=0 count=2 dict=0 shares=-
+d.Event##10#lengths form=dense coding=lengths width=0 base=2 count=2 dict=0 shares=-
+d.Event##11#codes form=dense coding=lengths width=5 base=0 count=2 dict=0 shares=-
+d.Event##11#lengths form=dense coding=lengths width=1 base=2 count=2 dict=0 shares=-
+d.Event##6#codes form=constant coding=for width=0 base=0 count=2 dict=0 shares=-
+d.Event#enum#find form=sorted coding=for width=1 base=0 count=2 dict=0 shares=-
+enum d.Count
+d.Count##10#codes form=dense coding=lengths width=6 base=0 count=2 dict=0 shares=-
+d.Count##10#lengths form=dense coding=lengths width=2 base=3 count=2 dict=0 shares=-
+d.Count##11#codes form=dense coding=lengths width=3 base=0 count=2 dict=0 shares=-
+d.Count##11#lengths form=dense coding=lengths width=0 base=7 count=2 dict=0 shares=-
+d.Count##6#codes form=constant coding=for width=0 base=0 count=2 dict=0 shares=-
+enum d.Pick
+d.Pick##10#codes form=dense coding=lengths width=7 base=0 count=2 dict=0 shares=-
+d.Pick##10#lengths form=dense coding=lengths width=2 base=3 count=2 dict=0 shares=-
+d.Pick##11#codes form=dense coding=lengths width=7 base=0 count=2 dict=0 shares=-
+d.Pick##11#lengths form=dense coding=lengths width=0 base=3 count=2 dict=0 shares=-
+d.Pick##6#codes form=constant coding=for width=0 base=0 count=2 dict=0 shares=-
+d.Pick#enum#find form=sorted coding=for width=1 base=0 count=2 dict=0 shares=-

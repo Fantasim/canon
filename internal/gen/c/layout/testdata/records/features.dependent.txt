@@ -1,0 +1,28 @@
+pool 66
+value objectives
+objectives##6#codes form=constant coding=for width=0 base=0 count=3 dict=0 shares=-
+objectives#goal#0#codes form=dense coding=for width=2 base=0 count=3 dict=0 shares=-
+objectives#target.kill#0#codes form=sentinel coding=lengths width=6 base=0 count=3 dict=0 shares=-
+objectives#target.kill#0#lengths form=sentinel coding=lengths width=0 base=4 count=3 dict=0 shares=-
+objectives#target.collect#0#codes form=sentinel coding=for width=1 base=10 count=3 dict=0 shares=-
+objectives#itemRewards#0#codes form=dense coding=for width=64 base=0 count=3 dict=0 shares=-
+objectives#rewards#4#codes form=ends coding=for width=2 base=0 count=3 dict=0 shares=-
+objectives#place.items#0#codes form=dense coding=for width=64 base=0 count=3 dict=0 shares=-
+objectives#bonus.false#0#codes form=sentinel coding=for width=5 base=5 count=3 dict=0 shares=-
+objectives#bonus.true#0#bitmap form=bitmap+constant coding=lengths width=64 base=0 count=3 dict=0 shares=objectives#place.items#0#codes
+objectives#bonus.true#0#codes form=bitmap+constant coding=lengths width=0 base=29 count=3 dict=0 shares=-
+objectives#bonus.true#0#lengths form=bitmap+constant coding=lengths width=0 base=3 count=3 dict=0 shares=-
+objectives.rewards##3#codes form=dense coding=for width=1 base=0 count=3 dict=0 shares=-
+objectives.rewards#false#0#codes form=sentinel coding=for width=6 base=50 count=3 dict=0 shares=-
+objectives.rewards#true#0#codes form=sentinel coding=lengths width=6 base=0 count=3 dict=0 shares=-
+objectives.rewards#true#0#lengths form=sentinel coding=lengths width=0 base=6 count=3 dict=0 shares=-
+objectives##7#codes form=dense coding=lengths width=6 base=0 count=3 dict=0 shares=-
+objectives##7#lengths form=dense coding=lengths width=2 base=4 count=3 dict=0 shares=-
+objectives##find form=sorted coding=for width=2 base=0 count=3 dict=0 shares=-
+enum features.dependent.Goal
+features.dependent.Goal##10#codes form=dense coding=lengths width=6 base=0 count=4 dict=0 shares=-
+features.dependent.Goal##10#lengths form=dense coding=lengths width=3 base=4 count=4 dict=0 shares=-
+features.dependent.Goal##11#codes form=dense coding=lengths width=6 base=0 count=4 dict=0 shares=-
+features.dependent.Goal##11#lengths form=dense coding=lengths width=3 base=4 count=4 dict=0 shares=-
+features.dependent.Goal##6#codes form=constant coding=for width=0 base=0 count=4 dict=0 shares=-
+features.dependent.Goal#enum#find form=sorted coding=for width=2 base=0 count=4 dict=0 shares=-

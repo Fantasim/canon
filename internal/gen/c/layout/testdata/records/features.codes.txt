@@ -1,0 +1,13 @@
+pool 35
+value rights
+rights#rank#0#codes form=dense coding=for width=3 base=0 count=5 dict=0 shares=-
+rights#invitesPerDay#0#codes form=dense coding=for width=6 base=0 count=5 dict=0 shares=-
+rights#bank#0#codes form=dense coding=for width=64 base=0 count=5 dict=0 shares=-
+enum features.codes.GuildRank
+features.codes.GuildRank##10#codes form=dense coding=lengths width=5 base=0 count=5 dict=0 shares=-
+features.codes.GuildRank##10#lengths form=dense coding=lengths width=2 base=6 count=5 dict=0 shares=-
+features.codes.GuildRank##11#codes form=dense coding=lengths width=5 base=0 count=5 dict=0 shares=-
+features.codes.GuildRank##11#lengths form=dense coding=lengths width=2 base=6 count=5 dict=0 shares=-
+features.codes.GuildRank##6#codes form=constant coding=for width=0 base=0 count=5 dict=0 shares=-
+features.codes.GuildRank##9#codes form=dense coding=for width=3 base=1 count=5 dict=0 shares=-
+features.codes.GuildRank#enum#find form=sorted coding=for width=3 base=0 count=5 dict=0 shares=-

@@ -1,0 +1,110 @@
+pool 815
+value intents
+intents##6#codes form=constant coding=for width=0 base=0 count=2 dict=0 shares=-
+intents#tone#0#codes form=dense coding=for width=2 base=0 count=2 dict=0 shares=-
+intents#icon#0#codes form=dense coding=for width=4 base=0 count=2 dict=0 shares=-
+intents#label#0#codes form=dense coding=lengths width=9 base=0 count=2 dict=0 shares=-
+intents#label#0#lengths form=dense coding=lengths width=2 base=15 count=2 dict=0 shares=-
+intents#minRole#0#codes form=constant coding=for width=0 base=1 count=2 dict=0 shares=-
+intents##7#codes form=dense coding=lengths width=10 base=0 count=2 dict=0 shares=-
+intents##7#lengths form=dense coding=lengths width=1 base=4 count=2 dict=0 shares=-
+intents##find form=sorted coding=for width=1 base=0 count=2 dict=0 shares=-
+value flags
+flags##6#codes form=constant coding=for width=0 base=0 count=2 dict=0 shares=-
+flags#tone#0#codes form=dense coding=for width=3 base=0 count=2 dict=0 shares=-
+flags#icon#0#codes form=dense coding=for width=3 base=8 count=2 dict=0 shares=-
+flags#label#0#codes form=dense coding=lengths width=9 base=0 count=2 dict=0 shares=-
+flags#label#0#lengths form=dense coding=lengths width=4 base=19 count=2 dict=0 shares=-
+flags#hint#0#codes form=sentinel coding=lengths width=7 base=0 count=2 dict=0 shares=-
+flags#hint#0#lengths form=sentinel coding=lengths width=0 base=35 count=2 dict=0 shares=-
+flags#setBy#0#codes form=constant coding=for width=0 base=0 count=2 dict=0 shares=-
+flags#viewMinRole#0#codes form=sentinel coding=for width=1 base=3 count=2 dict=0 shares=-
+flags##7#codes form=dense coding=lengths width=10 base=0 count=2 dict=0 shares=-
+flags##7#lengths form=dense coding=lengths width=1 base=8 count=2 dict=0 shares=-
+value statuses
+statuses##6#codes form=constant coding=for width=0 base=0 count=6 dict=0 shares=-
+statuses#tone#0#codes form=dense coding=for width=3 base=0 count=6 dict=0 shares=-
+statuses#label#0#codes form=dense coding=lengths width=10 base=0 count=6 dict=0 shares=-
+statuses#label#0#lengths form=dense coding=lengths width=3 base=4 count=6 dict=0 shares=-
+statuses#terminal#0#codes form=dense coding=for width=64 base=0 count=6 dict=0 shares=-
+statuses#next#4#codes form=ends coding=for width=4 base=0 count=6 dict=0 shares=-
+statuses#requires#4#codes form=ends coding=for width=2 base=0 count=6 dict=0 shares=-
+statuses#optional#4#codes form=ends coding=for width=1 base=0 count=6 dict=0 shares=-
+statuses#by#0#codes form=sentinel coding=for width=1 base=2 count=6 dict=0 shares=-
+statuses.next##0#codes form=dense coding=for width=3 base=0 count=12 dict=0 shares=-
+statuses.requires##0#codes form=dense coding=for width=2 base=0 count=3 dict=0 shares=-
+statuses.optional##0#codes form=constant coding=for width=0 base=1 count=1 dict=0 shares=-
+statuses##7#codes form=dense coding=lengths width=10 base=0 count=6 dict=0 shares=-
+statuses##7#lengths form=dense coding=lengths width=3 base=4 count=6 dict=0 shares=-
+statuses##find form=sorted coding=for width=3 base=0 count=6 dict=0 shares=-
+value assigneeMinRole
+assigneeMinRole##0#codes form=constant coding=for width=0 base=3 count=1 dict=0 shares=-
+value triageMinRole
+triageMinRole##0#codes form=constant coding=for width=0 base=3 count=1 dict=0 shares=-
+value deck
+deck#layouts#4#codes form=ends coding=for width=2 base=0 count=1 dict=0 shares=-
+deck#maxHidden#0#codes form=constant coding=for width=0 base=2 count=1 dict=0 shares=-
+deck.layouts##0#codes form=dense coding=lengths width=2 base=0 count=2 dict=0 shares=-
+deck.layouts##0#lengths form=dense coding=lengths width=0 base=3 count=2 dict=0 shares=-
+value columns
+columns##6#codes form=constant coding=for width=0 base=0 count=4 dict=0 shares=-
+columns#label#0#codes form=dense coding=lengths width=10 base=0 count=4 dict=0 shares=-
+columns#label#0#lengths form=dense coding=lengths width=4 base=4 count=4 dict=0 shares=-
+columns#icon#0#codes form=dense coding=for width=4 base=1 count=4 dict=0 shares=-
+columns#statuses#4#codes form=ends coding=for width=3 base=0 count=4 dict=0 shares=-
+columns#assigneeFilter#0#codes form=dense coding=for width=64 base=0 count=4 dict=0 shares=-
+columns#hideable#0#codes form=constant coding=for width=0 base=1 count=4 dict=0 shares=-
+columns.statuses##0#codes form=dense coding=for width=3 base=0 count=6 dict=0 shares=-
+columns##7#codes form=dense coding=lengths width=10 base=0 count=4 dict=0 shares=-
+columns##7#lengths form=dense coding=lengths width=3 base=4 count=4 dict=0 shares=-
+columns##find form=sorted coding=for width=2 base=0 count=4 dict=0 shares=-
+value severities
+severities##6#codes form=constant coding=for width=0 base=0 count=3 dict=0 shares=-
+severities#tone#0#codes form=dense coding=for width=3 base=1 count=3 dict=0 shares=-
+severities#label#0#codes form=dense coding=lengths width=8 base=0 count=3 dict=0 shares=-
+severities#label#0#lengths form=dense coding=lengths width=3 base=3 count=3 dict=0 shares=-
+severities#default#0#codes form=dense coding=for width=64 base=0 count=3 dict=0 shares=-
+severities##7#codes form=dense coding=lengths width=10 base=0 count=3 dict=0 shares=-
+severities##7#lengths form=dense coding=lengths width=3 base=3 count=3 dict=0 shares=-
+severities##find form=sorted coding=for width=2 base=0 count=3 dict=0 shares=-
+value areaGroups
+areaGroups##6#codes form=constant coding=for width=0 base=0 count=3 dict=0 shares=-
+areaGroups#label#0#codes form=dense coding=lengths width=9 base=0 count=3 dict=0 shares=-
+areaGroups#label#0#lengths form=dense coding=lengths width=3 base=7 count=3 dict=0 shares=-
+areaGroups##7#codes form=dense coding=lengths width=10 base=0 count=3 dict=0 shares=-
+areaGroups##7#lengths form=dense coding=lengths width=1 base=7 count=3 dict=0 shares=-
+areaGroups##find form=sorted coding=for width=2 base=0 count=3 dict=0 shares=-
+value areas
+areas##6#codes form=constant coding=for width=0 base=0 count=12 dict=0 shares=-
+areas#group#0#codes form=dense coding=for width=2 base=0 count=12 dict=0 shares=-
+areas#tone#0#codes form=dense coding=for width=2 base=6 count=12 dict=0 shares=-
+areas#icon#0#codes form=dense coding=for width=5 base=2 count=12 dict=0 shares=-
+areas#label#0#codes form=dense coding=lengths width=10 base=0 count=12 dict=0 shares=-
+areas#label#0#lengths form=dense coding=lengths width=5 base=4 count=12 dict=0 shares=-
+areas#hint#0#pairoffsets form=sentinel coding=pairs width=9 base=0 count=4 dict=4 shares=-
+areas#hint#0#pairlengths form=sentinel coding=pairs width=5 base=31 count=4 dict=4 shares=-
+areas#hint#0#codes form=sentinel coding=pairs width=3 base=0 count=12 dict=4 shares=-
+areas#minRole#0#codes form=dense coding=for width=3 base=1 count=12 dict=0 shares=-
+areas#routesTo#4#codes form=ends coding=for width=3 base=0 count=12 dict=0 shares=-
+areas.routesTo##0#codes form=dense coding=for width=3 base=1 count=4 dict=0 shares=-
+areas##7#codes form=dense coding=lengths width=10 base=0 count=12 dict=0 shares=-
+areas##7#lengths form=dense coding=lengths width=4 base=4 count=12 dict=0 shares=-
+areas##find form=sorted coding=for width=4 base=0 count=12 dict=0 shares=-
+value initialStatus
+initialStatus##0#codes form=constant coding=for width=0 base=0 count=1 dict=0 shares=-
+value defaultSeverity
+defaultSeverity##0#codes form=constant coding=for width=0 base=1 count=1 dict=0 shares=-
+enum teamboard.Actor
+teamboard.Actor##10#codes form=dense coding=lengths width=10 base=0 count=3 dict=0 shares=-
+teamboard.Actor##10#lengths form=dense coding=lengths width=4 base=7 count=3 dict=0 shares=-
+teamboard.Actor##11#codes form=dense coding=lengths width=10 base=0 count=3 dict=0 shares=-
+teamboard.Actor##11#lengths form=dense coding=lengths width=4 base=7 count=3 dict=0 shares=-
+teamboard.Actor##6#codes form=constant coding=for width=0 base=0 count=3 dict=0 shares=-
+teamboard.Actor#enum#find form=sorted coding=for width=2 base=0 count=3 dict=0 shares=-
+enum teamboard.PostField
+teamboard.PostField##10#codes form=dense coding=lengths width=10 base=0 count=4 dict=0 shares=-
+teamboard.PostField##10#lengths form=dense coding=lengths width=3 base=6 count=4 dict=0 shares=-
+teamboard.PostField##11#codes form=dense coding=lengths width=10 base=0 count=4 dict=0 shares=-
+teamboard.PostField##11#lengths form=dense coding=lengths width=3 base=6 count=4 dict=0 shares=-
+teamboard.PostField##6#codes form=constant coding=for width=0 base=0 count=4 dict=0 shares=-
+teamboard.PostField#enum#find form=sorted coding=for width=2 base=0 count=4 dict=0 shares=-

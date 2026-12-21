@@ -61,9 +61,32 @@ func (w *walker) value(g *graph, v *ir.Value) (*Value, error) {
 		}
 	}
 	if v.Type.Kind == types.Table {
-		out.Keys = keysColumn(rows)
+		out.IDs = &IDs{Table: v.Name, Keys: keysColumn(rows), Retired: root.retired, value: out}
 	}
+	out.finds = valueFinds(v)
 	return out, w.drain()
+}
+
+// valueFinds are a value's own lookups by key (CL-17): a keyed list's Find, and FindBy of each required
+// @stable field of a table that is not coded.
+func valueFinds(v *ir.Value) []findPlan {
+	if v.Type.KeyedBy != nil && v.Type.Kind == types.List {
+		return []findPlan{{path: v.Type.KeyedBy.Name}}
+	}
+	if v.Type.Kind != types.Table || v.Type.Coded != nil || v.Type.Elem == nil {
+		return nil
+	}
+	rec, ok := v.Type.Elem.Named.(*ir.Record)
+	if !ok {
+		return nil
+	}
+	var out []findPlan
+	for _, f := range rec.Fields {
+		if f.Stable && !f.Optional {
+			out = append(out, findPlan{name: f.Name, path: f.Name})
+		}
+	}
+	return out
 }
 
 // rootRows makes the root segment, a recursive class's own when the value's rows are its instances, and
@@ -178,8 +201,8 @@ func (sp *segPlan) addRow() int {
 // hold still takes its D cells, so row r's cells start at r·D (CL-09).
 func (w *walker) finish(sp *segPlan, row int) error {
 	for _, s := range sp.tail {
-		if s.kind == slotColl && !s.col.cells[row].present {
-			s.col.cells[row] = codeCell(count(s.child.seg.Rows))
+		if s.kind == slotColl {
+			endColl(s, row)
 		}
 		for s.kind == slotCells && s.child.seg.Rows < (row+1)*s.cells {
 			if err := w.finish(s.child, s.child.addRow()); err != nil {
@@ -188,6 +211,19 @@ func (w *walker) finish(sp *segPlan, row int) error {
 		}
 	}
 	return nil
+}
+
+// endColl ends an empty or absent collection where it begins, and its mask, if CL-10 may store one, at 0.
+func endColl(s *slot, row int) {
+	if !s.col.cells[row].present {
+		s.col.cells[row] = codeCell(count(s.child.seg.Rows))
+	}
+	if m := s.col.mask; m != nil {
+		m.cells = append(m.cells, make([]cell, max(0, row+1-len(m.cells)))...)
+		if !m.cells[row].present {
+			m.cells[row] = codeCell(0)
+		}
+	}
 }
 
 func (w *walker) fill(s *slot, row int, v value.Value, sc scope) error {
@@ -334,7 +370,33 @@ func (w *walker) coll(s *slot, row int, v value.Value, sc scope) error {
 		}
 	}
 	s.col.cells[row] = codeCell(count(s.child.seg.Rows))
+	if m := s.col.mask; m != nil {
+		mask, ok := maskOf(s.bits, rows)
+		if !ok {
+			s.col.mask = nil
+			return nil
+		}
+		m.cells = append(m.cells, make([]cell, max(0, row+1-len(m.cells)))...)
+		m.cells[row] = codeCell(mask)
+	}
 	return nil
+}
+
+// maskOf is a bits list's mask, and whether its codes are strictly ascending, as CL-10 needs to store it.
+func maskOf(en *ir.Enum, elems []value.Value) (uint64, bool) {
+	mask, last := uint64(0), uint64(0)
+	for _, x := range elems {
+		m, ok := x.(*value.Member)
+		if !ok || m.Index < 0 || m.Index >= len(en.Members) {
+			return 0, false
+		}
+		code := twos(en.Members[m.Index].Code)
+		if code <= last {
+			return 0, false
+		}
+		mask, last = mask|code, code
+	}
+	return mask, true
 }
 
 // element fills one element row of a child segment: a pair, a table field's entry, or an element.
@@ -410,7 +472,7 @@ func (w *walker) instance(o *occurrence) error {
 }
 
 func keysColumn(rows []value.Value) *Column {
-	c := &Column{Role: RoleKey, Kind: CellString, Segment: -1}
+	c := &Column{Role: RoleKey, Kind: CellString, Elem: ElemString, Segment: -1}
 	for _, x := range rows {
 		if e, ok := x.(*value.Record); ok && e.Ident != nil {
 			c.cells = append(c.cells, cell{present: true, str: e.Ident.Key.Text()})

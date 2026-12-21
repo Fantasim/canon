@@ -1,0 +1,10 @@
+pool 7
+value fallback
+fallback##0#codes form=constant coding=for width=0 base=0 count=1 dict=0 shares=-
+enum features.copies.base.Tone
+features.copies.base.Tone##10#codes form=dense coding=lengths width=3 base=0 count=2 dict=0 shares=-
+features.copies.base.Tone##10#lengths form=dense coding=lengths width=1 base=3 count=2 dict=0 shares=-
+features.copies.base.Tone##11#codes form=dense coding=lengths width=3 base=0 count=2 dict=0 shares=-
+features.copies.base.Tone##11#lengths form=dense coding=lengths width=1 base=3 count=2 dict=0 shares=-
+features.copies.base.Tone##6#codes form=constant coding=for width=0 base=0 count=2 dict=0 shares=-
+features.copies.base.Tone#enum#find form=sorted coding=for width=1 base=0 count=2 dict=0 shares=-

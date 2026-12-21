@@ -1,0 +1,14 @@
+pool 35
+enum features.gotypes.Rarity
+features.gotypes.Rarity##10#codes form=dense coding=lengths width=5 base=0 count=3 dict=0 shares=-
+features.gotypes.Rarity##10#lengths form=dense coding=lengths width=3 base=4 count=3 dict=0 shares=-
+features.gotypes.Rarity##11#codes form=dense coding=lengths width=4 base=0 count=3 dict=0 shares=-
+features.gotypes.Rarity##11#lengths form=dense coding=lengths width=3 base=4 count=3 dict=0 shares=-
+features.gotypes.Rarity##6#codes form=constant coding=for width=0 base=0 count=3 dict=0 shares=-
+enum features.gotypes.Element
+features.gotypes.Element##10#codes form=dense coding=lengths width=5 base=0 count=2 dict=0 shares=-
+features.gotypes.Element##10#lengths form=dense coding=lengths width=1 base=4 count=2 dict=0 shares=-
+features.gotypes.Element##11#codes form=dense coding=lengths width=5 base=0 count=2 dict=0 shares=-
+features.gotypes.Element##11#lengths form=dense coding=lengths width=1 base=4 count=2 dict=0 shares=-
+features.gotypes.Element##6#codes form=constant coding=for width=0 base=0 count=2 dict=0 shares=-
+features.gotypes.Element##9#codes form=dense coding=for width=1 base=1 count=2 dict=0 shares=-

@@ -1,0 +1,204 @@
+pool 3019
+value events
+events#key#0#codes form=dense coding=for width=3 base=0 count=7 dict=0 shares=-
+events#value.description#0#codes form=dense coding=lengths width=11 base=0 count=7 dict=0 shares=-
+events#value.description#0#lengths form=dense coding=lengths width=6 base=35 count=7 dict=0 shares=-
+events#value.version#0#codes form=dense coding=for width=3 base=1 count=7 dict=0 shares=-
+events#value.since#0#codes form=dense coding=for width=1 base=1 count=7 dict=0 shares=-
+events#value.tier#0#codes form=dense coding=for width=3 base=0 count=7 dict=0 shares=-
+events#value.producers#4#codes form=ends coding=for width=4 base=0 count=7 dict=0 shares=-
+events#value.enqueue#0#codes form=dense coding=for width=1 base=0 count=7 dict=0 shares=-
+events#value.columns#4#codes form=ends coding=for width=5 base=0 count=7 dict=0 shares=-
+events#value.ledger#4#codes form=ends coding=for width=5 base=0 count=7 dict=0 shares=-
+events#value.ledgerKinds#0#pairoffsets form=sentinel coding=pairs width=12 base=0 count=2 dict=2 shares=-
+events#value.ledgerKinds#0#pairlengths form=sentinel coding=pairs width=3 base=4 count=2 dict=2 shares=-
+events#value.ledgerKinds#0#codes form=sentinel coding=pairs width=2 base=0 count=7 dict=2 shares=-
+events.value.producers##0#codes form=dense coding=for width=2 base=0 count=10 dict=0 shares=-
+events.value.columns#name#0#codes form=dense coding=lengths width=12 base=0 count=31 dict=0 shares=-
+events.value.columns#name#0#lengths form=dense coding=lengths width=4 base=3 count=31 dict=0 shares=-
+events.value.columns#sql#0#codes form=dense coding=for width=3 base=0 count=31 dict=0 shares=-
+events.value.columns#kind#0#codes form=dense coding=for width=1 base=2 count=31 dict=0 shares=-
+events.value.columns#values#0#codes form=sentinel coding=for width=3 base=0 count=31 dict=0 shares=-
+events.value.columns#since#0#bitmap form=bitmap+rank+present coding=for width=64 base=0 count=31 dict=0 shares=-
+events.value.columns#since#0#rank form=bitmap+rank+present coding=for width=8 base=0 count=1 dict=0 shares=-
+events.value.columns#since#0#codes form=bitmap+rank+present coding=for width=2 base=2 count=5 dict=0 shares=-
+events.value.columns#retiredIn#0#codes form=sentinel coding=for width=1 base=2 count=31 dict=0 shares=-
+events.value.ledger#rows#2#codes form=dense coding=for width=1 base=0 count=16 dict=0 shares=-
+events.value.ledger#rows.some.of#0#codes form=sentinel coding=for width=3 base=0 count=16 dict=0 shares=-
+events.value.ledger#rows.some.kinds#4#codes form=ends coding=for width=4 base=0 count=16 dict=0 shares=-
+events.value.ledger#currency#0#codes form=dense coding=for width=2 base=0 count=16 dict=0 shares=-
+events.value.ledger#bucket#0#codes form=dense coding=for width=2 base=0 count=16 dict=0 shares=-
+events.value.ledger#sign#0#codes form=dense coding=for width=2 base=18446744073709551615 count=16 dict=0 shares=-
+events.value.ledger#token#0#codes form=dense coding=lengths width=12 base=0 count=16 dict=0 shares=-
+events.value.ledger#token#0#lengths form=dense coding=lengths width=4 base=4 count=16 dict=0 shares=-
+events.value.ledger#leg#0#codes form=sentinel coding=for width=2 base=0 count=16 dict=0 shares=-
+events.value.ledger#filter#0#pairoffsets form=sentinel coding=pairs width=12 base=0 count=4 dict=4 shares=-
+events.value.ledger#filter#0#pairlengths form=sentinel coding=pairs width=5 base=8 count=4 dict=4 shares=-
+events.value.ledger#filter#0#codes form=sentinel coding=pairs width=3 base=0 count=16 dict=4 shares=-
+events.value.ledger#amount#0#pairoffsets form=sentinel coding=pairs width=12 base=0 count=4 dict=4 shares=-
+events.value.ledger#amount#0#pairlengths form=sentinel coding=pairs width=3 base=4 count=4 dict=4 shares=-
+events.value.ledger#amount#0#codes form=sentinel coding=pairs width=3 base=0 count=16 dict=4 shares=-
+events.value.ledger#item#0#bitmap form=bitmap+constant coding=lengths width=64 base=0 count=16 dict=0 shares=-
+events.value.ledger#item#0#codes form=bitmap+constant coding=lengths width=0 base=2445 count=16 dict=0 shares=-
+events.value.ledger#item#0#lengths form=bitmap+constant coding=lengths width=0 base=7 count=16 dict=0 shares=-
+events.value.ledger#player#0#pairoffsets form=sentinel coding=pairs width=12 base=0 count=2 dict=2 shares=-
+events.value.ledger#player#0#pairlengths form=sentinel coding=pairs width=2 base=15 count=2 dict=2 shares=-
+events.value.ledger#player#0#codes form=sentinel coding=pairs width=2 base=0 count=16 dict=2 shares=-
+events.value.ledger#counterparty#0#pairoffsets form=sentinel coding=pairs width=12 base=0 count=2 dict=2 shares=-
+events.value.ledger#counterparty#0#pairlengths form=sentinel coding=pairs width=2 base=15 count=2 dict=2 shares=-
+events.value.ledger#counterparty#0#codes form=sentinel coding=pairs width=2 base=0 count=16 dict=2 shares=-
+events.value.ledger#counted#0#codes form=dense coding=for width=64 base=0 count=16 dict=0 shares=-
+events.value.ledger#dedupOf#0#pairoffsets form=sentinel coding=pairs width=12 base=0 count=3 dict=3 shares=-
+events.value.ledger#dedupOf#0#pairlengths form=sentinel coding=pairs width=3 base=4 count=3 dict=3 shares=-
+events.value.ledger#dedupOf#0#codes form=sentinel coding=pairs width=2 base=0 count=16 dict=3 shares=-
+events.value.ledger#untilVersion#0#codes form=sentinel coding=for width=1 base=1 count=16 dict=0 shares=-
+events.value.ledger#note#0#codes form=dense coding=lengths width=12 base=0 count=16 dict=0 shares=-
+events.value.ledger#note#0#lengths form=dense coding=lengths width=6 base=34 count=16 dict=0 shares=-
+events.value.ledger.rows.some.kinds##3#codes form=dense coding=for width=3 base=0 count=15 dict=0 shares=-
+events.value.ledger.rows.some.kinds#farm_event_kind#0#dict form=sentinel coding=dict width=8 base=0 count=3 dict=3 shares=-
+events.value.ledger.rows.some.kinds#farm_event_kind#0#codes form=sentinel coding=dict width=2 base=0 count=15 dict=3 shares=-
+events.value.ledger.rows.some.kinds#sovereign_event_kind#0#codes form=sentinel coding=for width=1 base=3 count=15 dict=0 shares=-
+events.value.ledger.rows.some.kinds#grant_kind#0#codes form=sentinel coding=for width=4 base=0 count=15 dict=0 shares=-
+value headerColumns
+headerColumns#name#0#codes form=dense coding=lengths width=12 base=0 count=2 dict=0 shares=-
+headerColumns#name#0#lengths form=dense coding=lengths width=2 base=9 count=2 dict=0 shares=-
+headerColumns#sql#0#codes form=dense coding=for width=3 base=2 count=2 dict=0 shares=-
+headerColumns#kind#0#codes form=dense coding=for width=1 base=0 count=2 dict=0 shares=-
+headerColumns##findby form=sorted coding=for width=1 base=0 count=2 dict=0 shares=-
+value provenanceColumns
+provenanceColumns#name#0#codes form=dense coding=lengths width=12 base=0 count=5 dict=0 shares=-
+provenanceColumns#name#0#lengths form=dense coding=lengths width=3 base=6 count=5 dict=0 shares=-
+provenanceColumns#sql#0#codes form=dense coding=for width=3 base=0 count=5 dict=0 shares=-
+provenanceColumns##findby form=sorted coding=for width=3 base=0 count=5 dict=0 shares=-
+enum telemetry.EventType
+telemetry.EventType##10#codes form=dense coding=lengths width=12 base=0 count=9 dict=0 shares=-
+telemetry.EventType##10#lengths form=dense coding=lengths width=3 base=11 count=9 dict=0 shares=-
+telemetry.EventType##11#codes form=dense coding=lengths width=12 base=0 count=9 dict=0 shares=-
+telemetry.EventType##11#lengths form=dense coding=lengths width=3 base=11 count=9 dict=0 shares=-
+telemetry.EventType##6#codes form=dense coding=for width=64 base=0 count=9 dict=0 shares=-
+telemetry.EventType##9#codes form=dense coding=for width=8 base=11 count=9 dict=0 shares=-
+telemetry.EventType#enum#find form=sorted coding=for width=4 base=0 count=9 dict=0 shares=-
+enum telemetry.Tier
+telemetry.Tier##10#codes form=dense coding=lengths width=12 base=0 count=5 dict=0 shares=-
+telemetry.Tier##10#lengths form=dense coding=lengths width=3 base=3 count=5 dict=0 shares=-
+telemetry.Tier##11#codes form=dense coding=lengths width=12 base=0 count=5 dict=0 shares=-
+telemetry.Tier##11#lengths form=dense coding=lengths width=3 base=3 count=5 dict=0 shares=-
+telemetry.Tier##6#codes form=constant coding=for width=0 base=0 count=5 dict=0 shares=-
+telemetry.Tier##9#codes form=dense coding=for width=3 base=0 count=5 dict=0 shares=-
+telemetry.Tier#enum#find form=sorted coding=for width=3 base=0 count=5 dict=0 shares=-
+enum telemetry.Producer
+telemetry.Producer##10#codes form=dense coding=lengths width=12 base=0 count=7 dict=0 shares=-
+telemetry.Producer##10#lengths form=dense coding=lengths width=3 base=8 count=7 dict=0 shares=-
+telemetry.Producer##11#codes form=dense coding=lengths width=12 base=0 count=7 dict=0 shares=-
+telemetry.Producer##11#lengths form=dense coding=lengths width=3 base=8 count=7 dict=0 shares=-
+telemetry.Producer##6#codes form=constant coding=for width=0 base=0 count=7 dict=0 shares=-
+telemetry.Producer##9#codes form=dense coding=for width=3 base=1 count=7 dict=0 shares=-
+telemetry.Producer#enum#find form=sorted coding=for width=3 base=0 count=7 dict=0 shares=-
+enum telemetry.Enqueue
+telemetry.Enqueue##10#codes form=dense coding=lengths width=12 base=0 count=2 dict=0 shares=-
+telemetry.Enqueue##10#lengths form=dense coding=lengths width=1 base=8 count=2 dict=0 shares=-
+telemetry.Enqueue##11#codes form=dense coding=lengths width=12 base=0 count=2 dict=0 shares=-
+telemetry.Enqueue##11#lengths form=dense coding=lengths width=1 base=8 count=2 dict=0 shares=-
+telemetry.Enqueue##6#codes form=constant coding=for width=0 base=0 count=2 dict=0 shares=-
+enum telemetry.SqlType
+telemetry.SqlType##10#codes form=dense coding=lengths width=12 base=0 count=9 dict=0 shares=-
+telemetry.SqlType##10#lengths form=dense coding=lengths width=3 base=5 count=9 dict=0 shares=-
+telemetry.SqlType##11#codes form=dense coding=lengths width=12 base=0 count=9 dict=0 shares=-
+telemetry.SqlType##11#lengths form=dense coding=lengths width=3 base=5 count=9 dict=0 shares=-
+telemetry.SqlType##6#codes form=constant coding=for width=0 base=0 count=9 dict=0 shares=-
+telemetry.SqlType#enum#find form=sorted coding=for width=4 base=0 count=9 dict=0 shares=-
+enum telemetry.FieldKind
+telemetry.FieldKind##10#codes form=dense coding=lengths width=12 base=0 count=4 dict=0 shares=-
+telemetry.FieldKind##10#lengths form=dense coding=lengths width=3 base=2 count=4 dict=0 shares=-
+telemetry.FieldKind##11#codes form=dense coding=lengths width=12 base=0 count=4 dict=0 shares=-
+telemetry.FieldKind##11#lengths form=dense coding=lengths width=3 base=2 count=4 dict=0 shares=-
+telemetry.FieldKind##6#codes form=constant coding=for width=0 base=0 count=4 dict=0 shares=-
+telemetry.FieldKind#enum#find form=sorted coding=for width=2 base=0 count=4 dict=0 shares=-
+enum telemetry.Currency
+telemetry.Currency##10#codes form=dense coding=lengths width=12 base=0 count=3 dict=0 shares=-
+telemetry.Currency##10#lengths form=dense coding=lengths width=2 base=4 count=3 dict=0 shares=-
+telemetry.Currency##11#codes form=dense coding=lengths width=12 base=0 count=3 dict=0 shares=-
+telemetry.Currency##11#lengths form=dense coding=lengths width=0 base=4 count=3 dict=0 shares=-
+telemetry.Currency##6#codes form=constant coding=for width=0 base=0 count=3 dict=0 shares=-
+enum telemetry.Bucket
+telemetry.Bucket##10#codes form=dense coding=lengths width=12 base=0 count=4 dict=0 shares=-
+telemetry.Bucket##10#lengths form=dense coding=lengths width=3 base=4 count=4 dict=0 shares=-
+telemetry.Bucket##11#codes form=dense coding=lengths width=12 base=0 count=4 dict=0 shares=-
+telemetry.Bucket##11#lengths form=dense coding=lengths width=3 base=4 count=4 dict=0 shares=-
+telemetry.Bucket##6#codes form=constant coding=for width=0 base=0 count=4 dict=0 shares=-
+telemetry.Bucket#enum#find form=sorted coding=for width=2 base=0 count=4 dict=0 shares=-
+enum telemetry.Leg
+telemetry.Leg##10#codes form=dense coding=lengths width=12 base=0 count=2 dict=0 shares=-
+telemetry.Leg##10#lengths form=dense coding=lengths width=1 base=2 count=2 dict=0 shares=-
+telemetry.Leg##11#codes form=dense coding=lengths width=12 base=0 count=2 dict=0 shares=-
+telemetry.Leg##11#lengths form=dense coding=lengths width=1 base=2 count=2 dict=0 shares=-
+telemetry.Leg##6#codes form=constant coding=for width=0 base=0 count=2 dict=0 shares=-
+telemetry.Leg#enum#find form=sorted coding=for width=1 base=0 count=2 dict=0 shares=-
+enum telemetry.Rows
+telemetry.Rows##10#codes form=dense coding=lengths width=12 base=0 count=2 dict=0 shares=-
+telemetry.Rows##10#lengths form=dense coding=lengths width=1 base=4 count=2 dict=0 shares=-
+telemetry.Rows##11#codes form=dense coding=lengths width=12 base=0 count=2 dict=0 shares=-
+telemetry.Rows##11#lengths form=dense coding=lengths width=1 base=4 count=2 dict=0 shares=-
+telemetry.Rows##6#codes form=constant coding=for width=0 base=0 count=2 dict=0 shares=-
+enum telemetry.FarmEventKind
+telemetry.FarmEventKind##10#codes form=dense coding=lengths width=12 base=0 count=10 dict=0 shares=-
+telemetry.FarmEventKind##10#lengths form=dense coding=lengths width=3 base=5 count=10 dict=0 shares=-
+telemetry.FarmEventKind##11#codes form=dense coding=lengths width=12 base=0 count=10 dict=0 shares=-
+telemetry.FarmEventKind##11#lengths form=dense coding=lengths width=3 base=5 count=10 dict=0 shares=-
+telemetry.FarmEventKind##6#codes form=constant coding=for width=0 base=0 count=10 dict=0 shares=-
+telemetry.FarmEventKind##9#codes form=dense coding=for width=4 base=1 count=10 dict=0 shares=-
+telemetry.FarmEventKind#enum#find form=sorted coding=for width=4 base=0 count=10 dict=0 shares=-
+enum telemetry.SovereignEventKind
+telemetry.SovereignEventKind##10#codes form=dense coding=lengths width=11 base=0 count=4 dict=0 shares=-
+telemetry.SovereignEventKind##10#lengths form=dense coding=lengths width=2 base=11 count=4 dict=0 shares=-
+telemetry.SovereignEventKind##11#codes form=dense coding=lengths width=11 base=0 count=4 dict=0 shares=-
+telemetry.SovereignEventKind##11#lengths form=dense coding=lengths width=2 base=11 count=4 dict=0 shares=-
+telemetry.SovereignEventKind##6#codes form=constant coding=for width=0 base=0 count=4 dict=0 shares=-
+telemetry.SovereignEventKind##9#codes form=dense coding=for width=2 base=1 count=4 dict=0 shares=-
+telemetry.SovereignEventKind#enum#find form=sorted coding=for width=2 base=0 count=4 dict=0 shares=-
+enum telemetry.SovereignRole
+telemetry.SovereignRole##10#codes form=dense coding=lengths width=12 base=0 count=6 dict=0 shares=-
+telemetry.SovereignRole##10#lengths form=dense coding=lengths width=5 base=4 count=6 dict=0 shares=-
+telemetry.SovereignRole##11#codes form=dense coding=lengths width=12 base=0 count=6 dict=0 shares=-
+telemetry.SovereignRole##11#lengths form=dense coding=lengths width=5 base=4 count=6 dict=0 shares=-
+telemetry.SovereignRole##6#codes form=constant coding=for width=0 base=0 count=6 dict=0 shares=-
+telemetry.SovereignRole##9#codes form=dense coding=for width=3 base=0 count=6 dict=0 shares=-
+telemetry.SovereignRole#enum#find form=sorted coding=for width=3 base=0 count=6 dict=0 shares=-
+enum telemetry.SovereignDoctrine
+telemetry.SovereignDoctrine##10#codes form=dense coding=lengths width=11 base=0 count=8 dict=0 shares=-
+telemetry.SovereignDoctrine##10#lengths form=dense coding=lengths width=4 base=4 count=8 dict=0 shares=-
+telemetry.SovereignDoctrine##11#codes form=dense coding=lengths width=11 base=0 count=8 dict=0 shares=-
+telemetry.SovereignDoctrine##11#lengths form=dense coding=lengths width=4 base=4 count=8 dict=0 shares=-
+telemetry.SovereignDoctrine##6#codes form=constant coding=for width=0 base=0 count=8 dict=0 shares=-
+telemetry.SovereignDoctrine##9#codes form=dense coding=for width=3 base=0 count=8 dict=0 shares=-
+telemetry.SovereignDoctrine#enum#find form=sorted coding=for width=3 base=0 count=8 dict=0 shares=-
+enum telemetry.SovereignPower
+telemetry.SovereignPower##10#codes form=dense coding=lengths width=12 base=0 count=9 dict=0 shares=-
+telemetry.SovereignPower##10#lengths form=dense coding=lengths width=5 base=4 count=9 dict=0 shares=-
+telemetry.SovereignPower##11#codes form=dense coding=lengths width=12 base=0 count=9 dict=0 shares=-
+telemetry.SovereignPower##11#lengths form=dense coding=lengths width=5 base=4 count=9 dict=0 shares=-
+telemetry.SovereignPower##6#codes form=dense coding=for width=64 base=0 count=9 dict=0 shares=-
+telemetry.SovereignPower##9#codes form=dense coding=for width=4 base=0 count=9 dict=0 shares=-
+telemetry.SovereignPower#enum#find form=sorted coding=for width=4 base=0 count=9 dict=0 shares=-
+enum telemetry.LifecycleKind
+telemetry.LifecycleKind##10#codes form=dense coding=lengths width=12 base=0 count=2 dict=0 shares=-
+telemetry.LifecycleKind##10#lengths form=dense coding=lengths width=1 base=4 count=2 dict=0 shares=-
+telemetry.LifecycleKind##11#codes form=dense coding=lengths width=12 base=0 count=2 dict=0 shares=-
+telemetry.LifecycleKind##11#lengths form=dense coding=lengths width=1 base=4 count=2 dict=0 shares=-
+telemetry.LifecycleKind##6#codes form=constant coding=for width=0 base=0 count=2 dict=0 shares=-
+telemetry.LifecycleKind##9#codes form=dense coding=for width=1 base=1 count=2 dict=0 shares=-
+enum telemetry.GrantKind
+telemetry.GrantKind##10#codes form=dense coding=lengths width=12 base=0 count=14 dict=0 shares=-
+telemetry.GrantKind##10#lengths form=dense coding=lengths width=5 base=7 count=14 dict=0 shares=-
+telemetry.GrantKind##11#codes form=dense coding=lengths width=12 base=0 count=14 dict=0 shares=-
+telemetry.GrantKind##11#lengths form=dense coding=lengths width=5 base=7 count=14 dict=0 shares=-
+telemetry.GrantKind##6#codes form=dense coding=for width=64 base=0 count=14 dict=0 shares=-
+telemetry.GrantKind##9#codes form=dense coding=for width=6 base=0 count=14 dict=0 shares=-
+telemetry.GrantKind#enum#find form=sorted coding=for width=4 base=0 count=14 dict=0 shares=-
+enum telemetry.Vocabulary
+telemetry.Vocabulary##10#codes form=dense coding=lengths width=12 base=0 count=7 dict=0 shares=-
+telemetry.Vocabulary##10#lengths form=dense coding=lengths width=4 base=10 count=7 dict=0 shares=-
+telemetry.Vocabulary##11#codes form=dense coding=lengths width=12 base=0 count=7 dict=0 shares=-
+telemetry.Vocabulary##11#lengths form=dense coding=lengths width=4 base=10 count=7 dict=0 shares=-
+telemetry.Vocabulary##6#codes form=constant coding=for width=0 base=0 count=7 dict=0 shares=-
+telemetry.Vocabulary#enum#find form=sorted coding=for width=3 base=0 count=7 dict=0 shares=-

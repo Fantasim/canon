@@ -77,7 +77,7 @@ func cellsOf(t *testing.T, lay *clayout.Package) string {
 	return out[1:]
 }
 
-// CODEGEN.md §8a.2 CL-05, CL-16: equal lengths cost 0 bytes, else from the shortest; P(m, w)'s tails at 25/26/57/58 bits.
+// CODEGEN.md §8a.2 CL-05, CL-16: equal lengths cost 0 bytes; dense tails at 25/26/57/58 bits.
 func TestPackedWidths(t *testing.T) {
 	cases := []struct {
 		name         string
@@ -94,7 +94,7 @@ func TestPackedWidths(t *testing.T) {
 		{"58 bits: a typed 64-bit word each", ints(0, 1<<58-1), 0, 58, 0, 16},
 	}
 	for _, c := range cases {
-		lay, err := clayout.Layout(c.p)
+		lay, err := clayout.LayoutForced(c.p, clayout.FormDense, clayout.CodingFOR)
 		if err != nil {
 			t.Fatalf("%s: %v", c.name, err)
 		}

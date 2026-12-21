@@ -1,0 +1,6 @@
+pool 1
+value levels
+levels#level#0#codes form=dense coding=for width=3 base=1 count=8 dict=0 shares=-
+levels#exp#0#codes form=dense coding=for width=9 base=14 count=8 dict=0 shares=-
+levels#deathPenalty#0#dict form=dense coding=dict width=8 base=0 count=2 dict=2 shares=-
+levels#deathPenalty#0#codes form=dense coding=dict width=1 base=0 count=8 dict=2 shares=-

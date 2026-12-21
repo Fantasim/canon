@@ -2,6 +2,7 @@ package clayout
 
 import (
 	"fmt"
+	"math/bits"
 	"slices"
 
 	"github.com/fantasim/canonlang/internal/ir"
@@ -23,6 +24,7 @@ type slot struct {
 	fns      []*slot
 	cases    []*slot
 	child    *segPlan
+	bits     *ir.Enum
 	cells    int
 	branches []*slot
 	branch   *Column
@@ -52,6 +54,7 @@ type builder struct {
 	ordinal  int
 	held     *heldTables
 	noColumn *ir.Field
+	encBits  bool
 }
 
 // slotBuilders build a slot per kind of type (DECISIONS 26).
@@ -78,9 +81,17 @@ func (b *builder) newSeg(position, class string) *segPlan {
 
 // column adds a column to the segment, in declaration order.
 func (sp *segPlan) column(path string, role Role, kind CellKind) *Column {
-	c := &Column{Path: path, Role: role, Kind: kind, Segment: -1}
+	c := &Column{Path: path, Role: role, Kind: kind, Elem: elemOf(role, kind), Segment: -1}
 	sp.seg.Columns = append(sp.seg.Columns, c)
 	return c
+}
+
+// elemOf is what a column's getter reads, by its role and its cells (CL-14); a Bool leaf is set by its slot.
+func elemOf(role Role, kind CellKind) Elem {
+	if e := roleElems[role]; e != ElemCode {
+		return e
+	}
+	return kindElems[kind]
 }
 
 // slot is the slot of a position of type t at path in sp's rows, opt when a field's `?` makes it optional;
@@ -127,11 +138,34 @@ func (b *builder) leafSlot(sp *segPlan, path string, t *ir.TypeRef, _ *recordCtx
 	if t.Kind == types.Ref {
 		if keys, index, held := b.held.entries(t); held {
 			c := sp.column(path, RoleValue, CellCode)
-			c.Entries, c.index = keys, index
+			c.Entries, c.index, c.coded = keys, index, codedSet(t)
+			c.noDict = c.coded != nil
 			return &slot{kind: slotLeaf, t: t, col: c}, nil
 		}
 	}
-	return &slot{kind: slotLeaf, t: t, col: sp.column(path, RoleValue, cellKind(t))}, nil
+	c := sp.column(path, RoleValue, cellKind(t))
+	c.signed = signedLeaf(t)
+	if t.Kind == types.Bool {
+		c.Elem = ElemBool
+	}
+	return &slot{kind: slotLeaf, t: t, col: c}, nil
+}
+
+// codedSet is the coded table a ref held by entry position names, nil for a table of this package's.
+func codedSet(t *ir.TypeRef) *ir.IDSet {
+	if t.Coded != nil {
+		return t.Coded
+	}
+	return ir.RefLeaf(*t).Coded
+}
+
+// signedLeaf reports a leaf whose codes are two's-complement values (CL-04): a signed integer, a Duration,
+// a ref held by a signed integer key.
+func signedLeaf(t *ir.TypeRef) bool {
+	if t.Kind == types.Ref {
+		t = keyType(t)
+	}
+	return t.Kind == types.Duration || t.Kind == types.Int && t.Signed
 }
 
 // unionBase reports a literal union whose values have a wire string: over a String, an enum, or a ref whose key is a string on the wire.
@@ -232,7 +266,9 @@ func (b *builder) record(sp *segPlan, path string, t *ir.TypeRef, fields []*ir.F
 		// An input field has no value (C refuses its package, CODEGEN.md §8a.9); a coded table's code field is its id's code table.
 		if f.Input == nil && f != b.noColumn {
 			var err error
-			if fs, err = b.slot(sp, join(path, f.Name), &f.Type, f.Optional, ctx); err != nil {
+			b.encBits = f.Enc == types.EncBits
+			fs, err = b.slot(sp, join(path, f.Name), &f.Type, f.Optional, ctx)
+			if b.encBits = false; err != nil {
 				return nil, err
 			}
 		}
@@ -289,10 +325,35 @@ func (b *builder) collSlot(sp *segPlan, path string, t *ir.TypeRef, _ *recordCtx
 		return nil, fmt.Errorf(fmtAt, ErrKind, t.Kind)
 	}
 	s := &slot{kind: slotColl, t: t, col: sp.column(path, RoleEnds, CellCode)}
+	if en := bitsEnum(t); en != nil && b.encBits {
+		s.bits, s.col.mask = en, &Column{Path: path, Role: RoleMask, Kind: CellCode, Elem: ElemCode, Segment: -1}
+	}
+	b.encBits = false
 	child := b.newSeg(childPosition(sp, path), "")
 	s.child, s.col.Segment = child, child.index
 	sp.tail = append(sp.tail, s)
-	return s, b.rows(child, t)
+	err := b.rows(child, t)
+	if child.seg.find != nil {
+		child.seg.find.name, child.seg.find.ends = path, s.col
+	}
+	return s, err
+}
+
+// bitsEnum is the enum of a list whose every member's code is a single bit, which CL-10 may store as masks.
+func bitsEnum(t *ir.TypeRef) *ir.Enum {
+	if t.Kind != types.List || t.Elem == nil || t.Elem.Kind != types.Enum {
+		return nil
+	}
+	en, ok := t.Elem.Named.(*ir.Enum)
+	if !ok || en.Codes == nil {
+		return nil
+	}
+	for _, m := range en.Members {
+		if bits.OnesCount64(twos(m.Code)) != 1 {
+			return nil
+		}
+	}
+	return en
 }
 
 // rows fills sp's row slots for the elements of a collection of type t.
@@ -306,12 +367,17 @@ func (b *builder) rows(sp *segPlan, t *ir.TypeRef) error {
 		if sp.key, err = b.slot(sp, keyMark, t.Key, false, nil); err != nil {
 			return err
 		}
+		sp.seg.find = &findPlan{path: keyMark, role: RoleValue}
 		sp.elem, err = b.slot(sp, valueMark, t.Elem, false, nil)
 		return err
 	case types.Table:
 		sp.keys = sp.column("", RoleKey, CellString)
 		sp.retired = sp.column("", RoleRetired, CellCode)
+		sp.seg.find = &findPlan{role: RoleKey}
 	default:
+		if t.KeyedBy != nil {
+			sp.seg.find = &findPlan{path: t.KeyedBy.Name, role: RoleValue}
+		}
 	}
 	sp.elem, err = b.slot(sp, "", t.Elem, false, nil)
 	return err

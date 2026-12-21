@@ -1,0 +1,51 @@
+pool 77
+value kinds
+kinds##6#codes form=dense coding=for width=64 base=0 count=4 dict=0 shares=-
+kinds#label#0#codes form=dense coding=lengths width=5 base=0 count=4 dict=0 shares=-
+kinds#label#0#lengths form=dense coding=lengths width=1 base=4 count=4 dict=0 shares=-
+kinds#shape#0#codes form=dense coding=for width=2 base=0 count=4 dict=0 shares=-
+kinds##7#codes form=dense coding=lengths width=7 base=0 count=4 dict=0 shares=-
+kinds##7#lengths form=dense coding=lengths width=1 base=4 count=4 dict=0 shares=-
+kinds##find form=sorted coding=for width=2 base=0 count=4 dict=0 shares=-
+value service
+service#host#0#codes form=constant coding=lengths width=0 base=5 count=1 dict=0 shares=-
+service#host#0#lengths form=constant coding=lengths width=0 base=9 count=1 dict=0 shares=-
+service#port#0#codes form=constant coding=for width=0 base=9000 count=1 dict=0 shares=-
+service#openBrowser#0#codes form=constant coding=for width=0 base=1 count=1 dict=0 shares=-
+value limits
+limits#key#0#codes form=dense coding=lengths width=6 base=0 count=2 dict=0 shares=-
+limits#key#0#lengths form=dense coding=lengths width=1 base=5 count=2 dict=0 shares=-
+limits#value#0#codes form=dense coding=for width=7 base=10 count=2 dict=0 shares=-
+value ports
+ports##0#codes form=dense coding=for width=13 base=80 count=3 dict=0 shares=-
+value routes
+routes#path#0#codes form=dense coding=lengths width=1 base=0 count=2 dict=0 shares=-
+routes#path#0#lengths form=dense coding=lengths width=2 base=1 count=2 dict=0 shares=-
+routes#port#0#codes form=dense coding=for width=13 base=80 count=2 dict=0 shares=-
+routes#tls#0#codes form=dense coding=for width=64 base=0 count=2 dict=0 shares=-
+value aims
+aims#key#0#codes form=dense coding=for width=2 base=0 count=3 dict=0 shares=-
+aims#value#3#codes form=sentinel coding=for width=2 base=0 count=3 dict=0 shares=-
+aims#value.text#0#codes form=sentinel coding=lengths width=7 base=0 count=3 dict=0 shares=-
+aims#value.text#0#lengths form=sentinel coding=lengths width=0 base=4 count=3 dict=0 shares=-
+aims#value.count#0#codes form=sentinel coding=for width=1 base=10 count=3 dict=0 shares=-
+value aimsBare
+aimsBare#key#0#codes form=dense coding=for width=1 base=0 count=2 dict=0 shares=-
+aimsBare#value#3#codes form=dense coding=for width=1 base=0 count=2 dict=0 shares=-
+aimsBare#value.text#0#codes form=sentinel coding=lengths width=7 base=0 count=2 dict=0 shares=-
+aimsBare#value.text#0#lengths form=sentinel coding=lengths width=0 base=4 count=2 dict=0 shares=-
+aimsBare#value.count#0#codes form=sentinel coding=for width=1 base=10 count=2 dict=0 shares=-
+value slots
+slots#key#0#codes form=dense coding=for width=2 base=0 count=3 dict=0 shares=-
+slots#value.weight#0#codes form=dense coding=for width=2 base=0 count=3 dict=0 shares=-
+slots#value.aim#3#codes form=sentinel coding=for width=2 base=0 count=3 dict=0 shares=-
+slots#value.aim.text#0#codes form=sentinel coding=lengths width=7 base=0 count=3 dict=0 shares=-
+slots#value.aim.text#0#lengths form=sentinel coding=lengths width=0 base=4 count=3 dict=0 shares=-
+slots#value.aim.count#0#codes form=sentinel coding=for width=1 base=10 count=3 dict=0 shares=-
+enum features.shell.Shape
+features.shell.Shape##10#codes form=dense coding=lengths width=7 base=0 count=3 dict=0 shares=-
+features.shell.Shape##10#lengths form=dense coding=lengths width=1 base=4 count=3 dict=0 shares=-
+features.shell.Shape##11#codes form=dense coding=lengths width=7 base=0 count=3 dict=0 shares=-
+features.shell.Shape##11#lengths form=dense coding=lengths width=1 base=4 count=3 dict=0 shares=-
+features.shell.Shape##6#codes form=constant coding=for width=0 base=0 count=3 dict=0 shares=-
+features.shell.Shape#enum#find form=sorted coding=for width=2 base=0 count=3 dict=0 shares=-

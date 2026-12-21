@@ -1,0 +1,46 @@
+pool 127
+value eventConfig
+eventConfig#version#0#codes form=constant coding=for width=0 base=1 count=1 dict=0 shares=-
+eventConfig#events#4#codes form=ends coding=for width=2 base=0 count=1 dict=0 shares=-
+eventConfig.events#id#0#codes form=dense coding=lengths width=7 base=0 count=2 dict=0 shares=-
+eventConfig.events#id#0#lengths form=dense coding=lengths width=3 base=14 count=2 dict=0 shares=-
+eventConfig.events#worldId#0#codes form=constant coding=for width=0 base=1 count=2 dict=0 shares=-
+eventConfig.events#targetCount#0#codes form=dense coding=for width=8 base=50 count=2 dict=0 shares=-
+eventConfig.events#kind#2#codes form=dense coding=for width=2 base=0 count=2 dict=0 shares=-
+eventConfig.events#kind.spawn_monster.monsterId#0#codes form=sentinel coding=lengths width=5 base=0 count=2 dict=0 shares=-
+eventConfig.events#kind.spawn_monster.monsterId#0#lengths form=sentinel coding=lengths width=0 base=8 count=2 dict=0 shares=-
+eventConfig.events#kind.spawn_monster.spawnRegion.left#0#dict form=sentinel coding=float-dict width=32 base=0 count=1 dict=1 shares=-
+eventConfig.events#kind.spawn_monster.spawnRegion.left#0#codes form=sentinel coding=float-dict width=1 base=0 count=2 dict=1 shares=-
+eventConfig.events#kind.spawn_monster.spawnRegion.top#0#dict form=sentinel coding=float-dict width=32 base=0 count=1 dict=1 shares=-
+eventConfig.events#kind.spawn_monster.spawnRegion.top#0#codes form=sentinel coding=float-dict width=1 base=0 count=2 dict=1 shares=-
+eventConfig.events#kind.spawn_monster.spawnRegion.right#0#dict form=sentinel coding=float-dict width=32 base=0 count=1 dict=1 shares=-
+eventConfig.events#kind.spawn_monster.spawnRegion.right#0#codes form=sentinel coding=float-dict width=1 base=0 count=2 dict=1 shares=-
+eventConfig.events#kind.spawn_monster.spawnRegion.bottom#0#dict form=sentinel coding=float-dict width=32 base=0 count=1 dict=1 shares=-
+eventConfig.events#kind.spawn_monster.spawnRegion.bottom#0#codes form=sentinel coding=float-dict width=1 base=0 count=2 dict=1 shares=-
+eventConfig.events#kind.spawn_monster.monsterLifetime#0#codes form=sentinel coding=for width=1 base=1800000 count=2 dict=0 shares=-
+eventConfig.events#kind.monster_drop_inject.itemId#0#codes form=sentinel coding=lengths width=1 base=0 count=2 dict=0 shares=-
+eventConfig.events#kind.monster_drop_inject.itemId#0#lengths form=sentinel coding=lengths width=0 base=20 count=2 dict=0 shares=-
+eventConfig.events#kind.monster_drop_inject.itemCount#4#codes form=ends coding=for width=2 base=0 count=2 dict=0 shares=-
+eventConfig.events#kind.monster_drop_inject.levelMin#0#codes form=sentinel coding=for width=1 base=20 count=2 dict=0 shares=-
+eventConfig.events#kind.monster_drop_inject.levelMax#0#codes form=sentinel coding=for width=1 base=60 count=2 dict=0 shares=-
+eventConfig.events#schedule#4#codes form=ends coding=for width=2 base=0 count=2 dict=0 shares=-
+eventConfig.events#rollMode#0#codes form=dense coding=for width=1 base=0 count=2 dict=0 shares=-
+eventConfig.events.kind.monster_drop_inject.itemCount##0#codes form=dense coding=for width=1 base=1 count=2 dict=0 shares=-
+eventConfig.events.schedule#day#0#codes form=dense coding=for width=3 base=0 count=3 dict=0 shares=-
+eventConfig.events.schedule#startUtc.hour#0#codes form=dense coding=for width=2 base=18 count=3 dict=0 shares=-
+eventConfig.events.schedule#startUtc.minute#0#codes form=constant coding=for width=0 base=0 count=3 dict=0 shares=-
+eventConfig.events.schedule#endUtc.hour#0#codes form=dense coding=for width=2 base=20 count=3 dict=0 shares=-
+eventConfig.events.schedule#endUtc.minute#0#codes form=constant coding=for width=0 base=0 count=3 dict=0 shares=-
+enum resource.events.EventKind
+resource.events.EventKind##10#codes form=dense coding=lengths width=7 base=0 count=3 dict=0 shares=-
+resource.events.EventKind##10#lengths form=dense coding=lengths width=4 base=10 count=3 dict=0 shares=-
+resource.events.EventKind##11#codes form=dense coding=lengths width=7 base=0 count=3 dict=0 shares=-
+resource.events.EventKind##11#lengths form=dense coding=lengths width=4 base=10 count=3 dict=0 shares=-
+resource.events.EventKind##6#codes form=constant coding=for width=0 base=0 count=3 dict=0 shares=-
+resource.events.EventKind#enum#find form=sorted coding=for width=2 base=0 count=3 dict=0 shares=-
+enum resource.events.RollMode
+resource.events.RollMode##10#codes form=dense coding=lengths width=6 base=0 count=2 dict=0 shares=-
+resource.events.RollMode##10#lengths form=dense coding=lengths width=1 base=12 count=2 dict=0 shares=-
+resource.events.RollMode##11#codes form=dense coding=lengths width=6 base=0 count=2 dict=0 shares=-
+resource.events.RollMode##11#lengths form=dense coding=lengths width=1 base=12 count=2 dict=0 shares=-
+resource.events.RollMode##6#codes form=constant coding=for width=0 base=0 count=2 dict=0 shares=-

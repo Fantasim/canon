@@ -15,17 +15,26 @@ type Role uint8
 // CellKind is what a column's cells code (CL-04).
 type CellKind uint8
 
-// Form is how a column's codes are stored (CL-06).
+// Form is how a column's codes, a list's ends or a lookup's index are stored (CL-06, CL-09, CL-17).
 type Form uint8
+
+// Coding is how a column's present cells become codes (CL-06, CL-16).
+type Coding uint8
+
+// Elem is what a getter reads, the third key of the step table (CL-14).
+type Elem uint8
 
 // ArrayKind is what one array of a column holds.
 type ArrayKind uint8
 
-// Package is the layout of one package's baked values: its pool, its values and its recursive classes.
+// Package is the layout of one package's baked values: its pool, its values, its recursive classes, its
+// tables' id blocks (CL-18) and its enums' and variants' tables (CS-08).
 type Package struct {
 	Pool    *Pool
 	Values  []*Value
 	Classes []*Class
+	IDs     []*IDs
+	Enums   []*Enum
 }
 
 // Class is a recursive class of the package's class graph, by its qualified name, and its cut fields (CL-02).
@@ -34,45 +43,65 @@ type Class struct {
 	Cuts []string
 }
 
-// Value is one baked value: its own rows (Len), its segments, the root first (CL-01), and a table's id keys (CL-18).
+// Value is one baked value: its own rows (Len), its segments, the root first (CL-01), a table's id block
+// (CL-18) and its boundary lookups (CL-17).
 type Value struct {
 	Name     string
 	Len      int
 	Segments []*Segment
-	Keys     *Column
+	IDs      *IDs
+	Lookups  []*Lookup
+	finds    []findPlan
 }
 
-// Segment is an array of rows (CL-01); Class is the recursive class whose instances its rows are, else "".
+// Segment is an array of rows (CL-01); Class is the recursive class whose instances its rows are, else "";
+// Find is a map's, keyed list's or table field's sorted-order permutation (CS-14).
 type Segment struct {
 	Position string
 	Class    string
 	Rows     int
 	Columns  []*Column
+	Find     *Lookup
+	find     *findPlan
+	dropped  bool
 }
 
 // Column is one leaf position of a segment's rows (CL-03); Segment is an ends column's child or a row column's
-// class segment, else -1; Entries, of a ref column held by entry position, the target's keys in entry order (CL-04).
+// class segment, else -1; Entries, of a ref column held by entry position, the target's keys in entry order
+// (CL-04); Dict the dictionary's length (CL-22).
 type Column struct {
 	Path    string
 	Role    Role
 	Kind    CellKind
+	Elem    Elem
 	Segment int
 	Form    Form
+	Coding  Coding
+	Dict    int
 	Arrays  []*Array
 	Entries []string
 	cells   []cell
 	index   map[string]int
+	signed  bool
+	noDict  bool
+	coded   *ir.IDSet
+	mask    *Column
 }
 
-// Array is one C array of a column: Bytes the packed codes with their tail (CL-05, CL-11), Words 64-bit words (CL-12).
+// Array is one C array (CL-12, CL-13): Bytes the packed codes with their tail (CL-05, CL-11), Words typed
+// elements of Width bits (Signed ones sign-extended); Width 0 and no data is the literal Base; Sentinel the
+// code that writes an absent cell; Shares the equal bitmap or rank directory it reads instead (CL-07).
 type Array struct {
-	Name  string
-	Kind  ArrayKind
-	Width int
-	Base  uint64
-	Count int
-	Bytes []byte
-	Words []uint64
+	Name     string
+	Kind     ArrayKind
+	Width    int
+	Base     uint64
+	Count    int
+	Signed   bool
+	Sentinel uint64
+	Shares   string
+	Bytes    []byte
+	Words    []uint64
 }
 
 // cell is one row of a column: a code, a float's bits or a string, with a string's offset and length once pooled.
@@ -85,7 +114,7 @@ type cell struct {
 
 // Layout lays out every value of p as C bakes it (CODEGEN.md §8a.2).
 func Layout(p *ir.Package) (*Package, error) {
-	return layout(p, fieldMajor)
+	return layout(p, fieldMajor, nil)
 }
 
 // fieldMajor is CL-02's walk order: a generation's occurrences take their rows field by field, in declaration
@@ -94,8 +123,9 @@ func fieldMajor(gen []*occurrence) {
 	slices.SortStableFunc(gen, func(a, b *occurrence) int { return cmp.Compare(a.ordinal, b.ordinal) })
 }
 
-// layout is Layout with the order each generation's occurrences take their rows in.
-func layout(p *ir.Package, order func([]*occurrence)) (*Package, error) {
+// layout is Layout with the order each generation's occurrences take their rows in, and a choice that
+// overrides the chooser's where it is valid (nil for none).
+func layout(p *ir.Package, order func([]*occurrence), force *choice) (*Package, error) {
 	g := newGraph(p)
 	m, failed := ir.DataMethods(p)
 	stored := func(r *value.Record) []storedFn {
@@ -121,22 +151,23 @@ func layout(p *ir.Package, order func([]*occurrence)) (*Package, error) {
 	if err := failed(); err != nil {
 		return nil, fmt.Errorf(fmtBoth, ErrValue, err)
 	}
-	out.Pool = newPool(poolStrings(p, out.Values))
+	out.IDs, out.Enums = idBlocks(p, out.Values), enumTables(p)
+	out.Pool = newPool(poolStrings(p, out))
+	e := &encoder{pool: out.Pool, force: force}
 	for _, v := range out.Values {
-		out.Pool.encodeValue(v)
+		e.value(v)
 	}
+	e.tables(out)
 	return out, nil
 }
 
-// Size is the bytes the array holds in C, its tail included.
+// Size is the bytes the array holds in C, its tail included; a literal or a shared array holds none.
 func (a *Array) Size() int {
-	switch a.Kind {
-	case ArrayBitmap, ArrayFloat64:
-		return wordBytes * len(a.Words)
-	case ArrayFloat32:
-		return float32Bytes * len(a.Words)
-	case ArrayCodes, ArrayLengths:
-		return len(a.Bytes) + wordBytes*len(a.Words)
+	if a.Shares != "" {
+		return 0
 	}
-	return 0
+	if a.Words != nil && packedKinds[a.Kind] {
+		return wordBytes * len(a.Words)
+	}
+	return len(a.Bytes) + a.Width/bitsPerByte*len(a.Words)
 }

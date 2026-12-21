@@ -1,0 +1,9 @@
+pool 39
+value countries
+countries#code#0#codes form=dense coding=lengths width=4 base=0 count=4 dict=0 shares=-
+countries#code#0#lengths form=dense coding=lengths width=0 base=2 count=4 dict=0 shares=-
+countries#name#0#codes form=dense coding=lengths width=5 base=0 count=4 dict=0 shares=-
+countries#name#0#lengths form=dense coding=lengths width=3 base=6 count=4 dict=0 shares=-
+countries#vat#0#floats form=dense coding=raw width=64 base=0 count=4 dict=0 shares=-
+countries#cards#0#codes form=dense coding=for width=64 base=0 count=4 dict=0 shares=-
+countries##findby form=sorted coding=for width=2 base=0 count=4 dict=0 shares=-

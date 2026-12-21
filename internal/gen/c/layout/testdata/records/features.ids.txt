@@ -1,0 +1,13 @@
+pool 58
+value badges
+badges##6#codes form=dense coding=for width=64 base=0 count=4 dict=0 shares=-
+badges#label#0#codes form=dense coding=lengths width=5 base=0 count=4 dict=0 shares=-
+badges#label#0#lengths form=dense coding=lengths width=1 base=7 count=4 dict=0 shares=-
+badges#fame#0#codes form=dense coding=for width=13 base=0 count=4 dict=0 shares=-
+badges##7#codes form=dense coding=lengths width=6 base=0 count=4 dict=0 shares=-
+badges##7#lengths form=dense coding=lengths width=1 base=7 count=4 dict=0 shares=-
+badges##9#codes form=dense coding=for width=3 base=1 count=4 dict=0 shares=-
+badges##find form=sorted coding=for width=2 base=0 count=4 dict=0 shares=-
+value rewards
+rewards#badge#0#codes form=dense coding=for width=2 base=0 count=2 dict=0 shares=-
+rewards#count#0#codes form=dense coding=for width=1 base=1 count=2 dict=0 shares=-

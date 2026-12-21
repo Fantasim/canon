@@ -1,0 +1,18 @@
+pool 46
+value upgradeRates
+upgradeRates#key#0#codes form=dense coding=for width=5 base=0 count=5 dict=0 shares=-
+upgradeRates#value#0#codes form=dense coding=for width=7 base=5 count=5 dict=0 shares=-
+enum features.lookup.Grade
+features.lookup.Grade##10#codes form=dense coding=lengths width=6 base=0 count=3 dict=0 shares=-
+features.lookup.Grade##10#lengths form=dense coding=lengths width=2 base=6 count=3 dict=0 shares=-
+features.lookup.Grade##11#codes form=dense coding=lengths width=6 base=0 count=3 dict=0 shares=-
+features.lookup.Grade##11#lengths form=dense coding=lengths width=2 base=6 count=3 dict=0 shares=-
+features.lookup.Grade##6#codes form=constant coding=for width=0 base=0 count=3 dict=0 shares=-
+features.lookup.Grade#enum#find form=sorted coding=for width=2 base=0 count=3 dict=0 shares=-
+enum features.lookup.Tier
+features.lookup.Tier##10#codes form=dense coding=lengths width=6 base=0 count=5 dict=0 shares=-
+features.lookup.Tier##10#lengths form=dense coding=lengths width=3 base=3 count=5 dict=0 shares=-
+features.lookup.Tier##11#codes form=dense coding=lengths width=6 base=0 count=5 dict=0 shares=-
+features.lookup.Tier##11#lengths form=dense coding=lengths width=3 base=3 count=5 dict=0 shares=-
+features.lookup.Tier##6#codes form=constant coding=for width=0 base=0 count=5 dict=0 shares=-
+features.lookup.Tier#enum#find form=sorted coding=for width=3 base=0 count=5 dict=0 shares=-

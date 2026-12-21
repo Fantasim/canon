@@ -1,0 +1,20 @@
+pool 57
+value items
+items##6#codes form=constant coding=for width=0 base=0 count=3 dict=0 shares=-
+items#name#0#codes form=dense coding=lengths width=4 base=0 count=3 dict=0 shares=-
+items#name#0#lengths form=dense coding=lengths width=2 base=4 count=3 dict=0 shares=-
+items#price#0#codes form=dense coding=for width=10 base=5 count=3 dict=0 shares=-
+items#material#0#codes form=dense coding=for width=2 base=0 count=3 dict=0 shares=-
+items#tags#4#codes form=ends coding=for width=2 base=0 count=3 dict=0 shares=-
+items.tags##0#codes form=dense coding=lengths width=6 base=0 count=3 dict=0 shares=-
+items.tags##0#lengths form=dense coding=lengths width=0 base=5 count=3 dict=0 shares=-
+items##7#codes form=dense coding=lengths width=5 base=0 count=3 dict=0 shares=-
+items##7#lengths form=dense coding=lengths width=2 base=4 count=3 dict=0 shares=-
+items##find form=sorted coding=for width=2 base=0 count=3 dict=0 shares=-
+enum guide.binarydata.Material
+guide.binarydata.Material##10#codes form=dense coding=lengths width=6 base=0 count=3 dict=0 shares=-
+guide.binarydata.Material##10#lengths form=dense coding=lengths width=0 base=4 count=3 dict=0 shares=-
+guide.binarydata.Material##11#codes form=dense coding=lengths width=6 base=0 count=3 dict=0 shares=-
+guide.binarydata.Material##11#lengths form=dense coding=lengths width=0 base=4 count=3 dict=0 shares=-
+guide.binarydata.Material##6#codes form=constant coding=for width=0 base=0 count=3 dict=0 shares=-
+guide.binarydata.Material#enum#find form=sorted coding=for width=2 base=0 count=3 dict=0 shares=-

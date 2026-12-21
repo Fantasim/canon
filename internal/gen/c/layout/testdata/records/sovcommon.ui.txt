@@ -1,0 +1,14 @@
+pool 285
+enum sovcommon.ui.Tone
+sovcommon.ui.Tone##10#codes form=dense coding=lengths width=9 base=0 count=12 dict=0 shares=-
+sovcommon.ui.Tone##10#lengths form=dense coding=lengths width=3 base=4 count=12 dict=0 shares=-
+sovcommon.ui.Tone##11#codes form=dense coding=lengths width=9 base=0 count=12 dict=0 shares=-
+sovcommon.ui.Tone##11#lengths form=dense coding=lengths width=3 base=4 count=12 dict=0 shares=-
+sovcommon.ui.Tone##6#codes form=constant coding=for width=0 base=0 count=12 dict=0 shares=-
+sovcommon.ui.Tone#enum#find form=sorted coding=for width=4 base=0 count=12 dict=0 shares=-
+enum sovcommon.ui.Icon
+sovcommon.ui.Icon##10#codes form=dense coding=lengths width=9 base=0 count=19 dict=0 shares=-
+sovcommon.ui.Icon##10#lengths form=dense coding=lengths width=4 base=4 count=19 dict=0 shares=-
+sovcommon.ui.Icon##11#codes form=dense coding=lengths width=9 base=0 count=19 dict=0 shares=-
+sovcommon.ui.Icon##11#lengths form=dense coding=lengths width=4 base=4 count=19 dict=0 shares=-
+sovcommon.ui.Icon##6#codes form=constant coding=for width=0 base=0 count=19 dict=0 shares=-

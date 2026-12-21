@@ -1,0 +1,96 @@
+pool 50
+value sides
+sides##6#codes form=constant coding=for width=0 base=0 count=2 dict=0 shares=-
+sides#holds#0#codes form=dense coding=for width=1 base=0 count=2 dict=0 shares=-
+sides##7#codes form=dense coding=lengths width=6 base=0 count=2 dict=0 shares=-
+sides##7#lengths form=dense coding=lengths width=1 base=4 count=2 dict=0 shares=-
+value trees
+trees#n#0#codes form=dense coding=for width=5 base=1 count=17 dict=0 shares=-
+trees#kids#4#codes form=ends coding=for width=3 base=0 count=17 dict=0 shares=-
+trees#named#4#codes form=ends coding=for width=1 base=0 count=17 dict=0 shares=-
+trees#bySide#4#codes form=ends coding=for width=2 base=0 count=17 dict=0 shares=-
+trees#keyed#4#codes form=ends coding=for width=2 base=0 count=17 dict=0 shares=-
+trees#rows#4#codes form=ends coding=for width=2 base=0 count=17 dict=0 shares=-
+trees#next#5#codes form=sentinel coding=for width=3 base=11 count=17 dict=0 shares=-
+trees.kids##5#codes form=dense coding=for width=4 base=2 count=4 dict=0 shares=-
+trees.named#key#0#codes form=constant coding=lengths width=0 base=0 count=1 dict=0 shares=-
+trees.named#key#0#lengths form=constant coding=lengths width=0 base=1 count=1 dict=0 shares=-
+trees.named#value#5#codes form=constant coding=for width=0 base=4 count=1 dict=0 shares=-
+trees.bySide#key#0#codes form=dense coding=for width=1 base=0 count=2 dict=0 shares=-
+trees.bySide#value#5#codes form=dense coding=identity width=0 base=5 count=2 dict=0 shares=-
+trees.keyed##5#codes form=dense coding=identity width=0 base=7 count=2 dict=0 shares=-
+trees.rows##7#codes form=dense coding=lengths width=6 base=0 count=3 dict=0 shares=-
+trees.rows##7#lengths form=dense coding=lengths width=0 base=1 count=3 dict=0 shares=-
+trees.rows##6#codes form=constant coding=for width=0 base=0 count=3 dict=0 shares=-
+trees.rows##5#codes form=dense coding=for width=3 base=9 count=3 dict=0 shares=-
+value shapes
+shapes##2#codes form=dense coding=for width=1 base=0 count=12 dict=0 shares=-
+shapes#group.parts#4#codes form=ends coding=for width=2 base=0 count=12 dict=0 shares=-
+shapes#group.named#4#codes form=ends coding=for width=1 base=0 count=12 dict=0 shares=-
+shapes#group.bySide#4#codes form=ends coding=for width=2 base=0 count=12 dict=0 shares=-
+shapes#group.slots#4#codes form=ends coding=for width=1 base=0 count=12 dict=0 shares=-
+shapes#group.rows#4#codes form=ends coding=for width=1 base=0 count=12 dict=0 shares=-
+shapes#group.inner#5#codes form=sentinel coding=for width=3 base=7 count=12 dict=0 shares=-
+shapes.group.parts##5#codes form=dense coding=for width=4 base=2 count=3 dict=0 shares=-
+shapes.group.named#key#0#codes form=constant coding=lengths width=0 base=30 count=1 dict=0 shares=-
+shapes.group.named#key#0#lengths form=constant coding=lengths width=0 base=1 count=1 dict=0 shares=-
+shapes.group.named#value#5#codes form=constant coding=for width=0 base=4 count=1 dict=0 shares=-
+shapes.group.bySide#key#0#codes form=dense coding=for width=1 base=0 count=2 dict=0 shares=-
+shapes.group.bySide#value#5#codes form=dense coding=identity width=0 base=5 count=2 dict=0 shares=-
+shapes.group.slots##5#codes form=constant coding=for width=0 base=0 count=1 dict=0 shares=-
+shapes_Slot#n#0#codes form=dense coding=for width=1 base=1 count=2 dict=0 shares=-
+shapes_Slot#shape#5#codes form=dense coding=identity width=0 base=8 count=2 dict=0 shares=-
+shapes.group.rows##7#codes form=constant coding=lengths width=0 base=46 count=1 dict=0 shares=-
+shapes.group.rows##7#lengths form=constant coding=lengths width=0 base=1 count=1 dict=0 shares=-
+shapes.group.rows##6#codes form=constant coding=for width=0 base=0 count=1 dict=0 shares=-
+shapes.group.rows##5#codes form=constant coding=for width=0 base=1 count=1 dict=0 shares=-
+value chain
+chain#id#0#codes form=dense coding=for width=2 base=1 count=3 dict=0 shares=-
+chain#b#5#codes form=dense coding=identity width=0 base=0 count=3 dict=0 shares=-
+chain_B#a#5#codes form=sentinel coding=for width=2 base=1 count=3 dict=0 shares=-
+value shelves
+shelves#box#5#codes form=sentinel coding=for width=2 base=0 count=3 dict=0 shares=-
+shelves_Box#name#0#codes form=dense coding=lengths width=2 base=0 count=3 dict=0 shares=-
+shelves_Box#name#0#lengths form=dense coding=lengths width=0 base=1 count=3 dict=0 shares=-
+shelves_Box#inner#4#codes form=ends coding=for width=1 base=0 count=3 dict=0 shares=-
+shelves_Box.inner##5#codes form=constant coding=for width=0 base=2 count=1 dict=0 shares=-
+value forests
+forests#trees#4#codes form=ends coding=for width=2 base=0 count=2 dict=0 shares=-
+forests.trees##5#codes form=dense coding=identity width=0 base=0 count=2 dict=0 shares=-
+forests_Box#name#0#codes form=dense coding=lengths width=6 base=0 count=3 dict=0 shares=-
+forests_Box#name#0#lengths form=dense coding=lengths width=0 base=1 count=3 dict=0 shares=-
+forests_Box#inner#4#codes form=ends coding=for width=1 base=0 count=3 dict=0 shares=-
+forests_Box.inner##5#codes form=constant coding=for width=0 base=2 count=1 dict=0 shares=-
+value pairs
+pairs#left#5#codes form=dense coding=identity width=0 base=0 count=3 dict=0 shares=-
+pairs#right#5#codes form=dense coding=identity width=0 base=3 count=3 dict=0 shares=-
+pairs_Box#name#0#codes form=dense coding=lengths width=6 base=0 count=7 dict=0 shares=-
+pairs_Box#name#0#lengths form=dense coding=lengths width=0 base=2 count=7 dict=0 shares=-
+pairs_Box#inner#4#codes form=ends coding=for width=1 base=0 count=7 dict=0 shares=-
+pairs_Box.inner##5#codes form=constant coding=for width=0 base=6 count=1 dict=0 shares=-
+value long
+long#depth#0#codes form=dense coding=for width=10 base=0 count=1000 dict=0 shares=-
+long#next#5#bitmap form=bitmap+dense coding=identity width=64 base=0 count=1000 dict=0 shares=-
+long#next#5#codes form=bitmap+dense coding=identity width=0 base=1 count=1000 dict=0 shares=-
+value codes
+codes##6#codes form=sentinel coding=for width=2 base=0 count=6 dict=0 shares=-
+codes#code#0#codes form=dense coding=for width=10 base=3 count=6 dict=0 shares=-
+codes#sub#4#codes form=ends coding=for width=2 base=0 count=6 dict=0 shares=-
+codes.sub##5#codes form=dense coding=identity width=0 base=3 count=3 dict=0 shares=-
+codes##7#codes form=dense coding=lengths width=2 base=0 count=3 dict=0 shares=-
+codes##7#lengths form=dense coding=lengths width=0 base=1 count=3 dict=0 shares=-
+codes##9#codes form=dense coding=for width=3 base=3 count=3 dict=0 shares=-
+codes##ofcode form=direct coding=for width=2 base=0 count=7 dict=0 shares=-
+enum r.Holds
+r.Holds##10#codes form=dense coding=lengths width=6 base=0 count=2 dict=0 shares=-
+r.Holds##10#lengths form=dense coding=lengths width=1 base=4 count=2 dict=0 shares=-
+r.Holds##11#codes form=dense coding=lengths width=6 base=0 count=2 dict=0 shares=-
+r.Holds##11#lengths form=dense coding=lengths width=1 base=4 count=2 dict=0 shares=-
+r.Holds##6#codes form=constant coding=for width=0 base=0 count=2 dict=0 shares=-
+r.Holds#enum#find form=sorted coding=for width=1 base=0 count=2 dict=0 shares=-
+enum r.Shape
+r.Shape##10#codes form=dense coding=lengths width=4 base=0 count=2 dict=0 shares=-
+r.Shape##10#lengths form=dense coding=lengths width=2 base=3 count=2 dict=0 shares=-
+r.Shape##11#codes form=dense coding=lengths width=4 base=0 count=2 dict=0 shares=-
+r.Shape##11#lengths form=dense coding=lengths width=2 base=3 count=2 dict=0 shares=-
+r.Shape##6#codes form=constant coding=for width=0 base=0 count=2 dict=0 shares=-

@@ -57,21 +57,6 @@ func newReader(lay *clayout.Package, v *clayout.Value) (*reader, error) {
 	return r, nil
 }
 
-// checkArrays checks that each array of c holds a code per row, and a bitmap exactly in the bitmap form.
-func checkArrays(c *clayout.Column, rows int) error {
-	bitmap := false
-	for _, a := range c.Arrays {
-		if a.Count != rows {
-			return fmt.Errorf("%s: %d codes for %d rows", a.Name, a.Count, rows)
-		}
-		bitmap = bitmap || a.Kind == clayout.ArrayBitmap
-	}
-	if bitmap != (c.Form == clayout.FormBitmapDense) || !bitmap && c.Form != clayout.FormDense {
-		return fmt.Errorf("column %q: form %d with bitmap %v", c.Path, c.Form, bitmap)
-	}
-	return nil
-}
-
 func (r *reader) col(a at, role clayout.Role) (*clayout.Column, error) {
 	if c := r.cols[colKey{a.seg, a.path, role}]; c != nil {
 		return c, nil
@@ -90,51 +75,6 @@ func (r *reader) code(a at, role clayout.Role) (uint64, *clayout.Column, error) 
 		return 0, c, fmt.Errorf("%s row %d: %q role %d absent where a value is required", r.v.Segments[a.seg].Position, a.row, a.path, role)
 	}
 	return code, c, nil
-}
-
-// cellAt is row's presence, code and length as canon_c.h reads them (CL-07, CL-11); an absent cell reads 0, 0.
-func cellAt(c *clayout.Column, row int) (bool, uint64, uint64) {
-	present, code, length := true, uint64(0), uint64(0)
-	for _, a := range c.Arrays {
-		switch a.Kind {
-		case clayout.ArrayBitmap:
-			present = a.Words[row/64]>>(row%64)&1 == 1
-		case clayout.ArrayCodes:
-			code = unpack(a, row)
-		case clayout.ArrayLengths:
-			length = unpack(a, row)
-		case clayout.ArrayFloat32, clayout.ArrayFloat64:
-			code = a.Words[row]
-		}
-	}
-	if !present {
-		return false, 0, 0
-	}
-	return true, code, length
-}
-
-// unpack is code row of a packed array through the window its width reads: 4 bytes up to 25 bits, 8 up to
-// 57, a typed 64-bit word past that; a short tail panics.
-func unpack(a *clayout.Array, row int) uint64 {
-	if a.Words != nil {
-		return a.Words[row] + a.Base
-	}
-	if a.Width == 0 {
-		return a.Base
-	}
-	pos := row * a.Width
-	var win uint64
-	for i := range 4 + 4*b2i(a.Width > 25) {
-		win |= uint64(a.Bytes[pos/8+i]) << (8 * i)
-	}
-	return (win>>(pos%8))&(1<<a.Width-1) + a.Base
-}
-
-func b2i(b bool) int {
-	if b {
-		return 1
-	}
-	return 0
 }
 
 // str is a string cell: its offset and length in the pool (CL-16 (a)).
@@ -185,7 +125,7 @@ func (r *reader) table(iv *ir.Value) (node, error) {
 	code, coded := ir.CodeField(iv)
 	rec, _ := iv.Type.Elem.Named.(*ir.Record)
 	for i := range r.v.Len {
-		key, _, err := r.str(r.v.Keys, i)
+		key, _, err := r.str(r.v.IDs.Keys, i)
 		if err != nil {
 			return node{}, err
 		}
@@ -198,7 +138,8 @@ func (r *reader) table(iv *ir.Value) (node, error) {
 		case r.v.Segments[0].Class != "":
 			k, err = r.instance(0, i, iv.Type.Elem)
 		case coded:
-			k, err = r.record(at{0, "", i}, class{rec.Fields, rec.Methods, map[int]node{code: {tag: tagInt, n: uint64(iv.Type.Coded.Codes[i])}}})
+			_, c, _ := cellAt(r.v.IDs.Codes, i)
+			k, err = r.record(at{0, "", i}, class{rec.Fields, rec.Methods, map[int]node{code: {tag: tagInt, n: c}}})
 		default:
 			k, err = r.slot(at{0, "", i}, iv.Type.Elem, false, nil)
 		}
@@ -354,16 +295,17 @@ func (r *reader) stored(a at, fn *ir.ExportFn) (node, error) {
 	return out, nil
 }
 
-// coll reads a collection's elements from begin(row) = end(row − 1) to end(row) of its child segment (CL-09).
+// coll reads a collection's elements from begin(row) to end(row) of its child segment (CL-09), or a bits
+// list's mask (CL-10).
 func (r *reader) coll(a at, t *ir.TypeRef) (node, error) {
-	end, ends, err := r.code(a, clayout.RoleEnds)
+	if m := r.cols[colKey{a.seg, a.path, clayout.RoleMask}]; m != nil {
+		return maskList(m, a.row, t)
+	}
+	ends, err := r.col(a, clayout.RoleEnds)
 	if err != nil {
 		return node{}, err
 	}
-	begin := uint64(0)
-	if a.row > 0 {
-		_, begin, _ = cellAt(ends, a.row-1)
-	}
+	begin, end := endsAt(ends, a.row)
 	if t.Kind == types.Map || t.Kind == types.DepMap {
 		return r.pairs(ends.Segment, int(begin), int(end), t)
 	}
@@ -384,6 +326,27 @@ func (r *reader) coll(a at, t *ir.TypeRef) (node, error) {
 			return node{}, err
 		}
 		out.kids = append(out.kids, k)
+	}
+	return out, nil
+}
+
+// maskList reads a bits list's mask: its set bits in ascending order, each code's member (CL-10).
+func maskList(m *clayout.Column, row int, t *ir.TypeRef) (node, error) {
+	present, mask, _ := cellAt(m, row)
+	en, ok := t.Elem.Named.(*ir.Enum)
+	if !present || !ok {
+		return node{}, fmt.Errorf("%q: no mask", m.Path)
+	}
+	out := node{tag: tagList}
+	for b := range 64 {
+		if mask>>b&1 == 0 {
+			continue
+		}
+		i := slices.IndexFunc(en.Members, func(x *ir.EnumMember) bool { return uint64(x.Code) == 1<<b })
+		if i < 0 {
+			return node{}, fmt.Errorf("%q: bit %d names no member", m.Path, b)
+		}
+		out.kids = append(out.kids, node{tag: tagEnum, n: uint64(i)})
 	}
 	return out, nil
 }

@@ -83,17 +83,37 @@ func (p *Pool) offset(s string) uint64 {
 	return p.at[s]
 }
 
-// poolStrings are every string p's C output reads: values' strings and table keys, enum names and wires,
-// kind names and wires, branch names (CL-15).
-func poolStrings(p *ir.Package, values []*Value) []string {
+// place sets each string cell of c to its offset and length in the pool (CL-16 (a)).
+func (p *Pool) place(c *Column) {
+	for i, x := range c.cells {
+		c.cells[i].code, c.cells[i].length = p.offset(x.str), count(len(x.str))
+	}
+}
+
+// poolStrings are every string p's C output reads: values' strings, table keys, enum and kind names and
+// wires, branch names (CL-15).
+func poolStrings(p *ir.Package, lay *Package) []string {
 	var out []string
-	for _, v := range values {
-		for _, c := range valueColumns(v) {
-			out = c.strings(out)
-		}
+	for _, c := range lay.columns() {
+		out = c.strings(out)
 	}
 	for _, t := range p.Types {
 		out = typeStrings(t, out)
+	}
+	return out
+}
+
+// columns are every column of the package: its values', its id blocks' and its enums' tables.
+func (lay *Package) columns() []*Column {
+	var out []*Column
+	for _, v := range lay.Values {
+		out = append(out, valueColumns(v)...)
+	}
+	for _, b := range lay.IDs {
+		out = append(out, b.Keys)
+	}
+	for _, e := range lay.Enums {
+		out = append(out, e.Names, e.Wires)
 	}
 	return out
 }
@@ -123,14 +143,11 @@ func typeStrings(t ir.Type, out []string) []string {
 	return out
 }
 
-// valueColumns are every column of v, its id keys last.
+// valueColumns are every column of v's segments and the masks CL-10 may put in place of a list's ends.
 func valueColumns(v *Value) []*Column {
 	var out []*Column
 	for _, s := range v.Segments {
 		out = append(out, s.Columns...)
-	}
-	if v.Keys != nil {
-		out = append(out, v.Keys)
 	}
 	return out
 }

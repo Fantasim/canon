@@ -1,0 +1,13 @@
+pool 41
+value config
+config#paths.resourceRoot#0#codes form=constant coding=lengths width=0 base=12 count=1 dict=0 shares=-
+config#paths.resourceRoot#0#lengths form=constant coding=lengths width=0 base=14 count=1 dict=0 shares=-
+config#paths.clientRoot#0#codes form=constant coding=lengths width=0 base=0 count=1 dict=0 shares=-
+config#paths.clientRoot#0#lengths form=constant coding=lengths width=0 base=12 count=1 dict=0 shares=-
+config#paths.cacheDir#0#codes form=constant coding=lengths width=0 base=26 count=1 dict=0 shares=-
+config#paths.cacheDir#0#lengths form=constant coding=lengths width=0 base=6 count=1 dict=0 shares=-
+config#server.host#0#codes form=constant coding=lengths width=0 base=32 count=1 dict=0 shares=-
+config#server.host#0#lengths form=constant coding=lengths width=0 base=9 count=1 dict=0 shares=-
+config#server.port#0#codes form=constant coding=for width=0 base=8765 count=1 dict=0 shares=-
+config#server.openBrowser#0#codes form=constant coding=for width=0 base=1 count=1 dict=0 shares=-
+config#server.readOnly#0#codes form=constant coding=for width=0 base=0 count=1 dict=0 shares=-

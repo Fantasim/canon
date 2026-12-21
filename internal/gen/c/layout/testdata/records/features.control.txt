@@ -1,0 +1,22 @@
+pool 37
+enum features.control.Tone
+features.control.Tone##10#codes form=dense coding=lengths width=6 base=0 count=3 dict=0 shares=-
+features.control.Tone##10#lengths form=dense coding=lengths width=1 base=3 count=3 dict=0 shares=-
+features.control.Tone##11#codes form=dense coding=lengths width=6 base=0 count=3 dict=0 shares=-
+features.control.Tone##11#lengths form=dense coding=lengths width=1 base=3 count=3 dict=0 shares=-
+features.control.Tone##6#codes form=constant coding=for width=0 base=0 count=3 dict=0 shares=-
+features.control.Tone#enum#find form=sorted coding=for width=2 base=0 count=3 dict=0 shares=-
+enum features.control.Grade
+features.control.Grade##10#codes form=dense coding=lengths width=5 base=0 count=3 dict=0 shares=-
+features.control.Grade##10#lengths form=dense coding=lengths width=2 base=4 count=3 dict=0 shares=-
+features.control.Grade##11#codes form=dense coding=lengths width=5 base=0 count=3 dict=0 shares=-
+features.control.Grade##11#lengths form=dense coding=lengths width=2 base=4 count=3 dict=0 shares=-
+features.control.Grade##6#codes form=constant coding=for width=0 base=0 count=3 dict=0 shares=-
+features.control.Grade##9#codes form=dense coding=for width=2 base=1 count=3 dict=0 shares=-
+features.control.Grade#enum#find form=sorted coding=for width=2 base=0 count=3 dict=0 shares=-
+enum features.control.Loot
+features.control.Loot##10#codes form=dense coding=lengths width=5 base=0 count=3 dict=0 shares=-
+features.control.Loot##10#lengths form=dense coding=lengths width=1 base=3 count=3 dict=0 shares=-
+features.control.Loot##11#codes form=dense coding=lengths width=5 base=0 count=3 dict=0 shares=-
+features.control.Loot##11#lengths form=dense coding=lengths width=1 base=3 count=3 dict=0 shares=-
+features.control.Loot##6#codes form=constant coding=for width=0 base=0 count=3 dict=0 shares=-

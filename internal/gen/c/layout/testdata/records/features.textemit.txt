@@ -1,0 +1,6 @@
+pool 31
+value columns
+columns#name#0#codes form=dense coding=lengths width=5 base=0 count=3 dict=0 shares=-
+columns#name#0#lengths form=dense coding=lengths width=2 base=2 count=3 dict=0 shares=-
+columns#sql#0#codes form=dense coding=lengths width=4 base=0 count=3 dict=0 shares=-
+columns#sql#0#lengths form=dense coding=lengths width=2 base=6 count=3 dict=0 shares=-

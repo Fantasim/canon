@@ -1,0 +1,35 @@
+pool 108
+value upgradeSteps
+upgradeSteps#level#0#codes form=dense coding=for width=4 base=0 count=11 dict=0 shares=-
+upgradeSteps#weapon#0#codes form=dense coding=for width=5 base=0 count=11 dict=0 shares=-
+upgradeSteps#other#0#codes form=dense coding=for width=5 base=0 count=11 dict=0 shares=-
+value tiers
+tiers##6#codes form=constant coding=for width=0 base=0 count=3 dict=0 shares=-
+tiers#title#0#codes form=dense coding=lengths width=4 base=0 count=3 dict=0 shares=-
+tiers#title#0#lengths form=dense coding=lengths width=2 base=4 count=3 dict=0 shares=-
+tiers##7#codes form=dense coding=lengths width=7 base=0 count=3 dict=0 shares=-
+tiers##7#lengths form=dense coding=lengths width=2 base=4 count=3 dict=0 shares=-
+tiers##9#codes form=dense coding=for width=3 base=1 count=3 dict=0 shares=-
+tiers##find form=sorted coding=for width=2 base=0 count=3 dict=0 shares=-
+enum features.formulas.Slot
+features.formulas.Slot##10#codes form=dense coding=lengths width=7 base=0 count=6 dict=0 shares=-
+features.formulas.Slot##10#lengths form=dense coding=lengths width=1 base=5 count=6 dict=0 shares=-
+features.formulas.Slot##11#codes form=dense coding=lengths width=7 base=0 count=6 dict=0 shares=-
+features.formulas.Slot##11#lengths form=dense coding=lengths width=1 base=5 count=6 dict=0 shares=-
+features.formulas.Slot##6#codes form=constant coding=for width=0 base=0 count=6 dict=0 shares=-
+features.formulas.Slot#enum#find form=sorted coding=for width=3 base=0 count=6 dict=0 shares=-
+enum features.formulas.Rarity
+features.formulas.Rarity##10#codes form=dense coding=lengths width=7 base=0 count=5 dict=0 shares=-
+features.formulas.Rarity##10#lengths form=dense coding=lengths width=2 base=4 count=5 dict=0 shares=-
+features.formulas.Rarity##11#codes form=dense coding=lengths width=7 base=0 count=5 dict=0 shares=-
+features.formulas.Rarity##11#lengths form=dense coding=lengths width=2 base=4 count=5 dict=0 shares=-
+features.formulas.Rarity##6#codes form=constant coding=for width=0 base=0 count=5 dict=0 shares=-
+features.formulas.Rarity#enum#find form=sorted coding=for width=3 base=0 count=5 dict=0 shares=-
+enum features.formulas.LevelCut
+features.formulas.LevelCut##10#codes form=dense coding=lengths width=7 base=0 count=3 dict=0 shares=-
+features.formulas.LevelCut##10#lengths form=dense coding=lengths width=2 base=5 count=3 dict=0 shares=-
+features.formulas.LevelCut##11#codes form=dense coding=lengths width=7 base=0 count=3 dict=0 shares=-
+features.formulas.LevelCut##11#lengths form=dense coding=lengths width=2 base=5 count=3 dict=0 shares=-
+features.formulas.LevelCut##6#codes form=constant coding=for width=0 base=0 count=3 dict=0 shares=-
+features.formulas.LevelCut##9#codes form=dense coding=for width=2 base=0 count=3 dict=0 shares=-
+features.formulas.LevelCut#enum#find form=sorted coding=for width=2 base=0 count=3 dict=0 shares=-

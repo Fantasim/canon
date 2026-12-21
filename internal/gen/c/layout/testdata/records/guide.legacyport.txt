@@ -1,0 +1,43 @@
+pool 103
+value weapons
+weapons##6#codes form=constant coding=for width=0 base=0 count=2 dict=0 shares=-
+weapons#name#0#codes form=dense coding=lengths width=2 base=0 count=2 dict=0 shares=-
+weapons#name#0#lengths form=dense coding=lengths width=0 base=3 count=2 dict=0 shares=-
+weapons#icon#0#codes form=dense coding=lengths width=6 base=0 count=2 dict=0 shares=-
+weapons#icon#0#lengths form=dense coding=lengths width=0 base=7 count=2 dict=0 shares=-
+weapons#price#0#codes form=dense coding=for width=5 base=120 count=2 dict=0 shares=-
+weapons#twoHanded#0#codes form=constant coding=for width=0 base=1 count=2 dict=0 shares=-
+weapons#cooldown#0#codes form=dense coding=for width=13 base=0 count=2 dict=0 shares=-
+weapons#flags#8#codes form=dense coding=for width=3 base=0 count=2 dict=0 shares=-
+weapons#bonuses#4#codes form=ends coding=for width=2 base=0 count=2 dict=0 shares=-
+weapons#kind#2#codes form=dense coding=for width=1 base=0 count=2 dict=0 shares=-
+weapons#kind.sword.reach#0#codes form=sentinel coding=for width=1 base=2 count=2 dict=0 shares=-
+weapons#kind.bow.range#0#codes form=sentinel coding=for width=1 base=8 count=2 dict=0 shares=-
+weapons.bonuses#stat#0#codes form=dense coding=for width=2 base=0 count=3 dict=0 shares=-
+weapons.bonuses#amount#0#codes form=dense coding=for width=3 base=1 count=3 dict=0 shares=-
+weapons##7#codes form=dense coding=lengths width=6 base=0 count=2 dict=0 shares=-
+weapons##7#lengths form=dense coding=lengths width=0 base=3 count=2 dict=0 shares=-
+weapons##9#codes form=dense coding=for width=1 base=1 count=2 dict=0 shares=-
+weapons##find form=sorted coding=for width=1 base=0 count=2 dict=0 shares=-
+enum guide.legacyport.Kind
+guide.legacyport.Kind##10#codes form=dense coding=lengths width=7 base=0 count=2 dict=0 shares=-
+guide.legacyport.Kind##10#lengths form=dense coding=lengths width=2 base=3 count=2 dict=0 shares=-
+guide.legacyport.Kind##11#codes form=dense coding=lengths width=7 base=0 count=2 dict=0 shares=-
+guide.legacyport.Kind##11#lengths form=dense coding=lengths width=2 base=3 count=2 dict=0 shares=-
+guide.legacyport.Kind##6#codes form=constant coding=for width=0 base=0 count=2 dict=0 shares=-
+guide.legacyport.Kind#enum#find form=sorted coding=for width=1 base=0 count=2 dict=0 shares=-
+enum guide.legacyport.Stat
+guide.legacyport.Stat##10#codes form=dense coding=lengths width=7 base=0 count=3 dict=0 shares=-
+guide.legacyport.Stat##10#lengths form=dense coding=lengths width=2 base=7 count=3 dict=0 shares=-
+guide.legacyport.Stat##11#codes form=dense coding=lengths width=5 base=0 count=3 dict=0 shares=-
+guide.legacyport.Stat##11#lengths form=dense coding=lengths width=0 base=7 count=3 dict=0 shares=-
+guide.legacyport.Stat##6#codes form=constant coding=for width=0 base=0 count=3 dict=0 shares=-
+guide.legacyport.Stat#enum#find form=sorted coding=for width=2 base=0 count=3 dict=0 shares=-
+enum guide.legacyport.Flag
+guide.legacyport.Flag##10#codes form=dense coding=lengths width=7 base=0 count=3 dict=0 shares=-
+guide.legacyport.Flag##10#lengths form=dense coding=lengths width=4 base=5 count=3 dict=0 shares=-
+guide.legacyport.Flag##11#codes form=dense coding=lengths width=7 base=0 count=3 dict=0 shares=-
+guide.legacyport.Flag##11#lengths form=dense coding=lengths width=4 base=5 count=3 dict=0 shares=-
+guide.legacyport.Flag##6#codes form=constant coding=for width=0 base=0 count=3 dict=0 shares=-
+guide.legacyport.Flag##9#codes form=dense coding=for width=2 base=1 count=3 dict=0 shares=-
+guide.legacyport.Flag#enum#find form=sorted coding=for width=2 base=0 count=3 dict=0 shares=-

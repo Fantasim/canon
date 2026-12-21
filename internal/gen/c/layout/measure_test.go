@@ -399,10 +399,15 @@ func writeRow(b *strings.Builder, name string, row [2]formBytes) {
 // measuredIR is the IR of the project -measure.strings names, its roots but -measure.keep's on empty directories.
 func measuredIR(t *testing.T) []*ir.Package {
 	t.Helper()
-	if *measureStrings == "examples" {
+	return measuredIRAt(t, *measureStrings)
+}
+
+// measuredIRAt is measuredIR of the project at dir.
+func measuredIRAt(t *testing.T, dir string) []*ir.Package {
+	t.Helper()
+	if dir == "examples" {
 		return exampleIR(t)
 	}
-	dir := *measureStrings
 	roots := rootsOf(t, dir)
 	for _, keep := range strings.Split(*measureKeep, ",") {
 		if _, ok := roots[keep]; ok && keep != "" {
@@ -472,8 +477,8 @@ func stringColumns(v *clayout.Value, pool *clayout.Pool) []textCells {
 			}
 		}
 	}
-	if v.Keys != nil {
-		out = append(out, textsOf(pool, v.Keys, v.Len))
+	if v.IDs != nil {
+		out = append(out, textsOf(pool, v.IDs.Keys, v.Len))
 	}
 	return out
 }
