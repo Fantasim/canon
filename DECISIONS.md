@@ -8925,3 +8925,11 @@ round 2", "PS1 review", "PS2 round 2"):
      selects every package, so only a subset run meets the limit, and refusing every loaded table under a C emit (681's way for
      defines) would refuse real projects' data wholesale; (2) CS-30 promises C23; (3)-(5) keep C's surface the shape C++ and TYPES
      already give it (IR-CPLAN's review, v0.5.2 run, 2026-12-21).
+745. **The C name plan's words live in `gen/c/runtime` (CODEGEN.md §3.3 CN-11; IMPLEMENTATION-PLAN.md §3, §4.5; amends 722's
+     "`ir` … exports it" for the words; ADR-0028 §15.1 D-CONSTROOM rule 5; supersedes ADR-0030 §10.4 (b)).** `ir` computes and
+     exports the `CNamePlan` and its methods; the words of CN-05 and the plan's name parts (`CToName` … `CResult`, `CCount` …
+     `CCanon`) are exported constants of `cruntime`, which `ir` and `gen/c` both consume. A C word that equals a C++ or Go word of
+     `ir` is a literal of its own in `cruntime`, not an alias: `TestCWords` pins each C word to the plan, so a C++ rename that would
+     have moved a C word fails that test instead. Reason: `ir/constants.go` stood at 499 of the audit's 500 lines after IR-CPLAN;
+     rule 4's moves freed about 11; the C vocabulary belongs with the C target's runtime package, which every C consumer imports;
+     reviewed under §4's rule with no consumer yet (`gen/c` is built after) (ROOM-IR-052B, v0.5.2 run, 2026-12-21).
