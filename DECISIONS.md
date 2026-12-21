@@ -8853,3 +8853,7 @@ round 2", "PS1 review", "PS2 round 2"):
      costed by CL-09). A recursive class's segment holds nested instances that are no entries, which have a code and no
      id, so CL-03's "the code field has no column" cannot hold there, and a column over every row keeps the read
      constant-time.
+736. **A prefix CN-01 refuses is not compared by `E8002` `prefix` (CODEGEN.md §2.1, §8a.1 CS-03; follows 734; as §2.1's
+     namespace rule).** Two `c` emits of one package whose prefix, written or default, is `E8009` `cPrefix` give that finding
+     each and no `E8002` `prefix` between them. Reason: §2.1 already excludes a namespace `E8009` refuses from `E8002`
+     `namespace`; a second finding on a prefix already refused names no new fault (CHECK-CEMIT's gap, v0.5.2 run, 2026-12-21).

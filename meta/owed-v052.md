@@ -17,3 +17,4 @@ unruled.
 | 9 | 2026-12-21 | LAYOUT-MODEL review (MAJOR 2) | `clayout`'s `heldKeys` stores a ref into another package's table by key where that package's C emit is `baked` (CL-04: by entry position); the reference reader copies the rule | GEN-C-FOREIGN, with a two-package fixture, once IR-CEMIT gives `TargetC`; the reader reads what the layout records |
 | 10 | 2026-12-21 | LAYOUT-MODEL review (8) | `clayout` copies `ir`'s `classDeps` and `casesWithFields` (CL-02 defines the graph as `ir`'s `deps`) | IR-CPLAN-DATA exports the class edges and `clayout` uses them; else CLEANUP-052 |
 | 11 | 2026-12-21 | LAYOUT-MODEL review (NIT 14) | CT-12's read-back of `testkit/progen`'s programs | PROGEN-C |
+| 12 | 2026-12-21 | CHECK-CEMIT | `check`'s `headerInline`, `headerStable`, `defaultCPrefix` (and `syntax`'s `annC`) unexported until a reader exists | IR-CEMIT, granted their export (one line each), so `ir` reads them instead of re-deriving |
