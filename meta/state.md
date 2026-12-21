@@ -1,16 +1,16 @@
 # State — Canon compiler
 
-Updated: 2026-12-18. **v0.5.0, binary data, is released** ([ADR-0028](decisions/0028-v05-binary-data.md), DECISIONS 604-704):
-tag `v0.5.0` at `efae34fa`, published 2026-12-18 ([reply](handoff/2026-12-18-canon-reply-v050.md),
-[notes](handoff/2026-12-18-release-notes-v050.md), [acceptance](decisions/log-2026-12-17.md)). It reads `canon: "0.2"`; formats `canon-fp v2`,
-`canon-bin/1`. Not installed on this machine: Louis downloads it (his word of 2026-12-17); Resource's pre-push still pins 0.4.0.
-Older releases: [releases.md](releases.md). Louis follows the recommendations (2026-12-17): decide, log and report, do not ask.
+Updated: 2026-12-21. **v0.5.1, `emit bash` and `emit env`, is released** ([ADR-0029](decisions/0029-v051-bash-env.md),
+DECISIONS 705-720): tag `v0.5.1` at `a7315624`, published 2026-12-21 through the release workflow
+([reply](handoff/2026-12-21-canon-reply-v051.md), [notes](handoff/2026-12-21-release-notes-v051.md), [log](decisions/log-2026-12-19.md)).
+CI green on Linux, macOS and Windows. It reads `canon: "0.2"`. Not installed here: Louis downloads it. Misses: phase C benchmarks and one
+reader ratio unproven on a quiet machine ([owed](owed-v051.md)). v0.5.0 and older: [releases.md](releases.md).
+Louis follows the recommendations (2026-12-17): decide, log and report, do not ask. Memory rule: one heavy job at a time (log 12-20).
 
 ## Current focus
 
-**In flight (2026-12-19): the v0.5.1 run**, [ADR-0029](decisions/0029-v051-bash-env.md) (`emit bash`, `emit env`; 19 units;
-Louis's go 12-19; [status](handoff/2026-12-19-v051-status.md), [log](decisions/log-2026-12-19.md)); ADR-0030 (0.5.2, C baked) and ADR-0031
-(0.5.3, C data) follow it, each after Louis's go. v0.5 ran by the [start prompt](handoff/2026-12-01-v050-start-prompt.md) and ADR-0028 §0, §15, §16: 104 planned
+**Next:** ADR-0030 (0.5.2, C baked) and ADR-0031 (0.5.3, C data), each after Louis's go; the v0.5.1 run is done (19 planned units,
+1 added, 26 CI fix units). v0.5 ran by the [start prompt](handoff/2026-12-01-v050-start-prompt.md) and ADR-0028 §0, §15, §16: 104 planned
 units and 51 added, the last five inside the release (NIGHTLY-MUT, FORMULA-FINDS, XVET, BINBENCH-10X, JOIN-COMPAT; DECISIONS 700-704).
 **In v0.5.0:** `emit bin`, `canon decode`, the `.cbin` format (`internal/binwire`), coded tables and typed ids, the Go and C++
 record layout (presence bits), the Go, C++ and TypeScript binary readers (data mode reads only `.cbin`), a faster check and build.

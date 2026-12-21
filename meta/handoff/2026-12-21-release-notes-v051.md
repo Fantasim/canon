@@ -4,7 +4,16 @@
 
 Verify with `checksums.txt` (`sha256sum -c checksums.txt`). On Linux and macOS, `tools/install.sh` installs or updates canon.
 
-Checksums (`checksums.txt`): <<TO FILL: the five checksum lines>>
+Checksums (`checksums.txt`): 
+
+```
+a61336c2e3d905d258157d16da7f82b8152945d98f598c88c502ac93e8bd3eaa  canon_0.5.1_darwin_amd64.tar.gz
+4131925f0f346f1879b56661cd20740ab220e4cc021cd2a628a2dbb3549cec4b  canon_0.5.1_darwin_arm64.tar.gz
+4b820ac69951938f18e66ac8e3fd5c9d7fb2ac2634c4b343ceea53ea09eeddee  canon_0.5.1_linux_amd64.tar.gz
+8f6220b5ea0cf6374e7186028817ddcf7ed15d26d379ecab23fbe1ed6aa70870  canon_0.5.1_linux_arm64.tar.gz
+7901584bc2a76c9e542074818e3e37ccb59a8e2554fa2e879a544e4b85b06e38  canon_0.5.1_windows_amd64.zip
+```
+
 
 The tag is at `a7315624f3f1d867257bfa41d6388452accd235c`.
 

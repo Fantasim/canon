@@ -2,6 +2,11 @@
 
 Moved out of [state.md](state.md) on 2026-11-02 to keep it under its 80-line cap. Newest facts live in state.md and the reply of each release in [handoff/README.md](handoff/README.md).
 
+## v0.5.0 (2026-12-18)
+
+Binary data, DECISIONS 604-704 ([ADR-0028](decisions/0028-v05-binary-data.md), [reply](handoff/2026-12-18-canon-reply-v050.md)).
+Tag `efae34fa`, published 2026-12-18; Louis downloads it. Superseded by v0.5.1 (2026-12-21), which is in [state.md](state.md).
+
 ## v0.4.0 (2026-12-01)
 
 Formulas and language 0.2, DECISIONS 517-603 ([ADR-0027](decisions/0027-v04-formulas.md), [reply](handoff/2026-12-01-canon-reply-v040.md)).
