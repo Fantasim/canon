@@ -27,7 +27,7 @@ func copyMixWorld(t *testing.T, r, p, q string) string {
 	return w.findings(t)
 }
 
-// TestCopyMixPasses is CODEGEN.md §2.8, §8a.9, DECISIONS 756 (2): E8004 `copyMix` is for a C emit whose copy of an imported package differs from the copy its copy of another import uses. It is silent, with no finding at all, when p has a copy under b too (each copy of p uses the copy of r under its own root, and r's copies are alike), and for the same shape in C++, which this rule does not judge.
+// TestCopyMixPasses is CODEGEN.md §2.8, §8a.9, DECISIONS 756 (2), 758: E8004 `copyMix` is for a C emit whose copy of an imported package differs from the copy its copy of another import uses. It is silent, with no finding at all, when p has a copy under b too (each copy of p uses the copy of r under its own root, and r's copies are alike), and for the same shape in C++, which this rule does not judge.
 func TestCopyMixPasses(t *testing.T) {
 	for name, src := range map[string][3]string{ //canon:unordered each case alone
 		"p under both roots": {

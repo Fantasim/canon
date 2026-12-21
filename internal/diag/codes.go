@@ -2390,7 +2390,7 @@ var Registry = []Def{
 			{Name: "noCopy", Args: []Arg{{Name: "typ", Type: ArgTypeName}, {Name: "pkg", Type: ArgTypeName}, {Name: "target", Type: ArgTypeName}, {Name: "root", Type: ArgTypeName}}, Template: "{typ} of package {pkg} is used by this {target} copy under root {root}, but {pkg} has several {target} copies and none under {root}"},
 			{Name: "consumerCopy", Args: []Arg{{Name: "pkg", Type: ArgTypeName}, {Name: "target", Type: ArgTypeName}, {Name: "root", Type: ArgTypeName}, {Name: "other", Type: ArgTypeName}}, Template: "package {pkg} is used by this {target} copy under root {root}, but its only {target} copy is under consumer root {other}, which builds alone: give the {target} emit of {pkg} a copy under {root}"},
 			{Name: "definesOnly", Args: []Arg{{Name: "typ", Type: ArgTypeName}, {Name: "pkg", Type: ArgTypeName}}, Template: "{typ} of package {pkg} is used by this cpp emit, but the cpp copy of {pkg} this copy uses is in defines mode, which writes only its #define header: give {pkg} a baked, data or types cpp emit under this root"},
-			{Name: "copyMix", Args: []Arg{{Name: "pkg", Type: ArgTypeName}, {Name: "via", Type: ArgTypeName}, {Name: "root", Type: ArgTypeName}, {Name: "other", Type: ArgTypeName}}, Template: "this c copy reaches the c copy of package {pkg} under root {root} and, through package {via}, the one under root {other}: one program would hold two C types for one Canon type; emit {via} under root {root} too, or give {pkg} one c emit"},
+			{Name: "copyMix", Args: []Arg{{Name: "pkg", Type: ArgTypeName}, {Name: "root", Type: ArgTypeName}, {Name: "first", Type: ArgTypeName}, {Name: "other", Type: ArgTypeName}}, Template: "this c copy under root {root} reaches two c copies of package {pkg}, under roots {first} and {other}: one program would hold two C types for one Canon type; make one copy of {pkg} reachable from root {root}, or give {pkg} one c emit"},
 			{Name: "copyOptions", Args: []Arg{{Name: "pkg", Type: ArgTypeName}, {Name: "imp", Type: ArgTypeName}, {Name: "root", Type: ArgTypeName}, {Name: "other", Type: ArgTypeName}}, Template: "the copies of this emit of package {pkg} under roots {root} and {other} use copies of package {imp} with different modes or options: declare one emit of {pkg} per root"},
 		},
 	},
@@ -7578,9 +7578,9 @@ func (codeE8004) AtDefinesOnly(span source.Span, typ string, pkg string) *Builde
 	return newBuilder(&Registry[263], 3, span, typ, pkg)
 }
 
-// AtCopyMix reports: this c copy reaches the c copy of package {pkg} under root {root} and, through package {via}, the one under root {other}: one program would hold two C types for one Canon type; emit {via} under root {root} too, or give {pkg} one c emit
-func (codeE8004) AtCopyMix(span source.Span, pkg string, via string, root string, other string) *Builder {
-	return newBuilder(&Registry[263], 4, span, pkg, via, root, other)
+// AtCopyMix reports: this c copy under root {root} reaches two c copies of package {pkg}, under roots {first} and {other}: one program would hold two C types for one Canon type; make one copy of {pkg} reachable from root {root}, or give {pkg} one c emit
+func (codeE8004) AtCopyMix(span source.Span, pkg string, root string, first string, other string) *Builder {
+	return newBuilder(&Registry[263], 4, span, pkg, root, first, other)
 }
 
 // AtCopyOptions reports: the copies of this emit of package {pkg} under roots {root} and {other} use copies of package {imp} with different modes or options: declare one emit of {pkg} per root

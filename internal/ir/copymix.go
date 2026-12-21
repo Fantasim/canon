@@ -5,14 +5,13 @@ import (
 	"github.com/fantasim/canonlang/internal/diag"
 )
 
-// copyReach is a copy of package pkg that a c copy's output reaches, through the import via of the copy (none for an import the copy uses itself).
+// copyReach is a copy of package pkg that a c copy's output reaches.
 type copyReach struct {
 	pkg  string
 	copy *Emit
-	via  string
 }
 
-// checkCopyMix is E8004 `copyMix`, at a placed c emit copy es of u: the copies of one package R its output reaches, through its own types and through each import's copy, transitively, are not one copy, whether or not u imports R; once per such R, naming the first copy reached (its own, else through the first import in import order) and the import through which the second is reached (CODEGEN.md §2.8, §8a.9, DECISIONS 756 (2), 758). A copy of an import it cannot use is E8004 `noCopy` or `consumerCopy`'s.
+// checkCopyMix is E8004 `copyMix`, at a placed c emit copy es of u: the copies of one package R its output reaches, through its own types and through each import's copy, transitively, are not one copy, whether or not u imports R; once per such R, naming this copy's root and the roots of the first two copies reached (its own, else through the first import in import order) (CODEGEN.md §2.8, §8a.9, DECISIONS 756 (2), 758). A copy of an import it cannot use is E8004 `noCopy` or `consumerCopy`'s.
 func (s *stage) checkCopyMix(u *unit, es *emitSite) {
 	if es.e.Target != TargetC || !writesCode(es.e) || es.e.Dir == "" {
 		return
@@ -25,7 +24,7 @@ func (s *stage) checkCopyMix(u *unit, es *emitSite) {
 			first[r.pkg] = r.copy
 		case f != r.copy && !done[r.pkg]:
 			done[r.pkg] = true
-			u.report(diag.E8004.AtCopyMix(es.outSpan, r.pkg, r.via, s.rootOfEmit(f), s.rootOfEmit(r.copy)))
+			u.report(diag.E8004.AtCopyMix(es.outSpan, r.pkg, s.rootOfEmit(es.e), s.rootOfEmit(f), s.rootOfEmit(r.copy)))
 		}
 	}
 }
@@ -42,22 +41,22 @@ func (s *stage) reachedCopies(u *unit, e *Emit) []copyReach {
 	}
 	for _, imp := range u.p.Imports {
 		if use := imports[imp]; use != nil {
-			out = s.reachThrough(out, imp.Name, s.units[imp.Name], use, map[*Emit]bool{})
+			out = s.reachThrough(out, s.units[imp.Name], use, map[*Emit]bool{})
 		}
 	}
 	return out
 }
 
-// reachThrough adds to out the copies of the imports package unit dep uses through its copy use, each tagged with via, and those they reach in turn; seen holds the copies already walked.
-func (s *stage) reachThrough(out []copyReach, via string, dep *unit, use *Emit, seen map[*Emit]bool) []copyReach {
+// reachThrough adds to out the copies of the imports package unit dep uses through its copy use, and those they reach in turn; seen holds the copies already walked.
+func (s *stage) reachThrough(out []copyReach, dep *unit, use *Emit, seen map[*Emit]bool) []copyReach {
 	if dep == nil || seen[use] {
 		return out
 	}
 	seen[use] = true
 	for _, imp := range dep.p.Imports {
 		if next := s.usedCopy(dep, imp, use); next != nil {
-			out = append(out, copyReach{pkg: imp.Name, copy: next, via: via})
-			out = s.reachThrough(out, via, s.units[imp.Name], next, seen)
+			out = append(out, copyReach{pkg: imp.Name, copy: next})
+			out = s.reachThrough(out, s.units[imp.Name], next, seen)
 		}
 	}
 	return out

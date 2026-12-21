@@ -1,4 +1,4 @@
-CODEGEN.md §2.8, §8a.9, DECISIONS 756 (2), 758: q imports p, under c, and p2, under b, and no package that has two copies: p's output reaches r's copy under c and p2's reaches r's copy under b, so q's copy under b reaches two copies of r though it imports none of them (copyMix, naming the import through which the second is reached).
+CODEGEN.md §2.8, §8a.9, DECISIONS 756 (2), 758: q imports p, under c, and p2, under b, and no package that has two copies: p's output reaches r's copy under c and p2's reaches r's copy under b, so q's copy under b reaches two copies of r though it imports none of them (copyMix, naming q's root and the roots of the two copies of r).
 -- project.canon --
 project probe {
   canon: "0.2"
@@ -68,6 +68,6 @@ record Holder {
 emit c { out: "@b/q" }
 -- findings.txt --
 error[E8004]  q/q.canon:14:15
-  this c copy reaches the c copy of package r under root c and, through package p2, the one under root b: one program would hold two C types for one Canon type; emit p2 under root c too, or give r one c emit
+  this c copy under root b reaches two c copies of package r, under roots c and b: one program would hold two C types for one Canon type; make one copy of r reachable from root b, or give r one c emit
 
 1 error, 0 warnings in 4 packages (…)
