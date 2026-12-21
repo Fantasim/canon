@@ -77,6 +77,8 @@ const (
 	KindBinRetired
 	KindBoolean
 	KindBuiltin
+	KindCInputField
+	KindCTranslatedFn
 	KindCase
 	KindCaseField
 	KindCheck
@@ -189,6 +191,8 @@ const (
 	KindVariantCase
 	KindVariantMethod
 	KindView
+	KindWayCInputField
+	KindWayCTranslatedFn
 	KindWayCaseField
 	KindWayDefineKey
 	KindWayDependentConstant
@@ -256,6 +260,8 @@ var kindNames = [...]string{
 	"BinRetired",
 	"Boolean",
 	"Builtin",
+	"CInputField",
+	"CTranslatedFn",
 	"Case",
 	"CaseField",
 	"Check",
@@ -368,6 +374,8 @@ var kindNames = [...]string{
 	"VariantCase",
 	"VariantMethod",
 	"View",
+	"WayCInputField",
+	"WayCTranslatedFn",
 	"WayCaseField",
 	"WayDefineKey",
 	"WayDependentConstant",
@@ -414,6 +422,8 @@ var kindWords = [...]string{
 	"retired bit set",
 	"true or false",
 	"built-in",
+	"an input field",
+	"a translated function",
 	"case",
 	"a case used as a type",
 	"check",
@@ -526,6 +536,8 @@ var kindWords = [...]string{
 	"variant case",
 	"a variant-level method a generator must write",
 	"view",
+	"keep the input fields in a package of their own that has no C emit",
+	"make it a lookup of at most 8,192 cells or a precomputed function, or give the package no C emit",
 	"type it as the variant and test the case with is",
 	"take an enum parameter instead",
 	"hold the value in a record field beside its discriminant, in a let of that record",
