@@ -144,6 +144,7 @@ wording is a variant, and a closed set of words is a `Kind`.
 | `GlobBrace` | an unclosed, empty or nested brace | `E7005` |
 | `GlobBracket` | an unclosed bracket | `E7005` |
 | `GlobDoubleStar` | a double star that is not a whole segment | `E7005` |
+| `HeaderName` | inline or stable | `E8009` |
 | `Icon` | icon | `E1610` |
 | `Import` | import | `E1133` |
 | `ImportAlias` | import alias | `W1003`, `E1125` |
@@ -1431,7 +1432,7 @@ Owner: CODEGEN.md, WIRE.md.
 | E8002 | options | pkg:Name, target:Name | `package {pkg} has two emits for target {target} with the same options: write one emit whose out lists both places` |
 | E8002 | namespace | pkg:Name, ns:Text | `package {pkg} has two emits cpp in namespace {ns}: a program linking both would hold two definitions of one C++ class; give one emit another namespace` |
 | E8002 | prefix | pkg:Name, prefix:Text | `package {pkg} has two emits c with prefix {prefix}: a program linking both would hold two definitions of one symbol; give one emit another prefix` |
-| E8003 | target | target:Name | `unknown emit target {target}: expected go, cpp, ts, json, bin, bash, env, view or text` |
+| E8003 | target | target:Name | `unknown emit target {target}: expected go, cpp, c, ts, json, bin, bash, env, view or text` |
 | E8003 | option | option:Name, target:Name | `unknown option {option} for emit {target}` |
 | E8004 | noEmit | typ:Name, pkg:Name, target:Name | `{typ} of package {pkg} is used by this {target} emit, but {pkg} has no {target} emit` |
 | E8004 | noCopy | typ:Name, pkg:Name, target:Name, root:Name | `{typ} of package {pkg} is used by this {target} copy under root {root}, but {pkg} has several {target} copies and none under {root}` |
