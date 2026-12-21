@@ -8988,3 +8988,14 @@ round 2", "PS1 review", "PS2 round 2"):
      optional `-mgeneral-regs-only` AArch64 rows (740), the test logging the skip. (6) A define ref's value (`Get<F>Value`, `AtValue`,
      `As<B>Value`) is a column `clayout` lays out beside the key; GEN-C-FOREIGN builds it. Reason: each is the reading the code and the
      tests can hold to, closest to C++'s shape, with no library call on a freestanding target (GEN-C-BAKED, v0.5.2 run, 2026-12-21).
+751. **C baked mode, second readings (CODEGEN.md §8a.2 CL-06, CL-14, §8a.3 CS-04 rule 2, §8a.5 CS-14, §8a.6 CS-21, CS-22, §8a.9,
+     §8a.10 CT-10; follows 737, 750).** (1) A collection's `Find` never traps (§8a.9 over CS-14): a handle reaching past its segment
+     writes `*out` as absent and returns false; "`At` and its kin" are `At`, `ReadAt`, `ReadValueAt`, `ReadRec`. (2) "Zero" for an
+     absent variant or dependent member is the kind or branch 0 and every member of the arm it names, written member by member as a
+     record's; a present one's inactive arms are unspecified, only the active arm is written. (3) CS-04 rule 2's declaration order ranks
+     types and the tables whose ids are type blocks together, by their declarations' source position (file path, then offset). (4) A
+     `@codes` enum column is never dictionary-coded (737 extended): the code-to-position is a composed step of the step table, so a
+     getter keeps CL-14's three loads. (5) CT-10's clause "an edit that only moves pool strings leaves an `inline` header byte-identical"
+     holds while every offset and length column keeps its width; a width change is a header change and moves the stamp. Reason: the
+     never-trap contract of partial accessors is what a caller can rely on; each other reading is the one that keeps the rules
+     (constant time, one order, the stamp's purpose) true (GEN-C-BAKED's review, v0.5.2 run, 2026-12-21).
