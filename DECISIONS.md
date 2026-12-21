@@ -9054,3 +9054,10 @@ round 2", "PS1 review", "PS2 round 2"):
      a function of the declarations and tables only, byte-identical in the owner's header and in every importer's hash, by
      construction. A table's retired bits live in its id block, over its entries only (a recursive table's nested rows have none). Cost: no sharing between type-level and value-level arrays. Reason: an importer must compute the owner's stamps
      exactly, and an equality that holds only by test is not a guarantee (GEN-C-FOREIGN, v0.5.2 run, 2026-12-21).
+760. **A recursive table's nested rows (CODEGEN.md §8a.5 CS-10, §8a.9, §8a.2 CL-17; follows 757; amends 737 (4)).** A row of a table
+     whose rows are a recursive class may be a nested instance, not an entry (its index at or past the entry count): `Retired` returns
+     false on it without reading (it is no entry, so not retired); `Key` and `GetId` trap on it, as `At` past `Len` does (they are
+     total, and it has no key or id); each check is one comparison with the entry count, a constant of the block (CL-14 holds). CL-17's
+     coded index is weighed against its id block's bytes (keys and codes), no longer the value's segment columns (757 moved them).
+     Reason: every accessor of a legitimate handle stays in bounds, and misuse traps as the other total accessors do (GEN-C-FOREIGN's
+     review, v0.5.2 run, 2026-12-21).
