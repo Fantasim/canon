@@ -8863,7 +8863,8 @@ round 2", "PS1 review", "PS2 round 2"):
      `bitmap + dense` and `bitmap + rank + present` forms, not the sentinel form. (3) CL-14's step table holds the composed reads: a
      mask-form bits list's `Len` and a ref into a coded table. (4) CL-17 compares costs as packed arrays in bytes, tails included; a
      coded table's `@stable` `String` field has its `FindBy` index; the tenth rule's value bytes are its segment columns' arrays plus its
-     key cells and codes. Reason: each is the reading CL-06's form list, CL-14's purpose and "fewest bytes" (723) support, found by
+     key cells and codes. (5) A lookup's structured result is stored one row per cell; a precomputed one is a value of its own
+     type with its natural rows (CS-24's accessors), and its scalar `String` result is a pool string (CL-15). Reason: each is the reading CL-06's form list, CL-14's purpose and "fewest bytes" (723) support, found by
      LAYOUT-FORMS's review (v0.5.2 run, 2026-12-21); the sentinel form has no code to hold `c + 1` under identity.
 738. **A C emit judges no translation (CONFORMANCE.md §1; CODEGEN.md §8a.1, §8a.9; follows 700, 721, 730).** A package's translated
      functions under a `c` emit give `E8019` `CTranslatedFn` alone: no `E9001`, no `E8019` `UnselectedTableRead` or `SelfReadNotAPath`,
