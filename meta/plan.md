@@ -227,7 +227,7 @@ came from the run's reviews), 36 units plus the run's added ones; [reply](handof
 the [roadmap](handoff/2026-10-31-canon-roadmap-v02-v04.md) §3.
 
 Louis, 2026-10-31: formulas (v0.4) before binary data (v0.5); the on-disk cache and N1 parked. Q1
-(runtime values, roadmap §9) waits for his yes; ADR-0023 §4 Decision 9 (Go exhaustiveness) was built
+(runtime values, roadmap §9) has his yes (2026-12-21, `handoff/2026-12-21-sovereign-v06-go.md`; the v0.6 ADR is to write); ADR-0023 §4 Decision 9 (Go exhaustiveness) was built
 as written, no veto reached the run.
 
 - [x] **N5, testable package checks** (very important; first in v0.2).
@@ -355,7 +355,7 @@ questions are flagged for him, none blocking ([questions](handoff/2026-12-01-lou
 ## After v0.5 (direction, not scheduled; roadmap §6)
 
 - v0.6: runtime values and messages, in Canon, as schema packages (types only; recommended in
-  roadmap §9, Q1, waiting for Louis's yes).
+  roadmap §9, Q1; Louis said yes 2026-12-21, `handoff/2026-12-21-sovereign-v06-go.md`).
 - Parked: N1 legacy C++ structs (Louis, 2026-10-31), N7 package moves, M7 `convert`.
 - Found while planning v0.5, owed and not scheduled ([ADR-0028 §12.1](decisions/0028-v05-binary-data.md) OWED rows and
   §17; the run's own list is `owed-v050.md`). Trigger for every row of §17.3: §0's bar; a row met as a wrong verdict,
@@ -389,7 +389,7 @@ questions are flagged for him, none blocking ([questions](handoff/2026-12-01-lou
 - Row 105: studio full reload; measured when the new studio exists (DECISIONS 191).
 - Row 106: `NoHook` filled for the import closure only; correct by construction (ADR-0021 §2.5, pinned).
 - Row 109: Source not compiled (70 `...FileFile` sites unmigrated), services' CI not run; Sovereign's sessions.
-- Row 112: Q1, runtime values as schema packages (v0.6); direction, waits for Louis's yes.
+- Row 112: Q1, runtime values as schema packages (v0.6); Louis's yes 2026-12-21; the v0.6 ADR is to write.
 - Row 120: a copy made before its source was marked invalid carries no mark (E4102); an extra finding on an
   already-invalid value.
 - Row 125: pre-existing consumer `go vet` and `tsc` failures in the release's consumer compile; Sovereign's, the reply
