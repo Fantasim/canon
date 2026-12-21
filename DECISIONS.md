@@ -9047,3 +9047,10 @@ round 2", "PS1 review", "PS2 round 2"):
      with a parameter of another package's enum is GEN-C-FNS's (owed 53). CS-34 carries 755 (2). Reason: a consumer's output must not
      depend on the selection, and a program must not hold two C types for one Canon type (GEN-C-FOREIGN's review, v0.5.2 run,
      2026-12-21).
+757. **A package's type blocks come from its declarations alone (CODEGEN.md §8a.2 CL-15, §8a.3 CS-04 rules 1 and 2; follows 756 (1)).**
+     A package's own C output lays out its type blocks with the same declared-only layout an importer uses (its class graph, enums,
+     tables' ids, keys and retired bits; never its values or stored results), and the pool places those strings first, as a prefix
+     the values' strings follow; no bitmap, dictionary or array is shared across that boundary. So a type block's text, and its stamp, is
+     a function of the declarations and tables only, byte-identical in the owner's header and in every importer's hash, by
+     construction. Cost: no sharing between type-level and value-level arrays. Reason: an importer must compute the owner's stamps
+     exactly, and an equality that holds only by test is not a guarantee (GEN-C-FOREIGN, v0.5.2 run, 2026-12-21).
