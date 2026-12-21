@@ -53,6 +53,7 @@ func (s *stage) validate(u *unit) {
 	for _, es := range u.emits {
 		s.checkCopies(u, es)
 		s.checkAboveProject(u, es)
+		s.checkCopyMix(u, es)
 		if es.index > 0 || es.e.Mode == ModeDefines || u.copyRefused[es.decl] {
 			continue // a further copy: the same options, judged once (CODEGEN.md §2.1); a defines emit has no emit rule but its out's; nor an emit copyOptions refuses
 		}

@@ -3,7 +3,6 @@ package ir
 import (
 	"slices"
 
-	"github.com/fantasim/canonlang/internal/check"
 	"github.com/fantasim/canonlang/internal/diag"
 	"github.com/fantasim/canonlang/internal/syntax"
 )
@@ -115,5 +114,5 @@ func sortedSet(names []string) []string {
 
 // rootOf is the owning root of copy c as findings name it (DECISIONS 269).
 func (s *stage) rootOf(c *emitSite) string {
-	return check.RootLabel(s.in.Project, check.OwningRoot(s.in.Project, c.e.Dir))
+	return s.rootOfEmit(c.e)
 }

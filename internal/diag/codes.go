@@ -2390,6 +2390,7 @@ var Registry = []Def{
 			{Name: "noCopy", Args: []Arg{{Name: "typ", Type: ArgTypeName}, {Name: "pkg", Type: ArgTypeName}, {Name: "target", Type: ArgTypeName}, {Name: "root", Type: ArgTypeName}}, Template: "{typ} of package {pkg} is used by this {target} copy under root {root}, but {pkg} has several {target} copies and none under {root}"},
 			{Name: "consumerCopy", Args: []Arg{{Name: "pkg", Type: ArgTypeName}, {Name: "target", Type: ArgTypeName}, {Name: "root", Type: ArgTypeName}, {Name: "other", Type: ArgTypeName}}, Template: "package {pkg} is used by this {target} copy under root {root}, but its only {target} copy is under consumer root {other}, which builds alone: give the {target} emit of {pkg} a copy under {root}"},
 			{Name: "definesOnly", Args: []Arg{{Name: "typ", Type: ArgTypeName}, {Name: "pkg", Type: ArgTypeName}}, Template: "{typ} of package {pkg} is used by this cpp emit, but the cpp copy of {pkg} this copy uses is in defines mode, which writes only its #define header: give {pkg} a baked, data or types cpp emit under this root"},
+			{Name: "copyMix", Args: []Arg{{Name: "pkg", Type: ArgTypeName}, {Name: "via", Type: ArgTypeName}, {Name: "root", Type: ArgTypeName}, {Name: "other", Type: ArgTypeName}}, Template: "this c copy uses the c copy of package {pkg} under root {root}, but its copy of package {via} uses the one under root {other}: one program would hold two C types for one Canon type; emit {via} under root {root} too, or give {pkg} one c emit"},
 			{Name: "copyOptions", Args: []Arg{{Name: "pkg", Type: ArgTypeName}, {Name: "imp", Type: ArgTypeName}, {Name: "root", Type: ArgTypeName}, {Name: "other", Type: ArgTypeName}}, Template: "the copies of this emit of package {pkg} under roots {root} and {other} use copies of package {imp} with different modes or options: declare one emit of {pkg} per root"},
 		},
 	},
@@ -7549,7 +7550,7 @@ func (codeE8003) AtOption(span source.Span, option string, target string) *Build
 	return newBuilder(&Registry[262], 1, span, option, target)
 }
 
-// E8004: a type of a package that has no emit for the same target, or no copy this copy can use (none under its root among several, or its only copy under another consumer root); or a type of a package whose cpp copy this copy uses is in `defines` mode (DECISIONS 569, 612); or two copies of one emit using copies of an imported package that differ in mode or options (DECISIONS 680) (CODEGEN.md §2.8).
+// E8004: a type of a package that has no emit for the same target, or no copy this copy can use (none under its root among several, or its only copy under another consumer root); or a type of a package whose cpp copy this copy uses is in `defines` mode (DECISIONS 569, 612); or a C copy whose copy of an imported package differs from the copy an intermediate import's copy uses (DECISIONS 756 (2)); or two copies of one emit using copies of an imported package that differ in mode or options (DECISIONS 680) (CODEGEN.md §2.8).
 var E8004 codeE8004
 
 type codeE8004 struct{}
@@ -7577,9 +7578,14 @@ func (codeE8004) AtDefinesOnly(span source.Span, typ string, pkg string) *Builde
 	return newBuilder(&Registry[263], 3, span, typ, pkg)
 }
 
+// AtCopyMix reports: this c copy uses the c copy of package {pkg} under root {root}, but its copy of package {via} uses the one under root {other}: one program would hold two C types for one Canon type; emit {via} under root {root} too, or give {pkg} one c emit
+func (codeE8004) AtCopyMix(span source.Span, pkg string, via string, root string, other string) *Builder {
+	return newBuilder(&Registry[263], 4, span, pkg, via, root, other)
+}
+
 // AtCopyOptions reports: the copies of this emit of package {pkg} under roots {root} and {other} use copies of package {imp} with different modes or options: declare one emit of {pkg} per root
 func (codeE8004) AtCopyOptions(span source.Span, pkg string, imp string, root string, other string) *Builder {
-	return newBuilder(&Registry[263], 4, span, pkg, imp, root, other)
+	return newBuilder(&Registry[263], 5, span, pkg, imp, root, other)
 }
 
 // E8005: two generated names collide in one scope (two packages a Go emit reaches included), or a C++ name equals a #define of a package it does not read; two C names equal in the one program-wide scope of every C emit (CODEGEN.md §3.5, SHELL.md §5).
