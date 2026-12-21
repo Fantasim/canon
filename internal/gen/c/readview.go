@@ -30,7 +30,7 @@ func (w *walker) read(pl place, c ir.Type) error {
 	if isRecord && w.g.viewless(class{r, r.QName(), r.Doc, r.Fields, r.Methods}) {
 		return nil
 	}
-	view := w.g.pl.ViewName(c)
+	view := w.g.plan(c).ViewName(c)
 	a := &accessor{ret: voidType, name: w.g.pl.Accessor(pl.name, cruntime.CRead), params: fmt.Sprintf(outParam, pl.params(w.vb.container), view), outOfLine: true}
 	if err := w.fillClass(a, pl, c); err != nil {
 		return err
@@ -55,22 +55,31 @@ func (w *walker) readRec(pl place, c ir.Type) error {
 	if r, ok := c.(*ir.Record); ok && w.g.viewless(class{r, r.QName(), r.Doc, r.Fields, r.Methods}) {
 		return nil
 	}
-	a := &accessor{ret: voidType, name: w.g.pl.Accessor(pl.name, cruntime.CReadRec), params: fmt.Sprintf(readRecParams, w.vb.container, w.g.pl.ViewName(c))}
+	a := &accessor{ret: voidType, name: w.g.pl.Accessor(pl.name, cruntime.CReadRec), params: fmt.Sprintf(readRecParams, w.vb.container, w.g.plan(c).ViewName(c))}
 	rows := w.vb.lv.Segments[pl.seg].Rows
+	at := fmt.Sprintf(handleAtFormat, cruntime.CParamRec)
 	if pl.row != "" {
-		a.body.write(fmt.Sprintf(readRecText, pl.row, rows, w.g.pl.Accessor(pl.name, cruntime.CRead)))
+		a.body.write(fmt.Sprintf(readRecText, pl.row, recGuard(at, rows), w.g.pl.Accessor(pl.name, cruntime.CRead)))
 		w.vb.add(a)
 		return nil
 	}
 	// the root of a record or variant value has no row type (DECISIONS 750 (4)): the view is filled at the handle's row
 	a.outOfLine = true
-	a.body.line(1, recCheckFormat, cruntime.CParamRec, rows)
-	pl.at = fmt.Sprintf(handleAtFormat, cruntime.CParamRec)
+	a.body.text(1, check(at, rows))
+	pl.at = at
 	if err := w.fillClass(a, pl, c); err != nil {
 		return err
 	}
 	w.vb.add(a)
 	return nil
+}
+
+// recGuard is ReadRec's trap of a handle past its segment, the trap alone when the segment holds no row (CS-17, §8a.9).
+func recGuard(at string, rows int) string {
+	if rows == 0 {
+		return indent + fmt.Sprintf(trapAlwaysFormat, at) + newline
+	}
+	return fmt.Sprintf(recGuardFormat, at, rows)
 }
 
 // fillVariant fills a variant's view: its kind, then the case that holds, from the case's cells in the same row (CS-13, CS-20).
@@ -84,7 +93,7 @@ func (w *walker) fillVariant(a *accessor, f *filling, x *ir.Variant) error {
 	if err != nil {
 		return err
 	}
-	a.body.line(1, assignFormat, kind, fmt.Sprintf(castFormat, w.g.pl.KindName(x), paren(k.vals[0])))
+	a.body.line(1, assignFormat, kind, fmt.Sprintf(castFormat, w.g.plan(x).KindName(x), paren(k.vals[0])))
 	for i, c := range x.Cases {
 		cc := class{c, x.QName() + qnameSep + c.Name, c.Doc, c.Fields, c.Methods}
 		if len(c.Fields) == 0 || w.g.viewless(cc) {
@@ -148,7 +157,27 @@ func (w *walker) fillField(a *accessor, f *filling, fd *ir.Field) error {
 	if !fd.Optional && m.memberless {
 		return nil
 	}
-	return w.fillMember(a, f, m)
+	if err := w.fillMember(a, f, m); err != nil || w.find(m.s, clayout.RoleDefine) == nil {
+		return err
+	}
+	return w.fillDefine(a, f.depth, f.target+w.g.pl.ViewValueMember(fd), m.s, f.pl.idx())
+}
+
+// fillDefine fills a ref D field's <f>Value member from the column beside its key, 0 when the ref is absent (CS-20;
+// DECISIONS 750 (6)).
+func (w *walker) fillDefine(a *accessor, depth int, lv string, s site, idx string) error {
+	v, err := w.defineValue(a, s, idx)
+	if err != nil || v.present == "" {
+		a.body.line(depth, assignFormat, lv, v.expr)
+		return err
+	}
+	a.body.line(depth, assignFormat, lv, w.zero(v.ret))
+	if v.present != falseText {
+		a.body.line(depth, presentIfFormat, v.present)
+		a.body.line(depth+1, assignFormat, lv, v.expr)
+		a.body.text(depth, blockClose)
+	}
+	return nil
 }
 
 // fillStored fills stored result fn's member: a finite method's cells as a handle (CS-20), else as a field's.
@@ -231,16 +260,9 @@ func (w *walker) fillDependent(a *accessor, f *filling, fd *ir.Field, m viewFill
 		return fmt.Errorf(fmtWrap, errMalformed, fd.Name)
 	}
 	branch := m.lv + dot + cruntime.CMemberBranch
-	if fd.Optional {
-		if err := w.zeroMember(a, f.depth, m.lv, &fd.Type, false); err != nil {
-			return err
-		}
-	} else {
-		b, err := w.branch(a, f.pl, bare(&fd.Type), f.fields, m.s)
-		if err != nil {
-			return err
-		}
-		a.body.line(f.depth, assignFormat, branch, fmt.Sprintf(castFormat, w.g.pl.BranchName(d), paren(b.vals[0])))
+	values, err := w.dependentHead(a, f, fd, d, m)
+	if err != nil {
+		return err
 	}
 	for i, br := range d.Branches {
 		if br.Type.Kind == types.Never {
@@ -257,13 +279,52 @@ func (w *walker) fillDependent(a *accessor, f *filling, fd *ir.Field, m viewFill
 		a.body.line(f.depth, presentIfFormat, cond)
 		if fd.Optional {
 			a.body.line(f.depth+1, hasSetFormat, f.target+cruntime.CMemberHas, m.bit/bitsPerByte, 1<<(m.bit%bitsPerByte))
-			a.body.line(f.depth+1, assignFormat, branch, fmt.Sprintf(castFormat, w.g.pl.BranchName(d), strconv.Itoa(i)))
+			a.body.line(f.depth+1, assignFormat, branch, fmt.Sprintf(castFormat, w.g.plan(d).BranchName(d), strconv.Itoa(i)))
 		}
 		a.body.write(lines(v.setup, f.depth+1))
 		a.body.line(f.depth+1, assignFormat, m.lv+dot+cruntime.CMemberAs+dot+w.g.pl.ViewBranchMember(br), v.expr)
+		if err := w.armValue(a, f.depth+1, values[br], slotAt{m.s.to(br.Name), f.pl.idx(), ""}); err != nil {
+			return err
+		}
 		a.body.text(f.depth, blockClose)
 	}
 	return nil
+}
+
+// dependentHead begins a dependent member's fill: an optional one written zero (DECISIONS 751 (2)), a required one's
+// branch and its define-ref arms' values zero; it returns those values' lvalues by arm, which the arm that holds sets
+// (DECISIONS 747 (3), 750 (6)).
+func (w *walker) dependentHead(a *accessor, f *filling, fd *ir.Field, d *ir.Dependent, m viewFill) (map[*ir.Branch]string, error) {
+	values := map[*ir.Branch]string{}
+	for _, br := range d.Branches {
+		if w.find(m.s.to(br.Name), clayout.RoleDefine) != nil {
+			values[br] = m.lv + dot + w.g.pl.ViewBranchValueMember(br)
+		}
+	}
+	if fd.Optional {
+		return values, w.zeroMember(a, f.depth, m.lv, &fd.Type, false)
+	}
+	for _, br := range d.Branches {
+		if lv, ok := values[br]; ok {
+			a.body.line(f.depth, assignFormat, lv, zeroText)
+		}
+	}
+	b, err := w.branch(a, f.pl, bare(&fd.Type), f.fields, m.s)
+	if err != nil {
+		return nil, err
+	}
+	a.body.line(f.depth, assignFormat, m.lv+dot+cruntime.CMemberBranch, fmt.Sprintf(castFormat, w.g.plan(d).BranchName(d), paren(b.vals[0])))
+	return values, nil
+}
+
+// armValue sets lv, the <arm>Value of the define-ref arm that holds, from the column at at; nothing when lv is "".
+func (w *walker) armValue(a *accessor, depth int, lv string, at slotAt) error {
+	if lv == "" {
+		return nil
+	}
+	v, err := w.defineValue(a, at.s, at.idx)
+	a.body.line(depth, assignFormat, lv, v.expr)
+	return err
 }
 
 // classPosition is the position a member of class c reads: its recursive class's segment, else q.
@@ -309,7 +370,7 @@ func (w *walker) zeroView(a *accessor, depth int, target string, c ir.Type) erro
 	if !ok {
 		return fmt.Errorf(fmtWrap, errMalformed, c.QName())
 	}
-	a.body.line(depth, assignFormat, target+cruntime.CMemberKind, fmt.Sprintf(castFormat, w.g.pl.KindName(v), zeroText))
+	a.body.line(depth, assignFormat, target+cruntime.CMemberKind, fmt.Sprintf(castFormat, w.g.plan(v).KindName(v), zeroText))
 	if len(v.Cases) == 0 || len(v.Cases[0].Fields) == 0 {
 		return nil
 	}
@@ -329,7 +390,7 @@ func (w *walker) zeroFields(a *accessor, depth int, target string, c class) erro
 		if fd.Input != nil || fd.Type.Kind == types.Never || w.g.memberless(c.qname, fd) {
 			continue
 		}
-		if err := w.zeroMember(a, depth, target+w.g.pl.ViewMember(fd), &fd.Type, w.cutClass(c.qname, fd)); err != nil {
+		if err := w.zeroField(a, depth, target, c.qname, fd); err != nil {
 			return err
 		}
 	}
@@ -348,9 +409,35 @@ func (w *walker) zeroFields(a *accessor, depth int, target string, c class) erro
 	return nil
 }
 
+// zeroField writes field fd's member of class qname's view at target zero, and a ref D field's define value (CS-20).
+func (w *walker) zeroField(a *accessor, depth int, target, qname string, fd *ir.Field) error {
+	if err := w.zeroMember(a, depth, target+w.g.pl.ViewMember(fd), &fd.Type, w.cutClass(qname, fd)); err != nil {
+		return err
+	}
+	if fd.Type.Kind == types.Ref && ir.DefineTarget(fd.Type) != nil {
+		a.body.line(depth, assignFormat, target+w.g.pl.ViewValueMember(fd), zeroText)
+	}
+	return nil
+}
+
 // neverStored reports a stored result of type Never?, which writes nothing (DECISIONS 747 (5), (7)).
 func neverStored(fn *ir.ExportFn) bool {
 	return fn.Result.Kind == types.Optional && fn.Result.Elem != nil && fn.Result.Elem.Kind == types.Never
+}
+
+// zeroDependent writes a dependent view at target (its lvalue's prefix, "x." or "out->") zero: its branch 0, every
+// member of branch 0's arm, and each define-ref arm's value (DECISIONS 747 (3), 751 (2)).
+func (w *walker) zeroDependent(a *accessor, depth int, target string, d *ir.Dependent) error {
+	a.body.line(depth, assignFormat, target+cruntime.CMemberBranch, fmt.Sprintf(castFormat, w.g.plan(d).BranchName(d), zeroText))
+	for _, br := range d.Branches {
+		if ir.DefinesRef(br.Type) {
+			a.body.line(depth, assignFormat, target+w.g.pl.ViewBranchValueMember(br), zeroText)
+		}
+	}
+	if len(d.Branches) == 0 || d.Branches[0].Type.Kind == types.Never {
+		return nil
+	}
+	return w.zeroMember(a, depth, target+cruntime.CMemberAs+dot+w.g.pl.ViewBranchMember(d.Branches[0]), &d.Branches[0].Type, false)
 }
 
 // zeroMember writes one view member as zero; a view holds no class by value on a cycle (CL-02), so this ends.
@@ -365,10 +452,7 @@ func (w *walker) zeroMember(a *accessor, depth int, member string, t *ir.TypeRef
 		if !ok {
 			return fmt.Errorf(fmtWrap, errMalformed, member)
 		}
-		a.body.line(depth, assignFormat, member+dot+cruntime.CMemberBranch, fmt.Sprintf(castFormat, w.g.pl.BranchName(d), zeroText))
-		if len(d.Branches) > 0 && d.Branches[0].Type.Kind != types.Never {
-			return w.zeroMember(a, depth, member+dot+cruntime.CMemberAs+dot+w.g.pl.ViewBranchMember(d.Branches[0]), &d.Branches[0].Type, false)
-		}
+		return w.zeroDependent(a, depth, member+dot, d)
 	case classOf(t) != nil:
 		return w.zeroView(a, depth, member+dot, classOf(t))
 	case containedKinds[t.Kind]:

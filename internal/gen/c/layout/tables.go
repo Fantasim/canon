@@ -14,7 +14,7 @@ var (
 
 // What a column's getter reads, by its role (ElemCode: by its cells) and by its cells.
 var (
-	roleElems = [...]Elem{RolePresence: ElemBool, RoleRetired: ElemBool, RoleEnds: ElemEnds, RoleRow: ElemRow, RoleWire: ElemCode}
+	roleElems = [...]Elem{RolePresence: ElemBool, RoleRetired: ElemBool, RoleEnds: ElemEnds, RoleRow: ElemRow, RoleWire: ElemCode, RoleDefine: ElemCode}
 	kindElems = [...]Elem{CellCode: ElemCode, CellFloat32: ElemFloat32, CellFloat64: ElemFloat, CellString: ElemString}
 	// literalCodings are the codings the constant forms take, by cells (CL-06, CL-16).
 	literalCodings = [...]Coding{CellCode: CodingFOR, CellFloat32: CodingRaw, CellFloat64: CodingRaw, CellString: CodingLengths}

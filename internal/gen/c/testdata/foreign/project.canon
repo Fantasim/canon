@@ -1,0 +1,7 @@
+/// Two packages, one naming the other's types (CODEGEN.md §8a.5 CS-16, §2.8): the out root is redirected by the test.
+project cforeign {
+  canon: "0.2"
+  roots {
+    out: "out"
+  }
+}

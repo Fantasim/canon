@@ -12,6 +12,7 @@ farm.modelTypes#typeName#0#codes form=dense coding=lengths width=8 base=0 count=
 farm.modelTypes#typeName#0#lengths form=dense coding=lengths width=2 base=5 count=2 dict=0 shares=-
 farm.modelTypes#nameText#0#codes form=dense coding=lengths width=7 base=0 count=2 dict=0 shares=-
 farm.modelTypes#nameText#0#lengths form=dense coding=lengths width=3 base=23 count=2 dict=0 shares=-
+farm.modelTypes#nameText#12#codes form=dense coding=for width=10 base=9229 count=2 dict=0 shares=-
 farm.modelTypes#unlockPrice#0#codes form=dense coding=for width=25 base=0 count=2 dict=0 shares=-
 farm.modelTypes#unlockItems#4#codes form=ends coding=for width=1 base=0 count=2 dict=0 shares=-
 farm.modelTypes#maxBuyCount#0#codes form=dense coding=for width=3 base=5 count=2 dict=0 shares=-
@@ -31,6 +32,7 @@ farm.modelTypes.levels#bonuses#4#codes form=ends coding=for width=1 base=0 count
 farm.modelTypes.levels#levelUpRequirements#4#codes form=ends coding=for width=3 base=0 count=3 dict=0 shares=-
 farm.modelTypes.levels.bonuses#attribute#0#codes form=constant coding=lengths width=0 base=0 count=1 dict=0 shares=-
 farm.modelTypes.levels.bonuses#attribute#0#lengths form=constant coding=lengths width=0 base=24 count=1 dict=0 shares=-
+farm.modelTypes.levels.bonuses#attribute#12#codes form=constant coding=for width=0 base=138 count=1 dict=0 shares=-
 farm.modelTypes.levels.bonuses#value#0#codes form=constant coding=for width=0 base=5 count=1 dict=0 shares=-
 farm.modelTypes.levels.levelUpRequirements#item#0#codes form=dense coding=lengths width=6 base=0 count=4 dict=0 shares=-
 farm.modelTypes.levels.levelUpRequirements#item#0#lengths form=dense coding=lengths width=2 base=20 count=4 dict=0 shares=-

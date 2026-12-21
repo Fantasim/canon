@@ -323,7 +323,9 @@ void dep_Rewards_Read(const dep_Rewards *v, dep_RewardsRow row, dep_RewardView *
 dep_ParamView dep_Rewards_GetParam(const dep_Rewards *v, dep_RewardsRow row) {
     (void)v;
     (void)row;
-    dep_ParamView e = {0};
+    dep_ParamView e;
+    e.branch = (dep_ParamBranch)0;
+    e.as.count = (int64_t)0;
     e.branch = dep_Rewards_GetParamBranch(v, row);
     if (e.branch == 0) {
         (void)dep_Rewards_GetParamAsCount(v, row, &e.as.count);
@@ -471,7 +473,8 @@ void dep_Objs_Read(const dep_Objs *v, dep_ObjsRow row, dep_ObjView *out) {
 bool dep_Objs_GetP(const dep_Objs *v, dep_ObjsRow row, dep_ParamView *out) {
     (void)v;
     (void)row;
-    *out = (dep_ParamView){0};
+    out->branch = (dep_ParamBranch)0;
+    out->as.count = (int64_t)0;
     if (!dep_Objs_GetPBranch(v, row, &out->branch)) {
         return false;
     }
@@ -493,7 +496,8 @@ void dep_Objs_At_Read(const dep_Objs *v, dep_Objs_AtRow row, dep_WhereView *out)
 bool dep_Objs_GetQ(const dep_Objs *v, dep_ObjsRow row, dep_ParamView *out) {
     (void)v;
     (void)row;
-    *out = (dep_ParamView){0};
+    out->branch = (dep_ParamBranch)0;
+    out->as.count = (int64_t)0;
     if (!dep_Objs_GetQBranch(v, row, &out->branch)) {
         return false;
     }
@@ -515,7 +519,8 @@ bool dep_Objs_Ps_Next(const dep_Objs *v, canon_cursor *cur, dep_ParamView *out) 
     l.p_ = cur->p_;
     l.at_ = cur->at_;
     l.n_ = cur->n_;
-    *out = (dep_ParamView){0};
+    out->branch = (dep_ParamBranch)0;
+    out->as.count = (int64_t)0;
     out->branch = (dep_ParamBranch)((uint64_t)canon_c_bits32(dep_d_Objs_16_L14ce3b5da1eccbfb, (uint32_t)(l.at_ + cur->i_) * 1u, 1u));
     if (out->branch == 0) {
         (void)dep_Objs_Ps_AtCount(v, l, cur->i_, &out->as.count);
@@ -536,7 +541,8 @@ bool dep_Objs_Ss_Next(const dep_Objs *v, canon_cursor *cur, dep_SameView *out) {
     l.p_ = cur->p_;
     l.at_ = cur->at_;
     l.n_ = cur->n_;
-    *out = (dep_SameView){0};
+    out->branch = (dep_SameBranch)0;
+    out->as.count = (int64_t)0;
     out->branch = (dep_SameBranch)((uint64_t)canon_c_bits32(dep_d_Objs_19_L14ce3b5da1eccbfb, (uint32_t)(l.at_ + cur->i_) * 1u, 1u));
     if (out->branch == 0) {
         (void)dep_Objs_Ss_AtCount(v, l, cur->i_, &out->as.count);

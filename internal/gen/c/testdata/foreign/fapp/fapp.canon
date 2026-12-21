@@ -1,0 +1,30 @@
+/// A types-mode package naming fcore's types (CODEGEN.md §8a.5 CS-16, §2.8).
+package fapp
+
+import fcore { Tone, Element, Point, Shape, Node, badges }
+
+/// What a pin holds: each field a type of fcore.
+record Pin {
+  /// A colour.
+  tone: Tone
+  /// An element, when set.
+  element: Element?
+  /// Where.
+  at: Point
+  /// Its shape.
+  shape: Shape
+  /// A list, when set.
+  head: Node?
+  /// A coded badge.
+  badge: ref badges
+  /// More points.
+  trail: [Point]
+}
+
+/// The usual colour.
+const USUAL_TONE = Tone.blue
+
+/// The kind of a dot.
+const DOT_KIND = Shape.dot.kind
+
+emit c { out: "@out/fapp", mode: types }

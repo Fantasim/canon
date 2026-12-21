@@ -2,6 +2,7 @@ package clayout
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
@@ -48,7 +49,7 @@ func init() {
 // value lays out v: its segments from its type, then its rows (CL-01, CL-02).
 func (w *walker) value(g *graph, v *ir.Value) (*Value, error) {
 	out := &Value{Name: v.Name}
-	b := &builder{g: g, v: out, classes: map[any]*segPlan{}, held: w.held}
+	b := &builder{g: g, v: out, classes: map[any]*segPlan{}, held: w.held, defines: map[*ir.TypeRef]bool{}}
 	root, rows, err := w.rootRows(b, v)
 	if err != nil {
 		return nil, err
@@ -214,7 +215,25 @@ func (w *walker) leaf(s *slot, row int, v value.Value, _ scope) error {
 		c, err = w.code(s.t, v)
 	}
 	s.col.cells[row] = c
+	if s.define == nil || err != nil {
+		return err
+	}
+	s.define.cells[row], err = w.defineCell(s.t, v)
 	return err
+}
+
+// defineCell is the value of the define a ref into a load.defines table names, beside its key (CS-20; DECISIONS 750 (6)).
+func (w *walker) defineCell(t *ir.TypeRef, v value.Value) (cell, error) {
+	r, ok := v.(*value.Ref)
+	d := ir.DefinesOf(w.p, t.Ref)
+	if !ok || d == nil {
+		return cell{}, mismatch(t)
+	}
+	i, found := slices.BinarySearch(d.Names, r.Key.S)
+	if !found || i >= len(d.Values) {
+		return cell{}, fmt.Errorf(fmtAt, ErrValue, whyDefine)
+	}
+	return codeCell(twos(d.Values[i])), nil
 }
 
 // record fills a record flattened into the row, in its own scope.

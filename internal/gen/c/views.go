@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"slices"
 
+	clayout "github.com/fantasim/canonlang/internal/gen/c/layout"
 	cruntime "github.com/fantasim/canonlang/internal/gen/c/runtime"
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
@@ -109,14 +110,26 @@ func (g *gen) memberless(qname string, f *ir.Field) bool {
 	return ok && !g.cut(qname, f) && g.viewless(class{r, r.QName(), r.Doc, r.Fields, r.Methods})
 }
 
-// cut reports a field of a recursive class held as a canon_rec handle, by the class graph clayout computes (CL-02, CS-17).
+// cut reports a field of a recursive class held as a canon_rec handle, by the class graph clayout computes (CL-02, CS-17):
+// this package's, or the graph of the owner's classes this package reaches (CS-16), a cut being a rule of the type.
 func (g *gen) cut(class string, f *ir.Field) bool {
-	for _, c := range g.lay.Classes {
-		if c.Name == class && slices.Contains(c.Cuts, f.Name) {
+	if cutIn(g.lay, class, f) {
+		return true
+	}
+	for _, fp := range g.foreign { //canon:unordered a class is one package's, so at most one layout holds it
+		if fp != nil && cutIn(fp.lay, class, f) {
 			return true
 		}
 	}
 	return false
+}
+
+// cutIn reports a cut field f of class in layout lay.
+func cutIn(lay *clayout.Package, class string, f *ir.Field) bool {
+	if lay == nil {
+		return false
+	}
+	return slices.ContainsFunc(lay.Classes, func(c *clayout.Class) bool { return c.Name == class && slices.Contains(c.Cuts, f.Name) })
 }
 
 // class is a record or a case with fields as its view reads it: the class, its qualified name in the class graph, its doc, its fields and stored results.

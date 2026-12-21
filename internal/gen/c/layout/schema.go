@@ -29,6 +29,7 @@ type slot struct {
 	branches []*slot
 	branch   *Column
 	class    *segPlan
+	define   *Column
 	ordinal  int
 }
 
@@ -55,6 +56,7 @@ type builder struct {
 	held     *heldTables
 	noColumn *ir.Field
 	encBits  bool
+	defines  map[*ir.TypeRef]bool
 }
 
 // slotBuilders build a slot per kind of type (DECISIONS 26).
@@ -154,9 +156,30 @@ func (b *builder) leafSlot(sp *segPlan, path string, t *ir.TypeRef, _ *recordCtx
 	// A @codes enum is stored by its position, never dictionary-coded, and read as the composed step of a coded ref: its
 	// position, then its code table (DECISIONS 751 (4), 737).
 	if en, ok := t.Named.(*ir.Enum); ok && t.Kind == types.Enum && en.Codes != nil {
-		c.noDict, c.Elem = true, ElemCodedRef
+		c.noDict = true
+		if en.Pkg == b.held.p.Name { // another package's code table is its own; its Member reads it (CS-16)
+			c.Elem = ElemCodedRef
+		}
 	}
-	return &slot{kind: slotLeaf, t: t, col: c}, nil
+	s := &slot{kind: slotLeaf, t: t, col: c}
+	if b.defines[t] {
+		s.define = sp.column(path, RoleDefine, CellCode)
+		s.define.signed = true
+	}
+	return s, nil
+}
+
+// carry marks the ref whose define value a field's getters and view read, a column beside its key (CS-15, CS-20;
+// DECISIONS 750 (6)): a ref D field's own, the elements of a non-keyed list field of non-optional ref D; a [ref D?]
+// list, a map and a nested list hold keys only.
+func (b *builder) carry(t *ir.TypeRef) {
+	switch {
+	case ir.DefineTarget(*t) == nil:
+	case t.Kind == types.List:
+		b.defines[t.Elem] = true
+	default:
+		b.defines[t] = true
+	}
 }
 
 // codedSet is the coded table a ref held by entry position names, nil for a ref into a table that is not coded.
@@ -275,6 +298,7 @@ func (b *builder) record(sp *segPlan, path string, t *ir.TypeRef, fields []*ir.F
 		if f.Input == nil && f != b.noColumn {
 			var err error
 			b.encBits = f.Enc == types.EncBits
+			b.carry(&f.Type)
 			fs, err = b.slot(sp, join(path, f.Name), &f.Type, f.Optional, ctx)
 			if b.encBits = false; err != nil {
 				return nil, err
@@ -395,6 +419,9 @@ func (b *builder) rows(sp *segPlan, t *ir.TypeRef) error {
 		if t.KeyedBy != nil {
 			sp.seg.find = &findPlan{path: t.KeyedBy.Name, role: RoleValue}
 		}
+		if e := t.Elem; t.Kind == types.List && e != nil && e.Kind == types.TypeApp {
+			b.defines[e] = true // a dependent list element's ref D arms carry their values (DECISIONS 752 (3))
+		}
 	}
 	sp.elem, err = b.slot(sp, "", t.Elem, false, nil)
 	return err
@@ -411,6 +438,9 @@ func (b *builder) depSlot(sp *segPlan, path string, t *ir.TypeRef, ctx *recordCt
 		s.branch = sp.column(path, RoleBranch, CellCode)
 	}
 	for _, br := range d.Branches {
+		if (ctx != nil || b.defines[t]) && ir.DefinesRef(br.Type) {
+			b.defines[&br.Type] = true // a dependent field's arm of type ref D carries its value (CS-13, CS-20)
+		}
 		bs, err := b.slot(sp, join(path, br.Name), &br.Type, false, nil)
 		if err != nil {
 			return nil, err

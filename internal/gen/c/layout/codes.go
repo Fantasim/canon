@@ -139,8 +139,7 @@ func keyType(t *ir.TypeRef) *ir.TypeRef {
 }
 
 // heldTables are the tables whose rows C holds, a ref into which is stored by its entry position (CL-04): a
-// coded table, or a table value of this package. A ref into another package's table whose C emit is baked
-// belongs here too and is held by its key until IR-CEMIT's TargetC exists (owed line 9, GEN-C-FOREIGN).
+// coded table, a table value of this package, or one of an import whose emit c is baked (DECISIONS 752 (1)).
 type heldTables struct {
 	p     *ir.Package
 	index map[string]map[string]int
@@ -172,14 +171,35 @@ func (h *heldTables) target(t *ir.TypeRef) ([]string, string, bool) {
 		return leaf.Coded.Keys, leaf.Coded.Table, true
 	}
 	r := t.Ref
-	if r == nil || r.Coll != types.CollLet || r.Keyed || r.Local || len(r.Path) > 0 || r.Pkg != h.p.Name {
+	if r == nil || r.Coll != types.CollLet || r.Keyed || r.Local || len(r.Path) > 0 {
 		return nil, "", false
 	}
-	i := slices.IndexFunc(h.p.Values, func(v *ir.Value) bool { return v.Name == r.Value && v.Type.Kind == types.Table })
+	owner := h.owner(r.Pkg)
+	if owner == nil {
+		return nil, "", false
+	}
+	i := slices.IndexFunc(owner.Values, func(v *ir.Value) bool { return v.Name == r.Value && v.Type.Kind == types.Table })
 	if i < 0 {
 		return nil, "", false
 	}
-	return h.p.Values[i].IDs, h.p.Name + sepField + r.Value, true
+	return owner.Values[i].IDs, r.Pkg + sepField + r.Value, true
+}
+
+// owner is the package whose tables a ref into pkg reads by entry position: this one, or an import whose emit c (the
+// first, as copy resolution leaves it) is baked and whose IR the import carries; nil otherwise.
+func (h *heldTables) owner(pkg string) *ir.Package {
+	if pkg == h.p.Name {
+		return h.p
+	}
+	for _, ref := range h.p.Imports {
+		if ref.Name != pkg || ref.Package == nil {
+			continue
+		}
+		if j := slices.IndexFunc(ref.Emits, func(e *ir.Emit) bool { return e.Target == ir.TargetC }); j >= 0 && ref.Emits[j].Mode == ir.ModeBaked {
+			return ref.Package
+		}
+	}
+	return nil
 }
 
 // positionCell is a ref held by entry position: its key's position among the column's entries.

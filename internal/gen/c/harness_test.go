@@ -71,7 +71,7 @@ func subjects(t *testing.T) []subject {
 var fixtureNames = []string{"consts", "defines", "enums", "ids"}
 
 // bakedNames are the packages of testdata/baked, each under its baked emit c (CODEGEN.md §8a.5): §8a.10's sample is shop.
-var bakedNames = []string{"basic", "cells", "dep", "rec", "shop"}
+var bakedNames = []string{"basic", "cells", "defs", "dep", "rec", "shop"}
 
 func fixturePackages(t *testing.T) []*ir.Package {
 	t.Helper()

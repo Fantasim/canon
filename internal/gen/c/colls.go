@@ -209,7 +209,12 @@ func (w *walker) element(c *coll, word, pos string) error {
 		return err
 	}
 	w.vb.add(a)
-	return nil
+	if w.find(c.elem, clayout.RoleDefine) == nil {
+		return nil
+	}
+	value := &accessor{name: w.g.pl.Accessor(c.q, cruntime.CAtValue), params: c.index(w.vb.container)}
+	value.body.text(1, c.check())
+	return w.defineGetter(value, slotAt{c.elem, c.row(), ""}, false) // a [ref D] list's AtValue (CS-14)
 }
 
 // maskAt is a mask-form bits list's At: the member whose code is the i-th set bit of the row's mask (CS-14, CL-10).
@@ -222,7 +227,7 @@ func (w *walker) maskAt(a *accessor, c *coll) error {
 	if !ok || en.Codes == nil {
 		return fmt.Errorf(fmtWrap, errMalformed, c.q)
 	}
-	a.ret = w.g.pl.EnumName(en)
+	a.ret = w.g.plan(en).EnumName(en)
 	code := intType(width(*en.Codes), en.Codes.Signed)
 	a.body.write(fmt.Sprintf(maskAtText, a.ret, code, cr.vals[0], cruntime.CParamIndex))
 	w.vb.add(a)
@@ -232,7 +237,7 @@ func (w *walker) maskAt(a *accessor, c *coll) error {
 // readAt writes ReadAt (a map's ReadValueAt): the element's view, through its position's Read (CS-14, CS-22).
 func (w *walker) readAt(c *coll, read, word, pos string) error {
 	cl := classOf(bare(c.value()))
-	view := w.g.pl.ViewName(cl)
+	view := w.g.plan(cl).ViewName(cl)
 	a := &accessor{ret: voidType, name: w.g.pl.Accessor(c.q, read), params: fmt.Sprintf(outParam, c.index(w.vb.container), view)}
 	reader := w.g.pl.Accessor(pos, cruntime.CRead)
 	if cl == w.rootClass {
@@ -307,7 +312,7 @@ func (w *walker) next(a *accessor, c *coll) error {
 	var outType, call string
 	switch cl := classOf(e); {
 	case cl != nil:
-		outType, call = w.g.pl.ViewName(cl), fmt.Sprintf(readNextFormat, w.g.pl.Accessor(c.q, c.readWord()), c.param, c.target())
+		outType, call = w.g.plan(cl).ViewName(cl), fmt.Sprintf(readNextFormat, w.g.pl.Accessor(c.q, c.readWord()), c.param, c.target())
 	case e.Kind == types.TypeApp:
 		return w.dependentNext(a, c, e)
 	default:

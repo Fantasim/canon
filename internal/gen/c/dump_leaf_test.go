@@ -28,9 +28,9 @@ func (d *dumper) leafType(t *ir.TypeRef) string {
 		}
 		return "double"
 	case types.Enum:
-		return d.pl.EnumName(t.Named.(*ir.Enum))
+		return d.EnumName(t.Named.(*ir.Enum))
 	case types.VariantKind:
-		return d.pl.KindName(t.Named.(*ir.Variant))
+		return d.KindName(t.Named.(*ir.Variant))
 	case types.Ref:
 		if id := d.refID(t); id != "" {
 			return id
@@ -42,28 +42,31 @@ func (d *dumper) leafType(t *ir.TypeRef) string {
 	return "canon_str"
 }
 
-// refID is the id enum a ref returns, "" for a ref held by its key (CS-15).
+// refID is the id enum a ref returns, "" for a ref held by its key (CS-15): a table's of this package or of a baked or
+// coded import's.
 func (d *dumper) refID(t *ir.TypeRef) string {
 	r := ir.RefLeaf(*t).Ref
-	i := slices.IndexFunc(d.p.Values, func(v *ir.Value) bool {
-		return r != nil && r.Coll == types.CollLet && len(r.Path) == 0 && v.Name == r.Value
-	})
-	if i < 0 || d.p.Values[i].Type.Kind != types.Table {
+	v := d.tableOf(r)
+	if v == nil {
 		return ""
 	}
-	return d.pl.IDName(d.p.Values[i].Type.Elem.Named.(*ir.Record))
+	return d.IDName(v.Type.Elem.Named.(*ir.Record))
 }
 
 // refKey is a keyed list's key field type, nil for a string key.
 func (d *dumper) refKey(t *ir.TypeRef) *ir.TypeRef {
 	r := ir.RefLeaf(*t).Ref
-	i := slices.IndexFunc(d.p.Values, func(v *ir.Value) bool { return r != nil && v.Name == r.Value })
-	if i < 0 || d.p.Values[i].Type.KeyedBy == nil {
+	if r == nil {
 		return nil
 	}
-	rec := d.p.Values[i].Type.Elem.Named.(*ir.Record)
+	vals := d.values(r.Pkg)
+	i := slices.IndexFunc(vals, func(v *ir.Value) bool { return v.Name == r.Value })
+	if i < 0 || vals[i].Type.KeyedBy == nil {
+		return nil
+	}
+	rec := vals[i].Type.Elem.Named.(*ir.Record)
 	for _, f := range rec.Fields {
-		if f.Name == d.p.Values[i].Type.KeyedBy.Name {
+		if f.Name == vals[i].Type.KeyedBy.Name {
 			return &f.Type
 		}
 	}
@@ -99,7 +102,7 @@ func (d *dumper) leaf(t *ir.TypeRef, x string, _ int) string {
 // position prints an enum value's declaration position.
 func (d *dumper) position(en *ir.Enum, x string) string {
 	if en.Codes != nil {
-		return fmt.Sprintf("    put_i((long long)%s(%s));\n", d.pl.Helper(d.pl.EnumName(en), cruntime.CToPosition), x)
+		return fmt.Sprintf("    put_i((long long)%s(%s));\n", d.pl.Helper(d.EnumName(en), cruntime.CToPosition), x)
 	}
 	return fmt.Sprintf("    put_i((long long)(%s));\n", x)
 }
@@ -129,13 +132,13 @@ func (d *dumper) union(t *ir.TypeRef, x string) string {
 	case base.Kind == types.Enum:
 		en := base.Named.(*ir.Enum)
 		m := d.fresh("m")
-		fmt.Fprintf(&b, "    { %s %s; (void)%s(%s, &%s); put(\"#\");\n%s    }\n", d.pl.EnumName(en), m, d.pl.Helper(d.pl.EnumName(en), cruntime.CFromWire), s, m, d.position(en, m))
+		fmt.Fprintf(&b, "    { %s %s; (void)%s(%s, &%s); put(\"#\");\n%s    }\n", d.EnumName(en), m, d.pl.Helper(d.EnumName(en), cruntime.CFromWire), s, m, d.position(en, m))
 	case base.Kind == types.Ref:
 		b.WriteString("    put(\"@\");\n")
 		if k := d.refKey(base); k != nil && k.Kind == types.Enum {
 			en := k.Named.(*ir.Enum)
 			m := d.fresh("m")
-			fmt.Fprintf(&b, "    { %s %s; (void)%s(%s, &%s); put(\"#\");\n%s    }\n", d.pl.EnumName(en), m, d.pl.Helper(d.pl.EnumName(en), cruntime.CFromWire), s, m, d.position(en, m))
+			fmt.Fprintf(&b, "    { %s %s; (void)%s(%s, &%s); put(\"#\");\n%s    }\n", d.EnumName(en), m, d.pl.Helper(d.EnumName(en), cruntime.CFromWire), s, m, d.position(en, m))
 		} else {
 			fmt.Fprintf(&b, "    put_s(%s);\n", s)
 		}
@@ -164,7 +167,7 @@ func (d *dumper) bits(q, getter, args string, t *ir.TypeRef, opt bool) string {
 	b.WriteString("    put(\"B\");\n")
 	for _, m := range order {
 		fmt.Fprintf(&b, "    { uint32_t %s; for (%s = 0u; %s < %s(v, %s); %s++) if (%s(v, %s, %s) == %s) { put(\"#%d,\"); break; } }\n",
-			i, i, i, d.pl.Accessor(q, cruntime.CLen), l, i, d.pl.Accessor(q, cruntime.CAt), l, i, d.pl.Enumerator(en, en.Members[m]), m)
+			i, i, i, d.pl.Accessor(q, cruntime.CLen), l, i, d.pl.Accessor(q, cruntime.CAt), l, i, d.Enumerator(en, en.Members[m]), m)
 	}
 	b.WriteString("    } }\n")
 	return b.String()

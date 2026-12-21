@@ -8,14 +8,11 @@ import (
 	"github.com/fantasim/canonlang/internal/types"
 )
 
-// cType is the C type of a getter of t and its alignment on LP64, which orders a view's members (CODEGEN.md §8a.4 CS-07, §8a.5 CS-14, CS-15, §8a.6 CS-20): a scalar's, an enum's or kind's type, a ref's key, a nested view by value, a collection's handle; another package's type is GEN-C-FOREIGN's.
+// cType is the C type of a getter of t and its alignment on LP64, which orders a view's members (CODEGEN.md §8a.4 CS-07, §8a.5 CS-14, CS-15, CS-16, §8a.6 CS-20): a scalar's, an enum's or kind's type, a ref's key, a nested view by value, a collection's handle; another package's type by its owner's name.
 func (g *gen) cType(t ir.TypeRef) (string, int, error) {
-	if t.Named != nil && ir.PkgOf(t.Named) != g.p.Name {
-		return "", 0, fmt.Errorf(fmtForeign, ErrUnbuilt, t.Named.QName(), t.Named.QName(), ir.PkgOf(t.Named))
-	}
 	if d, ok := t.Named.(*ir.Dependent); ok {
 		align, err := g.viewAlign(d)
-		return g.pl.ViewName(d), align, err
+		return g.plan(d).ViewName(d), align, err
 	}
 	if fixed, ok := fixedCTypes[t.Kind]; ok {
 		return fixed.typ, fixed.align, nil
@@ -58,7 +55,7 @@ func enumCType(g *gen, t ir.TypeRef) (string, int, error) {
 	for _, m := range e.Members {
 		et.members = append(et.members, enumerator{value: m.Code})
 	}
-	return g.pl.EnumName(e), enumAlign(et), nil
+	return g.plan(e).EnumName(e), enumAlign(et), nil
 }
 
 func kindCType(g *gen, t ir.TypeRef) (string, int, error) {
@@ -66,7 +63,7 @@ func kindCType(g *gen, t ir.TypeRef) (string, int, error) {
 	if !ok {
 		return "", 0, fmt.Errorf(fmtKindOf, errMalformed, t.Kind)
 	}
-	return g.pl.KindName(v), alignEnum, nil
+	return g.plan(v).KindName(v), alignEnum, nil
 }
 
 // viewCType is a nested record's or variant's view, held by value (CS-12, CS-20).
@@ -75,14 +72,17 @@ func viewCType(g *gen, t ir.TypeRef) (string, int, error) {
 		return "", 0, fmt.Errorf(fmtKindOf, errMalformed, t.Kind)
 	}
 	align, err := g.viewAlign(t.Named)
-	return g.pl.ViewName(t.Named), align, err
+	return g.plan(t.Named).ViewName(t.Named), align, err
 }
 
 // refCType is a ref's key (CS-15): the id enum of a coded table, or of a table in a baked emit; else the key, a string, or a keyed list's key field's type.
 func refCType(g *gen, t ir.TypeRef) (string, int, error) {
 	r := t.Ref
-	if r == nil || r.Pkg != g.p.Name {
+	switch {
+	case r == nil:
 		return "", 0, fmt.Errorf(fmtKindOf, ErrUnbuilt, t.Kind)
+	case r.Pkg != g.p.Name:
+		return g.foreignRefCType(t)
 	}
 	i := slices.IndexFunc(g.p.Values, func(v *ir.Value) bool { return v.Name == r.Value })
 	if r.Coll != types.CollLet || len(r.Path) > 0 || i < 0 || g.p.Values[i].Type.Elem == nil {
@@ -107,11 +107,50 @@ func (g *gen) idAlign(v *ir.Value) int {
 	if v.Type.Coded == nil {
 		return enumAlign(enumType{members: make([]enumerator, len(v.IDs))})
 	}
-	et := enumType{codes: &ir.TypeRef{Kind: types.Int, Bits: v.Type.Coded.Bits, Signed: v.Type.Coded.Signed}}
-	for _, c := range v.Type.Coded.Codes {
+	return codedAlign(v.Type.Coded)
+}
+
+// codedAlign is the alignment of a coded table's id: a C enum's, or its code type's typedef's (CS-08, CS-09).
+func codedAlign(set *ir.IDSet) int {
+	et := enumType{codes: &ir.TypeRef{Kind: types.Int, Bits: set.Bits, Signed: set.Signed}}
+	for _, c := range set.Codes {
 		et.members = append(et.members, enumerator{value: c})
 	}
 	return enumAlign(et)
+}
+
+// foreignRefCType is a ref into another package's collection (CS-15, CS-16): a coded table's id, or a table's of an owner
+// whose emit c is baked, sized by its entries (CS-09; DECISIONS 752 (1)); else its key's type.
+func (g *gen) foreignRefCType(t ir.TypeRef) (string, int, error) {
+	r, set := t.Ref, ir.RefLeaf(t).Coded
+	rec, _ := r.Elem.(*ir.Record)
+	table := rec != nil && r.Coll == types.CollLet && !r.Keyed && !r.Local && len(r.Path) == 0
+	switch {
+	case ir.DefinesRef(t):
+		return strType, alignPointer, nil
+	case table && set != nil:
+		return g.planOf(r.Pkg).IDName(rec), codedAlign(set), nil
+	case table && g.foreignTable(r) != nil:
+		v := g.foreignTable(r)
+		return g.planOf(r.Pkg).IDName(rec), enumAlign(enumType{members: make([]enumerator, len(v.IDs))}), nil
+	case t.Key != nil && t.Key.Kind != types.String:
+		return g.cType(*t.Key)
+	}
+	return strType, alignPointer, nil
+}
+
+// foreignTable is the table let r names in another package whose emit c is baked, whose id is the enum of its entry
+// positions (CS-09, CS-15); nil otherwise.
+func (g *gen) foreignTable(r *ir.RefTarget) *ir.Value {
+	ref, e := g.importOf(r.Pkg)
+	if ref == nil || e == nil || ref.Package == nil || e.Mode != ir.ModeBaked {
+		return nil
+	}
+	i := slices.IndexFunc(ref.Package.Values, func(v *ir.Value) bool { return v.Name == r.Value && v.Type.Kind == types.Table })
+	if i < 0 {
+		return nil
+	}
+	return ref.Package.Values[i]
 }
 
 // enumAlign is a C enum's alignment, or its typedef's code type's (CS-08).

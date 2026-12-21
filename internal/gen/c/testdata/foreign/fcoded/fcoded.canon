@@ -1,0 +1,15 @@
+/// A baked package holding a ref into fcore's coded table (CODEGEN.md §8a.2 CL-04, §8a.5 CS-16).
+package fcoded
+
+import fcore { badges }
+
+/// What holds a badge.
+record Holder {
+  /// A coded badge.
+  badge: ref badges
+}
+
+/// One holder.
+let holder: Holder = Holder { badge: founder }
+
+emit c { out: "@out/fcoded" }

@@ -1,0 +1,67 @@
+/// Refs into a load.defines table read with the define's value (CODEGEN.md §8a.5 CS-14, CS-15, §8a.6 CS-20; DECISIONS 750
+/// (6)): a field's own, a list field's elements, a dependent arm's, at any depth; a [ref D?] list and a map hold keys only.
+package defs
+
+local let codes = load.defines("codes.h", prefix: "C_")
+
+/// A discriminant.
+enum Kind { code, num }
+
+/// A define ref arm.
+type Arm(k: Kind) = match k {
+  code => ref codes
+  num => Int
+}
+
+/// A record holding define refs at every position that carries a value, and two that hold keys only.
+record Slot {
+  /// The code.
+  c: ref codes
+  /// A code, when set.
+  o: ref codes?
+  /// Codes.
+  cs: [ref codes]
+  /// Codes, some unset: keys only.
+  maybe: [ref codes?]
+  /// Codes by name: keys only.
+  named: {String: ref codes}
+  /// Which arm.
+  k: Kind
+  /// A code or a number.
+  a: Arm(k)
+  /// Codes or numbers, each element's ref arm with its value (DECISIONS 752 (3)).
+  seq: [Arm(k)]
+}
+
+/// A variant whose case holds a define ref.
+variant Pick {
+  /// One.
+  one {
+    /// The code.
+    c: ref codes
+  }
+  /// Nothing.
+  nothing
+}
+
+/// A record whose define refs stand one level down.
+record Outer {
+  /// Its slots.
+  slots: [Slot]
+  /// A pick.
+  pick: Pick
+}
+
+/// Slots, each row a define ref at every position.
+let slots: [Slot] = [
+  Slot { c: C_ONE, o: C_BIG, cs: [C_TWO, C_NEG], maybe: [C_ONE, none], named: {"a": C_TWO}, k: Kind.code, a: C_NEG, seq: [C_ONE, C_TWO] },
+  Slot { c: C_NEG, cs: [], maybe: [], named: {}, k: Kind.num, a: 7, seq: [1, 2] }
+]
+
+/// The define refs one level down.
+let outer: Outer = Outer {
+  slots: [Slot { c: C_TWO, o: C_ONE, cs: [C_BIG], maybe: [none], named: {"b": C_ONE}, k: Kind.code, a: C_TWO, seq: [C_BIG] }]
+  pick: Pick.one { c: C_BIG }
+}
+
+emit c { out: "@out/c/defs" }

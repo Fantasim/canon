@@ -83,7 +83,7 @@ func (w *walker) paramOrdinal(p *ir.Param, name string) (string, string, error) 
 		if !ok || e.Pkg != w.g.p.Name {
 			return "", "", fmt.Errorf(fmtKind, ErrUnbuilt, p.Name, p.Type.Kind)
 		}
-		typ := w.g.pl.EnumName(e)
+		typ := w.g.plan(e).EnumName(e)
 		if e.Codes != nil {
 			return typ, fmt.Sprintf(castFormat, uint64Type, fmt.Sprintf(callFormat, w.g.pl.Helper(typ, cruntime.CToPosition), name)), nil
 		}

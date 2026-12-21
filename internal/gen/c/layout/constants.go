@@ -14,6 +14,8 @@ const (
 	RoleCode
 	RoleName
 	RoleWire
+	// RoleDefine is a ref into a load.defines table's define value, beside its key (CS-20; DECISIONS 750 (6)).
+	RoleDefine
 )
 
 // What a column's cells code (CL-04).

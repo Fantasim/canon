@@ -1,0 +1,12 @@
+/// A types-mode package naming a table of fcore, whose emit c is baked (CODEGEN.md §8a.5 CS-15, §8a.2 CL-04).
+package fref
+
+import fcore { items }
+
+/// What holds an item.
+record Holder {
+  /// An item of a baked table: its id is fcore's enum of entry positions.
+  item: ref items
+}
+
+emit c { out: "@out/fref", mode: types }

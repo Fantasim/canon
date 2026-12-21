@@ -104,7 +104,11 @@ func bare(t *ir.TypeRef) *ir.TypeRef {
 
 // recursive reports a class on a cycle of the package's class graph (CL-02).
 func (w *walker) recursive(c ir.Type) bool {
-	return slices.ContainsFunc(w.g.lay.Classes, func(x *clayout.Class) bool { return x.Name == c.QName() })
+	lay := w.g.lay
+	if pkg := ir.PkgOf(c); pkg != w.g.p.Name && w.g.foreignOf(pkg) != nil {
+		lay = w.g.foreignOf(pkg).lay // a class graph is its owner's (CL-02), a recursive class its owner's rule (CS-16, CS-17)
+	}
+	return slices.ContainsFunc(lay.Classes, func(x *clayout.Class) bool { return x.Name == c.QName() })
 }
 
 // rowType declares position p's row handle once (CS-06).
@@ -178,9 +182,6 @@ func (w *walker) members(pl place, fields []*ir.Field, fns []*ir.ExportFn) error
 
 // field writes field f's getters at pl (CS-11-CS-15): Get<F>, a dependent field's branch getters, a list of dependent values' branch, then the position <P>_<F> of a record, variant or collection.
 func (w *walker) field(pl place, f *ir.Field, fields []*ir.Field) error {
-	if ir.DefinesRef(f.Type) {
-		return fmt.Errorf(fmtKind, ErrUnbuilt, f.Name, f.Type.Kind) // no column holds a define's value: a layout gap
-	}
 	s := pl.to(f.Name)
 	if bare(&f.Type).Kind == types.TypeApp {
 		return w.dependentField(pl, f, fields)
@@ -191,6 +192,12 @@ func (w *walker) field(pl place, f *ir.Field, fields []*ir.Field) error {
 		return err
 	}
 	w.vb.add(a)
+	if w.find(s, clayout.RoleDefine) != nil { // a ref D field's Get<F>Value (CS-15)
+		value := &accessor{name: w.g.pl.Getter(pl.name, f, cruntime.CValue), params: pl.params(w.vb.container)}
+		if err := w.defineGetter(value, slotAt{s, pl.idx(), ""}, f.Optional); err != nil {
+			return err
+		}
+	}
 	if t := bare(&f.Type); t.Kind == types.List && t.Elem != nil && t.Elem.Kind == types.TypeApp {
 		if err := w.listBranch(pl, f, fields); err != nil {
 			return err
@@ -235,7 +242,7 @@ func (w *walker) variant(pl place, x *ir.Variant) error {
 	if err != nil {
 		return err
 	}
-	a := &accessor{ret: w.g.pl.KindName(x), name: w.g.pl.Accessor(pl.name, cruntime.CGetKind), params: pl.params(w.vb.container)}
+	a := &accessor{ret: w.g.plan(x).KindName(x), name: w.g.pl.Accessor(pl.name, cruntime.CGetKind), params: pl.params(w.vb.container)}
 	k, err := w.cell(a, kind, pl.idx())
 	if err != nil {
 		return err

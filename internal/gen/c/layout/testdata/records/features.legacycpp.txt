@@ -2,6 +2,7 @@ pool 135
 value props
 props#id#0#codes form=dense coding=lengths width=6 base=0 count=3 dict=0 shares=-
 props#id#0#lengths form=dense coding=lengths width=3 base=16 count=3 dict=0 shares=-
+props#id#12#codes form=dense coding=for width=12 base=816 count=3 dict=0 shares=-
 props#kind1#0#codes form=dense coding=for width=2 base=1 count=3 dict=0 shares=-
 props#level#0#codes form=dense coding=for width=7 base=4 count=3 dict=0 shares=-
 props#stackMax#0#dict form=dense coding=dict width=16 base=0 count=2 dict=2 shares=-

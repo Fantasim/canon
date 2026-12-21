@@ -1,0 +1,44 @@
+/// A baked package whose values hold fcore's types (CODEGEN.md §8a.5 CS-16, §8a.3 CS-04 rules 2 and 4).
+package fbaked
+
+import fcore { Tone, Element, Point, Shape, Node, items }
+
+/// A place: each field but its name a type of fcore.
+record Place {
+  /// Its name.
+  name: String
+  /// Where.
+  at: Point
+  /// A colour.
+  tone: Tone
+  /// An element, when set.
+  element: Element?
+  /// Its shape.
+  shape: Shape
+  /// An item of fcore's baked table, held as its id.
+  item: ref items
+  /// More points.
+  trail: [Point]
+  /// A list of fcore's recursive record, when set.
+  head: Node?
+}
+
+/// One place.
+let home: Place = Place { name: "Home", at: Point { x: 1, y: 2 }, tone: Tone.blue, element: Element.WATER, shape: Shape.circle { r: 3 }, item: shield, trail: [Point { x: 4, y: 5 }], head: Node { label: "a", next: Node { label: "b" } } }
+
+/// Two places.
+let places: [Place] = [
+  Place { name: "A", at: Point { x: -1, y: 0 }, tone: Tone.red, shape: Shape.dot, item: sword, trail: [] },
+  Place { name: "B", at: Point { x: 7, y: -8 }, tone: Tone.blue, element: Element.FIRE, shape: Shape.circle { r: 9 }, item: shield, trail: [Point { x: 1, y: 1 }, Point { x: 2, y: 2 }] }
+]
+
+/// A colour, read through a getter with no container.
+let favourite: Tone = Tone.red
+
+/// An item, by its id, read through a getter with no container.
+let pick: ref items = sword
+
+/// A count, naming no type of fcore.
+let count: Int = 3
+
+emit c { out: "@out/fbaked" }

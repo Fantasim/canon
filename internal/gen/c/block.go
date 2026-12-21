@@ -39,9 +39,10 @@ type valueStamp struct {
 
 // typeText is a closed type block's header text, every stamp sixteen zeros, and the C names it declares, which a value block names (CS-04 rule 2).
 type typeText struct {
-	names []string
-	text  string
-	rank  int
+	names       []string
+	text        string
+	rank        int
+	pkg, object string
 }
 
 // cArray is an array a block defines in .gen.c (CL-13): its layout, its C name, and whether it is read at all and from the header.
@@ -141,14 +142,15 @@ func (g *gen) close(b *block) {
 	stamp := stampOf(h.String())
 	if b.value != nil {
 		stamp = stampOf(g.zeroed(h.String()) + g.namedTypes(h.String()))
-	} else {
-		g.types = append(g.types, typeText{names: b.names(), text: h.String(), rank: g.declRank(b.owner)})
 	}
 	hText, cText := h.String(), c.String()
 	for _, base := range b.bases {
 		zero, real := g.pl.Stamped(base, zeroStamp), g.pl.Stamped(base, stamp)
 		hText, cText = strings.ReplaceAll(hText, zero, real), strings.ReplaceAll(cText, zero, real)
 		g.stamps = append(g.stamps, stampPair{real, zero})
+	}
+	if b.value == nil {
+		g.types = append(g.types, typeText{names: b.names(), text: h.String(), rank: g.declRank(b.owner), pkg: g.p.Name, object: g.real(b.stampObject)})
 	}
 	for _, ca := range b.arrays {
 		ca.name = g.real(ca.name)

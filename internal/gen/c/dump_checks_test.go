@@ -12,7 +12,7 @@ import (
 
 // readCheck fills the position's view with Read and compares it with the getters at args (CS-20-CS-22).
 func (d *dumper) readCheck(pos string, c ir.Type, args string) string {
-	return fmt.Sprintf("    { %s w; %s(%s, &w);\n%s    }\n", d.pl.ViewName(c), d.pl.Accessor(pos, cruntime.CRead), args, d.classChecks(pos, args, "w", c))
+	return fmt.Sprintf("    { %s w; %s(%s, &w);\n%s    }\n", d.ViewName(c), d.pl.Accessor(pos, cruntime.CRead), args, d.classChecks(pos, args, "w", c))
 }
 
 // checked is a record or case whose view members a check compares: the class, its name in the class graph (a case's
@@ -97,7 +97,7 @@ func (d *dumper) memberCheck(pos, args, view string, k checked, f *ir.Field) str
 		return fmt.Sprintf("    { %s x = %s(%s); if (!(%s)) put(\"!R%s\"); }\n", typ, get, args, eqText(typ, member, "x"), f.Name)
 	}
 	return fmt.Sprintf("    { %s x, y; bool a = %s(%s, &x), c = %s(&%s, &y); if (a != c || (a && !(%s))) put(\"!R%s\"); }\n",
-		typ, get, args, d.pl.ViewGetter(k.of, f), view, eqText(typ, "x", "y"), f.Name)
+		typ, get, args, d.ViewGetter(k.of, f), view, eqText(typ, "x", "y"), f.Name)
 }
 
 // optionalDependent compares an optional dependent member through the view's Get<F> with the field's Get<F>Branch:
@@ -105,7 +105,7 @@ func (d *dumper) memberCheck(pos, args, view string, k checked, f *ir.Field) str
 func (d *dumper) optionalDependent(pos, args, view string, k checked, f *ir.Field) string {
 	dep := f.Type.Named.(*ir.Dependent)
 	return fmt.Sprintf("    { %s x; %s y; bool a = %s(%s, &x), c = %s(&%s, &y); if (a != c || (a && x != y.branch)) put(\"!R%s\"); }\n",
-		d.pl.BranchName(dep), d.pl.ViewName(dep), d.pl.Getter(pos, f, cruntime.CBranch), args, d.pl.ViewGetter(k.of, f), view, f.Name)
+		d.BranchName(dep), d.ViewName(dep), d.pl.Getter(pos, f, cruntime.CBranch), args, d.ViewGetter(k.of, f), view, f.Name)
 }
 
 // optionalCut compares an optional cut through the view's Get<F> with the field's getter: the same presence and, when
@@ -117,7 +117,7 @@ func (d *dumper) optionalCut(get, args, view string, k checked, f *ir.Field) str
 		typ, row = "canon_rec", "at_"
 	}
 	return fmt.Sprintf("    { %s x; canon_rec y; bool a = %s(%s, &x), c = %s(&%s, &y); if (a != c || (a && x.%s != y.at_)) put(\"!R%s\"); }\n",
-		typ, get, args, d.pl.ViewGetter(k.of, f), view, row, f.Name)
+		typ, get, args, d.ViewGetter(k.of, f), view, row, f.Name)
 }
 
 // nestedCheck compares a nested view member with the getters at the row its getter gives (CS-12, CS-17, CS-21): a
@@ -151,7 +151,7 @@ func (d *dumper) resultCheck(pos, args, view string, k checked, fn *ir.ExportFn)
 		return fmt.Sprintf("    { %s x = %s(%s); if (!(%s)) put(\"!R%s\"); }\n", typ, get, args, eqText(typ, member, "x"), fn.Name)
 	}
 	return fmt.Sprintf("    { %s x, y; bool a = %s(%s, &x), c = %s(&%s, &y); if (a != c || (a && !(%s))) put(\"!R%s\"); }\n",
-		typ, get, args, d.pl.ViewResultGetter(k.of, fn), view, eqText(typ, "x", "y"), fn.Name)
+		typ, get, args, d.ViewResultGetter(k.of, fn), view, eqText(typ, "x", "y"), fn.Name)
 }
 
 // cutOf reports a field of class qname on a cycle of the class graph: its class's component holds the field's class (CL-02).
@@ -169,9 +169,9 @@ func (d *dumper) cursorCheck(q string, t *ir.TypeRef, l string) string {
 	var out string
 	switch c := classOf(e); {
 	case c != nil:
-		out = d.pl.ViewName(c)
+		out = d.ViewName(c)
 	case e.Kind == types.TypeApp:
-		out = d.pl.ViewName(e.Named)
+		out = d.ViewName(e.Named)
 	default:
 		out, _ = d.typed(e, d.pl.ElemPosition(q))
 	}

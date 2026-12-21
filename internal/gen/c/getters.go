@@ -38,13 +38,43 @@ func (w *walker) slot(a *accessor, t *ir.TypeRef, opt bool, at slotAt) error {
 	if err != nil {
 		return err
 	}
-	if opt || t.Kind == types.Optional {
+	w.result(a, v, opt || t.Kind == types.Optional)
+	return nil
+}
+
+// result writes a's result and body from v: returned when required, through a bool and *out when optional (C7).
+func (w *walker) result(a *accessor, v got, opt bool) {
+	a.ret = v.ret
+	if opt {
 		a.ret = boolType
 		a.params = fmt.Sprintf(outParam, a.params, v.ret)
-	} else {
-		a.ret = v.ret
 	}
-	w.finish(a, v, opt || t.Kind == types.Optional)
+	w.finish(a, v, opt)
+}
+
+// defineValue is the define value of the ref at s, row idx, from the column clayout lays out beside its key, as int64_t
+// (CS-15, CS-20; DECISIONS 750 (6)).
+func (w *walker) defineValue(a *accessor, s site, idx string) (got, error) {
+	col, err := w.column(s, clayout.RoleDefine)
+	if err != nil {
+		return got{}, err
+	}
+	cr, err := w.cell(a, col, idx)
+	if err != nil {
+		return got{}, err
+	}
+	return w.leaf(&ir.TypeRef{Kind: types.Int}, col, cr)
+}
+
+// defineGetter writes a define value's accessor a (Get<F>Value, Get<F>As<B>Value, AtValue): the value at at, after a's
+// lines so far; bool + out when opt (CS-13, CS-14, CS-15).
+func (w *walker) defineGetter(a *accessor, at slotAt, opt bool) error {
+	v, err := w.defineValue(a, at.s, at.idx)
+	if err != nil {
+		return err
+	}
+	w.result(a, v, opt)
+	w.vb.add(a)
 	return nil
 }
 
@@ -270,6 +300,9 @@ func (w *walker) enumValue(t *ir.TypeRef, ret string, col *clayout.Column, x str
 	if !ok || e.Codes == nil {
 		return fmt.Sprintf(castFormat, ret, paren(x)), nil
 	}
+	if e.Pkg != w.g.p.Name { // its owner's Member reads its code table (CS-08, CS-16)
+		return fmt.Sprintf(callFormat, w.g.plan(e).Helper(ret, cruntime.CMember), fmt.Sprintf(castFormat, sizeType, paren(x))), nil
+	}
 	if col.Elem != clayout.ElemCodedRef {
 		return "", fmt.Errorf(fmtColumn, errMalformed, col.Path, col.Role)
 	}
@@ -368,6 +401,11 @@ func (w *walker) codeTable(t *ir.TypeRef) *clayout.Array {
 	}
 	if t.Kind != types.Ref {
 		return nil
+	}
+	if r := ir.RefLeaf(*t).Ref; r != nil && r.Pkg != w.g.p.Name && ir.RefLeaf(*t).Coded != nil && w.g.err == nil {
+		// CL-04 holds it by entry position, but CS-16 lets Q address no object of P and P's header gives no
+		// position-to-code reader (CS-04's pfx_d_<Id>At is not built): refused (reported gap).
+		w.g.err = fmt.Errorf(fmtForeign, ErrUnbuilt, r.Value, r.Pkg+qnameSep+r.Value, r.Pkg)
 	}
 	target := w.refTarget(t)
 	if target == nil || target.Type.Coded == nil {

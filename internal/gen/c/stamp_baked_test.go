@@ -215,24 +215,25 @@ func typedefNames(chunk string) []string {
 	return out
 }
 
-// declRanks are each type block's owner by declaration: a type's kind or branch enum, then its view, then the ids.
+// declRanks are each type block's owner by its declaration's source position, types and tables together, a kind or
+// branch enum before its type's view (DECISIONS 751 (3), 752 (2)).
 func declRanks(p *ir.Package, pl *ir.CNamePlan) map[string]int {
 	rank := map[string]int{}
 	for _, ty := range p.Types {
 		switch x := ty.(type) {
 		case *ir.Enum:
-			rank[pl.EnumName(x)] = len(rank)
+			rank[pl.EnumName(x)] = 2 * x.Order
 		case *ir.Variant:
-			rank[pl.KindName(x)], rank[pl.ViewName(x)] = len(rank), len(rank)+1
+			rank[pl.KindName(x)], rank[pl.ViewName(x)] = 2*x.Order, 2*x.Order+1
 		case *ir.Dependent:
-			rank[pl.BranchName(x)], rank[pl.ViewName(x)] = len(rank), len(rank)+1
+			rank[pl.BranchName(x)], rank[pl.ViewName(x)] = 2*x.Order, 2*x.Order+1
 		case *ir.Record:
-			rank[pl.ViewName(x)] = len(rank)
+			rank[pl.ViewName(x)] = 2*x.Order + 1
 		}
 	}
 	for _, v := range p.Values {
 		if v.Type.Kind == types.Table {
-			rank[pl.IDName(v.Type.Elem.Named.(*ir.Record))] = len(rank)
+			rank[pl.IDName(v.Type.Elem.Named.(*ir.Record))] = 2 * v.Order
 		}
 	}
 	return rank

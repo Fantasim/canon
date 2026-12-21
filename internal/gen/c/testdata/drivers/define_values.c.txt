@@ -1,0 +1,81 @@
+#include <stdio.h>
+#include "%s"
+
+/* Prints each define ref of testdata/baked/defs as key=value, through the getters, then through Read and the
+   dependent view, so TestDefineValues compares both with the IR's define tables. */
+
+static void key(canon_str s) { fwrite(s.ptr, 1u, s.len, stdout); }
+
+static void num(int64_t x, const char *end) { printf("=%%lld%%s", (long long)x, end); }
+
+/* Each element of a list of dependent values through Next, a ref arm with its <arm>Value (DECISIONS 752 (3)). */
+#define SEQ(P, v, l) do { \
+    canon_cursor cur; defs_ArmView e; \
+    P##_Seq_Begin(v, l, &cur); printf("<"); \
+    while (P##_Seq_Next(v, &cur, &e)) { \
+        if (e.branch == defs_ArmBranch_code) { key(e.as.code); num(e.codeValue, ","); } \
+        else { printf("#%%lld,", (long long)e.as.num); } \
+    } \
+    printf("> "); \
+} while (0)
+
+#define DUMP(NAME, V, ROWT, P) \
+static void NAME##_getters(const V *v, ROWT row) { \
+    canon_str s; int64_t x; uint32_t i; canon_list l; bool has, hasValue; \
+    key(P##_GetC(v, row)); num(P##_GetCValue(v, row), " "); \
+    has = P##_GetO(v, row, &s); hasValue = P##_GetOValue(v, row, &x); \
+    if (has != hasValue) { printf("mismatch "); } else if (has) { key(s); num(x, " "); } else { printf("-=%%lld ", (long long)x); } \
+    l = P##_GetCs(v, row); printf("["); \
+    for (i = 0u; i < P##_Cs_Len(v, l); i++) { key(P##_Cs_At(v, l, i)); num(P##_Cs_AtValue(v, l, i), ","); } \
+    printf("] "); \
+    SEQ(P, v, P##_GetSeq(v, row)); \
+    if (P##_GetAAsCode(v, row, &s) && P##_GetAAsCodeValue(v, row, &x)) { key(s); num(x, "\n"); } \
+    else if (!P##_GetAAsCodeValue(v, row, &x) && x == 0 && P##_GetAAsNum(v, row, &x)) { printf("#%%lld\n", (long long)x); } \
+    else { printf("mismatch\n"); } \
+} \
+static void NAME##_view(const V *v, ROWT row) { \
+    defs_SlotView w; defs_ArmView a; canon_str s; uint32_t i; \
+    P##_Read(v, row, &w); \
+    key(w.c); num(w.cValue, " "); \
+    if (defs_SlotView_GetO(&w, &s)) { key(s); num(w.oValue, " "); } else { printf("-=%%lld ", (long long)w.oValue); } \
+    printf("["); \
+    for (i = 0u; i < P##_Cs_Len(v, w.cs); i++) { key(P##_Cs_At(v, w.cs, i)); num(P##_Cs_AtValue(v, w.cs, i), ","); } \
+    printf("] "); \
+    SEQ(P, v, w.seq); \
+    a = P##_GetA(v, row); \
+    if (a.branch != w.a.branch || a.codeValue != w.a.codeValue) { printf("mismatch\n"); } \
+    else if (w.a.branch == defs_ArmBranch_code) { key(w.a.as.code); num(w.a.codeValue, "\n"); } \
+    else if (w.a.codeValue == 0) { printf("#%%lld\n", (long long)w.a.as.num); } \
+    else { printf("mismatch\n"); } \
+}
+
+DUMP(slots, defs_Slots, defs_SlotsRow, defs_Slots)
+DUMP(outer, defs_Outer, defs_Outer_SlotsRow, defs_Outer_Slots)
+
+int main(void) {
+    const defs_Slots *s = defs_GetSlots();
+    const defs_Outer *o = defs_GetOuter();
+    canon_list l = defs_Outer_GetSlots(o);
+    defs_Outer_PickRow p = defs_Outer_GetPick(o);
+    defs_Outer_Pick_OneRow one;
+    defs_PickView pv;
+    uint32_t i;
+    for (i = 0u; i < defs_Slots_Len(s); i++) {
+        slots_getters(s, defs_Slots_At(s, i));
+        slots_view(s, defs_Slots_At(s, i));
+    }
+    for (i = 0u; i < defs_Outer_Slots_Len(o, l); i++) {
+        outer_getters(o, defs_Outer_Slots_At(o, l, i));
+        outer_view(o, defs_Outer_Slots_At(o, l, i));
+    }
+    if (defs_Outer_Pick_AsOne(o, p, &one)) {
+        key(defs_Outer_Pick_One_GetC(o, one));
+        num(defs_Outer_Pick_One_GetCValue(o, one), "\n");
+    }
+    defs_Outer_Pick_Read(o, p, &pv);
+    if (pv.kind == defs_PickKind_one) {
+        key(pv.as.one.c);
+        num(pv.as.one.cValue, "\n");
+    }
+    return 0;
+}

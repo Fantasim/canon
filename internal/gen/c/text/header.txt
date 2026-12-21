@@ -3,7 +3,7 @@
 #define %[2]s
 
 #include "%[3]s"
-
+%[5]s
 #ifdef __cplusplus
 extern "C" {
 #endif

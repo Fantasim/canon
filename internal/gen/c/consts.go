@@ -77,7 +77,7 @@ func durationConst(_ *gen, c *ir.Const) (string, error) {
 	return intMacro(bits64, true, v.Ms), nil
 }
 
-// enumConst is a member's enumerator; another package's enum, whose names carry its own prefix, is not written here.
+// enumConst is a member's enumerator, another package's by its owner's name (CS-08, CS-16).
 func enumConst(g *gen, c *ir.Const) (string, error) {
 	v, err := valueOf[*value.Member](c)
 	if err != nil {
@@ -87,13 +87,11 @@ func enumConst(g *gen, c *ir.Const) (string, error) {
 	switch {
 	case !ok || v.Index < 0 || v.Index >= len(e.Members):
 		return "", fmt.Errorf(fmtValue, errMalformed, c.Name, c.Type.Named)
-	case e.Pkg != g.p.Name:
-		return "", fmt.Errorf(fmtForeign, ErrUnbuilt, c.Name, e.Name, e.Pkg)
 	}
-	return g.pl.Enumerator(e, e.Members[v.Index]), nil
+	return g.plan(e).Enumerator(e, e.Members[v.Index]), nil
 }
 
-// kindConst is a case's kind enumerator (CS-08).
+// kindConst is a case's kind enumerator, another package's by its owner's name (CS-08, CS-16).
 func kindConst(g *gen, c *ir.Const) (string, error) {
 	v, err := valueOf[*value.CaseKind](c)
 	if err != nil {
@@ -103,8 +101,6 @@ func kindConst(g *gen, c *ir.Const) (string, error) {
 	switch {
 	case !ok || v.Index < 0 || v.Index >= len(x.Cases):
 		return "", fmt.Errorf(fmtValue, errMalformed, c.Name, c.Type.Named)
-	case x.Pkg != g.p.Name:
-		return "", fmt.Errorf(fmtForeign, ErrUnbuilt, c.Name, x.Name, x.Pkg)
 	}
-	return g.pl.KindMember(x, x.Cases[v.Index]), nil
+	return g.plan(x).KindMember(x, x.Cases[v.Index]), nil
 }

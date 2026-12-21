@@ -88,7 +88,7 @@ func handEmit(mode ir.Mode) *ir.Emit {
 	return &ir.Emit{Target: ir.TargetC, Mode: mode, CPrefix: "hand", Dir: "out"}
 }
 
-// CODEGEN.md §8a.1 CS-02, §8a.9: Generate refuses what is no built emit c (data and embedded are E8019 unbuilt in stage E first); a list or map constant and a constant of another package's enum are refused as constructs this generator does not write (the stopped parts of GEN-C-TYPES).
+// CODEGEN.md §8a.1 CS-02, §8a.9, §8a.5 CS-16: Generate refuses what is no built emit c (data and embedded are E8019 unbuilt in stage E first); a list or map constant is refused as a construct this generator does not write; a constant of another package's enum is its owner's enumerator (TestForeignTypes), and one whose package is no import with an emit c is IR stage E refuses first (E8004 noEmit), an error that is no refusal.
 func TestRefusals(t *testing.T) {
 	other := &ir.Enum{Pkg: "other", Name: "Far", Members: []*ir.EnumMember{{Name: "a", Wire: "a"}}}
 	farType := &types.EnumType{Pkg: "other", Name: "Far", Members: []*types.Member{{Name: "a", Wire: "a"}}}
@@ -106,7 +106,6 @@ func TestRefusals(t *testing.T) {
 		{"data", handPackage(nil), handEmit(ir.ModeData), cgen.ErrEmit},
 		{"embedded", handPackage(nil), handEmit(ir.ModeEmbedded), cgen.ErrEmit},
 		{"list const", handPackage(nil, list), handEmit(ir.ModeTypes), cgen.ErrUnbuilt},
-		{"foreign enum const", handPackage(nil, far), handEmit(ir.ModeTypes), cgen.ErrUnbuilt},
 	} {
 		if _, err := cgen.Generate(c.p, c.e); !errors.Is(err, c.want) {
 			t.Errorf("%s: %v, want %v", c.name, err, c.want)
@@ -114,6 +113,11 @@ func TestRefusals(t *testing.T) {
 	}
 	if _, err := cgen.Generate(handPackage(nil), handEmit(ir.ModeTypes)); err != nil {
 		t.Errorf("an empty package: %v", err)
+	}
+	noC := handPackage(nil, far)
+	noC.Imports = []*ir.PackageRef{{Name: "other", Dir: "other"}}
+	if _, err := cgen.Generate(noC, handEmit(ir.ModeTypes)); err == nil || errors.Is(err, cgen.ErrUnbuilt) {
+		t.Errorf("a constant of an import without an emit c: %v, want malformed IR", err)
 	}
 }
 

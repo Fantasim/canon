@@ -25,10 +25,20 @@ type dumper struct {
 	root      string
 	rootClass ir.Type
 	n         int
+	imports   map[string]*ir.PackageRef
 }
 
 func newDumper(p *ir.Package, e *ir.Emit, lay *clayout.Package) *dumper {
-	d := &dumper{p: p, pl: ir.PlanCNames(p, e), recursive: map[string]bool{}, done: map[string]bool{}}
+	d := &dumper{p: p, pl: ir.PlanCNames(p, e), recursive: map[string]bool{}, done: map[string]bool{}, imports: map[string]*ir.PackageRef{}}
+	for _, ref := range p.Imports {
+		d.imports[ref.Name] = ref
+		if ref.Package == nil {
+			continue
+		}
+		if owner, err := clayout.Layout(ref.Package); err == nil { // an import's recursive classes are its own (CL-02)
+			lay = &clayout.Package{Classes: append(slices.Clone(lay.Classes), owner.Classes...)}
+		}
+	}
 	d.cuts = map[string][]string{}
 	for _, c := range lay.Classes {
 		d.recursive[c.Name] = true
@@ -109,9 +119,9 @@ func (d *dumper) classFn(pos, row string, c ir.Type) string {
 	case *ir.Record:
 		b.WriteString(d.record(pos, args, x.Fields, x.Methods, 1))
 	case *ir.Variant:
-		fmt.Fprintf(&b, "    %s k = %s(%s);\n    switch (k) {\n", d.pl.KindName(x), d.pl.Accessor(pos, cruntime.CGetKind), args)
+		fmt.Fprintf(&b, "    %s k = %s(%s);\n    switch (k) {\n", d.KindName(x), d.pl.Accessor(pos, cruntime.CGetKind), args)
 		for i, cs := range x.Cases {
-			fmt.Fprintf(&b, "    case %s: put(\"<%d>\");", d.pl.KindMember(x, cs), i)
+			fmt.Fprintf(&b, "    case %s: put(\"<%d>\");", d.KindMember(x, cs), i)
 			if len(cs.Fields) == 0 {
 				b.WriteString(" put(\"{}\"); break;\n")
 				continue
@@ -282,9 +292,9 @@ func (d *dumper) dependent(pos, args string, f *ir.Field) string {
 	var b strings.Builder
 	br := d.fresh("b")
 	if f.Optional {
-		fmt.Fprintf(&b, "    { %s %s; if (!%s(%s, &%s)) put(\"~\"); else switch (%s) {\n", d.pl.BranchName(dep), br, d.pl.Getter(pos, f, cruntime.CBranch), args, br, br)
+		fmt.Fprintf(&b, "    { %s %s; if (!%s(%s, &%s)) put(\"~\"); else switch (%s) {\n", d.BranchName(dep), br, d.pl.Getter(pos, f, cruntime.CBranch), args, br, br)
 	} else {
-		fmt.Fprintf(&b, "    { %s %s = %s(%s); switch (%s) {\n", d.pl.BranchName(dep), br, d.pl.Getter(pos, f, cruntime.CBranch), args, br)
+		fmt.Fprintf(&b, "    { %s %s = %s(%s); switch (%s) {\n", d.BranchName(dep), br, d.pl.Getter(pos, f, cruntime.CBranch), args, br)
 	}
 	for i, arm := range dep.Branches {
 		if arm.Type.Kind == types.Never {
@@ -341,7 +351,7 @@ func (d *dumper) paramValue(p *ir.Param, k int) string {
 		return map[bool]string{false: "false", true: "true"}[k == 1]
 	}
 	en := p.Type.Named.(*ir.Enum)
-	return d.pl.Enumerator(en, en.Members[k])
+	return d.Enumerator(en, en.Members[k])
 }
 
 // rootColl prints a value's own rows: a list's elements, a table's entries, a map's pairs.
@@ -388,13 +398,13 @@ func (d *dumper) recView(c ir.Type, h string) string {
 	if c != d.rootClass {
 		pos = d.pl.SegmentPosition(d.root, &d.value.Type, c)
 	}
-	return fmt.Sprintf("    { %s y; %s(v, %s, &y); %s(v, &y); }\n", d.pl.ViewName(c), d.pl.Accessor(pos, cruntime.CReadRec), h, d.viewFn(c))
+	return fmt.Sprintf("    { %s y; %s(v, %s, &y); %s(v, &y); }\n", d.ViewName(c), d.pl.Accessor(pos, cruntime.CReadRec), h, d.viewFn(c))
 }
 
 // viewFn is the function printing a view of record c: its values, optional ones through the view's Get<F>, its cuts
 // through recView; any other member prints a marker the comparison fails on.
 func (d *dumper) viewFn(c ir.Type) string {
-	view := d.pl.ViewName(c)
+	view := d.ViewName(c)
 	name := "dv_" + view
 	if d.done[name] {
 		return name
@@ -435,5 +445,5 @@ func (d *dumper) viewMember(r *ir.Record, f *ir.Field) string {
 	if !f.Optional {
 		return show(member)
 	}
-	return fmt.Sprintf("    { %s x; if (%s(w, &x)) {\n%s    } else put(\"~\"); }\n", ctype, d.pl.ViewGetter(r, f), show("x"))
+	return fmt.Sprintf("    { %s x; if (%s(w, &x)) {\n%s    } else put(\"~\"); }\n", ctype, d.ViewGetter(r, f), show("x"))
 }

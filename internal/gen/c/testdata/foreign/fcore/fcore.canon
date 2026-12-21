@@ -1,0 +1,63 @@
+/// The owner of the types fapp and fbaked name (CODEGEN.md §8a.5 CS-16).
+package fcore
+
+/// A colour.
+enum Tone { red, blue }
+
+/// An element, stored as a byte.
+enum Element @codes(UInt8) { FIRE = 1, WATER = 2 }
+
+/// A point.
+record Point {
+  /// Across.
+  x: Int
+  /// Down.
+  y: Int32
+}
+
+/// A shape.
+variant Shape {
+  /// Round.
+  circle {
+    /// Its radius.
+    r: Int
+  }
+  /// A single point.
+  dot
+}
+
+/// A list node: recursive, its next field a cut (CL-02).
+record Node {
+  /// Its label.
+  label: String
+  /// The next one.
+  next: Node?
+}
+
+/// A coded badge.
+record Badge {
+  /// The number stored and sent.
+  code: UInt16 @stable
+  /// Shown name.
+  label: String
+}
+
+/// Codes 1 and 2.
+let badges: stable table Badge = {
+  founder { code: 1, label: "Founder" }
+  veteran { code: 2, label: "Veteran" }
+}
+
+/// An item.
+record Item {
+  /// Its name.
+  name: String
+}
+
+/// Two items.
+let items: table Item = {
+  sword { name: "Sword" }
+  shield { name: "Shield" }
+}
+
+emit c { out: "@out/fcore" }

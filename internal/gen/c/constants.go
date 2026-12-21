@@ -4,9 +4,10 @@ import cruntime "github.com/fantasim/canonlang/internal/gen/c/runtime"
 
 // The files of an emit c (CODEGEN.md §2.3, §8a.1 CS-01) and the separator of a package path.
 const (
-	runtimeFile  = "canon_c.h"
-	sourceSuffix = ".gen.c"
-	qnameSep     = "."
+	runtimeFile       = "canon_c.h"
+	includeLineFormat = "#include \"%s\"\n"
+	sourceSuffix      = ".gen.c"
+	qnameSep          = "."
 )
 
 // One-line C formats: a macro, an enum's count, a typedef, an enumerator, an indent, the list separator.
@@ -68,20 +69,21 @@ var escapes = map[byte]string{'"': `\"`, '\\': `\\`, '\n': `\n`, '\t': `\t`}
 
 // A type block (CODEGEN.md §8a.3 CS-04): its stamp object and arrays declared and defined, the sixteen zeros a stamp is hashed as, the starts of a comment line the hash leaves out.
 const (
-	externStampFormat = "extern const unsigned char %s;"
-	externArrayFormat = "extern const %s %s[];"
-	stampDefFormat    = "const unsigned char %s = 0;"
-	zeroStamp         = "0000000000000000"
-	lineCommentMark   = "//"
-	blockCommentMark  = "/*"
-	blockCommentEnd   = "*/"
-	byteType          = "unsigned char"
-	staticConst       = "static const"
-	plainConst        = "const"
-	byteFormat        = "0x%02x"
-	valuesPerLine     = 12
-	space             = " "
-	minusSign         = "-"
+	externStampFormat  = "extern const unsigned char %s;"
+	volatileReadFormat = "(void)*(const volatile unsigned char *)&%s;"
+	externArrayFormat  = "extern const %s %s[];"
+	stampDefFormat     = "const unsigned char %s = 0;"
+	zeroStamp          = "0000000000000000"
+	lineCommentMark    = "//"
+	blockCommentMark   = "/*"
+	blockCommentEnd    = "*/"
+	byteType           = "unsigned char"
+	staticConst        = "static const"
+	plainConst         = "const"
+	byteFormat         = "0x%02x"
+	valuesPerLine      = 12
+	space              = " "
+	minusSign          = "-"
 )
 
 // A read rendered from CL-14's step table: a value of uint64_t, a base added, a bitmap's bit, a typed element, a packed code through the 4-byte or the 8-byte window (CL-11), the bit positions the 4-byte window's uint32_t holds.
@@ -186,7 +188,6 @@ const (
 	cursorIndex       = "cur->i_"
 	voidFormat        = "(void)%s;"
 	declFormat        = "%s %s;"
-	declInitFormat    = "%s %s = {0};"
 	assignFormat      = "%s = %s;"
 	rowSetFormat      = "%s.i_ = (uint32_t)(%s);"
 	rowZeroFormat     = "%s->i_ = 0u;"
@@ -215,6 +216,8 @@ const (
 	memberTestFormat  = "(%s == %du ? UINT64_C(%d) : %s)"
 	armCaseFormat     = "    case %[1]d:\n        if (%[2]s) {\n            *out = (%[3]s)%[4]d;\n            return true;\n        }\n        break;\n"
 	armReadFormat     = "    if (%[1]s->%[2]s == %[3]d) {\n        (void)%[4]s(%[5]s, &%[1]s->%[6]s.%[7]s);\n    }\n"
+	armValueSetFormat = "    if (%[1]s->%[2]s == %[3]d) {\n        %[1]s->%[4]s = %[5]s;\n    }\n"
+	armValueFormat    = "    if (%[1]s->%[2]s == %[3]d) {\n        (void)%[4]s(%[5]s, &%[1]s->%[6]s);\n    }\n"
 	branchSetFormat   = "%s.%s = %s(%s);"
 	firstBranchFormat = "(%s) == 0u ? (%s)0 : (%s)%s"
 	cellRowFormat     = "(uint64_t)%s * %du + %s"
@@ -236,7 +239,7 @@ const (
 	zeroCountFormat   = "%s.n_ = 0u;"
 	blockClose        = "}"
 	trapText          = "CANON_C_TRAP();"
-	recCheckFormat    = "if (%s.at_ >= %du) CANON_C_TRAP();"
+	recGuardFormat    = "    if (%s >= %du) {\n        CANON_C_TRAP();\n    }\n"
 	presentIfFormat   = "if ((%s) != 0) {"
 	recZeroFormat     = "%[1]s->p_ = NULL; %[1]s->at_ = 0u;"
 	idCheckFormat     = "if (at >= UINT64_C(%d)) CANON_C_TRAP();"

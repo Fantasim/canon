@@ -109,7 +109,9 @@ func (g *gen) value(v *ir.Value, root, container, acquire string) error {
 	if err := w.value(); err != nil {
 		return err
 	}
-	b.inl.line(0, acquireFormat, container, acquire, b.stampObject)
+	externs, reads := g.stampReads(b.h.String() + vb.protos.String() + vb.defs.String())
+	b.h.write(externs)
+	b.inl.write(acquireText(container, acquire, b.stampObject, reads))
 	b.inl.write(vb.protos.String())
 	b.inl.write(vb.defs.String())
 	b.value = &valueStamp{container: container}
@@ -159,7 +161,9 @@ func (g *gen) scalarValue(v *ir.Value, lv *clayout.Value, acquire string) error 
 	}
 	var h writer
 	h.line(0, prototypeFormat, a.ret, g.pl.Stamped(acquire, zeroStamp), a.params)
-	h.line(0, wrapperFormat, a.ret, acquire, a.params, g.pl.Stamped(acquire, zeroStamp), args)
+	externs, reads := g.stampReads(h.String())
+	h.write(externs)
+	h.write(wrapper{a.ret, acquire, a.params, g.pl.Stamped(acquire, zeroStamp), args}.text(reads))
 	real := g.pl.Stamped(acquire, stampOf(g.zeroed(h.String())+g.namedTypes(h.String())))
 	g.h.doc(0, v.Doc)
 	g.h.write(strings.ReplaceAll(h.String(), g.pl.Stamped(acquire, zeroStamp), real))
@@ -199,50 +203,53 @@ func (g *gen) real(name string) string {
 
 // zeroed is text with every stamp of a block closed before written as sixteen zeros (CS-04).
 func (g *gen) zeroed(text string) string {
-	for _, s := range g.stamps {
+	for _, s := range slices.Concat(g.stamps, g.foreignStamps()) {
 		text = strings.ReplaceAll(text, s.real, s.zero)
 	}
 	return text
 }
 
-// namedTypes are the texts of the type blocks whose names text holds, in declaration order (CS-04 rule 2): a type's
-// blocks at its place among the package's types (a variant's kind before its view, a dependent type's branch before its
-// view), then the tables' ids in the order of their lets.
+// namedTypes are the texts of the type blocks text names, this package's and its imports', in package-path order, then
+// declaration order (CS-04 rule 2; DECISIONS 751 (3), 752 (2)).
 func (g *gen) namedTypes(text string) string {
-	words := map[string]bool{}
-	for _, w := range wordPattern.FindAllString(text, -1) {
-		words[w] = true
-	}
-	var named []typeText
-	for _, t := range g.types {
-		if slices.ContainsFunc(t.names, func(n string) bool { return words[n] }) {
-			named = append(named, t)
-		}
-	}
-	slices.SortStableFunc(named, func(a, b typeText) int { return a.rank - b.rank })
 	var b strings.Builder
-	for _, t := range named {
+	for _, t := range g.named(text) {
 		b.WriteString(t.text)
 	}
 	return b.String()
 }
 
-// declRank is the declaration rank of the type block named owner: two per type of the package, in declaration order
-// (a kind or branch enum first, a view second), then one per table let, after every type.
+// declRank is the declaration rank of the type block named owner: its declaration's source position, types and tables
+// together, a kind or branch enum before its type's view (CS-04 rule 2; DECISIONS 751 (3), 752 (2)).
 func (g *gen) declRank(owner string) int {
-	for i, t := range g.p.Types {
+	for _, t := range g.p.Types {
 		for j, name := range g.blockNames(t) {
 			if name == owner {
-				return i*blocksPerType + j
+				return orderOf(t)*blocksPerType + j
 			}
 		}
 	}
-	for i, v := range g.p.Values {
+	for _, v := range g.p.Values {
 		if rec := tableRecordOf(v); rec != nil && g.pl.IDName(rec) == owner {
-			return len(g.p.Types)*blocksPerType + i
+			return v.Order * blocksPerType
 		}
 	}
-	return len(g.p.Types)*blocksPerType + len(g.p.Values)
+	return 0
+}
+
+// orderOf is a type's declaration order in its package (DECISIONS 752 (2)).
+func orderOf(t ir.Type) int {
+	switch x := t.(type) {
+	case *ir.Enum:
+		return x.Order
+	case *ir.Record:
+		return x.Order
+	case *ir.Variant:
+		return x.Order
+	case *ir.Dependent:
+		return x.Order
+	}
+	return 0
 }
 
 // blockNames are the owners of a type's blocks in their order: an enum's; a record's view; a variant's kind, then its

@@ -8,6 +8,7 @@ items#kind#0#codes form=dense coding=for width=3 base=1 count=16 dict=0 shares=-
 items#job#0#pairoffsets form=sentinel coding=pairs width=11 base=0 count=5 dict=5 shares=-
 items#job#0#pairlengths form=sentinel coding=pairs width=2 base=10 count=5 dict=5 shares=-
 items#job#0#codes form=sentinel coding=pairs width=3 base=0 count=16 dict=5 shares=-
+items#job#12#codes form=sentinel coding=for width=3 base=0 count=16 dict=0 shares=-
 items#level#0#codes form=sentinel coding=for width=8 base=1 count=16 dict=0 shares=-
 items#stackMax#0#dict form=dense coding=dict width=16 base=0 count=2 dict=2 shares=-
 items#stackMax#0#codes form=dense coding=dict width=1 base=0 count=16 dict=2 shares=-

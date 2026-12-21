@@ -9,6 +9,7 @@ eventConfig.events#targetCount#0#codes form=dense coding=for width=8 base=50 cou
 eventConfig.events#kind#2#codes form=dense coding=for width=2 base=0 count=2 dict=0 shares=-
 eventConfig.events#kind.spawn_monster.monsterId#0#codes form=sentinel coding=lengths width=5 base=0 count=2 dict=0 shares=-
 eventConfig.events#kind.spawn_monster.monsterId#0#lengths form=sentinel coding=lengths width=0 base=8 count=2 dict=0 shares=-
+eventConfig.events#kind.spawn_monster.monsterId#12#codes form=sentinel coding=for width=1 base=44 count=2 dict=0 shares=-
 eventConfig.events#kind.spawn_monster.spawnRegion.left#0#dict form=sentinel coding=float-dict width=32 base=0 count=1 dict=1 shares=-
 eventConfig.events#kind.spawn_monster.spawnRegion.left#0#codes form=sentinel coding=float-dict width=1 base=0 count=2 dict=1 shares=-
 eventConfig.events#kind.spawn_monster.spawnRegion.top#0#dict form=sentinel coding=float-dict width=32 base=0 count=1 dict=1 shares=-

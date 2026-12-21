@@ -1,0 +1,11 @@
+#include "%s"
+
+/* A consumer of fbaked's values that name fcore's types: Get<V>() and a container-less getter (CT-17). */
+
+int consumer(void);
+int consumer(void) {
+    const fbaked_Home *h = fbaked_GetHome();
+    return (int)fbaked_Home_GetTone(h) + (int)fbaked_GetFavourite() + (int)fbaked_GetPick();
+}
+
+int main(void) { return consumer() < 0; }
