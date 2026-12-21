@@ -6,3 +6,10 @@ unruled.
 
 | # | Date | From | Item | Ruling |
 |---|---|---|---|---|
+| 1 | 2026-12-21 | S2 (held back) | ERRORS.md `E8003` `target` list gains `c` | CHECK-CEMIT (the orchestrator applies it in that unit's commit, with diaggen) |
+| 2 | 2026-12-21 | S1 review 9, S2 (held back) | ERRORS.md `E1019` `target` list gains `c` | PROJECT-CTARGET |
+| 3 | 2026-12-21 | S2 (held back) | ERRORS.md §1.4 kinds `CTranslatedFn`, `WayCTranslatedFn`, `CInputField`, `WayCInputField` | IR-CEMIT (with `wayOf` rows) |
+| 4 | 2026-12-21 | S2 (held back) | ERRORS.md §1.6: `canon_c.h` joins the runtime helper texts, with `E3201` and `E3204`'s pairs | CRT / DIAG-CRT |
+| 5 | 2026-12-21 | S2 review round 2 | ERRORS.md §1.4 kind `HeaderName` (a `header` value that is no bare word, `E8009` `kind`, DECISIONS 734) | CHECK-CEMIT |
+| 6 | 2026-12-21 | S1 | CODEGEN §8a.2 CL-02 (walk order) and CL-16 (string length) placeholders | LAYOUT-MODEL measures; the orchestrator writes the spec text before GEN-C-TYPES |
+| 7 | 2026-12-21 | S1 | CODEGEN §8a.10 sample | GEN-C-BAKED regenerates it from ADR-0030 §4.9's source |
