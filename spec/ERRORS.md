@@ -287,7 +287,7 @@ by API.md F13 and F15 and written by `diag`'s renderer.
 
 Generated code signals a code at run time with a fixed text (CONFORMANCE.md §3): the `runtime`
 codes, and the evaluation codes a translated function or a checked helper can meet. The runtime
-helper texts (CODEGEN.md §6.3 `rt.go`, §7.4 `canon_runtime.h`, §8.2 the TypeScript helper block)
+helper texts (CODEGEN.md §6.3 `rt.go`, §7.4 `canon_runtime.h`, §8.2 the TypeScript helper block, §8a.8 `canon_c.h` (its `canon_c_signal` calls, in `canon_c_width_fault` and `canon_c_range_fault`))
 use exactly the pairs below, and no other; `E8301`, `E8302` and `E8304` are rendered from their templates
 by the generated code.
 
