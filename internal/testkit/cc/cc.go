@@ -153,7 +153,7 @@ type probed struct {
 	err error
 }
 
-// probes caches the probe of each row, keyed by its name and compiler path.
+// probes caches the probe of each row, keyed by its name, compiler path and flags.
 var (
 	probesMu sync.Mutex
 	probes   = map[string]probed{}
@@ -163,7 +163,7 @@ var (
 func probeCached(dir string, row Row) (string, error) {
 	probesMu.Lock()
 	defer probesMu.Unlock()
-	key := row.Name + keySep + row.Compiler
+	key := strings.Join(slices.Concat([]string{row.Name, row.Compiler}, row.Flags), keySep)
 	if p, ok := probes[key]; ok {
 		return p.out, p.err
 	}

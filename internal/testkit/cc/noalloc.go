@@ -38,7 +38,7 @@ func runDriver(path string) (string, error) {
 	defer cxx.Hold()()
 	var stdout, stderr bytes.Buffer
 	// Not exec.Command: gosec G204 reads its variable path as a tainted launch (as cxx's probe does).
-	cmd := &exec.Cmd{Path: path, Args: []string{path}, Stdout: &stdout, Stderr: &stderr}
+	cmd := &exec.Cmd{Path: path, Args: []string{path}, Dir: filepath.Dir(path), Stdout: &stdout, Stderr: &stderr}
 	if err := cmd.Start(); err != nil {
 		return "", fmt.Errorf(runFmt, err, stderr.String())
 	}

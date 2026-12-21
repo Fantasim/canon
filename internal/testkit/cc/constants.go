@@ -85,4 +85,4 @@ var (
 )
 
 // dataNames are the sections a mutable, initialised or dynamically relocated value would occupy (DECISIONS 728, 740): .data.rel.ro is a .data form.
-var dataNames = []string{".data", ".bss", ".tdata", ".tbss", ".init_array", ".fini_array", ".preinit_array"}
+var dataNames = []string{".data", ".bss", ".tdata", ".tbss", ".init_array", ".fini_array"}

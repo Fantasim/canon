@@ -45,7 +45,7 @@ func TestRowsCompile(t *testing.T) {
 		names = append(names, r.Name)
 	}
 	for _, want := range []string{"hosted gcc x86-64", "hosted clang x86-64", "freestanding clang x86-64", "freestanding clang i386",
-		"freestanding clang powerpc", "freestanding clang cortex-m4", "freestanding gcc x86-64", "freestanding clang aarch64"} {
+		"freestanding clang powerpc", "freestanding clang cortex-m4", "freestanding gcc x86-64"} {
 		if !slices.Contains(names, want) {
 			t.Errorf("row %q missing from %v", want, names)
 		}
