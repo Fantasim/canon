@@ -24,6 +24,7 @@ func init() {
 	emitRules[TargetText] = []func(*stage, *unit, *emitSite){(*stage).checkTextResults}
 	shell := []func(*stage, *unit, *emitSite){(*stage).checkShell}
 	emitRules[TargetBash], emitRules[TargetEnv] = shell, shell
+	emitRules[TargetC] = append(slices.Clone(code), (*stage).checkCInputs, (*stage).checkCTranslated) // CODEGEN.md §8a.9, DECISIONS 721, 730
 	modeRules[ModeEmbedded] = []func(*stage, *unit, *emitSite){(*stage).checkContainers, (*stage).checkFingerprinted}
 	modeRules[ModeData] = []func(*stage, *unit, *emitSite){(*stage).checkContainers, (*stage).checkDataFns, (*stage).checkFingerprinted}
 	modeRules[ModeTypes] = []func(*stage, *unit, *emitSite){(*stage).checkTypesMode}
@@ -62,7 +63,11 @@ func (s *stage) validate(u *unit) {
 	s.checkReload(u)
 }
 
-func isCode(t Target) bool { return t == TargetGo || t == TargetCpp || t == TargetTS }
+// isCode reports a code target: go, cpp, ts, and c (CODEGEN.md §2.1, DECISIONS 721).
+func isCode(t Target) bool { return t == TargetGo || t == TargetCpp || t == TargetTS || t == TargetC }
+
+// hasDecoders reports a code target whose types mode writes JSON decoders: every one but c, which reads no JSON (CODEGEN.md §2.2 "C: none", §8a.1).
+func hasDecoders(t Target) bool { return isCode(t) && t != TargetC }
 
 // isShell reports bash or env: data files of a package's consts and lets, neither code nor wire data (SHELL.md SH-01).
 func isShell(t Target) bool { return t == TargetBash || t == TargetEnv }
@@ -79,9 +84,9 @@ func JudgesFns(e *Emit) bool {
 	return e.Target != TargetCpp || e.Mode != ModeDefines && e.Mode != ModeNone
 }
 
-// translateJudged translates u's fns, reporting their findings only when an emit that writes code judges them (JudgesFns); otherwise the translations are still made, unreported, so every later rule (the name plans of a refused mode, DECISIONS 429, 531 (D-KEYREAD)) reads the IR a judging emit would (DECISIONS 700).
+// translateJudged translates u's fns, reporting their findings only when an emit that writes code judges them (JudgesFns) and translates them, a c emit translating none (CONFORMANCE.md §1, DECISIONS 730: its translated fns are E8019 `CTranslatedFn` alone); otherwise the translations are still made, unreported, so every later rule (the name plans of a refused mode, DECISIONS 429, 531 (D-KEYREAD)) reads the IR a judging emit would (DECISIONS 700).
 func (s *stage) translateJudged(u *unit) {
-	if slices.ContainsFunc(u.emits, func(es *emitSite) bool { return writesCode(es.e) && JudgesFns(es.e) }) {
+	if slices.ContainsFunc(u.emits, func(es *emitSite) bool { return writesCode(es.e) && JudgesFns(es.e) && es.e.Target != TargetC }) {
 		s.translateFns(u)
 		return
 	}
@@ -223,8 +228,8 @@ func (s *stage) checkTypesMode(u *unit, es *emitSite) {
 			u.report(diag.E8014.At(site.span(), diag.KindPrecomputedFunction, site.label))
 		case FnLookup:
 			u.report(diag.E8014.At(site.span(), diag.KindLookupFunction, site.label))
-		case FnTranslated:
-			if len(keyValues(site.fn)) > 0 {
+		case FnTranslated: // a c emit's is CTranslatedFn alone (DECISIONS 730)
+			if len(keyValues(site.fn)) > 0 && es.e.Target != TargetC {
 				u.report(diag.E8014.At(site.span(), diag.KindTableRead, site.label))
 			}
 		}
@@ -236,15 +241,15 @@ func (s *stage) checkTypesMode(u *unit, es *emitSite) {
 	})
 }
 
-// bakedSelects reports a value one of the package's baked emits of target t writes: gen/go and gen/cpp have no define form (decisions 180, 194, judged per emit; DECISIONS 612, 655).
+// bakedSelects reports a value one of the package's baked emits of target t writes: gen/go, gen/cpp and C have no define form (decisions 180, 194, judged per emit; DECISIONS 612, 655, 721).
 func bakedSelects(u *unit, t Target, v *valueSite) bool {
 	return anyEmit(u, t, func(e *Emit) bool { return e.Mode == ModeBaked && slices.Contains(selectedValues(u, e), v) })
 }
 
-// typesModeDefineValues are the public values, in declaration order, a types-mode go or cpp emit that judges them cannot hold: their type has a define, which a types-mode emit cannot carry (gen/go's id types have no record for it; for cpp, DECISIONS 684), though the mode writes no value; a value another emit already refuses is left to that one; a record another package declares counts too (DECISIONS 655, 684; selectedValues).
+// typesModeDefineValues are the public values, in declaration order, a types-mode go, cpp or c emit that judges them cannot hold: their type has a define, which a types-mode emit cannot carry (gen/go's id types have no record for it; for cpp, DECISIONS 684; c refuses what cpp refuses, 721), though the mode writes no value; a value another emit already refuses is left to that one; a record another package declares counts too (DECISIONS 655, 684; selectedValues).
 func typesModeDefineValues(u *unit) []*valueSite {
 	judged := func(e *Emit) bool { return definesJudges(e) && e.Mode == ModeTypes }
-	if !anyEmit(u, TargetGo, judged) && !anyEmit(u, TargetCpp, judged) {
+	if !anyEmit(u, TargetGo, judged) && !anyEmit(u, TargetCpp, judged) && !anyEmit(u, TargetC, judged) {
 		return nil
 	}
 	already := emittedValues(u)
@@ -260,23 +265,25 @@ func typesModeDefineValues(u *unit) []*valueSite {
 	return out
 }
 
-// definesRefused reports a value an emit selects that cannot represent a define record: a baked go or cpp emit's, or any ts emit's (decision 180, DECISIONS 278, 612, 655).
+// definesRefused reports a value an emit selects that cannot represent a define record: a baked go, cpp or c emit's, or any ts emit's (decision 180, DECISIONS 278, 612, 655, 721).
 func definesRefused(u *unit, v *valueSite) bool {
-	return bakedSelects(u, TargetGo, v) || bakedSelects(u, TargetCpp, v) || anyEmit(u, TargetTS, func(e *Emit) bool { return slices.Contains(selectedValues(u, e), v) })
+	return bakedSelects(u, TargetGo, v) || bakedSelects(u, TargetCpp, v) || bakedSelects(u, TargetC, v) ||
+		anyEmit(u, TargetTS, func(e *Emit) bool { return slices.Contains(selectedValues(u, e), v) })
 }
 
 // definesJudges reports an emit that judges a define: it writes code and its mode is not one already refused (DECISIONS 213).
 func definesJudges(e *Emit) bool { return writesCode(e) && !modeRefused(e) }
 
-// definesRefusedTypes reports a package whose types and fields no define can enter: any go or cpp emit that judges them, or any ts emit whose mode stands (CODEGEN.md §4.4; DECISIONS 180, 655, 684).
+// definesRefusedTypes reports a package whose types and fields no define can enter: any go, cpp or c emit that judges them, or any ts emit whose mode stands (CODEGEN.md §4.4; DECISIONS 180, 655, 684, 721).
 func definesRefusedTypes(u *unit) bool {
-	return anyEmit(u, TargetGo, definesJudges) || anyEmit(u, TargetCpp, definesJudges) || anyEmit(u, TargetTS, definesJudges)
+	return slices.ContainsFunc(u.emits, func(es *emitSite) bool { return definesJudges(es.e) })
 }
 
 // definesRefusedFns is definesRefusedTypes without the types-mode and data-mode emits, which refuse every stored fn already (E8014, E8013).
 func definesRefusedFns(u *unit) bool {
-	storesFns := func(e *Emit) bool { return definesJudges(e) && e.Mode != ModeTypes && e.Mode != ModeData }
-	return anyEmit(u, TargetGo, storesFns) || anyEmit(u, TargetCpp, storesFns) || anyEmit(u, TargetTS, storesFns)
+	return slices.ContainsFunc(u.emits, func(es *emitSite) bool {
+		return definesJudges(es.e) && es.e.Mode != ModeTypes && es.e.Mode != ModeData
+	})
 }
 
 // checkNoInputs is E8104: a package with input fields has no TypeScript emit (§5.12).

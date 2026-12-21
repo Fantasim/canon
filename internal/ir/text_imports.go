@@ -13,7 +13,7 @@ func (s *stage) view(u *unit, es *emitSite) *Package { return CopyOf(s.in.Projec
 // textImports are the packages, not in have, that a @text result reaches when one copy of a types-mode code emit of u writes its Decode<Fn>File (DECISIONS 340, 363), listed with their emits of the targets decoding it. Decoders are decided first with every package a readable result reaches imported (a fixpoint of one step: a result's decodability reads only the imports of what it reaches), then only the decided results' packages stay: a result going without a decoder changes nothing in the generated code, its names included. A package found here is never a use E8004 or E8007 judges.
 func (s *stage) textImports(u *unit, have []*PackageRef) []*PackageRef {
 	u.textOnly = map[string]bool{}
-	sites := slices.DeleteFunc(slices.Clone(u.emits), func(es *emitSite) bool { return !isCode(es.e.Target) || es.e.Mode != ModeTypes })
+	sites := slices.DeleteFunc(slices.Clone(u.emits), func(es *emitSite) bool { return !hasDecoders(es.e.Target) || es.e.Mode != ModeTypes })
 	if len(sites) == 0 {
 		return nil
 	}

@@ -34,6 +34,7 @@ lang en
 command check
 target bash
 target bin
+target c
 target cpp
 target env
 target go
@@ -66,6 +67,7 @@ lang en
 command test
 target bash
 target bin
+target c
 target cpp
 target env
 target go

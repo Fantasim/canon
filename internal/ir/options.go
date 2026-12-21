@@ -8,6 +8,9 @@ type Target uint8
 // Mode is the mode of a code emit (CODEGEN.md §2.2).
 type Mode uint8
 
+// CHeader is the header form of a c emit (CODEGEN.md §8a.3 CS-05).
+type CHeader uint8
+
 type Access uint8
 
 // NameOptions is a @go(name:), @cpp(name:) or @ts(name:) override; "" keeps the derived name.

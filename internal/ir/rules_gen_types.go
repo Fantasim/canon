@@ -68,9 +68,9 @@ func (s *stage) checkTableFields(u *unit, es *emitSite) {
 	}
 }
 
-// checkCaseFields is E8019 `CaseField` where a generator refuses a case used as a type (decision 219): gen/cpp stores none, gen/go has no type for one without fields and its data loader reads none.
+// checkCaseFields is E8019 `CaseField` where a generator refuses a case used as a type (decision 219): gen/cpp stores none, nor c (CODEGEN.md §8a.9), gen/go has no type for one without fields and its data loader reads none.
 func (s *stage) checkCaseFields(u *unit, es *emitSite) {
-	cpp := es.e.Target == TargetCpp
+	cpp := cppRefusals(es.e.Target)
 	bad := func(t *TypeRef) bool {
 		return t.Kind == types.Case && (cpp || t.Case != nil && len(t.Case.Fields) == 0)
 	}

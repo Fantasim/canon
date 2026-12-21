@@ -18,9 +18,9 @@ func (s *stage) checkCppDecoded(u *unit, es *emitSite) {
 	}
 }
 
-// decodesClasses reports an emit whose generator decodes the package's classes from JSON: a data loader, or gen/cpp's and gen/go's types-mode decoders (CODEGEN.md §5.13).
+// decodesClasses reports an emit whose generator decodes the package's classes from JSON: a data loader, or gen/cpp's and gen/go's types-mode decoders (CODEGEN.md §5.13); c decodes none (§2.2, §8a.1).
 func decodesClasses(e *Emit) bool {
-	return e.Mode == ModeData || e.Target != TargetTS && e.Mode == ModeTypes
+	return hasDecoders(e.Target) && (e.Mode == ModeData || e.Target != TargetTS && e.Mode == ModeTypes)
 }
 
 // readFns are the export fns of a class whose results a decoder reads: none in types mode, where a stored fn is E8014's (CODEGEN.md §5.13).
@@ -32,10 +32,13 @@ func readFns(e *Emit, fns []*ExportFn) []*ExportFn {
 }
 
 // checkTypesInputs is E8019 `InputField`: a types-mode emit writes no LoadInputs to read one (CODEGEN.md §2.2, §5.12).
-func (s *stage) checkTypesInputs(u *unit, es *emitSite) {
+func (s *stage) checkTypesInputs(u *unit, es *emitSite) { s.reportInputs(u, es, diag.KindInputField) }
+
+// reportInputs is E8019 kind at each input field of u, for an emit that writes no LoadInputs.
+func (s *stage) reportInputs(u *unit, es *emitSite, kind diag.Kind) {
 	s.eachOwnField(u, func(_ string, f *Field) {
 		if f.Input != nil {
-			u.reportGenConstruct(es, s.fieldSites[f].span(), diag.KindInputField)
+			u.reportGenConstruct(es, s.fieldSites[f].span(), kind)
 		}
 	})
 }

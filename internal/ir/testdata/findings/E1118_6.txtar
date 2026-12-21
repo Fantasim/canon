@@ -1,0 +1,27 @@
+GRAMMAR.md §8.3, CODEGEN.md §3.5 CN-10, §8a.9: @c on a declaration no generator writes is E1118, as @cpp: a local constant and a local enum; the same annotation on a public constant is fine.
+-- a/a.canon --
+package a
+
+/// Local.
+@c(name: "K")
+local const A = 1
+
+/// Public.
+@c(name: "PUBLIC_B")
+const B = 2
+
+/// Local.
+local enum E @c(name: "Kind") {
+  /// A member.
+  x
+}
+
+emit c { out: "@features/a/c" }
+-- findings.txt --
+error[E1118]  a/a.canon:4:1
+  @c is not allowed on this local
+
+error[E1118]  a/a.canon:12:14
+  @c is not allowed on this local
+
+2 errors, 0 warnings in 1 package (…)

@@ -1,0 +1,35 @@
+CODEGEN.md §2.2, §8a.7 CS-27, §8a.9, DECISIONS 730: C translates no function, so a translated function, a package fn or a method, is E8019 `CTranslatedFn` with its way out under a c emit, in baked and in types mode alike.
+-- a/a.canon --
+package a
+
+/// A row.
+record Row {
+  /// Its hit points.
+  hp: Int
+
+  /// The hit points after a heal.
+  export fn healed(self, by: Int) -> Int { return self.hp + by }
+}
+
+/// Twice n.
+export fn twice(n: Int) -> Int { return n * 2 }
+
+emit c { out: "@features/a/c" }
+-- b/b.canon --
+package b
+
+/// Thrice n.
+export fn thrice(n: Int) -> Int { return n * 3 }
+
+emit c { out: "@features/b/c", mode: types }
+-- findings.txt --
+error[E8019]  a/a.canon:9:13
+  emit c in baked mode cannot generate a translated function; make it a lookup of at most 8,192 cells or a precomputed function, or give the package no C emit
+
+error[E8019]  a/a.canon:13:11
+  emit c in baked mode cannot generate a translated function; make it a lookup of at most 8,192 cells or a precomputed function, or give the package no C emit
+
+error[E8019]  b/b.canon:4:11
+  emit c in types mode cannot generate a translated function; make it a lookup of at most 8,192 cells or a precomputed function, or give the package no C emit
+
+3 errors, 0 warnings in 2 packages (…)

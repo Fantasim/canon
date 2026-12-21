@@ -141,18 +141,19 @@ var fpEncNames = [...]string{types.EncPlain: fpNone, types.EncInt: fpEncInt, typ
 
 var fpSources = [...]string{types.ArgField: "field%s", types.ArgParam: "param%s", types.ArgKey: "key(%s)"}
 
-// The words of targets, modes and @cpp(access:) (CODEGEN.md §2.1, CPP-01), by value.
+// The words of targets, modes, @cpp(access:) and a c emit's header (CODEGEN.md §2.1, CPP-01, §8a.3 CS-05), by value.
 var (
 	targetWords = [...]string{
 		TargetGo: check.TargetGo, TargetCpp: check.TargetCpp, TargetTS: check.TargetTS,
 		TargetJSON: check.TargetJSON, TargetView: check.TargetView, TargetText: check.TargetText,
-		TargetBin: check.TargetBin, TargetBash: check.TargetBash, TargetEnv: check.TargetEnv,
+		TargetBin: check.TargetBin, TargetBash: check.TargetBash, TargetEnv: check.TargetEnv, TargetC: check.TargetC,
 	}
 	modeWords = [...]string{
 		ModeNone: "", ModeBaked: check.ModeBaked, ModeEmbedded: check.ModeEmbedded,
 		ModeData: check.ModeData, ModeTypes: check.ModeTypes, ModeDefines: check.ModeDefines,
 	}
-	accessWords = append([]string{""}, syntax.AccessModes()...) // indexed by Access
+	accessWords  = append([]string{""}, syntax.AccessModes()...) // indexed by Access
+	cHeaderWords = [...]string{CHeaderInline: check.HeaderInline, CHeaderStable: check.HeaderStable}
 )
 
 // wayOf is the way out an E8019 finding names for each refusal kind (DECISIONS 305, 320; ERRORS.md §1.4, the Way rows).
@@ -174,6 +175,7 @@ var wayOf = map[diag.Kind]diag.Kind{
 	diag.KindVariantMethod: diag.KindWayVariantMethod,
 	diag.KindShellVariant:  diag.KindWayShellVariant, diag.KindShellNestedCollection: diag.KindWayShellNestedCollection,
 	diag.KindShellCollection: diag.KindWayShellCollection,
+	diag.KindCTranslatedFn:   diag.KindWayCTranslatedFn, diag.KindCInputField: diag.KindWayCInputField,
 }
 
 // The parts SH-13 refuses, each with its E8019 kind pair (ERRORS.md §1.4, DECISIONS 714), and the E8151 row's.
@@ -215,6 +217,7 @@ var shellNameFindings = map[GoProblemKind]func(span source.Span, name, origin, t
 var unbuiltAlt = [...][len(modeWords)]Mode{
 	TargetGo:  {ModeEmbedded: ModeBaked},
 	TargetCpp: {ModeEmbedded: ModeBaked},
+	TargetC:   {ModeEmbedded: ModeBaked, ModeData: ModeBaked}, // DECISIONS 721 (amends 320): 0.5.3 builds C data
 }
 
 // branchKinds are the kinds a dependent type's branch may have (CODEGEN.md §5.6, E8017).

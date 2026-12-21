@@ -1,0 +1,93 @@
+CONFORMANCE.md §1, CODEGEN.md §8a.7 CS-27, §8a.9, DECISIONS 730: the c target translates no function, so a c emit judges no translation and each translated function is E8019 `CTranslatedFn` alone: one outside the portable subset (a while loop, E9001 under a go emit), one reading by key a value the emit leaves out (UnselectedTableRead under a baked cpp emit), a method reading self through no path of fields (SelfReadNotAPath under cpp), and in types mode one reading by key (E8014 `TableRead` under cpp).
+-- a/a.canon --
+package a
+
+/// A rate.
+record Rate {
+  /// Its bonus.
+  bonus: Int
+}
+
+/// The rates.
+let rates: table Rate = {
+  basic { bonus: 1 }
+}
+
+/// Others.
+let other: [Int] = [1]
+
+/// Steps up to n.
+export fn below(n: Int) -> Int {
+  var total = 0
+  while total < n {
+    total += 1
+  }
+  return total
+}
+
+/// Reads the left-out table.
+export fn named(k: String) -> Int { return rates[k].bonus }
+
+emit c { out: "@features/a/c", values: [other] }
+-- b/b.canon --
+package b
+
+/// Another record.
+record Other {
+  /// Its w.
+  w: Int
+
+  /// Twice its w, stored.
+  export fn twice(self) -> Int { return w * 2 }
+}
+
+/// A potion.
+record Potion {
+  /// Its heal.
+  heal: Int
+
+  /// Its heal, doubled.
+  export fn twice(self) -> Int { return heal * 2 }
+
+  /// The other's w and stored twice, then its own stored twice.
+  export fn healFor(self, o: Other) -> Int { return o.w + o.twice() + self.twice() }
+}
+
+/// The potions.
+let potions: table Potion = {
+  small { heal: 1 }
+}
+
+emit c { out: "@features/b/c" }
+-- d/d.canon --
+package d
+
+/// A rate.
+record Rate {
+  /// Its bonus.
+  bonus: Int
+}
+
+/// The rates.
+let rates: table Rate = {
+  basic { bonus: 1 }
+}
+
+/// Reads the rates by key.
+export fn bonus(k: String) -> Int { return rates[k].bonus }
+
+emit c { out: "@features/d/c", mode: types }
+-- findings.txt --
+error[E8019]  a/a.canon:18:11
+  emit c in baked mode cannot generate a translated function; make it a lookup of at most 8,192 cells or a precomputed function, or give the package no C emit
+
+error[E8019]  a/a.canon:27:11
+  emit c in baked mode cannot generate a translated function; make it a lookup of at most 8,192 cells or a precomputed function, or give the package no C emit
+
+error[E8019]  b/b.canon:21:13
+  emit c in baked mode cannot generate a translated function; make it a lookup of at most 8,192 cells or a precomputed function, or give the package no C emit
+
+error[E8019]  d/d.canon:15:11
+  emit c in types mode cannot generate a translated function; make it a lookup of at most 8,192 cells or a precomputed function, or give the package no C emit
+
+4 errors, 0 warnings in 3 packages (…)

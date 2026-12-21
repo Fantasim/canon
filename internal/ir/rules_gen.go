@@ -39,9 +39,11 @@ func init() {
 	genRules[TargetTS][ModeData], genRules[TargetTS][ModeTypes] = append(slices.Clone(tsDecode), (*stage).checkForeignOpenEnums), append(slices.Clone(tsDecode), (*stage).checkOpenEnumFns)
 	genRules[TargetCpp][ModeData] = append(slices.Clone(cppCode), (*stage).checkForeignOpenEnums)
 	// a baked cpp emit decodes nothing: it writes every value in detail::<P>Access::Build, as the friend of its own package's classes only (CODEGEN.md §5.9, §7.3).
-	genRules[TargetCpp][ModeBaked] = append(slices.Clone(common), (*stage).checkClassCycles, (*stage).checkSelfReads,
-		(*stage).checkLegacyStructs, (*stage).checkForeignTableLookups, (*stage).checkGoDependentLiterals, (*stage).checkDefineKeys, (*stage).checkForeignOpenEnums,
-		(*stage).checkUnselectedTableReads)
+	bakedHead := append(slices.Clone(common), (*stage).checkClassCycles)
+	bakedMid := []genRule{(*stage).checkForeignTableLookups, (*stage).checkGoDependentLiterals, (*stage).checkDefineKeys, (*stage).checkForeignOpenEnums}
+	genRules[TargetCpp][ModeBaked] = append(append(append(slices.Clone(bakedHead), (*stage).checkSelfReads, (*stage).checkLegacyStructs), bakedMid...), (*stage).checkUnselectedTableReads)
+	// c refuses what baked cpp refuses but a legacy struct, which no c emit writes, and a translated fn's reads, its translated fns being CTranslatedFn alone; in types mode what every mode refuses: it decodes nothing (CODEGEN.md §8a.1, §8a.9; CONFORMANCE.md §1; DECISIONS 721, 730).
+	genRules[TargetC][ModeBaked], genRules[TargetC][ModeTypes] = append(slices.Clone(bakedHead), bakedMid...), common
 	genRules[TargetCpp][ModeTypes] = append(slices.Clone(cppCode), (*stage).checkCppDefaults, (*stage).checkTypesInputs, (*stage).checkOpenEnumFns)
 }
 
@@ -75,7 +77,7 @@ func (s *stage) checkFieldlessCaseFns(u *unit, es *emitSite) {
 	}
 }
 
-// checkRecordConstants is E8019 `RecordConstant`: neither generator writes a constant of a record, variant or case type, nor gen/cpp one holding a record (CODEGEN.md §5.1).
+// checkRecordConstants is E8019 `RecordConstant`: neither generator writes a constant of a record, variant or case type, nor gen/cpp or c one holding a record (CODEGEN.md §5.1, §8a.9).
 func (s *stage) checkRecordConstants(u *unit, es *emitSite) {
 	for _, c := range u.consts {
 		if recordConstant(es, c.c) {
@@ -86,7 +88,7 @@ func (s *stage) checkRecordConstants(u *unit, es *emitSite) {
 
 // recordConstant reports a constant checkRecordConstants refuses in es's emit.
 func recordConstant(es *emitSite, c *Const) bool {
-	return recordKinds[c.Type.Kind] || es.e.Target == TargetCpp && HoldsRecordValue(c.V)
+	return recordKinds[c.Type.Kind] || cppRefusals(es.e.Target) && HoldsRecordValue(c.V)
 }
 
 // onlyOptionalOrRef reports a constant whose one finding is OptionalConstant's or RefConstant's: DependentConstant and RecordConstant come first (DECISIONS 453).

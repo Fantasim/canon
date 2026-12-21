@@ -1,0 +1,39 @@
+CODEGEN.md §2.2, §5.11, §8a.9, DECISIONS 721: @reload on a value a baked or a types c emit holds has no file to reload: E8202, as every baked and types emit.
+-- a/a.canon --
+package a
+
+/// A place.
+record Place {
+  /// Its key.
+  id: String
+}
+
+/// Every place.
+@reload let places: [Place] keyed by id = [{ id: "home" }]
+
+emit c { out: "@features/a/c" }
+emit json { out: "out/" }
+emit bin { out: "out/" }
+-- b/b.canon --
+package b
+
+/// A place.
+record Spot {
+  /// Its key.
+  id: String
+}
+
+/// Every spot.
+@reload let spots: [Spot] keyed by id = [{ id: "home" }]
+
+emit c { out: "@features/b/c", mode: types }
+emit json { out: "out/" }
+emit bin { out: "out/" }
+-- findings.txt --
+error[E8202]  a/a.canon:10:13
+  @reload on places: the c emit is in baked mode, which has no file to reload
+
+error[E8202]  b/b.canon:10:13
+  @reload on spots: the c emit is in types mode, which has no file to reload
+
+2 errors, 0 warnings in 2 packages (…)

@@ -19,9 +19,10 @@ type defineCheck struct {
 	reported map[any]bool
 }
 
-// checkCppDefines is the rules of @cpp(defines:) on a package with a cpp emit that writes them (CODEGEN.md §7.9, DECISIONS 389, 390, 619): E8012 `cppDefine` for a constant no #define holds, `definesTable` for a let that is no coded table; E8011 once per declaration, at its first bad name; E8005 for a name a line before wrote, at the later declaration. Every mode gen/cpp writes writes the defines, defines mode alone (DECISIONS 569 (D-CPPDEFINESONLY)), so a mode check refused keeps them judged (decision 213); an unbuilt one does not. The defines header is the package's, whichever of its cpp emits writes it (DECISIONS 612): it is judged once.
+// checkCppDefines is the rules of @cpp(defines:) on a package with a cpp or c emit that writes them (CODEGEN.md §7.9, §8a.1 CS-01, DECISIONS 389, 390, 619, 733: a c emit writes C++'s bytes): E8012 `cppDefine` for a constant no #define holds, `definesTable` for a let that is no coded table; E8011 once per declaration, at its first bad name; E8005 for a name a line before wrote, at the later declaration. Every mode gen/cpp writes writes the defines, defines mode alone (DECISIONS 569 (D-CPPDEFINESONLY)), so a mode check refused keeps them judged (decision 213); an unbuilt one does not. The defines header is the package's, whichever of its cpp emits writes it (DECISIONS 612): it is judged once.
 func (s *stage) checkCppDefines(u *unit) {
-	if !anyEmit(u, TargetCpp, func(e *Emit) bool { return definesMode(e.Mode) }) {
+	writes := func(e *Emit) bool { return definesMode(e.Mode) && !unbuiltMode(e) }
+	if !anyEmit(u, TargetCpp, writes) && !anyEmit(u, TargetC, writes) {
 		return
 	}
 	c := &defineCheck{s: s, u: u, consts: map[*Const]*constSite{}, first: map[string]string{}, reported: map[any]bool{}}
@@ -114,10 +115,10 @@ func defineProblem(name string) func(source.Span, string, string) *diag.Builder 
 	return nil
 }
 
-// targetAnnotations are the annotations that configure generated code; on a declaration no generator writes, each is E1118 (GRAMMAR.md §8.3, DECISIONS 443, 550).
-var targetAnnotations = []string{syntax.AnnGo, syntax.AnnTS, syntax.AnnCpp}
+// targetAnnotations are the annotations that configure generated code; on a declaration no generator writes, each is E1118 (GRAMMAR.md §8.3, DECISIONS 443, 550; @c: CODEGEN.md §3.5 CN-10).
+var targetAnnotations = []string{syntax.AnnGo, syntax.AnnTS, syntax.AnnCpp, syntax.AnnC}
 
-// checkTargetAnnotations is E1118 for a @go, @ts or @cpp annotation on a declaration no generator writes (GRAMMAR.md §8.3, DECISIONS 390, 443, 550 (D-UNGENANN)): a local declaration or anything inside one, an unexported fn or method, a @text fn, a check, a plain alias. A broken declaration is skipped.
+// checkTargetAnnotations is E1118 for a @go, @ts, @cpp or @c annotation on a declaration no generator writes (GRAMMAR.md §8.3, DECISIONS 390, 443, 550 (D-UNGENANN)): a local declaration or anything inside one, an unexported fn or method, a @text fn, a check, a plain alias. A broken declaration is skipped.
 func (s *stage) checkTargetAnnotations(u *unit) {
 	for _, obj := range u.cp.Decls {
 		if s.info.Broken[obj] {

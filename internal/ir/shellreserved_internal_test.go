@@ -108,7 +108,7 @@ func TestShellReservedPerTarget(t *testing.T) {
 
 // ADR-0029 §4.2: every word check accepts as an emit target is a word of stage E, and every one but view has its emit rules (build judges a view emit with the view model, internal/build check.go), so a new word is never left unjudged.
 func TestEveryTargetWordJudged(t *testing.T) {
-	words := []string{check.TargetGo, check.TargetCpp, check.TargetTS, check.TargetJSON, check.TargetView, check.TargetText, check.TargetBin, check.TargetBash, check.TargetEnv}
+	words := []string{check.TargetGo, check.TargetCpp, check.TargetTS, check.TargetJSON, check.TargetView, check.TargetText, check.TargetBin, check.TargetBash, check.TargetEnv, check.TargetC}
 	for _, word := range words {
 		target, known := wordIndex[Target](targetWords[:], word)
 		switch {

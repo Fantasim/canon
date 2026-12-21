@@ -80,6 +80,15 @@ var everyEmitRows = []everyEmitRow{
 		"d/d.canon": "package d\n\n/// Kinds the legacy code includes.\nenum Kind @cpp(defines: \"DK_\") {\n  /// One.\n  one\n}\n\nemit cpp { out: \"@srv/d\", mode: defines }\nemit cpp { out: \"@web/d\" }\n",
 		"r/r.canon": "package r\n\nimport d { Kind }\n\n/// A holder.\nrecord Holder {\n  /// Its kind.\n  kind: Kind\n}\n\nemit cpp { out: \"@web/r\" }\n",
 	}},
+	{name: "c types mode's stored fn, checkTypesMode (CODEGEN.md §8a.9)", files: map[string]string{
+		"a/a.canon": "package a\n\n/// The rate.\nexport fn rate() -> Int { return 3 }\n\nemit c { out: \"@srv/a\" }\nemit c { out: \"@web/a\", mode: types, prefix: \"aweb\" }\n",
+	}, want: []diag.Code{diag.E8014.Def().Code}},
+	{name: "an unbuilt c data emit beside a baked one, checkUnbuilt (DECISIONS 721)", files: map[string]string{
+		"a/a.canon": "package a\n\n/// A colour.\nenum Tone { red, blue }\n\nemit c { out: \"@srv/a\" }\nemit c { out: \"@web/a\", mode: data, prefix: \"aweb\" }\n",
+	}, want: []diag.Code{diag.E8019.Def().Code}},
+	{name: "a c types emit's input field beside a go one, checkCInputs (DECISIONS 721)", files: map[string]string{
+		"a/a.canon": "package a\n\n/// Options.\nrecord Opts {\n  /// A port.\n  port: input Int? from env \"PORT\"\n}\n\n/// The options.\nlet opts: Opts = {}\n\nemit go { out: \"@srv/a\" }\nemit c { out: \"@web/a\", mode: types }\n",
+	}, want: []diag.Code{diag.E8019.Def().Code}},
 	{name: "foreignDefinesOnly reads the copy the judged copy would use", files: map[string]string{
 		"d/d.canon": "package d\n\n/// Kinds the legacy code includes.\nenum Kind @cpp(defines: \"K_\") {\n  /// One.\n  ONE\n}\n\nemit cpp { out: \"@srv/d\", mode: defines }\nemit cpp { out: \"@web/d\" }\n",
 		"x/x.canon": "package x\n\n/// Others.\nenum Other {\n  /// Spelled like d's define.\n  K_ONE\n}\n\nemit cpp { out: \"@web/x\", namespace: \"x\" }\n",

@@ -135,9 +135,9 @@ func dirSegments(dir string) []string {
 	return strings.Split(dir, pathSep)
 }
 
-// checkAboveProject is E8025: a cpp or ts copy that reaches the copy of an imported package it uses by a relative path climbing above the project (CODEGEN.md §2.8, DECISIONS 332), whatever machine builds it. A copy under no usable root is E8004's; a cpp copy in defines mode reaches none, and an import whose cpp copy this copy uses is in defines mode is `definesOnly`'s alone (DECISIONS 569 (D-CPPDEFINESONLY), 612).
+// checkAboveProject is E8025: a cpp, c or ts copy that reaches the copy of an imported package it uses by a relative path climbing above the project (CODEGEN.md §2.8, DECISIONS 332, 721), whatever machine builds it. A copy under no usable root is E8004's; a cpp copy in defines mode reaches none, and an import whose cpp copy this copy uses is in defines mode is `definesOnly`'s alone (DECISIONS 569 (D-CPPDEFINESONLY), 612).
 func (s *stage) checkAboveProject(u *unit, es *emitSite) {
-	if es.e.Target != TargetCpp && es.e.Target != TargetTS || es.e.Dir == "" || es.e.Mode == ModeDefines {
+	if es.e.Target == TargetGo || !writesCode(es.e) || es.e.Dir == "" {
 		return
 	}
 	for _, imp := range u.p.Imports {
@@ -154,12 +154,20 @@ func (s *stage) checkAboveProject(u *unit, es *emitSite) {
 
 // displayOf is the display path of the out of emit o of package pkg, its out as written when its site is unknown.
 func (s *stage) displayOf(pkg string, o *Emit) string {
+	if es := s.siteOf(pkg, o); es != nil {
+		return es.display
+	}
+	return o.Out
+}
+
+// siteOf is the site of emit o of package pkg, nil when stage E read none.
+func (s *stage) siteOf(pkg string, o *Emit) *emitSite {
 	if dep := s.units[pkg]; dep != nil {
 		for _, es := range dep.emits {
 			if es.e == o {
-				return es.display
+				return es
 			}
 		}
 	}
-	return o.Out
+	return nil
 }

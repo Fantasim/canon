@@ -25,6 +25,7 @@ type emitSite struct {
 	named    bool            // a go emit that writes its package, so none is defaulted from out
 	refused  bool            // a go emit whose package check refused (E8009, or E1132 for an interpolation), written, defaulted, or none for want of an out (decisions 213, 215)
 	modeSpan source.Span     // the mode option's value, or none without one
+	badHead  bool            // a c emit whose header check refused (E8009 `cHeader`, `kind`): it reads inline, and E8004 `copyOptions` compares it with no other emit
 }
 
 func (es *emitSite) span() source.Span { return es.file.Span(es.decl.Target) }
@@ -114,10 +115,10 @@ func unbuiltMode(e *Emit) bool {
 	return int(e.Target) < len(unbuiltAlt) && unbuiltAlt[e.Target][e.Mode] != ModeNone
 }
 
-// readOptions types the options check validated (E8003, E8009), each at its first occurrence (DECISIONS 584, 660 (D-OPTTWICEEACH)): out, mode (ModeNone when check refused it, `defines` on a go or ts emit included: DECISIONS 213, 429, 569 (D-CPPDEFINESONLY)), values (naming consts too for bash and env, SHELL.md SH-04), package, namespace, open (a code emit's: go, cpp, ts; E8003 elsewhere), prefix (bash and env, SH-03); an absent `values` and an explicit `values: []` both read as nil, so selectedNames expands either to every public value (decision 127).
+// readOptions types the options check validated (E8003, E8009), each at its first occurrence (DECISIONS 584, 660 (D-OPTTWICEEACH)): out, mode (ModeNone when check refused it, `defines` on a go, ts or c emit included: DECISIONS 213, 429, 569 (D-CPPDEFINESONLY)), values (naming consts too for bash and env, SHELL.md SH-04), package, namespace, open (a code emit's: go, cpp, ts; E8003 elsewhere), prefix (bash and env, SH-03; c, readCOptions) and header (c); an absent `values` and an explicit `values: []` both read as nil, so selectedNames expands either to every public value (decision 127).
 func (s *stage) readOptions(u *unit, es *emitSite) {
 	e := es.e
-	if e.Target == TargetGo || e.Target == TargetCpp || e.Target == TargetTS {
+	if isCode(e.Target) {
 		e.Mode = ModeBaked
 	}
 	opt := func(name string) syntax.Expr { return check.EmitOption(es.decl, name) }
@@ -139,12 +140,33 @@ func (s *stage) readOptions(u *unit, es *emitSite) {
 	if x := opt(check.OptNamespace); x != nil {
 		e.Namespace = constString(x)
 	}
-	if x := opt(check.OptPrefix); x != nil {
+	if x := opt(check.OptPrefix); x != nil && e.Target != TargetC {
 		e.Prefix = constString(x)
 	}
 	if e.Target == TargetCpp && e.Namespace == "" {
 		e.Namespace = strings.ReplaceAll(u.cp.Path, qnameSep, cppScope)
 	}
+	if e.Target == TargetC {
+		es.badHead = readCOptions(e, opt(check.OptPrefix), opt(check.OptCHeader), u.cp.Path)
+	}
+}
+
+// readCOptions types a c emit's prefix, written or the package path with . → _ ("" for a written one check cannot read, E1132), and header, inline unless it writes stable (CODEGEN.md §3.3 CN-01, §8a.3 CS-05; DECISIONS 734); true for a header check refused (E8009), which reads inline.
+func readCOptions(e *Emit, prefix, header syntax.Expr, pkg string) bool {
+	e.CPrefix = check.DefaultCPrefix(pkg)
+	if prefix != nil {
+		e.CPrefix = constString(prefix)
+	}
+	if header == nil {
+		return false
+	}
+	id, isWord := header.(*syntax.IdentExpr)
+	if !isWord {
+		return true
+	}
+	h, known := wordIndex[CHeader](cHeaderWords[:], id.Name)
+	e.CHeader = h
+	return !known
 }
 
 // modeOption is the mode a `mode:` option's value names, ModeNone for a value that is no mode word (check's E8009).

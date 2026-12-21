@@ -1,0 +1,38 @@
+CODEGEN.md §2.2, §5.13, §8a.1 (types mode), §8a.9, DECISIONS 721: types mode has no data for a precomputed or lookup fn or a computed default, in C as in C++: E8014.
+-- a/a.canon --
+package a
+
+/// A colour.
+enum Tone { red, blue }
+
+/// An answer.
+export fn answer() -> Int { return 42 }
+
+/// The weight of a tone.
+export fn weight(t: Tone) -> Int {
+  return match t {
+    red => 1
+    blue => 2
+  }
+}
+
+/// A range of levels.
+record Span {
+  /// The first level.
+  low: Int
+  /// The last level.
+  high: Int = low + 10
+}
+
+emit c { out: "@features/a/c", mode: types }
+-- findings.txt --
+error[E8014]  a/a.canon:7:11
+  types mode cannot emit the precomputed function of answer: there is no data to read it from
+
+error[E8014]  a/a.canon:10:11
+  types mode cannot emit the lookup function of weight: there is no data to read it from
+
+error[E8014]  a/a.canon:22:3
+  types mode cannot emit the computed default of Span.high: there is no data to read it from
+
+3 errors, 0 warnings in 1 package (…)

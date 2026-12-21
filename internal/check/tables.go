@@ -211,7 +211,7 @@ var shellOuts = map[string]shellOut{
 }
 
 // cHeaders are the header forms of an emit c (CODEGEN.md §2.1, §8a.3 CS-05).
-var cHeaders = []string{headerInline, headerStable}
+var cHeaders = []string{HeaderInline, HeaderStable}
 
 // codeGroupRules are the E8002 rules judging several emits of one code target, in order (CODEGEN.md §2.1, DECISIONS 612).
 var codeGroupRules = []emitGroupRule{(*checker).emitsShareRoot, (*checker).emitsSameOptions, (*checker).emitsShareNamespace, (*checker).emitsSharePrefix}

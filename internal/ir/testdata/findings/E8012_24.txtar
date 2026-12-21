@@ -1,0 +1,13 @@
+CODEGEN.md §4.4, §8a.9, DECISIONS 655, 721: a baked c emit has no define form, as a baked cpp emit, so a value it selects whose type holds a load.defines table is refused.
+-- a/a.canon --
+package a
+
+/// The legacy defines.
+let defs: table Define = load.defines("@features/a/legacy.h", prefix: "LVL_")
+
+emit c { out: "@features/a/c" }
+-- findings.txt --
+error[E8012]  a/a.canon:4:5
+  defs cannot be emitted: a load.defines table or record has no representation in generated code
+
+1 error, 0 warnings in 1 package (…)

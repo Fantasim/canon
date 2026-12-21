@@ -19,8 +19,8 @@ func cPrefixForm(p string) bool {
 	return cPrefixRe.MatchString(p) && p != canonWord && !strings.HasPrefix(p, canonWord+underscore) && !cReservedRe.MatchString(p)
 }
 
-// defaultCPrefix is the prefix of an emit c that writes none: the package path with . → _ (CODEGEN.md §3.3 CN-01).
-func defaultCPrefix(pkg string) string { return strings.ReplaceAll(pkg, dot, underscore) }
+// DefaultCPrefix is the prefix of an emit c that writes none: the package path with . → _ (CODEGEN.md §3.3 CN-01).
+func DefaultCPrefix(pkg string) string { return strings.ReplaceAll(pkg, dot, underscore) }
 
 // cPrefixFinding is E8009 `cPrefix` at at for a prefix CN-01 refuses, written or the default (CODEGEN.md §3.3, DECISIONS 734).
 func (c *checker) cPrefixFinding(env *env, at syntax.Node, prefix string) {
@@ -31,7 +31,7 @@ func (c *checker) cPrefixFinding(env *env, at syntax.Node, prefix string) {
 
 // defaultCPrefixFinding judges the default prefix of an emit c as a written one, at its target word, its value the derived prefix (CODEGEN.md §3.3 CN-01, DECISIONS 734).
 func (c *checker) defaultCPrefixFinding(env *env, e *syntax.EmitDecl) {
-	c.cPrefixFinding(env, e.Target, defaultCPrefix(env.pkg.path))
+	c.cPrefixFinding(env, e.Target, DefaultCPrefix(env.pkg.path))
 }
 
 // emitHeader is `header: word`, inline or stable (E8009 `cHeader`): a bare word never looked up in scope, as mode (E8009 `kind` with HeaderName otherwise; CODEGEN.md §2.1, DECISIONS 734).
@@ -50,7 +50,7 @@ func (c *checker) emitHeader(env *env, fi *syntax.FieldItem, target string) {
 func emitHeaderWord(e *syntax.EmitDecl) (string, bool) {
 	opt := EmitOption(e, OptCHeader)
 	if opt == nil {
-		return headerInline, true
+		return HeaderInline, true
 	}
 	id, ok := opt.(*syntax.IdentExpr)
 	if !ok || !slices.Contains(cHeaders, id.Name) {
@@ -64,7 +64,7 @@ func (c *checker) emitPrefix(s emitSite) (string, bool) {
 	if x := EmitOption(s.decl, OptPrefix); x != nil {
 		return c.writtenString(x)
 	}
-	return defaultCPrefix(s.env.pkg.path), true
+	return DefaultCPrefix(s.env.pkg.path), true
 }
 
 // cOptions are a c emit's prefix and header, defaulted, for E8002 `options` (CODEGEN.md §2.1); false when either is not read.

@@ -8,16 +8,18 @@ import (
 	"github.com/fantasim/canonlang/internal/syntax"
 )
 
-// copyOptions are the options of an emit that check's E8002 `options` compares, defaulted (CODEGEN.md §2.1): the mode; the values, as a set, every public let when absent; Go's package; C++'s namespace; the open names, as a set. A defines emit takes its mode alone.
+// copyOptions are the options of an emit that check's E8002 `options` compares, defaulted (CODEGEN.md §2.1): the mode; the values, as a set, every public let when absent; Go's package; C++'s namespace; C's prefix and header; the open names, as a set. A defines emit takes its mode alone.
 type copyOptions struct {
-	mode         Mode
-	pkg, ns      string
-	values, open []string
+	mode            Mode
+	pkg, ns, prefix string
+	header          CHeader
+	values, open    []string
 }
 
 // equal reports two emits' options alike.
 func (a copyOptions) equal(b copyOptions) bool {
-	return a.mode == b.mode && a.pkg == b.pkg && a.ns == b.ns && slices.Equal(a.values, b.values) && slices.Equal(a.open, b.open)
+	return a.mode == b.mode && a.pkg == b.pkg && a.ns == b.ns && a.prefix == b.prefix && a.header == b.header &&
+		slices.Equal(a.values, b.values) && slices.Equal(a.open, b.open)
 }
 
 // checkCopyOptions is E8004 `copyOptions`, once per code emit of u, at its target word: two copies of the emit use copies of one import, the first in import order whose copies differ, with different options (copyOptions), so the copies would differ in more than their import paths (CODEGEN.md §2.1, §2.8, DECISIONS 680). It runs before any rule judges an emit through its first copy, which then stands for none of the others: an emit it refuses is judged by no other per-emit rule (u.copyRefused), so the findings never depend on the order of its out entries.
@@ -69,7 +71,7 @@ func (s *stage) copiesDiffer(copies []*emitSite, imp *PackageRef) (*emitSite, *e
 	return nil, nil, false
 }
 
-// optionsOf is e's options as E8002 `options` compares them, e an emit of package pkg; false for a mode or a Go package check refused (E8009), which check compares with no other emit.
+// optionsOf is e's options as E8002 `options` compares them, e an emit of package pkg; false for a mode, a Go package, a C prefix or a C header check does not read (E8009, E1132), which check compares with no other emit.
 func (s *stage) optionsOf(pkg string, e *Emit) (copyOptions, bool) {
 	if e.Mode == ModeNone || e.Mode == ModeDefines {
 		return copyOptions{mode: e.Mode}, e.Mode == ModeDefines
@@ -77,6 +79,11 @@ func (s *stage) optionsOf(pkg string, e *Emit) (copyOptions, bool) {
 	o := copyOptions{mode: e.Mode, values: s.valueSet(pkg, e), open: sortedSet(e.Open)}
 	if e.Target == TargetCpp {
 		o.ns = e.Namespace
+	}
+	if e.Target == TargetC {
+		o.prefix, o.header = e.CPrefix, e.CHeader
+		site := s.siteOf(pkg, e)
+		return o, e.CPrefix != "" && (site == nil || !site.badHead)
 	}
 	if e.Target != TargetGo {
 		return o, true

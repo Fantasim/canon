@@ -11,7 +11,14 @@ const (
 	TargetBin
 	TargetBash
 	TargetEnv
+	TargetC
 	targetCount
+)
+
+// The header forms of a c emit (CODEGEN.md §8a.3 CS-05): inline accessors, the default, or prototypes only.
+const (
+	CHeaderInline CHeader = iota
+	CHeaderStable
 )
 
 // The modes of a code target; json and view emits have none. ModeDefines is the cpp target's alone (DECISIONS 569 (D-CPPDEFINESONLY)).

@@ -1,0 +1,22 @@
+CODEGEN.md §2.2, §8a.1 CS-02, §8a.9, DECISIONS 721 (amends 320): C data mode is not built in 0.5.2, so stage E refuses the emit with E8019 `unbuilt` at its mode, naming baked mode instead, and judges it by no rule of its mode: a package fn, which data mode refuses (E8013), and a value no emit bin writes (E8153) draw nothing more.
+-- a/a.canon --
+package a
+
+/// A row.
+record Row {
+  /// Its key.
+  k: Int
+}
+
+/// The rows.
+let rows: [Row] keyed by k = [{ k: 1 }]
+
+/// The rate.
+export fn rate() -> Int { return 3 }
+
+emit c { out: "@features/a/c", mode: data }
+-- findings.txt --
+error[E8019]  a/a.canon:15:38
+  emit c cannot use data mode yet; use baked mode
+
+1 error, 0 warnings in 1 package (…)

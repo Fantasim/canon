@@ -80,7 +80,7 @@ var annCatalog = map[string]*annSpec{
 		{name: argFile, kind: valString, sites: siteTop, required: true},
 	}},
 	AnnGo: {args: []argSpec{nameArg}},
-	annC:  {args: []argSpec{nameArg}},
+	AnnC:  {args: []argSpec{nameArg}},
 	AnnTS: {args: []argSpec{nameArg, {name: ArgBigint, kind: valFlag, sites: siteField | siteFn | siteMethod}}},
 }
 

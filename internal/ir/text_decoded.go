@@ -6,9 +6,9 @@ import (
 	"github.com/fantasim/canonlang/internal/types"
 )
 
-// TextDecoded are the @text fns of p whose result, a maybe-file's without its `?`, is a map, a list or a keyed list that the types-mode code emit e reads, in source order: each has a Decode<Fn>File, in TypeScript decode<Fn>File and parse<Fn>File (DECISIONS 340, 363). Any other result gets none and is never refused, the fn being valid (textDecodable); none in another mode.
+// TextDecoded are the @text fns of p whose result, a maybe-file's without its `?`, is a map, a list or a keyed list that the types-mode code emit e reads, in source order: each has a Decode<Fn>File, in TypeScript decode<Fn>File and parse<Fn>File (DECISIONS 340, 363). Any other result gets none and is never refused, the fn being valid (textDecodable); none in another mode, nor for c, which decodes no JSON (CODEGEN.md §2.2, §8a.1).
 func TextDecoded(p *Package, e *Emit) []*ExportFn {
-	if !isCode(e.Target) || e.Mode != ModeTypes {
+	if !hasDecoders(e.Target) || e.Mode != ModeTypes {
 		return nil
 	}
 	return slices.DeleteFunc(readableResults(p), func(fn *ExportFn) bool { return !textDecodable(p, e, fn) })

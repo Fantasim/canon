@@ -191,6 +191,8 @@ type Emit struct {
 	Open      []string // types mode: the opened enums' and coded tables' lets `open` names (DECISIONS 339, 362, 619)
 	NoHook    []string // go, cpp data: records and cases (V.Case) whose make hook this emit does not write (DECISIONS 363); filled only for packages a selected package imports, the only ones an importer reads
 	Prefix    string
+	CPrefix   string // c: written, or the package path with . → _ (CN-01)
+	CHeader   CHeader
 }
 
 // File is one output file of a generator; Path is relative to its emit's Dir.
