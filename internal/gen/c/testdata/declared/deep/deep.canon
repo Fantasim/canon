@@ -1,0 +1,18 @@
+/// A table of a recursive record whose one entry holds an 80-deep chain of nested rows (DECISIONS 760).
+package deep
+
+/// A node.
+record Node {
+  /// Its label.
+  label: String
+  /// The next one.
+  next: Node?
+}
+
+/// Nodes: an entry, its nested chain, and a retired entry.
+let nodes: table Node = {
+  a { label: "n79", next: { label: "n78", next: { label: "n77", next: { label: "n76", next: { label: "n75", next: { label: "n74", next: { label: "n73", next: { label: "n72", next: { label: "n71", next: { label: "n70", next: { label: "n69", next: { label: "n68", next: { label: "n67", next: { label: "n66", next: { label: "n65", next: { label: "n64", next: { label: "n63", next: { label: "n62", next: { label: "n61", next: { label: "n60", next: { label: "n59", next: { label: "n58", next: { label: "n57", next: { label: "n56", next: { label: "n55", next: { label: "n54", next: { label: "n53", next: { label: "n52", next: { label: "n51", next: { label: "n50", next: { label: "n49", next: { label: "n48", next: { label: "n47", next: { label: "n46", next: { label: "n45", next: { label: "n44", next: { label: "n43", next: { label: "n42", next: { label: "n41", next: { label: "n40", next: { label: "n39", next: { label: "n38", next: { label: "n37", next: { label: "n36", next: { label: "n35", next: { label: "n34", next: { label: "n33", next: { label: "n32", next: { label: "n31", next: { label: "n30", next: { label: "n29", next: { label: "n28", next: { label: "n27", next: { label: "n26", next: { label: "n25", next: { label: "n24", next: { label: "n23", next: { label: "n22", next: { label: "n21", next: { label: "n20", next: { label: "n19", next: { label: "n18", next: { label: "n17", next: { label: "n16", next: { label: "n15", next: { label: "n14", next: { label: "n13", next: { label: "n12", next: { label: "n11", next: { label: "n10", next: { label: "n9", next: { label: "n8", next: { label: "n7", next: { label: "n6", next: { label: "n5", next: { label: "n4", next: { label: "n3", next: { label: "n2", next: { label: "n1", next: { label: "n0", next: { label: "end" } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } }
+  retired b { label: "B" }
+}
+
+emit c { out: "@out/deep" }

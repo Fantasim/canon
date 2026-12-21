@@ -128,7 +128,7 @@ func fieldMajor(gen []*occurrence) {
 // layout is Layout with the order each generation's occurrences take their rows in, and a choice that
 // overrides the chooser's where it is valid (nil for none).
 func layout(p *ir.Package, order func([]*occurrence), force *choice) (*Package, error) {
-	decl := Declared(p) // the type blocks' tables, laid out and pooled first (DECISIONS 757)
+	decl := declared(p, force) // the type blocks' tables, laid out and pooled first (DECISIONS 757)
 	g := newGraph(p)
 	m, failed := ir.DataMethods(p)
 	stored := func(r *value.Record) []storedFn {

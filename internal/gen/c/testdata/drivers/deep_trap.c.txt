@@ -1,0 +1,14 @@
+#include <stdio.h>
+#include "%s"
+
+/* Asks %s of a nested row, which no entry is: the accessor traps (DECISIONS 760). */
+
+int main(void) {
+    const deep_Nodes *v = deep_GetNodes();
+    deep_NodesRow r = deep_Nodes_At(v, 0u);
+    if (!deep_Nodes_GetNext(v, r, &r)) {
+        return 2;
+    }
+    printf("%%d\n", (int)%s);
+    return 0;
+}

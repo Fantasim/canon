@@ -1,0 +1,16 @@
+#include <stdio.h>
+#include "%s"
+
+/* Walks the entry's 80-deep chain of nested rows with GetNext, asking Retired at each (DECISIONS 760). */
+
+int main(void) {
+    const deep_Nodes *v = deep_GetNodes();
+    deep_NodesRow r = deep_Nodes_At(v, 0u);
+    int steps = 0, retired = 0;
+    while (deep_Nodes_GetNext(v, r, &r)) {
+        steps++;
+        retired += deep_Nodes_Retired(v, r) ? 1 : 0;
+    }
+    printf("steps %%d retired %%d entry1 %%d\n", steps, retired, deep_Nodes_Retired(v, deep_Nodes_At(v, 1u)) ? 1 : 0);
+    return 0;
+}

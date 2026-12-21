@@ -240,6 +240,7 @@ const (
 	trapText          = "CANON_C_TRAP();"
 	presentIfFormat   = "if ((%s) != 0) {"
 	recZeroFormat     = "%[1]s->p_ = NULL; %[1]s->at_ = 0u;"
+	notEntryFormat    = "if (%s >= %du) return false;"
 	idCheckFormat     = "if (at >= UINT64_C(%d)) CANON_C_TRAP();"
 	arrow             = "->"
 	dot               = "."

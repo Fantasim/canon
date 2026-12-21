@@ -35,10 +35,13 @@ type Enum struct {
 // Declared is what another package's type blocks read of p (DECISIONS 756 (1)): its class graph, its enums' tables and
 // its tables' id blocks from their entries, pooled with nothing else; no value and no stored result is laid out, so an
 // importer's output does not depend on whether the run selects p.
-func Declared(p *ir.Package) *Package {
+func Declared(p *ir.Package) *Package { return declared(p, nil) }
+
+// declared is Declared with the choice a forced layout overrides the chooser's with (nil for none).
+func declared(p *ir.Package, force *choice) *Package {
 	out := &Package{Classes: newGraph(p).classes(), IDs: declaredIDs(p), Enums: enumTables(p)}
 	out.Pool = newPool(poolStrings(p, out))
-	(&encoder{pool: out.Pool}).tables(out)
+	(&encoder{pool: out.Pool, force: force}).tables(out)
 	return out
 }
 

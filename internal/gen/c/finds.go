@@ -66,6 +66,7 @@ func (w *walker) tableWords(c *coll) error {
 		t    types.Kind
 	}{{cruntime.CKey, ids.Keys, types.String}, {cruntime.CRetired, ids.Retired, types.Bool}} {
 		a := &accessor{name: w.g.pl.Accessor(c.q, f.word), params: pl.params(w.vb.container)}
+		a.body.write(w.entryCheck(f.word == cruntime.CRetired))
 		v, err := w.leafAt(a, f.col, &ir.TypeRef{Kind: f.t}, pl.idx())
 		if err != nil {
 			return err
@@ -122,10 +123,28 @@ func (w *walker) ids(c *coll, pl place, rec *ir.Record) error {
 		idOf = fmt.Sprintf(doubleCastFormat, id, ct, paren(cr.vals[0]))
 	}
 	get.body.write(fmt.Sprintf(getIDText, at, c.rows, pl.row, cruntime.CLocalRow, w.idCheck(c.rows)))
+	getID.body.write(w.entryCheck(false))
 	getID.body.write(returned(idOf))
 	w.vb.add(get)
 	w.vb.add(getID)
 	return nil
+}
+
+// entryCheck is the guard of an accessor of a table row that reads the id block, when the table's rows are a recursive
+// class whose segment holds nested rows past its entries (DECISIONS 760): Retired is false there without reading, Key
+// and GetId trap; "" for a table whose rows are its entries alone.
+func (w *walker) entryCheck(retired bool) string {
+	entries := w.vb.lv.Len
+	if w.vb.lv.Segments[0].Rows <= entries {
+		return ""
+	}
+	var b writer
+	if retired {
+		b.line(1, notEntryFormat, rowIndexText, entries)
+	} else {
+		b.line(1, trapPastFormat, rowIndexText, entries)
+	}
+	return b.String()
 }
 
 // idCheck is Get's trap of an id no entry holds: past the count, always for a table of no entry.

@@ -742,23 +742,23 @@ void rec_Long_ReadRec(const rec_Long *v, canon_rec h, rec_LinkView *out) {
     }
 }
 
-const rec_Codes rec_d_Codes_L1eea7288b74920f0 = {0};
-const unsigned char rec_d_Codes_0_L1eea7288b74920f0[11] = {
+const rec_Codes rec_d_Codes_L8b664c947396b6fe = {0};
+const unsigned char rec_d_Codes_0_L8b664c947396b6fe[11] = {
     0x04, 0x00, 0x60, 0xc0, 0x10, 0x57, 0x04, 0x0e, 0x00, 0x00, 0x00,
 };
-const unsigned char rec_d_Codes_1_L1eea7288b74920f0[5] = {
+const unsigned char rec_d_Codes_1_L8b664c947396b6fe[5] = {
     0xa5, 0x0f, 0x00, 0x00, 0x00,
 };
 
 void rec_Codes_Read(const rec_Codes *v, rec_CodesRow row, rec_CodeView *out) {
     (void)v;
     (void)row;
-    out->code = (int64_t)((UINT64_C(3) + (uint64_t)canon_c_bits32(rec_d_Codes_0_L1eea7288b74920f0, (uint32_t)(row.i_) * 10u, 10u)));
+    out->code = (int64_t)((UINT64_C(3) + (uint64_t)canon_c_bits32(rec_d_Codes_0_L8b664c947396b6fe, (uint32_t)(row.i_) * 10u, 10u)));
     {
         canon_list e;
         e.p_ = NULL;
-        e.at_ = (uint32_t)(((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(rec_d_Codes_1_L1eea7288b74920f0, (uint32_t)((row.i_) - 1u) * 2u, 2u)));
-        e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(rec_d_Codes_1_L1eea7288b74920f0, (uint32_t)(row.i_) * 2u, 2u)) - (((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(rec_d_Codes_1_L1eea7288b74920f0, (uint32_t)((row.i_) - 1u) * 2u, 2u))));
+        e.at_ = (uint32_t)(((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(rec_d_Codes_1_L8b664c947396b6fe, (uint32_t)((row.i_) - 1u) * 2u, 2u)));
+        e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(rec_d_Codes_1_L8b664c947396b6fe, (uint32_t)(row.i_) * 2u, 2u)) - (((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(rec_d_Codes_1_L8b664c947396b6fe, (uint32_t)((row.i_) - 1u) * 2u, 2u))));
         out->sub = e;
     }
 }

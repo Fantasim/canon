@@ -1476,12 +1476,12 @@ static inline bool rec_Long_GetNext(const rec_Long *v, canon_rec *out) {
 /// A coded table whose rows are a recursive class.
 typedef struct rec_Codes { unsigned char reserved_; } rec_Codes;
 typedef struct rec_CodesRow { uint32_t i_; } rec_CodesRow;
-extern const rec_Codes rec_d_Codes_L1eea7288b74920f0;
-extern const unsigned char rec_d_Codes_0_L1eea7288b74920f0[];
-extern const unsigned char rec_d_Codes_1_L1eea7288b74920f0[];
+extern const rec_Codes rec_d_Codes_L8b664c947396b6fe;
+extern const unsigned char rec_d_Codes_0_L8b664c947396b6fe[];
+extern const unsigned char rec_d_Codes_1_L8b664c947396b6fe[];
 static inline const rec_Codes *rec_GetCodes(void) {
-    (void)*(const volatile unsigned char *)&rec_d_Codes_L1eea7288b74920f0;
-    return &rec_d_Codes_L1eea7288b74920f0;
+    (void)*(const volatile unsigned char *)&rec_d_Codes_L8b664c947396b6fe;
+    return &rec_d_Codes_L8b664c947396b6fe;
 }
 void rec_Codes_Read(const rec_Codes *v, rec_CodesRow row, rec_CodeView *out);
 static inline uint32_t rec_Codes_Len(const rec_Codes *v) {
@@ -1512,11 +1512,13 @@ static inline bool rec_Codes_Find(const rec_Codes *v, canon_str key, rec_CodesRo
 static inline canon_str rec_Codes_Key(const rec_Codes *v, rec_CodesRow row) {
     (void)v;
     (void)row;
+    if (row.i_ >= 3u) CANON_C_TRAP();
     return canon_c_str(rec_d_rec_pool, (uint32_t)((uint64_t)canon_c_bits32(rec_d_CodeId_0_L063e4af41fb611f7, (uint32_t)(row.i_) * 2u, 2u)), (uint32_t)(UINT64_C(1)));
 }
 static inline bool rec_Codes_Retired(const rec_Codes *v, rec_CodesRow row) {
     (void)v;
     (void)row;
+    if (row.i_ >= 3u) return false;
     return ((uint64_t)canon_c_bit(rec_d_CodeId_1_L063e4af41fb611f7, (uint32_t)(row.i_))) != 0u;
 }
 static inline rec_CodesRow rec_Codes_Get(const rec_Codes *v, rec_CodeId id) {
@@ -1530,6 +1532,7 @@ static inline rec_CodesRow rec_Codes_Get(const rec_Codes *v, rec_CodeId id) {
 static inline rec_CodeId rec_Codes_GetId(const rec_Codes *v, rec_CodesRow row) {
     (void)v;
     (void)row;
+    if (row.i_ >= 3u) CANON_C_TRAP();
     return (rec_CodeId)(int64_t)((UINT64_C(3) + (uint64_t)canon_c_bits32(rec_d_CodeId_2_L063e4af41fb611f7, (uint32_t)(row.i_) * 3u, 3u)));
 }
 static inline rec_CodesRow rec_Codes_At(const rec_Codes *v, uint32_t i) {
@@ -1549,15 +1552,15 @@ static inline void rec_Codes_ReadRec(const rec_Codes *v, canon_rec h, rec_CodeVi
 static inline int64_t rec_Codes_GetCode(const rec_Codes *v, rec_CodesRow row) {
     (void)v;
     (void)row;
-    return (int64_t)((UINT64_C(3) + (uint64_t)canon_c_bits32(rec_d_Codes_0_L1eea7288b74920f0, (uint32_t)(row.i_) * 10u, 10u)));
+    return (int64_t)((UINT64_C(3) + (uint64_t)canon_c_bits32(rec_d_Codes_0_L8b664c947396b6fe, (uint32_t)(row.i_) * 10u, 10u)));
 }
 static inline canon_list rec_Codes_GetSub(const rec_Codes *v, rec_CodesRow row) {
     (void)v;
     (void)row;
     canon_list e;
     e.p_ = NULL;
-    e.at_ = (uint32_t)(((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(rec_d_Codes_1_L1eea7288b74920f0, (uint32_t)((row.i_) - 1u) * 2u, 2u)));
-    e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(rec_d_Codes_1_L1eea7288b74920f0, (uint32_t)(row.i_) * 2u, 2u)) - (((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(rec_d_Codes_1_L1eea7288b74920f0, (uint32_t)((row.i_) - 1u) * 2u, 2u))));
+    e.at_ = (uint32_t)(((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(rec_d_Codes_1_L8b664c947396b6fe, (uint32_t)((row.i_) - 1u) * 2u, 2u)));
+    e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(rec_d_Codes_1_L8b664c947396b6fe, (uint32_t)(row.i_) * 2u, 2u)) - (((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(rec_d_Codes_1_L8b664c947396b6fe, (uint32_t)((row.i_) - 1u) * 2u, 2u))));
     return e;
 }
 static inline uint32_t rec_Codes_Sub_Len(const rec_Codes *v, canon_list l) {
