@@ -91,7 +91,7 @@ func recordConstant(es *emitSite, c *Const) bool {
 	return recordKinds[c.Type.Kind] || cppRefusals(es.e.Target) && HoldsRecordValue(c.V)
 }
 
-// onlyConstantKind reports a constant whose one finding is OptionalConstant's or RefConstant's: DependentConstant and RecordConstant come first (DECISIONS 453).
+// onlyConstantKind reports a constant whose one finding is its own kind's (OptionalConstant, RefConstant, CStructuredConstant, CRefNoId): DependentConstant and RecordConstant come first (DECISIONS 453).
 func onlyConstantKind(es *emitSite, c *Const) bool {
 	return !heldDependent(c) && !recordConstant(es, c)
 }

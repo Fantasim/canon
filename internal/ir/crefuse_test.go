@@ -72,7 +72,7 @@ const cRefKeyedFn = "/// The first thing.\nexport fn first() -> ref things { ret
 
 var cRefuseRows = []cRefuseRow{
 	{name: "CRefNoId: a result keyed by a ref to a baked table has the inner id", a: cRefKeyed(cRefKeyedFn, cEmitC), text: cNoIDText},
-	{name: "CRefNoId: a foreign result keyed by a ref to a baked owner's table has the inner id", a: "package a\n\nimport b { things }\n\n/// The first thing.\nexport fn first() -> ref things { return things[a] }\n\n" + cEmitC + "\n", b: cRefKeyed("", cEmitC)[:0] + strings.Replace(cRefKeyed("", cEmitC), "package a", "package b", 1), text: cNoIDText},
+	{name: "CRefNoId: a foreign result keyed by a ref to a baked owner's table has the inner id", a: "package a\n\nimport b { things }\n\n/// The first thing.\nexport fn first() -> ref things { return things[a] }\n\n" + cEmitC + "\n", b: strings.Replace(cRefKeyed("", cEmitC), "package a", "package b", 1), text: cNoIDText},
 	{name: "DefineKey: a method's parameter into a defines table is DefineKey's alone", a: cDefinesPkg(cDefinesMethod), text: cNoIDText},
 	{name: "DefineKey: a method's parameter into a defines table is DefineKey", a: cDefinesPkg(cDefinesMethod), text: cDefineKeyText, refused: true},
 	{name: "DefineKey: a package fn's parameter into a defines table is DefineKey's alone", a: cDefinesPkg(cDefinesFn), text: cNoIDText},
