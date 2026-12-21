@@ -212,7 +212,14 @@ var wayOf = map[diag.Kind]diag.Kind{
 	diag.KindShellVariant:  diag.KindWayShellVariant, diag.KindShellNestedCollection: diag.KindWayShellNestedCollection,
 	diag.KindShellCollection: diag.KindWayShellCollection,
 	diag.KindCTranslatedFn:   diag.KindWayCTranslatedFn, diag.KindCInputField: diag.KindWayCInputField,
-	diag.KindCLongString: diag.KindWayCLongString,
+	diag.KindCLongString: diag.KindWayCLongString, diag.KindCStructuredConstant: diag.KindWayCStructuredConstant,
+	diag.KindCRefNoId: diag.KindWayCRefNoId,
+}
+
+// cScalarKinds are the kinds a list or map constant of c holds in its elements and keys, stored beside it (CODEGEN.md §8a.4 CS-08, §8a.9; DECISIONS 759 (3)): scalars, Strings, enums and ids.
+var cScalarKinds = map[types.Kind]bool{
+	types.Bool: true, types.Int: true, types.Float: true, types.String: true, types.LitUnion: true, types.Duration: true,
+	types.Enum: true, types.VariantKind: true, types.Ref: true,
 }
 
 // The parts SH-13 refuses, each with its E8019 kind pair (ERRORS.md §1.4, DECISIONS 714), and the E8151 row's.

@@ -79,6 +79,8 @@ const (
 	KindBuiltin
 	KindCInputField
 	KindCLongString
+	KindCRefNoId
+	KindCStructuredConstant
 	KindCTranslatedFn
 	KindCase
 	KindCaseField
@@ -194,6 +196,8 @@ const (
 	KindView
 	KindWayCInputField
 	KindWayCLongString
+	KindWayCRefNoId
+	KindWayCStructuredConstant
 	KindWayCTranslatedFn
 	KindWayCaseField
 	KindWayDefineKey
@@ -264,6 +268,8 @@ var kindNames = [...]string{
 	"Builtin",
 	"CInputField",
 	"CLongString",
+	"CRefNoId",
+	"CStructuredConstant",
 	"CTranslatedFn",
 	"Case",
 	"CaseField",
@@ -379,6 +385,8 @@ var kindNames = [...]string{
 	"View",
 	"WayCInputField",
 	"WayCLongString",
+	"WayCRefNoId",
+	"WayCStructuredConstant",
 	"WayCTranslatedFn",
 	"WayCaseField",
 	"WayDefineKey",
@@ -428,6 +436,8 @@ var kindWords = [...]string{
 	"built-in",
 	"an input field",
 	"a String constant over 4,095 bytes",
+	"a ref parameter or precomputed ref result with no C id type",
+	"a list or map constant of structured elements",
 	"a translated function",
 	"case",
 	"a case used as a type",
@@ -543,6 +553,8 @@ var kindWords = [...]string{
 	"view",
 	"keep the input fields in a package of their own that has no C emit",
 	"shorten it, or make it a let read in baked mode, whose string the pool holds",
+	"emit the table's package in baked mode, or pass the key",
+	"make it a let",
 	"make it a lookup of at most 8,192 cells or a precomputed function, or give the package no C emit",
 	"type it as the variant and test the case with is",
 	"take an enum parameter instead",

@@ -1,0 +1,22 @@
+DECISIONS 759 (3), CODEGEN.md §8a.7 CS-24, §8a.9: a c emit refuses a precomputed function's ref result keyed by an Int (the key is no String and no id): CRefNoId.
+-- a/a.canon --
+package a
+
+/// A thing.
+record Thing {
+  /// Its number.
+  n: Int
+}
+
+/// The things.
+let things: [Thing] keyed by n = [{ n: 1 }, { n: 2 }]
+
+/// The first thing.
+export fn first() -> ref things { return things[1] }
+
+emit c { out: "@features/a/c" }
+-- findings.txt --
+error[E8019]  a/a.canon:13:11
+  emit c in baked mode cannot generate a ref parameter or precomputed ref result with no C id type; emit the table's package in baked mode, or pass the key
+
+1 error, 0 warnings in 1 package (…)

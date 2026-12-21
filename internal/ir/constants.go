@@ -474,5 +474,12 @@ const (
 
 const cStringLiteralLimit = 4095
 
+// What a ref is in C (CODEGEN.md §8a.6 CS-15): an id enum, a pool String, or a key of another C type.
+const (
+	cRefID cRefType = iota
+	cRefString
+	cRefOther
+)
+
 // A pure function's caller beside the conformance test, the wording both generators share (DECISIONS 644 (D-FNRESULT)).
 const PureCallerMethod, PureCallerFn = "The method", "The public function"

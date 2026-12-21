@@ -1,0 +1,13 @@
+DECISIONS 759 (3), CODEGEN.md §8a.4 CS-08, §8a.9: a c emit refuses a list constant of lists (CS-08 stores a list of scalars, Strings, enums or ids): CStructuredConstant.
+-- a/a.canon --
+package a
+
+/// The rows.
+const ROWS = [[1, 2], [3]]
+
+emit c { out: "@features/a/c" }
+-- findings.txt --
+error[E8019]  a/a.canon:4:7
+  emit c in baked mode cannot generate a list or map constant of structured elements; make it a let
+
+1 error, 0 warnings in 1 package (…)
