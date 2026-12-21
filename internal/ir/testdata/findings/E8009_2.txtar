@@ -1,0 +1,34 @@
+CODEGEN.md §2.1, §2.8, DECISIONS 680, 734: q's web emit c has a header check refuses (E8009 `cHeader`), so E8004 `copyOptions` compares it with no other emit, as E8002 `options` does: p's srv and web copies use q's two emits, which differ in their prefix, and draw no finding.
+-- project.canon --
+project probe {
+  canon: "0.2"
+  roots {
+    srv: "srv"
+    web: "web"
+  }
+}
+-- q/q.canon --
+package q
+
+/// A colour.
+enum Tone { red, blue }
+
+emit c { out: "@srv/q" }
+emit c { out: "@web/q", prefix: "qweb", header: wide }
+-- p/p.canon --
+package p
+
+import q { Tone }
+
+/// A badge.
+record Badge {
+  /// Its colour.
+  tone: Tone
+}
+
+emit c { out: ["@srv/p", "@web/p"] }
+-- findings.txt --
+error[E8009]  q/q.canon:7:49
+  invalid header wide for emit c: expected inline or stable
+
+1 error, 0 warnings in 2 packages (…)

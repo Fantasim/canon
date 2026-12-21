@@ -1,0 +1,14 @@
+CODEGEN.md §7.9, §8a.1, DECISIONS 569, 733: an unbuilt c mode writes no defines header, so its @cpp(defines:) are not judged: a Float constant no #define holds draws no E8012, the emit's E8019 `unbuilt` alone.
+-- a/a.canon --
+package a
+
+/// A rate.
+@cpp(defines: "")
+const RATE = 1.5
+
+emit c { out: "@features/a/c", mode: data }
+-- findings.txt --
+error[E8019]  a/a.canon:7:38
+  emit c cannot use data mode yet; use baked mode
+
+1 error, 0 warnings in 1 package (…)

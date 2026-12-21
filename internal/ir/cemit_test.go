@@ -35,6 +35,33 @@ func TestCEmitAccepted(t *testing.T) {
 	}
 }
 
+// cRefusedMode is a package with an input field and a translated function under an emit c whose mode word check refuses (E8009).
+const cRefusedMode = "package a\n\n/// Settings.\nrecord Gen {\n  /// A key.\n  key: input String? from env \"KEY\"\n  /// A name.\n  name: String\n}\n\n/// The settings.\nlet gen: Gen = { name: \"x\" }\n\n" +
+	"/// Twice n.\nexport fn twice(n: Int) -> Int { return n * 2 }\n\nemit c { out: \"@features/a/c\", mode: fast }\n"
+
+// DECISIONS 213, 700, 738, CODEGEN.md §8a.9: CInputField and CTranslatedFn do not depend on the mode, so under a mode word check refuses (E8009) a c emit still refuses an input field and a translated function, naming baked, the default mode, as it refuses them in every mode.
+func TestCRulesUnderRefusedMode(t *testing.T) {
+	w := newWorld(t)
+	w.add(t, "a/a.canon", []byte(cRefusedMode))
+	w.build(t)
+	out := w.findings(t)
+	var got []diag.Code
+	for _, m := range reFindingCode.FindAllStringSubmatch(out, -1) {
+		if c := diag.Code(m[1]); !slices.Contains(got, c) {
+			got = append(got, c)
+		}
+	}
+	slices.Sort(got)
+	if want := []diag.Code{diag.E8009.Def().Code, diag.E8019.Def().Code}; !slices.Equal(got, want) {
+		t.Errorf("codes %v, want %v:\n%s", got, want, out)
+	}
+	for _, want := range []string{"emit c in baked mode cannot generate an input field", "emit c in baked mode cannot generate a translated function"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("findings lack %q:\n%s", want, out)
+		}
+	}
+}
+
 // cOptionRow is an emit c and the options stage E reads from it.
 type cOptionRow struct {
 	name, emit string

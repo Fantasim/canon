@@ -1,0 +1,24 @@
+CODEGEN.md §5.1, §8a.9, DECISIONS 721: C refuses what C++ refuses of a constant, a list constant holding a record included (RecordConstant), which gen/go writes.
+-- a/a.canon --
+package a
+
+/// A point.
+record Point {
+  /// Across.
+  x: Int
+}
+
+/// The origins.
+const origins = [Point { x: 0 }]
+
+/// Numbers, fine.
+const ns = [1, 2]
+
+emit c { out: "@features/a/c" }
+-- a.origins.json --
+[{"x": 0}]
+-- findings.txt --
+error[E8019]  a/a.canon:10:7
+  emit c in baked mode cannot generate a constant of a record or variant type; make it a let
+
+1 error, 0 warnings in 1 package (…)

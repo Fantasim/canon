@@ -1,0 +1,30 @@
+CODEGEN.md §8a.9, DECISIONS 213, 700, 738: CInputField and CTranslatedFn do not depend on the mode, so an emit c in data mode, which is E8019 `unbuilt` and judged by no rule of its mode, still refuses an input field and a translated function, each naming the mode it was given.
+-- a/a.canon --
+package a
+
+/// Settings.
+record Gen {
+  /// A key.
+  key: input String? from env "KEY"
+  /// A name.
+  name: String
+}
+
+/// The settings.
+let gen: Gen = { name: "x" }
+
+/// Twice n.
+export fn twice(n: Int) -> Int { return n * 2 }
+
+emit c { out: "@features/a/c", mode: data }
+-- findings.txt --
+error[E8019]  a/a.canon:6:3
+  emit c in data mode cannot generate an input field; keep the input fields in a package of their own that has no C emit
+
+error[E8019]  a/a.canon:15:11
+  emit c in data mode cannot generate a translated function; make it a lookup of at most 8,192 cells or a precomputed function, or give the package no C emit
+
+error[E8019]  a/a.canon:17:38
+  emit c cannot use data mode yet; use baked mode
+
+3 errors, 0 warnings in 1 package (…)

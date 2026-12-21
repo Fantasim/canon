@@ -19,7 +19,7 @@ type defineCheck struct {
 	reported map[any]bool
 }
 
-// checkCppDefines is the rules of @cpp(defines:) on a package with a cpp or c emit that writes them (CODEGEN.md §7.9, §8a.1 CS-01, DECISIONS 389, 390, 619, 733: a c emit writes C++'s bytes): E8012 `cppDefine` for a constant no #define holds, `definesTable` for a let that is no coded table; E8011 once per declaration, at its first bad name; E8005 for a name a line before wrote, at the later declaration. Every mode gen/cpp writes writes the defines, defines mode alone (DECISIONS 569 (D-CPPDEFINESONLY)), so a mode check refused keeps them judged (decision 213); an unbuilt one does not. The defines header is the package's, whichever of its cpp emits writes it (DECISIONS 612): it is judged once.
+// checkCppDefines is the rules of @cpp(defines:) on a package with a cpp or c emit that writes them (CODEGEN.md §7.9, §8a.1 CS-01, DECISIONS 389, 390, 619; 733 in part: defines judged for c, which writes C++'s bytes; the C keyword sets join at IR-CPLAN): E8012 `cppDefine` for a constant no #define holds, `definesTable` for a let that is no coded table; E8011 once per declaration, at its first bad name; E8005 for a name a line before wrote, at the later declaration. Every mode gen/cpp writes writes the defines, defines mode alone (DECISIONS 569 (D-CPPDEFINESONLY)), so a mode check refused keeps them judged (decision 213); an unbuilt one does not. The defines header is the package's, whichever of its cpp emits writes it (DECISIONS 612): it is judged once.
 func (s *stage) checkCppDefines(u *unit) {
 	writes := func(e *Emit) bool { return definesMode(e.Mode) && !unbuiltMode(e) }
 	if !anyEmit(u, TargetCpp, writes) && !anyEmit(u, TargetC, writes) {

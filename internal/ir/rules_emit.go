@@ -79,7 +79,7 @@ func hasCodeEmit(u *unit) bool {
 	return slices.ContainsFunc(u.emits, func(es *emitSite) bool { return writesCode(es.e) })
 }
 
-// JudgesFns reports an emit under which translated fns are judged: every one but a cpp emit in defines mode, which translates nothing (DECISIONS 569 (D-CPPDEFINESONLY)), or in a mode check refused, a finding being reported for it only when every valid mode of its target would report it, defines included (DECISIONS 700, extending 429). A go or ts emit translates in every mode, so its refused mode still judges; an unbuilt mode (E8019) judges as baked does.
+// JudgesFns reports an emit under which translated fns are judged: every one but a cpp emit in defines mode, which translates nothing (DECISIONS 569 (D-CPPDEFINESONLY)), or in a mode check refused, a finding being reported for it only when every valid mode of its target would report it, defines included (DECISIONS 700, extending 429). A go or ts emit translates in every mode, so its refused mode still judges; an unbuilt mode (E8019) judges as baked does. A c emit judges the signatures (E9002's cell limit binds its lookups) and no translation (translateJudged; CONFORMANCE.md §1, DECISIONS 738).
 func JudgesFns(e *Emit) bool {
 	return e.Target != TargetCpp || e.Mode != ModeDefines && e.Mode != ModeNone
 }
@@ -199,7 +199,7 @@ func dataContainer(t TypeRef) bool {
 	return t.Kind == types.Table || t.Kind == types.Record || t.Kind == types.List && t.KeyedBy != nil
 }
 
-// checkDataFns is E8013: data files hold no package fn and no method table keyed by a ref (CODEGEN.md §5.10), and give a translated fn no value to read by key (`tableRead`, once per value it reads, DECISIONS 531 (D-KEYREAD)); the message names, once per package, a mode that builds in every target the package emits (DECISIONS 320): baked or embedded when its only code emits are ts, baked as soon as it has a go or cpp one that writes code (their embedded mode is not built yet; a cpp emit in defines mode writes none, DECISIONS 569 (D-CPPDEFINESONLY)).
+// checkDataFns is E8013: data files hold no package fn and no method table keyed by a ref (CODEGEN.md §5.10), and give a translated fn no value to read by key (`tableRead`, once per value it reads, DECISIONS 531 (D-KEYREAD)); the message names, once per package, a mode that builds in every target the package emits (DECISIONS 320): baked or embedded when its only code emits are ts, baked as soon as it has a go, cpp or c one that writes code (their embedded mode is not built yet, nor c's data mode, DECISIONS 721; a cpp emit in defines mode writes none, DECISIONS 569 (D-CPPDEFINESONLY)).
 func (s *stage) checkDataFns(u *unit, _ *emitSite) {
 	modes := diag.KindBakedOrEmbeddedMode
 	if slices.ContainsFunc(u.emits, func(es *emitSite) bool { return es.e.Target != TargetTS && writesCode(es.e) }) {

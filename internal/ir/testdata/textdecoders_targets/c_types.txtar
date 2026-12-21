@@ -1,0 +1,27 @@
+CODEGEN.md §2.2 (public decoders, "C: none"), §8a.1, DECISIONS 340, 721: a c types emit reads no JSON, so it writes no @text decoder and imports no package a @text result alone reaches.
+-- core/core.canon --
+/// Core.
+package core
+
+/// An item.
+record Item {
+  /// Its number.
+  n: Int
+}
+
+emit c { out: "@features/core/c", mode: types }
+-- app/app.canon --
+/// App.
+package app
+
+import core { Item }
+
+/// The items.
+@text("items.json")
+export fn itemsFile() -> [Item] { return [{ n: 1 }] }
+
+emit c { out: "@features/app/c", mode: types }
+-- plan.txt --
+== core @features/core/c: decoders [] imports []
+== app @features/app/c: decoders [] imports []
+0 errors, 0 warnings in 2 packages (…)
