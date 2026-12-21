@@ -129,7 +129,7 @@ one position type; JSON sources get their own syntax tree (`jsonsrc`) because bo
 | `gen/go` | Go code, `rt` package, Go conformance tests | CODEGEN.md (Go), CONFORMANCE.md | ir, binwire, conform |
 | `gen/cpp` | C++17 code, `canon_runtime.h`, legacy struct modes, C++ conformance | CODEGEN.md (C++), CONFORMANCE.md | ir, binwire, conform, gen/cpp/runtime |
 | `gen/c/layout` | package `clayout`: the layout of a C `baked` value (CODEGEN.md §8a.2, CL-01-CL-22): segments, columns, the chooser, the bit writer, the pool, the lookup indexes, the layout record; a Go reference reader of its own layout for tests (DECISIONS 723) | CODEGEN.md §8a.2 | ir, value, types |
-| `gen/c` | package `cgen`: C99 code, `Generate`, `DriverSource` (test drivers), the C text of CODEGEN.md §8a from `text/*.txt` templates (DECISIONS 721-733) | CODEGEN.md (C) | ir, gen/c/layout, gen/c/runtime |
+| `gen/c` | package `cgen`: C99 code, `Generate`, `DriverSource` (test drivers), the C text of CODEGEN.md §8a from `text/*.txt` templates (DECISIONS 721-733) | CODEGEN.md (C) | ir, gen/c/layout, gen/c/runtime, gen/cpp/runtime (the four texts C and C++ share, log 2026-12-21) |
 | `gen/ts` | TypeScript code, TS conformance | CODEGEN.md (TS), CONFORMANCE.md | ir, binwire, conform |
 | `gen/view` | view-model JSON | VIEWMODEL.md, viewmodel.schema.json | views, ir, api/vm |
 | `writelock` | advisory per-package writer locks across processes: `flock` on Unix, `CreateFile` share modes on Windows, standard library only (DECISIONS 352) | API.md S9, N9; CLI §3.4, §3.6, §3.15 | — |
