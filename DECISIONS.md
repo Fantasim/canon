@@ -9076,7 +9076,10 @@ round 2", "PS1 review", "PS2 round 2"):
      elements, keys or values are not scalars, `String`s, enums or ids, and a ref parameter or a precomputed ref result whose C type
      is not an id (a non-coded table of a package whose C emit is `types`; a ref result keyed by a non-`String` key), are refused at
      stage E for a C emit: `E8019` `mode`, kinds `CStructuredConstant` (way: make it a let) and `CRefNoId` (way: emit the table's
-     package baked, or pass the key); IR-CREFUSE builds them. (4) CS-25: a parameter of another package's `@codes` enum is compared
-     with the enumerators the header holds, not through the owner's `ToPosition` (no array of another translation unit is read,
-     754 (3)). (5) A list or map result whose lists are all empty counts as constant; under `header: stable` every lookup is behind its
+     package baked, or pass the key); IR-CREFUSE builds them. (4) CS-25: a parameter of another package's `@codes` enum or a ref into
+     another package's coded table, held as its code (753 (1), 754 (3)), maps to its position through Q's own copy of that package's
+     codes laid out in one of CL-17's code-to-position forms (offset, direct or search), an array of Q's `.gen.c` stamped in Q: no
+     array of another translation unit is read, and CL-14 binds a lookup's parameter-to-ordinal step as it binds a getter (no chain of
+     comparisons growing with the table). The §8a.10 sample's `priceOf(r: Rarity, e: Element)` is renamed (`rarity`, `element`), its
+     parameter names now being refused by (1). (5) A list or map result whose lists are all empty counts as constant; under `header: stable` every lookup is behind its
      stamped wrapper. Reason: each is what the code and C allow, with stage E refusing what C cannot hold (GEN-C-FNS, v0.5.2 run,
