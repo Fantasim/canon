@@ -457,6 +457,7 @@ const (
 	argWire, argPath, ArgCase, argTag, argInline, ArgUnit, argInt    = "wire", "path", "case", "tag", "inline", "unit", "int"
 	argBits, argPairs, argT, argWhy, argN, argTpl, ArgLabel          = "bits", "pairs", "T", "why", "n", "tpl", "label"
 	argFile                                                          = "file"
+	annC                                                             = "c"
 	ArgDefines, ArgStruct, ArgHeader, ArgAccess, ArgName, ArgBigint  = "defines", "struct", "header", "access", "name", "bigint"
 )
 

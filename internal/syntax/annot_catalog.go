@@ -80,13 +80,14 @@ var annCatalog = map[string]*annSpec{
 		{name: argFile, kind: valString, sites: siteTop, required: true},
 	}},
 	AnnGo: {args: []argSpec{nameArg}},
+	annC:  {args: []argSpec{nameArg}},
 	AnnTS: {args: []argSpec{nameArg, {name: ArgBigint, kind: valFlag, sites: siteField | siteFn | siteMethod}}},
 }
 
 // AccessModes are the symbols of @cpp(access:), in order (GRAMMAR.md §8.3), a copy the caller may keep.
 func AccessModes() []string { return slices.Clone(accessModes) }
 
-// nameArg is the name: argument of @cpp, @go and @ts (CODEGEN.md CG-02).
+// nameArg is the name: argument of @cpp, @c, @go and @ts (CODEGEN.md CG-02, CN-10).
 var nameArg = argSpec{name: ArgName, named: true, kind: valString, sites: nameSites}
 
 // argNeed is an argument that needs another one of the same annotation.
