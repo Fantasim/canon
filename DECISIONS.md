@@ -9052,5 +9052,5 @@ round 2", "PS1 review", "PS2 round 2"):
      tables' ids, keys and retired bits; never its values or stored results), and the pool places those strings first, as a prefix
      the values' strings follow; no bitmap, dictionary or array is shared across that boundary. So a type block's text, and its stamp, is
      a function of the declarations and tables only, byte-identical in the owner's header and in every importer's hash, by
-     construction. Cost: no sharing between type-level and value-level arrays. Reason: an importer must compute the owner's stamps
+     construction. A table's retired bits live in its id block, over its entries only (a recursive table's nested rows have none). Cost: no sharing between type-level and value-level arrays. Reason: an importer must compute the owner's stamps
      exactly, and an equality that holds only by test is not a guarantee (GEN-C-FOREIGN, v0.5.2 run, 2026-12-21).
