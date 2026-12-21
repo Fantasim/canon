@@ -4395,7 +4395,7 @@ The storage of a baked value is reference layout (§1.3): no program names it, a
 | `@reload` on a value | `E8202`, as every `baked` and `types` emit | keep the value without `@reload`, or read it with 0.5.3's snapshot open (ADR-0031) |
 | what C++ `baked` refuses (its common and `baked` rules but legacy structs; a case used as a type is refused as in C++) | `E8019` with those kinds and ways | those ways out. Nothing C++ `baked` writes is refused in C; C may lift one of these later with a reviewed reason. A c emit judges no translation (DECISIONS 738): the findings about what a translated function reads (`E8019` `UnselectedTableRead`, `SelfReadNotAPath`; `E8014` `TableRead` in `types` mode) are not reported under it, its translated functions being `CTranslatedFn` alone. |
 | precomputed or lookup functions in `types` | `E8014`, as C++ | `baked` |
-| a type of a package without a C emit | `E8004` `noEmit` (and `noCopy`, `consumerCopy`, `copyOptions`) | give that package a C emit |
+| a type of a package without a C emit | `E8004` `noEmit` (and `noCopy`, `consumerCopy`, `copyOptions`; `copyMix` when this copy and its copy of an imported package use two copies of a third, DECISIONS 756 (2)) | give that package a C emit |
 | `package`, `namespace`, `open` in `emit c` | `E8003` `option` | remove the option |
 | a bad `prefix` (CN-01), or a `header` that is not `inline` or `stable` | `E8009` `cPrefix`, `cHeader` | a prefix of letters and digits in `_`-joined words, starting with a letter, outside the reserved shapes |
 | two C emits of one package with one prefix | `E8002` `prefix` | another prefix for one of them |
