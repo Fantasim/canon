@@ -9007,7 +9007,10 @@ round 2", "PS1 review", "PS2 round 2"):
      A §4 addition under its review rule. (2) `Record`, `Variant`, `Dependent` and `Value` gain `Order int`, the declaration's rank in
      its package by source position (file path, then offset), as `Enum.Order` and `Const.Order`, so 751 (3) ranks every block. (3) A
      dependent list element's `ref D` arm carries its value in the view that `At<Branch>` and `Next` fill (`<arm>Value`), as a field's
-     does; no other getter. (4) CL-14's cursor `Next` over records may call `Read`, and over a mask-form bits list the bounded mask `At`,
+     does; no other getter. (5) Stage E assembles every package a selected package with a C emit imports, transitively, whether or not
+     it is selected, so `PackageRef.Package` is always a whole package and a C output never depends on which packages a run selects;
+     findings stay the selected packages' only (744 (1), owed v0.5.2 37). The shared IR is P's own; a consumer takes include paths and
+     copies from its own `CopyOf` view, and walks `Imports[].Package` with a seen set (an E2002 cycle may still be assembled). (4) CL-14's cursor `Next` over records may call `Read`, and over a mask-form bits list the bounded mask `At`,
      beside the checked getters, static helpers and the trap. Reason: C's stamps make a header's correctness depend on its imports'
      headers, which C++ leaves to the one-definition rule; the IR is where the compiler already holds them (GEN-C-FOREIGN and GEN-C-BAKED,
      v0.5.2 run, 2026-12-21).
