@@ -450,7 +450,7 @@ func (codeE8154) AtVariant(variant string, args ...any) (*Builder, error)
 
 ---
 
-The catalogue holds 349 codes: 310 errors, 35 warnings and 4 run-time codes, with 752 messages.
+The catalogue holds 349 codes: 310 errors, 35 warnings and 4 run-time codes, with 758 messages.
 
 ## W00xx: Lints
 
@@ -1371,22 +1371,22 @@ Owner: CODEGEN.md, WIRE.md.
 | Code | Severity | Package | Owner | Meaning |
 |---|---|---|---|---|
 | E8001 | error | build | CODEGEN.md §2.4 | refuses to overwrite a file that `canon` did not generate |
-| E8002 | error | check | CODEGEN.md §2.1 | two emits of `json`, `bin`, `bash`, `env`, `view` or `text` in one package; two emits of a code target whose copies share an owning root or whose options are the same; two `cpp` emits outside `defines` mode with one namespace |
+| E8002 | error | check | CODEGEN.md §2.1 | two emits of `json`, `bin`, `bash`, `env`, `view` or `text` in one package; two emits of a code target whose copies share an owning root or whose options are the same; two `cpp` emits outside `defines` mode with one namespace; two `c` emits with one prefix |
 | E8003 | error | check | CODEGEN.md §2.1 | unknown emit target or emit option |
 | E8004 | error | ir | CODEGEN.md §2.8 | a type of a package that has no emit for the same target, or no copy this copy can use (none under its root among several, or its only copy under another consumer root); or a type of a package whose cpp copy this copy uses is in `defines` mode (DECISIONS 569, 612); or two copies of one emit using copies of an imported package that differ in mode or options (DECISIONS 680) |
-| E8005 | error | ir | CODEGEN.md §3.5, SHELL.md §5 | two generated names collide in one scope (two packages a Go emit reaches included), or a C++ name equals a #define of a package it does not read |
+| E8005 | error | ir | CODEGEN.md §3.5, §8a.1, SHELL.md §5 | two generated names collide in one scope (two packages a Go emit reaches included), or a C++ name equals a #define of a package it does not read; two C names equal in the one program-wide scope of every C emit |
 | W8006 | warning | ir | CODEGEN.md §3.5 | a generated C++ name is a common platform macro |
 | E8007 | error | ir | CODEGEN.md §2.8 | a Go output under no root mapped by `go_module` |
 | E8008 | error | ir | CODEGEN.md §2.3 | two Go emits write into one directory |
-| E8009 | error | check | CODEGEN.md §2.1, §2.8, SHELL.md §2 | invalid emit option value (mode, package, namespace, out, values, prefix, an empty `values`; a bash or env `out` file name SH-02 refuses; a bash or env `values` name that is no public let or const; a bash or env emit that writes nothing), option of the wrong kind, an option given twice, or an invalid `out` path (a character outside the portable set, DECISIONS 424) or `out` list (empty, two entries sharing an owning root, different last elements without `package`, JSON files mixed with directories, a `text` copy under a consumer root), or an invalid `open` (DECISIONS 339, 343, 362, 619: a name that is no public enum or coded table's `let`, or a table whose ids carry no code), an `out` root name with no template for the target, or a quoted root name (DECISIONS 439); `namespace` or `values` on a `defines`-mode cpp emit, or one with no `@cpp(defines:)` to write; a `bin` `out` entry naming a file |
+| E8009 | error | check | CODEGEN.md §2.1, §2.8, §3.3, SHELL.md §2 | invalid emit option value (mode, package, namespace, out, values, prefix, an empty `values`; a bash or env `out` file name SH-02 refuses; a bash or env `values` name that is no public let or const; a bash or env emit that writes nothing; a `c` `prefix` CN-01 refuses, or a `c` `header` other than `inline` or `stable`), option of the wrong kind, an option given twice, or an invalid `out` path (a character outside the portable set, DECISIONS 424) or `out` list (empty, two entries sharing an owning root, different last elements without `package`, JSON files mixed with directories, a `text` copy under a consumer root), or an invalid `open` (DECISIONS 339, 343, 362, 619: a name that is no public enum or coded table's `let`, or a table whose ids carry no code), an `out` root name with no template for the target, or a quoted root name (DECISIONS 439); `namespace` or `values` on a `defines`-mode cpp emit, or one with no `@cpp(defines:)` to write; a `bin` `out` entry naming a file |
 | E8010 | error | ir | CODEGEN.md §5.2 | an `ordered` enum whose codes do not increase |
-| E8011 | error | ir | CODEGEN.md §3.5, SHELL.md §5 | an override or a derived name that is not a usable identifier in the target |
+| E8011 | error | ir | CODEGEN.md §3.4, §3.5, SHELL.md §5 | an override or a derived name that is not a usable identifier in the target (for C, also a C or C++ keyword, a reserved name or a C library name) |
 | E8012 | error | ir | CODEGEN.md §4.4, §7.9 | an emitted type or value with no representation in generated code; `@cpp(defines:)` on a `let` that is not a coded table, or on one whose entries a `load` gives |
 | E8013 | error | ir | CODEGEN.md §5.10 | an export fn that `data` mode cannot hold; the message names the mode that builds it |
 | E8014 | error | ir | CODEGEN.md §5.13 | something `types` mode cannot emit (precomputed data, computed default, a key read), on the emit's own records or on another package's records it reads |
 | E8015 | error | ir | CODEGEN.md §2.2 | a `data`/`embedded` value that is not a table, keyed list or record |
 | E8017 | error | ir | CODEGEN.md §5.6 | a dependent-type branch that is not a scalar, String, enum or ref |
-| E8019 | error | ir | EVALUATION.md §1, SHELL.md §4 | an emit whose generator cannot produce a construct valid Canon allows, or a mode not built yet (DECISIONS 320); the message names the way out (DECISIONS 305) |
+| E8019 | error | ir | EVALUATION.md §1, CODEGEN.md §8a.9, SHELL.md §4 | an emit whose generator cannot produce a construct valid Canon allows, or a mode not built yet (DECISIONS 320); the message names the way out (DECISIONS 305) |
 | E8020 | error | ir | CODEGEN.md §5.1 | a Go constant of -0.0, which Go constants cannot hold |
 | E8021 | error | check | CODEGEN.md §2.9 | a misplaced `@text`, an invalid `@text` file name (a `.canon` one included), two `@text` files of one package with one name, or a call to a `@text` fn (DECISIONS 294, 300, 336, 418) |
 | E8022 | error | build | CODEGEN.md §2.8 | a relative include or import crossing two roots this machine places otherwise than `project.canon` does (DECISIONS 332) |
@@ -1430,6 +1430,7 @@ Owner: CODEGEN.md, WIRE.md.
 | E8002 | root | a:Path, b:Path, root:Name, target:Name | `{a} and {b}, copies of two emits {target} of this package, share the root {root}: each copy needs a root of its own, so an importing copy knows which one it uses` |
 | E8002 | options | pkg:Name, target:Name | `package {pkg} has two emits for target {target} with the same options: write one emit whose out lists both places` |
 | E8002 | namespace | pkg:Name, ns:Text | `package {pkg} has two emits cpp in namespace {ns}: a program linking both would hold two definitions of one C++ class; give one emit another namespace` |
+| E8002 | prefix | pkg:Name, prefix:Text | `package {pkg} has two emits c with prefix {prefix}: a program linking both would hold two definitions of one symbol; give one emit another prefix` |
 | E8003 | target | target:Name | `unknown emit target {target}: expected go, cpp, ts, json, bin, bash, env, view or text` |
 | E8003 | option | option:Name, target:Name | `unknown option {option} for emit {target}` |
 | E8004 | noEmit | typ:Name, pkg:Name, target:Name | `{typ} of package {pkg} is used by this {target} emit, but {pkg} has no {target} emit` |
@@ -1450,6 +1451,7 @@ Owner: CODEGEN.md, WIRE.md.
 | E8005 | foreignFixed | name:Name, a:Name, b:Name | `{name} is declared by the generator for {a} and written as a #define for {b}, in a package this one does not read, so its headers cannot guard it; no @cpp(name:) renames it, so use a type of that package here` |
 | E8005 | foreignDefinesOnly | name:Name, a:Name, b:Name | `{name} is declared for {a} and written as a #define for {b} by a package whose cpp emit writes only its defines, which no package can read, so no header of this one can guard it; change the @cpp(defines:) prefix that writes {b}, or give that package a baked, data or types cpp emit and use a type of it here` |
 | E8005 | shell | target:Name, name:Name, a:Name, b:Name | `{target}: {name} is written for both {a} and {b}; rename one declaration, give one field another wire name, or leave one out of values` |
+| E8005 | prefix | name:Name, a:Name, b:Name | `c: {name} is generated for both {a} and {b}, of two packages whose C names share one program; give one of their emits another prefix` |
 | W8006 | - | name:Name, item:Name | `C++ name {name} (from {item}) is a macro in common platform headers` |
 | E8007 | - | out:Path | `Go output {out} is under no root listed in go_module: map its root in project.canon go_module` |
 | E8008 | - | dir:Path, a:Name, b:Name | `Go directory {dir} is written by two emits ({a}, {b})` |
@@ -1488,6 +1490,8 @@ Owner: CODEGEN.md, WIRE.md.
 | E8009 | prefix | value:Text, target:Name | `invalid prefix "{value}" for emit {target}: write "" or upper-case letters, digits and _, starting with a letter` |
 | E8009 | shellValues | name:Name, target:Name | `values of emit {target}: {name} is not a public let or const of this package` |
 | E8009 | shellEmpty | target:Name | `emit {target} writes nothing: this package has no public const or let, or every field of each it selects is an input; remove the emit` |
+| E8009 | cPrefix | value:Text | `invalid prefix "{value}" for emit c: expected words of letters and digits joined by _, starting with a letter, not canon or canon_… nor a shape C reserves` |
+| E8009 | cHeader | value:Text | `invalid header {value} for emit c: expected inline or stable` |
 | E8010 | - | enum:Name | `ordered enum {enum} has codes that do not increase in declaration order` |
 | E8011 | override | name:Text, target:Name | `{name} is not a valid {target} identifier for @{target}(name:)` |
 | E8011 | written | name:Text, target:Name | `{name} is a name the generated {target} code writes bare: choose another @{target}(name:)` |
@@ -1497,6 +1501,8 @@ Owner: CODEGEN.md, WIRE.md.
 | E8011 | macro | name:Text, origin:Name | `{name}, the C++ name derived for {origin}, is a macro of the C++ standard library` |
 | E8011 | shellName | name:Text, origin:Name, target:Name | `"{name}", the {target} name derived for {origin}, is not a shell name; give the emit a prefix, or rename the declaration` |
 | E8011 | shellReserved | name:Text, origin:Name, target:Name | `{name}, the {target} name derived for {origin}, is reserved; give the emit a prefix, or leave the declaration out of values` |
+| E8011 | cReserved | name:Text, origin:Name | `{name}, the C name derived for {origin}, is a C or C++ keyword or a reserved name` |
+| E8011 | cLibrary | name:Text, origin:Name | `{name}, the C name derived for {origin}, is a name of the C library` |
 | E8012 | type | typ:Name, what:Type | `{typ} cannot be emitted: {what} has no representation in generated code` |
 | E8012 | define | typ:Name | `{typ} cannot be emitted: a load.defines table or record has no representation in generated code` |
 | E8012 | cppDefine | name:Name, what:Type | `{name} cannot be a #define: {what} has no C++ literal` |

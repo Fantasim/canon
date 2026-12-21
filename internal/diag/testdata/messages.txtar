@@ -468,6 +468,7 @@ E8002 view: package resource.vocab.items has two emits for target view: a packag
 E8002 root: @resource/Server/Item/propItem.json and @resource/Server/Item/propItem.json, copies of two emits resource.vocab.items of this package, share the root resource.vocab.items: each copy needs a root of its own, so an importing copy knows which one it uses
 E8002 options: package resource.vocab.items has two emits for target resource.vocab.items with the same options: write one emit whose out lists both places
 E8002 namespace: package resource.vocab.items has two emits cpp in namespace 0.9: a program linking both would hold two definitions of one C++ class; give one emit another namespace
+E8002 prefix: package resource.vocab.items has two emits c with prefix 0.9: a program linking both would hold two definitions of one symbol; give one emit another prefix
 E8003 target: unknown emit target resource.vocab.items: expected go, cpp, ts, json, bin, bash, env, view or text
 E8003 option: unknown option resource.vocab.items for emit resource.vocab.items
 E8004 noEmit: resource.vocab.items of package resource.vocab.items is used by this resource.vocab.items emit, but resource.vocab.items has no resource.vocab.items emit
@@ -488,6 +489,7 @@ E8005 foreignDerived: resource.vocab.items is derived from resource.vocab.items 
 E8005 foreignFixed: resource.vocab.items is declared by the generator for resource.vocab.items and written as a #define for resource.vocab.items, in a package this one does not read, so its headers cannot guard it; no @cpp(name:) renames it, so use a type of that package here
 E8005 foreignDefinesOnly: resource.vocab.items is declared for resource.vocab.items and written as a #define for resource.vocab.items by a package whose cpp emit writes only its defines, which no package can read, so no header of this one can guard it; change the @cpp(defines:) prefix that writes resource.vocab.items, or give that package a baked, data or types cpp emit and use a type of it here
 E8005 shell: resource.vocab.items: resource.vocab.items is written for both resource.vocab.items and resource.vocab.items; rename one declaration, give one field another wire name, or leave one out of values
+E8005 prefix: c: resource.vocab.items is generated for both resource.vocab.items and resource.vocab.items, of two packages whose C names share one program; give one of their emits another prefix
 E8007 -: Go output @resource/Server/Item/propItem.json is under no root listed in go_module: map its root in project.canon go_module
 E8008 -: Go directory @resource/Server/Item/propItem.json is written by two emits (resource.vocab.items, resource.vocab.items)
 E8009 mode: invalid mode resource.vocab.items for emit resource.vocab.items: expected one of go, cpp
@@ -525,6 +527,8 @@ E8009 envOut: invalid out "0.9" for emit env: its file name must be .env, .env.<
 E8009 prefix: invalid prefix "0.9" for emit resource.vocab.items: write "" or upper-case letters, digits and _, starting with a letter
 E8009 shellValues: values of emit resource.vocab.items: resource.vocab.items is not a public let or const of this package
 E8009 shellEmpty: emit resource.vocab.items writes nothing: this package has no public const or let, or every field of each it selects is an input; remove the emit
+E8009 cPrefix: invalid prefix "0.9" for emit c: expected words of letters and digits joined by _, starting with a letter, not canon or canon_… nor a shape C reserves
+E8009 cHeader: invalid header 0.9 for emit c: expected inline or stable
 E8010 -: ordered enum resource.vocab.items has codes that do not increase in declaration order
 E8011 override: 0.9 is not a valid resource.vocab.items identifier for @resource.vocab.items(name:)
 E8011 written: 0.9 is a name the generated resource.vocab.items code writes bare: choose another @resource.vocab.items(name:)
@@ -534,6 +538,8 @@ E8011 reserved: 0.9, the C++ name derived for resource.vocab.items, is a keyword
 E8011 macro: 0.9, the C++ name derived for resource.vocab.items, is a macro of the C++ standard library
 E8011 shellName: "0.9", the resource.vocab.items name derived for resource.vocab.items, is not a shell name; give the emit a prefix, or rename the declaration
 E8011 shellReserved: 0.9, the resource.vocab.items name derived for resource.vocab.items, is reserved; give the emit a prefix, or leave the declaration out of values
+E8011 cReserved: 0.9, the C name derived for resource.vocab.items, is a C or C++ keyword or a reserved name
+E8011 cLibrary: 0.9, the C name derived for resource.vocab.items, is a name of the C library
 E8012 type: resource.vocab.items cannot be emitted: Int has no representation in generated code
 E8012 define: resource.vocab.items cannot be emitted: a load.defines table or record has no representation in generated code
 E8012 cppDefine: resource.vocab.items cannot be a #define: Int has no C++ literal

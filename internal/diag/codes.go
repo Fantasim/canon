@@ -2352,6 +2352,7 @@ var Registry = []Def{
 			{Name: "root", Args: []Arg{{Name: "a", Type: ArgTypePath}, {Name: "b", Type: ArgTypePath}, {Name: "root", Type: ArgTypeName}, {Name: "target", Type: ArgTypeName}}, Template: "{a} and {b}, copies of two emits {target} of this package, share the root {root}: each copy needs a root of its own, so an importing copy knows which one it uses"},
 			{Name: "options", Args: []Arg{{Name: "pkg", Type: ArgTypeName}, {Name: "target", Type: ArgTypeName}}, Template: "package {pkg} has two emits for target {target} with the same options: write one emit whose out lists both places"},
 			{Name: "namespace", Args: []Arg{{Name: "pkg", Type: ArgTypeName}, {Name: "ns", Type: ArgTypeText}}, Template: "package {pkg} has two emits cpp in namespace {ns}: a program linking both would hold two definitions of one C++ class; give one emit another namespace"},
+			{Name: "prefix", Args: []Arg{{Name: "pkg", Type: ArgTypeName}, {Name: "prefix", Type: ArgTypeText}}, Template: "package {pkg} has two emits c with prefix {prefix}: a program linking both would hold two definitions of one symbol; give one emit another prefix"},
 		},
 	},
 	{
@@ -2387,6 +2388,7 @@ var Registry = []Def{
 			{Name: "foreignFixed", Args: []Arg{{Name: "name", Type: ArgTypeName}, {Name: "a", Type: ArgTypeName}, {Name: "b", Type: ArgTypeName}}, Template: "{name} is declared by the generator for {a} and written as a #define for {b}, in a package this one does not read, so its headers cannot guard it; no @cpp(name:) renames it, so use a type of that package here"},
 			{Name: "foreignDefinesOnly", Args: []Arg{{Name: "name", Type: ArgTypeName}, {Name: "a", Type: ArgTypeName}, {Name: "b", Type: ArgTypeName}}, Template: "{name} is declared for {a} and written as a #define for {b} by a package whose cpp emit writes only its defines, which no package can read, so no header of this one can guard it; change the @cpp(defines:) prefix that writes {b}, or give that package a baked, data or types cpp emit and use a type of it here"},
 			{Name: "shell", Args: []Arg{{Name: "target", Type: ArgTypeName}, {Name: "name", Type: ArgTypeName}, {Name: "a", Type: ArgTypeName}, {Name: "b", Type: ArgTypeName}}, Template: "{target}: {name} is written for both {a} and {b}; rename one declaration, give one field another wire name, or leave one out of values"},
+			{Name: "prefix", Args: []Arg{{Name: "name", Type: ArgTypeName}, {Name: "a", Type: ArgTypeName}, {Name: "b", Type: ArgTypeName}}, Template: "c: {name} is generated for both {a} and {b}, of two packages whose C names share one program; give one of their emits another prefix"},
 		},
 	},
 	{
@@ -2439,6 +2441,8 @@ var Registry = []Def{
 			{Name: "prefix", Args: []Arg{{Name: "value", Type: ArgTypeText}, {Name: "target", Type: ArgTypeName}}, Template: "invalid prefix \"{value}\" for emit {target}: write \"\" or upper-case letters, digits and _, starting with a letter"},
 			{Name: "shellValues", Args: []Arg{{Name: "name", Type: ArgTypeName}, {Name: "target", Type: ArgTypeName}}, Template: "values of emit {target}: {name} is not a public let or const of this package"},
 			{Name: "shellEmpty", Args: []Arg{{Name: "target", Type: ArgTypeName}}, Template: "emit {target} writes nothing: this package has no public const or let, or every field of each it selects is an input; remove the emit"},
+			{Name: "cPrefix", Args: []Arg{{Name: "value", Type: ArgTypeText}}, Template: "invalid prefix \"{value}\" for emit c: expected words of letters and digits joined by _, starting with a letter, not canon or canon_… nor a shape C reserves"},
+			{Name: "cHeader", Args: []Arg{{Name: "value", Type: ArgTypeText}}, Template: "invalid header {value} for emit c: expected inline or stable"},
 		},
 	},
 	{
@@ -2458,6 +2462,8 @@ var Registry = []Def{
 			{Name: "macro", Args: []Arg{{Name: "name", Type: ArgTypeText}, {Name: "origin", Type: ArgTypeName}}, Template: "{name}, the C++ name derived for {origin}, is a macro of the C++ standard library"},
 			{Name: "shellName", Args: []Arg{{Name: "name", Type: ArgTypeText}, {Name: "origin", Type: ArgTypeName}, {Name: "target", Type: ArgTypeName}}, Template: "\"{name}\", the {target} name derived for {origin}, is not a shell name; give the emit a prefix, or rename the declaration"},
 			{Name: "shellReserved", Args: []Arg{{Name: "name", Type: ArgTypeText}, {Name: "origin", Type: ArgTypeName}, {Name: "target", Type: ArgTypeName}}, Template: "{name}, the {target} name derived for {origin}, is reserved; give the emit a prefix, or leave the declaration out of values"},
+			{Name: "cReserved", Args: []Arg{{Name: "name", Type: ArgTypeText}, {Name: "origin", Type: ArgTypeName}}, Template: "{name}, the C name derived for {origin}, is a C or C++ keyword or a reserved name"},
+			{Name: "cLibrary", Args: []Arg{{Name: "name", Type: ArgTypeText}, {Name: "origin", Type: ArgTypeName}}, Template: "{name}, the C name derived for {origin}, is a name of the C library"},
 		},
 	},
 	{
@@ -7466,7 +7472,7 @@ func (codeE8001) At(span source.Span, path string) *Builder {
 	return newBuilder(&Registry[260], 0, span, path)
 }
 
-// E8002: two emits of `json`, `bin`, `bash`, `env`, `view` or `text` in one package; two emits of a code target whose copies share an owning root or whose options are the same; two `cpp` emits outside `defines` mode with one namespace (CODEGEN.md §2.1).
+// E8002: two emits of `json`, `bin`, `bash`, `env`, `view` or `text` in one package; two emits of a code target whose copies share an owning root or whose options are the same; two `cpp` emits outside `defines` mode with one namespace; two `c` emits with one prefix (CODEGEN.md §2.1).
 var E8002 codeE8002
 
 type codeE8002 struct{}
@@ -7497,6 +7503,11 @@ func (codeE8002) AtOptions(span source.Span, pkg string, target string) *Builder
 // AtNamespace reports: package {pkg} has two emits cpp in namespace {ns}: a program linking both would hold two definitions of one C++ class; give one emit another namespace
 func (codeE8002) AtNamespace(span source.Span, pkg string, ns string) *Builder {
 	return newBuilder(&Registry[261], 4, span, pkg, ns)
+}
+
+// AtPrefix reports: package {pkg} has two emits c with prefix {prefix}: a program linking both would hold two definitions of one symbol; give one emit another prefix
+func (codeE8002) AtPrefix(span source.Span, pkg string, prefix string) *Builder {
+	return newBuilder(&Registry[261], 5, span, pkg, prefix)
 }
 
 // E8003: unknown emit target or emit option (CODEGEN.md §2.1).
@@ -7550,7 +7561,7 @@ func (codeE8004) AtCopyOptions(span source.Span, pkg string, imp string, root st
 	return newBuilder(&Registry[263], 4, span, pkg, imp, root, other)
 }
 
-// E8005: two generated names collide in one scope (two packages a Go emit reaches included), or a C++ name equals a #define of a package it does not read (CODEGEN.md §3.5, SHELL.md §5).
+// E8005: two generated names collide in one scope (two packages a Go emit reaches included), or a C++ name equals a #define of a package it does not read; two C names equal in the one program-wide scope of every C emit (CODEGEN.md §3.5, §8a.1, SHELL.md §5).
 var E8005 codeE8005
 
 type codeE8005 struct{}
@@ -7623,6 +7634,11 @@ func (codeE8005) AtShell(span source.Span, target string, name string, a string,
 	return newBuilder(&Registry[264], 12, span, target, name, a, b)
 }
 
+// AtPrefix reports: c: {name} is generated for both {a} and {b}, of two packages whose C names share one program; give one of their emits another prefix
+func (codeE8005) AtPrefix(span source.Span, name string, a string, b string) *Builder {
+	return newBuilder(&Registry[264], 13, span, name, a, b)
+}
+
 // E8007: a Go output under no root mapped by `go_module` (CODEGEN.md §2.8).
 var E8007 codeE8007
 
@@ -7649,7 +7665,7 @@ func (codeE8008) At(span source.Span, dir string, a string, b string) *Builder {
 	return newBuilder(&Registry[266], 0, span, dir, a, b)
 }
 
-// E8009: invalid emit option value (mode, package, namespace, out, values, prefix, an empty `values`; a bash or env `out` file name SH-02 refuses; a bash or env `values` name that is no public let or const; a bash or env emit that writes nothing), option of the wrong kind, an option given twice, or an invalid `out` path (a character outside the portable set, DECISIONS 424) or `out` list (empty, two entries sharing an owning root, different last elements without `package`, JSON files mixed with directories, a `text` copy under a consumer root), or an invalid `open` (DECISIONS 339, 343, 362, 619: a name that is no public enum or coded table's `let`, or a table whose ids carry no code), an `out` root name with no template for the target, or a quoted root name (DECISIONS 439); `namespace` or `values` on a `defines`-mode cpp emit, or one with no `@cpp(defines:)` to write; a `bin` `out` entry naming a file (CODEGEN.md §2.1, §2.8, SHELL.md §2).
+// E8009: invalid emit option value (mode, package, namespace, out, values, prefix, an empty `values`; a bash or env `out` file name SH-02 refuses; a bash or env `values` name that is no public let or const; a bash or env emit that writes nothing; a `c` `prefix` CN-01 refuses, or a `c` `header` other than `inline` or `stable`), option of the wrong kind, an option given twice, or an invalid `out` path (a character outside the portable set, DECISIONS 424) or `out` list (empty, two entries sharing an owning root, different last elements without `package`, JSON files mixed with directories, a `text` copy under a consumer root), or an invalid `open` (DECISIONS 339, 343, 362, 619: a name that is no public enum or coded table's `let`, or a table whose ids carry no code), an `out` root name with no template for the target, or a quoted root name (DECISIONS 439); `namespace` or `values` on a `defines`-mode cpp emit, or one with no `@cpp(defines:)` to write; a `bin` `out` entry naming a file (CODEGEN.md §2.1, §2.8, §3.3, SHELL.md §2).
 var E8009 codeE8009
 
 type codeE8009 struct{}
@@ -7832,6 +7848,16 @@ func (codeE8009) AtShellEmpty(span source.Span, target string) *Builder {
 	return newBuilder(&Registry[267], 34, span, target)
 }
 
+// AtCPrefix reports: invalid prefix "{value}" for emit c: expected words of letters and digits joined by _, starting with a letter, not canon or canon_… nor a shape C reserves
+func (codeE8009) AtCPrefix(span source.Span, value string) *Builder {
+	return newBuilder(&Registry[267], 35, span, value)
+}
+
+// AtCHeader reports: invalid header {value} for emit c: expected inline or stable
+func (codeE8009) AtCHeader(span source.Span, value string) *Builder {
+	return newBuilder(&Registry[267], 36, span, value)
+}
+
 // E8010: an `ordered` enum whose codes do not increase (CODEGEN.md §5.2).
 var E8010 codeE8010
 
@@ -7845,7 +7871,7 @@ func (codeE8010) At(span source.Span, enum string) *Builder {
 	return newBuilder(&Registry[268], 0, span, enum)
 }
 
-// E8011: an override or a derived name that is not a usable identifier in the target (CODEGEN.md §3.5, SHELL.md §5).
+// E8011: an override or a derived name that is not a usable identifier in the target (for C, also a C or C++ keyword, a reserved name or a C library name) (CODEGEN.md §3.4, §3.5, SHELL.md §5).
 var E8011 codeE8011
 
 type codeE8011 struct{}
@@ -7891,6 +7917,16 @@ func (codeE8011) AtShellName(span source.Span, name string, origin string, targe
 // AtShellReserved reports: {name}, the {target} name derived for {origin}, is reserved; give the emit a prefix, or leave the declaration out of values
 func (codeE8011) AtShellReserved(span source.Span, name string, origin string, target string) *Builder {
 	return newBuilder(&Registry[269], 7, span, name, origin, target)
+}
+
+// AtCReserved reports: {name}, the C name derived for {origin}, is a C or C++ keyword or a reserved name
+func (codeE8011) AtCReserved(span source.Span, name string, origin string) *Builder {
+	return newBuilder(&Registry[269], 8, span, name, origin)
+}
+
+// AtCLibrary reports: {name}, the C name derived for {origin}, is a name of the C library
+func (codeE8011) AtCLibrary(span source.Span, name string, origin string) *Builder {
+	return newBuilder(&Registry[269], 9, span, name, origin)
 }
 
 // E8012: an emitted type or value with no representation in generated code; `@cpp(defines:)` on a `let` that is not a coded table, or on one whose entries a `load` gives (CODEGEN.md §4.4, §7.9).
@@ -7988,7 +8024,7 @@ func (codeE8017) At(span source.Span, branch string, alias string, typ TypeArg) 
 	return newBuilder(&Registry[274], 0, span, branch, alias, typ)
 }
 
-// E8019: an emit whose generator cannot produce a construct valid Canon allows, or a mode not built yet (DECISIONS 320); the message names the way out (DECISIONS 305) (EVALUATION.md §1, SHELL.md §4).
+// E8019: an emit whose generator cannot produce a construct valid Canon allows, or a mode not built yet (DECISIONS 320); the message names the way out (DECISIONS 305) (EVALUATION.md §1, CODEGEN.md §8a.9, SHELL.md §4).
 var E8019 codeE8019
 
 type codeE8019 struct{}
