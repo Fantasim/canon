@@ -63,13 +63,19 @@ const (
 	relaPrefix   = ".rela"
 	nameSep      = "."
 
-	droppedFmt  = "%s: %s cannot build a trivial C translation unit with its flags; row dropped (%v):\n%s"
-	optionalFmt = "%s: optional row dropped, no target or headers for it (%v):\n%s"
-	writeFmt    = "probe source: %w"
-	sizeGroup   = 2
-	buildFmt    = "%w: %v\n%s"
-	runFmt      = "%w\n%s"
-	failedFmt   = "%s %s: %v\n%s"
+	droppedFmt    = "%s: %s cannot build a trivial C translation unit with its flags; row dropped (%v):\n%s"
+	optionalFmt   = "%s: optional row dropped, no target or headers for it (%v):\n%s"
+	writeFmt      = "probe source: %w"
+	sizeGroup     = 2
+	buildFmt      = "%w: %v\n%s"
+	runFmt        = "%w\n%s"
+	linuxOS       = "linux"
+	notELFFmt     = "host is %s, not linux: the C harness serves ELF hosts only"
+	notReadFmt    = "the host's C objects are not ELF files readelf reads (%v):\n%s"
+	elfDirPattern = "canon-cc-elf-*"
+	probeObject   = "canon_probe.o"
+	readelfHeader = "-h"
+	failedFmt     = "%s %s: %v\n%s"
 )
 
 // reSection is a line of readelf -SW: the section's name, then its size in hex.

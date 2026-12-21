@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"sync"
@@ -47,7 +48,23 @@ func Find(t *testing.T) Toolchain {
 // find is Find for a reporter.
 func find(r reporter) Toolchain {
 	r.Helper()
-	return Toolchain{GCC: tool(r, gccName), Clang: tool(r, clangName), Size: tool(r, sizeName), NM: tool(r, nmName), Readelf: tool(r, readelfName)}
+	return findOn(r, runtime.GOOS)
+}
+
+// findOn is find on the host goos: the harness serves ELF hosts only, so another host, or a compiler whose
+// object readelf cannot read, gates r with its reason.
+func findOn(r reporter, goos string) Toolchain {
+	r.Helper()
+	tc := Toolchain{GCC: tool(r, gccName), Clang: tool(r, clangName), Size: tool(r, sizeName), NM: tool(r, nmName), Readelf: tool(r, readelfName)}
+	switch {
+	case goos != linuxOS:
+		gate(r, fmt.Sprintf(notELFFmt, goos))
+	case tc.GCC != "" && tc.Readelf != "":
+		if reason := hostReason(tc.GCC, tc.Readelf); reason != "" {
+			gate(r, reason)
+		}
+	}
+	return tc
 }
 
 // tool is the path of name on PATH, or "" after gating r on it.
@@ -75,44 +92,56 @@ func strict(std string) []string {
 	return slices.Concat([]string{std, noProtector, noCommon}, Warnings, cWarnings)
 }
 
-// Rows are CS-34's reference rows (and the AArch64 ones) this machine can build: each at C99 with its flags.
-// A row that cannot build a trivial translation unit is logged and dropped, a failure under CANON_REQUIRE_CC
-// unless it is optional.
-func Rows(t *testing.T) []Row {
-	t.Helper()
-	tc := find(t)
+// referenceCandidates are CS-34's rows (and the AArch64 ones), not yet probed.
+func referenceCandidates(tc Toolchain) []Row {
 	paths := map[string]string{gccName: tc.GCC, clangName: tc.Clang}
 	rows := make([]Row, 0, len(referenceSpecs))
 	for _, s := range referenceSpecs {
 		rows = append(rows, Row{s.name, paths[s.compiler], slices.Concat(s.target, strict(std99)), s.hosted, s.optional})
 	}
-	return usableRows(t, t.TempDir(), rows)
+	return rows
 }
 
-// StandardRows are CT-07's hosted gcc and clang rows at each of Standards.
-func StandardRows(t *testing.T) []Row {
-	t.Helper()
-	tc := find(t)
+// standardCandidates are CT-07's hosted gcc and clang rows at each of Standards, not yet probed.
+func standardCandidates(tc Toolchain) []Row {
 	var rows []Row
 	for _, c := range []struct{ name, path string }{{gccName, tc.GCC}, {clangName, tc.Clang}} {
 		for _, std := range Standards {
 			rows = append(rows, Row{Name: c.name + std, Compiler: c.path, Flags: strict(std), Hosted: true})
 		}
 	}
-	return usableRows(t, t.TempDir(), rows)
+	return rows
 }
 
-// CXXRows are CT-07's g++ and clang++ rows at each of cxxStandards, for a header compiled from a C++ file.
-func CXXRows(t *testing.T) []Row {
-	t.Helper()
+// cxxCandidates are the g++ and clang++ rows at each of cxxStandards, not yet probed.
+func cxxCandidates(gxx, clangxx string) []Row {
 	var rows []Row
-	for _, name := range []string{gxxName, clangName + cxxSuffix} {
-		path := tool(t, name)
+	for _, c := range []struct{ name, path string }{{gxxName, gxx}, {clangName + cxxSuffix, clangxx}} {
 		for _, std := range cxxStandards {
-			rows = append(rows, Row{Name: name + std, Compiler: path, Flags: slices.Concat([]string{std}, Warnings), Hosted: true})
+			rows = append(rows, Row{Name: c.name + std, Compiler: c.path, Flags: slices.Concat([]string{std}, Warnings), Hosted: true})
 		}
 	}
-	return usableRows(t, t.TempDir(), rows)
+	return rows
+}
+
+// Rows are CS-34's reference rows (and the AArch64 ones) this machine can build: each at C99 with its flags.
+// A row that cannot build a trivial translation unit is logged and dropped, a failure under CANON_REQUIRE_CC
+// unless it is optional.
+func Rows(t *testing.T) []Row {
+	t.Helper()
+	return usableRows(t, t.TempDir(), referenceCandidates(find(t)))
+}
+
+// StandardRows are CT-07's hosted gcc and clang rows at each of Standards.
+func StandardRows(t *testing.T) []Row {
+	t.Helper()
+	return usableRows(t, t.TempDir(), standardCandidates(find(t)))
+}
+
+// CXXRows are CT-07's g++ and clang++ rows at C++17 and C++20, for a header compiled from a C++ file.
+func CXXRows(t *testing.T) []Row {
+	t.Helper()
+	return usableRows(t, t.TempDir(), cxxCandidates(tool(t, gxxName), tool(t, clangName+cxxSuffix)))
 }
 
 // usableRows is rows without those that cannot build a trivial translation unit in dir: each is logged, and fails r under config.RequireCC unless optional.

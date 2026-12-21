@@ -2,7 +2,9 @@ package cc
 
 import (
 	"fmt"
+	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -13,18 +15,26 @@ import (
 const (
 	missingCompiler = "/nonexistent/canon-cc-probe"
 	aarch64Name     = "aarch64"
+	notLinux        = "plan9"
 )
 
 // recorder stands in for *testing.T: it records what a gate asked for and returns, so the code after it runs.
 type recorder struct {
 	skipped, failed bool
-	logged          []string
+	logged, gated   []string
 }
 
-func (r *recorder) Helper()           {}
-func (r *recorder) Log(args ...any)   { r.logged = append(r.logged, fmt.Sprint(args...)) }
-func (r *recorder) Skip(args ...any)  { r.skipped = true }
-func (r *recorder) Fatal(args ...any) { r.failed = true }
+func (r *recorder) Helper()         {}
+func (r *recorder) Log(args ...any) { r.logged = append(r.logged, fmt.Sprint(args...)) }
+func (r *recorder) Skip(args ...any) {
+	r.skipped = true
+	r.gated = append(r.gated, fmt.Sprint(args...))
+}
+
+func (r *recorder) Fatal(args ...any) {
+	r.failed = true
+	r.gated = append(r.gated, fmt.Sprint(args...))
+}
 
 // CODEGEN.md §8a.11 CT-07 (DECISIONS 731): a missing toolchain skips the test, and fails it under CANON_REQUIRE_CC.
 func TestFindGate(t *testing.T) {
@@ -93,5 +103,61 @@ func TestProbeCached(t *testing.T) {
 	}
 	if out, err := probeCached(filepath.Join(t.TempDir(), "absent"), row); err != nil {
 		t.Errorf("second probe ran again: %v: %s", err, out)
+	}
+}
+
+// DECISIONS 718 and the ELF ruling: a host whose objects are not ELF skips the harness, and fails it under CANON_REQUIRE_CC.
+func TestFindNotELF(t *testing.T) {
+	tests := []struct {
+		name, require string
+		wantSkip      bool
+		wantFail      bool
+	}{
+		{"skips without the variable", "", true, false},
+		{"fails with the variable", "1", false, true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Setenv(config.RequireCCEnv, tt.require)
+			r := &recorder{}
+			findOn(r, notLinux)
+			if r.skipped != tt.wantSkip || r.failed != tt.wantFail || len(r.gated) == 0 || !strings.Contains(r.gated[0], notLinux) {
+				t.Errorf("skipped %v failed %v gated %q", r.skipped, r.failed, r.gated)
+			}
+		})
+	}
+}
+
+// The ELF ruling: an object readelf cannot read is a host reason, a readable one is none.
+func TestObjectReason(t *testing.T) {
+	tc := find(t)
+	if got := objectReason(tc.GCC, tc.Readelf); got != "" {
+		t.Errorf("this host: %q", got)
+	}
+	if got := objectReason(tc.GCC, missingCompiler); got == "" {
+		t.Error("an unreadable object gave no reason")
+	}
+}
+
+// DECISIONS 718: the CI job without CANON_REQUIRE_CC reads this log: every missing tool, the ELF reason, and each row kept or dropped with its reason; it passes either way.
+func TestReportDroppedRows(t *testing.T) {
+	r := &recorder{}
+	tc := find(r)
+	for _, msg := range r.gated {
+		t.Logf("lost: %s", msg)
+	}
+	gxx, _ := exec.LookPath(gxxName)
+	clangxx, _ := exec.LookPath(clangName + cxxSuffix)
+	candidates := slices.Concat(referenceCandidates(tc), standardCandidates(tc), cxxCandidates(gxx, clangxx))
+	for _, row := range candidates {
+		if row.Compiler == "" {
+			t.Logf("row dropped: %s: compiler not found", row.Name)
+			continue
+		}
+		if out, err := probeCached(t.TempDir(), row); err != nil {
+			t.Logf("row dropped: %s: %v: %s", row.Name, err, out)
+			continue
+		}
+		t.Logf("row kept: %s", row.Name)
 	}
 }
