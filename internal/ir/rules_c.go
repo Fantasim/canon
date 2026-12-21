@@ -37,12 +37,3 @@ func (s *stage) checkCLongStrings(u *unit, es *emitSite) {
 		}
 	}
 }
-
-// checkCDependentResults is E8019 `CDependentResult` at each lookup of u whose result type holds a dependent type: its cells have no handle in C (DECISIONS 747 (4)) and E8017 keeps dependent types inside fields (CODEGEN.md §8a.9, DECISIONS 749).
-func (s *stage) checkCDependentResults(u *unit, es *emitSite) {
-	for _, site := range s.ownFns(u) {
-		if site.fn.Kind == FnLookup && typeHolds(&site.fn.Result, isDependent) {
-			u.reportGenConstruct(es, site.span(), diag.KindCDependentResult)
-		}
-	}
-}

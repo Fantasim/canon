@@ -77,7 +77,6 @@ const (
 	KindBinRetired
 	KindBoolean
 	KindBuiltin
-	KindCDependentResult
 	KindCInputField
 	KindCLongString
 	KindCTranslatedFn
@@ -193,7 +192,6 @@ const (
 	KindVariantCase
 	KindVariantMethod
 	KindView
-	KindWayCDependentResult
 	KindWayCInputField
 	KindWayCLongString
 	KindWayCTranslatedFn
@@ -264,7 +262,6 @@ var kindNames = [...]string{
 	"BinRetired",
 	"Boolean",
 	"Builtin",
-	"CDependentResult",
 	"CInputField",
 	"CLongString",
 	"CTranslatedFn",
@@ -380,7 +377,6 @@ var kindNames = [...]string{
 	"VariantCase",
 	"VariantMethod",
 	"View",
-	"WayCDependentResult",
 	"WayCInputField",
 	"WayCLongString",
 	"WayCTranslatedFn",
@@ -430,7 +426,6 @@ var kindWords = [...]string{
 	"retired bit set",
 	"true or false",
 	"built-in",
-	"a lookup whose result type holds a dependent type",
 	"an input field",
 	"a String constant over 4,095 bytes",
 	"a translated function",
@@ -546,9 +541,8 @@ var kindWords = [...]string{
 	"variant case",
 	"a variant-level method a generator must write",
 	"view",
-	"return the branch's key and look the value up, or make the function precomputed with a record result",
 	"keep the input fields in a package of their own that has no C emit",
-	"make it a let, whose string the pool holds",
+	"shorten it, or make it a let read in baked mode, whose string the pool holds",
 	"make it a lookup of at most 8,192 cells or a precomputed function, or give the package no C emit",
 	"type it as the variant and test the case with is",
 	"take an enum parameter instead",
