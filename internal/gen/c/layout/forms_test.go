@@ -153,8 +153,7 @@ func readBackForced(t *testing.T, p *ir.Package, f clayout.Read, seen map[[3]uin
 		}
 	}
 	for _, v := range lay.Fns {
-		fn := p.Fns[slices.IndexFunc(p.Fns, func(x *ir.ExportFn) bool { return x.Name == v.Name })]
-		if err := sameAs(p, lay, v, fnValue(fn)); err != nil {
+		if err := sameAs(p, lay, v, fnValue(fnOf(p, v))); err != nil {
 			t.Errorf("%s.%s() forced %v/%v: %v", p.Name, v.Name, f.Form, f.Coding, err)
 		}
 	}

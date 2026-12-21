@@ -94,18 +94,18 @@ value initialStatus
 initialStatus##0#codes form=constant coding=for width=0 base=0 count=1 dict=0 shares=-
 value defaultSeverity
 defaultSeverity##0#codes form=constant coding=for width=0 base=1 count=1 dict=0 shares=-
-fn canTransition
-canTransition##0#codes form=dense coding=for width=64 base=0 count=36 dict=0 shares=-
-fn columnOf
-columnOf##0#codes form=dense coding=for width=2 base=0 count=6 dict=0 shares=-
-fn areasVisibleTo
-areasVisibleTo##4#codes form=ends coding=for width=6 base=0 count=6 dict=0 shares=-
-areasVisibleTo.[]##0#codes form=dense coding=for width=4 base=0 count=34 dict=0 shares=-
-fn groupedAreasVisibleTo
-groupedAreasVisibleTo##4#codes form=ends coding=for width=4 base=0 count=6 dict=0 shares=-
-groupedAreasVisibleTo.[]#group#0#codes form=dense coding=for width=2 base=0 count=15 dict=0 shares=-
-groupedAreasVisibleTo.[]#areas#4#codes form=ends coding=for width=6 base=0 count=15 dict=0 shares=-
-groupedAreasVisibleTo.[].areas##0#codes form=dense coding=for width=4 base=0 count=34 dict=0 shares=-
+fn canTransitionResult
+canTransitionResult##0#codes form=dense coding=for width=64 base=0 count=36 dict=0 shares=-
+fn columnOfResult
+columnOfResult##0#codes form=dense coding=for width=2 base=0 count=6 dict=0 shares=-
+fn areasVisibleToResult
+areasVisibleToResult##4#codes form=ends coding=for width=6 base=0 count=6 dict=0 shares=-
+areasVisibleToResult.[]##0#codes form=dense coding=for width=4 base=0 count=34 dict=0 shares=-
+fn groupedAreasVisibleToResult
+groupedAreasVisibleToResult##4#codes form=ends coding=for width=4 base=0 count=6 dict=0 shares=-
+groupedAreasVisibleToResult.[]#group#0#codes form=dense coding=for width=2 base=0 count=15 dict=0 shares=-
+groupedAreasVisibleToResult.[]#areas#4#codes form=ends coding=for width=6 base=0 count=15 dict=0 shares=-
+groupedAreasVisibleToResult.[].areas##0#codes form=dense coding=for width=4 base=0 count=34 dict=0 shares=-
 enum teamboard.Actor
 teamboard.Actor##10#codes form=dense coding=lengths width=10 base=0 count=3 dict=0 shares=-
 teamboard.Actor##10#lengths form=dense coding=lengths width=4 base=7 count=3 dict=0 shares=-

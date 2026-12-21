@@ -74,7 +74,8 @@ const (
 	elemCount
 )
 
-// What one array holds.
+// What one array holds; ArrayCodeTable is no array of a value: a read step's name for the code table of
+// the coded table a ref names (CL-18).
 const (
 	ArrayBitmap ArrayKind = iota
 	ArrayCodes
@@ -86,6 +87,7 @@ const (
 	ArrayPairOffsets
 	ArrayPairLengths
 	ArrayIndex
+	ArrayCodeTable
 	arrayKindCount
 )
 
@@ -169,6 +171,7 @@ const (
 	nameOfCode  = "ofcode"
 	nameOrder   = "order"
 	nameEnum    = "enum"
+	nameResult  = "Result"
 	noShare     = "-"
 )
 

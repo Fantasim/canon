@@ -70,24 +70,24 @@ provenanceColumns#name#0#codes form=dense coding=lengths width=13 base=0 count=5
 provenanceColumns#name#0#lengths form=dense coding=lengths width=3 base=6 count=5 dict=0 shares=-
 provenanceColumns#sql#0#codes form=dense coding=for width=3 base=0 count=5 dict=0 shares=-
 provenanceColumns##find form=sorted coding=for width=3 base=0 count=5 dict=0 shares=-
-fn isTombstone
-isTombstone##0#codes form=dense coding=for width=64 base=0 count=9 dict=0 shares=-
-fn versionOf
-versionOf##0#codes form=dense coding=for width=3 base=0 count=9 dict=0 shares=-
-fn tierOf
-tierOf##0#codes form=dense coding=for width=3 base=0 count=9 dict=0 shares=-
-fn tableOf
-tableOf##0#codes form=dense coding=lengths width=13 base=0 count=9 dict=0 shares=-
-tableOf##0#lengths form=dense coding=lengths width=3 base=11 count=9 dict=0 shares=-
-fn hasInstanceId
-hasInstanceId##0#codes form=dense coding=for width=64 base=0 count=9 dict=0 shares=-
-fn wireSize
-wireSize##0#codes form=dense coding=for width=6 base=0 count=9 dict=0 shares=-
-fn emits
-emits##0#codes form=dense coding=for width=64 base=0 count=63 dict=0 shares=-
-fn createTableSql
-createTableSql##0#codes form=dense coding=lengths width=12 base=0 count=9 dict=0 shares=-
-createTableSql##0#lengths form=dense coding=lengths width=9 base=0 count=9 dict=0 shares=-
+fn isTombstoneResult
+isTombstoneResult##0#codes form=dense coding=for width=64 base=0 count=9 dict=0 shares=-
+fn versionOfResult
+versionOfResult##0#codes form=dense coding=for width=3 base=0 count=9 dict=0 shares=-
+fn tierOfResult
+tierOfResult##0#codes form=dense coding=for width=3 base=0 count=9 dict=0 shares=-
+fn tableOfResult
+tableOfResult##0#codes form=dense coding=lengths width=13 base=0 count=9 dict=0 shares=-
+tableOfResult##0#lengths form=dense coding=lengths width=3 base=11 count=9 dict=0 shares=-
+fn hasInstanceIdResult
+hasInstanceIdResult##0#codes form=dense coding=for width=64 base=0 count=9 dict=0 shares=-
+fn wireSizeResult
+wireSizeResult##0#codes form=dense coding=for width=6 base=0 count=9 dict=0 shares=-
+fn emitsResult
+emitsResult##0#codes form=dense coding=for width=64 base=0 count=63 dict=0 shares=-
+fn createTableSqlResult
+createTableSqlResult##0#codes form=dense coding=lengths width=12 base=0 count=9 dict=0 shares=-
+createTableSqlResult##0#lengths form=dense coding=lengths width=9 base=0 count=9 dict=0 shares=-
 enum telemetry.EventType
 telemetry.EventType##10#codes form=dense coding=lengths width=13 base=0 count=9 dict=0 shares=-
 telemetry.EventType##10#lengths form=dense coding=lengths width=3 base=11 count=9 dict=0 shares=-

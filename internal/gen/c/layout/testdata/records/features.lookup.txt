@@ -2,12 +2,12 @@ pool 46
 value upgradeRates
 upgradeRates#key#0#codes form=dense coding=for width=5 base=0 count=5 dict=0 shares=-
 upgradeRates#value#0#codes form=dense coding=for width=7 base=5 count=5 dict=0 shares=-
-fn canUpgrade
-canUpgrade##0#codes form=dense coding=for width=64 base=0 count=15 dict=0 shares=-
-fn upgradeCost
-upgradeCost##0#codes form=dense coding=for width=25 base=10000 count=3 dict=0 shares=-
-fn upgradeBonus
-upgradeBonus##0#codes form=dense coding=for width=6 base=0 count=21 dict=0 shares=-
+fn canUpgradeResult
+canUpgradeResult##0#codes form=dense coding=for width=64 base=0 count=15 dict=0 shares=-
+fn upgradeCostResult
+upgradeCostResult##0#codes form=dense coding=for width=25 base=10000 count=3 dict=0 shares=-
+fn upgradeBonusResult
+upgradeBonusResult##0#codes form=dense coding=for width=6 base=0 count=21 dict=0 shares=-
 enum features.lookup.Grade
 features.lookup.Grade##10#codes form=dense coding=lengths width=6 base=0 count=3 dict=0 shares=-
 features.lookup.Grade##10#lengths form=dense coding=lengths width=2 base=6 count=3 dict=0 shares=-

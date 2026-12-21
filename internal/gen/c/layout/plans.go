@@ -72,14 +72,15 @@ func keysColumn(rows []value.Value) *Column {
 	return c
 }
 
-// fnValue is a package fn as the value C stores (CL-19): a lookup's cells as a list of its result, in domain
-// order; a precomputed result that is no scalar as a value of its type; nil for one C does not store.
+// fnValue is a package fn as the value C stores, named <Fn>Result (CL-19, CS-24, CS-25): a lookup's cells as a
+// list of its result in domain order; a precomputed result that is no scalar as a value of its own type, its
+// natural rows (DECISIONS 737); nil for one C does not store.
 func fnValue(fn *ir.ExportFn) *ir.Value {
 	switch {
 	case fn.Kind == ir.FnLookup && fn.Table != nil:
-		return &ir.Value{Name: fn.Name, Type: ir.TypeRef{Kind: types.List, Elem: &fn.Result}, V: &value.List{Elems: fn.Table.Cells}}
+		return &ir.Value{Name: fn.Name + nameResult, Type: ir.TypeRef{Kind: types.List, Elem: &fn.Result}, V: &value.List{Elems: fn.Table.Cells}}
 	case fn.Kind == ir.FnPrecomputed && fn.Value != nil && !scalar(&fn.Result):
-		return &ir.Value{Name: fn.Name, Type: fn.Result, V: fn.Value}
+		return &ir.Value{Name: fn.Name + nameResult, Type: fn.Result, V: fn.Value}
 	}
 	return nil
 }
@@ -90,4 +91,33 @@ func scalar(t *ir.TypeRef) bool {
 		t = t.Elem
 	}
 	return slices.Contains(leafKinds, t.Kind)
+}
+
+// resultStrings are the strings C returns of p's precomputed scalar results, as pool offsets and lengths
+// (CS-24, CL-15): a String or literal union result, and a ref result held by its string key.
+func resultStrings(p *ir.Package, held *heldTables) []string {
+	w := &walker{p: p, held: held}
+	var out []string
+	for _, fn := range p.Fns {
+		t, ok := storedScalar(fn)
+		if !ok {
+			continue
+		}
+		if _, _, byPosition := held.entries(t); byPosition {
+			continue
+		}
+		if c, err := w.code(t, fn.Value); err == nil && c.str != "" {
+			out = append(out, c.str)
+		}
+	}
+	return out
+}
+
+// storedScalar is the type of a precomputed scalar result C returns as a literal, its optional unwrapped.
+func storedScalar(fn *ir.ExportFn) (*ir.TypeRef, bool) {
+	t := &fn.Result
+	if t.Kind == types.Optional && t.Elem != nil {
+		t = t.Elem
+	}
+	return t, fn.Kind == ir.FnPrecomputed && fn.Value != nil && slices.Contains(leafKinds, t.Kind)
 }

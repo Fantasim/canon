@@ -139,6 +139,10 @@ func composedReads(t *testing.T) {
 			t.Errorf("%v/%v/%d: %v, want a %d read at the code, %d loads deep", c.form, c.coding, c.elem, steps, c.op, c.depth)
 		}
 	}
+	ref, _ := clayout.Steps(clayout.FormDense, clayout.CodingFOR, clayout.ElemCodedRef)
+	if !slices.ContainsFunc(ref, func(s clayout.Step) bool { return s.Of == clayout.ArrayCodeTable && s.At == clayout.AtCode }) {
+		t.Errorf("a coded ref's read names no code table: %v", ref)
+	}
 	if s, _ := clayout.Steps(clayout.FormDense, clayout.CodingRaw, clayout.ElemFloat32); arrayRead(s) != clayout.ArrayFloat32 {
 		t.Errorf("a binary32 raw read: %v", s)
 	}

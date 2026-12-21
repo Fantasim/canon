@@ -54,4 +54,36 @@ export fn steps(g: Grade) -> [Int] {
   }
 }
 
+/// A pair: a precomputed record result.
+record Pair {
+  /// Its number.
+  a: Int
+  /// Its name.
+  b: String
+}
+
+/// A precomputed record: one row.
+export fn origin() -> Pair { return { a: 1, b: "origin" } }
+
+/// A precomputed list: its elements.
+export fn primes() -> [Int] { return [2, 3, 5] }
+
+/// A precomputed map: its pairs.
+export fn ages() -> {String: Int} { return { "ann": 31, "bob": 42 } }
+
+/// A precomputed String: a pool offset and length, no value.
+export fn title() -> String { return "the cells fixture" }
+
+/// A thing named by a string key.
+record Named {
+  /// Its key.
+  name: String
+}
+
+/// Things no value of the package emits.
+local let hidden: [Named] keyed by name = [{ name: "gamma" }]
+
+/// A precomputed ref by its string key, which no column holds.
+export fn pick() -> ref hidden { return gamma }
+
 emit cpp { out: "@out/cpp/c", namespace: "c", mode: baked }

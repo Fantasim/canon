@@ -48,8 +48,7 @@ func readBack(t *testing.T, p *ir.Package) (int, error) {
 		}
 	}
 	for _, v := range lay.Fns {
-		fn := p.Fns[slices.IndexFunc(p.Fns, func(f *ir.ExportFn) bool { return f.Name == v.Name })]
-		if err := sameAs(p, lay, v, fnValue(fn)); err != nil {
+		if err := sameAs(p, lay, v, fnValue(fnOf(p, v))); err != nil {
 			t.Errorf("%s.%s(): %v", p.Name, v.Name, err)
 		}
 	}

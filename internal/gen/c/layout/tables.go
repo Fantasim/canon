@@ -30,8 +30,8 @@ var (
 )
 
 // reads is the step table (CL-14), every entry at most three dependent loads and one population count, no
-// loop: the code-to-position's search form is the one exception (CL-17). A coded ref's second read at the
-// code is its target's code table (CL-18); a mask's count is its Len (CL-10; DECISIONS 737).
+// loop: the code-to-position's search form is the one exception (CL-17). A coded ref then reads its target's
+// code table (CL-18), whose one-entry form is a width-0 literal rendered as its base; a mask's count is its Len.
 var reads = []Read{
 	{FormConstant, CodingFOR, ElemCode, []Step{{OpLiteral, ArrayCodes, AtRow}}},
 	{FormDense, CodingFOR, ElemCode, []Step{{OpWindow, ArrayCodes, AtRow}, {OpAdd, ArrayCodes, AtCode}}},
@@ -89,12 +89,12 @@ var reads = []Read{
 	{FormConstant, CodingFOR, ElemMask, []Step{{OpLiteral, ArrayCodes, AtRow}, {OpCount, ArrayCodes, AtCode}}},
 	{FormDense, CodingFOR, ElemMask, []Step{{OpWindow, ArrayCodes, AtRow}, {OpAdd, ArrayCodes, AtCode}, {OpCount, ArrayCodes, AtCode}}},
 	{FormDense, CodingDict, ElemMask, []Step{{OpWindow, ArrayCodes, AtRow}, {OpDict, ArrayDict, AtCode}, {OpCount, ArrayCodes, AtCode}}},
-	{FormConstant, CodingFOR, ElemCodedRef, []Step{{OpLiteral, ArrayCodes, AtRow}, {OpWindow, ArrayCodes, AtCode}, {OpAdd, ArrayCodes, AtCode}}},
-	{FormDense, CodingFOR, ElemCodedRef, []Step{{OpWindow, ArrayCodes, AtRow}, {OpAdd, ArrayCodes, AtCode}, {OpWindow, ArrayCodes, AtCode}, {OpAdd, ArrayCodes, AtCode}}},
-	{FormSentinel, CodingFOR, ElemCodedRef, []Step{{OpWindow, ArrayCodes, AtRow}, {OpSentinel, ArrayCodes, AtCode}, {OpAdd, ArrayCodes, AtCode}, {OpWindow, ArrayCodes, AtCode}, {OpAdd, ArrayCodes, AtCode}}},
-	{FormBitmapDense, CodingFOR, ElemCodedRef, []Step{{OpBit, ArrayBitmap, AtRow}, {OpWindow, ArrayCodes, AtRow}, {OpAdd, ArrayCodes, AtCode}, {OpWindow, ArrayCodes, AtCode}, {OpAdd, ArrayCodes, AtCode}}},
-	{FormBitmapRank, CodingFOR, ElemCodedRef, []Step{{OpBit, ArrayBitmap, AtRow}, {OpRank, ArrayRank, AtRow}, {OpWindow, ArrayCodes, AtRank}, {OpAdd, ArrayCodes, AtCode}, {OpWindow, ArrayCodes, AtCode}, {OpAdd, ArrayCodes, AtCode}}},
-	{FormBitmapConstant, CodingFOR, ElemCodedRef, []Step{{OpBit, ArrayBitmap, AtRow}, {OpLiteral, ArrayCodes, AtRow}, {OpWindow, ArrayCodes, AtCode}, {OpAdd, ArrayCodes, AtCode}}},
+	{FormConstant, CodingFOR, ElemCodedRef, []Step{{OpLiteral, ArrayCodes, AtRow}, {OpWindow, ArrayCodeTable, AtCode}, {OpAdd, ArrayCodeTable, AtCode}}},
+	{FormDense, CodingFOR, ElemCodedRef, []Step{{OpWindow, ArrayCodes, AtRow}, {OpAdd, ArrayCodes, AtCode}, {OpWindow, ArrayCodeTable, AtCode}, {OpAdd, ArrayCodeTable, AtCode}}},
+	{FormSentinel, CodingFOR, ElemCodedRef, []Step{{OpWindow, ArrayCodes, AtRow}, {OpSentinel, ArrayCodes, AtCode}, {OpAdd, ArrayCodes, AtCode}, {OpWindow, ArrayCodeTable, AtCode}, {OpAdd, ArrayCodeTable, AtCode}}},
+	{FormBitmapDense, CodingFOR, ElemCodedRef, []Step{{OpBit, ArrayBitmap, AtRow}, {OpWindow, ArrayCodes, AtRow}, {OpAdd, ArrayCodes, AtCode}, {OpWindow, ArrayCodeTable, AtCode}, {OpAdd, ArrayCodeTable, AtCode}}},
+	{FormBitmapRank, CodingFOR, ElemCodedRef, []Step{{OpBit, ArrayBitmap, AtRow}, {OpRank, ArrayRank, AtRow}, {OpWindow, ArrayCodes, AtRank}, {OpAdd, ArrayCodes, AtCode}, {OpWindow, ArrayCodeTable, AtCode}, {OpAdd, ArrayCodeTable, AtCode}}},
+	{FormBitmapConstant, CodingFOR, ElemCodedRef, []Step{{OpBit, ArrayBitmap, AtRow}, {OpLiteral, ArrayCodes, AtRow}, {OpWindow, ArrayCodeTable, AtCode}, {OpAdd, ArrayCodeTable, AtCode}}},
 	{FormEmpty, CodingFOR, ElemEnds, []Step{{OpLiteral, ArrayCodes, AtRow}}},
 	{FormEnds, CodingFOR, ElemEnds, []Step{{OpEnds, ArrayCodes, AtRow}}},
 	{FormSparseEnds, CodingFOR, ElemEnds, []Step{{OpBit, ArrayBitmap, AtRow}, {OpRank, ArrayRank, AtRow}, {OpEnds, ArrayCodes, AtRank}}},
