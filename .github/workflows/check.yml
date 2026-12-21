@@ -31,7 +31,11 @@ jobs:
             tools/audit/toolchain/go.sum
       # make check requires the C++ toolchain (CANON_REQUIRE_CXX): g++ and clang++ are on the
       # runner, but neither nlohmann/json nor libc++ (clang++'s -stdlib=libc++ row) is.
-      - run: sudo apt-get update && sudo apt-get install -y nlohmann-json3-dev libc++-dev libc++abi-dev dash busybox
+      - run: sudo apt-get update && sudo apt-get install -y nlohmann-json3-dev libc++-dev libc++abi-dev dash busybox gcc clang binutils
+      # make check also requires the C compilers (CANON_REQUIRE_CC, set by the Makefile): gcc, clang
+      # with its x86, ARM and PowerPC backends (apt's clang has them all; the AArch64 freestanding rows
+      # are optional, DECISIONS 740) and binutils (size, nm, readelf), installed above. NOT RUN: CI is
+      # down for v0.5.2 (ADR-0030 §10.1).
       # make check also requires the shells (CANON_REQUIRE_SHELL, set by the Makefile): bash 4.2 or
       # later and dash (dash and busybox installed above; busybox is optional), and node with
       # util.parseEnv (Node 20.12 or 21.7 and later: the "node" release below satisfies it).
@@ -81,7 +85,9 @@ jobs:
   # keeps CANON_REQUIRE_CXX (a missing toolchain fails loudly there). Windows' general steps run
   # without CANON_REQUIRE_CXX (the C++ harness skips what its toolchain lacks, by design, never
   # turning the job red; a compiler on PATH still runs what needs no nlohmann/json, such as
-  # gen/cpp's matcher test); a dedicated step alone requires MSVC.
+  # gen/cpp's matcher test); a dedicated step alone requires MSVC. Neither job sets CANON_REQUIRE_CC
+  # (DECISIONS 718: a job that cannot serve a toolchain sets no switch): Apple clang has no PowerPC
+  # backend and Windows has no gcc or binutils, so the C rows are proven on Linux (not run).
   check-macos:
     runs-on: macos-latest
     env:

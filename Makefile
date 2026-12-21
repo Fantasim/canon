@@ -36,9 +36,14 @@ GO_FILES     = $(shell find . -name '*.go' -not -path './examples/*/expected/*' 
 # (internal/testkit/shell, DECISIONS 711): bash 4.2 or later, dash, and node with util.parseEnv
 # (Node 20.12 or 21.7 and later) must be on PATH, else the test fails instead of skipping; busybox
 # is optional and never fails it.
+# CANON_REQUIRE_CC does the same for the C compilers of the generated C (internal/testkit/cc,
+# DECISIONS 718, 731, 740): gcc and clang, clang with its x86, ARM and PowerPC backends (the
+# freestanding and big-endian rows), and binutils (size, nm, readelf) must be on PATH, else the
+# test fails instead of skipping; the freestanding AArch64 rows are optional and never fail it.
 check: export CANON_REQUIRE_CXX=1
 check: export CANON_REQUIRE_TS=1
 check: export CANON_REQUIRE_SHELL=1
+check: export CANON_REQUIRE_CC=1
 check: fmt-check vet test stress-short goldens-vet goldens-check diag-check vm-check audit-self audit-check
 
 fmt-check:
