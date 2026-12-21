@@ -9033,3 +9033,8 @@ round 2", "PS1 review", "PS2 round 2"):
      extended; CL-04 amended), its getter casting the code: Q reads no array of P's translation unit (CS-16), and Q's objects keep CS-34's
      undefined-symbol sets. CL-04 and CS-04 carry 753 and this item. Reason: a consumer's output follows the copies it includes and
      reads nothing of another translation unit but stamp objects (GEN-C-FOREIGN's review, v0.5.2 run, 2026-12-21).
+755. **C across packages, third readings (CODEGEN.md §8a.2 CL-21, §8a.8 CS-34; follows 754).** (1) A map or table key column that
+     holds another package's `@codes` enum holds its code (754 (3)), so `Find` orders it by the code, the column's content, where
+     CL-21 orders this package's `@codes` keys by declaration position. (2) CS-34's undefined-symbol sets of an object that reads
+     another package's types also hold the stamp objects its header redeclares (rule 4 makes them unavoidable; each is one byte of the
+     owner's `.rodata`). Reason: each is what the code must do once 754 holds (GEN-C-FOREIGN, v0.5.2 run, 2026-12-21).
