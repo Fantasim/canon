@@ -94,6 +94,10 @@ record Card {
   foe: Foe(size)
   /// Gone, a Never? field.
   gone: Never?
+  /// Its hand, a keyed list.
+  hand: [Cost] keyed by gold
+  /// Its rows, a table field.
+  rows: table Cost
   /// Its bonus, renamed in C.
   bonus: Int? @c(name: "Extra")
   /// Its tree, a recursive class met at an optional field.
@@ -116,11 +120,14 @@ record Card {
 /// The cards, renamed in C.
 @c(name: "Deck")
 let cards: table Card = {
-  ace { suit: hearts, cost: { gold: 1 }, tags: ["a"], grid: [[1]], effect: heal { hp: 2 }, size: small, fit: 3, fits: [1], monster: "M", foe: "M", bonus: 4, tree: { label: "r", kids: [{ label: "k" }] }, new: 1 }
+  ace { suit: hearts, cost: { gold: 1 }, tags: ["a"], grid: [[1]], effect: heal { hp: 2 }, size: small, fit: 3, fits: [1], monster: "M", foe: "M", hand: [{ gold: 1 }], rows: { x { gold: 2 } }, bonus: 4, tree: { label: "r", kids: [{ label: "k" }] }, new: 1 }
 }
 
 /// Roots, whose rows are a recursive class.
 let roots: [Node] = [{ label: "x" }]
+
+/// Prices, a root map of records.
+let prices: {Suit: Cost} = { hearts: { gold: 1 } }
 
 /// A limit.
 let limit: Int = 3
@@ -266,7 +273,7 @@ func buildDeck(t *testing.T) cDeck {
 	return cDeck{pkgs[i], ir.PlanCNames(pkgs[i], pkgs[i].Emits[0])}
 }
 
-// cDeclaredFile is the names cPlanDeck's plan declares, one "scope name" a line, sorted; canon_c.h's identifiers left out.
+// cDeclaredFile is the names cPlanDeck's plan declares, one "scope name" a line, sorted; canon_c.h's identifiers left out of the program's scope, where the plan holds them fixed.
 const cDeclaredFile = "testdata/cplan/deck.names"
 
 // CODEGEN.md §3.3 CN-03 to CN-05, §8a.5, §8a.6 (DECISIONS 746, 747): the name set cValueWalk and the views declare for cPlanDeck, every scope, equals testdata/cplan/deck.names, which -update rewrites and whose diff is read; a Never? field has no getter and no member (747 (5)).
@@ -279,7 +286,7 @@ func TestCNamePlanDeclared(t *testing.T) {
 	var lines []string
 	for scope, names := range ir.CScopeNames(d.pl) { //canon:unordered sorted below
 		for name := range names { //canon:unordered sorted below
-			if !runtime[name] {
+			if scope != d.pl.Prefix() || !runtime[name] {
 				lines = append(lines, scope+" "+name)
 			}
 		}
