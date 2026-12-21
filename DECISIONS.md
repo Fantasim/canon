@@ -8939,7 +8939,7 @@ round 2", "PS1 review", "PS2 round 2"):
      word CN-06 must escape is `E8011` `cReserved` (its presence member would hold `__`); the way out is `@c(name:)`. (3) The pool
      `pfx_d_pool` and every per-package object without a stamp are in CN-08's one scope: two packages sharing a prefix whose objects
      meet are `E8005` `prefix`. (4) A lookup parameter's escaped word that meets another parameter or a name the function writes
-     (CS-26's `ev`) is `E8005` `both`. (5) A dependent branch of a structured type takes the position `<P>_<Branch>`, as its
-     `At<Branch>` accessor (CS-13); a stored structured per-row result takes `<P>_<Fn>`; a map whose values are collections uses
+     (CS-26's `ev`) is `E8005` `derived` (a parameter takes no `@c(name:)`; the way out is a Canon rename). (5) A dependent type's branches are scalars, strings, enums or refs (TYPES, `E8017`), so no
+     branch takes a position of its own; a stored structured per-row result takes `<P>_<Fn>`; a map whose values are collections uses
      `<P>_Elem`. (6) `@c(name:)` on a value renames `pfx_Get<V>` only (744 (3)). Reason: each keeps generated C valid and
      every collision a finding, by the strictest reading (25) where the C rules were silent (IR-CPLAN-DATA, v0.5.2 run, 2026-12-21).
