@@ -21,7 +21,11 @@ let v: Int = 1
 emit json { out: "@out/" }
 emit c { out: "@out/" }
 -- want --
-[exit 0]
+[exit 1]
 [stdout]
 0 errors, 0 warnings in 1 package (…)
+c:
+  stale @out/a.gen.c
+  stale @out/a.gen.h
+  stale @out/canon_c.h
 [stderr]

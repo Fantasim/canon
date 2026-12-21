@@ -29,6 +29,10 @@ warning[W1640]  a/a.canon:5:5
   value v has no menu: the studio lists it under "No menu"
 
 0 errors, 1 warning in 1 package (…)
+c:
+  stale @out/a.gen.c
+  stale @out/a.gen.h
+  stale @out/canon_c.h
 json:
   stale @out/v.json
 bin:

@@ -1,0 +1,22 @@
+CODEGEN.md CS-01, DECISIONS 721: an emit c and an emit cpp of one package writing into one directory collide on a.gen.h.
+-- project.canon --
+project acme {
+  canon: "0.2"
+  roots {
+    out: "out"
+  }
+}
+-- a/a.canon --
+/// A.
+package a
+
+/// V.
+let v: Int = 1
+
+emit cpp { out: "@out/a" }
+emit c { out: "@out/a" }
+-- findings.txt --
+error[E8152]  a/a.canon:8:15
+  outputs collide: @out/a/a.gen.h and @out/a/a.gen.h
+
+1 error, 0 warnings in 1 package (…)
