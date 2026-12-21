@@ -9064,7 +9064,8 @@ round 2", "PS1 review", "PS2 round 2"):
 758. **E8004 `copyMix` judged on every copy reached (CODEGEN.md §2.8, §8a.9; amends 756 (2); follows 757).** A C copy Q is refused when
      the copies of one package R its output reaches, through Q's own types and through each import's copy, transitively, are not one
      copy, whether or not Q imports R itself (two imports' copies reaching two copies of R put two C types for one Canon type in one
-     program, and may define one symbol twice). Once per such R and copy of Q, at the copy's `out` entry (as `noCopy`), naming the
-     first copy reached (Q's own, else through the first import in import order) and the import through which the second is reached;
+     program, and may define one symbol twice). Once per such R and copy of Q, at the copy's `out` entry (as `noCopy`), naming Q's
+     root and the roots of the first two copies of R reached (Q's own first, then import by import), and as way out one copy of R
+     reachable from Q's root or one C emit of R (no import is named: the import to re-emit depends on the whole graph);
      judged beside `copyOptions`, each a cause of its own. Reason: the rule's purpose is one C type per Canon type in a program; the
      direct-import shape was only its first case (IR-CCOPIES's review, v0.5.2 run, 2026-12-21; DECISIONS 756 lands with it).
