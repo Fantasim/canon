@@ -10,10 +10,8 @@ import (
 const cTestPackage = "/// a.\npackage a\n\n/// Port.\nconst PORT = 8080\n\n/// Host.\nlet host: String = \"x\"\n\n" +
 	"emit c { out: \"@out/a\", mode: baked }\nemit json { out: \"@out/a/\" }\n"
 
-// API.md B1b, DECISIONS 721: TargetC is a target; a build selecting it over a valid emit c passes
-// the check, returns no error and no panic, and writes no output of another target (DECISIONS 201:
-// selecting c filters); every output it does report is named c, which BUILD-CTARGET's generator
-// will produce (BUILD-CTARGET adds the exact list).
+// API.md B1b, DECISIONS 721, 201: selecting c builds a valid emit c, writes no other target's output,
+// and names every output it reports c (BUILD-CTARGET adds the exact list).
 func TestBuildTargetC(t *testing.T) {
 	if canon.TargetC != "c" {
 		t.Fatalf("TargetC = %q, want c", canon.TargetC)
