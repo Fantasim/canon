@@ -8975,3 +8975,16 @@ round 2", "PS1 review", "PS2 round 2"):
      result hold one only inside a dependent map (or a list or optional of one), and 747 (4) gives such a result its collection handle
      at `<Fn>Result`'s position; owed 44's bare dependent result cannot be written. Reason: refuse only what C cannot write, at stage E,
      with a plain way out (DECISIONS 305) (IR-CLIMITS's review, v0.5.2 run, 2026-12-21).
+750. **C baked mode, readings (CODEGEN.md §8a.2.4 CL-14, §8a.5 CS-10, CS-14, CS-17, §8a.10 CT-16; follows 740, 748).** (1) CT-16's
+     object-code check is "no cycle in a getter's control-flow graph": a backward jump that closes no loop (gcc's block layout makes
+     them) passes; CL-17's search form stays exempt, found as the functions that call it. (2) `Begin`/`Next` exist for lists of
+     non-optional elements and maps of non-optional values only; a `[T?]` or `{K: V?}` is read through `At`, `ValueAt` and their
+     partial forms. (3) An optional scalar value is read by `bool pfx_Get<V>(T *out)`, container-less, defined in `.gen.c` under its
+     stamped name behind a `static inline` wrapper as a scalar value's (CS-04's container-less rule), false and `*out` zero when absent.
+     (4) A record or variant value of a recursive class is read as any record or variant value: its getters take the container and read
+     the root, row 0 of its segment; its class fields are `canon_rec` (CS-17), and a collection of the class is its `canon_list` or
+     `canon_map` handle. (5) A binary32-stored `Float` widens to `double` by `canon_c.h`'s `canon_c_f32_to_f64`, integer bit
+     operations only, so no freestanding row calls a library helper (`__aeabi_f2d`); a package holding a `Float` is not compiled on the
+     optional `-mgeneral-regs-only` AArch64 rows (740), the test logging the skip. (6) A define ref's value (`Get<F>Value`, `AtValue`,
+     `As<B>Value`) is a column `clayout` lays out beside the key; GEN-C-FOREIGN builds it. Reason: each is the reading the code and the
+     tests can hold to, closest to C++'s shape, with no library call on a freestanding target (GEN-C-BAKED, v0.5.2 run, 2026-12-21).
