@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strconv"
 
+	cppruntime "github.com/fantasim/canonlang/internal/gen/cpp/runtime"
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/value"
 )
@@ -20,7 +21,7 @@ func (g *gen) constants() error {
 			return fmt.Errorf(fmtWrap, err, c.Name)
 		}
 		g.h.doc(0, c.Doc)
-		g.h.line(0, defineFormat, g.pl.ConstName(c), text)
+		g.h.line(0, cppruntime.DefineFormat, g.pl.ConstName(c), text)
 		g.h.blank()
 	}
 	return nil

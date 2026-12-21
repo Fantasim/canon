@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	cppruntime "github.com/fantasim/canonlang/internal/gen/cpp/runtime"
 	"github.com/fantasim/canonlang/internal/ir"
 )
 
@@ -62,7 +63,7 @@ func (g *gen) qualifier(pkg string) string {
 // headerOf is the include path of imported package pkg's header, e its cpp emit.
 func (g *gen) headerOf(pkg string, e *ir.Emit) string {
 	segs := strings.Split(pkg, qnameSep)
-	return path.Join(ir.RelPath(g.emit.Dir, e.Dir), segs[len(segs)-1]+genHeaderSuffix)
+	return path.Join(ir.RelPath(g.emit.Dir, e.Dir), segs[len(segs)-1]+cppruntime.HeaderSuffix)
 }
 
 // headerDeclares reports a package whose names the header already declares or includes, so

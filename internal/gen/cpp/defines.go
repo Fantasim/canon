@@ -19,7 +19,7 @@ var definesText string
 func (g *gen) definesFile() []byte {
 	var w writer
 	for _, d := range ir.CppDefineLines(g.p) {
-		w.linef(0, defineFormat, d.Name, g.defineValue(d))
+		w.linef(0, cppruntime.DefineFormat, d.Name, g.defineValue(d))
 	}
 	if w.String() == "" {
 		return nil

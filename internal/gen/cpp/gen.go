@@ -127,7 +127,7 @@ func definesOnly(p *ir.Package, e *ir.Emit) ([]ir.File, error) {
 	if defines == nil { // check's definesEmpty refuses a package without a define first
 		return nil, fmt.Errorf("%w: defines emit %s of a package with no define", ErrMalformed, e.Out)
 	}
-	return []ir.File{{Path: g.last + definesSuffix, Content: defines}}, nil
+	return []ir.File{{Path: g.last + cppruntime.DefinesSuffix, Content: defines}}, nil
 }
 
 func newGen(p *ir.Package, e *ir.Emit) *gen {
@@ -214,12 +214,12 @@ func (g *gen) files() []ir.File {
 	if g.data() {
 		out = append(out, ir.File{Path: binRuntimeFile, Content: []byte(runtimeBinText)})
 	}
-	out = append(out, ir.File{Path: g.last + genHeaderSuffix, Content: header}, ir.File{Path: g.last + genSourceSuffix, Content: source})
+	out = append(out, ir.File{Path: g.last + cppruntime.HeaderSuffix, Content: header}, ir.File{Path: g.last + genSourceSuffix, Content: source})
 	if g.translated() {
 		out = append(out, ir.File{Path: g.last + conformanceSuffix, Content: g.conformance()})
 	}
 	if defines := g.definesFile(); defines != nil {
-		out = append(out, ir.File{Path: g.last + definesSuffix, Content: defines})
+		out = append(out, ir.File{Path: g.last + cppruntime.DefinesSuffix, Content: defines})
 	}
 	return out
 }
@@ -306,7 +306,7 @@ func (g *gen) source() []byte {
 	g.loadInputs()
 	var out writer
 	out.printf(markerFormat, g.p.Dir)
-	out.linef(0, includeQuotedFormat, g.last+genHeaderSuffix)
+	out.linef(0, includeQuotedFormat, g.last+cppruntime.HeaderSuffix)
 	out.blank()
 	var last []string // the runtime of a mode that reads data, then the imports the code names and the header did not include
 	switch {

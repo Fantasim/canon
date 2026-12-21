@@ -23,6 +23,10 @@ typedef int64_t ids_AccountId;
 #define ids_AccountId_guest INT64_C(-1)
 enum { ids_kAccountIdCount = 2 };
 
+/// The key of an entry of slots. The value is the entry's code, which stays when entry files move; its position is ids_SlotId_ToPosition(id).
+typedef uint8_t ids_SlotId;
+enum { ids_kSlotIdCount = 0 };
+
 #ifdef __cplusplus
 }
 #endif

@@ -29,6 +29,15 @@ let accounts: stable table Account = {
   guest { code: -1 }
 }
 
+/// A coded record whose table holds no entry.
+record Slot {
+  /// Its code.
+  code: UInt8 @stable
+}
+
+/// No slot yet: its id is a typedef of the code type with no enumerator.
+let slots: stable table Slot = {}
+
 /// A plain table: in types mode its id is a key, with no enum.
 record Zone {
   /// Its name.

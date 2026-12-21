@@ -3,6 +3,7 @@ package cgen
 import (
 	"fmt"
 
+	cppruntime "github.com/fantasim/canonlang/internal/gen/cpp/runtime"
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
 )
@@ -43,7 +44,7 @@ func (g *gen) classBounds(class any, fields []*ir.Field) error {
 				return fmt.Errorf(fmtWrap, err, f.Name)
 			}
 			g.h.doc(0, fmt.Sprintf(boundDoc, ir.BoundSideSentence(b.Side), ir.BoundSubject(f, b), ir.RangeText(b.Level)))
-			g.h.line(0, defineFormat, g.pl.BoundName(class, f, b), text)
+			g.h.line(0, cppruntime.DefineFormat, g.pl.BoundName(class, f, b), text)
 			g.h.blank()
 		}
 	}

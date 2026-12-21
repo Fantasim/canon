@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"slices"
 
+	cppruntime "github.com/fantasim/canonlang/internal/gen/cpp/runtime"
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/value"
 )
@@ -20,7 +21,7 @@ func definesFile(p *ir.Package) ([]byte, error) {
 		if err != nil {
 			return nil, err
 		}
-		w.line(0, defineFormat, d.Name, text)
+		w.line(0, cppruntime.DefineFormat, d.Name, text)
 	}
 	if w.b.Len() == 0 {
 		return nil, nil

@@ -28,7 +28,7 @@ func wantLines(t *testing.T, text string, want ...string) {
 	}
 }
 
-// CODEGEN.md §8a.4 CS-08: an enum is a typedef'd C enum with C++'s values (positions, or codes under @codes), its count, and its live count when a member is retired; a code outside int32_t gives a typedef of the code type and one INT64_C macro per member; docs go on the type and on the member (§2.6).
+// CODEGEN.md §8a.4 CS-08: an enum is a typedef'd C enum with C++'s values (positions, or codes under @codes), its count, and its live count when a member is retired; a code outside int32_t, or no member (log-2026-12-21), gives a typedef of the code type (uint8_t for positions) and one INT64_C macro per member; docs go on the type and on the member (§2.6).
 func TestEnums(t *testing.T) {
 	h := headerOf(t, "enums")
 	wantLines(t, h,
@@ -41,6 +41,8 @@ func TestEnums(t *testing.T) {
 		"#define enums_Wide_under INT64_C(-3000000000)", "#define enums_Wide_top INT64_C(9223372036854775807)",
 		"enum { enums_kWideCount = 5 };",
 		"typedef uint32_t enums_Flags32;", "#define enums_Flags32_large INT64_C(4000000000)",
+		"/// An enum of no member: a typedef of the narrowest position type.", "typedef uint8_t enums_Nothing;", "enum { enums_kNothingCount = 0 };",
+		"typedef uint16_t enums_Spare;", "enum { enums_kSpareCount = 0 };",
 	)
 	if strings.Contains(h, "enums_kElementLiveCount") {
 		t.Error("an enum without a retired member has a live count")
@@ -63,7 +65,7 @@ func TestKindAndBranchEnums(t *testing.T) {
 	}
 }
 
-// CODEGEN.md §8a.4 CS-09, §2.5 T15c: in types mode a coded table's id is the enum of its codes, retired keys included, with its count and T15c's text; a code outside int32_t takes the macro form; a table that is not coded has no id at all (its id is a canon_str key).
+// CODEGEN.md §8a.4 CS-09, §2.5 T15c: in types mode a coded table's id is the enum of its codes, retired keys included, with its count and T15c's text; a code outside int32_t, or no entry (log-2026-12-21), takes the typedef form; a table that is not coded has no id at all (its id is a canon_str key).
 func TestTypesModeIDs(t *testing.T) {
 	h := headerOf(t, "ids")
 	wantLines(t, h,
@@ -72,6 +74,7 @@ func TestTypesModeIDs(t *testing.T) {
 		"    ids_BadgeId_champion = 7", "} ids_BadgeId;", "enum { ids_kBadgeIdCount = 4 };",
 		"typedef int64_t ids_AccountId;", "#define ids_AccountId_root INT64_C(5000000000)", "#define ids_AccountId_guest INT64_C(-1)",
 		"enum { ids_kAccountIdCount = 2 };",
+		"typedef uint8_t ids_SlotId;", "enum { ids_kSlotIdCount = 0 };",
 	)
 	if strings.Contains(h, "ZoneId") {
 		t.Error("a table that is not coded has an id enum in types mode")

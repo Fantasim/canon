@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 
+	cppruntime "github.com/fantasim/canonlang/internal/gen/cpp/runtime"
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
 )
@@ -35,7 +36,7 @@ func BakedDriverSource(p *ir.Package, e *ir.Emit) ([]ir.File, error) {
 	if g.err != nil {
 		return nil, g.err
 	}
-	src := fmt.Sprintf(bakedDriverText, g.last+genHeaderSuffix, driverSinksText, d.declText(), driverDumpsText, d.defs.String(), runs.String())
+	src := fmt.Sprintf(bakedDriverText, g.last+cppruntime.HeaderSuffix, driverSinksText, d.declText(), driverDumpsText, d.defs.String(), runs.String())
 	return []ir.File{{Path: driverFile(g.last + underscore + modeText(e.Mode)), Content: []byte(src)}}, nil
 }
 

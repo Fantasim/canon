@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	cppruntime "github.com/fantasim/canonlang/internal/gen/cpp/runtime"
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
 )
@@ -58,7 +59,7 @@ func (g *gen) conformance() []byte {
 	var w writer
 	w.printf(markerFormat, g.p.Dir)
 	w.printf(conformanceHeaderFormat, g.p.Name)
-	w.linef(0, includeQuotedFormat, g.last+genHeaderSuffix)
+	w.linef(0, includeQuotedFormat, g.last+cppruntime.HeaderSuffix)
 	w.blank()
 	includes(&w, body.String(), nil)
 	g.namespaceBody(&w, g.emit.Namespace+scopeSep+conformanceNS, body.String(), "")

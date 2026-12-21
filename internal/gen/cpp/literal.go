@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	cppruntime "github.com/fantasim/canonlang/internal/gen/cpp/runtime"
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
 	"github.com/fantasim/canonlang/internal/value"
@@ -52,7 +53,7 @@ func intLit(v int64) string {
 func decimalLit(v int64) string {
 	text := strconv.FormatInt(v, decimalBase)
 	if v <= math.MinInt32 {
-		return text + longLongSuffix
+		return text + cppruntime.LongLongSuffix
 	}
 	return text
 }

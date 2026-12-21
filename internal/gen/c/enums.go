@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	cppruntime "github.com/fantasim/canonlang/internal/gen/cpp/runtime"
 	"github.com/fantasim/canonlang/internal/ir"
 )
 
@@ -28,17 +29,14 @@ type enumType struct {
 }
 
 // enums writes the declared enums in declaration order (CODEGEN.md §2.7, §8a.4 CS-08).
-func (g *gen) enums() error {
+func (g *gen) enums() {
 	for _, e := range typesOf[*ir.Enum](g.p) {
-		if err := g.enum(e); err != nil {
-			return err
-		}
+		g.enum(e)
 	}
-	return nil
 }
 
 // kindEnums writes each variant's kind enum, its cases at their ordinals; a fieldless case's doc goes on its member (CODEGEN.md §2.6, §8a.4 CS-08).
-func (g *gen) kindEnums() error {
+func (g *gen) kindEnums() {
 	for _, v := range typesOf[*ir.Variant](g.p) {
 		t := enumType{name: g.pl.KindName(v)}
 		for i, c := range v.Cases {
@@ -48,27 +46,21 @@ func (g *gen) kindEnums() error {
 			}
 			t.members = append(t.members, m)
 		}
-		if err := g.enumBlock(t); err != nil {
-			return err
-		}
+		g.enumBlock(t)
 		g.h.blank()
 	}
-	return nil
 }
 
 // branchEnums writes each dependent type's branch enum, its branches at their ordinals (CODEGEN.md §5.6, §8a.4 CS-08).
-func (g *gen) branchEnums() error {
+func (g *gen) branchEnums() {
 	for _, d := range typesOf[*ir.Dependent](g.p) {
 		t := enumType{name: g.pl.BranchName(d)}
 		for i, b := range d.Branches {
 			t.members = append(t.members, enumerator{name: g.pl.BranchMember(d, b), value: int64(i)})
 		}
-		if err := g.enumBlock(t); err != nil {
-			return err
-		}
+		g.enumBlock(t)
 		g.h.blank()
 	}
-	return nil
 }
 
 // typesOf are p's types of Go type T, in declaration order.
@@ -83,7 +75,7 @@ func typesOf[T ir.Type](p *ir.Package) []T {
 }
 
 // enum writes a declared enum with C++'s values, positions or @codes codes, its count, and its live count when a member is retired (CS-08).
-func (g *gen) enum(e *ir.Enum) error {
+func (g *gen) enum(e *ir.Enum) {
 	t := enumType{name: g.pl.EnumName(e), doc: e.Doc, codes: e.Codes}
 	live := 0
 	for i, m := range e.Members {
@@ -96,30 +88,24 @@ func (g *gen) enum(e *ir.Enum) error {
 			live++
 		}
 	}
-	if err := g.enumBlock(t); err != nil {
-		return err
-	}
+	g.enumBlock(t)
 	g.h.line(0, countFormat, g.pl.EnumCount(e), len(e.Members))
 	if live < len(e.Members) {
 		g.h.line(0, countFormat, g.pl.EnumLiveCount(e), live)
 	}
 	g.h.blank()
-	return nil
 }
 
-// enumBlock writes t's doc and declaration: typedef enum, or, when a code lies outside int32_t, a typedef of the code type and one INT64_C macro per member (UINT64_C above INT64_MAX) (CS-08). C has no enum of no member: that spec gap is not written.
-func (g *gen) enumBlock(t enumType) error {
-	if len(t.members) == 0 {
-		return fmt.Errorf(fmtEmpty, ErrUnbuilt, t.name)
-	}
+// enumBlock writes t's doc and declaration (CS-08): typedef enum, or a typedef of its code type, then one INT64_C macro per member (UINT64_C above INT64_MAX), when a code lies outside int32_t or it has no member, which no C enum holds (log-2026-12-21).
+func (g *gen) enumBlock(t enumType) {
 	g.h.doc(0, t.doc)
-	if wide(t) {
-		g.h.line(0, typedefFormat, intType(width(*t.codes), t.codes.Signed), t.name)
+	if len(t.members) == 0 || wide(t) {
+		g.h.line(0, typedefFormat, codeType(t), t.name)
 		for _, m := range t.members {
 			g.h.doc(0, m.doc)
-			g.h.line(0, defineFormat, m.name, intMacro(bits64, t.codes.Signed || m.value >= 0, m.value))
+			g.h.line(0, cppruntime.DefineFormat, m.name, intMacro(bits64, t.codes.Signed || m.value >= 0, m.value))
 		}
-		return nil
+		return
 	}
 	var body writer
 	for i, m := range t.members {
@@ -131,7 +117,14 @@ func (g *gen) enumBlock(t enumType) error {
 		body.line(1, enumeratorFormat+sep, m.name, strconv.FormatInt(m.value, decimalBase))
 	}
 	g.h.write(fmt.Sprintf(enumText, t.name, body.String()))
-	return nil
+}
+
+// codeType is the C type of an enum written as a typedef: its code type, or for one of positions the narrowest that holds them, as C++'s underlying type (§5.2).
+func codeType(t enumType) string {
+	if t.codes == nil {
+		return intType(positionBits, false)
+	}
+	return intType(width(*t.codes), t.codes.Signed)
 }
 
 // wide reports a code outside int32_t, which no C enumerator holds (CS-08).

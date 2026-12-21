@@ -50,6 +50,14 @@ typedef uint32_t enums_Flags32;
 #define enums_Flags32_large INT64_C(4000000000)
 enum { enums_kFlags32Count = 2 };
 
+/// An enum of no member: a typedef of the narrowest position type.
+typedef uint8_t enums_Nothing;
+enum { enums_kNothingCount = 0 };
+
+/// A @codes enum of no member: a typedef of its code type.
+typedef uint16_t enums_Spare;
+enum { enums_kSpareCount = 0 };
+
 typedef enum enums_EffectKind {
     enums_EffectKind_heal = 0,
     enums_EffectKind_buff = 1,

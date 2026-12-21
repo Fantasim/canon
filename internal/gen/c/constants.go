@@ -2,16 +2,13 @@ package cgen
 
 // The files of an emit c (CODEGEN.md §2.3, §8a.1 CS-01) and the separator of a package path.
 const (
-	runtimeFile   = "canon_c.h"
-	headerSuffix  = ".gen.h"
-	sourceSuffix  = ".gen.c"
-	definesSuffix = ".defines" + headerSuffix
-	qnameSep      = "."
+	runtimeFile  = "canon_c.h"
+	sourceSuffix = ".gen.c"
+	qnameSep     = "."
 )
 
 // One-line C formats: a macro, an enum's count, a typedef, an enumerator, an indent, the list separator.
 const (
-	defineFormat     = "#define %s %s"
 	countFormat      = "enum { %s = %d };"
 	typedefFormat    = "typedef %s %s;"
 	enumeratorFormat = "%s = %s"
@@ -55,12 +52,12 @@ const (
 	escapedQuestion   = "\\?"
 	octalEscapeFormat = "\\%03o"
 	bits32, bits64    = 32, 64
+	positionBits      = 8 // the narrowest type C++ gives an enum of positions (§5.2), here one of no member
 	decimalBase       = 10
 )
 
 // The defines header's values, as C++ writes them (CODEGEN.md §7.9, DECISIONS 717, 733): a decimal, LL at or below -2^31, the smallest Int as an expression; a Bool is 0 or 1.
 const (
-	longLongSuffix     = "LL"
 	intMinDefineFormat = "(%d - 1)"
 )
 

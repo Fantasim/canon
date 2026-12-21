@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	cppruntime "github.com/fantasim/canonlang/internal/gen/cpp/runtime"
 	"github.com/fantasim/canonlang/internal/ir"
 )
 
@@ -93,7 +94,7 @@ func defineInt(v int64) string {
 	case v == math.MinInt64:
 		return fmt.Sprintf(intMinDefineFormat, math.MinInt64+1)
 	case v <= math.MinInt32:
-		return text + longLongSuffix
+		return text + cppruntime.LongLongSuffix
 	}
 	return text
 }

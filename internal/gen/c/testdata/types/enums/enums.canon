@@ -32,6 +32,12 @@ enum Wide @codes(Int) {
 /// Codes of an unsigned type past int32_t.
 enum Flags32 @codes(UInt32) { small = 1, large = 4000000000 }
 
+/// An enum of no member: a typedef of the narrowest position type.
+enum Nothing {}
+
+/// A @codes enum of no member: a typedef of its code type.
+enum Spare @codes(UInt16) {}
+
 /// What using an item does.
 variant Effect {
   /// Restores hit points.

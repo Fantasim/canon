@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	cruntime "github.com/fantasim/canonlang/internal/gen/c/runtime"
+	cppruntime "github.com/fantasim/canonlang/internal/gen/cpp/runtime"
 	"github.com/fantasim/canonlang/internal/ir"
 )
 
@@ -36,7 +37,13 @@ func Generate(p *ir.Package, e *ir.Emit) ([]ir.File, error) {
 	if problems := g.pl.Problems(); len(problems) > 0 {
 		return nil, fmt.Errorf(fmtWrap, ErrNames, problems[0].Name)
 	}
-	for _, section := range []func() error{g.constants, g.enums, g.kindEnums, g.branchEnums, g.ids, g.bounds} {
+	if err := g.constants(); err != nil {
+		return nil, err
+	}
+	g.enums()
+	g.kindEnums()
+	g.branchEnums()
+	for _, section := range []func() error{g.ids, g.bounds} {
 		if err := section(); err != nil {
 			return nil, err
 		}
@@ -44,14 +51,14 @@ func Generate(p *ir.Package, e *ir.Emit) ([]ir.File, error) {
 	last := lastSegment(p.Name)
 	files := []ir.File{
 		{Path: runtimeFile, Content: []byte(cruntime.Header)},
-		{Path: last + headerSuffix, Content: fmt.Appendf(nil, headerText, p.Dir, g.pl.Guard(), runtimeFile, g.h.String())},
-		{Path: last + sourceSuffix, Content: fmt.Appendf(nil, sourceText, p.Dir, last+headerSuffix)},
+		{Path: last + cppruntime.HeaderSuffix, Content: fmt.Appendf(nil, headerText, p.Dir, g.pl.Guard(), runtimeFile, g.h.String())},
+		{Path: last + sourceSuffix, Content: fmt.Appendf(nil, sourceText, p.Dir, last+cppruntime.HeaderSuffix)},
 	}
 	defines, err := definesFile(p)
 	if err != nil || defines == nil {
 		return files, err
 	}
-	return append(files, ir.File{Path: last + definesSuffix, Content: defines}), nil
+	return append(files, ir.File{Path: last + cppruntime.DefinesSuffix, Content: defines}), nil
 }
 
 // writer is a file's text, line by line.
