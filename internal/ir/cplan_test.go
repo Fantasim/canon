@@ -1,6 +1,7 @@
 package ir_test
 
 import (
+	"context"
 	"regexp"
 	"slices"
 	"strings"
@@ -10,6 +11,7 @@ import (
 	cruntime "github.com/fantasim/canonlang/internal/gen/c/runtime"
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
+	"github.com/fantasim/canonlang/internal/value"
 )
 
 // cPlanShop holds every type-level construct of the C plan: enums plain, retired, coded and renamed by @c(name:), a record with a refined and an optional renamed field, a variant with a renamed case, a dependent type, constants, a coded and a plain table.
@@ -326,5 +328,36 @@ func TestCGuardsOfTwoEmits(t *testing.T) {
 	}
 	if want := []string{"CANON_C_GEN_a_H", "CANON_C_GEN_a_q_H"}; !slices.Equal(got, want) {
 		t.Errorf("guards %v, want %v", got, want)
+	}
+}
+
+// cAskedHost is the world, recording each value stage E asks for.
+type cAskedHost struct {
+	*world
+	asked []string
+}
+
+func (h *cAskedHost) Value(ctx context.Context, pkg, name string) (value.Value, bool) {
+	h.asked = append(h.asked, pkg+"."+name)
+	return h.world.Value(ctx, pkg, name)
+}
+
+// cUnselectedTable is package c, which a run selecting a alone leaves out: a coded table, whose id the C scope would hold, and an emit c (cut off for the case without one).
+const cUnselectedTable = "package c\n\n/// A kind.\nrecord Kind {\n  /// Its code.\n  code: UInt8 @stable\n}\n\n" +
+	"/// The kinds.\nlet loaded: stable table Kind = {\n  one { code: 1 }\n}\n\nemit c { out: \"@features/c/c\" }\n"
+
+// CODEGEN.md §3.5 CN-08, DECISIONS 744 (1): a build whose selection has no emit c plans nothing for C, so it asks no value of a package it did not select (a load there may be unsupported, EVALUATION.md §2.1); with one, an unselected package's ids come from its written entries (E8005_cPrefix_5).
+func TestCNamesAskNoValueWithoutCEmit(t *testing.T) {
+	withoutEmit, _, _ := strings.Cut(cUnselectedTable, "emit c")
+	for _, c := range []string{cUnselectedTable, withoutEmit} {
+		w := newWorld(t)
+		w.add(t, "a/a.canon", []byte("package a\n\n/// A colour.\nenum Tone {\n  /// Red.\n  red\n}\n"))
+		w.add(t, "c/c.canon", []byte(c))
+		w.check(t)
+		h := &cAskedHost{world: w}
+		ir.Build(context.Background(), ir.Input{Program: w.prog, Project: w.proj, Bags: w.bags, Host: h, Fold: folder{}, Selected: []string{"a"}})
+		if slices.ContainsFunc(h.asked, func(k string) bool { return strings.HasPrefix(k, "c.") }) {
+			t.Errorf("c with an emit c %v: values asked of the unselected package: %v", c == cUnselectedTable, h.asked)
+		}
 	}
 }

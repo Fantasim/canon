@@ -119,6 +119,9 @@ func cHoldersOf(u *unit, es *emitSite, names []cShared) []cHolder {
 
 // sharedCNames is E8005 for a name two C emits of the project both declare: the program has one scope (CODEGEN.md §3.5 CN-08, G4), so prefixes shared or nested (a and a_B) meet there; once per pair of origins, at the later emit's package when it is selected, else at the earlier's (cSharedFinding gives the variant, DECISIONS 742).
 func (s *stage) sharedCNames() {
+	if !slices.ContainsFunc(s.order, func(u *unit) bool { return u.selected && len(cJudgedEmits(u)) > 0 }) {
+		return // a build with no emit c plans nothing for C, nor reads an unselected package for it (DECISIONS 744 (1))
+	}
 	first := map[string]cHolder{}
 	seen := map[originPair]bool{}
 	for _, u := range s.order {
@@ -165,14 +168,18 @@ func cSharedFinding(span source.Span, first, later cHolder) *diag.Builder {
 	return diag.E8005.AtPrefix(span, later.name, first.origin, later.origin)
 }
 
-// cNamesOf are the shared names of every c emit of u, each with its emit: their plans' when u is selected (checkCNames), else those of the plans of its declarations, values unevaluated: every C emit of the project is in the program's scope (CN-08).
+// cNamesOf are the shared names of every c emit of u, each with its emit: their plans' when u is selected (checkCNames), else those of the plans of its declarations and written entries, values unevaluated: every C emit of the project is in the program's scope (CN-08); a package with no c emit declares nothing there and is not read.
 func (s *stage) cNamesOf(u *unit) []cHolder {
 	if u.selected {
 		return u.cNames
 	}
+	emits := cJudgedEmits(u)
+	if len(emits) == 0 {
+		return nil
+	}
 	p := s.declaredWithKeys(u)
 	var out []cHolder
-	for _, es := range cJudgedEmits(u) {
+	for _, es := range emits {
 		out = append(out, cHoldersOf(u, es, cEmitNames(p, es.e).shared)...)
 	}
 	return out
