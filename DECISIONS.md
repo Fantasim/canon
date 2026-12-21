@@ -9083,3 +9083,9 @@ round 2", "PS1 review", "PS2 round 2"):
      comparisons growing with the table). The §8a.10 sample's `priceOf(r: Rarity, e: Element)` is renamed (`rarity`, `element`), its
      parameter names now being refused by (1). (5) A list or map result whose lists are all empty counts as constant; under `header: stable` every lookup is behind its
      stamped wrapper. Reason: each is what the code and C allow, with stage E refusing what C cannot hold (GEN-C-FNS, v0.5.2 run,
+761. **C refusals, readings (CODEGEN.md §8a.9; follows 759 (3), 738, 385).** (1) A ref whose key is itself a ref has the C type of that
+     inner key (an id when the inner table has one), as the generator writes it; only a key that is neither a `String` nor an id makes a
+     ref `CRefNoId`. (2) An optional scalar, `String`, enum or id element or map value counts as scalar (385: a list or map holding
+     optionals is written). (3) A lookup parameter or result refing a `load.defines` table is `DefineKey` alone (738's one finding per
+     cause). (4) The predicate "this ref's C type is an id" is `ir`'s, exported, so the generator and stage E cannot drift; gen/c adopts it
+     (owed v0.5.2 59). Reason: refuse exactly what the generator cannot write, once (IR-CREFUSE's review, v0.5.2 run, 2026-12-21).
