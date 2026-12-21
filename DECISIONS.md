@@ -8873,3 +8873,11 @@ round 2", "PS1 review", "PS2 round 2"):
      before. `types` mode refuses what C++ `types` refuses for want of a value (`E8014`). Reason: CONFORMANCE §1 says the C target translates
      no function; findings about what a function reads at run time name no fault of a target that never runs it (IR-CEMIT, v0.5.2 run,
      2026-12-21).
+739. **`canon_c.h`'s bit reader keeps a 32-bit position; the portable switch covers the population count; its identifier set
+     leaves directive and header names out (CODEGEN.md §8a.2 CL-11, §8a.8 CS-32; follows 723, 727).** `canon_c_bits32` takes a
+     `uint32_t` bit position; a generated getter on an array of 2^32 bits or more passes the byte `p + (pos >> 3)` and the bit
+     `pos & 7`. `CANON_C_PORTABLE_BITS` selects the portable population count as well as the portable bit reader. The header's
+     identifier set, against which `E8011` judges defines, holds its declared names, not preprocessor directive names or the names
+     of the headers it includes. Reason: a 64-bit position costs 1-2 bytes a getter under gcc on x86-64 and nothing elsewhere,
+     paid by every getter for arrays no real value has; one switch for every hand-written fast path keeps the portable build
+     portable; a define named `error` or `stdint` collides with nothing the header declares (CRT, v0.5.2 run, 2026-12-21).
