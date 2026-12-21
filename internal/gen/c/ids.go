@@ -23,7 +23,9 @@ func (g *gen) ids() error {
 				return fmt.Errorf(fmtWrap, err, v.Name)
 			}
 		case g.e.Mode == ir.ModeBaked:
-			g.positionID(v, rec)
+			if err := g.positionID(v, rec); err != nil {
+				return fmt.Errorf(fmtWrap, err, v.Name)
+			}
 		}
 	}
 	return nil
@@ -62,19 +64,38 @@ func (g *gen) codedID(v *ir.Value, rec *ir.Record) error {
 	if err := g.tableHelpers(b, tab, len(t.members)); err != nil {
 		return err
 	}
+	g.exposeIDs(b, ids)
 	g.close(b)
 	return nil
 }
 
-// positionID is a baked table's id: its keys in entry order at their positions and its count, a type block (CS-09); its helpers read the value's own retired column, GEN-C-BAKED's (CL-18).
-func (g *gen) positionID(v *ir.Value, rec *ir.Record) {
+// exposeIDs marks, in a baked emit, the id block's arrays its table value's accessors read: keys, retired bits, the key index, the codes (CL-18).
+func (g *gen) exposeIDs(b *block, ids *clayout.IDs) {
+	if g.e.Mode == ir.ModeBaked {
+		g.expose(b, arraysOf([]*clayout.Column{ids.Keys, ids.Retired, ids.Codes}, ids.Find))
+	}
+}
+
+// positionID is a baked table's id: its keys in entry order at their positions and its count, a type block (CS-09), with ToWire, FromWire and IsRetired on CL-18's tables, its retired bits the value's own column.
+func (g *gen) positionID(v *ir.Value, rec *ir.Record) error {
 	name := g.pl.IDName(rec)
 	t := enumType{name: name, doc: fmt.Sprintf(positionIDDoc, v.Name, g.pl.Helper(name, cruntime.CToWire))}
 	for i, key := range v.IDs {
 		t.members = append(t.members, enumerator{name: g.pl.IDMember(rec, key), value: int64(i)})
 	}
+	ids, err := g.idLayout(v)
+	if err != nil {
+		return err
+	}
 	b := g.open(name)
 	g.enumDecl(&b.h, t)
 	b.h.line(0, countFormat, g.pl.IDCount(rec), len(t.members))
+	tab := &table{typ: name, n: len(t.members), wires: ids.Keys, retired: ids.Retired, find: ids.Find}
+	g.own(b, arraysOf([]*clayout.Column{ids.Keys, ids.Retired}, ids.Find))
+	if err := g.tableHelpers(b, tab, len(t.members)); err != nil {
+		return err
+	}
+	g.exposeIDs(b, ids)
 	g.close(b)
+	return nil
 }

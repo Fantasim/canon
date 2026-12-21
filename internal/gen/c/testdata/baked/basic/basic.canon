@@ -1,0 +1,307 @@
+/// Baked values of every shape C reads (CODEGEN.md §8a.3-§8a.6 CS-04-CS-23): scalars, records, variants, lists,
+/// maps, keyed lists, tables with retired entries, refs, ids, bits lists, stored results and optional fields.
+package basic
+
+/// How rare an item is.
+enum Rarity { common, fine, rare }
+
+/// An element, stored by its position, read as its code.
+enum Element @codes(UInt8) { FIRE = 1, WATER = 2, WIND = 4 }
+
+/// A flag: single-bit codes, so a bits list may be a mask.
+enum Flag @codes(UInt8) { sharp = 1, heavy = 2, magic = 4, cursed = 128 }
+
+/// A price.
+record Price {
+  /// Gold.
+  gold: Int(0..=1_000_000)
+  /// A discount, maybe.
+  discount: Float32?
+}
+
+/// What using an item does.
+variant Effect {
+  /// Restores hit points.
+  heal {
+    /// Points restored.
+    hp: Int
+  }
+  /// Strengthens.
+  buff {
+    /// The element.
+    element: Element
+    /// How long.
+    length: Duration
+  }
+  /// Nothing.
+  nothing
+}
+
+/// An item.
+record Item {
+  /// Its code.
+  code: UInt16 @stable
+  /// Its name.
+  name: String
+  /// Its slug, found by FindBy.
+  slug: String @stable
+  /// Its rarity.
+  rarity: Rarity
+  /// Its price.
+  price: Price
+  /// Tags.
+  tags: [String]
+  /// Weights of weights.
+  weights: [[Int]]
+  /// Effects.
+  effects: [Effect]
+  /// Stock by element.
+  stock: {Element: Int}
+  /// Flags, ascending in every row: a mask.
+  flags: [Flag] @json(bits)
+  /// Flags in source order.
+  marks: [Flag]
+  /// An upgrade.
+  upgrade: ref items?
+  /// A note.
+  note: String?
+  /// A float.
+  mass: Float
+  /// A delay.
+  delay: Duration
+  /// A small signed integer.
+  small: Int8
+  /// A large unsigned one.
+  big: UInt64
+  /// Whether it is sold.
+  sold: Bool
+  /// Whether it is cheap, stored per row.
+  export fn isCheap(self) -> Bool { return price.gold < 100 }
+  /// Its first tag, stored per row, maybe.
+  export fn firstTag(self) -> String? {
+    if tags.len() > 0 { return tags[0] }
+    return none
+  }
+  /// Its price again: a stored structured result.
+  export fn again(self) -> Price { return price }
+}
+
+/// The items: a coded table with a retired entry.
+let items: stable table Item = {
+  sword {
+    code: 10, name: "Sword", slug: "sword", rarity: rare, price: { gold: 250, discount: 0.5 }, tags: ["sharp", "steel"]
+    weights: [[1, 2], [], [3]], effects: [heal { hp: 5 }, nothing], stock: { FIRE: 3, WIND: 1 }
+    flags: [sharp, heavy], marks: [magic, sharp], upgrade: herb, note: "a blade\u{0}with a NUL"
+    mass: 2.5, delay: 1500ms, small: -3, big: 9223372036854775807, sold: true
+  }
+  retired shield {
+    code: 11, name: "Shield", slug: "shield", rarity: fine, price: { gold: 90 }, tags: []
+    weights: [], effects: [buff { element: WATER, length: 2s }], stock: {}
+    flags: [], marks: [], mass: 7.25, delay: 0ms, small: 127, big: 0, sold: false
+  }
+  herb {
+    code: 20, name: "Herb", slug: "herb", rarity: common, price: { gold: 3, discount: 0.75 }, tags: ["green"]
+    weights: [[-4]], effects: [], stock: { WATER: -2 }
+    flags: [heavy, magic, cursed], marks: [cursed], upgrade: sword, note: "caf\u{e9}"
+    mass: -0.125, delay: -20ms, small: -128, big: 9000000000, sold: true
+  }
+}
+
+/// A zone of a plain table.
+record Zone {
+  /// Its name.
+  name: String
+  /// Its level.
+  level: Int
+  /// A neighbour.
+  next: ref zones?
+}
+
+/// Zones: a table whose id is its entry positions, with a retired entry.
+let zones: table Zone = {
+  north { name: "North", level: 3, next: south }
+  retired east { name: "East", level: 9 }
+  south { name: "South", level: 1, next: north }
+}
+
+/// A rank, keyed by its name.
+record Rank {
+  /// The key.
+  name: String
+  /// Its weight.
+  weight: Int
+}
+
+/// Ranks, a keyed list by a string.
+let ranks: [Rank] keyed by name = [{ name: "private", weight: 1 }, { name: "general", weight: 9 }]
+
+/// A step, keyed by its number.
+record Step {
+  /// The key.
+  n: Int
+  /// Its rank.
+  rank: ref ranks
+  /// Its zone.
+  zone: ref zones
+  /// Its item.
+  item: ref items
+}
+
+/// Steps, a keyed list by an integer.
+let steps: [Step] keyed by n = [{ n: 40, rank: general, zone: south, item: herb }, { n: -7, rank: private, zone: north, item: sword }]
+
+/// A shop: a record value.
+record Shop {
+  /// Its name.
+  name: String
+  /// Open or not.
+  open: Bool
+  /// The featured item.
+  featured: ref items
+  /// Prices.
+  prices: [Price]
+  /// What it does.
+  effect: Effect
+  /// An optional effect.
+  maybe: Effect?
+  /// An optional price.
+  sale: Price?
+  /// Optional numbers.
+  odds: [Int?]
+  /// Bools.
+  bits: [Bool]
+  /// Ages.
+  ages: {String: Int?}
+  /// Prices by name.
+  byName: {String: Price}
+  /// A table field.
+  shelf: table Rank
+  /// An optional list.
+  extra: [Int]?
+}
+
+/// The shop.
+let shop: Shop = {
+  name: "Rinn's General", open: true, featured: sword, prices: [{ gold: 100 }, { gold: 250, discount: 0.75 }]
+  effect: buff { element: WIND, length: 90s }, maybe: heal { hp: 2 }, sale: { gold: 7 }
+  odds: [1, none, 3], bits: [true, false, true, true], ages: { "ann": 31, "bob": none }
+  byName: { "cheap": { gold: 1 }, "dear": { gold: 999, discount: 0.25 } }
+  shelf: { first { name: "a", weight: 1 }, retired second { name: "b", weight: 2 } }
+}
+
+/// A shop with nothing optional set.
+let bare: Shop = {
+  name: "", open: false, featured: herb, prices: [], effect: nothing, odds: [], bits: [], ages: {}, byName: {}
+  shelf: {}, extra: [5, 6]
+}
+
+/// A list of scalars.
+let primes: [Int] = [2, 3, 5, 7, 11]
+
+/// A list of lists.
+let grid: [[String]] = [["a", "b"], [], ["c"]]
+
+/// A map of scalars.
+let ages: {String: Int} = { "ann": 31, "bob": 42 }
+
+/// A map of records.
+let costs: {Rarity: Price} = { common: { gold: 1 }, rare: { gold: 100, discount: 0.5 } }
+
+/// A list of variants.
+let effects: [Effect] = [heal { hp: 1 }, nothing, buff { element: FIRE, length: 1ms }]
+
+/// A variant value.
+let effect: Effect = heal { hp: 42 }
+
+/// Floats each exactly a binary32, stored in 4 bytes and read as doubles: zero, the smallest and the largest subnormal,
+/// the largest finite, a normal one (CL-06).
+let tiny: [Float] = [0.0, 1.401298464324817e-45, 1.1754942106924411e-38, -3.4028234663852886e38, 2.5]
+
+/// A string value.
+let motto: String = "forest"
+
+/// An integer value.
+let answer: Int = -42
+
+/// An enum value.
+let best: Rarity = rare
+
+/// A code-enum value.
+let element: Element = WIND
+
+/// A ref value.
+let favourite: ref items = herb
+
+/// A row of many, for the sparse forms.
+record Row {
+  /// Its number.
+  id: Int
+  /// Present one row in five.
+  rare: Int?
+  /// Present most rows.
+  often: Int?
+  /// A name one row in seven.
+  label: String?
+  /// A float one row in three.
+  ratio: Float?
+  /// A flag.
+  flag: Bool
+  /// A rarity, one row in four.
+  grade: Rarity?
+  /// A sparse list.
+  bag: [Int]
+  /// Three large values: a dictionary.
+  tier: Int
+}
+
+/// A row by its number.
+local fn row(i: Int) -> Row {
+  var rare: Int? = none
+  var often: Int? = i * 3
+  var label: String? = none
+  var ratio: Float? = none
+  var grade: Rarity? = none
+  var bag: [Int] = []
+  var tier: Int = 5
+  if i % 3 == 1 { tier = 1000000007 }
+  if i % 3 == 2 { tier = -77777777 }
+  if i % 5 == 0 { rare = i * 1000 - 70000 }
+  if i % 11 == 0 { often = none }
+  if i % 7 == 0 { label = "row" }
+  if i % 3 == 0 { ratio = 0.5 }
+  if i % 4 == 0 { grade = fine }
+  if i % 9 == 0 { bag = [i, i + 1] }
+  return { id: i * 100003, rare: rare, often: often, label: label, ratio: ratio, flag: i % 2 == 0, grade: grade, bag: bag, tier: tier }
+}
+
+/// Two hundred rows.
+let many: [Row] = [row(i) for i in 0..200]
+
+/// A record holding a map of more than 16 pairs, whose Find searches its sorted-order permutation (CS-14).
+record Dict {
+  /// Words by weight.
+  words: {String: Int}
+  /// Elements by number.
+  byNumber: {Int: Element}
+}
+
+/// A dictionary.
+let dict: Dict = {
+  words: {
+    "kiwi": 1, "apple": 2, "zebra": 3, "mango": 4, "fig": 5, "cherry": 6, "banana": 7, "date": 8, "elder": 9,
+    "grape": 10, "honeydew": 11, "lemon": 12, "lime": 13, "nectarine": 14, "olive": 15, "peach": 16, "quince": 17,
+    "raisin": 18, "sloe": 19
+  }
+  byNumber: {
+    40: FIRE, -3: WATER, 7: WIND, 12: FIRE, 99: WATER, 0: WIND, -50: FIRE, 18: WATER, 23: WIND, 64: FIRE, 5: WATER,
+    81: WIND, 33: FIRE, -1: WATER, 2: WIND, 17: FIRE, 1000: WATER
+  }
+}
+
+/// A root map of more than 16 pairs.
+let index: {String: Int} = {
+  "q": 1, "w": 2, "e": 3, "r": 4, "t": 5, "y": 6, "u": 7, "i": 8, "o": 9, "p": 10, "a": 11, "s": 12, "d": 13,
+  "f": 14, "g": 15, "h": 16, "j": 17, "k": 18
+}
+
+emit c { out: "@out/c/basic" }

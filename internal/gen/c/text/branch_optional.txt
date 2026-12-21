@@ -1,0 +1,6 @@
+    switch (%[1]s) {
+%[2]s    default:
+        break;
+    }
+    *out = (%[3]s)0;
+    return false;

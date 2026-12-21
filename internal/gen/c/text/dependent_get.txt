@@ -1,0 +1,5 @@
+    *out = (%[1]s){0};
+    if (!%[2]s(%[3]s, &out->branch)) {
+        return false;
+    }
+%[4]s    return true;

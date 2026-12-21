@@ -1,0 +1,6 @@
+    if (%[1]s == %[2]du) {
+        out->i_ = (uint32_t)(%[3]s);
+        return true;
+    }
+    out->i_ = 0u;
+    return false;

@@ -1,0 +1,5 @@
+    if (%[1]s) {
+%[2]s        *out = %[3]s;
+        return true;
+    }
+%[4]s    return false;

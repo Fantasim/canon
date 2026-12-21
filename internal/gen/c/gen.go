@@ -20,11 +20,14 @@ var (
 
 // gen is one emit's generation: the package, its emit c, its C name plan, its layout, the header's body and the .gen.c's.
 type gen struct {
-	p    *ir.Package
-	e    *ir.Emit
-	pl   *ir.CNamePlan
-	lay  *clayout.Package
-	h, c writer
+	p      *ir.Package
+	e      *ir.Emit
+	pl     *ir.CNamePlan
+	lay    *clayout.Package
+	h, c   writer
+	arrays map[string]*cArray
+	types  []typeText
+	stamps []stampPair
 }
 
 // Generate is the C generator (ir.Generator): for p's emit c in types or baked mode, canon_c.h, <last>.gen.h with the type-level blocks (constants, enums, kind and branch enums, ids, bound constants), <last>.gen.c, and C++'s defines header when a declaration has @cpp(defines:) (CODEGEN.md §8a.1 CS-01, §8a.4, §2.7; DECISIONS 733).
@@ -35,7 +38,7 @@ func Generate(p *ir.Package, e *ir.Emit) ([]ir.File, error) {
 	if e.Mode != ir.ModeTypes && e.Mode != ir.ModeBaked { // stage E refuses data and embedded first: E8019 unbuilt
 		return nil, fmt.Errorf(fmtWrap, ErrEmit, e.Out)
 	}
-	g := &gen{p: p, e: e, pl: ir.PlanCNames(p, e)}
+	g := &gen{p: p, e: e, pl: ir.PlanCNames(p, e), arrays: map[string]*cArray{}}
 	if problems := g.pl.Problems(); len(problems) > 0 {
 		return nil, fmt.Errorf(fmtWrap, ErrNames, problems[0].Name)
 	}
@@ -60,7 +63,7 @@ func Generate(p *ir.Package, e *ir.Emit) ([]ir.File, error) {
 	return append(files, ir.File{Path: last + cppruntime.DefinesSuffix, Content: defines}), nil
 }
 
-// sections write the header in CODEGEN.md §2.7's C order, and .gen.c beside it: constants, the pool (CL-15), enums, kind and branch enums, ids, views, bound constants.
+// sections write the header in CODEGEN.md §2.7's C order, and .gen.c beside it: constants, the pool (CL-15), enums, kind and branch enums, ids, views, bound constants, each value's block.
 func (g *gen) sections() error {
 	if err := g.constants(); err != nil {
 		return err
@@ -76,7 +79,7 @@ func (g *gen) sections() error {
 		return err
 	}
 	g.branchEnums()
-	for _, section := range []func() error{g.ids, g.views, g.bounds} {
+	for _, section := range []func() error{g.ids, g.views, g.bounds, g.values} {
 		if err := section(); err != nil {
 			return err
 		}

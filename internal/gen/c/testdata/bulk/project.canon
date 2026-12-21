@@ -1,0 +1,7 @@
+/// A bulk baked value for C's compile-memory check (DECISIONS 392): the out root is redirected by the test.
+project cbulk {
+  canon: "0.2"
+  roots {
+    out: "out"
+  }
+}

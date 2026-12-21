@@ -1,0 +1,18 @@
+    size_t lo = 0u, hi = %[1]du;
+    while (lo < hi) {
+        const size_t probe = lo + (hi - lo) / 2u;
+        const size_t at = %[2]s;
+        const %[3]s e = %[4]s;
+        const int c = %[5]s;
+        if (c == 0) {
+            out->i_ = (uint32_t)at;
+            return true;
+        }
+        if (c < 0) {
+            lo = probe + 1u;
+        } else {
+            hi = probe;
+        }
+    }
+    out->i_ = 0u;
+    return false;

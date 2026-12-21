@@ -1,0 +1,186 @@
+/// Recursive records and variants through every weak link of the class graph (CODEGEN.md §8a.2 CL-02, §8a.5 CS-17).
+package rec
+
+/// What a side holds.
+enum Holds { tree, count }
+
+/// A key of the dependent maps.
+record Side {
+  /// What a value under this side is.
+  holds: Holds
+}
+
+/// The sides.
+let sides: table Side = {
+  left { holds: tree }
+  right { holds: count }
+}
+
+/// A tree, reaching itself through a list, a map, a dependent map, a keyed list, a table field and an optional field.
+record T {
+  /// Its number.
+  n: Int
+  /// Through a list.
+  kids: [T] = []
+  /// Through a map.
+  named: {String: T} = {}
+  /// Through a dependent map.
+  bySide: {s in sides: T} = {}
+  /// Through a keyed list.
+  keyed: [T] keyed by n = []
+  /// Through a table field.
+  rows: table T = {}
+  /// Through an optional field.
+  next: T?
+}
+
+/// Every weak link, three levels deep.
+let trees: [T] = [
+  {
+    n: 1
+    kids: [{ n: 2, kids: [{ n: 3 }] }, { n: 4 }]
+    named: { "a": { n: 5, next: { n: 6 } } }
+    bySide: { left: { n: 7 }, right: { n: 8 } }
+    keyed: [{ n: 9 }, { n: 10, rows: { x { n: 11 } } }]
+    rows: { y { n: 12 }, z { n: 13, kids: [{ n: 14 }] } }
+    next: { n: 15, next: { n: 16 } }
+  },
+  { n: 17 }
+]
+
+/// A slot of a group, keyed by its id.
+record Slot {
+  /// The key.
+  n: Int
+  /// Its shape.
+  shape: Shape
+}
+
+/// A recursive variant, through a list, a map, a dependent map, a keyed list, a table field and an optional field.
+variant Shape {
+  /// A point.
+  dot
+  /// A group.
+  group {
+    /// Through a list.
+    parts: [Shape] = []
+    /// Through a map.
+    named: {String: Shape} = {}
+    /// Through a dependent map.
+    bySide: {s in sides: Shape} = {}
+    /// Through a keyed list.
+    slots: [Slot] keyed by n = []
+    /// Through a table field.
+    rows: table Slot = {}
+    /// Through an optional field.
+    inner: Shape?
+  }
+}
+
+/// Every weak link of a variant.
+let shapes: [Shape] = [
+  dot,
+  group {
+    parts: [dot, group { inner: dot }]
+    named: { "n": dot }
+    bySide: { left: group {}, right: dot }
+    slots: [{ n: 1, shape: dot }]
+    rows: { w { n: 2, shape: group { parts: [dot] } } }
+    inner: group {}
+  }
+]
+
+/// One half of a mutual recursion: an a holds a b by value.
+record A {
+  /// Its id.
+  id: Int
+  /// Its b, a cut.
+  b: B
+}
+
+/// The other half: a b holds an a, maybe.
+record B {
+  /// Its a, a cut.
+  a: A?
+}
+
+/// Mutual recursion, two segments.
+let chain: A = { id: 1, b: { a: { id: 2, b: { a: { id: 3, b: {} } } } } }
+
+/// A box of boxes.
+record Box {
+  /// Its name.
+  name: String
+  /// Boxes inside.
+  inner: [Box] = []
+}
+
+/// A shelf, not recursive, holding a box maybe.
+record Shelf {
+  /// Its box, the class first met at an optional field.
+  box: Box?
+}
+
+/// Boxes first met at an optional field.
+let shelves: [Shelf] = [{ box: { name: "a", inner: [{ name: "b" }] } }, {}, { box: { name: "c" } }]
+
+/// A forest, not recursive.
+record Forest {
+  /// Its trees, a list that is no cut.
+  trees: [Box]
+}
+
+/// Boxes first met at a list that is no cut.
+let forests: [Forest] = [{ trees: [{ name: "d", inner: [{ name: "e" }] }, { name: "f" }] }, { trees: [] }]
+
+/// A pair, not recursive, of two boxes.
+record Pair {
+  /// Its left box.
+  left: Box
+  /// Its right box.
+  right: Box
+}
+
+/// Two non-cut fields of one class.
+let pairs: [Pair] = [
+  { left: { name: "l1" }, right: { name: "r1" } },
+  { left: { name: "l2", inner: [{ name: "l3" }] }, right: { name: "r2" } },
+  { left: { name: "l4" }, right: { name: "r4" } }
+]
+
+/// A link of a long chain.
+record Link {
+  /// Its depth.
+  depth: Int
+  /// The next link.
+  next: Link?
+}
+
+/// A chain of n links.
+local fn deep(n: Int) -> Link {
+  var c: Link = { depth: 0 }
+  for i in 1..n {
+    c = { depth: i, next: c }
+  }
+  return c
+}
+
+/// A chain 1,000 links deep.
+let long: Link = deep(1000)
+
+/// A coded node: a table of its class keeps the code field as a column over every row.
+record Code {
+  /// Its code, stored in saves.
+  code: Int(1..) @stable
+  /// Codes below it, no entries.
+  sub: [Code] = []
+}
+
+/// A coded table whose rows are a recursive class.
+let codes: stable table Code = {
+  a { code: 7, sub: [{ code: 70 }] }
+  retired b { code: 3 }
+  c { code: 9, sub: [{ code: 90, sub: [{ code: 900 }] }] }
+}
+
+emit c { out: "@out/c/rec" }

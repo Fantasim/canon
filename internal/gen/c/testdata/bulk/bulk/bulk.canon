@@ -1,0 +1,35 @@
+/// Bulk values (DECISIONS 392's sizes): 11,500 strings, 7,400 rows and a 3,000-pair map, baked into C (CODEGEN.md
+/// §8a.2 CL-13, CL-15), which must compile at clang -O3 -g in bounded memory.
+package bulk
+
+/// A row.
+record Row {
+  /// Its number.
+  id: Int
+  /// Its name.
+  name: String
+  /// A tag, one row in three.
+  tag: String?
+  /// A score.
+  score: Float
+  /// A level.
+  level: Int(0..=99)
+}
+
+/// Row i.
+local fn row(i: Int) -> Row {
+  var tag: String? = none
+  if i % 3 == 0 { tag = "tag {i % 50}" }
+  return { id: i * 7919, name: "row {i}", tag: tag, score: 0.25, level: i % 100 }
+}
+
+/// 11,500 strings.
+let words: [String] = ["word number {i}" for i in 0..11500]
+
+/// 7,400 rows.
+let rows: [Row] = [row(i) for i in 0..7400]
+
+/// A map of 3,000 pairs.
+let index: {String: Int} = { "key {i}": i for i in 0..3000 }
+
+emit c { out: "@out/c/bulk" }

@@ -1,0 +1,98 @@
+package cgen_test
+
+import (
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/fantasim/canonlang/internal/ir"
+	"github.com/fantasim/canonlang/internal/testkit/cc"
+	"github.com/fantasim/canonlang/internal/types"
+)
+
+// CODEGEN.md §8a.11 CT-09: no .data, .bss, data relocation or allocation; CS-34's undefined symbols on every row.
+func TestBakedNoAlloc(t *testing.T) {
+	rows := cc.Rows(t)
+	hosted := hostedC99(t)[0]
+	for _, p := range bakedPackages(t) {
+		for _, header := range []ir.CHeader{ir.CHeaderInline, ir.CHeaderStable} {
+			t.Run(p.Name+headerNames[header], func(t *testing.T) {
+				t.Parallel()
+				e := *cEmit(p)
+				e.CHeader = header
+				files := generate(t, subject{p, &e})
+				last := p.Name[strings.LastIndex(p.Name, ".")+1:]
+				values, want := dumped(t, p, &e)
+				lay := layoutOf(t, p)
+				dir := writeFiles(t, files, map[string]string{"dump.c": newDumper(p, &e, lay).source(last+".gen.h", values)})
+				for _, row := range rows {
+					if row.Optional && slices.Contains(row.Flags, generalRegsOnly) && holdsFloat(p) {
+						t.Logf("%s: no double exists under %s, so a Float getter cannot compile there (reported gap)", row.Name, generalRegsOnly)
+						continue
+					}
+					for _, opt := range []string{"-O2", "-Os"} {
+						syms := cc.UndefinedSymbols(t, cc.Object(t, dir, row, last+".gen.c", opt))
+						if bad := row.Unexpected(syms); len(bad) > 0 {
+							t.Errorf("%s %s: undefined %v", row.Name, opt, bad)
+						}
+					}
+				}
+				obj := cc.Object(t, dir, hosted, last+".gen.c", "-O2", "-fPIC")
+				if data := cc.DataSections(cc.Size(t, obj)); len(data) > 0 {
+					t.Errorf("data sections %v", data)
+				}
+				if relocs := cc.Relocs(t, obj); len(relocs) > 0 {
+					t.Errorf("relocations into data %v", relocs)
+				}
+				got, err := cc.NoAlloc(t, dir, hosted, "dump.c", last+".gen.c")
+				if err != nil || got != want {
+					t.Errorf("the driver with aborting allocators: %v\n%s\nwant:\n%s", err, got, want)
+				}
+			})
+		}
+	}
+}
+
+const generalRegsOnly = "-mgeneral-regs-only"
+
+// holdsFloat reports a package declaring a Float (binary64) field or stored result, whose getter returns a double.
+func holdsFloat(p *ir.Package) bool {
+	for _, t := range p.Types {
+		if slices.ContainsFunc(bodies(t), floatBody) {
+			return true
+		}
+	}
+	return false
+}
+
+// body is a record's or case's fields and stored fns.
+type body struct {
+	fields []*ir.Field
+	fns    []*ir.ExportFn
+}
+
+// bodies are a type's record body or its cases'.
+func bodies(t ir.Type) []body {
+	switch x := t.(type) {
+	case *ir.Record:
+		return []body{{x.Fields, x.Methods}}
+	case *ir.Variant:
+		var out []body
+		for _, c := range x.Cases {
+			out = append(out, body{c.Fields, c.Methods})
+		}
+		return out
+	}
+	return nil
+}
+
+// floatBody reports a body holding a binary64 Float.
+func floatBody(b body) bool {
+	return slices.ContainsFunc(b.fields, func(f *ir.Field) bool { return holdsF64(&f.Type) }) ||
+		slices.ContainsFunc(b.fns, func(fn *ir.ExportFn) bool { return holdsF64(&fn.Result) })
+}
+
+// holdsF64 reports a Float of 64 bits in t, its elements or its keys.
+func holdsF64(t *ir.TypeRef) bool {
+	return t != nil && (t.Kind == types.Float && t.Bits != 32 || holdsF64(t.Elem) || holdsF64(t.Key))
+}

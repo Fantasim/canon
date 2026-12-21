@@ -1,0 +1,11 @@
+    %[1]s %[2]s;
+    if (cur->i_ >= cur->n_) {
+        return false;
+    }
+    %[2]s.p_ = cur->p_;
+    %[2]s.at_ = cur->at_;
+    %[2]s.n_ = cur->n_;
+    *out = (%[3]s){0};
+    out->branch = (%[4]s)(%[5]s);
+%[6]s    cur->i_++;
+    return true;

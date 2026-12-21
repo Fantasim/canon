@@ -1,0 +1,48 @@
+/// Methods with finite parameters and precomputed structured results (CODEGEN.md §8a.2 CL-19, §8a.5 CS-11, §8a.7 CS-24).
+package cells
+
+/// A grade.
+enum Grade { low, mid, high }
+
+/// An item.
+record Item {
+  /// Its weight.
+  weight: Int
+  /// Its price at a grade: three cells per row, every one present.
+  export fn price(self, g: Grade) -> Int {
+    return match g {
+      low => weight
+      mid => weight * 2
+      high => weight * 3
+    }
+  }
+  /// Its bonus at a grade, none below high.
+  export fn bonus(self, g: Grade) -> Int? {
+    return match g {
+      high => weight
+      _ => none
+    }
+  }
+}
+
+/// Items.
+let items: [Item] = [{ weight: 1 }, { weight: 5 }, { weight: 7 }]
+
+/// A pair: a precomputed record result.
+record Pair {
+  /// Its number.
+  a: Int
+  /// Its name.
+  b: String
+}
+
+/// A precomputed record: one row.
+export fn origin() -> Pair { return { a: 1, b: "origin" } }
+
+/// A precomputed list: its elements.
+export fn primes() -> [Int] { return [2, 3, 5] }
+
+/// A precomputed map: its pairs.
+export fn ages() -> {String: Int} { return { "ann": 31, "bob": 42 } }
+
+emit c { out: "@out/c/cells" }

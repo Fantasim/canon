@@ -1,0 +1,10 @@
+#include "%s"
+
+int consumer_main(void);
+int consumer_main(void) {
+    const basic_Primes *p = basic_GetPrimes();
+    const basic_Costs *c = basic_GetCosts();
+    return (int)(basic_Primes_At(p, 0u) + (int64_t)basic_Costs_Len(c));
+}
+
+int main(void) { return consumer_main() == 0; }

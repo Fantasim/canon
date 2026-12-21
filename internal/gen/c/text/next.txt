@@ -1,0 +1,10 @@
+    %[1]s %[2]s;
+    if (cur->i_ >= cur->n_) {
+        return false;
+    }
+    %[2]s.p_ = cur->p_;
+    %[2]s.at_ = cur->at_;
+    %[2]s.n_ = cur->n_;
+    %[3]s
+    cur->i_++;
+    return true;

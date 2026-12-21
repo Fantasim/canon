@@ -1,0 +1,5 @@
+    cur->p_ = %[1]s.p_;
+    cur->q_ = NULL;
+    cur->at_ = %[1]s.at_;
+    cur->i_ = 0u;
+    cur->n_ = %[1]s.n_;

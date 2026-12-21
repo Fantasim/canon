@@ -1,0 +1,10 @@
+    const uint64_t probe = (uint64_t)%[1]s - UINT64_C(%[2]d);
+    if (probe < UINT64_C(%[3]d)) {
+        const size_t at = %[4]s;
+        if (at < %[5]du) {
+            out->i_ = (uint32_t)at;
+            return true;
+        }
+    }
+    out->i_ = 0u;
+    return false;

@@ -1,0 +1,7 @@
+/// Baked-mode C fixtures (CODEGEN.md §8a.5, §8a.6): the out root is redirected by the test.
+project cbaked {
+  canon: "0.2"
+  roots {
+    out: "out"
+  }
+}

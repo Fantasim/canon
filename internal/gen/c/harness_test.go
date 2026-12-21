@@ -50,6 +50,9 @@ func subjects(t *testing.T) []subject {
 			out = append(out, subject{p, e})
 		}
 	}
+	for _, p := range bakedPackages(t) {
+		out = append(out, subject{p, cEmit(p)})
+	}
 	for _, p := range exampleIR.Get(t, "the examples' IR", func() []*ir.Package {
 		return analyzed(t, examplesDir, exampleRoots(t), false)
 	}) {
@@ -58,14 +61,17 @@ func subjects(t *testing.T) []subject {
 			out = append(out, subject{p, e})
 		}
 	}
-	if len(out) != len(typesExamples)+len(fixtureNames) {
-		t.Fatalf("%d subjects, want %d", len(out), len(typesExamples)+len(fixtureNames))
+	if want := len(typesExamples) + len(fixtureNames) + len(bakedNames); len(out) != want {
+		t.Fatalf("%d subjects, want %d", len(out), want)
 	}
 	return out
 }
 
 // fixtureNames are the packages of testdata/types.
 var fixtureNames = []string{"consts", "defines", "enums", "ids"}
+
+// bakedNames are the packages of testdata/baked, each under its baked emit c (CODEGEN.md §8a.5): §8a.10's sample is shop.
+var bakedNames = []string{"basic", "cells", "dep", "rec", "shop"}
 
 func fixturePackages(t *testing.T) []*ir.Package {
 	t.Helper()

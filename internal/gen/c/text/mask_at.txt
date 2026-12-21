@@ -1,0 +1,1 @@
+    return (%[1]s)(%[2]s)(UINT64_C(1) << canon_c_select64(%[3]s, %[4]s));

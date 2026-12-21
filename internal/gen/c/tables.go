@@ -1,6 +1,8 @@
 package cgen
 
 import (
+	"strconv"
+
 	clayout "github.com/fantasim/canonlang/internal/gen/c/layout"
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
@@ -12,9 +14,21 @@ var constTexts = map[types.Kind]func(*gen, *ir.Const) (string, error){
 	types.LitUnion: stringConst, types.Duration: durationConst, types.Enum: enumConst, types.VariantKind: kindConst,
 }
 
-// stepOps render CL-14's read steps, by op: those the forms of a full column take (a literal, a packed or typed code, a base added, a bitmap's bit, a pair's offset and length); no other is rendered yet.
+// stepOps render CL-14's read steps, by op; the code-to-position's search loop is rendered by its own template (CL-17).
 var stepOps = map[clayout.Op]func(*reading, clayout.Step) error{
 	clayout.OpLiteral: opLiteral, clayout.OpWindow: opWindow, clayout.OpAdd: opAdd, clayout.OpBit: opBit, clayout.OpPair: opPair,
+	clayout.OpWord: opWord, clayout.OpRank: opRank, clayout.OpSentinel: opSentinel, clayout.OpDict: opDict,
+	clayout.OpEnds: opEnds, clayout.OpCount: opCount,
+}
+
+// presenceForms are the forms whose first bit is a cell's presence, or a list's non-empty bit (CL-06, CL-09).
+var presenceForms = map[clayout.Form]bool{
+	clayout.FormBitmapDense: true, clayout.FormBitmapRank: true, clayout.FormBitmapConstant: true, clayout.FormSparseEnds: true,
+}
+
+// containedKinds are the kinds of a value with a container (CS-04, CS-10): records, variants and collections.
+var containedKinds = map[types.Kind]bool{
+	types.Record: true, types.Variant: true, types.List: true, types.Map: true, types.DepMap: true, types.Table: true,
 }
 
 // fixedCTypes are the kinds of one C type and its alignment on LP64 (CS-07, CS-14, CS-20).
@@ -32,3 +46,11 @@ func init() {
 		types.Enum: enumCType, types.VariantKind: kindCType, types.Ref: refCType, types.Record: viewCType, types.Variant: viewCType,
 	}
 }
+
+// packedKinds are the arrays of packed codes, typed uint64_t past 57 bits (CL-05, CL-12).
+var packedKinds = map[clayout.ArrayKind]bool{
+	clayout.ArrayCodes: true, clayout.ArrayLengths: true, clayout.ArrayPairOffsets: true, clayout.ArrayPairLengths: true, clayout.ArrayIndex: true,
+}
+
+// The texts of C's booleans, as generated code writes them.
+var trueText, falseText = strconv.FormatBool(true), strconv.FormatBool(false)

@@ -1,0 +1,6 @@
+    %[1]s r;
+    if (h.at_ >= %[2]du) {
+        CANON_C_TRAP();
+    }
+    r.i_ = h.at_;
+    %[3]s(v, r, out);

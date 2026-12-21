@@ -49,6 +49,15 @@ const (
 	cLocalCmp, cLocalSeen             = "c", "seen"
 )
 
+// The parameters and locals of baked accessors (DECISIONS 748 (6)): a list's and a map's handle, a key, a map's value, an
+// id, a recursive record's handle, a cursor, a row handle, an element's row; a row handle's and a container's one member.
+const (
+	CParamList, CParamMap, CParamKey  = "l", "m", "key"
+	CParamValue, CParamID, CParamRec  = "value", "id", "h"
+	CParamCursor, CLocalRow, CLocalEl = "cur", "r", "e"
+	CMemberRow, CMemberReserved       = "i_", "reserved_"
+)
+
 // C names' own parts: a count's and a code index's words, reference layout's d_, the include guard's ends (CODEGEN.md §3.3 CN-02, §3.5 CN-08), C's reserved shapes (_X, __ and C17 §7.31's library shapes) and the word CN-01 keeps for canon.
 const (
 	CCount, CLiveCount, COrdinalOfCode = "Count", "LiveCount", "OrdinalOfCode"

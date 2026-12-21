@@ -22,6 +22,25 @@ type block struct {
 	arrays      []*cArray
 	byName      map[string]*cArray
 	stampObject string
+	value       *valueStamp
+	global      func(name string, inline bool) (string, error)
+}
+
+// stampPair is a stamped name as written and with its stamp sixteen zeros, as a value's hash reads it (CS-04).
+type stampPair struct {
+	real, zero string
+}
+
+// valueStamp is what a value block adds to a type block (CS-04): its stamp object's type, the container, and the
+// zeroed texts of the type blocks it names, which its stamp hashes with its own.
+type valueStamp struct {
+	container string
+}
+
+// typeText is a closed type block's header text, every stamp sixteen zeros, and the C names it declares, which a value block names (CS-04 rule 2).
+type typeText struct {
+	names []string
+	text  string
 }
 
 // cArray is an array a block defines in .gen.c (CL-13): its layout, its C name, and whether it is read at all and from the header.
@@ -29,6 +48,7 @@ type cArray struct {
 	a            *clayout.Array
 	name         string
 	used, extern bool
+	owner        *block
 }
 
 // open starts the type block of type name, with its type stamp object (CS-04 rule 1).
@@ -50,9 +70,10 @@ func (g *gen) own(b *block, arrays []*clayout.Array) {
 		if a.Shares != "" || a.Bytes == nil && a.Words == nil {
 			continue
 		}
-		ca := &cArray{a: a, name: g.stamped(b, g.pl.ArrayStem(b.owner, len(b.arrays)))}
+		ca := &cArray{a: a, name: g.stamped(b, g.pl.ArrayStem(b.owner, len(b.arrays))), owner: b}
 		b.arrays = append(b.arrays, ca)
 		b.byName[a.Name] = ca
+		g.arrays[a.Name] = ca
 	}
 }
 
@@ -79,7 +100,10 @@ func (b *block) ref(a *clayout.Array, inline bool) (string, error) {
 		name = a.Shares
 	}
 	ca, ok := b.byName[name]
-	if !ok {
+	switch {
+	case !ok && b.global != nil:
+		return b.global(name, inline)
+	case !ok:
 		return "", fmt.Errorf(fmtWrap, errMalformed, name)
 	}
 	ca.used, ca.extern = true, ca.extern || inline
@@ -90,14 +114,22 @@ func (b *block) ref(a *clayout.Array, inline bool) (string, error) {
 func (g *gen) close(b *block) {
 	var h, c writer
 	h.write(b.h.String())
-	h.line(0, externStampFormat, b.stampObject)
+	stampType := byteType
+	if b.value != nil {
+		stampType = b.value.container
+	}
+	h.line(0, externObjectFormat, stampType, b.stampObject)
 	for _, ca := range b.arrays {
 		if ca.used && ca.extern {
 			h.line(0, externArrayFormat, elemType(ca.a), ca.name)
 		}
 	}
 	h.write(b.inl.String())
-	c.line(0, stampDefFormat, b.stampObject)
+	if b.value != nil {
+		c.line(0, objectDefFormat, stampType, b.stampObject)
+	} else {
+		c.line(0, stampDefFormat, b.stampObject)
+	}
 	for _, ca := range b.arrays {
 		if ca.used {
 			c.write(arrayDef(ca))
@@ -105,10 +137,19 @@ func (g *gen) close(b *block) {
 	}
 	c.write(b.c.String())
 	stamp := stampOf(h.String())
+	if b.value != nil {
+		stamp = stampOf(g.zeroed(h.String()) + g.namedTypes(h.String()))
+	} else {
+		g.types = append(g.types, typeText{names: b.names(), text: h.String()})
+	}
 	hText, cText := h.String(), c.String()
 	for _, base := range b.bases {
 		zero, real := g.pl.Stamped(base, zeroStamp), g.pl.Stamped(base, stamp)
 		hText, cText = strings.ReplaceAll(hText, zero, real), strings.ReplaceAll(cText, zero, real)
+		g.stamps = append(g.stamps, stampPair{real, zero})
+	}
+	for _, ca := range b.arrays {
+		ca.name = g.real(ca.name)
 	}
 	g.h.write(hText)
 	g.h.blank()
@@ -132,10 +173,17 @@ func stampOf(text string) string {
 	return hex.EncodeToString(sum[:])[:len(zeroStamp)]
 }
 
-// elemType is an array's C element type: bytes of packed codes, else its typed width (CL-12).
+// elemType is an array's C element type (CL-12): bytes of packed codes, a float's, a packed array past 57 bits uint64_t, else its typed width.
 func elemType(a *clayout.Array) string {
-	if a.Bytes != nil {
+	switch {
+	case a.Bytes != nil:
 		return byteType
+	case a.Kind == clayout.ArrayFloat32:
+		return floatType
+	case a.Kind == clayout.ArrayFloat64:
+		return doubleType
+	case packedKinds[a.Kind]:
+		return intType(bits64, false)
 	}
 	return intType(a.Width, a.Signed)
 }
@@ -154,6 +202,9 @@ func arrayDef(ca *cArray) string {
 	for _, w := range ca.a.Words {
 		vals = append(vals, wordText(ca.a, w))
 	}
+	if ca.a.Kind == clayout.ArrayFloat32 || ca.a.Kind == clayout.ArrayFloat64 {
+		vals = floatTexts(ca.a)
+	}
 	for i := 0; i < len(vals); i += valuesPerLine {
 		body.text(1, strings.Join(vals[i:min(i+valuesPerLine, len(vals))], listSep+space)+listSep)
 	}
@@ -162,8 +213,13 @@ func arrayDef(ca *cArray) string {
 
 // wordText is a typed element (CL-12): unsigned in decimal, a 64-bit one through UINT64_C; a signed one, sign-extended to 64 bits, with its sign, the smallest 64-bit one as (-INT64_C(max) - 1).
 func wordText(a *clayout.Array, w uint64) string {
+	if a.Signed && a.Width > 0 && a.Width < bits64 && w>>(a.Width-1)&1 == 1 {
+		w |= ^uint64(0) << a.Width // a typed element of Width bits, sign-extended (CL-12)
+	}
 	neg := a.Signed && w>>(bits64-1) == 1
 	switch {
+	case a.Kind == clayout.ArrayBitmap:
+		return fmt.Sprintf(hexWordFormat, w)
 	case !neg && a.Width == bits64:
 		return fmt.Sprintf(intMacroFormat, upperUnsigned, bits64, w)
 	case !neg:
@@ -172,4 +228,14 @@ func wordText(a *clayout.Array, w uint64) string {
 		return fmt.Sprintf(intMinFormat, bits64, w-1)
 	}
 	return minusSign + strconv.FormatUint(^w+1, decimalBase)
+}
+
+// floatTexts are a float array's elements as float or double literals computed from their bits (CL-12).
+func floatTexts(a *clayout.Array) []string {
+	out := make([]string, len(a.Words))
+	for i, w := range a.Words {
+		lit := &clayout.Array{Kind: a.Kind, Base: w}
+		out[i], _ = literalOf(lit)
+	}
+	return out
 }

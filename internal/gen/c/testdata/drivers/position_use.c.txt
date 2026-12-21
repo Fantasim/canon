@@ -1,0 +1,8 @@
+#include "%s"
+
+int position_use(void);
+int position_use(void) {
+    const basic_Items *v = basic_GetItems();
+    basic_ItemsRow r = basic_Items_At(v, 0u);
+    return (int)basic_Items_Price_GetGold(v, %s);
+}

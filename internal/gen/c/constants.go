@@ -138,3 +138,124 @@ const (
 	unionDepth       = 2
 	bitsPerByte      = 8
 )
+
+// A value block (CODEGEN.md §8a.3 CS-04, CS-06): the container, its acquisition, a row handle, a stamp object of a type or a container, and how an accessor is written, inline in the header or defined in .gen.c (CS-05).
+const (
+	containerFormat    = "typedef struct %[1]s { unsigned char reserved_; } %[1]s;"
+	acquireFormat      = "static inline const %[1]s *%[2]s(void) { return &%[3]s; }"
+	rowTypeFormat      = "typedef struct %[1]s { uint32_t i_; } %[1]s;"
+	externObjectFormat = "extern const %s %s;"
+	objectDefFormat    = "const %s %s = {0};"
+	inlineFnFormat     = "static inline %s %s(%s) {\n%s}\n"
+	definedFnFormat    = "%s %s(%s) {\n%s}\n"
+	typedefNameRE      = `\}\s*(\w+);|typedef [^;{}]*\s(\w+);`
+	voidParams         = "void"
+	nameBoundFormat    = `(?:^|\W)%s(?:\W|$)`
+	nestedDepth        = 2 // a case's lines in Read, an optional member's
+	stringCells        = 2 // a string cell's values: its offset and its length (CL-16)
+	rowParamEnd        = " row"
+)
+
+// An accessor's parameters and arguments (CS-10-CS-14): the container, a row, an out parameter, a handle and an index, a cursor, a key, an id, a canon_rec, a view.
+const (
+	containerParam = "const %s *v"
+	rowParams      = "const %s *v, %s row"
+	rowArgs        = "v, row"
+	caseArgs       = "v, r"
+	outParam       = "%s, %s *out"
+	handleParams   = "const %s *v, %s %s"
+	indexParams    = "%s, uint32_t i"
+	cursorParams   = "%s, canon_cursor *" + cruntime.CParamCursor
+	nextParams     = "const %s *v, canon_cursor *" + cruntime.CParamCursor + ", %s *out"
+	nextPairParams = "const %s *v, canon_cursor *" + cruntime.CParamCursor + ", %s *key, %s *value"
+	findParams     = "const %s *v, %s key, %s *out"
+	rootFindParams = "const %s *v, %s key, uint32_t *out"
+	collFindParams = "%s, %s key, uint32_t *out"
+	idParams       = "const %s *v, %s id"
+	readRecParams  = "const %s *v, canon_rec " + cruntime.CParamRec + ", %s *out"
+	cellsParams    = "const %s *v, canon_list %s"
+	paramFormat    = ", %s %s"
+	atCursorArgs   = "v, %s, cur->i_"
+)
+
+// Statements and expressions of an accessor's body (CS-10-CS-22).
+const (
+	zeroRow           = "0u"
+	rowIndexText      = "row.i_"
+	cursorIndex       = "cur->i_"
+	voidFormat        = "(void)%s;"
+	declFormat        = "%s %s;"
+	declInitFormat    = "%s %s = {0};"
+	assignFormat      = "%s = %s;"
+	rowSetFormat      = "%s.i_ = (uint32_t)(%s);"
+	rowZeroFormat     = "%s->i_ = 0u;"
+	handleAtSetFormat = "%s.at_ = (uint32_t)(%s);"
+	handleNSetFormat  = "%s.n_ = (uint32_t)(%s);"
+	handleZeroFormat  = "%[1]s->p_ = NULL; %[1]s->at_ = 0u; %[1]s->n_ = 0u;"
+	zeroOutFormat     = "*%s = %s;"
+	strFormat         = "canon_c_str(%s, (uint32_t)(%s), (uint32_t)(%s))"
+	callFormat        = "%s(%s)"
+	nonZeroFormat     = "(%s) != 0u"
+	andFormat         = "(%s) && (%s)"
+	subFormat         = "(%s) - (%s)"
+	addRowFormat      = "%s + %s"
+	handleAtFormat    = "%s.at_"
+	handleCountFormat = "%s.n_"
+	elemRowFormat     = "%s.at_ + %s"
+	maskCheckFormat   = "if (%[1]s >= %[2]s.n_ || %[2]s.at_ >= %[3]du) CANON_C_TRAP();"
+	elemCheckFormat   = "if (%[1]s >= %[2]s.n_ || (uint64_t)%[2]s.at_ + %[1]s >= UINT64_C(%[3]d)) CANON_C_TRAP();"
+	spanCheckFormat   = "if ((uint64_t)%s + %s > UINT64_C(%d)) CANON_C_TRAP();"
+	readCallFormat    = "%s(v, %s(v, %s, i), out);"
+	readNextFormat    = "%[1]s(v, %[2]s, cur->i_, %[3]s);"
+	atNextFormat      = "*%[3]s = %[1]s(v, %[2]s, cur->i_);"
+	strCmpFormat      = "canon_str_cmp(%s, %s)"
+	strEqFormat       = "canon_str_eq(%s, %s)"
+	eqFormat          = "(%s) == (%s)"
+	cmpFormat         = "(%[1]s < %[2]s ? -1 : %[1]s > %[2]s ? 1 : 0)"
+	memberTestFormat  = "(%s == %du ? UINT64_C(%d) : %s)"
+	armCaseFormat     = "    case %[1]d:\n        if (%[2]s) {\n            *out = (%[3]s)%[4]d;\n            return true;\n        }\n        break;\n"
+	armReadFormat     = "    if (%[1]s->%[2]s == %[3]d) {\n        (void)%[4]s(%[5]s, &%[1]s->%[6]s.%[7]s);\n    }\n"
+	branchSetFormat   = "%s.%s = %s(%s);"
+	firstBranchFormat = "(%s) == 0u ? (%s)0 : (%s)%s"
+	cellRowFormat     = "(uint64_t)%s * %du + %s"
+	cellsCheckFormat  = "if ((uint64_t)%s.at_ + %du > UINT64_C(%d)) CANON_C_TRAP();"
+	paramCheckFormat  = "if (%s >= UINT64_C(%d)) CANON_C_TRAP();"
+	ordinalStepFormat = "(%s) * %du + %s"
+	boolOrdinalFormat = "(uint64_t)(%s ? 1u : 0u)"
+	readIntoFormat    = "%s(v, %s, &%s);"
+	hasSetFormat      = "%s[%d] |= (uint8_t)%du;"
+	ifOutFormat       = "if (%s(%s, &%s)) {"
+	nullFormat        = "%s.p_ = NULL;"
+	recAtFormat       = "%s.at_ = (%s).i_;"
+	cellsAtFormat     = "%s.at_ = (uint32_t)(%s) * %du;"
+	cellsCountFormat  = "%s.n_ = %du;"
+	caseTargetFormat  = "%s%s.%s."
+	blockOpen         = "{"
+	hasZeroFormat     = "%s[%d] = 0u;"
+	zeroAtFormat      = "%s.at_ = 0u;"
+	zeroCountFormat   = "%s.n_ = 0u;"
+	blockClose        = "}"
+	trapText          = "CANON_C_TRAP();"
+	idCheckFormat     = "if (at >= UINT64_C(%d)) CANON_C_TRAP();"
+	arrow             = "->"
+	dot               = "."
+	zeroText          = "0"
+	countType         = "uint32_t"
+	uint64Type        = "uint64_t"
+	voidType          = "void"
+	callMark          = "()"
+)
+
+// A read rendered from CL-14's step table beyond a full column's: a typed element, an index widened, a rank, a sentinel test, a dictionary entry, a list's begin, a ternary, a population count.
+const (
+	elemFormat     = "%s[%s]"
+	widenFormat    = "(uint64_t)(%s)"
+	rankFormat     = "(uint64_t)canon_c_rank%d(%s, %s, (uint32_t)(%s))"
+	sentinelFormat = "(%s) != UINT64_C(%d)"
+	beforeFormat   = "(%s) - 1u"
+	beginFormat    = "((%s) == 0u ? UINT64_C(0) : %s)"
+	ternaryFormat  = "(%s ? %s : %s)"
+	countFormat64  = "(uint64_t)canon_c_popcount64(%s)"
+	hexWordFormat  = "UINT64_C(0x%016x)"
+	widenedMember  = ".d"
+)

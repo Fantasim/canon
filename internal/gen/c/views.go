@@ -198,7 +198,7 @@ func (g *gen) members(c class) ([]member, int, error) {
 // fieldMembers are field f's member, its presence bit and reader when optional, and its define value's for a ref into a load.defines table (CS-20, CS-21).
 func (g *gen) fieldMembers(c class, f *ir.Field, bit int) ([]member, error) {
 	m := member{name: g.pl.ViewMember(f), doc: f.Doc, typ: recType, align: alignPointer, bit: bit}
-	if !g.cut(c.qname, f) {
+	if !g.cut(c.qname, f) || classOf(bare(&f.Type)) == nil { // a collection of the class is its handle (CS-17)
 		var err error
 		if m.typ, m.align, err = g.cType(f.Type); err != nil {
 			return nil, err

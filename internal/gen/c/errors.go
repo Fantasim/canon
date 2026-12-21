@@ -3,8 +3,8 @@ package cgen
 import "errors"
 
 // What Generate refuses: an emit that is no built C emit, a plan with problems stage E reports first, IR no valid
-// program gives, and a construct this generator does not write (a list or map constant, another package's
-// enum in a constant).
+// program gives, and a construct this generator does not write (a list or map constant, another package's type, a
+// package fn C writes as a function, an optional value, a define's value, a finite method's ref or integer parameter).
 var (
 	ErrEmit      = errors.New("cgen: not a c emit in a built mode")
 	ErrNames     = errors.New("cgen: the C name plan has problems")
@@ -23,4 +23,5 @@ const (
 	fmtForeign   = "%w: %s names %s of package %s"
 	fmtDefine    = "%w: define %s"
 	fmtDefineKey = "%w: define of key %s, which the table's id lacks"
+	fmtColumn    = "%w: no column %q of role %d"
 )

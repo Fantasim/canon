@@ -16,7 +16,7 @@ static const unsigned char ids_d_BadgeId_1_L3efb2e2d71fc5fc1[4] = {
     0x08, 0x00, 0x00, 0x00,
 };
 static const uint64_t ids_d_BadgeId_2_L3efb2e2d71fc5fc1[1] = {
-    UINT64_C(4),
+    UINT64_C(0x0000000000000004),
 };
 static const unsigned char ids_d_BadgeId_3_L3efb2e2d71fc5fc1[4] = {
     0x63, 0x00, 0x00, 0x00,

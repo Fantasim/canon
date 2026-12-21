@@ -78,7 +78,7 @@ static const unsigned char enums_d_Status_3_L5e02803c0f1d27c0[4] = {
     0x28, 0x00, 0x00, 0x00,
 };
 static const uint64_t enums_d_Status_4_L5e02803c0f1d27c0[1] = {
-    UINT64_C(2),
+    UINT64_C(0x0000000000000002),
 };
 static const unsigned char enums_d_Status_5_L5e02803c0f1d27c0[4] = {
     0x06, 0x00, 0x00, 0x00,

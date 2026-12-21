@@ -1,0 +1,11 @@
+    uint32_t at;
+    %[1]s
+    for (at = 0u; at < %[2]s; at++) {
+        const %[3]s e = %[4]s;
+        if (%[5]s) {
+            *out = %[6]s;
+            return true;
+        }
+    }
+    *out = %[2]s;
+    return false;

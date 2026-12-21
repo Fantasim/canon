@@ -1,0 +1,125 @@
+/// Dependent values whose discriminant is in the row, and elsewhere (CODEGEN.md §8a.2 CL-03, §8a.5 CS-13).
+package dep
+
+/// A parameter's shape.
+enum Shape {
+  /// An integer.
+  count
+  /// A name.
+  place
+  /// Nothing.
+  nothing
+}
+
+/// A parameter by shape.
+type Param(s: Shape) = match s {
+  count => Int
+  place => String
+  nothing => Never
+}
+
+/// Two branches of one shape: only the branch tells them apart.
+type Same(s: Shape) = match s {
+  count => Int
+  place => Int
+  nothing => Never
+}
+
+/// An event key.
+enum Event {
+  /// First.
+  ea
+  /// Second, renamed on the wire.
+  eb = "e_b"
+}
+
+/// A count of tasks, renamed on the wire.
+enum Count {
+  /// Two.
+  two = "2_tasks"
+  /// Three.
+  three = "3_tasks"
+}
+
+/// A pick whose second member's wire string is a literal of the union it stands in.
+enum Pick {
+  /// Yes.
+  yes
+  /// Any, spelled as the literal on the wire.
+  anyOne = "any"
+}
+
+/// An event and its shape.
+record Ev {
+  /// The key.
+  event: Event
+  /// The shape.
+  shape: Shape
+}
+
+/// The events.
+let evs: [Ev] keyed by event = [{ event: ea, shape: count }, { event: eb, shape: place }]
+
+/// A discriminant read through a ref: a branch column.
+record Reward {
+  /// The event.
+  ev: ref evs
+  /// Its parameter.
+  param: Param(ev.shape)
+}
+
+/// Rewards.
+let rewards: [Reward] = [{ ev: eb, param: "x" }, { ev: ea, param: 1 }]
+
+/// Where the shape is.
+record Where {
+  /// The shape.
+  shape: Shape
+}
+
+/// A mark.
+record Mark {
+  /// Its weight.
+  w: Int
+}
+
+/// Marks, a table C holds the rows of.
+let marks: table Mark = {
+  m1 { w: 1 }
+  m2 { w: 2 }
+}
+
+/// The discriminant in the row, directly and through a nested record, and elsewhere.
+record Obj {
+  /// The shape.
+  shape: Shape
+  /// Computed from shape, no column.
+  p: Param(shape)?
+  /// A nested record holding a shape.
+  at: Where
+  /// Computed from at.shape, no column.
+  q: Param(at.shape)?
+  /// Elements sharing their field's discriminant: a branch column in the child segment.
+  ps: [Param(shape)]
+  /// Elements whose two branches have one shape.
+  ss: [Same(shape)] = []
+  /// A literal union over a ref into a table C holds: its pool string.
+  mk: ref marks | "none" = "none"
+  /// A literal union over an enum: its pool string.
+  ev: Event | "any" = "any"
+  /// A renamed member in a union: its wire string.
+  tc: Count | "none" = "none"
+  /// A ref keyed by an enum in a union: the member's wire string.
+  er: ref evs | "none" = "none"
+  /// A member whose wire string is a literal: it reads back as the literal.
+  pk: Pick | "any" = "any"
+}
+
+/// Objects.
+let objs: [Obj] = [
+  { shape: count, p: 3, at: { shape: place }, q: "q", ps: [1, 2], ss: [5], mk: m2, ev: eb, tc: two, er: eb, pk: anyOne },
+  { shape: place, p: "p", at: { shape: nothing }, ps: ["a"], ss: [6, 7], mk: m1, ev: "any", tc: three, er: ea, pk: yes },
+  { shape: nothing, at: { shape: count }, q: 5, ps: [] }
+]
+
+emit c { out: "@out/c/dep" }
