@@ -350,7 +350,7 @@ a code range (their header rows are exactly those of §1.1) and fails, writing n
 - a row of §1.4 lists no code, or a code without a `Kind` argument; a code with a `Kind`
   argument is listed by no row;
 - the count sentence ("The catalogue holds …") disagrees with the tables;
-- with `-runtime <dir>`, a `Fail`, `OnEvalError` or `canonFail` call in a runtime helper text under
+- with `-runtime <dir>`, a `Fail`, `OnEvalError`, `canonFail` or `canon_c_signal` call in a runtime helper text under
   `<dir>` uses a (code, text) pair that §1.6 does not list; or a `binFail`, `canon::bin::Fail` or
   `canonBinFail` call, or a C++ `text::k<Variant>` constant, holds a template literal that is no
   `E8154` template, or a runtime helper text that defines `binFail`, `canon::bin::Fail` or
