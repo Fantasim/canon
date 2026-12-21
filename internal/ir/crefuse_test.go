@@ -52,7 +52,33 @@ var (
 	cOwnerTypes = cRefuseOwner("emit c { out: \"@features/b/c\", mode: types }")
 )
 
+// cRefKeyed is a package holding a table of columns and a list of things keyed by a ref to a column, decl and the emit line emit.
+func cRefKeyed(decl, emit string) string {
+	return "package a\n\n/// A column.\nrecord Col {\n  /// Its n.\n  n: Int\n}\n\n/// The columns.\nlet cols: table Col = {\n  a { n: 1 }\n}\n\n/// A thing.\nrecord Thing {\n  /// Its column.\n  k: ref cols\n}\n\n/// The things.\nlet things: [Thing] keyed by k = [{ k: a }]\n\n" + decl + "\n\n" + emit + "\n"
+}
+
+const (
+	cDefineKeyText = "a lookup parameter that refs a load.defines table"
+	cDefinesMethod = "/// A rule.\nrecord Rule {\n  /// Its kind.\n  kind: ref kinds\n\n  /// Its weight for a kind.\n  export fn weight(self, k: ref kinds) -> Int { return 1 }\n}"
+	cDefinesFn     = "/// A weight for a kind.\nexport fn weight(k: ref kinds) -> Int { return 1 }"
+)
+
+// cDefinesPkg is a package loading a defines table, with decl and the emit line cEmitC.
+func cDefinesPkg(decl string) string {
+	return "package a\n\nlocal let kinds = load.defines(\"@features/a/kinds.h\")\n\n" + decl + "\n\n" + cEmitC + "\n"
+}
+
+const cRefKeyedFn = "/// The first thing.\nexport fn first() -> ref things { return things[a] }"
+
 var cRefuseRows = []cRefuseRow{
+	{name: "CRefNoId: a result keyed by a ref to a baked table has the inner id", a: cRefKeyed(cRefKeyedFn, cEmitC), text: cNoIDText},
+	{name: "CRefNoId: a foreign result keyed by a ref to a baked owner's table has the inner id", a: "package a\n\nimport b { things }\n\n/// The first thing.\nexport fn first() -> ref things { return things[a] }\n\n" + cEmitC + "\n", b: cRefKeyed("", cEmitC)[:0] + strings.Replace(cRefKeyed("", cEmitC), "package a", "package b", 1), text: cNoIDText},
+	{name: "DefineKey: a method's parameter into a defines table is DefineKey's alone", a: cDefinesPkg(cDefinesMethod), text: cNoIDText},
+	{name: "DefineKey: a method's parameter into a defines table is DefineKey", a: cDefinesPkg(cDefinesMethod), text: cDefineKeyText, refused: true},
+	{name: "DefineKey: a package fn's parameter into a defines table is DefineKey's alone", a: cDefinesPkg(cDefinesFn), text: cNoIDText},
+	{name: "DefineKey: a package fn's parameter into a defines table is DefineKey", a: cDefinesPkg(cDefinesFn), text: cDefineKeyText, refused: true},
+	{name: "CStructuredConstant: a list holding an optional Int is scalar", a: cRefuseConst("OPTS = [1, none]", cEmitC), text: cStructText},
+	{name: "CStructuredConstant: a map holding an optional Int value is scalar", a: cRefuseConst("OPTS = { \"a\": none, \"b\": 2 }", cEmitC), text: cStructText},
 	{name: "CStructuredConstant: a list of lists is refused", a: cRefuseConst("ROWS = [[1, 2], [3]]", cEmitC), text: cStructText, refused: true},
 	{name: "CStructuredConstant: a map of lists is refused", a: cRefuseConst("ROWS = { \"x\": [1] }", cEmitC), text: cStructText, refused: true},
 	{name: "CStructuredConstant: types mode refuses it too", a: cRefuseConst("ROWS = [[1]]", cEmitCTy), text: cStructText, refused: true},

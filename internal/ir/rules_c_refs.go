@@ -14,18 +14,15 @@ type cRefType int
 func (s *stage) checkCStructuredConstants(u *unit, es *emitSite) {
 	for _, c := range u.consts {
 		t := &c.c.Type
-		if (t.Kind == types.List || t.Kind == types.Map) && !cScalarElems(t) && onlyStructured(es, c.c) {
+		if (t.Kind == types.List || t.Kind == types.Map) && !cScalarElems(t) && onlyConstantKind(es, c.c) {
 			u.reportGenConstruct(es, c.span(), diag.KindCStructuredConstant)
 		}
 	}
 }
 
-// onlyStructured reports a constant whose one finding is CStructuredConstant's: DependentConstant and RecordConstant come first (DECISIONS 453).
-func onlyStructured(es *emitSite, c *Const) bool { return !heldDependent(c) && !recordConstant(es, c) }
-
-// cScalarElems reports a list or map type whose elements and keys are all of cScalarKinds.
+// cScalarElems reports a list or map type whose elements, keys and values, an optional one by what it holds, are all of cScalarKinds (CODEGEN.md §8a.9, DECISIONS 385, 761 (2)).
 func cScalarElems(t *TypeRef) bool {
-	return t.Elem != nil && cScalarKinds[t.Elem.Kind] && (t.Key == nil || cScalarKinds[t.Key.Kind])
+	return t.Elem != nil && cScalarKinds[cResultOf(t.Elem).Kind] && (t.Key == nil || cScalarKinds[cResultOf(t.Key).Kind])
 }
 
 // checkCRefNoIDs is E8019 `CRefNoId` at each list or map constant of u holding a ref with no id, and, but in types mode, whose functions E8014 refuses alone, at each ref parameter of a lookup of u and each precomputed ref result, whose C type gen/c cannot write: a parameter is read through its id enum, a result is an id or a pool String key, so a key of any other type has no C form (CODEGEN.md §8a.6 CS-15, §8a.7 CS-24, CS-25, §8a.9, DECISIONS 759 (3)). A ref into another package's table without an id enum is `ForeignTableLookupParam`'s alone (checkForeignTableLookups).
@@ -46,22 +43,30 @@ func (s *stage) checkCRefNoIDs(u *unit, es *emitSite) {
 	}
 }
 
-// cConstRefNoID reports a list or map constant of a ref element or key whose C type is no id, when no other constant refusal judges it.
+// cConstRefNoID reports a list or map constant of scalar elements, one a ref whose C type is no id (a load.defines ref is DefineKey's), when no other constant refusal judges it.
 func cConstRefNoID(view *Package, es *emitSite, c *Const) bool {
 	t := &c.Type
-	if (t.Kind != types.List && t.Kind != types.Map) || !onlyStructured(es, c) {
+	if (t.Kind != types.List && t.Kind != types.Map) || !cScalarElems(t) || !onlyConstantKind(es, c) {
 		return false
 	}
 	return slices.ContainsFunc([]*TypeRef{t.Elem, t.Key}, func(x *TypeRef) bool {
-		return x != nil && x.Kind == types.Ref && cRefOf(view, es.e, *x) != cRefID
+		return x != nil && cNoID(view, es.e, *cResultOf(x))
 	})
 }
+
+// cNoID reports a ref, not into a load.defines table, whose C type is no id and no String key.
+func cNoID(view *Package, e *Emit, t TypeRef) bool {
+	return t.Kind == types.Ref && !DefinesRef(t) && !cRefIsID(view, e, t)
+}
+
+// cRefIsID, to be exported when gen/c adopts it (DECISIONS 761 (4), owed 59; the audit refuses an export only its package uses), reports whether ref t, held by a package whose view is p and written by emit e, has an id enum as its C type: gen/c's refCType and foreignRefCType, from the IR alone, so the generator and stage E cannot drift (CODEGEN.md §8a.6 CS-15, §8a.9; DECISIONS 761 (4)).
+func cRefIsID(p *Package, e *Emit, t TypeRef) bool { return cRefOf(p, e, t) == cRefID }
 
 // cBadRefs are the items of fn that checkCRefNoIDs refuses: its ref parameters when a lookup, its own fn when a precomputed ref result.
 func cBadRefs(view *Package, e *Emit, fn *ExportFn) []any {
 	var bad []any
 	if fn.Kind == FnPrecomputed {
-		if t := cResultOf(&fn.Result); t.Kind == types.Ref && cRefOf(view, e, *t) == cRefOther {
+		if t := cResultOf(&fn.Result); t.Kind == types.Ref && !DefinesRef(*t) && cRefOf(view, e, *t) == cRefOther {
 			bad = append(bad, fn)
 		}
 	}
@@ -69,7 +74,7 @@ func cBadRefs(view *Package, e *Emit, fn *ExportFn) []any {
 		return bad
 	}
 	for _, p := range fn.Params {
-		if p.Type.Kind == types.Ref && !noIDEnum(view, TargetC, p.Type) && cRefOf(view, e, p.Type) != cRefID {
+		if cNoID(view, e, p.Type) && !noIDEnum(view, TargetC, p.Type) {
 			bad = append(bad, p)
 		}
 	}
@@ -92,7 +97,7 @@ func cRefOf(p *Package, e *Emit, t TypeRef) cRefType {
 	if t.Ref.Pkg == p.Name {
 		return cOwnRef(p, e, t)
 	}
-	return cForeignRef(p, t)
+	return cForeignRef(p, e, t)
 }
 
 // cIsStringKey reports a key type C writes as a pool String.
@@ -112,15 +117,15 @@ func cOwnRef(p *Package, e *Emit, t TypeRef) cRefType {
 	case v.Type.Kind == types.Table && (v.Type.Coded != nil || namedMode(e) == ModeBaked):
 		return cRefID
 	case v.Type.KeyedBy != nil:
-		if k := slices.IndexFunc(rec.Fields, func(f *Field) bool { return f.Name == v.Type.KeyedBy.Name }); k >= 0 && !cIsStringKey(rec.Fields[k].Type.Kind) {
-			return cRefOther
+		if k := slices.IndexFunc(rec.Fields, func(f *Field) bool { return f.Name == v.Type.KeyedBy.Name }); k >= 0 {
+			return cKeyRef(p, e, rec.Fields[k].Type)
 		}
 	}
 	return cRefString
 }
 
 // cForeignRef is a ref into another package: a coded table's id, or a table's of an owner whose emit c is baked, else its key's type.
-func cForeignRef(p *Package, t TypeRef) cRefType {
+func cForeignRef(p *Package, e *Emit, t TypeRef) cRefType {
 	r := t.Ref
 	rec, _ := r.Elem.(*Record)
 	table := rec != nil && r.Coll == types.CollLet && !r.Keyed && !r.Local && len(r.Path) == 0
@@ -129,8 +134,19 @@ func cForeignRef(p *Package, t TypeRef) cRefType {
 	case DefinesRef(t):
 	case table && RefLeaf(t).Coded != nil, table && owner != nil && namedMode(owner) == ModeBaked:
 		return cRefID
-	case t.Key != nil && !cIsStringKey(t.Key.Kind):
-		return cRefOther
+	case t.Key != nil:
+		return cKeyRef(p, e, *t.Key)
 	}
 	return cRefString
+}
+
+// cKeyRef is a ref's C type when its key has type k: a String's, another ref's own (an id when its table has one), else no id and no String.
+func cKeyRef(p *Package, e *Emit, k TypeRef) cRefType {
+	switch {
+	case cIsStringKey(k.Kind):
+		return cRefString
+	case k.Kind == types.Ref:
+		return cRefOf(p, e, k)
+	}
+	return cRefOther
 }
