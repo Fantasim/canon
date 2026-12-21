@@ -81,7 +81,7 @@ func (s *stage) imports(u *unit) []*PackageRef {
 	var out []*PackageRef
 	for _, name := range slices.Sorted(maps.Keys(u.firstUse)) {
 		if dep := s.units[name]; dep != nil {
-			out = append(out, &PackageRef{Name: name, Dir: dep.p.Dir, Emits: dep.p.Emits})
+			out = append(out, &PackageRef{Name: name, Dir: dep.p.Dir, Emits: dep.p.Emits, Package: dep.p})
 		}
 	}
 	out = append(out, s.reachImports(u)...)

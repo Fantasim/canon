@@ -56,15 +56,13 @@ func (s *stage) assembleDecl(u *unit, obj check.Object, order int) {
 	switch d := obj.Decl().(type) {
 	case *syntax.RecordDecl, *syntax.EnumDecl, *syntax.VariantDecl, *syntax.TypeDecl:
 		if t := s.publicType(obj); t != nil {
-			if e, ok := t.(*Enum); ok && e.Pkg == u.p.Name {
-				e.Order = order
-			}
+			orderType(t, u.p.Name, order)
 			u.p.Types = append(u.p.Types, t)
 		}
 	case *syntax.ConstDecl:
 		s.assembleConst(u, obj, d, order)
 	case *syntax.LetDecl:
-		s.assembleLet(u, obj, d)
+		s.assembleLet(u, obj, d, order)
 	case *syntax.FnDecl:
 		s.assembleFn(u, obj, d)
 	}
@@ -81,13 +79,31 @@ func (s *stage) assembleConst(u *unit, obj check.Object, d *syntax.ConstDecl, or
 	u.p.Consts = append(u.p.Consts, c.c)
 }
 
-func (s *stage) assembleLet(u *unit, obj check.Object, d *syntax.LetDecl) {
+func (s *stage) assembleLet(u *unit, obj check.Object, d *syntax.LetDecl, order int) {
 	if local(d.Mods) {
 		return
 	}
 	v := s.letValue(obj, d)
+	v.v.Order = order
 	s.nodeSites[v.v] = v.span()
 	u.values = append(u.values, v)
+}
+
+// orderType sets the rank of a record, enum, variant or dependent type package pkg declares among its declarations, by file path then offset (CODEGEN.md §2.7, DECISIONS 752 (2)); another package's type keeps its own.
+func orderType(t Type, pkg string, order int) {
+	if PkgOf(t) != pkg {
+		return
+	}
+	switch x := t.(type) {
+	case *Record:
+		x.Order = order
+	case *Enum:
+		x.Order = order
+	case *Variant:
+		x.Order = order
+	case *Dependent:
+		x.Order = order
+	}
 }
 
 func (s *stage) assembleFn(u *unit, obj check.Object, d *syntax.FnDecl) {

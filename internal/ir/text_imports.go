@@ -24,7 +24,7 @@ func (s *stage) textImports(u *unit, have []*PackageRef) []*PackageRef {
 	var tentative []*PackageRef
 	for _, pkg := range slices.Sorted(maps.Keys(textReached(u.p, readableResults(u.p), goSite(sites)))) {
 		if dep := s.units[pkg]; dep != nil && !listed[pkg] {
-			tentative = append(tentative, &PackageRef{Name: pkg, Dir: dep.p.Dir, Emits: targetEmits(dep.p.Emits, sites)})
+			tentative = append(tentative, &PackageRef{Name: pkg, Dir: dep.p.Dir, Emits: targetEmits(dep.p.Emits, sites), Package: dep.p})
 		}
 	}
 	decided := s.decidedReach(u, sites, append(slices.Clone(have), tentative...))

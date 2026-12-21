@@ -32,11 +32,12 @@ type DefineTable struct {
 	Values     []int64
 }
 
-// PackageRef is an imported package this one references, with its emits (EMT-06).
+// PackageRef is an imported package this one references, with its emits (EMT-06) and its IR: Package is the one stage E holds for it, shared by every importer and every copy (CopyOf narrows Emits alone), complete once Build returns; a package stage E did not assemble (not selected, or no emit) holds its name, directory, doc and emits only (CODEGEN.md §2.8, DECISIONS 752 (1)).
 type PackageRef struct {
 	Name, Dir  string
 	Emits      []*Emit
 	CppDefines []string
+	Package    *Package
 }
 
 // Type is a named IR type, of this package or another: *Record, *Enum, *Variant, *Dependent.
@@ -51,6 +52,7 @@ type Record struct {
 	Fields         []*Field
 	Methods        []*ExportFn
 	Cpp            CppOptions
+	Order          int
 	Go, TS, C      NameOptions
 }
 
@@ -116,6 +118,7 @@ type EnumMember struct {
 type Variant struct {
 	Pkg, Name, Doc, Tag string
 	Cases               []*Case
+	Order               int
 	Go, Cpp, TS, C      NameOptions
 }
 
@@ -141,6 +144,7 @@ type Dependent struct {
 	Disc           *TypeRef
 	Branches       []*Branch
 	ByMember       []int
+	Order          int
 	Go, Cpp, TS, C NameOptions
 }
 
@@ -171,6 +175,7 @@ type Value struct {
 	Reload         bool
 	IDs            []string
 	Schema         string // the $schema identifier (FINGERPRINT.md §2)
+	Order          int
 	Go, Cpp, TS, C NameOptions
 }
 

@@ -10,7 +10,7 @@ import (
 	"github.com/fantasim/canonlang/internal/project"
 )
 
-// CopyOf is p as its emit copy e sees it, each import's emits of e's target narrowed to the copy e uses, none when e cannot use an import's only copy (another consumer root's, DECISIONS 347); p itself when none narrows. Every Generator is called on it (CODEGEN.md §2.8, DECISIONS 229).
+// CopyOf is p as its emit copy e sees it, each import's emits of e's target narrowed to the copy e uses, none when e cannot use an import's only copy (another consumer root's, DECISIONS 347), its Package kept; p itself when none narrows. Every Generator is called on it (CODEGEN.md §2.8, DECISIONS 229, 752 (1)).
 func CopyOf(proj *project.Project, p *Package, e *Emit) *Package {
 	var refs []*PackageRef
 	for i, ref := range p.Imports {
@@ -21,8 +21,9 @@ func CopyOf(proj *project.Project, p *Package, e *Emit) *Package {
 		if refs == nil {
 			refs = slices.Clone(p.Imports)
 		}
-		kept := slices.DeleteFunc(slices.Clone(ref.Emits), func(o *Emit) bool { return o.Target == e.Target && o != use })
-		refs[i] = &PackageRef{Name: ref.Name, Dir: ref.Dir, Emits: kept, CppDefines: ref.CppDefines}
+		narrowed := *ref // the import's IR is kept: one per package, whichever copy a copy uses (DECISIONS 752 (1))
+		narrowed.Emits = slices.DeleteFunc(slices.Clone(ref.Emits), func(o *Emit) bool { return o.Target == e.Target && o != use })
+		refs[i] = &narrowed
 	}
 	if refs == nil {
 		return p

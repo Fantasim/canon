@@ -160,7 +160,7 @@ func (s *stage) reachedRefs(u *unit, code map[Target]bool) []*PackageRef {
 		}
 		_, all := u.reach[name]
 		emits := slices.DeleteFunc(slices.Clone(dep.p.Emits), func(e *Emit) bool { return !code[e.Target] || !all && e.Target != TargetGo })
-		out = append(out, &PackageRef{Name: name, Dir: dep.p.Dir, Emits: emits})
+		out = append(out, &PackageRef{Name: name, Dir: dep.p.Dir, Emits: emits, Package: dep.p})
 	}
 	return out
 }
