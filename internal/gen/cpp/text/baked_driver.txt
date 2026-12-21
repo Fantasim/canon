@@ -1,0 +1,64 @@
+// A test-only driver of a generated baked package (ADR-0030 §7.1 CT-01, J11). For each value of its emit, in declaration order,
+// it prints `== <package>.<value>` and on the next line the value's dump (CONFORMANCE §9.2), read through the value's accessor
+// and the public getters alone. It allocates what the package's first access and the dumps it builds do.
+#include "%[1]s"
+
+#include <algorithm>
+#include <chrono>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+#include <initializer_list>
+#include <string>
+#include <type_traits>
+#include <utility>
+#include <vector>
+
+namespace {
+%[2]s
+%[3]s
+// CodeOrder is a bits field's members in code order, which the dump prints: a baked getter gives them in source order (CT-06).
+template <class V>
+V CodeOrder(const V& v) {
+    V s(v);
+    std::sort(s.begin(), s.end(), [](auto a, auto b) {
+        using U = std::underlying_type_t<decltype(a)>;
+        return static_cast<U>(a) < static_cast<U>(b);
+    });
+    return s;
+}
+%[4]s
+// Rows is what a value's dump walks: a container's rows, any other value itself.
+template <class C>
+auto Rows(const C& c, int) -> decltype(c.All()) {
+    return c.All();
+}
+template <class C>
+const C& Rows(const C& c, long) {
+    return c;
+}
+
+// EntriesOf dumps a table's rows: each entry's id as its key, `!` when retired, `:` and its record by f.
+template <class F>
+auto EntriesOf(F f) {
+    return [f](auto& o, const auto& rows) {
+        o += "T[";
+        for (const auto& r : rows) {
+            kId(o, r.GetId());
+            if (r.GetRetired()) o += '!';
+            o += ':';
+            f(o, r);
+            o += ' ';
+        }
+        o += ']';
+    };
+}
+
+%[5]s}  // namespace
+
+int main() {
+    Text o;
+%[6]s    std::fwrite(o.s.data(), 1, o.s.size(), stdout);
+    return 0;
+}

@@ -1,0 +1,135 @@
+template <class O>
+void Dump(O& o, bool v) { o.Bool(v); }
+template <class O>
+void Dump(O& o, float v) { o.Float(v); }
+template <class O>
+void Dump(O& o, double v) { o.Float(v); }
+template <class O>
+void Dump(O& o, const std::string& v) { o.Str(v); }
+template <class O>
+void Dump(O& o, std::chrono::milliseconds v) { o.Millis(static_cast<long long>(v.count())); }
+template <class O, class T, std::enable_if_t<std::is_integral_v<T> && !std::is_same_v<T, bool>, int> = 0>
+void Dump(O& o, T v) {
+    if constexpr (std::is_signed_v<T>) {
+        o.Int(static_cast<long long>(v));
+    } else {
+        o.Num(static_cast<unsigned long long>(v));
+    }
+}
+template <class E>
+auto PosOf(E v, int) -> decltype(static_cast<std::size_t>(ToPosition(v))) { return static_cast<std::size_t>(ToPosition(v)); }
+template <class E>
+std::size_t PosOf(E v, long) { return static_cast<std::size_t>(v); }
+template <class O, class T, std::enable_if_t<std::is_enum_v<T>, int> = 0>
+void Dump(O& o, T v) {
+    o += '#';
+    o.Num(PosOf(v, 0));
+}
+
+struct DumpFn {
+    template <class O, class T>
+    void operator()(O& o, const T& v) const { Dump(o, v); }
+};
+struct IdFn {
+    template <class O, class T>
+    void operator()(O& o, T v) const {
+        if constexpr (std::is_same_v<O, Walk>) {
+            o.Num(PosOf(v, 0));
+        } else {
+            o.Str(std::string(ToWire(v)));
+        }
+    }
+};
+struct BitsFn {
+    template <class O, class V>
+    void operator()(O& o, const V& v) const {
+        o += 'B';
+        for (const auto m : CodeOrder(v)) {
+            o += '#';
+            o.Num(PosOf(m, 0));
+            o += ',';
+        }
+    }
+};
+[[maybe_unused]] constexpr DumpFn kDump{};
+[[maybe_unused]] constexpr IdFn kId{};
+[[maybe_unused]] constexpr BitsFn kBits{};
+
+template <class O, class V, class F>
+void Opt(O& o, const V& v, F f) {
+    if (!v) {
+        o += '~';
+    } else {
+        f(o, *v);
+    }
+}
+template <class F>
+auto OptOf(F f) {
+    return [f](auto& o, const auto& v) {
+        if (!v) {
+            o += '~';
+        } else {
+            o += '?';
+            f(o, *v);
+        }
+    };
+}
+template <class F>
+auto ListOf(F f) {
+    return [f](auto& o, const auto& v) {
+        o += '[';
+        for (const auto& e : v) {
+            f(o, e);
+            o += ' ';
+        }
+        o += ']';
+    };
+}
+template <class K, class F>
+auto MapOf(K k, F f) {
+    return [k, f](auto& o, const auto& m) {
+        o += "M[";
+        for (const auto& e : m) {
+            k(o, e.first);
+            o += '=';
+            f(o, e.second);
+            o += ' ';
+        }
+        o += ']';
+    };
+}
+template <class F>
+auto TableOf(F f) {
+    return [f](auto& o, const auto& t) {
+        o += "T[";
+        for (const auto& r : t) {
+            Dump(o, r.GetId());
+            if (r.GetRetired()) o += '!';
+            o += ':';
+            f(o, r);
+            o += ' ';
+        }
+        o += ']';
+    };
+}
+template <class F>
+auto RefOf(F f) {
+    return [f](auto& o, const auto& k) {
+        o += '@';
+        f(o, k);
+    };
+}
+template <class F>
+auto UnionOf(const std::vector<std::string>& literals, F base) {
+    return [&literals, base](auto& o, const std::string& s) {
+        for (std::size_t i = 0; i < literals.size(); ++i) {
+            if (s == literals[i]) {
+                o += 'L';
+                o.Num(i + 1);
+                return;
+            }
+        }
+        o += 'U';
+        base(o, s);
+    };
+}

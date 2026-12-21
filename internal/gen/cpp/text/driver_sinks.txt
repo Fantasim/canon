@@ -1,0 +1,50 @@
+// Text is the dump being written; Walk is the sink a walk folds every value into, which formats nothing.
+class Text {
+public:
+    std::string s;
+    void operator+=(char c) { s += c; }
+    void operator+=(const char* p) { s += p; }
+    void Num(unsigned long long v) { s += std::to_string(v); }
+    void Int(long long v) { s += std::to_string(v); }
+    void Bool(bool v) { s += v ? 'T' : 'F'; }
+    void Millis(long long v) { s += std::to_string(v) + "ms"; }
+    void Str(const std::string& v) {
+        s += 's';
+        Hex(reinterpret_cast<const unsigned char*>(v.data()), v.size());
+    }
+    template <class F>
+    void Float(F f) {
+        unsigned char raw[sizeof f];
+        std::memcpy(raw, &f, sizeof f);
+        s += 'f';
+        for (std::size_t i = sizeof f; i > 0; --i) Hex(raw + i - 1, 1);
+    }
+
+private:
+    void Hex(const unsigned char* p, std::size_t n) {
+        static const char digits[] = "0123456789abcdef";
+        for (std::size_t i = 0; i < n; ++i) {
+            s += digits[p[i] >> 4];
+            s += digits[p[i] & 15];
+        }
+    }
+};
+class Walk {
+public:
+    std::size_t h = 0;
+    void operator+=(char c) { Num(static_cast<unsigned char>(c)); }
+    void operator+=(const char*) {}
+    void Num(unsigned long long v) { h = h * 31 + static_cast<std::size_t>(v); }
+    void Int(long long v) { Num(static_cast<unsigned long long>(v)); }
+    void Bool(bool v) { Num(v ? 1 : 0); }
+    void Millis(long long v) { Int(v); }
+    void Str(const std::string& v) {
+        for (const char c : v) Num(static_cast<unsigned char>(c));
+    }
+    template <class F>
+    void Float(F f) {
+        unsigned char raw[sizeof f];
+        std::memcpy(raw, &f, sizeof f);
+        for (const unsigned char c : raw) Num(c);
+    }
+};

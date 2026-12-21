@@ -19,6 +19,10 @@ var (
 	binDriverKeyedText string
 	//go:embed text/bin_driver_value.txt
 	binDriverValueText string
+	//go:embed text/driver_sinks.txt
+	driverSinksText string
+	//go:embed text/driver_dumps.txt
+	driverDumpsText string
 )
 
 // driverRuns are the run functions' texts by the kind of the value they open.
@@ -38,11 +42,27 @@ type driver struct {
 
 // DriverSource is the test-only driver of the data emit e of package p (ADR-0028 §9.6 Decision 1): it opens, from bytes, each `<value> <path>` line of its input with the reader of CODEGEN.md §5.9 and prints the verdict dump of CONFORMANCE.md §9.2 through public getters, the dependent branch and the enum position alone; `walk` and `alloc` modes; the address rule of DECISIONS 401 on every row.
 func DriverSource(p *ir.Package, e *ir.Emit) ([]ir.File, error) {
+	d, err := newDriver(p, e, ir.ModeData)
+	if err != nil {
+		return nil, err
+	}
+	g := d.g
+	dispatch := d.values()
+	if g.err != nil {
+		return nil, g.err
+	}
+	src := fmt.Sprintf(binDriverText, g.last+genHeaderSuffix, d.declText(), d.defs.String(), dispatch, quote(driverUnknownText),
+		quote(driverModeText), quote(driverNoPathText), quote(driverUnreadText), driverSinksText, driverDumpsText)
+	return []ir.File{{Path: driverFile(g.last), Content: []byte(src)}}, nil
+}
+
+// newDriver is a test driver over the cpp emit e of p in mode: its generator planned, this package's names written from the global namespace.
+func newDriver(p *ir.Package, e *ir.Emit, mode ir.Mode) (*driver, error) {
 	if p == nil || e == nil || e.Target != ir.TargetCpp {
 		return nil, ErrTarget
 	}
-	if e.Mode != ir.ModeData || e.Namespace == "" || p.Dir == "" || p.Name == "" {
-		return nil, fmt.Errorf("%w: cpp emit %s is no data emit with a namespace", ErrMalformed, e.Out)
+	if e.Mode != mode || e.Namespace == "" || p.Dir == "" || p.Name == "" {
+		return nil, fmt.Errorf("%w: cpp emit %s is no %s emit with a namespace", ErrMalformed, e.Out, modeText(mode))
 	}
 	g := newGen(p, e)
 	g.partLines = ir.PartLines
@@ -51,16 +71,14 @@ func DriverSource(p *ir.Package, e *ir.Emit) ([]ir.File, error) {
 		return nil, g.err
 	}
 	g.qualify = true
-	d := &driver{g: g, seen: map[string]bool{}}
-	dispatch := d.values()
-	if g.err != nil {
-		return nil, g.err
-	}
-	decls := strings.Join(d.decls, newline) + newline
-	src := fmt.Sprintf(binDriverText, g.last+genHeaderSuffix, decls, d.defs.String(), dispatch, quote(driverUnknownText),
-		quote(driverModeText), quote(driverNoPathText), quote(driverUnreadText))
-	return []ir.File{{Path: g.last + "_driver.cpp", Content: []byte(src)}}, nil
+	return &driver{g: g, seen: map[string]bool{}}, nil
 }
+
+// driverFile is the file name of a driver whose name starts with stem.
+func driverFile(stem string) string { return stem + "_driver.cpp" }
+
+// declText declares every dump function written, one per line.
+func (d *driver) declText() string { return strings.Join(d.decls, newline) + newline }
 
 // values writes each value's run function and returns the dispatch lines that call them: a value only a snapshot reads, or a record value whose class has no public Open, has none.
 func (d *driver) values() string {

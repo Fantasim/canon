@@ -1,0 +1,10 @@
+/// A value emit bin refuses (E8151, zero size) and C++ bakes: a list of a record that writes no byte.
+package zero
+
+/// A record with no field.
+record Mark {}
+
+/// Two marks.
+let marks: [Mark] = [{}, {}]
+
+emit cpp { out: "@out/cpp/zero", namespace: "bk::zero", mode: baked }
