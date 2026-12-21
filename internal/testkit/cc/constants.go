@@ -70,7 +70,7 @@ const (
 	buildFmt      = "%w: %v\n%s"
 	runFmt        = "%w\n%s"
 	linuxOS       = "linux"
-	notELFFmt     = "host is %s, not linux: the C harness serves ELF hosts only"
+	notLinuxFmt   = "host is %s, not linux: the C harness serves Linux hosts only"
 	notReadFmt    = "the host's C objects are not ELF files readelf reads (%v):\n%s"
 	elfDirPattern = "canon-cc-elf-*"
 	probeObject   = "canon_probe.o"

@@ -51,15 +51,16 @@ func find(r reporter) Toolchain {
 	return findOn(r, runtime.GOOS)
 }
 
-// findOn is find on the host goos: the harness serves ELF hosts only, so another host, or a compiler whose
-// object readelf cannot read, gates r with its reason.
+// findOn is find on the host goos: the harness serves Linux hosts only (DECISIONS 741), so another host gates r
+// first, whatever tools it has, and a Linux one whose compiler's object readelf cannot read gates with that reason.
 func findOn(r reporter, goos string) Toolchain {
 	r.Helper()
+	if goos != linuxOS {
+		gate(r, fmt.Sprintf(notLinuxFmt, goos))
+		return Toolchain{}
+	}
 	tc := Toolchain{GCC: tool(r, gccName), Clang: tool(r, clangName), Size: tool(r, sizeName), NM: tool(r, nmName), Readelf: tool(r, readelfName)}
-	switch {
-	case goos != linuxOS:
-		gate(r, fmt.Sprintf(notELFFmt, goos))
-	case tc.GCC != "" && tc.Readelf != "":
+	if tc.GCC != "" && tc.Readelf != "" {
 		if reason := hostReason(tc.GCC, tc.Readelf); reason != "" {
 			gate(r, reason)
 		}

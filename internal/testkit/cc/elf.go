@@ -16,7 +16,7 @@ var (
 	hostProbes = map[string]string{}
 )
 
-// hostReason is why this host's objects are not ELF files readelf reads, or "" when they are; cached per process.
+// hostReason is why this Linux host's objects are not ELF files readelf reads, or "" when they are; cached per process.
 func hostReason(gcc, readelf string) string {
 	hostMu.Lock()
 	defer hostMu.Unlock()

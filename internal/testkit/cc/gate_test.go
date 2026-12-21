@@ -16,6 +16,7 @@ const (
 	missingCompiler = "/nonexistent/canon-cc-probe"
 	aarch64Name     = "aarch64"
 	notLinux        = "plan9"
+	gatedNote       = "row %s: probe passes, not run: harness gated"
 )
 
 // recorder stands in for *testing.T: it records what a gate asked for and returns, so the code after it runs.
@@ -106,8 +107,8 @@ func TestProbeCached(t *testing.T) {
 	}
 }
 
-// DECISIONS 718 and the ELF ruling: a host whose objects are not ELF skips the harness, and fails it under CANON_REQUIRE_CC.
-func TestFindNotELF(t *testing.T) {
+// DECISIONS 718, 741: a host that is not Linux skips the harness, whatever tools it has, and fails it under CANON_REQUIRE_CC.
+func TestFindNotLinux(t *testing.T) {
 	tests := []struct {
 		name, require string
 		wantSkip      bool
@@ -118,6 +119,7 @@ func TestFindNotELF(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Setenv("PATH", t.TempDir())
 			t.Setenv(config.RequireCCEnv, tt.require)
 			r := &recorder{}
 			findOn(r, notLinux)
@@ -128,7 +130,7 @@ func TestFindNotELF(t *testing.T) {
 	}
 }
 
-// The ELF ruling: an object readelf cannot read is a host reason, a readable one is none.
+// DECISIONS 741: an object readelf cannot read is a host reason, a readable one is none.
 func TestObjectReason(t *testing.T) {
 	tc := find(t)
 	if got := objectReason(tc.GCC, tc.Readelf); got != "" {
@@ -139,7 +141,7 @@ func TestObjectReason(t *testing.T) {
 	}
 }
 
-// DECISIONS 718: the CI job without CANON_REQUIRE_CC reads this log: every missing tool, the ELF reason, and each row kept or dropped with its reason; it passes either way.
+// DECISIONS 718: the CI job without CANON_REQUIRE_CC reads this log: every missing tool, the host reason, and each row kept or dropped with its reason; it passes either way.
 func TestReportDroppedRows(t *testing.T) {
 	r := &recorder{}
 	tc := find(r)
@@ -156,6 +158,10 @@ func TestReportDroppedRows(t *testing.T) {
 		}
 		if out, err := probeCached(t.TempDir(), row); err != nil {
 			t.Logf("row dropped: %s: %v: %s", row.Name, err, out)
+			continue
+		}
+		if len(r.gated) > 0 {
+			t.Logf(gatedNote, row.Name)
 			continue
 		}
 		t.Logf("row kept: %s", row.Name)
