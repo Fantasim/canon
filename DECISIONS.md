@@ -8947,7 +8947,7 @@ round 2", "PS1 review", "PS2 round 2"):
      amends 746 (3); follows 744, 745).** (1) `@c(name:)` on a function renames every name built from it: `pfx_<Fn>`, `<Fn>Result`,
      `pfx_Get<Fn>Result`, `pfx_<Fn>ResultRow`. (2) The pool of a package is `pfx_d_<package path with . → _>_pool`, unique per package,
      so packages may share a prefix as CN-01 says; it stays in the one scope. (3) A dependent field's arm of type `ref D` (a define)
-     carries `<arm>Value` beside the arm's key in the view's union; a `[ref D]` list field carries only the list's handle (`AtValue`
+     carries `<arm>Value`, a member of the view struct after the union and before `branch` (a union member would overlap the arm's key); a `[ref D]` list field carries only the list's handle (`AtValue`
      reads it). (4) A lookup's structured result of a list, map or dependent type returns its collection handle at `<Fn>Result`'s
      position; `pfx_<Fn>ResultRow` exists only for a record or variant result. (5) A `Never?` field has no getter and no view member,
      as C++. (6) A root map or dependent map of records reads through `ValueAt`, `Row`, `Read`. (7) An optional stored result's view
@@ -8956,3 +8956,14 @@ round 2", "PS1 review", "PS2 round 2"):
      header block's hash, so the plan does not judge them; two equal hashes of two packages sharing a prefix would be an `E8005` the
      plan cannot see, which a hash of distinct blocks makes negligible. Reason: each keeps the C surface one name per thing, every
      name the plan's, C++'s shape where C has one, and a shared prefix usable (IR-CPLAN-DATA's review, v0.5.2 run, 2026-12-21).
+748. **C types mode, readings (CODEGEN.md §2.7, §8a.2.4 CL-14, §8a.3 CS-04 rule 1, §8a.6 CS-20, CS-21; follows 747).** (1) A type
+     stamp hashes what the header gives a consumer: a retired flag is hashed where the header reads it (an inline helper or a count it
+     holds), not otherwise; a retirement that changes no header text moves no stamp, since every helper that reads retired bits is out of
+     line in `.gen.c` and links by the unchanged name to the new answer. CS-04 rule 1's list names what may appear, not what must.
+     (2) A dependent type's view is a type block with its own stamp object `Stamped(<T>View)`, as a record's, because a consumer compiles
+     against its layout; its branch enum keeps its own. (3) An optional field whose type is an empty record has no member and keeps its
+     `has_` bit: presence is data. (4) In the header, the pool's `extern` follows the constants and the bound constants follow the views.
+     (5) `LiveMember` is a bounded operation (at most the member count) beside CL-14's others. (6) Every parameter and local word the
+     generated C writes is `cruntime`'s, in `Identifiers()`, so a define of that name is refused (CN-11, 747 (8)). Reason: the stamp's
+     purpose is a link failure on a header a consumer would misread, nothing more; each other reading is the one built, and the C surface
+     stays one name per thing (GEN-C-TYPES's review, v0.5.2 run, 2026-12-21).

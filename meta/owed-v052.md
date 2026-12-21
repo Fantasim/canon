@@ -51,3 +51,6 @@ unruled.
 | 43 | 2026-12-21 | GEN-C-TYPES | the view readers (`View_Get<F>`) are compile- and text-tested only | GEN-C-DRIVE (CT-02 reads every value through `Read` and the view) |
 | 44 | 2026-12-21 | IR-CPLAN-DATA review (gap) | a C lookup whose result is a dependent value: 747 (4) names no handle for it | ruled: stage E refuses it for a C emit (`E8019`, a new kind), in IR-CLIMITS with owed 40; GEN-C-FNS never meets it |
 | 45 | 2026-12-21 | IR-CPLAN-DATA review (NIT) | `Container`/`Acquire` on an `FnResult` give the Canon-name container | GEN-C-* reviews check gen/c calls the `Result*` methods for fn results |
+| 46 | 2026-12-21 | BUILD-CTARGET review (pre-existing) | `--adopt` accepts every C++ `.h` output, not only an `access: both` header (CLI.md): `internal/build` cannot see `access` | CLEANUP-052: `ir.File` carries an adoptable flag set by gen/cpp for `access: both` headers |
+| 47 | 2026-12-21 | GEN-C-TYPES review (NIT) | gen/c's `defineValue`, `defineInt`, `memberDefine` redo gen/cpp's (byte equality pinned on fixtures only) | CLEANUP-052: one copy in `gen/cpp/runtime` |
+| 48 | 2026-12-21 | GEN-C-TYPES review | the spec text of DECISIONS 748 (CS-04 rule 1, CS-20, CS-21, §2.7's C row, CL-14) and IMPLEMENTATION-PLAN §3's gen/c row (`gen/cpp/runtime`) | orchestrator sync after b10 lands |
