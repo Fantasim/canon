@@ -8906,3 +8906,9 @@ round 2", "PS1 review", "PS2 round 2"):
      `E8011` `cReserved`. Reason: each finding names a way out that works (305); a collision between two emits of one package is no
      collision between packages; a view member is written bare, so CN-06's escape is what keeps it valid C, and CN-10's `written`
      check exists for that bare word (IR-CPLAN, v0.5.2 run, 2026-12-21).
+743. **A C emit's include guard carries its prefix when it is not the default (CODEGEN.md §3.5 CN-08, §8a.1 CS-03; follows 722,
+     733, 742).** The include guard is `CANON_C_GEN_<package path>_H` for an emit whose prefix is the default, else
+     `CANON_C_GEN_<package path>_<prefix>_H`. Two emits c of one package write the same defines header bytes and their `#define`s are
+     not judged against each other; their prefixed names are (742's `reached`). Reason: CS-03 lets two C emits of one package, with
+     different prefixes, link into one program; with one guard, a translation unit including both headers would silently skip the
+     second (IR-CPLAN, v0.5.2 run, 2026-12-21).
