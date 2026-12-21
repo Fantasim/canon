@@ -118,6 +118,8 @@ wording is a variant, and a closed set of words is a `Kind`.
 | `Builtin` | built-in | `E3016`, `E3027` |
 | `CInputField` | an input field | `E8019` |
 | `CLongString` | a String constant over 4,095 bytes | `E8019` |
+| `CRefNoId` | a ref parameter or precomputed ref result with no C id type | `E8019` |
+| `CStructuredConstant` | a list or map constant of structured elements | `E8019` |
 | `CTranslatedFn` | a translated function | `E8019` |
 | `Case` | case | `E1133`, `E1613`, `E1627`, `E3003`, `E3603`, `E6002` |
 | `CaseField` | a case used as a type | `E8019` |
@@ -233,6 +235,8 @@ wording is a variant, and a closed set of words is a `Kind`.
 | `View` | view | `E1133` |
 | `WayCInputField` | keep the input fields in a package of their own that has no C emit | `E8019` |
 | `WayCLongString` | shorten it, or make it a let read in baked mode, whose string the pool holds | `E8019` |
+| `WayCRefNoId` | emit the table's package in baked mode, or pass the key | `E8019` |
+| `WayCStructuredConstant` | make it a let | `E8019` |
 | `WayCTranslatedFn` | make it a lookup of at most 8,192 cells or a precomputed function, or give the package no C emit | `E8019` |
 | `WayCaseField` | type it as the variant and test the case with is | `E8019` |
 | `WayDefineKey` | take an enum parameter instead | `E8019` |
