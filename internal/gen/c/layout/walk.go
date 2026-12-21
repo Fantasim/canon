@@ -31,6 +31,7 @@ type walker struct {
 	p       *ir.Package
 	stored  func(*value.Record) []storedFn
 	order   func([]*occurrence)
+	held    *heldTables
 	pending []*occurrence
 }
 
@@ -47,7 +48,7 @@ func init() {
 // value lays out v: its segments from its type, then its rows (CL-01, CL-02).
 func (w *walker) value(g *graph, v *ir.Value) (*Value, error) {
 	out := &Value{Name: v.Name}
-	b := &builder{g: g, v: out, classes: map[any]*segPlan{}, p: w.p}
+	b := &builder{g: g, v: out, classes: map[any]*segPlan{}, held: w.held}
 	root, rows, err := w.rootRows(b, v)
 	if err != nil {
 		return nil, err
@@ -95,16 +96,16 @@ func (b *builder) rootColumns(root *segPlan, v *ir.Value) {
 	}
 }
 
-// rootElem is the root row's slot: a coded table's code field has no column, the id's code table holds it (CL-03).
+// rootElem is the root row's slot: a coded table's code field has no column, the id's code table holds it;
+// a recursive class's segment keeps it (CL-03, DECISIONS 735).
 func (b *builder) rootElem(root *segPlan, v *ir.Value, elem *ir.TypeRef) (*slot, error) {
-	code, coded := ir.CodeField(v)
-	rec, ok := elem.Named.(*ir.Record)
-	if !coded || !ok || elem.Kind != types.Record {
-		return b.slot(root, "", elem, false, nil)
+	if code, coded := ir.CodeField(v); coded {
+		if rec, ok := elem.Named.(*ir.Record); ok && elem.Kind == types.Record {
+			b.noColumn = rec.Fields[code]
+			defer func() { b.noColumn = nil }()
+		}
 	}
-	fields := append([]*ir.Field(nil), rec.Fields...)
-	fields[code] = &ir.Field{Name: fields[code].Name, WirePath: fields[code].WirePath, Type: fields[code].Type, Input: &types.Input{}}
-	return b.record(root, "", elem, fields, rec.Methods)
+	return b.slot(root, "", elem, false, nil)
 }
 
 // elements are the rows of a value of type t and their type: a table's entries, a list's elements, a map's
@@ -204,7 +205,13 @@ func (w *walker) fill(s *slot, row int, v value.Value, sc scope) error {
 }
 
 func (w *walker) leaf(s *slot, row int, v value.Value, _ scope) error {
-	c, err := w.code(s.t, v)
+	var c cell
+	var err error
+	if s.col.Entries != nil {
+		c, err = positionCell(s.col, v)
+	} else {
+		c, err = w.code(s.t, v)
+	}
 	s.col.cells[row] = c
 	return err
 }
@@ -362,15 +369,13 @@ func (w *walker) dependent(s *slot, row int, v value.Value, sc scope) error {
 	return w.fill(s.branches[b], row, v, scope{params: args})
 }
 
-// drain gives each generation's occurrences their rows, in the walk order or the test's, then fills those
-// rows in row order, until no occurrence is left (CL-02 Rows).
+// drain gives each generation's occurrences their rows in the walk order, then fills those rows in row
+// order, until no occurrence is left (CL-02 Rows).
 func (w *walker) drain() error {
 	for len(w.pending) > 0 {
 		gen := w.pending
 		w.pending = nil
-		if w.order != nil {
-			w.order(gen)
-		}
+		w.order(gen)
 		for _, o := range gen {
 			if o.row < 0 {
 				o.row = o.plan.addRow()

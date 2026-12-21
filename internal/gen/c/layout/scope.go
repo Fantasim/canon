@@ -14,45 +14,26 @@ type recordCtx struct {
 	rec *slot
 }
 
-// holdsDisc reports that a dependent value of type t at a field of the record ctx builds has its
-// discriminant at a required field of the same row, so its branch is computed with no column (CL-03, CS-13).
-func (c *recordCtx) holdsDisc(t *ir.TypeRef, d *ir.Dependent) bool {
-	if c == nil || d.DiscParam < 0 || d.DiscParam >= len(t.Args) || t.Args[d.DiscParam] == nil {
+// holdsDisc reports that a dependent value of type t at a field of the record ctx builds reads its
+// discriminant down ir.DiscFields through required records flattened into the same row, so its branch is
+// computed with no column (CL-03, CS-13).
+func (c *recordCtx) holdsDisc(t *ir.TypeRef) bool {
+	if c == nil {
 		return false
 	}
-	src := t.Args[d.DiscParam]
-	return src.From == types.ArgField && discSlot(c.rec, slices.Concat(src.WirePath, d.DiscPath)) != nil
-}
-
-// discSlot is the leaf slot the wire path segs reaches from record slot s through required records only.
-func discSlot(s *slot, segs []string) *slot {
-	for len(segs) > 0 {
+	route := ir.DiscFields(c.rec.decl, *t)
+	s := c.rec
+	for _, f := range route {
 		if s == nil || s.kind != slotRecord {
-			return nil
+			return false
 		}
-		i := FieldAt(s.decl, segs)
+		i := slices.Index(s.decl, f)
 		if i < 0 || i >= len(s.fields) || s.fields[i] == nil || s.fields[i].opt {
-			return nil
+			return false
 		}
-		s, segs = s.fields[i], segs[len(s.decl[i].WirePath):]
+		s = s.fields[i]
 	}
-	if s == nil || s.kind != slotLeaf {
-		return nil
-	}
-	switch s.t.Kind {
-	case types.Enum, types.Bool, types.VariantKind:
-		return s
-	default:
-		return nil
-	}
-}
-
-// FieldAt is the index of the field of fields whose wire path starts segs, -1 for none.
-func FieldAt(fields []*ir.Field, segs []string) int {
-	return slices.IndexFunc(fields, func(f *ir.Field) bool {
-		n := len(f.WirePath)
-		return !f.Inline && f.Pairs == nil && n > 0 && n <= len(segs) && slices.Equal(f.WirePath, segs[:n])
-	})
+	return len(route) > 0 && s.kind == slotLeaf
 }
 
 // scope is what a type argument reads: the record holding the value, the arguments of the application

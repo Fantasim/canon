@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -23,20 +24,21 @@ type node struct {
 
 // The tags of a node.
 const (
-	tagBool    = 'b'
-	tagInt     = 'i'
-	tagFloat   = 'f'
-	tagString  = 's'
-	tagEnum    = 'e'
-	tagKind    = 'k'
-	tagRef     = 'R'
-	tagNone    = 'o'
-	tagRecord  = 'r'
-	tagVariant = 'v'
-	tagList    = 'l'
-	tagMap     = 'm'
-	tagTable   = 't'
-	tagCells   = 'c'
+	tagBool      = 'b'
+	tagInt       = 'i'
+	tagFloat     = 'f'
+	tagString    = 's'
+	tagEnum      = 'e'
+	tagKind      = 'k'
+	tagRef       = 'R'
+	tagNone      = 'o'
+	tagRecord    = 'r'
+	tagVariant   = 'v'
+	tagList      = 'l'
+	tagMap       = 'm'
+	tagTable     = 't'
+	tagCells     = 'c'
+	tagDependent = 'd'
 )
 
 var errRef = errors.New("value does not fit its type")
@@ -55,14 +57,19 @@ func (n node) String() string {
 	return b.String()
 }
 
-// refConv is the reference: a value's node from its type and its value, its records' stored fns from m.
+// refConv is the reference: a value's node from its type and value, a dependent value's branch read from its
+// discriminant as verification reads it, in the scope rec, params and keys give.
 type refConv struct {
+	p      *ir.Package
 	stored func(*value.Record) ([]value.Value, [][]value.Value)
+	rec    *value.Record
+	params []value.Value
+	keys   []value.Value
 }
 
 func newRefConv(p *ir.Package) *refConv {
 	m, _ := ir.DataMethods(p)
-	return &refConv{stored: func(r *value.Record) ([]value.Value, [][]value.Value) {
+	return &refConv{p: p, stored: func(r *value.Record) ([]value.Value, [][]value.Value) {
 		var res []value.Value
 		var cells [][]value.Value
 		for _, fn := range m(r) {
@@ -131,9 +138,14 @@ func (c *refConv) class(t *ir.TypeRef, v value.Value) (node, error) {
 	if !ok {
 		return node{}, errRef
 	}
+	saved := *c
+	defer func() { *c = saved }()
+	params := c.args(t.Args)
+	c.params = nil
 	switch x := t.Named.(type) {
 	case *ir.Record:
 		if t.Kind == types.Record {
+			c.params = params
 			return c.record(x.Fields, x.Methods, r)
 		}
 	case *ir.Variant:
@@ -153,6 +165,9 @@ func (c *refConv) class(t *ir.TypeRef, v value.Value) (node, error) {
 
 // record is a record's fields but its inputs, then its stored fns.
 func (c *refConv) record(fields []*ir.Field, fns []*ir.ExportFn, r *value.Record) (node, error) {
+	saved := c.rec
+	c.rec = r
+	defer func() { c.rec = saved }()
 	if len(r.Fields) != len(fields) {
 		return node{}, errRef
 	}
@@ -221,7 +236,10 @@ func (c *refConv) coll(t *ir.TypeRef, v value.Value) (node, error) {
 			if err != nil {
 				return node{}, err
 			}
+			saved := c.keys
+			c.keys = append(slices.Clip(c.keys), key)
 			vn, err := c.node(t.Elem, x.Vals[i], false)
+			c.keys = saved
 			if err != nil {
 				return node{}, err
 			}
@@ -236,6 +254,9 @@ func (c *refConv) coll(t *ir.TypeRef, v value.Value) (node, error) {
 func (c *refConv) table(t *ir.TypeRef, x *value.Table) (node, error) {
 	out := node{tag: tagTable}
 	rec, _ := t.Elem.Named.(*ir.Record)
+	saved := c.params
+	c.params = nil
+	defer func() { c.params = saved }()
 	for _, e := range x.Entries {
 		if e.Ident == nil || rec == nil {
 			return node{}, errRef
@@ -249,18 +270,82 @@ func (c *refConv) table(t *ir.TypeRef, x *value.Table) (node, error) {
 	return out, nil
 }
 
-// dependent is the value as the first branch whose type it fits: the reference never reads the discriminant.
+// dependent is the value as the branch its discriminant selects, with that branch's ordinal.
 func (c *refConv) dependent(t *ir.TypeRef, v value.Value) (node, error) {
 	d, ok := t.Named.(*ir.Dependent)
-	if !ok {
+	if !ok || d.DiscParam < 0 || d.DiscParam >= len(t.Args) {
 		return node{}, errRef
 	}
-	for _, b := range d.Branches {
-		if n, err := c.node(&b.Type, v, false); err == nil {
-			return n, nil
+	args := c.args(t.Args)
+	m, ok := value.ArmIndex(c.read(args[d.DiscParam], d.DiscPath))
+	if !ok || m >= len(d.ByMember) || d.ByMember[m] < 0 {
+		return node{}, fmt.Errorf("%w: %s selects no branch", errRef, d.Name)
+	}
+	saved := *c
+	defer func() { *c = saved }()
+	c.rec, c.params = nil, args
+	b := d.ByMember[m]
+	k, err := c.node(&d.Branches[b].Type, v, false)
+	return node{tag: tagDependent, n: uint64(b), kids: []node{k}}, err
+}
+
+// args are the values the sources read in the current scope, nil where one reads nothing.
+func (c *refConv) args(srcs []*ir.Source) []value.Value {
+	out := make([]value.Value, len(srcs))
+	for i, s := range srcs {
+		var base value.Value
+		switch {
+		case s == nil:
+		case s.From == types.ArgField && c.rec != nil:
+			base = c.rec
+		case s.From == types.ArgParam && s.Param < len(c.params):
+			base = c.params[s.Param]
+		case s.From == types.ArgKey && s.KeyDepth < len(c.keys):
+			base = c.keys[len(c.keys)-1-s.KeyDepth]
+		}
+		if s != nil && base != nil {
+			out[i] = c.read(base, s.WirePath)
 		}
 	}
-	return node{}, fmt.Errorf("%w: no branch of %s fits", errRef, d.Name)
+	return out
+}
+
+// read is v down the wire path segs, a ref through the entry it names; nil where it reads nothing or none.
+func (c *refConv) read(v value.Value, segs []string) value.Value {
+	if _, none := v.(*value.None); none || v == nil {
+		return nil
+	}
+	if len(segs) == 0 {
+		return v
+	}
+	if ref, ok := v.(*value.Ref); ok && c.p.Entry != nil {
+		if e := c.p.Entry(ref); e != nil {
+			return c.read(e, segs)
+		}
+		return nil
+	}
+	r, ok := v.(*value.Record)
+	if !ok {
+		return nil
+	}
+	for i, f := range declFields(r.T) {
+		if n := len(f.WirePath); n > 0 && n <= len(segs) && slices.Equal(f.WirePath, segs[:n]) && i < len(r.Fields) {
+			return c.read(r.Fields[i], segs[n:])
+		}
+	}
+	return nil
+}
+
+func declFields(t types.Type) []*types.Field {
+	switch d := t.Base().(type) {
+	case *types.RecordType:
+		return d.Fields
+	case *types.AppliedRecord:
+		return d.Rec.Fields
+	case *types.CaseType:
+		return d.Fields
+	}
+	return nil
 }
 
 // valueNode is the reference node of an emitted value.

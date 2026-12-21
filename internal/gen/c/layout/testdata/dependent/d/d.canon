@@ -18,6 +18,13 @@ type Param(s: Shape) = match s {
   nothing => Never
 }
 
+/// Two branches of one shape: only the branch tells them apart.
+type Same(s: Shape) = match s {
+  count => Int
+  place => Int
+  nothing => Never
+}
+
 /// An event key.
 enum Event {
   /// First.
@@ -54,6 +61,18 @@ record Where {
   shape: Shape
 }
 
+/// A mark.
+record Mark {
+  /// Its weight.
+  w: Int
+}
+
+/// Marks, a table C holds the rows of.
+let marks: table Mark = {
+  m1 { w: 1 }
+  m2 { w: 2 }
+}
+
 /// The discriminant in the row, directly and through a nested record, and elsewhere.
 record Obj {
   /// The shape.
@@ -66,12 +85,18 @@ record Obj {
   q: Param(at.shape)?
   /// Elements sharing their field's discriminant: a branch column in the child segment.
   ps: [Param(shape)]
+  /// Elements whose two branches have one shape.
+  ss: [Same(shape)] = []
+  /// A literal union over a ref into a table C holds: its pool string.
+  mk: ref marks | "none" = "none"
+  /// A literal union over an enum: its pool string.
+  ev: Event | "any" = "any"
 }
 
 /// Objects.
 let objs: [Obj] = [
-  { shape: count, p: 3, at: { shape: place }, q: "q", ps: [1, 2] },
-  { shape: place, p: "p", at: { shape: nothing }, ps: ["a"] },
+  { shape: count, p: 3, at: { shape: place }, q: "q", ps: [1, 2], ss: [5], mk: m2, ev: eb },
+  { shape: place, p: "p", at: { shape: nothing }, ps: ["a"], ss: [6, 7], mk: m1, ev: "any" },
   { shape: nothing, at: { shape: count }, q: 5, ps: [] }
 ]
 

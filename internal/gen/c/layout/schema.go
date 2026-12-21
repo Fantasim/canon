@@ -50,7 +50,8 @@ type builder struct {
 	classes  map[any]*segPlan
 	building []ir.Type
 	ordinal  int
-	p        *ir.Package
+	held     *heldTables
+	noColumn *ir.Field
 }
 
 // slotBuilders build a slot per kind of type (DECISIONS 26).
@@ -106,37 +107,44 @@ func (b *builder) slot(sp *segPlan, path string, t *ir.TypeRef, opt bool, ctx *r
 }
 
 // needsPresence reports a position of several columns, whose none a Bool column holds (CL-03, CL-09); a
-// leaf, a variant's kind and a row index are absent cells instead.
+// leaf, a variant's kind, a row index and a dependent value's branches are absent cells instead.
 func (b *builder) needsPresence(t *ir.TypeRef) bool {
 	switch t.Kind {
 	case types.Record:
 		return !b.g.recursive(t.Named)
-	case types.Case, types.List, types.Map, types.DepMap, types.Table, types.TypeApp:
+	case types.Case, types.List, types.Map, types.DepMap, types.Table:
 		return true
 	default:
 		return false
 	}
 }
 
+// leafSlot is a leaf's column; a ref into a table C holds the rows of records that table's entries (CL-04).
 func (b *builder) leafSlot(sp *segPlan, path string, t *ir.TypeRef, _ *recordCtx) (*slot, error) {
-	return &slot{kind: slotLeaf, t: t, col: sp.column(path, RoleValue, b.cellKind(t))}, nil
+	if t.Kind == types.LitUnion && (t.Elem == nil || !slices.Contains(unionBases, t.Elem.Kind)) {
+		return nil, fmt.Errorf(fmtAt, ErrKind, t.Kind)
+	}
+	if t.Kind == types.Ref {
+		if keys, index, held := b.held.entries(t); held {
+			c := sp.column(path, RoleValue, CellCode)
+			c.Entries, c.index = keys, index
+			return &slot{kind: slotLeaf, t: t, col: c}, nil
+		}
+	}
+	return &slot{kind: slotLeaf, t: t, col: sp.column(path, RoleValue, cellKind(t))}, nil
 }
 
-// cellKind is what a leaf of type t codes (CL-04).
-func (b *builder) cellKind(t *ir.TypeRef) CellKind {
+// cellKind is what a leaf of type t codes (CL-04), a ref by its key.
+func cellKind(t *ir.TypeRef) CellKind {
 	switch {
 	case t.Kind == types.Float && t.Bits == float32Bits:
 		return CellFloat32
 	case t.Kind == types.Float:
 		return CellFloat64
-	case t.Kind == types.String, t.Kind == types.LitUnion && t.Elem != nil && t.Elem.Kind == types.String:
+	case t.Kind == types.String, t.Kind == types.LitUnion:
 		return CellString
-	case t.Kind == types.LitUnion && t.Elem != nil:
-		return b.cellKind(t.Elem)
-	case t.Kind == types.Ref:
-		if _, held := heldKeys(b.p, t); !held && keyType(t).Kind == types.String {
-			return CellString
-		}
+	case t.Kind == types.Ref && keyType(t).Kind == types.String:
+		return CellString
 	}
 	return CellCode
 }
@@ -216,7 +224,8 @@ func (b *builder) record(sp *segPlan, path string, t *ir.TypeRef, fields []*ir.F
 	ctx := &recordCtx{rec: s}
 	for _, f := range fields {
 		var fs *slot
-		if f.Input == nil {
+		// An input field has no value (C refuses its package, CODEGEN.md §8a.9); a coded table's code field is its id's code table.
+		if f.Input == nil && f != b.noColumn {
 			var err error
 			if fs, err = b.slot(sp, join(path, f.Name), &f.Type, f.Optional, ctx); err != nil {
 				return nil, err
@@ -310,7 +319,7 @@ func (b *builder) depSlot(sp *segPlan, path string, t *ir.TypeRef, ctx *recordCt
 		return nil, fmt.Errorf(fmtAt, ErrKind, t.Kind)
 	}
 	s := &slot{kind: slotDep, t: t}
-	if !ctx.holdsDisc(t, d) {
+	if !ctx.holdsDisc(t) {
 		s.branch = sp.column(path, RoleBranch, CellCode)
 	}
 	for _, br := range d.Branches {

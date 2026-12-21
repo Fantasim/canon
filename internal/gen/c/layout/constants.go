@@ -1,11 +1,5 @@
 package clayout
 
-// CL-16's string forms, one for every package until the measurement fixes one: (a) and (b).
-const (
-	LengthColumn StringForm = iota
-	LengthPrefix
-)
-
 // What a column holds for its position (CL-03).
 const (
 	RoleValue Role = iota
@@ -32,7 +26,7 @@ const (
 	FormBitmapDense
 )
 
-// What one array holds: presence, codes or offsets, lengths (CL-16 a), raw float bits.
+// What one array holds: presence, codes or offsets, lengths (CL-16), raw float bits.
 const (
 	ArrayBitmap ArrayKind = iota
 	ArrayCodes
@@ -84,6 +78,7 @@ const (
 const (
 	fmtAt    = "%w: %v"
 	fmtWrap  = "%s: %w"
+	fmtBoth  = "%w: %w"
 	fmtRow   = "row %d: %w"
 	fmtArray = "%s#%s#%d#%s"
 )

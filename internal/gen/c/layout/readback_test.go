@@ -10,29 +10,24 @@ import (
 	"github.com/fantasim/canonlang/internal/ir"
 )
 
-// stringForms are both of CL-16's candidates, each of which must read back until the measurement fixes one.
-var stringForms = []clayout.StringForm{clayout.LengthColumn, clayout.LengthPrefix}
-
 // refusedPackages are the example packages C refuses as C++ does: a map keyed by a dependent union (a view only).
 var refusedPackages = []string{"resource.adventurequest"}
 
-// CODEGEN.md §8a.11 CT-12 (CL-01-CL-04, CL-15, CL-16): every example value C bakes reads back in both string forms.
+// CODEGEN.md §8a.11 CT-12 (CL-01-CL-04, CL-15, CL-16): every example value C bakes reads back, node for node.
 func TestLayoutReadBack(t *testing.T) {
 	values := 0
-	for _, f := range stringForms {
-		var refused []string
-		for _, p := range exampleIR(t) {
-			n, err := readBack(t, p, f)
-			if errors.Is(err, clayout.ErrKind) {
-				refused = append(refused, p.Name)
-			} else if err != nil {
-				t.Errorf("%s: %v", p.Name, err)
-			}
-			values += n
+	var refused []string
+	for _, p := range exampleIR(t) {
+		n, err := readBack(t, p)
+		if errors.Is(err, clayout.ErrKind) {
+			refused = append(refused, p.Name)
+		} else if err != nil {
+			t.Errorf("%s: %v", p.Name, err)
 		}
-		if !slices.Equal(refused, refusedPackages) {
-			t.Errorf("form %d: refused %v, want %v", f, refused, refusedPackages)
-		}
+		values += n
+	}
+	if !slices.Equal(refused, refusedPackages) {
+		t.Errorf("refused %v, want %v", refused, refusedPackages)
 	}
 	if values == 0 {
 		t.Fatal("no example value was laid out")
@@ -40,16 +35,16 @@ func TestLayoutReadBack(t *testing.T) {
 	t.Logf("%d values read back", values)
 }
 
-// readBack lays p out in form f and reads every value back; it returns how many it read.
-func readBack(t *testing.T, p *ir.Package, f clayout.StringForm) (int, error) {
+// readBack lays p out and reads every value back; it returns how many it read.
+func readBack(t *testing.T, p *ir.Package) (int, error) {
 	t.Helper()
-	lay, err := clayout.Layout(p, f)
+	lay, err := clayout.Layout(p)
 	if err != nil {
 		return 0, err
 	}
 	for _, v := range lay.Values {
 		if err := sameValue(p, lay, v); err != nil {
-			t.Errorf("%s.%s (form %d): %v", p.Name, v.Name, f, err)
+			t.Errorf("%s.%s: %v", p.Name, v.Name, err)
 		}
 	}
 	return len(lay.Values), nil
@@ -65,7 +60,7 @@ func sameValue(p *ir.Package, lay *clayout.Package, v *clayout.Value) error {
 	if err != nil {
 		return fmt.Errorf("reference: %w", err)
 	}
-	r, err := newReader(p, lay, v)
+	r, err := newReader(lay, v)
 	if err != nil {
 		return err
 	}
@@ -83,7 +78,7 @@ func sameValue(p *ir.Package, lay *clayout.Package, v *clayout.Value) error {
 func firstDiff(got, want string) string {
 	g, w := splitLines(got), splitLines(want)
 	for i := range max(len(g), len(w)) {
-		gl, wl := at(g, i), at(w, i)
+		gl, wl := lineAt(g, i), lineAt(w, i)
 		if gl != wl {
 			return fmt.Sprintf("line %d: got %q, want %q", i+1, gl, wl)
 		}
@@ -104,7 +99,7 @@ func splitLines(s string) []string {
 	return out
 }
 
-func at(lines []string, i int) string {
+func lineAt(lines []string, i int) string {
 	if i < len(lines) {
 		return lines[i]
 	}

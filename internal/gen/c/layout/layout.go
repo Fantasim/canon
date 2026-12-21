@@ -1,14 +1,13 @@
 package clayout
 
 import (
+	"cmp"
 	"fmt"
+	"slices"
 
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/value"
 )
-
-// StringForm is how a string cell stores its length: one choice for every package (CL-16).
-type StringForm uint8
 
 // Role is what a column holds for its position (CL-03).
 type Role uint8
@@ -51,7 +50,8 @@ type Segment struct {
 	Columns  []*Column
 }
 
-// Column is one leaf position of a segment's rows (CL-03); Segment is an ends column's child or a row column's class segment, else -1.
+// Column is one leaf position of a segment's rows (CL-03); Segment is an ends column's child or a row column's
+// class segment, else -1; Entries, of a ref column held by entry position, the target's keys in entry order (CL-04).
 type Column struct {
 	Path    string
 	Role    Role
@@ -59,7 +59,9 @@ type Column struct {
 	Segment int
 	Form    Form
 	Arrays  []*Array
+	Entries []string
 	cells   []cell
+	index   map[string]int
 }
 
 // Array is one C array of a column: Bytes the packed codes with their tail (CL-05, CL-11), Words 64-bit words (CL-12).
@@ -81,13 +83,19 @@ type cell struct {
 	str     string
 }
 
-// Layout lays out every value of p as C bakes it, strings in form f (CODEGEN.md §8a.2).
-func Layout(p *ir.Package, f StringForm) (*Package, error) {
-	return layout(p, f, nil)
+// Layout lays out every value of p as C bakes it (CODEGEN.md §8a.2).
+func Layout(p *ir.Package) (*Package, error) {
+	return layout(p, fieldMajor)
 }
 
-// layout is Layout with the order each generation's occurrences take their rows in: nil is CL-02's walk order.
-func layout(p *ir.Package, f StringForm, order func([]*occurrence)) (*Package, error) {
+// fieldMajor is CL-02's walk order: a generation's occurrences take their rows field by field, in declaration
+// order depth first, each field's over the generation's rows in row order (DECISIONS 735).
+func fieldMajor(gen []*occurrence) {
+	slices.SortStableFunc(gen, func(a, b *occurrence) int { return cmp.Compare(a.ordinal, b.ordinal) })
+}
+
+// layout is Layout with the order each generation's occurrences take their rows in.
+func layout(p *ir.Package, order func([]*occurrence)) (*Package, error) {
 	g := newGraph(p)
 	m, failed := ir.DataMethods(p)
 	stored := func(r *value.Record) []storedFn {
@@ -98,11 +106,12 @@ func layout(p *ir.Package, f StringForm, order func([]*occurrence)) (*Package, e
 		return out
 	}
 	out := &Package{Classes: g.classes()}
+	held := &heldTables{p: p, index: map[string]map[string]int{}}
 	for _, v := range p.Values {
 		if v.V == nil {
 			continue
 		}
-		w := &walker{p: p, stored: stored, order: order}
+		w := &walker{p: p, stored: stored, order: order, held: held}
 		lv, err := w.value(g, v)
 		if err != nil {
 			return nil, fmt.Errorf(fmtWrap, v.Name, err)
@@ -110,9 +119,9 @@ func layout(p *ir.Package, f StringForm, order func([]*occurrence)) (*Package, e
 		out.Values = append(out.Values, lv)
 	}
 	if err := failed(); err != nil {
-		return nil, fmt.Errorf(fmtAt, ErrValue, err.Error())
+		return nil, fmt.Errorf(fmtBoth, ErrValue, err)
 	}
-	out.Pool = newPool(poolStrings(p, out.Values), f)
+	out.Pool = newPool(poolStrings(p, out.Values))
 	for _, v := range out.Values {
 		out.Pool.encodeValue(v)
 	}

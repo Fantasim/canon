@@ -10,7 +10,7 @@ import (
 )
 
 // A list of strings: one segment of three rows, its strings suffix-shared in the pool (CL-15), each cell an
-// offset and a length (CL-16 a), packed at the width their span needs.
+// offset and a length (CL-16), packed at the width their span needs.
 func ExampleLayout() {
 	names := []value.Value{&value.Str{V: "red"}, &value.Str{V: "bored"}, &value.Str{V: "ed"}}
 	p := &ir.Package{Name: "demo", Values: []*ir.Value{{
@@ -18,7 +18,7 @@ func ExampleLayout() {
 		Type: ir.TypeRef{Kind: types.List, Elem: &ir.TypeRef{Kind: types.String}},
 		V:    &value.List{Elems: names},
 	}}}
-	lay, err := clayout.Layout(p, clayout.LengthColumn)
+	lay, err := clayout.Layout(p)
 	if err != nil {
 		fmt.Println(err)
 		return

@@ -16,6 +16,7 @@ var wantBranches = []struct {
 	{"objs", "p", false},
 	{"objs", "q", false},
 	{"objs.ps", "", true},
+	{"objs.ss", "", true},
 	{"rewards", "param", true},
 }
 
@@ -26,12 +27,10 @@ func TestLayoutBranches(t *testing.T) {
 	if i < 0 {
 		t.Fatal("no package d")
 	}
-	for _, f := range stringForms {
-		if n, err := readBack(t, pkgs[i], f); err != nil || n == 0 {
-			t.Fatalf("%d values read back: %v", n, err)
-		}
+	if n, err := readBack(t, pkgs[i]); err != nil || n == 0 {
+		t.Fatalf("%d values read back: %v", n, err)
 	}
-	lay, err := clayout.Layout(pkgs[i], clayout.LengthColumn)
+	lay, err := clayout.Layout(pkgs[i])
 	if err != nil {
 		t.Fatal(err)
 	}

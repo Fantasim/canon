@@ -1,31 +1,26 @@
 package clayout
 
 import (
-	"encoding/binary"
 	"slices"
 	"strings"
 
 	"github.com/fantasim/canonlang/internal/ir"
 )
 
-// Pool is a package's one pool of strings (CL-15): Bytes is the array, never empty, with no terminator.
+// Pool is a package's one pool of strings (CL-15): Bytes is the array, with no terminator; one 0 byte when the
+// package has no string but the empty one, which is never stored.
 type Pool struct {
-	Form  StringForm
 	Bytes []byte
 	at    map[string]uint64
 }
 
-// newPool lays out the unique strings of strs in form f: (a) kept strings sorted by bytes with every other
-// string at the tail of its host (CL-15); (b) every string sorted by bytes, each after its length (CL-16 b).
-func newPool(strs []string, f StringForm) *Pool {
+// newPool lays out the unique non-empty strings of strs: kept strings sorted by bytes, every other string at
+// the tail of its host (CL-15); each cell holds a length beside its offset (CL-16 (a), DECISIONS 735).
+func newPool(strs []string) *Pool {
 	slices.Sort(strs)
-	strs = slices.Compact(strs)
-	p := &Pool{Form: f, at: map[string]uint64{}}
-	if f == LengthPrefix {
-		p.prefixed(strs)
-	} else {
-		p.shared(slices.DeleteFunc(strs, func(s string) bool { return s == "" }))
-	}
+	strs = slices.DeleteFunc(slices.Compact(strs), func(s string) bool { return s == "" })
+	p := &Pool{at: map[string]uint64{}}
+	p.shared(strs)
 	if len(p.Bytes) == 0 {
 		p.Bytes = []byte{0}
 	}
@@ -83,16 +78,7 @@ func reverse(s string) string {
 	return string(b)
 }
 
-// prefixed lays out sorted unique strs, each after its length as an unsigned LEB128 varint: one byte to 127,
-// two to 16,383, three past that (CL-16 b).
-func (p *Pool) prefixed(strs []string) {
-	for _, s := range strs {
-		p.at[s] = count(len(p.Bytes))
-		p.Bytes = append(binary.AppendUvarint(p.Bytes, count(len(s))), s...)
-	}
-}
-
-// offset is where s lies; the empty string of a length column, never stored, at 0.
+// offset is where s lies; the empty string, never stored, at 0 (CL-16).
 func (p *Pool) offset(s string) uint64 {
 	return p.at[s]
 }

@@ -18,7 +18,7 @@ func (p *Pool) encodeValue(v *Value) {
 }
 
 // encode writes column c in its dense form: a presence bitmap when a cell is absent, then its codes, a
-// string's offsets and, in a length column, its lengths. LAYOUT-FORMS's chooser takes this seam (CL-06).
+// string's offsets and lengths (CL-16 (a)). LAYOUT-FORMS's chooser takes this seam (CL-06).
 func (p *Pool) encode(position string, c *Column) {
 	name := func(what string) string { return fmt.Sprintf(fmtArray, position, c.Path, c.Role, what) }
 	c.Arrays, c.Form = nil, FormDense
@@ -40,11 +40,9 @@ func (p *Pool) encode(position string, c *Column) {
 		a := packed(c.cells, codeOf, true)
 		a.Name = name(nameCodes)
 		c.Arrays = append(c.Arrays, a)
-		if p.Form == LengthColumn {
-			l := packed(c.cells, lengthOf, false)
-			l.Name, l.Kind = name(nameLength), ArrayLengths
-			c.Arrays = append(c.Arrays, l)
-		}
+		l := packed(c.cells, lengthOf, false)
+		l.Name, l.Kind = name(nameLength), ArrayLengths
+		c.Arrays = append(c.Arrays, l)
 	case CellCode:
 		a := packed(c.cells, codeOf, false)
 		a.Name = name(nameCodes)

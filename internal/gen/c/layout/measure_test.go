@@ -1,6 +1,7 @@
 package clayout_test
 
 import (
+	"encoding/binary"
 	"flag"
 	"fmt"
 	"math/bits"
@@ -65,9 +66,9 @@ func (c codeCells) k() int {
 	return k
 }
 
-// costInt is CL-06's fewest bytes of an integer column over its forms and codings: frame of reference,
-// dictionary when dict, identity when identity (a row-index column; never dictionary-coded).
-func costInt(c codeCells, dict, identity bool) int {
+// costInt is CL-06's fewest bytes of an integer column over its forms and codings: frame of reference (from
+// 0 when zero, as a string's offsets are), dictionary when dict, identity when identity (a row-index column).
+func costInt(c codeCells, dict, identity, zero bool) int {
 	n, k := len(c.present), c.k()
 	if k == 0 {
 		return 0
@@ -79,6 +80,9 @@ func costInt(c codeCells, dict, identity bool) int {
 		}
 	}
 	lo, hi := slices.Min(present), slices.Max(present)
+	if zero {
+		lo = 0
+	}
 	distinct := slices.Compact(slices.Sorted(slices.Values(present)))
 	if len(distinct) == 1 && k == n {
 		return 0
@@ -233,7 +237,7 @@ func pairDictionary(c stringCells, offs, lens []uint64) int {
 	}
 	d := len(pairs)
 	lo, hi := slices.Min(lens), slices.Max(lens)
-	return costP(d, wOf(slices.Max(offs))) + costP(d, wOf(hi-lo)) + costInt(index, false, false)
+	return costP(d, wOf(slices.Max(offs))) + costP(d, wOf(hi-lo)) + costInt(index, false, false, false)
 }
 
 // readCells are a column's rows read back from its arrays.
@@ -257,7 +261,7 @@ func valueBytes(v *clayout.Value) int {
 			case clayout.CellFloat64:
 				total += costFloat(cc, 8)
 			case clayout.CellCode:
-				total += costInt(cc, c.Role != clayout.RoleRow && c.Role != clayout.RoleEnds, c.Role == clayout.RoleRow)
+				total += costInt(cc, c.Role != clayout.RoleRow && c.Role != clayout.RoleEnds, c.Role == clayout.RoleRow, false)
 			case clayout.CellString:
 			}
 		}
@@ -265,30 +269,63 @@ func valueBytes(v *clayout.Value) int {
 	return total
 }
 
-// formBytes are a package's pool and string cells in form f: every string column of every value, the id
+// formBytes are a package's pool and string cells in one form: every string column of every value, the id
 // keys, and the name and wire tables of its enums and variants.
 type formBytes struct {
 	pool, cells, columns, strCells int
 }
 
-func stringBytes(p *ir.Package, lay *clayout.Package) formBytes {
-	out := formBytes{pool: len(lay.Pool.Bytes)}
-	cost := func(c stringCells) {
-		out.columns++
-		out.strCells += c.k()
-		if lay.Pool.Form == clayout.LengthPrefix {
-			out.cells += costInt(c.codeCells, true, false)
-		} else {
-			out.cells += costLengthColumn(c)
-		}
-	}
+// stringBytes are p's string bytes in CL-16 (a), as laid out, and in the refused (b), each kept string after
+// its length as a varint, no suffix sharing, one offset column from 0 under CL-06's forms.
+func stringBytes(p *ir.Package, lay *clayout.Package) (formBytes, formBytes) {
+	var a, b formBytes
+	a.pool = len(lay.Pool.Bytes)
+	var cols []stringCells
+	var texts [][]string
 	for _, v := range lay.Values {
-		for _, c := range stringColumns(v) {
-			cost(c)
+		for _, c := range stringColumns(v, lay.Pool) {
+			cols, texts = append(cols, c.cells), append(texts, c.texts)
 		}
 	}
 	for _, table := range nameTables(p) {
-		cost(poolCells(lay.Pool, table))
+		cols, texts = append(cols, poolCells(lay.Pool, table)), append(texts, table)
+	}
+	prefixed := prefixPoolOf(cols, texts)
+	b.pool = max(1, prefixed.size)
+	for i, c := range cols {
+		a.columns, a.strCells = a.columns+1, a.strCells+c.k()
+		a.cells += costLengthColumn(c)
+		off := codeCells{present: c.present, codes: make([]uint64, len(c.present))}
+		for r, s := range texts[i] {
+			off.codes[r] = prefixed.at[s]
+		}
+		b.cells += costInt(off, true, false, true)
+	}
+	b.columns, b.strCells = a.columns, a.strCells
+	return a, b
+}
+
+// prefixPool is (b)'s pool: every unique string of a present cell, the empty one included, sorted by bytes,
+// each after its length as an unsigned varint.
+type prefixPool struct {
+	size int
+	at   map[string]uint64
+}
+
+func prefixPoolOf(cols []stringCells, texts [][]string) prefixPool {
+	var strs []string
+	for i, c := range cols {
+		for r, p := range c.present {
+			if p {
+				strs = append(strs, texts[i][r])
+			}
+		}
+	}
+	slices.Sort(strs)
+	out := prefixPool{at: map[string]uint64{}}
+	for _, s := range slices.Compact(strs) {
+		out.at[s] = uint64(out.size)
+		out.size += len(binary.AppendUvarint(nil, uint64(len(s)))) + len(s)
 	}
 	return out
 }
@@ -328,38 +365,35 @@ func TestMeasureStringForms(t *testing.T) {
 	if *measureStrings == "" {
 		t.Skip("a measurement: run with -measure.strings=<project dir> (or examples)")
 	}
-	pkgs := measuredIR(t)
 	var b strings.Builder
 	var total [2]formBytes
 	fmt.Fprintf(&b, "package\tcolumns\tcells\ta.pool\ta.cells\ta.total\tb.pool\tb.cells\tb.total\n")
-	for _, p := range pkgs {
+	for _, p := range measuredIR(t) {
+		lay, err := clayout.Layout(p)
+		if err != nil {
+			fmt.Fprintf(&b, "%s\trefused: %v\n", p.Name, err)
+			continue
+		}
 		var row [2]formBytes
-		for i, f := range stringForms {
-			lay, err := clayout.Layout(p, f)
-			if err != nil {
-				fmt.Fprintf(&b, "%s\trefused: %v\n", p.Name, err)
-				row[1] = formBytes{pool: -1}
-				break
-			}
-			row[i] = stringBytes(p, lay)
+		row[0], row[1] = stringBytes(p, lay)
+		for i := range total {
 			total[i].pool, total[i].cells = total[i].pool+row[i].pool, total[i].cells+row[i].cells
 			total[i].columns, total[i].strCells = total[i].columns+row[i].columns, total[i].strCells+row[i].strCells
 		}
-		if row[1].pool < 0 {
-			continue
-		}
-		fmt.Fprintf(&b, "%s\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\n", p.Name, row[0].columns, row[0].strCells,
-			row[0].pool, row[0].cells, row[0].pool+row[0].cells, row[1].pool, row[1].cells, row[1].pool+row[1].cells)
+		writeRow(&b, p.Name, row)
 	}
-	a, bb := total[0].pool+total[0].cells, total[1].pool+total[1].cells
-	fmt.Fprintf(&b, "TOTAL\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\n", total[0].columns, total[0].strCells,
-		total[0].pool, total[0].cells, a, total[1].pool, total[1].cells, bb)
+	writeRow(&b, "TOTAL", total)
 	choice := "(a) length column"
-	if bb < a {
+	if total[1].pool+total[1].cells < total[0].pool+total[0].cells {
 		choice = "(b) length prefix"
 	}
 	fmt.Fprintf(&b, "fewer bytes: %s\n", choice)
 	t.Log("\n" + b.String())
+}
+
+func writeRow(b *strings.Builder, name string, row [2]formBytes) {
+	fmt.Fprintf(b, "%s\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\n", name, row[0].columns, row[0].strCells,
+		row[0].pool, row[0].cells, row[0].pool+row[0].cells, row[1].pool, row[1].cells, row[1].pool+row[1].cells)
 }
 
 // measuredIR is the IR of the project -measure.strings names, its roots but -measure.keep's on empty directories.
@@ -391,11 +425,11 @@ func TestMeasureWalkOrders(t *testing.T) {
 	fmt.Fprintf(&b, "value\trow-major\tfield-major\n")
 	var sum [2]int
 	for _, p := range pkgs {
-		row, err := clayout.Layout(p, clayout.LengthColumn)
+		row, err := clayout.LayoutRowMajor(p)
 		if err != nil {
 			t.Fatal(err)
 		}
-		field, err := clayout.LayoutFieldMajor(p, clayout.LengthColumn)
+		field, err := clayout.Layout(p)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -422,18 +456,33 @@ func valueStrings(v *clayout.Value) int {
 	return total
 }
 
+// textCells are a string column's cells and their strings.
+type textCells struct {
+	cells stringCells
+	texts []string
+}
+
 // stringColumns are v's string columns, its id keys last, read back.
-func stringColumns(v *clayout.Value) []stringCells {
-	var out []stringCells
+func stringColumns(v *clayout.Value, pool *clayout.Pool) []textCells {
+	var out []textCells
 	for _, s := range v.Segments {
 		for _, c := range s.Columns {
 			if c.Kind == clayout.CellString {
-				out = append(out, readCells(c, s.Rows))
+				out = append(out, textsOf(pool, c, s.Rows))
 			}
 		}
 	}
 	if v.Keys != nil {
-		out = append(out, readCells(v.Keys, v.Len))
+		out = append(out, textsOf(pool, v.Keys, v.Len))
+	}
+	return out
+}
+
+func textsOf(pool *clayout.Pool, c *clayout.Column, rows int) textCells {
+	out := textCells{cells: readCells(c, rows), texts: make([]string, rows)}
+	r := &reader{pool: pool}
+	for i := range rows {
+		out.texts[i], _, _ = r.str(c, i)
 	}
 	return out
 }

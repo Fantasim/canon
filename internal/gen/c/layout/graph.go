@@ -59,7 +59,8 @@ func casesWithFields(v *ir.Variant) []any {
 	return out
 }
 
-// deps are the classes c holds, in declaration order.
+// deps are the classes c holds, in declaration order: a copy of ir's unexported classDeps and
+// casesWithFields, pinned by TestClassGraph (owed line 10).
 func deps(c any) []any {
 	switch x := c.(type) {
 	case *ir.Variant:

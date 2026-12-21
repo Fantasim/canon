@@ -39,7 +39,7 @@ func TestLayoutRefusals(t *testing.T) {
 	}
 	for _, c := range cases {
 		c.v.Name = "v"
-		_, err := clayout.Layout(&ir.Package{Name: "demo", Values: []*ir.Value{c.v}}, clayout.LengthColumn)
+		_, err := clayout.Layout(&ir.Package{Name: "demo", Values: []*ir.Value{c.v}})
 		if !errors.Is(err, c.want) {
 			t.Errorf("%s: %v, want %v", c.name, err, c.want)
 		}

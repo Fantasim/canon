@@ -1,7 +1,6 @@
 package clayout_test
 
 import (
-	"encoding/binary"
 	"fmt"
 	"math"
 	"slices"
@@ -12,9 +11,9 @@ import (
 )
 
 // reader is the Go reference reader of clayout's layout (CT-12): it reads a value back from its arrays and
-// the pool alone, walking the value's type as C's accessors do.
+// the pool alone, walking the value's type as C's accessors do; an absent cell where the type requires a
+// value is an error.
 type reader struct {
-	p    *ir.Package
 	pool *clayout.Pool
 	v    *clayout.Value
 	cols map[colKey]*clayout.Column
@@ -27,15 +26,25 @@ type colKey struct {
 	role clayout.Role
 }
 
-// readCtx is the record a dependent value's computed branch reads its discriminant in.
-type readCtx struct {
-	seg    int
-	path   string
-	fields []*ir.Field
+// at is a position of a segment's row: the segment, the position's path, the row.
+type at struct {
+	seg  int
+	path string
+	row  int
 }
 
-func newReader(p *ir.Package, lay *clayout.Package, v *clayout.Value) (*reader, error) {
-	r := &reader{p: p, pool: lay.Pool, v: v, cols: map[colKey]*clayout.Column{}, segs: map[string]int{}}
+func (a at) to(name string) at { return at{a.seg, join(a.path, name), a.row} }
+
+// class is the body of a record or case: its fields, its fns, and the fields read from elsewhere (a coded
+// table's code field) by index.
+type class struct {
+	fields []*ir.Field
+	fns    []*ir.ExportFn
+	fixed  map[int]node
+}
+
+func newReader(lay *clayout.Package, v *clayout.Value) (*reader, error) {
+	r := &reader{pool: lay.Pool, v: v, cols: map[colKey]*clayout.Column{}, segs: map[string]int{}}
 	for i, s := range v.Segments {
 		r.segs[s.Position] = i
 		for _, c := range s.Columns {
@@ -63,14 +72,27 @@ func checkArrays(c *clayout.Column, rows int) error {
 	return nil
 }
 
-func (r *reader) col(seg int, path string, role clayout.Role) (*clayout.Column, error) {
-	if c := r.cols[colKey{seg, path, role}]; c != nil {
+func (r *reader) col(a at, role clayout.Role) (*clayout.Column, error) {
+	if c := r.cols[colKey{a.seg, a.path, role}]; c != nil {
 		return c, nil
 	}
-	return nil, fmt.Errorf("segment %s has no column %q of role %d", r.v.Segments[seg].Position, path, role)
+	return nil, fmt.Errorf("segment %s has no column %q of role %d", r.v.Segments[a.seg].Position, a.path, role)
 }
 
-// cellAt is row's presence, code and length, read from c's arrays as canon_c.h reads them (CL-07, CL-11).
+// code is a required cell's code: an absent one is an error.
+func (r *reader) code(a at, role clayout.Role) (uint64, *clayout.Column, error) {
+	c, err := r.col(a, role)
+	if err != nil {
+		return 0, nil, err
+	}
+	present, code, _ := cellAt(c, a.row)
+	if !present {
+		return 0, c, fmt.Errorf("%s row %d: %q role %d absent where a value is required", r.v.Segments[a.seg].Position, a.row, a.path, role)
+	}
+	return code, c, nil
+}
+
+// cellAt is row's presence, code and length as canon_c.h reads them (CL-07, CL-11); an absent cell reads 0, 0.
 func cellAt(c *clayout.Column, row int) (bool, uint64, uint64) {
 	present, code, length := true, uint64(0), uint64(0)
 	for _, a := range c.Arrays {
@@ -85,7 +107,10 @@ func cellAt(c *clayout.Column, row int) (bool, uint64, uint64) {
 			code = a.Words[row]
 		}
 	}
-	return present, code, length
+	if !present {
+		return false, 0, 0
+	}
+	return true, code, length
 }
 
 // unpack is code row of a packed array through the window its width reads: 4 bytes up to 25 bits, 8 up to
@@ -99,33 +124,29 @@ func unpack(a *clayout.Array, row int) uint64 {
 	}
 	pos := row * a.Width
 	var win uint64
-	if a.Width <= 25 {
-		win = uint64(binary.LittleEndian.Uint32(a.Bytes[pos/8 : pos/8+4]))
-	} else {
-		win = binary.LittleEndian.Uint64(a.Bytes[pos/8 : pos/8+8])
+	for i := range 4 + 4*b2i(a.Width > 25) {
+		win |= uint64(a.Bytes[pos/8+i]) << (8 * i)
 	}
 	return (win>>(pos%8))&(1<<a.Width-1) + a.Base
 }
 
-// str is row's string: from the pool at its offset, its length from the length column (CL-16 a) or from
-// the varint before the string (CL-16 b).
+func b2i(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
+}
+
+// str is a string cell: its offset and length in the pool (CL-16 (a)).
 func (r *reader) str(c *clayout.Column, row int) (string, bool, error) {
 	present, off, n := cellAt(c, row)
 	if !present {
 		return "", false, nil
 	}
-	pool := r.pool.Bytes
-	if r.pool.Form == clayout.LengthPrefix {
-		v, k := binary.Uvarint(pool[off:])
-		if k <= 0 {
-			return "", false, fmt.Errorf("%s row %d: no length at %d", c.Path, row, off)
-		}
-		off, n = off+uint64(k), v
-	}
-	if off+n > uint64(len(pool)) {
+	if off+n > uint64(len(r.pool.Bytes)) {
 		return "", false, fmt.Errorf("%s row %d: string past the pool", c.Path, row)
 	}
-	return string(pool[off : off+n]), true, nil
+	return string(r.pool.Bytes[off : off+n]), true, nil
 }
 
 // value reads the whole value back.
@@ -154,16 +175,13 @@ func (r *reader) rootRow(t *ir.TypeRef, row int) (node, error) {
 	if r.v.Segments[0].Class != "" {
 		return r.instance(0, row, t)
 	}
-	return r.slot(0, "", t, false, row, nil)
+	return r.slot(at{0, "", row}, t, false, nil)
 }
 
-// table reads a table value: its keys from the id's key column, a coded table's code field from its code table.
+// table reads a table value: its keys from the id's key column, a coded table's code field from its code
+// table unless its rows are a recursive class, whose segment keeps the field (CL-03).
 func (r *reader) table(iv *ir.Value) (node, error) {
 	out := node{tag: tagTable}
-	retired, err := r.col(0, "", clayout.RoleRetired)
-	if err != nil {
-		return node{}, err
-	}
 	code, coded := ir.CodeField(iv)
 	rec, _ := iv.Type.Elem.Named.(*ir.Record)
 	for i := range r.v.Len {
@@ -171,15 +189,18 @@ func (r *reader) table(iv *ir.Value) (node, error) {
 		if err != nil {
 			return node{}, err
 		}
-		_, gone, _ := cellAt(retired, i)
+		gone, _, err := r.code(at{0, "", i}, clayout.RoleRetired)
+		if err != nil {
+			return node{}, err
+		}
 		var k node
 		switch {
 		case r.v.Segments[0].Class != "":
 			k, err = r.instance(0, i, iv.Type.Elem)
 		case coded:
-			k, err = r.record(0, "", rec.Fields, rec.Methods, i, map[int]node{code: {tag: tagInt, n: uint64(iv.Type.Coded.Codes[i])}})
+			k, err = r.record(at{0, "", i}, class{rec.Fields, rec.Methods, map[int]node{code: {tag: tagInt, n: uint64(iv.Type.Coded.Codes[i])}}})
 		default:
-			k, err = r.slot(0, "", iv.Type.Elem, false, i, nil)
+			k, err = r.slot(at{0, "", i}, iv.Type.Elem, false, nil)
 		}
 		if err != nil {
 			return node{}, err
@@ -196,108 +217,111 @@ func (r *reader) instance(seg, row int, t *ir.TypeRef) (node, error) {
 	}
 	switch x := t.Named.(type) {
 	case *ir.Record:
-		return r.record(seg, "", x.Fields, x.Methods, row, nil)
+		return r.record(at{seg, "", row}, class{fields: x.Fields, fns: x.Methods})
 	case *ir.Variant:
-		return r.variant(seg, "", x, row)
+		return r.variant(at{seg, "", row}, x)
 	}
 	return node{}, fmt.Errorf("instance of %v", t.Kind)
 }
 
-// slot reads the position of type t at path in segment seg's row.
-func (r *reader) slot(seg int, path string, t *ir.TypeRef, opt bool, row int, ctx *readCtx) (node, error) {
+// slot reads the position of type t at a; ctx is the record whose fields share the row.
+func (r *reader) slot(a at, t *ir.TypeRef, opt bool, ctx *readCtx) (node, error) {
 	if t.Kind == types.Optional {
-		return r.slot(seg, path, t.Elem, true, row, ctx)
+		return r.slot(a, t.Elem, true, ctx)
+	}
+	if t.Kind == types.TypeApp {
+		return r.dependent(a, t, opt, ctx)
 	}
 	if opt {
-		if none, err := r.none(seg, path, t, row); none || err != nil {
+		if none, err := r.none(a, t); none || err != nil {
 			return node{tag: tagNone}, err
 		}
 	}
 	switch t.Kind {
 	case types.Record, types.Variant:
-		return r.class(seg, path, t, row)
+		return r.class(a, t)
 	case types.Case:
-		return r.record(seg, path, t.Case.Fields, t.Case.Methods, row, nil)
+		return r.record(a, class{fields: t.Case.Fields, fns: t.Case.Methods})
 	case types.List, types.Table, types.Map, types.DepMap:
-		return r.coll(seg, path, t, row)
-	case types.TypeApp:
-		return r.dependent(seg, path, t, row, ctx)
+		return r.coll(a, t)
 	}
-	c, err := r.col(seg, path, clayout.RoleValue)
+	code, c, err := r.code(a, clayout.RoleValue)
 	if err != nil {
 		return node{}, err
 	}
-	return r.leaf(c, t, row)
+	return r.leaf(c, t, a.row, code)
 }
 
 // none reads an optional position's absence: a presence column where the position has several columns, else
 // its one column's absent cell.
-func (r *reader) none(seg int, path string, t *ir.TypeRef, row int) (bool, error) {
-	if c := r.cols[colKey{seg, path, clayout.RolePresence}]; c != nil {
-		_, code, _ := cellAt(c, row)
+func (r *reader) none(a at, t *ir.TypeRef) (bool, error) {
+	if c := r.cols[colKey{a.seg, a.path, clayout.RolePresence}]; c != nil {
+		_, code, _ := cellAt(c, a.row)
 		return code == 0, nil
 	}
 	for _, role := range []clayout.Role{clayout.RoleValue, clayout.RoleKind, clayout.RoleRow} {
-		if c := r.cols[colKey{seg, path, role}]; c != nil {
-			present, _, _ := cellAt(c, row)
+		if c := r.cols[colKey{a.seg, a.path, role}]; c != nil {
+			present, _, _ := cellAt(c, a.row)
 			return !present, nil
 		}
 	}
-	return false, fmt.Errorf("optional %q of %v has no presence", path, t.Kind)
+	return false, fmt.Errorf("optional %q of %v has no presence", a.path, t.Kind)
 }
 
 // class reads a record or variant: a row index into its class's segment, or its columns in this row.
-func (r *reader) class(seg int, path string, t *ir.TypeRef, row int) (node, error) {
-	if c := r.cols[colKey{seg, path, clayout.RoleRow}]; c != nil {
-		_, at, _ := cellAt(c, row)
-		return r.instance(c.Segment, int(at), t)
+func (r *reader) class(a at, t *ir.TypeRef) (node, error) {
+	if r.cols[colKey{a.seg, a.path, clayout.RoleRow}] != nil {
+		row, c, err := r.code(a, clayout.RoleRow)
+		if err != nil {
+			return node{}, err
+		}
+		return r.instance(c.Segment, int(row), t)
 	}
 	switch x := t.Named.(type) {
 	case *ir.Record:
-		return r.record(seg, path, x.Fields, x.Methods, row, nil)
+		return r.record(a, class{fields: x.Fields, fns: x.Methods})
 	case *ir.Variant:
-		return r.variant(seg, path, x, row)
+		return r.variant(a, x)
 	}
-	return node{}, fmt.Errorf("class %q", path)
+	return node{}, fmt.Errorf("class %q", a.path)
 }
 
-func (r *reader) variant(seg int, path string, v *ir.Variant, row int) (node, error) {
-	c, err := r.col(seg, path, clayout.RoleKind)
+func (r *reader) variant(a at, v *ir.Variant) (node, error) {
+	k, _, err := r.code(a, clayout.RoleKind)
 	if err != nil {
 		return node{}, err
 	}
-	_, k, _ := cellAt(c, row)
 	if k >= uint64(len(v.Cases)) {
-		return node{}, fmt.Errorf("%q: case %d", path, k)
+		return node{}, fmt.Errorf("%q: case %d", a.path, k)
 	}
 	kc := v.Cases[k]
-	body, err := r.record(seg, join(path, kc.Name), kc.Fields, kc.Methods, row, nil)
+	body, err := r.record(a.to(kc.Name), class{fields: kc.Fields, fns: kc.Methods})
 	return node{tag: tagVariant, n: k, kids: []node{body}}, err
 }
 
 // record reads a record's fields but its inputs, fixed ones as given, then its stored fns.
-func (r *reader) record(seg int, path string, fields []*ir.Field, fns []*ir.ExportFn, row int, fixed map[int]node) (node, error) {
+func (r *reader) record(a at, c class) (node, error) {
 	out := node{tag: tagRecord}
-	ctx := &readCtx{seg: seg, path: path, fields: fields}
-	for i, f := range fields {
-		if k, ok := fixed[i]; ok {
+	ctx := &readCtx{a: a, fields: c.fields}
+	for i, f := range c.fields {
+		if k, ok := c.fixed[i]; ok {
 			out.kids = append(out.kids, k)
 			continue
 		}
 		if f.Input != nil {
 			continue
 		}
-		k, err := r.slot(seg, join(path, f.Name), &f.Type, f.Optional, row, ctx)
+		k, err := r.slot(a.to(f.Name), &f.Type, f.Optional, ctx)
 		if err != nil {
 			return node{}, fmt.Errorf("%s: %w", f.Name, err)
 		}
 		out.kids = append(out.kids, k)
 	}
-	for _, fn := range fns {
+	for _, fn := range c.fns {
 		if fn.Kind == ir.FnTranslated {
 			continue
 		}
-		k, err := r.stored(seg, join(path, fn.Name+"()"), fn, row)
+		k, err := r.stored(a.to(fn.Name+"()"), fn)
 		if err != nil {
 			return node{}, err
 		}
@@ -307,21 +331,21 @@ func (r *reader) record(seg int, path string, fields []*ir.Field, fns []*ir.Expo
 }
 
 // stored reads a stored fn's result, or its D cells at row·D of its cells segment (CL-01, CL-09).
-func (r *reader) stored(seg int, path string, fn *ir.ExportFn, row int) (node, error) {
+func (r *reader) stored(a at, fn *ir.ExportFn) (node, error) {
 	if len(fn.Params) == 0 {
-		return r.slot(seg, path, &fn.Result, false, row, nil)
+		return r.slot(a, &fn.Result, false, nil)
 	}
-	child, ok := r.segs[childPos(r.v.Segments[seg].Position, path)]
+	child, ok := r.segs[childPos(r.v.Segments[a.seg].Position, a.path)]
 	if !ok {
-		return node{}, fmt.Errorf("no cells segment for %s", path)
+		return node{}, fmt.Errorf("no cells segment for %s", a.path)
 	}
 	d := 1
 	for _, dom := range fn.Domains {
 		d *= len(dom)
 	}
 	out := node{tag: tagCells}
-	for j := row * d; j < row*d+d; j++ {
-		k, err := r.slot(child, "", &fn.Result, false, j, nil)
+	for j := a.row * d; j < a.row*d+d; j++ {
+		k, err := r.slot(at{child, "", j}, &fn.Result, false, nil)
 		if err != nil {
 			return node{}, err
 		}
@@ -331,16 +355,15 @@ func (r *reader) stored(seg int, path string, fn *ir.ExportFn, row int) (node, e
 }
 
 // coll reads a collection's elements from begin(row) = end(row − 1) to end(row) of its child segment (CL-09).
-func (r *reader) coll(seg int, path string, t *ir.TypeRef, row int) (node, error) {
-	ends, err := r.col(seg, path, clayout.RoleEnds)
+func (r *reader) coll(a at, t *ir.TypeRef) (node, error) {
+	end, ends, err := r.code(a, clayout.RoleEnds)
 	if err != nil {
 		return node{}, err
 	}
 	begin := uint64(0)
-	if row > 0 {
-		_, begin, _ = cellAt(ends, row-1)
+	if a.row > 0 {
+		_, begin, _ = cellAt(ends, a.row-1)
 	}
-	_, end, _ := cellAt(ends, row)
 	if t.Kind == types.Map || t.Kind == types.DepMap {
 		return r.pairs(ends.Segment, int(begin), int(end), t)
 	}
@@ -356,7 +379,7 @@ func (r *reader) coll(seg int, path string, t *ir.TypeRef, row int) (node, error
 			}
 			out.kids = append(out.kids, kids...)
 		}
-		k, err := r.slot(ends.Segment, "", t.Elem, false, j, nil)
+		k, err := r.slot(at{ends.Segment, "", j}, t.Elem, false, nil)
 		if err != nil {
 			return node{}, err
 		}
@@ -367,27 +390,29 @@ func (r *reader) coll(seg int, path string, t *ir.TypeRef, row int) (node, error
 
 // entry reads a table field entry's key and retired flag.
 func (r *reader) entry(seg, row int) ([]node, error) {
-	keys, err := r.col(seg, "", clayout.RoleKey)
+	keys, err := r.col(at{seg, "", row}, clayout.RoleKey)
 	if err != nil {
 		return nil, err
 	}
-	retired, err := r.col(seg, "", clayout.RoleRetired)
-	if err != nil {
-		return nil, err
+	key, present, err := r.str(keys, row)
+	if err == nil && !present {
+		err = fmt.Errorf("table field row %d: no key", row)
 	}
-	key, _, err := r.str(keys, row)
-	_, gone, _ := cellAt(retired, row)
+	gone, _, gerr := r.code(at{seg, "", row}, clayout.RoleRetired)
+	if err == nil {
+		err = gerr
+	}
 	return []node{{tag: tagString, s: key}, {tag: tagBool, n: gone}}, err
 }
 
 func (r *reader) pairs(seg, begin, end int, t *ir.TypeRef) (node, error) {
 	out := node{tag: tagMap}
 	for j := begin; j < end; j++ {
-		k, err := r.slot(seg, "key", t.Key, false, j, nil)
+		k, err := r.slot(at{seg, "key", j}, t.Key, false, nil)
 		if err != nil {
 			return node{}, err
 		}
-		v, err := r.slot(seg, "value", t.Elem, false, j, nil)
+		v, err := r.slot(at{seg, "value", j}, t.Elem, false, nil)
 		if err != nil {
 			return node{}, err
 		}
@@ -396,70 +421,20 @@ func (r *reader) pairs(seg, begin, end int, t *ir.TypeRef) (node, error) {
 	return out, nil
 }
 
-// dependent reads a dependent value's branch, from its branch column or, where it has none, from its
-// discriminant's column in the same row through the type's match (CL-03, CS-13), then that branch.
-func (r *reader) dependent(seg int, path string, t *ir.TypeRef, row int, ctx *readCtx) (node, error) {
-	d, ok := t.Named.(*ir.Dependent)
-	if !ok {
-		return node{}, fmt.Errorf("%q: no dependent type", path)
-	}
-	var b int
-	if c := r.cols[colKey{seg, path, clayout.RoleBranch}]; c != nil {
-		_, code, _ := cellAt(c, row)
-		b = int(code)
-	} else {
-		m, err := r.disc(ctx, t, d, row)
-		if err != nil {
-			return node{}, err
-		}
-		b = d.ByMember[m]
-	}
-	if b < 0 || b >= len(d.Branches) {
-		return node{}, fmt.Errorf("%q: branch %d", path, b)
-	}
-	br := d.Branches[b]
-	return r.slot(seg, join(path, br.Name), &br.Type, false, row, nil)
-}
-
-// disc reads the discriminant's member down its wire path from the record ctx, through required records.
-func (r *reader) disc(ctx *readCtx, t *ir.TypeRef, d *ir.Dependent, row int) (int, error) {
-	if ctx == nil || d.DiscParam >= len(t.Args) {
-		return 0, fmt.Errorf("%s: a computed branch outside a record", d.Name)
-	}
-	segs := slices.Concat(t.Args[d.DiscParam].WirePath, d.DiscPath)
-	fields, path := ctx.fields, ctx.path
-	for len(segs) > 0 {
-		i := clayout.FieldAt(fields, segs)
-		if i < 0 {
-			return 0, fmt.Errorf("%s: no field at %v", d.Name, segs)
-		}
-		f := fields[i]
-		path, segs = join(path, f.Name), segs[len(f.WirePath):]
-		if rec, isRec := f.Type.Named.(*ir.Record); isRec && len(segs) > 0 {
-			fields = rec.Fields
-		}
-	}
-	c, err := r.col(ctx.seg, path, clayout.RoleValue)
-	if err != nil {
-		return 0, err
-	}
-	present, m, _ := cellAt(c, row)
-	if !present || m >= uint64(len(d.ByMember)) {
-		return 0, fmt.Errorf("%s: discriminant %d", d.Name, m)
-	}
-	return int(m), nil
-}
-
-// leaf reads a leaf cell as the value C's getter gives.
-func (r *reader) leaf(c *clayout.Column, t *ir.TypeRef, row int) (node, error) {
+// leaf reads a present leaf cell as the value C's getter gives.
+func (r *reader) leaf(c *clayout.Column, t *ir.TypeRef, row int, code uint64) (node, error) {
 	if c.Kind == clayout.CellString {
 		s, _, err := r.str(c, row)
-		if t.Kind == types.Ref {
-			return node{tag: tagRef, s: s}, err
+		switch {
+		case err != nil:
+			return node{}, err
+		case t.Kind == types.LitUnion && !slices.Contains(t.Literals, s):
+			return unionBase(t.Elem, s)
+		case t.Kind == types.Ref:
+			return node{tag: tagRef, s: s}, nil
 		}
-		return node{tag: tagString, s: s}, err
+		return node{tag: tagString, s: s}, nil
 	}
-	_, code, _ := cellAt(c, row)
 	switch t.Kind {
 	case types.Bool:
 		return node{tag: tagBool, n: code}, nil
@@ -474,46 +449,38 @@ func (r *reader) leaf(c *clayout.Column, t *ir.TypeRef, row int) (node, error) {
 			return node{tag: tagFloat, n: math.Float64bits(float64(math.Float32frombits(uint32(code))))}, nil
 		}
 		return node{tag: tagFloat, n: code}, nil
-	case types.LitUnion:
-		return r.leaf(c, t.Elem, row)
 	case types.Ref:
-		return r.ref(t, code)
+		return refKey(c, t, code)
 	}
 	return node{}, fmt.Errorf("leaf of %v", t.Kind)
 }
 
-// ref is the key a ref's code names: an entry position of a table C holds, else the key itself.
-func (r *reader) ref(t *ir.TypeRef, code uint64) (node, error) {
-	if keys, held := tableKeys(r.p, t); held {
-		if code >= uint64(len(keys)) {
-			return node{}, fmt.Errorf("ref position %d of %d", code, len(keys))
+// unionBase is a literal union's value that is no literal: a ref's key or an enum member by its name.
+func unionBase(t *ir.TypeRef, s string) (node, error) {
+	switch t.Kind {
+	case types.Ref:
+		return node{tag: tagRef, s: s}, nil
+	case types.Enum:
+		if en, ok := t.Named.(*ir.Enum); ok && ir.MemberIndex(en, s) >= 0 {
+			return node{tag: tagEnum, n: uint64(ir.MemberIndex(en, s))}, nil
 		}
-		return node{tag: tagRef, s: keys[code]}, nil
+	}
+	return node{tag: tagString, s: s}, nil
+}
+
+// refKey is the key a ref's code names: an entry position into the keys its column records (CL-04), else the key itself.
+func refKey(c *clayout.Column, t *ir.TypeRef, code uint64) (node, error) {
+	if c.Entries != nil {
+		if code >= uint64(len(c.Entries)) {
+			return node{}, fmt.Errorf("ref position %d of %d", code, len(c.Entries))
+		}
+		return node{tag: tagRef, s: c.Entries[code]}, nil
 	}
 	kt := ir.RefLeaf(*t).Key
 	if en, ok := kt.Named.(*ir.Enum); ok && kt.Kind == types.Enum {
 		return node{tag: tagRef, s: en.Members[code].Name}, nil
 	}
 	return node{tag: tagRef, s: itoa(code)}, nil
-}
-
-// tableKeys are the entry keys of the table a ref names when C holds its rows: a coded table's, or a table value of p (CL-04).
-func tableKeys(p *ir.Package, t *ir.TypeRef) ([]string, bool) {
-	if c := t.Coded; c != nil {
-		return c.Keys, true
-	}
-	if c := ir.RefLeaf(*t).Coded; c != nil {
-		return c.Keys, true
-	}
-	ref := t.Ref
-	if ref == nil || ref.Coll != types.CollLet || ref.Keyed || ref.Local || len(ref.Path) > 0 || ref.Pkg != p.Name {
-		return nil, false
-	}
-	i := slices.IndexFunc(p.Values, func(v *ir.Value) bool { return v.Name == ref.Value && v.Type.Kind == types.Table })
-	if i < 0 {
-		return nil, false
-	}
-	return p.Values[i].IDs, true
 }
 
 func join(path, name string) string {

@@ -91,30 +91,24 @@ func kindCell(_ *walker, t *ir.TypeRef, v value.Value) (cell, error) {
 	return codeCell(count(x.Index)), nil
 }
 
-// union is a literal union's string, else its base's cell.
+// union is a literal union by its pool string (CL-04): a literal, a ref's key or an enum member's name.
 func (w *walker) union(t *ir.TypeRef, v value.Value) (cell, error) {
-	if x, ok := v.(*value.Str); ok {
+	switch x := v.(type) {
+	case *value.Str:
 		return cell{present: true, str: x.V}, nil
+	case *value.Ref:
+		return cell{present: true, str: x.Key.Text()}, nil
+	case *value.Member:
+		return cell{present: true, str: x.CanonText()}, nil
 	}
-	if t.Elem == nil {
-		return cell{}, mismatch(t)
-	}
-	return w.code(t.Elem, v)
+	return cell{}, mismatch(t)
 }
 
-// ref is a ref into a table C holds the rows of, or into a coded table, by the entry's position; any other
-// by its key, in the key type's code (CL-04).
+// ref is a ref held by its key, in the key type's code (CL-04); one held by entry position is the walker's (positionCell).
 func (w *walker) ref(t *ir.TypeRef, v value.Value) (cell, error) {
 	r, ok := v.(*value.Ref)
 	if !ok {
 		return cell{}, mismatch(t)
-	}
-	if keys, held := heldKeys(w.p, t); held {
-		i := slices.Index(keys, r.Key.Text())
-		if i < 0 {
-			return cell{}, mismatch(t)
-		}
-		return codeCell(count(i)), nil
 	}
 	kt := keyType(t)
 	switch {
@@ -139,25 +133,61 @@ func keyType(t *ir.TypeRef) *ir.TypeRef {
 	return &ir.TypeRef{Kind: types.String}
 }
 
-// heldKeys are the entry keys, in entry order, of the table a ref of type t names when C holds its rows
-// (CL-04): a coded table's, or a table value of p; false for every other ref, which is held by its key.
-func heldKeys(p *ir.Package, t *ir.TypeRef) ([]string, bool) {
+// heldTables are the tables whose rows C holds, a ref into which is stored by its entry position (CL-04): a
+// coded table, or a table value of this package. A ref into another package's table whose C emit is baked
+// belongs here too and is held by its key until IR-CEMIT's TargetC exists (owed line 9, GEN-C-FOREIGN).
+type heldTables struct {
+	p     *ir.Package
+	index map[string]map[string]int
+}
+
+// entries are the entry keys, in entry order, of the table a ref of type t names and each key's position,
+// computed once per table; false for a ref held by its key.
+func (h *heldTables) entries(t *ir.TypeRef) ([]string, map[string]int, bool) {
+	keys, table, ok := h.target(t)
+	if !ok {
+		return nil, nil, false
+	}
+	if h.index[table] == nil {
+		ix := make(map[string]int, len(keys))
+		for i, k := range keys {
+			ix[k] = i
+		}
+		h.index[table] = ix
+	}
+	return keys, h.index[table], true
+}
+
+// target is the held table a ref of type t names: its keys and its qualified let.
+func (h *heldTables) target(t *ir.TypeRef) ([]string, string, bool) {
 	if t.Coded != nil {
-		return t.Coded.Keys, true
+		return t.Coded.Keys, t.Coded.Table, true
 	}
 	if leaf := ir.RefLeaf(*t); leaf.Coded != nil {
-		return leaf.Coded.Keys, true
+		return leaf.Coded.Keys, leaf.Coded.Table, true
 	}
 	r := t.Ref
-	if r == nil || r.Coll != types.CollLet || r.Keyed || r.Local || len(r.Path) > 0 || r.Pkg != p.Name {
-		return nil, false
+	if r == nil || r.Coll != types.CollLet || r.Keyed || r.Local || len(r.Path) > 0 || r.Pkg != h.p.Name {
+		return nil, "", false
 	}
-	for _, v := range p.Values {
-		if v.Name == r.Value && v.Type.Kind == types.Table {
-			return v.IDs, true
-		}
+	i := slices.IndexFunc(h.p.Values, func(v *ir.Value) bool { return v.Name == r.Value && v.Type.Kind == types.Table })
+	if i < 0 {
+		return nil, "", false
 	}
-	return nil, false
+	return h.p.Values[i].IDs, h.p.Name + sepField + r.Value, true
+}
+
+// positionCell is a ref held by entry position: its key's position among the column's entries.
+func positionCell(c *Column, v value.Value) (cell, error) {
+	r, ok := v.(*value.Ref)
+	if !ok {
+		return cell{}, fmt.Errorf(fmtAt, ErrValue, types.Ref)
+	}
+	i, held := c.index[r.Key.Text()]
+	if !held {
+		return cell{}, fmt.Errorf(fmtAt, ErrValue, whyEntry)
+	}
+	return codeCell(count(i)), nil
 }
 
 // twos is x's two's-complement bits, so that frame of reference subtracts in unsigned 64-bit (CL-04).

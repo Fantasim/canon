@@ -168,4 +168,19 @@ local fn deep(n: Int) -> Link {
 /// A chain 1,000 links deep.
 let long: Link = deep(1000)
 
+/// A coded node: a table of its class keeps the code field as a column over every row.
+record Code {
+  /// Its code, stored in saves.
+  code: Int(1..) @stable
+  /// Codes below it, no entries.
+  sub: [Code] = []
+}
+
+/// A coded table whose rows are a recursive class.
+let codes: stable table Code = {
+  a { code: 7, sub: [{ code: 70 }] }
+  retired b { code: 3 }
+  c { code: 9, sub: [{ code: 90, sub: [{ code: 900 }] }] }
+}
+
 emit cpp { out: "@out/cpp/r", namespace: "r", mode: baked }

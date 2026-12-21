@@ -23,33 +23,37 @@ var wantClasses = []string{
 	"r.B [a]",
 	"r.Box [inner]",
 	"r.Link [next]",
+	"r.Code [sub]",
 }
 
-// wantRows are, per class segment, its rows by the field that names them, in CL-02's queue order: a value's
-// own instances first, then each generation's occurrences in walk order.
+// wantRows are, per class segment, its rows by one column, in CL-02's queue order: a value's own instances
+// first, then each generation's occurrences field-major, one field over all the generation's rows in row order.
 var wantRows = []struct {
 	segment, path, rows string
+	role                clayout.Role
 }{
-	{"trees", "n", "1 17 2 4 5 7 8 9 10 12 13 15 3 6 11 14 16"},
-	{"shelves_Box", "name", "a c b"},
-	{"forests_Box", "name", "d f e"},
-	{"pairs_Box", "name", "l1 r1 l2 r2 l4 r4 l3"},
-	{"chain", "id", "1 2 3"},
-	{"shapes_Slot", "n", "1 2"},
+	{"trees", "n", "1 17 2 4 5 7 8 9 10 12 13 15 3 14 11 6 16", clayout.RoleValue},
+	{"shelves_Box", "name", "a c b", clayout.RoleValue},
+	{"forests_Box", "name", "d f e", clayout.RoleValue},
+	{"pairs_Box", "name", "l1 l2 l4 r1 r2 r4 l3", clayout.RoleValue},
+	{"pairs", "left", "0 1 2", clayout.RoleRow},
+	{"pairs", "right", "3 4 5", clayout.RoleRow},
+	{"chain", "id", "1 2 3", clayout.RoleValue},
+	{"shapes_Slot", "n", "1 2", clayout.RoleValue},
+	{"codes", "code", "7 3 9 70 90 900", clayout.RoleValue},
+	{"codes", "", "0 1 0 none none none", clayout.RoleRetired},
 }
 
 // CODEGEN.md §8a.11 CT-12 (CL-01-CL-03): the recursive fixture reads back, with CL-02's cuts, segments and queue order.
 func TestLayoutRecursive(t *testing.T) {
 	pkgs := fixtureIR(t, recursiveDir)
-	for _, f := range stringForms {
-		for _, p := range pkgs {
-			if _, err := readBack(t, p, f); err != nil {
-				t.Errorf("%s: %v", p.Name, err)
-			}
+	for _, p := range pkgs {
+		if n, err := readBack(t, p); err != nil || n == 0 {
+			t.Errorf("%s: %d values read back: %v", p.Name, n, err)
 		}
 	}
 	p := pkgs[slices.IndexFunc(pkgs, func(p *ir.Package) bool { return p.Name == "r" })]
-	lay, err := clayout.Layout(p, clayout.LengthColumn)
+	lay, err := clayout.Layout(p)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -64,11 +68,11 @@ func TestLayoutRecursive(t *testing.T) {
 		oneSegmentPerClass(t, v)
 	}
 	for _, w := range wantRows {
-		if got := columnText(t, p, lay, w.segment, w.path); got != w.rows {
+		if got := columnText(t, lay, w.segment, w.path, w.role); got != w.rows {
 			t.Errorf("%s.%s rows %q, want %q", w.segment, w.path, got, w.rows)
 		}
 	}
-	deepChain(t, p, lay)
+	deepChain(t, lay)
 }
 
 // oneSegmentPerClass checks that no two segments of v hold one class (CL-02).
@@ -84,13 +88,13 @@ func oneSegmentPerClass(t *testing.T, v *clayout.Value) {
 }
 
 // deepChain checks the 1,000-deep chain: one segment of 1,000 rows, the head first, each row's next the row after it.
-func deepChain(t *testing.T, p *ir.Package, lay *clayout.Package) {
+func deepChain(t *testing.T, lay *clayout.Package) {
 	t.Helper()
 	v := valueOf(t, lay, "long")
 	if len(v.Segments) != 1 || v.Segments[0].Rows != 1000 {
 		t.Fatalf("long: %d segments, want one of 1000 rows", len(v.Segments))
 	}
-	depths, next := columnText(t, p, lay, "long", "depth"), columnText(t, p, lay, "long", "next")
+	depths, next := columnText(t, lay, "long", "depth", clayout.RoleValue), columnText(t, lay, "long", "next", clayout.RoleRow)
 	var wantDepths, wantNext []string
 	for i := range 1000 {
 		wantDepths = append(wantDepths, fmt.Sprint(999-i))
@@ -114,12 +118,12 @@ func valueOf(t *testing.T, lay *clayout.Package, name string) *clayout.Value {
 	return lay.Values[i]
 }
 
-// columnText is the cells of the value or row column at path of the segment at position, each a string, a
-// number or "none", through the reader's cell decoding.
-func columnText(t *testing.T, p *ir.Package, lay *clayout.Package, position, path string) string {
+// columnText is the cells of the column of role at path of the segment at position, each a string, a number
+// or "none", through the reader's cell decoding.
+func columnText(t *testing.T, lay *clayout.Package, position, path string, role clayout.Role) string {
 	t.Helper()
 	for _, v := range lay.Values {
-		r, err := newReader(p, lay, v)
+		r, err := newReader(lay, v)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -127,12 +131,9 @@ func columnText(t *testing.T, p *ir.Package, lay *clayout.Package, position, pat
 		if !ok {
 			continue
 		}
-		c := r.cols[colKey{seg, path, clayout.RoleValue}]
+		c := r.cols[colKey{seg, path, role}]
 		if c == nil {
-			c = r.cols[colKey{seg, path, clayout.RoleRow}]
-		}
-		if c == nil {
-			t.Fatalf("%s has no column %s", position, path)
+			t.Fatalf("%s has no column %s of role %d", position, path, role)
 		}
 		return cellsText(t, r, c, v.Segments[seg].Rows)
 	}
@@ -167,16 +168,14 @@ func TestLayoutDeterministic(t *testing.T) {
 	run := func(procs int) string {
 		defer runtime.GOMAXPROCS(runtime.GOMAXPROCS(procs))
 		var b strings.Builder
-		for _, f := range stringForms {
-			for _, p := range pkgs {
-				lay, err := clayout.Layout(p, f)
-				switch {
-				case errors.Is(err, clayout.ErrKind) && slices.Contains(refusedPackages, p.Name):
-				case err != nil:
-					t.Fatalf("%s: %v", p.Name, err)
-				default:
-					dumpLayout(&b, lay)
-				}
+		for _, p := range pkgs {
+			lay, err := clayout.Layout(p)
+			switch {
+			case errors.Is(err, clayout.ErrKind) && slices.Contains(refusedPackages, p.Name):
+			case err != nil:
+				t.Fatalf("%s: %v", p.Name, err)
+			default:
+				dumpLayout(&b, lay)
 			}
 		}
 		return b.String()
@@ -192,7 +191,7 @@ func TestLayoutDeterministic(t *testing.T) {
 
 // dumpLayout writes every array of lay and its pool, in order.
 func dumpLayout(b *strings.Builder, lay *clayout.Package) {
-	fmt.Fprintf(b, "pool %d %x\n", lay.Pool.Form, lay.Pool.Bytes)
+	fmt.Fprintf(b, "pool %x\n", lay.Pool.Bytes)
 	for _, v := range lay.Values {
 		fmt.Fprintf(b, "value %s %d\n", v.Name, v.Len)
 		cols := []*clayout.Column{}
@@ -204,7 +203,7 @@ func dumpLayout(b *strings.Builder, lay *clayout.Package) {
 			cols = append(cols, v.Keys)
 		}
 		for _, c := range cols {
-			fmt.Fprintf(b, "column %q %d %d %d %d\n", c.Path, c.Role, c.Kind, c.Segment, c.Form)
+			fmt.Fprintf(b, "column %q %d %d %d %d %q\n", c.Path, c.Role, c.Kind, c.Segment, c.Form, c.Entries)
 			for _, a := range c.Arrays {
 				fmt.Fprintf(b, "%s %d %d %d %d %x %x\n", a.Name, a.Kind, a.Width, a.Base, a.Count, a.Bytes, a.Words)
 			}

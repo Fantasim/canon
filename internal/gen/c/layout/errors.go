@@ -17,4 +17,5 @@ const (
 	whyCells  = "a lookup's cells"
 	whyRef    = "a ref key of no key type"
 	whyNamed  = "a named type of no declaration"
+	whyEntry  = "a ref key no entry holds"
 )
