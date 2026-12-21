@@ -4,7 +4,7 @@ heistia#version#0#codes form=constant coding=for width=0 base=2 count=1 dict=0 s
 heistia#tasks#4#codes form=ends coding=for width=3 base=0 count=1 dict=0 shares=-
 heistia#rewardPools#4#codes form=ends coding=for width=2 base=0 count=1 dict=0 shares=-
 heistia#buffPool#4#codes form=ends coding=for width=2 base=0 count=1 dict=0 shares=-
-heistia.tasks#eventType#0#codes form=dense coding=for width=4 base=0 count=4 dict=0 shares=-
+heistia.tasks#eventType#0#codes form=dense coding=for width=10 base=0 count=4 dict=0 shares=-
 heistia.tasks#filterParam#3#codes form=sentinel coding=for width=1 base=1 count=4 dict=0 shares=-
 heistia.tasks#filterParam.item#0#codes form=sentinel coding=lengths width=6 base=0 count=4 dict=0 shares=-
 heistia.tasks#filterParam.item#0#lengths form=sentinel coding=lengths width=2 base=20 count=4 dict=0 shares=-

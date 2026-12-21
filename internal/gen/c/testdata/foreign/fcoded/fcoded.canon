@@ -1,4 +1,4 @@
-/// A baked package holding a ref into fcore's coded table (CODEGEN.md §8a.2 CL-04, §8a.5 CS-16).
+/// A baked package holding refs into fcore's coded table, held as their codes (CODEGEN.md §8a.2 CL-04, §8a.5 CS-16; DECISIONS 753 (1)).
 package fcoded
 
 import fcore { badges }
@@ -7,9 +7,16 @@ import fcore { badges }
 record Holder {
   /// A coded badge.
   badge: ref badges
+  /// Another, when set.
+  spare: ref badges?
+  /// Its rank.
+  rank: Int
 }
 
-/// One holder.
-let holder: Holder = Holder { badge: founder }
+/// Holders.
+let holders: [Holder] = [
+  Holder { badge: founder, rank: 1 },
+  Holder { badge: veteran, spare: founder, rank: 2 }
+]
 
 emit c { out: "@out/fcoded" }

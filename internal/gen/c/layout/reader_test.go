@@ -456,6 +456,12 @@ func refKey(c *clayout.Column, t *ir.TypeRef, code uint64) (node, error) {
 		}
 		return node{tag: tagRef, s: c.Entries[code]}, nil
 	}
+	if set := ir.RefLeaf(*t).Coded; set != nil { // another package's coded table: its code (DECISIONS 753 (1))
+		if i := slices.Index(set.Codes, int64(code)); i >= 0 {
+			return node{tag: tagRef, s: set.Keys[i]}, nil
+		}
+		return node{}, fmt.Errorf("ref code %d of no entry", code)
+	}
 	kt := ir.RefLeaf(*t).Key
 	if en, ok := kt.Named.(*ir.Enum); ok && kt.Kind == types.Enum {
 		return node{tag: tagRef, s: en.Members[code].Name}, nil

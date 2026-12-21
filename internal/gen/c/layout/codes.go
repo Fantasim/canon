@@ -164,6 +164,9 @@ func (h *heldTables) entries(t *ir.TypeRef) ([]string, map[string]int, bool) {
 
 // target is the held table a ref of type t names: its keys and its qualified let.
 func (h *heldTables) target(t *ir.TypeRef) ([]string, string, bool) {
+	if h.foreignCoded(t) != nil {
+		return nil, "", false
+	}
 	if t.Coded != nil {
 		return t.Coded.Keys, t.Coded.Table, true
 	}
@@ -200,6 +203,29 @@ func (h *heldTables) owner(pkg string) *ir.Package {
 		}
 	}
 	return nil
+}
+
+// foreignCoded is the coded table of another package a ref of type t names, whose code, not its position, the column
+// holds (DECISIONS 753 (1)); nil otherwise.
+func (h *heldTables) foreignCoded(t *ir.TypeRef) *ir.IDSet {
+	set, r := codedSet(t), ir.RefLeaf(*t).Ref
+	if set == nil || r == nil || r.Pkg == h.p.Name {
+		return nil
+	}
+	return set
+}
+
+// codeCell of a ref into another package's coded table is its target's code (DECISIONS 753 (1)).
+func foreignCodeCell(c *Column, v value.Value) (cell, error) {
+	r, ok := v.(*value.Ref)
+	if !ok {
+		return cell{}, fmt.Errorf(fmtAt, ErrValue, types.Ref)
+	}
+	i := slices.Index(c.codes.Keys, r.Key.Text())
+	if i < 0 || i >= len(c.codes.Codes) {
+		return cell{}, fmt.Errorf(fmtAt, ErrValue, whyEntry)
+	}
+	return codeCell(twos(c.codes.Codes[i])), nil
 }
 
 // positionCell is a ref held by entry position: its key's position among the column's entries.

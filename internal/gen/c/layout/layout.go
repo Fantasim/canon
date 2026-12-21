@@ -86,6 +86,7 @@ type Column struct {
 	signed  bool
 	noDict  bool
 	coded   *ir.IDSet
+	codes   *ir.IDSet
 	mask    *Column
 }
 

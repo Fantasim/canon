@@ -144,7 +144,6 @@ const (
 // A value block (CODEGEN.md §8a.3 CS-04, CS-06): the container, its acquisition, a row handle, a stamp object of a type or a container, and how an accessor is written, inline in the header or defined in .gen.c (CS-05).
 const (
 	containerFormat    = "typedef struct %[1]s { unsigned char " + cruntime.CMemberReserved + "; } %[1]s;"
-	acquireFormat      = "static inline const %[1]s *%[2]s(void) { return &%[3]s; }"
 	rowTypeFormat      = "typedef struct %[1]s { uint32_t " + cruntime.CMemberRow + "; } %[1]s;"
 	externObjectFormat = "extern const %s %s;"
 	objectDefFormat    = "const %s %s = {0};"

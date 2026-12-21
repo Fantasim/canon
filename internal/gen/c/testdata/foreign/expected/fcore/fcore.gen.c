@@ -283,8 +283,8 @@ const unsigned char fcore_d_BadgeView_L0947aee187f04de5 = 0;
 
 const unsigned char fcore_d_ItemView_L2d595d6f2d7b7713 = 0;
 
-const fcore_Badges fcore_d_Badges_L07b9d7fac14d69a7 = {0};
-const unsigned char fcore_d_Badges_0_L07b9d7fac14d69a7[5] = {
+const fcore_Badges fcore_d_Badges_L51c4fb236fe7d816 = {0};
+const unsigned char fcore_d_Badges_0_L51c4fb236fe7d816[5] = {
     0xc4, 0x02, 0x00, 0x00, 0x00,
 };
 
@@ -292,19 +292,19 @@ void fcore_Badges_Read(const fcore_Badges *v, fcore_BadgesRow row, fcore_BadgeVi
     (void)v;
     (void)row;
     out->code = (uint16_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(fcore_d_BadgeId_1_Lb9028e2bf68b4393, (uint32_t)(row.i_) * 1u, 1u)));
-    out->label = canon_c_str(fcore_d_fcore_pool, (uint32_t)((uint64_t)canon_c_bits32(fcore_d_Badges_0_L07b9d7fac14d69a7, (uint32_t)(row.i_) * 5u, 5u)), (uint32_t)(UINT64_C(7)));
+    out->label = canon_c_str(fcore_d_fcore_pool, (uint32_t)((uint64_t)canon_c_bits32(fcore_d_Badges_0_L51c4fb236fe7d816, (uint32_t)(row.i_) * 5u, 5u)), (uint32_t)(UINT64_C(7)));
 }
 
-const fcore_Items fcore_d_Items_L98fcaf4b86eadff3 = {0};
-const unsigned char fcore_d_Items_0_L98fcaf4b86eadff3[5] = {
+const fcore_Items fcore_d_Items_L1036996930ea77d5 = {0};
+const unsigned char fcore_d_Items_0_L1036996930ea77d5[5] = {
     0x71, 0x01, 0x00, 0x00, 0x00,
 };
-const unsigned char fcore_d_Items_1_L98fcaf4b86eadff3[4] = {
+const unsigned char fcore_d_Items_1_L1036996930ea77d5[4] = {
     0x02, 0x00, 0x00, 0x00,
 };
 
 void fcore_Items_Read(const fcore_Items *v, fcore_ItemsRow row, fcore_ItemView *out) {
     (void)v;
     (void)row;
-    out->name = canon_c_str(fcore_d_fcore_pool, (uint32_t)((uint64_t)canon_c_bits32(fcore_d_Items_0_L98fcaf4b86eadff3, (uint32_t)(row.i_) * 5u, 5u)), (uint32_t)((UINT64_C(5) + (uint64_t)canon_c_bits32(fcore_d_Items_1_L98fcaf4b86eadff3, (uint32_t)(row.i_) * 1u, 1u))));
+    out->name = canon_c_str(fcore_d_fcore_pool, (uint32_t)((uint64_t)canon_c_bits32(fcore_d_Items_0_L1036996930ea77d5, (uint32_t)(row.i_) * 5u, 5u)), (uint32_t)((UINT64_C(5) + (uint64_t)canon_c_bits32(fcore_d_Items_1_L1036996930ea77d5, (uint32_t)(row.i_) * 1u, 1u))));
 }

@@ -137,16 +137,8 @@ func (b *builder) leafSlot(sp *segPlan, path string, t *ir.TypeRef, _ *recordCtx
 	if t.Kind == types.LitUnion && !unionBase(t) {
 		return nil, fmt.Errorf(fmtAt, ErrKind, t.Kind)
 	}
-	if t.Kind == types.Ref {
-		if keys, index, held := b.held.entries(t); held {
-			c := sp.column(path, RoleValue, CellCode)
-			c.Entries, c.index, c.coded = keys, index, codedSet(t)
-			c.noDict = c.coded != nil
-			if c.coded != nil {
-				c.Elem = ElemCodedRef
-			}
-			return &slot{kind: slotLeaf, t: t, col: c}, nil
-		}
+	if s := b.heldRef(sp, path, t); s != nil {
+		return s, nil
 	}
 	c := sp.column(path, RoleValue, cellKind(t))
 	c.signed = signedLeaf(t)
@@ -167,6 +159,29 @@ func (b *builder) leafSlot(sp *segPlan, path string, t *ir.TypeRef, _ *recordCtx
 		s.define.signed = true
 	}
 	return s, nil
+}
+
+// heldRef is a ref's slot held by entry position, or by its code into another package's coded table (CL-04;
+// DECISIONS 753 (1)); nil for any other leaf.
+func (b *builder) heldRef(sp *segPlan, path string, t *ir.TypeRef) *slot {
+	if t.Kind != types.Ref {
+		return nil
+	}
+	if keys, index, held := b.held.entries(t); held {
+		c := sp.column(path, RoleValue, CellCode)
+		c.Entries, c.index, c.coded = keys, index, codedSet(t)
+		c.noDict = c.coded != nil
+		if c.coded != nil {
+			c.Elem = ElemCodedRef
+		}
+		return &slot{kind: slotLeaf, t: t, col: c}
+	}
+	if set := b.held.foreignCoded(t); set != nil {
+		c := sp.column(path, RoleValue, CellCode)
+		c.codes, c.signed = set, set.Signed
+		return &slot{kind: slotLeaf, t: t, col: c}
+	}
+	return nil
 }
 
 // carry marks the ref whose define value a field's getters and view read, a column beside its key (CS-15, CS-20;

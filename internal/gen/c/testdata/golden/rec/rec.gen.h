@@ -241,9 +241,12 @@ extern const unsigned char rec_d_CodeView_L7baca80f6d70c650;
 /// The sides.
 typedef struct rec_Sides { unsigned char reserved_; } rec_Sides;
 typedef struct rec_SidesRow { uint32_t i_; } rec_SidesRow;
-extern const rec_Sides rec_d_Sides_Le57182232f27085a;
-extern const unsigned char rec_d_Sides_0_Le57182232f27085a[];
-static inline const rec_Sides *rec_GetSides(void) { return &rec_d_Sides_Le57182232f27085a; }
+extern const rec_Sides rec_d_Sides_Lba38b671140a61bf;
+extern const unsigned char rec_d_Sides_0_Lba38b671140a61bf[];
+static inline const rec_Sides *rec_GetSides(void) {
+    (void)*(const volatile unsigned char *)&rec_d_Sides_Lba38b671140a61bf;
+    return &rec_d_Sides_Lba38b671140a61bf;
+}
 void rec_Sides_Read(const rec_Sides *v, rec_SidesRow row, rec_SideView *out);
 static inline uint32_t rec_Sides_Len(const rec_Sides *v) {
     (void)v;
@@ -303,25 +306,28 @@ static inline rec_SidesRow rec_Sides_At(const rec_Sides *v, uint32_t i) {
 static inline rec_Holds rec_Sides_GetHolds(const rec_Sides *v, rec_SidesRow row) {
     (void)v;
     (void)row;
-    return (rec_Holds)((uint64_t)canon_c_bits32(rec_d_Sides_0_Le57182232f27085a, (uint32_t)(row.i_) * 1u, 1u));
+    return (rec_Holds)((uint64_t)canon_c_bits32(rec_d_Sides_0_Lba38b671140a61bf, (uint32_t)(row.i_) * 1u, 1u));
 }
 
 /// Every weak link, three levels deep.
 typedef struct rec_Trees { unsigned char reserved_; } rec_Trees;
 typedef struct rec_TreesRow { uint32_t i_; } rec_TreesRow;
-extern const rec_Trees rec_d_Trees_Lcd3f1820e07c29fe;
-extern const unsigned char rec_d_Trees_0_Lcd3f1820e07c29fe[];
-extern const unsigned char rec_d_Trees_1_Lcd3f1820e07c29fe[];
-extern const unsigned char rec_d_Trees_2_Lcd3f1820e07c29fe[];
-extern const unsigned char rec_d_Trees_3_Lcd3f1820e07c29fe[];
-extern const unsigned char rec_d_Trees_4_Lcd3f1820e07c29fe[];
-extern const unsigned char rec_d_Trees_5_Lcd3f1820e07c29fe[];
-extern const unsigned char rec_d_Trees_6_Lcd3f1820e07c29fe[];
-extern const unsigned char rec_d_Trees_7_Lcd3f1820e07c29fe[];
-extern const unsigned char rec_d_Trees_8_Lcd3f1820e07c29fe[];
-extern const unsigned char rec_d_Trees_9_Lcd3f1820e07c29fe[];
-extern const unsigned char rec_d_Trees_10_Lcd3f1820e07c29fe[];
-static inline const rec_Trees *rec_GetTrees(void) { return &rec_d_Trees_Lcd3f1820e07c29fe; }
+extern const rec_Trees rec_d_Trees_L4ee0bb84c6d38d40;
+extern const unsigned char rec_d_Trees_0_L4ee0bb84c6d38d40[];
+extern const unsigned char rec_d_Trees_1_L4ee0bb84c6d38d40[];
+extern const unsigned char rec_d_Trees_2_L4ee0bb84c6d38d40[];
+extern const unsigned char rec_d_Trees_3_L4ee0bb84c6d38d40[];
+extern const unsigned char rec_d_Trees_4_L4ee0bb84c6d38d40[];
+extern const unsigned char rec_d_Trees_5_L4ee0bb84c6d38d40[];
+extern const unsigned char rec_d_Trees_6_L4ee0bb84c6d38d40[];
+extern const unsigned char rec_d_Trees_7_L4ee0bb84c6d38d40[];
+extern const unsigned char rec_d_Trees_8_L4ee0bb84c6d38d40[];
+extern const unsigned char rec_d_Trees_9_L4ee0bb84c6d38d40[];
+extern const unsigned char rec_d_Trees_10_L4ee0bb84c6d38d40[];
+static inline const rec_Trees *rec_GetTrees(void) {
+    (void)*(const volatile unsigned char *)&rec_d_Trees_L4ee0bb84c6d38d40;
+    return &rec_d_Trees_L4ee0bb84c6d38d40;
+}
 void rec_Trees_Read(const rec_Trees *v, rec_TreesRow row, rec_TView *out);
 static inline uint32_t rec_Trees_Len(const rec_Trees *v) {
     (void)v;
@@ -346,15 +352,15 @@ static inline void rec_Trees_ReadRec(const rec_Trees *v, canon_rec h, rec_TView 
 static inline int64_t rec_Trees_GetN(const rec_Trees *v, rec_TreesRow row) {
     (void)v;
     (void)row;
-    return (int64_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(rec_d_Trees_0_Lcd3f1820e07c29fe, (uint32_t)(row.i_) * 5u, 5u)));
+    return (int64_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(rec_d_Trees_0_L4ee0bb84c6d38d40, (uint32_t)(row.i_) * 5u, 5u)));
 }
 static inline canon_list rec_Trees_GetKids(const rec_Trees *v, rec_TreesRow row) {
     (void)v;
     (void)row;
     canon_list e;
     e.p_ = NULL;
-    e.at_ = (uint32_t)(((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(rec_d_Trees_1_Lcd3f1820e07c29fe, (uint32_t)((row.i_) - 1u) * 3u, 3u)));
-    e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(rec_d_Trees_1_Lcd3f1820e07c29fe, (uint32_t)(row.i_) * 3u, 3u)) - (((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(rec_d_Trees_1_Lcd3f1820e07c29fe, (uint32_t)((row.i_) - 1u) * 3u, 3u))));
+    e.at_ = (uint32_t)(((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(rec_d_Trees_1_L4ee0bb84c6d38d40, (uint32_t)((row.i_) - 1u) * 3u, 3u)));
+    e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(rec_d_Trees_1_L4ee0bb84c6d38d40, (uint32_t)(row.i_) * 3u, 3u)) - (((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(rec_d_Trees_1_L4ee0bb84c6d38d40, (uint32_t)((row.i_) - 1u) * 3u, 3u))));
     return e;
 }
 static inline uint32_t rec_Trees_Kids_Len(const rec_Trees *v, canon_list l) {
@@ -365,7 +371,7 @@ static inline rec_TreesRow rec_Trees_Kids_At(const rec_Trees *v, canon_list l, u
     (void)v;
     if (i >= l.n_ || (uint64_t)l.at_ + i >= UINT64_C(4)) CANON_C_TRAP();
     rec_TreesRow r;
-    r.i_ = (uint32_t)((UINT64_C(2) + (uint64_t)canon_c_bits32(rec_d_Trees_7_Lcd3f1820e07c29fe, (uint32_t)(l.at_ + i) * 4u, 4u)));
+    r.i_ = (uint32_t)((UINT64_C(2) + (uint64_t)canon_c_bits32(rec_d_Trees_7_L4ee0bb84c6d38d40, (uint32_t)(l.at_ + i) * 4u, 4u)));
     return r;
 }
 static inline void rec_Trees_Kids_ReadAt(const rec_Trees *v, canon_list l, uint32_t i, rec_TView *out) {
@@ -398,8 +404,8 @@ static inline canon_map rec_Trees_GetNamed(const rec_Trees *v, rec_TreesRow row)
     (void)row;
     canon_map e;
     e.p_ = NULL;
-    e.at_ = (uint32_t)(((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(rec_d_Trees_2_Lcd3f1820e07c29fe, (uint32_t)((row.i_) - 1u) * 1u, 1u)));
-    e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(rec_d_Trees_2_Lcd3f1820e07c29fe, (uint32_t)(row.i_) * 1u, 1u)) - (((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(rec_d_Trees_2_Lcd3f1820e07c29fe, (uint32_t)((row.i_) - 1u) * 1u, 1u))));
+    e.at_ = (uint32_t)(((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(rec_d_Trees_2_L4ee0bb84c6d38d40, (uint32_t)((row.i_) - 1u) * 1u, 1u)));
+    e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(rec_d_Trees_2_L4ee0bb84c6d38d40, (uint32_t)(row.i_) * 1u, 1u)) - (((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(rec_d_Trees_2_L4ee0bb84c6d38d40, (uint32_t)((row.i_) - 1u) * 1u, 1u))));
     return e;
 }
 static inline uint32_t rec_Trees_Named_Len(const rec_Trees *v, canon_map m) {
@@ -466,8 +472,8 @@ static inline canon_map rec_Trees_GetBySide(const rec_Trees *v, rec_TreesRow row
     (void)row;
     canon_map e;
     e.p_ = NULL;
-    e.at_ = (uint32_t)(((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(rec_d_Trees_3_Lcd3f1820e07c29fe, (uint32_t)((row.i_) - 1u) * 2u, 2u)));
-    e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(rec_d_Trees_3_Lcd3f1820e07c29fe, (uint32_t)(row.i_) * 2u, 2u)) - (((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(rec_d_Trees_3_Lcd3f1820e07c29fe, (uint32_t)((row.i_) - 1u) * 2u, 2u))));
+    e.at_ = (uint32_t)(((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(rec_d_Trees_3_L4ee0bb84c6d38d40, (uint32_t)((row.i_) - 1u) * 2u, 2u)));
+    e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(rec_d_Trees_3_L4ee0bb84c6d38d40, (uint32_t)(row.i_) * 2u, 2u)) - (((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(rec_d_Trees_3_L4ee0bb84c6d38d40, (uint32_t)((row.i_) - 1u) * 2u, 2u))));
     return e;
 }
 static inline uint32_t rec_Trees_BySide_Len(const rec_Trees *v, canon_map m) {
@@ -477,7 +483,7 @@ static inline uint32_t rec_Trees_BySide_Len(const rec_Trees *v, canon_map m) {
 static inline rec_SideId rec_Trees_BySide_KeyAt(const rec_Trees *v, canon_map m, uint32_t i) {
     (void)v;
     if (i >= m.n_ || (uint64_t)m.at_ + i >= UINT64_C(2)) CANON_C_TRAP();
-    return (rec_SideId)((uint64_t)canon_c_bits32(rec_d_Trees_8_Lcd3f1820e07c29fe, (uint32_t)(m.at_ + i) * 1u, 1u));
+    return (rec_SideId)((uint64_t)canon_c_bits32(rec_d_Trees_8_L4ee0bb84c6d38d40, (uint32_t)(m.at_ + i) * 1u, 1u));
 }
 static inline bool rec_Trees_BySide_Find(const rec_Trees *v, canon_map m, rec_SideId key, uint32_t *out) {
     (void)v;
@@ -487,7 +493,7 @@ static inline bool rec_Trees_BySide_Find(const rec_Trees *v, canon_map m, rec_Si
         return false;
     }
     for (at = 0u; at < m.n_; at++) {
-        const rec_SideId e = (rec_SideId)((uint64_t)canon_c_bits32(rec_d_Trees_8_Lcd3f1820e07c29fe, (uint32_t)(m.at_ + at) * 1u, 1u));
+        const rec_SideId e = (rec_SideId)((uint64_t)canon_c_bits32(rec_d_Trees_8_L4ee0bb84c6d38d40, (uint32_t)(m.at_ + at) * 1u, 1u));
         if ((e) == (key)) {
             *out = at;
             return true;
@@ -534,8 +540,8 @@ static inline canon_list rec_Trees_GetKeyed(const rec_Trees *v, rec_TreesRow row
     (void)row;
     canon_list e;
     e.p_ = NULL;
-    e.at_ = (uint32_t)(((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(rec_d_Trees_4_Lcd3f1820e07c29fe, (uint32_t)((row.i_) - 1u) * 2u, 2u)));
-    e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(rec_d_Trees_4_Lcd3f1820e07c29fe, (uint32_t)(row.i_) * 2u, 2u)) - (((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(rec_d_Trees_4_Lcd3f1820e07c29fe, (uint32_t)((row.i_) - 1u) * 2u, 2u))));
+    e.at_ = (uint32_t)(((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(rec_d_Trees_4_L4ee0bb84c6d38d40, (uint32_t)((row.i_) - 1u) * 2u, 2u)));
+    e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(rec_d_Trees_4_L4ee0bb84c6d38d40, (uint32_t)(row.i_) * 2u, 2u)) - (((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(rec_d_Trees_4_L4ee0bb84c6d38d40, (uint32_t)((row.i_) - 1u) * 2u, 2u))));
     return e;
 }
 static inline uint32_t rec_Trees_Keyed_Len(const rec_Trees *v, canon_list l) {
@@ -550,7 +556,7 @@ static inline bool rec_Trees_Keyed_Find(const rec_Trees *v, canon_list l, int64_
         return false;
     }
     for (at = 0u; at < l.n_; at++) {
-        const int64_t e = (int64_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(rec_d_Trees_0_Lcd3f1820e07c29fe, (uint32_t)((UINT64_C(7) + (uint64_t)(l.at_ + at))) * 5u, 5u)));
+        const int64_t e = (int64_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(rec_d_Trees_0_L4ee0bb84c6d38d40, (uint32_t)((UINT64_C(7) + (uint64_t)(l.at_ + at))) * 5u, 5u)));
         if ((e) == (key)) {
             *out = at;
             return true;
@@ -596,8 +602,8 @@ static inline canon_list rec_Trees_GetRows(const rec_Trees *v, rec_TreesRow row)
     (void)row;
     canon_list e;
     e.p_ = NULL;
-    e.at_ = (uint32_t)(((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(rec_d_Trees_5_Lcd3f1820e07c29fe, (uint32_t)((row.i_) - 1u) * 2u, 2u)));
-    e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(rec_d_Trees_5_Lcd3f1820e07c29fe, (uint32_t)(row.i_) * 2u, 2u)) - (((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(rec_d_Trees_5_Lcd3f1820e07c29fe, (uint32_t)((row.i_) - 1u) * 2u, 2u))));
+    e.at_ = (uint32_t)(((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(rec_d_Trees_5_L4ee0bb84c6d38d40, (uint32_t)((row.i_) - 1u) * 2u, 2u)));
+    e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(rec_d_Trees_5_L4ee0bb84c6d38d40, (uint32_t)(row.i_) * 2u, 2u)) - (((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(rec_d_Trees_5_L4ee0bb84c6d38d40, (uint32_t)((row.i_) - 1u) * 2u, 2u))));
     return e;
 }
 static inline uint32_t rec_Trees_Rows_Len(const rec_Trees *v, canon_list l) {
@@ -607,7 +613,7 @@ static inline uint32_t rec_Trees_Rows_Len(const rec_Trees *v, canon_list l) {
 static inline canon_str rec_Trees_Rows_Key(const rec_Trees *v, canon_list l, uint32_t i) {
     (void)v;
     if (i >= l.n_ || (uint64_t)l.at_ + i >= UINT64_C(3)) CANON_C_TRAP();
-    return canon_c_str(rec_d_rec_pool, (uint32_t)((uint64_t)canon_c_bits32(rec_d_Trees_9_Lcd3f1820e07c29fe, (uint32_t)(l.at_ + i) * 6u, 6u)), (uint32_t)(UINT64_C(1)));
+    return canon_c_str(rec_d_rec_pool, (uint32_t)((uint64_t)canon_c_bits32(rec_d_Trees_9_L4ee0bb84c6d38d40, (uint32_t)(l.at_ + i) * 6u, 6u)), (uint32_t)(UINT64_C(1)));
 }
 static inline bool rec_Trees_Rows_Retired(const rec_Trees *v, canon_list l, uint32_t i) {
     (void)v;
@@ -622,7 +628,7 @@ static inline bool rec_Trees_Rows_Find(const rec_Trees *v, canon_list l, canon_s
         return false;
     }
     for (at = 0u; at < l.n_; at++) {
-        const canon_str e = canon_c_str(rec_d_rec_pool, (uint32_t)((uint64_t)canon_c_bits32(rec_d_Trees_9_Lcd3f1820e07c29fe, (uint32_t)(l.at_ + at) * 6u, 6u)), (uint32_t)(UINT64_C(1)));
+        const canon_str e = canon_c_str(rec_d_rec_pool, (uint32_t)((uint64_t)canon_c_bits32(rec_d_Trees_9_L4ee0bb84c6d38d40, (uint32_t)(l.at_ + at) * 6u, 6u)), (uint32_t)(UINT64_C(1)));
         if (canon_str_eq(e, key)) {
             *out = at;
             return true;
@@ -635,7 +641,7 @@ static inline rec_TreesRow rec_Trees_Rows_At(const rec_Trees *v, canon_list l, u
     (void)v;
     if (i >= l.n_ || (uint64_t)l.at_ + i >= UINT64_C(3)) CANON_C_TRAP();
     rec_TreesRow r;
-    r.i_ = (uint32_t)((UINT64_C(9) + (uint64_t)canon_c_bits32(rec_d_Trees_10_Lcd3f1820e07c29fe, (uint32_t)(l.at_ + i) * 3u, 3u)));
+    r.i_ = (uint32_t)((UINT64_C(9) + (uint64_t)canon_c_bits32(rec_d_Trees_10_L4ee0bb84c6d38d40, (uint32_t)(l.at_ + i) * 3u, 3u)));
     return r;
 }
 static inline void rec_Trees_Rows_ReadAt(const rec_Trees *v, canon_list l, uint32_t i, rec_TView *out) {
@@ -666,9 +672,9 @@ static inline bool rec_Trees_Rows_Next(const rec_Trees *v, canon_cursor *cur, re
 static inline bool rec_Trees_GetNext(const rec_Trees *v, rec_TreesRow row, rec_TreesRow *out) {
     (void)v;
     (void)row;
-    if (((uint64_t)canon_c_bits32(rec_d_Trees_6_Lcd3f1820e07c29fe, (uint32_t)(row.i_) * 3u, 3u)) != UINT64_C(6)) {
+    if (((uint64_t)canon_c_bits32(rec_d_Trees_6_L4ee0bb84c6d38d40, (uint32_t)(row.i_) * 3u, 3u)) != UINT64_C(6)) {
         rec_TreesRow r;
-        r.i_ = (uint32_t)((UINT64_C(11) + (uint64_t)canon_c_bits32(rec_d_Trees_6_Lcd3f1820e07c29fe, (uint32_t)(row.i_) * 3u, 3u)));
+        r.i_ = (uint32_t)((UINT64_C(11) + (uint64_t)canon_c_bits32(rec_d_Trees_6_L4ee0bb84c6d38d40, (uint32_t)(row.i_) * 3u, 3u)));
         *out = r;
         return true;
     }
@@ -681,18 +687,21 @@ typedef struct rec_Shapes { unsigned char reserved_; } rec_Shapes;
 typedef struct rec_ShapesRow { uint32_t i_; } rec_ShapesRow;
 typedef struct rec_Shapes_GroupRow { uint32_t i_; } rec_Shapes_GroupRow;
 typedef struct rec_Shapes_SlotRow { uint32_t i_; } rec_Shapes_SlotRow;
-extern const rec_Shapes rec_d_Shapes_Lc7c17f506bf35a10;
-extern const unsigned char rec_d_Shapes_0_Lc7c17f506bf35a10[];
-extern const unsigned char rec_d_Shapes_1_Lc7c17f506bf35a10[];
-extern const unsigned char rec_d_Shapes_2_Lc7c17f506bf35a10[];
-extern const unsigned char rec_d_Shapes_3_Lc7c17f506bf35a10[];
-extern const unsigned char rec_d_Shapes_4_Lc7c17f506bf35a10[];
-extern const unsigned char rec_d_Shapes_5_Lc7c17f506bf35a10[];
-extern const unsigned char rec_d_Shapes_6_Lc7c17f506bf35a10[];
-extern const unsigned char rec_d_Shapes_7_Lc7c17f506bf35a10[];
-extern const unsigned char rec_d_Shapes_8_Lc7c17f506bf35a10[];
-extern const unsigned char rec_d_Shapes_9_Lc7c17f506bf35a10[];
-static inline const rec_Shapes *rec_GetShapes(void) { return &rec_d_Shapes_Lc7c17f506bf35a10; }
+extern const rec_Shapes rec_d_Shapes_L25a769609a237c2b;
+extern const unsigned char rec_d_Shapes_0_L25a769609a237c2b[];
+extern const unsigned char rec_d_Shapes_1_L25a769609a237c2b[];
+extern const unsigned char rec_d_Shapes_2_L25a769609a237c2b[];
+extern const unsigned char rec_d_Shapes_3_L25a769609a237c2b[];
+extern const unsigned char rec_d_Shapes_4_L25a769609a237c2b[];
+extern const unsigned char rec_d_Shapes_5_L25a769609a237c2b[];
+extern const unsigned char rec_d_Shapes_6_L25a769609a237c2b[];
+extern const unsigned char rec_d_Shapes_7_L25a769609a237c2b[];
+extern const unsigned char rec_d_Shapes_8_L25a769609a237c2b[];
+extern const unsigned char rec_d_Shapes_9_L25a769609a237c2b[];
+static inline const rec_Shapes *rec_GetShapes(void) {
+    (void)*(const volatile unsigned char *)&rec_d_Shapes_L25a769609a237c2b;
+    return &rec_d_Shapes_L25a769609a237c2b;
+}
 void rec_Shapes_Read(const rec_Shapes *v, rec_ShapesRow row, rec_ShapeView *out);
 void rec_Shapes_Slot_Read(const rec_Shapes *v, rec_Shapes_SlotRow row, rec_SlotView *out);
 static inline uint32_t rec_Shapes_Len(const rec_Shapes *v) {
@@ -718,12 +727,12 @@ static inline void rec_Shapes_ReadRec(const rec_Shapes *v, canon_rec h, rec_Shap
 static inline rec_ShapeKind rec_Shapes_GetKind(const rec_Shapes *v, rec_ShapesRow row) {
     (void)v;
     (void)row;
-    return (rec_ShapeKind)((uint64_t)canon_c_bits32(rec_d_Shapes_0_Lc7c17f506bf35a10, (uint32_t)(row.i_) * 1u, 1u));
+    return (rec_ShapeKind)((uint64_t)canon_c_bits32(rec_d_Shapes_0_L25a769609a237c2b, (uint32_t)(row.i_) * 1u, 1u));
 }
 static inline bool rec_Shapes_AsGroup(const rec_Shapes *v, rec_ShapesRow row, rec_Shapes_GroupRow *out) {
     (void)v;
     (void)row;
-    if (((uint64_t)canon_c_bits32(rec_d_Shapes_0_Lc7c17f506bf35a10, (uint32_t)(row.i_) * 1u, 1u)) == 1u) {
+    if (((uint64_t)canon_c_bits32(rec_d_Shapes_0_L25a769609a237c2b, (uint32_t)(row.i_) * 1u, 1u)) == 1u) {
         out->i_ = (uint32_t)(row.i_);
         return true;
     }
@@ -735,8 +744,8 @@ static inline canon_list rec_Shapes_Group_GetParts(const rec_Shapes *v, rec_Shap
     (void)row;
     canon_list e;
     e.p_ = NULL;
-    e.at_ = (uint32_t)(((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(rec_d_Shapes_1_Lc7c17f506bf35a10, (uint32_t)((row.i_) - 1u) * 2u, 2u)));
-    e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(rec_d_Shapes_1_Lc7c17f506bf35a10, (uint32_t)(row.i_) * 2u, 2u)) - (((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(rec_d_Shapes_1_Lc7c17f506bf35a10, (uint32_t)((row.i_) - 1u) * 2u, 2u))));
+    e.at_ = (uint32_t)(((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(rec_d_Shapes_1_L25a769609a237c2b, (uint32_t)((row.i_) - 1u) * 2u, 2u)));
+    e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(rec_d_Shapes_1_L25a769609a237c2b, (uint32_t)(row.i_) * 2u, 2u)) - (((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(rec_d_Shapes_1_L25a769609a237c2b, (uint32_t)((row.i_) - 1u) * 2u, 2u))));
     return e;
 }
 static inline uint32_t rec_Shapes_Group_Parts_Len(const rec_Shapes *v, canon_list l) {
@@ -747,7 +756,7 @@ static inline rec_ShapesRow rec_Shapes_Group_Parts_At(const rec_Shapes *v, canon
     (void)v;
     if (i >= l.n_ || (uint64_t)l.at_ + i >= UINT64_C(3)) CANON_C_TRAP();
     rec_ShapesRow r;
-    r.i_ = (uint32_t)((UINT64_C(2) + (uint64_t)canon_c_bits32(rec_d_Shapes_7_Lc7c17f506bf35a10, (uint32_t)(l.at_ + i) * 4u, 4u)));
+    r.i_ = (uint32_t)((UINT64_C(2) + (uint64_t)canon_c_bits32(rec_d_Shapes_7_L25a769609a237c2b, (uint32_t)(l.at_ + i) * 4u, 4u)));
     return r;
 }
 static inline void rec_Shapes_Group_Parts_ReadAt(const rec_Shapes *v, canon_list l, uint32_t i, rec_ShapeView *out) {
@@ -780,8 +789,8 @@ static inline canon_map rec_Shapes_Group_GetNamed(const rec_Shapes *v, rec_Shape
     (void)row;
     canon_map e;
     e.p_ = NULL;
-    e.at_ = (uint32_t)(((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(rec_d_Shapes_2_Lc7c17f506bf35a10, (uint32_t)((row.i_) - 1u) * 1u, 1u)));
-    e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(rec_d_Shapes_2_Lc7c17f506bf35a10, (uint32_t)(row.i_) * 1u, 1u)) - (((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(rec_d_Shapes_2_Lc7c17f506bf35a10, (uint32_t)((row.i_) - 1u) * 1u, 1u))));
+    e.at_ = (uint32_t)(((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(rec_d_Shapes_2_L25a769609a237c2b, (uint32_t)((row.i_) - 1u) * 1u, 1u)));
+    e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(rec_d_Shapes_2_L25a769609a237c2b, (uint32_t)(row.i_) * 1u, 1u)) - (((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(rec_d_Shapes_2_L25a769609a237c2b, (uint32_t)((row.i_) - 1u) * 1u, 1u))));
     return e;
 }
 static inline uint32_t rec_Shapes_Group_Named_Len(const rec_Shapes *v, canon_map m) {
@@ -848,8 +857,8 @@ static inline canon_map rec_Shapes_Group_GetBySide(const rec_Shapes *v, rec_Shap
     (void)row;
     canon_map e;
     e.p_ = NULL;
-    e.at_ = (uint32_t)(((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(rec_d_Shapes_3_Lc7c17f506bf35a10, (uint32_t)((row.i_) - 1u) * 2u, 2u)));
-    e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(rec_d_Shapes_3_Lc7c17f506bf35a10, (uint32_t)(row.i_) * 2u, 2u)) - (((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(rec_d_Shapes_3_Lc7c17f506bf35a10, (uint32_t)((row.i_) - 1u) * 2u, 2u))));
+    e.at_ = (uint32_t)(((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(rec_d_Shapes_3_L25a769609a237c2b, (uint32_t)((row.i_) - 1u) * 2u, 2u)));
+    e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(rec_d_Shapes_3_L25a769609a237c2b, (uint32_t)(row.i_) * 2u, 2u)) - (((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(rec_d_Shapes_3_L25a769609a237c2b, (uint32_t)((row.i_) - 1u) * 2u, 2u))));
     return e;
 }
 static inline uint32_t rec_Shapes_Group_BySide_Len(const rec_Shapes *v, canon_map m) {
@@ -859,7 +868,7 @@ static inline uint32_t rec_Shapes_Group_BySide_Len(const rec_Shapes *v, canon_ma
 static inline rec_SideId rec_Shapes_Group_BySide_KeyAt(const rec_Shapes *v, canon_map m, uint32_t i) {
     (void)v;
     if (i >= m.n_ || (uint64_t)m.at_ + i >= UINT64_C(2)) CANON_C_TRAP();
-    return (rec_SideId)((uint64_t)canon_c_bits32(rec_d_Shapes_8_Lc7c17f506bf35a10, (uint32_t)(m.at_ + i) * 1u, 1u));
+    return (rec_SideId)((uint64_t)canon_c_bits32(rec_d_Shapes_8_L25a769609a237c2b, (uint32_t)(m.at_ + i) * 1u, 1u));
 }
 static inline bool rec_Shapes_Group_BySide_Find(const rec_Shapes *v, canon_map m, rec_SideId key, uint32_t *out) {
     (void)v;
@@ -869,7 +878,7 @@ static inline bool rec_Shapes_Group_BySide_Find(const rec_Shapes *v, canon_map m
         return false;
     }
     for (at = 0u; at < m.n_; at++) {
-        const rec_SideId e = (rec_SideId)((uint64_t)canon_c_bits32(rec_d_Shapes_8_Lc7c17f506bf35a10, (uint32_t)(m.at_ + at) * 1u, 1u));
+        const rec_SideId e = (rec_SideId)((uint64_t)canon_c_bits32(rec_d_Shapes_8_L25a769609a237c2b, (uint32_t)(m.at_ + at) * 1u, 1u));
         if ((e) == (key)) {
             *out = at;
             return true;
@@ -916,8 +925,8 @@ static inline canon_list rec_Shapes_Group_GetSlots(const rec_Shapes *v, rec_Shap
     (void)row;
     canon_list e;
     e.p_ = NULL;
-    e.at_ = (uint32_t)(((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(rec_d_Shapes_4_Lc7c17f506bf35a10, (uint32_t)((row.i_) - 1u) * 1u, 1u)));
-    e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(rec_d_Shapes_4_Lc7c17f506bf35a10, (uint32_t)(row.i_) * 1u, 1u)) - (((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(rec_d_Shapes_4_Lc7c17f506bf35a10, (uint32_t)((row.i_) - 1u) * 1u, 1u))));
+    e.at_ = (uint32_t)(((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(rec_d_Shapes_4_L25a769609a237c2b, (uint32_t)((row.i_) - 1u) * 1u, 1u)));
+    e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(rec_d_Shapes_4_L25a769609a237c2b, (uint32_t)(row.i_) * 1u, 1u)) - (((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(rec_d_Shapes_4_L25a769609a237c2b, (uint32_t)((row.i_) - 1u) * 1u, 1u))));
     return e;
 }
 static inline uint32_t rec_Shapes_Group_Slots_Len(const rec_Shapes *v, canon_list l) {
@@ -932,7 +941,7 @@ static inline bool rec_Shapes_Group_Slots_Find(const rec_Shapes *v, canon_list l
         return false;
     }
     for (at = 0u; at < l.n_; at++) {
-        const int64_t e = (int64_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(rec_d_Shapes_9_Lc7c17f506bf35a10, (uint32_t)(UINT64_C(0)) * 1u, 1u)));
+        const int64_t e = (int64_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(rec_d_Shapes_9_L25a769609a237c2b, (uint32_t)(UINT64_C(0)) * 1u, 1u)));
         if ((e) == (key)) {
             *out = at;
             return true;
@@ -985,7 +994,7 @@ static inline void rec_Shapes_Slot_ReadRec(const rec_Shapes *v, canon_rec h, rec
 static inline int64_t rec_Shapes_Slot_GetN(const rec_Shapes *v, rec_Shapes_SlotRow row) {
     (void)v;
     (void)row;
-    return (int64_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(rec_d_Shapes_9_Lc7c17f506bf35a10, (uint32_t)(row.i_) * 1u, 1u)));
+    return (int64_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(rec_d_Shapes_9_L25a769609a237c2b, (uint32_t)(row.i_) * 1u, 1u)));
 }
 static inline rec_ShapesRow rec_Shapes_Slot_GetShape(const rec_Shapes *v, rec_Shapes_SlotRow row) {
     (void)v;
@@ -999,8 +1008,8 @@ static inline canon_list rec_Shapes_Group_GetRows(const rec_Shapes *v, rec_Shape
     (void)row;
     canon_list e;
     e.p_ = NULL;
-    e.at_ = (uint32_t)(((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(rec_d_Shapes_5_Lc7c17f506bf35a10, (uint32_t)((row.i_) - 1u) * 1u, 1u)));
-    e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(rec_d_Shapes_5_Lc7c17f506bf35a10, (uint32_t)(row.i_) * 1u, 1u)) - (((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(rec_d_Shapes_5_Lc7c17f506bf35a10, (uint32_t)((row.i_) - 1u) * 1u, 1u))));
+    e.at_ = (uint32_t)(((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(rec_d_Shapes_5_L25a769609a237c2b, (uint32_t)((row.i_) - 1u) * 1u, 1u)));
+    e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(rec_d_Shapes_5_L25a769609a237c2b, (uint32_t)(row.i_) * 1u, 1u)) - (((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(rec_d_Shapes_5_L25a769609a237c2b, (uint32_t)((row.i_) - 1u) * 1u, 1u))));
     return e;
 }
 static inline uint32_t rec_Shapes_Group_Rows_Len(const rec_Shapes *v, canon_list l) {
@@ -1069,9 +1078,9 @@ static inline bool rec_Shapes_Group_Rows_Next(const rec_Shapes *v, canon_cursor 
 static inline bool rec_Shapes_Group_GetInner(const rec_Shapes *v, rec_Shapes_GroupRow row, rec_ShapesRow *out) {
     (void)v;
     (void)row;
-    if (((uint64_t)canon_c_bits32(rec_d_Shapes_6_Lc7c17f506bf35a10, (uint32_t)(row.i_) * 3u, 3u)) != UINT64_C(4)) {
+    if (((uint64_t)canon_c_bits32(rec_d_Shapes_6_L25a769609a237c2b, (uint32_t)(row.i_) * 3u, 3u)) != UINT64_C(4)) {
         rec_ShapesRow r;
-        r.i_ = (uint32_t)((UINT64_C(7) + (uint64_t)canon_c_bits32(rec_d_Shapes_6_Lc7c17f506bf35a10, (uint32_t)(row.i_) * 3u, 3u)));
+        r.i_ = (uint32_t)((UINT64_C(7) + (uint64_t)canon_c_bits32(rec_d_Shapes_6_L25a769609a237c2b, (uint32_t)(row.i_) * 3u, 3u)));
         *out = r;
         return true;
     }
@@ -1082,16 +1091,19 @@ static inline bool rec_Shapes_Group_GetInner(const rec_Shapes *v, rec_Shapes_Gro
 /// Mutual recursion, two segments.
 typedef struct rec_Chain { unsigned char reserved_; } rec_Chain;
 typedef struct rec_Chain_BRow { uint32_t i_; } rec_Chain_BRow;
-extern const rec_Chain rec_d_Chain_Lb3d07a40c87629bb;
-extern const unsigned char rec_d_Chain_0_Lb3d07a40c87629bb[];
-extern const unsigned char rec_d_Chain_1_Lb3d07a40c87629bb[];
-static inline const rec_Chain *rec_GetChain(void) { return &rec_d_Chain_Lb3d07a40c87629bb; }
+extern const rec_Chain rec_d_Chain_L4944a622e85695a5;
+extern const unsigned char rec_d_Chain_0_L4944a622e85695a5[];
+extern const unsigned char rec_d_Chain_1_L4944a622e85695a5[];
+static inline const rec_Chain *rec_GetChain(void) {
+    (void)*(const volatile unsigned char *)&rec_d_Chain_L4944a622e85695a5;
+    return &rec_d_Chain_L4944a622e85695a5;
+}
 void rec_Chain_Read(const rec_Chain *v, rec_AView *out);
 void rec_Chain_ReadRec(const rec_Chain *v, canon_rec h, rec_AView *out);
 void rec_Chain_B_Read(const rec_Chain *v, rec_Chain_BRow row, rec_BView *out);
 static inline int64_t rec_Chain_GetId(const rec_Chain *v) {
     (void)v;
-    return (int64_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(rec_d_Chain_0_Lb3d07a40c87629bb, (uint32_t)(0u) * 2u, 2u)));
+    return (int64_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(rec_d_Chain_0_L4944a622e85695a5, (uint32_t)(0u) * 2u, 2u)));
 }
 static inline rec_Chain_BRow rec_Chain_GetB(const rec_Chain *v) {
     (void)v;
@@ -1111,10 +1123,10 @@ static inline void rec_Chain_B_ReadRec(const rec_Chain *v, canon_rec h, rec_BVie
 static inline bool rec_Chain_B_GetA(const rec_Chain *v, rec_Chain_BRow row, canon_rec *out) {
     (void)v;
     (void)row;
-    if (((uint64_t)canon_c_bits32(rec_d_Chain_1_Lb3d07a40c87629bb, (uint32_t)(row.i_) * 2u, 2u)) != UINT64_C(2)) {
+    if (((uint64_t)canon_c_bits32(rec_d_Chain_1_L4944a622e85695a5, (uint32_t)(row.i_) * 2u, 2u)) != UINT64_C(2)) {
         canon_rec e;
         e.p_ = NULL;
-        e.at_ = (uint32_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(rec_d_Chain_1_Lb3d07a40c87629bb, (uint32_t)(row.i_) * 2u, 2u)));
+        e.at_ = (uint32_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(rec_d_Chain_1_L4944a622e85695a5, (uint32_t)(row.i_) * 2u, 2u)));
         *out = e;
         return true;
     }
@@ -1126,11 +1138,14 @@ static inline bool rec_Chain_B_GetA(const rec_Chain *v, rec_Chain_BRow row, cano
 typedef struct rec_Shelves { unsigned char reserved_; } rec_Shelves;
 typedef struct rec_ShelvesRow { uint32_t i_; } rec_ShelvesRow;
 typedef struct rec_Shelves_BoxRow { uint32_t i_; } rec_Shelves_BoxRow;
-extern const rec_Shelves rec_d_Shelves_L1146440f56d9c10a;
-extern const unsigned char rec_d_Shelves_0_L1146440f56d9c10a[];
-extern const unsigned char rec_d_Shelves_1_L1146440f56d9c10a[];
-extern const unsigned char rec_d_Shelves_2_L1146440f56d9c10a[];
-static inline const rec_Shelves *rec_GetShelves(void) { return &rec_d_Shelves_L1146440f56d9c10a; }
+extern const rec_Shelves rec_d_Shelves_Lcbd0b6fb2273871e;
+extern const unsigned char rec_d_Shelves_0_Lcbd0b6fb2273871e[];
+extern const unsigned char rec_d_Shelves_1_Lcbd0b6fb2273871e[];
+extern const unsigned char rec_d_Shelves_2_Lcbd0b6fb2273871e[];
+static inline const rec_Shelves *rec_GetShelves(void) {
+    (void)*(const volatile unsigned char *)&rec_d_Shelves_Lcbd0b6fb2273871e;
+    return &rec_d_Shelves_Lcbd0b6fb2273871e;
+}
 void rec_Shelves_Read(const rec_Shelves *v, rec_ShelvesRow row, rec_ShelfView *out);
 void rec_Shelves_Box_Read(const rec_Shelves *v, rec_Shelves_BoxRow row, rec_BoxView *out);
 static inline uint32_t rec_Shelves_Len(const rec_Shelves *v) {
@@ -1147,9 +1162,9 @@ static inline rec_ShelvesRow rec_Shelves_At(const rec_Shelves *v, uint32_t i) {
 static inline bool rec_Shelves_GetBox(const rec_Shelves *v, rec_ShelvesRow row, rec_Shelves_BoxRow *out) {
     (void)v;
     (void)row;
-    if (((uint64_t)canon_c_bits32(rec_d_Shelves_0_L1146440f56d9c10a, (uint32_t)(row.i_) * 2u, 2u)) != UINT64_C(2)) {
+    if (((uint64_t)canon_c_bits32(rec_d_Shelves_0_Lcbd0b6fb2273871e, (uint32_t)(row.i_) * 2u, 2u)) != UINT64_C(2)) {
         rec_Shelves_BoxRow r;
-        r.i_ = (uint32_t)((uint64_t)canon_c_bits32(rec_d_Shelves_0_L1146440f56d9c10a, (uint32_t)(row.i_) * 2u, 2u));
+        r.i_ = (uint32_t)((uint64_t)canon_c_bits32(rec_d_Shelves_0_Lcbd0b6fb2273871e, (uint32_t)(row.i_) * 2u, 2u));
         *out = r;
         return true;
     }
@@ -1168,15 +1183,15 @@ static inline void rec_Shelves_Box_ReadRec(const rec_Shelves *v, canon_rec h, re
 static inline canon_str rec_Shelves_Box_GetName(const rec_Shelves *v, rec_Shelves_BoxRow row) {
     (void)v;
     (void)row;
-    return canon_c_str(rec_d_rec_pool, (uint32_t)((uint64_t)canon_c_bits32(rec_d_Shelves_1_L1146440f56d9c10a, (uint32_t)(row.i_) * 2u, 2u)), (uint32_t)(UINT64_C(1)));
+    return canon_c_str(rec_d_rec_pool, (uint32_t)((uint64_t)canon_c_bits32(rec_d_Shelves_1_Lcbd0b6fb2273871e, (uint32_t)(row.i_) * 2u, 2u)), (uint32_t)(UINT64_C(1)));
 }
 static inline canon_list rec_Shelves_Box_GetInner(const rec_Shelves *v, rec_Shelves_BoxRow row) {
     (void)v;
     (void)row;
     canon_list e;
     e.p_ = NULL;
-    e.at_ = (uint32_t)(((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(rec_d_Shelves_2_L1146440f56d9c10a, (uint32_t)((row.i_) - 1u) * 1u, 1u)));
-    e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(rec_d_Shelves_2_L1146440f56d9c10a, (uint32_t)(row.i_) * 1u, 1u)) - (((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(rec_d_Shelves_2_L1146440f56d9c10a, (uint32_t)((row.i_) - 1u) * 1u, 1u))));
+    e.at_ = (uint32_t)(((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(rec_d_Shelves_2_Lcbd0b6fb2273871e, (uint32_t)((row.i_) - 1u) * 1u, 1u)));
+    e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(rec_d_Shelves_2_Lcbd0b6fb2273871e, (uint32_t)(row.i_) * 1u, 1u)) - (((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(rec_d_Shelves_2_Lcbd0b6fb2273871e, (uint32_t)((row.i_) - 1u) * 1u, 1u))));
     return e;
 }
 static inline uint32_t rec_Shelves_Box_Inner_Len(const rec_Shelves *v, canon_list l) {
@@ -1220,11 +1235,14 @@ static inline bool rec_Shelves_Box_Inner_Next(const rec_Shelves *v, canon_cursor
 typedef struct rec_Forests { unsigned char reserved_; } rec_Forests;
 typedef struct rec_ForestsRow { uint32_t i_; } rec_ForestsRow;
 typedef struct rec_Forests_BoxRow { uint32_t i_; } rec_Forests_BoxRow;
-extern const rec_Forests rec_d_Forests_L71609c809ade91ee;
-extern const unsigned char rec_d_Forests_0_L71609c809ade91ee[];
-extern const unsigned char rec_d_Forests_1_L71609c809ade91ee[];
-extern const unsigned char rec_d_Forests_2_L71609c809ade91ee[];
-static inline const rec_Forests *rec_GetForests(void) { return &rec_d_Forests_L71609c809ade91ee; }
+extern const rec_Forests rec_d_Forests_L0894dcc49c6d1bc0;
+extern const unsigned char rec_d_Forests_0_L0894dcc49c6d1bc0[];
+extern const unsigned char rec_d_Forests_1_L0894dcc49c6d1bc0[];
+extern const unsigned char rec_d_Forests_2_L0894dcc49c6d1bc0[];
+static inline const rec_Forests *rec_GetForests(void) {
+    (void)*(const volatile unsigned char *)&rec_d_Forests_L0894dcc49c6d1bc0;
+    return &rec_d_Forests_L0894dcc49c6d1bc0;
+}
 void rec_Forests_Read(const rec_Forests *v, rec_ForestsRow row, rec_ForestView *out);
 void rec_Forests_Box_Read(const rec_Forests *v, rec_Forests_BoxRow row, rec_BoxView *out);
 static inline uint32_t rec_Forests_Len(const rec_Forests *v) {
@@ -1243,8 +1261,8 @@ static inline canon_list rec_Forests_GetTrees(const rec_Forests *v, rec_ForestsR
     (void)row;
     canon_list e;
     e.p_ = NULL;
-    e.at_ = (uint32_t)(((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(rec_d_Forests_0_L71609c809ade91ee, (uint32_t)((row.i_) - 1u) * 2u, 2u)));
-    e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(rec_d_Forests_0_L71609c809ade91ee, (uint32_t)(row.i_) * 2u, 2u)) - (((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(rec_d_Forests_0_L71609c809ade91ee, (uint32_t)((row.i_) - 1u) * 2u, 2u))));
+    e.at_ = (uint32_t)(((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(rec_d_Forests_0_L0894dcc49c6d1bc0, (uint32_t)((row.i_) - 1u) * 2u, 2u)));
+    e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(rec_d_Forests_0_L0894dcc49c6d1bc0, (uint32_t)(row.i_) * 2u, 2u)) - (((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(rec_d_Forests_0_L0894dcc49c6d1bc0, (uint32_t)((row.i_) - 1u) * 2u, 2u))));
     return e;
 }
 static inline uint32_t rec_Forests_Trees_Len(const rec_Forests *v, canon_list l) {
@@ -1295,15 +1313,15 @@ static inline void rec_Forests_Box_ReadRec(const rec_Forests *v, canon_rec h, re
 static inline canon_str rec_Forests_Box_GetName(const rec_Forests *v, rec_Forests_BoxRow row) {
     (void)v;
     (void)row;
-    return canon_c_str(rec_d_rec_pool, (uint32_t)((uint64_t)canon_c_bits32(rec_d_Forests_1_L71609c809ade91ee, (uint32_t)(row.i_) * 6u, 6u)), (uint32_t)(UINT64_C(1)));
+    return canon_c_str(rec_d_rec_pool, (uint32_t)((uint64_t)canon_c_bits32(rec_d_Forests_1_L0894dcc49c6d1bc0, (uint32_t)(row.i_) * 6u, 6u)), (uint32_t)(UINT64_C(1)));
 }
 static inline canon_list rec_Forests_Box_GetInner(const rec_Forests *v, rec_Forests_BoxRow row) {
     (void)v;
     (void)row;
     canon_list e;
     e.p_ = NULL;
-    e.at_ = (uint32_t)(((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(rec_d_Forests_2_L71609c809ade91ee, (uint32_t)((row.i_) - 1u) * 1u, 1u)));
-    e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(rec_d_Forests_2_L71609c809ade91ee, (uint32_t)(row.i_) * 1u, 1u)) - (((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(rec_d_Forests_2_L71609c809ade91ee, (uint32_t)((row.i_) - 1u) * 1u, 1u))));
+    e.at_ = (uint32_t)(((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(rec_d_Forests_2_L0894dcc49c6d1bc0, (uint32_t)((row.i_) - 1u) * 1u, 1u)));
+    e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(rec_d_Forests_2_L0894dcc49c6d1bc0, (uint32_t)(row.i_) * 1u, 1u)) - (((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(rec_d_Forests_2_L0894dcc49c6d1bc0, (uint32_t)((row.i_) - 1u) * 1u, 1u))));
     return e;
 }
 static inline uint32_t rec_Forests_Box_Inner_Len(const rec_Forests *v, canon_list l) {
@@ -1347,10 +1365,13 @@ static inline bool rec_Forests_Box_Inner_Next(const rec_Forests *v, canon_cursor
 typedef struct rec_Pairs { unsigned char reserved_; } rec_Pairs;
 typedef struct rec_PairsRow { uint32_t i_; } rec_PairsRow;
 typedef struct rec_Pairs_BoxRow { uint32_t i_; } rec_Pairs_BoxRow;
-extern const rec_Pairs rec_d_Pairs_Lea981a1a62ff876e;
-extern const unsigned char rec_d_Pairs_0_Lea981a1a62ff876e[];
-extern const unsigned char rec_d_Pairs_1_Lea981a1a62ff876e[];
-static inline const rec_Pairs *rec_GetPairs(void) { return &rec_d_Pairs_Lea981a1a62ff876e; }
+extern const rec_Pairs rec_d_Pairs_L441d8be4fbcb150f;
+extern const unsigned char rec_d_Pairs_0_L441d8be4fbcb150f[];
+extern const unsigned char rec_d_Pairs_1_L441d8be4fbcb150f[];
+static inline const rec_Pairs *rec_GetPairs(void) {
+    (void)*(const volatile unsigned char *)&rec_d_Pairs_L441d8be4fbcb150f;
+    return &rec_d_Pairs_L441d8be4fbcb150f;
+}
 void rec_Pairs_Read(const rec_Pairs *v, rec_PairsRow row, rec_PairView *out);
 void rec_Pairs_Box_Read(const rec_Pairs *v, rec_Pairs_BoxRow row, rec_BoxView *out);
 static inline uint32_t rec_Pairs_Len(const rec_Pairs *v) {
@@ -1383,15 +1404,15 @@ static inline void rec_Pairs_Box_ReadRec(const rec_Pairs *v, canon_rec h, rec_Bo
 static inline canon_str rec_Pairs_Box_GetName(const rec_Pairs *v, rec_Pairs_BoxRow row) {
     (void)v;
     (void)row;
-    return canon_c_str(rec_d_rec_pool, (uint32_t)((uint64_t)canon_c_bits32(rec_d_Pairs_0_Lea981a1a62ff876e, (uint32_t)(row.i_) * 6u, 6u)), (uint32_t)(UINT64_C(2)));
+    return canon_c_str(rec_d_rec_pool, (uint32_t)((uint64_t)canon_c_bits32(rec_d_Pairs_0_L441d8be4fbcb150f, (uint32_t)(row.i_) * 6u, 6u)), (uint32_t)(UINT64_C(2)));
 }
 static inline canon_list rec_Pairs_Box_GetInner(const rec_Pairs *v, rec_Pairs_BoxRow row) {
     (void)v;
     (void)row;
     canon_list e;
     e.p_ = NULL;
-    e.at_ = (uint32_t)(((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(rec_d_Pairs_1_Lea981a1a62ff876e, (uint32_t)((row.i_) - 1u) * 1u, 1u)));
-    e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(rec_d_Pairs_1_Lea981a1a62ff876e, (uint32_t)(row.i_) * 1u, 1u)) - (((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(rec_d_Pairs_1_Lea981a1a62ff876e, (uint32_t)((row.i_) - 1u) * 1u, 1u))));
+    e.at_ = (uint32_t)(((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(rec_d_Pairs_1_L441d8be4fbcb150f, (uint32_t)((row.i_) - 1u) * 1u, 1u)));
+    e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(rec_d_Pairs_1_L441d8be4fbcb150f, (uint32_t)(row.i_) * 1u, 1u)) - (((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(rec_d_Pairs_1_L441d8be4fbcb150f, (uint32_t)((row.i_) - 1u) * 1u, 1u))));
     return e;
 }
 static inline uint32_t rec_Pairs_Box_Inner_Len(const rec_Pairs *v, canon_list l) {
@@ -1440,19 +1461,22 @@ static inline rec_Pairs_BoxRow rec_Pairs_GetRight(const rec_Pairs *v, rec_PairsR
 
 /// A chain 1,000 links deep.
 typedef struct rec_Long { unsigned char reserved_; } rec_Long;
-extern const rec_Long rec_d_Long_L63a137c29c2c9287;
-extern const unsigned char rec_d_Long_0_L63a137c29c2c9287[];
-extern const uint64_t rec_d_Long_1_L63a137c29c2c9287[];
-static inline const rec_Long *rec_GetLong(void) { return &rec_d_Long_L63a137c29c2c9287; }
+extern const rec_Long rec_d_Long_L19c9c9459bab7f4e;
+extern const unsigned char rec_d_Long_0_L19c9c9459bab7f4e[];
+extern const uint64_t rec_d_Long_1_L19c9c9459bab7f4e[];
+static inline const rec_Long *rec_GetLong(void) {
+    (void)*(const volatile unsigned char *)&rec_d_Long_L19c9c9459bab7f4e;
+    return &rec_d_Long_L19c9c9459bab7f4e;
+}
 void rec_Long_Read(const rec_Long *v, rec_LinkView *out);
 void rec_Long_ReadRec(const rec_Long *v, canon_rec h, rec_LinkView *out);
 static inline int64_t rec_Long_GetDepth(const rec_Long *v) {
     (void)v;
-    return (int64_t)((uint64_t)canon_c_bits32(rec_d_Long_0_L63a137c29c2c9287, (uint32_t)(0u) * 10u, 10u));
+    return (int64_t)((uint64_t)canon_c_bits32(rec_d_Long_0_L19c9c9459bab7f4e, (uint32_t)(0u) * 10u, 10u));
 }
 static inline bool rec_Long_GetNext(const rec_Long *v, canon_rec *out) {
     (void)v;
-    if ((uint64_t)canon_c_bit(rec_d_Long_1_L63a137c29c2c9287, (uint32_t)(0u))) {
+    if ((uint64_t)canon_c_bit(rec_d_Long_1_L19c9c9459bab7f4e, (uint32_t)(0u))) {
         canon_rec e;
         e.p_ = NULL;
         e.at_ = (uint32_t)((UINT64_C(1) + (uint64_t)(0u)));
@@ -1466,10 +1490,13 @@ static inline bool rec_Long_GetNext(const rec_Long *v, canon_rec *out) {
 /// A coded table whose rows are a recursive class.
 typedef struct rec_Codes { unsigned char reserved_; } rec_Codes;
 typedef struct rec_CodesRow { uint32_t i_; } rec_CodesRow;
-extern const rec_Codes rec_d_Codes_L2e883d7de45a4bbb;
-extern const unsigned char rec_d_Codes_0_L2e883d7de45a4bbb[];
-extern const unsigned char rec_d_Codes_1_L2e883d7de45a4bbb[];
-static inline const rec_Codes *rec_GetCodes(void) { return &rec_d_Codes_L2e883d7de45a4bbb; }
+extern const rec_Codes rec_d_Codes_Ld0ef98bfca7de78b;
+extern const unsigned char rec_d_Codes_0_Ld0ef98bfca7de78b[];
+extern const unsigned char rec_d_Codes_1_Ld0ef98bfca7de78b[];
+static inline const rec_Codes *rec_GetCodes(void) {
+    (void)*(const volatile unsigned char *)&rec_d_Codes_Ld0ef98bfca7de78b;
+    return &rec_d_Codes_Ld0ef98bfca7de78b;
+}
 void rec_Codes_Read(const rec_Codes *v, rec_CodesRow row, rec_CodeView *out);
 static inline uint32_t rec_Codes_Len(const rec_Codes *v) {
     (void)v;
@@ -1538,15 +1565,15 @@ static inline void rec_Codes_ReadRec(const rec_Codes *v, canon_rec h, rec_CodeVi
 static inline int64_t rec_Codes_GetCode(const rec_Codes *v, rec_CodesRow row) {
     (void)v;
     (void)row;
-    return (int64_t)((UINT64_C(3) + (uint64_t)canon_c_bits32(rec_d_Codes_0_L2e883d7de45a4bbb, (uint32_t)(row.i_) * 10u, 10u)));
+    return (int64_t)((UINT64_C(3) + (uint64_t)canon_c_bits32(rec_d_Codes_0_Ld0ef98bfca7de78b, (uint32_t)(row.i_) * 10u, 10u)));
 }
 static inline canon_list rec_Codes_GetSub(const rec_Codes *v, rec_CodesRow row) {
     (void)v;
     (void)row;
     canon_list e;
     e.p_ = NULL;
-    e.at_ = (uint32_t)(((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(rec_d_Codes_1_L2e883d7de45a4bbb, (uint32_t)((row.i_) - 1u) * 2u, 2u)));
-    e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(rec_d_Codes_1_L2e883d7de45a4bbb, (uint32_t)(row.i_) * 2u, 2u)) - (((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(rec_d_Codes_1_L2e883d7de45a4bbb, (uint32_t)((row.i_) - 1u) * 2u, 2u))));
+    e.at_ = (uint32_t)(((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(rec_d_Codes_1_Ld0ef98bfca7de78b, (uint32_t)((row.i_) - 1u) * 2u, 2u)));
+    e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(rec_d_Codes_1_Ld0ef98bfca7de78b, (uint32_t)(row.i_) * 2u, 2u)) - (((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(rec_d_Codes_1_Ld0ef98bfca7de78b, (uint32_t)((row.i_) - 1u) * 2u, 2u))));
     return e;
 }
 static inline uint32_t rec_Codes_Sub_Len(const rec_Codes *v, canon_list l) {

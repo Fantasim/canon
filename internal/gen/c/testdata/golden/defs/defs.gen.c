@@ -121,62 +121,62 @@ const unsigned char defs_d_PickView_Laced24b19c436b12 = 0;
 
 const unsigned char defs_d_OuterView_L47f0e1ed25509f32 = 0;
 
-const defs_Slots defs_d_Slots_L15c471f48a44dd25 = {0};
-const unsigned char defs_d_Slots_0_L15c471f48a44dd25[4] = {
+const defs_Slots defs_d_Slots_L31dcc2851c42692b = {0};
+const unsigned char defs_d_Slots_0_L31dcc2851c42692b[4] = {
     0x5a, 0x00, 0x00, 0x00,
 };
-const unsigned char defs_d_Slots_1_L15c471f48a44dd25[4] = {
+const unsigned char defs_d_Slots_1_L31dcc2851c42692b[4] = {
     0x06, 0x00, 0x00, 0x00,
 };
-const unsigned char defs_d_Slots_2_L15c471f48a44dd25[4] = {
+const unsigned char defs_d_Slots_2_L31dcc2851c42692b[4] = {
     0x02, 0x00, 0x00, 0x00,
 };
-const unsigned char defs_d_Slots_3_L15c471f48a44dd25[4] = {
+const unsigned char defs_d_Slots_3_L31dcc2851c42692b[4] = {
     0x02, 0x00, 0x00, 0x00,
 };
-const unsigned char defs_d_Slots_4_L15c471f48a44dd25[4] = {
+const unsigned char defs_d_Slots_4_L31dcc2851c42692b[4] = {
     0x0a, 0x00, 0x00, 0x00,
 };
-const unsigned char defs_d_Slots_5_L15c471f48a44dd25[4] = {
+const unsigned char defs_d_Slots_5_L31dcc2851c42692b[4] = {
     0x0a, 0x00, 0x00, 0x00,
 };
-const unsigned char defs_d_Slots_6_L15c471f48a44dd25[4] = {
+const unsigned char defs_d_Slots_6_L31dcc2851c42692b[4] = {
     0x03, 0x00, 0x00, 0x00,
 };
-const unsigned char defs_d_Slots_7_L15c471f48a44dd25[4] = {
+const unsigned char defs_d_Slots_7_L31dcc2851c42692b[4] = {
     0x02, 0x00, 0x00, 0x00,
 };
-const unsigned char defs_d_Slots_8_L15c471f48a44dd25[4] = {
+const unsigned char defs_d_Slots_8_L31dcc2851c42692b[4] = {
     0x35, 0x00, 0x00, 0x00,
 };
-const unsigned char defs_d_Slots_9_L15c471f48a44dd25[4] = {
+const unsigned char defs_d_Slots_9_L31dcc2851c42692b[4] = {
     0x02, 0x00, 0x00, 0x00,
 };
-const unsigned char defs_d_Slots_10_L15c471f48a44dd25[4] = {
+const unsigned char defs_d_Slots_10_L31dcc2851c42692b[4] = {
     0x01, 0x00, 0x00, 0x00,
 };
-const unsigned char defs_d_Slots_11_L15c471f48a44dd25[4] = {
+const unsigned char defs_d_Slots_11_L31dcc2851c42692b[4] = {
     0x22, 0x00, 0x00, 0x00,
 };
-const unsigned char defs_d_Slots_12_L15c471f48a44dd25[4] = {
+const unsigned char defs_d_Slots_12_L31dcc2851c42692b[4] = {
     0x5f, 0x00, 0x00, 0x00,
 };
-const unsigned char defs_d_Slots_13_L15c471f48a44dd25[4] = {
+const unsigned char defs_d_Slots_13_L31dcc2851c42692b[4] = {
     0x07, 0x00, 0x00, 0x00,
 };
-const unsigned char defs_d_Slots_14_L15c471f48a44dd25[4] = {
+const unsigned char defs_d_Slots_14_L31dcc2851c42692b[4] = {
     0xba, 0x00, 0x00, 0x00,
 };
-static const unsigned char defs_d_Slots_15_L15c471f48a44dd25[4] = {
+static const unsigned char defs_d_Slots_15_L31dcc2851c42692b[4] = {
     0x0c, 0x00, 0x00, 0x00,
 };
-const unsigned char defs_d_Slots_16_L15c471f48a44dd25[6] = {
+const unsigned char defs_d_Slots_16_L31dcc2851c42692b[6] = {
     0xea, 0x41, 0x08, 0x00, 0x00, 0x00,
 };
-static const unsigned char defs_d_Slots_17_L15c471f48a44dd25[4] = {
+static const unsigned char defs_d_Slots_17_L31dcc2851c42692b[4] = {
     0xa4, 0x00, 0x00, 0x00,
 };
-const unsigned char defs_d_Slots_18_L15c471f48a44dd25[4] = {
+const unsigned char defs_d_Slots_18_L31dcc2851c42692b[4] = {
     0x4a, 0x00, 0x00, 0x00,
 };
 
@@ -184,53 +184,53 @@ void defs_Slots_Read(const defs_Slots *v, defs_SlotsRow row, defs_SlotView *out)
     (void)v;
     (void)row;
     out->has_[0] = 0u;
-    out->c = canon_c_str(defs_d_defs_pool, (uint32_t)((uint64_t)canon_c_bits32(defs_d_Slots_0_L15c471f48a44dd25, (uint32_t)(row.i_) * 4u, 4u)), (uint32_t)(UINT64_C(5)));
-    out->cValue = (int64_t)((UINT64_C(18446744073709551611) + (uint64_t)canon_c_bits32(defs_d_Slots_1_L15c471f48a44dd25, (uint32_t)(row.i_) * 3u, 3u)));
+    out->c = canon_c_str(defs_d_defs_pool, (uint32_t)((uint64_t)canon_c_bits32(defs_d_Slots_0_L31dcc2851c42692b, (uint32_t)(row.i_) * 4u, 4u)), (uint32_t)(UINT64_C(5)));
+    out->cValue = (int64_t)((UINT64_C(18446744073709551611) + (uint64_t)canon_c_bits32(defs_d_Slots_1_L31dcc2851c42692b, (uint32_t)(row.i_) * 3u, 3u)));
     out->o_ = canon_c_str(defs_d_defs_pool, (uint32_t)(UINT64_C(0)), (uint32_t)(UINT64_C(0)));
-    if ((((uint64_t)canon_c_bits32(defs_d_Slots_2_L15c471f48a44dd25, (uint32_t)(row.i_) * 1u, 1u)) != UINT64_C(1)) != 0) {
+    if ((((uint64_t)canon_c_bits32(defs_d_Slots_2_L31dcc2851c42692b, (uint32_t)(row.i_) * 1u, 1u)) != UINT64_C(1)) != 0) {
         out->has_[0] |= (uint8_t)1u;
-        out->o_ = canon_c_str(defs_d_defs_pool, (uint32_t)((uint64_t)canon_c_bits32(defs_d_Slots_2_L15c471f48a44dd25, (uint32_t)(row.i_) * 1u, 1u)), (uint32_t)(UINT64_C(5)));
+        out->o_ = canon_c_str(defs_d_defs_pool, (uint32_t)((uint64_t)canon_c_bits32(defs_d_Slots_2_L31dcc2851c42692b, (uint32_t)(row.i_) * 1u, 1u)), (uint32_t)(UINT64_C(5)));
     }
     out->oValue = (int64_t)0;
-    if ((((uint64_t)canon_c_bits32(defs_d_Slots_3_L15c471f48a44dd25, (uint32_t)(row.i_) * 1u, 1u)) != UINT64_C(1)) != 0) {
-        out->oValue = (int64_t)((UINT64_C(9000000000) + (uint64_t)canon_c_bits32(defs_d_Slots_3_L15c471f48a44dd25, (uint32_t)(row.i_) * 1u, 1u)));
+    if ((((uint64_t)canon_c_bits32(defs_d_Slots_3_L31dcc2851c42692b, (uint32_t)(row.i_) * 1u, 1u)) != UINT64_C(1)) != 0) {
+        out->oValue = (int64_t)((UINT64_C(9000000000) + (uint64_t)canon_c_bits32(defs_d_Slots_3_L31dcc2851c42692b, (uint32_t)(row.i_) * 1u, 1u)));
     }
     {
         canon_list e;
         e.p_ = NULL;
-        e.at_ = (uint32_t)(((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(defs_d_Slots_4_L15c471f48a44dd25, (uint32_t)((row.i_) - 1u) * 2u, 2u)));
-        e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(defs_d_Slots_4_L15c471f48a44dd25, (uint32_t)(row.i_) * 2u, 2u)) - (((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(defs_d_Slots_4_L15c471f48a44dd25, (uint32_t)((row.i_) - 1u) * 2u, 2u))));
+        e.at_ = (uint32_t)(((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(defs_d_Slots_4_L31dcc2851c42692b, (uint32_t)((row.i_) - 1u) * 2u, 2u)));
+        e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(defs_d_Slots_4_L31dcc2851c42692b, (uint32_t)(row.i_) * 2u, 2u)) - (((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(defs_d_Slots_4_L31dcc2851c42692b, (uint32_t)((row.i_) - 1u) * 2u, 2u))));
         out->cs = e;
     }
     {
         canon_list e;
         e.p_ = NULL;
-        e.at_ = (uint32_t)(((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(defs_d_Slots_5_L15c471f48a44dd25, (uint32_t)((row.i_) - 1u) * 2u, 2u)));
-        e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(defs_d_Slots_5_L15c471f48a44dd25, (uint32_t)(row.i_) * 2u, 2u)) - (((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(defs_d_Slots_5_L15c471f48a44dd25, (uint32_t)((row.i_) - 1u) * 2u, 2u))));
+        e.at_ = (uint32_t)(((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(defs_d_Slots_5_L31dcc2851c42692b, (uint32_t)((row.i_) - 1u) * 2u, 2u)));
+        e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(defs_d_Slots_5_L31dcc2851c42692b, (uint32_t)(row.i_) * 2u, 2u)) - (((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(defs_d_Slots_5_L31dcc2851c42692b, (uint32_t)((row.i_) - 1u) * 2u, 2u))));
         out->maybe = e;
     }
     {
         canon_map e;
         e.p_ = NULL;
-        e.at_ = (uint32_t)(((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(defs_d_Slots_6_L15c471f48a44dd25, (uint32_t)((row.i_) - 1u) * 1u, 1u)));
-        e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(defs_d_Slots_6_L15c471f48a44dd25, (uint32_t)(row.i_) * 1u, 1u)) - (((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(defs_d_Slots_6_L15c471f48a44dd25, (uint32_t)((row.i_) - 1u) * 1u, 1u))));
+        e.at_ = (uint32_t)(((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(defs_d_Slots_6_L31dcc2851c42692b, (uint32_t)((row.i_) - 1u) * 1u, 1u)));
+        e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(defs_d_Slots_6_L31dcc2851c42692b, (uint32_t)(row.i_) * 1u, 1u)) - (((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(defs_d_Slots_6_L31dcc2851c42692b, (uint32_t)((row.i_) - 1u) * 1u, 1u))));
         out->named = e;
     }
-    out->k = (defs_Kind)((uint64_t)canon_c_bits32(defs_d_Slots_7_L15c471f48a44dd25, (uint32_t)(row.i_) * 1u, 1u));
+    out->k = (defs_Kind)((uint64_t)canon_c_bits32(defs_d_Slots_7_L31dcc2851c42692b, (uint32_t)(row.i_) * 1u, 1u));
     out->a.codeValue = 0;
-    out->a.branch = (defs_ArmBranch)((((uint64_t)canon_c_bits32(defs_d_Slots_7_L15c471f48a44dd25, (uint32_t)(row.i_) * 1u, 1u)) == 0u ? UINT64_C(0) : UINT64_C(1)));
+    out->a.branch = (defs_ArmBranch)((((uint64_t)canon_c_bits32(defs_d_Slots_7_L31dcc2851c42692b, (uint32_t)(row.i_) * 1u, 1u)) == 0u ? UINT64_C(0) : UINT64_C(1)));
     if (((out->a.branch) == (0)) != 0) {
-        out->a.as.code = canon_c_str(defs_d_defs_pool, (uint32_t)((uint64_t)canon_c_bits32(defs_d_Slots_8_L15c471f48a44dd25, (uint32_t)(row.i_) * 3u, 3u)), (uint32_t)(UINT64_C(5)));
-        out->a.codeValue = (int64_t)((UINT64_C(18446744073709551611) + (uint64_t)canon_c_bits32(defs_d_Slots_9_L15c471f48a44dd25, (uint32_t)(row.i_) * 1u, 1u)));
+        out->a.as.code = canon_c_str(defs_d_defs_pool, (uint32_t)((uint64_t)canon_c_bits32(defs_d_Slots_8_L31dcc2851c42692b, (uint32_t)(row.i_) * 3u, 3u)), (uint32_t)(UINT64_C(5)));
+        out->a.codeValue = (int64_t)((UINT64_C(18446744073709551611) + (uint64_t)canon_c_bits32(defs_d_Slots_9_L31dcc2851c42692b, (uint32_t)(row.i_) * 1u, 1u)));
     }
     if (((out->a.branch) == (1)) != 0) {
-        out->a.as.num = (int64_t)((UINT64_C(7) + (uint64_t)canon_c_bits32(defs_d_Slots_10_L15c471f48a44dd25, (uint32_t)(row.i_) * 1u, 1u)));
+        out->a.as.num = (int64_t)((UINT64_C(7) + (uint64_t)canon_c_bits32(defs_d_Slots_10_L31dcc2851c42692b, (uint32_t)(row.i_) * 1u, 1u)));
     }
     {
         canon_list e;
         e.p_ = NULL;
-        e.at_ = (uint32_t)(((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(defs_d_Slots_11_L15c471f48a44dd25, (uint32_t)((row.i_) - 1u) * 3u, 3u)));
-        e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(defs_d_Slots_11_L15c471f48a44dd25, (uint32_t)(row.i_) * 3u, 3u)) - (((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(defs_d_Slots_11_L15c471f48a44dd25, (uint32_t)((row.i_) - 1u) * 3u, 3u))));
+        e.at_ = (uint32_t)(((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(defs_d_Slots_11_L31dcc2851c42692b, (uint32_t)((row.i_) - 1u) * 3u, 3u)));
+        e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(defs_d_Slots_11_L31dcc2851c42692b, (uint32_t)(row.i_) * 3u, 3u)) - (((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(defs_d_Slots_11_L31dcc2851c42692b, (uint32_t)((row.i_) - 1u) * 3u, 3u))));
         out->seq = e;
     }
 }
@@ -267,7 +267,7 @@ bool defs_Slots_Seq_Next(const defs_Slots *v, canon_cursor *cur, defs_ArmView *o
     out->branch = (defs_ArmBranch)0;
     out->codeValue = 0;
     out->as.code = canon_c_str(defs_d_defs_pool, (uint32_t)(UINT64_C(0)), (uint32_t)(UINT64_C(0)));
-    out->branch = (defs_ArmBranch)((uint64_t)canon_c_bits32(defs_d_Slots_15_L15c471f48a44dd25, (uint32_t)(l.at_ + cur->i_) * 1u, 1u));
+    out->branch = (defs_ArmBranch)((uint64_t)canon_c_bits32(defs_d_Slots_15_L31dcc2851c42692b, (uint32_t)(l.at_ + cur->i_) * 1u, 1u));
     if (out->branch == 0) {
         (void)defs_Slots_Seq_AtCode(v, l, cur->i_, &out->as.code);
     }
@@ -275,26 +275,26 @@ bool defs_Slots_Seq_Next(const defs_Slots *v, canon_cursor *cur, defs_ArmView *o
         (void)defs_Slots_Seq_AtNum(v, l, cur->i_, &out->as.num);
     }
     if (out->branch == 0) {
-        out->codeValue = (int64_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(defs_d_Slots_17_L15c471f48a44dd25, (uint32_t)(l.at_ + cur->i_) * 2u, 2u)));
+        out->codeValue = (int64_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(defs_d_Slots_17_L31dcc2851c42692b, (uint32_t)(l.at_ + cur->i_) * 2u, 2u)));
     }
     cur->i_++;
     return true;
 }
 
-const defs_Outer defs_d_Outer_Le06eed2a75c3c5b4 = {0};
-const unsigned char defs_d_Outer_0_Le06eed2a75c3c5b4[4] = {
+const defs_Outer defs_d_Outer_L2d459f95102f07db = {0};
+const unsigned char defs_d_Outer_0_L2d459f95102f07db[4] = {
     0x01, 0x00, 0x00, 0x00,
 };
-const unsigned char defs_d_Outer_1_Le06eed2a75c3c5b4[4] = {
+const unsigned char defs_d_Outer_1_L2d459f95102f07db[4] = {
     0x01, 0x00, 0x00, 0x00,
 };
-const unsigned char defs_d_Outer_2_Le06eed2a75c3c5b4[4] = {
+const unsigned char defs_d_Outer_2_L2d459f95102f07db[4] = {
     0x01, 0x00, 0x00, 0x00,
 };
-const unsigned char defs_d_Outer_3_Le06eed2a75c3c5b4[4] = {
+const unsigned char defs_d_Outer_3_L2d459f95102f07db[4] = {
     0x01, 0x00, 0x00, 0x00,
 };
-const unsigned char defs_d_Outer_4_Le06eed2a75c3c5b4[4] = {
+const unsigned char defs_d_Outer_4_L2d459f95102f07db[4] = {
     0x01, 0x00, 0x00, 0x00,
 };
 
@@ -303,8 +303,8 @@ void defs_Outer_Read(const defs_Outer *v, defs_OuterView *out) {
     {
         canon_list e;
         e.p_ = NULL;
-        e.at_ = (uint32_t)(((0u) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(defs_d_Outer_0_Le06eed2a75c3c5b4, (uint32_t)((0u) - 1u) * 1u, 1u)));
-        e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(defs_d_Outer_0_Le06eed2a75c3c5b4, (uint32_t)(0u) * 1u, 1u)) - (((0u) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(defs_d_Outer_0_Le06eed2a75c3c5b4, (uint32_t)((0u) - 1u) * 1u, 1u))));
+        e.at_ = (uint32_t)(((0u) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(defs_d_Outer_0_L2d459f95102f07db, (uint32_t)((0u) - 1u) * 1u, 1u)));
+        e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(defs_d_Outer_0_L2d459f95102f07db, (uint32_t)(0u) * 1u, 1u)) - (((0u) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(defs_d_Outer_0_L2d459f95102f07db, (uint32_t)((0u) - 1u) * 1u, 1u))));
         out->slots = e;
     }
     {
@@ -327,22 +327,22 @@ void defs_Outer_Slots_Read(const defs_Outer *v, defs_Outer_SlotsRow row, defs_Sl
     {
         canon_list e;
         e.p_ = NULL;
-        e.at_ = (uint32_t)(((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(defs_d_Outer_1_Le06eed2a75c3c5b4, (uint32_t)((row.i_) - 1u) * 1u, 1u)));
-        e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(defs_d_Outer_1_Le06eed2a75c3c5b4, (uint32_t)(row.i_) * 1u, 1u)) - (((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(defs_d_Outer_1_Le06eed2a75c3c5b4, (uint32_t)((row.i_) - 1u) * 1u, 1u))));
+        e.at_ = (uint32_t)(((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(defs_d_Outer_1_L2d459f95102f07db, (uint32_t)((row.i_) - 1u) * 1u, 1u)));
+        e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(defs_d_Outer_1_L2d459f95102f07db, (uint32_t)(row.i_) * 1u, 1u)) - (((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(defs_d_Outer_1_L2d459f95102f07db, (uint32_t)((row.i_) - 1u) * 1u, 1u))));
         out->cs = e;
     }
     {
         canon_list e;
         e.p_ = NULL;
-        e.at_ = (uint32_t)(((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(defs_d_Outer_2_Le06eed2a75c3c5b4, (uint32_t)((row.i_) - 1u) * 1u, 1u)));
-        e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(defs_d_Outer_2_Le06eed2a75c3c5b4, (uint32_t)(row.i_) * 1u, 1u)) - (((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(defs_d_Outer_2_Le06eed2a75c3c5b4, (uint32_t)((row.i_) - 1u) * 1u, 1u))));
+        e.at_ = (uint32_t)(((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(defs_d_Outer_2_L2d459f95102f07db, (uint32_t)((row.i_) - 1u) * 1u, 1u)));
+        e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(defs_d_Outer_2_L2d459f95102f07db, (uint32_t)(row.i_) * 1u, 1u)) - (((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(defs_d_Outer_2_L2d459f95102f07db, (uint32_t)((row.i_) - 1u) * 1u, 1u))));
         out->maybe = e;
     }
     {
         canon_map e;
         e.p_ = NULL;
-        e.at_ = (uint32_t)(((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(defs_d_Outer_3_Le06eed2a75c3c5b4, (uint32_t)((row.i_) - 1u) * 1u, 1u)));
-        e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(defs_d_Outer_3_Le06eed2a75c3c5b4, (uint32_t)(row.i_) * 1u, 1u)) - (((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(defs_d_Outer_3_Le06eed2a75c3c5b4, (uint32_t)((row.i_) - 1u) * 1u, 1u))));
+        e.at_ = (uint32_t)(((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(defs_d_Outer_3_L2d459f95102f07db, (uint32_t)((row.i_) - 1u) * 1u, 1u)));
+        e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(defs_d_Outer_3_L2d459f95102f07db, (uint32_t)(row.i_) * 1u, 1u)) - (((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(defs_d_Outer_3_L2d459f95102f07db, (uint32_t)((row.i_) - 1u) * 1u, 1u))));
         out->named = e;
     }
     out->k = (defs_Kind)(UINT64_C(0));
@@ -358,8 +358,8 @@ void defs_Outer_Slots_Read(const defs_Outer *v, defs_Outer_SlotsRow row, defs_Sl
     {
         canon_list e;
         e.p_ = NULL;
-        e.at_ = (uint32_t)(((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(defs_d_Outer_4_Le06eed2a75c3c5b4, (uint32_t)((row.i_) - 1u) * 1u, 1u)));
-        e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(defs_d_Outer_4_Le06eed2a75c3c5b4, (uint32_t)(row.i_) * 1u, 1u)) - (((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(defs_d_Outer_4_Le06eed2a75c3c5b4, (uint32_t)((row.i_) - 1u) * 1u, 1u))));
+        e.at_ = (uint32_t)(((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(defs_d_Outer_4_L2d459f95102f07db, (uint32_t)((row.i_) - 1u) * 1u, 1u)));
+        e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(defs_d_Outer_4_L2d459f95102f07db, (uint32_t)(row.i_) * 1u, 1u)) - (((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(defs_d_Outer_4_L2d459f95102f07db, (uint32_t)((row.i_) - 1u) * 1u, 1u))));
         out->seq = e;
     }
 }

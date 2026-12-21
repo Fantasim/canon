@@ -1,0 +1,11 @@
+#include "%s"
+
+/* A consumer reading only a header constant of an own-package value: home's at.y is a constant-form column (DECISIONS 753 (2)). */
+
+int consumer(void);
+int consumer(void) {
+    const fbaked_Home *h = fbaked_GetHome();
+    return (int)fbaked_Home_At_GetY(h, fbaked_Home_GetAt(h));
+}
+
+int main(void) { return consumer() < 0; }

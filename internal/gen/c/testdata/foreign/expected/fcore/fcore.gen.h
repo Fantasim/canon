@@ -167,9 +167,12 @@ extern const unsigned char fcore_d_ItemView_L2d595d6f2d7b7713;
 /// Codes 1 and 2.
 typedef struct fcore_Badges { unsigned char reserved_; } fcore_Badges;
 typedef struct fcore_BadgesRow { uint32_t i_; } fcore_BadgesRow;
-extern const fcore_Badges fcore_d_Badges_L07b9d7fac14d69a7;
-extern const unsigned char fcore_d_Badges_0_L07b9d7fac14d69a7[];
-static inline const fcore_Badges *fcore_GetBadges(void) { return &fcore_d_Badges_L07b9d7fac14d69a7; }
+extern const fcore_Badges fcore_d_Badges_L51c4fb236fe7d816;
+extern const unsigned char fcore_d_Badges_0_L51c4fb236fe7d816[];
+static inline const fcore_Badges *fcore_GetBadges(void) {
+    (void)*(const volatile unsigned char *)&fcore_d_Badges_L51c4fb236fe7d816;
+    return &fcore_d_Badges_L51c4fb236fe7d816;
+}
 void fcore_Badges_Read(const fcore_Badges *v, fcore_BadgesRow row, fcore_BadgeView *out);
 static inline uint32_t fcore_Badges_Len(const fcore_Badges *v) {
     (void)v;
@@ -234,16 +237,19 @@ static inline uint16_t fcore_Badges_GetCode(const fcore_Badges *v, fcore_BadgesR
 static inline canon_str fcore_Badges_GetLabel(const fcore_Badges *v, fcore_BadgesRow row) {
     (void)v;
     (void)row;
-    return canon_c_str(fcore_d_fcore_pool, (uint32_t)((uint64_t)canon_c_bits32(fcore_d_Badges_0_L07b9d7fac14d69a7, (uint32_t)(row.i_) * 5u, 5u)), (uint32_t)(UINT64_C(7)));
+    return canon_c_str(fcore_d_fcore_pool, (uint32_t)((uint64_t)canon_c_bits32(fcore_d_Badges_0_L51c4fb236fe7d816, (uint32_t)(row.i_) * 5u, 5u)), (uint32_t)(UINT64_C(7)));
 }
 
 /// Two items.
 typedef struct fcore_Items { unsigned char reserved_; } fcore_Items;
 typedef struct fcore_ItemsRow { uint32_t i_; } fcore_ItemsRow;
-extern const fcore_Items fcore_d_Items_L98fcaf4b86eadff3;
-extern const unsigned char fcore_d_Items_0_L98fcaf4b86eadff3[];
-extern const unsigned char fcore_d_Items_1_L98fcaf4b86eadff3[];
-static inline const fcore_Items *fcore_GetItems(void) { return &fcore_d_Items_L98fcaf4b86eadff3; }
+extern const fcore_Items fcore_d_Items_L1036996930ea77d5;
+extern const unsigned char fcore_d_Items_0_L1036996930ea77d5[];
+extern const unsigned char fcore_d_Items_1_L1036996930ea77d5[];
+static inline const fcore_Items *fcore_GetItems(void) {
+    (void)*(const volatile unsigned char *)&fcore_d_Items_L1036996930ea77d5;
+    return &fcore_d_Items_L1036996930ea77d5;
+}
 void fcore_Items_Read(const fcore_Items *v, fcore_ItemsRow row, fcore_ItemView *out);
 static inline uint32_t fcore_Items_Len(const fcore_Items *v) {
     (void)v;
@@ -303,7 +309,7 @@ static inline fcore_ItemsRow fcore_Items_At(const fcore_Items *v, uint32_t i) {
 static inline canon_str fcore_Items_GetName(const fcore_Items *v, fcore_ItemsRow row) {
     (void)v;
     (void)row;
-    return canon_c_str(fcore_d_fcore_pool, (uint32_t)((uint64_t)canon_c_bits32(fcore_d_Items_0_L98fcaf4b86eadff3, (uint32_t)(row.i_) * 5u, 5u)), (uint32_t)((UINT64_C(5) + (uint64_t)canon_c_bits32(fcore_d_Items_1_L98fcaf4b86eadff3, (uint32_t)(row.i_) * 1u, 1u))));
+    return canon_c_str(fcore_d_fcore_pool, (uint32_t)((uint64_t)canon_c_bits32(fcore_d_Items_0_L1036996930ea77d5, (uint32_t)(row.i_) * 5u, 5u)), (uint32_t)((UINT64_C(5) + (uint64_t)canon_c_bits32(fcore_d_Items_1_L1036996930ea77d5, (uint32_t)(row.i_) * 1u, 1u))));
 }
 
 #ifdef __cplusplus

@@ -209,9 +209,12 @@ func (w *walker) fill(s *slot, row int, v value.Value, sc scope) error {
 func (w *walker) leaf(s *slot, row int, v value.Value, _ scope) error {
 	var c cell
 	var err error
-	if s.col.Entries != nil {
+	switch {
+	case s.col.Entries != nil:
 		c, err = positionCell(s.col, v)
-	} else {
+	case s.col.codes != nil:
+		c, err = foreignCodeCell(s.col, v)
+	default:
 		c, err = w.code(s.t, v)
 	}
 	s.col.cells[row] = c

@@ -1,6 +1,7 @@
 package cgen_test
 
 import (
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -21,38 +22,44 @@ var (
 	favouriteStamp = regexp.MustCompile(`fbaked_d_GetFavourite_L[0-9a-f]{16}`)
 )
 
-// CODEGEN.md §8a.11 CT-01, §8a.5 CS-16, CS-15: fbaked's values, holding fcore's record, enum, @codes enum, variant and a ref into fcore's baked table, read through the getters, Read and the cursors, are DumpValue's, in both header modes.
+// CODEGEN.md §8a.11 CT-01, §8a.5 CS-15, CS-16, DECISIONS 753 (1): fbaked's values (fcore's record, enum, @codes enum, variant, recursive record, a ref into its baked table) and fcoded's (refs into its coded table, held as codes), read through the getters, Read and the cursors, are DumpValue's, in both header modes.
 func TestForeignValuesRead(t *testing.T) {
 	pkgs := foreignIR.Get(t, "the foreign fixtures' IR", func() []*ir.Package {
 		return analyzed(t, foreignDir, map[string]string{"out": t.TempDir()}, true)
 	})
-	p := packageNamed(t, pkgs, foreignBaked)
-	for _, header := range []ir.CHeader{ir.CHeaderInline, ir.CHeaderStable} {
-		t.Run(strings.TrimPrefix(headerNames[header], "/"), func(t *testing.T) {
-			e := *cEmit(p)
-			e.CHeader = header
-			files, err := cgen.Generate(p, &e)
-			if err != nil {
-				t.Fatal(err)
-			}
-			outputs := foreignOutputs(t)
-			outputs[foreignBaked] = files
-			values, want := dumped(t, p, &e)
-			src := newDumper(p, &e, layoutOf(t, p)).source(foreignBaked+"/"+foreignBaked+".gen.h", values)
-			dir := writeTree(t, outputs, map[string]string{"dump.c": src})
-			for _, row := range hostedC99(t) {
-				if got := run(t, dir, row, "dump.c", foreignBaked+"/"+foreignBaked+".gen.c", foreignOwner+"/"+foreignOwner+".gen.c"); got != want {
-					t.Errorf("%s read:\n%s\nwant:\n%s", row.Name, got, want)
-				}
-			}
-		})
+	for _, name := range []string{foreignBaked, foreignCoded} {
+		for _, header := range []ir.CHeader{ir.CHeaderInline, ir.CHeaderStable} {
+			t.Run(name+headerNames[header], func(t *testing.T) { foreignRead(t, packageNamed(t, pkgs, name), header) })
+		}
+	}
+}
+
+// foreignRead compiles a driver dumping p's values, generated under header, with p's and fcore's .gen.c, and compares its
+// output with DumpValue's.
+func foreignRead(t *testing.T, p *ir.Package, header ir.CHeader) {
+	t.Helper()
+	e := *cEmit(p)
+	e.CHeader = header
+	files, err := cgen.Generate(p, &e)
+	if err != nil {
+		t.Fatal(err)
+	}
+	outputs := foreignOutputs(t)
+	outputs[p.Name] = files
+	values, want := dumped(t, p, &e)
+	src := newDumper(p, &e, layoutOf(t, p)).source(p.Name+"/"+p.Name+".gen.h", values)
+	dir := writeTree(t, outputs, map[string]string{"dump.c": src})
+	for _, row := range hostedC99(t) {
+		if got := run(t, dir, row, "dump.c", p.Name+"/"+p.Name+".gen.c", foreignOwner+"/"+foreignOwner+".gen.c"); got != want {
+			t.Errorf("%s read:\n%s\nwant:\n%s", row.Name, got, want)
+		}
 	}
 }
 
 // CODEGEN.md §8a.11 CT-17, §8a.3 CS-04 rules 2 and 4: fcore's Tone reordered, a consumer built against the older fbaked and fcore headers fails to link against a rebuilt fcore (fbaked's Get<V>() and its container-less getters read Tone's stamp object) and against a rebuilt fbaked (its stamps hash Tone's block); built against the new headers it links; at -O2 its object still references Tone's stamp object.
 func TestForeignStampLinks(t *testing.T) {
 	old := foreignOutputs(t)
-	rebuilt := reorderedOutputs(t)
+	rebuilt := editedOutputs(t, "fcore/fcore.canon", "enum Tone { red, blue }", "enum Tone { blue, red }")
 	oldTone, newTone := toneStamp.FindString(fileOf(t, old[foreignOwner], ".gen.h")), toneStamp.FindString(fileOf(t, rebuilt[foreignOwner], ".gen.h"))
 	oldHome, oldFavourite := homeStamp.FindString(fileOf(t, old[foreignBaked], ".gen.h")), favouriteStamp.FindString(fileOf(t, old[foreignBaked], ".gen.h"))
 	if oldTone == newTone || oldHome == homeStamp.FindString(fileOf(t, rebuilt[foreignBaked], ".gen.h")) || oldFavourite == favouriteStamp.FindString(fileOf(t, rebuilt[foreignBaked], ".gen.h")) {
@@ -93,22 +100,58 @@ func TestForeignStampLinks(t *testing.T) {
 	}
 }
 
-// reorderedOutputs are the foreign fixture's outputs with fcore's Tone members reordered.
-func reorderedOutputs(t *testing.T) map[string][]ir.File {
+// CODEGEN.md §8a.3 CS-04, §8a.11 CT-10, DECISIONS 753 (2): a consumer at -O2 whose getters read only header constants of an own-package value still references the value's stamp object, and fails to link against a .gen.c rebuilt after that value's data changed; built against the new header it links.
+func TestOwnStampLinksO2(t *testing.T) {
+	old := foreignOutputs(t)
+	rebuilt := editedOutputs(t, "fbaked/fbaked.canon", "at: Point { x: 1, y: 2 }", "at: Point { x: 1, y: 3 }")
+	oldHome := homeStamp.FindString(fileOf(t, old[foreignBaked], ".gen.h"))
+	if oldHome == homeStamp.FindString(fileOf(t, rebuilt[foreignBaked], ".gen.h")) {
+		t.Fatalf("home's edit kept its stamp %s", oldHome)
+	}
+	consumer := map[string]string{"constant.c": driver(t, "constant_consumer.c", foreignBaked+"/"+foreignBaked+".gen.h")}
+	oldDir, newDir := writeTree(t, old, consumer), writeTree(t, rebuilt, consumer)
+	for _, row := range hostedC99(t) {
+		use := cc.Object(t, oldDir, row, "constant.c", "-O2")
+		if undefined := cc.UndefinedSymbols(t, use); !slices.Contains(undefined, oldHome) {
+			t.Errorf("%s: the -O2 consumer does not reference %s: %v", row.Name, oldHome, undefined)
+		}
+		p := cc.Object(t, oldDir, row, foreignOwner+"/"+foreignOwner+".gen.c", "-O2")
+		newQ := cc.Object(t, newDir, row, foreignBaked+"/"+foreignBaked+".gen.c", "-O2")
+		if out, err := link(t, row, use, newQ, p); err == nil || !strings.Contains(out, oldHome) {
+			t.Errorf("%s: the old header against a rebuilt fbaked links (%v) without naming %s:\n%s", row.Name, err, oldHome, out)
+		}
+		if out, err := link(t, row, cc.Object(t, newDir, row, "constant.c", "-O2"), newQ, p); err != nil {
+			t.Errorf("%s: the new header against the rebuilt fbaked: %v\n%s", row.Name, err, out)
+		}
+	}
+}
+
+// editedOutputs are the foreign fixture's outputs with old replaced by edit in the file at path.
+func editedOutputs(t *testing.T, path, old, edit string) map[string][]ir.File {
 	t.Helper()
 	dir := t.TempDir()
-	for _, f := range []string{"project.canon", "fcore/fcore.canon", "fapp/fapp.canon", "fbaked/fbaked.canon", "fref/fref.canon", "fcoded/fcoded.canon"} {
-		text, err := os.ReadFile(filepath.Join(foreignDir, f))
+	err := filepath.WalkDir(foreignDir, func(src string, de fs.DirEntry, err error) error {
+		if err != nil || de.IsDir() || filepath.Ext(src) != ".canon" {
+			return err
+		}
+		f, err := filepath.Rel(foreignDir, src)
 		if err != nil {
-			t.Fatal(err)
+			return err
 		}
-		text = []byte(strings.Replace(string(text), "enum Tone { red, blue }", "enum Tone { blue, red }", 1))
+		text, err := os.ReadFile(src)
+		if err != nil {
+			return err
+		}
+		if filepath.ToSlash(f) == path {
+			text = []byte(strings.Replace(string(text), old, edit, 1))
+		}
 		if err := os.MkdirAll(filepath.Dir(filepath.Join(dir, f)), 0o755); err != nil {
-			t.Fatal(err)
+			return err
 		}
-		if err := os.WriteFile(filepath.Join(dir, f), text, 0o644); err != nil {
-			t.Fatal(err)
-		}
+		return os.WriteFile(filepath.Join(dir, f), text, 0o644)
+	})
+	if err != nil {
+		t.Fatal(err)
 	}
 	out := map[string][]ir.File{}
 	for _, p := range analyzed(t, dir, map[string]string{"out": t.TempDir()}, true) {

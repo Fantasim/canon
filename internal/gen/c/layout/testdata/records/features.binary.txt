@@ -82,7 +82,7 @@ items#param.count#0#codes form=bitmap+dense coding=for width=0 base=12 count=4 d
 items#param.name#0#bitmap form=bitmap+constant coding=lengths width=64 base=0 count=4 dict=0 shares=items#alias#0#bitmap
 items#param.name#0#codes form=bitmap+constant coding=lengths width=0 base=106031 count=4 dict=0 shares=-
 items#param.name#0#lengths form=bitmap+constant coding=lengths width=0 base=4 count=4 dict=0 shares=-
-items#badge#0#codes form=dense coding=for width=3 base=0 count=4 dict=0 shares=-
+items#badge#0#codes form=dense coding=for width=16 base=1 count=4 dict=0 shares=-
 items#lesson#3#codes form=dense coding=for width=1 base=0 count=4 dict=0 shares=-
 items#lesson.text#0#codes form=sentinel coding=lengths width=9 base=0 count=4 dict=0 shares=-
 items#lesson.text#0#lengths form=sentinel coding=lengths width=5 base=4 count=4 dict=0 shares=-

@@ -66,21 +66,21 @@ const unsigned char cells_d_ItemView_L1d03e9bab2c74cf0 = 0;
 
 const unsigned char cells_d_PairView_Lf359cee2f3204b9c = 0;
 
-const cells_Items cells_d_Items_Lffebb33cb0914ecb = {0};
-const unsigned char cells_d_Items_0_Lffebb33cb0914ecb[5] = {
+const cells_Items cells_d_Items_L6c91ccc8eeeb34c0 = {0};
+const unsigned char cells_d_Items_0_L6c91ccc8eeeb34c0[5] = {
     0xa0, 0x01, 0x00, 0x00, 0x00,
 };
-const unsigned char cells_d_Items_1_Lffebb33cb0914ecb[9] = {
+const unsigned char cells_d_Items_1_L6c91ccc8eeeb34c0[9] = {
     0x20, 0x08, 0x92, 0x9c, 0x69, 0x14, 0x00, 0x00, 0x00,
 };
-const unsigned char cells_d_Items_2_Lffebb33cb0914ecb[7] = {
+const unsigned char cells_d_Items_2_L6c91ccc8eeeb34c0[7] = {
     0x3f, 0x7e, 0xfe, 0x06, 0x00, 0x00, 0x00,
 };
 
 void cells_Items_Read(const cells_Items *v, cells_ItemsRow row, cells_ItemView *out) {
     (void)v;
     (void)row;
-    out->weight = (int64_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(cells_d_Items_0_Lffebb33cb0914ecb, (uint32_t)(row.i_) * 3u, 3u)));
+    out->weight = (int64_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(cells_d_Items_0_L6c91ccc8eeeb34c0, (uint32_t)(row.i_) * 3u, 3u)));
     out->price.p_ = NULL;
     out->price.at_ = (uint32_t)(row.i_) * 3u;
     out->price.n_ = 3u;
@@ -89,7 +89,7 @@ void cells_Items_Read(const cells_Items *v, cells_ItemsRow row, cells_ItemView *
     out->bonus_.n_ = 3u;
 }
 
-const cells_OriginResult cells_d_OriginResult_L8ffec489b06b8e82 = {0};
+const cells_OriginResult cells_d_OriginResult_L6c2733fd938a769d = {0};
 
 void cells_OriginResult_Read(const cells_OriginResult *v, cells_PairView *out) {
     (void)v;
@@ -97,15 +97,15 @@ void cells_OriginResult_Read(const cells_OriginResult *v, cells_PairView *out) {
     out->b = canon_c_str(cells_d_cells_pool, (uint32_t)(UINT64_C(16)), (uint32_t)(UINT64_C(6)));
 }
 
-const cells_PrimesResult cells_d_PrimesResult_L10486deb99c494b9 = {0};
-const unsigned char cells_d_PrimesResult_0_L10486deb99c494b9[4] = {
+const cells_PrimesResult cells_d_PrimesResult_Le676bc4af21f9fd1 = {0};
+const unsigned char cells_d_PrimesResult_0_Le676bc4af21f9fd1[4] = {
     0x34, 0x00, 0x00, 0x00,
 };
 
-const cells_AgesResult cells_d_AgesResult_Lab0b55a2620840d9 = {0};
-const unsigned char cells_d_AgesResult_0_Lab0b55a2620840d9[4] = {
+const cells_AgesResult cells_d_AgesResult_L38c30a811cbc6c2d = {0};
+const unsigned char cells_d_AgesResult_0_L38c30a811cbc6c2d[4] = {
     0x0c, 0x00, 0x00, 0x00,
 };
-const unsigned char cells_d_AgesResult_1_Lab0b55a2620840d9[4] = {
+const unsigned char cells_d_AgesResult_1_L38c30a811cbc6c2d[4] = {
     0xb0, 0x00, 0x00, 0x00,
 };

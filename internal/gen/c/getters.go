@@ -311,6 +311,10 @@ func (w *walker) enumValue(t *ir.TypeRef, ret string, col *clayout.Column, x str
 
 // refValue is a ref's value (CS-15): the target's id at an entry position, a coded id's code from its code table, else its key.
 func (w *walker) refValue(t *ir.TypeRef, ret string, col *clayout.Column, x string) (string, error) {
+	if set, r := ir.RefLeaf(*t).Coded, ir.RefLeaf(*t).Ref; col.Entries == nil && set != nil && r != nil && r.Pkg != w.g.p.Name {
+		// another package's coded table: the column holds the code (DECISIONS 753 (1))
+		return fmt.Sprintf(doubleCastFormat, ret, intType(width(ir.TypeRef{Bits: set.Bits}), set.Signed), paren(x)), nil
+	}
 	if col.Entries == nil {
 		kt := w.refKey(t)
 		if kt == nil {
@@ -401,11 +405,6 @@ func (w *walker) codeTable(t *ir.TypeRef) *clayout.Array {
 	}
 	if t.Kind != types.Ref {
 		return nil
-	}
-	if r := ir.RefLeaf(*t).Ref; r != nil && r.Pkg != w.g.p.Name && ir.RefLeaf(*t).Coded != nil && w.g.err == nil {
-		// CL-04 holds it by entry position, but CS-16 lets Q address no object of P and P's header gives no
-		// position-to-code reader (CS-04's pfx_d_<Id>At is not built): refused (reported gap).
-		w.g.err = fmt.Errorf(fmtForeign, ErrUnbuilt, r.Value, r.Pkg+qnameSep+r.Value, r.Pkg)
 	}
 	target := w.refTarget(t)
 	if target == nil || target.Type.Coded == nil {

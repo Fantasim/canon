@@ -2,7 +2,6 @@ package cgen_test
 
 import (
 	"bytes"
-	"errors"
 	"maps"
 	"os"
 	"path/filepath"
@@ -10,7 +9,6 @@ import (
 	"strings"
 	"testing"
 
-	cgen "github.com/fantasim/canonlang/internal/gen/c"
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/testkit/cc"
 	"github.com/fantasim/canonlang/internal/testkit/memo"
@@ -35,9 +33,7 @@ func foreignOutputs(t *testing.T) map[string][]ir.File {
 	})
 	out := map[string][]ir.File{}
 	for _, p := range pkgs {
-		if p.Name != foreignCoded {
-			out[p.Name] = generate(t, subject{p, cEmit(p)})
-		}
+		out[p.Name] = generate(t, subject{p, cEmit(p)})
 	}
 	return out
 }
@@ -120,22 +116,4 @@ func writeTree(t *testing.T, outputs map[string][]ir.File, sources map[string]st
 		}
 	}
 	return dir
-}
-
-// CODEGEN.md §8a.2 CL-04, §8a.5 CS-15, CS-16: a ref into another package's coded table is held by entry position, whose code only that package's code table gives, which CS-16 lets no importer address and whose reader (CS-04's pfx_d_<Id>At) is not built (reported gap): ErrUnbuilt, naming it.
-func TestForeignRefused(t *testing.T) {
-	pkgs := foreignIR.Get(t, "the foreign fixtures' IR", func() []*ir.Package {
-		return analyzed(t, foreignDir, map[string]string{"out": t.TempDir()}, true)
-	})
-	for _, c := range []struct{ name, want string }{{foreignCoded, "fcore.badges"}} {
-		name, want := c.name, c.want
-		i := slices.IndexFunc(pkgs, func(p *ir.Package) bool { return p.Name == name })
-		if i < 0 {
-			t.Fatalf("no package %s", name)
-		}
-		_, err := cgen.Generate(pkgs[i], cEmit(pkgs[i]))
-		if !errors.Is(err, cgen.ErrUnbuilt) || !strings.Contains(err.Error(), want) {
-			t.Errorf("%s: got %v, want ErrUnbuilt naming %s", name, err, want)
-		}
-	}
 }

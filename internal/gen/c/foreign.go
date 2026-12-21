@@ -175,13 +175,12 @@ func (g *gen) stampReads(text string) (externs, reads string) {
 	return e.String(), r.String()
 }
 
-// acquireText is Get<V>(): the container's address, after a volatile read of each other package's type stamp object
-// the value's block names (CS-04 rule 4).
+// acquireText is Get<V>(): the container's address, after a volatile read of its own stamp object, then of each other
+// package's type stamp object the value's block names (CS-04 rule 4; DECISIONS 753 (2)).
 func acquireText(container, acquire, object, reads string) string {
-	if reads == "" {
-		return fmt.Sprintf(acquireFormat, container, acquire, object) + newline
-	}
-	return fmt.Sprintf(acquireReadsText, container, acquire, object, reads)
+	var own writer
+	own.line(1, volatileReadFormat, object)
+	return fmt.Sprintf(acquireReadsText, container, acquire, object, own.String()+reads)
 }
 
 // wrapper is a container-less accessor's static inline wrapper of its stamped definition: its result, name, parameters,
