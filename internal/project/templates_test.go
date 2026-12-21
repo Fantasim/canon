@@ -93,6 +93,24 @@ func TestTemplateBinTarget(t *testing.T) {
 	}
 }
 
+// GRAMMAR.md §7.1, DECISIONS 721: c is an out_templates target; its template names a directory, as cpp's, so no ending is judged.
+func TestTemplateCTarget(t *testing.T) {
+	p := loadTemplates(t, "project acme {\n  canon: \"0.2\"\n  roots { web: \"../web\" }\n  out_templates { c: { web: \"gen/c/{dir}\" } }\n}\n")
+	var got []string
+	for _, tpl := range p.Templates {
+		got = append(got, tpl.Target+"/"+tpl.Root)
+	}
+	if want := []string{"c/web"}; !slices.Equal(got, want) {
+		t.Errorf("Templates = %v, want %v", got, want)
+	}
+	if exp, ok := p.Expand("c", "web", "items.vocab"); exp != "@web/gen/c/items/vocab" || !ok {
+		t.Errorf("Expand(c) = %q, %v", exp, ok)
+	}
+	if got := templateFindings(t, "c", "gen/{dotted}"); len(got) != 0 {
+		t.Errorf("c template without an ending: findings %v", got)
+	}
+}
+
 // templateFindings are the messages of the findings of one out_templates entry for root web.
 func templateFindings(t *testing.T, target, tpl string) []string {
 	t.Helper()

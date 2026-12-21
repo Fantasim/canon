@@ -136,7 +136,7 @@ const (
 var placeholders = map[string]partKind{"{dir}": partDir, "{dotted}": partDotted}
 
 // emitTargets are the targets an out_templates entry may name (SHELL.md SH-02 for bash and env).
-var emitTargets = map[string]bool{"go": true, "cpp": true, tsTarget: true, bashTarget: true, envTarget: true, "json": true, "bin": true, "view": true, "text": true}
+var emitTargets = map[string]bool{"go": true, "cpp": true, "c": true, tsTarget: true, bashTarget: true, envTarget: true, "json": true, "bin": true, "view": true, "text": true}
 
 // The targets whose template must end as their files do.
 const (
