@@ -9069,3 +9069,14 @@ round 2", "PS1 review", "PS2 round 2"):
      reachable from Q's root or one C emit of R (no import is named: the import to re-emit depends on the whole graph);
      judged beside `copyOptions`, each a cause of its own. Reason: the rule's purpose is one C type per Canon type in a program; the
      direct-import shape was only its first case (IR-CCOPIES's review, v0.5.2 run, 2026-12-21; DECISIONS 756 lands with it).
+759. **C package functions, readings (CODEGEN.md §2.7, §8a.4 CS-08, §8a.7 CS-24-CS-26, §3.5 CN-08; follows 746 (4), 756 (3)).** (1) A
+     lookup's written words are `ev`, `out`, `r` and `e` (the evaluator, an optional result's out parameter, a row or handle local):
+     a parameter of one of those names is `E8005` `derived` (746 (4)). (2) A C header holds, in order, constants, bound constants, the
+     list and map constant blocks, then value blocks; `types` mode writes list and map constants too. (3) A list or map constant whose
+     elements, keys or values are not scalars, `String`s, enums or ids, and a ref parameter or a precomputed ref result whose C type
+     is not an id (a non-coded table of a package whose C emit is `types`; a ref result keyed by a non-`String` key), are refused at
+     stage E for a C emit: `E8019` `mode`, kinds `CStructuredConstant` (way: make it a let) and `CRefNoId` (way: emit the table's
+     package baked, or pass the key); IR-CREFUSE builds them. (4) CS-25: a parameter of another package's `@codes` enum is compared
+     with the enumerators the header holds, not through the owner's `ToPosition` (no array of another translation unit is read,
+     754 (3)). (5) A list or map result whose lists are all empty counts as constant; under `header: stable` every lookup is behind its
+     stamped wrapper. Reason: each is what the code and C allow, with stage E refusing what C cannot hold (GEN-C-FNS, v0.5.2 run,
