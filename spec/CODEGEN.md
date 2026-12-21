@@ -238,8 +238,8 @@ in [§12](#12-diagnostics).
     them (`E1132` for an interpolation, `E8009` for another kind of value; an
     element of an `out` list that is neither a string nor a root name is `E8009` `kind` with `OutPaths`, at the element,
     DECISIONS 270).
-  - `prefix` is a constant string (`bash`, `env`, `c`); `header` (`c`) is a bare word, `inline` or `stable` (`E8009` `cHeader`
-    otherwise), never looked up in scope, as `mode`.
+  - `prefix` is a constant string (`bash`, `env`, `c`); `header` (`c`) is a bare word, never looked up in scope, as `mode`: a
+    value that is no bare word is `E8009` `kind` with `HeaderName`, a word other than `inline` or `stable` `E8009` `cHeader`.
   - `mode` is a bare word from the target's modes (`E8009` otherwise). It is never looked up in
     scope, so `mode: baked` is not an unknown name (`E2102`) and a `let baked` changes nothing.
   - `values` is a list of bare words, each the name of a public top-level `let` of the package;

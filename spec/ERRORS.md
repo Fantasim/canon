@@ -94,7 +94,7 @@ The rendered message is `Finding.Message` (API.md §4.1); the path prefix, the l
 | `Loc` | `source.Span` | `<display path>:<line>` of the span's start (the form of API.md F12) |
 | `Pointer` | `string` | an RFC 6901 JSON pointer in its URI fragment form: `#` then the pointer (`#/modelTypes/3`, `#` for the root) |
 | `Kind` | `diag.Kind` | the word of §1.4 |
-| `Text` | `string` | verbatim. Only for text the compiler does not write: source excerpts (a literal as written, an asset path, a pattern), data from loaded files, the message of a user `check` or `warn`, and error text from outside Canon (operating system, RE2, the JSON and CSV readers) |
+| `Text` | `string` | verbatim. Only for text the compiler does not write: source excerpts (a literal as written, an asset path, a pattern), data from loaded files, an emit option's default derived from them (a default namespace or C prefix, the value an option would hold), the message of a user `check` or `warn`, and error text from outside Canon (operating system, RE2, the JSON and CSV readers) |
 | `Message` | `diag.Message` | another code's rendered message (§2.2, `Builder.Message`); used by `E1703` only |
 
 A value is never passed as `Text` and English is never passed as an argument: an alternative
