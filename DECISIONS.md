@@ -8912,3 +8912,16 @@ round 2", "PS1 review", "PS2 round 2"):
      not judged against each other; their prefixed names are (742's `reached`). Reason: CS-03 lets two C emits of one package, with
      different prefixes, link into one program; with one guard, a translation unit including both headers would silently skip the
      second (IR-CPLAN, v0.5.2 run, 2026-12-21).
+744. **Five readings of C names (CODEGEN.md §3.3 CN-05, §3.5 CN-08, CN-10, §8a.4 CS-08, §8a.6 CS-20; amends 733's list; follows
+     403, 458, 681, 742, 743).** (1) CN-08 judges a package the run did not select from its written entries: a table's id
+     enumerators come from the keys its declaration and entry files write, read without evaluation (as 681); the keys a `load`
+     gives join the scope only when their package is in the run, a documented limit. (2) The define check's C-only keywords are
+     every C23 keyword C++20 lacks (`_Alignof`, `_BitInt`, `_Decimal32/64/128`, `typeof`, `typeof_unqual` with 733's ten).
+     (3) `FindBy<F>` and a container's `V` are built from the Canon names, as C++'s (458): `@c(name:)` on a field or value
+     renames its getters and its own words, not its lookup or container. (4) A variant's kind enum has `ToName`, `ToWire`,
+     `FromWire` only (CS-08), no `Count` or `Member`. (5) No `local` type is planned or generated (TYPES §3.7 wins over CS-20's
+     "local ones included"). 742's reason for `derived` on include guards holds for the default prefix; with a non-default one
+     (743) another prefix is a way out too, and `derived`'s way out (a Canon rename) stays valid. Reason: (1) a full build
+     selects every package, so only a subset run meets the limit, and refusing every loaded table under a C emit (681's way for
+     defines) would refuse real projects' data wholesale; (2) CS-30 promises C23; (3)-(5) keep C's surface the shape C++ and TYPES
+     already give it (IR-CPLAN's review, v0.5.2 run, 2026-12-21).

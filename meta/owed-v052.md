@@ -39,3 +39,4 @@ unruled.
 | 31 | 2026-12-21 | IR-CPLAN | `internal/ir/constants.go` at 499 lines after IR-CPLAN: IR-CPLAN-DATA has no room | a ROOM-IR-2 step (sonnet) before IR-CPLAN-DATA (D-CONSTROOM rule 5) |
 | 32 | 2026-12-21 | IR-CPLAN | `ir`'s `cPrefixForm` re-derives `check`'s CN-01 rule | CLEANUP-052: `check` exports its form and `ir` reads it |
 | 33 | 2026-12-21 | DIAG-CRT review (NITs) | the `canon_c_signal` pattern accepts only a bare identifier as the first argument (`&ev`, `ctx->ev`, `0` go unchecked); the test copies `checkRuntimeText`'s loop | CLEANUP-052: widen to any first argument; assert through the real path |
+| 34 | 2026-12-21 | IR-CPLAN review (gap) | CN-08's scope sees an unselected package's `load`-given keys only when it is in the run (DECISIONS 744 (1)): a subset run can miss a collision a full build reports | out of 0.5.2, documented in CN-08; v0.6 decides (refuse, or evaluate loads of unselected packages) |
