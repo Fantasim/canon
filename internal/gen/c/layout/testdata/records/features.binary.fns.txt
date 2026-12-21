@@ -8,3 +8,7 @@ steps#label#0#codes form=dense coding=lengths width=4 base=0 count=3 dict=0 shar
 steps#label#0#lengths form=dense coding=lengths width=1 base=5 count=3 dict=0 shares=-
 steps##7#codes form=dense coding=lengths width=6 base=0 count=3 dict=0 shares=-
 steps##7#lengths form=dense coding=lengths width=1 base=5 count=3 dict=0 shares=-
+fn bonus
+bonus##0#codes form=dense coding=for width=5 base=0 count=4 dict=0 shares=-
+fn linked
+linked##0#codes form=dense coding=for width=64 base=0 count=9 dict=0 shares=-

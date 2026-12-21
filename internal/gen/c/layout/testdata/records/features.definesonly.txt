@@ -12,3 +12,4 @@ features.definesonly.WindowId##11#codes form=dense coding=lengths width=4 base=0
 features.definesonly.WindowId##11#lengths form=dense coding=lengths width=3 base=4 count=2 dict=0 shares=-
 features.definesonly.WindowId##6#codes form=constant coding=for width=0 base=0 count=2 dict=0 shares=-
 features.definesonly.WindowId##9#codes form=dense coding=for width=1 base=1 count=2 dict=0 shares=-
+features.definesonly.WindowId#enum#ofcode form=offset coding=for width=0 base=1 count=0 dict=0 shares=-

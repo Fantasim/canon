@@ -124,6 +124,8 @@ func (e *encoder) tables(lay *Package) {
 		b.Find = sortedIndex(columnKeys(b.Keys), "", fmt.Sprintf(fmtLookup, b.Table, "", nameFind))
 		if b.Codes != nil {
 			e.column(b.Table, b.Codes, sh)
+			// CL-17's "bytes of the table's value" (DECISIONS 737): the array bytes of the value's segment
+			// columns, its keys and its codes; no pool byte, no other index, no retired bit beyond the value's.
 			others := arrayBytes(b.Keys) + arrayBytes(b.Codes) + valueBytes(b.value)
 			b.OfCode = codeIndex(columnKeys(b.Codes), b.Codes.flip(), others, fmt.Sprintf(fmtLookup, b.Table, "", nameOfCode))
 		}

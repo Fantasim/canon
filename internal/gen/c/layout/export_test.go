@@ -79,6 +79,9 @@ func IntIndexOf(keys []int64, signed bool) *Lookup {
 	return intIndex(columnKeys(c), c.flip(), "", "t")
 }
 
+// PoolBytes is the size of the pool that holds strs alone (CL-15).
+func PoolBytes(strs []string) int { return len(newPool(slices.Clone(strs)).Bytes) }
+
 // PoolOffset is where s lies in p.
 func PoolOffset(p *Pool, s string) uint64 { return p.offset(s) }
 

@@ -29,6 +29,8 @@ func depthOf(steps []clayout.Step) (int, int, int) {
 		switch s.Op {
 		case clayout.OpBit:
 			bitDepth = d
+		case clayout.OpCount:
+			popcounts++
 		case clayout.OpRank:
 			popcounts++
 			at[clayout.AtRank] = max(d, bitDepth)
@@ -67,6 +69,7 @@ func TestFormsConstantTime(t *testing.T) {
 	if steps, ok := clayout.Steps(clayout.FormBitmapRank, clayout.CodingDict, clayout.ElemCode); !ok || mustDepth(steps) != 3 {
 		t.Errorf("bitmap+rank+present through a dictionary: %v, want three dependent loads", steps)
 	}
+	composedReads(t)
 	for _, r := range clayout.Reads() {
 		if err := shapeOf(r); err != "" {
 			t.Errorf("%v/%v/%d: %s", r.Form, r.Coding, r.Elem, err)
@@ -113,4 +116,37 @@ func arrayRead(steps []clayout.Step) clayout.ArrayKind {
 func mustDepth(steps []clayout.Step) int {
 	d, _, _ := depthOf(steps)
 	return d
+}
+
+// composedReads checks the reads composed of two (DECISIONS 737): a mask's Len, one population count of
+// its code; a ref into a coded table, its position then the target's code table; and the arrays named.
+func composedReads(t *testing.T) {
+	t.Helper()
+	for _, c := range []struct {
+		form   clayout.Form
+		coding clayout.Coding
+		elem   clayout.Elem
+		op     clayout.Op
+		depth  int
+	}{
+		{clayout.FormDense, clayout.CodingDict, clayout.ElemMask, clayout.OpCount, 2},
+		{clayout.FormBitmapRank, clayout.CodingFOR, clayout.ElemCodedRef, clayout.OpWindow, 3},
+		{clayout.FormConstant, clayout.CodingFOR, clayout.ElemCodedRef, clayout.OpWindow, 1},
+	} {
+		steps, ok := clayout.Steps(c.form, c.coding, c.elem)
+		has := slices.ContainsFunc(steps, func(s clayout.Step) bool { return s.Op == c.op && s.At == clayout.AtCode })
+		if !ok || !has || mustDepth(steps) != c.depth {
+			t.Errorf("%v/%v/%d: %v, want a %d read at the code, %d loads deep", c.form, c.coding, c.elem, steps, c.op, c.depth)
+		}
+	}
+	if s, _ := clayout.Steps(clayout.FormDense, clayout.CodingRaw, clayout.ElemFloat32); arrayRead(s) != clayout.ArrayFloat32 {
+		t.Errorf("a binary32 raw read: %v", s)
+	}
+	if s, _ := clayout.Steps(clayout.FormDense, clayout.CodingRaw, clayout.ElemFloat); arrayRead(s) != clayout.ArrayFloat64 {
+		t.Errorf("a binary64 raw read: %v", s)
+	}
+	s, _ := clayout.Steps(clayout.FormConstant, clayout.CodingLengths, clayout.ElemString)
+	if len(s) != 2 || s[0] != (clayout.Step{Op: clayout.OpLiteral, Of: clayout.ArrayCodes}) || s[1] != (clayout.Step{Op: clayout.OpLiteral, Of: clayout.ArrayLengths}) {
+		t.Errorf("a constant string: %v, want its offset and its length literals", s)
+	}
 }

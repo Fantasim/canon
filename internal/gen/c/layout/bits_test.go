@@ -51,8 +51,16 @@ var flagEnum = &ir.Enum{Pkg: "demo", Name: "Flag", Codes: &ir.TypeRef{Kind: type
 	{Name: "a", Wire: "a", Code: 1}, {Name: "b", Wire: "b", Index: 1, Code: 2}, {Name: "c", Wire: "c", Index: 2, Code: 8},
 }}
 
+// flagEnum8 is a signed 8-bit @codes enum whose last member is the sign bit.
+var flagEnum8 = &ir.Enum{Pkg: "demo", Name: "Flag8", Codes: &ir.TypeRef{Kind: types.Int, Bits: 8, Signed: true}, Members: []*ir.EnumMember{
+	{Name: "a", Wire: "a", Code: 1}, {Name: "b", Wire: "b", Index: 1, Code: 64}, {Name: "c", Wire: "c", Index: 2, Code: -128},
+}}
+
 // flagsPackage is a list of records, each a @json(bits) list of flags in the given member orders.
-func flagsPackage(lists [][]int) *ir.Package {
+func flagsPackage(lists [][]int) *ir.Package { return flagsOf(flagEnum, lists) }
+
+// flagsOf is flagsPackage over the flags of en.
+func flagsOf(flagEnum *ir.Enum, lists [][]int) *ir.Package {
 	rec := &ir.Record{Pkg: "demo", Name: "R", Fields: []*ir.Field{{
 		Name: "flags", Enc: types.EncBits, Type: ir.TypeRef{Kind: types.List, Elem: &ir.TypeRef{Kind: types.Enum, Named: flagEnum}},
 	}}}
@@ -81,8 +89,12 @@ func testBitsMask(t *testing.T) {
 		name  string
 		lists [][]int
 		mask  bool
-	}{{"ascending", ascending, true}, {"one row out of order", unordered, false}} {
-		p := flagsPackage(c.lists)
+		enum  *ir.Enum
+	}{
+		{"ascending", ascending, true, flagEnum}, {"one row out of order", unordered, false, flagEnum},
+		{"a signed 8-bit enum's sign bit, ascending unsigned", ascending, true, flagEnum8},
+	} {
+		p := flagsOf(c.enum, c.lists)
 		if n, err := readBack(t, p); err != nil || n != 1 {
 			t.Fatalf("%s: %d values read back: %v", c.name, n, err)
 		}

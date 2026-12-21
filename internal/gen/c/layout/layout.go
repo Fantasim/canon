@@ -27,11 +27,12 @@ type Elem uint8
 // ArrayKind is what one array of a column holds.
 type ArrayKind uint8
 
-// Package is the layout of one package's baked values: its pool, its values, its recursive classes, its
-// tables' id blocks (CL-18) and its enums' and variants' tables (CS-08).
+// Package is the layout of one package's baked values: its pool, its values, its lookups' and precomputed
+// fns' stored results (CL-19), its recursive classes, its tables' id blocks (CL-18), its enums' tables (CS-08).
 type Package struct {
 	Pool    *Pool
 	Values  []*Value
+	Fns     []*Value
 	Classes []*Class
 	IDs     []*IDs
 	Enums   []*Enum
@@ -137,27 +138,48 @@ func layout(p *ir.Package, order func([]*occurrence), force *choice) (*Package, 
 	}
 	out := &Package{Classes: g.classes()}
 	held := &heldTables{p: p, index: map[string]map[string]int{}}
-	for _, v := range p.Values {
-		if v.V == nil {
-			continue
-		}
+	walk := func(v *ir.Value) (*Value, error) {
 		w := &walker{p: p, stored: stored, order: order, held: held}
 		lv, err := w.value(g, v)
 		if err != nil {
 			return nil, fmt.Errorf(fmtWrap, v.Name, err)
 		}
-		out.Values = append(out.Values, lv)
+		return lv, nil
 	}
-	if err := failed(); err != nil {
+	var err error
+	if out.Values, err = walkAll(p.Values, func(v *ir.Value) *ir.Value { return v }, walk); err != nil {
+		return nil, err
+	}
+	if out.Fns, err = walkAll(p.Fns, fnValue, walk); err != nil {
+		return nil, err
+	}
+	if err = failed(); err != nil {
 		return nil, fmt.Errorf(fmtBoth, ErrValue, err)
 	}
 	out.IDs, out.Enums = idBlocks(p, out.Values), enumTables(p)
 	out.Pool = newPool(poolStrings(p, out))
 	e := &encoder{pool: out.Pool, force: force}
-	for _, v := range out.Values {
+	for _, v := range append(slices.Clip(out.Values), out.Fns...) {
 		e.value(v)
 	}
 	e.tables(out)
+	return out, nil
+}
+
+// walkAll lays out the value each of xs stores, skipping those that store none.
+func walkAll[T any](xs []T, of func(T) *ir.Value, walk func(*ir.Value) (*Value, error)) ([]*Value, error) {
+	var out []*Value
+	for _, x := range xs {
+		v := of(x)
+		if v == nil || v.V == nil {
+			continue
+		}
+		lv, err := walk(v)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, lv)
+	}
 	return out, nil
 }
 

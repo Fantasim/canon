@@ -1,0 +1,19 @@
+pool 10
+value items
+items#weight#0#codes form=dense coding=for width=3 base=1 count=3 dict=0 shares=-
+items.price()##0#codes form=dense coding=for width=5 base=1 count=9 dict=0 shares=-
+items.bonus()##0#codes form=sentinel coding=for width=3 base=1 count=9 dict=0 shares=-
+fn cost
+cost##0#codes form=dense coding=for width=5 base=10 count=3 dict=0 shares=-
+fn maybe
+maybe##0#codes form=sentinel coding=for width=1 base=3 count=3 dict=0 shares=-
+fn steps
+steps##4#codes form=ends coding=for width=2 base=0 count=3 dict=0 shares=-
+steps.[]##0#codes form=dense coding=for width=1 base=1 count=3 dict=0 shares=-
+enum c.Grade
+c.Grade##10#codes form=dense coding=lengths width=3 base=0 count=3 dict=0 shares=-
+c.Grade##10#lengths form=dense coding=lengths width=1 base=3 count=3 dict=0 shares=-
+c.Grade##11#codes form=dense coding=lengths width=3 base=0 count=3 dict=0 shares=-
+c.Grade##11#lengths form=dense coding=lengths width=1 base=3 count=3 dict=0 shares=-
+c.Grade##6#codes form=constant coding=for width=0 base=0 count=3 dict=0 shares=-
+c.Grade#enum#find form=sorted coding=for width=2 base=0 count=3 dict=0 shares=-

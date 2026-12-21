@@ -58,7 +58,8 @@ const (
 	codingCount
 )
 
-// What a getter reads (CL-14's element kinds).
+// What a getter reads (CL-14's element kinds): ElemFloat32 a 4-byte float array, ElemFloat an 8-byte one,
+// ElemMask a bits list's Len (CL-10), ElemCodedRef a ref into a coded table, its position then its code.
 const (
 	ElemCode Elem = iota
 	ElemBool
@@ -66,6 +67,9 @@ const (
 	ElemFloat
 	ElemString
 	ElemEnds
+	ElemFloat32
+	ElemMask
+	ElemCodedRef
 	ElemPosition
 	elemCount
 )
@@ -95,7 +99,7 @@ const (
 
 // The read steps (CL-14): the base; a bitmap word's bit; a rank counter plus the word's lower bits (CL-08); a
 // packed code (CL-11); a typed element; a base added; the sentinel tested; a dictionary entry; a pair's offset
-// and length; a list's end and the one before; CL-17's search loop.
+// and length; a list's end and the one before; CL-17's search loop; the population count of a code (a mask's Len).
 const (
 	OpLiteral Op = iota
 	OpBit
@@ -108,6 +112,7 @@ const (
 	OpPair
 	OpEnds
 	OpSearch
+	OpCount
 )
 
 // The slots of a row type.

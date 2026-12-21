@@ -23,7 +23,7 @@ func synthPackages() []*ir.Package {
 		}
 		out = append(out, synthPackage(data))
 	}
-	return append(out, flagsPackage([][]int{{0, 1}, {2}, {}}), flagsPackage([][]int{{1, 0}, {2}}), oneNext())
+	return append(out, flagsPackage([][]int{{0, 1}, {2}, {}}), flagsPackage([][]int{{1, 0}, {2}}), flagsPackage([][]int{{0, 1}, {0, 1}}), oneNext())
 }
 
 // oneNext is three nodes of which only the second has a next: a row-index column of one present cell.
@@ -87,6 +87,7 @@ func TestLayoutReadBackForced(t *testing.T) {
 	pkgs := slices.Clip(exampleIR(t))
 	pkgs = append(pkgs, fixtureIR(t, recursiveDir)...)
 	pkgs = append(pkgs, fixtureIR(t, dependentDir)...)
+	pkgs = append(pkgs, fixtureIR(t, cellsDir)...)
 	pkgs = append(pkgs, synthPackages()...)
 	seen := map[[3]uint8]bool{}
 	for _, f := range forcings() {
@@ -151,12 +152,18 @@ func readBackForced(t *testing.T, p *ir.Package, f clayout.Read, seen map[[3]uin
 			t.Errorf("%s.%s forced %v/%v: %v", p.Name, v.Name, f.Form, f.Coding, err)
 		}
 	}
+	for _, v := range lay.Fns {
+		fn := p.Fns[slices.IndexFunc(p.Fns, func(x *ir.ExportFn) bool { return x.Name == v.Name })]
+		if err := sameAs(p, lay, v, fnValue(fn)); err != nil {
+			t.Errorf("%s.%s() forced %v/%v: %v", p.Name, v.Name, f.Form, f.Coding, err)
+		}
+	}
 }
 
 // columnOf is the column of role at path in the segment at position of some value of lay.
 func columnOf(t *testing.T, lay *clayout.Package, position, path string, role clayout.Role) *clayout.Column {
 	t.Helper()
-	for _, v := range lay.Values {
+	for _, v := range append(slices.Clip(lay.Values), lay.Fns...) {
 		i := slices.IndexFunc(v.Segments, func(s *clayout.Segment) bool { return s.Position == position })
 		if i < 0 {
 			continue

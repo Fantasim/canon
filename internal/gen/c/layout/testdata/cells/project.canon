@@ -1,0 +1,7 @@
+/// Lookups and finite-parameter methods for the C layout (CODEGEN.md §8a.2 CL-19): the out root is redirected by the test.
+project cells {
+  canon: "0.2"
+  roots {
+    out: "out"
+  }
+}

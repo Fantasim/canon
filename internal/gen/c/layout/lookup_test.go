@@ -155,6 +155,7 @@ func lookupPackage() *ir.Package {
 	item := &ir.Record{Pkg: "demo", Name: "Item", Fields: []*ir.Field{
 		{Name: "code", Type: intType, Stable: true},
 		{Name: "tags", Type: ir.TypeRef{Kind: types.Map, Key: &stringType, Elem: &intType}},
+		{Name: "label", Type: stringType, Stable: true},
 	}}
 	plain := &ir.Record{Pkg: "demo", Name: "Plain", Fields: []*ir.Field{
 		{Name: "id", Type: intType, Stable: true}, {Name: "name", Type: stringType, Stable: true},
@@ -173,7 +174,7 @@ func lookupPackage() *ir.Package {
 			m = tags
 		}
 		items.Entries = append(items.Entries, &value.Record{Ident: &value.Identity{Key: value.Key{S: k}, Retired: set.Retired[i]},
-			Fields: []value.Value{&value.Int{V: set.Codes[i]}, m}})
+			Fields: []value.Value{&value.Int{V: set.Codes[i]}, m, &value.Str{V: "lb" + k}}})
 	}
 	plains := &value.Table{}
 	for i, k := range []string{"x", "w", "y"} {
@@ -378,4 +379,26 @@ func keysOf(t *testing.T, r *reader, c *clayout.Column, rows int) []tkey {
 		out[i] = tkey{o: code}
 	}
 	return out
+}
+
+// CODEGEN.md §8a.2 CL-17, CS-10 (DECISIONS 737): FindBy of each required @stable field but a coded code field.
+func TestLayoutFindBy(t *testing.T) {
+	lay, err := clayout.Layout(lookupPackage())
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]string{"items": "label", "plains": "id name", "kl": "k"}
+	for _, v := range lay.Values {
+		var got []string
+		for _, l := range v.Lookups {
+			got = append(got, l.Name)
+		}
+		if g := strings.Join(got, " "); g != want[v.Name] {
+			t.Errorf("%s: lookups by %q, want %q", v.Name, g, want[v.Name])
+		}
+	}
+	kl := lay.Values[slices.IndexFunc(lay.Values, func(v *clayout.Value) bool { return v.Name == "kl" })]
+	if len(kl.Lookups) != 1 || kl.Lookups[0].Index == nil || !strings.HasSuffix(kl.Lookups[0].Index.Name, "##find") {
+		t.Errorf("kl: a keyed list's Find is named ##find: %+v", kl.Lookups)
+	}
 }

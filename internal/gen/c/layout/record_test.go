@@ -25,6 +25,9 @@ func packageRecord(lay *clayout.Package) string {
 	for _, v := range lay.Values {
 		fmt.Fprintf(&b, "value %s\n%s", v.Name, v.Record())
 	}
+	for _, v := range lay.Fns {
+		fmt.Fprintf(&b, "fn %s\n%s", v.Name, v.Record())
+	}
 	for _, ids := range lay.IDs {
 		if !slices.ContainsFunc(lay.Values, func(v *clayout.Value) bool { return v.IDs == ids }) {
 			fmt.Fprintf(&b, "ids %s\n%s", ids.Table, ids.Record())
@@ -41,6 +44,7 @@ func TestLayoutRecord(t *testing.T) {
 	pkgs := slices.Clip(exampleIR(t))
 	pkgs = append(pkgs, fixtureIR(t, recursiveDir)...)
 	pkgs = append(pkgs, fixtureIR(t, dependentDir)...)
+	pkgs = append(pkgs, fixtureIR(t, cellsDir)...)
 	pkgs = append(pkgs, lookupPackage())
 	want := map[string]bool{}
 	for _, p := range pkgs {
@@ -83,5 +87,22 @@ func checkGolden(t *testing.T, path, got string) {
 	}
 	if string(want) != got {
 		t.Errorf("%s differs (run with -update and read the diff):\n%s", path, firstDiff(got, string(want)))
+	}
+}
+
+// CODEGEN.md §8a.2 CL-22 (DECISIONS 737): a direct, offset or search lookup's record line holds its base.
+func TestLayoutRecordBases(t *testing.T) {
+	lay, err := clayout.Layout(lookupPackage())
+	if err != nil {
+		t.Fatal(err)
+	}
+	rec := packageRecord(lay)
+	for _, line := range []string{
+		"unbaked##ofcode form=offset coding=for width=0 base=4 count=0",
+		"items##ofcode form=search coding=for width=2 base=3 count=3",
+	} {
+		if !strings.Contains(rec, line+" ") {
+			t.Errorf("no record line %q in:\n%s", line, rec)
+		}
 	}
 }

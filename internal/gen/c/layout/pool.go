@@ -106,7 +106,7 @@ func poolStrings(p *ir.Package, lay *Package) []string {
 // columns are every column of the package: its values', its id blocks' and its enums' tables.
 func (lay *Package) columns() []*Column {
 	var out []*Column
-	for _, v := range lay.Values {
+	for _, v := range append(slices.Clip(lay.Values), lay.Fns...) {
 		out = append(out, valueColumns(v)...)
 	}
 	for _, b := range lay.IDs {

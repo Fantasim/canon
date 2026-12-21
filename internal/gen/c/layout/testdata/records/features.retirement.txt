@@ -16,3 +16,4 @@ features.retirement.TicketKind##11#lengths form=dense coding=lengths width=2 bas
 features.retirement.TicketKind##6#codes form=dense coding=for width=64 base=0 count=3 dict=0 shares=-
 features.retirement.TicketKind##9#codes form=dense coding=for width=2 base=1 count=3 dict=0 shares=-
 features.retirement.TicketKind#enum#find form=sorted coding=for width=2 base=0 count=3 dict=0 shares=-
+features.retirement.TicketKind#enum#ofcode form=offset coding=for width=0 base=1 count=0 dict=0 shares=-

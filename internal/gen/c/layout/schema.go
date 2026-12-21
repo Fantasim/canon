@@ -140,6 +140,9 @@ func (b *builder) leafSlot(sp *segPlan, path string, t *ir.TypeRef, _ *recordCtx
 			c := sp.column(path, RoleValue, CellCode)
 			c.Entries, c.index, c.coded = keys, index, codedSet(t)
 			c.noDict = c.coded != nil
+			if c.coded != nil {
+				c.Elem = ElemCodedRef
+			}
 			return &slot{kind: slotLeaf, t: t, col: c}, nil
 		}
 	}
@@ -151,7 +154,7 @@ func (b *builder) leafSlot(sp *segPlan, path string, t *ir.TypeRef, _ *recordCtx
 	return &slot{kind: slotLeaf, t: t, col: c}, nil
 }
 
-// codedSet is the coded table a ref held by entry position names, nil for a table of this package's.
+// codedSet is the coded table a ref held by entry position names, nil for a ref into a table that is not coded.
 func codedSet(t *ir.TypeRef) *ir.IDSet {
 	if t.Coded != nil {
 		return t.Coded
@@ -326,7 +329,7 @@ func (b *builder) collSlot(sp *segPlan, path string, t *ir.TypeRef, _ *recordCtx
 	}
 	s := &slot{kind: slotColl, t: t, col: sp.column(path, RoleEnds, CellCode)}
 	if en := bitsEnum(t); en != nil && b.encBits {
-		s.bits, s.col.mask = en, &Column{Path: path, Role: RoleMask, Kind: CellCode, Elem: ElemCode, Segment: -1}
+		s.bits, s.col.mask = en, &Column{Path: path, Role: RoleMask, Kind: CellCode, Elem: ElemMask, Segment: -1}
 	}
 	b.encBits = false
 	child := b.newSeg(childPosition(sp, path), "")
@@ -339,7 +342,8 @@ func (b *builder) collSlot(sp *segPlan, path string, t *ir.TypeRef, _ *recordCtx
 	return s, err
 }
 
-// bitsEnum is the enum of a list whose every member's code is a single bit, which CL-10 may store as masks.
+// bitsEnum is the enum of a list whose every member's code is a single bit of the code's width, which CL-10
+// may store as masks: a signed narrow enum's sign-bit member is that bit, as the wire's mask holds it.
 func bitsEnum(t *ir.TypeRef) *ir.Enum {
 	if t.Kind != types.List || t.Elem == nil || t.Elem.Kind != types.Enum {
 		return nil
@@ -349,11 +353,19 @@ func bitsEnum(t *ir.TypeRef) *ir.Enum {
 		return nil
 	}
 	for _, m := range en.Members {
-		if bits.OnesCount64(twos(m.Code)) != 1 {
+		if bits.OnesCount64(codeBits(en, m.Code)) != 1 {
 			return nil
 		}
 	}
 	return en
+}
+
+// codeBits is a member's code as an unsigned integer of its enum's code width.
+func codeBits(en *ir.Enum, code int64) uint64 {
+	if w := en.Codes.Bits; w > 0 && w < bitsPerWord {
+		return twos(code) & (uint64(1)<<w - 1)
+	}
+	return twos(code)
 }
 
 // rows fills sp's row slots for the elements of a collection of type t.

@@ -165,6 +165,8 @@ func cellsText(t *testing.T, r *reader, c *clayout.Column, rows int) string {
 // CODEGEN.md §8a.2 CL-21: two runs at GOMAXPROCS 1 and 8 lay out every example and fixture byte for byte alike.
 func TestLayoutDeterministic(t *testing.T) {
 	pkgs := append(slices.Clip(exampleIR(t)), fixtureIR(t, recursiveDir)...)
+	pkgs = append(pkgs, fixtureIR(t, cellsDir)...)
+	pkgs = append(pkgs, lookupPackage())
 	run := func(procs int) string {
 		defer runtime.GOMAXPROCS(runtime.GOMAXPROCS(procs))
 		var b strings.Builder
@@ -189,10 +191,11 @@ func TestLayoutDeterministic(t *testing.T) {
 	}
 }
 
-// dumpLayout writes every array of lay and its pool, in order.
+// dumpLayout writes every array of lay and its pool, in order: values, lookups' indexes, id blocks and enum tables.
 func dumpLayout(b *strings.Builder, lay *clayout.Package) {
+	defer dumpTables(b, lay)
 	fmt.Fprintf(b, "pool %x\n", lay.Pool.Bytes)
-	for _, v := range lay.Values {
+	for _, v := range append(slices.Clip(lay.Values), lay.Fns...) {
 		fmt.Fprintf(b, "value %s %d\n%s", v.Name, v.Len, v.Record())
 		cols := []*clayout.Column{}
 		for _, s := range v.Segments {
@@ -208,5 +211,48 @@ func dumpLayout(b *strings.Builder, lay *clayout.Package) {
 				fmt.Fprintf(b, "%s %d %d %d %d %d %s %x %x\n", a.Name, a.Kind, a.Width, a.Base, a.Count, a.Sentinel, a.Shares, a.Bytes, a.Words)
 			}
 		}
+	}
+}
+
+// dumpTables writes every lookup index, every id block's and enum's arrays, with their contents.
+func dumpTables(b *strings.Builder, lay *clayout.Package) {
+	var cols []*clayout.Column
+	var looks []*clayout.Lookup
+	for _, v := range lay.Values {
+		looks = append(looks, v.Lookups...)
+		for _, s := range v.Segments {
+			looks = append(looks, s.Find)
+		}
+	}
+	for _, ids := range lay.IDs {
+		cols, looks = append(cols, ids.Keys, ids.Codes, ids.Retired), append(looks, ids.Find, ids.OfCode)
+	}
+	for _, e := range lay.Enums {
+		cols, looks = append(cols, e.Names, e.Wires, e.Retired, e.Codes), append(looks, e.FromWire, e.OfCode)
+	}
+	for _, c := range cols {
+		dumpArrays(b, c)
+	}
+	for _, l := range looks {
+		if l != nil {
+			fmt.Fprintf(b, "lookup %q %v %d\n", l.Name, l.Form, l.Base)
+			dumpArray(b, l.Index)
+		}
+	}
+}
+
+func dumpArrays(b *strings.Builder, c *clayout.Column) {
+	if c == nil {
+		return
+	}
+	fmt.Fprintf(b, "column %q %d %v %v\n", c.Path, c.Role, c.Form, c.Coding)
+	for _, a := range c.Arrays {
+		dumpArray(b, a)
+	}
+}
+
+func dumpArray(b *strings.Builder, a *clayout.Array) {
+	if a != nil {
+		fmt.Fprintf(b, "%s %d %d %d %d %d %s %x %x\n", a.Name, a.Kind, a.Width, a.Base, a.Count, a.Sentinel, a.Shares, a.Bytes, a.Words)
 	}
 }

@@ -11,6 +11,13 @@ tiers##7#codes form=dense coding=lengths width=7 base=0 count=3 dict=0 shares=-
 tiers##7#lengths form=dense coding=lengths width=2 base=4 count=3 dict=0 shares=-
 tiers##9#codes form=dense coding=for width=3 base=1 count=3 dict=0 shares=-
 tiers##find form=sorted coding=for width=2 base=0 count=3 dict=0 shares=-
+tiers##ofcode form=search coding=for width=0 base=1 count=0 dict=0 shares=-
+fn upgradeFlat
+upgradeFlat##0#codes form=dense coding=for width=4 base=0 count=11 dict=0 shares=-
+fn rarityRate
+rarityRate##0#floats form=dense coding=raw width=32 base=0 count=5 dict=0 shares=-
+fn ascensionRate
+ascensionRate##0#floats form=dense coding=raw width=32 base=0 count=6 dict=0 shares=-
 enum features.formulas.Slot
 features.formulas.Slot##10#codes form=dense coding=lengths width=7 base=0 count=6 dict=0 shares=-
 features.formulas.Slot##10#lengths form=dense coding=lengths width=1 base=5 count=6 dict=0 shares=-
@@ -33,3 +40,4 @@ features.formulas.LevelCut##11#lengths form=dense coding=lengths width=2 base=5 
 features.formulas.LevelCut##6#codes form=constant coding=for width=0 base=0 count=3 dict=0 shares=-
 features.formulas.LevelCut##9#codes form=dense coding=for width=2 base=0 count=3 dict=0 shares=-
 features.formulas.LevelCut#enum#find form=sorted coding=for width=2 base=0 count=3 dict=0 shares=-
+features.formulas.LevelCut#enum#ofcode form=offset coding=for width=0 base=0 count=0 dict=0 shares=-

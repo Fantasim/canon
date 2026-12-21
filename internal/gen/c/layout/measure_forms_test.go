@@ -71,7 +71,8 @@ func (f *formBreakdown) add(lay *clayout.Package) {
 
 var elemNames = map[clayout.Elem]string{
 	clayout.ElemCode: "code", clayout.ElemBool: "bool", clayout.ElemRow: "row", clayout.ElemFloat: "float",
-	clayout.ElemString: "string", clayout.ElemEnds: "ends",
+	clayout.ElemString: "string", clayout.ElemEnds: "ends", clayout.ElemFloat32: "float32", clayout.ElemMask: "mask",
+	clayout.ElemCodedRef: "coded ref",
 }
 
 // typeOnlyBytes are the bytes of the unique strings only the enum and kind tables hold, no value or key.
@@ -145,6 +146,7 @@ func TestMeasureForms(t *testing.T) {
 		t.Skip("a measurement: run with -measure.forms=<project dir> (or examples)")
 	}
 	f := formBreakdown{forms: map[string]int{}, byElem: map[string]int{}}
+	h := &hBreakdown{}
 	for _, p := range measuredIRAt(t, *measureForms) {
 		lay, err := clayout.Layout(p)
 		if err != nil {
@@ -152,8 +154,10 @@ func TestMeasureForms(t *testing.T) {
 			continue
 		}
 		f.add(lay)
+		h.add(lay)
 	}
 	var b strings.Builder
+	h.write(&b)
 	fmt.Fprintf(&b, "values %d columns %d keys %d pool %d (columns+keys+pool %d)\n", f.values, f.columns, f.keys, f.pool, f.columns+f.keys+f.pool)
 	fmt.Fprintf(&b, "id codes and indexes %d lookups %d enum tables %d; everything %d\n", f.ids, f.lookups, f.enums,
 		f.columns+f.keys+f.pool+f.ids+f.lookups+f.enums)

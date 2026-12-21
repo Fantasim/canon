@@ -73,10 +73,18 @@ func writeColumn(w io.Writer, c *Column) {
 	}
 }
 
+// writeLookup writes a lookup's index array with the lookup's base, and a line with no array for a direct,
+// offset or search form that has none (CL-22).
 func writeLookup(w io.Writer, l *Lookup) {
-	if l != nil && l.Index != nil {
-		writeArray(w, l.Index, l.Form, CodingFOR, 0)
+	if l == nil || l.Index == nil && !basedLookups[l.Form] {
+		return
 	}
+	a := Array{Name: l.name}
+	if l.Index != nil {
+		a = *l.Index
+	}
+	a.Base = l.Base
+	writeArray(w, &a, l.Form, CodingFOR, 0)
 }
 
 func writeArray(w io.Writer, a *Array, f Form, c Coding, dict int) {

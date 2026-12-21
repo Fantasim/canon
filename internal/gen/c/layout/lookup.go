@@ -17,6 +17,7 @@ type Lookup struct {
 	Form  Form
 	Base  uint64
 	Index *Array
+	name  string
 }
 
 // key is a key in CL-21's order: a string by bytes, or a code (a signed one's sign bit flipped).
@@ -112,7 +113,11 @@ func (e *encoder) lookups(v *Value) {
 	}
 	for _, f := range v.finds {
 		ks, col := v.keys(v.Segments[0], f.path, RoleValue)
-		name := fmt.Sprintf(fmtLookup, v.Name, f.name, nameFindBy)
+		what := nameFindBy
+		if f.name == "" {
+			what = nameFind
+		}
+		name := fmt.Sprintf(fmtLookup, v.Name, f.name, what)
 		switch {
 		case col == nil:
 		case col.Kind == CellString:
@@ -168,7 +173,7 @@ func sortedPositions(ks []key) []int {
 func sortedIndex(ks []key, label, name string) *Lookup {
 	perm := sortedPositions(ks)
 	if slices.IsSorted(perm) {
-		return &Lookup{Name: label, Form: FormInOrder}
+		return &Lookup{Name: label, Form: FormInOrder, name: name}
 	}
 	vals := make([]uint64, len(perm))
 	for i, p := range perm {
@@ -176,7 +181,7 @@ func sortedIndex(ks []key, label, name string) *Lookup {
 	}
 	a := packArray(vals, width(count(len(ks)-1)))
 	a.Kind, a.Name = ArrayIndex, name
-	return &Lookup{Name: label, Form: FormSorted, Index: a}
+	return &Lookup{Name: label, Form: FormSorted, Index: a, name: name}
 }
 
 // intIndex is a lookup by integer or enum: the smaller of a direct array over the key span, entries W(n)
@@ -222,18 +227,19 @@ func direct(ks []key, lo uint64, label, name string) *Lookup {
 	}
 	a := packArray(vals, width(count(len(ks))))
 	a.Kind, a.Name = ArrayIndex, name
-	return &Lookup{Name: label, Form: FormDirect, Base: lo, Index: a}
+	return &Lookup{Name: label, Form: FormDirect, Base: lo, Index: a, name: name}
 }
 
 // codeIndex is a code-to-position (CL-17): offset when every code is the first plus its position; else
-// direct, unless the search form saves at least 10% of the table's other bytes plus the direct array.
+// direct, unless the search form saves at least 10% of the table's other bytes plus the direct array; Base the
+// first code (offset), or the smallest (direct, search).
 func codeIndex(ks []key, flip, others uint64, name string) *Lookup {
 	if len(ks) == 0 || offsetCodes(ks) {
 		base := uint64(0)
 		if len(ks) > 0 {
 			base = ks[0].o ^ flip
 		}
-		return &Lookup{Form: FormOffset, Base: base}
+		return &Lookup{Form: FormOffset, Base: base, name: name}
 	}
 	lo, span := keySpan(ks)
 	d := packedCostU(span, width(count(len(ks))))
@@ -243,7 +249,7 @@ func codeIndex(ks []key, flip, others uint64, name string) *Lookup {
 		s = count(search.Index.Size())
 	}
 	if d > s && savesTenth(d-s, others, d) {
-		search.Form = FormSearch
+		search.Form, search.Base = FormSearch, lo^flip
 		return search
 	}
 	l := direct(ks, lo, "", name)

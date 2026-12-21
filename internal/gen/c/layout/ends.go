@@ -90,7 +90,11 @@ func (e *encoder) segmentCost(s *Segment) uint64 {
 		}
 		st := newStats(c.cells, c.signed)
 		ch, _, cost := st.choose(st.coders(c), sh, c.Elem, nil)
-		sh.note(ch, st.presence)
+		if c.Elem == ElemBool && ch == (choice{FormDense, CodingFOR}) {
+			sh.emit(st.values(), nameBitmap)
+		} else {
+			sh.note(ch, st.presence)
+		}
 		total += cost
 	}
 	return total

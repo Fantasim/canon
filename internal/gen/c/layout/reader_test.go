@@ -342,13 +342,21 @@ func maskList(m *clayout.Column, row int, t *ir.TypeRef) (node, error) {
 		if mask>>b&1 == 0 {
 			continue
 		}
-		i := slices.IndexFunc(en.Members, func(x *ir.EnumMember) bool { return uint64(x.Code) == 1<<b })
+		i := slices.IndexFunc(en.Members, func(x *ir.EnumMember) bool { return codeBits(en, x.Code) == 1<<b })
 		if i < 0 {
 			return node{}, fmt.Errorf("%q: bit %d names no member", m.Path, b)
 		}
 		out.kids = append(out.kids, node{tag: tagEnum, n: uint64(i)})
 	}
 	return out, nil
+}
+
+// codeBits is a member's code as an unsigned integer of the enum's code width (CL-10).
+func codeBits(en *ir.Enum, code int64) uint64 {
+	if b := en.Codes.Bits; b > 0 && b < 64 {
+		return uint64(code) & (1<<b - 1)
+	}
+	return uint64(code)
 }
 
 // entry reads a table field entry's key and retired flag.

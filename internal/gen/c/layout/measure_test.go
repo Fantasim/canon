@@ -282,7 +282,7 @@ func stringBytes(p *ir.Package, lay *clayout.Package) (formBytes, formBytes) {
 	a.pool = len(lay.Pool.Bytes)
 	var cols []stringCells
 	var texts [][]string
-	for _, v := range lay.Values {
+	for _, v := range append(slices.Clip(lay.Values), lay.Fns...) {
 		for _, c := range stringColumns(v, lay.Pool) {
 			cols, texts = append(cols, c.cells), append(texts, c.texts)
 		}

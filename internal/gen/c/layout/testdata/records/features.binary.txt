@@ -172,6 +172,7 @@ features.binary.Perm##11#lengths form=dense coding=lengths width=1 base=4 count=
 features.binary.Perm##6#codes form=constant coding=for width=0 base=0 count=3 dict=0 shares=-
 features.binary.Perm##9#codes form=dense coding=for width=2 base=1 count=3 dict=0 shares=-
 features.binary.Perm#enum#find form=sorted coding=for width=2 base=0 count=3 dict=0 shares=-
+features.binary.Perm#enum#ofcode form=search coding=for width=0 base=1 count=0 dict=0 shares=-
 enum features.binary.Shape
 features.binary.Shape##10#codes form=dense coding=lengths width=17 base=0 count=3 dict=0 shares=-
 features.binary.Shape##10#lengths form=dense coding=lengths width=2 base=4 count=3 dict=0 shares=-

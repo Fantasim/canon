@@ -78,6 +78,8 @@ var (
 		{Name: "gray", Wire: "gray", Index: 3, Retired: true},
 	}}
 	words = []string{"", "a", "ab", "b", "cab", "zz", "ab\x00c"}
+	// synthCoded is a coded table the synthetic refs name by entry position.
+	synthCoded = &ir.IDSet{Table: "demo.coded", Bits: 64, Signed: true, Keys: []string{"k0", "k1", "k2", "k3", "k4"}, Codes: []int64{9, -4, 30, 7, 1000}}
 )
 
 // synthField is one field of the synthetic record and how a cell of it is drawn.
@@ -109,10 +111,17 @@ var synthFields = []synthField{
 		return l
 	}},
 	{"q", ir.TypeRef{Kind: types.Bool}, false, func(s *drawer, p pattern) value.Value { return &value.Bool{V: s.code(p)%3 == 0} }},
+	{"r", ir.TypeRef{Kind: types.Ref, Coded: synthCoded}, true, func(s *drawer, p pattern) value.Value {
+		return &value.Ref{Key: value.Key{S: synthCoded.Keys[s.code(p)%5]}}
+	}},
 }
 
-// finite is a float drawn from a code: exactly a binary32 for small spreads, else the code's bits, a NaN replaced.
+// finite is a float drawn from a code: 0.1 (no binary32) for one value, exactly a binary32 for small spreads,
+// else the code's bits, a NaN replaced.
 func finite(c uint64, p pattern) float64 {
+	if p.spread == 0 {
+		return 0.1
+	}
 	if p.spread != 4 {
 		return float64(int64(c)) / 4
 	}

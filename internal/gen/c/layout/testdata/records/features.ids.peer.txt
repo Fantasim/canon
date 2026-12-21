@@ -5,3 +5,4 @@ tiers##7#codes form=dense coding=lengths width=3 base=0 count=3 dict=0 shares=-
 tiers##7#lengths form=dense coding=lengths width=1 base=3 count=3 dict=0 shares=-
 tiers##9#codes form=dense coding=for width=2 base=18446744073709551615 count=3 dict=0 shares=-
 tiers##find form=sorted coding=for width=2 base=0 count=3 dict=0 shares=-
+tiers##ofcode form=offset coding=for width=0 base=18446744073709551615 count=0 dict=0 shares=-

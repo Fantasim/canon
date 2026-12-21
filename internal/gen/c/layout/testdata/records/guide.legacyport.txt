@@ -19,6 +19,7 @@ weapons##7#codes form=dense coding=lengths width=6 base=0 count=2 dict=0 shares=
 weapons##7#lengths form=dense coding=lengths width=0 base=3 count=2 dict=0 shares=-
 weapons##9#codes form=dense coding=for width=1 base=1 count=2 dict=0 shares=-
 weapons##find form=sorted coding=for width=1 base=0 count=2 dict=0 shares=-
+weapons##ofcode form=offset coding=for width=0 base=1 count=0 dict=0 shares=-
 enum guide.legacyport.Kind
 guide.legacyport.Kind##10#codes form=dense coding=lengths width=7 base=0 count=2 dict=0 shares=-
 guide.legacyport.Kind##10#lengths form=dense coding=lengths width=2 base=3 count=2 dict=0 shares=-
@@ -41,3 +42,4 @@ guide.legacyport.Flag##11#lengths form=dense coding=lengths width=4 base=5 count
 guide.legacyport.Flag##6#codes form=constant coding=for width=0 base=0 count=3 dict=0 shares=-
 guide.legacyport.Flag##9#codes form=dense coding=for width=2 base=1 count=3 dict=0 shares=-
 guide.legacyport.Flag#enum#find form=sorted coding=for width=2 base=0 count=3 dict=0 shares=-
+guide.legacyport.Flag#enum#ofcode form=search coding=for width=0 base=1 count=0 dict=0 shares=-

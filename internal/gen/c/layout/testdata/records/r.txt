@@ -80,7 +80,7 @@ codes.sub##5#codes form=dense coding=identity width=0 base=3 count=3 dict=0 shar
 codes##7#codes form=dense coding=lengths width=2 base=0 count=3 dict=0 shares=-
 codes##7#lengths form=dense coding=lengths width=0 base=1 count=3 dict=0 shares=-
 codes##9#codes form=dense coding=for width=3 base=3 count=3 dict=0 shares=-
-codes##ofcode form=direct coding=for width=2 base=0 count=7 dict=0 shares=-
+codes##ofcode form=direct coding=for width=2 base=3 count=7 dict=0 shares=-
 enum r.Holds
 r.Holds##10#codes form=dense coding=lengths width=6 base=0 count=2 dict=0 shares=-
 r.Holds##10#lengths form=dense coding=lengths width=1 base=4 count=2 dict=0 shares=-

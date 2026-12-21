@@ -1,6 +1,9 @@
 package clayout
 
-import "math"
+import (
+	"math"
+	"slices"
+)
 
 // shared are the bitmaps a segment has emitted, each with its rank directory once emitted (CL-07, CL-08).
 type shared struct {
@@ -14,23 +17,11 @@ type sharedMap struct {
 
 func (s *shared) find(words []uint64) *sharedMap {
 	for _, m := range s.maps {
-		if equalWords(m.words, words) {
+		if slices.Equal(m.words, words) {
 			return m
 		}
 	}
 	return nil
-}
-
-func equalWords(a, b []uint64) bool {
-	if len(a) != len(b) {
-		return false
-	}
-	for i := range a {
-		if a[i] != b[i] {
-			return false
-		}
-	}
-	return true
 }
 
 // bitmapCost is CL-06's B: 0 when an equal bitmap is already emitted in the segment.

@@ -47,6 +47,12 @@ func readBack(t *testing.T, p *ir.Package) (int, error) {
 			t.Errorf("%s.%s: %v", p.Name, v.Name, err)
 		}
 	}
+	for _, v := range lay.Fns {
+		fn := p.Fns[slices.IndexFunc(p.Fns, func(f *ir.ExportFn) bool { return f.Name == v.Name })]
+		if err := sameAs(p, lay, v, fnValue(fn)); err != nil {
+			t.Errorf("%s.%s(): %v", p.Name, v.Name, err)
+		}
+	}
 	return len(lay.Values), nil
 }
 
@@ -56,7 +62,12 @@ func sameValue(p *ir.Package, lay *clayout.Package, v *clayout.Value) error {
 	if i < 0 {
 		return fmt.Errorf("no IR value")
 	}
-	want, err := valueNode(p, p.Values[i])
+	return sameAs(p, lay, v, p.Values[i])
+}
+
+// sameAs compares value v read back with the IR value iv.
+func sameAs(p *ir.Package, lay *clayout.Package, v *clayout.Value, iv *ir.Value) error {
+	want, err := valueNode(p, iv)
 	if err != nil {
 		return fmt.Errorf("reference: %w", err)
 	}
@@ -64,7 +75,7 @@ func sameValue(p *ir.Package, lay *clayout.Package, v *clayout.Value) error {
 	if err != nil {
 		return err
 	}
-	got, err := r.value(p.Values[i])
+	got, err := r.value(iv)
 	if err != nil {
 		return fmt.Errorf("reader: %w", err)
 	}

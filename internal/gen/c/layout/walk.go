@@ -67,28 +67,6 @@ func (w *walker) value(g *graph, v *ir.Value) (*Value, error) {
 	return out, w.drain()
 }
 
-// valueFinds are a value's own lookups by key (CL-17): a keyed list's Find, and FindBy of each required
-// @stable field of a table that is not coded.
-func valueFinds(v *ir.Value) []findPlan {
-	if v.Type.KeyedBy != nil && v.Type.Kind == types.List {
-		return []findPlan{{path: v.Type.KeyedBy.Name}}
-	}
-	if v.Type.Kind != types.Table || v.Type.Coded != nil || v.Type.Elem == nil {
-		return nil
-	}
-	rec, ok := v.Type.Elem.Named.(*ir.Record)
-	if !ok {
-		return nil
-	}
-	var out []findPlan
-	for _, f := range rec.Fields {
-		if f.Stable && !f.Optional {
-			out = append(out, findPlan{name: f.Name, path: f.Name})
-		}
-	}
-	return out
-}
-
 // rootRows makes the root segment, a recursive class's own when the value's rows are its instances, and
 // returns the value's rows: a table's entries, a list's elements, a map's pairs, else the value itself.
 func (w *walker) rootRows(b *builder, v *ir.Value) (*segPlan, []value.Value, error) {
@@ -211,19 +189,6 @@ func (w *walker) finish(sp *segPlan, row int) error {
 		}
 	}
 	return nil
-}
-
-// endColl ends an empty or absent collection where it begins, and its mask, if CL-10 may store one, at 0.
-func endColl(s *slot, row int) {
-	if !s.col.cells[row].present {
-		s.col.cells[row] = codeCell(count(s.child.seg.Rows))
-	}
-	if m := s.col.mask; m != nil {
-		m.cells = append(m.cells, make([]cell, max(0, row+1-len(m.cells)))...)
-		if !m.cells[row].present {
-			m.cells[row] = codeCell(0)
-		}
-	}
 }
 
 func (w *walker) fill(s *slot, row int, v value.Value, sc scope) error {
@@ -382,23 +347,6 @@ func (w *walker) coll(s *slot, row int, v value.Value, sc scope) error {
 	return nil
 }
 
-// maskOf is a bits list's mask, and whether its codes are strictly ascending, as CL-10 needs to store it.
-func maskOf(en *ir.Enum, elems []value.Value) (uint64, bool) {
-	mask, last := uint64(0), uint64(0)
-	for _, x := range elems {
-		m, ok := x.(*value.Member)
-		if !ok || m.Index < 0 || m.Index >= len(en.Members) {
-			return 0, false
-		}
-		code := twos(en.Members[m.Index].Code)
-		if code <= last {
-			return 0, false
-		}
-		mask, last = mask|code, code
-	}
-	return mask, true
-}
-
 // element fills one element row of a child segment: a pair, a table field's entry, or an element.
 func (w *walker) element(sp *segPlan, x value.Value, sc scope) error {
 	at := sp.addRow()
@@ -469,16 +417,6 @@ func (w *walker) instance(o *occurrence) error {
 		return err
 	}
 	return w.finish(o.plan, o.row)
-}
-
-func keysColumn(rows []value.Value) *Column {
-	c := &Column{Role: RoleKey, Kind: CellString, Elem: ElemString, Segment: -1}
-	for _, x := range rows {
-		if e, ok := x.(*value.Record); ok && e.Ident != nil {
-			c.cells = append(c.cells, cell{present: true, str: e.Ident.Key.Text()})
-		}
-	}
-	return c
 }
 
 func codeCell(c uint64) cell { return cell{present: true, code: c} }

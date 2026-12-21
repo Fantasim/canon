@@ -1,0 +1,57 @@
+/// Lookups and methods with finite parameters (CODEGEN.md §8a.2 CL-19).
+package c
+
+/// A grade.
+enum Grade { low, mid, high }
+
+/// An item.
+record Item {
+  /// Its weight.
+  weight: Int
+  /// Its price at a grade: three cells per row, every one present.
+  export fn price(self, g: Grade) -> Int {
+    return match g {
+      low => weight
+      mid => weight * 2
+      high => weight * 3
+    }
+  }
+  /// Its bonus at a grade, none below high.
+  export fn bonus(self, g: Grade) -> Int? {
+    return match g {
+      high => weight
+      _ => none
+    }
+  }
+}
+
+/// Items.
+let items: [Item] = [{ weight: 1 }, { weight: 5 }, { weight: 7 }]
+
+/// A package lookup.
+export fn cost(g: Grade) -> Int {
+  return match g {
+    low => 10
+    mid => 20
+    high => 40
+  }
+}
+
+/// An optional package lookup.
+export fn maybe(g: Grade) -> Int? {
+  return match g {
+    mid => 3
+    _ => none
+  }
+}
+
+/// A lookup whose result is a list: stored as a value whose rows are its cells.
+export fn steps(g: Grade) -> [Int] {
+  return match g {
+    low => []
+    mid => [1]
+    high => [1, 2]
+  }
+}
+
+emit cpp { out: "@out/cpp/c", namespace: "c", mode: baked }

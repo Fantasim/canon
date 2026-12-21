@@ -107,6 +107,7 @@ game.items.ItemFlag##11#lengths form=dense coding=lengths width=4 base=13 count=
 game.items.ItemFlag##6#codes form=constant coding=for width=0 base=0 count=3 dict=0 shares=-
 game.items.ItemFlag##9#codes form=dense coding=for width=2 base=1 count=3 dict=0 shares=-
 game.items.ItemFlag#enum#find form=sorted coding=for width=2 base=0 count=3 dict=0 shares=-
+game.items.ItemFlag#enum#ofcode form=search coding=for width=0 base=1 count=0 dict=0 shares=-
 enum game.items.ItemKind
 game.items.ItemKind##10#codes form=dense coding=lengths width=9 base=0 count=2 dict=0 shares=-
 game.items.ItemKind##10#lengths form=dense coding=lengths width=1 base=10 count=2 dict=0 shares=-

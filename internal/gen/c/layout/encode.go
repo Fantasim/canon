@@ -45,6 +45,9 @@ func (e *encoder) column(position string, c *Column, sh *shared) {
 	st := newStats(c.cells, c.signed)
 	ch, cd, _ := st.choose(st.coders(c), sh, c.Elem, e.force)
 	c.Form, c.Coding, c.Arrays, c.Dict = ch.form, ch.coding, nil, 0
+	if c.Elem == ElemFloat || c.Elem == ElemFloat32 {
+		c.Elem = floatElem(c.Kind, cd)
+	}
 	if st.k() == 0 {
 		return
 	}
@@ -70,6 +73,15 @@ func (e *encoder) column(position string, c *Column, sh *shared) {
 		a.Name = arrayName(position, c, s.what)
 		c.Arrays = append(c.Arrays, a)
 	}
+}
+
+// floatElem is what a float column's getter reads: a 4-byte array for a Float32, or a Float whose every
+// value is exactly a binary32 (CL-06), else an 8-byte one.
+func floatElem(kind CellKind, cd *coder) Elem {
+	if kind == CellFloat32 || cd.raw == float32Bytes || cd.entry == float32Bytes {
+		return ElemFloat32
+	}
+	return ElemFloat
 }
 
 // coders are the codings c's kind allows; a column of no present cell takes the constant form alone.
