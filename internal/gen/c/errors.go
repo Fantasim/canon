@@ -1,0 +1,25 @@
+package cgen
+
+import "errors"
+
+// What Generate refuses: an emit that is no built C emit, a plan with problems stage E reports first, IR no valid
+// program gives, and a construct this generator does not write (an enum of no member, a list or map constant,
+// another package's enum in a constant).
+var (
+	ErrEmit      = errors.New("cgen: not a c emit in a built mode")
+	ErrNames     = errors.New("cgen: the C name plan has problems")
+	errMalformed = errors.New("cgen: malformed IR")
+	ErrUnbuilt   = errors.New("cgen: construct not written by this generator")
+)
+
+// The texts the errors wrap.
+const (
+	fmtWrap      = "%w: %s"
+	fmtValue     = "%w: %s holds %T"
+	fmtFloat     = "%w: %v is no binary%d value"
+	fmtKind      = "%w: %s of kind %v"
+	fmtForeign   = "%w: %s names %s of package %s"
+	fmtEmpty     = "%w: %s has no member"
+	fmtDefine    = "%w: define %s"
+	fmtDefineKey = "%w: define of key %s, which the table's id lacks"
+)

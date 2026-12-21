@@ -1,0 +1,32 @@
+/// The defines header a C emit writes, C++'s bytes (CODEGEN.md §7.9, §8a.1 CS-01; DECISIONS 733).
+package defines
+
+/// Ranks.
+enum Rank @codes(UInt8) @cpp(defines: "RANK_") { low = 1, high = 9 }
+
+/// Plain positions.
+enum Side @cpp(defines: "SIDE_") { left, right }
+
+/// A window.
+@cpp(defines: "")
+const MAX_WINDOW = 2
+
+/// A banner with bytes past 0x7f and a trigraph.
+@cpp(defines: "")
+const BANNER = "caf\u{e9} ??= done"
+
+/// Codes.
+record Slot {
+  /// Its code.
+  code: UInt8 @stable
+}
+
+/// Slots.
+@cpp(defines: "SLOT_")
+let slots: stable table Slot = {
+  head { code: 1 }
+  feet { code: 4 }
+}
+
+emit c { out: "@out/defines/c", mode: types }
+emit cpp { out: "@out/defines/cpp", namespace: "defines", mode: types }

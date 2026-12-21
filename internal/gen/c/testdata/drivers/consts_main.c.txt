@@ -1,0 +1,26 @@
+#include <inttypes.h>
+#include <stdio.h>
+#include <string.h>
+
+#include "%s"
+
+static void str(const char *name, const char *s, size_t n) {
+    size_t i;
+    printf("%%s %%u", name, (unsigned)n);
+    for (i = 0; i < n; i++) printf(" %%02x", (unsigned)(unsigned char)s[i]);
+    printf("\n");
+}
+
+static void i64(const char *name, int64_t v) { printf("%%s %%" PRId64 "\n", name, v); }
+
+static void f64(const char *name, double v) {
+    uint64_t bits;
+    memcpy(&bits, &v, sizeof bits);
+    printf("%%s %%016" PRIx64 "\n", name, bits);
+}
+
+static void flag(const char *name, bool v) { printf("%%s %%d\n", name, v ? 1 : 0); }
+
+int main(void) {
+%s    return 0;
+}

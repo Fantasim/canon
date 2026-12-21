@@ -1,0 +1,7 @@
+/// Types-mode C fixtures (CODEGEN.md §8a.1 CS-01, §8a.4 CS-07-CS-09, §5.15): the out root is redirected by the test.
+project ctypes {
+  canon: "0.2"
+  roots {
+    out: "out"
+  }
+}

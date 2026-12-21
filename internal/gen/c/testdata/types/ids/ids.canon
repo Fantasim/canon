@@ -1,0 +1,44 @@
+/// Table ids in types mode (CODEGEN.md §8a.4 CS-09): a coded table's id is the enum of its codes; another table has no enum.
+package ids
+
+/// A badge. The packets store `code`.
+record Badge {
+  /// The number stored and sent.
+  code: UInt16 @stable
+  /// Shown name.
+  label: String
+}
+
+/// Codes 1, 2, 3 and 7.
+let badges: stable table Badge = {
+  founder { code: 1, label: "Founder" }
+  veteran { code: 2, label: "Veteran" }
+  retired pioneer { code: 3, label: "Pioneer" }
+  champion { code: 7, label: "Champion" }
+}
+
+/// A coded table whose codes pass int32_t.
+record Account {
+  /// A large code.
+  code: Int @stable
+}
+
+/// Two accounts.
+let accounts: stable table Account = {
+  root { code: 5000000000 }
+  guest { code: -1 }
+}
+
+/// A plain table: in types mode its id is a key, with no enum.
+record Zone {
+  /// Its name.
+  name: String
+}
+
+/// Two zones.
+let zones: table Zone = {
+  north { name: "North" }
+  south { name: "South" }
+}
+
+emit c { out: "@out/ids", mode: types }

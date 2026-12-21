@@ -1,0 +1,60 @@
+/// Constants of every scalar kind a package can declare (CODEGEN.md §8a.4 CS-07, CS-08; §3.4 CN-07).
+package consts
+
+/// How fast a thing goes.
+enum Mode { fast, slow }
+
+/// A shape, whose kind a constant holds.
+variant Shape {
+  /// A point.
+  dot
+  /// A square.
+  box {
+    /// Its side.
+    side: Int
+  }
+}
+
+/// The most items one slot holds.
+const MAX_STACK = 99
+/// A negative count.
+const NEG = -42
+/// The smallest Int a literal writes.
+const INT_LOW = -9223372036854775807
+/// The largest Int.
+const INT_HIGHEST = 9223372036854775807
+/// Sales tax.
+const TAX_RATE = 0.15
+/// A negative zero keeps its sign.
+const NEG_ZERO = -0.0
+/// The smallest subnormal binary64.
+const TINY = 5e-324
+/// The largest binary64.
+const HUGE = 1.7976931348623157e308
+/// On.
+const ON = true
+/// Off.
+const OFF = false
+/// The shop's sign.
+const SHOP_NAME = "Rinn's"
+/// Escapes, a trigraph and a run of question marks.
+const ESCAPES = "tab\there \"q\" back\\slash ??= ??/ ??? \r"
+/// Bytes past 0x7f, an embedded NUL before a digit, a control byte.
+const BYTES = "caf\u{e9} \u{20ac} a\u{0}1 \u{1}\u{7f}"
+/// The empty string.
+const EMPTY = ""
+/// Time between restocks.
+const RESTOCK = 90s
+/// A negative duration.
+const BACKWARD = -(1500ms)
+/// The default mode.
+const DEFAULT_MODE = Mode.slow
+/// The kind of a dot.
+const DOT_KIND = Shape.dot.kind
+/// A doc line ending in a backslash \
+/// so the comment is a block, holding */ and /* and ??/ safely.
+const SPLICED = 1
+/// A doc holding */ on a plain line and ??/ too.
+const PLAIN = 2
+
+emit c { out: "@out/consts", mode: types }

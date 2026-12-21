@@ -1,0 +1,73 @@
+/// Enums, kind and branch enums and bound constants (CODEGEN.md §8a.4 CS-08, §5.15 T19, §8a.6).
+package enums
+
+/// How rare an item is.
+enum Rarity ordered {
+  /// The usual.
+  common
+  fine
+  rare
+}
+
+/// A retired member stays an enumerator; the live count leaves it out.
+enum Status {
+  open
+  retired legacy
+  closed
+}
+
+/// An element, stored as a byte.
+enum Element @codes(UInt8) { FIRE = 1, WATER = 2, WIND = 4 }
+
+/// Codes outside int32_t: a typedef of the code type and one macro per member.
+enum Wide @codes(Int) {
+  /// Far below.
+  low = -9223372036854775807
+  under = -3000000000
+  mid = 0
+  high = 3000000000
+  top = 9223372036854775807
+}
+
+/// Codes of an unsigned type past int32_t.
+enum Flags32 @codes(UInt32) { small = 1, large = 4000000000 }
+
+/// What using an item does.
+variant Effect {
+  /// Restores hit points.
+  heal {
+    /// Points restored.
+    hp: Int(0..=999)
+  }
+  buff {
+    /// The element.
+    element: Element
+    /// How long.
+    length: Duration
+  }
+  /// Does nothing.
+  nothing
+}
+
+/// What an item aims at, by rarity.
+type Target(r: Rarity) = match r {
+  common => Int(1..)
+  fine => String
+  rare => Bool
+}
+
+/// A price with bounds.
+record Price {
+  /// The gold.
+  gold: Int(0..=1_000_000)
+  /// A discount below one.
+  discount: Float(0.0..1.0)?
+  /// A name of bounded length.
+  label: String(1..=20)
+  /// At most four tags, each short.
+  tags: [String(..=8)](..=4)
+  /// A cooldown.
+  cooldown: Duration(1s..=1h)
+}
+
+emit c { out: "@out/enums", mode: types }

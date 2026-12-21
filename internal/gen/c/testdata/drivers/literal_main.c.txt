@@ -1,0 +1,7 @@
+#include <stdio.h>
+
+static const char lit[] = %s;
+
+int main(void) {
+    return fwrite(lit, 1, sizeof lit - 1, stdout) == sizeof lit - 1 ? 0 : 1;
+}

@@ -1,0 +1,2 @@
+// Package cgen writes the C of an emit c (CODEGEN.md §8a): the header, the data file, the runtime copy canon_c.h and the defines header, every name from ir's C name plan (CN-11).
+package cgen
