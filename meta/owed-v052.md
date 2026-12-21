@@ -49,3 +49,5 @@ unruled.
 | 41 | 2026-12-21 | GEN-C-TYPES (gap) | `INT64_C(n)` with a negative `n` (CS-07's form): C99 §7.18.4p2 asks an unsuffixed constant; works on every gcc and clang row | out: kept as the spec writes it; MSVC not run (DECISIONS 731) |
 | 42 | 2026-12-21 | GEN-C-TYPES | identical arrays (an enum's names and wires when every wire is its name) are emitted twice: clayout does not deduplicate them (D-CLAYOUT's fewest bytes) | GEN-C-BAKED's round or a clayout follow-up: identical arrays of one package emitted once (as CL-07 shares bitmaps) |
 | 43 | 2026-12-21 | GEN-C-TYPES | the view readers (`View_Get<F>`) are compile- and text-tested only | GEN-C-DRIVE (CT-02 reads every value through `Read` and the view) |
+| 44 | 2026-12-21 | IR-CPLAN-DATA review (gap) | a C lookup whose result is a dependent value: 747 (4) names no handle for it | ruled: stage E refuses it for a C emit (`E8019`, a new kind), in IR-CLIMITS with owed 40; GEN-C-FNS never meets it |
+| 45 | 2026-12-21 | IR-CPLAN-DATA review (NIT) | `Container`/`Acquire` on an `FnResult` give the Canon-name container | GEN-C-* reviews check gen/c calls the `Result*` methods for fn results |
