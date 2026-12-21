@@ -8840,3 +8840,16 @@ round 2", "PS1 review", "PS2 round 2"):
      would write such names for every package whose path begins with `str`, `mem`, `is`, `to` or `wcs` followed by a
      lower-case letter (S2's review, v0.5.2 run, 2026-12-21, found the spec silent on the default); refusing is the
      strictest reading (25).
+735. **Three layout choices of baked C, by measurement and by CL-02's segments (CODEGEN.md §8a.2 CL-02, CL-03, CL-16;
+     follows 723).** (1) A string cell is a length column (CL-16 (a)) in every package; the length prefix (b) is refused.
+     (2) The walk order of CL-02's queue is field-major: one field's occurrences over all a segment's rows before the next
+     field. (3) Where a table's rows are a recursive class, that class's segment keeps the coded table's code field as a
+     column over every row, and the root's retired column, absent on rows that are no entries; an optional variant has no
+     presence column, its none an absent cell of its kind column. Reason: the C target stores the fewest bytes (723). Over
+     the real project's 155 packages and 479,445 string cells, (a) holds 9,801,414 bytes and (b) 9,818,296 with its
+     offsets counted from 0 as CL-06 says (a first measurement that counted them from the smallest offset gave (b) 1,991
+     bytes fewer; the v0.5.2 run's review found the error), and (a) never stores the empty string, which (b) would have
+     to, against CL-15 and CS-32's `ptr`. On a recursive fixture, field-major holds 1,577 bytes and row-major 1,585 (ends
+     costed by CL-09). A recursive class's segment holds nested instances that are no entries, which have a code and no
+     id, so CL-03's "the code field has no column" cannot hold there, and a column over every row keeps the read
+     constant-time.
