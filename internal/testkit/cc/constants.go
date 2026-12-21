@@ -1,0 +1,81 @@
+package cc
+
+import "regexp"
+
+const (
+	gccName     = "gcc"
+	clangName   = "clang"
+	gxxName     = "g++"
+	sizeName    = "size"
+	nmName      = "nm"
+	readelfName = "readelf"
+
+	// TrapSymbol is the one undefined symbol a hosted object may have (CODEGEN.md §8a.8 CS-34).
+	TrapSymbol = "abort"
+
+	std99        = "-std=c99"
+	std11        = "-std=c11"
+	std17        = "-std=c17"
+	std23        = "-std=c23"
+	stdCXX17     = "-std=c++17"
+	stdCXX20     = "-std=c++20"
+	noProtector  = "-fno-stack-protector"
+	freestanding = "-ffreestanding"
+	noStdlibInc  = "-nostdlibinc"
+	noPIC        = "-fno-pic"
+	generalRegs  = "-mgeneral-regs-only"
+	cortexM4     = "-mcpu=cortex-m4"
+	syntaxOnly   = "-fsyntax-only"
+	compileOnly  = "-c"
+	outFlag      = "-o"
+	sizeAll      = "-A"
+	nmUndefined  = "-u"
+	readelfWide  = "-SW"
+	wrapFlag     = "-Wl,--wrap=malloc,--wrap=calloc,--wrap=realloc,--wrap=free"
+	targetFlag   = "--target="
+
+	targetX86_64        = targetFlag + "x86_64-linux-gnu"
+	targetI386          = targetFlag + "i386-linux-gnu"
+	targetPowerpc       = targetFlag + "powerpc-linux-gnu"
+	targetM4            = targetFlag + "thumbv7em-none-eabi"
+	targetAArch64       = targetFlag + "aarch64-none-elf"
+	targetAArch64Hosted = targetFlag + "aarch64-linux-gnu"
+
+	probeSource    = "canon_probe.c"
+	probeSourceCXX = "canon_probe.cpp"
+	cxxSuffix      = "++"
+	probeText      = "#include <stdint.h>\nint canon_probe(void);\nint canon_probe(void) { return (int)UINT8_MAX; }\n"
+	wrapSource     = "canon_wrap.c"
+	driverName     = "canon_driver"
+	objectSuffix   = ".o"
+	filePerm       = 0o644
+
+	lineSep      = "\n"
+	totalName    = "Total"
+	hexBase      = 16
+	decBase      = 10
+	sizeBits     = 64
+	sectionField = 2
+	sizeField    = 1
+	relPrefix    = ".rel"
+	relaPrefix   = ".rela"
+	nameSep      = "."
+
+	droppedFmt  = "%s: %s cannot build a trivial C translation unit with its flags; row dropped (%v):\n%s"
+	optionalFmt = "%s: optional row dropped, no target or headers for it (%v):\n%s"
+	writeFmt    = "probe source: %w"
+	sizeGroup   = 2
+	failedFmt   = "%s %s: %v\n%s"
+)
+
+// reSection is a line of readelf -SW: the section's name, then its size in hex.
+var reSection = regexp.MustCompile(`\]\s+(\S+)\s+\S+\s+[0-9a-f]+\s+[0-9a-f]+\s+([0-9a-f]+)`)
+
+// Warnings is the warning promise of CODEGEN.md §9 valid for C and C++ alike, ending in -Werror; cWarnings are the two C alone takes.
+var (
+	Warnings = []string{
+		"-Wall", "-Wextra", "-Wpedantic", "-Wconversion", "-Wsign-conversion", "-Wshadow",
+		"-Wcast-qual", "-Wundef", "-Wdouble-promotion", "-Wvla", "-Werror",
+	}
+	cWarnings = []string{"-Wstrict-prototypes", "-Wmissing-prototypes"}
+)
