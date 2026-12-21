@@ -34,18 +34,18 @@ func stampOf(text string) string {
 	return hex.EncodeToString(sum[:])[:stampLen]
 }
 
-// Identifiers are the identifier tokens of Header outside comments, literals, directive names and #include lines, with every parameter and local word generated C writes (codeWords), sorted and distinct: the names of canon_c.h in the program-wide C scope and those a macro of an including file would rewrite (CODEGEN.md §3.5 CN-08, DECISIONS 733, 748 (6); directive and header names left out, DECISIONS 739).
+// Identifiers are the identifier tokens of Header outside comments, literals, directive names and #include lines, with every parameter, local and fixed view member word generated C writes (codeWords), sorted and distinct: the names of canon_c.h in the program-wide C scope and those a macro of an including file would rewrite (CODEGEN.md §3.5 CN-08, DECISIONS 733, 748 (6); directive and header names left out, DECISIONS 739).
 var Identifiers = sync.OnceValue(func() []string {
 	ids := append(identifiersOf(Header), codeWords()...)
 	slices.Sort(ids)
 	return slices.Compact(ids)
 })
 
-// codeWords are every parameter and local word generated C writes, in their constants' order (DECISIONS 747 (8), 748 (6)).
+// codeWords are every parameter, local and fixed view member word generated C writes, in their constants' order (DECISIONS 747 (8), 748 (6)).
 func codeWords() []string {
 	return []string{
 		CParamEval, CParamView, CParamRow, CParamCells, CParamWire, CParamOut, CParamCode, CParamPos, CParamIndex, cParamViewOf,
-		cLocalLo, cLocalHi, CLocalProbe, CLocalAt, cLocalCmp, cLocalSeen,
+		cLocalLo, cLocalHi, CLocalProbe, CLocalAt, cLocalCmp, cLocalSeen, CMemberAs, CMemberKind, CMemberBranch, CMemberHas,
 	}
 }
 

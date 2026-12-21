@@ -221,10 +221,11 @@ func TestCWords(t *testing.T) {
 		cruntime.CValue, cruntime.CRow, cruntime.CElem, cruntime.CCell, cruntime.CResult,
 		cruntime.CParamEval, cruntime.CParamView, cruntime.CParamRow, cruntime.CParamCells, cruntime.CStampMark, cruntime.CPool,
 		cruntime.CMemberAs, cruntime.CMemberKind, cruntime.CMemberBranch, cruntime.CMemberHas,
+		cruntime.CParamWire, cruntime.CParamOut, cruntime.CParamCode, cruntime.CParamPos, cruntime.CParamIndex, cruntime.CLocalProbe, cruntime.CLocalAt,
 	}
 	want := strings.Fields("ToName ToWire FromWire IsRetired Member LiveMember FromCode ToPosition View Kind Branch Id " +
 		"Len At ReadAt Get GetId Find FindBy Key Retired Read ReadRec Begin Next KeyAt ValueAt ReadValueAt AtValue GetKind As " +
-		"Value Row Elem Cell Result ev v row cells _L pool as kind branch has_")
+		"Value Row Elem Cell Result ev v row cells _L pool as kind branch has_ wire out code p i probe at")
 	if !slices.Equal(got, want) {
 		t.Errorf("C words %v, want %v", got, want)
 	}
