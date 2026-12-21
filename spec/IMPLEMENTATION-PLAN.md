@@ -1379,7 +1379,7 @@ dropped and logged, a failure under `CANON_REQUIRE_CXX`; on Windows, Git for Win
 reader hosts, a failure under `CANON_REQUIRE_SHELL`; a CI job without a require switch prints the rows it lost; a
 sanitized row dropped is logged with the link's output; the binary verdicts, which compare the Go, C++ and TypeScript
 readers, skip whole without one of them, so the jobs that run them install and require all three (DECISIONS 718).
-Generated C is compiled with gcc and clang (`internal/testkit/cc`, DECISIONS 731) at `-std=c99` with CODEGEN.md §9's
+Generated C is compiled with gcc and clang (`internal/testkit/cc`, DECISIONS 731) at `-std=c99` with CODEGEN.md §9's The C harness serves Linux hosts: elsewhere it skips with a logged reason, failing only under `CANON_REQUIRE_CC`, and a CI job without the switch prints the rows it lost (`TestReportDroppedRows`, DECISIONS 718, 741).
 warning promise and `-Werror`, the examples also at C11, C17 and C23, every header also as C++17 and C++20 from a C++
 file; every `.gen.c` freestanding for `thumbv7em-none-eabi` (clang `-Os`) and, with `CANON_C_PORTABLE_BITS`, for the
 big-endian `powerpc-linux-gnu` (compiled, not run); the undefined-symbol rows of CODEGEN.md §8a.8 (CS-34) at `-O2` and

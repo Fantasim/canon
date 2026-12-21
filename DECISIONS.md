@@ -8889,3 +8889,10 @@ round 2", "PS1 review", "PS2 round 2"):
      for the dirty pages and load-time work it costs; a jump table costs neither, and a pointer in const data lands in `.data.rel.ro`
      under `-fPIC`, which the check sees; 731 names only Cortex-M4 and powerpc as rows a missing toolchain fails (TESTKIT-CC's review,
      v0.5.2 run, 2026-12-21).
+741. **The C test harness serves Linux hosts (IMPLEMENTATION-PLAN.md §7.8; follows 718, 731, 740).** `internal/testkit/cc` runs
+     where `runtime.GOOS` is linux and its probe object is ELF; on any other host it skips with the host as its logged reason,
+     before any tool is looked up, and fails only under `CANON_REQUIRE_CC`. A CI job without the switch runs
+     `TestReportDroppedRows` in a verbose step, which never fails and lists each missing tool and each row kept or dropped. Reason:
+     the checks read ELF objects (`readelf`, `nm`, `size -A`); a Windows runner's Mingw gcc writes COFF and a macOS runner has no
+     `readelf`, so running there would fail on the host, not on Canon, which 718 exists to prevent (GATE-CC's review, v0.5.2 run,
+     2026-12-21).
