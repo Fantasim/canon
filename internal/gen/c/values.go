@@ -90,14 +90,11 @@ func (g *gen) layValue(name string) (*clayout.Value, error) {
 
 // value writes value v under its root position, container and acquisition (CS-04, CS-10): a scalar's acquisition alone, else its block.
 func (g *gen) value(v *ir.Value, root, container, acquire string) error {
-	if v.Type.Kind == types.Optional {
-		return fmt.Errorf(fmtKind, ErrUnbuilt, v.Name, v.Type.Kind) // CS-10 gives an optional value no form (a spec gap)
-	}
 	lv, err := g.layValue(v.Name)
 	if err != nil {
 		return err
 	}
-	if !containedKinds[v.Type.Kind] {
+	if !containedKinds[bare(&v.Type).Kind] {
 		return g.scalarValue(v, lv, acquire)
 	}
 	b := g.open(container)
@@ -133,20 +130,29 @@ func (g *gen) ownValue(vb *vblock) {
 	g.own(vb.block, append(arrays, arraysOf(nil, append(lookups, vb.lv.Lookups...)...)...))
 }
 
-// scalarValue is a value with no container (CS-10, CS-04's sweep): T pfx_Get<V>(void), declared in the header and defined in .gen.c, reading its one row.
+// scalarValue is a value with no container (CS-10, CS-04's container-less rule; DECISIONS 750 (3)): T pfx_Get<V>(void),
+// an optional one's bool pfx_Get<V>(T *out), false and *out zero when absent, defined in .gen.c under its stamped name
+// behind a static inline wrapper, its stamp hashing the wrapper with the type blocks it names.
 func (g *gen) scalarValue(v *ir.Value, lv *clayout.Value, acquire string) error {
 	b := &block{byName: map[string]*cArray{}, global: g.globalRef}
-	vb := &vblock{block: b, lv: lv, iv: v}
-	w := &walker{g: g, vb: vb}
-	a := &accessor{name: acquire, params: voidParams, outOfLine: true}
+	w := &walker{g: g, vb: &vblock{block: b, lv: lv, iv: v}}
+	a := &accessor{params: voidParams, outOfLine: true}
 	if err := w.slot(a, &v.Type, false, slotAt{site{}, zeroRow, ""}); err != nil {
 		return err
 	}
+	args := ""
+	if v.Type.Kind == types.Optional {
+		a.params, args = strings.TrimPrefix(a.params, voidParams+listSep+space), cruntime.CParamOut
+	}
+	var h writer
+	h.line(0, prototypeFormat, a.ret, g.pl.Stamped(acquire, zeroStamp), a.params)
+	h.line(0, wrapperFormat, a.ret, acquire, a.params, g.pl.Stamped(acquire, zeroStamp), args)
+	real := g.pl.Stamped(acquire, stampOf(g.zeroed(h.String())+g.namedTypes(h.String())))
 	g.h.doc(0, v.Doc)
-	g.h.line(0, prototypeFormat, a.ret, a.name, a.params)
+	g.h.write(strings.ReplaceAll(h.String(), g.pl.Stamped(acquire, zeroStamp), real))
 	g.h.blank()
 	g.c.blank()
-	g.c.write(fmt.Sprintf(definedFnFormat, a.ret, a.name, a.params, a.body.String()))
+	g.c.write(fmt.Sprintf(definedFnFormat, a.ret, real, a.params, a.body.String()))
 	return nil
 }
 
@@ -186,17 +192,65 @@ func (g *gen) zeroed(text string) string {
 	return text
 }
 
-// namedTypes are the texts of the type blocks whose names text holds, in the order they were written (CS-04 rule 2).
+// namedTypes are the texts of the type blocks whose names text holds, in declaration order (CS-04 rule 2): a type's
+// blocks at its place among the package's types (a variant's kind before its view, a dependent type's branch before its
+// view), then the tables' ids in the order of their lets.
 func (g *gen) namedTypes(text string) string {
-	var b strings.Builder
+	var named []typeText
 	for _, t := range g.types {
 		if slices.ContainsFunc(t.names, func(n string) bool {
 			return regexp.MustCompile(fmt.Sprintf(nameBoundFormat, regexp.QuoteMeta(n))).MatchString(text)
 		}) {
-			b.WriteString(t.text)
+			named = append(named, t)
 		}
 	}
+	slices.SortStableFunc(named, func(a, b typeText) int { return a.rank - b.rank })
+	var b strings.Builder
+	for _, t := range named {
+		b.WriteString(t.text)
+	}
 	return b.String()
+}
+
+// declRank is the declaration rank of the type block named owner: two per type of the package, in declaration order
+// (a kind or branch enum first, a view second), then one per table let, after every type.
+func (g *gen) declRank(owner string) int {
+	for i, t := range g.p.Types {
+		for j, name := range g.blockNames(t) {
+			if name == owner {
+				return i*blocksPerType + j
+			}
+		}
+	}
+	for i, v := range g.p.Values {
+		if rec := tableRecordOf(v); rec != nil && g.pl.IDName(rec) == owner {
+			return len(g.p.Types)*blocksPerType + i
+		}
+	}
+	return len(g.p.Types)*blocksPerType + len(g.p.Values)
+}
+
+// blockNames are the owners of a type's blocks in their order: an enum's; a record's view; a variant's kind, then its
+// view; a dependent type's branch, then its view.
+func (g *gen) blockNames(t ir.Type) []string {
+	switch x := t.(type) {
+	case *ir.Enum:
+		return []string{g.pl.EnumName(x)}
+	case *ir.Variant:
+		return []string{g.pl.KindName(x), g.pl.ViewName(x)}
+	case *ir.Dependent:
+		return []string{g.pl.BranchName(x), g.pl.ViewName(x)}
+	}
+	return []string{"", g.pl.ViewName(t)}
+}
+
+// tableRecordOf is the record of a table let, nil for any other value.
+func tableRecordOf(v *ir.Value) *ir.Record {
+	if v.Type.Kind != types.Table || v.Type.Elem == nil {
+		return nil
+	}
+	rec, _ := v.Type.Elem.Named.(*ir.Record)
+	return rec
 }
 
 // typedefPattern finds the C names a type block declares: a typedef's last word (CS-04 rule 1).

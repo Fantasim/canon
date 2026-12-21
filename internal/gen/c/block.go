@@ -41,6 +41,7 @@ type valueStamp struct {
 type typeText struct {
 	names []string
 	text  string
+	rank  int
 }
 
 // cArray is an array a block defines in .gen.c (CL-13): its layout, its C name, and whether it is read at all and from the header.
@@ -140,7 +141,7 @@ func (g *gen) close(b *block) {
 	if b.value != nil {
 		stamp = stampOf(g.zeroed(h.String()) + g.namedTypes(h.String()))
 	} else {
-		g.types = append(g.types, typeText{names: b.names(), text: h.String()})
+		g.types = append(g.types, typeText{names: b.names(), text: h.String(), rank: g.declRank(b.owner)})
 	}
 	hText, cText := h.String(), c.String()
 	for _, base := range b.bases {

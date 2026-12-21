@@ -1,0 +1,36 @@
+#include <stdio.h>
+#include <string.h>
+#include "%s"
+
+/* Every subnormal and zero of both signs, then every 251st pattern: canon_c_f32_to_f64 gives the bits the host's own
+ * conversion gives, NaNs (which no Canon value holds) left out. */
+static int check(uint32_t u) {
+    float f;
+    double got, want;
+    uint64_t a, b;
+    memcpy(&f, &u, sizeof f);
+    if (f != f) return 0;
+    got = canon_c_f32_to_f64(f);
+    want = (double)f;
+    memcpy(&a, &got, sizeof a);
+    memcpy(&b, &want, sizeof b);
+    if (a != b) {
+        printf("%%08lx: %%016llx, want %%016llx\n", (unsigned long)u, (unsigned long long)a, (unsigned long long)b);
+        return 1;
+    }
+    return 0;
+}
+
+int main(void) {
+    uint64_t u;
+    int bad = 0;
+    for (u = 0u; u < UINT64_C(0x800000) && bad < 8; u++) {
+        bad += check((uint32_t)u) + check((uint32_t)u | 0x80000000u);
+    }
+    for (u = 0u; u <= UINT64_C(0xffffffff) && bad < 8; u += 251u) {
+        bad += check((uint32_t)u);
+    }
+    bad += check(0x7f800000u) + check(0xff800000u) + check(0x7f7fffffu) + check(0x00800000u);
+    printf("%%s\n", bad == 0 ? "ok" : "bad");
+    return 0;
+}

@@ -220,6 +220,12 @@ let tiny: [Float] = [0.0, 1.401298464324817e-45, 1.1754942106924411e-38, -3.4028
 /// A string value.
 let motto: String = "forest"
 
+/// An optional value, absent.
+let maybe: Int? = none
+
+/// An optional value, present.
+let surely: String? = "yes"
+
 /// An integer value.
 let answer: Int = -42
 

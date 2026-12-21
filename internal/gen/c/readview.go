@@ -3,7 +3,9 @@ package cgen
 import (
 	_ "embed"
 	"fmt"
+	"strconv"
 
+	clayout "github.com/fantasim/canonlang/internal/gen/c/layout"
 	cruntime "github.com/fantasim/canonlang/internal/gen/c/runtime"
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
@@ -12,11 +14,14 @@ import (
 //go:embed text/read_case.txt
 var readCaseText string
 
-// filling is one view being filled by Read (CS-22): the lvalue of the view ("out->", a case's "out->as.<c>."), the position whose getters it calls and their arguments, the class's qualified name, and the next presence bit.
+// filling is one view being filled (CS-22): the lvalue of the view ("out->", a case's "out->as.<c>."), the position
+// whose cells it reads and the row it reads them at, its class's fields (a dependent member's discriminant), the class's
+// qualified name, and the next presence bit.
 type filling struct {
-	target, args, qname string
-	pl                  place
-	bit, depth          int
+	target, qname string
+	pl            place
+	fields        []*ir.Field
+	bit, depth    int
 }
 
 // read writes position pl's Read (CS-22): it fills the view of class c, every member, absent ones as zero, defined in .gen.c; a class with no view has none.
@@ -27,19 +32,22 @@ func (w *walker) read(pl place, c ir.Type) error {
 	}
 	view := w.g.pl.ViewName(c)
 	a := &accessor{ret: voidType, name: w.g.pl.Accessor(pl.name, cruntime.CRead), params: fmt.Sprintf(outParam, pl.params(w.vb.container), view), outOfLine: true}
-	f := &filling{target: cruntime.CParamOut + arrow, args: pl.args(), qname: c.QName(), pl: pl, depth: 1}
-	var err error
-	if isRecord {
-		w.zeroHas(a, f, r.Fields, r.Methods)
-		err = w.fill(a, f, r.Fields, r.Methods)
-	} else {
-		err = w.fillVariant(a, f, c.(*ir.Variant))
-	}
-	if err != nil {
+	if err := w.fillClass(a, pl, c); err != nil {
 		return err
 	}
 	w.vb.add(a)
 	return nil
+}
+
+// fillClass fills out, the view of class c, from the cells of pl's row (CS-22).
+func (w *walker) fillClass(a *accessor, pl place, c ir.Type) error {
+	f := &filling{target: cruntime.CParamOut + arrow, qname: c.QName(), pl: pl, depth: 1}
+	if r, ok := c.(*ir.Record); ok {
+		f.fields = r.Fields
+		w.zeroHas(a, f, r.Fields, r.Methods)
+		return w.fill(a, f, r.Fields, r.Methods)
+	}
+	return w.fillVariant(a, f, c.(*ir.Variant))
 }
 
 // readRec writes position pl's ReadRec: the view of the row a canon_rec holds, trapping past the segment (CS-17).
@@ -48,29 +56,48 @@ func (w *walker) readRec(pl place, c ir.Type) error {
 		return nil
 	}
 	a := &accessor{ret: voidType, name: w.g.pl.Accessor(pl.name, cruntime.CReadRec), params: fmt.Sprintf(readRecParams, w.vb.container, w.g.pl.ViewName(c))}
-	a.body.write(fmt.Sprintf(readRecText, pl.row, w.vb.lv.Segments[pl.seg].Rows, w.g.pl.Accessor(pl.name, cruntime.CRead)))
+	rows := w.vb.lv.Segments[pl.seg].Rows
+	if pl.row != "" {
+		a.body.write(fmt.Sprintf(readRecText, pl.row, rows, w.g.pl.Accessor(pl.name, cruntime.CRead)))
+		w.vb.add(a)
+		return nil
+	}
+	// the root of a record or variant value has no row type (DECISIONS 750 (4)): the view is filled at the handle's row
+	a.outOfLine = true
+	a.body.line(1, recCheckFormat, cruntime.CParamRec, rows)
+	pl.at = fmt.Sprintf(handleAtFormat, cruntime.CParamRec)
+	if err := w.fillClass(a, pl, c); err != nil {
+		return err
+	}
 	w.vb.add(a)
 	return nil
 }
 
-// fillVariant fills a variant's view: its kind, then the case that holds, through the case's getters at its row (CS-13, CS-20).
+// fillVariant fills a variant's view: its kind, then the case that holds, from the case's cells in the same row (CS-13, CS-20).
 func (w *walker) fillVariant(a *accessor, f *filling, x *ir.Variant) error {
 	kind := f.target + cruntime.CMemberKind
-	a.body.line(1, assignFormat, kind, fmt.Sprintf(callFormat, w.g.pl.Accessor(f.pl.name, cruntime.CGetKind), f.args))
-	for _, c := range x.Cases {
+	col, err := w.column(f.pl.site, clayout.RoleKind)
+	if err != nil {
+		return err
+	}
+	k, err := w.cell(a, col, f.pl.idx())
+	if err != nil {
+		return err
+	}
+	a.body.line(1, assignFormat, kind, fmt.Sprintf(castFormat, w.g.pl.KindName(x), paren(k.vals[0])))
+	for i, c := range x.Cases {
 		cc := class{c, x.QName() + qnameSep + c.Name, c.Doc, c.Fields, c.Methods}
 		if len(c.Fields) == 0 || w.g.viewless(cc) {
 			continue
 		}
-		q := place{name: w.g.pl.CasePosition(f.pl.name, c)}
-		q.row = w.g.pl.Row(q.name)
+		q := place{name: w.g.pl.CasePosition(f.pl.name, c), site: f.pl.to(c.Name), at: f.pl.idx()}
 		inner := &accessor{}
-		cf := &filling{target: fmt.Sprintf(caseTargetFormat, f.target, cruntime.CMemberAs, w.g.pl.ViewCaseMember(c)), args: caseArgs, qname: cc.qname, pl: q, depth: nestedDepth}
+		cf := &filling{target: fmt.Sprintf(caseTargetFormat, f.target, cruntime.CMemberAs, w.g.pl.ViewCaseMember(c)), qname: cc.qname, pl: q, fields: c.Fields, depth: nestedDepth}
 		w.zeroHas(inner, cf, c.Fields, c.Methods)
 		if err := w.fill(inner, cf, c.Fields, c.Methods); err != nil {
 			return err
 		}
-		a.body.write(fmt.Sprintf(readCaseText, kind, w.g.pl.KindMember(x, c), q.row, f.pl.idx(), inner.body.String()))
+		a.body.write(fmt.Sprintf(readCaseText, kind, i, inner.body.String()))
 	}
 	return nil
 }
@@ -96,34 +123,37 @@ func (w *walker) fill(a *accessor, f *filling, fields []*ir.Field, fns []*ir.Exp
 	return nil
 }
 
-// viewFill is one view member Read fills (CS-20, CS-21): its type, its getter and lvalue, the position a nested class
-// reads, whether it is a cut held as a canon_rec or a field with no member, and its presence bit (-1 when required).
+// viewFill is one view member Read fills (CS-20, CS-21): its type, the site of its cells, its lvalue, the position a
+// nested class reads, whether it is a cut held as a canon_rec or a field with no member, and its presence bit (-1 when
+// required).
 type viewFill struct {
 	t               *ir.TypeRef
-	getter, lv, q   string
+	s               site
+	lv, q           string
 	cut, memberless bool
 	bit             int
 }
 
-// fillField fills field fd's member, through its getter.
+// fillField fills field fd's member from its cells.
 func (w *walker) fillField(a *accessor, f *filling, fd *ir.Field) error {
-	m := viewFill{t: &fd.Type, getter: w.g.pl.Getter(f.pl.name, fd, ""), lv: f.target + w.g.pl.ViewMember(fd), bit: -1}
+	m := viewFill{t: &fd.Type, s: f.pl.to(fd.Name), lv: f.target + w.g.pl.ViewMember(fd), bit: -1}
 	m.q, m.cut, m.memberless = w.g.pl.FieldPosition(f.pl.name, fd), w.cutClass(f.qname, fd), w.g.memberless(f.qname, fd)
-	if !fd.Optional {
-		if m.memberless {
-			return nil
-		}
-		w.fillValue(a, f, m)
+	if fd.Optional {
+		m.bit = f.bit
+		f.bit++
+	}
+	if bare(&fd.Type).Kind == types.TypeApp {
+		return w.fillDependent(a, f, fd, m)
+	}
+	if !fd.Optional && m.memberless {
 		return nil
 	}
-	m.bit = f.bit
-	f.bit++
-	return w.fillOptional(a, f, m)
+	return w.fillMember(a, f, m)
 }
 
 // fillStored fills stored result fn's member: a finite method's cells as a handle (CS-20), else as a field's.
 func (w *walker) fillStored(a *accessor, f *filling, fn *ir.ExportFn) error {
-	m := viewFill{t: &fn.Result, getter: w.g.pl.Stored(f.pl.name, fn), lv: f.target + w.g.pl.ViewResultMember(fn), q: w.g.pl.StoredPosition(f.pl.name, fn), bit: -1}
+	m := viewFill{t: &fn.Result, s: f.pl.to(fn.Name + callMark), lv: f.target + w.g.pl.ViewResultMember(fn), q: w.g.pl.StoredPosition(f.pl.name, fn), bit: -1}
 	if len(fn.Params) > 0 {
 		d := 1
 		for _, dom := range fn.Domains {
@@ -134,60 +164,103 @@ func (w *walker) fillStored(a *accessor, f *filling, fn *ir.ExportFn) error {
 		a.body.line(f.depth, cellsCountFormat, m.lv, d)
 		return nil
 	}
-	if fn.Result.Kind != types.Optional {
-		w.fillValue(a, f, m)
-		return nil
+	if fn.Result.Kind == types.Optional {
+		m.bit = f.bit
+		f.bit++
 	}
-	m.bit = f.bit
-	f.bit++
-	return w.fillOptional(a, f, m)
+	return w.fillMember(a, f, m)
 }
 
-// fillValue fills a required member: a value, a nested view through its position's Read, a cut's handle (CS-17).
-func (w *walker) fillValue(a *accessor, f *filling, m viewFill) {
-	call := fmt.Sprintf(callFormat, m.getter, f.args)
+// fillMember fills a member from its cells at the filling's row: a value, a handle, a nested view through its
+// position's Read, a cut's handle (CS-17); an optional one written zero first, member by member, then set when present.
+func (w *walker) fillMember(a *accessor, f *filling, m viewFill) error {
+	v, err := w.slotValue(a, m.t, m.s, f.pl.idx(), m.q)
+	if err != nil {
+		return err
+	}
+	depth := f.depth
+	if m.bit >= 0 {
+		if !m.memberless {
+			if err := w.zeroMember(a, depth, m.lv, m.t, m.cut); err != nil {
+				return err
+			}
+		}
+		if v.present == falseText {
+			return nil
+		}
+		if v.present != "" {
+			a.body.line(depth, presentIfFormat, v.present)
+			depth++
+		}
+		a.body.line(depth, hasSetFormat, f.target+cruntime.CMemberHas, m.bit/bitsPerByte, 1<<(m.bit%bitsPerByte))
+	}
+	if !m.memberless {
+		w.store(a, depth, m, v)
+	}
+	if m.bit >= 0 && v.present != "" {
+		a.body.text(f.depth, blockClose)
+	}
+	return nil
+}
+
+// store writes v into member m: a cut's row as a canon_rec, a nested class through its position's Read, else the value.
+func (w *walker) store(a *accessor, depth int, m viewFill, v got) {
+	if len(v.setup) > 0 {
+		a.body.text(depth, blockOpen)
+		a.body.write(lines(v.setup, depth+1))
+		defer a.body.text(depth, blockClose)
+		depth++
+	}
 	c := classOf(bare(m.t))
 	switch {
-	case m.cut:
-		a.body.line(f.depth, nullFormat, m.lv)
-		a.body.line(f.depth, recAtFormat, m.lv, call)
-	case c != nil:
-		a.body.line(f.depth, readIntoFormat, w.g.pl.Accessor(w.classPosition(c, m.q), cruntime.CRead), call, m.lv)
+	case m.cut && v.ret != recType:
+		a.body.line(depth, nullFormat, m.lv)
+		a.body.line(depth, recAtFormat, m.lv, v.expr)
+	case c != nil && !m.cut:
+		a.body.line(depth, readIntoFormat, w.g.pl.Accessor(w.classPosition(c, m.q), cruntime.CRead), v.expr, m.lv)
 	default:
-		a.body.line(f.depth, assignFormat, m.lv, call)
+		a.body.line(depth, assignFormat, m.lv, v.expr)
 	}
 }
 
-// fillOptional fills an optional member and its presence bit: through the getter's out parameter; a nested view zeroed
-// first, member by member, then read through a row when present.
-func (w *walker) fillOptional(a *accessor, f *filling, m viewFill) error {
-	has := fmt.Sprintf(hasSetFormat, f.target+cruntime.CMemberHas, m.bit/bitsPerByte, 1<<(m.bit%bitsPerByte))
-	c := classOf(bare(m.t))
-	if c == nil {
-		a.body.line(f.depth, ifOutFormat, m.getter, f.args, m.lv)
-		a.body.text(f.depth+1, has)
-		a.body.text(f.depth, blockClose)
-		return nil
+// fillDependent fills a dependent member: its branch, then the arm that holds; an optional one zero, then the branch of the
+// arm whose cell is present (CS-13, CS-20).
+func (w *walker) fillDependent(a *accessor, f *filling, fd *ir.Field, m viewFill) error {
+	d, ok := bare(&fd.Type).Named.(*ir.Dependent)
+	if !ok {
+		return fmt.Errorf(fmtWrap, errMalformed, fd.Name)
 	}
-	pos := w.classPosition(c, m.q)
-	if !m.memberless {
-		if err := w.zeroMember(a, f.depth, m.lv, m.t, m.cut); err != nil {
+	branch := m.lv + dot + cruntime.CMemberBranch
+	if fd.Optional {
+		a.body.line(f.depth, assignFormat, branch, fmt.Sprintf(castFormat, w.g.pl.BranchName(d), zeroText))
+	} else {
+		b, err := w.branch(a, f.pl, bare(&fd.Type), f.fields, m.s)
+		if err != nil {
 			return err
 		}
+		a.body.line(f.depth, assignFormat, branch, fmt.Sprintf(castFormat, w.g.pl.BranchName(d), paren(b.vals[0])))
 	}
-	a.body.text(f.depth, blockOpen)
-	a.body.line(f.depth+1, declFormat, w.g.pl.Row(pos), cruntime.CLocalEl)
-	a.body.line(f.depth+1, ifOutFormat, m.getter, f.args, cruntime.CLocalEl)
-	a.body.text(f.depth+nestedDepth, has)
-	switch {
-	case m.memberless:
-	case m.cut:
-		a.body.line(f.depth+nestedDepth, recAtFormat, m.lv, cruntime.CLocalEl)
-	default:
-		a.body.line(f.depth+nestedDepth, readIntoFormat, w.g.pl.Accessor(pos, cruntime.CRead), cruntime.CLocalEl, m.lv)
+	for i, br := range d.Branches {
+		if br.Type.Kind == types.Never {
+			continue
+		}
+		v, err := w.slotValue(a, &br.Type, m.s.to(br.Name), f.pl.idx(), "")
+		if err != nil {
+			return err
+		}
+		cond := fmt.Sprintf(eqFormat, branch, strconv.Itoa(i))
+		if fd.Optional {
+			cond = presentAnd(v.present, trueText)
+		}
+		a.body.line(f.depth, presentIfFormat, cond)
+		if fd.Optional {
+			a.body.line(f.depth+1, hasSetFormat, f.target+cruntime.CMemberHas, m.bit/bitsPerByte, 1<<(m.bit%bitsPerByte))
+			a.body.line(f.depth+1, assignFormat, branch, fmt.Sprintf(castFormat, w.g.pl.BranchName(d), strconv.Itoa(i)))
+		}
+		a.body.write(lines(v.setup, f.depth+1))
+		a.body.line(f.depth+1, assignFormat, m.lv+dot+cruntime.CMemberAs+dot+w.g.pl.ViewBranchMember(br), v.expr)
+		a.body.text(f.depth, blockClose)
 	}
-	a.body.text(f.depth+1, blockClose)
-	a.body.text(f.depth, blockClose)
 	return nil
 }
 

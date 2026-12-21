@@ -46,6 +46,7 @@ func codeWords() []string {
 	return []string{
 		CParamEval, CParamView, CParamRow, CParamCells, CParamWire, CParamOut, CParamCode, CParamPos, CParamIndex, cParamViewOf,
 		cLocalLo, cLocalHi, CLocalProbe, CLocalAt, cLocalCmp, cLocalSeen, CMemberAs, CMemberKind, CMemberBranch, CMemberHas,
+		CParamList, CParamMap, CParamKey, CParamValue, CParamID, CParamRec, CParamCursor, CLocalRow, CLocalEl, CMemberRow, CMemberReserved,
 	}
 }
 

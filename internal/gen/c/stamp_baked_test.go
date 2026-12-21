@@ -1,6 +1,8 @@
 package cgen_test
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"os/exec"
 	"path/filepath"
 	"regexp"
@@ -167,4 +169,102 @@ func bakedOf(t *testing.T, name string) *ir.Package {
 	}
 	t.Fatalf("no baked fixture %s", name)
 	return nil
+}
+
+var (
+	anyStamp    = regexp.MustCompile(`_L[0-9a-f]{16}`)
+	typedefName = regexp.MustCompile(`\}\s*(\w+);|typedef [^;{}]*\s(\w+);`)
+)
+
+// CODEGEN.md §8a.3 CS-04 rule 2: a value's stamp hashes the type blocks it names in declaration order (DECISIONS 750).
+func TestValueStampDeclarationOrder(t *testing.T) {
+	p := bakedOf(t, "basic")
+	pl := ir.PlanCNames(p, cEmit(p))
+	header := fileOf(t, genWith(t, p, ir.CHeaderInline), ".gen.h")
+	var value string
+	var named []string
+	for _, chunk := range strings.Split(header, "\n\n") {
+		if strings.Contains(chunk, "typedef struct basic_Items {") {
+			value = chunk
+		}
+	}
+	rank := declRanks(p, pl)
+	for _, chunk := range strings.Split(header, "\n\n") {
+		if ownerRank(chunk, rank) >= 0 && slices.ContainsFunc(typedefNames(chunk), func(n string) bool {
+			return regexp.MustCompile(`\b` + n + `\b`).MatchString(value)
+		}) {
+			named = append(named, chunk)
+		}
+	}
+	emitted := slices.Clone(named)
+	slices.SortStableFunc(named, func(a, b string) int { return ownerRank(a, rank) - ownerRank(b, rank) })
+	stamp := regexp.MustCompile(`basic_d_Items_L([0-9a-f]{16})`).FindStringSubmatch(value)[1]
+	if got := blockStamp(value, named); got != stamp {
+		t.Errorf("items' stamp %s, its blocks in declaration order hash %s", stamp, got)
+	}
+	if slices.Equal(emitted, named) || blockStamp(value, emitted) == stamp {
+		t.Error("the fixture does not tell declaration order from emission order")
+	}
+}
+
+func typedefNames(chunk string) []string {
+	var out []string
+	for _, m := range typedefName.FindAllStringSubmatch(chunk, -1) {
+		out = append(out, m[1]+m[2])
+	}
+	return out
+}
+
+// declRanks are each type block's owner by declaration: a type's kind or branch enum, then its view, then the ids.
+func declRanks(p *ir.Package, pl *ir.CNamePlan) map[string]int {
+	rank := map[string]int{}
+	for _, ty := range p.Types {
+		switch x := ty.(type) {
+		case *ir.Enum:
+			rank[pl.EnumName(x)] = len(rank)
+		case *ir.Variant:
+			rank[pl.KindName(x)], rank[pl.ViewName(x)] = len(rank), len(rank)+1
+		case *ir.Dependent:
+			rank[pl.BranchName(x)], rank[pl.ViewName(x)] = len(rank), len(rank)+1
+		case *ir.Record:
+			rank[pl.ViewName(x)] = len(rank)
+		}
+	}
+	for _, v := range p.Values {
+		if v.Type.Kind == types.Table {
+			rank[pl.IDName(v.Type.Elem.Named.(*ir.Record))] = len(rank)
+		}
+	}
+	return rank
+}
+
+// ownerRank is the rank of the last type name a block declares (a variant view block declares its case views first).
+func ownerRank(chunk string, rank map[string]int) int {
+	best := -1
+	for _, n := range typedefNames(chunk) {
+		if r, ok := rank[n]; ok {
+			best = r
+		}
+	}
+	return best
+}
+
+// blockStamp is CS-04's hash of a value block and type blocks: every stamp sixteen zeros, comment lines removed.
+func blockStamp(value string, blocks []string) string {
+	text := value + "\n"
+	for _, b := range blocks {
+		text += b + "\n"
+	}
+	var kept []string
+	in := false
+	for _, l := range strings.Split(anyStamp.ReplaceAllString(text, "_L0000000000000000"), "\n") {
+		s := strings.TrimSpace(l)
+		opens := strings.HasPrefix(s, "/*")
+		if !in && !opens && !strings.HasPrefix(s, "//") {
+			kept = append(kept, l)
+		}
+		in = (in || opens) && !strings.HasSuffix(s, "*/")
+	}
+	sum := sha256.Sum256([]byte(strings.Join(kept, "\n")))
+	return hex.EncodeToString(sum[:])[:16]
 }

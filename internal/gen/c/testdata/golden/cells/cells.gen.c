@@ -79,7 +79,7 @@ const unsigned char cells_d_Items_2_Lffebb33cb0914ecb[7] = {
 void cells_Items_Read(const cells_Items *v, cells_ItemsRow row, cells_ItemView *out) {
     (void)v;
     (void)row;
-    out->weight = cells_Items_GetWeight(v, row);
+    out->weight = (int64_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(cells_d_Items_0_Lffebb33cb0914ecb, (uint32_t)(row.i_) * 3u, 3u)));
     out->price.p_ = NULL;
     out->price.at_ = (uint32_t)(row.i_) * 3u;
     out->price.n_ = 3u;
@@ -92,8 +92,8 @@ const cells_OriginResult cells_d_OriginResult_L8ffec489b06b8e82 = {0};
 
 void cells_OriginResult_Read(const cells_OriginResult *v, cells_PairView *out) {
     (void)v;
-    out->a = cells_OriginResult_GetA(v);
-    out->b = cells_OriginResult_GetB(v);
+    out->a = (int64_t)(UINT64_C(1));
+    out->b = canon_c_str(cells_d_cells_pool, (uint32_t)(UINT64_C(16)), (uint32_t)(UINT64_C(6)));
 }
 
 const cells_PrimesResult cells_d_PrimesResult_L10486deb99c494b9 = {0};

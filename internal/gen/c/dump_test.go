@@ -23,6 +23,7 @@ type dumper struct {
 	value     *ir.Value
 	container string
 	root      string
+	rootClass ir.Type
 	n         int
 }
 
@@ -40,7 +41,10 @@ func newDumper(p *ir.Package, e *ir.Emit, lay *clayout.Package) *dumper {
 func (d *dumper) source(header string, values []dumpedValue) string {
 	var body strings.Builder
 	for _, v := range values {
-		d.value, d.container, d.root = v.v, v.container, v.root
+		d.value, d.container, d.root, d.rootClass = v.v, v.container, v.root, nil
+		if c := classOf(&v.v.Type); c != nil && d.recursive[c.QName()] {
+			d.rootClass = c
+		}
 		fmt.Fprintf(&body, "    put(\"== %s.%s\\n\");\n", d.p.Name, v.v.Name)
 		body.WriteString(d.root0(v))
 		body.WriteString("    put(\"\\n\");\n")
@@ -75,16 +79,14 @@ var contained = []types.Kind{types.Record, types.Variant, types.List, types.Map,
 // root0 prints value v from its acquisition: a scalar's getter, a record's or variant's one instance, a collection.
 func (d *dumper) root0(v dumpedValue) string {
 	t := &v.v.Type
+	if t.Kind == types.Optional {
+		return fmt.Sprintf("    { %s x; if (%s(&x)) { put(\"?\");\n%s    } else put(\"~\"); }\n", d.leafType(t.Elem), v.acquire, d.leaf(t.Elem, "x", 1))
+	}
 	if !slices.Contains(contained, t.Kind) {
 		return d.leaf(t, v.acquire+"()", 1)
 	}
 	acq := fmt.Sprintf("    { const %s *v = %s();\n", v.container, v.acquire)
 	if c := classOf(t); c != nil {
-		row := ""
-		if d.recursive[c.QName()] {
-			row = fmt.Sprintf("    %s r0; r0.i_ = 0u;\n", d.pl.Row(v.root))
-			return acq + row + fmt.Sprintf("    %s(v, r0); }\n", d.classFn(v.root, d.pl.Row(v.root), c))
-		}
 		return acq + fmt.Sprintf("    %s(v); }\n", d.classFn(v.root, "", c))
 	}
 	return acq + d.rootColl(v.root, t) + "    }\n"
@@ -156,6 +158,8 @@ func (d *dumper) memberChecks(pos, args, w string, class any, fields []*ir.Field
 		case t.Kind == types.TypeApp && !f.Optional:
 			fmt.Fprintf(&b, "    if (%s.branch != %s(%s)) put(\"!R%s\");\n", member, d.pl.Getter(pos, f, cruntime.CBranch), args, f.Name)
 		case t.Kind == types.TypeApp:
+		case cut && !f.Optional && t.Named == d.rootClass:
+			fmt.Fprintf(&b, "    if (%s.at_ != %s(%s).at_) put(\"!R%s\");\n", member, get, args, f.Name)
 		case cut && !f.Optional:
 			fmt.Fprintf(&b, "    if (%s.at_ != %s(%s).i_) put(\"!R%s\");\n", member, get, args, f.Name)
 		case classOf(t) != nil:
@@ -249,6 +253,8 @@ func (d *dumper) typed(t *ir.TypeRef, q string) (string, func(string) string) {
 	t = bare(t)
 	c := classOf(t)
 	switch {
+	case c != nil && c == d.rootClass:
+		return "canon_rec", func(x string) string { return d.recView(c, x) }
 	case c != nil && d.recursive[c.QName()]:
 		s := d.pl.SegmentPosition(d.root, &d.value.Type, c)
 		return d.pl.Row(s), func(x string) string { return fmt.Sprintf("    %s(v, %s);\n", d.classFn(s, d.pl.Row(s), c), x) }
@@ -727,3 +733,60 @@ int main(void) {
 %s    return 0;
 }
 `
+
+// recView prints a canon_rec h of class c, the value's own class or another recursive class, through ReadRec and its
+// view (DECISIONS 750 (4)).
+func (d *dumper) recView(c ir.Type, h string) string {
+	pos := d.root
+	if c != d.rootClass {
+		pos = d.pl.SegmentPosition(d.root, &d.value.Type, c)
+	}
+	return fmt.Sprintf("    { %s y; %s(v, %s, &y); %s(v, &y); }\n", d.pl.ViewName(c), d.pl.Accessor(pos, cruntime.CReadRec), h, d.viewFn(c))
+}
+
+// viewFn is the function printing a view of record c: its values, optional ones through the view's Get<F>, its cuts
+// through recView; any other member prints a marker the comparison fails on.
+func (d *dumper) viewFn(c ir.Type) string {
+	view := d.pl.ViewName(c)
+	name := "dv_" + view
+	if d.done[name] {
+		return name
+	}
+	d.done[name] = true
+	fmt.Fprintf(&d.fns, "static void %s(const %s *v, const %s *w);\n", name, d.container, view)
+	var b strings.Builder
+	r, ok := c.(*ir.Record)
+	if !ok || slices.ContainsFunc(r.Methods, func(fn *ir.ExportFn) bool { return fn.Kind != ir.FnTranslated }) {
+		b.WriteString("    put(\"?view\");\n")
+	} else {
+		b.WriteString("    put(\"{\");\n")
+		for _, f := range r.Fields {
+			b.WriteString(d.viewMember(r, f))
+			b.WriteString("    put(\" \");\n")
+		}
+		b.WriteString("    put(\"}\");\n")
+	}
+	fmt.Fprintf(&d.fns, "static void %s(const %s *v, const %s *w) {\n    (void)v;\n%s}\n", name, d.container, view, b.String())
+	return name
+}
+
+// viewMember prints one member of a view.
+func (d *dumper) viewMember(r *ir.Record, f *ir.Field) string {
+	t := bare(&f.Type)
+	member := "w->" + d.pl.ViewMember(f)
+	cut := d.cutOf(r, f) && classOf(t) != nil
+	var ctype string
+	var show func(string) string
+	switch {
+	case cut:
+		ctype, show = "canon_rec", func(x string) string { return d.recView(t.Named, x) }
+	case slices.Contains(contained, t.Kind) || t.Kind == types.TypeApp:
+		return "    put(\"?view\");\n"
+	default:
+		ctype, show = d.leafType(t), func(x string) string { return d.leaf(t, x, 1) }
+	}
+	if !f.Optional {
+		return show(member)
+	}
+	return fmt.Sprintf("    { %s x; if (%s(w, &x)) {\n%s    } else put(\"~\"); }\n", ctype, d.pl.ViewGetter(r, f), show("x"))
+}

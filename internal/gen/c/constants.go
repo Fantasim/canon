@@ -141,9 +141,9 @@ const (
 
 // A value block (CODEGEN.md §8a.3 CS-04, CS-06): the container, its acquisition, a row handle, a stamp object of a type or a container, and how an accessor is written, inline in the header or defined in .gen.c (CS-05).
 const (
-	containerFormat    = "typedef struct %[1]s { unsigned char reserved_; } %[1]s;"
+	containerFormat    = "typedef struct %[1]s { unsigned char " + cruntime.CMemberReserved + "; } %[1]s;"
 	acquireFormat      = "static inline const %[1]s *%[2]s(void) { return &%[3]s; }"
-	rowTypeFormat      = "typedef struct %[1]s { uint32_t i_; } %[1]s;"
+	rowTypeFormat      = "typedef struct %[1]s { uint32_t " + cruntime.CMemberRow + "; } %[1]s;"
 	externObjectFormat = "extern const %s %s;"
 	objectDefFormat    = "const %s %s = {0};"
 	inlineFnFormat     = "static inline %s %s(%s) {\n%s}\n"
@@ -152,6 +152,7 @@ const (
 	voidParams         = "void"
 	nameBoundFormat    = `(?:^|\W)%s(?:\W|$)`
 	nestedDepth        = 2 // a case's lines in Read, an optional member's
+	blocksPerType      = 2 // a type's kind or branch enum, then its view (CS-04 rule 2's declaration order)
 	stringCells        = 2 // a string cell's values: its offset and its length (CL-16)
 	rowParamEnd        = " row"
 )
@@ -236,6 +237,9 @@ const (
 	zeroCountFormat   = "%s.n_ = 0u;"
 	blockClose        = "}"
 	trapText          = "CANON_C_TRAP();"
+	recCheckFormat    = "if (%s.at_ >= %du) CANON_C_TRAP();"
+	presentIfFormat   = "if ((%s) != 0) {"
+	recZeroFormat     = "%[1]s->p_ = NULL; %[1]s->at_ = 0u;"
 	idCheckFormat     = "if (at >= UINT64_C(%d)) CANON_C_TRAP();"
 	arrow             = "->"
 	dot               = "."
@@ -248,14 +252,14 @@ const (
 
 // A read rendered from CL-14's step table beyond a full column's: a typed element, an index widened, a rank, a sentinel test, a dictionary entry, a list's begin, a ternary, a population count.
 const (
-	elemFormat     = "%s[%s]"
-	widenFormat    = "(uint64_t)(%s)"
-	rankFormat     = "(uint64_t)canon_c_rank%d(%s, %s, (uint32_t)(%s))"
-	sentinelFormat = "(%s) != UINT64_C(%d)"
-	beforeFormat   = "(%s) - 1u"
-	beginFormat    = "((%s) == 0u ? UINT64_C(0) : %s)"
-	ternaryFormat  = "(%s ? %s : %s)"
-	countFormat64  = "(uint64_t)canon_c_popcount64(%s)"
-	hexWordFormat  = "UINT64_C(0x%016x)"
-	widenedMember  = ".d"
+	elemFormat       = "%s[%s]"
+	widenFormat      = "(uint64_t)(%s)"
+	rankFormat       = "(uint64_t)canon_c_rank%d(%s, %s, (uint32_t)(%s))"
+	sentinelFormat   = "(%s) != UINT64_C(%d)"
+	beforeFormat     = "(%s) - 1u"
+	beginFormat      = "((%s) == 0u ? UINT64_C(0) : %s)"
+	ternaryFormat    = "(%s ? %s : %s)"
+	countFormat64    = "(uint64_t)canon_c_popcount64(%s)"
+	hexWordFormat    = "UINT64_C(0x%016x)"
+	widenFloatFormat = "canon_c_f32_to_f64(%s)"
 )

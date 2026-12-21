@@ -8,10 +8,9 @@ import (
 	cgen "github.com/fantasim/canonlang/internal/gen/c"
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
-	"github.com/fantasim/canonlang/internal/value"
 )
 
-// CODEGEN.md §8a.7 CS-24, CS-25, §8a.5 CS-10: a baked emit refuses a fn C writes as a function and an optional value.
+// CODEGEN.md §8a.7 CS-24, CS-25: a baked emit refuses a package fn C writes as a function (GEN-C-FNS).
 func TestBakedRefusals(t *testing.T) {
 	control := freshBasic(t)
 	if _, err := cgen.Generate(control, cEmit(control)); err != nil {
@@ -23,9 +22,6 @@ func TestBakedRefusals(t *testing.T) {
 	}{
 		{"lookup", "cost", func(p *ir.Package) {
 			p.Fns = append(p.Fns, &ir.ExportFn{Name: "cost", Kind: ir.FnLookup, Result: ir.TypeRef{Kind: types.Int}})
-		}},
-		{"optional value", "maybe", func(p *ir.Package) {
-			p.Values = append(p.Values, &ir.Value{Name: "maybe", Type: ir.TypeRef{Kind: types.Optional, Elem: &ir.TypeRef{Kind: types.Int}}, V: &value.None{}})
 		}},
 	} {
 		p := freshBasic(t)

@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"slices"
 	"strconv"
-	"strings"
 
 	clayout "github.com/fantasim/canonlang/internal/gen/c/layout"
 	cruntime "github.com/fantasim/canonlang/internal/gen/c/runtime"
@@ -18,8 +17,6 @@ var (
 	optionalGetText string
 	//go:embed text/required_get.txt
 	requiredGetText string
-	//go:embed text/widen.txt
-	widenText string
 )
 
 // got is a value an accessor returns (CS-11-CS-15): its C type, the lines that build it, the expression returned, its presence ("" when every cell holds one, "false" when none does), and the lines writing *out's zero.
@@ -122,8 +119,22 @@ func (w *walker) rowValue(a *accessor, c ir.Type, s site, idx string) (got, erro
 	if err != nil {
 		return got{}, err
 	}
+	if c == w.rootClass {
+		return recGot(cr.vals[0], cr.present), nil
+	}
 	row := w.g.pl.Row(w.g.pl.SegmentPosition(w.root, &w.vb.iv.Type, c))
 	return rowGot(row, cr.vals[0], cr.present), nil
+}
+
+// recGot is an occurrence of a record or variant value's own recursive class: a canon_rec of its segment's row, read by
+// the root's ReadRec (CS-17; DECISIONS 750 (4)).
+func recGot(at, present string) got {
+	e := cruntime.CLocalEl
+	return got{
+		ret: recType, expr: e, present: present,
+		setup: []string{fmt.Sprintf(declFormat, recType, e), fmt.Sprintf(nullFormat, e), fmt.Sprintf(handleAtSetFormat, e, at)},
+		zero:  []string{fmt.Sprintf(recZeroFormat, cruntime.CParamOut)},
+	}
 }
 
 // flatValue is a record or variant flattened into the row: the same index at q; an optional record's presence column, an optional variant's kind cell (CS-12, CS-13; DECISIONS 735 (3)).
@@ -222,17 +233,11 @@ func (w *walker) leaf(t *ir.TypeRef, col *clayout.Column, cr cellRead) (got, err
 	}
 	v := got{ret: ret, present: cr.present, zero: []string{fmt.Sprintf(zeroOutFormat, cruntime.CParamOut, w.zero(ret))}}
 	if t.Kind == types.Float && width(*t) == bits64 && col.Elem == clayout.ElemFloat32 {
-		v.setup, v.expr = widened(cr.vals[0]), cruntime.CLocalEl+widenedMember
+		v.expr = fmt.Sprintf(widenFloatFormat, cr.vals[0]) // canon_c.h widens by bits alone (DECISIONS 750 (5))
 		return v, nil
 	}
 	v.expr, err = w.convert(t, ret, col, cr.vals)
 	return v, err
-}
-
-// widened are the lines widening a binary32 x to the binary64 it exactly is (CL-06's 4-byte Float) by its bits alone, so
-// no soft-double target calls __aeabi_f2d (CS-34): shifts, masks, forward branches and one population count (CL-14).
-func widened(x string) []string {
-	return strings.Split(fmt.Sprintf(widenText, x), newline)
 }
 
 // convert is a cell's values as a value of C type ret (CS-07).

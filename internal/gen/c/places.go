@@ -34,12 +34,15 @@ func joinPath(path, name string) string {
 type place struct {
 	name string
 	site
-	row string
+	row, at string
 }
 
-// idx is the position's row index: its handle's, or a record value's one row.
+// idx is the position's row index: at when set (a view filled at another row), its handle's, or a record value's one row.
 func (p place) idx() string {
-	if p.row == "" {
+	switch {
+	case p.at != "":
+		return p.at
+	case p.row == "":
 		return zeroRow
 	}
 	return rowIndexText
@@ -63,22 +66,22 @@ func (p place) args() string {
 
 // walker writes one value's accessors in the plan's order (CODEGEN.md §3.3 CN-04, CN-05; §8a.5): each position's row type and words, each field's getters, the positions below, each recursive class's segment once (CL-02, CS-17).
 type walker struct {
-	g    *gen
-	vb   *vblock
-	root string
-	segs map[ir.Type]bool
-	rows map[string]bool
+	g         *gen
+	vb        *vblock
+	root      string
+	segs      map[ir.Type]bool
+	rows      map[string]bool
+	rootClass ir.Type
 }
 
 // value writes the value's root position: a record's or variant's one instance, or a collection's words and its elements (CS-10).
 func (w *walker) value() error {
 	t := &w.vb.iv.Type
 	if c := classOf(t); c != nil {
-		pl := place{name: w.root}
 		if w.recursive(c) {
-			pl.row = w.g.pl.Row(w.root)
+			w.rootClass = c // its getters read row 0; every other occurrence is a cut, a canon_rec (DECISIONS 750 (4))
 		}
-		return w.class(pl, c)
+		return w.class(place{name: w.root}, c)
 	}
 	return w.rootColl(t)
 }

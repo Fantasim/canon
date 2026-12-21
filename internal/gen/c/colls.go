@@ -234,7 +234,11 @@ func (w *walker) readAt(c *coll, read, word, pos string) error {
 	cl := classOf(bare(c.value()))
 	view := w.g.pl.ViewName(cl)
 	a := &accessor{ret: voidType, name: w.g.pl.Accessor(c.q, read), params: fmt.Sprintf(outParam, c.index(w.vb.container), view)}
-	a.body.line(1, readCallFormat, w.g.pl.Accessor(pos, cruntime.CRead), w.g.pl.Accessor(c.q, word), c.param)
+	reader := w.g.pl.Accessor(pos, cruntime.CRead)
+	if cl == w.rootClass {
+		reader = w.g.pl.Accessor(pos, cruntime.CReadRec) // an element of the value's own class is its canon_rec
+	}
+	a.body.line(1, readCallFormat, reader, w.g.pl.Accessor(c.q, word), c.param)
 	w.vb.add(a)
 	return nil
 }
