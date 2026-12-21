@@ -9025,3 +9025,11 @@ round 2", "PS1 review", "PS2 round 2"):
      header constants would otherwise link a stale header; one byte load per acquisition. Reason: the stamp's promise (a stale header
      fails to link) must hold at every optimisation level and across packages, with no object of another translation unit addressed
      (GEN-C-FOREIGN, v0.5.2 run, 2026-12-21).
+754. **C across packages, second readings (CODEGEN.md §2.8, §8a.2 CL-04, §8a.5 CS-16, §8a.8 CS-34; follows 752 (5), 753).** (1) When
+     Q writes or hashes another package P's type blocks, every package P's blocks name (P's own imports, transitively) is resolved
+     through Q's `CopyOf` view, the copy Q's output includes, never P's own first emit: Q's header must compile against the headers it
+     includes and its redeclared stamps must equal theirs. (2) A table Q holds of P's record is keyed by Q's own id `q_<Element>Id`
+     (CS-16), its `Get`/`GetId` named by Q's plan. (3) Another package's `@codes` enum is held in Q's column by its code (753 (1)
+     extended; CL-04 amended), its getter casting the code: Q reads no array of P's translation unit (CS-16), and Q's objects keep CS-34's
+     undefined-symbol sets. CL-04 and CS-04 carry 753 and this item. Reason: a consumer's output follows the copies it includes and
+     reads nothing of another translation unit but stamp objects (GEN-C-FOREIGN's review, v0.5.2 run, 2026-12-21).
