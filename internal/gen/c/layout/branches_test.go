@@ -52,3 +52,31 @@ func hasColumn(lay *clayout.Package, position, path string, role clayout.Role) b
 	}
 	return false
 }
+
+// wantUnions are the dependent fixture's literal-union columns, each cell its wire string or none.
+var wantUnions = []struct {
+	path, cells string
+}{
+	{"ev", "e_b any any"},
+	{"tc", "2_tasks 3_tasks none"},
+	{"er", "e_b ea none"},
+	{"pk", "any yes any"},
+}
+
+// CODEGEN.md §8a.2 CL-04: a literal union is held by its wire string, as C++ baked writes it; a colliding one reads as the literal.
+func TestLayoutUnions(t *testing.T) {
+	pkgs := fixtureIR(t, dependentDir)
+	i := slices.IndexFunc(pkgs, func(p *ir.Package) bool { return p.Name == "d" })
+	if i < 0 {
+		t.Fatal("no package d")
+	}
+	lay, err := clayout.Layout(pkgs[i])
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, w := range wantUnions {
+		if got := columnText(t, lay, "objs", w.path, clayout.RoleValue); got != w.cells {
+			t.Errorf("%s: %q, want %q", w.path, got, w.cells)
+		}
+	}
+}

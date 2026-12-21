@@ -29,8 +29,24 @@ type Same(s: Shape) = match s {
 enum Event {
   /// First.
   ea
-  /// Second.
-  eb
+  /// Second, renamed on the wire.
+  eb = "e_b"
+}
+
+/// A count of tasks, renamed on the wire.
+enum Count {
+  /// Two.
+  two = "2_tasks"
+  /// Three.
+  three = "3_tasks"
+}
+
+/// A pick whose second member's wire string is a literal of the union it stands in.
+enum Pick {
+  /// Yes.
+  yes
+  /// Any, spelled as the literal on the wire.
+  anyOne = "any"
 }
 
 /// An event and its shape.
@@ -91,12 +107,18 @@ record Obj {
   mk: ref marks | "none" = "none"
   /// A literal union over an enum: its pool string.
   ev: Event | "any" = "any"
+  /// A renamed member in a union: its wire string.
+  tc: Count | "none" = "none"
+  /// A ref keyed by an enum in a union: the member's wire string.
+  er: ref evs | "none" = "none"
+  /// A member whose wire string is a literal: it reads back as the literal.
+  pk: Pick | "any" = "any"
 }
 
 /// Objects.
 let objs: [Obj] = [
-  { shape: count, p: 3, at: { shape: place }, q: "q", ps: [1, 2], ss: [5], mk: m2, ev: eb },
-  { shape: place, p: "p", at: { shape: nothing }, ps: ["a"], ss: [6, 7], mk: m1, ev: "any" },
+  { shape: count, p: 3, at: { shape: place }, q: "q", ps: [1, 2], ss: [5], mk: m2, ev: eb, tc: two, er: eb, pk: anyOne },
+  { shape: place, p: "p", at: { shape: nothing }, ps: ["a"], ss: [6, 7], mk: m1, ev: "any", tc: three, er: ea, pk: yes },
   { shape: nothing, at: { shape: count }, q: 5, ps: [] }
 ]
 

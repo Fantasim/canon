@@ -91,15 +91,20 @@ func kindCell(_ *walker, t *ir.TypeRef, v value.Value) (cell, error) {
 	return codeCell(count(x.Index)), nil
 }
 
-// union is a literal union by its pool string (CL-04): a literal, a ref's key or an enum member's name.
+// union is a literal union by its wire string, as C++ baked writes it (CL-04): a literal, an enum member's
+// wire name, or a ref's key as its wire spells it, an enum key by its member's wire name.
 func (w *walker) union(t *ir.TypeRef, v value.Value) (cell, error) {
 	switch x := v.(type) {
 	case *value.Str:
 		return cell{present: true, str: x.V}, nil
-	case *value.Ref:
-		return cell{present: true, str: x.Key.Text()}, nil
 	case *value.Member:
-		return cell{present: true, str: x.CanonText()}, nil
+		if en, ok := t.Elem.Named.(*ir.Enum); ok && x.Index >= 0 && x.Index < len(en.Members) {
+			return cell{present: true, str: en.Members[x.Index].Wire}, nil
+		}
+	case *value.Ref:
+		if r := ir.UnionRef(*t); r != nil {
+			return cell{present: true, str: ir.KeyWire(*r, x.Key)}, nil
+		}
 	}
 	return cell{}, mismatch(t)
 }

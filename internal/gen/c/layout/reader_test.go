@@ -455,17 +455,26 @@ func (r *reader) leaf(c *clayout.Column, t *ir.TypeRef, row int, code uint64) (n
 	return node{}, fmt.Errorf("leaf of %v", t.Kind)
 }
 
-// unionBase is a literal union's value that is no literal: a ref's key or an enum member by its name.
+// unionBase is a literal union's value that is no literal, decoded from its wire string as FromWire does: a
+// string, an enum member by its wire name, a ref's key, an enum key by its member's wire name.
 func unionBase(t *ir.TypeRef, s string) (node, error) {
-	switch t.Kind {
-	case types.Ref:
-		return node{tag: tagRef, s: s}, nil
-	case types.Enum:
-		if en, ok := t.Named.(*ir.Enum); ok && ir.MemberIndex(en, s) >= 0 {
-			return node{tag: tagEnum, n: uint64(ir.MemberIndex(en, s))}, nil
-		}
+	wired := func(en *ir.Enum) int {
+		return slices.IndexFunc(en.Members, func(m *ir.EnumMember) bool { return m.Wire == s })
 	}
-	return node{tag: tagString, s: s}, nil
+	switch t.Kind {
+	case types.String:
+		return node{tag: tagString, s: s}, nil
+	case types.Enum:
+		if en, ok := t.Named.(*ir.Enum); ok && wired(en) >= 0 {
+			return node{tag: tagEnum, n: uint64(wired(en))}, nil
+		}
+	case types.Ref:
+		if en, ok := ir.RefKeyEnum(*t); ok && wired(en) >= 0 {
+			return node{tag: tagRef, s: en.Members[wired(en)].Name}, nil
+		}
+		return node{tag: tagRef, s: s}, nil
+	}
+	return node{}, fmt.Errorf("%q is no wire string of a %v", s, t.Kind)
 }
 
 // refKey is the key a ref's code names: an entry position into the keys its column records (CL-04), else the key itself.

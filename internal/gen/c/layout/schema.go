@@ -121,7 +121,7 @@ func (b *builder) needsPresence(t *ir.TypeRef) bool {
 
 // leafSlot is a leaf's column; a ref into a table C holds the rows of records that table's entries (CL-04).
 func (b *builder) leafSlot(sp *segPlan, path string, t *ir.TypeRef, _ *recordCtx) (*slot, error) {
-	if t.Kind == types.LitUnion && (t.Elem == nil || !slices.Contains(unionBases, t.Elem.Kind)) {
+	if t.Kind == types.LitUnion && !unionBase(t) {
 		return nil, fmt.Errorf(fmtAt, ErrKind, t.Kind)
 	}
 	if t.Kind == types.Ref {
@@ -132,6 +132,11 @@ func (b *builder) leafSlot(sp *segPlan, path string, t *ir.TypeRef, _ *recordCtx
 		}
 	}
 	return &slot{kind: slotLeaf, t: t, col: sp.column(path, RoleValue, cellKind(t))}, nil
+}
+
+// unionBase reports a literal union whose values have a wire string: over a String, an enum, or a ref whose key is a string on the wire.
+func unionBase(t *ir.TypeRef) bool {
+	return t.Elem != nil && slices.Contains(unionBases, t.Elem.Kind) && (t.Elem.Kind != types.Ref || ir.UnionRef(*t) != nil)
 }
 
 // cellKind is what a leaf of type t codes (CL-04), a ref by its key.

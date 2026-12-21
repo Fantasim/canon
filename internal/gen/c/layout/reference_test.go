@@ -95,6 +95,8 @@ func (c *refConv) node(t *ir.TypeRef, v value.Value, opt bool) (node, error) {
 		return c.coll(t, v)
 	case types.TypeApp:
 		return c.dependent(t, v)
+	case types.LitUnion:
+		return c.union(t, v)
 	default:
 		return c.leaf(t, v)
 	}
@@ -346,6 +348,36 @@ func declFields(t types.Type) []*types.Field {
 		return d.Fields
 	}
 	return nil
+}
+
+// union is a literal union as DumpValue converts it: its wire string when that is one of its literals, else
+// its value as its base.
+func (c *refConv) union(t *ir.TypeRef, v value.Value) (node, error) {
+	if s, ok := wireOf(t, v); ok && slices.Contains(t.Literals, s) {
+		return node{tag: tagString, s: s}, nil
+	}
+	if t.Elem == nil {
+		return node{}, errRef
+	}
+	return c.node(t.Elem, v, false)
+}
+
+// wireOf is a union value's wire string: a literal, a member's wire name, a string key, an enum key's member's wire name.
+func wireOf(t *ir.TypeRef, v value.Value) (string, bool) {
+	switch x := v.(type) {
+	case *value.Str:
+		return x.V, true
+	case *value.Member:
+		if x.Enum != nil && x.Index >= 0 && x.Index < len(x.Enum.Members) {
+			return x.Enum.Members[x.Index].Wire, true
+		}
+	case *value.Ref:
+		if en, ok := ir.RefKeyEnum(*t.Elem); ok && ir.MemberIndex(en, x.Key.S) >= 0 {
+			return en.Members[ir.MemberIndex(en, x.Key.S)].Wire, true
+		}
+		return x.Key.S, !x.Key.IsInt
+	}
+	return "", false
 }
 
 // valueNode is the reference node of an emitted value.
