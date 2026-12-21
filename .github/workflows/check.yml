@@ -85,9 +85,9 @@ jobs:
   # keeps CANON_REQUIRE_CXX (a missing toolchain fails loudly there). Windows' general steps run
   # without CANON_REQUIRE_CXX (the C++ harness skips what its toolchain lacks, by design, never
   # turning the job red; a compiler on PATH still runs what needs no nlohmann/json, such as
-  # gen/cpp's matcher test); a dedicated step alone requires MSVC. Neither job sets CANON_REQUIRE_CC
-  # (DECISIONS 718: a job that cannot serve a toolchain sets no switch): Apple clang has no PowerPC
-  # backend and Windows has no gcc or binutils, so the C rows are proven on Linux (not run).
+  # gen/cpp's matcher test); a dedicated step alone requires MSVC. Neither job sets CANON_REQUIRE_CC:
+  # the C harness serves ELF hosts only and skips, logged, elsewhere, so the C rows are proven on
+  # Linux. DECISIONS 718: a job without the switch reports what it lost, in a verbose step (not run).
   check-macos:
     runs-on: macos-latest
     env:
@@ -121,6 +121,9 @@ jobs:
       # first run of internal/gen/cpp took 3452 s on this 3-vCPU runner (internal/gen/go passed; it timed
       # out on Windows).
       - run: go test -timeout 120m ./...
+      - name: report the C rows this job dropped
+        if: success() || failure()
+        run: go test -count=1 -v -run '^TestReportDroppedRows$' ./internal/testkit/cc
 
   check-windows:
     runs-on: windows-latest
@@ -151,6 +154,9 @@ jobs:
       - name: report the shells this job found
         if: success() || failure()
         run: go test -count=1 -v -run 'TestFindReal' ./internal/testkit/shell
+      - name: report the C rows this job dropped
+        if: success() || failure()
+        run: go test -count=1 -v -run '^TestReportDroppedRows$' ./internal/testkit/cc
       # The three MSVC steps run even when go test failed (success() || failure(): not after a
       # cancel), so the cl.exe verdict on the C++ goldens is always visible.
       # A single pinned header, not vcpkg: nlohmann/json needs no build step and this avoids a
