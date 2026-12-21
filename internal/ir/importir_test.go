@@ -164,26 +164,31 @@ func TestDeclarationOrder(t *testing.T) {
 	}
 }
 
-// wholeP is a package with a stage-E finding of its own (E8011 cOverride, DECISIONS 722), a constant first so every later declaration ranks above 0, and a table; wholeQ holds a ref into that table, its emit given by the case.
+// wholeP is a package with a stage-E finding of its own (E8011 cOverride, DECISIONS 722), a constant first so every later declaration ranks above 0, a table, a record holding wholeR's enum and a let no importer reads; wholeQ holds a ref into that table, its emit given by the case (qEmitC, qEmitGo).
 const (
-	wholeP     = "package p\n\n/// The most.\nconst MOST = 9\n\n/// A colour.\nenum Tone @c(name: \"2tone\") {\n  /// Red.\n  red\n}\n\n/// A tier.\nrecord Tier {\n  /// Its code.\n  code: Int @stable\n}\n\n/// The tiers.\nlet tiers: stable table Tier = {\n  gold { code: 9 }\n  retired bronze { code: 5 }\n  silver { code: 3 }\n}\n\nemit c { out: \"@features/p/c\" }\nemit go { out: \"@features/p/\", package: \"p\" }\n"
+	wholeP     = "package p\n\nimport r { Shade }\n\n/// The most.\nconst MOST = 9\n\n/// A colour.\nenum Tone @c(name: \"2tone\") {\n  /// Red.\n  red\n}\n\n/// A tier.\nrecord Tier {\n  /// Its code.\n  code: Int @stable\n}\n\n/// The tiers.\nlet tiers: stable table Tier = {\n  gold { code: 9 }\n  retired bronze { code: 5 }\n  silver { code: 3 }\n}\n\n/// A paint.\nrecord Paint {\n  /// Its shade.\n  shade: Shade\n}\n\n/// A limit.\nlet limit: Int = 3\n\nemit c { out: \"@features/p/c\" }\nemit go { out: \"@features/p/\", package: \"p\" }\n"
+	wholeR     = "package r\n\n/// A shade.\nenum Shade { dark, light }\n\nemit c { out: \"@features/r/c\" }\nemit go { out: \"@features/r/\", package: \"r\" }\n"
 	wholeQ     = "package q\n\nimport p\n\n/// A choice.\nrecord Choice {\n  /// Its tier.\n  tier: ref p.tiers\n}\n\n"
 	wholeTiers = `{ "gold": { "code": 9 }, "bronze": { "$retired": true, "code": 5 }, "silver": { "code": 3 } }`
+	qEmitC     = "emit c { out: \"@features/q/c\" }\n"
+	qEmitGo    = "emit go { out: \"@features/q/\", package: \"q\" }\n"
 )
 
-// wholeWorld is p and q, q's emit as given, built with the packages selected.
+// wholeWorld is r, p and q, q's emit as given, built with the packages selected.
 func wholeWorld(t *testing.T, qEmit string, selected ...string) (*world, []*ir.Package) {
 	t.Helper()
 	w := newWorld(t)
+	w.add(t, "r/r.canon", []byte(wholeR))
 	w.add(t, "p/p.canon", []byte(wholeP))
 	w.add(t, "q/q.canon", []byte(wholeQ+qEmit))
 	w.add(t, "p.tiers.json", []byte(wholeTiers))
+	w.add(t, "p.limit.json", []byte("3"))
 	return w, w.build(t, selected...)
 }
 
-// TestCImportsAssembled is DECISIONS 752 (5): q selected alone, with a c emit, imports p, which is not selected; stage E still assembles p whole, its table's entries in entry order and every declaration ranked, and reports none of p's own findings, which a run selecting p reports.
+// TestCImportsAssembled is DECISIONS 752 (5): q selected alone, with a c emit, imports p, which is not selected and imports r; stage E still assembles p whole, its declarations ranked, its import of r holding r's whole IR and its Entry filled, and forces only its table, its entries in entry order, leaving its constant and its other let unevaluated (EVALUATION.md EVL-01 phase 2); it reports none of p's own findings, which a run selecting p reports.
 func TestCImportsAssembled(t *testing.T) {
-	w, pkgs := wholeWorld(t, "emit c { out: \"@features/q/c\" }\n", "q")
+	w, pkgs := wholeWorld(t, qEmitC, "q")
 	if out := w.findings(t); !strings.HasPrefix(out, noFindings) {
 		t.Errorf("q selected alone: want no finding, p's included:\n%s", out)
 	}
@@ -196,6 +201,12 @@ func TestCImportsAssembled(t *testing.T) {
 		t.Fatalf("q's import of p: %+v", ref)
 	}
 	p := ref.Package
+	if p.Entry == nil {
+		t.Error("p's Entry is not filled")
+	}
+	if r := importOf(p, "r"); r == nil || r.Package == nil || len(r.Package.Types) != 1 {
+		t.Errorf("p's import of r: %+v, want r's whole IR", r)
+	}
 	rank := map[string]int{}
 	for _, typ := range p.Types {
 		switch x := typ.(type) {
@@ -207,22 +218,23 @@ func TestCImportsAssembled(t *testing.T) {
 	}
 	for _, v := range p.Values {
 		rank[v.Name] = v.Order
-		if v.Name == "tiers" && (v.V == nil || !slices.Equal(v.IDs, []string{"gold", "bronze", "silver"})) {
-			t.Errorf("p.tiers: value %v, ids %v, want evaluated, its entries in order", v.V, v.IDs)
+		forced := v.Name == "tiers"
+		if forced != (v.V != nil) || forced && !slices.Equal(v.IDs, []string{"gold", "bronze", "silver"}) {
+			t.Errorf("p.%s: value %v, ids %v, want only the table forced, its entries in order", v.Name, v.V, v.IDs)
 		}
 	}
-	if len(p.Consts) != 1 || rank["Tone"] <= p.Consts[0].Order || rank["Tier"] <= rank["Tone"] || rank["tiers"] <= rank["Tier"] {
-		t.Errorf("p not whole or not ranked: consts %v, ranks %v", p.Consts, rank)
+	if len(p.Consts) != 1 || p.Consts[0].V != nil || rank["Tone"] <= p.Consts[0].Order || rank["Tier"] <= rank["Tone"] || rank["tiers"] <= rank["Tier"] {
+		t.Errorf("p not whole, not ranked, or its constant forced: consts %+v, ranks %v", p.Consts, rank)
 	}
-	w, _ = wholeWorld(t, "emit c { out: \"@features/q/c\" }\n")
+	w, _ = wholeWorld(t, qEmitC)
 	if out := w.findings(t); !strings.Contains(out, string(diag.E8011.Def().Code)) || !strings.Contains(out, "2tone") {
 		t.Errorf("p selected: want its own @c(name:) finding, got:\n%s", out)
 	}
 }
 
-// TestNoCImportsNotAssembled is DECISIONS 752 (5)'s bound: q selected alone with no c emit leaves p unassembled, as before (no extra assembly): its import holds p's emits alone and p's types keep rank 0, so its C++ defines keep their order. It fails if a package without a c emit pulls its imports in.
+// TestNoCImportsNotAssembled is DECISIONS 752 (5)'s bound: q selected alone with no c emit leaves p unassembled, as before (no extra assembly): its import holds p's emits alone. It fails if a package without a c emit pulls its imports in.
 func TestNoCImportsNotAssembled(t *testing.T) {
-	w, pkgs := wholeWorld(t, "emit go { out: \"@features/q/\", package: \"q\" }\n", "q")
+	w, pkgs := wholeWorld(t, qEmitGo, "q")
 	if out := w.findings(t); !strings.HasPrefix(out, noFindings) {
 		t.Errorf("want no finding:\n%s", out)
 	}
@@ -234,9 +246,35 @@ func TestNoCImportsNotAssembled(t *testing.T) {
 	if ref == nil || ref.Package == nil || len(ref.Package.Types) > 0 || len(ref.Package.Values) > 0 || len(ref.Package.Emits) == 0 {
 		t.Fatalf("q's import of p: %+v, want p's emits alone", ref)
 	}
-	for _, f := range q.Types[0].(*ir.Record).Fields {
-		if e, ok := f.Type.Ref.Elem.(*ir.Record); !ok || e.Order != 0 {
-			t.Errorf("p's Tier through q's ref: %+v, want rank 0", f.Type.Ref.Elem)
+}
+
+// defineSources are p, whose constant MOST and enum member Kind.MOST both define K_MOST (the constant first), q, whose own MOST defines it too, and s, whose c emit imports p: a run selecting s assembles p, one selecting q alone does not.
+var defineSources = [...][2]string{
+	{"p/p.canon", "package p\n\n/// The most.\n@cpp(defines: \"K_\")\nconst MOST = 9\n\n/// A kind.\nenum Kind @cpp(defines: \"K_\") {\n  /// Most.\n  MOST\n}\n\nemit c { out: \"@features/p/c\" }\nemit cpp { out: \"@features/p/cpp\", namespace: \"p\" }\n"},
+	{"q/q.canon", "package q\n\n/// The most.\n@cpp(defines: \"K_\")\nconst MOST = 9\n\n" + qEmitC + "emit cpp { out: \"@features/q/cpp\", namespace: \"q\" }\n"},
+	{"s/s.canon", "package s\n\nimport p { Kind }\n\n/// A use.\nrecord Use {\n  /// Its kind.\n  k: Kind\n}\n\nemit c { out: \"@features/s/c\" }\n"},
+}
+
+// TestDefineOriginWhateverTheSelection is DECISIONS 752 (5): which of p's two equal define names q's collision names, the first in p's declaration order, does not depend on whether the run assembles p.
+func TestDefineOriginWhateverTheSelection(t *testing.T) {
+	var first string
+	for _, sel := range [][]string{{"q"}, {"q", "s"}, nil} {
+		w := newWorld(t)
+		for _, f := range defineSources {
+			w.add(t, f[0], []byte(f[1]))
+		}
+		w.build(t, sel...)
+		out := w.findings(t)
+		at := strings.Index(out, "q/q.canon")
+		if at < 0 {
+			t.Fatalf("%v: want q's define collision:\n%s", sel, out)
+		}
+		got, _, _ := strings.Cut(out[at:], "\n\n")
+		if first == "" {
+			first = got
+		}
+		if got != first || !strings.Contains(got, "p.MOST and q.MOST") {
+			t.Errorf("selection %v: q's finding %q, want p's constant, first declared, whatever the selection (first run: %q)", sel, got, first)
 		}
 	}
 }

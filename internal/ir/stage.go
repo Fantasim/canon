@@ -70,7 +70,7 @@ func (s *stage) assembleAll() (out, whole []*Package) {
 		if !built && !needed[u.p.Name] {
 			continue
 		}
-		u.whole = true
+		u.whole, u.extra = true, !built
 		s.assemble(u)
 		s.orderFns(u)
 		whole = append(whole, u.p)
@@ -138,6 +138,7 @@ type unit struct {
 	copyRefused map[*syntax.EmitDecl]bool // the emits E8004 copyOptions refuses, which no other per-emit rule judges (DECISIONS 680)
 	cNames      []cHolder
 	whole       bool // assembled: selected with an emit, or imported by a selected package's c emit (DECISIONS 752 (5))
+	extra       bool // whole but not selected with an emit: only its tables forced, never validated or precomputed (DECISIONS 752 (5))
 }
 
 // constSite is a public const with its IR and declaration.

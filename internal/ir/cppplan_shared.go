@@ -162,7 +162,7 @@ func plannedMode(m Mode) bool { return m == ModeBaked || m == ModeData || m == M
 // definesMode reports a cpp emit's mode that writes the package's defines header: one gen/cpp writes names for, defines, or a mode check refused, which writes them in every mode (CODEGEN.md §7.9, DECISIONS 429, 569 (D-CPPDEFINESONLY)); an unbuilt mode writes nothing.
 func definesMode(m Mode) bool { return plannedMode(m) || m == ModeNone || m == ModeDefines }
 
-// declaredOnly is an unselected package's public IR as declared, broken declarations left out (decision 213), with no value evaluated: what its C++ names need.
+// declaredOnly is an unselected package's public IR as declared, broken declarations left out (decision 213), with no value evaluated, every declaration ranked as assembly ranks it: what its C++ names need.
 func (s *stage) declaredOnly(u *unit) *Package {
 	p := &Package{Name: u.p.Name, Dir: u.p.Dir, Emits: u.p.Emits}
 	for i, obj := range u.cp.Decls {
@@ -172,10 +172,11 @@ func (s *stage) declaredOnly(u *unit) *Package {
 		switch d := obj.Decl().(type) {
 		case *syntax.RecordDecl, *syntax.EnumDecl, *syntax.VariantDecl, *syntax.TypeDecl:
 			if t := s.publicType(obj); t != nil {
+				orderType(t, u.p.Name, i)
 				p.Types = append(p.Types, t)
 			}
 		case *syntax.ConstDecl:
-			if c := s.declaredConst(u, obj, d, i); c != nil {
+			if c := s.declaredConst(obj, d, i); c != nil {
 				p.Consts = append(p.Consts, c)
 			}
 		case *syntax.LetDecl:
@@ -189,15 +190,13 @@ func (s *stage) declaredOnly(u *unit) *Package {
 	return p
 }
 
-// declaredConst is a public const as declared, nil for a local one; a whole u's keeps its rank, which its enums hold once assembled, so the defines its declarations give keep its declaration order (DECISIONS 752 (2), (5)).
-func (s *stage) declaredConst(u *unit, obj check.Object, d *syntax.ConstDecl, order int) *Const {
+// declaredConst is a public const as declared, ranked as assembly ranks it, nil for a local one: declarations are ranked alike whatever the run selects, so which of two equal define names comes first never depends on the selection (DECISIONS 752 (2), (5)).
+func (s *stage) declaredConst(obj check.Object, d *syntax.ConstDecl, order int) *Const {
 	if local(d.Mods) {
 		return nil
 	}
 	c := s.constDecl(obj, d)
-	if u.whole {
-		c.Order = order
-	}
+	c.Order = order
 	return c
 }
 

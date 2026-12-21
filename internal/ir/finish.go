@@ -27,7 +27,9 @@ func (s *stage) finish(u *unit) {
 	}
 	u.p.Imports = s.imports(u)
 	s.importSites(u)
-	u.p.Defines = s.defines(u)
+	if !u.extra { // an extra package forces its tables alone (DECISIONS 752 (5))
+		u.p.Defines = s.defines(u)
+	}
 }
 
 // fnsValue is the package's `$fns` carrier, the one value whose data files carry its stored package fns and whose `$schema` covers them: the first value its emit json selects, else the first its emit bin selects, else "" (WIRE.md §5.11, §8.6; BINARY.md §5.7; decisions 118, 128, DECISIONS 611).

@@ -32,7 +32,7 @@ type DefineTable struct {
 	Values     []int64
 }
 
-// PackageRef is an imported package this one references, with its emits (EMT-06) and its IR: Package is the one stage E holds for it, shared by every importer and every copy (CopyOf narrows Emits alone), complete once Build returns; stage E assembles every package a selected package with a c emit imports, so a c importer's is whole; one stage E did not assemble holds its name, directory, doc and emits only (CODEGEN.md §2.8, DECISIONS 752 (1), (5)).
+// PackageRef is an imported package this one references, with its emits (EMT-06) and its IR: Package is the one stage E holds for it, shared by every importer and every copy (CopyOf narrows Emits alone), complete once Build returns. A c importer's is whole: assembled; when the run does not select it, its tables alone forced (its other consts and lets a nil V, no Defines), neither validated nor precomputed. Any other unassembled one holds its name, directory, doc and emits only (CODEGEN.md §2.8, DECISIONS 752 (1), (5)).
 type PackageRef struct {
 	Name, Dir  string
 	Emits      []*Emit

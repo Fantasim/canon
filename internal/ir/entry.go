@@ -44,7 +44,7 @@ func (s *stage) fillEntries(pkgs []*Package) {
 		}
 	}
 	for _, u := range s.order {
-		if u.p == nil {
+		if u.p == nil || u.extra { // an extra package's values force nothing but its tables (DECISIONS 752 (5))
 			continue
 		}
 		for _, v := range u.p.Values {

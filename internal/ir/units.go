@@ -72,7 +72,7 @@ func (s *stage) assembleConst(u *unit, obj check.Object, d *syntax.ConstDecl, or
 	if local(d.Mods) {
 		return
 	}
-	c := &constSite{c: s.constant(obj, d), obj: obj, decl: d}
+	c := &constSite{c: s.constant(obj, d, !u.extra), obj: obj, decl: d}
 	c.c.Order = order
 	s.nodeSites[c.c] = declSite{file: obj.File(), node: d.Name}
 	u.consts = append(u.consts, c)
@@ -83,11 +83,14 @@ func (s *stage) assembleLet(u *unit, obj check.Object, d *syntax.LetDecl, order 
 	if local(d.Mods) {
 		return
 	}
-	v := s.letValue(obj, d)
+	v := s.letValue(obj, d, !u.extra || isTable(obj.Type()))
 	v.v.Order = order
 	s.nodeSites[v.v] = v.span()
 	u.values = append(u.values, v)
 }
+
+// isTable reports a let typed a table, whose entries are ids an importer's c output reads (DECISIONS 752 (5)).
+func isTable(t types.Type) bool { return t.Kind() == types.Table }
 
 // orderType sets the rank of a record, enum, variant or dependent type package pkg declares among its declarations, by file path then offset (CODEGEN.md §2.7, DECISIONS 752 (2)); another package's type keeps its own.
 func orderType(t Type, pkg string, order int) {
@@ -163,17 +166,23 @@ func isLocalDecl(n syntax.Node) bool {
 }
 
 // constant is a public const and its value.
-func (s *stage) constant(obj check.Object, d *syntax.ConstDecl) *Const {
+func (s *stage) constant(obj check.Object, d *syntax.ConstDecl, force bool) *Const {
 	c := s.constDecl(obj, d)
+	if !force {
+		return c
+	}
 	if v, ok := s.in.Host.Value(s.ctx, obj.Pkg(), obj.Name()); ok {
 		c.V = v
 	}
 	return c
 }
 
-// letValue is a public let: its declared type, value, @reload and table ids (EMT-04).
-func (s *stage) letValue(obj check.Object, d *syntax.LetDecl) *valueSite {
+// letValue is a public let: its declared type, @reload, and when force its value and table ids (EMT-04); an extra package forces its tables alone, its other lets keeping a nil V (DECISIONS 752 (5), EVALUATION.md EVL-01 phase 2).
+func (s *stage) letValue(obj check.Object, d *syntax.LetDecl, force bool) *valueSite {
 	v := s.letDecl(obj, d)
+	if !force {
+		return &valueSite{v: v, obj: obj, decl: d, t: obj.Type()}
+	}
 	if val, ok := s.in.Host.Value(s.ctx, obj.Pkg(), obj.Name()); ok {
 		v.V = val
 		v.IDs = tableIDs(val)
