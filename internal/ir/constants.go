@@ -59,10 +59,10 @@ const (
 
 // A bash or env file's fixed spellings and limits (SHELL.md SH-11, SH-14, SH-24, SH-25).
 const (
-	shellKeys, shellLen, shellRetired = "_KEYS", "_LEN", "_RETIRED" // a collection's names
-	upperSnake                        = "upper_snake"               // U, WIRE.md §5.5.2's conversion
-	envLineMax                        = 65535                       // an env line's most bytes
-	shellElementsWarn                 = 100_000                     // W8032: the most element assignments a bash file writes unwarned
+	shellKeys, shellLen, shellRetired = "_KEYS", "_LEN", "_RETIRED"
+	upperSnake                        = "upper_snake" // U, WIRE.md §5.5.2's conversion
+	envLineMax                        = 65535
+	shellElementsWarn                 = 100_000 // W8032: the most element assignments a bash file writes unwarned
 )
 
 const (
@@ -129,26 +129,19 @@ const (
 
 // The line and composite formats of canon-fp v2, one per line kind and per form (FINGERPRINT.md §4.2, §4.4, §4.5).
 const (
-	fpHeader      = "canon-fp v2\n"
-	fpRootLine    = "root %s\n"
-	fpFnLine      = "%sfn %s %s\n"
-	fpRecordHead  = "type @%d record params=%d\n"
-	fpVariantHead = "type @%d variant tag=%s\n"
-	fpEnumHead    = "type @%d enum wire=%s codes=%s\n"
-	fpIDHead      = "type @%d id codes=%s\n"
-	fpCaseLine    = "  case %s\n"
-	fpMemberLine  = "  member %s code=%s\n"
-	fpFieldLine   = "%sfield %s %s opt=%s none=%s unit=%s enc=%s\n"
-	fpMap         = "map(%s)"
-	fpKeyed       = "keyed(%s,%s)"
-	fpDep         = "dep(%s;%s%s)"
-	fpNoneArgs    = "nn(%s;%s)"
-	fpArm         = ",%s=%s"
-	fpCaseType    = "case(%s,%s)"
-	fpPairs       = "pairs(%s,%s,%d)"
-	fpNamed       = "@%d"
-	fpNamedArgs   = "@%d<%s>"
-	fpPath        = "[%s]"
+	fpHeader                    = "canon-fp v2\n"
+	fpRootLine                  = "root %s\n"
+	fpFnLine                    = "%sfn %s %s\n"
+	fpRecordHead, fpVariantHead = "type @%d record params=%d\n", "type @%d variant tag=%s\n"
+	fpEnumHead, fpIDHead        = "type @%d enum wire=%s codes=%s\n", "type @%d id codes=%s\n"
+	fpCaseLine, fpMemberLine    = "  case %s\n", "  member %s code=%s\n"
+	fpFieldLine                 = "%sfield %s %s opt=%s none=%s unit=%s enc=%s\n"
+	fpMap, fpKeyed, fpDep       = "map(%s)", "keyed(%s,%s)", "dep(%s;%s%s)"
+	fpNoneArgs                  = "nn(%s;%s)"
+	fpArm                       = ",%s=%s"
+	fpCaseType, fpPairs         = "case(%s,%s)", "pairs(%s,%s,%d)"
+	fpNamed, fpNamedArgs        = "@%d", "@%d<%s>"
+	fpPath                      = "[%s]"
 )
 
 const (
@@ -214,17 +207,8 @@ const (
 const (
 	cppDetail        = "detail"
 	cppConformance   = "conformance"
-	cppAsPrefix      = "As"
 	cppConstPrefix   = "k"
 	cppFromWire      = "FromWire"
-	cppCodes         = "Codes" // a closed @codes enum's detail::k<E>Codes, k<E>CodeOrdinals, <E>Ordinal (CODEGEN.md §5.2)
-	cppCodeOrdinals  = "CodeOrdinals"
-	cppOrdinal       = "Ordinal"
-	cppOrdinalOfCode = "OrdinalOfCode" // detail::<E>OrdinalOfCode and k<E>CodeSlots of a code to a position (§5.2, DECISIONS 620)
-	cppCodeSlots     = "CodeSlots"
-	cppWires         = "Wires" // an opened enum's detail::k<E>Wires, k<E>WireNames, k<E>WireCodes of its .gen.cpp (§5.2)
-	cppWireNames     = "WireNames"
-	cppWireCodes     = "WireCodes"
 	cppKey, cppKeys  = "Key", "Keys"
 	CppLoad          = "Load"
 	cppByPrefix      = "by"
@@ -233,31 +217,30 @@ const (
 	CppParse         = "Parse"  // types mode's public static Parse (CODEGEN.md §5.13, DECISIONS 361)
 	CppResolve       = "Resolve"
 	CppVariantMember = "value_" // a variant's or dependent type's std::variant (§5.5, §5.6)
-	CppToName        = "ToName" // the enum helpers, one overload per enum (CODEGEN.md §5.2)
-	CppToWire        = "ToWire"
-	CppIsKnown       = "IsKnown" // an opened enum's helpers, one overload per enum (DECISIONS 362)
-	CppToCode        = "ToCode"
-	CppIsRetired     = "IsRetired"
 	CppToPosition    = "ToPosition"
 	CppOpenWire      = "wire_"
 	CppMatchPattern  = "MatchPattern" // §7.7's pattern search, the input helper a loader calls by name
 	CppEnvText       = "EnvText"      // §7.7's variable reader, the input helper each LoadInputs block calls
+	// An enum's detail tables and helpers, one overload per enum (CODEGEN.md §5.2): a closed @codes enum's k<E>Codes, k<E>CodeOrdinals, <E>Ordinal; a code's <E>OrdinalOfCode, k<E>CodeSlots (DECISIONS 620); an opened enum's k<E>Wires, k<E>WireNames, k<E>WireCodes and IsKnown, ToCode, IsRetired (DECISIONS 362).
+	cppCodes, cppCodeOrdinals, cppOrdinal = "Codes", "CodeOrdinals", "Ordinal"
+	cppOrdinalOfCode, cppCodeSlots        = "OrdinalOfCode", "CodeSlots"
+	cppWires, cppWireNames, cppWireCodes  = "Wires", "WireNames", "WireCodes"
+	CppToName, CppToWire                  = "ToName", "ToWire"
+	CppIsKnown, CppToCode, CppIsRetired   = "IsKnown", "ToCode", "IsRetired"
 )
 
 // The optional storage's and the data readers' names, which gen/cpp writes (CODEGEN.md §7.2, §7.6).
 const (
-	CppOptMember               = "opt"
-	CppOptClass                = "opt_t"
-	CppPresenceMember          = "presence"
-	CppGetPrefix, CppSetPrefix = "get_", "set_"
-	CppOpen                    = "Open"
-	CppReadState               = "ReadState"
-	CppMinRow                  = "MinRow"
-	CppAllocPerByte            = "AllocPerByte"
-	CppOrderMember             = "order_"
-	CppRowOfMember             = "rowOf_"
-	cppNoDefaults              = "NoDefaults" // detail::<P>NoDefaults, the tag of the constructor writers build a class with (CODEGEN.md §5.14, §7.2)
-	CppNoDefaultsNew           = "New"        // its static New<T>(), which builds T through that constructor
+	CppOptMember, CppOptClass      = "opt", "opt_t"
+	CppPresenceMember              = "presence"
+	CppGetPrefix, CppSetPrefix     = "get_", "set_"
+	CppOpen                        = "Open"
+	CppReadState                   = "ReadState"
+	CppMinRow                      = "MinRow"
+	CppAllocPerByte                = "AllocPerByte"
+	CppOrderMember, CppRowOfMember = "order_", "rowOf_"
+	cppNoDefaults                  = "NoDefaults" // detail::<P>NoDefaults, the tag of the constructor writers build a class with (CODEGEN.md §5.14, §7.2)
+	CppNoDefaultsNew               = "New"        // its static New<T>(), which builds T through that constructor
 )
 
 // How another package's same C++ name meets a name: only overloads, TU-locals, namespaces pass.
@@ -270,52 +253,50 @@ const (
 
 // The fixed Go names the plan declares and gen/go's templates write (CODEGEN.md §5.2–§6.2); GoID, GoKind and GoGet also form an id type's and a key getter's, a kind enum's and an accessor's names.
 const (
-	GoID            = "ID"
-	GoRetired       = "Retired"
-	GoKind          = "Kind"
-	GoString        = "String"
-	GoWire          = "Wire"
-	goMarshalText   = "MarshalText" // CODEGEN.md §5.2, §5.3 (DECISIONS 379)
-	goUnmarshalText = "UnmarshalText"
-	goPosition      = "Position"
-	goPositionField = "position" // the baked id struct's field (CODEGEN.md §5.3)
-	GoCode          = "Code"
-	GoKnown         = openKnown
-	GoLen           = "Len"
-	GoAt            = "At"
-	GoAll           = "All"
-	GoFind          = "Find"
-	GoGet           = "Get"
-	GoRows          = "rows"
-	GoIDStore       = "id"
-	GoRetiredStore  = "retired"
-	GoKindStore     = "kind"
-	GoCaseStore     = "value"
-	GoPresentBits   = "present_bits" // a record's presence bits (CODEGEN.md §6.1, DECISIONS 628)
-	GoOrderStore    = "order"
-	GoFileStore     = "file"
-	GoRowOfStore    = "rowOf" // a coded data-mode table's index from id position to row (CODEGEN.md §5.9)
+	GoID                                   = "ID"
+	GoRetired                              = "Retired"
+	GoKind                                 = "Kind"
+	GoString                               = "String"
+	GoWire                                 = "Wire"
+	goMarshalText                          = "MarshalText" // CODEGEN.md §5.2, §5.3 (DECISIONS 379)
+	goUnmarshalText                        = "UnmarshalText"
+	goPosition                             = "Position"
+	goPositionField                        = "position"
+	GoCode                                 = "Code"
+	GoKnown                                = openKnown
+	GoLen                                  = "Len"
+	GoAt                                   = "At"
+	GoAll                                  = "All"
+	GoFind                                 = "Find"
+	GoGet                                  = "Get"
+	GoRows                                 = "rows"
+	GoIDStore, GoRetiredStore, GoKindStore = "id", "retired", "kind"
+	GoCaseStore                            = "value"
+	GoPresentBits                          = "present_bits" // a record's presence bits (CODEGEN.md §6.1, DECISIONS 628)
+	GoOrderStore                           = "order"
+	GoFileStore                            = "file"
+	GoRowOfStore                           = "rowOf" // a coded data-mode table's index from id position to row (CODEGEN.md §5.9)
 )
 
 // Generated Go names and the reference layout's own names (CODEGEN.md §3.3, §5.2–§6.2).
 const (
-	goAsPrefix        = "As"
-	goParsePrefix     = "Parse"
-	goMembersSuffix   = "Members"
-	liveMembersSuffix = "LiveMembers"
-	fromCodeSuffix    = "FromCode"
-	goCountSuffix     = "Count"
-	goFindByPrefix    = "FindBy"
-	goIndexSuffix     = "Index"
-	goTableSuffix     = "Table"
-	goDataSuffix      = "Data"
-	goValuesSuffix    = "Values"
-	goBuildPrefix     = "build"
-	goDataLocal       = "d"
-	goPluralSuffix    = "s"
-	goSelf            = "self"
-	goScopePackage    = "package"
-	goParamsSuffix    = "()"
+	goAsPrefix, cppAsPrefix        = "As", "As"
+	goParsePrefix                  = "Parse"
+	goMembersSuffix, tsMembersName = "Members", "Members"
+	liveMembersSuffix              = "LiveMembers"
+	fromCodeSuffix                 = "FromCode"
+	goCountSuffix                  = "Count"
+	goFindByPrefix, tsFindByPrefix = "FindBy", "findBy"
+	goIndexSuffix, tsIndexName     = "Index", "Index"
+	goTableSuffix                  = "Table"
+	goDataSuffix                   = "Data"
+	goValuesSuffix                 = "Values"
+	goBuildPrefix                  = "build"
+	goDataLocal                    = "d"
+	goPluralSuffix                 = "s"
+	goSelf                         = "self"
+	goScopePackage                 = "package"
+	goParamsSuffix                 = "()"
 	// The package-level tables an enum's methods read, by role; the type's name follows after an underscore (DECISIONS 393).
 	GoTableNames, GoTableWires, GoTableKeys     = "enumNames", "enumWires", "enumKeys"
 	GoTableByWire, GoTableCodes, GoTableMembers = "enumByWire", "enumCodes", "enumMembers"
@@ -330,16 +311,13 @@ const (
 	goStrconv, goMath, goJSON     = "strconv", "math", "json"
 	goFmt, goErrors, goStrings    = "fmt", "errors", "strings"
 	goAtomic, goTesting, goSlices = "atomic", "testing", "slices"
-	goRegexp                      = "regexp"
-	goUTF8                        = "utf8" // unicode/utf8: a types-mode decoder's document is UTF-8 (WIRE.md §3.1)
+	goRegexp, goUTF8              = "regexp", "utf8" // unicode/utf8: a types-mode decoder's document is UTF-8 (WIRE.md §3.1)
 )
 
 // Names both generators' stores and loaders write (CODEGEN.md §5.11, §6.1).
 const (
-	storeCurrent = "Current"
-	storeReload  = "Reload"
-	goOut        = "out"
-	goValues     = "values"
+	storeCurrent, storeReload = "Current", "Reload"
+	goOut, goValues           = "out", "values"
 )
 
 // Runtime inputs: LoadInputs, Go's input_<T>_<store>, C++'s detail::<P>Inputs (CODEGEN.md §5.12).
@@ -361,27 +339,28 @@ const (
 
 // Data mode's generated names and its loaders' fixed locals (CODEGEN.md §3.3, §5.9–§6.1); goStoreSuffix also names the store variable.
 const (
-	goSchemaSuffix                      = "Schema"
-	goLoadPrefix                        = "Load"
-	goDecodePrefix                      = "decode"
-	branchesPrefix                      = "branches" // a build-time branch table, Go and TS (CODEGEN.md §5.6, DECISIONS 350)
-	goSnapshotSuffix                    = "Snapshot"
-	goStoreSuffix                       = "Store"
-	goBinPrefix                         = "bin"
-	goMembersPrefix                     = "members"
-	goMinRowPrefix                      = "binMinRow"
-	goOpenPrefix, tsOpenPrefix          = "Open", "open"
-	goAllocSuffix, tsAllocSuffix        = "AllocPerByte", "AllocPerByte"
-	goJSONRowID, goJSONTable, goJSONMap = "jsonRowID", "jsonTable", "jsonMap"
-	goJSONKeyPath                       = "jsonKeyPath"
-	goPublicDecode                      = CppDecode // types mode's public Decode<T> (CODEGEN.md §5.13)
-	goTextFileSuffix                    = "File"    // a @text fn's types-mode Decode<Fn>File (DECISIONS 340)
-	goJSONDocument                      = "jsonDocument"
-	goPkgSuffix                         = "pkg" // the alias of an import Go-named like a predeclared identifier, maxpkg (CODEGEN.md §3.4)
-	goJSONDuration                      = "jsonDuration"
-	goInt64Bits                         = 64
-	goRankPrefix, goExpectPrefix        = "rank", "binExpect"
+	goSchemaSuffix, tsSchemaSuffix                = "Schema", "Schema"
+	goLoadPrefix                                  = "Load"
+	goDecodePrefix                                = "decode"
+	branchesPrefix                                = "branches" // a build-time branch table, Go and TS (CODEGEN.md §5.6, DECISIONS 350)
+	goSnapshotSuffix                              = "Snapshot"
+	goStoreSuffix                                 = "Store"
+	goBinPrefix, goMinRowPrefix                   = "bin", "binMinRow"
+	goMembersPrefix                               = "members"
+	goOpenPrefix, tsOpenPrefix                    = "Open", "open"
+	goAllocSuffix, tsAllocSuffix                  = "AllocPerByte", "AllocPerByte"
+	goJSONRowID, goJSONTable, goJSONMap           = "jsonRowID", "jsonTable", "jsonMap"
+	goJSONKeyPath, goJSONDocument, goJSONDuration = "jsonKeyPath", "jsonDocument", "jsonDuration"
+	goPublicDecode                                = CppDecode // types mode's public Decode<T> (CODEGEN.md §5.13)
+	goTextFileSuffix                              = "File"    // a @text fn's types-mode Decode<Fn>File (DECISIONS 340)
+	goPkgSuffix                                   = "pkg"     // the alias of an import Go-named like a predeclared identifier, maxpkg (CODEGEN.md §3.4)
+	goInt64Bits                                   = 64
+	goRankPrefix, goExpectPrefix                  = "rank", "binExpect"
 )
+
+var goBinLocals = []string{ // the fixed locals of data mode's binary readers and openers (CODEGEN.md §3.4, decision 182)
+	"r", goOut, "ctx", "dst", "f", "err", "i", "c", "s", "dir", "path", "label", "b", "n", GoRows, "area", "later", "areaAt", "hold", "key", GoIDStore,
+}
 
 // How a data reader checks a ref (GoNamePlan.RefCheck; BINARY.md §6.3): not at all; in the file read, its target alone holding the class or one of several; in its target's file of the snapshot.
 const (
@@ -391,29 +370,23 @@ const (
 	GoRefSnapshot
 )
 
-var goBinLocals = []string{ // the fixed locals of data mode's binary readers and openers (CODEGEN.md §3.4, decision 182)
-	"r", goOut, "ctx", "dst", "f", "err", "i", "c", "s", "dir", "path", "label", "b", "n", GoRows, "area", "later", "areaAt", "hold", "key", GoIDStore,
-}
-
 // Make hooks, rows and readers of other packages' classes (CODEGEN.md §2.8, §5.9, §5.14; DECISIONS 323).
 const (
-	hookMake      = "Make"  // Go Make_<T> and MakeCase_<V>_<Case>, C++ detail::<P>Make
-	hookCase      = "Case"  // a case-type hook: Go MakeCase_<V>_<Case>, C++ Case_<V>_<Case>
-	hookEntry     = "Entry" // an entry hook: Go MakeEntry_<T>, C++ Entry_<T>
-	rowSuffix     = "Row"
-	goRecord      = "Record"
-	goRecordStore = "record"
-	cppReadPrefix = "Read"                // a C++ reader of another package's class, Read_<Seg1>_…_<T>
-	goHookPrefix  = hookMake + underscore // Make_: the interior _ keeps hooks apart from §3.3's names
+	hookMake                = "Make"  // Go Make_<T> and MakeCase_<V>_<Case>, C++ detail::<P>Make
+	hookCase                = "Case"  // a case-type hook: Go MakeCase_<V>_<Case>, C++ Case_<V>_<Case>
+	hookEntry               = "Entry" // an entry hook: Go MakeEntry_<T>, C++ Entry_<T>
+	rowSuffix               = "Row"
+	goRecord, goRecordStore = "Record", "record"
+	cppReadPrefix           = "Read" // a C++ reader of another package's class, Read_<Seg1>_…_<T>
+	goHookPrefix            = hookMake + underscore
 )
 
 // Translated fns and the conformance file (CODEGEN.md §3.3, §5.10; CONFORMANCE.md §7).
 const (
-	goTestPrefix        = "Test"
-	goConformanceSuffix = "Conformance"
-	goOKSuffix          = "Ok"
-	goTestingLocal      = "t"
-	goWant              = "want" // a vector's expected value, and a loader's local
+	goTestPrefix, goConformanceSuffix = "Test", "Conformance"
+	goOKSuffix                        = "Ok"
+	goTestingLocal                    = "t"
+	goWant                            = "want"
 )
 
 // The states of a pattern automaton (EVALUATION.md §11.3); gen/cpp writes each op as its number.
@@ -435,15 +408,11 @@ const (
 	TSIdentPattern                              = `^[A-Za-z_$][A-Za-z0-9_$]*$` // a TypeScript identifier as generated code spells it; gen/ts compiles the same text
 	tsIDSuffix, tsKindSuffix, tsBranchSuffix    = "Id", "Kind", "Branch"
 	tsDecodePrefix, tsParsePrefix, tsReadPrefix = "decode", "parse", "read"
-	tsSchemaSuffix                              = "Schema"
-	tsMembersName                               = "Members"
 	tsLiveMembers                               = liveMembersSuffix
 	tsNamesName                                 = "Names"
-	tsIndexName                                 = "Index"
 	tsCodesName                                 = "Codes"
-	tsIsPrefix                                  = "is"    // is<E>Known of an opened enum (DECISIONS 362)
+	tsIsPrefix                                  = "is"
 	openKnown                                   = "Known" // an opened enum's known check: Go's Known method, TypeScript's <E>Known (DECISIONS 339, 362)
-	tsFindByPrefix                              = "findBy"
 	tsContainerScope                            = "container "
 	tsNameSuffix                                = "Name"
 	tsIDProp, tsRetiredProp, tsKindProp         = "id", "retired", "kind"
@@ -457,7 +426,7 @@ const (
 	cppCellsSuffix                                 = "Cells"
 	cppDataStruct, cppBuild                        = "Data", "Build"
 	CppBulkMinElems, cppBulkPrefix, cppElemsSuffix = 8, "kBulk", "Elems" // gen/cpp's fewest array elements, kBulk<N>, k<NAME>Elems (DECISIONS 392)
-	cppNestedIndex, cppTempPrefix                  = "n", "t"            // the lambda index temporaries n<N>, a translated body's temporaries t<N>
+	cppNestedIndex, cppTempPrefix                  = "n", "t"
 	// a dependent type's define value storage (DECISIONS 298): Go's carries an interior `_`, C++'s a final one, as every generated member.
 	goDefineStore                                   = "define_value"
 	cppDefineValue                                  = "defineValue_"
@@ -479,21 +448,18 @@ const (
 
 // The words of bound constants and range texts, and a Float bound's width, the same bytes in every target (CODEGEN.md §5.15).
 const (
-	boundElem                      = "Elem"
-	boundKey                       = "Key"
-	boundValue                     = "Value"
-	rangeFloatBits                 = 64
-	boundMin, boundMax, boundEnd   = "Min", "Max", "End"
-	rangeExclusive, rangeInclusive = "..", "..="
+	boundElem, boundKey, boundValue = "Elem", "Key", "Value"
+	rangeFloatBits                  = 64
+	boundMin, boundMax, boundEnd    = "Min", "Max", "End"
+	rangeExclusive, rangeInclusive  = "..", "..="
 )
 
-const variantValue, variantByteLength, variantElementCount = "value", "byteLength", "elementCount"
-
-const goLookupKeys, goLookupAt = "lookupKeys", "lookupAt" // a lookup's enum tables lookupKeys_<E>, lookupAt_<E> (CODEGEN.md §5.10)
-
-const noMemberKindFormat = "Kind(%s)" // E8304's typ for a variant's case kind
-
-const loopLabelPrefix = "loop" // starts LoopLabel
+const (
+	variantValue, variantByteLength, variantElementCount = "value", "byteLength", "elementCount"
+	goLookupKeys, goLookupAt                             = "lookupKeys", "lookupAt" // a lookup's enum tables lookupKeys_<E>, lookupAt_<E> (CODEGEN.md §5.10)
+	noMemberKindFormat                                   = "Kind(%s)"               // E8304's typ for a variant's case kind
+	loopLabelPrefix                                      = "loop"
+)
 
 // A pure function's caller beside the conformance test, the wording both generators share (DECISIONS 644 (D-FNRESULT)).
 const PureCallerMethod, PureCallerFn = "The method", "The public function"
