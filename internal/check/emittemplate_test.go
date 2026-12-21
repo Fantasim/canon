@@ -127,7 +127,7 @@ func TestTemplateTargetsMatchEmitTargets(t *testing.T) {
 		t.Fatal("no emit target")
 	}
 	endings := map[string]string{check.TargetTS: "x" + check.TSSuffix, check.TargetBash: "x.sh", check.TargetEnv: ".env"}
-	words := append([]string{"bash", "env", "sh", "dotenv", "rust", "Go", "views", "texts", "jsonl", "c"}, targets...)
+	words := append([]string{"bash", "env", "sh", "dotenv", "rust", "Go", "views", "texts", "jsonl", "C"}, targets...)
 	slices.Sort(words)
 	for _, word := range slices.Compact(words) {
 		lit, ending := endings[word]

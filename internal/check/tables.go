@@ -32,7 +32,7 @@ func init() {
 		"var": true,
 	}
 	cLibraryNames = wordSet(cLibraryUpper(), cLibraryLower())
-	cppNamespaces = map[string]bool{"canon": true, "std": true, "nlohmann": true}
+	cppNamespaces = map[string]bool{canonWord: true, "std": true, "nlohmann": true}
 	windowsDevices = map[string]bool{
 		"CON": true, "PRN": true, "AUX": true, "NUL": true,
 		"COM1": true, "COM2": true, "COM3": true, "COM4": true, "COM5": true, "COM6": true, "COM7": true, "COM8": true, "COM9": true,
@@ -194,6 +194,7 @@ var codeModes = []string{ModeBaked, ModeEmbedded, ModeData, ModeTypes}
 var emitSpecs = map[string]emitSpec{
 	TargetGo:   {options: []string{OptOut, OptMode, OptPackage, OptValues, OptOpen}, modes: codeModes},
 	TargetCpp:  {options: []string{OptOut, OptMode, OptNamespace, OptValues, OptOpen}, modes: append(slices.Clone(codeModes), ModeDefines)},
+	TargetC:    {options: []string{OptOut, OptMode, OptValues, OptPrefix, OptCHeader}, modes: codeModes},
 	TargetTS:   {options: []string{OptOut, OptMode, OptValues, OptOpen}, modes: codeModes},
 	TargetJSON: {options: []string{OptOut, OptValues}},
 	TargetBin:  {options: []string{OptOut, OptValues}},
@@ -209,5 +210,8 @@ var shellOuts = map[string]shellOut{
 	TargetEnv:  {form: envOutName, refuse: diag.E8009.AtEnvOut},
 }
 
+// cHeaders are the header forms of an emit c (CODEGEN.md §2.1, §8a.3 CS-05).
+var cHeaders = []string{headerInline, headerStable}
+
 // codeGroupRules are the E8002 rules judging several emits of one code target, in order (CODEGEN.md §2.1, DECISIONS 612).
-var codeGroupRules = []emitGroupRule{(*checker).emitsShareRoot, (*checker).emitsSameOptions, (*checker).emitsShareNamespace}
+var codeGroupRules = []emitGroupRule{(*checker).emitsShareRoot, (*checker).emitsSameOptions, (*checker).emitsShareNamespace, (*checker).emitsSharePrefix}

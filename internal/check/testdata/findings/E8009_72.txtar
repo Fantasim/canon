@@ -1,0 +1,28 @@
+CODEGEN.md §2.1, §3.3 CN-01, DECISIONS 734: CN-01 judges the prefix an emit c uses, the default included: a package path whose prefix with . → _ breaks it is E8009 cPrefix at the target word, its value the derived prefix; a written prefix is the way out.
+-- strings/strings.canon --
+package strings
+
+emit c { out: "@client/strings" }
+-- memo/x/x.canon --
+package memo.x
+
+emit c { out: "@client/memo" }
+-- canon_x/x.canon --
+package canon_x
+
+emit c { out: "@client/canon" }
+-- tokens/tokens.canon --
+package tokens
+
+emit c { out: "@client/tokens", prefix: "tk" }
+-- findings.txt --
+error[E8009]  canon_x/x.canon:3:6
+  invalid prefix "canon_x" for emit c: expected words of letters and digits joined by _, starting with a letter, not canon or canon_… nor a shape C reserves
+
+error[E8009]  memo/x/x.canon:3:6
+  invalid prefix "memo_x" for emit c: expected words of letters and digits joined by _, starting with a letter, not canon or canon_… nor a shape C reserves
+
+error[E8009]  strings/strings.canon:3:6
+  invalid prefix "strings" for emit c: expected words of letters and digits joined by _, starting with a letter, not canon or canon_… nor a shape C reserves
+
+3 errors, 0 warnings in 4 packages (…)

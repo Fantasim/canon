@@ -1,0 +1,28 @@
+TYPES.md §3.7, CODEGEN.md §2.1: an emit c, as go, cpp and ts, must not expose a local type: a public let it selects whose annotation names one is E2111; a types-mode emit c selects no let.
+-- a/a.canon --
+package a
+
+local record Stone {
+  n: Int
+}
+
+/// A stone.
+let stone: Stone = { n: 1 }
+
+emit c { out: "@client/a" }
+-- b/b.canon --
+package b
+
+local record Stone {
+  n: Int
+}
+
+/// A stone.
+let stone: Stone = { n: 1 }
+
+emit c { out: "@client/b", mode: types }
+-- findings.txt --
+error[E2111]  a/a.canon:8:12
+  stone is public but exposes the local type Stone: make Stone public or stone local
+
+1 error, 0 warnings in 2 packages (…)

@@ -1,0 +1,22 @@
+CODEGEN.md §2.1 (Typing of the options), DECISIONS 734: header of emit c is a bare word, never looked up in scope, as mode: a string, a list or a number is E8009 kind with HeaderName.
+-- a/a.canon --
+package a
+
+/// Inline.
+const inline = "stable"
+
+emit c { out: "@client/a", header: "inline", prefix: "a1" }
+emit c { out: "@web/a", header: [inline], prefix: "a2" }
+emit c { out: "@source/a", header: 1, prefix: "a3" }
+emit c { out: "@services/a", header: inline, prefix: "a4" }
+-- findings.txt --
+error[E8009]  a/a.canon:6:36
+  option header of emit c must be inline or stable
+
+error[E8009]  a/a.canon:7:33
+  option header of emit c must be inline or stable
+
+error[E8009]  a/a.canon:8:36
+  option header of emit c must be inline or stable
+
+3 errors, 0 warnings in 1 package (…)

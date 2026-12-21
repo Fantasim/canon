@@ -9,7 +9,7 @@ import (
 )
 
 // codeTargets are the emits that write types (TYPES.md §3.7).
-var codeTargets = []string{TargetGo, TargetCpp, TargetTS}
+var codeTargets = []string{TargetGo, TargetCpp, TargetC, TargetTS}
 
 // letSelection is the public lets a code emit of a package writes: all of them, or those named.
 type letSelection struct {
@@ -47,7 +47,7 @@ func emittedLets(p *pkgState) letSelection {
 	return sel
 }
 
-// holdsValues reports a go, cpp or ts emit that is not in `types` mode (CODEGEN.md §2.2).
+// holdsValues reports a go, cpp, c or ts emit that is not in `types` mode (CODEGEN.md §2.2).
 func holdsValues(e *syntax.EmitDecl) bool {
 	if e.Target == nil || e.Options == nil || !slices.Contains(codeTargets, e.Target.Name) {
 		return false

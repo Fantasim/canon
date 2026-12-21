@@ -1,0 +1,52 @@
+CODEGEN.md §3.3 CN-01, DECISIONS 722: a c prefix that is canon, begins with canon_, or begins with a shape C17 §7.31 reserves (E and a digit or an upper-case letter; is, to, str, mem or wcs and a lower-case letter) is E8009 cPrefix; Canon, canonx, Ex and is_x are free.
+-- a/a.canon --
+package a
+
+emit c { out: "@client/a", prefix: "canon" }
+emit c { out: "@web/a", prefix: "canon_x", mode: types }
+emit c { out: "@source/a", prefix: "Canon", mode: data }
+emit c { out: "@services/a", prefix: "canonx", mode: embedded }
+-- b/b.canon --
+package b
+
+emit c { out: "@client/b", prefix: "E1" }
+emit c { out: "@web/b", prefix: "EX", mode: types }
+emit c { out: "@source/b", prefix: "Ex", mode: data }
+-- d/d.canon --
+package d
+
+emit c { out: "@client/d", prefix: "isle" }
+emit c { out: "@web/d", prefix: "tokens", mode: types }
+emit c { out: "@source/d", prefix: "strx", mode: data }
+emit c { out: "@services/d", prefix: "memo", mode: embedded }
+emit c { out: "@features/d", prefix: "wcsx", header: stable }
+emit c { out: "@parity/d", prefix: "is_x", header: stable, mode: types }
+-- findings.txt --
+error[E8009]  a/a.canon:3:36
+  invalid prefix "canon" for emit c: expected words of letters and digits joined by _, starting with a letter, not canon or canon_… nor a shape C reserves
+
+error[E8009]  a/a.canon:4:33
+  invalid prefix "canon_x" for emit c: expected words of letters and digits joined by _, starting with a letter, not canon or canon_… nor a shape C reserves
+
+error[E8009]  b/b.canon:3:36
+  invalid prefix "E1" for emit c: expected words of letters and digits joined by _, starting with a letter, not canon or canon_… nor a shape C reserves
+
+error[E8009]  b/b.canon:4:33
+  invalid prefix "EX" for emit c: expected words of letters and digits joined by _, starting with a letter, not canon or canon_… nor a shape C reserves
+
+error[E8009]  d/d.canon:3:36
+  invalid prefix "isle" for emit c: expected words of letters and digits joined by _, starting with a letter, not canon or canon_… nor a shape C reserves
+
+error[E8009]  d/d.canon:4:33
+  invalid prefix "tokens" for emit c: expected words of letters and digits joined by _, starting with a letter, not canon or canon_… nor a shape C reserves
+
+error[E8009]  d/d.canon:5:36
+  invalid prefix "strx" for emit c: expected words of letters and digits joined by _, starting with a letter, not canon or canon_… nor a shape C reserves
+
+error[E8009]  d/d.canon:6:38
+  invalid prefix "memo" for emit c: expected words of letters and digits joined by _, starting with a letter, not canon or canon_… nor a shape C reserves
+
+error[E8009]  d/d.canon:7:38
+  invalid prefix "wcsx" for emit c: expected words of letters and digits joined by _, starting with a letter, not canon or canon_… nor a shape C reserves
+
+9 errors, 0 warnings in 3 packages (…)

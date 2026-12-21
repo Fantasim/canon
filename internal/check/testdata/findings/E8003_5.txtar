@@ -1,0 +1,19 @@
+CODEGEN.md §2.1, §8a.1 CS-02, DECISIONS 721: package, namespace and open are no options of emit c: E8003 option at each.
+-- a/a.canon --
+package a
+
+/// Port.
+let port: Int = 8080
+
+emit c { out: "@client/a", package: "a", namespace: "a", open: [port], mode: baked, values: [port], prefix: "a", header: stable }
+-- findings.txt --
+error[E8003]  a/a.canon:6:28
+  unknown option package for emit c
+
+error[E8003]  a/a.canon:6:42
+  unknown option namespace for emit c
+
+error[E8003]  a/a.canon:6:58
+  unknown option open for emit c
+
+3 errors, 0 warnings in 1 package (…)

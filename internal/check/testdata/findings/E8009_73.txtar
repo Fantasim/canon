@@ -1,0 +1,21 @@
+CODEGEN.md §2.1, §8a.3 CS-05, DECISIONS 721, 734: header of emit c is inline or stable, case-sensitive: another bare word is E8009 cHeader at it.
+-- a/a.canon --
+package a
+
+emit c { out: "@client/a", header: fixed }
+-- b/b.canon --
+package b
+
+emit c { out: "@client/b", header: Stable }
+-- d/d.canon --
+package d
+
+emit c { out: "@client/d", header: stable }
+-- findings.txt --
+error[E8009]  a/a.canon:3:36
+  invalid header fixed for emit c: expected inline or stable
+
+error[E8009]  b/b.canon:3:36
+  invalid header Stable for emit c: expected inline or stable
+
+2 errors, 0 warnings in 3 packages (…)

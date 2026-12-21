@@ -87,6 +87,8 @@ func (c *checker) checkEmit(env *env, e *syntax.EmitDecl) (emitSite, bool) {
 			out = c.emitOut(env, fi, target)
 		case OptOpen:
 			c.emitOpen(env, e, fi, target)
+		case OptCHeader:
+			c.emitHeader(env, fi, target)
 		default:
 			c.emitString(env, fi, target)
 		}
@@ -95,13 +97,20 @@ func (c *checker) checkEmit(env *env, e *syntax.EmitDecl) (emitSite, bool) {
 	c.emitFileMode(env, e, target, out, values)
 	c.emitRoots(env, target, out)
 	c.emitConsumer(env, target, out)
+	c.emitDefaults(env, e, target, out)
+	return emitSite{env: env, decl: e, target: target, out: out}, true
+}
+
+// emitDefaults judges the default of a name option the emit does not write, as a written one: Go's package, C++'s namespace outside defines mode, C's prefix (CODEGEN.md §2.1, §3.3 CN-01, DECISIONS 734).
+func (c *checker) emitDefaults(env *env, e *syntax.EmitDecl, target string, out outOption) {
 	switch {
 	case target == TargetGo && !hasOption(e, OptPackage):
 		c.defaultGoPackage(env, e, out)
 	case target == TargetCpp && !hasOption(e, OptNamespace) && !definesMode(e, target):
 		c.defaultCppNamespace(env, e)
+	case target == TargetC && !hasOption(e, OptPrefix):
+		c.defaultCPrefixFinding(env, e)
 	}
-	return emitSite{env: env, decl: e, target: target, out: out}, true
 }
 
 // optionTwice is E8009 `optionTwice` at an option already given in this emit, which is then not read again: one finding per extra occurrence (CODEGEN.md §2.1, DECISIONS 565).
@@ -169,7 +178,7 @@ func itemName(it syntax.BraceItem) string {
 	return ""
 }
 
-// emitString is package, namespace or prefix: a constant string of a valid form (E8009; SHELL.md SH-03).
+// emitString is package, namespace or prefix: a constant string of a valid form (E8009; SHELL.md SH-03, CODEGEN.md §3.3 CN-01).
 func (c *checker) emitString(env *env, fi *syntax.FieldItem, target string) {
 	text, ok := c.constOption(env, fi.Value, fi.Name.Name, target, diag.KindConstantString)
 	switch {
@@ -178,6 +187,8 @@ func (c *checker) emitString(env *env, fi *syntax.FieldItem, target string) {
 		c.report(env, diag.E8009.AtPackage(env.span(fi.Value), text))
 	case fi.Name.Name == OptNamespace:
 		c.namespaceFinding(env, fi.Value, text)
+	case fi.Name.Name == OptPrefix && target == TargetC:
+		c.cPrefixFinding(env, fi.Value, text)
 	case fi.Name.Name == OptPrefix && !prefixRe.MatchString(text):
 		c.report(env, diag.E8009.AtPrefix(env.span(fi.Value), text, target))
 	}

@@ -8,12 +8,15 @@ import (
 	"github.com/fantasim/canonlang/internal/syntax"
 )
 
+// emitWords are an emit's one-word options, defaulted, compared as a whole: the mode, Go's package, C++'s namespace, C's prefix and header (CODEGEN.md §2.1).
+type emitWords struct {
+	mode, pkg, ns, prefix, header string
+}
+
 // emitSignature is an emit's options but out, defaulted, values and open as sorted sets (CODEGEN.md §2.1).
 type emitSignature struct {
-	mode    string
-	values  []string
-	pkg, ns string
-	open    []string
+	emitWords
+	values, open []string
 }
 
 // emitGroupRule is one E8002 rule over the emits of one code target, in order; it marks the emits
@@ -130,29 +133,31 @@ func (c *checker) emitsShareNamespace(group []emitSite, refused []bool) {
 }
 
 // defaultedOptions is s's signature: mode baked when absent, values every public let when absent,
-// Go's package from out, C++'s namespace from the package path; a defines emit takes out and mode
+// Go's package from out, C++'s namespace and C's prefix from the package path, C's header inline; a defines emit takes out and mode
 // alone. False when an option's value is not one check reads (E8009 or E1132 there).
 func (c *checker) defaultedOptions(s emitSite) (emitSignature, bool) {
 	mode, known := emitModeWord(s.decl, s.target)
 	if !known || definesMode(s.decl, s.target) {
-		return emitSignature{mode: mode}, known
+		return emitSignature{emitWords: emitWords{mode: mode}}, known
 	}
 	values, valuesKnown := c.valueSet(s)
 	open, openKnown := nameSet(EmitOption(s.decl, OptOpen))
-	sig := emitSignature{mode: mode, values: values, open: open}
+	sig := emitSignature{emitWords: emitWords{mode: mode}, values: values, open: open}
 	nameKnown := true
 	switch s.target {
 	case TargetGo:
 		sig.pkg, nameKnown = c.emitPackage(s)
 	case TargetCpp:
 		sig.ns, nameKnown = c.emitNamespace(s)
+	case TargetC:
+		sig.prefix, sig.header, nameKnown = c.cOptions(s)
 	}
 	return sig, valuesKnown && openKnown && nameKnown
 }
 
 // equal reports two signatures alike.
 func (a emitSignature) equal(b emitSignature) bool {
-	return a.mode == b.mode && a.pkg == b.pkg && a.ns == b.ns && slices.Equal(a.values, b.values) && slices.Equal(a.open, b.open)
+	return a.emitWords == b.emitWords && slices.Equal(a.values, b.values) && slices.Equal(a.open, b.open)
 }
 
 // valueSet is the set an emit's values select: the names listed, or every public let when absent.

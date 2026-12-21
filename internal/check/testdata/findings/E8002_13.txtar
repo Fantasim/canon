@@ -1,0 +1,32 @@
+CODEGEN.md §2.1, §8a.1 CS-03, DECISIONS 721, 734: two emits c of one package with one prefix, written or the default, are E8002 prefix at the later target word; two prefixes are none.
+-- a/a.canon --
+package a
+
+emit c { out: "@client/a" }
+emit c { out: "@web/a", mode: types }
+-- b/b.canon --
+package b
+
+emit c { out: "@client/b", prefix: "game" }
+emit c { out: "@web/b", mode: types, prefix: "game" }
+-- d/d.canon --
+package d
+
+emit c { out: "@client/d", mode: types }
+emit c { out: "@web/d", prefix: "d" }
+-- e/e.canon --
+package e
+
+emit c { out: "@client/e" }
+emit c { out: "@web/e", prefix: "e2" }
+-- findings.txt --
+error[E8002]  a/a.canon:4:6
+  package a has two emits c with prefix a: a program linking both would hold two definitions of one symbol; give one emit another prefix
+
+error[E8002]  b/b.canon:4:6
+  package b has two emits c with prefix game: a program linking both would hold two definitions of one symbol; give one emit another prefix
+
+error[E8002]  d/d.canon:4:6
+  package d has two emits c with prefix d: a program linking both would hold two definitions of one symbol; give one emit another prefix
+
+3 errors, 0 warnings in 4 packages (…)

@@ -297,6 +297,7 @@ const (
 	TargetText   = syntax.WordText
 	TargetBash   = "bash"
 	TargetEnv    = "env"
+	TargetC      = "c"
 	OptOut       = "out"
 	OptMode      = "mode"
 	OptPackage   = "package"
@@ -304,6 +305,9 @@ const (
 	OptValues    = methodValues
 	OptOpen      = "open"
 	OptPrefix    = "prefix"
+	OptCHeader   = "header"
+	headerInline = "inline"
+	headerStable = "stable"
 	ModeBaked    = "baked"
 	ModeEmbedded = "embedded"
 	ModeData     = "data"
@@ -320,6 +324,13 @@ const (
 	envOutPattern = `^(\.env(\.[A-Za-z0-9_-]+)?|[^.].*\.env)$`
 	prefixPattern = `^([A-Z][A-Z0-9_]*)?$`
 	envStageName  = ".env.canon-tmp"
+)
+
+// The form CN-01 fixes for a C prefix: words of letters and digits joined by _, not canon nor canon_…, nor a shape C17 §7.31 reserves (CODEGEN.md §3.3, DECISIONS 722).
+const (
+	cPrefixPattern   = `^[A-Za-z][A-Za-z0-9]*(_[A-Za-z0-9]+)*$`
+	cReservedPattern = `^(E[0-9A-Z]|(is|to|str|mem|wcs)[a-z])`
+	canonWord        = "canon"
 )
 
 // Load forms and options (WIRE.md §6.1).
