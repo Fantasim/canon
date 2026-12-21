@@ -9038,3 +9038,12 @@ round 2", "PS1 review", "PS2 round 2"):
      CL-21 orders this package's `@codes` keys by declaration position. (2) CS-34's undefined-symbol sets of an object that reads
      another package's types also hold the stamp objects its header redeclares (rule 4 makes them unavoidable; each is one byte of the
      owner's `.rodata`). Reason: each is what the code must do once 754 holds (GEN-C-FOREIGN, v0.5.2 run, 2026-12-21).
+756. **C across packages, fourth readings (CODEGEN.md §2.8, §8a.3 CS-04 rule 1, §8a.5 CS-16; follows 752 (5), 754, 755).** (1) When Q
+     writes or hashes another package P's type blocks, it lays out only what those blocks read: P's tables' ids, keys and types, never
+     P's other values or their stored results, so Q's output is the same whether or not the run selects P (752 (5) forces P's tables
+     alone). (2) A Q whose copy of a package R differs from the copy of R that Q's copy of P uses (two C types for one Canon type in
+     one program) is refused at stage E, `E8004` with a new variant naming both copies and the way out (one copy of R reachable from
+     Q's root); until IR-CCOPIES builds it the C fails to compile (owed v0.5.2 55). (3) A finite method of another package's record
+     with a parameter of another package's enum is GEN-C-FNS's (owed 53). CS-34 carries 755 (2). Reason: a consumer's output must not
+     depend on the selection, and a program must not hold two C types for one Canon type (GEN-C-FOREIGN's review, v0.5.2 run,
+     2026-12-21).

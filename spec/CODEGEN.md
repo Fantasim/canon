@@ -4378,7 +4378,7 @@ The storage of a baked value is reference layout (§1.3): no program names it, a
   - **freestanding, clang**: `-std=c99 -ffreestanding -nostdlibinc -fno-stack-protector`, on x86-64 (`--target=x86_64-linux-gnu`), i386 (`--target=i386-linux-gnu`, plus `-fno-pic`: a position-independent i386 object leaves the linker-defined `_GLOBAL_OFFSET_TABLE_` undefined), powerpc (`--target=powerpc-linux-gnu`, plus `-fno-pic`) and Cortex-M4 (`--target=thumbv7em-none-eabi -mcpu=cortex-m4`);
   - **freestanding, gcc** (CS-30 and §9 promise GCC): `-std=c99 -ffreestanding -fno-stack-protector`, without `-nostdlibinc`, which is clang's alone, on x86-64.
 
-  On those rows the undefined-symbol set of every generated and runtime object is a subset of {`abort`} when hosted (an object with no trap has none) and empty when freestanding (CT-09). A toolchain that enables the stack protector adds its own `__stack_chk_fail` and `__stack_chk_guard` to any function with a local array: documented as the toolchain's, not ours.
+  On those rows the undefined-symbol set of every generated and runtime object is a subset of {`abort`} when hosted (an object with no trap has none) and empty when freestanding (CT-09), beside the stamp objects of other packages its header redeclares (CS-04 rule 4, DECISIONS 755 (2)). A toolchain that enables the stack protector adds its own `__stack_chk_fail` and `__stack_chk_guard` to any function with a local array: documented as the toolchain's, not ours.
 
 ### 8a.9 Errors, traps and refusals
 
