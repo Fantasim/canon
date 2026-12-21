@@ -6,6 +6,7 @@ import (
 	"unicode"
 
 	"github.com/fantasim/canonlang/internal/check"
+	cruntime "github.com/fantasim/canonlang/internal/gen/c/runtime"
 )
 
 // CNamePlan is the C name plan of a package and its c emit for every type-level construct (CODEGEN.md §3.3 CN-01, CN-02, §3.5 CN-08, CN-10; §8a.4, §8a.6): each enum with its members, count and helpers, each kind and branch enum, each table id, each constant, each view with its optional readers, the bound constants, a baked container's FindBy<F>, the include guard and the defines, every one beginning with the emit's prefix, in the one scope of the C program, canon_c.h's identifiers included. Stage E reports E8005 and E8011 from its problems and across every package's C emits (CN-08); gen/c writes every name from its lookups and the C words (CN-11). It keeps the values a baked emit selects, each case's variant, the FindBy<F> names (whose meetings are E8005 finder) and every name but canon_c.h's that another package's C emit can meet.
@@ -60,7 +61,7 @@ func (pl *CNamePlan) Guard() string {
 	if pl.e.CPrefix != path {
 		path += underscore + pl.e.CPrefix
 	}
-	return cGuardStart + path + cGuardEnd
+	return cruntime.CGuardStart + path + cruntime.CGuardEnd
 }
 
 func (pl *CNamePlan) name(parts ...string) string {
@@ -105,12 +106,12 @@ func (pl *CNamePlan) Enumerator(e *Enum, m *EnumMember) string {
 
 // EnumCount is an enum's member count, pfx_kECount (CN-02, CS-08).
 func (pl *CNamePlan) EnumCount(e *Enum) string {
-	return pl.name(cppConstPrefix + pl.typeWord(e) + cCount)
+	return pl.name(cppConstPrefix + pl.typeWord(e) + cruntime.CCount)
 }
 
 // EnumLiveCount is the count of an enum's members not retired, pfx_kELiveCount (CS-08).
 func (pl *CNamePlan) EnumLiveCount(e *Enum) string {
-	return pl.name(cppConstPrefix + pl.typeWord(e) + cLiveCount)
+	return pl.name(cppConstPrefix + pl.typeWord(e) + cruntime.CLiveCount)
 }
 
 // Helper is the helper word of a C type, a constant or a view: <name>_<word> (pfx_E_ToName, pfx_<Rec>Id_FromWire, pfx_<NAME>_Len; CN-02, CS-08).
@@ -118,19 +119,19 @@ func (pl *CNamePlan) Helper(name, word string) string { return name + underscore
 
 // EnumOrdinalOfCode is a @codes enum's code index, the reference layout's pfx_d_EOrdinalOfCode (CS-08, §1.3).
 func (pl *CNamePlan) EnumOrdinalOfCode(e *Enum) string {
-	return pl.name(cDetail, pl.typeWord(e)+cOrdinalOfCode)
+	return pl.name(cruntime.CDetail, pl.typeWord(e)+cruntime.COrdinalOfCode)
 }
 
 // ViewName is the view of a record, variant, case with fields or dependent type, pfx_<T>View (CN-02, CS-20).
-func (pl *CNamePlan) ViewName(class any) string { return pl.name(pl.typeWord(class) + CView) }
+func (pl *CNamePlan) ViewName(class any) string { return pl.name(pl.typeWord(class) + cruntime.CView) }
 
 // ViewGetter is the reader of an optional member of a view, pfx_<T>View_Get<F> (CN-02, CS-21).
 func (pl *CNamePlan) ViewGetter(class any, f *Field) string {
-	return pl.Helper(pl.ViewName(class), CGet+fieldWord(f))
+	return pl.Helper(pl.ViewName(class), cruntime.CGet+fieldWord(f))
 }
 
 // KindName is a variant's kind enum, pfx_<X>Kind (CN-02, CS-08).
-func (pl *CNamePlan) KindName(v *Variant) string { return pl.name(pl.typeWord(v) + CKind) }
+func (pl *CNamePlan) KindName(v *Variant) string { return pl.name(pl.typeWord(v) + cruntime.CKind) }
 
 // KindMember is a case's kind enumerator, pfx_<X>Kind_<c>: c verbatim, escaped as C++ escapes it, or its @c(name:) (CN-02, §3.5).
 func (pl *CNamePlan) KindMember(v *Variant, c *Case) string {
@@ -138,7 +139,9 @@ func (pl *CNamePlan) KindMember(v *Variant, c *Case) string {
 }
 
 // BranchName is a dependent type's branch enum, pfx_<D>Branch (CN-02, CS-08).
-func (pl *CNamePlan) BranchName(d *Dependent) string { return pl.name(pl.typeWord(d) + CBranch) }
+func (pl *CNamePlan) BranchName(d *Dependent) string {
+	return pl.name(pl.typeWord(d) + cruntime.CBranch)
+}
 
 // BranchMember is a branch's enumerator, pfx_<D>Branch_<b>, b verbatim as C++'s (CN-02, §5.6).
 func (pl *CNamePlan) BranchMember(d *Dependent, b *Branch) string {
@@ -146,7 +149,7 @@ func (pl *CNamePlan) BranchMember(d *Dependent, b *Branch) string {
 }
 
 // IDName is the id enum of a table of rec, pfx_<Rec>Id (CN-02, CS-09).
-func (pl *CNamePlan) IDName(rec *Record) string { return pl.name(pl.typeWord(rec) + CID) }
+func (pl *CNamePlan) IDName(rec *Record) string { return pl.name(pl.typeWord(rec) + cruntime.CID) }
 
 // IDMember is a table key's enumerator, pfx_<Rec>Id_<key>, the key verbatim, escaped as C++ escapes it (CN-02, CS-09).
 func (pl *CNamePlan) IDMember(rec *Record, key string) string {
@@ -155,12 +158,12 @@ func (pl *CNamePlan) IDMember(rec *Record, key string) string {
 
 // IDCount is an id's member count, pfx_k<Rec>IdCount (CS-09).
 func (pl *CNamePlan) IDCount(rec *Record) string {
-	return pl.name(cppConstPrefix + pl.typeWord(rec) + CID + cCount)
+	return pl.name(cppConstPrefix + pl.typeWord(rec) + cruntime.CID + cruntime.CCount)
 }
 
 // IDOrdinalOfCode is a coded id's code index, pfx_d_<Rec>IdOrdinalOfCode (§3.3, §8a.4).
 func (pl *CNamePlan) IDOrdinalOfCode(rec *Record) string {
-	return pl.name(cDetail, pl.typeWord(rec)+CID+cOrdinalOfCode)
+	return pl.name(cruntime.CDetail, pl.typeWord(rec)+cruntime.CID+cruntime.COrdinalOfCode)
 }
 
 // ConstName is a constant, pfx_<NAME>: its name verbatim, or its @c(name:) (CN-02, CS-08).
@@ -173,7 +176,7 @@ func (pl *CNamePlan) BoundName(class any, f *Field, b BoundConst) string {
 
 // FindByName is a baked container's lookup by @stable field f, pfx_<V>_FindBy<F>, V and F UpperCamel of the Canon names, which an override does not change (CN-05, CS-10; the finder way out renames the field, DECISIONS 369).
 func (pl *CNamePlan) FindByName(v *Value, f *Field) string {
-	return pl.name(UpperCamel(v.Name), CFindBy+UpperCamel(f.Name))
+	return pl.name(UpperCamel(v.Name), cruntime.CFindBy+UpperCamel(f.Name))
 }
 
 // cValidIdent is the namer's test of a derived C name: a plain identifier, neither a C23 or C++20 keyword, a reserved shape (_X, __, C17 §7.31's library shapes) nor a name of the C library list; reserved is set when it fails for one of those, E8011 cReserved or cLibrary (CODEGEN.md §3.5 CN-08), rather than for not being an identifier (E8011 derived).
@@ -193,7 +196,7 @@ func cReserved(name string) bool { return cKeywords()[name] || cReservedShape.Ma
 // cPrefixForm reports a prefix CN-01 accepts: words of letters and digits joined by _, starting with a letter, neither canon nor beginning with canon_, nor with a shape C17 §7.31 reserves; check reports any other as E8009 cPrefix (DECISIONS 734), and no C name is judged under it (DECISIONS 213).
 func cPrefixForm(p string) bool {
 	words := strings.Split(p, underscore)
-	if p == cCanon || words[0] == cCanon && len(words) > 1 || cReservedShape.MatchString(p) || !identPattern.MatchString(p) {
+	if p == cruntime.CCanon || words[0] == cruntime.CCanon && len(words) > 1 || cReservedShape.MatchString(p) || !identPattern.MatchString(p) {
 		return false
 	}
 	return !slices.Contains(words, "") && unicode.IsLetter(rune(p[0]))

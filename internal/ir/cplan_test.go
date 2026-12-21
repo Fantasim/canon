@@ -139,9 +139,9 @@ func cPlanRows(p *ir.Package, pl *ir.CNamePlan) []cPlanRow {
 		{"CN-02: member escaped as C++'s", pl.Enumerator(tone, tone.Members[1]), "gs_Tone_new_"},
 		{"CN-02: count", pl.EnumCount(tone), "gs_kToneCount"},
 		{"CS-08: live count", pl.EnumLiveCount(tone), "gs_kToneLiveCount"},
-		{"CN-02: helper ToName", pl.Helper(pl.EnumName(tone), ir.CToName), "gs_Tone_ToName"},
-		{"CN-02: helper LiveMember", pl.Helper(pl.EnumName(tone), ir.CLiveMember), "gs_Tone_LiveMember"},
-		{"CN-02: helper FromCode", pl.Helper(pl.EnumName(element), ir.CFromCode), "gs_Element_FromCode"},
+		{"CN-02: helper ToName", pl.Helper(pl.EnumName(tone), cruntime.CToName), "gs_Tone_ToName"},
+		{"CN-02: helper LiveMember", pl.Helper(pl.EnumName(tone), cruntime.CLiveMember), "gs_Tone_LiveMember"},
+		{"CN-02: helper FromCode", pl.Helper(pl.EnumName(element), cruntime.CFromCode), "gs_Element_FromCode"},
 		{"CS-08: code index", pl.EnumOrdinalOfCode(element), "gs_d_ElementOrdinalOfCode"},
 		{"CN-10: @c(name:) on an enum", pl.EnumName(tint), "gs_Hue"},
 		{"CN-10: @c(name:) on a member", pl.Enumerator(tint, tint.Members[0]), "gs_Hue_Pale"},
@@ -165,7 +165,7 @@ func cPlanRows(p *ir.Package, pl *ir.CNamePlan) []cPlanRow {
 		{"CS-09: id count", pl.IDCount(slot), "gs_kSlotIdCount"},
 		{"CS-09: coded id's code index", pl.IDOrdinalOfCode(item), "gs_d_ItemIdOrdinalOfCode"},
 		{"CN-02: constant", pl.ConstName(p.Consts[0]), "gs_MAX_STACK"},
-		{"CS-08: list constant Len", pl.Helper(pl.ConstName(p.Consts[1]), ir.CLen), "gs_LEVELS_Len"},
+		{"CS-08: list constant Len", pl.Helper(pl.ConstName(p.Consts[1]), cruntime.CLen), "gs_LEVELS_Len"},
 		{"CN-10: @c(name:) on a constant", pl.ConstName(p.Consts[2]), "gs_R"},
 		{"CN-10: @c(name:) on a field renames its view getter", pl.ViewGetter(item, item.Fields[1]), "gs_ItemView_GetLabel"},
 		{"CN-05, DECISIONS 744 (3): FindBy<F> and V from the Canon names, whatever the field's and the value's @c(name:)", pl.FindByName(p.Values[0], item.Fields[1]), "gs_Items_FindByName"},
@@ -214,11 +214,11 @@ func TestCNamePlan(t *testing.T) {
 // CODEGEN.md §3.3 CN-02, CN-05, CN-11 (DECISIONS 678, 722): the words gen/c writes C names from, exported by ir, are the spec's spellings; a word renamed here and not in the spec fails.
 func TestCWords(t *testing.T) {
 	got := []string{
-		ir.CToName, ir.CToWire, ir.CFromWire, ir.CIsRetired, ir.CMember, ir.CLiveMember, ir.CFromCode, ir.CToPosition,
-		ir.CView, ir.CKind, ir.CBranch, ir.CID,
-		ir.CLen, ir.CAt, ir.CReadAt, ir.CGet, ir.CGetID, ir.CFind, ir.CFindBy, ir.CKey, ir.CRetired, ir.CRead,
-		ir.CReadRec, ir.CBegin, ir.CNext, ir.CKeyAt, ir.CValueAt, ir.CReadValueAt, ir.CAtValue, ir.CGetKind, ir.CAs,
-		ir.CValue, ir.CRow, ir.CElem, ir.CCell, ir.CResult,
+		cruntime.CToName, cruntime.CToWire, cruntime.CFromWire, cruntime.CIsRetired, cruntime.CMember, cruntime.CLiveMember, cruntime.CFromCode, cruntime.CToPosition,
+		cruntime.CView, cruntime.CKind, cruntime.CBranch, cruntime.CID,
+		cruntime.CLen, cruntime.CAt, cruntime.CReadAt, cruntime.CGet, cruntime.CGetID, cruntime.CFind, cruntime.CFindBy, cruntime.CKey, cruntime.CRetired, cruntime.CRead,
+		cruntime.CReadRec, cruntime.CBegin, cruntime.CNext, cruntime.CKeyAt, cruntime.CValueAt, cruntime.CReadValueAt, cruntime.CAtValue, cruntime.CGetKind, cruntime.CAs,
+		cruntime.CValue, cruntime.CRow, cruntime.CElem, cruntime.CCell, cruntime.CResult,
 	}
 	want := strings.Fields("ToName ToWire FromWire IsRetired Member LiveMember FromCode ToPosition View Kind Branch Id " +
 		"Len At ReadAt Get GetId Find FindBy Key Retired Read ReadRec Begin Next KeyAt ValueAt ReadValueAt AtValue GetKind As " +
@@ -265,7 +265,7 @@ func FuzzCIdent(f *testing.F) {
 			name  string
 			items []any
 		}{
-			{pl.EnumName(en), []any{en}}, {pl.EnumCount(en), []any{en}}, {pl.Helper(pl.EnumName(en), ir.CToName), []any{en}},
+			{pl.EnumName(en), []any{en}}, {pl.EnumCount(en), []any{en}}, {pl.Helper(pl.EnumName(en), cruntime.CToName), []any{en}},
 			{pl.Enumerator(en, en.Members[0]), []any{en.Members[0], en}}, {pl.Enumerator(en, en.Members[1]), []any{en.Members[1], en}},
 			{pl.ConstName(c), []any{c}},
 		}

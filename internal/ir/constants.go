@@ -437,8 +437,7 @@ const (
 	CppBulkMinElems, cppBulkPrefix, cppElemsSuffix = 8, "kBulk", "Elems" // gen/cpp's fewest array elements, kBulk<N>, k<NAME>Elems (DECISIONS 392)
 	cppNestedIndex, cppTempPrefix                  = "n", "t"
 	// a dependent type's define value storage (DECISIONS 298): Go's carries an interior `_`, C++'s a final one, as every generated member.
-	goDefineStore                                   = "define_value"
-	cppDefineValue                                  = "defineValue_"
+	goDefineStore, cppDefineValue                   = "define_value", "defineValue_"
 	macroStdSection, macroWarnSection, macroComment = "std", "warn", "#" // the non-name lines of text/cpp_macros.txt
 )
 
@@ -463,37 +462,12 @@ const (
 	rangeExclusive, rangeInclusive  = "..", "..="
 )
 
-const variantValue, variantByteLength, variantElementCount = "value", "byteLength", "elementCount"
-
-const goLookupKeys, goLookupAt = "lookupKeys", "lookupAt" // a lookup's enum tables lookupKeys_<E>, lookupAt_<E> (CODEGEN.md §5.10)
-
-const noMemberKindFormat = "Kind(%s)" // E8304's typ for a variant's case kind
-
-const loopLabelPrefix = "loop" // starts LoopLabel
+const (
+	variantValue, variantByteLength, variantElementCount = "value", "byteLength", "elementCount"
+	goLookupKeys, goLookupAt                             = "lookupKeys", "lookupAt" // a lookup's enum tables lookupKeys_<E>, lookupAt_<E> (CODEGEN.md §5.10)
+	noMemberKindFormat                                   = "Kind(%s)"               // E8304's typ for a variant's case kind
+	loopLabelPrefix                                      = "loop"                   // starts LoopLabel
+)
 
 // A pure function's caller beside the conformance test, the wording both generators share (DECISIONS 644 (D-FNRESULT)).
 const PureCallerMethod, PureCallerFn = "The method", "The public function"
-
-// The words of C names (CODEGEN.md §3.3 CN-02, CN-05, CN-11; DECISIONS 678, 722): gen/c writes every name from the plan and these, declaring none of its own.
-const (
-	CToName, CToWire, CFromWire      = CppToName, CppToWire, cppFromWire
-	CIsRetired, CMember, CLiveMember = CppIsRetired, "Member", "LiveMember"
-	CFromCode, CToPosition, CView    = fromCodeSuffix, CppToPosition, "View"
-	CKind, CBranch, CID              = GoKind, branchWord, cppIDSuffix
-	CLen, CAt, CReadAt               = GoLen, GoAt, "ReadAt"
-	CGet, CGetID, CFind              = GoGet, "GetId", GoFind
-	CFindBy, CKey, CRetired          = goFindByPrefix, cppKey, GoRetired
-	CRead, CReadRec, CBegin          = cppReadPrefix, "ReadRec", "Begin"
-	CNext, CKeyAt, CValueAt          = "Next", "KeyAt", "ValueAt"
-	CReadValueAt, CAtValue, CGetKind = "ReadValueAt", "AtValue", "GetKind"
-	CAs, CValue, CRow                = cppAsPrefix, asValueSuffix, rowSuffix
-	CElem, CCell, CResult            = boundElem, "Cell", "Result"
-)
-
-// C names' own parts: a count's and a code index's words, reference layout's d_, the include guard's ends (CODEGEN.md §3.3 CN-02, §3.5 CN-08), C's reserved shapes (_X, __ and C17 §7.31's library shapes) and the word CN-01 keeps for canon.
-const (
-	cCount, cLiveCount, cOrdinalOfCode = goCountSuffix, "LiveCount", cppOrdinalOfCode
-	cDetail, cGuardStart, cGuardEnd    = "d", "CANON_C_GEN_", "_H"
-	cReservedPattern                   = `^(_[A-Z]|E[0-9A-Z]|(is|to|str|mem|wcs)[a-z])|__`
-	cCanon                             = "canon"
-)

@@ -14,3 +14,27 @@ const (
 
 // hashMark begins a C directive and a comment line of a word list under text/.
 const hashMark = "#"
+
+// The words of C names (CODEGEN.md §3.3 CN-02, CN-05, CN-11; DECISIONS 678, 722): gen/c writes every name from the plan and these, declaring none of its own.
+const (
+	CToName, CToWire, CFromWire      = "ToName", "ToWire", "FromWire"
+	CIsRetired, CMember, CLiveMember = "IsRetired", "Member", "LiveMember"
+	CFromCode, CToPosition, CView    = "FromCode", "ToPosition", "View"
+	CKind, CBranch, CID              = "Kind", "Branch", "Id"
+	CLen, CAt, CReadAt               = "Len", "At", "ReadAt"
+	CGet, CGetID, CFind              = "Get", "GetId", "Find"
+	CFindBy, CKey, CRetired          = "FindBy", "Key", "Retired"
+	CRead, CReadRec, CBegin          = "Read", "ReadRec", "Begin"
+	CNext, CKeyAt, CValueAt          = "Next", "KeyAt", "ValueAt"
+	CReadValueAt, CAtValue, CGetKind = "ReadValueAt", "AtValue", "GetKind"
+	CAs, CValue, CRow                = "As", "Value", "Row"
+	CElem, CCell, CResult            = "Elem", "Cell", "Result"
+)
+
+// C names' own parts: a count's and a code index's words, reference layout's d_, the include guard's ends (CODEGEN.md §3.3 CN-02, §3.5 CN-08), C's reserved shapes (_X, __ and C17 §7.31's library shapes) and the word CN-01 keeps for canon.
+const (
+	CCount, CLiveCount, COrdinalOfCode = "Count", "LiveCount", "OrdinalOfCode"
+	CDetail, CGuardStart, CGuardEnd    = "d", "CANON_C_GEN_", "_H"
+	CReservedPattern                   = `^(_[A-Z]|E[0-9A-Z]|(is|to|str|mem|wcs)[a-z])|__`
+	CCanon                             = "canon"
+)

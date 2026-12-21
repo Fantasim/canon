@@ -91,10 +91,10 @@ func (pl *CNamePlan) enumBuilders(e *Enum) []func() string {
 		out = append(out, helper(w))
 	}
 	if retiredMembers(e) {
-		out = append(out, func() string { return pl.EnumLiveCount(e) }, helper(CLiveMember))
+		out = append(out, func() string { return pl.EnumLiveCount(e) }, helper(cruntime.CLiveMember))
 	}
 	if e.Codes != nil {
-		out = append(out, helper(CFromCode), helper(CToPosition), func() string { return pl.EnumOrdinalOfCode(e) })
+		out = append(out, helper(cruntime.CFromCode), helper(cruntime.CToPosition), func() string { return pl.EnumOrdinalOfCode(e) })
 	}
 	return out
 }
@@ -176,7 +176,7 @@ func (pl *CNamePlan) declareID(v *Value, rec *Record) {
 	builders := []func() string{func() string { return pl.IDCount(rec) }}
 	words := cIDHelpers
 	if v.Type.Coded != nil {
-		words = append(slices.Clip(words), CFromCode, CToPosition)
+		words = append(slices.Clip(words), cruntime.CFromCode, cruntime.CToPosition)
 		builders = append(builders, func() string { return pl.IDOrdinalOfCode(rec) })
 	}
 	for _, w := range words {
