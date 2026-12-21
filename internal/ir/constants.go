@@ -472,5 +472,7 @@ const (
 	loopLabelPrefix    = "loop" // starts LoopLabel
 )
 
+const cStringLiteralLimit = 4095
+
 // A pure function's caller beside the conformance test, the wording both generators share (DECISIONS 644 (D-FNRESULT)).
 const PureCallerMethod, PureCallerFn = "The method", "The public function"

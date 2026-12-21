@@ -24,7 +24,7 @@ func init() {
 	emitRules[TargetText] = []func(*stage, *unit, *emitSite){(*stage).checkTextResults}
 	shell := []func(*stage, *unit, *emitSite){(*stage).checkShell}
 	emitRules[TargetBash], emitRules[TargetEnv] = shell, shell
-	emitRules[TargetC] = append(slices.Clone(code), (*stage).checkCInputs, (*stage).checkCTranslated) // CODEGEN.md §8a.9, DECISIONS 721, 730
+	emitRules[TargetC] = append(slices.Clone(code), (*stage).checkCInputs, (*stage).checkCTranslated, (*stage).checkCLongStrings, (*stage).checkCDependentResults) // CODEGEN.md §8a.9, DECISIONS 721, 730
 	modeRules[ModeEmbedded] = []func(*stage, *unit, *emitSite){(*stage).checkContainers, (*stage).checkFingerprinted}
 	modeRules[ModeData] = []func(*stage, *unit, *emitSite){(*stage).checkContainers, (*stage).checkDataFns, (*stage).checkFingerprinted}
 	modeRules[ModeTypes] = []func(*stage, *unit, *emitSite){(*stage).checkTypesMode}

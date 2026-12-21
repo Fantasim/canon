@@ -211,6 +211,7 @@ var wayOf = map[diag.Kind]diag.Kind{
 	diag.KindShellVariant:  diag.KindWayShellVariant, diag.KindShellNestedCollection: diag.KindWayShellNestedCollection,
 	diag.KindShellCollection: diag.KindWayShellCollection,
 	diag.KindCTranslatedFn:   diag.KindWayCTranslatedFn, diag.KindCInputField: diag.KindWayCInputField,
+	diag.KindCLongString: diag.KindWayCLongString, diag.KindCDependentResult: diag.KindWayCDependentResult,
 }
 
 // The parts SH-13 refuses, each with its E8019 kind pair (ERRORS.md §1.4, DECISIONS 714), and the E8151 row's.

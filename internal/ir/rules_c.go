@@ -1,6 +1,10 @@
 package ir
 
-import "github.com/fantasim/canonlang/internal/diag"
+import (
+	"github.com/fantasim/canonlang/internal/diag"
+	"github.com/fantasim/canonlang/internal/types"
+	"github.com/fantasim/canonlang/internal/value"
+)
 
 // cppRefusals reports cpp, or c, which refuses what baked cpp refuses (CODEGEN.md §8a.9, DECISIONS 721).
 func cppRefusals(t Target) bool { return t == TargetCpp || t == TargetC }
@@ -21,6 +25,24 @@ func (s *stage) checkCTranslated(u *unit, es *emitSite) {
 	for _, site := range s.ownFns(u) {
 		if site.fn.Kind == FnTranslated {
 			u.reportGenConstruct(es, site.span(), diag.KindCTranslatedFn)
+		}
+	}
+}
+
+// checkCLongStrings is E8019 `CLongString` at each String constant of u whose UTF-8 bytes pass C99's translation limit: CS-08 writes a constant as a literal, which -pedantic turns into -Woverlength-strings; a let's string lives in the pool and has no limit. It depends on no mode, as the other c refusals (CODEGEN.md §8a.4 CS-08, §8a.9, DECISIONS 749).
+func (s *stage) checkCLongStrings(u *unit, es *emitSite) {
+	for _, c := range u.consts {
+		if str, ok := c.c.V.(*value.Str); ok && c.c.Type.Kind == types.String && len(str.V) > cStringLiteralLimit {
+			u.reportGenConstruct(es, c.span(), diag.KindCLongString)
+		}
+	}
+}
+
+// checkCDependentResults is E8019 `CDependentResult` at each lookup of u whose result type holds a dependent type: its cells have no handle in C (DECISIONS 747 (4)) and E8017 keeps dependent types inside fields (CODEGEN.md §8a.9, DECISIONS 749).
+func (s *stage) checkCDependentResults(u *unit, es *emitSite) {
+	for _, site := range s.ownFns(u) {
+		if site.fn.Kind == FnLookup && typeHolds(&site.fn.Result, isDependent) {
+			u.reportGenConstruct(es, site.span(), diag.KindCDependentResult)
 		}
 	}
 }
