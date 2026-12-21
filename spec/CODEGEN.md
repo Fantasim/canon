@@ -4391,6 +4391,8 @@ The storage of a baked value is reference layout (§1.3): no program names it, a
 | `mode: data`, `mode: embedded` | `E8019` `unbuilt`, `alt` `baked` | `baked` (0.5.3 builds `data`) |
 | a translated function in the package | `E8019` `mode`, kind `CTranslatedFn` | make it a lookup (finite parameters, at most 8,192 cells) or a precomputed function, or give the package no C emit |
 | an `input` field | `E8019` `mode`, kind `CInputField` (`InputField`'s way, "emit the package in baked or data mode", is false for C) | keep the input fields in a package of their own with no C emit |
+| a `String` constant over 4,095 bytes (CS-08's literal; C99 §5.2.4.1, `-Woverlength-strings`) | `E8019` `mode`, kind `CLongString` | make it a `let`, whose string the pool holds |
+| a lookup whose result type holds a dependent type (747 (4) gives it no handle) | `E8019` `mode`, kind `CDependentResult` | return the branch's key and look the value up, or make the function precomputed with a record result |
 | `@reload` on a value | `E8202`, as every `baked` and `types` emit | keep the value without `@reload`, or read it with 0.5.3's snapshot open (ADR-0031) |
 | what C++ `baked` refuses (its common and `baked` rules but legacy structs; a case used as a type is refused as in C++) | `E8019` with those kinds and ways | those ways out. Nothing C++ `baked` writes is refused in C; C may lift one of these later with a reviewed reason. A c emit judges no translation (DECISIONS 738): the findings about what a translated function reads (`E8019` `UnselectedTableRead`, `SelfReadNotAPath`; `E8014` `TableRead` in `types` mode) are not reported under it, its translated functions being `CTranslatedFn` alone. |
 | precomputed or lookup functions in `types` | `E8014`, as C++ | `baked` |

@@ -8967,3 +8967,10 @@ round 2", "PS1 review", "PS2 round 2"):
      generated C writes is `cruntime`'s, in `Identifiers()`, so a define of that name is refused (CN-11, 747 (8)). Reason: the stamp's
      purpose is a link failure on a header a consumer would misread, nothing more; each other reading is the one built, and the C surface
      stays one name per thing (GEN-C-TYPES's review, v0.5.2 run, 2026-12-21).
+749. **Two C refusals (CODEGEN.md §8a.9; ERRORS.md §1.4; follows 747 (4), owed v0.5.2 40, 44).** A C emit refuses at stage E, as
+     `E8019` `mode` with a kind and its way out: (1) a `String` constant over 4,095 bytes (`CLongString`): CS-08 writes a constant as
+     a literal, and C99's translation limit (§5.2.4.1) is 4,095 bytes, which `-pedantic` turns into `-Woverlength-strings`; a `let`'s
+     string lives in the pool, a byte array, and has no limit; (2) a lookup (a precomputed or finite function in the C surface) whose
+     result type holds a dependent type (`CDependentResult`): its cells have no handle (747 (4)) and `E8017` keeps dependent types
+     inside fields. Reason: both are constructs C cannot write as ruled; refusing at stage E keeps `cgen` total (DECISIONS 305),
+     and each has a plain way out (v0.5.2 run, 2026-12-21).
