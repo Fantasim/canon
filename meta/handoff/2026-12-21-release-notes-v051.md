@@ -6,7 +6,7 @@ Verify with `checksums.txt` (`sha256sum -c checksums.txt`). On Linux and macOS, 
 
 Checksums (`checksums.txt`): <<TO FILL: the five checksum lines>>
 
-The tag is at `<<TO FILL: tag SHA>>`.
+The tag is at `a7315624f3f1d867257bfa41d6388452accd235c`.
 
 ## What changed
 
@@ -57,7 +57,7 @@ A point release (DECISIONS 713). The language stays `canon: "0.2"`; no format ch
 - Step 1 (`make check`), phase A (stress, fuzz-edit, every fuzz target) and phase B (progen-nightly) are green (decision log 2026-12-19).
 - Phase C: not met. `bench-ab` (v0.5.0 against the candidate) failed its 10% bound on one measure, "Edit one field, p95 of 200 accepted Sets": the candidate measured 0.058 s, 0.677 s and 0.473 s in three runs, v0.5.0 0.430 s in the last; a four-round interleaved re-measure gave the candidate 1.168/1.138/1.047/0.588 s against v0.5.0 0.580/0.637/0.596/0.829 s, but under load averages of 7 to 16 from other builds on the machine (a game client and an Emscripten build), so no measurement was taken on a quiet machine. Released on Louis's word (2026-12-21) without that proof; every other edit, LSP and example measure was within 10% in the clean runs. `bench-scale`, `bench-conform` and `bench-binary` did not run. A recorded miss, owed to the next release. Phase X: green: GOOS windows and darwin vet; `-race` on 14 packages at GOMAXPROCS 2, 4 and the default, 42 runs.
 - Resource dry run: identical check findings to 0.5.0; build 50.95 s against 51.39 s; 93 output files differ, 451 lines, every one either `LL` (215, DECISIONS 717) or the runtime stamp `a3112fcb45ee` → `e52f1db5ed9a` (236, DECISIONS 716), 0 other lines; Go, TypeScript, JSON, env and binary outputs unchanged.
-- `make realdata-compile`: PASS, 764 units with the shell patch; the three real shell files read back by bash, dash and node (2,176 MB, 54 s). `make realdata-binary`: steps 1 to 5 and 6a PASS (the build with no new finding, every `@text` output unchanged, `canon decode` of every `.cbin` equal to its `emit json` twin, sizes, and the Go, C++ and TypeScript readers against binwire on every row and 100 mutants per file); step 6 (reader speed ratios) missed one bound by 2.5% (TypeScript B2 0.1538 against 0.15) while another build ran on the machine, a timing miss like phase C; step 7 (`realdata-compile` with BIN_PATCH): the build 0 errors, 0 warnings in 164 packages; its per-output compiles were re-run at one job after a run that wrongly also applied the shell patch (two `emit json` in one package, E8002).
+- `make realdata-compile`: PASS, 764 units with the shell patch; the three real shell files read back by bash, dash and node (2,176 MB, 54 s). `make realdata-binary`: steps 1 to 5 and 6a PASS (the build with no new finding, every `@text` output unchanged, `canon decode` of every `.cbin` equal to its `emit json` twin, sizes, and the Go, C++ and TypeScript readers against binwire on every row and 100 mutants per file); step 6 (reader speed ratios) missed one bound by 2.5% (TypeScript B2 0.1538 against 0.15) while another build ran on the machine, a timing miss like phase C; step 7 (`realdata-compile` with BIN_PATCH): PASS, 786 units, the build 0 errors and 0 warnings in 164 packages (re-run alone after a first run that wrongly also applied the shell patch: two `emit json` in one package, E8002).
 - Not verified: bash 4.2 to 5.0 and bash 3.2 (the 4.2 floor is from the documented constructs), python-dotenv, Podman and Kubernetes env
   files, systemd's line limit, any shell other than bash, dash and busybox ash.
 
