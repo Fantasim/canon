@@ -9017,3 +9017,11 @@ round 2", "PS1 review", "PS2 round 2"):
      beside the checked getters, static helpers and the trap. Reason: C's stamps make a header's correctness depend on its imports'
      headers, which C++ leaves to the one-definition rule; the IR is where the compiler already holds them (GEN-C-FOREIGN and GEN-C-BAKED,
      v0.5.2 run, 2026-12-21).
+753. **C across packages, readings (CODEGEN.md §8a.2 CL-04, §8a.3 CS-04, §8a.5 CS-16; follows 752).** (1) A ref into another package's
+     coded table stores the target's code, not its position (CL-04 amended for this case): Q reads nothing of P's translation unit
+     (CS-16), and the getter returns the code from Q's own column; a ref into another package's non-coded table stays its position, typed
+     as P's id. (2) `pfx_Get<V>()` reads its own stamp object through a volatile pointer before returning the container, as it reads a
+     foreign type's (rule 4): an inline getter's `(void)v` lets the optimiser drop the container, so a program whose getters read only
+     header constants would otherwise link a stale header; one byte load per acquisition. Reason: the stamp's promise (a stale header
+     fails to link) must hold at every optimisation level and across packages, with no object of another translation unit addressed
+     (GEN-C-FOREIGN, v0.5.2 run, 2026-12-21).
