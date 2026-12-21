@@ -1,0 +1,19 @@
+bool %[1]s(canon_str wire, %[2]s *out) {
+    size_t lo = 0u, hi = %[3]du;
+    while (lo < hi) {
+        const size_t probe = lo + (hi - lo) / 2u;
+        const size_t at = %[4]s;
+        const int c = canon_str_cmp(canon_c_str(%[5]s, (uint32_t)%[6]s, (uint32_t)%[7]s), wire);
+        if (c == 0) {
+            *out = %[8]s;
+            return true;
+        }
+        if (c < 0) {
+            lo = probe + 1u;
+        } else {
+            hi = probe;
+        }
+    }
+    *out = (%[2]s)0;
+    return false;
+}

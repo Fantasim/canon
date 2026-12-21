@@ -1,0 +1,5 @@
+bool %[1]s(canon_str wire, %[2]s *out) {
+    (void)wire;
+    *out = (%[2]s)0;
+    return false;
+}

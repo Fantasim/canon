@@ -15,6 +15,9 @@ var (
 // The texts the errors wrap.
 const (
 	fmtWrap      = "%w: %s"
+	fmtKindOf    = "%w: kind %v"
+	fmtEmpty     = "%w: %s has no member"
+	fmtForm      = "%w: form %v coding %v at %s"
 	fmtValue     = "%w: %s holds %T"
 	fmtFloat     = "%w: %v is no binary%d value"
 	fmtKind      = "%w: %s of kind %v"

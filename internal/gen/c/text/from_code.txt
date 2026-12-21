@@ -1,0 +1,8 @@
+bool %[1]s(%[2]s code, %[3]s *out) {
+    if (%[4]s) {
+        *out = (%[3]s)0;
+        return false;
+    }
+    *out = (%[3]s)code;
+    return true;
+}

@@ -8,6 +8,8 @@
 extern "C" {
 #endif
 
+extern const unsigned char ids_d_pool[];
+
 /// The key of an entry of badges. The value is the entry's code, which stays when entry files move; its position is ids_BadgeId_ToPosition(id).
 typedef enum ids_BadgeId {
     ids_BadgeId_founder = 1,
@@ -16,16 +18,117 @@ typedef enum ids_BadgeId {
     ids_BadgeId_champion = 7
 } ids_BadgeId;
 enum { ids_kBadgeIdCount = 4 };
+extern const unsigned char ids_d_BadgeId_L3efb2e2d71fc5fc1;
+extern const unsigned char ids_d_BadgeId_4_L3efb2e2d71fc5fc1[];
+static inline size_t ids_d_BadgeIdOrdinalOfCode(uint16_t code) {
+    size_t lo = 0u, hi = 4u;
+    while (lo < hi) {
+        const size_t probe = lo + (hi - lo) / 2u;
+        const size_t at = probe;
+        const uint16_t c = (uint16_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(ids_d_BadgeId_4_L3efb2e2d71fc5fc1, (uint32_t)(at) * 3u, 3u));
+        if (c == code) {
+            return at;
+        }
+        if (c < code) {
+            lo = probe + 1u;
+        } else {
+            hi = probe;
+        }
+    }
+    return 4u;
+}
+static inline size_t ids_BadgeId_ToPosition(ids_BadgeId v) { return ids_d_BadgeIdOrdinalOfCode((uint16_t)v); }
+canon_str ids_d_BadgeId_ToWire_L3efb2e2d71fc5fc1(ids_BadgeId v);
+static inline canon_str ids_BadgeId_ToWire(ids_BadgeId v) { return ids_d_BadgeId_ToWire_L3efb2e2d71fc5fc1(v); }
+bool ids_d_BadgeId_FromWire_L3efb2e2d71fc5fc1(canon_str wire, ids_BadgeId *out);
+static inline bool ids_BadgeId_FromWire(canon_str wire, ids_BadgeId *out) { return ids_d_BadgeId_FromWire_L3efb2e2d71fc5fc1(wire, out); }
+bool ids_d_BadgeId_IsRetired_L3efb2e2d71fc5fc1(ids_BadgeId v);
+static inline bool ids_BadgeId_IsRetired(ids_BadgeId v) { return ids_d_BadgeId_IsRetired_L3efb2e2d71fc5fc1(v); }
+bool ids_d_BadgeId_FromCode_L3efb2e2d71fc5fc1(uint16_t code, ids_BadgeId *out);
+static inline bool ids_BadgeId_FromCode(uint16_t code, ids_BadgeId *out) { return ids_d_BadgeId_FromCode_L3efb2e2d71fc5fc1(code, out); }
 
 /// The key of an entry of accounts. The value is the entry's code, which stays when entry files move; its position is ids_AccountId_ToPosition(id).
 typedef int64_t ids_AccountId;
 #define ids_AccountId_root INT64_C(5000000000)
 #define ids_AccountId_guest INT64_C(-1)
 enum { ids_kAccountIdCount = 2 };
+extern const unsigned char ids_d_AccountId_L71898802f48c886a;
+extern const unsigned char ids_d_AccountId_3_L71898802f48c886a[];
+extern const unsigned char ids_d_AccountId_4_L71898802f48c886a[];
+static inline size_t ids_d_AccountIdOrdinalOfCode(int64_t code) {
+    size_t lo = 0u, hi = 2u;
+    while (lo < hi) {
+        const size_t probe = lo + (hi - lo) / 2u;
+        const size_t at = (size_t)(uint64_t)canon_c_bits32(ids_d_AccountId_4_L71898802f48c886a, (uint32_t)(probe) * 1u, 1u);
+        const int64_t c = (int64_t)(UINT64_C(18446744073709551615) + canon_c_bits64(ids_d_AccountId_3_L71898802f48c886a, (uint64_t)(at) * 33u, 33u));
+        if (c == code) {
+            return at;
+        }
+        if (c < code) {
+            lo = probe + 1u;
+        } else {
+            hi = probe;
+        }
+    }
+    return 2u;
+}
+static inline size_t ids_AccountId_ToPosition(ids_AccountId v) { return ids_d_AccountIdOrdinalOfCode((int64_t)v); }
+canon_str ids_d_AccountId_ToWire_L71898802f48c886a(ids_AccountId v);
+static inline canon_str ids_AccountId_ToWire(ids_AccountId v) { return ids_d_AccountId_ToWire_L71898802f48c886a(v); }
+bool ids_d_AccountId_FromWire_L71898802f48c886a(canon_str wire, ids_AccountId *out);
+static inline bool ids_AccountId_FromWire(canon_str wire, ids_AccountId *out) { return ids_d_AccountId_FromWire_L71898802f48c886a(wire, out); }
+bool ids_d_AccountId_IsRetired_L71898802f48c886a(ids_AccountId v);
+static inline bool ids_AccountId_IsRetired(ids_AccountId v) { return ids_d_AccountId_IsRetired_L71898802f48c886a(v); }
+bool ids_d_AccountId_FromCode_L71898802f48c886a(int64_t code, ids_AccountId *out);
+static inline bool ids_AccountId_FromCode(int64_t code, ids_AccountId *out) { return ids_d_AccountId_FromCode_L71898802f48c886a(code, out); }
 
 /// The key of an entry of slots. The value is the entry's code, which stays when entry files move; its position is ids_SlotId_ToPosition(id).
 typedef uint8_t ids_SlotId;
 enum { ids_kSlotIdCount = 0 };
+extern const unsigned char ids_d_SlotId_Lf25f0526323ad7bd;
+static inline size_t ids_d_SlotIdOrdinalOfCode(uint8_t code) {
+    (void)code;
+    return 0u;
+}
+static inline size_t ids_SlotId_ToPosition(ids_SlotId v) { return ids_d_SlotIdOrdinalOfCode((uint8_t)v); }
+canon_str ids_d_SlotId_ToWire_Lf25f0526323ad7bd(ids_SlotId v);
+static inline canon_str ids_SlotId_ToWire(ids_SlotId v) { return ids_d_SlotId_ToWire_Lf25f0526323ad7bd(v); }
+bool ids_d_SlotId_FromWire_Lf25f0526323ad7bd(canon_str wire, ids_SlotId *out);
+static inline bool ids_SlotId_FromWire(canon_str wire, ids_SlotId *out) { return ids_d_SlotId_FromWire_Lf25f0526323ad7bd(wire, out); }
+bool ids_d_SlotId_IsRetired_Lf25f0526323ad7bd(ids_SlotId v);
+static inline bool ids_SlotId_IsRetired(ids_SlotId v) { return ids_d_SlotId_IsRetired_Lf25f0526323ad7bd(v); }
+bool ids_d_SlotId_FromCode_Lf25f0526323ad7bd(uint8_t code, ids_SlotId *out);
+static inline bool ids_SlotId_FromCode(uint8_t code, ids_SlotId *out) { return ids_d_SlotId_FromCode_Lf25f0526323ad7bd(code, out); }
+
+/// A badge. The packets store `code`.
+typedef struct ids_BadgeView {
+    /// Shown name.
+    canon_str label;
+    /// The number stored and sent.
+    uint16_t code;
+} ids_BadgeView;
+extern const unsigned char ids_d_BadgeView_Lc71fb04bf462087b;
+
+/// A coded table whose codes pass int32_t.
+typedef struct ids_AccountView {
+    /// A large code.
+    int64_t code;
+} ids_AccountView;
+extern const unsigned char ids_d_AccountView_Lcc2e3af4c8763998;
+
+/// A coded record whose table holds no entry.
+typedef struct ids_SlotView {
+    /// Its code.
+    uint8_t code;
+} ids_SlotView;
+extern const unsigned char ids_d_SlotView_L36934296e9880c6a;
+
+/// A plain table: in types mode its id is a key, with no enum.
+typedef struct ids_ZoneView {
+    /// Its name.
+    canon_str name;
+} ids_ZoneView;
+extern const unsigned char ids_d_ZoneView_Lf7f4a53ae3807d81;
 
 #ifdef __cplusplus
 }

@@ -1,0 +1,6 @@
+#include "%s"
+
+int main(void) {
+    canon_str s = %s(%s);
+    return (int)s.len;
+}

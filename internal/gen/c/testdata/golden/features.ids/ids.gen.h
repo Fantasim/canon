@@ -8,6 +8,8 @@
 extern "C" {
 #endif
 
+extern const unsigned char features_ids_d_pool[];
+
 /// The key of an entry of badges. The value is the entry's code, which stays when entry files move; its position is features_ids_BadgeId_ToPosition(id).
 typedef enum features_ids_BadgeId {
     features_ids_BadgeId_founder = 1,
@@ -16,6 +18,54 @@ typedef enum features_ids_BadgeId {
     features_ids_BadgeId_champion = 7
 } features_ids_BadgeId;
 enum { features_ids_kBadgeIdCount = 4 };
+extern const unsigned char features_ids_d_BadgeId_L73df0fdda3c164ad;
+extern const unsigned char features_ids_d_BadgeId_4_L73df0fdda3c164ad[];
+static inline size_t features_ids_d_BadgeIdOrdinalOfCode(uint16_t code) {
+    size_t lo = 0u, hi = 4u;
+    while (lo < hi) {
+        const size_t probe = lo + (hi - lo) / 2u;
+        const size_t at = probe;
+        const uint16_t c = (uint16_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(features_ids_d_BadgeId_4_L73df0fdda3c164ad, (uint32_t)(at) * 3u, 3u));
+        if (c == code) {
+            return at;
+        }
+        if (c < code) {
+            lo = probe + 1u;
+        } else {
+            hi = probe;
+        }
+    }
+    return 4u;
+}
+static inline size_t features_ids_BadgeId_ToPosition(features_ids_BadgeId v) { return features_ids_d_BadgeIdOrdinalOfCode((uint16_t)v); }
+canon_str features_ids_d_BadgeId_ToWire_L73df0fdda3c164ad(features_ids_BadgeId v);
+static inline canon_str features_ids_BadgeId_ToWire(features_ids_BadgeId v) { return features_ids_d_BadgeId_ToWire_L73df0fdda3c164ad(v); }
+bool features_ids_d_BadgeId_FromWire_L73df0fdda3c164ad(canon_str wire, features_ids_BadgeId *out);
+static inline bool features_ids_BadgeId_FromWire(canon_str wire, features_ids_BadgeId *out) { return features_ids_d_BadgeId_FromWire_L73df0fdda3c164ad(wire, out); }
+bool features_ids_d_BadgeId_IsRetired_L73df0fdda3c164ad(features_ids_BadgeId v);
+static inline bool features_ids_BadgeId_IsRetired(features_ids_BadgeId v) { return features_ids_d_BadgeId_IsRetired_L73df0fdda3c164ad(v); }
+bool features_ids_d_BadgeId_FromCode_L73df0fdda3c164ad(uint16_t code, features_ids_BadgeId *out);
+static inline bool features_ids_BadgeId_FromCode(uint16_t code, features_ids_BadgeId *out) { return features_ids_d_BadgeId_FromCode_L73df0fdda3c164ad(code, out); }
+
+/// A guild badge. The database and the packets store `code`.
+typedef struct features_ids_BadgeView {
+    /// Shown name.
+    canon_str label;
+    /// Fame needed to earn it.
+    int64_t fame;
+    /// The number stored and sent; never renumbered or reused (canon.lock).
+    uint16_t code;
+} features_ids_BadgeView;
+extern const unsigned char features_ids_d_BadgeView_Laa159bb7cec6ae4f;
+
+/// A reward grants a badge, held as the badge's id.
+typedef struct features_ids_RewardView {
+    /// How many.
+    int64_t count;
+    /// The badge granted.
+    features_ids_BadgeId badge;
+} features_ids_RewardView;
+extern const unsigned char features_ids_d_RewardView_L3969c9c9695fcfc7;
 
 /// Lower bound of the byte length of label, from its refinement 1...
 #define features_ids_Badge_kLabelLenMin INT64_C(1)

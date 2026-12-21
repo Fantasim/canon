@@ -1,0 +1,14 @@
+%[2]s %[1]s(size_t i) {
+    size_t p, seen = 0u;
+    %[3]s
+    for (p = 0u; p < %[4]du; p++) {
+        if (%[5]s == 0u) {
+            if (seen == i) {
+                return %[6]s;
+            }
+            seen++;
+        }
+    }
+    CANON_C_TRAP();
+    return (%[2]s)0;
+}

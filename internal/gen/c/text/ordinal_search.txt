@@ -1,0 +1,17 @@
+static inline size_t %[1]s(%[2]s code) {
+    size_t lo = 0u, hi = %[3]du;
+    while (lo < hi) {
+        const size_t probe = lo + (hi - lo) / 2u;
+        const size_t at = %[4]s;
+        const %[2]s c = (%[2]s)%[5]s;
+        if (c == code) {
+            return at;
+        }
+        if (c < code) {
+            lo = probe + 1u;
+        } else {
+            hi = probe;
+        }
+    }
+    return %[3]du;
+}

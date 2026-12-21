@@ -14,12 +14,48 @@ extern "C" {
 /// A banner with bytes past 0x7f and a trigraph.
 #define defines_BANNER "caf\303\251 ?\?= done"
 
+extern const unsigned char defines_d_pool[];
+
 /// Ranks.
 typedef enum defines_Rank {
     defines_Rank_low = 1,
     defines_Rank_high = 9
 } defines_Rank;
 enum { defines_kRankCount = 2 };
+extern const unsigned char defines_d_Rank_L63473deb71628209;
+extern const unsigned char defines_d_Rank_5_L63473deb71628209[];
+static inline size_t defines_d_RankOrdinalOfCode(uint8_t code) {
+    size_t lo = 0u, hi = 2u;
+    while (lo < hi) {
+        const size_t probe = lo + (hi - lo) / 2u;
+        const size_t at = probe;
+        const uint8_t c = (uint8_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(defines_d_Rank_5_L63473deb71628209, (uint32_t)(at) * 4u, 4u));
+        if (c == code) {
+            return at;
+        }
+        if (c < code) {
+            lo = probe + 1u;
+        } else {
+            hi = probe;
+        }
+    }
+    return 2u;
+}
+static inline size_t defines_Rank_ToPosition(defines_Rank v) { return defines_d_RankOrdinalOfCode((uint8_t)v); }
+static inline defines_Rank defines_Rank_Member(size_t p) {
+    if (p >= 2u) CANON_C_TRAP();
+    return (defines_Rank)(uint8_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(defines_d_Rank_5_L63473deb71628209, (uint32_t)(p) * 4u, 4u));
+}
+canon_str defines_d_Rank_ToName_L63473deb71628209(defines_Rank v);
+static inline canon_str defines_Rank_ToName(defines_Rank v) { return defines_d_Rank_ToName_L63473deb71628209(v); }
+canon_str defines_d_Rank_ToWire_L63473deb71628209(defines_Rank v);
+static inline canon_str defines_Rank_ToWire(defines_Rank v) { return defines_d_Rank_ToWire_L63473deb71628209(v); }
+bool defines_d_Rank_FromWire_L63473deb71628209(canon_str wire, defines_Rank *out);
+static inline bool defines_Rank_FromWire(canon_str wire, defines_Rank *out) { return defines_d_Rank_FromWire_L63473deb71628209(wire, out); }
+bool defines_d_Rank_IsRetired_L63473deb71628209(defines_Rank v);
+static inline bool defines_Rank_IsRetired(defines_Rank v) { return defines_d_Rank_IsRetired_L63473deb71628209(v); }
+bool defines_d_Rank_FromCode_L63473deb71628209(uint8_t code, defines_Rank *out);
+static inline bool defines_Rank_FromCode(uint8_t code, defines_Rank *out) { return defines_d_Rank_FromCode_L63473deb71628209(code, out); }
 
 /// Plain positions.
 typedef enum defines_Side {
@@ -27,6 +63,19 @@ typedef enum defines_Side {
     defines_Side_right = 1
 } defines_Side;
 enum { defines_kSideCount = 2 };
+extern const unsigned char defines_d_Side_L3cc9fa73cefb6a5a;
+static inline defines_Side defines_Side_Member(size_t p) {
+    if (p >= 2u) CANON_C_TRAP();
+    return (defines_Side)p;
+}
+canon_str defines_d_Side_ToName_L3cc9fa73cefb6a5a(defines_Side v);
+static inline canon_str defines_Side_ToName(defines_Side v) { return defines_d_Side_ToName_L3cc9fa73cefb6a5a(v); }
+canon_str defines_d_Side_ToWire_L3cc9fa73cefb6a5a(defines_Side v);
+static inline canon_str defines_Side_ToWire(defines_Side v) { return defines_d_Side_ToWire_L3cc9fa73cefb6a5a(v); }
+bool defines_d_Side_FromWire_L3cc9fa73cefb6a5a(canon_str wire, defines_Side *out);
+static inline bool defines_Side_FromWire(canon_str wire, defines_Side *out) { return defines_d_Side_FromWire_L3cc9fa73cefb6a5a(wire, out); }
+bool defines_d_Side_IsRetired_L3cc9fa73cefb6a5a(defines_Side v);
+static inline bool defines_Side_IsRetired(defines_Side v) { return defines_d_Side_IsRetired_L3cc9fa73cefb6a5a(v); }
 
 /// The key of an entry of slots. The value is the entry's code, which stays when entry files move; its position is defines_SlotId_ToPosition(id).
 typedef enum defines_SlotId {
@@ -34,6 +83,41 @@ typedef enum defines_SlotId {
     defines_SlotId_feet = 4
 } defines_SlotId;
 enum { defines_kSlotIdCount = 2 };
+extern const unsigned char defines_d_SlotId_L7419d99bc3047169;
+extern const unsigned char defines_d_SlotId_2_L7419d99bc3047169[];
+static inline size_t defines_d_SlotIdOrdinalOfCode(uint8_t code) {
+    size_t lo = 0u, hi = 2u;
+    while (lo < hi) {
+        const size_t probe = lo + (hi - lo) / 2u;
+        const size_t at = probe;
+        const uint8_t c = (uint8_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(defines_d_SlotId_2_L7419d99bc3047169, (uint32_t)(at) * 2u, 2u));
+        if (c == code) {
+            return at;
+        }
+        if (c < code) {
+            lo = probe + 1u;
+        } else {
+            hi = probe;
+        }
+    }
+    return 2u;
+}
+static inline size_t defines_SlotId_ToPosition(defines_SlotId v) { return defines_d_SlotIdOrdinalOfCode((uint8_t)v); }
+canon_str defines_d_SlotId_ToWire_L7419d99bc3047169(defines_SlotId v);
+static inline canon_str defines_SlotId_ToWire(defines_SlotId v) { return defines_d_SlotId_ToWire_L7419d99bc3047169(v); }
+bool defines_d_SlotId_FromWire_L7419d99bc3047169(canon_str wire, defines_SlotId *out);
+static inline bool defines_SlotId_FromWire(canon_str wire, defines_SlotId *out) { return defines_d_SlotId_FromWire_L7419d99bc3047169(wire, out); }
+bool defines_d_SlotId_IsRetired_L7419d99bc3047169(defines_SlotId v);
+static inline bool defines_SlotId_IsRetired(defines_SlotId v) { return defines_d_SlotId_IsRetired_L7419d99bc3047169(v); }
+bool defines_d_SlotId_FromCode_L7419d99bc3047169(uint8_t code, defines_SlotId *out);
+static inline bool defines_SlotId_FromCode(uint8_t code, defines_SlotId *out) { return defines_d_SlotId_FromCode_L7419d99bc3047169(code, out); }
+
+/// Codes.
+typedef struct defines_SlotView {
+    /// Its code.
+    uint8_t code;
+} defines_SlotView;
+extern const unsigned char defines_d_SlotView_L1dddcf06fa3749fb;
 
 #ifdef __cplusplus
 }

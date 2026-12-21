@@ -49,7 +49,7 @@ func TestEnums(t *testing.T) {
 	}
 }
 
-// CODEGEN.md §8a.4 CS-08, §5.5, §5.6, DECISIONS 744 (4): a variant's kind enum and a dependent type's branch enum hold their cases and branches at their ordinals, with no count; a fieldless case's doc goes on its member (§2.6).
+// CODEGEN.md §8a.4 CS-08, §5.5, §5.6, DECISIONS 744 (4): a variant's kind enum and a dependent type's branch enum hold their cases and branches at their ordinals, with no count; a fieldless case's doc goes on its member, a case with fields' on its view (§2.6).
 func TestKindAndBranchEnums(t *testing.T) {
 	h := headerOf(t, "enums")
 	wantLines(t, h,
@@ -58,7 +58,8 @@ func TestKindAndBranchEnums(t *testing.T) {
 		"typedef enum enums_TargetBranch {", "    enums_TargetBranch_common = 0,", "    enums_TargetBranch_fine = 1,",
 		"    enums_TargetBranch_rare = 2", "} enums_TargetBranch;",
 	)
-	for _, absent := range []string{"enums_kEffectKindCount", "/// Restores hit points.", "enums_kTargetBranchCount"} {
+	wantLines(t, h, "/// Restores hit points.", "typedef struct enums_EffectHealView {")
+	for _, absent := range []string{"enums_kEffectKindCount", "    /// Restores hit points.", "enums_kTargetBranchCount"} {
 		if strings.Contains(h, absent) {
 			t.Errorf("the header holds %q", absent)
 		}
@@ -122,4 +123,30 @@ func TestOrderAndDocs(t *testing.T) {
 		"/**", " * A doc line ending in a backslash \\", " * so the comment is a block, holding *\\/ and /\\* and ?\\?/ safely.", " */",
 		"#define consts_SPLICED INT64_C(1)", "/// A doc holding */ on a plain line and ?\\?/ too.",
 	)
+}
+
+// CODEGEN.md §8a.6 CS-20, CS-21, §8a.3 CS-04 rule 1: each record, variant and dependent type has its view with its type stamp object; members of the getters' C types ordered by alignment (8, 4, 2, 1, declaration order within), an optional member <f>_ with its presence bit in has_ read by View_Get<F>; a variant's union of its case views beside its kind; a dependent type's union of its branches beside its branch.
+func TestViews(t *testing.T) {
+	h := headerOf(t, "enums")
+	wantLines(t, h,
+		"typedef struct enums_EffectHealView {", "    int64_t hp;", "} enums_EffectHealView;",
+		"typedef struct enums_EffectBuffView {", "    int64_t length;", "    enums_Element element;", "} enums_EffectBuffView;",
+		"typedef struct enums_EffectView {", "    union {", "        enums_EffectHealView heal;", "        enums_EffectBuffView buff;", "    } as;",
+		"    enums_EffectKind kind;", "} enums_EffectView;",
+		"typedef struct enums_TargetView {", "        int64_t common;", "        canon_str fine;", "        bool rare;", "    enums_TargetBranch branch;",
+		"typedef struct enums_PriceView {", "    int64_t gold;", "    double discount_;", "    canon_str label;", "    canon_list tags;",
+		"    int64_t cooldown;", "    uint8_t has_[1];", "} enums_PriceView;",
+		"static inline bool enums_PriceView_GetDiscount(const enums_PriceView *view, double *out) {",
+		"    return (view->has_[0] & 1u) != 0u;",
+	)
+	for _, stamp := range []string{"enums_d_EffectView_L", "enums_d_TargetView_L", "enums_d_PriceView_L"} {
+		if !strings.Contains(h, "extern const unsigned char "+stamp) {
+			t.Errorf("no type stamp object %s…", stamp)
+		}
+	}
+	for _, s := range subjects(t) {
+		if s.p.Name == "features.ids" {
+			wantLines(t, fileOf(t, generate(t, s), ".gen.h"), "typedef struct features_ids_RewardView {", "    int64_t count;", "    features_ids_BadgeId badge;")
+		}
+	}
 }

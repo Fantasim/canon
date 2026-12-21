@@ -1,0 +1,5 @@
+#include "%s"
+
+int main(void) {
+    return (int)%s;
+}

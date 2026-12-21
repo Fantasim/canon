@@ -1,0 +1,4 @@
+static inline size_t %[1]s(%[2]s code) {
+    (void)code;
+    return 0u;
+}

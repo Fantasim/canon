@@ -71,18 +71,54 @@ extern "C" {
 /// A doc holding */ on a plain line and ?\?/ too.
 #define consts_PLAIN INT64_C(2)
 
+extern const unsigned char consts_d_pool[];
+
 /// How fast a thing goes.
 typedef enum consts_Mode {
     consts_Mode_fast = 0,
     consts_Mode_slow = 1
 } consts_Mode;
 enum { consts_kModeCount = 2 };
+extern const unsigned char consts_d_Mode_Lda4f7181e6578eee;
+static inline consts_Mode consts_Mode_Member(size_t p) {
+    if (p >= 2u) CANON_C_TRAP();
+    return (consts_Mode)p;
+}
+canon_str consts_d_Mode_ToName_Lda4f7181e6578eee(consts_Mode v);
+static inline canon_str consts_Mode_ToName(consts_Mode v) { return consts_d_Mode_ToName_Lda4f7181e6578eee(v); }
+canon_str consts_d_Mode_ToWire_Lda4f7181e6578eee(consts_Mode v);
+static inline canon_str consts_Mode_ToWire(consts_Mode v) { return consts_d_Mode_ToWire_Lda4f7181e6578eee(v); }
+bool consts_d_Mode_FromWire_Lda4f7181e6578eee(canon_str wire, consts_Mode *out);
+static inline bool consts_Mode_FromWire(canon_str wire, consts_Mode *out) { return consts_d_Mode_FromWire_Lda4f7181e6578eee(wire, out); }
+bool consts_d_Mode_IsRetired_Lda4f7181e6578eee(consts_Mode v);
+static inline bool consts_Mode_IsRetired(consts_Mode v) { return consts_d_Mode_IsRetired_Lda4f7181e6578eee(v); }
 
 typedef enum consts_ShapeKind {
     /// A point.
     consts_ShapeKind_dot = 0,
     consts_ShapeKind_box = 1
 } consts_ShapeKind;
+extern const unsigned char consts_d_ShapeKind_L88ee56f0bbd750de;
+canon_str consts_d_ShapeKind_ToName_L88ee56f0bbd750de(consts_ShapeKind v);
+static inline canon_str consts_ShapeKind_ToName(consts_ShapeKind v) { return consts_d_ShapeKind_ToName_L88ee56f0bbd750de(v); }
+canon_str consts_d_ShapeKind_ToWire_L88ee56f0bbd750de(consts_ShapeKind v);
+static inline canon_str consts_ShapeKind_ToWire(consts_ShapeKind v) { return consts_d_ShapeKind_ToWire_L88ee56f0bbd750de(v); }
+bool consts_d_ShapeKind_FromWire_L88ee56f0bbd750de(canon_str wire, consts_ShapeKind *out);
+static inline bool consts_ShapeKind_FromWire(canon_str wire, consts_ShapeKind *out) { return consts_d_ShapeKind_FromWire_L88ee56f0bbd750de(wire, out); }
+
+/// A square.
+typedef struct consts_ShapeBoxView {
+    /// Its side.
+    int64_t side;
+} consts_ShapeBoxView;
+/// A shape, whose kind a constant holds.
+typedef struct consts_ShapeView {
+    union {
+        consts_ShapeBoxView box;
+    } as;
+    consts_ShapeKind kind;
+} consts_ShapeView;
+extern const unsigned char consts_d_ShapeView_L39012d0c4e9cca15;
 
 #ifdef __cplusplus
 }

@@ -3,6 +3,7 @@ package cgen
 import (
 	"errors"
 	"math"
+	"strings"
 	"testing"
 )
 
@@ -67,5 +68,20 @@ func TestIntMacro(t *testing.T) {
 		if got := intMacro(c.bits, c.signed, c.v); got != c.want {
 			t.Errorf("%d bits signed %v %d: %s, want %s", c.bits, c.signed, c.v, got, c.want)
 		}
+	}
+}
+
+// CODEGEN.md §8a.3 CS-04: a stamp hashes a block without its comment lines (// lines and a /* */ comment's), and a code line beginning with * counts.
+func TestStampOf(t *testing.T) {
+	code := "int f(int *out) {\n    *out = 1;\n    return 0;\n}"
+	commented := "/// doc\n/**\n * block \\\n */\nint f(int *out) {\n    // note\n    *out = 1;\n    return 0;\n}"
+	if stampOf(code) != stampOf(commented) {
+		t.Error("comment lines move the stamp")
+	}
+	if stampOf(code) == stampOf(strings.Replace(code, "*out = 1;", "*out = 2;", 1)) {
+		t.Error("a code line beginning with * is left out of the stamp")
+	}
+	if len(stampOf(code)) != len(zeroStamp) {
+		t.Errorf("stamp %q is not 16 hex digits", stampOf(code))
 	}
 }

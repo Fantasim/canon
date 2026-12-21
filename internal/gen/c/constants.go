@@ -63,3 +63,81 @@ const (
 
 // escapes are the bytes a C or C++ string literal writes with a backslash; other control bytes are octal (CN-07).
 var escapes = map[byte]string{'"': `\"`, '\\': `\\`, '\n': `\n`, '\t': `\t`}
+
+// A type block (CODEGEN.md §8a.3 CS-04): its stamp object and arrays declared and defined, the sixteen zeros a stamp is hashed as, the starts of a comment line the hash leaves out.
+const (
+	externStampFormat = "extern const unsigned char %s;"
+	externArrayFormat = "extern const %s %s[];"
+	stampDefFormat    = "const unsigned char %s = 0;"
+	zeroStamp         = "0000000000000000"
+	lineCommentMark   = "//"
+	blockCommentMark  = "/*"
+	blockCommentEnd   = "*/"
+	byteType          = "unsigned char"
+	staticConst       = "static const"
+	plainConst        = "const"
+	byteFormat        = "0x%02x"
+	valuesPerLine     = 12
+	space             = " "
+	minusSign         = "-"
+)
+
+// A read rendered from CL-14's step table: a value of uint64_t, a base added, a bitmap's bit, a typed element, a packed code through the 4-byte or the 8-byte window (CL-11), the bit positions the 4-byte window's uint32_t holds.
+const (
+	uintMacroFormat   = "UINT64_C(%d)"
+	zeroValue         = "UINT64_C(0)"
+	addFormat         = "(UINT64_C(%d) + %s)"
+	bitFormat         = "(uint64_t)canon_c_bit(%s, (uint32_t)(%s))"
+	wordFormat        = "(uint64_t)%s[%s]"
+	bits32Format      = "(uint64_t)canon_c_bits32(%s, (uint32_t)(%s) * %du, %du)"
+	bits64Format      = "canon_c_bits64(%s, (uint64_t)(%s) * %du, %du)"
+	window32Width     = 25
+	window32Positions = 1 << 32
+)
+
+// The helpers of an enum, a kind and an id (CS-08, CS-09): traps, casts, types, a prototype and its wrapper (CS-04 rule 3), parameters, the names the templates' bodies use, a FromCode's miss.
+const (
+	trapPastFormat   = "if (%s >= %du) CANON_C_TRAP();"
+	trapAlwaysFormat = "(void)%s; CANON_C_TRAP();"
+	castFormat       = "(%s)%s"
+	callCastFormat   = "%s((%s)%s)"
+	doubleCastFormat = "(%s)(%s)%s"
+	sizeType         = "size_t"
+	strType          = "canon_str"
+	boolType         = "bool"
+	prototypeFormat  = "%s %s(%s);"
+	wrapperFormat    = "static inline %s %s(%s) { return %s(%s); }"
+	toPositionFormat = "static inline size_t %s(%s v) { return %s((%s)v); }"
+	valueParamFormat = "%s v"
+	fromWireParams   = "canon_str wire, %s *out"
+	fromWireArgs     = "wire, out"
+	fromCodeParams   = "%s code, %s *out"
+	fromCodeArgs     = "code, out"
+	sizeParamIndex   = "size_t i"
+	valueVar         = "v"
+	positionVar      = "p"
+	indexVar         = "i"
+	probeVar         = "probe"
+	atVar            = "at"
+	missFormat       = "%s(code) >= %du"
+	noMemberFormat   = "%s(code) == 0u"
+)
+
+// A view (CS-17, CS-20, CS-21): its members' handles and types, the presence bits' type and size, a member line, its union, the alignments on LP64 that order members (a pointer's, a C enum's).
+const (
+	recType          = "canon_rec"
+	listType         = "canon_list"
+	mapType          = "canon_map"
+	floatType        = "float"
+	doubleType       = "double"
+	durationType     = "int64_t"
+	hasType          = "uint8_t"
+	hasFormat        = "%s[%d]"
+	memberFormat     = "%s %s;"
+	unionOpen        = "union {"
+	unionCloseFormat = "} %s;"
+	alignPointer     = 8
+	alignEnum        = 4
+	unionDepth       = 2
+	bitsPerByte      = 8
+)

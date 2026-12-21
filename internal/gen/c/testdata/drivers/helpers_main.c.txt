@@ -1,0 +1,15 @@
+#include <stdio.h>
+
+#include "%s"
+
+static void str(const char *what, canon_str s) {
+    printf("%%s %%.*s\n", what, (int)s.len, s.ptr);
+}
+
+static void num(const char *what, long long v) {
+    printf("%%s %%lld\n", what, v);
+}
+
+int main(void) {
+%s    return 0;
+}

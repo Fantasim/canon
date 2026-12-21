@@ -3,12 +3,13 @@ package cgen
 import (
 	"fmt"
 
+	clayout "github.com/fantasim/canonlang/internal/gen/c/layout"
 	cruntime "github.com/fantasim/canonlang/internal/gen/c/runtime"
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
 )
 
-// ids writes, for each table of the package in declaration order, its id (CODEGEN.md §8a.4 CS-09, §2.7): a coded table's is the enum of its codes in every mode, with T15c; a baked emit's other tables' the enum of their entry positions, with T15; in types mode another table has no enum, its id being a canon_str key.
+// ids writes, for each table of the package in declaration order, its id (CODEGEN.md §8a.4 CS-09, §2.7): a coded table's is the enum of its codes in every mode, with T15c and its helpers; a baked emit's other tables' the enum of their entry positions, with T15; in types mode another table has no enum, its id being a canon_str key.
 func (g *gen) ids() error {
 	for _, v := range g.p.Values {
 		if v.Type.Kind != types.Table || v.Type.Elem == nil {
@@ -19,7 +20,7 @@ func (g *gen) ids() error {
 		case !ok:
 		case v.Type.Coded != nil:
 			if err := g.codedID(v, rec); err != nil {
-				return err
+				return fmt.Errorf(fmtWrap, err, v.Name)
 			}
 		case g.e.Mode == ir.ModeBaked:
 			g.positionID(v, rec)
@@ -28,10 +29,21 @@ func (g *gen) ids() error {
 	return nil
 }
 
-// codedID is a coded table's id: its keys in entry order at their codes, the codes' type a typedef when one lies outside int32_t (CS-08, CS-09).
+// idLayout is the id block clayout laid out for table v (CL-18).
+func (g *gen) idLayout(v *ir.Value) (*clayout.IDs, error) {
+	for _, ids := range g.lay.IDs {
+		if ids.Table == v.Name {
+			return ids, nil
+		}
+	}
+	return nil, fmt.Errorf(fmtWrap, errMalformed, v.Name)
+}
+
+// codedID is a coded table's id: its keys in entry order at their codes, the codes' type a typedef when one lies outside int32_t, its count, its code-to-position and ToPosition, ToWire, FromWire, IsRetired and FromCode on CL-18's tables (CS-08, CS-09).
 func (g *gen) codedID(v *ir.Value, rec *ir.Record) error {
 	set := v.Type.Coded
-	if len(set.Codes) != len(set.Keys) {
+	ids, err := g.idLayout(v)
+	if err != nil || len(set.Codes) != len(set.Keys) {
 		return fmt.Errorf(fmtWrap, errMalformed, v.Name)
 	}
 	name := g.pl.IDName(rec)
@@ -40,23 +52,29 @@ func (g *gen) codedID(v *ir.Value, rec *ir.Record) error {
 	for i, key := range set.Keys {
 		t.members = append(t.members, enumerator{name: g.pl.IDMember(rec, key), value: set.Codes[i]})
 	}
-	g.idBlock(t, rec)
+	b := g.open(name)
+	g.enumDecl(&b.h, t)
+	b.h.line(0, countFormat, g.pl.IDCount(rec), len(t.members))
+	tab := &table{typ: name, ordinal: g.pl.IDOrdinalOfCode(rec), n: len(t.members), codes: t.codes, codeCol: ids.Codes}
+	tab.wires, tab.retired, tab.find, tab.ofCode = ids.Keys, ids.Retired, ids.Find, ids.OfCode
+	g.own(b, arraysOf([]*clayout.Column{ids.Keys, ids.Retired}, ids.Find))
+	g.own(b, arraysOf([]*clayout.Column{ids.Codes}, ids.OfCode))
+	if err := g.tableHelpers(b, tab, len(t.members)); err != nil {
+		return err
+	}
+	g.close(b)
 	return nil
 }
 
-// positionID is a baked table's id: its keys in entry order at their positions (CS-09).
+// positionID is a baked table's id: its keys in entry order at their positions and its count, a type block (CS-09); its helpers read the value's own retired column, GEN-C-BAKED's (CL-18).
 func (g *gen) positionID(v *ir.Value, rec *ir.Record) {
 	name := g.pl.IDName(rec)
 	t := enumType{name: name, doc: fmt.Sprintf(positionIDDoc, v.Name, g.pl.Helper(name, cruntime.CToWire))}
 	for i, key := range v.IDs {
 		t.members = append(t.members, enumerator{name: g.pl.IDMember(rec, key), value: int64(i)})
 	}
-	g.idBlock(t, rec)
-}
-
-// idBlock writes an id's enum and its count, pfx_k<Rec>IdCount (CS-09).
-func (g *gen) idBlock(t enumType, rec *ir.Record) {
-	g.enumBlock(t)
-	g.h.line(0, countFormat, g.pl.IDCount(rec), len(t.members))
-	g.h.blank()
+	b := g.open(name)
+	g.enumDecl(&b.h, t)
+	b.h.line(0, countFormat, g.pl.IDCount(rec), len(t.members))
+	g.close(b)
 }

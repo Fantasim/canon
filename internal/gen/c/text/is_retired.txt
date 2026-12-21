@@ -1,0 +1,5 @@
+bool %[1]s(%[2]s v) {
+    const size_t p = %[3]s;
+    %[4]s
+    return %[5]s != 0u;
+}

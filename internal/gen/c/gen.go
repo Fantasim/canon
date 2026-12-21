@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 
+	clayout "github.com/fantasim/canonlang/internal/gen/c/layout"
 	cruntime "github.com/fantasim/canonlang/internal/gen/c/runtime"
 	cppruntime "github.com/fantasim/canonlang/internal/gen/cpp/runtime"
 	"github.com/fantasim/canonlang/internal/ir"
@@ -17,12 +18,13 @@ var (
 	sourceText string
 )
 
-// gen is one emit's generation: the package, its emit c, its C name plan, and the header's body.
+// gen is one emit's generation: the package, its emit c, its C name plan, its layout, the header's body and the .gen.c's.
 type gen struct {
-	p  *ir.Package
-	e  *ir.Emit
-	pl *ir.CNamePlan
-	h  writer
+	p    *ir.Package
+	e    *ir.Emit
+	pl   *ir.CNamePlan
+	lay  *clayout.Package
+	h, c writer
 }
 
 // Generate is the C generator (ir.Generator): for p's emit c in types or baked mode, canon_c.h, <last>.gen.h with the type-level blocks (constants, enums, kind and branch enums, ids, bound constants), <last>.gen.c, and C++'s defines header when a declaration has @cpp(defines:) (CODEGEN.md §8a.1 CS-01, §8a.4, §2.7; DECISIONS 733).
@@ -37,28 +39,64 @@ func Generate(p *ir.Package, e *ir.Emit) ([]ir.File, error) {
 	if problems := g.pl.Problems(); len(problems) > 0 {
 		return nil, fmt.Errorf(fmtWrap, ErrNames, problems[0].Name)
 	}
-	if err := g.constants(); err != nil {
+	lay, err := layoutOf(p, e)
+	if err != nil {
 		return nil, err
 	}
-	g.enums()
-	g.kindEnums()
-	g.branchEnums()
-	for _, section := range []func() error{g.ids, g.bounds} {
-		if err := section(); err != nil {
-			return nil, err
-		}
+	g.lay = lay
+	if err := g.sections(); err != nil {
+		return nil, err
 	}
 	last := lastSegment(p.Name)
 	files := []ir.File{
 		{Path: runtimeFile, Content: []byte(cruntime.Header)},
 		{Path: last + cppruntime.HeaderSuffix, Content: fmt.Appendf(nil, headerText, p.Dir, g.pl.Guard(), runtimeFile, g.h.String())},
-		{Path: last + sourceSuffix, Content: fmt.Appendf(nil, sourceText, p.Dir, last+cppruntime.HeaderSuffix)},
+		{Path: last + sourceSuffix, Content: fmt.Appendf(nil, sourceText, p.Dir, last+cppruntime.HeaderSuffix, g.c.String())},
 	}
 	defines, err := definesFile(p)
 	if err != nil || defines == nil {
 		return files, err
 	}
 	return append(files, ir.File{Path: last + cppruntime.DefinesSuffix, Content: defines}), nil
+}
+
+// sections write the header in CODEGEN.md §2.7's C order, and .gen.c beside it: constants, the pool (CL-15), enums, kind and branch enums, ids, views, bound constants.
+func (g *gen) sections() error {
+	if err := g.constants(); err != nil {
+		return err
+	}
+	g.h.line(0, externArrayFormat, byteType, g.pl.Pool())
+	g.h.blank()
+	g.c.blank()
+	g.c.write(arrayDef(&cArray{a: &clayout.Array{Bytes: g.lay.Pool.Bytes}, name: g.pl.Pool(), extern: true}))
+	if err := g.enums(); err != nil {
+		return err
+	}
+	if err := g.kindEnums(); err != nil {
+		return err
+	}
+	g.branchEnums()
+	for _, section := range []func() error{g.ids, g.views, g.bounds} {
+		if err := section(); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// layoutOf is the package's C layout (CODEGEN.md §8a.2): a baked emit's of every value; a types emit's of its types alone, its values unread (§4.8), so its pool holds the strings its helpers read and a coded table's id block comes from the table's declaration (CL-15, CL-18).
+func layoutOf(p *ir.Package, e *ir.Emit) (*clayout.Package, error) {
+	if e.Mode == ir.ModeBaked {
+		return clayout.Layout(p)
+	}
+	view := *p
+	view.Fns, view.Values = nil, make([]*ir.Value, len(p.Values))
+	for i, v := range p.Values {
+		unread := *v
+		unread.V = nil
+		view.Values[i] = &unread
+	}
+	return clayout.Layout(&view)
 }
 
 // writer is a file's text, line by line.

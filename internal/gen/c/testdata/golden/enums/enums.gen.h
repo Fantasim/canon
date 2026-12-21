@@ -8,6 +8,8 @@
 extern "C" {
 #endif
 
+extern const unsigned char enums_d_pool[];
+
 /// How rare an item is.
 typedef enum enums_Rarity {
     /// The usual.
@@ -16,6 +18,19 @@ typedef enum enums_Rarity {
     enums_Rarity_rare = 2
 } enums_Rarity;
 enum { enums_kRarityCount = 3 };
+extern const unsigned char enums_d_Rarity_L88be4c33d404420d;
+static inline enums_Rarity enums_Rarity_Member(size_t p) {
+    if (p >= 3u) CANON_C_TRAP();
+    return (enums_Rarity)p;
+}
+canon_str enums_d_Rarity_ToName_L88be4c33d404420d(enums_Rarity v);
+static inline canon_str enums_Rarity_ToName(enums_Rarity v) { return enums_d_Rarity_ToName_L88be4c33d404420d(v); }
+canon_str enums_d_Rarity_ToWire_L88be4c33d404420d(enums_Rarity v);
+static inline canon_str enums_Rarity_ToWire(enums_Rarity v) { return enums_d_Rarity_ToWire_L88be4c33d404420d(v); }
+bool enums_d_Rarity_FromWire_L88be4c33d404420d(canon_str wire, enums_Rarity *out);
+static inline bool enums_Rarity_FromWire(canon_str wire, enums_Rarity *out) { return enums_d_Rarity_FromWire_L88be4c33d404420d(wire, out); }
+bool enums_d_Rarity_IsRetired_L88be4c33d404420d(enums_Rarity v);
+static inline bool enums_Rarity_IsRetired(enums_Rarity v) { return enums_d_Rarity_IsRetired_L88be4c33d404420d(v); }
 
 /// A retired member stays an enumerator; the live count leaves it out.
 typedef enum enums_Status {
@@ -25,6 +40,21 @@ typedef enum enums_Status {
 } enums_Status;
 enum { enums_kStatusCount = 3 };
 enum { enums_kStatusLiveCount = 2 };
+extern const unsigned char enums_d_Status_L5e02803c0f1d27c0;
+static inline enums_Status enums_Status_Member(size_t p) {
+    if (p >= 3u) CANON_C_TRAP();
+    return (enums_Status)p;
+}
+canon_str enums_d_Status_ToName_L5e02803c0f1d27c0(enums_Status v);
+static inline canon_str enums_Status_ToName(enums_Status v) { return enums_d_Status_ToName_L5e02803c0f1d27c0(v); }
+canon_str enums_d_Status_ToWire_L5e02803c0f1d27c0(enums_Status v);
+static inline canon_str enums_Status_ToWire(enums_Status v) { return enums_d_Status_ToWire_L5e02803c0f1d27c0(v); }
+bool enums_d_Status_FromWire_L5e02803c0f1d27c0(canon_str wire, enums_Status *out);
+static inline bool enums_Status_FromWire(canon_str wire, enums_Status *out) { return enums_d_Status_FromWire_L5e02803c0f1d27c0(wire, out); }
+bool enums_d_Status_IsRetired_L5e02803c0f1d27c0(enums_Status v);
+static inline bool enums_Status_IsRetired(enums_Status v) { return enums_d_Status_IsRetired_L5e02803c0f1d27c0(v); }
+enums_Status enums_d_Status_LiveMember_L5e02803c0f1d27c0(size_t i);
+static inline enums_Status enums_Status_LiveMember(size_t i) { return enums_d_Status_LiveMember_L5e02803c0f1d27c0(i); }
 
 /// An element, stored as a byte.
 typedef enum enums_Element {
@@ -33,6 +63,40 @@ typedef enum enums_Element {
     enums_Element_WIND = 4
 } enums_Element;
 enum { enums_kElementCount = 3 };
+extern const unsigned char enums_d_Element_L41a50372a89acc86;
+extern const unsigned char enums_d_Element_4_L41a50372a89acc86[];
+static inline size_t enums_d_ElementOrdinalOfCode(uint8_t code) {
+    size_t lo = 0u, hi = 3u;
+    while (lo < hi) {
+        const size_t probe = lo + (hi - lo) / 2u;
+        const size_t at = probe;
+        const uint8_t c = (uint8_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(enums_d_Element_4_L41a50372a89acc86, (uint32_t)(at) * 2u, 2u));
+        if (c == code) {
+            return at;
+        }
+        if (c < code) {
+            lo = probe + 1u;
+        } else {
+            hi = probe;
+        }
+    }
+    return 3u;
+}
+static inline size_t enums_Element_ToPosition(enums_Element v) { return enums_d_ElementOrdinalOfCode((uint8_t)v); }
+static inline enums_Element enums_Element_Member(size_t p) {
+    if (p >= 3u) CANON_C_TRAP();
+    return (enums_Element)(uint8_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(enums_d_Element_4_L41a50372a89acc86, (uint32_t)(p) * 2u, 2u));
+}
+canon_str enums_d_Element_ToName_L41a50372a89acc86(enums_Element v);
+static inline canon_str enums_Element_ToName(enums_Element v) { return enums_d_Element_ToName_L41a50372a89acc86(v); }
+canon_str enums_d_Element_ToWire_L41a50372a89acc86(enums_Element v);
+static inline canon_str enums_Element_ToWire(enums_Element v) { return enums_d_Element_ToWire_L41a50372a89acc86(v); }
+bool enums_d_Element_FromWire_L41a50372a89acc86(canon_str wire, enums_Element *out);
+static inline bool enums_Element_FromWire(canon_str wire, enums_Element *out) { return enums_d_Element_FromWire_L41a50372a89acc86(wire, out); }
+bool enums_d_Element_IsRetired_L41a50372a89acc86(enums_Element v);
+static inline bool enums_Element_IsRetired(enums_Element v) { return enums_d_Element_IsRetired_L41a50372a89acc86(v); }
+bool enums_d_Element_FromCode_L41a50372a89acc86(uint8_t code, enums_Element *out);
+static inline bool enums_Element_FromCode(uint8_t code, enums_Element *out) { return enums_d_Element_FromCode_L41a50372a89acc86(code, out); }
 
 /// Codes outside int32_t: a typedef of the code type and one macro per member.
 typedef int64_t enums_Wide;
@@ -43,20 +107,121 @@ typedef int64_t enums_Wide;
 #define enums_Wide_high INT64_C(3000000000)
 #define enums_Wide_top INT64_C(9223372036854775807)
 enum { enums_kWideCount = 5 };
+extern const unsigned char enums_d_Wide_L6ce00c27d91b9f3c;
+extern const uint64_t enums_d_Wide_5_L6ce00c27d91b9f3c[];
+static inline size_t enums_d_WideOrdinalOfCode(int64_t code) {
+    size_t lo = 0u, hi = 5u;
+    while (lo < hi) {
+        const size_t probe = lo + (hi - lo) / 2u;
+        const size_t at = probe;
+        const int64_t c = (int64_t)(UINT64_C(9223372036854775809) + (uint64_t)enums_d_Wide_5_L6ce00c27d91b9f3c[at]);
+        if (c == code) {
+            return at;
+        }
+        if (c < code) {
+            lo = probe + 1u;
+        } else {
+            hi = probe;
+        }
+    }
+    return 5u;
+}
+static inline size_t enums_Wide_ToPosition(enums_Wide v) { return enums_d_WideOrdinalOfCode((int64_t)v); }
+static inline enums_Wide enums_Wide_Member(size_t p) {
+    if (p >= 5u) CANON_C_TRAP();
+    return (enums_Wide)(int64_t)(UINT64_C(9223372036854775809) + (uint64_t)enums_d_Wide_5_L6ce00c27d91b9f3c[p]);
+}
+canon_str enums_d_Wide_ToName_L6ce00c27d91b9f3c(enums_Wide v);
+static inline canon_str enums_Wide_ToName(enums_Wide v) { return enums_d_Wide_ToName_L6ce00c27d91b9f3c(v); }
+canon_str enums_d_Wide_ToWire_L6ce00c27d91b9f3c(enums_Wide v);
+static inline canon_str enums_Wide_ToWire(enums_Wide v) { return enums_d_Wide_ToWire_L6ce00c27d91b9f3c(v); }
+bool enums_d_Wide_FromWire_L6ce00c27d91b9f3c(canon_str wire, enums_Wide *out);
+static inline bool enums_Wide_FromWire(canon_str wire, enums_Wide *out) { return enums_d_Wide_FromWire_L6ce00c27d91b9f3c(wire, out); }
+bool enums_d_Wide_IsRetired_L6ce00c27d91b9f3c(enums_Wide v);
+static inline bool enums_Wide_IsRetired(enums_Wide v) { return enums_d_Wide_IsRetired_L6ce00c27d91b9f3c(v); }
+bool enums_d_Wide_FromCode_L6ce00c27d91b9f3c(int64_t code, enums_Wide *out);
+static inline bool enums_Wide_FromCode(int64_t code, enums_Wide *out) { return enums_d_Wide_FromCode_L6ce00c27d91b9f3c(code, out); }
 
 /// Codes of an unsigned type past int32_t.
 typedef uint32_t enums_Flags32;
 #define enums_Flags32_small INT64_C(1)
 #define enums_Flags32_large INT64_C(4000000000)
 enum { enums_kFlags32Count = 2 };
+extern const unsigned char enums_d_Flags32_L0ded0da7d0695db4;
+extern const unsigned char enums_d_Flags32_3_L0ded0da7d0695db4[];
+static inline size_t enums_d_Flags32OrdinalOfCode(uint32_t code) {
+    size_t lo = 0u, hi = 2u;
+    while (lo < hi) {
+        const size_t probe = lo + (hi - lo) / 2u;
+        const size_t at = probe;
+        const uint32_t c = (uint32_t)(UINT64_C(1) + canon_c_bits64(enums_d_Flags32_3_L0ded0da7d0695db4, (uint64_t)(at) * 32u, 32u));
+        if (c == code) {
+            return at;
+        }
+        if (c < code) {
+            lo = probe + 1u;
+        } else {
+            hi = probe;
+        }
+    }
+    return 2u;
+}
+static inline size_t enums_Flags32_ToPosition(enums_Flags32 v) { return enums_d_Flags32OrdinalOfCode((uint32_t)v); }
+static inline enums_Flags32 enums_Flags32_Member(size_t p) {
+    if (p >= 2u) CANON_C_TRAP();
+    return (enums_Flags32)(uint32_t)(UINT64_C(1) + canon_c_bits64(enums_d_Flags32_3_L0ded0da7d0695db4, (uint64_t)(p) * 32u, 32u));
+}
+canon_str enums_d_Flags32_ToName_L0ded0da7d0695db4(enums_Flags32 v);
+static inline canon_str enums_Flags32_ToName(enums_Flags32 v) { return enums_d_Flags32_ToName_L0ded0da7d0695db4(v); }
+canon_str enums_d_Flags32_ToWire_L0ded0da7d0695db4(enums_Flags32 v);
+static inline canon_str enums_Flags32_ToWire(enums_Flags32 v) { return enums_d_Flags32_ToWire_L0ded0da7d0695db4(v); }
+bool enums_d_Flags32_FromWire_L0ded0da7d0695db4(canon_str wire, enums_Flags32 *out);
+static inline bool enums_Flags32_FromWire(canon_str wire, enums_Flags32 *out) { return enums_d_Flags32_FromWire_L0ded0da7d0695db4(wire, out); }
+bool enums_d_Flags32_IsRetired_L0ded0da7d0695db4(enums_Flags32 v);
+static inline bool enums_Flags32_IsRetired(enums_Flags32 v) { return enums_d_Flags32_IsRetired_L0ded0da7d0695db4(v); }
+bool enums_d_Flags32_FromCode_L0ded0da7d0695db4(uint32_t code, enums_Flags32 *out);
+static inline bool enums_Flags32_FromCode(uint32_t code, enums_Flags32 *out) { return enums_d_Flags32_FromCode_L0ded0da7d0695db4(code, out); }
 
 /// An enum of no member: a typedef of the narrowest position type.
 typedef uint8_t enums_Nothing;
 enum { enums_kNothingCount = 0 };
+extern const unsigned char enums_d_Nothing_Le49ef7adfe0f969f;
+static inline enums_Nothing enums_Nothing_Member(size_t p) {
+    (void)p; CANON_C_TRAP();
+    return (enums_Nothing)p;
+}
+canon_str enums_d_Nothing_ToName_Le49ef7adfe0f969f(enums_Nothing v);
+static inline canon_str enums_Nothing_ToName(enums_Nothing v) { return enums_d_Nothing_ToName_Le49ef7adfe0f969f(v); }
+canon_str enums_d_Nothing_ToWire_Le49ef7adfe0f969f(enums_Nothing v);
+static inline canon_str enums_Nothing_ToWire(enums_Nothing v) { return enums_d_Nothing_ToWire_Le49ef7adfe0f969f(v); }
+bool enums_d_Nothing_FromWire_Le49ef7adfe0f969f(canon_str wire, enums_Nothing *out);
+static inline bool enums_Nothing_FromWire(canon_str wire, enums_Nothing *out) { return enums_d_Nothing_FromWire_Le49ef7adfe0f969f(wire, out); }
+bool enums_d_Nothing_IsRetired_Le49ef7adfe0f969f(enums_Nothing v);
+static inline bool enums_Nothing_IsRetired(enums_Nothing v) { return enums_d_Nothing_IsRetired_Le49ef7adfe0f969f(v); }
 
 /// A @codes enum of no member: a typedef of its code type.
 typedef uint16_t enums_Spare;
 enum { enums_kSpareCount = 0 };
+extern const unsigned char enums_d_Spare_Lf27302e4136e5637;
+static inline size_t enums_d_SpareOrdinalOfCode(uint16_t code) {
+    (void)code;
+    return 0u;
+}
+static inline size_t enums_Spare_ToPosition(enums_Spare v) { return enums_d_SpareOrdinalOfCode((uint16_t)v); }
+static inline enums_Spare enums_Spare_Member(size_t p) {
+    (void)p; CANON_C_TRAP();
+    return (enums_Spare)(uint16_t)UINT64_C(0);
+}
+canon_str enums_d_Spare_ToName_Lf27302e4136e5637(enums_Spare v);
+static inline canon_str enums_Spare_ToName(enums_Spare v) { return enums_d_Spare_ToName_Lf27302e4136e5637(v); }
+canon_str enums_d_Spare_ToWire_Lf27302e4136e5637(enums_Spare v);
+static inline canon_str enums_Spare_ToWire(enums_Spare v) { return enums_d_Spare_ToWire_Lf27302e4136e5637(v); }
+bool enums_d_Spare_FromWire_Lf27302e4136e5637(canon_str wire, enums_Spare *out);
+static inline bool enums_Spare_FromWire(canon_str wire, enums_Spare *out) { return enums_d_Spare_FromWire_Lf27302e4136e5637(wire, out); }
+bool enums_d_Spare_IsRetired_Lf27302e4136e5637(enums_Spare v);
+static inline bool enums_Spare_IsRetired(enums_Spare v) { return enums_d_Spare_IsRetired_Lf27302e4136e5637(v); }
+bool enums_d_Spare_FromCode_Lf27302e4136e5637(uint16_t code, enums_Spare *out);
+static inline bool enums_Spare_FromCode(uint16_t code, enums_Spare *out) { return enums_d_Spare_FromCode_Lf27302e4136e5637(code, out); }
 
 typedef enum enums_EffectKind {
     enums_EffectKind_heal = 0,
@@ -64,12 +229,72 @@ typedef enum enums_EffectKind {
     /// Does nothing.
     enums_EffectKind_nothing = 2
 } enums_EffectKind;
+extern const unsigned char enums_d_EffectKind_Lbdbfccb693d72d34;
+canon_str enums_d_EffectKind_ToName_Lbdbfccb693d72d34(enums_EffectKind v);
+static inline canon_str enums_EffectKind_ToName(enums_EffectKind v) { return enums_d_EffectKind_ToName_Lbdbfccb693d72d34(v); }
+canon_str enums_d_EffectKind_ToWire_Lbdbfccb693d72d34(enums_EffectKind v);
+static inline canon_str enums_EffectKind_ToWire(enums_EffectKind v) { return enums_d_EffectKind_ToWire_Lbdbfccb693d72d34(v); }
+bool enums_d_EffectKind_FromWire_Lbdbfccb693d72d34(canon_str wire, enums_EffectKind *out);
+static inline bool enums_EffectKind_FromWire(canon_str wire, enums_EffectKind *out) { return enums_d_EffectKind_FromWire_Lbdbfccb693d72d34(wire, out); }
 
 typedef enum enums_TargetBranch {
     enums_TargetBranch_common = 0,
     enums_TargetBranch_fine = 1,
     enums_TargetBranch_rare = 2
 } enums_TargetBranch;
+extern const unsigned char enums_d_TargetBranch_L35977cb819d08b55;
+
+/// Restores hit points.
+typedef struct enums_EffectHealView {
+    /// Points restored.
+    int64_t hp;
+} enums_EffectHealView;
+typedef struct enums_EffectBuffView {
+    /// How long.
+    int64_t length;
+    /// The element.
+    enums_Element element;
+} enums_EffectBuffView;
+/// What using an item does.
+typedef struct enums_EffectView {
+    union {
+        enums_EffectHealView heal;
+        enums_EffectBuffView buff;
+    } as;
+    enums_EffectKind kind;
+} enums_EffectView;
+extern const unsigned char enums_d_EffectView_Lfcecf3d2f80a73e0;
+
+/// What an item aims at, by rarity.
+typedef struct enums_TargetView {
+    union {
+        int64_t common;
+        canon_str fine;
+        bool rare;
+    } as;
+    enums_TargetBranch branch;
+} enums_TargetView;
+extern const unsigned char enums_d_TargetView_Lc706970609ba5708;
+
+/// A price with bounds.
+typedef struct enums_PriceView {
+    /// The gold.
+    int64_t gold;
+    /// A discount below one.
+    double discount_;
+    /// A name of bounded length.
+    canon_str label;
+    /// At most four tags, each short.
+    canon_list tags;
+    /// A cooldown.
+    int64_t cooldown;
+    uint8_t has_[1];
+} enums_PriceView;
+static inline bool enums_PriceView_GetDiscount(const enums_PriceView *view, double *out) {
+    *out = view->discount_;
+    return (view->has_[0] & 1u) != 0u;
+}
+extern const unsigned char enums_d_PriceView_L2e86aab8b2d4d3ef;
 
 /// Lower bound of hp, from its refinement 0..=999.
 #define enums_EffectHeal_kHpMin INT64_C(0)
