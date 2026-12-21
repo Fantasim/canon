@@ -1,4 +1,4 @@
-DECISIONS 721: build --target c with an emit c writes nothing yet (the C generator is not wired); the report is the one of a target that writes nothing.
+DECISIONS 721, CODEGEN.md CS-01: build --target c writes the emit c's three files, a.gen.c, a.gen.h and canon_c.h, under their markers, and reports them in a c group.
 -- args --
 build
 --target

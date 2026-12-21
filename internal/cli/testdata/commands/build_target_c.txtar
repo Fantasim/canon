@@ -1,4 +1,4 @@
-DECISIONS 721: --target c selects only the emit c; the filter leaves the json emit out; that c is written is pinned when BUILD-CTARGET lands.
+DECISIONS 721: --target c selects only the emit c; the filter leaves the json emit out; the c files are written, so --check reports them stale.
 -- args --
 build
 --check

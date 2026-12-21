@@ -106,7 +106,7 @@ func (r *run) collisions(outputs []*output) []*output {
 
 // adoptable reports an output the build may take over: a C++ header or a file of a text emit but its canon.outputs, listed (CODEGEN.md §2.4, §2.9).
 func adoptable(o *output, adopt []string) bool {
-	return (path.Ext(o.Path) == headerExt || o.Target == ir.TargetText && !o.listing) && slices.Contains(adopt, o.Path)
+	return (o.Target == ir.TargetCpp && path.Ext(o.Path) == headerExt || o.Target == ir.TargetText && !o.listing) && slices.Contains(adopt, o.Path)
 }
 
 // runtimeFile reports a runtime helper file, which several emits write alike (CODEGEN.md §2.3).

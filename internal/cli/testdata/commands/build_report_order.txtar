@@ -1,4 +1,4 @@
-DECISIONS 705: the report groups follow go, cpp, c, ts, json, bin, bash, env, view, text; bash and env sit between bin and view, whatever the order the emits are declared in; the c group joins the report once a C generator writes files, and until then TestBuildTextGroupOrder pins its place.
+DECISIONS 705: the report groups follow go, cpp, c, ts, json, bin, bash, env, view, text; bash and env sit between bin and view, whatever the order the emits are declared in; the c group, written by the emit c, sits between cpp and ts.
 -- args --
 build
 --check

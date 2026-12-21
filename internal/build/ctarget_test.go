@@ -33,13 +33,14 @@ func TestCTargetWritten(t *testing.T) {
 	if got := filesUnder(fsys, "p/out/"); !slices.Equal(got, want) || first.Summary.Errors != 0 {
 		t.Fatalf("%s%v, %v", cRule, got, codes(first.List))
 	}
-	for name, marker := range map[string]string{want[0]: cMarker, want[1]: cMarker, want[2]: cRtMark} { //canon:unordered each file is checked alone
+	for i, marker := range []string{cMarker, cMarker, cRtMark} {
+		name := want[i]
 		if line, _, _ := strings.Cut(string(fsys[name].Data), "\n"); line != marker {
 			t.Errorf("%s%s opens %q, want %q", cRule, name, line, marker)
 		}
 	}
 	again := buildTree(t, fsys, build.BuildOptions{})
-	if statusOf(t, again, "@out/a/canon_c.h") != build.StatusUnchanged || statusOf(t, again, "@out/a/a.gen.h") != build.StatusUnchanged {
+	if statusOf(t, again, "@out/a/canon_c.h") != build.StatusUnchanged || statusOf(t, again, "@out/a/a.gen.c") != build.StatusUnchanged || statusOf(t, again, "@out/a/a.gen.h") != build.StatusUnchanged {
 		t.Errorf("%ssecond build: %+v", cRule, again.Outputs)
 	}
 }
@@ -54,7 +55,7 @@ func TestCTargetSharedRuntime(t *testing.T) {
 	}
 }
 
-// CS-01, WIRE.md §8.1: a stray scan reads the C marker like the other code targets: a forged old.gen.h is W8030, E8029 under --check, never deleted.
+// CS-01, CODEGEN.md §2.4, DECISIONS 356: a stray scan reads the C marker like the other code targets: a forged old.gen.h is W8030, E8029 under --check, never deleted.
 func TestCTargetForgedMarkerIsStray(t *testing.T) {
 	const forged = cMarker + "\n#define X 1\n"
 	fsys := cTree(false)
@@ -70,12 +71,15 @@ func TestCTargetForgedMarkerIsStray(t *testing.T) {
 	}
 }
 
-// CS-01, DECISIONS 356: a hand-written a.gen.h is never overwritten (E8001), the other files of the emit are not written.
+// CS-01, CODEGEN.md §2.4, DECISIONS 356: a hand-written a.gen.h is never overwritten, adopted or not (E8001), and the other files of the emit are not written.
 func TestCTargetHandWrittenKept(t *testing.T) {
-	fsys := cTree(false)
-	fsys["p/out/a/a.gen.h"] = file("/* mine */\n")
-	res := buildTree(t, fsys, build.BuildOptions{})
-	if got := codes(res.List); !slices.Contains(got, diag.E8001.Def().Code) || string(fsys["p/out/a/a.gen.h"].Data) != "/* mine */\n" {
-		t.Errorf("%s%v", cRule, got)
+	for _, adopt := range [][]string{nil, {"@out/a/a.gen.h"}} {
+		fsys := cTree(false)
+		fsys["p/out/a/a.gen.h"] = file("/* mine */\n")
+		res := buildTree(t, fsys, build.BuildOptions{Adopt: adopt})
+		got, files := codes(res.List), filesUnder(fsys, "p/out/")
+		if !slices.Equal(got, []diag.Code{diag.E8001.Def().Code}) || !slices.Equal(files, []string{"p/out/a/a.gen.h"}) || string(fsys["p/out/a/a.gen.h"].Data) != "/* mine */\n" {
+			t.Errorf("%sadopt %v: %v, %v", cRule, adopt, got, files)
+		}
 	}
 }
