@@ -9,7 +9,8 @@ import (
 	"strings"
 	"sync"
 	"unicode"
-	"unicode/utf8"
+
+	cppruntime "github.com/fantasim/canonlang/internal/gen/cpp/runtime"
 )
 
 var (
@@ -33,18 +34,14 @@ func stampOf(text string) string {
 	return hex.EncodeToString(sum[:])[:stampLen]
 }
 
-// Identifiers are the identifier tokens of Header outside comments, literals, directive names and #include lines, sorted and distinct: the names of canon_c.h in the program-wide C scope and those a macro of an including file would rewrite (CODEGEN.md §3.5 CN-08, DECISIONS 733).
+// Identifiers are the identifier tokens of Header outside comments, literals, directive names and #include lines, sorted and distinct: the names of canon_c.h in the program-wide C scope and those a macro of an including file would rewrite (CODEGEN.md §3.5 CN-08, DECISIONS 733; directive and header names left out, DECISIONS 739).
 var Identifiers = sync.OnceValue(func() []string { return identifiersOf(Header) })
 
-// identifiersOf are the identifier tokens of C text outside comments, literals, directive names and #include lines, sorted and distinct.
+// identifiersOf are the identifier tokens cppruntime.Scan finds in C text, comments removed by cppruntime.Code, each line's directive name and #include line left out (DECISIONS 739), sorted and distinct.
 func identifiersOf(text string) []string {
 	found := map[string]bool{}
-	for line := range strings.SplitSeq(code(text), newline) {
-		for _, word := range strings.FieldsFunc(withoutDirective(line), notWordByte) {
-			if !isDigit(word[0]) {
-				found[word] = true
-			}
-		}
+	for line := range strings.SplitSeq(cppruntime.Code(text), newline) {
+		cppruntime.Scan(withoutDirective(line), func(word string) { found[word] = true })
 	}
 	return slices.Sorted(maps.Keys(found))
 }
@@ -56,82 +53,12 @@ func withoutDirective(line string) string {
 		return line
 	}
 	rest = strings.TrimSpace(rest)
-	name := rest[:len(rest)-len(strings.TrimLeftFunc(rest, isWordRune))]
+	name := rest[:len(rest)-len(strings.TrimLeftFunc(rest, unicode.IsLetter))]
 	if name == includeName {
 		return ""
 	}
 	return rest[len(name):]
 }
-
-// code is C text with each comment and each string or character literal replaced by one blank, line breaks kept.
-func code(text string) string {
-	var b strings.Builder
-	for rest := text; rest != ""; {
-		n := skipped(rest)
-		if n == 0 {
-			b.WriteByte(rest[0])
-			rest = rest[1:]
-			continue
-		}
-		b.WriteString(blankFor(rest[:n]))
-		rest = rest[n:]
-	}
-	return b.String()
-}
-
-// skipped is the length of the comment or literal that starts text, 0 when it starts none.
-func skipped(text string) int {
-	switch {
-	case strings.HasPrefix(text, lineComment):
-		return upTo(text, newline)
-	case strings.HasPrefix(text, blockOpen):
-		rest := text[len(blockOpen):]
-		if n := upTo(rest, blockClose); n < len(rest) {
-			return len(blockOpen) + n + len(blockClose)
-		}
-		return len(text)
-	case text[0] == quoteMark || text[0] == charMark:
-		return literalLen(text)
-	}
-	return 0
-}
-
-// blankFor is what replaces a skipped piece: one blank, and every line break it held.
-func blankFor(piece string) string {
-	return blank + strings.Repeat(newline, strings.Count(piece, newline))
-}
-
-// upTo is the length of text before the first end, or all of it when it holds none.
-func upTo(text, end string) int {
-	if n := strings.Index(text, end); n >= 0 {
-		return n
-	}
-	return len(text)
-}
-
-// literalLen is the length of the literal that starts text, escapes honoured, or all of it when unclosed.
-func literalLen(text string) int {
-	for i := 1; i < len(text); i++ {
-		switch text[i] {
-		case escapeMark:
-			i++
-		case text[0]:
-			return i + 1
-		}
-	}
-	return len(text)
-}
-
-// notWordByte reports a rune that is no ASCII letter, digit or underscore.
-func notWordByte(r rune) bool { return !isWordRune(r) }
-
-// isWordRune reports an ASCII letter, digit or underscore: a rune of a C identifier or number.
-func isWordRune(r rune) bool {
-	return r < utf8.RuneSelf && (r == underscore || unicode.IsLetter(r) || unicode.IsDigit(r))
-}
-
-// isDigit reports an ASCII digit, which no identifier starts with.
-func isDigit(b byte) bool { return b < utf8.RuneSelf && unicode.IsDigit(rune(b)) }
 
 // C23Keywords are C23's keywords (ISO/IEC 9899:2024 §6.4.1), sorted by byte (CODEGEN.md §3.4 CN-06, §3.5 CN-08).
 var C23Keywords = sync.OnceValue(func() []string { return words(c23Text) })

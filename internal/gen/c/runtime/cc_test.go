@@ -38,6 +38,10 @@ const (
 	freestanding = "-ffreestanding"
 	noStdlibInc  = "-nostdlibinc"
 	noPIC        = "-fno-pic"
+	thumbTarget  = "--target=thumbv7em-none-eabi"
+	cortexM4     = "-mcpu=cortex-m4"
+	a64Target    = "--target=aarch64-none-elf"
+	space        = " "
 	useSource    = "use.c"
 	objectFile   = "use.o"
 	probeSource  = "probe.c"
@@ -115,7 +119,7 @@ func mustCC(t *testing.T, dir, compiler string, args ...string) {
 	t.Helper()
 	out, err := cc(dir, compiler, args...)
 	if err != nil || out != "" {
-		t.Fatalf(failedFmt, compiler, strings.Join(args, " "), err, out)
+		t.Fatalf(failedFmt, compiler, strings.Join(args, space), err, out)
 	}
 }
 
@@ -150,10 +154,10 @@ func run(t *testing.T, dir, exe, stdin string, args ...string) string {
 	out, err := cxx.Output(cmd)
 	var exit *exec.ExitError
 	if errors.As(err, &exit) {
-		t.Fatalf(failedFmt, exe, strings.Join(args, " "), err, exit.Stderr)
+		t.Fatalf(failedFmt, exe, strings.Join(args, space), err, exit.Stderr)
 	}
 	if err != nil {
-		t.Fatalf(failedFmt, exe, strings.Join(args, " "), err, "")
+		t.Fatalf(failedFmt, exe, strings.Join(args, space), err, "")
 	}
 	return string(out)
 }

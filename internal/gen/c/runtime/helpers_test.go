@@ -29,26 +29,32 @@ const (
 	pairSep       = "|"
 	popcntFlag    = "-mpopcnt"
 	amd64         = "amd64"
+	selectFmt     = "s %d %d"
+	selectBound   = 63
+	zeroText      = "0"
+	noneText      = "-"
+	portableName  = "portable"
 )
 
 // reSignal is a signalling call of canon_c.h: the code and the text it writes (ERRORS.md §1.6).
 var reSignal = regexp.MustCompile(`canon_c_signal\(ev, "([^"]*)", "([^"]*)"\)`)
 
-// CODEGEN.md §8a.8 CS-32, §8a.2.2 CL-07, CL-08, §8a.6 (DECISIONS 727): the population count, select, bit and the three rank widths, canon_str_eq and canon_str_cmp (byte order), canon_str_copy at every capacity, canon_str_of, and the fault functions (the first code and text kept, every signal counted) give what the Go reference gives, by gcc and clang, on the builtin and the portable paths and under the sanitizers.
+// CODEGEN.md §8a.8 CS-32, §8a.2.2 CL-07, CL-08, §8a.6 (DECISIONS 727): the population count, select, bit and the three rank widths, canon_str_eq and canon_str_cmp (byte order), canon_str_copy at every capacity, canon_str_of, select's bound (63 for an empty word, CL-14), and the fault functions (the first code and text kept, every signal counted) give what the Go reference gives, by gcc and clang, on the builtin and the portable paths (with -mpopcnt too, DECISIONS 739) and under the sanitizers.
 func TestHelpers(t *testing.T) {
 	t.Parallel()
 	in, want := helperVectors(t)
 	for _, compiler := range []string{gccName, clangName} {
 		builds := []bitsBuild{
 			{"native", compiler, []string{optO2}, 1},
-			{"portable", compiler, []string{optO2, portableFlag}, 0},
+			{portableName, compiler, []string{optO2, portableFlag}, 0},
 			{"sanitized", compiler, []string{optO0, sanitize, noRecover}, 1},
 		}
 		if runtime.GOARCH == amd64 {
-			builds = append(builds, bitsBuild{"popcnt", compiler, []string{optO2, popcntFlag}, 1})
+			builds = append(builds, bitsBuild{popcntInsn, compiler, []string{optO2, popcntFlag}, 1},
+				bitsBuild{popcntInsn + nameSep + portableName, compiler, []string{optO2, popcntFlag, portableFlag}, 0})
 		}
 		for _, b := range builds {
-			t.Run(compiler+", "+b.name, func(t *testing.T) {
+			t.Run(compiler+nameSep+b.name, func(t *testing.T) {
 				t.Parallel()
 				got := buildAndRun(t, b, helpersSource, in)
 				compareLines(t, got, append([]string{fmt.Sprintf(leLine, b.le)}, want...))
@@ -72,13 +78,14 @@ func helperVectors(t *testing.T) (string, []string) {
 		add(fmt.Sprintf("p %d", x), fmt.Sprint(bits.OnesCount64(x)))
 		if x != 0 {
 			i := rng.IntN(bits.OnesCount64(x))
-			add(fmt.Sprintf("s %d %d", x, i), fmt.Sprint(selectBit(x, i)))
+			add(fmt.Sprintf(selectFmt, x, i), fmt.Sprint(selectBit(x, i)))
 		}
 		add(rankCase(rng))
 		add(stringCase(rng))
 		add(copyCase(rng))
 		add(ofCase(rng))
 	}
+	add(fmt.Sprintf(selectFmt, 0, 0), fmt.Sprint(selectBound))
 	for n := range faultCalls + 1 {
 		add(fmt.Sprintf("f %d", n), faultLine(t, n))
 	}
@@ -110,7 +117,7 @@ func rankCase(rng *rand.Rand) (string, string) {
 		below += int(bm[b/wordBits] >> (b % wordBits) & 1)
 	}
 	bit := bm[r/wordBits] >> (r % wordBits) & 1
-	line := fmt.Sprintf("r %d %d %s %s", r, k, strings.Join(words, " "), strings.Join(dir, " "))
+	line := fmt.Sprintf("r %d %d %s %s", r, k, strings.Join(words, space), strings.Join(dir, space))
 	return line, fmt.Sprintf("%d %d %d %d", bit, below, below, below)
 }
 
@@ -132,7 +139,7 @@ func byteList(b []byte) string {
 	for _, c := range b {
 		parts = append(parts, fmt.Sprint(c))
 	}
-	return strings.Join(parts, " ")
+	return strings.Join(parts, space)
 }
 
 // stringCase compares two strings, often one a prefix of the other or equal, and its line: equal, then the sign of the byte order.
@@ -160,12 +167,12 @@ func copyCase(rng *rand.Rand) (string, string) {
 		case i < n:
 			out = append(out, fmt.Sprint(s[i]))
 		case i == n:
-			out = append(out, "0")
+			out = append(out, zeroText)
 		default:
 			out = append(out, fmt.Sprint('x'))
 		}
 	}
-	return fmt.Sprintf("c %d %s", capacity, byteList(s)), strings.Join(out, " ")
+	return fmt.Sprintf("c %d %s", capacity, byteList(s)), strings.Join(out, space)
 }
 
 // ofCase measures a C string of random non-NUL bytes, and its line: the length, and 1 for a ptr that is the argument.
@@ -183,7 +190,7 @@ func faultLine(t *testing.T, n int) string {
 	}
 	checkSection16(t, pairs)
 	if n == 0 {
-		return strings.Join([]string{"-", "-", "0"}, pairSep)
+		return strings.Join([]string{noneText, noneText, zeroText}, pairSep)
 	}
 	return strings.Join([]string{pairs[0][1], pairs[0][2], fmt.Sprint(n)}, pairSep)
 }

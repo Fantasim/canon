@@ -49,7 +49,7 @@ func TestBitReaders(t *testing.T) {
 			{"little-endian load, sanitized", compiler, []string{optO0, sanitize, noRecover}, 1},
 			{"portable shifts, sanitized", compiler, []string{optO0, sanitize, noRecover, portableFlag}, 0},
 		} {
-			t.Run(compiler+", "+b.name, func(t *testing.T) {
+			t.Run(compiler+nameSep+b.name, func(t *testing.T) {
 				t.Parallel()
 				got := buildAndRun(t, b, bitsSource, in)
 				compareLines(t, got, append([]string{fmt.Sprintf(leLine, b.le)}, want...))

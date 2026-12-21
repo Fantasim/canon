@@ -6,18 +6,10 @@ const (
 	stampLen  = 12
 )
 
-// What Identifiers skips in C text: comments, string and character literals, a directive's name and an #include line.
+// What Identifiers leaves out of C text besides comments and literals: a directive's name and an #include line (DECISIONS 739).
 const (
-	lineComment = "//"
-	blockOpen   = "/*"
-	blockClose  = "*/"
 	newline     = "\n"
 	includeName = "include"
-	quoteMark   = '"'
-	charMark    = '\''
-	escapeMark  = '\\'
-	underscore  = '_'
-	blank       = " "
 )
 
 // hashMark begins a C directive and a comment line of a word list under text/.

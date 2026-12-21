@@ -215,8 +215,8 @@ static inline int canon_str_cmp(canon_str a, canon_str b) {
     return a.len == b.len ? 0 : (a.len < b.len ? -1 : 1);
 }
 
-/* A string of a NUL-terminated C string (a key a program types). The bound keeps the loop from being rewritten as a
- * call to strlen, so an object that uses it references no library function (CS-34). */
+/* A string of a NUL-terminated C string (a key a program types). The bound keeps gcc 15.2 and clang 21 (-O2, -Os, -O3)
+ * from rewriting the loop as a call to strlen, so an object that uses it references no library function (CS-34). */
 static inline canon_str canon_str_of(const char *s) {
     canon_str r;
     size_t n;

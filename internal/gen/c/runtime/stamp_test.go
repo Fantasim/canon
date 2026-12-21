@@ -13,6 +13,7 @@ const (
 	guardName     = "CANON_C_V1"
 	marksInText   = 2
 	hexDigits     = "0123456789abcdef"
+	defineLine    = "\n#define "
 )
 
 // CODEGEN.md §8a.8 CS-33 (DECISIONS 436, 727): the embedded text holds @CANON_C_STAMP@ twice, in the guard's check and its define; the stamp is the first 12 lowercase hex digits of the text's SHA-256, held by the written text at those places and nowhere else.
@@ -26,7 +27,7 @@ func TestStamp(t *testing.T) {
 	}
 	for _, place := range []string{
 		"\n#if defined(" + guardName + ") && !defined(" + guardName + "_" + Stamp + ")\n#error ",
-		"\n#ifndef " + guardName + "\n#define " + guardName + "\n#define " + guardName + "_" + Stamp + "\n",
+		"\n#ifndef " + guardName + defineLine + guardName + defineLine + guardName + "_" + Stamp + "\n",
 	} {
 		if strings.Count(Header, place) != 1 {
 			t.Errorf("canon_c.h does not hold %q once", place)

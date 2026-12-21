@@ -7,6 +7,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	cppruntime "github.com/fantasim/canonlang/internal/gen/cpp/runtime"
 )
 
 // Where the specification is read from, and the pieces of it these tests read.
@@ -18,6 +20,7 @@ const (
 	listEnd      = ")"
 	blockBreak   = "\n\n"
 	rankFamily   = "canon_c_rank8/16/32"
+	rankPrefix   = "canon_c_rank"
 	backtick     = "`"
 	nameSep      = ", "
 	cnPrefix     = "canon_"
@@ -58,8 +61,8 @@ func TestSpecNamesTheHeader(t *testing.T) {
 			}
 		}
 	}
-	for _, width := range strings.Split(strings.TrimPrefix(rankFamily, "canon_c_rank"), "/") {
-		if !slices.Contains(ids, "canon_c_rank"+width) {
+	for _, width := range strings.Split(strings.TrimPrefix(rankFamily, rankPrefix), "/") {
+		if !slices.Contains(ids, rankPrefix+width) {
 			t.Errorf("%s: canon_c_rank%s is not in canon_c.h", rankFamily, width)
 		}
 	}
@@ -81,7 +84,7 @@ func TestIncludes(t *testing.T) {
 // CODEGEN.md §3.5 CN-08, §8a.8 CS-32, ADR-0030 §7.4 (DECISIONS 722, 728): every name canon_c.h declares begins with canon_ or CANON_, so none meets a generated name (each begins with a prefix CN-01 keeps from canon), and the header holds no static object, only static inline functions.
 func TestDeclaredNames(t *testing.T) {
 	t.Parallel()
-	text := code(Header)
+	text := cppruntime.Code(Header)
 	declared := 0
 	for _, m := range reDeclared.FindAllStringSubmatch(text, -1) {
 		name := strings.Join(m[1:], "")

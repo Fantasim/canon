@@ -44,10 +44,10 @@ var referenceRows = []ccRow{
 	{"freestanding clang x86-64", clangName, []string{"--target=x86_64-linux-gnu", freestanding, noStdlibInc}, false},
 	{"freestanding clang i386", clangName, []string{"--target=i386-linux-gnu", freestanding, noStdlibInc, noPIC}, false},
 	{"freestanding clang powerpc", clangName, []string{"--target=powerpc-linux-gnu", freestanding, noStdlibInc, noPIC}, false},
-	{"freestanding clang cortex-m4", clangName, []string{"--target=thumbv7em-none-eabi", "-mcpu=cortex-m4", freestanding, noStdlibInc}, false},
+	{"freestanding clang cortex-m4", clangName, []string{thumbTarget, cortexM4, freestanding, noStdlibInc}, false},
 	{"freestanding gcc x86-64", gccName, []string{freestanding}, false},
-	{"freestanding clang aarch64", clangName, []string{"--target=aarch64-none-elf", freestanding, noStdlibInc}, false},
-	{"freestanding clang aarch64 without NEON", clangName, []string{"--target=aarch64-none-elf", freestanding, noStdlibInc, "-mgeneral-regs-only"}, false},
+	{"freestanding clang aarch64", clangName, []string{a64Target, freestanding, noStdlibInc}, false},
+	{"freestanding clang aarch64 without NEON", clangName, []string{a64Target, freestanding, noStdlibInc, "-mgeneral-regs-only"}, false},
 }
 
 // CODEGEN.md §8a.8 CS-30 and §9 (DECISIONS 727, 731), CT-07's header rows: canon_c.h compiles warning-free under §9's promise with -Werror, by gcc and clang at C99, C11, C17 and C23 on both window paths, and as C++17 and C++20 inside the extern "C" block it opens.
