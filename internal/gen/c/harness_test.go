@@ -30,8 +30,8 @@ const (
 // readRoots are the roots the examples read, each on its fixture (examples/_fixtures/README.md).
 var readRoots = []string{"resource", "client"}
 
-// typesExamples are the examples C accepts (ADR-0030 §7.5) that hold no export fn, which types mode refuses (E8014), each generated under a types-mode emit c of its own (CODEGEN.md §8a.1); resource.vocab joins once the plan names a define-ref arm's value member (DECISIONS 747).
-var typesExamples = []string{"features.ids"}
+// typesExamples are the examples C accepts (ADR-0030 §7.5) that hold no export fn, which types mode refuses (E8014), each generated under a types-mode emit c of its own (CODEGEN.md §8a.1).
+var typesExamples = []string{"features.ids", "resource.vocab"}
 
 var fixtureIR, exampleIR memo.Memo[[]*ir.Package]
 

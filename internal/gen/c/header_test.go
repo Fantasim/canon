@@ -125,7 +125,7 @@ func TestOrderAndDocs(t *testing.T) {
 	)
 }
 
-// CODEGEN.md §8a.6 CS-20, CS-21, §8a.3 CS-04 rule 1: each record, variant and dependent type has its view with its type stamp object; members of the getters' C types ordered by alignment (8, 4, 2, 1, declaration order within), an optional member <f>_ with its presence bit in has_ read by View_Get<F>; a variant's union of its case views beside its kind; a dependent type's union of its branches beside its branch.
+// CODEGEN.md §8a.6 CS-20, CS-21, §8a.3 CS-04 rule 1, log-2026-12-21 (an empty record has no view): each record, variant and dependent type has its view with its type stamp object; members of the getters' C types ordered by alignment (8, 4, 2, 1, declaration order within), an optional member <f>_ with its presence bit in has_ read by View_Get<F>; a variant's union of its case views beside its kind; a dependent type's union of its branches beside its branch.
 func TestViews(t *testing.T) {
 	h := headerOf(t, "enums")
 	wantLines(t, h,
@@ -139,12 +139,20 @@ func TestViews(t *testing.T) {
 		"static inline bool enums_PriceView_GetDiscount(const enums_PriceView *view, double *out) {",
 		"    return (view->has_[0] & 1u) != 0u;",
 	)
+	wantLines(t, h, "/// A record holding an empty one: no member for it.", "typedef struct enums_HolderView {", "    /// A count.", "    int64_t n;", "} enums_HolderView;")
+	if strings.Contains(h, "enums_EmptyView") {
+		t.Error("an empty record has a view (log-2026-12-21)")
+	}
 	for _, stamp := range []string{"enums_d_EffectView_L", "enums_d_TargetView_L", "enums_d_PriceView_L"} {
 		if !strings.Contains(h, "extern const unsigned char "+stamp) {
 			t.Errorf("no type stamp object %s…", stamp)
 		}
 	}
 	for _, s := range subjects(t) {
+		if s.p.Name == "resource.vocab" { // DECISIONS 747 (3): a define arm's value beside its key
+			wantLines(t, fileOf(t, generate(t, s), ".gen.h"), "typedef struct resource_vocab_ParamView {", "        canon_str monster;", "    } as;",
+				"    int64_t monsterValue;", "    resource_vocab_ParamBranch branch;")
+		}
 		if s.p.Name == "features.ids" {
 			wantLines(t, fileOf(t, generate(t, s), ".gen.h"), "typedef struct features_ids_RewardView {", "    int64_t count;", "    features_ids_BadgeId badge;")
 		}

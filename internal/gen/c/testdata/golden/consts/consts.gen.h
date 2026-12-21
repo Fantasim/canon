@@ -71,7 +71,7 @@ extern "C" {
 /// A doc holding */ on a plain line and ?\?/ too.
 #define consts_PLAIN INT64_C(2)
 
-extern const unsigned char consts_d_pool[];
+extern const unsigned char consts_d_consts_pool[];
 
 /// How fast a thing goes.
 typedef enum consts_Mode {

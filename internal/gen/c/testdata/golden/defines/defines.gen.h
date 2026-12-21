@@ -14,7 +14,7 @@ extern "C" {
 /// A banner with bytes past 0x7f and a trigraph.
 #define defines_BANNER "caf\303\251 ?\?= done"
 
-extern const unsigned char defines_d_pool[];
+extern const unsigned char defines_d_defines_pool[];
 
 /// Ranks.
 typedef enum defines_Rank {

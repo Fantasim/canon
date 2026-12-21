@@ -1,4 +1,4 @@
-canon_str %[1]s(%[2]s v) {
+canon_str %[1]s(%[2]s %[8]s) {
     const size_t p = %[3]s;
     %[4]s
     return canon_c_str(%[5]s, (uint32_t)%[6]s, (uint32_t)%[7]s);

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"slices"
 
+	cruntime "github.com/fantasim/canonlang/internal/gen/c/runtime"
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
 )
@@ -67,7 +68,7 @@ func (g *gen) heldByValue(t ir.Type) []ir.Type {
 	var out []ir.Type
 	add := func(class string, fields []*ir.Field) {
 		for _, f := range fields {
-			if n := f.Type.Named; n != nil && viewed(n) && ir.PkgOf(n) == g.p.Name && !g.cut(class, f) {
+			if n := f.Type.Named; n != nil && viewed(n) && ir.PkgOf(n) == g.p.Name && !g.cut(class, f) && !g.memberless(class, f) {
 				out = append(out, n)
 			}
 		}
@@ -81,6 +82,25 @@ func (g *gen) heldByValue(t ir.Type) []ir.Type {
 		}
 	}
 	return out
+}
+
+// viewless reports a class whose view would hold no member, so it has none (log-2026-12-21): every field an input, a Never? or of such a record, and no stored result; a cut always holds a member, so a cycle ends.
+func (g *gen) viewless(c class) bool {
+	for _, f := range c.fields {
+		if !g.memberless(c.qname, f) {
+			return false
+		}
+	}
+	return !slices.ContainsFunc(c.fns, func(fn *ir.ExportFn) bool { return fn.Kind != ir.FnTranslated })
+}
+
+// memberless reports a field with no view member: an input, a Never? (DECISIONS 747 (5)), or of a record with no view.
+func (g *gen) memberless(qname string, f *ir.Field) bool {
+	if f.Input != nil || f.Optional && f.Type.Kind == types.Never {
+		return true
+	}
+	r, ok := f.Type.Named.(*ir.Record)
+	return ok && !g.cut(qname, f) && g.viewless(class{r, r.QName(), r.Doc, r.Fields, r.Methods})
 }
 
 // cut reports a field of a recursive class held as a canon_rec handle, by the class graph clayout computes (CL-02, CS-17).
@@ -104,6 +124,9 @@ type class struct {
 
 // recordView is a record's view block: the struct and its optional members' readers.
 func (g *gen) recordView(r *ir.Record) error {
+	if g.viewless(class{r, r.QName(), r.Doc, r.Fields, r.Methods}) {
+		return nil // an empty record has no view struct and no Read (log-2026-12-21)
+	}
 	b := g.open(g.pl.ViewName(r))
 	if err := g.classView(b, class{r, r.QName(), r.Doc, r.Fields, r.Methods}); err != nil {
 		return err
@@ -127,7 +150,7 @@ func (g *gen) classView(b *block, c class) error {
 	}
 	slices.SortStableFunc(ms, func(a, x member) int { return x.align - a.align })
 	if optional > 0 {
-		ms = append(ms, member{typ: hasType, name: fmt.Sprintf(hasFormat, ir.CMemberHas, (optional+bitsPerByte-1)/bitsPerByte), align: 1})
+		ms = append(ms, member{typ: hasType, name: fmt.Sprintf(hasFormat, cruntime.CMemberHas, (optional+bitsPerByte-1)/bitsPerByte), align: 1})
 	}
 	if len(ms) == 0 {
 		return fmt.Errorf(fmtEmpty, ErrUnbuilt, name) // C has no empty struct: a record of no field is a spec gap
@@ -149,7 +172,7 @@ func (g *gen) viewGetters(b *block, c class, view string, ms []member) {
 	for _, f := range c.fields {
 		for _, m := range ms {
 			if m.opt == f {
-				b.h.write(fmt.Sprintf(viewGetText, g.pl.ViewGetter(c.of, f), view, m.typ, m.name, bit/bitsPerByte, 1<<(bit%bitsPerByte), ir.CMemberHas))
+				b.h.write(fmt.Sprintf(viewGetText, g.pl.ViewGetter(c.of, f), view, m.typ, m.name, bit/bitsPerByte, 1<<(bit%bitsPerByte), cruntime.CMemberHas))
 				bit++
 			}
 		}
@@ -160,7 +183,7 @@ func (g *gen) viewGetters(b *block, c class, view string, ms []member) {
 func (g *gen) members(c class) ([]member, error) {
 	var out []member
 	for _, f := range c.fields {
-		if f.Input != nil || f.Optional && f.Type.Kind == types.Never {
+		if g.memberless(c.qname, f) {
 			continue
 		}
 		ms, err := g.fieldMembers(c.qname, f)
@@ -217,52 +240,55 @@ func (g *gen) variantView(v *ir.Variant) error {
 	b := g.open(g.pl.ViewName(v))
 	var union []member
 	for _, c := range v.Cases {
-		if len(c.Fields) == 0 {
+		cc := class{c, v.QName() + qnameSep + c.Name, c.Doc, c.Fields, c.Methods}
+		if len(c.Fields) == 0 || g.viewless(cc) {
 			continue
 		}
-		if err := g.classView(b, class{c, v.QName() + qnameSep + c.Name, c.Doc, c.Fields, c.Methods}); err != nil {
+		if err := g.classView(b, cc); err != nil {
 			return err
 		}
 		union = append(union, member{typ: g.pl.ViewName(c), name: g.pl.ViewCaseMember(c)})
 	}
-	g.unionView(b, g.pl.ViewName(v), v.Doc, union, member{typ: g.pl.KindName(v), name: ir.CMemberKind})
+	g.unionView(b, g.pl.ViewName(v), v.Doc, union, []member{{typ: g.pl.KindName(v), name: cruntime.CMemberKind}})
 	g.close(b)
 	return nil
 }
 
-// dependentView is a dependent type's view block: the union of its branches that are not Never, as, beside its branch (CS-20); a branch that is a ref into a load.defines table, whose value the plan names no member of yet, is not written.
+// dependentView is a dependent type's view block: the union of its branches that are not Never, as, beside its branch; a branch that is a ref into a load.defines table carries its define value, <arm>Value, beside its key (CS-20; DECISIONS 747 (3)).
 func (g *gen) dependentView(d *ir.Dependent) error {
 	b := g.open(g.pl.ViewName(d))
-	var union []member
+	var union, values []member
 	for _, br := range d.Branches {
 		if br.Type.Kind == types.Never {
 			continue
-		}
-		if ir.DefineTarget(br.Type) != nil {
-			return fmt.Errorf(fmtWrap, ErrUnbuilt, br.Name)
 		}
 		typ, _, err := g.cType(br.Type)
 		if err != nil {
 			return fmt.Errorf(fmtWrap, err, br.Name)
 		}
 		union = append(union, member{typ: typ, name: g.pl.ViewBranchMember(br)})
+		if br.Type.Kind == types.Ref && ir.DefineTarget(br.Type) != nil {
+			values = append(values, member{typ: intType(bits64, true), name: g.pl.ViewBranchValueMember(br)})
+		}
 	}
-	g.unionView(b, g.pl.ViewName(d), d.Doc, union, member{typ: g.pl.BranchName(d), name: ir.CMemberBranch})
+	g.unionView(b, g.pl.ViewName(d), d.Doc, union, append(values, member{typ: g.pl.BranchName(d), name: cruntime.CMemberBranch}))
 	g.close(b)
 	return nil
 }
 
-// unionView writes a view of a union as beside a tag, the union left out when no member is held (CS-20).
-func (g *gen) unionView(b *block, name, doc string, union []member, tag member) {
+// unionView writes a view of a union as beside the members that follow it (a define arm's values, then the tag), the union left out when no member is held (CS-20).
+func (g *gen) unionView(b *block, name, doc string, union, after []member) {
 	var body writer
 	if len(union) > 0 {
 		body.text(1, unionOpen)
 		for _, m := range union {
 			body.line(unionDepth, memberFormat, m.typ, m.name)
 		}
-		body.line(1, unionCloseFormat, ir.CMemberAs)
+		body.line(1, unionCloseFormat, cruntime.CMemberAs)
 	}
-	body.line(1, memberFormat, tag.typ, tag.name)
+	for _, m := range after {
+		body.line(1, memberFormat, m.typ, m.name)
+	}
 	b.h.doc(0, doc)
 	b.h.write(fmt.Sprintf(structText, name, body.String()))
 }

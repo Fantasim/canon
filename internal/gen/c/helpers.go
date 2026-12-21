@@ -100,8 +100,8 @@ func (g *gen) stringHelpers(b *block, t *table) error {
 		if err != nil {
 			return err
 		}
-		name := g.helper(b, w.word, strType, fmt.Sprintf(valueParamFormat, t.typ), valueVar)
-		b.c.write(fmt.Sprintf(toStringText, name, t.typ, t.position(valueVar), check(positionVar, t.n), g.pl.Pool(), s[0], s[1]))
+		name := g.helper(b, w.word, strType, fmt.Sprintf(valueParamFormat, t.typ, cruntime.CParamView), cruntime.CParamView)
+		b.c.write(fmt.Sprintf(toStringText, name, t.typ, t.position(cruntime.CParamView), check(positionVar, t.n), g.pl.Pool(), s[0], s[1], cruntime.CParamView))
 	}
 	return nil
 }
@@ -136,8 +136,8 @@ func (g *gen) isRetired(b *block, t *table) error {
 	if err != nil {
 		return err
 	}
-	name := g.helper(b, cruntime.CIsRetired, boolType, fmt.Sprintf(valueParamFormat, t.typ), valueVar)
-	b.c.write(fmt.Sprintf(isRetiredText, name, t.typ, t.position(valueVar), check(positionVar, t.n), r[0]))
+	name := g.helper(b, cruntime.CIsRetired, boolType, fmt.Sprintf(valueParamFormat, t.typ, cruntime.CParamView), cruntime.CParamView)
+	b.c.write(fmt.Sprintf(isRetiredText, name, t.typ, t.position(cruntime.CParamView), check(positionVar, t.n), r[0], cruntime.CParamView))
 	return nil
 }
 
@@ -202,7 +202,7 @@ func (g *gen) ordinalFn(b *block, t *table) error {
 		text = fmt.Sprintf(ordinalSearchText, t.ordinal, ct, t.n, at, code[0])
 	}
 	b.inl.write(text)
-	b.inl.line(0, toPositionFormat, g.pl.Helper(b.owner, cruntime.CToPosition), t.typ, t.ordinal, ct)
+	b.inl.line(0, toPositionFormat, g.pl.Helper(b.owner, cruntime.CToPosition), t.typ, cruntime.CParamView, t.ordinal, ct)
 	return nil
 }
 

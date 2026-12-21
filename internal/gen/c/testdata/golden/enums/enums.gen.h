@@ -8,7 +8,7 @@
 extern "C" {
 #endif
 
-extern const unsigned char enums_d_pool[];
+extern const unsigned char enums_d_enums_pool[];
 
 /// How rare an item is.
 typedef enum enums_Rarity {
@@ -275,6 +275,13 @@ typedef struct enums_TargetView {
     enums_TargetBranch branch;
 } enums_TargetView;
 extern const unsigned char enums_d_TargetView_Lc706970609ba5708;
+
+/// A record holding an empty one: no member for it.
+typedef struct enums_HolderView {
+    /// A count.
+    int64_t n;
+} enums_HolderView;
+extern const unsigned char enums_d_HolderView_Lea66efe385501290;
 
 /// A price with bounds.
 typedef struct enums_PriceView {

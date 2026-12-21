@@ -8,7 +8,7 @@
 extern "C" {
 #endif
 
-extern const unsigned char ids_d_pool[];
+extern const unsigned char ids_d_ids_pool[];
 
 /// The key of an entry of badges. The value is the entry's code, which stays when entry files move; its position is ids_BadgeId_ToPosition(id).
 typedef enum ids_BadgeId {
