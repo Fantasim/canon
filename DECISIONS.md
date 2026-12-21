@@ -8845,12 +8845,13 @@ round 2", "PS1 review", "PS2 round 2"):
      (2) The walk order of CL-02's queue is field-major: one field's occurrences over all a segment's rows before the next
      field. (3) Where a table's rows are a recursive class, that class's segment keeps the coded table's code field as a
      column over every row, and the root's retired column, absent on rows that are no entries; an optional variant has no
-     presence column, its none an absent cell of its kind column. Reason: the C target stores the fewest bytes (723). Over
+     presence column, its none an absent cell of its kind column. (4) A literal union's pool string is its wire string
+     (an enum member's wire name, a ref's key as `KeyWire` gives it), as C++ writes it and `binwire.DumpValue` reads it. Reason: the C target stores the fewest bytes (723). Over
      the real project's 155 packages and 479,866 string cells, (a) holds 9,803,063 bytes and (b) 9,819,180 with its
      offsets counted from 0 as CL-06 says (a first measurement that counted them from the smallest offset gave (b) 1,991
      bytes fewer; the v0.5.2 run's review found the error), and (a) never stores the empty string, which (b) would have
-     to, against CL-15 and CS-32's `ptr`. On a recursive fixture, field-major holds 1,577 bytes and row-major 1,585 (ends
-     costed by CL-09). A recursive class's segment holds nested instances that are no entries, which have a code and no
+     to, against CL-15 and CS-32's `ptr`. On a recursive fixture, field-major holds 1,560 bytes and row-major 1,568 (1,577 and
+     1,585 with ends costed by CL-09). A recursive class's segment holds nested instances that are no entries, which have a code and no
      id, so CL-03's "the code field has no column" cannot hold there, and a column over every row keeps the read
      constant-time.
 736. **A prefix CN-01 refuses is not compared by `E8002` `prefix` (CODEGEN.md §2.1, §8a.1 CS-03; follows 734; as §2.1's
