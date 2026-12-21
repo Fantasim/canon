@@ -1,7 +1,10 @@
 package cli
 
 import (
+	"bytes"
+	"context"
 	"encoding/json"
+	"strings"
 	"testing"
 
 	canon "github.com/fantasim/canonlang/api"
@@ -44,6 +47,45 @@ func TestOutputLineSHA256(t *testing.T) {
 			}
 			if string(data) != tc.want {
 				t.Errorf("got  %s\nwant %s", data, tc.want)
+			}
+		})
+	}
+}
+
+// CLI.md §3.4, DECISIONS 721: the report prints its groups in the order go, cpp, c, ts, whatever the order of the outputs.
+func TestBuildTextGroupOrder(t *testing.T) {
+	outputs := []canon.Output{
+		{Path: "@out/a.ts", Target: canon.TargetTS, Package: "a", Status: canon.OutputWritten},
+		{Path: "@out/a.c", Target: canon.TargetC, Package: "a", Status: canon.OutputWritten},
+		{Path: "@out/a.hpp", Target: canon.TargetCpp, Package: "a", Status: canon.OutputWritten},
+		{Path: "@out/a.go", Target: canon.TargetGo, Package: "a", Status: canon.OutputWritten},
+	}
+	want := "go:\n  @out/a.go\ncpp:\n  @out/a.hpp\nc:\n  @out/a.c\nts:\n  @out/a.ts\n"
+	var out bytes.Buffer
+	inv := &invocation{ctx: context.Background(), env: Env{Stdout: &out, Stderr: &bytes.Buffer{}}, opt: newOptions()}
+	if err := inv.writeBuildText(outputs, nil); err != nil {
+		t.Fatal(err)
+	}
+	if out.String() != want {
+		t.Errorf("got  %q\nwant %q", out.String(), want)
+	}
+}
+
+// CLI.md §3.4, DECISIONS 721: the usage text and the bad-target error list the words in buildTargets' order.
+func TestTargetWordsFollowBuildTargets(t *testing.T) {
+	words := make([]string, 0, len(buildTargets))
+	for _, target := range buildTargets {
+		words = append(words, string(target))
+	}
+	last := len(words) - 1
+	tests := []struct{ name, got, want string }{
+		{"usage", usageTarget, "(" + strings.Join(words, ", ") + ")"},
+		{"error", errBadTarget.Error(), "want " + strings.Join(words[:last], ", ") + " or " + words[last]},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if !strings.Contains(tc.got, tc.want) {
+				t.Errorf("%q does not list %q", tc.got, tc.want)
 			}
 		})
 	}
