@@ -13,3 +13,4 @@ unruled.
 | 5 | 2026-12-21 | S2 review round 2 | ERRORS.md §1.4 kind `HeaderName` (a `header` value that is no bare word, `E8009` `kind`, DECISIONS 734) | CHECK-CEMIT |
 | 6 | 2026-12-21 | S1 | CODEGEN §8a.2 CL-02 (walk order) and CL-16 (string length) placeholders | LAYOUT-MODEL measures; the orchestrator writes the spec text before GEN-C-TYPES |
 | 7 | 2026-12-21 | S1 | CODEGEN §8a.10 sample | GEN-C-BAKED regenerates it from ADR-0030 §4.9's source |
+| 8 | 2026-12-21 | SYNTAX-CANN | `internal/ir/rules_cppdefines.go` `targetAnnotations = {AnnGo, AnnTS, AnnCpp}` lacks `c` (and `annC` is unexported in `syntax`) | CHECK-CEMIT exports what `check` needs; IR-CEMIT or IR-CPLAN adds `c` to `targetAnnotations` (in their briefs) |
