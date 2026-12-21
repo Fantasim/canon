@@ -22,7 +22,7 @@ func (pl *CNamePlan) declareAll() {
 	pl.declareIDs()
 	pl.declareFinders()
 	for _, v := range pl.values {
-		pl.declareValue(v, pl.p.Name+qnameSep+v.Name, v)
+		pl.declareValue(v, pl.valueRoot(v), pl.p.Name+qnameSep+v.Name, v)
 	}
 	pl.declareFns()
 	if pl.e.Mode == ModeBaked {
@@ -31,7 +31,7 @@ func (pl *CNamePlan) declareAll() {
 	pl.declareDefines()
 }
 
-// declareFns declares each package fn's names in a baked emit (CODEGEN.md §8a.7 CS-24, CS-25): the function pfx_<Fn> of a precomputed scalar result or of a lookup, and the value <Fn>Result a structured result is stored as (CL-19), built on the fn's Canon name as a value's container is.
+// declareFns declares each package fn's names in a baked emit (CODEGEN.md §8a.7 CS-24, CS-25): the function pfx_<Fn> of a precomputed scalar result or of a lookup, and the value <Fn>Result a structured result is stored as (CL-19), each renamed by the fn's @c(name:) (DECISIONS 747 (1)).
 func (pl *CNamePlan) declareFns() {
 	if pl.e.Mode != ModeBaked {
 		return
@@ -45,7 +45,7 @@ func (pl *CNamePlan) declareFns() {
 			pl.put(origin, fn, nil, foreignNote{}, func() string { return pl.FnName(fn) })
 		}
 		if r != nil {
-			pl.declareValue(r, origin, fn)
+			pl.declareValue(r, pl.resultRoot(fn), origin, fn)
 		}
 	}
 }
@@ -99,6 +99,7 @@ func (pl *CNamePlan) declareType(t Type) {
 	case *Record:
 		pl.declareClass(x, x.QName(), nil, x.Fields)
 		pl.declareMembers(pl.ViewName(x), x.QName(), x.Fields, x.Methods)
+		pl.declareResultGetters(x, x.QName(), x.Methods)
 	case *Variant:
 		pl.declareVariant(x)
 	case *Dependent:
@@ -149,11 +150,20 @@ func (pl *CNamePlan) declareClass(class any, origin string, from any, fields []*
 	pl.put(origin, class, from, foreignNote{}, func() string { return pl.ViewName(class) })
 	for _, f := range fields {
 		at := origin + qnameSep + f.Name
-		if f.Optional {
+		if f.Optional && viewHolds(f) {
 			pl.put(at, f, class, foreignNote{}, func() string { return pl.ViewGetter(class, f) })
 		}
 		for _, b := range FieldBounds(f) {
 			pl.put(at, f, class, foreignNote{}, func() string { return pl.BoundName(class, f, b) })
+		}
+	}
+}
+
+// declareResultGetters declares the reader of each optional stored result's view member (CS-21; DECISIONS 747 (7)).
+func (pl *CNamePlan) declareResultGetters(class any, origin string, fns []*ExportFn) {
+	for _, fn := range fns {
+		if optionalResult(fn) {
+			pl.put(origin+qnameSep+fn.Name, fn, class, foreignNote{}, func() string { return pl.ViewResultGetter(class, fn) })
 		}
 	}
 }
@@ -173,6 +183,7 @@ func (pl *CNamePlan) declareVariant(v *Variant) {
 		if len(c.Fields) > 0 {
 			pl.declareClass(c, origin+qnameSep+c.Name, unlessOverridden(c.C, v), c.Fields)
 			pl.declareMembers(pl.ViewName(c), origin+qnameSep+c.Name, c.Fields, c.Methods)
+			pl.declareResultGetters(c, origin+qnameSep+c.Name, c.Methods)
 		}
 	}
 	pl.declareCaseMembers(v)

@@ -51,8 +51,8 @@ var (
 	cKeyedWords      = cWordSet{[]string{cruntime.CLen, cruntime.CFind, cruntime.CBegin, cruntime.CNext}, []string{cruntime.CLen, cruntime.CAt, cruntime.CFind}}
 	cStructuredKinds = map[types.Kind]bool{types.Record: true, types.Variant: true, types.List: true, types.Map: true, types.DepMap: true, types.Table: true, types.TypeApp: true}
 	cContainedKinds  = map[types.Kind]bool{types.Record: true, types.Variant: true, types.List: true, types.Map: true, types.DepMap: true, types.Table: true}
-	cMemberShape     = regexp.MustCompile(cMemberShapePattern)
-	cMethodWrites    = []string{cParamView, cParamRow, cParamCells} // a finite method's prototypes, its cell reader's included (CS-11, CS-20)
+	cMemberShape     = regexp.MustCompile(cruntime.CMemberPattern)
+	cMethodWrites    = []string{cruntime.CParamView, cruntime.CParamRow, cruntime.CParamCells} // a finite method's prototypes, its cell reader's included (CS-11, CS-20)
 )
 
 //go:embed text/cpp_std_names.txt

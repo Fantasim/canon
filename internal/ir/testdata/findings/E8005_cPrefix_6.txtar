@@ -1,6 +1,6 @@
-DECISIONS 746 (3), CODEGEN.md §3.5 CN-08, §8a.2 CL-15: each package's pool is g_d_pool, an object without a stamp, in the one C scope; two packages sharing the prefix g, both with strings, meet there: E8005 prefix at the later package's emit.
--- a/a.canon --
-package a
+DECISIONS 747 (2), CODEGEN.md §3.5 CN-08, §8a.2 CL-15: a package's pool g_d_<package path with . → _>_pool is in the one C scope; package a.b's pool g_d_a_b_pool meets the member a_b_pool of package c's enum d under the shared prefix g: E8005 prefix at the later package's emit.
+-- a/b/b.canon --
+package a.b
 
 /// A colour.
 enum Tone {
@@ -8,19 +8,19 @@ enum Tone {
   red
 }
 
-emit c { out: "@features/a/c", prefix: "g" }
--- b/b.canon --
-package b
+emit c { out: "@features/a/b/c", prefix: "g" }
+-- c/c.canon --
+package c
 
-/// A size.
-enum Size {
-  /// Big.
-  big
+/// A detail.
+enum d {
+  /// A member named like a pool.
+  a_b_pool
 }
 
-emit c { out: "@features/b/c", prefix: "g" }
+emit c { out: "@features/c/c", prefix: "g" }
 -- findings.txt --
-error[E8005]  b/b.canon:9:6
-  c: g_d_pool is generated for both a and b, of two packages whose C names share one program; give one of their emits another prefix
+error[E8005]  c/c.canon:9:6
+  c: g_d_a_b_pool is generated for both a.b and c.d.a_b_pool, of two packages whose C names share one program; give one of their emits another prefix
 
 1 error, 0 warnings in 2 packages (…)

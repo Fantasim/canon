@@ -472,15 +472,5 @@ const (
 	loopLabelPrefix    = "loop" // starts LoopLabel
 )
 
-// The fixed members of a C view (CODEGEN.md §8a.6 CS-20, CS-21): a variant's or dependent type's union and its kind or branch, the presence bits of its optional members; the reference layout's pool and stamp mark (§3.3 CN-03); CN-06's shapes an appended _ cannot clear (§3.4).
-const (
-	CMemberAs, CMemberKind, CMemberBranch = "as", "kind", "branch"
-	CMemberHas                            = "has_"
-	cPool, cStampMark                     = "pool", "_L"
-	cParamEval, cParamView, cParamRow     = "ev", "v", "row"
-	cParamCells                           = "cells"
-	cMemberShapePattern                   = `^_[A-Z]|__`
-)
-
 // A pure function's caller beside the conformance test, the wording both generators share (DECISIONS 644 (D-FNRESULT)).
 const PureCallerMethod, PureCallerFn = "The method", "The public function"

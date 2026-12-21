@@ -110,7 +110,7 @@ func finderPairs(j cJudged) map[itemPair]bool {
 	return out
 }
 
-// cNameFinding is the E8011 variant of a C name problem: override (target c) for an @c(name:) that is no C identifier; cReserved for a derived name that is a keyword or a reserved shape; cLibrary for a name of the C library list; derived for one that is no identifier (CN-08, CN-10).
+// cNameFinding is the E8011 variant of a C name problem: override (target c) for an @c(name:) that is no C identifier; written (cWrittenName) for one a view writes bare that CN-06's escape would change (DECISIONS 742); cReserved for a derived name that is a keyword or a reserved shape; cLibrary for a name of the C library list; derived for one that is no identifier (CN-08, CN-10).
 func cNameFinding(span source.Span, pr GoNameProblem) *diag.Builder {
 	name := shownName(pr)
 	switch {

@@ -32,8 +32,18 @@ func (pl *CNamePlan) ViewValueMember(f *Field) string {
 	return memberWord(f.C, f.Name) + cruntime.CValue
 }
 
-// ViewResultMember is the member holding the stored result of method fn, or its cells, its C word escaped (CS-20).
-func (pl *CNamePlan) ViewResultMember(fn *ExportFn) string { return memberWord(fn.C, fn.Name) }
+// ViewResultMember is the member holding the stored result of method fn, or its cells, its C word escaped, with `_` after it when its result is optional (CS-20, CS-21; DECISIONS 747 (7)).
+func (pl *CNamePlan) ViewResultMember(fn *ExportFn) string {
+	if fn.Result.Kind == types.Optional {
+		return memberWord(fn.C, fn.Name) + underscore
+	}
+	return memberWord(fn.C, fn.Name)
+}
+
+// ViewResultGetter is the reader of an optional stored result's member, pfx_<T>View_Get<Fn>, as an optional field's (CS-21; DECISIONS 747 (7)).
+func (pl *CNamePlan) ViewResultGetter(class any, fn *ExportFn) string {
+	return pl.Helper(pl.ViewName(class), cruntime.CGet+fnWord(fn))
+}
 
 // ViewCaseMember is case c's member of its variant view's union as, its C word escaped (CS-20).
 func (pl *CNamePlan) ViewCaseMember(c *Case) string { return memberWord(c.C, c.Name) }
@@ -41,34 +51,52 @@ func (pl *CNamePlan) ViewCaseMember(c *Case) string { return memberWord(c.C, c.N
 // ViewBranchMember is branch b's member of its dependent view's union as, its name escaped (CS-20).
 func (pl *CNamePlan) ViewBranchMember(b *Branch) string { return CParamName(b.Name) }
 
-// declareMembers judges the members of the view of a record or case in their own scope (CS-20, CS-21; DECISIONS 742): has_ when a field is optional, each field's member and a define ref's value member, then each stored result's member.
+// ViewBranchValueMember is the member of a dependent view's union holding the define value of an arm of type ref D, <arm>Value (CS-20; DECISIONS 747 (3)).
+func (pl *CNamePlan) ViewBranchValueMember(b *Branch) string {
+	return CParamName(b.Name) + cruntime.CValue
+}
+
+// declareMembers judges the members of the view of a record or case in their own scope (CS-20, CS-21; DECISIONS 742, 747): has_ when a member is optional, each field's member and a define ref's value member, then each stored result's member.
 func (pl *CNamePlan) declareMembers(view, origin string, fields []*Field, fns []*ExportFn) {
 	sc := pl.scope(view)
-	if slices.ContainsFunc(fields, func(f *Field) bool { return f.Optional && f.Input == nil }) {
-		sc.names[CMemberHas] = pl.p.Name
+	optional := func(f *Field) bool { return f.Optional && viewHolds(f) }
+	if slices.ContainsFunc(fields, optional) || slices.ContainsFunc(fns, optionalResult) {
+		sc.names[cruntime.CMemberHas] = pl.p.Name
 	}
 	for _, f := range fields {
-		if f.Input != nil {
-			continue
-		}
-		at := origin + qnameSep + f.Name
-		if pl.member(sc, f.C, f.Name, at, f) && pl.optionalMember(sc, f, at) {
-			pl.hold(sc, pl.ViewMember(f), at, f)
-		}
-		if DefineTarget(f.Type) != nil {
-			pl.hold(sc, pl.ViewValueMember(f), at, f)
+		if viewHolds(f) {
+			pl.fieldMember(sc, origin+qnameSep+f.Name, f)
 		}
 	}
 	for _, fn := range fns {
-		if fn.Kind != FnTranslated && pl.member(sc, fn.C, fn.Name, origin+qnameSep+fn.Name, fn) {
-			pl.hold(sc, pl.ViewResultMember(fn), origin+qnameSep+fn.Name, fn)
+		at := origin + qnameSep + fn.Name
+		if fn.Kind != FnTranslated && pl.member(sc, fn.C, fn.Name, at, fn) && (!optionalResult(fn) || pl.optionalMember(sc, fn.C, fn.Name, at, fn)) {
+			pl.hold(sc, pl.ViewResultMember(fn), at, fn)
 		}
+	}
+}
+
+// viewHolds reports a field a view holds and a getter reads: not an input, whose package C refuses (§8a.9), and not a Never? field, which has no value (DECISIONS 747 (5), as C++).
+func viewHolds(f *Field) bool { return f.Input == nil && f.Type.Kind != types.Never }
+
+// optionalResult reports a stored result of optional type (DECISIONS 747 (7)).
+func optionalResult(fn *ExportFn) bool {
+	return fn.Kind != FnTranslated && fn.Result.Kind == types.Optional
+}
+
+// fieldMember judges field f's member, and a ref into a load.defines table's value member; a [ref D] list carries only its handle (DECISIONS 747 (3)).
+func (pl *CNamePlan) fieldMember(sc *nameScope, at string, f *Field) {
+	if pl.member(sc, f.C, f.Name, at, f) && (!f.Optional || pl.optionalMember(sc, f.C, f.Name, at, f)) {
+		pl.hold(sc, pl.ViewMember(f), at, f)
+	}
+	if DefinesRef(f.Type) {
+		pl.hold(sc, pl.ViewValueMember(f), at, f)
 	}
 }
 
 // declareCaseMembers judges the members of a variant view's union, one per case with fields (CS-20).
 func (pl *CNamePlan) declareCaseMembers(v *Variant) {
-	sc := pl.scope(pl.ViewName(v) + qnameSep + CMemberAs)
+	sc := pl.scope(pl.ViewName(v) + qnameSep + cruntime.CMemberAs)
 	for _, c := range v.Cases {
 		at := v.QName() + qnameSep + c.Name
 		if len(c.Fields) > 0 && pl.member(sc, c.C, c.Name, at, c) {
@@ -79,10 +107,14 @@ func (pl *CNamePlan) declareCaseMembers(v *Variant) {
 
 // declareBranchMembers judges the members of a dependent view's union, one per branch (CS-20).
 func (pl *CNamePlan) declareBranchMembers(d *Dependent) {
-	sc := pl.scope(pl.ViewName(d) + qnameSep + CMemberAs)
+	sc := pl.scope(pl.ViewName(d) + qnameSep + cruntime.CMemberAs)
 	for _, b := range d.Branches {
-		if pl.member(sc, NameOptions{}, b.Name, d.QName()+qnameSep+b.Name, d) {
-			pl.hold(sc, pl.ViewBranchMember(b), d.QName()+qnameSep+b.Name, d)
+		at := d.QName() + qnameSep + b.Name
+		if pl.member(sc, NameOptions{}, b.Name, at, d) {
+			pl.hold(sc, pl.ViewBranchMember(b), at, d)
+		}
+		if DefinesRef(b.Type) {
+			pl.hold(sc, pl.ViewBranchValueMember(b), at, d)
 		}
 	}
 }
@@ -102,12 +134,12 @@ func (pl *CNamePlan) member(sc *nameScope, n NameOptions, canon, origin string, 
 	return false
 }
 
-// optionalMember reports whether optional field f's member can be written: a word CN-06 escapes would hold __ once the member's _ follows, E8011 cReserved, renamed by @c(name:) (DECISIONS 746 (2)).
-func (pl *CNamePlan) optionalMember(sc *nameScope, f *Field, origin string) bool {
-	if !f.Optional || memberWord(f.C, f.Name) == cWord(f.C, f.Name) {
+// optionalMember reports whether an optional member of word canon, or of its @c(name:) n, can be written: a word CN-06 escapes would hold __ once the member's _ follows, E8011 cReserved, renamed by @c(name:) (DECISIONS 746 (2)).
+func (pl *CNamePlan) optionalMember(sc *nameScope, n NameOptions, canon, origin string, item any) bool {
+	if memberWord(n, canon) == cWord(n, canon) {
 		return true
 	}
-	pl.problems = append(pl.problems, GoNameProblem{Kind: GoNotIdentifier, Scope: sc.what, Name: pl.ViewMember(f), Origin: origin, Item: f, Reserved: true})
+	pl.problems = append(pl.problems, GoNameProblem{Kind: GoNotIdentifier, Scope: sc.what, Name: memberWord(n, canon) + underscore, Origin: origin, Item: item, Reserved: true})
 	return false
 }
 
@@ -131,7 +163,7 @@ func (pl *CNamePlan) declareLookupParams() {
 // lookupWrites are the names a package lookup's prototype writes beside its parameters: ev first when one is an integer (CS-26).
 func lookupWrites(fn *ExportFn) []string {
 	if slices.ContainsFunc(fn.Params, func(p *Param) bool { return p.Type.Kind == types.Int }) {
-		return []string{cParamEval}
+		return []string{cruntime.CParamEval}
 	}
 	return nil
 }

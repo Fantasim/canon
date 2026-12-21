@@ -25,7 +25,4 @@ a
 error[E8005]  a/a.canon:9:6
   c: g_Tone is generated for both a.Tone and b.Tone, of two packages whose C names share one program; give one of their emits another prefix
 
-error[E8005]  a/a.canon:9:6
-  c: g_d_pool is generated for both a and b, of two packages whose C names share one program; give one of their emits another prefix
-
-2 errors, 0 warnings in 2 packages (…)
+1 error, 0 warnings in 2 packages (…)

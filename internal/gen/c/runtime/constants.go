@@ -31,10 +31,19 @@ const (
 	CElem, CCell, CResult            = "Elem", "Cell", "Result"
 )
 
+// The names C prototypes and views write beside the plan's words (CODEGEN.md §8a.5 CS-11, §8a.6 CS-20, CS-21, §8a.7 CS-26; DECISIONS 747 (8)): the prototypes' own parameters, the stamp mark and the pool of the reference layout, a view's fixed members.
+const (
+	CParamEval, CParamView, CParamRow     = "ev", "v", "row"
+	CParamCells, CStampMark, CPool        = "cells", "_L", "pool"
+	CMemberAs, CMemberKind, CMemberBranch = "as", "kind", "branch"
+	CMemberHas                            = "has_"
+)
+
 // C names' own parts: a count's and a code index's words, reference layout's d_, the include guard's ends (CODEGEN.md §3.3 CN-02, §3.5 CN-08), C's reserved shapes (_X, __ and C17 §7.31's library shapes) and the word CN-01 keeps for canon.
 const (
 	CCount, CLiveCount, COrdinalOfCode = "Count", "LiveCount", "OrdinalOfCode"
 	CDetail, CGuardStart, CGuardEnd    = "d", "CANON_C_GEN_", "_H"
 	CReservedPattern                   = `^(_[A-Z]|E[0-9A-Z]|(is|to|str|mem|wcs)[a-z])|__`
+	CMemberPattern                     = `^_[A-Z]|__` // the shapes CN-06's appended _ cannot clear (DECISIONS 746 (1))
 	CCanon                             = "canon"
 )

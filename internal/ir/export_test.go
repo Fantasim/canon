@@ -8,6 +8,8 @@ func GoScopeNames(pl *GoNamePlan) map[string]map[string]bool { return scopeNames
 // CppScopeNames are the names a C++ plan declared, by scope: the namespace, detail, conformance, each class and enum.
 func CppScopeNames(pl *CppNamePlan) map[string]map[string]bool { return scopeNames(pl.scopes) }
 
+func CScopeNames(pl *CNamePlan) map[string]map[string]bool { return scopeNames(pl.scopes) }
+
 func scopeNames(scopes []*nameScope) map[string]map[string]bool {
 	out := map[string]map[string]bool{}
 	for _, sc := range scopes {

@@ -1,11 +1,14 @@
 package ir_test
 
 import (
+	"os"
 	"slices"
+	"strings"
 	"testing"
 
 	cruntime "github.com/fantasim/canonlang/internal/gen/c/runtime"
 	"github.com/fantasim/canonlang/internal/ir"
+	"github.com/fantasim/canonlang/internal/testkit/golden"
 )
 
 // cPlanDeck holds every value-level construct of the C plan: a table renamed in C whose record nests a record, a list, a list of lists, a variant, a dependent field, an optional field renamed in C, a recursive class met at an optional field, a keyword field, a stored result and a finite method; a list whose rows are a recursive class; a scalar value; a lookup with a structured result, a precomputed scalar renamed in C and a precomputed record.
@@ -50,6 +53,15 @@ variant Effect {
   nothing
 }
 
+/// A foe: a dependent type with a define-ref arm.
+type Foe(s: Size) = match s {
+  small => ref monsters
+  large => Int
+}
+
+/// The monsters.
+local let monsters = load.defines("@features/game/deck/monsters.h")
+
 /// A node, recursive through a list.
 record Node {
   /// Its label.
@@ -74,12 +86,22 @@ record Card {
   size: Size
   /// Its fit.
   fit: Fit(size)
+  /// Its fits, a list of dependent values.
+  fits: [Fit(size)]
+  /// Its monster, a define ref.
+  monster: ref monsters
+  /// Its foe, a dependent value with a define-ref arm.
+  foe: Foe(size)
+  /// Gone, a Never? field.
+  gone: Never?
   /// Its bonus, renamed in C.
   bonus: Int? @c(name: "Extra")
   /// Its tree, a recursive class met at an optional field.
   tree: Node?
   /// A C keyword.
   new: Int
+  /// Its gold if any, an optional stored result.
+  export fn maybeGold(self) -> Int? { return none }
   /// Its worth, stored.
   export fn worth(self) -> Int { return cost.gold * 2 }
   /// Its price for a suit, a finite method.
@@ -94,7 +116,7 @@ record Card {
 /// The cards, renamed in C.
 @c(name: "Deck")
 let cards: table Card = {
-  ace { suit: hearts, cost: { gold: 1 }, tags: ["a"], grid: [[1]], effect: heal { hp: 2 }, size: small, fit: 3, bonus: 4, tree: { label: "r", kids: [{ label: "k" }] }, new: 1 }
+  ace { suit: hearts, cost: { gold: 1 }, tags: ["a"], grid: [[1]], effect: heal { hp: 2 }, size: small, fit: 3, fits: [1], monster: "M", foe: "M", bonus: 4, tree: { label: "r", kids: [{ label: "k" }] }, new: 1 }
 }
 
 /// Roots, whose rows are a recursive class.
@@ -115,8 +137,20 @@ export fn costOf(s: Suit) -> Cost {
 @c(name: "Total")
 export fn total() -> Int { return 3 }
 
-/// A precomputed record.
+/// A precomputed record, renamed in C.
+@c(name: "Start")
 export fn origin() -> Cost { return { gold: 0 } }
+
+/// A precomputed optional recursive class.
+export fn top() -> Node? { return { label: "t" } }
+
+/// A lookup with a list result.
+export fn tagsOf(s: Suit) -> [Int] {
+  return match s {
+    hearts => [1]
+    spades => []
+  }
+}
 
 emit c { out: "@features/deck/c", prefix: "gd" }
 `
@@ -144,13 +178,15 @@ func cValueRows(d cDeck) []cPlanRow {
 	}
 	effect, fit := cType[*ir.Variant](d.p, "Effect"), cType[*ir.Dependent](d.p, "Fit")
 	cost := cType[*ir.Record](d.p, "Cost")
-	nodeSeg := pl.SegmentPosition(cards, node)
+	nodeSeg := pl.SegmentPosition(pl.RootPosition(cards), &cards.Type, node)
+	top, tagsOf := d.fn("top"), d.fn("tagsOf")
+	foe := cType[*ir.Dependent](d.p, "Foe")
 	return []cPlanRow{
 		{"CN-03, DECISIONS 744 (3): container from the Canon name", pl.Container(cards), "gd_Cards"},
 		{"CN-03, CN-10: acquisition renamed by @c(name:)", pl.Acquire(cards), "gd_GetDeck"},
 		{"CN-03: stamp object", pl.Stamped(pl.Container(cards), "0123456789abcdef"), "gd_d_Cards_L0123456789abcdef"},
 		{"CN-03: array", pl.Stamped(pl.ArrayStem(pl.Container(cards), 3), "0123456789abcdef"), "gd_d_Cards_3_L0123456789abcdef"},
-		{"CN-03, CL-15: the pool", pl.Pool(), "gd_d_pool"},
+		{"CN-03, CL-15, DECISIONS 747 (2): the pool, one per package", pl.Pool(), "gd_d_game_deck_pool"},
 		{"CN-03, CS-10: a scalar value's accessor", pl.Acquire(d.value("limit")), "gd_GetLimit"},
 		{"CN-04, CS-06: root row type", pl.Row(pl.RootPosition(cards)), "gd_CardsRow"},
 		{"CN-05, CS-10: Len", pl.Accessor(pl.RootPosition(cards), cruntime.CLen), "gd_Cards_Len"},
@@ -172,22 +208,29 @@ func cValueRows(d cDeck) []cPlanRow {
 		{"CN-04, CS-17: its row type", pl.Row(nodeSeg), "gd_Cards_NodeRow"},
 		{"CN-05, CS-17: ReadRec", pl.Accessor(nodeSeg, cruntime.CReadRec), "gd_Cards_Node_ReadRec"},
 		{"CN-04, CS-14: a recursive collection's ReadAt", pl.Accessor(pl.FieldPosition(nodeSeg, node.Fields[1]), cruntime.CReadAt), "gd_Cards_Node_Kids_ReadAt"},
-		{"CN-04, CL-02: the segment of a value whose rows are the class's", pl.SegmentPosition(d.value("roots"), node), "Roots"},
-		{"CN-05, CS-11: stored result", pl.Stored("Cards", card.Methods[0]), "gd_Cards_Worth"},
-		{"CN-04, CS-20: a finite method's cells", pl.CellPosition("Cards", card.Methods[1]), "Cards_PriceForCell"},
+		{"CN-04, CL-02: the segment of a value whose rows are the class's", pl.SegmentPosition("Roots", &d.value("roots").Type, node), "Roots"},
+		{"CN-04, CL-02: an optional recursive result's segment is its root", pl.SegmentPosition(pl.ResultPosition(top), &ir.FnResult(top).Type, node), "TopResult"},
+		{"CN-03, DECISIONS 747 (1): a renamed fn's result container", pl.ResultContainer(d.fn("origin")), "gd_StartResult"},
+		{"CS-24, DECISIONS 747 (1): a renamed fn's result acquisition", pl.ResultAcquire(d.fn("origin")), "gd_GetStartResult"},
+		{"CS-25, DECISIONS 747 (4): a list lookup's handle at <Fn>Result", pl.Accessor(pl.ResultPosition(tagsOf), cruntime.CLen), "gd_TagsOfResult_Len"},
+		{"CS-20, DECISIONS 747 (3): a define-ref arm's value member", pl.ViewBranchValueMember(foe.Branches[0]), "smallValue"},
+		{"CS-21, DECISIONS 747 (7): an optional stored result's member", pl.ViewResultMember(card.Methods[0]), "maybeGold_"},
+		{"CS-21, DECISIONS 747 (7): its reader", pl.ViewResultGetter(card, card.Methods[0]), "gd_CardView_GetMaybeGold"},
+		{"CN-05, CS-11: stored result", pl.Stored("Cards", card.Methods[1]), "gd_Cards_Worth"},
+		{"CN-04, CS-20: a finite method's cells", pl.CellPosition("Cards", card.Methods[2]), "Cards_PriceForCell"},
 		{"CN-03, CS-25: a lookup", pl.FnName(d.fn("costOf")), "gd_CostOf"},
-		{"CN-03, CL-19: a structured result's value", pl.Container(ir.FnResult(d.fn("costOf"))), "gd_CostOfResult"},
-		{"CN-04, CS-25: a lookup's result row", pl.Row(pl.RootPosition(ir.FnResult(d.fn("costOf")))), "gd_CostOfResultRow"},
+		{"CN-03, CL-19: a structured result's value", pl.ResultContainer(d.fn("costOf")), "gd_CostOfResult"},
+		{"CN-04, CS-25: a lookup's result row", pl.Row(pl.ResultPosition(d.fn("costOf"))), "gd_CostOfResultRow"},
 		{"CN-03, CN-10, CS-24: a precomputed scalar renamed by @c(name:)", pl.FnName(d.fn("total")), "gd_Total"},
-		{"CN-03, CS-24: a precomputed record's acquisition", pl.Acquire(ir.FnResult(d.fn("origin"))), "gd_GetOriginResult"},
+		{"CN-03, CS-24: a precomputed record's acquisition", pl.ResultAcquire(d.fn("top")), "gd_GetTopResult"},
 		{"CS-20, DECISIONS 742: a member escaped as CN-06 escapes a parameter", pl.ViewMember(f("new")), "new_"},
 		{"CS-21, CN-10: an optional member renamed by @c(name:)", pl.ViewMember(f("bonus")), "Extra_"},
-		{"CS-20: a stored result's member", pl.ViewResultMember(card.Methods[0]), "worth"},
+		{"CS-20: a stored result's member", pl.ViewResultMember(card.Methods[1]), "worth"},
 		{"CS-20: a case's union member", pl.ViewCaseMember(effect.Cases[0]), "heal"},
 		{"CS-20: a branch's union member", pl.ViewBranchMember(fit.Branches[0]), "small"},
-		{"CS-20: a define ref's value member", pl.ViewValueMember(f("suit")) + "|" + ir.CMemberAs + "|" + ir.CMemberKind + "|" + ir.CMemberBranch + "|" + ir.CMemberHas, "suitValue|as|kind|branch|has_"},
+		{"CS-20: a define ref's value member", pl.ViewValueMember(f("monster")), "monsterValue"},
 		{"CN-05, CS-14: At<Branch>", pl.AtBranch("Cards_Fits", fit.Branches[1]), "gd_Cards_Fits_AtLarge"},
-		{"CN-04, CL-03: a stored result's position, as a field's", pl.StoredPosition("Cards", card.Methods[0]), "Cards_Worth"},
+		{"CN-04, CL-03: a stored result's position, as a field's", pl.StoredPosition("Cards", card.Methods[1]), "Cards_Worth"},
 		{"CN-06: a C library name", ir.CParamName("errno"), "errno_"},
 		{"CN-06: a canon prefix", ir.CParamName("canonical"), "canonical_"},
 		{"CN-06: a plain name", ir.CParamName("gold"), "gold"},
@@ -196,6 +239,20 @@ func cValueRows(d cDeck) []cPlanRow {
 
 // CODEGEN.md §3.3 CN-03 to CN-06, CN-10, CN-11, §8a.2 CL-02, CL-19, §8a.5, §8a.6, §8a.7 (DECISIONS 722, 737 (5), 742, 744 (3)): the C plan names every value-level construct of a baked emit, values, positions and their row types, recursive segments, accessors, the view's members and functions, and finds no problem in them.
 func TestCNamePlanValues(t *testing.T) {
+	d := buildDeck(t)
+	if got := d.pl.Problems(); len(got) > 0 {
+		t.Errorf("problems %+v, want none", got)
+	}
+	for _, row := range cValueRows(d) {
+		if row.got != row.want {
+			t.Errorf("%s: %q, want %q", row.rule, row.got, row.want)
+		}
+	}
+}
+
+// buildDeck builds cPlanDeck with no finding and plans its c emit.
+func buildDeck(t *testing.T) cDeck {
+	t.Helper()
 	w := newWorld(t)
 	w.add(t, "game/deck/deck.canon", []byte(cPlanDeck))
 	pkgs := w.build(t)
@@ -206,14 +263,41 @@ func TestCNamePlanValues(t *testing.T) {
 	if i < 0 {
 		t.Fatal("game.deck was not built")
 	}
-	d := cDeck{pkgs[i], ir.PlanCNames(pkgs[i], pkgs[i].Emits[0])}
-	if got := d.pl.Problems(); len(got) > 0 {
-		t.Errorf("problems %+v, want none", got)
+	return cDeck{pkgs[i], ir.PlanCNames(pkgs[i], pkgs[i].Emits[0])}
+}
+
+// cDeclaredFile is the names cPlanDeck's plan declares, one "scope name" a line, sorted; canon_c.h's identifiers left out.
+const cDeclaredFile = "testdata/cplan/deck.names"
+
+// CODEGEN.md §3.3 CN-03 to CN-05, §8a.5, §8a.6 (DECISIONS 746, 747): the name set cValueWalk and the views declare for cPlanDeck, every scope, equals testdata/cplan/deck.names, which -update rewrites and whose diff is read; a Never? field has no getter and no member (747 (5)).
+func TestCNamePlanDeclared(t *testing.T) {
+	d := buildDeck(t)
+	runtime := map[string]bool{}
+	for _, name := range cruntime.Identifiers() {
+		runtime[name] = true
 	}
-	for _, row := range cValueRows(d) {
-		if row.got != row.want {
-			t.Errorf("%s: %q, want %q", row.rule, row.got, row.want)
+	var lines []string
+	for scope, names := range ir.CScopeNames(d.pl) { //canon:unordered sorted below
+		for name := range names { //canon:unordered sorted below
+			if !runtime[name] {
+				lines = append(lines, scope+" "+name)
+			}
 		}
+	}
+	slices.Sort(lines)
+	got := strings.Join(lines, "\n") + "\n"
+	if strings.Contains(got, "GetGone") || strings.Contains(got, "CardView gone") {
+		t.Errorf("a Never? field has a getter or a member:\n%s", got)
+	}
+	if golden.Updating() {
+		if err := os.WriteFile(cDeclaredFile, []byte(got), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return
+	}
+	want, err := os.ReadFile(cDeclaredFile)
+	if err != nil || string(want) != got {
+		t.Errorf("declared names differ from %s (rerun with -update and read the diff): %v\n%s", cDeclaredFile, err, got)
 	}
 }
 

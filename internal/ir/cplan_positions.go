@@ -11,9 +11,27 @@ import (
 type cValueWalk struct {
 	pl     *CNamePlan
 	v      *Value
+	r      cValueRoot
 	origin string
 	item   any
 	segs   map[Type]bool
+}
+
+// cValueRoot are a stored value's own names: its root position, container and acquisition, how a collision of them is reported (derived when built on Canon names alone), and whether its rows are a lookup's cells, each returned by the function (CS-25).
+type cValueRoot struct {
+	root, container, acquire string
+	note                     foreignNote
+	cells                    bool
+}
+
+// valueRoot are let v's own names: its container and root position on its Canon name alone, its acquisition renamed by @c(name:) (CN-03; DECISIONS 744 (3)).
+func (pl *CNamePlan) valueRoot(v *Value) cValueRoot {
+	return cValueRoot{pl.RootPosition(v), pl.Container(v), pl.Acquire(v), foreignNote{derived: true}, false}
+}
+
+// resultRoot are fn's stored result's own names, each renamed by fn's @c(name:) (DECISIONS 747 (1)).
+func (pl *CNamePlan) resultRoot(fn *ExportFn) cValueRoot {
+	return cValueRoot{pl.ResultPosition(fn), pl.ResultContainer(fn), pl.ResultAcquire(fn), foreignNote{}, fn.Kind == FnLookup}
 }
 
 // cWordSet are a collection position's own words below a value's root (CS-14) and at it (CS-10).
@@ -21,17 +39,21 @@ type cWordSet struct {
 	field, root []string
 }
 
-// declareValue declares stored value v's names for origin at item (CN-03, CN-04; §8a.3 CS-04, §8a.5 CS-10): a scalar value's accessor alone; else its container, built on its Canon name alone (E8005 derived, DECISIONS 744 (3)), its acquisition, and its root position's names.
-func (pl *CNamePlan) declareValue(v *Value, origin string, item any) {
+// declareValue declares stored value v's names for origin at item (CN-03, CN-04; §8a.3 CS-04, §8a.5 CS-10): a scalar value's accessor alone; else its container, its acquisition and its root position's names; a lookup's result the position of one cell's record, variant or collection, which the function returns (DECISIONS 747 (4)).
+func (pl *CNamePlan) declareValue(v *Value, r cValueRoot, origin string, item any) {
 	t := refBare(&v.Type)
 	if !cContainedKinds[t.Kind] {
-		pl.put(origin, item, nil, foreignNote{}, func() string { return pl.Acquire(v) })
+		pl.put(origin, item, nil, foreignNote{}, func() string { return r.acquire })
 		return
 	}
-	pl.put(origin, item, nil, foreignNote{derived: true}, func() string { return pl.Container(v) })
-	pl.put(origin, item, nil, foreignNote{}, func() string { return pl.Acquire(v) })
-	w := &cValueWalk{pl: pl, v: v, origin: origin, item: item, segs: map[Type]bool{}}
-	w.root(pl.RootPosition(v), t)
+	pl.put(origin, item, nil, r.note, func() string { return r.container })
+	pl.put(origin, item, nil, foreignNote{}, func() string { return r.acquire })
+	w := &cValueWalk{pl: pl, v: v, r: r, origin: origin, item: item, segs: map[Type]bool{}}
+	if r.cells {
+		w.nested(r.root, t.Elem, w.own)
+		return
+	}
+	w.root(r.root, t)
 }
 
 // refBare is t without its outer `?`.
@@ -49,9 +71,9 @@ func (w *cValueWalk) put(name, origin string, item any) {
 	}
 }
 
-// own declares a name of the value's root position, built on its Canon name alone, which no @c(name:) changes (E8005 derived).
+// own declares a name of the value's root position, reported as its container's collisions are.
 func (w *cValueWalk) own(name string) {
-	w.pl.put(w.origin, w.item, nil, foreignNote{derived: true}, func() string { return name })
+	w.pl.put(w.origin, w.item, nil, w.r.note, func() string { return name })
 }
 
 // root declares the root position p of a value of type t (CS-10): a record's or variant's one instance; a container's words, then its rows' or its values' names.
@@ -167,7 +189,7 @@ func (w *cValueWalk) segment(c Type) {
 		return
 	}
 	w.segs[c] = true
-	w.class(w.pl.SegmentPosition(w.v, c), c, true, func(name string) { w.put(name, c.QName(), c) })
+	w.class(w.pl.SegmentPosition(w.r.root, &w.v.Type, c), c, true, func(name string) { w.put(name, c.QName(), c) })
 }
 
 // variant declares variant position p's GetKind, then each case with fields' As<Case>, its position's row type and its members (CS-06, CS-13).
@@ -185,10 +207,10 @@ func (w *cValueWalk) variant(p string, v *Variant) {
 	}
 }
 
-// members declares the getters of a record's or case's fields at position p, then of its stored results (CS-11): an input field has no value (C refuses its package, §8a.9) and a translated method no column.
+// members declares the getters of a record's or case's fields at position p, then of its stored results (CS-11): an input field and a Never? field have no value (viewHolds), a translated method no column.
 func (w *cValueWalk) members(p, owner string, fields []*Field, fns []*ExportFn) {
 	for _, f := range fields {
-		if f.Input == nil {
+		if viewHolds(f) {
 			w.field(p, owner+qnameSep+f.Name, f)
 		}
 	}
