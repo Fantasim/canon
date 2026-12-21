@@ -76,7 +76,8 @@ This replaces SPEC §11.2.
 1. for each **selected** package, in package order (TYPES.md §3.1): every top-level `const`
    and every top-level `let`, public and `local`, in the order (file path bytes, source
    position);
-2. whatever these values read, lazily, including values of imported packages;
+2. whatever these values read, lazily, including values of imported packages, and the tables of every package a
+   selected package with a C emit imports, transitively, which its C type blocks and refs read (DECISIONS 752 (5));
 3. every constant a phase-2 fold read, directly or through other constants, that 1 and 2 did not
    force, in fold order, charged again on its package's counter (§12.2), so stage B verifies it whatever
    the selection (DECISIONS 264, 271).

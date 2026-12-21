@@ -9009,7 +9009,10 @@ round 2", "PS1 review", "PS2 round 2"):
      dependent list element's `ref D` arm carries its value in the view that `At<Branch>` and `Next` fill (`<arm>Value`), as a field's
      does; no other getter. (5) Stage E assembles every package a selected package with a C emit imports, transitively, whether or not
      it is selected, so `PackageRef.Package` is always a whole package and a C output never depends on which packages a run selects;
-     findings stay the selected packages' only (744 (1), owed v0.5.2 37). The shared IR is P's own; a consumer takes include paths and
+     findings stay the selected packages' only (744 (1), owed v0.5.2 37). Such a package's declarations are assembled and only
+     its tables are forced (the lets whose entries are ids: a C type block or a ref reads their order and count), as EVL-01's phase 2
+     forces what a value reads; its other values stay unevaluated, and an error met forcing a table blocks the build as any import's
+     (API.md R2, DECISIONS 196). Which of two equal define names is first in a finding does not depend on the selection. The shared IR is P's own; a consumer takes include paths and
      copies from its own `CopyOf` view, and walks `Imports[].Package` with a seen set (an E2002 cycle may still be assembled). (4) CL-14's cursor `Next` over records may call `Read`, and over a mask-form bits list the bounded mask `At`,
      beside the checked getters, static helpers and the trap. Reason: C's stamps make a header's correctness depend on its imports'
      headers, which C++ leaves to the one-definition rule; the IR is where the compiler already holds them (GEN-C-FOREIGN and GEN-C-BAKED,
