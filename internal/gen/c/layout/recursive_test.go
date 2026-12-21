@@ -1,0 +1,213 @@
+package clayout_test
+
+import (
+	"errors"
+	"fmt"
+	"runtime"
+	"slices"
+	"strings"
+	"testing"
+
+	clayout "github.com/fantasim/canonlang/internal/gen/c/layout"
+	"github.com/fantasim/canonlang/internal/ir"
+)
+
+// wantClasses are the fixture's recursive classes and their cuts: the class graph's cycles, Tarjan's
+// components, a cut being a field whose type holds a class of its own component (CL-02).
+var wantClasses = []string{
+	"r.T [kids named bySide keyed rows next]",
+	"r.Slot [shape]",
+	"r.Shape []",
+	"r.Shape.group [parts named bySide slots rows inner]",
+	"r.A [b]",
+	"r.B [a]",
+	"r.Box [inner]",
+	"r.Link [next]",
+}
+
+// wantRows are, per class segment, its rows by the field that names them, in CL-02's queue order: a value's
+// own instances first, then each generation's occurrences in walk order.
+var wantRows = []struct {
+	segment, path, rows string
+}{
+	{"trees", "n", "1 17 2 4 5 7 8 9 10 12 13 15 3 6 11 14 16"},
+	{"shelves_Box", "name", "a c b"},
+	{"forests_Box", "name", "d f e"},
+	{"pairs_Box", "name", "l1 r1 l2 r2 l4 r4 l3"},
+	{"chain", "id", "1 2 3"},
+	{"shapes_Slot", "n", "1 2"},
+}
+
+// CODEGEN.md §8a.11 CT-12 (CL-01-CL-03): the recursive fixture reads back, with CL-02's cuts, segments and queue order.
+func TestLayoutRecursive(t *testing.T) {
+	pkgs := fixtureIR(t, recursiveDir)
+	for _, f := range stringForms {
+		for _, p := range pkgs {
+			if _, err := readBack(t, p, f); err != nil {
+				t.Errorf("%s: %v", p.Name, err)
+			}
+		}
+	}
+	p := pkgs[slices.IndexFunc(pkgs, func(p *ir.Package) bool { return p.Name == "r" })]
+	lay, err := clayout.Layout(p, clayout.LengthColumn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var classes []string
+	for _, c := range lay.Classes {
+		classes = append(classes, fmt.Sprintf("%s %v", c.Name, c.Cuts))
+	}
+	if !slices.Equal(classes, wantClasses) {
+		t.Errorf("classes:\n%s\nwant:\n%s", strings.Join(classes, "\n"), strings.Join(wantClasses, "\n"))
+	}
+	for _, v := range lay.Values {
+		oneSegmentPerClass(t, v)
+	}
+	for _, w := range wantRows {
+		if got := columnText(t, p, lay, w.segment, w.path); got != w.rows {
+			t.Errorf("%s.%s rows %q, want %q", w.segment, w.path, got, w.rows)
+		}
+	}
+	deepChain(t, p, lay)
+}
+
+// oneSegmentPerClass checks that no two segments of v hold one class (CL-02).
+func oneSegmentPerClass(t *testing.T, v *clayout.Value) {
+	t.Helper()
+	var seen []string
+	for _, s := range v.Segments {
+		if s.Class != "" && slices.Contains(seen, s.Class) {
+			t.Errorf("%s: two segments of %s", v.Name, s.Class)
+		}
+		seen = append(seen, s.Class)
+	}
+}
+
+// deepChain checks the 1,000-deep chain: one segment of 1,000 rows, the head first, each row's next the row after it.
+func deepChain(t *testing.T, p *ir.Package, lay *clayout.Package) {
+	t.Helper()
+	v := valueOf(t, lay, "long")
+	if len(v.Segments) != 1 || v.Segments[0].Rows != 1000 {
+		t.Fatalf("long: %d segments, want one of 1000 rows", len(v.Segments))
+	}
+	depths, next := columnText(t, p, lay, "long", "depth"), columnText(t, p, lay, "long", "next")
+	var wantDepths, wantNext []string
+	for i := range 1000 {
+		wantDepths = append(wantDepths, fmt.Sprint(999-i))
+		if i < 999 {
+			wantNext = append(wantNext, fmt.Sprint(i+1))
+		} else {
+			wantNext = append(wantNext, "none")
+		}
+	}
+	if depths != strings.Join(wantDepths, " ") || next != strings.Join(wantNext, " ") {
+		t.Errorf("long: depths %.40q…, next %.40q…", depths, next)
+	}
+}
+
+func valueOf(t *testing.T, lay *clayout.Package, name string) *clayout.Value {
+	t.Helper()
+	i := slices.IndexFunc(lay.Values, func(v *clayout.Value) bool { return v.Name == name })
+	if i < 0 {
+		t.Fatalf("no value %s", name)
+	}
+	return lay.Values[i]
+}
+
+// columnText is the cells of the value or row column at path of the segment at position, each a string, a
+// number or "none", through the reader's cell decoding.
+func columnText(t *testing.T, p *ir.Package, lay *clayout.Package, position, path string) string {
+	t.Helper()
+	for _, v := range lay.Values {
+		r, err := newReader(p, lay, v)
+		if err != nil {
+			t.Fatal(err)
+		}
+		seg, ok := r.segs[position]
+		if !ok {
+			continue
+		}
+		c := r.cols[colKey{seg, path, clayout.RoleValue}]
+		if c == nil {
+			c = r.cols[colKey{seg, path, clayout.RoleRow}]
+		}
+		if c == nil {
+			t.Fatalf("%s has no column %s", position, path)
+		}
+		return cellsText(t, r, c, v.Segments[seg].Rows)
+	}
+	t.Fatalf("no segment %s", position)
+	return ""
+}
+
+func cellsText(t *testing.T, r *reader, c *clayout.Column, rows int) string {
+	t.Helper()
+	var out []string
+	for row := range rows {
+		present, code, _ := cellAt(c, row)
+		switch {
+		case !present:
+			out = append(out, "none")
+		case c.Kind == clayout.CellString:
+			s, _, err := r.str(c, row)
+			if err != nil {
+				t.Fatal(err)
+			}
+			out = append(out, s)
+		default:
+			out = append(out, fmt.Sprint(int64(code)))
+		}
+	}
+	return strings.Join(out, " ")
+}
+
+// CODEGEN.md §8a.2 CL-21: two runs at GOMAXPROCS 1 and 8 lay out every example and fixture byte for byte alike.
+func TestLayoutDeterministic(t *testing.T) {
+	pkgs := append(slices.Clip(exampleIR(t)), fixtureIR(t, recursiveDir)...)
+	run := func(procs int) string {
+		defer runtime.GOMAXPROCS(runtime.GOMAXPROCS(procs))
+		var b strings.Builder
+		for _, f := range stringForms {
+			for _, p := range pkgs {
+				lay, err := clayout.Layout(p, f)
+				switch {
+				case errors.Is(err, clayout.ErrKind) && slices.Contains(refusedPackages, p.Name):
+				case err != nil:
+					t.Fatalf("%s: %v", p.Name, err)
+				default:
+					dumpLayout(&b, lay)
+				}
+			}
+		}
+		return b.String()
+	}
+	one, eight := run(1), run(8)
+	if one != eight {
+		t.Fatalf("GOMAXPROCS 1 and 8 differ:\n%s", firstDiff(one, eight))
+	}
+	if !strings.Contains(one, "#") {
+		t.Fatal("no array was dumped")
+	}
+}
+
+// dumpLayout writes every array of lay and its pool, in order.
+func dumpLayout(b *strings.Builder, lay *clayout.Package) {
+	fmt.Fprintf(b, "pool %d %x\n", lay.Pool.Form, lay.Pool.Bytes)
+	for _, v := range lay.Values {
+		fmt.Fprintf(b, "value %s %d\n", v.Name, v.Len)
+		cols := []*clayout.Column{}
+		for _, s := range v.Segments {
+			fmt.Fprintf(b, "segment %s %s %d\n", s.Position, s.Class, s.Rows)
+			cols = append(cols, s.Columns...)
+		}
+		if v.Keys != nil {
+			cols = append(cols, v.Keys)
+		}
+		for _, c := range cols {
+			fmt.Fprintf(b, "column %q %d %d %d %d\n", c.Path, c.Role, c.Kind, c.Segment, c.Form)
+			for _, a := range c.Arrays {
+				fmt.Fprintf(b, "%s %d %d %d %d %x %x\n", a.Name, a.Kind, a.Width, a.Base, a.Count, a.Bytes, a.Words)
+			}
+		}
+	}
+}

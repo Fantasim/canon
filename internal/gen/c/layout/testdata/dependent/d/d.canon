@@ -1,0 +1,78 @@
+/// Dependent values whose discriminant is in the row, and elsewhere (CODEGEN.md §8a.2 CL-03).
+package d
+
+/// A parameter's shape.
+enum Shape {
+  /// An integer.
+  count
+  /// A name.
+  place
+  /// Nothing.
+  nothing
+}
+
+/// A parameter by shape.
+type Param(s: Shape) = match s {
+  count => Int
+  place => String
+  nothing => Never
+}
+
+/// An event key.
+enum Event {
+  /// First.
+  ea
+  /// Second.
+  eb
+}
+
+/// An event and its shape.
+record Ev {
+  /// The key.
+  event: Event
+  /// The shape.
+  shape: Shape
+}
+
+/// The events.
+let evs: [Ev] keyed by event = [{ event: ea, shape: count }, { event: eb, shape: place }]
+
+/// A discriminant read through a ref: a branch column.
+record Reward {
+  /// The event.
+  ev: ref evs
+  /// Its parameter.
+  param: Param(ev.shape)
+}
+
+/// Rewards.
+let rewards: [Reward] = [{ ev: eb, param: "x" }, { ev: ea, param: 1 }]
+
+/// Where the shape is.
+record Where {
+  /// The shape.
+  shape: Shape
+}
+
+/// The discriminant in the row, directly and through a nested record, and elsewhere.
+record Obj {
+  /// The shape.
+  shape: Shape
+  /// Computed from shape, no column.
+  p: Param(shape)?
+  /// A nested record holding a shape.
+  at: Where
+  /// Computed from at.shape, no column.
+  q: Param(at.shape)?
+  /// Elements sharing their field's discriminant: a branch column in the child segment.
+  ps: [Param(shape)]
+}
+
+/// Objects.
+let objs: [Obj] = [
+  { shape: count, p: 3, at: { shape: place }, q: "q", ps: [1, 2] },
+  { shape: place, p: "p", at: { shape: nothing }, ps: ["a"] },
+  { shape: nothing, at: { shape: count }, q: 5, ps: [] }
+]
+
+emit cpp { out: "@out/cpp/d", namespace: "d", mode: baked }

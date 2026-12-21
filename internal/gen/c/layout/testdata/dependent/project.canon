@@ -1,0 +1,7 @@
+/// Dependent values for the C layout (CODEGEN.md §8a.2 CL-03): the out root is redirected by the test.
+project dependent {
+  canon: "0.2"
+  roots {
+    out: "out"
+  }
+}
