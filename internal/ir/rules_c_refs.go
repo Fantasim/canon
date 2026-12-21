@@ -28,14 +28,33 @@ func cScalarElems(t *TypeRef) bool {
 	return t.Elem != nil && cScalarKinds[t.Elem.Kind] && (t.Key == nil || cScalarKinds[t.Key.Kind])
 }
 
-// checkCRefNoIDs is E8019 `CRefNoId` at each ref parameter of a lookup of u, and at each precomputed ref result, whose C type gen/c cannot write: a parameter is read through its id enum, a result is an id or a pool String key, so a key of any other type has no C form (CODEGEN.md §8a.6 CS-15, §8a.7 CS-24, CS-25, §8a.9, DECISIONS 759 (3)). A ref into another package's table without an id enum is `ForeignTableLookupParam`'s alone (checkForeignTableLookups). It depends on no mode.
+// checkCRefNoIDs is E8019 `CRefNoId` at each list or map constant of u holding a ref with no id, and, but in types mode, whose functions E8014 refuses alone, at each ref parameter of a lookup of u and each precomputed ref result, whose C type gen/c cannot write: a parameter is read through its id enum, a result is an id or a pool String key, so a key of any other type has no C form (CODEGEN.md §8a.6 CS-15, §8a.7 CS-24, CS-25, §8a.9, DECISIONS 759 (3)). A ref into another package's table without an id enum is `ForeignTableLookupParam`'s alone (checkForeignTableLookups).
 func (s *stage) checkCRefNoIDs(u *unit, es *emitSite) {
 	view := s.view(u, es)
+	for _, c := range u.consts {
+		if cConstRefNoID(view, es, c.c) {
+			u.reportGenConstruct(es, c.span(), diag.KindCRefNoId)
+		}
+	}
+	if es.e.Mode == ModeTypes { // a types-mode emit writes no function: E8014's alone (DECISIONS 738)
+		return
+	}
 	for _, site := range s.ownFns(u) {
 		for _, bad := range cBadRefs(view, es.e, site.fn) {
 			u.reportGenConstruct(es, s.itemSpan(bad, site.span()), diag.KindCRefNoId)
 		}
 	}
+}
+
+// cConstRefNoID reports a list or map constant of a ref element or key whose C type is no id, when no other constant refusal judges it.
+func cConstRefNoID(view *Package, es *emitSite, c *Const) bool {
+	t := &c.Type
+	if (t.Kind != types.List && t.Kind != types.Map) || !onlyStructured(es, c) {
+		return false
+	}
+	return slices.ContainsFunc([]*TypeRef{t.Elem, t.Key}, func(x *TypeRef) bool {
+		return x != nil && x.Kind == types.Ref && cRefOf(view, es.e, *x) != cRefID
+	})
 }
 
 // cBadRefs are the items of fn that checkCRefNoIDs refuses: its ref parameters when a lookup, its own fn when a precomputed ref result.

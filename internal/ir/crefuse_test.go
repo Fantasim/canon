@@ -16,6 +16,7 @@ const (
 	cNoIDText    = "a ref parameter or precomputed ref result with no C id type"
 	cForeignText = "a lookup whose parameter is a ref into another package's table without an id enum"
 	cCheckError  = "error[E1"
+	cTypeError   = "error[E3"
 	cEmitCpp     = "emit cpp { out: \"@features/a/cpp\" }"
 	cCostFn      = "/// A thing's cost.\nexport fn cost(t: ref things) -> Int { return 2 }"
 	cFirstFn     = "/// The first thing.\nexport fn first() -> ref things { return things[%s] }"
@@ -61,7 +62,7 @@ var cRefuseRows = []cRefuseRow{
 	{name: "CStructuredConstant: a map of Strings to Ints is accepted", a: cRefuseConst("COUNTS = { \"x\": 1 }", cEmitC), text: cStructText},
 	{name: "CStructuredConstant: a list of enum members is accepted", a: "package a\n\n/// A kind.\nenum Kind {\n  /// A.\n  a\n  /// B.\n  b\n}\n\n/// The kinds.\nconst KINDS = [Kind.a, Kind.b]\n\n" + cEmitC + "\n", text: cStructText},
 	{name: "CStructuredConstant: a cpp emit takes a list of lists", a: cRefuseConst("ROWS = [[1, 2], [3]]", cEmitCpp), text: cStructText},
-	{name: "CRefNoId: an own types-mode table's lookup parameter has no id", a: cRefuseTable("", cCostFn, cEmitCTy), text: cNoIDText, refused: true},
+	{name: "CRefNoId: an own types-mode lookup is the mode refusal's alone", a: cRefuseTable("", cCostFn, cEmitCTy), text: cNoIDText},
 	{name: "CRefNoId: an own baked table's lookup parameter has its id", a: cRefuseTable("", cCostFn, cEmitC), text: cNoIDText},
 	{name: "CRefNoId: a cpp emit takes the same lookup", a: cRefuseTable("", cCostFn, cEmitCpp), text: cNoIDText},
 	{name: "CRefNoId: a types-mode owner's table is ForeignTableLookupParam's alone", a: cUseOwner(), b: cOwnerTypes, text: cNoIDText},
@@ -84,7 +85,7 @@ func TestCRefuse(t *testing.T) {
 			}
 			w.build(t)
 			got := w.findings(t)
-			if strings.Contains(got, cCheckError) {
+			if strings.Contains(got, cCheckError) || strings.Contains(got, cTypeError) {
 				t.Fatalf("the program does not check:\n%s", got)
 			}
 			if has := strings.Contains(got, row.text); has != row.refused {
