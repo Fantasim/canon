@@ -1,4 +1,4 @@
-DECISIONS 742, 743, 722, CODEGEN.md §3.5 CN-08: the include guard of an emit with the default prefix, CANON_C_GEN_<package path with . → _>_H, is in the one C scope: packages a.b_c and a_b.c both write CANON_C_GEN_a_b_c_H; the guard follows the package path, not the prefix, so E8005 derived (a Canon rename) at the later package's emit.
+DECISIONS 742, 743, 744, CODEGEN.md §3.5 CN-08: packages a.b_c and a_b.c, each with an emit with the default prefix (a_b_c for both), both write the include guard CANON_C_GEN_a_b_c_H, which follows the package path; E8005 derived (a Canon rename) at the later package's emit. With a prefix not the default the guard carries it (743), so another prefix is a way out there too (744).
 -- a/b_c/b_c.canon --
 package a.b_c
 

@@ -1,0 +1,20 @@
+DECISIONS 743, 203, 458, CODEGEN.md §3.5 CN-08: emit q's constant q_X meets the #define q_X its defines header writes, E8005 both in that emit's plan; emit a writes the same defines header bytes, so its #define meeting emit q's constant is the same pair, reported once.
+-- a/a.canon --
+package a
+
+/// A kind.
+enum Kind @cpp(defines: "q_") {
+  /// A member.
+  X
+}
+
+/// A constant.
+const X = 1
+
+emit c { out: "@features/a/c" }
+emit c { out: "@binary_web/a/c", prefix: "q" }
+-- findings.txt --
+error[E8005]  a/a.canon:4:6
+  c: q_X is generated for both a.X and a.Kind.X; rename one of them with @c(name:)
+
+1 error, 0 warnings in 1 package (…)

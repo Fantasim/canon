@@ -92,10 +92,11 @@ record Item {
   /// Its code.
   code: UInt8 @stable
   /// Its name.
-  name: String @stable
+  name: String @stable @c(name: "Label")
 }
 
 /// The items.
+@c(name: "Goods")
 let items: stable table Item = {
   sword { code: 1, name: "Sword" }
   shield { code: 2, name: "Shield" }
@@ -164,7 +165,8 @@ func cPlanRows(p *ir.Package, pl *ir.CNamePlan) []cPlanRow {
 		{"CN-02: constant", pl.ConstName(p.Consts[0]), "gs_MAX_STACK"},
 		{"CS-08: list constant Len", pl.Helper(pl.ConstName(p.Consts[1]), ir.CLen), "gs_LEVELS_Len"},
 		{"CN-10: @c(name:) on a constant", pl.ConstName(p.Consts[2]), "gs_R"},
-		{"CN-05: FindBy<F> of a container", pl.FindByName(p.Values[0], item.Fields[1]), "gs_Items_FindByName"},
+		{"CN-10: @c(name:) on a field renames its view getter", pl.ViewGetter(item, item.Fields[1]), "gs_ItemView_GetLabel"},
+		{"CN-05, DECISIONS 744 (3): FindBy<F> and V from the Canon names, whatever the field's and the value's @c(name:)", pl.FindByName(p.Values[0], item.Fields[1]), "gs_Items_FindByName"},
 	}
 }
 
@@ -302,11 +304,11 @@ func TestCNamesUnderRefusedMode(t *testing.T) {
 	}
 }
 
-// cTwoEmits is package a with two emits c, its default prefix a and the prefix q, which one program may link together (CODEGEN.md §8a.1 CS-03).
-const cTwoEmits = "package a\n\n/// A colour.\nenum Tone {\n  /// Red.\n  red\n}\n\n" +
+// cTwoEmits is package a with two emits c, its default prefix a and the prefix q, which one program may link together (CODEGEN.md §8a.1 CS-03), and an @cpp(defines:) enum both emits write the same defines header for.
+const cTwoEmits = "package a\n\n/// A colour.\nenum Tone @cpp(defines: \"D_\") {\n  /// Red.\n  red\n}\n\n" +
 	"emit c { out: \"@features/a/c\" }\nemit c { out: \"@binary_web/a/c\", prefix: \"q\" }\n"
 
-// CODEGEN.md §3.5 CN-08, §8a.1 CS-03 (DECISIONS 743): an emit's include guard carries its prefix when it is not the default, so two emits c of one package give CANON_C_GEN_a_H and CANON_C_GEN_a_q_H, which meet nowhere: no finding; one guard for both would skip the second header in a translation unit including both.
+// CODEGEN.md §3.5 CN-08, §8a.1 CS-03 (DECISIONS 743): an emit's include guard carries its prefix when it is not the default, so two emits c of one package give CANON_C_GEN_a_H and CANON_C_GEN_a_q_H, which meet nowhere, and both emits' defines header writes D_red, the same bytes, not judged against itself: no finding; one guard for both would skip the second header in a translation unit including both.
 func TestCGuardsOfTwoEmits(t *testing.T) {
 	w := newWorld(t)
 	w.add(t, "a/a.canon", []byte(cTwoEmits))

@@ -6,6 +6,7 @@ import (
 	"github.com/fantasim/canonlang/internal/check"
 	"github.com/fantasim/canonlang/internal/diag"
 	"github.com/fantasim/canonlang/internal/source"
+	"github.com/fantasim/canonlang/internal/syntax"
 )
 
 // cHolder is a name a c emit of a package declares in the program's one scope, with that package and emit (CODEGEN.md §3.5 CN-08).
@@ -26,10 +27,7 @@ type cJudged struct {
 // checkCNames reports each c emit's type-level names from the plan gen/c writes from (CODEGEN.md §3.3, §3.5 CN-08, CN-10; DECISIONS 722): E8011 override for an @c(name:) that is no C identifier, cReserved and cLibrary for a derived name, E8005 for two names of the program's one scope met in the package, at the item named second; the names it shares wait for crossPackage. An emit whose prefix check refused (E8009 cPrefix) names nothing (DECISIONS 213, 734). Each emit is judged by its own plan, through its first copy (§2.1, DECISIONS 612).
 func (s *stage) checkCNames(u *unit) {
 	refused := map[any]bool{}
-	for _, es := range judgedEmits(u, TargetC) {
-		if !cPrefixForm(es.e.CPrefix) {
-			continue
-		}
+	for _, es := range cJudgedEmits(u) {
 		j := cEmitNames(s.view(u, es), es.e)
 		reportCNames(u, nameReport{s.itemSpans(es), check.TargetC, j.idOf}, j, refused)
 		u.cNames = append(u.cNames, cHoldersOf(u, es, j.shared)...)
@@ -138,9 +136,9 @@ func (s *stage) sharedCNames() {
 	}
 }
 
-// packageOwn reports two emits of one package meeting in a #define: their defines headers are the same bytes, so no collision (CS-01, DECISIONS 733, 743); their guards differ by prefix and are judged.
+// packageOwn reports two emits of one package meeting where either holds a #define: their defines headers are the same bytes, so two #defines are no collision (CS-01, DECISIONS 733, 743), and a #define meeting the other emit's name is the pair the emit writing both reports in its own plan, once (DECISIONS 203, 458); their guards differ by prefix and are judged.
 func packageOwn(first, later cHolder) bool {
-	return first.u == later.u && first.define && later.define
+	return first.u == later.u && (first.define || later.define)
 }
 
 // reportCShared reports two emits' one C name at the later one's emit when its package is selected, else at the earlier one's, when selected.
@@ -172,11 +170,33 @@ func (s *stage) cNamesOf(u *unit) []cHolder {
 	if u.selected {
 		return u.cNames
 	}
+	p := s.declaredWithKeys(u)
 	var out []cHolder
-	for _, es := range emitsFor(u, TargetC) {
-		if cPrefixForm(es.e.CPrefix) {
-			out = append(out, cHoldersOf(u, es, cEmitNames(s.declaredOnly(u), es.e).shared)...)
-		}
+	for _, es := range cJudgedEmits(u) {
+		out = append(out, cHoldersOf(u, es, cEmitNames(p, es.e).shared)...)
 	}
 	return out
+}
+
+// cJudgedEmits are the c emits of u whose names the program's scope holds, selected or not: each through its first copy, but those E8004 copyOptions refuses (judgedEmits) and those whose prefix check refused (E8009 cPrefix; DECISIONS 213, 734).
+func cJudgedEmits(u *unit) []*emitSite {
+	return slices.DeleteFunc(judgedEmits(u, TargetC), func(es *emitSite) bool { return !cPrefixForm(es.e.CPrefix) })
+}
+
+// declaredWithKeys is an unselected u's declarations (declaredOnly) with each table's id keys as its declaration and entry files write them, read without evaluation as DECISIONS 681 reads coded tables' defines: the keys a load gives stay unknown, a documented limit (DECISIONS 744 (1)).
+func (s *stage) declaredWithKeys(u *unit) *Package {
+	p := s.declaredOnly(u)
+	files := sourceFiles(u.cp)
+	written := map[string][]string{}
+	for _, obj := range u.cp.Decls {
+		if d, ok := obj.Decl().(*syntax.LetDecl); ok && d.Name != nil {
+			written[d.Name.Name], _ = writtenEntries(files, d)
+		}
+	}
+	for _, v := range p.Values {
+		if keys := written[v.Name]; len(keys) > 0 {
+			v.IDs = keys
+		}
+	}
+	return p
 }

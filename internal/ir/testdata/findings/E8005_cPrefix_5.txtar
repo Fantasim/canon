@@ -1,0 +1,33 @@
+DECISIONS 744 (1), 722, 681, CODEGEN.md §3.5 CN-08: a package the run does not select is judged from its written entries: with only a selected, b's table items, read without evaluation, gives the id enumerator g_ItemId_sword, which meets a's enum g_ItemId_sword: E8005 prefix at a's emit.
+-- a/a.canon --
+package a
+
+/// An enum.
+enum ItemId_sword {
+  /// A member.
+  x
+}
+
+emit c { out: "@features/a/c", prefix: "g" }
+-- b/b.canon --
+package b
+
+/// An item.
+record Item {
+  /// Its price.
+  price: Int
+}
+
+/// The items.
+let items: table Item = {
+  sword { price: 1 }
+}
+
+emit c { out: "@features/b/c", prefix: "g" }
+-- selected.txt --
+a
+-- findings.txt --
+error[E8005]  a/a.canon:9:6
+  c: g_ItemId_sword is generated for both a.ItemId_sword and b.items.sword, of two packages whose C names share one program; give one of their emits another prefix
+
+1 error, 0 warnings in 2 packages (…)
