@@ -245,7 +245,7 @@ document in `spec/`, then the summaries in SPEC.md and CLI.md.
 | [spec/BINARY.md](spec/BINARY.md) | the binary data format `canon-bin/1`: encoding, file layout, reader checks, vectors |
 | [spec/SHELL.md](spec/SHELL.md) | `emit bash` and `emit env`: shell and env files, names, quoting, the env value rule |
 | [spec/LOCK.md](spec/LOCK.md) | `canon.lock`: format, retire/rename/reuse, merges |
-| [spec/CODEGEN.md](spec/CODEGEN.md) | generated Go, C++17 and TypeScript: names, files, APIs, legacy C++ structs |
+| [spec/CODEGEN.md](spec/CODEGEN.md) | generated Go, C++17, C99 and TypeScript: names, files, APIs, legacy C++ structs, the C layout |
 | [spec/CONFORMANCE.md](spec/CONFORMANCE.md) | conformance tests of translated functions |
 | [spec/VIEWMODEL.md](spec/VIEWMODEL.md), [viewmodel.schema.json](spec/viewmodel.schema.json) | the view model `canon-vm/1` and the studio behaviours it drives |
 | [spec/I18N.md](spec/I18N.md) | translation keys, templates, missing-key reports |

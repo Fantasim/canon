@@ -31,7 +31,7 @@ over both; the choices it accepts are listed in
 | [spec/BINARY.md](spec/BINARY.md) | the binary data format `canon-bin/1`: the encoding of values, the file layout, what a reader checks, test vectors |
 | [spec/SHELL.md](spec/SHELL.md) | `emit bash` and `emit env`: what a shell or env file holds, its names, shell forms, quoting, the env value rule, the shells and readers it is tested against |
 | [spec/LOCK.md](spec/LOCK.md) | `canon.lock`: file grammar, sort order, what is locked, retire/rename/reuse, layers, edits and merges |
-| [spec/CODEGEN.md](spec/CODEGEN.md) | generated Go, C++17 and TypeScript: naming, file layout, exact APIs, runtime helpers, legacy C++ structs |
+| [spec/CODEGEN.md](spec/CODEGEN.md) | generated Go, C++17, C99 and TypeScript: naming, file layout, exact APIs, runtime helpers, legacy C++ structs |
 | [spec/CONFORMANCE.md](spec/CONFORMANCE.md) | conformance tests of translated `export fn`s: vector selection, checked arithmetic, error signalling |
 | [spec/VIEWMODEL.md](spec/VIEWMODEL.md) | the view model and the studio behaviours it drives: controls, relevance, pickers, groups, filters |
 | [spec/viewmodel.schema.json](spec/viewmodel.schema.json) | the JSON Schema (2020-12) of the view model (`canon-vm/1`) |
@@ -117,7 +117,7 @@ matchmaking rule) is runtime code, not config.
 | entry | An element of a table or keyed list: a value plus an identity (collection, key) (§5.8). |
 | wire form | How a value is written in a data file (JSON). May differ from Canon names (§5.12). |
 | finding | A diagnostic produced by the compiler or by a `check` (§21). |
-| target | An output kind: `go`, `cpp`, `ts`, `json`, `bin`, `bash`, `env`, `view`, `text` (§14). |
+| target | An output kind: `go`, `cpp`, `c`, `ts`, `json`, `bin`, `bash`, `env`, `view`, `text` (§14). |
 | runtime | A program that uses generated code: a server, a Go service, a web page. |
 
 ---
@@ -1490,16 +1490,17 @@ emit view { out: "@web/studio/generated/items.view.json" }
 
 | Option | Targets | Meaning |
 |---|---|---|
-| `out` | all | go, cpp: a directory; ts: a file ending in `.ts`; json: a file when it ends in `.json`, else a directory (§14.3); bin: a directory (§14.3); bash: a file ending in `.sh`; env: a `.env` file; view: a file. Except for view, a list of such paths writes one copy per entry (§14.6) |
-| `values` | go, cpp, ts, json, bin, bash, env | which public values to emit (bash, env: public `let`s and `const`s); default (option omitted): all public values (bash, env: every public `const`, then every public `let`); an empty list is `E8009` |
-| `prefix` | bash, env | a string prefixed to every name the file writes: `""` (default) or `^[A-Z][A-Z0-9_]*$` (SHELL.md SH-03) |
-| `mode` | go, cpp, ts | `baked` (default), `embedded`, `data` or `types` (§14.2); cpp also `defines` |
+| `out` | all | go, cpp, c: a directory; ts: a file ending in `.ts`; json: a file when it ends in `.json`, else a directory (§14.3); bin: a directory (§14.3); bash: a file ending in `.sh`; env: a `.env` file; view: a file. Except for view, a list of such paths writes one copy per entry (§14.6) |
+| `values` | go, cpp, c, ts, json, bin, bash, env | which public values to emit (bash, env: public `let`s and `const`s); default (option omitted): all public values (bash, env: every public `const`, then every public `let`); an empty list is `E8009` |
+| `prefix` | bash, env, c | a string prefixed to every name the file writes: `""` (default) or `^[A-Z][A-Z0-9_]*$` (SHELL.md SH-03); c: the prefix of every C name, by default the package path with `.` → `_` (CODEGEN.md §3.3 CN-01) |
+| `mode` | go, cpp, c, ts | `baked` (default), `embedded`, `data` or `types` (§14.2); cpp also `defines`; c builds `baked` and `types` only (`data` and `embedded` are `E8019`) |
 | `package` | go | Go package name (default: the last element of `out`, which every entry of a list must share, else `E8009`) |
 | `namespace` | cpp | C++ namespace (default: the package path with `.` replaced by `::`; not in `defines` mode, §14.2) |
+| `header` | c | `inline` (default) or `stable`: a C header with inline accessors, or one of prototypes only (CODEGEN.md §8a.3) |
 
-- A package has at most one `emit` of `json`, `bin`, `bash`, `env`, `view` and `text`, and may have several `go`, `cpp` or `ts` emits, so that a copy takes its own mode (§14.6); `E8002` refuses two whose copies share a root, whose options are the same, or (C++) whose namespaces are the same. An unknown option, including `mode` on
+- A package has at most one `emit` of `json`, `bin`, `bash`, `env`, `view` and `text`, and may have several `go`, `cpp`, `c` or `ts` emits, so that a copy takes its own mode (§14.6); `E8002` refuses two whose copies share a root, whose options are the same, (C++) whose namespaces are the same, or (C) whose prefixes are the same. An unknown option, including `mode` on
   `emit json`, is `E8003`; an invalid value is `E8009`.
-- A code target (`go`, `cpp`, `ts`) always emits **every** public type, constant and `export fn`
+- A code target (`go`, `cpp`, `c`, `ts`) always emits **every** public type, constant and `export fn`
   of the package, used or not, except a cpp emit in `defines` mode; `values` only selects values.
   Imported types are referenced, never re-emitted (§14.6).
 - `emit view` writes the package's whole view model (§16.10).
@@ -1647,7 +1648,7 @@ runtime helper files are in [spec/CODEGEN.md](spec/CODEGEN.md), which wins on de
   helper package `<out>/rt/rt.go`; C++ (except `defines` mode, which writes only the defines
   header) `<last>.gen.h`, `<last>.gen.cpp` and the runtime headers `canon_runtime.h` (always) and
   `canon_runtime_json.h` (`embedded`, `data` and `types` modes), plus `<last>.defines.gen.h` when
-  an enum has `@cpp(defines:)`; TypeScript the `out` file. `<last>` is the last segment of the
+  an enum has `@cpp(defines:)`; C `<last>.gen.h`, `<last>.gen.c`, the runtime header `canon_c.h` and `<last>.defines.gen.h` when a declaration has `@cpp(defines:)`; TypeScript the `out` file. `<last>` is the last segment of the
   package; conformance files are listed in §15.6.
 - **Generated marker.** The first line of every generated file names the package directory it
   comes from: Go `// Code generated by canon from <dir>/. DO NOT EDIT.` (Go's own convention),
@@ -1689,7 +1690,9 @@ runtime helper files are in [spec/CODEGEN.md](spec/CODEGEN.md), which wins on de
 - `export fn` without runtime inputs becomes a getter; with finite inputs, a lookup function;
   with runtime inputs, a translated function plus its conformance test (§9.4).
 - **Toolchains.** The current Go release only; C++17 on GCC ≥ 9, Clang ≥ 10 and MSVC 19.20
-  (VS 2019), with nlohmann/json ≥ 3.9 in the JSON modes; TypeScript ≥ 5.0, ES modules.
+  (VS 2019), with nlohmann/json ≥ 3.9 in the JSON modes; C99 on GCC ≥ 9 and Clang ≥ 10; TypeScript ≥ 5.0, ES modules.
+- **C** (`emit c`): C99 headers and constant data, in `baked` and `types` modes, with no allocation, relocation or
+  mutable global; translated functions are refused (spec/CODEGEN.md §8a).
 
 ### 15.2 Go
 
@@ -2702,7 +2705,7 @@ meaning once released.
   one-off scripts.
 - Case-insensitive asset matching: legacy case drift is fixed in the data (DECISIONS 19).
 - Exceptions in generated C++ (DECISIONS 19).
-- Code targets other than Go, C++ and TypeScript.
+- Code targets other than Go, C++, C and TypeScript.
 - Unwrapped JSON output: every data file has the `$schema` wrapper, so every one carries the
   generated marker and the fingerprint check; a non-Canon reader reads `value` or `rows`
   (WIRE.md §8.1, no `bare` option).

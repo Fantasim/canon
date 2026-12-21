@@ -17,7 +17,7 @@ Other documents this one relies on. Each assumption is stated where it is used.
 | STDLIB.md | meaning of format specs; canonical text of values other than durations |
 | WIRE.md | meaning of every `@json` argument; canonical JSON bytes |
 | LOCK.md | `@stable`, `@codes`, `retired` |
-| CODEGEN.md | `@cpp`, `@go`, `@ts`, `@reload`, the `go_module` project key |
+| CODEGEN.md | `@cpp`, `@c`, `@go`, `@ts`, `@reload`, the `go_module` project key |
 | VIEWMODEL.md | meaning of view items, field props and widgets (this document owns their syntax, §5.3 and §5.6) |
 | I18N.md | the translation key catalogue (this document only fixes the key syntax) |
 | EVALUATION.md | layers (`amend`) |
@@ -627,10 +627,10 @@ widgetDecl      = "widget" IDENT "(" "value" ":" type [ "," "siblings" ":" type 
   `variant`, whose annotations go after the name (§5.4); a prefix annotation there is `E1118`.
 - `entry t.KEY` adds an entry to the table or keyed list `t` of the same package (AUDIT CLI-02 for
   keyed lists; `entryKey` is an `INT` only for keyed lists whose key field is an integer).
-- `emit` targets are words (`go`, `cpp`, `ts`, `json`, `bin`, `bash`, `env`, `view`, `text`; DECISIONS 294, 611, 705, 706); the options are a brace literal
+- `emit` targets are words (`go`, `cpp`, `c`, `ts`, `json`, `bin`, `bash`, `env`, `view`, `text`; DECISIONS 294, 611, 705, 706, 721); the options are a brace literal
   whose schema belongs to CODEGEN.md §2.1 / WIRE.md §8 (`package:` is a valid item name there,
   §4.3). Like `project.canon`, the options are a built-in schema: no option value is an
-  expression or is resolved in scope (CODEGEN.md §2.1, "Typing of the options"). `out` is a string or a root name (a word naming a template of `out_templates`, CODEGEN.md §2.1), or, for every target but `view`, a list literal of them (DECISIONS 229, 439). A package may hold several `go`, `cpp` or `ts` emits (CODEGEN.md §2.1, 612).
+  expression or is resolved in scope (CODEGEN.md §2.1, "Typing of the options"). `out` is a string or a root name (a word naming a template of `out_templates`, CODEGEN.md §2.1), or, for every target but `view`, a list literal of them (DECISIONS 229, 439). A package may hold several `go`, `cpp`, `c` or `ts` emits (CODEGEN.md §2.1, 612).
 - A widget's parameter list is the words `value` and, optionally, `siblings` (MOCKUP-GAPS 28), in
   that order: they are contextual keywords there (§4.2). Any other name is `E1116` with the hint
   "a widget takes `value` and `siblings`". Which types are allowed belongs to VIEWMODEL.md
@@ -1131,7 +1131,7 @@ pValue          = stringLit | INT | qualifiedIdent
 | `studio` | package path | none | the package holding the studio vocabulary (SPEC §16.11); it must exist (`E1012`) |
 | `budget` | integer ≥ 1 | `100_000_000` | evaluation steps (EVALUATION.md); out of range `E1006` |
 | `go_module` | map root name → Go module path string | `{}` | EMT-06: the Go import path prefix of outputs under that root. Keys must be declared roots and values non-empty with no spaces (`E1009`); use: CODEGEN.md |
-| `out_templates` | map emit target → map root name → path template | `{}` | where an emit's `out` that names a root writes (CODEGEN.md §2.1, DECISIONS 439): `out_templates { go: { admin: "internal/gen/{dir}" } }`. A target is an emit target word (`go`, `cpp`, `ts`, `json`, `bin`, `bash`, `env`, `view`, `text`; `E1019` `target`, `targetQuoted` when written as a string); a root is a declared root written as an identifier (`E1009` `templateRoot`, `templateRootQuoted` when written as a string), once per target (`E1005`). A template is a string relative to its root whose only interpolations are the placeholders `{dir}` (the package path with `/`, its directory) and `{dotted}` (the package path as written) (`E1019` `placeholder`); it does not start with `@` (`rooted`); it is a path of non-empty segments, with no leading or trailing `/` and no `.` or `..` segment (`path`); its text uses only `A-Z a-z 0-9 . _ -` and `/` (`chars`, DECISIONS 424); a `ts` template ends in `.ts` (`ts`); a `bash` template ends in `.sh` (`sh`), an `env` template's last segment has one of SHELL.md SH-02's forms (`env`), judged on its fixed text, a placeholder standing for one or more characters. Any other value is `E1006` `outTemplates`. A template no emit names writes nothing. Not allowed in `project.local.canon` (`E1014`) |
+| `out_templates` | map emit target → map root name → path template | `{}` | where an emit's `out` that names a root writes (CODEGEN.md §2.1, DECISIONS 439): `out_templates { go: { admin: "internal/gen/{dir}" } }`. A target is an emit target word (`go`, `cpp`, `c`, `ts`, `json`, `bin`, `bash`, `env`, `view`, `text`; `E1019` `target`, `targetQuoted` when written as a string); a root is a declared root written as an identifier (`E1009` `templateRoot`, `templateRootQuoted` when written as a string), once per target (`E1005`). A template is a string relative to its root whose only interpolations are the placeholders `{dir}` (the package path with `/`, its directory) and `{dotted}` (the package path as written) (`E1019` `placeholder`); it does not start with `@` (`rooted`); it is a path of non-empty segments, with no leading or trailing `/` and no `.` or `..` segment (`path`); its text uses only `A-Z a-z 0-9 . _ -` and `/` (`chars`, DECISIONS 424); a `ts` template ends in `.ts` (`ts`); a `bash` template ends in `.sh` (`sh`), an `env` template's last segment has one of SHELL.md SH-02's forms (`env`), judged on its fixed text, a placeholder standing for one or more characters. Any other value is `E1006` `outTemplates`. A template no emit names writes nothing. Not allowed in `project.local.canon` (`E1014`) |
 | `tiers` | ordered map tier name → list of package paths | `{}` (none) | the allowed import directions (TYPES.md §3.1, DECISIONS 380), tiers written lowest first. Names are `IDENT`s (`E1017` `name`), unique (`E1005` `tier`). A value is a non-empty list of package paths written as dotted identifiers (`[items.vocab, header]`); another value, an empty list or another item is `E1006` `tiers`. A path is listed once over all tiers (`E1017` `duplicate`). A path **places** the package of that name and every package below it, except one a longer listed path places; it need not name a package. Once a tier is declared, a package no path places and a path that places no package are `E1018`, found after the scan like `E1012`. Not allowed in `project.local.canon` (`E1014`) |
 
 - An unknown key is `E1002`. A duplicate key is `E1005`. A value of the wrong kind is `E1006`.
@@ -1269,11 +1269,12 @@ or an unknown argument name is `E1104`.
 | `@cpp(unit: u)` | `symbol{ms, s, m, h, d}` | `FD` (`Duration` field mapped to a legacy member) | CODEGEN.md §7.8 |
 | `@text("file")` | positional `string` (a file name: not empty, `.` or `..`, no `/` or `\`) | `TL` (`fn`: public, package-level, no parameter, result `String` or any type with a wire form) | CODEGEN.md §2.9 (DECISIONS 294, 308) |
 | `@cpp(name: "N")`, `@go(name: "N")`, `@ts(name: "N")` | `string` (a target identifier) | `TH`, `FD`, `EM`, `VC`, `MB`, `TL` (`let`, `const`, `type`, `fn`); never on a declaration no generator writes (`E1118`, below) | CODEGEN.md (CG-02) |
+| `@c(name: "N")` | `string` (a C identifier) | the positions `@cpp(name:)` takes: `TH`, `FD`, `EM`, `VC`, `MB`, `TL` (`let`, `const`, `type`, `fn`); never on a declaration no generator writes (`E1118`, below) | CODEGEN.md §3.5 (CN-10; DECISIONS 722) |
 | `@ts(bigint)` | flag | `FD` (a field with an integer position outside a ref: the integer, list elements, map keys and values, optional contents; DECISIONS 279); `TL` and `MB` on an export fn (540) | CODEGEN.md §4.1, §5.10 (SPEC §15.4) |
 
 Combination rules checked here:
 
-- One `@json`, one `@cpp`, one `@go`, one `@ts` per position; their arguments combine:
+- One `@json`, one `@cpp`, one `@c`, one `@go`, one `@ts` per position; their arguments combine:
   `@json("monsterLifetimeSec", unit: s)`, `@cpp(struct: "ItemProp", access: fields)`.
 - In one `@json`: the positional wire name, `path:` and `pairs:` exclude each other; `inline`,
   `int`, `bits`, `unit:` and `pairs:` exclude each other; `tag:` and `case:` may be combined on a
@@ -1282,7 +1283,7 @@ Combination rules checked here:
 - In one `@cpp`: `struct:`, `header:` and `access:` go together on a record header (`header:`
   without `struct:` is `E1119`); `field:`, `type:` and `unit:` go on fields; `value:` on cases;
   `name:` combines with any of them.
-- A `@go`, `@ts` or `@cpp` annotation configures generated code, so on a declaration no generator writes, whatever the emits, it is `E1118`, at the annotation, named by the position: a `local` declaration (TYPES.md §3.7), or a field, member, case or method inside one (`local`); a `fn` without `export` (`function without export`) or a method without `export` (`method without export`), which no emit writes (CODEGEN.md §5.10); a `@text` fn, a file and not API (`@text function`, CODEGEN.md §2.9); a `check` or `warn` (`check`); a plain alias or a type function whose body is not a `match`, which have no name in generated code (`type alias`, CODEGEN.md §4.4). Remove the annotation, or drop `local` or write `export` to have the declaration generated. The rule is judged with the emit rules, for the packages a command selects (CLI.md §3.2), a package with no emit included; a declaration a syntax error broke is not judged again (TYPES.md §1).
+- A `@go`, `@ts`, `@cpp` or `@c` annotation configures generated code, so on a declaration no generator writes, whatever the emits, it is `E1118`, at the annotation, named by the position: a `local` declaration (TYPES.md §3.7), or a field, member, case or method inside one (`local`); a `fn` without `export` (`function without export`) or a method without `export` (`method without export`), which no emit writes (CODEGEN.md §5.10); a `@text` fn, a file and not API (`@text function`, CODEGEN.md §2.9); a `check` or `warn` (`check`); a plain alias or a type function whose body is not a `match`, which have no name in generated code (`type alias`, CODEGEN.md §4.4). Remove the annotation, or drop `local` or write `export` to have the declaration generated. The rule is judged with the emit rules, for the packages a command selects (CLI.md §3.2), a package with no emit included; a declaration a syntax error broke is not judged again (TYPES.md §1).
 
 Type-dependent rules (for example `unit:` on a non-Duration field, `none:` on a required field)
 are checked by TYPES.md / WIRE.md, with their own codes.
@@ -1434,7 +1435,7 @@ source of diagnostics (DECISIONS 27); this table says when each code fires.
 | E1115 | error | `REGEX` elsewhere |
 | E1116 | error | any other syntax error |
 | E1117 | error | two items on one line |
-| E1118 | error | position not in §8.3; prefix annotation on a record/enum/variant or field; a `@go`, `@ts` or `@cpp` annotation on a declaration no generator writes (§8.3) |
+| E1118 | error | position not in §8.3; prefix annotation on a record/enum/variant or field; a `@go`, `@ts`, `@cpp` or `@c` annotation on a declaration no generator writes (§8.3) |
 | E1119 | error | wrong argument kind, value, missing or exclusive arguments; a `@files` segment whose type no path holds, or a template's method that takes parameters, returns such a type, or reads more than its entry (§8.4) |
 | E1120 | error | duplicate annotation at one position |
 | E1121 | error | call or annotation arguments |

@@ -37,6 +37,8 @@ conformance tests, and the test files themselves. Names, files and the pure-func
 - The translation is emitted once, as a **pure function** of the fields it reads, its
   parameters and the baked values it reads by key. The public method and the conformance test both call it (SPEC §9.4, GO-02).
 - A test compares codes, never messages.
+- The C target translates no function (CODEGEN.md §8a, `E8019` `CTranslatedFn`, DECISIONS 730); its integer-parameter
+  lookups check their arguments as §2.3 does.
 
 ---
 

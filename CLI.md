@@ -250,7 +250,7 @@ Exit: 0, 1, 2, 3, 4.
 ### 3.4 `canon build`
 
 ```
-canon build [packages…] [--layer …] [--target go|cpp|ts|json|bin|bash|env|view|text]… [--check] [--watch]
+canon build [packages…] [--layer …] [--target go|cpp|c|ts|json|bin|bash|env|view|text]… [--check] [--watch]
             [--adopt <path>]… [--only-root <root>]
 ```
 
@@ -300,7 +300,7 @@ studio can show them; code, data and the lock are not. A build with `--layer` ne
   machine places otherwise is `E8022` and writes nothing (CODEGEN.md §2.8).
 - **Report.** After the findings and the summary line (§2.4), the text report prints one line
   `adopting <path>` per adopted output, then lists the outputs the build changed (with `--check`:
-  would change), grouped by target in the order `go`, `cpp`, `ts`, `json`, `bin`, `bash`, `env`, `view`, `text` (DECISIONS 294, 611, 705): a line
+  would change), grouped by target in the order `go`, `cpp`, `c`, `ts`, `json`, `bin`, `bash`, `env`, `view`, `text` (DECISIONS 294, 611, 705, 721): a line
   `<target>:`, then one line per output, indented two spaces, in byte order; an adopted output is
   listed in its group too. Unchanged outputs are not listed. A `canon.lock` is listed, under
   `lock:`, only when it gains lines. Under `--check` every listed output and lock is prefixed

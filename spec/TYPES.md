@@ -233,7 +233,7 @@ So the table entry `units.count` is the entry, and `units.count(pred)` is the me
 ### 3.7 Public signatures
 
 A `local` type is never emitted and a public one always is (SPEC §4, CODEGEN.md §2.1), so what a
-`go`, `cpp` or `ts` emit writes as a type MUST NOT expose a `local` record, variant, enum or
+`go`, `cpp`, `c` or `ts` emit writes as a type MUST NOT expose a `local` record, variant, enum or
 alias: the field types of a public record or of a public variant's cases, a public alias's body
 (a type function's arms included), the parameters and results of an `export fn` and of a public
 record's or variant's methods, the type of a public `const` (constants are emitted in every mode),

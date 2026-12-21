@@ -2,7 +2,7 @@
 
 Version: **0.1 (draft)**, companion to [SPEC.md](../SPEC.md) §14–§15. Normative.
 
-This document fixes, for the three code targets (Go, C++17, TypeScript), the names, files and
+This document fixes, for the four code targets (Go, C++17, C99, TypeScript), the names, files and
 exact public API of everything `canon build` generates, the runtime helper files in full, and
 the legacy C++ struct mapping. It replaces the prose of SPEC §15.1–§15.5 wherever the two
 differ (see [§11](#11-changes-needed-in-other-documents)). Conformance tests of translated
@@ -22,7 +22,7 @@ in [§12](#12-diagnostics).
 5. [Constructs](#5-constructs)
 6. [Go](#6-go)
 7. [C++](#7-c)
-8. [TypeScript](#8-typescript)
+8. [TypeScript](#8-typescript); [8a. C](#8a-c)
 9. [Toolchain floors](#9-toolchain-floors)
 10. [Goldens](#10-goldens)
 11. [Changes needed in other documents](#11-changes-needed-in-other-documents)
@@ -34,11 +34,12 @@ in [§12](#12-diagnostics).
 
 ### 1.1 What this document owns
 
-- the public API of generated Go, C++ and TypeScript: type, function, method and constant names,
+- the public API of generated Go, C++, C ([§8a](#8a-c)) and TypeScript: type, function, method and constant names,
   signatures and return types;
 - the files each emit writes, their names and headers;
 - the runtime helper files (`rt/rt.go`, `canon_runtime.h`, `canon_runtime_json.h`, the TS helper
-  block), given in full;
+  block), given in full, and the C runtime header `canon_c.h`, whose contract §8a.8 fixes and whose text is the
+  embedded file (DECISIONS 415, 727);
 - the mapping of records onto legacy C++ structs (`@cpp(struct:, access:)`) and `@cpp(defines:)`;
 - the codes `E80xx`, `E81xx` (except `E8102` and `E8150`–`E8153`, which WIRE.md owns), `E82xx`,
   `E83xx` and `W80xx` ([§12](#12-diagnostics)).
@@ -51,7 +52,7 @@ in [§12](#12-diagnostics).
 | FINGERPRINT.md | The value of `$schema` (`<package>.<Type>@<8 hex>`). Generated code compares it as an opaque string. |
 | TYPES.md | Sized integers are `Int` plus a range (TYP-03); `UInt64` is limited to `0..=INT64_MAX`; a value outside a sized type is `E3201`, a non-finite or `Float32`-overflowing value `E3202`, a range-refinement violation `E3204`. Stored `Duration` values are limited to ±9 223 372 036 854 ms, the range of Go's `time.Duration` (TYPES.md §7.2), so every Go getter can return a `time.Duration`. |
 | EVALUATION.md / STDLIB.md | The meaning of every operator and function of the portable subset, as restated in CONFORMANCE.md §3. |
-| GRAMMAR.md | The annotation catalogue (§8) accepts the `@go`, `@cpp` and `@ts` arguments of [§3.5](#35-overrides-and-collisions) and [§7.8](#78-legacy-structs); `project.canon` has `go_module` (§7.1, root name → module path). |
+| GRAMMAR.md | The annotation catalogue (§8) accepts the `@go`, `@cpp`, `@c` and `@ts` arguments of [§3.5](#35-overrides-and-collisions) and [§7.8](#78-legacy-structs); `project.canon` has `go_module` (§7.1, root name → module path). |
 
 ### 1.3 Stability
 
@@ -79,6 +80,7 @@ in [§12](#12-diagnostics).
 |---|---|---|---|---|
 | `go` | directory (one Go package) | `baked`, `embedded`, `data`, `types` | `baked` | `package` (default: last element of `out`, the same for every entry of a list); `open` (`types` mode, [§5.2](#52-enums), [§5.3](#53-table-ids)) |
 | `cpp` | directory | `baked`, `embedded`, `data`, `types`, `defines` | `baked` | `namespace` (default: package path with `.` → `::`; refused in `defines` mode); `open` (`types` mode, [§5.2](#52-enums), [§5.3](#53-table-ids)) |
+| `c` | directory | `baked`, `embedded`, `data`, `types` (`embedded` and `data` unbuilt, §2.2) | `baked` | `prefix` (default: package path with `.` → `_`, §3.3 CN-01); `header` (`inline`, the default, or `stable`, §8a.3 CS-05) |
 | `ts` | file ending in `.ts` | `baked`, `embedded`, `data`, `types` | `baked` | `open` (`types` mode, [§5.2](#52-enums), [§5.3](#53-table-ids)) |
 | `json` | WIRE.md | — | — | `values` |
 | `bin` | directory (WIRE.md §8.6) | — | — | `values` |
@@ -87,7 +89,7 @@ in [§12](#12-diagnostics).
 | `view` | VIEWMODEL.md | — | — | — |
 | `text` | directory | — | — | none ([§2.9](#29-text-files), DECISIONS 294) |
 
-- A package has at most one `emit` of `json`, `bin`, `bash`, `env`, `view` or `text` (`E8002` `once`, `view`, at the target word of each emit after the first, the emits taken in file path order, then source order), and may have several of `go`, `cpp` or `ts` (**Several emits of one code target**, below). A target word not in this table, or an
+- A package has at most one `emit` of `json`, `bin`, `bash`, `env`, `view` or `text` (`E8002` `once`, `view`, at the target word of each emit after the first, the emits taken in file path order, then source order), and may have several of `go`, `cpp`, `c` or `ts` (**Several emits of one code target**, below). A target word not in this table, or an
   unknown option, is `E8003`. An invalid option value is `E8009`: an option given twice in one emit (`E8009` `optionTwice`, once at each occurrence after the first; keep one, as a `project.canon` key given twice is `E1005`, DECISIONS 565; the first occurrence is the one read, DECISIONS 660); a mode the target does not
   have, a `package` that is not a Go identifier or is a Go keyword, a `namespace` that is not
   `ident{::ident}` or uses a C++ keyword, a `namespace` with a segment `canon`, `std` or
@@ -100,6 +102,7 @@ in [§12](#12-diagnostics).
   `.ts`, a `values` item that is not a public top-level `let` of the package (for `bash` and `env`, a `let` or a `const`, SHELL.md SH-04) or is listed twice,
   an empty `values` list (`E8009` `valuesEmpty`).
   `prefix` (`bash`, `env`) is a constant string prefixed to every name the file writes (SHELL.md SH-03).
+  `prefix` (`c`) begins every name the C emit writes: a `prefix` that is not CN-01's form (§3.3) is `E8009` `cPrefix`, a `header` that is not `inline` or `stable` `E8009` `cHeader`; `package`, `namespace` and `open` are no options of `c` (`E8003` `option`: C has no Go package, no namespace and no JSON decoder an open enum would serve; §8a.1 CS-02).
   A `bin` `out` entry whose last segment ends in `.cbin` is `E8009` `binFile`: `out` is the directory each value is written to (WIRE.md §8.6).
   A `defines` emit ([§2.2](#22-what-each-mode-contains)) takes `out` and `mode` alone: `namespace`
   or `values` in one is `E8009` `definesOption`, at the option, once per option word, and stands
@@ -208,7 +211,7 @@ in [§12](#12-diagnostics).
   `byte`, declared in `std` only, is not in the C library list. Names a platform adds beyond ISO C (POSIX, glibc's `_GNU_SOURCE`, the predefined `linux` and `unix`) are outside it: such a namespace fails to compile loudly, and the emit's `namespace` is the way out. The list was extracted from libstdc++ 15's and libc++ 21's `using ::name` lines, the `.h` headers' global declarations in strict C11, and `gcc -dM` macros cut to ISO C (log-2026-11-15, CPP-CNAMES).
 
 - **Templates** (DECISIONS 439). An `out` entry may be a root name instead of a path string: `emit go { out: [admin, wiki] }`. It stands for the template `project.canon`'s `out_templates` gives that root for this target (GRAMMAR.md §7.1), expanded for this package: `@<root>/` followed by the template, `{dir}` replaced by the package path with `.` → `/` (`items/vocab`, the directory §2.4's marker names) and `{dotted}` by the package path (`items.vocab`). The name is never resolved in scope. From then on the expansion is the entry: every rule of this document and of WIRE.md that judges an `out` entry judges it (`outChars`, `tsOut`, `outRoot`, `outPackage`, `outForm`, `outConsumer`, `E8004`, `E8007`, `E8008`, `E8022`, `E8025`, `E8152`, ownership, markers, and the default `package`, the last element of the expansion, DECISIONS 215), at the name. A name that is no root with a template for this target is `E8009` `outTemplate`. A string entry equal to the name of a root that has a template for this target is `E8009` `outQuoted`: write the name without quotes, or `"./<name>"` for the directory beside the file.
-- **Copies** (DECISIONS 229). For `go`, `cpp`, `ts`, `json`, `bin` and `text`, `out` is a string or a root name, or a non-empty
+- **Copies** (DECISIONS 229). For `go`, `cpp`, `c`, `ts`, `json`, `bin` and `text`, `out` is a string or a root name, or a non-empty
   list of them; `view` takes one string or one root
   name. Each entry is a **copy** of the emit, written at that
   place as if it were the emit's only `out`. Every copy has the emit's mode and options; copies
@@ -220,10 +223,11 @@ in [§12](#12-diagnostics).
   (`E8009` `outPackage` otherwise); the entries of a `json` list are all files or all directories
   (`E8009` `outForm` otherwise, WIRE.md §8.1); every entry of a `bin` list is a directory (`E8009` `binFile`, WIRE.md §8.6); a list given to `view` is `E8009` `kind` (DECISIONS
   269, 270).
-- **Several emits of one code target** (612; amends DECISIONS 229). A package may declare several `go`, `cpp` or `ts` emits, so that a copy takes a mode or options of its own: `emit go { out: services, mode: baked }` beside `emit go { out: web, mode: data }`. Each is an emit with its own options, and each of its `out` entries is a copy (§2.3, §2.8). Across every emit of one code target of a package, judged in phase 2, emits in file path order, then source order, and copies in list order:
+- **Several emits of one code target** (612; amends DECISIONS 229). A package may declare several `go`, `cpp`, `c` or `ts` emits, so that a copy takes a mode or options of its own: `emit go { out: services, mode: baked }` beside `emit go { out: web, mode: data }`. Each is an emit with its own options, and each of its `out` entries is a copy (§2.3, §2.8). Across every emit of one code target of a package, judged in phase 2, emits in file path order, then source order, and copies in list order:
   - no two copies of two different emits share an owning root (§2.8): `E8002` `root`, at the later copy's `out` entry, naming the first copy under that root. An importing copy then finds at most one copy per root (§2.8). Two copies of one emit under one root are `E8009` `outRoot`'s alone;
-  - two emits differ in an option other than `out`, each compared once defaulted: the mode (`baked` when absent), the values (the set `values` lists; every public value when it is absent), Go's `package` (written, or the last element of its `out`), C++'s `namespace` (written, or the default of the table above; none in `defines` mode), the `open` names (as a set). Two that do not are `E8002` `options`, at the later emit's target word: write one emit whose `out` lists both places;
+  - two emits differ in an option other than `out`, each compared once defaulted: the mode (`baked` when absent), the values (the set `values` lists; every public value when it is absent), Go's `package` (written, or the last element of its `out`), C++'s `namespace` (written, or the default of the table above; none in `defines` mode), C's `prefix` (written, or its default) and `header`, the `open` names (as a set). Two that do not are `E8002` `options`, at the later emit's target word: write one emit whose `out` lists both places;
   - two `cpp` emits neither of which is in `defines` mode must have different namespaces (a namespace `E8009` refuses is not compared): `E8002` `namespace`, at the later emit's target word. A program linking both would hold two different definitions of one C++ class, which neither the compiler nor the linker reports. A `defines` emit declares no C++ name.
+  - two `c` emits must have different prefixes: `E8002` `prefix`, at the later emit's target word. A program linking both would hold two definitions of one external symbol, which a C linker reports only when both are linked statically (§8a.1 CS-03).
 
   The rules are judged in this order, and an emit one of them refuses is compared with no other emit by the later ones. An emit `E8002` refuses is left out of stage E; its options are still checked (`E8003`, `E8009`). Every rule of this document that speaks of a package's emit of a target applies to each of its emits of that target, a finding two emits give alike being reported once; a rule that reads an imported package's emit reads the copy §2.8 resolves for the copy it judges. Coded table ids (§5.3) are the same in every mode, so copies of different modes agree on them.
 - **Typing of the options.** The options of each target form a built-in schema, checked in
@@ -262,13 +266,13 @@ in [§12](#12-diagnostics).
 | value accessors `Get<V>()` | static data | read whole, on first use, from the embedded binary data file (WIRE.md §8.6) | — | — |
 | `Load<V>` / `<V>::Load`, `Open<V>` / `<V>::Open` | — | — | non-`@reload` values, from the binary data file (§5.9) | — |
 | snapshot and store ([§5.11](#511-reloadable-values-snapshot-and-store)) | `E8202` | `E8202` | `@reload` values | `E8202` |
-| public decoders ([§5.13](#513-types-mode-decoders)) | — | — | — | yes |
+| public decoders ([§5.13](#513-types-mode-decoders)) | — | — | — | yes (C: none, §8a.1) |
 | make hooks ([§5.14](#514-make-hooks)), Go and C++ | yes | yes | yes | yes |
 | precomputed getters | yes | yes | yes (the record's stored results, BINARY.md §4.5) | `E8014` |
 | package-level precomputed and lookup fns | yes | yes | `E8013` | `E8014` |
 | methods that are lookups (SPEC §9.4) | yes | yes | enum and `Bool` parameters only (`E8013`) | `E8014` |
-| translated functions | yes | yes | yes, without key reads (`E8013`) | yes, without key reads (`E8014`) |
-| `LoadInputs` ([§5.12](#512-runtime-inputs)) | yes | yes | yes | — |
+| translated functions (C: `E8019` `CTranslatedFn`, §8a.9) | yes | yes | yes, without key reads (`E8013`) | yes, without key reads (`E8014`) |
+| `LoadInputs` ([§5.12](#512-runtime-inputs)) (C: `E8019` `CInputField`, §8a.9) | yes | yes | yes | — |
 | C++ needs nlohmann/json | no | no | no | yes |
 
 In `data` and `embedded` mode, an emitted value must be a table, a keyed list or a record
@@ -288,7 +292,8 @@ only; for every other rule of this document and of CONFORMANCE.md (plan names, g
 it: a cpp emit that uses one of its types is `E8004` `definesOnly` (§2.8). Use it for a package
 whose only C++ consumer is legacy code including its defines.
 
-Two modes are not built in v0.1 (DECISIONS 320, 335): Go `embedded` and C++ `embedded`. An emit
+Two modes are not built in v0.1 (DECISIONS 320, 335): Go `embedded` and C++ `embedded`. C builds `baked` and `types`
+only: C `data` and C `embedded` are not built either (DECISIONS 721; 0.5.3 builds C `data`; §8a.1). An emit
 in one is `E8019` `unbuilt` at stage E, naming `baked` as the mode to use instead. Every other construct a generator cannot write is
 `E8019` with its kind and its way out (ERRORS.md §1.4, DECISIONS 305).
 
@@ -306,6 +311,7 @@ The compiler writes, per emit:
 |---|---|
 | Go | `<out>/<gopkg>.gen.go`; `<out>/<gopkg>_conformance_test.go` if the package has a translated function; `<out>/rt/rt.go`; `<out>/rt/bin.go` in `data` mode (§6.3); in `embedded` mode, the binary data file of each emitted value (`<out>/<value>.cbin`, WIRE.md §8.6) |
 | C++ | In `defines` mode, only `<out>/<last>.defines.gen.h`; otherwise `<out>/<last>.gen.h`, `<out>/<last>.gen.cpp`; `<out>/<last>_conformance.gen.cpp` if the package has a translated function; `<out>/<last>.defines.gen.h` if an enum has `@cpp(defines:)`; `<out>/canon_runtime.h`; `<out>/canon_runtime_json.h` in `types` mode; `<out>/canon_runtime_bin.h` in `data` mode (§7.5a) |
+| C | `<out>/<last>.gen.h`, `<out>/<last>.gen.c`; `<out>/canon_c.h`; `<out>/<last>.defines.gen.h` if a declaration has `@cpp(defines:)`, C++'s bytes (§8a.1 CS-01, DECISIONS 733). A C and a C++ emit writing into one directory collide on `<last>.gen.h` (`E8152`) |
 | TS | `<out>` (for example `generated.ts`); `<dir of out>/<last>.conformance.test.ts` if the package has a translated function |
 | `bash` | `<out>`, one file per copy (SHELL.md) |
 | `env` | `<out>`, one file per copy (SHELL.md) |
@@ -316,7 +322,7 @@ The compiler writes, per emit:
   one Go package, are `E8008` even when their file names differ; `E8008` compares different emits
   only, and copies of one emit sharing a directory are `E8009` `outRoot` alone (DECISIONS 270).
 - **Embedded data.** In `embedded` mode each emitted value's data is its binary data file (WIRE.md §8.6: the bytes `emit bin` would write for it), whether or not the package has an `emit bin`. Go writes it to `<out>/<value>.cbin` and embeds it with `//go:embed`; C++ writes no file and places the same bytes in `.gen.cpp` as a `static const unsigned char k<Value>Data[]` with its length; both read it whole, on first use, with the `data` reader's checks (§5.9). TypeScript `embedded` is `baked` (the values are object literals). A failure to read it is a build defect (`E8301`). The embedded copy is regenerated by every build, like any output, so it cannot go stale. Go and C++ `embedded` are not built yet (§2.2, `E8019` `unbuilt`).
-- `.gen.cpp` is always written, even when it holds nothing but its header and includes.
+- `.gen.cpp` and `.gen.c` are always written, even when they hold nothing but their header and includes.
 - The runtime files are identical in every output directory for a given runtime version.
 - **Copies.** Each copy of an emit (§2.1) writes this whole set at its own `out` and is an output
   like any other: its files are compared for `E8152` and `E8008`, carry their generated markers
@@ -329,8 +335,8 @@ The first line of every generated file is its **marker**:
 | Files | Marker |
 |---|---|
 | `.go` | `// Code generated by canon from <dir>/. DO NOT EDIT.` |
-| `.h`, `.cpp`, `.ts` | `// GENERATED by canon from <dir>/. DO NOT EDIT.` |
-| runtime files | `// Code generated by canon: Go runtime rt v1. DO NOT EDIT.`, `// Code generated by canon: Go runtime rt v1 (binary). DO NOT EDIT.`, `// GENERATED by canon: C++ runtime rt_v1. DO NOT EDIT.`, `// GENERATED by canon: C++ runtime rt_v1 (JSON). DO NOT EDIT.`, `// GENERATED by canon: C++ runtime rt_v1 (binary). DO NOT EDIT.` |
+| `.h`, `.c`, `.cpp`, `.ts` | `// GENERATED by canon from <dir>/. DO NOT EDIT.` |
+| runtime files | `// Code generated by canon: Go runtime rt v1. DO NOT EDIT.`, `// Code generated by canon: Go runtime rt v1 (binary). DO NOT EDIT.`, `// GENERATED by canon: C++ runtime rt_v1. DO NOT EDIT.`, `// GENERATED by canon: C++ runtime rt_v1 (JSON). DO NOT EDIT.`, `// GENERATED by canon: C++ runtime rt_v1 (binary). DO NOT EDIT.`, `// GENERATED by canon: C runtime c_v1. DO NOT EDIT.` (`canon_c.h`) |
 | `.json` | the top-level `"$schema"` (WIRE.md) |
 | `.cbin` | the opening marker of a binary data file: its format's magic and version, then the value's schema identifier (BINARY.md §9) |
 | `bash` and `env` files | `# GENERATED by canon from <dir>/. DO NOT EDIT.` (SHELL.md SH-05) |
@@ -424,9 +430,8 @@ marker (§2.4). At most one more comment line follows it:
 - Go conformance file: the marker, a blank line, T7, then a blank line before `package`, so T7 is
   not a package doc.
 - C++ and TS conformance files: the marker, then T7 on the next line.
-- Every other file (`.gen.h`, `.gen.cpp`, `.defines.gen.h`, the main `.ts` file, the C++ runtime
-  headers): the marker alone.
-
+- Every other file (`.gen.h`, `.gen.cpp`, `.gen.c`, `.defines.gen.h`, the main `.ts` file, the C++ runtime
+  headers, `canon_c.h`): the marker alone.
 The Canon package doc (GRM-08: the `///` lines before `package`) is not copied into generated
 files. Generated code follows the conventions of the code beside it: Go those of sovcommon, C++
 those of Source's recent code, never its legacy style (no `m_` members, no `C` class prefix).
@@ -438,7 +443,7 @@ UpperCamel last segment (`Pipeline`), `<gopkg>` the Go package name, `<last>` th
 stem, `<dir>/<file>` the Canon source of a function, `<Type>.<fn>` its Canon name, `<goFn>` the Go
 name of the pure function, `<Const>` the Go schema constant, `<file>` a data file name, `<files>`
 the data files of a snapshot joined by `, `, `<key>` the key field's Canon name, `<Name>` the Go
-name the comment documents, `<Held>` a row's record as Go writes it (`board.Status`). They are
+name the comment documents, `<Held>` a row's record as Go writes it (`board.Status`), `pfx` a C emit's prefix and `<Id>` a C id type's name (§8a). They are
 normative: a golden that holds other prose is wrong.
 
 | Id | Target | Where | Text |
@@ -456,6 +461,7 @@ normative: a golden that holds other prose is wrong.
 | T7 | C++, TS | conformance file, right after the marker | `// Conformance vectors of package <pkg>, computed by the Canon evaluator.` |
 | T7 | Go | conformance file, after the marker and a blank line, followed by a blank line | `// Conformance vectors of package <pkg>, computed by the Canon evaluator.` |
 | T8 | C++ | container `Find` | `/// Binary search by <key>. Never allocates; nullptr when absent.` |
+| T8 | C | container `Find` | `/// Binary search by <key>. Never allocates; false when absent.` |
 | T8 | Go | container methods | `// Len returns the number of entries.`; `// At returns entry i, in source order.`; `// All yields every entry in source order.`; `// Find returns the entry whose <key> is key.` |
 | T9 | C++ | store `Reload` | `` /// Loads a new snapshot from `dir` and swaps it in. On failure the current `` / `` /// snapshot stays, `error` is set and the result is false. `` |
 | T9 | Go | store methods | `// Current returns the current snapshot, or nil before the first successful Reload.`; `// Reload loads a new snapshot from dir and swaps it in. On failure the current` / `// snapshot stays and the error is returned.`; on the store variable, `// Store is the store of package <pkg>.` |
@@ -467,19 +473,23 @@ normative: a golden that holds other prose is wrong.
 | T14 | Go | row methods | on `ID`, `// ID is the row's key.`; on `Retired`, `// Retired reports whether the row is retired.`; on `Record`, `// Record is the row's <Held>.`; a forwarding getter carries the doc of the getter it forwards (§2.6) |
 | T15 | Go | `baked` id type, and a coded id type in every mode (`Get` is the container's, which a `types`-mode package has none of) | `// <Name> is the key of an entry of <value>: compare it, switch on it, look it up with Get.` / `// To store or send it, write its key (String, or MarshalText through encoding/json):` / `// its position is not an id, and changes when entry files move.` |
 | T15 | C++ | `baked` id enum | `/// The key of an entry of <value>. Store or send ToWire(id): the underlying value is` / `/// a position, not an id, and changes when entry files move.` |
+| T15 | C | `baked` id enum | `/// The key of an entry of <value>. Store or send pfx_<Id>_ToWire(id): the value is a position, not an id, and changes when entry files move.` |
 | T15c | C++ | closed coded id enum (§5.3), every mode; an opened id's class has none, having no position | `/// The key of an entry of <value>. The underlying value is the entry's code, which stays` / `/// when entry files move; its position is detail::<Id>Ordinal(id).` |
+| T15c | C | coded id enum (§8a.4 CS-09), every mode | `/// The key of an entry of <value>. The value is the entry's code, which stays when entry files move; its position is pfx_<Id>_ToPosition(id).` |
 | T16 | Go | id `Position` | `// Position is the entry's place in <value> in this build, for array indexes in memory.` / `// It is not an id: it changes when entry files move.` |
 | T17 | C++ | deleted `to_json`/`from_json`, in `types` and `baked` headers (a `data` header writes the pair without it) | `/// nlohmann/json would write the position: write ToWire(id), read <Id>FromWire(s).` |
 | T17c | C++ | a coded id's deleted `to_json`/`from_json` | `/// nlohmann/json would write the code: write ToWire(id), read <Id>FromWire(s).` |
 | T18 | Go | `MarshalText`, `UnmarshalText` (ids; enums without `@codes`, kind and branch enums) | on an id, `// MarshalText writes the key, never the position.` and `// UnmarshalText reads a key; an unknown one is an error.`; on an enum, `// MarshalText writes the wire value, never the position.` and `// UnmarshalText reads a wire value; an unknown one is an error.`; on a branch enum, `// MarshalText writes the branch name, never the position.` and `// UnmarshalText reads a branch name; an unknown one is an error.` |
-| T19 | C++, Go, TS | bound constant (§5.15) | C++ `/// <Side> of <subject>, from its refinement <R>.`; Go `// <Name> is the <side> of <subject>, from its refinement <R>.`; TS `/** The <side> of <subject>, from its refinement <R>. */` — `<Side>`/`<side>` `Lower bound`, `Upper bound`, `Exclusive upper bound`; `<subject>` the field's Canon name, `each element of `/`each key of `/`each value of ` per step, the deepest step first (`each key of each element of f`), prefixed `the byte length of ` or `the element count of ` for a length; `<R>` the refinement's Canon text (§5.15), the sentence's `.` following an open end too (`from its refinement 1...`) |
+| T19 | C++, C, Go, TS | bound constant (§5.15) | C++ and C `/// <Side> of <subject>, from its refinement <R>.`; Go `// <Name> is the <side> of <subject>, from its refinement <R>.`; TS `/** The <side> of <subject>, from its refinement <R>. */` — `<Side>`/`<side>` `Lower bound`, `Upper bound`, `Exclusive upper bound`; `<subject>` the field's Canon name, `each element of `/`each key of `/`each value of ` per step, the deepest step first (`each key of each element of f`), prefixed `the byte length of ` or `the element count of ` for a length; `<R>` the refinement's Canon text (§5.15), the sentence's `.` following an open end too (`from its refinement 1...`) |
 | T20 | Go | `Position` of an enum, kind or branch enum | `// Position is the member's place in declaration order, for array indexes in memory;` / `// an ordered enum's members compare by it. It is not an id: it changes when members move.` |
 | T21 | C++ | deleted `to_json`/`from_json` of an enum, kind or branch enum, in `types` and `baked` headers (a `data` header writes the pair without it) | `/// nlohmann/json would write the position: write ToWire(v), read <E>FromWire(s).`; on a branch enum `/// nlohmann/json would write the position: store the discriminant.` |
 | T22 | TS | before each call or `new` that builds a module-level value, and wherever the formats that write those calls are used (a reader's default), harmlessly (§8.1) | `/*#__PURE__*/ `, immediately before the call or `new`, one space after: a bundler directive, not prose |
 
+T17 and T21 have no C counterpart.
+
 The runtime helper files (`rt/rt.go`, `rt/bin.go`, `canon_runtime.h`, `canon_runtime_json.h`,
-`canon_runtime_bin.h`, the TypeScript helper block) are fixed texts: §7.4 and §8.2 reproduce theirs, and §6.3, §7.5 and §7.5a fix the contract of
-the embedded files, which are the text of record (DECISIONS 415); their comments are part of those
+`canon_runtime_bin.h`, `canon_c.h`, the TypeScript helper block) are fixed texts: §7.4 and §8.2 reproduce theirs, and §6.3, §7.5 and §7.5a fix the contract of
+the embedded files, which are the text of record (DECISIONS 415), as §8a.8 fixes `canon_c.h`'s; their comments are part of those
 texts.
 
 ### 2.6 Doc comments
@@ -491,9 +501,10 @@ trailing blank lines trimmed). It is copied **verbatim** (CG-06), but for the es
 |---|---|
 | Go | `// ` + line; an empty line is `//`. The first line is prefixed with `<GoName>: ` unless it already starts with `<GoName>` followed by a space. The file is then passed through `go/format` (which turns indented doc lines into `//\t` code blocks). |
 | C++ | `/// ` + line; an empty line is `///`. A doc with a line ending in `\` (spaces and tabs after it included) is written `/**`, ` * ` + line (` *` for an empty line), ` */`, with a `\` between any adjacent `/` and `*` (`*\/`, `/\*`). In both forms `??/` is written `?\?/` (DECISIONS 423). |
+| C | as C++ (CN-07): `/// ` + line, or the `/** */` form when a line ends in `\`, `??/` written `?\?/`. |
 | TS | one line: `/** text */`; several: `/**`, ` * ` + line (` *` for an empty line), ` */`. `*/` inside the text is written `*\/`. |
 
-In a C++ string or character literal, a `?` that follows a `?` is written `\?`, so no trigraph is formed (DECISIONS 423).
+In a C++ or C string or character literal, a `?` that follows a `?` is written `\?`, so no trigraph is formed (DECISIONS 423; C: CN-07).
 
 The doc of a field goes on its getter (and on its key getter only when there is no resolved
 getter); a record's or enum's doc on the type; a member's on the constant or enumerator; a
@@ -567,6 +578,9 @@ on its kind-enum member (§5.5). Undocumented items get no comment (the build wa
     order; in a `.gen.cpp`, `"canon_runtime_json.h"` when the mode decodes JSON, then the header
     of each imported package whose names the file writes and its own `.gen.h` does not include, in
     byte order (in a baked file, among the runtime group's imports; DECISIONS 457).
+- **C** (§8a). A header declares, in order: constants, enums (as above), ids, view types, each value's block with its row
+  types, functions. It includes `"canon_c.h"`, then the headers of imported packages (§2.8) in byte order, by relative
+  path.
 - The generator never iterates a Go map or any unordered collection when producing output
   (NFR-05). CI builds every example twice, with `GOMAXPROCS=1` and `GOMAXPROCS=8`, and diffs the
   outputs.
@@ -644,6 +658,9 @@ go_module {
   `canon_runtime.h` as `#include "canon_runtime.h"`. A name of an imported package is written
   fully qualified from the global namespace (`::sov::vocab::Element`), so no class or namespace
   of the including package can hijack it (log-2026-09-25).
+- **C.** As C++: a header of another package is included by its path relative to the including file's directory, and
+  every output directory includes its own `canon_c.h` as `#include "canon_c.h"` (§8a.1 CS-01). Every name of another
+  package carries that package's prefix (CN-01).
 - **TS.** Imports are relative paths from the importing file to the imported file, with `.ts`
   replaced by `.js`, always starting with `./` or `../`. Each imported package is imported once,
   as a namespace: `import type * as game_core from "../core/core.js"`, or `import * as` when the
@@ -652,7 +669,7 @@ go_module {
   §3.4). Every name of another package is written qualified through it
   (`game_core.LevelRange`, `sovcommon_roles.RoleMembers`), like Go and C++, so imported names never
   enter the file's own scope; the alias is reserved by the name plan (§3.5, DECISIONS 323).
-- **Relative paths between roots** (DECISIONS 332). A C++ include and a TypeScript import of
+- **Relative paths between roots** (DECISIONS 332). A C++ or C include and a TypeScript import of
   another package are computed from `Dir`s placed through `project.canon`'s roots (DECISIONS 108),
   so they are correct on a machine only where both outputs sit as `project.canon` places them.
   Each output is placed through the root its `out` names, or the project for an unrooted `out`.
@@ -663,7 +680,7 @@ go_module {
     the checkout (DOCTRINE §5). Such a copy is `E8025` at its `out`, in stage E, on every machine:
     a copy under `@source` (`../../../Source/Generated/x`) cannot include a project copy
     (`out/cpp`). Emit the imported package a copy under the same root (the copy rule above).
-  - **This machine** (`E8022`). For every `cpp` or `ts` emit copy a build writes, and every
+  - **This machine** (`E8022`). For every `cpp`, `c` or `ts` emit copy a build writes, and every
     package it reaches (above) whose copy for that target lies under another root or the project,
     the build compares, lexically:
     - the second root's directory relative to the first on this machine (after
@@ -674,7 +691,7 @@ go_module {
     the copy's `out` and writes nothing; `--check` reports it too. `check` does not report it: it
     is a fact of this machine, not of the program.
 
-  Go imports are module paths (`go_module`), and same-directory references (`canon_runtime.h`, a
+  Go imports are module paths (`go_module`), and same-directory references (`canon_runtime.h`, `canon_c.h`, a
   file's own header, conformance files, `//go:embed`) never cross roots: neither rule concerns
   them.
 - **Values of other packages** (DECISIONS 323). A value of a record, variant, dependent type or
@@ -754,7 +771,7 @@ emit text { out: "@source/Tools/telemetry" }
   which take no prefix annotation, `@text` is GRAMMAR.md's `E1118` instead (DECISIONS 297).
   An `emit text` in a package with no `@text` fn is `E8009` `textEmpty`. A `@text` fn of a
   package with no `emit text` is written nowhere.
-- A `@text` fn is a file, not API: the package's go, cpp, ts and json emits leave it out
+- A `@text` fn is a file, not API: the package's go, cpp, c, ts and json emits leave it out
   (DECISIONS 300), and no other declaration may call it or take it as a value (it is a leaf:
   `E8021` `called`), except a `test` block, which may call it to test the file's text. A fn whose
   `@text` is misplaced (`E8021` `position`) is not a `@text` fn for this rule: its uses report nothing
@@ -870,41 +887,51 @@ Examples: `II_WEA_AXE_ANGEL` → `II WEA AXE ANGEL`; `gm_junior` → `gm junior`
 `T` is a Canon type name, `f` a field, `v` a value, `m` an enum member, `c` a variant case, `fn` an
 export fn, `P` = UpperCamel(last segment of the package) in each target's casing.
 
-| Item | Go | C++ | TS |
-|---|---|---|---|
-| record, enum, variant, dependent type | `T` (first letter uppercased) | `T` | `T` |
-| enum member | `T` + UpperCamel(m) (`ToneSeries1`) | `m` verbatim (`Tone::series_1`) | the wire string (`"series-1"`) |
-| variant kind enum | `TKind` (`EventKindKind`) | `TKind` | `TKind` (union of case wires) |
-| variant case type | `T` + UpperCamel(c) (`EventKindSpawnMonster`) | same | same |
-| dependent-type branch enum | `TBranch` (`ParamBranch`) | `TBranch` | `TBranch` |
-| table id type | `<Element>ID` (`StatusID`) | `<Element>Id` | `<Element>Id` |
-| id member | `<Element>ID` + UpperCamel(key) (`StatusIDOpen`) | key verbatim (`StatusId::open`) | the key string |
-| code of a coded id (§5.3) | `Code()`; `<Element>IDFromCode`; `<Element>IDCount`; `<Element>IDMembers`, `<Element>IDLiveMembers` | `<Element>IdFromCode`; `k<Element>IdMembers`, `k<Element>IdLiveMembers`; `ToPosition`; `detail::<Element>IdOrdinalOfCode` | `<Element>IdCodes`; lowerCamel(`<Element>Id`) + `FromCode`; `<Element>IdMembers`, `<Element>IdLiveMembers` |
-| field getter | UpperCamel(f) (`MinRole()`) | `Get` + UpperCamel(f) (`GetMinRole()`) | property `f` |
-| ref key getter | UpperCamel(f) + `ID` (`GroupID()`); list: `+ IDs` | `Get` + UpperCamel(f) + `Key` (`GetGroupKey()`); list: `+ Keys` | (the property is the key) |
-| define value getter | UpperCamel(f) + `Value` | `Get` + UpperCamel(f) + `Value` | — |
-| table entry `.id`, `.retired` | `ID()`, `Retired()` | `GetId()`, `GetRetired()` | `id`, `retired` |
-| precomputed or finite-parameter method | UpperCamel(fn) (`IsStrong()`) | UpperCamel(fn) (`IsStrong()`) | property `fn` |
-| package-level export fn | UpperCamel(fn) | UpperCamel(fn) | lowerCamel(fn) |
-| translated method, public | method UpperCamel(fn) | method UpperCamel(fn) | `lowerCamel(T) + UpperCamel(fn)`, value first (`potionHealFor(p, hp)`) |
-| translated method, pure | `lowerCamel(T) + UpperCamel(fn)` (`potionHealFor`) | `detail::T_fn` (`detail::Potion_healFor`) | `$` + the public name (`$potionHealFor`) |
-| constant | UpperCamel(name) (`FarmMaxModels`) | name verbatim (`FARM_MAX_MODELS`) | name verbatim |
-| container of value `v` | UpperCamel(v) (`Potions`) | UpperCamel(v) | — (a `CanonTable`) |
-| value accessor (`baked`, `embedded`) | `Get` + UpperCamel(v) (`GetStatuses()`) | `Get` + UpperCamel(v) | `const v` |
-| value loader (`data`) | `Open` + UpperCamel(v) (`OpenPotions`; v the Canon name) and `Load` + UpperCamel(v) (`LoadPotions`), or the `@go(name:)` override whole, in place of the whole name ([§3.5](#35-overrides-and-collisions)) | static `<Container>::Open` and `<Container>::Load`; for a record of another package, or an own record class two or more of the emit's non-`@reload` values share, the free `Open` + UpperCamel(v) and `Load` + UpperCamel(v) ([§5.9](#59-values-containers-and-accessors)) | `open` + UpperCamel(v), v the effective name (`openPotions`, [§8.3](#83-binary-data-reader), [§3.5](#35-overrides-and-collisions)) |
-| row of another package's record ([§5.9](#59-values-containers-and-accessors)) | `<Element>Row` (`StatusRow`), the record in an unexported field `record`, its getters forwarded, plus `ID()`, `Retired()`, `Record()` | `<Element>Row` | — (`CanonRow<T, K>`, [§8.2](#82-helper-block)) |
-| make hook of a record, case, branch ([§5.14](#514-make-hooks)) | `Make_` + T (`Make_Status`); `Make_` + T + `_` + Case (`Make_EventKind_SpawnMonster`); case type: `MakeCase_` + T + `_` + Case (`MakeCase_EventKind_SpawnMonster`); `Make_` + T + `_` + Branch (`Make_Param_Monster`); row type: `Make_` + `<Element>Row` (`Make_StatusRow`); table entry: `MakeEntry_` + T (`MakeEntry_Status`) | members of `detail::PMake`: T; T + `_` + Case; `Case_` + T + `_` + Case; T + `_` + Branch; `<Element>Row`; `Entry_` + T | — |
-| reader of another package's class ([§2.8](#28-cross-package-references)) | `decode_` + gopkg + `_` + T (`decode_board_Status`) in `types` mode; `bin_` + gopkg + `_` + T (`bin_board_Status`) in `data` mode | `detail::Read_` + each segment of the owner's package path, UpperCamel, joined by `_` + `_` + T (`Read_Game_Core_LevelRange`), `.gen.cpp` only | `read_` + alias + `_` + T (`read_game_core_LevelRange`), private; Q's own classes: `read` + T |
-| schema constant | UpperCamel(v) + `Schema` | `k` + UpperCamel(v) + `Schema` | v + `Schema` |
-| allocation bound of a `data` value ([§5.9](#59-values-containers-and-accessors), BINARY.md §7) | UpperCamel(v) + `AllocPerByte` (`PotionsAllocPerByte`) | `detail::k` + UpperCamel(v) + `AllocPerByte`, declared in the header | v + `AllocPerByte`, v the effective name (`potionsAllocPerByte`) |
-| snapshot, store | `PSnapshot`, `PStore`, `var Store` | `PSnapshot`, `PStore` | — |
-| conformance entry point | `Test` + T + UpperCamel(fn) + `Conformance` | `conformance::Run` + P + `Conformance` | `test("<T>.<fn> conformance")` |
-| internal access struct | — | `detail::PAccess` | — |
-| make-hook struct | — | `detail::PMake` | — |
-| import of another package | its Go package name; `<gopkg>rt` for its `rt` (§2.8) | — (qualified `::ns::` names) | namespace alias: package path segments joined by `_` (`sovcommon_roles`), escaped (§3.4) |
-| bound constant of a field (§5.15) | `T_` + the field getter's name, override included + suffix | `k` + the field getter's name after `Get`, override included + suffix, static member of `T` | `T_` + UpperCamel(property), override included + suffix |
+| Item | Go | C++ | C | TS |
+|---|---|---|---|---|
+| record, enum, variant, dependent type | `T` (first letter uppercased) | `T` | enum `pfx_E`; a record, variant or dependent type has no C type of its name: its view `pfx_<T>View` (§8a.6) | `T` |
+| enum member | `T` + UpperCamel(m) (`ToneSeries1`) | `m` verbatim (`Tone::series_1`) | `pfx_E_m`, `m` verbatim (`pfx_Tone_series_1`) | the wire string (`"series-1"`) |
+| variant kind enum | `TKind` (`EventKindKind`) | `TKind` | `pfx_<X>Kind` | `TKind` (union of case wires) |
+| variant case type | `T` + UpperCamel(c) (`EventKindSpawnMonster`) | same | its view `pfx_<X><Case>View`; its rows `pfx_<P>_<Case>Row` | same |
+| dependent-type branch enum | `TBranch` (`ParamBranch`) | `TBranch` | `pfx_<D>Branch` | `TBranch` |
+| table id type | `<Element>ID` (`StatusID`) | `<Element>Id` | `pfx_<Rec>Id` | `<Element>Id` |
+| id member | `<Element>ID` + UpperCamel(key) (`StatusIDOpen`) | key verbatim (`StatusId::open`) | `pfx_<Rec>Id_<key>`, key verbatim | the key string |
+| code of a coded id (§5.3) | `Code()`; `<Element>IDFromCode`; `<Element>IDCount`; `<Element>IDMembers`, `<Element>IDLiveMembers` | `<Element>IdFromCode`; `k<Element>IdMembers`, `k<Element>IdLiveMembers`; `ToPosition`; `detail::<Element>IdOrdinalOfCode` | `pfx_<Rec>Id_FromCode`, `pfx_<Rec>Id_ToPosition`; `pfx_d_<Rec>IdOrdinalOfCode` (§8a.4) | `<Element>IdCodes`; lowerCamel(`<Element>Id`) + `FromCode`; `<Element>IdMembers`, `<Element>IdLiveMembers` |
+| field getter | UpperCamel(f) (`MinRole()`) | `Get` + UpperCamel(f) (`GetMinRole()`) | `pfx_<P>_Get<F>`, per position (CN-04, CN-05) | property `f` |
+| ref key getter | UpperCamel(f) + `ID` (`GroupID()`); list: `+ IDs` | `Get` + UpperCamel(f) + `Key` (`GetGroupKey()`); list: `+ Keys` | `pfx_<P>_Get<F>`, which returns the key or id (§8a.5 CS-15) | (the property is the key) |
+| define value getter | UpperCamel(f) + `Value` | `Get` + UpperCamel(f) + `Value` | `pfx_<P>_Get<F>Value` | — |
+| table entry `.id`, `.retired` | `ID()`, `Retired()` | `GetId()`, `GetRetired()` | `pfx_<V>_GetId`, `pfx_<V>_Retired`; `pfx_<V>_Key` | `id`, `retired` |
+| precomputed or finite-parameter method | UpperCamel(fn) (`IsStrong()`) | UpperCamel(fn) (`IsStrong()`) | `pfx_<P>_<Fn>`, UpperCamel(fn) | property `fn` |
+| package-level export fn | UpperCamel(fn) | UpperCamel(fn) | `pfx_` + UpperCamel(fn) | lowerCamel(fn) |
+| translated method, public | method UpperCamel(fn) | method UpperCamel(fn) | — (refused, §8a.7 CS-27) | `lowerCamel(T) + UpperCamel(fn)`, value first (`potionHealFor(p, hp)`) |
+| translated method, pure | `lowerCamel(T) + UpperCamel(fn)` (`potionHealFor`) | `detail::T_fn` (`detail::Potion_healFor`) | — | `$` + the public name (`$potionHealFor`) |
+| constant | UpperCamel(name) (`FarmMaxModels`) | name verbatim (`FARM_MAX_MODELS`) | `pfx_<NAME>`, name verbatim (a macro) | name verbatim |
+| container of value `v` | UpperCamel(v) (`Potions`) | UpperCamel(v) | `pfx_<V>`, `V` UpperCamel(v) | — (a `CanonTable`) |
+| value accessor (`baked`, `embedded`) | `Get` + UpperCamel(v) (`GetStatuses()`) | `Get` + UpperCamel(v) | `pfx_Get<V>` (`baked`) | `const v` |
+| value loader (`data`) | `Open` + UpperCamel(v) (`OpenPotions`; v the Canon name) and `Load` + UpperCamel(v) (`LoadPotions`), or the `@go(name:)` override whole, in place of the whole name ([§3.5](#35-overrides-and-collisions)) | static `<Container>::Open` and `<Container>::Load`; for a record of another package, or an own record class two or more of the emit's non-`@reload` values share, the free `Open` + UpperCamel(v) and `Load` + UpperCamel(v) ([§5.9](#59-values-containers-and-accessors)) | — (C `data` is unbuilt) | `open` + UpperCamel(v), v the effective name (`openPotions`, [§8.3](#83-binary-data-reader), [§3.5](#35-overrides-and-collisions)) |
+| row of another package's record ([§5.9](#59-values-containers-and-accessors)) | `<Element>Row` (`StatusRow`), the record in an unexported field `record`, its getters forwarded, plus `ID()`, `Retired()`, `Record()` | `<Element>Row` | its rows `pfx_<P>Row` per position (§8a.5 CS-16) | — (`CanonRow<T, K>`, [§8.2](#82-helper-block)) |
+| make hook of a record, case, branch ([§5.14](#514-make-hooks)) | `Make_` + T (`Make_Status`); `Make_` + T + `_` + Case (`Make_EventKind_SpawnMonster`); case type: `MakeCase_` + T + `_` + Case (`MakeCase_EventKind_SpawnMonster`); `Make_` + T + `_` + Branch (`Make_Param_Monster`); row type: `Make_` + `<Element>Row` (`Make_StatusRow`); table entry: `MakeEntry_` + T (`MakeEntry_Status`) | members of `detail::PMake`: T; T + `_` + Case; `Case_` + T + `_` + Case; T + `_` + Branch; `<Element>Row`; `Entry_` + T | — (none) | — |
+| reader of another package's class ([§2.8](#28-cross-package-references)) | `decode_` + gopkg + `_` + T (`decode_board_Status`) in `types` mode; `bin_` + gopkg + `_` + T (`bin_board_Status`) in `data` mode | `detail::Read_` + each segment of the owner's package path, UpperCamel, joined by `_` + `_` + T (`Read_Game_Core_LevelRange`), `.gen.cpp` only | — | `read_` + alias + `_` + T (`read_game_core_LevelRange`), private; Q's own classes: `read` + T |
+| schema constant | UpperCamel(v) + `Schema` | `k` + UpperCamel(v) + `Schema` | — | v + `Schema` |
+| allocation bound of a `data` value ([§5.9](#59-values-containers-and-accessors), BINARY.md §7) | UpperCamel(v) + `AllocPerByte` (`PotionsAllocPerByte`) | `detail::k` + UpperCamel(v) + `AllocPerByte`, declared in the header | — | v + `AllocPerByte`, v the effective name (`potionsAllocPerByte`) |
+| snapshot, store | `PSnapshot`, `PStore`, `var Store` | `PSnapshot`, `PStore` | — (`E8202`) | — |
+| conformance entry point | `Test` + T + UpperCamel(fn) + `Conformance` | `conformance::Run` + P + `Conformance` | — | `test("<T>.<fn> conformance")` |
+| internal access struct | — | `detail::PAccess` | — | — |
+| make-hook struct | — | `detail::PMake` | — | — |
+| import of another package | its Go package name; `<gopkg>rt` for its `rt` (§2.8) | — (qualified `::ns::` names) | — (names carry its prefix, CN-01) | namespace alias: package path segments joined by `_` (`sovcommon_roles`), escaped (§3.4) |
+| bound constant of a field (§5.15) | `T_` + the field getter's name, override included + suffix | `k` + the field getter's name after `Get`, override included + suffix, static member of `T` | `pfx_<T>_k<F>Min`, `…Max`, `…End` (§8a.4 CS-08) | `T_` + UpperCamel(property), override included + suffix |
 
 Parameters and locals keep their Canon names in every target (escaped, [§3.4](#34-escaping)), but for a clashing local of an arm a `match` writes with no test (§5.10).
+
+**C** (DECISIONS 722). C has one namespace per program, so every generated name begins with the emit's prefix and every name of the project's C emits is judged in one scope (§3.5). The names are the C++ plan's, flattened after `<prefix>_`, extended to per-value accessors and positions (§8a.5) and to the view (§8a.6).
+
+- **CN-01 The prefix.** `prefix` (a string; default the package path with `.` → `_`: `game.core` → `game_core`) matches `^[A-Za-z][A-Za-z0-9]*(_[A-Za-z0-9]+)*$`, is neither `canon` nor begins with `canon_`, and does not begin with a shape C reserves for its library: `E` followed by a digit or an upper-case letter, or `is`, `to`, `str`, `mem` or `wcs` followed by a lower-case letter (C17 §7.31) (`E8009` `cPrefix`). Packages may share a prefix, as C++ namespaces are shared; their names then meet in CN-08's scope.
+- **CN-02 Types and helpers.** Enum `pfx_E`, member `pfx_E_m` (the member verbatim, escaped as §3.4 escapes C++'s), count `pfx_kECount`, helpers `pfx_E_<Fn>` (`ToName`, `ToWire`, `FromWire`, `IsRetired`, `Member`, `LiveMember`, `FromCode`, `ToPosition`); kind enum `pfx_<X>Kind` (`X` a variant), branch enum `pfx_<D>Branch`; id `pfx_<Rec>Id`, member `pfx_<Rec>Id_<key>`; constant `pfx_<NAME>`; bound constants `pfx_<T>_k<F>Min`; view `pfx_<T>View`, its optional reader `pfx_<T>View_Get<F>`; case views `pfx_<X><Case>View`; reference layout `pfx_d_…` (§1.3's `detail`). Types declare no row type: rows are per position (CN-04).
+- **CN-03 Values.** Container `pfx_<V>` (`V` = UpperCamel of the value, as C++'s container class); acquisition `pfx_Get<V>`; stamp object `pfx_d_<V>_L<h>`; arrays `pfx_d_<V>_<n>_L<h>` (`n` the array's emission number); the pool `pfx_d_pool` (no stamp, CL-15); a scalar value's accessor `pfx_Get<V>`; a structured function result `pfx_<Fn>Result`. The view of a record named like a value (`let deck: Deck`) is `pfx_DeckView` and its container `pfx_Deck`: the `View` suffix is what keeps the two apart, since every value has its own container (CS-04) where C++ uses the record type itself.
+- **CN-04 Positions.** An accessor's name is its position's path, then its word, and a position's row type is `pfx_<P>Row`: the root position is `<V>`; a nested record, variant, list, keyed list, `table` field or map field `f` at `P` is `<P>_<F>` (`F` = UpperCamel of `f`, or its `@c(name:)`), and so are its record elements; the elements of a list whose elements are themselves lists or maps are `<P>_<F>_Elem`; a case's fields `<P>_<Case>`; a finite-parameter method's cells `<P>_<Fn>Cell`. An occurrence of a recursive class `C` takes no position of its own: it reads rows of `C`'s segment, whose position is `<V>` when the value's rows are instances of `C`, else `<V>_<C>` (`C` UpperCamel; a variant's name for a variant) (CL-02, CS-17), so position paths are finite; `<V>_<C>` meeting a field position `<V>_<F>` of the same spelling is `E8005` `both`, with `@c(name:)` as the way out.
+- **CN-05 Words.** Container and collection words: `Len`, `At`, `ReadAt`, `Get`, `GetId`, `Find`, `FindBy<F>`, `Key`, `Retired`, `Read`, `ReadRec`, `Begin`, `Next`, `KeyAt`, `ValueAt`, `ReadValueAt`, `At<Branch>`, `AtValue`; record words: `Get<F>`, `Get<F>Value`, `Get<F>Branch`, `Get<F>As<Branch>`, `GetKind`, `As<Case>`, and `<Fn>` (UpperCamel) for a stored result or finite method. A field or function whose name meets a word at its position (a field `kind` on a variant position, a stored `len`) is `E8005` `both`, with `@c(name:)` as the way out.
+- **CN-09 Length.** No length finding: C99 compilers read at least 63 significant characters of an internal and 31 of an external name; GCC and Clang read all of them.
+- **CN-11 Exported plan names** (IMPLEMENTATION-PLAN.md §4.5, §4's review rule): `ir` computes the C plan in stage E, as it computes C++'s (`cppplan*`), and exports a `CNamePlan` holding every name above for `gen/c` to write, with the words of CN-05 as exported constants (`CLen`, `CAt`, `CReadAt`, …), so `gen/c` declares no name of its own (DECISIONS 678).
 
 ### 3.4 Escaping
 
@@ -997,6 +1024,8 @@ with `$$` (`$$read0`, `$$bits0`, `$$union1`), so that it never meets a pure func
   name also may not be a predefined type name (`string number boolean symbol bigint object any
   unknown never void`): such an override is `E8011`.
   A TypeScript conformance file binds `got`, `gotCode`, `want`, `want<N>`, `code`, `vectors`, `test`, `assert` and `canonCatch`; a function named like one is imported `name as name$`.
+- **CN-06 Escaping.** Every generated name begins with `pfx_`, so none is a keyword. Parameters of generated prototypes keep their Canon names, with `_` appended when the name is a C23 keyword, a C++20 keyword (headers are compiled as C++, and `int64_t f(int64_t new)` fails in g++), a name of §2.1's C library list (macros such as `EOF` or `errno`), begins with `canon`, or has the `_X` or `__` shape. Shadowing a C library function draws no `-Wshadow` from gcc or clang.
+- **CN-07 Literals and comments.** String literals write a byte ≥ 0x80 as an octal escape (hex escapes are greedy: `"\xe2\x82\xacabc"` is out of range) and a `?` after a `?` as `\?` (trigraphs exist in ISO C99-C17 modes); doc comments follow §2.6's C++ row (`///`, or `/** */` when a line ends in `\`, and `??/` written `?\?/`).
 
 ### 3.5 Overrides and collisions
 
@@ -1038,7 +1067,7 @@ name is valid; otherwise it is the item's own (DECISIONS 213).
 
 `E8005` is reported when two generated names of one scope are equal after conversion and
 escaping. Scopes: a Go package; a C++ namespace (all packages emitted into it that the build
-loads); a TS module; the members of one class, struct or enum; a Go struct's storage and its
+loads); for C, the whole program (CN-08, below); a TS module; the members of one class, struct or enum; a Go struct's storage and its
 methods together (one selector namespace). Two items that collide in several derived names (a
 getter and its storage) give one `E8005`, at the getter. The `E8005` variant is `derived` when no single
 `@<target>(name:)`, on either origin or on an owner they share, changes one of the two names without
@@ -1090,11 +1119,16 @@ distinct `package` option on one of their emits (DECISIONS 323). C++ readers are
 whole package path and have internal linkage (§2.7), and `<P>Make` is always written qualified,
 so they never meet. A generated C++ name that a package this one does not read writes as a `#define` is `E8005` (§7.9).
 
-Under an emit mode `check` refused (`E8009`), every name check of that target (its own plan, the names a shared namespace holds, `#define` duplicates, `foreignDefine` and its variants) judges what the plans of every valid mode of that target have in common (Go: `baked`, `data`, `types`; TypeScript: those and `embedded`; C++: `baked`, `data`, `types`; `defines` has no plan): a collision is reported when the same pair of origins collides in every mode, once, at the first
+Under an emit mode `check` refused (`E8009`), every name check of that target (its own plan, the names a shared namespace holds, `#define` duplicates, `foreignDefine` and its variants) judges what the plans of every valid mode of that target have in common (Go: `baked`, `data`, `types`; TypeScript: those and `embedded`; C++: `baked`, `data`, `types`; C: `baked`, `types`; `defines` has no plan): a collision is reported when the same pair of origins collides in every mode, once, at the first
 valid mode's name, and skipped otherwise; the pair's `derived` meeting (DECISIONS 458) is kept only
 when every mode has it, and stands in for a first collision that only some modes have. `W8006`, a warning about one plan, is skipped; an unbuilt mode (`E8019`) has no plan. A finding about a translated function or a lookup's cells (`E9001` to `E9010`) follows the same principle over every valid mode, `defines` included (DECISIONS 700): `defines` translates nothing and writes no lookup, so a refused `cpp` mode judges no fn, as a `defines` emit does; `go` and `ts` translate in every mode, so their refused modes still judge, and an unbuilt mode judges as `baked` does. Every operand of an `E8005` names a declaration by its qualified Canon name, never a generated name (DECISIONS 429).
 
 With several emits of one code target (§2.1), each emit is judged by its own plan (by the plans of every valid mode when its mode is refused, DECISIONS 429), and a finding two plans give alike is reported once. The names a C++ namespace holds are judged across every cpp emit, of any package, that declares that namespace, whatever its root. For `foreignDefine` and `foreignDefinesOnly`, a package writes defines when any of its cpp emits is `baked`, `data`, `types` or `defines`.
+
+**C** (DECISIONS 722).
+
+- **CN-08 One scope.** Every name the project's C emits declare (types, enumerators, functions, macros, include guards, the defines headers' `#define`s, stamp and array objects) and every name of `canon_c.h` form one scope; two equal ones are `E8005`: `both`, `derived`, `idType` and `finder` with target `c`, and, between two packages, the variant `prefix` (one scope for the project rather than one per prefix, because prefix `a` with an enum `B` holding a member `C`, and prefix `a_B` with an enum `C`, both declare `a_B_C`: a collision across prefixes that per-prefix scopes miss). A name equal to an entry of §2.1's C library list is `E8011` `cLibrary`; a derived name that is a C or C++ keyword, or reserved (beginning with `_` and an upper-case letter, holding `__` anywhere, which C++ reserves, or beginning with one of CN-01's library shapes), is `E8011` `cReserved`. The include guard is `CANON_C_GEN_<package path with . → _>_H` (`CANON_C_GEN_shop_H`), in the same scope. The define header's names are judged as for C++ (DECISIONS 389, 566), with the C-only keywords (`restrict`, `_Bool`, `_Alignas`, `_Atomic`, `_Complex`, `_Generic`, `_Imaginary`, `_Noreturn`, `_Static_assert`, `_Thread_local`) and `canon_c.h`'s names added to `E8011`'s define check for a package with a C emit.
+- **CN-10 `@c(name: "N")`** (GRAMMAR.md §8.3, beside `@cpp`, `@go`, `@ts`): on the positions `@cpp(name:)` takes, it renames the word the C name flattens (a field's `F`, a member's `m`, a type, a value's `V`, a function); `N` must be a C identifier (`E8011` `override` with target `c`) and not a name the plan writes bare (`E8011` `written`). On a declaration no generator writes it is `E1118`, as `@cpp`.
 
 `W8006` warns when a generated C++ identifier is a macro name that common platform headers define:
 `min max near far IN OUT OPTIONAL ERROR DELETE TRUE FALSE VOID CONST interface small TEXT
@@ -1115,18 +1149,18 @@ M_SQRT1_2`. Generated code itself writes
 
 ### 4.1 Scalars
 
-| Canon | Go | C++ getter returns | TS |
-|---|---|---|---|
-| `Bool` | `bool` | `bool` | `boolean` |
-| `Int`, any `Int(…)` | `int64` | `int64_t` | `number` |
-| `Int8` `Int16` `Int32` | `int8` `int16` `int32` | `int8_t` `int16_t` `int32_t` | `number` |
-| `UInt8` `UInt16` `UInt32` | `uint8` `uint16` `uint32` | `uint8_t` `uint16_t` `uint32_t` | `number` |
-| `UInt64` | `uint64` | `uint64_t` | `number`, or `bigint` with `@ts(bigint)` |
-| `Float`, `Float32` | `float64`, `float32` | `double`, `float` | `number` |
-| `String`, `String(…)`, asset | `string` | `const std::string&` | `string` |
-| `Duration` | `time.Duration` | `std::chrono::milliseconds` | `number` (ms) |
-| enum | the enum type | the enum type | union of wire strings |
-| `A \| "lit"` | `string` (the wire text) | `const std::string&` | `A \| "lit"` when `A` is an enum or String, else `string` |
+| Canon | Go | C++ getter returns | C getter returns | TS |
+|---|---|---|---|---|
+| `Bool` | `bool` | `bool` | `bool` | `boolean` |
+| `Int`, any `Int(…)` | `int64` | `int64_t` | `int64_t` | `number` |
+| `Int8` `Int16` `Int32` | `int8` `int16` `int32` | `int8_t` `int16_t` `int32_t` | `int8_t` `int16_t` `int32_t` | `number` |
+| `UInt8` `UInt16` `UInt32` | `uint8` `uint16` `uint32` | `uint8_t` `uint16_t` `uint32_t` | `uint8_t` `uint16_t` `uint32_t` | `number` |
+| `UInt64` | `uint64` | `uint64_t` | `uint64_t` | `number`, or `bigint` with `@ts(bigint)` |
+| `Float`, `Float32` | `float64`, `float32` | `double`, `float` | `double`, `float` | `number` |
+| `String`, `String(…)`, asset | `string` | `const std::string&` | `canon_str` | `string` |
+| `Duration` | `time.Duration` | `std::chrono::milliseconds` | `int64_t` (ms) | `number` (ms) |
+| enum | the enum type | the enum type | the enum type | union of wire strings |
+| `A \| "lit"` | `string` (the wire text) | `const std::string&` | `canon_str` | `A \| "lit"` when `A` is an enum or String, else `string` |
 
 A refinement never changes the generated type (GEN-02): `Int(1..=100_000)` is `int64`. Only the
 sized types narrow. In TypeScript an `Int` value outside `Number.MAX_SAFE_INTEGER` in an emitted
@@ -1144,21 +1178,21 @@ E8014) has no `E8101` (DECISIONS 279).
 
 `K` is the key type of a map ([§5.8](#58-references) for ref keys), `E` the element's getter type.
 
-| Canon | Go getter returns | C++ getter returns | TS property |
-|---|---|---|---|
-| record `R` | `*R` | `const R&` | `R` |
-| variant `V` | `*V` | `const V&` | `V` |
-| dependent type `D(…)` | `*D` | `const D&` | `D` |
-| `[T]` (scalar or enum) | `rt.List[T]` | `const std::vector<T>&` | `ReadonlyArray<T>` |
-| `[R]` (record or variant) | `rt.List[*R]` | `const std::vector<R>&` | `ReadonlyArray<R>` |
-| `[T?]` | `rt.List[*T]` | `const std::vector<std::optional<T>>&` | `ReadonlyArray<T \| null>` |
-| `{K: V?}` | `rt.Map[K, *V]` | `const canon::FlatMap<K, std::optional<V>>&` | `ReadonlyMap<K, V \| null>` |
-| `[T] keyed by f` | `rt.KeyedList[K, R]` | `const canon::KeyedList<K, R>&` | `ReadonlyArray<R>` |
-| `table T` (as a field) | `rt.KeyedList[<id type>, T]` | `const canon::KeyedList<<id type>, T>&` | `ReadonlyArray<CanonRow<T, <id type>>>` |
-| `{K: V}` | `rt.Map[K, E]` | `const canon::FlatMap<K, V>&` | `ReadonlyMap<K, V>` |
-| `{e in t: R(e)}` | `rt.Map[<key of t>, *R]` | `const canon::FlatMap<<key of t>, R>&` | `ReadonlyMap<<key of t>, R>` |
-| `{D(e): V}` (dependent key) | `rt.Map[string, E]` | `const canon::FlatMap<std::string, V>&` | `ReadonlyMap<string, V>` |
-| `ref T` | [§5.8](#58-references) | [§5.8](#58-references) | the key |
+| Canon | Go getter returns | C++ getter returns | C getter returns (`baked`) | TS property |
+|---|---|---|---|---|
+| record `R` | `*R` | `const R&` | its row `pfx_<P>_<F>Row` (its view by `Read`) | `R` |
+| variant `V` | `*V` | `const V&` | its row `pfx_<P>_<F>Row` (`GetKind`, `As<Case>`) | `V` |
+| dependent type `D(…)` | `*D` | `const D&` | `pfx_<D>Branch` by `Get<F>Branch`, the value by `Get<F>As<Branch>` | `D` |
+| `[T]` (scalar or enum) | `rt.List[T]` | `const std::vector<T>&` | `canon_list` (`Len`, `At`) | `ReadonlyArray<T>` |
+| `[R]` (record or variant) | `rt.List[*R]` | `const std::vector<R>&` | `canon_list` (`ReadAt`; `At` gives the row) | `ReadonlyArray<R>` |
+| `[T?]` | `rt.List[*T]` | `const std::vector<std::optional<T>>&` | `canon_list` (`bool At(…, T *out)`) | `ReadonlyArray<T \| null>` |
+| `{K: V?}` | `rt.Map[K, *V]` | `const canon::FlatMap<K, std::optional<V>>&` | `canon_map` (`bool ValueAt(…, V *out)`) | `ReadonlyMap<K, V \| null>` |
+| `[T] keyed by f` | `rt.KeyedList[K, R]` | `const canon::KeyedList<K, R>&` | `canon_list` (`Find` by key) | `ReadonlyArray<R>` |
+| `table T` (as a field) | `rt.KeyedList[<id type>, T]` | `const canon::KeyedList<<id type>, T>&` | `canon_list` (`Key`, `Retired`, `Find`) | `ReadonlyArray<CanonRow<T, <id type>>>` |
+| `{K: V}` | `rt.Map[K, E]` | `const canon::FlatMap<K, V>&` | `canon_map` (`KeyAt`, `ValueAt`, `Find`) | `ReadonlyMap<K, V>` |
+| `{e in t: R(e)}` | `rt.Map[<key of t>, *R]` | `const canon::FlatMap<<key of t>, R>&` | `canon_map` (`ReadValueAt`) | `ReadonlyMap<<key of t>, R>` |
+| `{D(e): V}` (dependent key) | `rt.Map[string, E]` | `const canon::FlatMap<std::string, V>&` | `canon_map`, its key a `canon_str` | `ReadonlyMap<string, V>` |
+| `ref T` | [§5.8](#58-references) | [§5.8](#58-references) | §8a.5 (CS-15) | the key |
 
 A dependent map (`{e in t: R(e)}`) or a dependent key is written in `baked` emits only: in `data`
 and `types` emits such a field, element or value is `E8019` `DependentOutsideField` in every target
@@ -1186,15 +1220,15 @@ TypeScript; JSON `null` inside a list or map is `none` (WIRE.md; DECISIONS 385).
 
 ### 4.3 Optional values
 
-| Canon `T?` | Go | C++ | TS |
-|---|---|---|---|
-| scalar, enum, `Duration` | `(T, bool)` | `std::optional<T>` | `T \| null` |
-| `String` | `(string, bool)` | `const std::string*` | `string \| null` |
-| record, variant, dependent type | `*T` (nil) | `const T*` (nullptr) | `T \| null` |
-| list | `(rt.List[E], bool)` | `const std::vector<T>*` | `ReadonlyArray<T> \| null` |
-| map | `(rt.Map[K, E], bool)` | `const canon::FlatMap<K, V>*` | `ReadonlyMap<K, V> \| null` |
-| keyed list | `(rt.KeyedList[K, R], bool)` | `const canon::KeyedList<K, R>*` | `ReadonlyArray<R> \| null` |
-| `ref T` | [§5.8](#58-references) | [§5.8](#58-references) | key `\| null` |
+| Canon `T?` | Go | C++ | C | TS |
+|---|---|---|---|---|
+| scalar, enum, `Duration` | `(T, bool)` | `std::optional<T>` | `bool Get<F>(v, row, T *out)` | `T \| null` |
+| `String` | `(string, bool)` | `const std::string*` | `bool Get<F>(v, row, canon_str *out)` | `string \| null` |
+| record, variant, dependent type | `*T` (nil) | `const T*` (nullptr) | `bool` + its row handle `*out` | `T \| null` |
+| list | `(rt.List[E], bool)` | `const std::vector<T>*` | `bool` + `canon_list *out` | `ReadonlyArray<T> \| null` |
+| map | `(rt.Map[K, E], bool)` | `const canon::FlatMap<K, V>*` | `bool` + `canon_map *out` | `ReadonlyMap<K, V> \| null` |
+| keyed list | `(rt.KeyedList[K, R], bool)` | `const canon::KeyedList<K, R>*` | `bool` + `canon_list *out` | `ReadonlyArray<R> \| null` |
+| `ref T` | [§5.8](#58-references) | [§5.8](#58-references) | `bool` + its key `*out` (§8a.5 CS-15) | key `\| null` |
 
 In C++ these are the getters' types only. A class stores every optional field and optional precomputed result, except one held through `std::unique_ptr` (§7.2), in its private `opt_t` (§7.2), as a value and a presence bit.
 
@@ -1218,6 +1252,8 @@ The samples are excerpts; complete generated files are in [§10](#10-goldens).
 
 ### 5.1 Constants
 
+C: §8a.4 (CS-08).
+
 | Canon | Go | C++ | TS |
 |---|---|---|---|
 | `const FARM_MAX_MODELS = 100` | `const FarmMaxModels int64 = 100` | `inline constexpr int64_t FARM_MAX_MODELS = 100;` | `export const FARM_MAX_MODELS = 100;` |
@@ -1232,6 +1268,8 @@ A list or map of kinds follows the list or map row (DECISIONS 438).
 A constant of an optional or a ref type is `E8019` (`OptionalConstant`, `RefConstant`) in a go or cpp emit, TypeScript writing it as `T | null` or its key; a constant whose type holds a dependent type (in a list, a map or an optional too) is `E8019` (`DependentConstant`) in every code emit, one finding per constant: `DependentConstant`, then `RecordConstant`, then `OptionalConstant` or `RefConstant` (DECISIONS 453).
 
 ### 5.2 Enums
+
+C: §8a.4 (CS-08).
 
 ```
 enum Tone { warning, info, series_1 = "series-1" }
@@ -1387,6 +1425,8 @@ if-chain. Such a function is `E8019` `OpenEnumFn` at stage E, in every target th
 
 ### 5.3 Table ids
 
+C: §8a.4 (CS-09).
+
 The keys of a public `table` value (EMT-04). A **coded table** (LOCK.md §1) has a coded id, the same in every mode (below); every other table's id is:
 
 | Mode | Go | C++ | TS |
@@ -1460,6 +1500,8 @@ Keyed lists have no retirement, so their elements have no retired getter.
 
 ### 5.4 Records
 
+C: §8a.5 (CS-10-CS-12) and the view, §8a.6.
+
 ```go
 // Status: One point of the post lifecycle.
 type Status struct { /* unexported fields, reference layout */ }
@@ -1523,6 +1565,8 @@ the table's own id type, so a table of another package's record is typed the sam
 
 ### 5.5 Variants
 
+C: §8a.5 (CS-13).
+
 ```
 variant EventKind @json(tag: "type") {
   spawn_monster { monsterId: ref monsters, spawnRegion: Rect, … }
@@ -1547,6 +1591,8 @@ variant EventKind @json(tag: "type") {
 - TS uses the **wire** name of the case as the `kind` discriminant.
 
 ### 5.6 Dependent types
+
+C: §8a.5 (CS-13).
 
 `type Param(e: EventType) = match e.param { monster => ref monsters, item => ref items, element
 => Element, game_mode => String, none_, stat => Never }` (DEP-03):
@@ -1641,10 +1687,14 @@ written through its make hooks, as any value of another package ([§2.8](#28-cro
 
 ### 5.7 Parameterized records
 
+C: §8a.5.
+
 `record HourlyTarget(e: EventType) { … }` is emitted as one class `HourlyTarget`, without the
 parameter. Fields whose type depends on the parameter use §5.6 and §4.2.
 
 ### 5.8 References
+
+C: §8a.5 (CS-15).
 
 A `ref` has a **key** (the key of the target entry) and, sometimes, a **resolved** getter that
 returns the entry itself (CG-03, RES-03). A field `f: ref T` gets:
@@ -1721,6 +1771,8 @@ that table (data built with a newer header than the binary) is a load error.
   data, and report the same texts.
 
 ### 5.9 Values: containers and accessors
+
+C: §8a.3 (CS-04-CS-06) and §8a.5 (CS-10).
 
 For each emitted value `v` of type `X`, the **container** is:
 
@@ -1850,6 +1902,8 @@ package's `K`. Keyed lists have no row type: their elements are P's type itself.
 
 - **C++ `data` readers** (DECISIONS D-CPPBINREAD). `Open` reads the bytes it is given and does no I/O; `Load` reads the whole file at `path` with `std::fopen` (`fopen_s` where `_MSC_VER` is defined, DECISIONS 716) and `std::fread`, never a mapping, counting the bytes past 2^30 without keeping them, and reads it as `Open` does; for both, a file longer than 2^30 bytes is `length` before any other check (BINARY.md §6.1 step 1); an unreadable file is `cannot open <path>` or `cannot read <path>`. `Open` follows BINARY.md §6's order: the head (a coded table's key codes and member count included, then the row count against the value's count refinement), then each chunk in ascending order and each of its rows, read whole into its record (every type rule, §5.15's refinements, a dependent field's tag against a discriminant inside its record, a keyed list's key field and a coded table's code field against the head); it then sets the refs inside the value to their rows and returns the container. The container is never written again and holds nothing of the bytes: the caller may free or change them once `Open` returns. It is whole and immutable, so any number of threads read it without synchronisation, and no getter fails. A table or keyed-list container keeps its rows in one `std::vector`, never moved once `Open` returns, and the head's order, checked there, in a `std::vector<uint32_t>` that `Find` binary-searches (a coded table's `Find` instead parses the key to its id with `<Rec>IdFromWire` and reads `Get`); nothing is sorted for `Find`. A coded table (§5.3) also keeps, per id position, its row's index, which `Get` reads. A failure is a null `shared_ptr` with `error` set to the text of the `E8154` variant BINARY.md §6 names for the first failure, with `file` the path for `Load` and `<value>.cbin` for `Open` (BINARY.md §6.5): the reader's verdict equals `binwire.Verdict` in its mode with its held set (BINARY.md §6.3), so for the same mode and the same held set every reader, `canon decode` included, gives the same bytes. A reader sizes nothing by a count before BINARY.md §6 has proved the count's bytes present, allocates at most `n × S` for a file of `n` bytes, `S` the constant `detail::k<V>AllocPerByte` the generator computes for the value's type and declares in the header (BINARY.md §7), and finds repeated keys by sorting positions by key, stably, never by hashing a key from the file; a repeat among the keys read before a key or element that fails is reported first (BINARY.md §6.3). While `Load` and the snapshot's `Load` read rows, `detail::<P>Access` holds the heads of the values they read in a `thread_local` it sets and clears around the read, so that a ref read in a row is looked up in its target's head; nothing of it outlives the call. A reader that resolves a ref into another package's keyed list refuses at `Open` and `Load` a key that list lacks (`noEntry`, as a snapshot refuses one across its values), so no resolved getter meets a missing row; the heads it holds are cleared by a guard on every exit, an exception included.
 ### 5.10 Exported functions
+
+C: §8a.7 (CS-24-CS-27).
 
 **Precomputed** (no parameter): a getter (§5.4) or, at package level, a function with no
 parameters returning the value (Go `func Foo() T`, C++ `T Foo()`, TS `export function foo(): T`).
@@ -2050,6 +2104,8 @@ A method, a function with a structured parameter, or a package-level one whose r
 
 ### 5.11 Reloadable values: snapshot and store
 
+C: none (`E8202`, §8a.9).
+
 All `@reload` values of a package's Go or C++ emit form **one snapshot** (RLD-01, SPEC §15.5):
 
 ```cpp
@@ -2087,6 +2143,8 @@ var Store PipelineStore
   `both` mode is `E8201`. TypeScript has no store in v0: `open<V>` is all it offers.
 
 ### 5.12 Runtime inputs
+
+C: none (`E8019` `CInputField`, §8a.9).
 
 Inputs are allowed only in records reachable from a single non-collection public value (LAY-04,
 `E1903`, EVALUATION.md §11.1). Each input field has one runtime slot in the package.
@@ -2128,6 +2186,8 @@ const std::string* GetApiKey() const;       // before LoadInputs: canon::OnEvalE
 - A TS emit whose package declares an input field is `E8104`: TypeScript has no environment to read an input from (SPEC §19.2). The way out is to keep the input fields in a package of their own that has no TS emit (DECISIONS 305, 414).
 
 ### 5.13 `types`-mode decoders
+
+C: none (§8a.1).
 
 `types` mode (EMT-05) emits the read-only types plus a public decoder per public record and
 variant, for runtimes that keep reading their legacy file:
@@ -2258,6 +2318,8 @@ export function decodeEventConfig(json: unknown): EventConfig;
 
 ### 5.14 Make hooks
 
+C: none; another package's records are stored in the holding package's own columns (§8a.5 CS-16).
+
 Every `go` and `cpp` emit, in every mode but cpp `defines`, writes a **make hook** for each public
 record, variant case and dependent-type branch of its package, used or not (DECISIONS 323). A hook
 builds a value from its parts, without JSON and without any check; it is how the generated code of
@@ -2343,6 +2405,9 @@ generated code, not public API ([§1.3](#13-stability)), like a default-construc
   flag with `MakeEntry_<T>` (C++ `Entry_<T>`), so no entry keeps a zero id.
 
 ### 5.15 Refinements at run time (DECISIONS 399, 400)
+
+C: the bound constants of §8a.4 (CS-08).
+
 **Checks.** Every decoder this document defines (`data` readers of binary data files and their snapshots, §5.9, §5.11, in BINARY.md §6.3's order; `types`-mode decoders, `Parse`, `parse<T>`, `Decode<Fn>File`, §5.13; TypeScript `open<V>`, §8.3; readers of other packages' classes, §2.8) refuses a value outside the range or length refinement of its type at its position (TYPES.md §7.4, an alias chain's ranges intersected): a record or case field, a list or keyed-list element, a map key or value, a dependent branch, a literal union's base (its literals pass), a stored `$` result or lookup cell, a `@json(pairs:)` or `@json(bits)` list, the rows of a data file's top-level list or keyed list, a `@text` result. It measures an integer of any width; a `Float`; a `Float32` as the binary32 value stored, compared in binary64 with its bound, itself a binary32 value (TYPES.md §7.4); a `Duration` in milliseconds after its unit; a `String` in UTF-8 bytes; a list, keyed list or map by element count. `none` and a default taken for an absent key are not checked; patterns, `where`, assets, refs and checks never run here. A refinement is judged after the value's own type rules (a width included) and, for a collection, after its elements, keys and duplicates; the first failure in decode order is reported (§5.13): `expected a value in <R>`, `expected a byte length in <R>` or `expected an element count in <R>`, `<R>` the refinement in Canon's text (`1..=120`, `0..1`, `..=8`, `1s..=1h`), the same bytes in every target (`Probe: $.tags[2]: expected a value in 0..=5`; `ItemsFile: $: expected an element count in ..=500`); a `@json(pairs:)` list, which has no key of its own, is named by its Canon field name (`Probe: $.slots: expected an element count in 1..=2`). An integer, `Duration` or length side the stored type already guarantees writes no comparison. Make hooks check nothing; `LoadInputs` keeps §5.12's checks.
 A binary data reader (BINARY.md §6) checks the same refinements at the same positions, in
 BINARY.md §6.3's order, and reports them as `E8154` `value`, `byteLength` or `elementCount`: the
@@ -4150,20 +4215,250 @@ export function canTransition(from: StatusId, to: StatusId): boolean {
 
 ---
 
+## 8a. C
+
+The C target (`emit c`, DECISIONS 721-733). These rules are the public API of generated C ([§1.3](#13-stability): normative), but for §8a.2, which fixes the reference layout of baked data. `pfx` is the emit's prefix (CN-01, §3.3), `V` the UpperCamel of a value, `T` a record type, `X` a variant type, `D` a dependent type, `P` a position path (CN-04). Where this section names a construct C++ also has, the C result equals C++'s `baked` result (CT-01). Rule ids (`CL-`, `CS-`, `CN-`, `CT-`) are stable; a number missing from a series was never assigned.
+
+### 8a.1 Files and modes
+
+- **CS-01 Files.** Per copy: `<out>/<last>.gen.h`, `<out>/<last>.gen.c` (always written, as `.gen.cpp` is), `<out>/canon_c.h`, and `<out>/<last>.defines.gen.h` when a declaration of the package has `@cpp(defines:)`, the same bytes C++ writes (DECISIONS 733). A header includes `"canon_c.h"` from its own directory, then the headers of imported packages by relative path (§2.8). Markers (§2.4): `// GENERATED by canon from <dir>/. DO NOT EDIT.` on `.h` and `.c`; `// GENERATED by canon: C runtime c_v1. DO NOT EDIT.` on `canon_c.h`. Each file's header is its marker alone (§2.5). A C and a C++ emit writing into one directory collide on `<last>.gen.h` (WIRE.md's `E8152`): give them different directories. `canon_c.h` joins `build`'s runtime files, so identical copies written by several emits into one directory are no collision (§2.3).
+- **CS-02 Options.** `emit c { out, mode, values, prefix, header }`. `out` is a directory, a root name or a list of them (copies, §2.1). `mode` is `baked` (default) or `types`; `data` and `embedded` are `E8019` `unbuilt` with `alt` `baked` (DECISIONS 721, amending 320; 0.5.3 builds `data`). `values` as every code target. `prefix` (CN-01). `header` is `inline` (default) or `stable` (CS-05). `package`, `namespace` and `open` are no options of `c` (`E8003` `option`): C has no Go package, no namespace, and no JSON decoder an open enum would serve.
+- **CS-03 Several C emits of one package** follow §2.1's rules (`E8002` `root`, `options`); two C emits of one package with one prefix are `E8002` `prefix`, at the later emit's target word: a program linking both would hold two definitions of one external symbol, which a C linker reports only when both are linked statically.
+
+**`types` mode.** `types` mode declares constants, enums with their helpers, kind and branch enums, ids (coded ids as enums with their tables; other table ids as `canon_str` keys), view structs and their `Get<F>`, bound constants and the defines header; `.gen.c` holds the enum and id helpers and the pool of their strings. Row types are per position of a value, so `types` mode declares none. No value, no lookup (`E8014`, as C++), no decoder: no JSON exists in C, so §2.2's row "public decoders" reads "C: none" (EMT-07's exception). A `types` header serves 0.5.3: a `data` emit's types are these declarations.
+
+### 8a.2 The layout
+
+The storage of a baked value is reference layout (§1.3): no program names it, and it may change in any build. These rules fix it so that the chooser can be written and checked, and so that "the fewest bytes" is a computation, not a judgement (DECISIONS 723). All arithmetic on codes, widths, bases and bit positions is unsigned 64-bit.
+
+#### 8a.2.1 Segments and columns
+
+- **CL-01 Segments.** A baked value is a tree of segments, each an array of rows. The root segment of a value holds: a table's entries in entry order, retired entries included; a keyed list's or list's elements in source order; a map's pairs in source order; a record's or variant's one row. Every field, at any depth, whose type is a list, a keyed list, a `table` field or a map has a child segment whose rows are, in parent-row order, the concatenation of every parent row's elements (a map's pairs, keys and values side by side); a list of lists nests a segment per level. A method with finite parameters has a child segment of D cells per row (D the product of its domain sizes, §5.10's domain order). Segments are numbered in the order their fields are declared, depth first.
+- **CL-02 Recursive types.** C++ `baked` accepts a record or a variant that reaches itself through a list, a map, a dependent map, a keyed list, a `table` field or an optional field: `classDeps` makes the collection links weak, `boxed` makes an optional record or variant field that reaches back weak, and `closes` refuses only a cycle held by value. C bakes every one of them:
+  - **A recursive type is a record, a variant or a case with fields that lies on a cycle of its package's class graph, the graph whose edges are `ir`'s class dependencies, `deps` (a variant to each case with fields; a record or case to every class its fields and stored results hold, through lists, maps, dependent maps, keyed lists, `table` fields and optionals, weak and strong alike).** It is computed once per package as the strongly connected components of that graph (Tarjan's algorithm over `packageClasses` in its order, `deps` in declaration order), a class being recursive when its component holds more than one class or an edge to itself. Package imports have no cycle, so no component crosses packages.
+  - **A cut** is a field of a recursive type whose type holds (`classDeps`) a class of the same component. It is a rule of the type: the same fields are cuts in every value, and the view of the type holds each cut as a handle, never by value, so one view per type serves every value even under mutual recursion (`A { b: B }`, `B { a: A? }`: both `A.b` and `B.a` are cuts).
+  - **One segment per recursive class.** A value has one segment for each recursive class it reaches, holding every instance of that class the value holds, wherever it stands. Every occurrence of the class, cut or not (a field, an optional field, a list, keyed list or `table` field element, a map or dependent-map value, the value's own elements when its root is the class), is stored as a row index into that segment: a field as a row-index column (an optional one with a presence form), a collection as a child segment whose element (or value) column holds row indexes. A case with fields is a position of its variant's rows (its fields flattened under the kind guard), recursive with its variant. A recursive class is never flattened into its parent.
+  - **Rows.** Rows are appended by one queue. First the occurrences met outside the class segments, in the value's **walk order**: the value's rows in order (its elements, entries or pairs; a record value's one row), and in each row its fields in declaration order, depth first through flattened records and the active case, a collection's elements in order (map values in pair order) before the next field; each occurrence met is appended to its class's segment and put on the queue. Then each queued row in turn, in queue order, contributes its own occurrences, met in the same walk order, appended and queued the same way. A value whose root is a recursive class has its own elements as the segment's first rows, in order, so `Len` and `At` count them and the segment is longer. **The walk order is fixed once by measurement**: row-major as written here, or one field over all rows before the next field (which would make the columns of two non-cut fields of one class identity at 0 bytes), whichever gives the fewest bytes on a recursive fixture; the row-major order stands until then. [The choice between the row-major and the field-major walk order is fixed by measurement before the C generator is built; written then.]
+  - **Values are trees.** A Canon value holds no cycle: every value is immutable (EVALUATION.md §4.1) and a value that reads itself while it is built is a cycle between values (`E4301`, EVALUATION.md §3.2); refs are keys, never followed. So the walk is finite, and an instance written twice in the source (a `let` used at two places) is stored once per occurrence, as every target's data holds it.
+  - **Positions.** The segment of class `C` in value `V` is the root position `<V>` when `V`'s rows are instances of `C`, else `<V>_<C>` (CN-04).
+  - **No view holds itself by value.** A view's by-value members are field edges of `deps` (a record's or case's field held by value) and the case views inside a variant's union, which `deps` draws from a variant to each case with fields. A cycle of `deps` leaves a case only through a field edge, since variant-to-case edges only enter cases, and every field edge inside a component is a cut, held as a `canon_rec` handle, never by value. A stored result held by value that would close a cycle is refused (`E8019`; DECISIONS 284: a stored export fn "whose result type reaches its receiver's own declaration by value … has no finite set of results to write"). Tarjan's algorithm follows only the package's own classes, and no cycle spans two packages, imports being acyclic (`E2002`, TYPES.md §3.1). So every view struct is finite.
+- **CL-03 Columns.** A segment holds one column per leaf position of its row type, in declaration order, depth first:
+  - a required nested record of a type that is not recursive is flattened into its parent's columns;
+  - an optional nested record adds one Bool presence column, and its fields' columns are absent where it is none;
+  - a variant position has a kind column (the case's declaration ordinal) and every case's field columns, absent where another case holds;
+  - a dependent value has one column per branch that is not `Never`, absent where another branch holds. Its branch is computed from the discriminant through the type's `match`, with no column, only where the discriminant is a field of the same row (CS-13); everywhere else (a discriminant read through a ref, through an enclosing record, a dependent map's key, a list's elements sharing their field's discriminant across rows) the segment holds a **branch column** under CL-06's forms (most often the constant form, 0 bytes). Where the discriminant's path crosses a ref into a table C holds no rows of, the branch column is the key-to-branch table C++ writes (§5.6), in column form, computed at build time from the build's values;
+  - a stored per-row result (a precomputed method) is a column, as a field is;
+  - a table's key and a coded table's `@stable` code field have no column: they are the id's key and code tables (CL-18), read at the row's position. A keyed list's key field is an ordinary column. A `table` field's keys are per instance (§5.8: a table field's key is a string): they are a string column of its child segment, with a retired column beside it;
+  - a table's retired flag is a Bool column (constant `false` in almost every value).
+- **CL-04 Codes.** A column maps every present cell to an unsigned 64-bit code, or to a float:
+  - integers and `Duration`s (milliseconds) by value, a signed one through its two's-complement bits so that frame of reference subtracts in unsigned 64-bit; `Bool` as 0 or 1; an enum by its declaration position, never its `@codes` code (the enum's code table gives the code, CS-08); a variant kind by the case's ordinal; a branch by its ordinal;
+  - a `ref` into a table (not a keyed list) whose rows the build holds in C, a table of a package whose C emit is `baked`, this value's included, and a ref into any coded table in every mode, by the target's entry position; a `ref` into a keyed list by its key, in the key's code, since a keyed list has no id and its rows may be another value's; every other `ref` (a `local` or define table, a `let`-path ref, a non-coded table of a package whose C emit is `types`) by its key, in the key type's code; an occurrence of a recursive class by its row in that class's segment (CL-02);
+  - a `String`, asset or literal union by its pool string (CL-15, CL-16);
+  - a `Float` or `Float32` by its bits (CL-06's float forms). A cell is absent where its optional is none or its guard (an optional record, a case, a branch) does not hold.
+
+#### 8a.2.2 The forms of a column and the chooser
+
+- **CL-05 Widths.** For an unsigned 64-bit `x`, `W(x)` is 0 for 0, else the bit length of `x` (so `W` of a full-range span `hi − lo` is at most 64). A packed array of `m` codes of width `w` costs `P(m, w)` bytes: 0 when `w = 0`; `⌈m·w/8⌉ + 3` when `1 ≤ w ≤ 25` (the 32-bit window reads 3 bytes past the last code, CL-11); `⌈m·w/8⌉ + 7` when `26 ≤ w ≤ 57`; `8·m` when `w ≥ 58` (a typed 64-bit array, no packing, no tail).
+- **CL-06 Forms of a scalar column.** Over the column's `n` rows, with `k` present cells, codes from `lo` to `hi` and `d` distinct codes, the value coding is either **frame of reference** (code − `lo` in unsigned 64-bit, width `W(hi − lo)`; a string's offsets have `lo` = 0) or a **dictionary** (the index of the code among the `d` distinct codes sorted ascending, width `W(d − 1)`, plus the dictionary array, `d` entries at the narrowest of 1, 2, 4 or 8 bytes that holds them, signed when the values are signed and `lo` < 0). Floats: **raw** (a typed `float` or `double` array, 4 bytes per cell for `Float32`, or for `Float` when every value is exactly a binary32, else 8) or a **float dictionary** (the distinct values sorted by their bits as unsigned integers, 4 or 8 bytes each by the same test, plus `W(d − 1)`-bit codes). A column whose cells are row indexes of a ref into a coded table, or of a recursive class, is never dictionary-coded, so its read stays within three dependent loads. A row-index column of a recursive class also allows the **identity** coding: the index is the row (dense forms) or the cell's rank among the present cells (bitmap + rank + present) plus a base written as a literal, at 0 code bytes. It is valid only when **every** present cell's index equals its row (or its rank among the present cells) plus the base, which the chooser tests on the indexes themselves, never infers from the shape; it is then costed with the other codings, and on equal bytes identity comes before frame of reference. With CL-02's walk order it holds, for example, for a field that is the only occurrence of its class in each row's walk, and not for two fields of one class in one row, which interleave (two fields `left` and `right` of one class present in every row give `left` 0, 2, 4 … and `right` 1, 3, 5 …: see CL-02's walk order). The forms, in tie-break order:
+  1. **constant**: every cell present and equal, or every cell absent: 0 bytes; the getter returns the value.
+  2. **dense**: `k = n`: `P(n, w)` (raw floats: `n` × 4 or 8).
+  3. **sentinel** (`k < n`): `P(n, W(c + 1))`, `c` the largest present code, absence written `c + 1`; not for raw floats, and not when `c = 2^64 − 1`.
+  4. **bitmap + dense**: `B + P(n, w)`, absent rows coded 0.
+  5. **bitmap + rank + present**: `B + R + P(k, w)`: only present codes, found by rank (CL-08).
+  6. **bitmap + constant**: every present cell equal: `B`.
+
+  `B` is `8·⌈n/64⌉`, or 0 when an equal bitmap is already emitted in the segment (CL-07); `R` is the rank directory's bytes, or 0 when that bitmap's directory is already emitted. Each form is costed with each coding the column allows (frame of reference and dictionary; raw and float dictionary), adding the dictionary's bytes; the chooser takes the fewest bytes over every (form, coding) pair, ties broken by the form order above, then frame of reference before dictionary and raw before float dictionary. A `Bool` column is an integer column of width 1 whose dense form is a bitmap (CL-07 shares it). A column's arrays are emitted in this order: its dictionary, its bitmap, its rank directory, its codes.
+- **CL-07 Shared bitmaps.** Bitmaps (presence, Bool, non-empty lists) are `uint64_t` arrays, bit `r` of word `r/64` for row `r`. Within one segment, a bitmap equal word for word to one already emitted is not emitted again: the later column reads the earlier array. Costs are charged greedily in column order (CL-21): the first column with a pattern pays for it. On `items.items` 41 sparse columns hold bitmaps of 962 B plus 241 B of rank each.
+- **CL-08 Rank.** A rank directory has one counter per 64 rows, `rk[j]` the set bits of words `0 … j−1`, at the narrowest of 1, 2 or 4 bytes that holds `k`. `rank(r) = rk[r/64] + popcount(bm[r/64] & (2^(r mod 64) − 1))`.
+- **CL-09 List columns.** A list, keyed list, `table` field, map or finite-parameter method holds, per parent row `r`, `end(r)`, the number of child rows up to and including `r`'s; `begin(r) = end(r − 1)`, 0 for the first row. Forms: empty everywhere (0 bytes); **dense ends** `P(n, W(total))`; **sparse ends** (a non-empty bitmap, its rank and the ends of the non-empty rows only) `B + R + P(k, W(total))`, where a row `r` with `rank(r) = 0` begins at 0 and an empty row ends where it begins; fewest bytes, ties in that order. An optional list or map adds a presence column (absent and empty differ). A cell count `D` per row (methods) needs no ends: row `r`'s cells start at `r·D`.
+- **CL-10 Bits lists.** A `@json(bits)` list (a `@codes` enum whose codes are single bits, WIRE.md §5.3) may instead be stored as one integer column of masks under CL-06, **only when every row's list is strictly ascending by code**: then the mask lists exactly its elements in their source order, so the result is the same as C++'s `baked` list. Otherwise, or when it is not fewer bytes, it is a child segment like any list.
+
+**The CPU rule.** A form is refused when a getter stops being constant-time (CL-14), or when it costs more than twice the time of the next-smaller constant-time form for less than 10% of the value's bytes. It decided the form set above once, by measurement (DECISIONS 723); the chooser itself only counts bytes. Refused by it and absent from the set: sorted (row, value) pairs, decode-on-access `canon-bin/1` and compressed strings. A new form needs an ADR.
+
+#### 8a.2.3 The bit reader and the arrays
+
+- **CL-11 Bit order and reading.** Code `i` of a packed array of width `w` sits at bit `i·w`; bit `b` of the stream is bit `b mod 8` of byte `⌊b/8⌋`; a code's least significant bit comes first. The generator writes `unsigned char` arrays, so the bytes do not depend on the host. `canon_c.h` reads `w ≤ 25` through a 4-byte window (`canon_c_bits32`) and `26 ≤ w ≤ 57` through an 8-byte window (`canon_c_bits64`), composing the window from bytes by shifts, each byte widened before it is shifted (`(uint32_t)q[0] | (uint32_t)q[1] << 8 | … | (uint32_t)((uint32_t)q[3] << 24)`), shifting right by `pos mod 8` and masking. Under `__GNUC__` with `__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__`, the window is loaded with `__builtin_memcpy` instead (never `<string.h>`); `CANON_C_PORTABLE_BITS` forces the shifts. Bit positions are `uint32_t` when the array holds fewer than 2^32 bits (every array of the real project), `uint64_t` otherwise. The 32-bit window serves microcontrollers, where an 8-byte load becomes several loads; its gain there is not measured, and `canon_c.h`'s own tests measure it.
+- **CL-12 Typed arrays.** Bitmaps are `uint64_t` arrays written as `UINT64_C(0x…)`; rank directories, dictionaries and codes of width ≥ 58 are typed integer arrays at their width; raw floats are `float` or `double` arrays written as hex float literals the generator computes from the bits. The compiler lays typed arrays out, so they are host-independent too; `canon_c.h` refuses a non-IEEE host (CS-31). CL-11 and CL-12 are tested together: `clayout`'s Go reference reader decodes the arrays the generator writes, `canon_c.h`'s own test reads the same bytes through both window paths, and the big-endian row of CT-07 compiles them.
+- **CL-13 One array each, no pointer.** Every packed column, bitmap, rank directory, dictionary, id table and pool is its own `const` object, so `-fdata-sections -Wl,--gc-sections` drops what a program never reads. No data object holds a pointer: strings are pool offsets, refs are positions or keys, enums are ordinals. So every data byte is `.rodata` (flash on a microcontroller), file-backed and shared between processes, never dirtied, with no relocation and no initialisation. The guide documents `--gc-sections`.
+
+#### 8a.2.4 Constant time
+
+- **CL-14 The constant-time rule.** Every getter form the generator writes (a field, a presence, a list or map handle, `Len`, `At`, an element, a key or value of a pair, a kind, a branch, `GetId`, `Key`, `Retired`, a cursor's `Next` step, `Get(id)`, and a coded id's or `@codes` enum's code-to-position) is a fixed sequence of at most three dependent loads, shifts and masks, at most one population count, no loop and no search, with **one exception**: CL-17's search form for a code-to-position, kept only where it saves at least 10% of the bytes. The getters are **rendered from one step table**, a table in `internal/gen/c/layout` (`clayout`) mapping each (form, coding, element kind) the chooser can return to the read steps its C is written from, which `gen/c` renders from (`clayout` never imports `gen/c`); `TestFormsConstantTime` walks that same table and accepts every entry within the rule and, for the code-to-position, exactly the search form beside it; `TestChooserMinimal` shows the chooser returns no other form. Every example value's getters are also compiled out of line (`header: stable`, CS-05) with gcc `-O2 -fno-stack-protector` on x86-64 and their object code is checked (CT-16): no backward branch outside CL-17's search form, which is exempt by name; no call outside the other checked getters, the `static` helpers of its own `.gen.c`, and `CANON_C_TRAP()` (`abort`, or the trap instruction), so a rendering that strays from its steps is caught. The population count is inline on every target (CS-32), so a freestanding object has no undefined symbol (CS-34). The operations that are not getters are bounded and named where they are defined: `Find`, `FindBy<F>`, `FromWire`, `FromCode` (boundary lookups, CL-17), a map's `Find` (CS-14), `At` of a mask-form bits list (one select in a 64-bit word, at most 63 steps, CS-14), and `Read`, `ReadRec`, `ReadAt`, `ReadValueAt` (they call the getters).
+
+#### 8a.2.5 Strings
+
+- **CL-15 The pool.** Each package has one pool holding every string its C output reads: values' strings, enum names and wires, kind and branch names, table keys. A string's bytes are its UTF-8 bytes, an embedded NUL included. The empty string is never stored. The other unique strings are deduplicated and suffix-shared: those that end no other unique string are **kept**, laid out sorted by bytes with nothing between them (keys are unique, so the order has no tie); each other string is placed at the tail of its **host**, the kept string that comes first in byte order among those it ends, at offset `host + len(host) − len(string)`. The array is written as an `unsigned char` brace initialiser of hex bytes, never a string literal: one literal over 4,095 bytes breaks `-std=c99 -pedantic -Werror` (`-Woverlength-strings`), and a pool of real size holds megabytes. It has no terminator; a package whose pool would be empty writes one 0 byte (C has no empty array). Its name is `pfx_d_pool`, with no hash: the pool's bytes are not in any stamp (CS-04), so a string edit rewrites `.gen.c`, not the header.
+- **CL-16 A string cell** is a place in the pool and a length. How the length is stored is **one choice for every package**, made by measurement: the fewest bytes among the constant-time forms (CL-14). The two candidates:
+  - **(a) a length column.** The cell is two integer columns, offset and length, sharing one presence. The presence is decided once for the cell: none (`k = n`), a bitmap (`B`), or a sentinel in the offset column (offset code `c + 1`). Over the present cells, the offset column is frame of reference from 0 at `W(max offset)` bits, dense (`n` codes, absent rows 0 or the sentinel) or present-only (`k` codes found by the shared rank, `R`); the length column is constant (0 bytes), or frame of reference from the smallest length at `W(max − min)` bits over the same `n` or `k` codes. Or a **pair dictionary**: the `d` distinct (offset, length) pairs sorted by offset then length, two packed arrays `P(d, W(max offset))` and `P(d, W(max − min length))`, and one code column of `W(d − 1)` bits under CL-06's forms. Cost: the sum of the arrays named, the chooser taking the fewest bytes as in CL-06, ties in CL-06's form order, then columns before the dictionary. Read: the presence; then the code or the two codes (the rank first when present-only); then, for the dictionary, the two dictionary entries (independent loads): at most three dependent loads.
+  - **(b) a length prefix.** Each kept string is preceded in the pool by its length as a 1- or 2-byte varint (lengths above 16,383 bytes take a 3-byte one); suffix sharing then stops (a suffix has no prefix of its own), deduplication stays; the cell is one offset column under CL-06's forms; a read loads the offset, then the prefix's bytes.
+  - A terminated pool with a length taken by `strlen` is not constant-time for `canon_str` and is refused.
+
+  [The choice between (a) and (b) is fixed by measurement before the C generator is built; written then.]
+
+  (a) costs `W` of a length span per cell, (b) one or two bytes per unique string. An absent or empty string reads as offset 0, length 0: its `ptr` is the pool's start, never NULL. A program needing a C string copies it with `canon_str_copy` (CS-32); C++ consumers make a `std::string_view` of `{ptr, len}`.
+
+#### 8a.2.6 Lookups and the id tables
+
+- **CL-17 Lookups.** A lookup by an external key happens at the boundary, once per key, so it takes the fewest bytes; a code-to-position runs on every access by id and follows the getter rule (CL-14):
+  - **by string** (an id's or enum's `FromWire`, a table's `Find`, a `String`-keyed keyed list's `Find`): a sorted index, the positions sorted by key bytes, packed at `W(n − 1)`, binary-searched by comparing the key column in place (no copy of the keys); no index at all when the positions are already in key order. A CHD perfect hash is refused: 25% more bytes than the byte-wide sorted index.
+  - **by integer or enum** (`Find` of an integer- or enum-keyed keyed list, `FindBy<F>` of a `@stable` field of a table that is not coded): the smaller of a direct array over the key span (`span × W(n)` bits, `n` for no row) and the sorted index (`n × W(n − 1)` bits, 0 when the rows are in key order), searched through the key column; on equal bytes, the direct array.
+  - **by code** (a coded id's and a `@codes` enum's `OrdinalOfCode`, which `Get(id)`, `ToPosition`, `FromCode` and `FindBy<code>` read): offset when every code is the first plus its position (0 bytes); otherwise direct (`span × W(n)` bits, `n` for no entry), unless the search form (the code table read in ascending order: 0 bytes when the members are in ascending code order, else a permutation of `n × W(n − 1)` bits) saves at least 10% of the bytes of the table's value (for an enum, of its code table) plus the direct array; on equal bytes, direct.
+- **CL-18 The id tables.** A table's id block holds, by entry position: the keys (CL-16's cell forms), for `ToWire` and `FromWire`; for a coded table the codes (frame of reference from the smallest code), read by the value's `GetId`, its `@stable` field's getter and every ref into it; the sorted key index (CL-17); the code index (CL-17); the retired bits when an entry is retired. The block exists in every mode in which the id is an enum (CS-09), so it is never duplicated by the value.
+- **CL-19 Functions' storage.** A lookup's cells are one column in §5.10's domain order, under CL-06's forms (no presence unless the result is optional). A lookup or precomputed function whose result is a record, list, map, variant or dependent value is stored as a value whose rows are its cells (CS-24, CS-25).
+
+#### 8a.2.7 Determinism
+
+- **CL-21** Every choice is a pure function of the IR value and the schema: columns and segments in declaration order, depth first, cases in declaration order, branches in branch order; arrays numbered in emission order (a column's in CL-06's order); a bitmap shared with the first equal one of its segment; ties broken by CL-06's, CL-09's and CL-17's fixed orders; dictionaries sorted by value (floats by their bits as unsigned integers); a map's sorted-order permutation (CS-14) sorted by the key's order of §5.9 (strings by bytes, integers and `Duration`s by value, enums by declaration position, ids by entry position, coded ids by code), ties impossible since keys are unique; the pool by bytes; recursive instances by CL-02's queue. No map is iterated, no clock, host or environment is read (DOCTRINE §5).
+- **CL-22 The layout record.** `gen/c/layout` returns, per value, a record of every array: its name, form, coding, width, base, count, dictionary length, and the array it shares. Tests compare it as a golden (`gen/c/layout`'s `testdata/records/`), the memory bench prints it beside the bytes (IMPLEMENTATION-PLAN.md §7.6), and it is never written into an output.
+
+### 8a.3 The container, the stamp and the header forms
+
+- **CS-04 The container and the stamp.** Each emitted value `V` has a container type `pfx_<V>`, the first parameter of every accessor of `V`. In `baked` it is `typedef struct pfx_<V> { unsigned char reserved_; } pfx_<V>;` and `static inline const pfx_<V> *pfx_Get<V>(void)` returns the address of its **stamp object** `pfx_d_<V>_L<h>`, one byte of `.rodata`. Inline accessors do not read the container (`(void)v`). `<h>` is the first 16 hex digits of the SHA-256 of the value's block of the header (its declarations and inline functions, from its first line to its last) with every comment line removed and every stamp in it written as sixteen `0`: a pure function of the source and the compiler's layout rules, which changes exactly when the code the header gives a consumer for `V` changes (in `inline` mode, every data-dependent constant the block holds: a width, a base, a form, a row count, a dictionary length, a constant's value, a literal pool offset, an array's name). Every extern array an inline function of the block reads carries the block's stamp in its name (columns, bitmaps, rank directories, dictionaries; the id tables of CL-18 carry their id block's). The pool's bytes are not in any stamp and its name carries none (CL-15): an edit that only moves strings rewrites `.gen.c` and leaves the header alone. A program obtains `v` only from `pfx_Get<V>()`, which references the stamp object, so a header that does not match the data object it is linked with fails to link (undefined symbols) instead of reading wrong bits. The stamp cannot catch two versions of one header compiled into one program, which C++'s one-definition rule leaves undiagnosed too. In 0.5.3 the same type name is the reader's context, complete in the header and filled by `pfx_<V>_Open` (ADR-0031): a program moves between the modes by changing only how it acquires `v`. **A `data` emit's stamp is the same rule** (ADR-0031): every out-of-line `data` accessor is defined under a stamped name behind a `static inline` wrapper of its public name (only the container's `Len` and `At`, which read the context alone, stay plain inline); one `<h>` per value hashes the value's block and the type blocks of every type it names or fills, its own package's and others', in package-path order, then declaration order; `Open`'s and the snapshot `Open`'s wrappers read each foreign type's stamp object (rule 4 below); the limit left is a view filled in one translation unit and read by a stale one. It adds `data`-mode files and symbols only: nothing of a `baked` or `types` output changes.
+
+  **Types in the stamp.** A value's accessors cast to enum and id types and store positions in their order, so a stamp over the value block alone would miss an inserted, renamed, retired or reordered member, a changed code, or reordered table entries, which change only the type's block in the header and the tables in `.gen.c`. So:
+  1. every enum, id, kind and branch type, and every record and variant that has a view, `local` ones included (one rule, no second scope), has a **type block** in its owner's header, **unconditionally**, whether or not any package uses it, as make hooks are written "for each public record, variant case and dependent-type branch of its package, used or not" (§5.14, DECISIONS 323); its stamp is the hash of that block (member names, order, values, codes, retired flags, counts; for a view, its members, their C types and their order), computed as a value block's is; the block declares a **type stamp object** `pfx_d_<E>_L<h>` (`extern const unsigned char`, one byte of `.rodata`, defined in the owner's `.gen.c`). **An owner's C output never depends on the packages that import it**: its header and `.gen.c` are a function of its own package, its imports and its emit's options. Cost: one byte per type in the data object; each object is its own section under `-fdata-sections`, so `--gc-sections` drops every one no program reads; without `--gc-sections` all are kept;
+  2. a value's or a lookup's stamp hashes its own block **together with the type blocks of every type it names**, its own package's and other packages' alike, in package-path order, then declaration order. For another package's type the naming package reads the block from the owner's emit as copy resolution selects it (§2.8): a copy of Q already uses one copy of each imported package P and follows that copy's options (`E8004` `copyOptions`: "a copy's code follows its imports' options"), and Q's generated code already holds P's type names and Q's data P's positions, so depending on the text of P's type blocks adds no input Q's output did not already depend on;
+  3. every array an inline helper of a type reads carries the type's stamp, and every helper `.gen.c` defines for a type (`ToName`, `ToWire`, `FromWire`, `IsRetired`, `FromCode`) is defined under the stamped name `pfx_d_<E>_<Fn>_L<h>` and declared in the header with a `static inline` wrapper of the public name, so a program that calls a helper of a type references its stamp. A program that names an enum without calling a helper (a `switch`, a comparison, an enumerator stored in its own struct) references nothing and reads no data: it holds the header's enumerators, which are compile-time constants of the header as a Canon `const` is;
+  4. **across packages**: **every accessor of Q that returns or reads a type of another package P references that type's stamp object** with one read, `(void)*(const volatile unsigned char *)&p_d_<E>_L<h>;` (the volatile read cannot be elided, so the reference survives every optimisation level), one read per such type in rule 2's order, in the header (the header is what can be stale): `q_Get<V>()` does it before returning the container, for every type the value's block names; an accessor without a container does it in its own body when inline (a lookup, CS-25) and in its header wrapper when defined in `.gen.c` (a container-less value's `T pfx_Get<V>(void)` of a scalar or a `ref T`, CS-10; a precomputed result, CS-24; a list or map constant's `Len`, `At`, `KeyAt`, `ValueAt`, `Find`, CS-08), the wrapper calling the `.gen.c` function under its stamped name `q_d_<Fn>_L<h>`. Q's header redeclares each such object (`extern const unsigned char p_d_<E>_L<h>;`, identical to the owner's declaration, valid C), so a stale Q header always compiles and fails at link. An inline accessor that takes the container and only casts (a getter returning `p_<E>`) references nothing more, being reachable only through `v`. Cost: one byte load per foreign type per call of such an accessor; in a `-fPIC` consumer the read also costs a GOT entry, as `pfx_Get<V>`'s address of its own stamp object already does.
+
+  Then a changed type changes its stamp and the stamp of every value and lookup naming it in any package, and a consumer compiled against an older header of either package fails to link against the rebuilt one. What a `.gen.c` rebuild can leave stale in a header without changing a stamp: Canon `const` and bound-constant macros and enumerators used without a helper, the documented exception; nothing else (lookup cell counts and parameter types are in the lookup's block; kind and branch enums, retired flags, coded ids' codes and views are type blocks under rule 1, and within a package a view is filled only by a `Read` reached through a stamped container).
+
+  **Inline functions without a container.** The container is what makes a stale header fail at link, so an accessor of a value that returns data and takes no container is never inline: a scalar or `String` value's `pfx_Get<V>`, a `ref T` value's key, a precomputed function's result, a lookup whose cells are in the constant form, a list or map constant's `Len`, `At`, `KeyAt`, `ValueAt` and `Find` are declared in the header and defined in `.gen.c`, in both header modes, so nothing inline reads the pool at a literal offset without a stamped symbol. The inline functions that remain without a container, and why a stale header cannot mislead through them: a lookup whose cells are not constant (it reads its stamped cells array, CL-17's rule for arrays, so a stale header fails at link); an enum's or id's `Member`, `ToPosition`, `pfx_d_<E>OrdinalOfCode` and `pfx_d_<Id>At` (each reads a stamped array, or computes from enumerator values and an offset that are the header's own compile-time constants, consistent with each other); a dependent type's branch-of-discriminant map and the view's `Get<F>` (they read no data, only the type and the caller's view). A Canon `const` stays a macro (CS-08): a compile-time constant of the header, as in any C library, so a program compiled against a stale header holds the old constant, as it would after a library's constant changed; that is the header's API, not data read at run time.
+- **CS-05 `header: stable`.** The header holds prototypes only: every accessor is an `extern` function defined in `.gen.c`, every array `static` there, and `pfx_Get<V>` still returns the stamp object, whose hash now covers only the prototypes. A data edit that keeps every table's entries and their order then changes neither the header nor the stamp, so separately built programs and libraries can share the header; an edit that adds, removes or reorders entries changes the id enums (CS-09) and so the header, as in C++. Cost: every getter is a call (DECISIONS 725). The inline header changes more often: with the layout of a column under an edit that brings a new value, and with every row count (`Len`, `At`'s bound, a table's id enum) and with every constant cell, so an edit that adds a row rewrites it. **Inline stays the default**: it is the fastest form, a stale header fails at link (CS-04), and within one program a header change is a rebuild of the includers, as C++ `baked` is; `header: stable` is the answer for a consumer who minds.
+- **CS-06 Row handles per position.** A row of a position `P` is `typedef struct pfx_<P>Row { uint32_t i_; } pfx_<P>Row;` (4 bytes), declared in the value's block: the root (`pfx_<V>Row`), every record or variant position below it (a nested record field, a list's or map's record elements, a variant's position), and every case with fields (`pfx_<P>_<Case>Row`). A record value has no root row (CS-10). A handle of one position passed to another position's accessor is a compile error in C and C++, since the two are different struct types. The index means a row of that position's segment, or the parent's row for a flattened nested record; a program obtains handles only from accessors and never sets `i_`. Another package's records (CS-16) and recursive types (CS-17) follow the same rule: a handle names the position, never the type. The compile error covers row types only: the handles a view holds (`canon_list`, `canon_map`, `canon_rec`) are generic `canon_c.h` types, so one taken from another value or position compiles; the segment-bound check of `At`, `ReadAt`, `ReadValueAt` and `ReadRec` traps when its index passes the segment, and when the index is in range it reads another row of this segment: a misuse C does not catch.
+
+### 8a.4 Types, constants, enums and ids
+
+- **CS-07 Scalars.** `Bool` `bool`; `Int` and `Int(…)` `int64_t`; sized integers `int8_t` … `uint64_t` (§4.1); `Float` `double`, `Float32` `float`; `String`, asset and literal union `canon_str`; `Duration` `int64_t` milliseconds; an enum its enum type; a table id its id type (CS-09); a refinement never changes the type (GEN-02). A getter returns the declared type, never a storage width, so a layout change never changes a signature.
+- **CS-08 Constants and enums.** A constant is a macro, so it is a constant expression with no storage: `INT64_C(n)` for an `Int`, the sized type's `INTn_C`/`UINTn_C` for a sized one, a hex float computed from the bits (`f`-suffixed for `Float32`), `true`/`false`, a string literal (octal escapes for bytes ≥ 0x80, `?\?` for `??`, CN-07; its byte length, embedded NULs counted, is `sizeof(pfx_NAME) - 1`), `INT64_C(ms)` for a `Duration`, an enumerator. A list constant is stored like a value without a container: `uint32_t pfx_<NAME>_Len(void)`, `E pfx_<NAME>_At(uint32_t)`; a map constant likewise: `pfx_<NAME>_Len`, `_KeyAt`, `_ValueAt`, `bool pfx_<NAME>_Find(key, uint32_t *at)`. Bound constants (§5.15, T19) are macros `pfx_<T>_k<F>Min`, `…Max`, `…End`. An enum is `typedef enum pfx_E { pfx_E_m = v, … } pfx_E;` with C++'s values (positions, or codes under `@codes`) and `enum { pfx_kECount = n };`; its helpers are `canon_str pfx_E_ToName(pfx_E)`, `canon_str pfx_E_ToWire(pfx_E)`, `bool pfx_E_FromWire(canon_str, pfx_E *out)`, `bool pfx_E_IsRetired(pfx_E)`, `pfx_E pfx_E_Member(size_t position)` (the member at a declaration position, retired ones included, trapping past the count; replaces C++'s `kEMembers`, which would store the enum type) and, with retired members, `pfx_kELiveCount` and `pfx_E_LiveMember(size_t)` (the members not retired, in declaration order); under `@codes`, `bool pfx_E_FromCode(<code type>, pfx_E *out)`, `size_t pfx_E_ToPosition(pfx_E)` and the inline `pfx_d_EOrdinalOfCode` (CL-17's code rule). A code outside `int32_t` is `typedef <code type> pfx_E;` plus one `#define pfx_E_m` per member, `INT64_C(…)` for a signed code and `UINT64_C(…)` for an unsigned one above `INT64_MAX`. The enum type appears in the API only, never in storage (CL-04). Documented limit: C converts an integer to an enum silently (clang's optional `-Wassign-enum` catches it; C++ includers get an error). A variant's kind enum `pfx_<X>Kind` has `ToName`, `ToWire`, `FromWire` as an enum does; a dependent type's branch enum `pfx_<D>Branch` has none, as C++'s has none (§5.6).
+- **CS-09 Ids.** A public table's id, in `baked` mode, is `typedef enum pfx_<Rec>Id { pfx_<Rec>Id_<key> = position, … }` with `pfx_k<Rec>IdCount`, `ToWire`, `FromWire`, `IsRetired` (in `.gen.c`) and T15's C text (§2.5); a coded table's id is the enum of its codes in every mode, with `FromCode`, `ToPosition` and T15c's text (§5.3). A key spells its enumerator as C++'s is spelled, escaped as §3.4 escapes C++'s. In `types` mode a table that is not coded has no enum: its id is a `canon_str` key, as C++'s is a string (§5.3). The id's tables are CL-18's.
+
+### 8a.5 Accessors
+
+- **CS-10 Container accessors.** For a value `V` whose rows are records of type `T` (a table, a keyed list, a list): `uint32_t pfx_<V>_Len(const pfx_<V> *v)`; `pfx_<V>Row pfx_<V>_At(v, uint32_t i)`, trapping when `i ≥ Len`; `bool pfx_<V>_Find(v, <key>, pfx_<V>Row *out)` (a table's key `canon_str`, a keyed list's key in its field's type; false and `*out` the handle 0 when absent); `pfx_<V>Row pfx_<V>_Get(v, pfx_<Rec>Id id)` where the id is an enum, trapping for a value no member holds (C++'s `Get` aborts, DECISIONS 296); `bool pfx_<V>_FindBy<F>(v, <F's type>, pfx_<V>Row *out)` per `@stable` field (false and the handle 0 when absent); `<key> pfx_<V>_Key(v, row)` (a table's key as `canon_str`); `bool pfx_<V>_Retired(v, row)` (tables); `pfx_<Rec>Id pfx_<V>_GetId(v, row)` where the id is an enum; `void pfx_<V>_Read(v, row, pfx_<T>View *out)`. A record or variant value has no row: its getters take the container alone (`pfx_<V>_Get<F>(v)`, `pfx_<V>_GetKind(v)`) and `void pfx_<V>_Read(v, pfx_<T>View *out)`. A list or map value of scalars has `Len` and `At` (`KeyAt`, `ValueAt`, `Find`) as CS-14's collections do, on the container. A value of a scalar or `String` type has no container: `T pfx_Get<V>(void)`, declared in the header and defined in `.gen.c` (CS-04's sweep); a value of type `ref T` returns the key type (CS-15) the same way.
+- **CS-11 Field getters.** At a record position `P`, a field `f` of type `F` gives `F pfx_<P>_Get<F>(v, pfx_<P>Row row)`. An optional field gives `bool pfx_<P>_Get<F>(v, row, F *out)`: true and the value, or false and `*out` zero (an empty `canon_str`, whose `ptr` is valid and non-null, the pool's start; `(E)0`; the handle 0; an empty `canon_list` or `canon_map`): a forgotten check cannot read a value that is not there as 0 without the `bool` saying so. An optional record, variant, list, map or keyed list gives `bool pfx_<P>_Get<F>(v, row, <its handle> *out)`. A stored per-row result is `pfx_<P>_<Fn>(v, row)`, UpperCamel of the function as C++'s method (`IsCheap`); a finite-parameter method `pfx_<P>_<Fn>(v, row, params…)` reads its cells segment at `row·D + ordinal` (CL-09), trapping for a parameter no member holds.
+- **CS-12 Nested records.** A required record field that does not recur returns its row at the same index (`pfx_<P>_<F>Row pfx_<P>_Get<F>(v, row)`, flattened, no cost); an optional one `bool pfx_<P>_Get<F>(v, row, pfx_<P>_<F>Row *out)`; its fields are `pfx_<P>_<F>_Get<G>(v, pfx_<P>_<F>Row)`.
+- **CS-13 Variants and dependent values.** A variant position `P` has `pfx_<X>Kind pfx_<P>_GetKind(v, pfx_<P>Row)` and, per case with fields, `bool pfx_<P>_As<Case>(v, row, pfx_<P>_<Case>Row *out)` (the same index; false when another case holds), and the case's fields `pfx_<P>_<Case>_Get<G>(v, caseRow)`; a case without fields has no `As` (test the kind). A variant field `f` at `P` is the position `P_F`, reached by `pfx_<P>_Get<F>(v, row)` (its row; `bool` + out when optional). A dependent field `f` of type `D(…)` has `pfx_<D>Branch pfx_<P>_Get<F>Branch(v, row)` (from the discriminant through the type's `match` when the discriminant is a field of the same row, from the branch column otherwise, CL-03), and per branch that is not `Never` `bool pfx_<P>_Get<F>As<Branch>(v, row, T *out)`; a ref branch gives its key (CS-15); a define-ref branch adds `bool pfx_<P>_Get<F>As<Branch>Value(v, row, int64_t *out)`. An optional dependent field's branch getter is `bool pfx_<P>_Get<F>Branch(v, row, pfx_<D>Branch *out)`, false when absent, and every `As<Branch>` is false when absent. A list field `f: [D(…)]` of dependent values, whose elements share the field's discriminant (§5.6), has the same `pfx_<D>Branch pfx_<P>_Get<F>Branch(v, row)`, the branch of every element of that row's list. That branch getter is `baked` only: the view holds no branch member for a list of dependent values, and the way both modes share is the per-element `At<Branch>`.
+- **CS-14 Collections inside a row.** A list, keyed list, `table` field or map field is a handle, `canon_list` or `canon_map`, both declared in `canon_c.h` (CS-32) with one shape in both modes. At its position `P_F`, both modes have:
+  - `uint32_t pfx_<P>_<F>_Len(v, l)`;
+  - for scalar elements, `E pfx_<P>_<F>_At(v, l, uint32_t i)` (a `[T?]` element: `bool …_At(v, l, i, T *out)`); for record or variant elements, `void pfx_<P>_<F>_ReadAt(v, l, i, pfx_<T>View *out)`; for a nested list or map, its handle (position `P_F_Elem`); for dependent elements, which share their field's discriminant (§5.6), `bool pfx_<P>_<F>_At<Branch>(v, l, i, T *out)` per branch, the branch read once by `pfx_<P>_Get<F>Branch`; for a `[ref D]` list into a define table, `canon_str …_At` (the key) and `int64_t pfx_<P>_<F>_AtValue(v, l, i)` (the define's value);
+  - a cursor: `void pfx_<P>_<F>_Begin(v, l, canon_cursor *c)` and `bool pfx_<P>_<F>_Next(v, canon_cursor *c, E *out)` (a record element's view; a map's `Next(v, c, K *key, V *value)`), which yields the elements in order and is the loop both modes share: in `data` mode `At`, `KeyAt` and `ValueAt` cost O(i) and `Find` O(n) (ADR-0031), each step of `Next` O(1) plus the element's bytes;
+  - maps: `K pfx_<P>_<F>_KeyAt(v, m, i)`, `V pfx_<P>_<F>_ValueAt(v, m, i)` (a `{K: V?}` value: `bool …_ValueAt(v, m, i, V *out)`; record values: `ReadValueAt`; a dependent map `{e in t: R(e)}`'s values: `ReadValueAt` into `R`'s view, the branches of its dependent fields read from their branch columns, CL-03), and `bool pfx_<P>_<F>_Find(v, m, key, uint32_t *at)`, which writes the pair's index (false and `*at` = `Len` when absent). A dependent key `{D(e): V}` is a `canon_str`, as C++'s `FlatMap<std::string, V>` key (§4.2). Keyed lists and `table` fields have the same `Find` by key; a `table` field's keys are per instance strings (CL-03), read by `canon_str pfx_<P>_<F>_Key(v, l, i)`, and its retired bits by `bool pfx_<P>_<F>_Retired(v, l, i)`; it has no `GetId` and no `Get`, having no id enum;
+  - `baked` adds, for record and variant elements, `pfx_<P>_<F>Row pfx_<P>_<F>_At(v, l, i)` and `pfx_<P>_<F>_ValueAt` returning the row, through which the element's own getters (`pfx_<P>_<F>_Get<G>`) read it.
+
+  `At` and its kin trap when `i ≥ Len` or when the handle reaches past its child segment (a forged handle). A map's pairs keep source order; `Find` searches linearly when no map of that column holds more than 16 pairs, else by binary search over a sorted-order permutation of the pairs segment, packed at `W(max pairs − 1)`, sorted by CL-21's key order. A bits list in mask form (CL-10) reads `At(i)` as the `i`-th set bit of the row's mask (one select). In `data` mode, **every accessor that steps over, or measures, a value of a recursive type** (CL-02's definition) carries a fixed explicit array of 512 levels instead of recursion: `Read`, `ReadRec`, `ReadAt`, `ReadValueAt`, `Next`, and 0.5.3's `ScratchSize` (ADR-0031); the same array for every file, only at recursive positions. Nothing in these signatures changes.
+- **CS-15 Refs.** A ref field's getter returns §5.8's key type: the target table's id enum when the target is a coded table or a table of a package whose C emit is `baked`; otherwise the key in its key type (`canon_str` for a string key; a keyed list's key in its key field's type, stored by key, CL-04). There is no resolved getter: the caller resolves with the target's `Get(v, id)` (constant-time) or `Find(v, key, &row)`, which gives the same row C++'s resolved getter gives. `[ref T]` is a list of keys; `ref T?` a `bool` + out. A ref into a `load.defines` table gives its key and `int64_t pfx_<P>_Get<F>Value(v, row)` (`bool` + out when optional), the define's value, a column (§5.8: `int64_t`). In 0.5.3 the same member holds the same type for the same target; a ref into a table of the holding package itself is an id enum in `baked` and a `canon_str` in `data` (a table's id is a string in `data` mode, §2.2), so moving that package's emit changes `Get(v, id)` into `Find(v, key, &row)` at such a use: the one source change the shared subset leaves (CS-23).
+- **CS-16 Another package's records.** A value of package Q whose rows or fields are records of package P is stored in Q's own columns, in Q's pool, and read by Q's accessors (`q_<V>_…`) with Q's own row types per position (`q_<P>Row`, CS-06) and P's view type (`p_<T>View`), which P declares in every mode: Q needs P's C emit (`E8004` `noEmit`) and includes its header; no object of P's translation unit is copied or addressed, and refs inside such a value into P's `baked` tables hold P's id enum values. A table of P's record held by Q is keyed by Q's own id `q_<Element>Id`.
+- **CS-17 Recursive types.** Every occurrence of a recursive class `C` in value `V` reads a row of `C`'s segment, whose position `S` is `<V>` or `<V>_<C>` (CL-02): a field's getter returns `pfx_<S>Row` (`bool` + out when optional), and a collection of `C` returns a handle whose `At` (baked) gives `pfx_<S>Row` and whose `ReadAt`, `ReadValueAt` and cursor read into `C`'s view; so a recursive walk stays within the segments' accessors, and no position name grows. `S` has `void pfx_<S>_Read(v, pfx_<S>Row r, pfx_<C>View *out)` and `void pfx_<S>_ReadRec(v, canon_rec h, pfx_<C>View *out)` (a variant's view for a variant), for every recursive class the value reaches; `ReadRec` traps on a handle past the segment. In the view, a cut is a `canon_rec` member (`<f>_` with `Get<F>` when optional), read by `ReadRec`; a non-cut member of a recursive class is held by value, its view being finite (CL-02), and `Read` fills it through its row index with `pfx_<S>_Read`. In `baked`, `canon_rec.at_` is the row of the segment and `p_` is NULL; in `data` (ADR-0031), `p_` points at the nested value's bytes and `at_` is their length.
+
+### 8a.6 The view
+
+- **CS-20 The view.** Each record type `T` has `pfx_<T>View`, declared by its owner in every mode; each variant `pfx_<X>View` (`{ union { pfx_<X><Case>View <case>; … } as; pfx_<X>Kind kind; }`), each case with fields `pfx_<X><Case>View`, each dependent type `pfx_<D>View` (`{ union { … } as; pfx_<D>Branch branch; }`). Members: one per field and stored result, of the getter's C type (CS-07). Every record and variant that has a view, `local` ones included, has its type block and type stamp object (CS-04 rule 1); a nested record or variant that does not recur inline, by value; a cut (CL-02) a `canon_rec` (CS-17), so the members are a rule of the type, the same in every value; a list or map a `canon_list` or `canon_map` handle; a ref its key type (CS-15), and a ref into a `load.defines` table also `int64_t <f>Value` (its define value; 0 when an optional ref is absent) exactly where the binary reference decoder looks the define up: **a define ref carries a value where it is a record or case field whose type, without its outer `?`, is `ref D` or a non-keyed list `[ref D]` of non-optional refs, or a dependent arm of type `ref D`; at any depth, wherever the record stands; a `[ref D?]` list holds keys only** (a list's values are read by `AtValue`, the view holding the list's handle; refs to defines inside maps and nested lists are keys only); a per-row finite-parameter method a `canon_list` of its cells, read by `R pfx_<P>_<Fn>Cell(v, cells, params…)` in both modes. Members are ordered by alignment (8, 4, 2, 1 bytes; declaration order within a group), as DECISIONS 623 and 628 order C++ and Go records.
+- **CS-21 Optional members** hold their value in a member named `<f>_` and their presence in `uint8_t has_[⌈k/8⌉]` (`k` the optional members, bit `i` the `i`-th in declaration order), read only through `static inline bool pfx_<T>View_Get<F>(const pfx_<T>View *view, F *out)`, which returns false when absent and writes the member `Read` stored: zero, and for a `canon_str` the zero-length string with a valid `ptr` (a view accessor cannot reach the container, so it never makes a literal one). Bits, not `bool` members: 1 bit per optional against 1 byte. The trailing `_` marks the member as reference layout: C has no private members, so a program can still read it, and the guide says not to.
+- **CS-22 `Read`.** `void pfx_<P>_Read(v, pfx_<P>Row row, pfx_<T>View *out)` exists for every record or variant position `P` that `At`, `Get<F>` or `ValueAt` reaches in `baked`: one function per position, each filling the view of the position's type, so two positions of one type fill one view type. It writes every member, absent ones as zero, and never fails; it is defined once in `.gen.c`. The view is a copy: its strings point into the pool, its handles into the value, valid for the program's life.
+- **CS-23 The subset both modes share** (`baked` and 0.5.3's `data`, ADR-0031): acquisition aside, `Len`, `At`, `Find`, `FindBy<F>`, `Get` (an id that is an enum in both modes: a coded id), `GetId` (the same), `Key`, `Retired`, **the root position's `Read`** (a `data` emit declares no nested position's `Read`, nested rows having no handle there), `ReadRec`, and every accessor of CS-14's first four items (`Len`, `At` of scalars, `ReadAt`, `At<Branch>`, `AtValue`, `Begin`/`Next`, `KeyAt`, `ValueAt` of scalars, `ReadValueAt`, `Find`), each with one name and one signature in both modes; the view types with their `Get<F>`; and `<Fn>Cell`. `baked` alone has the field getters (`Get<F>`, `Get<F>Value`, `<Fn>`, `GetKind`, `As<Case>`, `Get<F>Branch`, including a list of dependent values' branch, `Get<F>As<Branch>`), the nested positions' `Read`, the row-handle `At`/`ValueAt` of record elements, and `Get` of a table id that is not coded (per-field getters are refused in `data` mode). The promise is source compatibility: the view's members keep their names and C types, and `canon_list`, `canon_map`, `canon_rec` and `canon_cursor` keep one layout in both modes because `canon_c.h` declares them (CS-32), but a program built against one mode's header is rebuilt for the other.
+
+### 8a.7 Functions
+
+- **CS-24 Precomputed functions** (no parameter): a scalar, `String`, enum or id result is `R pfx_<Fn>(void)`, declared in the header and defined in `.gen.c`, returning the literal the build computed (a pool offset and length for a `String`). A structured result is stored as a value named `<Fn>Result` (CL-19), read through its container `pfx_Get<Fn>Result()` and that value's accessors (a record result's getters take the container alone, CS-10); no `pfx_<Fn>` function is written for it.
+- **CS-25 Lookups** (§5.10; SPEC §9.4): `R pfx_<Fn>(params…)` inline, reading the cells column at the parameters' ordinals in domain order (an `@codes` enum's position by `ToPosition`, an id's position, `Bool` as 0 or 1), trapping for a value no member holds (C++ aborts). An enum, `Bool` or id parameter takes no `canon_eval`. A lookup whose cells are in the constant form is defined in `.gen.c` (CS-04's sweep). A structured result is stored as `<Fn>Result` (CL-19), whose rows are the cells, and the function returns the row of its cell (`pfx_<Fn>ResultRow`). The lookups a C emit accepts are §5.10's and SPEC §9.4's (DECISIONS 529): every parameter finite (`Bool`, an enum, a `ref` into a table, a package-level integer bounded by its sized type and range), at most 8,192 cells unless a `ref` is among them; everything else is translated and refused (CS-27).
+- **CS-26 Integer parameters** (package-level lookups only, DECISIONS 530): `R pfx_<Fn>(canon_eval *ev, …, int64_t x)`, `ev` first, decided by the signature, never the body. The function checks each integer argument on entry as CONFORMANCE.md §2.3 checks a declared parameter, in parameter order: its sized type (`canon_c_width_fault(ev)`, `E3201`), then its range (`canon_c_range_fault(ev)`, `E3204`); after a failed check it reads the lower bound's cell, as C++ does when the handler returns. `canon_eval` keeps the first code and text and counts the signals (DECISIONS 586 reads a count); it holds no global state, needs no initialisation beyond zeroing, and never aborts. `ev` is never NULL: a failed check with a NULL `ev` traps, since there is nowhere to report it; a call whose arguments pass reads nothing through `ev`.
+- **CS-27 Translated functions are refused in C** in 0.5.2 and 0.5.3: `E8019` `mode` with the kind `CTranslatedFn` and its way out (§8a.9). Every code emit carries every export function of its package (EMT-07), so the refusal keeps a package with a translated function from `emit c`; DECISIONS 730 gives the reason.
+
+### 8a.8 `canon_c.h`
+
+`canon_c.h` is a fixed text written into every C output directory; its text of record is the embedded file (DECISIONS 415, 727), and these rules fix its contract.
+
+- **CS-30 Standard and headers.** Generated C is C99, also valid C11, C17 and C23; headers compile as C++17 and C++20 inside the `extern "C"` block they open. Headers include only `<stddef.h>`, `<stdint.h>`, `<stdbool.h>`, `<limits.h>` and `<float.h>`, and `<stdlib.h>` (`<cstdlib>` from C++) only in a hosted build, for `abort`. No `<string.h>`, no `<math.h>`, no `<stdio.h>`. No endianness assumption (CL-11). No string literal of generated data passes 4,095 bytes (C99's translation limit, which `-pedantic` enforces): the pool is bytes (CL-15). **`-ffast-math` is not refused**: a `baked` read does no floating-point arithmetic (a float is a stored bit pattern, copied out of a typed array), a lookup returns a stored cell, and an integer-parameter lookup compares integers only (CS-25, CS-26), so a program built with it reads its config exactly; a later release that translates functions to C must refuse it then (`#error`).
+- **CS-31 Platform checks.** `canon_c.h` stops the compile with `#error` when `CHAR_BIT != 8`, when `INT_MAX < 2147483647` (enumerators hold positions and codes), or when the floats are not IEEE binary64 and binary32 (`FLT_RADIX`, `DBL_MANT_DIG`, `FLT_MANT_DIG`).
+- **CS-32 Its content.** `canon_str {const char *ptr; size_t len;}` (no terminator; a `canon_str` of length 0 has a valid, non-null `ptr` in both modes: the pool's start in `baked`, the pool always holding at least one byte, and the container's bytes in `data`, where a present empty string's `ptr` may be one past the file's last byte; such a `ptr` is valid to form and never dereferenced; an absent string is that value); `canon_list` and `canon_map` `{const unsigned char *p_; uint32_t at_; uint32_t n_;}` (16 B on LP64, 12 on ILP32): `baked` uses `at_` (a row of the child segment) and `n_`, with `p_` NULL; in `data`, `p_` points at the collection's bytes and `at_` is an offset from `p_` (its second section); `canon_rec {const unsigned char *p_; uint32_t at_;}` (16 B on LP64, 8 on ILP32): in `baked`, `at_` is a row of the class's segment (CL-02) and `p_` NULL; in `data`, `p_` points at the nested value's bytes and `at_` is their length in bytes; `canon_cursor {const unsigned char *p_; const unsigned char *q_; uint32_t at_; uint32_t i_; uint32_t n_;}` (32 B on LP64, 20 on ILP32), whose `at_` is, in `data` mode, an offset from the container's bytes (a map's keys and values advance together through `p_` and `q_`); `canon_eval {const char *code; const char *text; uint64_t signals;}`; `canon_c_signal` (trapping on a NULL `ev`), `canon_c_width_fault`, `canon_c_range_fault` (the only places a code and its text are written, ERRORS.md §1.6); `CANON_C_TRAP()`; the bit readers `canon_c_bits32`, `canon_c_bits64`; `canon_c_popcount64`, inline on every target: the portable count, which gcc and clang turn into `popcnt` where the target has it, and `__builtin_popcountll` only under `__POPCNT__`, or `__aarch64__` with `__ARM_NEON`, where the compiler expands it inline (gcc's builtin calls `__popcountdi2` on default x86-64; on AArch64, gcc with `-mgeneral-regs-only` may call it too, hence the NEON test; an AArch64 row, where a toolchain has one, checks it with `nm -u`); `canon_c_bit`, `canon_c_rank8/16/32`, `canon_c_select64`; `canon_c_str`; and for programs `canon_str_eq`, `canon_str_cmp` (byte order, the order keys sort in), `canon_str_of` (a `canon_str` of a NUL-terminated string) and `canon_str_copy` (copies into a caller buffer, NUL-terminates, returns the full length). Everything 0.5.3's shared subset needs is here now, because every C output of 0.5.2 stays byte-identical within 0.5.x (DECISIONS 713). The binary runtime of 0.5.3 is `canon_c_bin.h` with `canon_c_bin.c` (ADR-0031).
+- **CS-33 The guard and the stamp** (DECISIONS 436's rule for C): `#ifndef CANON_C_V1` guard, plus `CANON_C_V1_<12 hex>`, the first 12 hex digits of the SHA-256 of the text; a copy of another stamp already included stops the compile with `#error`. The text of record is the embedded file `internal/gen/c/runtime/canon_c.h.txt` (DECISIONS 415): this section fixes its contract, the embedded file its bytes.
+- **CS-34 The trap.** `CANON_C_TRAP()` is `abort()` in a hosted build (`std::abort()` from C++), `__builtin_trap()` in a freestanding build under GCC or Clang, and otherwise must be defined by the program (`#error` names it). A program may define it first (a logging handler that does not return). **The undefined-symbol rule**, the same for 0.5.3's `data` mode (ADR-0031): the reference rows name their flags, every row at `-O2` and at `-Os`:
+  - **hosted**, gcc and clang, x86-64: `-std=c99 -fno-stack-protector`;
+  - **freestanding, clang**: `-std=c99 -ffreestanding -nostdlibinc -fno-stack-protector`, on x86-64 (`--target=x86_64-linux-gnu`), i386 (`--target=i386-linux-gnu`, plus `-fno-pic`: a position-independent i386 object leaves the linker-defined `_GLOBAL_OFFSET_TABLE_` undefined), powerpc (`--target=powerpc-linux-gnu`, plus `-fno-pic`) and Cortex-M4 (`--target=thumbv7em-none-eabi -mcpu=cortex-m4`);
+  - **freestanding, gcc** (CS-30 and §9 promise GCC): `-std=c99 -ffreestanding -fno-stack-protector`, without `-nostdlibinc`, which is clang's alone, on x86-64.
+
+  On those rows the undefined-symbol set of every generated and runtime object is a subset of {`abort`} when hosted (an object with no trap has none) and empty when freestanding (CT-09). A toolchain that enables the stack protector adds its own `__stack_chk_fail` and `__stack_chk_guard` to any function with a local array: documented as the toolchain's, not ours.
+
+### 8a.9 Errors, traps and refusals
+
+**At run time.** Total accessors trap (`CANON_C_TRAP()`): `At` past `Len`, `Get` with an id no member holds, a collection's `At`, `ReadAt` or `ReadValueAt` past its count or its segment, `ReadRec` past its class's segment, `Member` past the count, `ToWire` of a value no member holds, a lookup parameter no member holds, an integer lookup's failed check with a NULL `canon_eval`. Partial accessors (`Find`, `FindBy<F>`, `FromWire`, `FromCode`, optional getters, the view's `Get<F>`) return `bool`, always write `*out` (the handle 0, zero, or `Len` for a map's index when absent), and never trap. Integer-parameter lookups signal through `canon_eval` (CS-26). Nothing returns an error code, allocates, or reads a global that changes.
+
+**At build time** (stage E; each names its way out, DECISIONS 305; texts in ERRORS.md):
+
+| Refused | Finding | Way out |
+|---|---|---|
+| `mode: data`, `mode: embedded` | `E8019` `unbuilt`, `alt` `baked` | `baked` (0.5.3 builds `data`) |
+| a translated function in the package | `E8019` `mode`, kind `CTranslatedFn` | make it a lookup (finite parameters, at most 8,192 cells) or a precomputed function, or give the package no C emit |
+| an `input` field | `E8019` `mode`, kind `CInputField` (`InputField`'s way, "emit the package in baked or data mode", is false for C) | keep the input fields in a package of their own with no C emit |
+| `@reload` on a value | `E8202`, as every `baked` and `types` emit | keep the value without `@reload`, or read it with 0.5.3's snapshot open (ADR-0031) |
+| what C++ `baked` refuses (its common and `baked` rules but legacy structs; a case used as a type is refused as in C++) | `E8019` with those kinds and ways | those ways out. Nothing C++ `baked` writes is refused in C; C may lift one of these later with a reviewed reason |
+| precomputed or lookup functions in `types` | `E8014`, as C++ | `baked` |
+| a type of a package without a C emit | `E8004` `noEmit` (and `noCopy`, `consumerCopy`, `copyOptions`) | give that package a C emit |
+| `package`, `namespace`, `open` in `emit c` | `E8003` `option` | remove the option |
+| a bad `prefix` (CN-01), or a `header` that is not `inline` or `stable` | `E8009` `cPrefix`, `cHeader` | a prefix of letters and digits in `_`-joined words, starting with a letter, outside the reserved shapes |
+| two C emits of one package with one prefix | `E8002` `prefix` | another prefix for one of them |
+| two generated C names equal in the program-wide scope | `E8005` `both`, `derived`, `idType`, `finder` with target `c`; `prefix` between packages | `@c(name:)`, a Canon rename, or another prefix |
+| a derived C name that is a C or C++ keyword or reserved, or a C library name | `E8011` `cReserved`, `cLibrary` (the `reserved` and `macro` templates say "C++") | `@c(name:)` or a rename |
+| `@c` on a declaration no generator writes | `E1118`, as `@cpp` | remove it |
+| a C and a C++ emit in one directory | `E8152` | different directories |
+
+### 8a.10 Sample
+
+The sample is regenerated by the generator from the Canon source of ADR-0030 §4.9, never hand-copied (DOCTRINE §4).
+
+### 8a.11 Tests and gates
+
+- **CT-01 The same result.** A C accessor gives the same result as C++'s `baked` accessor for the same source: (1) **values**: integers, enumerator values (positions or codes), `Duration` milliseconds, floats bit for bit, strings byte for byte with their embedded NULs, define values; (2) **order**: entries in entry order, list elements and map pairs in source order, enum members in declaration order (`Member`) and the live ones in declaration order (`LiveMember`), lookup cells in domain order, a bits list in its source order (CL-10), a recursive value's nodes as C++ reaches them; (3) **lookups**: `Find`, `FindBy<F>`, `Get`, `FromWire`, `FromCode` and a map's `Find` hit and **miss** as C++'s do, a miss writing the handle 0 (or `Len`) and returning false; (4) **refusals**: a trap where C++ aborts (and also where C++ leaves `At` unchecked), and an integer lookup's first code, signal count and lower-bound cell as C++'s with a handler that returns. The reference is `binwire.DumpValue` of the IR value, in CONFORMANCE.md §9.2's dump format, against which every target's reader is already compared; where `emit bin` refuses a value C bakes (`DumpValue` gives ""), the reference is the C++ `baked` program's dump of the same value, in the same format; a bits list's order, which the dump does not hold, is CT-06's.
+
+| Test | What it proves | Package |
+|---|---|---|
+| `TestCValues` (CT-02) | `DriverSource` writes, per package, a C program that dumps every value through the public surface in CONFORMANCE.md §9.2's dump format; compiled by `testkit/cc` and run, its output equals `binwire.DumpValue`, or, where that is "", `TestCppBakedDump`'s C++ `baked` dump, for every value of every example with a C emit | `gen/c`, `testkit/golden` |
+| `TestCppBakedDump` (CT-02's oracle) | `gen/cpp`'s `BakedDriverSource` dumps a C++ `baked` package through its public API in the same format; equals `DumpValue` wherever that is not "" | `gen/cpp` |
+| `TestCViewsEqualGetters` (CT-03) | the same driver dumps every value twice, through the getters and through `Read`, `ReadAt`, `ReadRec` and the cursors (the shared subset): equal | `gen/c` |
+| `TestCAddresses` (CT-04; DECISIONS 401 for C) | `Find(key)`, `At(i)`, `Get(id)`, `FindBy<F>` give equal handles for one row; a string's `ptr` is equal across calls | `ir` |
+| `TestCLookups` (CT-05) | every cell of every lookup read through C equals `ir`'s `LookupTable`; integer arguments outside the range give the code, the signal count and the lower bound's cell | `gen/c` |
+| `TestCBitsOrder` (CT-06) | the mask form is chosen only where every row is ascending; a source-ordered list keeps its order in C as in C++ | `gen/c/layout`, `gen/c` |
+| `TestCMisses` (CT-13) | for every example: `Find` and `FindBy<F>` of a key no row holds, `FromWire` of a wire no member holds, `FromCode` of a code no member holds (each enum and coded id, the codes just outside and inside the span), a map's `Find` of an absent key: false, and `*out` written as CS-10, CS-14 and §8a.9 say; `Member(i)` and `LiveMember(i)` for every `i` in declaration order | `gen/c` |
+| `TestCTraps` (CT-14) | death tests, one process each: `At(Len)`, `Get` of a value no member holds, a collection's `At` past its count, `ReadRec` past its segment, `Member(count)`, `ToWire` of a non-member, a lookup with a non-member parameter, an integer lookup out of range with a NULL `canon_eval`: each ends by `CANON_C_TRAP()` (SIGABRT hosted, SIGILL or SIGTRAP freestanding-style `__builtin_trap`) | `gen/c` |
+| `TestExamplesCCompile` (CT-07) | every C golden and driver compiles with gcc and clang at `-std=c99` and the warning promise (§9) with `-Werror`; the example subset also at C11, C17, C23; every header as C++17 and C++20 from a C++ file; every `.gen.c` freestanding for `thumbv7em-none-eabi` (clang `-Os`) and, with `CANON_C_PORTABLE_BITS`, for `powerpc-linux-gnu` (big-endian, compiled); a fixture whose pool passes 4 KB | `testkit/cc`, `testkit/golden` |
+| `TestCSanitized` (CT-08) | the drivers at `-O2 -fsanitize=address,undefined -fno-sanitize-recover=all`, and with `-DCANON_C_PORTABLE_BITS`, give the same dump | `testkit/golden` |
+| `TestCNoAlloc` (CT-09; DECISIONS 728) | each driver linked with `-Wl,--wrap=malloc,--wrap=calloc,--wrap=realloc,--wrap=free` wrappers that abort, writing its dump with `write(2)` from a static buffer (stdio may allocate), runs to the end; each data object has 0 bytes of `.data` and `.bss`, no relocation section against data (`-fPIC`), no `.init_array`; on CS-34's reference rows with their named flags the undefined-symbol set (`nm -u`) of every generated and runtime object is a subset of {`abort`} when hosted (gcc and clang, x86-64) and empty when freestanding (clang on x86-64, i386, powerpc and Cortex-M4; gcc on x86-64), at `-O2` and `-Os`, and on AArch64 when `testkit/cc` has that row (CS-34's rule) | `gen/c`, `testkit/golden` |
+| `TestCStampLinks` (CT-10) | a header regenerated after a data edit that changes a width, linked with the old data object, fails with undefined symbols; with `header: stable`, an edit that keeps every entry leaves the header byte-identical; an edit that only moves pool strings leaves an `inline` header byte-identical unless a constant string cell's offset moves | `gen/c` |
+| `TestFormsConstantTime` (CT-11) | CL-14 on the one step table the getters are rendered from: every entry within the rule, and exactly the code-to-position search form as its exception | `gen/c/layout` |
+| `TestGetterObjects` (CT-16) | every example value's getters compiled out of line (`header: stable`, gcc `-O2 -fno-stack-protector`, x86-64): no backward branch outside CL-17's search form, exempt by name; no call outside the other checked getters, the `static` helpers of the same `.gen.c`, and `CANON_C_TRAP()` | `gen/c` |
+| `TestCStampTypes` (CT-17) | for every example: a member inserted, renamed, retired or reordered within an enum, kind or branch type, a changed `@codes` code, two table entries reordered, and a view's member added, each change that type's stamp and the stamp of every value and lookup naming it, in its package and in another; a consumer built against the older header of either package fails to link against the rebuilt one; a consumer that calls a helper of only the changed type fails too, while one that only switches on its enumerators references nothing and links (documented, rule 3 of CS-04); an unrelated type's consumer still links; across packages, a consumer of each accessor kind that reads another package's type (`Get<V>()`, a lookup, a precomputed result, a list constant) fails against a rebuilt owner; every public record, variant and enum of every example has its type stamp object whether or not another package uses it, and an owner's output is byte-identical with and without an importer | `gen/c` |
+| `TestCPositionTypes` (CT-15) | a generated program passing one position's handle to another position's accessor does not compile, in C and C++ | `gen/c` |
+| `TestLayoutReadBack`, `TestChooserMinimal`, `TestLayoutRecord`, `TestLayoutRecursive` (CT-12) | `clayout`'s Go reference reader returns every value of every example and of generated programs (`testkit/progen`); the chosen form of every column is the minimum of CL-06's costs by brute force; the layout record golden; recursive values (records and variants through lists, maps, dependent maps, keyed lists, `table` fields and optionals; mutual recursion; a class first met at an optional field, at a list that is no cut, at two non-cut fields; three levels and a 1,000-deep chain) read back, their cuts as CL-02's type rule says, one segment per class, rows in its queue order, the identity form where it applies; two runs byte-identical | `gen/c/layout` |
+| `FuzzCLayout`, `FuzzCIdent`, `FuzzCStringLiteral` | random columns of every kind round-trip through the chooser and the Go reader; identifier escaping is injective and never yields a keyword or a reserved name; any bytes printed as a C literal (constants) read back as the same bytes (a sampled compile-and-run oracle, `-std=c99` for trigraphs) | `gen/c/layout`, `ir`, `gen/c` |
+| `TestCoverage`, `TestMutations` | new codes and variants reachable, with operators or `gaps.txt` lines | `testkit/progen` |
+| findings txtars | one per new code or variant: `E8002` `prefix`, `E8005` `prefix`, `E8009` `cPrefix`, `cHeader`, `E8011` `cReserved`, `cLibrary`, `E8019` `CTranslatedFn`, `CInputField`, `unbuilt` for C, `CaseField` for C | `check`, `ir` |
+
+The fuzz targets run 3 minutes at `-parallel 4` in phase A of the release, as every module fuzz target does (IMPLEMENTATION-PLAN.md §7.7). The memory gate is IMPLEMENTATION-PLAN.md §7.6's `bench-c-mem` (CM-01-CM-06, DECISIONS 729), the real-data gate DECISIONS 732's.
+
+---
+
 ## 9. Toolchain floors
 
 | Target | Floor | Why |
 |---|---|---|
 | Go | the current release only: generated Go is built, vetted and smoke-tested with the installed Go; no older release is targeted (DECISIONS 205) | no consumer needs an older release |
 | C++ | C++17 on GCC ≥ 9, Clang ≥ 10, MSVC 19.20 (VS 2019); a translated template that writes a `Float` or `Float32` also needs floating-point `std::to_chars` (libstdc++ ≥ 11, libc++ ≥ 14, MSVC ≥ 19.24), which `canon_runtime.h` checks with a `static_assert` naming the way out | inline variables, `std::optional`, `std::string_view`, `if constexpr` |
+| C | C99 (also C11, C17, C23) on GCC ≥ 9 and Clang ≥ 10; the headers also compile as C++17 and C++20 inside their own `extern "C"`; a freestanding build needs no library and defines `CANON_C_TRAP()` off GCC and Clang (GCC's rule that a freestanding environment supplies `memcpy`, `memset`, `memmove` and `memcmp` is documented for other toolchains; the generated objects reference none); MSVC (VS 2019 16.8, `/std:c11`) proposed and not verified (DECISIONS 731) | `<stdint.h>`, `<stdbool.h>`, `static inline`, hex float literals, `//` comments |
 | bash | 4.2 for a `bash` file that holds an array; a file without one is POSIX sh, read by dash and busybox ash (SHELL.md SH-21, SH-26) | `declare -g`, `declare -A` |
 | nlohmann/json | ≥ 3.9 | `json_fwd.hpp`, `sax_parse` (every document read), `parse(…, allow_exceptions)` (an integer map key) |
 | TypeScript | ≥ 5.0, ESM, target ES2020 or later; options `--strict --noUnusedLocals` (Canon's tests add `--noEmit --types node`); `noUnusedParameters` is not promised | `override`, `BigInt`, `DataView`, and the globals `TextDecoder` and `TextEncoder` (§8.3); conformance tests use `node:test` (Node ≥ 20) |
 
 Float exactness needs no contraction flag; the options that break it, and what `canon_runtime.h`
-refuses or checks, are in CONFORMANCE.md §5. Generated code compiles warning-free with `-Wall -Wextra -Wpedantic` (GCC,
+refuses or checks, are in CONFORMANCE.md §5. Generated C++ compiles warning-free with `-Wall -Wextra -Wpedantic` (GCC,
 Clang) and `/W4` (MSVC); to that end a reader opens files with `fopen_s` under MSVC (DECISIONS 716) and an `Int` literal
 at or below −2^31 carries `LL` (DECISIONS 717).
+
+Generated C compiles warning-free under `-Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wshadow
+-Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wundef -Wdouble-promotion -Wvla` (GCC, Clang). The C row is verified
+on gcc 15.2 and clang 21.1.8 only; its GCC 9 and Clang 10 floors are copied from the C++ row, unverified. No generated C
+string literal passes C99's 4,095-byte limit (§8a.8 CS-30): the pool is a byte array; MSVC's limits on large
+initialisers are unverified.
 
 The MSVC row is verified only by the golden compile on a Windows runner with `cl.exe` (IMPLEMENTATION-PLAN.md §7.8), at the goldens' size. The bulk array forms of §7.3 (DECISIONS 392) are not compiled under MSVC or clang-cl at the scale that motivated them (tens of thousands of elements); their limits there are unverified, and nothing in this repository runs `cl.exe` at that size. A generated function body is at most 1,000 lines (§2.11); MSVC's reaction to larger ones (C1053, C4883) is not verified on `cl.exe`.
 
@@ -4195,6 +4490,7 @@ The MSVC row is verified only by the golden compile on a Windows runner with `cl
   `go 1.23` in `go.mod`: `gofmt -l` clean, `go vet ./...` clean, `go test -race ./...` passing.
   (This record predates DECISIONS 205, which drops the Go 1.23 floor.)
 - A `data` emit's golden tree holds its `.gen.h`, `.gen.cpp`, `canon_runtime.h` and `canon_runtime_bin.h`; the data files its drivers read are `binwire`'s, never typed.
+- **C goldens** (DECISIONS 721, 728). Every example with an `emit c` holds its `.gen.h`, `.gen.c` and `canon_c.h` (and its `.defines.gen.h`) under `expected/`, written by `-update` (DOCTRINE §4); `canon_c.h` is a runtime copy, whose stamp moves only when its text does. Every example that carries a C++ `baked` emit C accepts also carries `emit c`, in its own `out` directory; one that holds a translated function carries none, the refusal proven by `E8019` `CTranslatedFn`'s findings txtar. Each golden is compiled and its driver run by §8a.11's tests (CT-02, CT-07).
 
 ---
 
@@ -4231,16 +4527,16 @@ source of diagnostics (DECISIONS 27); this table says when each code fires.
 | Code | Severity | Trigger |
 |---|---|---|
 | E8001 | error | the target file exists and its first line is not a canon marker (§2.4) |
-| E8002 | error | two emits of `json`, `bin`, `bash`, `env`, `view` or `text` in one package; two emits of a code target whose copies share an owning root or whose options are the same; two `cpp` emits outside `defines` mode with one namespace |
+| E8002 | error | two emits of `json`, `bin`, `bash`, `env`, `view` or `text` in one package; two emits of a code target whose copies share an owning root or whose options are the same; two `cpp` emits outside `defines` mode with one namespace; two `c` emits of one package with one prefix (§8a.1) |
 | E8003 | error | target or option not in §2.1 |
 | E8004 | error | cross-package type without an emit for the same target, or without a copy this copy can use (§2.8), or whose package's cpp emit writes only defines (§2.8) |
-| E8005 | error | two generated names equal in one scope (§3.5) |
+| E8005 | error | two generated names equal in one scope (§3.5); for C, the program's one scope, two packages meeting being `prefix` (CN-08) |
 | W8006 | warning | §3.5 list |
 | E8007 | error | Go emit outside every mapped root |
 | E8008 | error | two Go emits write into one directory (one Go package); two outputs with one path are WIRE.md's `E8152` |
-| E8009 | error | bad mode, package, namespace, out or values; an `out` resolving to a path segment outside `A-Z a-z 0-9 . _ -` (§2.1, DECISIONS 424); an option value of the wrong kind; an invalid `out` list: empty, two entries sharing an owning root, different last elements without `package`, JSON files mixed with directories (§2.1, §2.8); an `emit text` with no `@text` fn (§2.9); an `out` root name with no template for its target, or a quoted root name (§2.1, DECISIONS 439); `namespace` or `values` in a `defines` emit, or a `defines` emit with nothing to write (§2.1) |
+| E8009 | error | bad mode, package, namespace, out or values; an `out` resolving to a path segment outside `A-Z a-z 0-9 . _ -` (§2.1, DECISIONS 424); an option value of the wrong kind; an invalid `out` list: empty, two entries sharing an owning root, different last elements without `package`, JSON files mixed with directories (§2.1, §2.8); an `emit text` with no `@text` fn (§2.9); an `out` root name with no template for its target, or a quoted root name (§2.1, DECISIONS 439); `namespace` or `values` in a `defines` emit, or a `defines` emit with nothing to write (§2.1); a C `prefix` or `header` (§2.1, CN-01, CS-05) |
 | E8010 | error | `ordered` + `@codes` out of order |
-| E8011 | error | override not an identifier, reserved, or (Go) not exported; a name derived without override that is not an identifier (§3.5) |
+| E8011 | error | override not an identifier, reserved, or (Go) not exported; a name derived without override that is not an identifier (§3.5); a derived C name that is a C or C++ keyword, reserved, or a name of the C library list (CN-08) |
 | E8012 | error | `Range`, `Pair`, function type, `_`, non-optional `Never` in an emitted type or value; a `Define` record or define table in a `data` or `embedded` emit (§4.4) |
 | E8013 | error | package-level export fn, or a finite method with a `ref` parameter, in `data` mode |
 | E8014 | error | precomputed or finite export fn, or computed default, in `types` mode |
