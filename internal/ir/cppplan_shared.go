@@ -165,7 +165,7 @@ func definesMode(m Mode) bool { return plannedMode(m) || m == ModeNone || m == M
 // declaredOnly is an unselected package's public IR as declared, broken declarations left out (decision 213), with no value evaluated: what its C++ names need.
 func (s *stage) declaredOnly(u *unit) *Package {
 	p := &Package{Name: u.p.Name, Dir: u.p.Dir, Emits: u.p.Emits}
-	for _, obj := range u.cp.Decls {
+	for i, obj := range u.cp.Decls {
 		if s.info.Broken[obj] {
 			continue
 		}
@@ -175,8 +175,8 @@ func (s *stage) declaredOnly(u *unit) *Package {
 				p.Types = append(p.Types, t)
 			}
 		case *syntax.ConstDecl:
-			if !local(d.Mods) {
-				p.Consts = append(p.Consts, s.constDecl(obj, d))
+			if c := s.declaredConst(u, obj, d, i); c != nil {
+				p.Consts = append(p.Consts, c)
 			}
 		case *syntax.LetDecl:
 			if !local(d.Mods) {
@@ -187,6 +187,18 @@ func (s *stage) declaredOnly(u *unit) *Package {
 		}
 	}
 	return p
+}
+
+// declaredConst is a public const as declared, nil for a local one; a whole u's keeps its rank, which its enums hold once assembled, so the defines its declarations give keep its declaration order (DECISIONS 752 (2), (5)).
+func (s *stage) declaredConst(u *unit, obj check.Object, d *syntax.ConstDecl, order int) *Const {
+	if local(d.Mods) {
+		return nil
+	}
+	c := s.constDecl(obj, d)
+	if u.whole {
+		c.Order = order
+	}
+	return c
 }
 
 // appendDeclaredFn adds an export fn's name, kind and overrides.

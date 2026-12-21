@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/fantasim/canonlang/internal/diag"
 	"github.com/fantasim/canonlang/internal/ir"
 )
 
@@ -159,6 +160,83 @@ func TestDeclarationOrder(t *testing.T) {
 	for i := 1; i < len(want); i++ {
 		if rank[want[i]] <= rank[want[i-1]] {
 			t.Errorf("%s ranked %d, not after %s's %d: ranks %v, want source order %v", want[i], rank[want[i]], want[i-1], rank[want[i-1]], rank, want)
+		}
+	}
+}
+
+// wholeP is a package with a stage-E finding of its own (E8011 cOverride, DECISIONS 722), a constant first so every later declaration ranks above 0, and a table; wholeQ holds a ref into that table, its emit given by the case.
+const (
+	wholeP     = "package p\n\n/// The most.\nconst MOST = 9\n\n/// A colour.\nenum Tone @c(name: \"2tone\") {\n  /// Red.\n  red\n}\n\n/// A tier.\nrecord Tier {\n  /// Its code.\n  code: Int @stable\n}\n\n/// The tiers.\nlet tiers: stable table Tier = {\n  gold { code: 9 }\n  retired bronze { code: 5 }\n  silver { code: 3 }\n}\n\nemit c { out: \"@features/p/c\" }\nemit go { out: \"@features/p/\", package: \"p\" }\n"
+	wholeQ     = "package q\n\nimport p\n\n/// A choice.\nrecord Choice {\n  /// Its tier.\n  tier: ref p.tiers\n}\n\n"
+	wholeTiers = `{ "gold": { "code": 9 }, "bronze": { "$retired": true, "code": 5 }, "silver": { "code": 3 } }`
+)
+
+// wholeWorld is p and q, q's emit as given, built with the packages selected.
+func wholeWorld(t *testing.T, qEmit string, selected ...string) (*world, []*ir.Package) {
+	t.Helper()
+	w := newWorld(t)
+	w.add(t, "p/p.canon", []byte(wholeP))
+	w.add(t, "q/q.canon", []byte(wholeQ+qEmit))
+	w.add(t, "p.tiers.json", []byte(wholeTiers))
+	return w, w.build(t, selected...)
+}
+
+// TestCImportsAssembled is DECISIONS 752 (5): q selected alone, with a c emit, imports p, which is not selected; stage E still assembles p whole, its table's entries in entry order and every declaration ranked, and reports none of p's own findings, which a run selecting p reports.
+func TestCImportsAssembled(t *testing.T) {
+	w, pkgs := wholeWorld(t, "emit c { out: \"@features/q/c\" }\n", "q")
+	if out := w.findings(t); !strings.HasPrefix(out, noFindings) {
+		t.Errorf("q selected alone: want no finding, p's included:\n%s", out)
+	}
+	q := byName(pkgs, "q")
+	if q == nil || byName(pkgs, "p") != nil {
+		t.Fatalf("want q built alone: %v", pkgs)
+	}
+	ref := importOf(q, "p")
+	if ref == nil || ref.Package == nil {
+		t.Fatalf("q's import of p: %+v", ref)
+	}
+	p := ref.Package
+	rank := map[string]int{}
+	for _, typ := range p.Types {
+		switch x := typ.(type) {
+		case *ir.Record:
+			rank[x.Name] = x.Order
+		case *ir.Enum:
+			rank[x.Name] = x.Order
+		}
+	}
+	for _, v := range p.Values {
+		rank[v.Name] = v.Order
+		if v.Name == "tiers" && (v.V == nil || !slices.Equal(v.IDs, []string{"gold", "bronze", "silver"})) {
+			t.Errorf("p.tiers: value %v, ids %v, want evaluated, its entries in order", v.V, v.IDs)
+		}
+	}
+	if len(p.Consts) != 1 || rank["Tone"] <= p.Consts[0].Order || rank["Tier"] <= rank["Tone"] || rank["tiers"] <= rank["Tier"] {
+		t.Errorf("p not whole or not ranked: consts %v, ranks %v", p.Consts, rank)
+	}
+	w, _ = wholeWorld(t, "emit c { out: \"@features/q/c\" }\n")
+	if out := w.findings(t); !strings.Contains(out, string(diag.E8011.Def().Code)) || !strings.Contains(out, "2tone") {
+		t.Errorf("p selected: want its own @c(name:) finding, got:\n%s", out)
+	}
+}
+
+// TestNoCImportsNotAssembled is DECISIONS 752 (5)'s bound: q selected alone with no c emit leaves p unassembled, as before (no extra assembly): its import holds p's emits alone and p's types keep rank 0, so its C++ defines keep their order. It fails if a package without a c emit pulls its imports in.
+func TestNoCImportsNotAssembled(t *testing.T) {
+	w, pkgs := wholeWorld(t, "emit go { out: \"@features/q/\", package: \"q\" }\n", "q")
+	if out := w.findings(t); !strings.HasPrefix(out, noFindings) {
+		t.Errorf("want no finding:\n%s", out)
+	}
+	q := byName(pkgs, "q")
+	if q == nil {
+		t.Fatalf("q not built: %v", pkgs)
+	}
+	ref := importOf(q, "p")
+	if ref == nil || ref.Package == nil || len(ref.Package.Types) > 0 || len(ref.Package.Values) > 0 || len(ref.Package.Emits) == 0 {
+		t.Fatalf("q's import of p: %+v, want p's emits alone", ref)
+	}
+	for _, f := range q.Types[0].(*ir.Record).Fields {
+		if e, ok := f.Type.Ref.Elem.(*ir.Record); !ok || e.Order != 0 {
+			t.Errorf("p's Tier through q's ref: %+v, want rank 0", f.Type.Ref.Elem)
 		}
 	}
 }

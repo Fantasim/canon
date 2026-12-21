@@ -38,14 +38,7 @@ func Build(ctx context.Context, in Input) []*Package {
 	for _, u := range s.order {
 		s.emits(u)
 	}
-	var out []*Package
-	for _, u := range s.order {
-		if u.selected && len(u.emits) > 0 {
-			s.assemble(u)
-			s.orderFns(u)
-			out = append(out, u.p)
-		}
-	}
+	out, whole := s.assembleAll()
 	s.precompute()
 	s.checkPositions()
 	s.lookupDomains()
@@ -55,15 +48,37 @@ func Build(ctx context.Context, in Input) []*Package {
 		if u.selected {
 			s.checkTargetAnnotations(u) // whatever the emits (GRAMMAR.md §8.3, DECISIONS 550)
 		}
-		if u.selected && len(u.emits) > 0 {
+		switch {
+		case u.selected && len(u.emits) > 0:
 			s.finish(u)
 			s.validate(u)
 			s.checkMethodCycles(u)
+		case u.whole:
+			s.finish(u) // its IR, never its findings (DECISIONS 752 (5))
 		}
 	}
 	s.crossPackage()
-	s.fillEntries(out)
+	s.fillEntries(whole)
 	return out
+}
+
+// assembleAll assembles every selected package that declares an emit, out, and every package a selected package with a c emit imports, transitively, selected or not, so an importer's PackageRef.Package is whole whatever the selection: whole is every package assembled (DECISIONS 752 (5)).
+func (s *stage) assembleAll() (out, whole []*Package) {
+	needed := s.importedClosure(func(u *unit) bool { return u.selected && len(emitsFor(u, TargetC)) > 0 })
+	for _, u := range s.order {
+		built := u.selected && len(u.emits) > 0
+		if !built && !needed[u.p.Name] {
+			continue
+		}
+		u.whole = true
+		s.assemble(u)
+		s.orderFns(u)
+		whole = append(whole, u.p)
+		if built {
+			out = append(out, u.p)
+		}
+	}
+	return out, whole
 }
 
 // stage is one run of stage E. named maps a declaration (*types.RecordType, EnumType,
@@ -122,6 +137,7 @@ type unit struct {
 
 	copyRefused map[*syntax.EmitDecl]bool // the emits E8004 copyOptions refuses, which no other per-emit rule judges (DECISIONS 680)
 	cNames      []cHolder
+	whole       bool // assembled: selected with an emit, or imported by a selected package's c emit (DECISIONS 752 (5))
 }
 
 // constSite is a public const with its IR and declaration.

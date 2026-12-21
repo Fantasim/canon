@@ -4,7 +4,7 @@ import "slices"
 
 // noHooks fills NoHook of every data-mode go and cpp emit, each copy, of every package a selected package imports, directly or not: the records and cases (V.Case) the plan of that copy writes no make hook for, beside any other emit of its target (CODEGEN.md §5.14, DECISIONS 363, 612), so an importer reads the owner's decision instead of guessing it. Before the packages finish: an importer's decoded @text results read it (textImports). Only an importer reads it, and a type of another package is reached only through imports, so the transitive imports of the selected packages suffice.
 func (s *stage) noHooks() {
-	imported := s.importedClosure()
+	imported := s.importedClosure(func(u *unit) bool { return u.selected })
 	for _, u := range s.order {
 		if !imported[u.p.Name] {
 			continue
@@ -20,8 +20,8 @@ func (s *stage) noHooks() {
 	}
 }
 
-// importedClosure are the packages the selected ones import, directly or through each other's imports.
-func (s *stage) importedClosure() map[string]bool {
+// importedClosure are the packages the units from reports import, directly or through each other's imports.
+func (s *stage) importedClosure(from func(*unit) bool) map[string]bool {
 	seen := map[string]bool{}
 	var visit func(u *unit)
 	visit = func(u *unit) {
@@ -35,7 +35,7 @@ func (s *stage) importedClosure() map[string]bool {
 		}
 	}
 	for _, u := range s.order {
-		if u.selected {
+		if from(u) {
 			visit(u)
 		}
 	}
