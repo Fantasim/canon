@@ -136,14 +136,16 @@ func lookupWrites(fn *ExportFn) []string {
 	return nil
 }
 
-// declareParams declares a prototype's own names, then each parameter's escaped word, in one scope: two that meet are E8005 both (DECISIONS 746 (4)).
+// declareParams declares a prototype's own names, then each parameter's escaped word, in one scope: two that meet are E8005 derived, a parameter taking no @c(name:), so a Canon rename is the way out (DECISIONS 305, 746 (4)).
 func (pl *CNamePlan) declareParams(origin string, writes []string, params []*Param) {
-	sc := pl.scope(origin)
+	sc, note := pl.scope(origin), foreignNote{derived: true}
+	sc.notes = map[string]foreignNote{}
 	for _, name := range writes {
-		sc.names[name] = origin
+		sc.names[name], sc.notes[name] = origin, note
 	}
 	for _, p := range params {
-		pl.hold(sc, CParamName(p.Name), origin+qnameSep+p.Name, p)
+		name, at := CParamName(p.Name), origin+qnameSep+p.Name
+		pl.noteDeclared(sc, name, note, func() { pl.hold(sc, name, at, p) })
 	}
 }
 
