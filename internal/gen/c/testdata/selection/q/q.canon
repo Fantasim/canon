@@ -1,0 +1,15 @@
+/// The importer: refs into p's baked table.
+package q
+
+import p { items }
+
+/// A pick.
+record Pick {
+  /// The item.
+  item: ref items
+}
+
+/// Picks.
+let picks: [Pick] = [Pick { item: sword }, Pick { item: shield }]
+
+emit c { out: "@out/q" }

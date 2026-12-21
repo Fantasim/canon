@@ -102,7 +102,7 @@ func (g *gen) typeBlocksOf(p *ir.Package, e *ir.Emit) (*foreignPkg, error) {
 		}
 	}
 	sub := &gen{p: &view, e: e, pl: ir.PlanCNames(&view, e), arrays: map[string]*cArray{}, foreign: g.foreign, includes: map[string]bool{}}
-	lay, err := layoutOf(&view, e)
+	lay, err := declaredOf(&view, e)
 	if err != nil {
 		return nil, err
 	}
@@ -114,6 +114,15 @@ func (g *gen) typeBlocksOf(p *ir.Package, e *ir.Emit) (*foreignPkg, error) {
 		return nil, sub.err
 	}
 	return &foreignPkg{e: e, pl: sub.pl, lay: lay, types: sub.types, stamps: sub.stamps}, nil
+}
+
+// declaredOf is what p's type blocks read under emit e (DECISIONS 756 (1)): a baked emit's tables' id blocks, enums and
+// classes, none of its values; a types emit's layout, which reads no value already.
+func declaredOf(p *ir.Package, e *ir.Emit) (*clayout.Package, error) {
+	if e.Mode == ir.ModeBaked {
+		return clayout.Declared(p), nil
+	}
+	return layoutOf(p, e)
 }
 
 // includeLines are the headers of the imports the header names, by relative path, in byte order (CS-01, CS-16, §2.8).

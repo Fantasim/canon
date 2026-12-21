@@ -6,6 +6,7 @@ import (
 
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
+	"github.com/fantasim/canonlang/internal/value"
 )
 
 // IDs is a table's id block (CL-18): its keys, its codes when coded (frame of reference from the smallest),
@@ -54,6 +55,44 @@ func idBlocks(p *ir.Package, values []*Value) []*IDs {
 			b.Codes = codeColumn(set.Codes, set.Signed)
 		}
 		out = append(out, b)
+	}
+	return out
+}
+
+// Declared is what another package's type blocks read of p (DECISIONS 756 (1)): its class graph, its enums' tables and
+// its tables' id blocks from their entries, pooled with nothing else; no value and no stored result is laid out, so an
+// importer's output does not depend on whether the run selects p.
+func Declared(p *ir.Package) *Package {
+	out := &Package{Classes: newGraph(p).classes(), IDs: declaredIDs(p), Enums: enumTables(p)}
+	out.Pool = newPool(poolStrings(p, out))
+	(&encoder{pool: out.Pool}).tables(out)
+	return out
+}
+
+// declaredIDs are the id blocks of p's tables: a coded table's from its declaration, another's from its entries' keys
+// and retired bits (CL-18).
+func declaredIDs(p *ir.Package) []*IDs {
+	var out []*IDs
+	for _, v := range p.Values {
+		switch {
+		case v.Type.Kind != types.Table:
+		case v.Type.Coded != nil:
+			set := v.Type.Coded
+			out = append(out, &IDs{Table: v.Name, Keys: stringColumn(RoleKey, set.Keys), Retired: boolColumn(set.Retired), Codes: codeColumn(set.Codes, set.Signed)})
+		case v.V != nil:
+			rows, _ := elements(&v.Type, v.V)
+			out = append(out, &IDs{Table: v.Name, Keys: keysColumn(rows), Retired: boolColumn(retiredBits(rows))})
+		}
+	}
+	return out
+}
+
+// retiredBits are a table's entries' retired bits, in entry order.
+func retiredBits(rows []value.Value) []bool {
+	out := make([]bool, 0, len(rows))
+	for _, x := range rows {
+		e, ok := x.(*value.Record)
+		out = append(out, ok && e.Ident != nil && e.Ident.Retired)
 	}
 	return out
 }

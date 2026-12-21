@@ -1,0 +1,35 @@
+/// The owner: a record method, a table, a precomputed list and record, and strings that sort before the table's keys.
+package p
+
+/// A grade.
+enum Grade { low, high }
+
+/// An item.
+record Item {
+  /// Its name.
+  name: String
+  /// Its price at a grade.
+  export fn price(self, g: Grade) -> Int {
+    return match g {
+      low => 1
+      high => 2
+    }
+  }
+}
+
+/// A precomputed list.
+export fn primes() -> [Int] { return [2, 3, 5] }
+
+/// A precomputed record.
+export fn origin() -> Item { return { name: "origin" } }
+
+/// Items.
+let items: table Item = {
+  sword { name: "Sword" }
+  shield { name: "Shield" }
+}
+
+/// Words that sort first in the pool, moving the table's keys.
+let words: [String] = ["AAAA", "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "a", "aardvark", "Zed"]
+
+emit c { out: "@out/p" }

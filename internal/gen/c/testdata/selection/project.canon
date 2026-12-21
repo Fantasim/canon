@@ -1,0 +1,7 @@
+/// A run selecting q alone (CODEGEN.md §2.8, §8a.3 CS-04; DECISIONS 752 (5), 756 (1)): p is then assembled with its tables alone.
+project cselection {
+  canon: "0.2"
+  roots {
+    out: "gen"
+  }
+}
