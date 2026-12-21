@@ -8933,3 +8933,13 @@ round 2", "PS1 review", "PS2 round 2"):
      have moved a C word fails that test instead. Reason: `ir/constants.go` stood at 499 of the audit's 500 lines after IR-CPLAN;
      rule 4's moves freed about 11; the C vocabulary belongs with the C target's runtime package, which every C consumer imports;
      reviewed under §4's rule with no consumer yet (`gen/c` is built after) (ROOM-IR-052B, v0.5.2 run, 2026-12-21).
+746. **Six readings of C value names (CODEGEN.md §3.3 CN-04, CN-06, §3.5 CN-08, §8a.2 CL-15, §8a.6 CS-21, §8a.7 CS-26; follows
+     722, 742, 744).** (1) A view member is judged reserved on the `_X` and `__` shapes and the keywords only; CN-08's library
+     prefixes (`str`, `mem`, `is`, `to`, `wcs`, `E`) reserve file-scope names, not struct members. (2) An optional field whose
+     word CN-06 must escape is `E8011` `cReserved` (its presence member would hold `__`); the way out is `@c(name:)`. (3) The pool
+     `pfx_d_pool` and every per-package object without a stamp are in CN-08's one scope: two packages sharing a prefix whose objects
+     meet are `E8005` `prefix`. (4) A lookup parameter's escaped word that meets another parameter or a name the function writes
+     (CS-26's `ev`) is `E8005` `both`. (5) A dependent branch of a structured type takes the position `<P>_<Branch>`, as its
+     `At<Branch>` accessor (CS-13); a stored structured per-row result takes `<P>_<Fn>`; a map whose values are collections uses
+     `<P>_Elem`. (6) `@c(name:)` on a value renames `pfx_Get<V>` only (744 (3)). Reason: each keeps generated C valid and
+     every collision a finding, by the strictest reading (25) where the C rules were silent (IR-CPLAN-DATA, v0.5.2 run, 2026-12-21).
