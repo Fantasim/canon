@@ -1,0 +1,73 @@
+CODEGEN.md §2.8, §8a.9, DECISIONS 756 (2), 758: q imports p, under c, and p2, under b, and no package that has two copies: p's output reaches r's copy under c and p2's reaches r's copy under b, so q's copy under b reaches two copies of r though it imports none of them (copyMix, naming the import through which the second is reached).
+-- project.canon --
+project probe {
+  canon: "0.2"
+  roots {
+    b: "b"
+    c: "c"
+    d: "d"
+  }
+}
+-- r/r.canon --
+package r
+
+/// A colour.
+enum Tone { red, blue }
+
+emit c { out: ["@b/r", "@c/r"] }
+-- p/p.canon --
+package p
+
+import r { Tone }
+
+/// A p badge.
+record Badgep {
+  /// A count.
+  n: Int
+}
+
+/// Its colour.
+record Otherp {
+  /// Its colour.
+  tone: Tone
+}
+
+emit c { out: "@c/p" }
+-- p2/p2.canon --
+package p2
+
+import r { Tone }
+
+/// A p2 badge.
+record Badgep2 {
+  /// A count.
+  n: Int
+}
+
+/// Its colour.
+record Otherp2 {
+  /// Its colour.
+  tone: Tone
+}
+
+emit c { out: "@b/p2" }
+-- q/q.canon --
+package q
+
+import p { Badgep }
+import p2 { Badgep2 }
+
+/// A holder.
+record Holder {
+  /// Its badge.
+  badge: Badgep
+  /// Its other badge.
+  other: Badgep2
+}
+
+emit c { out: "@b/q" }
+-- findings.txt --
+error[E8004]  q/q.canon:14:15
+  this c copy reaches the c copy of package r under root c and, through package p2, the one under root b: one program would hold two C types for one Canon type; emit p2 under root c too, or give r one c emit
+
+1 error, 0 warnings in 4 packages (…)

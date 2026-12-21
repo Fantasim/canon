@@ -43,7 +43,7 @@ record Holder {
 
 emit c { out: "@b/q" }
 -- findings.txt --
-error[E8004]  q/q.canon:14:6
-  this c copy uses the c copy of package r under root b, but its copy of package p uses the one under root c: one program would hold two C types for one Canon type; emit p under root b too, or give r one c emit
+error[E8004]  q/q.canon:14:15
+  this c copy reaches the c copy of package r under root b and, through package p, the one under root c: one program would hold two C types for one Canon type; emit p under root b too, or give r one c emit
 
 1 error, 0 warnings in 3 packages (…)

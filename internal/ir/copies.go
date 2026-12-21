@@ -102,7 +102,7 @@ func (s *stage) checkCopies(u *unit, es *emitSite) {
 		return
 	}
 	proj, target := s.in.Project, es.e.Target
-	root := check.RootLabel(proj, check.OwningRoot(proj, es.e.Dir))
+	root := s.rootOfEmit(es.e)
 	for _, imp := range u.p.Imports {
 		first, used := u.importUse(imp.Name, target)
 		n := countTarget(imp.Emits, target)

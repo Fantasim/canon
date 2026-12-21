@@ -1,46 +1,77 @@
 package ir
 
 import (
-	"slices"
-
 	"github.com/fantasim/canonlang/internal/check"
 	"github.com/fantasim/canonlang/internal/diag"
 )
 
-// checkCopyMix is E8004 `copyMix`, at a placed c emit copy es of u: its copy of an imported package R is not the copy of R that its copy of an imported package P uses, P importing R too, so one program would hold two C types for one Canon type; once per pair (R, P) (CODEGEN.md §2.8, §8a.9, DECISIONS 756 (2)). Only the c target: a copy of an import it cannot use is E8004 `noCopy` or `consumerCopy`'s.
+// copyReach is a copy of package pkg that a c copy's output reaches, through the import via of the copy (none for an import the copy uses itself).
+type copyReach struct {
+	pkg  string
+	copy *Emit
+	via  string
+}
+
+// checkCopyMix is E8004 `copyMix`, at a placed c emit copy es of u: the copies of one package R its output reaches, through its own types and through each import's copy, transitively, are not one copy, whether or not u imports R; once per such R, naming the first copy reached (its own, else through the first import in import order) and the import through which the second is reached (CODEGEN.md §2.8, §8a.9, DECISIONS 756 (2), 758). A copy of an import it cannot use is E8004 `noCopy` or `consumerCopy`'s.
 func (s *stage) checkCopyMix(u *unit, es *emitSite) {
 	if es.e.Target != TargetC || !writesCode(es.e) || es.e.Dir == "" {
 		return
 	}
-	for _, via := range u.p.Imports {
-		dep, viaUse := s.units[via.Name], copyFor(s.in.Project, via.Emits, es.e)
-		if _, used := u.importUse(via.Name, TargetC); !used || dep == nil || viaUse == nil || viaUse.Dir == "" {
-			continue
-		}
-		for _, pkg := range u.p.Imports {
-			s.copyMixPair(u, es, pkg, via, viaUse)
+	first, done := map[string]*Emit{}, map[string]bool{}
+	for _, r := range s.reachedCopies(u, es.e) {
+		f, seen := first[r.pkg]
+		switch {
+		case !seen:
+			first[r.pkg] = r.copy
+		case f != r.copy && !done[r.pkg]:
+			done[r.pkg] = true
+			u.report(diag.E8004.AtCopyMix(es.outSpan, r.pkg, r.via, s.rootOfEmit(f), s.rootOfEmit(r.copy)))
 		}
 	}
 }
 
-// copyMixPair is checkCopyMix for the import pkg of u and the import via, whose copy viaUse es's copy uses: pkg must be used by u and by via.
-func (s *stage) copyMixPair(u *unit, es *emitSite, pkg, via *PackageRef, viaUse *Emit) {
-	if pkg == via || !s.uses(u, pkg.Name) || !s.uses(s.units[via.Name], pkg.Name) {
-		return
+// reachedCopies are the copies of packages e's output reaches in reach order: the copies of u's own imports it uses, then, import by import, those each such copy reaches in turn.
+func (s *stage) reachedCopies(u *unit, e *Emit) []copyReach {
+	var out []copyReach
+	imports := map[*PackageRef]*Emit{}
+	for _, imp := range u.p.Imports {
+		if use := s.usedCopy(u, imp, e); use != nil {
+			imports[imp] = use
+			out = append(out, copyReach{pkg: imp.Name, copy: use})
+		}
 	}
-	mine, theirs := copyFor(s.in.Project, pkg.Emits, es.e), copyFor(s.in.Project, pkg.Emits, viaUse)
-	if mine == nil || theirs == nil || mine == theirs || mine.Dir == "" || theirs.Dir == "" {
-		return
+	for _, imp := range u.p.Imports {
+		if use := imports[imp]; use != nil {
+			out = s.reachThrough(out, imp.Name, s.units[imp.Name], use, map[*Emit]bool{})
+		}
 	}
-	u.report(diag.E8004.AtCopyMix(es.span(), pkg.Name, via.Name, s.rootOfEmit(mine), s.rootOfEmit(theirs)))
+	return out
 }
 
-// uses reports that unit u imports package name and uses it in c code.
-func (s *stage) uses(u *unit, name string) bool {
-	if _, used := u.importUse(name, TargetC); !used {
-		return false
+// reachThrough adds to out the copies of the imports package unit dep uses through its copy use, each tagged with via, and those they reach in turn; seen holds the copies already walked.
+func (s *stage) reachThrough(out []copyReach, via string, dep *unit, use *Emit, seen map[*Emit]bool) []copyReach {
+	if dep == nil || seen[use] {
+		return out
 	}
-	return slices.ContainsFunc(u.p.Imports, func(r *PackageRef) bool { return r.Name == name })
+	seen[use] = true
+	for _, imp := range dep.p.Imports {
+		if next := s.usedCopy(dep, imp, use); next != nil {
+			out = append(out, copyReach{pkg: imp.Name, copy: next, via: via})
+			out = s.reachThrough(out, via, s.units[imp.Name], next, seen)
+		}
+	}
+	return out
+}
+
+// usedCopy is the copy of import imp that copy e of u uses, nil when u's output does not use imp, e finds no copy of it, or that copy is placed nowhere (E8004 `noCopy`, `consumerCopy`).
+func (s *stage) usedCopy(u *unit, imp *PackageRef, e *Emit) *Emit {
+	if _, used := u.importUse(imp.Name, TargetC); !used {
+		return nil
+	}
+	if use := copyFor(s.in.Project, imp.Emits, e); use != nil && use.Dir != "" {
+		return use
+	}
+	return nil
 }
 
 // rootOfEmit is the owning root of emit e as findings name it (DECISIONS 269).
