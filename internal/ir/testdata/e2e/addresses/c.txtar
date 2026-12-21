@@ -1,0 +1,44 @@
+DECISIONS 401 for C, CODEGEN.md §8a.10 CT-04: TestCAddresses's project. ca bakes a coded table with two stable fields and two keyed lists (a String key and an Int key) under emit c, whose rows every lookup must give one handle for.
+-- ca/ca.canon --
+package ca
+
+/// An item.
+record Item {
+  /// Its code.
+  code: UInt16 @stable
+  /// Its slug.
+  slug: String @stable
+  /// Its name.
+  name: String
+}
+
+/// The items.
+let items: stable table Item = {
+  sword { code: 10, slug: "sw", name: "Sword" }
+  shield { code: 11, slug: "sh", name: "Shield" }
+  herb { code: 20, slug: "he", name: "Herb" }
+}
+
+/// A rank, keyed by its name.
+record Rank {
+  /// The key.
+  name: String
+  /// Its weight.
+  weight: Int
+}
+
+/// The ranks.
+let ranks: [Rank] keyed by name = [{ name: "private", weight: 1 }, { name: "general", weight: 9 }, { name: "major", weight: 5 }]
+
+/// A step, keyed by its number.
+record Step {
+  /// The key.
+  n: Int
+  /// Its label.
+  label: String
+}
+
+/// The steps.
+let steps: [Step] keyed by n = [{ n: 40, label: "forty" }, { n: -7, label: "minus seven" }, { n: 3, label: "three" }]
+
+emit c { out: "@features/ca" }

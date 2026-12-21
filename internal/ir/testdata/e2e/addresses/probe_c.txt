@@ -1,0 +1,90 @@
+#include <stdio.h>
+#include <string.h>
+#include "ca.gen.h"
+
+static void check(const char *name, int ok) {
+    printf("%s %s\n", name, ok ? "ok" : "FAIL");
+}
+
+static const ca_ItemId ids[] = { ca_ItemId_sword, ca_ItemId_shield, ca_ItemId_herb };
+
+/* items: Find(key), At(i), Get(id) and FindBySlug name one row. */
+static int itemsHandles(void) {
+    const ca_Items *v = ca_GetItems();
+    int bad = 0;
+    for (uint32_t i = 0u; i < ca_Items_Len(v); i++) {
+        const ca_ItemsRow at = ca_Items_At(v, i);
+        ca_ItemsRow found, bySlug;
+        bad += !ca_Items_Find(v, ca_Items_Key(v, at), &found) || found.i_ != at.i_;
+        bad += ca_Items_Get(v, ca_Items_GetId(v, at)).i_ != at.i_;
+        bad += !ca_Items_FindBySlug(v, ca_Items_GetSlug(v, at), &bySlug) || bySlug.i_ != at.i_;
+        bad += ca_Items_Get(v, ids[i]).i_ != at.i_ && ca_Items_GetId(v, at) == ids[i];
+    }
+    return bad;
+}
+
+static int itemsDistinct(void) {
+    const ca_Items *v = ca_GetItems();
+    ca_ItemsRow a, b;
+    return ca_Items_Find(v, canon_str_of("sword"), &a) && ca_Items_Find(v, canon_str_of("herb"), &b) && a.i_ != b.i_ &&
+           ca_Items_Get(v, ca_ItemId_herb).i_ == b.i_ && ca_Items_Get(v, ca_ItemId_sword).i_ == a.i_;
+}
+
+/* a string's ptr is equal across calls, whichever lookup reached the row. */
+static int itemsPtr(void) {
+    const ca_Items *v = ca_GetItems();
+    ca_ItemsRow a, b;
+    if (!ca_Items_Find(v, canon_str_of("shield"), &a) || !ca_Items_FindBySlug(v, canon_str_of("sh"), &b)) {
+        return 1;
+    }
+    return ca_Items_GetName(v, a).ptr == ca_Items_GetName(v, ca_Items_At(v, 1u)).ptr &&
+           ca_Items_GetName(v, a).ptr == ca_Items_GetName(v, b).ptr && ca_Items_Key(v, a).ptr == ca_Items_Key(v, b).ptr &&
+           ca_Items_GetSlug(v, a).ptr == ca_Items_GetSlug(v, ca_Items_Get(v, ca_ItemId_shield)).ptr &&
+           ca_Items_GetName(v, a).ptr != NULL;
+}
+
+static int ranksHandles(void) {
+    const ca_Ranks *v = ca_GetRanks();
+    int bad = 0;
+    for (uint32_t i = 0u; i < ca_Ranks_Len(v); i++) {
+        const ca_RanksRow at = ca_Ranks_At(v, i);
+        ca_RanksRow found;
+        bad += !ca_Ranks_Find(v, ca_Ranks_GetName(v, at), &found) || found.i_ != at.i_;
+    }
+    return bad;
+}
+
+static int ranksPtr(void) {
+    const ca_Ranks *v = ca_GetRanks();
+    ca_RanksRow a;
+    return ca_Ranks_Find(v, canon_str_of("general"), &a) && ca_Ranks_GetName(v, a).ptr == ca_Ranks_GetName(v, ca_Ranks_At(v, a.i_)).ptr &&
+           ca_Ranks_GetName(v, a).ptr != NULL;
+}
+
+static int stepsHandles(void) {
+    const ca_Steps *v = ca_GetSteps();
+    int bad = 0;
+    for (uint32_t i = 0u; i < ca_Steps_Len(v); i++) {
+        const ca_StepsRow at = ca_Steps_At(v, i);
+        ca_StepsRow found;
+        bad += !ca_Steps_Find(v, ca_Steps_GetN(v, at), &found) || found.i_ != at.i_;
+    }
+    return bad;
+}
+
+static int stepsPtr(void) {
+    const ca_Steps *v = ca_GetSteps();
+    ca_StepsRow a;
+    return ca_Steps_Find(v, -7, &a) && ca_Steps_GetLabel(v, a).ptr == ca_Steps_GetLabel(v, ca_Steps_At(v, 1u)).ptr;
+}
+
+int main(void) {
+    check("items Find, Get and FindBySlug are At", itemsHandles() == 0);
+    check("items rows differ", itemsDistinct());
+    check("items strings keep their ptr", itemsPtr());
+    check("ranks Find is At", ranksHandles() == 0);
+    check("ranks string keeps its ptr", ranksPtr());
+    check("steps Find is At", stepsHandles() == 0);
+    check("steps string keeps its ptr", stepsPtr());
+    return 0;
+}
