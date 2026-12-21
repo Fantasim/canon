@@ -1374,13 +1374,13 @@ Owner: CODEGEN.md, WIRE.md.
 | E8002 | error | check | CODEGEN.md §2.1 | two emits of `json`, `bin`, `bash`, `env`, `view` or `text` in one package; two emits of a code target whose copies share an owning root or whose options are the same; two `cpp` emits outside `defines` mode with one namespace; two `c` emits with one prefix |
 | E8003 | error | check | CODEGEN.md §2.1 | unknown emit target or emit option |
 | E8004 | error | ir | CODEGEN.md §2.8 | a type of a package that has no emit for the same target, or no copy this copy can use (none under its root among several, or its only copy under another consumer root); or a type of a package whose cpp copy this copy uses is in `defines` mode (DECISIONS 569, 612); or two copies of one emit using copies of an imported package that differ in mode or options (DECISIONS 680) |
-| E8005 | error | ir | CODEGEN.md §3.5, §8a.1, SHELL.md §5 | two generated names collide in one scope (two packages a Go emit reaches included), or a C++ name equals a #define of a package it does not read; two C names equal in the one program-wide scope of every C emit |
+| E8005 | error | ir | CODEGEN.md §3.5, SHELL.md §5 | two generated names collide in one scope (two packages a Go emit reaches included), or a C++ name equals a #define of a package it does not read; two C names equal in the one program-wide scope of every C emit |
 | W8006 | warning | ir | CODEGEN.md §3.5 | a generated C++ name is a common platform macro |
 | E8007 | error | ir | CODEGEN.md §2.8 | a Go output under no root mapped by `go_module` |
 | E8008 | error | ir | CODEGEN.md §2.3 | two Go emits write into one directory |
 | E8009 | error | check | CODEGEN.md §2.1, §2.8, §3.3, SHELL.md §2 | invalid emit option value (mode, package, namespace, out, values, prefix, an empty `values`; a bash or env `out` file name SH-02 refuses; a bash or env `values` name that is no public let or const; a bash or env emit that writes nothing; a `c` `prefix` CN-01 refuses, or a `c` `header` other than `inline` or `stable`), option of the wrong kind, an option given twice, or an invalid `out` path (a character outside the portable set, DECISIONS 424) or `out` list (empty, two entries sharing an owning root, different last elements without `package`, JSON files mixed with directories, a `text` copy under a consumer root), or an invalid `open` (DECISIONS 339, 343, 362, 619: a name that is no public enum or coded table's `let`, or a table whose ids carry no code), an `out` root name with no template for the target, or a quoted root name (DECISIONS 439); `namespace` or `values` on a `defines`-mode cpp emit, or one with no `@cpp(defines:)` to write; a `bin` `out` entry naming a file |
 | E8010 | error | ir | CODEGEN.md §5.2 | an `ordered` enum whose codes do not increase |
-| E8011 | error | ir | CODEGEN.md §3.4, §3.5, SHELL.md §5 | an override or a derived name that is not a usable identifier in the target (for C, also a C or C++ keyword, a reserved name or a C library name) |
+| E8011 | error | ir | CODEGEN.md §3.5, SHELL.md §5 | an override or a derived name that is not a usable identifier in the target (for C, also a C or C++ keyword, a reserved name or a C library name) |
 | E8012 | error | ir | CODEGEN.md §4.4, §7.9 | an emitted type or value with no representation in generated code; `@cpp(defines:)` on a `let` that is not a coded table, or on one whose entries a `load` gives |
 | E8013 | error | ir | CODEGEN.md §5.10 | an export fn that `data` mode cannot hold; the message names the mode that builds it |
 | E8014 | error | ir | CODEGEN.md §5.13 | something `types` mode cannot emit (precomputed data, computed default, a key read), on the emit's own records or on another package's records it reads |
@@ -1491,7 +1491,7 @@ Owner: CODEGEN.md, WIRE.md.
 | E8009 | shellValues | name:Name, target:Name | `values of emit {target}: {name} is not a public let or const of this package` |
 | E8009 | shellEmpty | target:Name | `emit {target} writes nothing: this package has no public const or let, or every field of each it selects is an input; remove the emit` |
 | E8009 | cPrefix | value:Text | `invalid prefix "{value}" for emit c: expected words of letters and digits joined by _, starting with a letter, not canon or canon_… nor a shape C reserves` |
-| E8009 | cHeader | value:Text | `invalid header {value} for emit c: expected inline or stable` |
+| E8009 | cHeader | value:Name | `invalid header {value} for emit c: expected inline or stable` |
 | E8010 | - | enum:Name | `ordered enum {enum} has codes that do not increase in declaration order` |
 | E8011 | override | name:Text, target:Name | `{name} is not a valid {target} identifier for @{target}(name:)` |
 | E8011 | written | name:Text, target:Name | `{name} is a name the generated {target} code writes bare: choose another @{target}(name:)` |

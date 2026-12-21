@@ -530,7 +530,7 @@ var constructed = []*Builder{
 	E8009.AtShellValues(sampleSpan, sampleName, sampleName),
 	E8009.AtShellEmpty(sampleSpan, sampleName),
 	E8009.AtCPrefix(sampleSpan, sampleText),
-	E8009.AtCHeader(sampleSpan, sampleText),
+	E8009.AtCHeader(sampleSpan, sampleName),
 	E8010.At(sampleSpan, sampleName),
 	E8011.AtOverride(sampleSpan, sampleText, sampleName),
 	E8011.AtWritten(sampleSpan, sampleText, sampleName),

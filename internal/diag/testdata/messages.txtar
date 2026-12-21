@@ -528,7 +528,7 @@ E8009 prefix: invalid prefix "0.9" for emit resource.vocab.items: write "" or up
 E8009 shellValues: values of emit resource.vocab.items: resource.vocab.items is not a public let or const of this package
 E8009 shellEmpty: emit resource.vocab.items writes nothing: this package has no public const or let, or every field of each it selects is an input; remove the emit
 E8009 cPrefix: invalid prefix "0.9" for emit c: expected words of letters and digits joined by _, starting with a letter, not canon or canon_… nor a shape C reserves
-E8009 cHeader: invalid header 0.9 for emit c: expected inline or stable
+E8009 cHeader: invalid header resource.vocab.items for emit c: expected inline or stable
 E8010 -: ordered enum resource.vocab.items has codes that do not increase in declaration order
 E8011 override: 0.9 is not a valid resource.vocab.items identifier for @resource.vocab.items(name:)
 E8011 written: 0.9 is a name the generated resource.vocab.items code writes bare: choose another @resource.vocab.items(name:)

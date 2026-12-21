@@ -2442,7 +2442,7 @@ var Registry = []Def{
 			{Name: "shellValues", Args: []Arg{{Name: "name", Type: ArgTypeName}, {Name: "target", Type: ArgTypeName}}, Template: "values of emit {target}: {name} is not a public let or const of this package"},
 			{Name: "shellEmpty", Args: []Arg{{Name: "target", Type: ArgTypeName}}, Template: "emit {target} writes nothing: this package has no public const or let, or every field of each it selects is an input; remove the emit"},
 			{Name: "cPrefix", Args: []Arg{{Name: "value", Type: ArgTypeText}}, Template: "invalid prefix \"{value}\" for emit c: expected words of letters and digits joined by _, starting with a letter, not canon or canon_… nor a shape C reserves"},
-			{Name: "cHeader", Args: []Arg{{Name: "value", Type: ArgTypeText}}, Template: "invalid header {value} for emit c: expected inline or stable"},
+			{Name: "cHeader", Args: []Arg{{Name: "value", Type: ArgTypeName}}, Template: "invalid header {value} for emit c: expected inline or stable"},
 		},
 	},
 	{
@@ -7561,7 +7561,7 @@ func (codeE8004) AtCopyOptions(span source.Span, pkg string, imp string, root st
 	return newBuilder(&Registry[263], 4, span, pkg, imp, root, other)
 }
 
-// E8005: two generated names collide in one scope (two packages a Go emit reaches included), or a C++ name equals a #define of a package it does not read; two C names equal in the one program-wide scope of every C emit (CODEGEN.md §3.5, §8a.1, SHELL.md §5).
+// E8005: two generated names collide in one scope (two packages a Go emit reaches included), or a C++ name equals a #define of a package it does not read; two C names equal in the one program-wide scope of every C emit (CODEGEN.md §3.5, SHELL.md §5).
 var E8005 codeE8005
 
 type codeE8005 struct{}
@@ -7871,7 +7871,7 @@ func (codeE8010) At(span source.Span, enum string) *Builder {
 	return newBuilder(&Registry[268], 0, span, enum)
 }
 
-// E8011: an override or a derived name that is not a usable identifier in the target (for C, also a C or C++ keyword, a reserved name or a C library name) (CODEGEN.md §3.4, §3.5, SHELL.md §5).
+// E8011: an override or a derived name that is not a usable identifier in the target (for C, also a C or C++ keyword, a reserved name or a C library name) (CODEGEN.md §3.5, SHELL.md §5).
 var E8011 codeE8011
 
 type codeE8011 struct{}

@@ -8830,3 +8830,11 @@ round 2", "PS1 review", "PS2 round 2"):
      `canon_c.h`'s names added to `E8011`'s define check for a package with a C emit (722). Reason: the defines header
      is preprocessor text, compiled as C99 unchanged in the prototype, and C code that reads legacy defines reads the
      same names.
+734. **CN-01 judges the prefix a C emit uses, the default included (CODEGEN.md §2.1, §3.3 CN-01; follows 25, 721,
+     722).** When an `emit c` writes no `prefix`, the prefix is the package path with `.` → `_`, and it meets CN-01 as a
+     written one does: a default that is `canon`, begins with `canon_` or begins with a shape C reserves (a package
+     `strings`, `memo`, `tokens`) is `E8009` `cPrefix` at the emit's target word, its value the derived prefix, its way out a
+     `prefix` option. `header` is a bare word, as `mode` (`E8009` `cHeader`, its value a `Name`); `prefix` a constant string.
+     Reason: CN-01 exists so that no generated name lands in a namespace C reserves; a default exempt from it would write
+     such names for every package whose last segment begins `str`, `mem`, `is`, `to` or `wcs` (S2's review, v0.5.2 run,
+     2026-12-21, found the spec silent on the default); refusing is the strictest reading (25).
