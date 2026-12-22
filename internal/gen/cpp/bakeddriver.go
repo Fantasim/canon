@@ -44,7 +44,7 @@ func BakedDriverSource(p *ir.Package, e *ir.Emit) ([]ir.File, error) {
 func (d *driver) bakedRun(v *ir.Value) string {
 	getter, _ := d.g.pl.Accessor(v)
 	text, shape := bakedDriverValueText, driverDump
-	if v.Type.Kind == types.Table && v.Type.Elem != nil {
+	if v.Type.Kind == types.Table { // newDriver's plan refused a table naming no element
 		text = bakedDriverTableText
 		d.need(v.Type.Elem.Named)
 	} else {

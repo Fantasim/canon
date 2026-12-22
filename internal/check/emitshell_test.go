@@ -3,6 +3,7 @@ package check_test
 import (
 	"context"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/fantasim/canonlang/internal/check"
@@ -45,17 +46,17 @@ func atKind(option, target string, k diag.Kind) findingAt {
 	return func(s source.Span) *diag.Builder { return diag.E8009.AtKind(s, option, target, k) }
 }
 
-// messages are the messages of want, rendered by the registry, sorted.
+// messages are the messages of want, each reported at a span of its own so that a finding expected twice is counted twice, sorted.
 func messages(t *testing.T, want []findingAt) []string {
 	t.Helper()
 	set := &source.FileSet{}
-	src, err := set.Add("m.canon", "/m.canon", []byte("package m\n"))
+	src, err := set.Add("m.canon", "/m.canon", []byte("package m\n"+strings.Repeat("\n", len(want))))
 	if err != nil {
 		t.Fatal(err)
 	}
 	bag := diag.NewBag(set, "m")
-	for _, w := range want {
-		w(source.Span{File: src.ID, Start: 0, End: 1}).Report(bag)
+	for i, w := range want {
+		w(source.Span{File: src.ID, Start: source.Pos(i), End: source.Pos(i + 1)}).Report(bag)
 	}
 	return findingMessages(bag.Findings())
 }
@@ -70,18 +71,19 @@ func findingMessages(found []diag.Finding) []string {
 	return out
 }
 
-// checkShellSource checks src as package a's one file, under proj, and returns every finding.
-func checkShellSource(t *testing.T, proj *project.Project, src string) []diag.Finding {
+// checkPackageSource checks src as the one file of the package pkg, under proj, and returns every finding.
+func checkPackageSource(t *testing.T, proj *project.Project, pkg, src string) []diag.Finding {
 	t.Helper()
 	set := &source.FileSet{}
-	f, err := set.Add("a/a.canon", "/a/a.canon", []byte("package a\n\n"+src))
+	dir := strings.ReplaceAll(pkg, ".", "/")
+	f, err := set.Add(dir+"/x.canon", "/"+dir+"/x.canon", []byte("package "+pkg+"\n\n"+src))
 	if err != nil {
 		t.Fatal(err)
 	}
-	bags := check.Bags{"a": diag.NewBag(set, "a")}
-	file := syntax.Parse(f, syntax.FileSource, bags["a"])
+	bags := check.Bags{pkg: diag.NewBag(set, pkg)}
+	file := syntax.Parse(f, syntax.FileSource, bags[pkg])
 	check.Check(context.Background(), proj, []*syntax.File{file}, bags, literalFolder{})
-	return bags["a"].Findings()
+	return bags[pkg].Findings()
 }
 
 // shellCase is one source and the findings check gives it.
@@ -100,7 +102,7 @@ const shellInputs = "local record Gen {\n  key: input String? from env \"KEY\"\n
 func runShellCases(t *testing.T, proj *project.Project, cases []shellCase) {
 	t.Helper()
 	for _, c := range cases {
-		got := findingMessages(checkShellSource(t, proj, c.src))
+		got := findingMessages(checkPackageSource(t, proj, "a", c.src))
 		if want := messages(t, c.want); !slices.Equal(got, want) {
 			t.Errorf("%s: findings\n%q\nwant\n%q", c.name, got, want)
 		}

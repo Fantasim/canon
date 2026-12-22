@@ -10,18 +10,18 @@ import (
 	"strings"
 	"testing"
 
+	cckit "github.com/fantasim/canonlang/internal/testkit/cc"
+	"github.com/fantasim/canonlang/internal/testkit/cc/config"
 	"github.com/fantasim/canonlang/internal/testkit/cxx"
 )
 
-// The C toolchain of the runtime's own tests (CODEGEN.md §8a.11 CT-07, §9; ADR-0030 §7.6), until internal/testkit/cc holds the shared harness: CANON_REQUIRE_CC turns a missing tool or target into a failure.
+// What the runtime's own tests run beside internal/testkit/cc's rows (CODEGEN.md §8a.11 CT-07, §9; ADR-0030 §7.6): its host gate and CANON_REQUIRE_CC are testkit/cc's.
 const (
-	requireCCEnv = "CANON_REQUIRE_CC"
 	gccName      = "gcc"
 	clangName    = "clang"
 	gxxName      = "g++"
 	clangxxName  = "clang++"
 	nmName       = "nm"
-	readelfName  = "readelf"
 	objdumpName  = "objdump"
 	headerFile   = "canon_c.h"
 	sourceDir    = "testdata"
@@ -37,10 +37,8 @@ const (
 	noProtector  = "-fno-stack-protector"
 	freestanding = "-ffreestanding"
 	noStdlibInc  = "-nostdlibinc"
-	noPIC        = "-fno-pic"
 	thumbTarget  = "--target=thumbv7em-none-eabi"
 	cortexM4     = "-mcpu=cortex-m4"
-	a64Target    = "--target=aarch64-none-elf"
 	space        = " "
 	useSource    = "use.c"
 	objectFile   = "use.o"
@@ -51,19 +49,16 @@ const (
 	failedFmt    = "%s %s: %v\n%s"
 )
 
-// commonWarnings are §9's warning promise valid for C and C++; cOnlyWarnings the two C alone takes (DECISIONS 731).
-var (
-	commonWarnings = []string{"-Wall", "-Wextra", "-Wpedantic", "-Wconversion", "-Wsign-conversion", "-Wshadow",
-		"-Wcast-qual", "-Wundef", "-Wdouble-promotion", "-Wvla", "-Werror"}
-	cOnlyWarnings = []string{"-Wstrict-prototypes", "-Wmissing-prototypes"}
-)
+// cOnlyWarnings are the two of §9's warnings C alone takes, beside cckit.Warnings (DECISIONS 731).
+var cOnlyWarnings = []string{"-Wstrict-prototypes", "-Wmissing-prototypes"}
 
 // cStrict is every C compile's warning set: §9's promise with -Werror.
-func cStrict() []string { return append(slices.Clone(commonWarnings), cOnlyWarnings...) }
+func cStrict() []string { return append(slices.Clone(cckit.Warnings), cOnlyWarnings...) }
 
-// tool is the path of name on PATH; a missing one skips t, or fails it under CANON_REQUIRE_CC.
+// tool is the path of name on PATH, on a host cckit.Find serves (Linux, ELF objects); a missing one skips t, or fails it under CANON_REQUIRE_CC.
 func tool(t *testing.T, name string) string {
 	t.Helper()
+	cckit.Find(t)
 	path, err := exec.LookPath(name)
 	if err != nil {
 		gateCC(t, fmt.Sprintf(missingFmt, name))
@@ -74,7 +69,7 @@ func tool(t *testing.T, name string) string {
 // gateCC skips t on msg, or fails it when CANON_REQUIRE_CC is set (ADR-0030 §7.6, DECISIONS 731).
 func gateCC(t *testing.T, msg string) {
 	t.Helper()
-	if os.Getenv(requireCCEnv) != "" {
+	if config.RequireCC() {
 		t.Fatal(msg)
 	}
 	t.Skip(msg)

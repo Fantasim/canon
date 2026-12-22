@@ -1,15 +1,12 @@
 package check_test
 
 import (
-	"context"
 	"slices"
-	"strings"
 	"testing"
 
 	"github.com/fantasim/canonlang/internal/check"
 	"github.com/fantasim/canonlang/internal/diag"
 	"github.com/fantasim/canonlang/internal/source"
-	"github.com/fantasim/canonlang/internal/syntax"
 )
 
 // cTarget and cHeader are the C target's word and its header option (CODEGEN.md §2.1, §8a.1 CS-02).
@@ -30,21 +27,6 @@ type cCase struct {
 	want           []findingAt
 }
 
-// checkPackageSource checks src as the one file of the package pkg, under the examples' project, and returns every finding.
-func checkPackageSource(t *testing.T, pkg, src string) []diag.Finding {
-	t.Helper()
-	set := &source.FileSet{}
-	dir := strings.ReplaceAll(pkg, ".", "/")
-	f, err := set.Add(dir+"/x.canon", "/"+dir+"/x.canon", []byte("package "+pkg+"\n\n"+src))
-	if err != nil {
-		t.Fatal(err)
-	}
-	bags := check.Bags{pkg: diag.NewBag(set, pkg)}
-	file := syntax.Parse(f, syntax.FileSource, bags[pkg])
-	check.Check(context.Background(), exampleProject(), []*syntax.File{file}, bags, literalFolder{})
-	return bags[pkg].Findings()
-}
-
 // runCCases checks each case and compares its findings' messages with want's.
 func runCCases(t *testing.T, cases []cCase) {
 	t.Helper()
@@ -53,26 +35,11 @@ func runCCases(t *testing.T, cases []cCase) {
 		if pkg == "" {
 			pkg = "a"
 		}
-		got := findingMessages(checkPackageSource(t, pkg, c.src))
-		if want := distinctMessages(t, c.want); !slices.Equal(got, want) {
+		got := findingMessages(checkPackageSource(t, exampleProject(), pkg, c.src))
+		if want := messages(t, c.want); !slices.Equal(got, want) {
 			t.Errorf("%s: findings\n%q\nwant\n%q", c.name, got, want)
 		}
 	}
-}
-
-// distinctMessages are the messages of want, each reported at a span of its own so that a finding expected twice is counted twice, sorted.
-func distinctMessages(t *testing.T, want []findingAt) []string {
-	t.Helper()
-	set := &source.FileSet{}
-	src, err := set.Add("m.canon", "/m.canon", []byte("package m\n"+strings.Repeat("\n", len(want))))
-	if err != nil {
-		t.Fatal(err)
-	}
-	bag := diag.NewBag(set, "m")
-	for i, w := range want {
-		w(source.Span{File: src.ID, Start: source.Pos(i), End: source.Pos(i + 1)}).Report(bag)
-	}
-	return findingMessages(bag.Findings())
 }
 
 // cKind is E8009 kind for the option of an emit c.

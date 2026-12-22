@@ -263,13 +263,20 @@ func (r *run) unreported(pkg string, moved []diag.Finding) []diag.Finding {
 	return slices.DeleteFunc(slices.Clone(moved), func(f diag.Finding) bool { return reported[f.Span.File] })
 }
 
-// headerSkips is, by selected package, the W7101 its tests' loads left in testBags (WIRE.md §6.8).
+// headerSkips is, by selected package, the W7101 its tests' loads left in testBags and in the host's loadLogs (WIRE.md §6.8).
 func (r *run) headerSkips(testBags check.Bags) map[string][]diag.Finding {
 	out := map[string][]diag.Finding{}
 	for _, u := range r.selected {
+		var all []diag.Finding
 		if b := testBags[u.Name]; b != nil {
-			out[u.Name] = slices.DeleteFunc(b.Findings(), func(f diag.Finding) bool { return f.Code != diag.W7101.Def().Code })
+			all = b.Findings()
 		}
+		for _, l := range r.host.loadLogs {
+			if l.pkg == u.Name {
+				all = append(all, l.bag.Findings()...)
+			}
+		}
+		out[u.Name] = slices.DeleteFunc(all, func(f diag.Finding) bool { return f.Code != diag.W7101.Def().Code })
 	}
 	return out
 }

@@ -121,8 +121,8 @@ const (
 )
 
 var (
-	reRuntimeCallStart = regexp.MustCompile(`\b(?:(?:Fail|OnEvalError|canonFail)\(|canon_c_signal\(\s*[A-Za-z_][A-Za-z0-9_]*\s*,)\s*"`)
-	reRuntimeCall      = regexp.MustCompile(`^(?:(?:Fail|OnEvalError|canonFail)\(|canon_c_signal\(\s*[A-Za-z_][A-Za-z0-9_]*\s*,)\s*"([EW][0-9]{4})"\s*,\s*"((?:[^"\\]|\\.)*)"\s*\)`)
+	reRuntimeCallStart = regexp.MustCompile(`\b(?:(?:Fail|OnEvalError|canonFail)\(|canon_c_signal\([^,"]+,)\s*"`)
+	reRuntimeCall      = regexp.MustCompile(`^(?:(?:Fail|OnEvalError|canonFail)\(|canon_c_signal\([^,"]+,)\s*"([EW][0-9]{4})"\s*,\s*"((?:[^"\\]|\\.)*)"\s*\)`)
 )
 
 // The binary data readers' refusal texts (ERRORS.md §1.6, §2.1).

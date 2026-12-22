@@ -1,0 +1,56 @@
+CLI.md §3.5, EVALUATION.md §10.4: a load refused while a test runs is one of its findings: a
+local of the test, a top-level value it reads, and an expect's subject.
+-- args --
+test
+-- project.canon --
+project acme {
+  canon: "0.2"
+}
+-- a/data/short.json --
+{}
+-- a/data/extra.json --
+{ "name": "x", "nope": 1 }
+-- a/a.canon --
+/// A.
+package a
+
+/// A thing.
+record Thing {
+  /// Its name.
+  name: String
+}
+
+/// Read by a test.
+local let held: Thing = load("data/short.json")
+
+test "a local load" {
+  let t: Thing = load("data/extra.json")
+  expect t.name == "x"
+}
+
+test "a value's load" {
+  expect held.name == "x"
+}
+
+fn nameOf(t: Thing) -> String { return t.name }
+
+test "a subject's load" {
+  expect nameOf(load("data/extra.json")) == "x"
+}
+-- want --
+[exit 1]
+[stdout]
+FAIL  a/a.canon:13  a local load
+  a/data/extra.json:1  error[E3301]  a.Thing has no field nope
+
+FAIL  a/a.canon:18  a value's load
+  a/a.canon:19  expect held.name == "x"
+  got: reads poisoned held
+  a/data/short.json:1  error[E3302]  a.Thing needs field name
+
+FAIL  a/a.canon:24  a subject's load
+  a/a.canon:25  expect nameOf(load("data/extra.json")) == "x"
+  got: error[E3301]  a.Thing has no field nope
+
+0 passed, 3 failed (…)
+[stderr]

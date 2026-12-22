@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -152,6 +153,10 @@ func TestReportDroppedRows(t *testing.T) {
 	clangxx, _ := exec.LookPath(clangName + cxxSuffix)
 	candidates := slices.Concat(referenceCandidates(tc), standardCandidates(tc), cxxCandidates(gxx, clangxx))
 	for _, row := range candidates {
+		if runtime.GOOS != linuxOS {
+			t.Logf("row not run: %s: host is not linux", row.Name)
+			continue
+		}
 		if row.Compiler == "" {
 			t.Logf("row dropped: %s: compiler not found", row.Name)
 			continue

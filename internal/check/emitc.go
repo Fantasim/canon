@@ -14,8 +14,8 @@ var (
 	cReservedRe = regexp.MustCompile(cReservedPattern)
 )
 
-// cPrefixForm reports a prefix of CN-01's form: words of letters and digits joined by _, starting with a letter, neither canon nor beginning with canon_, nor beginning with a shape C17 §7.31 reserves (CODEGEN.md §3.3, DECISIONS 722).
-func cPrefixForm(p string) bool {
+// CPrefixForm reports a prefix of CN-01's form: words of letters and digits joined by _, starting with a letter, neither canon nor beginning with canon_, nor beginning with a shape C17 §7.31 reserves (CODEGEN.md §3.3, DECISIONS 722).
+func CPrefixForm(p string) bool {
 	return cPrefixRe.MatchString(p) && p != canonWord && !strings.HasPrefix(p, canonWord+underscore) && !cReservedRe.MatchString(p)
 }
 
@@ -24,7 +24,7 @@ func DefaultCPrefix(pkg string) string { return strings.ReplaceAll(pkg, dot, und
 
 // cPrefixFinding is E8009 `cPrefix` at at for a prefix CN-01 refuses, written or the default (CODEGEN.md §3.3, DECISIONS 734).
 func (c *checker) cPrefixFinding(env *env, at syntax.Node, prefix string) {
-	if !cPrefixForm(prefix) {
+	if !CPrefixForm(prefix) {
 		c.report(env, diag.E8009.AtCPrefix(env.span(at), prefix))
 	}
 }
@@ -83,7 +83,7 @@ func (c *checker) emitsSharePrefix(group []emitSite, refused []bool) {
 		}
 		prefix, known := c.emitPrefix(s)
 		switch {
-		case !known || !cPrefixForm(prefix):
+		case !known || !CPrefixForm(prefix):
 		case used[prefix]:
 			c.report(s.env, diag.E8002.AtPrefix(s.env.span(s.decl.Target), s.env.pkg.path, prefix))
 			refused[i] = true

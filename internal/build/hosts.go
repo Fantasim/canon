@@ -39,6 +39,7 @@ type evalHost struct {
 	fold      check.Folder                 // phase 2's folder, whose internal errors failure reports (DECISIONS 195)
 	scratch   bool                         // bags is throwaway: load keeps nothing it reads (a test call's host)
 	sites     *loadSites                   // where the program's load expressions are
+	loadLogs  []packageBag                 // the bags canon test's loads reported into (loadBag)
 }
 
 // Load runs e's form against expected; an unsupported form, option or default is ErrLoad,
@@ -102,8 +103,10 @@ func (h *evalHost) loadInto(ctx context.Context, e *syntax.LoadExpr, expected ty
 		return nil, false
 	}
 	defer h.trackLoad(site)()
+	bag, done := h.loadBag(to, site.pkg)
+	defer done()
 	req := load.Request{
-		Pkg: site.pkg, From: path.Dir(site.file.Src.Path), Span: site.span, Bag: to.bags[site.pkg], Scratch: to.scratch,
+		Pkg: site.pkg, From: path.Dir(site.file.Src.Path), Span: site.span, Bag: bag, Scratch: to.scratch,
 	}.Through(to.ev)
 	v, ok, err := h.run(ctx, req, e, expected, to.inputs)
 	switch {
@@ -121,6 +124,23 @@ func (h *evalHost) loadInto(ctx context.Context, e *syntax.LoadExpr, expected ty
 	default:
 		return v, ok
 	}
+}
+
+// loadBag is where a load of pkg reports: to's bag, or while canon test runs, the evaluator's own for it, kept for headerSkips since a header's W7101 goes to its first reader's (CLI.md §3.5).
+func (h *evalHost) loadBag(to loadTarget, pkg string) (*diag.Bag, func()) {
+	if h.logBags != nil && !to.scratch {
+		if bag, done := to.ev.LoadBag(); bag != nil {
+			h.loadLogs = append(h.loadLogs, packageBag{pkg: pkg, bag: bag})
+			return bag, done
+		}
+	}
+	return to.bags[pkg], func() {}
+}
+
+// packageBag is a bag a load of pkg reported into, apart from the host's.
+type packageBag struct {
+	pkg string
+	bag *diag.Bag
 }
 
 // run is the loader's Load of e, or with inputs set Recorded, keeping its inputs there.

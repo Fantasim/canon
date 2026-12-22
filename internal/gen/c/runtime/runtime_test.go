@@ -26,3 +26,14 @@ func TestIdentifiersOfText(t *testing.T) {
 		}
 	}
 }
+
+// CODEGEN.md §3.5 CN-08, DECISIONS 739: no directive name of canon_c.h is one of its identifiers. A directive right after a `code // comment` line would leak its name, since cppruntime.Code swallows that line's break.
+func TestIdentifiersHoldNoDirectiveName(t *testing.T) {
+	t.Parallel()
+	ids := Identifiers()
+	for _, name := range []string{"define", "elif", "endif", "ifdef", "ifndef", "include", "pragma", "undef"} {
+		if slices.Contains(ids, name) {
+			t.Errorf("Identifiers holds the directive name %s", name)
+		}
+	}
+}

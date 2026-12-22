@@ -205,7 +205,7 @@ func (s *stage) cNamesOf(u *unit) []cHolder {
 
 // cJudgedEmits are the c emits of u whose names the program's scope holds, selected or not: each through its first copy, but those E8004 copyOptions refuses (judgedEmits) and those whose prefix check refused (E8009 cPrefix; DECISIONS 213, 734).
 func cJudgedEmits(u *unit) []*emitSite {
-	return slices.DeleteFunc(judgedEmits(u, TargetC), func(es *emitSite) bool { return !cPrefixForm(es.e.CPrefix) })
+	return slices.DeleteFunc(judgedEmits(u, TargetC), func(es *emitSite) bool { return !check.CPrefixForm(es.e.CPrefix) })
 }
 
 // declaredWithKeys is an unselected u's declarations (declaredOnly) with each table's id keys as its declaration and entry files write them, read without evaluation as DECISIONS 681 reads coded tables' defines: the keys a load gives stay unknown, a documented limit (DECISIONS 744 (1)).

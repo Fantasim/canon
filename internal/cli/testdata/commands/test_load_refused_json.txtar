@@ -1,0 +1,46 @@
+CLI.md §3.5: the same project as test_load_refused, as JSON: each failure carries the load's finding.
+-- args --
+test --format json
+-- project.canon --
+project acme {
+  canon: "0.2"
+}
+-- a/data/short.json --
+{}
+-- a/data/extra.json --
+{ "name": "x", "nope": 1 }
+-- a/a.canon --
+/// A.
+package a
+
+/// A thing.
+record Thing {
+  /// Its name.
+  name: String
+}
+
+/// Read by a test.
+local let held: Thing = load("data/short.json")
+
+test "a local load" {
+  let t: Thing = load("data/extra.json")
+  expect t.name == "x"
+}
+
+test "a value's load" {
+  expect held.name == "x"
+}
+
+fn nameOf(t: Thing) -> String { return t.name }
+
+test "a subject's load" {
+  expect nameOf(load("data/extra.json")) == "x"
+}
+-- want --
+[exit 1]
+[stdout]
+{"test":{"package":"a","name":"a local load","file":"a/a.canon","line":13,"status":"fail","failures":[{"file":"a/data/extra.json","line":1,"col":16,"expect":"","expected":"","got":"","findings":[{"severity":"error","code":"E3301","file":"a/data/extra.json","line":1,"col":16,"endLine":1,"endCol":22,"pointer":"/nope","package":"a","message":"a.Thing has no field nope"}]}]}}
+{"test":{"package":"a","name":"a value's load","file":"a/a.canon","line":18,"status":"fail","failures":[{"file":"a/a.canon","line":19,"col":3,"expect":"expect held.name == \"x\"","expected":"","got":"reads poisoned held","findings":[{"severity":"error","code":"E3302","file":"a/data/short.json","line":1,"col":1,"endLine":1,"endCol":3,"package":"a","message":"a.Thing needs field name"}]}]}}
+{"test":{"package":"a","name":"a subject's load","file":"a/a.canon","line":24,"status":"fail","failures":[{"file":"a/a.canon","line":25,"col":3,"expect":"expect nameOf(load(\"data/extra.json\")) == \"x\"","expected":"","got":"","findings":[{"severity":"error","code":"E3301","file":"a/data/extra.json","line":1,"col":16,"endLine":1,"endCol":22,"pointer":"/nope","package":"a","message":"a.Thing has no field nope"}]}]}}
+{"summary":{"passed":0,"failed":3,"ms":0}}
+[stderr]

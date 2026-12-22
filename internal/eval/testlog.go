@@ -103,6 +103,27 @@ func (r *run) noteStop(b *diag.Builder) {
 	}
 }
 
+// LoadBag is where the findings of the load being forced go while a test runs: an expect's capture, a test statement's own, or a bag done keeps as the cause of the value being evaluated; nil: the host's (EVALUATION.md §10.3, §10.4, §7.2).
+func (e *Evaluator) LoadBag() (bag *diag.Bag, done func()) {
+	if e.loading == nil || e.causes == nil || e.aside != nil {
+		return nil, nil
+	}
+	switch r := e.loading.r; {
+	case r.sink != nil:
+		return r.sink, func() {}
+	case r.test != nil && e.testBroke != nil:
+		return e.testBag(e.testBroke, r.fr.pkg), func() {}
+	case r.root != nil && e.causes[r.root] == nil:
+		cause := e.logBag(r.fr.pkg)
+		return cause, func() {
+			if len(cause.Findings()) > 0 {
+				e.causes[r.root] = cause
+			}
+		}
+	}
+	return nil, nil
+}
+
 // notePoisonedRead keeps, while causes are logged, that the value r evaluates is poisoned by reading root.
 func (e *Evaluator) notePoisonedRead(r *run, root Root) {
 	if e.causes == nil || r.root == nil || e.via[r.root] != nil {

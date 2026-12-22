@@ -3,7 +3,6 @@ package ir
 import (
 	"slices"
 	"strings"
-	"unicode"
 
 	"github.com/fantasim/canonlang/internal/check"
 	cruntime "github.com/fantasim/canonlang/internal/gen/c/runtime"
@@ -193,15 +192,6 @@ func cValidIdent(name string) (ok, reserved bool) {
 
 // cReserved reports a C or C++ keyword or a reserved shape (CN-08: E8011 cReserved).
 func cReserved(name string) bool { return cKeywords()[name] || cReservedShape.MatchString(name) }
-
-// cPrefixForm reports a prefix CN-01 accepts: words of letters and digits joined by _, starting with a letter, neither canon nor beginning with canon_, nor with a shape C17 §7.31 reserves; check reports any other as E8009 cPrefix (DECISIONS 734), and no C name is judged under it (DECISIONS 213).
-func cPrefixForm(p string) bool {
-	words := strings.Split(p, underscore)
-	if p == cruntime.CCanon || words[0] == cruntime.CCanon && len(words) > 1 || cReservedShape.MatchString(p) || !identPattern.MatchString(p) {
-		return false
-	}
-	return !slices.Contains(words, "") && unicode.IsLetter(rune(p[0]))
-}
 
 func cOnly(c []string, cpp map[string]bool) map[string]bool {
 	return nameSet(slices.DeleteFunc(slices.Clone(c), func(k string) bool { return cpp[k] })...)
