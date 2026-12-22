@@ -21,6 +21,11 @@ func Example_slots() {
 	// Output: CANON_CXX_SLOTS
 }
 
+func Example_cache() {
+	fmt.Println(config.CacheEnv)
+	// Output: CANON_CXX_CACHE
+}
+
 func Example_requireMSVC() {
 	fmt.Println(config.RequireMSVCEnv)
 	// Output: CANON_REQUIRE_MSVC

@@ -14,8 +14,10 @@ const e2eCppBaked = "testdata/e2e/cppbaked/*.txtar"
 
 // TestCppBakedProbes is CODEGEN.md §2.1 and decision 37 for a baked cpp emit: `canon check` and `canon build` report the same findings, the build never fails where check passed, and whatever it writes compiles; findings.txt is the build's findings.
 func TestCppBakedProbes(t *testing.T) {
+	t.Parallel()
 	golden.Run(t, e2eCppBaked, func(t *testing.T, c golden.Case) []byte {
 		t.Helper()
+		t.Parallel()
 		dir := t.TempDir()
 		writeProject(t, dir, c.Path)
 		p, err := build.Open(build.OS(), filepath.ToSlash(dir), build.Options{})

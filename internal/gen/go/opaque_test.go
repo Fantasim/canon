@@ -29,6 +29,7 @@ func opaquePackage() *ir.Package {
 
 // CODEGEN.md §5.2, §5.3 (DECISIONS 379): json writes keys and wire names, sql and gob refuse an id, an @codes enum keeps its integer.
 func TestIDTypeOpaque(t *testing.T) {
+	t.Parallel()
 	runData(t, generateData(t, opaquePackage()), "demo/opaque/out/go", "testdata/smoke/opaque_test.go", nil)
 }
 
@@ -53,6 +54,7 @@ func buildBad(t *testing.T, body string) (string, error) {
 
 // CODEGEN.md §5.3 (DECISIONS 379): no integer converts to or from an id, and no arithmetic compiles on it.
 func TestIDTypeRefusesIntegers(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct{ name, body string }{
 		{"conversion to", "var _ = opaque.StatusID(1)"},
 		{"constant", "var _ opaque.StatusID = 1"},
@@ -69,6 +71,7 @@ func TestIDTypeRefusesIntegers(t *testing.T) {
 
 // CODEGEN.md §5.2, §5.5, §5.6, §2.5 T20 (DECISIONS 402): an enum without @codes, a kind enum and a branch enum are as opaque as an id; Position() is the way to an index.
 func TestEnumTypeRefusesIntegers(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct{ name, body string }{
 		{"conversion to", "var _ = opaque.Tone(1)"},
 		{"constant", "var _ opaque.Tone = 1"},

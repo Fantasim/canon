@@ -2,6 +2,7 @@ package config
 
 import (
 	"os"
+	"path/filepath"
 	"strconv"
 )
 
@@ -9,6 +10,12 @@ import (
 func Slots() (int, bool) {
 	n, err := strconv.Atoi(os.Getenv(SlotsEnv))
 	return n, err == nil && n > 0
+}
+
+// CacheDir reports CacheEnv's value, and whether it is an absolute path.
+func CacheDir() (string, bool) {
+	dir := os.Getenv(CacheEnv)
+	return dir, filepath.IsAbs(dir)
 }
 
 // RequireCxx reports whether RequireCxxEnv is set.

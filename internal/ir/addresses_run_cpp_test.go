@@ -19,6 +19,7 @@ const (
 
 // TestStableAddressesCpp is DECISIONS 401 and CODEGEN.md §5.9 (Addresses) compiled and run in C++: in baked data `Find("open")` is `&At(0)`, a resolved getter and a resolved element give the address `Find` gives on their target, and a repeated accessor gives the same address; a types-mode holder's `Find(1)` is `&At(0)`, and after `Holder m = std::move(*h)` (and a moved KeyedList or FlatMap) the old addresses are the new ones, while a copy has rows of its own; in a data loader a row pointer held across `Store::Reload` still reads its old value in the snapshot held. Built with every compiler, with exceptions and without.
 func TestStableAddressesCpp(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("compiles and runs generated code")
 	}

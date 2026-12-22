@@ -68,6 +68,7 @@ for (const name of methods) {
 
 // DECISIONS 588: every Float32 parameter of a package fn, and every Float32 field and parameter of a method, is rounded to binary32 on entry: a call with a host number gives the outcome (value or error code) of the call with its binary32 value, for every fn of the fixture.
 func TestFloat32EntryRoundsEveryParameter(t *testing.T) {
+	t.Parallel()
 	tc := tsc.Find(t)
 	files := float32Output(t)
 	out := compile(t, tc, files.root, files.paths...)

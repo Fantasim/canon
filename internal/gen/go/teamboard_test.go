@@ -87,6 +87,7 @@ func TestTeamboardGolden(t *testing.T) {
 
 // CODEGEN.md §9, decision 205: the installed Go builds it; getters read every value.
 func TestTeamboardCompiles(t *testing.T) {
+	t.Parallel()
 	w := loadWorld(t, teamboardIR, teamboardCells)
 	files := generate(t, w)
 	compile(t, w, files, sortedPaths(files), [][2]string{{"teamboard/smoke_test.go", "testdata/smoke/teamboard_test.go"}})

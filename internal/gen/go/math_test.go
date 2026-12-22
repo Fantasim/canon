@@ -50,6 +50,7 @@ func TestMathShapes(t *testing.T) {
 
 // STDLIB.md §2.2, §2.5, CONFORMANCE.md §1, §3, §5: the generated module is gofmt- and vet-clean and `go test -race` runs every vector the evaluator computed (sqrt of -0.0 and of a negative, pow with y = 0, a negative y, |y| at the Int limits, a subnormal result, shift counts 0, 31, 32, 63, 64 and negative, bitNot of 0 and -1) and passes.
 func TestMathConformanceRuns(t *testing.T) {
+	t.Parallel()
 	files := projectFiles(t, mathSrc)
 	files["go.mod"] = []byte("module " + mathMod + "\n\ngo " + goVersion(t) + "\n")
 	if out, err := goTest(t, files); err != nil {

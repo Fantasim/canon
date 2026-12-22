@@ -176,6 +176,7 @@ test("templates give the evaluator's text", () => {
 
 // CONFORMANCE.md §2.2, §3, §5 (CNF-03), §7.2, STDLIB.md §9.1-§9.3, §9.5, ADR-0027 §10.1 (D-FPTEXT): every Float, Float32 and Duration template part, with every format spec, in plain and @ts(bigint) fns, is under node the text the evaluator writes; -0, subnormals, the 1e21 boundary, ties, `+` and padding with hex on negatives and MinInt64 included; the module type-checks with both compilers.
 func TestTemplatesRunLikeTheEvaluator(t *testing.T) {
+	t.Parallel()
 	tc := tsc.Find(t)
 	root := t.TempDir()
 	paths := writeOutputs(t, root, rangeWorld(t, templatesCase).generate(t))
@@ -250,6 +251,7 @@ test("a Float32 through ?? is the binary32 text", () => {
 
 // STDLIB.md §9.1 (a Float32 by its static type), §9.2, ADR-0027 §10.1: `{oa ?? k}` is canonF32Text of the coalesced value, present or not, the text with binary32 digits (0.1, 16777216, the largest binary32).
 func TestFloat32CoalesceRuns(t *testing.T) {
+	t.Parallel()
 	tc := tsc.Find(t)
 	files := []txtar.File{{Name: "a/a.canon", Data: []byte(coalesceSource)}}
 	root := t.TempDir()
@@ -300,6 +302,7 @@ test("a Float32 literal is binary32", () => {
 
 // STDLIB.md §9.1, §9.5 step 1, CONFORMANCE.md §5 (CNF-03), §7.2, D-FPTEXT: a Float32 literal under `.N` is written from its binary32 value (`0.100000001490`), and a runtime Float sum keeps binary64 digits (`0.30000000000000004`).
 func TestFloat32LiteralTemplates(t *testing.T) {
+	t.Parallel()
 	tc := tsc.Find(t)
 	root := t.TempDir()
 	var paths []string

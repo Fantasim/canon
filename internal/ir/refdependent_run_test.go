@@ -101,6 +101,7 @@ var refRunCases = []refRunCase{
 
 // TestRefDependentRoundTrip is DECISIONS 350 and CODEGEN.md §5.6 end to end: on the same JSON, `load` and every reader generated for a dependent value decided through a ref agree, whatever the key (a table id, an enum with @codes out of member order, an Int, a ref to a ref) or the discriminant (an enum, a Bool). lib's types-mode decoders read the JSON; app's data loaders (reading lib's Entry with app's own readers and tables) read the data file Canon writes of the value `load` gave; both decode it as `load` did, in Go, C++ and TypeScript, and refuse what `load` refuses, a key their table lacks, a none on the path and a Never arm with `no branch for this value`.
 func TestRefDependentRoundTrip(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("compiles and runs generated code")
 	}
@@ -249,7 +250,9 @@ func refRunCpp(t *testing.T, gen string, files []string) []string {
 		bin := filepath.Join(gen, refRunCppBin+"-"+filepath.Base(cc))
 		args := append(slices.Clone(cxx.Flags), "-I", include, "-I", gen, "-o", bin, refRunCppMain,
 			filepath.Join("libc", "lib.gen.cpp"), filepath.Join("appc", "app.gen.cpp"))
-		runIn(t, gen, exec.Command(cc, args...))
+		if err := compileIn(gen, cc, args); err != nil {
+			t.Fatal(err)
+		}
 		out = append(out, refRunOutput(t, gen, filepath.Base(cc), exec.Command(bin, files...))...)
 	}
 	return out

@@ -100,6 +100,7 @@ const brKeptWant = "same 8 a:a:1:5:1:n:2;b:b:-:-:0:-:99;c:c:-:3:0:n:99;d:d:-:5:1
 
 // ADR-0028 §6.2 (D-CPPBINREAD), CODEGEN.md §5.9: Open over a buffer that is then overwritten with 0xFF keeps every row and every getter's value, as read; Find returns the row At gives.
 func TestBinReadNoBytesKept(t *testing.T) {
+	t.Parallel()
 	b := brBuild(t, osSrc, brData, func(_ string, s []byte) []byte { return s })
 	dir, sources := stLayout(t, b.cpp, brKeptDriver)
 	path := filepath.Join(dir, "items"+binExt)
@@ -109,6 +110,7 @@ func TestBinReadNoBytesKept(t *testing.T) {
 
 // D-CPPBINREAD (ADR-0028 §6.2): eight threads read one container under -fsanitize=thread with no race reported, each reading what Open read; skipped where clang++ cannot build with TSan.
 func TestBinReadConcurrent(t *testing.T) {
+	t.Parallel()
 	b := brBuild(t, osSrc, brData, func(_ string, s []byte) []byte { return s })
 	dir, sources := stLayout(t, b.cpp, brKeptDriver)
 	path := filepath.Join(dir, "items"+binExt)

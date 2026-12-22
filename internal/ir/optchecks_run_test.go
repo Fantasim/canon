@@ -12,5 +12,6 @@ var optChecksRun = conformRun{
 
 // TestWrittenOptionalChecksRun pins EVALUATION.md §4.3 and CONFORMANCE.md §2.3 for written optional locals.
 func TestWrittenOptionalChecksRun(t *testing.T) {
+	t.Parallel()
 	optChecksRun.check(t, optChecksProject)
 }

@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/fantasim/canonlang/internal/testkit/cxx/config"
+	"github.com/fantasim/canonlang/internal/testkit/cxx/cxxcache"
 )
 
 // slots is the process-wide semaphore: one token per compiler or go tool process running.
@@ -44,10 +45,20 @@ func Output(cmd *exec.Cmd) ([]byte, error) {
 	return out, wrap(cmd, err)
 }
 
-// Compile is Combined with a Timeout kill that starts once the slot is held, not in the queue
-// as an exec.CommandContext made before the call would. Like CombinedOutput, it fails when
-// cmd already has a Stdout or a Stderr.
+// Compile is CompileFresh through the compile cache of config.CacheDir, when it names one on a Linux host
+// (cxxcache needs GNU ld or lld to name what a link read): a success may then come from an identical
+// earlier compile, without cmd having run.
 func Compile(cmd *exec.Cmd) ([]byte, error) {
+	if dir, ok := config.CacheDir(); ok && runtime.GOOS == osLinux {
+		return cxxcache.Run(dir, cmd, CompileFresh)
+	}
+	return CompileFresh(cmd)
+}
+
+// CompileFresh is Combined with a Timeout kill that starts once the slot is held, not in the queue
+// as an exec.CommandContext made before the call would. Like CombinedOutput, it fails when
+// cmd already has a Stdout or a Stderr. It never uses the cache: for a test about the compiler itself.
+func CompileFresh(cmd *exec.Cmd) ([]byte, error) {
 	if cmd.Stdout != nil || cmd.Stderr != nil {
 		return nil, wrap(cmd, errOutputSet)
 	}

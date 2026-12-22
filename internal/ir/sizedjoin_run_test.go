@@ -20,6 +20,7 @@ var sizedJoinRun = conformRun{pkg: "sj", fns: []string{"minLit", "coal", "mixed"
 
 // TestSizedJoinConformanceRun is DECISIONS 704 built and run: Go, C++ and TypeScript give the evaluator's results, pinned by vectors.txt; only mixed signals E3201.
 func TestSizedJoinConformanceRun(t *testing.T) {
+	t.Parallel()
 	golden.Run(t, sizedJoinProject, func(t *testing.T, c golden.Case) []byte {
 		t.Helper()
 		if testing.Short() {

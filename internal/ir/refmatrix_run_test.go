@@ -210,6 +210,7 @@ func mxSources(t *testing.T, dir string) []string {
 
 // TestCppRefMatrix is CODEGEN.md §5.3, §5.8, §5.9 and DECISIONS 387, 456 compiled, once for every combination Canon accepts of a leaf kind a chain of refs ends in (an enum whose wire is not its name, an @codes enum, a String, an Int, a table's ids of the package or of another), a depth of 1, 2 and 3 refs, a position (a field, a list element, a map key, a literal union, a dependent type's branch) and a mode (baked, data with and without @reload, types, a data and a types reader of another package's class): with -Werror, on one compiler. Canon's check decides what is accepted, strictly: a refusal must be on the pinned allowlist (mxAllowed), the positions each case keeps are pinned (mxPinned), and so is the number of packages compiled. A combination that does not compile is a bug of gen/cpp's.
 func TestCppRefMatrix(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("compiles generated code")
 	}

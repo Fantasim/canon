@@ -86,6 +86,7 @@ func codedModule(t *testing.T) string {
 
 // CODEGEN.md §5.2, §5.3, §5.8, §5.9; DECISIONS 619, 620 (ADR-0028 §5 Tests gen/go): FromCode of every code from below the smallest to past the largest under the offset, direct and search strategies, Code and MarshalText of every member, the zero value the first entry (no member for an empty id), FindByCode equal to Get of FromCode, the retired entry found and left out of the live members; the @codes enums under CodeIndexOf's strategy; in data mode the same id, refs read as ids, the conformance file's ref result as a key, FindByCode through FromCode, read from the binary data file (ADR-0028 §7; its refusals are binwire's, TestBinRefs and GO-BIN-CODED's test 10); a ref into a coded table in a translated template written by its key in baked, data and types mode; the offset and search strategies at the ends of Int and UInt64; a types decoder refusing an unknown key of a closed id with `unknown value <key>`, its own or another package's, an opened one keeping it with Known false.
 func TestCodedIDsRun(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("compiles generated code")
 	}
@@ -107,6 +108,7 @@ func TestCodedIDsRun(t *testing.T) {
 
 // CODEGEN.md §5.3; DECISIONS 619 (ADR-0028 §5 Tests gen/go): no integer and no string converts to a coded id from another package, in baked, data or types mode, and Get takes an id, never a number: go vet of each file fails.
 func TestCodedIDsDoNotCompile(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("compiles generated code")
 	}

@@ -124,6 +124,7 @@ func goVersion(t *testing.T) string {
 
 // M2 items 3, 5, BINARY.md §5.3, §6.1 step 7: the example's potions.cbin loads, another fingerprint, its bytes rewritten and its head resealed, is refused naming both, a failed Reload keeps the snapshot (ADR-0028 §7: the test the switch moves).
 func TestDataPipelineRuns(t *testing.T) {
+	t.Parallel()
 	potions, err := os.ReadFile(filepath.Join("..", "..", "..", "examples", "pipeline", "expected", "potions.cbin"))
 	if err != nil {
 		t.Fatal(err)
@@ -136,6 +137,7 @@ func TestDataPipelineRuns(t *testing.T) {
 
 // CODEGEN.md §4–§6, BINARY.md §6: every construct reads, resolves and reports its failures: a Canon project, its stored results the evaluator's.
 func TestDataShopRuns(t *testing.T) {
+	t.Parallel()
 	d := shopBuild(t)
 	d.runBuilt(t, "go/shop", "testdata/smoke/data_shop_test.go", shopData(t, d))
 }

@@ -66,6 +66,7 @@ var kindLines = []string{
 
 // CODEGEN.md §4.4, §5.1, DECISIONS 438 (ADR-0026 §10.2): gen/go writes a constant of a variant's kind as a var of the kind enum's member, a list of kinds as a function, one of another package's variant qualified; the module compiles, vets and runs (K == ShapeKindDot, Bk == reward.RewardKindGold, Ks has 2, Eight has 8, K.String() is dot).
 func TestKindConstants(t *testing.T) {
+	t.Parallel()
 	rp, sp := kindPackages()
 	files := generateData(t, rp, sp)
 	src := string(files[kindDir+"/kinds.gen.go"])

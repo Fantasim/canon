@@ -27,9 +27,11 @@ const (
 
 // TestSharedRecordsBuild is DECISIONS 320 and 323 end to end (CODEGEN.md §2.2, §2.8, §5.14): a package holds another package's records, variants, cases, dependent types and tables in every target and in every mode its generators build; `canon check` and `canon build` report the same findings, the build never fails where check passed, and a clean build's Go vets, its C++ and its TypeScript compile; findings.txt is the build's findings.
 func TestSharedRecordsBuild(t *testing.T) {
+	t.Parallel()
 	for _, glob := range []string{e2eShared, e2eLifted} {
 		golden.Run(t, glob, func(t *testing.T, c golden.Case) []byte {
 			t.Helper()
+			t.Parallel()
 			return sharedBuild(t, c.Path)
 		}, golden.Expected(findingsFile))
 	}

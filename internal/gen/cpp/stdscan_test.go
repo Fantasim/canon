@@ -96,6 +96,7 @@ func mutated(r *rand.Rand, words []string) string {
 
 // ADR-0028 §13.2 test 2, CODEGEN.md §2.7, DECISIONS 423: the literal search chooses the includes the regexps choose, on every golden and 2,000 mutated texts.
 func TestStdIncludesEqualsTheRegexps(t *testing.T) {
+	t.Parallel()
 	texts := goldenTexts(t)
 	if len(texts) < 100 {
 		t.Fatalf("%d golden texts", len(texts))

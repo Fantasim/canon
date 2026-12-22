@@ -48,6 +48,7 @@ int main(int, char** argv) {
 
 // CODEGEN.md §5.4 (zeros and defaults), §7.2, BINARY.md §4.5 (DECISIONS 623, ADR-0028 §6.4 adjudication R2; the binary reader's case of TestOptStoreDefaults): none for a defaulted optional stays none when read by a data emit's binary reader, its presence bit clear (b's x and note, c's spot's tag, the holder's item's x, wnone's wb and wk), and a value that takes its default holds it (a's x 5 and note "n", wdefault's wb), with every compiler. A reader that skipped an absent value, or set only the bit, fails the none checks.
 func TestOptStoreDefaultsBinary(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("compiles and runs generated C++")
 	}

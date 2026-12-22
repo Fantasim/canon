@@ -89,6 +89,7 @@ func TestForeignHintKinds(t *testing.T) {
 
 // TestForeignHintsClear is CODEGEN.md §7.9 and DECISIONS 403, 213, 305, 442, 551 (D-PLANDEFAULT: no `renamed` mark without a row here; 305: every ban names a way out that works): doing exactly what a finding says (`@cpp(name:)` on {a}, the Canon rename of {a}, renaming the entry, or `import a { Word }` for a name that no override changes) clears that finding, and leaves the same name's findings for other items alone.
 func TestForeignHintsClear(t *testing.T) {
+	t.Parallel()
 	for i, prog := range allHintPrograms() {
 		for _, row := range prog.rows {
 			t.Run(fmt.Sprint(i, row.name, row.item), func(t *testing.T) {

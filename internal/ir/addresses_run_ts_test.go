@@ -27,6 +27,7 @@ const (
 
 // TestStableAddressesTS is DECISIONS 401 and CODEGEN.md §5.9 (Addresses) compiled and run in TypeScript: for one row `find(k) === at(i) === all[i]`, in a baked table, a baked keyed list and a binary data file read through open<V> (CODEGEN.md §8.3, D-TSBINROWS), and a second lookup gives the same row.
 func TestStableAddressesTS(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("compiles and runs generated code")
 	}

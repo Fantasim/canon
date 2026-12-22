@@ -131,6 +131,7 @@ func lpfStepCase(name, params, decl, step string) lpfCase {
 
 // CODEGEN.md §4.2 (a table field's `<id type>` is the package's declaring the field) and §5.8 (a ref through a let path has that key type): a data emit holding `ref lib.h.bag.rows` names the id type of the package declaring Bag, wherever the let and the row record are and however the path reaches Bag (a type function's expansion, an alias, an applied record), and compiles with no unused import (it named `lib.QID` from the let's package: undefined when Bag is base's, and stage E left base out of its imports).
 func TestLetPathKeyPackage(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("compiles generated code")
 	}

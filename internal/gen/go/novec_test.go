@@ -12,6 +12,7 @@ const (
 
 // DECISIONS 594, 531 (D-KEYREAD), CONFORMANCE.md §6: a translated fn is written whenever it has a body, and tested exactly when it has vectors: nothingAt (c[k] into values of an empty enum) and its caller callsNothing get none from internal/conform, so they are written with no test, and twice keeps its test (before, the build stopped at "without conformance vectors"); the module is gofmt- and vet-clean and its conformance test passes under -race.
 func TestNoVectorsWrittenUntested(t *testing.T) {
+	t.Parallel()
 	files := projectFiles(t, noVecSrc)
 	src, conf := string(files["go/n/n.gen.go"]), string(files["go/n/n_conformance_test.go"])
 	for _, want := range []string{"func NothingAt(s string) Nothing", "func CallsNothing(s string) Nothing", "func Twice(n int64) int64"} {

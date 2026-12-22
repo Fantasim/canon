@@ -124,6 +124,7 @@ func TestCodedIDsRun(t *testing.T) {
 
 // CODEGEN.md §5.3, §5.9, §5.10 (DECISIONS 296, 619): Get of a value that is no member, whose ordinal equals the member count, aborts with every compiler: a hole of a direct id, and any value of an empty one; so does a lookup over an empty id with a signed code, given a negative value (never an index past its cells).
 func TestCodedIDsGetAborts(t *testing.T) {
+	t.Parallel()
 	dir, sources := cdLayout(t, "abort.cpp")
 	compilers, include := cxx.Toolchain(t)
 	for _, cc := range compilers {
@@ -150,11 +151,13 @@ var cdNegatives = map[string]string{
 
 // CODEGEN.md §5.3 (DECISIONS 619; ADR-0028 §5 Tests gen/cpp): with every compiler, -fsyntax-only of `Get(5)`, of `BadgeId b = 5` and of a data emit's `StyleId s = 2` fails, each in the driver's own line, while the driver without them compiles.
 func TestCodedIDsDoNotCompile(t *testing.T) {
+	t.Parallel()
 	cpp, _ := cdOutputs(t)
 	dir, _ := stLayout(t, cpp, "")
 	compilers, include := cxx.Toolchain(t)
 	cases := map[string]string{"none": ""}
 	maps.Copy(cases, cdNegatives)
+	var wg sync.WaitGroup
 	for _, name := range slices.Sorted(maps.Keys(cases)) {
 		src := filepath.Join(dir, name+".cpp")
 		text := "#include \"bk/bk.gen.h\"\n#include \"dt/dt.gen.h\"\n\nint main() {\n    " + cases[name] + "\n    return 0;\n}\n"
@@ -163,15 +166,23 @@ func TestCodedIDsDoNotCompile(t *testing.T) {
 		}
 		for _, cc := range compilers {
 			args := append(append([]string(nil), cxx.Flags...), syntaxOnly, "-I", dir, "-I", include, src)
-			out, err := compile(cc, args, dir)
-			switch {
-			case name == "none" && err != nil:
-				t.Errorf("%s: the driver alone does not compile: %v\n%s", filepath.Base(cc), err, out)
-			case name != "none" && err == nil:
-				t.Errorf("%s %s: compiled: %s", filepath.Base(cc), name, cases[name])
-			case name != "none" && !strings.Contains(string(out), name+".cpp:5"):
-				t.Errorf("%s %s: failed elsewhere:\n%.2000s", filepath.Base(cc), name, out)
-			}
+			wg.Go(func() { cdRefused(t, name, cases[name], exec.Command(cc, args...)) })
 		}
+	}
+	wg.Wait()
+}
+
+// cdRefused runs cmd, the compile of the case name holding text: it must fail at its line, and "none" must compile.
+func cdRefused(t *testing.T, name, text string, cmd *exec.Cmd) {
+	t.Helper()
+	cc := cmd.Path
+	out, err := cxx.Compile(cmd)
+	switch {
+	case name == "none" && err != nil:
+		t.Errorf("%s: the driver alone does not compile: %v\n%s", filepath.Base(cc), err, out)
+	case name != "none" && err == nil:
+		t.Errorf("%s %s: compiled: %s", filepath.Base(cc), name, text)
+	case name != "none" && !strings.Contains(string(out), name+".cpp:5"):
+		t.Errorf("%s %s: failed elsewhere:\n%.2000s", filepath.Base(cc), name, out)
 	}
 }

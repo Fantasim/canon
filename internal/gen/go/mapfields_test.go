@@ -56,6 +56,7 @@ func TestMapFieldGolden(t *testing.T) {
 
 // BINARY.md §4.8, §6.3, CODEGEN.md §5.9 (DECISIONS 312): a data reader reads a map in file order, each key by its type, and refuses a key its type does not read, a repeated key and a ref naming no entry, in a key, a value, a record a map holds and a stored fn's map, as binwire does. The project is Canon source: the maps' values come from the evaluator.
 func TestMapFieldDataRuns(t *testing.T) {
+	t.Parallel()
 	d := buildDataSources(t, map[string]string{"genmapdata/genmapdata.canon": mapFieldSource})
 	boards := d.value(t, "genmapdata", "boards")
 	at := func(label string) int { return boards.itemAt(t, label) }

@@ -197,6 +197,7 @@ func sameDump(t *testing.T, what, got, want string) {
 
 // CODEGEN.md §8a.11 CT-07: every example's C goldens and driver compile with -Werror on every reference and standard row (C99 to C23, freestanding Cortex-M4, big-endian with CANON_C_PORTABLE_BITS), each header from C++17 and C++20; one pool passes 4 KB.
 func TestExamplesCCompile(t *testing.T) {
+	t.Parallel()
 	pkgs := cPackages(t)
 	reference, standard := cc.Rows(t), cc.StandardRows(t)
 	cxxRows := cc.CXXRows(t)
@@ -270,6 +271,7 @@ func (c cPackage) compileRow(t *testing.T, dir string, row cc.Row) {
 
 // CODEGEN.md §8a.11 CT-01, CT-02, CONFORMANCE.md §9.2: every example's C driver, built by gcc and clang over the goldens, dumps every value as binwire.DumpValue (or the C++ baked driver) does.
 func TestCValues(t *testing.T) {
+	t.Parallel()
 	for _, c := range cPackages(t) {
 		t.Run(c.view.Name, func(t *testing.T) {
 			t.Parallel()
@@ -283,6 +285,7 @@ func TestCValues(t *testing.T) {
 
 // CODEGEN.md §8a.11 CT-08: the drivers under AddressSanitizer and UndefinedBehaviorSanitizer, with and without CANON_C_PORTABLE_BITS, give the same dump.
 func TestCSanitized(t *testing.T) {
+	t.Parallel()
 	for _, c := range cPackages(t) {
 		t.Run(c.view.Name, func(t *testing.T) {
 			t.Parallel()
@@ -303,6 +306,7 @@ func TestCSanitized(t *testing.T) {
 
 // CODEGEN.md §8a.11 CT-09, DECISIONS 728, 740: each driver runs to its end with allocators that abort; each data object has no data section and no relocation against data; on CS-34's rows at -O2 and -Os it leaves only the trap undefined.
 func TestCNoAlloc(t *testing.T) {
+	t.Parallel()
 	for _, c := range cPackages(t) {
 		t.Run(c.view.Name, func(t *testing.T) {
 			t.Parallel()

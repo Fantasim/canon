@@ -167,6 +167,7 @@ func TestMembershipEvaluatorIsTheOracle(t *testing.T) {
 
 // STDLIB.md §5, DECISIONS 314/317 (log-2026-10-05 showcase #1, F9): the generated Go returns what the evaluator answers for `ref in keyedList`, `contains`, `indexOf` and `hasKey`, in package fns and in a method of every row.
 func TestMembershipGoAgrees(t *testing.T) {
+	t.Parallel()
 	dir, p := openProject(t, membershipProject)
 	want := evaluatorLines(t, p)
 	gen := buildProject(t, p, dir, canon.TargetGo)
@@ -179,6 +180,7 @@ func TestMembershipGoAgrees(t *testing.T) {
 
 // STDLIB.md §5, DECISIONS 314/317 (F9): the generated C++ returns what the evaluator answers, with every compiler and mode.
 func TestMembershipCppAgrees(t *testing.T) {
+	t.Parallel()
 	dir, p := openProject(t, membershipProject)
 	want := evaluatorLines(t, p)
 	gen := filepath.Join(buildProject(t, p, dir, canon.TargetCpp), "cpp")
@@ -192,6 +194,7 @@ func TestMembershipCppAgrees(t *testing.T) {
 
 // STDLIB.md §5, DECISIONS 314/317 (F9): the generated TypeScript returns what the evaluator answers, under both compilers.
 func TestMembershipTypeScriptAgrees(t *testing.T) {
+	t.Parallel()
 	tc := tsc.Find(t)
 	dir, p := openProject(t, membershipProject)
 	want := evaluatorLines(t, p)

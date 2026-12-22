@@ -93,6 +93,7 @@ func TestRefAppliedEvaluatorIsTheOracle(t *testing.T) {
 
 // DECISIONS 567 (D-REFAPPLIED): the generated C++ compiles with every compiler and mode, and prints the evaluator's lines.
 func TestRefAppliedCppRuns(t *testing.T) {
+	t.Parallel()
 	dir, p := openProject(t, refAppliedProject)
 	want := evaluatorLines(t, p)
 	gen := filepath.Join(buildProject(t, p, dir, canon.TargetCpp), "cpp")
@@ -106,6 +107,7 @@ func TestRefAppliedCppRuns(t *testing.T) {
 
 // DECISIONS 567 (D-REFAPPLIED): the generated TypeScript compiles under both compilers, and prints the evaluator's lines.
 func TestRefAppliedTypeScriptRuns(t *testing.T) {
+	t.Parallel()
 	tc := tsc.Find(t)
 	dir, p := openProject(t, refAppliedProject)
 	want := evaluatorLines(t, p)

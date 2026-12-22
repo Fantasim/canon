@@ -53,6 +53,7 @@ func TestFloat32Golden(t *testing.T) {
 
 // DECISIONS 534, 535, 536, CONFORMANCE.md §1, §3, §5, §7.2: the generated module is gofmt- and vet-clean, and `go test -race` runs every vector the evaluator computed for every Float32 shape (each operator on every width mix, the six comparisons, unary minus, abs, min, max, clamp, Float32 of an Int past 2^24 and 2^53, of a Float at the rounding halfway point and past the largest binary32, Float of a Float32, E3202 at a Float32 store and exit, typed and untyped lets, compound assignment, ??, if and match joins, calls across widths, refined stores and exits, subnormals, -0.0, the largest binary32, a loop accumulator) and passes.
 func TestFloat32ConformanceRuns(t *testing.T) {
+	t.Parallel()
 	files := float32Files(t)
 	files["go.mod"] = []byte("module " + float32Mod + "\n\ngo " + goVersion(t) + "\n")
 	if out, err := goTest(t, files); err != nil {
@@ -115,6 +116,7 @@ var overflowArg = [][2]string{
 
 // DECISIONS 587, CONFORMANCE.md §6.1, §6.4: only(1.0e39) converts its argument to two's Float32 width at the argument, E3202 there; the call of two it still makes holds a value no binary32 holds, so it gives no vector and the build succeeds. two keeps its generated vectors, none at 1e39; only's first vector is its test call, with the code the evaluator reports; the module passes `go test`.
 func TestFloat32ArgumentPastBinary32GivesNoVector(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	for _, file := range overflowArg {
 		path := filepath.Join(dir, filepath.FromSlash(file[0]))

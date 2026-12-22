@@ -167,6 +167,7 @@ func fixFiles(t *testing.T, fix *driverSubject) []driverFile {
 
 // TestBinDriverAllocBound is ADR-0028 §9.5: reading a file of n bytes allocates at most n × S, counted by the alloc mode as the bytes of every array, buffer and typed array the reader builds by length, for each file, accepted or refused: none8x, claim16M, count16M, and vec.statuses' good file and hostile set. The heap flag, at least 64 MB and the warm-up's heap plus n × S, is a backstop: node lets one large array past it, so that the run ends says nothing. It is below the 128 MB of one array sized by a claimed count of 16,777,215, so a by-length plant ends as a count failure or as V8's heap abort, as V8 chooses; the test fails either way, and TestBinDriverAllocPlanted is what proves the counter sees it.
 func TestBinDriverAllocBound(t *testing.T) {
+	t.Parallel()
 	tc := tsc.Find(t)
 	vec, fix := vecSubject(t, tc), fixSubject(t, tc)
 	for _, c := range []struct {
@@ -189,6 +190,7 @@ func TestBinDriverAllocBound(t *testing.T) {
 
 // TestBinDriverAllocPlanted is ADR-0028 §9.5's guard: a reader that sizes an array or a typed array by a count before its bytes are known to be there, planted at a head's row count and at a collection's count, is past n × S on the file that claims 16,777,215, which it still refuses with the same text.
 func TestBinDriverAllocPlanted(t *testing.T) {
+	t.Parallel()
 	tc := tsc.Find(t)
 	vec, fix := vecSubject(t, tc), fixSubject(t, tc)
 	claimed, counted := statusesFiles(t, vec), fixFiles(t, fix)
@@ -244,6 +246,7 @@ var arrayHolds = []string{
 
 // TestBinDriverAllocCounts is ADR-0028 §9.5: the alloc mode counts each construction by length at its exact bytes, and the constructors it replaces behave as before: planted at the opening of fix.slots, whose second file runs them (the warm-up is opened twice, the first uncounted) and whose third does not.
 func TestBinDriverAllocCounts(t *testing.T) {
+	t.Parallel()
 	fix := fixSubject(t, tsc.Find(t))
 	open := `export function openSlots(bytes) {`
 	calls, want := make([]string, len(countedCalls)), uint64(0)
@@ -266,6 +269,7 @@ func TestBinDriverAllocCounts(t *testing.T) {
 
 // TestBinDriverAllocWarmUp is ADR-0028 §9.5: the alloc mode's first file is its warm-up, so one the reader refuses, or that cannot be read, ends the process non-zero with the text on stderr and prints no block.
 func TestBinDriverAllocWarmUp(t *testing.T) {
+	t.Parallel()
 	vec := vecSubject(t, tsc.Find(t))
 	files := statusesFiles(t, vec)
 	refused, want := vec.write(t, []driverFile{files[len(files)-1], files[0]})

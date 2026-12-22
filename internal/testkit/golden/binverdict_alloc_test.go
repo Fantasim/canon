@@ -310,6 +310,7 @@ func (b *binBuilt) allocWithin(t *testing.T, target ir.Target) int {
 // allocBound runs every reader of target over the acceptance package, the vectors and the scratch package in alloc mode: after a warm-up open of a valid file in the same process, each file's reading allocates at most n × S bytes.
 func allocBound(t *testing.T, target ir.Target) {
 	t.Helper()
+	t.Parallel()
 	checked := 0
 	for _, b := range []*binBuilt{acceptance(t), vectors(t), allocProject(t)} {
 		checked += b.allocWithin(t, target)

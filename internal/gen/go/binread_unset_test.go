@@ -195,6 +195,7 @@ func unsetText(c unsetCase) string { return c.site + ": unknown value " + c.key 
 
 // BINARY.md §6.3, DECISIONS 689, CODEGEN.md §5.8, §5.9: a key of the file's own keyed list that no member of the held closed id has is refused `unknownValue` at the first ref naming it, before any repeat of it and before its own row: in a map's keys, in a keyed list inside a value whichever field keys it and wherever it stands among the element's fields, in lists inside the elements, in a reader cut or whole, as a union's base whose literal is a member. Each file, the good one and its directed hostile set get binwire.Verdict's verdict, through every getter of an accepted file.
 func TestBinReadUnsetKeys(t *testing.T) {
+	t.Parallel()
 	b, x := unsetReader(t)
 	bv := b.value(t, "uz", unsetFile)
 	files := []diffFile{{unsetFile, "as built", bv.file}}
@@ -245,6 +246,7 @@ func unsetManyFile(t *testing.T, reader binValue, pad string) []byte {
 
 // BINARY.md §7, CODEGEN.md §5.9 (GO-BIN-READ round 4): a reader's allocations are within the bound n × ZonesAllocPerByte for a file of hundreds of keys no member has as a map's keys and a keyed list's, short and long, the good file and its directed hostile set, with the rendering of a refusal beside it as TestBinAllocBound allows; a file of them is refused as binwire refuses it.
 func TestBinAllocUnsetKeys(t *testing.T) {
+	t.Parallel()
 	b, x := unsetReader(t)
 	bv := b.value(t, "uz", unsetFile)
 	files := []diffFile{{unsetFile, "as built, first", bv.file}, {unsetFile, "as built", bv.file}}

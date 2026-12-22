@@ -245,6 +245,7 @@ func binFuzzReplayFiles(t *testing.T) (files []bdFile, seeds int) {
 
 // ADR-0028 section 9.7 (corpus replay through bindiff), 9.6 Decision 2, BINARY.md section 5: the probe (the generated driver's dispatch and dump, the entry's reseal) built with AddressSanitizer and UBSan reads every seed of the fuzz (each value's good file, its directed hostile files, its mutants, the package's hostile set) and every file of the kept corpus (-binfuzz.replay), each as it is and resealed (the entry's two readings), and gives binwire.Verdict's verdict in strict mode with the reader's held set, byte for byte, the resealed reading against Verdict on bindiff.Reseal of the file; a disagreement or a sanitizer report fails it, naming the file.
 func TestBinReaderReplay(t *testing.T) {
+	t.Parallel()
 	bin, dir := binFuzzProbeOf(t)
 	bins := map[string]string{"probe": bin}
 	files, seeds := binFuzzReplayFiles(t)
@@ -259,6 +260,7 @@ func TestBinReaderReplay(t *testing.T) {
 
 // ADR-0028 section 9.7: the replay can fail. The head checksum's check removed from the reader, a stale-checksum file of the seeds gets another verdict than binwire's, and the replay sees it.
 func TestBinReaderReplayPlanted(t *testing.T) {
+	t.Parallel()
 	bins, dir := bdPlanted(t, binFuzzProject(t), bdSanitize, binFuzzCheck, "false")
 	files := binFuzzFiles(t)
 	got := bdRun(t, bins, dir, files)

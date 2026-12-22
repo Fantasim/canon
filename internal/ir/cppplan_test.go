@@ -49,6 +49,7 @@ func TestCppNamePlanMatchesGeneratedCpp(t *testing.T) {
 
 // TestCppDataPlanMatchesGeneratedCpp is decision 37 and CODEGEN.md §7.6, §7.9 over every case of the package's testdata that builds clean: the plan of a data-mode emit holds exactly the names its binary readers declare in detail, its access struct, its read states and its containers: the head slots, the helpers, the read states, the row bounds, Open<V>, Load<V> and Read<T>.
 func TestCppDataPlanMatchesGeneratedCpp(t *testing.T) {
+	t.Parallel()
 	n := 0
 	eachCppEmit(t, func(t *testing.T, _ golden.Case, p *ir.Package, e *ir.Emit, files []ir.File) {
 		t.Helper()

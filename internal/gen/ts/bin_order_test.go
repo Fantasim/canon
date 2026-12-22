@@ -267,6 +267,7 @@ func binOrderWorld(t *testing.T, bound string, n int) *world {
 
 // TestBinaryOrder is BINARY.md §6's total order as a TypeScript reader meets it (BIN-24, D-BINVERDICT; binorder.test.js): each mutant pins, through binwire.Verdict in TypeScript mode, which of its two faults is first, and the reader gives that text; a keyed list whose head says 501 rows against its reader's ..=500 is elementCount at open, given its head alone, before any chunk; a prefix past 2^30 bytes is length before notData; a two-chunk file opened from its head loads one chunk per call, refuses a chunk not held and bytes of another length, and keeps its rows (CODEGEN.md §8.3, D-TSBINROWS).
 func TestBinaryOrder(t *testing.T) {
+	t.Parallel()
 	tc := tsc.Find(t)
 	src := t.TempDir()
 	reader := binOrderWorld(t, "..=500", 1)

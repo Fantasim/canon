@@ -16,6 +16,7 @@ const definesOnlyUnit = "#include \"definesonly.defines.gen.h\"\n\n" +
 
 // CODEGEN.md §2.1, DECISIONS 569: the defines header of features.definesonly compiles in every toolchain and mode.
 func TestDefinesOnlyCppCompiles(t *testing.T) {
+	t.Parallel()
 	header := filepath.Join(examplesDir, "features", "definesonly", "expected", "definesonly", "out", "definesonly.defines.gen.h")
 	data, err := os.ReadFile(header)
 	if err != nil {

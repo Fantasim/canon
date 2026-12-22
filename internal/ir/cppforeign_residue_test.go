@@ -87,6 +87,7 @@ func eachGolden(t *testing.T, scan func(path, code string)) {
 
 // TestNoUnlistedCppLocal is CODEGEN.md §7.9 (TIDY fixed locals): every name the C++ gen/cpp writes declares, in a corpus case or a golden, is a name of the emit's plan or a member local of it, a Canon word of the sources it was generated from, a class or enum its files declare, a runtime-header or standard identifier (E8011 refuses those as defines), or a name of the fixed-local tables, so a local the generator starts to write cannot escape the foreign-define rule unlisted. A golden has no plan: a name built on the Canon words is the plan's there (stem and number, words joined by `_`, a member and its prefixes, k<Class>…).
 func TestNoUnlistedCppLocal(t *testing.T) {
+	t.Parallel()
 	residue := map[string]string{}
 	planned := map[string]bool{}
 	eachCppEmit(t, func(t *testing.T, c golden.Case, p *ir.Package, e *ir.Emit, files []ir.File) {
@@ -433,6 +434,7 @@ func fixtureWords(t *testing.T) map[string]bool {
 
 // TestStdNamesMatchGeneratedCpp is CODEGEN.md §7.9: every name the C++ gen/cpp writes after `std::`, and every lower-case member it calls that is no runtime-header identifier, a member or a Canon name, is E8011 `reserved` as a define, or a plan name the foreign-define rule judges (an opt_t's get_<f> and set_<f>: the emit's plan's, or, in a golden, which has no plan, an accessor an opt_t of its directory declares, which the plan builds on its field, DECISIONS 623); and every standard name ir lists is written somewhere, so the list holds no stale name.
 func TestStdNamesMatchGeneratedCpp(t *testing.T) {
+	t.Parallel()
 	seen, written, planned := map[string]bool{}, map[string]bool{}, map[string]bool{}
 	scan := func(code string) map[string]bool {
 		cppruntime.Scan(code, func(w string) { written[w] = true })

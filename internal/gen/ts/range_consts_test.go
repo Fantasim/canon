@@ -55,6 +55,7 @@ func readFile(t *testing.T, path string) string {
 
 // CODEGEN.md §5.15, §3.3, T19, DECISIONS 400, 535 (a Float32 bound is its binary32 value, in binary64 digits): each finite side of a field's refinement is an exported constant of its type's name after its interface; a bigint at a @ts(bigint) position, a number elsewhere, and none for a number bound past 2^53, whose name stays reserved.
 func TestTSBoundConstants(t *testing.T) {
+	t.Parallel()
 	tc := tsc.Find(t)
 	dir := t.TempDir()
 	paths := writeOutputs(t, dir, rangeWorld(t, "range_bounds").generate(t))

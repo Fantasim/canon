@@ -100,6 +100,7 @@ func TestTSBinRuntimeConstants(t *testing.T) {
 
 // D-BINTEXTS, ERRORS.md §1.6: every refusal template a generated reader passes, over every case and example golden, is an E8154 template; the runtime's own are, and §8.3's section words are diag's.
 func TestTSBinTemplatesAreE8154(t *testing.T) {
+	t.Parallel()
 	var templates []string
 	for _, v := range diag.E8154.Def().Variants {
 		templates = append(templates, v.Template)

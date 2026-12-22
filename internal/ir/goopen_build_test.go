@@ -15,6 +15,7 @@ const e2eGoOpenProject = "testdata/e2e/goopen.txtar"
 
 // TestGoOpenEnumsBuild is DECISIONS 339 and 340 end to end: a project whose go types emit opens enums and whose @text fns return a record, a map, a list, a keyed list and a maybe-file builds with no finding, a result no Go reader holds getting no decoder and no refusal; the generated decoders read the rendered files back, keep a member the enum lacks in a field, a list element, a map key and another package's reader, and still refuse what an opened enum cannot hold (gen/go/b/open_test.go, gen/go/c/open_test.go).
 func TestGoOpenEnumsBuild(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("compiles generated code")
 	}

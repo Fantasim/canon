@@ -43,6 +43,7 @@ func spliceRows(file []byte, at, del int, ins []byte) []byte {
 
 // BINARY.md §6.3 "A lookup" (CPP-BINREAD round 4's critical finding): a lookup's cells are bounded by the product of its domains' counts, 0 as soon as one is 0 whatever the others are: 9,000 badges beside no void are no `cells`, the badges' keys are judged then (`domainOrder`); beside one void they are `cells`, before any domain is judged. binwire.Verdict's texts, byte for byte.
 func TestBinLookupZeroDomain(t *testing.T) {
+	t.Parallel()
 	d := buildDataDir(t, diffSrc)
 	bv := d.value(t, perksPkg, perksValue)
 	x := newDifferential(t, d, perksPkg)
@@ -66,6 +67,7 @@ func TestBinLookupZeroDomain(t *testing.T) {
 
 // BINARY.md §4.12, CODEGEN.md §5.10: a lookup's cells over another package's table stand in its keys' order, a coded one's in its codes', and its getter answers by id, so the reader puts each cell at its entry's place; lib's tables are not written in either order, and every cell of cost is its own, so a cell left where the file has it is another id's.
 func TestBinLookupCellOrder(t *testing.T) {
+	t.Parallel()
 	d := buildDataDir(t, diffSrc)
 	bv := d.value(t, perksPkg, perksValue)
 	dump, err := binwire.Verdict(bv.p, bv.v, bv.file, binwire.Reader{})

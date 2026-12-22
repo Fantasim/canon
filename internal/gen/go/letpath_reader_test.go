@@ -154,6 +154,7 @@ var lpReaderCases = []struct{ name, label, variant string }{
 
 // CODEGEN.md §5.8 (a ref through a let path is a key only wherever it is held: no reader resolves or checks it, in a class of its package or a reader of another package's class alike; the evaluator alone judges its key) and §2.8 Refs: a data emit reading another package's class that holds let-path refs, into a table field and a keyed list, compiles beside a types emit reading the same class; a binary row loads with an unknown let-path key, own or in lib's class, while the plain-ref controls still refuse an unknown key (`unknownValue`, BINARY.md §6.3; `noEntry` in lib's own keyed list, §5.9). Rows of lib's class, in a data table of app and a baked table of bak (its make-hook literals), forward their getters: a let-path ref's key getter forwards the record's key getter.
 func TestLetPathReaderKeyOnly(t *testing.T) {
+	t.Parallel()
 	d := buildDataSources(t, map[string]string{
 		lpReaderLibFile: lpReaderLib, lpReaderAppFile: lpReaderApp, lpReaderTypFile: lpReaderTyp, lpReaderBakFile: lpReaderBak,
 	})

@@ -87,6 +87,7 @@ func emberCases(t *testing.T) []emberCase {
 
 // CODEGEN.md §2.8, §5.15, BINARY.md §6.3: world's readers of core's classes refuse a value outside its refinement at every position they read, as binwire does (the readers are generated from the refined packages, each file is encoded from the unrefined tree: no refinement changes a $schema).
 func TestGoRangeForeignReadersRun(t *testing.T) {
+	t.Parallel()
 	ranged := emberRanged()
 	world := ranged[1]
 	zones := world.Values[0]

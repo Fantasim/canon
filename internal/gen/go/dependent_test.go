@@ -107,6 +107,7 @@ func TestDependentDeclarations(t *testing.T) {
 
 // CODEGEN.md §5.6, §6.1, BINARY.md §4.11 (D10): a data reader takes the branch from the value's tag, compares it with the discriminant of its own record at the record's end, and refuses a tag the discriminant does not select (`armMismatch`) and a Never arm (`arm`).
 func TestDependentDataCompiles(t *testing.T) {
+	t.Parallel()
 	d := buildDataSources(t, map[string]string{"dep/dep.canon": depSource})
 	things := d.value(t, "dep", "things")
 	kind, tag := things.itemAt(t, "things[0].k"), things.itemAt(t, "things[0].p")

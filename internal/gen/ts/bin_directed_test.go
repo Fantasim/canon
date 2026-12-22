@@ -136,6 +136,7 @@ func TestBinaryHeldChain(t *testing.T) { runDirected(t, binHeldChains) }
 // runDirected writes each mutation and runs binvariants.test.js over them.
 func runDirected(t *testing.T, directeds []binDirected) {
 	t.Helper()
+	t.Parallel()
 	tc := tsc.Find(t)
 	src := t.TempDir()
 	cases := &binCases{}

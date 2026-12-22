@@ -69,6 +69,7 @@ const brMutants = 60
 
 // BIN-24, BIN-26, BINARY.md §6, CODEGEN.md §5.9 (ADR-0028 §6.3, §6.6; adjudication R35): every file of the directed hostile set of each value of the fixture (one per row-level E8154 variant and operator its file has room for, ties included), and seeded mutants of each, read by the generated C++ readers built with -fsanitize=address,undefined,alignment in every compiler, give binwire.Verdict's verdict in its strict mode with the reader's held set, byte for byte: the same first failure with the same text, or acceptance.
 func TestBinReadHostile(t *testing.T) {
+	t.Parallel()
 	b := brBuild(t, osSrc, brData, func(_ string, s []byte) []byte { return s })
 	var files []brFile
 	var want []bindiff.Result

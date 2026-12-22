@@ -33,8 +33,10 @@ const (
 
 // TestStoredResultsBuild is WIRE.md §5.11 (WIR-09) and decision 128 end to end: a stored export fn whose result is a record or case with stored export fns of its own (a method, a lookup cell, a package fn, a case's method, another package's record) gets their `$` keys, because stage E precomputes them on the result (EVALUATION.md §2.3, decision 194); `canon build` then meets no generator refusal (decision 37), json.golden is every json file it writes, and its Go vets, its C++ and its TypeScript compile.
 func TestStoredResultsBuild(t *testing.T) {
+	t.Parallel()
 	golden.Run(t, e2eStored, func(t *testing.T, c golden.Case) []byte {
 		t.Helper()
+		t.Parallel()
 		dir := t.TempDir()
 		writeProject(t, dir, c.Path)
 		p, err := build.Open(build.OS(), filepath.ToSlash(dir), build.Options{})

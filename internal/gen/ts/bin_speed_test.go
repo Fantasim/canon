@@ -64,6 +64,7 @@ func binSpeedStrings() (ids, strs []string) {
 
 // TestBinarySpeedPaths is CODEGEN.md §8.3 (Bytes) over the reader's fast paths (ADR-0028 §10.4, D-BINBENCH; binspeed.test.js): every row of a keyed list whose keys and strings are ASCII of 0 to 33 bytes or non-ASCII is found by its key and holds its string, a key a stored key is a prefix of or extends is not found, and a key that is not well formed UTF-16 (a lone surrogate) is found as the TextEncoder's U+FFFD, the bytes the file holds.
 func TestBinarySpeedPaths(t *testing.T) {
+	t.Parallel()
 	tc := tsc.Find(t)
 	src := t.TempDir()
 	ids, strs := binSpeedStrings()
@@ -135,6 +136,7 @@ func TestBinDriverSpeedText(t *testing.T) {
 
 // TestHoistedNamesMeetNoPureName is CODEGEN.md §3.3, §3.4 (owed 169): a data-mode and a types-mode package whose fns are named read0, bits0 and union1, and whose methods @ts(name:) renames read0, build and type-check, since the constants the generator makes (`$$bits0`, `$$read0`, `$$union1`) never take the `$` and a public name of a pure fn.
 func TestHoistedNamesMeetNoPureName(t *testing.T) {
+	t.Parallel()
 	tc := tsc.Find(t)
 	w := rangeWorld(t, "hoisted_names")
 	if all, errs := w.findings(t); errs > 0 {
@@ -148,6 +150,7 @@ func TestHoistedNamesMeetNoPureName(t *testing.T) {
 
 // TestRefinedToEverythingWritesNoCheck is CODEGEN.md §5.15, §8.3 (FUZZ-OWED): a list, a map and a String refined by `(0..)` admit every count and length, so the reader writes no check and no offset for it, and the data module type-checks under noUnusedLocals (TS6133 otherwise).
 func TestRefinedToEverythingWritesNoCheck(t *testing.T) {
+	t.Parallel()
 	tc := tsc.Find(t)
 	w := rangeWorld(t, "refine_admits_all")
 	if all, errs := w.findings(t); errs > 0 {

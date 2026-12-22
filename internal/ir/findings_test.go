@@ -23,6 +23,7 @@ var reFindingCode = regexp.MustCompile(`(?:error|warning)\[([EW][0-9]{4})\]`)
 
 // IMPLEMENTATION-PLAN.md §7.2: each emit rule's txtar case checks cleanly and fails only its stage-E rule; values come from its `<pkg>.<name>.json` files.
 func TestFindings(t *testing.T) {
+	t.Parallel()
 	onlyItsCode(t, "testdata/findings/*.txtar")
 }
 

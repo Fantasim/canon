@@ -185,6 +185,7 @@ func goFieldTypesRows(t *testing.T, gen string) []string {
 
 // CODEGEN.md §5.4, §5.10; DECISIONS 4, 323 (owed 110(c)): a translated method or function reading a field of another package's record, two packages deep included, reads it through that record's getters, in every read form (plain, optional with its presence and narrowing, Duration, enum, list, Float32, variant match and test, comparison, inside loops and lets), in baked, data and types emits: each module vets, its conformance tests pass, and every method, function and lookup prints the evaluator's value.
 func TestForeignFieldReadsRun(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("compiles generated code")
 	}

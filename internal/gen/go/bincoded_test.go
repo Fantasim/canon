@@ -70,6 +70,7 @@ var codedValues = []string{"badges", "streams"}
 
 // BINARY.md §5.5, §6.1 step 12, §6.2 step 4, §8 rule 9, CODEGEN.md §5.3, §5.9, §5.11 (ADR-0028 §7 test 10; D12, A17): the coded vectors load through the generated data reader; Get of every member is its row, and Find and FindBy<code> are Get of the key's or code's id, in a file whose rows are in entry order and in one whose rows are in reverse entry order (rowOf, built at open from each row's id), through Open and through the snapshot; no coded container searches a key order; R short of the member count is `noRow` naming the first member in code order without a row; a key-column code no member holds is `keyCode`; one past its code type is `keyRange`, not `keyCode`; a row whose code field differs from its key-column code is `codeField`. Every verdict is binwire.Verdict's text.
 func TestBinCodedTable(t *testing.T) {
+	t.Parallel()
 	src := string(readText(t, codedSource))
 	if !strings.Contains(src, codedVectorEmits) {
 		t.Fatalf("%s holds no emits %q", codedSource, codedVectorEmits)

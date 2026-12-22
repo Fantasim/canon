@@ -26,6 +26,7 @@ var boolMatchPinned = []string{"boolDeep", "optDeep"}
 
 // TestBoolMatchConformanceRun is CODEGEN.md §5.10 (DECISIONS 653) built and run: every lowering of a `match` on a Bool or a Bool?, statement and expression, a scrutinee no leaf holds signalling before any arm included, gives the evaluator's results in Go, C++ and TypeScript. It is also the equivalence pin: the Go conformance vectors of the depth-4 nests boolDeep and optDeep are the archive's vectors.txt, taken from the translation before each arm was written once, so a lowering that changed what a nest computes or refused it fails here (shown by substituting one expected value in vectors.txt).
 func TestBoolMatchConformanceRun(t *testing.T) {
+	t.Parallel()
 	golden.Run(t, boolMatchProject, func(t *testing.T, c golden.Case) []byte {
 		t.Helper()
 		if testing.Short() {

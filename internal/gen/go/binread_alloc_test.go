@@ -98,6 +98,7 @@ func allocated(t *testing.T, exe string, warm, file []byte) (uint64, bool) {
 
 // BINARY.md §7, D-BINRESOURCE (adjudication C1; ADR-0028 §7 test 16): S for a record of 16 optional {String: Int} fields, for [Bool] and for [R?] equals the generated FewAllocPerByte, and reading 10,000 such rows allocates at most n × S.
 func TestAllocPerByte(t *testing.T) {
+	t.Parallel()
 	for _, c := range allocShapes() {
 		t.Run(c.name, func(t *testing.T) {
 			q := newBinqSource(t, c.src)
@@ -115,6 +116,7 @@ func TestAllocPerByte(t *testing.T) {
 
 // BINARY.md §7, D5 (adjudication R6; ADR-0028 §7 test 16): a table of a record of 30 required Int fields, Go int64 (S = 8) whose head claims 1,000 rows over 8-byte chunks is refused at chunk 0, having allocated at most n × S: its rows are not preallocated.
 func TestAllocNoPrealloc(t *testing.T) {
+	t.Parallel()
 	var fields strings.Builder
 	values := make([]string, wideInts)
 	for i := range wideInts {
@@ -150,6 +152,7 @@ func tinyChunks(file []byte) []byte {
 
 // DECISIONS 401, CODEGEN.md §5.9 (ADR-0028 §7 test 5): the pipeline example's data, loaded once, walked by 16 goroutines under -race, every row dumped equal to one goroutine's dump.
 func TestBinHammer(t *testing.T) {
+	t.Parallel()
 	files := map[string][]byte{}
 	err := filepath.WalkDir(pipelineGo, func(path string, d os.DirEntry, err error) error {
 		if err != nil || d.IsDir() {

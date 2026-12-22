@@ -64,6 +64,7 @@ func addressesChangedBin(t *testing.T) []byte {
 
 // TestStableAddressesGo is DECISIONS 401 and CODEGEN.md §5.9 (Addresses) built and run in Go: in baked data `At(0)` is `Find(k)`, `Get(id)`, the first of `All()`, a copied KeyedList gives the same pointer, a resolved getter and a resolved element are `Find` on their target; a decoded holder's keyed list gives one pointer per row however it is reached; a pointer into a snapshot survives `Store.Reload` and the held snapshot still gives it.
 func TestStableAddressesGo(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("compiles and runs generated code")
 	}

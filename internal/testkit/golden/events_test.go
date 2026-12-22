@@ -45,6 +45,7 @@ func buildCpp(t *testing.T, packages ...string) (proj string, roots map[string]s
 
 // CODEGEN.md §5.8, decision 222: game.items' C++ data emit, refing three define tables, builds and compiles.
 func TestItemsCppCompiles(t *testing.T) {
+	t.Parallel()
 	_, roots := buildCpp(t, "game.items")
 	gen := filepath.Join(roots["source"], "Generated")
 	compilers, include := cxx.Toolchain(t)
@@ -61,6 +62,7 @@ func TestItemsCppCompiles(t *testing.T) {
 
 // M3 acceptance 6, CODEGEN.md §5.13: events' built C++ compiles; Decode accepts the fixture, refuses broken copies.
 func TestEventsTypesDecode(t *testing.T) {
+	t.Parallel()
 	proj, roots := buildCpp(t, "resource.events", "sovcommon.time")
 	gen := filepath.Join(roots["source"], "Generated")
 	fixture, err := os.ReadFile(filepath.Join(proj, eventsFixture))

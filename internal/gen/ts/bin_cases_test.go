@@ -17,6 +17,7 @@ import (
 
 // TestBinaryDataCases is CODEGEN.md §8.3 and BINARY.md §6 over every case of testdata/ts with a data-mode emit: its modules compiled, each value its data emit selects opened from the bytes gen/bin writes, then from each resealed mutant and each prefix of them, each refusal's text, or its acceptance, binwire.Verdict's in TypeScript mode, with TypeScript's held set: the tables of the packages whose ts emit is baked or embedded (BINARY.md §6.3, §6.4).
 func TestBinaryDataCases(t *testing.T) {
+	t.Parallel()
 	tc := tsc.Find(t)
 	src := t.TempDir()
 	cases := &binCases{}

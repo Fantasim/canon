@@ -297,6 +297,7 @@ func narrowFiles() []txtar.File {
 
 // DECISIONS 520 (D-CTLMATCH), 521 (D-CTLVAR), 522 (D-CTLFOR), 534 (D-F32ARITH: a Float32 row, whose Convert and binary32 operations are `number` calls); CONFORMANCE.md §2.2, §2.5, CODEGEN.md §5.10: no valid Canon becomes TypeScript tsc refuses. Every operand kind (parameter, let, var, typed and untyped, literal, a let holding a literal, call result, assigned) of every type (Int, Bool, an enum, Float, String, Duration) is compared with `==` and `!=`, after an early return and inside a branch of the same comparison; a literal meets the other literal of its type, bare, parenthesised, nested, and as every result of an `if` or a `match`; `not`, `and`, `or` over literals, `Float` of a literal, negated literals, one-part templates, variant tests after an early return, `??` and a match on a literal; locals take the names the module's code reads; the enum and a variant kind are matched after an early-returning match and inside an arm; both compilers, every strict flag, and the evaluator's vectors under node.
 func TestNarrowingSweep(t *testing.T) {
+	t.Parallel()
 	tc := tsc.Find(t)
 	w := buildWorld(t, narrowFiles())
 	if all, errors := w.findings(t); errors > 0 {

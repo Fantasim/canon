@@ -275,6 +275,7 @@ func TestBinDependentTag(t *testing.T) {
 
 // ADR-0028 §7 tests 11 and 8 (D2, D9): the module's own test overwrites the bytes Open read and dumps every row again, unchanged; the snapshot resolves a ref across its values.
 func TestBinKeepsNoBytes(t *testing.T) {
+	t.Parallel()
 	b := newBinRead(t)
 	dir := b.module(t, map[string][]byte{"go/br/keep_test.go": readText(t, binReadSmoke)})
 	run(t, dir, exec.Command("go", "vet", "./..."))

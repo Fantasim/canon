@@ -64,6 +64,7 @@ func TestTableFieldGolden(t *testing.T) {
 
 // CODEGEN.md §4.2: baked Go builds a nested table's rows with their ids and retired flags, and compiles.
 func TestTableFieldBakedCompiles(t *testing.T) {
+	t.Parallel()
 	files := generateData(t, tableFieldPkg("gentablebaked", ir.ModeBaked))
 	runData(t, files, "gentablebaked/out/go", "testdata/smoke/tablefield_baked_test.go", nil)
 }
@@ -78,6 +79,7 @@ func tableFieldShelf(t *testing.T, name string, spare value.Value) binValue {
 
 // BINARY.md §4.7, §6.3: a data reader reads a nested table's rows in key order with their retired bits, an absent optional table as none and an empty one as an empty table, and refuses a repeated key and a retired bit past the entries as binwire does, a ref into the table field naming no slot being a key only.
 func TestTableFieldDataRuns(t *testing.T) {
+	t.Parallel()
 	const name = "gentabledata"
 	files := generateData(t, tableFieldPkg(name, ir.ModeData))
 	shelf := encodeValue(t, tableFieldPkg(name, ir.ModeData), "shelf")

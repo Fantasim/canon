@@ -33,6 +33,7 @@ var layoutPackages = []string{layoutBaked, "dt", "ty"}
 
 // DECISIONS 628 (ADR-0028 §7 test 12; CODEGEN.md §6.1): record Mix, every field kind required and optional plus stored functions, built in baked, data and types mode: in each, its members are in alignment groups 8, 4, 2, 1, declaration order inside a group, its size at most its members' sizes rounded once (reflect's Size, which is unsafe.Sizeof), no presence flag left and present_bits ⌈slots/8⌉ bytes; slot k is bit k of present_bits, fields then results, as the baked literals, the data loader and the types decoder write it and every getter reads it.
 func TestGoLayout(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("compiles generated code")
 	}

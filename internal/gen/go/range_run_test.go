@@ -45,12 +45,14 @@ func typesRuns(t *testing.T) []rangeRun {
 
 // CODEGEN.md §5.15, DECISIONS 399: a types-mode Decode<T> and Decode<Fn>File refuse a value outside its range or length refinement at every position, after the type rules, with one failure, in the bytes every target writes.
 func TestGoRangeChecksRun(t *testing.T) {
+	t.Parallel()
 	files := generateData(t, rangePackage())
 	runData(t, files, rangeDir, "testdata/smoke/range_types_test.go", casesFile(t, typesRuns(t)))
 }
 
 // CODEGEN.md §5.15, §5.9, BINARY.md §6.3: a data reader refuses a row field outside its refinement, a stored `$` result and a lookup cell too, and the rows' count, as binwire does (the reader is generated from the refined source, each file from the wide one: no refinement changes a $schema).
 func TestGoRangeDataRun(t *testing.T) {
+	t.Parallel()
 	d := buildDataSources(t, map[string]string{"items/items.canon": rangeItemsSource(false, itemRow("a", 1, 1, 1, 2), itemRow("b", 9, 1, 1, 2))})
 	items := d.value(t, "items", "items")
 	var cases []dataCase

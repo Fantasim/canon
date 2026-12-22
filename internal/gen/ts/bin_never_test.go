@@ -35,6 +35,7 @@ const neverMutantMark = ".mutant"
 
 // TestBinDriverNeverArea is BINARY.md §4.5, §6.3, CODEGEN.md §4.4 and DECISIONS 690 through the driver: a data module of records with an optional Never field, whatever else their bit area holds, compiles, and its reader still reads that area whole before any field: every value's directed hostile set holds a file with a bit past the area set (`bitSet`) and one with a Never? field's presence bit set (`neverPresent`), m has a file of each tie of that order (neverOrderFiles), and the driver gives binwire.Verdict's verdict in TypeScript mode on each good, hostile and mutant file, byte for byte, binwire accepting no file but the good ones and its mutants.
 func TestBinDriverNeverArea(t *testing.T) {
+	t.Parallel()
 	tc := tsc.Find(t)
 	w := buildWorld(t, neverSources)
 	if _, errs := w.findings(t); errs > 0 {

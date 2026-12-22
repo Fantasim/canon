@@ -69,6 +69,7 @@ func mxGoErrors(t *testing.T, gen string) map[string]string {
 
 // TestGoRefMatrix is CODEGEN.md §5.6, §5.8 and DECISIONS 387, 456 vetted, once for every combination Canon accepts that TestCppRefMatrix compiles (the same leaves, depths, positions and modes, decided by the same pinned check verdicts and allowlist, mxPrepare): with go vet over the Go module of the build. A combination that does not compile is a bug of gen/go's.
 func TestGoRefMatrix(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("compiles generated code")
 	}

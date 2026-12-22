@@ -95,7 +95,7 @@ func runProbe(cc string, flags []string, src string, fixed []string) (out string
 	}
 	// Not exec.Command: gosec G204 reads its variable path as a tainted launch (as testkit/shell does).
 	cmd := &exec.Cmd{Path: cc, Args: slices.Concat([]string{cc}, args, []string{srcPath})}
-	raw, err := Compile(cmd)
+	raw, err := CompileFresh(cmd)
 	return string(raw), err
 }
 

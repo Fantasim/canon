@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/fantasim/canonlang/internal/testkit/cxx"
 	"github.com/fantasim/canonlang/internal/testkit/golden"
 	"github.com/fantasim/canonlang/internal/testkit/tsc"
 )
@@ -24,8 +25,9 @@ const (
 	timeout           = 5 * time.Minute
 )
 
-// run runs node with args under the toolchain's timeout, in dir when given, and returns its combined output.
+// run runs node with args once cxx has a slot free (a tsc holds hundreds of MB), under the toolchain's timeout, in dir when given, and returns its combined output.
 func run(tc tsc.Toolchain, args []string, dir string) (string, error) {
+	defer cxx.Hold()()
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, tc.Node, args...)
@@ -98,6 +100,7 @@ func goldenTS(t *testing.T) (root string, files []string) {
 
 // CODEGEN.md §9, IMPLEMENTATION-PLAN.md M6: every example golden passes `tsc --strict --noEmit` (5.0 and current), with no unused local (§8.2).
 func TestGoldensTypecheck(t *testing.T) {
+	t.Parallel()
 	tc := tsc.Find(t)
 	_, files := goldenTS(t)
 	if len(files) == 0 {
@@ -108,6 +111,7 @@ func TestGoldensTypecheck(t *testing.T) {
 
 // CONFORMANCE.md §7.1: the conformance tests of the goldens run under `node --test` against the generated code, with the drivers of testdata/drivers-examples beside them.
 func TestGoldensConformance(t *testing.T) {
+	t.Parallel()
 	tc := tsc.Find(t)
 	root, files := goldenTS(t)
 	out := compile(t, tc, root, files...)
@@ -176,6 +180,7 @@ func writeCases(t *testing.T, dir string) []string {
 
 // CODEGEN.md §8, §9: every generated case, baked, data or types, passes `tsc --strict` (5.0 and current).
 func TestCasesTypecheck(t *testing.T) {
+	t.Parallel()
 	tc := tsc.Find(t)
 	dir := t.TempDir()
 	typecheck(t, tc, writeCases(t, dir)...)
@@ -183,6 +188,7 @@ func TestCasesTypecheck(t *testing.T) {
 
 // CONFORMANCE.md §7: the conformance tests of every case run under `node --test`.
 func TestCasesConformance(t *testing.T) {
+	t.Parallel()
 	tc := tsc.Find(t)
 	dir := t.TempDir()
 	runTests(t, tc, compile(t, tc, dir, writeCases(t, dir)...))
@@ -200,6 +206,7 @@ const (
 
 // CODEGEN.md §5.2, DECISIONS 402: a generated enum exports no `<E>Index`; its position is `<E>Members.indexOf`, on every compiler.
 func TestEnumIndexNotExported(t *testing.T) {
+	t.Parallel()
 	tc := tsc.Find(t)
 	root, err := filepath.Abs(examplesDir)
 	if err != nil {

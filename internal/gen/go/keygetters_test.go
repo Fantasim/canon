@@ -63,5 +63,6 @@ func TestBakedLookupKeysGolden(t *testing.T) {
 
 // CODEGEN.md §9: the key getters compile and read the keys of the resolved entries.
 func TestBakedLookupKeysRun(t *testing.T) {
+	t.Parallel()
 	runData(t, generateData(t, bakedLookups()), "demo/lookups/out/go", "testdata/smoke/lookups_test.go", nil)
 }

@@ -158,6 +158,7 @@ test("a literal exponent", () => {
 
 // STDLIB.md §2.2 (D-POWINT: right-to-left powering, never Math.pow; sqrt), §2.5 (D-BITS, D-BITS-TS: BigInt helpers, E4109 before the result, E8303 for an unsafe result, checked once on a variadic call, DECISIONS 596), CODEGEN.md §8.2: the module type-checks with both compilers, strict, its conformance file passes, and every edge value gives under node what the Go reference gives.
 func TestMathBuiltinsRun(t *testing.T) {
+	t.Parallel()
 	tc := tsc.Find(t)
 	root := t.TempDir()
 	paths := writeOutputs(t, root, rangeWorld(t, mathCase).generate(t))

@@ -130,6 +130,7 @@ func runtimeVariants(t *testing.T) []string {
 
 // BINARY.md §6.1-§6.3 (BIN-24, BIN-26), §6.5, ERRORS.md §1.6: rt/bin.go, compiled in a module and driven as a generated reader drives it, gives binwire.Verdict's verdict on each directed case, byte for byte: every E8154 variant whose arguments hold no site, and the ties of BINARY.md §6's order; the cases reach every such variant.
 func TestBinRuntimeVerdicts(t *testing.T) {
+	t.Parallel()
 	values := binValues(t)
 	cases := binCases(t, values)
 	lines := make([]string, len(cases))

@@ -22,6 +22,7 @@ var driverExamples = []string{"features.ts", "features.refdep", "features.copies
 
 // TestBinDriverFixtures is ADR-0028 §9.6 over binwire's fixture projects (recursive records, in-record dependent values, type functions, coded tables, package functions, wide integers): the driver of each package's module equals binwire.Verdict in TypeScript mode on the file gen/bin writes for each value a data emit can select, on its directed hostile set and on 64 mutants of it.
 func TestBinDriverFixtures(t *testing.T) {
+	t.Parallel()
 	tc := tsc.Find(t)
 	for _, dir := range driverDirs {
 		checkAll(t, dirSubjects(t, tc, dir, func(p *ir.Package) map[string][]byte { return genFiles(t, p) }))
@@ -69,6 +70,7 @@ func worldSubjects(t *testing.T, tc tsc.Toolchain, worlds []namedWorld, plant ..
 
 // TestBinDriverExamples is ADR-0028 §9.6 over the examples whose package has a data-mode ts emit and an emit bin: the driver of the emit's module equals binwire.Verdict in TypeScript mode on the file gen/bin writes, its hostile set and its mutants.
 func TestBinDriverExamples(t *testing.T) {
+	t.Parallel()
 	tc := tsc.Find(t)
 	subs, left := worldSubjects(t, tc, exampleWorlds(t))
 	t.Logf("left out: %v", left)
@@ -117,6 +119,7 @@ func exampleFile(t *testing.T, path string) txtar.File {
 
 // TestBinDriverCases is ADR-0028 §9.6 over every case of testdata/ts and testdata/bindriver with a data-mode emit and an emit bin: the driver of each data emit's module, its copy of the package as ir.CopyOf narrows it and the held set of its copy, equals binwire.Verdict in TypeScript mode on each file gen/bin writes, its hostile set and its mutants.
 func TestBinDriverCases(t *testing.T) {
+	t.Parallel()
 	tc := tsc.Find(t)
 	var worlds []namedWorld
 	for _, glob := range []string{"testdata/ts/*.txtar", "testdata/bindriver/*.txtar"} {

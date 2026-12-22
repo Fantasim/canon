@@ -28,6 +28,7 @@ func chainPkg() *ir.Package {
 
 // TestInputsPatternChain is TYPES.md §7.4 ("both are checked"), EVALUATION.md §11.3 step 3 and CODEGEN.md §7.7: one compiled pattern per pattern of the chain, input_<T>_<store>_Pattern then _Pattern2, checked innermost first; the compiled loader refuses a text that passes the outer pattern but fails the inner one, and the reverse.
 func TestInputsPatternChain(t *testing.T) {
+	t.Parallel()
 	files := generateData(t, chainPkg())
 	src := string(files["geninputschain/out/go/geninputschain.gen.go"])
 	for _, want := range []string{

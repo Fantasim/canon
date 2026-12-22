@@ -101,6 +101,7 @@ var f32ScanSets = [][]string{
 
 // CONFORMANCE.md §5 (DECISIONS 517 (D-FPCONTRACT), 534), ADR-0027 §3.2, §8.4: the Float32 and Float formulas of both fixtures, compiled to assembly by g++ and clang++ at the fusing sets, hold no fused multiply-add. At these compiler versions it is MulFloat's stored product that matters (GCC fuses l.fused64 without it, TestFloat32NeverFusesCanFail); no fusion of l.fused32 was seen even with MulF32's store removed, which stays as a defence against a compiler that narrows the double product to a float one and fuses it (ADR-0027 §8.4).
 func TestFloat32NeverFuses(t *testing.T) {
+	t.Parallel()
 	if runtime.GOARCH != "amd64" {
 		t.Skip("the scan reads x86-64 assembly")
 	}
@@ -109,7 +110,10 @@ func TestFloat32NeverFuses(t *testing.T) {
 		dir, _ := f32Flat(t, f32Files(t, name), f32Main[name])
 		for _, cc := range compilers {
 			for _, set := range f32ScanSets {
-				checkUnfused(t, cc, dir, name, set)
+				t.Run(name+" "+filepath.Base(cc)+" "+strings.Join(set, " "), func(t *testing.T) {
+					t.Parallel()
+					checkUnfused(t, cc, dir, name, set)
+				})
 			}
 		}
 	}
@@ -127,6 +131,7 @@ func checkUnfused(t *testing.T, cc, dir, name string, set []string) {
 
 // ADR-0027 §3.2: the scan above can fail. With MulFloat's product not stored (a scratch copy of the header), g++ -O2 -march=x86-64-v3 fuses l.fused64's product into its sum in the generated code.
 func TestFloat32NeverFusesCanFail(t *testing.T) {
+	t.Parallel()
 	if runtime.GOARCH != "amd64" {
 		t.Skip("the scan reads x86-64 assembly")
 	}
@@ -154,6 +159,7 @@ func TestFloat32NeverFusesCanFail(t *testing.T) {
 
 // ADR-0027 §8 (gen/cpp tests), DECISIONS 534: L-0148's rarity Int(Float32(n) * rate), translated, equals the legacy C++ (int)(n * rate) for every n ≤ 100,000 over 11 rates, at every set the fixtures run at (binary64 differs on 13,263 of them, n = 20 at 1.05 first).
 func TestFloat32LegacyRarity(t *testing.T) {
+	t.Parallel()
 	files := f32Files(t, f32Shared)
 	only := map[string][]byte{}
 	for _, p := range slices.Sorted(maps.Keys(files)) {

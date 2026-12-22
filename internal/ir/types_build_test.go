@@ -14,6 +14,7 @@ const e2eTypesProject = "testdata/e2e/types.txtar"
 
 // TestTypesModeBuild is CODEGEN.md §5.13 end to end (EVALUATION.md §1, decision 37): a project of cpp types-mode emits that stage E passes builds through internal/build with no finding, and its C++ compiles, so gen/cpp refuses nothing stage E let through.
 func TestTypesModeBuild(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("compiles generated code")
 	}

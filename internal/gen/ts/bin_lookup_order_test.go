@@ -71,6 +71,7 @@ type lookupOrder struct {
 
 // CODEGEN.md §8.3 and §5.10 (TS-BINDRIVERS' review, ruled): a lookup object a data-mode row holds is keyed in its domain's order, as baked writes it, whatever order the file stores its cells in (BINARY.md §4.12: a ref domain's keys in increasing key order): ref_lookup_data's band.bonus over tiers { low, high } is ["low", "high"], not the file's ["high", "low"]; a coded table's domain is in entry order, not code order; an enum's in member order. deepEqual ignores key order, so Object.keys is compared.
 func TestBinaryLookupOrder(t *testing.T) {
+	t.Parallel()
 	tc := tsc.Find(t)
 	src := t.TempDir()
 	cases := &binCases{}

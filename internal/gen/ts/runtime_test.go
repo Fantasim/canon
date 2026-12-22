@@ -28,6 +28,7 @@ func driverCase(driver string) string {
 
 // CODEGEN.md §5.9, §5.13, §8, WIRE.md §5: the generated modules run under node. For each driver of testdata/drivers, its case is built, compiled and written beside the data files its bin emit writes; the driver imports `./<case>/<path>.js` and reads `./<case>/bin/<file>.cbin` (ADR-0028 §8, TS-BINDRIVERS).
 func TestDrivers(t *testing.T) {
+	t.Parallel()
 	tc := tsc.Find(t)
 	drivers, err := filepath.Glob(driversGlob)
 	if err != nil || len(drivers) == 0 {

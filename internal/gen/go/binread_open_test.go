@@ -33,6 +33,7 @@ type openCase struct{ name, src string }
 
 // BINARY.md §7 (ruling of 2026-12-08: S covers what an open allocates whatever the file holds): the smallest file a reader accepts, and one it refuses past its header (its kind changed, its head resealed), allocate at most n × <V>AllocPerByte bytes, plus the refusal's text when it refuses, after a warm-up open.
 func TestAllocOpenOverhead(t *testing.T) {
+	t.Parallel()
 	for _, c := range []openCase{
 		{"an empty keyed list", "package q\n\nrecord Item {\n  id: String\n}\n\nlet few: [Item] keyed by id = []\n"},
 		{"an empty table", "package q\n\nrecord Item {\n  n: Int\n}\n\nlet few: table Item = {}\n"},

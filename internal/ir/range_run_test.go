@@ -217,6 +217,7 @@ type rangeRunReader []string
 
 // TestRangeRoundTrip is CODEGEN.md §5.15 and FINGERPRINT.md §5 end to end: on the same JSON, `load` and every reader of a Probe that holds a range or length refinement at every position agree, in Go, C++ and TypeScript. lib's types-mode decoders read the text (Go DecodeProbe, C++ Parse and Decode, TypeScript parseProbe and decodeProbe) and app's data loaders read the data file Canon writes of the value `load` gave; where `load` refuses the text, they read it wrapped with the true $schema, old data under a matching fingerprint (refinements are outside the fingerprint). Every reader says `ok` or the same `error <path>: <message>` as the case says and as every other reader, save the accepted integer-width text (rangeRunWidthForms) and the label of a data file. Keyed lists and tables of app are read as data files only.
 func TestRangeRoundTrip(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("compiles and runs generated code")
 	}
@@ -388,7 +389,9 @@ func rangeRunCpp(t *testing.T, gen string, files []string) map[string]rangeRunRe
 		bin := filepath.Join(gen, rangeRunCppBin+rangeRunTagSep+tag)
 		args := append(slices.Clone(cxx.Flags), cppRunFlagI, include, cppRunFlagI, gen, cppRunFlagO, bin, rangeRunCppMain,
 			filepath.Join(rangeRunLibDir, rangeRunLibSrc), filepath.Join(rangeRunAppDir, rangeRunAppSrc))
-		runIn(t, gen, exec.Command(cc, args...))
+		if err := compileIn(gen, cc, args); err != nil {
+			t.Fatal(err)
+		}
 		out = append(out, refRunOutput(t, gen, tag, exec.Command(bin, files...))...)
 		tags = append(tags, tag)
 	}

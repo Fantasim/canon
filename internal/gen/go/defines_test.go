@@ -50,11 +50,13 @@ func definesPkg(pkg string, mode ir.Mode) *ir.Package {
 
 // CODEGEN.md §5.8, decision 222: a baked emit writes each define's value beside its key.
 func TestDefinesBakedCompiles(t *testing.T) {
+	t.Parallel()
 	runData(t, generateData(t, definesPkg("defsbaked", ir.ModeBaked)), "defsbaked/out/go", "testdata/smoke/defines_baked_test.go", nil)
 }
 
 // CODEGEN.md §5.8, BINARY.md §6.3: the data reader looks each key up in defines<Table> and refuses a name it lacks (`unknownValue`).
 func TestDefinesDataCompiles(t *testing.T) {
+	t.Parallel()
 	d := buildDataSources(t, map[string]string{"defsdata/defsdata.canon": definesSource, "defsdata/monsters.h": monstersHeader})
 	hits := d.value(t, "defsdata", "hits")
 	held := binwire.Held{"defsdata.monsters": {"MI_A": true, "MI_B": true}}

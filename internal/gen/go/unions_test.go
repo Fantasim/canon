@@ -56,6 +56,7 @@ func TestUnionsGolden(t *testing.T) {
 
 // WIRE.md §5.9: the checker's arm and the literal arm both read back as their wire text.
 func TestUnionsBakedCompiles(t *testing.T) {
+	t.Parallel()
 	files := generateData(t, unionPkg("genunionbaked", ir.ModeBaked))
 	runData(t, files, "genunionbaked/out/go", "testdata/smoke/unions_baked_test.go", nil)
 }

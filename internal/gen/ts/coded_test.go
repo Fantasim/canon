@@ -155,6 +155,7 @@ var codedProbes = []codedProbe{
 
 // TestCodedIdTypeErrors proves CODEGEN.md §5.3 (DECISIONS 619): a coded id is its key union in baked, data and types mode, so `find(5)`, an unknown key and a code of the wrong type are TS2345 under strict tsc, on every compiler; the good probes compile.
 func TestCodedIdTypeErrors(t *testing.T) {
+	t.Parallel()
 	tc := tsc.Find(t)
 	outs := codedOutputs(t)
 	for i, p := range codedProbes {

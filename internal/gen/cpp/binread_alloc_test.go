@@ -209,6 +209,7 @@ func allocRow(good, row []byte) []byte {
 
 // BINARY.md §7 (D-BINRESOURCE as adjudication C1 rules it; ADR-0028 §6.8, adjudication R7): reading a file of n bytes allocates at most n × detail::k<V>AllocPerByte bytes through operator new, the constant named through the header, plus the text of a refusal when it refuses (and allocRefusalSlack, its std::string's growth): each value's good file, every file of its directed hostile set (count16M among them), seeded mutants, claim16M (a head claiming 16,777,215 rows), none8x (16,777,215 absent elements in 2 MiB) and every prefix of the good file shorter than a head, 0 bytes included (the container is made only once the head is read), after a warm-up Open. S itself is the generator's: for slots, 8 × sizeof(std::optional<Dot>) (an absent element is one bit), and for notes sizeof(Notes), at least 8 × sizeof(std::string) (eight absent Strings in one byte), each computed by sizeof in the compiled driver. cells2^48 is binwire's alone (ADR-0028 §9.5: an integer domain, which no generated reader reads).
 func TestBinAllocBoundCpp(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("compiles and runs generated C++")
 	}

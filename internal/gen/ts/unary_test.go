@@ -14,6 +14,7 @@ import (
 
 // CODEGEN.md §8, CONFORMANCE.md §2.2: a double Float negation is not a decrement and a converted conditional keeps its parentheses; the module type-checks strict and its conformance run (against the evaluator's vectors) passes under node.
 func TestUnaryParenthesized(t *testing.T) {
+	t.Parallel()
 	tc := tsc.Find(t)
 	src := t.TempDir()
 	paths := writeOutputs(t, src, rangeWorld(t, "unary_paren").generate(t))

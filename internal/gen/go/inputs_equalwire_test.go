@@ -31,6 +31,7 @@ func equalWirePkg() *ir.Package {
 
 // DECISIONS 383, 435, EVALUATION.md §11.3: an input enum holds no case per wire: it reads the enum's tables through ParseMode, whose first declared holder of a wire wins, and refuses a retired member; the smoke test runs the shared and the retired wires.
 func TestInputEnumEqualWires(t *testing.T) {
+	t.Parallel()
 	files := generateData(t, equalWirePkg())
 	src := string(files["geninputsdup/out/go/geninputsdup.gen.go"])
 	for _, wire := range []string{`"x"`, `"y"`, `"z"`} {

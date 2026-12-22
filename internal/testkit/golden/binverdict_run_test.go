@@ -36,7 +36,6 @@ const (
 	moduleType   = "{\"type\":\"module\"}\n"
 	driverPrefix = "drv_"
 	exeDir       = "exe"
-	compileJobs  = 2
 	libcxxName   = "libcxx"
 	sanitizedTag = " asan+ubsan"
 	plainTag     = " -O2"
@@ -264,21 +263,16 @@ func sanitizersLink(t sanitizerReporter, cc string) bool {
 	return false
 }
 
-// cppExes are the C++ drivers of b: each package with a cpp data emit, compiled by g++ and clang++ at -O2 and again under the sanitizers, compileJobs at a time.
+// cppExes are the C++ drivers of b: each package with a cpp data emit, compiled by g++ and clang++ at -O2 and again under the sanitizers, cxx's slots alone bounding them.
 func (b *binBuilt) cppExes(t *testing.T) []*binExe {
 	t.Helper()
-	sem := make(chan struct{}, compileJobs)
 	var wg sync.WaitGroup
 	builds := b.cppBuilds(t)
 	exes, errs := make([]*binExe, len(builds)), make([]error, len(builds))
 	for i, cb := range builds {
 		x, bin := b.exe(cb)
 		exes[i] = x
-		wg.Go(func() {
-			sem <- struct{}{}
-			defer func() { <-sem }()
-			errs[i] = compileCpp(cb, bin)
-		})
+		wg.Go(func() { errs[i] = compileCpp(cb, bin) })
 	}
 	wg.Wait()
 	failed := false
@@ -328,23 +322,25 @@ func (b *binBuilt) cppTree(t *testing.T, p *ir.Package, e *ir.Emit) (dir string,
 // lastSegment is the last segment of a package name.
 func lastSegment(name string) string { return name[strings.LastIndex(name, ".")+1:] }
 
-// args are the compiler's arguments to build cb into bin: -O2, the sanitizers when asked, the project's directory and the nlohmann/json directory the testkit found (the generated runtime includes it).
+// args are the arguments of the compiler, run in cb.dir (a sanitizer writes a source's path as given into the program), to build cb into bin: -O2, the sanitizers when asked, the project's directory and the nlohmann/json directory the testkit found (the generated runtime includes it).
 func (cb cppBuild) args(bin string) []string {
 	flags := slices.DeleteFunc(slices.Clone(cxx.Flags), func(f string) bool { return strings.HasPrefix(f, "-O") })
 	flags = append(flags, "-O2")
 	if cb.san {
 		flags = append(flags, sanitizeFlags...)
 	}
-	args := append(flags, "-I", cb.dir, "-I", cb.include, "-o", bin)
+	args := append(flags, "-I", ".", "-I", cb.include, "-o", bin)
 	for _, s := range cb.sources {
-		args = append(args, filepath.Join(cb.dir, filepath.FromSlash(s)))
+		args = append(args, filepath.FromSlash(s))
 	}
 	return args
 }
 
 // compileCpp compiles cb into bin.
 func compileCpp(cb cppBuild, bin string) error {
-	if out, err := cxx.Compile(exec.Command(cb.cc, cb.args(bin)...)); err != nil {
+	cmd := exec.Command(cb.cc, cb.args(bin)...)
+	cmd.Dir = cb.dir
+	if out, err := cxx.Compile(cmd); err != nil {
 		return fmt.Errorf("%w\n%s", err, out)
 	}
 	return nil

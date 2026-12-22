@@ -41,6 +41,7 @@ func nestedUnionPackage() *ir.Package {
 
 // CODEGEN.md §4.1, §5.9, DECISIONS 387, 456: a union literal whose ref arm points into a list keyed by a ref is written as the wire of the key that ends the chain ("z2"), not the member's name, and the generated package compiles and reads it back.
 func TestNestedRefUnionWire(t *testing.T) {
+	t.Parallel()
 	files := generateData(t, nestedUnionPackage())
 	for _, path := range slices.Sorted(maps.Keys(files)) {
 		if strings.HasSuffix(path, ".gen.go") && !strings.Contains(string(files[path]), `"z2"`) {

@@ -2,6 +2,7 @@ package cppgen_test
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -161,8 +162,10 @@ func TestEnumHelpersSize(t *testing.T) {
 	}
 	cc := cxx.Compilers(t)[0]
 	flags := slices.DeleteFunc(slices.Clone(cxx.Flags), func(f string) bool { return strings.HasPrefix(f, "-O") })
+	cmd := exec.Command(cc, append(flags, "-O2", "-c", "-o", filepath.Join(dir, "big.o"), "big.gen.cpp")...)
+	cmd.Dir = dir
 	start := time.Now()
-	if out, err := compile(cc, append(flags, "-O2", "-c", "-o", filepath.Join(dir, "big.o"), "big.gen.cpp"), dir); err != nil {
+	if out, err := cxx.CompileFresh(cmd); err != nil {
 		t.Fatalf("%s -O2 big.gen.cpp: %v\n%s", filepath.Base(cc), err, out)
 	}
 	t.Logf("%s -O2 of a %d-member @codes enum's .gen.cpp: %s", filepath.Base(cc), sizeMembers, time.Since(start).Round(time.Millisecond))

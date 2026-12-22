@@ -10,6 +10,7 @@ import (
 
 // DECISIONS 594, 531 (D-KEYREAD), CONFORMANCE.md §6: a translated fn is written whenever it has a body, and tested exactly when it has vectors: nothingAt (c[k] into values of an empty enum) and its caller callsNothing get none from internal/conform, so they are written with no test, and twice keeps its test (before, the build stopped at a malformed fn); the module type-checks under both compilers, strict, and its conformance file passes under node.
 func TestNoVectorsWrittenUntested(t *testing.T) {
+	t.Parallel()
 	tc := tsc.Find(t)
 	root := t.TempDir()
 	paths := writeOutputs(t, root, rangeWorld(t, "novec").generate(t))

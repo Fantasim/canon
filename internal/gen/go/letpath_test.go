@@ -117,6 +117,7 @@ func letPathAnswers(t *testing.T, p *canon.Project, from int) string {
 
 // CODEGEN.md §5.8; DECISIONS 315, 481, 567 (TYPES.md §10.2): the generated module is gofmt-clean and vet-clean, and a let-path ref holds the key the evaluator answers: baked from its getters, data from the JSON the build wrote, types as a compiled class.
 func TestLetPathRuns(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("compiles generated code")
 	}

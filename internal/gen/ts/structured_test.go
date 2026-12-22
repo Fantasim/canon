@@ -114,6 +114,7 @@ func TestStructuredGenerated(t *testing.T) {
 
 // DECISIONS 524 (D-STRUCTPARAM), 525 (D-OPTPARAM), 526 (D-LISTPARAM), 527 (D-RECRESULT), 528 (D-STRUCTVEC); CONFORMANCE.md §2.1-§2.6, §7.2: the fixture type-checks with both compilers, strict, with no unused local, and its conformance file runs under node against the evaluator's vectors.
 func TestStructuredRuns(t *testing.T) {
+	t.Parallel()
 	tc := tsc.Find(t)
 	out := structuredFiles(t)
 	strictCheck(t, tc, out.paths)
@@ -171,6 +172,7 @@ test("a record result is frozen, deeply, and equal to what the evaluator builds"
 
 // DECISIONS 524-528: a host calls the public functions with whole records, lists and optionals: the entry checks run in the order of CONFORMANCE.md §2.3, a list is checked element by element, and a record result is frozen.
 func TestStructuredEntry(t *testing.T) {
+	t.Parallel()
 	tc := tsc.Find(t)
 	files := structuredFiles(t)
 	out := compile(t, tc, files.root, files.paths...)

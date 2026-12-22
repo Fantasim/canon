@@ -29,6 +29,7 @@ var binMasks = []byte{0x01, 0x80, 0xff}
 
 // TestBinaryVectors is BINARY.md §11 and CODEGEN.md §8.3 (D-TSBINREAD, D-TSBINROWS): the vector package of internal/binwire/testdata/vectors, read in place, generates a data-mode and a baked TypeScript module per package; binvectors.test.js opens each vector a data emit can select (V1-V6, V8, V9; V7 is E8013, V10 E8015), every row equal to the baked copy's, then every resealed mutant and every prefix of it, each refusal's text, or its acceptance, binwire.Verdict's in TypeScript mode (BINARY.md §6.4).
 func TestBinaryVectors(t *testing.T) {
+	t.Parallel()
 	tc := tsc.Find(t)
 	src := t.TempDir()
 	cases := &binCases{}

@@ -23,6 +23,7 @@ const (
 
 // TestGoTypesModeBuild is CODEGEN.md §5.13 end to end (EVALUATION.md §1, decision 37): a project of go types-mode emits that stage E passes builds through internal/build with no finding; the files package a's @text fns render (§2.9, WIRE.md §8.5) decode back through its public decoders, every source-wire rule and failure kind is checked by gen/go/a/roundtrip_test.go, and both copies of each emit vet.
 func TestGoTypesModeBuild(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("compiles generated code")
 	}
@@ -50,6 +51,7 @@ func TestGoTypesModeBuild(t *testing.T) {
 
 // TestGoPredeclaredImports is CODEGEN.md §3.4, §2.8 and §5.14: a package Go-named like a predeclared identifier is imported under the alias `<name>pkg` in every mode, so the importing file still calls the builtin, a field `max` stays `max_` and a field `maxpkg` is escaped like any name of an import (testdata/e2e/gopredeclared.txtar).
 func TestGoPredeclaredImports(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("compiles generated code")
 	}

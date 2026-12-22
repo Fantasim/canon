@@ -26,6 +26,7 @@ var (
 
 // TestFixedLocalsMatchGeneratedCpp is CODEGEN.md §7.9 (TIDY fixed locals): every identifier gen/cpp writes that the fixed-local tables list, alone or in a numbered family, is declared by the plan of the emit that wrote it, so a #define spelled so by a package the emit does not read is judged.
 func TestFixedLocalsMatchGeneratedCpp(t *testing.T) {
+	t.Parallel()
 	eachCppEmit(t, func(t *testing.T, _ golden.Case, p *ir.Package, e *ir.Emit, files []ir.File) {
 		t.Helper()
 		pl := ir.PlanCppNames(p, e)
@@ -39,6 +40,7 @@ func TestFixedLocalsMatchGeneratedCpp(t *testing.T) {
 
 // TestFixedLocalsWritten is CODEGEN.md §7.9 (TIDY fixed locals): every local the tables list, and a name of every family, is in the C++ gen/cpp writes, the corpus's or a golden's, so the tables hold no name the generator has stopped writing.
 func TestFixedLocalsWritten(t *testing.T) {
+	t.Parallel()
 	seen := map[string]bool{}
 	eachCppEmit(t, func(t *testing.T, _ golden.Case, _ *ir.Package, _ *ir.Emit, files []ir.File) {
 		t.Helper()

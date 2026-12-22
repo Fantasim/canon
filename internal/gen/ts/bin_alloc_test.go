@@ -185,6 +185,7 @@ func TestTSAllocPerByte(t *testing.T) {
 
 // DECISIONS 433, CODEGEN.md §8.1, §8.3: every top-level constant a binary reader adds is a literal, or one call under its own /*#__PURE__*/ (so a bundler drops it when nothing reads it); a top-level let has no initialiser; every new WeakMap carries the mark.
 func TestBinaryTreeShaking(t *testing.T) {
+	t.Parallel()
 	units := tsgen.BinaryUnits()
 	constant := regexp.MustCompile(`(?m)^(?:export )?const (\w+)(?:: [^=]+)? = (.*);$`)
 	letDecl := regexp.MustCompile(`(?m)^let (\w+)(.*)$`)

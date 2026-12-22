@@ -89,6 +89,7 @@ func bigGenerated(t *testing.T, dir string, n int) (path, text string) {
 
 // DECISIONS 370, CODEGEN.md §8.1: a table, a keyed list, a list of records, a list of lists and maps of thousands of elements type-check on every compiler: no union of the elements' literal types, so no TS2590.
 func TestBigListsTypecheck(t *testing.T) {
+	t.Parallel()
 	tc := tsc.Find(t)
 	path, text := bigGenerated(t, t.TempDir(), bigCount)
 	if !strings.Contains(text, listCall) {
@@ -140,6 +141,7 @@ func apply(t *testing.T, text string, bs []breakage) (string, []int) {
 
 // DECISIONS 370, CODEGEN.md §8.1: each element is still checked against the declared type on its own, in every kind of list (table, keyed list, list of records, map, list of lists): an excess property or member and a wrong type fail on the element's line.
 func TestListElementsAreStillChecked(t *testing.T) {
+	t.Parallel()
 	tc := tsc.Find(t)
 	runs := []struct {
 		name string

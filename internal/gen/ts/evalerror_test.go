@@ -43,6 +43,7 @@ func brandPaths(t *testing.T, src string) []string {
 
 // CODEGEN.md §8.2, DECISIONS 547 (D-TSBRAND): an error thrown by a translated fn of one generated file is an instance of the CanonEvalError class of every other generated file; a forged named Error and a plain object are not.
 func TestEvalErrorAcrossFiles(t *testing.T) {
+	t.Parallel()
 	tc := tsc.Find(t)
 	src := t.TempDir()
 	paths := brandPaths(t, src)
@@ -58,6 +59,7 @@ func TestEvalErrorAcrossFiles(t *testing.T) {
 
 // CODEGEN.md §8.2, DECISIONS 547 (D-TSBRAND): `export *` over two generated modules is TS2308 on every compiler; naming the shared names from one module compiles.
 func TestBarrelReexport(t *testing.T) {
+	t.Parallel()
 	tc := tsc.Find(t)
 	src := t.TempDir()
 	paths := brandPaths(t, src)

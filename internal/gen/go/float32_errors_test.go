@@ -161,6 +161,7 @@ func TestAbsentReadIsNotConverted(t *testing.T) {
 
 // DECISIONS 534: a width change under `??` runs on the present value only: an absent read whose placeholder would overflow Float32 neither fails nor leaks into the result.
 func TestFloat32CoalesceConvertsPresentOnly(t *testing.T) {
+	t.Parallel()
 	files := float32Files(t)
 	files["go/a/absent_test.go"] = []byte(strings.ReplaceAll(strings.Replace(absentReadTest, "import \"testing\"", "import (\n\t\"testing\"\n\n\t\""+float32Mod+"/go/a/rt\"\n)", 1), "CODE", string(eF32)))
 	files["go.mod"] = []byte("module " + float32Mod + "\n\ngo " + goVersion(t) + "\n")

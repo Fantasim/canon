@@ -60,6 +60,7 @@ var telemetryDriverOut = strings.Join([]string{
 
 // DECISIONS 293, CODEGEN.md §5.10: telemetry's C++ baked lookups serve static_assert, templates, array bounds, if constexpr; -Werror, every toolchain.
 func TestTelemetryCppCompiles(t *testing.T) {
+	t.Parallel()
 	_, roots := buildCpp(t, "telemetry")
 	gen := filepath.Join(roots["source"], "Engine", "Telemetry", "Generated")
 	driver, err := os.ReadFile(filepath.Join(cppCompileDir, "telemetry_main.cpp"))

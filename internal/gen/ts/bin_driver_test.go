@@ -313,6 +313,7 @@ func genFiles(t *testing.T, p *ir.Package) map[string][]byte {
 
 // TestBinDriverVectors is ADR-0028 §9.6 Decision 1 and 2 over BINARY.md §11's vectors: the driver of each package's module, built from DriverSource, prints for each vector file a data emit can select, for its directed hostile set and for 64 mutants of it, the text binwire.Verdict gives in TypeScript mode (adjudication R24), byte for byte.
 func TestBinDriverVectors(t *testing.T) {
+	t.Parallel()
 	tc := tsc.Find(t)
 	read := vectorFiles(t)
 	count := checkAll(t, dirSubjects(t, tc, binVectorsDir, read))

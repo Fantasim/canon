@@ -138,6 +138,7 @@ func binPartialCases(t *testing.T, w *world, cases *binCases) (*ir.Package, map[
 
 // TestBinaryPartial is BINARY.md §6.4, CODEGEN.md §8.3 (R6, A20; binpartial.test.js): a keyed list of 3×256+17 rows is opened from its head, which canonFetchHead reads in one call, or two when it is longer than 65,536 bytes (3,000 long string keys); load with one key issues one more call, for that chunk, with its number; find of another chunk's key is notAttached; attach with a byte too many is attachLength, with a bit flipped chunkChecksum; after load of every chunk at(i), all[i] and find(id) are one row.
 func TestBinaryPartial(t *testing.T) {
+	t.Parallel()
 	tc := tsc.Find(t)
 	src := t.TempDir()
 	w := binPartialWorld(t)
@@ -159,6 +160,7 @@ func TestBinaryPartial(t *testing.T) {
 
 // TestBinaryTSMode is BINARY.md §6.4 (bintsmode.test.js): open given a prefix shorter than H is headShort; a prefix not a multiple of 8 is length; a record file given without its chunk is wholeFile; a stub fetchRange that returns the whole file for [0, 65,536) of a longer file makes canonFetchHead throw fetchLength; a whole file read row by row, and every named mutant (resealed) and prefix of the short files, gives binwire.Verdict's TypeScript-mode verdict.
 func TestBinaryTSMode(t *testing.T) {
+	t.Parallel()
 	tc := tsc.Find(t)
 	src := t.TempDir()
 	w := binPartialWorld(t)

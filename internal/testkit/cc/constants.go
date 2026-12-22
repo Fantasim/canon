@@ -1,6 +1,10 @@
 package cc
 
-import "regexp"
+import (
+	"regexp"
+
+	"github.com/fantasim/canonlang/internal/testkit/cxx/cxxcache"
+)
 
 const (
 	gccName     = "gcc"
@@ -27,9 +31,9 @@ const (
 	noPIC        = "-fno-pic"
 	generalRegs  = "-mgeneral-regs-only"
 	cortexM4     = "-mcpu=cortex-m4"
-	syntaxOnly   = "-fsyntax-only"
-	compileOnly  = "-c"
-	outFlag      = "-o"
+	syntaxOnly   = cxxcache.SyntaxOnly
+	compileOnly  = cxxcache.CompileOnly
+	outFlag      = cxxcache.OutFlag
 	sizeAll      = "-A"
 	nmUndefined  = "-u"
 	readelfWide  = "-SW"
@@ -49,7 +53,7 @@ const (
 	probeText      = "#include <stdint.h>\nint canon_probe(void);\nint canon_probe(void) { return (int)UINT8_MAX; }\n"
 	wrapSource     = "canon_wrap.c"
 	driverName     = "canon_driver"
-	objectSuffix   = ".o"
+	objectSuffix   = cxxcache.ObjectExt
 	filePerm       = 0o644
 
 	lineSep      = "\n"

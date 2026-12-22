@@ -83,6 +83,7 @@ func brBreak(f []byte, i int, reseal bool) []byte {
 
 // CODEGEN.md §5.11, ADR-0028 §6.14 (adjudication C2: Go's order): the snapshot reads and head-checks each file in the declaration order of its @reload values, every head first, then every file's rows in that order: a bad head in the second file is reported before a structural fault in the first file's rows; a bad head in the first file before a missing second file; a link naming a zone no zone file holds is `noEntry` when it is read, before a later structural fault of the same file; texts name the path.
 func TestBinReadSnapshotOrder(t *testing.T) {
+	t.Parallel()
 	b := brBuild(t, brSrc, brData, func(_ string, s []byte) []byte { return s })
 	zones, links := b.bins["zones"], b.bins["links"]
 	badRow := brBreak(zones, len(zones)-8-1, true)         // a byte of the last row's padding area: a structural fault of the rows
@@ -124,6 +125,7 @@ func TestBinReadSnapshotOrder(t *testing.T) {
 
 // BINARY.md §6.1 step 14 (adjudication R5), CODEGEN.md §5.15: tags, a keyed list whose count refinement is ..=2, read from a file of three rows (one a build with ..=3 writes: a refinement is no part of the schema, BINARY.md §2), its first chunk's checksum broken, is `elementCount` with the value's name as its site, at byte 20, before the chunk's fault; binwire.Verdict says the same.
 func TestBinReadRefCount(t *testing.T) {
+	t.Parallel()
 	three := brBuild(t, brSrc, brData, func(_ string, s []byte) []byte { return s })
 	two := brBuild(t, brSrc, brData, func(_ string, s []byte) []byte {
 		s = bytes.Replace(s, []byte("(..=3)"), []byte("(..=2)"), 1)
@@ -141,6 +143,7 @@ func TestBinReadRefCount(t *testing.T) {
 
 // BIN-12 (BINARY.md §4.11, §6.3; DECISIONS 636; ADR-0028 §6.6 B5): every hostile file and mutant of gates gives binwire.Verdict's verdict: a tag differing from a discriminant inside the record (Gate.own, by kind) is `armMismatch` at the tag; one whose discriminant crosses a ref (Gate.far, by to.kind) is read by the tag; and a data emit holds no key-to-branch table.
 func TestBinReadDepTag(t *testing.T) {
+	t.Parallel()
 	b := brBuild(t, brSrc, brData, func(_ string, s []byte) []byte { return s })
 	if src := string(b.cpp["r/r.gen.cpp"]); strings.Contains(src, "Branches") {
 		t.Error("a data emit holds a key-to-branch table")

@@ -1,8 +1,11 @@
 package golden
 
 import (
+	"fmt"
 	"os/exec"
 	"path/filepath"
+	"slices"
+	"sync"
 	"testing"
 
 	"github.com/fantasim/canonlang/internal/testkit/cxx"
@@ -17,17 +20,21 @@ var copiesCppSources = []string{
 
 // CODEGEN.md §2.8, DECISIONS 229: each C++ copy compiles where it lies, including its sibling copy.
 func TestCopiesCppCompiles(t *testing.T) {
+	t.Parallel()
 	expected := filepath.Join(examplesDir, "features", "copies", "expected")
 	compilers, include := cxx.Toolchain(t)
-	obj := filepath.Join(t.TempDir(), "out.o")
-	for _, src := range copiesCppSources {
+	dir := t.TempDir()
+	var wg sync.WaitGroup
+	for n, src := range copiesCppSources {
 		for _, cc := range compilers {
-			for _, mode := range cxx.Modes {
-				flags := append(append(append([]string(nil), cxx.Flags...), mode...), "-I", include, "-c", "-o", obj)
-				compileOne(t, cc, flags, filepath.Join(expected, filepath.FromSlash(src)))
+			for i, mode := range cxx.Modes {
+				obj := filepath.Join(dir, fmt.Sprintf("%s-%d-%d.o", filepath.Base(cc), n, i))
+				flags := slices.Concat(cxx.Flags, mode, []string{"-I", include, "-c", "-o", obj})
+				wg.Go(func() { compileOne(t, cc, flags, filepath.Join(expected, filepath.FromSlash(src))) })
 			}
 		}
 	}
+	wg.Wait()
 }
 
 // compileOne compiles src with cc and flags, -Werror included.

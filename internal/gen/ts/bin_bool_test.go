@@ -50,6 +50,7 @@ const (
 
 // BINARY.md §4.1, §4.3, §6.3 (boolByte), binwire's pin "a present [Bool?] element 2": a Bool written as a byte outside a bit set, a present [Bool?] element or a dependent value's Bool arm, is 00 or 01; 02 is boolByte at that byte, with binwire.Verdict's text in TypeScript mode (a Bool is no map key, E3011). The row is flags' count 1, its presence bit set, the element 01, then k's ordinal 0, p's tag 0 and its Bool 01 (BINARY.md §4.5, §4.7, §4.11).
 func TestBinaryBoolByte(t *testing.T) {
+	t.Parallel()
 	tc := tsc.Find(t)
 	w := buildWorld(t, []txtar.File{{Name: "bb/bb.canon", Data: []byte(boolByteSource)}})
 	if all, errors := w.findings(t); errors > 0 {

@@ -64,6 +64,7 @@ func TestNoMember(t *testing.T) {
 
 // CONFORMANCE.md §1, §7.2 (DECISIONS 520-522): the generated module is gofmt-clean and vet-clean, and `go test -race` runs every hand-computed vector of every construct; a match without `_` signals E8304 on a value made outside Canon.
 func TestControlConformanceRuns(t *testing.T) {
+	t.Parallel()
 	files := calcFiles(t, newCtl().pkg())
 	files["nomember_test.go"] = []byte(noMemberTests())
 	if out, err := goTest(t, files); err != nil {

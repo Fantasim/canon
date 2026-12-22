@@ -6,6 +6,17 @@ import (
 	"github.com/fantasim/canonlang/internal/testkit/cxx/config"
 )
 
+// CacheDir is CacheEnv's value when it is an absolute path; a relative one is unset.
+func TestCacheDir(t *testing.T) {
+	abs := t.TempDir()
+	for value, want := range map[string]bool{"": false, "cache": false, abs: true} {
+		t.Setenv(config.CacheEnv, value)
+		if dir, ok := config.CacheDir(); ok != want || (ok && dir != value) {
+			t.Errorf("CacheDir() of %q = %q, %v; want %v", value, dir, ok, want)
+		}
+	}
+}
+
 // Slots reads SlotsEnv as a positive integer; anything else is unset.
 func TestSlots(t *testing.T) {
 	tests := []struct {

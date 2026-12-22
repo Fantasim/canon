@@ -110,6 +110,7 @@ var kindsModes = []string{"", ", mode: types", ", mode: data"}
 
 // CONFORMANCE.md §2.2 (Templates), STDLIB.md §9.1, DECISIONS 646 (D-TPLBOOLREF): a Bool is `true`/`false`, a ref into a table, coded or not, its key and never its code, in the default, types and data emits, a coded one held as its coded id in each (DECISIONS 619); a lone Bool part is a string expression, never the bare boolean; the module type-checks and runs under node.
 func TestTemplatesBoolAndTableRef(t *testing.T) {
+	t.Parallel()
 	tc := tsc.Find(t)
 	for _, mode := range kindsModes {
 		t.Run("mode"+strings.TrimPrefix(mode, ", mode:"), func(t *testing.T) {

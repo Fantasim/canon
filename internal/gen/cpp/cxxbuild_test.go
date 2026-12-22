@@ -92,7 +92,7 @@ func objectOf(cc, include string, mode []string, dir, src string) (string, error
 	o := v.(*object)
 	o.once.Do(func() {
 		o.path = filepath.Join(objectDir, key+".o")
-		args := append(append(append([]string(nil), cxx.Flags...), mode...), "-I", dir, "-I", include, "-c", "-o", o.path, filepath.Join(dir, src))
+		args := append(append(append([]string(nil), cxx.Flags...), mode...), "-I", ".", "-I", include, "-c", "-o", o.path, src) // relative: a sanitizer writes the source's path into the object
 		if out, err := compile(cc, args, dir); err != nil {
 			o.err = fmt.Errorf("%s %s: %s: %w\n%s", filepath.Base(cc), strings.Join(mode, " "), src, err, out)
 		}

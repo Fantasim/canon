@@ -55,6 +55,7 @@ func TestAcross(t *testing.T) {
 
 // CODEGEN.md §6.3 (DECISIONS 647): two output directories each have their own rt.EvalError, and the panic of either matches interface{ CanonEvalCode() string } with code E4102; a foreign errors.New does not.
 func TestEvalErrorAcrossDirectories(t *testing.T) {
+	t.Parallel()
 	project := "project ec {\n  canon: \"0.2\"\n  roots {\n    out: \"out\"\n  }\n  go_module {\n    out: \"" + evalCodeMod + "\"\n  }\n}\n"
 	srcs := map[string][]byte{"project.canon": []byte(project)}
 	for _, name := range []string{"a", "b"} {

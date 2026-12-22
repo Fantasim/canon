@@ -117,6 +117,7 @@ func TestFloat32Generated(t *testing.T) {
 
 // DECISIONS 534 (D-F32ARITH), 535 (D-F32BOUND), CONFORMANCE.md §3, §4: the fixture type-checks with both compilers, strict, and its calls give under node the values and codes the evaluator gives: every operator on Float32 and Float, the six comparisons, unary minus, abs, min, max, clamp, Float32(n) and Float32(f), Float(x), each width conversion, refinements, subnormals, -0.0, the extremes and a loop accumulator.
 func TestFloat32Runs(t *testing.T) {
+	t.Parallel()
 	tc := tsc.Find(t)
 	out := float32Output(t)
 	strictCheck(t, tc, out.paths)
@@ -151,6 +152,7 @@ test("a method's parameter and a read of self are rounded", () => {
 
 // DECISIONS 588: TypeScript has one number type, so a host can pass 0.1 to a Float32 parameter; a package fn, a method and a read of self round it to binary32 on entry (E4104 when not finite), before the parameter's range is checked.
 func TestFloat32EntryRounds(t *testing.T) {
+	t.Parallel()
 	tc := tsc.Find(t)
 	files := float32Output(t)
 	out := compile(t, tc, files.root, files.paths...)

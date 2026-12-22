@@ -51,6 +51,7 @@ var keyInRun = conformRun{pkg: "k", fns: []string{"byIf", "byContains", "byChain
 
 // TestKeyInConformanceRun is CONFORMANCE.md §2.2 (Key reads; DECISIONS 531 (D-KEYREAD)) built and run: `k in c` on a map with an `if`, an else-if chain, a `match` (on an enum, on a Bool, on an optional Bool bound once) or a `??` default holding an `if` as its key builds, as `c.contains(k)` with the same key does, and the conformance file of each target, Go, C++ and TypeScript, passes.
 func TestKeyInConformanceRun(t *testing.T) {
+	t.Parallel()
 	keyInRun.check(t, keyInProject)
 }
 

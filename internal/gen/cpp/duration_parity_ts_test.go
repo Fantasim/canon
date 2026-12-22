@@ -81,6 +81,7 @@ func clockTSRun(t *testing.T, tc tsc.Toolchain, c tsc.Compiler, dir string, sour
 
 // WIRE.md §5.1, CODEGEN.md §5.13 (Failure texts): the TypeScript types-mode decoders, parse<T> of the text and decode<T> of the parsed value, turn every source-wire Duration of durCases into the line the Go and C++ decoders give (TestSourceDurationParity); the width of an integer is the one exception §5.13 grants, not a Duration's. It does not skip when CANON_REQUIRE_TS is set.
 func TestSourceDurationParityTS(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("compiles generated TypeScript")
 	}

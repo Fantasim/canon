@@ -83,6 +83,7 @@ func importedSmoke(n int) []byte {
 
 // CODEGEN.md §5.10, DECISIONS 435: lookups over another package's enums, closed dense, closed sparse out of declaration order, and opened (searched by wire), answer as the switches did, each member its cell and a non-member the failure of index -1, from tables of the lookup's own package; the functions have the same size at 10 and at 500 members.
 func TestLookupImportedEnums(t *testing.T) {
+	t.Parallel()
 	sizes := func(n int) map[string]int {
 		_, files := buildWorld(t, importedFixture(n))
 		out := map[string]int{}

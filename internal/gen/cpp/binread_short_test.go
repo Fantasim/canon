@@ -49,7 +49,7 @@ func shortRows(good []byte) []byte {
 }
 
 // ADR-0028 §6.8 (adjudication R6, Gap 7), BINARY.md §5.4, §6.3, §7: a keyed list file whose head claims 16,777,215 rows over 65,536 chunks of 8 bytes is refused with binwire.Verdict's text by the generated reader built with -fsanitize=address,undefined,alignment, with each compiler in turn; opening it allocates at most n × detail::kDotsAllocPerByte bytes, n its length, and less than 16,777,215 rows' storage: the bytes after its head cannot hold R rows, so rows are read chunk by chunk, each chunk's once its row ends are proved, never into rows_ sized by the claim.
-func TestBinReadShortRows(t *testing.T) {
+func TestBinReadShortRows(t *testing.T) { // serial: under -race its 200 MB file takes the binary to 6 GB
 	if testing.Short() {
 		t.Skip("compiles and runs generated C++")
 	}

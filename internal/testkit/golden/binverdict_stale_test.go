@@ -51,6 +51,7 @@ func staleBuilt(t *testing.T) *binBuilt {
 
 // ADR-0028 §9.3, §9.6 Decision 6 (D-BINDEPTAG; BIN-12): the Go, C++ and TypeScript readers built from the acceptance package's staledep (v1) read the files of its data rebuilt with the kinds of its specs swapped (v2) by the tag each row holds, never by a table baked into code: each value's dump is binwire's of the v2 file, which differs from the v1 file's dump (a reader that took the arm from a baked table would print v1's arms). It fails when a reader holds a key to branch table: the rows' arms in its dump are then the specs' old kinds'.
 func TestBinaryStaleReader(t *testing.T) {
+	t.Parallel()
 	v1, v2 := acceptance(t), staleBuilt(t)
 	read := 0
 	for _, x := range v1.readers(t) {

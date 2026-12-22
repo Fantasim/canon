@@ -84,6 +84,7 @@ func constructionsOf(src string) (seen int, unmarked []string) {
 
 // CODEGEN.md §8.1 "Bundlers", §2.5 T22, DECISIONS 433, 631: every call or `new` of §8.1's closed list (canonFromCode, canonLive, Object.keys and a coded table's findBy<code> arrow included) that builds a top-level table, frozen value, enum table or coded id is marked /*#__PURE__*/, however deep in the expression, so a bundler drops the declaration when nothing reads it.
 func TestTopLevelConstructionsArePure(t *testing.T) {
+	t.Parallel()
 	total := 0
 	for _, f := range append(generatedFiles(t), exampleFiles(t)...) {
 		if strings.HasSuffix(f.Path, ".conformance.test.ts") {

@@ -198,6 +198,7 @@ func (c durCase) write(t *testing.T, dir string) string {
 
 // WIRE.md §5.1, CODEGEN.md §5.13 (Failure texts): the Go and C++ types-mode decoders turn every source-wire Duration of durCases into the same line. It fails on a C++ runtime whose SourceDuration answers an out-of-range integer or a non-number with the integer text.
 func TestSourceDurationParity(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("compiles generated Go and C++")
 	}

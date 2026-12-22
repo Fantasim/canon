@@ -3,6 +3,7 @@ package ir_test
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"go/version"
 	"io/fs"
 	"os"
@@ -11,6 +12,7 @@ import (
 	"runtime"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/fantasim/canonlang/internal/build"
@@ -30,6 +32,7 @@ const (
 
 // TestDependentTypesBuild is CODEGEN.md §5.6 and §2.8 end to end (EVALUATION.md §1, decision 37): a project whose dependent types stage E passes builds through internal/build with no finding, its Go outputs (data and baked) vet and its C++ data-mode outputs compile, so no generator refuses what stage E let through.
 func TestDependentTypesBuild(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("compiles generated code")
 	}
@@ -92,12 +95,33 @@ func compileCpp(t *testing.T, root string) {
 		t.Fatalf("no C++ sources under %s: %v", root, err)
 	}
 	slices.Sort(sources)
-	for _, cc := range compilers {
-		for _, src := range sources {
+	errs := make([]error, len(compilers)*len(sources))
+	var wg sync.WaitGroup
+	for i, cc := range compilers {
+		for j, src := range sources {
 			args := append(slices.Clone(cxx.Flags), "-fsyntax-only", "-I", include, src)
-			runIn(t, root, exec.Command(cc, args...))
+			wg.Go(func() { errs[i*len(sources)+j] = compileIn(root, cc, args) })
 		}
 	}
+	wg.Wait()
+	for _, err := range errs {
+		if err != nil {
+			t.Error(err)
+		}
+	}
+	if t.Failed() {
+		t.FailNow()
+	}
+}
+
+// compileIn runs the C++ compiler cc in dir once cxx has a slot free; the error of a failure holds its output.
+func compileIn(dir, cc string, args []string) error {
+	cmd := exec.Command(cc, args...)
+	cmd.Dir = dir
+	if out, err := cxx.Compile(cmd); err != nil {
+		return fmt.Errorf("%s: %w\n%s", strings.Join(cmd.Args, " "), err, out)
+	}
+	return nil
 }
 
 // runIn runs cmd in dir once cxx has a slot free, failing the test with its output on error.

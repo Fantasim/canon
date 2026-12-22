@@ -8,6 +8,7 @@ import (
 
 // BINARY.md §6.3, TYPES.md §9.1's E3102 at read time: a nested keyed list refuses a repeated key (`keyRepeat`), whatever its key type: an Int, a plain enum, a @codes enum, a ref into a keyed list and a ref held as another package's closed id.
 func TestDataBoxesRuns(t *testing.T) {
+	t.Parallel()
 	d := buildDataSources(t, map[string]string{"base/base.canon": boxesBaseSource, "boxes/boxes.canon": boxesSource})
 	held := binwire.Held{"base.ranks": {"low": true, "top": true}}
 	at := func(v, label string) (binValue, int) {

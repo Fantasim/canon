@@ -63,6 +63,7 @@ func main() {
 
 // DECISIONS 361 and its Review, CODEGEN.md §5.13, WIRE.md §3.1-§3.2: a Go types-mode decoder reports the first failure in document order, a failure's place being the byte at which it becomes certain (a string a syntax error leaves unclosed is checked for UTF-8 and surrogates, not for a repeated key): `duplicate key` at its path, nesting past 512 at the 513th level (whatever depth encoding/json allows), and a syntax error as `invalid JSON at byte N`, a repeated key before it winning.
 func TestTypesDecoderSaysDuplicateKey(t *testing.T) {
+	t.Parallel()
 	dir, p := openProject(t, duplicateKeyProject)
 	gen := buildProject(t, p, dir, canon.TargetGo)
 	writeTestFile(t, filepath.Join(gen, goModFile), []byte(goModText))

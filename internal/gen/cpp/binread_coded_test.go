@@ -62,6 +62,7 @@ var brCodedVariants = []string{"keyCode", "noRow", "codeField", "unknownValue"}
 
 // ADR-0028 §6.7, BINARY.md §5.5, §6.1 step 12, §6.2 step 4, §6.3; CODEGEN.md §5.3, §5.9 (D-CODEINDEX): a coded table read from binary gives Get of every member its row and FindByCode its row through the id (testdata/codedids/data.cpp), also from a file whose rows are in another entry order than the generated id's, written by binwire.Encode from the value with its entries reversed (rowOf_ is filled from each row's position); and each coded refusal of the hostile set (keyCode, noRow, codeField, unknownValue, keyRange and the order) gives binwire.Verdict's text, byte for byte.
 func TestBinReadCoded(t *testing.T) {
+	t.Parallel()
 	dir, sources := cdLayout(t, "data.cpp")
 	b := brBuild(t, filepath.Join(cdDir, "src"), "baked", func(_ string, s []byte) []byte { return s })
 	p, styles := b.value(t, "dt", "styles")

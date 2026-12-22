@@ -114,6 +114,7 @@ var sweeps = []partsSweep{
 
 // CODEGEN.md §2.11, DECISIONS 435: a body of exactly the budget is not cut, byte for byte what Generate writes; one line over is; no part holds more than the budget, and some part holds exactly it (overhead counted to the line, measured by fnsize).
 func TestCutIsExactAtTheBoundary(t *testing.T) {
+	t.Parallel()
 	for _, c := range sweeps {
 		w := loadFixture(t, c.fixture)
 		uncut := generateWith(t, gogen.Generate, w)
@@ -154,6 +155,7 @@ func (c partsSweep) sweepBudgets(t *testing.T, w *world, whole int) bool {
 
 // CODEGEN.md §2.11, DECISIONS 435: at the real budget, a record of 300 members and a table of 10,000 rows have no function over 1,000 lines but a one-statement one (measured by fnsize); the build and the decoder are cut into parts.
 func TestHugeFixtureStaysInTheBudget(t *testing.T) {
+	t.Parallel()
 	w := loadFixture(t, partsFixture(hugeRows, hugeFields))
 	for _, p := range w.pkgs {
 		files, err := gogen.Generate(p, p.Emits[0])
@@ -197,6 +199,7 @@ func checkPartCount(t *testing.T, path string, funcs map[string]fnsize.Func) {
 
 // CODEGEN.md §2.11, DECISIONS 435: with one unit to a part, every package of the golden suites still generates, formats and answers as it did: the parts of shop's data mode (every field kind) and of the baked constructs, teamboard, escapes and emberfall packages vet and run their smoke tests.
 func TestCutPackagesRun(t *testing.T) {
+	t.Parallel()
 	cut := cutAt(cutLimit)
 	t.Run("shop", func(t *testing.T) {
 		d := shopBuild(t)

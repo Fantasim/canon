@@ -75,12 +75,14 @@ func TestInputsGolden(t *testing.T) {
 
 // EVALUATION.md §11.3.
 func TestInputsBakedCompiles(t *testing.T) {
+	t.Parallel()
 	files := generateData(t, inputsPkg("geninputsbaked", ir.ModeBaked))
 	runData(t, files, "geninputsbaked/out/go", "testdata/smoke/inputs_baked_test.go", nil)
 }
 
 // CODEGEN.md §5.12.
 func TestInputsDataCompiles(t *testing.T) {
+	t.Parallel()
 	files := generateData(t, inputsPkg("geninputsdata", ir.ModeData))
 	runData(t, files, "geninputsdata/out/go", "testdata/smoke/inputs_data_test.go", nil)
 }

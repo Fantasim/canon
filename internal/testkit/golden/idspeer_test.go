@@ -74,6 +74,7 @@ func idsPeerWant(t *testing.T, archive *txtar.Archive, lang string) string {
 
 // ADR-0028 §5 acceptance (EXAMPLE-IDS), CODEGEN.md §5.3, DECISIONS 619: the example's generated Go (types mode, tiers open) keeps an unknown tier key with Known() false and refuses an unknown badge key with `unknown value <key>`.
 func TestIDsPeerGoDecodes(t *testing.T) {
+	t.Parallel()
 	dir, archive := idsPeerTree(t)
 	writeTestFile(t, filepath.Join(dir, "go.mod"), []byte(idsPeerGoMod))
 	args := append([]string{"run", "./" + idsPeerRunDir}, idsPeerCaseFiles(dir, archive)...)
@@ -84,6 +85,7 @@ func TestIDsPeerGoDecodes(t *testing.T) {
 
 // ADR-0028 §5 acceptance (EXAMPLE-IDS), CODEGEN.md §5.3, DECISIONS 619: the example's generated C++ (g++ and clang++ at C++17, -Wall -Wextra -Werror) keeps an unknown tier key with IsKnown false and refuses an unknown badge key with `unknown value <key>`.
 func TestIDsPeerCppDecodes(t *testing.T) {
+	t.Parallel()
 	dir, archive := idsPeerTree(t)
 	want := idsPeerWant(t, archive, "cpp")
 	for _, got := range buildAndRun(t, dir, idsPeerCppSources, idsPeerCaseFiles(dir, archive)...) {
@@ -95,6 +97,7 @@ func TestIDsPeerCppDecodes(t *testing.T) {
 
 // ADR-0028 §5 acceptance (EXAMPLE-IDS), CODEGEN.md §5.3, DECISIONS 619: the example's generated TypeScript (both compilers) keeps an unknown tier key with isTierIdKnown false and refuses an unknown badge key with `unknown value <key>`.
 func TestIDsPeerTypeScriptDecodes(t *testing.T) {
+	t.Parallel()
 	tc := tsc.Find(t)
 	dir, archive := idsPeerTree(t)
 	want := idsPeerWant(t, archive, "ts")

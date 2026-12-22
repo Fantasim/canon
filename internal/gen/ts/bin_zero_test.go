@@ -70,6 +70,7 @@ func zeroRow(levels int, inner, tail []byte) []byte {
 
 // BINARY.md §6.3, §7 (depth), adjudicated in TS-BINREAD's review: a value written in no byte, an element or a lookup cell whose type is zero-size (ir.ZeroSize), is never refused for depth, as binwire's decoder exempts it. A present E {} in a [E?] at level 513, the cells E? and E of a lookup at level 513, are accepted, as binwire.Verdict accepts them in TypeScript mode; one level deeper, the list or the lookup itself is depth.
 func TestBinaryZeroSizeDepth(t *testing.T) {
+	t.Parallel()
 	tc := tsc.Find(t)
 	w := buildWorld(t, []txtar.File{{Name: "z/z.canon", Data: []byte(zeroDepthSource)}})
 	src := t.TempDir()

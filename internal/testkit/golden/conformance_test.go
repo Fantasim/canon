@@ -68,6 +68,7 @@ var (
 
 // TestExamplesCppConformance compiles and runs every example's C++ conformance with every compiler and cxx.RunSets flag set, so a fused product fails (CONFORMANCE.md §5 and §7.1, DECISIONS 545).
 func TestExamplesCppConformance(t *testing.T) {
+	t.Parallel()
 	root, err := filepath.Abs(examplesDir)
 	if err != nil {
 		t.Fatal(err)

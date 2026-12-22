@@ -132,6 +132,7 @@ test("a key read of a missing key is its code", () => {
 
 // DECISIONS 530, 531, CONFORMANCE.md §2.4, §4, §7.2: the fixture type-checks under both compilers, strict, with no unused local (the key helpers are all called), and its conformance file and a host's calls run under node.
 func TestLookupsRun(t *testing.T) {
+	t.Parallel()
 	tc := tsc.Find(t)
 	files := lookupsFiles(t)
 	strictCheck(t, tc, files.paths)
@@ -143,6 +144,7 @@ func TestLookupsRun(t *testing.T) {
 
 // DECISIONS 530, CODEGEN.md §5.10, CONFORMANCE.md §7.2: a lookup returning another package's record, and one returning a record of this package holding refs into another package, are written with the refs as keys, type-check under both compilers, strict, and pass their conformance file under node.
 func TestLookupsForeignRefsRun(t *testing.T) {
+	t.Parallel()
 	tc := tsc.Find(t)
 	root := t.TempDir()
 	paths := writeOutputs(t, root, rangeWorld(t, "lookups_foreign").generate(t))
@@ -171,6 +173,7 @@ func TestLookupsForeignRefsRun(t *testing.T) {
 
 // CODEGEN.md §3.3, §7.2: a lookup, and a translated package fn, renamed with @ts(name:) to a name the conformance file declares (or imports) is still called by that name: both modules type-check under both compilers and each conformance file passes under node.
 func TestRenamedFnsRun(t *testing.T) {
+	t.Parallel()
 	tc := tsc.Find(t)
 	for _, name := range []string{"lookups_renamed", "translated_renamed"} {
 		root := t.TempDir()

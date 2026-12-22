@@ -165,6 +165,7 @@ func fmaMain(p *ir.Package) []byte {
 
 // CONFORMANCE.md §5 (CNF-03), DECISIONS 517 (D-FPCONTRACT): the generated Go and its rt helpers hold no fused multiply-add on any architecture that fuses; main.control, a plain a*b + c, shows each scan can see one.
 func TestTranslatedFloatNeverFuses(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("compiles generated code")
 	}
@@ -213,6 +214,7 @@ func TestTranslatedFloatNeverFuses(t *testing.T) {
 
 // CONFORMANCE.md §5 (CNF-03), DECISIONS 517 (D-FPCONTRACT): the fixture's generated conformance test passes when compiled for GOAMD64=v3, where Go fuses.
 func TestTranslatedFloatConformanceV3(t *testing.T) {
+	t.Parallel()
 	if !cxx.V3Host() {
 		t.Skip("this CPU does not run GOAMD64=v3")
 	}

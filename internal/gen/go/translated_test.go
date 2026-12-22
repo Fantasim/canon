@@ -51,6 +51,7 @@ func TestTranslatedGolden(t *testing.T) {
 
 // CONFORMANCE.md §1, §7.2: the generated module's go test -race runs every vector and passes.
 func TestTranslatedConformanceRuns(t *testing.T) {
+	t.Parallel()
 	if out, err := goTest(t, calcFiles(t, newCalc().pkg())); err != nil {
 		t.Fatalf("%v\n%s", err, out)
 	}
@@ -58,6 +59,7 @@ func TestTranslatedConformanceRuns(t *testing.T) {
 
 // CONFORMANCE.md §7.2: a vector the translation disagrees with fails, and the message names the call, what Go got and what canon says, with both codes.
 func TestTranslatedConformanceFails(t *testing.T) {
+	t.Parallel()
 	c := newCalc()
 	p := c.pkg()
 	add := p.Fns[3]
@@ -119,6 +121,7 @@ func goTest(t *testing.T, files map[string][]byte, env ...string) ([]byte, error
 
 // CONFORMANCE.md §3, CODEGEN.md §5.2 (DECISIONS 402): translated `<` on an ordered enum without @codes compares Position()s, and the generated module's vectors pass.
 func TestTranslatedOrderedEnum(t *testing.T) {
+	t.Parallel()
 	c := newCalc()
 	c.tone.Ordered = true
 	p := c.pkg()

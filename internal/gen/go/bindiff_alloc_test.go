@@ -18,6 +18,7 @@ const (
 
 // BINARY.md §7 (D-BINRESOURCE, adjudication C1; ADR-0028 §7 test 16): opening any file of any value of the differential's project, as built, hostile or a mutant, accepted or refused, allocates at most n × <V>AllocPerByte bytes, plus the rendering of the refusal when it refuses, after a warm-up open of the good file.
 func TestBinAllocBound(t *testing.T) {
+	t.Parallel()
 	d := buildDataDir(t, diffSrc)
 	for _, pkg := range diffPackages {
 		t.Run(pkg, func(t *testing.T) {

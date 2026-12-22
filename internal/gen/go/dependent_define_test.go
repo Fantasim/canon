@@ -41,6 +41,7 @@ func TestDependentDefineGoldens(t *testing.T) {
 
 // CODEGEN.md §5.6, §5.8, DECISIONS 298: the data reader reads a define branch's value and refuses a define the table lacks (BINARY.md §6.3 `unknownValue`).
 func TestDependentDefineDataRuns(t *testing.T) {
+	t.Parallel()
 	d := buildDataSources(t, map[string]string{"dep/dep.canon": depDefineSource, "dep/monsters.h": monstersHeader})
 	things := d.value(t, "dep", "things")
 	b := things.itemAt(t, "things[1].p")
@@ -54,5 +55,6 @@ func TestDependentDefineDataRuns(t *testing.T) {
 
 // CODEGEN.md §5.6, DECISIONS 298: a baked define branch holds its key and its value.
 func TestDependentDefineBakedRuns(t *testing.T) {
+	t.Parallel()
 	runData(t, generateData(t, defineDependentPkg(ir.ModeBaked)), "dep/out/go", "testdata/smoke/dependent_define_baked_test.go", nil)
 }

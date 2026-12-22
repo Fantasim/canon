@@ -135,6 +135,7 @@ test("Float32 of a bigint is rounded once (canonF32OfBig)", () => {
 
 // CONFORMANCE.md §3 (Float32(i): the nearest binary32, ties to even, rounded once), DECISIONS 540 (D-TSBIGFN), 320: Float32 of an Int in a @ts(bigint) fn goes through canonF32OfBig, never Math.fround(Number(i)), which rounds twice past 2^53; the module type-checks with both compilers, its conformance file passes the evaluator's vectors (ties past 2^53 among them), and every tie, sticky bit and edge gives under node what math/big's single rounding gives.
 func TestBigintFloat32Runs(t *testing.T) {
+	t.Parallel()
 	outs := rangeWorld(t, "bigint_f32").generate(t)
 	for _, o := range outs {
 		if strings.HasSuffix(o.Path, "a.ts") && !strings.Contains(string(o.Content), "return canonF32OfBig(x);") {

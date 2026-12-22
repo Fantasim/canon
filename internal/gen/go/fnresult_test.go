@@ -147,6 +147,7 @@ func TestPublicEntryChecks(t *testing.T) {
 
 // CODEGEN.md §5.10, CONFORMANCE.md §1, §2.2, §2.3, §7.2, DECISIONS 644 (D-FNRESULT): the generated module is gofmt- and vet-clean, its conformance vectors pass against the pure functions, and its public functions return the narrowed value at the getter type, refuse an argument outside the domain (E3204) or the sized type (E3201), and a translated body calling a split fn computes on its pure function's milliseconds and widened integer.
 func TestPublicResultRuns(t *testing.T) {
+	t.Parallel()
 	files := projectFiles(t, fnResultSrc)
 	files["go.mod"] = []byte("module " + fnResultMod + "\n\ngo " + goVersion(t) + "\n")
 	text := strings.NewReplacer("MOD", fnResultMod, "CODE_RANGE", string(eRange), "CODE_WIDTH", string(eWidth)).Replace(fnResultRuns)
@@ -191,6 +192,7 @@ func TestPureParameters(t *testing.T) {
 
 // CODEGEN.md §5.10, CONFORMANCE.md §2.3, §7.2, DECISIONS 644 (D-FNRESULT): a split fn with a Duration or optional sized parameter, in a file that uses no time otherwise, is gofmt- and vet-clean (no unused import), its vectors pass, and its public function takes the milliseconds and the int64 value as they are.
 func TestPublicPureParamsRun(t *testing.T) {
+	t.Parallel()
 	files := projectFiles(t, fnParamsSrc)
 	files["go.mod"] = []byte("module " + fnParamsMod + "\n\ngo " + goVersion(t) + "\n")
 	text := strings.NewReplacer("MOD", fnParamsMod, "CODE_WIDTH", string(eWidth)).Replace(fnParamsRuns)

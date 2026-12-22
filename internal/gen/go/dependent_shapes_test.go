@@ -72,6 +72,7 @@ func (s *shapes) row(id string, k int, on bool, evK int, ps []value.Value, q, r,
 
 // CODEGEN.md §5.6, BINARY.md §4.11 (D10): the data reader reads a list sharing its field's discriminant, a Bool one, a match path, an argument through two fields, and refuses a tag its record's discriminant does not select, and a Never arm.
 func TestDependentShapesDataCompiles(t *testing.T) {
+	t.Parallel()
 	d := buildDataSources(t, map[string]string{"deps/deps.canon": depShapesSource})
 	things := d.value(t, "deps", "things")
 	k, evK := things.itemAt(t, "things[0].k"), things.itemAt(t, "things[0].ev.k")
@@ -88,6 +89,7 @@ func TestDependentShapesDataCompiles(t *testing.T) {
 
 // CODEGEN.md §5.6: a baked literal holds each value in its record's branch, typed as As<Branch> returns it (an Int32 is int32).
 func TestDependentShapesBakedCompiles(t *testing.T) {
+	t.Parallel()
 	files := generateData(t, shapesPkg("depsbaked", ir.ModeBaked))
 	runData(t, files, "depsbaked/out/go", "testdata/smoke/dependent_baked_test.go", nil)
 }

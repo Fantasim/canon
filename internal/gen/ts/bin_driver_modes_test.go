@@ -56,6 +56,7 @@ func vecSubject(t *testing.T, tc tsc.Toolchain, plant ...driverPlant) *driverSub
 
 // TestBinDriverModes is ADR-0028 §9.6 Decision 1's two other modes, each run once: `walk` reads every row of a file and prints nothing, and `alloc` opens the first file as a warm-up, gives its heap on stderr, then prints each file's status and the bytes its reading allocated (§9.5); a file the reader refuses ends `walk` non-zero with the text on stderr.
 func TestBinDriverModes(t *testing.T) {
+	t.Parallel()
 	vec := vecSubject(t, tsc.Find(t))
 	good := []driverFile{{"statuses.good", valueNamed(t, vec, "statuses"), vec.files["statuses"]}, {"cells.good", valueNamed(t, vec, "cells"), vec.files["cells"]}}
 	reqs, _ := vec.write(t, good)
@@ -81,6 +82,7 @@ func TestBinDriverModes(t *testing.T) {
 
 // TestBinDriverWalkReadsEveryField is ADR-0028 §9.6 Decision 1: walk reads each field, so a getter that throws, planted in a vector's reader, ends walk non-zero and names the getter.
 func TestBinDriverWalkReadsEveryField(t *testing.T) {
+	t.Parallel()
 	plant := driverPlant{old: `name: $v1, hp: $v3`, new: `name: $v1, get hp(): number | null { void $v3; throw new Error("planted getter"); }`, module: true}
 	vec := vecSubject(t, tsc.Find(t), plant)
 	reqs, _ := vec.write(t, []driverFile{{"opts.good", valueNamed(t, vec, "opts"), vec.files["opts"]}})
@@ -92,6 +94,7 @@ func TestBinDriverWalkReadsEveryField(t *testing.T) {
 
 // TestBinDriverWrongTypes is ADR-0028 §9.6 Decision 1: a value of the wrong type, a string, a Bool or a retired mark that is none, is the driver's own error, not a refusal: the process ends non-zero, planted in a vector's reader.
 func TestBinDriverWrongTypes(t *testing.T) {
+	t.Parallel()
 	tc := tsc.Find(t)
 	for _, c := range []struct {
 		name, value string
@@ -113,6 +116,7 @@ func TestBinDriverWrongTypes(t *testing.T) {
 
 // TestBinDriverOwnFaults is CODEGEN.md §8.3: a refusal is a plain Error, so an error of another class, a RangeError while the driver formats an accepted file or a TypeError in the reader, is a fault and not a verdict: the process ends non-zero, with the fault on stderr.
 func TestBinDriverOwnFaults(t *testing.T) {
+	t.Parallel()
 	vec := vecSubject(t, tsc.Find(t))
 	reqs, _ := vec.write(t, []driverFile{vec.good(t, "opts")})
 	for _, c := range []struct {
@@ -133,6 +137,7 @@ func TestBinDriverOwnFaults(t *testing.T) {
 
 // TestBinDriverEscapes is ADR-0028 §9.6 Decision 1: a refusal's text is one `ERR` line, a backslash, a line feed and a carriage return in it written \\, \n and \r, as bindiff writes the reference's, on a file whose refusal names a key holding the three; a driver that leaves any one as it is disagrees or breaks the protocol.
 func TestBinDriverEscapes(t *testing.T) {
+	t.Parallel()
 	vec := vecSubject(t, tsc.Find(t))
 	good := vec.good(t, "statuses")
 	file := slices.Clone(good.bytes)

@@ -1,10 +1,7 @@
 package golden
 
 import (
-	"bytes"
-	"context"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -41,6 +38,7 @@ func binaryDriverFlags() []string {
 
 // TestExamplesCppDataDriver: ADR-0028 §10.2, CODEGEN.md §5.9, finding 401.
 func TestExamplesCppDataDriver(t *testing.T) {
+	t.Parallel()
 	expected := filepath.Join(examplesDir, filepath.FromSlash(binaryExample), expectedDir, "binary", outDir)
 	compilers := cxx.Compilers(t)
 	dir := t.TempDir()
@@ -53,35 +51,21 @@ func TestExamplesCppDataDriver(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, binaryMain), main, filePerm); err != nil {
 		t.Fatal(err)
 	}
-	for _, cc := range compilers {
-		for i, mode := range cxx.Modes {
-			out := runBinaryDriver(t, cc, mode, i, dir)
-			if !strings.HasSuffix(out, binaryDriverOK) {
-				t.Errorf("%s %v: driver output:\n%s", filepath.Base(cc), mode, out)
-			}
+	outs := eachRow(t, compilers, func(cc string, i int) (string, error) { return runBinaryDriver(cc, i, dir) })
+	for i, out := range outs {
+		if !strings.HasSuffix(out, binaryDriverOK) {
+			t.Errorf("%s %v: driver output:\n%s", filepath.Base(compilers[i/len(cxx.Modes)]), cxx.Modes[i%len(cxx.Modes)], out)
 		}
 	}
 }
 
-// runBinaryDriver compiles binaryDriverSources in dir with cc, once per exception mode, and runs the
+// runBinaryDriver compiles binaryDriverSources in dir with cc in the n-th exception mode, and runs the
 // binary on dir/data, returning its standard output.
-func runBinaryDriver(t *testing.T, cc string, mode []string, n int, dir string) string {
-	t.Helper()
+func runBinaryDriver(cc string, n int, dir string) (string, error) {
 	bin := filepath.Join(dir, "binary-"+filepath.Base(cc)+"-"+string(rune('a'+n)))
-	args := append(append(binaryDriverFlags(), mode...), "-I", dir, "-o", bin)
+	flags := slices.Concat(binaryDriverFlags(), cxx.Modes[n], []string{"-I", ".", "-o", bin})
 	for _, s := range binaryDriverSources {
-		args = append(args, filepath.Join(dir, filepath.FromSlash(s)))
+		flags = append(flags, filepath.FromSlash(s))
 	}
-	if out, err := cxx.Compile(exec.Command(cc, args...)); err != nil {
-		t.Fatalf("%s: %v\n%s", filepath.Base(cc), err, out)
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), cxx.Timeout)
-	defer cancel()
-	var stdout, stderr bytes.Buffer
-	run := exec.CommandContext(ctx, bin, filepath.Join(dir, "data"))
-	run.Stdout, run.Stderr = &stdout, &stderr
-	if err := run.Run(); err != nil {
-		t.Fatalf("%s: run: %v\n%s%s", filepath.Base(cc), err, stdout.String(), stderr.String())
-	}
-	return strings.ReplaceAll(stdout.String(), "\r\n", "\n")
+	return buildOne(dir, cc, flags, []string{bin, filepath.Join(dir, "data")})
 }

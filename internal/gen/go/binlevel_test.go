@@ -169,6 +169,7 @@ func nestCases() []nestCaseRow {
 
 // BINARY.md §7, §6.3 ("Nesting"): a reader enters each level with Push only where a value it reads can lie past level 512, so depth is judged wherever it can refuse: in the reader of a chain of 512 records, whose deepest value lies at level 513, of a chain of 511 holding a nested table, and of a class holding itself through a field, a list, a map, a variant's case, a nested table, or as another package's class (the Push in this package's reader of it); never in the reader of a chain of 3 or 510 records, whose deepest values lie at level 4 and 512, nor of a chain of 3 whose last record holds a nested table (its keys and records at level 5, their fields at 6), nor of a record whose only path to itself is a translated method, which has no byte in the file (WIRE.md §5.11).
 func TestBinPushOnlyWhereNests(t *testing.T) {
+	t.Parallel()
 	for _, c := range nestCases() {
 		files, err := gogen.Generate(c.p, c.p.Emits[0])
 		if err != nil {

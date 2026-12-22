@@ -37,6 +37,7 @@ func TestStructuredFixtureTestsPass(t *testing.T) {
 
 // DECISIONS 524-528, CONFORMANCE.md §1, §3, §5, §7.2: the generated module is gofmt- and vet-clean and `go test -race` runs every vector the evaluator computed (a structured parameter's reads, every optional and list candidate, each record result column by column), then the public functions on records built through their hooks.
 func TestStructuredRuns(t *testing.T) {
+	t.Parallel()
 	files := projectFiles(t, structuredSrc)
 	files["go.mod"] = []byte("module " + structuredMod + "\n\ngo " + goVersion(t) + "\n")
 	files["go/a/wrappers_test.go"] = wrapperFile(structuredMod)

@@ -49,6 +49,7 @@ func TestDenseOrdinalHeader(t *testing.T) {
 
 // CODEGEN.md §5.2, DECISIONS 430, 620: k<E>ByWire takes the smallest of uint8_t, uint16_t and uint32_t that holds every ordinal, a direct strategy's k<E>CodeSlots, span long, the smallest that holds the member count, a hole's value (demo.big's codes, 3 apart, span 3n − 2), and a search's k<E>CodeOrdinals the smallest that holds every ordinal (codes 9 apart).
 func TestEnumIndexTablesSmallestType(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("generates enums of 65,537 members")
 	}

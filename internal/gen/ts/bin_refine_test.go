@@ -124,6 +124,7 @@ func binSchemaOf(file []byte) []byte {
 
 // TestBinaryRefine is CODEGEN.md §5.15 (binrefine.test.js), BINARY.md §6.3: a binary file built before a refinement narrowed, from the same schema, is refused by the reader generated after it: a level outside it is `value`, a name past its bytes `byteLength`, a count past its bound `elementCount`, a stored result and a lookup cell outside theirs, below and above, `value`; the first reads `<v>.cbin: byte <n>: Item.level: expected a value in 1..=10; rebuild the data`. An element that fails its refinement and repeats a key of its list is refused for the refinement first, as binorder's field before its repeated key.
 func TestBinaryRefine(t *testing.T) {
+	t.Parallel()
 	tc := tsc.Find(t)
 	src := t.TempDir()
 	reader, writer := binRefineWorld(t, false), binRefineWorld(t, true)

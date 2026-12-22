@@ -15,3 +15,7 @@ const RequireMSVCEnv = "CANON_REQUIRE_MSVC"
 // SlotsEnv, when set to a positive integer, is how many compiler and go tool processes one test
 // binary runs at once, in place of cxx's CPU-derived default.
 const SlotsEnv = "CANON_CXX_SLOTS"
+
+// CacheEnv, when set to an absolute path, is the directory cxx.Compile keeps successful compiles in and
+// reuses them from; unset, every compile runs. Deleting the directory is always safe.
+const CacheEnv = "CANON_CXX_CACHE"

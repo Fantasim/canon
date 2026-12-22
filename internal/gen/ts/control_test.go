@@ -113,6 +113,7 @@ func strictCheck(t *testing.T, tc tsc.Toolchain, paths []string) {
 
 // DECISIONS 520 (D-CTLMATCH), 521 (D-CTLVAR), 522 (D-CTLFOR); CONFORMANCE.md §2.2, §2.5, CODEGEN.md §5.10: the control fixture type-checks under both compilers with every strict flag, and its calls give the values and the codes the evaluator gives.
 func TestControlRuns(t *testing.T) {
+	t.Parallel()
 	tc := tsc.Find(t)
 	src := t.TempDir()
 	paths := writeOutputs(t, src, rangeWorld(t, controlFile).generate(t))

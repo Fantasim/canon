@@ -240,6 +240,7 @@ func hostileFiles(t *testing.T, bv binValue, n int) []diffFile {
 
 // D-GOBINAGREE, BINARY.md §6 (BIN-24, BIN-26), §6.5, CODEGEN.md §5.9 (ADR-0028 §7 D16): every value of a project holding each form a data reader reads, at each position (own and another package's classes, held ids, codes, defines, lookups over another package's ids), read through its generated reader: its file, its directed hostile set and seeded mutants get binwire.Verdict's verdict, the dump through the public getters equal, or the refusal's text, byte for byte.
 func TestBinDifferential(t *testing.T) {
+	t.Parallel()
 	d := buildDataDir(t, diffSrc)
 	for _, pkg := range diffPackages {
 		t.Run(pkg, func(t *testing.T) {
@@ -258,6 +259,7 @@ func TestBinDifferential(t *testing.T) {
 
 // BINARY.md §5.5: a key column of a @codes enum is ordered by ordinal, not by code, so a reader ranks a key by a table built once per enum, this package's enumRank_<E> and another's rank<Pkg><E>, and searches no members list per comparison; the differential's elems and grades are keyed by enums whose codes are not in declaration order.
 func TestBinCodesRankedOnce(t *testing.T) {
+	t.Parallel()
 	d := buildDataDir(t, diffSrc)
 	dir := writeModule(t, d.files, "go/all", diffRankTest, nil)
 	run(t, dir, exec.Command("go", "test", "-race", "-count=1", "./go/all"))
@@ -277,6 +279,7 @@ func TestBinCodesRankedOnce(t *testing.T) {
 
 // BINARY.md §5.5, §6.3, CODEGEN.md §5.8: a ref through a let path names a collection inside a record value, whose file has no key column, so it is read as a key and looked up nowhere, coded (h) or a String (s): the good file is accepted, and so is one whose pick names no row; a code no badge holds is still `unknownValue`. A ref into the file's own keyed list keyed by a coded ref (peers) is looked up by its code and refused naming the entry's key. Each verdict is binwire.Verdict's, the dump or the text.
 func TestBinLetPathSelfRefs(t *testing.T) {
+	t.Parallel()
 	d := buildDataDir(t, diffSrc)
 	x := newDifferential(t, d, "path")
 	for _, c := range []struct {
@@ -309,6 +312,7 @@ func TestBinLetPathSelfRefs(t *testing.T) {
 
 // CODEGEN.md §2.8, §5.9, BINARY.md §6.3 (the ruling on GO-BIN-READ's gap 1): a ref inside another package's class is resolved by that package's hook, so the reader refuses a key its keyed list lacks as it reads the ref, `noEntry` at the ref's first byte, at every position a ref stands; binwire accepts each of these files, and before the ruling so did the reader, whose key getter then read a missing element and panicked. The same key in a ref of this package's own class, which no getter resolves, is accepted and read back.
 func TestBinOwnerRefs(t *testing.T) {
+	t.Parallel()
 	d := buildDataDir(t, diffSrc)
 	x := newDifferential(t, d, "use")
 	_, tail := keyWords("noEntry")

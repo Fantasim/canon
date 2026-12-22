@@ -30,6 +30,7 @@ func TestLookupKeysFixtureTestsPass(t *testing.T) {
 
 // DECISIONS 530 (D-INTLOOKUP), 531 (D-KEYREAD), CONFORMANCE.md §2.2-§2.4, §6: the generated module is gofmt- and vet-clean and `go test -race` runs every vector the evaluator computed, the lookups' in-domain cells and their entry checks' codes included, then the wrappers' calls outside the domain and at a missing key.
 func TestLookupKeysRuns(t *testing.T) {
+	t.Parallel()
 	files := projectFiles(t, lookupKeysSrc)
 	files["go.mod"] = []byte("module " + lookupKeysMod + "\n\ngo " + goVersion(t) + "\n")
 	files["go/a/runs_test.go"] = []byte(strings.NewReplacer("@range", string(eRange), "@width", string(eWidth), "@index", string(eIndex)).Replace(lookupKeysRuns))

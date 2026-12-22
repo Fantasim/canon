@@ -99,6 +99,7 @@ func osScanDirect(t *testing.T, file, text string) {
 
 // CODEGEN.md §7.2 (DECISIONS 623, ADR-0028 §6.4): a friend of a class cannot store an optional without its presence: detail::OAccess writing `probe.opt.price_` does not compile on any toolchain row, each saying "private", and the same statement through set_price compiles.
 func TestOptStoreByConstruction(t *testing.T) {
+	t.Parallel()
 	files := osFiles(t, "baked")
 	src := string(files["o/o.gen.cpp"])
 	if !strings.Contains(src, osBuildOpen) {
@@ -216,6 +217,7 @@ int main() {
 
 // CODEGEN.md §5.4 (zeros and defaults), §5.13, §5.14, §7.2 (DECISIONS 623, ADR-0028 §6.4 adjudication R2): an optional whose default is not none starts present (x = 5, note = "n"), one without starts absent, and none for a defaulted optional stays none when given by the make hook (std::nullopt), by a baked row, by a record value and by a types decoder (null); an absent key takes the default in types mode (CODEGEN.md §5.13), y and pin stay none. The same holds for defaults no initialiser writes (a record, a variant, another package's record, a list of records: structured's W.b case), which opt_t's constructor runs. The binary reader's case is TestOptStoreDefaultsBinary. A hook that skipped an absent value, or a setter that only set the bit, fails the hook and baked-row checks.
 func TestOptStoreDefaults(t *testing.T) {
+	t.Parallel()
 	files := osFiles(t, "baked")
 	dir, sources := stLayout(t, files, osDefaultsMain)
 	compilers, include := cxx.Toolchain(t)
@@ -277,6 +279,7 @@ func osLayout(t *testing.T) (src, driver string) {
 
 // CODEGEN.md §7.2 (DECISIONS 623, ADR-0028 §6.4): with its optionals in opt_t and its members ordered by alignment, a 90-field record shaped like Item takes at most 66% of today's sizeof on libstdc++ (g++ and clang++ without libc++).
 func TestOptStoreLayout(t *testing.T) {
+	t.Parallel()
 	src, driver := osLayout(t)
 	files, err := buildFixture(src, "baked")
 	if err != nil {

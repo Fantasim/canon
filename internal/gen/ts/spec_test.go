@@ -153,6 +153,7 @@ func TestHeaders(t *testing.T) {
 
 // CODEGEN.md §5.2, §5.3: no enum and no table id exports an `<E>Index`; a file that needs positions builds a private const (DECISIONS 379, 402).
 func TestNoExportedIndex(t *testing.T) {
+	t.Parallel()
 	exported := regexp.MustCompile(`(?m)^export const \w+Index\b`)
 	files := append(generatedFiles(t), exampleFiles(t)...)
 	for _, f := range files {

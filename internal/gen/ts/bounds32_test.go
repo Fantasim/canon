@@ -207,6 +207,7 @@ test("a none coalesced", () => {
 
 // CONFORMANCE.md §4 (the Bit functions bullet), DECISIONS 538 (D-BITS-TS), STDLIB.md §2.5: the bounds32 module type-checks with both compilers, strict; its conformance file (the evaluator's vectors) passes; and every fn, JavaScript form or BigInt helper, gives under node the int64 result at the int32 edges, shifts by 31 and 32 included.
 func TestBounds32Run(t *testing.T) {
+	t.Parallel()
 	tc := tsc.Find(t)
 	root := t.TempDir()
 	paths := writeOutputs(t, root, rangeWorld(t, boundsCase).generate(t))
