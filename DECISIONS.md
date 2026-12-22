@@ -9094,3 +9094,11 @@ round 2", "PS1 review", "PS2 round 2"):
      (a record or variant), `e` when its result is a collection handle; only those words judge its parameters (`E8005` `derived`),
      not all four on every lookup. Reason: a parameter named `e` or `r` is common (the telemetry example's eight functions taking `e`),
      and refusing a name C never writes there adds friction for no collision (EX-CEMITS, v0.5.2 run, 2026-12-22).
+763. **The C driver's checks (CODEGEN.md §8a.11 CT-03, CT-13, CT-14; follows 750, 760).** (1) CT-13 probes a miss for every key type
+     where an absent key exists: an id or enum the collection lacks (found by scanning the members), the other `Bool` when one is held,
+     a `Float` bit pattern and an integer or `Duration` no key has; where none exists (a `Bool` key holding both, an id filling its
+     range) no probe is written, and the driver says so in a comment. (2) CT-03's shared subset is every member a view holds: optional
+     nested records and variants through the view's `Get<F>`, a dependent member's arm through `As<Branch>`/`Get<F>As<Branch>`, a bits
+     field's handle and length, and the define value members (`<f>Value`, `<arm>Value`) against `Get<F>Value`. (3) CT-14 also probes
+     `ReadAt` and `ReadValueAt` past the count and `Key`/`GetId` on a recursive table's nested row (760). Reason: the driver is the
+     differential's C side; a check it skips is a class of bug no test sees (GEN-C-DRIVE's review, v0.5.2 run, 2026-12-22).
