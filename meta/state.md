@@ -1,6 +1,6 @@
 # State — Canon compiler
 
-Updated: 2026-12-22. **v0.5.2, the C target (`baked`, `types`): all 31 units landed, main `32220225c`, release checks running** ([ADR-0030](decisions/0030-v052-c-baked.md) §11, [log](decisions/log-2026-12-21.md), [owed](owed-v052.md), [status](handoff/2026-12-21-v052-status.md)). **v0.5.1, `emit bash` and `emit env`, is released** ([ADR-0029](decisions/0029-v051-bash-env.md),
+Updated: 2026-12-22. **v0.5.2, the C target (`baked`, `types`): all 31 units landed, main `c363fe5d9`, release checks running** ([ADR-0030](decisions/0030-v052-c-baked.md) §11, [log](decisions/log-2026-12-21.md), [owed](owed-v052.md), [status](handoff/2026-12-21-v052-status.md)). **v0.5.1, `emit bash` and `emit env`, is released** ([ADR-0029](decisions/0029-v051-bash-env.md),
 DECISIONS 705-720): tag `v0.5.1` at `a7315624`, published 2026-12-21 through the release workflow
 ([reply](handoff/2026-12-21-canon-reply-v051.md), [notes](handoff/2026-12-21-release-notes-v051.md), [log](decisions/log-2026-12-19.md)).
 CI green on Linux, macOS and Windows. It reads `canon: "0.2"`. Not installed here: Louis downloads it. Misses: phase C benchmarks and one
