@@ -1,7 +1,7 @@
 # Canon
 
-One configuration language, checked once at build time and translated into typed Go, C++17 and
-TypeScript, JSON data files and a studio view model. Runtimes never run Canon: they receive
+One configuration language, checked once at build time and translated into typed Go, C++17, C99
+and TypeScript, JSON data files and a studio view model. Runtimes never run Canon: they receive
 values that are already correct.
 
 `canon` is the compiler: one self-contained Go binary, no runtime dependencies, no network.

@@ -1,8 +1,8 @@
 # Canon agent guide
 
 Canon is a typed configuration language. `canon` reads `.canon` sources (and JSON, CSV, C
-headers and text through `load`), checks every value once at build time, then writes typed Go
-and C++ code, JSON data files and a studio view model. Runtimes never run Canon: they read
+headers and text through `load`), checks every value once at build time, then writes typed Go,
+C++ and C code, JSON data files and a studio view model. Runtimes never run Canon: they read
 values that are already valid, and generated decoders still refuse a value outside its range or
 length. A project is the directory holding `project.canon`.
 
@@ -27,10 +27,11 @@ length. A project is the directory holding `project.canon`.
 | `assets` | asset types: files that must exist, exact letter case, roots, the studio's picker |
 | `logic` | functions, methods, expressions, `match`, standard library, checks, tests, `expect package` for package checks |
 | `emit` | `emit` targets and modes, what is generated, checked decoders and bound constants, opaque enums, TypeScript in a bundle, C++ `#define`s and `defines` mode, `export fn`, text files (`emit text`, `@text`), shell and env files (`emit bash`, `emit env`: names, `none`, arrays, bash 4.2, rule B for env values, what has no shell form, reading the file) |
+| `c` | `emit c` for a C programmer: the files, reading tables, refs, lists, optionals and variants, copying strings, lookups, the trap, `header: stable`, dropping unread data at link time, the prefix, what C refuses, baked C or data files |
 | `binary` | `data` mode: choosing it, moving a `@text` file or a `baked` package to binary data, a copy that chooses its mode, loading in C++, Go and TypeScript, `canon decode`, mistakes |
 | `formulas` | translated `export fn` in depth: what translates, lookups, `Float32`, conformance tests, porting a legacy formula with captured vectors |
 | `views-i18n` | views, the studio package, the JSON of the `tags` `positional` `enumRow` `cards` controls, translation files |
-| `changes` | what 0.4 changed in the meaning of existing source, the one-line `project.canon` edit and what to re-check; what 0.5 changes in generated code and files (the language is the same); what 0.5.1 adds (two targets, nothing else moves) |
+| `changes` | what 0.4 changed in the meaning of existing source, the one-line `project.canon` edit and what to re-check; what 0.5 changes in generated code and files (the language is the same); what 0.5.1 adds (two targets, nothing else moves); what 0.5.2 changes (the C target) |
 | `layers` | `amend`, layer files, `--layer`, runtime `input` fields |
 | `cli` | commands, value paths, the JSON of `check`, `explain`, `refs`, `graph`, `edit`, `rename` |
 | `errors` | reading a finding, common codes, edit refusals |

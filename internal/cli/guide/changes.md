@@ -220,6 +220,21 @@ Re-check: `canon build`, then the code that held such an id as a string, convert
 an integer, or stored a C++ id's value as a position. `canon guide stable` has the shapes and
 how to turn a `@codes` enum and its table into one coded table.
 
+## What 0.5.2 changes
+
+Additive: one emit target, `c` (`canon guide c`). Nothing 0.5.1 accepted changes meaning or output:
+source stays `canon: "0.2"`, every file 0.5.1 writes is written again byte for byte, and no source
+needs an edit (DECISIONS 713). Before 0.5.2, `emit c` was `E8003` (`target`); now it is valid.
+
+- `emit c { out: "c/" }` writes C99 headers, `.gen.c` files and the runtime `canon_c.h`. Modes `baked`
+  (default) and `types`; `data` comes later. Options: `out`, `mode`, `values`, `prefix`, `header`.
+- `@c(name:)` renames a C name, as `@go`, `@cpp` and `@ts` do for theirs. A C emit writes the
+  `.defines.gen.h` C++ writes.
+- New findings, only for a project that uses the target: `E8002` (`prefix`), `E8004` (`copyMix`), `E8005`
+  (`prefix`), `E8009` (`cPrefix`, `cHeader`), `E8011` (`cReserved`, `cLibrary`) and `E8019` kinds for
+  what C does not take (`canon guide errors`).
+- A C and a C++ emit need different directories (`E8152`). `canon build --target c` builds only C.
+
 ## What 0.5.1 changes
 
 Additive: two emit targets, `bash` and `env` (`canon guide emit`). Nothing 0.5 accepted changes meaning or
