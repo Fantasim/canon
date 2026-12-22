@@ -88,17 +88,16 @@ func (d *driver) tableChecks(root string, t *ir.TypeRef, r string) string {
 	return b.String()
 }
 
-// findByFields are the fields of a table's record with a FindBy<F>: @stable, not optional, not a coded table's code (CS-10).
+// findByFields are the fields of a table's record with a FindBy<F>: @stable, not optional, a coded table's code among them (CS-10).
 func (d *driver) findByFields(t *ir.TypeRef) []*ir.Field {
 	rec, ok := t.Elem.Named.(*ir.Record)
 	if !ok {
 		d.malformed(d.value.Name)
 		return nil
 	}
-	code, coded := ir.CodeField(d.value)
 	var out []*ir.Field
-	for k, f := range rec.Fields {
-		if f.Stable && !f.Optional && (!coded || k != code) {
+	for _, f := range rec.Fields {
+		if f.Stable && !f.Optional {
 			out = append(out, f)
 		}
 	}

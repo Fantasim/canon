@@ -1,0 +1,133 @@
+/// Values whose own class is recursive, so every nested node is read through ReadRec and its view alone (CODEGEN.md §8a.5
+/// CS-17), with a member of each kind a view holds.
+package trees
+
+/// A size.
+enum Size { small, large }
+
+/// A flag: single-bit codes.
+enum Flag @codes(UInt8) { sharp = 1, heavy = 2, magic = 4 }
+
+/// A tree through a list.
+record Tree {
+  /// Its number.
+  n: Int
+  /// Its children.
+  kids: [Tree]
+}
+
+/// A tree through a map.
+record Dir {
+  /// Its number.
+  n: Int
+  /// Its entries.
+  by: {String: Dir}
+}
+
+/// What a node fits, by its size.
+type Fit(s: Size) = match s {
+  small => Int
+  large => String
+}
+
+/// A cost, held by value.
+record Cost {
+  /// Its gold.
+  gold: Int
+  /// Its parts.
+  parts: [Int]
+}
+
+/// An effect, held by value.
+variant Effect {
+  /// Heals.
+  heal {
+    /// Hit points.
+    hp: Int
+    /// Its tags.
+    tags: [String]
+  }
+  /// Nothing.
+  nothing
+}
+
+/// A node with a member of each kind.
+record Node {
+  /// Its size.
+  size: Size
+  /// Its fit.
+  fit: Fit(size)
+  /// Its other fit.
+  spare: Fit(size)?
+  /// Its fits.
+  fits: [Fit(size)]
+  /// Its cost.
+  cost: Cost
+  /// Another cost.
+  other: Cost?
+  /// Its effect.
+  effect: Effect
+  /// Its flags.
+  flags: [Flag] @json(bits)
+  /// Its grid.
+  grid: [[Int]]
+  /// Notes, some unset.
+  notes: [String?]
+  /// Extra numbers.
+  extra: [Int]?
+  /// Costs by size.
+  costs: {Size: Cost}
+  /// The next one.
+  next: Node?
+  /// Its children.
+  kids: [Node] = []
+  /// Whether it is dear.
+  export fn dear(self) -> Bool { return cost.gold > 5 }
+  /// Its price for a size.
+  export fn priceFor(self, s: Size) -> Int {
+    return match s {
+      small => cost.gold
+      large => cost.gold * 2
+    }
+  }
+}
+
+/// A recursive variant.
+variant Expr {
+  /// A number.
+  num {
+    /// Its value.
+    v: Int
+  }
+  /// A sum.
+  sum {
+    /// Its terms.
+    terms: [Expr]
+    /// Its name, when set.
+    name: String?
+  }
+  /// Nothing.
+  empty
+}
+
+/// A tree.
+let tree: Tree = { n: 1, kids: [{ n: 2, kids: [{ n: 3, kids: [] }] }, { n: 4, kids: [] }] }
+
+/// A directory.
+let dir: Dir = { n: 1, by: { "a": { n: 2, by: { "b": { n: 3, by: {} } } } } }
+
+/// A node.
+let node: Node = {
+  size: small, fit: 3, fits: [1, 2], cost: { gold: 7, parts: [1, 2] }, effect: heal { hp: 4, tags: ["x"] }, flags: [sharp, magic]
+  grid: [[1], [2, 3]], notes: ["n", none], costs: { small: { gold: 1, parts: [9] } }
+  next: {
+    size: large, fit: "f", spare: "s", fits: ["g"], cost: { gold: 2, parts: [] }, other: { gold: 3, parts: [4] }, effect: nothing, flags: [heavy]
+    grid: [], notes: [], extra: [5], costs: {}
+    kids: [{ size: small, fit: 8, fits: [], cost: { gold: 6, parts: [5] }, effect: heal { hp: 1, tags: [] }, flags: [], grid: [], notes: [none], costs: { large: { gold: 2, parts: [] } } }]
+  }
+}
+
+/// An expression.
+let expr: Expr = sum { terms: [num { v: 1 }, sum { terms: [empty, num { v: 2 }], name: "inner" }] }
+
+emit c { out: "@out/c/trees" }

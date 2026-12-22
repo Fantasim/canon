@@ -167,11 +167,11 @@ extern const unsigned char fcore_d_ItemView_L2d595d6f2d7b7713;
 /// Codes 1 and 2.
 typedef struct fcore_Badges { unsigned char reserved_; } fcore_Badges;
 typedef struct fcore_BadgesRow { uint32_t i_; } fcore_BadgesRow;
-extern const fcore_Badges fcore_d_Badges_Ldd46919a658ab84d;
-extern const unsigned char fcore_d_Badges_0_Ldd46919a658ab84d[];
+extern const fcore_Badges fcore_d_Badges_L0996c629e8dd1cef;
+extern const unsigned char fcore_d_Badges_0_L0996c629e8dd1cef[];
 static inline const fcore_Badges *fcore_GetBadges(void) {
-    (void)*(const volatile unsigned char *)&fcore_d_Badges_Ldd46919a658ab84d;
-    return &fcore_d_Badges_Ldd46919a658ab84d;
+    (void)*(const volatile unsigned char *)&fcore_d_Badges_L0996c629e8dd1cef;
+    return &fcore_d_Badges_L0996c629e8dd1cef;
 }
 void fcore_Badges_Read(const fcore_Badges *v, fcore_BadgesRow row, fcore_BadgeView *out);
 static inline uint32_t fcore_Badges_Len(const fcore_Badges *v) {
@@ -222,6 +222,16 @@ static inline fcore_BadgeId fcore_Badges_GetId(const fcore_Badges *v, fcore_Badg
     (void)row;
     return (fcore_BadgeId)(uint16_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(fcore_d_BadgeId_1_Lb9028e2bf68b4393, (uint32_t)(row.i_) * 1u, 1u)));
 }
+static inline bool fcore_Badges_FindByCode(const fcore_Badges *v, uint16_t key, fcore_BadgesRow *out) {
+    (void)v;
+    const size_t at = fcore_d_BadgeIdOrdinalOfCode(key);
+    if (at < 2u) {
+        out->i_ = (uint32_t)at;
+        return true;
+    }
+    out->i_ = 0u;
+    return false;
+}
 static inline fcore_BadgesRow fcore_Badges_At(const fcore_Badges *v, uint32_t i) {
     (void)v;
     if (i >= 2u) CANON_C_TRAP();
@@ -237,7 +247,7 @@ static inline uint16_t fcore_Badges_GetCode(const fcore_Badges *v, fcore_BadgesR
 static inline canon_str fcore_Badges_GetLabel(const fcore_Badges *v, fcore_BadgesRow row) {
     (void)v;
     (void)row;
-    return canon_c_str(fcore_d_fcore_pool, (uint32_t)((uint64_t)canon_c_bits32(fcore_d_Badges_0_Ldd46919a658ab84d, (uint32_t)(row.i_) * 7u, 7u)), (uint32_t)(UINT64_C(7)));
+    return canon_c_str(fcore_d_fcore_pool, (uint32_t)((uint64_t)canon_c_bits32(fcore_d_Badges_0_L0996c629e8dd1cef, (uint32_t)(row.i_) * 7u, 7u)), (uint32_t)(UINT64_C(7)));
 }
 
 /// Two items.

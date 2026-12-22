@@ -72,14 +72,14 @@ const unsigned char features_ids_d_BadgeView_Laa159bb7cec6ae4f = 0;
 
 const unsigned char features_ids_d_RewardView_L3969c9c9695fcfc7 = 0;
 
-const features_ids_Badges features_ids_d_Badges_Lcbb18331cb1138e8 = {0};
-const unsigned char features_ids_d_Badges_0_Lcbb18331cb1138e8[6] = {
+const features_ids_Badges features_ids_d_Badges_L56ff0d112b83a379 = {0};
+const unsigned char features_ids_d_Badges_0_L56ff0d112b83a379[6] = {
     0xe5, 0xcc, 0x76, 0x00, 0x00, 0x00,
 };
-const unsigned char features_ids_d_Badges_1_Lcbb18331cb1138e8[4] = {
+const unsigned char features_ids_d_Badges_1_L56ff0d112b83a379[4] = {
     0x08, 0x00, 0x00, 0x00,
 };
-const unsigned char features_ids_d_Badges_2_Lcbb18331cb1138e8[10] = {
+const unsigned char features_ids_d_Badges_2_L56ff0d112b83a379[10] = {
     0x00, 0x80, 0x3e, 0x00, 0x00, 0xc4, 0x09, 0x00, 0x00, 0x00,
 };
 
@@ -87,8 +87,8 @@ void features_ids_Badges_Read(const features_ids_Badges *v, features_ids_BadgesR
     (void)v;
     (void)row;
     out->code = (uint16_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(features_ids_d_BadgeId_4_L29cc7e4169fe3f13, (uint32_t)(row.i_) * 3u, 3u)));
-    out->label = canon_c_str(features_ids_d_features_ids_pool, (uint32_t)((uint64_t)canon_c_bits32(features_ids_d_Badges_0_Lcbb18331cb1138e8, (uint32_t)(row.i_) * 6u, 6u)), (uint32_t)((UINT64_C(7) + (uint64_t)canon_c_bits32(features_ids_d_Badges_1_Lcbb18331cb1138e8, (uint32_t)(row.i_) * 1u, 1u))));
-    out->fame = (int64_t)((uint64_t)canon_c_bits32(features_ids_d_Badges_2_Lcbb18331cb1138e8, (uint32_t)(row.i_) * 13u, 13u));
+    out->label = canon_c_str(features_ids_d_features_ids_pool, (uint32_t)((uint64_t)canon_c_bits32(features_ids_d_Badges_0_L56ff0d112b83a379, (uint32_t)(row.i_) * 6u, 6u)), (uint32_t)((UINT64_C(7) + (uint64_t)canon_c_bits32(features_ids_d_Badges_1_L56ff0d112b83a379, (uint32_t)(row.i_) * 1u, 1u))));
+    out->fame = (int64_t)((uint64_t)canon_c_bits32(features_ids_d_Badges_2_L56ff0d112b83a379, (uint32_t)(row.i_) * 13u, 13u));
 }
 
 const features_ids_Rewards features_ids_d_Rewards_L96fd563bf069f9e7 = {0};

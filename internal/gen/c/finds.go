@@ -20,6 +20,8 @@ var (
 	findSortedText string
 	//go:embed text/find_direct.txt
 	findDirectText string
+	//go:embed text/find_code.txt
+	findCodeText string
 	//go:embed text/get_id.txt
 	getIDText string
 )
@@ -78,6 +80,9 @@ func (w *walker) tableWords(c *coll) error {
 	if err := w.ids(c, pl, rec); err != nil {
 		return err
 	}
+	if err := w.findByCode(c, rec); err != nil {
+		return err
+	}
 	for _, l := range w.vb.lv.Lookups {
 		f := slices.IndexFunc(rec.Fields, func(f *ir.Field) bool { return f.Name == l.Name })
 		if f < 0 {
@@ -127,6 +132,27 @@ func (w *walker) ids(c *coll, pl place, rec *ir.Record) error {
 	getID.body.write(returned(idOf))
 	w.vb.add(get)
 	w.vb.add(getID)
+	return nil
+}
+
+// findByCode writes a coded table's FindBy<F> of its code field (CS-10): the id's code-to-position, with no index of its own (CL-17 by code); false and the handle 0 for a code no entry has.
+func (w *walker) findByCode(c *coll, rec *ir.Record) error {
+	code, coded := ir.CodeField(w.vb.iv)
+	if !coded {
+		return nil
+	}
+	f := rec.Fields[code]
+	typ, _, err := w.g.cType(f.Type)
+	if err != nil {
+		return err
+	}
+	a := &accessor{ret: boolType, name: w.g.pl.FindByName(w.vb.iv, f), params: fmt.Sprintf(findParams, w.vb.container, typ, w.g.pl.Row(c.q))}
+	if c.rows == 0 {
+		a.body.write(findNoCodeText)
+	} else {
+		a.body.write(fmt.Sprintf(findCodeText, w.g.pl.IDOrdinalOfCode(rec), cruntime.CParamKey, c.rows))
+	}
+	w.vb.add(a)
 	return nil
 }
 

@@ -17,6 +17,13 @@ func (d *driver) storedFn(pos, args string, fn *ir.ExportFn) string {
 	if len(fn.Params) == 0 {
 		return d.slot(&fn.Result, opt, name, args, d.g.pl.StoredPosition(pos, fn))
 	}
+	return d.cells(fn, name, args, d.g.pl.CellPosition(pos, fn))
+}
+
+// cells prints a finite method's domains, then its cells in their order, each read by calling name with args and the
+// parameters, its result at position q.
+func (d *driver) cells(fn *ir.ExportFn, name, args, q string) string {
+	opt := fn.Result.Kind == types.Optional
 	var b strings.Builder
 	b.WriteString(putCellsOpen)
 	orders := make([][]int, len(fn.Domains))
@@ -29,7 +36,7 @@ func (d *driver) storedFn(pos, args string, fn *ir.ExportFn) string {
 		b.WriteString(d.domainText(fn.Params[k], dom, orders[k]))
 	}
 	for _, combo := range permuted(combos(fn.Domains), orders) {
-		b.WriteString(d.slot(&fn.Result, opt, name, args+d.paramArgs(fn, combo), d.g.pl.CellPosition(pos, fn)))
+		b.WriteString(d.slot(&fn.Result, opt, name, args+d.paramArgs(fn, combo), q))
 		b.WriteString(putSpace)
 	}
 	b.WriteString(putListClose)

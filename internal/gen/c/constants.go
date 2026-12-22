@@ -216,6 +216,7 @@ const (
 	strEqFormat        = "canon_str_eq(%s, %s)"
 	constPointerFormat = "const %s *"
 	addressFormat      = "&%s"
+	findNoCodeText     = "    (void)key;\n    out->i_ = 0u;\n    return false;\n"
 	findEmptyFormat    = "    (void)%s;\n    *%s = 0u;\n    return false;\n"
 	eqFormat           = "(%s) == (%s)"
 	cmpFormat          = "(%[1]s < %[2]s ? -1 : %[1]s > %[2]s ? 1 : 0)"
@@ -283,31 +284,33 @@ const (
 
 // The driver's file, container and argument words, and the texts it builds names and checks from (CODEGEN.md §8a.11 CT-02).
 const (
-	driverSuffix  = "_driver.c"
-	selfName      = "v"
-	argSep        = listSep + space
-	classFnPrefix = "d_"
-	freshFormat   = "%s%d"
-	captureHeld   = "_h"
-	handleAt      = "at_"
-	viewPointer   = "w" + arrow
-	caseMemberSep = dot + cruntime.CMemberAs + dot
-	optRootVar    = "x"
-	optOut        = "&o"
-	evArg         = "&ev"
-	nullText      = "NULL"
-	oneText       = "1"
-	checkX        = "x"
-	checkY        = "y"
-	intTypeSuffix = "_t"
-	findMark      = "!Find"
-	findByMark    = "!FindBy"
-	absentByte    = "\x01"
-	strOfFormat   = "canon_str_of(%s)"
-	runHead       = "== "
-	minSuffix     = "MIN"
-	maxSuffix     = "MAX"
-	evalDecl      = "canon_eval ev = {NULL, NULL, 0u}; "
+	driverSuffix    = "_driver.c"
+	selfName        = "v"
+	argSep          = listSep + space
+	classFnPrefix   = "d_"
+	freshFormat     = "%s%d"
+	captureHeld     = "_h"
+	handleAt        = "at_"
+	viewPointerName = "w"
+	viewPointer     = viewPointerName + arrow
+	addressMark     = "&"
+	caseMemberSep   = dot + cruntime.CMemberAs + dot
+	optRootVar      = "x"
+	optOut          = "&o"
+	evArg           = "&ev"
+	nullText        = "NULL"
+	oneText         = "1"
+	checkX          = "x"
+	checkY          = "y"
+	intTypeSuffix   = "_t"
+	findMark        = "!Find"
+	findByMark      = "!FindBy"
+	absentByte      = "\x01"
+	strOfFormat     = "canon_str_of(%s)"
+	runHead         = "== "
+	minSuffix       = "MIN"
+	maxSuffix       = "MAX"
+	evalDecl        = "canon_eval ev = {NULL, NULL, 0u}; "
 )
 
 // The stems of the driver's fresh locals and statics.
@@ -416,11 +419,11 @@ const (
 	bitFindFormat      = "    { uint32_t %[1]s; for (%[1]s = 0u; %[1]s < %[2]s; %[1]s++) if (%[3]s(%[4]s, %[1]s) == %[5]s) { put(\"#%[6]d,\"); %[7]s++; break; } }\n"
 	bitsCheckFormat    = "    if (%s != %s) fail(\"!B%s\");\n    } }\n"
 	recViewFormat      = "    { %[1]s %[2]s; %[3]s(v, %[4]s, &%[2]s); %[5]s(v, &%[2]s); }\n"
-	viewFnFormatName   = "dv_%s_%s"
+	viewFnPrefix       = "dv_"
+	viewCallFormat     = "    %s(v, &%s);\n"
+	viewArmFormat      = "    case %[1]d: put(\"D%[1]d\");\n%[2]s    break;\n"
 	viewProtoFormat    = "static void %s(const %s *v, const %s *w);\n"
 	viewFnFormat       = "static void %s(const %s *v, const %s *w) {\n    (void)v;\n%s}\n"
-	viewOptFormat      = "    { %[1]s %[2]s; if (%[3]s(w, &%[2]s)) {\n%[4]s    } else put(\"~\"); }\n"
-	failViewText       = "    fail(\"?view\");\n"
 )
 
 // The driver's checks (CODEGEN.md §8a.11 CT-03, CT-13): a view against the getters, a lookup's row or index back, a cursor's steps, a miss.

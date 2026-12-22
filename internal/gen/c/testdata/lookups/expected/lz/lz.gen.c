@@ -517,7 +517,7 @@ void lz_Monsters_Read(const lz_Monsters *v, lz_MonstersRow row, lz_MonsterView *
     out->name = canon_c_str(lz_d_lz_pool, (uint32_t)((uint64_t)canon_c_bits32(lz_d_Monsters_0_Ld0b613ebccec8e13, (uint32_t)(row.i_) * 11u, 11u)), (uint32_t)(UINT64_C(4)));
 }
 
-const lz_Badges lz_d_Badges_Ld66d996b32fb9b10 = {0};
+const lz_Badges lz_d_Badges_L6d2e8c60e7fd112d = {0};
 
 void lz_Badges_Read(const lz_Badges *v, lz_BadgesRow row, lz_BadgeView *out) {
     (void)v;
@@ -525,7 +525,7 @@ void lz_Badges_Read(const lz_Badges *v, lz_BadgesRow row, lz_BadgeView *out) {
     out->code = (uint16_t)((UINT64_C(7) + (uint64_t)canon_c_bits32(lz_d_BadgeId_2_L649400079d80f4d3, (uint32_t)(row.i_) * 2u, 2u)));
 }
 
-const lz_Tags lz_d_Tags_La78ad3685b8d20ff = {0};
+const lz_Tags lz_d_Tags_Ld0e7ccc275867a39 = {0};
 
 void lz_Tags_Read(const lz_Tags *v, lz_TagsRow row, lz_TagView *out) {
     (void)v;

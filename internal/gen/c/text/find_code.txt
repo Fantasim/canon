@@ -1,0 +1,7 @@
+    const size_t at = %[1]s(%[2]s);
+    if (at < %[3]du) {
+        out->i_ = (uint32_t)at;
+        return true;
+    }
+    out->i_ = 0u;
+    return false;

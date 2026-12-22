@@ -51,7 +51,7 @@ item id=20 code=20 cheap=1 retired=0
 view code=11 gold=90 discount? 1 note? 0 upgrade? 0 0 tags=1 effects=1 target=front
 find herb: 1
 find nope: 0 out=0
-by code 12: 0
+by code 12: 0 out=0
 by code 11: 1
 flag members: 1 2 4; from wire magic: 1; from code 3: 0
 id from code 20: 1

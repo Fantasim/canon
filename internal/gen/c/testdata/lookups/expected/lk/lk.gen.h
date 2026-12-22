@@ -321,10 +321,10 @@ static inline int64_t lk_Items_GetCost(const lk_Items *v, lk_ItemsRow row) {
 /// Tools, a coded table of this package.
 typedef struct lk_Tools { unsigned char reserved_; } lk_Tools;
 typedef struct lk_ToolsRow { uint32_t i_; } lk_ToolsRow;
-extern const lk_Tools lk_d_Tools_Lbd12acd283cf975b;
+extern const lk_Tools lk_d_Tools_L0a6b24067e933bd0;
 static inline const lk_Tools *lk_GetTools(void) {
-    (void)*(const volatile unsigned char *)&lk_d_Tools_Lbd12acd283cf975b;
-    return &lk_d_Tools_Lbd12acd283cf975b;
+    (void)*(const volatile unsigned char *)&lk_d_Tools_L0a6b24067e933bd0;
+    return &lk_d_Tools_L0a6b24067e933bd0;
 }
 void lk_Tools_Read(const lk_Tools *v, lk_ToolsRow row, lk_ToolView *out);
 static inline uint32_t lk_Tools_Len(const lk_Tools *v) {
@@ -374,6 +374,16 @@ static inline lk_ToolId lk_Tools_GetId(const lk_Tools *v, lk_ToolsRow row) {
     (void)v;
     (void)row;
     return (lk_ToolId)(uint8_t)((UINT64_C(3) + (uint64_t)canon_c_bits32(lk_d_ToolId_2_Ld379ba21f6b809e8, (uint32_t)(row.i_) * 3u, 3u)));
+}
+static inline bool lk_Tools_FindByCode(const lk_Tools *v, uint8_t key, lk_ToolsRow *out) {
+    (void)v;
+    const size_t at = lk_d_ToolIdOrdinalOfCode(key);
+    if (at < 3u) {
+        out->i_ = (uint32_t)at;
+        return true;
+    }
+    out->i_ = 0u;
+    return false;
 }
 static inline lk_ToolsRow lk_Tools_At(const lk_Tools *v, uint32_t i) {
     (void)v;

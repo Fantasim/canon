@@ -339,14 +339,14 @@ extern const unsigned char resource_vocab_d_ParamView_L6681dc140cad024b;
 /// Every event type (Vocab/eventType.json).
 typedef struct resource_vocab_EventTypes { unsigned char reserved_; } resource_vocab_EventTypes;
 typedef struct resource_vocab_EventTypesRow { uint32_t i_; } resource_vocab_EventTypesRow;
-extern const resource_vocab_EventTypes resource_vocab_d_EventTypes_L88d8e78568dcb2d3;
-extern const unsigned char resource_vocab_d_EventTypes_0_L88d8e78568dcb2d3[];
-extern const unsigned char resource_vocab_d_EventTypes_1_L88d8e78568dcb2d3[];
-extern const unsigned char resource_vocab_d_EventTypes_2_L88d8e78568dcb2d3[];
-extern const uint64_t resource_vocab_d_EventTypes_3_L88d8e78568dcb2d3[];
+extern const resource_vocab_EventTypes resource_vocab_d_EventTypes_L1a9c0e864ade058d;
+extern const unsigned char resource_vocab_d_EventTypes_0_L1a9c0e864ade058d[];
+extern const unsigned char resource_vocab_d_EventTypes_1_L1a9c0e864ade058d[];
+extern const unsigned char resource_vocab_d_EventTypes_2_L1a9c0e864ade058d[];
+extern const uint64_t resource_vocab_d_EventTypes_3_L1a9c0e864ade058d[];
 static inline const resource_vocab_EventTypes *resource_vocab_GetEventTypes(void) {
-    (void)*(const volatile unsigned char *)&resource_vocab_d_EventTypes_L88d8e78568dcb2d3;
-    return &resource_vocab_d_EventTypes_L88d8e78568dcb2d3;
+    (void)*(const volatile unsigned char *)&resource_vocab_d_EventTypes_L1a9c0e864ade058d;
+    return &resource_vocab_d_EventTypes_L1a9c0e864ade058d;
 }
 void resource_vocab_EventTypes_Read(const resource_vocab_EventTypes *v, resource_vocab_EventTypesRow row, resource_vocab_EventTypeView *out);
 static inline uint32_t resource_vocab_EventTypes_Len(const resource_vocab_EventTypes *v) {
@@ -397,6 +397,16 @@ static inline resource_vocab_EventTypeId resource_vocab_EventTypes_GetId(const r
     (void)row;
     return (resource_vocab_EventTypeId)(uint16_t)((uint64_t)canon_c_bits32(resource_vocab_d_EventTypeId_3_L37007265544806e6, (uint32_t)(row.i_) * 13u, 13u));
 }
+static inline bool resource_vocab_EventTypes_FindByCode(const resource_vocab_EventTypes *v, uint16_t key, resource_vocab_EventTypesRow *out) {
+    (void)v;
+    const size_t at = resource_vocab_d_EventTypeIdOrdinalOfCode(key);
+    if (at < 27u) {
+        out->i_ = (uint32_t)at;
+        return true;
+    }
+    out->i_ = 0u;
+    return false;
+}
 static inline resource_vocab_EventTypesRow resource_vocab_EventTypes_At(const resource_vocab_EventTypes *v, uint32_t i) {
     (void)v;
     if (i >= 27u) CANON_C_TRAP();
@@ -412,17 +422,17 @@ static inline uint16_t resource_vocab_EventTypes_GetCode(const resource_vocab_Ev
 static inline canon_str resource_vocab_EventTypes_GetDisplay(const resource_vocab_EventTypes *v, resource_vocab_EventTypesRow row) {
     (void)v;
     (void)row;
-    return canon_c_str(resource_vocab_d_resource_vocab_pool, (uint32_t)((uint64_t)canon_c_bits32(resource_vocab_d_EventTypes_0_L88d8e78568dcb2d3, (uint32_t)(row.i_) * 12u, 12u)), (uint32_t)((UINT64_C(8) + (uint64_t)canon_c_bits32(resource_vocab_d_EventTypes_1_L88d8e78568dcb2d3, (uint32_t)(row.i_) * 4u, 4u))));
+    return canon_c_str(resource_vocab_d_resource_vocab_pool, (uint32_t)((uint64_t)canon_c_bits32(resource_vocab_d_EventTypes_0_L1a9c0e864ade058d, (uint32_t)(row.i_) * 12u, 12u)), (uint32_t)((UINT64_C(8) + (uint64_t)canon_c_bits32(resource_vocab_d_EventTypes_1_L1a9c0e864ade058d, (uint32_t)(row.i_) * 4u, 4u))));
 }
 static inline resource_vocab_ParamKind resource_vocab_EventTypes_GetParam(const resource_vocab_EventTypes *v, resource_vocab_EventTypesRow row) {
     (void)v;
     (void)row;
-    return (resource_vocab_ParamKind)((uint64_t)canon_c_bits32(resource_vocab_d_EventTypes_2_L88d8e78568dcb2d3, (uint32_t)(row.i_) * 4u, 4u));
+    return (resource_vocab_ParamKind)((uint64_t)canon_c_bits32(resource_vocab_d_EventTypes_2_L1a9c0e864ade058d, (uint32_t)(row.i_) * 4u, 4u));
 }
 static inline bool resource_vocab_EventTypes_GetFlag(const resource_vocab_EventTypes *v, resource_vocab_EventTypesRow row, canon_str *out) {
     (void)v;
     (void)row;
-    if ((uint64_t)canon_c_bit(resource_vocab_d_EventTypes_3_L88d8e78568dcb2d3, (uint32_t)(row.i_))) {
+    if ((uint64_t)canon_c_bit(resource_vocab_d_EventTypes_3_L1a9c0e864ade058d, (uint32_t)(row.i_))) {
         *out = canon_c_str(resource_vocab_d_resource_vocab_pool, (uint32_t)(UINT64_C(2130)), (uint32_t)(UINT64_C(17)));
         return true;
     }

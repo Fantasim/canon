@@ -11,7 +11,7 @@ import (
 	"github.com/fantasim/canonlang/internal/testkit/golden"
 )
 
-// cPlanDeck holds every value-level construct of the C plan: a table renamed in C whose record nests a record, a list, a list of lists, a variant, a dependent field, an optional field renamed in C, a recursive class met at an optional field, a keyword field, a stored result and a finite method; a list whose rows are a recursive class; a scalar value; a lookup with a structured result, a precomputed scalar renamed in C and a precomputed record.
+// cPlanDeck holds every value-level construct of the C plan: a table renamed in C whose record nests a record, a list, a list of lists, a variant, a dependent field, an optional field renamed in C, a recursive class met at an optional field, a keyword field, a stored result and a finite method; a list whose rows are a recursive class; a scalar value; a coded table; a lookup with a structured result, a precomputed scalar renamed in C and a precomputed record.
 const cPlanDeck = `package game.deck
 
 /// A suit.
@@ -131,6 +131,17 @@ let prices: {Suit: Cost} = { hearts: { gold: 1 } }
 
 /// A limit.
 let limit: Int = 3
+
+/// A seat, found by its code.
+record Seat {
+  /// Its code.
+  code: UInt8 @stable
+}
+
+/// The seats, a coded table.
+let seats: stable table Seat = {
+  north { code: 4 }
+}
 
 /// A cost by suit: a lookup with a structured result.
 export fn costOf(s: Suit) -> Cost {
@@ -270,6 +281,11 @@ func buildDeck(t *testing.T) cDeck {
 	i := slices.IndexFunc(pkgs, func(p *ir.Package) bool { return p.Name == "game.deck" })
 	if i < 0 {
 		t.Fatal("game.deck was not built")
+	}
+	for _, v := range pkgs[i].Values {
+		if v.Name == "seats" { // the world evaluates no value, so stage E's id set is given here (DECISIONS 619)
+			v.Type.Coded = &ir.IDSet{Table: "game.deck.seats", Keys: []string{"north"}, Codes: []int64{4}, Retired: []bool{false}, Bits: 8}
+		}
 	}
 	return cDeck{pkgs[i], ir.PlanCNames(pkgs[i], pkgs[i].Emits[0])}
 }

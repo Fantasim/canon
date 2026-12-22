@@ -455,7 +455,7 @@ void lk_Items_Read(const lk_Items *v, lk_ItemsRow row, lk_ItemView *out) {
     out->cost = (int64_t)((UINT64_C(2) + (uint64_t)canon_c_bits32(lk_d_Items_0_L91f90222c3f7b706, (uint32_t)(row.i_) * 5u, 5u)));
 }
 
-const lk_Tools lk_d_Tools_Lbd12acd283cf975b = {0};
+const lk_Tools lk_d_Tools_L0a6b24067e933bd0 = {0};
 
 void lk_Tools_Read(const lk_Tools *v, lk_ToolsRow row, lk_ToolView *out) {
     (void)v;

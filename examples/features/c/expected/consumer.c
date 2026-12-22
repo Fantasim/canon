@@ -173,11 +173,10 @@ int main(void) {
         hit = shop_Items_Find(items, canon_str_of("nope"), &found); /* a call first: argument order is unspecified */
         printf("find nope: %d out=%u\n", (int)hit, (unsigned)found.i_);
         found.i_ = 7u;
-        hit = shop_ItemId_FromCode(12, &id);
-        printf("by code 12: %d\n", (int)hit);
+        hit = shop_Items_FindByCode(items, 12, &found);
+        printf("by code 12: %d out=%u\n", (int)hit, (unsigned)found.i_);
     }
-    /* C writes no shop_Items_FindByCode for a coded table's code field (CODEGEN.md CS-10): FromCode then Get. */
-    printf("by code 11: %d\n", shop_ItemId_FromCode(11, &id) && shop_Items_GetId(items, shop_Items_Get(items, id)) == shop_ItemId_shield);
+    printf("by code 11: %d\n", shop_Items_FindByCode(items, 11, &found) && shop_Items_GetId(items, found) == shop_ItemId_shield);
 
     {
         shop_Flag f;

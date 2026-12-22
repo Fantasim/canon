@@ -556,10 +556,10 @@ static inline canon_str lz_Monsters_GetName(const lz_Monsters *v, lz_MonstersRow
 /// Two badges, a coded table.
 typedef struct lz_Badges { unsigned char reserved_; } lz_Badges;
 typedef struct lz_BadgesRow { uint32_t i_; } lz_BadgesRow;
-extern const lz_Badges lz_d_Badges_Ld66d996b32fb9b10;
+extern const lz_Badges lz_d_Badges_L6d2e8c60e7fd112d;
 static inline const lz_Badges *lz_GetBadges(void) {
-    (void)*(const volatile unsigned char *)&lz_d_Badges_Ld66d996b32fb9b10;
-    return &lz_d_Badges_Ld66d996b32fb9b10;
+    (void)*(const volatile unsigned char *)&lz_d_Badges_L6d2e8c60e7fd112d;
+    return &lz_d_Badges_L6d2e8c60e7fd112d;
 }
 void lz_Badges_Read(const lz_Badges *v, lz_BadgesRow row, lz_BadgeView *out);
 static inline uint32_t lz_Badges_Len(const lz_Badges *v) {
@@ -610,6 +610,16 @@ static inline lz_BadgeId lz_Badges_GetId(const lz_Badges *v, lz_BadgesRow row) {
     (void)row;
     return (lz_BadgeId)(uint16_t)((UINT64_C(7) + (uint64_t)canon_c_bits32(lz_d_BadgeId_2_L649400079d80f4d3, (uint32_t)(row.i_) * 2u, 2u)));
 }
+static inline bool lz_Badges_FindByCode(const lz_Badges *v, uint16_t key, lz_BadgesRow *out) {
+    (void)v;
+    const size_t at = lz_d_BadgeIdOrdinalOfCode(key);
+    if (at < 2u) {
+        out->i_ = (uint32_t)at;
+        return true;
+    }
+    out->i_ = 0u;
+    return false;
+}
 static inline lz_BadgesRow lz_Badges_At(const lz_Badges *v, uint32_t i) {
     (void)v;
     if (i >= 2u) CANON_C_TRAP();
@@ -626,10 +636,10 @@ static inline uint16_t lz_Badges_GetCode(const lz_Badges *v, lz_BadgesRow row) {
 /// 300 tags, a coded table out of code order: its code-to-position is a direct array (CL-17).
 typedef struct lz_Tags { unsigned char reserved_; } lz_Tags;
 typedef struct lz_TagsRow { uint32_t i_; } lz_TagsRow;
-extern const lz_Tags lz_d_Tags_La78ad3685b8d20ff;
+extern const lz_Tags lz_d_Tags_Ld0e7ccc275867a39;
 static inline const lz_Tags *lz_GetTags(void) {
-    (void)*(const volatile unsigned char *)&lz_d_Tags_La78ad3685b8d20ff;
-    return &lz_d_Tags_La78ad3685b8d20ff;
+    (void)*(const volatile unsigned char *)&lz_d_Tags_Ld0e7ccc275867a39;
+    return &lz_d_Tags_Ld0e7ccc275867a39;
 }
 void lz_Tags_Read(const lz_Tags *v, lz_TagsRow row, lz_TagView *out);
 static inline uint32_t lz_Tags_Len(const lz_Tags *v) {
@@ -679,6 +689,16 @@ static inline lz_TagId lz_Tags_GetId(const lz_Tags *v, lz_TagsRow row) {
     (void)v;
     (void)row;
     return (lz_TagId)(uint16_t)((UINT64_C(5) + (uint64_t)canon_c_bits32(lz_d_TagId_3_L4e5101acc142751e, (uint32_t)(row.i_) * 9u, 9u)));
+}
+static inline bool lz_Tags_FindByCode(const lz_Tags *v, uint16_t key, lz_TagsRow *out) {
+    (void)v;
+    const size_t at = lz_d_TagIdOrdinalOfCode(key);
+    if (at < 300u) {
+        out->i_ = (uint32_t)at;
+        return true;
+    }
+    out->i_ = 0u;
+    return false;
 }
 static inline lz_TagsRow lz_Tags_At(const lz_Tags *v, uint32_t i) {
     (void)v;

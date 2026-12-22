@@ -68,4 +68,13 @@ let codes: stable table Coded = {
   b { code: -128, name: "b" }
 }
 
+/// An entry of a coded table that holds none.
+record Unused {
+  /// Its code.
+  code: UInt8 @stable
+}
+
+/// A coded table of no entry: FindByCode misses every code.
+let unused: stable table Unused = {}
+
 emit c { out: "@out/c/keys" }

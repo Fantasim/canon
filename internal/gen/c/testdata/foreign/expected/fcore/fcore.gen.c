@@ -283,8 +283,8 @@ const unsigned char fcore_d_BadgeView_L0947aee187f04de5 = 0;
 
 const unsigned char fcore_d_ItemView_L2d595d6f2d7b7713 = 0;
 
-const fcore_Badges fcore_d_Badges_Ldd46919a658ab84d = {0};
-const unsigned char fcore_d_Badges_0_Ldd46919a658ab84d[5] = {
+const fcore_Badges fcore_d_Badges_L0996c629e8dd1cef = {0};
+const unsigned char fcore_d_Badges_0_L0996c629e8dd1cef[5] = {
     0x32, 0x22, 0x00, 0x00, 0x00,
 };
 
@@ -292,7 +292,7 @@ void fcore_Badges_Read(const fcore_Badges *v, fcore_BadgesRow row, fcore_BadgeVi
     (void)v;
     (void)row;
     out->code = (uint16_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(fcore_d_BadgeId_1_Lb9028e2bf68b4393, (uint32_t)(row.i_) * 1u, 1u)));
-    out->label = canon_c_str(fcore_d_fcore_pool, (uint32_t)((uint64_t)canon_c_bits32(fcore_d_Badges_0_Ldd46919a658ab84d, (uint32_t)(row.i_) * 7u, 7u)), (uint32_t)(UINT64_C(7)));
+    out->label = canon_c_str(fcore_d_fcore_pool, (uint32_t)((uint64_t)canon_c_bits32(fcore_d_Badges_0_L0996c629e8dd1cef, (uint32_t)(row.i_) * 7u, 7u)), (uint32_t)(UINT64_C(7)));
 }
 
 const fcore_Items fcore_d_Items_Lca4725526da82253 = {0};

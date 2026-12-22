@@ -1,0 +1,7 @@
+/// Recursive record and variant values, printed through their views (CODEGEN.md §8a.5 CS-17): the out root is redirected by the test.
+project ctrees {
+  canon: "0.2"
+  roots {
+    out: "out"
+  }
+}

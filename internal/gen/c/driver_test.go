@@ -23,7 +23,7 @@ import (
 )
 
 // driverDirs are the fixtures whose baked emits c a driver reads: §8a.10's sample and the other baked fixtures, a foreign owner and importers, a chain, copies under two roots, the lookups, the declared edges.
-var driverDirs = []string{bakedDir, foreignDir, "testdata/chain", "testdata/copies", lookupsDir, declaredDir, keysDir, "testdata/optrec"}
+var driverDirs = []string{bakedDir, foreignDir, "testdata/chain", "testdata/copies", lookupsDir, declaredDir, keysDir, "testdata/optrec", "testdata/trees"}
 
 // keysDir holds the keys whose absent ones a miss probe must find (DECISIONS 763 (1)).
 const keysDir = "testdata/keys"

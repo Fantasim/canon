@@ -247,16 +247,15 @@ func idKeys(v *Value) []string {
 	return v.IDs
 }
 
-// declareFinders declares, in a baked emit, each selected container's FindBy<F> per @stable field but a coded table's code field, which finds through its id (CN-05, CS-10; DECISIONS 619).
+// declareFinders declares, in a baked emit, each selected container's FindBy<F> per @stable field, a coded table's code field among them, which finds through its id (CN-05, CS-10; DECISIONS 619).
 func (pl *CNamePlan) declareFinders() {
 	for _, v := range pl.values {
 		rec := containerRecord(v)
 		if !IsContainer(v) || rec == nil {
 			continue
 		}
-		code, coded := CodeField(v)
-		for i, f := range rec.Fields {
-			if !findsBy(f) || coded && i == code {
+		for _, f := range rec.Fields {
+			if !findsBy(f) {
 				continue
 			}
 			pl.finders[pl.FindByName(v, f)] = true
