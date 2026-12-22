@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 )
 
 // plan is a compile command read for the cache: its key, and what its files are named relative to.
@@ -19,8 +20,9 @@ type plan struct {
 	cmd *exec.Cmd
 	// cwd is the directory the command runs in; out the absolute path it writes, "" for none.
 	cwd, out string
-	// roots are this run's own directories, replaced by a token in every name.
-	roots []string
+	// temp is the temporary directory, module the module's root or "", roots this run's own directories: tokens replace the last two.
+	temp, module string
+	roots        []string
 	// dirs are the directories the command searches for headers, sources and objects its inputs, all as it names them.
 	dirs, sources, objects []string
 	// flags are the arguments that name no file, which the compiler's search path may depend on.
@@ -41,10 +43,10 @@ func newPlan(cmd *exec.Cmd) (*plan, error) {
 	if err != nil {
 		return nil, fmt.Errorf("cwd: %w", err)
 	}
-	p := &plan{cmd: cmd, cwd: cwd}
+	p := &plan{cmd: cmd, cwd: cwd, temp: os.TempDir(), module: moduleRoot()}
 	p.name(cmd.Path)
 	where := p.name(cwd)
-	if !p.inTemp(cwd) {
+	if !p.inTemp(cwd) && !under(cwd, p.module) {
 		p.roots = append(p.roots, cwd)
 		where = p.name(cwd) + slash + filepath.Base(cwd)
 	}
@@ -54,7 +56,7 @@ func newPlan(cmd *exec.Cmd) (*plan, error) {
 	if len(p.sources)+len(p.fields) == 0 || (p.out == "" && !p.discards()) {
 		return nil, errUnkeyed
 	}
-	id, err := identify(cmd, lang, p.flags)
+	id, err := p.identify(lang)
 	if err != nil {
 		return nil, err
 	}
@@ -177,30 +179,60 @@ func (p *plan) abs(path string) string {
 }
 
 // inTemp reports whether the absolute path is under the temporary directory.
-func (p *plan) inTemp(path string) bool { return strings.HasPrefix(path, os.TempDir()+slash) }
+func (p *plan) inTemp(path string) bool { return strings.HasPrefix(path, p.temp+slash) }
+
+// live reports whether path lies in the module or in one of this run's directories, where a test may write between two
+// compiles: it is read again for each one. What lies elsewhere is read once per process.
+func (p *plan) live(path string) bool {
+	return p.inTemp(path) || under(path, p.module) || slices.ContainsFunc(p.roots, func(root string) bool { return under(path, root) })
+}
+
+// under reports whether path is dir or lies in it; nothing is under "".
+func under(path, dir string) bool {
+	rest, ok := strings.CutPrefix(path, dir)
+	return ok && dir != "" && (rest == "" || strings.HasPrefix(rest, slash))
+}
+
+// moduleRoot is the directory holding the go.mod of the package under test, "" when there is none. Its path is a
+// checkout's own: two worktrees of one tree differ in nothing else.
+var moduleRoot = sync.OnceValue(func() string {
+	dir, err := os.Getwd()
+	for ; err == nil && dir != filepath.Dir(dir); dir = filepath.Dir(dir) {
+		if _, err := os.Stat(dir + moduleMark); err == nil {
+			return dir
+		}
+	}
+	return ""
+})
 
 // name is path with this run's directories as tokens: a tempRoot under the temporary directory, numbered in order of
-// appearance, and the working directory of a command that runs elsewhere. A relative path is kept.
+// appearance, the module's root, and the working directory of a command that runs elsewhere. A relative path is kept.
 func (p *plan) name(path string) string {
 	if !filepath.IsAbs(path) {
 		return path
 	}
-	if rest, ok := strings.CutPrefix(path, os.TempDir()+slash); ok {
-		root := os.TempDir() + slash + strings.TrimSuffix(tempRoot.FindString(rest), slash)
+	if rest, ok := strings.CutPrefix(path, p.temp+slash); ok {
+		root := p.temp + slash + strings.TrimSuffix(tempRoot.FindString(rest), slash)
 		if !slices.Contains(p.roots, root) {
 			p.roots = append(p.roots, root)
 		}
 	}
 	for i, root := range p.roots {
-		if rest, ok := strings.CutPrefix(path, root); ok && (rest == "" || strings.HasPrefix(rest, slash)) {
-			return rootToken + strconv.Itoa(i) + rest
+		if under(path, root) {
+			return rootToken + strconv.Itoa(i) + strings.TrimPrefix(path, root)
 		}
+	}
+	if under(path, p.module) {
+		return moduleToken + strings.TrimPrefix(path, p.module)
 	}
 	return path
 }
 
 // spelled undoes name: the path as the command would name it, relative or absolute.
 func (p *plan) spelled(name string) (string, error) {
+	if rest, ok := strings.CutPrefix(name, moduleToken); ok {
+		return p.module + rest, nil
+	}
 	rest, ok := strings.CutPrefix(name, rootToken)
 	if !ok {
 		return name, nil
@@ -213,10 +245,10 @@ func (p *plan) spelled(name string) (string, error) {
 	return p.roots[i] + slash + rest, nil
 }
 
-// names reports whether text holds one of this run's directories, which another run's would differ in.
+// names reports whether text holds one of this run's directories or the module's root, which another run's would differ in.
 func (p *plan) names(text []byte, work string) bool {
-	return slices.ContainsFunc(append(slices.Clone(p.roots), work), func(root string) bool {
-		return bytes.Contains(text, []byte(root))
+	return slices.ContainsFunc(append(slices.Clone(p.roots), work, p.module), func(root string) bool {
+		return root != "" && bytes.Contains(text, []byte(root))
 	})
 }
 
@@ -245,6 +277,16 @@ func compilerEnv(env []string) []string {
 	}
 	slices.Sort(kept)
 	return kept
+}
+
+// once is f's value under key in m, asked for once however many callers want it at the same time. An error is not kept.
+func once[T any](m *sync.Map, key string, f func() (T, error)) (T, error) {
+	kept, _ := m.LoadOrStore(key, sync.OnceValues(f))
+	v, err := kept.(func() (T, error))()
+	if err != nil {
+		m.Delete(key)
+	}
+	return v, err
 }
 
 // hashOf is the SHA-256 of parts, each with its length, in hex.

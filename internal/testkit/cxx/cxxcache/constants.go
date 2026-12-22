@@ -4,7 +4,7 @@ import "regexp"
 
 const (
 	// format names the layout and the key's recipe; a change to either changes it.
-	format = "v1"
+	format = "v2"
 
 	listsDir   = "lists"
 	resultsDir = "results"
@@ -45,8 +45,11 @@ const (
 	ObjectExt   = ".o"
 	objectToken = "$OBJECT"
 	rootToken   = "$ROOT"
+	moduleToken = "$MODULE"
+	moduleMark  = "/go.mod"
 
 	up         = ".."
+	here       = "."
 	slash      = "/"
 	lineSep    = "\n"
 	ruleSep    = ": "

@@ -19,18 +19,21 @@ type identity struct {
 // identities caches identify for the process, by command path, driver bytes, environment and flags.
 var identities sync.Map
 
-// identify describes cmd's compiler: the driver's bytes, what -v says of it (version, target, configuration, search path),
+// identify describes p's compiler: the driver's bytes, what -v says of it (version, target, configuration, search path),
 // and the size and time of its programs, its shared libraries and every directory it searches.
-func identify(cmd *exec.Cmd, lang string, flags []string) (identity, error) {
-	driver, err := os.ReadFile(cmd.Path)
+func (p *plan) identify(lang string) (identity, error) {
+	cmd, flags := p.cmd, p.flags
+	driver, err := p.read(p.abs(cmd.Path))
 	if err != nil {
-		return identity{}, fmt.Errorf("compiler: %w", err)
+		return identity{}, err
 	}
 	path := pathOf(cmd.Environ())
-	key := hashOf(slices.Concat([]string{cmd.Path, string(driver), lang, path}, compilerEnv(cmd.Environ()), []string{format}, flags)...)
-	if id, ok := identities.Load(key); ok {
-		return id.(identity), nil
-	}
+	key := hashOf(slices.Concat([]string{cmd.Path, driver.sum, lang, path}, compilerEnv(cmd.Environ()), []string{format}, flags)...)
+	return once(&identities, key, func() (identity, error) { return describe(cmd, driver.sum, lang, path, flags) })
+}
+
+// describe asks the compiler of cmd, whose bytes' digest is driver and whose programs path holds, what identify digests.
+func describe(cmd *exec.Cmd, driver, lang, path string, flags []string) (identity, error) {
 	verbose, err := ask(cmd, slices.Concat(compileFlags(flags), []string{preprocess, showSearch, langFlag, lang, os.DevNull})...)
 	if err != nil {
 		return identity{}, err
@@ -40,7 +43,7 @@ func identify(cmd *exec.Cmd, lang string, flags []string) (identity, error) {
 		return identity{}, err
 	}
 	id := identity{dirs: searchDirs(verbose)}
-	parts := []string{string(driver), verbose, search}
+	parts := []string{driver, verbose, search}
 	for _, tool := range toolNames {
 		found, err := ask(cmd, printProg+tool)
 		if err != nil {
@@ -53,7 +56,6 @@ func identify(cmd *exec.Cmd, lang string, flags []string) (identity, error) {
 		parts = append(parts, statLine(dir))
 	}
 	id.sum = hashOf(parts...)
-	identities.Store(key, id)
 	return id, nil
 }
 
