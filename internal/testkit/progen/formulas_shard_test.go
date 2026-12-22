@@ -164,11 +164,28 @@ func TestFormulaShardCoverage(t *testing.T) {
 	}
 }
 
+// inTempDir runs the rest of the test in an empty directory. It returns by os.Chdir, which the
+// test log records: t.Chdir's own way back is not in it, and go test would then resolve every
+// later open of the package there and miss a changed example.
+func inTempDir(t *testing.T) {
+	t.Helper()
+	wd, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := os.Chdir(wd); err != nil {
+			t.Error(err)
+		}
+	})
+	t.Chdir(t.TempDir())
+}
+
 // TestFormulaKeptSeenLate (DECISIONS 546's kept counterexample): an archive another shard wrote
 // after this process started stands for its failure.
 func TestFormulaKeptSeenLate(t *testing.T) {
 	keptArchives() // the snapshot a process takes before another shard writes
-	t.Chdir(t.TempDir())
+	inTempDir(t)
 	c := &progen.Counterexample{Suite: suiteFormulas, Name: propFormulas, Sig: lateSig, Files: progen.NewProject()}
 	if err := os.MkdirAll(keptDir, 0o755); err != nil {
 		t.Fatal(err)
@@ -185,7 +202,7 @@ func TestFormulaKeptSeenLate(t *testing.T) {
 // message variants one process meets are both kept, its own archives matching by exact signature.
 func TestFormulaKeptVariants(t *testing.T) {
 	keptArchives() // the earlier runs' snapshot, which holds neither variant
-	t.Chdir(t.TempDir())
+	inTempDir(t)
 	if err := os.MkdirAll(keptDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
