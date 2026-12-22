@@ -33,7 +33,7 @@ var (
 	// reRuntimeName is a name of canon_c.h the specification writes: a type, a function, a macro.
 	reRuntimeName = regexp.MustCompile(`\b(?:canon_c_[A-Za-z0-9_]+|canon_str[A-Za-z0-9_]*|canon_(?:list|map|rec|cursor|eval)\b|CANON_C_[A-Za-z0-9_]+)`)
 	// notRuntimeNames are names of that shape that canon_c.h does not declare: 0.5.3's binary runtime, a generated header's guard, a placeholder cut at its `<`.
-	notRuntimeNames = regexp.MustCompile(`^(?:canon_c_bin.*|CANON_C_GEN_.*|.*_)$`)
+	notRuntimeNames = regexp.MustCompile(`^(?:canon_c_bin.*|CANON_C_BIN_.*|CANON_C_GEN_.*|.*_)$`)
 	// reInclude is an #include line and the header it names.
 	reInclude = regexp.MustCompile(`(?m)^#include <([^>]+)>$`)
 	// reDeclared are the names canon_c.h declares: a macro, a struct and its typedef, a function.
