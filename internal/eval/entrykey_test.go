@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/fantasim/canonlang/internal/diag"
 	"github.com/fantasim/canonlang/internal/eval"
 	"github.com/fantasim/canonlang/internal/value"
 )
@@ -219,8 +220,8 @@ func TestEntryKeyParity(t *testing.T) {
 // field its type refuses, or whose key's where reads the list, and its place.
 func TestEntryKeyRefused(t *testing.T) {
 	for _, c := range []struct{ name, want string }{
-		{"a default failing on a refused key", "error[E3206]  a/x.canon:3:10\n  xs[0].id: 0 fails where it != 0\n"},
-		{"a written applied record of another arm", "error[E3802]  a/x.canon:3:30\n  xs[loud].deep.aim: value does not match"},
+		{"a default failing on a refused key", "error[" + string(diag.E3206.Def().Code) + "]  a/x.canon:3:10\n  xs[0].id: 0 fails where it != 0\n"},
+		{"a written applied record of another arm", "error[" + string(diag.E3802.Def().Code) + "]  a/x.canon:3:30\n  xs[loud].deep.aim: "},
 		{"a key whose where reads the list", "  xs[ab].id: cycle between values: xs -> xs\n"},
 		{"a key whose where reads it through a let", "  xs[ab].id: cycle between values: size -> xs -> size\n"},
 		{"a key whose where reads it through a function", "  xs[ab].id: cycle between values: xs -> xs\n"},

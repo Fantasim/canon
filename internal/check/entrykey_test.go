@@ -5,6 +5,8 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/fantasim/canonlang/internal/diag"
 )
 
 // entryKeyTypes hold a keyed list whose elements have fields typed by their key.
@@ -38,16 +40,19 @@ var placeText = regexp.MustCompile(`:(\d+):(\d+)\n`)
 // TYPES.md 9.3, 11.1 (DECISIONS 768): the fields of a keyed list's `entry` are checked as those of
 // the element written inline, the key bound, and their findings are at the entry's own place.
 func TestEntryFieldsReadTheKey(t *testing.T) {
-	for _, c := range []struct{ name, body, code string }{
+	for _, c := range []struct {
+		name, body string
+		code       diag.Code
+	}{
 		{"an applied record", "sub: { n: 1 }", ""},
 		{"its defaulted field written", "sub: { n: 1, heard: false }", ""},
 		{"a list of them", "subs: [{ n: 1 }, {}]", ""},
 		{"a map of them", `byName: { "a": { n: 1 } }`, ""},
 		{"a type function's branch", "aim: { n: 1 }", ""},
-		{"a wrong value", `sub: { n: "x" }`, "E3002"},
-		{"an unknown field", "sub: { nope: 1 }", "E3301"},
-		{"a wrong value in a list", "subs: [{ n: true }]", "E3002"},
-		{"no record", "sub: 3", "E3002"},
+		{"a wrong value", `sub: { n: "x" }`, diag.E3002.Def().Code},
+		{"an unknown field", "sub: { nope: 1 }", diag.E3301.Def().Code},
+		{"a wrong value in a list", "subs: [{ n: true }]", diag.E3002.Def().Code},
+		{"no record", "sub: 3", diag.E3002.Def().Code},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			inline := entryFindings(t, "local let xs: [Row] keyed by tone = [{ tone: loud, "+c.body+" }]\n", c.body)
@@ -55,7 +60,7 @@ func TestEntryFieldsReadTheKey(t *testing.T) {
 			if entry != inline {
 				t.Errorf("as an entry:\n%s\ninline:\n%s", entry, inline)
 			}
-			if c.code == "" && !strings.HasPrefix(inline, noFindings) || !strings.Contains(inline, c.code) {
+			if c.code == "" && !strings.HasPrefix(inline, noFindings) || !strings.Contains(inline, string(c.code)) {
 				t.Errorf("inline: want %q:\n%s", c.code, inline)
 			}
 		})
