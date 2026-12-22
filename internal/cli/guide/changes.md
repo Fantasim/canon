@@ -222,9 +222,19 @@ how to turn a `@codes` enum and its table into one coded table.
 
 ## What 0.5.2 changes
 
-Additive: one emit target, `c` (`canon guide c`). Nothing 0.5.1 accepted changes meaning or output:
-source stays `canon: "0.2"`, every file 0.5.1 writes is written again byte for byte, and no source
-needs an edit (DECISIONS 713). Before 0.5.2, `emit c` was `E8003` (`target`); now it is valid.
+One new emit target, `c` (`canon guide c`), and one fix that can change a value. Source stays
+`canon: "0.2"`, and every file 0.5.1 writes is written again byte for byte (DECISIONS 713), except
+where the fix applies. Before 0.5.2, `emit c` was `E8003` (`target`); now it is valid.
+
+The fix (DECISIONS 768): in `entry xs.k { ... }` of a keyed list, the key field is filled first, as in
+the inline form. Re-check only such entries:
+
+- A field whose default reads the key (`label: String = id`) had no value there, with no finding, or
+  stopped the compiler. It now has the value the default gives, and the output changes with it.
+- A key whose own `where` reads its list is now `E4301` there, as it always was inline: move that rule
+  to a `check` of the package.
+
+What the target brings:
 
 - `emit c { out: "c/" }` writes C99 headers, `.gen.c` files and the runtime `canon_c.h`. Modes `baked`
   (default) and `types`; `data` comes later. Options: `out`, `mode`, `values`, `prefix`, `header`.

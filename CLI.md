@@ -607,7 +607,7 @@ Prints the compiler version and the build's commit, the language versions it rea
 §3.1), and the format versions it writes (the fingerprint, the binary data format, the view model, the lock), on three lines:
 
 ```
-canon 0.4.0 (<commit>)
+canon 0.5.2 (<commit>)
 language 0.2
 formats canon-fp v2, canon-bin/1, canon-vm/1, canon.lock v1
 ```
