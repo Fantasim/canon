@@ -1,9 +1,10 @@
 package cruntime
 
-// The runtime stamp (CODEGEN.md §8a.8 CS-33, DECISIONS 727): the mark the text holds in its place, and its length in hex digits.
+// The runtime stamps (CODEGEN.md §8a.8 CS-33, §8a.12 CBR-12; DECISIONS 727, 773): the marks the texts hold in the place of canon_c.h's and of the binary runtime's, and a stamp's length in hex digits.
 const (
-	stampMark = "@CANON_C_STAMP@"
-	stampLen  = 12
+	stampMark    = "@CANON_C_STAMP@"
+	binStampMark = "@CANON_C_BIN_STAMP@"
+	stampLen     = 12
 )
 
 // What Identifiers leaves out of C text besides comments and literals: a directive's name and an #include line (DECISIONS 739).

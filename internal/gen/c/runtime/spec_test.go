@@ -30,10 +30,12 @@ const (
 )
 
 var (
-	// reRuntimeName is a name of canon_c.h the specification writes: a type, a function, a macro.
-	reRuntimeName = regexp.MustCompile(`\b(?:canon_c_[A-Za-z0-9_]+|canon_str[A-Za-z0-9_]*|canon_(?:list|map|rec|cursor|eval)\b|CANON_C_[A-Za-z0-9_]+)`)
-	// notRuntimeNames are names of that shape that canon_c.h does not declare: 0.5.3's binary runtime, a generated header's guard, a placeholder cut at its `<`.
-	notRuntimeNames = regexp.MustCompile(`^(?:canon_c_bin.*|CANON_C_BIN_.*|CANON_C_GEN_.*|.*_)$`)
+	// reRuntimeName is a name of the runtime's texts the specification writes: a type, a function, a macro; a file name keeps its extension.
+	reRuntimeName = regexp.MustCompile(`\b(?:canon_c_[A-Za-z0-9_]+(?:\.[ch]\b)?|canon_bin_[A-Za-z0-9_]+|canon_str[A-Za-z0-9_]*|canon_(?:list|map|rec|cursor|eval)\b|CANON_(?:C|BIN)_[A-Za-z0-9_]+)`)
+	// notRuntimeNames are names of that shape that are no identifier: a generated header's guard, a placeholder cut at its `<`, the binary runtime's file names.
+	notRuntimeNames = regexp.MustCompile(`^(?:CANON_C_GEN_.*|.*_|canon_c_bin\.[ch])$`)
+	// reBinName is a name the binary runtime declares (CBR-09, CBR-12, CBR-13), the others canon_c.h's.
+	reBinName = regexp.MustCompile(`^(?:canon_c_bin|canon_bin_|CANON_C_BIN_|CANON_BIN_)`)
 	// reInclude is an #include line and the header it names.
 	reInclude = regexp.MustCompile(`(?m)^#include <([^>]+)>$`)
 	// reDeclared are the names canon_c.h declares: a macro, a struct and its typedef, a function.
@@ -42,7 +44,7 @@ var (
 	allowedIncludes = []string{"cstdlib", "float.h", "limits.h", "stdbool.h", "stddef.h", "stdint.h", "stdlib.h"}
 )
 
-// CODEGEN.md §8a.8 CS-32 (DECISIONS 415, 727): every name of canon_c.h the specification writes is an identifier of the embedded text, and the rank family is the three functions.
+// CODEGEN.md §8a.8 CS-32, §8a.12 CBR-09, CBR-12, CBR-13 (DECISIONS 415, 727, 773): every name of canon_c.h the specification writes is an identifier of the embedded text, and the rank family is the three functions; every name of the binary runtime it writes is an identifier of canon_c_bin.h or canon_c_bin.c.
 func TestSpecNamesTheHeader(t *testing.T) {
 	t.Parallel()
 	docs, err := filepath.Glob(specGlob)
@@ -50,14 +52,19 @@ func TestSpecNamesTheHeader(t *testing.T) {
 		t.Fatalf("no specification found at %s: %v", specGlob, err)
 	}
 	ids := Identifiers()
+	binIDs := slices.Concat(BinIdentifiers(), identifiersOf(BinSource))
 	for _, doc := range docs {
 		data, err := os.ReadFile(doc)
 		if err != nil {
 			t.Fatal(err)
 		}
 		for _, name := range reRuntimeName.FindAllString(string(data), -1) {
-			if !notRuntimeNames.MatchString(name) && !slices.Contains(ids, name) {
-				t.Errorf("%s names %s, which is not an identifier of canon_c.h", filepath.Base(doc), name)
+			where, texts := ids, headerFile
+			if reBinName.MatchString(name) {
+				where, texts = binIDs, binHeaderFile+nameSep+binSourceFile
+			}
+			if !notRuntimeNames.MatchString(name) && !slices.Contains(where, name) {
+				t.Errorf("%s names %s, which is not an identifier of %s", filepath.Base(doc), name, texts)
 			}
 		}
 	}

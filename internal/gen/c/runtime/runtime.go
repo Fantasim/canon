@@ -26,6 +26,20 @@ var (
 	Stamp = stampOf(headerText)
 	// Header is canon_c.h as written: each @CANON_C_STAMP@ replaced by Stamp.
 	Header = strings.ReplaceAll(headerText, stampMark, Stamp)
+
+	//go:embed canon_c_bin.h.txt
+	binHeaderText string
+	//go:embed canon_c_bin.c.txt
+	binSourceText string
+)
+
+// BinStamp is the stamp of canon_c.h.txt, canon_c_bin.h.txt and canon_c_bin.c.txt joined, their marks in place (CODEGEN.md §8a.12 CBR-12, DECISIONS 773); BinHeader and BinSource are canon_c_bin.h and canon_c_bin.c as written, the second compiled once by a program; BinIdentifiers are BinHeader's identifier tokens, the names a `data` emit adds to Identifiers in the program-wide C scope (§3.5 CN-08).
+var (
+	BinStamp       = stampOf(headerText + binHeaderText + binSourceText)
+	binMarks       = strings.NewReplacer(stampMark, Stamp, binStampMark, BinStamp)
+	BinHeader      = binMarks.Replace(binHeaderText)
+	BinSource      = binMarks.Replace(binSourceText)
+	BinIdentifiers = sync.OnceValue(func() []string { return identifiersOf(BinHeader) })
 )
 
 // stampOf is the stamp of the runtime text: the first stampLen hex digits of its SHA-256 (CODEGEN.md §8a.8 CS-33, DECISIONS 436, 727).
