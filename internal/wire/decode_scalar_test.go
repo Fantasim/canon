@@ -137,6 +137,9 @@ var scalarCases = []struct {
 	{"§5.9 plain Never", opt(types.NeverType), `1`, at(diag.E7110, "1:1", "")},
 }
 
+// hugeIntegerBudget tells a token refused by its length (0.1 s, 2.3 s with -race on a CI runner) from one parsed whole (52 s).
+const hugeIntegerBudget = 15 * time.Second
+
 // WIRE.md §5.1, §5.3, §6.6: a huge integer is past every range without being parsed whole.
 func TestDecodeHugeIntegers(t *testing.T) {
 	digits := strings.Repeat("9", 4<<20)
@@ -151,7 +154,7 @@ func TestDecodeHugeIntegers(t *testing.T) {
 	if got != findings(at(diag.E3201, "2:1", ""), at(diag.E3202, "2:1048580", "")) {
 		t.Errorf("1 MB hexadecimal cells: %.80s", got)
 	}
-	if elapsed := time.Since(start); elapsed > 2*time.Second {
+	if elapsed := time.Since(start); elapsed > hugeIntegerBudget {
 		t.Errorf("huge integers took %v", elapsed)
 	}
 }
