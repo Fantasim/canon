@@ -22,7 +22,7 @@ monitoring 3; Source: 70 `...FileFile` call sites; Resource: the `WindowIds.h` d
 **After v0.5:** v0.6 runtime values: Louis said yes (2026-12-21, [handoff](handoff/2026-12-21-sovereign-v06-go.md); the ADR is to write; [roadmap](handoff/2026-10-31-canon-roadmap-v02-v04.md)); the on-disk cache (Q3) and N1 parked. [Plan](plan.md);
 [handoffs](handoff/README.md). `RD_PATCH` applies a diff before `make realdata-compile` (required before every tag, 394).
 
-**Owed (v0.5.2 run):** [owed-v052.md](owed-v052.md). **Owed (v0.5.1 run):** [owed-v051.md](owed-v051.md). **Owed (v0.5 run):** [owed-v050.md](owed-v050.md), one line per item, each ruled.
+**Owed (v0.5.3 run):** [owed-v053.md](owed-v053.md), [status](handoff/2026-12-22-v053-status.md). **Owed (v0.5.2 run):** [owed-v052.md](owed-v052.md). **Owed (v0.5.1 run):** [owed-v051.md](owed-v051.md). **Owed (v0.5 run):** [owed-v050.md](owed-v050.md), one line per item, each ruled.
 **Owed:** ADR-0027 §24 and the v0.4 run's owed lines are each ruled in ADR-0028 §11-§12; what stays out is its §17. Parked: the cache's stat table,
 `evalAnalysis` -> `KeptSelection`; M4 call (b) declined. Open: studio full reload.
 **Documented limits:** `NoHook` is filled for the import closure only (ADR-0021 §2.5); MSVC at scale.
