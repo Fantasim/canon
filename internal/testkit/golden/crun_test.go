@@ -2,7 +2,6 @@ package golden
 
 import (
 	"bytes"
-	"context"
 	"fmt"
 	"maps"
 	"os"
@@ -16,10 +15,8 @@ import (
 	"testing"
 
 	"github.com/fantasim/canonlang/internal/binwire"
-	cgen "github.com/fantasim/canonlang/internal/gen/c"
 	cppgen "github.com/fantasim/canonlang/internal/gen/cpp"
 	"github.com/fantasim/canonlang/internal/ir"
-	"github.com/fantasim/canonlang/internal/project"
 	"github.com/fantasim/canonlang/internal/testkit/cc"
 	"github.com/fantasim/canonlang/internal/testkit/memo"
 )
@@ -49,21 +46,29 @@ const (
 	cProgram        = "driver"
 	// cLongPool is the pool size one example must pass (CODEGEN.md §8a.11 CT-07).
 	cLongPool = 4096
+	// cTreeRoot is deeper than any emit c climbs above the project, so each output keeps its relative path in a tree.
+	cTreeRoot = "r/r/r/r/r/r/r/r"
 )
 
 // cExamples are the packages of examples/ with an emit c (ADR-0030 §7.5).
-var cExamples = []string{"features.ids", "features.shared.core", "features.textemit", "resource.vocab", "telemetry"}
+var cExamples = []string{"features.c", "features.c.zoo", "features.ids", "features.shared.core", "features.textemit", "resource.vocab", "telemetry"}
 
 // cPool is the declaration of a package's string pool, its size captured.
 var cPool = regexp.MustCompile(`(?m)^const unsigned char \w+_pool\[(\d+)\]`)
 
+// cStamp is a header's declaration of a stamp object, its name captured (CS-04 rule 1).
+var cStamp = regexp.MustCompile(`(?m)^extern const unsigned char (\w+_d_\w+_L[0-9a-f]{16});$`)
+
 // cPackage is an example package with an emit c: its view as the build narrows it (ir.CopyOf), its golden C files by
-// name, its driver (CT-02), the stem of its file names, and its cpp emit's view, the oracle's (J11).
+// name, their directory in a tree, its driver (CT-02), the stem of its file names, the C packages it imports,
+// transitively, and its cpp emit's view, the oracle's (J11).
 type cPackage struct {
 	view, cppView *ir.Package
 	e, cpp        *ir.Emit
 	files         map[string][]byte
-	driver, stem  string
+	at, driver    string
+	stem          string
+	deps          []cPackage
 }
 
 var cPackagesMemo memo.Memo[[]cPackage]
@@ -73,125 +78,6 @@ func cPackages(t *testing.T) []cPackage {
 	t.Helper()
 	cc.Find(t)
 	return cPackagesMemo.Get(t, "the examples with an emit c", func() []cPackage { return readCPackages(t) })
-}
-
-func readCPackages(t *testing.T) []cPackage {
-	t.Helper()
-	opened := openExamplesCopy(t)
-	a, err := opened.p.Analyze(context.Background(), nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	proj, _, err := readProject(opened.copy)
-	if err != nil {
-		t.Fatal(err)
-	}
-	goldens := cGoldens(t)
-	var out []cPackage
-	var names []string
-	for _, p := range a.IR() {
-		for _, e := range p.Emits {
-			if e.Target != ir.TargetC {
-				continue
-			}
-			c := newCPackage(t, proj, p, e, goldens)
-			out, names = append(out, c), append(names, p.Name)
-		}
-	}
-	if slices.Sort(names); !slices.Equal(names, cExamples) {
-		t.Fatalf("packages with an emit c: %v, want %v", names, cExamples)
-	}
-	if len(goldens) != 0 {
-		t.Fatalf("C goldens no emit c writes: %v", slices.Sorted(maps.Keys(goldens)))
-	}
-	return out
-}
-
-// newCPackage is p under its emit c, with its goldens, driver and baked cpp emit.
-func newCPackage(t *testing.T, proj *project.Project, p *ir.Package, e *ir.Emit, goldens map[string]map[string][]byte) cPackage {
-	t.Helper()
-	c := cPackage{view: ir.CopyOf(proj, p, e), e: e, stem: p.Name[strings.LastIndex(p.Name, ".")+1:]}
-	c.claim(t, goldens)
-	for _, o := range p.Emits {
-		if o.Target == ir.TargetCpp && o.Mode == ir.ModeBaked {
-			c.cpp, c.cppView = o, ir.CopyOf(proj, p, o)
-		}
-	}
-	return c
-}
-
-// claim takes from goldens the directory that holds what c's emit generates, byte for byte, and writes c's driver.
-func (c *cPackage) claim(t *testing.T, goldens map[string]map[string][]byte) {
-	t.Helper()
-	files, err := cgen.Generate(c.view, c.e)
-	if err != nil {
-		t.Fatalf("%s: %v", c.view.Name, err)
-	}
-	for _, dir := range slices.Sorted(maps.Keys(goldens)) {
-		golden := goldens[dir]
-		if len(golden) != len(files) || slices.ContainsFunc(files, func(f ir.File) bool { return !bytes.Equal(golden[f.Path], f.Content) }) {
-			continue
-		}
-		c.files = golden
-		delete(goldens, dir)
-		break
-	}
-	if c.files == nil {
-		t.Fatalf("%s: no golden directory holds the %d files its emit c writes (run TestExamples)", c.view.Name, len(files))
-	}
-	if bytes.Contains(c.files[c.stem+cHeaderSuffix], []byte(cHeaderSuffix+`"`)) {
-		t.Fatalf("%s: its header includes another package's, which these tests do not lay out", c.view.Name)
-	}
-	drv, err := cgen.DriverSource(c.view, c.e)
-	if err != nil || len(drv) != 1 {
-		t.Fatalf("%s: DriverSource wrote %d files: %v", c.view.Name, len(drv), err)
-	}
-	c.driver, c.files = drv[0].Path, maps.Clone(c.files)
-	c.files[c.driver] = drv[0].Content
-}
-
-// cGoldens are the files of every examples/**/expected directory holding canon_c.h that a MANIFEST lists, by
-// directory and name.
-func cGoldens(t *testing.T) map[string]map[string][]byte {
-	t.Helper()
-	manifests, err := discoverManifests(examplesDir)
-	if err != nil {
-		t.Fatal(err)
-	}
-	dirs := map[string]map[string][]byte{}
-	for _, m := range manifests {
-		text, err := os.ReadFile(m)
-		if err != nil {
-			t.Fatal(err)
-		}
-		for line := range strings.Lines(string(text)) {
-			fields := strings.Fields(line)
-			if len(fields) != cManifestFields {
-				continue
-			}
-			at := filepath.Join(filepath.Dir(m), filepath.FromSlash(fields[1]))
-			body, err := os.ReadFile(at)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if dirs[filepath.Dir(at)] == nil {
-				dirs[filepath.Dir(at)] = map[string][]byte{}
-			}
-			dirs[filepath.Dir(at)][path.Base(fields[1])] = body
-		}
-	}
-	maps.DeleteFunc(dirs, func(_ string, files map[string][]byte) bool { return files[cRuntimeFile] == nil })
-	return dirs
-}
-
-// tree writes c's golden files and driver, and the more sources given, into a new directory.
-func (c cPackage) tree(t *testing.T, more map[string][]byte) string {
-	t.Helper()
-	files := maps.Clone(c.files)
-	maps.Copy(files, more)
-	dir := t.TempDir()
-	writeFiles(t, dir, files)
-	return dir
 }
 
 // cHosted are gcc's and clang's C99 rows.
@@ -204,12 +90,12 @@ func cHosted(t *testing.T) []cc.Row {
 	return rows
 }
 
-// cRun compiles c's driver and source in a new tree on row with flags, links them with link's flags and runs the program.
+// cRun compiles c's driver and sources in a new tree on row with flags, links them with link's flags and runs the program.
 func (c cPackage) cRun(t *testing.T, row cc.Row, link []string, flags ...string) string {
 	t.Helper()
 	dir := c.tree(t, nil)
 	var args []string
-	for _, src := range []string{c.driver, c.stem + cSourceSuffix} {
+	for _, src := range c.linked() {
 		args = append(args, cc.Object(t, dir, row, src, flags...))
 	}
 	prog := filepath.Join(dir, cProgram)
@@ -337,13 +223,13 @@ func TestExamplesCCompile(t *testing.T) {
 					t.Parallel()
 					dir := c.tree(t, uses)
 					c.compileRow(t, dir, row)
-					cc.Object(t, dir, row, c.driver, cOptO2)
+					cc.Object(t, dir, row, c.in(c.driver), cOptO2)
 				})
 			}
 			for _, row := range cxxRows {
 				t.Run(row.Name, func(t *testing.T) {
 					t.Parallel()
-					cc.Object(t, c.tree(t, uses), row, cHeaderUse)
+					cc.Object(t, c.tree(t, uses), row, c.in(cHeaderUse))
 				})
 			}
 		})
@@ -375,10 +261,10 @@ func (c cPackage) useSources(t *testing.T) map[string][]byte {
 func (c cPackage) compileRow(t *testing.T, dir string, row cc.Row) {
 	t.Helper()
 	for _, flags := range [][]string{{cOptO2}, {cOptOs}, {cOptO2, cPortableBits}} {
-		cc.Object(t, dir, row, c.stem+cSourceSuffix, flags...)
+		cc.Object(t, dir, row, c.in(c.stem+cSourceSuffix), flags...)
 	}
 	if c.files[c.stem+cDefinesSuffix] != nil {
-		cc.Object(t, dir, row, cDefinesUse)
+		cc.Object(t, dir, row, c.in(cDefinesUse))
 	}
 }
 
@@ -441,13 +327,12 @@ func TestCNoAlloc(t *testing.T) {
 func (c cPackage) noAlloc(t *testing.T, row cc.Row, want string) {
 	t.Helper()
 	dir := c.tree(t, nil)
-	src := c.stem + cSourceSuffix
-	got, err := cc.NoAlloc(t, dir, row, c.driver, src)
+	got, err := cc.NoAlloc(t, dir, row, c.linked()...)
 	if err != nil {
 		t.Fatalf("%v\n%s", err, got)
 	}
 	sameDump(t, row.Name, got, want)
-	obj := cc.Object(t, dir, row, src, cOptO2, cPIC, cDataSections)
+	obj := cc.Object(t, dir, row, c.in(c.stem+cSourceSuffix), cOptO2, cPIC, cDataSections)
 	if data := cc.DataSections(cc.Size(t, obj)); len(data) > 0 {
 		t.Errorf("data sections %v", data)
 	}
@@ -456,13 +341,31 @@ func (c cPackage) noAlloc(t *testing.T, row cc.Row, want string) {
 	}
 }
 
-// symbols checks the undefined symbols of c's data object on row (CS-34).
+// symbols checks the undefined symbols of c's data object on row (CS-34): only the trap, and the stamp objects of
+// other packages its header redeclares (DECISIONS 755 (2)).
 func (c cPackage) symbols(t *testing.T, row cc.Row) {
 	t.Helper()
 	dir := c.tree(t, nil)
+	stamps := c.foreignStamps()
 	for _, opt := range []string{cOptO2, cOptOs} {
-		if bad := row.Unexpected(cc.UndefinedSymbols(t, cc.Object(t, dir, row, c.stem+cSourceSuffix, opt))); len(bad) > 0 {
+		syms := cc.UndefinedSymbols(t, cc.Object(t, dir, row, c.in(c.stem+cSourceSuffix), opt))
+		if bad := slices.DeleteFunc(row.Unexpected(syms), func(s string) bool { return stamps[s] }); len(bad) > 0 {
 			t.Errorf("%s: undefined %v", opt, bad)
 		}
 	}
+}
+
+// foreignStamps are the stamp objects c's header redeclares that an imported package's header declares.
+func (c cPackage) foreignStamps() map[string]bool {
+	owned := map[string]bool{}
+	for _, p := range c.deps {
+		for _, m := range cStamp.FindAllSubmatch(p.files[p.stem+cHeaderSuffix], -1) {
+			owned[string(m[1])] = true
+		}
+	}
+	out := map[string]bool{}
+	for _, m := range cStamp.FindAllSubmatch(c.files[c.stem+cHeaderSuffix], -1) {
+		out[string(m[1])] = owned[string(m[1])]
+	}
+	return out
 }
