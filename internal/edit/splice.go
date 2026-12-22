@@ -36,7 +36,7 @@ func (d *canonDiff) structural(old, nw value.Value, n syntax.Node) (bool, error)
 	case *value.Record:
 		r, ok := nw.(*value.Record)
 		if lit := braceOf(n); ok && lit != nil && sameShape(o.T, r.T) {
-			return true, d.record(o, r, lit)
+			return true, d.record(o, r, lit, declaredKey(o, n))
 		}
 	case *value.Table:
 		if t, ok := nw.(*value.Table); ok && braceOf(n) != nil {
@@ -79,12 +79,13 @@ func (d *canonDiff) replace(nw value.Value, n syntax.Node) error {
 }
 
 // record compares field by field (M1): a field left or set to its default is removed (E6,
-// M7), a new one inserted in declaration order (W7), beside a spread when one supplies it (W9).
-func (d *canonDiff) record(old, nw *value.Record, lit *syntax.BraceLit) error {
+// M7), a new one inserted in declaration order (W7), beside a spread when one supplies it (W9);
+// the field at key, which lit's entry declaration names, is never written in lit (declaredKey).
+func (d *canonDiff) record(old, nw *value.Record, lit *syntax.BraceLit, key int) error {
 	saved := d.at
 	defer func() { d.at = saved }()
 	for i, f := range fieldsOf(nw.T) {
-		if f.Input != nil {
+		if f.Input != nil || i == key {
 			continue
 		}
 		d.at = f.Type
@@ -103,6 +104,16 @@ func (d *canonDiff) record(old, nw *value.Record, lit *syntax.BraceLit) error {
 		}
 	}
 	return nil
+}
+
+// declaredKey is the index of the key field of rec, a keyed-list element, when n is the `entry`
+// declaration stating it: its name gives the key, which its body omits (TYPES.md 9.3); else -1.
+func declaredKey(rec *value.Record, n syntax.Node) int {
+	_, declared := n.(*syntax.EntryDecl)
+	if !declared || rec.Ident == nil || rec.Ident.Coll == nil || rec.Ident.Coll.KeyedBy == nil {
+		return -1
+	}
+	return rec.Ident.Coll.KeyedBy.Index
 }
 
 // present is a written field the literal holds: kept when unchanged, removed when set to its

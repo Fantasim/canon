@@ -344,11 +344,7 @@ func (x *opCtx) canonEntryFile(let *syntax.LetDecl, rec *value.Record, key value
 	if err != nil {
 		return nil, err
 	}
-	body := rec
-	if lt, ok := baseOf(present(x.res.root.obj.Type())).(*types.ListType); ok && lt.KeyedBy != nil {
-		body = withField(rec, lt.KeyedBy.Index, nil)
-	}
-	text, err := x.newFileText(let.Name.Name+string(fieldMark)+keyText, body)
+	text, err := x.newFileText(let.Name.Name+string(fieldMark)+keyText, rec)
 	if err != nil {
 		return nil, err
 	}

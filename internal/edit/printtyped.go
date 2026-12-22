@@ -113,11 +113,20 @@ func (x *opCtx) naming() *typeNaming {
 
 // newFileText is entry key, rec, as a new entry file of the root's package states it: with no
 // import (API.md N5; DECISIONS 366), so a typed literal of another package's record is a ValueError.
+// A keyed list's body leaves its key out, which rec holds: its defaults read it (TYPES.md 9.3).
 func (x *opCtx) newFileText(key string, rec *value.Record) (string, error) {
 	was := x.a.names
 	x.a.names = &typeNaming{pkg: x.res.root.pkg.Path}
 	defer func() { x.a.names = was }()
-	return x.a.entryText(key, rec, false)
+	p := &canonPrinter{a: x.a, names: x.a.names}
+	f := p.in(rec)
+	shown := p.shown(f)
+	if lt, ok := baseOf(present(x.res.root.obj.Type())).(*types.ListType); ok && lt.KeyedBy != nil {
+		shown = slices.DeleteFunc(shown, func(i int) bool { return i == lt.KeyedBy.Index })
+	}
+	p.b.WriteString(key + space)
+	p.body(f, fieldsOf(rec.T), shown)
+	return p.b.String(), p.err
 }
 
 // handle runs the operation's handler, refused with the ValueError of an inverse whose text no

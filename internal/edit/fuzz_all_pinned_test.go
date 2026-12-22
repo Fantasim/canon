@@ -15,8 +15,9 @@ const (
 	pinnedEntry = `{ code: 0, display: "Monster Kill", param: monster }`
 )
 
-// pinned are the committed inputs of testdata/fuzz/FuzzMinimalWriteAll, each as the one
-// operation it draws: its kind, path and literal, whatever their index among the project's values.
+// pinned are inputs FuzzMinimalWriteAll failed on, each as the one operation it draws: its kind, path
+// and literal, whatever their index among the project's values. All but 3c2d8f9e63af0e1e, kept by its
+// pin alone, are also committed in testdata/fuzz/FuzzMinimalWriteAll.
 var pinned = []struct {
 	name string
 	op   edit.Operation
@@ -25,11 +26,12 @@ var pinned = []struct {
 	{"69982768ed81d41a, a Set of none on a multi-line item", edit.Operation{Kind: edit.OpSet, Path: "resource.adventurequest:adventureQuests.styles[#0].rewards", Value: edit.Source(pinnedSource)}},
 	{"7a663892a1cbc122, a Set of none on a multi-line item", edit.Operation{Kind: edit.OpSet, Path: "resource.adventurequest:adventureQuests.hourlyTargets[#2].ratesBySpecific", Value: edit.None{}}},
 	{"881024e08ddc6c7d, an AddEntry to a table whose last line is a comment", edit.Operation{Kind: edit.OpAddEntry, Path: "resource.vocab:eventTypes", Key: edit.Key(pinnedKey), Value: edit.Source(pinnedEntry)}},
+	{"3c2d8f9e63af0e1e, a Set to the default in an entry file of a keyed list", edit.Operation{Kind: edit.OpSet, Path: "features.entries:ranks[#1].invites", Value: edit.Int(0)}},
 }
 
-// API.md M3, M6, E7: each committed input of FuzzMinimalWriteAll is pinned by its operation and
-// path, not by a candidate index (they shift with every example), applied and written minimally.
-// The corpus files stay as generic seeds drawing unrelated operations; these pins are the regressions.
+// API.md M3, M6, E6, E7: each operation of pinned, found by its path and not by a candidate index
+// (they shift with every example), is applied and written minimally. The committed
+// corpus files are generic seeds drawing unrelated operations; these pins are the regressions.
 func TestFuzzAllRegressionsPinned(t *testing.T) {
 	dir, roots := exampleRoots(t)
 	fz := openFuzzProject(t, dir, roots)
