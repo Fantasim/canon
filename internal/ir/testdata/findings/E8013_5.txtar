@@ -1,0 +1,56 @@
+CODEGEN.md §2.2, §5.10, §8a.9, DECISIONS 770: a c data emit holds no package fn, precomputed or lookup, `package`, nor a finite method with a ref parameter, `refParam`; each names baked mode, which c builds, and is the fn's one finding: the precomputed ref keyed by an Int and the parameter into the package's own table draw no E8019 CRefNoId beside it.
+-- a/a.canon --
+package a
+
+/// A tone.
+enum Tone { red, blue }
+
+/// A tier.
+record Tier {
+  /// Its rank.
+  rank: Int
+  /// What it costs beside another, a finite method taking a ref.
+  export fn cost(self, other: ref tiers) -> Int { return self.rank }
+  /// What it costs in a tone, a finite method data files hold.
+  export fn toned(self, t: Tone) -> Int { return self.rank }
+}
+
+/// The tiers.
+let tiers: table Tier = {
+  low { rank: 1 }
+}
+
+/// A thing.
+record Thing {
+  /// Its number.
+  n: Int
+}
+
+/// The things.
+let things: [Thing] keyed by n = [{ n: 1 }]
+
+/// The rate.
+export fn rate() -> Int { return 3 }
+
+/// The first thing.
+export fn first() -> ref things { return things[1] }
+
+/// The weight of a tone.
+export fn weight(t: Tone) -> Int { return 1 }
+
+emit c { out: "@features/a/c", mode: data }
+emit bin { out: "out/" }
+-- findings.txt --
+error[E8013]  a/a.canon:11:13
+  Tier.cost needs baked mode: data files cannot hold a method with a ref parameter
+
+error[E8013]  a/a.canon:31:11
+  rate needs baked mode: data files cannot hold package functions
+
+error[E8013]  a/a.canon:34:11
+  first needs baked mode: data files cannot hold package functions
+
+error[E8013]  a/a.canon:37:11
+  weight needs baked mode: data files cannot hold package functions
+
+4 errors, 0 warnings in 1 package (…)

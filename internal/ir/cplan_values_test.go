@@ -296,26 +296,13 @@ func buildDeck(t *testing.T) cDeck {
 	return cDeck{pkgs[i], ir.PlanCNames(pkgs[i], pkgs[i].Emits[0])}
 }
 
-// cDeclaredFile is the names cPlanDeck's plan declares, one "scope name" a line, sorted; canon_c.h's identifiers left out of the program's scope, where the plan holds them fixed.
+// cDeclaredFile is the names cPlanDeck's plan declares, as cDeclaredLines writes them.
 const cDeclaredFile = "testdata/cplan/deck.names"
 
 // CODEGEN.md §3.3 CN-03 to CN-05, §8a.5, §8a.6 (DECISIONS 746, 747): the name set cValueWalk and the views declare for cPlanDeck, every scope, equals testdata/cplan/deck.names, which -update rewrites and whose diff is read; a Never? field has no getter and no member (747 (5)).
 func TestCNamePlanDeclared(t *testing.T) {
 	d := buildDeck(t)
-	runtime := map[string]bool{}
-	for _, name := range cruntime.Identifiers() {
-		runtime[name] = true
-	}
-	var lines []string
-	for scope, names := range ir.CScopeNames(d.pl) { //canon:unordered sorted below
-		for name := range names { //canon:unordered sorted below
-			if scope != d.pl.Prefix() || !runtime[name] {
-				lines = append(lines, scope+" "+name)
-			}
-		}
-	}
-	slices.Sort(lines)
-	got := strings.Join(lines, "\n") + "\n"
+	got := strings.Join(cDeclaredLines(d.pl), "\n") + "\n"
 	if strings.Contains(got, "GetGone") || strings.Contains(got, "CardView gone") {
 		t.Errorf("a Never? field has a getter or a member:\n%s", got)
 	}

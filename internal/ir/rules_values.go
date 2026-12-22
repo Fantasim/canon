@@ -32,7 +32,7 @@ func binNames(u *unit) map[string]bool {
 	return written
 }
 
-// dataModeNames are the value names a data-mode code emit of u selects and emits: a value data mode refuses (E8015, CODEGEN.md §2.2) is not emitted in data mode, so its refusal is reported once; an unbuilt data mode (c, DECISIONS 721) emits none.
+// dataModeNames are the value names a data-mode code emit of u selects and emits: a value data mode refuses (E8015, CODEGEN.md §2.2) is not emitted in data mode, so its refusal is reported once; a mode check refused emits none.
 func dataModeNames(u *unit) map[string]bool {
 	need := map[string]bool{}
 	for _, es := range u.emits {
@@ -48,7 +48,7 @@ func dataModeNames(u *unit) map[string]bool {
 	return need
 }
 
-// checkReload is E8202: a go, cpp or c emit of an @reload value has a file to reload, data mode (none for c before 0.5.3: every baked and types c emit, DECISIONS 721); a cpp emit in defines mode writes no value (DECISIONS 569 (D-CPPDEFINESONLY)). E8201 (an @reload value held by a legacy struct in fields or both access) has no case before M6: every legacy struct is E8019 `LegacyStruct` first (checkLegacyStructs, DECISIONS 320).
+// checkReload is E8202: a go, cpp or c emit of an @reload value has a file to reload, data mode, c's too, whose snapshot opens it (CODEGEN.md §8a.12 CBR-14); a cpp emit in defines mode writes no value (DECISIONS 569 (D-CPPDEFINESONLY)). E8201 (an @reload value held by a legacy struct in fields or both access) has no case before M6: every legacy struct is E8019 `LegacyStruct` first (checkLegacyStructs, DECISIONS 320).
 func (s *stage) checkReload(u *unit) {
 	for _, v := range u.values {
 		if !v.v.Reload {

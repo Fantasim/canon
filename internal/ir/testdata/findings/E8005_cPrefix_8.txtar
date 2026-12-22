@@ -1,0 +1,36 @@
+CODEGEN.md §3.5 CN-08, §5.11, DECISIONS 744 (1), 772: a run selecting b alone meets the snapshot an unselected package's c data emit declares under the same prefix: E8005 `prefix` at b's emit.
+-- a/a.canon --
+package a
+
+/// A place.
+record Place {
+  /// Its key.
+  id: String
+}
+
+/// Every place.
+@reload let places: [Place] keyed by id = [{ id: "home" }]
+
+emit c { out: "@features/a/c", mode: data, prefix: "g" }
+emit bin { out: "out/a/" }
+-- b/b.canon --
+package b
+
+/// A spot.
+record Spot {
+  /// Its key.
+  id: String
+}
+
+/// Every spot.
+@reload let spots: [Spot] keyed by id = [{ id: "home" }]
+
+emit c { out: "@features/b/c", mode: data, prefix: "g" }
+emit bin { out: "out/b/" }
+-- selected.txt --
+b
+-- findings.txt --
+error[E8005]  b/b.canon:12:6
+  c: g_Snapshot is generated for both a and b, of two packages whose C names share one program; give one of their emits another prefix
+
+1 error, 0 warnings in 2 packages (…)

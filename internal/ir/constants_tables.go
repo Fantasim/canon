@@ -36,11 +36,12 @@ var (
 // goTestBinds are the names gen/go's conformance test binds around a split pure's call (gen/go text/conformance.txt): its vectors and loop variable, got and code, its *testing.T and the testing import (CODEGEN.md §5.10).
 var goTestBinds = append(strings.Fields("v vectors got code"), goTestingLocal, goTesting)
 
-// The valid modes of the go, ts and cpp targets: under a refused mode, a collision is reported only when the plan of each has it (decision 213, log-2026-11-01).
+// The valid modes of the go, ts, cpp and c targets: under a refused mode, a collision is reported only when the plan of each has it (decision 213, log-2026-11-01).
 var (
 	goModes  = []Mode{ModeBaked, ModeData, ModeTypes}
 	tsModes  = []Mode{ModeBaked, ModeEmbedded, ModeData, ModeTypes}
 	cppModes = []Mode{ModeBaked, ModeData, ModeTypes}
+	cModes   = []Mode{ModeBaked, ModeData, ModeTypes}
 )
 
 // Self-evident conditions' tables: self-comparison, mirror, `x op c` as spans, chain folds (CODEGEN.md §5.10 (GEN-TAUTOLOGY)).

@@ -1,0 +1,61 @@
+CODEGEN.md §2.8, §8a.5 CS-16, §8a.9, DECISIONS 619, 778: a c data emit names the types of other packages it reads, so a record and a coded table's id of packages with no c emit are E8004 `noEmit`.
+-- b/b.canon --
+package b
+
+/// A tier.
+record Tier {
+  /// Its code.
+  code: UInt8 @stable
+}
+
+/// The tiers.
+let tiers: stable table Tier = {
+  gold { code: 1 }
+}
+
+emit go { out: "@features/b", package: "b" }
+-- d/d.canon --
+package d
+
+/// A size.
+record Size {
+  /// Its width.
+  width: Int
+}
+
+emit go { out: "@features/d", package: "d" }
+-- a/a.canon --
+package a
+
+import b
+import d { Size }
+
+/// A badge.
+record Badge {
+  /// Its tier.
+  tier: ref b.tiers
+  /// Its size.
+  size: Size
+}
+
+/// The badges.
+let badges: table Badge = {
+  first { tier: gold, size: { width: 1 } }
+}
+
+emit c { out: "@features/a/c", mode: data }
+emit bin { out: "out/" }
+-- b.tiers.json --
+{ "gold": { "code": 1 } }
+-- a.badges.json --
+{ "first": { "tier": "gold", "size": { "width": 1 } } }
+-- selected.txt --
+a
+-- findings.txt --
+error[E8004]  a/a.canon:19:6
+  b.tiers of package b is used by this c emit, but b has no c emit
+
+error[E8004]  a/a.canon:19:6
+  d.Size of package d is used by this c emit, but d has no c emit
+
+2 errors, 0 warnings in 3 packages (…)

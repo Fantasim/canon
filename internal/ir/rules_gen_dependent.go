@@ -132,7 +132,7 @@ func (s *stage) checkGoDecodedDependents(u *unit, es *emitSite) {
 	}
 }
 
-// checkCppDependents is E8019 where gen/cpp's loader, which decodes every class, cannot read a dependent value (CODEGEN.md §5.6).
+// checkCppDependents is E8019 where gen/cpp's loader, or gen/c's data reader, each of which reads every class, cannot read a dependent value (CODEGEN.md §5.6, §5.9).
 func (s *stage) checkCppDependents(u *unit, es *emitSite) {
 	for _, class := range packageClasses(u.p) {
 		s.reportDecodedDependents(u, es, class)

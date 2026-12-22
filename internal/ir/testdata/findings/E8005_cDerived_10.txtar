@@ -1,0 +1,23 @@
+CODEGEN.md §5.11, DECISIONS 772: a_SnapshotBytes holds <v> and <v>_len per @reload value, so the member of a value spots_len meets the length member of spots: E8005 `derived` at the later value, no @c(name:) renaming either.
+-- a/a.canon --
+package a
+
+/// A spot.
+record Spot {
+  /// Its key.
+  id: String
+}
+
+/// Every spot.
+@reload let spots: [Spot] keyed by id = [{ id: "home" }]
+
+/// How long each spot is.
+@reload let spots_len: [Spot] keyed by id = [{ id: "home" }]
+
+emit c { out: "@features/a/c", mode: data }
+emit bin { out: "out/" }
+-- findings.txt --
+error[E8005]  a/a.canon:13:13
+  c: spots_len is generated for both a.spots and a.spots_len, and @c(name:) renames neither; rename one of them in Canon
+
+1 error, 0 warnings in 1 package (…)

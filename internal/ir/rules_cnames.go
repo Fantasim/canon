@@ -34,7 +34,7 @@ func (s *stage) checkCNames(u *unit) {
 	}
 }
 
-// cEmitNames judges c emit e of p: by its plan in baked and types mode; under a mode check refused, by what the baked and types plans have in common (DECISIONS 213, 429: §3.5's C row); an unbuilt mode (E8019) by its overrides alone.
+// cEmitNames judges c emit e of p: by its plan in a mode C builds; under a mode check refused, by what the plans of those modes have in common (DECISIONS 213, 429: §3.5's C row), a data plan holding every name baked and types share; an unbuilt mode (E8019) by its overrides alone.
 func cEmitNames(p *Package, e *Emit) cJudged {
 	if unbuiltMode(e) {
 		return cJudged{problems: cOverrideProblems(p)}
@@ -43,10 +43,10 @@ func cEmitNames(p *Package, e *Emit) cJudged {
 		pl := PlanCNames(p, e)
 		return cJudged{pl.Problems(), pl.names, pl.finders, pl.IDName}
 	}
-	plans := []*CNamePlan{PlanCNames(p, inMode(e, ModeBaked)), PlanCNames(p, inMode(e, ModeTypes))}
-	collisions := make([][]GoNameProblem, len(plans))
-	for i, pl := range plans {
-		collisions[i] = pl.Problems()
+	plans, collisions := make([]*CNamePlan, len(cModes)), make([][]GoNameProblem, len(cModes))
+	for i, m := range cModes {
+		plans[i] = PlanCNames(p, inMode(e, m))
+		collisions[i] = plans[i].Problems()
 	}
 	problems := append(cOverrideProblems(p), commonInvalid(plans)...)
 	return cJudged{append(problems, inEveryMode(collisions)...), commonCShared(plans), plans[0].finders, plans[0].IDName}

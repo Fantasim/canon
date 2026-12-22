@@ -1,0 +1,23 @@
+CODEGEN.md §2.2, §8a.9, DECISIONS 770: a c data emit's values are tables, keyed lists and records: a scalar and a list that is not keyed are E8015, each once, with no E8153 beside it (no emit bin writes them) and no name in the C scope: the enum GetCap meets no a_GetCap.
+-- a/a.canon --
+package a
+
+/// A constant spelled as a baked emit's accessor of cap.
+@c(name: "GetCap")
+const LIMIT = 3
+
+/// The cap.
+let cap: Int = 3
+
+/// The levels.
+let levels: [Int] = [1, 2]
+
+emit c { out: "@features/a/c", mode: data }
+-- findings.txt --
+error[E8015]  a/a.canon:8:5
+  cap has type Int: data and embedded modes emit tables, keyed lists and records
+
+error[E8015]  a/a.canon:11:5
+  levels has type [Int]: data and embedded modes emit tables, keyed lists and records
+
+2 errors, 0 warnings in 1 package (…)

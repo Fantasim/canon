@@ -1,0 +1,47 @@
+CODEGEN.md §3.5 CN-08, DECISIONS 733, 748 (6), 773: for a package with a c emit, whatever its mode, a define named as an identifier of canon_c_bin.h, shift, or as a parameter of a data emit's prototypes, scratch_bytes, is E8011 cReserved: the macro would rewrite it in a program that includes both.
+-- a/a.canon --
+package a
+
+/// Words the defines keep.
+enum Word @cpp(defines: "") {
+  /// An identifier of canon_c_bin.h.
+  shift
+}
+
+/// A word the defines keep too.
+enum Room @cpp(defines: "") {
+  /// A parameter of a data emit's open.
+  scratch_bytes
+}
+
+emit c { out: "@features/a/c", mode: data }
+-- b/b.canon --
+package b
+
+/// Words the defines keep.
+enum Word @cpp(defines: "") {
+  /// An identifier of canon_c_bin.h.
+  shift
+}
+
+/// A word the defines keep too.
+enum Room @cpp(defines: "") {
+  /// A parameter of a data emit's open.
+  scratch_bytes
+}
+
+emit c { out: "@features/b/c" }
+-- findings.txt --
+error[E8011]  a/a.canon:6:3
+  shift, the C name derived for a.Word.shift, is a C or C++ keyword or a reserved name
+
+error[E8011]  a/a.canon:12:3
+  scratch_bytes, the C name derived for a.Room.scratch_bytes, is a C or C++ keyword or a reserved name
+
+error[E8011]  b/b.canon:6:3
+  shift, the C name derived for b.Word.shift, is a C or C++ keyword or a reserved name
+
+error[E8011]  b/b.canon:12:3
+  scratch_bytes, the C name derived for b.Room.scratch_bytes, is a C or C++ keyword or a reserved name
+
+4 errors, 0 warnings in 2 packages (…)

@@ -1,0 +1,21 @@
+CODEGEN.md §3.5 CN-08, §5.11, DECISIONS 742: two c data emits of one package whose prefixes meet: p's snapshot getter p_Snapshot_Places is the container of the emit with prefix p_Snapshot: E8005 `reached` at the later emit.
+-- a/a.canon --
+package a
+
+/// A place.
+record Place {
+  /// Its key.
+  id: String
+}
+
+/// Every place.
+@reload let places: [Place] keyed by id = [{ id: "home" }]
+
+emit c { out: "@features/a/c", mode: data, prefix: "p" }
+emit c { out: "@binary_web/a/c", mode: data, prefix: "p_Snapshot" }
+emit bin { out: "out/" }
+-- findings.txt --
+error[E8005]  a/a.canon:13:6
+  c: p_Snapshot_Places is generated for both a.places and a.places; give one of their emits a distinct package option
+
+1 error, 0 warnings in 1 package (…)

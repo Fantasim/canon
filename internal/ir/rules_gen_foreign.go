@@ -11,7 +11,7 @@ import (
 // foreignJudge is one limit a generator meets building class c, a class of another package than p that emit e reads or writes, p as e sees its imports (CopyOf; CODEGEN.md §2.8, DECISIONS 320, 323, 612): the E8019 kind it refuses, if any.
 type foreignJudge func(p *Package, e *Emit, c any) (diag.Kind, bool)
 
-// foreignReadJudges are the limits of each target's readers on another package's classes, by mode, those its readers have on the package's own (checkGoDecoded, checkCppDecoded, checkTSDecoded and their dependents' rules): Q reads P's classes with its own readers, whatever P's mode (DECISIONS 323).
+// foreignReadJudges are the limits of each target's readers on another package's classes, by mode, those its readers have on the package's own (checkGoDecoded, checkCppDecoded, checkTSDecoded and their dependents' rules; c's binary reader has the dependents' alone): Q reads P's classes with its own readers, whatever P's mode (DECISIONS 323).
 var foreignReadJudges [targetCount][len(modeWords)][]foreignJudge
 
 func init() {
@@ -19,6 +19,7 @@ func init() {
 	foreignReadJudges[TargetCpp][ModeData] = []foreignJudge{judgeDependents, judgeInlineFolds, judgeLookupParams}
 	foreignReadJudges[TargetCpp][ModeTypes] = []foreignJudge{judgeDependents, judgeCppDefaults}
 	foreignReadJudges[TargetGo][ModeTypes] = []foreignJudge{judgeDependents, judgeCaseReads, judgeGoDefaults}
+	foreignReadJudges[TargetC][ModeData] = []foreignJudge{judgeDependents, judgeLookupParams} // no JSON key folds in a binary file; a case used as a type is its owner's, as in cpp (§8a.9)
 	ts := []foreignJudge{judgeTSFields, judgeLookupParams}
 	foreignReadJudges[TargetTS][ModeData], foreignReadJudges[TargetTS][ModeTypes] = ts, ts
 }

@@ -472,7 +472,8 @@ const (
 	loopLabelPrefix    = "loop" // starts LoopLabel
 )
 
-const cStringLiteralLimit = 4095
+// Limits of gen/c: a String constant's most bytes (CODEGEN.md §8a.9); an enum's most members whose repeated keys a data reader finds with a bitset on its stack, a larger one's taking the scratch (§8a.12 CBR-08).
+const cStringLiteralLimit, cStackKeyMembers = 4095, 512
 
 // What a ref is in C (CODEGEN.md §8a.6 CS-15): an id enum, a pool String, or a key of another C type.
 const (

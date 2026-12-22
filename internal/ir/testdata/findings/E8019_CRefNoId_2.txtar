@@ -1,0 +1,35 @@
+DECISIONS 759 (3), CODEGEN.md §8a.9: a c data emit refuses a stored method's ref result keyed by an Int, no String and no id, as a baked one does (CRefNoId); the one into the package's own table, a String key in data mode (§8a.5 CS-15), is accepted.
+-- a/a.canon --
+package a
+
+/// A thing.
+record Thing {
+  /// Its number.
+  n: Int
+  /// The thing itself.
+  export fn me(self) -> ref things { return things[self.n] }
+}
+
+/// The things.
+let things: [Thing] keyed by n = [{ n: 1 }, { n: 2 }]
+
+/// A tier.
+record Tier {
+  /// Its rank.
+  rank: Int
+  /// The lowest tier.
+  export fn lowest(self) -> ref tiers { return tiers.low }
+}
+
+/// The tiers.
+let tiers: table Tier = {
+  low { rank: 1 }
+}
+
+emit c { out: "@features/a/c", mode: data }
+emit bin { out: "out/" }
+-- findings.txt --
+error[E8019]  a/a.canon:8:13
+  emit c in data mode cannot generate a ref parameter or precomputed ref result with no C id type; emit the table's package in baked mode, or pass the key
+
+1 error, 0 warnings in 1 package (…)

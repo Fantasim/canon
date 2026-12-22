@@ -25,7 +25,7 @@ func cScalarElems(t *TypeRef) bool {
 	return t.Elem != nil && cScalarKinds[cResultOf(t.Elem).Kind] && (t.Key == nil || cScalarKinds[cResultOf(t.Key).Kind])
 }
 
-// checkCRefNoIDs is E8019 `CRefNoId` at each list or map constant of u holding a ref with no id, and, but in types mode, whose functions E8014 refuses alone, at each ref parameter of a lookup of u and each precomputed ref result, whose C type gen/c cannot write: a parameter is read through its id enum, a result is an id or a pool String key, so a key of any other type has no C form (CODEGEN.md §8a.6 CS-15, §8a.7 CS-24, CS-25, §8a.9, DECISIONS 759 (3)). A ref into another package's table without an id enum is `ForeignTableLookupParam`'s alone (checkForeignTableLookups).
+// checkCRefNoIDs is E8019 `CRefNoId` at each list or map constant of u holding a ref with no id, and, but in types mode, whose functions E8014 refuses alone, and at a function a data emit's E8013 refuses (dataRefused), at each ref parameter of a lookup of u and each precomputed ref result, whose C type gen/c cannot write: a parameter is read through its id enum, a result is an id or a pool String key, so a key of any other type has no C form (CODEGEN.md §8a.6 CS-15, §8a.7 CS-24, CS-25, §8a.9, DECISIONS 759 (3)). A ref into another package's table without an id enum is `ForeignTableLookupParam`'s alone (checkForeignTableLookups).
 func (s *stage) checkCRefNoIDs(u *unit, es *emitSite) {
 	view := s.view(u, es)
 	for _, c := range u.consts {
@@ -37,11 +37,17 @@ func (s *stage) checkCRefNoIDs(u *unit, es *emitSite) {
 		return
 	}
 	for _, site := range s.ownFns(u) {
+		if es.e.Mode == ModeData && dataRefused(site) {
+			continue
+		}
 		for _, bad := range cBadRefs(view, es.e, site.fn) {
 			u.reportGenConstruct(es, s.itemSpan(bad, site.span()), diag.KindCRefNoId)
 		}
 	}
 }
+
+// dataRefused reports a stored fn data files cannot hold, E8013's: a package fn, or a method with a ref parameter (checkDataFns).
+func dataRefused(site *fnSite) bool { return site.recv == nil || refKeyedLookup(site.fn) }
 
 // cConstRefNoID reports a list or map constant of scalar elements, one a ref whose C type is no id (a load.defines ref is DefineKey's), when no other constant refusal judges it.
 func cConstRefNoID(view *Package, es *emitSite, c *Const) bool {

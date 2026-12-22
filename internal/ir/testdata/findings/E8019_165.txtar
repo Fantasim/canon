@@ -1,0 +1,39 @@
+CODEGEN.md §8a.9, DECISIONS 730, 738: a c data emit refuses an input field and a translated function as every c emit does, each naming data mode; the function's key read of rows is no E8013 `tableRead`: a c emit judges no translation, its translated functions being CTranslatedFn alone.
+-- a/a.canon --
+package a
+
+/// Settings.
+record Gen {
+  /// A key.
+  key: input String? from env "KEY"
+  /// A name.
+  name: String
+}
+
+/// The settings.
+let gen: Gen = { name: "x" }
+
+/// A row.
+record Row {
+  /// Its key.
+  k: Int
+  /// Its worth.
+  worth: Int
+}
+
+/// The rows.
+let rows: [Row] keyed by k = [{ k: 1, worth: 2 }]
+
+/// The worth of row n.
+export fn worthOf(n: Int) -> Int { return rows[n].worth }
+
+emit c { out: "@features/a/c", mode: data }
+emit bin { out: "out/" }
+-- findings.txt --
+error[E8019]  a/a.canon:6:3
+  emit c in data mode cannot generate an input field; keep the input fields in a package of their own that has no C emit
+
+error[E8019]  a/a.canon:26:11
+  emit c in data mode cannot generate a translated function; make it a lookup of at most 8,192 cells or a precomputed function, or give the package no C emit
+
+2 errors, 0 warnings in 1 package (…)

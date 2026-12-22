@@ -1,4 +1,4 @@
-CODEGEN.md §2.2, §8a.1 CS-02, §8a.9, DECISIONS 721 (amends 320): C data mode is not built in 0.5.2, so stage E refuses the emit with E8019 `unbuilt` at its mode, naming baked mode instead, and judges it by no rule of its mode: a package fn, which data mode refuses (E8013), and a value no emit bin writes (E8153) draw nothing more.
+CODEGEN.md §2.2, §8a.1 CS-02, §8a.9, DECISIONS 721 (amends 320): C embedded mode is not built, so stage E refuses the emit with E8019 `unbuilt` at its mode, naming baked mode instead, and judges it by no rule of its mode: an @reload value, which an embedded emit refuses (E8202), draws nothing more from it, nor does a package fn.
 -- a/a.canon --
 package a
 
@@ -9,14 +9,15 @@ record Row {
 }
 
 /// The rows.
-let rows: [Row] keyed by k = [{ k: 1 }]
+@reload let rows: [Row] keyed by k = [{ k: 1 }]
 
 /// The rate.
 export fn rate() -> Int { return 3 }
 
-emit c { out: "@features/a/c", mode: data }
+emit bin { out: "out/" }
+emit c { out: "@features/a/c", mode: embedded }
 -- findings.txt --
-error[E8019]  a/a.canon:15:38
-  emit c cannot use data mode yet; use baked mode
+error[E8019]  a/a.canon:16:38
+  emit c cannot use embedded mode yet; use baked mode
 
 1 error, 0 warnings in 1 package (…)

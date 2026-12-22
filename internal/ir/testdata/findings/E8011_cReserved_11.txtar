@@ -1,0 +1,23 @@
+CODEGEN.md §3.3 CN-06, §3.5 CN-08, §5.11, DECISIONS 742, 772: the bytes member of an @reload value named by a keyword is escaped, new_, and its length member new__len holds __, which C++ reserves: E8011 cReserved at the value, whose @c(name:) does not change it; spots needs no escape.
+-- a/a.canon --
+package a
+
+/// A spot.
+record Spot {
+  /// Its key.
+  id: String
+}
+
+/// The new spots.
+@reload let new: [Spot] keyed by id = [{ id: "home" }]
+
+/// The spots.
+@reload let spots: [Spot] keyed by id = [{ id: "home" }]
+
+emit c { out: "@features/a/c", mode: data }
+emit bin { out: "out/" }
+-- findings.txt --
+error[E8011]  a/a.canon:10:13
+  new__len, the C name derived for a.new, is a C or C++ keyword or a reserved name
+
+1 error, 0 warnings in 1 package (…)

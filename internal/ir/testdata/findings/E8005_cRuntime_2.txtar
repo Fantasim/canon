@@ -1,0 +1,26 @@
+CODEGEN.md §3.5 CN-08, DECISIONS 773: canon_c_bin.h's names are in the one C scope of every c emit, whatever its mode, since a program may hold a data emit beside it: prefix CANON with an enum BIN holding OK declares CANON_BIN_OK, and prefix CANON_BIN with a constant SCRATCH CANON_BIN_SCRATCH, codes of canon_c_bin.h: E8005 at the member, of a baked emit, and at the constant, of a data one.
+-- a/a.canon --
+package a
+
+/// An enum.
+enum BIN {
+  /// A member.
+  OK
+}
+
+emit c { out: "@features/a/c", prefix: "CANON" }
+-- b/b.canon --
+package b
+
+/// A constant.
+const SCRATCH = 1
+
+emit c { out: "@features/b/c", prefix: "CANON_BIN", mode: data }
+-- findings.txt --
+error[E8005]  a/a.canon:6:3
+  c: CANON_BIN_OK is generated for both a and a.BIN.OK; rename one of them with @c(name:)
+
+error[E8005]  b/b.canon:4:7
+  c: CANON_BIN_SCRATCH is generated for both b and b.SCRATCH; rename one of them with @c(name:)
+
+2 errors, 0 warnings in 2 packages (…)

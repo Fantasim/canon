@@ -10,6 +10,9 @@ func CppScopeNames(pl *CppNamePlan) map[string]map[string]bool { return scopeNam
 
 func CScopeNames(pl *CNamePlan) map[string]map[string]bool { return scopeNames(pl.scopes) }
 
+// CRuntimeNames are the names every C plan holds fixed for canon_c.h, canon_c_bin.h and a data emit's prototypes (CODEGEN.md §3.5 CN-08).
+func CRuntimeNames() map[string]bool { return cRuntimeIdents() }
+
 func scopeNames(scopes []*nameScope) map[string]map[string]bool {
 	out := map[string]map[string]bool{}
 	for _, sc := range scopes {

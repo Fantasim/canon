@@ -1,0 +1,54 @@
+CODEGEN.md §2.8, §5.10, §8a.5 CS-15, DECISIONS 305, 323: q's c data reader reads p's Holder, whose lookup takes a ref into r's table; r's c emit is in data mode, so its table has no id enum to key the cells by: E8019 `ForeignTableLookupParam` at q's value that reads Holder, as go's and cpp's, and at p's own baked lookup.
+-- r/r.canon --
+/// R.
+package r
+
+/// An item.
+record Item {
+  /// Its name.
+  name: String
+}
+
+/// The items.
+let items: table Item = {
+  a { name: "a" }
+}
+
+emit c { out: "@features/r/c", mode: data }
+emit bin { out: "out/r/" }
+-- p/p.canon --
+/// P.
+package p
+
+import r { items }
+
+/// A holder.
+record Holder {
+  /// N.
+  n: Int
+  /// A price per item.
+  export fn price(self, it: ref items) -> Int { return self.n }
+}
+
+emit c { out: "@features/p/c" }
+-- q/q.canon --
+/// Q.
+package q
+
+import p { Holder }
+
+/// Q holders.
+let qs: table Holder = {
+  y { n: 2 }
+}
+
+emit c { out: "@features/q/c", mode: data }
+emit bin { out: "out/q/" }
+-- findings.txt --
+error[E8019]  p/p.canon:11:25
+  emit c in baked mode cannot generate a lookup whose parameter is a ref into another package's table without an id enum; emit the table's package in baked mode, or take an enum parameter
+
+error[E8019]  q/q.canon:7:5
+  emit c in data mode cannot generate a lookup whose parameter is a ref into another package's table without an id enum; emit the table's package in baked mode, or take an enum parameter
+
+2 errors, 0 warnings in 3 packages (…)

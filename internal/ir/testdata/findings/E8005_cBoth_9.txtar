@@ -1,0 +1,47 @@
+CODEGEN.md §3.5 CN-08, §5.11, DECISIONS 772: types and a constant spelled as the snapshot of a c data emit's @reload values, its bytes struct, its open and a value's getter: E8005 `both` at each, renamed by @c(name:); a_Snapshot_ScratchSize is no name here, no value taking a scratch.
+-- a/a.canon --
+package a
+
+/// A place.
+record Place {
+  /// Its key.
+  id: String
+}
+
+/// A snapshot of its own.
+enum Snapshot {
+  /// Its one member.
+  ScratchSize
+}
+
+/// Bytes of its own.
+@c(name: "SnapshotBytes")
+const BYTES = 1
+
+/// An open of its own.
+@c(name: "Snapshot_Open")
+const OPEN = 2
+
+/// A getter of its own.
+@c(name: "Snapshot_Places")
+const PLACES = 3
+
+/// Every place.
+@reload let places: [Place] keyed by id = [{ id: "home" }]
+
+emit c { out: "@features/a/c", mode: data }
+emit bin { out: "out/" }
+-- findings.txt --
+error[E8005]  a/a.canon:10:6
+  c: a_Snapshot is generated for both a and a.Snapshot; rename one of them with @c(name:)
+
+error[E8005]  a/a.canon:17:7
+  c: a_SnapshotBytes is generated for both a and a.BYTES; rename one of them with @c(name:)
+
+error[E8005]  a/a.canon:21:7
+  c: a_Snapshot_Open is generated for both a and a.OPEN; rename one of them with @c(name:)
+
+error[E8005]  a/a.canon:28:13
+  c: a_Snapshot_Places is generated for both a.PLACES and a.places; rename one of them with @c(name:)
+
+4 errors, 0 warnings in 1 package (…)

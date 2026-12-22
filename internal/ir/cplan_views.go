@@ -147,10 +147,10 @@ func (pl *CNamePlan) optionalMember(sc *nameScope, n NameOptions, canon, origin 
 	return false
 }
 
-// declareLookupParams judges the parameters of each lookup's prototype in a baked emit, a package fn's and a method's (CODEGEN.md §3.4 CN-06, §8a.5 CS-11, §8a.7 CS-25, CS-26; DECISIONS 746 (4)).
+// declareLookupParams judges the parameters of each lookup's prototype, a package fn's in a baked emit and a method's in a baked or data one (CODEGEN.md §3.4 CN-06, §8a.5 CS-11, §8a.6 CS-23, §8a.7 CS-25, CS-26; DECISIONS 746 (4)): data files hold no package fn (E8013).
 func (pl *CNamePlan) declareLookupParams() {
 	for _, fn := range pl.p.Fns {
-		if fn.Kind == FnLookup {
+		if fn.Kind == FnLookup && !pl.data() {
 			pl.declareParams(pl.fnOrigin(fn), lookupWrites(fn), fn.Params)
 		}
 	}
@@ -158,10 +158,25 @@ func (pl *CNamePlan) declareLookupParams() {
 		_, fns := classBody(c)
 		for _, fn := range fns {
 			if fn.Kind == FnLookup && len(fn.Params) > 0 {
-				pl.declareParams(pl.classOrigin(c)+qnameSep+fn.Name, append(slices.Clone(cMethodWrites), resultWrites(fn)...), fn.Params)
+				pl.declareParams(pl.classOrigin(c)+qnameSep+fn.Name, pl.methodWrites(fn), fn.Params)
 			}
 		}
 	}
+}
+
+// methodWrites are the names a finite method's prototypes write beside its parameters: its receiver's and its cells', then its result's; in a data emit, whose one prototype is the cell reader (CS-23), no row, and out where a record or variant is read into its view.
+func (pl *CNamePlan) methodWrites(fn *ExportFn) []string {
+	if !pl.data() {
+		return append(slices.Clone(cMethodWrites), resultWrites(fn)...)
+	}
+	out, t := slices.Clone(cCellWrites), refBare(&fn.Result)
+	if fn.Result.Kind == types.Optional || classOf(t) != nil {
+		out = append(out, cruntime.CParamOut)
+	}
+	if cResultLocals[t.Kind] == cruntime.CLocalEl {
+		out = append(out, cruntime.CLocalEl)
+	}
+	return out
 }
 
 // lookupWrites are the names a package lookup writes beside its parameters: ev first when one is an integer (CS-26), then its result's (DECISIONS 762).

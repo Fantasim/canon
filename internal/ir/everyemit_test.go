@@ -28,6 +28,16 @@ var ownerFiles = map[string]string{
 	"shop/shop.canon": holderShop, "shop.chosen.json": `{"label": "c"}`,
 }
 
+// cReloadPlace is package a with a keyed list of records declared by let, up to its emits.
+func cReloadPlace(let string) string {
+	return "package a\n\n/// A place.\nrecord Place {\n  /// Its key.\n  id: String\n}\n\n/// Every place.\n" + let + ": [Place] keyed by id = [{ id: \"home\" }]\n\n"
+}
+
+// cReloadConst is cReloadPlace with a constant named name in C.
+func cReloadConst(name, let string) string {
+	return cReloadPlace(let) + "/// A constant.\n@c(name: \"" + name + "\")\nconst ONE = 1\n\n"
+}
+
 // everyEmitRow is one rule judged per emit: a package whose first emit of a target does not trigger it and whose second does, and the codes the build reports.
 type everyEmitRow struct {
 	name    string
@@ -83,9 +93,39 @@ var everyEmitRows = []everyEmitRow{
 	{name: "c types mode's stored fn, checkTypesMode (CODEGEN.md §8a.9)", files: map[string]string{
 		"a/a.canon": "package a\n\n/// The rate.\nexport fn rate() -> Int { return 3 }\n\nemit c { out: \"@srv/a\" }\nemit c { out: \"@web/a\", mode: types, prefix: \"aweb\" }\n",
 	}, want: []diag.Code{diag.E8014.Def().Code}},
-	{name: "an unbuilt c data emit beside a baked one, checkUnbuilt (DECISIONS 721)", files: map[string]string{
-		"a/a.canon": "package a\n\n/// A colour.\nenum Tone { red, blue }\n\nemit c { out: \"@srv/a\" }\nemit c { out: \"@web/a\", mode: data, prefix: \"aweb\" }\n",
+	{name: "an unbuilt c embedded emit beside a baked one, checkUnbuilt (DECISIONS 721)", files: map[string]string{
+		"a/a.canon": "package a\n\n/// A colour.\nenum Tone { red, blue }\n\nemit c { out: \"@srv/a\" }\nemit c { out: \"@web/a\", mode: embedded, prefix: \"aweb\" }\n",
 	}, want: []diag.Code{diag.E8019.Def().Code}},
+	{name: "a c data emit's package fn beside a baked one, checkDataFns (CODEGEN.md §8a.9)", files: map[string]string{
+		"a/a.canon": "package a\n\n/// The rate.\nexport fn rate() -> Int { return 3 }\n\nemit c { out: \"@srv/a\" }\nemit c { out: \"@web/a\", mode: data, prefix: \"aweb\" }\n",
+	}, want: []diag.Code{diag.E8013.Def().Code}},
+	{name: "a c data emit's scalar value beside a baked one, dataContainer (CODEGEN.md §2.2)", files: map[string]string{
+		"a/a.canon": "package a\n\n/// The cap.\nlet cap: Int = 3\n\nemit c { out: \"@srv/a\" }\nemit c { out: \"@web/a\", mode: data, prefix: \"aweb\" }\n",
+	}, want: []diag.Code{diag.E8015.Def().Code}},
+	{name: "a c data emit's value emit bin leaves out, checkDataLink (CODEGEN.md §5.9)", files: map[string]string{
+		"a/a.canon": cReloadPlace("let places") + "emit c { out: \"@srv/a\" }\nemit c { out: \"@web/a\", mode: data, prefix: \"aweb\" }\n",
+	}, want: []diag.Code{diag.E8153.Def().Code}},
+	{name: "a reload value under a baked c emit after a data one, checkReload (CODEGEN.md §8a.12 CBR-14)", files: map[string]string{
+		"a/a.canon": cReloadPlace("@reload let places") + "emit c { out: \"@srv/a\", mode: data }\nemit c { out: \"@web/a\", prefix: \"aweb\" }\nemit bin { out: \"@srv/bin/\" }\n",
+	}, want: []diag.Code{diag.E8202.Def().Code}},
+	{name: "a define table a c data emit selects, definesRefused (CODEGEN.md §2.2)", files: map[string]string{
+		"a/a.canon": "package a\n\n/// A define table.\nlet defs: table Define = load.defines(\"@srv/legacy.h\", prefix: \"LVL_\")\n\nemit c { out: \"@srv/a\", mode: types }\nemit c { out: \"@web/a\", mode: data, prefix: \"aweb\" }\nemit bin { out: \"@web/bin/\" }\n",
+	}, want: []diag.Code{diag.E8012.Def().Code, diag.E8151.Def().Code}},
+	{name: "a c data emit's define key beside its package fn, whose way out, baked mode, refuses the key too, checkDefineKeys (CODEGEN.md §5.10)", files: map[string]string{
+		"a/a.canon": "package a\n\n/// The monsters.\nlocal let monsters = load.defines(\"@srv/monsters.h\")\n\n/// A monster's weight.\nexport fn weight(m: ref monsters) -> Int { return 1 }\n\nemit c { out: \"@srv/a\", mode: types }\nemit c { out: \"@web/a\", mode: data, prefix: \"aweb\" }\n",
+	}, want: []diag.Code{diag.E8013.Def().Code, diag.E8014.Def().Code, diag.E8019.Def().Code}},
+	{name: "a c data emit's dependent map, checkCppDependents (CODEGEN.md §5.9)", files: map[string]string{
+		"a/a.canon": "package a\n\n/// A goal.\nenum Goal { kill, collect }\n\n/// A name.\ntype Name(g: Goal) = match g {\n  kill => String\n  collect => String\n}\n\n/// An objective.\nrecord O {\n  /// The goal.\n  goal: Goal\n  /// Counts by a name of the goal.\n  m: {Name(goal): Int}\n}\n\nemit c { out: \"@srv/a\", mode: types }\nemit c { out: \"@web/a\", mode: data, prefix: \"aweb\" }\n",
+	}, want: []diag.Code{diag.E8019.Def().Code}, absent: "cannot use data mode yet"},
+	{name: "a c data emit's names after a baked one's, checkCNames (CODEGEN.md §3.5 CN-08)", files: map[string]string{
+		"a/a.canon": cReloadConst("Places_Open", "let places") + "emit c { out: \"@srv/a\" }\nemit c { out: \"@web/a\", mode: data, prefix: \"aweb\" }\nemit bin { out: \"@srv/bin/\" }\n",
+	}, want: []diag.Code{diag.E8005.Def().Code}, absent: "a_Places_Open"},
+	{name: "a collision only a baked c emit has, a field getter's, is no data emit's (CODEGEN.md §8a.6 CS-23)", files: map[string]string{
+		"a/a.canon": cReloadConst("Places_GetId", "let places") + "emit c { out: \"@web/a\", mode: data }\nemit bin { out: \"@srv/bin/\" }\n",
+	}},
+	{name: "the same collision with a baked c emit beside the data one (CODEGEN.md §3.5 CN-08)", files: map[string]string{
+		"a/a.canon": cReloadConst("Places_GetId", "let places") + "emit c { out: \"@srv/a\", mode: data }\nemit c { out: \"@web/a\", prefix: \"aweb\" }\nemit bin { out: \"@srv/bin/\" }\n",
+	}, want: []diag.Code{diag.E8005.Def().Code}},
 	{name: "a c types emit's input field beside a go one, checkCInputs (DECISIONS 721)", files: map[string]string{
 		"a/a.canon": "package a\n\n/// Options.\nrecord Opts {\n  /// A port.\n  port: input Int? from env \"PORT\"\n}\n\n/// The options.\nlet opts: Opts = {}\n\nemit go { out: \"@srv/a\" }\nemit c { out: \"@web/a\", mode: types }\n",
 	}, want: []diag.Code{diag.E8019.Def().Code}},

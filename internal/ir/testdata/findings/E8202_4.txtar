@@ -1,0 +1,21 @@
+CODEGEN.md §2.2, §5.11, §8a.9, §8a.12 CBR-14, DECISIONS 772: a c data emit opens its @reload values with its snapshot, so it draws no E8202; the baked c emit beside it, which has no file to reload, still does.
+-- a/a.canon --
+package a
+
+/// A place.
+record Place {
+  /// Its key.
+  id: String
+}
+
+/// Every place.
+@reload let places: [Place] keyed by id = [{ id: "home" }]
+
+emit c { out: "@features/a/c", mode: data }
+emit c { out: "@binary_web/a/c", prefix: "aweb" }
+emit bin { out: "out/" }
+-- findings.txt --
+error[E8202]  a/a.canon:10:13
+  @reload on places: the c emit is in baked mode, which has no file to reload
+
+1 error, 0 warnings in 1 package (…)

@@ -59,6 +59,21 @@ const (
 	CMemberRow, CMemberReserved       = "i_", "reserved_"
 )
 
+// The names a data emit adds (CODEGEN.md §3.3 CN-03, CN-05, §5.11, §8a.12 CBR-01; DECISIONS 769, 772): a value's open and its scratch size, the snapshot of the @reload values and the struct of their files' bytes, and the end of that struct's length members.
+const (
+	COpen, CScratchSize       = "Open", "ScratchSize"
+	CSnapshot, CSnapshotBytes = "Snapshot", "SnapshotBytes"
+	CMemberLen                = "_len"
+)
+
+// The parameters of a data emit's open and scratch size prototypes (CODEGEN.md §5.11, §8a.12 CBR-01; DECISIONS 748 (6)): a file's bytes and their count, the caller's scratch and its bytes, the peak found, the refusal, a snapshot and its files.
+const (
+	CParamBytes, CParamLen            = "bytes", "len"
+	CParamScratch, CParamScratchBytes = "scratch", "scratch_bytes"
+	CParamNeed, CParamErr             = "need", "err"
+	CParamSnapshot, CParamFiles       = "s", "in"
+)
+
 // C names' own parts: a count's and a code index's words, reference layout's d_, the include guard's ends (CODEGEN.md §3.3 CN-02, §3.5 CN-08), C's reserved shapes (_X, __ and C17 §7.31's library shapes) and the word CN-01 keeps for canon.
 const (
 	CCount, CLiveCount, COrdinalOfCode = "Count", "LiveCount", "OrdinalOfCode"

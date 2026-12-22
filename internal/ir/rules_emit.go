@@ -201,14 +201,15 @@ func dataContainer(t TypeRef) bool {
 	return t.Kind == types.Table || t.Kind == types.Record || t.Kind == types.List && t.KeyedBy != nil
 }
 
-// checkDataFns is E8013: data files hold no package fn and no method table keyed by a ref (CODEGEN.md §5.10), and give a translated fn no value to read by key (`tableRead`, once per value it reads, DECISIONS 531 (D-KEYREAD)); the message names, once per package, a mode that builds in every target the package emits (DECISIONS 320): baked or embedded when its only code emits are ts, baked as soon as it has a go, cpp or c one that writes code (their embedded mode is not built yet, nor c's data mode, DECISIONS 721; a cpp emit in defines mode writes none, DECISIONS 569 (D-CPPDEFINESONLY)).
-func (s *stage) checkDataFns(u *unit, _ *emitSite) {
+// checkDataFns is E8013: data files hold no package fn and no method table keyed by a ref (CODEGEN.md §5.10), and give a translated fn no value to read by key (`tableRead`, once per value it reads, DECISIONS 531 (D-KEYREAD)); the message names, once per package, a mode that builds in every target the package emits (DECISIONS 320): baked or embedded when its only code emits are ts, baked as soon as it has a go, cpp or c one that writes code (their embedded mode is not built yet, DECISIONS 721; a cpp emit in defines mode writes none, DECISIONS 569 (D-CPPDEFINESONLY)). A c emit judges no translation: its translated fn is CTranslatedFn alone, whatever it reads (DECISIONS 738).
+func (s *stage) checkDataFns(u *unit, es *emitSite) {
 	modes := diag.KindBakedOrEmbeddedMode
 	if slices.ContainsFunc(u.emits, func(es *emitSite) bool { return es.e.Target != TargetTS && writesCode(es.e) }) {
 		modes = diag.KindBakedMode
 	}
 	for _, site := range s.ownFns(u) {
 		switch {
+		case site.fn.Kind == FnTranslated && es.e.Target == TargetC:
 		case site.fn.Kind == FnTranslated:
 			for _, v := range keyValues(site.fn) {
 				u.report(diag.E8013.AtTableRead(site.span(), site.label, modes, v.Name))

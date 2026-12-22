@@ -1,0 +1,23 @@
+CODEGEN.md §3.5 CN-08, §5.11, DECISIONS 772: a value named snapshot, beside an @reload value, has the container a_Snapshot, the snapshot's own type: E8005 `derived` at the value, which @c(name:) does not rename (§3.3 CN-05).
+-- a/a.canon --
+package a
+
+/// A place.
+record Place {
+  /// Its key.
+  id: String
+}
+
+/// Every place.
+@reload let places: [Place] keyed by id = [{ id: "home" }]
+
+/// A picture of the places.
+@c(name: "Picture") let snapshot: [Place] keyed by id = [{ id: "home" }]
+
+emit c { out: "@features/a/c", mode: data }
+emit bin { out: "out/" }
+-- findings.txt --
+error[E8005]  a/a.canon:13:25
+  c: a_Snapshot is generated for both a and a.snapshot, and @c(name:) renames neither; rename one of them in Canon
+
+1 error, 0 warnings in 1 package (…)

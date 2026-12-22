@@ -1,0 +1,53 @@
+CODEGEN.md §3.3 CN-05, §3.5 CN-08, §8a.12 CBR-01, CBR-08: constants spelled as a value's open and scratch size in a c data emit: E8005 `both` at the value, renamed by @c(name:); plain's rows hold no map, keyed list or recursive record, so a_Plain_ScratchSize is no name of the emit, and later opens with its snapshot, so a_Later_Open is none either.
+-- a/a.canon --
+package a
+
+/// A place.
+record Place {
+  /// Its key.
+  id: String
+}
+
+/// A tagged place.
+record Tagged {
+  /// Its key.
+  id: String
+  /// Its tags.
+  tags: {String: Int}
+}
+
+/// Spelled as plain's open.
+@c(name: "Plain_Open")
+const ONE = 1
+
+/// Spelled as plain's scratch size, which it has not.
+@c(name: "Plain_ScratchSize")
+const TWO = 2
+
+/// Spelled as tagged's scratch size.
+@c(name: "Tagged_ScratchSize")
+const THREE = 3
+
+/// Spelled as later's open, which it has not.
+@c(name: "Later_Open")
+const FOUR = 4
+
+/// The plain places.
+let plain: [Place] keyed by id = [{ id: "home" }]
+
+/// The tagged places.
+let tagged: [Tagged] keyed by id = [{ id: "home", tags: {} }]
+
+/// The later places.
+@reload let later: [Place] keyed by id = [{ id: "home" }]
+
+emit c { out: "@features/a/c", mode: data }
+emit bin { out: "out/" }
+-- findings.txt --
+error[E8005]  a/a.canon:34:5
+  c: a_Plain_Open is generated for both a.ONE and a.plain; rename one of them with @c(name:)
+
+error[E8005]  a/a.canon:37:5
+  c: a_Tagged_ScratchSize is generated for both a.THREE and a.tagged; rename one of them with @c(name:)
+
+2 errors, 0 warnings in 1 package (…)

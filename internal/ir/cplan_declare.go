@@ -6,13 +6,14 @@ import (
 	cruntime "github.com/fantasim/canonlang/internal/gen/c/runtime"
 )
 
-// declareAll declares the plan's names in gen/c's order (CODEGEN.md §2.7, §3.5 CN-08): the include guard and canon_c.h's identifiers first, so that a clash is reported at the user's item; then each type, each constant, the table ids, a baked container's FindBy<F>, and the defines header's names last.
+// declareAll declares the plan's names in gen/c's order (CODEGEN.md §2.7, §3.5 CN-08): the include guard, the runtime headers' identifiers, the pool and a data emit's snapshot first, so that a clash is reported at the user's item; then each type, each constant, the table ids, the containers' FindBy<F>, the values, and the defines header's names last.
 func (pl *CNamePlan) declareAll() {
 	pl.fixed(pl.Guard(), true)
-	for _, name := range cruntime.Identifiers() {
+	for _, name := range cRuntimeNames() {
 		pl.fixed(name, false)
 	}
 	pl.put(pl.p.Name, nil, nil, foreignNote{}, pl.Pool)
+	pl.declareSnapshot()
 	for _, t := range pl.p.Types {
 		pl.declareType(t)
 	}
@@ -25,7 +26,7 @@ func (pl *CNamePlan) declareAll() {
 		pl.declareValue(v, pl.valueRoot(v), pl.p.Name+qnameSep+v.Name, v)
 	}
 	pl.declareFns()
-	if pl.e.Mode == ModeBaked {
+	if pl.e.Mode != ModeTypes {
 		pl.declareLookupParams()
 	}
 	pl.declareDefines()
@@ -50,7 +51,7 @@ func (pl *CNamePlan) declareFns() {
 	}
 }
 
-// fixed holds a name the plan's own text writes, against the package: the include guard, which another package's C emit can meet (shared), or one of canon_c.h's, which every C emit holds alike.
+// fixed holds a name the plan's own text writes, against the package: the include guard, which another package's C emit can meet (shared), or one of the runtime headers', which every C emit holds alike.
 func (pl *CNamePlan) fixed(name string, shared bool) {
 	if _, held := pl.sc.names[name]; held {
 		return
@@ -247,7 +248,7 @@ func idKeys(v *Value) []string {
 	return v.IDs
 }
 
-// declareFinders declares, in a baked emit, each selected container's FindBy<F> per @stable field, a coded table's code field among them, which finds through its id (CN-05, CS-10; DECISIONS 619).
+// declareFinders declares each container's FindBy<F>, of those the emit writes, per @stable field, a coded table's code field among them, which finds through its id (CN-05, CS-10; DECISIONS 619).
 func (pl *CNamePlan) declareFinders() {
 	for _, v := range pl.values {
 		rec := containerRecord(v)
@@ -276,7 +277,7 @@ func (pl *CNamePlan) declareDefines() {
 	}
 }
 
-// cDefineReserved reports a define name a package with a C emit may not write besides C++'s rules: a keyword of C23 that C++20 lacks, or an identifier of canon_c.h (CN-08, DECISIONS 733, 739).
+// cDefineReserved reports a define name a package with a C emit may not write besides C++'s rules: a keyword of C23 that C++20 lacks, or an identifier of canon_c.h or canon_c_bin.h (CN-08, DECISIONS 733, 739).
 func cDefineReserved(name string) bool { return cOnlyKeywords()[name] || cRuntimeIdents()[name] }
 
 // cOverrideProblems are p's @c(name:) overrides that are no C identifier (CN-10: E8011 override with target c), in declaration order: every c emit judges them, whatever its mode.

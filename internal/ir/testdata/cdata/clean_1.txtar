@@ -1,0 +1,392 @@
+CODEGEN.md §2.2, §3.3 CN-03 to CN-06, §5.9, §5.11, §8a.5 CS-15, §8a.6 CS-23, §8a.9, §8a.12 CBR-01, CBR-08, CBR-14: a c data emit with @reload values, a recursive type, a define ref, a ref into another package's baked c table and one into a coded table's data copy is clean, and declares, beside the names every mode has, each value's container, open and scratch size (settings' and cards' rows hold a recursive class or a String map; plain's do not), the snapshot, its bytes and its getters, and the words both modes share: no field getter, no kind or branch getter, no stored result's, no row type below a root, and no name of a scalar or a package function.
+-- b/b.canon --
+package b
+
+/// A goal.
+enum Goal { kill, collect }
+
+/// A zone.
+record Zone {
+  /// Its level.
+  level: Int
+}
+
+/// The zones.
+let zones: table Zone = {
+  forest { level: 1 }
+}
+
+emit c { out: "@features/b/c" }
+-- d/d.canon --
+package d
+
+/// A rank.
+record Rank {
+  /// Its code.
+  code: UInt8 @stable
+}
+
+/// The ranks.
+let ranks: stable table Rank = {
+  novice { code: 1 }
+}
+
+emit c { out: "@features/d/c", mode: data }
+emit bin { out: "out/d/" }
+-- d.ranks.json --
+{ "novice": { "code": 1 } }
+-- a/a.canon --
+package a
+
+import b { Goal, zones }
+import d { ranks }
+
+/// A suit.
+enum Suit {
+  /// Hearts.
+  hearts
+  /// Spades.
+  spades
+}
+
+/// The monsters.
+local let monsters = load.defines("@features/a/monsters.h")
+
+/// A cost.
+record Cost {
+  /// Its gold.
+  gold: Int
+}
+
+/// An effect.
+variant Effect {
+  /// Heals.
+  heal {
+    /// Hit points.
+    hp: Int
+    /// Its costs.
+    costs: [Cost]
+  }
+  /// Nothing.
+  nothing
+}
+
+/// A fit.
+type Fit(s: Suit) = match s {
+  hearts => Int
+  spades => String
+}
+
+/// A node, recursive through a list.
+record Node {
+  /// Its label.
+  label: String
+  /// Its children.
+  kids: [Node] = []
+}
+
+/// A card.
+record Card {
+  /// Its suit.
+  suit: Suit
+  /// Its cost, nested.
+  cost: Cost
+  /// Its tags.
+  tags: [String]
+  /// Its costs, a list of rows.
+  costs: [Cost]
+  /// Its grid, a list of lists.
+  grid: [[Int]]
+  /// Its effect.
+  effect: Effect
+  /// Its fit.
+  fit: Fit(suit)
+  /// Its monster, a define ref.
+  monster: ref monsters
+  /// Its goal, another package's.
+  goal: Goal
+  /// Its zone, another package's id.
+  zone: ref zones
+  /// Its rank, another package's coded id.
+  rank: ref ranks
+  /// The card after it.
+  next: ref cards?
+  /// Its hand, a keyed list.
+  hand: [Cost] keyed by gold
+  /// Its rows, a table field.
+  rows: table Cost
+  /// Its counts.
+  counts: {String: Int}
+  /// Its costs by suit.
+  bySuit: {Suit: Cost}
+  /// Its tree.
+  tree: Node?
+  /// Its worth, stored.
+  export fn worth(self) -> Int { return cost.gold * 2 }
+  /// Its price for a suit, a finite method.
+  export fn priceFor(self, s: Suit) -> Int {
+    return match s {
+      hearts => cost.gold
+      spades => cost.gold + 1
+    }
+  }
+}
+
+/// The cards.
+let cards: table Card = {
+  ace { suit: hearts, cost: { gold: 1 }, tags: ["a"], costs: [{ gold: 1 }], grid: [[1]], effect: heal { hp: 2, costs: [] }, fit: 3, monster: "M", goal: kill, zone: forest, rank: novice, hand: [{ gold: 1 }], rows: { x { gold: 2 } }, counts: { "a": 1 }, bySuit: { hearts: { gold: 1 } }, tree: { label: "r", kids: [{ label: "k" }] } }
+}
+
+/// A seat, found by its code.
+record Seat {
+  /// Its code.
+  code: UInt8 @stable
+}
+
+/// The seats, a coded table.
+let seats: stable table Seat = {
+  north { code: 4 }
+}
+
+/// A plain row.
+record Plain {
+  /// Its key.
+  id: String
+  /// Its cost.
+  cost: Cost
+}
+
+/// The plain rows, a keyed list with no scratch.
+let plain: [Plain] keyed by id = [{ id: "a", cost: { gold: 1 } }]
+
+/// Settings, a record.
+record Settings {
+  /// The root of a tree.
+  root: Node
+  /// Counts by a name.
+  counts: {String: Int}
+}
+
+/// The settings, reloaded.
+@reload let settings: Settings = { root: { label: "x" }, counts: {} }
+
+/// The spots, reloaded, with no scratch.
+@reload let spots: [Plain] keyed by id = [{ id: "s", cost: { gold: 1 } }]
+
+emit c { out: "@features/a/c", mode: data }
+emit bin { out: "out/a/" }
+-- a.seats.json --
+{ "north": { "code": 4 } }
+-- names.txt --
+d
+  d CANON_C_GEN_d_H
+  d d_RankId
+  d d_RankId_FromCode
+  d d_RankId_FromWire
+  d d_RankId_IsRetired
+  d d_RankId_ToPosition
+  d d_RankId_ToWire
+  d d_RankId_novice
+  d d_RankView
+  d d_Ranks
+  d d_RanksRow
+  d d_Ranks_At
+  d d_Ranks_Find
+  d d_Ranks_FindByCode
+  d d_Ranks_Get
+  d d_Ranks_GetId
+  d d_Ranks_Key
+  d d_Ranks_Len
+  d d_Ranks_Open
+  d d_Ranks_Read
+  d d_Ranks_Retired
+  d d_d_RankIdOrdinalOfCode
+  d d_d_d_pool
+  d d_kRankIdCount
+  d_RankView code
+a
+  a CANON_C_GEN_a_H
+  a a_CardView
+  a a_CardView_GetNext
+  a a_CardView_GetTree
+  a a_Cards
+  a a_CardsRow
+  a a_Cards_At
+  a a_Cards_BySuit_Begin
+  a a_Cards_BySuit_Find
+  a a_Cards_BySuit_KeyAt
+  a a_Cards_BySuit_Len
+  a a_Cards_BySuit_Next
+  a a_Cards_BySuit_ReadValueAt
+  a a_Cards_Costs_Begin
+  a a_Cards_Costs_Len
+  a a_Cards_Costs_Next
+  a a_Cards_Costs_ReadAt
+  a a_Cards_Counts_Begin
+  a a_Cards_Counts_Find
+  a a_Cards_Counts_KeyAt
+  a a_Cards_Counts_Len
+  a a_Cards_Counts_Next
+  a a_Cards_Counts_ValueAt
+  a a_Cards_Effect_Heal_Costs_Begin
+  a a_Cards_Effect_Heal_Costs_Len
+  a a_Cards_Effect_Heal_Costs_Next
+  a a_Cards_Effect_Heal_Costs_ReadAt
+  a a_Cards_Find
+  a a_Cards_Grid_At
+  a a_Cards_Grid_Begin
+  a a_Cards_Grid_Elem_At
+  a a_Cards_Grid_Elem_Begin
+  a a_Cards_Grid_Elem_Len
+  a a_Cards_Grid_Elem_Next
+  a a_Cards_Grid_Len
+  a a_Cards_Grid_Next
+  a a_Cards_Hand_Begin
+  a a_Cards_Hand_Find
+  a a_Cards_Hand_Len
+  a a_Cards_Hand_Next
+  a a_Cards_Hand_ReadAt
+  a a_Cards_Key
+  a a_Cards_Len
+  a a_Cards_Node_Kids_Begin
+  a a_Cards_Node_Kids_Len
+  a a_Cards_Node_Kids_Next
+  a a_Cards_Node_Kids_ReadAt
+  a a_Cards_Node_ReadRec
+  a a_Cards_Open
+  a a_Cards_PriceForCell
+  a a_Cards_Read
+  a a_Cards_Retired
+  a a_Cards_Rows_Begin
+  a a_Cards_Rows_Find
+  a a_Cards_Rows_Key
+  a a_Cards_Rows_Len
+  a a_Cards_Rows_Next
+  a a_Cards_Rows_ReadAt
+  a a_Cards_Rows_Retired
+  a a_Cards_ScratchSize
+  a a_Cards_Tags_At
+  a a_Cards_Tags_Begin
+  a a_Cards_Tags_Len
+  a a_Cards_Tags_Next
+  a a_CostView
+  a a_EffectHealView
+  a a_EffectKind
+  a a_EffectKind_FromWire
+  a a_EffectKind_ToName
+  a a_EffectKind_ToWire
+  a a_EffectKind_heal
+  a a_EffectKind_nothing
+  a a_EffectView
+  a a_FitBranch
+  a a_FitBranch_hearts
+  a a_FitBranch_spades
+  a a_FitView
+  a a_NodeView
+  a a_Plain
+  a a_PlainRow
+  a a_PlainView
+  a a_Plain_At
+  a a_Plain_Find
+  a a_Plain_Len
+  a a_Plain_Open
+  a a_Plain_Read
+  a a_SeatId
+  a a_SeatId_FromCode
+  a a_SeatId_FromWire
+  a a_SeatId_IsRetired
+  a a_SeatId_ToPosition
+  a a_SeatId_ToWire
+  a a_SeatId_north
+  a a_SeatView
+  a a_Seats
+  a a_SeatsRow
+  a a_Seats_At
+  a a_Seats_Find
+  a a_Seats_FindByCode
+  a a_Seats_Get
+  a a_Seats_GetId
+  a a_Seats_Key
+  a a_Seats_Len
+  a a_Seats_Open
+  a a_Seats_Read
+  a a_Seats_Retired
+  a a_Settings
+  a a_SettingsView
+  a a_Settings_Counts_Begin
+  a a_Settings_Counts_Find
+  a a_Settings_Counts_KeyAt
+  a a_Settings_Counts_Len
+  a a_Settings_Counts_Next
+  a a_Settings_Counts_ValueAt
+  a a_Settings_Node_Kids_Begin
+  a a_Settings_Node_Kids_Len
+  a a_Settings_Node_Kids_Next
+  a a_Settings_Node_Kids_ReadAt
+  a a_Settings_Node_ReadRec
+  a a_Settings_Read
+  a a_Snapshot
+  a a_SnapshotBytes
+  a a_Snapshot_Open
+  a a_Snapshot_ScratchSize
+  a a_Snapshot_Settings
+  a a_Snapshot_Spots
+  a a_Spots
+  a a_SpotsRow
+  a a_Spots_At
+  a a_Spots_Find
+  a a_Spots_Len
+  a a_Spots_Read
+  a a_Suit
+  a a_Suit_FromWire
+  a a_Suit_IsRetired
+  a a_Suit_Member
+  a a_Suit_ToName
+  a a_Suit_ToWire
+  a a_Suit_hearts
+  a a_Suit_spades
+  a a_d_SeatIdOrdinalOfCode
+  a a_d_a_pool
+  a a_kSeatIdCount
+  a a_kSuitCount
+  a.Card.priceFor cells
+  a.Card.priceFor s
+  a.Card.priceFor v
+  a_CardView bySuit
+  a_CardView cost
+  a_CardView costs
+  a_CardView counts
+  a_CardView effect
+  a_CardView fit
+  a_CardView goal
+  a_CardView grid
+  a_CardView hand
+  a_CardView has_
+  a_CardView monster
+  a_CardView monsterValue
+  a_CardView next_
+  a_CardView priceFor
+  a_CardView rank
+  a_CardView rows
+  a_CardView suit
+  a_CardView tags
+  a_CardView tree_
+  a_CardView worth
+  a_CardView zone
+  a_CostView gold
+  a_EffectHealView costs
+  a_EffectHealView hp
+  a_EffectView.as heal
+  a_FitView.as hearts
+  a_FitView.as spades
+  a_NodeView kids
+  a_NodeView label
+  a_PlainView cost
+  a_PlainView id
+  a_SeatView code
+  a_SettingsView counts
+  a_SettingsView root
+  a_SnapshotBytes settings
+  a_SnapshotBytes settings_len
+  a_SnapshotBytes spots
+  a_SnapshotBytes spots_len

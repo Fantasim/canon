@@ -1,0 +1,16 @@
+CODEGEN.md §5.6, §5.9: a c data emit keeps E8017: a dependent type's branch is a scalar, a String, an enum or a ref.
+-- a/a.canon --
+package a
+
+/// What a reward holds.
+enum Kind { one, many }
+
+/// A reward's amount.
+type Amount(k: Kind) = match k { one => Int, many => [Int] }
+
+emit c { out: "@features/a/c", mode: data }
+-- findings.txt --
+error[E8017]  a/a.canon:7:6
+  branch many of Amount has type [Int]: dependent types may only have scalar, String, enum or ref branches
+
+1 error, 0 warnings in 1 package (…)

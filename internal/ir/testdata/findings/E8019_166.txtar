@@ -1,0 +1,51 @@
+CODEGEN.md §5.6, §5.9, §8a.9, DECISIONS 312: a c data emit's reader, like go's and cpp's, reads no dependent value outside a record field: a map with a dependent key is DependentOutsideField at the field, of the package's own record and, at the value, of another package's record the reader reads.
+-- b/b.canon --
+package b
+
+/// A goal.
+enum Goal { kill, collect }
+
+/// A name.
+type Name(g: Goal) = match g {
+  kill => String
+  collect => String
+}
+
+/// An objective.
+record Objective {
+  /// The goal.
+  goal: Goal
+  /// Counts by a name of the goal.
+  counts: {Name(goal): Int}
+}
+
+emit c { out: "@features/b/c" }
+-- a/a.canon --
+package a
+
+import b { Goal, Name, Objective }
+
+/// An objective of its own.
+record Own {
+  /// The goal.
+  goal: Goal
+  /// Counts by a name of the goal.
+  counts: {Name(goal): Int}
+}
+
+/// Its own objective.
+let own: Own = { goal: kill, counts: { "x": 1 } }
+
+/// Another's.
+let other: Objective = { goal: kill, counts: { "x": 1 } }
+
+emit c { out: "@features/a/c", mode: data }
+emit bin { out: "out/a/" }
+-- findings.txt --
+error[E8019]  a/a.canon:10:3
+  emit c in data mode cannot generate a dependent value outside a record field (in a map, a literal union, or a value or result of its own); hold the value in a record field beside its discriminant
+
+error[E8019]  a/a.canon:17:5
+  emit c in data mode cannot generate a dependent value outside a record field (in a map, a literal union, or a value or result of its own); hold the value in a record field beside its discriminant
+
+2 errors, 0 warnings in 2 packages (…)

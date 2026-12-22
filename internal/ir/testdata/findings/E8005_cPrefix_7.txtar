@@ -1,0 +1,48 @@
+CODEGEN.md §3.5 CN-08, §5.11, DECISIONS 772: two packages that share a prefix and each hold @reload values in a c data emit both declare the snapshot g_Snapshot and its words: E8005 `prefix`, once, at the later emit; c, whose data emit holds no @reload value, shares the prefix and declares none.
+-- a/a.canon --
+package a
+
+/// A place.
+record Place {
+  /// Its key.
+  id: String
+}
+
+/// Every place.
+@reload let places: [Place] keyed by id = [{ id: "home" }]
+
+emit c { out: "@features/a/c", mode: data, prefix: "g" }
+emit bin { out: "out/a/" }
+-- b/b.canon --
+package b
+
+/// A spot.
+record Spot {
+  /// Its key.
+  id: String
+}
+
+/// Every spot.
+@reload let spots: [Spot] keyed by id = [{ id: "home" }]
+
+emit c { out: "@features/b/c", mode: data, prefix: "g" }
+emit bin { out: "out/b/" }
+-- c/c.canon --
+package c
+
+/// A yard.
+record Yard {
+  /// Its key.
+  id: String
+}
+
+/// Every yard.
+let yards: [Yard] keyed by id = [{ id: "home" }]
+
+emit c { out: "@features/c/c", mode: data, prefix: "g" }
+emit bin { out: "out/c/" }
+-- findings.txt --
+error[E8005]  b/b.canon:12:6
+  c: g_Snapshot is generated for both a and b, of two packages whose C names share one program; give one of their emits another prefix
+
+1 error, 0 warnings in 3 packages (…)

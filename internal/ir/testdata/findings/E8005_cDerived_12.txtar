@@ -1,0 +1,37 @@
+CODEGEN.md §3.5 CN-08, §5.11, DECISIONS 772: the getter of an @reload value named open is a_Snapshot_Open, the snapshot's own open, and that of one named scratchSize a_Snapshot_ScratchSize, declared since tagged's rows hold a map by String and take a scratch (§8a.12 CBR-08): E8005 `derived` at each value.
+-- a/a.canon --
+package a
+
+/// A place.
+record Place {
+  /// Its key.
+  id: String
+}
+
+/// A tagged place.
+record Tagged {
+  /// Its key.
+  id: String
+  /// Its tags.
+  tags: {String: Int}
+}
+
+/// The open places.
+@reload let open: [Place] keyed by id = [{ id: "home" }]
+
+/// How large a scratch is.
+@reload let scratchSize: [Place] keyed by id = [{ id: "home" }]
+
+/// The tagged places.
+@reload let tagged: [Tagged] keyed by id = [{ id: "home", tags: {} }]
+
+emit c { out: "@features/a/c", mode: data }
+emit bin { out: "out/" }
+-- findings.txt --
+error[E8005]  a/a.canon:18:13
+  c: a_Snapshot_Open is generated for both a and a.open, and @c(name:) renames neither; rename one of them in Canon
+
+error[E8005]  a/a.canon:21:13
+  c: a_Snapshot_ScratchSize is generated for both a and a.scratchSize, and @c(name:) renames neither; rename one of them in Canon
+
+2 errors, 0 warnings in 1 package (…)
