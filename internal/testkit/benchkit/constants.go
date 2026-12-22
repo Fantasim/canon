@@ -15,6 +15,36 @@ const (
 	fieldSep    = " "
 )
 
+// The column kinds of CM-02's lower bound.
+const (
+	colInt colKind = iota
+	colFloat
+	colString
+)
+
+const (
+	bitsPerByte   = 8
+	binary32Bytes = 4
+	binary64Bytes = 8
+)
+
+// The names of the lower bound's parts.
+const (
+	stringBytesPart = "string bytes"
+	partSep         = "."
+	idSuffix        = " id"
+	keyColumn       = "key"
+	nameColumn      = "name"
+	wireColumn      = "wire"
+	elemColumn      = "elem"
+	presencePart    = " (presence)"
+	endsPart        = " (ends)"
+	kindFmt         = "%s: kind %d"
+)
+
+// GoTool is the go command the benches run.
+const GoTool = "go"
+
 const (
 	canonBin  = "canon"
 	canonPath = "./cmd/canon"

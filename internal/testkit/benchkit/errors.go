@@ -6,6 +6,8 @@ import "errors"
 // not three numbers; errCommandSet a command whose fields Measured would overwrite; errNoModule a
 // working directory under no go.mod.
 var (
+	// errBound is a shape the lower bound of CM-02 cannot count.
+	errBound      = errors.New("the lower bound cannot count this shape")
 	ErrSignaled   = errors.New("the command was killed by a signal")
 	errBadReport  = errors.New("the RSS helper's report is malformed")
 	errCommandSet = errors.New("the command already sets its output, environment, extra files or SysProcAttr")

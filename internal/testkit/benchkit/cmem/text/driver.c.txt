@@ -1,0 +1,92 @@
+/* The C memory bench's driver (IMPLEMENTATION-PLAN.md §7.6 CM-04, CM-06). BENCH_ALONE builds it without the data object. */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <stdint.h>
+#include <time.h>
+#ifndef BENCH_ALONE
+#include "items.gen.h"
+#endif
+
+static double ns(clock_t from, clock_t to) { return (double)(to - from) * (1e9 / (double)CLOCKS_PER_SEC); }
+
+#ifndef BENCH_ALONE
+static uint64_t fold(uint64_t sum, const void *p, size_t n) {
+    const unsigned char *b = (const unsigned char *)p;
+    size_t i;
+    for (i = 0; i < n; i++) {
+        sum = sum * 31u + b[i];
+    }
+    return sum;
+}
+
+/* Every field of every row, through Read; the flag list's elements through its At. */
+static uint64_t read_all(const items_Items *v) {
+    uint64_t sum = 0;
+    uint32_t n = items_Items_Len(v), i, j;
+    for (i = 0; i < n; i++) {
+        items_ItemView view;
+        memset(&view, 0, sizeof view);
+        items_Items_Read(v, items_Items_At(v, i), &view);
+        sum = fold(sum, &view, sizeof view);
+        for (j = 0; j < items_Items_EquipmentFlagSet_Len(v, view.equipmentFlagSet_); j++) {
+            sum += (uint64_t)items_Items_EquipmentFlagSet_At(v, view.equipmentFlagSet_, j);
+        }
+    }
+    return sum;
+}
+
+static uint64_t get_one(const items_Items *v) {
+    uint64_t sum = 0;
+    uint32_t n = items_Items_Len(v), i;
+    for (i = 0; i < n; i++) {
+        sum += (uint64_t)items_Items_GetEquipmentStatBonusValue0(v, items_Items_At(v, i));
+    }
+    return sum;
+}
+
+static uint64_t scan_three(const items_Items *v) {
+    uint64_t sum = 0;
+    uint32_t n = items_Items_Len(v), i;
+    for (i = 0; i < n; i++) {
+        items_ItemsRow row = items_Items_At(v, i);
+        sum += (uint64_t)items_Items_GetEquipmentStatBonusValue0(v, row);
+        sum += (uint64_t)items_Items_GetEquipmentStatBonusValue1(v, row);
+        sum += items_Items_GetLocalizedDisplayLabel0(v, row).len;
+    }
+    return sum;
+}
+
+typedef uint64_t (*walk_fn)(const items_Items *);
+
+/* CPU nanoseconds of one pass of f, over passes passes. */
+static double timed(walk_fn f, const items_Items *v, unsigned long passes, uint64_t *sum) {
+    volatile walk_fn call = f;
+    unsigned long p;
+    clock_t from = clock();
+    for (p = 0; p < passes; p++) {
+        *sum += call(v);
+    }
+    return ns(from, clock()) / (double)passes;
+}
+#endif
+
+int main(int argc, char **argv) {
+    unsigned long passes = argc > 1 ? strtoul(argv[1], NULL, 10) : 1ul;
+    double read_ns = 0, get_ns = 0, scan_ns = 0;
+    unsigned long rows = 0;
+    uint64_t sum = 0;
+    clock_t from = clock();
+#ifndef BENCH_ALONE
+    const items_Items *v = items_GetItems();
+    rows = items_Items_Len(v);
+    read_ns = timed(read_all, v, passes, &sum);
+    get_ns = timed(get_one, v, passes, &sum) / (double)rows;
+    scan_ns = timed(scan_three, v, passes, &sum) / (double)rows;
+#else
+    (void)passes;
+#endif
+    read_ns += ns(from, from);
+    printf("%lu %.0f %.3f %.3f %lu\n", rows, read_ns, get_ns, scan_ns, (unsigned long)(sum & 1u));
+    return 0;
+}

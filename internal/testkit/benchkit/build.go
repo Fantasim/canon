@@ -19,7 +19,7 @@ func BuildCanon(ctx context.Context, t *testing.T) string {
 		t.Fatal(err)
 	}
 	dir := t.TempDir()
-	cmd := exec.CommandContext(ctx, "go", "install", canonPath)
+	cmd := exec.CommandContext(ctx, GoTool, "install", canonPath)
 	cmd.Dir = root
 	cmd.Env = append(os.Environ(), goBinEnv+dir)
 	if out, err := cmd.CombinedOutput(); err != nil {

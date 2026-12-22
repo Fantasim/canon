@@ -302,7 +302,7 @@ fuzz-binary:
 	  || status=1; \
 	exit $$status
 
-# `bench` is `bench-check`, `bench-scale`, `bench-conform` and `bench-binary`, all opt-in and too heavy for `make check`
+# `bench` is `bench-check`, `bench-scale`, `bench-conform`, `bench-binary` and `bench-c-mem`, all opt-in and too heavy for `make check`
 # (`TestCheckClean` there runs at the PR size, 1,000). The NFR-01 time and memory targets are
 # measured by `bench-edit` below (§7.6).
 # bench-check: a zero-findings check of the benchmark project at its default 7,000-entry size
@@ -318,7 +318,7 @@ BENCH_UNIT_N    ?= 15000
 BENCH_SCALE_CAP ?= 12G
 BENCH_SCALE_OUT ?= /var/tmp/canon-bench-scale.tsv
 .PHONY: bench bench-check bench-scale
-bench: bench-check bench-scale bench-conform bench-binary
+bench: bench-check bench-scale bench-conform bench-binary bench-c-mem
 
 bench-check:
 	systemd-run --user --scope -q -p MemoryMax=6G env GOTOOLCHAIN=local go test -count=1 -timeout 0 \
@@ -357,6 +357,19 @@ bench-binary:
 	systemd-run --user --scope -q -p MemoryMax=3G -p MemorySwapMax=0 env GOTOOLCHAIN=local TMPDIR=/var/tmp \
 	  go test -count=1 -timeout 0 -run '^TestBenchBinary$$' -v ./internal/testkit/cmd/datagen \
 	  -datagen.scales '$(BENCH_BINARY_SCALES)'
+
+# bench-c-mem (ADR-0030 §7.7, D-CMEMGATE; IMPLEMENTATION-PLAN.md §7.6 CM-01 to CM-06; a release gate: any miss exits 1
+# and blocks the tag): the binary bench's table under `emit c { mode: baked }` at BENCH_CMEM_SCALES times 7,696 rows, the
+# data object's .rodata (gcc -Os x86-64, clang -Os Cortex-M4) against benchkit's packed lower bound, no writable section
+# and no relocation, no allocation, and the CPU of reading every row; at 1x the generated code's size (logged). Opt-in,
+# one 3G cap.
+BENCH_CMEM_SCALES ?= 1 10 100
+.PHONY: bench-c-mem
+bench-c-mem: export CANON_REQUIRE_CC=1
+bench-c-mem:
+	systemd-run --user --scope -q -p MemoryMax=3G -p MemorySwapMax=0 env GOTOOLCHAIN=local TMPDIR=/var/tmp \
+	  go test -count=1 -timeout 0 -run '^TestBenchCMem$$' -v ./internal/testkit/benchkit/cmem \
+	  -cmem.scales '$(BENCH_CMEM_SCALES)'
 
 # Project-size report: git-tracked code lines, blanks and comments excluded (tools/scope.sh).
 scope:
