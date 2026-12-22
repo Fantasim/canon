@@ -9102,3 +9102,7 @@ round 2", "PS1 review", "PS2 round 2"):
      field's handle and length, and the define value members (`<f>Value`, `<arm>Value`) against `Get<F>Value`. (3) CT-14 also probes
      `ReadAt` and `ReadValueAt` past the count and `Key`/`GetId` on a recursive table's nested row (760). Reason: the driver is the
      differential's C side; a check it skips is a class of bug no test sees (GEN-C-DRIVE's review, v0.5.2 run, 2026-12-22).
+764. **An optional record or variant value in C (CODEGEN.md §8a.5 CS-10; follows 750 (3)).** `let y: R? = …` under a C baked emit is
+     acquired as other record values are, but `pfx_Get<Y>()` returns NULL when the value is none, after its stamp read (753 (2)); the
+     header's doc says the getters take a non-NULL container. Its present value reads as any record value. Reason: the absence must be
+     observable; NULL is C's idiom for an absent object and costs nothing (GEN-C-DRIVE, v0.5.2 run, 2026-12-22).
