@@ -1,10 +1,12 @@
 # canon 0.5.2, `emit c`
 
-Status: draft. Not released. Every PENDING below is a result still awaited.
-
 ## Downloads and checksums
 
-PENDING: the tag, the list of binaries, `checksums.txt` and the commit the tag points to.
+- Linux: `canon_0.5.2_linux_amd64.tar.gz`, `canon_0.5.2_linux_arm64.tar.gz`
+- macOS: `canon_0.5.2_darwin_arm64.tar.gz` (Apple silicon), `canon_0.5.2_darwin_amd64.tar.gz` (Intel)
+- Windows: `canon_0.5.2_windows_amd64.zip` (`canon.exe`)
+
+Verify with `checksums.txt` (`sha256sum -c checksums.txt`). On Linux and macOS, `tools/install.sh` installs or updates canon.
 
 ## What is new: C
 
@@ -83,7 +85,9 @@ and the check findings are the same. No regeneration is needed.
 - Race checks: green, 15 packages at three processor counts each.
 - C memory (`bench-c-mem`): green. 7,696 benchmark rows take 1.27 MB of constant data, 0.92 of a tightly packed bound
   (limit 1.15), with no relocation, no writable data and no allocation.
-- Benchmarks against 0.5.1: PENDING.
+- Speed against 0.5.1: no slowdown. Medians of rounds run in turns, on a machine in use: an editor update after an edit
+  0.37 s (0.5.1: 0.36 s), editing one field at the 95th percentile 0.42 s (0.45 s), a cold check 2.6 s (2.7 s). The binary
+  readers of the benchmark are byte-identical to 0.5.1's. Some absolute time limits were missed on that machine.
 - C on the real project: green. All 144 packages with an `emit c` compile with gcc and clang, and the values read back in
   C equal the compiler's. The generated Go, C++ and TypeScript compile as before.
 - Binary readers on the real project: green, every row and 100 damaged copies of each file.
