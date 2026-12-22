@@ -9089,3 +9089,8 @@ round 2", "PS1 review", "PS2 round 2"):
      optionals is written). (3) A lookup parameter or result refing a `load.defines` table is `DefineKey` alone (738's one finding per
      cause). (4) The predicate "this ref's C type is an id" is `ir`'s, exported, so the generator and stage E cannot drift; gen/c adopts it
      (owed v0.5.2 59). Reason: refuse exactly what the generator cannot write, once (IR-CREFUSE's review, v0.5.2 run, 2026-12-21).
+762. **A C lookup's written words follow its shape (CODEGEN.md §3.5 CN-08, §8a.7 CS-24-CS-26; amends 759 (1)).** A package lookup or a
+     finite method writes `ev` when it takes an integer parameter, `out` when its result is optional, `r` when its result is a row
+     (a record or variant), `e` when its result is a collection handle; only those words judge its parameters (`E8005` `derived`),
+     not all four on every lookup. Reason: a parameter named `e` or `r` is common (the telemetry example's eight functions taking `e`),
+     and refusing a name C never writes there adds friction for no collision (EX-CEMITS, v0.5.2 run, 2026-12-22).
