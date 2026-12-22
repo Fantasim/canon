@@ -9121,7 +9121,8 @@ round 2", "PS1 review", "PS2 round 2"):
      static one's readers naming the other; two externs of two blocks stay apart, each being its block's by name. An array's number is
      its place in its block before any merging, so equal static arrays never renumber an extern: a string-only edit leaves a type
      block's text and stamp alone (CL-15). In an inline header two equal columns of one value are one extern, so an edit that parts them
-     changes that header, as a width does (CS-05); under `header: stable` it does not. Reason: the gate must run in the release, and D-CLAYOUT asks for
+     changes that header, as a width does (CS-05); under `header: stable` it does not. An enum's code arrays are numbered before its names and
+     wires, and a type block's externs that hold pool places are never merged with one another: other strings' places would decide its text. Reason: the gate must run in the release, and D-CLAYOUT asks for
      the fewest bytes (BENCH-CMEM, v0.5.2 run, 2026-12-22; owed 42).
 767. **An optional member's underscore is its escape (CODEGEN.md §3.3 CN-06, §8a.6 CS-21; amends 746 (2)).** An optional field's view
      member is `<f>_` whether or not `<f>` needs CN-06's escape: `floor: Int32?` is `floor_`, not `floor__`, and is no longer
