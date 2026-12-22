@@ -1,0 +1,4 @@
+#include "%s"
+
+int canon_header_seen();
+int canon_header_seen() { return 0; }

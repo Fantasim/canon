@@ -1,0 +1,4 @@
+#include "%s"
+
+int canon_defines_seen(void);
+int canon_defines_seen(void) { return 0; }
