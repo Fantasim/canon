@@ -9117,7 +9117,11 @@ round 2", "PS1 review", "PS2 round 2"):
      are the first run's figures plus 10%: 182.4 B and 207.8 B a getter, 17,539 B and 17,342 B for `Read`, on x86-64 (gcc `-O2`) and
      Cortex-M4 (clang `-Os`). (3) The pool holds the strings of the values the emit selects, its functions, constants and type blocks,
      and no other: a string only an unselected value holds is dead bytes. (4) Two arrays of one object with equal element type and
-     bytes are written once (an enum's names and wires, most often). Reason: the gate must run in the release, and D-CLAYOUT asks for
+     bytes are written once (an enum's names and wires, most often): within a block, and across blocks when at least one is static, the
+     static one's readers naming the other; two externs of two blocks stay apart, each being its block's by name. An array's number is
+     its place in its block before any merging, so equal static arrays never renumber an extern: a string-only edit leaves a type
+     block's text and stamp alone (CL-15). In an inline header two equal columns of one value are one extern, so an edit that parts them
+     changes that header, as a width does (CS-05); under `header: stable` it does not. Reason: the gate must run in the release, and D-CLAYOUT asks for
      the fewest bytes (BENCH-CMEM, v0.5.2 run, 2026-12-22; owed 42).
 767. **An optional member's underscore is its escape (CODEGEN.md §3.3 CN-06, §8a.6 CS-21; amends 746 (2)).** An optional field's view
      member is `<f>_` whether or not `<f>` needs CN-06's escape: `floor: Int32?` is `floor_`, not `floor__`, and is no longer
