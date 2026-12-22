@@ -304,6 +304,7 @@ var probeKinds = []string{"past", "readat", "get", "key", "getid", "readrec", "m
 
 // CODEGEN.md §8a.11 CT-14, §8a.9: each probe a fixture's driver lists ends its own process by CANON_C_TRAP() (SIGABRT hosted) having printed nothing, in both header modes, and every kind of probeKinds is met.
 func TestCTraps(t *testing.T) {
+	hostedC99(t) // skips the whole test on a host the harness does not serve (DECISIONS 741), where no case would meet a probe
 	var mu sync.Mutex
 	met := map[string]int{}
 	t.Run("cases", func(t *testing.T) {
