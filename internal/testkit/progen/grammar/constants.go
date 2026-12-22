@@ -149,7 +149,7 @@ var (
 	durations  = []string{"250ms", "90s", "1h30m", "2d", "0s", "1_000ms", "60s", "1d12h5m3s7ms", "36h"}
 	floats     = []string{"1.5", "0.25", "2.5e3", "1e-3", "3E+2", "0.0000001", "0e3"}
 	ints       = []string{"0", "7", "42", "1_000_000", "0x1F", "0b1010", "9223372036854775807", "12"}
-	emitTarget = []string{"go", "cpp", "ts", "json", "view"}
+	emitTarget = []string{"go", "cpp", "c", "ts", "json", "view"}
 	emitModes  = []string{"baked", "data", "embedded", "types"}
 	viewTexts  = []string{syntax.WordTitle, syntax.WordSubtitle, syntax.WordSingular, syntax.WordPlural}
 	// langCodes are translation languages: plain, with script and region (GRAMMAR.md §7.1).

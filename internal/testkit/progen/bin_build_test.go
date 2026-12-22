@@ -58,12 +58,17 @@ func writeBinProgs(progs []*bprog) (string, error) {
 // buildBin opens the project at dir, read roots redirected as roots says, and builds selectors (none: every package)
 // in check mode, writing nothing; an error finding is an error holding every error finding's code and message.
 func buildBin(dir string, roots map[string]string, selectors []string) (*bbuilt, error) {
+	return buildTargets(dir, roots, selectors, binTargets)
+}
+
+// buildTargets is buildBin for the targets given.
+func buildTargets(dir string, roots map[string]string, selectors []string, targets []ir.Target) (*bbuilt, error) {
 	ctx := context.Background()
 	p, err := build.Open(project.OS(), filepath.ToSlash(dir), build.Options{Roots: roots})
 	if err != nil {
 		return nil, err
 	}
-	res, err := p.Build(ctx, build.BuildOptions{Packages: selectors, Targets: binTargets, Check: true})
+	res, err := p.Build(ctx, build.BuildOptions{Packages: selectors, Targets: targets, Check: true})
 	if err != nil {
 		return nil, err
 	}
