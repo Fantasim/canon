@@ -358,7 +358,7 @@ The last 8 bytes of the head: the u32 CRC of bytes 0 to `H − 9`, then `00 00 0
 A reader reads a file in the order of this section and stops at the first failure. Each reader's
 verdict equals `binwire.Verdict` in its mode (TypeScript's per §6.4) with its held set (§6.3): for
 the same mode and the same held set, every reader, generated or not, meets the same first failure on
-the same bytes and reports it with the same text (§6.5), save one refusal of the Go and C++ readers, and of the C reader across a snapshot's values: one that resolves a ref into another package's keyed list (Go and C++), or across a snapshot's values (Go, C++ and C), refuses a key that list lacks with `noEntry` where `binwire` accepts the key, and where `canon decode`, which holds every table of the checked packages, refuses it with `unknownValue` (DECISIONS 688, 774; CODEGEN.md §2.8, §5.9, §8a). Each step names its `E8154` variant (ERRORS.md); `offset` is the byte offset, from the start
+the same bytes and reports it with the same text (§6.5), save one refusal of the Go and C++ readers, and of the C reader across a snapshot's values: one that resolves a ref into another package's keyed list (Go and C++), or across a snapshot's values (Go, C++ and C), refuses a key that list or value lacks with `noEntry` where `binwire` accepts the key; `canon decode`, which holds the non-coded tables of the checked packages and no keyed list, accepts a key a keyed list lacks and refuses one a table lacks with `unknownValue` (DECISIONS 688, 774; CODEGEN.md §2.8, §5.9, §8a.12). Each step names its `E8154` variant (ERRORS.md); `offset` is the byte offset, from the start
 of the file, of the first byte of the smallest encoded item whose rule fails, as each step says.
 
 ### 6.1 The head
@@ -539,7 +539,7 @@ which applies these readings and `tsUnsafe`. The arguments: `headShort`'s `size`
 ### 6.5 Texts
 
 A failure is the `E8154` variant named above, rendered with `file`: the path given to a `Load`;
-`<v>.cbin` (§5.1) for an `Open` from bytes, in every target; the display path in `canon decode`.
+`<v>.cbin` (§5.1) for an `Open` from bytes, in every target but C, whose caller gives the label; the display path in `canon decode`.
 `site` names, statically, the declaration whose rule fails: `<Record>.<field>` (a case field
 `<Variant>.<case>.<field>`; a stored function `<Record>.$<fn>`, a lookup cell
 `<Record>.$<fn>()`), then one site step per step into its type: `[]` for an element of a list or
@@ -585,7 +585,7 @@ over the elements the type can hold, of an element's in-memory size (what the ta
 charges for it, its size classes' rounding included) divided by the fewest bytes the format writes it in, a bit counting as 1/8 byte (so 8 times the size of an element written in one
 bit, an absent optional element or a `Bool`, and the size of one written in one byte, are two of its
 cases). It
-finds repeated keys in time `O(n log n)` (never an unseeded hash). A C reader allocates nothing (`S` is 0); a value whose rows hold a `String`-, integer-, literal-union- or (over more than 512 members) enum-keyed collection, or a recursive type, takes from its caller a scratch, whose size its `ScratchSize` computes: at most four bytes per byte of the file plus 512 times the size of one level of its recursion stack (CODEGEN.md §8a). This document fixes no bound on a reader's stack; the C reader's is CODEGEN.md §8a's. No element of the encoding takes
+finds repeated keys in time `O(n log n)` (never an unseeded hash). A C reader allocates nothing (`S` is 0); a value whose rows hold a `String`-, integer-, literal-union- or (over more than 512 members) enum-keyed collection, or a recursive type, takes from its caller a scratch, whose size its `ScratchSize` computes: at most four bytes per byte of the file plus 512 times the size of one level of its recursion stack (CODEGEN.md §8a.12 CBR-08). This document fixes no bound on a reader's stack; the C reader's is CODEGEN.md §8a.12's (CBR-07). No element of the encoding takes
 less than one bit, so a byte holds at most eight elements.
 
 ---

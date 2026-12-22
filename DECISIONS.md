@@ -8658,7 +8658,7 @@ round 2", "PS1 review", "PS2 round 2"):
      just need a way in C to parse/write config from canon"; "Can we split 0.5.2 in 2 I dont really need runtime
      now"): 0.5.2 bakes data into the program, 0.5.3 reads binary data files (ADR-0031); C has no namespace, no Go
      package and no JSON decoder an open enum would serve, and `InputField`'s way out, "emit the package in baked or
-     data mode", is false for C.
+     data mode", is false for C. [amended by 769: `data` is built from 0.5.3]
 722. **Every generated C name begins with the emit's prefix, and every name of a project's C emits is judged in one
      program-wide scope (CODEGEN.md §3.3-§3.5 CN-01-CN-11; GRAMMAR.md §8.3; follows 202, 388, 389).** `prefix`
      defaults to the package path with `.` → `_` (`game.core` → `game_core`); it matches
@@ -9039,6 +9039,7 @@ round 2", "PS1 review", "PS2 round 2"):
      extended; CL-04 amended), its getter casting the code: Q reads no array of P's translation unit (CS-16), and Q's objects keep CS-34's
      undefined-symbol sets. CL-04 and CS-04 carry 753 and this item. Reason: a consumer's output follows the copies it includes and
      reads nothing of another translation unit but stamp objects (GEN-C-FOREIGN's review, v0.5.2 run, 2026-12-21).
+     [amended by 778: a `data` emit also calls the other package's id and enum helpers]
 755. **C across packages, third readings (CODEGEN.md §8a.2 CL-21, §8a.8 CS-34; follows 754).** (1) A map or table key column that
      holds another package's `@codes` enum holds its code (754 (3)), so `Find` orders it by the code, the column's content, where
      CL-21 orders this package's `@codes` keys by declaration position. (2) CS-34's undefined-symbol sets of an object that reads
@@ -9142,17 +9143,15 @@ round 2", "PS1 review", "PS2 round 2"):
      The key's own `where` runs at that point too, as inline: one that reads the list itself, directly or through another value, is now
      `E4301` in an `entry`, where up to 0.5.1 it was accepted; the release notes state both.
      Reason: a silent wrong value, against the rule as written (EDIT-KEYDEFAULT, v0.5.2 run, 2026-12-22; owed 70).
-     [amended by 769: `data` is built from 0.5.3]
+
 
 769. **C reads binary data over its caller's bytes, checked whole at Open, rows decoded on demand into
-     the caller's view; nothing is allocated (CODEGEN.md §5.9, §8a; BINARY.md §6.4; amends 618's R1,
-     R3, R4, R5, R6, R7 and R8 for C, and 401; follows 634, 635, 636, 637).** `<prefix>_<V>_Open(v,
+     the caller's view; nothing is allocated (CODEGEN.md §5.9, §8a; BINARY.md §6.4; amends 618's R1, R3, R4, R5, R6, R7 and last sentence for C, and 401; follows 634, 635, 636, 637).** `<prefix>_<V>_Open(v,
      bytes, len, err)` checks the head and every chunk and row in BINARY.md §6's order, then keeps only
-     the bytes' address and the offsets a read needs, 16 to 40 bytes and at most 56 per value. Nothing
+     the bytes' address and the offsets a read needs, 16 to 40 bytes on LP64, 8 to 32 on ILP32, and at most 56 per value. Nothing
      after Open fails: Len, At, Find, Get, Key, Retired, Read and ReadRec, which decode checked bytes
      into a view whose strings, recursive records and collection handles point into the bytes; a row
-     handle past Len, a collection or canon_rec handle outside the container's file, and any accessor
-     of a refused container trap, while a forged handle within range is undefined, as a dangling
+     handle past Len, a collection or canon_rec handle outside the container's file, and any accessor of a refused container but Len, Find and FindBy trap, while a forged handle within range is undefined, as a dangling
      pointer is. Every out-of-line accessor is defined under a stamped name behind an inline wrapper,
      and Open's wrapper reads each foreign type's stamp object, so a stale unit fails to link. The
      caller keeps the bytes alive and unchanged while the container is used; a read after a change
@@ -9176,8 +9175,7 @@ round 2", "PS1 review", "PS2 round 2"):
      carries, and a define ref anywhere else is a key only; a recursive record is
      a canon_rec into the file; a collection is a canon_list or canon_map into the row with a
      canon_cursor, and an element, key or value found by position costs the elements before it, a
-     map's Find a scan; Read, ReadRec, ReadAt, ReadValueAt and Next step over a value of a recursive
-     type on a fixed explicit stack of 512 levels. Reason: a re-scanning getter costs 136-147 ns for
+     map's Find a scan; Read, ReadRec, ReadAt, ReadValueAt, Next and any accessor that passes a value of a recursive type (CBR-07) step over it on a fixed explicit stack of 512 levels. Reason: a re-scanning getter costs 136-147 ns for
      field 84, the last, of Item and 9.6-13.3 KB of code per 90-field type, while Read of every field costs 24-27 ns; a scan of
      three fields of every row costs 177-201 µs against 14.8 µs from an array, and a program that
      needs the array builds it with the same API in 0.2 ms.
@@ -9188,12 +9186,9 @@ round 2", "PS1 review", "PS2 round 2"):
      ties by position, enum keys of a type of more than 512 members included; a recursive type is
      validated over an explicit stack in that scratch, never by recursion; enum and Bool key sets of
      at most 512 members use a bitset on the stack, but an enum-keyed keyed list inside a recursive
-     type uses the scratch. The scratch is judged where its need is known, the
-     need counting the enclosing uses still open, so a value needs its peak; too small, it is E8154
-     scratch, API misuse. ScratchSize gives the peak by a pass in Open's order without repeat
+     type uses the scratch. A key's position is charged when the key is read, never when a count is, and a level when it is entered, so a value needs its peak and a count a hostile file claims costs nothing; a scratch too small for a charge is E8154 scratch, API misuse. ScratchSize gives the peak by a pass in Open's order without repeat
      detection, at most 4 bytes per file byte plus 512 levels of the measured level size. A
-     non-recursive value's stack is bounded by its type and stated per value; after Open, Read,
-     ReadRec, ReadAt, ReadValueAt, Next and ScratchSize step over a recursive value on a fixed
+     non-recursive value's stack is bounded by its type and stated per value; after Open, Read, ReadRec, ReadAt, ReadValueAt, Next, ScratchSize and any accessor that passes a recursive value (CBR-07) step over it on a fixed
      explicit stack of 512 levels, about 4 KB, the same for every file.
      Reason: BINARY.md §7 asks for O(n log n) without a hash, the
      reader allocates nothing, and recursion would let a file decide the stack's depth.
@@ -9208,8 +9203,7 @@ round 2", "PS1 review", "PS2 round 2"):
 
 773. **The C binary reader's runtime is canon_c_bin.h and canon_c_bin.c (CODEGEN.md §2.3, §2.4, §8a;
      ERRORS.md §1.6, §2.1).** Written by C data emits beside canon_c.h; one canon_c_bin.c per
-     program. C99 over the freestanding headers, no string.h, no pointer in static data, no undefined
-     symbol on the reference toolchains (memcpy, memmove, memset and memcmp documented for others),
+     program. C99 over the freestanding headers, no string.h, no pointer in static data, no undefined symbol outside CBR-13's set on the reference toolchains (memcpy, memmove, memset and memcmp documented for others),
      every multi-byte number composed by shifts and a float copied from its integer byte by byte,
      CRC-32C by slicing-by-8 or, under CANON_BIN_CRC_SMALL, a 64-byte table; canon_bin_fail is the
      one refusal function and the templates are CANON_BIN_TEXT entries diaggen checks, compiled out
@@ -9242,8 +9236,7 @@ round 2", "PS1 review", "PS2 round 2"):
      one row within 0.02 and 0.8 of theirs, zero allocations, at most 64 KB of private-dirty growth
      with the file mapped, no byte kept per row and a context of at most 56 bytes, 642's linearity, one
      row under 1 µs, a full walk under half an open; the three-field scan is reported and bounded at 20
-     times an array. make bench-c-mem adds the reader's code and data: no .data, .bss, relocation or
-     undefined symbol. Reason: C has no JSON decoder of its own; ratios to the C++ readers of the same
+     times an array. make bench-c-mem adds the reader's code and data: no .data, .bss, relocation or undefined symbol outside CBR-13's set. Reason: C has no JSON decoder of its own; ratios to the C++ readers of the same
      run cancel the machine's load (P5: 0.42-0.48 of C++, 24-27 ns a row, 0 B).
 
 777. **A release proves the C reader on the real project (amends 643, which names its readers;
@@ -9252,3 +9245,15 @@ round 2", "PS1 review", "PS2 round 2"):
      and meets 776's per-value bounds; its report names the values that take a scratch and
      each value's context size and stack figure. Reason: Sovereign has no C data emit, so nothing else
      reads its files in C before a release.
+
+778. **A C data emit turns another package's keys and codes into ids with that package's own helpers
+     (CODEGEN.md §8a.5 CS-16, §8a.8 CS-34, §8a.12 CBR-02; amends 754's last reason for data mode).**
+     Where a data emit of package Q reads a ref into a table of package P whose C emit is baked, a ref
+     into a coded table of P, or an enum of P with @codes, Q's .gen.c calls the public id and enum
+     helpers P's header declares (FromWire, ToWire, FromCode, Member, ToPosition), whose externals
+     carry P's stamps; they join the stamp objects in CS-34's undefined-symbol set. A baked or types
+     emit still reads nothing of another translation unit but stamp objects (754), and a lookup's own
+     copy of another package's codes stays (759 (4)). Reason: a second copy of a table's keys in every
+     package that holds a ref to it costs memory that grows with the table, P's object is linked
+     already for its stamp objects, and a stale P still fails to link (the review of ADR-0031's spec
+     text, v0.5.3 run, 2026-12-22).

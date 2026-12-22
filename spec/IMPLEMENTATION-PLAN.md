@@ -904,7 +904,8 @@ type LoadInputs any                                  // what a LoadMemo recorded
 ### 4.9 The bit plan — `internal/binwire/plan.go`
 
 The bit area of a record or a case (BINARY.md §4.5) is one plan the encoder, the decoder and the four generated readers share (ADR-0028 §3, adjudications A19, C17). Owner IR; frozen since BIN-ENCODE, before any reader unit; a
-change follows §4's review rule with the owners of GO, CPP, TS, VM and API.
+change follows §4's review rule with the owners of GO, CPP, C, TS, VM and API.
+
 
 ```go
 package binwire
@@ -1318,6 +1319,7 @@ the `Undo`. A coverage test lists the rule ids found in API.md and fails when on
   - **CM-04 Zeros.** `.data` and `.bss` 0 B; no relocation section against the data object's data; a PIE linking the data object and the bench driver has as many `.rela.dyn` entries as the driver alone; no `.init_array`; 0 allocations (CODEGEN.md §8a.11 CT-09's wrap) while reading every field of every row.
   - **CM-05 Code** (1× only; code does not scale with rows). The mean size of the bench record's getters compiled out of line (`header: stable`) on x86-64 (gcc `-O2`) and on Cortex-M4 (clang `-Os`), and the size of its `Read`, are recorded. The bound, fixed from the first run (DECISIONS 766): a getter at most 201 B on x86-64 and 229 B on Cortex-M4 on average, `Read` at most 19,293 B and 19,077 B; a run never raises it.
   - **CM-06 Scale.** 10× costs at most 12 × 1× in bytes and in CPU (reading every field of every row through `Read`), DECISIONS 642's B7 in shape. The CPU of a getter, `Read` and a three-field scan are printed and not gated.
+  - **CM-07 The `data` reader** (from 0.5.3; DECISIONS 776). The C binary runtime and the fixture's `data`-mode reader, at `-Os` on x86-64 and thumbv7em: `.data`, `.bss` and relocations 0, no undefined symbol outside CODEGEN.md §8a.12 CBR-13's set, and `.text` + `.rodata` at most 1.25 × the figures the first run records in `benchkit`'s constants; a run never raises them.
 - **Real binary data** (`make realdata-binary`; a release gate, opt-in like `realdata-compile`). On a scratch copy of the Sovereign tree with `RD_PATCH`, `BIN_PATCH` and `C_PATCH`, it builds with no new finding, checks that every `@text` output is unchanged, that `canon decode` of every binary data file equals the `emit json` file of the same value byte for byte, that the Go, C++, TypeScript and C readers read every row of every file as the reference decoder does and give its verdict on 100 mutants per file, and that the binary data bench's ratios hold on each value (D-REALBIN; DECISIONS 777).
 - **Architecture it forces (NFR-02).** Package-level invalidation alone cannot re-check a
   7,000-entry package within the `Edit` target. From M4, `workspace` keeps: a per-file cache of parse and type-check
@@ -1377,8 +1379,7 @@ without `util.parseEnv`, fails the shell tests instead of skipping them, and a m
 installs dash and busybox with apt. A C++ compiler that cannot build a trivial C++17 program with its row's flags is
 dropped and logged, a failure under `CANON_REQUIRE_CXX`; on Windows, Git for Windows' bash, dash and busybox are no
 reader hosts, a failure under `CANON_REQUIRE_SHELL`; a CI job without a require switch prints the rows it lost; a
-sanitized row dropped is logged with the link's output; the binary verdicts, which compare the Go, C++ and TypeScript
-readers, skip whole without one of them, so the jobs that run them install and require all three (DECISIONS 718).
+sanitized row dropped is logged with the link's output; the binary verdicts, which compare the Go, C++, TypeScript and, from 0.5.3, C readers, skip whole without one of them, so the jobs that run them install and require them all (DECISIONS 718, 775).
 Generated C is compiled with gcc and clang (`internal/testkit/cc`, DECISIONS 731) at `-std=c99` with CODEGEN.md §9's
 warning promise and `-Werror`, the examples also at C11, C17 and C23, every header also as C++17 and C++20 from a C++
 file; every `.gen.c` freestanding for `thumbv7em-none-eabi` (clang `-Os`) and, with `CANON_C_PORTABLE_BITS`, for the
@@ -1410,7 +1411,7 @@ exists under `examples/features/<name>/` (the directory names, DECISIONS 262):
 | `tiers` | tiers in project.canon: a longer path placing a sub-package in an earlier tier, a downward import | v0.1.9 | present |
 | `pkgchecks` | expect package: substitutions, derived values, a named package check, CHK-05; `expected/tests.txt` (§7.2) | v0.2 | present |
 | `formulas` | v0.4's translated subset on an L-0148-shaped package: Float32 per operation, lookups over refined Ints (a real-exponent `pow` at build time), a keyed-list read by key, a record and an optional parameter, `match`, `var`, `bitAnd`, a Float template; its captured vectors equal `legacy/capture.cpp`'s output | v0.4 | present |
-| `binary` | v0.5's binary data form: every type the encoding covers, a chunked keyed list of at least three chunks, a copy choosing its own mode, id-indexed access, generated hostile files each target refuses; `canon decode` of each binary golden is its `emit json` golden byte for byte, and the Go, C++ and TypeScript readers read every row as the reference decoder does | v0.5 | present |
+| `binary` | v0.5's binary data form: every type the encoding covers, a chunked keyed list of at least three chunks, a copy choosing its own mode, id-indexed access, generated hostile files each target refuses; `canon decode` of each binary golden is its `emit json` golden byte for byte, and the Go, C++, TypeScript and C readers read every row as the reference decoder does | v0.5 | present |
 
 ---
 
