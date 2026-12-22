@@ -58,7 +58,7 @@ func literalInit(let *object) bool {
 }
 
 // keyedEntry checks the body of an entry of a keyed list: every field but the key, which the
-// entry's key gives.
+// entry's key gives, each as in a record literal, whose types may read the key.
 func (c *checker) keyedEntry(env *env, d *syntax.EntryDecl, elem types.Type, key *types.Field) {
 	for _, it := range d.Value.Items {
 		if f, ok := it.(*syntax.FieldItem); ok && f.Name.Name == key.Name {
@@ -71,6 +71,8 @@ func (c *checker) keyedEntry(env *env, d *syntax.EntryDecl, elem types.Type, key
 		return
 	}
 	c.info.Literals[d.Value] = LitRecord
+	env = env.with()
+	env.bind = inRecord(rt)
 	fields := recordFields(c, rt)
 	for _, it := range d.Value.Items {
 		if f, isField := it.(*syntax.FieldItem); isField && f.Name.Name != key.Name {

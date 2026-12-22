@@ -72,24 +72,21 @@ func (r *run) entryDecl(d *syntax.EntryDecl, file *syntax.File, t types.Type, co
 	return rec
 }
 
-// buildEntry evaluates an entry's record; a keyed list's key field is its key.
+// buildEntry evaluates an entry's record; a keyed list's key field is its key, stored first (TYPES.md §9.3, DECISIONS 768).
 func (r *run) buildEntry(d *syntax.EntryDecl, t types.Type, coll *types.Collection, at *vpath) *value.Record {
 	elem, keyed, _ := collectionOf(t)
 	k := EntryKey(d.Key)
 	ident := &value.Identity{Coll: coll, Key: k, Retired: d.Mods != nil && d.Mods.Retired.Valid()}
 	blank := r.newRecord(elem, ident, r.entryProv(d.Key, d.Value))
-	rec, ok := r.fillRecord(blank, elem, d.Value, d, at.entry(k)).(*value.Record)
-	if !ok {
-		return nil
-	}
-	if keyed != nil && keyed.Index < len(rec.Fields) {
-		kv := r.keyFieldValue(keyed, d.Key)
+	if keyed != nil && keyed.Index < len(blank.Fields) {
+		kv := r.store(r.keyFieldValue(keyed, d.Key), keyed.Type, r.ev.fieldSite(keyed, blank.T), at.key(k).field(keyed.Name))
 		if kv == nil {
 			return nil
 		}
-		rec.Fields[keyed.Index], rec.Set[keyed.Index] = kv, true
-		rec.Ident.Key, _ = std.KeyOf(kv)
+		blank.Fields[keyed.Index], blank.Set[keyed.Index] = kv, true
+		ident.Key, _ = std.KeyOf(kv)
 	}
+	rec, _ := r.fillRecord(blank, elem, d.Value, d, at.entry(k)).(*value.Record)
 	return rec
 }
 
@@ -119,9 +116,9 @@ func (r *run) keyFieldValue(f *types.Field, key syntax.EntryKey) value.Value {
 		return &value.Ref{T: f.Type, Key: k, P: p}
 	case types.Basic:
 		if k.IsInt {
-			return &value.Int{V: k.I, T: f.Type, P: p}
+			return &value.Int{V: k.I, T: b, P: p}
 		}
-		return &value.Str{V: k.S, T: f.Type, P: p}
+		return &value.Str{V: k.S, T: b, P: p}
 	}
 	r.bug(key)
 	return nil

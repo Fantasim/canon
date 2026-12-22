@@ -80,10 +80,14 @@ type building struct {
 	spread bool
 }
 
-// newBuilding indexes the written fields only of a record some field of which reads earlier ones.
+// newBuilding takes a field rec holds already, a keyed entry's key, as given; it indexes the
+// written fields only of a record some field of which reads earlier ones.
 func newBuilding(rec *value.Record, lit *syntax.BraceLit, at *vpath) *building {
 	n := len(rec.Fields)
 	b := &building{rec: rec, given: make([]bool, n), done: make([]bool, n), at: at}
+	for i, v := range rec.Fields {
+		b.given[i] = v != nil
+	}
 	if !slices.ContainsFunc(fieldsOf(rec.T), func(f *types.Field) bool { return len(f.DependsOn) > 0 }) {
 		return b
 	}
