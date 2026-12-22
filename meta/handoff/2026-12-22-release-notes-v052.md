@@ -77,9 +77,9 @@ and the check findings are the same. No regeneration is needed.
 ## Release evidence
 
 - `make check`: green.
-- Fuzzing: `fuzz-edit` ran 10 min 2 s, 37,170 inputs past its baseline, with no failing input, at load 50 to 55. It
-  missed one throughput floor: 1,251 edits applied on the benchmark, floor 2,006.
-- Long random tests: PENDING (last jobs).
+- Fuzzing: green, all 43 jobs. `fuzz-edit` ran its 10 minutes at full size: 110,839 inputs past its baseline, no failing
+  input, every throughput floor met.
+- Long random tests: green, all jobs (three seeds for the formulas and the binary readers).
 - Race checks: PENDING.
 - Benchmarks and the C memory gate (`bench-c-mem`): PENDING. Times are measured on a loaded host.
 - C on the real project (`realdata-compile`): PENDING. Binary readers (`realdata-binary`): PENDING.
