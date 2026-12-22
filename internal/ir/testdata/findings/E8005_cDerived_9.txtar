@@ -1,0 +1,16 @@
+DECISIONS 762, 759 (1), CODEGEN.md §8a.7 CS-25: a lookup whose result is a collection handle writes e, its handle local; a parameter named e meets it: E8005 derived at the parameter, a parameter taking no @c(name:) (DECISIONS 305).
+-- a/a.canon --
+package a
+
+/// Numbers by a flag.
+export fn numbers(e: Bool) -> [Int] {
+  if e { return [1, 2] }
+  return [3]
+}
+
+emit c { out: "@features/a/c" }
+-- findings.txt --
+error[E8005]  a/a.canon:4:19
+  c: e is generated for both a.numbers and a.numbers.e, and @c(name:) renames neither; rename one of them in Canon
+
+1 error, 0 warnings in 1 package (…)

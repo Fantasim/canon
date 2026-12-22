@@ -154,18 +154,30 @@ func (pl *CNamePlan) declareLookupParams() {
 		_, fns := classBody(c)
 		for _, fn := range fns {
 			if fn.Kind == FnLookup && len(fn.Params) > 0 {
-				pl.declareParams(pl.classOrigin(c)+qnameSep+fn.Name, cMethodWrites, fn.Params)
+				pl.declareParams(pl.classOrigin(c)+qnameSep+fn.Name, append(slices.Clone(cMethodWrites), resultWrites(fn)...), fn.Params)
 			}
 		}
 	}
 }
 
-// lookupWrites are the names a package lookup writes beside its parameters: ev first when one is an integer (CS-26), out, r and e (DECISIONS 759 (1)).
+// lookupWrites are the names a package lookup writes beside its parameters: ev first when one is an integer (CS-26), then its result's (DECISIONS 762).
 func lookupWrites(fn *ExportFn) []string {
 	if slices.ContainsFunc(fn.Params, func(p *Param) bool { return p.Type.Kind == types.Int }) {
-		return append([]string{cruntime.CParamEval}, cLookupWrites...)
+		return append([]string{cruntime.CParamEval}, resultWrites(fn)...)
 	}
-	return cLookupWrites
+	return resultWrites(fn)
+}
+
+// resultWrites are the words fn's C writes by its result's shape: out when it is optional, r when it is a row (a record or variant), e when it is a collection handle (CS-06, CS-14, CS-25; DECISIONS 762).
+func resultWrites(fn *ExportFn) []string {
+	var out []string
+	if fn.Result.Kind == types.Optional {
+		out = append(out, cruntime.CParamOut)
+	}
+	if local, ok := cResultLocals[refBare(&fn.Result).Kind]; ok {
+		out = append(out, local)
+	}
+	return out
 }
 
 // declareParams declares a prototype's own names, then each parameter's escaped word, in one scope: two that meet are E8005 derived, a parameter taking no @c(name:), so a Canon rename is the way out (DECISIONS 305, 746 (4)).

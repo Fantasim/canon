@@ -52,8 +52,11 @@ var (
 	cStructuredKinds = map[types.Kind]bool{types.Record: true, types.Variant: true, types.List: true, types.Map: true, types.DepMap: true, types.Table: true, types.TypeApp: true}
 	cContainedKinds  = map[types.Kind]bool{types.Record: true, types.Variant: true, types.List: true, types.Map: true, types.DepMap: true, types.Table: true}
 	cMemberShape     = regexp.MustCompile(cruntime.CMemberPattern)
-	cMethodWrites    = []string{cruntime.CParamView, cruntime.CParamRow, cruntime.CParamCells, cruntime.CParamOut, cruntime.CLocalRow, cruntime.CLocalEl} // a finite method's prototypes and locals, its cell reader's included (CS-11, CS-20; DECISIONS 759 (1))
-	cLookupWrites    = []string{cruntime.CParamOut, cruntime.CLocalRow, cruntime.CLocalEl}                                                                // a lookup's out parameter, row and handle locals (DECISIONS 759 (1))
+	cMethodWrites    = []string{cruntime.CParamView, cruntime.CParamRow, cruntime.CParamCells} // a finite method's receiver and cells parameters, its cell reader's included (CS-11, CS-20; DECISIONS 759 (1))
+	cResultLocals    = map[types.Kind]string{                                                  // the local a lookup's or method's body writes by its result's kind, a row's and a collection handle's (CS-06, CS-14; DECISIONS 762)
+		types.Record: cruntime.CLocalRow, types.Variant: cruntime.CLocalRow,
+		types.List: cruntime.CLocalEl, types.Map: cruntime.CLocalEl, types.DepMap: cruntime.CLocalEl, types.Table: cruntime.CLocalEl,
+	}
 )
 
 //go:embed text/cpp_std_names.txt
