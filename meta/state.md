@@ -9,7 +9,7 @@ Louis follows the recommendations (2026-12-17): decide, log and report, do not a
 
 ## Current focus
 
-**Next:** the v0.5.2 release (ADR-0030 §11: phases A, B, C, X, real data, dry run, tag); ADR-0031 (0.5.3, C data) after Louis's go; the v0.5.1 run is done (19 planned units,
+**Next:** the v0.5.2 release (ADR-0030 §11: phases A, B, C, X, real data, dry run, tag); then ADR-0031 (0.5.3, C data) right away, Louis's go given 2026-12-22 (its run opens with the test tooling's speed pass, log 12-21); the v0.5.1 run is done (19 planned units,
 1 added, 26 CI fix units). v0.5 ran by the [start prompt](handoff/2026-12-01-v050-start-prompt.md) and ADR-0028 §0, §15, §16: 104 planned
 units and 51 added, the last five inside the release (NIGHTLY-MUT, FORMULA-FINDS, XVET, BINBENCH-10X, JOIN-COMPAT; DECISIONS 700-704).
 **In v0.5.0:** `emit bin`, `canon decode`, the `.cbin` format (`internal/binwire`), coded tables and typed ids, the Go and C++
