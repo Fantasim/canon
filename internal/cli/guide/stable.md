@@ -166,6 +166,7 @@ let rewards: [Reward] = [{ badge: founder }, { badge: champion, count: 2 }]
 
 emit go { out: "out/go/ids/", mode: baked }
 emit cpp { out: "out/cpp/ids/", namespace: "features::ids" }
+emit c { out: "out/c/ids/" }
 emit ts { out: "out/ts/ids.ts" }
 emit json { out: "out/data/" }
 ```
