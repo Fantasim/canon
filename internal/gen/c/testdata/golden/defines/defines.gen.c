@@ -6,41 +6,41 @@ const unsigned char defines_d_defines_pool[24] = {
     0x6c, 0x65, 0x66, 0x74, 0x6c, 0x6f, 0x77, 0x72, 0x69, 0x67, 0x68, 0x74,
 };
 
-const unsigned char defines_d_Rank_Lfe37becc3e893507 = 0;
-static const unsigned char defines_d_Rank_0_Lfe37becc3e893507[5] = {
-    0x10, 0x01, 0x00, 0x00, 0x00,
-};
-static const unsigned char defines_d_Rank_1_Lfe37becc3e893507[4] = {
-    0x02, 0x00, 0x00, 0x00,
-};
-static const unsigned char defines_d_Rank_2_Lfe37becc3e893507[4] = {
-    0x01, 0x00, 0x00, 0x00,
-};
-const unsigned char defines_d_Rank_3_Lfe37becc3e893507[4] = {
+const unsigned char defines_d_Rank_Ld5d099f1d8901bf3 = 0;
+const unsigned char defines_d_Rank_0_Ld5d099f1d8901bf3[4] = {
     0x80, 0x00, 0x00, 0x00,
 };
+static const unsigned char defines_d_Rank_1_Ld5d099f1d8901bf3[5] = {
+    0x10, 0x01, 0x00, 0x00, 0x00,
+};
+static const unsigned char defines_d_Rank_2_Ld5d099f1d8901bf3[4] = {
+    0x02, 0x00, 0x00, 0x00,
+};
+static const unsigned char defines_d_Rank_5_Ld5d099f1d8901bf3[4] = {
+    0x01, 0x00, 0x00, 0x00,
+};
 
-canon_str defines_d_Rank_ToName_Lfe37becc3e893507(defines_Rank v) {
+canon_str defines_d_Rank_ToName_Ld5d099f1d8901bf3(defines_Rank v) {
     const size_t p = defines_d_RankOrdinalOfCode((uint8_t)v);
     if (p >= 2u) CANON_C_TRAP();
-    return canon_c_str(defines_d_defines_pool, (uint32_t)(uint64_t)canon_c_bits32(defines_d_Rank_0_Lfe37becc3e893507, (uint32_t)(p) * 5u, 5u), (uint32_t)(UINT64_C(3) + (uint64_t)canon_c_bits32(defines_d_Rank_1_Lfe37becc3e893507, (uint32_t)(p) * 1u, 1u)));
+    return canon_c_str(defines_d_defines_pool, (uint32_t)(uint64_t)canon_c_bits32(defines_d_Rank_1_Ld5d099f1d8901bf3, (uint32_t)(p) * 5u, 5u), (uint32_t)(UINT64_C(3) + (uint64_t)canon_c_bits32(defines_d_Rank_2_Ld5d099f1d8901bf3, (uint32_t)(p) * 1u, 1u)));
 }
 
-canon_str defines_d_Rank_ToWire_Lfe37becc3e893507(defines_Rank v) {
+canon_str defines_d_Rank_ToWire_Ld5d099f1d8901bf3(defines_Rank v) {
     const size_t p = defines_d_RankOrdinalOfCode((uint8_t)v);
     if (p >= 2u) CANON_C_TRAP();
-    return canon_c_str(defines_d_defines_pool, (uint32_t)(uint64_t)canon_c_bits32(defines_d_Rank_0_Lfe37becc3e893507, (uint32_t)(p) * 5u, 5u), (uint32_t)(UINT64_C(3) + (uint64_t)canon_c_bits32(defines_d_Rank_1_Lfe37becc3e893507, (uint32_t)(p) * 1u, 1u)));
+    return canon_c_str(defines_d_defines_pool, (uint32_t)(uint64_t)canon_c_bits32(defines_d_Rank_1_Ld5d099f1d8901bf3, (uint32_t)(p) * 5u, 5u), (uint32_t)(UINT64_C(3) + (uint64_t)canon_c_bits32(defines_d_Rank_2_Ld5d099f1d8901bf3, (uint32_t)(p) * 1u, 1u)));
 }
 
-bool defines_d_Rank_FromWire_Lfe37becc3e893507(canon_str wire, defines_Rank *out) {
+bool defines_d_Rank_FromWire_Ld5d099f1d8901bf3(canon_str wire, defines_Rank *out) {
     size_t lo = 0u, hi = 2u;
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
-        const size_t at = (size_t)(uint64_t)canon_c_bits32(defines_d_Rank_2_Lfe37becc3e893507, (uint32_t)(probe) * 1u, 1u);
+        const size_t at = (size_t)(uint64_t)canon_c_bits32(defines_d_Rank_5_Ld5d099f1d8901bf3, (uint32_t)(probe) * 1u, 1u);
         (void)at;
-        const int c = canon_str_cmp(canon_c_str(defines_d_defines_pool, (uint32_t)(uint64_t)canon_c_bits32(defines_d_Rank_0_Lfe37becc3e893507, (uint32_t)(at) * 5u, 5u), (uint32_t)(UINT64_C(3) + (uint64_t)canon_c_bits32(defines_d_Rank_1_Lfe37becc3e893507, (uint32_t)(at) * 1u, 1u))), wire);
+        const int c = canon_str_cmp(canon_c_str(defines_d_defines_pool, (uint32_t)(uint64_t)canon_c_bits32(defines_d_Rank_1_Ld5d099f1d8901bf3, (uint32_t)(at) * 5u, 5u), (uint32_t)(UINT64_C(3) + (uint64_t)canon_c_bits32(defines_d_Rank_2_Ld5d099f1d8901bf3, (uint32_t)(at) * 1u, 1u))), wire);
         if (c == 0) {
-            *out = (defines_Rank)(uint8_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(defines_d_Rank_3_Lfe37becc3e893507, (uint32_t)(at) * 4u, 4u));
+            *out = (defines_Rank)(uint8_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(defines_d_Rank_0_Ld5d099f1d8901bf3, (uint32_t)(at) * 4u, 4u));
             return true;
         }
         if (c < 0) {
@@ -53,13 +53,13 @@ bool defines_d_Rank_FromWire_Lfe37becc3e893507(canon_str wire, defines_Rank *out
     return false;
 }
 
-bool defines_d_Rank_IsRetired_Lfe37becc3e893507(defines_Rank v) {
+bool defines_d_Rank_IsRetired_Ld5d099f1d8901bf3(defines_Rank v) {
     const size_t p = defines_d_RankOrdinalOfCode((uint8_t)v);
     if (p >= 2u) CANON_C_TRAP();
     return UINT64_C(0) != 0u;
 }
 
-bool defines_d_Rank_FromCode_Lfe37becc3e893507(uint8_t code, defines_Rank *out) {
+bool defines_d_Rank_FromCode_Ld5d099f1d8901bf3(uint8_t code, defines_Rank *out) {
     if (defines_d_RankOrdinalOfCode(code) >= 2u) {
         *out = (defines_Rank)0;
         return false;
@@ -76,13 +76,13 @@ static const unsigned char defines_d_Side_0_L3cc9fa73cefb6a5a[5] = {
 canon_str defines_d_Side_ToName_L3cc9fa73cefb6a5a(defines_Side v) {
     const size_t p = (size_t)v;
     if (p >= 2u) CANON_C_TRAP();
-    return canon_c_str(defines_d_defines_pool, (uint32_t)(uint64_t)canon_c_bits32(defines_d_Side_0_L3cc9fa73cefb6a5a, (uint32_t)(p) * 5u, 5u), (uint32_t)(UINT64_C(4) + (uint64_t)canon_c_bits32(defines_d_Rank_1_Lfe37becc3e893507, (uint32_t)(p) * 1u, 1u)));
+    return canon_c_str(defines_d_defines_pool, (uint32_t)(uint64_t)canon_c_bits32(defines_d_Side_0_L3cc9fa73cefb6a5a, (uint32_t)(p) * 5u, 5u), (uint32_t)(UINT64_C(4) + (uint64_t)canon_c_bits32(defines_d_Rank_2_Ld5d099f1d8901bf3, (uint32_t)(p) * 1u, 1u)));
 }
 
 canon_str defines_d_Side_ToWire_L3cc9fa73cefb6a5a(defines_Side v) {
     const size_t p = (size_t)v;
     if (p >= 2u) CANON_C_TRAP();
-    return canon_c_str(defines_d_defines_pool, (uint32_t)(uint64_t)canon_c_bits32(defines_d_Side_0_L3cc9fa73cefb6a5a, (uint32_t)(p) * 5u, 5u), (uint32_t)(UINT64_C(4) + (uint64_t)canon_c_bits32(defines_d_Rank_1_Lfe37becc3e893507, (uint32_t)(p) * 1u, 1u)));
+    return canon_c_str(defines_d_defines_pool, (uint32_t)(uint64_t)canon_c_bits32(defines_d_Side_0_L3cc9fa73cefb6a5a, (uint32_t)(p) * 5u, 5u), (uint32_t)(UINT64_C(4) + (uint64_t)canon_c_bits32(defines_d_Rank_2_Ld5d099f1d8901bf3, (uint32_t)(p) * 1u, 1u)));
 }
 
 bool defines_d_Side_FromWire_L3cc9fa73cefb6a5a(canon_str wire, defines_Side *out) {
@@ -91,7 +91,7 @@ bool defines_d_Side_FromWire_L3cc9fa73cefb6a5a(canon_str wire, defines_Side *out
         const size_t probe = lo + (hi - lo) / 2u;
         const size_t at = probe;
         (void)at;
-        const int c = canon_str_cmp(canon_c_str(defines_d_defines_pool, (uint32_t)(uint64_t)canon_c_bits32(defines_d_Side_0_L3cc9fa73cefb6a5a, (uint32_t)(at) * 5u, 5u), (uint32_t)(UINT64_C(4) + (uint64_t)canon_c_bits32(defines_d_Rank_1_Lfe37becc3e893507, (uint32_t)(at) * 1u, 1u))), wire);
+        const int c = canon_str_cmp(canon_c_str(defines_d_defines_pool, (uint32_t)(uint64_t)canon_c_bits32(defines_d_Side_0_L3cc9fa73cefb6a5a, (uint32_t)(at) * 5u, 5u), (uint32_t)(UINT64_C(4) + (uint64_t)canon_c_bits32(defines_d_Rank_2_Ld5d099f1d8901bf3, (uint32_t)(at) * 1u, 1u))), wire);
         if (c == 0) {
             *out = (defines_Side)at;
             return true;
@@ -130,7 +130,7 @@ bool defines_d_SlotId_FromWire_L7419d99bc3047169(canon_str wire, defines_SlotId 
     size_t lo = 0u, hi = 2u;
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
-        const size_t at = (size_t)(uint64_t)canon_c_bits32(defines_d_Rank_2_Lfe37becc3e893507, (uint32_t)(probe) * 1u, 1u);
+        const size_t at = (size_t)(uint64_t)canon_c_bits32(defines_d_Rank_5_Ld5d099f1d8901bf3, (uint32_t)(probe) * 1u, 1u);
         (void)at;
         const int c = canon_str_cmp(canon_c_str(defines_d_defines_pool, (uint32_t)(uint64_t)canon_c_bits32(defines_d_SlotId_0_L7419d99bc3047169, (uint32_t)(at) * 3u, 3u), (uint32_t)UINT64_C(4)), wire);
         if (c == 0) {

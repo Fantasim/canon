@@ -35,7 +35,7 @@ const (
 	positionIDDoc = "The key of an entry of %s. Store or send %s(id): the value is a position, not an id, and changes when entry files move."
 	codedIDDoc    = "The key of an entry of %s. The value is the entry's code, which stays when entry files move; its position is %s(id)."
 	boundDoc      = "%s of %s, from its refinement %s."
-	// optionalValueDoc closes the doc of an optional record or variant value (DECISIONS 764).
+	// optionalValueDoc closes the doc of an optional record, variant, list or map value (DECISIONS 764).
 	optionalValueDoc = "Its acquisition returns NULL when the value is none; its getters take a non-NULL container."
 )
 

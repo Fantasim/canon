@@ -49,14 +49,14 @@ bool fbaked_d_PointId_IsRetired_Lb1bc74a1b89a1309(fbaked_PointId v) {
 
 const unsigned char fbaked_d_PlaceView_Lae3bf6d5464e3f3a = 0;
 
-const fbaked_Home fbaked_d_Home_L017bf37cadbb17f0 = {0};
-const unsigned char fbaked_d_Home_0_L017bf37cadbb17f0[4] = {
+const fbaked_Home fbaked_d_Home_Lee9b652f58f5cb7a = {0};
+const unsigned char fbaked_d_Home_0_Lee9b652f58f5cb7a[4] = {
     0x01, 0x00, 0x00, 0x00,
 };
-const unsigned char fbaked_d_Home_1_L017bf37cadbb17f0[4] = {
+const unsigned char fbaked_d_Home_1_Lee9b652f58f5cb7a[4] = {
     0xed, 0x00, 0x00, 0x00,
 };
-const unsigned char fbaked_d_Home_2_L017bf37cadbb17f0[4] = {
+const unsigned char fbaked_d_Home_2_Lee9b652f58f5cb7a[4] = {
     0x02, 0x00, 0x00, 0x00,
 };
 
@@ -82,8 +82,8 @@ void fbaked_Home_Read(const fbaked_Home *v, fbaked_PlaceView *out) {
     {
         canon_list e;
         e.p_ = NULL;
-        e.at_ = (uint32_t)(((0u) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(fbaked_d_Home_0_L017bf37cadbb17f0, (uint32_t)((0u) - 1u) * 1u, 1u)));
-        e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(fbaked_d_Home_0_L017bf37cadbb17f0, (uint32_t)(0u) * 1u, 1u)) - (((0u) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(fbaked_d_Home_0_L017bf37cadbb17f0, (uint32_t)((0u) - 1u) * 1u, 1u))));
+        e.at_ = (uint32_t)(((0u) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(fbaked_d_Home_0_Lee9b652f58f5cb7a, (uint32_t)((0u) - 1u) * 1u, 1u)));
+        e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(fbaked_d_Home_0_Lee9b652f58f5cb7a, (uint32_t)(0u) * 1u, 1u)) - (((0u) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(fbaked_d_Home_0_Lee9b652f58f5cb7a, (uint32_t)((0u) - 1u) * 1u, 1u))));
         out->trail = e;
     }
     out->head_.has_[0] = 0u;
@@ -125,34 +125,34 @@ void fbaked_Home_Node_Read(const fbaked_Home *v, fbaked_Home_NodeRow row, fcore_
     (void)v;
     (void)row;
     out->has_[0] = 0u;
-    out->label = canon_c_str(fbaked_d_fbaked_pool, (uint32_t)((uint64_t)canon_c_bits32(fbaked_d_Home_1_L017bf37cadbb17f0, (uint32_t)(row.i_) * 4u, 4u)), (uint32_t)(UINT64_C(1)));
+    out->label = canon_c_str(fbaked_d_fbaked_pool, (uint32_t)((uint64_t)canon_c_bits32(fbaked_d_Home_1_Lee9b652f58f5cb7a, (uint32_t)(row.i_) * 4u, 4u)), (uint32_t)(UINT64_C(1)));
     out->next_.p_ = NULL;
     out->next_.at_ = 0u;
-    if ((((uint64_t)canon_c_bits32(fbaked_d_Home_2_L017bf37cadbb17f0, (uint32_t)(row.i_) * 1u, 1u)) != UINT64_C(1)) != 0) {
+    if ((((uint64_t)canon_c_bits32(fbaked_d_Home_2_Lee9b652f58f5cb7a, (uint32_t)(row.i_) * 1u, 1u)) != UINT64_C(1)) != 0) {
         out->has_[0] |= (uint8_t)1u;
         {
             fbaked_Home_NodeRow r;
-            r.i_ = (uint32_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(fbaked_d_Home_2_L017bf37cadbb17f0, (uint32_t)(row.i_) * 1u, 1u)));
+            r.i_ = (uint32_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(fbaked_d_Home_2_Lee9b652f58f5cb7a, (uint32_t)(row.i_) * 1u, 1u)));
             out->next_.p_ = NULL;
             out->next_.at_ = (r).i_;
         }
     }
 }
 
-const fbaked_Places fbaked_d_Places_L6a8ec2fe0f478b24 = {0};
-const unsigned char fbaked_d_Places_0_L6a8ec2fe0f478b24[4] = {
+const fbaked_Places fbaked_d_Places_Lf836f4e6bae128a1 = {0};
+const unsigned char fbaked_d_Places_0_Lf836f4e6bae128a1[4] = {
     0x87, 0x00, 0x00, 0x00,
 };
-const unsigned char fbaked_d_Places_1_L6a8ec2fe0f478b24[4] = {
+const unsigned char fbaked_d_Places_1_Lf836f4e6bae128a1[4] = {
     0x80, 0x00, 0x00, 0x00,
 };
-const unsigned char fbaked_d_Places_2_L6a8ec2fe0f478b24[4] = {
+const unsigned char fbaked_d_Places_2_Lf836f4e6bae128a1[4] = {
     0x08, 0x00, 0x00, 0x00,
 };
-const unsigned char fbaked_d_Places_3_L6a8ec2fe0f478b24[4] = {
+const unsigned char fbaked_d_Places_3_Lf836f4e6bae128a1[4] = {
     0x02, 0x00, 0x00, 0x00,
 };
-const unsigned char fbaked_d_Places_4_L6a8ec2fe0f478b24[4] = {
+const unsigned char fbaked_d_Places_4_Lf836f4e6bae128a1[4] = {
     0x01, 0x00, 0x00, 0x00,
 };
 
@@ -160,29 +160,29 @@ void fbaked_Places_Read(const fbaked_Places *v, fbaked_PlacesRow row, fbaked_Pla
     (void)v;
     (void)row;
     out->has_[0] = 0u;
-    out->name = canon_c_str(fbaked_d_fbaked_pool, (uint32_t)((uint64_t)canon_c_bits32(fbaked_d_Places_0_L6a8ec2fe0f478b24, (uint32_t)(row.i_) * 4u, 4u)), (uint32_t)(UINT64_C(1)));
+    out->name = canon_c_str(fbaked_d_fbaked_pool, (uint32_t)((uint64_t)canon_c_bits32(fbaked_d_Places_0_Lf836f4e6bae128a1, (uint32_t)(row.i_) * 4u, 4u)), (uint32_t)(UINT64_C(1)));
     {
         fbaked_Places_AtRow r;
         r.i_ = (uint32_t)(row.i_);
         fbaked_Places_At_Read(v, r, &out->at);
     }
-    out->tone = (fcore_Tone)((uint64_t)canon_c_bits32(fbaked_d_Places_3_L6a8ec2fe0f478b24, (uint32_t)(row.i_) * 1u, 1u));
+    out->tone = (fcore_Tone)((uint64_t)canon_c_bits32(fbaked_d_Places_3_Lf836f4e6bae128a1, (uint32_t)(row.i_) * 1u, 1u));
     out->element_ = (fcore_Element)0;
-    if ((((uint64_t)canon_c_bits32(fbaked_d_Places_4_L6a8ec2fe0f478b24, (uint32_t)(row.i_) * 1u, 1u)) != UINT64_C(1)) != 0) {
+    if ((((uint64_t)canon_c_bits32(fbaked_d_Places_4_Lf836f4e6bae128a1, (uint32_t)(row.i_) * 1u, 1u)) != UINT64_C(1)) != 0) {
         out->has_[0] |= (uint8_t)1u;
-        out->element_ = (fcore_Element)(uint8_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(fbaked_d_Places_4_L6a8ec2fe0f478b24, (uint32_t)(row.i_) * 1u, 1u)));
+        out->element_ = (fcore_Element)(uint8_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(fbaked_d_Places_4_Lf836f4e6bae128a1, (uint32_t)(row.i_) * 1u, 1u)));
     }
     {
         fbaked_Places_ShapeRow r;
         r.i_ = (uint32_t)(row.i_);
         fbaked_Places_Shape_Read(v, r, &out->shape);
     }
-    out->item = (fcore_ItemId)((uint64_t)canon_c_bits32(fbaked_d_Places_3_L6a8ec2fe0f478b24, (uint32_t)(row.i_) * 1u, 1u));
+    out->item = (fcore_ItemId)((uint64_t)canon_c_bits32(fbaked_d_Places_3_Lf836f4e6bae128a1, (uint32_t)(row.i_) * 1u, 1u));
     {
         canon_list e;
         e.p_ = NULL;
-        e.at_ = (uint32_t)(((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(fbaked_d_Places_2_L6a8ec2fe0f478b24, (uint32_t)((row.i_) - 1u) * 2u, 2u)));
-        e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(fbaked_d_Places_2_L6a8ec2fe0f478b24, (uint32_t)(row.i_) * 2u, 2u)) - (((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(fbaked_d_Places_2_L6a8ec2fe0f478b24, (uint32_t)((row.i_) - 1u) * 2u, 2u))));
+        e.at_ = (uint32_t)(((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(fbaked_d_Places_2_Lf836f4e6bae128a1, (uint32_t)((row.i_) - 1u) * 2u, 2u)));
+        e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(fbaked_d_Places_2_Lf836f4e6bae128a1, (uint32_t)(row.i_) * 2u, 2u)) - (((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(fbaked_d_Places_2_Lf836f4e6bae128a1, (uint32_t)((row.i_) - 1u) * 2u, 2u))));
         out->trail = e;
     }
     out->head_.has_[0] = 0u;
@@ -194,24 +194,24 @@ void fbaked_Places_Read(const fbaked_Places *v, fbaked_PlacesRow row, fbaked_Pla
 void fbaked_Places_At_Read(const fbaked_Places *v, fbaked_Places_AtRow row, fcore_PointView *out) {
     (void)v;
     (void)row;
-    out->x = (int64_t)((UINT64_C(18446744073709551615) + (uint64_t)canon_c_bits32(fbaked_d_Places_1_L6a8ec2fe0f478b24, (uint32_t)(row.i_) * 4u, 4u)));
-    out->y = (int32_t)((UINT64_C(18446744073709551608) + (uint64_t)canon_c_bits32(fbaked_d_Places_2_L6a8ec2fe0f478b24, (uint32_t)(row.i_) * 4u, 4u)));
+    out->x = (int64_t)((UINT64_C(18446744073709551615) + (uint64_t)canon_c_bits32(fbaked_d_Places_1_Lf836f4e6bae128a1, (uint32_t)(row.i_) * 4u, 4u)));
+    out->y = (int32_t)((UINT64_C(18446744073709551608) + (uint64_t)canon_c_bits32(fbaked_d_Places_2_Lf836f4e6bae128a1, (uint32_t)(row.i_) * 4u, 4u)));
 }
 
 void fbaked_Places_Shape_Read(const fbaked_Places *v, fbaked_Places_ShapeRow row, fcore_ShapeView *out) {
     (void)v;
     (void)row;
-    out->kind = (fcore_ShapeKind)((uint64_t)canon_c_bits32(fbaked_d_Places_4_L6a8ec2fe0f478b24, (uint32_t)(row.i_) * 1u, 1u));
+    out->kind = (fcore_ShapeKind)((uint64_t)canon_c_bits32(fbaked_d_Places_4_Lf836f4e6bae128a1, (uint32_t)(row.i_) * 1u, 1u));
     if (out->kind == 0) {
-        out->as.circle.r = (int64_t)((UINT64_C(9) + (uint64_t)canon_c_bits32(fbaked_d_Places_4_L6a8ec2fe0f478b24, (uint32_t)(row.i_) * 1u, 1u)));
+        out->as.circle.r = (int64_t)((UINT64_C(9) + (uint64_t)canon_c_bits32(fbaked_d_Places_4_Lf836f4e6bae128a1, (uint32_t)(row.i_) * 1u, 1u)));
     }
 }
 
 void fbaked_Places_Trail_Read(const fbaked_Places *v, fbaked_Places_TrailRow row, fcore_PointView *out) {
     (void)v;
     (void)row;
-    out->x = (int64_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(fbaked_d_Places_3_L6a8ec2fe0f478b24, (uint32_t)(row.i_) * 1u, 1u)));
-    out->y = (int32_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(fbaked_d_Places_3_L6a8ec2fe0f478b24, (uint32_t)(row.i_) * 1u, 1u)));
+    out->x = (int64_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(fbaked_d_Places_3_Lf836f4e6bae128a1, (uint32_t)(row.i_) * 1u, 1u)));
+    out->y = (int32_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(fbaked_d_Places_3_Lf836f4e6bae128a1, (uint32_t)(row.i_) * 1u, 1u)));
 }
 
 void fbaked_Places_Node_Read(const fbaked_Places *v, fbaked_Places_NodeRow row, fcore_NodeView *out) {

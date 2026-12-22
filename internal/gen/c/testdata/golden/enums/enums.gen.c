@@ -66,10 +66,10 @@ static const unsigned char enums_d_Status_0_L5e02803c0f1d27c0[6] = {
 static const unsigned char enums_d_Status_1_L5e02803c0f1d27c0[4] = {
     0x28, 0x00, 0x00, 0x00,
 };
-static const uint64_t enums_d_Status_2_L5e02803c0f1d27c0[1] = {
+static const uint64_t enums_d_Status_4_L5e02803c0f1d27c0[1] = {
     UINT64_C(0x0000000000000002),
 };
-static const unsigned char enums_d_Status_3_L5e02803c0f1d27c0[4] = {
+static const unsigned char enums_d_Status_5_L5e02803c0f1d27c0[4] = {
     0x06, 0x00, 0x00, 0x00,
 };
 
@@ -89,7 +89,7 @@ bool enums_d_Status_FromWire_L5e02803c0f1d27c0(canon_str wire, enums_Status *out
     size_t lo = 0u, hi = 3u;
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
-        const size_t at = (size_t)(uint64_t)canon_c_bits32(enums_d_Status_3_L5e02803c0f1d27c0, (uint32_t)(probe) * 2u, 2u);
+        const size_t at = (size_t)(uint64_t)canon_c_bits32(enums_d_Status_5_L5e02803c0f1d27c0, (uint32_t)(probe) * 2u, 2u);
         (void)at;
         const int c = canon_str_cmp(canon_c_str(enums_d_enums_pool, (uint32_t)(uint64_t)canon_c_bits32(enums_d_Status_0_L5e02803c0f1d27c0, (uint32_t)(at) * 7u, 7u), (uint32_t)(UINT64_C(4) + (uint64_t)canon_c_bits32(enums_d_Status_1_L5e02803c0f1d27c0, (uint32_t)(at) * 2u, 2u))), wire);
         if (c == 0) {
@@ -109,14 +109,14 @@ bool enums_d_Status_FromWire_L5e02803c0f1d27c0(canon_str wire, enums_Status *out
 bool enums_d_Status_IsRetired_L5e02803c0f1d27c0(enums_Status v) {
     const size_t p = (size_t)v;
     if (p >= 3u) CANON_C_TRAP();
-    return (uint64_t)canon_c_bit(enums_d_Status_2_L5e02803c0f1d27c0, (uint32_t)(p)) != 0u;
+    return (uint64_t)canon_c_bit(enums_d_Status_4_L5e02803c0f1d27c0, (uint32_t)(p)) != 0u;
 }
 
 enums_Status enums_d_Status_LiveMember_L5e02803c0f1d27c0(size_t i) {
     size_t p, seen = 0u;
     if (i >= 2u) CANON_C_TRAP();
     for (p = 0u; p < 3u; p++) {
-        if ((uint64_t)canon_c_bit(enums_d_Status_2_L5e02803c0f1d27c0, (uint32_t)(p)) == 0u) {
+        if ((uint64_t)canon_c_bit(enums_d_Status_4_L5e02803c0f1d27c0, (uint32_t)(p)) == 0u) {
             if (seen == i) {
                 return (enums_Status)p;
             }
@@ -127,35 +127,35 @@ enums_Status enums_d_Status_LiveMember_L5e02803c0f1d27c0(size_t i) {
     return (enums_Status)0;
 }
 
-const unsigned char enums_d_Element_Lafc17c722a36dc7e = 0;
-static const unsigned char enums_d_Element_0_Lafc17c722a36dc7e[5] = {
-    0x40, 0x09, 0x00, 0x00, 0x00,
-};
-const unsigned char enums_d_Element_2_Lafc17c722a36dc7e[4] = {
+const unsigned char enums_d_Element_Lc442beaca3c4e93a = 0;
+const unsigned char enums_d_Element_0_Lc442beaca3c4e93a[4] = {
     0x34, 0x00, 0x00, 0x00,
 };
+static const unsigned char enums_d_Element_1_Lc442beaca3c4e93a[5] = {
+    0x40, 0x09, 0x00, 0x00, 0x00,
+};
 
-canon_str enums_d_Element_ToName_Lafc17c722a36dc7e(enums_Element v) {
+canon_str enums_d_Element_ToName_Lc442beaca3c4e93a(enums_Element v) {
     const size_t p = enums_d_ElementOrdinalOfCode((uint8_t)v);
     if (p >= 3u) CANON_C_TRAP();
-    return canon_c_str(enums_d_enums_pool, (uint32_t)(uint64_t)canon_c_bits32(enums_d_Element_0_Lafc17c722a36dc7e, (uint32_t)(p) * 4u, 4u), (uint32_t)(UINT64_C(4) + (uint64_t)canon_c_bits32(enums_d_Rarity_1_L88be4c33d404420d, (uint32_t)(p) * 1u, 1u)));
+    return canon_c_str(enums_d_enums_pool, (uint32_t)(uint64_t)canon_c_bits32(enums_d_Element_1_Lc442beaca3c4e93a, (uint32_t)(p) * 4u, 4u), (uint32_t)(UINT64_C(4) + (uint64_t)canon_c_bits32(enums_d_Rarity_1_L88be4c33d404420d, (uint32_t)(p) * 1u, 1u)));
 }
 
-canon_str enums_d_Element_ToWire_Lafc17c722a36dc7e(enums_Element v) {
+canon_str enums_d_Element_ToWire_Lc442beaca3c4e93a(enums_Element v) {
     const size_t p = enums_d_ElementOrdinalOfCode((uint8_t)v);
     if (p >= 3u) CANON_C_TRAP();
-    return canon_c_str(enums_d_enums_pool, (uint32_t)(uint64_t)canon_c_bits32(enums_d_Element_0_Lafc17c722a36dc7e, (uint32_t)(p) * 4u, 4u), (uint32_t)(UINT64_C(4) + (uint64_t)canon_c_bits32(enums_d_Rarity_1_L88be4c33d404420d, (uint32_t)(p) * 1u, 1u)));
+    return canon_c_str(enums_d_enums_pool, (uint32_t)(uint64_t)canon_c_bits32(enums_d_Element_1_Lc442beaca3c4e93a, (uint32_t)(p) * 4u, 4u), (uint32_t)(UINT64_C(4) + (uint64_t)canon_c_bits32(enums_d_Rarity_1_L88be4c33d404420d, (uint32_t)(p) * 1u, 1u)));
 }
 
-bool enums_d_Element_FromWire_Lafc17c722a36dc7e(canon_str wire, enums_Element *out) {
+bool enums_d_Element_FromWire_Lc442beaca3c4e93a(canon_str wire, enums_Element *out) {
     size_t lo = 0u, hi = 3u;
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
         const size_t at = probe;
         (void)at;
-        const int c = canon_str_cmp(canon_c_str(enums_d_enums_pool, (uint32_t)(uint64_t)canon_c_bits32(enums_d_Element_0_Lafc17c722a36dc7e, (uint32_t)(at) * 4u, 4u), (uint32_t)(UINT64_C(4) + (uint64_t)canon_c_bits32(enums_d_Rarity_1_L88be4c33d404420d, (uint32_t)(at) * 1u, 1u))), wire);
+        const int c = canon_str_cmp(canon_c_str(enums_d_enums_pool, (uint32_t)(uint64_t)canon_c_bits32(enums_d_Element_1_Lc442beaca3c4e93a, (uint32_t)(at) * 4u, 4u), (uint32_t)(UINT64_C(4) + (uint64_t)canon_c_bits32(enums_d_Rarity_1_L88be4c33d404420d, (uint32_t)(at) * 1u, 1u))), wire);
         if (c == 0) {
-            *out = (enums_Element)(uint8_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(enums_d_Element_2_Lafc17c722a36dc7e, (uint32_t)(at) * 2u, 2u));
+            *out = (enums_Element)(uint8_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(enums_d_Element_0_Lc442beaca3c4e93a, (uint32_t)(at) * 2u, 2u));
             return true;
         }
         if (c < 0) {
@@ -168,13 +168,13 @@ bool enums_d_Element_FromWire_Lafc17c722a36dc7e(canon_str wire, enums_Element *o
     return false;
 }
 
-bool enums_d_Element_IsRetired_Lafc17c722a36dc7e(enums_Element v) {
+bool enums_d_Element_IsRetired_Lc442beaca3c4e93a(enums_Element v) {
     const size_t p = enums_d_ElementOrdinalOfCode((uint8_t)v);
     if (p >= 3u) CANON_C_TRAP();
     return UINT64_C(0) != 0u;
 }
 
-bool enums_d_Element_FromCode_Lafc17c722a36dc7e(uint8_t code, enums_Element *out) {
+bool enums_d_Element_FromCode_Lc442beaca3c4e93a(uint8_t code, enums_Element *out) {
     if (enums_d_ElementOrdinalOfCode(code) >= 3u) {
         *out = (enums_Element)0;
         return false;
@@ -183,41 +183,41 @@ bool enums_d_Element_FromCode_Lafc17c722a36dc7e(uint8_t code, enums_Element *out
     return true;
 }
 
-const unsigned char enums_d_Wide_Le43f2ea7de5d09e8 = 0;
-static const unsigned char enums_d_Wide_0_Le43f2ea7de5d09e8[8] = {
-    0xb4, 0xec, 0xad, 0x64, 0x05, 0x00, 0x00, 0x00,
-};
-static const unsigned char enums_d_Wide_1_Le43f2ea7de5d09e8[5] = {
-    0x48, 0x00, 0x00, 0x00, 0x00,
-};
-static const unsigned char enums_d_Wide_2_Le43f2ea7de5d09e8[5] = {
-    0x83, 0x18, 0x00, 0x00, 0x00,
-};
-const uint64_t enums_d_Wide_3_Le43f2ea7de5d09e8[5] = {
+const unsigned char enums_d_Wide_Ldfb5ec6919a44301 = 0;
+const uint64_t enums_d_Wide_0_Ldfb5ec6919a44301[5] = {
     UINT64_C(0), UINT64_C(9223372033854775807), UINT64_C(9223372036854775807), UINT64_C(9223372039854775807), UINT64_C(18446744073709551614),
 };
+static const unsigned char enums_d_Wide_1_Ldfb5ec6919a44301[8] = {
+    0xb4, 0xec, 0xad, 0x64, 0x05, 0x00, 0x00, 0x00,
+};
+static const unsigned char enums_d_Wide_2_Ldfb5ec6919a44301[5] = {
+    0x48, 0x00, 0x00, 0x00, 0x00,
+};
+static const unsigned char enums_d_Wide_5_Ldfb5ec6919a44301[5] = {
+    0x83, 0x18, 0x00, 0x00, 0x00,
+};
 
-canon_str enums_d_Wide_ToName_Le43f2ea7de5d09e8(enums_Wide v) {
+canon_str enums_d_Wide_ToName_Ldfb5ec6919a44301(enums_Wide v) {
     const size_t p = enums_d_WideOrdinalOfCode((int64_t)v);
     if (p >= 5u) CANON_C_TRAP();
-    return canon_c_str(enums_d_enums_pool, (uint32_t)(uint64_t)canon_c_bits32(enums_d_Wide_0_Le43f2ea7de5d09e8, (uint32_t)(p) * 7u, 7u), (uint32_t)(UINT64_C(3) + (uint64_t)canon_c_bits32(enums_d_Wide_1_Le43f2ea7de5d09e8, (uint32_t)(p) * 2u, 2u)));
+    return canon_c_str(enums_d_enums_pool, (uint32_t)(uint64_t)canon_c_bits32(enums_d_Wide_1_Ldfb5ec6919a44301, (uint32_t)(p) * 7u, 7u), (uint32_t)(UINT64_C(3) + (uint64_t)canon_c_bits32(enums_d_Wide_2_Ldfb5ec6919a44301, (uint32_t)(p) * 2u, 2u)));
 }
 
-canon_str enums_d_Wide_ToWire_Le43f2ea7de5d09e8(enums_Wide v) {
+canon_str enums_d_Wide_ToWire_Ldfb5ec6919a44301(enums_Wide v) {
     const size_t p = enums_d_WideOrdinalOfCode((int64_t)v);
     if (p >= 5u) CANON_C_TRAP();
-    return canon_c_str(enums_d_enums_pool, (uint32_t)(uint64_t)canon_c_bits32(enums_d_Wide_0_Le43f2ea7de5d09e8, (uint32_t)(p) * 7u, 7u), (uint32_t)(UINT64_C(3) + (uint64_t)canon_c_bits32(enums_d_Wide_1_Le43f2ea7de5d09e8, (uint32_t)(p) * 2u, 2u)));
+    return canon_c_str(enums_d_enums_pool, (uint32_t)(uint64_t)canon_c_bits32(enums_d_Wide_1_Ldfb5ec6919a44301, (uint32_t)(p) * 7u, 7u), (uint32_t)(UINT64_C(3) + (uint64_t)canon_c_bits32(enums_d_Wide_2_Ldfb5ec6919a44301, (uint32_t)(p) * 2u, 2u)));
 }
 
-bool enums_d_Wide_FromWire_Le43f2ea7de5d09e8(canon_str wire, enums_Wide *out) {
+bool enums_d_Wide_FromWire_Ldfb5ec6919a44301(canon_str wire, enums_Wide *out) {
     size_t lo = 0u, hi = 5u;
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
-        const size_t at = (size_t)(uint64_t)canon_c_bits32(enums_d_Wide_2_Le43f2ea7de5d09e8, (uint32_t)(probe) * 3u, 3u);
+        const size_t at = (size_t)(uint64_t)canon_c_bits32(enums_d_Wide_5_Ldfb5ec6919a44301, (uint32_t)(probe) * 3u, 3u);
         (void)at;
-        const int c = canon_str_cmp(canon_c_str(enums_d_enums_pool, (uint32_t)(uint64_t)canon_c_bits32(enums_d_Wide_0_Le43f2ea7de5d09e8, (uint32_t)(at) * 7u, 7u), (uint32_t)(UINT64_C(3) + (uint64_t)canon_c_bits32(enums_d_Wide_1_Le43f2ea7de5d09e8, (uint32_t)(at) * 2u, 2u))), wire);
+        const int c = canon_str_cmp(canon_c_str(enums_d_enums_pool, (uint32_t)(uint64_t)canon_c_bits32(enums_d_Wide_1_Ldfb5ec6919a44301, (uint32_t)(at) * 7u, 7u), (uint32_t)(UINT64_C(3) + (uint64_t)canon_c_bits32(enums_d_Wide_2_Ldfb5ec6919a44301, (uint32_t)(at) * 2u, 2u))), wire);
         if (c == 0) {
-            *out = (enums_Wide)(int64_t)(UINT64_C(9223372036854775809) + (uint64_t)enums_d_Wide_3_Le43f2ea7de5d09e8[at]);
+            *out = (enums_Wide)(int64_t)(UINT64_C(9223372036854775809) + (uint64_t)enums_d_Wide_0_Ldfb5ec6919a44301[at]);
             return true;
         }
         if (c < 0) {
@@ -230,13 +230,13 @@ bool enums_d_Wide_FromWire_Le43f2ea7de5d09e8(canon_str wire, enums_Wide *out) {
     return false;
 }
 
-bool enums_d_Wide_IsRetired_Le43f2ea7de5d09e8(enums_Wide v) {
+bool enums_d_Wide_IsRetired_Ldfb5ec6919a44301(enums_Wide v) {
     const size_t p = enums_d_WideOrdinalOfCode((int64_t)v);
     if (p >= 5u) CANON_C_TRAP();
     return UINT64_C(0) != 0u;
 }
 
-bool enums_d_Wide_FromCode_Le43f2ea7de5d09e8(int64_t code, enums_Wide *out) {
+bool enums_d_Wide_FromCode_Ldfb5ec6919a44301(int64_t code, enums_Wide *out) {
     if (enums_d_WideOrdinalOfCode(code) >= 5u) {
         *out = (enums_Wide)0;
         return false;
@@ -245,39 +245,39 @@ bool enums_d_Wide_FromCode_Le43f2ea7de5d09e8(int64_t code, enums_Wide *out) {
     return true;
 }
 
-const unsigned char enums_d_Flags32_L4a0f9e32fd3bb126 = 0;
-static const unsigned char enums_d_Flags32_0_L4a0f9e32fd3bb126[5] = {
-    0xcd, 0x14, 0x00, 0x00, 0x00,
-};
-static const unsigned char enums_d_Flags32_1_L4a0f9e32fd3bb126[4] = {
-    0x01, 0x00, 0x00, 0x00,
-};
-const unsigned char enums_d_Flags32_2_L4a0f9e32fd3bb126[15] = {
+const unsigned char enums_d_Flags32_Lc83f84823be218db = 0;
+const unsigned char enums_d_Flags32_0_Lc83f84823be218db[15] = {
     0x00, 0x00, 0x00, 0x00, 0xff, 0x27, 0x6b, 0xee, 0x00, 0x00, 0x00, 0x00,
     0x00, 0x00, 0x00,
 };
+static const unsigned char enums_d_Flags32_1_Lc83f84823be218db[5] = {
+    0xcd, 0x14, 0x00, 0x00, 0x00,
+};
+static const unsigned char enums_d_Flags32_3_Lc83f84823be218db[4] = {
+    0x01, 0x00, 0x00, 0x00,
+};
 
-canon_str enums_d_Flags32_ToName_L4a0f9e32fd3bb126(enums_Flags32 v) {
+canon_str enums_d_Flags32_ToName_Lc83f84823be218db(enums_Flags32 v) {
     const size_t p = enums_d_Flags32OrdinalOfCode((uint32_t)v);
     if (p >= 2u) CANON_C_TRAP();
-    return canon_c_str(enums_d_enums_pool, (uint32_t)(uint64_t)canon_c_bits32(enums_d_Flags32_0_L4a0f9e32fd3bb126, (uint32_t)(p) * 7u, 7u), (uint32_t)UINT64_C(5));
+    return canon_c_str(enums_d_enums_pool, (uint32_t)(uint64_t)canon_c_bits32(enums_d_Flags32_1_Lc83f84823be218db, (uint32_t)(p) * 7u, 7u), (uint32_t)UINT64_C(5));
 }
 
-canon_str enums_d_Flags32_ToWire_L4a0f9e32fd3bb126(enums_Flags32 v) {
+canon_str enums_d_Flags32_ToWire_Lc83f84823be218db(enums_Flags32 v) {
     const size_t p = enums_d_Flags32OrdinalOfCode((uint32_t)v);
     if (p >= 2u) CANON_C_TRAP();
-    return canon_c_str(enums_d_enums_pool, (uint32_t)(uint64_t)canon_c_bits32(enums_d_Flags32_0_L4a0f9e32fd3bb126, (uint32_t)(p) * 7u, 7u), (uint32_t)UINT64_C(5));
+    return canon_c_str(enums_d_enums_pool, (uint32_t)(uint64_t)canon_c_bits32(enums_d_Flags32_1_Lc83f84823be218db, (uint32_t)(p) * 7u, 7u), (uint32_t)UINT64_C(5));
 }
 
-bool enums_d_Flags32_FromWire_L4a0f9e32fd3bb126(canon_str wire, enums_Flags32 *out) {
+bool enums_d_Flags32_FromWire_Lc83f84823be218db(canon_str wire, enums_Flags32 *out) {
     size_t lo = 0u, hi = 2u;
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
-        const size_t at = (size_t)(uint64_t)canon_c_bits32(enums_d_Flags32_1_L4a0f9e32fd3bb126, (uint32_t)(probe) * 1u, 1u);
+        const size_t at = (size_t)(uint64_t)canon_c_bits32(enums_d_Flags32_3_Lc83f84823be218db, (uint32_t)(probe) * 1u, 1u);
         (void)at;
-        const int c = canon_str_cmp(canon_c_str(enums_d_enums_pool, (uint32_t)(uint64_t)canon_c_bits32(enums_d_Flags32_0_L4a0f9e32fd3bb126, (uint32_t)(at) * 7u, 7u), (uint32_t)UINT64_C(5)), wire);
+        const int c = canon_str_cmp(canon_c_str(enums_d_enums_pool, (uint32_t)(uint64_t)canon_c_bits32(enums_d_Flags32_1_Lc83f84823be218db, (uint32_t)(at) * 7u, 7u), (uint32_t)UINT64_C(5)), wire);
         if (c == 0) {
-            *out = (enums_Flags32)(uint32_t)(UINT64_C(1) + canon_c_bits64(enums_d_Flags32_2_L4a0f9e32fd3bb126, (uint64_t)(at) * 32u, 32u));
+            *out = (enums_Flags32)(uint32_t)(UINT64_C(1) + canon_c_bits64(enums_d_Flags32_0_Lc83f84823be218db, (uint64_t)(at) * 32u, 32u));
             return true;
         }
         if (c < 0) {
@@ -290,13 +290,13 @@ bool enums_d_Flags32_FromWire_L4a0f9e32fd3bb126(canon_str wire, enums_Flags32 *o
     return false;
 }
 
-bool enums_d_Flags32_IsRetired_L4a0f9e32fd3bb126(enums_Flags32 v) {
+bool enums_d_Flags32_IsRetired_Lc83f84823be218db(enums_Flags32 v) {
     const size_t p = enums_d_Flags32OrdinalOfCode((uint32_t)v);
     if (p >= 2u) CANON_C_TRAP();
     return UINT64_C(0) != 0u;
 }
 
-bool enums_d_Flags32_FromCode_L4a0f9e32fd3bb126(uint32_t code, enums_Flags32 *out) {
+bool enums_d_Flags32_FromCode_Lc83f84823be218db(uint32_t code, enums_Flags32 *out) {
     if (enums_d_Flags32OrdinalOfCode(code) >= 2u) {
         *out = (enums_Flags32)0;
         return false;
@@ -464,7 +464,7 @@ static const unsigned char enums_d_EffectKind_0_Lbdbfccb693d72d34[6] = {
 static const unsigned char enums_d_EffectKind_1_Lbdbfccb693d72d34[4] = {
     0x30, 0x00, 0x00, 0x00,
 };
-static const unsigned char enums_d_EffectKind_2_Lbdbfccb693d72d34[4] = {
+static const unsigned char enums_d_EffectKind_4_Lbdbfccb693d72d34[4] = {
     0x21, 0x00, 0x00, 0x00,
 };
 
@@ -484,7 +484,7 @@ bool enums_d_EffectKind_FromWire_Lbdbfccb693d72d34(canon_str wire, enums_EffectK
     size_t lo = 0u, hi = 3u;
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
-        const size_t at = (size_t)(uint64_t)canon_c_bits32(enums_d_EffectKind_2_Lbdbfccb693d72d34, (uint32_t)(probe) * 2u, 2u);
+        const size_t at = (size_t)(uint64_t)canon_c_bits32(enums_d_EffectKind_4_Lbdbfccb693d72d34, (uint32_t)(probe) * 2u, 2u);
         (void)at;
         const int c = canon_str_cmp(canon_c_str(enums_d_enums_pool, (uint32_t)(uint64_t)canon_c_bits32(enums_d_EffectKind_0_Lbdbfccb693d72d34, (uint32_t)(at) * 6u, 6u), (uint32_t)(UINT64_C(4) + (uint64_t)canon_c_bits32(enums_d_EffectKind_1_Lbdbfccb693d72d34, (uint32_t)(at) * 2u, 2u))), wire);
         if (c == 0) {

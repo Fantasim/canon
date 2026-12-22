@@ -1,6 +1,8 @@
 package cgen_test
 
 import (
+	"os"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strconv"
@@ -21,7 +23,7 @@ var defined = regexp.MustCompile(`(?m)^(static )?const ([a-z0-9_ ]+) (\w+)\[\d+\
 var arrayOwner = regexp.MustCompile(`_\d+_L[0-9a-f]{16}$`)
 
 // repeats are the arrays of src that DECISIONS 766 (4) has written once: equal in element type and elements to an earlier
-// one of their block, or static as the earlier one is.
+// one of their block, or to one of another block when either is static.
 func repeats(src string) []string {
 	type array struct {
 		static bool
@@ -32,7 +34,7 @@ func repeats(src string) []string {
 	for _, m := range defined.FindAllStringSubmatch(src, -1) {
 		a, data := array{m[1] != "", m[3]}, m[2]+"\n"+m[4]
 		for _, b := range seen[data] {
-			if a.static && b.static || arrayOwner.ReplaceAllString(a.name, "") == arrayOwner.ReplaceAllString(b.name, "") {
+			if a.static || b.static || arrayOwner.ReplaceAllString(a.name, "") == arrayOwner.ReplaceAllString(b.name, "") {
 				out = append(out, a.name+" repeats "+b.name)
 				break
 			}
@@ -42,7 +44,7 @@ func repeats(src string) []string {
 	return out
 }
 
-// DECISIONS 766 (4): in every fixture's and example's .gen.c, under both header modes, no two arrays of one block and no two static arrays are equal in element type and bytes.
+// DECISIONS 766 (4): in every fixture's and example's .gen.c, under both header modes, two arrays equal in element type and bytes are externs of two blocks.
 func TestEqualArraysOnce(t *testing.T) {
 	for _, s := range subjects(t) {
 		for _, header := range []ir.CHeader{ir.CHeaderInline, ir.CHeaderStable} {
@@ -196,4 +198,108 @@ func TestSelectedValuesRead(t *testing.T) {
 			})
 		}
 	}
+}
+
+// codedEnum is DECISIONS 766 (4)'s case: names of equal length, codes of its own order, the wire of aa given.
+func codedEnum(wire string) *ir.Enum {
+	e := oneEnum("E", "aa", "bb", "cc")
+	e.Codes = &ir.TypeRef{Kind: types.Int, Bits: 8}
+	for i, code := range []int64{1, 9, 4} {
+		e.Members[i].Code = code
+	}
+	e.Members[0].Wire = wire
+	return e
+}
+
+// CODEGEN.md §8a.2 CL-15, §8a.3 CS-04, DECISIONS 766 (4): an array's number is its place before merging, so an edit of one wire, which parts or joins an enum's equal name and wire arrays, changes the .gen.c alone: no header text, no stamp.
+func TestWireEditKeepsHeader(t *testing.T) {
+	for _, header := range bothHeaders {
+		e := handEmit(ir.ModeBaked)
+		e.CHeader = header
+		before := generate(t, subject{handPackage(codedEnum("aa")), e})
+		after := generate(t, subject{handPackage(codedEnum("ab")), e})
+		if fileOf(t, before, ".gen.h") != fileOf(t, after, ".gen.h") {
+			t.Errorf("%s: a wire edit changed the header:\n%s\nwas:\n%s", headerNames[header], fileOf(t, after, ".gen.h"), fileOf(t, before, ".gen.h"))
+		}
+		if fileOf(t, before, ".gen.c") == fileOf(t, after, ".gen.c") {
+			t.Errorf("%s: a wire edit changed nothing", headerNames[header])
+		}
+	}
+}
+
+// CODEGEN.md §8a.2 CL-15, §8a.3 CS-04 rule 1, DECISIONS 757, 766 (4): over every baked fixture and both header modes, editing any one enum member's wire leaves every type block's text and stamp alone.
+func TestWireEditsKeepTypeBlocks(t *testing.T) {
+	edits := 0
+	for _, name := range bakedNames {
+		p := freshBaked(t, bakedDir, name)
+		for _, header := range bothHeaders {
+			e := *cEmit(p)
+			e.CHeader = header
+			for _, en := range enumsOf(p) {
+				edits += wireEdits(t, p, &e, en)
+			}
+		}
+	}
+	if edits == 0 {
+		t.Fatal("no wire edited")
+	}
+}
+
+// wireEdits edits each of en's wires in turn, holds p's type blocks under e unmoved by it, and counts the edits.
+func wireEdits(t *testing.T, p *ir.Package, e *ir.Emit, en *ir.Enum) int {
+	t.Helper()
+	before := declaredText(t, p, e)
+	for _, m := range en.Members {
+		wire := m.Wire
+		m.Wire = "a longer wire than " + wire
+		if declaredText(t, p, e) != before {
+			t.Errorf("%s%s: the wire of %s.%s moved a type block", p.Name, headerNames[e.CHeader], en.Name, m.Name)
+		}
+		m.Wire = wire
+	}
+	return len(en.Members)
+}
+
+// CODEGEN.md §8a.2 CL-15, DECISIONS 757, 766 (4): a table whose keys' pool offsets equal its key index keeps its id block's text and stamp when another string moves the keys in the pool.
+func TestPoolMoveKeepsIDBlock(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(dir, "moved"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range [][2]string{
+		{"project.canon", "project moved {\n  canon: \"0.2\"\n  roots {\n    out: \"out\"\n  }\n}\n"},
+		{"moved/moved.canon", "package moved\n\nenum E {\n  z\n}\n\nrecord Row {\n  n: Int\n}\n\n" +
+			"let rows: table Row = {\n  b { n: 1 }\n  a { n: 2 }\n}\n\nemit c { out: \"@out/c/moved\" }\n"},
+	} {
+		if err := os.WriteFile(filepath.Join(dir, f[0]), []byte(f[1]), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	p := freshBaked(t, dir, "moved")
+	before := declaredText(t, p, cEmit(p))
+	enumsOf(p)[0].Members[0].Wire = "0" // before a and b in the pool
+	if after := declaredText(t, p, cEmit(p)); after != before {
+		t.Errorf("the id block moved:\n%s\nwas:\n%s", after, before)
+	}
+}
+
+// declaredText is p's type blocks under e, their stamps written.
+func declaredText(t *testing.T, p *ir.Package, e *ir.Emit) string {
+	t.Helper()
+	blocks, err := cgen.DeclaredBlocks(p, e)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return strings.Join(blocks, "\n")
+}
+
+// enumsOf are p's enums.
+func enumsOf(p *ir.Package) []*ir.Enum {
+	var out []*ir.Enum
+	for _, ty := range p.Types {
+		if en, ok := ty.(*ir.Enum); ok {
+			out = append(out, en)
+		}
+	}
+	return out
 }

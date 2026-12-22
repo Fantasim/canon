@@ -36,8 +36,8 @@ typedef enum fcore_Element {
     fcore_Element_WATER = 2
 } fcore_Element;
 enum { fcore_kElementCount = 2 };
-extern const unsigned char fcore_d_Element_Lb67e227019c0e976;
-extern const unsigned char fcore_d_Element_1_Lb67e227019c0e976[];
+extern const unsigned char fcore_d_Element_Lf78f31e991b35906;
+extern const unsigned char fcore_d_Element_0_Lf78f31e991b35906[];
 static inline size_t fcore_d_ElementOrdinalOfCode(uint8_t code) {
     const uint64_t i = (uint64_t)code - UINT64_C(1);
     return i < UINT64_C(2) ? (size_t)i : 2u;
@@ -45,18 +45,18 @@ static inline size_t fcore_d_ElementOrdinalOfCode(uint8_t code) {
 static inline size_t fcore_Element_ToPosition(fcore_Element v) { return fcore_d_ElementOrdinalOfCode((uint8_t)v); }
 static inline fcore_Element fcore_Element_Member(size_t p) {
     if (p >= 2u) CANON_C_TRAP();
-    return (fcore_Element)(uint8_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(fcore_d_Element_1_Lb67e227019c0e976, (uint32_t)(p) * 1u, 1u));
+    return (fcore_Element)(uint8_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(fcore_d_Element_0_Lf78f31e991b35906, (uint32_t)(p) * 1u, 1u));
 }
-canon_str fcore_d_Element_ToName_Lb67e227019c0e976(fcore_Element v);
-static inline canon_str fcore_Element_ToName(fcore_Element v) { return fcore_d_Element_ToName_Lb67e227019c0e976(v); }
-canon_str fcore_d_Element_ToWire_Lb67e227019c0e976(fcore_Element v);
-static inline canon_str fcore_Element_ToWire(fcore_Element v) { return fcore_d_Element_ToWire_Lb67e227019c0e976(v); }
-bool fcore_d_Element_FromWire_Lb67e227019c0e976(canon_str wire, fcore_Element *out);
-static inline bool fcore_Element_FromWire(canon_str wire, fcore_Element *out) { return fcore_d_Element_FromWire_Lb67e227019c0e976(wire, out); }
-bool fcore_d_Element_IsRetired_Lb67e227019c0e976(fcore_Element v);
-static inline bool fcore_Element_IsRetired(fcore_Element v) { return fcore_d_Element_IsRetired_Lb67e227019c0e976(v); }
-bool fcore_d_Element_FromCode_Lb67e227019c0e976(uint8_t code, fcore_Element *out);
-static inline bool fcore_Element_FromCode(uint8_t code, fcore_Element *out) { return fcore_d_Element_FromCode_Lb67e227019c0e976(code, out); }
+canon_str fcore_d_Element_ToName_Lf78f31e991b35906(fcore_Element v);
+static inline canon_str fcore_Element_ToName(fcore_Element v) { return fcore_d_Element_ToName_Lf78f31e991b35906(v); }
+canon_str fcore_d_Element_ToWire_Lf78f31e991b35906(fcore_Element v);
+static inline canon_str fcore_Element_ToWire(fcore_Element v) { return fcore_d_Element_ToWire_Lf78f31e991b35906(v); }
+bool fcore_d_Element_FromWire_Lf78f31e991b35906(canon_str wire, fcore_Element *out);
+static inline bool fcore_Element_FromWire(canon_str wire, fcore_Element *out) { return fcore_d_Element_FromWire_Lf78f31e991b35906(wire, out); }
+bool fcore_d_Element_IsRetired_Lf78f31e991b35906(fcore_Element v);
+static inline bool fcore_Element_IsRetired(fcore_Element v) { return fcore_d_Element_IsRetired_Lf78f31e991b35906(v); }
+bool fcore_d_Element_FromCode_Lf78f31e991b35906(uint8_t code, fcore_Element *out);
+static inline bool fcore_Element_FromCode(uint8_t code, fcore_Element *out) { return fcore_d_Element_FromCode_Lf78f31e991b35906(code, out); }
 
 typedef enum fcore_ShapeKind {
     fcore_ShapeKind_circle = 0,

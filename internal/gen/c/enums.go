@@ -131,8 +131,9 @@ func (g *gen) enum(e *ir.Enum) error {
 	if e.Codes != nil {
 		tab.ordinal = g.pl.EnumOrdinalOfCode(e)
 	}
-	g.own(b, arraysOf([]*clayout.Column{le.Names, le.Wires, le.Retired}, le.FromWire))
+	// The codes first: the header reads them, and a string edit may add or drop a names' or wires' array (CL-15, DECISIONS 766 (4)).
 	g.own(b, arraysOf([]*clayout.Column{le.Codes}, le.OfCode))
+	g.own(b, arraysOf([]*clayout.Column{le.Names, le.Wires, le.Retired}, le.FromWire))
 	if err := g.tableHelpers(b, tab, live); err != nil {
 		return err
 	}

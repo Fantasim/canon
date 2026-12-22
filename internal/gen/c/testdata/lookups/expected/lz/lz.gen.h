@@ -38,14 +38,14 @@ typedef enum lz_Element {
     lz_Element_WIND = 4
 } lz_Element;
 enum { lz_kElementCount = 3 };
-extern const unsigned char lz_d_Element_Ldfa210f652bcbcbe;
-extern const unsigned char lz_d_Element_2_Ldfa210f652bcbcbe[];
+extern const unsigned char lz_d_Element_L42b8f23e6dcad0a7;
+extern const unsigned char lz_d_Element_0_L42b8f23e6dcad0a7[];
 static inline size_t lz_d_ElementOrdinalOfCode(uint8_t code) {
     size_t lo = 0u, hi = 3u;
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
         const size_t at = probe;
-        const uint8_t c = (uint8_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(lz_d_Element_2_Ldfa210f652bcbcbe, (uint32_t)(at) * 2u, 2u));
+        const uint8_t c = (uint8_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(lz_d_Element_0_L42b8f23e6dcad0a7, (uint32_t)(at) * 2u, 2u));
         if (c == code) {
             return at;
         }
@@ -60,18 +60,18 @@ static inline size_t lz_d_ElementOrdinalOfCode(uint8_t code) {
 static inline size_t lz_Element_ToPosition(lz_Element v) { return lz_d_ElementOrdinalOfCode((uint8_t)v); }
 static inline lz_Element lz_Element_Member(size_t p) {
     if (p >= 3u) CANON_C_TRAP();
-    return (lz_Element)(uint8_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(lz_d_Element_2_Ldfa210f652bcbcbe, (uint32_t)(p) * 2u, 2u));
+    return (lz_Element)(uint8_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(lz_d_Element_0_L42b8f23e6dcad0a7, (uint32_t)(p) * 2u, 2u));
 }
-canon_str lz_d_Element_ToName_Ldfa210f652bcbcbe(lz_Element v);
-static inline canon_str lz_Element_ToName(lz_Element v) { return lz_d_Element_ToName_Ldfa210f652bcbcbe(v); }
-canon_str lz_d_Element_ToWire_Ldfa210f652bcbcbe(lz_Element v);
-static inline canon_str lz_Element_ToWire(lz_Element v) { return lz_d_Element_ToWire_Ldfa210f652bcbcbe(v); }
-bool lz_d_Element_FromWire_Ldfa210f652bcbcbe(canon_str wire, lz_Element *out);
-static inline bool lz_Element_FromWire(canon_str wire, lz_Element *out) { return lz_d_Element_FromWire_Ldfa210f652bcbcbe(wire, out); }
-bool lz_d_Element_IsRetired_Ldfa210f652bcbcbe(lz_Element v);
-static inline bool lz_Element_IsRetired(lz_Element v) { return lz_d_Element_IsRetired_Ldfa210f652bcbcbe(v); }
-bool lz_d_Element_FromCode_Ldfa210f652bcbcbe(uint8_t code, lz_Element *out);
-static inline bool lz_Element_FromCode(uint8_t code, lz_Element *out) { return lz_d_Element_FromCode_Ldfa210f652bcbcbe(code, out); }
+canon_str lz_d_Element_ToName_L42b8f23e6dcad0a7(lz_Element v);
+static inline canon_str lz_Element_ToName(lz_Element v) { return lz_d_Element_ToName_L42b8f23e6dcad0a7(v); }
+canon_str lz_d_Element_ToWire_L42b8f23e6dcad0a7(lz_Element v);
+static inline canon_str lz_Element_ToWire(lz_Element v) { return lz_d_Element_ToWire_L42b8f23e6dcad0a7(v); }
+bool lz_d_Element_FromWire_L42b8f23e6dcad0a7(canon_str wire, lz_Element *out);
+static inline bool lz_Element_FromWire(canon_str wire, lz_Element *out) { return lz_d_Element_FromWire_L42b8f23e6dcad0a7(wire, out); }
+bool lz_d_Element_IsRetired_L42b8f23e6dcad0a7(lz_Element v);
+static inline bool lz_Element_IsRetired(lz_Element v) { return lz_d_Element_IsRetired_L42b8f23e6dcad0a7(v); }
+bool lz_d_Element_FromCode_L42b8f23e6dcad0a7(uint8_t code, lz_Element *out);
+static inline bool lz_Element_FromCode(uint8_t code, lz_Element *out) { return lz_d_Element_FromCode_L42b8f23e6dcad0a7(code, out); }
 
 /// The key of an entry of monsters. Store or send lz_MonsterId_ToWire(id): the value is a position, not an id, and changes when entry files move.
 typedef enum lz_MonsterId {

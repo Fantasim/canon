@@ -101,20 +101,17 @@ const unsigned char features_shared_core_d_RewardKind_L94387fb351b78812 = 0;
 static const unsigned char features_shared_core_d_RewardKind_0_L94387fb351b78812[5] = {
     0x6a, 0x03, 0x00, 0x00, 0x00,
 };
-static const unsigned char features_shared_core_d_RewardKind_1_L94387fb351b78812[4] = {
-    0x08, 0x00, 0x00, 0x00,
-};
 
 canon_str features_shared_core_d_RewardKind_ToName_L94387fb351b78812(features_shared_core_RewardKind v) {
     const size_t p = (size_t)v;
     if (p >= 2u) CANON_C_TRAP();
-    return canon_c_str(features_shared_core_d_features_shared_core_pool, (uint32_t)(uint64_t)canon_c_bits32(features_shared_core_d_RewardKind_0_L94387fb351b78812, (uint32_t)(p) * 5u, 5u), (uint32_t)(UINT64_C(5) + (uint64_t)canon_c_bits32(features_shared_core_d_RewardKind_1_L94387fb351b78812, (uint32_t)(p) * 2u, 2u)));
+    return canon_c_str(features_shared_core_d_features_shared_core_pool, (uint32_t)(uint64_t)canon_c_bits32(features_shared_core_d_RewardKind_0_L94387fb351b78812, (uint32_t)(p) * 5u, 5u), (uint32_t)(UINT64_C(5) + (uint64_t)canon_c_bits32(features_shared_core_d_StatusId_1_L553f838a55ae6fda, (uint32_t)(p) * 2u, 2u)));
 }
 
 canon_str features_shared_core_d_RewardKind_ToWire_L94387fb351b78812(features_shared_core_RewardKind v) {
     const size_t p = (size_t)v;
     if (p >= 2u) CANON_C_TRAP();
-    return canon_c_str(features_shared_core_d_features_shared_core_pool, (uint32_t)(uint64_t)canon_c_bits32(features_shared_core_d_RewardKind_0_L94387fb351b78812, (uint32_t)(p) * 5u, 5u), (uint32_t)(UINT64_C(5) + (uint64_t)canon_c_bits32(features_shared_core_d_RewardKind_1_L94387fb351b78812, (uint32_t)(p) * 2u, 2u)));
+    return canon_c_str(features_shared_core_d_features_shared_core_pool, (uint32_t)(uint64_t)canon_c_bits32(features_shared_core_d_RewardKind_0_L94387fb351b78812, (uint32_t)(p) * 5u, 5u), (uint32_t)(UINT64_C(5) + (uint64_t)canon_c_bits32(features_shared_core_d_StatusId_1_L553f838a55ae6fda, (uint32_t)(p) * 2u, 2u)));
 }
 
 bool features_shared_core_d_RewardKind_FromWire_L94387fb351b78812(canon_str wire, features_shared_core_RewardKind *out) {
@@ -123,7 +120,7 @@ bool features_shared_core_d_RewardKind_FromWire_L94387fb351b78812(canon_str wire
         const size_t probe = lo + (hi - lo) / 2u;
         const size_t at = probe;
         (void)at;
-        const int c = canon_str_cmp(canon_c_str(features_shared_core_d_features_shared_core_pool, (uint32_t)(uint64_t)canon_c_bits32(features_shared_core_d_RewardKind_0_L94387fb351b78812, (uint32_t)(at) * 5u, 5u), (uint32_t)(UINT64_C(5) + (uint64_t)canon_c_bits32(features_shared_core_d_RewardKind_1_L94387fb351b78812, (uint32_t)(at) * 2u, 2u))), wire);
+        const int c = canon_str_cmp(canon_c_str(features_shared_core_d_features_shared_core_pool, (uint32_t)(uint64_t)canon_c_bits32(features_shared_core_d_RewardKind_0_L94387fb351b78812, (uint32_t)(at) * 5u, 5u), (uint32_t)(UINT64_C(5) + (uint64_t)canon_c_bits32(features_shared_core_d_StatusId_1_L553f838a55ae6fda, (uint32_t)(at) * 2u, 2u))), wire);
         if (c == 0) {
             *out = (features_shared_core_RewardKind)at;
             return true;

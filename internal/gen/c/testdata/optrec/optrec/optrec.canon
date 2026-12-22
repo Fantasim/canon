@@ -1,4 +1,4 @@
-/// Optional record, variant, list and map values: present, each reads as the value it holds; none, its acquisition is
+/// Optional record, variant, list and map values and results, recursive ones too: present, each reads as the value it holds; none, its acquisition is
 /// NULL (DECISIONS 764).
 package optrec
 
@@ -52,6 +52,50 @@ record Node {
 
 /// A present list of a recursive record, its nested rows in the root segment.
 let trees: [Node]? = [Node { id: 1, kids: [Node { id: 2 }] }, Node { id: 3 }]
+
+/// A tree, reaching itself through a list.
+variant Tree {
+  /// A leaf.
+  leaf {
+    /// Its number.
+    n: Int
+  }
+  /// A fork.
+  fork {
+    /// Its branches.
+    kids: [Tree]
+  }
+}
+
+/// A present recursive record, its nested rows after its own in one segment.
+let node: Node? = Node { id: 4, kids: [Node { id: 5, kids: [Node { id: 6 }] }, Node { id: 7 }] }
+
+/// A none recursive record: its segment holds no row.
+let noNode: Node? = none
+
+/// A present recursive variant.
+let tree: Tree? = Tree.fork { kids: [Tree.leaf { n: 1 }, Tree.fork { kids: [Tree.leaf { n: 2 }] }] }
+
+/// A none recursive variant.
+let noTree: Tree? = none
+
+/// A record result, present.
+export fn foundR() -> R? { return R { a: 8, name: "eight" } }
+
+/// A record result, none.
+export fn lostR() -> R? { return none }
+
+/// A recursive record result, present.
+export fn foundNode() -> Node? { return Node { id: 9, kids: [Node { id: 10 }] } }
+
+/// A recursive record result, none.
+export fn lostNode() -> Node? { return none }
+
+/// A recursive variant result, present.
+export fn foundTree() -> Tree? { return Tree.fork { kids: [Tree.leaf { n: 3 }] } }
+
+/// A recursive variant result, none.
+export fn lostTree() -> Tree? { return none }
 
 /// A present map.
 let m: {String: Int}? = { "a": 1, "b": 2 }

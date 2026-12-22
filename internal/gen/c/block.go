@@ -21,7 +21,6 @@ type block struct {
 	bases       []string
 	arrays      []*cArray
 	byName      map[string]*cArray
-	data        map[string]*cArray
 	stampObject string
 	value       *valueStamp
 	global      func(name string, inline bool) (string, error)
@@ -46,13 +45,15 @@ type typeText struct {
 	pkg, object string
 }
 
-// cArray is an array a block defines in .gen.c (CL-13): its layout, its C name, and whether it is read at all and from the header.
+// cArray is an array a block defines in .gen.c (CL-13): its layout, its C name, whether it is read at all and from the header,
+// whether it holds pool offsets of a type block's strings, and the equal extern of its block written in its place, nil for none.
 type cArray struct {
-	a            *clayout.Array
-	name         string
-	used, extern bool
-	owner        *block
-	floats       []string
+	a                    *clayout.Array
+	name                 string
+	used, extern, pooled bool
+	owner                *block
+	into                 *cArray
+	floats               []string
 }
 
 // open starts the type block of type name, with its type stamp object (CS-04 rule 1).
@@ -68,21 +69,14 @@ func (g *gen) stamped(b *block, name string) string {
 	return g.pl.Stamped(name, zeroStamp)
 }
 
-// own numbers the arrays of cols and lookups in emission order, a shared one read through the array it shares, one equal in element type and bytes to an earlier of the block through that one (CN-03, CL-07, CL-21; DECISIONS 766 (4)): the block's text stays a function of its own arrays.
+// own numbers the arrays of cols and lookups in emission order, a shared one read through the array it shares (CN-03, CL-07, CL-21); one merged later keeps its number, so equal arrays never renumber another (DECISIONS 766 (4)).
 func (g *gen) own(b *block, arrays []*clayout.Array) {
-	if b.data == nil {
-		b.data = map[string]*cArray{}
-	}
 	for _, a := range arrays {
 		if a.Shares != "" || a.Bytes == nil && a.Words == nil {
 			continue
 		}
-		data := dataOf(a)
-		ca, held := b.data[data]
-		if !held {
-			ca = &cArray{a: a, name: g.stamped(b, g.pl.ArrayStem(b.owner, len(b.arrays))), owner: b}
-			b.arrays, b.data[data] = append(b.arrays, ca), ca
-		}
+		ca := &cArray{a: a, name: g.stamped(b, g.pl.ArrayStem(b.owner, len(b.arrays))), owner: b}
+		b.arrays = append(b.arrays, ca)
 		b.byName[a.Name], g.arrays[a.Name] = ca, ca
 	}
 }
@@ -122,6 +116,7 @@ func (b *block) ref(a *clayout.Array, inline bool) (string, error) {
 
 // close stamps b with the hash of its header text (CS-04: comment lines removed, every stamp sixteen zeros) and writes it: in the header its declarations, the externs its inline functions read, those functions and its prototypes; in .gen.c its stamp object, its arrays and its helpers.
 func (g *gen) close(b *block) {
+	merged := b.merge()
 	var h, object writer
 	h.write(b.h.String())
 	stampType := byteType
@@ -132,11 +127,11 @@ func (g *gen) close(b *block) {
 		h.line(0, externObjectFormat, stampType, b.stampObject)
 	}
 	for _, ca := range b.arrays {
-		if ca.used && ca.extern {
+		if ca.used && ca.extern && ca.into == nil {
 			h.line(0, externArrayFormat, elemType(ca.a), ca.name)
 		}
 	}
-	h.write(b.inl.String())
+	h.write(merged.Replace(b.inl.String()))
 	switch {
 	case b.stampObject == "":
 	case b.value != nil:
@@ -148,7 +143,7 @@ func (g *gen) close(b *block) {
 	if b.value != nil {
 		stamp = stampOf(g.zeroed(h.String()) + g.namedTypes(h.String()))
 	}
-	hText, objectText, cText := h.String(), object.String(), b.c.String()
+	hText, objectText, cText := h.String(), object.String(), merged.Replace(b.c.String())
 	for _, base := range b.bases {
 		zero, real := g.pl.Stamped(base, zeroStamp), g.pl.Stamped(base, stamp)
 		hText, objectText, cText = strings.ReplaceAll(hText, zero, real), strings.ReplaceAll(objectText, zero, real), strings.ReplaceAll(cText, zero, real)
@@ -162,6 +157,10 @@ func (g *gen) close(b *block) {
 	g.c.blank()
 	g.c.write(objectText)
 	for _, ca := range b.arrays {
+		if ca.into != nil {
+			ca.name = ca.into.name // an earlier array, its stamp written
+			continue
+		}
 		ca.name = g.real(ca.name)
 		if ca.used {
 			g.c.array(ca)

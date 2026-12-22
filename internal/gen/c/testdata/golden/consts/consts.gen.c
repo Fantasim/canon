@@ -54,7 +54,7 @@ const unsigned char consts_d_ShapeKind_L88ee56f0bbd750de = 0;
 static const unsigned char consts_d_ShapeKind_0_L88ee56f0bbd750de[4] = {
     0x03, 0x00, 0x00, 0x00,
 };
-static const unsigned char consts_d_ShapeKind_1_L88ee56f0bbd750de[4] = {
+static const unsigned char consts_d_ShapeKind_2_L88ee56f0bbd750de[4] = {
     0x01, 0x00, 0x00, 0x00,
 };
 
@@ -74,7 +74,7 @@ bool consts_d_ShapeKind_FromWire_L88ee56f0bbd750de(canon_str wire, consts_ShapeK
     size_t lo = 0u, hi = 2u;
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
-        const size_t at = (size_t)(uint64_t)canon_c_bits32(consts_d_ShapeKind_1_L88ee56f0bbd750de, (uint32_t)(probe) * 1u, 1u);
+        const size_t at = (size_t)(uint64_t)canon_c_bits32(consts_d_ShapeKind_2_L88ee56f0bbd750de, (uint32_t)(probe) * 1u, 1u);
         (void)at;
         const int c = canon_str_cmp(canon_c_str(consts_d_consts_pool, (uint32_t)(uint64_t)canon_c_bits32(consts_d_ShapeKind_0_L88ee56f0bbd750de, (uint32_t)(at) * 2u, 2u), (uint32_t)UINT64_C(3)), wire);
         if (c == 0) {

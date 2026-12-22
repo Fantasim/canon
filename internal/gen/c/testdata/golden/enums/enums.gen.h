@@ -63,14 +63,14 @@ typedef enum enums_Element {
     enums_Element_WIND = 4
 } enums_Element;
 enum { enums_kElementCount = 3 };
-extern const unsigned char enums_d_Element_Lafc17c722a36dc7e;
-extern const unsigned char enums_d_Element_2_Lafc17c722a36dc7e[];
+extern const unsigned char enums_d_Element_Lc442beaca3c4e93a;
+extern const unsigned char enums_d_Element_0_Lc442beaca3c4e93a[];
 static inline size_t enums_d_ElementOrdinalOfCode(uint8_t code) {
     size_t lo = 0u, hi = 3u;
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
         const size_t at = probe;
-        const uint8_t c = (uint8_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(enums_d_Element_2_Lafc17c722a36dc7e, (uint32_t)(at) * 2u, 2u));
+        const uint8_t c = (uint8_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(enums_d_Element_0_Lc442beaca3c4e93a, (uint32_t)(at) * 2u, 2u));
         if (c == code) {
             return at;
         }
@@ -85,18 +85,18 @@ static inline size_t enums_d_ElementOrdinalOfCode(uint8_t code) {
 static inline size_t enums_Element_ToPosition(enums_Element v) { return enums_d_ElementOrdinalOfCode((uint8_t)v); }
 static inline enums_Element enums_Element_Member(size_t p) {
     if (p >= 3u) CANON_C_TRAP();
-    return (enums_Element)(uint8_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(enums_d_Element_2_Lafc17c722a36dc7e, (uint32_t)(p) * 2u, 2u));
+    return (enums_Element)(uint8_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(enums_d_Element_0_Lc442beaca3c4e93a, (uint32_t)(p) * 2u, 2u));
 }
-canon_str enums_d_Element_ToName_Lafc17c722a36dc7e(enums_Element v);
-static inline canon_str enums_Element_ToName(enums_Element v) { return enums_d_Element_ToName_Lafc17c722a36dc7e(v); }
-canon_str enums_d_Element_ToWire_Lafc17c722a36dc7e(enums_Element v);
-static inline canon_str enums_Element_ToWire(enums_Element v) { return enums_d_Element_ToWire_Lafc17c722a36dc7e(v); }
-bool enums_d_Element_FromWire_Lafc17c722a36dc7e(canon_str wire, enums_Element *out);
-static inline bool enums_Element_FromWire(canon_str wire, enums_Element *out) { return enums_d_Element_FromWire_Lafc17c722a36dc7e(wire, out); }
-bool enums_d_Element_IsRetired_Lafc17c722a36dc7e(enums_Element v);
-static inline bool enums_Element_IsRetired(enums_Element v) { return enums_d_Element_IsRetired_Lafc17c722a36dc7e(v); }
-bool enums_d_Element_FromCode_Lafc17c722a36dc7e(uint8_t code, enums_Element *out);
-static inline bool enums_Element_FromCode(uint8_t code, enums_Element *out) { return enums_d_Element_FromCode_Lafc17c722a36dc7e(code, out); }
+canon_str enums_d_Element_ToName_Lc442beaca3c4e93a(enums_Element v);
+static inline canon_str enums_Element_ToName(enums_Element v) { return enums_d_Element_ToName_Lc442beaca3c4e93a(v); }
+canon_str enums_d_Element_ToWire_Lc442beaca3c4e93a(enums_Element v);
+static inline canon_str enums_Element_ToWire(enums_Element v) { return enums_d_Element_ToWire_Lc442beaca3c4e93a(v); }
+bool enums_d_Element_FromWire_Lc442beaca3c4e93a(canon_str wire, enums_Element *out);
+static inline bool enums_Element_FromWire(canon_str wire, enums_Element *out) { return enums_d_Element_FromWire_Lc442beaca3c4e93a(wire, out); }
+bool enums_d_Element_IsRetired_Lc442beaca3c4e93a(enums_Element v);
+static inline bool enums_Element_IsRetired(enums_Element v) { return enums_d_Element_IsRetired_Lc442beaca3c4e93a(v); }
+bool enums_d_Element_FromCode_Lc442beaca3c4e93a(uint8_t code, enums_Element *out);
+static inline bool enums_Element_FromCode(uint8_t code, enums_Element *out) { return enums_d_Element_FromCode_Lc442beaca3c4e93a(code, out); }
 
 /// Codes outside int32_t: a typedef of the code type and one macro per member.
 typedef int64_t enums_Wide;
@@ -107,14 +107,14 @@ typedef int64_t enums_Wide;
 #define enums_Wide_high INT64_C(3000000000)
 #define enums_Wide_top INT64_C(9223372036854775807)
 enum { enums_kWideCount = 5 };
-extern const unsigned char enums_d_Wide_Le43f2ea7de5d09e8;
-extern const uint64_t enums_d_Wide_3_Le43f2ea7de5d09e8[];
+extern const unsigned char enums_d_Wide_Ldfb5ec6919a44301;
+extern const uint64_t enums_d_Wide_0_Ldfb5ec6919a44301[];
 static inline size_t enums_d_WideOrdinalOfCode(int64_t code) {
     size_t lo = 0u, hi = 5u;
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
         const size_t at = probe;
-        const int64_t c = (int64_t)(UINT64_C(9223372036854775809) + (uint64_t)enums_d_Wide_3_Le43f2ea7de5d09e8[at]);
+        const int64_t c = (int64_t)(UINT64_C(9223372036854775809) + (uint64_t)enums_d_Wide_0_Ldfb5ec6919a44301[at]);
         if (c == code) {
             return at;
         }
@@ -129,32 +129,32 @@ static inline size_t enums_d_WideOrdinalOfCode(int64_t code) {
 static inline size_t enums_Wide_ToPosition(enums_Wide v) { return enums_d_WideOrdinalOfCode((int64_t)v); }
 static inline enums_Wide enums_Wide_Member(size_t p) {
     if (p >= 5u) CANON_C_TRAP();
-    return (enums_Wide)(int64_t)(UINT64_C(9223372036854775809) + (uint64_t)enums_d_Wide_3_Le43f2ea7de5d09e8[p]);
+    return (enums_Wide)(int64_t)(UINT64_C(9223372036854775809) + (uint64_t)enums_d_Wide_0_Ldfb5ec6919a44301[p]);
 }
-canon_str enums_d_Wide_ToName_Le43f2ea7de5d09e8(enums_Wide v);
-static inline canon_str enums_Wide_ToName(enums_Wide v) { return enums_d_Wide_ToName_Le43f2ea7de5d09e8(v); }
-canon_str enums_d_Wide_ToWire_Le43f2ea7de5d09e8(enums_Wide v);
-static inline canon_str enums_Wide_ToWire(enums_Wide v) { return enums_d_Wide_ToWire_Le43f2ea7de5d09e8(v); }
-bool enums_d_Wide_FromWire_Le43f2ea7de5d09e8(canon_str wire, enums_Wide *out);
-static inline bool enums_Wide_FromWire(canon_str wire, enums_Wide *out) { return enums_d_Wide_FromWire_Le43f2ea7de5d09e8(wire, out); }
-bool enums_d_Wide_IsRetired_Le43f2ea7de5d09e8(enums_Wide v);
-static inline bool enums_Wide_IsRetired(enums_Wide v) { return enums_d_Wide_IsRetired_Le43f2ea7de5d09e8(v); }
-bool enums_d_Wide_FromCode_Le43f2ea7de5d09e8(int64_t code, enums_Wide *out);
-static inline bool enums_Wide_FromCode(int64_t code, enums_Wide *out) { return enums_d_Wide_FromCode_Le43f2ea7de5d09e8(code, out); }
+canon_str enums_d_Wide_ToName_Ldfb5ec6919a44301(enums_Wide v);
+static inline canon_str enums_Wide_ToName(enums_Wide v) { return enums_d_Wide_ToName_Ldfb5ec6919a44301(v); }
+canon_str enums_d_Wide_ToWire_Ldfb5ec6919a44301(enums_Wide v);
+static inline canon_str enums_Wide_ToWire(enums_Wide v) { return enums_d_Wide_ToWire_Ldfb5ec6919a44301(v); }
+bool enums_d_Wide_FromWire_Ldfb5ec6919a44301(canon_str wire, enums_Wide *out);
+static inline bool enums_Wide_FromWire(canon_str wire, enums_Wide *out) { return enums_d_Wide_FromWire_Ldfb5ec6919a44301(wire, out); }
+bool enums_d_Wide_IsRetired_Ldfb5ec6919a44301(enums_Wide v);
+static inline bool enums_Wide_IsRetired(enums_Wide v) { return enums_d_Wide_IsRetired_Ldfb5ec6919a44301(v); }
+bool enums_d_Wide_FromCode_Ldfb5ec6919a44301(int64_t code, enums_Wide *out);
+static inline bool enums_Wide_FromCode(int64_t code, enums_Wide *out) { return enums_d_Wide_FromCode_Ldfb5ec6919a44301(code, out); }
 
 /// Codes of an unsigned type past int32_t.
 typedef uint32_t enums_Flags32;
 #define enums_Flags32_small INT64_C(1)
 #define enums_Flags32_large INT64_C(4000000000)
 enum { enums_kFlags32Count = 2 };
-extern const unsigned char enums_d_Flags32_L4a0f9e32fd3bb126;
-extern const unsigned char enums_d_Flags32_2_L4a0f9e32fd3bb126[];
+extern const unsigned char enums_d_Flags32_Lc83f84823be218db;
+extern const unsigned char enums_d_Flags32_0_Lc83f84823be218db[];
 static inline size_t enums_d_Flags32OrdinalOfCode(uint32_t code) {
     size_t lo = 0u, hi = 2u;
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
         const size_t at = probe;
-        const uint32_t c = (uint32_t)(UINT64_C(1) + canon_c_bits64(enums_d_Flags32_2_L4a0f9e32fd3bb126, (uint64_t)(at) * 32u, 32u));
+        const uint32_t c = (uint32_t)(UINT64_C(1) + canon_c_bits64(enums_d_Flags32_0_Lc83f84823be218db, (uint64_t)(at) * 32u, 32u));
         if (c == code) {
             return at;
         }
@@ -169,18 +169,18 @@ static inline size_t enums_d_Flags32OrdinalOfCode(uint32_t code) {
 static inline size_t enums_Flags32_ToPosition(enums_Flags32 v) { return enums_d_Flags32OrdinalOfCode((uint32_t)v); }
 static inline enums_Flags32 enums_Flags32_Member(size_t p) {
     if (p >= 2u) CANON_C_TRAP();
-    return (enums_Flags32)(uint32_t)(UINT64_C(1) + canon_c_bits64(enums_d_Flags32_2_L4a0f9e32fd3bb126, (uint64_t)(p) * 32u, 32u));
+    return (enums_Flags32)(uint32_t)(UINT64_C(1) + canon_c_bits64(enums_d_Flags32_0_Lc83f84823be218db, (uint64_t)(p) * 32u, 32u));
 }
-canon_str enums_d_Flags32_ToName_L4a0f9e32fd3bb126(enums_Flags32 v);
-static inline canon_str enums_Flags32_ToName(enums_Flags32 v) { return enums_d_Flags32_ToName_L4a0f9e32fd3bb126(v); }
-canon_str enums_d_Flags32_ToWire_L4a0f9e32fd3bb126(enums_Flags32 v);
-static inline canon_str enums_Flags32_ToWire(enums_Flags32 v) { return enums_d_Flags32_ToWire_L4a0f9e32fd3bb126(v); }
-bool enums_d_Flags32_FromWire_L4a0f9e32fd3bb126(canon_str wire, enums_Flags32 *out);
-static inline bool enums_Flags32_FromWire(canon_str wire, enums_Flags32 *out) { return enums_d_Flags32_FromWire_L4a0f9e32fd3bb126(wire, out); }
-bool enums_d_Flags32_IsRetired_L4a0f9e32fd3bb126(enums_Flags32 v);
-static inline bool enums_Flags32_IsRetired(enums_Flags32 v) { return enums_d_Flags32_IsRetired_L4a0f9e32fd3bb126(v); }
-bool enums_d_Flags32_FromCode_L4a0f9e32fd3bb126(uint32_t code, enums_Flags32 *out);
-static inline bool enums_Flags32_FromCode(uint32_t code, enums_Flags32 *out) { return enums_d_Flags32_FromCode_L4a0f9e32fd3bb126(code, out); }
+canon_str enums_d_Flags32_ToName_Lc83f84823be218db(enums_Flags32 v);
+static inline canon_str enums_Flags32_ToName(enums_Flags32 v) { return enums_d_Flags32_ToName_Lc83f84823be218db(v); }
+canon_str enums_d_Flags32_ToWire_Lc83f84823be218db(enums_Flags32 v);
+static inline canon_str enums_Flags32_ToWire(enums_Flags32 v) { return enums_d_Flags32_ToWire_Lc83f84823be218db(v); }
+bool enums_d_Flags32_FromWire_Lc83f84823be218db(canon_str wire, enums_Flags32 *out);
+static inline bool enums_Flags32_FromWire(canon_str wire, enums_Flags32 *out) { return enums_d_Flags32_FromWire_Lc83f84823be218db(wire, out); }
+bool enums_d_Flags32_IsRetired_Lc83f84823be218db(enums_Flags32 v);
+static inline bool enums_Flags32_IsRetired(enums_Flags32 v) { return enums_d_Flags32_IsRetired_Lc83f84823be218db(v); }
+bool enums_d_Flags32_FromCode_Lc83f84823be218db(uint32_t code, enums_Flags32 *out);
+static inline bool enums_Flags32_FromCode(uint32_t code, enums_Flags32 *out) { return enums_d_Flags32_FromCode_Lc83f84823be218db(code, out); }
 
 /// An enum of no member: a typedef of the narrowest position type.
 typedef uint8_t enums_Nothing;

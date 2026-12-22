@@ -69,10 +69,16 @@ func (g *gen) codedID(v *ir.Value, rec *ir.Record) error {
 	return nil
 }
 
-// exposeIDs marks, in a baked emit, the id block's arrays its table value's accessors read: keys, retired bits, the key index, the codes (CL-18).
+// exposeIDs marks, in a baked emit, the id block's arrays its table value's accessors read: keys, retired bits, the key index, the codes (CL-18); the keys' arrays but their lengths hold the pool's places, never merged in the header (DECISIONS 757).
 func (g *gen) exposeIDs(b *block, ids *clayout.IDs) {
-	if g.e.Mode == ir.ModeBaked {
-		g.expose(b, arraysOf([]*clayout.Column{ids.Keys, ids.Retired, ids.Codes}, ids.Find))
+	if g.e.Mode != ir.ModeBaked {
+		return
+	}
+	g.expose(b, arraysOf([]*clayout.Column{ids.Keys, ids.Retired, ids.Codes}, ids.Find))
+	for _, a := range ids.Keys.Arrays {
+		if ca, ok := b.byName[a.Name]; ok && a.Kind != clayout.ArrayLengths {
+			ca.pooled = true
+		}
 	}
 }
 
