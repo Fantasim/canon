@@ -86,7 +86,7 @@ func (w *walker) accessor(q, word string) string {
 // value writes the value's root position: a record's or variant's one instance, or a collection's words and its elements (CS-10).
 func (w *walker) value() error {
 	t := &w.vb.iv.Type
-	if c := classOf(t); c != nil {
+	if c := classOf(bare(t)); c != nil { // an optional record or variant value reads as one (DECISIONS 764)
 		if w.recursive(c) {
 			w.rootClass = c // its getters read row 0; every other occurrence is a cut, a canon_rec (DECISIONS 750 (4))
 		}

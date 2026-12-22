@@ -126,7 +126,7 @@ func (d *driver) enter(it driverItem) {
 	if it.bare {
 		d.self = ""
 	}
-	if c := classOf(&it.v.Type); c != nil && d.recursive[c.QName()] {
+	if c := classOf(bare(&it.v.Type)); c != nil && d.recursive[c.QName()] {
 		d.rootClass = c
 	}
 }
@@ -140,8 +140,11 @@ func (d *driver) root0(it driverItem) string {
 		return blockOpenLine + d.rootColl(it.root, &it.v.Type) + blockCloseLine
 	}
 	t := &it.v.Type
+	if c := classOf(bare(t)); t.Kind == types.Optional && c != nil {
+		return fmt.Sprintf(optClassRootFormat, it.container, it.acquire, d.classFn(it.root, "", c)) // NULL when none (DECISIONS 764)
+	}
 	if t.Kind == types.Optional && t.Elem != nil && containedKinds[t.Elem.Kind] {
-		d.unbuilt(it.v.Name) // CS-10 gives an optional record, variant or collection value no presence to read
+		d.unbuilt(it.v.Name) // an optional collection value has no C form
 		return ""
 	}
 	if t.Kind == types.Optional && t.Elem != nil {

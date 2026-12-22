@@ -16,6 +16,8 @@ import (
 var (
 	//go:embed text/acquire_reads.txt
 	acquireReadsText string
+	//go:embed text/acquire_none.txt
+	acquireNoneText string
 	//go:embed text/wrapper_reads.txt
 	wrapperReadsText string
 )
@@ -193,11 +195,14 @@ func (g *gen) stampReads(text string) (externs, reads string) {
 	return e.String(), r.String()
 }
 
-// acquireText is Get<V>(): the container's address, after a volatile read of its own stamp object, then of each other
-// package's type stamp object the value's block names (CS-04 rule 4; DECISIONS 753 (2)).
-func acquireText(container, acquire, object, reads string) string {
+// acquireText is Get<V>(): the container's address, NULL for an optional value that is none, after a volatile read of
+// its own stamp object, then of each other package's type stamp object the value's block names (CS-04 rule 4; DECISIONS 753 (2), 764).
+func acquireText(container, acquire, object, reads string, none bool) string {
 	var own writer
 	own.line(1, volatileReadFormat, object)
+	if none {
+		return fmt.Sprintf(acquireNoneText, container, acquire, object, own.String()+reads)
+	}
 	return fmt.Sprintf(acquireReadsText, container, acquire, object, own.String()+reads)
 }
 

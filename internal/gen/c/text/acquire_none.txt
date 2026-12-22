@@ -1,0 +1,3 @@
+static inline const %[1]s *%[2]s(void) {
+%[4]s    return NULL;
+}

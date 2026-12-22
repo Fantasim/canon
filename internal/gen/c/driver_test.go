@@ -23,7 +23,7 @@ import (
 )
 
 // driverDirs are the fixtures whose baked emits c a driver reads: §8a.10's sample and the other baked fixtures, a foreign owner and importers, a chain, copies under two roots, the lookups, the declared edges.
-var driverDirs = []string{bakedDir, foreignDir, "testdata/chain", "testdata/copies", lookupsDir, declaredDir, keysDir}
+var driverDirs = []string{bakedDir, foreignDir, "testdata/chain", "testdata/copies", lookupsDir, declaredDir, keysDir, "testdata/optrec"}
 
 // keysDir holds the keys whose absent ones a miss probe must find (DECISIONS 763 (1)).
 const keysDir = "testdata/keys"
@@ -371,7 +371,7 @@ func TestCDriverNoAlloc(t *testing.T) {
 	}
 }
 
-// CODEGEN.md §8a.11 CT-02: DriverSource writes a driver of a baked emit c only, and refuses an optional record value, whose presence CS-10 does not hold.
+// CODEGEN.md §8a.11 CT-02: DriverSource writes a driver of a baked emit c only.
 func TestDriverSourceRefuses(t *testing.T) {
 	c := drivenNamed(t, "out/c/shop")
 	o := c.outs[c.at]
@@ -384,9 +384,5 @@ func TestDriverSourceRefuses(t *testing.T) {
 	}
 	if _, err := cgen.DriverSource(nil, o.e); !errors.Is(err, cgen.ErrEmit) {
 		t.Errorf("nil package: %v, want ErrEmit", err)
-	}
-	p := packageNamed(t, analyzed(t, "testdata/optrec", map[string]string{"out": t.TempDir()}, true), "optrec")
-	if _, err := cgen.DriverSource(p, cEmit(p)); !errors.Is(err, cgen.ErrUnbuilt) {
-		t.Errorf("an optional record value: %v, want ErrUnbuilt (CS-10 holds no presence for it)", err)
 	}
 }

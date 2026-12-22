@@ -10,6 +10,7 @@ import (
 	cruntime "github.com/fantasim/canonlang/internal/gen/c/runtime"
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
+	"github.com/fantasim/canonlang/internal/value"
 )
 
 // vblock is one value's block (CODEGEN.md §8a.3 CS-04, CS-05): its type block, the layout and IR value it reads, its container, whether accessors are inline in the header, and its prototypes and inline definitions, written in that order so that every accessor is declared before one calls it.
@@ -108,7 +109,8 @@ func (g *gen) valueWith(v *ir.Value, root, container, acquire string, body func(
 	if err := g.ownValue(vb); err != nil {
 		return err
 	}
-	b.h.doc(0, v.Doc)
+	_, none := v.V.(*value.None)
+	b.h.doc(0, valueDoc(v))
 	b.h.line(0, containerFormat, container)
 	w := &walker{g: g, vb: vb, root: root, segs: map[ir.Type]bool{}}
 	if err := body(w); err != nil {
@@ -116,12 +118,24 @@ func (g *gen) valueWith(v *ir.Value, root, container, acquire string, body func(
 	}
 	externs, reads := g.stampReads(b.h.String() + vb.protos.String() + vb.defs.String())
 	b.h.write(externs)
-	b.inl.write(acquireText(container, acquire, b.stampObject, reads))
+	b.inl.write(acquireText(container, acquire, b.stampObject, reads, none && v.Type.Kind == types.Optional))
 	b.inl.write(vb.protos.String())
 	b.inl.write(vb.defs.String())
 	b.value = &valueStamp{container: container}
 	g.close(b)
 	return nil
+}
+
+// valueDoc is a value's doc; an optional record or variant value's adds that its acquisition is NULL when it is none
+// and that its getters take a non-NULL container (DECISIONS 764).
+func valueDoc(v *ir.Value) string {
+	if v.Type.Kind != types.Optional || classOf(bare(&v.Type)) == nil {
+		return v.Doc
+	}
+	if v.Doc == "" {
+		return optionalValueDoc
+	}
+	return v.Doc + newline + optionalValueDoc
 }
 
 // ownValue numbers the value's arrays in emission order, segment by segment, then its collections' and its own lookups (CN-03, CL-21), and writes its float arrays' literals (CL-12); a table's id block owns its keys and retired bits (CL-18).

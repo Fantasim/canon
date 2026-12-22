@@ -113,7 +113,7 @@ func (d *driver) valueProbes(it driverItem) {
 			continue
 		}
 		pos := it.root
-		if c != classOf(t) {
+		if c != classOf(bare(t)) {
 			pos = d.g.pl.SegmentPosition(it.root, t, c)
 		}
 		readRec := d.g.pl.Accessor(pos, cruntime.CReadRec)

@@ -1,13 +1,35 @@
-/// An optional record value: stage E accepts it under emit c, and the C surface holds no presence for it.
+/// Optional record and variant values: present, each reads as any record value; none, its acquisition is NULL (DECISIONS 764).
 package optrec
 
 /// A record.
 record R {
   /// Its number.
   a: Int
+  /// Its name, when set.
+  name: String?
 }
+
+/// A shape.
+variant Shape {
+  /// A circle.
+  circle {
+    /// Its radius.
+    r: Int
+  }
+  /// A dot.
+  dot
+}
+
+/// Present.
+let x: R? = R { a: 7, name: "seven" }
 
 /// None.
 let y: R? = none
+
+/// A present variant.
+let s: Shape? = Shape.circle { r: 3 }
+
+/// A none variant.
+let t: Shape? = none
 
 emit c { out: "@out/c/optrec" }
