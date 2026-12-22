@@ -1,6 +1,7 @@
 package cgen
 
 import (
+	_ "embed"
 	"fmt"
 	"slices"
 	"strings"
@@ -8,6 +9,18 @@ import (
 	cruntime "github.com/fantasim/canonlang/internal/gen/c/runtime"
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
+)
+
+// The absent-key probes of a miss (DECISIONS 763 (1)): a string, an integer or Duration, a Float, a scan of candidates.
+var (
+	//go:embed text/driver_absent_str.txt
+	strAbsentText string
+	//go:embed text/driver_absent_int.txt
+	intAbsentText string
+	//go:embed text/driver_absent_float.txt
+	floatAbsentText string
+	//go:embed text/driver_absent_scan.txt
+	scanAbsentText string
 )
 
 // cursorCheck walks the collection l at q with Begin and Next: as many steps as Len, each element (and a map's key)
@@ -24,7 +37,7 @@ func (d *driver) cursorCheck(q string, t *ir.TypeRef, l string) string {
 		word = cruntime.CValueAt
 	}
 	n, cur, x := d.fresh(countVar), d.fresh(cursorVar), d.fresh(elemVar)
-	out, body := d.cursorBody(q, e, x, fmt.Sprintf(callFormat, at(word), joinArgs(handleArgs(l), n)))
+	out, body := d.cursorBody(q, e, x, word, joinArgs(handleArgs(l), n))
 	if !isMap {
 		return fmt.Sprintf(listCursorFormat, cur, out, x, n, at(cruntime.CBegin), l, at(cruntime.CNext), body, at(cruntime.CLen))
 	}
@@ -34,9 +47,10 @@ func (d *driver) cursorCheck(q string, t *ir.TypeRef, l string) string {
 	return fmt.Sprintf(mapCursorFormat, cur, out, x, kt, k, n, at(cruntime.CBegin), l, at(cruntime.CNext), body, at(cruntime.CLen))
 }
 
-// cursorBody is the type Next writes an element e of position q into, and the check of x, what it wrote, against
-// elemAt: a view against the getters at its row, a value against itself; a dependent one's view is not compared.
-func (d *driver) cursorBody(q string, e *ir.TypeRef, x, elemAt string) (string, string) {
+// cursorBody is the type Next writes an element e of position q into, and the check of x, what it wrote, against the
+// element read by word at args: a view against the getters at its row, a dependent view's arms against At<B>, a value.
+func (d *driver) cursorBody(q string, e *ir.TypeRef, x, word, args string) (string, string) {
+	elemAt := fmt.Sprintf(callFormat, d.g.pl.Accessor(q, word), args)
 	c := classOf(e)
 	switch {
 	case c != nil && c == d.rootClass:
@@ -49,7 +63,13 @@ func (d *driver) cursorBody(q string, e *ir.TypeRef, x, elemAt string) (string, 
 		r := d.fresh(rowVar)
 		return d.viewName(c), fmt.Sprintf(rowChecksFormat, d.g.pl.Row(pos), r, elemAt, d.classChecks(pos, handleArgs(r), x, c))
 	case e.Kind == types.TypeApp:
-		return d.viewName(e.Named), ""
+		dep, ok := e.Named.(*ir.Dependent)
+		if !ok {
+			d.malformed(q)
+			return "", ""
+		}
+		arms := armRead{get: func(br *ir.Branch) string { return d.g.pl.AtBranch(q, br) }, args: args, view: x, present: oneText, name: q, dep: dep}
+		return d.viewName(dep), d.armChecks(arms)
 	}
 	out, _ := d.typed(e, d.g.pl.ElemPosition(q))
 	return out, fmt.Sprintf(nextValueFormat, eqText(out, x, elemAt))
@@ -143,9 +163,13 @@ func (d *driver) collMisses(q string, t *ir.TypeRef, args string) string {
 		p.count = at(cruntime.CLen)
 		return d.absent(t.Key, p, fmt.Sprintf(callFormat, at(cruntime.CLen), args), keys)
 	case t.Kind == types.Table && q == d.root:
-		return d.miss(p, missKey) + d.findByMisses(q, t)
+		keyAt := func(j string) string {
+			return fmt.Sprintf(rowCallExpr, at(cruntime.CKey), fmt.Sprintf(rowCallExpr, at(cruntime.CAt), j))
+		}
+		return d.absent(&ir.TypeRef{Kind: types.String}, p, fmt.Sprintf(callFormat, at(cruntime.CLen), args), keyAt) + d.findByMisses(q, t)
 	case t.Kind == types.Table:
-		return d.miss(p, missKey)
+		keyAt := func(j string) string { return fmt.Sprintf(callFormat, at(cruntime.CKey), joinArgs(args, j)) }
+		return d.absent(&ir.TypeRef{Kind: types.String}, p, fmt.Sprintf(callFormat, at(cruntime.CLen), args), keyAt)
 	case t.KeyedBy != nil:
 		pos, key := d.keyOf(q, t)
 		if key == nil {
@@ -182,26 +206,86 @@ func (d *driver) miss(p missProbe, key string) string {
 	return fmt.Sprintf(indexMissFormat, f, p.find, joinArgs(p.args, key), p.count, p.args, p.name)
 }
 
-// absent probes p with a key of type kt that none of the count keys keyAt gives holds: a string no key is, an integer
-// past the greatest, an enum member none is; a key of another type is not probed.
+// absent probes p with a key of type kt that none of the count keys keyAt gives holds (DECISIONS 763 (1)): a string
+// longer than every key, an integer or Duration past them or in a gap, a Float that is a count no key is, a Bool, enum,
+// kind or id member none is; where every value is held there is no probe, and the driver says so in a comment.
 func (d *driver) absent(kt *ir.TypeRef, p missProbe, count string, keyAt func(string) string) string {
-	typ := d.leafType(kt)
+	if k := d.refKey(kt); kt.Kind == types.Ref && k != nil {
+		kt = k
+	}
+	typ, j := d.leafType(kt), d.fresh(indexVar)
 	switch {
 	case typ == strType:
-		return d.miss(p, missKey)
-	case kt.Kind == types.Int:
-		k, j, x, room := d.fresh(keyVar), d.fresh(indexVar), d.fresh(elemVar), d.fresh(roomVar)
-		limit := fmt.Sprintf(maxMacroFormat, strings.ToUpper(strings.TrimSuffix(typ, intTypeSuffix)))
-		return fmt.Sprintf(intAbsentFormat, typ, k, j, room, count, x, keyAt(j), limit, d.miss(p, k))
-	case kt.Kind == types.Enum:
-		en, ok := kt.Named.(*ir.Enum)
-		if !ok {
-			d.malformed(p.name)
-			return ""
-		}
-		pl := d.g.planOf(en.Pkg)
-		m, k, j, held := d.fresh(memberVar), d.fresh(keyVar), d.fresh(indexVar), d.fresh(heldVar)
-		return fmt.Sprintf(enumAbsentFormat, m, pl.EnumCount(en), typ, k, pl.Helper(typ, cruntime.CMember), j, held, count, keyAt(j), d.miss(p, k))
+		mx, x, k := d.fresh(lengthVar), d.fresh(elemVar), d.fresh(keyVar)
+		return fmt.Sprintf(strAbsentText, mx, j, count, x, keyAt(j), k, d.miss(p, k))
+	case kt.Kind == types.Int || kt.Kind == types.Duration:
+		return d.intAbsent(typ, p, count, keyAt)
+	case kt.Kind == types.Float:
+		c, k, held := d.fresh(countVar), d.fresh(keyVar), d.fresh(heldVar)
+		return fmt.Sprintf(floatAbsentText, typ, k, c, j, held, count, eqText(typ, keyAt(j), k), d.miss(p, k))
 	}
-	return ""
+	if cands := d.candidates(kt); len(cands) > 0 {
+		arr, m, k, held := d.fresh(candidateVar), d.fresh(memberVar), d.fresh(keyVar), d.fresh(heldVar)
+		return fmt.Sprintf(scanAbsentText, typ, arr, strings.Join(cands, argSep), m, k, j, held, count, eqText(typ, keyAt(j), k), d.miss(p, k))
+	}
+	return fmt.Sprintf(noAbsentFormat, typ)
+}
+
+// intAbsent probes p with an integer of C type typ no key holds: one past the greatest, else one below the least, else
+// the first gap upward from the least; none when the keys fill the type.
+func (d *driver) intAbsent(typ string, p missProbe, count string, keyAt func(string) string) string {
+	stem := strings.ToUpper(strings.TrimSuffix(typ, intTypeSuffix))
+	least := fmt.Sprintf(limitMacroFormat, stem, minSuffix)
+	if strings.HasPrefix(typ, lowerUnsigned) {
+		least = fmt.Sprintf(castFormat, typ, zeroText)
+	}
+	hi, lo, k, j, x, room, held := d.fresh(keyVar), d.fresh(keyVar), d.fresh(keyVar), d.fresh(indexVar), d.fresh(elemVar), d.fresh(roomVar), d.fresh(heldVar)
+	greatest := fmt.Sprintf(limitMacroFormat, stem, maxSuffix)
+	return fmt.Sprintf(intAbsentText, typ, hi, lo, k, j, x, room, held, count, keyAt(j), greatest, least, d.miss(p, k))
+}
+
+// candidates are the values of a key type a scan picks an absent key from: a Bool's two, an enum's members, a variant
+// kind's cases, an id's entries (CS-08, CS-09); none for another type.
+func (d *driver) candidates(kt *ir.TypeRef) []string {
+	var out []string
+	en, isEnum := kt.Named.(*ir.Enum)
+	v, isVariant := kt.Named.(*ir.Variant)
+	switch {
+	case kt.Kind == types.Bool:
+		out = []string{falseText, trueText}
+	case kt.Kind == types.Enum && isEnum:
+		for _, m := range en.Members {
+			out = append(out, d.enumerator(en, m))
+		}
+	case kt.Kind == types.VariantKind && isVariant:
+		for _, c := range v.Cases {
+			out = append(out, d.kindMember(v, c))
+		}
+	case kt.Kind == types.Ref && d.refID(kt) != "":
+		out = d.idMembers(kt)
+	}
+	return out
+}
+
+// idMembers are the enumerators of the entries of the table a ref with an id names, in entry order (CS-09, CS-15).
+func (d *driver) idMembers(kt *ir.TypeRef) []string {
+	leaf := ir.RefLeaf(*kt)
+	rec, ok := leaf.Ref.Elem.(*ir.Record)
+	if !ok {
+		return nil
+	}
+	var keys []string
+	switch table := d.refTable(leaf.Ref); {
+	case table != nil && table.Type.Coded != nil:
+		keys = table.Type.Coded.Keys
+	case table != nil:
+		keys = table.IDs
+	case leaf.Coded != nil:
+		keys = leaf.Coded.Keys
+	}
+	out := make([]string, 0, len(keys))
+	for _, key := range keys {
+		out = append(out, d.g.planOf(leaf.Ref.Pkg).IDMember(rec, key))
+	}
+	return out
 }

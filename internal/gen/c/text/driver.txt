@@ -1,4 +1,4 @@
-// A test-only driver of a generated baked C package (ADR-0030 §7.2 CT-02, CT-03, CT-09, CT-13, CT-14). With no argument it
+// A test-only driver of a generated baked C package (CODEGEN.md §8a.11 CT-02, CT-03, CT-09, CT-13, CT-14). With no argument it
 // prints, for each value of its emit in declaration order, `== <package>.<value>` and on the next line the value's dump
 // (CONFORMANCE.md §9.2), read through the getters and compared with Read, ReadAt, ReadRec, the cursors and the views,
 // after CT-13's misses; a mismatch prints its mark and aborts. With `traps` it lists the trap probes the dump reaches, each
@@ -87,6 +87,14 @@ static void put_f32(float x) {
 static int same_float(float a, float b) { return memcmp(&a, &b, sizeof a) == 0; }
 static int same_double(double a, double b) { return memcmp(&a, &b, sizeof a) == 0; }
 static void scribble(void *p, size_t n) { memset(p, 0x5a, n); }
+static char absent_buf[4096];
+static canon_str absent_str(size_t longest) {
+    canon_str s;
+    s.ptr = absent_buf;
+    s.len = longest + 1u;
+    memset(absent_buf, 1, s.len);
+    return s;
+}
 static void fail(const char *what) {
     muted = 0;
     put(what);
@@ -128,6 +136,7 @@ int main(int argc, char **argv) {
     (void)&same_float;
     (void)&same_double;
     (void)&scribble;
+    (void)&absent_str;
     (void)&fail;
     muted = argc > 1;
     misses();

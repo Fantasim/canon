@@ -1,0 +1,3 @@
+static const %[1]s *%[2]s_v;
+static %[3]s %[2]s_l;
+static int %[2]s_h;

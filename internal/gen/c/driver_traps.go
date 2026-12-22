@@ -1,6 +1,7 @@
 package cgen
 
 import (
+	_ "embed"
 	"fmt"
 	"math"
 	"slices"
@@ -11,6 +12,14 @@ import (
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
 	"github.com/fantasim/canonlang/internal/value"
+)
+
+// A probe's case in the driver's switch, and the statics a captured handle is kept in (CT-14).
+var (
+	//go:embed text/driver_probe_case.txt
+	probeCaseText string
+	//go:embed text/driver_capture.txt
+	captureStaticsText string
 )
 
 // probe is one of CT-14's death tests: its name, the C condition under which the dump reached it (a handle it
@@ -30,7 +39,7 @@ func (d *driver) probeTexts() (string, string) {
 	var names, cases strings.Builder
 	for i, p := range d.probes {
 		fmt.Fprintf(&names, probeNameLineFormat, quote(p.name, true))
-		fmt.Fprintf(&cases, probeCaseFormat, i, p.reached, p.code)
+		fmt.Fprintf(&cases, probeCaseText, i, p.reached, p.code)
 	}
 	return names.String(), cases.String()
 }
@@ -54,16 +63,29 @@ func indexWord(t *ir.TypeRef) string {
 	return cruntime.CAt
 }
 
+// readWord is the accessor that reads a collection's record or variant element into its view: ReadAt, or a map's ReadValueAt (CS-14).
+func readWord(t *ir.TypeRef) string {
+	if t.Kind == types.Map || t.Kind == types.DepMap {
+		return cruntime.CReadValueAt
+	}
+	return cruntime.CReadAt
+}
+
 // capture keeps the first handle l the dump meets at position q, which the probe of its At past Len reads (CS-14, CT-14).
 func (d *driver) capture(q string, t *ir.TypeRef, l string) string {
 	if !probeable(t) {
 		return ""
 	}
 	c := d.fresh(captureVar)
-	fmt.Fprintf(&d.statics, captureStaticsFormat, d.container, c, handleType(t))
+	fmt.Fprintf(&d.statics, captureStaticsText, d.container, c, handleType(t))
 	at := d.g.pl.Accessor(q, indexWord(t))
-	code := fmt.Sprintf(captureTrapFormat, at, c, d.g.pl.Accessor(q, cruntime.CLen))
-	d.probes = append(d.probes, probe{name: probePast + space + at, reached: c + captureHeld, code: code})
+	count := d.g.pl.Accessor(q, cruntime.CLen)
+	d.probes = append(d.probes, probe{name: probePast + space + at, reached: c + captureHeld, code: fmt.Sprintf(captureTrapFormat, at, c, count)})
+	if e := classOf(t.Elem); e != nil && e != d.rootClass && !d.viewless(e) {
+		read := d.g.pl.Accessor(q, readWord(t))
+		code := fmt.Sprintf(readAtTrapFormat, read, c, count, d.viewName(e))
+		d.probes = append(d.probes, probe{name: probeReadAt + space + read, reached: c + captureHeld, code: code})
+	}
 	return fmt.Sprintf(captureFormat, c, l)
 }
 
@@ -84,6 +106,7 @@ func (d *driver) valueProbes(it driverItem) {
 	if i < 0 {
 		return
 	}
+	d.nestedRowProbes(it, d.g.lay.Values[i], acquire)
 	for _, seg := range d.g.lay.Values[i].Segments {
 		c := d.classNamed(seg.Class)
 		if c == nil || d.viewless(c) {
@@ -95,6 +118,22 @@ func (d *driver) valueProbes(it driverItem) {
 		}
 		readRec := d.g.pl.Accessor(pos, cruntime.CReadRec)
 		d.probe(probeReadRec, readRec, acquire(fmt.Sprintf(readRecTrapFormat, d.viewName(c), readRec, seg.Rows)))
+	}
+}
+
+// nestedRowProbes are Key and GetId of a recursive table's first nested row, which no entry is (DECISIONS 760, 763 (3)).
+func (d *driver) nestedRowProbes(it driverItem, lv *clayout.Value, acquire func(string) string) {
+	t := &it.v.Type
+	if t.Kind != types.Table || t.Elem == nil || len(lv.Segments) == 0 || lv.Segments[0].Rows <= lv.Len {
+		return
+	}
+	if c := classOf(t.Elem); c == nil || !d.recursive[c.QName()] {
+		return
+	}
+	row := d.g.pl.Row(it.root)
+	for _, w := range []struct{ kind, word string }{{probeKey, cruntime.CKey}, {probeGetID, cruntime.CGetID}} {
+		at := d.g.pl.Accessor(it.root, w.word)
+		d.probe(w.kind, at, acquire(fmt.Sprintf(nestedRowTrapFormat, row, lv.Len, at)))
 	}
 }
 

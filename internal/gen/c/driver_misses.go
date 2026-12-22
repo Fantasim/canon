@@ -21,10 +21,10 @@ type codeSet struct {
 
 // helpers is a C enum's name, the helpers' names it has, and its members' enumerators in declaration order.
 type helpers struct {
-	typ, live      string
-	members, alive []string
-	codes          *codeSet
-	member         bool
+	typ, live             string
+	members, alive, wires []string
+	codes                 *codeSet
+	member                bool
 }
 
 // misses are CT-13's checks of the package's enums, kinds and ids (Member, LiveMember, FromWire and FromCode misses with *out zero; CS-08, CS-09, §8a.9) and adds their CT-14 probes.
@@ -47,6 +47,7 @@ func (d *driver) helperSets() []helpers {
 		h := helpers{typ: pl.KindName(v)}
 		for _, c := range v.Cases {
 			h.members = append(h.members, pl.KindMember(v, c))
+			h.wires = append(h.wires, c.Name, c.Wire)
 		}
 		out = append(out, h)
 	}
@@ -59,6 +60,7 @@ func (d *driver) enumSet(e *ir.Enum) helpers {
 	h := helpers{typ: pl.EnumName(e), member: true}
 	for _, m := range e.Members {
 		h.members = append(h.members, pl.Enumerator(e, m))
+		h.wires = append(h.wires, m.Name, m.Wire)
 		if !m.Retired {
 			h.alive = append(h.alive, pl.Enumerator(e, m))
 		}
@@ -95,6 +97,7 @@ func (d *driver) idSets() []helpers {
 		for _, key := range keys {
 			h.members = append(h.members, d.g.pl.IDMember(rec, key))
 		}
+		h.wires = keys
 		out = append(out, h)
 	}
 	return out
@@ -115,7 +118,7 @@ func (d *driver) helperMisses(h helpers) string {
 			fmt.Fprintf(&b, helperCheckFormat, at(cruntime.CLiveMember), i, m)
 		}
 	}
-	fmt.Fprintf(&b, helperMissFormat, h.typ, d.fresh(outVar), at(cruntime.CFromWire), missKey)
+	fmt.Fprintf(&b, helperMissFormat, h.typ, d.fresh(outVar), at(cruntime.CFromWire), absentWire(h.wires))
 	outside := fmt.Sprintf(castNumberFormat, h.typ, len(h.members))
 	if h.codes != nil {
 		codeType := intType(h.codes.bits, h.codes.signed)
@@ -131,6 +134,15 @@ func (d *driver) helperMisses(h helpers) string {
 	}
 	d.probe(probeToWire, at(cruntime.CToWire), fmt.Sprintf(voidCallFormat, at(cruntime.CToWire), outside))
 	return b.String()
+}
+
+// absentWire is a C string no wire, name or key of wires is: one byte longer than the longest (CT-13).
+func absentWire(wires []string) string {
+	longest := 0
+	for _, w := range wires {
+		longest = max(longest, len(w))
+	}
+	return fmt.Sprintf(strOfFormat, quote(strings.Repeat(absentByte, longest+1), true))
 }
 
 // absentCodes are codes of s's type no member holds: just below the least and just above the greatest when the type

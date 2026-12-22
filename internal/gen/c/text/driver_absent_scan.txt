@@ -1,0 +1,6 @@
+    { static const %[1]s %[2]s[] = { %[3]s }; size_t %[4]s;
+    /* when every candidate is held no absent key exists, and there is no probe */
+    for (%[4]s = 0u; %[4]s < sizeof %[2]s / sizeof %[2]s[0]; %[4]s++) { const %[1]s %[5]s = %[2]s[%[4]s]; uint32_t %[6]s; int %[7]s = 0;
+    for (%[6]s = 0u; %[6]s < %[8]s; %[6]s++) if (%[9]s) %[7]s = 1;
+    if (!%[7]s) {
+%[10]s    break; } } }

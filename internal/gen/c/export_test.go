@@ -79,66 +79,82 @@ func intParams(fn *ir.ExportFn) bool {
 	return slices.ContainsFunc(fn.Params, func(p *ir.Param) bool { return p.Type.Kind == types.Int })
 }
 
+// The texts of the lookup reads only a test prints: a fault's cell and the canon_eval it reports to (CS-26).
+const (
+	faultDomain = "#"
+	faultEval   = "    put(\" \"); put(ev.code != NULL ? ev.code : \"-\"); put(ev.text != NULL ? \" t \" : \" - \"); put_i((long long)ev.signals); put(\";\"); }\n"
+	evalFail    = "    if (ev.signals != 0u || ev.code != NULL) fail(\"!ev\");\n"
+	resultBind  = "    const %s *v = %s(); (void)v;\n"
+)
+
 // lookupArgs are a call's arguments at the domain positions combo, an index of over giving its integer instead: ev
 // first when the lookup takes it (CS-26).
 func (d *driver) lookupArgs(fn *ir.ExportFn, combo []int, over map[int]int64) string {
 	var args []string
 	if intParams(fn) {
-		args = append(args, "&ev")
+		args = append(args, evArg)
 	}
 	for k, p := range fn.Params {
 		if x, ok := over[k]; ok {
-			args = append(args, intMacro(64, true, x))
+			args = append(args, intMacro(bits64, true, x))
 			continue
 		}
 		args = append(args, d.paramValue(p, combo[k], fn.Domains[k]))
 	}
-	return strings.Join(args, ", ")
+	return strings.Join(args, argSep)
 }
 
 // lookupCells prints a lookup's cells in domain order through the function, each as DumpValue prints a list's element (CS-25; DECISIONS 747 (4)).
 func (d *driver) lookupCells(fn *ir.ExportFn) string {
 	var b strings.Builder
-	b.WriteString("    {\n")
+	b.WriteString(blockOpenLine)
 	if ir.FnResult(fn) != nil {
-		fmt.Fprintf(&b, "    const %s *v = %s(); (void)v;\n", d.container, d.acquire)
+		fmt.Fprintf(&b, resultBind, d.container, d.acquire)
 	}
 	if intParams(fn) {
-		b.WriteString("    canon_eval ev = {NULL, NULL, 0};\n")
+		b.WriteString(indent + evalDecl + newline)
 	}
-	b.WriteString("    put(\"[\");\n")
+	b.WriteString(putListOpen)
 	ctype, show := d.typed(&fn.Result, d.root)
 	for _, combo := range combos(fn.Domains) {
 		args := d.lookupArgs(fn, combo, nil)
 		if fn.Result.Kind == types.Optional {
-			x := d.fresh("o")
-			fmt.Fprintf(&b, "    { %s %s; if (%s(%s, &%s)) { put(\"?\");\n%s    } else put(\"~\"); }\n", ctype, x, d.g.pl.FnName(fn), args, x, show(x))
+			x := d.fresh(optVar)
+			b.WriteString(fmt.Sprintf(optElemFormat, ctype, x, d.g.pl.FnName(fn), args, show(x)))
 		} else {
-			b.WriteString(show(fmt.Sprintf("%s(%s)", d.g.pl.FnName(fn), args)))
+			b.WriteString(show(fmt.Sprintf(callFormat, d.g.pl.FnName(fn), args)))
 		}
-		b.WriteString("    put(\" \");\n")
+		b.WriteString(putSpace)
 	}
-	b.WriteString("    put(\"]\");\n")
+	b.WriteString(putListClose)
 	if intParams(fn) {
-		b.WriteString("    if (ev.signals != 0u || ev.code != NULL) fail(\"!ev\");\n")
+		b.WriteString(evalFail)
 	}
-	b.WriteString("    }\n")
+	b.WriteString(blockCloseLine)
 	return b.String()
 }
 
-// faultCall prints a fault probe of fn at args: the cell read, the first code, whether a text is kept, the signal count (CS-26).
+// faultCall prints a fault probe of fn at args: the cell read, the first code, whether a text is kept, the signal count
+// (CS-26); args that are no Fault's malformed.
 func (d *driver) faultCall(fn *ir.ExportFn, args string) string {
 	combo, over := make([]int, len(fn.Params)), map[int]int64{}
-	for k, a := range strings.Split(args, ",") {
+	for k, a := range strings.Split(args, listSep) {
 		m := faultArg.FindStringSubmatch(a)
-		n, _ := strconv.ParseInt(m[2], 10, 64)
-		if m[1] == "=" {
-			over[k] = n
-		} else {
+		if m == nil || k >= len(combo) {
+			d.malformed(args)
+			return ""
+		}
+		n, err := strconv.ParseInt(m[2], decimalBase, bits64)
+		if err != nil {
+			d.malformed(args)
+			return ""
+		}
+		if m[1] == faultDomain {
 			combo[k] = int(n)
+		} else {
+			over[k] = n
 		}
 	}
 	_, show := d.typed(&fn.Result, "")
-	return "    { canon_eval ev = {NULL, NULL, 0};\n" + show(fmt.Sprintf("%s(%s)", d.g.pl.FnName(fn), d.lookupArgs(fn, combo, over))) +
-		"    put(\" \"); put(ev.code != NULL ? ev.code : \"-\"); put(ev.text != NULL ? \" t \" : \" - \"); put_i((long long)ev.signals); put(\";\"); }\n"
+	return blockOpenLine + indent + evalDecl + newline + show(fmt.Sprintf(callFormat, d.g.pl.FnName(fn), d.lookupArgs(fn, combo, over))) + faultEval
 }

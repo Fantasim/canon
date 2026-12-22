@@ -1,0 +1,5 @@
+    { size_t %[1]s = 0u; uint32_t %[2]s;
+    for (%[2]s = 0u; %[2]s < %[3]s; %[2]s++) { const canon_str %[4]s = %[5]s; if (%[4]s.len > %[1]s) %[1]s = %[4]s.len; }
+    /* a string one byte longer than every key is none of them; one the buffer cannot hold is not built, and not probed */
+    if (%[1]s + 1u < sizeof absent_buf) { const canon_str %[6]s = absent_str(%[1]s);
+%[7]s    } }

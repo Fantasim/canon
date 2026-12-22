@@ -1,0 +1,9 @@
+    case %d:
+        if (!(%s)) {
+            return 2;
+        }
+        if (dry) {
+            return 0;
+        }
+        { %s }
+        break;

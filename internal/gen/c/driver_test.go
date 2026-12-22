@@ -23,7 +23,10 @@ import (
 )
 
 // driverDirs are the fixtures whose baked emits c a driver reads: §8a.10's sample and the other baked fixtures, a foreign owner and importers, a chain, copies under two roots, the lookups, the declared edges.
-var driverDirs = []string{bakedDir, foreignDir, "testdata/chain", "testdata/copies", lookupsDir, declaredDir}
+var driverDirs = []string{bakedDir, foreignDir, "testdata/chain", "testdata/copies", lookupsDir, declaredDir, keysDir}
+
+// keysDir holds the keys whose absent ones a miss probe must find (DECISIONS 763 (1)).
+const keysDir = "testdata/keys"
 
 // drivenCase is one baked emit c of a fixture: every emit c of the fixture, generated through its CopyOf view as the
 // build does (owed 35), and the index of the one driven.
@@ -188,10 +191,10 @@ func drivenNamed(t *testing.T, rel string) drivenCase {
 	return drivenCase{}
 }
 
-// mutation is one edit of a generated file the driver must catch: the first occurrence of from, in the .gen.c or else
-// the .gen.h, becomes to, and the driver stops with mark.
+// mutation is one edit of a generated file the driver must catch: the first occurrence of from after the first of at
+// ("" for the file's start), in the .gen.c or else the .gen.h, becomes to, and the driver stops with mark.
 type mutation struct {
-	from, to, mark string
+	from, to, mark, at string
 }
 
 // mutated checks that c's driver, with m applied to its package's files, stops by abort() after printing m's mark.
@@ -206,11 +209,15 @@ func mutated(t *testing.T, c drivenCase, header ir.CHeader, m mutation) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if !done && strings.Contains(string(text), m.from) {
-			done = true
-			if err := os.WriteFile(file, []byte(strings.Replace(string(text), m.from, m.to, 1)), 0o644); err != nil {
-				t.Fatal(err)
-			}
+		s := string(text)
+		start := strings.Index(s, m.at)
+		if done || start < 0 || !strings.Contains(s[start:], m.from) {
+			continue
+		}
+		done = true
+		s = s[:start] + strings.Replace(s[start:], m.from, m.to, 1)
+		if err := os.WriteFile(file, []byte(s), 0o644); err != nil {
+			t.Fatal(err)
 		}
 	}
 	if !done {
@@ -218,7 +225,7 @@ func mutated(t *testing.T, c drivenCase, header ir.CHeader, m mutation) {
 	}
 	for _, row := range hostedC99(t) {
 		out, err := runProgram(buildDriver(t, dir, row, srcs))
-		if !aborted(err) || !strings.Contains(out, m.mark+"\n") {
+		if !aborted(err) || !strings.Contains(out, m.mark) {
 			t.Errorf("%s%s: %q -> %q: %v, want abort() after %s\n%s", row.Name, headerNames[header], m.from, m.to, err, m.mark, out)
 		}
 	}
@@ -238,11 +245,24 @@ func aborted(err error) bool {
 func TestCViewsEqualGetters(t *testing.T) {
 	c := drivenNamed(t, "out/c/shop")
 	for _, m := range []mutation{
-		{"    out->weight = (int64_t)(", "    out->weight = 1 + (int64_t)(", "!Rweight"},
-		{"return (view->has_[0] & 1u) != 0u;", "return (view->has_[0] & 1u) == 0u;", "!Rdiscount"},
+		{"    out->weight = (int64_t)(", "    out->weight = 1 + (int64_t)(", "!Rweight", ""},
+		{"return (view->has_[0] & 1u) != 0u;", "return (view->has_[0] & 1u) == 0u;", "!Rdiscount", ""},
+		{"return (view->has_[0] & 1u) != 0u;", "return (view->has_[0] & 1u) == 0u;", "!Rroot", "shop_ShelfView_GetRoot("},
+		{"out->target.as.common = (int64_t)(", "out->target.as.common = 1 + (int64_t)(", "!Rtarget.common", ""},
+		{"        out->flags = e;", "        e.n_ += 1u;\n        out->flags = e;", "!Rflags", ""},
 	} {
 		for _, header := range bothHeaders {
 			mutated(t, c, header, m)
+		}
+	}
+	defs := drivenNamed(t, "out/c/defs")
+	for _, m := range []mutation{
+		{"    out->cValue = (int64_t)(", "    out->cValue = 1 + (int64_t)(", "!RcValue", ""},
+		{"        out->a.codeValue = (int64_t)(", "        out->a.codeValue = 1 + (int64_t)(", "!Ra.codeValue", ""},
+		{"(void)defs_Slots_Seq_AtNum(v, l, cur->i_, &out->as.num);", "(void)defs_Slots_Seq_AtNum(v, l, cur->i_, &out->as.num); out->as.num++;", "!RSlots_Seq.num", ""},
+	} {
+		for _, header := range bothHeaders {
+			mutated(t, defs, header, m)
 		}
 	}
 }
@@ -268,13 +288,19 @@ func TestCMisses(t *testing.T) {
 	}
 	shop := drivenNamed(t, "out/c/shop")
 	for _, header := range bothHeaders {
-		mutated(t, shop, header, mutation{"*out = (shop_Rarity)0;\n    return false;", "*out = (shop_Rarity)1;\n    return false;", "!shop_Rarity_FromWire"})
-		mutated(t, shop, header, mutation{"    out->i_ = 0u;\n    return false;", "    out->i_ = 1u;\n    return false;", "!Miss Items"})
+		mutated(t, shop, header, mutation{"*out = (shop_Rarity)0;\n    return false;", "*out = (shop_Rarity)1;\n    return false;", "!shop_Rarity_FromWire", ""})
+		mutated(t, shop, header, mutation{"    out->i_ = 0u;\n    return false;", "    out->i_ = 1u;\n    return false;", "!Miss Items", ""})
+	}
+	keys := drivenNamed(t, "out/c/keys")
+	for _, header := range bothHeaders {
+		mutated(t, keys, header, mutation{"    *out = m.n_;\n    return false;\n}", "    *out = 0u;\n    return false;\n}", "!Miss Rows_BySide", "keys_Rows_BySide_Find("})
+		mutated(t, keys, header, mutation{"    *out = m.n_;\n    return false;\n}", "    *out = 0u;\n    return false;\n}", "!Miss Rows_Bytes", "keys_Rows_Bytes_Find("})
+		mutated(t, keys, header, mutation{"    out->i_ = 0u;\n    return false;", "    out->i_ = 1u;\n    return false;", "!Miss Ends", "keys_Ends_Find("})
 	}
 }
 
 // probeKinds are the probes CT-14 names, as the driver lists them.
-var probeKinds = []string{"past", "get", "readrec", "member", "towire", "param", "eval"}
+var probeKinds = []string{"past", "readat", "get", "key", "getid", "readrec", "member", "towire", "param", "eval"}
 
 // CODEGEN.md §8a.11 CT-14, §8a.9: each probe a fixture's driver lists ends its own process by CANON_C_TRAP() (SIGABRT hosted) having printed nothing, in both header modes, and every kind of probeKinds is met.
 func TestCTraps(t *testing.T) {
@@ -345,7 +371,7 @@ func TestCDriverNoAlloc(t *testing.T) {
 	}
 }
 
-// ADR-0030 §7.2 CT-02: DriverSource writes a driver of a baked emit c only.
+// CODEGEN.md §8a.11 CT-02: DriverSource writes a driver of a baked emit c only, and refuses an optional record value, whose presence CS-10 does not hold.
 func TestDriverSourceRefuses(t *testing.T) {
 	c := drivenNamed(t, "out/c/shop")
 	o := c.outs[c.at]
@@ -358,5 +384,9 @@ func TestDriverSourceRefuses(t *testing.T) {
 	}
 	if _, err := cgen.DriverSource(nil, o.e); !errors.Is(err, cgen.ErrEmit) {
 		t.Errorf("nil package: %v, want ErrEmit", err)
+	}
+	p := packageNamed(t, analyzed(t, "testdata/optrec", map[string]string{"out": t.TempDir()}, true), "optrec")
+	if _, err := cgen.DriverSource(p, cEmit(p)); !errors.Is(err, cgen.ErrUnbuilt) {
+		t.Errorf("an optional record value: %v, want ErrUnbuilt (CS-10 holds no presence for it)", err)
 	}
 }

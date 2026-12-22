@@ -1,0 +1,13 @@
+/// An optional record value: stage E accepts it under emit c, and the C surface holds no presence for it.
+package optrec
+
+/// A record.
+record R {
+  /// Its number.
+  a: Int
+}
+
+/// None.
+let y: R? = none
+
+emit c { out: "@out/c/optrec" }

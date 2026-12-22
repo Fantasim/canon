@@ -15,7 +15,7 @@ import (
 //go:embed text/driver.txt
 var driverText string
 
-// DriverSource is the test-only C twin of cppgen.BakedDriverSource for p's baked emit c (ADR-0030 §7.2 CT-02, CT-03, CT-09, CT-13, CT-14): per selected value `== <package>.<value>` and its CONFORMANCE.md §9.2 dump read through the getters and checked against Read and the views; `traps` lists its trap probes.
+// DriverSource is the test-only C twin of cppgen.BakedDriverSource for p's baked emit c (CODEGEN.md §8a.11 CT-02, CT-03, CT-09, CT-13, CT-14): per selected value `== <package>.<value>` and its CONFORMANCE.md §9.2 dump read through the getters and checked against Read and the views; `traps` lists its trap probes.
 func DriverSource(p *ir.Package, e *ir.Emit) ([]ir.File, error) {
 	d, err := newDriver(p, e)
 	if err != nil {
@@ -45,7 +45,8 @@ type driverItem struct {
 }
 
 // driver writes one package's driver: the generation whose names it reads, the recursive classes and their cuts, the
-// functions and statics written, the item being printed, and the trap probes met.
+// functions and statics written, the item being printed, and the trap probes met. A test program, it reads the
+// reference-layout members of handles and views (at_, n_, <f>_, has_; CS-17, CS-21), which a user's code does not.
 type driver struct {
 	g                        *gen
 	cuts                     map[string][]string
@@ -77,12 +78,14 @@ func newDriver(p *ir.Package, e *ir.Emit) (*driver, error) {
 	d := &driver{g: g, cuts: map[string][]string{}, recursive: map[string]bool{}, done: map[string]bool{}}
 	classes := slices.Clone(lay.Classes)
 	for _, ref := range p.Imports {
-		if ref.Package == nil {
-			continue
+		if r, e := g.importOf(ref.Name); r == nil || e == nil || r.Package == nil {
+			continue // an import with no emit c names no type of this package's values (E8004 noEmit)
 		}
-		if owner, err := clayout.Layout(ref.Package); err == nil { // an import's recursive classes are its own (CL-02)
-			classes = append(classes, owner.Classes...)
+		f := g.foreignOf(ref.Name)
+		if f == nil {
+			return nil, g.err
 		}
+		classes = append(classes, f.lay.Classes...) // an import's recursive classes are its own (CL-02)
 	}
 	for _, c := range classes {
 		d.recursive[c.Name] = true
@@ -102,7 +105,7 @@ func (d *driver) source(header string, items []driverItem) (string, error) {
 	var runs strings.Builder
 	for _, it := range items {
 		d.enter(it)
-		fmt.Fprintf(&runs, runHeadFormat, d.g.p.Name, it.v.Name)
+		fmt.Fprintf(&runs, putLiteralFormat, quote(runHead+d.g.p.Name+qnameSep+it.v.Name+newline, true))
 		runs.WriteString(d.root0(it))
 		runs.WriteString(runEndText)
 		if !it.bare && it.body == nil {
@@ -137,6 +140,10 @@ func (d *driver) root0(it driverItem) string {
 		return blockOpenLine + d.rootColl(it.root, &it.v.Type) + blockCloseLine
 	}
 	t := &it.v.Type
+	if t.Kind == types.Optional && t.Elem != nil && containedKinds[t.Elem.Kind] {
+		d.unbuilt(it.v.Name) // CS-10 gives an optional record, variant or collection value no presence to read
+		return ""
+	}
 	if t.Kind == types.Optional && t.Elem != nil {
 		return fmt.Sprintf(optRootFormat, d.leafType(t.Elem), it.acquire, d.leaf(t.Elem, optRootVar))
 	}
@@ -165,6 +172,13 @@ func (d *driver) arg(rest string) string {
 func (d *driver) fresh(s string) string {
 	d.n++
 	return fmt.Sprintf(freshFormat, s, d.n)
+}
+
+// unbuilt records a value the driver cannot read through the C surface.
+func (d *driver) unbuilt(what string) {
+	if d.g.err == nil {
+		d.g.err = fmt.Errorf(fmtWrap, ErrUnbuilt, what)
+	}
 }
 
 // malformed records IR no valid program gives, which Generate would refuse first.

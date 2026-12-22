@@ -36,8 +36,19 @@ func (d *driver) storedFn(pos, args string, fn *ir.ExportFn) string {
 	return b.String()
 }
 
-// domainText prints a parameter's domain: its size, or a ref's keys in increasing key order (BINARY.md §4.12).
+// domainText prints a parameter's domain as DumpValue does: an integer's least value and count, a Bool's or enum's count, a ref's keys in increasing key order (BINARY.md §4.12).
 func (d *driver) domainText(p *ir.Param, dom []value.Value, order []int) string {
+	if p.Type.Kind == types.Int {
+		if len(dom) == 0 {
+			d.malformed(p.Name)
+			return ""
+		}
+		if lo, ok := dom[0].(*value.Int); ok {
+			return fmt.Sprintf(putDomainIntFormat, lo.V, len(dom))
+		}
+		d.malformed(p.Name)
+		return ""
+	}
 	if p.Type.Kind != types.Ref {
 		return fmt.Sprintf(putDomainSizeFormat, len(dom))
 	}

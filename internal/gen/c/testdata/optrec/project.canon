@@ -1,0 +1,7 @@
+/// An optional record value, which CS-10 gives no presence to read (DECISIONS 763): the out root is redirected by the test.
+project coptrec {
+  canon: "0.2"
+  roots {
+    out: "out"
+  }
+}

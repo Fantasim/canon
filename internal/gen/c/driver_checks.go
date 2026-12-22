@@ -44,10 +44,21 @@ type checked struct {
 	fns    []*ir.ExportFn
 }
 
-// nested is a nested view member and the getter giving its row: its position q, getter, the getter's arguments.
+// nested is a nested view member and the getter giving its row: its position q, getter and arguments, the member; an
+// optional one's view Get<F>, the view it reads and the name a mismatch prints.
 type nested struct {
-	q, get, args, member string
-	opt                  bool
+	q, get, args, member, viewGet, view, name string
+	opt                                       bool
+}
+
+// armRead is a dependent value's arms to compare: the getter of each arm (a field's Get<F>As<B>, an element's At<B>)
+// and its arguments, the dependent view, the condition it is present, the name a mismatch prints, whether define arms'
+// values are compared through the getter's Value form.
+type armRead struct {
+	get                       func(*ir.Branch) string
+	args, view, present, name string
+	dep                       *ir.Dependent
+	values                    bool
 }
 
 // valueRead is a scalar member and its getter: the C type, the getter and its arguments, the member, the view's
@@ -87,7 +98,7 @@ func (d *driver) memberChecks(pos, args, view string, c checked) string {
 	var b strings.Builder
 	for _, f := range c.fields {
 		t := bare(&f.Type)
-		if f.Input != nil || t.Kind == types.Never || f.Enc == types.EncBits {
+		if f.Input != nil || t.Kind == types.Never {
 			continue
 		}
 		b.WriteString(d.memberCheck(pos, args, view, c, f))
@@ -98,19 +109,17 @@ func (d *driver) memberChecks(pos, args, view string, c checked) string {
 	return b.String()
 }
 
-// memberCheck compares one field's member: a value, a Float bit for bit; an optional one's presence and value through
-// the view's Get<F>; a cut's row; a dependent value's branch; a nested record's or variant's members with the getters
-// at the row its getter gives.
+// memberCheck compares one field's member: a value, a Float bit for bit, a bits field's handle; an optional one's
+// presence and value through the view's Get<F>; a cut's row; a dependent value's branch and arms; a nested record's or
+// variant's members with the getters at the row its getter gives; a define ref's value.
 func (d *driver) memberCheck(pos, args, view string, k checked, f *ir.Field) string {
 	t := bare(&f.Type)
 	get, member := d.g.pl.Getter(pos, f, ""), view+dot+d.g.pl.ViewMember(f)
 	c := classOf(t)
 	cut := c != nil && d.recursive[c.QName()] && d.cutOf(k.qname, f)
 	switch {
-	case t.Kind == types.TypeApp && !f.Optional:
-		return fmt.Sprintf(branchCheckFormat, member, d.g.pl.Getter(pos, f, cruntime.CBranch), args, f.Name)
 	case t.Kind == types.TypeApp:
-		return d.optionalDependent(pos, args, view, k, f)
+		return d.dependentCheck(pos, args, view, k, f)
 	case cut && f.Optional:
 		return d.optionalCut(get, args, view, k, f)
 	case cut && c == d.rootClass:
@@ -118,10 +127,25 @@ func (d *driver) memberCheck(pos, args, view string, k checked, f *ir.Field) str
 	case cut:
 		return fmt.Sprintf(cutCheckFormat, member, get, args, cruntime.CMemberRow, f.Name)
 	case c != nil:
-		return d.nestedCheck(nested{d.g.pl.FieldPosition(pos, f), get, args, member, f.Optional}, c)
+		return d.nestedCheck(nested{d.g.pl.FieldPosition(pos, f), get, args, member, d.viewGetter(k.of, f), view, f.Name, f.Optional}, c)
+	case f.Enc == types.EncBits:
+		return valueCheck(valueRead{listType, get, args, member, d.viewGetter(k.of, f), view, f.Name, f.Optional})
 	}
 	typ, _ := d.typed(t, d.g.pl.FieldPosition(pos, f))
-	return valueCheck(valueRead{typ, get, args, member, d.viewGetter(k.of, f), view, f.Name, f.Optional})
+	return valueCheck(valueRead{typ, get, args, member, d.viewGetter(k.of, f), view, f.Name, f.Optional}) + d.defineCheck(pos, args, view, f)
+}
+
+// defineCheck compares a ref D field's <f>Value member with its Get<F>Value, 0 in the view when the ref is absent (CS-20).
+func (d *driver) defineCheck(pos, args, view string, f *ir.Field) string {
+	if f.Type.Kind != types.Ref || ir.DefineTarget(f.Type) == nil {
+		return ""
+	}
+	name := d.g.pl.ViewValueMember(f)
+	get, member := d.g.pl.Getter(pos, f, cruntime.CValue), view+dot+name
+	if !f.Optional {
+		return fmt.Sprintf(defineCheckFormat, get, args, member, name)
+	}
+	return fmt.Sprintf(optDefineCheckFormat, d.fresh(elemVar), d.fresh(presentVar), get, args, member, name)
 }
 
 // valueCheck compares a scalar member with its getter; an optional one's presence too, through the view's Get<F>.
@@ -132,15 +156,42 @@ func valueCheck(r valueRead) string {
 	return fmt.Sprintf(optValueCheckFormat, r.typ, r.get, r.args, r.viewGet, r.view, eqText(r.typ, checkX, checkY), r.name)
 }
 
-// optionalDependent compares an optional dependent member through the view's Get<F> with the field's Get<F>Branch:
-// the same presence and, when present, the same branch.
-func (d *driver) optionalDependent(pos, args, view string, k checked, f *ir.Field) string {
+// dependentCheck compares a dependent member: its branch with Get<F>Branch, an optional one's presence through the
+// view's Get<F>, then each arm through Get<F>As<B> and a define arm's value through Get<F>As<B>Value (CS-13, CS-20).
+func (d *driver) dependentCheck(pos, args, view string, k checked, f *ir.Field) string {
 	dep, ok := f.Type.Named.(*ir.Dependent)
 	if !ok {
 		d.malformed(f.Name)
 		return ""
 	}
-	return fmt.Sprintf(optBranchCheckFormat, d.branchName(dep), d.viewName(dep), d.g.pl.Getter(pos, f, cruntime.CBranch), args, d.viewGetter(k.of, f), view, f.Name)
+	branch, member := d.g.pl.Getter(pos, f, cruntime.CBranch), view+dot+d.g.pl.ViewMember(f)
+	arms := armRead{get: func(br *ir.Branch) string { return d.g.pl.Getter(pos, f, ir.BranchAs(br)) }, args: args, view: member, present: oneText, name: f.Name, dep: dep, values: true}
+	if !f.Optional {
+		return fmt.Sprintf(branchCheckFormat, member, branch, args, f.Name) + d.armChecks(arms)
+	}
+	x, y, a, c := d.fresh(elemVar), d.fresh(viewVar), d.fresh(presentVar), d.fresh(presentVar)
+	arms.view, arms.present = y, a
+	return fmt.Sprintf(optBranchCheckFormat, d.branchName(dep), x, d.viewName(dep), y, a, branch, args, c, d.viewGetter(k.of, f), view, f.Name, d.armChecks(arms))
+}
+
+// armChecks compare each scalar arm of a dependent view with its getter: present exactly when the branch holds, and
+// equal; a define arm's value too when r.values (CS-13, CS-20).
+func (d *driver) armChecks(r armRead) string {
+	var b strings.Builder
+	for i, br := range r.dep.Branches {
+		if _, leaf := leafPrints[br.Type.Kind]; !leaf {
+			continue
+		}
+		holds, typ, x, a := fmt.Sprintf(armHoldsFormat, r.present, r.view, i), d.leafType(&br.Type), d.fresh(elemVar), d.fresh(presentVar)
+		arm := r.view + caseMemberSep + d.g.pl.ViewBranchMember(br)
+		fmt.Fprintf(&b, armCheckFormat, typ, x, a, r.get(br), r.args, holds, eqText(typ, x, arm), r.name+dot+d.g.pl.ViewBranchMember(br))
+		if r.values && br.Type.Kind == types.Ref && ir.DefineTarget(br.Type) != nil {
+			x, a, typ = d.fresh(elemVar), d.fresh(presentVar), intType(bits64, true)
+			value := r.view + dot + d.g.pl.ViewBranchValueMember(br)
+			fmt.Fprintf(&b, armCheckFormat, typ, x, a, r.get(br)+cruntime.CValue, r.args, holds, eqText(typ, x, value), r.name+dot+d.g.pl.ViewBranchValueMember(br))
+		}
+	}
+	return b.String()
 }
 
 // optionalCut compares an optional cut through the view's Get<F> with the field's getter: the same presence and, when
@@ -165,7 +216,9 @@ func (d *driver) nestedCheck(n nested, c ir.Type) string {
 	if !n.opt {
 		return fmt.Sprintf(nestedCheckFormat, d.g.pl.Row(q), r, n.get, n.args, d.classChecks(q, handleArgs(r), n.member, c))
 	}
-	return fmt.Sprintf(optNestedCheckFormat, d.g.pl.Row(q), r, n.get, n.args, d.classChecks(q, handleArgs(r), n.member, c))
+	y, a, p := d.fresh(viewVar), d.fresh(presentVar), d.fresh(presentVar)
+	checks := d.classChecks(q, handleArgs(r), y, c)
+	return fmt.Sprintf(optNestedCheckFormat, d.g.pl.Row(q), r, d.viewName(c), y, a, n.get, n.args, p, n.viewGet, n.view, n.name, checks)
 }
 
 // resultCheck compares a stored result's member with its getter, as a field's; a finite method's cells have no getter
@@ -178,7 +231,7 @@ func (d *driver) resultCheck(pos, args, view string, k checked, fn *ir.ExportFn)
 	opt := fn.Result.Kind == types.Optional
 	get, member, q := d.g.pl.Stored(pos, fn), view+dot+d.g.pl.ViewResultMember(fn), d.g.pl.StoredPosition(pos, fn)
 	if c := classOf(t); c != nil {
-		return d.nestedCheck(nested{q, get, args, member, opt}, c)
+		return d.nestedCheck(nested{q, get, args, member, d.viewResultGetter(k.of, fn), view, fn.Name, opt}, c)
 	}
 	typ, _ := d.typed(t, q)
 	return valueCheck(valueRead{typ, get, args, member, d.viewResultGetter(k.of, fn), view, fn.Name, opt})

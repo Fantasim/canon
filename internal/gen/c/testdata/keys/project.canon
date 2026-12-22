@@ -1,0 +1,7 @@
+/// Keys of the kinds a C miss probe picks an absent one of (DECISIONS 763 (1)): the out root is redirected by the test.
+project ckeys {
+  canon: "0.2"
+  roots {
+    out: "out"
+  }
+}

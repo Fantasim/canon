@@ -164,18 +164,19 @@ func (d *driver) bits(q, getter, args string, t *ir.TypeRef, opt bool) string {
 		order[i] = i
 	}
 	slices.SortStableFunc(order, func(a, b int) int { return codeCompare(en, a, b) })
-	l, i := d.fresh(listVar), d.fresh(indexVar)
+	l, i, n := d.fresh(listVar), d.fresh(indexVar), d.fresh(countVar)
+	length := fmt.Sprintf(callFormat, d.g.pl.Accessor(q, cruntime.CLen), handleArgs(l))
 	var b strings.Builder
 	if opt {
 		fmt.Fprintf(&b, optBitsFormat, l, getter, args)
 	} else {
 		fmt.Fprintf(&b, bitsFormat, l, getter, args)
 	}
-	b.WriteString(putBits)
+	fmt.Fprintf(&b, bitsCountFormat, n)
 	for _, m := range order {
-		fmt.Fprintf(&b, bitFindFormat, i, d.g.pl.Accessor(q, cruntime.CLen), handleArgs(l), d.g.pl.Accessor(q, cruntime.CAt), d.enumerator(en, en.Members[m]), m)
+		fmt.Fprintf(&b, bitFindFormat, i, length, d.g.pl.Accessor(q, cruntime.CAt), handleArgs(l), d.enumerator(en, en.Members[m]), m, n)
 	}
-	b.WriteString(bitsEndText)
+	fmt.Fprintf(&b, bitsCheckFormat, n, length, q)
 	return b.String()
 }
 

@@ -1,0 +1,71 @@
+/// Maps, keyed lists and FindBy fields whose absent keys a driver must find (DECISIONS 763 (1)): an enum and an id
+/// partly and wholly held, integers at both ends of their type, and a string a fixed sentinel would have been.
+package keys
+
+/// A tone.
+enum Tone { red, green, blue }
+
+/// A side.
+record Side {
+  /// Its weight.
+  w: Int
+}
+
+/// Sides.
+let sides: table Side = {
+  left { w: 1 }
+  right { w: 2 }
+}
+
+/// An end, keyed by a byte.
+record End {
+  /// Its byte.
+  k: Int8
+}
+
+/// Bytes at both ends of Int8 and the one after the least: the absent byte lies in a gap.
+let ends: [End] keyed by k = [{ k: 127 }, { k: -128 }, { k: -127 }]
+
+/// Maps of every key kind.
+record Row {
+  /// By a side, one held.
+  bySide: {ref sides: Int}
+  /// By a side, both held.
+  bothSides: {ref sides: Int}
+  /// By a tone, every one held.
+  allTones: {Tone: Int}
+  /// By a tone, one held.
+  someTones: {Tone: Int}
+  /// By a byte, both ends held.
+  bytes: {Int8: Int}
+  /// By a string that was the old sentinel.
+  odd: {String: Int}
+}
+
+/// One row.
+let rows: [Row] = [
+  Row {
+    bySide: { left: 1 }
+    bothSides: { left: 1, right: 2 }
+    allTones: { Tone.red: 1, Tone.green: 2, Tone.blue: 3 }
+    someTones: { Tone.green: 1 }
+    bytes: { 127: 1, -128: 2 }
+    odd: { "\u{1}no such key": 1 }
+  }
+]
+
+/// A coded entry.
+record Coded {
+  /// Its code.
+  code: Int8 @stable
+  /// Its name, found by FindBy.
+  name: String @stable
+}
+
+/// Coded entries at both ends of Int8.
+let codes: stable table Coded = {
+  a { code: 127, name: "\u{1}no such key" }
+  b { code: -128, name: "b" }
+}
+
+emit c { out: "@out/c/keys" }
