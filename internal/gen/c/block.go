@@ -21,6 +21,7 @@ type block struct {
 	bases       []string
 	arrays      []*cArray
 	byName      map[string]*cArray
+	data        map[string]*cArray
 	stampObject string
 	value       *valueStamp
 	global      func(name string, inline bool) (string, error)
@@ -67,16 +68,22 @@ func (g *gen) stamped(b *block, name string) string {
 	return g.pl.Stamped(name, zeroStamp)
 }
 
-// own numbers the arrays of cols and lookups in emission order, a shared one read through the array it shares (CN-03, CL-07, CL-21).
+// own numbers the arrays of cols and lookups in emission order, a shared one read through the array it shares, one equal in element type and bytes to an earlier of the block through that one (CN-03, CL-07, CL-21; DECISIONS 766 (4)): the block's text stays a function of its own arrays.
 func (g *gen) own(b *block, arrays []*clayout.Array) {
+	if b.data == nil {
+		b.data = map[string]*cArray{}
+	}
 	for _, a := range arrays {
 		if a.Shares != "" || a.Bytes == nil && a.Words == nil {
 			continue
 		}
-		ca := &cArray{a: a, name: g.stamped(b, g.pl.ArrayStem(b.owner, len(b.arrays))), owner: b}
-		b.arrays = append(b.arrays, ca)
-		b.byName[a.Name] = ca
-		g.arrays[a.Name] = ca
+		data := dataOf(a)
+		ca, held := b.data[data]
+		if !held {
+			ca = &cArray{a: a, name: g.stamped(b, g.pl.ArrayStem(b.owner, len(b.arrays))), owner: b}
+			b.arrays, b.data[data] = append(b.arrays, ca), ca
+		}
+		b.byName[a.Name], g.arrays[a.Name] = ca, ca
 	}
 }
 
@@ -115,7 +122,7 @@ func (b *block) ref(a *clayout.Array, inline bool) (string, error) {
 
 // close stamps b with the hash of its header text (CS-04: comment lines removed, every stamp sixteen zeros) and writes it: in the header its declarations, the externs its inline functions read, those functions and its prototypes; in .gen.c its stamp object, its arrays and its helpers.
 func (g *gen) close(b *block) {
-	var h, c writer
+	var h, object writer
 	h.write(b.h.String())
 	stampType := byteType
 	if b.value != nil {
@@ -133,35 +140,33 @@ func (g *gen) close(b *block) {
 	switch {
 	case b.stampObject == "":
 	case b.value != nil:
-		c.line(0, objectDefFormat, stampType, b.stampObject)
+		object.line(0, objectDefFormat, stampType, b.stampObject)
 	default:
-		c.line(0, stampDefFormat, b.stampObject)
+		object.line(0, stampDefFormat, b.stampObject)
 	}
-	for _, ca := range b.arrays {
-		if ca.used {
-			c.write(arrayDef(ca))
-		}
-	}
-	c.write(b.c.String())
 	stamp := stampOf(h.String())
 	if b.value != nil {
 		stamp = stampOf(g.zeroed(h.String()) + g.namedTypes(h.String()))
 	}
-	hText, cText := h.String(), c.String()
+	hText, objectText, cText := h.String(), object.String(), b.c.String()
 	for _, base := range b.bases {
 		zero, real := g.pl.Stamped(base, zeroStamp), g.pl.Stamped(base, stamp)
-		hText, cText = strings.ReplaceAll(hText, zero, real), strings.ReplaceAll(cText, zero, real)
+		hText, objectText, cText = strings.ReplaceAll(hText, zero, real), strings.ReplaceAll(objectText, zero, real), strings.ReplaceAll(cText, zero, real)
 		g.stamps = append(g.stamps, stampPair{real, zero})
 	}
 	if b.value == nil {
 		g.types = append(g.types, typeText{names: b.names(), text: h.String(), rank: g.declRank(b.owner), pkg: g.p.Name, object: g.real(b.stampObject)})
 	}
-	for _, ca := range b.arrays {
-		ca.name = g.real(ca.name)
-	}
 	g.h.write(hText)
 	g.h.blank()
 	g.c.blank()
+	g.c.write(objectText)
+	for _, ca := range b.arrays {
+		ca.name = g.real(ca.name)
+		if ca.used {
+			g.c.array(ca)
+		}
+	}
 	g.c.write(cText)
 }
 

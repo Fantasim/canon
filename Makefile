@@ -364,9 +364,10 @@ bench-binary:
 # bench-c-mem (ADR-0030 §7.7, D-CMEMGATE; IMPLEMENTATION-PLAN.md §7.6 CM-01 to CM-06; a release gate: any miss exits 1
 # and blocks the tag): the binary bench's table under `emit c { mode: baked }` at BENCH_CMEM_SCALES times 7,696 rows, the
 # data object's .rodata (gcc -Os x86-64, clang -Os Cortex-M4) against benchkit's packed lower bound, no writable section
-# and no relocation, no allocation, and the CPU of reading every row; at 1x the generated code's size (logged). Opt-in,
-# one 3G cap.
-BENCH_CMEM_SCALES ?= 1 10 100
+# and no relocation, no allocation, and the CPU of reading every row; at 1x the generated code's size against its bounds.
+# 100x runs on request, BENCH_CMEM_SCALES='1 10 100' (DECISIONS 766: reported, not gated; its generation alone passes the
+# cap). Opt-in, one 3G cap.
+BENCH_CMEM_SCALES ?= 1 10
 .PHONY: bench-c-mem
 bench-c-mem: export CANON_REQUIRE_CC=1
 bench-c-mem:

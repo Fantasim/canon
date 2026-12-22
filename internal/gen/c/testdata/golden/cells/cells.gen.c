@@ -13,13 +13,7 @@ static const unsigned char cells_d_Grade_0_L37c9b033b09bec47[5] = {
 static const unsigned char cells_d_Grade_1_L37c9b033b09bec47[4] = {
     0x04, 0x00, 0x00, 0x00,
 };
-static const unsigned char cells_d_Grade_2_L37c9b033b09bec47[5] = {
-    0x3c, 0x00, 0x00, 0x00, 0x00,
-};
-static const unsigned char cells_d_Grade_3_L37c9b033b09bec47[4] = {
-    0x04, 0x00, 0x00, 0x00,
-};
-static const unsigned char cells_d_Grade_4_L37c9b033b09bec47[4] = {
+static const unsigned char cells_d_Grade_2_L37c9b033b09bec47[4] = {
     0x12, 0x00, 0x00, 0x00,
 };
 
@@ -32,16 +26,16 @@ canon_str cells_d_Grade_ToName_L37c9b033b09bec47(cells_Grade v) {
 canon_str cells_d_Grade_ToWire_L37c9b033b09bec47(cells_Grade v) {
     const size_t p = (size_t)v;
     if (p >= 3u) CANON_C_TRAP();
-    return canon_c_str(cells_d_cells_pool, (uint32_t)(uint64_t)canon_c_bits32(cells_d_Grade_2_L37c9b033b09bec47, (uint32_t)(p) * 3u, 3u), (uint32_t)(UINT64_C(3) + (uint64_t)canon_c_bits32(cells_d_Grade_3_L37c9b033b09bec47, (uint32_t)(p) * 1u, 1u)));
+    return canon_c_str(cells_d_cells_pool, (uint32_t)(uint64_t)canon_c_bits32(cells_d_Grade_0_L37c9b033b09bec47, (uint32_t)(p) * 3u, 3u), (uint32_t)(UINT64_C(3) + (uint64_t)canon_c_bits32(cells_d_Grade_1_L37c9b033b09bec47, (uint32_t)(p) * 1u, 1u)));
 }
 
 bool cells_d_Grade_FromWire_L37c9b033b09bec47(canon_str wire, cells_Grade *out) {
     size_t lo = 0u, hi = 3u;
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
-        const size_t at = (size_t)(uint64_t)canon_c_bits32(cells_d_Grade_4_L37c9b033b09bec47, (uint32_t)(probe) * 2u, 2u);
+        const size_t at = (size_t)(uint64_t)canon_c_bits32(cells_d_Grade_2_L37c9b033b09bec47, (uint32_t)(probe) * 2u, 2u);
         (void)at;
-        const int c = canon_str_cmp(canon_c_str(cells_d_cells_pool, (uint32_t)(uint64_t)canon_c_bits32(cells_d_Grade_2_L37c9b033b09bec47, (uint32_t)(at) * 3u, 3u), (uint32_t)(UINT64_C(3) + (uint64_t)canon_c_bits32(cells_d_Grade_3_L37c9b033b09bec47, (uint32_t)(at) * 1u, 1u))), wire);
+        const int c = canon_str_cmp(canon_c_str(cells_d_cells_pool, (uint32_t)(uint64_t)canon_c_bits32(cells_d_Grade_0_L37c9b033b09bec47, (uint32_t)(at) * 3u, 3u), (uint32_t)(UINT64_C(3) + (uint64_t)canon_c_bits32(cells_d_Grade_1_L37c9b033b09bec47, (uint32_t)(at) * 1u, 1u))), wire);
         if (c == 0) {
             *out = (cells_Grade)at;
             return true;

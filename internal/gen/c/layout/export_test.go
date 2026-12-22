@@ -10,13 +10,13 @@ import (
 // LayoutRowMajor is Layout in CL-02's refused walk order, each generation's occurrences in the order met, for
 // the measurement that fixed field-major (measure_test.go).
 func LayoutRowMajor(p *ir.Package) (*Package, error) {
-	return layout(p, func([]*occurrence) {}, nil)
+	return layout(p, nil, func([]*occurrence) {}, nil)
 }
 
 // LayoutForced is Layout with every column whose cells allow it in form f and coding c, every other one as
 // the chooser takes it; a list's ends forced the same way by FormEnds or FormSparseEnds.
 func LayoutForced(p *ir.Package, f Form, c Coding) (*Package, error) {
-	return layout(p, fieldMajor, &choice{f, c})
+	return layout(p, nil, fieldMajor, &choice{f, c})
 }
 
 // ColumnCase is one column for the chooser alone: its cells (codes, or strings placed in a pool of their

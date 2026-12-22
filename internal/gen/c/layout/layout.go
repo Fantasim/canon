@@ -118,7 +118,13 @@ type cell struct {
 
 // Layout lays out every value of p as C bakes it (CODEGEN.md §8a.2).
 func Layout(p *ir.Package) (*Package, error) {
-	return layout(p, fieldMajor, nil)
+	return layout(p, nil, fieldMajor, nil)
+}
+
+// LayoutSelected is Layout for an emit that selects the values names holds, every one when it is nil: theirs alone are
+// laid out and pooled, beside p's fns, constants and type blocks, which do not depend on the selection (DECISIONS 757, 766 (3)).
+func LayoutSelected(p *ir.Package, names []string) (*Package, error) {
+	return layout(p, names, fieldMajor, nil)
 }
 
 // fieldMajor is CL-02's walk order: a generation's occurrences take their rows field by field, in declaration
@@ -127,9 +133,9 @@ func fieldMajor(gen []*occurrence) {
 	slices.SortStableFunc(gen, func(a, b *occurrence) int { return cmp.Compare(a.ordinal, b.ordinal) })
 }
 
-// layout is Layout with the order each generation's occurrences take their rows in, and a choice that
+// layout is LayoutSelected with the order each generation's occurrences take their rows in, and a choice that
 // overrides the chooser's where it is valid (nil for none).
-func layout(p *ir.Package, order func([]*occurrence), force *choice) (*Package, error) {
+func layout(p *ir.Package, names []string, order func([]*occurrence), force *choice) (*Package, error) {
 	decl := declared(p, force) // the type blocks' tables, laid out and pooled first (DECISIONS 757)
 	g := newGraph(p)
 	m, failed := ir.DataMethods(p)
@@ -151,7 +157,7 @@ func layout(p *ir.Package, order func([]*occurrence), force *choice) (*Package, 
 		return lv, nil
 	}
 	var err error
-	if out.Values, err = walkAll(p.Values, func(v *ir.Value) *ir.Value { return v }, walk); err != nil {
+	if out.Values, err = walkAll(p.Values, selectedOf(names), walk); err != nil {
 		return nil, err
 	}
 	if out.Fns, err = walkAll(p.Fns, fnValue, walk); err != nil {
@@ -175,6 +181,16 @@ func layout(p *ir.Package, order func([]*occurrence), force *choice) (*Package, 
 		e.value(v)
 	}
 	return out, nil
+}
+
+// selectedOf is a value itself when names holds its name or is nil, else nil.
+func selectedOf(names []string) func(*ir.Value) *ir.Value {
+	return func(v *ir.Value) *ir.Value {
+		if names == nil || slices.Contains(names, v.Name) {
+			return v
+		}
+		return nil
+	}
 }
 
 // adoptIDs gives each table value the id block the declared layout made of its table, the value's own retired column

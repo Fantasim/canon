@@ -138,7 +138,7 @@ type cpuLine struct {
 	read, get, scan float64
 }
 
-// codeSizes is CM-05 (1×, header: stable): the mean size of the record's getters and the size of its Read, on x86-64 (gcc -O2) and Cortex-M4 (clang -Os); logged, not gated until the orchestrator sets the bound.
+// codeSizes is CM-05 (1×, header: stable): the mean size of the record's getters and the size of its Read, on x86-64 (gcc -O2) and Cortex-M4 (clang -Os), each against its bound (DECISIONS 766 (2)).
 func codeSizes(t *testing.T, p *ir.Package, e *ir.Emit) {
 	t.Helper()
 	stable := *e
@@ -159,6 +159,8 @@ func codeSizes(t *testing.T, p *ir.Package, e *ir.Emit) {
 			t.Fatalf("CM-05 %s: %d getters, Read %d bytes", target.name, n, read)
 		}
 		t.Logf(cmemCodeFmt, target.name, codeFlags[i], n, sum, float64(sum)/float64(n), read)
+		check(t, "CM-05 getter mean "+target.name, float64(sum)/float64(n), getterBounds[i])
+		check(t, "CM-05 Read "+target.name, float64(read), readBounds[i])
 	}
 }
 

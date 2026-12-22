@@ -25,7 +25,8 @@ type gen struct {
 	e        *ir.Emit
 	pl       *ir.CNamePlan
 	lay      *clayout.Package
-	h, c     writer
+	h        writer
+	c        source
 	arrays   map[string]*cArray
 	types    []typeText
 	stamps   []stampPair
@@ -80,7 +81,7 @@ func (g *gen) sections() error {
 	g.h.line(0, externArrayFormat, byteType, g.pl.Pool())
 	g.h.blank()
 	g.c.blank()
-	g.c.write(arrayDef(&cArray{a: &clayout.Array{Bytes: g.lay.Pool.Bytes}, name: g.pl.Pool(), extern: true}))
+	g.c.array(&cArray{a: &clayout.Array{Bytes: g.lay.Pool.Bytes}, name: g.pl.Pool(), extern: true})
 	if err := g.typeBlocks(); err != nil {
 		return err
 	}
@@ -108,10 +109,10 @@ func (g *gen) typeBlocks() error {
 	return g.views()
 }
 
-// layoutOf is the package's C layout (CODEGEN.md §8a.2): a baked emit's of every value; a types emit's of its types alone, its values unread (§4.8), so its pool holds the strings its helpers read and a coded table's id block comes from the table's declaration (CL-15, CL-18).
+// layoutOf is the package's C layout (CODEGEN.md §8a.2): a baked emit's of the values it selects, its pool holding no other's strings (DECISIONS 766 (3)); a types emit's of its types alone, its values unread (§4.8), so its pool holds the strings its helpers read and a coded table's id block comes from the table's declaration (CL-15, CL-18).
 func layoutOf(p *ir.Package, e *ir.Emit) (*clayout.Package, error) {
 	if e.Mode == ir.ModeBaked {
-		return clayout.Layout(p)
+		return clayout.LayoutSelected(p, e.Values)
 	}
 	view := *p
 	view.Fns, view.Values = nil, make([]*ir.Value, len(p.Values))

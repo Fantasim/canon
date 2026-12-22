@@ -43,14 +43,14 @@ typedef enum telemetry_EventType {
 } telemetry_EventType;
 enum { telemetry_kEventTypeCount = 9 };
 enum { telemetry_kEventTypeLiveCount = 7 };
-extern const unsigned char telemetry_d_EventType_L7aa468cc269f4fad;
-extern const unsigned char telemetry_d_EventType_6_L7aa468cc269f4fad[];
+extern const unsigned char telemetry_d_EventType_L53d2ee4706675330;
+extern const unsigned char telemetry_d_EventType_4_L53d2ee4706675330[];
 static inline size_t telemetry_d_EventTypeOrdinalOfCode(uint8_t code) {
     size_t lo = 0u, hi = 9u;
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
         const size_t at = probe;
-        const uint8_t c = (uint8_t)(UINT64_C(11) + (uint64_t)canon_c_bits32(telemetry_d_EventType_6_L7aa468cc269f4fad, (uint32_t)(at) * 8u, 8u));
+        const uint8_t c = (uint8_t)(UINT64_C(11) + (uint64_t)canon_c_bits32(telemetry_d_EventType_4_L53d2ee4706675330, (uint32_t)(at) * 8u, 8u));
         if (c == code) {
             return at;
         }
@@ -65,20 +65,20 @@ static inline size_t telemetry_d_EventTypeOrdinalOfCode(uint8_t code) {
 static inline size_t telemetry_EventType_ToPosition(telemetry_EventType v) { return telemetry_d_EventTypeOrdinalOfCode((uint8_t)v); }
 static inline telemetry_EventType telemetry_EventType_Member(size_t p) {
     if (p >= 9u) CANON_C_TRAP();
-    return (telemetry_EventType)(uint8_t)(UINT64_C(11) + (uint64_t)canon_c_bits32(telemetry_d_EventType_6_L7aa468cc269f4fad, (uint32_t)(p) * 8u, 8u));
+    return (telemetry_EventType)(uint8_t)(UINT64_C(11) + (uint64_t)canon_c_bits32(telemetry_d_EventType_4_L53d2ee4706675330, (uint32_t)(p) * 8u, 8u));
 }
-canon_str telemetry_d_EventType_ToName_L7aa468cc269f4fad(telemetry_EventType v);
-static inline canon_str telemetry_EventType_ToName(telemetry_EventType v) { return telemetry_d_EventType_ToName_L7aa468cc269f4fad(v); }
-canon_str telemetry_d_EventType_ToWire_L7aa468cc269f4fad(telemetry_EventType v);
-static inline canon_str telemetry_EventType_ToWire(telemetry_EventType v) { return telemetry_d_EventType_ToWire_L7aa468cc269f4fad(v); }
-bool telemetry_d_EventType_FromWire_L7aa468cc269f4fad(canon_str wire, telemetry_EventType *out);
-static inline bool telemetry_EventType_FromWire(canon_str wire, telemetry_EventType *out) { return telemetry_d_EventType_FromWire_L7aa468cc269f4fad(wire, out); }
-bool telemetry_d_EventType_IsRetired_L7aa468cc269f4fad(telemetry_EventType v);
-static inline bool telemetry_EventType_IsRetired(telemetry_EventType v) { return telemetry_d_EventType_IsRetired_L7aa468cc269f4fad(v); }
-bool telemetry_d_EventType_FromCode_L7aa468cc269f4fad(uint8_t code, telemetry_EventType *out);
-static inline bool telemetry_EventType_FromCode(uint8_t code, telemetry_EventType *out) { return telemetry_d_EventType_FromCode_L7aa468cc269f4fad(code, out); }
-telemetry_EventType telemetry_d_EventType_LiveMember_L7aa468cc269f4fad(size_t i);
-static inline telemetry_EventType telemetry_EventType_LiveMember(size_t i) { return telemetry_d_EventType_LiveMember_L7aa468cc269f4fad(i); }
+canon_str telemetry_d_EventType_ToName_L53d2ee4706675330(telemetry_EventType v);
+static inline canon_str telemetry_EventType_ToName(telemetry_EventType v) { return telemetry_d_EventType_ToName_L53d2ee4706675330(v); }
+canon_str telemetry_d_EventType_ToWire_L53d2ee4706675330(telemetry_EventType v);
+static inline canon_str telemetry_EventType_ToWire(telemetry_EventType v) { return telemetry_d_EventType_ToWire_L53d2ee4706675330(v); }
+bool telemetry_d_EventType_FromWire_L53d2ee4706675330(canon_str wire, telemetry_EventType *out);
+static inline bool telemetry_EventType_FromWire(canon_str wire, telemetry_EventType *out) { return telemetry_d_EventType_FromWire_L53d2ee4706675330(wire, out); }
+bool telemetry_d_EventType_IsRetired_L53d2ee4706675330(telemetry_EventType v);
+static inline bool telemetry_EventType_IsRetired(telemetry_EventType v) { return telemetry_d_EventType_IsRetired_L53d2ee4706675330(v); }
+bool telemetry_d_EventType_FromCode_L53d2ee4706675330(uint8_t code, telemetry_EventType *out);
+static inline bool telemetry_EventType_FromCode(uint8_t code, telemetry_EventType *out) { return telemetry_d_EventType_FromCode_L53d2ee4706675330(code, out); }
+telemetry_EventType telemetry_d_EventType_LiveMember_L53d2ee4706675330(size_t i);
+static inline telemetry_EventType telemetry_EventType_LiveMember(size_t i) { return telemetry_d_EventType_LiveMember_L53d2ee4706675330(i); }
 
 /// A ring's drop and WARN policy, carried per event. It does not size the ring.
 typedef enum telemetry_Tier {
@@ -92,8 +92,8 @@ typedef enum telemetry_Tier {
     telemetry_Tier_READONLY = 4
 } telemetry_Tier;
 enum { telemetry_kTierCount = 5 };
-extern const unsigned char telemetry_d_Tier_L715f1f2a7d9b5a5e;
-extern const unsigned char telemetry_d_Tier_5_L715f1f2a7d9b5a5e[];
+extern const unsigned char telemetry_d_Tier_L27faab4ebb4ec639;
+extern const unsigned char telemetry_d_Tier_3_L27faab4ebb4ec639[];
 static inline size_t telemetry_d_TierOrdinalOfCode(uint8_t code) {
     const uint64_t i = (uint64_t)code - UINT64_C(0);
     return i < UINT64_C(5) ? (size_t)i : 5u;
@@ -101,18 +101,18 @@ static inline size_t telemetry_d_TierOrdinalOfCode(uint8_t code) {
 static inline size_t telemetry_Tier_ToPosition(telemetry_Tier v) { return telemetry_d_TierOrdinalOfCode((uint8_t)v); }
 static inline telemetry_Tier telemetry_Tier_Member(size_t p) {
     if (p >= 5u) CANON_C_TRAP();
-    return (telemetry_Tier)(uint8_t)(uint64_t)canon_c_bits32(telemetry_d_Tier_5_L715f1f2a7d9b5a5e, (uint32_t)(p) * 3u, 3u);
+    return (telemetry_Tier)(uint8_t)(uint64_t)canon_c_bits32(telemetry_d_Tier_3_L27faab4ebb4ec639, (uint32_t)(p) * 3u, 3u);
 }
-canon_str telemetry_d_Tier_ToName_L715f1f2a7d9b5a5e(telemetry_Tier v);
-static inline canon_str telemetry_Tier_ToName(telemetry_Tier v) { return telemetry_d_Tier_ToName_L715f1f2a7d9b5a5e(v); }
-canon_str telemetry_d_Tier_ToWire_L715f1f2a7d9b5a5e(telemetry_Tier v);
-static inline canon_str telemetry_Tier_ToWire(telemetry_Tier v) { return telemetry_d_Tier_ToWire_L715f1f2a7d9b5a5e(v); }
-bool telemetry_d_Tier_FromWire_L715f1f2a7d9b5a5e(canon_str wire, telemetry_Tier *out);
-static inline bool telemetry_Tier_FromWire(canon_str wire, telemetry_Tier *out) { return telemetry_d_Tier_FromWire_L715f1f2a7d9b5a5e(wire, out); }
-bool telemetry_d_Tier_IsRetired_L715f1f2a7d9b5a5e(telemetry_Tier v);
-static inline bool telemetry_Tier_IsRetired(telemetry_Tier v) { return telemetry_d_Tier_IsRetired_L715f1f2a7d9b5a5e(v); }
-bool telemetry_d_Tier_FromCode_L715f1f2a7d9b5a5e(uint8_t code, telemetry_Tier *out);
-static inline bool telemetry_Tier_FromCode(uint8_t code, telemetry_Tier *out) { return telemetry_d_Tier_FromCode_L715f1f2a7d9b5a5e(code, out); }
+canon_str telemetry_d_Tier_ToName_L27faab4ebb4ec639(telemetry_Tier v);
+static inline canon_str telemetry_Tier_ToName(telemetry_Tier v) { return telemetry_d_Tier_ToName_L27faab4ebb4ec639(v); }
+canon_str telemetry_d_Tier_ToWire_L27faab4ebb4ec639(telemetry_Tier v);
+static inline canon_str telemetry_Tier_ToWire(telemetry_Tier v) { return telemetry_d_Tier_ToWire_L27faab4ebb4ec639(v); }
+bool telemetry_d_Tier_FromWire_L27faab4ebb4ec639(canon_str wire, telemetry_Tier *out);
+static inline bool telemetry_Tier_FromWire(canon_str wire, telemetry_Tier *out) { return telemetry_d_Tier_FromWire_L27faab4ebb4ec639(wire, out); }
+bool telemetry_d_Tier_IsRetired_L27faab4ebb4ec639(telemetry_Tier v);
+static inline bool telemetry_Tier_IsRetired(telemetry_Tier v) { return telemetry_d_Tier_IsRetired_L27faab4ebb4ec639(v); }
+bool telemetry_d_Tier_FromCode_L27faab4ebb4ec639(uint8_t code, telemetry_Tier *out);
+static inline bool telemetry_Tier_FromCode(uint8_t code, telemetry_Tier *out) { return telemetry_d_Tier_FromCode_L27faab4ebb4ec639(code, out); }
 
 /// A process that owns telemetry rings. The code is the top byte of a producer_id.
 typedef enum telemetry_Producer {
@@ -125,8 +125,8 @@ typedef enum telemetry_Producer {
     telemetry_Producer_ItemTool = 7
 } telemetry_Producer;
 enum { telemetry_kProducerCount = 7 };
-extern const unsigned char telemetry_d_Producer_L9af9b70e02c69f25;
-extern const unsigned char telemetry_d_Producer_5_L9af9b70e02c69f25[];
+extern const unsigned char telemetry_d_Producer_L02f087225ee65a88;
+extern const unsigned char telemetry_d_Producer_3_L02f087225ee65a88[];
 static inline size_t telemetry_d_ProducerOrdinalOfCode(uint8_t code) {
     const uint64_t i = (uint64_t)code - UINT64_C(1);
     return i < UINT64_C(7) ? (size_t)i : 7u;
@@ -134,18 +134,18 @@ static inline size_t telemetry_d_ProducerOrdinalOfCode(uint8_t code) {
 static inline size_t telemetry_Producer_ToPosition(telemetry_Producer v) { return telemetry_d_ProducerOrdinalOfCode((uint8_t)v); }
 static inline telemetry_Producer telemetry_Producer_Member(size_t p) {
     if (p >= 7u) CANON_C_TRAP();
-    return (telemetry_Producer)(uint8_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(telemetry_d_Producer_5_L9af9b70e02c69f25, (uint32_t)(p) * 3u, 3u));
+    return (telemetry_Producer)(uint8_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(telemetry_d_Producer_3_L02f087225ee65a88, (uint32_t)(p) * 3u, 3u));
 }
-canon_str telemetry_d_Producer_ToName_L9af9b70e02c69f25(telemetry_Producer v);
-static inline canon_str telemetry_Producer_ToName(telemetry_Producer v) { return telemetry_d_Producer_ToName_L9af9b70e02c69f25(v); }
-canon_str telemetry_d_Producer_ToWire_L9af9b70e02c69f25(telemetry_Producer v);
-static inline canon_str telemetry_Producer_ToWire(telemetry_Producer v) { return telemetry_d_Producer_ToWire_L9af9b70e02c69f25(v); }
-bool telemetry_d_Producer_FromWire_L9af9b70e02c69f25(canon_str wire, telemetry_Producer *out);
-static inline bool telemetry_Producer_FromWire(canon_str wire, telemetry_Producer *out) { return telemetry_d_Producer_FromWire_L9af9b70e02c69f25(wire, out); }
-bool telemetry_d_Producer_IsRetired_L9af9b70e02c69f25(telemetry_Producer v);
-static inline bool telemetry_Producer_IsRetired(telemetry_Producer v) { return telemetry_d_Producer_IsRetired_L9af9b70e02c69f25(v); }
-bool telemetry_d_Producer_FromCode_L9af9b70e02c69f25(uint8_t code, telemetry_Producer *out);
-static inline bool telemetry_Producer_FromCode(uint8_t code, telemetry_Producer *out) { return telemetry_d_Producer_FromCode_L9af9b70e02c69f25(code, out); }
+canon_str telemetry_d_Producer_ToName_L02f087225ee65a88(telemetry_Producer v);
+static inline canon_str telemetry_Producer_ToName(telemetry_Producer v) { return telemetry_d_Producer_ToName_L02f087225ee65a88(v); }
+canon_str telemetry_d_Producer_ToWire_L02f087225ee65a88(telemetry_Producer v);
+static inline canon_str telemetry_Producer_ToWire(telemetry_Producer v) { return telemetry_d_Producer_ToWire_L02f087225ee65a88(v); }
+bool telemetry_d_Producer_FromWire_L02f087225ee65a88(canon_str wire, telemetry_Producer *out);
+static inline bool telemetry_Producer_FromWire(canon_str wire, telemetry_Producer *out) { return telemetry_d_Producer_FromWire_L02f087225ee65a88(wire, out); }
+bool telemetry_d_Producer_IsRetired_L02f087225ee65a88(telemetry_Producer v);
+static inline bool telemetry_Producer_IsRetired(telemetry_Producer v) { return telemetry_d_Producer_IsRetired_L02f087225ee65a88(v); }
+bool telemetry_d_Producer_FromCode_L02f087225ee65a88(uint8_t code, telemetry_Producer *out);
+static inline bool telemetry_Producer_FromCode(uint8_t code, telemetry_Producer *out) { return telemetry_d_Producer_FromCode_L02f087225ee65a88(code, out); }
 
 /// How the client enqueues an event.
 typedef enum telemetry_Enqueue {
@@ -310,8 +310,8 @@ typedef enum telemetry_FarmEventKind {
     telemetry_FarmEventKind_Leave = 10
 } telemetry_FarmEventKind;
 enum { telemetry_kFarmEventKindCount = 10 };
-extern const unsigned char telemetry_d_FarmEventKind_L2f2208df3fc3ced6;
-extern const unsigned char telemetry_d_FarmEventKind_5_L2f2208df3fc3ced6[];
+extern const unsigned char telemetry_d_FarmEventKind_L4a3c17a490d9ad82;
+extern const unsigned char telemetry_d_FarmEventKind_3_L4a3c17a490d9ad82[];
 static inline size_t telemetry_d_FarmEventKindOrdinalOfCode(uint8_t code) {
     const uint64_t i = (uint64_t)code - UINT64_C(1);
     return i < UINT64_C(10) ? (size_t)i : 10u;
@@ -319,18 +319,18 @@ static inline size_t telemetry_d_FarmEventKindOrdinalOfCode(uint8_t code) {
 static inline size_t telemetry_FarmEventKind_ToPosition(telemetry_FarmEventKind v) { return telemetry_d_FarmEventKindOrdinalOfCode((uint8_t)v); }
 static inline telemetry_FarmEventKind telemetry_FarmEventKind_Member(size_t p) {
     if (p >= 10u) CANON_C_TRAP();
-    return (telemetry_FarmEventKind)(uint8_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(telemetry_d_FarmEventKind_5_L2f2208df3fc3ced6, (uint32_t)(p) * 4u, 4u));
+    return (telemetry_FarmEventKind)(uint8_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(telemetry_d_FarmEventKind_3_L4a3c17a490d9ad82, (uint32_t)(p) * 4u, 4u));
 }
-canon_str telemetry_d_FarmEventKind_ToName_L2f2208df3fc3ced6(telemetry_FarmEventKind v);
-static inline canon_str telemetry_FarmEventKind_ToName(telemetry_FarmEventKind v) { return telemetry_d_FarmEventKind_ToName_L2f2208df3fc3ced6(v); }
-canon_str telemetry_d_FarmEventKind_ToWire_L2f2208df3fc3ced6(telemetry_FarmEventKind v);
-static inline canon_str telemetry_FarmEventKind_ToWire(telemetry_FarmEventKind v) { return telemetry_d_FarmEventKind_ToWire_L2f2208df3fc3ced6(v); }
-bool telemetry_d_FarmEventKind_FromWire_L2f2208df3fc3ced6(canon_str wire, telemetry_FarmEventKind *out);
-static inline bool telemetry_FarmEventKind_FromWire(canon_str wire, telemetry_FarmEventKind *out) { return telemetry_d_FarmEventKind_FromWire_L2f2208df3fc3ced6(wire, out); }
-bool telemetry_d_FarmEventKind_IsRetired_L2f2208df3fc3ced6(telemetry_FarmEventKind v);
-static inline bool telemetry_FarmEventKind_IsRetired(telemetry_FarmEventKind v) { return telemetry_d_FarmEventKind_IsRetired_L2f2208df3fc3ced6(v); }
-bool telemetry_d_FarmEventKind_FromCode_L2f2208df3fc3ced6(uint8_t code, telemetry_FarmEventKind *out);
-static inline bool telemetry_FarmEventKind_FromCode(uint8_t code, telemetry_FarmEventKind *out) { return telemetry_d_FarmEventKind_FromCode_L2f2208df3fc3ced6(code, out); }
+canon_str telemetry_d_FarmEventKind_ToName_L4a3c17a490d9ad82(telemetry_FarmEventKind v);
+static inline canon_str telemetry_FarmEventKind_ToName(telemetry_FarmEventKind v) { return telemetry_d_FarmEventKind_ToName_L4a3c17a490d9ad82(v); }
+canon_str telemetry_d_FarmEventKind_ToWire_L4a3c17a490d9ad82(telemetry_FarmEventKind v);
+static inline canon_str telemetry_FarmEventKind_ToWire(telemetry_FarmEventKind v) { return telemetry_d_FarmEventKind_ToWire_L4a3c17a490d9ad82(v); }
+bool telemetry_d_FarmEventKind_FromWire_L4a3c17a490d9ad82(canon_str wire, telemetry_FarmEventKind *out);
+static inline bool telemetry_FarmEventKind_FromWire(canon_str wire, telemetry_FarmEventKind *out) { return telemetry_d_FarmEventKind_FromWire_L4a3c17a490d9ad82(wire, out); }
+bool telemetry_d_FarmEventKind_IsRetired_L4a3c17a490d9ad82(telemetry_FarmEventKind v);
+static inline bool telemetry_FarmEventKind_IsRetired(telemetry_FarmEventKind v) { return telemetry_d_FarmEventKind_IsRetired_L4a3c17a490d9ad82(v); }
+bool telemetry_d_FarmEventKind_FromCode_L4a3c17a490d9ad82(uint8_t code, telemetry_FarmEventKind *out);
+static inline bool telemetry_FarmEventKind_FromCode(uint8_t code, telemetry_FarmEventKind *out) { return telemetry_d_FarmEventKind_FromCode_L4a3c17a490d9ad82(code, out); }
 
 /// One fact of a reign, CoreServer only (SovereignManager).
 typedef enum telemetry_SovereignEventKind {
@@ -344,8 +344,8 @@ typedef enum telemetry_SovereignEventKind {
     telemetry_SovereignEventKind_RewardGranted = 4
 } telemetry_SovereignEventKind;
 enum { telemetry_kSovereignEventKindCount = 4 };
-extern const unsigned char telemetry_d_SovereignEventKind_Lf486618dda680586;
-extern const unsigned char telemetry_d_SovereignEventKind_5_Lf486618dda680586[];
+extern const unsigned char telemetry_d_SovereignEventKind_L3e8afe9890692534;
+extern const unsigned char telemetry_d_SovereignEventKind_3_L3e8afe9890692534[];
 static inline size_t telemetry_d_SovereignEventKindOrdinalOfCode(uint8_t code) {
     const uint64_t i = (uint64_t)code - UINT64_C(1);
     return i < UINT64_C(4) ? (size_t)i : 4u;
@@ -353,18 +353,18 @@ static inline size_t telemetry_d_SovereignEventKindOrdinalOfCode(uint8_t code) {
 static inline size_t telemetry_SovereignEventKind_ToPosition(telemetry_SovereignEventKind v) { return telemetry_d_SovereignEventKindOrdinalOfCode((uint8_t)v); }
 static inline telemetry_SovereignEventKind telemetry_SovereignEventKind_Member(size_t p) {
     if (p >= 4u) CANON_C_TRAP();
-    return (telemetry_SovereignEventKind)(uint8_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(telemetry_d_SovereignEventKind_5_Lf486618dda680586, (uint32_t)(p) * 2u, 2u));
+    return (telemetry_SovereignEventKind)(uint8_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(telemetry_d_SovereignEventKind_3_L3e8afe9890692534, (uint32_t)(p) * 2u, 2u));
 }
-canon_str telemetry_d_SovereignEventKind_ToName_Lf486618dda680586(telemetry_SovereignEventKind v);
-static inline canon_str telemetry_SovereignEventKind_ToName(telemetry_SovereignEventKind v) { return telemetry_d_SovereignEventKind_ToName_Lf486618dda680586(v); }
-canon_str telemetry_d_SovereignEventKind_ToWire_Lf486618dda680586(telemetry_SovereignEventKind v);
-static inline canon_str telemetry_SovereignEventKind_ToWire(telemetry_SovereignEventKind v) { return telemetry_d_SovereignEventKind_ToWire_Lf486618dda680586(v); }
-bool telemetry_d_SovereignEventKind_FromWire_Lf486618dda680586(canon_str wire, telemetry_SovereignEventKind *out);
-static inline bool telemetry_SovereignEventKind_FromWire(canon_str wire, telemetry_SovereignEventKind *out) { return telemetry_d_SovereignEventKind_FromWire_Lf486618dda680586(wire, out); }
-bool telemetry_d_SovereignEventKind_IsRetired_Lf486618dda680586(telemetry_SovereignEventKind v);
-static inline bool telemetry_SovereignEventKind_IsRetired(telemetry_SovereignEventKind v) { return telemetry_d_SovereignEventKind_IsRetired_Lf486618dda680586(v); }
-bool telemetry_d_SovereignEventKind_FromCode_Lf486618dda680586(uint8_t code, telemetry_SovereignEventKind *out);
-static inline bool telemetry_SovereignEventKind_FromCode(uint8_t code, telemetry_SovereignEventKind *out) { return telemetry_d_SovereignEventKind_FromCode_Lf486618dda680586(code, out); }
+canon_str telemetry_d_SovereignEventKind_ToName_L3e8afe9890692534(telemetry_SovereignEventKind v);
+static inline canon_str telemetry_SovereignEventKind_ToName(telemetry_SovereignEventKind v) { return telemetry_d_SovereignEventKind_ToName_L3e8afe9890692534(v); }
+canon_str telemetry_d_SovereignEventKind_ToWire_L3e8afe9890692534(telemetry_SovereignEventKind v);
+static inline canon_str telemetry_SovereignEventKind_ToWire(telemetry_SovereignEventKind v) { return telemetry_d_SovereignEventKind_ToWire_L3e8afe9890692534(v); }
+bool telemetry_d_SovereignEventKind_FromWire_L3e8afe9890692534(canon_str wire, telemetry_SovereignEventKind *out);
+static inline bool telemetry_SovereignEventKind_FromWire(canon_str wire, telemetry_SovereignEventKind *out) { return telemetry_d_SovereignEventKind_FromWire_L3e8afe9890692534(wire, out); }
+bool telemetry_d_SovereignEventKind_IsRetired_L3e8afe9890692534(telemetry_SovereignEventKind v);
+static inline bool telemetry_SovereignEventKind_IsRetired(telemetry_SovereignEventKind v) { return telemetry_d_SovereignEventKind_IsRetired_L3e8afe9890692534(v); }
+bool telemetry_d_SovereignEventKind_FromCode_L3e8afe9890692534(uint8_t code, telemetry_SovereignEventKind *out);
+static inline bool telemetry_SovereignEventKind_FromCode(uint8_t code, telemetry_SovereignEventKind *out) { return telemetry_d_SovereignEventKind_FromCode_L3e8afe9890692534(code, out); }
 
 /// Which seat. A mirror of Sovereign::SovereignRole, mapped by an explicit switch.
 typedef enum telemetry_SovereignRole {
@@ -377,8 +377,8 @@ typedef enum telemetry_SovereignRole {
     telemetry_SovereignRole_MinisterCraftsmanship = 5
 } telemetry_SovereignRole;
 enum { telemetry_kSovereignRoleCount = 6 };
-extern const unsigned char telemetry_d_SovereignRole_Lbc94dda46999f455;
-extern const unsigned char telemetry_d_SovereignRole_5_Lbc94dda46999f455[];
+extern const unsigned char telemetry_d_SovereignRole_L2ba62a0ca806ed46;
+extern const unsigned char telemetry_d_SovereignRole_3_L2ba62a0ca806ed46[];
 static inline size_t telemetry_d_SovereignRoleOrdinalOfCode(uint8_t code) {
     const uint64_t i = (uint64_t)code - UINT64_C(0);
     return i < UINT64_C(6) ? (size_t)i : 6u;
@@ -386,18 +386,18 @@ static inline size_t telemetry_d_SovereignRoleOrdinalOfCode(uint8_t code) {
 static inline size_t telemetry_SovereignRole_ToPosition(telemetry_SovereignRole v) { return telemetry_d_SovereignRoleOrdinalOfCode((uint8_t)v); }
 static inline telemetry_SovereignRole telemetry_SovereignRole_Member(size_t p) {
     if (p >= 6u) CANON_C_TRAP();
-    return (telemetry_SovereignRole)(uint8_t)(uint64_t)canon_c_bits32(telemetry_d_SovereignRole_5_Lbc94dda46999f455, (uint32_t)(p) * 3u, 3u);
+    return (telemetry_SovereignRole)(uint8_t)(uint64_t)canon_c_bits32(telemetry_d_SovereignRole_3_L2ba62a0ca806ed46, (uint32_t)(p) * 3u, 3u);
 }
-canon_str telemetry_d_SovereignRole_ToName_Lbc94dda46999f455(telemetry_SovereignRole v);
-static inline canon_str telemetry_SovereignRole_ToName(telemetry_SovereignRole v) { return telemetry_d_SovereignRole_ToName_Lbc94dda46999f455(v); }
-canon_str telemetry_d_SovereignRole_ToWire_Lbc94dda46999f455(telemetry_SovereignRole v);
-static inline canon_str telemetry_SovereignRole_ToWire(telemetry_SovereignRole v) { return telemetry_d_SovereignRole_ToWire_Lbc94dda46999f455(v); }
-bool telemetry_d_SovereignRole_FromWire_Lbc94dda46999f455(canon_str wire, telemetry_SovereignRole *out);
-static inline bool telemetry_SovereignRole_FromWire(canon_str wire, telemetry_SovereignRole *out) { return telemetry_d_SovereignRole_FromWire_Lbc94dda46999f455(wire, out); }
-bool telemetry_d_SovereignRole_IsRetired_Lbc94dda46999f455(telemetry_SovereignRole v);
-static inline bool telemetry_SovereignRole_IsRetired(telemetry_SovereignRole v) { return telemetry_d_SovereignRole_IsRetired_Lbc94dda46999f455(v); }
-bool telemetry_d_SovereignRole_FromCode_Lbc94dda46999f455(uint8_t code, telemetry_SovereignRole *out);
-static inline bool telemetry_SovereignRole_FromCode(uint8_t code, telemetry_SovereignRole *out) { return telemetry_d_SovereignRole_FromCode_Lbc94dda46999f455(code, out); }
+canon_str telemetry_d_SovereignRole_ToName_L2ba62a0ca806ed46(telemetry_SovereignRole v);
+static inline canon_str telemetry_SovereignRole_ToName(telemetry_SovereignRole v) { return telemetry_d_SovereignRole_ToName_L2ba62a0ca806ed46(v); }
+canon_str telemetry_d_SovereignRole_ToWire_L2ba62a0ca806ed46(telemetry_SovereignRole v);
+static inline canon_str telemetry_SovereignRole_ToWire(telemetry_SovereignRole v) { return telemetry_d_SovereignRole_ToWire_L2ba62a0ca806ed46(v); }
+bool telemetry_d_SovereignRole_FromWire_L2ba62a0ca806ed46(canon_str wire, telemetry_SovereignRole *out);
+static inline bool telemetry_SovereignRole_FromWire(canon_str wire, telemetry_SovereignRole *out) { return telemetry_d_SovereignRole_FromWire_L2ba62a0ca806ed46(wire, out); }
+bool telemetry_d_SovereignRole_IsRetired_L2ba62a0ca806ed46(telemetry_SovereignRole v);
+static inline bool telemetry_SovereignRole_IsRetired(telemetry_SovereignRole v) { return telemetry_d_SovereignRole_IsRetired_L2ba62a0ca806ed46(v); }
+bool telemetry_d_SovereignRole_FromCode_L2ba62a0ca806ed46(uint8_t code, telemetry_SovereignRole *out);
+static inline bool telemetry_SovereignRole_FromCode(uint8_t code, telemetry_SovereignRole *out) { return telemetry_d_SovereignRole_FromCode_L2ba62a0ca806ed46(code, out); }
 
 /// Which doctrine the sovereign picked. A mirror of Sovereign::DoctrineType.
 typedef enum telemetry_SovereignDoctrine {
@@ -412,8 +412,8 @@ typedef enum telemetry_SovereignDoctrine {
     telemetry_SovereignDoctrine_Familiar = 7
 } telemetry_SovereignDoctrine;
 enum { telemetry_kSovereignDoctrineCount = 8 };
-extern const unsigned char telemetry_d_SovereignDoctrine_L5655ce3137e0a926;
-extern const unsigned char telemetry_d_SovereignDoctrine_5_L5655ce3137e0a926[];
+extern const unsigned char telemetry_d_SovereignDoctrine_L43260558f38b2404;
+extern const unsigned char telemetry_d_SovereignDoctrine_3_L43260558f38b2404[];
 static inline size_t telemetry_d_SovereignDoctrineOrdinalOfCode(uint8_t code) {
     const uint64_t i = (uint64_t)code - UINT64_C(0);
     return i < UINT64_C(8) ? (size_t)i : 8u;
@@ -421,18 +421,18 @@ static inline size_t telemetry_d_SovereignDoctrineOrdinalOfCode(uint8_t code) {
 static inline size_t telemetry_SovereignDoctrine_ToPosition(telemetry_SovereignDoctrine v) { return telemetry_d_SovereignDoctrineOrdinalOfCode((uint8_t)v); }
 static inline telemetry_SovereignDoctrine telemetry_SovereignDoctrine_Member(size_t p) {
     if (p >= 8u) CANON_C_TRAP();
-    return (telemetry_SovereignDoctrine)(uint8_t)(uint64_t)canon_c_bits32(telemetry_d_SovereignDoctrine_5_L5655ce3137e0a926, (uint32_t)(p) * 3u, 3u);
+    return (telemetry_SovereignDoctrine)(uint8_t)(uint64_t)canon_c_bits32(telemetry_d_SovereignDoctrine_3_L43260558f38b2404, (uint32_t)(p) * 3u, 3u);
 }
-canon_str telemetry_d_SovereignDoctrine_ToName_L5655ce3137e0a926(telemetry_SovereignDoctrine v);
-static inline canon_str telemetry_SovereignDoctrine_ToName(telemetry_SovereignDoctrine v) { return telemetry_d_SovereignDoctrine_ToName_L5655ce3137e0a926(v); }
-canon_str telemetry_d_SovereignDoctrine_ToWire_L5655ce3137e0a926(telemetry_SovereignDoctrine v);
-static inline canon_str telemetry_SovereignDoctrine_ToWire(telemetry_SovereignDoctrine v) { return telemetry_d_SovereignDoctrine_ToWire_L5655ce3137e0a926(v); }
-bool telemetry_d_SovereignDoctrine_FromWire_L5655ce3137e0a926(canon_str wire, telemetry_SovereignDoctrine *out);
-static inline bool telemetry_SovereignDoctrine_FromWire(canon_str wire, telemetry_SovereignDoctrine *out) { return telemetry_d_SovereignDoctrine_FromWire_L5655ce3137e0a926(wire, out); }
-bool telemetry_d_SovereignDoctrine_IsRetired_L5655ce3137e0a926(telemetry_SovereignDoctrine v);
-static inline bool telemetry_SovereignDoctrine_IsRetired(telemetry_SovereignDoctrine v) { return telemetry_d_SovereignDoctrine_IsRetired_L5655ce3137e0a926(v); }
-bool telemetry_d_SovereignDoctrine_FromCode_L5655ce3137e0a926(uint8_t code, telemetry_SovereignDoctrine *out);
-static inline bool telemetry_SovereignDoctrine_FromCode(uint8_t code, telemetry_SovereignDoctrine *out) { return telemetry_d_SovereignDoctrine_FromCode_L5655ce3137e0a926(code, out); }
+canon_str telemetry_d_SovereignDoctrine_ToName_L43260558f38b2404(telemetry_SovereignDoctrine v);
+static inline canon_str telemetry_SovereignDoctrine_ToName(telemetry_SovereignDoctrine v) { return telemetry_d_SovereignDoctrine_ToName_L43260558f38b2404(v); }
+canon_str telemetry_d_SovereignDoctrine_ToWire_L43260558f38b2404(telemetry_SovereignDoctrine v);
+static inline canon_str telemetry_SovereignDoctrine_ToWire(telemetry_SovereignDoctrine v) { return telemetry_d_SovereignDoctrine_ToWire_L43260558f38b2404(v); }
+bool telemetry_d_SovereignDoctrine_FromWire_L43260558f38b2404(canon_str wire, telemetry_SovereignDoctrine *out);
+static inline bool telemetry_SovereignDoctrine_FromWire(canon_str wire, telemetry_SovereignDoctrine *out) { return telemetry_d_SovereignDoctrine_FromWire_L43260558f38b2404(wire, out); }
+bool telemetry_d_SovereignDoctrine_IsRetired_L43260558f38b2404(telemetry_SovereignDoctrine v);
+static inline bool telemetry_SovereignDoctrine_IsRetired(telemetry_SovereignDoctrine v) { return telemetry_d_SovereignDoctrine_IsRetired_L43260558f38b2404(v); }
+bool telemetry_d_SovereignDoctrine_FromCode_L43260558f38b2404(uint8_t code, telemetry_SovereignDoctrine *out);
+static inline bool telemetry_SovereignDoctrine_FromCode(uint8_t code, telemetry_SovereignDoctrine *out) { return telemetry_d_SovereignDoctrine_FromCode_L43260558f38b2404(code, out); }
 
 /// Which power was used. Not a 1:1 mirror of Sovereign::SovereignPowerKind: it adds the
 /// minister buff slots, separate quotas.
@@ -452,8 +452,8 @@ typedef enum telemetry_SovereignPower {
 } telemetry_SovereignPower;
 enum { telemetry_kSovereignPowerCount = 9 };
 enum { telemetry_kSovereignPowerLiveCount = 8 };
-extern const unsigned char telemetry_d_SovereignPower_L98047d228706cf36;
-extern const unsigned char telemetry_d_SovereignPower_6_L98047d228706cf36[];
+extern const unsigned char telemetry_d_SovereignPower_Lb67dd8cda7f9e2f0;
+extern const unsigned char telemetry_d_SovereignPower_4_Lb67dd8cda7f9e2f0[];
 static inline size_t telemetry_d_SovereignPowerOrdinalOfCode(uint8_t code) {
     const uint64_t i = (uint64_t)code - UINT64_C(0);
     return i < UINT64_C(9) ? (size_t)i : 9u;
@@ -461,20 +461,20 @@ static inline size_t telemetry_d_SovereignPowerOrdinalOfCode(uint8_t code) {
 static inline size_t telemetry_SovereignPower_ToPosition(telemetry_SovereignPower v) { return telemetry_d_SovereignPowerOrdinalOfCode((uint8_t)v); }
 static inline telemetry_SovereignPower telemetry_SovereignPower_Member(size_t p) {
     if (p >= 9u) CANON_C_TRAP();
-    return (telemetry_SovereignPower)(uint8_t)(uint64_t)canon_c_bits32(telemetry_d_SovereignPower_6_L98047d228706cf36, (uint32_t)(p) * 4u, 4u);
+    return (telemetry_SovereignPower)(uint8_t)(uint64_t)canon_c_bits32(telemetry_d_SovereignPower_4_Lb67dd8cda7f9e2f0, (uint32_t)(p) * 4u, 4u);
 }
-canon_str telemetry_d_SovereignPower_ToName_L98047d228706cf36(telemetry_SovereignPower v);
-static inline canon_str telemetry_SovereignPower_ToName(telemetry_SovereignPower v) { return telemetry_d_SovereignPower_ToName_L98047d228706cf36(v); }
-canon_str telemetry_d_SovereignPower_ToWire_L98047d228706cf36(telemetry_SovereignPower v);
-static inline canon_str telemetry_SovereignPower_ToWire(telemetry_SovereignPower v) { return telemetry_d_SovereignPower_ToWire_L98047d228706cf36(v); }
-bool telemetry_d_SovereignPower_FromWire_L98047d228706cf36(canon_str wire, telemetry_SovereignPower *out);
-static inline bool telemetry_SovereignPower_FromWire(canon_str wire, telemetry_SovereignPower *out) { return telemetry_d_SovereignPower_FromWire_L98047d228706cf36(wire, out); }
-bool telemetry_d_SovereignPower_IsRetired_L98047d228706cf36(telemetry_SovereignPower v);
-static inline bool telemetry_SovereignPower_IsRetired(telemetry_SovereignPower v) { return telemetry_d_SovereignPower_IsRetired_L98047d228706cf36(v); }
-bool telemetry_d_SovereignPower_FromCode_L98047d228706cf36(uint8_t code, telemetry_SovereignPower *out);
-static inline bool telemetry_SovereignPower_FromCode(uint8_t code, telemetry_SovereignPower *out) { return telemetry_d_SovereignPower_FromCode_L98047d228706cf36(code, out); }
-telemetry_SovereignPower telemetry_d_SovereignPower_LiveMember_L98047d228706cf36(size_t i);
-static inline telemetry_SovereignPower telemetry_SovereignPower_LiveMember(size_t i) { return telemetry_d_SovereignPower_LiveMember_L98047d228706cf36(i); }
+canon_str telemetry_d_SovereignPower_ToName_Lb67dd8cda7f9e2f0(telemetry_SovereignPower v);
+static inline canon_str telemetry_SovereignPower_ToName(telemetry_SovereignPower v) { return telemetry_d_SovereignPower_ToName_Lb67dd8cda7f9e2f0(v); }
+canon_str telemetry_d_SovereignPower_ToWire_Lb67dd8cda7f9e2f0(telemetry_SovereignPower v);
+static inline canon_str telemetry_SovereignPower_ToWire(telemetry_SovereignPower v) { return telemetry_d_SovereignPower_ToWire_Lb67dd8cda7f9e2f0(v); }
+bool telemetry_d_SovereignPower_FromWire_Lb67dd8cda7f9e2f0(canon_str wire, telemetry_SovereignPower *out);
+static inline bool telemetry_SovereignPower_FromWire(canon_str wire, telemetry_SovereignPower *out) { return telemetry_d_SovereignPower_FromWire_Lb67dd8cda7f9e2f0(wire, out); }
+bool telemetry_d_SovereignPower_IsRetired_Lb67dd8cda7f9e2f0(telemetry_SovereignPower v);
+static inline bool telemetry_SovereignPower_IsRetired(telemetry_SovereignPower v) { return telemetry_d_SovereignPower_IsRetired_Lb67dd8cda7f9e2f0(v); }
+bool telemetry_d_SovereignPower_FromCode_Lb67dd8cda7f9e2f0(uint8_t code, telemetry_SovereignPower *out);
+static inline bool telemetry_SovereignPower_FromCode(uint8_t code, telemetry_SovereignPower *out) { return telemetry_d_SovereignPower_FromCode_Lb67dd8cda7f9e2f0(code, out); }
+telemetry_SovereignPower telemetry_d_SovereignPower_LiveMember_Lb67dd8cda7f9e2f0(size_t i);
+static inline telemetry_SovereignPower telemetry_SovereignPower_LiveMember(size_t i) { return telemetry_d_SovereignPower_LiveMember_Lb67dd8cda7f9e2f0(i); }
 
 /// A producer's boot or clean stop. A Start with no Stop before a later boot is a crash.
 typedef enum telemetry_LifecycleKind {
@@ -482,8 +482,8 @@ typedef enum telemetry_LifecycleKind {
     telemetry_LifecycleKind_Stop = 2
 } telemetry_LifecycleKind;
 enum { telemetry_kLifecycleKindCount = 2 };
-extern const unsigned char telemetry_d_LifecycleKind_L7a9d601f33b99eb6;
-extern const unsigned char telemetry_d_LifecycleKind_4_L7a9d601f33b99eb6[];
+extern const unsigned char telemetry_d_LifecycleKind_L980b9af22967d318;
+extern const unsigned char telemetry_d_LifecycleKind_2_L980b9af22967d318[];
 static inline size_t telemetry_d_LifecycleKindOrdinalOfCode(uint8_t code) {
     const uint64_t i = (uint64_t)code - UINT64_C(1);
     return i < UINT64_C(2) ? (size_t)i : 2u;
@@ -491,18 +491,18 @@ static inline size_t telemetry_d_LifecycleKindOrdinalOfCode(uint8_t code) {
 static inline size_t telemetry_LifecycleKind_ToPosition(telemetry_LifecycleKind v) { return telemetry_d_LifecycleKindOrdinalOfCode((uint8_t)v); }
 static inline telemetry_LifecycleKind telemetry_LifecycleKind_Member(size_t p) {
     if (p >= 2u) CANON_C_TRAP();
-    return (telemetry_LifecycleKind)(uint8_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(telemetry_d_LifecycleKind_4_L7a9d601f33b99eb6, (uint32_t)(p) * 1u, 1u));
+    return (telemetry_LifecycleKind)(uint8_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(telemetry_d_LifecycleKind_2_L980b9af22967d318, (uint32_t)(p) * 1u, 1u));
 }
-canon_str telemetry_d_LifecycleKind_ToName_L7a9d601f33b99eb6(telemetry_LifecycleKind v);
-static inline canon_str telemetry_LifecycleKind_ToName(telemetry_LifecycleKind v) { return telemetry_d_LifecycleKind_ToName_L7a9d601f33b99eb6(v); }
-canon_str telemetry_d_LifecycleKind_ToWire_L7a9d601f33b99eb6(telemetry_LifecycleKind v);
-static inline canon_str telemetry_LifecycleKind_ToWire(telemetry_LifecycleKind v) { return telemetry_d_LifecycleKind_ToWire_L7a9d601f33b99eb6(v); }
-bool telemetry_d_LifecycleKind_FromWire_L7a9d601f33b99eb6(canon_str wire, telemetry_LifecycleKind *out);
-static inline bool telemetry_LifecycleKind_FromWire(canon_str wire, telemetry_LifecycleKind *out) { return telemetry_d_LifecycleKind_FromWire_L7a9d601f33b99eb6(wire, out); }
-bool telemetry_d_LifecycleKind_IsRetired_L7a9d601f33b99eb6(telemetry_LifecycleKind v);
-static inline bool telemetry_LifecycleKind_IsRetired(telemetry_LifecycleKind v) { return telemetry_d_LifecycleKind_IsRetired_L7a9d601f33b99eb6(v); }
-bool telemetry_d_LifecycleKind_FromCode_L7a9d601f33b99eb6(uint8_t code, telemetry_LifecycleKind *out);
-static inline bool telemetry_LifecycleKind_FromCode(uint8_t code, telemetry_LifecycleKind *out) { return telemetry_d_LifecycleKind_FromCode_L7a9d601f33b99eb6(code, out); }
+canon_str telemetry_d_LifecycleKind_ToName_L980b9af22967d318(telemetry_LifecycleKind v);
+static inline canon_str telemetry_LifecycleKind_ToName(telemetry_LifecycleKind v) { return telemetry_d_LifecycleKind_ToName_L980b9af22967d318(v); }
+canon_str telemetry_d_LifecycleKind_ToWire_L980b9af22967d318(telemetry_LifecycleKind v);
+static inline canon_str telemetry_LifecycleKind_ToWire(telemetry_LifecycleKind v) { return telemetry_d_LifecycleKind_ToWire_L980b9af22967d318(v); }
+bool telemetry_d_LifecycleKind_FromWire_L980b9af22967d318(canon_str wire, telemetry_LifecycleKind *out);
+static inline bool telemetry_LifecycleKind_FromWire(canon_str wire, telemetry_LifecycleKind *out) { return telemetry_d_LifecycleKind_FromWire_L980b9af22967d318(wire, out); }
+bool telemetry_d_LifecycleKind_IsRetired_L980b9af22967d318(telemetry_LifecycleKind v);
+static inline bool telemetry_LifecycleKind_IsRetired(telemetry_LifecycleKind v) { return telemetry_d_LifecycleKind_IsRetired_L980b9af22967d318(v); }
+bool telemetry_d_LifecycleKind_FromCode_L980b9af22967d318(uint8_t code, telemetry_LifecycleKind *out);
+static inline bool telemetry_LifecycleKind_FromCode(uint8_t code, telemetry_LifecycleKind *out) { return telemetry_d_LifecycleKind_FromCode_L980b9af22967d318(code, out); }
 
 /// Why an item was minted: one value per SendSystemItem / SendMail caller family
 /// (trimmed: 14 of 62).
@@ -538,14 +538,14 @@ typedef enum telemetry_GrantKind {
 } telemetry_GrantKind;
 enum { telemetry_kGrantKindCount = 14 };
 enum { telemetry_kGrantKindLiveCount = 11 };
-extern const unsigned char telemetry_d_GrantKind_Ld7d3900e03b2acb2;
-extern const unsigned char telemetry_d_GrantKind_6_Ld7d3900e03b2acb2[];
+extern const unsigned char telemetry_d_GrantKind_L777a95bf08c0a57c;
+extern const unsigned char telemetry_d_GrantKind_4_L777a95bf08c0a57c[];
 static inline size_t telemetry_d_GrantKindOrdinalOfCode(uint8_t code) {
     size_t lo = 0u, hi = 14u;
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
         const size_t at = probe;
-        const uint8_t c = (uint8_t)(uint64_t)canon_c_bits32(telemetry_d_GrantKind_6_Ld7d3900e03b2acb2, (uint32_t)(at) * 6u, 6u);
+        const uint8_t c = (uint8_t)(uint64_t)canon_c_bits32(telemetry_d_GrantKind_4_L777a95bf08c0a57c, (uint32_t)(at) * 6u, 6u);
         if (c == code) {
             return at;
         }
@@ -560,20 +560,20 @@ static inline size_t telemetry_d_GrantKindOrdinalOfCode(uint8_t code) {
 static inline size_t telemetry_GrantKind_ToPosition(telemetry_GrantKind v) { return telemetry_d_GrantKindOrdinalOfCode((uint8_t)v); }
 static inline telemetry_GrantKind telemetry_GrantKind_Member(size_t p) {
     if (p >= 14u) CANON_C_TRAP();
-    return (telemetry_GrantKind)(uint8_t)(uint64_t)canon_c_bits32(telemetry_d_GrantKind_6_Ld7d3900e03b2acb2, (uint32_t)(p) * 6u, 6u);
+    return (telemetry_GrantKind)(uint8_t)(uint64_t)canon_c_bits32(telemetry_d_GrantKind_4_L777a95bf08c0a57c, (uint32_t)(p) * 6u, 6u);
 }
-canon_str telemetry_d_GrantKind_ToName_Ld7d3900e03b2acb2(telemetry_GrantKind v);
-static inline canon_str telemetry_GrantKind_ToName(telemetry_GrantKind v) { return telemetry_d_GrantKind_ToName_Ld7d3900e03b2acb2(v); }
-canon_str telemetry_d_GrantKind_ToWire_Ld7d3900e03b2acb2(telemetry_GrantKind v);
-static inline canon_str telemetry_GrantKind_ToWire(telemetry_GrantKind v) { return telemetry_d_GrantKind_ToWire_Ld7d3900e03b2acb2(v); }
-bool telemetry_d_GrantKind_FromWire_Ld7d3900e03b2acb2(canon_str wire, telemetry_GrantKind *out);
-static inline bool telemetry_GrantKind_FromWire(canon_str wire, telemetry_GrantKind *out) { return telemetry_d_GrantKind_FromWire_Ld7d3900e03b2acb2(wire, out); }
-bool telemetry_d_GrantKind_IsRetired_Ld7d3900e03b2acb2(telemetry_GrantKind v);
-static inline bool telemetry_GrantKind_IsRetired(telemetry_GrantKind v) { return telemetry_d_GrantKind_IsRetired_Ld7d3900e03b2acb2(v); }
-bool telemetry_d_GrantKind_FromCode_Ld7d3900e03b2acb2(uint8_t code, telemetry_GrantKind *out);
-static inline bool telemetry_GrantKind_FromCode(uint8_t code, telemetry_GrantKind *out) { return telemetry_d_GrantKind_FromCode_Ld7d3900e03b2acb2(code, out); }
-telemetry_GrantKind telemetry_d_GrantKind_LiveMember_Ld7d3900e03b2acb2(size_t i);
-static inline telemetry_GrantKind telemetry_GrantKind_LiveMember(size_t i) { return telemetry_d_GrantKind_LiveMember_Ld7d3900e03b2acb2(i); }
+canon_str telemetry_d_GrantKind_ToName_L777a95bf08c0a57c(telemetry_GrantKind v);
+static inline canon_str telemetry_GrantKind_ToName(telemetry_GrantKind v) { return telemetry_d_GrantKind_ToName_L777a95bf08c0a57c(v); }
+canon_str telemetry_d_GrantKind_ToWire_L777a95bf08c0a57c(telemetry_GrantKind v);
+static inline canon_str telemetry_GrantKind_ToWire(telemetry_GrantKind v) { return telemetry_d_GrantKind_ToWire_L777a95bf08c0a57c(v); }
+bool telemetry_d_GrantKind_FromWire_L777a95bf08c0a57c(canon_str wire, telemetry_GrantKind *out);
+static inline bool telemetry_GrantKind_FromWire(canon_str wire, telemetry_GrantKind *out) { return telemetry_d_GrantKind_FromWire_L777a95bf08c0a57c(wire, out); }
+bool telemetry_d_GrantKind_IsRetired_L777a95bf08c0a57c(telemetry_GrantKind v);
+static inline bool telemetry_GrantKind_IsRetired(telemetry_GrantKind v) { return telemetry_d_GrantKind_IsRetired_L777a95bf08c0a57c(v); }
+bool telemetry_d_GrantKind_FromCode_L777a95bf08c0a57c(uint8_t code, telemetry_GrantKind *out);
+static inline bool telemetry_GrantKind_FromCode(uint8_t code, telemetry_GrantKind *out) { return telemetry_d_GrantKind_FromCode_L777a95bf08c0a57c(code, out); }
+telemetry_GrantKind telemetry_d_GrantKind_LiveMember_L777a95bf08c0a57c(size_t i);
+static inline telemetry_GrantKind telemetry_GrantKind_LiveMember(size_t i) { return telemetry_d_GrantKind_LiveMember_L777a95bf08c0a57c(i); }
 
 /// The telemetry enums a column can hold. The member name is the lake's lookup view
 /// (`enum_<name>`).
@@ -826,65 +826,63 @@ typedef struct telemetry_Events_ColumnsRow { uint32_t i_; } telemetry_Events_Col
 typedef struct telemetry_Events_LedgerRow { uint32_t i_; } telemetry_Events_LedgerRow;
 typedef struct telemetry_Events_Ledger_RowsRow { uint32_t i_; } telemetry_Events_Ledger_RowsRow;
 typedef struct telemetry_Events_Ledger_Rows_SomeRow { uint32_t i_; } telemetry_Events_Ledger_Rows_SomeRow;
-extern const telemetry_Events telemetry_d_Events_L2dae825dac2ade32;
-extern const unsigned char telemetry_d_Events_0_L2dae825dac2ade32[];
-extern const unsigned char telemetry_d_Events_1_L2dae825dac2ade32[];
-extern const unsigned char telemetry_d_Events_2_L2dae825dac2ade32[];
-extern const unsigned char telemetry_d_Events_3_L2dae825dac2ade32[];
-extern const unsigned char telemetry_d_Events_4_L2dae825dac2ade32[];
-extern const unsigned char telemetry_d_Events_5_L2dae825dac2ade32[];
-extern const unsigned char telemetry_d_Events_6_L2dae825dac2ade32[];
-extern const unsigned char telemetry_d_Events_7_L2dae825dac2ade32[];
-extern const unsigned char telemetry_d_Events_8_L2dae825dac2ade32[];
-extern const unsigned char telemetry_d_Events_9_L2dae825dac2ade32[];
-extern const unsigned char telemetry_d_Events_10_L2dae825dac2ade32[];
-extern const unsigned char telemetry_d_Events_11_L2dae825dac2ade32[];
-extern const unsigned char telemetry_d_Events_12_L2dae825dac2ade32[];
-extern const unsigned char telemetry_d_Events_13_L2dae825dac2ade32[];
-extern const unsigned char telemetry_d_Events_14_L2dae825dac2ade32[];
-extern const unsigned char telemetry_d_Events_15_L2dae825dac2ade32[];
-extern const unsigned char telemetry_d_Events_16_L2dae825dac2ade32[];
-extern const unsigned char telemetry_d_Events_17_L2dae825dac2ade32[];
-extern const unsigned char telemetry_d_Events_18_L2dae825dac2ade32[];
-extern const uint64_t telemetry_d_Events_19_L2dae825dac2ade32[];
-extern const uint8_t telemetry_d_Events_20_L2dae825dac2ade32[];
-extern const unsigned char telemetry_d_Events_21_L2dae825dac2ade32[];
-extern const unsigned char telemetry_d_Events_22_L2dae825dac2ade32[];
-extern const unsigned char telemetry_d_Events_23_L2dae825dac2ade32[];
-extern const unsigned char telemetry_d_Events_24_L2dae825dac2ade32[];
-extern const unsigned char telemetry_d_Events_25_L2dae825dac2ade32[];
-extern const unsigned char telemetry_d_Events_26_L2dae825dac2ade32[];
-extern const unsigned char telemetry_d_Events_27_L2dae825dac2ade32[];
-extern const unsigned char telemetry_d_Events_28_L2dae825dac2ade32[];
-extern const unsigned char telemetry_d_Events_29_L2dae825dac2ade32[];
-extern const unsigned char telemetry_d_Events_30_L2dae825dac2ade32[];
-extern const unsigned char telemetry_d_Events_31_L2dae825dac2ade32[];
-extern const unsigned char telemetry_d_Events_32_L2dae825dac2ade32[];
-extern const unsigned char telemetry_d_Events_33_L2dae825dac2ade32[];
-extern const unsigned char telemetry_d_Events_34_L2dae825dac2ade32[];
-extern const unsigned char telemetry_d_Events_35_L2dae825dac2ade32[];
-extern const unsigned char telemetry_d_Events_36_L2dae825dac2ade32[];
-extern const unsigned char telemetry_d_Events_37_L2dae825dac2ade32[];
-extern const uint64_t telemetry_d_Events_38_L2dae825dac2ade32[];
-extern const unsigned char telemetry_d_Events_39_L2dae825dac2ade32[];
-extern const unsigned char telemetry_d_Events_40_L2dae825dac2ade32[];
-extern const unsigned char telemetry_d_Events_41_L2dae825dac2ade32[];
-extern const unsigned char telemetry_d_Events_42_L2dae825dac2ade32[];
-extern const unsigned char telemetry_d_Events_43_L2dae825dac2ade32[];
-extern const unsigned char telemetry_d_Events_44_L2dae825dac2ade32[];
-extern const uint64_t telemetry_d_Events_45_L2dae825dac2ade32[];
-extern const unsigned char telemetry_d_Events_46_L2dae825dac2ade32[];
-extern const unsigned char telemetry_d_Events_47_L2dae825dac2ade32[];
-extern const unsigned char telemetry_d_Events_48_L2dae825dac2ade32[];
-extern const unsigned char telemetry_d_Events_49_L2dae825dac2ade32[];
-extern const unsigned char telemetry_d_Events_50_L2dae825dac2ade32[];
-extern const unsigned char telemetry_d_Events_51_L2dae825dac2ade32[];
-extern const unsigned char telemetry_d_Events_53_L2dae825dac2ade32[];
-extern const unsigned char telemetry_d_Events_54_L2dae825dac2ade32[];
-extern const unsigned char telemetry_d_Events_55_L2dae825dac2ade32[];
+extern const telemetry_Events telemetry_d_Events_La252d98a61606b17;
+extern const unsigned char telemetry_d_Events_0_La252d98a61606b17[];
+extern const unsigned char telemetry_d_Events_1_La252d98a61606b17[];
+extern const unsigned char telemetry_d_Events_2_La252d98a61606b17[];
+extern const unsigned char telemetry_d_Events_3_La252d98a61606b17[];
+extern const unsigned char telemetry_d_Events_4_La252d98a61606b17[];
+extern const unsigned char telemetry_d_Events_5_La252d98a61606b17[];
+extern const unsigned char telemetry_d_Events_6_La252d98a61606b17[];
+extern const unsigned char telemetry_d_Events_7_La252d98a61606b17[];
+extern const unsigned char telemetry_d_Events_8_La252d98a61606b17[];
+extern const unsigned char telemetry_d_Events_9_La252d98a61606b17[];
+extern const unsigned char telemetry_d_Events_10_La252d98a61606b17[];
+extern const unsigned char telemetry_d_Events_11_La252d98a61606b17[];
+extern const unsigned char telemetry_d_Events_12_La252d98a61606b17[];
+extern const unsigned char telemetry_d_Events_13_La252d98a61606b17[];
+extern const unsigned char telemetry_d_Events_14_La252d98a61606b17[];
+extern const unsigned char telemetry_d_Events_15_La252d98a61606b17[];
+extern const unsigned char telemetry_d_Events_16_La252d98a61606b17[];
+extern const unsigned char telemetry_d_Events_17_La252d98a61606b17[];
+extern const unsigned char telemetry_d_Events_18_La252d98a61606b17[];
+extern const uint64_t telemetry_d_Events_19_La252d98a61606b17[];
+extern const uint8_t telemetry_d_Events_20_La252d98a61606b17[];
+extern const unsigned char telemetry_d_Events_21_La252d98a61606b17[];
+extern const unsigned char telemetry_d_Events_22_La252d98a61606b17[];
+extern const unsigned char telemetry_d_Events_23_La252d98a61606b17[];
+extern const unsigned char telemetry_d_Events_24_La252d98a61606b17[];
+extern const unsigned char telemetry_d_Events_25_La252d98a61606b17[];
+extern const unsigned char telemetry_d_Events_26_La252d98a61606b17[];
+extern const unsigned char telemetry_d_Events_27_La252d98a61606b17[];
+extern const unsigned char telemetry_d_Events_28_La252d98a61606b17[];
+extern const unsigned char telemetry_d_Events_29_La252d98a61606b17[];
+extern const unsigned char telemetry_d_Events_30_La252d98a61606b17[];
+extern const unsigned char telemetry_d_Events_31_La252d98a61606b17[];
+extern const unsigned char telemetry_d_Events_32_La252d98a61606b17[];
+extern const unsigned char telemetry_d_Events_33_La252d98a61606b17[];
+extern const unsigned char telemetry_d_Events_34_La252d98a61606b17[];
+extern const unsigned char telemetry_d_Events_35_La252d98a61606b17[];
+extern const unsigned char telemetry_d_Events_36_La252d98a61606b17[];
+extern const unsigned char telemetry_d_Events_37_La252d98a61606b17[];
+extern const uint64_t telemetry_d_Events_38_La252d98a61606b17[];
+extern const unsigned char telemetry_d_Events_39_La252d98a61606b17[];
+extern const unsigned char telemetry_d_Events_40_La252d98a61606b17[];
+extern const unsigned char telemetry_d_Events_41_La252d98a61606b17[];
+extern const unsigned char telemetry_d_Events_42_La252d98a61606b17[];
+extern const uint64_t telemetry_d_Events_43_La252d98a61606b17[];
+extern const unsigned char telemetry_d_Events_44_La252d98a61606b17[];
+extern const unsigned char telemetry_d_Events_45_La252d98a61606b17[];
+extern const unsigned char telemetry_d_Events_46_La252d98a61606b17[];
+extern const unsigned char telemetry_d_Events_47_La252d98a61606b17[];
+extern const unsigned char telemetry_d_Events_48_La252d98a61606b17[];
+extern const unsigned char telemetry_d_Events_49_La252d98a61606b17[];
+extern const unsigned char telemetry_d_Events_51_La252d98a61606b17[];
+extern const unsigned char telemetry_d_Events_52_La252d98a61606b17[];
+extern const unsigned char telemetry_d_Events_53_La252d98a61606b17[];
 static inline const telemetry_Events *telemetry_GetEvents(void) {
-    (void)*(const volatile unsigned char *)&telemetry_d_Events_L2dae825dac2ade32;
-    return &telemetry_d_Events_L2dae825dac2ade32;
+    (void)*(const volatile unsigned char *)&telemetry_d_Events_La252d98a61606b17;
+    return &telemetry_d_Events_La252d98a61606b17;
 }
 void telemetry_Events_Read(const telemetry_Events *v, telemetry_EventsRow row, telemetry_EventView *out);
 void telemetry_Events_Columns_Read(const telemetry_Events *v, telemetry_Events_ColumnsRow row, telemetry_ColumnView *out);
@@ -898,7 +896,7 @@ static inline uint32_t telemetry_Events_Len(const telemetry_Events *v) {
 static inline telemetry_EventType telemetry_Events_KeyAt(const telemetry_Events *v, uint32_t i) {
     (void)v;
     if (i >= 7u) CANON_C_TRAP();
-    return (telemetry_EventType)(uint8_t)((UINT64_C(11) + (uint64_t)canon_c_bits32(telemetry_d_EventType_6_L7aa468cc269f4fad, (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_Events_0_L2dae825dac2ade32, (uint32_t)(i) * 3u, 3u)) * 8u, 8u)));
+    return (telemetry_EventType)(uint8_t)((UINT64_C(11) + (uint64_t)canon_c_bits32(telemetry_d_EventType_4_L53d2ee4706675330, (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_Events_0_La252d98a61606b17, (uint32_t)(i) * 3u, 3u)) * 8u, 8u)));
 }
 static inline bool telemetry_Events_Find(const telemetry_Events *v, telemetry_EventType key, uint32_t *out) {
     (void)v;
@@ -908,7 +906,7 @@ static inline bool telemetry_Events_Find(const telemetry_Events *v, telemetry_Ev
         return false;
     }
     for (at = 0u; at < 7u; at++) {
-        const telemetry_EventType e = (telemetry_EventType)(uint8_t)((UINT64_C(11) + (uint64_t)canon_c_bits32(telemetry_d_EventType_6_L7aa468cc269f4fad, (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_Events_0_L2dae825dac2ade32, (uint32_t)(0u + at) * 3u, 3u)) * 8u, 8u)));
+        const telemetry_EventType e = (telemetry_EventType)(uint8_t)((UINT64_C(11) + (uint64_t)canon_c_bits32(telemetry_d_EventType_4_L53d2ee4706675330, (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_Events_0_La252d98a61606b17, (uint32_t)(0u + at) * 3u, 3u)) * 8u, 8u)));
         if ((e) == (key)) {
             *out = at;
             return true;
@@ -927,30 +925,30 @@ static inline telemetry_EventsRow telemetry_Events_ValueAt(const telemetry_Event
 static inline canon_str telemetry_Events_GetDescription(const telemetry_Events *v, telemetry_EventsRow row) {
     (void)v;
     (void)row;
-    return canon_c_str(telemetry_d_telemetry_pool, (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_Events_1_L2dae825dac2ade32, (uint32_t)(row.i_) * 13u, 13u)), (uint32_t)((UINT64_C(35) + (uint64_t)canon_c_bits32(telemetry_d_Events_2_L2dae825dac2ade32, (uint32_t)(row.i_) * 6u, 6u))));
+    return canon_c_str(telemetry_d_telemetry_pool, (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_Events_1_La252d98a61606b17, (uint32_t)(row.i_) * 13u, 13u)), (uint32_t)((UINT64_C(35) + (uint64_t)canon_c_bits32(telemetry_d_Events_2_La252d98a61606b17, (uint32_t)(row.i_) * 6u, 6u))));
 }
 static inline uint8_t telemetry_Events_GetVersion(const telemetry_Events *v, telemetry_EventsRow row) {
     (void)v;
     (void)row;
-    return (uint8_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(telemetry_d_Events_3_L2dae825dac2ade32, (uint32_t)(row.i_) * 3u, 3u)));
+    return (uint8_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(telemetry_d_Events_3_La252d98a61606b17, (uint32_t)(row.i_) * 3u, 3u)));
 }
 static inline int64_t telemetry_Events_GetSince(const telemetry_Events *v, telemetry_EventsRow row) {
     (void)v;
     (void)row;
-    return (int64_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(telemetry_d_Events_4_L2dae825dac2ade32, (uint32_t)(row.i_) * 1u, 1u)));
+    return (int64_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(telemetry_d_Events_4_La252d98a61606b17, (uint32_t)(row.i_) * 1u, 1u)));
 }
 static inline telemetry_Tier telemetry_Events_GetTier(const telemetry_Events *v, telemetry_EventsRow row) {
     (void)v;
     (void)row;
-    return (telemetry_Tier)(uint8_t)((uint64_t)canon_c_bits32(telemetry_d_Tier_5_L715f1f2a7d9b5a5e, (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_Events_5_L2dae825dac2ade32, (uint32_t)(row.i_) * 3u, 3u)) * 3u, 3u));
+    return (telemetry_Tier)(uint8_t)((uint64_t)canon_c_bits32(telemetry_d_Tier_3_L27faab4ebb4ec639, (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_Events_5_La252d98a61606b17, (uint32_t)(row.i_) * 3u, 3u)) * 3u, 3u));
 }
 static inline canon_list telemetry_Events_GetProducers(const telemetry_Events *v, telemetry_EventsRow row) {
     (void)v;
     (void)row;
     canon_list e;
     e.p_ = NULL;
-    e.at_ = (uint32_t)(((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(telemetry_d_Events_6_L2dae825dac2ade32, (uint32_t)((row.i_) - 1u) * 4u, 4u)));
-    e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(telemetry_d_Events_6_L2dae825dac2ade32, (uint32_t)(row.i_) * 4u, 4u)) - (((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(telemetry_d_Events_6_L2dae825dac2ade32, (uint32_t)((row.i_) - 1u) * 4u, 4u))));
+    e.at_ = (uint32_t)(((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(telemetry_d_Events_6_La252d98a61606b17, (uint32_t)((row.i_) - 1u) * 4u, 4u)));
+    e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(telemetry_d_Events_6_La252d98a61606b17, (uint32_t)(row.i_) * 4u, 4u)) - (((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(telemetry_d_Events_6_La252d98a61606b17, (uint32_t)((row.i_) - 1u) * 4u, 4u))));
     return e;
 }
 static inline uint32_t telemetry_Events_Producers_Len(const telemetry_Events *v, canon_list l) {
@@ -960,7 +958,7 @@ static inline uint32_t telemetry_Events_Producers_Len(const telemetry_Events *v,
 static inline telemetry_Producer telemetry_Events_Producers_At(const telemetry_Events *v, canon_list l, uint32_t i) {
     (void)v;
     if (i >= l.n_ || (uint64_t)l.at_ + i >= UINT64_C(10)) CANON_C_TRAP();
-    return (telemetry_Producer)(uint8_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(telemetry_d_Producer_5_L9af9b70e02c69f25, (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_Events_13_L2dae825dac2ade32, (uint32_t)(l.at_ + i) * 2u, 2u)) * 3u, 3u)));
+    return (telemetry_Producer)(uint8_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(telemetry_d_Producer_3_L02f087225ee65a88, (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_Events_13_La252d98a61606b17, (uint32_t)(l.at_ + i) * 2u, 2u)) * 3u, 3u)));
 }
 static inline void telemetry_Events_Producers_Begin(const telemetry_Events *v, canon_list l, canon_cursor *cur) {
     (void)v;
@@ -986,15 +984,15 @@ static inline bool telemetry_Events_Producers_Next(const telemetry_Events *v, ca
 static inline telemetry_Enqueue telemetry_Events_GetEnqueue(const telemetry_Events *v, telemetry_EventsRow row) {
     (void)v;
     (void)row;
-    return (telemetry_Enqueue)((uint64_t)canon_c_bits32(telemetry_d_Events_7_L2dae825dac2ade32, (uint32_t)(row.i_) * 1u, 1u));
+    return (telemetry_Enqueue)((uint64_t)canon_c_bits32(telemetry_d_Events_7_La252d98a61606b17, (uint32_t)(row.i_) * 1u, 1u));
 }
 static inline canon_list telemetry_Events_GetColumns(const telemetry_Events *v, telemetry_EventsRow row) {
     (void)v;
     (void)row;
     canon_list e;
     e.p_ = NULL;
-    e.at_ = (uint32_t)(((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(telemetry_d_Events_8_L2dae825dac2ade32, (uint32_t)((row.i_) - 1u) * 5u, 5u)));
-    e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(telemetry_d_Events_8_L2dae825dac2ade32, (uint32_t)(row.i_) * 5u, 5u)) - (((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(telemetry_d_Events_8_L2dae825dac2ade32, (uint32_t)((row.i_) - 1u) * 5u, 5u))));
+    e.at_ = (uint32_t)(((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(telemetry_d_Events_8_La252d98a61606b17, (uint32_t)((row.i_) - 1u) * 5u, 5u)));
+    e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(telemetry_d_Events_8_La252d98a61606b17, (uint32_t)(row.i_) * 5u, 5u)) - (((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(telemetry_d_Events_8_La252d98a61606b17, (uint32_t)((row.i_) - 1u) * 5u, 5u))));
     return e;
 }
 static inline uint32_t telemetry_Events_Columns_Len(const telemetry_Events *v, canon_list l) {
@@ -1009,7 +1007,7 @@ static inline bool telemetry_Events_Columns_Find(const telemetry_Events *v, cano
         return false;
     }
     for (at = 0u; at < l.n_; at++) {
-        const canon_str e = canon_c_str(telemetry_d_telemetry_pool, (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_Events_14_L2dae825dac2ade32, (uint32_t)(l.at_ + at) * 13u, 13u)), (uint32_t)((UINT64_C(3) + (uint64_t)canon_c_bits32(telemetry_d_Events_15_L2dae825dac2ade32, (uint32_t)(l.at_ + at) * 4u, 4u))));
+        const canon_str e = canon_c_str(telemetry_d_telemetry_pool, (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_Events_14_La252d98a61606b17, (uint32_t)(l.at_ + at) * 13u, 13u)), (uint32_t)((UINT64_C(3) + (uint64_t)canon_c_bits32(telemetry_d_Events_15_La252d98a61606b17, (uint32_t)(l.at_ + at) * 4u, 4u))));
         if (canon_str_eq(e, key)) {
             *out = at;
             return true;
@@ -1053,23 +1051,23 @@ static inline bool telemetry_Events_Columns_Next(const telemetry_Events *v, cano
 static inline canon_str telemetry_Events_Columns_GetName(const telemetry_Events *v, telemetry_Events_ColumnsRow row) {
     (void)v;
     (void)row;
-    return canon_c_str(telemetry_d_telemetry_pool, (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_Events_14_L2dae825dac2ade32, (uint32_t)(row.i_) * 13u, 13u)), (uint32_t)((UINT64_C(3) + (uint64_t)canon_c_bits32(telemetry_d_Events_15_L2dae825dac2ade32, (uint32_t)(row.i_) * 4u, 4u))));
+    return canon_c_str(telemetry_d_telemetry_pool, (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_Events_14_La252d98a61606b17, (uint32_t)(row.i_) * 13u, 13u)), (uint32_t)((UINT64_C(3) + (uint64_t)canon_c_bits32(telemetry_d_Events_15_La252d98a61606b17, (uint32_t)(row.i_) * 4u, 4u))));
 }
 static inline telemetry_SqlType telemetry_Events_Columns_GetSql(const telemetry_Events *v, telemetry_Events_ColumnsRow row) {
     (void)v;
     (void)row;
-    return (telemetry_SqlType)((uint64_t)canon_c_bits32(telemetry_d_Events_16_L2dae825dac2ade32, (uint32_t)(row.i_) * 3u, 3u));
+    return (telemetry_SqlType)((uint64_t)canon_c_bits32(telemetry_d_Events_16_La252d98a61606b17, (uint32_t)(row.i_) * 3u, 3u));
 }
 static inline telemetry_FieldKind telemetry_Events_Columns_GetKind(const telemetry_Events *v, telemetry_Events_ColumnsRow row) {
     (void)v;
     (void)row;
-    return (telemetry_FieldKind)((UINT64_C(2) + (uint64_t)canon_c_bits32(telemetry_d_Events_17_L2dae825dac2ade32, (uint32_t)(row.i_) * 1u, 1u)));
+    return (telemetry_FieldKind)((UINT64_C(2) + (uint64_t)canon_c_bits32(telemetry_d_Events_17_La252d98a61606b17, (uint32_t)(row.i_) * 1u, 1u)));
 }
 static inline bool telemetry_Events_Columns_GetValues(const telemetry_Events *v, telemetry_Events_ColumnsRow row, telemetry_Vocabulary *out) {
     (void)v;
     (void)row;
-    if (((uint64_t)canon_c_bits32(telemetry_d_Events_18_L2dae825dac2ade32, (uint32_t)(row.i_) * 3u, 3u)) != UINT64_C(7)) {
-        *out = (telemetry_Vocabulary)((uint64_t)canon_c_bits32(telemetry_d_Events_18_L2dae825dac2ade32, (uint32_t)(row.i_) * 3u, 3u));
+    if (((uint64_t)canon_c_bits32(telemetry_d_Events_18_La252d98a61606b17, (uint32_t)(row.i_) * 3u, 3u)) != UINT64_C(7)) {
+        *out = (telemetry_Vocabulary)((uint64_t)canon_c_bits32(telemetry_d_Events_18_La252d98a61606b17, (uint32_t)(row.i_) * 3u, 3u));
         return true;
     }
     *out = (telemetry_Vocabulary)0;
@@ -1078,8 +1076,8 @@ static inline bool telemetry_Events_Columns_GetValues(const telemetry_Events *v,
 static inline bool telemetry_Events_Columns_GetSince(const telemetry_Events *v, telemetry_Events_ColumnsRow row, int64_t *out) {
     (void)v;
     (void)row;
-    if ((uint64_t)canon_c_bit(telemetry_d_Events_19_L2dae825dac2ade32, (uint32_t)(row.i_))) {
-        *out = (int64_t)((UINT64_C(2) + (uint64_t)canon_c_bits32(telemetry_d_Events_21_L2dae825dac2ade32, (uint32_t)((uint64_t)canon_c_rank8(telemetry_d_Events_19_L2dae825dac2ade32, telemetry_d_Events_20_L2dae825dac2ade32, (uint32_t)(row.i_))) * 2u, 2u)));
+    if ((uint64_t)canon_c_bit(telemetry_d_Events_19_La252d98a61606b17, (uint32_t)(row.i_))) {
+        *out = (int64_t)((UINT64_C(2) + (uint64_t)canon_c_bits32(telemetry_d_Events_21_La252d98a61606b17, (uint32_t)((uint64_t)canon_c_rank8(telemetry_d_Events_19_La252d98a61606b17, telemetry_d_Events_20_La252d98a61606b17, (uint32_t)(row.i_))) * 2u, 2u)));
         return true;
     }
     *out = (int64_t)0;
@@ -1088,8 +1086,8 @@ static inline bool telemetry_Events_Columns_GetSince(const telemetry_Events *v, 
 static inline bool telemetry_Events_Columns_GetRetiredIn(const telemetry_Events *v, telemetry_Events_ColumnsRow row, int64_t *out) {
     (void)v;
     (void)row;
-    if (((uint64_t)canon_c_bits32(telemetry_d_Events_22_L2dae825dac2ade32, (uint32_t)(row.i_) * 1u, 1u)) != UINT64_C(1)) {
-        *out = (int64_t)((UINT64_C(2) + (uint64_t)canon_c_bits32(telemetry_d_Events_22_L2dae825dac2ade32, (uint32_t)(row.i_) * 1u, 1u)));
+    if (((uint64_t)canon_c_bits32(telemetry_d_Events_22_La252d98a61606b17, (uint32_t)(row.i_) * 1u, 1u)) != UINT64_C(1)) {
+        *out = (int64_t)((UINT64_C(2) + (uint64_t)canon_c_bits32(telemetry_d_Events_22_La252d98a61606b17, (uint32_t)(row.i_) * 1u, 1u)));
         return true;
     }
     *out = (int64_t)0;
@@ -1100,8 +1098,8 @@ static inline canon_list telemetry_Events_GetLedger(const telemetry_Events *v, t
     (void)row;
     canon_list e;
     e.p_ = NULL;
-    e.at_ = (uint32_t)(((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(telemetry_d_Events_9_L2dae825dac2ade32, (uint32_t)((row.i_) - 1u) * 5u, 5u)));
-    e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(telemetry_d_Events_9_L2dae825dac2ade32, (uint32_t)(row.i_) * 5u, 5u)) - (((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(telemetry_d_Events_9_L2dae825dac2ade32, (uint32_t)((row.i_) - 1u) * 5u, 5u))));
+    e.at_ = (uint32_t)(((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(telemetry_d_Events_9_La252d98a61606b17, (uint32_t)((row.i_) - 1u) * 5u, 5u)));
+    e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(telemetry_d_Events_9_La252d98a61606b17, (uint32_t)(row.i_) * 5u, 5u)) - (((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(telemetry_d_Events_9_La252d98a61606b17, (uint32_t)((row.i_) - 1u) * 5u, 5u))));
     return e;
 }
 static inline uint32_t telemetry_Events_Ledger_Len(const telemetry_Events *v, canon_list l) {
@@ -1150,12 +1148,12 @@ static inline telemetry_Events_Ledger_RowsRow telemetry_Events_Ledger_GetRows(co
 static inline telemetry_RowsKind telemetry_Events_Ledger_Rows_GetKind(const telemetry_Events *v, telemetry_Events_Ledger_RowsRow row) {
     (void)v;
     (void)row;
-    return (telemetry_RowsKind)((uint64_t)canon_c_bits32(telemetry_d_Events_23_L2dae825dac2ade32, (uint32_t)(row.i_) * 1u, 1u));
+    return (telemetry_RowsKind)((uint64_t)canon_c_bits32(telemetry_d_Events_23_La252d98a61606b17, (uint32_t)(row.i_) * 1u, 1u));
 }
 static inline bool telemetry_Events_Ledger_Rows_AsSome(const telemetry_Events *v, telemetry_Events_Ledger_RowsRow row, telemetry_Events_Ledger_Rows_SomeRow *out) {
     (void)v;
     (void)row;
-    if (((uint64_t)canon_c_bits32(telemetry_d_Events_23_L2dae825dac2ade32, (uint32_t)(row.i_) * 1u, 1u)) == 1u) {
+    if (((uint64_t)canon_c_bits32(telemetry_d_Events_23_La252d98a61606b17, (uint32_t)(row.i_) * 1u, 1u)) == 1u) {
         out->i_ = (uint32_t)(row.i_);
         return true;
     }
@@ -1165,21 +1163,21 @@ static inline bool telemetry_Events_Ledger_Rows_AsSome(const telemetry_Events *v
 static inline telemetry_Vocabulary telemetry_Events_Ledger_Rows_Some_GetOf(const telemetry_Events *v, telemetry_Events_Ledger_Rows_SomeRow row) {
     (void)v;
     (void)row;
-    return (telemetry_Vocabulary)((uint64_t)canon_c_bits32(telemetry_d_Events_24_L2dae825dac2ade32, (uint32_t)(row.i_) * 3u, 3u));
+    return (telemetry_Vocabulary)((uint64_t)canon_c_bits32(telemetry_d_Events_24_La252d98a61606b17, (uint32_t)(row.i_) * 3u, 3u));
 }
 static inline canon_list telemetry_Events_Ledger_Rows_Some_GetKinds(const telemetry_Events *v, telemetry_Events_Ledger_Rows_SomeRow row) {
     (void)v;
     (void)row;
     canon_list e;
     e.p_ = NULL;
-    e.at_ = (uint32_t)(((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(telemetry_d_Events_25_L2dae825dac2ade32, (uint32_t)((row.i_) - 1u) * 4u, 4u)));
-    e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(telemetry_d_Events_25_L2dae825dac2ade32, (uint32_t)(row.i_) * 4u, 4u)) - (((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(telemetry_d_Events_25_L2dae825dac2ade32, (uint32_t)((row.i_) - 1u) * 4u, 4u))));
+    e.at_ = (uint32_t)(((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(telemetry_d_Events_25_La252d98a61606b17, (uint32_t)((row.i_) - 1u) * 4u, 4u)));
+    e.n_ = (uint32_t)(((uint64_t)canon_c_bits32(telemetry_d_Events_25_La252d98a61606b17, (uint32_t)(row.i_) * 4u, 4u)) - (((row.i_) == 0u ? UINT64_C(0) : (uint64_t)canon_c_bits32(telemetry_d_Events_25_La252d98a61606b17, (uint32_t)((row.i_) - 1u) * 4u, 4u))));
     return e;
 }
 static inline telemetry_MemberBranch telemetry_Events_Ledger_Rows_Some_GetKindsBranch(const telemetry_Events *v, telemetry_Events_Ledger_Rows_SomeRow row) {
     (void)v;
     (void)row;
-    return (telemetry_MemberBranch)((((uint64_t)canon_c_bits32(telemetry_d_Events_24_L2dae825dac2ade32, (uint32_t)(row.i_) * 3u, 3u)) == 0u ? UINT64_C(0) : (((uint64_t)canon_c_bits32(telemetry_d_Events_24_L2dae825dac2ade32, (uint32_t)(row.i_) * 3u, 3u)) == 1u ? UINT64_C(1) : (((uint64_t)canon_c_bits32(telemetry_d_Events_24_L2dae825dac2ade32, (uint32_t)(row.i_) * 3u, 3u)) == 2u ? UINT64_C(2) : (((uint64_t)canon_c_bits32(telemetry_d_Events_24_L2dae825dac2ade32, (uint32_t)(row.i_) * 3u, 3u)) == 3u ? UINT64_C(3) : (((uint64_t)canon_c_bits32(telemetry_d_Events_24_L2dae825dac2ade32, (uint32_t)(row.i_) * 3u, 3u)) == 4u ? UINT64_C(4) : (((uint64_t)canon_c_bits32(telemetry_d_Events_24_L2dae825dac2ade32, (uint32_t)(row.i_) * 3u, 3u)) == 5u ? UINT64_C(5) : UINT64_C(6))))))));
+    return (telemetry_MemberBranch)((((uint64_t)canon_c_bits32(telemetry_d_Events_24_La252d98a61606b17, (uint32_t)(row.i_) * 3u, 3u)) == 0u ? UINT64_C(0) : (((uint64_t)canon_c_bits32(telemetry_d_Events_24_La252d98a61606b17, (uint32_t)(row.i_) * 3u, 3u)) == 1u ? UINT64_C(1) : (((uint64_t)canon_c_bits32(telemetry_d_Events_24_La252d98a61606b17, (uint32_t)(row.i_) * 3u, 3u)) == 2u ? UINT64_C(2) : (((uint64_t)canon_c_bits32(telemetry_d_Events_24_La252d98a61606b17, (uint32_t)(row.i_) * 3u, 3u)) == 3u ? UINT64_C(3) : (((uint64_t)canon_c_bits32(telemetry_d_Events_24_La252d98a61606b17, (uint32_t)(row.i_) * 3u, 3u)) == 4u ? UINT64_C(4) : (((uint64_t)canon_c_bits32(telemetry_d_Events_24_La252d98a61606b17, (uint32_t)(row.i_) * 3u, 3u)) == 5u ? UINT64_C(5) : UINT64_C(6))))))));
 }
 static inline uint32_t telemetry_Events_Ledger_Rows_Some_Kinds_Len(const telemetry_Events *v, canon_list l) {
     (void)v;
@@ -1188,8 +1186,8 @@ static inline uint32_t telemetry_Events_Ledger_Rows_Some_Kinds_Len(const telemet
 static inline bool telemetry_Events_Ledger_Rows_Some_Kinds_AtFarmEventKind(const telemetry_Events *v, canon_list l, uint32_t i, telemetry_FarmEventKind *out) {
     (void)v;
     if (i >= l.n_ || (uint64_t)l.at_ + i >= UINT64_C(15)) CANON_C_TRAP();
-    if (((uint64_t)canon_c_bits32(telemetry_d_Events_53_L2dae825dac2ade32, (uint32_t)(l.at_ + i) * 4u, 4u)) != UINT64_C(9)) {
-        *out = (telemetry_FarmEventKind)(uint8_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(telemetry_d_FarmEventKind_5_L2f2208df3fc3ced6, (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_Events_53_L2dae825dac2ade32, (uint32_t)(l.at_ + i) * 4u, 4u)) * 4u, 4u)));
+    if (((uint64_t)canon_c_bits32(telemetry_d_Events_51_La252d98a61606b17, (uint32_t)(l.at_ + i) * 4u, 4u)) != UINT64_C(9)) {
+        *out = (telemetry_FarmEventKind)(uint8_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(telemetry_d_FarmEventKind_3_L4a3c17a490d9ad82, (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_Events_51_La252d98a61606b17, (uint32_t)(l.at_ + i) * 4u, 4u)) * 4u, 4u)));
         return true;
     }
     *out = (telemetry_FarmEventKind)0;
@@ -1198,8 +1196,8 @@ static inline bool telemetry_Events_Ledger_Rows_Some_Kinds_AtFarmEventKind(const
 static inline bool telemetry_Events_Ledger_Rows_Some_Kinds_AtSovereignEventKind(const telemetry_Events *v, canon_list l, uint32_t i, telemetry_SovereignEventKind *out) {
     (void)v;
     if (i >= l.n_ || (uint64_t)l.at_ + i >= UINT64_C(15)) CANON_C_TRAP();
-    if (((uint64_t)canon_c_bits32(telemetry_d_Events_54_L2dae825dac2ade32, (uint32_t)(l.at_ + i) * 1u, 1u)) != UINT64_C(1)) {
-        *out = (telemetry_SovereignEventKind)(uint8_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(telemetry_d_SovereignEventKind_5_Lf486618dda680586, (uint32_t)((UINT64_C(3) + (uint64_t)canon_c_bits32(telemetry_d_Events_54_L2dae825dac2ade32, (uint32_t)(l.at_ + i) * 1u, 1u))) * 2u, 2u)));
+    if (((uint64_t)canon_c_bits32(telemetry_d_Events_52_La252d98a61606b17, (uint32_t)(l.at_ + i) * 1u, 1u)) != UINT64_C(1)) {
+        *out = (telemetry_SovereignEventKind)(uint8_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(telemetry_d_SovereignEventKind_3_L3e8afe9890692534, (uint32_t)((UINT64_C(3) + (uint64_t)canon_c_bits32(telemetry_d_Events_52_La252d98a61606b17, (uint32_t)(l.at_ + i) * 1u, 1u))) * 2u, 2u)));
         return true;
     }
     *out = (telemetry_SovereignEventKind)0;
@@ -1248,8 +1246,8 @@ static inline bool telemetry_Events_Ledger_Rows_Some_Kinds_AtLifecycleKind(const
 static inline bool telemetry_Events_Ledger_Rows_Some_Kinds_AtGrantKind(const telemetry_Events *v, canon_list l, uint32_t i, telemetry_GrantKind *out) {
     (void)v;
     if (i >= l.n_ || (uint64_t)l.at_ + i >= UINT64_C(15)) CANON_C_TRAP();
-    if (((uint64_t)canon_c_bits32(telemetry_d_Events_55_L2dae825dac2ade32, (uint32_t)(l.at_ + i) * 4u, 4u)) != UINT64_C(14)) {
-        *out = (telemetry_GrantKind)(uint8_t)((uint64_t)canon_c_bits32(telemetry_d_GrantKind_6_Ld7d3900e03b2acb2, (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_Events_55_L2dae825dac2ade32, (uint32_t)(l.at_ + i) * 4u, 4u)) * 6u, 6u));
+    if (((uint64_t)canon_c_bits32(telemetry_d_Events_53_La252d98a61606b17, (uint32_t)(l.at_ + i) * 4u, 4u)) != UINT64_C(14)) {
+        *out = (telemetry_GrantKind)(uint8_t)((uint64_t)canon_c_bits32(telemetry_d_GrantKind_4_L777a95bf08c0a57c, (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_Events_53_La252d98a61606b17, (uint32_t)(l.at_ + i) * 4u, 4u)) * 6u, 6u));
         return true;
     }
     *out = (telemetry_GrantKind)0;
@@ -1266,28 +1264,28 @@ static inline void telemetry_Events_Ledger_Rows_Some_Kinds_Begin(const telemetry
 static inline telemetry_Currency telemetry_Events_Ledger_GetCurrency(const telemetry_Events *v, telemetry_Events_LedgerRow row) {
     (void)v;
     (void)row;
-    return (telemetry_Currency)((uint64_t)canon_c_bits32(telemetry_d_Events_26_L2dae825dac2ade32, (uint32_t)(row.i_) * 2u, 2u));
+    return (telemetry_Currency)((uint64_t)canon_c_bits32(telemetry_d_Events_26_La252d98a61606b17, (uint32_t)(row.i_) * 2u, 2u));
 }
 static inline telemetry_Bucket telemetry_Events_Ledger_GetBucket(const telemetry_Events *v, telemetry_Events_LedgerRow row) {
     (void)v;
     (void)row;
-    return (telemetry_Bucket)((uint64_t)canon_c_bits32(telemetry_d_Events_27_L2dae825dac2ade32, (uint32_t)(row.i_) * 2u, 2u));
+    return (telemetry_Bucket)((uint64_t)canon_c_bits32(telemetry_d_Events_27_La252d98a61606b17, (uint32_t)(row.i_) * 2u, 2u));
 }
 static inline int64_t telemetry_Events_Ledger_GetSign(const telemetry_Events *v, telemetry_Events_LedgerRow row) {
     (void)v;
     (void)row;
-    return (int64_t)((UINT64_C(18446744073709551615) + (uint64_t)canon_c_bits32(telemetry_d_Events_28_L2dae825dac2ade32, (uint32_t)(row.i_) * 2u, 2u)));
+    return (int64_t)((UINT64_C(18446744073709551615) + (uint64_t)canon_c_bits32(telemetry_d_Events_28_La252d98a61606b17, (uint32_t)(row.i_) * 2u, 2u)));
 }
 static inline canon_str telemetry_Events_Ledger_GetToken(const telemetry_Events *v, telemetry_Events_LedgerRow row) {
     (void)v;
     (void)row;
-    return canon_c_str(telemetry_d_telemetry_pool, (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_Events_29_L2dae825dac2ade32, (uint32_t)(row.i_) * 13u, 13u)), (uint32_t)((UINT64_C(4) + (uint64_t)canon_c_bits32(telemetry_d_Events_30_L2dae825dac2ade32, (uint32_t)(row.i_) * 4u, 4u))));
+    return canon_c_str(telemetry_d_telemetry_pool, (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_Events_29_La252d98a61606b17, (uint32_t)(row.i_) * 13u, 13u)), (uint32_t)((UINT64_C(4) + (uint64_t)canon_c_bits32(telemetry_d_Events_30_La252d98a61606b17, (uint32_t)(row.i_) * 4u, 4u))));
 }
 static inline bool telemetry_Events_Ledger_GetLeg(const telemetry_Events *v, telemetry_Events_LedgerRow row, telemetry_Leg *out) {
     (void)v;
     (void)row;
-    if (((uint64_t)canon_c_bits32(telemetry_d_Events_31_L2dae825dac2ade32, (uint32_t)(row.i_) * 2u, 2u)) != UINT64_C(2)) {
-        *out = (telemetry_Leg)((uint64_t)canon_c_bits32(telemetry_d_Events_31_L2dae825dac2ade32, (uint32_t)(row.i_) * 2u, 2u));
+    if (((uint64_t)canon_c_bits32(telemetry_d_Events_31_La252d98a61606b17, (uint32_t)(row.i_) * 2u, 2u)) != UINT64_C(2)) {
+        *out = (telemetry_Leg)((uint64_t)canon_c_bits32(telemetry_d_Events_31_La252d98a61606b17, (uint32_t)(row.i_) * 2u, 2u));
         return true;
     }
     *out = (telemetry_Leg)0;
@@ -1296,8 +1294,8 @@ static inline bool telemetry_Events_Ledger_GetLeg(const telemetry_Events *v, tel
 static inline bool telemetry_Events_Ledger_GetFilter(const telemetry_Events *v, telemetry_Events_LedgerRow row, canon_str *out) {
     (void)v;
     (void)row;
-    if (((uint64_t)canon_c_bits32(telemetry_d_Events_34_L2dae825dac2ade32, (uint32_t)(row.i_) * 3u, 3u)) != UINT64_C(4)) {
-        *out = canon_c_str(telemetry_d_telemetry_pool, (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_Events_32_L2dae825dac2ade32, (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_Events_34_L2dae825dac2ade32, (uint32_t)(row.i_) * 3u, 3u)) * 13u, 13u)), (uint32_t)((UINT64_C(8) + (uint64_t)canon_c_bits32(telemetry_d_Events_33_L2dae825dac2ade32, (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_Events_34_L2dae825dac2ade32, (uint32_t)(row.i_) * 3u, 3u)) * 5u, 5u))));
+    if (((uint64_t)canon_c_bits32(telemetry_d_Events_34_La252d98a61606b17, (uint32_t)(row.i_) * 3u, 3u)) != UINT64_C(4)) {
+        *out = canon_c_str(telemetry_d_telemetry_pool, (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_Events_32_La252d98a61606b17, (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_Events_34_La252d98a61606b17, (uint32_t)(row.i_) * 3u, 3u)) * 13u, 13u)), (uint32_t)((UINT64_C(8) + (uint64_t)canon_c_bits32(telemetry_d_Events_33_La252d98a61606b17, (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_Events_34_La252d98a61606b17, (uint32_t)(row.i_) * 3u, 3u)) * 5u, 5u))));
         return true;
     }
     *out = canon_c_str(telemetry_d_telemetry_pool, (uint32_t)(UINT64_C(0)), (uint32_t)(UINT64_C(0)));
@@ -1306,8 +1304,8 @@ static inline bool telemetry_Events_Ledger_GetFilter(const telemetry_Events *v, 
 static inline bool telemetry_Events_Ledger_GetAmount(const telemetry_Events *v, telemetry_Events_LedgerRow row, canon_str *out) {
     (void)v;
     (void)row;
-    if (((uint64_t)canon_c_bits32(telemetry_d_Events_37_L2dae825dac2ade32, (uint32_t)(row.i_) * 3u, 3u)) != UINT64_C(4)) {
-        *out = canon_c_str(telemetry_d_telemetry_pool, (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_Events_35_L2dae825dac2ade32, (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_Events_37_L2dae825dac2ade32, (uint32_t)(row.i_) * 3u, 3u)) * 13u, 13u)), (uint32_t)((UINT64_C(4) + (uint64_t)canon_c_bits32(telemetry_d_Events_36_L2dae825dac2ade32, (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_Events_37_L2dae825dac2ade32, (uint32_t)(row.i_) * 3u, 3u)) * 3u, 3u))));
+    if (((uint64_t)canon_c_bits32(telemetry_d_Events_37_La252d98a61606b17, (uint32_t)(row.i_) * 3u, 3u)) != UINT64_C(4)) {
+        *out = canon_c_str(telemetry_d_telemetry_pool, (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_Events_35_La252d98a61606b17, (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_Events_37_La252d98a61606b17, (uint32_t)(row.i_) * 3u, 3u)) * 13u, 13u)), (uint32_t)((UINT64_C(4) + (uint64_t)canon_c_bits32(telemetry_d_Events_36_La252d98a61606b17, (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_Events_37_La252d98a61606b17, (uint32_t)(row.i_) * 3u, 3u)) * 3u, 3u))));
         return true;
     }
     *out = canon_c_str(telemetry_d_telemetry_pool, (uint32_t)(UINT64_C(0)), (uint32_t)(UINT64_C(0)));
@@ -1316,7 +1314,7 @@ static inline bool telemetry_Events_Ledger_GetAmount(const telemetry_Events *v, 
 static inline bool telemetry_Events_Ledger_GetItem(const telemetry_Events *v, telemetry_Events_LedgerRow row, canon_str *out) {
     (void)v;
     (void)row;
-    if ((uint64_t)canon_c_bit(telemetry_d_Events_38_L2dae825dac2ade32, (uint32_t)(row.i_))) {
+    if ((uint64_t)canon_c_bit(telemetry_d_Events_38_La252d98a61606b17, (uint32_t)(row.i_))) {
         *out = canon_c_str(telemetry_d_telemetry_pool, (uint32_t)(UINT64_C(4956)), (uint32_t)(UINT64_C(7)));
         return true;
     }
@@ -1326,8 +1324,8 @@ static inline bool telemetry_Events_Ledger_GetItem(const telemetry_Events *v, te
 static inline bool telemetry_Events_Ledger_GetPlayer(const telemetry_Events *v, telemetry_Events_LedgerRow row, canon_str *out) {
     (void)v;
     (void)row;
-    if (((uint64_t)canon_c_bits32(telemetry_d_Events_41_L2dae825dac2ade32, (uint32_t)(row.i_) * 2u, 2u)) != UINT64_C(2)) {
-        *out = canon_c_str(telemetry_d_telemetry_pool, (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_Events_39_L2dae825dac2ade32, (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_Events_41_L2dae825dac2ade32, (uint32_t)(row.i_) * 2u, 2u)) * 13u, 13u)), (uint32_t)((UINT64_C(15) + (uint64_t)canon_c_bits32(telemetry_d_Events_40_L2dae825dac2ade32, (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_Events_41_L2dae825dac2ade32, (uint32_t)(row.i_) * 2u, 2u)) * 2u, 2u))));
+    if (((uint64_t)canon_c_bits32(telemetry_d_Events_41_La252d98a61606b17, (uint32_t)(row.i_) * 2u, 2u)) != UINT64_C(2)) {
+        *out = canon_c_str(telemetry_d_telemetry_pool, (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_Events_39_La252d98a61606b17, (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_Events_41_La252d98a61606b17, (uint32_t)(row.i_) * 2u, 2u)) * 13u, 13u)), (uint32_t)((UINT64_C(15) + (uint64_t)canon_c_bits32(telemetry_d_Events_40_La252d98a61606b17, (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_Events_41_La252d98a61606b17, (uint32_t)(row.i_) * 2u, 2u)) * 2u, 2u))));
         return true;
     }
     *out = canon_c_str(telemetry_d_telemetry_pool, (uint32_t)(UINT64_C(0)), (uint32_t)(UINT64_C(0)));
@@ -1336,8 +1334,8 @@ static inline bool telemetry_Events_Ledger_GetPlayer(const telemetry_Events *v, 
 static inline bool telemetry_Events_Ledger_GetCounterparty(const telemetry_Events *v, telemetry_Events_LedgerRow row, canon_str *out) {
     (void)v;
     (void)row;
-    if (((uint64_t)canon_c_bits32(telemetry_d_Events_44_L2dae825dac2ade32, (uint32_t)(row.i_) * 2u, 2u)) != UINT64_C(2)) {
-        *out = canon_c_str(telemetry_d_telemetry_pool, (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_Events_42_L2dae825dac2ade32, (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_Events_44_L2dae825dac2ade32, (uint32_t)(row.i_) * 2u, 2u)) * 13u, 13u)), (uint32_t)((UINT64_C(15) + (uint64_t)canon_c_bits32(telemetry_d_Events_43_L2dae825dac2ade32, (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_Events_44_L2dae825dac2ade32, (uint32_t)(row.i_) * 2u, 2u)) * 2u, 2u))));
+    if (((uint64_t)canon_c_bits32(telemetry_d_Events_42_La252d98a61606b17, (uint32_t)(row.i_) * 2u, 2u)) != UINT64_C(2)) {
+        *out = canon_c_str(telemetry_d_telemetry_pool, (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_Events_39_La252d98a61606b17, (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_Events_42_La252d98a61606b17, (uint32_t)(row.i_) * 2u, 2u)) * 13u, 13u)), (uint32_t)((UINT64_C(15) + (uint64_t)canon_c_bits32(telemetry_d_Events_40_La252d98a61606b17, (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_Events_42_La252d98a61606b17, (uint32_t)(row.i_) * 2u, 2u)) * 2u, 2u))));
         return true;
     }
     *out = canon_c_str(telemetry_d_telemetry_pool, (uint32_t)(UINT64_C(0)), (uint32_t)(UINT64_C(0)));
@@ -1346,13 +1344,13 @@ static inline bool telemetry_Events_Ledger_GetCounterparty(const telemetry_Event
 static inline bool telemetry_Events_Ledger_GetCounted(const telemetry_Events *v, telemetry_Events_LedgerRow row) {
     (void)v;
     (void)row;
-    return ((uint64_t)canon_c_bit(telemetry_d_Events_45_L2dae825dac2ade32, (uint32_t)(row.i_))) != 0u;
+    return ((uint64_t)canon_c_bit(telemetry_d_Events_43_La252d98a61606b17, (uint32_t)(row.i_))) != 0u;
 }
 static inline bool telemetry_Events_Ledger_GetDedupOf(const telemetry_Events *v, telemetry_Events_LedgerRow row, canon_str *out) {
     (void)v;
     (void)row;
-    if (((uint64_t)canon_c_bits32(telemetry_d_Events_48_L2dae825dac2ade32, (uint32_t)(row.i_) * 2u, 2u)) != UINT64_C(3)) {
-        *out = canon_c_str(telemetry_d_telemetry_pool, (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_Events_46_L2dae825dac2ade32, (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_Events_48_L2dae825dac2ade32, (uint32_t)(row.i_) * 2u, 2u)) * 13u, 13u)), (uint32_t)((UINT64_C(4) + (uint64_t)canon_c_bits32(telemetry_d_Events_47_L2dae825dac2ade32, (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_Events_48_L2dae825dac2ade32, (uint32_t)(row.i_) * 2u, 2u)) * 3u, 3u))));
+    if (((uint64_t)canon_c_bits32(telemetry_d_Events_46_La252d98a61606b17, (uint32_t)(row.i_) * 2u, 2u)) != UINT64_C(3)) {
+        *out = canon_c_str(telemetry_d_telemetry_pool, (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_Events_44_La252d98a61606b17, (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_Events_46_La252d98a61606b17, (uint32_t)(row.i_) * 2u, 2u)) * 13u, 13u)), (uint32_t)((UINT64_C(4) + (uint64_t)canon_c_bits32(telemetry_d_Events_45_La252d98a61606b17, (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_Events_46_La252d98a61606b17, (uint32_t)(row.i_) * 2u, 2u)) * 3u, 3u))));
         return true;
     }
     *out = canon_c_str(telemetry_d_telemetry_pool, (uint32_t)(UINT64_C(0)), (uint32_t)(UINT64_C(0)));
@@ -1361,8 +1359,8 @@ static inline bool telemetry_Events_Ledger_GetDedupOf(const telemetry_Events *v,
 static inline bool telemetry_Events_Ledger_GetUntilVersion(const telemetry_Events *v, telemetry_Events_LedgerRow row, int64_t *out) {
     (void)v;
     (void)row;
-    if (((uint64_t)canon_c_bits32(telemetry_d_Events_49_L2dae825dac2ade32, (uint32_t)(row.i_) * 1u, 1u)) != UINT64_C(1)) {
-        *out = (int64_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(telemetry_d_Events_49_L2dae825dac2ade32, (uint32_t)(row.i_) * 1u, 1u)));
+    if (((uint64_t)canon_c_bits32(telemetry_d_Events_47_La252d98a61606b17, (uint32_t)(row.i_) * 1u, 1u)) != UINT64_C(1)) {
+        *out = (int64_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(telemetry_d_Events_47_La252d98a61606b17, (uint32_t)(row.i_) * 1u, 1u)));
         return true;
     }
     *out = (int64_t)0;
@@ -1371,13 +1369,13 @@ static inline bool telemetry_Events_Ledger_GetUntilVersion(const telemetry_Event
 static inline canon_str telemetry_Events_Ledger_GetNote(const telemetry_Events *v, telemetry_Events_LedgerRow row) {
     (void)v;
     (void)row;
-    return canon_c_str(telemetry_d_telemetry_pool, (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_Events_50_L2dae825dac2ade32, (uint32_t)(row.i_) * 13u, 13u)), (uint32_t)((UINT64_C(34) + (uint64_t)canon_c_bits32(telemetry_d_Events_51_L2dae825dac2ade32, (uint32_t)(row.i_) * 6u, 6u))));
+    return canon_c_str(telemetry_d_telemetry_pool, (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_Events_48_La252d98a61606b17, (uint32_t)(row.i_) * 13u, 13u)), (uint32_t)((UINT64_C(34) + (uint64_t)canon_c_bits32(telemetry_d_Events_49_La252d98a61606b17, (uint32_t)(row.i_) * 6u, 6u))));
 }
 static inline bool telemetry_Events_GetLedgerKinds(const telemetry_Events *v, telemetry_EventsRow row, canon_str *out) {
     (void)v;
     (void)row;
-    if (((uint64_t)canon_c_bits32(telemetry_d_Events_12_L2dae825dac2ade32, (uint32_t)(row.i_) * 2u, 2u)) != UINT64_C(2)) {
-        *out = canon_c_str(telemetry_d_telemetry_pool, (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_Events_10_L2dae825dac2ade32, (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_Events_12_L2dae825dac2ade32, (uint32_t)(row.i_) * 2u, 2u)) * 13u, 13u)), (uint32_t)((UINT64_C(4) + (uint64_t)canon_c_bits32(telemetry_d_Events_11_L2dae825dac2ade32, (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_Events_12_L2dae825dac2ade32, (uint32_t)(row.i_) * 2u, 2u)) * 3u, 3u))));
+    if (((uint64_t)canon_c_bits32(telemetry_d_Events_12_La252d98a61606b17, (uint32_t)(row.i_) * 2u, 2u)) != UINT64_C(2)) {
+        *out = canon_c_str(telemetry_d_telemetry_pool, (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_Events_10_La252d98a61606b17, (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_Events_12_La252d98a61606b17, (uint32_t)(row.i_) * 2u, 2u)) * 13u, 13u)), (uint32_t)((UINT64_C(4) + (uint64_t)canon_c_bits32(telemetry_d_Events_11_La252d98a61606b17, (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_Events_12_La252d98a61606b17, (uint32_t)(row.i_) * 2u, 2u)) * 3u, 3u))));
         return true;
     }
     *out = canon_c_str(telemetry_d_telemetry_pool, (uint32_t)(UINT64_C(0)), (uint32_t)(UINT64_C(0)));
@@ -1533,63 +1531,63 @@ static inline telemetry_SqlType telemetry_ProvenanceColumns_GetSql(const telemet
 }
 
 /// Whether `e` is a tombstone: an id no producer may send again.
-extern const uint64_t telemetry_d_IsTombstone_0_L243e0c0ac42f0557[];
+extern const uint64_t telemetry_d_IsTombstone_0_La2ecaf3c92bd8a4d[];
 static inline bool telemetry_IsTombstone(telemetry_EventType e) {
     if ((uint64_t)telemetry_EventType_ToPosition(e) > UINT64_C(8)) CANON_C_TRAP();
-    return ((uint64_t)canon_c_bit(telemetry_d_IsTombstone_0_L243e0c0ac42f0557, (uint32_t)((0u) * 9u + (uint64_t)telemetry_EventType_ToPosition(e)))) != 0u;
+    return ((uint64_t)canon_c_bit(telemetry_d_IsTombstone_0_La2ecaf3c92bd8a4d, (uint32_t)((0u) * 9u + (uint64_t)telemetry_EventType_ToPosition(e)))) != 0u;
 }
 
 /// The current layout version of `e` (the wire version byte); 0 for a retired type.
-extern const unsigned char telemetry_d_VersionOf_0_L5c8441f35282021d[];
+extern const unsigned char telemetry_d_VersionOf_0_La33a0f5c9f57a6a8[];
 static inline uint8_t telemetry_VersionOf(telemetry_EventType e) {
     if ((uint64_t)telemetry_EventType_ToPosition(e) > UINT64_C(8)) CANON_C_TRAP();
-    return (uint8_t)((uint64_t)canon_c_bits32(telemetry_d_VersionOf_0_L5c8441f35282021d, (uint32_t)((0u) * 9u + (uint64_t)telemetry_EventType_ToPosition(e)) * 3u, 3u));
+    return (uint8_t)((uint64_t)canon_c_bits32(telemetry_d_VersionOf_0_La33a0f5c9f57a6a8, (uint32_t)((0u) * 9u + (uint64_t)telemetry_EventType_ToPosition(e)) * 3u, 3u));
 }
 
 /// The ring tier of `e`; a retired type is READONLY (nothing writes it).
-extern const unsigned char telemetry_d_TierOf_0_L0d0e2350b32066e5[];
+extern const unsigned char telemetry_d_TierOf_0_Lad19c8e3b9991384[];
 static inline telemetry_Tier telemetry_TierOf(telemetry_EventType e) {
     if ((uint64_t)telemetry_EventType_ToPosition(e) > UINT64_C(8)) CANON_C_TRAP();
-    return (telemetry_Tier)(uint8_t)((uint64_t)canon_c_bits32(telemetry_d_Tier_5_L715f1f2a7d9b5a5e, (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_TierOf_0_L0d0e2350b32066e5, (uint32_t)((0u) * 9u + (uint64_t)telemetry_EventType_ToPosition(e)) * 3u, 3u)) * 3u, 3u));
+    return (telemetry_Tier)(uint8_t)((uint64_t)canon_c_bits32(telemetry_d_Tier_3_L27faab4ebb4ec639, (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_TierOf_0_Lad19c8e3b9991384, (uint32_t)((0u) * 9u + (uint64_t)telemetry_EventType_ToPosition(e)) * 3u, 3u)) * 3u, 3u));
 }
 
 /// The lake table of `e`, retired types included (their tables stay readable); for tombstone
 /// 20, whose table is not recorded, the event's name.
-extern const unsigned char telemetry_d_TableOf_0_L9409861b06833bc9[];
-extern const unsigned char telemetry_d_TableOf_1_L9409861b06833bc9[];
+extern const unsigned char telemetry_d_TableOf_0_L5aca3f475907d187[];
+extern const unsigned char telemetry_d_TableOf_1_L5aca3f475907d187[];
 static inline canon_str telemetry_TableOf(telemetry_EventType e) {
     if ((uint64_t)telemetry_EventType_ToPosition(e) > UINT64_C(8)) CANON_C_TRAP();
-    return canon_c_str(telemetry_d_telemetry_pool, (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_TableOf_0_L9409861b06833bc9, (uint32_t)((0u) * 9u + (uint64_t)telemetry_EventType_ToPosition(e)) * 10u, 10u)), (uint32_t)((UINT64_C(11) + (uint64_t)canon_c_bits32(telemetry_d_TableOf_1_L9409861b06833bc9, (uint32_t)((0u) * 9u + (uint64_t)telemetry_EventType_ToPosition(e)) * 3u, 3u))));
+    return canon_c_str(telemetry_d_telemetry_pool, (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_TableOf_0_L5aca3f475907d187, (uint32_t)((0u) * 9u + (uint64_t)telemetry_EventType_ToPosition(e)) * 10u, 10u)), (uint32_t)((UINT64_C(11) + (uint64_t)canon_c_bits32(telemetry_d_TableOf_1_L5aca3f475907d187, (uint32_t)((0u) * 9u + (uint64_t)telemetry_EventType_ToPosition(e)) * 3u, 3u))));
 }
 
 /// Whether `e`'s current layout has the item_instance_id column.
-extern const uint64_t telemetry_d_HasInstanceId_0_Ldeee613d9904ae55[];
+extern const uint64_t telemetry_d_HasInstanceId_0_L600431e11da0a28d[];
 static inline bool telemetry_HasInstanceId(telemetry_EventType e) {
     if ((uint64_t)telemetry_EventType_ToPosition(e) > UINT64_C(8)) CANON_C_TRAP();
-    return ((uint64_t)canon_c_bit(telemetry_d_HasInstanceId_0_Ldeee613d9904ae55, (uint32_t)((0u) * 9u + (uint64_t)telemetry_EventType_ToPosition(e)))) != 0u;
+    return ((uint64_t)canon_c_bit(telemetry_d_HasInstanceId_0_L600431e11da0a28d, (uint32_t)((0u) * 9u + (uint64_t)telemetry_EventType_ToPosition(e)))) != 0u;
 }
 
 /// The packed size of `e`'s current struct: header plus live body columns.
-extern const unsigned char telemetry_d_WireSize_0_L54d89e105b7db818[];
+extern const unsigned char telemetry_d_WireSize_0_L16b667a8ca8d0edb[];
 static inline int64_t telemetry_WireSize(telemetry_EventType e) {
     if ((uint64_t)telemetry_EventType_ToPosition(e) > UINT64_C(8)) CANON_C_TRAP();
-    return (int64_t)((uint64_t)canon_c_bits32(telemetry_d_WireSize_0_L54d89e105b7db818, (uint32_t)((0u) * 9u + (uint64_t)telemetry_EventType_ToPosition(e)) * 6u, 6u));
+    return (int64_t)((uint64_t)canon_c_bits32(telemetry_d_WireSize_0_L16b667a8ca8d0edb, (uint32_t)((0u) * 9u + (uint64_t)telemetry_EventType_ToPosition(e)) * 6u, 6u));
 }
 
 /// Whether producer `p` owns a ring for `e`.
-extern const uint64_t telemetry_d_Emits_0_La791f3bb654a7937[];
+extern const uint64_t telemetry_d_Emits_0_L070adfe405da22f8[];
 static inline bool telemetry_Emits(telemetry_EventType e, telemetry_Producer p) {
     if ((uint64_t)telemetry_EventType_ToPosition(e) > UINT64_C(8)) CANON_C_TRAP();
     if ((uint64_t)telemetry_Producer_ToPosition(p) > UINT64_C(6)) CANON_C_TRAP();
-    return ((uint64_t)canon_c_bit(telemetry_d_Emits_0_La791f3bb654a7937, (uint32_t)(((0u) * 9u + (uint64_t)telemetry_EventType_ToPosition(e)) * 7u + (uint64_t)telemetry_Producer_ToPosition(p)))) != 0u;
+    return ((uint64_t)canon_c_bit(telemetry_d_Emits_0_L070adfe405da22f8, (uint32_t)(((0u) * 9u + (uint64_t)telemetry_EventType_ToPosition(e)) * 7u + (uint64_t)telemetry_Producer_ToPosition(p)))) != 0u;
 }
 
 /// The CREATE TABLE of `e`'s current layout; empty for a retired type.
-extern const unsigned char telemetry_d_CreateTableSql_0_L7f226b2ab0eb3042[];
-extern const unsigned char telemetry_d_CreateTableSql_1_L7f226b2ab0eb3042[];
+extern const unsigned char telemetry_d_CreateTableSql_0_Le43867c8fe643ec5[];
+extern const unsigned char telemetry_d_CreateTableSql_1_Le43867c8fe643ec5[];
 static inline canon_str telemetry_CreateTableSql(telemetry_EventType e) {
     if ((uint64_t)telemetry_EventType_ToPosition(e) > UINT64_C(8)) CANON_C_TRAP();
-    return canon_c_str(telemetry_d_telemetry_pool, (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_CreateTableSql_0_L7f226b2ab0eb3042, (uint32_t)((0u) * 9u + (uint64_t)telemetry_EventType_ToPosition(e)) * 12u, 12u)), (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_CreateTableSql_1_L7f226b2ab0eb3042, (uint32_t)((0u) * 9u + (uint64_t)telemetry_EventType_ToPosition(e)) * 9u, 9u)));
+    return canon_c_str(telemetry_d_telemetry_pool, (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_CreateTableSql_0_Le43867c8fe643ec5, (uint32_t)((0u) * 9u + (uint64_t)telemetry_EventType_ToPosition(e)) * 12u, 12u)), (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_CreateTableSql_1_Le43867c8fe643ec5, (uint32_t)((0u) * 9u + (uint64_t)telemetry_EventType_ToPosition(e)) * 9u, 9u)));
 }
 
 #ifdef __cplusplus

@@ -21,9 +21,9 @@ const (
 	symbolPattern      = `^[0-9a-f]+ ([0-9a-f]+) [tT] (\S+)$`
 	readPattern        = `^items_(d_)?Items_Read(_L[0-9a-f]+)?$`
 	getterPattern      = `^items_(d_)?Items_(ExtraAttributeBlock_)?(Get|As)[A-Za-z0-9]*(_L[0-9a-f]+)?$`
-	cmemTopScale       = 100
+	cmemTopScale       = 10
 	cmemRatioBound     = 1.15
-	cmemScaleBound     = 120
+	cmemScaleBound     = 12
 	cpuPasses          = 200
 	cpuRuns            = 5
 	hexBase            = 16
@@ -45,15 +45,19 @@ const (
 	outFmt        = "-o%s"
 )
 
-// The names of CM-01's targets, the compile rows of cc they are, and CM-05's optimisation level on each.
+// The names of CM-01's targets, the compile rows of cc they are, and on each CM-05's optimisation level and its bounds:
+// a getter's mean bytes and Read's, the first run's plus 10% (DECISIONS 766 (2)).
 var (
 	cmemTargetNames = []string{"x86-64 gcc", "cortex-m4 clang"}
 	cmemRowNames    = []string{"hosted gcc x86-64", "freestanding clang cortex-m4"}
 	codeFlags       = []string{driverOpt, optSize}
+	getterBounds    = []float64{201, 229}
+	readBounds      = []float64{19293, 19077}
 )
 
 const (
-	cmemCheckFmt     = "%s: %.4f (bound %.4g)"
+	cmemCheckFmt     = "%s: %.4f (bound %g)"
+	cmemReportFmt    = "%s: %.4f (reported, not gated)"
 	cmemGeneratedFmt = "%dx: generated C %d bytes"
 	cmemBoundFmt     = "%dx: LB %d bytes"
 	cmemBytesFmt     = "CM-01 %dx %s: bytes %d, LB %d"

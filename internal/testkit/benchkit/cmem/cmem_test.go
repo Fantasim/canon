@@ -11,7 +11,7 @@ import (
 	"github.com/fantasim/canonlang/internal/testkit/benchkit/cmem"
 )
 
-var flagScales = flag.String("cmem.scales", "", "run TestBenchCMem at these multiples of the bench table's rows, space-separated (make bench-c-mem: 1 10 100)")
+var flagScales = flag.String("cmem.scales", "", "run TestBenchCMem at these multiples of the bench table's rows, space-separated (make bench-c-mem: 1 10)")
 
 // TestBenchCMem is IMPLEMENTATION-PLAN.md §7.6's C memory bench, CM-01 to CM-06 (DECISIONS 729): any miss fails it.
 func TestBenchCMem(t *testing.T) {

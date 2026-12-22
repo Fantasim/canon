@@ -52,15 +52,15 @@ typedef int64_t ids_AccountId;
 #define ids_AccountId_root INT64_C(5000000000)
 #define ids_AccountId_guest INT64_C(-1)
 enum { ids_kAccountIdCount = 2 };
-extern const unsigned char ids_d_AccountId_L71898802f48c886a;
-extern const unsigned char ids_d_AccountId_3_L71898802f48c886a[];
-extern const unsigned char ids_d_AccountId_4_L71898802f48c886a[];
+extern const unsigned char ids_d_AccountId_Ld00e97ae528d13b7;
+extern const unsigned char ids_d_AccountId_2_Ld00e97ae528d13b7[];
+extern const unsigned char ids_d_AccountId_3_Ld00e97ae528d13b7[];
 static inline size_t ids_d_AccountIdOrdinalOfCode(int64_t code) {
     size_t lo = 0u, hi = 2u;
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
-        const size_t at = (size_t)(uint64_t)canon_c_bits32(ids_d_AccountId_4_L71898802f48c886a, (uint32_t)(probe) * 1u, 1u);
-        const int64_t c = (int64_t)(UINT64_C(18446744073709551615) + canon_c_bits64(ids_d_AccountId_3_L71898802f48c886a, (uint64_t)(at) * 33u, 33u));
+        const size_t at = (size_t)(uint64_t)canon_c_bits32(ids_d_AccountId_2_Ld00e97ae528d13b7, (uint32_t)(probe) * 1u, 1u);
+        const int64_t c = (int64_t)(UINT64_C(18446744073709551615) + canon_c_bits64(ids_d_AccountId_3_Ld00e97ae528d13b7, (uint64_t)(at) * 33u, 33u));
         if (c == code) {
             return at;
         }
@@ -73,14 +73,14 @@ static inline size_t ids_d_AccountIdOrdinalOfCode(int64_t code) {
     return 2u;
 }
 static inline size_t ids_AccountId_ToPosition(ids_AccountId v) { return ids_d_AccountIdOrdinalOfCode((int64_t)v); }
-canon_str ids_d_AccountId_ToWire_L71898802f48c886a(ids_AccountId v);
-static inline canon_str ids_AccountId_ToWire(ids_AccountId v) { return ids_d_AccountId_ToWire_L71898802f48c886a(v); }
-bool ids_d_AccountId_FromWire_L71898802f48c886a(canon_str wire, ids_AccountId *out);
-static inline bool ids_AccountId_FromWire(canon_str wire, ids_AccountId *out) { return ids_d_AccountId_FromWire_L71898802f48c886a(wire, out); }
-bool ids_d_AccountId_IsRetired_L71898802f48c886a(ids_AccountId v);
-static inline bool ids_AccountId_IsRetired(ids_AccountId v) { return ids_d_AccountId_IsRetired_L71898802f48c886a(v); }
-bool ids_d_AccountId_FromCode_L71898802f48c886a(int64_t code, ids_AccountId *out);
-static inline bool ids_AccountId_FromCode(int64_t code, ids_AccountId *out) { return ids_d_AccountId_FromCode_L71898802f48c886a(code, out); }
+canon_str ids_d_AccountId_ToWire_Ld00e97ae528d13b7(ids_AccountId v);
+static inline canon_str ids_AccountId_ToWire(ids_AccountId v) { return ids_d_AccountId_ToWire_Ld00e97ae528d13b7(v); }
+bool ids_d_AccountId_FromWire_Ld00e97ae528d13b7(canon_str wire, ids_AccountId *out);
+static inline bool ids_AccountId_FromWire(canon_str wire, ids_AccountId *out) { return ids_d_AccountId_FromWire_Ld00e97ae528d13b7(wire, out); }
+bool ids_d_AccountId_IsRetired_Ld00e97ae528d13b7(ids_AccountId v);
+static inline bool ids_AccountId_IsRetired(ids_AccountId v) { return ids_d_AccountId_IsRetired_Ld00e97ae528d13b7(v); }
+bool ids_d_AccountId_FromCode_Ld00e97ae528d13b7(int64_t code, ids_AccountId *out);
+static inline bool ids_AccountId_FromCode(int64_t code, ids_AccountId *out) { return ids_d_AccountId_FromCode_Ld00e97ae528d13b7(code, out); }
 
 /// The key of an entry of slots. The value is the entry's code, which stays when entry files move; its position is ids_SlotId_ToPosition(id).
 typedef uint8_t ids_SlotId;

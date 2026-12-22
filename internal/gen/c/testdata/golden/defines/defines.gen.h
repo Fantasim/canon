@@ -22,14 +22,14 @@ typedef enum defines_Rank {
     defines_Rank_high = 9
 } defines_Rank;
 enum { defines_kRankCount = 2 };
-extern const unsigned char defines_d_Rank_L63473deb71628209;
-extern const unsigned char defines_d_Rank_5_L63473deb71628209[];
+extern const unsigned char defines_d_Rank_Lfe37becc3e893507;
+extern const unsigned char defines_d_Rank_3_Lfe37becc3e893507[];
 static inline size_t defines_d_RankOrdinalOfCode(uint8_t code) {
     size_t lo = 0u, hi = 2u;
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
         const size_t at = probe;
-        const uint8_t c = (uint8_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(defines_d_Rank_5_L63473deb71628209, (uint32_t)(at) * 4u, 4u));
+        const uint8_t c = (uint8_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(defines_d_Rank_3_Lfe37becc3e893507, (uint32_t)(at) * 4u, 4u));
         if (c == code) {
             return at;
         }
@@ -44,18 +44,18 @@ static inline size_t defines_d_RankOrdinalOfCode(uint8_t code) {
 static inline size_t defines_Rank_ToPosition(defines_Rank v) { return defines_d_RankOrdinalOfCode((uint8_t)v); }
 static inline defines_Rank defines_Rank_Member(size_t p) {
     if (p >= 2u) CANON_C_TRAP();
-    return (defines_Rank)(uint8_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(defines_d_Rank_5_L63473deb71628209, (uint32_t)(p) * 4u, 4u));
+    return (defines_Rank)(uint8_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(defines_d_Rank_3_Lfe37becc3e893507, (uint32_t)(p) * 4u, 4u));
 }
-canon_str defines_d_Rank_ToName_L63473deb71628209(defines_Rank v);
-static inline canon_str defines_Rank_ToName(defines_Rank v) { return defines_d_Rank_ToName_L63473deb71628209(v); }
-canon_str defines_d_Rank_ToWire_L63473deb71628209(defines_Rank v);
-static inline canon_str defines_Rank_ToWire(defines_Rank v) { return defines_d_Rank_ToWire_L63473deb71628209(v); }
-bool defines_d_Rank_FromWire_L63473deb71628209(canon_str wire, defines_Rank *out);
-static inline bool defines_Rank_FromWire(canon_str wire, defines_Rank *out) { return defines_d_Rank_FromWire_L63473deb71628209(wire, out); }
-bool defines_d_Rank_IsRetired_L63473deb71628209(defines_Rank v);
-static inline bool defines_Rank_IsRetired(defines_Rank v) { return defines_d_Rank_IsRetired_L63473deb71628209(v); }
-bool defines_d_Rank_FromCode_L63473deb71628209(uint8_t code, defines_Rank *out);
-static inline bool defines_Rank_FromCode(uint8_t code, defines_Rank *out) { return defines_d_Rank_FromCode_L63473deb71628209(code, out); }
+canon_str defines_d_Rank_ToName_Lfe37becc3e893507(defines_Rank v);
+static inline canon_str defines_Rank_ToName(defines_Rank v) { return defines_d_Rank_ToName_Lfe37becc3e893507(v); }
+canon_str defines_d_Rank_ToWire_Lfe37becc3e893507(defines_Rank v);
+static inline canon_str defines_Rank_ToWire(defines_Rank v) { return defines_d_Rank_ToWire_Lfe37becc3e893507(v); }
+bool defines_d_Rank_FromWire_Lfe37becc3e893507(canon_str wire, defines_Rank *out);
+static inline bool defines_Rank_FromWire(canon_str wire, defines_Rank *out) { return defines_d_Rank_FromWire_Lfe37becc3e893507(wire, out); }
+bool defines_d_Rank_IsRetired_Lfe37becc3e893507(defines_Rank v);
+static inline bool defines_Rank_IsRetired(defines_Rank v) { return defines_d_Rank_IsRetired_Lfe37becc3e893507(v); }
+bool defines_d_Rank_FromCode_Lfe37becc3e893507(uint8_t code, defines_Rank *out);
+static inline bool defines_Rank_FromCode(uint8_t code, defines_Rank *out) { return defines_d_Rank_FromCode_Lfe37becc3e893507(code, out); }
 
 /// Plain positions.
 typedef enum defines_Side {

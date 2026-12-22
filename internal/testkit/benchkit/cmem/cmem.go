@@ -48,19 +48,19 @@ func Run(t *testing.T, scales []int) {
 	judgeScale(t, got)
 }
 
-// judgeScale is CM-06: 100× costs at most 120 × 1× in bytes and in CPU; checked when both scales ran.
+// judgeScale is CM-06: 10× costs at most 12 × 1× in bytes and in CPU; checked when both scales ran (DECISIONS 766 (1)).
 func judgeScale(t *testing.T, got map[int]cmemScale) {
 	t.Helper()
 	one, ok1 := got[1]
-	hundred, ok100 := got[cmemTopScale]
-	if !ok1 || !ok100 {
+	top, okTop := got[cmemTopScale]
+	if !ok1 || !okTop {
 		t.Logf("CM-06 not checked: it needs scales 1 and %d", cmemTopScale)
 		return
 	}
 	for _, target := range cmemTargetNames {
-		check(t, "CM-06 bytes "+target, float64(hundred.bytes[target])/float64(one.bytes[target]), cmemScaleBound)
+		check(t, "CM-06 bytes "+target, float64(top.bytes[target])/float64(one.bytes[target]), cmemScaleBound)
 	}
-	check(t, "CM-06 CPU", hundred.readNS/one.readNS, cmemScaleBound)
+	check(t, "CM-06 CPU", top.readNS/one.readNS, cmemScaleBound)
 }
 
 // check prints got beside its bound and fails past it.
@@ -68,7 +68,7 @@ func check(t *testing.T, id string, got, bound float64) {
 	t.Helper()
 	t.Logf(cmemCheckFmt, id, got, bound)
 	if got > bound {
-		t.Errorf("%s: %.4f is past %.4g", id, got, bound)
+		t.Errorf("%s: %.4f is past %g", id, got, bound)
 	}
 }
 
@@ -182,11 +182,16 @@ func measureScale(t *testing.T, base *ir.Package, e *ir.Emit, s int) cmemScale {
 		obj := target.object(t, dir, target.name, optSize)
 		out.bytes[target.name] = rodata(t, obj)
 		t.Logf(cmemBytesFmt, s, target.name, out.bytes[target.name], bound.Bytes)
-		check(t, fmt.Sprintf("CM-03 %dx %s", s, target.name), float64(out.bytes[target.name])/float64(bound.Bytes), cmemRatioBound)
+		ratio, id := float64(out.bytes[target.name])/float64(bound.Bytes), fmt.Sprintf("CM-03 %dx %s", s, target.name)
+		if s <= cmemTopScale {
+			check(t, id, ratio, cmemRatioBound)
+		} else {
+			t.Logf(cmemReportFmt, id, ratio)
+		}
 		zeros(t, obj, target.name)
 	}
 	if s == 1 {
-		columnReport(t, p, bound)
+		columnReport(t, p, e, bound)
 		codeSizes(t, p, e)
 	}
 	out.readNS = runDriver(t, dir, s)
@@ -213,9 +218,9 @@ func cmemGenerate(t *testing.T, p *ir.Package, e *ir.Emit) string {
 }
 
 // columnReport prints, per column, the layout's bytes beside the lower bound's (ADR-0030 §3.7: the record is printed, never written).
-func columnReport(t *testing.T, p *ir.Package, bound benchkit.Bound) {
+func columnReport(t *testing.T, p *ir.Package, e *ir.Emit, bound benchkit.Bound) {
 	t.Helper()
-	lay, err := clayout.Layout(p)
+	lay, err := clayout.LayoutSelected(p, e.Values)
 	if err != nil {
 		t.Fatal(err)
 	}
