@@ -319,10 +319,11 @@ by the generated code.
 | E4109 | `shift count outside 0..63` |
 | E8303 | `integer outside the TypeScript safe range` |
 
-Binary data readers (BINARY.md §6) render `E8154`'s templates, with their label as `file`. The Go
-and C++ runtime helpers (CODEGEN.md §6.3 `rt/bin.go`, §7.5a `canon_runtime_bin.h`) hold, as
-literals in their one refusal function (`binFail`, `canon::bin::Fail`; C++ also in its
-`text::k<Variant>` block), exactly the `E8154` variants whose arguments hold no `site`, except
+Binary data readers (BINARY.md §6) render `E8154`'s templates, with their label as `file`. The Go,
+C++ and C runtime helpers (CODEGEN.md §6.3 `rt/bin.go`, §7.5a `canon_runtime_bin.h`, §8a.12
+`canon_c_bin.c`) hold, as literals in their one refusal function (`binFail`, `canon::bin::Fail`,
+`canon_bin_fail`; C++ also in its `text::k<Variant>` block, C in its `CANON_BIN_TEXT(k<Variant>, …)`
+lists), exactly the `E8154` variants whose arguments hold no `site`, except
 `noValue`, which only `canon decode` meets, and the C-only variant; the TypeScript helper units (CODEGEN.md §8.3,
 `canonBinFail`) hold the same variants and the five TypeScript-only variants (`headShort`,
 `wholeFile`, `notAttached`, `attachLength`, `fetchLength`), which only a TypeScript reader meets.
