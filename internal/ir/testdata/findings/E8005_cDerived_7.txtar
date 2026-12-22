@@ -1,0 +1,24 @@
+DECISIONS 759 (1), 746 (4), CODEGEN.md §8a.5 CS-11: a finite method's cell readers write out, an optional result's out parameter; a parameter named out meets it: E8005 derived at the parameter, a parameter taking no @c(name:) (DECISIONS 305).
+-- a/a.canon --
+package a
+
+/// An item.
+record Item {
+  /// Its weight.
+  weight: Int
+  /// Its bonus, when asked.
+  export fn bonus(self, out: Bool) -> Int? {
+    if out { return weight }
+    return none
+  }
+}
+
+/// Items.
+let items: [Item] = [{ weight: 1 }]
+
+emit c { out: "@features/a/c" }
+-- findings.txt --
+error[E8005]  a/a.canon:8:25
+  c: out is generated for both a.Item.bonus and a.Item.bonus.out, and @c(name:) renames neither; rename one of them in Canon
+
+1 error, 0 warnings in 1 package (…)

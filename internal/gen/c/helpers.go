@@ -175,35 +175,38 @@ func (g *gen) memberFn(b *block, t *table) error {
 	return err
 }
 
-// ordinalFn is the inline code-to-position and ToPosition (CL-17): offset, a direct array, or a search of the code table in ascending order; the count for a code no member holds.
+// ordinalFn is the inline code-to-position and ToPosition (CL-17).
 func (g *gen) ordinalFn(b *block, t *table) error {
-	ct, l := t.codeType(), t.ofCode
-	var text string
-	switch {
-	case t.n == 0:
-		text = fmt.Sprintf(ordinalNoneText, t.ordinal, ct)
-	case l.Form == clayout.FormOffset:
-		text = fmt.Sprintf(ordinalOffsetText, t.ordinal, ct, l.Base, t.n)
-	case l.Form == clayout.FormDirect:
-		at, err := lookupAt(b, l, cruntime.CParamIndex, true)
-		if err != nil {
-			return err
-		}
-		text = fmt.Sprintf(ordinalDirectText, t.ordinal, ct, l.Base, l.Index.Count, at, t.n)
-	default:
-		at, err := lookupAt(b, l, cruntime.CLocalProbe, true)
-		if err != nil {
-			return err
-		}
-		code, err := read(b, t.codeCol, cruntime.CLocalAt, true)
-		if err != nil {
-			return err
-		}
-		text = fmt.Sprintf(ordinalSearchText, t.ordinal, ct, t.n, at, code[0])
+	text, err := ordinalText(b, t, true)
+	if err != nil {
+		return err
 	}
 	b.inl.write(text)
-	b.inl.line(0, toPositionFormat, g.pl.Helper(b.owner, cruntime.CToPosition), t.typ, cruntime.CParamView, t.ordinal, ct)
+	b.inl.line(0, toPositionFormat, g.pl.Helper(b.owner, cruntime.CToPosition), t.typ, cruntime.CParamView, t.ordinal, t.codeType())
 	return nil
+}
+
+// ordinalText is a code-to-position (CL-17): offset, a direct array, or a search of the code table in ascending order; the count for a code no member holds; its arrays read from the header when inline.
+func ordinalText(b *block, t *table, inline bool) (string, error) {
+	ct, l := t.codeType(), t.ofCode
+	switch {
+	case t.n == 0:
+		return fmt.Sprintf(ordinalNoneText, t.ordinal, ct), nil
+	case l.Form == clayout.FormOffset:
+		return fmt.Sprintf(ordinalOffsetText, t.ordinal, ct, l.Base, t.n), nil
+	case l.Form == clayout.FormDirect:
+		at, err := lookupAt(b, l, cruntime.CParamIndex, inline)
+		return fmt.Sprintf(ordinalDirectText, t.ordinal, ct, l.Base, l.Index.Count, at, t.n), err
+	}
+	at, err := lookupAt(b, l, cruntime.CLocalProbe, inline)
+	if err != nil {
+		return "", err
+	}
+	code, err := read(b, t.codeCol, cruntime.CLocalAt, inline)
+	if err != nil {
+		return "", err
+	}
+	return fmt.Sprintf(ordinalSearchText, t.ordinal, ct, t.n, at, code[0]), nil
 }
 
 // lookupAt is a lookup's position at index i: i itself when the rows are in key order, else its index array's entry (CL-17).

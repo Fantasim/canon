@@ -1,8 +1,17 @@
 game.deck.Card.priceFor cells
+game.deck.Card.priceFor e
+game.deck.Card.priceFor out
+game.deck.Card.priceFor r
 game.deck.Card.priceFor row
 game.deck.Card.priceFor s
 game.deck.Card.priceFor v
+game.deck.costOf e
+game.deck.costOf out
+game.deck.costOf r
 game.deck.costOf s
+game.deck.tagsOf e
+game.deck.tagsOf out
+game.deck.tagsOf r
 game.deck.tagsOf s
 gd CANON_C_GEN_game_deck_gd_H
 gd gd_CardId

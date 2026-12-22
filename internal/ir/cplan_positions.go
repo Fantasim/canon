@@ -274,9 +274,8 @@ func (w *cValueWalk) stored(p, origin string, fn *ExportFn) {
 		w.nested(w.pl.StoredPosition(p, fn), &fn.Result, put)
 		return
 	}
-	cells := w.pl.CellPosition(p, fn)
-	put(w.pl.name(cells))
-	w.nested(cells, &fn.Result, put)
+	put(w.pl.CellFn(p, fn))
+	w.nested(w.pl.CellPosition(p, fn), &fn.Result, put)
 }
 
 // dependentOf is the dependent type of t, an application of one, nil for any other type.

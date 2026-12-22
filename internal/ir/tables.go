@@ -52,7 +52,8 @@ var (
 	cStructuredKinds = map[types.Kind]bool{types.Record: true, types.Variant: true, types.List: true, types.Map: true, types.DepMap: true, types.Table: true, types.TypeApp: true}
 	cContainedKinds  = map[types.Kind]bool{types.Record: true, types.Variant: true, types.List: true, types.Map: true, types.DepMap: true, types.Table: true}
 	cMemberShape     = regexp.MustCompile(cruntime.CMemberPattern)
-	cMethodWrites    = []string{cruntime.CParamView, cruntime.CParamRow, cruntime.CParamCells} // a finite method's prototypes, its cell reader's included (CS-11, CS-20)
+	cMethodWrites    = []string{cruntime.CParamView, cruntime.CParamRow, cruntime.CParamCells, cruntime.CParamOut, cruntime.CLocalRow, cruntime.CLocalEl} // a finite method's prototypes and locals, its cell reader's included (CS-11, CS-20; DECISIONS 759 (1))
+	cLookupWrites    = []string{cruntime.CParamOut, cruntime.CLocalRow, cruntime.CLocalEl}                                                                // a lookup's out parameter, row and handle locals (DECISIONS 759 (1))
 )
 
 //go:embed text/cpp_std_names.txt

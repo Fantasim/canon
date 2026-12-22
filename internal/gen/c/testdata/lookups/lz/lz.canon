@@ -1,0 +1,366 @@
+/// The owner of the types lk's lookups, results and constants name (CODEGEN.md §8a.5 CS-16, §8a.3 CS-04 rule 4).
+package lz
+
+/// A colour.
+enum Tone { red, green, blue }
+
+/// An element, by its code.
+enum Element @codes(UInt8) { FIRE = 1, WATER = 2, WIND = 4 }
+
+/// A gem: its finite methods take this package's enums (DECISIONS 756 (3)).
+record Gem {
+  /// Its weight.
+  carat: Int
+  /// Its price at a colour.
+  export fn price(self, t: Tone) -> Int {
+    return match t {
+      red => carat
+      green => carat * 2
+      blue => carat * 3
+    }
+  }
+  /// Its worth at an element.
+  export fn worth(self, el: Element) -> Int {
+    return match el {
+      FIRE => carat + 1
+      WATER => carat + 20
+      WIND => carat + 300
+    }
+  }
+}
+
+/// A monster.
+record Monster {
+  /// Its name.
+  name: String
+}
+
+/// Two monsters, a baked table: its id is the enum of its positions.
+let monsters: table Monster = {
+  wolf { name: "Wolf" }
+  bear { name: "Bear" }
+}
+
+/// A coded badge.
+record Badge {
+  /// Its code.
+  code: UInt16 @stable
+}
+
+/// Two badges, a coded table.
+let badges: stable table Badge = {
+  gold { code: 7 }
+  silver { code: 9 }
+}
+
+/// A tag, coded sparsely.
+record Tag {
+  /// Its code.
+  code: UInt16 @stable
+}
+
+/// 300 tags, a coded table out of code order: its code-to-position is a direct array (CL-17).
+let tags: stable table Tag = {
+  t0 { code: 5 }
+  t1 { code: 18 }
+  t2 { code: 31 }
+  t3 { code: 44 }
+  t4 { code: 57 }
+  t5 { code: 70 }
+  t6 { code: 83 }
+  t7 { code: 96 }
+  t8 { code: 109 }
+  t9 { code: 122 }
+  t10 { code: 135 }
+  t11 { code: 148 }
+  t12 { code: 161 }
+  t13 { code: 174 }
+  t14 { code: 187 }
+  t15 { code: 200 }
+  t16 { code: 213 }
+  t17 { code: 226 }
+  t18 { code: 239 }
+  t19 { code: 252 }
+  t20 { code: 265 }
+  t21 { code: 278 }
+  t22 { code: 291 }
+  t23 { code: 304 }
+  t24 { code: 17 }
+  t25 { code: 30 }
+  t26 { code: 43 }
+  t27 { code: 56 }
+  t28 { code: 69 }
+  t29 { code: 82 }
+  t30 { code: 95 }
+  t31 { code: 108 }
+  t32 { code: 121 }
+  t33 { code: 134 }
+  t34 { code: 147 }
+  t35 { code: 160 }
+  t36 { code: 173 }
+  t37 { code: 186 }
+  t38 { code: 199 }
+  t39 { code: 212 }
+  t40 { code: 225 }
+  t41 { code: 238 }
+  t42 { code: 251 }
+  t43 { code: 264 }
+  t44 { code: 277 }
+  t45 { code: 290 }
+  t46 { code: 303 }
+  t47 { code: 16 }
+  t48 { code: 29 }
+  t49 { code: 42 }
+  t50 { code: 55 }
+  t51 { code: 68 }
+  t52 { code: 81 }
+  t53 { code: 94 }
+  t54 { code: 107 }
+  t55 { code: 120 }
+  t56 { code: 133 }
+  t57 { code: 146 }
+  t58 { code: 159 }
+  t59 { code: 172 }
+  t60 { code: 185 }
+  t61 { code: 198 }
+  t62 { code: 211 }
+  t63 { code: 224 }
+  t64 { code: 237 }
+  t65 { code: 250 }
+  t66 { code: 263 }
+  t67 { code: 276 }
+  t68 { code: 289 }
+  t69 { code: 302 }
+  t70 { code: 15 }
+  t71 { code: 28 }
+  t72 { code: 41 }
+  t73 { code: 54 }
+  t74 { code: 67 }
+  t75 { code: 80 }
+  t76 { code: 93 }
+  t77 { code: 106 }
+  t78 { code: 119 }
+  t79 { code: 132 }
+  t80 { code: 145 }
+  t81 { code: 158 }
+  t82 { code: 171 }
+  t83 { code: 184 }
+  t84 { code: 197 }
+  t85 { code: 210 }
+  t86 { code: 223 }
+  t87 { code: 236 }
+  t88 { code: 249 }
+  t89 { code: 262 }
+  t90 { code: 275 }
+  t91 { code: 288 }
+  t92 { code: 301 }
+  t93 { code: 14 }
+  t94 { code: 27 }
+  t95 { code: 40 }
+  t96 { code: 53 }
+  t97 { code: 66 }
+  t98 { code: 79 }
+  t99 { code: 92 }
+  t100 { code: 105 }
+  t101 { code: 118 }
+  t102 { code: 131 }
+  t103 { code: 144 }
+  t104 { code: 157 }
+  t105 { code: 170 }
+  t106 { code: 183 }
+  t107 { code: 196 }
+  t108 { code: 209 }
+  t109 { code: 222 }
+  t110 { code: 235 }
+  t111 { code: 248 }
+  t112 { code: 261 }
+  t113 { code: 274 }
+  t114 { code: 287 }
+  t115 { code: 300 }
+  t116 { code: 13 }
+  t117 { code: 26 }
+  t118 { code: 39 }
+  t119 { code: 52 }
+  t120 { code: 65 }
+  t121 { code: 78 }
+  t122 { code: 91 }
+  t123 { code: 104 }
+  t124 { code: 117 }
+  t125 { code: 130 }
+  t126 { code: 143 }
+  t127 { code: 156 }
+  t128 { code: 169 }
+  t129 { code: 182 }
+  t130 { code: 195 }
+  t131 { code: 208 }
+  t132 { code: 221 }
+  t133 { code: 234 }
+  t134 { code: 247 }
+  t135 { code: 260 }
+  t136 { code: 273 }
+  t137 { code: 286 }
+  t138 { code: 299 }
+  t139 { code: 12 }
+  t140 { code: 25 }
+  t141 { code: 38 }
+  t142 { code: 51 }
+  t143 { code: 64 }
+  t144 { code: 77 }
+  t145 { code: 90 }
+  t146 { code: 103 }
+  t147 { code: 116 }
+  t148 { code: 129 }
+  t149 { code: 142 }
+  t150 { code: 155 }
+  t151 { code: 168 }
+  t152 { code: 181 }
+  t153 { code: 194 }
+  t154 { code: 207 }
+  t155 { code: 220 }
+  t156 { code: 233 }
+  t157 { code: 246 }
+  t158 { code: 259 }
+  t159 { code: 272 }
+  t160 { code: 285 }
+  t161 { code: 298 }
+  t162 { code: 11 }
+  t163 { code: 24 }
+  t164 { code: 37 }
+  t165 { code: 50 }
+  t166 { code: 63 }
+  t167 { code: 76 }
+  t168 { code: 89 }
+  t169 { code: 102 }
+  t170 { code: 115 }
+  t171 { code: 128 }
+  t172 { code: 141 }
+  t173 { code: 154 }
+  t174 { code: 167 }
+  t175 { code: 180 }
+  t176 { code: 193 }
+  t177 { code: 206 }
+  t178 { code: 219 }
+  t179 { code: 232 }
+  t180 { code: 245 }
+  t181 { code: 258 }
+  t182 { code: 271 }
+  t183 { code: 284 }
+  t184 { code: 297 }
+  t185 { code: 10 }
+  t186 { code: 23 }
+  t187 { code: 36 }
+  t188 { code: 49 }
+  t189 { code: 62 }
+  t190 { code: 75 }
+  t191 { code: 88 }
+  t192 { code: 101 }
+  t193 { code: 114 }
+  t194 { code: 127 }
+  t195 { code: 140 }
+  t196 { code: 153 }
+  t197 { code: 166 }
+  t198 { code: 179 }
+  t199 { code: 192 }
+  t200 { code: 205 }
+  t201 { code: 218 }
+  t202 { code: 231 }
+  t203 { code: 244 }
+  t204 { code: 257 }
+  t205 { code: 270 }
+  t206 { code: 283 }
+  t207 { code: 296 }
+  t208 { code: 9 }
+  t209 { code: 22 }
+  t210 { code: 35 }
+  t211 { code: 48 }
+  t212 { code: 61 }
+  t213 { code: 74 }
+  t214 { code: 87 }
+  t215 { code: 100 }
+  t216 { code: 113 }
+  t217 { code: 126 }
+  t218 { code: 139 }
+  t219 { code: 152 }
+  t220 { code: 165 }
+  t221 { code: 178 }
+  t222 { code: 191 }
+  t223 { code: 204 }
+  t224 { code: 217 }
+  t225 { code: 230 }
+  t226 { code: 243 }
+  t227 { code: 256 }
+  t228 { code: 269 }
+  t229 { code: 282 }
+  t230 { code: 295 }
+  t231 { code: 8 }
+  t232 { code: 21 }
+  t233 { code: 34 }
+  t234 { code: 47 }
+  t235 { code: 60 }
+  t236 { code: 73 }
+  t237 { code: 86 }
+  t238 { code: 99 }
+  t239 { code: 112 }
+  t240 { code: 125 }
+  t241 { code: 138 }
+  t242 { code: 151 }
+  t243 { code: 164 }
+  t244 { code: 177 }
+  t245 { code: 190 }
+  t246 { code: 203 }
+  t247 { code: 216 }
+  t248 { code: 229 }
+  t249 { code: 242 }
+  t250 { code: 255 }
+  t251 { code: 268 }
+  t252 { code: 281 }
+  t253 { code: 294 }
+  t254 { code: 7 }
+  t255 { code: 20 }
+  t256 { code: 33 }
+  t257 { code: 46 }
+  t258 { code: 59 }
+  t259 { code: 72 }
+  t260 { code: 85 }
+  t261 { code: 98 }
+  t262 { code: 111 }
+  t263 { code: 124 }
+  t264 { code: 137 }
+  t265 { code: 150 }
+  t266 { code: 163 }
+  t267 { code: 176 }
+  t268 { code: 189 }
+  t269 { code: 202 }
+  t270 { code: 215 }
+  t271 { code: 228 }
+  t272 { code: 241 }
+  t273 { code: 254 }
+  t274 { code: 267 }
+  t275 { code: 280 }
+  t276 { code: 293 }
+  t277 { code: 6 }
+  t278 { code: 19 }
+  t279 { code: 32 }
+  t280 { code: 45 }
+  t281 { code: 58 }
+  t282 { code: 71 }
+  t283 { code: 84 }
+  t284 { code: 97 }
+  t285 { code: 110 }
+  t286 { code: 123 }
+  t287 { code: 136 }
+  t288 { code: 149 }
+  t289 { code: 162 }
+  t290 { code: 175 }
+  t291 { code: 188 }
+  t292 { code: 201 }
+  t293 { code: 214 }
+  t294 { code: 227 }
+  t295 { code: 240 }
+  t296 { code: 253 }
+  t297 { code: 266 }
+  t298 { code: 279 }
+  t299 { code: 292 }
+}
+
+emit c { out: "@out/lz" }

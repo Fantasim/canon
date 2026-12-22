@@ -31,6 +31,7 @@ type gen struct {
 	stamps   []stampPair
 	foreign  map[string]*foreignPkg
 	includes map[string]bool
+	ordinals map[string]string
 	err      error
 }
 
@@ -84,6 +85,9 @@ func (g *gen) sections() error {
 		return err
 	}
 	if err := g.bounds(); err != nil {
+		return err
+	}
+	if err := g.constValues(); err != nil {
 		return err
 	}
 	return g.values()

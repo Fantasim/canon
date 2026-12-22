@@ -1,0 +1,16 @@
+DECISIONS 759 (1), 746 (4), CODEGEN.md §8a.7 CS-25: a lookup's prototype writes out, an optional result's out parameter; a parameter named out meets it: E8005 derived at the parameter, a parameter taking no @c(name:) (DECISIONS 305).
+-- a/a.canon --
+package a
+
+/// A step, maybe.
+export fn step(out: Bool) -> Int? {
+  if out { return 1 }
+  return none
+}
+
+emit c { out: "@features/a/c" }
+-- findings.txt --
+error[E8005]  a/a.canon:4:16
+  c: out is generated for both a.step and a.step.out, and @c(name:) renames neither; rename one of them in Canon
+
+1 error, 0 warnings in 1 package (…)

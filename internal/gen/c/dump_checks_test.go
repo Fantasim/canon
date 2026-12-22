@@ -243,5 +243,11 @@ func (d *dumper) keyedCheck(q string, t *ir.TypeRef, elemRow, handle, i string) 
 
 // mapCheck is a map pair's Find of its key: its index back (CS-14).
 func (d *dumper) mapCheck(q string, t *ir.TypeRef, args, i, _ string) string {
-	return fmt.Sprintf("    { uint32_t f; if (!%s(%s, %s(%s, %s), &f) || f != %s) put(\"!Find\"); }\n", d.pl.Accessor(q, cruntime.CFind), args, d.pl.Accessor(q, cruntime.CKeyAt), args, i, i)
+	join := func(rest string) string {
+		if args == "" {
+			return rest
+		}
+		return args + ", " + rest
+	}
+	return fmt.Sprintf("    { uint32_t f; if (!%s(%s) || f != %s) put(\"!Find\"); }\n", d.pl.Accessor(q, cruntime.CFind), join(fmt.Sprintf("%s(%s), &f", d.pl.Accessor(q, cruntime.CKeyAt), join(i))), i)
 }

@@ -26,6 +26,7 @@ type dumper struct {
 	rootClass ir.Type
 	n         int
 	imports   map[string]*ir.PackageRef
+	self      string
 }
 
 func newDumper(p *ir.Package, e *ir.Emit, lay *clayout.Package) *dumper {
@@ -51,7 +52,10 @@ func newDumper(p *ir.Package, e *ir.Emit, lay *clayout.Package) *dumper {
 func (d *dumper) source(header string, values []dumpedValue) string {
 	var body strings.Builder
 	for _, v := range values {
-		d.value, d.container, d.root, d.rootClass = v.v, v.container, v.root, nil
+		d.value, d.container, d.root, d.rootClass, d.self = v.v, v.container, v.root, nil, "v"
+		if v.bare {
+			d.self = ""
+		}
 		if c := classOf(&v.v.Type); c != nil && d.recursive[c.QName()] {
 			d.rootClass = c
 		}
@@ -62,10 +66,25 @@ func (d *dumper) source(header string, values []dumpedValue) string {
 	return fmt.Sprintf(driverText, header, d.fns.String(), body.String())
 }
 
-// dumpedValue is a value the driver prints: its IR value, container and acquisition, root position.
+// dumpedValue is a value the driver prints: its IR value, container and acquisition, root position; a list or map
+// constant's accessors take no container (bare); a lookup's cells, or one of its faults, are read through fn (CS-25, CS-26).
 type dumpedValue struct {
 	v                        *ir.Value
 	container, acquire, root string
+	bare                     bool
+	fn                       *ir.ExportFn
+	fault                    *fault
+}
+
+// arg is the arguments of a call on the value: the container, then rest; rest alone for a constant (CS-08).
+func (d *dumper) arg(rest string) string {
+	switch {
+	case d.self == "":
+		return rest
+	case rest == "":
+		return d.self
+	}
+	return d.self + ", " + rest
 }
 
 func (d *dumper) fresh(s string) string { d.n++; return fmt.Sprintf("%s%d", s, d.n) }
@@ -88,6 +107,14 @@ var contained = []types.Kind{types.Record, types.Variant, types.List, types.Map,
 
 // root0 prints value v from its acquisition: a scalar's getter, a record's or variant's one instance, a collection.
 func (d *dumper) root0(v dumpedValue) string {
+	switch {
+	case v.fault != nil:
+		return d.faultCall(v.fn, v.fault)
+	case v.fn != nil:
+		return d.lookup(v)
+	case v.bare:
+		return "    {\n" + d.rootColl(v.root, &v.v.Type) + "    }\n"
+	}
 	t := &v.v.Type
 	if t.Kind == types.Optional {
 		return fmt.Sprintf("    { %s x; if (%s(&x)) { put(\"?\");\n%s    } else put(\"~\"); }\n", d.leafType(t.Elem), v.acquire, d.leaf(t.Elem, "x", 1))
@@ -316,19 +343,54 @@ func (d *dumper) storedFn(pos, args string, fn *ir.ExportFn) string {
 	}
 	var b strings.Builder
 	b.WriteString("    put(\"F[\");\n")
-	for _, dom := range fn.Domains {
-		fmt.Fprintf(&b, "    put(\"%d;\");\n", len(dom))
+	orders := make([][]int, len(fn.Domains))
+	for k, dom := range fn.Domains {
+		orders[k] = domainOrder(fn.Params[k], dom)
+		if fn.Params[k].Type.Kind != types.Ref {
+			fmt.Fprintf(&b, "    put(\"%d;\");\n", len(dom))
+			continue
+		}
+		for _, i := range orders[k] { // a ref's domain is its keys in increasing key order (BINARY.md §4.12)
+			fmt.Fprintf(&b, "    put_s(canon_str_of(%q)); put(\",\");\n", dom[i].(*value.Ref).Key.Text())
+		}
+		b.WriteString("    put(\";\");\n")
 	}
-	for _, combo := range combos(fn.Domains) {
+	for _, combo := range permuted(combos(fn.Domains), orders) {
 		call := args
 		for k, p := range fn.Params {
-			call += ", " + d.paramValue(p, combo[k])
+			call += ", " + d.paramValue(p, combo[k], fn.Domains[k])
 		}
 		b.WriteString(d.slot(&fn.Result, fn.Result.Kind == types.Optional, name, call, d.pl.CellPosition(pos, fn), nil, ""))
 		b.WriteString("    put(\" \");\n")
 	}
 	b.WriteString("    put(\"]\");\n")
 	return b.String()
+}
+
+// domainOrder is the order the dump writes a domain in: a ref's by increasing key (BINARY.md §4.12).
+func domainOrder(p *ir.Param, dom []value.Value) []int {
+	out := make([]int, len(dom))
+	for i := range out {
+		out[i] = i
+	}
+	if p.Type.Kind == types.Ref {
+		slices.SortFunc(out, func(a, b int) int {
+			return strings.Compare(dom[a].(*value.Ref).Key.Text(), dom[b].(*value.Ref).Key.Text())
+		})
+	}
+	return out
+}
+
+// permuted are combos with each parameter's ordinal taken through its order, the first parameter slowest.
+func permuted(cs [][]int, orders [][]int) [][]int {
+	out := make([][]int, len(cs))
+	for i, c := range cs {
+		out[i] = make([]int, len(c))
+		for k, x := range c {
+			out[i][k] = orders[k][x]
+		}
+	}
+	return out
 }
 
 // combos are the cells' parameter ordinals in domain order, the first parameter slowest (CODEGEN.md §5.10).
@@ -346,9 +408,16 @@ func combos(doms [][]value.Value) [][]int {
 	return out
 }
 
-func (d *dumper) paramValue(p *ir.Param, k int) string {
-	if p.Type.Kind == types.Bool {
+// paramValue is the k-th value of a parameter's domain as C writes it (CODEGEN.md §5.10).
+func (d *dumper) paramValue(p *ir.Param, k int, dom []value.Value) string {
+	switch p.Type.Kind {
+	case types.Bool:
 		return map[bool]string{false: "false", true: "true"}[k == 1]
+	case types.Int:
+		return cInt(dom[k].(*value.Int).V)
+	case types.Ref:
+		r := ir.RefLeaf(p.Type).Ref
+		return d.planOf(r.Pkg).IDMember(d.tableOf(r).Type.Elem.Named.(*ir.Record), dom[k].(*value.Ref).Key.Text())
 	}
 	en := p.Type.Named.(*ir.Enum)
 	return d.Enumerator(en, en.Members[k])
@@ -362,11 +431,11 @@ func (d *dumper) rootColl(root string, t *ir.TypeRef) string {
 	fmt.Fprintf(&b, "    { uint32_t %s;\n", i)
 	switch t.Kind {
 	case types.Map, types.DepMap:
-		fmt.Fprintf(&b, "    put(\"M[\"); for (%s = 0u; %s < %s(v); %s++) {\n", i, i, at(cruntime.CLen), i)
+		fmt.Fprintf(&b, "    put(\"M[\"); for (%s = 0u; %s < %s(%s); %s++) {\n", i, i, at(cruntime.CLen), d.arg(""), i)
 		_, showKey := d.typed(t.Key, "")
-		b.WriteString(showKey(fmt.Sprintf("%s(v, %s)", at(cruntime.CKeyAt), i)))
+		b.WriteString(showKey(fmt.Sprintf("%s(%s)", at(cruntime.CKeyAt), d.arg(i))))
 		b.WriteString("    put(\"=\");\n")
-		b.WriteString(d.elem(root, t.Elem, at(cruntime.CValueAt), "v, "+i))
+		b.WriteString(d.elem(root, t.Elem, at(cruntime.CValueAt), d.arg(i)))
 	case types.Table:
 		r := d.fresh("r")
 		fmt.Fprintf(&b, "    put(\"T[\"); for (%s = 0u; %s < %s(v); %s++) { %s %s = %s(v, %s);\n", i, i, at(cruntime.CLen), i, d.pl.Row(root), r, at(cruntime.CAt), i)
@@ -375,18 +444,18 @@ func (d *dumper) rootColl(root string, t *ir.TypeRef) string {
 		fmt.Fprintf(&b, "    %s(v, %s);\n", d.classFn(root, d.pl.Row(root), t.Elem.Named), r)
 		b.WriteString(d.tableChecks(root, t, r))
 	default:
-		fmt.Fprintf(&b, "    put(\"[\"); for (%s = 0u; %s < %s(v); %s++) {\n", i, i, at(cruntime.CLen), i)
-		b.WriteString(d.elem(root, t.Elem, at(cruntime.CAt), "v, "+i))
+		fmt.Fprintf(&b, "    put(\"[\"); for (%s = 0u; %s < %s(%s); %s++) {\n", i, i, at(cruntime.CLen), d.arg(""), i)
+		b.WriteString(d.elem(root, t.Elem, at(cruntime.CAt), d.arg(i)))
 		if t.KeyedBy != nil {
 			b.WriteString(d.keyedCheck(root, t, fmt.Sprintf("%s(v, %s)", at(cruntime.CAt), i), "", ""))
 		}
 	}
 	if t.Kind == types.Map || t.Kind == types.DepMap {
-		b.WriteString(d.mapCheck(root, t, "v", i, fmt.Sprintf("%s(v)", at(cruntime.CLen))))
+		b.WriteString(d.mapCheck(root, t, d.arg(""), i, ""))
 	}
 	b.WriteString("    put(\" \"); }\n    put(\"]\"); }\n")
 	if t.Kind == types.Map && t.Key.Kind == types.String {
-		fmt.Fprintf(&b, "    { uint32_t f; if (%s(v, canon_str_of(\"\\001no such key\"), &f) || f != %s(v)) put(\"!Miss\"); }\n", at(cruntime.CFind), at(cruntime.CLen))
+		fmt.Fprintf(&b, "    { uint32_t f; if (%s(%s) || f != %s(%s)) put(\"!Miss\"); }\n", at(cruntime.CFind), d.arg("canon_str_of(\"\\001no such key\"), &f"), at(cruntime.CLen), d.arg(""))
 	}
 	return b.String()
 }

@@ -160,12 +160,12 @@ func (pl *CNamePlan) declareLookupParams() {
 	}
 }
 
-// lookupWrites are the names a package lookup's prototype writes beside its parameters: ev first when one is an integer (CS-26).
+// lookupWrites are the names a package lookup writes beside its parameters: ev first when one is an integer (CS-26), out, r and e (DECISIONS 759 (1)).
 func lookupWrites(fn *ExportFn) []string {
 	if slices.ContainsFunc(fn.Params, func(p *Param) bool { return p.Type.Kind == types.Int }) {
-		return []string{cruntime.CParamEval}
+		return append([]string{cruntime.CParamEval}, cLookupWrites...)
 	}
-	return nil
+	return cLookupWrites
 }
 
 // declareParams declares a prototype's own names, then each parameter's escaped word, in one scope: two that meet are E8005 derived, a parameter taking no @c(name:), so a Canon rename is the way out (DECISIONS 305, 746 (4)).

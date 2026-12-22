@@ -28,11 +28,13 @@ type Elem uint8
 type ArrayKind uint8
 
 // Package is the layout of one package's baked values: its pool, its values, its lookups' and precomputed
-// fns' stored results (CL-19), its recursive classes, its tables' id blocks (CL-18), its enums' tables (CS-08).
+// fns' stored results (CL-19), its list and map constants, stored like a value without a container (CS-08), its
+// recursive classes, its tables' id blocks (CL-18), its enums' tables (CS-08).
 type Package struct {
 	Pool    *Pool
 	Values  []*Value
 	Fns     []*Value
+	Consts  []*Value
 	Classes []*Class
 	IDs     []*IDs
 	Enums   []*Enum
@@ -155,6 +157,9 @@ func layout(p *ir.Package, order func([]*occurrence), force *choice) (*Package, 
 	if out.Fns, err = walkAll(p.Fns, fnValue, walk); err != nil {
 		return nil, err
 	}
+	if out.Consts, err = walkAll(p.Consts, constValue, walk); err != nil {
+		return nil, err
+	}
 	if err = failed(); err != nil {
 		return nil, fmt.Errorf(fmtBoth, ErrValue, err)
 	}
@@ -166,7 +171,7 @@ func layout(p *ir.Package, order func([]*occurrence), force *choice) (*Package, 
 	out.Pool = decl.Pool
 	out.Pool.extend(append(poolStrings(p, out), results...))
 	e := &encoder{pool: out.Pool, force: force}
-	for _, v := range append(slices.Clip(out.Values), out.Fns...) {
+	for _, v := range slices.Concat(out.Values, out.Fns, out.Consts) {
 		e.value(v)
 	}
 	return out, nil

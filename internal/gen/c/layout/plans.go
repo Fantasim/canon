@@ -86,6 +86,15 @@ func fnValue(fn *ir.ExportFn) *ir.Value {
 	return nil
 }
 
+// constValue is a list or map constant as the value C stores, named by the constant (CS-08); nil for a constant C
+// writes as a macro.
+func constValue(c *ir.Const) *ir.Value {
+	if c.Type.Kind != types.List && c.Type.Kind != types.Map {
+		return nil
+	}
+	return &ir.Value{Name: c.Name, Type: c.Type, V: c.V}
+}
+
 // scalar reports a type of one leaf, optional or not: a constant, not a value (CS-08).
 func scalar(t *ir.TypeRef) bool {
 	if t.Kind == types.Optional && t.Elem != nil {

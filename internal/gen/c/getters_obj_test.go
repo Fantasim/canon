@@ -24,12 +24,13 @@ var stampSuffix = regexp.MustCompile(`_L[0-9a-f]{16}$`)
 var localFn = regexp.MustCompile(`(?m)^[0-9a-f]+ l\s+F \.text\S*\s+[0-9a-f]+ (\S+)$`)
 
 var (
-	fnStart    = regexp.MustCompile(`^([0-9a-f]+) <([A-Za-z0-9_.]+)>:$`)
-	insn       = regexp.MustCompile(`^\s+([0-9a-f]+):\s+(\S+)\s*(\S*)`)
-	relocTo    = regexp.MustCompile(`R_X86_64_(?:PLT32|PC32)\s+([A-Za-z0-9_.]+)`)
-	ordinalDef = regexp.MustCompile(`static inline size_t (\S+OrdinalOfCode)\(`)
-	fnDef      = regexp.MustCompile(`(?m)^\S+ (\S+)\(.*\) \{$`)
-	maskAtDef  = regexp.MustCompile(`(?m)^\S+ (\S+)\([^)]*\) \{\n(?:    .*\n)*?    .*canon_c_select64`)
+	fnStart       = regexp.MustCompile(`^([0-9a-f]+) <([A-Za-z0-9_.]+)>:$`)
+	insn          = regexp.MustCompile(`^\s+([0-9a-f]+):\s+(\S+)\s*(\S*)`)
+	relocTo       = regexp.MustCompile(`R_X86_64_(?:PLT32|PC32)\s+([A-Za-z0-9_.]+)`)
+	ordinalDef    = regexp.MustCompile(`static inline size_t (\S+OrdinalOfCode(?:_L[0-9a-f]{16})?)\(`)
+	fnDef         = regexp.MustCompile(`(?m)^\S+ (\S+)\(.*\) \{$`)
+	toPositionDef = regexp.MustCompile(`static inline size_t (\S+_ToPosition)\([^)]*\) \{ return (\S+OrdinalOfCode)\(`)
+	maskAtDef     = regexp.MustCompile(`(?m)^\S+ (\S+)\([^)]*\) \{\n(?:    .*\n)*?    .*canon_c_select64`)
 )
 
 // CODEGEN.md §8a.11 CT-16, DECISIONS 750 (1): out-of-line getters hold no cycle in their control-flow graph and call nothing but their object's functions and abort.
@@ -154,11 +155,17 @@ func loops(body []insnAt) bool {
 }
 
 // searchCallers are the .gen.c functions that call a code-to-position in CL-17's search form (exempt by name, CL-14):
-// an OrdinalOfCode of the header whose body loops.
+// an OrdinalOfCode of the header whose body loops, directly or through the header's ToPosition that returns it (a
+// lookup's or a finite method's @codes parameter, CS-25).
 func searchCallers(header, src string) []string {
 	var searches []string
-	for _, def := range strings.Split(header, "\n}\n") {
+	for _, def := range strings.Split(header+"\n}\n"+src, "\n}\n") { // a copy of another package's codes is .gen.c's under header: stable (DECISIONS 759 (4))
 		if m := ordinalDef.FindStringSubmatch(def); m != nil && strings.Contains(def, "while (") {
+			searches = append(searches, m[1])
+		}
+	}
+	for _, m := range toPositionDef.FindAllStringSubmatch(header, -1) {
+		if slices.Contains(searches, m[2]) {
 			searches = append(searches, m[1])
 		}
 	}

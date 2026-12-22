@@ -225,6 +225,7 @@ func cValueRows(d cDeck) []cPlanRow {
 		{"CS-21, DECISIONS 747 (7): its reader", pl.ViewResultGetter(card, card.Methods[0]), "gd_CardView_GetMaybeGold"},
 		{"CN-05, CS-11: stored result", pl.Stored("Cards", card.Methods[1]), "gd_Cards_Worth"},
 		{"CN-04, CS-20: a finite method's cells", pl.CellPosition("Cards", card.Methods[2]), "Cards_PriceForCell"},
+		{"CN-05, CS-20, CS-23: a finite method's cell reader", pl.CellFn("Cards", card.Methods[2]), "gd_Cards_PriceForCell"},
 		{"CN-03, CS-25: a lookup", pl.FnName(d.fn("costOf")), "gd_CostOf"},
 		{"CN-03, CL-19: a structured result's value", pl.ResultContainer(d.fn("costOf")), "gd_CostOfResult"},
 		{"CN-04, CS-25: a lookup's result row", pl.Row(pl.ResultPosition(d.fn("costOf"))), "gd_CostOfResultRow"},

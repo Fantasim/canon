@@ -85,6 +85,9 @@ func (pl *CNamePlan) CellPosition(p string, fn *ExportFn) string {
 	return p + underscore + fnWord(fn) + cruntime.CCell
 }
 
+// CellFn is method fn's cell reader at p, pfx_<P>_<Fn>Cell, which reads a cell of the view's cells handle (CN-05, CS-20, CS-23).
+func (pl *CNamePlan) CellFn(p string, fn *ExportFn) string { return pl.name(pl.CellPosition(p, fn)) }
+
 // SegmentPosition is recursive class c's segment in a value of type t at root, root or root_<C> (CN-04, CL-02).
 func (pl *CNamePlan) SegmentPosition(root string, t *TypeRef, c Type) string {
 	if rowClass(t) == c {

@@ -40,16 +40,40 @@ func (c *coll) isMap() bool { return c.t.Kind == types.Map || c.t.Kind == types.
 // value is the type of an element, or of a map's value.
 func (c *coll) value() *ir.TypeRef { return c.t.Elem }
 
-// params are an accessor's parameters on c: the container, then the handle.
+// params are an accessor's parameters on c: the container, then the handle; none for a constant's (CS-08).
 func (c *coll) params(container string) string {
-	if c.param == "" {
+	switch {
+	case c.param == "" && container == "":
+		return voidParams
+	case c.param == "":
 		return fmt.Sprintf(containerParam, container)
 	}
 	return fmt.Sprintf(handleParams, container, c.handle, c.param)
 }
 
-// index is the parameters with the index i.
-func (c *coll) index(container string) string { return fmt.Sprintf(indexParams, c.params(container)) }
+// indexArgs are a constant's index argument, the arguments its wrapper passes (CS-08); none on a container.
+func (c *coll) indexArgs(container string) string {
+	if c.param == "" && container == "" {
+		return cruntime.CParamIndex
+	}
+	return ""
+}
+
+// joinArgs is the arguments a, then b.
+func joinArgs(a, b string) string {
+	if a == "" {
+		return b
+	}
+	return a + listSep + space + b
+}
+
+// index is the parameters with the index i: the index alone for a constant's (CS-08).
+func (c *coll) index(container string) string {
+	if c.param == "" && container == "" {
+		return indexParam
+	}
+	return fmt.Sprintf(indexParams, c.params(container))
+}
 
 // row is the row of element i: the index at the root, else the handle's begin plus i, or the mask's row.
 func (c *coll) row() string {
@@ -130,7 +154,7 @@ func (w *walker) collWords(c *coll) error {
 
 // length writes Len: the handle's count, or the value's row count at its root.
 func (w *walker) length(c *coll) error {
-	a := &accessor{ret: countType, name: w.g.pl.Accessor(c.q, cruntime.CLen), params: c.params(w.vb.container)}
+	a := &accessor{ret: countType, name: w.accessor(c.q, cruntime.CLen), params: c.params(w.vb.container)}
 	if c.param == "" {
 		a.body.write(returned(countText(c.rows)))
 	} else {
@@ -195,7 +219,7 @@ func (w *walker) elemPosition(c *coll, e *ir.TypeRef, pos string) error {
 
 // element writes At (or a map's ValueAt): the element at i, trapping past the count or the segment; a mask's i-th set bit (CL-10).
 func (w *walker) element(c *coll, word, pos string) error {
-	a := &accessor{name: w.g.pl.Accessor(c.q, word), params: c.index(w.vb.container)}
+	a := &accessor{name: w.accessor(c.q, word), params: c.index(w.vb.container), args: c.indexArgs(w.vb.container)}
 	a.body.text(1, c.check())
 	if c.mask != nil {
 		return w.maskAt(a, c)
@@ -253,7 +277,7 @@ func (w *walker) keyAt(c *coll) error {
 	if !c.isMap() {
 		return nil
 	}
-	a := &accessor{name: w.g.pl.Accessor(c.q, cruntime.CKeyAt), params: c.index(w.vb.container)}
+	a := &accessor{name: w.accessor(c.q, cruntime.CKeyAt), params: c.index(w.vb.container), args: c.indexArgs(w.vb.container)}
 	a.body.text(1, c.check())
 	if err := w.slot(a, c.t.Key, false, slotAt{c.key, c.row(), ""}); err != nil {
 		return err

@@ -66,21 +66,21 @@ const unsigned char cells_d_ItemView_L1d03e9bab2c74cf0 = 0;
 
 const unsigned char cells_d_PairView_Lf359cee2f3204b9c = 0;
 
-const cells_Items cells_d_Items_L6c91ccc8eeeb34c0 = {0};
-const unsigned char cells_d_Items_0_L6c91ccc8eeeb34c0[5] = {
+const cells_Items cells_d_Items_L7c95395e8c9424fa = {0};
+const unsigned char cells_d_Items_0_L7c95395e8c9424fa[5] = {
     0xa0, 0x01, 0x00, 0x00, 0x00,
 };
-const unsigned char cells_d_Items_1_L6c91ccc8eeeb34c0[9] = {
+const unsigned char cells_d_Items_1_L7c95395e8c9424fa[9] = {
     0x20, 0x08, 0x92, 0x9c, 0x69, 0x14, 0x00, 0x00, 0x00,
 };
-const unsigned char cells_d_Items_2_L6c91ccc8eeeb34c0[7] = {
+const unsigned char cells_d_Items_2_L7c95395e8c9424fa[7] = {
     0x3f, 0x7e, 0xfe, 0x06, 0x00, 0x00, 0x00,
 };
 
 void cells_Items_Read(const cells_Items *v, cells_ItemsRow row, cells_ItemView *out) {
     (void)v;
     (void)row;
-    out->weight = (int64_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(cells_d_Items_0_L6c91ccc8eeeb34c0, (uint32_t)(row.i_) * 3u, 3u)));
+    out->weight = (int64_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(cells_d_Items_0_L7c95395e8c9424fa, (uint32_t)(row.i_) * 3u, 3u)));
     out->price.p_ = NULL;
     out->price.at_ = (uint32_t)(row.i_) * 3u;
     out->price.n_ = 3u;

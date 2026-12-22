@@ -1,0 +1,22 @@
+DECISIONS 759 (1), 746 (4), CODEGEN.md §8a.7 CS-25: a lookup's body writes r, a row result's local; a parameter named r meets it: E8005 derived at the parameter, a parameter taking no @c(name:) (DECISIONS 305).
+-- a/a.canon --
+package a
+
+/// A pair.
+record Pair {
+  /// Its number.
+  n: Int
+}
+
+/// A pair by a flag.
+export fn pairOf(r: Bool) -> Pair {
+  if r { return { n: 1 } }
+  return { n: 2 }
+}
+
+emit c { out: "@features/a/c" }
+-- findings.txt --
+error[E8005]  a/a.canon:10:18
+  c: r is generated for both a.pairOf and a.pairOf.r, and @c(name:) renames neither; rename one of them in Canon
+
+1 error, 0 warnings in 1 package (…)

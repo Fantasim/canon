@@ -106,6 +106,13 @@ func (p *Pool) offset(s string) uint64 {
 	return p.at[s]
 }
 
+// Offset is where s lies in the pool, and whether the pool holds it: a precomputed String result's place (CS-24,
+// CL-15); the empty string, never stored, at 0.
+func (p *Pool) Offset(s string) (uint64, bool) {
+	at, ok := p.at[s]
+	return at, ok || s == ""
+}
+
 // place sets each string cell of c to its offset and length in the pool (CL-16 (a)).
 func (p *Pool) place(c *Column) {
 	for i, x := range c.cells {
@@ -129,7 +136,7 @@ func poolStrings(p *ir.Package, lay *Package) []string {
 // columns are every column of the package: its values', its id blocks' and its enums' tables.
 func (lay *Package) columns() []*Column {
 	var out []*Column
-	for _, v := range append(slices.Clip(lay.Values), lay.Fns...) {
+	for _, v := range slices.Concat(lay.Values, lay.Fns, lay.Consts) {
 		out = append(out, valueColumns(v)...)
 	}
 	for _, b := range lay.IDs {

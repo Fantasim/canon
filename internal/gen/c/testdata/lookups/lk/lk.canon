@@ -1,0 +1,276 @@
+/// Lookups, precomputed results, list and map constants and finite methods with ref parameters (CODEGEN.md §8a.7
+/// CS-24-CS-26, §8a.4 CS-08, §8a.5 CS-11, §8a.11 CT-05).
+package lk
+
+import lz { Tone, Element, Gem, monsters, badges, tags }
+
+/// A rarity.
+enum Rarity { common, fine, rare }
+
+/// A flag, by its code.
+enum Flag @codes(UInt8) { sharp = 1, heavy = 2, magic = 4 }
+
+/// An item.
+record Item {
+  /// Its cost.
+  cost: Int
+}
+
+/// Items.
+let items: table Item = {
+  sword { cost: 10 }
+  shield { cost: 25 }
+  herb { cost: 2 }
+}
+
+/// A tool, coded.
+record Tool {
+  /// Its code.
+  code: UInt8 @stable
+}
+
+/// Tools, a coded table of this package.
+let tools: stable table Tool = {
+  saw { code: 5 }
+  axe { code: 3 }
+  awl { code: 9 }
+}
+
+/// A ghost.
+record Ghost {
+  /// Its name.
+  name: String
+}
+
+/// No ghost: an empty table.
+let nobody: table Ghost = {}
+
+/// A shop.
+record Shop {
+  /// Its markup.
+  markup: Int
+  /// Its price of an item: a finite method with a ref parameter.
+  export fn costAt(self, i: ref items, f: Flag) -> Int {
+    var x: Int = markup * i.cost
+    if f == Flag.magic { x = x + 1000 }
+    return x
+  }
+}
+
+/// Shops.
+let shops: [Shop] = [{ markup: 1 }, { markup: 3 }]
+
+/// Gems of lz.
+let gems: [Gem] = [{ carat: 1 }, { carat: 5 }]
+
+/// A pair.
+record Pair {
+  /// A number.
+  a: Int
+  /// A name.
+  b: String
+}
+
+/// A shape.
+variant Shape {
+  /// Round.
+  circle {
+    /// Its radius.
+    r: Int
+  }
+  /// A point.
+  dot
+}
+
+/// An enum lookup over a @codes enum: 9 cells.
+export fn grade(rank: Rarity, f: Flag) -> Int {
+  var x: Int = 0
+  if rank == Rarity.fine { x = 10 }
+  if rank == Rarity.rare { x = 20 }
+  if f == Flag.heavy { x = x + 1 }
+  if f == Flag.magic { x = x + 2 }
+  return x
+}
+
+/// A Bool and an enum: strings.
+export fn label(open: Bool, rank: Rarity) -> String {
+  if open { return "open {rank}" }
+  return "shut"
+}
+
+/// An integer lookup over a sized type with a range: its width, then its range.
+export fn square(n: Int8(-3..=4)) -> Int { return n * n }
+
+/// Two integer parameters and a sized result.
+export fn mix(a: UInt8(1..=3), b: Int(0..=2)) -> Int32 { return a * 10 + b }
+
+/// A constant-form lookup: every cell 7.
+export fn seven(b: Bool) -> Int {
+  if b { return 7 }
+  return 7
+}
+
+/// A record result: rows of its cells.
+export fn pairOf(rank: Rarity) -> Pair {
+  if rank == Rarity.rare { return { a: 3, b: "three" } }
+  return { a: 1, b: "one" }
+}
+
+/// An optional record result.
+export fn maybePair(b: Bool) -> Pair? {
+  if b { return { a: 9, b: "nine" } }
+  return none
+}
+
+/// A variant result.
+export fn shapeOf(b: Bool) -> Shape {
+  if b { return Shape.circle { r: 4 } }
+  return Shape.dot
+}
+
+/// A list result: its collection handle (DECISIONS 747 (4)).
+export fn tagsOf(rank: Rarity) -> [String] {
+  if rank == Rarity.common { return [] }
+  if rank == Rarity.fine { return ["a"] }
+  return ["b", "c"]
+}
+
+/// A map result.
+export fn bagOf(b: Bool) -> {String: Int} {
+  if b { return { "x": 1, "y": 2 } }
+  return { "z": 3 }
+}
+
+/// An optional result.
+export fn maybe(rank: Rarity) -> Int? {
+  if rank == Rarity.fine { return none }
+  return 5
+}
+
+/// A ref parameter: its id's position.
+export fn costOf(i: ref items) -> Int { return i.cost * 2 }
+
+/// A ref result, an id, and a @codes enum result.
+export fn pickOf(f: Flag) -> ref items {
+  if f == Flag.sharp { return sword }
+  return herb
+}
+
+/// A @codes enum result.
+export fn flagOf(rank: Rarity) -> Flag {
+  if rank == Rarity.common { return Flag.heavy }
+  return Flag.magic
+}
+
+/// A float result.
+export fn ratioOf(open: Bool) -> Float32 {
+  if open { return 0.5 }
+  return 1.25
+}
+
+/// Another package's enum parameter and id result (CS-04 rule 4).
+export fn hunt(t: Tone) -> ref monsters {
+  if t == Tone.red { return wolf }
+  return bear
+}
+
+/// Another package's @codes enum parameter, by the code it holds.
+export fn heat(el: Element) -> Int {
+  if el == Element.WIND { return 3 }
+  return 1
+}
+
+/// Another package's baked table's id parameter.
+export fn fear(m: ref monsters) -> Int {
+  if m == wolf { return 2 }
+  return 8
+}
+
+/// Another package's enum result.
+export fn toneOf(i: ref items) -> Tone {
+  if i == sword { return Tone.red }
+  return Tone.blue
+}
+
+/// Another package's coded table's id parameter, through this package's copy of its codes (DECISIONS 759 (4)).
+export fn medalRank(b: ref badges) -> Int {
+  if b == gold { return 1 }
+  return 2
+}
+
+/// This package's coded table's id parameter, through ToPosition.
+export fn toolRank(t: ref tools) -> Int {
+  if t == axe { return 10 }
+  return t.code
+}
+
+/// A zero-cell integer lookup beside an empty table (DECISIONS 593).
+export fn zed(i: ref nobody, n: Int16) -> Int { return n }
+
+/// 300 entries of another package's coded table.
+export fn tagRank(t: ref tags) -> Int { return t.code * 2 }
+
+/// An integer domain at the smallest Int.
+export fn low(n: Int(-9223372036854775808..=-9223372036854775806)) -> Int {
+  if n == -9223372036854775807 { return 1 }
+  return 0
+}
+
+/// A precomputed String.
+export fn motto() -> String { return "forest" }
+
+/// A precomputed sized integer.
+export fn answer() -> Int32 { return -42 }
+
+/// A precomputed Float.
+export fn ratio() -> Float { return 0.1 }
+
+/// A precomputed Duration.
+export fn wait() -> Duration { return 90s }
+
+/// A precomputed enum.
+export fn best() -> Rarity { return Rarity.rare }
+
+/// A precomputed @codes enum.
+export fn topFlag() -> Flag { return Flag.heavy }
+
+/// A precomputed id.
+export fn pick() -> ref items { return shield }
+
+/// A precomputed Bool.
+export fn yes() -> Bool { return true }
+
+/// A precomputed absent optional.
+export fn nothing() -> Int? { return none }
+
+/// A precomputed present optional.
+export fn something() -> String? { return "here" }
+
+/// Another package's id, precomputed.
+export fn favourite() -> ref monsters { return bear }
+
+/// Another package's enum, precomputed.
+export fn colour() -> Tone { return Tone.green }
+
+/// Another package's coded id, precomputed.
+export fn medal() -> ref badges { return silver }
+
+/// A list constant.
+const PRIMES = [2, 3, 5, 7]
+
+/// A list of strings.
+const NAMES = ["ann", "bob", "cy"]
+
+/// A map constant.
+const AGES = { "ann": 31, "bob": 42 }
+
+/// A list of this package's enum.
+const RANKS = [Rarity.rare, Rarity.common]
+
+/// A list of another package's enum (CS-04 rule 4).
+const TONES = [Tone.blue, Tone.red]
+
+/// A map of another package's enum (CS-04 rule 4).
+const SHADES = { "sky": Tone.blue, "rose": Tone.red }
+
+emit c { out: "@out/lk" }

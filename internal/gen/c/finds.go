@@ -246,10 +246,13 @@ func (w *walker) collFind(c *coll) error {
 	if err != nil || !ok {
 		return err
 	}
-	a := &accessor{ret: boolType, name: w.g.pl.Accessor(c.q, cruntime.CFind)}
-	if c.param == "" {
+	a := &accessor{ret: boolType, name: w.accessor(c.q, cruntime.CFind)}
+	switch {
+	case c.param == "" && w.vb.container == "":
+		a.params, a.args = fmt.Sprintf(bareFindParams, k.typ), joinArgs(cruntime.CParamKey, cruntime.CParamOut)
+	case c.param == "":
 		a.params = fmt.Sprintf(rootFindParams, w.vb.container, k.typ)
-	} else {
+	default:
 		a.params = fmt.Sprintf(collFindParams, c.params(w.vb.container), k.typ)
 	}
 	count, base := countText(c.rows), zeroRow

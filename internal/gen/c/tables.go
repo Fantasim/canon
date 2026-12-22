@@ -8,7 +8,7 @@ import (
 	"github.com/fantasim/canonlang/internal/types"
 )
 
-// constTexts writes a constant's literal by its kind (CODEGEN.md §8a.4 CS-07, CS-08); a kind it lacks (a list or a map, which CS-08 stores) is not written by this generator.
+// constTexts writes a constant's literal by its kind (CODEGEN.md §8a.4 CS-07, CS-08).
 var constTexts = map[types.Kind]func(*gen, *ir.Const) (string, error){
 	types.Bool: boolConst, types.Int: intConst, types.Float: floatConst, types.String: stringConst,
 	types.LitUnion: stringConst, types.Duration: durationConst, types.Enum: enumConst, types.VariantKind: kindConst,
@@ -28,6 +28,18 @@ var stepOps = map[clayout.Op]func(*reading, clayout.Step) error{
 var presenceForms = map[clayout.Form]bool{
 	clayout.FormBitmapDense: true, clayout.FormBitmapRank: true, clayout.FormBitmapConstant: true, clayout.FormSparseEnds: true,
 }
+
+// The constants stored like a value without a container, and their elements' kinds (CS-08).
+var (
+	storedConsts = map[types.Kind]bool{types.List: true, types.Map: true}
+	leafConst    = map[types.Kind]bool{
+		types.Bool: true, types.Int: true, types.Float: true, types.String: true, types.LitUnion: true, types.Duration: true,
+		types.Enum: true, types.VariantKind: true, types.Ref: true,
+	}
+)
+
+// constantForms hold no code: a lookup's cells in them are defined in .gen.c (CS-25; CL-06, CL-09).
+var constantForms = map[clayout.Form]bool{clayout.FormConstant: true, clayout.FormEmpty: true}
 
 // containedKinds are the kinds of a value with a container (CS-04, CS-10): records, variants and collections.
 var containedKinds = map[types.Kind]bool{

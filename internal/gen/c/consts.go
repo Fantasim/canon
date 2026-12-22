@@ -2,7 +2,10 @@ package cgen
 
 import (
 	"fmt"
+	"slices"
 	"strconv"
+
+	clayout "github.com/fantasim/canonlang/internal/gen/c/layout"
 
 	cppruntime "github.com/fantasim/canonlang/internal/gen/cpp/runtime"
 	"github.com/fantasim/canonlang/internal/ir"
@@ -12,9 +15,12 @@ import (
 // constants writes each constant as a macro, a constant expression with no storage, in declaration order (CODEGEN.md §8a.4 CS-08, §2.7): its doc, then #define pfx_NAME and its literal.
 func (g *gen) constants() error {
 	for _, c := range g.p.Consts {
+		if storedConsts[c.Type.Kind] {
+			continue // stored like a value without a container, after the types it names (constValues)
+		}
 		write, ok := constTexts[c.Type.Kind]
 		if !ok {
-			return fmt.Errorf(fmtKind, ErrUnbuilt, c.Name, c.Type.Kind) // a list or map constant is stored, CS-08
+			return fmt.Errorf(fmtKind, ErrUnbuilt, c.Name, c.Type.Kind)
 		}
 		text, err := write(g, c)
 		if err != nil {
@@ -24,6 +30,44 @@ func (g *gen) constants() error {
 		g.h.line(0, cppruntime.DefineFormat, g.pl.ConstName(c), text)
 		g.h.blank()
 	}
+	return nil
+}
+
+// constValues write each list or map constant like a value without a container, out of line, its elements scalars (CS-04, CS-08).
+func (g *gen) constValues() error {
+	for _, c := range g.p.Consts {
+		if !storedConsts[c.Type.Kind] {
+			continue
+		}
+		if err := g.constValue(c); err != nil {
+			return fmt.Errorf(fmtWrap, err, c.Name)
+		}
+	}
+	return nil
+}
+
+// constValue writes list or map constant c's accessors (CS-08).
+func (g *gen) constValue(c *ir.Const) error {
+	for _, t := range []*ir.TypeRef{c.Type.Key, c.Type.Elem} {
+		if t != nil && !leafConst[bare(t).Kind] {
+			return fmt.Errorf(fmtKind, ErrUnbuilt, c.Name, bare(t).Kind)
+		}
+	}
+	i := slices.IndexFunc(g.lay.Consts, func(v *clayout.Value) bool { return v.Name == c.Name })
+	if i < 0 {
+		return fmt.Errorf(fmtWrap, errMalformed, c.Name)
+	}
+	name := g.pl.ConstName(c)
+	vb := g.bareBlock(name, g.lay.Consts[i], &ir.Value{Name: c.Name, Type: c.Type, V: c.V}, false)
+	if err := g.ownValue(vb); err != nil {
+		return err
+	}
+	vb.h.doc(0, c.Doc)
+	w := &walker{g: g, vb: vb, root: name, segs: map[ir.Type]bool{}, named: func(word string) string { return g.pl.Helper(name, word) }}
+	if err := w.rootColl(&c.Type); err != nil {
+		return err
+	}
+	g.closeBare(vb)
 	return nil
 }
 

@@ -72,6 +72,15 @@ type walker struct {
 	segs      map[ir.Type]bool
 	rows      map[string]bool
 	rootClass ir.Type
+	named     func(word string) string
+}
+
+// accessor is word's accessor at position q (CN-05); a constant's root words are its plan's helpers (CS-08).
+func (w *walker) accessor(q, word string) string {
+	if w.named != nil && q == w.root {
+		return w.named(word)
+	}
+	return w.g.pl.Accessor(q, word)
 }
 
 // value writes the value's root position: a record's or variant's one instance, or a collection's words and its elements (CS-10).

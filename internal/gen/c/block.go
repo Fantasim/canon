@@ -121,16 +121,20 @@ func (g *gen) close(b *block) {
 	if b.value != nil {
 		stampType = b.value.container
 	}
-	h.line(0, externObjectFormat, stampType, b.stampObject)
+	if b.stampObject != "" { // a block without a container is stamped by its functions' names (CS-04 rule 4)
+		h.line(0, externObjectFormat, stampType, b.stampObject)
+	}
 	for _, ca := range b.arrays {
 		if ca.used && ca.extern {
 			h.line(0, externArrayFormat, elemType(ca.a), ca.name)
 		}
 	}
 	h.write(b.inl.String())
-	if b.value != nil {
+	switch {
+	case b.stampObject == "":
+	case b.value != nil:
 		c.line(0, objectDefFormat, stampType, b.stampObject)
-	} else {
+	default:
 		c.line(0, stampDefFormat, b.stampObject)
 	}
 	for _, ca := range b.arrays {

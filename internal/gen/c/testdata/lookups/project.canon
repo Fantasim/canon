@@ -1,0 +1,7 @@
+/// Lookups, precomputed results, list and map constants and finite methods, read in C (CODEGEN.md §8a.7, §8a.11 CT-05): the out root is redirected by the test.
+project clookups {
+  canon: "0.2"
+  roots {
+    out: "out"
+  }
+}

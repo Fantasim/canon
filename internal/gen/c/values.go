@@ -15,6 +15,7 @@ import (
 // vblock is one value's block (CODEGEN.md §8a.3 CS-04, CS-05): its type block, the layout and IR value it reads, its container, whether accessors are inline in the header, and its prototypes and inline definitions, written in that order so that every accessor is declared before one calls it.
 type vblock struct {
 	*block
+	g            *gen
 	lv           *clayout.Value
 	iv           *ir.Value
 	container    string
@@ -22,11 +23,11 @@ type vblock struct {
 	protos, defs writer
 }
 
-// accessor is one function of a value (CS-10-CS-22): its result, name and parameters, whether it is defined in .gen.c in both header modes (Read, CS-22; a dependent field's view, which only C initialises), and its body.
+// accessor is one function of a value (CS-10-CS-22): its result, name, parameters and, without a container, the arguments passing them on, whether it is defined in .gen.c in both header modes (Read, CS-22; a dependent field's view, which only C initialises), whether it takes no container (a lookup, CS-25; a constant's, CS-08), and its body.
 type accessor struct {
-	ret, name, params string
-	outOfLine         bool
-	body              writer
+	ret, name, params, args string
+	outOfLine, bare         bool
+	body                    writer
 }
 
 // header reports whether the accessor's body is written in the header: an inline accessor of an inline header.
@@ -34,6 +35,10 @@ func (vb *vblock) header(a *accessor) bool { return vb.inline && !a.outOfLine }
 
 // add writes an accessor: inline, its definition in the header; else its prototype in the header and its definition in .gen.c (CS-05).
 func (vb *vblock) add(a *accessor) {
+	if a.bare || vb.container == "" {
+		vb.addBare(a)
+		return
+	}
 	var b writer
 	if a.params != voidParams {
 		b.line(1, voidFormat, cruntime.CParamView)
@@ -51,15 +56,10 @@ func (vb *vblock) add(a *accessor) {
 	vb.c.write(fmt.Sprintf(definedFnFormat, a.ret, a.name, a.params, body))
 }
 
-// values writes, in a baked emit, each selected value's block in declaration order, then each package fn's stored result (CODEGEN.md §2.7, §8a.3 CS-04, §8a.5, §8a.7 CS-24); a fn C writes as a function is GEN-C-FNS's, not built here.
+// values writes, in a baked emit, each selected value's block in declaration order, then each package fn: a precomputed result, a lookup (CODEGEN.md §2.7, §8a.3 CS-04, §8a.5, §8a.7 CS-24, CS-25).
 func (g *gen) values() error {
 	if g.e.Mode != ir.ModeBaked {
 		return nil
-	}
-	for _, fn := range g.p.Fns {
-		if ir.FnResult(fn) == nil || fn.Kind != ir.FnPrecomputed {
-			return fmt.Errorf(fmtKind, ErrUnbuilt, fn.Name, fn.Result.Kind)
-		}
 	}
 	for _, v := range g.p.Values {
 		if g.e.Values != nil && !slices.Contains(g.e.Values, v.Name) {
@@ -70,8 +70,7 @@ func (g *gen) values() error {
 		}
 	}
 	for _, fn := range g.p.Fns {
-		r := ir.FnResult(fn)
-		if err := g.value(r, g.pl.ResultPosition(fn), g.pl.ResultContainer(fn), g.pl.ResultAcquire(fn)); err != nil {
+		if err := g.fn(fn); err != nil {
 			return fmt.Errorf(fmtWrap, err, fn.Name)
 		}
 	}
@@ -90,6 +89,12 @@ func (g *gen) layValue(name string) (*clayout.Value, error) {
 
 // value writes value v under its root position, container and acquisition (CS-04, CS-10): a scalar's acquisition alone, else its block.
 func (g *gen) value(v *ir.Value, root, container, acquire string) error {
+	return g.valueWith(v, root, container, acquire, (*walker).value)
+}
+
+// valueWith writes value v's block as value does, its body written by body: a let's root position, or a lookup's
+// result position and the lookup (CS-25).
+func (g *gen) valueWith(v *ir.Value, root, container, acquire string, body func(*walker) error) error {
 	lv, err := g.layValue(v.Name)
 	if err != nil {
 		return err
@@ -99,14 +104,14 @@ func (g *gen) value(v *ir.Value, root, container, acquire string) error {
 	}
 	b := g.open(container)
 	b.global = g.globalRef
-	vb := &vblock{block: b, lv: lv, iv: v, container: container, inline: g.e.CHeader == ir.CHeaderInline}
+	vb := &vblock{block: b, g: g, lv: lv, iv: v, container: container, inline: g.e.CHeader == ir.CHeaderInline}
 	if err := g.ownValue(vb); err != nil {
 		return err
 	}
 	b.h.doc(0, v.Doc)
 	b.h.line(0, containerFormat, container)
 	w := &walker{g: g, vb: vb, root: root, segs: map[ir.Type]bool{}}
-	if err := w.value(); err != nil {
+	if err := body(w); err != nil {
 		return err
 	}
 	externs, reads := g.stampReads(b.h.String() + vb.protos.String() + vb.defs.String())
@@ -150,7 +155,7 @@ func (g *gen) ownValue(vb *vblock) error {
 // behind a static inline wrapper, its stamp hashing the wrapper with the type blocks it names.
 func (g *gen) scalarValue(v *ir.Value, lv *clayout.Value, acquire string) error {
 	b := &block{byName: map[string]*cArray{}, global: g.globalRef}
-	w := &walker{g: g, vb: &vblock{block: b, lv: lv, iv: v}}
+	w := &walker{g: g, vb: &vblock{block: b, g: g, lv: lv, iv: v}}
 	a := &accessor{params: voidParams, outOfLine: true}
 	if err := w.slot(a, &v.Type, false, slotAt{site{}, zeroRow, ""}); err != nil {
 		return err

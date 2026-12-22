@@ -48,6 +48,7 @@ func (w *walker) result(a *accessor, v got, opt bool) {
 	if opt {
 		a.ret = boolType
 		a.params = fmt.Sprintf(outParam, a.params, v.ret)
+		a.args = joinArgs(a.args, cruntime.CParamOut)
 	}
 	w.finish(a, v, opt)
 }

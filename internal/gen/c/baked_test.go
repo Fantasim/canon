@@ -9,6 +9,8 @@ import (
 	clayout "github.com/fantasim/canonlang/internal/gen/c/layout"
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/testkit/memo"
+	"github.com/fantasim/canonlang/internal/types"
+	"github.com/fantasim/canonlang/internal/value"
 )
 
 const bakedDir = "testdata/baked"
@@ -23,33 +25,49 @@ func bakedPackages(t *testing.T) []*ir.Package {
 	})
 }
 
-// dumped are a package's values its emit selects, then its fns' stored results, as the driver prints them.
+// dumped are a package's list and map constants, its values its emit selects, then its fns: a stored result, a
+// precomputed scalar, a lookup's cells in domain order and, for an integer lookup, its faults, as the driver prints them.
 func dumped(t *testing.T, p *ir.Package, e *ir.Emit) ([]dumpedValue, string) {
 	t.Helper()
 	pl := ir.PlanCNames(p, e)
 	m, _ := ir.DataMethods(p)
 	var out []dumpedValue
 	var want strings.Builder
-	add := func(v *ir.Value, container, acquire, root string) {
-		dump := binwire.DumpValue(p, &v.Type, v.V, m)
+	add := func(d dumpedValue) {
+		dump := binwire.DumpValue(p, &d.v.Type, d.v.V, m)
 		if dump == "" {
-			t.Fatalf("%s.%s: DumpValue gives no reference", p.Name, v.Name)
+			t.Fatalf("%s.%s: DumpValue gives no reference", p.Name, d.v.Name)
 		}
-		out = append(out, dumpedValue{v, container, acquire, root})
-		want.WriteString("== " + p.Name + "." + v.Name + "\n" + dump + "\n")
+		out = append(out, d)
+		want.WriteString("== " + p.Name + "." + d.v.Name + "\n" + dump + "\n")
+	}
+	for _, c := range p.Consts {
+		if c.Type.Kind == types.List || c.Type.Kind == types.Map {
+			add(dumpedValue{v: &ir.Value{Name: c.Name, Type: c.Type, V: c.V}, root: c.Name, bare: true})
+		}
 	}
 	for _, v := range p.Values {
-		add(v, pl.Container(v), pl.Acquire(v), pl.RootPosition(v))
+		add(dumpedValue{v: v, container: pl.Container(v), acquire: pl.Acquire(v), root: pl.RootPosition(v)})
 	}
 	for _, fn := range p.Fns {
-		if r := ir.FnResult(fn); r != nil {
-			add(r, pl.ResultContainer(fn), pl.ResultAcquire(fn), pl.ResultPosition(fn))
+		switch r := ir.FnResult(fn); {
+		case fn.Kind == ir.FnLookup && fn.Table != nil:
+			cells := &ir.Value{Name: fn.Name, Type: ir.TypeRef{Kind: types.List, Elem: &fn.Result}, V: &value.List{Elems: fn.Table.Cells}}
+			add(dumpedValue{v: cells, container: pl.ResultContainer(fn), acquire: pl.ResultAcquire(fn), root: pl.ResultPosition(fn), fn: fn})
+			for _, f := range faultsOf(t, p, fn, m) {
+				out = append(out, dumpedValue{v: &ir.Value{Name: fn.Name + "!" + f.name}, fn: fn, fault: f})
+				want.WriteString("== " + p.Name + "." + fn.Name + "!" + f.name + "\n" + f.want + "\n")
+			}
+		case fn.Kind == ir.FnPrecomputed && r != nil:
+			add(dumpedValue{v: r, container: pl.ResultContainer(fn), acquire: pl.ResultAcquire(fn), root: pl.ResultPosition(fn)})
+		case fn.Kind == ir.FnPrecomputed:
+			add(dumpedValue{v: &ir.Value{Name: fn.Name, Type: fn.Result, V: fn.Value}, acquire: pl.FnName(fn)})
 		}
 	}
 	return out, want.String()
 }
 
-// CODEGEN.md §8a.11 CT-01, §8a.5 CS-11, CS-12, CS-13, CS-17, CS-23, DECISIONS 750 (3), (4): every baked fixture value, read through its field, nested-row, variant, dependent and optional-scalar getters, its recursive segments' Read and ReadRec, cursors and lookups, is DumpValue's.
+// CODEGEN.md §8a.11 CT-01, §8a.5 CS-11, CS-12, CS-13, CS-17, CS-23, §8a.7 CS-24, CS-25, DECISIONS 750 (3), (4): every baked fixture value and fn result, read through its field, nested-row, variant, dependent and optional-scalar getters, its recursive segments' Read and ReadRec, cursors and lookups, is DumpValue's.
 func TestBakedValuesRead(t *testing.T) {
 	for _, p := range bakedPackages(t) {
 		for _, header := range []ir.CHeader{ir.CHeaderInline, ir.CHeaderStable} {

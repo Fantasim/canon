@@ -103,6 +103,15 @@ func enumTables(p *ir.Package) []*Enum {
 	return out
 }
 
+// CodeTable is a copy of another package's codes in domain order with its code-to-position, laid out as an enum's
+// (CL-17, CL-18; DECISIONS 759 (4)).
+func CodeTable(name string, codes []int64, signed bool) *Enum {
+	en := &Enum{Name: name, Codes: codeColumn(codes, signed)}
+	(&encoder{}).column(name, en.Codes, &shared{})
+	en.OfCode = codeIndex(columnKeys(en.Codes), en.Codes.flip(), arrayBytes(en.Codes), fmt.Sprintf(fmtLookup, name, nameEnum, nameOfCode))
+	return en
+}
+
 func stringColumn(role Role, strs []string) *Column {
 	c := &Column{Role: role, Kind: CellString, Elem: ElemString, Segment: -1}
 	for _, s := range strs {

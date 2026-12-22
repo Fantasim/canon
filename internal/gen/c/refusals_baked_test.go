@@ -10,35 +10,16 @@ import (
 	"github.com/fantasim/canonlang/internal/types"
 )
 
-// CODEGEN.md §8a.4 CS-08, §8a.7 CS-24, CS-25, §8a.5 CS-11: a baked emit refuses what GEN-C-FNS owes: a package fn C writes as a function, a list or map constant, a finite method's ref or integer parameter.
+// CODEGEN.md §8a.5 CS-11, DECISIONS 529, 530: a method's integer parameter is never finite, so a finite method holding one is refused.
 func TestBakedRefusals(t *testing.T) {
-	for _, name := range []string{"basic", "cells"} {
-		control := freshBaked(t, bakedDir, name)
-		if _, err := cgen.Generate(control, cEmit(control)); err != nil {
-			t.Fatalf("the unedited %s: %v", name, err)
-		}
+	control := freshBaked(t, bakedDir, "cells")
+	if _, err := cgen.Generate(control, cEmit(control)); err != nil {
+		t.Fatalf("the unedited cells: %v", err)
 	}
-	for _, c := range []struct {
-		name, pkg, what string
-		edit            func(p *ir.Package)
-	}{
-		{"lookup", "basic", "cost", func(p *ir.Package) {
-			p.Fns = append(p.Fns, &ir.ExportFn{Name: "cost", Kind: ir.FnLookup, Result: ir.TypeRef{Kind: types.Int}})
-		}},
-		{"list constant", "basic", "LIST_CONST", func(p *ir.Package) {
-			p.Consts = append(p.Consts, &ir.Const{Name: "LIST_CONST", Type: ir.TypeRef{Kind: types.List, Elem: &ir.TypeRef{Kind: types.Int}}})
-		}},
-		{"map constant", "basic", "MAP_CONST", func(p *ir.Package) {
-			p.Consts = append(p.Consts, &ir.Const{Name: "MAP_CONST", Type: ir.TypeRef{Kind: types.Map, Key: &ir.TypeRef{Kind: types.String}, Elem: &ir.TypeRef{Kind: types.Int}}})
-		}},
-		{"ref parameter", "cells", "refParam", func(p *ir.Package) { finiteParam(t, p, "refParam", types.Ref) }},
-		{"integer parameter", "cells", "intParam", func(p *ir.Package) { finiteParam(t, p, "intParam", types.Int) }},
-	} {
-		p := freshBaked(t, bakedDir, c.pkg)
-		c.edit(p)
-		if _, err := cgen.Generate(p, cEmit(p)); !errors.Is(err, cgen.ErrUnbuilt) || !strings.Contains(err.Error(), c.what) {
-			t.Errorf("%s: %v, want ErrUnbuilt naming %s", c.name, err, c.what)
-		}
+	p := freshBaked(t, bakedDir, "cells")
+	finiteParam(t, p, "intParam", types.Int)
+	if _, err := cgen.Generate(p, cEmit(p)); !errors.Is(err, cgen.ErrUnbuilt) || !strings.Contains(err.Error(), "intParam") {
+		t.Errorf("an integer method parameter: %v, want ErrUnbuilt naming intParam", err)
 	}
 }
 
