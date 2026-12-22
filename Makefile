@@ -206,7 +206,10 @@ fma-scan:
 # §5.5, the same form, applied after RD_PATCH and never committed, DECISIONS 29) adds `emit bash` and `emit env`
 # to the project and turns on the shell units: envread on each env file, dash -n on each bash file without
 # arrays, and TestShellRoundTripProject over the built project (bash, dash and node must exist); one that does
-# not apply exits 2. Both patches pass through the environment.
+# not apply exits 2. C_PATCH=<diff> (ADR-0030 §7.8, DECISIONS 732, the same form, applied last) adds `emit c`:
+# every *.gen.c is compiled with gcc and clang at -O3 -g -std=c99 and CODEGEN.md §9's warnings with -Werror,
+# the pools and each value's bytes are printed, and a C unit over the two limits stops the run. The patches
+# pass through the environment.
 # About 9 min on 24 cores (4 jobs); opt-in, never part of `check`.
 SOVEREIGN ?= ../..
 export SOVEREIGN

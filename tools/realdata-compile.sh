@@ -7,6 +7,8 @@
 #   - C++        every *.gen.cpp: clang++ -O3 -g -std=c++20 -Wall -Wextra -Werror -c
 #   - Go         every generated package of the five services: go build, one compile per package
 #   - TypeScript every generated *.ts, once per compiler of tools/tsc, with the repository's flags
+#   - C          given C_PATCH (ADR-0030 §7.8, DECISIONS 732), every *.gen.c with gcc and clang:
+#                -O3 -g -std=c99 -Werror and CODEGEN.md §9's warnings, then the CT-09 section check
 # A unit that does not compile, goes over MAX_RSS_KB of peak RSS or MAX_SECS seconds fails the
 # gate. Prints a table sorted by unit (kind, unit, peak RSS, time) and a PASS/FAIL line, and
 # before it `trigger foreign-reader <target> <lines> <fn>` rows (ADR-0028 §11.8), logged only.
@@ -28,8 +30,13 @@
 #              TestShellRoundTripProject over the built project: every bash file sourced by bash,
 #              every env file read by the Go reader and util.parseEnv, each name compared with the
 #              emit json twin through the reference of ADR-0029 §5.4). bash, dash and node must exist.
-# Exit: 0 PASS, or skipped (no Sovereign tree); 1 FAIL; 2 a needed tool is missing or RD_PATCH or
-# SH_PATCH does not apply.
+#   C_PATCH    optional, the same kind of diff, applied after SH_PATCH: it adds `emit c` to the project.
+#              Given it, the gate compiles every *.gen.c (units `c/gcc` and `c/clang`, a `ct09` row
+#              for an object with .data, .bss or constructor sections), prints each package's pool with
+#              its compile time and peak RSS per compiler and each value's bytes in the object, and
+#              stops there when a C unit is over MAX_RSS_KB or MAX_SECS. gcc, clang, nm, readelf must exist.
+# Exit: 0 PASS, or skipped (no Sovereign tree); 1 FAIL; 2 a needed tool is missing or RD_PATCH,
+# SH_PATCH or C_PATCH does not apply.
 set -euo pipefail
 export LC_ALL=C
 
@@ -51,6 +58,10 @@ readonly SERVICES=(monitoring admin website trello wiki balance)
 readonly TS_COMPILERS=(typescript5 typescript-latest)
 readonly TS_FLAGS=(--noEmit --strict --noUnusedLocals --target ES2020 --module ES2020 --moduleResolution Bundler --types node)
 readonly FAIL_LINES=30 # lines of a failing unit's output shown
+readonly C_COMPILERS=(gcc clang)
+# The consumer flags of DECISIONS 732 with the warning promise of CODEGEN.md §9.
+readonly C_FLAGS=(-O3 -g -std=c99 -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wshadow
+  -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wundef -Wdouble-promotion -Wvla -Werror)
 
 self=$(readlink -f "$0")
 repo=$(dirname "$(dirname "$self")")
@@ -115,10 +126,72 @@ shell_units() {
   fi
 }
 
+# c_sections <object>: the sections of CT-09 the object holds bytes in, one name a line.
+c_sections() {
+  readelf -SW "$1" | sed -n 's/^ *\[ *[0-9]*\] *//p' |
+    awk '($1 ~ /^\.(data|tdata|bss|tbss|init_array|fini_array)(\.|$)/) && $5 !~ /^0+$/ { print $1 }'
+}
+
+# c_sizes <object dir> <unit>...: the size table of the clang objects (DECISIONS 732): each
+# package pool with its compile time and peak RSS per compiler, then each value's bytes.
+c_sizes() {
+  local objs=$1 unit obj
+  shift
+  printf '%-6s %-60s %12s %12s %10s %8s %10s %8s\n' size unit pool rodata "gcc RSS" "gcc s" "clang RSS" "clang s"
+  for unit; do
+    obj="$objs/clang/${unit//\//_}.o"
+    [ -f "$obj" ] || continue
+    printf '%-6s %-60s %10s B %10s B %s\n' pool "$unit" \
+      "$(nm -S --radix=d "$obj" | awk '$3 ~ /^[Rr]$/ && $4 ~ /_pool$/ { s += $2 } END { print s + 0 }')" \
+      "$(size -A "$obj" | awk '$1 ~ /^\.rodata/ { s += $2 } END { print s + 0 }')" \
+      "$(awk -F '\t' -v u="$unit" '$2 == u && $1 ~ /^c\// { r[$1] = $3; t[$1] = $4 }
+         END { printf "%7.0f MB %6.2f s %7.0f MB %6.2f s", r["c/gcc"] / 1024, t["c/gcc"], r["c/clang"] / 1024, t["c/clang"] }' "$RD_RESULTS")"
+  done
+  printf '%-6s %-60s %-48s %12s\n' size unit value bytes
+  for unit; do
+    obj="$objs/clang/${unit//\//_}.o"
+    [ -f "$obj" ] || continue
+    # A value's arrays are <prefix>_d_<Name>_<n>_L<stamp> (ADR-0030 CN-03); <Name> alone is its stamp object.
+    nm -S --radix=d "$obj" | awk -v u="$unit" '$3 ~ /^[Rr]$/ && match($4, /_d_.*_L[0-9a-f]+$/) {
+        n = substr($4, RSTART + 3, RLENGTH - 3); sub(/_L[0-9a-f]+$/, "", n); sub(/_[0-9]+$/, "", n); s[n] += $2 }
+      END { for (n in s) printf "%-6s %-60s %-48s %10d B\n", "value", u, n, s[n] }' | sort
+  done
+}
+
+# c_units: every generated C unit with both compilers, the size table, then the stop of ADR-0030
+# §7.8: a unit over DECISIONS 394's limits is a spec gap, not a row among the others.
+c_units() {
+  local c cunits=() over
+  export RD_OBJ="$work/cobj"
+  mapfile -d '' cunits < <(find . -name '*.gen.c' -print0 | sort -z)
+  if [ "${#cunits[@]}" -eq 0 ]; then die "C_PATCH wrote no .gen.c"; fi
+  cunits=("${cunits[@]#./}")
+  for c in "${C_COMPILERS[@]}"; do
+    mkdir -p "$RD_OBJ/$c"
+    printf '%s\0' "${cunits[@]}" | xargs -0 -r -P "$jobs" -I '{}' "$self" _c "$c" '{}'
+  done
+  c_sizes "$RD_OBJ" "${cunits[@]}"
+  over=$(awk -F '\t' -v maxrss="$MAX_RSS_KB" -v maxsecs="$MAX_SECS" \
+    '$1 ~ /^c\// && ($3 > maxrss || $4 > maxsecs || $5 == 137) { printf "%s %s %d KB %s s; ", $1, $2, $3, $4 }' "$RD_RESULTS")
+  if [ -n "$over" ]; then die "a C unit is past DECISIONS 394's limits, a spec gap (ADR-0030 §7.8): ${over%; }"; fi
+}
+
 # Worker modes, re-entered through xargs and go -toolexec.
 case "${1:-}" in
   _cxx)
     measure cxx "$2" clang++ -O3 -g -std=c++20 -Wall -Wextra -Werror -c "-I$(dirname "$2")" "$2" -o /dev/null || true
+    exit 0
+    ;;
+  _c)
+    obj="$RD_OBJ/$2/${3//\//_}.o"
+    if measure "c/$2" "$3" "$2" "${C_FLAGS[@]}" -c "-I$(dirname "$3")" "$3" -o "$obj"; then
+      dirty=$(c_sections "$obj")
+      if [ -n "$dirty" ]; then
+        log=$(mktemp "$RD_LOGS/unit.XXXXXX")
+        printf '%s has mutable or relocated data: %s\n' "$2" "${dirty//$'\n'/ }" > "$log"
+        printf 'ct09\t%s\t0\t0\t1\t%s\n' "$3" "$log" >> "$RD_RESULTS"
+      fi
+    fi
     exit 0
     ;;
   _ts)
@@ -177,7 +250,15 @@ for tool in clang++ go node systemd-run rsync /usr/bin/time; do
     exit 2
   fi
 done
-if [ -n "${RD_PATCH:-}${SH_PATCH:-}" ] && ! command -v patch > /dev/null; then
+if [ -n "${C_PATCH:-}" ]; then # a missing compiler fails the gate, it never skips
+  for tool in "${C_COMPILERS[@]}" nm size readelf; do
+    if ! command -v "$tool" > /dev/null; then
+      echo "realdata-compile: $tool not found on PATH (the C units need gcc, clang, nm, size and readelf)" >&2
+      exit 2
+    fi
+  done
+fi
+if [ -n "${RD_PATCH:-}${SH_PATCH:-}${C_PATCH:-}" ] && ! command -v patch > /dev/null; then
   echo "realdata-compile: patch not found on PATH" >&2
   exit 2
 fi
@@ -231,6 +312,10 @@ if [ -n "${SH_PATCH:-}" ]; then
   phase "applying SH_PATCH"
   apply_patch "$SH_PATCH" "$proj/Resource" SH_PATCH
 fi
+if [ -n "${C_PATCH:-}" ]; then
+  phase "applying C_PATCH"
+  apply_patch "$C_PATCH" "$proj/Resource" C_PATCH
+fi
 
 phase "canon build"
 cd "$proj/Resource/Config"
@@ -264,6 +349,11 @@ fi
 if [ -n "${SH_PATCH:-}" ]; then
   phase "shell units"
   shell_units
+fi
+
+if [ -n "${C_PATCH:-}" ]; then
+  phase "C"
+  c_units
 fi
 
 phase "C++"
