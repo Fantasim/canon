@@ -9104,5 +9104,5 @@ round 2", "PS1 review", "PS2 round 2"):
      differential's C side; a check it skips is a class of bug no test sees (GEN-C-DRIVE's review, v0.5.2 run, 2026-12-22).
 764. **An optional record or variant value in C (CODEGEN.md §8a.5 CS-10; follows 750 (3)).** `let y: R? = …` under a C baked emit is
      acquired as other record values are, but `pfx_Get<Y>()` returns NULL when the value is none, after its stamp read (753 (2)); the
-     header's doc says the getters take a non-NULL container. Its present value reads as any record value. Reason: the absence must be
+     header's doc says the getters take a non-NULL container. Its present value reads as any record value. An optional list, map or table value (`let y: [T]? = …`) is acquired the same way, NULL when none. Reason: the absence must be
      observable; NULL is C's idiom for an absent object and costs nothing (GEN-C-DRIVE, v0.5.2 run, 2026-12-22).
