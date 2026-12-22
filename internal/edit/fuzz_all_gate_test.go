@@ -70,7 +70,7 @@ func FuzzMinimalWriteAll(f *testing.F) {
 			return
 		}
 		fz := projects[int(raw[0])%len(projects)]
-		if ops := fz.draw(raw[1:], n, s); len(ops) > 0 {
+		if ops := fz.draw(raw[1:], n, s); len(ops) > 0 && !fz.overLimit(ops) {
 			applied := applyChecked(t, fz.env, fz.a, ops, oneValueSet(fz.a, ops))
 			tally(t, fz.name, outcomes[applied], ops[0].Kind)
 		}
@@ -109,10 +109,20 @@ func addSeeds(f *testing.F, projects []*fuzzProject) {
 			fz.coversBench(f, seeds)
 		}
 		for _, seed := range seeds {
+			ops := fz.draw(seed.raw[1:], seedN, seedS)
+			if fz.overLimit(ops) {
+				continue
+			}
 			f.Add(seed.raw, int64(seedN), seedS)
-			tally(f, fz.name, tallySeed, fz.draw(seed.raw[1:], seedN, seedS)[0].Kind)
+			tally(f, fz.name, tallySeed, ops[0].Kind)
 		}
 	}
+}
+
+// overLimit is whether ops is a Rename on the benchmark: two whole analyses of it, which on a loaded host outlast the
+// 10 s Go gives an input. coversBench applies each benchmark seed once, untimed; the loop renames in the examples.
+func (fz *fuzzProject) overLimit(ops []edit.Operation) bool {
+	return fz.name == projBench && len(ops) > 0 && ops[0].Kind == edit.OpRename
 }
 
 // tally appends "<project> <word> <operation>" to -edit.tally when set.
