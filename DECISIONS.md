@@ -9107,3 +9107,7 @@ round 2", "PS1 review", "PS2 round 2"):
      header's doc says the getters take a non-NULL container. Under `header: stable` that acquisition is defined in `.gen.c` under its
      stamped name behind a `static inline` wrapper, so present and none is a data edit that changes neither the header nor the stamp (CS-05). Its present value reads as any record value. An optional list or map value (`let y: [T]? = …`) is acquired the same way, NULL when none; an optional table stays refused (`E8019`). Reason: the absence must be
      observable; NULL is C's idiom for an absent object and costs nothing (GEN-C-DRIVE, v0.5.2 run, 2026-12-22).
+765. **`-0.0` in the C differentials (CODEGEN.md §8a.11 CT-01, CT-02; BINARY.md §4.1).** `DumpValue` writes `-0.0` as `+0.0`, since a
+     `.cbin` holds no negative zero; baked C, as baked C++, keeps the sign of the evaluated value. The generated-program differential
+     (PROGEN-C) maps `-0.0` to `+0.0` on the C side and checks the sign apart, on a value holding both. Reason: the reference is the
+     binary format's, and C holds the evaluator's value (PROGEN-C, v0.5.2 run, 2026-12-22).
