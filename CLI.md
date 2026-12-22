@@ -391,6 +391,7 @@ The layout is exact (the second failure is `pipeline`'s test with `healFor` brok
   more line after the failures: two spaces, `<file>:<line>` of the error, two spaces,
   `<severity>[<CODE>]  <message>`.
 - An error finding outside every `expect` (EVALUATION.md §10.4), which fails the test without stopping it, is one line, after the failing `expect`s and before a stopping error's line, in F2 order (API.md §4.1): two spaces, `<file>:<line>` of the finding, two spaces, `<severity>[<CODE>]  <message>`; in JSON a failure with `"expect": ""` and the finding in `findings`.
+- A `load` refused while a test runs reports its findings as any other: `got:` lines in an `expect`'s subject, lines of their own outside it, and lines under `got: reads poisoned <name>` for a top-level value the test reads.
 - A test that does not run because its package's budget is spent (EVALUATION.md §10.4) is a
   failing test whose block is its `FAIL` line alone.
 - A blank line after each block, then the summary `<p> passed, <f> failed (<duration>)`, with the
