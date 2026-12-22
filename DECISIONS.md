@@ -9151,7 +9151,7 @@ round 2", "PS1 review", "PS2 round 2"):
      the bytes' address and the offsets a read needs, 16 to 40 bytes on LP64, 8 to 32 on ILP32, and at most 56 per value. Nothing
      after Open fails: Len, At, Find, Get, Key, Retired, Read and ReadRec, which decode checked bytes
      into a view whose strings, recursive records and collection handles point into the bytes; a row
-     handle past Len, a collection or canon_rec handle outside the container's file, and any accessor of a refused container but Len, Find and FindBy trap, while a forged handle within range is undefined, as a dangling
+     handle past Len, a collection or canon_rec handle outside the container's file (a collection's Len and Find apart), and any accessor of a refused container but Len, Find and FindBy trap, while a forged handle within range is undefined, as a dangling
      pointer is. Every out-of-line accessor is defined under a stamped name behind an inline wrapper,
      and Open's wrapper reads each foreign type's stamp object, so a stale unit fails to link. The
      caller keeps the bytes alive and unchanged while the container is used; a read after a change

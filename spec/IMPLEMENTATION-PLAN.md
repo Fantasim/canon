@@ -1379,7 +1379,7 @@ without `util.parseEnv`, fails the shell tests instead of skipping them, and a m
 installs dash and busybox with apt. A C++ compiler that cannot build a trivial C++17 program with its row's flags is
 dropped and logged, a failure under `CANON_REQUIRE_CXX`; on Windows, Git for Windows' bash, dash and busybox are no
 reader hosts, a failure under `CANON_REQUIRE_SHELL`; a CI job without a require switch prints the rows it lost; a
-sanitized row dropped is logged with the link's output; the binary verdicts, which compare the Go, C++, TypeScript and, from 0.5.3, C readers, skip whole without one of them, so the jobs that run them install and require them all (DECISIONS 718, 775).
+sanitized row dropped is logged with the link's output; the binary verdicts, which compare the Go, C++ and TypeScript readers, skip whole without one of them, so the jobs that run them install and require all three; the C reader's rows, from 0.5.3, run where the C harness does and are dropped and logged elsewhere (DECISIONS 718, 741, 775).
 Generated C is compiled with gcc and clang (`internal/testkit/cc`, DECISIONS 731) at `-std=c99` with CODEGEN.md §9's
 warning promise and `-Werror`, the examples also at C11, C17 and C23, every header also as C++17 and C++20 from a C++
 file; every `.gen.c` freestanding for `thumbv7em-none-eabi` (clang `-Os`) and, with `CANON_C_PORTABLE_BITS`, for the

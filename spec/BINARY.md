@@ -518,7 +518,7 @@ A reader that loads a whole file (Go and C++ `Open` and `Load`, C `Open`, `canon
 every chunk in ascending order. A lazy reader (TypeScript) reads the head when it opens the file and
 a chunk when it is attached; a chunk's failure is the first one §6.2-§6.3 meet in that chunk. No
 reader returns a value from a chunk before the whole chunk is read; a refusal never leaves a partial
-container. A C reader checks a whole file so at `Open` and builds nothing: it keeps the bytes it was given and reads a row from them on demand, without a check, since every byte was checked at `Open` (CODEGEN.md §8a).
+container. A C reader checks a whole file so at `Open` and builds nothing: it keeps the bytes it was given and reads a row from them on demand, without a check, since every byte was checked at `Open` (CODEGEN.md §8a.12).
 
 A TypeScript reader opens a table or keyed list from a prefix of its file (CODEGEN.md §8.3), a
 multiple of 8 bytes long, and learns the file's length from its directory. In it, `n` is the number
