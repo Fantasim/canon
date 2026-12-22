@@ -1,0 +1,13 @@
+# canon.lock v1
+enum   features.c.Element  1  FIRE
+enum   features.c.Element  2  WATER
+enum   features.c.Element  4  WIND
+enum   features.c.Flag  1  sharp
+enum   features.c.Flag  2  heavy
+enum   features.c.Flag  4  magic
+field  features.c.items.code  10  sword
+field  features.c.items.code  11  shield
+field  features.c.items.code  20  herb
+table  features.c.items  herb
+table  features.c.items  shield
+table  features.c.items  sword

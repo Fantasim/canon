@@ -1,0 +1,18 @@
+/// The monsters features.c's shop refers to from another package.
+package features.c.zoo
+
+/// A monster the shop buys from.
+record Monster {
+  /// Display name.
+  name: String
+  /// Hit points.
+  hp: Int32
+}
+
+/// The monsters.
+let monsters: table Monster = {
+  wolf { name: "Wolf", hp: 30 }
+  bear { name: "Bear", hp: 120 }
+}
+
+emit c { out: "../out/c/zoo/", prefix: "zoo", header: stable }

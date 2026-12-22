@@ -1,0 +1,1021 @@
+File: File FileKind=source @1:1-293:1
+  Doc: DocComment "The C example, shaped as ADR-0030 §4.9's worked example (CODEGEN.md §8a.10): a coded table, a\nforeign record value, refs across packages, lookups over enums and integers, recursive records,\nvariants and classes, a String value. features.c.zoo emits its copy with a stable header. A C\nprogram reads both in expected/consumer.c." @1:1-4:47
+  Package: QualifiedName features.c @5:9-5:19
+  Imports[0]: Import @7:1-7:22
+    Path: QualifiedName features.c.zoo @7:8-7:22
+  Decls[0]: ConstDecl @10:1-10:21
+    Doc: DocComment "The most items one slot holds." @9:1-9:35
+    Name: Ident MAX_STACK @10:7-10:16
+    Value: IntLit Value=99 @10:19-10:21
+  Decls[1]: ConstDecl @12:1-12:22
+    Doc: DocComment "Sales tax." @11:1-11:15
+    Name: Ident TAX_RATE @12:7-12:15
+    Value: FloatLit Coef=15 Exp=-2 @12:18-12:22
+  Decls[2]: ConstDecl @14:1-14:27
+    Doc: DocComment "The shop's sign." @13:1-13:21
+    Name: Ident SHOP_NAME @14:7-14:16
+    Value: StringLit @14:19-14:27
+      Parts[0]: text "Rinn's"
+  Decls[3]: ConstDecl @16:1-16:22
+    Doc: DocComment "Time between restocks." @15:1-15:27
+    Name: Ident RESTOCK @16:7-16:14
+    Value: DurationLit Millis=90000 @16:17-16:22
+  Decls[4]: EnumDecl Ordered="ordered" @19:1-19:43
+    Doc: DocComment "How rare an item is." @18:1-18:25
+    Name: Ident Rarity @19:6-19:12
+    Members[0]: EnumMember @19:23-19:29
+      Name: Ident common @19:23-19:29
+    Members[1]: EnumMember @19:31-19:35
+      Name: Ident fine @19:31-19:35
+    Members[2]: EnumMember @19:37-19:41
+      Name: Ident rare @19:37-19:41
+  Decls[5]: EnumDecl @22:1-22:61
+    Doc: DocComment "An element, stored as a byte." @21:1-21:34
+    Name: Ident Element @22:6-22:13
+    Annotations[0]: Annotation @22:14-22:27
+      Name: Ident codes @22:15-22:20
+      Args[0]: AnnotationArg @22:21-22:26
+        Value: QualifiedName UInt8 @22:21-22:26
+    Members[0]: EnumMember @22:30-22:38
+      Name: Ident FIRE @22:30-22:34
+      Value: IntLit Value=1 @22:37-22:38
+    Members[1]: EnumMember @22:40-22:49
+      Name: Ident WATER @22:40-22:45
+      Value: IntLit Value=2 @22:48-22:49
+    Members[2]: EnumMember @22:51-22:59
+      Name: Ident WIND @22:51-22:55
+      Value: IntLit Value=4 @22:58-22:59
+  Decls[6]: EnumDecl @25:1-25:60
+    Doc: DocComment "A flag: single-bit codes." @24:1-24:30
+    Name: Ident Flag @25:6-25:10
+    Annotations[0]: Annotation @25:11-25:24
+      Name: Ident codes @25:12-25:17
+      Args[0]: AnnotationArg @25:18-25:23
+        Value: QualifiedName UInt8 @25:18-25:23
+    Members[0]: EnumMember @25:27-25:36
+      Name: Ident sharp @25:27-25:32
+      Value: IntLit Value=1 @25:35-25:36
+    Members[1]: EnumMember @25:38-25:47
+      Name: Ident heavy @25:38-25:43
+      Value: IntLit Value=2 @25:46-25:47
+    Members[2]: EnumMember @25:49-25:58
+      Name: Ident magic @25:49-25:54
+      Value: IntLit Value=4 @25:57-25:58
+  Decls[7]: RecordDecl @28:1-33:2
+    Doc: DocComment "A price." @27:1-27:13
+    Name: Ident Price @28:8-28:13
+    Body: RecordBody @28:14-33:2
+      Items[0]: FieldDecl @30:3-30:27
+        Doc: DocComment "Gold." @29:3-29:12
+        Name: Ident gold @30:3-30:7
+        Type: NamedType @30:9-30:27
+          Name: QualifiedName Int @30:9-30:12
+          Args: TypeArgs @30:12-30:27
+            Args[0]: RangeExpr Op=..= @30:13-30:26
+              Lo: IntLit Value=0 @30:13-30:14
+              Hi: IntLit Value=1000000 @30:17-30:26
+      Items[1]: FieldDecl @32:3-32:21
+        Doc: DocComment "A discount, maybe." @31:3-31:25
+        Name: Ident discount @32:3-32:11
+        Type: OptionalType @32:13-32:21
+          Elem: NamedType @32:13-32:20
+            Name: QualifiedName Float32 @32:13-32:20
+  Decls[8]: VariantDecl @36:1-51:2
+    Doc: DocComment "What using an item does." @35:1-35:29
+    Name: Ident Effect @36:9-36:15
+    Items[0]: VariantCase @38:3-41:4
+      Doc: DocComment "Restores hit points." @37:3-37:27
+      Name: Ident heal @38:3-38:7
+      Body: RecordBody @38:8-41:4
+        Items[0]: FieldDecl @40:5-40:12
+          Doc: DocComment "Points restored." @39:5-39:25
+          Name: Ident hp @40:5-40:7
+          Type: NamedType @40:9-40:12
+            Name: QualifiedName Int @40:9-40:12
+    Items[1]: VariantCase @43:3-48:4
+      Doc: DocComment "Strengthens." @42:3-42:19
+      Name: Ident buff @43:3-43:7
+      Body: RecordBody @43:8-48:4
+        Items[0]: FieldDecl @45:5-45:21
+          Doc: DocComment "The element." @44:5-44:21
+          Name: Ident element @45:5-45:12
+          Type: NamedType @45:14-45:21
+            Name: QualifiedName Element @45:14-45:21
+        Items[1]: FieldDecl @47:5-47:21
+          Doc: DocComment "How long." @46:5-46:18
+          Name: Ident length @47:5-47:11
+          Type: NamedType @47:13-47:21
+            Name: QualifiedName Duration @47:13-47:21
+    Items[2]: VariantCase @50:3-50:10
+      Doc: DocComment "Nothing." @49:3-49:15
+      Name: Ident nothing @50:3-50:10
+  Decls[9]: TypeDecl @54:1-58:2
+    Doc: DocComment "What an item targets, by its rarity." @53:1-53:41
+    Name: Ident Target @54:6-54:12
+    Params[0]: Param @54:13-54:22
+      Name: Ident r @54:13-54:14
+      Type: NamedType @54:16-54:22
+        Name: QualifiedName Rarity @54:16-54:22
+    Type: MatchType @54:26-58:2
+      Scrutinee: IdentExpr r @54:32-54:33
+      Arms[0]: TypeArm @55:3-55:21
+        Patterns[0]: Pattern @55:3-55:9
+          Name: QualifiedName common @55:3-55:9
+        Type: NamedType @55:13-55:21
+          Name: QualifiedName Int @55:13-55:16
+          Args: TypeArgs @55:16-55:21
+            Args[0]: RangeExpr Op=.. @55:17-55:20
+              Lo: IntLit Value=1 @55:17-55:18
+      Arms[1]: TypeArm @56:3-56:17
+        Patterns[0]: Pattern @56:3-56:7
+          Name: QualifiedName fine @56:3-56:7
+        Type: NamedType @56:11-56:17
+          Name: QualifiedName String @56:11-56:17
+      Arms[2]: TypeArm @57:3-57:27
+        Patterns[0]: Pattern @57:3-57:7
+          Name: QualifiedName rare @57:3-57:7
+        Type: RefType @57:11-57:27
+          Name: QualifiedName zoo.monsters @57:15-57:27
+  Decls[10]: RecordDecl @61:1-94:2
+    Doc: DocComment "An item." @60:1-60:13
+    Name: Ident Item @61:8-61:12
+    Body: RecordBody @61:13-94:2
+      Items[0]: FieldDecl @63:3-63:23
+        Doc: DocComment "Its code." @62:3-62:16
+        Name: Ident code @63:3-63:7
+        Type: NamedType @63:9-63:15
+          Name: QualifiedName UInt16 @63:9-63:15
+        Annotations[0]: Annotation @63:16-63:23
+          Name: Ident stable @63:17-63:23
+      Items[1]: FieldDecl @65:3-65:15
+        Doc: DocComment "Its name." @64:3-64:16
+        Name: Ident name @65:3-65:7
+        Type: NamedType @65:9-65:15
+          Name: QualifiedName String @65:9-65:15
+      Items[2]: FieldDecl @67:3-67:17
+        Doc: DocComment "Its rarity." @66:3-66:18
+        Name: Ident rarity @67:3-67:9
+        Type: NamedType @67:11-67:17
+          Name: QualifiedName Rarity @67:11-67:17
+      Items[3]: FieldDecl @69:3-69:15
+        Doc: DocComment "Its price." @68:3-68:17
+        Name: Ident price @69:3-69:8
+        Type: NamedType @69:10-69:15
+          Name: QualifiedName Price @69:10-69:15
+      Items[4]: FieldDecl @71:3-71:17
+        Doc: DocComment "Tags." @70:3-70:12
+        Name: Ident tags @71:3-71:7
+        Type: ListType @71:9-71:17
+          Elem: NamedType @71:10-71:16
+            Name: QualifiedName String @71:10-71:16
+      Items[5]: FieldDecl @73:3-73:19
+        Doc: DocComment "Weights of weights." @72:3-72:26
+        Name: Ident weights @73:3-73:10
+        Type: ListType @73:12-73:19
+          Elem: ListType @73:13-73:18
+            Elem: NamedType @73:14-73:17
+              Name: QualifiedName Int @73:14-73:17
+      Items[6]: FieldDecl @75:3-75:20
+        Doc: DocComment "Effects." @74:3-74:15
+        Name: Ident effects @75:3-75:10
+        Type: ListType @75:12-75:20
+          Elem: NamedType @75:13-75:19
+            Name: QualifiedName Effect @75:13-75:19
+      Items[7]: FieldDecl @77:3-77:24
+        Doc: DocComment "Stock by element." @76:3-76:24
+        Name: Ident stock @77:3-77:8
+        Type: MapType @77:10-77:24
+          Key: NamedType @77:11-77:18
+            Name: QualifiedName Element @77:11-77:18
+          Value: NamedType @77:20-77:23
+            Name: QualifiedName Int @77:20-77:23
+      Items[8]: FieldDecl @79:3-79:28
+        Doc: DocComment "Flags." @78:3-78:13
+        Name: Ident flags @79:3-79:8
+        Type: ListType @79:10-79:16
+          Elem: NamedType @79:11-79:15
+            Name: QualifiedName Flag @79:11-79:15
+        Annotations[0]: Annotation @79:17-79:28
+          Name: Ident json @79:18-79:22
+          Args[0]: AnnotationArg @79:23-79:27
+            Value: QualifiedName bits @79:23-79:27
+      Items[9]: FieldDecl @81:3-81:28
+        Doc: DocComment "Who buys it." @80:3-80:19
+        Name: Ident sellTo @81:3-81:9
+        Type: OptionalType @81:11-81:28
+          Elem: RefType @81:11-81:27
+            Name: QualifiedName zoo.monsters @81:15-81:27
+      Items[10]: FieldDecl @83:3-83:22
+        Doc: DocComment "An upgrade." @82:3-82:18
+        Name: Ident upgrade @83:3-83:10
+        Type: OptionalType @83:12-83:22
+          Elem: RefType @83:12-83:21
+            Name: QualifiedName items @83:16-83:21
+      Items[11]: FieldDecl @85:3-85:16
+        Doc: DocComment "A note." @84:3-84:14
+        Name: Ident note @85:3-85:7
+        Type: OptionalType @85:9-85:16
+          Elem: NamedType @85:9-85:15
+            Name: QualifiedName String @85:9-85:15
+      Items[12]: FieldDecl @87:3-87:25
+        Doc: DocComment "What it targets." @86:3-86:23
+        Name: Ident target @87:3-87:9
+        Type: NamedType @87:11-87:25
+          Name: QualifiedName Target @87:11-87:17
+          Args: TypeArgs @87:17-87:25
+            Args[0]: IdentExpr rarity @87:18-87:24
+      Items[13]: FieldDecl @89:3-89:14
+        Doc: DocComment "Its weight." @88:3-88:18
+        Name: Ident weight @89:3-89:9
+        Type: NamedType @89:11-89:14
+          Name: QualifiedName Int @89:11-89:14
+      Items[14]: FieldDecl @91:3-91:14
+        Doc: DocComment "A serial number." @90:3-90:23
+        Name: Ident serial @91:3-91:9
+        Type: NamedType @91:11-91:14
+          Name: QualifiedName Int @91:11-91:14
+      Items[15]: FnDecl Self="self" @93:3-93:62
+        Doc: DocComment "Whether it is cheap." @92:3-92:27
+        Mods: Modifiers Export="export" @93:3-93:9
+        Name: Ident isCheap @93:13-93:20
+        Result: NamedType @93:30-93:34
+          Name: QualifiedName Bool @93:30-93:34
+        Body: Block @93:35-93:62
+          Stmts[0]: ReturnStmt @93:37-93:60
+            Value: BinaryExpr Op=< @93:44-93:60
+              X: SelectorExpr @93:44-93:54
+                X: IdentExpr price @93:44-93:49
+                Name: Ident gold @93:50-93:54
+              Y: IntLit Value=100 @93:57-93:60
+  Decls[11]: LetDecl @97:1-144:2
+    Doc: DocComment "The items." @96:1-96:15
+    Name: Ident items @97:5-97:10
+    Type: TableType Stable="stable" @97:12-97:29
+      Name: QualifiedName Item @97:25-97:29
+    Value: BraceLit @97:32-144:2
+      Items[0]: EntryItem @98:3-114:4
+        Key: Ident sword @98:3-98:8
+        Value: BraceLit @98:9-114:4
+          Items[0]: FieldItem @99:5-99:13
+            Name: Ident code @99:5-99:9
+            Value: IntLit Value=10 @99:11-99:13
+          Items[1]: FieldItem @100:5-100:18
+            Name: Ident name @100:5-100:9
+            Value: StringLit @100:11-100:18
+              Parts[0]: text "Sword"
+          Items[2]: FieldItem @101:5-101:17
+            Name: Ident rarity @101:5-101:11
+            Value: IdentExpr rare @101:13-101:17
+          Items[3]: FieldItem @102:5-102:25
+            Name: Ident price @102:5-102:10
+            Value: BraceLit @102:12-102:25
+              Items[0]: FieldItem @102:14-102:23
+                Name: Ident gold @102:14-102:18
+                Value: IntLit Value=250 @102:20-102:23
+          Items[4]: FieldItem @103:5-103:29
+            Name: Ident tags @103:5-103:9
+            Value: ListLit @103:11-103:29
+              Elems[0]: StringLit @103:12-103:19
+                Parts[0]: text "sharp"
+              Elems[1]: StringLit @103:21-103:28
+                Parts[0]: text "steel"
+          Items[5]: FieldItem @104:5-104:27
+            Name: Ident weights @104:5-104:12
+            Value: ListLit @104:14-104:27
+              Elems[0]: ListLit @104:15-104:21
+                Elems[0]: IntLit Value=1 @104:16-104:17
+                Elems[1]: IntLit Value=2 @104:19-104:20
+              Elems[1]: ListLit @104:23-104:26
+                Elems[0]: IntLit Value=3 @104:24-104:25
+          Items[6]: FieldItem @105:5-105:67
+            Name: Ident effects @105:5-105:12
+            Value: ListLit @105:14-105:67
+              Elems[0]: TypedLit @105:15-105:29
+                Type: QualifiedName heal @105:15-105:19
+                Lit: BraceLit @105:20-105:29
+                  Items[0]: FieldItem @105:22-105:27
+                    Name: Ident hp @105:22-105:24
+                    Value: IntLit Value=5 @105:26-105:27
+              Elems[1]: TypedLit @105:31-105:66
+                Type: QualifiedName buff @105:31-105:35
+                Lit: BraceLit @105:36-105:66
+                  Items[0]: FieldItem @105:38-105:51
+                    Name: Ident element @105:38-105:45
+                    Value: IdentExpr FIRE @105:47-105:51
+                  Items[1]: FieldItem @105:53-105:64
+                    Name: Ident length @105:53-105:59
+                    Value: DurationLit Millis=30000 @105:61-105:64
+          Items[7]: FieldItem @106:5-106:32
+            Name: Ident stock @106:5-106:10
+            Value: BraceLit @106:12-106:32
+              Items[0]: FieldItem @106:14-106:21
+                Name: Ident FIRE @106:14-106:18
+                Value: IntLit Value=2 @106:20-106:21
+              Items[1]: FieldItem @106:23-106:30
+                Name: Ident WIND @106:23-106:27
+                Value: IntLit Value=1 @106:29-106:30
+          Items[8]: FieldItem @107:5-107:26
+            Name: Ident flags @107:5-107:10
+            Value: ListLit @107:12-107:26
+              Elems[0]: IdentExpr sharp @107:13-107:18
+              Elems[1]: IdentExpr heavy @107:20-107:25
+          Items[9]: FieldItem @108:5-108:17
+            Name: Ident sellTo @108:5-108:11
+            Value: IdentExpr bear @108:13-108:17
+          Items[10]: FieldItem @109:5-109:20
+            Name: Ident upgrade @109:5-109:12
+            Value: IdentExpr shield @109:14-109:20
+          Items[11]: FieldItem @110:5-110:28
+            Name: Ident note @110:5-110:9
+            Value: StringLit @110:11-110:28
+              Parts[0]: text "Forged in Rinn."
+          Items[12]: FieldItem @111:5-111:17
+            Name: Ident target @111:5-111:11
+            Value: IdentExpr wolf @111:13-111:17
+          Items[13]: FieldItem @112:5-112:14
+            Name: Ident weight @112:5-112:11
+            Value: IntLit Value=3 @112:13-112:14
+          Items[14]: FieldItem @113:5-113:26
+            Name: Ident serial @113:5-113:11
+            Value: IntLit Value=1099511627776 @113:13-113:26
+      Items[1]: EntryItem @115:3-128:4
+        Key: Ident shield @115:3-115:9
+        Value: BraceLit @115:10-128:4
+          Items[0]: FieldItem @116:5-116:13
+            Name: Ident code @116:5-116:9
+            Value: IntLit Value=11 @116:11-116:13
+          Items[1]: FieldItem @117:5-117:19
+            Name: Ident name @117:5-117:9
+            Value: StringLit @117:11-117:19
+              Parts[0]: text "Shield"
+          Items[2]: FieldItem @118:5-118:17
+            Name: Ident rarity @118:5-118:11
+            Value: IdentExpr fine @118:13-118:17
+          Items[3]: FieldItem @119:5-119:39
+            Name: Ident price @119:5-119:10
+            Value: BraceLit @119:12-119:39
+              Items[0]: FieldItem @119:14-119:22
+                Name: Ident gold @119:14-119:18
+                Value: IntLit Value=90 @119:20-119:22
+              Items[1]: FieldItem @119:24-119:37
+                Name: Ident discount @119:24-119:32
+                Value: FloatLit Coef=5 Exp=-1 @119:34-119:37
+          Items[4]: FieldItem @120:5-120:20
+            Name: Ident tags @120:5-120:9
+            Value: ListLit @120:11-120:20
+              Elems[0]: StringLit @120:12-120:19
+                Parts[0]: text "steel"
+          Items[5]: FieldItem @121:5-121:16
+            Name: Ident weights @121:5-121:12
+            Value: ListLit @121:14-121:16
+          Items[6]: FieldItem @122:5-122:23
+            Name: Ident effects @122:5-122:12
+            Value: ListLit @122:14-122:23
+              Elems[0]: IdentExpr nothing @122:15-122:22
+          Items[7]: FieldItem @123:5-123:14
+            Name: Ident stock @123:5-123:10
+            Value: BraceLit @123:12-123:14
+          Items[8]: FieldItem @124:5-124:19
+            Name: Ident flags @124:5-124:10
+            Value: ListLit @124:12-124:19
+              Elems[0]: IdentExpr heavy @124:13-124:18
+          Items[9]: FieldItem @125:5-125:20
+            Name: Ident target @125:5-125:11
+            Value: StringLit @125:13-125:20
+              Parts[0]: text "front"
+          Items[10]: FieldItem @126:5-126:14
+            Name: Ident weight @126:5-126:11
+            Value: IntLit Value=7 @126:13-126:14
+          Items[11]: FieldItem @127:5-127:26
+            Name: Ident serial @127:5-127:11
+            Value: IntLit Value=1099511627777 @127:13-127:26
+      Items[2]: EntryItem @129:3-143:4
+        Key: Ident herb @129:3-129:7
+        Value: BraceLit @129:8-143:4
+          Items[0]: FieldItem @130:5-130:13
+            Name: Ident code @130:5-130:9
+            Value: IntLit Value=20 @130:11-130:13
+          Items[1]: FieldItem @131:5-131:17
+            Name: Ident name @131:5-131:9
+            Value: StringLit @131:11-131:17
+              Parts[0]: text "Herb"
+          Items[2]: FieldItem @132:5-132:19
+            Name: Ident rarity @132:5-132:11
+            Value: IdentExpr common @132:13-132:19
+          Items[3]: FieldItem @133:5-133:39
+            Name: Ident price @133:5-133:10
+            Value: BraceLit @133:12-133:39
+              Items[0]: FieldItem @133:14-133:21
+                Name: Ident gold @133:14-133:18
+                Value: IntLit Value=3 @133:20-133:21
+              Items[1]: FieldItem @133:23-133:37
+                Name: Ident discount @133:23-133:31
+                Value: FloatLit Coef=75 Exp=-2 @133:33-133:37
+          Items[4]: FieldItem @134:5-134:13
+            Name: Ident tags @134:5-134:9
+            Value: ListLit @134:11-134:13
+          Items[5]: FieldItem @135:5-135:18
+            Name: Ident weights @135:5-135:12
+            Value: ListLit @135:14-135:18
+              Elems[0]: ListLit @135:15-135:17
+          Items[6]: FieldItem @136:5-136:16
+            Name: Ident effects @136:5-136:12
+            Value: ListLit @136:14-136:16
+          Items[7]: FieldItem @137:5-137:25
+            Name: Ident stock @137:5-137:10
+            Value: BraceLit @137:12-137:25
+              Items[0]: FieldItem @137:14-137:23
+                Name: Ident WATER @137:14-137:19
+                Value: IntLit Value=12 @137:21-137:23
+          Items[8]: FieldItem @138:5-138:14
+            Name: Ident flags @138:5-138:10
+            Value: ListLit @138:12-138:14
+          Items[9]: FieldItem @139:5-139:19
+            Name: Ident note @139:5-139:9
+            Value: StringLit @139:11-139:19
+              Parts[0]: text "Green."
+          Items[10]: FieldItem @140:5-140:14
+            Name: Ident target @140:5-140:11
+            Value: IntLit Value=3 @140:13-140:14
+          Items[11]: FieldItem @141:5-141:14
+            Name: Ident weight @141:5-141:11
+            Value: IntLit Value=3 @141:13-141:14
+          Items[12]: FieldItem @142:5-142:26
+            Name: Ident serial @142:5-142:11
+            Value: IntLit Value=1099511627778 @142:13-142:26
+  Decls[12]: RecordDecl @147:1-154:2
+    Doc: DocComment "A node of a tree." @146:1-146:22
+    Name: Ident Node @147:8-147:12
+    Body: RecordBody @147:13-154:2
+      Items[0]: FieldDecl @149:3-149:15
+        Doc: DocComment "Its name." @148:3-148:16
+        Name: Ident name @149:3-149:7
+        Type: NamedType @149:9-149:15
+          Name: QualifiedName String @149:9-149:15
+      Items[1]: FieldDecl @151:3-151:14
+        Doc: DocComment "The next node." @150:3-150:21
+        Name: Ident next @151:3-151:7
+        Type: OptionalType @151:9-151:14
+          Elem: NamedType @151:9-151:13
+            Name: QualifiedName Node @151:9-151:13
+      Items[2]: FieldDecl @153:3-153:15
+        Doc: DocComment "Its children." @152:3-152:20
+        Name: Ident kids @153:3-153:7
+        Type: ListType @153:9-153:15
+          Elem: NamedType @153:10-153:14
+            Name: QualifiedName Node @153:10-153:14
+  Decls[13]: LetDecl @157:1-163:2
+    Doc: DocComment "A recursive record." @156:1-156:24
+    Name: Ident tree @157:5-157:9
+    Type: ListType @157:11-157:17
+      Elem: NamedType @157:12-157:16
+        Name: QualifiedName Node @157:12-157:16
+    Value: ListLit @157:20-163:2
+      Elems[0]: BraceLit @158:3-162:4
+        Items[0]: FieldItem @159:5-159:19
+          Name: Ident name @159:5-159:9
+          Value: StringLit @159:11-159:19
+            Parts[0]: text "forest"
+        Items[1]: FieldItem @160:5-160:38
+          Name: Ident next @160:5-160:9
+          Value: BraceLit @160:11-160:38
+            Items[0]: FieldItem @160:13-160:26
+              Name: Ident name @160:13-160:17
+              Value: StringLit @160:19-160:26
+                Parts[0]: text "green"
+            Items[1]: FieldItem @160:28-160:36
+              Name: Ident kids @160:28-160:32
+              Value: ListLit @160:34-160:36
+        Items[2]: FieldItem @161:5-161:94
+          Name: Ident kids @161:5-161:9
+          Value: ListLit @161:11-161:94
+            Elems[0]: BraceLit @161:12-161:39
+              Items[0]: FieldItem @161:14-161:27
+                Name: Ident name @161:14-161:18
+                Value: StringLit @161:20-161:27
+                  Parts[0]: text "blade"
+              Items[1]: FieldItem @161:29-161:37
+                Name: Ident kids @161:29-161:33
+                Value: ListLit @161:35-161:37
+            Elems[1]: BraceLit @161:41-161:93
+              Items[0]: FieldItem @161:43-161:55
+                Name: Ident name @161:43-161:47
+                Value: StringLit @161:49-161:55
+                  Parts[0]: text "iron"
+              Items[1]: FieldItem @161:57-161:91
+                Name: Ident kids @161:57-161:61
+                Value: ListLit @161:63-161:91
+                  Elems[0]: BraceLit @161:64-161:90
+                    Items[0]: FieldItem @161:66-161:78
+                      Name: Ident name @161:66-161:70
+                      Value: StringLit @161:72-161:78
+                        Parts[0]: text "herb"
+                    Items[1]: FieldItem @161:80-161:88
+                      Name: Ident kids @161:80-161:84
+                      Value: ListLit @161:86-161:88
+  Decls[14]: VariantDecl @166:1-177:2
+    Doc: DocComment "A shape." @165:1-165:13
+    Name: Ident Shape @166:9-166:14
+    Items[0]: VariantCase @168:3-171:4
+      Doc: DocComment "A herb." @167:3-167:14
+      Name: Ident herb @168:3-168:7
+      Body: RecordBody @168:8-171:4
+        Items[0]: FieldDecl @170:5-170:14
+          Doc: DocComment "Its size." @169:5-169:18
+          Name: Ident size @170:5-170:9
+          Type: NamedType @170:11-170:14
+            Name: QualifiedName Int @170:11-170:14
+    Items[1]: VariantCase @173:3-176:4
+      Doc: DocComment "A forest." @172:3-172:16
+      Name: Ident forest @173:3-173:9
+      Body: RecordBody @173:10-176:4
+        Items[0]: FieldDecl @175:5-175:18
+          Doc: DocComment "Its shapes." @174:5-174:20
+          Name: Ident kids @175:5-175:9
+          Type: ListType @175:11-175:18
+            Elem: NamedType @175:12-175:17
+              Name: QualifiedName Shape @175:12-175:17
+  Decls[15]: LetDecl @180:1-180:97
+    Doc: DocComment "A recursive variant." @179:1-179:25
+    Name: Ident shapes @180:5-180:11
+    Type: ListType @180:13-180:20
+      Elem: NamedType @180:14-180:19
+        Name: QualifiedName Shape @180:14-180:19
+    Value: ListLit @180:23-180:97
+      Elems[0]: TypedLit @180:24-180:96
+        Type: QualifiedName forest @180:24-180:30
+        Lit: BraceLit @180:31-180:96
+          Items[0]: FieldItem @180:33-180:94
+            Name: Ident kids @180:33-180:37
+            Value: ListLit @180:39-180:94
+              Elems[0]: TypedLit @180:40-180:56
+                Type: QualifiedName herb @180:40-180:44
+                Lit: BraceLit @180:45-180:56
+                  Items[0]: FieldItem @180:47-180:54
+                    Name: Ident size @180:47-180:51
+                    Value: IntLit Value=1 @180:53-180:54
+              Elems[1]: TypedLit @180:58-180:93
+                Type: QualifiedName forest @180:58-180:64
+                Lit: BraceLit @180:65-180:93
+                  Items[0]: FieldItem @180:67-180:91
+                    Name: Ident kids @180:67-180:71
+                    Value: ListLit @180:73-180:91
+                      Elems[0]: TypedLit @180:74-180:90
+                        Type: QualifiedName herb @180:74-180:78
+                        Lit: BraceLit @180:79-180:90
+                          Items[0]: FieldItem @180:81-180:88
+                            Name: Ident size @180:81-180:85
+                            Value: IntLit Value=2 @180:87-180:88
+  Decls[16]: RecordDecl @183:1-188:2
+    Doc: DocComment "A shelf." @182:1-182:13
+    Name: Ident Shelf @183:8-183:13
+    Body: RecordBody @183:14-188:2
+      Items[0]: FieldDecl @185:3-185:16
+        Doc: DocComment "Its label." @184:3-184:17
+        Name: Ident label @185:3-185:8
+        Type: NamedType @185:10-185:16
+          Name: QualifiedName String @185:10-185:16
+      Items[1]: FieldDecl @187:3-187:14
+        Doc: DocComment "Its root node." @186:3-186:21
+        Name: Ident root @187:3-187:7
+        Type: OptionalType @187:9-187:14
+          Elem: NamedType @187:9-187:13
+            Name: QualifiedName Node @187:9-187:13
+  Decls[17]: LetDecl @191:1-194:2
+    Doc: DocComment "A class first met at an optional field." @190:1-190:44
+    Name: Ident shelves @191:5-191:12
+    Type: ListType @191:14-191:21
+      Elem: NamedType @191:15-191:20
+        Name: QualifiedName Shelf @191:15-191:20
+    Value: ListLit @191:24-194:2
+      Elems[0]: BraceLit @192:3-192:83
+        Items[0]: FieldItem @192:5-192:18
+          Name: Ident label @192:5-192:10
+          Value: StringLit @192:12-192:18
+            Parts[0]: text "fine"
+        Items[1]: FieldItem @192:20-192:81
+          Name: Ident root @192:20-192:24
+          Value: BraceLit @192:26-192:81
+            Items[0]: FieldItem @192:28-192:41
+              Name: Ident name @192:28-192:32
+              Value: StringLit @192:34-192:41
+                Parts[0]: text "sword"
+            Items[1]: FieldItem @192:43-192:79
+              Name: Ident kids @192:43-192:47
+              Value: ListLit @192:49-192:79
+                Elems[0]: BraceLit @192:50-192:78
+                  Items[0]: FieldItem @192:52-192:66
+                    Name: Ident name @192:52-192:56
+                    Value: StringLit @192:58-192:66
+                      Parts[0]: text "shield"
+                  Items[1]: FieldItem @192:68-192:76
+                    Name: Ident kids @192:68-192:72
+                    Value: ListLit @192:74-192:76
+      Elems[1]: BraceLit @193:3-193:20
+        Items[0]: FieldItem @193:5-193:18
+          Name: Ident label @193:5-193:10
+          Value: StringLit @193:12-193:18
+            Parts[0]: text "rare"
+  Decls[18]: RecordDecl @197:1-200:2
+    Doc: DocComment "A forest." @196:1-196:14
+    Name: Ident Forest @197:8-197:14
+    Body: RecordBody @197:15-200:2
+      Items[0]: FieldDecl @199:3-199:16
+        Doc: DocComment "Its trees." @198:3-198:17
+        Name: Ident trees @199:3-199:8
+        Type: ListType @199:10-199:16
+          Elem: NamedType @199:11-199:15
+            Name: QualifiedName Node @199:11-199:15
+  Decls[19]: LetDecl @203:1-206:2
+    Doc: DocComment "A class first met at a list that is no cut." @202:1-202:48
+    Name: Ident forests @203:5-203:12
+    Type: ListType @203:14-203:22
+      Elem: NamedType @203:15-203:21
+        Name: QualifiedName Forest @203:15-203:21
+    Value: ListLit @203:25-206:2
+      Elems[0]: BraceLit @204:3-204:97
+        Items[0]: FieldItem @204:5-204:95
+          Name: Ident trees @204:5-204:10
+          Value: ListLit @204:12-204:95
+            Elems[0]: BraceLit @204:13-204:40
+              Items[0]: FieldItem @204:15-204:28
+                Name: Ident name @204:15-204:19
+                Value: StringLit @204:21-204:28
+                  Parts[0]: text "blade"
+              Items[1]: FieldItem @204:30-204:38
+                Name: Ident kids @204:30-204:34
+                Value: ListLit @204:36-204:38
+            Elems[1]: BraceLit @204:42-204:94
+              Items[0]: FieldItem @204:44-204:56
+                Name: Ident name @204:44-204:48
+                Value: StringLit @204:50-204:56
+                  Parts[0]: text "iron"
+              Items[1]: FieldItem @204:58-204:92
+                Name: Ident kids @204:58-204:62
+                Value: ListLit @204:64-204:92
+                  Elems[0]: BraceLit @204:65-204:91
+                    Items[0]: FieldItem @204:67-204:79
+                      Name: Ident name @204:67-204:71
+                      Value: StringLit @204:73-204:79
+                        Parts[0]: text "herb"
+                    Items[1]: FieldItem @204:81-204:89
+                      Name: Ident kids @204:81-204:85
+                      Value: ListLit @204:87-204:89
+      Elems[1]: BraceLit @205:3-205:16
+        Items[0]: FieldItem @205:5-205:14
+          Name: Ident trees @205:5-205:10
+          Value: ListLit @205:12-205:14
+  Decls[20]: RecordDecl @209:1-214:2
+    Doc: DocComment "A pair of nodes." @208:1-208:21
+    Name: Ident Pair @209:8-209:12
+    Body: RecordBody @209:13-214:2
+      Items[0]: FieldDecl @211:3-211:14
+        Doc: DocComment "Its left node." @210:3-210:21
+        Name: Ident left @211:3-211:7
+        Type: OptionalType @211:9-211:14
+          Elem: NamedType @211:9-211:13
+            Name: QualifiedName Node @211:9-211:13
+      Items[1]: FieldDecl @213:3-213:15
+        Doc: DocComment "Its right node." @212:3-212:22
+        Name: Ident right @213:3-213:8
+        Type: OptionalType @213:10-213:15
+          Elem: NamedType @213:10-213:14
+            Name: QualifiedName Node @213:10-213:14
+  Decls[21]: LetDecl @217:1-220:2
+    Doc: DocComment "Two non-cut fields of one class." @216:1-216:37
+    Name: Ident pairs @217:5-217:10
+    Type: ListType @217:12-217:18
+      Elem: NamedType @217:13-217:17
+        Name: QualifiedName Pair @217:13-217:17
+    Value: ListLit @217:21-220:2
+      Elems[0]: BraceLit @218:3-218:77
+        Items[0]: FieldItem @218:5-218:38
+          Name: Ident left @218:5-218:9
+          Value: BraceLit @218:11-218:38
+            Items[0]: FieldItem @218:13-218:26
+              Name: Ident name @218:13-218:17
+              Value: StringLit @218:19-218:26
+                Parts[0]: text "sword"
+            Items[1]: FieldItem @218:28-218:36
+              Name: Ident kids @218:28-218:32
+              Value: ListLit @218:34-218:36
+        Items[1]: FieldItem @218:40-218:75
+          Name: Ident right @218:40-218:45
+          Value: BraceLit @218:47-218:75
+            Items[0]: FieldItem @218:49-218:63
+              Name: Ident name @218:49-218:53
+              Value: StringLit @218:55-218:63
+                Parts[0]: text "shield"
+            Items[1]: FieldItem @218:65-218:73
+              Name: Ident kids @218:65-218:69
+              Value: ListLit @218:71-218:73
+      Elems[1]: BraceLit @219:3-219:40
+        Items[0]: FieldItem @219:5-219:38
+          Name: Ident right @219:5-219:10
+          Value: BraceLit @219:12-219:38
+            Items[0]: FieldItem @219:14-219:26
+              Name: Ident name @219:14-219:18
+              Value: StringLit @219:20-219:26
+                Parts[0]: text "herb"
+            Items[1]: FieldItem @219:28-219:36
+              Name: Ident kids @219:28-219:32
+              Value: ListLit @219:34-219:36
+  Decls[22]: RecordDecl @223:1-228:2
+    Doc: DocComment "One half of a mutual recursion." @222:1-222:36
+    Name: Ident A @223:8-223:9
+    Body: RecordBody @223:10-228:2
+      Items[0]: FieldDecl @225:3-225:15
+        Doc: DocComment "Its name." @224:3-224:16
+        Name: Ident name @225:3-225:7
+        Type: NamedType @225:9-225:15
+          Name: QualifiedName String @225:9-225:15
+      Items[1]: FieldDecl @227:3-227:7
+        Doc: DocComment "Its b." @226:3-226:13
+        Name: Ident b @227:3-227:4
+        Type: NamedType @227:6-227:7
+          Name: QualifiedName B @227:6-227:7
+  Decls[23]: RecordDecl @231:1-236:2
+    Doc: DocComment "The other half." @230:1-230:20
+    Name: Ident B @231:8-231:9
+    Body: RecordBody @231:10-236:2
+      Items[0]: FieldDecl @233:3-233:9
+        Doc: DocComment "A number." @232:3-232:16
+        Name: Ident n @233:3-233:4
+        Type: NamedType @233:6-233:9
+          Name: QualifiedName Int @233:6-233:9
+      Items[1]: FieldDecl @235:3-235:8
+        Doc: DocComment "Its a." @234:3-234:13
+        Name: Ident a @235:3-235:4
+        Type: OptionalType @235:6-235:8
+          Elem: NamedType @235:6-235:7
+            Name: QualifiedName A @235:6-235:7
+  Decls[24]: LetDecl @239:1-239:84
+    Doc: DocComment "Mutual recursion, two segments." @238:1-238:36
+    Name: Ident chain @239:5-239:10
+    Type: ListType @239:12-239:15
+      Elem: NamedType @239:13-239:14
+        Name: QualifiedName A @239:13-239:14
+    Value: ListLit @239:18-239:84
+      Elems[0]: BraceLit @239:19-239:83
+        Items[0]: FieldItem @239:21-239:34
+          Name: Ident name @239:21-239:25
+          Value: StringLit @239:27-239:34
+            Parts[0]: text "blade"
+        Items[1]: FieldItem @239:36-239:81
+          Name: Ident b @239:36-239:37
+          Value: BraceLit @239:39-239:81
+            Items[0]: FieldItem @239:41-239:45
+              Name: Ident n @239:41-239:42
+              Value: IntLit Value=1 @239:44-239:45
+            Items[1]: FieldItem @239:47-239:79
+              Name: Ident a @239:47-239:48
+              Value: BraceLit @239:50-239:79
+                Items[0]: FieldItem @239:52-239:64
+                  Name: Ident name @239:52-239:56
+                  Value: StringLit @239:58-239:64
+                    Parts[0]: text "iron"
+                Items[1]: FieldItem @239:66-239:77
+                  Name: Ident b @239:66-239:67
+                  Value: BraceLit @239:69-239:77
+                    Items[0]: FieldItem @239:71-239:75
+                      Name: Ident n @239:71-239:72
+                      Value: IntLit Value=2 @239:74-239:75
+  Decls[25]: LetDecl @242:1-242:29
+    Doc: DocComment "A motto: a String value, read out of line." @241:1-241:47
+    Name: Ident motto @242:5-242:10
+    Type: NamedType @242:12-242:18
+      Name: QualifiedName String @242:12-242:18
+    Value: StringLit @242:21-242:29
+      Parts[0]: text "forest"
+  Decls[26]: RecordDecl @245:1-254:2
+    Doc: DocComment "A shop." @244:1-244:12
+    Name: Ident Shop @245:8-245:12
+    Body: RecordBody @245:13-254:2
+      Items[0]: FieldDecl @247:3-247:15
+        Doc: DocComment "Its name." @246:3-246:16
+        Name: Ident name @247:3-247:7
+        Type: NamedType @247:9-247:15
+          Name: QualifiedName String @247:9-247:15
+      Items[1]: FieldDecl @249:3-249:13
+        Doc: DocComment "Open or not." @248:3-248:19
+        Name: Ident open @249:3-249:7
+        Type: NamedType @249:9-249:13
+          Name: QualifiedName Bool @249:9-249:13
+      Items[2]: FieldDecl @251:3-251:22
+        Doc: DocComment "The featured item." @250:3-250:25
+        Name: Ident featured @251:3-251:11
+        Type: RefType @251:13-251:22
+          Name: QualifiedName items @251:17-251:22
+      Items[3]: FieldDecl @253:3-253:18
+        Doc: DocComment "Prices." @252:3-252:14
+        Name: Ident prices @253:3-253:9
+        Type: ListType @253:11-253:18
+          Elem: NamedType @253:12-253:17
+            Name: QualifiedName Price @253:12-253:17
+  Decls[27]: LetDecl @257:1-262:2
+    Doc: DocComment "The shop." @256:1-256:14
+    Name: Ident shop @257:5-257:9
+    Type: NamedType @257:11-257:15
+      Name: QualifiedName Shop @257:11-257:15
+    Value: BraceLit @257:18-262:2
+      Items[0]: FieldItem @258:3-258:25
+        Name: Ident name @258:3-258:7
+        Value: StringLit @258:9-258:25
+          Parts[0]: text "Rinn's General"
+      Items[1]: FieldItem @259:3-259:13
+        Name: Ident open @259:3-259:7
+        Value: BoolLit Value @259:9-259:13
+      Items[2]: FieldItem @260:3-260:18
+        Name: Ident featured @260:3-260:11
+        Value: IdentExpr sword @260:13-260:18
+      Items[3]: FieldItem @261:3-261:57
+        Name: Ident prices @261:3-261:9
+        Value: ListLit @261:11-261:57
+          Elems[0]: BraceLit @261:12-261:25
+            Items[0]: FieldItem @261:14-261:23
+              Name: Ident gold @261:14-261:18
+              Value: IntLit Value=100 @261:20-261:23
+          Elems[1]: BraceLit @261:27-261:56
+            Items[0]: FieldItem @261:29-261:38
+              Name: Ident gold @261:29-261:33
+              Value: IntLit Value=250 @261:35-261:38
+            Items[1]: FieldItem @261:40-261:54
+              Name: Ident discount @261:40-261:48
+              Value: FloatLit Coef=75 Exp=-2 @261:50-261:54
+  Decls[28]: LetDecl @265:1-265:56
+    Doc: DocComment "Monsters of zoo, held by shop." @264:1-264:35
+    Name: Ident wildlife @265:5-265:13
+    Type: ListType @265:15-265:28
+      Elem: NamedType @265:16-265:27
+        Name: QualifiedName zoo.Monster @265:16-265:27
+    Value: ListLit @265:31-265:56
+      Elems[0]: BraceLit @265:32-265:55
+        Items[0]: FieldItem @265:34-265:46
+          Name: Ident name @265:34-265:38
+          Value: StringLit @265:40-265:46
+            Parts[0]: text "Crow"
+        Items[1]: FieldItem @265:48-265:53
+          Name: Ident hp @265:48-265:50
+          Value: IntLit Value=3 @265:52-265:53
+  Decls[29]: FnDecl @268:1-275:2
+    Doc: DocComment "A price by rarity and element: a lookup, 9 cells." @267:1-267:54
+    Mods: Modifiers Export="export" @268:1-268:7
+    Name: Ident priceOf @268:11-268:18
+    Params[0]: Param @268:19-268:33
+      Name: Ident rarity @268:19-268:25
+      Type: NamedType @268:27-268:33
+        Name: QualifiedName Rarity @268:27-268:33
+    Params[1]: Param @268:35-268:51
+      Name: Ident element @268:35-268:42
+      Type: NamedType @268:44-268:51
+        Name: QualifiedName Element @268:44-268:51
+    Result: NamedType @268:56-268:59
+      Name: QualifiedName Int @268:56-268:59
+    Body: Block @268:60-275:2
+      Stmts[0]: VarStmt @269:3-269:18
+        Name: Ident x @269:7-269:8
+        Type: NamedType @269:10-269:13
+          Name: QualifiedName Int @269:10-269:13
+        Value: IntLit Value=10 @269:16-269:18
+      Stmts[1]: IfStmt @270:3-270:38
+        Cond: BinaryExpr Op=== @270:6-270:27
+          X: IdentExpr rarity @270:6-270:12
+          Y: SelectorExpr @270:16-270:27
+            X: IdentExpr Rarity @270:16-270:22
+            Name: Ident fine @270:23-270:27
+        Then: Block @270:28-270:38
+          Stmts[0]: AssignStmt Op== @270:30-270:36
+            Target: IdentExpr x @270:30-270:31
+            Value: IntLit Value=20 @270:34-270:36
+      Stmts[2]: IfStmt @271:3-271:38
+        Cond: BinaryExpr Op=== @271:6-271:27
+          X: IdentExpr rarity @271:6-271:12
+          Y: SelectorExpr @271:16-271:27
+            X: IdentExpr Rarity @271:16-271:22
+            Name: Ident rare @271:23-271:27
+        Then: Block @271:28-271:38
+          Stmts[0]: AssignStmt Op== @271:30-271:36
+            Target: IdentExpr x @271:30-271:31
+            Value: IntLit Value=40 @271:34-271:36
+      Stmts[3]: IfStmt @272:3-272:44
+        Cond: BinaryExpr Op=== @272:6-272:30
+          X: IdentExpr element @272:6-272:13
+          Y: SelectorExpr @272:17-272:30
+            X: IdentExpr Element @272:17-272:24
+            Name: Ident WATER @272:25-272:30
+        Then: Block @272:31-272:44
+          Stmts[0]: AssignStmt Op== @272:33-272:42
+            Target: IdentExpr x @272:33-272:34
+            Value: BinaryExpr Op=+ @272:37-272:42
+              X: IdentExpr x @272:37-272:38
+              Y: IntLit Value=1 @272:41-272:42
+      Stmts[4]: IfStmt @273:3-273:43
+        Cond: BinaryExpr Op=== @273:6-273:29
+          X: IdentExpr element @273:6-273:13
+          Y: SelectorExpr @273:17-273:29
+            X: IdentExpr Element @273:17-273:24
+            Name: Ident WIND @273:25-273:29
+        Then: Block @273:30-273:43
+          Stmts[0]: AssignStmt Op== @273:32-273:41
+            Target: IdentExpr x @273:32-273:33
+            Value: BinaryExpr Op=+ @273:36-273:41
+              X: IdentExpr x @273:36-273:37
+              Y: IntLit Value=2 @273:40-273:41
+      Stmts[5]: ReturnStmt @274:3-274:11
+        Value: IdentExpr x @274:10-274:11
+  Decls[30]: FnDecl @278:1-278:59
+    Doc: DocComment "A bulk price: an integer-parameter lookup." @277:1-277:47
+    Mods: Modifiers Export="export" @278:1-278:7
+    Name: Ident bulk @278:11-278:15
+    Params[0]: Param @278:16-278:29
+      Name: Ident n @278:16-278:17
+      Type: NamedType @278:19-278:29
+        Name: QualifiedName Int @278:19-278:22
+        Args: TypeArgs @278:22-278:29
+          Args[0]: RangeExpr Op=..= @278:23-278:28
+            Lo: IntLit Value=1 @278:23-278:24
+            Hi: IntLit Value=4 @278:27-278:28
+    Result: NamedType @278:34-278:37
+      Name: QualifiedName Int @278:34-278:37
+    Body: Block @278:38-278:59
+      Stmts[0]: ReturnStmt @278:40-278:57
+        Value: BinaryExpr Op=* @278:47-278:57
+          X: BinaryExpr Op=* @278:47-278:52
+            X: IdentExpr n @278:47-278:48
+            Y: IdentExpr n @278:51-278:52
+          Y: IntLit Value=10 @278:55-278:57
+  Decls[31]: FnDecl @281:1-283:2
+    Doc: DocComment "Bonus of an upgrade level, shaped as features.lookup's upgradeBonus: 21 cells computed at build time." @280:1-280:106
+    Mods: Modifiers Export="export" @281:1-281:7
+    Name: Ident upgradeBonus @281:11-281:23
+    Params[0]: Param @281:24-281:44
+      Name: Ident upgrade @281:24-281:31
+      Type: NamedType @281:33-281:44
+        Name: QualifiedName Int @281:33-281:36
+        Args: TypeArgs @281:36-281:44
+          Args[0]: RangeExpr Op=..= @281:37-281:43
+            Lo: IntLit Value=0 @281:37-281:38
+            Hi: IntLit Value=20 @281:41-281:43
+    Result: NamedType @281:49-281:52
+      Name: QualifiedName Int @281:49-281:52
+    Body: Block @281:53-283:2
+      Stmts[0]: ReturnStmt @282:3-282:41
+        Value: CallExpr @282:10-282:41
+          Fun: IdentExpr floor @282:10-282:15
+          Args[0]: Arg @282:16-282:40
+            Value: CallExpr @282:16-282:40
+              Fun: IdentExpr pow @282:16-282:19
+              Args[0]: Arg @282:20-282:34
+                Value: CallExpr @282:20-282:34
+                  Fun: IdentExpr Float @282:20-282:25
+                  Args[0]: Arg @282:26-282:33
+                    Value: IdentExpr upgrade @282:26-282:33
+              Args[1]: Arg @282:36-282:39
+                Value: FloatLit Coef=12 Exp=-1 @282:36-282:39
+  Decls[32]: TestDecl @285:1-290:2
+    Name: StringLit @285:6-285:15
+      Parts[0]: text "lookups"
+    Body: Block @285:16-290:2
+      Stmts[0]: ExpectStmt @286:3-286:35
+        X: BinaryExpr Op=== @286:10-286:35
+          X: CallExpr @286:10-286:29
+            Fun: IdentExpr priceOf @286:10-286:17
+            Args[0]: Arg @286:18-286:22
+              Value: IdentExpr rare @286:18-286:22
+            Args[1]: Arg @286:24-286:28
+              Value: IdentExpr WIND @286:24-286:28
+          Y: IntLit Value=42 @286:33-286:35
+      Stmts[1]: ExpectStmt @287:3-287:23
+        X: BinaryExpr Op=== @287:10-287:23
+          X: CallExpr @287:10-287:17
+            Fun: IdentExpr bulk @287:10-287:14
+            Args[0]: Arg @287:15-287:16
+              Value: IntLit Value=3 @287:15-287:16
+          Y: IntLit Value=90 @287:21-287:23
+      Stmts[2]: ExpectStmt @288:3-288:32
+        X: BinaryExpr Op=== @288:10-288:32
+          X: CallExpr @288:10-288:26
+            Fun: IdentExpr upgradeBonus @288:10-288:22
+            Args[0]: Arg @288:23-288:25
+              Value: IntLit Value=10 @288:23-288:25
+          Y: IntLit Value=15 @288:30-288:32
+      Stmts[3]: ExpectStmt @289:3-289:32
+        X: BinaryExpr Op=== @289:10-289:32
+          X: CallExpr @289:10-289:26
+            Fun: IdentExpr upgradeBonus @289:10-289:22
+            Args[0]: Arg @289:23-289:25
+              Value: IntLit Value=20 @289:23-289:25
+          Y: IntLit Value=36 @289:30-289:32
+  Decls[33]: EmitDecl @292:1-292:46
+    Target: Ident c @292:6-292:7
+    Options: BraceLit @292:8-292:46
+      Items[0]: FieldItem @292:10-292:28
+        Name: Ident out @292:10-292:13
+        Value: StringLit @292:15-292:28
+          Parts[0]: text "out/c/shop/"
+      Items[1]: FieldItem @292:30-292:44
+        Name: Ident prefix @292:30-292:36
+        Value: StringLit @292:38-292:44
+          Parts[0]: text "shop"
+== findings
+0 errors, 0 warnings in 1 package (…)

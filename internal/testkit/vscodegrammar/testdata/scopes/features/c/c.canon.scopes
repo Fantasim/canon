@@ -1,0 +1,760 @@
+1:0-99 "/// The C example, shaped as ADR-0030 §4.9's worked example (CODEGEN.md §8a.10): a coded table, a" comment.line.documentation.canon
+2:0-99 "/// foreign record value, refs across packages, lookups over enums and integers, recursive records," comment.line.documentation.canon
+3:0-97 "/// variants and classes, a String value. features.c.zoo emits its copy with a stable header. A C" comment.line.documentation.canon
+4:0-46 "/// program reads both in expected/consumer.c." comment.line.documentation.canon
+5:0-7 "package" keyword.other.canon
+5:8-18 "features.c" entity.name.namespace.canon
+7:0-6 "import" keyword.other.canon
+7:15-16 "." punctuation.accessor.canon
+7:16-17 "c" variable.other.property.canon
+7:17-18 "." punctuation.accessor.canon
+7:18-21 "zoo" variable.other.property.canon
+9:0-34 "/// The most items one slot holds." comment.line.documentation.canon
+10:0-5 "const" storage.type.canon
+10:6-15 "MAX_STACK" constant.other.canon
+10:16-17 "=" keyword.operator.canon
+10:18-20 "99" constant.numeric.integer.canon
+11:0-14 "/// Sales tax." comment.line.documentation.canon
+12:0-5 "const" storage.type.canon
+12:6-14 "TAX_RATE" constant.other.canon
+12:15-16 "=" keyword.operator.canon
+12:17-21 "0.15" constant.numeric.float.canon
+13:0-20 "/// The shop's sign." comment.line.documentation.canon
+14:0-5 "const" storage.type.canon
+14:6-15 "SHOP_NAME" constant.other.canon
+14:16-17 "=" keyword.operator.canon
+14:18-26 "\"Rinn's\"" string.quoted.double.canon
+15:0-26 "/// Time between restocks." comment.line.documentation.canon
+16:0-5 "const" storage.type.canon
+16:6-13 "RESTOCK" constant.other.canon
+16:14-15 "=" keyword.operator.canon
+16:16-21 "1m30s" constant.numeric.duration.canon
+18:0-24 "/// How rare an item is." comment.line.documentation.canon
+19:0-4 "enum" storage.type.canon
+19:5-11 "Rarity" entity.name.type.canon
+21:0-33 "/// An element, stored as a byte." comment.line.documentation.canon
+22:0-4 "enum" storage.type.canon
+22:5-12 "Element" entity.name.type.canon
+22:13-14 "@" meta.annotation.canon punctuation.definition.annotation.canon
+22:14-19 "codes" meta.annotation.canon entity.name.function.decorator.canon
+22:19-26 "(UInt8)" meta.annotation.canon
+22:29-33 "FIRE" constant.other.canon
+22:34-35 "=" keyword.operator.canon
+22:36-37 "1" constant.numeric.integer.canon
+22:39-44 "WATER" constant.other.canon
+22:45-46 "=" keyword.operator.canon
+22:47-48 "2" constant.numeric.integer.canon
+22:50-54 "WIND" constant.other.canon
+22:55-56 "=" keyword.operator.canon
+22:57-58 "4" constant.numeric.integer.canon
+24:0-29 "/// A flag: single-bit codes." comment.line.documentation.canon
+25:0-4 "enum" storage.type.canon
+25:5-9 "Flag" entity.name.type.canon
+25:10-11 "@" meta.annotation.canon punctuation.definition.annotation.canon
+25:11-16 "codes" meta.annotation.canon entity.name.function.decorator.canon
+25:16-23 "(UInt8)" meta.annotation.canon
+25:32-33 "=" keyword.operator.canon
+25:34-35 "1" constant.numeric.integer.canon
+25:43-44 "=" keyword.operator.canon
+25:45-46 "2" constant.numeric.integer.canon
+25:54-55 "=" keyword.operator.canon
+25:56-57 "4" constant.numeric.integer.canon
+27:0-12 "/// A price." comment.line.documentation.canon
+28:0-6 "record" storage.type.canon
+28:7-12 "Price" entity.name.type.canon
+29:0-11 "  /// Gold." comment.line.documentation.canon
+30:2-6 "gold" variable.other.property.canon
+30:6-7 ":" punctuation.separator.key.canon
+30:8-11 "Int" entity.name.type.canon
+30:12-13 "0" constant.numeric.integer.canon
+30:13-16 "..=" keyword.operator.canon
+30:16-25 "1_000_000" constant.numeric.integer.canon
+31:0-24 "  /// A discount, maybe." comment.line.documentation.canon
+32:2-10 "discount" variable.other.property.canon
+32:10-11 ":" punctuation.separator.key.canon
+32:12-19 "Float32" entity.name.type.canon
+32:19-20 "?" keyword.operator.canon
+35:0-28 "/// What using an item does." comment.line.documentation.canon
+36:0-7 "variant" storage.type.canon
+36:8-14 "Effect" entity.name.type.canon
+37:0-26 "  /// Restores hit points." comment.line.documentation.canon
+39:0-24 "    /// Points restored." comment.line.documentation.canon
+40:4-6 "hp" variable.other.property.canon
+40:6-7 ":" punctuation.separator.key.canon
+40:8-11 "Int" entity.name.type.canon
+42:0-18 "  /// Strengthens." comment.line.documentation.canon
+44:0-20 "    /// The element." comment.line.documentation.canon
+45:4-11 "element" variable.other.property.canon
+45:11-12 ":" punctuation.separator.key.canon
+45:13-20 "Element" entity.name.type.canon
+46:0-17 "    /// How long." comment.line.documentation.canon
+47:4-10 "length" variable.other.property.canon
+47:10-11 ":" punctuation.separator.key.canon
+47:12-20 "Duration" entity.name.type.canon
+49:0-14 "  /// Nothing." comment.line.documentation.canon
+53:0-40 "/// What an item targets, by its rarity." comment.line.documentation.canon
+54:0-4 "type" storage.type.canon
+54:5-11 "Target" entity.name.type.canon
+54:12-13 "r" variable.other.property.canon
+54:13-14 ":" punctuation.separator.key.canon
+54:15-21 "Rarity" entity.name.type.canon
+54:23-24 "=" keyword.operator.canon
+54:25-30 "match" keyword.control.canon
+55:9-11 "=>" keyword.operator.canon
+55:12-15 "Int" entity.name.type.canon
+55:16-17 "1" constant.numeric.integer.canon
+55:17-19 ".." keyword.operator.canon
+56:7-9 "=>" keyword.operator.canon
+56:10-16 "String" entity.name.type.canon
+57:7-9 "=>" keyword.operator.canon
+57:10-13 "ref" storage.modifier.canon
+57:17-18 "." punctuation.accessor.canon
+57:18-26 "monsters" variable.other.property.canon
+60:0-12 "/// An item." comment.line.documentation.canon
+61:0-6 "record" storage.type.canon
+61:7-11 "Item" entity.name.type.canon
+62:0-15 "  /// Its code." comment.line.documentation.canon
+63:2-6 "code" variable.other.property.canon
+63:6-7 ":" punctuation.separator.key.canon
+63:8-14 "UInt16" entity.name.type.canon
+63:15-16 "@" punctuation.definition.annotation.canon
+63:16-22 "stable" entity.name.function.decorator.canon
+64:0-15 "  /// Its name." comment.line.documentation.canon
+65:2-6 "name" variable.other.property.canon
+65:6-7 ":" punctuation.separator.key.canon
+65:8-14 "String" entity.name.type.canon
+66:0-17 "  /// Its rarity." comment.line.documentation.canon
+67:2-8 "rarity" variable.other.property.canon
+67:8-9 ":" punctuation.separator.key.canon
+67:10-16 "Rarity" entity.name.type.canon
+68:0-16 "  /// Its price." comment.line.documentation.canon
+69:2-7 "price" variable.other.property.canon
+69:7-8 ":" punctuation.separator.key.canon
+69:9-14 "Price" entity.name.type.canon
+70:0-11 "  /// Tags." comment.line.documentation.canon
+71:2-6 "tags" variable.other.property.canon
+71:6-7 ":" punctuation.separator.key.canon
+71:9-15 "String" entity.name.type.canon
+72:0-25 "  /// Weights of weights." comment.line.documentation.canon
+73:2-9 "weights" variable.other.property.canon
+73:9-10 ":" punctuation.separator.key.canon
+73:13-16 "Int" entity.name.type.canon
+74:0-14 "  /// Effects." comment.line.documentation.canon
+75:2-9 "effects" variable.other.property.canon
+75:9-10 ":" punctuation.separator.key.canon
+75:12-18 "Effect" entity.name.type.canon
+76:0-23 "  /// Stock by element." comment.line.documentation.canon
+77:2-7 "stock" variable.other.property.canon
+77:7-8 ":" punctuation.separator.key.canon
+77:10-17 "Element" variable.other.property.canon
+77:17-18 ":" punctuation.separator.key.canon
+77:19-22 "Int" entity.name.type.canon
+78:0-12 "  /// Flags." comment.line.documentation.canon
+79:2-7 "flags" variable.other.property.canon
+79:7-8 ":" punctuation.separator.key.canon
+79:10-14 "Flag" entity.name.type.canon
+79:16-17 "@" meta.annotation.canon punctuation.definition.annotation.canon
+79:17-21 "json" meta.annotation.canon entity.name.function.decorator.canon
+79:21-27 "(bits)" meta.annotation.canon
+80:0-18 "  /// Who buys it." comment.line.documentation.canon
+81:2-8 "sellTo" variable.other.property.canon
+81:8-9 ":" punctuation.separator.key.canon
+81:10-13 "ref" storage.modifier.canon
+81:17-18 "." punctuation.accessor.canon
+81:18-26 "monsters" variable.other.property.canon
+81:26-27 "?" keyword.operator.canon
+82:0-17 "  /// An upgrade." comment.line.documentation.canon
+83:2-9 "upgrade" variable.other.property.canon
+83:9-10 ":" punctuation.separator.key.canon
+83:11-14 "ref" storage.modifier.canon
+83:20-21 "?" keyword.operator.canon
+84:0-13 "  /// A note." comment.line.documentation.canon
+85:2-6 "note" variable.other.property.canon
+85:6-7 ":" punctuation.separator.key.canon
+85:8-14 "String" entity.name.type.canon
+85:14-15 "?" keyword.operator.canon
+86:0-22 "  /// What it targets." comment.line.documentation.canon
+87:2-8 "target" variable.other.property.canon
+87:8-9 ":" punctuation.separator.key.canon
+87:10-16 "Target" entity.name.type.canon
+88:0-17 "  /// Its weight." comment.line.documentation.canon
+89:2-8 "weight" variable.other.property.canon
+89:8-9 ":" punctuation.separator.key.canon
+89:10-13 "Int" entity.name.type.canon
+90:0-22 "  /// A serial number." comment.line.documentation.canon
+91:2-8 "serial" variable.other.property.canon
+91:8-9 ":" punctuation.separator.key.canon
+91:10-13 "Int" entity.name.type.canon
+92:0-26 "  /// Whether it is cheap." comment.line.documentation.canon
+93:2-8 "export" storage.modifier.canon
+93:9-11 "fn" storage.type.function.canon
+93:12-19 "isCheap" entity.name.function.canon
+93:20-24 "self" variable.language.canon
+93:26-28 "->" keyword.operator.canon
+93:29-33 "Bool" entity.name.type.canon
+93:36-42 "return" keyword.control.canon
+93:48-49 "." punctuation.accessor.canon
+93:49-53 "gold" variable.other.property.canon
+93:54-55 "<" keyword.operator.canon
+93:56-59 "100" constant.numeric.integer.canon
+96:0-14 "/// The items." comment.line.documentation.canon
+97:0-3 "let" storage.type.canon
+97:4-9 "items" variable.other.property.canon
+97:9-10 ":" punctuation.separator.key.canon
+97:11-17 "stable" storage.modifier.canon
+97:18-23 "table" storage.type.canon
+97:24-28 "Item" entity.name.type.canon
+97:29-30 "=" keyword.operator.canon
+99:4-8 "code" variable.other.property.canon
+99:8-9 ":" punctuation.separator.key.canon
+99:10-12 "10" constant.numeric.integer.canon
+100:4-8 "name" variable.other.property.canon
+100:8-9 ":" punctuation.separator.key.canon
+100:10-17 "\"Sword\"" string.quoted.double.canon
+101:4-10 "rarity" variable.other.property.canon
+101:10-11 ":" punctuation.separator.key.canon
+102:4-9 "price" variable.other.property.canon
+102:9-10 ":" punctuation.separator.key.canon
+102:13-17 "gold" variable.other.property.canon
+102:17-18 ":" punctuation.separator.key.canon
+102:19-22 "250" constant.numeric.integer.canon
+103:4-8 "tags" variable.other.property.canon
+103:8-9 ":" punctuation.separator.key.canon
+103:11-18 "\"sharp\"" string.quoted.double.canon
+103:20-27 "\"steel\"" string.quoted.double.canon
+104:4-11 "weights" variable.other.property.canon
+104:11-12 ":" punctuation.separator.key.canon
+104:15-16 "1" constant.numeric.integer.canon
+104:18-19 "2" constant.numeric.integer.canon
+104:23-24 "3" constant.numeric.integer.canon
+105:4-11 "effects" variable.other.property.canon
+105:11-12 ":" punctuation.separator.key.canon
+105:21-23 "hp" variable.other.property.canon
+105:23-24 ":" punctuation.separator.key.canon
+105:25-26 "5" constant.numeric.integer.canon
+105:37-44 "element" variable.other.property.canon
+105:44-45 ":" punctuation.separator.key.canon
+105:46-50 "FIRE" constant.other.canon
+105:52-58 "length" variable.other.property.canon
+105:58-59 ":" punctuation.separator.key.canon
+105:60-63 "30s" constant.numeric.duration.canon
+106:4-9 "stock" variable.other.property.canon
+106:9-10 ":" punctuation.separator.key.canon
+106:13-17 "FIRE" variable.other.property.canon
+106:17-18 ":" punctuation.separator.key.canon
+106:19-20 "2" constant.numeric.integer.canon
+106:22-26 "WIND" variable.other.property.canon
+106:26-27 ":" punctuation.separator.key.canon
+106:28-29 "1" constant.numeric.integer.canon
+107:4-9 "flags" variable.other.property.canon
+107:9-10 ":" punctuation.separator.key.canon
+108:4-10 "sellTo" variable.other.property.canon
+108:10-11 ":" punctuation.separator.key.canon
+109:4-11 "upgrade" variable.other.property.canon
+109:11-12 ":" punctuation.separator.key.canon
+110:4-8 "note" variable.other.property.canon
+110:8-9 ":" punctuation.separator.key.canon
+110:10-27 "\"Forged in Rinn.\"" string.quoted.double.canon
+111:4-10 "target" variable.other.property.canon
+111:10-11 ":" punctuation.separator.key.canon
+112:4-10 "weight" variable.other.property.canon
+112:10-11 ":" punctuation.separator.key.canon
+112:12-13 "3" constant.numeric.integer.canon
+113:4-10 "serial" variable.other.property.canon
+113:10-11 ":" punctuation.separator.key.canon
+113:12-25 "1099511627776" constant.numeric.integer.canon
+116:4-8 "code" variable.other.property.canon
+116:8-9 ":" punctuation.separator.key.canon
+116:10-12 "11" constant.numeric.integer.canon
+117:4-8 "name" variable.other.property.canon
+117:8-9 ":" punctuation.separator.key.canon
+117:10-18 "\"Shield\"" string.quoted.double.canon
+118:4-10 "rarity" variable.other.property.canon
+118:10-11 ":" punctuation.separator.key.canon
+119:4-9 "price" variable.other.property.canon
+119:9-10 ":" punctuation.separator.key.canon
+119:13-17 "gold" variable.other.property.canon
+119:17-18 ":" punctuation.separator.key.canon
+119:19-21 "90" constant.numeric.integer.canon
+119:23-31 "discount" variable.other.property.canon
+119:31-32 ":" punctuation.separator.key.canon
+119:33-36 "0.5" constant.numeric.float.canon
+120:4-8 "tags" variable.other.property.canon
+120:8-9 ":" punctuation.separator.key.canon
+120:11-18 "\"steel\"" string.quoted.double.canon
+121:4-11 "weights" variable.other.property.canon
+121:11-12 ":" punctuation.separator.key.canon
+122:4-11 "effects" variable.other.property.canon
+122:11-12 ":" punctuation.separator.key.canon
+123:4-9 "stock" variable.other.property.canon
+123:9-10 ":" punctuation.separator.key.canon
+124:4-9 "flags" variable.other.property.canon
+124:9-10 ":" punctuation.separator.key.canon
+125:4-10 "target" variable.other.property.canon
+125:10-11 ":" punctuation.separator.key.canon
+125:12-19 "\"front\"" string.quoted.double.canon
+126:4-10 "weight" variable.other.property.canon
+126:10-11 ":" punctuation.separator.key.canon
+126:12-13 "7" constant.numeric.integer.canon
+127:4-10 "serial" variable.other.property.canon
+127:10-11 ":" punctuation.separator.key.canon
+127:12-25 "1099511627777" constant.numeric.integer.canon
+130:4-8 "code" variable.other.property.canon
+130:8-9 ":" punctuation.separator.key.canon
+130:10-12 "20" constant.numeric.integer.canon
+131:4-8 "name" variable.other.property.canon
+131:8-9 ":" punctuation.separator.key.canon
+131:10-16 "\"Herb\"" string.quoted.double.canon
+132:4-10 "rarity" variable.other.property.canon
+132:10-11 ":" punctuation.separator.key.canon
+133:4-9 "price" variable.other.property.canon
+133:9-10 ":" punctuation.separator.key.canon
+133:13-17 "gold" variable.other.property.canon
+133:17-18 ":" punctuation.separator.key.canon
+133:19-20 "3" constant.numeric.integer.canon
+133:22-30 "discount" variable.other.property.canon
+133:30-31 ":" punctuation.separator.key.canon
+133:32-36 "0.75" constant.numeric.float.canon
+134:4-8 "tags" variable.other.property.canon
+134:8-9 ":" punctuation.separator.key.canon
+135:4-11 "weights" variable.other.property.canon
+135:11-12 ":" punctuation.separator.key.canon
+136:4-11 "effects" variable.other.property.canon
+136:11-12 ":" punctuation.separator.key.canon
+137:4-9 "stock" variable.other.property.canon
+137:9-10 ":" punctuation.separator.key.canon
+137:13-18 "WATER" variable.other.property.canon
+137:18-19 ":" punctuation.separator.key.canon
+137:20-22 "12" constant.numeric.integer.canon
+138:4-9 "flags" variable.other.property.canon
+138:9-10 ":" punctuation.separator.key.canon
+139:4-8 "note" variable.other.property.canon
+139:8-9 ":" punctuation.separator.key.canon
+139:10-18 "\"Green.\"" string.quoted.double.canon
+140:4-10 "target" variable.other.property.canon
+140:10-11 ":" punctuation.separator.key.canon
+140:12-13 "3" constant.numeric.integer.canon
+141:4-10 "weight" variable.other.property.canon
+141:10-11 ":" punctuation.separator.key.canon
+141:12-13 "3" constant.numeric.integer.canon
+142:4-10 "serial" variable.other.property.canon
+142:10-11 ":" punctuation.separator.key.canon
+142:12-25 "1099511627778" constant.numeric.integer.canon
+146:0-21 "/// A node of a tree." comment.line.documentation.canon
+147:0-6 "record" storage.type.canon
+147:7-11 "Node" entity.name.type.canon
+148:0-15 "  /// Its name." comment.line.documentation.canon
+149:2-6 "name" variable.other.property.canon
+149:6-7 ":" punctuation.separator.key.canon
+149:8-14 "String" entity.name.type.canon
+150:0-20 "  /// The next node." comment.line.documentation.canon
+151:2-6 "next" variable.other.property.canon
+151:6-7 ":" punctuation.separator.key.canon
+151:8-12 "Node" entity.name.type.canon
+151:12-13 "?" keyword.operator.canon
+152:0-19 "  /// Its children." comment.line.documentation.canon
+153:2-6 "kids" variable.other.property.canon
+153:6-7 ":" punctuation.separator.key.canon
+153:9-13 "Node" entity.name.type.canon
+156:0-23 "/// A recursive record." comment.line.documentation.canon
+157:0-3 "let" storage.type.canon
+157:4-8 "tree" variable.other.property.canon
+157:8-9 ":" punctuation.separator.key.canon
+157:11-15 "Node" entity.name.type.canon
+157:17-18 "=" keyword.operator.canon
+159:4-8 "name" variable.other.property.canon
+159:8-9 ":" punctuation.separator.key.canon
+159:10-18 "\"forest\"" string.quoted.double.canon
+160:4-8 "next" variable.other.property.canon
+160:8-9 ":" punctuation.separator.key.canon
+160:12-16 "name" variable.other.property.canon
+160:16-17 ":" punctuation.separator.key.canon
+160:18-25 "\"green\"" string.quoted.double.canon
+160:27-31 "kids" variable.other.property.canon
+160:31-32 ":" punctuation.separator.key.canon
+161:4-8 "kids" variable.other.property.canon
+161:8-9 ":" punctuation.separator.key.canon
+161:13-17 "name" variable.other.property.canon
+161:17-18 ":" punctuation.separator.key.canon
+161:19-26 "\"blade\"" string.quoted.double.canon
+161:28-32 "kids" variable.other.property.canon
+161:32-33 ":" punctuation.separator.key.canon
+161:42-46 "name" variable.other.property.canon
+161:46-47 ":" punctuation.separator.key.canon
+161:48-54 "\"iron\"" string.quoted.double.canon
+161:56-60 "kids" variable.other.property.canon
+161:60-61 ":" punctuation.separator.key.canon
+161:65-69 "name" variable.other.property.canon
+161:69-70 ":" punctuation.separator.key.canon
+161:71-77 "\"herb\"" string.quoted.double.canon
+161:79-83 "kids" variable.other.property.canon
+161:83-84 ":" punctuation.separator.key.canon
+165:0-12 "/// A shape." comment.line.documentation.canon
+166:0-7 "variant" storage.type.canon
+166:8-13 "Shape" entity.name.type.canon
+167:0-13 "  /// A herb." comment.line.documentation.canon
+169:0-17 "    /// Its size." comment.line.documentation.canon
+170:4-8 "size" variable.other.property.canon
+170:8-9 ":" punctuation.separator.key.canon
+170:10-13 "Int" entity.name.type.canon
+172:0-15 "  /// A forest." comment.line.documentation.canon
+174:0-19 "    /// Its shapes." comment.line.documentation.canon
+175:4-8 "kids" variable.other.property.canon
+175:8-9 ":" punctuation.separator.key.canon
+175:11-16 "Shape" entity.name.type.canon
+179:0-24 "/// A recursive variant." comment.line.documentation.canon
+180:0-3 "let" storage.type.canon
+180:4-10 "shapes" variable.other.property.canon
+180:10-11 ":" punctuation.separator.key.canon
+180:13-18 "Shape" entity.name.type.canon
+180:20-21 "=" keyword.operator.canon
+180:32-36 "kids" variable.other.property.canon
+180:36-37 ":" punctuation.separator.key.canon
+180:46-50 "size" variable.other.property.canon
+180:50-51 ":" punctuation.separator.key.canon
+180:52-53 "1" constant.numeric.integer.canon
+180:66-70 "kids" variable.other.property.canon
+180:70-71 ":" punctuation.separator.key.canon
+180:80-84 "size" variable.other.property.canon
+180:84-85 ":" punctuation.separator.key.canon
+180:86-87 "2" constant.numeric.integer.canon
+182:0-12 "/// A shelf." comment.line.documentation.canon
+183:0-6 "record" storage.type.canon
+183:7-12 "Shelf" entity.name.type.canon
+184:0-16 "  /// Its label." comment.line.documentation.canon
+185:2-7 "label" variable.other.property.canon
+185:7-8 ":" punctuation.separator.key.canon
+185:9-15 "String" entity.name.type.canon
+186:0-20 "  /// Its root node." comment.line.documentation.canon
+187:2-6 "root" variable.other.property.canon
+187:6-7 ":" punctuation.separator.key.canon
+187:8-12 "Node" entity.name.type.canon
+187:12-13 "?" keyword.operator.canon
+190:0-43 "/// A class first met at an optional field." comment.line.documentation.canon
+191:0-3 "let" storage.type.canon
+191:4-11 "shelves" variable.other.property.canon
+191:11-12 ":" punctuation.separator.key.canon
+191:14-19 "Shelf" entity.name.type.canon
+191:21-22 "=" keyword.operator.canon
+192:4-9 "label" variable.other.property.canon
+192:9-10 ":" punctuation.separator.key.canon
+192:11-17 "\"fine\"" string.quoted.double.canon
+192:19-23 "root" variable.other.property.canon
+192:23-24 ":" punctuation.separator.key.canon
+192:27-31 "name" variable.other.property.canon
+192:31-32 ":" punctuation.separator.key.canon
+192:33-40 "\"sword\"" string.quoted.double.canon
+192:42-46 "kids" variable.other.property.canon
+192:46-47 ":" punctuation.separator.key.canon
+192:51-55 "name" variable.other.property.canon
+192:55-56 ":" punctuation.separator.key.canon
+192:57-65 "\"shield\"" string.quoted.double.canon
+192:67-71 "kids" variable.other.property.canon
+192:71-72 ":" punctuation.separator.key.canon
+193:4-9 "label" variable.other.property.canon
+193:9-10 ":" punctuation.separator.key.canon
+193:11-17 "\"rare\"" string.quoted.double.canon
+196:0-13 "/// A forest." comment.line.documentation.canon
+197:0-6 "record" storage.type.canon
+197:7-13 "Forest" entity.name.type.canon
+198:0-16 "  /// Its trees." comment.line.documentation.canon
+199:2-7 "trees" variable.other.property.canon
+199:7-8 ":" punctuation.separator.key.canon
+199:10-14 "Node" entity.name.type.canon
+202:0-47 "/// A class first met at a list that is no cut." comment.line.documentation.canon
+203:0-3 "let" storage.type.canon
+203:4-11 "forests" variable.other.property.canon
+203:11-12 ":" punctuation.separator.key.canon
+203:14-20 "Forest" entity.name.type.canon
+203:22-23 "=" keyword.operator.canon
+204:4-9 "trees" variable.other.property.canon
+204:9-10 ":" punctuation.separator.key.canon
+204:14-18 "name" variable.other.property.canon
+204:18-19 ":" punctuation.separator.key.canon
+204:20-27 "\"blade\"" string.quoted.double.canon
+204:29-33 "kids" variable.other.property.canon
+204:33-34 ":" punctuation.separator.key.canon
+204:43-47 "name" variable.other.property.canon
+204:47-48 ":" punctuation.separator.key.canon
+204:49-55 "\"iron\"" string.quoted.double.canon
+204:57-61 "kids" variable.other.property.canon
+204:61-62 ":" punctuation.separator.key.canon
+204:66-70 "name" variable.other.property.canon
+204:70-71 ":" punctuation.separator.key.canon
+204:72-78 "\"herb\"" string.quoted.double.canon
+204:80-84 "kids" variable.other.property.canon
+204:84-85 ":" punctuation.separator.key.canon
+205:4-9 "trees" variable.other.property.canon
+205:9-10 ":" punctuation.separator.key.canon
+208:0-20 "/// A pair of nodes." comment.line.documentation.canon
+209:0-6 "record" storage.type.canon
+209:7-11 "Pair" entity.name.type.canon
+210:0-20 "  /// Its left node." comment.line.documentation.canon
+211:2-6 "left" variable.other.property.canon
+211:6-7 ":" punctuation.separator.key.canon
+211:8-12 "Node" entity.name.type.canon
+211:12-13 "?" keyword.operator.canon
+212:0-21 "  /// Its right node." comment.line.documentation.canon
+213:2-7 "right" variable.other.property.canon
+213:7-8 ":" punctuation.separator.key.canon
+213:9-13 "Node" entity.name.type.canon
+213:13-14 "?" keyword.operator.canon
+216:0-36 "/// Two non-cut fields of one class." comment.line.documentation.canon
+217:0-3 "let" storage.type.canon
+217:4-9 "pairs" variable.other.property.canon
+217:9-10 ":" punctuation.separator.key.canon
+217:12-16 "Pair" entity.name.type.canon
+217:18-19 "=" keyword.operator.canon
+218:4-8 "left" variable.other.property.canon
+218:8-9 ":" punctuation.separator.key.canon
+218:12-16 "name" variable.other.property.canon
+218:16-17 ":" punctuation.separator.key.canon
+218:18-25 "\"sword\"" string.quoted.double.canon
+218:27-31 "kids" variable.other.property.canon
+218:31-32 ":" punctuation.separator.key.canon
+218:39-44 "right" variable.other.property.canon
+218:44-45 ":" punctuation.separator.key.canon
+218:48-52 "name" variable.other.property.canon
+218:52-53 ":" punctuation.separator.key.canon
+218:54-62 "\"shield\"" string.quoted.double.canon
+218:64-68 "kids" variable.other.property.canon
+218:68-69 ":" punctuation.separator.key.canon
+219:4-9 "right" variable.other.property.canon
+219:9-10 ":" punctuation.separator.key.canon
+219:13-17 "name" variable.other.property.canon
+219:17-18 ":" punctuation.separator.key.canon
+219:19-25 "\"herb\"" string.quoted.double.canon
+219:27-31 "kids" variable.other.property.canon
+219:31-32 ":" punctuation.separator.key.canon
+222:0-35 "/// One half of a mutual recursion." comment.line.documentation.canon
+223:0-6 "record" storage.type.canon
+223:7-8 "A" entity.name.type.canon
+224:0-15 "  /// Its name." comment.line.documentation.canon
+225:2-6 "name" variable.other.property.canon
+225:6-7 ":" punctuation.separator.key.canon
+225:8-14 "String" entity.name.type.canon
+226:0-12 "  /// Its b." comment.line.documentation.canon
+227:2-3 "b" variable.other.property.canon
+227:3-4 ":" punctuation.separator.key.canon
+227:5-6 "B" entity.name.type.canon
+230:0-19 "/// The other half." comment.line.documentation.canon
+231:0-6 "record" storage.type.canon
+231:7-8 "B" entity.name.type.canon
+232:0-15 "  /// A number." comment.line.documentation.canon
+233:2-3 "n" variable.other.property.canon
+233:3-4 ":" punctuation.separator.key.canon
+233:5-8 "Int" entity.name.type.canon
+234:0-12 "  /// Its a." comment.line.documentation.canon
+235:2-3 "a" variable.other.property.canon
+235:3-4 ":" punctuation.separator.key.canon
+235:5-6 "A" entity.name.type.canon
+235:6-7 "?" keyword.operator.canon
+238:0-35 "/// Mutual recursion, two segments." comment.line.documentation.canon
+239:0-3 "let" storage.type.canon
+239:4-9 "chain" variable.other.property.canon
+239:9-10 ":" punctuation.separator.key.canon
+239:12-13 "A" entity.name.type.canon
+239:15-16 "=" keyword.operator.canon
+239:20-24 "name" variable.other.property.canon
+239:24-25 ":" punctuation.separator.key.canon
+239:26-33 "\"blade\"" string.quoted.double.canon
+239:35-36 "b" variable.other.property.canon
+239:36-37 ":" punctuation.separator.key.canon
+239:40-41 "n" variable.other.property.canon
+239:41-42 ":" punctuation.separator.key.canon
+239:43-44 "1" constant.numeric.integer.canon
+239:46-47 "a" variable.other.property.canon
+239:47-48 ":" punctuation.separator.key.canon
+239:51-55 "name" variable.other.property.canon
+239:55-56 ":" punctuation.separator.key.canon
+239:57-63 "\"iron\"" string.quoted.double.canon
+239:65-66 "b" variable.other.property.canon
+239:66-67 ":" punctuation.separator.key.canon
+239:70-71 "n" variable.other.property.canon
+239:71-72 ":" punctuation.separator.key.canon
+239:73-74 "2" constant.numeric.integer.canon
+241:0-46 "/// A motto: a String value, read out of line." comment.line.documentation.canon
+242:0-3 "let" storage.type.canon
+242:4-9 "motto" variable.other.property.canon
+242:9-10 ":" punctuation.separator.key.canon
+242:11-17 "String" entity.name.type.canon
+242:18-19 "=" keyword.operator.canon
+242:20-28 "\"forest\"" string.quoted.double.canon
+244:0-11 "/// A shop." comment.line.documentation.canon
+245:0-6 "record" storage.type.canon
+245:7-11 "Shop" entity.name.type.canon
+246:0-15 "  /// Its name." comment.line.documentation.canon
+247:2-6 "name" variable.other.property.canon
+247:6-7 ":" punctuation.separator.key.canon
+247:8-14 "String" entity.name.type.canon
+248:0-18 "  /// Open or not." comment.line.documentation.canon
+249:2-6 "open" variable.other.property.canon
+249:6-7 ":" punctuation.separator.key.canon
+249:8-12 "Bool" entity.name.type.canon
+250:0-24 "  /// The featured item." comment.line.documentation.canon
+251:2-10 "featured" variable.other.property.canon
+251:10-11 ":" punctuation.separator.key.canon
+251:12-15 "ref" storage.modifier.canon
+252:0-13 "  /// Prices." comment.line.documentation.canon
+253:2-8 "prices" variable.other.property.canon
+253:8-9 ":" punctuation.separator.key.canon
+253:11-16 "Price" entity.name.type.canon
+256:0-13 "/// The shop." comment.line.documentation.canon
+257:0-3 "let" storage.type.canon
+257:4-8 "shop" variable.other.property.canon
+257:8-9 ":" punctuation.separator.key.canon
+257:10-14 "Shop" entity.name.type.canon
+257:15-16 "=" keyword.operator.canon
+258:2-6 "name" variable.other.property.canon
+258:6-7 ":" punctuation.separator.key.canon
+258:8-24 "\"Rinn's General\"" string.quoted.double.canon
+259:2-6 "open" variable.other.property.canon
+259:6-7 ":" punctuation.separator.key.canon
+259:8-12 "true" constant.language.canon
+260:2-10 "featured" variable.other.property.canon
+260:10-11 ":" punctuation.separator.key.canon
+261:2-8 "prices" variable.other.property.canon
+261:8-9 ":" punctuation.separator.key.canon
+261:13-17 "gold" variable.other.property.canon
+261:17-18 ":" punctuation.separator.key.canon
+261:19-22 "100" constant.numeric.integer.canon
+261:28-32 "gold" variable.other.property.canon
+261:32-33 ":" punctuation.separator.key.canon
+261:34-37 "250" constant.numeric.integer.canon
+261:39-47 "discount" variable.other.property.canon
+261:47-48 ":" punctuation.separator.key.canon
+261:49-53 "0.75" constant.numeric.float.canon
+264:0-34 "/// Monsters of zoo, held by shop." comment.line.documentation.canon
+265:0-3 "let" storage.type.canon
+265:4-12 "wildlife" variable.other.property.canon
+265:12-13 ":" punctuation.separator.key.canon
+265:19-26 "Monster" entity.name.type.canon
+265:28-29 "=" keyword.operator.canon
+265:33-37 "name" variable.other.property.canon
+265:37-38 ":" punctuation.separator.key.canon
+265:39-45 "\"Crow\"" string.quoted.double.canon
+265:47-49 "hp" variable.other.property.canon
+265:49-50 ":" punctuation.separator.key.canon
+265:51-52 "3" constant.numeric.integer.canon
+267:0-53 "/// A price by rarity and element: a lookup, 9 cells." comment.line.documentation.canon
+268:0-6 "export" storage.modifier.canon
+268:7-9 "fn" storage.type.function.canon
+268:10-17 "priceOf" entity.name.function.canon
+268:18-24 "rarity" variable.other.property.canon
+268:24-25 ":" punctuation.separator.key.canon
+268:26-32 "Rarity" entity.name.type.canon
+268:34-41 "element" variable.other.property.canon
+268:41-42 ":" punctuation.separator.key.canon
+268:43-50 "Element" entity.name.type.canon
+268:52-54 "->" keyword.operator.canon
+268:55-58 "Int" entity.name.type.canon
+269:2-5 "var" storage.type.canon
+269:6-7 "x" variable.other.property.canon
+269:7-8 ":" punctuation.separator.key.canon
+269:9-12 "Int" entity.name.type.canon
+269:13-14 "=" keyword.operator.canon
+269:15-17 "10" constant.numeric.integer.canon
+270:2-4 "if" keyword.control.canon
+270:12-14 "==" keyword.operator.canon
+270:15-21 "Rarity" entity.name.type.canon
+270:21-22 "." punctuation.accessor.canon
+270:22-26 "fine" variable.other.property.canon
+270:31-32 "=" keyword.operator.canon
+270:33-35 "20" constant.numeric.integer.canon
+271:2-4 "if" keyword.control.canon
+271:12-14 "==" keyword.operator.canon
+271:15-21 "Rarity" entity.name.type.canon
+271:21-22 "." punctuation.accessor.canon
+271:22-26 "rare" variable.other.property.canon
+271:31-32 "=" keyword.operator.canon
+271:33-35 "40" constant.numeric.integer.canon
+272:2-4 "if" keyword.control.canon
+272:13-15 "==" keyword.operator.canon
+272:16-23 "Element" entity.name.type.canon
+272:24-29 "WATER" constant.other.canon
+272:34-35 "=" keyword.operator.canon
+272:38-39 "+" keyword.operator.canon
+272:40-41 "1" constant.numeric.integer.canon
+273:2-4 "if" keyword.control.canon
+273:13-15 "==" keyword.operator.canon
+273:16-23 "Element" entity.name.type.canon
+273:24-28 "WIND" constant.other.canon
+273:33-34 "=" keyword.operator.canon
+273:37-38 "+" keyword.operator.canon
+273:39-40 "2" constant.numeric.integer.canon
+274:2-8 "return" keyword.control.canon
+277:0-46 "/// A bulk price: an integer-parameter lookup." comment.line.documentation.canon
+278:0-6 "export" storage.modifier.canon
+278:7-9 "fn" storage.type.function.canon
+278:10-14 "bulk" entity.name.function.canon
+278:15-16 "n" variable.other.property.canon
+278:16-17 ":" punctuation.separator.key.canon
+278:18-21 "Int" entity.name.type.canon
+278:22-23 "1" constant.numeric.integer.canon
+278:23-26 "..=" keyword.operator.canon
+278:26-27 "4" constant.numeric.integer.canon
+278:30-32 "->" keyword.operator.canon
+278:33-36 "Int" entity.name.type.canon
+278:39-45 "return" keyword.control.canon
+278:48-49 "*" keyword.operator.canon
+278:52-53 "*" keyword.operator.canon
+278:54-56 "10" constant.numeric.integer.canon
+280:0-105 "/// Bonus of an upgrade level, shaped as features.lookup's upgradeBonus: 21 cells computed at build time." comment.line.documentation.canon
+281:0-6 "export" storage.modifier.canon
+281:7-9 "fn" storage.type.function.canon
+281:10-22 "upgradeBonus" entity.name.function.canon
+281:23-30 "upgrade" variable.other.property.canon
+281:30-31 ":" punctuation.separator.key.canon
+281:32-35 "Int" entity.name.type.canon
+281:36-37 "0" constant.numeric.integer.canon
+281:37-40 "..=" keyword.operator.canon
+281:40-42 "20" constant.numeric.integer.canon
+281:45-47 "->" keyword.operator.canon
+281:48-51 "Int" entity.name.type.canon
+282:2-8 "return" keyword.control.canon
+282:9-14 "floor" entity.name.function.call.canon
+282:14-15 "(" punctuation.section.parens.begin.canon
+282:15-18 "pow" entity.name.function.call.canon
+282:18-19 "(" punctuation.section.parens.begin.canon
+282:19-24 "Float" entity.name.type.canon
+282:24-25 "(" punctuation.section.parens.begin.canon
+282:32-33 ")" punctuation.section.parens.end.canon
+282:35-38 "1.2" constant.numeric.float.canon
+282:38-40 "))" punctuation.section.parens.end.canon
+285:0-4 "test" keyword.other.canon
+285:5-14 "\"lookups\"" string.quoted.double.canon
+286:2-8 "expect" keyword.other.canon
+286:9-16 "priceOf" entity.name.function.call.canon
+286:16-17 "(" punctuation.section.parens.begin.canon
+286:23-27 "WIND" constant.other.canon
+286:27-28 ")" punctuation.section.parens.end.canon
+286:29-31 "==" keyword.operator.canon
+286:32-34 "42" constant.numeric.integer.canon
+287:2-8 "expect" keyword.other.canon
+287:9-13 "bulk" entity.name.function.call.canon
+287:13-14 "(" punctuation.section.parens.begin.canon
+287:14-15 "3" constant.numeric.integer.canon
+287:15-16 ")" punctuation.section.parens.end.canon
+287:17-19 "==" keyword.operator.canon
+287:20-22 "90" constant.numeric.integer.canon
+288:2-8 "expect" keyword.other.canon
+288:9-21 "upgradeBonus" entity.name.function.call.canon
+288:21-22 "(" punctuation.section.parens.begin.canon
+288:22-24 "10" constant.numeric.integer.canon
+288:24-25 ")" punctuation.section.parens.end.canon
+288:26-28 "==" keyword.operator.canon
+288:29-31 "15" constant.numeric.integer.canon
+289:2-8 "expect" keyword.other.canon
+289:9-21 "upgradeBonus" entity.name.function.call.canon
+289:21-22 "(" punctuation.section.parens.begin.canon
+289:22-24 "20" constant.numeric.integer.canon
+289:24-25 ")" punctuation.section.parens.end.canon
+289:26-28 "==" keyword.operator.canon
+289:29-31 "36" constant.numeric.integer.canon
+292:0-4 "emit" keyword.other.canon
+292:9-12 "out" variable.other.property.canon
+292:12-13 ":" punctuation.separator.key.canon
+292:14-27 "\"out/c/shop/\"" string.quoted.double.canon
+292:29-35 "prefix" variable.other.property.canon
+292:35-36 ":" punctuation.separator.key.canon
+292:37-43 "\"shop\"" string.quoted.double.canon

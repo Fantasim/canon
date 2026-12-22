@@ -1,0 +1,292 @@
+/// The C example, shaped as ADR-0030 §4.9's worked example (CODEGEN.md §8a.10): a coded table, a
+/// foreign record value, refs across packages, lookups over enums and integers, recursive records,
+/// variants and classes, a String value. features.c.zoo emits its copy with a stable header. A C
+/// program reads both in expected/consumer.c.
+package features.c
+
+import features.c.zoo
+
+/// The most items one slot holds.
+const MAX_STACK = 99
+/// Sales tax.
+const TAX_RATE = 0.15
+/// The shop's sign.
+const SHOP_NAME = "Rinn's"
+/// Time between restocks.
+const RESTOCK = 1m30s
+
+/// How rare an item is.
+enum Rarity ordered { common, fine, rare }
+
+/// An element, stored as a byte.
+enum Element @codes(UInt8) { FIRE = 1, WATER = 2, WIND = 4 }
+
+/// A flag: single-bit codes.
+enum Flag @codes(UInt8) { sharp = 1, heavy = 2, magic = 4 }
+
+/// A price.
+record Price {
+  /// Gold.
+  gold: Int(0..=1_000_000)
+  /// A discount, maybe.
+  discount: Float32?
+}
+
+/// What using an item does.
+variant Effect {
+  /// Restores hit points.
+  heal {
+    /// Points restored.
+    hp: Int
+  }
+  /// Strengthens.
+  buff {
+    /// The element.
+    element: Element
+    /// How long.
+    length: Duration
+  }
+  /// Nothing.
+  nothing
+}
+
+/// What an item targets, by its rarity.
+type Target(r: Rarity) = match r {
+  common => Int(1..)
+  fine => String
+  rare => ref zoo.monsters
+}
+
+/// An item.
+record Item {
+  /// Its code.
+  code: UInt16 @stable
+  /// Its name.
+  name: String
+  /// Its rarity.
+  rarity: Rarity
+  /// Its price.
+  price: Price
+  /// Tags.
+  tags: [String]
+  /// Weights of weights.
+  weights: [[Int]]
+  /// Effects.
+  effects: [Effect]
+  /// Stock by element.
+  stock: {Element: Int}
+  /// Flags.
+  flags: [Flag] @json(bits)
+  /// Who buys it.
+  sellTo: ref zoo.monsters?
+  /// An upgrade.
+  upgrade: ref items?
+  /// A note.
+  note: String?
+  /// What it targets.
+  target: Target(rarity)
+  /// Its weight.
+  weight: Int
+  /// A serial number.
+  serial: Int
+  /// Whether it is cheap.
+  export fn isCheap(self) -> Bool { return price.gold < 100 }
+}
+
+/// The items.
+let items: stable table Item = {
+  sword {
+    code: 10
+    name: "Sword"
+    rarity: rare
+    price: { gold: 250 }
+    tags: ["sharp", "steel"]
+    weights: [[1, 2], [3]]
+    effects: [heal { hp: 5 }, buff { element: FIRE, length: 30s }]
+    stock: { FIRE: 2, WIND: 1 }
+    flags: [sharp, heavy]
+    sellTo: bear
+    upgrade: shield
+    note: "Forged in Rinn."
+    target: wolf
+    weight: 3
+    serial: 1099511627776
+  }
+  shield {
+    code: 11
+    name: "Shield"
+    rarity: fine
+    price: { gold: 90, discount: 0.5 }
+    tags: ["steel"]
+    weights: []
+    effects: [nothing]
+    stock: {}
+    flags: [heavy]
+    target: "front"
+    weight: 7
+    serial: 1099511627777
+  }
+  herb {
+    code: 20
+    name: "Herb"
+    rarity: common
+    price: { gold: 3, discount: 0.75 }
+    tags: []
+    weights: [[]]
+    effects: []
+    stock: { WATER: 12 }
+    flags: []
+    note: "Green."
+    target: 3
+    weight: 3
+    serial: 1099511627778
+  }
+}
+
+/// A node of a tree.
+record Node {
+  /// Its name.
+  name: String
+  /// The next node.
+  next: Node?
+  /// Its children.
+  kids: [Node]
+}
+
+/// A recursive record.
+let tree: [Node] = [
+  {
+    name: "forest"
+    next: { name: "green", kids: [] }
+    kids: [{ name: "blade", kids: [] }, { name: "iron", kids: [{ name: "herb", kids: [] }] }]
+  },
+]
+
+/// A shape.
+variant Shape {
+  /// A herb.
+  herb {
+    /// Its size.
+    size: Int
+  }
+  /// A forest.
+  forest {
+    /// Its shapes.
+    kids: [Shape]
+  }
+}
+
+/// A recursive variant.
+let shapes: [Shape] = [forest { kids: [herb { size: 1 }, forest { kids: [herb { size: 2 }] }] }]
+
+/// A shelf.
+record Shelf {
+  /// Its label.
+  label: String
+  /// Its root node.
+  root: Node?
+}
+
+/// A class first met at an optional field.
+let shelves: [Shelf] = [
+  { label: "fine", root: { name: "sword", kids: [{ name: "shield", kids: [] }] } },
+  { label: "rare" },
+]
+
+/// A forest.
+record Forest {
+  /// Its trees.
+  trees: [Node]
+}
+
+/// A class first met at a list that is no cut.
+let forests: [Forest] = [
+  { trees: [{ name: "blade", kids: [] }, { name: "iron", kids: [{ name: "herb", kids: [] }] }] },
+  { trees: [] },
+]
+
+/// A pair of nodes.
+record Pair {
+  /// Its left node.
+  left: Node?
+  /// Its right node.
+  right: Node?
+}
+
+/// Two non-cut fields of one class.
+let pairs: [Pair] = [
+  { left: { name: "sword", kids: [] }, right: { name: "shield", kids: [] } },
+  { right: { name: "herb", kids: [] } },
+]
+
+/// One half of a mutual recursion.
+record A {
+  /// Its name.
+  name: String
+  /// Its b.
+  b: B
+}
+
+/// The other half.
+record B {
+  /// A number.
+  n: Int
+  /// Its a.
+  a: A?
+}
+
+/// Mutual recursion, two segments.
+let chain: [A] = [{ name: "blade", b: { n: 1, a: { name: "iron", b: { n: 2 } } } }]
+
+/// A motto: a String value, read out of line.
+let motto: String = "forest"
+
+/// A shop.
+record Shop {
+  /// Its name.
+  name: String
+  /// Open or not.
+  open: Bool
+  /// The featured item.
+  featured: ref items
+  /// Prices.
+  prices: [Price]
+}
+
+/// The shop.
+let shop: Shop = {
+  name: "Rinn's General"
+  open: true
+  featured: sword
+  prices: [{ gold: 100 }, { gold: 250, discount: 0.75 }]
+}
+
+/// Monsters of zoo, held by shop.
+let wildlife: [zoo.Monster] = [{ name: "Crow", hp: 3 }]
+
+/// A price by rarity and element: a lookup, 9 cells.
+export fn priceOf(rarity: Rarity, element: Element) -> Int {
+  var x: Int = 10
+  if rarity == Rarity.fine { x = 20 }
+  if rarity == Rarity.rare { x = 40 }
+  if element == Element.WATER { x = x + 1 }
+  if element == Element.WIND { x = x + 2 }
+  return x
+}
+
+/// A bulk price: an integer-parameter lookup.
+export fn bulk(n: Int(1..=4)) -> Int { return n * n * 10 }
+
+/// Bonus of an upgrade level, shaped as features.lookup's upgradeBonus: 21 cells computed at build time.
+export fn upgradeBonus(upgrade: Int(0..=20)) -> Int {
+  return floor(pow(Float(upgrade), 1.2))
+}
+
+test "lookups" {
+  expect priceOf(rare, WIND) == 42
+  expect bulk(3) == 90
+  expect upgradeBonus(10) == 15
+  expect upgradeBonus(20) == 36
+}
+
+emit c { out: "out/c/shop/", prefix: "shop" }

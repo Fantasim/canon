@@ -1,0 +1,59 @@
+File: File FileKind=source @1:1-19:1
+  Doc: DocComment "The monsters features.c's shop refers to from another package." @1:1-1:67
+  Package: QualifiedName features.c.zoo @2:9-2:23
+  Decls[0]: RecordDecl @5:1-10:2
+    Doc: DocComment "A monster the shop buys from." @4:1-4:34
+    Name: Ident Monster @5:8-5:15
+    Body: RecordBody @5:16-10:2
+      Items[0]: FieldDecl @7:3-7:15
+        Doc: DocComment "Display name." @6:3-6:20
+        Name: Ident name @7:3-7:7
+        Type: NamedType @7:9-7:15
+          Name: QualifiedName String @7:9-7:15
+      Items[1]: FieldDecl @9:3-9:12
+        Doc: DocComment "Hit points." @8:3-8:18
+        Name: Ident hp @9:3-9:5
+        Type: NamedType @9:7-9:12
+          Name: QualifiedName Int32 @9:7-9:12
+  Decls[1]: LetDecl @13:1-16:2
+    Doc: DocComment "The monsters." @12:1-12:18
+    Name: Ident monsters @13:5-13:13
+    Type: TableType @13:15-13:28
+      Name: QualifiedName Monster @13:21-13:28
+    Value: BraceLit @13:31-16:2
+      Items[0]: EntryItem @14:3-14:32
+        Key: Ident wolf @14:3-14:7
+        Value: BraceLit @14:8-14:32
+          Items[0]: FieldItem @14:10-14:22
+            Name: Ident name @14:10-14:14
+            Value: StringLit @14:16-14:22
+              Parts[0]: text "Wolf"
+          Items[1]: FieldItem @14:24-14:30
+            Name: Ident hp @14:24-14:26
+            Value: IntLit Value=30 @14:28-14:30
+      Items[1]: EntryItem @15:3-15:33
+        Key: Ident bear @15:3-15:7
+        Value: BraceLit @15:8-15:33
+          Items[0]: FieldItem @15:10-15:22
+            Name: Ident name @15:10-15:14
+            Value: StringLit @15:16-15:22
+              Parts[0]: text "Bear"
+          Items[1]: FieldItem @15:24-15:31
+            Name: Ident hp @15:24-15:26
+            Value: IntLit Value=120 @15:28-15:31
+  Decls[2]: EmitDecl @18:1-18:63
+    Target: Ident c @18:6-18:7
+    Options: BraceLit @18:8-18:63
+      Items[0]: FieldItem @18:10-18:30
+        Name: Ident out @18:10-18:13
+        Value: StringLit @18:15-18:30
+          Parts[0]: text "../out/c/zoo/"
+      Items[1]: FieldItem @18:32-18:45
+        Name: Ident prefix @18:32-18:38
+        Value: StringLit @18:40-18:45
+          Parts[0]: text "zoo"
+      Items[2]: FieldItem @18:47-18:61
+        Name: Ident header @18:47-18:53
+        Value: IdentExpr stable @18:55-18:61
+== findings
+0 errors, 0 warnings in 1 package (…)

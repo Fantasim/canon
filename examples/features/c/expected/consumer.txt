@@ -1,0 +1,95 @@
+MAX_STACK=99 TAX_RATE=0x1.3333333333333p-3 RESTOCK=90000 SHOP_NAME=Rinn's len=6
+item id=10 code=10 cheap=0 retired=0
+  key=sword
+  name=Sword
+  rarity=rare
+  weight=3 serial=1099511627776
+  gold=250
+  tag=sharp
+  tag=steel
+  weights[0]=1 2 
+  weights[1]=3 
+  effect=heal
+    hp=5
+  effect=buff
+    element=FIRE
+    length_ms=30000
+  stock=FIRE
+    value=2
+  stock=WIND
+    value=1
+  stock[WATER] absent at=2
+  flag=sharp
+  flag=heavy
+  sellTo=Bear
+  upgrade=Shield
+  note=Forged in Rinn.
+  target monster=wolf
+item id=11 code=11 cheap=1 retired=0
+  key=shield
+  name=Shield
+  rarity=fine
+  weight=7 serial=1099511627777
+  gold=90 discount=0x1p-1
+  tag=steel
+  effect=nothing
+  stock[WATER] absent at=0
+  flag=heavy
+  target string=front
+item id=20 code=20 cheap=1 retired=0
+  key=herb
+  name=Herb
+  rarity=common
+  weight=3 serial=1099511627778
+  gold=3 discount=0x1.8p-1
+  weights[0]=
+  stock=WATER
+    value=12
+  stock[WATER] found v=12
+  note=Green.
+  target int=3
+view code=11 gold=90 discount? 1 note? 0 upgrade? 0 0 tags=1 effects=1 target=front
+find herb: 1
+find nope: 0 out=0
+by code 12: 0
+by code 11: 1
+flag members: 1 2 4; from wire magic: 1; from code 3: 0
+id from code 20: 1
+element from wire WIND: 1
+shop open=1 featured=10 prices=2 name(copied, 8)=Rinn's 
+  price 100 discount? 0 0x0p+0
+  price 250 discount? 1 0x1.8p-1
+node forest
+ next:
+  node green
+  node blade
+  node iron
+    node herb
+forest
+  herb size=1
+  forest
+    herb size=2
+shelf fine root? yes
+  node sword
+    node shield
+shelf rare root? no
+forest 0 trees=2
+  node blade
+  node iron
+    node herb
+forest 1 trees=0
+pair 0 left=sword(1) right=shield(1)
+pair 1 left=(0) right=herb(1)
+chain A blade -> B 1
+chain A iron -> B 2
+motto=forest
+wildlife name=Crow
+priceOf(rare, WIND)=42
+bulk(3)=90 code=-
+bulk(9)=10 code=E3204 signals=1
+upgradeBonus(0)=0
+upgradeBonus(5)=6
+upgradeBonus(10)=15
+upgradeBonus(15)=25
+upgradeBonus(20)=36
+upgradeBonus(21)=0 code=E3204 signals=1

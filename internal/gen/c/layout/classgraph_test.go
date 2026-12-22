@@ -15,6 +15,7 @@ var wantGraphs = []struct {
 	classes string
 }{
 	{"features.binary", "features.binary.Node [kids]"},
+	{"features.c", "features.c.Node [next kids]; features.c.Shape []; features.c.Shape.forest [kids]; features.c.A [b]; features.c.B [a]"},
 	{"r", strings.Join(wantClasses, "; ")},
 }
 

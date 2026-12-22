@@ -38,6 +38,7 @@ const (
 var exampleExtra = map[string][]string{
 	"teamboard": {"sovcommon..."}, "features.copies": {"features.copies.base"}, "features.shared": {"features.shared.core"},
 	"features.ids.loaded": {"features.ids"}, "features.ids.peer": {"features.ids"},
+	"features.c":      {"features.c.zoo"},
 	"features.binary": {"features.binary.ids", "features.binary.staledep", "features.binary.fns"},
 }
 

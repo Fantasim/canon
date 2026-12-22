@@ -1,0 +1,7 @@
+features/c/out/c/shop/c.gen.c c/out/c/shop/c.gen.c
+features/c/out/c/shop/c.gen.h c/out/c/shop/c.gen.h
+features/c/out/c/shop/canon_c.h c/out/c/shop/canon_c.h
+features/c/out/c/zoo/canon_c.h c/out/c/zoo/canon_c.h
+features/c/out/c/zoo/zoo.gen.c c/out/c/zoo/zoo.gen.c
+features/c/out/c/zoo/zoo.gen.h c/out/c/zoo/zoo.gen.h
+features/c/canon.lock c/canon.lock
