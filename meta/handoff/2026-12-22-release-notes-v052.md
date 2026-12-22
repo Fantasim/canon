@@ -80,7 +80,11 @@ and the check findings are the same. No regeneration is needed.
 - Fuzzing: green, all 43 jobs. `fuzz-edit` ran its 10 minutes at full size: 110,839 inputs past its baseline, no failing
   input, every throughput floor met.
 - Long random tests: green, all jobs (three seeds for the formulas and the binary readers).
-- Race checks: PENDING.
-- Benchmarks and the C memory gate (`bench-c-mem`): PENDING. Times are measured on a loaded host.
-- C on the real project (`realdata-compile`): PENDING. Binary readers (`realdata-binary`): PENDING.
-- CI on macOS and Windows: PENDING. The C compile tests run on Linux only.
+- Race checks: green, 15 packages at three processor counts each.
+- C memory (`bench-c-mem`): green. 7,696 benchmark rows take 1.27 MB of constant data, 0.92 of a tightly packed bound
+  (limit 1.15), with no relocation, no writable data and no allocation.
+- Benchmarks against 0.5.1: PENDING.
+- C on the real project: green. All 144 packages with an `emit c` compile with gcc and clang, and the values read back in
+  C equal the compiler's. The generated Go, C++ and TypeScript compile as before.
+- Binary readers on the real project: green, every row and 100 damaged copies of each file.
+- CI: green on Linux (race checks included), macOS, Windows and both TypeScript jobs. The C compile tests run on Linux only.
