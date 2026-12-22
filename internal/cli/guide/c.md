@@ -294,8 +294,8 @@ cc -std=c99 -ffunction-sections -fdata-sections -Wl,--gc-sections -I out/c/shop 
 ## The prefix
 
 C has no namespaces. `prefix` starts every name: `shop_Items_At`. Without it, the prefix is the
-package name with `.` as `_`: `features.c` gives `features_c`. Two packages in one program need
-different prefixes. A prefix is letters and digits in `_`-joined words, starting with a letter.
+package name with `.` as `_`: `features.c` gives `features_c`. Give each
+package its own: two packages with one prefix build only while no two of their names meet. A prefix is letters and digits in `_`-joined words, starting with a letter.
 It may not be `canon`, start with `canon_`, or look like a C library name (`E` then a capital or
 a digit; `is`, `to`, `str`, `mem` or `wcs` then a lower-case letter). When a derived name
 collides or is reserved, rename it with `@c(name: "...")`.
