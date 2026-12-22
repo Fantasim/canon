@@ -112,11 +112,11 @@ func variantIn(s sample, c bindiff.Case) string {
 	return ""
 }
 
-// ADR-0028 §9.6 Decision 4: Unexposed, TestPlantedCheck's harness (binwire's tests run it with RemoveCheck), names no variant for a reader that refuses nothing its variant's first failures refuse, and every variant for a reader that removes nothing.
+// ADR-0028 §9.6 Decision 4: Unexposed, TestPlantedCheck's harness (binwire's tests run it with RemoveCheck), names no variant for a reader that refuses nothing its variant's first failures refuse, and every variant for a reader that removes nothing; scratch, which only a C reader meets (ADR-0031 §6.1), is not asked of either.
 func TestUnexposed(t *testing.T) {
 	var variants []string
 	for _, v := range diag.E8154.Def().Variants {
-		if !slices.Contains([]string{"noValue", "attachLength", "fetchLength"}, v.Name) {
+		if !slices.Contains([]string{"noValue", "attachLength", "fetchLength", "scratch"}, v.Name) {
 			variants = append(variants, v.Name)
 		}
 	}

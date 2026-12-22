@@ -24,7 +24,8 @@ func Parse(errorsMD, planMD []byte) (*Catalog, error) {
 	c.Codes, err = parseCodeSections(secs)
 	errs = append(errs, err)
 	c.BinTSOnly = parseBinTSOnly(errorsMD)
-	errs = append(errs, validateBinTSOnly(c))
+	c.BinCOnly = parseBinCOnly(errorsMD)
+	errs = append(errs, validateBinTSOnly(c), validateBinCOnly(c))
 	if err := errors.Join(errs...); err != nil {
 		return nil, err
 	}

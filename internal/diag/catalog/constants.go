@@ -136,6 +136,9 @@ const (
 	commentOpen    = "/*"
 	commentClose   = "*/"
 	binTSOnlyCount = 5
+	binCOnlyCount  = 1
+	binTSOnlyName  = "TypeScript-only"
+	binCOnlyName   = "C-only"
 	literalQuotes  = "\"`'"
 	locEnd         = 1
 	locNameStart   = 2
@@ -144,7 +147,7 @@ const (
 	callClose      = ')'
 	fmtBinLiteral  = "%w: %s:%d: a refusal call or text constant holds %q, which is no %s template"
 	fmtBinMissing  = "%w: %s: the helper defines %s and misses %s of ERRORS.md §1.6: %s"
-	fmtBinFive     = "%w: ERRORS.md §1.6 names %d TypeScript-only variants of %s, want %d, each a variant: %v"
+	fmtBinList     = "%w: ERRORS.md §1.6 names %d %s variants of %s, want %d, each a variant: %v"
 	fmtBinExtra    = "%w: %s: the helper defines %s and holds %s, which ERRORS.md §1.6 does not give it: %s"
 )
 
@@ -157,7 +160,9 @@ var (
 	reCppBinQual = regexp.MustCompile(`\bcanon::bin::Fail\s*\([^;{}]*\)\s*(?:noexcept\s*)?\{`)
 	reCppBinNS   = regexp.MustCompile(`\bnamespace\s+(?:canon::)?bin\b`)
 	reBareFail   = regexp.MustCompile(`Fail\s*\(`)
-	reBinTSOnly  = regexp.MustCompile(`five TypeScript-only variants\s+\(([^)]*)\)`)
+	reBinTSOnly  = regexp.MustCompile(`five\s+TypeScript-only\s+variants\s+\(([^)]*)\)`)
+	reBinCOnly   = regexp.MustCompile(`one\s+C-only\s+variant\s+\(([^)]*)\)`)
+	reBinList    = regexp.MustCompile("^\\s*`[a-z][A-Za-z0-9]*`(?:\\s*,\\s*`[a-z][A-Za-z0-9]*`)*\\s*$")
 	reBinVariant = regexp.MustCompile("`([a-z][A-Za-z0-9]*)`")
 )
 

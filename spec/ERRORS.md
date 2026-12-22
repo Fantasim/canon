@@ -326,7 +326,8 @@ literals in their one refusal function (`binFail`, `canon::bin::Fail`; C++ also 
 `noValue`, which only `canon decode` meets, and the C-only variant; the TypeScript helper units (CODEGEN.md §8.3,
 `canonBinFail`) hold the same variants and the five TypeScript-only variants (`headShort`,
 `wholeFile`, `notAttached`, `attachLength`, `fetchLength`), which only a TypeScript reader meets.
-The C helper also holds one C-only variant (`scratch`), which only a C reader meets. A generated reader renders the variants that hold a `site` from their templates, which its generator
+The C helper also holds one C-only variant (`scratch`), which only a C reader meets. A
+generated reader renders the variants that hold a `site` from their templates, which its generator
 takes from `diag`.
 
 The `path` argument of `E8155` `count` and `depth` (`binwire.LimitError.Path`) is the value's name
@@ -356,6 +357,8 @@ a code range (their header rows are exactly those of §1.1) and fails, writing n
 - a row of §1.4 lists no code, or a code without a `Kind` argument; a code with a `Kind`
   argument is listed by no row;
 - the count sentence ("The catalogue holds …") disagrees with the tables;
+- §1.6's list of the TypeScript-only variants or of the C-only variant is absent beside the other,
+  given twice, or names anything but backticked variants of `E8154`;
 - with `-runtime <dir>`, a `Fail`, `OnEvalError`, `canonFail` or `canon_c_signal` call in a runtime helper text under
   `<dir>` uses a (code, text) pair that §1.6 does not list; or a `binFail`, `canon::bin::Fail` or
   `canonBinFail` call, or a C++ `text::k<Variant>` constant, holds a template literal that is no

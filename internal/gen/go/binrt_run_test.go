@@ -111,7 +111,7 @@ func caseLine(name string, bv binValue, file []byte) string {
 	return strings.Join([]string{caseMode, name, bv.v.Schema, hex.EncodeToString(file)}, fieldSep)
 }
 
-// runtimeVariants are the E8154 variants rt/bin.go holds (ERRORS.md §1.6): every one whose arguments hold no site, but noValue and the five TypeScript-only variants §1.6 names.
+// runtimeVariants are the E8154 variants rt/bin.go holds (ERRORS.md §1.6): every one whose arguments hold no site, but noValue, the five TypeScript-only variants and the C-only variant §1.6 names.
 func runtimeVariants(t *testing.T) []string {
 	t.Helper()
 	cat, err := catalog.Parse(readText(t, errorsSpec), readText(t, planSpec))
@@ -121,7 +121,7 @@ func runtimeVariants(t *testing.T) []string {
 	var out []string
 	for _, v := range diag.E8154.Def().Variants {
 		site := slices.ContainsFunc(v.Args, func(a diag.Arg) bool { return a.Name == siteArg })
-		if !site && v.Name != noValueName && !slices.Contains(cat.BinTSOnly, v.Name) {
+		if !site && v.Name != noValueName && !slices.Contains(cat.BinTSOnly, v.Name) && !slices.Contains(cat.BinCOnly, v.Name) {
 			out = append(out, v.Name)
 		}
 	}

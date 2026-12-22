@@ -13,8 +13,8 @@ import (
 	"github.com/fantasim/canonlang/internal/testkit/bindiff"
 )
 
-// exempt are the variants with tests of their own (ADR-0028 §9.6 Decision 3): noValue (CLI-DECODE), tsUnsafe and the five TypeScript API variants (§8's driver tests).
-var exempt = []string{"noValue", "tsUnsafe", "headShort", "wholeFile", "notAttached", "attachLength", "fetchLength"}
+// exempt are the variants with tests of their own (ADR-0028 §9.6 Decision 3): noValue (CLI-DECODE), tsUnsafe, the five TypeScript API variants (§8's driver tests); and scratch, which only a C reader meets (ADR-0031 §6.1) and has no test of its own until GEN-C-BINCOLL.
+var exempt = []string{"noValue", "tsUnsafe", "headShort", "wholeFile", "notAttached", "attachLength", "fetchLength", "scratch"}
 
 var (
 	hostileOnce sync.Once
@@ -43,7 +43,7 @@ func hostileOf(t *testing.T) map[string][]bindiff.Case {
 	return hostileSets
 }
 
-// ADR-0028 §9.6 Decision 3 (D-BINDIFF), TestHostileCoverage: every E8154 variant (neverPresent included, DECISIONS 690: fix.nev's flipped presence bit) but noValue, tsUnsafe and the five TypeScript API variants is the first failure, under binwire.Verdict, of some file of Hostile's set for the vectors and fixtures; each case's Want is that verdict, in its mode.
+// ADR-0028 §9.6 Decision 3 (D-BINDIFF), TestHostileCoverage: every E8154 variant (neverPresent included, DECISIONS 690: fix.nev's flipped presence bit) but noValue, tsUnsafe, the five TypeScript API variants and the C-only scratch is the first failure, under binwire.Verdict, of some file of Hostile's set for the vectors and fixtures; each case's Want is that verdict, in its mode.
 func TestHostileCoverage(t *testing.T) {
 	all := hostileOf(t)
 	cov := bindiff.Coverage{}

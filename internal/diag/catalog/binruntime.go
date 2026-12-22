@@ -12,13 +12,14 @@ import (
 type binTexts struct {
 	variants []Message
 	tsOnly   []string
+	cOnly    []string
 }
 
 // binTextsOf is the E8154 texts of the catalogue, and false when it has no E8154.
 func (c *Catalog) binTextsOf() (binTexts, bool) {
 	for _, code := range c.Codes {
 		if code.ID == binCode {
-			return binTexts{variants: code.Messages, tsOnly: c.BinTSOnly}, true
+			return binTexts{variants: code.Messages, tsOnly: c.BinTSOnly, cOnly: c.BinCOnly}, true
 		}
 	}
 	return binTexts{}, false
@@ -30,13 +31,22 @@ func (b binTexts) isTemplate(lit string) bool {
 }
 
 // parseBinTSOnly reads the five TypeScript-only variants from ERRORS.md §1.6; nil when absent.
-func parseBinTSOnly(errorsMD []byte) []string {
-	m := reBinTSOnly.FindSubmatch(errorsMD)
+func parseBinTSOnly(errorsMD []byte) []string { return parseBinList(reBinTSOnly, errorsMD) }
+
+// parseBinCOnly reads the one C-only variant from ERRORS.md §1.6; nil when absent.
+func parseBinCOnly(errorsMD []byte) []string { return parseBinList(reBinCOnly, errorsMD) }
+
+// parseBinList reads the variant names in the parenthesis re finds: nil when absent, empty when found twice or not only backticked names.
+func parseBinList(re *regexp.Regexp, errorsMD []byte) []string {
+	m := re.FindAllSubmatch(errorsMD, allMatches)
 	if m == nil {
 		return nil
 	}
 	out := []string{}
-	for _, v := range reBinVariant.FindAllStringSubmatch(string(m[1]), allMatches) {
+	if len(m) != 1 || !reBinList.Match(m[0][1]) {
+		return out
+	}
+	for _, v := range reBinVariant.FindAllStringSubmatch(string(m[0][1]), allMatches) {
 		out = append(out, v[1])
 	}
 	return out
@@ -190,13 +200,14 @@ func definedRefusal(text string) (string, bool) {
 	return "", false
 }
 
-// wantedSet is the variants ERRORS.md §1.6 gives a helper.
-func (b binTexts) wantedSet(ts bool) []string {
+// wantedSet is the variants ERRORS.md §1.6 gives a helper: ts for TypeScript's, cHelper for C's.
+func (b binTexts) wantedSet(ts, cHelper bool) []string {
 	var out []string
 	for _, m := range b.variants {
 		site := slices.ContainsFunc(m.Args, func(a Arg) bool { return a.Name == binSiteArg })
 		five := slices.Contains(b.tsOnly, m.Variant)
-		if !site && m.Variant != binNoValue && (ts || !five) {
+		foreign := !cHelper && slices.Contains(b.cOnly, m.Variant)
+		if !site && m.Variant != binNoValue && (ts || !five) && !foreign {
 			out = append(out, m.Variant)
 		}
 	}
@@ -208,7 +219,7 @@ func (b binTexts) checkSet(name, text, def string, ts bool) error {
 	if len(b.tsOnly) == 0 {
 		return nil
 	}
-	want := b.wantedSet(ts)
+	want := b.wantedSet(ts, false)
 	var missing, extra []string
 	for _, m := range b.variants {
 		held := strings.Contains(text, m.Template)
@@ -229,18 +240,28 @@ func (b binTexts) checkSet(name, text, def string, ts bool) error {
 	return errors.Join(errs...)
 }
 
-// validateBinTSOnly requires the list of §1.6, when present, to name exactly five variants of E8154.
+// validateBinTSOnly requires §1.6's list of five variants of E8154, unless neither list is there (ERRORS.md §2.1).
 func validateBinTSOnly(c *Catalog) error {
-	if c.BinTSOnly == nil {
+	return c.validateBinList(c.BinTSOnly, c.BinCOnly, binTSOnlyCount, binTSOnlyName, errBinTSOnly)
+}
+
+// validateBinCOnly requires §1.6's list of one variant of E8154, unless neither list is there (ERRORS.md §2.1).
+func validateBinCOnly(c *Catalog) error {
+	return c.validateBinList(c.BinCOnly, c.BinTSOnly, binCOnlyCount, binCOnlyName, errBinCOnly)
+}
+
+// validateBinList checks one of §1.6's two lists: count variants of E8154, and absent only when other is too.
+func (c *Catalog) validateBinList(list, other []string, count int, name string, invalid error) error {
+	if list == nil && other == nil {
 		return nil
 	}
 	b, _ := c.binTextsOf()
-	valid := len(c.BinTSOnly) == binTSOnlyCount
-	for _, v := range c.BinTSOnly {
+	valid := len(list) == count
+	for _, v := range list {
 		valid = valid && slices.ContainsFunc(b.variants, func(m Message) bool { return m.Variant == v })
 	}
 	if !valid {
-		return fmt.Errorf(fmtBinFive, errBinTSOnly, len(c.BinTSOnly), binCode, binTSOnlyCount, c.BinTSOnly)
+		return fmt.Errorf(fmtBinList, invalid, len(list), name, binCode, count, list)
 	}
 	return nil
 }

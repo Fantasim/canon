@@ -396,7 +396,7 @@ func TestRefusals(t *testing.T) {
 	}
 }
 
-// BINARY.md §6, §6.5 (BIN-24, BIN-26; ADR-0028 finding B-20): every E8154 variant but noValue, tsUnsafe and the five TypeScript-only ones is some hostile file's first failure, its text exact.
+// BINARY.md §6, §6.5 (BIN-24, BIN-26; ADR-0028 finding B-20): every E8154 variant but noValue, tsUnsafe, the five TypeScript-only ones and the C-only scratch (ADR-0031 §6.1) is some hostile file's first failure, its text exact.
 func TestEveryVariant(t *testing.T) {
 	all := samples(t)
 	seen := map[string]bool{}
@@ -414,7 +414,7 @@ func TestEveryVariant(t *testing.T) {
 		}
 		seen[r.Variant] = true
 	}
-	skip := []string{"noValue", "tsUnsafe", "notAttached", "attachLength", "headShort", "wholeFile", "fetchLength"}
+	skip := []string{"noValue", "tsUnsafe", "notAttached", "attachLength", "headShort", "wholeFile", "fetchLength", "scratch"}
 	for _, v := range diag.E8154.Def().Variants {
 		if !seen[v.Name] && !slices.Contains(skip, v.Name) {
 			t.Errorf("no hostile file gives %s", v.Name)

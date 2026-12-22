@@ -7,6 +7,7 @@ type Catalog struct {
 	Kinds     []Kind
 	Runtime   []RuntimeText
 	BinTSOnly []string
+	BinCOnly  []string
 }
 
 // Code is one codes row with its message rows.
