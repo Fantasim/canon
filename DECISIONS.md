@@ -9105,5 +9105,5 @@ round 2", "PS1 review", "PS2 round 2"):
 764. **An optional record or variant value in C (CODEGEN.md §8a.5 CS-10; follows 750 (3)).** `let y: R? = …` under a C baked emit is
      acquired as other record values are, but `pfx_Get<Y>()` returns NULL when the value is none, after its stamp read (753 (2)); the
      header's doc says the getters take a non-NULL container. Under `header: stable` that acquisition is defined in `.gen.c` under its
-     stamped name behind a `static inline` wrapper, so present and none is a data edit that changes neither the header nor the stamp (CS-05). Its present value reads as any record value. An optional list, map or table value (`let y: [T]? = …`) is acquired the same way, NULL when none. Reason: the absence must be
+     stamped name behind a `static inline` wrapper, so present and none is a data edit that changes neither the header nor the stamp (CS-05). Its present value reads as any record value. An optional list or map value (`let y: [T]? = …`) is acquired the same way, NULL when none; an optional table stays refused (`E8019`). Reason: the absence must be
      observable; NULL is C's idiom for an absent object and costs nothing (GEN-C-DRIVE, v0.5.2 run, 2026-12-22).

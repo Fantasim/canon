@@ -92,7 +92,7 @@ func (w *walker) value() error {
 		}
 		return w.class(place{name: w.root}, c)
 	}
-	return w.rootColl(t)
+	return w.rootColl(bare(t)) // an optional collection value reads as the collection it holds (DECISIONS 764)
 }
 
 // classOf is the record or variant t names, nil for another type.

@@ -1,4 +1,4 @@
-/// Optional record and variant values, acquired as NULL when none (DECISIONS 764): the out root is redirected by the test.
+/// Optional record, variant, list and map values, acquired as NULL when none (DECISIONS 764): the out root is redirected by the test.
 project coptrec {
   canon: "0.2"
   roots {

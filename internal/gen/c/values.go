@@ -118,7 +118,11 @@ func (g *gen) valueWith(v *ir.Value, root, container, acquire string, body func(
 	}
 	externs, reads := g.stampReads(b.h.String() + vb.protos.String() + vb.defs.String())
 	b.h.write(externs)
-	b.inl.write(acquireText(container, acquire, b.stampObject, reads, none && v.Type.Kind == types.Optional))
+	if v.Type.Kind == types.Optional && !vb.inline {
+		b.inl.write(g.stableAcquire(b, container, acquire, reads, none))
+	} else {
+		b.inl.write(acquireText(container, acquire, b.stampObject, reads, none && v.Type.Kind == types.Optional))
+	}
 	b.inl.write(vb.protos.String())
 	b.inl.write(vb.defs.String())
 	b.value = &valueStamp{container: container}
@@ -126,10 +130,28 @@ func (g *gen) valueWith(v *ir.Value, root, container, acquire string, body func(
 	return nil
 }
 
-// valueDoc is a value's doc; an optional record or variant value's adds that its acquisition is NULL when it is none
-// and that its getters take a non-NULL container (DECISIONS 764).
+// stableAcquire is an optional value's Get<V>() under header: stable (DECISIONS 764; CS-05): in the header the prototype
+// of its definition under the block's stamp and a static inline wrapper reading the stamps and calling it; in .gen.c the
+// definition, the container's address, or NULL when the value is none.
+func (g *gen) stableAcquire(b *block, container, acquire, reads string, none bool) string {
+	ret, stamped := fmt.Sprintf(constPointerFormat, container), g.stamped(b, acquire)
+	result := fmt.Sprintf(addressFormat, b.stampObject)
+	if none {
+		result = nullText
+	}
+	var own, h writer
+	own.line(1, volatileReadFormat, b.stampObject)
+	h.line(0, prototypeFormat, ret, stamped, voidParams)
+	h.write(wrapper{ret, acquire, voidParams, stamped, ""}.text(own.String() + reads))
+	b.c.blank()
+	b.c.write(fmt.Sprintf(definedFnFormat, ret, stamped, voidParams, returned(result)))
+	return h.String()
+}
+
+// valueDoc is a value's doc; an optional value with a container's adds that its acquisition is NULL when it is none and
+// that its getters take a non-NULL container (DECISIONS 764).
 func valueDoc(v *ir.Value) string {
-	if v.Type.Kind != types.Optional || classOf(bare(&v.Type)) == nil {
+	if v.Type.Kind != types.Optional || !containedKinds[bare(&v.Type).Kind] {
 		return v.Doc
 	}
 	if v.Doc == "" {

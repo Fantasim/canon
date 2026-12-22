@@ -174,8 +174,8 @@ func (d *driver) dependentCheck(pos, args, view string, k checked, f *ir.Field) 
 	return fmt.Sprintf(optBranchCheckFormat, d.branchName(dep), x, d.viewName(dep), y, a, branch, args, c, d.viewGetter(k.of, f), view, f.Name, d.armChecks(arms))
 }
 
-// armChecks compare each scalar arm of a dependent view with its getter: present exactly when the branch holds, and
-// equal; a define arm's value too when r.values (CS-13, CS-20).
+// armChecks compare each arm of a dependent view with its getter: present exactly when the branch holds, and equal; a
+// define arm's value too when r.values (CS-13, CS-20). Every arm is a leaf kind (E8017), so the leaf arms are all of them.
 func (d *driver) armChecks(r armRead) string {
 	var b strings.Builder
 	for i, br := range r.dep.Branches {

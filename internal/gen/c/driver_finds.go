@@ -11,14 +11,12 @@ import (
 	"github.com/fantasim/canonlang/internal/types"
 )
 
-// The absent-key probes of a miss (DECISIONS 763 (1)): a string, an integer or Duration, a Float, a scan of candidates.
+// The absent-key probes of a miss (DECISIONS 763 (1)): a string, an integer, a scan of candidates.
 var (
 	//go:embed text/driver_absent_str.txt
 	strAbsentText string
 	//go:embed text/driver_absent_int.txt
 	intAbsentText string
-	//go:embed text/driver_absent_float.txt
-	floatAbsentText string
 	//go:embed text/driver_absent_scan.txt
 	scanAbsentText string
 )
@@ -207,8 +205,7 @@ func (d *driver) miss(p missProbe, key string) string {
 }
 
 // absent probes p with a key of type kt that none of the count keys keyAt gives holds (DECISIONS 763 (1)): a string
-// longer than every key, an integer or Duration past them or in a gap, a Float that is a count no key is, a Bool, enum,
-// kind or id member none is; where every value is held there is no probe, and the driver says so in a comment.
+// longer than every key, an integer past them or in a gap, an enum, kind or id member none is; where every value is held there is no probe, and the driver says so in a comment.
 func (d *driver) absent(kt *ir.TypeRef, p missProbe, count string, keyAt func(string) string) string {
 	if k := d.refKey(kt); kt.Kind == types.Ref && k != nil {
 		kt = k
@@ -218,11 +215,8 @@ func (d *driver) absent(kt *ir.TypeRef, p missProbe, count string, keyAt func(st
 	case typ == strType:
 		mx, x, k := d.fresh(lengthVar), d.fresh(elemVar), d.fresh(keyVar)
 		return fmt.Sprintf(strAbsentText, mx, j, count, x, keyAt(j), k, d.miss(p, k))
-	case kt.Kind == types.Int || kt.Kind == types.Duration:
+	case kt.Kind == types.Int:
 		return d.intAbsent(typ, p, count, keyAt)
-	case kt.Kind == types.Float:
-		c, k, held := d.fresh(countVar), d.fresh(keyVar), d.fresh(heldVar)
-		return fmt.Sprintf(floatAbsentText, typ, k, c, j, held, count, eqText(typ, keyAt(j), k), d.miss(p, k))
 	}
 	if cands := d.candidates(kt); len(cands) > 0 {
 		arr, m, k, held := d.fresh(candidateVar), d.fresh(memberVar), d.fresh(keyVar), d.fresh(heldVar)
@@ -244,15 +238,13 @@ func (d *driver) intAbsent(typ string, p missProbe, count string, keyAt func(str
 	return fmt.Sprintf(intAbsentText, typ, hi, lo, k, j, x, room, held, count, keyAt(j), greatest, least, d.miss(p, k))
 }
 
-// candidates are the values of a key type a scan picks an absent key from: a Bool's two, an enum's members, a variant
-// kind's cases, an id's entries (CS-08, CS-09); none for another type.
+// candidates are the values of a key type a scan picks an absent key from: an enum's members, a variant kind's cases,
+// an id's entries (CS-08, CS-09); none for another type.
 func (d *driver) candidates(kt *ir.TypeRef) []string {
 	var out []string
 	en, isEnum := kt.Named.(*ir.Enum)
 	v, isVariant := kt.Named.(*ir.Variant)
 	switch {
-	case kt.Kind == types.Bool:
-		out = []string{falseText, trueText}
 	case kt.Kind == types.Enum && isEnum:
 		for _, m := range en.Members {
 			out = append(out, d.enumerator(en, m))

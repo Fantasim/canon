@@ -48,6 +48,7 @@ func init() {
 
 // value lays out v: its segments from its type, then its rows (CL-01, CL-02).
 func (w *walker) value(g *graph, v *ir.Value) (*Value, error) {
+	v = bareCollection(v)
 	out := &Value{Name: v.Name}
 	b := &builder{g: g, v: out, classes: map[any]*segPlan{}, held: w.held, defines: map[*ir.TypeRef]bool{}}
 	root, rows, err := w.rootRows(b, v)
@@ -66,6 +67,27 @@ func (w *walker) value(g *graph, v *ir.Value) (*Value, error) {
 	}
 	out.finds = valueFinds(v)
 	return out, w.drain()
+}
+
+// bareCollection is an optional list or map value as the collection it holds, its rows the collection's own;
+// an empty one when the value is none, which C acquires as NULL (DECISIONS 764).
+func bareCollection(v *ir.Value) *ir.Value {
+	t := v.Type.Elem
+	if v.Type.Kind != types.Optional || t == nil {
+		return v
+	}
+	out := *v
+	out.Type = *t
+	_, none := v.V.(*value.None)
+	switch {
+	case t.Kind == types.List && none:
+		out.V = &value.List{}
+	case (t.Kind == types.Map || t.Kind == types.DepMap) && none:
+		out.V = &value.Map{}
+	case t.Kind != types.List && t.Kind != types.Map && t.Kind != types.DepMap:
+		return v
+	}
+	return &out
 }
 
 // rootRows makes the root segment, a recursive class's own when the value's rows are its instances, and

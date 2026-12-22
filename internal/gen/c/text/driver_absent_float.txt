@@ -1,5 +1,0 @@
-    { %[1]s %[2]s = (%[1]s)0; uint32_t %[3]s, %[4]s; int %[5]s = 1;
-    /* the counts 0 to Len are Len + 1 values, so one of them is no key */
-    for (%[3]s = 0u; %[5]s && %[3]s <= %[6]s; %[3]s++) { %[2]s = (%[1]s)%[3]s; %[5]s = 0; for (%[4]s = 0u; %[4]s < %[6]s; %[4]s++) if (%[7]s) %[5]s = 1; }
-    if (!%[5]s) {
-%[8]s    } }

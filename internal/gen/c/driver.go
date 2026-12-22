@@ -144,8 +144,7 @@ func (d *driver) root0(it driverItem) string {
 		return fmt.Sprintf(optClassRootFormat, it.container, it.acquire, d.classFn(it.root, "", c)) // NULL when none (DECISIONS 764)
 	}
 	if t.Kind == types.Optional && t.Elem != nil && containedKinds[t.Elem.Kind] {
-		d.unbuilt(it.v.Name) // an optional collection value has no C form
-		return ""
+		return fmt.Sprintf(optCollRootFormat, it.container, it.acquire, d.rootColl(it.root, t.Elem)) // NULL when none (DECISIONS 764)
 	}
 	if t.Kind == types.Optional && t.Elem != nil {
 		return fmt.Sprintf(optRootFormat, d.leafType(t.Elem), it.acquire, d.leaf(t.Elem, optRootVar))
@@ -175,13 +174,6 @@ func (d *driver) arg(rest string) string {
 func (d *driver) fresh(s string) string {
 	d.n++
 	return fmt.Sprintf(freshFormat, s, d.n)
-}
-
-// unbuilt records a value the driver cannot read through the C surface.
-func (d *driver) unbuilt(what string) {
-	if d.g.err == nil {
-		d.g.err = fmt.Errorf(fmtWrap, ErrUnbuilt, what)
-	}
 }
 
 // malformed records IR no valid program gives, which Generate would refuse first.

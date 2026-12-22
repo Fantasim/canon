@@ -264,9 +264,12 @@ func (w *walker) collFind(c *coll) error {
 		return err
 	}
 	// a handle past its segment is a miss, never a trap (DECISIONS 751 (1))
-	if c.find == nil || c.find.Form != clayout.FormPermutation {
+	switch {
+	case c.param == "" && c.rows == 0: // an empty root map, a none optional one's among them (DECISIONS 764): no loop to write
+		a.body.write(fmt.Sprintf(findEmptyFormat, cruntime.CParamKey, cruntime.CParamOut))
+	case c.find == nil || c.find.Form != clayout.FormPermutation:
 		a.body.write(fmt.Sprintf(findLinearText, count, k.typ, elem, w.equal(k), cruntime.CLocalAt, base, c.rows))
-	} else {
+	default:
 		probe, err := w.lookupAt(a, c.find, fmt.Sprintf(addRowFormat, base, cruntime.CLocalProbe))
 		if err != nil {
 			return err

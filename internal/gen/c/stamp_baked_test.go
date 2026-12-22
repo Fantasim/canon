@@ -128,6 +128,32 @@ func TestHeaderSurvivesDataEdits(t *testing.T) {
 	}
 }
 
+// CODEGEN.md §8a.3 CS-05, §8a.11 CT-10, DECISIONS 764: under header: stable, optional record and list values flipped from present to none leave the header byte-identical, their acquisition being defined in .gen.c.
+func TestStableOptionalAcquisition(t *testing.T) {
+	present := packageNamed(t, analyzed(t, "testdata/optrec", map[string]string{"out": t.TempDir()}, true), "optrec")
+	none := packageNamed(t, analyzed(t, "testdata/optrec", map[string]string{"out": t.TempDir()}, true), "optrec")
+	flipped := 0
+	for _, v := range none.Values {
+		if v.Name == "x" || v.Name == "xs" || v.Name == "s" {
+			v.V = &value.None{T: v.V.Type()}
+			flipped++
+		}
+	}
+	if flipped != 3 {
+		t.Fatalf("%d values flipped, want 3", flipped)
+	}
+	a, b := genWith(t, present, ir.CHeaderStable), genWith(t, none, ir.CHeaderStable)
+	if fileOf(t, a, ".gen.h") != fileOf(t, b, ".gen.h") {
+		t.Error("the stable header changed when optional values became none")
+	}
+	if fileOf(t, a, ".gen.c") == fileOf(t, b, ".gen.c") {
+		t.Error("the .gen.c did not change when optional values became none")
+	}
+	if n := strings.Count(fileOf(t, a, ".gen.h"), "NULL when the value is none"); n != len(present.Values) {
+		t.Errorf("%d values' docs say their acquisition may be NULL, want %d", n, len(present.Values))
+	}
+}
+
 // CODEGEN.md §8a.3 CS-06, §8a.11 CT-15: another position's row handle does not compile, in C and C++.
 func TestPositionTypes(t *testing.T) {
 	p := bakedOf(t, "basic")

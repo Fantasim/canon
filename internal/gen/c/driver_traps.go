@@ -95,9 +95,9 @@ func (d *driver) valueProbes(it driverItem) {
 	t := &it.v.Type
 	at := func(word string) string { return d.g.pl.Accessor(it.root, word) }
 	acquire := func(code string) string { return fmt.Sprintf(probeAcquireFormat, it.container, it.acquire, code) }
-	if containedKinds[t.Kind] && classOf(t) == nil && probeable(t) {
+	if bt := bare(t); containedKinds[bt.Kind] && classOf(bt) == nil && probeable(bt) {
 		past := fmt.Sprintf(callFormat, at(cruntime.CLen), selfName)
-		d.probe(probePast, at(indexWord(t)), acquire(fmt.Sprintf(voidCallFormat, at(indexWord(t)), joinArgs(selfName, past))))
+		d.probe(probePast, at(indexWord(bt)), acquire(fmt.Sprintf(voidCallFormat, at(indexWord(bt)), joinArgs(selfName, past))))
 	}
 	if outside, ok := d.idOutside(it.v); ok && t.Kind == types.Table {
 		d.probe(probeGet, at(cruntime.CGet), acquire(fmt.Sprintf(voidCallFormat, at(cruntime.CGet), joinArgs(selfName, outside))))

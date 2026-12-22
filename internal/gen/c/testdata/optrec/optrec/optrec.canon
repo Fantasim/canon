@@ -1,4 +1,5 @@
-/// Optional record and variant values: present, each reads as any record value; none, its acquisition is NULL (DECISIONS 764).
+/// Optional record, variant, list and map values: present, each reads as the value it holds; none, its acquisition is
+/// NULL (DECISIONS 764).
 package optrec
 
 /// A record.
@@ -31,5 +32,31 @@ let s: Shape? = Shape.circle { r: 3 }
 
 /// A none variant.
 let t: Shape? = none
+
+/// A present list.
+let xs: [Int]? = [1, 2, 3]
+
+/// A none list.
+let ys: [Int]? = none
+
+/// A present list of records.
+let rs: [R]? = [R { a: 1 }, R { a: 2, name: "two" }]
+
+/// A node, reaching itself through a list.
+record Node {
+  /// Its number.
+  id: Int
+  /// Its children.
+  kids: [Node] = []
+}
+
+/// A present list of a recursive record, its nested rows in the root segment.
+let trees: [Node]? = [Node { id: 1, kids: [Node { id: 2 }] }, Node { id: 3 }]
+
+/// A present map.
+let m: {String: Int}? = { "a": 1, "b": 2 }
+
+/// A none map.
+let n: {String: Int}? = none
 
 emit c { out: "@out/c/optrec" }
