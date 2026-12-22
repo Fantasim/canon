@@ -9111,3 +9111,11 @@ round 2", "PS1 review", "PS2 round 2"):
      `.cbin` holds no negative zero; baked C, as baked C++, keeps the sign of the evaluated value. The generated-program differential
      (PROGEN-C) maps `-0.0` to `+0.0` on the C side and checks the sign apart, on a value holding both. Reason: the reference is the
      binary format's, and C holds the evaluator's value (PROGEN-C, v0.5.2 run, 2026-12-22).
+766. **The C memory gate's first run (IMPLEMENTATION-PLAN.md §7.6 CM-01, CM-05, CM-06; CODEGEN.md §8a.2 CL-15).** (1) The gated scales
+     are 1× (7,696 rows) and 10×; 100× (769,600 rows, over 200 MB of C) runs on request and is reported: its generation alone passes
+     the 3 GB cap, and a C pool that large is past 394's limits for any compiler. CM-06 compares 10× with 12 × 1×. (2) CM-05's bounds
+     are the first run's figures plus 10%: 182.4 B and 207.8 B a getter, 17,539 B and 17,342 B for `Read`, on x86-64 (gcc `-O2`) and
+     Cortex-M4 (clang `-Os`). (3) The pool holds the strings of the values the emit selects, its functions, constants and type blocks,
+     and no other: a string only an unselected value holds is dead bytes. (4) Two arrays of one object with equal element type and
+     bytes are written once (an enum's names and wires, most often). Reason: the gate must run in the release, and D-CLAYOUT asks for
+     the fewest bytes (BENCH-CMEM, v0.5.2 run, 2026-12-22; owed 42).
