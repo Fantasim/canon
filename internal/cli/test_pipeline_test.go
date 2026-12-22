@@ -75,11 +75,7 @@ func pipelineFindings(t *testing.T) string {
 
 // IMPLEMENTATION-PLAN.md M2 acceptance 4, CLI.md §3.5, DECISIONS 449: `canon test pipeline` reports 1 passed, after its warnings.
 func TestPipelinePasses(t *testing.T) {
-	dir, err := filepath.Abs(examplesDir)
-	if err != nil {
-		t.Fatal(err)
-	}
-	code, out := runIn(t, dir, "test", "pipeline")
+	code, out := runIn(t, fixture.Project(t, examplesDir), "test", "pipeline")
 	if want := pipelineFindings(t) + "1 passed, 0 failed (…)\n"; code != 0 || out != want {
 		t.Errorf("exit %d:\n%s\nwant:\n%s", code, out, want)
 	}

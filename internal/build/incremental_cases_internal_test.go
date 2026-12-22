@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"math/rand/v2"
 	"os"
-	"os/exec"
 	"path"
 	"path/filepath"
 	"regexp"
@@ -15,6 +14,7 @@ import (
 
 	"github.com/fantasim/canonlang/internal/project"
 	"github.com/fantasim/canonlang/internal/syntax"
+	"github.com/fantasim/canonlang/internal/testkit/fixture"
 	"golang.org/x/tools/txtar"
 )
 
@@ -197,25 +197,13 @@ func TestIncrementalEqualsColdBench(t *testing.T) {
 	}
 }
 
-// benchAnalyzer opens a 200-entry benchmark project that benchgen writes (IMPLEMENTATION-PLAN §7.6).
-func benchAnalyzer(t *testing.T) *analyzer {
-	t.Helper()
-	dir := filepath.Join(t.TempDir(), "bench")
-	cmd := exec.Command("go", "run", "./internal/testkit/cmd/benchgen", "-seed", "1", "-n", benchEntries, "-out", dir)
-	cmd.Dir = "../.."
-	if out, err := cmd.CombinedOutput(); err != nil {
-		t.Fatalf("benchgen: %v\n%s", err, out)
-	}
-	return &analyzer{fs: newEditFS(project.OS()), dir: filepath.ToSlash(dir), cache: NewCache()}
-}
+// benchgenPackage is benchgen by its import path, so that go run needs no working directory: one at the module root
+// would have os/exec stat it, and the package run again after any change there (fixture.Project).
+const benchgenPackage = "github.com/fantasim/canonlang/internal/testkit/cmd/benchgen"
 
-// examplesAnalyzer opens examples/ with its roots redirected (examples/_fixtures/README.md).
+// examplesAnalyzer opens a copy of examples/ (fixture.Project) with its roots redirected (examples/_fixtures/README.md).
 func examplesAnalyzer(t *testing.T) *analyzer {
 	t.Helper()
-	dir, err := filepath.Abs(filepath.Join("..", "..", "examples"))
-	if err != nil {
-		t.Fatal(err)
-	}
 	roots := map[string]string{"resource": "_fixtures/resource", "client": "_fixtures/client"}
 	out := t.TempDir()
 	for _, name := range []string{"source", "services", "sovcommon", "web", "parity", "generated"} {
@@ -224,7 +212,7 @@ func examplesAnalyzer(t *testing.T) *analyzer {
 			t.Fatal(err)
 		}
 	}
-	return &analyzer{fs: newEditFS(project.OS()), dir: filepath.ToSlash(dir), opt: Options{Roots: roots}, cache: NewCache()}
+	return &analyzer{fs: newEditFS(project.OS()), dir: fixture.Project(t, "../../examples"), opt: Options{Roots: roots}, cache: NewCache()}
 }
 
 // sourcesWithNumbers is every source of the project whose fields a number sets, but the entry

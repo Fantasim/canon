@@ -26,6 +26,9 @@ func runFixture(t *testing.T) ([]finding.Finding, []lane.Skip) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if _, err := os.ReadFile(filepath.Join(root, "go.mod")); err != nil { // the lane's child go command reads it, which go test's cache does not see
+		t.Fatal(err)
+	}
 	var rel []string
 	err = filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
 		if err == nil && strings.HasSuffix(p, repo.GoExt) {

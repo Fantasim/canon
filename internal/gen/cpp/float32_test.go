@@ -10,6 +10,7 @@ import (
 
 	cppruntime "github.com/fantasim/canonlang/internal/gen/cpp/runtime"
 	"github.com/fantasim/canonlang/internal/ir"
+	testfixture "github.com/fantasim/canonlang/internal/testkit/fixture"
 )
 
 const (
@@ -105,10 +106,7 @@ func withoutMode(cases []strictCase, m caseMode) []strictCase {
 func buildCommaLocale(t *testing.T) (string, error) {
 	t.Helper()
 	dir := t.TempDir()
-	def, err := filepath.Abs(filepath.Join("testdata", "main", "comma.locale"))
-	if err != nil {
-		return "", err
-	}
+	def := testfixture.FileInput(t, filepath.Join("testdata", "main", "comma.locale"))
 	// localedef -c exits non-zero over the categories the definition leaves out, yet writes them.
 	out, runErr := exec.Command("localedef", "-c", "-i", def, "-f", asciiCharmap, filepath.Join(dir, commaLocaleName)).CombinedOutput()
 	if _, err := os.Stat(filepath.Join(dir, commaLocaleName, "LC_NUMERIC")); err != nil {

@@ -16,6 +16,7 @@ import (
 	cgen "github.com/fantasim/canonlang/internal/gen/c"
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/testkit/cc"
+	"github.com/fantasim/canonlang/internal/testkit/fixture"
 )
 
 const (
@@ -27,7 +28,7 @@ const (
 	cNone           = "none"
 	cTempPattern    = "progen-c-*"
 	cLayoutTest     = "TestLayoutReadBackProjects"
-	cLayoutPackage  = "./internal/gen/c/layout"
+	cLayoutPackage  = modulePrefix + "internal/gen/c/layout"
 	cLayoutFlag     = "-clayout.projects="
 	cLayoutSaid     = "values read back from the given projects"
 	cStandardSuffix = "-std=c99"
@@ -223,7 +224,8 @@ func cFirstDiff(got, want string) string {
 // cReadBack runs clayout's read-back over the projects at dirs (CT-12): its reader is that package's test code.
 func cReadBack(t *testing.T, dirs []string) {
 	t.Helper()
-	out, err := command(moduleRoot, os.Environ(), binDriverTimeout, goTool, "test", "-count=1", "-v", "-run", "^"+cLayoutTest+"$", cLayoutPackage, cLayoutFlag+strings.Join(dirs, ","))
+	fixture.TestInputs(t, cLayoutPackage)
+	out, err := command(".", os.Environ(), binDriverTimeout, goTool, "test", "-count=1", "-v", "-run", "^"+cLayoutTest+"$", cLayoutPackage, cLayoutFlag+strings.Join(dirs, ","))
 	if err != nil || !strings.Contains(string(out), cLayoutSaid) {
 		t.Errorf("clayout's read-back: %v\n%s", err, clip(string(out)))
 	}

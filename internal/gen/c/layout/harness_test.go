@@ -13,6 +13,7 @@ import (
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/project"
 	"github.com/fantasim/canonlang/internal/source"
+	"github.com/fantasim/canonlang/internal/testkit/fixture"
 	"github.com/fantasim/canonlang/internal/testkit/memo"
 )
 
@@ -28,11 +29,12 @@ var readRoots = []string{"resource", "client"}
 
 var examples memo.Memo[[]*ir.Package]
 
-// exampleIR is stage E over examples/, read roots on their fixtures, every other root on an empty directory.
+// exampleIR is stage E over a copy of examples/ (fixture.Project), read roots on their fixtures, every other root on an empty directory.
 func exampleIR(t *testing.T) []*ir.Package {
 	t.Helper()
 	return examples.Get(t, "the examples' IR", func() []*ir.Package {
-		return analyzed(t, examplesRoot, rootsOf(t, examplesRoot), false)
+		dir := fixture.Project(t, examplesRoot)
+		return analyzed(t, dir, rootsOf(t, dir), false)
 	})
 }
 
@@ -91,8 +93,8 @@ func analyzed(t testing.TB, dir string, roots map[string]string, strict bool) []
 	return a.IR()
 }
 
-// fixtureIR is the IR of a fixture project of this package, its out root on an empty directory.
+// fixtureIR is the IR of a copy of a fixture project of this package (fixture.Project), its out root on an empty directory.
 func fixtureIR(t testing.TB, dir string) []*ir.Package {
 	t.Helper()
-	return analyzed(t, dir, map[string]string{"out": t.TempDir()}, true)
+	return analyzed(t, fixture.Project(t, dir), map[string]string{"out": t.TempDir()}, true)
 }

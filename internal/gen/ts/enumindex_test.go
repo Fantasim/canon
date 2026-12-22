@@ -9,6 +9,7 @@ import (
 
 	"golang.org/x/tools/txtar"
 
+	"github.com/fantasim/canonlang/internal/testkit/fixture"
 	"github.com/fantasim/canonlang/internal/testkit/tsc"
 )
 
@@ -62,10 +63,7 @@ func transpile(t *testing.T, tc tsc.Toolchain, src []byte, out string) {
 	writeFile(t, in, src)
 	js := filepath.Join(out, filepath.FromSlash(enumIndexModule)+jsSuffix)
 	writeFile(t, js, nil)
-	script, err := filepath.Abs(filepath.Join(enumIndexDir, enumIndexEmit))
-	if err != nil {
-		t.Fatal(err)
-	}
+	script := fixture.FileInput(t, filepath.Join(enumIndexDir, enumIndexEmit))
 	lib := filepath.Join(filepath.Dir(filepath.Dir(tc.Compilers[0].Script)), filepath.FromSlash(compilerLib))
 	if res, err := run(tc, []string{script, lib, in, js}, ""); err != nil {
 		t.Fatalf("transpile: %v\n%s", err, res)

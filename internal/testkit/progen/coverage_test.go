@@ -19,10 +19,9 @@ import (
 )
 
 const (
-	moduleRoot   = "../../.."
 	modulePrefix = "github.com/fantasim/canonlang/"
-	buildPackage = "./internal/build"
-	moduleAll    = "./..."
+	buildPackage = modulePrefix + "internal/build" // by import path: a command run at the module root has os/exec stat it (fixture.Project)
+	moduleAll    = modulePrefix + "..."
 	diagDir      = "internal/diag"
 	gapsFile     = "testdata/gaps.txt"
 	coverageFile = "testdata/coverage.txt"
@@ -87,9 +86,7 @@ func reportedCodes(t *testing.T) map[diag.Code]bool {
 // first package naming it, over the packages go list gives for args.
 func namedCodes(t *testing.T, args ...string) map[diag.Code]string {
 	t.Helper()
-	cmd := exec.Command("go", append([]string{"list", "-json"}, args...)...)
-	cmd.Dir = moduleRoot
-	data, err := cxx.Output(cmd)
+	data, err := cxx.Output(exec.Command("go", append([]string{"list", "-json"}, args...)...))
 	if err != nil {
 		t.Fatalf("go list: %v", err)
 	}

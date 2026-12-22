@@ -7,10 +7,13 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+
+	"github.com/fantasim/canonlang/internal/testkit/fixture"
 )
 
 const (
 	installScript = "../../tools/install.sh"
+	makefile      = "../../Makefile"
 	oldVersion    = "0.9.0"
 	newVersion    = "0.9.1"
 	otherFile     = "other"
@@ -82,7 +85,7 @@ func run(t *testing.T, dir, name string, args ...string) string {
 // install runs tools/install.sh with env on top of a clean one, returning its combined output.
 func install(t *testing.T, env []string, args ...string) (string, error) {
 	t.Helper()
-	cmd := exec.Command("sh", append([]string{installScript}, args...)...)
+	cmd := exec.Command("sh", append([]string{fixture.FileInput(t, installScript)}, args...)...)
 	cmd.Env = append([]string{"PATH=" + os.Getenv("PATH"), "HOME=" + t.TempDir()}, env...)
 	out, err := cmd.CombinedOutput()
 	return string(out), err
@@ -202,6 +205,7 @@ func TestMakeRefusesInjectedVersion(t *testing.T) {
 	if _, err := exec.LookPath("make"); err != nil {
 		t.Skip("make is not installed")
 	}
+	fixture.FileInput(t, makefile)
 	for _, target := range []string{"dist", "tag"} {
 		for _, payload := range []string{"v1`touch %s`", "v1.0.0$(shell touch %s)", "v1.0.0;touch %s", "v1.0.0$$(touch %s)", "v1.0.0\njunk %s"} {
 			t.Run(target+" "+payload, func(t *testing.T) {

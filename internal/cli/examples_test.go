@@ -15,6 +15,7 @@ import (
 	canon "github.com/fantasim/canonlang/api"
 	"github.com/fantasim/canonlang/internal/cli"
 	"github.com/fantasim/canonlang/internal/diag"
+	"github.com/fantasim/canonlang/internal/testkit/fixture"
 )
 
 const examplesDir = "../../examples"
@@ -54,18 +55,14 @@ func exampleRootMap(t *testing.T) map[string]string {
 	return roots
 }
 
-func checkExample(t *testing.T, args ...string) (int, string) {
+func checkExample(t *testing.T, dir string, args ...string) (int, string) {
 	t.Helper()
-	return commandExample(t, "check", args...)
+	return commandExample(t, dir, "check", args...)
 }
 
-// commandExample runs one command over examples/ with every root redirected.
-func commandExample(t *testing.T, command string, args ...string) (int, string) {
+// commandExample runs one command over dir, a copy of examples/ (fixture.Project), with every root redirected.
+func commandExample(t *testing.T, dir, command string, args ...string) (int, string) {
 	t.Helper()
-	dir, err := filepath.Abs(examplesDir)
-	if err != nil {
-		t.Fatal(err)
-	}
 	var stdout, stderr bytes.Buffer
 	args = append(append([]string{command, "--project", dir}, exampleRoots(t)...), args...)
 	code := cli.Main(context.Background(), args, cli.Env{Stdout: &stdout, Stderr: &stderr, Dir: dir})
@@ -87,7 +84,7 @@ func owners() map[diag.Code]string {
 // M1 acceptance 1, examples/_fixtures/README.md: `canon check` of every example package, every
 // root redirected, prints no finding of the parser or of project.canon.
 func TestExamplesParse(t *testing.T) {
-	dir, _ := filepath.Abs(examplesDir)
+	dir := fixture.Project(t, examplesDir)
 	p, err := canon.Open(dir, canon.Options{Roots: exampleRootMap(t)})
 	if err != nil {
 		t.Fatal(err)
@@ -98,7 +95,7 @@ func TestExamplesParse(t *testing.T) {
 	}
 	owner := owners()
 	for _, pkg := range pkgs {
-		_, out := checkExample(t, "--format", "json", pkg.Name)
+		_, out := checkExample(t, dir, "--format", "json", pkg.Name)
 		lines := strings.Split(strings.TrimSuffix(out, "\n"), "\n")
 		if !strings.HasPrefix(lines[len(lines)-1], `{"summary":`) {
 			t.Errorf("%s: no summary line: %q", pkg.Name, out)
@@ -160,6 +157,7 @@ func wantExit(want string) int {
 
 // `canon check <pkg>` prints exactly its findings.txt for every example (IMPLEMENTATION-PLAN §6 M3 item 1; replaces TestResourceFindings/DECISIONS 173 and TestTeamboardFindings/M1 acceptance 2).
 func TestExampleFindings(t *testing.T) {
+	dir := fixture.Project(t, examplesDir)
 	for _, pkg := range exampleExpected(t, findingsFile) {
 		t.Run(pkg, func(t *testing.T) {
 			path := filepath.Join(examplesDir, filepath.FromSlash(strings.ReplaceAll(pkg, ".", "/")), expectedDir, findingsFile)
@@ -167,7 +165,7 @@ func TestExampleFindings(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			code, out := checkExample(t, pkg)
+			code, out := checkExample(t, dir, pkg)
 			got := durations.ReplaceAllString(out, "(…)")
 			if code != wantExit(string(want)) || got != string(want) {
 				t.Errorf("exit %d\n--- want\n%s--- got\n%s", code, want, got)

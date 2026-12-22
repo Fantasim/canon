@@ -161,9 +161,10 @@ vm-check:
 	  diff -u api/vm/vm.gen.go "$$tmp/vm.gen.go"
 
 # The audit tool gates itself first: its own vet, tests and baseline (tools/audit/.sovaudit).
+# -count=1: two tests read spec/, outside this module, which the test cache never records.
 audit-self:
 	@echo "== audit-self $$(date -u +%FT%TZ)"
-	cd $(AUDIT_DIR) && go vet ./... && go test ./...
+	cd $(AUDIT_DIR) && go vet ./... && go test -count=1 ./...
 	$(AUDIT) check --repo . --quiet
 
 audit-check:

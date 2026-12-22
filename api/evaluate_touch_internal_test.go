@@ -11,6 +11,7 @@ import (
 
 	"github.com/fantasim/canonlang/internal/check"
 	"github.com/fantasim/canonlang/internal/edit"
+	"github.com/fantasim/canonlang/internal/testkit/fixture"
 	"github.com/fantasim/canonlang/internal/workspace"
 )
 
@@ -65,7 +66,7 @@ func TestEvaluateTouchedEqualsAll(t *testing.T) {
 	}
 }
 
-// openTouchExamples opens examples/ on the OS, its read roots at their fixtures.
+// openTouchExamples opens a copy of examples/ on the OS (fixture.Project), its read roots at their fixtures.
 func openTouchExamples(t *testing.T) *Project {
 	t.Helper()
 	roots := map[string]string{}
@@ -79,7 +80,7 @@ func openTouchExamples(t *testing.T) *Project {
 			t.Fatal(err)
 		}
 	}
-	p, err := Open(touchExamples, Options{Roots: roots, Cache: "off"})
+	p, err := Open(fixture.Project(t, touchExamples), Options{Roots: roots, Cache: "off"})
 	if err != nil {
 		t.Fatal(err)
 	}

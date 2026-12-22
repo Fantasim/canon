@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/fantasim/canonlang/internal/cli"
+	"github.com/fantasim/canonlang/internal/testkit/fixture"
 	"github.com/fantasim/canonlang/internal/testkit/golden"
 )
 
@@ -42,6 +43,7 @@ func testsMismatch(code int, out, want string) string {
 
 // ADR-0023 §2, DECISIONS 398: `canon test <pkg>` prints exactly expected/tests.txt (§7.9); `-update` writes the file from that output (owed 66).
 func TestExampleTests(t *testing.T) {
+	dir := fixture.Project(t, examplesDir)
 	for _, pkg := range exampleExpected(t, testsFile) {
 		t.Run(pkg, func(t *testing.T) {
 			path := filepath.Join(examplesDir, filepath.FromSlash(strings.ReplaceAll(pkg, ".", "/")), expectedDir, testsFile)
@@ -49,7 +51,7 @@ func TestExampleTests(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			code, out := commandExample(t, "test", pkg)
+			code, out := commandExample(t, dir, "test", pkg)
 			if golden.Updating() { // owed 66: -update writes the file from canon test's own output, durations masked
 				want = []byte(durations.ReplaceAllString(out, "(…)"))
 				if err := os.WriteFile(path, want, 0o600); err != nil {

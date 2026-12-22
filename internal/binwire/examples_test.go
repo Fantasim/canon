@@ -13,6 +13,7 @@ import (
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/project"
 	"github.com/fantasim/canonlang/internal/source"
+	"github.com/fantasim/canonlang/internal/testkit/fixture"
 )
 
 const (
@@ -23,11 +24,12 @@ const (
 // fixtureRoots are the roots the examples read, each redirected to its fixture (examples/_fixtures/README.md).
 var fixtureRoots = []string{"resource", "client"}
 
-// exampleIR is stage E over every package of examples/, its read roots on their fixtures and every other root on an
+// exampleIR is stage E over every package of a copy of examples/ (fixture.Project), its read roots on their fixtures and every other root on an
 // empty directory: nothing is written.
 func exampleIR(t *testing.T) []*ir.Package {
 	t.Helper()
-	data, err := os.ReadFile(filepath.Join(examplesDir, project.FileName))
+	dir := fixture.Project(t, examplesDir)
+	data, err := os.ReadFile(filepath.Join(dir, project.FileName))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -43,16 +45,15 @@ func exampleIR(t *testing.T) []*ir.Package {
 	roots, empty := map[string]string{}, t.TempDir()
 	for _, r := range proj.Roots {
 		if slices.Contains(fixtureRoots, r.Name) {
-			roots[r.Name], err = filepath.Abs(filepath.Join(examplesDir, fixturesDir, r.Name))
-		} else {
-			roots[r.Name] = filepath.Join(empty, r.Name)
-			err = os.MkdirAll(roots[r.Name], 0o755)
+			roots[r.Name] = filepath.Join(dir, fixturesDir, r.Name)
+			continue
 		}
-		if err != nil {
+		roots[r.Name] = filepath.Join(empty, r.Name)
+		if err = os.MkdirAll(roots[r.Name], 0o755); err != nil {
 			t.Fatal(err)
 		}
 	}
-	return analyze(t, examplesDir, roots)
+	return analyze(t, dir, roots)
 }
 
 // exampleValue is one value of examples/ with its package.

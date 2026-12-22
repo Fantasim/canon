@@ -15,6 +15,7 @@ import (
 	tsgen "github.com/fantasim/canonlang/internal/gen/ts"
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/project"
+	"github.com/fantasim/canonlang/internal/testkit/fixture"
 	"github.com/fantasim/canonlang/internal/testkit/tsc"
 	"github.com/fantasim/canonlang/internal/types"
 )
@@ -99,14 +100,10 @@ func (b *binCases) write(t *testing.T, dir string) {
 	writeFile(t, filepath.Join(dir, binCasesBlob), b.blob)
 }
 
-// binAnalyze is stage E of the project in dir, read in place, failing on any error finding.
+// binAnalyze is stage E of a copy of the project in dir (fixture.Project), failing on any error finding.
 func binAnalyze(t *testing.T, dir string) []*ir.Package {
 	t.Helper()
-	abs, err := filepath.Abs(dir)
-	if err != nil {
-		t.Fatal(err)
-	}
-	p, err := build.Open(project.OS(), filepath.ToSlash(abs), build.Options{})
+	p, err := build.Open(project.OS(), fixture.Project(t, dir), build.Options{})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -12,6 +12,7 @@ import (
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/project"
 	"github.com/fantasim/canonlang/internal/source"
+	testfixture "github.com/fantasim/canonlang/internal/testkit/fixture"
 	"github.com/fantasim/canonlang/internal/testkit/memo"
 )
 
@@ -28,15 +29,12 @@ var bkReadRoots = []string{"resource", "client"}
 // bkExampleIR is stage E over examples/, built once per process.
 var bkExampleIR memo.Memo[[]*ir.Package]
 
-// bkExamplePackages is stage E over every package of examples/, its read roots on their fixtures and every other root on an empty directory: nothing is written.
+// bkExamplePackages is stage E over every package of a copy of examples/ (fixture.Project), its read roots on their fixtures and every other root on an empty directory: nothing is written.
 func bkExamplePackages(t *testing.T) []*ir.Package {
 	t.Helper()
 	return bkExampleIR.Get(t, "the examples' IR", func() []*ir.Package {
-		abs, err := filepath.Abs(bkExamples)
-		if err != nil {
-			t.Fatal(err)
-		}
-		proj, err := canonbuild.Open(canonbuild.OS(), filepath.ToSlash(abs), canonbuild.Options{Roots: bkRoots(t)})
+		dir := testfixture.Project(t, bkExamples)
+		proj, err := canonbuild.Open(canonbuild.OS(), dir, canonbuild.Options{Roots: bkRoots(t, dir)})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -48,10 +46,10 @@ func bkExamplePackages(t *testing.T) []*ir.Package {
 	})
 }
 
-// bkRoots maps every root examples/project.canon declares to its fixture, or to an empty directory under objectDir, which lives until the process ends.
-func bkRoots(t *testing.T) map[string]string {
+// bkRoots maps every root project.canon declares in dir to its fixture there, or to an empty directory under objectDir, which lives until the process ends; dir, a copy of examples/, lives as long as the test that made it.
+func bkRoots(t *testing.T, dir string) map[string]string {
 	t.Helper()
-	text, err := os.ReadFile(filepath.Join(bkExamples, project.FileName))
+	text, err := os.ReadFile(filepath.Join(dir, project.FileName))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -71,12 +69,11 @@ func bkRoots(t *testing.T) map[string]string {
 	out := map[string]string{}
 	for _, r := range proj.Roots {
 		if slices.Contains(bkReadRoots, r.Name) {
-			out[r.Name], err = filepath.Abs(filepath.Join(bkExamples, bkFixtureDir, r.Name))
-		} else {
-			out[r.Name] = filepath.Join(empty, r.Name)
-			err = os.MkdirAll(out[r.Name], 0o755)
+			out[r.Name] = filepath.Join(dir, bkFixtureDir, r.Name)
+			continue
 		}
-		if err != nil {
+		out[r.Name] = filepath.Join(empty, r.Name)
+		if err = os.MkdirAll(out[r.Name], 0o755); err != nil {
 			t.Fatal(err)
 		}
 	}

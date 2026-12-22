@@ -16,6 +16,7 @@ import (
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/project"
 	"github.com/fantasim/canonlang/internal/source"
+	"github.com/fantasim/canonlang/internal/testkit/fixture"
 	"github.com/fantasim/canonlang/internal/testkit/memo"
 )
 
@@ -54,7 +55,8 @@ func subjects(t *testing.T) []subject {
 		out = append(out, subject{p, cEmit(p)})
 	}
 	for _, p := range exampleIR.Get(t, "the examples' IR", func() []*ir.Package {
-		return analyzed(t, examplesDir, exampleRoots(t), false)
+		dir := fixture.Project(t, examplesDir)
+		return analyzed(t, dir, exampleRoots(t, dir), false)
 	}) {
 		if slices.Contains(typesExamples, p.Name) {
 			e := &ir.Emit{Target: ir.TargetC, Mode: ir.ModeTypes, CPrefix: check.DefaultCPrefix(p.Name), Dir: exampleOut + p.Name}
@@ -101,10 +103,10 @@ func cEmit(p *ir.Package) *ir.Emit {
 	return nil
 }
 
-// exampleRoots maps every root examples/project.canon declares to its fixture or an empty directory.
-func exampleRoots(t *testing.T) map[string]string {
+// exampleRoots maps every root project.canon declares in dir, a copy of examples/, to its fixture there or an empty directory.
+func exampleRoots(t *testing.T, dir string) map[string]string {
 	t.Helper()
-	text, err := os.ReadFile(filepath.Join(examplesDir, project.FileName))
+	text, err := os.ReadFile(filepath.Join(dir, project.FileName))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -121,25 +123,18 @@ func exampleRoots(t *testing.T) map[string]string {
 	for _, r := range proj.Roots {
 		out[r.Name] = filepath.Join(empty, r.Name)
 		if slices.Contains(readRoots, r.Name) {
-			out[r.Name], err = filepath.Abs(filepath.Join(examplesDir, exampleReads, r.Name))
-		} else {
-			err = os.MkdirAll(out[r.Name], 0o755)
-		}
-		if err != nil {
+			out[r.Name] = filepath.Join(dir, exampleReads, r.Name)
+		} else if err = os.MkdirAll(out[r.Name], 0o755); err != nil {
 			t.Fatal(err)
 		}
 	}
 	return out
 }
 
-// analyzed is stage E over the project at dir; strict, it must check without error.
+// analyzed is stage E over the project at dir, a copy of it when dir is the package's own (fixture.Project); strict, it must check without error.
 func analyzed(t *testing.T, dir string, roots map[string]string, strict bool) []*ir.Package {
 	t.Helper()
-	abs, err := filepath.Abs(dir)
-	if err != nil {
-		t.Fatal(err)
-	}
-	proj, err := build.Open(build.OS(), filepath.ToSlash(abs), build.Options{Roots: roots})
+	proj, err := build.Open(build.OS(), fixture.Project(t, dir), build.Options{Roots: roots})
 	if err != nil {
 		t.Fatal(err)
 	}

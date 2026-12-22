@@ -9,6 +9,14 @@ const (
 	fileMode   = 0o600
 )
 
+// What listModule asks go list, and the file beside go.mod that inputs adds.
+const (
+	listCommand    = "list"
+	modulePackages = "github.com/fantasim/canonlang/..."
+	listFields     = "-json=ImportPath,Dir,Deps,TestImports,XTestImports,EmbedFiles,TestEmbedFiles,XTestEmbedFiles,Module"
+	goSumName      = "go.sum"
+)
+
 // renamesProject is the project file of a temporary copy of examples/features/renames: its
 // packages, the studio vocabulary its view imports and what that imports, every root inside.
 const renamesProject = `project renames {

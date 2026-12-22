@@ -18,6 +18,7 @@ import (
 	"github.com/fantasim/canonlang/internal/project"
 	"github.com/fantasim/canonlang/internal/source"
 	"github.com/fantasim/canonlang/internal/syntax"
+	"github.com/fantasim/canonlang/internal/testkit/fixture"
 	"github.com/fantasim/canonlang/internal/types"
 	"github.com/fantasim/canonlang/internal/value"
 	"github.com/fantasim/canonlang/internal/views/encode"
@@ -131,13 +132,9 @@ func demo(t *testing.T, head string, files map[string]string) *analyzed {
 	return analyze(t, setup{fsys: fsys, dir: lawDir, strict: true})
 }
 
-// examples analyzes the examples project, every root outside it redirected.
+// examples analyzes a copy of the examples project (fixture.Project), every root outside it redirected.
 func examples(t *testing.T) *analyzed {
 	t.Helper()
-	dir, err := filepath.Abs(examplesDir)
-	if err != nil {
-		t.Fatal(err)
-	}
 	out := t.TempDir()
 	roots := map[string]string{"resource": "_fixtures/resource", "client": "_fixtures/client"}
 	for _, name := range []string{"source", "services", "sovcommon", "web", "parity", "generated"} {
@@ -146,7 +143,7 @@ func examples(t *testing.T) *analyzed {
 			t.Fatal(err)
 		}
 	}
-	return analyze(t, setup{fsys: project.OS(), dir: filepath.ToSlash(dir), studio: studioPkg, opt: build.Options{Roots: roots}})
+	return analyze(t, setup{fsys: project.OS(), dir: fixture.Project(t, examplesDir), studio: studioPkg, opt: build.Options{Roots: roots}})
 }
 
 // input is what Evaluate reads of p, its view expressions and methods evaluated by stand-ins.

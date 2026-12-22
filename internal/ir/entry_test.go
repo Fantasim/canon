@@ -12,6 +12,7 @@ import (
 	"github.com/fantasim/canonlang/internal/build"
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/project"
+	"github.com/fantasim/canonlang/internal/testkit/fixture"
 	"github.com/fantasim/canonlang/internal/types"
 	"github.com/fantasim/canonlang/internal/value"
 )
@@ -180,17 +181,13 @@ func irPackageNamed(t *testing.T, pkgs []*ir.Package, name string) *ir.Package {
 	return pkgs[i]
 }
 
-// analyzeExample runs phases 1 to 7 over the selected example packages through internal/build, its evaluator the host, examples/ opened with every root redirected (examples/_fixtures/README.md): a root with a fixture directory reads it, any other outside the project is an empty directory.
+// analyzeExample runs phases 1 to 7 over the selected example packages through internal/build, its evaluator the host, a copy of examples/ (fixture.Project) opened with every root redirected (examples/_fixtures/README.md): a root with a fixture directory reads it, any other outside the project is an empty directory.
 func analyzeExample(t *testing.T, selected ...string) []*ir.Package {
 	t.Helper()
-	dir, err := filepath.Abs(examplesDir)
-	if err != nil {
-		t.Fatal(err)
-	}
+	dir := fixture.Project(t, examplesDir)
 	roots, out := map[string]string{}, t.TempDir()
 	for _, r := range newWorld(t).proj.Roots {
-		fixture := filepath.Join(dir, entryFixtures, r.Name)
-		switch _, err := os.Stat(fixture); {
+		switch _, err := os.Stat(filepath.Join(dir, entryFixtures, r.Name)); {
 		case err == nil:
 			roots[r.Name] = filepath.ToSlash(filepath.Join(entryFixtures, r.Name))
 		case strings.HasPrefix(r.Path, ".."):
@@ -200,7 +197,7 @@ func analyzeExample(t *testing.T, selected ...string) []*ir.Package {
 			}
 		}
 	}
-	p, err := build.Open(project.OS(), filepath.ToSlash(dir), build.Options{Roots: roots})
+	p, err := build.Open(project.OS(), dir, build.Options{Roots: roots})
 	if err != nil {
 		t.Fatal(err)
 	}

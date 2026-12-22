@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	tsgen "github.com/fantasim/canonlang/internal/gen/ts"
+	"github.com/fantasim/canonlang/internal/testkit/fixture"
 	"github.com/fantasim/canonlang/internal/testkit/tsc"
 )
 
@@ -60,10 +61,7 @@ func TestTSHeapBounds(t *testing.T) {
 		t.Skip(heapEnv + " is not set")
 	}
 	tc := tsc.Find(t)
-	driver, err := filepath.Abs(filepath.Join(binDrivers, heapDriver))
-	if err != nil {
-		t.Fatal(err)
-	}
+	driver := fixture.FileInput(t, filepath.Join(binDrivers, heapDriver))
 	for _, s := range heapShapes {
 		for _, n := range s.sizes {
 			charge := s.charge(n)

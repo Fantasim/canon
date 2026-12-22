@@ -18,6 +18,7 @@ import (
 	"github.com/fantasim/canonlang/internal/binwire"
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/testkit/bindiff"
+	"github.com/fantasim/canonlang/internal/testkit/fixture"
 )
 
 // fakeDriver names the protocol the test binary speaks when run as a driver: the reference's verdicts ("strict"),
@@ -51,7 +52,7 @@ func drive(mode string) int {
 		fmt.Print("== a\nJUNKLINE\n" + strings.Repeat("z", junkPad))
 		return 0
 	}
-	all, errText := loadSamples()
+	all, errText := loadSamples(sampleDirs)
 	if errText != "" {
 		fmt.Fprintln(os.Stderr, errText)
 		return 1
@@ -264,7 +265,7 @@ func sameResults(a, b []bindiff.Result) bool {
 
 // BINARY.md §6.3, ADR-0028 §9.4 (adjudication R23): a driver holds the tables of the packages its copy imports baked or embedded, with their keys; a copy whose import is in types mode holds none; a keyed list is no table. CODEGEN.md §5.8 (owed 112): a Go or C++ driver also holds each load.defines table its package's refs name, with its define names; a TypeScript one holds none.
 func TestHeldOf(t *testing.T) {
-	pkgs, errText := analyze("testdata/held")
+	pkgs, errText := analyze(fixture.Project(t, "testdata/held"))
 	if errText != "" {
 		t.Fatal(errText)
 	}

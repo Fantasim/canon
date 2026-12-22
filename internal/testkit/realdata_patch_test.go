@@ -9,11 +9,14 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+
+	"github.com/fantasim/canonlang/internal/testkit/fixture"
 )
 
 // ADR-0029 §5.5 (REALDATA-SH), DECISIONS 394: the patch inputs of tools/realdata-compile.sh.
 const (
 	realdataScript = "../../tools/realdata-compile.sh"
+	realdataCommon = "../../tools/realdata-common.sh"
 	patchMode      = "_patch"
 	patchTarget    = "Config/a.canon"
 	patchBefore    = "one\n"
@@ -38,6 +41,13 @@ const (
 	skipNoCTool = "the C worker needs Linux, bash, gcc, readelf, /usr/bin/time and a user systemd scope"
 )
 
+// scriptPath is the script's absolute path, it and the file it sources made inputs of the test (fixture.FileInput).
+func scriptPath(t *testing.T) string {
+	t.Helper()
+	fixture.FileInput(t, realdataCommon)
+	return fixture.FileInput(t, realdataScript)
+}
+
 // patchRun runs the script's _patch worker on diff over a scratch Resource holding one file, naming the input when label is not empty; it returns the exit code, the stderr and the file after.
 func patchRun(t *testing.T, diff, label string) (int, string, string) {
 	t.Helper()
@@ -61,7 +71,7 @@ func patchRun(t *testing.T, diff, label string) (int, string, string) {
 	if err := os.WriteFile(diffPath, []byte(diff), fileMode); err != nil {
 		t.Fatal(err)
 	}
-	args := []string{realdataScript, patchMode, diffPath, dir}
+	args := []string{scriptPath(t), patchMode, diffPath, dir}
 	if label != "" {
 		args = append(args, label)
 	}
@@ -122,12 +132,8 @@ func cRun(t *testing.T, src string) []string {
 	if err := os.MkdirAll(filepath.Join(dir, "obj", cCompiler), dirMode); err != nil {
 		t.Fatal(err)
 	}
-	script, err := filepath.Abs(realdataScript)
-	if err != nil {
-		t.Fatal(err)
-	}
 	results := filepath.Join(dir, "results.tsv")
-	cmd := exec.Command("bash", script, cMode, cCompiler, cUnit)
+	cmd := exec.Command("bash", scriptPath(t), cMode, cCompiler, cUnit)
 	cmd.Dir = dir
 	cmd.Env = append(os.Environ(), "RD_RESULTS="+results, "RD_LOGS="+dir, "RD_OBJ="+filepath.Join(dir, "obj"))
 	if out, err := cmd.CombinedOutput(); err != nil {

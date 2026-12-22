@@ -36,7 +36,19 @@ func toolchainDir(t *testing.T) string {
 	if !ok {
 		t.Fatal("no caller info")
 	}
-	return filepath.Join(filepath.Dir(file), "..", "..", "..", "toolchain")
+	dir := filepath.Join(filepath.Dir(file), "..", "..", "..", "toolchain")
+	childInputs(t, filepath.Join(dir, "go.mod"), filepath.Join(dir, "go.sum"))
+	return dir
+}
+
+// childInputs reads the files a child go command reads: go test's cache records this process's reads alone.
+func childInputs(t *testing.T, paths ...string) {
+	t.Helper()
+	for _, p := range paths {
+		if _, err := os.ReadFile(p); err != nil {
+			t.Fatal(err)
+		}
+	}
 }
 
 func auditReal(t *testing.T, root, toolchain string) {

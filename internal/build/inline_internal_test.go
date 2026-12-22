@@ -13,6 +13,7 @@ import (
 	"github.com/fantasim/canonlang/internal/diag"
 	"github.com/fantasim/canonlang/internal/project"
 	"github.com/fantasim/canonlang/internal/syntax"
+	"github.com/fantasim/canonlang/internal/testkit/fixture"
 )
 
 const (
@@ -138,18 +139,24 @@ func TestIncrementalInlineBudgets(t *testing.T) {
 	}
 }
 
+// benchAnalyzer opens a 200-entry benchmark project that benchgen writes (IMPLEMENTATION-PLAN §7.6).
+func benchAnalyzer(t *testing.T) *analyzer {
+	t.Helper()
+	fixture.BuildInputs(t, benchgenPackage)
+	dir := filepath.Join(t.TempDir(), "bench")
+	cmd := exec.Command("go", "run", benchgenPackage, "-seed", "1", "-n", benchEntries, "-out", dir)
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("benchgen: %v\n%s", err, out)
+	}
+	return &analyzer{fs: newEditFS(project.OS()), dir: filepath.ToSlash(dir), cache: NewCache()}
+}
+
 // IMPLEMENTATION-PLAN §7.6 NFR-02: random edits of the benchmark's monster.canon equal cold.
 func TestIncrementalEqualsColdBenchMonster(t *testing.T) {
 	if testing.Short() {
 		t.Skip("writes a benchmark project with go run")
 	}
-	dir := filepath.Join(t.TempDir(), "bench")
-	cmd := exec.Command("go", "run", "./internal/testkit/cmd/benchgen", "-seed", "1", "-n", benchEntries, "-out", dir)
-	cmd.Dir = "../.."
-	if out, err := cmd.CombinedOutput(); err != nil {
-		t.Fatalf("benchgen: %v\n%s", err, out)
-	}
-	z := &analyzer{fs: newEditFS(project.OS()), dir: filepath.ToSlash(dir), cache: NewCache()}
+	z := benchAnalyzer(t)
 	monster := []string{path.Join(z.dir, benchMonster)}
 	e := newEditor(t, z, monster, monster)
 	e.run(t, editSteps)

@@ -14,6 +14,7 @@ import (
 	"github.com/fantasim/canonlang/internal/edit"
 	"github.com/fantasim/canonlang/internal/eval"
 	"github.com/fantasim/canonlang/internal/project"
+	testfixture "github.com/fantasim/canonlang/internal/testkit/fixture"
 	"github.com/fantasim/canonlang/internal/types"
 	"github.com/fantasim/canonlang/internal/value"
 )
@@ -49,14 +50,10 @@ type fuzzProject struct {
 	copies int
 }
 
-// exampleRoots redirects every root of examples/project.canon: the loads to the fixtures, the
-// emits to a directory of the test (examples/_fixtures/README.md).
+// exampleRoots is a copy of examples/ (fixture.Project), and every root of its project.canon redirected: the loads to
+// the fixtures, the emits to a directory of the test (examples/_fixtures/README.md).
 func exampleRoots(t testing.TB) (string, map[string]string) {
 	t.Helper()
-	dir, err := filepath.Abs("../../examples")
-	if err != nil {
-		t.Fatal(err)
-	}
 	roots := map[string]string{"resource": "_fixtures/resource", "client": "_fixtures/client"}
 	out := t.TempDir()
 	for _, name := range []string{"source", "services", "sovcommon", "web", "parity", "generated"} {
@@ -65,7 +62,7 @@ func exampleRoots(t testing.TB) (string, map[string]string) {
 			t.Fatal(err)
 		}
 	}
-	return filepath.ToSlash(dir), roots
+	return testfixture.Project(t, "../../examples"), roots
 }
 
 // openFuzzProject analyzes every package of the project in dir and lists its values.

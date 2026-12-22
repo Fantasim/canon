@@ -16,6 +16,7 @@ import (
 	"github.com/fantasim/canonlang/internal/diag"
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/project"
+	"github.com/fantasim/canonlang/internal/testkit/fixture"
 	"github.com/fantasim/canonlang/internal/testkit/golden"
 	"github.com/fantasim/canonlang/internal/types"
 )
@@ -130,15 +131,11 @@ func compareGolden(t *testing.T, name string, got []byte) {
 	}
 }
 
-// analyze runs the pipeline's analysis (stage E included) over the project in dir, with roots redirected, and fails
+// analyze runs the pipeline's analysis (stage E included) over a copy of the project in dir (fixture.Project), with roots redirected, and fails
 // on any error finding.
 func analyze(t testing.TB, dir string, roots map[string]string) []*ir.Package {
 	t.Helper()
-	abs, err := filepath.Abs(dir)
-	if err != nil {
-		t.Fatal(err)
-	}
-	p, err := build.Open(project.OS(), filepath.ToSlash(abs), build.Options{Roots: roots})
+	p, err := build.Open(project.OS(), fixture.Project(t, dir), build.Options{Roots: roots})
 	if err != nil {
 		t.Fatal(err)
 	}

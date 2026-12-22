@@ -3,7 +3,6 @@ package build
 import (
 	"context"
 	"errors"
-	"path/filepath"
 	"testing"
 
 	"github.com/fantasim/canonlang/internal/project"
@@ -49,11 +48,8 @@ func TestDriversInternalErrorSurfaces(t *testing.T) {
 // when a type function needs drivers; studio and sovcommon.time declare none, resource.vocab does.
 func TestDriversBuiltLazily(t *testing.T) {
 	ctx := context.Background()
-	dir, err := filepath.Abs(filepath.Join("..", "..", "examples"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	p, err := Open(project.OS(), filepath.ToSlash(dir), examplesAnalyzer(t).opt)
+	z := examplesAnalyzer(t)
+	p, err := Open(project.OS(), z.dir, z.opt)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -8,6 +8,7 @@ import (
 	"github.com/fantasim/canonlang/internal/build"
 	"github.com/fantasim/canonlang/internal/diag"
 	"github.com/fantasim/canonlang/internal/project"
+	"github.com/fantasim/canonlang/internal/testkit/fixture"
 )
 
 const (
@@ -17,10 +18,6 @@ const (
 
 // VIEWMODEL.md §16: no example has a view finding, every root redirected.
 func TestExamplesHaveNoViewFinding(t *testing.T) {
-	dir, err := filepath.Abs(examplesDir)
-	if err != nil {
-		t.Fatal(err)
-	}
 	out := t.TempDir()
 	roots := map[string]string{"resource": "_fixtures/resource", "client": "_fixtures/client"}
 	for _, name := range []string{"source", "services", "sovcommon", "web", "parity", "generated"} {
@@ -29,7 +26,7 @@ func TestExamplesHaveNoViewFinding(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	x := analyze(t, project.OS(), filepath.ToSlash(dir), build.Options{Roots: roots})
+	x := analyze(t, project.OS(), fixture.Project(t, examplesDir), build.Options{Roots: roots})
 	if len(x.bags) == 0 {
 		t.Fatal("no package analyzed")
 	}

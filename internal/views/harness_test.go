@@ -21,6 +21,7 @@ import (
 	"github.com/fantasim/canonlang/internal/project"
 	"github.com/fantasim/canonlang/internal/source"
 	"github.com/fantasim/canonlang/internal/syntax"
+	"github.com/fantasim/canonlang/internal/testkit/fixture"
 	"github.com/fantasim/canonlang/internal/types"
 	"github.com/fantasim/canonlang/internal/value"
 	"github.com/fantasim/canonlang/internal/views"
@@ -173,13 +174,9 @@ func broken(t *testing.T, head string, files map[string]string, opt build.Option
 	return analyze(t, fsys, lawDir, studio, opt)
 }
 
-// examples analyzes the examples project, every root outside it redirected.
+// examples analyzes a copy of the examples project (fixture.Project), every root outside it redirected.
 func examples(t *testing.T) *analyzed {
 	t.Helper()
-	dir, err := filepath.Abs(examplesDir)
-	if err != nil {
-		t.Fatal(err)
-	}
 	out := t.TempDir()
 	roots := map[string]string{"resource": "_fixtures/resource", "client": "_fixtures/client"}
 	for _, name := range []string{"source", "services", "sovcommon", "web", "parity", "generated"} {
@@ -188,7 +185,7 @@ func examples(t *testing.T) *analyzed {
 			t.Fatal(err)
 		}
 	}
-	return analyze(t, project.OS(), filepath.ToSlash(dir), studioPkg, build.Options{Roots: roots})
+	return analyze(t, project.OS(), fixture.Project(t, examplesDir), studioPkg, build.Options{Roots: roots})
 }
 
 // model is pkg's view model.

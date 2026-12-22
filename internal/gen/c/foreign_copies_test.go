@@ -16,6 +16,7 @@ import (
 	"github.com/fantasim/canonlang/internal/project"
 	"github.com/fantasim/canonlang/internal/source"
 	"github.com/fantasim/canonlang/internal/testkit/cc"
+	"github.com/fantasim/canonlang/internal/testkit/fixture"
 )
 
 // The lines a header redeclares another package's stamp object with, and the ones it includes a header with.
@@ -152,17 +153,14 @@ func writeOut(t *testing.T, dir string, files []ir.File, _ map[string]string) {
 // copyOuts generates every emit c of the project at dir through its CopyOf view, as build calls the generator.
 func copyOuts(t *testing.T, dir string) []copyOut {
 	t.Helper()
+	dir = fixture.Project(t, dir)
 	pkgs := analyzed(t, dir, nil, true)
 	proj := loadProject(t, dir)
-	abs, err := filepath.Abs(dir)
-	if err != nil {
-		t.Fatal(err)
-	}
 	var out []copyOut
 	for _, p := range pkgs {
 		for _, e := range p.Emits {
 			if e.Target == ir.TargetC {
-				out = append(out, copyOutOf(t, proj, abs, p, e))
+				out = append(out, copyOutOf(t, proj, dir, p, e))
 			}
 		}
 	}

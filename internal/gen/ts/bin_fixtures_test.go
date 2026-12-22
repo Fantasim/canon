@@ -23,7 +23,7 @@ const (
 	binDeepLevels = 513
 )
 
-// TestBinaryFixtures is CODEGEN.md §8.3 and BINARY.md §6.3 over binwire's fixtures, read in place (recursive records, in-record dependent values in fields, lists and maps, type functions whose argument reads none): each value a data emit can select is opened from the bytes gen/bin writes (no baked copy: its tables kouts and kins share a record, which E8005 refuses in baked mode), then each resealed mutant and prefix, each verdict binwire.Verdict's in TypeScript mode (noneArg, armMismatch, depth); a Node nested 513 levels deep is depth; and a [Bool] whose argument reads none is noneArg at its bit set (BINARY.md §6.3).
+// TestBinaryFixtures is CODEGEN.md §8.3 and BINARY.md §6.3 over binwire's fixtures, analyzed on a copy (binAnalyze) (recursive records, in-record dependent values in fields, lists and maps, type functions whose argument reads none): each value a data emit can select is opened from the bytes gen/bin writes (no baked copy: its tables kouts and kins share a record, which E8005 refuses in baked mode), then each resealed mutant and prefix, each verdict binwire.Verdict's in TypeScript mode (noneArg, armMismatch, depth); a Node nested 513 levels deep is depth; and a [Bool] whose argument reads none is noneArg at its bit set (BINARY.md §6.3).
 func TestBinaryFixtures(t *testing.T) {
 	t.Parallel()
 	tc := tsc.Find(t)

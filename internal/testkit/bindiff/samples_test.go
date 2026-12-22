@@ -5,7 +5,6 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
-	"sync"
 	"testing"
 
 	"github.com/fantasim/canonlang/internal/binwire"
@@ -14,6 +13,8 @@ import (
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/project"
 	"github.com/fantasim/canonlang/internal/testkit/bindiff"
+	"github.com/fantasim/canonlang/internal/testkit/fixture"
+	"github.com/fantasim/canonlang/internal/testkit/memo"
 )
 
 // The binary vectors and fixtures binwire's own tests read (BINARY.md §11; ADR-0028 §9.8), and its TypeScript cases.
@@ -27,25 +28,29 @@ type sample struct {
 	file []byte
 }
 
-var (
-	samplesOnce sync.Once
-	sampleList  []sample
-	sampleErr   string
-)
+// sampleFiles holds what samples built.
+var sampleFiles memo.Memo[[]sample]
 
-// samples are the good files of every value of the sample projects, in package then value order.
+// samples are the good files of every value of copies of the sample projects (fixture.Project), in package then value order.
 func samples(t testing.TB) []sample {
 	t.Helper()
-	samplesOnce.Do(func() { sampleList, sampleErr = loadSamples() })
-	if sampleErr != "" {
-		t.Fatal(sampleErr)
-	}
-	return sampleList
+	return sampleFiles.Get(t, "the sample files", func() []sample {
+		var dirs []string
+		for _, dir := range sampleDirs {
+			dirs = append(dirs, fixture.Project(t, dir))
+		}
+		list, err := loadSamples(dirs)
+		if err != "" {
+			t.Fatal(err)
+		}
+		return list
+	})
 }
 
-func loadSamples() ([]sample, string) {
+// loadSamples are the good files of every value of the projects dirs.
+func loadSamples(dirs []string) ([]sample, string) {
 	var out []sample
-	for _, dir := range sampleDirs {
+	for _, dir := range dirs {
 		pkgs, err := analyze(dir)
 		if err != "" {
 			return nil, err

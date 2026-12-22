@@ -2,13 +2,13 @@ package cgen_test
 
 import (
 	"context"
-	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/fantasim/canonlang/internal/build"
 	cgen "github.com/fantasim/canonlang/internal/gen/c"
 	"github.com/fantasim/canonlang/internal/ir"
+	"github.com/fantasim/canonlang/internal/testkit/fixture"
 )
 
 // CODEGEN.md §2.8, §8a.3 CS-04 rules 2 and 4, DECISIONS 752 (5), 756 (1): q's output from a run selecting q alone, where p is assembled with its tables alone, equals the run selecting everything byte for byte, and every stamp object it redeclares is p's header's.
@@ -42,11 +42,7 @@ func TestForeignSelection(t *testing.T) {
 // selectedIR is stage E's IR of the project at dir for the run selecting sel (every package when nil).
 func selectedIR(t *testing.T, dir string, sel []string) []*ir.Package {
 	t.Helper()
-	abs, err := filepath.Abs(dir)
-	if err != nil {
-		t.Fatal(err)
-	}
-	proj, err := build.Open(build.OS(), filepath.ToSlash(abs), build.Options{})
+	proj, err := build.Open(build.OS(), fixture.Project(t, dir), build.Options{})
 	if err != nil {
 		t.Fatal(err)
 	}

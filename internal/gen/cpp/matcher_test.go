@@ -14,6 +14,7 @@ import (
 
 	cppgen "github.com/fantasim/canonlang/internal/gen/cpp"
 	"github.com/fantasim/canonlang/internal/testkit/cxx"
+	testfixture "github.com/fantasim/canonlang/internal/testkit/fixture"
 )
 
 // seedAtoms, seedShapes and seedQuants build seededPatterns: §11.3's atoms, then two parts joined by a shape.
@@ -119,11 +120,12 @@ func goRow(re *regexp.Regexp, texts []string) string {
 // compileMatcher builds testdata/main/matcher_main.cpp around text/input/MatchPattern.txt once per compiler.
 func compileMatcher(t *testing.T, compilers []string) []string {
 	t.Helper()
-	dir := t.TempDir()
+	dir, driver := t.TempDir(), filepath.Join("testdata", "main", "matcher_main.cpp")
+	testfixture.FileInput(t, driver)
 	var bins []string
 	for _, cc := range compilers {
 		bin := filepath.Join(dir, filepath.Base(cc))
-		args := append(append([]string(nil), cxx.Flags...), "-I", filepath.Join("text", "input"), "-o", bin, filepath.Join("testdata", "main", "matcher_main.cpp"))
+		args := append(append([]string(nil), cxx.Flags...), "-I", filepath.Join("text", "input"), "-o", bin, driver)
 		if out, err := compile(cc, args, ""); err != nil {
 			t.Fatalf("%s: %v\n%s", filepath.Base(cc), err, out)
 		}

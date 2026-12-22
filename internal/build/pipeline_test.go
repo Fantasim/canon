@@ -14,11 +14,12 @@ import (
 	"github.com/fantasim/canonlang/internal/diag"
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/project"
+	"github.com/fantasim/canonlang/internal/testkit/fixture"
 )
 
 const examplesDir = "../../examples"
 
-// openExamples opens examples/ from disk with every root redirected (examples/_fixtures/README.md):
+// openExamples opens a copy of examples/ (fixture.Project) from disk with every root redirected (examples/_fixtures/README.md):
 // the read roots to their fixtures, the written ones to out. Its builds run in Check mode.
 func openExamples(t *testing.T, out string) *build.Project {
 	t.Helper()
@@ -34,10 +35,12 @@ func openExamplesLayered(t *testing.T, out string, layers []string) *build.Proje
 // openExamplesWith is openExamples with opt, its roots redirected as openExamples's.
 func openExamplesWith(t *testing.T, out string, opt build.Options) *build.Project {
 	t.Helper()
-	dir, err := filepath.Abs(examplesDir)
-	if err != nil {
-		t.Fatal(err)
-	}
+	return openExamplesAt(t, fixture.Project(t, examplesDir), out, opt)
+}
+
+// openExamplesAt is openExamplesWith on dir, a copy of examples/ the caller made.
+func openExamplesAt(t *testing.T, dir, out string, opt build.Options) *build.Project {
+	t.Helper()
 	roots := map[string]string{"resource": "_fixtures/resource", "client": "_fixtures/client"}
 	for _, name := range []string{"source", "services", "sovcommon", "web", "parity", "generated"} {
 		roots[name] = filepath.ToSlash(filepath.Join(out, name))
@@ -46,7 +49,7 @@ func openExamplesWith(t *testing.T, out string, opt build.Options) *build.Projec
 		}
 	}
 	opt.Roots = roots
-	p, err := build.Open(project.OS(), filepath.ToSlash(dir), opt)
+	p, err := build.Open(project.OS(), dir, opt)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -126,11 +129,12 @@ func TestAnalyzeMatchesBuild(t *testing.T) {
 	}
 }
 
-// IMPLEMENTATION-PLAN §7.5: two builds give the same bytes.
+// IMPLEMENTATION-PLAN §7.5: two builds of one directory give the same bytes, and the same locks, absolute path included.
 func TestDeterminism(t *testing.T) {
 	var runs [2]*build.BuildResult
+	dir := fixture.Project(t, examplesDir)
 	for i := range runs {
-		p := openExamples(t, t.TempDir())
+		p := openExamplesAt(t, dir, t.TempDir(), build.Options{})
 		res, err := p.Build(context.Background(), build.BuildOptions{Packages: []string{"teamboard", "sovcommon..."}, Targets: goAndJSON, Check: true})
 		if err != nil {
 			t.Fatal(err)

@@ -4,20 +4,17 @@ import (
 	"bytes"
 	"context"
 	"fmt"
-	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/fantasim/canonlang/internal/cli"
+	"github.com/fantasim/canonlang/internal/testkit/fixture"
 	"github.com/fantasim/canonlang/internal/testkit/golden"
 )
 
 // M3 acceptance 4, CLI.md §3.7: each case's args, then --project and the roots, print its golden.
 func TestExplainExamples(t *testing.T) {
-	dir, err := filepath.Abs(examplesDir)
-	if err != nil {
-		t.Fatal(err)
-	}
+	dir := fixture.Project(t, examplesDir)
 	golden.Run(t, "testdata/examples/*.txtar", func(t *testing.T, c golden.Case) []byte {
 		t.Helper()
 		text, _ := archived(c.Archive, argsFile)

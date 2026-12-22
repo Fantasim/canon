@@ -1,4 +1,4 @@
-package golden
+package testkit
 
 import (
 	"io/fs"
@@ -8,8 +8,7 @@ import (
 )
 
 const (
-	repoRootDir = "../../.."
-	// skippedDirs are not checked out by Windows CI: git's own, and the git-ignored real data.
+	// Not checked out by Windows CI: git's own directory, and the git-ignored real data.
 	gitDir      = ".git"
 	realDataDir = "testdata-real"
 	comPrefix   = "com"
@@ -38,7 +37,7 @@ func reservedName(base string) bool {
 
 // Windows reserved names: no path in the repository may have a component git cannot check out on Windows.
 func TestNoWindowsReservedPaths(t *testing.T) {
-	err := filepath.WalkDir(repoRootDir, func(path string, d fs.DirEntry, err error) error {
+	err := filepath.WalkDir(moduleRoot, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
