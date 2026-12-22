@@ -433,7 +433,7 @@ marker (§2.4). At most one more comment line follows it:
   not a package doc.
 - C++ and TS conformance files: the marker, then T7 on the next line.
 - Every other file (`.gen.h`, `.gen.cpp`, `.gen.c`, `.defines.gen.h`, the main `.ts` file, the C++ runtime
-  headers, `canon_c.h`): the marker alone.
+  headers, `canon_c.h`, `canon_c_bin.h`, `canon_c_bin.c`): the marker alone.
 The Canon package doc (GRM-08: the `///` lines before `package`) is not copied into generated
 files. Generated code follows the conventions of the code beside it: Go those of sovcommon, C++
 those of Source's recent code, never its legacy style (no `m_` members, no `C` class prefix).
@@ -4461,7 +4461,7 @@ Written by a C emit in `data` mode (DECISIONS 769-774, 778). Rule ids (`CBR-`) a
   } canon_bin_arg;
   typedef struct canon_bin_error {
       canon_bin_code code;    /* the E8154 variant */
-      uint32_t offset;        /* BINARY.md §6's offset, from the start of the file */
+      uint32_t offset;        /* BINARY.md §6's offset, from the start of the file; 0 where the text names none */
       uint16_t value;         /* in a snapshot (CBR-14), the value's position; else 0 */
       uint8_t nargs;
       const char *tmpl;       /* the raw template; NULL under CANON_BIN_NO_TEXT */
@@ -4470,7 +4470,7 @@ Written by a C emit in `data` mode (DECISIONS 769-774, 778). Rule ids (`CBR-`) a
   size_t canon_bin_render(const canon_bin_error *e, const char *file, char *buf, size_t cap);
   ```
 
-  `code` has one enumerator per `E8154` variant a C reader meets (those a Go or C++ reader meets, and `scratch`), `CANON_BIN_` and the variant in upper snake case (`keyTwice`: `CANON_BIN_KEY_TWICE`); a program compares names, a number may change with the compiler. An argument in the caller's bytes is read while they live. Under `CANON_BIN_NO_TEXT` an argument whose text is compiled out with the templates (a site, a bound, a type, a section's name) has `text` NULL and `len` 0; `code`, `offset`, `value`, `nargs` and every other argument stay, `schema`'s `want` and a key's or member's wire text included.
+  `offset` is 0 for the variants whose text names no byte (`length`, `notData`, `version`, `noRow`). `code` has one enumerator per `E8154` variant a C reader meets (those a Go or C++ reader meets, and `scratch`), `CANON_BIN_` and the variant in upper snake case (`keyTwice`: `CANON_BIN_KEY_TWICE`); a program compares names, a number may change with the compiler. An argument in the caller's bytes is read while they live. Under `CANON_BIN_NO_TEXT` an argument whose text is compiled out with the templates (a site, a bound, a type, a section's name) has `text` NULL and `len` 0; `code`, `offset`, `value`, `nargs` and every other argument stay, `schema`'s `want` and a key's or member's wire text included.
 - **CBR-04** Nothing after `Open` fails: `Len`, `At`, `Find` (a binary search over the head's order; the handle 0 and `false` when absent; on a coded table the key is first turned into its id by `FromWire`, then found as `Get` finds it), `Get` and `GetId` of a coded table (a binary search by the id's code), `FindBy<F>` (a coded table's code field as `Get`; any other `@stable` field a scan of the rows in file order, the first match), `Key` (a coded table's from its id), `Retired`, and `pfx_<V>_Read(v, pfx_<V>Row, view)`, or `pfx_<V>_Read(v, view)` for a record value, which has no row type (CS-10), which decodes a row into the caller's `pfx_<T>View` (§8a.6's view; a `data` emit declares the root position's row type and `Read` only; strings are `canon_str` into the bytes; a cut (a record or variant field on a cycle of the type graph, CL-02; a collection keeps its handle) is a `canon_rec` whose `p_` is the value's first byte and `at_` its length, read by `pfx_<S>_ReadRec`, which a `data` emit declares for every recursive class `C` the value reaches (`S` = `<V>` when the value's rows are instances of `C`, else `<V>_<C>`), and a non-cut member of a recursive class is held by value, read in place; a collection is a `canon_list` or `canon_map` into the row's bytes, read with `canon_cursor`, and `At`, `At<Branch>`, `AtValue`, `ReadAt`, `KeyAt`, `ValueAt`, `ReadValueAt` and a `table` field's `Key` on it cost the elements before them except for `Bool`, presence, retired, fixed-width and mask elements, and a map's `Find` is a scan; a ref into a `load.defines` table gives its key and, where it is a record or case field whose type, without its outer `?`, is `ref D` or a non-keyed list `[ref D]` of non-optional refs, or a dependent arm of type `ref D`, at any depth, wherever the record stands, `<f>Value`, found in the define table the emit carries (a `[ref D?]` list, and a define ref anywhere else, holds keys only)). A row handle past `Len`, a collection or `canon_rec` handle outside the container's file, an index past a collection's count and an id no member holds trap, but a collection's `Len` reads its handle alone, and its `Find` on such a handle is a miss (DECISIONS 751 (1)). A refused container is the empty one: its own `Len` is 0, its `Find` and `FindBy<F>` return `false`, and every other accessor that reads it traps.
 - **CBR-05** The caller keeps the bytes alive and unchanged while the container is used.
 - **CBR-06** The container is written only by `Open`, so any number of threads read it.
