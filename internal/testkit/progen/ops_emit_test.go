@@ -27,9 +27,9 @@ func emitOperators() []operator {
 	e8153 := op(diag.E8153.Def().Code, "WIRE.md §8.6 (data value not in emit bin)", dropBinEmit)
 	e8153.many, e8153.loose = true, true // one finding per public value, each at its own let
 	// A list result is refused whatever the lookup rule does (D-ONE-RULE: a finite function over the cell cap is translated, and the translation is refused); the refused result and the list literal are findings of the same function.
-	e9002 := op(diag.E9002.Def().Code, "DECISIONS 529 (D-ONE-RULE), CONFORMANCE.md §8 (finite function over the cell cap, translation refused)", withoutTypes("", withEmit("go", wideEnum()+"\n\n/// Same.\nexport fn ", "zzSame(x: ZzWide, y: ZzWide) -> [Int] { return [1] }", "")))
+	e9002 := op(diag.E9002.Def().Code, "DECISIONS 529 (D-ONE-RULE), CONFORMANCE.md §8 (finite function over the cell cap, translation refused)", withoutC(withoutTypes("", withEmit("go", wideEnum()+"\n\n/// Same.\nexport fn ", "zzSame(x: ZzWide, y: ZzWide) -> [Int] { return [1] }", ""))))
 	e9002.also = []diag.Code{diag.E9004.Def().Code, diag.E9001.Def().Code}
-	e9004 := op(diag.E9004.Def().Code, "DECISIONS 527 (D-RECRESULT), CONFORMANCE.md §2.1 (list result)", withEmit("go", "/// Rows.\nexport fn zzRows(n: Int) -> ", "[Int] { return [n] }", ""))
+	e9004 := op(diag.E9004.Def().Code, "DECISIONS 527 (D-RECRESULT), CONFORMANCE.md §2.1 (list result)", withoutC(withEmit("go", "/// Rows.\nexport fn zzRows(n: Int) -> ", "[Int] { return [n] }", "")))
 	e9004.also = []diag.Code{diag.E9001.Def().Code}
 	e8029 := op(diag.E8029.Def().Code, "CODEGEN.md §2.4 (stray generated file)", strayOutput)
 	e8029.build = true
@@ -65,16 +65,16 @@ func emitOperators() []operator {
 		e8152,
 		e8153,
 		op(diag.E8202.Def().Code, "CODEGEN.md §5.11 (@reload on baked)", reloadBaked),
-		op(diag.E9001.Def().Code, "CONFORMANCE.md §2.5 (while in a translated function)", withEmit("go", "/// Sums.\nexport fn zzBelow(n: Int) -> Int {\n  var total = 0\n  ", "while total < 3", " {\n    total += 1\n  }\n  return total + n\n}")),
+		op(diag.E9001.Def().Code, "CONFORMANCE.md §2.5 (while in a translated function)", withoutC(withEmit("go", "/// Sums.\nexport fn zzBelow(n: Int) -> Int {\n  var total = 0\n  ", "while total < 3", " {\n    total += 1\n  }\n  return total + n\n}"))),
 		e9002,
 		e9004,
-		op(diag.E9006.Def().Code, "DECISIONS 526 (D-LISTPARAM), CONFORMANCE.md §2.1 (map parameter)", withEmit("go", "/// Pick.\nexport fn zzPick(", "m", ": {String: Int}, n: Int) -> Int { return n }")),
-		op(diag.E9007.Def().Code, "CONFORMANCE.md §2.1 (where on a parameter)", withEmit("go", "/// Half.\nexport fn zzHalf(", "n", ": Int where it % 2 == 0) -> Int { return n / 2 }")),
-		op(diag.E9008.Def().Code, "CONFORMANCE.md §6.1 (translated method no test calls)", withEmit("go",
-			"/// A box.\nrecord ZzBox {\n  /// Size.\n  size: Int\n\n  /// Scaled.\n  export fn ", "zzScaled", "(self, n: Int) -> Int { return size * n }\n}")),
-		{code: diag.E9009.Def().Code, rule: "CONFORMANCE.md §6.5 (vector past the step cap, under the work cap)", many: true, sites: withEmit("go",
-			"/// Deep.\nexport fn ", "zzDeep", "(n: Int) -> Int {\n  var total = 0\n  for i in 0..1000 {\n    for j in 0..999 {\n      total += i * j\n    }\n  }\n  return total + n\n}")},
-		op(diag.E9010.Def().Code, "CONFORMANCE.md §2.5 (for past the work cap)", withEmit("go", "/// Sums.\nexport fn zzSum(n: Int) -> Int {\n  var total = 0\n  ", "for i in 0..n", " {\n    total += i\n  }\n  return total\n}")),
+		op(diag.E9006.Def().Code, "DECISIONS 526 (D-LISTPARAM), CONFORMANCE.md §2.1 (map parameter)", withoutC(withEmit("go", "/// Pick.\nexport fn zzPick(", "m", ": {String: Int}, n: Int) -> Int { return n }"))),
+		op(diag.E9007.Def().Code, "CONFORMANCE.md §2.1 (where on a parameter)", withoutC(withEmit("go", "/// Half.\nexport fn zzHalf(", "n", ": Int where it % 2 == 0) -> Int { return n / 2 }"))),
+		op(diag.E9008.Def().Code, "CONFORMANCE.md §6.1 (translated method no test calls)", withoutC(withEmit("go",
+			"/// A box.\nrecord ZzBox {\n  /// Size.\n  size: Int\n\n  /// Scaled.\n  export fn ", "zzScaled", "(self, n: Int) -> Int { return size * n }\n}"))),
+		{code: diag.E9009.Def().Code, rule: "CONFORMANCE.md §6.5 (vector past the step cap, under the work cap)", many: true, sites: withoutC(withEmit("go",
+			"/// Deep.\nexport fn ", "zzDeep", "(n: Int) -> Int {\n  var total = 0\n  for i in 0..1000 {\n    for j in 0..999 {\n      total += i * j\n    }\n  }\n  return total + n\n}"))},
+		op(diag.E9010.Def().Code, "CONFORMANCE.md §2.5 (for past the work cap)", withoutC(withEmit("go", "/// Sums.\nexport fn zzSum(n: Int) -> Int {\n  var total = 0\n  ", "for i in 0..n", " {\n    total += i\n  }\n  return total\n}"))),
 		op(diag.E4109.Def().Code, "STDLIB.md §2.5 (a literal count past 63)", appendSite("local let zzShifted: Int = shiftLeft(1, ", "64", ")")),
 	}
 }
@@ -163,6 +163,16 @@ func dataIntValue(tg target) []progen.Site {
 // tsBigValue adds an Int let past ±(2^53 − 1) beside a ts emit that writes it, in no types mode: E8101 (CODEGEN.md §4.1).
 func tsBigValue(tg target) []progen.Site {
 	return writingAll(kindTS, "", withoutTypes(kindTS, withEmit(kindTS, "/// Big.\nlet ", "zzBig", ": Int = 9_007_199_254_740_993")))(tg)
+}
+
+// withoutC keeps f's sites, a planted translated function, in a package with no emit c: baked C refuses one (E8019, CODEGEN.md §8a.9).
+func withoutC(f func(target) []progen.Site) func(target) []progen.Site {
+	return func(tg target) []progen.Site {
+		if hasCEmit(tg) {
+			return nil
+		}
+		return f(tg)
+	}
 }
 
 // withoutData keeps f's sites where no emit is data mode, which refuses a package fn on its own (CODEGEN.md §5.10, DECISIONS 289).

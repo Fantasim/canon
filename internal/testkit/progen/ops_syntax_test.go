@@ -2,6 +2,7 @@ package progen_test
 
 import (
 	"cmp"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -298,11 +299,19 @@ func byteOrderMark(tg target) []progen.Site {
 	return []progen.Site{site(insert(0, "\uFEFF"))}
 }
 
+// reservedAlias aliases an import as a reserved word, never a whole-package import whose name the file uses: the renamed alias would leave each use unknown (E2102).
 func reservedAlias(tg target) []progen.Site {
-	return sitesOf(tg, func(i *syntax.Import) bool { return i.Alias == nil }, func(i *syntax.Import) progen.Site {
+	return sitesOf(tg, func(i *syntax.Import) bool {
+		return i.Alias == nil && (len(i.Names) > 0 || !qualifies(tg, i.Path.Parts[len(i.Path.Parts)-1].Name))
+	}, func(i *syntax.Import) progen.Site {
 		_, e := span(tg, i.Path)
 		return seq(1, insert(e, " as "), insert(e, "let"))
 	})
+}
+
+// qualifies tells a file qualifying a name by the package name, a dotted path's own segments aside.
+func qualifies(tg target, name string) bool {
+	return regexp.MustCompile(`(^|[^.\w])` + regexp.QuoteMeta(name) + `\.`).Match(tg.src)
 }
 
 // noneMember appends a member "none" (a free code in a @codes enum), never where its wire is taken (WIRE.md §4.2).
