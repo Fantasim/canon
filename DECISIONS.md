@@ -9133,4 +9133,6 @@ round 2", "PS1 review", "PS2 round 2"):
      before anything else of the entry is evaluated: written fields, defaults, dependent types and checks read it as they do in the
      inline element that writes it. A compiler up to 0.5.1 filled it last, so a default reading the key (`label: String = id`) was
      `none` with no finding; the corrected value is a bug fix, stated in the release notes, though an output may change by it.
+     The key's own `where` runs at that point too, as inline: one that reads the list itself, directly or through another value, is now
+     `E4301` in an `entry`, where up to 0.5.1 it was accepted; the release notes state both.
      Reason: a silent wrong value, against the rule as written (EDIT-KEYDEFAULT, v0.5.2 run, 2026-12-22; owed 70).
