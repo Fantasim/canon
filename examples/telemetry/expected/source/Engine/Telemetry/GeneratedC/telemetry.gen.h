@@ -1532,64 +1532,64 @@ static inline telemetry_SqlType telemetry_ProvenanceColumns_GetSql(const telemet
     return (telemetry_SqlType)((uint64_t)canon_c_bits32(telemetry_d_ProvenanceColumns_2_L8c41cd9cfa107af2, (uint32_t)(row.i_) * 3u, 3u));
 }
 
-/// Whether `event` is a tombstone: an id no producer may send again.
-extern const uint64_t telemetry_d_IsTombstone_0_Lfc2c800529f42858[];
-static inline bool telemetry_IsTombstone(telemetry_EventType event) {
-    if ((uint64_t)telemetry_EventType_ToPosition(event) > UINT64_C(8)) CANON_C_TRAP();
-    return ((uint64_t)canon_c_bit(telemetry_d_IsTombstone_0_Lfc2c800529f42858, (uint32_t)((0u) * 9u + (uint64_t)telemetry_EventType_ToPosition(event)))) != 0u;
+/// Whether `e` is a tombstone: an id no producer may send again.
+extern const uint64_t telemetry_d_IsTombstone_0_L243e0c0ac42f0557[];
+static inline bool telemetry_IsTombstone(telemetry_EventType e) {
+    if ((uint64_t)telemetry_EventType_ToPosition(e) > UINT64_C(8)) CANON_C_TRAP();
+    return ((uint64_t)canon_c_bit(telemetry_d_IsTombstone_0_L243e0c0ac42f0557, (uint32_t)((0u) * 9u + (uint64_t)telemetry_EventType_ToPosition(e)))) != 0u;
 }
 
-/// The current layout version of `event` (the wire version byte); 0 for a retired type.
-extern const unsigned char telemetry_d_VersionOf_0_L63f409f63417f1bf[];
-static inline uint8_t telemetry_VersionOf(telemetry_EventType event) {
-    if ((uint64_t)telemetry_EventType_ToPosition(event) > UINT64_C(8)) CANON_C_TRAP();
-    return (uint8_t)((uint64_t)canon_c_bits32(telemetry_d_VersionOf_0_L63f409f63417f1bf, (uint32_t)((0u) * 9u + (uint64_t)telemetry_EventType_ToPosition(event)) * 3u, 3u));
+/// The current layout version of `e` (the wire version byte); 0 for a retired type.
+extern const unsigned char telemetry_d_VersionOf_0_L5c8441f35282021d[];
+static inline uint8_t telemetry_VersionOf(telemetry_EventType e) {
+    if ((uint64_t)telemetry_EventType_ToPosition(e) > UINT64_C(8)) CANON_C_TRAP();
+    return (uint8_t)((uint64_t)canon_c_bits32(telemetry_d_VersionOf_0_L5c8441f35282021d, (uint32_t)((0u) * 9u + (uint64_t)telemetry_EventType_ToPosition(e)) * 3u, 3u));
 }
 
-/// The ring tier of `event`; a retired type is READONLY (nothing writes it).
-extern const unsigned char telemetry_d_TierOf_0_Lc82b4c5da8300172[];
-static inline telemetry_Tier telemetry_TierOf(telemetry_EventType event) {
-    if ((uint64_t)telemetry_EventType_ToPosition(event) > UINT64_C(8)) CANON_C_TRAP();
-    return (telemetry_Tier)(uint8_t)((uint64_t)canon_c_bits32(telemetry_d_Tier_5_L715f1f2a7d9b5a5e, (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_TierOf_0_Lc82b4c5da8300172, (uint32_t)((0u) * 9u + (uint64_t)telemetry_EventType_ToPosition(event)) * 3u, 3u)) * 3u, 3u));
+/// The ring tier of `e`; a retired type is READONLY (nothing writes it).
+extern const unsigned char telemetry_d_TierOf_0_L0d0e2350b32066e5[];
+static inline telemetry_Tier telemetry_TierOf(telemetry_EventType e) {
+    if ((uint64_t)telemetry_EventType_ToPosition(e) > UINT64_C(8)) CANON_C_TRAP();
+    return (telemetry_Tier)(uint8_t)((uint64_t)canon_c_bits32(telemetry_d_Tier_5_L715f1f2a7d9b5a5e, (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_TierOf_0_L0d0e2350b32066e5, (uint32_t)((0u) * 9u + (uint64_t)telemetry_EventType_ToPosition(e)) * 3u, 3u)) * 3u, 3u));
 }
 
-/// The lake table of `event`, retired types included (their tables stay readable); for tombstone
+/// The lake table of `e`, retired types included (their tables stay readable); for tombstone
 /// 20, whose table is not recorded, the event's name.
-extern const unsigned char telemetry_d_TableOf_0_L4c263c11f37c9888[];
-extern const unsigned char telemetry_d_TableOf_1_L4c263c11f37c9888[];
-static inline canon_str telemetry_TableOf(telemetry_EventType event) {
-    if ((uint64_t)telemetry_EventType_ToPosition(event) > UINT64_C(8)) CANON_C_TRAP();
-    return canon_c_str(telemetry_d_telemetry_pool, (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_TableOf_0_L4c263c11f37c9888, (uint32_t)((0u) * 9u + (uint64_t)telemetry_EventType_ToPosition(event)) * 10u, 10u)), (uint32_t)((UINT64_C(11) + (uint64_t)canon_c_bits32(telemetry_d_TableOf_1_L4c263c11f37c9888, (uint32_t)((0u) * 9u + (uint64_t)telemetry_EventType_ToPosition(event)) * 3u, 3u))));
+extern const unsigned char telemetry_d_TableOf_0_L9409861b06833bc9[];
+extern const unsigned char telemetry_d_TableOf_1_L9409861b06833bc9[];
+static inline canon_str telemetry_TableOf(telemetry_EventType e) {
+    if ((uint64_t)telemetry_EventType_ToPosition(e) > UINT64_C(8)) CANON_C_TRAP();
+    return canon_c_str(telemetry_d_telemetry_pool, (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_TableOf_0_L9409861b06833bc9, (uint32_t)((0u) * 9u + (uint64_t)telemetry_EventType_ToPosition(e)) * 10u, 10u)), (uint32_t)((UINT64_C(11) + (uint64_t)canon_c_bits32(telemetry_d_TableOf_1_L9409861b06833bc9, (uint32_t)((0u) * 9u + (uint64_t)telemetry_EventType_ToPosition(e)) * 3u, 3u))));
 }
 
-/// Whether `event`'s current layout has the item_instance_id column.
-extern const uint64_t telemetry_d_HasInstanceId_0_Lfeddbbb6e67f8e61[];
-static inline bool telemetry_HasInstanceId(telemetry_EventType event) {
-    if ((uint64_t)telemetry_EventType_ToPosition(event) > UINT64_C(8)) CANON_C_TRAP();
-    return ((uint64_t)canon_c_bit(telemetry_d_HasInstanceId_0_Lfeddbbb6e67f8e61, (uint32_t)((0u) * 9u + (uint64_t)telemetry_EventType_ToPosition(event)))) != 0u;
+/// Whether `e`'s current layout has the item_instance_id column.
+extern const uint64_t telemetry_d_HasInstanceId_0_Ldeee613d9904ae55[];
+static inline bool telemetry_HasInstanceId(telemetry_EventType e) {
+    if ((uint64_t)telemetry_EventType_ToPosition(e) > UINT64_C(8)) CANON_C_TRAP();
+    return ((uint64_t)canon_c_bit(telemetry_d_HasInstanceId_0_Ldeee613d9904ae55, (uint32_t)((0u) * 9u + (uint64_t)telemetry_EventType_ToPosition(e)))) != 0u;
 }
 
-/// The packed size of `event`'s current struct: header plus live body columns.
-extern const unsigned char telemetry_d_WireSize_0_L360d4b2fd28ca562[];
-static inline int64_t telemetry_WireSize(telemetry_EventType event) {
-    if ((uint64_t)telemetry_EventType_ToPosition(event) > UINT64_C(8)) CANON_C_TRAP();
-    return (int64_t)((uint64_t)canon_c_bits32(telemetry_d_WireSize_0_L360d4b2fd28ca562, (uint32_t)((0u) * 9u + (uint64_t)telemetry_EventType_ToPosition(event)) * 6u, 6u));
+/// The packed size of `e`'s current struct: header plus live body columns.
+extern const unsigned char telemetry_d_WireSize_0_L54d89e105b7db818[];
+static inline int64_t telemetry_WireSize(telemetry_EventType e) {
+    if ((uint64_t)telemetry_EventType_ToPosition(e) > UINT64_C(8)) CANON_C_TRAP();
+    return (int64_t)((uint64_t)canon_c_bits32(telemetry_d_WireSize_0_L54d89e105b7db818, (uint32_t)((0u) * 9u + (uint64_t)telemetry_EventType_ToPosition(e)) * 6u, 6u));
 }
 
-/// Whether producer `p` owns a ring for `event`.
-extern const uint64_t telemetry_d_Emits_0_Ldce2d2e74aa5e995[];
-static inline bool telemetry_Emits(telemetry_EventType event, telemetry_Producer p) {
-    if ((uint64_t)telemetry_EventType_ToPosition(event) > UINT64_C(8)) CANON_C_TRAP();
+/// Whether producer `p` owns a ring for `e`.
+extern const uint64_t telemetry_d_Emits_0_La791f3bb654a7937[];
+static inline bool telemetry_Emits(telemetry_EventType e, telemetry_Producer p) {
+    if ((uint64_t)telemetry_EventType_ToPosition(e) > UINT64_C(8)) CANON_C_TRAP();
     if ((uint64_t)telemetry_Producer_ToPosition(p) > UINT64_C(6)) CANON_C_TRAP();
-    return ((uint64_t)canon_c_bit(telemetry_d_Emits_0_Ldce2d2e74aa5e995, (uint32_t)(((0u) * 9u + (uint64_t)telemetry_EventType_ToPosition(event)) * 7u + (uint64_t)telemetry_Producer_ToPosition(p)))) != 0u;
+    return ((uint64_t)canon_c_bit(telemetry_d_Emits_0_La791f3bb654a7937, (uint32_t)(((0u) * 9u + (uint64_t)telemetry_EventType_ToPosition(e)) * 7u + (uint64_t)telemetry_Producer_ToPosition(p)))) != 0u;
 }
 
-/// The CREATE TABLE of `event`'s current layout; empty for a retired type.
-extern const unsigned char telemetry_d_CreateTableSql_0_L01d178d42dfcb7ee[];
-extern const unsigned char telemetry_d_CreateTableSql_1_L01d178d42dfcb7ee[];
-static inline canon_str telemetry_CreateTableSql(telemetry_EventType event) {
-    if ((uint64_t)telemetry_EventType_ToPosition(event) > UINT64_C(8)) CANON_C_TRAP();
-    return canon_c_str(telemetry_d_telemetry_pool, (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_CreateTableSql_0_L01d178d42dfcb7ee, (uint32_t)((0u) * 9u + (uint64_t)telemetry_EventType_ToPosition(event)) * 12u, 12u)), (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_CreateTableSql_1_L01d178d42dfcb7ee, (uint32_t)((0u) * 9u + (uint64_t)telemetry_EventType_ToPosition(event)) * 9u, 9u)));
+/// The CREATE TABLE of `e`'s current layout; empty for a retired type.
+extern const unsigned char telemetry_d_CreateTableSql_0_L7f226b2ab0eb3042[];
+extern const unsigned char telemetry_d_CreateTableSql_1_L7f226b2ab0eb3042[];
+static inline canon_str telemetry_CreateTableSql(telemetry_EventType e) {
+    if ((uint64_t)telemetry_EventType_ToPosition(e) > UINT64_C(8)) CANON_C_TRAP();
+    return canon_c_str(telemetry_d_telemetry_pool, (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_CreateTableSql_0_L7f226b2ab0eb3042, (uint32_t)((0u) * 9u + (uint64_t)telemetry_EventType_ToPosition(e)) * 12u, 12u)), (uint32_t)((uint64_t)canon_c_bits32(telemetry_d_CreateTableSql_1_L7f226b2ab0eb3042, (uint32_t)((0u) * 9u + (uint64_t)telemetry_EventType_ToPosition(e)) * 9u, 9u)));
 }
 
 #ifdef __cplusplus

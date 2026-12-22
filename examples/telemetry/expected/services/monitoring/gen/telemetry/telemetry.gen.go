@@ -2965,24 +2965,24 @@ var lookupAt_EventType = [...]uint8{
 
 var isTombstoneTable = [9]bool{false, true, false, false, false, false, false, false, true}
 
-// IsTombstone: Whether `event` is a tombstone: an id no producer may send again.
-func IsTombstone(event EventType) bool {
-	event_i := -1
-	if k, found := slices.BinarySearch(lookupKeys_EventType[:], event); found {
-		event_i = int(lookupAt_EventType[k])
+// IsTombstone: Whether `e` is a tombstone: an id no producer may send again.
+func IsTombstone(e EventType) bool {
+	e_i := -1
+	if k, found := slices.BinarySearch(lookupKeys_EventType[:], e); found {
+		e_i = int(lookupAt_EventType[k])
 	}
-	return isTombstoneTable[event_i]
+	return isTombstoneTable[e_i]
 }
 
 var versionOfTable = [9]uint8{5, 0, 3, 2, 2, 1, 2, 1, 0}
 
-// VersionOf: The current layout version of `event` (the wire version byte); 0 for a retired type.
-func VersionOf(event EventType) uint8 {
-	event_i := -1
-	if k, found := slices.BinarySearch(lookupKeys_EventType[:], event); found {
-		event_i = int(lookupAt_EventType[k])
+// VersionOf: The current layout version of `e` (the wire version byte); 0 for a retired type.
+func VersionOf(e EventType) uint8 {
+	e_i := -1
+	if k, found := slices.BinarySearch(lookupKeys_EventType[:], e); found {
+		e_i = int(lookupAt_EventType[k])
 	}
-	return versionOfTable[event_i]
+	return versionOfTable[e_i]
 }
 
 var tierOfTable = [9]Tier{
@@ -2997,13 +2997,13 @@ var tierOfTable = [9]Tier{
 	TierReadonly,
 }
 
-// TierOf: The ring tier of `event`; a retired type is READONLY (nothing writes it).
-func TierOf(event EventType) Tier {
-	event_i := -1
-	if k, found := slices.BinarySearch(lookupKeys_EventType[:], event); found {
-		event_i = int(lookupAt_EventType[k])
+// TierOf: The ring tier of `e`; a retired type is READONLY (nothing writes it).
+func TierOf(e EventType) Tier {
+	e_i := -1
+	if k, found := slices.BinarySearch(lookupKeys_EventType[:], e); found {
+		e_i = int(lookupAt_EventType[k])
 	}
-	return tierOfTable[event_i]
+	return tierOfTable[e_i]
 }
 
 var tableOfTable = [9]string{
@@ -3018,36 +3018,36 @@ var tableOfTable = [9]string{
 	"world_boss_spawns",
 }
 
-// TableOf: The lake table of `event`, retired types included (their tables stay readable); for tombstone
+// TableOf: The lake table of `e`, retired types included (their tables stay readable); for tombstone
 // 20, whose table is not recorded, the event's name.
-func TableOf(event EventType) string {
-	event_i := -1
-	if k, found := slices.BinarySearch(lookupKeys_EventType[:], event); found {
-		event_i = int(lookupAt_EventType[k])
+func TableOf(e EventType) string {
+	e_i := -1
+	if k, found := slices.BinarySearch(lookupKeys_EventType[:], e); found {
+		e_i = int(lookupAt_EventType[k])
 	}
-	return tableOfTable[event_i]
+	return tableOfTable[e_i]
 }
 
 var hasInstanceIDTable = [9]bool{true, false, true, false, false, false, false, false, false}
 
-// HasInstanceID: Whether `event`'s current layout has the item_instance_id column.
-func HasInstanceID(event EventType) bool {
-	event_i := -1
-	if k, found := slices.BinarySearch(lookupKeys_EventType[:], event); found {
-		event_i = int(lookupAt_EventType[k])
+// HasInstanceID: Whether `e`'s current layout has the item_instance_id column.
+func HasInstanceID(e EventType) bool {
+	e_i := -1
+	if k, found := slices.BinarySearch(lookupKeys_EventType[:], e); found {
+		e_i = int(lookupAt_EventType[k])
 	}
-	return hasInstanceIDTable[event_i]
+	return hasInstanceIDTable[e_i]
 }
 
 var wireSizeTable = [9]int64{38, 0, 24, 24, 36, 13, 37, 40, 0}
 
-// WireSize: The packed size of `event`'s current struct: header plus live body columns.
-func WireSize(event EventType) int64 {
-	event_i := -1
-	if k, found := slices.BinarySearch(lookupKeys_EventType[:], event); found {
-		event_i = int(lookupAt_EventType[k])
+// WireSize: The packed size of `e`'s current struct: header plus live body columns.
+func WireSize(e EventType) int64 {
+	e_i := -1
+	if k, found := slices.BinarySearch(lookupKeys_EventType[:], e); found {
+		e_i = int(lookupAt_EventType[k])
 	}
-	return wireSizeTable[event_i]
+	return wireSizeTable[e_i]
 }
 
 var emitsTable = [9][7]bool{
@@ -3062,17 +3062,17 @@ var emitsTable = [9][7]bool{
 	{false, false, false, false, false, false, false},
 }
 
-// Emits: Whether producer `p` owns a ring for `event`.
-func Emits(event EventType, p Producer) bool {
-	event_i := -1
-	if k, found := slices.BinarySearch(lookupKeys_EventType[:], event); found {
-		event_i = int(lookupAt_EventType[k])
+// Emits: Whether producer `p` owns a ring for `e`.
+func Emits(e EventType, p Producer) bool {
+	e_i := -1
+	if k, found := slices.BinarySearch(lookupKeys_EventType[:], e); found {
+		e_i = int(lookupAt_EventType[k])
 	}
 	p_i := -1
 	if uint64(int64(p)-1) < 7 {
 		p_i = int(uint64(int64(p) - 1))
 	}
-	return emitsTable[event_i][p_i]
+	return emitsTable[e_i][p_i]
 }
 
 var createTableSQLTable = [9]string{
@@ -3087,11 +3087,11 @@ var createTableSQLTable = [9]string{
 	"",
 }
 
-// CreateTableSQL: The CREATE TABLE of `event`'s current layout; empty for a retired type.
-func CreateTableSQL(event EventType) string {
-	event_i := -1
-	if k, found := slices.BinarySearch(lookupKeys_EventType[:], event); found {
-		event_i = int(lookupAt_EventType[k])
+// CreateTableSQL: The CREATE TABLE of `e`'s current layout; empty for a retired type.
+func CreateTableSQL(e EventType) string {
+	e_i := -1
+	if k, found := slices.BinarySearch(lookupKeys_EventType[:], e); found {
+		e_i = int(lookupAt_EventType[k])
 	}
-	return createTableSQLTable[event_i]
+	return createTableSQLTable[e_i]
 }

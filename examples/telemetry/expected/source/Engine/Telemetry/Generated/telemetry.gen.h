@@ -1061,9 +1061,9 @@ namespace detail {
 inline constexpr std::array<bool, 9> kIsTombstoneCells = {false, true, false, false, false, false, false, false, true};
 }  // namespace detail
 
-/// Whether `event` is a tombstone: an id no producer may send again.
-inline constexpr bool IsTombstone(EventType event) {
-    const size_t i0 = detail::EventTypeOrdinal(event);
+/// Whether `e` is a tombstone: an id no producer may send again.
+inline constexpr bool IsTombstone(EventType e) {
+    const size_t i0 = detail::EventTypeOrdinal(e);
     if (i0 >= 9) std::abort();
     return detail::kIsTombstoneCells[i0];
 }
@@ -1072,9 +1072,9 @@ namespace detail {
 inline constexpr std::array<uint8_t, 9> kVersionOfCells = {5, 0, 3, 2, 2, 1, 2, 1, 0};
 }  // namespace detail
 
-/// The current layout version of `event` (the wire version byte); 0 for a retired type.
-inline constexpr uint8_t VersionOf(EventType event) {
-    const size_t i0 = detail::EventTypeOrdinal(event);
+/// The current layout version of `e` (the wire version byte); 0 for a retired type.
+inline constexpr uint8_t VersionOf(EventType e) {
+    const size_t i0 = detail::EventTypeOrdinal(e);
     if (i0 >= 9) std::abort();
     return detail::kVersionOfCells[i0];
 }
@@ -1093,9 +1093,9 @@ inline constexpr std::array<Tier, 9> kTierOfCells = {
 };
 }  // namespace detail
 
-/// The ring tier of `event`; a retired type is READONLY (nothing writes it).
-inline constexpr Tier TierOf(EventType event) {
-    const size_t i0 = detail::EventTypeOrdinal(event);
+/// The ring tier of `e`; a retired type is READONLY (nothing writes it).
+inline constexpr Tier TierOf(EventType e) {
+    const size_t i0 = detail::EventTypeOrdinal(e);
     if (i0 >= 9) std::abort();
     return detail::kTierOfCells[i0];
 }
@@ -1114,10 +1114,10 @@ inline constexpr std::array<std::string_view, 9> kTableOfCells = {
 };
 }  // namespace detail
 
-/// The lake table of `event`, retired types included (their tables stay readable); for tombstone
+/// The lake table of `e`, retired types included (their tables stay readable); for tombstone
 /// 20, whose table is not recorded, the event's name.
-inline constexpr std::string_view TableOf(EventType event) {
-    const size_t i0 = detail::EventTypeOrdinal(event);
+inline constexpr std::string_view TableOf(EventType e) {
+    const size_t i0 = detail::EventTypeOrdinal(e);
     if (i0 >= 9) std::abort();
     return detail::kTableOfCells[i0];
 }
@@ -1126,9 +1126,9 @@ namespace detail {
 inline constexpr std::array<bool, 9> kHasInstanceIdCells = {true, false, true, false, false, false, false, false, false};
 }  // namespace detail
 
-/// Whether `event`'s current layout has the item_instance_id column.
-inline constexpr bool HasInstanceId(EventType event) {
-    const size_t i0 = detail::EventTypeOrdinal(event);
+/// Whether `e`'s current layout has the item_instance_id column.
+inline constexpr bool HasInstanceId(EventType e) {
+    const size_t i0 = detail::EventTypeOrdinal(e);
     if (i0 >= 9) std::abort();
     return detail::kHasInstanceIdCells[i0];
 }
@@ -1137,9 +1137,9 @@ namespace detail {
 inline constexpr std::array<int64_t, 9> kWireSizeCells = {38, 0, 24, 24, 36, 13, 37, 40, 0};
 }  // namespace detail
 
-/// The packed size of `event`'s current struct: header plus live body columns.
-inline constexpr int64_t WireSize(EventType event) {
-    const size_t i0 = detail::EventTypeOrdinal(event);
+/// The packed size of `e`'s current struct: header plus live body columns.
+inline constexpr int64_t WireSize(EventType e) {
+    const size_t i0 = detail::EventTypeOrdinal(e);
     if (i0 >= 9) std::abort();
     return detail::kWireSizeCells[i0];
 }
@@ -1212,9 +1212,9 @@ inline constexpr std::array<bool, 63> kEmitsCells = {
 };
 }  // namespace detail
 
-/// Whether producer `p` owns a ring for `event`.
-inline constexpr bool Emits(EventType event, Producer p) {
-    const size_t i0 = detail::EventTypeOrdinal(event);
+/// Whether producer `p` owns a ring for `e`.
+inline constexpr bool Emits(EventType e, Producer p) {
+    const size_t i0 = detail::EventTypeOrdinal(e);
     if (i0 >= 9) std::abort();
     const size_t i1 = detail::ProducerOrdinal(p);
     if (i1 >= 7) std::abort();
@@ -1235,9 +1235,9 @@ inline constexpr std::array<std::string_view, 9> kCreateTableSqlCells = {
 };
 }  // namespace detail
 
-/// The CREATE TABLE of `event`'s current layout; empty for a retired type.
-inline constexpr std::string_view CreateTableSql(EventType event) {
-    const size_t i0 = detail::EventTypeOrdinal(event);
+/// The CREATE TABLE of `e`'s current layout; empty for a retired type.
+inline constexpr std::string_view CreateTableSql(EventType e) {
+    const size_t i0 = detail::EventTypeOrdinal(e);
     if (i0 >= 9) std::abort();
     return detail::kCreateTableSqlCells[i0];
 }

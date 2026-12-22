@@ -2040,43 +2040,43 @@ void telemetry_ProvenanceColumns_Read(const telemetry_ProvenanceColumns *v, tele
     out->sql = (telemetry_SqlType)((uint64_t)canon_c_bits32(telemetry_d_ProvenanceColumns_2_L8c41cd9cfa107af2, (uint32_t)(row.i_) * 3u, 3u));
 }
 
-const uint64_t telemetry_d_IsTombstone_0_Lfc2c800529f42858[1] = {
+const uint64_t telemetry_d_IsTombstone_0_L243e0c0ac42f0557[1] = {
     UINT64_C(0x0000000000000102),
 };
 
-const unsigned char telemetry_d_VersionOf_0_L63f409f63417f1bf[7] = {
+const unsigned char telemetry_d_VersionOf_0_L5c8441f35282021d[7] = {
     0xc5, 0xa4, 0x28, 0x00, 0x00, 0x00, 0x00,
 };
 
-const unsigned char telemetry_d_TierOf_0_Lc82b4c5da8300172[7] = {
+const unsigned char telemetry_d_TierOf_0_L0d0e2350b32066e5[7] = {
     0x21, 0xa1, 0x69, 0x04, 0x00, 0x00, 0x00,
 };
 
-const unsigned char telemetry_d_TableOf_0_L4c263c11f37c9888[15] = {
+const unsigned char telemetry_d_TableOf_0_L9409861b06833bc9[15] = {
     0x1d, 0xdf, 0x0c, 0xf1, 0xd6, 0xd7, 0xb3, 0xed, 0xad, 0xea, 0xea, 0x03,
     0x00, 0x00, 0x00,
 };
-const unsigned char telemetry_d_TableOf_1_L4c263c11f37c9888[7] = {
+const unsigned char telemetry_d_TableOf_1_L9409861b06833bc9[7] = {
     0xb9, 0x80, 0xa2, 0x06, 0x00, 0x00, 0x00,
 };
 
-const uint64_t telemetry_d_HasInstanceId_0_Lfeddbbb6e67f8e61[1] = {
+const uint64_t telemetry_d_HasInstanceId_0_Ldeee613d9904ae55[1] = {
     UINT64_C(0x0000000000000005),
 };
 
-const unsigned char telemetry_d_WireSize_0_L360d4b2fd28ca562[10] = {
+const unsigned char telemetry_d_WireSize_0_L54d89e105b7db818[10] = {
     0x26, 0x80, 0x61, 0x64, 0x53, 0xa2, 0x00, 0x00, 0x00, 0x00,
 };
 
-const uint64_t telemetry_d_Emits_0_Ldce2d2e74aa5e995[1] = {
+const uint64_t telemetry_d_Emits_0_La791f3bb654a7937[1] = {
     UINT64_C(0x0004047810200005),
 };
 
-const unsigned char telemetry_d_CreateTableSql_0_L01d178d42dfcb7ee[17] = {
+const unsigned char telemetry_d_CreateTableSql_0_L7f226b2ab0eb3042[17] = {
     0x2d, 0x08, 0x00, 0x0d, 0x87, 0x99, 0x3c, 0xdd, 0xaa, 0x97, 0x35, 0xbb,
     0x00, 0x00, 0x00, 0x00, 0x00,
 };
-const unsigned char telemetry_d_CreateTableSql_1_L01d178d42dfcb7ee[14] = {
+const unsigned char telemetry_d_CreateTableSql_1_L7f226b2ab0eb3042[14] = {
     0x6b, 0x01, 0x80, 0xac, 0xa8, 0xd4, 0xa0, 0xdd, 0xc4, 0x00, 0x00, 0x00,
     0x00, 0x00,
 };

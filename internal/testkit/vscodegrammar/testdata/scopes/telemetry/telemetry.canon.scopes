@@ -1079,79 +1079,79 @@
 387:0-78 "// ---------------------------------------------------------------------------" comment.line.double-slash.canon
 388:0-79 "// Per-event metadata: lookups over EventType, constexpr in C++ (DECISIONS 293)" comment.line.double-slash.canon
 389:0-78 "// ---------------------------------------------------------------------------" comment.line.double-slash.canon
-391:0-69 "/// Whether `event` is a tombstone: an id no producer may send again." comment.line.documentation.canon
+391:0-65 "/// Whether `e` is a tombstone: an id no producer may send again." comment.line.documentation.canon
 392:0-6 "export" storage.modifier.canon
 392:7-9 "fn" storage.type.function.canon
 392:10-21 "isTombstone" entity.name.function.canon
-392:22-27 "event" variable.other.property.canon
-392:27-28 ":" punctuation.separator.key.canon
-392:29-38 "EventType" entity.name.type.canon
-392:40-42 "->" keyword.operator.canon
-392:43-47 "Bool" entity.name.type.canon
-392:50-56 "return" keyword.control.canon
-392:62-63 "." punctuation.accessor.canon
-392:63-70 "retired" variable.other.property.canon
-394:0-88 "/// The current layout version of `event` (the wire version byte); 0 for a retired type." comment.line.documentation.canon
+392:22-23 "e" variable.other.property.canon
+392:23-24 ":" punctuation.separator.key.canon
+392:25-34 "EventType" entity.name.type.canon
+392:36-38 "->" keyword.operator.canon
+392:39-43 "Bool" entity.name.type.canon
+392:46-52 "return" keyword.control.canon
+392:54-55 "." punctuation.accessor.canon
+392:55-62 "retired" variable.other.property.canon
+394:0-84 "/// The current layout version of `e` (the wire version byte); 0 for a retired type." comment.line.documentation.canon
 395:0-6 "export" storage.modifier.canon
 395:7-9 "fn" storage.type.function.canon
 395:10-19 "versionOf" entity.name.function.canon
-395:20-25 "event" variable.other.property.canon
-395:25-26 ":" punctuation.separator.key.canon
-395:27-36 "EventType" entity.name.type.canon
-395:38-40 "->" keyword.operator.canon
-395:41-46 "UInt8" entity.name.type.canon
-395:49-55 "return" keyword.control.canon
-395:56-63 "eventOf" entity.name.function.call.canon
-395:63-64 "(" punctuation.section.parens.begin.canon
-395:69-70 ")" punctuation.section.parens.end.canon
-395:70-72 "?." punctuation.accessor.canon
-395:72-79 "version" variable.other.property.canon
-395:80-82 "??" keyword.operator.canon
-395:83-84 "0" constant.numeric.integer.canon
-397:0-77 "/// The ring tier of `event`; a retired type is READONLY (nothing writes it)." comment.line.documentation.canon
+395:20-21 "e" variable.other.property.canon
+395:21-22 ":" punctuation.separator.key.canon
+395:23-32 "EventType" entity.name.type.canon
+395:34-36 "->" keyword.operator.canon
+395:37-42 "UInt8" entity.name.type.canon
+395:45-51 "return" keyword.control.canon
+395:52-59 "eventOf" entity.name.function.call.canon
+395:59-60 "(" punctuation.section.parens.begin.canon
+395:61-62 ")" punctuation.section.parens.end.canon
+395:62-64 "?." punctuation.accessor.canon
+395:64-71 "version" variable.other.property.canon
+395:72-74 "??" keyword.operator.canon
+395:75-76 "0" constant.numeric.integer.canon
+397:0-73 "/// The ring tier of `e`; a retired type is READONLY (nothing writes it)." comment.line.documentation.canon
 398:0-6 "export" storage.modifier.canon
 398:7-9 "fn" storage.type.function.canon
 398:10-16 "tierOf" entity.name.function.canon
-398:17-22 "event" variable.other.property.canon
-398:22-23 ":" punctuation.separator.key.canon
-398:24-33 "EventType" entity.name.type.canon
-398:35-37 "->" keyword.operator.canon
-398:38-42 "Tier" entity.name.type.canon
-398:45-51 "return" keyword.control.canon
-398:52-59 "eventOf" entity.name.function.call.canon
-398:59-60 "(" punctuation.section.parens.begin.canon
-398:65-66 ")" punctuation.section.parens.end.canon
-398:66-68 "?." punctuation.accessor.canon
-398:68-72 "tier" variable.other.property.canon
-398:73-75 "??" keyword.operator.canon
-398:76-84 "READONLY" constant.other.canon
-400:0-97 "/// The lake table of `event`, retired types included (their tables stay readable); for tombstone" comment.line.documentation.canon
+398:17-18 "e" variable.other.property.canon
+398:18-19 ":" punctuation.separator.key.canon
+398:20-29 "EventType" entity.name.type.canon
+398:31-33 "->" keyword.operator.canon
+398:34-38 "Tier" entity.name.type.canon
+398:41-47 "return" keyword.control.canon
+398:48-55 "eventOf" entity.name.function.call.canon
+398:55-56 "(" punctuation.section.parens.begin.canon
+398:57-58 ")" punctuation.section.parens.end.canon
+398:58-60 "?." punctuation.accessor.canon
+398:60-64 "tier" variable.other.property.canon
+398:65-67 "??" keyword.operator.canon
+398:68-76 "READONLY" constant.other.canon
+400:0-93 "/// The lake table of `e`, retired types included (their tables stay readable); for tombstone" comment.line.documentation.canon
 401:0-54 "/// 20, whose table is not recorded, the event's name." comment.line.documentation.canon
 402:0-6 "export" storage.modifier.canon
 402:7-9 "fn" storage.type.function.canon
 402:10-17 "tableOf" entity.name.function.canon
-402:18-23 "event" variable.other.property.canon
-402:23-24 ":" punctuation.separator.key.canon
-402:25-34 "EventType" entity.name.type.canon
-402:36-38 "->" keyword.operator.canon
-402:39-45 "String" entity.name.type.canon
-402:48-54 "return" keyword.control.canon
-402:60-61 "." punctuation.accessor.canon
-402:61-65 "name" variable.other.property.canon
-404:0-69 "/// Whether `event`'s current layout has the item_instance_id column." comment.line.documentation.canon
+402:18-19 "e" variable.other.property.canon
+402:19-20 ":" punctuation.separator.key.canon
+402:21-30 "EventType" entity.name.type.canon
+402:32-34 "->" keyword.operator.canon
+402:35-41 "String" entity.name.type.canon
+402:44-50 "return" keyword.control.canon
+402:52-53 "." punctuation.accessor.canon
+402:53-57 "name" variable.other.property.canon
+404:0-65 "/// Whether `e`'s current layout has the item_instance_id column." comment.line.documentation.canon
 405:0-6 "export" storage.modifier.canon
 405:7-9 "fn" storage.type.function.canon
 405:10-23 "hasInstanceId" entity.name.function.canon
-405:24-29 "event" variable.other.property.canon
-405:29-30 ":" punctuation.separator.key.canon
-405:31-40 "EventType" entity.name.type.canon
-405:42-44 "->" keyword.operator.canon
-405:45-49 "Bool" entity.name.type.canon
+405:24-25 "e" variable.other.property.canon
+405:25-26 ":" punctuation.separator.key.canon
+405:27-36 "EventType" entity.name.type.canon
+405:38-40 "->" keyword.operator.canon
+405:41-45 "Bool" entity.name.type.canon
 406:2-5 "let" storage.type.canon
 406:9-10 "=" keyword.operator.canon
 406:11-18 "eventOf" entity.name.function.call.canon
 406:18-19 "(" punctuation.section.parens.begin.canon
-406:24-25 ")" punctuation.section.parens.end.canon
+406:20-21 ")" punctuation.section.parens.end.canon
 407:2-8 "return" keyword.control.canon
 407:12-14 "!=" keyword.operator.canon
 407:15-19 "none" constant.language.canon
@@ -1170,20 +1170,20 @@
 407:72-73 "." punctuation.accessor.canon
 407:73-77 "name" variable.other.property.canon
 407:77-78 ")" punctuation.section.parens.end.canon
-410:0-79 "/// The packed size of `event`'s current struct: header plus live body columns." comment.line.documentation.canon
+410:0-75 "/// The packed size of `e`'s current struct: header plus live body columns." comment.line.documentation.canon
 411:0-6 "export" storage.modifier.canon
 411:7-9 "fn" storage.type.function.canon
 411:10-18 "wireSize" entity.name.function.canon
-411:19-24 "event" variable.other.property.canon
-411:24-25 ":" punctuation.separator.key.canon
-411:26-35 "EventType" entity.name.type.canon
-411:37-39 "->" keyword.operator.canon
-411:40-43 "Int" entity.name.type.canon
+411:19-20 "e" variable.other.property.canon
+411:20-21 ":" punctuation.separator.key.canon
+411:22-31 "EventType" entity.name.type.canon
+411:33-35 "->" keyword.operator.canon
+411:36-39 "Int" entity.name.type.canon
 412:2-5 "let" storage.type.canon
 412:9-10 "=" keyword.operator.canon
 412:11-18 "eventOf" entity.name.function.call.canon
 412:18-19 "(" punctuation.section.parens.begin.canon
-412:24-25 ")" punctuation.section.parens.end.canon
+412:20-21 ")" punctuation.section.parens.end.canon
 413:2-4 "if" keyword.control.canon
 413:8-10 "==" keyword.operator.canon
 413:11-15 "none" constant.language.canon
@@ -1219,40 +1219,40 @@
 414:81-84 "sum" variable.other.property.canon
 414:84-85 "(" punctuation.section.parens.begin.canon
 414:85-86 ")" punctuation.section.parens.end.canon
-417:0-49 "/// Whether producer `p` owns a ring for `event`." comment.line.documentation.canon
+417:0-45 "/// Whether producer `p` owns a ring for `e`." comment.line.documentation.canon
 418:0-6 "export" storage.modifier.canon
 418:7-9 "fn" storage.type.function.canon
 418:10-15 "emits" entity.name.function.canon
-418:16-21 "event" variable.other.property.canon
-418:21-22 ":" punctuation.separator.key.canon
-418:23-32 "EventType" entity.name.type.canon
-418:34-35 "p" variable.other.property.canon
-418:35-36 ":" punctuation.separator.key.canon
-418:37-45 "Producer" entity.name.type.canon
-418:47-49 "->" keyword.operator.canon
-418:50-54 "Bool" entity.name.type.canon
-418:57-63 "return" keyword.control.canon
-418:66-68 "in" keyword.operator.word.canon
-418:70-77 "eventOf" entity.name.function.call.canon
-418:77-78 "(" punctuation.section.parens.begin.canon
-418:83-84 ")" punctuation.section.parens.end.canon
-418:84-86 "?." punctuation.accessor.canon
-418:86-95 "producers" variable.other.property.canon
-418:96-98 "??" keyword.operator.canon
-420:0-75 "/// The CREATE TABLE of `event`'s current layout; empty for a retired type." comment.line.documentation.canon
+418:16-17 "e" variable.other.property.canon
+418:17-18 ":" punctuation.separator.key.canon
+418:19-28 "EventType" entity.name.type.canon
+418:30-31 "p" variable.other.property.canon
+418:31-32 ":" punctuation.separator.key.canon
+418:33-41 "Producer" entity.name.type.canon
+418:43-45 "->" keyword.operator.canon
+418:46-50 "Bool" entity.name.type.canon
+418:53-59 "return" keyword.control.canon
+418:62-64 "in" keyword.operator.word.canon
+418:66-73 "eventOf" entity.name.function.call.canon
+418:73-74 "(" punctuation.section.parens.begin.canon
+418:75-76 ")" punctuation.section.parens.end.canon
+418:76-78 "?." punctuation.accessor.canon
+418:78-87 "producers" variable.other.property.canon
+418:88-90 "??" keyword.operator.canon
+420:0-71 "/// The CREATE TABLE of `e`'s current layout; empty for a retired type." comment.line.documentation.canon
 421:0-6 "export" storage.modifier.canon
 421:7-9 "fn" storage.type.function.canon
 421:10-24 "createTableSql" entity.name.function.canon
-421:25-30 "event" variable.other.property.canon
-421:30-31 ":" punctuation.separator.key.canon
-421:32-41 "EventType" entity.name.type.canon
-421:43-45 "->" keyword.operator.canon
-421:46-52 "String" entity.name.type.canon
+421:25-26 "e" variable.other.property.canon
+421:26-27 ":" punctuation.separator.key.canon
+421:28-37 "EventType" entity.name.type.canon
+421:39-41 "->" keyword.operator.canon
+421:42-48 "String" entity.name.type.canon
 422:2-5 "let" storage.type.canon
 422:9-10 "=" keyword.operator.canon
 422:11-18 "eventOf" entity.name.function.call.canon
 422:18-19 "(" punctuation.section.parens.begin.canon
-422:24-25 ")" punctuation.section.parens.end.canon
+422:20-21 ")" punctuation.section.parens.end.canon
 423:2-4 "if" keyword.control.canon
 423:8-10 "==" keyword.operator.canon
 423:11-15 "none" constant.language.canon
@@ -1282,20 +1282,20 @@
 425:2-8 "return" keyword.control.canon
 425:9-37 "\"CREATE TABLE IF NOT EXISTS " string.quoted.double.canon
 425:37-38 "{" string.quoted.double.canon meta.interpolation.canon punctuation.section.interpolation.begin.canon
-425:38-43 "event" string.quoted.double.canon meta.interpolation.canon meta.embedded.line.canon
-425:43-44 "." string.quoted.double.canon meta.interpolation.canon meta.embedded.line.canon punctuation.accessor.canon
-425:44-48 "name" string.quoted.double.canon meta.interpolation.canon meta.embedded.line.canon variable.other.property.canon
-425:48-49 "}" string.quoted.double.canon meta.interpolation.canon punctuation.section.interpolation.end.canon
-425:49-51 " (" string.quoted.double.canon
-425:51-52 "{" string.quoted.double.canon meta.interpolation.canon punctuation.section.interpolation.begin.canon
-425:52-56 "cols" string.quoted.double.canon meta.interpolation.canon meta.embedded.line.canon
-425:56-57 "." string.quoted.double.canon meta.interpolation.canon meta.embedded.line.canon punctuation.accessor.canon
-425:57-61 "join" string.quoted.double.canon meta.interpolation.canon meta.embedded.line.canon variable.other.property.canon
-425:61-62 "(" string.quoted.double.canon meta.interpolation.canon meta.embedded.line.canon punctuation.section.parens.begin.canon
-425:62-66 "\", \"" string.quoted.double.canon meta.interpolation.canon meta.embedded.line.canon string.quoted.double.canon
-425:66-67 ")" string.quoted.double.canon meta.interpolation.canon meta.embedded.line.canon punctuation.section.parens.end.canon
-425:67-68 "}" string.quoted.double.canon meta.interpolation.canon punctuation.section.interpolation.end.canon
-425:68-71 ");\"" string.quoted.double.canon
+425:38-39 "e" string.quoted.double.canon meta.interpolation.canon meta.embedded.line.canon
+425:39-40 "." string.quoted.double.canon meta.interpolation.canon meta.embedded.line.canon punctuation.accessor.canon
+425:40-44 "name" string.quoted.double.canon meta.interpolation.canon meta.embedded.line.canon variable.other.property.canon
+425:44-45 "}" string.quoted.double.canon meta.interpolation.canon punctuation.section.interpolation.end.canon
+425:45-47 " (" string.quoted.double.canon
+425:47-48 "{" string.quoted.double.canon meta.interpolation.canon punctuation.section.interpolation.begin.canon
+425:48-52 "cols" string.quoted.double.canon meta.interpolation.canon meta.embedded.line.canon
+425:52-53 "." string.quoted.double.canon meta.interpolation.canon meta.embedded.line.canon punctuation.accessor.canon
+425:53-57 "join" string.quoted.double.canon meta.interpolation.canon meta.embedded.line.canon variable.other.property.canon
+425:57-58 "(" string.quoted.double.canon meta.interpolation.canon meta.embedded.line.canon punctuation.section.parens.begin.canon
+425:58-62 "\", \"" string.quoted.double.canon meta.interpolation.canon meta.embedded.line.canon string.quoted.double.canon
+425:62-63 ")" string.quoted.double.canon meta.interpolation.canon meta.embedded.line.canon punctuation.section.parens.end.canon
+425:63-64 "}" string.quoted.double.canon meta.interpolation.canon punctuation.section.interpolation.end.canon
+425:64-67 ");\"" string.quoted.double.canon
 428:0-78 "// ---------------------------------------------------------------------------" comment.line.double-slash.canon
 429:0-10 "// Outputs" comment.line.double-slash.canon
 430:0-78 "// ---------------------------------------------------------------------------" comment.line.double-slash.canon
