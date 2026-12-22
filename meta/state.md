@@ -1,6 +1,6 @@
 # State — Canon compiler
 
-Updated: 2026-12-21. **v0.5.2 run started** (Louis, "Start canon v0.5.2"; [ADR-0030](decisions/0030-v052-c-baked.md), [log](decisions/log-2026-12-21.md), [owed](owed-v052.md), [status](handoff/2026-12-21-v052-status.md)). **v0.5.1, `emit bash` and `emit env`, is released** ([ADR-0029](decisions/0029-v051-bash-env.md),
+Updated: 2026-12-22. **v0.5.2, the C target (`baked`, `types`): all 31 units landed (`670ef83e1`), release checks running** ([ADR-0030](decisions/0030-v052-c-baked.md) §11, [log](decisions/log-2026-12-21.md), [owed](owed-v052.md), [status](handoff/2026-12-21-v052-status.md)). **v0.5.1, `emit bash` and `emit env`, is released** ([ADR-0029](decisions/0029-v051-bash-env.md),
 DECISIONS 705-720): tag `v0.5.1` at `a7315624`, published 2026-12-21 through the release workflow
 ([reply](handoff/2026-12-21-canon-reply-v051.md), [notes](handoff/2026-12-21-release-notes-v051.md), [log](decisions/log-2026-12-19.md)).
 CI green on Linux, macOS and Windows. It reads `canon: "0.2"`. Not installed here: Louis downloads it. Misses: phase C benchmarks and one
@@ -9,7 +9,7 @@ Louis follows the recommendations (2026-12-17): decide, log and report, do not a
 
 ## Current focus
 
-**Next:** the v0.5.2 run (S0 done; S1, b00, then W1); ADR-0031 (0.5.3, C data) after Louis's go; the v0.5.1 run is done (19 planned units,
+**Next:** the v0.5.2 release (ADR-0030 §11: phases A, B, C, X, real data, dry run, tag); ADR-0031 (0.5.3, C data) after Louis's go; the v0.5.1 run is done (19 planned units,
 1 added, 26 CI fix units). v0.5 ran by the [start prompt](handoff/2026-12-01-v050-start-prompt.md) and ADR-0028 §0, §15, §16: 104 planned
 units and 51 added, the last five inside the release (NIGHTLY-MUT, FORMULA-FINDS, XVET, BINBENCH-10X, JOIN-COMPAT; DECISIONS 700-704).
 **In v0.5.0:** `emit bin`, `canon decode`, the `.cbin` format (`internal/binwire`), coded tables and typed ids, the Go and C++
