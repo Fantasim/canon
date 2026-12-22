@@ -58,6 +58,7 @@ const (
 	kindGo           = "go"
 	kindBash         = "bash"
 	kindEnv          = "env"
+	kindC            = "c"
 	kindTS           = "ts"
 	kindJSON         = "json"
 	kindBin          = "bin"

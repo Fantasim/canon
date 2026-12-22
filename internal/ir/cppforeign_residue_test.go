@@ -62,6 +62,9 @@ type scope struct {
 // genSourceSuffix ends a generated C++ source; a hand-written .cpp beside the examples is no golden.
 const genSourceSuffix = ".gen.cpp"
 
+// cRuntimeInclude marks a generated C header: its names are judged by gen/c's tests, so this C++ residue scan skips it.
+const cRuntimeInclude = "canon_c.h"
+
 // eachGolden calls scan with the path and text of every generated header and source under the golden directories.
 func eachGolden(t *testing.T, scan func(path, code string)) {
 	t.Helper()
@@ -71,7 +74,9 @@ func eachGolden(t *testing.T, scan func(path, code string)) {
 				return err
 			}
 			data, err := os.ReadFile(p)
-			scan(filepath.ToSlash(p), string(data))
+			if err == nil && !strings.Contains(string(data), cRuntimeInclude) {
+				scan(filepath.ToSlash(p), string(data))
+			}
 			return err
 		})
 		if err != nil {

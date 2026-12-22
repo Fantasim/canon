@@ -2,6 +2,7 @@ package progen_test
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -69,12 +70,17 @@ func shellOperators() []operator {
 // withShellEmit appends the declaration and an emit of its target kind listing only it, in a source package with neither a bash or env emit (SH-01) nor a data mode.
 func withShellEmit(v shellValue) func(target) []progen.Site {
 	return func(tg target) []progen.Site {
-		if !isSource(tg) || dataMode(tg) || hasShellEmit(tg) {
+		if !isSource(tg) || dataMode(tg) || hasShellEmit(tg) || len(v.after) > shellLineLen && hasCEmit(tg) {
 			return nil
 		}
 		emit := fmt.Sprintf("\n\nemit %s { out: %q, values: [%s] }", v.target, shellOut(v.target), v.name)
 		return []progen.Site{appendDecl(tg, v.before, v.name, v.after+emit)}
 	}
+}
+
+// hasCEmit tells a package with an emit c: a constant past the shell line limit is also E8019 CLongString there (DECISIONS 749), so the envLine operator plants it only where no C emit exists.
+func hasCEmit(tg target) bool {
+	return slices.ContainsFunc(peers(tg), func(p target) bool { return len(emitsOf(p, kindC)) > 0 })
 }
 
 // hasShellEmit tells a package with an emit bash or env, of which it has at most one each (SHELL.md SH-01).
