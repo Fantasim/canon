@@ -9119,3 +9119,8 @@ round 2", "PS1 review", "PS2 round 2"):
      and no other: a string only an unselected value holds is dead bytes. (4) Two arrays of one object with equal element type and
      bytes are written once (an enum's names and wires, most often). Reason: the gate must run in the release, and D-CLAYOUT asks for
      the fewest bytes (BENCH-CMEM, v0.5.2 run, 2026-12-22; owed 42).
+767. **An optional member's underscore is its escape (CODEGEN.md §3.3 CN-06, §8a.6 CS-21; amends 746 (2)).** An optional field's view
+     member is `<f>_` whether or not `<f>` needs CN-06's escape: `floor: Int32?` is `floor_`, not `floor__`, and is no longer
+     `E8011` `cReserved`. A required field needing the escape stays `<f>_`; two fields of one record that meet stay `E8005`. Reason:
+     the member already ends in the underscore that makes it a legal name, and four real packages hold such a field
+     (`floor`, `default`, `time`) (REALDATA-C, v0.5.2 run, 2026-12-22).
