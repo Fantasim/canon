@@ -358,7 +358,7 @@ The last 8 bytes of the head: the u32 CRC of bytes 0 to `H − 9`, then `00 00 0
 A reader reads a file in the order of this section and stops at the first failure. Each reader's
 verdict equals `binwire.Verdict` in its mode (TypeScript's per §6.4) with its held set (§6.3): for
 the same mode and the same held set, every reader, generated or not, meets the same first failure on
-the same bytes and reports it with the same text (§6.5), save one refusal of the Go and C++ readers: one that resolves a ref into another package's keyed list, or across a snapshot's values, refuses a key that list lacks with `noEntry` where `binwire` accepts the key (DECISIONS 688; CODEGEN.md §2.8, §5.9). Each step names its `E8154` variant (ERRORS.md); `offset` is the byte offset, from the start
+the same bytes and reports it with the same text (§6.5), save one refusal of the Go and C++ readers, and of the C reader across a snapshot's values: one that resolves a ref into another package's keyed list (Go and C++), or across a snapshot's values (Go, C++ and C), refuses a key that list lacks with `noEntry` where `binwire` accepts the key, and where `canon decode`, which holds every table of the checked packages, refuses it with `unknownValue` (DECISIONS 688, 774; CODEGEN.md §2.8, §5.9, §8a). Each step names its `E8154` variant (ERRORS.md); `offset` is the byte offset, from the start
 of the file, of the first byte of the smallest encoded item whose rule fails, as each step says.
 
 ### 6.1 The head
@@ -490,9 +490,10 @@ Then:
 - **A ref**: a coded ref as above (a ref whose chain ends at a coded table's id is one), and then,
   coded or not: a ref whose chain ends at a table whose closed id the reader holds (its target's
   `baked` or `embedded` copy of that table; a ref into such a table is one), or, where a Go or C++
-  loader reads the define's value (a field's own, a list field's elements, a dependent arm's, which is a direct `ref D` branch:
-  CODEGEN.md §5.8, §5.6), a ref into a load.defines table whose values the reader holds (every Go and
-  C++ reader; no TypeScript one): the reader's `held` set, names a key of it (a member of that id, or a define name),
+  loader or a C reader reads the define's value, a ref into a load.defines table whose values the reader holds (every Go,
+  C++ and C reader; no TypeScript one; a define ref is looked up where it is a record or case field whose type, without its
+  outer `?`, is `ref D` or a non-keyed list `[ref D]` of non-optional refs, or a dependent arm of type `ref D`, at any depth,
+  wherever the record stands; a `[ref D?]` list holds keys only: CODEGEN.md §5.8, §5.6, §8a.12): the reader's `held` set, names a key of it (a member of that id, or a define name),
   else `unknownValue`; only then does a ref into the value the file holds (its key column) name a key
   there, else `noEntry`: the order a coded ref has (DECISIONS 689). The file's own value is never
   looked up in `held`: its key column holds its keys. Any other ref is a key and is not looked up. A
@@ -513,11 +514,11 @@ Then:
 
 ### 6.4 Whole, lazy and prefix reads
 
-A reader that loads a whole file (Go and C++ `Open` and `Load`, `canon decode`) reads the head, then
+A reader that loads a whole file (Go and C++ `Open` and `Load`, C `Open`, `canon decode`) reads the head, then
 every chunk in ascending order. A lazy reader (TypeScript) reads the head when it opens the file and
 a chunk when it is attached; a chunk's failure is the first one §6.2-§6.3 meet in that chunk. No
 reader returns a value from a chunk before the whole chunk is read; a refusal never leaves a partial
-container.
+container. A C reader checks a whole file so at `Open` and builds nothing: it keeps the bytes it was given and reads a row from them on demand, without a check, since every byte was checked at `Open` (CODEGEN.md §8a).
 
 A TypeScript reader opens a table or keyed list from a prefix of its file (CODEGEN.md §8.3), a
 multiple of 8 bytes long, and learns the file's length from its directory. In it, `n` is the number
@@ -556,8 +557,8 @@ explicitly (Go `binary.LittleEndian`; TypeScript `DataView` getters with `little
 never reads a multi-byte value through a pointer cast, a `memcpy` of file bytes into an integer or a
 float, or a typed array over the file's bytes (`Uint32Array`, `Float64Array`, `BigInt64Array`), all
 of which take the host's order. A float is the integer of its width assembled so, then reinterpreted
-bitwise (Go `math.Float64frombits`; C++ `std::memcpy` of that integer into the float; TypeScript
-`DataView.getFloat64(…, true)`). A reader has exactly one path for this, the same on every host, and
+bitwise (Go `math.Float64frombits`; C++ `std::memcpy` of that integer into the float; C a byte-by-byte
+copy of that integer's object representation into the float; TypeScript `DataView.getFloat64(…, true)`). A reader has exactly one path for this, the same on every host, and
 it is the path its tests run; a fast path chosen by the host's byte order is forbidden, since no
 big-endian host is available to test it. Sections are 8-aligned (§5.2), but no reader may depend on
 alignment.
@@ -584,7 +585,7 @@ over the elements the type can hold, of an element's in-memory size (what the ta
 charges for it, its size classes' rounding included) divided by the fewest bytes the format writes it in, a bit counting as 1/8 byte (so 8 times the size of an element written in one
 bit, an absent optional element or a `Bool`, and the size of one written in one byte, are two of its
 cases). It
-finds repeated keys in time `O(n log n)` (never an unseeded hash). No element of the encoding takes
+finds repeated keys in time `O(n log n)` (never an unseeded hash). A C reader allocates nothing (`S` is 0); a value whose rows hold a `String`-, integer-, literal-union- or (over more than 512 members) enum-keyed collection, or a recursive type, takes from its caller a scratch, whose size its `ScratchSize` computes: at most four bytes per byte of the file plus 512 times the size of one level of its recursion stack (CODEGEN.md §8a). This document fixes no bound on a reader's stack; the C reader's is CODEGEN.md §8a's. No element of the encoding takes
 less than one bit, so a byte holds at most eight elements.
 
 ---

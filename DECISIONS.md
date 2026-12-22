@@ -4242,6 +4242,8 @@ round 2", "PS1 review", "PS2 round 2"):
      the property held but was written nowhere.
      Note (v0.5.2): in C, a row handle and a string's `ptr` are stable for the program's life: `Find`, `At`, `Get` and
      `FindBy<F>` give equal handles for one row (724; CODEGEN.md §8a.11 CT-04).
+     [amended by 769: in C `data` mode, where nothing is built, a row is named by its row handle, the same for every lookup of
+     one row while the container and its bytes live, and a view is a copy.]
 
 402. **Enums without `@codes` are as safe as ids (SPEC §4.3, §15.2-§15.4; CODEGEN.md §2.5, §2.8,
      §5.2, §5.5, §5.6; CONFORMANCE.md §3; amends 379).** Every generated type whose values are
@@ -7463,7 +7465,7 @@ round 2", "PS1 review", "PS2 round 2"):
      same mode and the same set of held ids; a lazy getter in Go or C++ would turn a refinement
      narrowed under an unchanged `$schema` into a failure inside a getter, and eager costs 2-3 ms
      for the largest real table (robustness before speed).
-     [amended by 622, 627]
+     [amended by 622, 627, 769, 772]
 
 619. **A stable table whose record has a `@stable` integer field is a coded table, and its id
      carries each entry's code in every target and mode (LOCK.md §1, §7; TYPES.md §9.3; GRAMMAR.md
@@ -7697,6 +7699,7 @@ round 2", "PS1 review", "PS2 round 2"):
      head partial; 608 of 20,734 mutants and 2,377 of 49,150 three-fault ones got different first
      errors in three prototype readers, none after the order (ADR-0028 §9; 0 read or dump
      differences in 2,942 accepted files, real Sovereign files included).
+     [amended by 774]
 
 635. **A binary refusal's text is an E8154 template, rendered alike everywhere (ERRORS.md §1.6,
      §2.1, §2.2, E8154; BINARY.md §6.5; follows 27, 49, 415).** `{file}: byte {offset}: …`, a static
@@ -7737,6 +7740,7 @@ round 2", "PS1 review", "PS2 round 2"):
      check no generated reader meets, with the reviewed verdict file. Reason: with one check knocked
      out of a reader, random mutants never exposed the Bool-byte and nesting rules and exposed the
      absent-Bool rule once in 20,734.
+     [amended by 775]
 
 639. **BINARY.md §11's vectors are a test project with a verdict file (CONFORMANCE.md §9.3).**
      internal/binwire/testdata/vectors: §11's source, compiler-written .cbin goldens checked against
@@ -7790,6 +7794,7 @@ round 2", "PS1 review", "PS2 round 2"):
      open; v0.5 gives `types` mode the binary reader's record layout, so the layout gain is held
      against 0.4.0's fixed figure; C++ keeps `std::string`, so its bound there is 0.75; V8's heap
      slack sets TypeScript's memory bound.
+     [amended by 776]
 
 643. **A release proves binary equals JSON on the real project (extends 394).**
      `make realdata-binary` applies the orchestrator's `BIN_PATCH` (the largest values moved from
@@ -7800,6 +7805,7 @@ round 2", "PS1 review", "PS2 round 2"):
      reader's verdict equals `binwire.Verdict` in its mode (TypeScript's per BINARY.md §6.4) with
      its held set (§6.3), and 642's ratios on each value. Reason: Sovereign has no `data`-mode emit,
      so no consumer would otherwise exercise the form before it ships.
+     [amended by 777]
 
 644. **A package-level export fn returns its declared result type whatever its class (CODEGEN.md
      §5.10; follows 524, 529, 530).** A translated package-level fn whose result is a sized integer,
@@ -9136,3 +9142,113 @@ round 2", "PS1 review", "PS2 round 2"):
      The key's own `where` runs at that point too, as inline: one that reads the list itself, directly or through another value, is now
      `E4301` in an `entry`, where up to 0.5.1 it was accepted; the release notes state both.
      Reason: a silent wrong value, against the rule as written (EDIT-KEYDEFAULT, v0.5.2 run, 2026-12-22; owed 70).
+     [amended by 769: `data` is built from 0.5.3]
+
+769. **C reads binary data over its caller's bytes, checked whole at Open, rows decoded on demand into
+     the caller's view; nothing is allocated (CODEGEN.md §5.9, §8a; BINARY.md §6.4; amends 618's R1,
+     R3, R4, R5, R6, R7 and R8 for C, and 401; follows 634, 635, 636, 637).** `<prefix>_<V>_Open(v,
+     bytes, len, err)` checks the head and every chunk and row in BINARY.md §6's order, then keeps only
+     the bytes' address and the offsets a read needs, 16 to 40 bytes and at most 56 per value. Nothing
+     after Open fails: Len, At, Find, Get, Key, Retired, Read and ReadRec, which decode checked bytes
+     into a view whose strings, recursive records and collection handles point into the bytes; a row
+     handle past Len, a collection or canon_rec handle outside the container's file, and any accessor
+     of a refused container trap, while a forged handle within range is undefined, as a dangling
+     pointer is. Every out-of-line accessor is defined under a stamped name behind an inline wrapper,
+     and Open's wrapper reads each foreign type's stamp object, so a stale unit fails to link. The
+     caller keeps the bytes alive and unchanged while the container is used; a read after a change
+     is undefined. There is no Load and
+     no I/O; a file may be read, mapped or linked as a constant array. A refusal is false and the
+     caller's canon_bin_error; a row is named by its handle, and a view is a copy. Reason: on
+     Sovereign's items (7,696 rows, 1.09 MB) the prototype reader kept 56 bytes against 5,400 KB for
+     the C++ eager reader and 3,512 KB for an eager C array; open took 1.43 ms (C++ 3.39 ms), Find
+     38-47 ns and reading a 90-field row 24-27 ns; a lazily checked file would accept bytes the
+     reference refuses and let a read fail.
+
+770. **C data mode has the surface of C baked mode but its field getters (CODEGEN.md §8a; follows
+     724's shared subset).** Every accessor takes the container first, then the row handle of
+     its position; Len, At, Find, FindBy, Get and GetId of a coded id, Key, Retired, Read, ReadRec,
+     the collection accessors, <Fn>Cell and the view types are common to both modes, so a program
+     moves between them by changing how it acquires a value, except where a ref into a table of its
+     own package is an id in baked and a key in data. Read fills the view struct of baked mode; a ref
+     holds its key getter's type and is resolved by the target's Find or Get; a define ref that is a
+     record or case field of type ref D or a non-keyed [ref D] of non-optional refs, or a dependent
+     arm of type ref D, at any depth, also holds the define's value, found in the table the emit
+     carries, and a define ref anywhere else is a key only; a recursive record is
+     a canon_rec into the file; a collection is a canon_list or canon_map into the row with a
+     canon_cursor, and an element, key or value found by position costs the elements before it, a
+     map's Find a scan; Read, ReadRec, ReadAt, ReadValueAt and Next step over a value of a recursive
+     type on a fixed explicit stack of 512 levels. Reason: a re-scanning getter costs 136-147 ns for
+     field 84, the last, of Item and 9.6-13.3 KB of code per 90-field type, while Read of every field costs 24-27 ns; a scan of
+     three fields of every row costs 177-201 µs against 14.8 µs from an array, and a program that
+     needs the array builds it with the same API in 0.2 ms.
+
+771. **A C reader takes from its caller the memory a hostile file could otherwise make it spend on
+     its stack (BINARY.md §7; CODEGEN.md §8a; extends 637).** Repeated String, integer and
+     literal-union keys are found by heapsorting key positions in a scratch the caller gives to Open,
+     ties by position, enum keys of a type of more than 512 members included; a recursive type is
+     validated over an explicit stack in that scratch, never by recursion; enum and Bool key sets of
+     at most 512 members use a bitset on the stack, but an enum-keyed keyed list inside a recursive
+     type uses the scratch. The scratch is judged where its need is known, the
+     need counting the enclosing uses still open, so a value needs its peak; too small, it is E8154
+     scratch, API misuse. ScratchSize gives the peak by a pass in Open's order without repeat
+     detection, at most 4 bytes per file byte plus 512 levels of the measured level size. A
+     non-recursive value's stack is bounded by its type and stated per value; after Open, Read,
+     ReadRec, ReadAt, ReadValueAt, Next and ScratchSize step over a recursive value on a fixed
+     explicit stack of 512 levels, about 4 KB, the same for every file.
+     Reason: BINARY.md §7 asks for O(n log n) without a hash, the
+     reader allocates nothing, and recursion would let a file decide the stack's depth.
+
+772. **C opens a package's @reload values together, without a store (CODEGEN.md §5.11, §8a; applies
+     618's R7 to C).** <prefix>_Snapshot_Open reads every value's head, then every file's rows, in the
+     values' declaration order, checking a ref into another value of the snapshot against its key
+     column when read (noEntry); the error names the value whose file failed; one scratch serves the
+     values in turn. A reload is the caller's: it opens a new snapshot over new bytes and swaps its own
+     pointer. Reason: one order in every target (618); C99 has no atomics, and a snapshot is a plain
+     struct over its caller's bytes.
+
+773. **The C binary reader's runtime is canon_c_bin.h and canon_c_bin.c (CODEGEN.md §2.3, §2.4, §8a;
+     ERRORS.md §1.6, §2.1).** Written by C data emits beside canon_c.h; one canon_c_bin.c per
+     program. C99 over the freestanding headers, no string.h, no pointer in static data, no undefined
+     symbol on the reference toolchains (memcpy, memmove, memset and memcmp documented for others),
+     every multi-byte number composed by shifts and a float copied from its integer byte by byte,
+     CRC-32C by slicing-by-8 or, under CANON_BIN_CRC_SMALL, a 64-byte table; canon_bin_fail is the
+     one refusal function and the templates are CANON_BIN_TEXT entries diaggen checks, compiled out
+     with the generated ones under CANON_BIN_NO_TEXT. Its stamp hashes canon_c.h, canon_c_bin.h and
+     canon_c_bin.c; canon_c.h's own stamp does not move. Reason: a static inline runtime would be
+     copied into every data package; the prototype held 480 and 1,664 bytes of relocated pointers and
+     needed a stub string.h to build freestanding; slicing-by-8 checks 2.4 GB/s against 193 MB/s,
+     12.3 times slower.
+
+774. **The C reader's verdict is binwire.Verdict's in Strict mode with its held set (BINARY.md §6;
+     amends 634, which names its readers).** The C reader is a whole reader; for the same held set it
+     accepts and refuses the same bytes as binwire.Verdict, with the same first failure and text, but
+     for a key across a snapshot's values that it refuses with noEntry where binwire accepts it
+     (688's snapshot case; it resolves no ref into another package's keyed list, so 688's other case,
+     Go's and C++'s, is not its). E8154 scratch, API misuse, is no verdict. Reason: one verdict in
+     every reader (634); P5's prototype gave 0 differences from the generated C++ reader on 9,800
+     real-file mutants and, of 8,000 vector mutants, read 7,781 as canon decode did, 217 differing by
+     rule (noValue against schema) and 2 crashing canon decode (a binwire defect).
+
+775. **The differential of binary readers gates five readers (IMPLEMENTATION-PLAN.md §7.7;
+     CONFORMANCE.md §9; amends 638).** 638's mutants, directed hostile files, generated programs and
+     fuzz corpora go through binwire.Verdict and the Go, C++, TypeScript and C drivers; the C driver
+     gives its reader the scratch ScratchSize asks for, and a C noEntry across a snapshot where binwire
+     accepts is 688's case, counted apart. Reason: a fifth reader written from the same text is a fifth
+     chance to read it differently.
+
+776. **The C reader has bounds in the binary bench (IMPLEMENTATION-PLAN §7.6; amends 642, which names
+     its targets).** make bench-binary reads the bench table with the C reader at 1x, 10x and 100x:
+     open and every field within 0.10 of the C++ JSON parse and 0.8 of the C++ binary reader, open and
+     one row within 0.02 and 0.8 of theirs, zero allocations, at most 64 KB of private-dirty growth
+     with the file mapped, no byte kept per row and a context of at most 56 bytes, 642's linearity, one
+     row under 1 µs, a full walk under half an open; the three-field scan is reported and bounded at 20
+     times an array. make bench-c-mem adds the reader's code and data: no .data, .bss, relocation or
+     undefined symbol. Reason: C has no JSON decoder of its own; ratios to the C++ readers of the same
+     run cancel the machine's load (P5: 0.42-0.48 of C++, 24-27 ns a row, 0 B).
+
+777. **A release proves the C reader on the real project (amends 643, which names its readers;
+     extends 394).** make realdata-binary with C_PATCH reads every row of every real binary file with
+     the C reader, equal to binwire's dump, gives binwire.Verdict's verdict on 100 mutants per file,
+     and meets 776's per-value bounds; its report names the values that take a scratch and
+     each value's context size and stack figure. Reason: Sovereign has no C data emit, so nothing else
+     reads its files in C before a release.

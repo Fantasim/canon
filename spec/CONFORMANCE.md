@@ -710,7 +710,7 @@ Codes signalled at runtime by translated code, and checked by the tests: `E3201`
 
 On a file, a binary data reader (BINARY.md §6) gives a **verdict**: the value's verdict dump
 (§9.2), or the text of its first failure (`E8154`, BINARY.md §6.5). `binwire.Verdict` is the
-reference, given the set of tables whose closed ids the reader holds (BINARY.md §6.3). Go and C++
+reference, given the set of tables whose closed ids the reader holds (BINARY.md §6.3). Go, C++ and C
 readers and `canon decode` give its strict verdict; a TypeScript reader, given the whole file or
 every chunk in ascending order, gives its TypeScript-mode verdict (`tsUnsafe`, and BINARY.md §6.4's
 readings).
@@ -742,7 +742,7 @@ declaration order (a function's result dump, or `F[` … `]` for a lookup, never
 | dependent value | `D`, the arm's index among the arms that are not `Never`, then the value |
 
 A reader writes the dump through its public API alone: getters, positions of enum members and
-cases, a dependent value's branch, a map in file order, a lookup's domain and cells. A driver that
+cases, a dependent value's branch, a map in file order, a lookup's domain and cells. The C driver writes it through CODEGEN.md §8a's accessors (an enum member's position through the generated member table, a method's cells through `<Fn>Cell` for every member of its domain), with no accessor added for drivers. A driver that
 prints a verdict prints `== <path>`, then `OK` and the dump's lines, or `ERR <text>`, the text on
 one line with a backslash written `\\`, a line feed `\n` and a carriage return `\r`.
 
@@ -762,6 +762,6 @@ reading each file with its reader of `<value>` and comparing its verdict.
 ### 9.4 Canon's own tests
 
 Canon's tests run the vector files, the acceptance package's binary files and hostile set, and
-deterministic mutants of them through `binwire.Verdict` and the generated Go, C++ and TypeScript
+deterministic mutants of them through `binwire.Verdict` and the generated Go, C++, TypeScript and C
 readers of each value, compared verdict by verdict (IMPLEMENTATION-PLAN.md §7.7). The corpus reaches
 every `E8154` variant of BINARY.md §6 as a first failure, and each tie §6 orders.
