@@ -15,14 +15,16 @@ var rePkgName = regexp.MustCompile(`(?:^|[^\w])(` + formulaPkgPrefix + `\d+)(?:[
 func TestFormulas(t *testing.T) {
 	targets := formulaTargets(t) // gates the supervising test too: a run that does not fuzz is not a pass
 	n := total(shortFormulas)
-	if supervise(t, testFormulas, n) {
-		if *flagFrom == 0 {
+	judges := judgesCoverage()
+	end := takeShard(t, n)
+	if supervise(t, testFormulas, end) {
+		if judges {
 			judgeCoverage(t, n)
 		}
 		return
 	}
-	for from := *flagFrom; from < n; from += formulasBatch {
-		runFormulaBatch(t, targets, from, min(from+formulasBatch, n))
+	for _, b := range formulaBatches(*flagFrom, end) {
+		runFormulaBatch(t, targets, b[0], b[1])
 	}
 }
 

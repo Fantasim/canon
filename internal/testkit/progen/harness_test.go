@@ -314,12 +314,16 @@ func announce(suite, name string, i int, seed uint64) {
 // kept are the suite, name and signature of the counterexamples this process wrote.
 var kept = map[string]bool{}
 
-// alreadyKept tells a counterexample of this suite, name and signature that this process or an
-// earlier run kept: -progen.keep writes one of each.
+// alreadyKept tells a counterexample of this suite, name and signature that this process kept,
+// that an earlier run's archive stands for, or that keptDir holds now under the same signature
+// (another shard's): -progen.keep writes one of each.
 func alreadyKept(suite, name, sig string) bool {
-	return kept[suite+" "+name+" "+sigKey(sig)] || slices.ContainsFunc(keptArchives(), func(c *progen.Counterexample) bool {
-		return standsFor(c, suite, name, sig)
-	})
+	stands := func(c *progen.Counterexample) bool { return standsFor(c, suite, name, sig) }
+	same := func(c *progen.Counterexample) bool {
+		return c.Suite == suite && c.Name == name && sigKey(c.Sig) == sigKey(sig)
+	}
+	return kept[suite+" "+name+" "+sigKey(sig)] || slices.ContainsFunc(keptArchives(), stands) ||
+		slices.ContainsFunc(readKept(), same)
 }
 
 // report fails t with a shrunk counterexample, born with its signature; under -progen.keep it
@@ -369,15 +373,20 @@ var (
 
 // keptArchives are the counterexamples kept when this process started.
 func keptArchives() []*progen.Counterexample {
-	keptOnce.Do(func() {
-		paths, _ := filepath.Glob(keptGlob)
-		for _, p := range paths {
-			if c, err := progen.ReadCounterexample(p); err == nil {
-				keptVal = append(keptVal, c)
-			}
-		}
-	})
+	keptOnce.Do(func() { keptVal = readKept() })
 	return keptVal
+}
+
+// readKept reads the counterexamples keptDir holds now.
+func readKept() []*progen.Counterexample {
+	var out []*progen.Counterexample
+	paths, _ := filepath.Glob(keptGlob)
+	for _, p := range paths {
+		if c, err := progen.ReadCounterexample(p); err == nil {
+			out = append(out, c)
+		}
+	}
+	return out
 }
 
 // openBug reports a kept counterexample, still open, that stands for this failure.

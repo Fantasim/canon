@@ -16,6 +16,12 @@ const (
 	propFormulas         = "differential"
 	shortFormulas        = 4
 	formulasBatch        = 8
+	badShardFormat       = "-progen.shard %d of -progen.shards %d with -progen.from %d: want a shard in [0, shards) and no -progen.from"
+	shardFormat          = "shard %d of %d: cases [%d, %d)"
+	lateSig              = "written-by-another-shard" // TestFormulaKeptSeenLate's signature
+	variantName          = "two-variants"             // TestFormulaKeptVariants' operator
+	variantSigA          = kindExtra + " shape/a"
+	variantSigB          = kindExtra + " shape/b"
 	formulaShrinkTries   = 200
 	formulaReplayTimeout = 10 * time.Minute // a replay builds and runs one target, C++ or tsc included
 	detailLimit          = 4000
@@ -273,6 +279,14 @@ var (
 	floatType      = ftype{kind: fkFloat}
 	boolType       = ftype{kind: fkBool}
 	durType        = ftype{kind: fkDur}
+)
+
+// The case counts and shard counts TestFormulaShards splits: none, fewer cases than a batch or
+// than the shards, whole batches, remainders, and the gate's 2,000.
+var (
+	shardCaseCounts = []int{0, 1, 4, 7, 8, 9, 16, 17, 63, 2000, 2001}
+	shardCounts     = []int{1, 2, 3, 4, 7, 8, 300}
+	shardRefusals   = []struct{ shard, shards, from int }{{-1, 2, 0}, {2, 2, 0}, {0, 0, 0}, {1, 1, 0}, {0, 2, formulasBatch}}
 )
 
 // failMarks are what a line of a failed run holds when it names the failing package.

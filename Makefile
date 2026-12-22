@@ -263,20 +263,43 @@ progen-nightly:
 # differential suite (IMPLEMENTATION-PLAN.md §7.7 item 5), FORMULAS_N cases a seed of FORMULAS_SEEDS,
 # 8 packages a batch, each batch built for Go, C++ and TypeScript and every target's conformance
 # files run; a missing C++ or TypeScript toolchain fails it. Must be clean on three seeds before a
-# tag. -progen.keep writes the shrunk counterexamples. Measured on 24 cores at load 10-20: about
-# 12 s a batch, so about 50 min a seed at N=2000, plus a few minutes per failure it shrinks.
+# tag. -progen.keep writes the shrunk counterexamples. One process at N=2000 on 24 cores measured
+# about 50 min a seed at load 10-20 and 3 h 27 min at load 40-60 (log 2026-12-21), other runs 55 to
+# 82 min, plus a few minutes per failure it shrinks.
 # FORMULAS_SEEDS are far apart: case i of seed s is case i+d of seed s-d, so nearby seeds share cases.
+# Each seed runs as FORMULAS_SHARDS processes (-progen.shard: whole batches, together the seed's cases;
+# shard 0 judges the seed's coverage), FORMULAS_JOBS of them at once, each in its own 3G scope and
+# logging to FORMULAS_LOGS, the seed's older shard logs removed first. Every shard runs unless a
+# wrapper shell is itself killed; a failed one is named and its log printed. Two shards that meet one
+# failure at once may both shrink and keep it.
 FORMULAS_N ?= 2000
 FORMULAS_SEEDS ?= 1 1000003 2000029
+FORMULAS_SHARDS ?= 4
+FORMULAS_JOBS ?= 2
+FORMULAS_LOGS ?= .canon/fuzz-formulas
+export FORMULAS_SEEDS FORMULAS_LOGS
 .PHONY: fuzz-formulas
 fuzz-formulas:
-	@status=0; for seed in $(FORMULAS_SEEDS); do \
-	  echo "fuzz-formulas: seed $$seed"; \
-	  systemd-run --user --scope -q -p MemoryMax=3G -p MemorySwapMax=0 env GOTOOLCHAIN=local \
+	@[ "$(FORMULAS_SHARDS)" -ge 1 ] && [ "$(FORMULAS_JOBS)" -ge 1 ] || \
+	  { echo "fuzz-formulas: FORMULAS_SHARDS and FORMULAS_JOBS must be at least 1"; exit 1; }
+	@case "$$FORMULAS_SEEDS" in *[!0-9[:space:]]*) false;; *[0-9]*) ;; *) false;; esac || \
+	  { echo "fuzz-formulas: FORMULAS_SEEDS must be one or more numbers"; exit 1; }
+	@case "$$FORMULAS_LOGS" in ""|*[!A-Za-z0-9_./-]*) false;; esac || \
+	  { echo "fuzz-formulas: FORMULAS_LOGS must be a path of letters, digits and _ . / -"; exit 1; }
+	@mkdir -p -- "$(FORMULAS_LOGS)" && for seed in $$FORMULAS_SEEDS; do \
+	  for f in "$(FORMULAS_LOGS)"/seed-$$seed-shard-*.log; do \
+	    n="$${f#"$(FORMULAS_LOGS)/seed-$$seed-shard-"}"; \
+	    case "$${n%.log}" in ""|*[!0-9]*) ;; *) rm -f -- "$$f";; esac; \
+	  done; \
+	  k=0; while [ $$k -lt $(FORMULAS_SHARDS) ]; do echo "$$seed $$k"; k=$$((k+1)); done; \
+	done | xargs -r -n 2 -P $(FORMULAS_JOBS) sh -c ' \
+	  name="fuzz-formulas: seed $$1 shard $$2 of $(FORMULAS_SHARDS)"; log="$(FORMULAS_LOGS)/seed-$$1-shard-$$2.log"; \
+	  echo "$$name: started, log $$log"; \
+	  if systemd-run --user --scope -q -p MemoryMax=3G -p MemorySwapMax=0 env GOTOOLCHAIN=local \
 	    CANON_REQUIRE_CXX=1 CANON_REQUIRE_TS=1 go test -count=1 -timeout 0 \
-	    -run '^TestFormulas$$' ./internal/testkit/progen \
-	    -progen.n $(FORMULAS_N) -progen.seed $$seed -progen.keep || status=1; \
-	done; exit $$status
+	    -run "^TestFormulas\$$" ./internal/testkit/progen -progen.n $(FORMULAS_N) -progen.seed $$1 \
+	    -progen.shard $$2 -progen.shards $(FORMULAS_SHARDS) -progen.keep >"$$log" 2>&1; \
+	  then tail -n 1 -- "$$log"; echo "$$name: passed"; else cat -- "$$log"; echo "$$name: FAILED, log $$log"; exit 1; fi' sh
 
 # ADR-0028 §9.10 release phase B (IMPLEMENTATION-PLAN.md §7.7 item 6), a release gate, clean before the tag: the
 # generated binary readers of TestBinReaders on every seed of PROGEN_SEEDS, FUZZ_BINARY_N programs a seed; then
