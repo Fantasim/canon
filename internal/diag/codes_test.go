@@ -665,6 +665,7 @@ var constructed = []*Builder{
 	E8154.AtHeadShort(sampleSpan, samplePath, sampleInt, sampleInt),
 	E8154.AtWholeFile(sampleSpan, samplePath, sampleInt, sampleInt),
 	E8154.AtFetchLength(sampleSpan, samplePath, sampleInt, sampleInt, sampleInt),
+	E8154.AtScratch(sampleSpan, samplePath, sampleInt, sampleInt, sampleInt),
 	E8155.AtFileSize(sampleSpan, sampleName, sampleInt, sampleInt),
 	E8155.AtCount(sampleSpan, sampleName, sampleName, sampleInt, sampleInt),
 	E8155.AtDepth(sampleSpan, sampleName, sampleName, sampleInt),

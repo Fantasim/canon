@@ -323,10 +323,10 @@ Binary data readers (BINARY.md §6) render `E8154`'s templates, with their label
 and C++ runtime helpers (CODEGEN.md §6.3 `rt/bin.go`, §7.5a `canon_runtime_bin.h`) hold, as
 literals in their one refusal function (`binFail`, `canon::bin::Fail`; C++ also in its
 `text::k<Variant>` block), exactly the `E8154` variants whose arguments hold no `site`, except
-`noValue`, which only `canon decode` meets; the TypeScript helper units (CODEGEN.md §8.3,
+`noValue`, which only `canon decode` meets, and the C-only variant; the TypeScript helper units (CODEGEN.md §8.3,
 `canonBinFail`) hold the same variants and the five TypeScript-only variants (`headShort`,
-`wholeFile`, `notAttached`, `attachLength`, `fetchLength`), which only a TypeScript reader meets. A
-generated reader renders the variants that hold a `site` from their templates, which its generator
+`wholeFile`, `notAttached`, `attachLength`, `fetchLength`), which only a TypeScript reader meets.
+The C helper also holds one C-only variant (`scratch`), which only a C reader meets. A generated reader renders the variants that hold a `site` from their templates, which its generator
 takes from `diag`.
 
 The `path` argument of `E8155` `count` and `depth` (`binwire.LimitError.Path`) is the value's name
@@ -461,7 +461,7 @@ func (codeE8154) AtVariant(variant string, args ...any) (*Builder, error)
 
 ---
 
-The catalogue holds 349 codes: 310 errors, 35 warnings and 4 run-time codes, with 759 messages.
+The catalogue holds 349 codes: 310 errors, 35 warnings and 4 run-time codes, with 760 messages.
 
 ## W00xx: Lints
 
@@ -1423,7 +1423,7 @@ Owner: CODEGEN.md, WIRE.md.
 | E8151 | error | ir | WIRE.md §5.9, BINARY.md §4.13, SHELL.md §4 | a value with no wire form (`Range`, function, `Pair`, variant kind) emitted to JSON or binary, or to a bash or env file (SHELL.md SH-13), or written by a `@text` fn (DECISIONS 308); or a list of a zero-size record emitted to binary |
 | E8152 | error | build | WIRE.md §8.1, §8.6 | two outputs of a build with the same path, or paths differing only in letter case, or output directories, or one and a package directory, differing only in letter case |
 | E8153 | error | ir | WIRE.md §8.6 | a `data`-mode or `@reload` value not written by the package's `emit bin` |
-| E8154 | error | binwire | BINARY.md §6 | a binary data file a reader or `canon decode` refuses: not a binary data file of this format, another schema, bytes that break a rule of BINARY.md §6, a TypeScript reader given or fetched the wrong bytes, or (`canon decode`) no selected value with its schema |
+| E8154 | error | binwire | BINARY.md §6 | a binary data file a reader or `canon decode` refuses: not a binary data file of this format, another schema, bytes that break a rule of BINARY.md §6, a TypeScript reader given or fetched the wrong bytes, a C reader given too small a scratch, or (`canon decode`) no selected value with its schema |
 | E8155 | error | build | BINARY.md §5.3, §7 | a value past a limit of the binary encoding: file size, element count, nesting, schema identifier length |
 | E8156 | error | ir | SHELL.md §8 | a value a `bash` or `env` file cannot hold: U+0000, an empty key in `bash`, a character or an end rule B refuses or a line past 65,535 bytes in `env` (DECISIONS 706, 708, 709) |
 | E8201 | error | ir | CODEGEN.md §5.11 | `@reload` on data mapped to a legacy struct in `fields` or `both` mode |
@@ -1642,6 +1642,7 @@ Owner: CODEGEN.md, WIRE.md.
 | E8154 | headShort | file:Path, size:Int, got:Int | `{file}: the head is {size} bytes, and open was given {got}: give it at least canonHeadSize(bytes) bytes from the start of the file` |
 | E8154 | wholeFile | file:Path, size:Int, got:Int | `{file}: open reads a value from its whole file, {size} bytes, and was given {got}: give it the whole file` |
 | E8154 | fetchLength | file:Path, start:Int, end:Int, got:Int | `{file}: fetchRange({start}, {end}) gave {got} bytes: serve the file with Range requests and no content coding, or split it at deploy` |
+| E8154 | scratch | file:Path, offset:Int, got:Int, need:Int | `{file}: byte {offset}: open was given {got} bytes of scratch and needs {need} here; give it the bytes ScratchSize gives` |
 | E8155 | fileSize | value:Name, n:Int, limit:Int | `the binary file of {value} would pass {n} bytes, the limit being {limit}; split the value into several values` |
 | E8155 | count | value:Name, path:Name, n:Int, limit:Int | `{value} holds {n} elements at {path}, past the binary limit of {limit}; split the collection` |
 | E8155 | depth | value:Name, path:Name, limit:Int | `{value} nests deeper than {limit} levels at {path}; flatten its type` |

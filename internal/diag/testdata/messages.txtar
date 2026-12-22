@@ -663,6 +663,7 @@ E8154 attachLength: @resource/Server/Item/propItem.json: chunk -42 is -42 bytes,
 E8154 headShort: @resource/Server/Item/propItem.json: the head is -42 bytes, and open was given -42: give it at least canonHeadSize(bytes) bytes from the start of the file
 E8154 wholeFile: @resource/Server/Item/propItem.json: open reads a value from its whole file, -42 bytes, and was given -42: give it the whole file
 E8154 fetchLength: @resource/Server/Item/propItem.json: fetchRange(-42, -42) gave -42 bytes: serve the file with Range requests and no content coding, or split it at deploy
+E8154 scratch: @resource/Server/Item/propItem.json: byte -42: open was given -42 bytes of scratch and needs -42 here; give it the bytes ScratchSize gives
 E8155 fileSize: the binary file of resource.vocab.items would pass -42 bytes, the limit being -42; split the value into several values
 E8155 count: resource.vocab.items holds -42 elements at resource.vocab.items, past the binary limit of -42; split the collection
 E8155 depth: resource.vocab.items nests deeper than -42 levels at resource.vocab.items; flatten its type

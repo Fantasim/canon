@@ -2760,6 +2760,7 @@ var Registry = []Def{
 			{Name: "headShort", Args: []Arg{{Name: "file", Type: ArgTypePath}, {Name: "size", Type: ArgTypeInt}, {Name: "got", Type: ArgTypeInt}}, Template: "{file}: the head is {size} bytes, and open was given {got}: give it at least canonHeadSize(bytes) bytes from the start of the file"},
 			{Name: "wholeFile", Args: []Arg{{Name: "file", Type: ArgTypePath}, {Name: "size", Type: ArgTypeInt}, {Name: "got", Type: ArgTypeInt}}, Template: "{file}: open reads a value from its whole file, {size} bytes, and was given {got}: give it the whole file"},
 			{Name: "fetchLength", Args: []Arg{{Name: "file", Type: ArgTypePath}, {Name: "start", Type: ArgTypeInt}, {Name: "end", Type: ArgTypeInt}, {Name: "got", Type: ArgTypeInt}}, Template: "{file}: fetchRange({start}, {end}) gave {got} bytes: serve the file with Range requests and no content coding, or split it at deploy"},
+			{Name: "scratch", Args: []Arg{{Name: "file", Type: ArgTypePath}, {Name: "offset", Type: ArgTypeInt}, {Name: "got", Type: ArgTypeInt}, {Name: "need", Type: ArgTypeInt}}, Template: "{file}: byte {offset}: open was given {got} bytes of scratch and needs {need} here; give it the bytes ScratchSize gives"},
 		},
 	},
 	{
@@ -8459,7 +8460,7 @@ func (codeE8153) AtReload(span source.Span, value string) *Builder {
 	return newBuilder(&Registry[296], 1, span, value)
 }
 
-// E8154: a binary data file a reader or `canon decode` refuses: not a binary data file of this format, another schema, bytes that break a rule of BINARY.md §6, a TypeScript reader given or fetched the wrong bytes, or (`canon decode`) no selected value with its schema (BINARY.md §6).
+// E8154: a binary data file a reader or `canon decode` refuses: not a binary data file of this format, another schema, bytes that break a rule of BINARY.md §6, a TypeScript reader given or fetched the wrong bytes, a C reader given too small a scratch, or (`canon decode`) no selected value with its schema (BINARY.md §6).
 var E8154 codeE8154
 
 type codeE8154 struct{}
@@ -8802,6 +8803,11 @@ func (codeE8154) AtFetchLength(span source.Span, file string, start int64, end i
 	return newBuilder(&Registry[297], 66, span, file, start, end, got)
 }
 
+// AtScratch reports: {file}: byte {offset}: open was given {got} bytes of scratch and needs {need} here; give it the bytes ScratchSize gives
+func (codeE8154) AtScratch(span source.Span, file string, offset int64, got int64, need int64) *Builder {
+	return newBuilder(&Registry[297], 67, span, file, offset, got, need)
+}
+
 // TextNotData renders: {file}: not a Canon binary data file; give the reader a file canon build writes for emit bin
 func (codeE8154) TextNotData(file string) string {
 	return renderText(&Registry[297], 0, file)
@@ -9135,6 +9141,11 @@ func (codeE8154) TextWholeFile(file string, size int64, got int64) string {
 // TextFetchLength renders: {file}: fetchRange({start}, {end}) gave {got} bytes: serve the file with Range requests and no content coding, or split it at deploy
 func (codeE8154) TextFetchLength(file string, start int64, end int64, got int64) string {
 	return renderText(&Registry[297], 66, file, start, end, got)
+}
+
+// TextScratch renders: {file}: byte {offset}: open was given {got} bytes of scratch and needs {need} here; give it the bytes ScratchSize gives
+func (codeE8154) TextScratch(file string, offset int64, got int64, need int64) string {
+	return renderText(&Registry[297], 67, file, offset, got, need)
 }
 
 // AtVariant builds the finding of the variant named variant from its arguments in order, with no
