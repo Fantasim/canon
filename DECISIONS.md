@@ -9129,3 +9129,8 @@ round 2", "PS1 review", "PS2 round 2"):
      `E8011` `cReserved`. A required field needing the escape stays `<f>_`; two fields of one record that meet stay `E8005`. Reason:
      the member already ends in the underscore that makes it a legal name, and four real packages hold such a field
      (`floor`, `default`, `time`) (REALDATA-C, v0.5.2 run, 2026-12-22).
+768. **A keyed entry's key is filled first (TYPES.md §9.3).** In `entry xs.k { … }` of a keyed list the key field has its value, from `k`,
+     before anything else of the entry is evaluated: written fields, defaults, dependent types and checks read it as they do in the
+     inline element that writes it. A compiler up to 0.5.1 filled it last, so a default reading the key (`label: String = id`) was
+     `none` with no finding; the corrected value is a bug fix, stated in the release notes, though an output may change by it.
+     Reason: a silent wrong value, against the rule as written (EDIT-KEYDEFAULT, v0.5.2 run, 2026-12-22; owed 70).

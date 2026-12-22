@@ -1009,7 +1009,7 @@ let sold: [past ref items] = [oldSword]       // history: allowed
   empty: `{}`, `[]`); anything else is `E3103`. Entries are added to that literal, so a loaded or
   computed collection takes none. Its body is a record literal of `T`. For a table, `k` is the
   entry key; for a keyed list, `k` is the value of the key field, which the body must then omit
-  (it is filled from `k`; giving it is `E3321`). Keys must be unique across the literal and every
+  (it is filled from `k` before any other field, default or check of the entry is evaluated, DECISIONS 768; giving it is `E3321`). Keys must be unique across the literal and every
   `entry` (`E3101` for tables, `E3102` for keyed lists, naming both locations; static when both
   keys are written in source). Of two duplicates in different files, the first is the earlier in
   (file path bytes, position) order (EVALUATION.md §2.1), never the order files were read in.
