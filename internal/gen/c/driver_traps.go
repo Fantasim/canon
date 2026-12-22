@@ -1,0 +1,253 @@
+package cgen
+
+import (
+	"fmt"
+	"math"
+	"slices"
+	"strings"
+
+	clayout "github.com/fantasim/canonlang/internal/gen/c/layout"
+	cruntime "github.com/fantasim/canonlang/internal/gen/c/runtime"
+	"github.com/fantasim/canonlang/internal/ir"
+	"github.com/fantasim/canonlang/internal/types"
+	"github.com/fantasim/canonlang/internal/value"
+)
+
+// probe is one of CT-14's death tests: its name, the C condition under which the dump reached it (a handle it
+// captured), and the statements that must trap.
+type probe struct {
+	name, reached, code string
+}
+
+// probe adds a probe of kind, the dump always reaches, of accessor at.
+func (d *driver) probe(kind, at, code string) {
+	d.probes = append(d.probes, probe{name: kind + space + at, reached: oneText, code: code})
+}
+
+// probeTexts are the probes' names, one C string per line, and their cases.
+func (d *driver) probeTexts() (string, string) {
+	d.fnProbes()
+	var names, cases strings.Builder
+	for i, p := range d.probes {
+		fmt.Fprintf(&names, probeNameLineFormat, quote(p.name, true))
+		fmt.Fprintf(&cases, probeCaseFormat, i, p.reached, p.code)
+	}
+	return names.String(), cases.String()
+}
+
+// probeable reports a collection whose elements an At, or a map's KeyAt, gives without an out parameter (CS-14).
+func probeable(t *ir.TypeRef) bool {
+	switch {
+	case t.Kind == types.Map || t.Kind == types.DepMap:
+		return true
+	case t.Elem == nil || t.Elem.Kind == types.Optional || t.Elem.Kind == types.TypeApp:
+		return false
+	}
+	return t.Kind == types.List || t.Kind == types.Table
+}
+
+// indexWord is the accessor a probe reads a collection's element with: At, or a map's KeyAt.
+func indexWord(t *ir.TypeRef) string {
+	if t.Kind == types.Map || t.Kind == types.DepMap {
+		return cruntime.CKeyAt
+	}
+	return cruntime.CAt
+}
+
+// capture keeps the first handle l the dump meets at position q, which the probe of its At past Len reads (CS-14, CT-14).
+func (d *driver) capture(q string, t *ir.TypeRef, l string) string {
+	if !probeable(t) {
+		return ""
+	}
+	c := d.fresh(captureVar)
+	fmt.Fprintf(&d.statics, captureStaticsFormat, d.container, c, handleType(t))
+	at := d.g.pl.Accessor(q, indexWord(t))
+	code := fmt.Sprintf(captureTrapFormat, at, c, d.g.pl.Accessor(q, cruntime.CLen))
+	d.probes = append(d.probes, probe{name: probePast + space + at, reached: c + captureHeld, code: code})
+	return fmt.Sprintf(captureFormat, c, l)
+}
+
+// valueProbes are value it's probes (CT-14): At past Len of a collection value, Get of an id no entry holds, ReadRec
+// past each recursive segment.
+func (d *driver) valueProbes(it driverItem) {
+	t := &it.v.Type
+	at := func(word string) string { return d.g.pl.Accessor(it.root, word) }
+	acquire := func(code string) string { return fmt.Sprintf(probeAcquireFormat, it.container, it.acquire, code) }
+	if containedKinds[t.Kind] && classOf(t) == nil && probeable(t) {
+		past := fmt.Sprintf(callFormat, at(cruntime.CLen), selfName)
+		d.probe(probePast, at(indexWord(t)), acquire(fmt.Sprintf(voidCallFormat, at(indexWord(t)), joinArgs(selfName, past))))
+	}
+	if outside, ok := d.idOutside(it.v); ok && t.Kind == types.Table {
+		d.probe(probeGet, at(cruntime.CGet), acquire(fmt.Sprintf(voidCallFormat, at(cruntime.CGet), joinArgs(selfName, outside))))
+	}
+	i := slices.IndexFunc(d.g.lay.Values, func(lv *clayout.Value) bool { return lv.Name == it.v.Name })
+	if i < 0 {
+		return
+	}
+	for _, seg := range d.g.lay.Values[i].Segments {
+		c := d.classNamed(seg.Class)
+		if c == nil || d.viewless(c) {
+			continue
+		}
+		pos := it.root
+		if c != classOf(t) {
+			pos = d.g.pl.SegmentPosition(it.root, t, c)
+		}
+		readRec := d.g.pl.Accessor(pos, cruntime.CReadRec)
+		d.probe(probeReadRec, readRec, acquire(fmt.Sprintf(readRecTrapFormat, d.viewName(c), readRec, seg.Rows)))
+	}
+}
+
+// idOutside is an id value no entry of table v holds, as C writes it: the count of an id of positions, a code no entry
+// has of a coded id (CS-09); false for a value with no id.
+func (d *driver) idOutside(v *ir.Value) (string, bool) {
+	if v.Type.Kind != types.Table || v.Type.Elem == nil {
+		return "", false
+	}
+	rec, ok := v.Type.Elem.Named.(*ir.Record)
+	if !ok {
+		return "", false
+	}
+	return d.outside(d.g.pl.IDName(rec), v) // a table of another package's record is keyed by this package's id (CS-16)
+}
+
+// outside is a value of id type typ no entry of table v holds (CS-09).
+func (d *driver) outside(typ string, v *ir.Value) (string, bool) {
+	set := v.Type.Coded
+	if set == nil {
+		return fmt.Sprintf(castNumberFormat, typ, len(v.IDs)), true
+	}
+	codes := absentCodes(&codeSet{codes: set.Codes, bits: width(ir.TypeRef{Bits: set.Bits}), signed: set.Signed})
+	if len(codes) == 0 {
+		return "", false
+	}
+	return fmt.Sprintf(castFormat, typ, intMacro(width(ir.TypeRef{Bits: set.Bits}), set.Signed, codes[0])), true
+}
+
+// classNamed is the record or variant of qualified name qname, in the package or an import; nil for "" or none.
+func (d *driver) classNamed(qname string) ir.Type {
+	if qname == "" {
+		return nil
+	}
+	pkgs := []*ir.Package{d.g.p}
+	for _, ref := range d.g.p.Imports {
+		if ref.Package != nil {
+			pkgs = append(pkgs, ref.Package)
+		}
+	}
+	for _, p := range pkgs {
+		if i := slices.IndexFunc(p.Types, func(t ir.Type) bool { return t.QName() == qname }); i >= 0 {
+			return p.Types[i]
+		}
+	}
+	return nil
+}
+
+// viewless reports a record with no view, hence no Read, ReadAt, ReadRec or cursor (log-2026-12-21).
+func (d *driver) viewless(c ir.Type) bool {
+	r, ok := c.(*ir.Record)
+	return ok && d.g.viewless(class{r, r.QName(), r.Doc, r.Fields, r.Methods})
+}
+
+// fnProbes are the package lookups' probes (CS-25, CS-26, CT-14): a parameter no member holds, and an integer outside
+// its range with no canon_eval.
+func (d *driver) fnProbes() {
+	for _, fn := range d.g.p.Fns {
+		if fn.Kind != ir.FnLookup || fn.Table == nil || slices.ContainsFunc(fn.Domains, func(dom []value.Value) bool { return len(dom) == 0 }) {
+			continue
+		}
+		name := d.g.pl.FnName(fn)
+		ev := ""
+		if slices.ContainsFunc(fn.Params, func(p *ir.Param) bool { return p.Type.Kind == types.Int }) {
+			ev = evArg
+		}
+		for k, p := range fn.Params {
+			if over, ok := d.paramOutside(p, fn.Domains[k]); ok {
+				d.probe(probeParam, name, d.lookupCall(fn, k, over, ev))
+				break
+			}
+		}
+		if k := slices.IndexFunc(fn.Params, func(p *ir.Param) bool { return p.Type.Kind == types.Int }); k >= 0 {
+			d.probe(probeEval, name, d.lookupCall(fn, k, d.intOutside(fn.Domains[k]), nullText))
+		}
+	}
+}
+
+// paramOutside is a value of a lookup parameter's type no member of its domain holds: an enum's or an id's; a Bool's
+// and an Int's are none (the Int's fault is fnProbes' other probe).
+func (d *driver) paramOutside(p *ir.Param, dom []value.Value) (string, bool) {
+	en, isEnum := p.Type.Named.(*ir.Enum)
+	switch {
+	case p.Type.Kind == types.Enum && isEnum && en.Codes == nil:
+		return fmt.Sprintf(castNumberFormat, d.enumName(en), len(en.Members)), true
+	case p.Type.Kind == types.Enum && isEnum:
+		s := &codeSet{bits: width(*en.Codes), signed: en.Codes.Signed}
+		for _, m := range en.Members {
+			s.codes = append(s.codes, m.Code)
+		}
+		if codes := absentCodes(s); len(codes) > 0 {
+			return fmt.Sprintf(castFormat, d.enumName(en), intMacro(s.bits, s.signed, codes[0])), true
+		}
+	case p.Type.Kind == types.Ref:
+		r := ir.RefLeaf(p.Type).Ref
+		rec, ok := r.Elem.(*ir.Record)
+		if v := d.refTable(r); ok && v != nil && len(dom) > 0 {
+			return d.outside(d.g.planOf(r.Pkg).IDName(rec), v)
+		}
+	}
+	return "", false
+}
+
+// refTable is the table a ref names, in the package or a baked or coded import (CS-15).
+func (d *driver) refTable(r *ir.RefTarget) *ir.Value {
+	if r.Pkg != d.g.p.Name {
+		return d.g.foreignTable(r)
+	}
+	i := slices.IndexFunc(d.g.p.Values, func(v *ir.Value) bool { return v.Name == r.Value && v.Type.Kind == types.Table })
+	if i < 0 {
+		return nil
+	}
+	return d.g.p.Values[i]
+}
+
+// intOutside is an integer past a parameter's domain: one past its greatest, or one below its least at MaxInt64.
+func (d *driver) intOutside(dom []value.Value) string {
+	lo, _ := dom[0].(*value.Int)
+	hi, _ := dom[len(dom)-1].(*value.Int)
+	if lo == nil || hi == nil {
+		d.malformed(nullText)
+		return zeroText
+	}
+	if hi.V < math.MaxInt64 {
+		return intMacro(bits64, true, hi.V+1)
+	}
+	return intMacro(bits64, true, lo.V-1)
+}
+
+// lookupCall calls lookup fn with parameter k as over and the others at their domains' first values, ev first when it
+// takes a canon_eval (CS-25, CS-26).
+func (d *driver) lookupCall(fn *ir.ExportFn, k int, over, ev string) string {
+	var args []string
+	if ev != "" {
+		args = append(args, ev)
+	}
+	for j, p := range fn.Params {
+		if j == k {
+			args = append(args, over)
+			continue
+		}
+		args = append(args, d.paramValue(p, 0, fn.Domains[j]))
+	}
+	call, decl := strings.Join(args, argSep), ""
+	if ev == evArg {
+		decl = evalDecl
+	}
+	if fn.Result.Kind != types.Optional {
+		return decl + fmt.Sprintf(voidCallFormat, d.g.pl.FnName(fn), call)
+	}
+	typ := d.g.pl.Row(d.g.pl.ResultPosition(fn))
+	if ir.FnResult(fn) == nil {
+		typ = d.leafType(bare(&fn.Result))
+	}
+	return decl + fmt.Sprintf(optLookupFormat, typ, d.g.pl.FnName(fn), joinArgs(call, optOut))
+}

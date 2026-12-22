@@ -30,8 +30,7 @@ func TestForeignNoAlloc(t *testing.T) {
 				}
 				outputs := foreignOutputs(t)
 				outputs[name] = files
-				values, want := dumped(t, p, &e)
-				src := newDumper(p, &e, layoutOf(t, p)).source(name+"/"+name+".gen.h", values)
+				src, want := dumpSource(t, p, &e, name+"/"+name+".gen.h")
 				dir := writeTree(t, outputs, map[string]string{"dump.c": src})
 				var others []string
 				if name != foreignOwner {

@@ -21,9 +21,8 @@ func TestBakedNoAlloc(t *testing.T) {
 				e.CHeader = header
 				files := generate(t, subject{p, &e})
 				last := p.Name[strings.LastIndex(p.Name, ".")+1:]
-				values, want := dumped(t, p, &e)
-				lay := layoutOf(t, p)
-				dir := writeFiles(t, files, map[string]string{"dump.c": newDumper(p, &e, lay).source(last+".gen.h", values)})
+				src, want := dumpSource(t, p, &e, last+".gen.h")
+				dir := writeFiles(t, files, map[string]string{"dump.c": src})
 				noAllocChecks(t, noAllocCase{p, files, dir, last + ".gen.c", nil, want})
 			})
 		}

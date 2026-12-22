@@ -150,88 +150,6 @@ func cellDump(t *testing.T, p *ir.Package, fn *ir.ExportFn, m wire.Methods, at [
 	return dump
 }
 
-// intParams reports a lookup taking canon_eval: an integer parameter (CS-26).
-func intParams(fn *ir.ExportFn) bool {
-	return slices.ContainsFunc(fn.Params, func(p *ir.Param) bool { return p.Type.Kind == types.Int })
-}
-
-// lookupArgs are a call's arguments at the domain positions combo: ev first when the lookup takes it (CS-26).
-func (d *dumper) lookupArgs(fn *ir.ExportFn, combo []int, over map[int]int64) string {
-	var args []string
-	if intParams(fn) {
-		args = append(args, "&ev")
-	}
-	for k, p := range fn.Params {
-		if x, ok := over[k]; ok {
-			args = append(args, cInt(x))
-			continue
-		}
-		args = append(args, d.paramValue(p, combo[k], fn.Domains[k]))
-	}
-	return strings.Join(args, ", ")
-}
-
-// lookup prints a lookup's cells in domain order through the function, each as DumpValue prints a list's element; a
-// structured result's through its container's accessors (CS-25; DECISIONS 747 (4)).
-func (d *dumper) lookup(v dumpedValue) string {
-	fn := v.fn
-	var b strings.Builder
-	b.WriteString("    {\n")
-	if ir.FnResult(fn) != nil {
-		fmt.Fprintf(&b, "    const %s *v = %s(); (void)v;\n", v.container, v.acquire)
-	}
-	if intParams(fn) {
-		b.WriteString("    canon_eval ev = {NULL, NULL, 0};\n")
-	}
-	b.WriteString("    put(\"[\");\n")
-	ctype, show := d.typed(&fn.Result, v.root)
-	for _, combo := range combos(fn.Domains) {
-		args := d.lookupArgs(fn, combo, nil)
-		if fn.Result.Kind == types.Optional {
-			x := d.fresh("o")
-			fmt.Fprintf(&b, "    { %s %s; if (%s(%s, &%s)) { put(\"?\");\n%s    } else put(\"~\"); }\n", ctype, x, d.pl.FnName(fn), args, x, show(x))
-		} else {
-			b.WriteString(show(fmt.Sprintf("%s(%s)", d.pl.FnName(fn), args)))
-		}
-		b.WriteString("    put(\" \");\n")
-	}
-	b.WriteString("    put(\"]\");\n")
-	if intParams(fn) {
-		b.WriteString("    if (ev.signals != 0u || ev.code != NULL) put(\"!ev\");\n")
-	}
-	b.WriteString("    }\n")
-	return b.String()
-}
-
-// cInt is an Int as C writes it, the smallest as an expression (CODEGEN.md §8a.4 CS-08).
-func cInt(n int64) string {
-	if n == math.MinInt64 {
-		return fmt.Sprintf("(-INT64_C(%d) - 1)", int64(math.MaxInt64))
-	}
-	return fmt.Sprintf("INT64_C(%d)", n)
-}
-
-// faultArg parses one of faultArgs's marks.
-var faultArg = regexp.MustCompile(`^([#=])(-?\d+)$`)
-
-// faultCall prints a fault probe: the cell read, the first code, whether a text is kept, the signal count (CS-26).
-func (d *dumper) faultCall(fn *ir.ExportFn, f *fault) string {
-	combo, over := make([]int, len(fn.Params)), map[int]int64{}
-	for k, a := range strings.Split(f.args, ",") {
-		m := faultArg.FindStringSubmatch(a)
-		var n int64
-		_, _ = fmt.Sscan(m[2], &n)
-		if m[1] == "=" {
-			over[k] = n
-		} else {
-			combo[k] = int(n)
-		}
-	}
-	_, show := d.typed(&fn.Result, "")
-	return "    { canon_eval ev = {NULL, NULL, 0};\n" + show(fmt.Sprintf("%s(%s)", d.pl.FnName(fn), d.lookupArgs(fn, combo, over))) +
-		"    put(\" \"); put(ev.code != NULL ? ev.code : \"-\"); put(ev.text != NULL ? \" t \" : \" - \"); put_i((long long)ev.signals); put(\";\"); }\n"
-}
-
 // lookupsRead compiles a driver dumping lk's constants, values and fns, generated under header, with lk's and lz's
 // .gen.c, and compares its output with DumpValue's of the IR's cells, values and the evaluator's results.
 func lookupsRead(t *testing.T, header ir.CHeader) {
@@ -240,8 +158,7 @@ func lookupsRead(t *testing.T, header ir.CHeader) {
 	e := *cEmit(p)
 	e.CHeader = header
 	outputs := lookupsOutputs(t, header)
-	values, want := dumped(t, p, &e)
-	src := newDumper(p, &e, layoutOf(t, p)).source(lookupsPkg+"/"+lookupsPkg+".gen.h", values)
+	src, want := dumpSource(t, p, &e, lookupsPkg+"/"+lookupsPkg+".gen.h")
 	dir := writeTree(t, outputs, map[string]string{"dump.c": src})
 	for _, row := range hostedC99(t) {
 		if got := run(t, dir, row, "dump.c", lookupsPkg+"/"+lookupsPkg+".gen.c", lookupsOwner+"/"+lookupsOwner+".gen.c"); got != want {
@@ -386,8 +303,7 @@ func TestLookupsNoAlloc(t *testing.T) {
 					t.Fatal(err)
 				}
 				outputs[name] = files
-				values, want := dumped(t, p, &e)
-				src := newDumper(p, &e, layoutOf(t, p)).source(name+"/"+name+".gen.h", values)
+				src, want := dumpSource(t, p, &e, name+"/"+name+".gen.h")
 				dir := writeTree(t, outputs, map[string]string{"dump.c": src})
 				var others []string
 				if name != lookupsOwner {

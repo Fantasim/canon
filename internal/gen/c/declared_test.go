@@ -52,8 +52,8 @@ func TestDeclaredEdges(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		values, want := dumped(t, p, &e)
-		dir := writeFiles(t, files, map[string]string{"dump.c": newDumper(p, &e, layoutOf(t, p)).source("edges.gen.h", values)})
+		src, want := dumpSource(t, p, &e, "edges.gen.h")
+		dir := writeFiles(t, files, map[string]string{"dump.c": src})
 		for _, row := range hostedC99(t) {
 			if got := run(t, dir, row, "dump.c", "edges.gen.c"); got != want {
 				t.Errorf("%s%s read:\n%s\nwant:\n%s", row.Name, headerNames[header], got, want)

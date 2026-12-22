@@ -11,6 +11,9 @@ import (
 	cruntime "github.com/fantasim/canonlang/internal/gen/c/runtime"
 )
 
+// driverFrame is DriverSource's C frame, a test program's text (ADR-0030 §7.2 CT-02).
+const driverFrame = "driver.txt"
+
 var (
 	verbPattern  = regexp.MustCompile(`%(\[[0-9]+\])?[sd]u?|"[^"]*"|\b[0-9][0-9A-Za-z]*|#[a-z]+`)
 	identPattern = regexp.MustCompile(`[A-Za-z_][A-Za-z0-9_]*`)
@@ -27,7 +30,7 @@ func code(text string) string {
 	return strings.Join(kept, "\n")
 }
 
-// DECISIONS 748 (6), CODEGEN.md §3.5 CN-08: every word the C templates write, their format verbs aside, is a C keyword or one of cruntime.Identifiers(), which holds every parameter and local word, so a define of none of them can rewrite generated C.
+// DECISIONS 748 (6), CODEGEN.md §3.5 CN-08: every word the C templates write, their format verbs aside, is a C keyword or one of cruntime.Identifiers(), which holds every parameter and local word, so a define of none of them can rewrite generated C; the test driver's frame (driverFrame), which no emit writes, is not generated C.
 func TestTemplateWords(t *testing.T) {
 	known := map[string]bool{}
 	for _, list := range [][]string{cruntime.Identifiers(), cruntime.C23Keywords(), cruntime.Cpp20Keywords()} {
@@ -41,6 +44,9 @@ func TestTemplateWords(t *testing.T) {
 	}
 	var unknown []string
 	for _, path := range texts {
+		if filepath.Base(path) == driverFrame {
+			continue
+		}
 		data, err := os.ReadFile(path)
 		if err != nil {
 			t.Fatal(err)

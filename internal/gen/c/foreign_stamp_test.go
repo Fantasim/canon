@@ -61,8 +61,7 @@ func foreignRead(t *testing.T, p *ir.Package, header ir.CHeader) {
 	}
 	outputs := foreignOutputs(t)
 	outputs[p.Name] = files
-	values, want := dumped(t, p, &e)
-	src := newDumper(p, &e, layoutOf(t, p)).source(p.Name+"/"+p.Name+".gen.h", values)
+	src, want := dumpSource(t, p, &e, p.Name+"/"+p.Name+".gen.h")
 	dir := writeTree(t, outputs, map[string]string{"dump.c": src})
 	for _, row := range hostedC99(t) {
 		if got := run(t, dir, row, "dump.c", p.Name+"/"+p.Name+".gen.c", foreignOwner+"/"+foreignOwner+".gen.c"); got != want {

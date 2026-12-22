@@ -1,9 +1,15 @@
 package cgen
 
 import (
+	"fmt"
+	"regexp"
+	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/fantasim/canonlang/internal/ir"
+	"github.com/fantasim/canonlang/internal/types"
+	"github.com/fantasim/canonlang/internal/value"
 )
 
 // DeclaredBlocks are p's type blocks as an importer writes and hashes them (DECISIONS 756 (1), 757), their stamps
@@ -23,4 +29,116 @@ func DeclaredBlocks(p *ir.Package, e *ir.Emit) ([]string, error) {
 		out = append(out, text)
 	}
 	return out, nil
+}
+
+// Fault is one probe of an integer lookup's entry checks (CS-26): its name, and its arguments, each a domain position
+// (#n) or an integer (=n).
+type Fault struct{ Name, Args string }
+
+// faultArg parses one of a Fault's arguments.
+var faultArg = regexp.MustCompile(`^([#=])(-?\d+)$`)
+
+// DumpSource is a driver of p's baked emit e, its header included as header, that prints beside every value its list
+// and map constants and its package fns (CT-01, CT-05): a precomputed result, a lookup's cells in domain order, then
+// each of the lookup's faults: the cell read, the first code, whether a text is kept and the signal count.
+func DumpSource(p *ir.Package, e *ir.Emit, header string, faults map[string][]Fault) (string, error) {
+	d, err := newDriver(p, e)
+	if err != nil {
+		return "", err
+	}
+	pl := d.g.pl
+	var items []driverItem
+	for _, c := range p.Consts {
+		if c.Type.Kind == types.List || c.Type.Kind == types.Map {
+			items = append(items, driverItem{v: &ir.Value{Name: c.Name, Type: c.Type, V: c.V}, root: c.Name, bare: true})
+		}
+	}
+	for _, v := range p.Values {
+		items = append(items, d.valueItem(v))
+	}
+	for _, fn := range p.Fns {
+		switch r := ir.FnResult(fn); {
+		case fn.Kind == ir.FnLookup && fn.Table != nil:
+			cells := &ir.Value{Name: fn.Name, Type: ir.TypeRef{Kind: types.List, Elem: &fn.Result}, V: &value.List{Elems: fn.Table.Cells}}
+			items = append(items, driverItem{v: cells, container: pl.ResultContainer(fn), acquire: pl.ResultAcquire(fn), root: pl.ResultPosition(fn),
+				body: func(d *driver) string { return d.lookupCells(fn) }})
+			for _, f := range faults[fn.Name] {
+				items = append(items, driverItem{v: &ir.Value{Name: fn.Name + "!" + f.Name}, body: func(d *driver) string { return d.faultCall(fn, f.Args) }})
+			}
+		case fn.Kind == ir.FnPrecomputed && r != nil:
+			items = append(items, driverItem{v: r, container: pl.ResultContainer(fn), acquire: pl.ResultAcquire(fn), root: pl.ResultPosition(fn)})
+		case fn.Kind == ir.FnPrecomputed:
+			items = append(items, driverItem{v: &ir.Value{Name: fn.Name, Type: fn.Result, V: fn.Value}, acquire: pl.FnName(fn)})
+		}
+	}
+	return d.source(header, items)
+}
+
+// intParams reports a lookup taking canon_eval: an integer parameter (CS-26).
+func intParams(fn *ir.ExportFn) bool {
+	return slices.ContainsFunc(fn.Params, func(p *ir.Param) bool { return p.Type.Kind == types.Int })
+}
+
+// lookupArgs are a call's arguments at the domain positions combo, an index of over giving its integer instead: ev
+// first when the lookup takes it (CS-26).
+func (d *driver) lookupArgs(fn *ir.ExportFn, combo []int, over map[int]int64) string {
+	var args []string
+	if intParams(fn) {
+		args = append(args, "&ev")
+	}
+	for k, p := range fn.Params {
+		if x, ok := over[k]; ok {
+			args = append(args, intMacro(64, true, x))
+			continue
+		}
+		args = append(args, d.paramValue(p, combo[k], fn.Domains[k]))
+	}
+	return strings.Join(args, ", ")
+}
+
+// lookupCells prints a lookup's cells in domain order through the function, each as DumpValue prints a list's element (CS-25; DECISIONS 747 (4)).
+func (d *driver) lookupCells(fn *ir.ExportFn) string {
+	var b strings.Builder
+	b.WriteString("    {\n")
+	if ir.FnResult(fn) != nil {
+		fmt.Fprintf(&b, "    const %s *v = %s(); (void)v;\n", d.container, d.acquire)
+	}
+	if intParams(fn) {
+		b.WriteString("    canon_eval ev = {NULL, NULL, 0};\n")
+	}
+	b.WriteString("    put(\"[\");\n")
+	ctype, show := d.typed(&fn.Result, d.root)
+	for _, combo := range combos(fn.Domains) {
+		args := d.lookupArgs(fn, combo, nil)
+		if fn.Result.Kind == types.Optional {
+			x := d.fresh("o")
+			fmt.Fprintf(&b, "    { %s %s; if (%s(%s, &%s)) { put(\"?\");\n%s    } else put(\"~\"); }\n", ctype, x, d.g.pl.FnName(fn), args, x, show(x))
+		} else {
+			b.WriteString(show(fmt.Sprintf("%s(%s)", d.g.pl.FnName(fn), args)))
+		}
+		b.WriteString("    put(\" \");\n")
+	}
+	b.WriteString("    put(\"]\");\n")
+	if intParams(fn) {
+		b.WriteString("    if (ev.signals != 0u || ev.code != NULL) fail(\"!ev\");\n")
+	}
+	b.WriteString("    }\n")
+	return b.String()
+}
+
+// faultCall prints a fault probe of fn at args: the cell read, the first code, whether a text is kept, the signal count (CS-26).
+func (d *driver) faultCall(fn *ir.ExportFn, args string) string {
+	combo, over := make([]int, len(fn.Params)), map[int]int64{}
+	for k, a := range strings.Split(args, ",") {
+		m := faultArg.FindStringSubmatch(a)
+		n, _ := strconv.ParseInt(m[2], 10, 64)
+		if m[1] == "=" {
+			over[k] = n
+		} else {
+			combo[k] = int(n)
+		}
+	}
+	_, show := d.typed(&fn.Result, "")
+	return "    { canon_eval ev = {NULL, NULL, 0};\n" + show(fmt.Sprintf("%s(%s)", d.g.pl.FnName(fn), d.lookupArgs(fn, combo, over))) +
+		"    put(\" \"); put(ev.code != NULL ? ev.code : \"-\"); put(ev.text != NULL ? \" t \" : \" - \"); put_i((long long)ev.signals); put(\";\"); }\n"
 }

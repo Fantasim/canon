@@ -56,7 +56,14 @@ var fixedCTypes = map[types.Kind]fixedCType{
 // cTypes are the C types of the getters of named kinds (CS-08, CS-15, CS-20); a kind neither table holds is not written by this generator.
 var cTypes map[types.Kind]func(*gen, ir.TypeRef) (string, int, error)
 
+// leafPrints print a driver's leaf expression of each kind in the dump's form (CONFORMANCE.md §9.2; ADR-0030 §7.2 CT-02).
+var leafPrints map[types.Kind]func(*driver, *ir.TypeRef, string) string
+
 func init() {
+	leafPrints = map[types.Kind]func(*driver, *ir.TypeRef, string) string{
+		types.Bool: boolPrint, types.Duration: millisPrint, types.String: strPrint, types.Int: intPrint, types.Float: floatPrint,
+		types.Enum: enumPrint, types.Ref: refPrint, types.LitUnion: unionPrint,
+	}
 	cTypes = map[types.Kind]func(*gen, ir.TypeRef) (string, int, error){
 		types.Enum: enumCType, types.VariantKind: kindCType, types.Ref: refCType, types.Record: viewCType, types.Variant: viewCType,
 	}

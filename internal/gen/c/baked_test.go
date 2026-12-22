@@ -25,46 +25,48 @@ func bakedPackages(t *testing.T) []*ir.Package {
 	})
 }
 
-// dumped are a package's list and map constants, its values its emit selects, then its fns: a stored result, a
-// precomputed scalar, a lookup's cells in domain order and, for an integer lookup, its faults, as the driver prints them.
-func dumped(t *testing.T, p *ir.Package, e *ir.Emit) ([]dumpedValue, string) {
+// dumpSource is cgen.DumpSource's driver of p's emit e, including header, and what it must print: each list and map
+// constant, value and fn result's name and DumpValue, a lookup's cells as a list and, for an integer lookup, its
+// faults, in the driver's order.
+func dumpSource(t *testing.T, p *ir.Package, e *ir.Emit, header string) (string, string) {
 	t.Helper()
-	pl := ir.PlanCNames(p, e)
 	m, _ := ir.DataMethods(p)
-	var out []dumpedValue
 	var want strings.Builder
-	add := func(d dumpedValue) {
-		dump := binwire.DumpValue(p, &d.v.Type, d.v.V, m)
+	add := func(name string, typ *ir.TypeRef, v value.Value) {
+		dump := binwire.DumpValue(p, typ, v, m)
 		if dump == "" {
-			t.Fatalf("%s.%s: DumpValue gives no reference", p.Name, d.v.Name)
+			t.Fatalf("%s.%s: DumpValue gives no reference", p.Name, name)
 		}
-		out = append(out, d)
-		want.WriteString("== " + p.Name + "." + d.v.Name + "\n" + dump + "\n")
+		want.WriteString("== " + p.Name + "." + name + "\n" + dump + "\n")
 	}
 	for _, c := range p.Consts {
 		if c.Type.Kind == types.List || c.Type.Kind == types.Map {
-			add(dumpedValue{v: &ir.Value{Name: c.Name, Type: c.Type, V: c.V}, root: c.Name, bare: true})
+			add(c.Name, &c.Type, c.V)
 		}
 	}
 	for _, v := range p.Values {
-		add(dumpedValue{v: v, container: pl.Container(v), acquire: pl.Acquire(v), root: pl.RootPosition(v)})
+		add(v.Name, &v.Type, v.V)
 	}
+	faults := map[string][]cgen.Fault{}
 	for _, fn := range p.Fns {
 		switch r := ir.FnResult(fn); {
 		case fn.Kind == ir.FnLookup && fn.Table != nil:
-			cells := &ir.Value{Name: fn.Name, Type: ir.TypeRef{Kind: types.List, Elem: &fn.Result}, V: &value.List{Elems: fn.Table.Cells}}
-			add(dumpedValue{v: cells, container: pl.ResultContainer(fn), acquire: pl.ResultAcquire(fn), root: pl.ResultPosition(fn), fn: fn})
+			add(fn.Name, &ir.TypeRef{Kind: types.List, Elem: &fn.Result}, &value.List{Elems: fn.Table.Cells})
 			for _, f := range faultsOf(t, p, fn, m) {
-				out = append(out, dumpedValue{v: &ir.Value{Name: fn.Name + "!" + f.name}, fn: fn, fault: f})
+				faults[fn.Name] = append(faults[fn.Name], cgen.Fault{Name: f.name, Args: f.args})
 				want.WriteString("== " + p.Name + "." + fn.Name + "!" + f.name + "\n" + f.want + "\n")
 			}
 		case fn.Kind == ir.FnPrecomputed && r != nil:
-			add(dumpedValue{v: r, container: pl.ResultContainer(fn), acquire: pl.ResultAcquire(fn), root: pl.ResultPosition(fn)})
+			add(r.Name, &r.Type, r.V)
 		case fn.Kind == ir.FnPrecomputed:
-			add(dumpedValue{v: &ir.Value{Name: fn.Name, Type: fn.Result, V: fn.Value}, acquire: pl.FnName(fn)})
+			add(fn.Name, &fn.Result, fn.Value)
 		}
 	}
-	return out, want.String()
+	src, err := cgen.DumpSource(p, e, header, faults)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return src, want.String()
 }
 
 // CODEGEN.md §8a.11 CT-01, §8a.5 CS-11, CS-12, CS-13, CS-17, CS-23, §8a.7 CS-24, CS-25, DECISIONS 750 (3), (4): every baked fixture value and fn result, read through its field, nested-row, variant, dependent and optional-scalar getters, its recursive segments' Read and ReadRec, cursors and lookups, is DumpValue's.
@@ -79,10 +81,8 @@ func TestBakedValuesRead(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				lay := layoutOf(t, p)
-				values, want := dumped(t, p, &e)
 				last := p.Name[strings.LastIndex(p.Name, ".")+1:]
-				src := newDumper(p, &e, lay).source(last+".gen.h", values)
+				src, want := dumpSource(t, p, &e, last+".gen.h")
 				dir := writeFiles(t, files, map[string]string{"dump.c": src})
 				for _, row := range hostedC99(t) {
 					if got := run(t, dir, row, "dump.c", last+".gen.c"); got != want {

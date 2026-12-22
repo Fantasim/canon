@@ -1,0 +1,207 @@
+package cgen
+
+import (
+	"fmt"
+	"slices"
+	"strings"
+
+	cruntime "github.com/fantasim/canonlang/internal/gen/c/runtime"
+	"github.com/fantasim/canonlang/internal/ir"
+	"github.com/fantasim/canonlang/internal/types"
+)
+
+// cursorCheck walks the collection l at q with Begin and Next: as many steps as Len, each element (and a map's key)
+// equal to what At, ValueAt and KeyAt give, a record's or variant's view equal to the getters at its row (CS-14, CT-03).
+func (d *driver) cursorCheck(q string, t *ir.TypeRef, l string) string {
+	e := t.Elem
+	if e == nil || e.Kind == types.Optional || classOf(e) != nil && d.viewless(classOf(e)) {
+		return ""
+	}
+	at := func(word string) string { return d.g.pl.Accessor(q, word) }
+	isMap := t.Kind == types.Map || t.Kind == types.DepMap
+	word := cruntime.CAt
+	if isMap {
+		word = cruntime.CValueAt
+	}
+	n, cur, x := d.fresh(countVar), d.fresh(cursorVar), d.fresh(elemVar)
+	out, body := d.cursorBody(q, e, x, fmt.Sprintf(callFormat, at(word), joinArgs(handleArgs(l), n)))
+	if !isMap {
+		return fmt.Sprintf(listCursorFormat, cur, out, x, n, at(cruntime.CBegin), l, at(cruntime.CNext), body, at(cruntime.CLen))
+	}
+	k := d.fresh(keyVar)
+	kt, _ := d.typed(t.Key, "")
+	body += fmt.Sprintf(nextKeyFormat, eqText(kt, k, fmt.Sprintf(callFormat, at(cruntime.CKeyAt), joinArgs(handleArgs(l), n))))
+	return fmt.Sprintf(mapCursorFormat, cur, out, x, kt, k, n, at(cruntime.CBegin), l, at(cruntime.CNext), body, at(cruntime.CLen))
+}
+
+// cursorBody is the type Next writes an element e of position q into, and the check of x, what it wrote, against
+// elemAt: a view against the getters at its row, a value against itself; a dependent one's view is not compared.
+func (d *driver) cursorBody(q string, e *ir.TypeRef, x, elemAt string) (string, string) {
+	c := classOf(e)
+	switch {
+	case c != nil && c == d.rootClass:
+		return d.viewName(c), ""
+	case c != nil:
+		pos := q
+		if d.recursive[c.QName()] {
+			pos = d.g.pl.SegmentPosition(d.root, &d.value.Type, c)
+		}
+		r := d.fresh(rowVar)
+		return d.viewName(c), fmt.Sprintf(rowChecksFormat, d.g.pl.Row(pos), r, elemAt, d.classChecks(pos, handleArgs(r), x, c))
+	case e.Kind == types.TypeApp:
+		return d.viewName(e.Named), ""
+	}
+	out, _ := d.typed(e, d.g.pl.ElemPosition(q))
+	return out, fmt.Sprintf(nextValueFormat, eqText(out, x, elemAt))
+}
+
+// tableChecks are a table entry's lookups (CS-10): Find of its key, Get of its id, FindBy<F> of each @stable field,
+// each giving its row back.
+func (d *driver) tableChecks(root string, t *ir.TypeRef, r string) string {
+	at := func(word string) string { return d.g.pl.Accessor(root, word) }
+	row := d.g.pl.Row(root)
+	var b strings.Builder
+	fmt.Fprintf(&b, rowFindFormat, row, at(cruntime.CFind), fmt.Sprintf(rowCallExpr, at(cruntime.CKey), r), r, findMark)
+	fmt.Fprintf(&b, getCheckFormat, at(cruntime.CGet), at(cruntime.CGetID), r)
+	for _, f := range d.findByFields(t) {
+		key := fmt.Sprintf(rowCallExpr, d.g.pl.Getter(root, f, ""), r)
+		fmt.Fprintf(&b, rowFindFormat, row, d.g.pl.FindByName(d.value, f), key, r, findByMark)
+	}
+	return b.String()
+}
+
+// findByFields are the fields of a table's record with a FindBy<F>: @stable, not optional, not a coded table's code (CS-10).
+func (d *driver) findByFields(t *ir.TypeRef) []*ir.Field {
+	rec, ok := t.Elem.Named.(*ir.Record)
+	if !ok {
+		d.malformed(d.value.Name)
+		return nil
+	}
+	code, coded := ir.CodeField(d.value)
+	var out []*ir.Field
+	for k, f := range rec.Fields {
+		if f.Stable && !f.Optional && (!coded || k != code) {
+			out = append(out, f)
+		}
+	}
+	return out
+}
+
+// keyedCheck is a keyed list element's Find by its key field (CS-10, CS-14): at the root, its row back; in a row, its index.
+func (d *driver) keyedCheck(q string, t *ir.TypeRef, elemRow, handle, i string) string {
+	pos, key := d.keyOf(q, t)
+	if key == nil {
+		return ""
+	}
+	getKey := fmt.Sprintf(rowCallExpr, d.g.pl.Getter(pos, key, ""), elemRow)
+	if handle == "" {
+		return fmt.Sprintf(rowFindFormat, d.g.pl.Row(q), d.g.pl.Accessor(q, cruntime.CFind), getKey, elemRow, findMark)
+	}
+	return fmt.Sprintf(indexFindFormat, d.g.pl.Accessor(q, cruntime.CFind), joinArgs(handleArgs(handle), getKey), i)
+}
+
+// keyOf is a keyed list's key field and the position whose getters read it: the list's, or its class's segment.
+func (d *driver) keyOf(q string, t *ir.TypeRef) (string, *ir.Field) {
+	rec, ok := t.Elem.Named.(*ir.Record)
+	if !ok {
+		d.malformed(q)
+		return q, nil
+	}
+	k := slices.IndexFunc(rec.Fields, func(f *ir.Field) bool { return f.Name == t.KeyedBy.Name })
+	if k < 0 {
+		d.malformed(q)
+		return q, nil
+	}
+	if d.recursive[rec.QName()] {
+		return d.g.pl.SegmentPosition(d.root, &d.value.Type, rec), rec.Fields[k]
+	}
+	return q, rec.Fields[k]
+}
+
+// mapCheck is a map pair's Find of its key: its index back (CS-14).
+func (d *driver) mapCheck(q, args, i string) string {
+	key := fmt.Sprintf(callFormat, d.g.pl.Accessor(q, cruntime.CKeyAt), joinArgs(args, i))
+	return fmt.Sprintf(indexFindFormat, d.g.pl.Accessor(q, cruntime.CFind), joinArgs(args, key), i)
+}
+
+// missProbe is a Find of a key no row holds (CT-13; CS-10, CS-14, §8a.9): its finder, leading arguments, the Len a handle's miss index is ("" at a root, whose miss is the row 0), the row type, the name a failure prints.
+type missProbe struct {
+	find, args, count, row, name string
+}
+
+// collMisses are the misses of a collection at q, args its leading arguments: a table's Find and FindBy<F>, a keyed
+// list's and a map's Find, each of a key no row holds, false and *out written (CT-13).
+func (d *driver) collMisses(q string, t *ir.TypeRef, args string) string {
+	at := func(word string) string { return d.g.pl.Accessor(q, word) }
+	p := missProbe{find: at(cruntime.CFind), args: args, row: d.g.pl.Row(q), name: q}
+	keys := func(j string) string { return fmt.Sprintf(callFormat, at(cruntime.CKeyAt), joinArgs(args, j)) }
+	if q != d.root {
+		p.count = at(cruntime.CLen)
+	}
+	switch {
+	case t.Kind == types.Map || t.Kind == types.DepMap:
+		p.count = at(cruntime.CLen)
+		return d.absent(t.Key, p, fmt.Sprintf(callFormat, at(cruntime.CLen), args), keys)
+	case t.Kind == types.Table && q == d.root:
+		return d.miss(p, missKey) + d.findByMisses(q, t)
+	case t.Kind == types.Table:
+		return d.miss(p, missKey)
+	case t.KeyedBy != nil:
+		pos, key := d.keyOf(q, t)
+		if key == nil {
+			return ""
+		}
+		keyAt := func(j string) string {
+			return fmt.Sprintf(rowCallExpr, d.g.pl.Getter(pos, key, ""), fmt.Sprintf(callFormat, at(cruntime.CAt), joinArgs(args, j)))
+		}
+		return d.absent(&key.Type, p, fmt.Sprintf(callFormat, at(cruntime.CLen), args), keyAt)
+	}
+	return ""
+}
+
+// findByMisses are a table's FindBy<F> of a value no row holds, each false and *out the handle 0 (CS-10, CT-13).
+func (d *driver) findByMisses(root string, t *ir.TypeRef) string {
+	var b strings.Builder
+	count := fmt.Sprintf(callFormat, d.g.pl.Accessor(root, cruntime.CLen), selfName)
+	for _, f := range d.findByFields(t) {
+		p := missProbe{find: d.g.pl.FindByName(d.value, f), args: selfName, row: d.g.pl.Row(root), name: f.Name}
+		keyAt := func(j string) string {
+			return fmt.Sprintf(rowCallExpr, d.g.pl.Getter(root, f, ""), fmt.Sprintf(rowCallExpr, d.g.pl.Accessor(root, cruntime.CAt), j))
+		}
+		b.WriteString(d.absent(&f.Type, p, count, keyAt))
+	}
+	return b.String()
+}
+
+// miss is p's Find of key, which no row holds: false, and *out the handle 0 at a root, Len in a handle (CS-10, CS-14).
+func (d *driver) miss(p missProbe, key string) string {
+	f := d.fresh(foundVar)
+	if p.count == "" {
+		return fmt.Sprintf(rowMissFormat, p.row, f, p.find, joinArgs(p.args, key), p.name)
+	}
+	return fmt.Sprintf(indexMissFormat, f, p.find, joinArgs(p.args, key), p.count, p.args, p.name)
+}
+
+// absent probes p with a key of type kt that none of the count keys keyAt gives holds: a string no key is, an integer
+// past the greatest, an enum member none is; a key of another type is not probed.
+func (d *driver) absent(kt *ir.TypeRef, p missProbe, count string, keyAt func(string) string) string {
+	typ := d.leafType(kt)
+	switch {
+	case typ == strType:
+		return d.miss(p, missKey)
+	case kt.Kind == types.Int:
+		k, j, x, room := d.fresh(keyVar), d.fresh(indexVar), d.fresh(elemVar), d.fresh(roomVar)
+		limit := fmt.Sprintf(maxMacroFormat, strings.ToUpper(strings.TrimSuffix(typ, intTypeSuffix)))
+		return fmt.Sprintf(intAbsentFormat, typ, k, j, room, count, x, keyAt(j), limit, d.miss(p, k))
+	case kt.Kind == types.Enum:
+		en, ok := kt.Named.(*ir.Enum)
+		if !ok {
+			d.malformed(p.name)
+			return ""
+		}
+		pl := d.g.planOf(en.Pkg)
+		m, k, j, held := d.fresh(memberVar), d.fresh(keyVar), d.fresh(indexVar), d.fresh(heldVar)
+		return fmt.Sprintf(enumAbsentFormat, m, pl.EnumCount(en), typ, k, pl.Helper(typ, cruntime.CMember), j, held, count, keyAt(j), d.miss(p, k))
+	}
+	return ""
+}
