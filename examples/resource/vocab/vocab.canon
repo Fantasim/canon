@@ -207,4 +207,5 @@ emit cpp {
   mode: baked
   values: [eventTypes]
 }
+emit c { out: "@source/Generated/vocabc", values: [eventTypes] }
 emit view { out: "@generated/vocab.view.json" }

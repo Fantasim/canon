@@ -1,4 +1,4 @@
-File: File FileKind=source @1:1-211:1
+File: File FileKind=source @1:1-212:1
   Doc: DocComment "Shared game vocabularies: event types, elements, stages, quest styles, and the items\nother files pick from. Today: Server/Vocab/*.json, the define headers generated from\nthem, the xmacro .inc files, and propItem.json for items.\n\nThe important field is `EventType.param`: which kind of parameter an event's filter\ntakes. Since Resource 4bb68225 (ADR-0005 d.4) it lives in Vocab/eventType.json as an\noptional `param`, and heistia_config.schema.json checks each filterParam against it\nthrough `x-ref-where`; the C++ EventParamHint column (EventTypeDisplay.h) still repeats\nit until Phase B. Here it is one field of one table, and every file that filters on an\nevent (heistia, adventure quests, achievements...) gets the right parameter TYPE from\nit, so a wrong parameter is a type error wherever it is written." @1:1-11:69
   Package: QualifiedName resource.vocab @12:9-12:23
   Imports[0]: Import @14:1-14:14
@@ -882,12 +882,23 @@ File: File FileKind=source @1:1-211:1
         Name: Ident values @208:3-208:9
         Value: ListLit @208:11-208:23
           Elems[0]: IdentExpr eventTypes @208:12-208:22
-  Decls[21]: EmitDecl @210:1-210:48
-    Target: Ident view @210:6-210:10
-    Options: BraceLit @210:11-210:48
-      Items[0]: FieldItem @210:13-210:46
-        Name: Ident out @210:13-210:16
-        Value: StringLit @210:18-210:46
+  Decls[21]: EmitDecl @210:1-210:65
+    Target: Ident c @210:6-210:7
+    Options: BraceLit @210:8-210:65
+      Items[0]: FieldItem @210:10-210:41
+        Name: Ident out @210:10-210:13
+        Value: StringLit @210:15-210:41
+          Parts[0]: text "@source/Generated/vocabc"
+      Items[1]: FieldItem @210:43-210:63
+        Name: Ident values @210:43-210:49
+        Value: ListLit @210:51-210:63
+          Elems[0]: IdentExpr eventTypes @210:52-210:62
+  Decls[22]: EmitDecl @211:1-211:48
+    Target: Ident view @211:6-211:10
+    Options: BraceLit @211:11-211:48
+      Items[0]: FieldItem @211:13-211:46
+        Name: Ident out @211:13-211:16
+        Value: StringLit @211:18-211:46
           Parts[0]: text "@generated/vocab.view.json"
 == findings
 0 errors, 0 warnings in 1 package (…)

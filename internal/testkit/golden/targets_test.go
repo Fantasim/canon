@@ -23,14 +23,14 @@ var exampleTargets = map[string][]canon.Target{
 	"features.control":     {canon.TargetGo, canon.TargetCpp, canon.TargetTS},
 	"features.math":        {canon.TargetGo, canon.TargetCpp, canon.TargetTS},
 	"features.formulas":    {canon.TargetGo, canon.TargetCpp, canon.TargetTS},
-	"features.shared":      {canon.TargetGo, canon.TargetCpp, canon.TargetTS, canon.TargetJSON, canon.TargetBin},
+	"features.shared":      {canon.TargetGo, canon.TargetCpp, canon.TargetC, canon.TargetTS, canon.TargetJSON, canon.TargetBin},
 	"features.structured":  {canon.TargetGo, canon.TargetCpp, canon.TargetTS},
 	"features.embedded":    {canon.TargetTS},
-	"features.textemit":    {canon.TargetGo, canon.TargetCpp, canon.TargetTS, canon.TargetJSON, canon.TargetText},
+	"features.textemit":    {canon.TargetGo, canon.TargetCpp, canon.TargetC, canon.TargetTS, canon.TargetJSON, canon.TargetText},
 	"features.gotypes":     {canon.TargetGo, canon.TargetText},
 	"features.definesonly": {canon.TargetCpp, canon.TargetView},
 	"features.shell":       {canon.TargetBash, canon.TargetEnv, canon.TargetJSON},
-	"features.ids":         {canon.TargetGo, canon.TargetCpp, canon.TargetTS, canon.TargetJSON},
+	"features.ids":         {canon.TargetGo, canon.TargetCpp, canon.TargetC, canon.TargetTS, canon.TargetJSON},
 	"features.ids.loaded":  {canon.TargetGo, canon.TargetCpp, canon.TargetTS, canon.TargetJSON, canon.TargetBin},
 	"features.ids.peer":    {canon.TargetGo, canon.TargetCpp, canon.TargetTS},
 	"guide.legacyport":     {canon.TargetJSON, canon.TargetText},
@@ -38,8 +38,8 @@ var exampleTargets = map[string][]canon.Target{
 	"guide.binarydata":     {canon.TargetGo, canon.TargetCpp, canon.TargetTS, canon.TargetJSON, canon.TargetBin},
 	"resource.farm":        {canon.TargetGo, canon.TargetJSON, canon.TargetView},
 	"resource.events":      {canon.TargetGo, canon.TargetJSON, canon.TargetView},
-	"resource.vocab":       {canon.TargetCpp, canon.TargetView},
-	"telemetry":            {canon.TargetGo, canon.TargetCpp, canon.TargetText},
+	"resource.vocab":       {canon.TargetCpp, canon.TargetC, canon.TargetView},
+	"telemetry":            {canon.TargetGo, canon.TargetCpp, canon.TargetC, canon.TargetText},
 }
 
 // targetsFor is exampleTargets[name], or defaultTargets without a row.

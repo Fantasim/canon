@@ -669,7 +669,13 @@
 208:2-8 "values" variable.other.property.canon
 208:8-9 ":" punctuation.separator.key.canon
 210:0-4 "emit" keyword.other.canon
-210:5-9 "view" keyword.other.canon
-210:12-15 "out" variable.other.property.canon
-210:15-16 ":" punctuation.separator.key.canon
-210:17-45 "\"@generated/vocab.view.json\"" string.quoted.double.canon
+210:9-12 "out" variable.other.property.canon
+210:12-13 ":" punctuation.separator.key.canon
+210:14-40 "\"@source/Generated/vocabc\"" string.quoted.double.canon
+210:42-48 "values" variable.other.property.canon
+210:48-49 ":" punctuation.separator.key.canon
+211:0-4 "emit" keyword.other.canon
+211:5-9 "view" keyword.other.canon
+211:12-15 "out" variable.other.property.canon
+211:15-16 ":" punctuation.separator.key.canon
+211:17-45 "\"@generated/vocab.view.json\"" string.quoted.double.canon

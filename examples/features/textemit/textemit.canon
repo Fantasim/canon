@@ -97,5 +97,6 @@ export fn doc() -> Doc {
 emit text { out: "out/sql" }
 emit go { out: "out/go/textemit/" }
 emit cpp { out: "out/cpp/textemit.hpp" }
+emit c { out: "out/c/textemit/" }
 emit ts { out: "out/ts/textemit.ts" }
 emit json { out: "out/textemit.json", values: [columns] }

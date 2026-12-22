@@ -72,4 +72,5 @@ record Shelf {
 
 emit go { out: "../out/go/core/" }
 emit cpp { out: "../out/cpp/core/" }
+emit c { out: "../out/c/core/" }
 emit ts { out: "../out/ts/core.ts" }

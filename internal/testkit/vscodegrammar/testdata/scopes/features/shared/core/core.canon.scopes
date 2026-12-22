@@ -118,6 +118,10 @@
 74:14-15 ":" punctuation.separator.key.canon
 74:16-34 "\"../out/cpp/core/\"" string.quoted.double.canon
 75:0-4 "emit" keyword.other.canon
-75:10-13 "out" variable.other.property.canon
-75:13-14 ":" punctuation.separator.key.canon
-75:15-34 "\"../out/ts/core.ts\"" string.quoted.double.canon
+75:9-12 "out" variable.other.property.canon
+75:12-13 ":" punctuation.separator.key.canon
+75:14-30 "\"../out/c/core/\"" string.quoted.double.canon
+76:0-4 "emit" keyword.other.canon
+76:10-13 "out" variable.other.property.canon
+76:13-14 ":" punctuation.separator.key.canon
+76:15-34 "\"../out/ts/core.ts\"" string.quoted.double.canon

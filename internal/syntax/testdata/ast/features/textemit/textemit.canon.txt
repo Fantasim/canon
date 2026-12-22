@@ -1,4 +1,4 @@
-File: File FileKind=source @1:1-102:1
+File: File FileKind=source @1:1-103:1
   Doc: DocComment "`emit text` (CODEGEN.md §2.9): plain-text files computed at build time. Each public,\nparameterless export fn returning String with `@text(\"<file>\")` is written to\n`<out>/<file>` byte for byte; `.canon-text` beside them names the files canon owns." @1:1-3:88
   Package: QualifiedName features.textemit @4:9-4:26
   Decls[0]: ConstDecl @7:1-7:25
@@ -318,23 +318,30 @@ File: File FileKind=source @1:1-102:1
         Name: Ident out @99:12-99:15
         Value: StringLit @99:17-99:39
           Parts[0]: text "out/cpp/textemit.hpp"
-  Decls[13]: EmitDecl @100:1-100:38
-    Target: Ident ts @100:6-100:8
-    Options: BraceLit @100:9-100:38
-      Items[0]: FieldItem @100:11-100:36
-        Name: Ident out @100:11-100:14
-        Value: StringLit @100:16-100:36
+  Decls[13]: EmitDecl @100:1-100:34
+    Target: Ident c @100:6-100:7
+    Options: BraceLit @100:8-100:34
+      Items[0]: FieldItem @100:10-100:32
+        Name: Ident out @100:10-100:13
+        Value: StringLit @100:15-100:32
+          Parts[0]: text "out/c/textemit/"
+  Decls[14]: EmitDecl @101:1-101:38
+    Target: Ident ts @101:6-101:8
+    Options: BraceLit @101:9-101:38
+      Items[0]: FieldItem @101:11-101:36
+        Name: Ident out @101:11-101:14
+        Value: StringLit @101:16-101:36
           Parts[0]: text "out/ts/textemit.ts"
-  Decls[14]: EmitDecl @101:1-101:58
-    Target: Ident json @101:6-101:10
-    Options: BraceLit @101:11-101:58
-      Items[0]: FieldItem @101:13-101:37
-        Name: Ident out @101:13-101:16
-        Value: StringLit @101:18-101:37
+  Decls[15]: EmitDecl @102:1-102:58
+    Target: Ident json @102:6-102:10
+    Options: BraceLit @102:11-102:58
+      Items[0]: FieldItem @102:13-102:37
+        Name: Ident out @102:13-102:16
+        Value: StringLit @102:18-102:37
           Parts[0]: text "out/textemit.json"
-      Items[1]: FieldItem @101:39-101:56
-        Name: Ident values @101:39-101:45
-        Value: ListLit @101:47-101:56
-          Elems[0]: IdentExpr columns @101:48-101:55
+      Items[1]: FieldItem @102:39-102:56
+        Name: Ident values @102:39-102:45
+        Value: ListLit @102:47-102:56
+          Elems[0]: IdentExpr columns @102:48-102:55
 == findings
 0 errors, 0 warnings in 1 package (…)

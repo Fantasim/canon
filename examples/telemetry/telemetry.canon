@@ -388,41 +388,41 @@ check {
 // Per-event metadata: lookups over EventType, constexpr in C++ (DECISIONS 293)
 // ---------------------------------------------------------------------------
 
-/// Whether `e` is a tombstone: an id no producer may send again.
-export fn isTombstone(e: EventType) -> Bool { return e.retired }
+/// Whether `event` is a tombstone: an id no producer may send again.
+export fn isTombstone(event: EventType) -> Bool { return event.retired }
 
-/// The current layout version of `e` (the wire version byte); 0 for a retired type.
-export fn versionOf(e: EventType) -> UInt8 { return eventOf(e)?.version ?? 0 }
+/// The current layout version of `event` (the wire version byte); 0 for a retired type.
+export fn versionOf(event: EventType) -> UInt8 { return eventOf(event)?.version ?? 0 }
 
-/// The ring tier of `e`; a retired type is READONLY (nothing writes it).
-export fn tierOf(e: EventType) -> Tier { return eventOf(e)?.tier ?? READONLY }
+/// The ring tier of `event`; a retired type is READONLY (nothing writes it).
+export fn tierOf(event: EventType) -> Tier { return eventOf(event)?.tier ?? READONLY }
 
-/// The lake table of `e`, retired types included (their tables stay readable); for tombstone
+/// The lake table of `event`, retired types included (their tables stay readable); for tombstone
 /// 20, whose table is not recorded, the event's name.
-export fn tableOf(e: EventType) -> String { return e.name }
+export fn tableOf(event: EventType) -> String { return event.name }
 
-/// Whether `e`'s current layout has the item_instance_id column.
-export fn hasInstanceId(e: EventType) -> Bool {
-  let ev = eventOf(e)
+/// Whether `event`'s current layout has the item_instance_id column.
+export fn hasInstanceId(event: EventType) -> Bool {
+  let ev = eventOf(event)
   return ev != none and "item_instance_id" in ev.layout(ev.version).map(.name)
 }
 
-/// The packed size of `e`'s current struct: header plus live body columns.
-export fn wireSize(e: EventType) -> Int {
-  let ev = eventOf(e)
+/// The packed size of `event`'s current struct: header plus live body columns.
+export fn wireSize(event: EventType) -> Int {
+  let ev = eventOf(event)
   if ev == none { return 0 }
   return headerColumns.map(.width()).sum() + ev.layout(ev.version).map(.width()).sum()
 }
 
-/// Whether producer `p` owns a ring for `e`.
-export fn emits(e: EventType, p: Producer) -> Bool { return p in (eventOf(e)?.producers ?? []) }
+/// Whether producer `p` owns a ring for `event`.
+export fn emits(event: EventType, p: Producer) -> Bool { return p in (eventOf(event)?.producers ?? []) }
 
-/// The CREATE TABLE of `e`'s current layout; empty for a retired type.
-export fn createTableSql(e: EventType) -> String {
-  let ev = eventOf(e)
+/// The CREATE TABLE of `event`'s current layout; empty for a retired type.
+export fn createTableSql(event: EventType) -> String {
+  let ev = eventOf(event)
   if ev == none { return "" }
   let cols = provenanceColumns.map(.ddl()) + ev.tableColumns().map(.ddl())
-  return "CREATE TABLE IF NOT EXISTS {e.name} ({cols.join(", ")});"
+  return "CREATE TABLE IF NOT EXISTS {event.name} ({cols.join(", ")});"
 }
 
 // ---------------------------------------------------------------------------
@@ -430,5 +430,6 @@ export fn createTableSql(e: EventType) -> String {
 // ---------------------------------------------------------------------------
 
 emit cpp { out: "@source/Engine/Telemetry/Generated", namespace: "Telemetry", mode: baked }
+emit c { out: "@source/Engine/Telemetry/GeneratedC" }
 emit go { out: services, mode: baked }
 emit text { out: "@source/Tools/telemetry/generated" }

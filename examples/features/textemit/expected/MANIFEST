@@ -1,4 +1,7 @@
 features/textemit/canon.outputs textemit/canon.outputs
+features/textemit/out/c/textemit/canon_c.h textemit/out/c/textemit/canon_c.h
+features/textemit/out/c/textemit/textemit.gen.c textemit/out/c/textemit/textemit.gen.c
+features/textemit/out/c/textemit/textemit.gen.h textemit/out/c/textemit/textemit.gen.h
 features/textemit/out/cpp/textemit.hpp/canon_runtime.h textemit/out/cpp/textemit.hpp/canon_runtime.h
 features/textemit/out/cpp/textemit.hpp/textemit.gen.cpp textemit/out/cpp/textemit.hpp/textemit.gen.cpp
 features/textemit/out/cpp/textemit.hpp/textemit.gen.h textemit/out/cpp/textemit.hpp/textemit.gen.h

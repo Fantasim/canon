@@ -1,4 +1,4 @@
-File: File FileKind=source @1:1-76:1
+File: File FileKind=source @1:1-77:1
   Doc: DocComment "The vocabulary the shared example's world builds on: statuses, level bands, rewards and\neffects, emitted once in baked mode for Go, C++ and TypeScript." @1:1-2:68
   Package: QualifiedName features.shared.core @3:9-3:29
   Decls[0]: RecordDecl @6:1-9:2
@@ -168,12 +168,19 @@ File: File FileKind=source @1:1-76:1
         Name: Ident out @74:12-74:15
         Value: StringLit @74:17-74:35
           Parts[0]: text "../out/cpp/core/"
-  Decls[12]: EmitDecl @75:1-75:37
-    Target: Ident ts @75:6-75:8
-    Options: BraceLit @75:9-75:37
-      Items[0]: FieldItem @75:11-75:35
-        Name: Ident out @75:11-75:14
-        Value: StringLit @75:16-75:35
+  Decls[12]: EmitDecl @75:1-75:33
+    Target: Ident c @75:6-75:7
+    Options: BraceLit @75:8-75:33
+      Items[0]: FieldItem @75:10-75:31
+        Name: Ident out @75:10-75:13
+        Value: StringLit @75:15-75:31
+          Parts[0]: text "../out/c/core/"
+  Decls[13]: EmitDecl @76:1-76:37
+    Target: Ident ts @76:6-76:8
+    Options: BraceLit @76:9-76:37
+      Items[0]: FieldItem @76:11-76:35
+        Name: Ident out @76:11-76:14
+        Value: StringLit @76:16-76:35
           Parts[0]: text "../out/ts/core.ts"
 == findings
 0 errors, 0 warnings in 1 package (…)

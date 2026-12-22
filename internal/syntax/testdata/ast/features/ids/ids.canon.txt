@@ -1,4 +1,4 @@
-File: File FileKind=source @1:1-39:1
+File: File FileKind=source @1:1-40:1
   Doc: DocComment "One declaration per id (LOCK.md §1, CODEGEN.md §5.3): a stable table whose record has a\n@stable integer field is coded. Each entry declares its key, its code and its row once." @1:1-2:92
   Package: QualifiedName features.ids @3:9-3:21
   Decls[0]: RecordDecl @6:1-13:2
@@ -145,19 +145,26 @@ File: File FileKind=source @1:1-39:1
         Name: Ident namespace @36:33-36:42
         Value: StringLit @36:44-36:59
           Parts[0]: text "features::ids"
-  Decls[6]: EmitDecl @37:1-37:33
-    Target: Ident ts @37:6-37:8
-    Options: BraceLit @37:9-37:33
-      Items[0]: FieldItem @37:11-37:31
-        Name: Ident out @37:11-37:14
-        Value: StringLit @37:16-37:31
+  Decls[6]: EmitDecl @37:1-37:29
+    Target: Ident c @37:6-37:7
+    Options: BraceLit @37:8-37:29
+      Items[0]: FieldItem @37:10-37:27
+        Name: Ident out @37:10-37:13
+        Value: StringLit @37:15-37:27
+          Parts[0]: text "out/c/ids/"
+  Decls[7]: EmitDecl @38:1-38:33
+    Target: Ident ts @38:6-38:8
+    Options: BraceLit @38:9-38:33
+      Items[0]: FieldItem @38:11-38:31
+        Name: Ident out @38:11-38:14
+        Value: StringLit @38:16-38:31
           Parts[0]: text "out/ts/ids.ts"
-  Decls[7]: EmitDecl @38:1-38:31
-    Target: Ident json @38:6-38:10
-    Options: BraceLit @38:11-38:31
-      Items[0]: FieldItem @38:13-38:29
-        Name: Ident out @38:13-38:16
-        Value: StringLit @38:18-38:29
+  Decls[8]: EmitDecl @39:1-39:31
+    Target: Ident json @39:6-39:10
+    Options: BraceLit @39:11-39:31
+      Items[0]: FieldItem @39:13-39:29
+        Name: Ident out @39:13-39:16
+        Value: StringLit @39:18-39:29
           Parts[0]: text "out/data/"
 == findings
 0 errors, 0 warnings in 1 package (…)

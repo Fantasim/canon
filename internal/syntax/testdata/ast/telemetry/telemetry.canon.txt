@@ -1,4 +1,4 @@
-File: File FileKind=source @1:1-435:1
+File: File FileKind=source @1:1-436:1
   Doc: DocComment "Sovereign's telemetry catalogue: every event type the game servers emit, the lake table\nthat stores it, its columns and their version history, the ring tier and producers, and\nwhat its rows mean to the economy ledgers. Today this is spread over X-macros\n(TELEMETRY_META_*, TELEMETRY_FIELDS_*, TELEMETRY_LEDGER_*), hand-kept enum blocks, a\nschema lock that alone knows the history, and a Python generator that parses the C++.\n\nHere it is one package (ADR L-0111 d.1). The C++ packer and the ring set read the\nper-event metadata at compile time (header-inline constexpr lookups, DECISIONS 293);\nmonitoring reads the same facts from Go; the lake's DDL and its enum views are build-time\nstrings, and the JSON catalogue a typed value, written by `emit text` (DECISIONS 294, 308).\n\nThis dry run carries 7 of the 86 tables, the two tombstoned event ids, and a trimmed\nGrantKind (14 of its 62 members, the retired ones kept)." @1:1-13:61
   Package: QualifiedName telemetry @14:9-14:18
   Decls[0]: ConstDecl @17:1-17:27
@@ -1354,93 +1354,93 @@ File: File FileKind=source @1:1-435:1
                       Parts[0]: Interp @382:22-382:23
                         X: IdentExpr e @382:22-382:23
                       Parts[1]: text " is a live event type with no table: give it one or retire it"
-  Decls[25]: FnDecl @392:1-392:65
-    Doc: DocComment "Whether `e` is a tombstone: an id no producer may send again." @391:1-391:66
+  Decls[25]: FnDecl @392:1-392:73
+    Doc: DocComment "Whether `event` is a tombstone: an id no producer may send again." @391:1-391:70
     Mods: Modifiers Export="export" @392:1-392:7
     Name: Ident isTombstone @392:11-392:22
-    Params[0]: Param @392:23-392:35
-      Name: Ident e @392:23-392:24
-      Type: NamedType @392:26-392:35
-        Name: QualifiedName EventType @392:26-392:35
-    Result: NamedType @392:40-392:44
-      Name: QualifiedName Bool @392:40-392:44
-    Body: Block @392:45-392:65
-      Stmts[0]: ReturnStmt @392:47-392:63
-        Value: SelectorExpr @392:54-392:63
-          X: IdentExpr e @392:54-392:55
-          Name: Ident retired @392:56-392:63
-  Decls[26]: FnDecl @395:1-395:79
-    Doc: DocComment "The current layout version of `e` (the wire version byte); 0 for a retired type." @394:1-394:85
+    Params[0]: Param @392:23-392:39
+      Name: Ident event @392:23-392:28
+      Type: NamedType @392:30-392:39
+        Name: QualifiedName EventType @392:30-392:39
+    Result: NamedType @392:44-392:48
+      Name: QualifiedName Bool @392:44-392:48
+    Body: Block @392:49-392:73
+      Stmts[0]: ReturnStmt @392:51-392:71
+        Value: SelectorExpr @392:58-392:71
+          X: IdentExpr event @392:58-392:63
+          Name: Ident retired @392:64-392:71
+  Decls[26]: FnDecl @395:1-395:87
+    Doc: DocComment "The current layout version of `event` (the wire version byte); 0 for a retired type." @394:1-394:89
     Mods: Modifiers Export="export" @395:1-395:7
     Name: Ident versionOf @395:11-395:20
-    Params[0]: Param @395:21-395:33
-      Name: Ident e @395:21-395:22
-      Type: NamedType @395:24-395:33
-        Name: QualifiedName EventType @395:24-395:33
-    Result: NamedType @395:38-395:43
-      Name: QualifiedName UInt8 @395:38-395:43
-    Body: Block @395:44-395:79
-      Stmts[0]: ReturnStmt @395:46-395:77
-        Value: BinaryExpr Op=?? @395:53-395:77
-          X: SelectorExpr Optional @395:53-395:72
-            X: CallExpr @395:53-395:63
-              Fun: IdentExpr eventOf @395:53-395:60
-              Args[0]: Arg @395:61-395:62
-                Value: IdentExpr e @395:61-395:62
-            Name: Ident version @395:65-395:72
-          Y: IntLit Value=0 @395:76-395:77
-  Decls[27]: FnDecl @398:1-398:79
-    Doc: DocComment "The ring tier of `e`; a retired type is READONLY (nothing writes it)." @397:1-397:74
+    Params[0]: Param @395:21-395:37
+      Name: Ident event @395:21-395:26
+      Type: NamedType @395:28-395:37
+        Name: QualifiedName EventType @395:28-395:37
+    Result: NamedType @395:42-395:47
+      Name: QualifiedName UInt8 @395:42-395:47
+    Body: Block @395:48-395:87
+      Stmts[0]: ReturnStmt @395:50-395:85
+        Value: BinaryExpr Op=?? @395:57-395:85
+          X: SelectorExpr Optional @395:57-395:80
+            X: CallExpr @395:57-395:71
+              Fun: IdentExpr eventOf @395:57-395:64
+              Args[0]: Arg @395:65-395:70
+                Value: IdentExpr event @395:65-395:70
+            Name: Ident version @395:73-395:80
+          Y: IntLit Value=0 @395:84-395:85
+  Decls[27]: FnDecl @398:1-398:87
+    Doc: DocComment "The ring tier of `event`; a retired type is READONLY (nothing writes it)." @397:1-397:78
     Mods: Modifiers Export="export" @398:1-398:7
     Name: Ident tierOf @398:11-398:17
-    Params[0]: Param @398:18-398:30
-      Name: Ident e @398:18-398:19
-      Type: NamedType @398:21-398:30
-        Name: QualifiedName EventType @398:21-398:30
-    Result: NamedType @398:35-398:39
-      Name: QualifiedName Tier @398:35-398:39
-    Body: Block @398:40-398:79
-      Stmts[0]: ReturnStmt @398:42-398:77
-        Value: BinaryExpr Op=?? @398:49-398:77
-          X: SelectorExpr Optional @398:49-398:65
-            X: CallExpr @398:49-398:59
-              Fun: IdentExpr eventOf @398:49-398:56
-              Args[0]: Arg @398:57-398:58
-                Value: IdentExpr e @398:57-398:58
-            Name: Ident tier @398:61-398:65
-          Y: IdentExpr READONLY @398:69-398:77
-  Decls[28]: FnDecl @402:1-402:60
-    Doc: DocComment "The lake table of `e`, retired types included (their tables stay readable); for tombstone\n20, whose table is not recorded, the event's name." @400:1-401:55
+    Params[0]: Param @398:18-398:34
+      Name: Ident event @398:18-398:23
+      Type: NamedType @398:25-398:34
+        Name: QualifiedName EventType @398:25-398:34
+    Result: NamedType @398:39-398:43
+      Name: QualifiedName Tier @398:39-398:43
+    Body: Block @398:44-398:87
+      Stmts[0]: ReturnStmt @398:46-398:85
+        Value: BinaryExpr Op=?? @398:53-398:85
+          X: SelectorExpr Optional @398:53-398:73
+            X: CallExpr @398:53-398:67
+              Fun: IdentExpr eventOf @398:53-398:60
+              Args[0]: Arg @398:61-398:66
+                Value: IdentExpr event @398:61-398:66
+            Name: Ident tier @398:69-398:73
+          Y: IdentExpr READONLY @398:77-398:85
+  Decls[28]: FnDecl @402:1-402:68
+    Doc: DocComment "The lake table of `event`, retired types included (their tables stay readable); for tombstone\n20, whose table is not recorded, the event's name." @400:1-401:55
     Mods: Modifiers Export="export" @402:1-402:7
     Name: Ident tableOf @402:11-402:18
-    Params[0]: Param @402:19-402:31
-      Name: Ident e @402:19-402:20
-      Type: NamedType @402:22-402:31
-        Name: QualifiedName EventType @402:22-402:31
-    Result: NamedType @402:36-402:42
-      Name: QualifiedName String @402:36-402:42
-    Body: Block @402:43-402:60
-      Stmts[0]: ReturnStmt @402:45-402:58
-        Value: SelectorExpr @402:52-402:58
-          X: IdentExpr e @402:52-402:53
-          Name: Ident name @402:54-402:58
+    Params[0]: Param @402:19-402:35
+      Name: Ident event @402:19-402:24
+      Type: NamedType @402:26-402:35
+        Name: QualifiedName EventType @402:26-402:35
+    Result: NamedType @402:40-402:46
+      Name: QualifiedName String @402:40-402:46
+    Body: Block @402:47-402:68
+      Stmts[0]: ReturnStmt @402:49-402:66
+        Value: SelectorExpr @402:56-402:66
+          X: IdentExpr event @402:56-402:61
+          Name: Ident name @402:62-402:66
   Decls[29]: FnDecl @405:1-408:2
-    Doc: DocComment "Whether `e`'s current layout has the item_instance_id column." @404:1-404:66
+    Doc: DocComment "Whether `event`'s current layout has the item_instance_id column." @404:1-404:70
     Mods: Modifiers Export="export" @405:1-405:7
     Name: Ident hasInstanceId @405:11-405:24
-    Params[0]: Param @405:25-405:37
-      Name: Ident e @405:25-405:26
-      Type: NamedType @405:28-405:37
-        Name: QualifiedName EventType @405:28-405:37
-    Result: NamedType @405:42-405:46
-      Name: QualifiedName Bool @405:42-405:46
-    Body: Block @405:47-408:2
-      Stmts[0]: LetStmt @406:3-406:22
+    Params[0]: Param @405:25-405:41
+      Name: Ident event @405:25-405:30
+      Type: NamedType @405:32-405:41
+        Name: QualifiedName EventType @405:32-405:41
+    Result: NamedType @405:46-405:50
+      Name: QualifiedName Bool @405:46-405:50
+    Body: Block @405:51-408:2
+      Stmts[0]: LetStmt @406:3-406:26
         Name: Ident ev @406:7-406:9
-        Value: CallExpr @406:12-406:22
+        Value: CallExpr @406:12-406:26
           Fun: IdentExpr eventOf @406:12-406:19
-          Args[0]: Arg @406:20-406:21
-            Value: IdentExpr e @406:20-406:21
+          Args[0]: Arg @406:20-406:25
+            Value: IdentExpr event @406:20-406:25
       Stmts[1]: ReturnStmt @407:3-407:79
         Value: BinaryExpr Op=and @407:10-407:79
           X: BinaryExpr Op=!= @407:10-407:20
@@ -1465,22 +1465,22 @@ File: File FileKind=source @1:1-435:1
                   Body: SelectorExpr @407:73-407:78
                     Name: Ident name @407:74-407:78
   Decls[30]: FnDecl @411:1-415:2
-    Doc: DocComment "The packed size of `e`'s current struct: header plus live body columns." @410:1-410:76
+    Doc: DocComment "The packed size of `event`'s current struct: header plus live body columns." @410:1-410:80
     Mods: Modifiers Export="export" @411:1-411:7
     Name: Ident wireSize @411:11-411:19
-    Params[0]: Param @411:20-411:32
-      Name: Ident e @411:20-411:21
-      Type: NamedType @411:23-411:32
-        Name: QualifiedName EventType @411:23-411:32
-    Result: NamedType @411:37-411:40
-      Name: QualifiedName Int @411:37-411:40
-    Body: Block @411:41-415:2
-      Stmts[0]: LetStmt @412:3-412:22
+    Params[0]: Param @411:20-411:36
+      Name: Ident event @411:20-411:25
+      Type: NamedType @411:27-411:36
+        Name: QualifiedName EventType @411:27-411:36
+    Result: NamedType @411:41-411:44
+      Name: QualifiedName Int @411:41-411:44
+    Body: Block @411:45-415:2
+      Stmts[0]: LetStmt @412:3-412:26
         Name: Ident ev @412:7-412:9
-        Value: CallExpr @412:12-412:22
+        Value: CallExpr @412:12-412:26
           Fun: IdentExpr eventOf @412:12-412:19
-          Args[0]: Arg @412:20-412:21
-            Value: IdentExpr e @412:20-412:21
+          Args[0]: Arg @412:20-412:25
+            Value: IdentExpr event @412:20-412:25
       Stmts[1]: IfStmt @413:3-413:29
         Cond: BinaryExpr Op=== @413:6-413:16
           X: IdentExpr ev @413:6-413:8
@@ -1521,50 +1521,50 @@ File: File FileKind=source @1:1-435:1
                       Fun: SelectorExpr @414:72-414:78
                         Name: Ident width @414:73-414:78
               Name: Ident sum @414:82-414:85
-  Decls[31]: FnDecl @418:1-418:97
-    Doc: DocComment "Whether producer `p` owns a ring for `e`." @417:1-417:46
+  Decls[31]: FnDecl @418:1-418:105
+    Doc: DocComment "Whether producer `p` owns a ring for `event`." @417:1-417:50
     Mods: Modifiers Export="export" @418:1-418:7
     Name: Ident emits @418:11-418:16
-    Params[0]: Param @418:17-418:29
-      Name: Ident e @418:17-418:18
-      Type: NamedType @418:20-418:29
-        Name: QualifiedName EventType @418:20-418:29
-    Params[1]: Param @418:31-418:42
-      Name: Ident p @418:31-418:32
-      Type: NamedType @418:34-418:42
-        Name: QualifiedName Producer @418:34-418:42
-    Result: NamedType @418:47-418:51
-      Name: QualifiedName Bool @418:47-418:51
-    Body: Block @418:52-418:97
-      Stmts[0]: ReturnStmt @418:54-418:95
-        Value: BinaryExpr Op=in @418:61-418:95
-          X: IdentExpr p @418:61-418:62
-          Y: ParenExpr @418:66-418:95
-            X: BinaryExpr Op=?? @418:67-418:94
-              X: SelectorExpr Optional @418:67-418:88
-                X: CallExpr @418:67-418:77
-                  Fun: IdentExpr eventOf @418:67-418:74
-                  Args[0]: Arg @418:75-418:76
-                    Value: IdentExpr e @418:75-418:76
-                Name: Ident producers @418:79-418:88
-              Y: ListLit @418:92-418:94
+    Params[0]: Param @418:17-418:33
+      Name: Ident event @418:17-418:22
+      Type: NamedType @418:24-418:33
+        Name: QualifiedName EventType @418:24-418:33
+    Params[1]: Param @418:35-418:46
+      Name: Ident p @418:35-418:36
+      Type: NamedType @418:38-418:46
+        Name: QualifiedName Producer @418:38-418:46
+    Result: NamedType @418:51-418:55
+      Name: QualifiedName Bool @418:51-418:55
+    Body: Block @418:56-418:105
+      Stmts[0]: ReturnStmt @418:58-418:103
+        Value: BinaryExpr Op=in @418:65-418:103
+          X: IdentExpr p @418:65-418:66
+          Y: ParenExpr @418:70-418:103
+            X: BinaryExpr Op=?? @418:71-418:102
+              X: SelectorExpr Optional @418:71-418:96
+                X: CallExpr @418:71-418:85
+                  Fun: IdentExpr eventOf @418:71-418:78
+                  Args[0]: Arg @418:79-418:84
+                    Value: IdentExpr event @418:79-418:84
+                Name: Ident producers @418:87-418:96
+              Y: ListLit @418:100-418:102
   Decls[32]: FnDecl @421:1-426:2
-    Doc: DocComment "The CREATE TABLE of `e`'s current layout; empty for a retired type." @420:1-420:72
+    Doc: DocComment "The CREATE TABLE of `event`'s current layout; empty for a retired type." @420:1-420:76
     Mods: Modifiers Export="export" @421:1-421:7
     Name: Ident createTableSql @421:11-421:25
-    Params[0]: Param @421:26-421:38
-      Name: Ident e @421:26-421:27
-      Type: NamedType @421:29-421:38
-        Name: QualifiedName EventType @421:29-421:38
-    Result: NamedType @421:43-421:49
-      Name: QualifiedName String @421:43-421:49
-    Body: Block @421:50-426:2
-      Stmts[0]: LetStmt @422:3-422:22
+    Params[0]: Param @421:26-421:42
+      Name: Ident event @421:26-421:31
+      Type: NamedType @421:33-421:42
+        Name: QualifiedName EventType @421:33-421:42
+    Result: NamedType @421:47-421:53
+      Name: QualifiedName String @421:47-421:53
+    Body: Block @421:54-426:2
+      Stmts[0]: LetStmt @422:3-422:26
         Name: Ident ev @422:7-422:9
-        Value: CallExpr @422:12-422:22
+        Value: CallExpr @422:12-422:26
           Fun: IdentExpr eventOf @422:12-422:19
-          Args[0]: Arg @422:20-422:21
-            Value: IdentExpr e @422:20-422:21
+          Args[0]: Arg @422:20-422:25
+            Value: IdentExpr event @422:20-422:25
       Stmts[1]: IfStmt @423:3-423:30
         Cond: BinaryExpr Op=== @423:6-423:16
           X: IdentExpr ev @423:6-423:8
@@ -1596,21 +1596,21 @@ File: File FileKind=source @1:1-435:1
                 Body: CallExpr @424:68-424:74
                   Fun: SelectorExpr @424:68-424:72
                     Name: Ident ddl @424:69-424:72
-      Stmts[3]: ReturnStmt @425:3-425:68
-        Value: StringLit @425:10-425:68
+      Stmts[3]: ReturnStmt @425:3-425:72
+        Value: StringLit @425:10-425:72
           Parts[0]: text "CREATE TABLE IF NOT EXISTS "
-          Parts[1]: Interp @425:39-425:45
-            X: SelectorExpr @425:39-425:45
-              X: IdentExpr e @425:39-425:40
-              Name: Ident name @425:41-425:45
+          Parts[1]: Interp @425:39-425:49
+            X: SelectorExpr @425:39-425:49
+              X: IdentExpr event @425:39-425:44
+              Name: Ident name @425:45-425:49
           Parts[2]: text " ("
-          Parts[3]: Interp @425:49-425:64
-            X: CallExpr @425:49-425:64
-              Fun: SelectorExpr @425:49-425:58
-                X: IdentExpr cols @425:49-425:53
-                Name: Ident join @425:54-425:58
-              Args[0]: Arg @425:59-425:63
-                Value: StringLit @425:59-425:63
+          Parts[3]: Interp @425:53-425:68
+            X: CallExpr @425:53-425:68
+              Fun: SelectorExpr @425:53-425:62
+                X: IdentExpr cols @425:53-425:57
+                Name: Ident join @425:58-425:62
+              Args[0]: Arg @425:63-425:67
+                Value: StringLit @425:63-425:67
                   Parts[0]: text ", "
           Parts[4]: text ");"
   Decls[33]: EmitDecl @432:1-432:92
@@ -1627,21 +1627,28 @@ File: File FileKind=source @1:1-435:1
       Items[2]: FieldItem @432:79-432:90
         Name: Ident mode @432:79-432:83
         Value: IdentExpr baked @432:85-432:90
-  Decls[34]: EmitDecl @433:1-433:39
-    Target: Ident go @433:6-433:8
-    Options: BraceLit @433:9-433:39
-      Items[0]: FieldItem @433:11-433:24
-        Name: Ident out @433:11-433:14
-        Value: IdentExpr services @433:16-433:24
-      Items[1]: FieldItem @433:26-433:37
-        Name: Ident mode @433:26-433:30
-        Value: IdentExpr baked @433:32-433:37
-  Decls[35]: EmitDecl @434:1-434:55
-    Target: Ident text @434:6-434:10
-    Options: BraceLit @434:11-434:55
-      Items[0]: FieldItem @434:13-434:53
-        Name: Ident out @434:13-434:16
-        Value: StringLit @434:18-434:53
+  Decls[34]: EmitDecl @433:1-433:54
+    Target: Ident c @433:6-433:7
+    Options: BraceLit @433:8-433:54
+      Items[0]: FieldItem @433:10-433:52
+        Name: Ident out @433:10-433:13
+        Value: StringLit @433:15-433:52
+          Parts[0]: text "@source/Engine/Telemetry/GeneratedC"
+  Decls[35]: EmitDecl @434:1-434:39
+    Target: Ident go @434:6-434:8
+    Options: BraceLit @434:9-434:39
+      Items[0]: FieldItem @434:11-434:24
+        Name: Ident out @434:11-434:14
+        Value: IdentExpr services @434:16-434:24
+      Items[1]: FieldItem @434:26-434:37
+        Name: Ident mode @434:26-434:30
+        Value: IdentExpr baked @434:32-434:37
+  Decls[36]: EmitDecl @435:1-435:55
+    Target: Ident text @435:6-435:10
+    Options: BraceLit @435:11-435:55
+      Items[0]: FieldItem @435:13-435:53
+        Name: Ident out @435:13-435:16
+        Value: StringLit @435:18-435:53
           Parts[0]: text "@source/Tools/telemetry/generated"
 == findings
 0 errors, 0 warnings in 1 package (…)

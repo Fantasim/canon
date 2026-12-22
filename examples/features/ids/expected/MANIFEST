@@ -1,3 +1,7 @@
+features/ids/out/c/ids/canon_c.h ids/out/c/ids/canon_c.h
+features/ids/out/c/ids/ids.defines.gen.h ids/out/c/ids/ids.defines.gen.h
+features/ids/out/c/ids/ids.gen.c ids/out/c/ids/ids.gen.c
+features/ids/out/c/ids/ids.gen.h ids/out/c/ids/ids.gen.h
 features/ids/out/cpp/ids/canon_runtime.h ids/out/cpp/ids/canon_runtime.h
 features/ids/out/cpp/ids/ids.defines.gen.h ids/out/cpp/ids/ids.defines.gen.h
 features/ids/out/cpp/ids/ids.gen.cpp ids/out/cpp/ids/ids.gen.cpp

@@ -1,3 +1,6 @@
+features/shared/out/c/core/canon_c.h shared/out/c/core/canon_c.h
+features/shared/out/c/core/core.gen.c shared/out/c/core/core.gen.c
+features/shared/out/c/core/core.gen.h shared/out/c/core/core.gen.h
 features/shared/out/cpp/core/canon_runtime.h shared/out/cpp/core/canon_runtime.h
 features/shared/out/cpp/core/core.gen.cpp shared/out/cpp/core/core.gen.cpp
 features/shared/out/cpp/core/core.gen.h shared/out/cpp/core/core.gen.h

@@ -2,4 +2,7 @@
 @source/Generated/vocab/canon_runtime.h source/Generated/vocab/canon_runtime.h
 @source/Generated/vocab/vocab.gen.cpp source/Generated/vocab/vocab.gen.cpp
 @source/Generated/vocab/vocab.gen.h source/Generated/vocab/vocab.gen.h
+@source/Generated/vocabc/canon_c.h source/Generated/vocabc/canon_c.h
+@source/Generated/vocabc/vocab.gen.c source/Generated/vocabc/vocab.gen.c
+@source/Generated/vocabc/vocab.gen.h source/Generated/vocabc/vocab.gen.h
 resource/vocab/canon.lock vocab/canon.lock
