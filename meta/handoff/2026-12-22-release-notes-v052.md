@@ -8,6 +8,14 @@
 
 Verify with `checksums.txt` (`sha256sum -c checksums.txt`). On Linux and macOS, `tools/install.sh` installs or updates canon.
 
+```
+eef74aa808537dea6a21316b8a866f50a947abddeace2b7e2b32a0adb2601d10  canon_0.5.2_darwin_amd64.tar.gz
+297227dbf54e9b7e0658360612adb907e278047e9eea31bb1880113661ffd3f3  canon_0.5.2_darwin_arm64.tar.gz
+83624986c16b101e59204085b06c1f83cb7f827b1ba4bbf1d82864defc37c95d  canon_0.5.2_linux_amd64.tar.gz
+5a98eead4307524b023ef6f80b7c39c2c8b2cf2ecceb48e1917bd92869375126  canon_0.5.2_linux_arm64.tar.gz
+501e2cf81f340cde69c6f0b01f90d6d71b7dd4d9fb2b9b534e3b168979959907  canon_0.5.2_windows_amd64.zip
+```
+
 ## What is new: C
 
 A point release. The language stays `canon: "0.2"` and no data format changes. `emit c` writes C99 (also valid C11,

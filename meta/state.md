@@ -1,15 +1,14 @@
 # State — Canon compiler
 
-Updated: 2026-12-22. **v0.5.2, the C target (`baked`, `types`): all 31 units landed, main `c363fe5d9`, release checks running** ([ADR-0030](decisions/0030-v052-c-baked.md) §11, [log](decisions/log-2026-12-21.md), [owed](owed-v052.md), [status](handoff/2026-12-21-v052-status.md)). **v0.5.1, `emit bash` and `emit env`, is released** ([ADR-0029](decisions/0029-v051-bash-env.md),
-DECISIONS 705-720): tag `v0.5.1` at `a7315624`, published 2026-12-21 through the release workflow
-([reply](handoff/2026-12-21-canon-reply-v051.md), [notes](handoff/2026-12-21-release-notes-v051.md), [log](decisions/log-2026-12-19.md)).
-CI green on Linux, macOS and Windows. It reads `canon: "0.2"`. Not installed here: Louis downloads it. Misses: phase C benchmarks and one
-reader ratio unproven on a quiet machine ([owed](owed-v051.md)). v0.5.0 and older: [releases.md](releases.md).
+Updated: 2026-12-22. **v0.5.2, `emit c` (modes `baked` and `types`), is released** ([ADR-0030](decisions/0030-v052-c-baked.md), DECISIONS 721-768): tag `v0.5.2` at `8d12cebd7`,
+published 2026-12-22 through the release workflow ([reply](handoff/2026-12-22-canon-reply-v052.md), [notes](handoff/2026-12-22-release-notes-v052.md), [log](decisions/log-2026-12-21.md),
+[owed](owed-v052.md)). It reads `canon: "0.2"`. Not installed here: Louis downloads it. CI was green on Linux, macOS and Windows on the tag's code. Misses: some time limits under load,
+no regression against 0.5.1. v0.5.1 and older: [releases.md](releases.md).
 Louis follows the recommendations (2026-12-17): decide, log and report, do not ask. Memory rule: one heavy job at a time (log 12-20).
 
 ## Current focus
 
-**Next:** the v0.5.2 release (ADR-0030 §11: phases A, B, C, X, real data, dry run, tag); then ADR-0031 (0.5.3, C data) right away, Louis's go given 2026-12-22 (its run opens with the test tooling's speed pass, log 12-21); the v0.5.1 run is done (19 planned units,
+**In flight:** v0.5.3, C `data` mode ([ADR-0031](decisions/0031-v053-c-data.md)), Louis's go given 2026-12-22; the run opens with the test tooling's speed pass (log 12-21) and logs each gate's and unit's minutes; the v0.5.1 run is done (19 planned units,
 1 added, 26 CI fix units). v0.5 ran by the [start prompt](handoff/2026-12-01-v050-start-prompt.md) and ADR-0028 §0, §15, §16: 104 planned
 units and 51 added, the last five inside the release (NIGHTLY-MUT, FORMULA-FINDS, XVET, BINBENCH-10X, JOIN-COMPAT; DECISIONS 700-704).
 **In v0.5.0:** `emit bin`, `canon decode`, the `.cbin` format (`internal/binwire`), coded tables and typed ids, the Go and C++
