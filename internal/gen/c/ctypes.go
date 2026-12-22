@@ -75,7 +75,7 @@ func viewCType(g *gen, t ir.TypeRef) (string, int, error) {
 	return g.plan(t.Named).ViewName(t.Named), align, err
 }
 
-// refCType is a ref's key (CS-15): the id enum of a coded table, or of a table in a baked emit; else the key, a string, or a keyed list's key field's type.
+// refCType is a ref's key (CS-15): the id enum of a coded table, or of a table in a baked emit; else its key's type (keyCType).
 func refCType(g *gen, t ir.TypeRef) (string, int, error) {
 	r := t.Ref
 	switch {
@@ -84,22 +84,31 @@ func refCType(g *gen, t ir.TypeRef) (string, int, error) {
 	case r.Pkg != g.p.Name:
 		return g.foreignRefCType(t)
 	}
-	i := slices.IndexFunc(g.p.Values, func(v *ir.Value) bool { return v.Name == r.Value })
+	i := slices.IndexFunc(g.p.Values, func(v *ir.Value) bool { return v.Name == r.Value && v.Type.Kind == types.Table })
 	if r.Coll != types.CollLet || len(r.Path) > 0 || i < 0 || g.p.Values[i].Type.Elem == nil {
-		return strType, alignPointer, nil
+		return g.keyCType(t)
 	}
 	v := g.p.Values[i]
-	rec, _ := v.Type.Elem.Named.(*ir.Record)
-	switch {
-	case rec == nil:
-	case v.Type.Kind == types.Table && (v.Type.Coded != nil || g.e.Mode == ir.ModeBaked):
+	if rec, ok := v.Type.Elem.Named.(*ir.Record); ok && (v.Type.Coded != nil || g.e.Mode == ir.ModeBaked) {
 		return g.pl.IDName(rec), g.idAlign(v), nil
-	case v.Type.KeyedBy != nil:
-		if k := slices.IndexFunc(rec.Fields, func(f *ir.Field) bool { return f.Name == v.Type.KeyedBy.Name }); k >= 0 {
-			return g.cType(rec.Fields[k].Type)
-		}
 	}
 	return strType, alignPointer, nil
+}
+
+// keyCType is the C type of a ref held by its key (CL-04, CS-15): a keyed list's key field's type, whatever let path or field names the list; a string for a table's or a define's.
+func (g *gen) keyCType(t ir.TypeRef) (string, int, error) {
+	if t.Key != nil && t.Key.Kind != types.String {
+		return g.cType(*t.Key)
+	}
+	return strType, alignPointer, nil
+}
+
+// refKey is the key type of a ref held by a key that is no string (CL-04, CS-15), at the leaf of a chain of refs; nil for a string key and for any other type.
+func refKey(t *ir.TypeRef) *ir.TypeRef {
+	if leaf := ir.RefLeaf(*t); leaf.Kind == types.Ref && leaf.Key != nil && leaf.Key.Kind != types.String {
+		return leaf.Key
+	}
+	return nil
 }
 
 // idAlign is the alignment of a table's id: a C enum's, or its typedef's (CS-09).
@@ -133,10 +142,8 @@ func (g *gen) foreignRefCType(t ir.TypeRef) (string, int, error) {
 	case table && g.foreignTable(r) != nil:
 		v := g.foreignTable(r)
 		return g.planOf(r.Pkg).IDName(rec), enumAlign(enumType{members: make([]enumerator, len(v.IDs))}), nil
-	case t.Key != nil && t.Key.Kind != types.String:
-		return g.cType(*t.Key)
 	}
-	return strType, alignPointer, nil
+	return g.keyCType(t)
 }
 
 // foreignTable is the table let r names in another package whose emit c is baked, whose id is the enum of its entry

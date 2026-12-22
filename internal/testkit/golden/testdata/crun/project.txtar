@@ -1,0 +1,59 @@
+ADR-0030 §7.8: a project of three packages with an emit c, one of types mode, built and read by TestCValuesProjectEntry.
+-- project.canon --
+project demo {
+  canon: "0.2"
+  roots { out: "out" }
+}
+-- own/own.canon --
+/// An owner.
+package own
+
+/// A side.
+record Side {
+  /// Its weight, large enough to be found in the generated text.
+  w: Int
+  /// Its name.
+  name: String?
+}
+
+/// Sides.
+let sides: table Side = {
+  left { w: 2654435769, name: "l" }
+  right { w: 2654435769 }
+}
+
+/// Both zeros.
+record Zeros {
+  /// Below.
+  below: Float
+  /// Above.
+  above: Float
+  /// Below, narrow.
+  narrow: Float32
+}
+
+/// A negative zero keeps its sign in C.
+let zeros: Zeros = { below: -0.0, above: 0.0, narrow: -0.0 }
+
+emit c { out: "@out/own" }
+-- use/use.canon --
+/// An importer.
+package use
+
+import own
+
+/// Refs into it.
+let picks: [ref own.sides] = [right, left]
+
+emit c { out: "@out/use" }
+-- shade/shade.canon --
+/// Types only.
+package shade
+
+/// A tone.
+enum Tone {
+  /// Red.
+  red
+}
+
+emit c { out: "@out/shade", mode: types }

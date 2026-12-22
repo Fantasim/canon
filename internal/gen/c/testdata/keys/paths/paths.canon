@@ -1,0 +1,197 @@
+/// Refs held by a key that is no string (CODEGEN.md §8a.2 CL-04, §8a.5 CS-15): into keyed lists and tables that are
+/// fields of a record value, at every key type, and into lists keyed by a ref.
+package paths
+
+/// A tone.
+enum Tone { red, green, blue }
+
+/// More codes than a linear Find scans, in an order that is not the declaration's.
+enum Note @codes(Int8) { ta = -9, tb = -2, tc = 5, td = -6, te = 1, tf = 8, tg = -3, th = 4, ti = -7, tj = 0, tk = 7, tl = -4, tm = 3, tn = -8, to = -1, tp = 6, tq = -5, tr = 2 }
+
+/// A side.
+record Side {
+  /// Its weight.
+  w: Int
+}
+
+/// Sides.
+let sides: table Side = {
+  left { w: 1 }
+  right { w: 2 }
+}
+
+/// A coded side.
+record Gate {
+  /// Its code.
+  code: Int @stable
+}
+
+/// Coded sides.
+let gates: stable table Gate = {
+  north { code: 9 }
+  south { code: 4 }
+}
+
+/// Elements of every key type.
+record ByInt { id: Int }
+record ByByte { id: Int8 }
+record ByName { id: String }
+record ByTone { id: Tone }
+record ByNote { id: Note }
+record BySide { id: ref sides }
+record ByGate { id: ref gates }
+
+/// A row of a table field.
+record Row { w: Int }
+
+/// Keyed lists and a table as fields.
+record File {
+  ints: [ByInt] keyed by id
+  bytes: [ByByte] keyed by id
+  names: [ByName] keyed by id
+  tones: [ByTone] keyed by id
+  notes: [ByNote] keyed by id
+  sided: [BySide] keyed by id
+  gated: [ByGate] keyed by id
+  tabled: table Row
+}
+
+/// The value the paths read.
+let nm: File = {
+  ints: [{ id: 1 }, { id: -5 }, { id: 900 }]
+  bytes: [{ id: -128 }, { id: 127 }]
+  names: [{ id: "a" }, { id: "b" }]
+  tones: [{ id: Tone.blue }, { id: Tone.red }]
+  notes: [{ id: Note.ta }, { id: Note.tb }, { id: Note.tc }, { id: Note.td }, { id: Note.te }, { id: Note.tf }, { id: Note.tg }, { id: Note.th }, { id: Note.ti }, { id: Note.tj }, { id: Note.tk }, { id: Note.tl }, { id: Note.tm }, { id: Note.tn }, { id: Note.to }, { id: Note.tp }, { id: Note.tq }, { id: Note.tr }]
+  sided: [{ id: right }, { id: left }]
+  gated: [{ id: south }, { id: north }]
+  tabled: {
+    x { w: 1 }
+    y { w: 2 }
+  }
+}
+
+/// One level deeper.
+record Outer { file: File }
+
+/// The same lists two fields down, with other keys.
+let deep: Outer = {
+  file: { ints: [{ id: 77 }], bytes: [], names: [], tones: [], notes: [], sided: [], gated: [], tabled: {} }
+}
+
+/// Lists keyed by a ref, at the root.
+let sided: [BySide] keyed by id = [{ id: right }, { id: left }]
+let gated: [ByGate] keyed by id = [{ id: south }, { id: north }]
+
+/// A required ref, an optional one and a list of each key type.
+record Held {
+  int: ref nm.ints
+  intOpt: ref nm.ints?
+  ints: [ref nm.ints]
+  byte: ref nm.bytes
+  byteOpt: ref nm.bytes?
+  bytes: [ref nm.bytes]
+  name: ref nm.names
+  nameOpt: ref nm.names?
+  names: [ref nm.names]
+  tone: ref nm.tones
+  toneOpt: ref nm.tones?
+  tones: [ref nm.tones]
+  note: ref nm.notes
+  noteOpt: ref nm.notes?
+  notes: [ref nm.notes]
+  side: ref nm.sided
+  sideOpt: ref nm.sided?
+  sides: [ref nm.sided]
+  gate: ref nm.gated
+  gateOpt: ref nm.gated?
+  gates: [ref nm.gated]
+  row: ref nm.tabled
+  rowOpt: ref nm.tabled?
+  rows: [ref nm.tabled]
+  far: ref deep.file.ints
+  root: ref sided
+  rootOpt: ref sided?
+  roots: [ref sided]
+  coded: ref gated
+  codedOpt: ref gated?
+  codeds: [ref gated]
+  word: ref nm.names | "none"
+  words: [ref nm.tones | "none"]
+}
+
+/// Every optional ref present, then absent.
+let held: [Held] = [
+  Held {
+    int: 1, intOpt: -5, ints: [900, 1]
+    byte: 127, byteOpt: -128, bytes: [-128, 127]
+    name: a, nameOpt: b, names: [b, a]
+    tone: blue, toneOpt: red, tones: [red, blue]
+    note: tb, noteOpt: tr, notes: [tr, ta, tk]
+    side: right, sideOpt: left, sides: [left, right]
+    gate: north, gateOpt: south, gates: [south, north]
+    row: x, rowOpt: y, rows: [y, x]
+    far: 77
+    root: left, rootOpt: right, roots: [right, left]
+    coded: south, codedOpt: north, codeds: [north, south]
+    word: "none", words: [blue, "none"]
+  },
+  Held {
+    int: 900, ints: []
+    byte: -128, bytes: []
+    name: b, names: []
+    tone: red, tones: []
+    note: ta, notes: []
+    side: left, sides: []
+    gate: south, gates: []
+    row: y, rows: []
+    far: 77
+    root: right, roots: []
+    coded: north, codeds: []
+    word: a, words: []
+  }
+]
+
+/// Values that are such refs.
+let one: ref nm.ints = 900
+let some: [ref nm.tones] = [red, blue]
+
+/// Maps keyed by such refs, each key found and an absent one missed; notes' passes the linear scan.
+record Maps {
+  ints: {ref nm.ints: Int}
+  tones: {ref nm.tones: Int}
+  notes: {ref nm.notes: Int}
+  sided: {ref nm.sided: Int}
+  gated: {ref gated: Int}
+  back: {String: ref nm.ints}
+  each: {e in nm.ints: Int}
+}
+
+/// One row of maps.
+let maps: Maps = {
+  ints: { 900: 1, -5: 2 }
+  tones: { blue: 1 }
+  notes: { ta: 0, tb: 1, tc: 2, td: 3, te: 4, tf: 5, tg: 6, th: 7, ti: 8, tj: 9, tk: 10, tl: 11, tm: 12, tn: 13, to: 14, tp: 15, tq: 16, tr: 17 }
+  sided: { left: 1 }
+  gated: { south: 1, north: 2 }
+  back: { "x": -5 }
+  each: { 1: 1, -5: 2, 900: 3 }
+}
+
+/// Precomputed results that are such refs.
+export fn pick() -> ref nm.ints { return -5 }
+export fn pickTone() -> ref nm.tones? { return blue }
+export fn pickNote() -> ref nm.notes { return tc }
+export fn pickSide() -> ref nm.sided { return right }
+export fn picks() -> [ref nm.notes] { return [tc, ta] }
+
+/// A lookup of them.
+export fn at(t: Tone) -> ref nm.ints? {
+  return match t {
+    red => 1
+    green => none
+    blue => 900
+  }
+}
+
+emit c { out: "@out/c/paths" }

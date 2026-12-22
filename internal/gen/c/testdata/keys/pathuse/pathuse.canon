@@ -1,0 +1,54 @@
+/// Another package's keyed lists and table, through a let path and by a ref key (CODEGEN.md §8a.5 CS-15, CS-16).
+package pathuse
+
+import paths
+
+/// Its refs.
+record Far {
+  int: ref paths.nm.ints
+  tone: ref paths.nm.tones?
+  note: ref paths.nm.notes?
+  notes: [ref paths.nm.notes]
+  side: ref paths.nm.sided
+  gate: ref paths.nm.gated?
+  row: ref paths.nm.tabled
+  root: ref paths.sided
+  coded: [ref paths.gated]
+  byNote: {ref paths.nm.notes: Int}
+}
+
+/// Present, then absent.
+let far: [Far] = [
+  Far {
+    int: -5, tone: blue, note: tr, notes: [ta, tq], side: right, gate: north, row: y, root: left, coded: [north, south]
+    byNote: { ta: 0, tb: 1, tc: 2, td: 3, te: 4, tf: 5, tg: 6, th: 7, ti: 8, tj: 9, tk: 10, tl: 11, tm: 12, tn: 13, to: 14, tp: 15, tq: 16, tr: 17 }
+  },
+  Far { int: 1, notes: [], side: left, row: x, root: right, coded: [], byNote: {} }
+]
+
+/// A deal by a note of paths, held by its code: its branch follows the match by code (DECISIONS 754 (3)).
+type Deal(n: paths.Note) = match n {
+  ta => Int
+  tb, tr => String
+  tk => Never
+  _ => Bool
+}
+
+/// A required, an optional and a list of deals beside their note.
+record Dealt {
+  note: paths.Note
+  deal: Deal(note)
+  maybe: Deal(note)?
+  deals: [Deal(note)]
+}
+
+/// A deal of each branch, optional ones present and absent.
+let dealt: [Dealt] = [
+  { note: paths.Note.ta, deal: 4, maybe: 5, deals: [6] },
+  { note: paths.Note.tb, deal: "b", deals: [] },
+  { note: paths.Note.tr, deal: "r", maybe: "s", deals: ["t", "u"] },
+  { note: paths.Note.tc, deal: true, maybe: false, deals: [true] },
+  { note: paths.Note.tq, deal: false, deals: [false, true] }
+]
+
+emit c { out: "@out/c/pathuse" }

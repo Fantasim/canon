@@ -21,30 +21,8 @@ func (d *driver) leafType(t *ir.TypeRef) string {
 	return typ
 }
 
-// refKey is the key field's type of the keyed list a ref names, nil for any other ref (CS-15).
-func (d *driver) refKey(t *ir.TypeRef) *ir.TypeRef {
-	r := ir.RefLeaf(*t).Ref
-	if r == nil {
-		return nil
-	}
-	vals := d.g.p.Values
-	if ref, _ := d.g.importOf(r.Pkg); r.Pkg != d.g.p.Name && ref != nil && ref.Package != nil {
-		vals = ref.Package.Values
-	}
-	i := slices.IndexFunc(vals, func(v *ir.Value) bool { return v.Name == r.Value })
-	if i < 0 || vals[i].Type.KeyedBy == nil || vals[i].Type.Elem == nil {
-		return nil
-	}
-	rec, ok := vals[i].Type.Elem.Named.(*ir.Record)
-	if !ok {
-		return nil
-	}
-	k := slices.IndexFunc(rec.Fields, func(f *ir.Field) bool { return f.Name == vals[i].Type.KeyedBy.Name })
-	if k < 0 {
-		return nil
-	}
-	return &rec.Fields[k].Type
-}
+// refKey is the key type of a ref held by a key that is no string, nil for any other ref (CS-15).
+func (d *driver) refKey(t *ir.TypeRef) *ir.TypeRef { return refKey(t) }
 
 // refID is the id enum a ref returns, "" for a ref held by its key (CS-15).
 func (d *driver) refID(t *ir.TypeRef) string {

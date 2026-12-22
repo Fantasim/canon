@@ -187,13 +187,11 @@ func (h *heldTables) target(t *ir.TypeRef) ([]string, string, bool) {
 	if h.foreignCoded(t) != nil {
 		return nil, "", false
 	}
-	if t.Coded != nil {
-		return t.Coded.Keys, t.Coded.Table, true
-	}
-	if leaf := ir.RefLeaf(*t); leaf.Coded != nil {
+	leaf := ir.RefLeaf(*t) // a ref into a list keyed by a ref is held as that ref (CL-04, CODEGEN.md §5.9)
+	if leaf.Coded != nil {
 		return leaf.Coded.Keys, leaf.Coded.Table, true
 	}
-	r := t.Ref
+	r := leaf.Ref
 	if r == nil || r.Coll != types.CollLet || r.Keyed || r.Local || len(r.Path) > 0 {
 		return nil, "", false
 	}

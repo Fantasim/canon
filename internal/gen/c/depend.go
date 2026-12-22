@@ -60,9 +60,9 @@ func (w *walker) branch(a *accessor, pl place, t *ir.TypeRef, fields []*ir.Field
 	if len(route) == 0 || d == nil {
 		return cellRead{}, fmt.Errorf(fmtColumn, errMalformed, s.path, clayout.RoleBranch)
 	}
-	at := pl.site
+	at, disc := pl.site, &ir.TypeRef{}
 	for _, f := range route {
-		at = at.to(f.Name)
+		at, disc = at.to(f.Name), bare(&f.Type)
 	}
 	col, err := w.column(at, clayout.RoleValue)
 	if err != nil {
@@ -72,19 +72,32 @@ func (w *walker) branch(a *accessor, pl place, t *ir.TypeRef, fields []*ir.Field
 	if err != nil {
 		return cellRead{}, err
 	}
-	return cellRead{vals: []string{byMember(d, m.vals[0])}}, nil
+	return cellRead{vals: []string{byMember(d, w.foreignCodes(disc), m.vals[0])}}, nil
 }
 
-// byMember maps a discriminant's member position to its branch (CS-13): the type's match, a fixed chain of tests.
-func byMember(d *ir.Dependent, m string) string {
+// foreignCodes is the @codes enum of another package t is, whose column holds a member's code (DECISIONS 754 (3)); nil for any other type.
+func (w *walker) foreignCodes(t *ir.TypeRef) *ir.Enum {
+	if e, ok := t.Named.(*ir.Enum); ok && t.Kind == types.Enum && e.Codes != nil && e.Pkg != w.g.p.Name {
+		return e
+	}
+	return nil
+}
+
+// byMember maps a discriminant's cell m to its branch (CS-13): the type's match, a fixed chain of tests of the member's position, or of its code when codes is not nil.
+func byMember(d *ir.Dependent, codes *ir.Enum, m string) string {
 	if len(d.ByMember) == 0 {
 		return zeroValue
+	}
+	m, member := paren(m), countText
+	if codes != nil {
+		bits, signed := width(*codes.Codes), codes.Codes.Signed
+		m, member = fmt.Sprintf(castFormat, intType(bits, signed), m), func(at int) string { return intMacro(bits, signed, codes.Members[at].Code) }
 	}
 	last := len(d.ByMember) - 1
 	text := fmt.Sprintf(uintMacroFormat, d.ByMember[last])
 	for i := range last {
 		at := last - 1 - i
-		text = fmt.Sprintf(memberTestFormat, paren(m), at, d.ByMember[at], text)
+		text = fmt.Sprintf(memberTestFormat, m, member(at), d.ByMember[at], text)
 	}
 	return text
 }

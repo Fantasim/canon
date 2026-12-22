@@ -1,4 +1,4 @@
-DECISIONS 746 (2), CODEGEN.md §3.4 CN-06, §8a.6 CS-21: an optional field's member is its escaped word then _; new escapes to new_, so its member new__ would hold __: E8011 cReserved, renamed by @c(name:).
+DECISIONS 767, 746 (1), CODEGEN.md §3.3 CN-06, §8a.6 CS-21: an optional field's member is its word then _; new: Int? is new_, accepted; low_: Int? would be low__, which holds __: E8011 cReserved, renamed by @c(name:).
 -- a/a.canon --
 package a
 
@@ -6,11 +6,13 @@ package a
 record Rec {
   /// Maybe new.
   new: Int?
+  /// Maybe low.
+  low_: Int?
 }
 
 emit c { out: "@features/a/c" }
 -- findings.txt --
-error[E8011]  a/a.canon:6:3
-  new__, the C name derived for a.Rec.new, is a C or C++ keyword or a reserved name
+error[E8011]  a/a.canon:8:3
+  low__, the C name derived for a.Rec.low_, is a C or C++ keyword or a reserved name
 
 1 error, 0 warnings in 1 package (…)

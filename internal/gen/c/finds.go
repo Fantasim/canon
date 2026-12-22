@@ -252,7 +252,11 @@ func (w *walker) lookupAt(a *accessor, l *clayout.Lookup, i string) (string, err
 // order is a key as the lookups order it (CL-21): this package's @codes enum by its declaration position, any other key
 // as it is (another package's @codes enum is held, and ordered, by its code; DECISIONS 754 (3)).
 func (w *walker) order(k keyRead, x string) string {
-	if e, ok := bare(k.t).Named.(*ir.Enum); ok && e.Codes != nil && bare(k.t).Kind == types.Enum && e.Pkg == w.g.p.Name {
+	t := bare(k.t)
+	if key := refKey(t); key != nil { // a ref held by its key is ordered as that key
+		t = key
+	}
+	if e, ok := t.Named.(*ir.Enum); ok && e.Codes != nil && t.Kind == types.Enum && e.Pkg == w.g.p.Name {
 		return fmt.Sprintf(callFormat, w.g.pl.Helper(w.g.pl.EnumName(e), cruntime.CToPosition), x)
 	}
 	return x

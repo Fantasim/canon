@@ -317,7 +317,7 @@ func (w *walker) refValue(t *ir.TypeRef, ret string, col *clayout.Column, x stri
 		return fmt.Sprintf(doubleCastFormat, ret, intType(width(ir.TypeRef{Bits: set.Bits}), set.Signed), paren(x)), nil
 	}
 	if col.Entries == nil {
-		kt := w.refKey(t)
+		kt := refKey(t)
 		if kt == nil {
 			return "", fmt.Errorf(fmtColumn, errMalformed, col.Path, col.Role)
 		}
@@ -355,27 +355,6 @@ func (w *walker) refTarget(t *ir.TypeRef) *ir.Value {
 	return w.g.p.Values[i]
 }
 
-// refKey is the key type of a ref held by its key: a keyed list's key field's (CS-15); nil for a string key, held as a pool string.
-func (w *walker) refKey(t *ir.TypeRef) *ir.TypeRef {
-	r := ir.RefLeaf(*t).Ref
-	if r == nil {
-		return nil
-	}
-	i := slices.IndexFunc(w.g.p.Values, func(v *ir.Value) bool { return v.Name == r.Value })
-	if i < 0 || w.g.p.Values[i].Type.KeyedBy == nil || w.g.p.Values[i].Type.Elem == nil {
-		return nil
-	}
-	rec, ok := w.g.p.Values[i].Type.Elem.Named.(*ir.Record)
-	if !ok {
-		return nil
-	}
-	k := slices.IndexFunc(rec.Fields, func(f *ir.Field) bool { return f.Name == w.g.p.Values[i].Type.KeyedBy.Name })
-	if k < 0 {
-		return nil
-	}
-	return &rec.Fields[k].Type
-}
-
 // zero is the value an absent leaf of C type ret writes into *out (CS-11): false, an empty string at the pool's start
 // (L6), else the type's 0.
 func (w *walker) zero(ret string) string {
@@ -395,8 +374,11 @@ func returned(x string) string { return fmt.Sprintf(requiredGetText, "", x) }
 func countText(n int) string { return strconv.Itoa(n) + lowerUnsigned }
 
 // codeTable is the code table a coded column reads (CL-18): a ref into a coded table's, its id block's codes; a @codes
-// enum's, its enum table's codes (DECISIONS 751 (4)); nil for any other type.
+// enum's, or a ref's held by one, its enum table's codes (DECISIONS 751 (4)); nil for any other type.
 func (w *walker) codeTable(t *ir.TypeRef) *clayout.Array {
+	if k := refKey(t); k != nil {
+		t = k
+	}
 	if e, ok := t.Named.(*ir.Enum); ok && t.Kind == types.Enum && e.Codes != nil {
 		le, err := w.g.enumLayout(e.QName())
 		if err != nil || le.Codes == nil || len(le.Codes.Arrays) == 0 {

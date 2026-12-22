@@ -104,8 +104,12 @@ record Card {
   tree: Node?
   /// A C keyword.
   new: Int
+  /// A C keyword, optional.
+  default: Int?
   /// Its gold if any, an optional stored result.
   export fn maybeGold(self) -> Int? { return none }
+  /// An optional stored result of a C library name.
+  export fn floor(self) -> Int? { return none }
   /// Its worth, stored.
   export fn worth(self) -> Int { return cost.gold * 2 }
   /// Its price for a suit, a finite method.
@@ -234,9 +238,11 @@ func cValueRows(d cDeck) []cPlanRow {
 		{"CS-20, DECISIONS 747 (3): a define-ref arm's value member", pl.ViewBranchValueMember(foe.Branches[0]), "smallValue"},
 		{"CS-21, DECISIONS 747 (7): an optional stored result's member", pl.ViewResultMember(card.Methods[0]), "maybeGold_"},
 		{"CS-21, DECISIONS 747 (7): its reader", pl.ViewResultGetter(card, card.Methods[0]), "gd_CardView_GetMaybeGold"},
-		{"CN-05, CS-11: stored result", pl.Stored("Cards", card.Methods[1]), "gd_Cards_Worth"},
-		{"CN-04, CS-20: a finite method's cells", pl.CellPosition("Cards", card.Methods[2]), "Cards_PriceForCell"},
-		{"CN-05, CS-20, CS-23: a finite method's cell reader", pl.CellFn("Cards", card.Methods[2]), "gd_Cards_PriceForCell"},
+		{"CS-21, DECISIONS 767: an optional member's underscore is its escape", pl.ViewMember(f("default")), "default_"},
+		{"CS-21, DECISIONS 767: an optional stored result's too", pl.ViewResultMember(card.Methods[1]), "floor_"},
+		{"CN-05, CS-11: stored result", pl.Stored("Cards", card.Methods[2]), "gd_Cards_Worth"},
+		{"CN-04, CS-20: a finite method's cells", pl.CellPosition("Cards", card.Methods[3]), "Cards_PriceForCell"},
+		{"CN-05, CS-20, CS-23: a finite method's cell reader", pl.CellFn("Cards", card.Methods[3]), "gd_Cards_PriceForCell"},
 		{"CN-03, CS-25: a lookup", pl.FnName(d.fn("costOf")), "gd_CostOf"},
 		{"CN-03, CL-19: a structured result's value", pl.ResultContainer(d.fn("costOf")), "gd_CostOfResult"},
 		{"CN-04, CS-25: a lookup's result row", pl.Row(pl.ResultPosition(d.fn("costOf"))), "gd_CostOfResultRow"},
@@ -244,12 +250,12 @@ func cValueRows(d cDeck) []cPlanRow {
 		{"CN-03, CS-24: a precomputed record's acquisition", pl.ResultAcquire(d.fn("top")), "gd_GetTopResult"},
 		{"CS-20, DECISIONS 742: a member escaped as CN-06 escapes a parameter", pl.ViewMember(f("new")), "new_"},
 		{"CS-21, CN-10: an optional member renamed by @c(name:)", pl.ViewMember(f("bonus")), "Extra_"},
-		{"CS-20: a stored result's member", pl.ViewResultMember(card.Methods[1]), "worth"},
+		{"CS-20: a stored result's member", pl.ViewResultMember(card.Methods[2]), "worth"},
 		{"CS-20: a case's union member", pl.ViewCaseMember(effect.Cases[0]), "heal"},
 		{"CS-20: a branch's union member", pl.ViewBranchMember(fit.Branches[0]), "small"},
 		{"CS-20: a define ref's value member", pl.ViewValueMember(f("monster")), "monsterValue"},
 		{"CN-05, CS-14: At<Branch>", pl.AtBranch("Cards_Fits", fit.Branches[1]), "gd_Cards_Fits_AtLarge"},
-		{"CN-04, CL-03: a stored result's position, as a field's", pl.StoredPosition("Cards", card.Methods[1]), "Cards_Worth"},
+		{"CN-04, CL-03: a stored result's position, as a field's", pl.StoredPosition("Cards", card.Methods[2]), "Cards_Worth"},
 		{"CN-06: a C library name", ir.CParamName("errno"), "errno_"},
 		{"CN-06: a canon prefix", ir.CParamName("canonical"), "canonical_"},
 		{"CN-06: a plain name", ir.CParamName("gold"), "gold"},

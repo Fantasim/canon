@@ -220,7 +220,7 @@ const (
 	findEmptyFormat    = "    (void)%s;\n    *%s = 0u;\n    return false;\n"
 	eqFormat           = "(%s) == (%s)"
 	cmpFormat          = "(%[1]s < %[2]s ? -1 : %[1]s > %[2]s ? 1 : 0)"
-	memberTestFormat   = "(%s == %du ? UINT64_C(%d) : %s)"
+	memberTestFormat   = "(%s == %s ? UINT64_C(%d) : %s)"
 	armCaseFormat      = "    case %[1]d:\n        if (%[2]s) {\n            *out = (%[3]s)%[4]d;\n            return true;\n        }\n        break;\n"
 	armReadFormat      = "    if (%[1]s->%[2]s == %[3]d) {\n        (void)%[4]s(%[5]s, &%[1]s->%[6]s.%[7]s);\n    }\n"
 	armValueSetFormat  = "    if (%[1]s->%[2]s == %[3]d) {\n        %[1]s->%[4]s = %[5]s;\n    }\n"

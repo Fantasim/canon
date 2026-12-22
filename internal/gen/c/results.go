@@ -59,8 +59,8 @@ func (w *walker) pooled(name, s string) (string, error) {
 	return fmt.Sprintf(strFormat, w.g.pl.Pool(), fmt.Sprintf(uintMacroFormat, at), fmt.Sprintf(uintMacroFormat, len(s))), nil
 }
 
-// refLiteral is a ref result as its getter's C type (CS-15): the target's id enumerator, or its string key from the pool;
-// a key of another type is a construct this generator does not write.
+// refLiteral is a ref result as its getter's C type (CS-15): the target's id enumerator, or its key, a string from the
+// pool or an integer's or enum's constant.
 func (w *walker) refLiteral(name string, t *ir.TypeRef, ret string, v value.Value) (string, error) {
 	k, ok := v.(*value.Ref)
 	r := ir.RefLeaf(*t).Ref
@@ -70,8 +70,17 @@ func (w *walker) refLiteral(name string, t *ir.TypeRef, ret string, v value.Valu
 	if rec, isRec := r.Elem.(*ir.Record); isRec && ret == w.g.planOf(r.Pkg).IDName(rec) {
 		return w.g.planOf(r.Pkg).IDMember(rec, k.Key.Text()), nil
 	}
-	if ret != strType {
-		return "", fmt.Errorf(fmtKind, ErrUnbuilt, name, t.Kind)
+	key := refKey(t)
+	if key == nil {
+		return w.pooled(name, k.Key.Text())
 	}
-	return w.pooled(name, k.Key.Text())
+	c := &ir.Const{Name: name, Type: *key, V: &value.Int{V: k.Key.I}}
+	if en, isEnum := key.Named.(*ir.Enum); isEnum {
+		c.V = &value.Member{Index: ir.MemberIndex(en, k.Key.S)}
+	}
+	write, ok := constTexts[key.Kind]
+	if !ok {
+		return "", fmt.Errorf(fmtKind, ErrUnbuilt, name, key.Kind)
+	}
+	return write(w.g, c)
 }

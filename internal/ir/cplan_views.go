@@ -19,10 +19,13 @@ func CParamName(name string) string {
 // memberWord is a field's, method's or case's view member before CN-06's escape: its @c(name:), else its Canon name (DECISIONS 742).
 func memberWord(n NameOptions, canon string) string { return CParamName(cWord(n, canon)) }
 
-// ViewMember is the member of a record's or case's view holding field f (CODEGEN.md §8a.6 CS-20, CS-21; DECISIONS 742): f's C word escaped as CN-06 escapes a parameter, with `_` after it when f is optional.
+// optionalWord is an optional field's or method's view member: its word then `_`, which makes a word CN-06 escapes a legal name with no second underscore (DECISIONS 767).
+func optionalWord(n NameOptions, canon string) string { return cWord(n, canon) + underscore }
+
+// ViewMember is the member of a record's or case's view holding field f (CODEGEN.md §8a.6 CS-20, CS-21; DECISIONS 742): f's C word escaped as CN-06 escapes a parameter, or with `_` after it when f is optional, which is its escape too (DECISIONS 767).
 func (pl *CNamePlan) ViewMember(f *Field) string {
 	if f.Optional {
-		return memberWord(f.C, f.Name) + underscore
+		return optionalWord(f.C, f.Name)
 	}
 	return memberWord(f.C, f.Name)
 }
@@ -32,10 +35,10 @@ func (pl *CNamePlan) ViewValueMember(f *Field) string {
 	return memberWord(f.C, f.Name) + cruntime.CValue
 }
 
-// ViewResultMember is the member holding the stored result of method fn, or its cells, its C word escaped, with `_` after it when its result is optional (CS-20, CS-21; DECISIONS 747 (7)).
+// ViewResultMember is the member holding the stored result of method fn, or its cells, its C word escaped, or with `_` after it when its result is optional (CS-20, CS-21; DECISIONS 747 (7), 767).
 func (pl *CNamePlan) ViewResultMember(fn *ExportFn) string {
 	if fn.Result.Kind == types.Optional {
-		return memberWord(fn.C, fn.Name) + underscore
+		return optionalWord(fn.C, fn.Name)
 	}
 	return memberWord(fn.C, fn.Name)
 }
@@ -134,12 +137,13 @@ func (pl *CNamePlan) member(sc *nameScope, n NameOptions, canon, origin string, 
 	return false
 }
 
-// optionalMember reports whether an optional member of word canon, or of its @c(name:) n, can be written: a word CN-06 escapes would hold __ once the member's _ follows, E8011 cReserved, renamed by @c(name:) (DECISIONS 746 (2)).
+// optionalMember reports whether an optional member of word canon, or of its @c(name:) n, can be written: a word ending in `_` would hold __ once the member's own follows, E8011 cReserved, renamed by @c(name:) (DECISIONS 767).
 func (pl *CNamePlan) optionalMember(sc *nameScope, n NameOptions, canon, origin string, item any) bool {
-	if memberWord(n, canon) == cWord(n, canon) {
+	name := optionalWord(n, canon)
+	if !cMemberShape.MatchString(name) {
 		return true
 	}
-	pl.problems = append(pl.problems, GoNameProblem{Kind: GoNotIdentifier, Scope: sc.what, Name: memberWord(n, canon) + underscore, Origin: origin, Item: item, Reserved: true})
+	pl.problems = append(pl.problems, GoNameProblem{Kind: GoNotIdentifier, Scope: sc.what, Name: name, Origin: origin, Item: item, Reserved: true})
 	return false
 }
 

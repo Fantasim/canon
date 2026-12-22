@@ -1,0 +1,18 @@
+DECISIONS 767, CODEGEN.md §3.3 CN-06, §8a.6 CS-21: an optional floor's member floor_ meets the member of a required floor_: E8005 both at the later field, renamed by @c(name:).
+-- a/a.canon --
+package a
+
+/// A record.
+record Rec {
+  /// Maybe a floor.
+  floor: Int?
+  /// A floor.
+  floor_: Int
+}
+
+emit c { out: "@features/a/c" }
+-- findings.txt --
+error[E8005]  a/a.canon:8:3
+  c: floor_ is generated for both a.Rec.floor and a.Rec.floor_; rename one of them with @c(name:)
+
+1 error, 0 warnings in 1 package (…)

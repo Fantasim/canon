@@ -12,7 +12,9 @@ gd gd_CardId_FromWire
 gd gd_CardId_IsRetired
 gd gd_CardId_ToWire
 gd gd_CardView
+gd gd_CardView_GetDefault
 gd gd_CardView_GetExtra
+gd gd_CardView_GetFloor
 gd gd_CardView_GetMaybeGold
 gd gd_CardView_GetTree
 gd gd_Cards
@@ -33,8 +35,10 @@ gd gd_Cards_Fits_AtSmall
 gd gd_Cards_Fits_Begin
 gd gd_Cards_Fits_Len
 gd gd_Cards_Fits_Next
+gd gd_Cards_Floor
 gd gd_Cards_Get
 gd gd_Cards_GetCost
+gd gd_Cards_GetDefault
 gd gd_Cards_GetEffect
 gd gd_Cards_GetExtra
 gd gd_Cards_GetFit
@@ -227,9 +231,11 @@ gd gd_kSizeCount
 gd gd_kSuitCount
 gd_CardView Extra_
 gd_CardView cost
+gd_CardView default_
 gd_CardView effect
 gd_CardView fit
 gd_CardView fits
+gd_CardView floor_
 gd_CardView foe
 gd_CardView grid
 gd_CardView hand
