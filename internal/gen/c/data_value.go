@@ -27,6 +27,8 @@ var (
 	binOpenIDText string
 	//go:embed text/bin/member_at.txt
 	binMemberAtText string
+	//go:embed text/bin/codes.txt
+	binCodesText string
 	//go:embed text/bin/keys_of.txt
 	binKeysOfText string
 	//go:embed text/bin/wrapper.txt
@@ -159,10 +161,7 @@ func (d *dataValue) add(w word, reads string) {
 // close writes the value's header block, its container, its row type, then its accessors, under the hash of that text with the blocks of every type it names or fills (CBR-01).
 func (d *dataValue) close(t *ir.TypeRef) {
 	g := d.r.g
-	reached := g.reached(t)
-	if d.v.Type.Coded != nil {
-		reached += space + g.pl.IDName(d.rec)
-	}
+	reached := g.reached(t) // a coded table's own id is named by its Get, in the text
 	externs, reads := g.stampReads(reached)
 	var members writer
 	for _, m := range d.members {

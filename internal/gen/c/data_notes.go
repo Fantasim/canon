@@ -94,13 +94,21 @@ func (j *judging) noteNones(depth int, srcs []*ir.Source, at string) {
 	}
 }
 
-// noteDependent notes a dependent value whose tag x was read at offset at: its arguments that can read none, and its discriminant when that is in the record.
-func (j *judging) noteDependent(depth int, t *ir.TypeRef, dep *ir.Dependent, at, x string) {
+// noteOf is what the record judges of a dependent value of type t: its arguments that can read none, and its discriminant when that is in the record; nothing when it holds neither.
+func (j *judging) noteOf(t *ir.TypeRef, dep *ir.Dependent) note {
 	nt := note{nones: j.nonePaths(t.Args)}
-	if path, inside := argPath(j.binds, t.Args, dep.DiscParam); inside {
-		nt.disc, nt.dep = j.discPath(resolve(j.class, append(path, dep.DiscPath...))), dep
+	if path, inside := argPath(t.Args, dep.DiscParam); inside {
+		nt.disc, nt.dep = j.discPath(resolve(j.class, slices.Concat(path, dep.DiscPath))), dep
 	}
-	if len(nt.nones) == 0 && len(nt.disc) == 0 {
+	return nt
+}
+
+// judges reports a note that holds something to judge.
+func (nt *note) judges() bool { return len(nt.nones)+len(nt.disc) > 0 }
+
+// noteDependent notes nt of a dependent value whose tag x was read at offset at.
+func (j *judging) noteDependent(depth int, nt note, at, x string) {
+	if !nt.judges() {
 		return
 	}
 	j.note(depth, nt, at)
@@ -122,7 +130,7 @@ func (j *judging) note(depth int, nt note, at string) {
 func (j *judging) nonePaths(srcs []*ir.Source) []fieldPath {
 	var out []fieldPath
 	for i := range srcs {
-		path, inside := argPath(j.binds, srcs, i)
+		path, inside := argPath(srcs, i)
 		if p := resolve(j.class, path); inside && len(p) > 0 && p.last().Optional {
 			out = append(out, p)
 		}
@@ -130,25 +138,15 @@ func (j *judging) nonePaths(srcs []*ir.Source) []fieldPath {
 	return out
 }
 
-// argPath is the wire path in the current record that argument i of args reads (BINARY.md §6.3), binds the arguments of the dependents enclosing it in that record, innermost last: a field's own; a parameter's of the type function whose arm holds the value, followed through the enclosing dependent's arguments; a record parameter, a map key or no binding is not one.
-func argPath(binds [][]*ir.Source, args []*ir.Source, i int) ([]string, bool) {
-	var path []string
-	for level := len(binds); i >= 0 && i < len(args); {
-		s := args[i]
-		path = append(slices.Clone(s.WirePath), path...)
-		if s.From == types.ArgField {
-			return path, true
-		}
-		if s.From != types.ArgParam || level == 0 {
-			break
-		}
-		level--
-		args, i = binds[level], s.Param
+// argPath is the wire path in the current record that argument i of args reads (BINARY.md §6.3): a field's; a record parameter, a map key or no binding is not one, and no arm is a dependent type of its own (E8017), whose arguments would be its parameters.
+func argPath(args []*ir.Source, i int) ([]string, bool) {
+	if i < 0 || i >= len(args) || args[i].From != types.ArgField {
+		return nil, false
 	}
-	return nil, false
+	return args[i].WirePath, true
 }
 
-// resolve is wire path segs from a record or case c, nil when it crosses a ref, a variant, an optional or another value that is no record (BINARY.md §6.3).
+// resolve is wire path segs from a record or case c, nil when it crosses a ref or another value that is no record (BINARY.md §6.3); none crosses an optional (E3803).
 func resolve(c class, segs []string) fieldPath {
 	var out fieldPath
 	for len(segs) > 0 {
@@ -162,7 +160,7 @@ func resolve(c class, segs []string) fieldPath {
 			break
 		}
 		rec, ok := slot.Field.Type.Named.(*ir.Record)
-		if !ok || slot.Field.Type.Kind != types.Record || slot.Field.Optional {
+		if !ok || slot.Field.Type.Kind != types.Record {
 			return nil
 		}
 		c = class{rec, rec.QName(), rec.Doc, rec.Fields, rec.Methods}
@@ -225,7 +223,7 @@ func (j *judging) judgeTag(nt *note, at string) {
 	n, x := j.local()
 	differs := fmt.Sprintf(binDiffersFormat, x, fmt.Sprintf(binWordFormat, nt.word+1))
 	j.w.textf(nestedDepth, binPeekedText, n, j.peekedDisc(nt.disc))
-	j.w.textf(nestedDepth, binRefuseWithText, differs, j.r.refuser(binStemRefuseText), at, j.r.refusal(binVariantArmMismatch, nt.site, ""), j.r.memberName(nt.dep, x))
+	j.w.textf(nestedDepth, binRefuseNamedText, differs, j.r.refuser(binStemRefuseText), at, j.r.refusal(binVariantArmMismatch, nt.site, ""), j.r.memberName(nt.dep, x))
 }
 
 // peekedDisc is the ordinal the discriminant at path p holds: a Bool's bit, the ordinal its read kept, or a look into its record.
@@ -281,6 +279,10 @@ func (r *reader) peek(p fieldPath) string {
 	name := r.name(binStemPeek + underscore + p[0].class.qname)
 	r.made[key] = name
 	r.fns.blank()
-	r.fns.write(fmt.Sprintf(binPeekText, name, fillArea(areaBytes(plan), w.String())+w.String()))
+	head := fillArea(areaBytes(plan), w.String())
+	if _, names := usedIn(w.String(), parameter{name: cruntime.CParamPos}); names == "" {
+		head = binBitsHere // the record is not read past its bits
+	}
+	r.fns.write(fmt.Sprintf(binPeekText, name, head+w.String()))
 	return name
 }

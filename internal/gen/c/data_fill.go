@@ -28,12 +28,11 @@ var (
 	binFillHeldText string
 )
 
-// fill is one view being filled from a checked value's bytes: its reader, its class, its bit area, and the writer of absent members, whose empty string points at the file's first byte (CS-21).
+// fill is one view being filled from a checked value's bytes: its reader, its class and its bit area.
 type fill struct {
 	r     *reader
 	class class
 	plan  *binwire.Plan
-	walk  *walker
 	w     writer
 }
 
@@ -56,7 +55,7 @@ func (r *reader) filler(t ir.Type) string {
 
 // fillClass writes the fill of a record's or a case's view: its presence bits, then each field and stored result.
 func (r *reader) fillClass(c class, view string) string {
-	f := &fill{r: r, class: c, plan: binwire.PlanOf(c.fields, c.fns), walk: &walker{g: r.g, empty: binFileVar}}
+	f := &fill{r: r, class: c, plan: binwire.PlanOf(c.fields, c.fns)}
 	units := []string{f.has()}
 	for _, s := range f.plan.Slots {
 		if slotType(s).Kind != types.Never {
@@ -121,7 +120,11 @@ func (f *fill) has() string {
 		for j, b := range bits[i:min(i+bitsPerByte, len(bits))] {
 			terms = append(terms, fmt.Sprintf(ternaryFormat, bitText(b), countText(1<<j), zeroRow))
 		}
-		w.line(1, binHasSetFormat, cruntime.CMemberHas, i/bitsPerByte, strings.Join(terms, binBitOr))
+		byte := strings.Join(terms, binBitOr)
+		if len(terms) > 1 {
+			byte = paren(byte)
+		}
+		w.line(1, binHasSetFormat, cruntime.CMemberHas, i/bitsPerByte, byte)
 	}
 	return w.String()
 }
@@ -166,11 +169,7 @@ func (f *fill) absent(s binwire.Slot, lv, value string, t *ir.TypeRef) {
 		return
 	}
 	f.w.lines(1, binElseText)
-	a := &accessor{}
-	if err := f.walk.zeroMember(a, nestedDepth, lv, t, false); err != nil {
-		f.r.fail(err.Error())
-	}
-	f.w.write(a.body.String())
+	f.r.zero(&f.w, nestedDepth, lv, t)
 	if value != "" {
 		f.w.line(nestedDepth, assignFormat, value, zeroText)
 	}

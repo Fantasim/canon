@@ -115,6 +115,7 @@ type binHelper struct {
 
 // binHelpers are those parts in their order, each after what it calls (CODEGEN.md §8a.12 CBR-13).
 var binHelpers = []binHelper{
+	{binStemPlain, plainSource},
 	{binStemText, textsSource},
 	{binStemRefusals, refuseSource},
 	{binStemRefuse, refuseWith(binStemRefuse, &binRefuseText)},

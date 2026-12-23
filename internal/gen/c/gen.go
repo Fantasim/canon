@@ -33,11 +33,13 @@ type gen struct {
 	foreign  map[string]*foreignPkg
 	includes map[string]bool
 	ordinals map[string]string
-	partOver int // the lines a data emit's generated body may hold (CODEGEN.md §2.11)
-	err      error
+	// partOver is the most lines a data emit's generated body holds (CODEGEN.md §2.11), codeReads how its reader reads each coded table's codes in order (codeInOrder).
+	partOver  int
+	codeReads map[*ir.Record]string
+	err       error
 }
 
-// Generate is the C generator (ir.Generator): for p's emit c in types, data or baked mode, canon_c.h (in data mode with canon_c_bin.h and canon_c_bin.c, §8a.12 CBR-12), <last>.gen.h with the type-level blocks (constants, enums, kind and branch enums, ids, bound constants) after the headers of the imports whose types it names, <last>.gen.c, and C++'s defines header when a declaration has @cpp(defines:) (CODEGEN.md §8a.1 CS-01, §8a.4, §8a.5 CS-16, §2.7, §2.8; DECISIONS 733).
+// Generate is the C generator (ir.Generator): for p's emit c, canon_c.h (in data mode with canon_c_bin.h and canon_c_bin.c, §8a.12 CBR-12), <last>.gen.h with the type-level blocks after the headers of the imports whose types it names, <last>.gen.c, and C++'s defines header when a declaration has @cpp(defines:) (CODEGEN.md §8a.1 CS-01, §8a.4, §8a.5 CS-16, §2.7, §2.8; DECISIONS 733).
 func Generate(p *ir.Package, e *ir.Emit) ([]ir.File, error) { return generate(p, e, ir.PartLines) }
 
 // generate is Generate, a data emit's bodies cut into parts past partOver lines.
@@ -48,7 +50,7 @@ func generate(p *ir.Package, e *ir.Emit, partOver int) ([]ir.File, error) {
 	if e.Mode != ir.ModeTypes && e.Mode != ir.ModeBaked && e.Mode != ir.ModeData {
 		return nil, fmt.Errorf(fmtWrap, ErrEmit, e.Out)
 	}
-	g := &gen{p: p, e: e, pl: ir.PlanCNames(p, e), arrays: map[string]*cArray{}, foreign: map[string]*foreignPkg{}, includes: map[string]bool{}, partOver: partOver}
+	g := &gen{p: p, e: e, pl: ir.PlanCNames(p, e), arrays: map[string]*cArray{}, foreign: map[string]*foreignPkg{}, includes: map[string]bool{}, partOver: partOver, codeReads: map[*ir.Record]string{}}
 	if problems := g.pl.Problems(); len(problems) > 0 {
 		return nil, fmt.Errorf(fmtWrap, ErrNames, problems[0].Name)
 	}

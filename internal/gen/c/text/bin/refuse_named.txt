@@ -1,0 +1,4 @@
+if (%[1]s) {
+    const canon_str s = %[5]s;
+    return %[2]s(c->err, %[3]s, %[4]du, &s);
+}

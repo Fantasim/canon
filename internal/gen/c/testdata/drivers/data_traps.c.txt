@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "mixed/mixed.gen.h"
 #include "refs/refs.gen.h"
 
 static jmp_buf back;
@@ -37,9 +38,16 @@ static struct {
     refs_PostView post_view;
     refs_PeerView peer_view;
     refs_ChainView chain_view;
+    mixed_Bytes code8;
+    mixed_Wides code16;
+    mixed_Shorts signed16;
+    mixed_Helds helds;
+    mixed_Signeds signeds;
+    mixed_HeldsRow held;
+    mixed_SignedsRow of_signed;
     canon_bin_error err;
-    uint8_t bytes[5][4096];
-    size_t len[5];
+    uint8_t bytes[10][4096];
+    size_t len[10];
     uint32_t at;
 } s;
 
@@ -58,6 +66,39 @@ static bool open_all(void) {
     const bool e = refs_Dens_Open(&s.dens, s.bytes[4], s.len[4], &s.err);
     if (a != b || b != c || c != d || d != e) abort();
     return a;
+}
+
+/* The lists and tables whose codes are of 8 and 16 bits. */
+static void open_codes(void) {
+    if (!mixed_Bytes_Open(&s.code8, s.bytes[5], s.len[5], &s.err)) abort();
+    if (!mixed_Wides_Open(&s.code16, s.bytes[6], s.len[6], &s.err)) abort();
+    if (!mixed_Shorts_Open(&s.signed16, s.bytes[7], s.len[7], &s.err)) abort();
+    if (!mixed_Helds_Open(&s.helds, s.bytes[8], s.len[8], &s.err)) abort();
+    if (!mixed_Signeds_Open(&s.signeds, s.bytes[9], s.len[9], &s.err)) abort();
+}
+
+/* Ids that are no member's and are one's modulo their code's width: each is judged as it is passed. */
+static void wraps(void) {
+    TRAPS((void)mixed_Bytes_Get(&s.code8, (mixed_ByteId)(mixed_ByteId_four + 256)));
+    TRAPS((void)mixed_Bytes_Get(&s.code8, (mixed_ByteId)256));
+    TRAPS((void)mixed_Bytes_Get(&s.code8, (mixed_ByteId)-1));
+    TRAPS((void)mixed_Wides_Get(&s.code16, (mixed_WideId)(mixed_WideId_one + 65536)));
+    TRAPS((void)mixed_Wides_Get(&s.code16, (mixed_WideId)-1));
+    TRAPS((void)mixed_Shorts_Get(&s.signed16, (mixed_ShortId)(mixed_ShortId_two + 65536)));
+    TRAPS((void)mixed_Shorts_Get(&s.signed16, (mixed_ShortId)(mixed_ShortId_five - 65536)));
+    TRAPS((void)mixed_Shorts_Get(&s.signed16, (mixed_ShortId)(mixed_ShortId_least + 65536)));
+    TRAPS((void)refs_Posts_Get(&s.posts, (refs_PostId)INT32_MIN));
+    TRAPS((void)refs_Posts_Get(&s.posts, (refs_PostId)INT32_MAX));
+    TRAPS((void)refs_Posts_Get(&s.posts, (refs_PostId)(refs_PostId_gate - 65536)));
+    s.held.i_ = 77u;
+    GOES(!mixed_Helds_Find(&s.helds, (mixed_ByteId)(mixed_ByteId_four + 256), &s.held) && s.held.i_ == 0u);
+    s.of_signed.i_ = 77u;
+    GOES(!mixed_Signeds_Find(&s.signeds, (mixed_ShortId)(mixed_ShortId_two + 65536), &s.of_signed) && s.of_signed.i_ == 0u);
+    GOES(mixed_Bytes_Get(&s.code8, mixed_ByteId_top).i_ == 0u && mixed_Bytes_Get(&s.code8, mixed_ByteId_four).i_ == 2u);
+    GOES(mixed_Wides_Get(&s.code16, mixed_WideId_most).i_ == 1u);
+    GOES(mixed_Shorts_Get(&s.signed16, mixed_ShortId_least).i_ == 1u && mixed_Shorts_Get(&s.signed16, mixed_ShortId_two).i_ == 2u);
+    GOES(mixed_Helds_Find(&s.helds, mixed_ByteId_four, &s.held) && s.held.i_ == 0u);
+    GOES(mixed_Signeds_Find(&s.signeds, mixed_ShortId_two, &s.of_signed) && s.of_signed.i_ == 0u);
 }
 
 /* Row i of each container, past its last one. */
@@ -98,13 +139,12 @@ static void misses(void) {
 }
 
 int main(int argc, char **argv) {
-    if (argc != 6) return 2;
-    load(0, argv[1]);
-    load(1, argv[2]);
-    load(2, argv[3]);
-    load(3, argv[4]);
-    load(4, argv[5]);
+    int i;
+    if (argc != 11) return 2;
+    for (i = 0; i < 10; i++) load(i, argv[i + 1]);
     if (!open_all()) return 3;
+    open_codes();
+    wraps();
     past(3u);
     past(UINT32_MAX);
     misses();

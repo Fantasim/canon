@@ -13,6 +13,8 @@ import (
 
 // The source a data emit's functions need before them (CODEGEN.md §8a.12 CBR-09, CBR-13): its texts, its refusals, the functions that refuse, a Float's bounds, its literals and the search of a define.
 var (
+	//go:embed text/bin/plain.txt
+	binPlainText string
 	//go:embed text/bin/texts.txt
 	binTextsText string
 	//go:embed text/bin/refusals.txt
@@ -124,6 +126,9 @@ func (r *reader) refusalRows() string {
 	}
 	return w.String()
 }
+
+// plainSource is the attribute of a function whose stores of zero stay stores (CBR-13).
+func plainSource(r *reader, _ string) string { return fmt.Sprintf(binPlainText, r.use(binStemPlain)) }
 
 // textsSource is the text object and the function giving a text's address in it.
 func textsSource(r *reader, _ string) string {

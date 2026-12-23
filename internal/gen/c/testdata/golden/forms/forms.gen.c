@@ -301,54 +301,59 @@ const unsigned char forms_d_ItemView_L7b268b83fdc3f770 = 0;
 
 const unsigned char forms_d_ShopView_Leb511fb1bde5d458 = 0;
 
+/* A function of many stores of zero, which clang would make a call of a string function. */
+#if defined(__clang__)
+#define forms_d_plain __attribute__((__no_builtin__))
+#else
+#define forms_d_plain
+#endif
+
 /* The texts this file's refusals name, NUL-terminated, each at the offset the refusals below give. */
 #ifndef CANON_BIN_NO_TEXT
 static const struct {
     char t0[1];
     char t1[6];
     char t2[11];
-    char t3[4];
-    char t4[10];
-    char t5[11];
-    char t6[24];
-    char t7[30];
-    char t8[19];
-    char t9[21];
-    char t10[19];
-    char t11[23];
-    char t12[25];
-    char t13[26];
-    char t14[27];
+    char t3[10];
+    char t4[11];
+    char t5[24];
+    char t6[30];
+    char t7[19];
+    char t8[21];
+    char t9[19];
+    char t10[23];
+    char t11[25];
+    char t12[26];
+    char t13[27];
+    char t14[24];
     char t15[24];
-    char t16[24];
-    char t17[6];
-    char t18[16];
-    char t19[7];
-    char t20[9];
-    char t21[13];
-    char t22[94];
-    char t23[10];
-    char t24[64];
-    char t25[10];
-    char t26[83];
-    char t27[10];
-    char t28[5];
+    char t16[6];
+    char t17[16];
+    char t18[7];
+    char t19[9];
+    char t20[13];
+    char t21[94];
+    char t22[10];
+    char t23[64];
+    char t24[10];
+    char t25[83];
+    char t26[10];
+    char t27[5];
+    char t28[10];
     char t29[10];
     char t30[10];
     char t31[10];
-    char t32[10];
-    char t33[77];
-    char t34[11];
-    char t35[12];
-    char t36[15];
-    char t37[4];
-    char t38[11];
-    char t39[7];
+    char t32[77];
+    char t33[11];
+    char t34[12];
+    char t35[15];
+    char t36[4];
+    char t37[11];
+    char t38[7];
 } forms_d_texts = {
     "",
     "UInt8",
     "forms.Side",
-    "Int",
     "own.Metal",
     "forms.Rank",
     "String | \"none\" | \"all\"",
@@ -399,26 +404,26 @@ static const char *forms_d_text(uint32_t at) {
 static const struct {
     uint16_t code, tmpl, from, want;
 } forms_d_refusals[] = {
-    {CANON_BIN_UNKNOWN_VALUE, 356u, 450u, 0u},
-    {CANON_BIN_NO_ENTRY, 460u, 524u, 0u},
-    {CANON_BIN_LITERAL, 0u, 43u, 0u},
-    {CANON_BIN_BYTE_LENGTH, 534u, 617u, 627u},
-    {CANON_BIN_LITERAL, 0u, 67u, 0u},
-    {CANON_BIN_LITERAL, 0u, 116u, 0u},
-    {CANON_BIN_LITERAL, 0u, 156u, 0u},
-    {CANON_BIN_UNKNOWN_VALUE, 356u, 632u, 0u},
-    {CANON_BIN_UNKNOWN_VALUE, 356u, 642u, 0u},
-    {CANON_BIN_LITERAL, 0u, 204u, 0u},
-    {CANON_BIN_LITERAL, 0u, 230u, 0u},
-    {CANON_BIN_UNKNOWN_VALUE, 356u, 652u, 0u},
-    {CANON_BIN_LITERAL, 0u, 257u, 0u},
-    {CANON_BIN_UNKNOWN_VALUE, 356u, 662u, 0u},
-    {CANON_BIN_LITERAL, 0u, 311u, 0u},
+    {CANON_BIN_UNKNOWN_VALUE, 352u, 446u, 0u},
+    {CANON_BIN_NO_ENTRY, 456u, 520u, 0u},
+    {CANON_BIN_LITERAL, 0u, 39u, 0u},
+    {CANON_BIN_BYTE_LENGTH, 530u, 613u, 623u},
+    {CANON_BIN_LITERAL, 0u, 63u, 0u},
+    {CANON_BIN_LITERAL, 0u, 112u, 0u},
+    {CANON_BIN_LITERAL, 0u, 152u, 0u},
+    {CANON_BIN_UNKNOWN_VALUE, 352u, 628u, 0u},
+    {CANON_BIN_UNKNOWN_VALUE, 352u, 638u, 0u},
+    {CANON_BIN_LITERAL, 0u, 200u, 0u},
+    {CANON_BIN_LITERAL, 0u, 226u, 0u},
+    {CANON_BIN_UNKNOWN_VALUE, 352u, 648u, 0u},
+    {CANON_BIN_LITERAL, 0u, 253u, 0u},
+    {CANON_BIN_UNKNOWN_VALUE, 352u, 658u, 0u},
+    {CANON_BIN_LITERAL, 0u, 307u, 0u},
     {CANON_BIN_ABSENT_BIT, 0u, 0u, 0u},
     {CANON_BIN_NEVER_PRESENT, 0u, 0u, 0u},
-    {CANON_BIN_VALUE, 672u, 749u, 760u},
-    {CANON_BIN_VALUE, 672u, 772u, 787u},
-    {CANON_BIN_VALUE, 672u, 791u, 802u},
+    {CANON_BIN_VALUE, 668u, 745u, 756u},
+    {CANON_BIN_VALUE, 668u, 768u, 783u},
+    {CANON_BIN_VALUE, 668u, 787u, 798u},
 };
 
 static CANON_BIN_COLD bool forms_d_refuse(canon_bin_error *err, uint32_t at, uint32_t d) {
@@ -429,10 +434,10 @@ static CANON_BIN_COLD bool forms_d_refuse(canon_bin_error *err, uint32_t at, uin
     return canon_bin_fail(err, (canon_bin_code)forms_d_refusals[d].code, at, forms_d_text(forms_d_refusals[d].tmpl), args, want != 0u ? 2u : from != 0u ? 1u : 0u);
 }
 
-static CANON_BIN_COLD bool forms_d_refuse_text(canon_bin_error *err, uint32_t at, uint32_t d, canon_str text) {
+static CANON_BIN_COLD bool forms_d_refuse_text(canon_bin_error *err, uint32_t at, uint32_t d, const canon_str *text) {
     canon_bin_arg args[2];
     canon_bin_set_static(&args[0], forms_d_text(forms_d_refusals[d].from));
-    canon_bin_set_text(&args[1], text);
+    canon_bin_set_text(&args[1], *text);
     return canon_bin_fail(err, (canon_bin_code)forms_d_refusals[d].code, at, forms_d_text(forms_d_refusals[d].tmpl), args, 2u);
 }
 
@@ -500,8 +505,9 @@ static const uint8_t forms_d_codes_forms_Code[] = {
 };
 /* The i-th member, codes ascending: its code and its key. */
 static int64_t forms_d_member_forms_Code(uint32_t i, canon_str *key) {
-    *key = forms_CodeId_ToWire((forms_CodeId)forms_d_codes_forms_Code[i]);
-    return (int64_t)forms_d_codes_forms_Code[i];
+    const uint8_t code = (uint8_t)forms_d_codes_forms_Code[i];
+    *key = forms_CodeId_ToWire((forms_CodeId)code);
+    return (int64_t)code;
 }
 
 /* A member, retired ones included, has this code. */
@@ -541,7 +547,7 @@ static void forms_d_fill_forms_Code(const uint8_t *b, const uint8_t **pp, forms_
     const uint8_t *bits = p;
     p += 1u;
     (void)b;
-    out->has_[0] = (uint8_t)((canon_bin_bit(bits, 0u) ? 1u : 0u));
+    out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
     out->code = (uint8_t)canon_bin_get_uvarint(&p);
     if (canon_bin_bit(bits, 0u)) {
         out->next_ = (forms_CodeId)(uint8_t)canon_bin_get_uvarint(&p);
@@ -559,7 +565,7 @@ static bool forms_d_judge_forms_Event(canon_bin_cursor *c, const uint8_t **key) 
     }
     {
         int64_t x2;
-        if (!canon_bin_read_int(c, (-INT64_C(9223372036854775807) - 1), INT64_C(9223372036854775807), forms_d_text(18u), &x2)) return false;
+        if (!canon_bin_read_int(c, (-INT64_C(9223372036854775807) - 1), INT64_C(9223372036854775807), NULL, &x2)) return false;
     }
     return true;
 }
@@ -585,11 +591,11 @@ static bool forms_d_judge_forms_Step(canon_bin_cursor *c, const uint8_t **key) {
     {
         *key = c->p;
         uint32_t x1;
-        if (!canon_bin_read_ordinal(c, 3u, CANON_BIN_MEMBER, forms_d_text(22u), &x1)) return false;
+        if (!canon_bin_read_ordinal(c, 3u, CANON_BIN_MEMBER, forms_d_text(18u), &x1)) return false;
     }
     {
         int64_t x2;
-        if (!canon_bin_read_int(c, (-INT64_C(9223372036854775807) - 1), INT64_C(9223372036854775807), forms_d_text(18u), &x2)) return false;
+        if (!canon_bin_read_int(c, (-INT64_C(9223372036854775807) - 1), INT64_C(9223372036854775807), NULL, &x2)) return false;
     }
     return true;
 }
@@ -617,12 +623,12 @@ static bool forms_d_judge_forms_Tier(canon_bin_cursor *c, const canon_bin_keys *
     {
         *key = c->p;
         uint32_t x1;
-        if (!canon_bin_read_ordinal(c, 3u, CANON_BIN_MEMBER, forms_d_text(32u), &x1)) return false;
+        if (!canon_bin_read_ordinal(c, 3u, CANON_BIN_MEMBER, forms_d_text(28u), &x1)) return false;
     }
     if (canon_bin_bit(bits, 0u)) {
         const uint32_t at2 = canon_bin_offset(c);
         uint32_t x2;
-        if (!canon_bin_read_ordinal(c, 3u, CANON_BIN_MEMBER, forms_d_text(32u), &x2)) return false;
+        if (!canon_bin_read_ordinal(c, 3u, CANON_BIN_MEMBER, forms_d_text(28u), &x2)) return false;
         uint32_t r2;
         if (!canon_bin_find_int(k, (int64_t)x2, &r2)) return forms_d_refuse_number(c->err, at2, 1u, (int64_t)forms_Rank_Member((size_t)x2));
     }
@@ -643,7 +649,7 @@ static void forms_d_fill_forms_Tier(const uint8_t *b, const uint8_t **pp, forms_
     const uint8_t *bits = p;
     p += 1u;
     (void)b;
-    out->has_[0] = (uint8_t)((canon_bin_bit(bits, 0u) ? 1u : 0u));
+    out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
     out->rank = forms_Rank_Member((size_t)canon_bin_get_uvarint(&p));
     if (canon_bin_bit(bits, 0u)) {
         out->over_ = forms_Rank_Member((size_t)canon_bin_get_uvarint(&p));
@@ -665,7 +671,7 @@ static bool forms_d_judge_forms_Unions(canon_bin_cursor *c) {
     {
         const uint32_t at1 = canon_bin_offset(c);
         uint32_t x1;
-        if (!canon_bin_read_ordinal(c, 3u, CANON_BIN_SELECTOR, forms_d_text(43u), &x1)) return false;
+        if (!canon_bin_read_ordinal(c, 3u, CANON_BIN_SELECTOR, forms_d_text(39u), &x1)) return false;
         if (x1 == 0u) {
             canon_str x2;
             if (!canon_bin_read_str(c, &x2)) return false;
@@ -675,7 +681,7 @@ static bool forms_d_judge_forms_Unions(canon_bin_cursor *c) {
     {
         const uint32_t at3 = canon_bin_offset(c);
         uint32_t x3;
-        if (!canon_bin_read_ordinal(c, 3u, CANON_BIN_SELECTOR, forms_d_text(67u), &x3)) return false;
+        if (!canon_bin_read_ordinal(c, 3u, CANON_BIN_SELECTOR, forms_d_text(63u), &x3)) return false;
         if (x3 == 0u) {
             const uint32_t at4 = canon_bin_offset(c);
             canon_str x4;
@@ -686,7 +692,7 @@ static bool forms_d_judge_forms_Unions(canon_bin_cursor *c) {
     }
     {
         uint32_t x5;
-        if (!canon_bin_read_ordinal(c, 2u, CANON_BIN_SELECTOR, forms_d_text(97u), &x5)) return false;
+        if (!canon_bin_read_ordinal(c, 2u, CANON_BIN_SELECTOR, forms_d_text(93u), &x5)) return false;
         if (x5 == 0u) {
             uint32_t x6;
             if (!canon_bin_read_ordinal(c, 2u, CANON_BIN_MEMBER, forms_d_text(7u), &x6)) return false;
@@ -695,7 +701,7 @@ static bool forms_d_judge_forms_Unions(canon_bin_cursor *c) {
     {
         const uint32_t at7 = canon_bin_offset(c);
         uint32_t x7;
-        if (!canon_bin_read_ordinal(c, 2u, CANON_BIN_SELECTOR, forms_d_text(116u), &x7)) return false;
+        if (!canon_bin_read_ordinal(c, 2u, CANON_BIN_SELECTOR, forms_d_text(112u), &x7)) return false;
         if (x7 == 0u) {
             uint32_t x8;
             if (!canon_bin_read_ordinal(c, 2u, CANON_BIN_MEMBER, forms_d_text(7u), &x8)) return false;
@@ -704,16 +710,16 @@ static bool forms_d_judge_forms_Unions(canon_bin_cursor *c) {
     }
     {
         uint32_t x9;
-        if (!canon_bin_read_ordinal(c, 2u, CANON_BIN_SELECTOR, forms_d_text(137u), &x9)) return false;
+        if (!canon_bin_read_ordinal(c, 2u, CANON_BIN_SELECTOR, forms_d_text(133u), &x9)) return false;
         if (x9 == 0u) {
             uint32_t x10;
-            if (!canon_bin_read_ordinal(c, 3u, CANON_BIN_MEMBER, forms_d_text(22u), &x10)) return false;
+            if (!canon_bin_read_ordinal(c, 3u, CANON_BIN_MEMBER, forms_d_text(18u), &x10)) return false;
         }
     }
     {
         const uint32_t at11 = canon_bin_offset(c);
         uint32_t x11;
-        if (!canon_bin_read_ordinal(c, 2u, CANON_BIN_SELECTOR, forms_d_text(156u), &x11)) return false;
+        if (!canon_bin_read_ordinal(c, 2u, CANON_BIN_SELECTOR, forms_d_text(152u), &x11)) return false;
         if (x11 == 0u) {
             canon_str x12;
             if (!canon_bin_read_str(c, &x12)) return false;
@@ -722,7 +728,7 @@ static bool forms_d_judge_forms_Unions(canon_bin_cursor *c) {
     }
     {
         uint32_t x13;
-        if (!canon_bin_read_ordinal(c, 2u, CANON_BIN_SELECTOR, forms_d_text(179u), &x13)) return false;
+        if (!canon_bin_read_ordinal(c, 2u, CANON_BIN_SELECTOR, forms_d_text(175u), &x13)) return false;
         if (x13 == 0u) {
             const uint32_t at14 = canon_bin_offset(c);
             uint64_t x14;
@@ -733,7 +739,7 @@ static bool forms_d_judge_forms_Unions(canon_bin_cursor *c) {
     {
         const uint32_t at15 = canon_bin_offset(c);
         uint32_t x15;
-        if (!canon_bin_read_ordinal(c, 2u, CANON_BIN_SELECTOR, forms_d_text(204u), &x15)) return false;
+        if (!canon_bin_read_ordinal(c, 2u, CANON_BIN_SELECTOR, forms_d_text(200u), &x15)) return false;
         if (x15 == 0u) {
             const uint32_t at16 = canon_bin_offset(c);
             uint64_t x16;
@@ -745,7 +751,7 @@ static bool forms_d_judge_forms_Unions(canon_bin_cursor *c) {
     {
         const uint32_t at17 = canon_bin_offset(c);
         uint32_t x17;
-        if (!canon_bin_read_ordinal(c, 2u, CANON_BIN_SELECTOR, forms_d_text(230u), &x17)) return false;
+        if (!canon_bin_read_ordinal(c, 2u, CANON_BIN_SELECTOR, forms_d_text(226u), &x17)) return false;
         if (x17 == 0u) {
             uint32_t x18;
             if (!canon_bin_read_ordinal(c, 2u, CANON_BIN_MEMBER, forms_d_text(7u), &x18)) return false;
@@ -755,30 +761,30 @@ static bool forms_d_judge_forms_Unions(canon_bin_cursor *c) {
     {
         const uint32_t at19 = canon_bin_offset(c);
         uint32_t x19;
-        if (!canon_bin_read_ordinal(c, 2u, CANON_BIN_SELECTOR, forms_d_text(257u), &x19)) return false;
+        if (!canon_bin_read_ordinal(c, 2u, CANON_BIN_SELECTOR, forms_d_text(253u), &x19)) return false;
         if (x19 == 0u) {
             const uint32_t at20 = canon_bin_offset(c);
             canon_str x20;
             if (!canon_bin_read_str(c, &x20)) return false;
             own_BeastId id20;
-            if (!own_BeastId_FromWire(x20, &id20)) return forms_d_refuse_text(c->err, at20, 11u, x20);
+            if (!own_BeastId_FromWire(x20, &id20)) return forms_d_refuse_text(c->err, at20, 11u, &x20);
             if (forms_d_is_literal(x20, 5u, 1u)) return forms_d_refuse(c->err, at19, 12u);
         }
     }
     {
         uint32_t x21;
-        if (!canon_bin_read_ordinal(c, 2u, CANON_BIN_SELECTOR, forms_d_text(281u), &x21)) return false;
+        if (!canon_bin_read_ordinal(c, 2u, CANON_BIN_SELECTOR, forms_d_text(277u), &x21)) return false;
         if (x21 == 0u) {
             const uint32_t at22 = canon_bin_offset(c);
             int64_t x22;
-            if (!canon_bin_read_int(c, INT64_C(-32768), INT64_C(32767), forms_d_text(305u), &x22)) return false;
+            if (!canon_bin_read_int(c, INT64_C(-32768), INT64_C(32767), forms_d_text(301u), &x22)) return false;
             if (!forms_d_held_own_Relic(x22)) return forms_d_refuse_number(c->err, at22, 13u, x22);
         }
     }
     if (canon_bin_bit(bits, 0u)) {
         const uint32_t at23 = canon_bin_offset(c);
         uint32_t x23;
-        if (!canon_bin_read_ordinal(c, 2u, CANON_BIN_SELECTOR, forms_d_text(311u), &x23)) return false;
+        if (!canon_bin_read_ordinal(c, 2u, CANON_BIN_SELECTOR, forms_d_text(307u), &x23)) return false;
         if (x23 == 0u) {
             canon_str x24;
             if (!canon_bin_read_str(c, &x24)) return false;
@@ -801,7 +807,7 @@ static void forms_d_fill_forms_Unions(const uint8_t *b, const uint8_t **pp, form
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
     p += 1u;
-    out->has_[0] = (uint8_t)((canon_bin_bit(bits, 0u) ? 1u : 0u));
+    out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
     {
         const uint32_t s = (uint32_t)canon_bin_get_uvarint(&p);
         out->us = s == 0u ? canon_bin_get_str(&p) : forms_d_literal(0u + s - 1u);
@@ -857,13 +863,11 @@ static void forms_d_fill_forms_Unions(const uint8_t *b, const uint8_t **pp, form
     *pp = p;
 }
 
-static const uint16_t forms_d_codes_forms_Item[] = {
-    UINT16_C(1), UINT16_C(5), UINT16_C(900),
-};
 /* The i-th member, codes ascending: its code and its key. */
 static int64_t forms_d_member_forms_Item(uint32_t i, canon_str *key) {
-    *key = forms_ItemId_ToWire((forms_ItemId)forms_d_codes_forms_Item[i]);
-    return (int64_t)forms_d_codes_forms_Item[i];
+    const uint16_t code = (uint16_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(forms_d_ItemId_4_L9d49fb91c80f51b9, (uint32_t)((size_t)(uint64_t)canon_c_bits32(forms_d_ItemId_5_L9d49fb91c80f51b9, (uint32_t)(i) * 2u, 2u)) * 10u, 10u));
+    *key = forms_ItemId_ToWire((forms_ItemId)code);
+    return (int64_t)code;
 }
 
 /* A member, retired ones included, has this code. */
@@ -878,7 +882,7 @@ static bool forms_d_judge_forms_Price(canon_bin_cursor *c) {
     {
         const uint32_t at1 = canon_bin_offset(c);
         int64_t x1;
-        if (!canon_bin_read_int(c, (-INT64_C(9223372036854775807) - 1), INT64_C(9223372036854775807), forms_d_text(18u), &x1)) return false;
+        if (!canon_bin_read_int(c, (-INT64_C(9223372036854775807) - 1), INT64_C(9223372036854775807), NULL, &x1)) return false;
         if (x1 < INT64_C(0) || x1 > INT64_C(1000000)) return forms_d_refuse(c->err, at1, 17u);
     }
     if (canon_bin_bit(bits, 0u)) {
@@ -894,7 +898,7 @@ static bool forms_d_judge_forms_Effect_heal(canon_bin_cursor *c) {
     {
         const uint32_t at1 = canon_bin_offset(c);
         int64_t x1;
-        if (!canon_bin_read_int(c, (-INT64_C(9223372036854775807) - 1), INT64_C(9223372036854775807), forms_d_text(18u), &x1)) return false;
+        if (!canon_bin_read_int(c, (-INT64_C(9223372036854775807) - 1), INT64_C(9223372036854775807), NULL, &x1)) return false;
         if (x1 < INT64_C(1)) return forms_d_refuse(c->err, at1, 18u);
     }
     return true;
@@ -906,16 +910,16 @@ static bool forms_d_judge_own_Spot(canon_bin_cursor *c) {
     {
         const uint32_t at1 = canon_bin_offset(c);
         int64_t x1;
-        if (!canon_bin_read_int(c, (-INT64_C(9223372036854775807) - 1), INT64_C(9223372036854775807), forms_d_text(18u), &x1)) return false;
+        if (!canon_bin_read_int(c, (-INT64_C(9223372036854775807) - 1), INT64_C(9223372036854775807), NULL, &x1)) return false;
         if (x1 < INT64_C(0) || x1 > INT64_C(99)) return forms_d_refuse(c->err, at1, 19u);
     }
     if (canon_bin_bit(bits, 0u)) {
         int64_t x2;
-        if (!canon_bin_read_int(c, INT64_C(-32768), INT64_C(32767), forms_d_text(305u), &x2)) return false;
+        if (!canon_bin_read_int(c, INT64_C(-32768), INT64_C(32767), forms_d_text(301u), &x2)) return false;
     }
     {
         uint32_t x3;
-        if (!canon_bin_read_ordinal(c, 3u, CANON_BIN_MEMBER, forms_d_text(334u), &x3)) return false;
+        if (!canon_bin_read_ordinal(c, 3u, CANON_BIN_MEMBER, forms_d_text(330u), &x3)) return false;
     }
     return true;
 }
@@ -949,7 +953,7 @@ static bool forms_d_judge_forms_Effect_hollow(canon_bin_cursor *c) {
 
 static bool forms_d_judge_forms_Effect(canon_bin_cursor *c) {
     uint32_t u;
-    if (!canon_bin_read_ordinal(c, 5u, CANON_BIN_CASE, forms_d_text(343u), &u)) return false;
+    if (!canon_bin_read_ordinal(c, 5u, CANON_BIN_CASE, forms_d_text(339u), &u)) return false;
     switch (u) {
     case 0u: return forms_d_judge_forms_Effect_heal(c);
     case 1u: return forms_d_judge_forms_Effect_pay(c);
@@ -969,12 +973,12 @@ static bool forms_d_judge_forms_Hollow(canon_bin_cursor *c) {
 static bool forms_d_judge_forms_Item(canon_bin_cursor *c, const uint8_t **key) {
     const uint8_t *bits;
     if (!canon_bin_read_bits(c, 10u, &bits)) return false;
-    if ((!canon_bin_bit(bits, 8u) && canon_bin_bit(bits, 9u))) return forms_d_refuse(c->err, (uint32_t)(bits - c->file), 15u);
+    if (!canon_bin_bit(bits, 8u) && canon_bin_bit(bits, 9u)) return forms_d_refuse(c->err, (uint32_t)(bits - c->file), 15u);
     if (canon_bin_bit(bits, 4u)) return forms_d_refuse(c->err, (uint32_t)(bits - c->file), 16u);
     {
         *key = c->p;
         uint64_t x1;
-        if (!canon_bin_read_uint(c, UINT64_C(65535), forms_d_text(327u), &x1)) return false;
+        if (!canon_bin_read_uint(c, UINT64_C(65535), forms_d_text(323u), &x1)) return false;
     }
     {
         canon_str x2;
@@ -982,7 +986,7 @@ static bool forms_d_judge_forms_Item(canon_bin_cursor *c, const uint8_t **key) {
     }
     {
         int64_t x3;
-        if (!canon_bin_read_int(c, (-INT64_C(9223372036854775807) - 1), INT64_C(9223372036854775807), forms_d_text(18u), &x3)) return false;
+        if (!canon_bin_read_int(c, (-INT64_C(9223372036854775807) - 1), INT64_C(9223372036854775807), NULL, &x3)) return false;
     }
     {
         if (!forms_d_judge_forms_Price(c)) return false;
@@ -1008,7 +1012,7 @@ static bool forms_d_judge_forms_Item(canon_bin_cursor *c, const uint8_t **key) {
     }
     if (canon_bin_bit(bits, 5u)) {
         uint32_t x5;
-        if (!canon_bin_read_ordinal(c, 3u, CANON_BIN_MEMBER, forms_d_text(22u), &x5)) return false;
+        if (!canon_bin_read_ordinal(c, 3u, CANON_BIN_MEMBER, forms_d_text(18u), &x5)) return false;
     }
     {
         if (!forms_d_judge_own_Spot(c)) return false;
@@ -1037,7 +1041,7 @@ static void forms_d_fill_forms_Price(const uint8_t *b, const uint8_t **pp, forms
     const uint8_t *bits = p;
     p += 1u;
     (void)b;
-    out->has_[0] = (uint8_t)((canon_bin_bit(bits, 0u) ? 1u : 0u));
+    out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
     out->gold = (int64_t)canon_bin_get_svarint(&p);
     if (canon_bin_bit(bits, 0u)) {
         canon_bin_get_f32(&p, &out->discount_);
@@ -1045,6 +1049,13 @@ static void forms_d_fill_forms_Price(const uint8_t *b, const uint8_t **pp, forms
         out->discount_ = (float)0;
     }
     *pp = p;
+}
+
+static forms_d_plain void forms_d_zero_forms_Price(const uint8_t *b, forms_PriceView *out) {
+    (void)b;
+    out->gold = (int64_t)0;
+    out->discount_ = (float)0;
+    out->has_[0] = 0u;
 }
 
 static void forms_d_fill_forms_Effect_heal(const uint8_t *b, const uint8_t **pp, forms_EffectHealView *out) {
@@ -1062,7 +1073,7 @@ static void forms_d_fill_own_Spot(const uint8_t *b, const uint8_t **pp, own_Spot
     const uint8_t *bits = p;
     p += 1u;
     (void)b;
-    out->has_[0] = (uint8_t)((canon_bin_bit(bits, 0u) ? 1u : 0u));
+    out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
     out->x = (int64_t)canon_bin_get_svarint(&p);
     if (canon_bin_bit(bits, 0u)) {
         out->y_ = (int16_t)canon_bin_get_svarint(&p);
@@ -1073,19 +1084,24 @@ static void forms_d_fill_own_Spot(const uint8_t *b, const uint8_t **pp, own_Spot
     *pp = p;
 }
 
+static forms_d_plain void forms_d_zero_own_Spot(const uint8_t *b, own_SpotView *out) {
+    (void)b;
+    out->x = (int64_t)0;
+    out->y_ = (int16_t)0;
+    out->tide = (own_Tide)0;
+    out->has_[0] = 0u;
+}
+
 static void forms_d_fill_forms_Effect_pay(const uint8_t *b, const uint8_t **pp, forms_EffectPayView *out) {
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
     p += 1u;
-    out->has_[0] = (uint8_t)((canon_bin_bit(bits, 0u) ? 1u : 0u));
+    out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
     forms_d_fill_forms_Price(b, &p, &out->price);
     if (canon_bin_bit(bits, 0u)) {
         forms_d_fill_own_Spot(b, &p, &out->at_);
     } else {
-        out->at_.has_[0] = 0u;
-        out->at_.x = (int64_t)0;
-        out->at_.y_ = (int16_t)0;
-        out->at_.tide = (own_Tide)0;
+        forms_d_zero_own_Spot(b, &out->at_);
     }
     *pp = p;
 }
@@ -1112,6 +1128,17 @@ static void forms_d_fill_forms_Effect(const uint8_t *b, const uint8_t **pp, form
     *pp = p;
 }
 
+static forms_d_plain void forms_d_zero_forms_Effect_heal(const uint8_t *b, forms_EffectHealView *out) {
+    (void)b;
+    out->hp = (int64_t)0;
+    out->quick = false;
+}
+
+static forms_d_plain void forms_d_zero_forms_Effect(const uint8_t *b, forms_EffectView *out) {
+    out->kind = (forms_EffectKind)0;
+    forms_d_zero_forms_Effect_heal(b, &out->as.heal);
+}
+
 static void forms_d_fill_forms_Item(const uint8_t *b, const uint8_t **pp, forms_ItemView *out) {
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
@@ -1124,17 +1151,13 @@ static void forms_d_fill_forms_Item(const uint8_t *b, const uint8_t **pp, forms_
     if (canon_bin_bit(bits, 0u)) {
         forms_d_fill_forms_Price(b, &p, &out->sale_);
     } else {
-        out->sale_.has_[0] = 0u;
-        out->sale_.gold = (int64_t)0;
-        out->sale_.discount_ = (float)0;
+        forms_d_zero_forms_Price(b, &out->sale_);
     }
     forms_d_fill_forms_Effect(b, &p, &out->effect);
     if (canon_bin_bit(bits, 1u)) {
         forms_d_fill_forms_Effect(b, &p, &out->extra_);
     } else {
-        out->extra_.kind = (forms_EffectKind)0;
-        out->extra_.as.heal.hp = (int64_t)0;
-        out->extra_.as.heal.quick = false;
+        forms_d_zero_forms_Effect(b, &out->extra_);
     }
     p += 1u;
     if (canon_bin_bit(bits, 3u)) {
@@ -1178,15 +1201,13 @@ static void forms_d_fill_forms_Shop(const uint8_t *b, const uint8_t **pp, forms_
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
     p += 1u;
-    out->has_[0] = (uint8_t)((canon_bin_bit(bits, 0u) ? 1u : 0u));
+    out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
     forms_d_fill_forms_Effect(b, &p, &out->effect);
     out->key = canon_bin_get_str(&p);
     if (canon_bin_bit(bits, 0u)) {
         forms_d_fill_forms_Price(b, &p, &out->price_);
     } else {
-        out->price_.has_[0] = 0u;
-        out->price_.gold = (int64_t)0;
-        out->price_.discount_ = (float)0;
+        forms_d_zero_forms_Price(b, &out->price_);
     }
     *pp = p;
 }
@@ -1309,7 +1330,7 @@ bool forms_d_Codes_Find_L91bdaba8630fb6b9(const forms_Codes *v, canon_str key, f
     out->i_ = 0u;
     if (!forms_CodeId_FromWire(key, &id)) return false;
     forms_d_keys_Codes(v, &k);
-    return canon_bin_find_int(&k, (int64_t)(uint8_t)id, &out->i_);
+    return canon_bin_find_int(&k, (int64_t)id, &out->i_);
 }
 
 canon_str forms_d_Codes_Key_L91bdaba8630fb6b9(const forms_Codes *v, forms_CodesRow row) {
@@ -1329,7 +1350,7 @@ forms_CodesRow forms_d_Codes_Get_L91bdaba8630fb6b9(const forms_Codes *v, forms_C
     forms_CodesRow r;
     r.i_ = 0u;
     forms_d_keys_Codes(v, &k);
-    if (!canon_bin_find_int(&k, (int64_t)(uint8_t)id, &r.i_)) CANON_C_TRAP();
+    if (!canon_bin_find_int(&k, (int64_t)id, &r.i_)) CANON_C_TRAP();
     return r;
 }
 
@@ -1611,7 +1632,7 @@ bool forms_d_Items_Find_L2410714a82b6e012(const forms_Items *v, canon_str key, f
     out->i_ = 0u;
     if (!forms_ItemId_FromWire(key, &id)) return false;
     forms_d_keys_Items(v, &k);
-    return canon_bin_find_int(&k, (int64_t)(uint16_t)id, &out->i_);
+    return canon_bin_find_int(&k, (int64_t)id, &out->i_);
 }
 
 canon_str forms_d_Items_Key_L2410714a82b6e012(const forms_Items *v, forms_ItemsRow row) {
@@ -1631,7 +1652,7 @@ forms_ItemsRow forms_d_Items_Get_L2410714a82b6e012(const forms_Items *v, forms_I
     forms_ItemsRow r;
     r.i_ = 0u;
     forms_d_keys_Items(v, &k);
-    if (!canon_bin_find_int(&k, (int64_t)(uint16_t)id, &r.i_)) CANON_C_TRAP();
+    if (!canon_bin_find_int(&k, (int64_t)id, &r.i_)) CANON_C_TRAP();
     return r;
 }
 

@@ -189,46 +189,44 @@ static const struct {
     char t2[7];
     char t3[10];
     char t4[12];
-    char t5[4];
-    char t6[21];
-    char t7[24];
-    char t8[6];
-    char t9[9];
-    char t10[7];
-    char t11[64];
-    char t12[10];
-    char t13[94];
+    char t5[21];
+    char t6[24];
+    char t7[6];
+    char t8[9];
+    char t9[7];
+    char t10[64];
+    char t11[10];
+    char t12[94];
+    char t13[11];
     char t14[11];
-    char t15[11];
+    char t15[10];
     char t16[10];
-    char t17[10];
-    char t18[11];
-    char t19[9];
-    char t20[8];
-    char t21[10];
-    char t22[9];
-    char t23[106];
-    char t24[77];
-    char t25[10];
-    char t26[5];
+    char t17[11];
+    char t18[9];
+    char t19[8];
+    char t20[10];
+    char t21[9];
+    char t22[106];
+    char t23[77];
+    char t24[10];
+    char t25[5];
+    char t26[10];
     char t27[10];
     char t28[10];
     char t29[10];
-    char t30[10];
-    char t31[9];
+    char t30[9];
+    char t31[10];
     char t32[10];
     char t33[10];
-    char t34[10];
-    char t35[8];
-    char t36[11];
-    char t37[10];
+    char t34[8];
+    char t35[11];
+    char t36[10];
 } refs_d_texts = {
     "",
     "Int16",
     "UInt32",
     "refs.Kind",
     "refs.Arm(*)",
-    "Int",
     "ref refs.nodes | \"c\"",
     "ref refs.codes | \"none\"",
     "Int32",
@@ -275,33 +273,33 @@ static const char *refs_d_text(uint32_t at) {
 static const struct {
     uint16_t code, tmpl, from, want;
 } refs_d_refusals[] = {
-    {CANON_BIN_NO_ENTRY, 107u, 171u, 0u},
-    {CANON_BIN_UNKNOWN_VALUE, 181u, 275u, 0u},
-    {CANON_BIN_UNKNOWN_VALUE, 181u, 286u, 0u},
-    {CANON_BIN_UNKNOWN_VALUE, 181u, 297u, 0u},
-    {CANON_BIN_UNKNOWN_VALUE, 181u, 307u, 0u},
-    {CANON_BIN_UNKNOWN_VALUE, 181u, 317u, 0u},
-    {CANON_BIN_UNKNOWN_VALUE, 181u, 328u, 0u},
-    {CANON_BIN_NO_ENTRY, 107u, 337u, 0u},
-    {CANON_BIN_UNKNOWN_VALUE, 181u, 345u, 0u},
-    {CANON_BIN_NO_ENTRY, 107u, 355u, 0u},
-    {CANON_BIN_LITERAL, 0u, 40u, 0u},
-    {CANON_BIN_LITERAL, 0u, 61u, 0u},
-    {CANON_BIN_ARM_MISMATCH, 364u, 328u, 0u},
-    {CANON_BIN_VALUE, 470u, 547u, 557u},
-    {CANON_BIN_UNKNOWN_VALUE, 181u, 562u, 0u},
-    {CANON_BIN_UNKNOWN_VALUE, 181u, 572u, 0u},
-    {CANON_BIN_UNKNOWN_VALUE, 181u, 582u, 0u},
-    {CANON_BIN_NO_ENTRY, 107u, 582u, 0u},
-    {CANON_BIN_UNKNOWN_VALUE, 181u, 592u, 0u},
-    {CANON_BIN_UNKNOWN_VALUE, 181u, 602u, 0u},
-    {CANON_BIN_NO_ENTRY, 107u, 602u, 0u},
-    {CANON_BIN_NO_ENTRY, 107u, 611u, 0u},
-    {CANON_BIN_NO_ENTRY, 107u, 621u, 0u},
-    {CANON_BIN_NO_ENTRY, 107u, 631u, 0u},
-    {CANON_BIN_NO_ENTRY, 107u, 641u, 0u},
-    {CANON_BIN_UNKNOWN_VALUE, 181u, 649u, 0u},
-    {CANON_BIN_UNKNOWN_VALUE, 181u, 660u, 0u},
+    {CANON_BIN_NO_ENTRY, 103u, 167u, 0u},
+    {CANON_BIN_UNKNOWN_VALUE, 177u, 271u, 0u},
+    {CANON_BIN_UNKNOWN_VALUE, 177u, 282u, 0u},
+    {CANON_BIN_UNKNOWN_VALUE, 177u, 293u, 0u},
+    {CANON_BIN_UNKNOWN_VALUE, 177u, 303u, 0u},
+    {CANON_BIN_UNKNOWN_VALUE, 177u, 313u, 0u},
+    {CANON_BIN_UNKNOWN_VALUE, 177u, 324u, 0u},
+    {CANON_BIN_NO_ENTRY, 103u, 333u, 0u},
+    {CANON_BIN_UNKNOWN_VALUE, 177u, 341u, 0u},
+    {CANON_BIN_NO_ENTRY, 103u, 351u, 0u},
+    {CANON_BIN_LITERAL, 0u, 36u, 0u},
+    {CANON_BIN_LITERAL, 0u, 57u, 0u},
+    {CANON_BIN_ARM_MISMATCH, 360u, 324u, 0u},
+    {CANON_BIN_VALUE, 466u, 543u, 553u},
+    {CANON_BIN_UNKNOWN_VALUE, 177u, 558u, 0u},
+    {CANON_BIN_UNKNOWN_VALUE, 177u, 568u, 0u},
+    {CANON_BIN_UNKNOWN_VALUE, 177u, 578u, 0u},
+    {CANON_BIN_NO_ENTRY, 103u, 578u, 0u},
+    {CANON_BIN_UNKNOWN_VALUE, 177u, 588u, 0u},
+    {CANON_BIN_UNKNOWN_VALUE, 177u, 598u, 0u},
+    {CANON_BIN_NO_ENTRY, 103u, 598u, 0u},
+    {CANON_BIN_NO_ENTRY, 103u, 607u, 0u},
+    {CANON_BIN_NO_ENTRY, 103u, 617u, 0u},
+    {CANON_BIN_NO_ENTRY, 103u, 627u, 0u},
+    {CANON_BIN_NO_ENTRY, 103u, 637u, 0u},
+    {CANON_BIN_UNKNOWN_VALUE, 177u, 645u, 0u},
+    {CANON_BIN_UNKNOWN_VALUE, 177u, 656u, 0u},
 };
 
 static CANON_BIN_COLD bool refs_d_refuse(canon_bin_error *err, uint32_t at, uint32_t d) {
@@ -312,10 +310,10 @@ static CANON_BIN_COLD bool refs_d_refuse(canon_bin_error *err, uint32_t at, uint
     return canon_bin_fail(err, (canon_bin_code)refs_d_refusals[d].code, at, refs_d_text(refs_d_refusals[d].tmpl), args, want != 0u ? 2u : from != 0u ? 1u : 0u);
 }
 
-static CANON_BIN_COLD bool refs_d_refuse_text(canon_bin_error *err, uint32_t at, uint32_t d, canon_str text) {
+static CANON_BIN_COLD bool refs_d_refuse_text(canon_bin_error *err, uint32_t at, uint32_t d, const canon_str *text) {
     canon_bin_arg args[2];
     canon_bin_set_static(&args[0], refs_d_text(refs_d_refusals[d].from));
-    canon_bin_set_text(&args[1], text);
+    canon_bin_set_text(&args[1], *text);
     return canon_bin_fail(err, (canon_bin_code)refs_d_refusals[d].code, at, refs_d_text(refs_d_refusals[d].tmpl), args, 2u);
 }
 
@@ -409,32 +407,32 @@ static bool refs_d_judge_refs_Link(canon_bin_cursor *c, const canon_bin_keys *k)
         canon_str x1;
         if (!canon_bin_read_str(c, &x1)) return false;
         uint32_t r1;
-        if (!canon_bin_find_str(k, x1, &r1)) return refs_d_refuse_text(c->err, at1, 7u, x1);
+        if (!canon_bin_find_str(k, x1, &r1)) return refs_d_refuse_text(c->err, at1, 7u, &x1);
     }
     if (canon_bin_bit(bits, 1u)) {
         const uint32_t at2 = canon_bin_offset(c);
         canon_str x2;
         if (!canon_bin_read_str(c, &x2)) return false;
         int64_t v2;
-        if (!refs_d_define(x2, refs_d_refs_CodesDefines.value, refs_d_refs_CodesDefines.ends, refs_d_refs_CodesDefines.text, 4u, &v2)) return refs_d_refuse_text(c->err, at2, 8u, x2);
+        if (!refs_d_define(x2, refs_d_refs_CodesDefines.value, refs_d_refs_CodesDefines.ends, refs_d_refs_CodesDefines.text, 4u, &v2)) return refs_d_refuse_text(c->err, at2, 8u, &x2);
     }
     {
         const uint32_t at3 = canon_bin_offset(c);
         uint32_t x3;
-        if (!canon_bin_read_ordinal(c, 2u, CANON_BIN_SELECTOR, refs_d_text(40u), &x3)) return false;
+        if (!canon_bin_read_ordinal(c, 2u, CANON_BIN_SELECTOR, refs_d_text(36u), &x3)) return false;
         if (x3 == 0u) {
             const uint32_t at4 = canon_bin_offset(c);
             canon_str x4;
             if (!canon_bin_read_str(c, &x4)) return false;
             uint32_t r4;
-            if (!canon_bin_find_str(k, x4, &r4)) return refs_d_refuse_text(c->err, at4, 9u, x4);
+            if (!canon_bin_find_str(k, x4, &r4)) return refs_d_refuse_text(c->err, at4, 9u, &x4);
             if (refs_d_is_literal(x4, 0u, 1u)) return refs_d_refuse(c->err, at3, 10u);
         }
     }
     {
         const uint32_t at5 = canon_bin_offset(c);
         uint32_t x5;
-        if (!canon_bin_read_ordinal(c, 2u, CANON_BIN_SELECTOR, refs_d_text(61u), &x5)) return false;
+        if (!canon_bin_read_ordinal(c, 2u, CANON_BIN_SELECTOR, refs_d_text(57u), &x5)) return false;
         if (x5 == 0u) {
             canon_str x6;
             if (!canon_bin_read_str(c, &x6)) return false;
@@ -456,14 +454,14 @@ static bool refs_d_judge_refs_Node(canon_bin_cursor *c, const canon_bin_keys *k)
         canon_str x1;
         if (!canon_bin_read_str(c, &x1)) return false;
         uint32_t r1;
-        if (!canon_bin_find_str(k, x1, &r1)) return refs_d_refuse_text(c->err, at1, 0u, x1);
+        if (!canon_bin_find_str(k, x1, &r1)) return refs_d_refuse_text(c->err, at1, 0u, &x1);
     }
     {
         const uint32_t at2 = canon_bin_offset(c);
         canon_str x2;
         if (!canon_bin_read_str(c, &x2)) return false;
         own_BeastId id2;
-        if (!own_BeastId_FromWire(x2, &id2)) return refs_d_refuse_text(c->err, at2, 1u, x2);
+        if (!own_BeastId_FromWire(x2, &id2)) return refs_d_refuse_text(c->err, at2, 1u, &x2);
     }
     if (canon_bin_bit(bits, 1u)) {
         const uint32_t at3 = canon_bin_offset(c);
@@ -486,14 +484,14 @@ static bool refs_d_judge_refs_Node(canon_bin_cursor *c, const canon_bin_keys *k)
         canon_str x6;
         if (!canon_bin_read_str(c, &x6)) return false;
         int64_t v6;
-        if (!refs_d_define(x6, refs_d_refs_CodesDefines.value, refs_d_refs_CodesDefines.ends, refs_d_refs_CodesDefines.text, 4u, &v6)) return refs_d_refuse_text(c->err, at6, 4u, x6);
+        if (!refs_d_define(x6, refs_d_refs_CodesDefines.value, refs_d_refs_CodesDefines.ends, refs_d_refs_CodesDefines.text, 4u, &v6)) return refs_d_refuse_text(c->err, at6, 4u, &x6);
     }
     if (canon_bin_bit(bits, 2u)) {
         const uint32_t at7 = canon_bin_offset(c);
         canon_str x7;
         if (!canon_bin_read_str(c, &x7)) return false;
         int64_t v7;
-        if (!refs_d_define(x7, refs_d_refs_CodesDefines.value, refs_d_refs_CodesDefines.ends, refs_d_refs_CodesDefines.text, 4u, &v7)) return refs_d_refuse_text(c->err, at7, 5u, x7);
+        if (!refs_d_define(x7, refs_d_refs_CodesDefines.value, refs_d_refs_CodesDefines.ends, refs_d_refs_CodesDefines.text, 4u, &v7)) return refs_d_refuse_text(c->err, at7, 5u, &x7);
     }
     {
         uint32_t x8;
@@ -512,7 +510,7 @@ static bool refs_d_judge_refs_Node(canon_bin_cursor *c, const canon_bin_keys *k)
             canon_str x10;
             if (!canon_bin_read_str(c, &x10)) return false;
             int64_t v10;
-            if (!refs_d_define(x10, refs_d_refs_CodesDefines.value, refs_d_refs_CodesDefines.ends, refs_d_refs_CodesDefines.text, 4u, &v10)) return refs_d_refuse_text(c->err, at10, 6u, x10);
+            if (!refs_d_define(x10, refs_d_refs_CodesDefines.value, refs_d_refs_CodesDefines.ends, refs_d_refs_CodesDefines.text, 4u, &v10)) return refs_d_refuse_text(c->err, at10, 6u, &x10);
             break;
         }
         case 1u: {
@@ -520,12 +518,12 @@ static bool refs_d_judge_refs_Node(canon_bin_cursor *c, const canon_bin_keys *k)
             canon_str x11;
             if (!canon_bin_read_str(c, &x11)) return false;
             own_BeastId id11;
-            if (!own_BeastId_FromWire(x11, &id11)) return refs_d_refuse_text(c->err, at11, 6u, x11);
+            if (!own_BeastId_FromWire(x11, &id11)) return refs_d_refuse_text(c->err, at11, 6u, &x11);
             break;
         }
         case 2u: {
             int64_t x12;
-            if (!canon_bin_read_int(c, (-INT64_C(9223372036854775807) - 1), INT64_C(9223372036854775807), refs_d_text(36u), &x12)) return false;
+            if (!canon_bin_read_int(c, (-INT64_C(9223372036854775807) - 1), INT64_C(9223372036854775807), NULL, &x12)) return false;
             break;
         }
         default: break;
@@ -536,7 +534,10 @@ static bool refs_d_judge_refs_Node(canon_bin_cursor *c, const canon_bin_keys *k)
     }
     if (n[0] != 0u) {
         const uint32_t x13 = n[2];
-        if (x13 != n[1]) return refs_d_refuse_text(c->err, n[0], 12u, refs_Kind_ToName((refs_Kind)x13));
+        if (x13 != n[1]) {
+            const canon_str s = refs_Kind_ToName((refs_Kind)x13);
+            return refs_d_refuse_text(c->err, n[0], 12u, &s);
+        }
     }
     return true;
 }
@@ -630,13 +631,11 @@ static void refs_d_fill_refs_Node(const uint8_t *b, const uint8_t **pp, refs_Nod
     *pp = p;
 }
 
-static const int32_t refs_d_codes_refs_Post[] = {
-    INT32_C(-9), INT32_C(0), INT32_C(70000),
-};
 /* The i-th member, codes ascending: its code and its key. */
 static int64_t refs_d_member_refs_Post(uint32_t i, canon_str *key) {
-    *key = refs_PostId_ToWire((refs_PostId)refs_d_codes_refs_Post[i]);
-    return (int64_t)refs_d_codes_refs_Post[i];
+    const int32_t code = (int32_t)(UINT64_C(18446744073709551607) + (uint64_t)canon_c_bits32(refs_d_PostId_2_L03ea352a7b7b0905, (uint32_t)((size_t)(uint64_t)canon_c_bits32(refs_d_PostId_3_L03ea352a7b7b0905, (uint32_t)(i) * 2u, 2u)) * 17u, 17u));
+    *key = refs_PostId_ToWire((refs_PostId)code);
+    return (int64_t)code;
 }
 
 /* A member, retired ones included, has this code. */
@@ -652,13 +651,13 @@ static bool refs_d_judge_refs_Post(canon_bin_cursor *c, const uint8_t **key) {
         *key = c->p;
         const uint32_t at1 = canon_bin_offset(c);
         int64_t x1;
-        if (!canon_bin_read_int(c, INT64_C(-2147483648), INT64_C(2147483647), refs_d_text(85u), &x1)) return false;
+        if (!canon_bin_read_int(c, INT64_C(-2147483648), INT64_C(2147483647), refs_d_text(81u), &x1)) return false;
         if (x1 < INT64_C(-9)) return refs_d_refuse(c->err, at1, 13u);
     }
     if (canon_bin_bit(bits, 0u)) {
         const uint32_t at2 = canon_bin_offset(c);
         int64_t x2;
-        if (!canon_bin_read_int(c, INT64_C(-2147483648), INT64_C(2147483647), refs_d_text(85u), &x2)) return false;
+        if (!canon_bin_read_int(c, INT64_C(-2147483648), INT64_C(2147483647), refs_d_text(81u), &x2)) return false;
         if (!refs_d_held_refs_Post(x2)) return refs_d_refuse_number(c->err, at2, 14u, x2);
     }
     {
@@ -682,7 +681,7 @@ static void refs_d_fill_refs_Post(const uint8_t *b, const uint8_t **pp, refs_Pos
     const uint8_t *bits = p;
     p += 1u;
     (void)b;
-    out->has_[0] = (uint8_t)((canon_bin_bit(bits, 0u) ? 1u : 0u));
+    out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
     out->code = (int32_t)canon_bin_get_svarint(&p);
     if (canon_bin_bit(bits, 0u)) {
         out->next_ = (refs_PostId)(int32_t)canon_bin_get_svarint(&p);
@@ -700,16 +699,19 @@ static bool refs_d_judge_refs_Peer(canon_bin_cursor *c, const canon_bin_keys *k,
         *key = c->p;
         const uint32_t at1 = canon_bin_offset(c);
         int64_t x1;
-        if (!canon_bin_read_int(c, INT64_C(-2147483648), INT64_C(2147483647), refs_d_text(85u), &x1)) return false;
+        if (!canon_bin_read_int(c, INT64_C(-2147483648), INT64_C(2147483647), refs_d_text(81u), &x1)) return false;
         if (!refs_d_held_refs_Post(x1)) return refs_d_refuse_number(c->err, at1, 15u, x1);
     }
     if (canon_bin_bit(bits, 0u)) {
         const uint32_t at2 = canon_bin_offset(c);
         int64_t x2;
-        if (!canon_bin_read_int(c, INT64_C(-2147483648), INT64_C(2147483647), refs_d_text(85u), &x2)) return false;
+        if (!canon_bin_read_int(c, INT64_C(-2147483648), INT64_C(2147483647), refs_d_text(81u), &x2)) return false;
         if (!refs_d_held_refs_Post(x2)) return refs_d_refuse_number(c->err, at2, 16u, x2);
         uint32_t r2;
-        if (!canon_bin_find_int(k, x2, &r2)) return refs_d_refuse_text(c->err, at2, 17u, refs_PostId_ToWire((refs_PostId)(int32_t)x2));
+        if (!canon_bin_find_int(k, x2, &r2)) {
+            const canon_str s = refs_PostId_ToWire((refs_PostId)(int32_t)x2);
+            return refs_d_refuse_text(c->err, at2, 17u, &s);
+        }
     }
     return true;
 }
@@ -728,7 +730,7 @@ static void refs_d_fill_refs_Peer(const uint8_t *b, const uint8_t **pp, refs_Pee
     const uint8_t *bits = p;
     p += 1u;
     (void)b;
-    out->has_[0] = (uint8_t)((canon_bin_bit(bits, 0u) ? 1u : 0u));
+    out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
     out->post = (refs_PostId)(int32_t)canon_bin_get_svarint(&p);
     if (canon_bin_bit(bits, 0u)) {
         out->peer_ = (refs_PostId)(int32_t)canon_bin_get_svarint(&p);
@@ -747,16 +749,16 @@ static bool refs_d_judge_refs_Den(canon_bin_cursor *c, const canon_bin_keys *k, 
         canon_str x1;
         if (!canon_bin_read_str(c, &x1)) return false;
         own_BeastId id1;
-        if (!own_BeastId_FromWire(x1, &id1)) return refs_d_refuse_text(c->err, at1, 18u, x1);
+        if (!own_BeastId_FromWire(x1, &id1)) return refs_d_refuse_text(c->err, at1, 18u, &x1);
     }
     if (canon_bin_bit(bits, 0u)) {
         const uint32_t at2 = canon_bin_offset(c);
         canon_str x2;
         if (!canon_bin_read_str(c, &x2)) return false;
         own_BeastId id2;
-        if (!own_BeastId_FromWire(x2, &id2)) return refs_d_refuse_text(c->err, at2, 19u, x2);
+        if (!own_BeastId_FromWire(x2, &id2)) return refs_d_refuse_text(c->err, at2, 19u, &x2);
         uint32_t r2;
-        if (!canon_bin_find_str(k, x2, &r2)) return refs_d_refuse_text(c->err, at2, 20u, x2);
+        if (!canon_bin_find_str(k, x2, &r2)) return refs_d_refuse_text(c->err, at2, 20u, &x2);
     }
     return true;
 }
@@ -775,7 +777,7 @@ static void refs_d_fill_refs_Den(const uint8_t *b, const uint8_t **pp, refs_DenV
     const uint8_t *bits = p;
     p += 1u;
     (void)b;
-    out->has_[0] = (uint8_t)((canon_bin_bit(bits, 0u) ? 1u : 0u));
+    out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
     (void)own_BeastId_FromWire(canon_bin_get_str(&p), &out->beast);
     if (canon_bin_bit(bits, 0u)) {
         (void)own_BeastId_FromWire(canon_bin_get_str(&p), &out->near_);
@@ -789,14 +791,17 @@ static bool refs_d_judge_refs_Turn(canon_bin_cursor *c, const canon_bin_keys *k,
     {
         *key = c->p;
         uint32_t x1;
-        if (!canon_bin_read_ordinal(c, 2u, CANON_BIN_MEMBER, refs_d_text(91u), &x1)) return false;
+        if (!canon_bin_read_ordinal(c, 2u, CANON_BIN_MEMBER, refs_d_text(87u), &x1)) return false;
     }
     {
         const uint32_t at2 = canon_bin_offset(c);
         uint32_t x2;
-        if (!canon_bin_read_ordinal(c, 2u, CANON_BIN_MEMBER, refs_d_text(91u), &x2)) return false;
+        if (!canon_bin_read_ordinal(c, 2u, CANON_BIN_MEMBER, refs_d_text(87u), &x2)) return false;
         uint32_t r2;
-        if (!canon_bin_find_int(k, (int64_t)x2, &r2)) return refs_d_refuse_text(c->err, at2, 21u, refs_Way_ToWire((refs_Way)x2));
+        if (!canon_bin_find_int(k, (int64_t)x2, &r2)) {
+            const canon_str s = refs_Way_ToWire((refs_Way)x2);
+            return refs_d_refuse_text(c->err, at2, 21u, &s);
+        }
     }
     return true;
 }
@@ -824,12 +829,12 @@ static bool refs_d_judge_refs_Mile(canon_bin_cursor *c, const canon_bin_keys *k,
     {
         *key = c->p;
         int64_t x1;
-        if (!canon_bin_read_int(c, (-INT64_C(9223372036854775807) - 1), INT64_C(9223372036854775807), refs_d_text(36u), &x1)) return false;
+        if (!canon_bin_read_int(c, (-INT64_C(9223372036854775807) - 1), INT64_C(9223372036854775807), NULL, &x1)) return false;
     }
     if (canon_bin_bit(bits, 0u)) {
         const uint32_t at2 = canon_bin_offset(c);
         int64_t x2;
-        if (!canon_bin_read_int(c, (-INT64_C(9223372036854775807) - 1), INT64_C(9223372036854775807), refs_d_text(36u), &x2)) return false;
+        if (!canon_bin_read_int(c, (-INT64_C(9223372036854775807) - 1), INT64_C(9223372036854775807), NULL, &x2)) return false;
         uint32_t r2;
         if (!canon_bin_find_int(k, x2, &r2)) return refs_d_refuse_number(c->err, at2, 22u, x2);
     }
@@ -850,7 +855,7 @@ static void refs_d_fill_refs_Mile(const uint8_t *b, const uint8_t **pp, refs_Mil
     const uint8_t *bits = p;
     p += 1u;
     (void)b;
-    out->has_[0] = (uint8_t)((canon_bin_bit(bits, 0u) ? 1u : 0u));
+    out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
     out->n = (int64_t)canon_bin_get_svarint(&p);
     if (canon_bin_bit(bits, 0u)) {
         out->back_ = (int64_t)canon_bin_get_svarint(&p);
@@ -866,12 +871,12 @@ static bool refs_d_judge_refs_Seat(canon_bin_cursor *c, const canon_bin_keys *k,
     {
         *key = c->p;
         uint64_t x1;
-        if (!canon_bin_read_uint(c, UINT64_C(9223372036854775807), refs_d_text(100u), &x1)) return false;
+        if (!canon_bin_read_uint(c, UINT64_C(9223372036854775807), refs_d_text(96u), &x1)) return false;
     }
     if (canon_bin_bit(bits, 0u)) {
         const uint32_t at2 = canon_bin_offset(c);
         uint64_t x2;
-        if (!canon_bin_read_uint(c, UINT64_C(9223372036854775807), refs_d_text(100u), &x2)) return false;
+        if (!canon_bin_read_uint(c, UINT64_C(9223372036854775807), refs_d_text(96u), &x2)) return false;
         uint32_t r2;
         if (!canon_bin_find_int(k, (int64_t)x2, &r2)) return refs_d_refuse_number(c->err, at2, 23u, (int64_t)x2);
     }
@@ -892,7 +897,7 @@ static void refs_d_fill_refs_Seat(const uint8_t *b, const uint8_t **pp, refs_Sea
     const uint8_t *bits = p;
     p += 1u;
     (void)b;
-    out->has_[0] = (uint8_t)((canon_bin_bit(bits, 0u) ? 1u : 0u));
+    out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
     out->n = (uint64_t)canon_bin_get_uvarint(&p);
     if (canon_bin_bit(bits, 0u)) {
         out->back_ = (uint64_t)canon_bin_get_uvarint(&p);
@@ -915,7 +920,7 @@ static bool refs_d_judge_refs_Road(canon_bin_cursor *c, const canon_bin_keys *k,
         canon_str x2;
         if (!canon_bin_read_str(c, &x2)) return false;
         uint32_t r2;
-        if (!canon_bin_find_str(k, x2, &r2)) return refs_d_refuse_text(c->err, at2, 24u, x2);
+        if (!canon_bin_find_str(k, x2, &r2)) return refs_d_refuse_text(c->err, at2, 24u, &x2);
     }
     return true;
 }
@@ -933,7 +938,7 @@ static void refs_d_fill_refs_Road(const uint8_t *b, const uint8_t **pp, refs_Roa
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
     p += 1u;
-    out->has_[0] = (uint8_t)((canon_bin_bit(bits, 0u) ? 1u : 0u));
+    out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
     out->town = canon_bin_get_str(&p);
     if (canon_bin_bit(bits, 0u)) {
         out->on_ = canon_bin_get_str(&p);
@@ -947,7 +952,7 @@ static bool refs_d_judge_refs_Chain(canon_bin_cursor *c) {
     {
         const uint32_t at1 = canon_bin_offset(c);
         int64_t x1;
-        if (!canon_bin_read_int(c, INT64_C(-2147483648), INT64_C(2147483647), refs_d_text(85u), &x1)) return false;
+        if (!canon_bin_read_int(c, INT64_C(-2147483648), INT64_C(2147483647), refs_d_text(81u), &x1)) return false;
         if (!refs_d_held_refs_Post(x1)) return refs_d_refuse_number(c->err, at1, 25u, x1);
     }
     {
@@ -955,15 +960,15 @@ static bool refs_d_judge_refs_Chain(canon_bin_cursor *c) {
         canon_str x2;
         if (!canon_bin_read_str(c, &x2)) return false;
         own_BeastId id2;
-        if (!own_BeastId_FromWire(x2, &id2)) return refs_d_refuse_text(c->err, at2, 26u, x2);
+        if (!own_BeastId_FromWire(x2, &id2)) return refs_d_refuse_text(c->err, at2, 26u, &x2);
     }
     {
         uint32_t x3;
-        if (!canon_bin_read_ordinal(c, 2u, CANON_BIN_MEMBER, refs_d_text(91u), &x3)) return false;
+        if (!canon_bin_read_ordinal(c, 2u, CANON_BIN_MEMBER, refs_d_text(87u), &x3)) return false;
     }
     {
         int64_t x4;
-        if (!canon_bin_read_int(c, (-INT64_C(9223372036854775807) - 1), INT64_C(9223372036854775807), refs_d_text(36u), &x4)) return false;
+        if (!canon_bin_read_int(c, (-INT64_C(9223372036854775807) - 1), INT64_C(9223372036854775807), NULL, &x4)) return false;
     }
     return true;
 }
@@ -1087,7 +1092,7 @@ bool refs_d_Posts_Find_Le32aa39723b6bf59(const refs_Posts *v, canon_str key, ref
     out->i_ = 0u;
     if (!refs_PostId_FromWire(key, &id)) return false;
     refs_d_keys_Posts(v, &k);
-    return canon_bin_find_int(&k, (int64_t)(int32_t)id, &out->i_);
+    return canon_bin_find_int(&k, (int64_t)id, &out->i_);
 }
 
 canon_str refs_d_Posts_Key_Le32aa39723b6bf59(const refs_Posts *v, refs_PostsRow row) {
@@ -1107,7 +1112,7 @@ refs_PostsRow refs_d_Posts_Get_Le32aa39723b6bf59(const refs_Posts *v, refs_PostI
     refs_PostsRow r;
     r.i_ = 0u;
     refs_d_keys_Posts(v, &k);
-    if (!canon_bin_find_int(&k, (int64_t)(int32_t)id, &r.i_)) CANON_C_TRAP();
+    if (!canon_bin_find_int(&k, (int64_t)id, &r.i_)) CANON_C_TRAP();
     return r;
 }
 
@@ -1196,7 +1201,7 @@ bool refs_d_Peers_Find_L721aa02df4ef7850(const refs_Peers *v, refs_PostId key, r
     canon_bin_keys k;
     out->i_ = 0u;
     refs_d_keys_Peers(v, &k);
-    return canon_bin_find_int(&k, (int64_t)(int32_t)key, &out->i_);
+    return canon_bin_find_int(&k, (int64_t)key, &out->i_);
 }
 
 void refs_d_Peers_Read_L721aa02df4ef7850(const refs_Peers *v, refs_PeersRow row, refs_PeerView *out) {

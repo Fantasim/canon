@@ -22,7 +22,7 @@ func readerProgram(t *testing.T, name string, flags []string, more map[string][]
 	files := maps.Clone(dataProject(t).c)
 	maps.Copy(files, more)
 	files["main.c"] = []byte(driver(t, name))
-	sources := []string{"main.c", dataNames[0] + "/" + binRuntime + "c", "far/far.gen.c", "forms/forms.gen.c", "own/own.gen.c", "refs/refs.gen.c"}
+	sources := []string{"main.c", dataNames[0] + "/" + binRuntime + "c", "far/far.gen.c", "forms/forms.gen.c", "mixed/mixed.gen.c", "own/own.gen.c", "refs/refs.gen.c"}
 	dir = t.TempDir()
 	return cProgram{dir, flags, files, sources}.linked(t), dir
 }
@@ -38,13 +38,13 @@ func dataPaths(t *testing.T, dir string, values ...string) []string {
 	return out
 }
 
-// CODEGEN.md §8a.12 CBR-04, §8a.3 CS-10, §8a.8 CS-34 (ADR-0031 §9.2 TestCBinTraps): under a trap handler that records them, a row past the last one traps At, Read, Key, Retired and GetId, a code of no member traps Get, and every accessor of a refused container but Len, Find and FindBy<F> traps; a key no row has, and an id past the last one of a closed id, gives false and the handle 0; none of it reads outside the file.
+// CODEGEN.md §8a.12 CBR-04, §8a.3 CS-10, §8a.8 CS-34, DECISIONS 781 (1) (ADR-0031 §9.2 TestCBinTraps): a row past the last one traps At, Read, Key, Retired and GetId; an id of no member traps Get, one that is a member's modulo its code's width too; every accessor of a refused container but Len and the finds traps; a find of a key or an id no row has gives false and the handle 0.
 func TestCBinTraps(t *testing.T) {
 	t.Parallel()
 	flags := slices.Concat(sanitized, []string{"-include", "trap.h", "-DCANON_C_TRAP()=data_trap()"})
 	prog, dir := readerProgram(t, "data_traps.c", flags, map[string][]byte{"trap.h": []byte("void data_trap(void) __attribute__((noreturn));\n")})
-	out, err := exec.Command(prog, dataPaths(t, dir, "refs.nodes", "refs.posts", "refs.peers", "refs.chain", "refs.dens")...).CombinedOutput()
-	if want := "41 trapped, 20 right\n"; err != nil || string(out) != want {
+	out, err := exec.Command(prog, dataPaths(t, dir, "refs.nodes", "refs.posts", "refs.peers", "refs.chain", "refs.dens", "mixed.bytes", "mixed.wides", "mixed.shorts", "mixed.helds", "mixed.signeds")...).CombinedOutput()
+	if want := "52 trapped, 27 right\n"; err != nil || string(out) != want {
 		t.Errorf("%v\n%s\nwant %s", err, out, want)
 	}
 }
@@ -123,23 +123,32 @@ func TestCBinByteOrder(t *testing.T) {
 	}
 }
 
-// staleUnits are the sources a stale header is tried on, by the object's name: a unit that opens forms.items, one that calls its Read alone, the reader, its owner's, and the runtime with the other package.
-func staleUnits(t *testing.T) map[string]string {
+// staleValue is a value a stale header is tried on: its package, its name and its rows' view, the reader's words for it.
+type staleValue struct{ pkg, name, view string }
+
+// staleItems and staleReach are those values: one of a coded table of this package holding another's record, one whose rows hold dependent values, a variant and coded refs.
+var (
+	staleItems = staleValue{"forms", "Items", "ItemView"}
+	staleReach = staleValue{"mixed", "Reach", "ReachView"}
+)
+
+// units are the sources a stale header is tried on, by the object's name: a unit that opens the value, one that calls its Read alone, the reader, its owner's, and the runtime with the other package.
+func (v staleValue) units(t *testing.T) map[string]string {
 	t.Helper()
-	const pkg, value = "forms", "forms_Items"
+	value := v.pkg + "_" + v.name
 	return map[string]string{
-		"opens": driver(t, "data_open_unit.c", pkg, value),
-		"reads": driver(t, "data_read_unit.c", pkg, value, "forms_ItemView"),
-		"forms": "#include \"forms/forms.gen.c\"\n",
+		"opens": driver(t, "data_open_unit.c", v.pkg, value),
+		"reads": driver(t, "data_read_unit.c", v.pkg, value, v.pkg+"_"+v.view),
+		v.pkg:   "#include \"" + v.pkg + "/" + v.pkg + ".gen.c\"\n",
 		"own":   "#include \"own/own.gen.c\"\n",
 		"rest":  "#include \"far/far.gen.c\"\n#include \"" + dataNames[0] + "/" + binRuntime + "c\"\n",
 	}
 }
 
-// objects compiles the units of names against b's headers on row, each at -O2 when it is a program's own.
-func (b *dataBuild) objects(t *testing.T, row cc.Row, names ...string) map[string]string {
+// objects compiles v's units of names against b's headers on row, each at -O2 when it is a program's own.
+func (b *dataBuild) objects(t *testing.T, row cc.Row, v staleValue, names ...string) map[string]string {
 	t.Helper()
-	dir, units, out := t.TempDir(), staleUnits(t), map[string]string{}
+	dir, units, out := t.TempDir(), v.units(t), map[string]string{}
 	writeInto(t, dir, b.c)
 	for _, name := range names {
 		writeInto(t, dir, map[string][]byte{name + ".c": []byte(units[name])})
@@ -162,53 +171,77 @@ func (b *dataBuild) stampOf(t *testing.T, file, name string) string {
 	return s
 }
 
-// staleEdits are the changes a rebuilt package has that a stale unit does not know: a view's members and an enum's order, this package's (unit "forms"), then its owner's, whose stamp object missing names.
-var staleEdits = []struct{ name, source, from, to, unit, missing string }{
-	{"a member added to a view", "forms/forms.canon", "  /// Gold.\n", "  /// Tax.\n  tax: Int?\n  /// Gold.\n", "forms", ""},
-	{"an enum reordered", "forms/forms.canon", "{ left, right = \"RIGHT\" }", "{ right = \"RIGHT\", left }", "forms", ""},
-	{"the owner's enum reordered", "own/own.canon", "{ low = \"LOW\", mid, high }", "{ mid, low = \"LOW\", high }", "own", "own_d_Tide"},
-	{"a member added to the owner's view", "own/own.canon", "  /// Its row, maybe.\n", "  /// Its height.\n  z: Int?\n  /// Its row, maybe.\n", "own", "own_d_SpotView"},
+// staleEdits are the changes a rebuilt package has that a stale unit does not know, by the value tried: what its views hold, this package's, then its owner's, whose stamp object missing names.
+var staleEdits = map[staleValue][]staleEdit{
+	staleItems: {
+		{"a code of its own rows changed", "forms/forms.canon", "    code: 900\n", "    code: 901\n", ""},
+		{"a member added to a view", "forms/forms.canon", "  /// Gold.\n", "  /// Tax.\n  tax: Int?\n  /// Gold.\n", ""},
+		{"an enum reordered", "forms/forms.canon", "{ left, right = \"RIGHT\" }", "{ right = \"RIGHT\", left }", ""},
+		{"the owner's enum reordered", "own/own.canon", "{ low = \"LOW\", mid, high }", "{ mid, low = \"LOW\", high }", "own_d_Tide"},
+		{"a member added to the owner's view", "own/own.canon", "  /// Its row, maybe.\n", "  /// Its height.\n  z: Int?\n  /// Its row, maybe.\n", "own_d_SpotView"},
+	},
+	staleReach: {
+		{"a dependent type's arms reordered", "mixed/mixed.canon", "  num => Int(0..10)\n  text => String(1..5)\n", "  text => String(1..5)\n  num => Int(0..10)\n", ""},
+		{"a member added to a variant's case", "mixed/mixed.canon", "    /// What it says.\n", "    /// How far.\n    far: Int?\n    /// What it says.\n", ""},
+		{"a row added to a coded table a ref names", "mixed/mixed.canon", "  two { code: -2 }\n", "  two { code: -2 }\n  nine { code: 9 }\n", ""},
+		{"a row added to the owner's coded table", "own/own.canon", "  ring { code: -2, name: \"Ring\" }\n", "  ring { code: -2, name: \"Ring\" }\n  gem { code: 9, name: \"Gem\" }\n", "own_d_RelicId"},
+	},
 }
 
-// CODEGEN.md §8a.12 CBR-01, §8a.3 CS-04, §8a.11 CT-17 (ADR-0031 §3.1, §9.2 TestCBinStaleHeader): a unit that opens a value and one that only calls Read, compiled against an older header, fail to link with a reader rebuilt after a member was added to a view and after an enum's members were reordered; with this package's header and reader both stale, a unit that opens the value fails to link with an owner rebuilt after either, at the owner's stamp object its Open reads.
+// staleEdit is one change: its name, the source, what it replaces and with what, and the owner's stamp object a stale reader misses, "" for a change of the value's own package.
+type staleEdit struct{ name, source, from, to, missing string }
+
+// CODEGEN.md §8a.12 CBR-01, §8a.3 CS-04, §8a.11 CT-17 (ADR-0031 §3.1, §9.2 TestCBinStaleHeader): a unit that opens a value, and one that only calls Read, compiled against an older header, fail to link with a reader rebuilt after a change of any type its views hold; with that reader stale too, the first fails to link with a rebuilt owner, at the stamp object Open reads.
 func TestCBinStaleHeader(t *testing.T) {
 	t.Parallel()
-	old := dataProject(t)
-	rows := hostedC99(t)
+	for _, v := range []staleValue{staleItems, staleReach} {
+		t.Run(v.name, func(t *testing.T) {
+			t.Parallel()
+			v.stale(t)
+		})
+	}
+}
+
+// stale tries v's edits: a program links with its own reader, and with none rebuilt after one.
+func (v staleValue) stale(t *testing.T) {
+	t.Helper()
+	old, header, rows := dataProject(t), v.pkg+"/"+v.pkg+".gen.h", hostedC99(t)
 	was := make([]staleObjects, len(rows))
 	for i, row := range rows {
-		was[i] = staleObjects{row, old.objects(t, row, "opens", "reads", "forms", "own", "rest")}
+		was[i] = staleObjects{row, v, old.objects(t, row, v, "opens", "reads", v.pkg, "own", "rest")}
 		for _, unit := range []string{"opens", "reads"} {
 			if out, err := was[i].link(t, unit); err != nil {
 				t.Fatalf("%s: a unit does not link with its own reader: %v\n%s", row.Name, err, out)
 			}
 		}
 	}
-	for _, c := range staleEdits {
-		now, stamps := edited(t, c.source, c.from, c.to), map[string]string{}
-		if c.unit == "own" {
-			stamps["opens"] = old.stampOf(t, "own/own.gen.h", c.missing)
+	for _, c := range staleEdits[v] {
+		now, stamps, unit := edited(t, c.source, c.from, c.to), map[string]string{}, v.pkg
+		if c.missing != "" {
+			stamps["opens"], unit = old.stampOf(t, "own/own.gen.h", c.missing), "own"
 		} else {
-			stamps["opens"], stamps["reads"] = old.stampOf(t, "forms/forms.gen.h", "forms_d_Items_Open"), old.stampOf(t, "forms/forms.gen.h", "forms_d_Items_Read")
+			word := v.pkg + "_d_" + v.name
+			stamps["opens"], stamps["reads"] = old.stampOf(t, header, word+"_Open"), old.stampOf(t, header, word+"_Read")
 		}
 		for _, o := range was {
 			objs := maps.Clone(o.objs)
-			maps.Copy(objs, now.objects(t, o.row, c.unit))
-			staleObjects{o.row, objs}.misses(t, c.name, stamps)
+			maps.Copy(objs, now.objects(t, o.row, v, unit))
+			staleObjects{o.row, v, objs}.misses(t, c.name, stamps)
 		}
 	}
 }
 
-// staleObjects are the objects of a program of staleUnits, by unit, and the row that made them.
+// staleObjects are the objects of a program of a value's units, by unit, the row that made them and the value.
 type staleObjects struct {
-	row  cc.Row
-	objs map[string]string
+	row   cc.Row
+	value staleValue
+	objs  map[string]string
 }
 
 // link links the unit that uses the value with the rest of the program.
 func (o staleObjects) link(t *testing.T, unit string) (string, error) {
 	t.Helper()
-	return link(t, o.row, o.objs[unit], o.objs["forms"], o.objs["own"], o.objs["rest"])
+	return link(t, o.row, o.objs[unit], o.objs[o.value.pkg], o.objs["own"], o.objs["rest"])
 }
 
 // misses fails unless each unit of stamps names its stamped name there and does not link for want of it.

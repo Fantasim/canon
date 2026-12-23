@@ -1,0 +1,2 @@
+static %[4]s void %[1]s(const uint8_t *b, %[2]s *out) {
+%[3]s}

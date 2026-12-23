@@ -88,12 +88,14 @@ func handEmit(mode ir.Mode) *ir.Emit {
 	return &ir.Emit{Target: ir.TargetC, Mode: mode, CPrefix: "hand", Dir: "out"}
 }
 
-// CODEGEN.md §8a.1 CS-02, §8a.9, §8a.5 CS-16, §8a.4 CS-08: Generate refuses what is no built emit c (embedded is E8019 unbuilt in stage E first); a list constant is written in types mode too, its accessors without a container; a constant of another package's enum is its owner's enumerator (TestForeignTypes), and one whose package is no import with an emit c is IR stage E refuses first (E8004 noEmit), an error that is no refusal.
+// CODEGEN.md §8a.1 CS-02, §8a.9, §8a.5 CS-16, §8a.4 CS-08: Generate refuses what is no built emit c (embedded is E8019 unbuilt in stage E first); a list constant is written in types mode too, without a container; a constant of an enum whose package is no import with an emit c, which stage E refuses first (E8004 noEmit), is an error and no refusal.
 func TestRefusals(t *testing.T) {
 	other := &ir.Enum{Pkg: "other", Name: "Far", Members: []*ir.EnumMember{{Name: "a", Wire: "a"}}}
 	farType := &types.EnumType{Pkg: "other", Name: "Far", Members: []*types.Member{{Name: "a", Wire: "a"}}}
-	list := &ir.Const{Name: "L", Type: ir.TypeRef{Kind: types.List, Elem: &ir.TypeRef{Kind: types.Int, Bits: 64, Signed: true}},
-		V: &value.List{T: &types.ListType{Elem: types.IntType}}}
+	list := &ir.Const{
+		Name: "L", Type: ir.TypeRef{Kind: types.List, Elem: &ir.TypeRef{Kind: types.Int, Bits: 64, Signed: true}},
+		V: &value.List{T: &types.ListType{Elem: types.IntType}},
+	}
 	far := &ir.Const{Name: "F", Type: ir.TypeRef{Kind: types.Enum, Named: other}, V: &value.Member{Enum: farType}}
 	for _, c := range []struct {
 		name string

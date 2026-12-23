@@ -27,13 +27,15 @@ var (
 	binRefuseIfText string
 	//go:embed text/bin/refuse_with.txt
 	binRefuseWithText string
+	//go:embed text/bin/refuse_named.txt
+	binRefuseNamedText string
 	//go:embed text/bin/enter.txt
 	binEnterText string
 	//go:embed text/bin/leave.txt
 	binLeaveText string
 )
 
-// judging is one class's checks being written: the value whose file is judged, the class, its bit area, the locals numbered so far, the site met, the arguments of the dependents around it, whether a ref there has its define looked up (§5.8), and what the class's notes read once its fields are (data_notes.go).
+// judging is one class's checks being written: the value whose file is judged, the class, its bit area, the locals numbered so far, the site met, whether a ref there has its define looked up (§5.8), and what the class's notes read once its fields are (data_notes.go).
 type judging struct {
 	r      *reader
 	of     judged
@@ -42,7 +44,6 @@ type judging struct {
 	w      writer
 	n      int
 	site   string
-	binds  [][]*ir.Source
 	define bool
 	notes  []note
 	saved  savedSlots
@@ -200,7 +201,11 @@ func (j *judging) area() {
 	pairs := j.plan.Pairs()
 	var absent, never []string
 	for i := 0; i+1 < len(pairs); i += binPairBits {
-		absent = append(absent, fmt.Sprintf(binPairFormat, bitText(pairs[i]), bitText(pairs[i+1])))
+		pair := fmt.Sprintf(binPairFormat, bitText(pairs[i]), bitText(pairs[i+1]))
+		if len(pairs) > binPairBits {
+			pair = paren(pair)
+		}
+		absent = append(absent, pair)
 	}
 	for _, bit := range j.plan.Never() {
 		never = append(never, bitText(bit))

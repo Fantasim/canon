@@ -130,19 +130,17 @@ static const struct {
     char t0[1];
     char t1[7];
     char t2[6];
-    char t3[4];
-    char t4[77];
-    char t5[13];
-    char t6[4];
-    char t7[94];
-    char t8[13];
-    char t9[14];
-    char t10[12];
+    char t3[77];
+    char t4[13];
+    char t5[4];
+    char t6[94];
+    char t7[13];
+    char t8[14];
+    char t9[12];
 } coded_d_texts = {
     "",
     "UInt16",
     "Int32",
-    "Int",
     "{file}: byte {offset}: {site}: expected a value in {bound}; rebuild the data",
     "Stream.index",
     "0..",
@@ -164,10 +162,10 @@ static const char *coded_d_text(uint32_t at) {
 static const struct {
     uint16_t code, tmpl, from, want;
 } coded_d_refusals[] = {
-    {CANON_BIN_VALUE, 18u, 95u, 108u},
-    {CANON_BIN_UNKNOWN_VALUE, 112u, 206u, 0u},
-    {CANON_BIN_UNKNOWN_VALUE, 112u, 219u, 0u},
-    {CANON_BIN_UNKNOWN_VALUE, 112u, 233u, 0u},
+    {CANON_BIN_VALUE, 14u, 91u, 104u},
+    {CANON_BIN_UNKNOWN_VALUE, 108u, 202u, 0u},
+    {CANON_BIN_UNKNOWN_VALUE, 108u, 215u, 0u},
+    {CANON_BIN_UNKNOWN_VALUE, 108u, 229u, 0u},
 };
 
 static CANON_BIN_COLD bool coded_d_refuse(canon_bin_error *err, uint32_t at, uint32_t d) {
@@ -191,13 +189,11 @@ static CANON_BIN_COLD bool coded_d_refuse_row(canon_bin_error *err, canon_bin_co
     return canon_bin_fail(err, code, at, NULL, &a, 1u);
 }
 
-static const uint16_t coded_d_codes_coded_Badge[] = {
-    UINT16_C(1), UINT16_C(2), UINT16_C(3), UINT16_C(7),
-};
 /* The i-th member, codes ascending: its code and its key. */
 static int64_t coded_d_member_coded_Badge(uint32_t i, canon_str *key) {
-    *key = coded_BadgeId_ToWire((coded_BadgeId)coded_d_codes_coded_Badge[i]);
-    return (int64_t)coded_d_codes_coded_Badge[i];
+    const uint16_t code = (uint16_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(coded_d_BadgeId_4_L644d78d4c43ed1fe, (uint32_t)(i) * 3u, 3u));
+    *key = coded_BadgeId_ToWire((coded_BadgeId)code);
+    return (int64_t)code;
 }
 
 /* A member, retired ones included, has this code. */
@@ -236,13 +232,11 @@ static void coded_d_fill_coded_Badge(const uint8_t *b, const uint8_t **pp, coded
     *pp = p;
 }
 
-static const int32_t coded_d_codes_coded_Stream[] = {
-    INT32_C(0), INT32_C(5),
-};
 /* The i-th member, codes ascending: its code and its key. */
 static int64_t coded_d_member_coded_Stream(uint32_t i, canon_str *key) {
-    *key = coded_StreamId_ToWire((coded_StreamId)coded_d_codes_coded_Stream[i]);
-    return (int64_t)coded_d_codes_coded_Stream[i];
+    const int32_t code = (int32_t)(uint64_t)canon_c_bits32(coded_d_StreamId_1_L3440070cc572b93b, (uint32_t)(i) * 3u, 3u);
+    *key = coded_StreamId_ToWire((coded_StreamId)code);
+    return (int64_t)code;
 }
 
 /* A member, retired ones included, has this code. */
@@ -284,7 +278,7 @@ static bool coded_d_judge_coded_Reward(canon_bin_cursor *c, const uint8_t **key)
     {
         *key = c->p;
         int64_t x1;
-        if (!canon_bin_read_int(c, (-INT64_C(9223372036854775807) - 1), INT64_C(9223372036854775807), coded_d_text(14u), &x1)) return false;
+        if (!canon_bin_read_int(c, (-INT64_C(9223372036854775807) - 1), INT64_C(9223372036854775807), NULL, &x1)) return false;
     }
     {
         const uint32_t at2 = canon_bin_offset(c);
@@ -315,7 +309,7 @@ static void coded_d_fill_coded_Reward(const uint8_t *b, const uint8_t **pp, code
     const uint8_t *bits = p;
     p += 1u;
     (void)b;
-    out->has_[0] = (uint8_t)((canon_bin_bit(bits, 0u) ? 1u : 0u));
+    out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
     out->n = (int64_t)canon_bin_get_svarint(&p);
     out->badge = (coded_BadgeId)(uint16_t)canon_bin_get_uvarint(&p);
     if (canon_bin_bit(bits, 0u)) {
@@ -336,7 +330,7 @@ static bool coded_d_judge_coded_Award(canon_bin_cursor *c, const uint8_t **key) 
     }
     {
         int64_t x2;
-        if (!canon_bin_read_int(c, (-INT64_C(9223372036854775807) - 1), INT64_C(9223372036854775807), coded_d_text(14u), &x2)) return false;
+        if (!canon_bin_read_int(c, (-INT64_C(9223372036854775807) - 1), INT64_C(9223372036854775807), NULL, &x2)) return false;
     }
     return true;
 }
@@ -405,7 +399,7 @@ bool coded_d_Badges_Find_Le41ab743104118f8(const coded_Badges *v, canon_str key,
     out->i_ = 0u;
     if (!coded_BadgeId_FromWire(key, &id)) return false;
     coded_d_keys_Badges(v, &k);
-    return canon_bin_find_int(&k, (int64_t)(uint16_t)id, &out->i_);
+    return canon_bin_find_int(&k, (int64_t)id, &out->i_);
 }
 
 canon_str coded_d_Badges_Key_Le41ab743104118f8(const coded_Badges *v, coded_BadgesRow row) {
@@ -425,7 +419,7 @@ coded_BadgesRow coded_d_Badges_Get_Le41ab743104118f8(const coded_Badges *v, code
     coded_BadgesRow r;
     r.i_ = 0u;
     coded_d_keys_Badges(v, &k);
-    if (!canon_bin_find_int(&k, (int64_t)(uint16_t)id, &r.i_)) CANON_C_TRAP();
+    if (!canon_bin_find_int(&k, (int64_t)id, &r.i_)) CANON_C_TRAP();
     return r;
 }
 
@@ -498,7 +492,7 @@ bool coded_d_Streams_Find_L0914e3044a432758(const coded_Streams *v, canon_str ke
     out->i_ = 0u;
     if (!coded_StreamId_FromWire(key, &id)) return false;
     coded_d_keys_Streams(v, &k);
-    return canon_bin_find_int(&k, (int64_t)(int32_t)id, &out->i_);
+    return canon_bin_find_int(&k, (int64_t)id, &out->i_);
 }
 
 canon_str coded_d_Streams_Key_L0914e3044a432758(const coded_Streams *v, coded_StreamsRow row) {
@@ -518,7 +512,7 @@ coded_StreamsRow coded_d_Streams_Get_L0914e3044a432758(const coded_Streams *v, c
     coded_StreamsRow r;
     r.i_ = 0u;
     coded_d_keys_Streams(v, &k);
-    if (!canon_bin_find_int(&k, (int64_t)(int32_t)id, &r.i_)) CANON_C_TRAP();
+    if (!canon_bin_find_int(&k, (int64_t)id, &r.i_)) CANON_C_TRAP();
     return r;
 }
 
@@ -636,7 +630,7 @@ bool coded_d_Awards_Find_Lc5792aa88096012b(const coded_Awards *v, coded_BadgeId 
     canon_bin_keys k;
     out->i_ = 0u;
     coded_d_keys_Awards(v, &k);
-    return canon_bin_find_int(&k, (int64_t)(uint16_t)key, &out->i_);
+    return canon_bin_find_int(&k, (int64_t)key, &out->i_);
 }
 
 void coded_d_Awards_Read_Lc5792aa88096012b(const coded_Awards *v, coded_AwardsRow row, coded_AwardView *out) {

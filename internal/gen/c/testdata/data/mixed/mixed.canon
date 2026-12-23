@@ -1,0 +1,325 @@
+/// Discriminants behind items of every length, dependent types of several arguments, refinements open at one end, records of nothing in
+/// records of nothing, stored results with refinements, codes of 8 and 16 bits, the least key, views declared before the ones
+/// they hold (CODEGEN.md §2.7, §8a.12 CBR-02, CBR-04; BINARY.md §4.2-§4.11, §5.5, §6.3; DECISIONS 780, 781).
+package mixed
+
+import far
+import own
+
+/// A kind.
+enum Kind { num, text = "TEXT", none_ = "none" }
+
+/// A value by its last argument, a type function of its own.
+type Thrice(b: Bool, c: Bool, k: Kind) = Twice(k, b)
+
+/// A value by a Bool, its first argument one that can read none.
+type Twice(k: Kind, b: Bool) = match b {
+  true => Plain(k)
+  false => String(2..)
+}
+
+/// A value by kind; none_ holds nothing.
+type Pick(k: Kind) = match k {
+  num => Int(0..10)
+  text => String(1..5)
+  none_ => Never
+}
+
+/// A ref by a Bool.
+type Far(b: Bool) = match b {
+  true => ref far.posts
+  false => ref far.towns
+}
+
+/// A type function without a match.
+type Plain(k: Kind) = Int
+
+/// Another, of a Bool.
+type Mark(k: Kind) = Bool
+
+/// What stands before a discriminant: an item of every length a reader steps over.
+record Before {
+  /// Four bytes.
+  part: Float32
+  /// Eight, maybe.
+  whole: Float?
+  /// A selector over a key of another package.
+  post: ref far.posts | "none"
+  /// A selector over a text.
+  word: String(..3) | "qq"
+  /// A selector over a number's text, maybe.
+  other: (Kind | "any")?
+  /// A tag and a value.
+  tag: Kind
+  /// Of that tag.
+  of: Pick(tag)?
+  /// A case and its fields.
+  act: Act
+  /// A coded ref, maybe.
+  relic: ref own.relics?
+  /// A coded ref of this package, maybe.
+  short: ref shorts?
+  /// The kind read past them all.
+  kind: Kind
+  /// A Bool read in the bit area.
+  on: Bool
+  /// A kind that can be none.
+  opt: Kind?
+}
+
+/// What it does.
+variant Act {
+  /// Nothing.
+  idle
+  /// A number of four bytes, then a text.
+  go {
+    /// How fast.
+    fast: Float32
+    /// What it says.
+    says: String?
+  }
+}
+
+/// Values whose discriminants are behind those.
+record Reach {
+  /// The record.
+  at: Before
+  /// By its kind.
+  v: Pick(at.kind)?
+  /// By its Bool.
+  f: Far(at.on)
+  /// Plain, of a kind that can be none.
+  p: Plain(at.opt)?
+  /// A Bool, of the same.
+  m: Mark(at.opt)?
+  /// The second Bool of the next.
+  b: Bool
+  /// Its first.
+  c: Bool
+  /// By the second, and of a kind that can be none.
+  t: Thrice(b, c, at.opt)?
+}
+
+/// Rows of values whose discriminants are far.
+let reach: table Reach = {
+  one {
+    at: { part: 1.5, whole: 2.5, post: "none", word: "ab", other: "any", tag: num, of: 3, short: least, act: go { fast: -2.5, says: "zz" }, kind: num, on: false, opt: text }
+    v: 9
+    f: oak
+    p: 1
+    m: true
+    b: true
+    c: false
+    t: 7
+  }
+  two {
+    at: { part: 0.0, post: gate, word: "", other: text, tag: text, act: idle, relic: crown, kind: text, on: true }
+    v: "abcd"
+    f: gate
+    b: false
+    c: true
+  }
+  three {
+    at: { part: -1.5, whole: 0.25, post: mill, word: "qq", tag: none_, act: go { fast: 0.5 }, kind: none_, on: true, opt: num }
+    f: mill
+    m: false
+    b: false
+    c: true
+    t: "ab"
+  }
+  four {
+    at: { part: 8.0, post: "none", word: "qq", tag: text, of: "of", act: idle, relic: ring, kind: text, on: false, opt: none_ }
+    f: elm
+    b: true
+    c: true
+    t: -7
+  }
+  five {
+    at: { part: 0.5, post: "none", word: "qq", tag: num, act: idle, kind: num, on: false, opt: num }
+    f: oak
+    p: 2
+    b: false
+    c: false
+  }
+}
+
+/// Texts whose lengths are open at one end.
+record Text {
+  /// Below five bytes.
+  below: String(..5)
+  /// Two and more.
+  above: String(2..)
+  /// Between one and four.
+  between: String(1..4)
+  /// Longer than a file: never there.
+  vast: String(5_000_000_000..)?
+}
+
+/// The texts.
+let texts: [Text] keyed by below = [{ below: "", above: "ab", between: "x" }, { below: "four", above: "above", between: "yyy" }]
+
+/// Nothing: two fields of no value.
+record Hole {
+  /// Never there.
+  n: Never?
+  /// Nor this one.
+  o: Never?
+}
+
+/// Nothing: records that hold nothing, and a field of no value.
+record Holes {
+  /// A record of nothing.
+  h: Hole
+  /// Never there.
+  n: Never?
+  /// Another.
+  g: Hole
+}
+
+/// Values between records of nothing.
+record Around {
+  /// Before the first.
+  a: Int
+  /// Nothing.
+  h: Holes
+  /// After it.
+  b: Int
+  /// Nothing, maybe.
+  o: Holes?
+  /// After that.
+  c: String
+  /// Nothing in a case.
+  v: Case
+  /// The last.
+  e: Int
+}
+
+/// Cases around records of nothing.
+variant Case {
+  /// Nothing.
+  bare {
+    /// A record of nothing.
+    h: Holes
+  }
+  /// Nothing, maybe, and a Bool.
+  with {
+    /// A record of nothing, maybe.
+    h: Holes?
+    /// A Bool.
+    k: Bool
+  }
+}
+
+/// The values between them.
+let around: table Around = {
+  one { a: 1, h: { h: {}, g: {} }, b: 2, c: "c", v: bare { h: { h: {}, g: {} } }, e: 7 }
+  two { a: 300, h: { h: {}, g: {} }, b: -2, o: { h: {}, g: {} }, c: "dd", v: with { h: { h: {}, g: {} }, k: true }, e: 8 }
+  three { a: -1, h: { h: {}, g: {} }, b: 0, c: "", v: with { k: false }, e: 9 }
+}
+
+/// Stored results with refinements, one of them a record declared below.
+record Stored {
+  /// A number.
+  n: Int
+  /// A few.
+  export fn few(self) -> Int(0..=5) { return n }
+  /// A part, maybe.
+  export fn small(self) -> Float32(0.0..1.0)? {
+    if n > 1 { return 0.5 }
+    return none
+  }
+  /// A short text.
+  export fn word(self) -> String(1..=2) { return "ab" }
+  /// A literal union.
+  export fn lit(self) -> String(..3) | "none" | "zz" {
+    if n > 1 { return "zz" }
+    return "ab"
+  }
+  /// A record.
+  export fn pair(self) -> Pair { return { x: n, y: n + 1 } }
+}
+
+/// A pair.
+record Pair {
+  /// The first.
+  x: Int(0..=9)
+  /// The second.
+  y: Int
+}
+
+/// The stored results.
+let stored: table Stored = {
+  one { n: 1 }
+  two { n: 5 }
+}
+
+/// A row with a code of 8 bits.
+record Byte {
+  /// Its code.
+  code: UInt8 @stable
+}
+
+/// Codes of 8 bits, in no order.
+let bytes: stable table Byte = {
+  top { code: 255 }
+  zero { code: 0 }
+  four { code: 4 }
+}
+
+/// A row with a code of 16 bits.
+record Wide {
+  /// Its code.
+  code: UInt16 @stable
+}
+
+/// Codes of 16 bits.
+let wides: stable table Wide = {
+  one { code: 1 }
+  most { code: 65535 }
+}
+
+/// A row with a signed code of 16 bits.
+record Short {
+  /// Its code.
+  code: Int16 @stable
+}
+
+/// Signed codes of 16 bits, far apart and in no order.
+let shorts: stable table Short = {
+  most { code: 32767 }
+  least { code: -32768 }
+  two { code: -2 }
+  five { code: 5 }
+}
+
+/// A row keyed by a coded ref.
+record Held {
+  /// The key.
+  byte: ref bytes
+  /// A signed one.
+  short: ref shorts
+}
+
+/// A list keyed by codes of 8 bits.
+let helds: [Held] keyed by byte = [{ byte: four, short: two }, { byte: top, short: least }]
+
+/// A row keyed by a signed coded ref.
+record Signed {
+  /// The key.
+  short: ref shorts
+}
+
+/// A list keyed by signed codes of 16 bits.
+let signeds: [Signed] keyed by short = [{ short: two }, { short: most }]
+
+/// A row of the least key.
+record Least {
+  /// The key.
+  n: Int
+}
+
+/// The least key an integer has.
+let leasts: [Least] keyed by n = [{ n: -9223372036854775807 - 1 }, { n: 0 }, { n: 9223372036854775807 }]
+
+emit c { out: "@out/c/mixed", mode: data }
+emit bin { out: "@out/bin/mixed" }

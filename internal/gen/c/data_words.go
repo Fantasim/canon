@@ -1,7 +1,6 @@
 package cgen
 
 import (
-	"cmp"
 	_ "embed"
 	"fmt"
 	"slices"
@@ -43,7 +42,7 @@ func (d *dataValue) words() {
 		code = i
 	}
 	for i, f := range d.rec.Fields {
-		if !f.Stable || f.Optional || f.Input != nil {
+		if !f.Stable || f.Input != nil {
 			continue
 		}
 		if i == code {
@@ -80,7 +79,7 @@ func (d *dataValue) param(t *ir.TypeRef) (typ, guard, key string) {
 	k := d.r.g.keyOf(t)
 	switch en, _ := k.wire.Named.(*ir.Enum); {
 	case k.set != nil:
-		return typ, "", fmt.Sprintf(doubleCastFormat, intType(bits64, true), k.codeType(), cruntime.CParamKey)
+		return typ, "", fmt.Sprintf(castFormat, intType(bits64, true), cruntime.CParamKey) // the id as it was passed (DECISIONS 781 (1))
 	case k.rec != nil:
 		guard = fmt.Sprintf(binKeyGuardText, k.pl.IDCount(k.rec))
 		return typ, guard, fmt.Sprintf(callFormat, k.helper(cruntime.CToWire), cruntime.CParamKey)
@@ -104,7 +103,7 @@ func (d *dataValue) find() {
 		w.params = fmt.Sprintf(findParams, d.typ, strType, pl.Row(d.root))
 		w.body = fmt.Sprintf(binFindText, d.keys(), "", binFindStr, cruntime.CParamKey)
 		if d.v.Type.Coded != nil {
-			w.body = fmt.Sprintf(binFindIDText, d.keys(), d.column.id(), d.column.helper(cruntime.CFromWire), d.column.codeType())
+			w.body = fmt.Sprintf(binFindIDText, d.keys(), d.column.id(), d.column.helper(cruntime.CFromWire))
 		}
 		d.add(w, "")
 		return
@@ -131,7 +130,7 @@ func (d *dataValue) tableWords() {
 	id := d.column.id()
 	d.add(word{
 		ret: pl.Row(d.root), name: pl.Accessor(d.root, cruntime.CGet), params: fmt.Sprintf(idParams, d.typ, id), args: binGetArgs,
-		body: fmt.Sprintf(binGetText, pl.Row(d.root), d.keys(), d.column.codeType()),
+		body: fmt.Sprintf(binGetText, pl.Row(d.root), d.keys()),
 	}, "")
 	d.add(word{ret: id, name: pl.Accessor(d.root, cruntime.CGetID), params: params, args: rowArgs, body: d.rowWord(d.column.idOf(binRowKeyInt))}, "")
 }
@@ -203,30 +202,27 @@ func (d *dataValue) id() (decl, arg string) {
 		return "", nullText
 	}
 	member, n := nullText, 0
-	if d.table() {
+	if d.table() && len(d.column.set.Codes) > 0 {
 		member, n = d.memberAt(), len(d.column.set.Codes)
 	}
 	return fmt.Sprintf(binOpenIDText, d.r.held(d.column), member, n), binIDArg
 }
 
-// memberAt is the function giving a coded table's i-th member, codes ascending: its code and its key.
+// memberAt is the function giving a coded table's i-th member, codes ascending: its code and its key, read from the id's own tables, or from the codes in that order where those hold none (codeInOrder).
 func (d *dataValue) memberAt() string {
-	k := d.column
-	order := make([]int, len(k.set.Codes))
-	for i := range order {
-		order[i] = i
-	}
-	slices.SortStableFunc(order, func(a, b int) int { return cmp.Compare(k.set.Codes[a], k.set.Codes[b]) })
-	codes := make([]string, 0, len(order)+1)
-	for _, m := range order {
-		codes = append(codes, codeText(k.set, k.set.Codes[m]))
-	}
-	if len(codes) == 0 {
-		codes = append(codes, zeroText)
-	}
-	name := d.r.name(binStemMember + underscore + k.rec.QName())
+	k, name := d.column, d.r.name(binStemMember+underscore+d.rec.QName())
 	d.r.fns.blank()
-	d.r.fns.write(fmt.Sprintf(binMemberAtText, d.r.name(binStemCodes+underscore+k.rec.QName()), k.codeType(), valueLines(codes), name, k.helper(cruntime.CToWire), k.id()))
+	code := d.r.g.codeReads[d.rec]
+	if code == "" {
+		codes := make([]string, 0, len(k.set.Codes))
+		for _, c := range slices.Sorted(slices.Values(k.set.Codes)) {
+			codes = append(codes, codeText(k.set, c))
+		}
+		table := d.r.name(binStemCodes + underscore + d.rec.QName())
+		d.r.fns.write(fmt.Sprintf(binCodesText, k.codeType(), table, valueLines(codes)))
+		code = fmt.Sprintf(elemFormat, table, cruntime.CParamIndex)
+	}
+	d.r.fns.write(fmt.Sprintf(binMemberAtText, name, k.codeType(), code, k.helper(cruntime.CToWire), k.id()))
 	return name
 }
 

@@ -301,7 +301,7 @@ extern const unsigned char own_d_BeastId_Lb6bda371d560c479;
 extern const unsigned char own_d_RelicId_L05fb003e4a09c440;
 bool refs_d_Nodes_Open_La8eb5621d1709961(refs_Nodes *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
 /// Opens a binary data file of nodes: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
-/// Compiled at -O2 or -Os, it takes at most 844 bytes of stack.
+/// Compiled at -O2 or -Os, it takes at most 1048 bytes of stack.
 static inline bool refs_Nodes_Open(refs_Nodes *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
     (void)*(const volatile unsigned char *)&far_d_PostId_Lc5da5d6529663205;
     (void)*(const volatile unsigned char *)&own_d_BeastId_Lb6bda371d560c479;
@@ -345,7 +345,7 @@ typedef struct refs_Posts {
 typedef struct refs_PostsRow { uint32_t i_; } refs_PostsRow;
 bool refs_d_Posts_Open_Le32aa39723b6bf59(refs_Posts *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
 /// Opens a binary data file of posts: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
-/// Compiled at -O2 or -Os, it takes at most 736 bytes of stack.
+/// Compiled at -O2 or -Os, it takes at most 864 bytes of stack.
 static inline bool refs_Posts_Open(refs_Posts *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
     return refs_d_Posts_Open_Le32aa39723b6bf59(v, bytes, len, err);
 }
@@ -401,7 +401,7 @@ typedef struct refs_Peers {
 typedef struct refs_PeersRow { uint32_t i_; } refs_PeersRow;
 bool refs_d_Peers_Open_L721aa02df4ef7850(refs_Peers *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
 /// Opens a binary data file of peers: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
-/// Compiled at -O2 or -Os, it takes at most 736 bytes of stack.
+/// Compiled at -O2 or -Os, it takes at most 864 bytes of stack.
 static inline bool refs_Peers_Open(refs_Peers *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
     return refs_d_Peers_Open_L721aa02df4ef7850(v, bytes, len, err);
 }
@@ -435,7 +435,7 @@ typedef struct refs_DensRow { uint32_t i_; } refs_DensRow;
 extern const unsigned char own_d_BeastId_Lb6bda371d560c479;
 bool refs_d_Dens_Open_L1e9a72767c9980ac(refs_Dens *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
 /// Opens a binary data file of dens: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
-/// Compiled at -O2 or -Os, it takes at most 736 bytes of stack.
+/// Compiled at -O2 or -Os, it takes at most 864 bytes of stack.
 static inline bool refs_Dens_Open(refs_Dens *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
     (void)*(const volatile unsigned char *)&own_d_BeastId_Lb6bda371d560c479;
     return refs_d_Dens_Open_L1e9a72767c9980ac(v, bytes, len, err);
@@ -468,7 +468,7 @@ typedef struct refs_Turns {
 typedef struct refs_TurnsRow { uint32_t i_; } refs_TurnsRow;
 bool refs_d_Turns_Open_L578a42efdc2d2499(refs_Turns *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
 /// Opens a binary data file of turns: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
-/// Compiled at -O2 or -Os, it takes at most 832 bytes of stack.
+/// Compiled at -O2 or -Os, it takes at most 864 bytes of stack.
 static inline bool refs_Turns_Open(refs_Turns *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
     return refs_d_Turns_Open_L578a42efdc2d2499(v, bytes, len, err);
 }
@@ -500,7 +500,7 @@ typedef struct refs_Miles {
 typedef struct refs_MilesRow { uint32_t i_; } refs_MilesRow;
 bool refs_d_Miles_Open_L7ac0fb850589aa5e(refs_Miles *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
 /// Opens a binary data file of miles: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
-/// Compiled at -O2 or -Os, it takes at most 736 bytes of stack.
+/// Compiled at -O2 or -Os, it takes at most 864 bytes of stack.
 static inline bool refs_Miles_Open(refs_Miles *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
     return refs_d_Miles_Open_L7ac0fb850589aa5e(v, bytes, len, err);
 }
@@ -532,7 +532,7 @@ typedef struct refs_Seats {
 typedef struct refs_SeatsRow { uint32_t i_; } refs_SeatsRow;
 bool refs_d_Seats_Open_L1bab0cfe4604e969(refs_Seats *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
 /// Opens a binary data file of seats: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
-/// Compiled at -O2 or -Os, it takes at most 736 bytes of stack.
+/// Compiled at -O2 or -Os, it takes at most 864 bytes of stack.
 static inline bool refs_Seats_Open(refs_Seats *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
     return refs_d_Seats_Open_L1bab0cfe4604e969(v, bytes, len, err);
 }
@@ -565,7 +565,7 @@ typedef struct refs_Roads {
 typedef struct refs_RoadsRow { uint32_t i_; } refs_RoadsRow;
 bool refs_d_Roads_Open_L13f686795673f495(refs_Roads *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
 /// Opens a binary data file of roads: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
-/// Compiled at -O2 or -Os, it takes at most 736 bytes of stack.
+/// Compiled at -O2 or -Os, it takes at most 864 bytes of stack.
 static inline bool refs_Roads_Open(refs_Roads *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
     return refs_d_Roads_Open_L13f686795673f495(v, bytes, len, err);
 }
@@ -593,7 +593,7 @@ typedef struct refs_Chain {
 extern const unsigned char own_d_BeastId_Lb6bda371d560c479;
 bool refs_d_Chain_Open_L32f23b09322da3ef(refs_Chain *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
 /// Opens a binary data file of chain: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
-/// Compiled at -O2 or -Os, it takes at most 736 bytes of stack.
+/// Compiled at -O2 or -Os, it takes at most 864 bytes of stack.
 static inline bool refs_Chain_Open(refs_Chain *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
     (void)*(const volatile unsigned char *)&own_d_BeastId_Lb6bda371d560c479;
     return refs_d_Chain_Open_L32f23b09322da3ef(v, bytes, len, err);

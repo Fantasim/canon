@@ -65,22 +65,31 @@ func viewed(t ir.Type) bool {
 	return false
 }
 
-// heldByValue are the classes of this package whose views t's view holds by value: its fields' records, variants and dependent types that are no cut (CL-02), its cases'.
+// heldByValue are the classes of this package whose views t's view holds by value: its fields' records, variants and dependent types that are no cut (CL-02), its stored results' and its cases'.
 func (g *gen) heldByValue(t ir.Type) []ir.Type {
-	var out []ir.Type
-	add := func(class string, fields []*ir.Field) {
-		for _, f := range fields {
-			if n := f.Type.Named; n != nil && viewed(n) && ir.PkgOf(n) == g.p.Name && !g.cut(class, f) && !g.memberless(class, f) {
-				out = append(out, n)
-			}
-		}
-	}
+	var held []ir.Type
 	switch x := t.(type) {
 	case *ir.Record:
-		add(x.QName(), x.Fields)
+		held = g.memberTypes(x.QName(), x.Fields, x.Methods)
 	case *ir.Variant:
 		for _, c := range x.Cases {
-			add(x.QName()+qnameSep+c.Name, c.Fields)
+			held = append(held, g.memberTypes(x.QName()+qnameSep+c.Name, c.Fields, c.Methods)...)
+		}
+	}
+	return slices.DeleteFunc(held, func(n ir.Type) bool { return n == nil || !viewed(n) || ir.PkgOf(n) != g.p.Name })
+}
+
+// memberTypes are the declared types, nil for one of none, of the members the view of class holds by value: its fields' and its stored results'.
+func (g *gen) memberTypes(class string, fields []*ir.Field, fns []*ir.ExportFn) []ir.Type {
+	var out []ir.Type
+	for _, f := range fields {
+		if !g.cut(class, f) && !g.memberless(class, f) {
+			out = append(out, f.Type.Named)
+		}
+	}
+	for _, fn := range fns {
+		if fn.Kind != ir.FnTranslated && len(fn.Params) == 0 {
+			out = append(out, bare(&fn.Result).Named)
 		}
 	}
 	return out

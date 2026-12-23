@@ -1,0 +1,6 @@
+/* A function of many stores of zero, which clang would make a call of a string function. */
+#if defined(__clang__)
+#define %[1]s __attribute__((__no_builtin__))
+#else
+#define %[1]s
+#endif

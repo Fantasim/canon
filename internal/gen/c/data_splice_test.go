@@ -226,6 +226,7 @@ func keySwaps(t *testing.T, goods []asked) []asked {
 			for _, x := range swapInts {
 				out = append(out, keyed(g, it.at, x), keyed(g, it.at, -x))
 			}
+			out = append(out, keyed(g, it.at, math.MinInt64))
 		}
 	}
 	return out

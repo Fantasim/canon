@@ -13,59 +13,64 @@ const unsigned char plain_d_MaybeView_L5f0ecf844c9716c8 = 0;
 
 const unsigned char plain_d_SparseView_L9e56ea6537786182 = 0;
 
+/* A function of many stores of zero, which clang would make a call of a string function. */
+#if defined(__clang__)
+#define plain_d_plain __attribute__((__no_builtin__))
+#else
+#define plain_d_plain
+#endif
+
 /* The texts this file's refusals name, NUL-terminated, each at the offset the refusals below give. */
 #ifndef CANON_BIN_NO_TEXT
 static const struct {
     char t0[1];
-    char t1[4];
-    char t2[5];
+    char t1[5];
+    char t2[6];
     char t3[6];
     char t4[6];
-    char t5[6];
+    char t5[7];
     char t6[7];
     char t7[7];
-    char t8[7];
-    char t9[9];
-    char t10[86];
-    char t11[7];
-    char t12[6];
-    char t13[77];
-    char t14[12];
-    char t15[8];
-    char t16[13];
-    char t17[5];
-    char t18[13];
-    char t19[5];
-    char t20[13];
-    char t21[7];
-    char t22[12];
-    char t23[15];
-    char t24[11];
-    char t25[10];
-    char t26[12];
-    char t27[8];
-    char t28[12];
-    char t29[6];
-    char t30[12];
+    char t8[9];
+    char t9[86];
+    char t10[7];
+    char t11[6];
+    char t12[77];
+    char t13[12];
+    char t14[8];
+    char t15[13];
+    char t16[5];
+    char t17[13];
+    char t18[5];
+    char t19[13];
+    char t20[7];
+    char t21[12];
+    char t22[15];
+    char t23[11];
+    char t24[10];
+    char t25[12];
+    char t26[8];
+    char t27[12];
+    char t28[6];
+    char t29[12];
+    char t30[10];
     char t31[10];
-    char t32[10];
-    char t33[7];
-    char t34[13];
-    char t35[11];
-    char t36[12];
-    char t37[7];
-    char t38[83];
-    char t39[13];
-    char t40[5];
-    char t41[12];
-    char t42[6];
-    char t43[12];
-    char t44[4];
-    char t45[8];
-    char t46[6];
+    char t32[7];
+    char t33[13];
+    char t34[11];
+    char t35[12];
+    char t36[7];
+    char t37[83];
+    char t38[13];
+    char t39[5];
+    char t40[12];
+    char t41[6];
+    char t42[12];
+    char t43[4];
+    char t44[8];
+    char t45[6];
 } plain_d_texts = {
     "",
-    "Int",
     "Int8",
     "Int16",
     "Int32",
@@ -125,24 +130,24 @@ static const char *plain_d_text(uint32_t at) {
 static const struct {
     uint16_t code, tmpl, from, want;
 } plain_d_refusals[] = {
-    {CANON_BIN_ELEMENT_COUNT, 58u, 144u, 151u},
-    {CANON_BIN_VALUE, 157u, 234u, 246u},
-    {CANON_BIN_VALUE, 157u, 254u, 267u},
-    {CANON_BIN_VALUE, 157u, 272u, 285u},
-    {CANON_BIN_VALUE, 157u, 290u, 303u},
-    {CANON_BIN_VALUE, 157u, 310u, 322u},
-    {CANON_BIN_VALUE, 157u, 337u, 348u},
-    {CANON_BIN_VALUE, 157u, 358u, 370u},
-    {CANON_BIN_VALUE, 157u, 378u, 390u},
-    {CANON_BIN_VALUE, 157u, 396u, 408u},
-    {CANON_BIN_VALUE, 157u, 418u, 428u},
-    {CANON_BIN_VALUE, 157u, 435u, 448u},
-    {CANON_BIN_VALUE, 157u, 459u, 471u},
-    {CANON_BIN_BYTE_LENGTH, 478u, 561u, 574u},
-    {CANON_BIN_BYTE_LENGTH, 478u, 579u, 591u},
-    {CANON_BIN_BYTE_LENGTH, 478u, 597u, 609u},
+    {CANON_BIN_ELEMENT_COUNT, 54u, 140u, 147u},
+    {CANON_BIN_VALUE, 153u, 230u, 242u},
+    {CANON_BIN_VALUE, 153u, 250u, 263u},
+    {CANON_BIN_VALUE, 153u, 268u, 281u},
+    {CANON_BIN_VALUE, 153u, 286u, 299u},
+    {CANON_BIN_VALUE, 153u, 306u, 318u},
+    {CANON_BIN_VALUE, 153u, 333u, 344u},
+    {CANON_BIN_VALUE, 153u, 354u, 366u},
+    {CANON_BIN_VALUE, 153u, 374u, 386u},
+    {CANON_BIN_VALUE, 153u, 392u, 404u},
+    {CANON_BIN_VALUE, 153u, 414u, 424u},
+    {CANON_BIN_VALUE, 153u, 431u, 444u},
+    {CANON_BIN_VALUE, 153u, 455u, 467u},
+    {CANON_BIN_BYTE_LENGTH, 474u, 557u, 570u},
+    {CANON_BIN_BYTE_LENGTH, 474u, 575u, 587u},
+    {CANON_BIN_BYTE_LENGTH, 474u, 593u, 605u},
     {CANON_BIN_ABSENT_BIT, 0u, 0u, 0u},
-    {CANON_BIN_VALUE, 157u, 613u, 621u},
+    {CANON_BIN_VALUE, 153u, 609u, 617u},
 };
 
 static CANON_BIN_COLD bool plain_d_refuse(canon_bin_error *err, uint32_t at, uint32_t d) {
@@ -176,35 +181,35 @@ static bool plain_d_judge_plain_Kinds(canon_bin_cursor *c) {
     if (!canon_bin_read_bits(c, 2u, &bits)) return false;
     {
         int64_t x1;
-        if (!canon_bin_read_int(c, (-INT64_C(9223372036854775807) - 1), INT64_C(9223372036854775807), plain_d_text(1u), &x1)) return false;
+        if (!canon_bin_read_int(c, (-INT64_C(9223372036854775807) - 1), INT64_C(9223372036854775807), NULL, &x1)) return false;
     }
     {
         int64_t x2;
-        if (!canon_bin_read_int(c, INT64_C(-128), INT64_C(127), plain_d_text(5u), &x2)) return false;
+        if (!canon_bin_read_int(c, INT64_C(-128), INT64_C(127), plain_d_text(1u), &x2)) return false;
     }
     {
         int64_t x3;
-        if (!canon_bin_read_int(c, INT64_C(-32768), INT64_C(32767), plain_d_text(10u), &x3)) return false;
+        if (!canon_bin_read_int(c, INT64_C(-32768), INT64_C(32767), plain_d_text(6u), &x3)) return false;
     }
     {
         int64_t x4;
-        if (!canon_bin_read_int(c, INT64_C(-2147483648), INT64_C(2147483647), plain_d_text(16u), &x4)) return false;
+        if (!canon_bin_read_int(c, INT64_C(-2147483648), INT64_C(2147483647), plain_d_text(12u), &x4)) return false;
     }
     {
         uint64_t x5;
-        if (!canon_bin_read_uint(c, UINT64_C(255), plain_d_text(22u), &x5)) return false;
+        if (!canon_bin_read_uint(c, UINT64_C(255), plain_d_text(18u), &x5)) return false;
     }
     {
         uint64_t x6;
-        if (!canon_bin_read_uint(c, UINT64_C(65535), plain_d_text(28u), &x6)) return false;
+        if (!canon_bin_read_uint(c, UINT64_C(65535), plain_d_text(24u), &x6)) return false;
     }
     {
         uint64_t x7;
-        if (!canon_bin_read_uint(c, UINT64_C(4294967295), plain_d_text(35u), &x7)) return false;
+        if (!canon_bin_read_uint(c, UINT64_C(4294967295), plain_d_text(31u), &x7)) return false;
     }
     {
         uint64_t x8;
-        if (!canon_bin_read_uint(c, UINT64_C(9223372036854775807), plain_d_text(42u), &x8)) return false;
+        if (!canon_bin_read_uint(c, UINT64_C(9223372036854775807), plain_d_text(38u), &x8)) return false;
     }
     {
         double x9;
@@ -220,7 +225,7 @@ static bool plain_d_judge_plain_Kinds(canon_bin_cursor *c) {
     }
     {
         int64_t x12;
-        if (!canon_bin_read_int(c, INT64_C(-9223372036854), INT64_C(9223372036854), plain_d_text(49u), &x12)) return false;
+        if (!canon_bin_read_int(c, INT64_C(-9223372036854), INT64_C(9223372036854), plain_d_text(45u), &x12)) return false;
     }
     return true;
 }
@@ -261,43 +266,43 @@ static bool plain_d_judge_plain_Bounds(canon_bin_cursor *c, const uint8_t **key)
         *key = c->p;
         const uint32_t at1 = canon_bin_offset(c);
         int64_t x1;
-        if (!canon_bin_read_int(c, (-INT64_C(9223372036854775807) - 1), INT64_C(9223372036854775807), plain_d_text(1u), &x1)) return false;
+        if (!canon_bin_read_int(c, (-INT64_C(9223372036854775807) - 1), INT64_C(9223372036854775807), NULL, &x1)) return false;
         if (x1 < INT64_C(1) || x1 > INT64_C(120)) return plain_d_refuse(c->err, at1, 1u);
     }
     {
         const uint32_t at2 = canon_bin_offset(c);
         int64_t x2;
-        if (!canon_bin_read_int(c, (-INT64_C(9223372036854775807) - 1), INT64_C(9223372036854775807), plain_d_text(1u), &x2)) return false;
+        if (!canon_bin_read_int(c, (-INT64_C(9223372036854775807) - 1), INT64_C(9223372036854775807), NULL, &x2)) return false;
         if (x2 >= INT64_C(10)) return plain_d_refuse(c->err, at2, 2u);
     }
     {
         const uint32_t at3 = canon_bin_offset(c);
         int64_t x3;
-        if (!canon_bin_read_int(c, (-INT64_C(9223372036854775807) - 1), INT64_C(9223372036854775807), plain_d_text(1u), &x3)) return false;
+        if (!canon_bin_read_int(c, (-INT64_C(9223372036854775807) - 1), INT64_C(9223372036854775807), NULL, &x3)) return false;
         if (x3 < INT64_C(-3)) return plain_d_refuse(c->err, at3, 3u);
     }
     {
         const uint32_t at4 = canon_bin_offset(c);
         uint64_t x4;
-        if (!canon_bin_read_uint(c, UINT64_C(255), plain_d_text(22u), &x4)) return false;
+        if (!canon_bin_read_uint(c, UINT64_C(255), plain_d_text(18u), &x4)) return false;
         if (x4 > UINT64_C(200)) return plain_d_refuse(c->err, at4, 4u);
     }
     {
         const uint32_t at5 = canon_bin_offset(c);
         uint64_t x5;
-        if (!canon_bin_read_uint(c, UINT64_C(9223372036854775807), plain_d_text(42u), &x5)) return false;
+        if (!canon_bin_read_uint(c, UINT64_C(9223372036854775807), plain_d_text(38u), &x5)) return false;
         if (x5 < UINT64_C(5) || x5 > UINT64_C(6000000000)) return plain_d_refuse(c->err, at5, 5u);
     }
     {
         const uint32_t at6 = canon_bin_offset(c);
         int64_t x6;
-        if (!canon_bin_read_int(c, INT64_C(-32768), INT64_C(32767), plain_d_text(10u), &x6)) return false;
+        if (!canon_bin_read_int(c, INT64_C(-32768), INT64_C(32767), plain_d_text(6u), &x6)) return false;
         if (x6 < INT64_C(-300) || x6 >= INT64_C(300)) return plain_d_refuse(c->err, at6, 6u);
     }
     {
         const uint32_t at7 = canon_bin_offset(c);
         int64_t x7;
-        if (!canon_bin_read_int(c, INT64_C(-9223372036854), INT64_C(9223372036854), plain_d_text(49u), &x7)) return false;
+        if (!canon_bin_read_int(c, INT64_C(-9223372036854), INT64_C(9223372036854), plain_d_text(45u), &x7)) return false;
         if (x7 < INT64_C(1000) || x7 > INT64_C(3600000)) return plain_d_refuse(c->err, at7, 7u);
     }
     {
@@ -382,16 +387,16 @@ static bool plain_d_judge_plain_Maybe(canon_bin_cursor *c) {
     if ((!canon_bin_bit(bits, 0u) && canon_bin_bit(bits, 1u)) || (!canon_bin_bit(bits, 11u) && canon_bin_bit(bits, 12u))) return plain_d_refuse(c->err, (uint32_t)(bits - c->file), 16u);
     if (canon_bin_bit(bits, 2u)) {
         int64_t x1;
-        if (!canon_bin_read_int(c, (-INT64_C(9223372036854775807) - 1), INT64_C(9223372036854775807), plain_d_text(1u), &x1)) return false;
+        if (!canon_bin_read_int(c, (-INT64_C(9223372036854775807) - 1), INT64_C(9223372036854775807), NULL, &x1)) return false;
     }
     if (canon_bin_bit(bits, 3u)) {
         uint64_t x2;
-        if (!canon_bin_read_uint(c, UINT64_C(255), plain_d_text(22u), &x2)) return false;
+        if (!canon_bin_read_uint(c, UINT64_C(255), plain_d_text(18u), &x2)) return false;
     }
     if (canon_bin_bit(bits, 4u)) {
         const uint32_t at3 = canon_bin_offset(c);
         int64_t x3;
-        if (!canon_bin_read_int(c, (-INT64_C(9223372036854775807) - 1), INT64_C(9223372036854775807), plain_d_text(1u), &x3)) return false;
+        if (!canon_bin_read_int(c, (-INT64_C(9223372036854775807) - 1), INT64_C(9223372036854775807), NULL, &x3)) return false;
         if (x3 < INT64_C(3) || x3 > INT64_C(5)) return plain_d_refuse(c->err, at3, 17u);
     }
     if (canon_bin_bit(bits, 5u)) {
@@ -408,11 +413,11 @@ static bool plain_d_judge_plain_Maybe(canon_bin_cursor *c) {
     }
     if (canon_bin_bit(bits, 8u)) {
         int64_t x7;
-        if (!canon_bin_read_int(c, INT64_C(-9223372036854), INT64_C(9223372036854), plain_d_text(49u), &x7)) return false;
+        if (!canon_bin_read_int(c, INT64_C(-9223372036854), INT64_C(9223372036854), plain_d_text(45u), &x7)) return false;
     }
     if (canon_bin_bit(bits, 10u)) {
         int64_t x8;
-        if (!canon_bin_read_int(c, INT64_C(-128), INT64_C(127), plain_d_text(5u), &x8)) return false;
+        if (!canon_bin_read_int(c, INT64_C(-128), INT64_C(127), plain_d_text(1u), &x8)) return false;
     }
     return true;
 }
@@ -475,7 +480,7 @@ static bool plain_d_judge_plain_Sparse(canon_bin_cursor *c, const uint8_t **key)
     {
         *key = c->p;
         uint64_t x1;
-        if (!canon_bin_read_uint(c, UINT64_C(65535), plain_d_text(28u), &x1)) return false;
+        if (!canon_bin_read_uint(c, UINT64_C(65535), plain_d_text(24u), &x1)) return false;
     }
     {
         if (!plain_d_judge_plain_Maybe(c)) return false;
@@ -495,29 +500,33 @@ static void plain_d_keys_Sparse(const plain_Sparse *v, canon_bin_keys *k) {
     k->form = (uint8_t)CANON_BIN_KEYS_INTEGER;
 }
 
+static plain_d_plain void plain_d_zero_plain_Maybe(const uint8_t *b, plain_MaybeView *out) {
+    out->b_ = false;
+    out->i_ = (int64_t)0;
+    out->u8_ = (uint8_t)0;
+    out->r_ = (int64_t)0;
+    out->f_ = (double)0;
+    out->f32_ = (float)0;
+    out->s_ = canon_c_str(b, 0u, 0u);
+    out->d_ = (int64_t)0;
+    out->on = false;
+    out->k_ = (int8_t)0;
+    out->c_ = false;
+    out->has_[0] = 0u;
+    out->has_[1] = 0u;
+}
+
 static void plain_d_fill_plain_Sparse(const uint8_t *b, const uint8_t **pp, plain_SparseView *out) {
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
     p += 1u;
-    out->has_[0] = (uint8_t)((canon_bin_bit(bits, 0u) ? 1u : 0u));
+    out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
     out->n = (uint16_t)canon_bin_get_uvarint(&p);
     plain_d_fill_plain_Maybe(b, &p, &out->m);
     if (canon_bin_bit(bits, 0u)) {
         plain_d_fill_plain_Maybe(b, &p, &out->o_);
     } else {
-        out->o_.has_[0] = 0u;
-        out->o_.has_[1] = 0u;
-        out->o_.b_ = false;
-        out->o_.i_ = (int64_t)0;
-        out->o_.u8_ = (uint8_t)0;
-        out->o_.r_ = (int64_t)0;
-        out->o_.f_ = (double)0;
-        out->o_.f32_ = (float)0;
-        out->o_.s_ = canon_c_str(b, 0u, 0u);
-        out->o_.d_ = (int64_t)0;
-        out->o_.on = false;
-        out->o_.k_ = (int8_t)0;
-        out->o_.c_ = false;
+        plain_d_zero_plain_Maybe(b, &out->o_);
     }
     *pp = p;
 }

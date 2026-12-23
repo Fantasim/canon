@@ -388,6 +388,7 @@ const (
 	binStemLiteral, binStemLiteralBytes, binStemLiteralEnds = "literal", "literal_bytes", "literal_ends"
 	binStemIsLiteral, binStemDefine, binStemHeld            = "is_literal", "define", "held"
 	binStemJudge, binStemFill, binStemSkip, binStemPeek     = "judge", "fill", "skip", "peek"
+	binStemZero, binStemPlain                               = "zero", "plain"
 	binStemKeys, binStemMember, binStemCodes                = "keys", "member", "codes"
 	numberedFormat, underscore                              = "%s_%d", "_"
 	idVar, valueVar                                         = "id", "v"
@@ -425,7 +426,7 @@ const (
 	binLocalStem, binAtStem                                  = "x", "at"
 	binOffsetCall, binAreaAt, binBackFormat                  = "canon_bin_offset(c)", "(uint32_t)(bits - c->file)", "canon_bin_offset(c) - %du"
 	binBitFormat, binUnlessFormat                            = "canon_bin_bit(bits, %du)", "if (!%s) return %s;"
-	binPairFormat, binNot, binPairBits                       = "(!%s && %s)", "!", 2 // a value's bit follows its presence bit in Plan.Pairs
+	binPairFormat, binNot, binPairBits                       = "!%s && %s", "!", 2 // a value's bit follows its presence bit in Plan.Pairs
 	binSameFormat, binDiffersFormat, binFromFormat           = "%s == %s", "%s != %s", "%s >= %s"
 	binItemBool, binItemF64, binItemF32, binItemStr          = "byte01", "f64", "f32", "str"
 	binOutsideFormat, binPlaceFormat                         = "%[1]s(canon_bin_le%[2]d(c->p - %[3]d), %[4]s, %[5]s)", "UINT%d_C(0x%x)"
@@ -434,8 +435,17 @@ const (
 	binIsLiteralFormat, binCaseLabelFormat                   = "%s(%s, %du, %du)", "case %du: "
 	binBoolNameFormat                                        = "canon_str_of(%s != 0u ? \"true\" : \"false\")"
 	binPeekNone, binPeekCallFormat                           = "UINT32_MAX", "%s(q[%d])"
-	binPartLines                                             = 2             // a part's own lines: its return, or its place read and kept
-	binStackOpen, binStackLevel, binWordBytes, binPlaceBytes = 640, 96, 4, 8 // at -O2 on 64 bits (TestCBinStack)
+	binPlainBytes                                            = 128 // kept words and places past which clang zeroes them with a call (CBR-13)
+	binPartLines                                             = 2   // a part's own lines: its return, or its place read and kept
+)
+
+// The most stack an open takes (CBR-07), a bound over every reference row at -O2 and -Os, frames and return addresses, each with its margin over the most TestCBinStack and TestCBinStackNested measure.
+const (
+	binStackOpen   = 704 // the open and the runtime below it: 640 measured (gcc x86-64), a tenth more
+	binStackLevel  = 160 // one function checking a class or a part of it, its kept words aside: 144 measured (gcc x86-64), a tenth more
+	binStackCopies = 2   // what a class keeps for its notes: once in its array, once where gcc and clang spill it
+	binWordBytes   = 4   // a kept ordinal or offset
+	binPlaceBytes  = 8   // a kept place, a pointer of 64 bits
 )
 
 // The reads of checked bytes (CBR-04): each item's, the steps over one, a view's fill and its presence bytes.
@@ -446,7 +456,9 @@ const (
 	binSkipStr, binSkipCallFormat                  = "(void)canon_bin_get_str(&p);", "%s(&p);"
 	binFileVar, binFileDeclare, binUnusedFile      = "b", "const uint8_t *b", "    (void)b;\n"
 	binFillCallFormat, binFillPartCallFormat       = "%s(b, &p, &%s);", "    %s(&p, out%s);\n"
-	binHasSetFormat, binBitOr                      = "out->%s[%d] = (uint8_t)(%s);", " | "
+	binZeroCallFormat, binZeroPartCallFormat       = "%s(b, &%s);", "    %s(b, out);\n"
+	binBitsHere                                    = "    const uint8_t *bits = p;\n"
+	binHasSetFormat, binBitOr                      = "out->%s[%d] = (uint8_t)%s;", " | "
 	binEmptyFormat                                 = "canon_c_str(%s, 0u, 0u)"
 	binDefineSetFormat, binLiteralAtFormat         = "(void)%s(%s, %s, &%s);", "%s(%du + s - 1u)"
 )

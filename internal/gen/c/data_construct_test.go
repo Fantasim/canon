@@ -14,6 +14,7 @@ import (
 	cgen "github.com/fantasim/canonlang/internal/gen/c"
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/testkit/bindiff"
+	"github.com/fantasim/canonlang/internal/testkit/cc"
 	"github.com/fantasim/canonlang/internal/testkit/memo"
 )
 
@@ -98,7 +99,7 @@ func variantOf(r verdict) string {
 // text is a String's bytes on the wire.
 func text(s string) []byte { return append([]byte{byte(len(s))}, s...) }
 
-// CODEGEN.md §8a.12 CBR-02, CBR-04, CBS-08, BINARY.md §5.5, §6.1, §6.3, §11 (ADR-0031 §9.2 TestCBinReadCoded): the C reader reads Vectors 8 and 9 and the keyed list of coded refs byte for byte as binwire writes them, and refuses their hostile files as binwire does; an entry gone is `noRow`, a code field that is not its key's `codeField`, a keyed ref of no member `keyCode`, a coded ref past its type `intRange` before `unknownValue`; rows and codes in an order that is not the id's are found by Find, Get, GetId and Key (the driver's checks of every member).
+// CODEGEN.md §8a.12 CBR-02, CBR-04, BINARY.md §5.5, §6.1, §6.3, §11 (ADR-0031 §9.2 TestCBinReadCoded): the reader reads Vectors 8 and 9 and a keyed list of coded refs as binwire does, their hostile files too (`noRow`, `codeField`, `keyCode`, `intRange` before `unknownValue`); rows and codes in an order that is not the id's are found by Find, Get, GetId and Key.
 func TestCBinReadCoded(t *testing.T) {
 	t.Parallel()
 	b := dataProject(t)
@@ -182,7 +183,7 @@ func TestCBinReadDepTag(t *testing.T) {
 	}
 }
 
-// CODEGEN.md §8a.12 CBS-07 (ADR-0031 §9.2 TestCBinReadDefines): a key its define table lacks is `unknownValue` in a field's own ref, an optional one, a nested record's and a dependent arm; in a literal union it is accepted, and the view holds the key alone. Each `<f>Value` and `<arm>Value` the driver reads is the define table's, 0 beside an absent ref and beside another arm.
+// CODEGEN.md §8a.12 CBR-02, CBR-04 (ADR-0031 §9.2 TestCBinReadDefines): a key its define table lacks is `unknownValue` in a field's own ref, an optional one, a nested record's and a dependent arm; in a literal union it is accepted, and the view holds the key alone. Each `<f>Value` and `<arm>Value` the driver reads is the define table's, 0 beside an absent ref and beside another arm.
 func TestCBinReadDefines(t *testing.T) {
 	t.Parallel()
 	other := text("C_OTHER")
@@ -194,6 +195,35 @@ func TestCBinReadDefines(t *testing.T) {
 		{"a literal union's", "refs.nodes", []change{{"nodes[0].link.word", 1, other}}, ""},
 		{"another key of the table", "refs.nodes", []change{{"nodes[0].code", 0, text("C_NEG")}, {"nodes[0].arm", 1, text("C_BIG")}, {"nodes[0].spare", 0, text("C_TWO")}}, ""},
 	})
+}
+
+// CODEGEN.md §5.8, §8a.12 CBR-13, DECISIONS 781 (3): a reader holds the define tables the refs of the values its emit selects reach, each once: none, and nothing that searches one, when they reach none of its package's, one of the two when they reach that one. Each compiles without a warning on every reference row.
+func TestCBinDefineTables(t *testing.T) {
+	t.Parallel()
+	const (
+		emit  = "emit c { out: \"@out/c/refs\", mode: data }"
+		aside = "local let few = load.defines(\"codes.h\", prefix: \"C_T\")\n\n/// A ref into another define table.\nrecord Aside {\n  /// A define.\n  code: ref few\n}\n\n/// One.\nlet aside: Aside = { code: C_TWO }\n\n"
+	)
+	table := regexp.MustCompile(`(?m)^\} \w+Defines = \{$`)
+	for _, c := range []struct {
+		values string
+		tables int
+	}{{"posts", 0}, {"nodes", 1}, {"aside", 1}, {"nodes, aside", 2}} {
+		t.Run(c.values, func(t *testing.T) {
+			t.Parallel()
+			b, dir := edited(t, "refs/refs.canon", emit, aside+strings.Replace(emit, "mode", "values: ["+c.values+"], mode", 1)), t.TempDir()
+			src := string(b.c["refs/refs.gen.c"])
+			if n := len(table.FindAllString(src, -1)); n != c.tables || strings.Contains(src, "refs_d_define(") != (c.tables > 0) {
+				t.Errorf("an emit of %s writes %d define tables, want %d with their search and none without one", c.values, n, c.tables)
+			}
+			writeInto(t, dir, b.c)
+			for i, row := range readerRows(t) {
+				unit := fmt.Sprintf("refs/%d.c", i)
+				writeInto(t, dir, map[string][]byte{unit: []byte("#include \"refs.gen.c\"\n")})
+				cc.Object(t, dir, row, unit, "-O2")
+			}
+		})
+	}
 }
 
 // ties are pairs of faults one item or one row can hold both of, in BINARY.md §6.3's order: the file of both, refused with the first.
@@ -290,7 +320,7 @@ func rowFaults(t *testing.T, b *dataBuild, g asked) []rowFault {
 	return out
 }
 
-// CODEGEN.md §8a.12 CBR-02, CBR-04, §2.11 (DECISIONS 435; ADR-0031 §9.2 TestCBinReadShape): a table of a hundred fields and three chunks reads as binwire dumps it, every field of every row through Read, each key found at its row; mutants of it, and files with a byte changed all along its head and its three chunks, are refused as binwire refuses them; its checks are cut into parts no longer than the bound.
+// CODEGEN.md §8a.12 CBR-02, CBR-04, §2.11 (DECISIONS 435; ADR-0031 §9.2 TestCBinReadShape): a table of a hundred fields and three chunks reads as binwire dumps it, each key found at its row; mutants of it, and files with a byte changed all along its head and chunks, are refused as binwire refuses them; its checks are cut into parts no longer than the bound.
 func TestCBinReadShape(t *testing.T) {
 	t.Parallel()
 	b := dataProject(t)

@@ -3,6 +3,7 @@ package cgen
 import (
 	_ "embed"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -27,7 +28,7 @@ type dataDriver struct {
 
 // newDataDriver is the driver part of p's data emit e: its plan and layout as Generate reads them.
 func newDataDriver(p *ir.Package, e *ir.Emit) (*dataDriver, error) {
-	g := &gen{p: p, e: e, pl: ir.PlanCNames(p, e), arrays: map[string]*cArray{}, foreign: map[string]*foreignPkg{}, includes: map[string]bool{}, partOver: ir.PartLines}
+	g := &gen{p: p, e: e, pl: ir.PlanCNames(p, e), arrays: map[string]*cArray{}, foreign: map[string]*foreignPkg{}, includes: map[string]bool{}, partOver: ir.PartLines, codeReads: map[*ir.Record]string{}}
 	lay, err := layoutOf(p, e)
 	if err != nil {
 		return nil, err
@@ -79,6 +80,23 @@ func DataRefusals(p *ir.Package, e *ir.Emit) (map[string][]DataRefusal, error) {
 		for _, x := range r.refusals {
 			out[v.Name] = append(out[v.Name], DataRefusal{Variant: r.variant(x.code).Name, Site: x.site, What: x.what})
 		}
+	}
+	return out, nil
+}
+
+// DataFrames is the stack the generator allots the functions checking each class a value of p's data emit e holds, by the class's qualified name (CBR-07).
+func DataFrames(p *ir.Package, e *ir.Emit) (map[string]int, error) {
+	out := map[string]int{}
+	for _, v := range p.Values {
+		d, err := newDataDriver(p, e)
+		if err != nil {
+			return nil, err
+		}
+		r := newReader(d.g)
+		if err := r.value(v); err != nil {
+			return nil, err
+		}
+		maps.Copy(out, r.frames)
 	}
 	return out, nil
 }
@@ -265,7 +283,7 @@ func (d *dataDriver) members(class any, prefix string, fields []*ir.Field, fns [
 	return b.String() + "    put(\"}\");\n"
 }
 
-// defined checks the define value beside key when t is a define ref: the define table's at the key, or 0 when none holds (CBS-07).
+// defined checks the define value beside key when t is a define ref: the define table's at the key, or 0 when none holds (CBR-04).
 func (d *dataDriver) defined(t *ir.TypeRef, key, value, none string) string {
 	def := ir.DefinesOf(d.g.p, ir.DefineTarget(*t))
 	if t.Kind != types.Ref || def == nil {

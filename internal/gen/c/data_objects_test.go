@@ -69,7 +69,7 @@ func sitesOf(t *testing.T, b *dataBuild) map[string][]string {
 	return out
 }
 
-// CODEGEN.md §8a.12 CBR-13, CBR-11, §8a.8 CS-34, §8a.11 CT-07 (ADR-0031 §9.2 TestCBinSymbols): each data fixture's .gen.c compiles warning-free on every reference row, freestanding armv7m and riscv32 included, with its texts at -O2 and without them at -Os, holds a refusal's text only with them, and leaves nothing undefined but abort on a hosted row, canon_c_bin's stamped names, and the helpers and stamp objects of the packages it names: no string function, no allocator, no division helper.
+// CODEGEN.md §8a.12 CBR-13, CBR-11, §8a.8 CS-34, §8a.11 CT-07 (ADR-0031 §9.2 TestCBinSymbols): each fixture's .gen.c compiles warning-free on every reference row, with its texts at -O2 and without at -Os, holds a refusal's text only with them, and leaves undefined only abort on a hosted row, the runtime's stamped names, and the helpers and stamps of the packages it names.
 func TestCBinSymbols(t *testing.T) {
 	t.Parallel()
 	dir, sites := dataTree(t, nil), sitesOf(t, dataProject(t))

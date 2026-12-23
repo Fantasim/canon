@@ -64,7 +64,7 @@ func pokesAt(g asked, at int) []asked {
 	return out
 }
 
-// CODEGEN.md §8a.12 CBR-02, CBR-09, BINARY.md §6 (ADR-0031 §9.2): every directed hostile file of each value of the fixtures, seeded mutants of each, each byte, item and key of it changed, read under -fsanitize=address,undefined, get binwire.Verdict's verdict, byte for byte: the variant, the offset and the text, or the dump; a refusal leaves the container empty; every refusal the readers name is met.
+// CODEGEN.md §8a.12 CBR-02, CBR-09, BINARY.md §6 (ADR-0031 §9.2): every directed hostile file of each fixture value, seeded mutants, and each byte, item and key of it changed, read under -fsanitize=address,undefined, get binwire.Verdict's variant, offset and text, or its dump; a refusal leaves the container empty; every refusal the readers name is met.
 func TestCBinReadHostile(t *testing.T) {
 	t.Parallel()
 	b := dataProject(t)

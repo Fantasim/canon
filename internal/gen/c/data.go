@@ -10,7 +10,7 @@ import (
 	"github.com/fantasim/canonlang/internal/types"
 )
 
-// reader is a data emit's binary reader being written (CODEGEN.md §8a.12): the file-scope names it took, the texts and refusals its functions name, the literals they compare, its static functions, each after those it calls, the bytes each class's checks keep for its notes (data_stack.go), and the values' own definitions.
+// reader is a data emit's binary reader being written (CODEGEN.md §8a.12): the file-scope names it took, the texts and refusals its functions name, the literals they compare, its static functions, each after those it calls, the stack each class's checks take (data_stack.go), and the values' own definitions.
 type reader struct {
 	g         *gen
 	taken     map[string]bool
@@ -22,7 +22,7 @@ type reader struct {
 	refusals  []refusal
 	literals  []string
 	made      map[fnKey]string
-	keeps     map[any]int
+	frames    map[string]int
 	fns, defs writer
 }
 
@@ -35,7 +35,7 @@ type fnKey struct {
 
 // newReader is the reader of g's data emit, every word its header and source hold so far taken.
 func newReader(g *gen) *reader {
-	r := &reader{g: g, taken: map[string]bool{}, statics: map[string]string{}, uses: map[string]bool{}, textAt: map[string]int{}, made: map[fnKey]string{}, keeps: map[any]int{}}
+	r := &reader{g: g, taken: map[string]bool{}, statics: map[string]string{}, uses: map[string]bool{}, textAt: map[string]int{}, made: map[fnKey]string{}, frames: map[string]int{}}
 	for _, w := range wordPattern.FindAllString(g.h.String()+g.c.String(), -1) {
 		r.taken[w] = true
 	}

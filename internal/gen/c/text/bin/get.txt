@@ -2,5 +2,5 @@
     %[1]s r;
     r.i_ = 0u;
     %[2]s(v, &k);
-    if (!canon_bin_find_int(&k, (int64_t)(%[3]s)id, &r.i_)) CANON_C_TRAP();
+    if (!canon_bin_find_int(&k, (int64_t)id, &r.i_)) CANON_C_TRAP();
     return r;

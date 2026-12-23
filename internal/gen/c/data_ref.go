@@ -98,11 +98,11 @@ func judgeRef(j *judging, depth int, t *ir.TypeRef) string {
 	}
 	if k.set == nil && k.rec != nil {
 		s := search{k.id(), idVar, k.helper(cruntime.CFromWire), x}
-		j.search(depth, s, at, binVariantUnknownValue, keyText{binStemRefuseText, x})
+		j.search(depth, s, at, binVariantUnknownValue, localText(x))
 	}
 	if defines != nil {
 		s := search{intType(bits64, true), valueVar, j.r.use(binStemDefine), x + argSep + j.r.definedIn(defines)}
-		j.search(depth, s, at, binVariantUnknownValue, keyText{binStemRefuseText, x})
+		j.search(depth, s, at, binVariantUnknownValue, localText(x))
 	}
 	if self {
 		s := search{countType, rowVar, finder(k.wire), binKeysVar + argSep + columnKey(k.wire, x)}
@@ -119,7 +119,7 @@ func (j *judging) search(depth int, s search, at, variant string, k keyText) {
 	found := fmt.Sprintf(freshFormat, s.letter, j.n)
 	j.w.line(depth, declFormat, s.typ, found)
 	d := j.r.refusal(variant, j.site, "")
-	j.w.textf(depth, binRefuseWithText, fmt.Sprintf(binMissFormat, s.find, s.args, found), j.r.refuser(k.refuser), at, d, k.expr)
+	j.w.textf(depth, k.format, fmt.Sprintf(binMissFormat, s.find, s.args, found), j.r.refuser(k.refuser), at, d, k.expr)
 }
 
 // codedKey reads a coded table's code within its code type (`intRange`), then held by a member (`unknownValue`).
@@ -145,25 +145,30 @@ func (r *reader) held(k keyForm) string {
 	return name
 }
 
-// keyText is a key's text in a refusal: the refusing function that takes it, and its expression.
-type keyText struct{ refuser, expr string }
+// keyText is a key's text in a refusal: the refusing function that takes it, the statement calling it, and the text's expression. A text goes by address: a compiler that passes a canon_str by value through memory keeps a copy of it for every call (CBR-07).
+type keyText struct{ refuser, format, expr string }
+
+// localText is the text held by local x.
+func localText(x string) keyText {
+	return keyText{binStemRefuseText, binRefuseWithText, fmt.Sprintf(addressFormat, x)}
+}
 
 // wireText is the wire text of a key read into x (BINARY.md §6.5, WIRE.md §5.9): a coded ref's entry key, a String, an enum member's wire or, under @json(codes), its code, an integer's decimal.
 func (r *reader) wireText(k keyForm, x string) keyText {
 	switch {
 	case k.set != nil:
-		return keyText{binStemRefuseText, fmt.Sprintf(callFormat, k.helper(cruntime.CToWire), k.idOf(x))}
+		return keyText{binStemRefuseText, binRefuseNamedText, fmt.Sprintf(callFormat, k.helper(cruntime.CToWire), k.idOf(x))}
 	case k.wire.Kind == types.Int:
-		return keyText{binStemRefuseNumber, columnKey(k.wire, x)}
+		return keyText{binStemRefuseNumber, binRefuseWithText, columnKey(k.wire, x)}
 	case k.wire.Kind != types.Enum:
-		return keyText{binStemRefuseText, x}
+		return localText(x)
 	}
 	en, _ := k.wire.Named.(*ir.Enum)
 	member := r.member(en, x)
 	if en != nil && en.JSONCodes {
-		return keyText{binStemRefuseNumber, fmt.Sprintf(castFormat, intType(bits64, true), member)}
+		return keyText{binStemRefuseNumber, binRefuseWithText, fmt.Sprintf(castFormat, intType(bits64, true), member)}
 	}
-	return keyText{binStemRefuseText, r.enumWire(en, member)}
+	return keyText{binStemRefuseText, binRefuseNamedText, r.enumWire(en, member)}
 }
 
 // member is the enum value of ordinal x: the ordinal itself, or its member's code under @codes, through Member.
@@ -258,13 +263,12 @@ func judgeDependent(j *judging, depth int, t *ir.TypeRef) string {
 		j.r.fail(j.site)
 		return ""
 	}
-	n := j.n + 1
-	at := j.at(depth, n, true)
+	n, nt, none := j.n+1, j.noteOf(t, dep), slices.ContainsFunc(dep.ByMember, func(b int) bool { return b < 0 })
+	at := j.at(depth, n, none || nt.judges())
 	x := j.ordinal(depth, len(dep.ByMember), binVariantArm, t)
-	j.noteDependent(depth, t, dep, at, x)
+	j.noteDependent(depth, nt, at, x)
 	j.w.textf(depth, binSwitchOpenText, x)
 	outer := j.define
-	j.binds = append(j.binds, t.Args)
 	for b, br := range dep.Branches {
 		j.define = ir.DefineTarget(br.Type) != nil
 		arm := j.take(func() { j.child(depth+1, &br.Type) })
@@ -272,8 +276,8 @@ func judgeDependent(j *judging, depth int, t *ir.TypeRef) string {
 		j.w.write(arm)
 		j.w.lines(depth, binSwitchBreakText)
 	}
-	j.binds, j.define = j.binds[:len(j.binds)-1], outer
-	if slices.ContainsFunc(dep.ByMember, func(b int) bool { return b < 0 }) {
+	j.define = outer
+	if none {
 		j.w.textf(depth, binSwitchNoneText, j.r.refuserOfArm(), at, j.r.textExpr(binwire.TypeName(t)), x)
 	} else {
 		j.w.lines(depth, binSwitchAllText)

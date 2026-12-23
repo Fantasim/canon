@@ -2,6 +2,7 @@ package cgen
 
 import (
 	"fmt"
+	"slices"
 
 	clayout "github.com/fantasim/canonlang/internal/gen/c/layout"
 	cruntime "github.com/fantasim/canonlang/internal/gen/c/runtime"
@@ -66,7 +67,29 @@ func (g *gen) codedID(v *ir.Value, rec *ir.Record) error {
 	}
 	g.exposeIDs(b, ids)
 	g.close(b)
-	return nil
+	if g.e.Mode == ir.ModeData {
+		g.codeReads[rec], err = codeInOrder(b, tab, set.Codes)
+	}
+	return err
+}
+
+// codeInOrder is how a data emit's reader reads the i-th of a coded table's codes, ascending, from the closed id block b (CODEGEN.md §8a.12 CBR-02): by position when the entries are in that order, else through the index its code-to-position searches; "" when b holds no such order.
+func codeInOrder(b *block, t *table, codes []int64) (string, error) {
+	at, err := cruntime.CParamIndex, error(nil)
+	if !slices.IsSorted(codes) {
+		if t.ofCode.Form == clayout.FormDirect {
+			return "", nil
+		}
+		at, err = lookupAt(b, t.ofCode, at, false)
+	}
+	if t.n == 0 || err != nil {
+		return "", err
+	}
+	code, err := read(b, t.codeCol, at, false)
+	if err != nil {
+		return "", err
+	}
+	return code[0], nil
 }
 
 // exposeIDs marks, in a baked emit, the id block's arrays its table value's accessors read: keys, retired bits, the key index, the codes (CL-18); the keys' arrays but their lengths hold the pool's places, never merged in the header (DECISIONS 757).

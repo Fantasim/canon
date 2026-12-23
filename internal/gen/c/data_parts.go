@@ -57,28 +57,32 @@ func (r *reader) cutJudge(j *judging, stem string, units []string) string {
 		params, _ = j.of.params()
 	}
 	words, places := max(j.words, j.saved.words), j.saved.places
-	r.keeps[j.class.of] = binWordBytes*words + binPlaceBytes*places
 	head := noteState(words, places) + units[0]
 	shared := []parameter{binKeysParameter, binFirstParameter, binBitsParameter, binWordsParameter, binPlacesParameter}
 	var calls strings.Builder
 	parts := r.parts(units[1:], head)
+	r.frames[j.class.qname] = max(r.frames[j.class.qname], frame(words, places, parts != nil))
 	for i, p := range parts {
 		body := strings.Join(p, "")
 		decls, names := usedIn(body, shared...)
 		part := r.name(fmt.Sprintf(numberedFormat, stem, i+1))
 		r.fns.blank()
-		r.fns.write(fmt.Sprintf(binJudgeText, part, decls, body))
+		r.fns.write(fmt.Sprintf(binJudgeText, part, decls, body, ""))
 		calls.WriteString(indented(fmt.Sprintf(binJudgeCallText, part, names), 1))
 	}
 	if parts == nil {
 		calls.WriteString(strings.Join(units[1:], ""))
 	}
+	plain := ""
+	if binWordBytes*words+binPlaceBytes*places > binPlainBytes {
+		plain = r.use(binStemPlain) + space
+	}
 	r.fns.blank()
-	r.fns.write(fmt.Sprintf(binJudgeText, name, params, head+calls.String()))
+	r.fns.write(fmt.Sprintf(binJudgeText, name, params, head+calls.String(), plain))
 	return name
 }
 
-// noteState declares what a record's notes keep: words, all 0, then the places of the records they look into, each written before a note reads it.
+// noteState declares what a record's notes keep: words, all 0, then the places of the records they look into, all NULL, for a compiler that does not see one part write what another reads.
 func noteState(words, places int) string {
 	var w writer
 	if words > 0 {
@@ -89,6 +93,9 @@ func noteState(words, places int) string {
 	}
 	for i := range words {
 		w.line(1, assignFormat, fmt.Sprintf(binWordFormat, i), zeroRow)
+	}
+	for i := range places {
+		w.line(1, assignFormat, fmt.Sprintf(binPlaceAtFormat, i), nullText)
 	}
 	return w.String()
 }

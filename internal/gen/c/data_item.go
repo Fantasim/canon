@@ -90,11 +90,15 @@ func (j *judging) integer(depth int, t *ir.TypeRef, b types.Basic) string {
 // item reads an integer of basic form b into x<n>.
 func (j *judging) item(depth, n int, b types.Basic, signed bool) {
 	lo, hi, _ := b.Limits()
+	typ := nullText // every int64_t is in range
+	if lo != math.MinInt64 || hi != math.MaxInt64 {
+		typ = j.r.textExpr(b.String())
+	}
 	if signed {
-		j.w.textf(depth, binReadIntText, n, intMacro(bits64, true, lo), intMacro(bits64, true, hi), j.r.textExpr(b.String()))
+		j.w.textf(depth, binReadIntText, n, intMacro(bits64, true, lo), intMacro(bits64, true, hi), typ)
 		return
 	}
-	j.w.textf(depth, binReadUintText, n, intMacro(bits64, false, hi), j.r.textExpr(b.String()))
+	j.w.textf(depth, binReadUintText, n, intMacro(bits64, false, hi), typ)
 }
 
 // outsideOf is the test of an integer x against t's refinement, the sides its stored type implies left out; "" for none.
