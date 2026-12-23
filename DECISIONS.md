@@ -9257,3 +9257,17 @@ round 2", "PS1 review", "PS2 round 2"):
      package that holds a ref to it costs memory that grows with the table, P's object is linked
      already for its stamp objects, and a stale P still fails to link (the review of ADR-0031's spec
      text, v0.5.3 run, 2026-12-22).
+
+779. **C data mode's names, readings (CODEGEN.md §3.3 CN-05, §3.5 CN-08, §5.8, §5.11, §8a.6 CS-20,
+     CS-23; follows 713, 742, 743, 770, 772).** (1) A finite-parameter method whose result is a record
+     or a variant is read in data mode by pfx_<P>_Read<Fn>Cell(v, cells, params…, pfx_<T>View *out),
+     a bool where the result is optional, as ReadAt stands to At; its <Fn>Cell returns a row handle
+     and is baked's alone. Every other result keeps one <Fn>Cell in both modes. (2) canon_c_bin.h's
+     names and the parameter names of a data emit's opens are refused to a #define only where a
+     package the run reads has a C data emit: a project of 0.5.2 has none and gives up no name. (3) In
+     pfx_SnapshotBytes the length member is the value's Canon name with _len, escaped as a whole, so a
+     value named new or time has one. (4) A define table a C data emit reads is pfx_d_<Table>Defines in
+     its .gen.c, <Table> as C++ names it. (5) A refused c mode is judged by what baked, data and types
+     have in common. Reason: a nested row has no handle in data mode; a point release takes no name
+     from a program that compiled (713); and an escape that makes a second refusal is no escape (the
+     review of IR-CBIN, v0.5.3 run, 2026-12-23).
