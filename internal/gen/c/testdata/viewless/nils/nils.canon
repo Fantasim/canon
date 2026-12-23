@@ -77,6 +77,33 @@ variant Shape {
   }
 }
 
+/// A blot, everything a case may hold or not.
+variant Blot {
+  /// Dry.
+  dry
+  /// Wet.
+  wet {
+    /// A number, maybe.
+    n: Int?
+    /// A text, maybe.
+    word: String?
+    /// A side or a word, maybe.
+    side: (String | "l" | "r")?
+    /// Nothing, maybe.
+    nil: Nil?
+    /// The number after, stored, maybe.
+    export fn after(self) -> Int? { return if n == none { none } else { n + 1 } }
+    /// Nothing, stored, maybe.
+    export fn gap(self) -> Nil? { return if n == none { {} } else { none } }
+  }
+}
+
+/// A loop, whose first member is itself.
+record Loop {
+  /// The next, maybe.
+  next: Loop?
+}
+
 /// A tree, whose lists and maps hold absent ones.
 record Tree {
   /// A number.
@@ -189,6 +216,12 @@ let holes: table Nil = {
 
 /// A tree.
 let tree: Tree = { n: 1, kids: [none, { n: 2, kids: [none], by: { "z": none } }], by: { "x": { n: 3, kids: [], by: {} }, "y": none } }
+
+/// Blots.
+let blots: [Blot] = [dry, wet { n: 1, side: "r" }, wet { word: "w", nil: {} }]
+
+/// A loop.
+let loop: Loop = { next: { next: {} } }
 
 /// Nothing, computed.
 export fn blank() -> Nil { return {} }

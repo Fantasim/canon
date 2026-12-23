@@ -20,12 +20,23 @@ var (
 	viewHasText string
 )
 
-// member is one member of a view: its C type and name, its alignment, its doc, and when optional its presence bit and the Get<F> that reads it (CS-20, CS-21); no type nor name for an optional record without a view, whose bit alone is held (DECISIONS 780 (1)).
+// member is one member of a view: its C type and name, its alignment, its doc, and when optional its presence bit and the field or method it is of, whose reader getter names (CS-20, CS-21); no type nor name for an optional record without a view, whose bit alone is held (DECISIONS 780 (1)).
 type member struct {
 	typ, name, doc string
 	align          int
 	bit            int
-	getter         string
+	of             any
+}
+
+// getter is the Get<F> reading optional member m of the view of class, a record or case of this package, "" for a required member (CS-21): members, which an alignment asks of any package's class, names none.
+func (g *gen) getter(class any, m member) string {
+	switch x := m.of.(type) {
+	case *ir.Field:
+		return g.pl.ViewGetter(class, x)
+	case *ir.ExportFn:
+		return g.pl.ViewResultGetter(class, x)
+	}
+	return ""
 }
 
 // views writes each record's, variant's and dependent type's view, a type block each with its type stamp object, a view held by value after the views it holds (CODEGEN.md §8a.6 CS-20, CS-21; §8a.3 CS-04 rule 1; §2.7).
@@ -158,16 +169,17 @@ func (g *gen) classView(b *block, c class) error {
 	b.h.doc(0, c.doc)
 	b.h.write(fmt.Sprintf(structText, name, body.String()))
 	for _, m := range ms {
-		if m.getter == "" {
+		getter := g.getter(c.of, m)
+		if getter == "" {
 			continue
 		}
 		at, mask := m.bit/bitsPerByte, 1<<(m.bit%bitsPerByte)
 		if m.typ == "" {
 			b.h.doc(0, m.doc)
-			b.h.write(fmt.Sprintf(viewHasText, m.getter, name, cruntime.CMemberHas, at, mask))
+			b.h.write(fmt.Sprintf(viewHasText, getter, name, cruntime.CMemberHas, at, mask))
 			continue
 		}
-		b.h.write(fmt.Sprintf(viewGetText, m.getter, name, m.typ, m.name, at, mask, cruntime.CMemberHas))
+		b.h.write(fmt.Sprintf(viewGetText, getter, name, m.typ, m.name, at, mask, cruntime.CMemberHas))
 	}
 	return nil
 }
@@ -192,9 +204,9 @@ func (g *gen) members(c class) ([]member, int, error) {
 		return nil, 0, err
 	}
 	for _, fn := range c.fns {
-		bit, getter := -1, ""
+		bit, of := -1, any(nil)
 		if ir.OptionalResult(fn) {
-			bit, bits, getter = bits, bits+1, g.pl.ViewResultGetter(c.of, fn)
+			bit, bits, of = bits, bits+1, fn
 		}
 		switch {
 		case g.pl.HoldsResult(fn):
@@ -202,10 +214,10 @@ func (g *gen) members(c class) ([]member, int, error) {
 			if err != nil {
 				return nil, 0, fmt.Errorf(fmtWrap, err, fn.Name)
 			}
-			m.bit, m.getter = bit, getter
+			m.bit, m.of = bit, of
 			out = append(out, m)
 		case bit >= 0:
-			out = append(out, member{doc: fn.Doc, bit: bit, getter: getter})
+			out = append(out, member{doc: fn.Doc, bit: bit, of: of})
 		}
 	}
 	return out, bits, nil
@@ -221,7 +233,7 @@ func (g *gen) fieldMembers(c class, f *ir.Field, bit int) ([]member, error) {
 		}
 	}
 	if bit >= 0 {
-		m.getter = g.pl.ViewGetter(c.of, f)
+		m.of = f
 	}
 	out := []member{m}
 	if f.Type.Kind == types.Ref && ir.DefineTarget(f.Type) != nil {
@@ -312,7 +324,7 @@ func (g *gen) fieldsMembers(c class) ([]member, int, error) {
 		}
 		if !g.pl.HoldsField(f) {
 			if bit >= 0 {
-				out = append(out, member{doc: f.Doc, bit: bit, getter: g.pl.ViewGetter(c.of, f)})
+				out = append(out, member{doc: f.Doc, bit: bit, of: f})
 			}
 			continue
 		}

@@ -39,41 +39,42 @@ typedef enum forms_Rank {
     forms_Rank_top = 7
 } forms_Rank;
 enum { forms_kRankCount = 3 };
-extern const unsigned char forms_d_Rank_Ldc5dfa2ac03ee083;
-extern const unsigned char forms_d_Rank_0_Ldc5dfa2ac03ee083[];
-extern const unsigned char forms_d_Rank_1_Ldc5dfa2ac03ee083[];
-static inline size_t forms_d_RankOrdinalOfCode(int32_t code) {
+extern const unsigned char forms_d_Rank_L24c11093e1ed3cc1;
+extern const unsigned char forms_d_Rank_0_L24c11093e1ed3cc1[];
+extern const unsigned char forms_d_Rank_1_L24c11093e1ed3cc1[];
+static inline size_t forms_d_RankOrdinalOfCode(uint32_t code) {
+    const uint32_t key = code - UINT32_C(4294967291);
     size_t lo = 0u, hi = 3u;
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
-        const size_t at = (size_t)(uint64_t)canon_c_bits32(forms_d_Rank_1_Ldc5dfa2ac03ee083, (uint32_t)(probe) * 2u, 2u);
-        const int32_t c = (int16_t)(UINT64_C(18446744073709551611) + (uint64_t)canon_c_bits32(forms_d_Rank_0_Ldc5dfa2ac03ee083, (uint32_t)(at) * 6u, 6u));
-        if (c == code) {
+        const size_t at = (size_t)(uint64_t)canon_c_bits32(forms_d_Rank_1_L24c11093e1ed3cc1, (uint32_t)(probe) * 2u, 2u);
+        const uint32_t c = (uint32_t)(UINT64_C(18446744073709551611) + (uint64_t)canon_c_bits32(forms_d_Rank_0_L24c11093e1ed3cc1, (uint32_t)(at) * 6u, 6u)) - UINT32_C(4294967291);
+        if (key == c) {
             return at;
         }
-        if (c < code) {
-            lo = probe + 1u;
-        } else {
+        if (key < c) {
             hi = probe;
+        } else {
+            lo = probe + 1u;
         }
     }
     return 3u;
 }
-static inline size_t forms_Rank_ToPosition(forms_Rank v) { return forms_d_RankOrdinalOfCode((int32_t)v); }
+static inline size_t forms_Rank_ToPosition(forms_Rank v) { return forms_d_RankOrdinalOfCode((uint32_t)v); }
 static inline forms_Rank forms_Rank_Member(size_t p) {
     if (p >= 3u) CANON_C_TRAP();
-    return (forms_Rank)(int16_t)(UINT64_C(18446744073709551611) + (uint64_t)canon_c_bits32(forms_d_Rank_0_Ldc5dfa2ac03ee083, (uint32_t)(p) * 6u, 6u));
+    return (forms_Rank)(int16_t)(UINT64_C(18446744073709551611) + (uint64_t)canon_c_bits32(forms_d_Rank_0_L24c11093e1ed3cc1, (uint32_t)(p) * 6u, 6u));
 }
-canon_str forms_d_Rank_ToName_Ldc5dfa2ac03ee083(forms_Rank v);
-static inline canon_str forms_Rank_ToName(forms_Rank v) { return forms_d_Rank_ToName_Ldc5dfa2ac03ee083(v); }
-canon_str forms_d_Rank_ToWire_Ldc5dfa2ac03ee083(forms_Rank v);
-static inline canon_str forms_Rank_ToWire(forms_Rank v) { return forms_d_Rank_ToWire_Ldc5dfa2ac03ee083(v); }
-bool forms_d_Rank_FromWire_Ldc5dfa2ac03ee083(canon_str wire, forms_Rank *out);
-static inline bool forms_Rank_FromWire(canon_str wire, forms_Rank *out) { return forms_d_Rank_FromWire_Ldc5dfa2ac03ee083(wire, out); }
-bool forms_d_Rank_IsRetired_Ldc5dfa2ac03ee083(forms_Rank v);
-static inline bool forms_Rank_IsRetired(forms_Rank v) { return forms_d_Rank_IsRetired_Ldc5dfa2ac03ee083(v); }
-bool forms_d_Rank_FromCode_Ldc5dfa2ac03ee083(int16_t code, forms_Rank *out);
-static inline bool forms_Rank_FromCode(int16_t code, forms_Rank *out) { return forms_d_Rank_FromCode_Ldc5dfa2ac03ee083(code, out); }
+canon_str forms_d_Rank_ToName_L24c11093e1ed3cc1(forms_Rank v);
+static inline canon_str forms_Rank_ToName(forms_Rank v) { return forms_d_Rank_ToName_L24c11093e1ed3cc1(v); }
+canon_str forms_d_Rank_ToWire_L24c11093e1ed3cc1(forms_Rank v);
+static inline canon_str forms_Rank_ToWire(forms_Rank v) { return forms_d_Rank_ToWire_L24c11093e1ed3cc1(v); }
+bool forms_d_Rank_FromWire_L24c11093e1ed3cc1(canon_str wire, forms_Rank *out);
+static inline bool forms_Rank_FromWire(canon_str wire, forms_Rank *out) { return forms_d_Rank_FromWire_L24c11093e1ed3cc1(wire, out); }
+bool forms_d_Rank_IsRetired_L24c11093e1ed3cc1(forms_Rank v);
+static inline bool forms_Rank_IsRetired(forms_Rank v) { return forms_d_Rank_IsRetired_L24c11093e1ed3cc1(v); }
+bool forms_d_Rank_FromCode_L24c11093e1ed3cc1(int16_t code, forms_Rank *out);
+static inline bool forms_Rank_FromCode(int16_t code, forms_Rank *out) { return forms_d_Rank_FromCode_L24c11093e1ed3cc1(code, out); }
 
 typedef enum forms_EffectKind {
     forms_EffectKind_heal = 0,
@@ -97,21 +98,21 @@ typedef enum forms_CodeId {
     forms_CodeId_second = 2
 } forms_CodeId;
 enum { forms_kCodeIdCount = 2 };
-extern const unsigned char forms_d_CodeId_L02650ef8e3375136;
-extern const unsigned char forms_d_CodeId_3_L02650ef8e3375136[];
-static inline size_t forms_d_CodeIdOrdinalOfCode(int32_t code) {
-    const uint64_t i = (uint64_t)code - UINT64_C(2);
-    return i < UINT64_C(8) ? (size_t)(uint64_t)canon_c_bits32(forms_d_CodeId_3_L02650ef8e3375136, (uint32_t)(i) * 2u, 2u) : 2u;
+extern const unsigned char forms_d_CodeId_Lce70d6b24549eee9;
+extern const unsigned char forms_d_CodeId_3_Lce70d6b24549eee9[];
+static inline size_t forms_d_CodeIdOrdinalOfCode(uint32_t code) {
+    const uint32_t i = code - UINT32_C(2);
+    return i < UINT32_C(8) ? (size_t)(uint64_t)canon_c_bits32(forms_d_CodeId_3_Lce70d6b24549eee9, (uint32_t)(i) * 2u, 2u) : 2u;
 }
-static inline size_t forms_CodeId_ToPosition(forms_CodeId v) { return forms_d_CodeIdOrdinalOfCode((int32_t)v); }
-canon_str forms_d_CodeId_ToWire_L02650ef8e3375136(forms_CodeId v);
-static inline canon_str forms_CodeId_ToWire(forms_CodeId v) { return forms_d_CodeId_ToWire_L02650ef8e3375136(v); }
-bool forms_d_CodeId_FromWire_L02650ef8e3375136(canon_str wire, forms_CodeId *out);
-static inline bool forms_CodeId_FromWire(canon_str wire, forms_CodeId *out) { return forms_d_CodeId_FromWire_L02650ef8e3375136(wire, out); }
-bool forms_d_CodeId_IsRetired_L02650ef8e3375136(forms_CodeId v);
-static inline bool forms_CodeId_IsRetired(forms_CodeId v) { return forms_d_CodeId_IsRetired_L02650ef8e3375136(v); }
-bool forms_d_CodeId_FromCode_L02650ef8e3375136(uint8_t code, forms_CodeId *out);
-static inline bool forms_CodeId_FromCode(uint8_t code, forms_CodeId *out) { return forms_d_CodeId_FromCode_L02650ef8e3375136(code, out); }
+static inline size_t forms_CodeId_ToPosition(forms_CodeId v) { return forms_d_CodeIdOrdinalOfCode((uint32_t)v); }
+canon_str forms_d_CodeId_ToWire_Lce70d6b24549eee9(forms_CodeId v);
+static inline canon_str forms_CodeId_ToWire(forms_CodeId v) { return forms_d_CodeId_ToWire_Lce70d6b24549eee9(v); }
+bool forms_d_CodeId_FromWire_Lce70d6b24549eee9(canon_str wire, forms_CodeId *out);
+static inline bool forms_CodeId_FromWire(canon_str wire, forms_CodeId *out) { return forms_d_CodeId_FromWire_Lce70d6b24549eee9(wire, out); }
+bool forms_d_CodeId_IsRetired_Lce70d6b24549eee9(forms_CodeId v);
+static inline bool forms_CodeId_IsRetired(forms_CodeId v) { return forms_d_CodeId_IsRetired_Lce70d6b24549eee9(v); }
+bool forms_d_CodeId_FromCode_Lce70d6b24549eee9(uint8_t code, forms_CodeId *out);
+static inline bool forms_CodeId_FromCode(uint8_t code, forms_CodeId *out) { return forms_d_CodeId_FromCode_Lce70d6b24549eee9(code, out); }
 
 /// The key of an entry of items. The value is the entry's code, which stays when entry files move; its position is forms_ItemId_ToPosition(id).
 typedef enum forms_ItemId {
@@ -120,35 +121,36 @@ typedef enum forms_ItemId {
     forms_ItemId_key = 1
 } forms_ItemId;
 enum { forms_kItemIdCount = 3 };
-extern const unsigned char forms_d_ItemId_L6992f4690569eb1d;
-extern const unsigned char forms_d_ItemId_4_L6992f4690569eb1d[];
-extern const unsigned char forms_d_ItemId_5_L6992f4690569eb1d[];
-static inline size_t forms_d_ItemIdOrdinalOfCode(int32_t code) {
+extern const unsigned char forms_d_ItemId_Lfc42257caf381ee0;
+extern const unsigned char forms_d_ItemId_4_Lfc42257caf381ee0[];
+extern const unsigned char forms_d_ItemId_5_Lfc42257caf381ee0[];
+static inline size_t forms_d_ItemIdOrdinalOfCode(uint32_t code) {
+    const uint32_t key = code - UINT32_C(1);
     size_t lo = 0u, hi = 3u;
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
-        const size_t at = (size_t)(uint64_t)canon_c_bits32(forms_d_ItemId_5_L6992f4690569eb1d, (uint32_t)(probe) * 2u, 2u);
-        const int32_t c = (uint16_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(forms_d_ItemId_4_L6992f4690569eb1d, (uint32_t)(at) * 10u, 10u));
-        if (c == code) {
+        const size_t at = (size_t)(uint64_t)canon_c_bits32(forms_d_ItemId_5_Lfc42257caf381ee0, (uint32_t)(probe) * 2u, 2u);
+        const uint32_t c = (uint32_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(forms_d_ItemId_4_Lfc42257caf381ee0, (uint32_t)(at) * 10u, 10u)) - UINT32_C(1);
+        if (key == c) {
             return at;
         }
-        if (c < code) {
-            lo = probe + 1u;
-        } else {
+        if (key < c) {
             hi = probe;
+        } else {
+            lo = probe + 1u;
         }
     }
     return 3u;
 }
-static inline size_t forms_ItemId_ToPosition(forms_ItemId v) { return forms_d_ItemIdOrdinalOfCode((int32_t)v); }
-canon_str forms_d_ItemId_ToWire_L6992f4690569eb1d(forms_ItemId v);
-static inline canon_str forms_ItemId_ToWire(forms_ItemId v) { return forms_d_ItemId_ToWire_L6992f4690569eb1d(v); }
-bool forms_d_ItemId_FromWire_L6992f4690569eb1d(canon_str wire, forms_ItemId *out);
-static inline bool forms_ItemId_FromWire(canon_str wire, forms_ItemId *out) { return forms_d_ItemId_FromWire_L6992f4690569eb1d(wire, out); }
-bool forms_d_ItemId_IsRetired_L6992f4690569eb1d(forms_ItemId v);
-static inline bool forms_ItemId_IsRetired(forms_ItemId v) { return forms_d_ItemId_IsRetired_L6992f4690569eb1d(v); }
-bool forms_d_ItemId_FromCode_L6992f4690569eb1d(uint16_t code, forms_ItemId *out);
-static inline bool forms_ItemId_FromCode(uint16_t code, forms_ItemId *out) { return forms_d_ItemId_FromCode_L6992f4690569eb1d(code, out); }
+static inline size_t forms_ItemId_ToPosition(forms_ItemId v) { return forms_d_ItemIdOrdinalOfCode((uint32_t)v); }
+canon_str forms_d_ItemId_ToWire_Lfc42257caf381ee0(forms_ItemId v);
+static inline canon_str forms_ItemId_ToWire(forms_ItemId v) { return forms_d_ItemId_ToWire_Lfc42257caf381ee0(v); }
+bool forms_d_ItemId_FromWire_Lfc42257caf381ee0(canon_str wire, forms_ItemId *out);
+static inline bool forms_ItemId_FromWire(canon_str wire, forms_ItemId *out) { return forms_d_ItemId_FromWire_Lfc42257caf381ee0(wire, out); }
+bool forms_d_ItemId_IsRetired_Lfc42257caf381ee0(forms_ItemId v);
+static inline bool forms_ItemId_IsRetired(forms_ItemId v) { return forms_d_ItemId_IsRetired_Lfc42257caf381ee0(v); }
+bool forms_d_ItemId_FromCode_Lfc42257caf381ee0(uint16_t code, forms_ItemId *out);
+static inline bool forms_ItemId_FromCode(uint16_t code, forms_ItemId *out) { return forms_d_ItemId_FromCode_Lfc42257caf381ee0(code, out); }
 
 /// A key.
 typedef struct forms_KeyView {
@@ -425,11 +427,11 @@ typedef struct forms_Codes {
     uint32_t retired_;
 } forms_Codes;
 typedef struct forms_CodesRow { uint32_t i_; } forms_CodesRow;
-bool forms_d_Codes_Open_L3e203ededc56cba6(forms_Codes *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
+bool forms_d_Codes_Open_La49f3b703ee2acbc(forms_Codes *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
 /// Opens a binary data file of codes: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
 /// Compiled by gcc or clang at -O2 or -Os, it takes at most 864 bytes of stack; an unoptimized build takes more.
 static inline bool forms_Codes_Open(forms_Codes *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
-    return forms_d_Codes_Open_L3e203ededc56cba6(v, bytes, len, err);
+    return forms_d_Codes_Open_La49f3b703ee2acbc(v, bytes, len, err);
 }
 static inline uint32_t forms_Codes_Len(const forms_Codes *v) { return v->rows_; }
 static inline forms_CodesRow forms_Codes_At(const forms_Codes *v, uint32_t i) {
@@ -438,33 +440,33 @@ static inline forms_CodesRow forms_Codes_At(const forms_Codes *v, uint32_t i) {
     r.i_ = i;
     return r;
 }
-bool forms_d_Codes_Find_L3e203ededc56cba6(const forms_Codes *v, canon_str key, forms_CodesRow *out);
+bool forms_d_Codes_Find_La49f3b703ee2acbc(const forms_Codes *v, canon_str key, forms_CodesRow *out);
 static inline bool forms_Codes_Find(const forms_Codes *v, canon_str key, forms_CodesRow *out) {
-    return forms_d_Codes_Find_L3e203ededc56cba6(v, key, out);
+    return forms_d_Codes_Find_La49f3b703ee2acbc(v, key, out);
 }
-canon_str forms_d_Codes_Key_L3e203ededc56cba6(const forms_Codes *v, forms_CodesRow row);
+canon_str forms_d_Codes_Key_La49f3b703ee2acbc(const forms_Codes *v, forms_CodesRow row);
 static inline canon_str forms_Codes_Key(const forms_Codes *v, forms_CodesRow row) {
-    return forms_d_Codes_Key_L3e203ededc56cba6(v, row);
+    return forms_d_Codes_Key_La49f3b703ee2acbc(v, row);
 }
-bool forms_d_Codes_Retired_L3e203ededc56cba6(const forms_Codes *v, forms_CodesRow row);
+bool forms_d_Codes_Retired_La49f3b703ee2acbc(const forms_Codes *v, forms_CodesRow row);
 static inline bool forms_Codes_Retired(const forms_Codes *v, forms_CodesRow row) {
-    return forms_d_Codes_Retired_L3e203ededc56cba6(v, row);
+    return forms_d_Codes_Retired_La49f3b703ee2acbc(v, row);
 }
-forms_CodesRow forms_d_Codes_Get_L3e203ededc56cba6(const forms_Codes *v, forms_CodeId id);
+forms_CodesRow forms_d_Codes_Get_La49f3b703ee2acbc(const forms_Codes *v, forms_CodeId id);
 static inline forms_CodesRow forms_Codes_Get(const forms_Codes *v, forms_CodeId id) {
-    return forms_d_Codes_Get_L3e203ededc56cba6(v, id);
+    return forms_d_Codes_Get_La49f3b703ee2acbc(v, id);
 }
-forms_CodeId forms_d_Codes_GetId_L3e203ededc56cba6(const forms_Codes *v, forms_CodesRow row);
+forms_CodeId forms_d_Codes_GetId_La49f3b703ee2acbc(const forms_Codes *v, forms_CodesRow row);
 static inline forms_CodeId forms_Codes_GetId(const forms_Codes *v, forms_CodesRow row) {
-    return forms_d_Codes_GetId_L3e203ededc56cba6(v, row);
+    return forms_d_Codes_GetId_La49f3b703ee2acbc(v, row);
 }
-bool forms_d_Codes_FindByCode_L3e203ededc56cba6(const forms_Codes *v, uint8_t key, forms_CodesRow *out);
+bool forms_d_Codes_FindByCode_La49f3b703ee2acbc(const forms_Codes *v, uint8_t key, forms_CodesRow *out);
 static inline bool forms_Codes_FindByCode(const forms_Codes *v, uint8_t key, forms_CodesRow *out) {
-    return forms_d_Codes_FindByCode_L3e203ededc56cba6(v, key, out);
+    return forms_d_Codes_FindByCode_La49f3b703ee2acbc(v, key, out);
 }
-void forms_d_Codes_Read_L3e203ededc56cba6(const forms_Codes *v, forms_CodesRow row, forms_CodeView *out);
+void forms_d_Codes_Read_La49f3b703ee2acbc(const forms_Codes *v, forms_CodesRow row, forms_CodeView *out);
 static inline void forms_Codes_Read(const forms_Codes *v, forms_CodesRow row, forms_CodeView *out) {
-    forms_d_Codes_Read_L3e203ededc56cba6(v, row, out);
+    forms_d_Codes_Read_La49f3b703ee2acbc(v, row, out);
 }
 
 /// The events.
@@ -509,13 +511,13 @@ typedef struct forms_Steps {
     uint32_t order_;
 } forms_Steps;
 typedef struct forms_StepsRow { uint32_t i_; } forms_StepsRow;
-extern const unsigned char own_d_Metal_L17f336f20b46088b;
-bool forms_d_Steps_Open_Ld9184b4f2489c466(forms_Steps *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
+extern const unsigned char own_d_Metal_L98a717414b591fb3;
+bool forms_d_Steps_Open_L239fd5b9e5c1f39a(forms_Steps *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
 /// Opens a binary data file of steps: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
 /// Compiled by gcc or clang at -O2 or -Os, it takes at most 864 bytes of stack; an unoptimized build takes more.
 static inline bool forms_Steps_Open(forms_Steps *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
-    (void)*(const volatile unsigned char *)&own_d_Metal_L17f336f20b46088b;
-    return forms_d_Steps_Open_Ld9184b4f2489c466(v, bytes, len, err);
+    (void)*(const volatile unsigned char *)&own_d_Metal_L98a717414b591fb3;
+    return forms_d_Steps_Open_L239fd5b9e5c1f39a(v, bytes, len, err);
 }
 static inline uint32_t forms_Steps_Len(const forms_Steps *v) { return v->rows_; }
 static inline forms_StepsRow forms_Steps_At(const forms_Steps *v, uint32_t i) {
@@ -524,13 +526,13 @@ static inline forms_StepsRow forms_Steps_At(const forms_Steps *v, uint32_t i) {
     r.i_ = i;
     return r;
 }
-bool forms_d_Steps_Find_Ld9184b4f2489c466(const forms_Steps *v, own_Metal key, forms_StepsRow *out);
+bool forms_d_Steps_Find_L239fd5b9e5c1f39a(const forms_Steps *v, own_Metal key, forms_StepsRow *out);
 static inline bool forms_Steps_Find(const forms_Steps *v, own_Metal key, forms_StepsRow *out) {
-    return forms_d_Steps_Find_Ld9184b4f2489c466(v, key, out);
+    return forms_d_Steps_Find_L239fd5b9e5c1f39a(v, key, out);
 }
-void forms_d_Steps_Read_Ld9184b4f2489c466(const forms_Steps *v, forms_StepsRow row, forms_StepView *out);
+void forms_d_Steps_Read_L239fd5b9e5c1f39a(const forms_Steps *v, forms_StepsRow row, forms_StepView *out);
 static inline void forms_Steps_Read(const forms_Steps *v, forms_StepsRow row, forms_StepView *out) {
-    forms_d_Steps_Read_Ld9184b4f2489c466(v, row, out);
+    forms_d_Steps_Read_L239fd5b9e5c1f39a(v, row, out);
 }
 
 /// The tiers.
@@ -543,11 +545,11 @@ typedef struct forms_Tiers {
     uint32_t order_;
 } forms_Tiers;
 typedef struct forms_TiersRow { uint32_t i_; } forms_TiersRow;
-bool forms_d_Tiers_Open_Lbc9a0d0ff6941385(forms_Tiers *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
+bool forms_d_Tiers_Open_Lce7f248c574b2fe2(forms_Tiers *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
 /// Opens a binary data file of tiers: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
 /// Compiled by gcc or clang at -O2 or -Os, it takes at most 864 bytes of stack; an unoptimized build takes more.
 static inline bool forms_Tiers_Open(forms_Tiers *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
-    return forms_d_Tiers_Open_Lbc9a0d0ff6941385(v, bytes, len, err);
+    return forms_d_Tiers_Open_Lce7f248c574b2fe2(v, bytes, len, err);
 }
 static inline uint32_t forms_Tiers_Len(const forms_Tiers *v) { return v->rows_; }
 static inline forms_TiersRow forms_Tiers_At(const forms_Tiers *v, uint32_t i) {
@@ -556,13 +558,13 @@ static inline forms_TiersRow forms_Tiers_At(const forms_Tiers *v, uint32_t i) {
     r.i_ = i;
     return r;
 }
-bool forms_d_Tiers_Find_Lbc9a0d0ff6941385(const forms_Tiers *v, forms_Rank key, forms_TiersRow *out);
+bool forms_d_Tiers_Find_Lce7f248c574b2fe2(const forms_Tiers *v, forms_Rank key, forms_TiersRow *out);
 static inline bool forms_Tiers_Find(const forms_Tiers *v, forms_Rank key, forms_TiersRow *out) {
-    return forms_d_Tiers_Find_Lbc9a0d0ff6941385(v, key, out);
+    return forms_d_Tiers_Find_Lce7f248c574b2fe2(v, key, out);
 }
-void forms_d_Tiers_Read_Lbc9a0d0ff6941385(const forms_Tiers *v, forms_TiersRow row, forms_TierView *out);
+void forms_d_Tiers_Read_Lce7f248c574b2fe2(const forms_Tiers *v, forms_TiersRow row, forms_TierView *out);
 static inline void forms_Tiers_Read(const forms_Tiers *v, forms_TiersRow row, forms_TierView *out) {
-    forms_d_Tiers_Read_Lbc9a0d0ff6941385(v, row, out);
+    forms_d_Tiers_Read_Lce7f248c574b2fe2(v, row, out);
 }
 
 /// The unions, each a literal, then its base.
@@ -577,17 +579,17 @@ typedef struct forms_Unions {
     uint32_t retired_;
 } forms_Unions;
 typedef struct forms_UnionsRow { uint32_t i_; } forms_UnionsRow;
-extern const unsigned char own_d_Metal_L17f336f20b46088b;
+extern const unsigned char own_d_Metal_L98a717414b591fb3;
 extern const unsigned char own_d_BeastId_Lb6bda371d560c479;
-extern const unsigned char own_d_RelicId_L71601ddae4247059;
-bool forms_d_Unions_Open_L393df8614af2aa37(forms_Unions *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
+extern const unsigned char own_d_RelicId_Lc5737a9618648e1f;
+bool forms_d_Unions_Open_L1d57b490af1fbb2f(forms_Unions *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
 /// Opens a binary data file of unions: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
 /// Compiled by gcc or clang at -O2 or -Os, it takes at most 864 bytes of stack; an unoptimized build takes more.
 static inline bool forms_Unions_Open(forms_Unions *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
-    (void)*(const volatile unsigned char *)&own_d_Metal_L17f336f20b46088b;
+    (void)*(const volatile unsigned char *)&own_d_Metal_L98a717414b591fb3;
     (void)*(const volatile unsigned char *)&own_d_BeastId_Lb6bda371d560c479;
-    (void)*(const volatile unsigned char *)&own_d_RelicId_L71601ddae4247059;
-    return forms_d_Unions_Open_L393df8614af2aa37(v, bytes, len, err);
+    (void)*(const volatile unsigned char *)&own_d_RelicId_Lc5737a9618648e1f;
+    return forms_d_Unions_Open_L1d57b490af1fbb2f(v, bytes, len, err);
 }
 static inline uint32_t forms_Unions_Len(const forms_Unions *v) { return v->rows_; }
 static inline forms_UnionsRow forms_Unions_At(const forms_Unions *v, uint32_t i) {
@@ -596,21 +598,21 @@ static inline forms_UnionsRow forms_Unions_At(const forms_Unions *v, uint32_t i)
     r.i_ = i;
     return r;
 }
-bool forms_d_Unions_Find_L393df8614af2aa37(const forms_Unions *v, canon_str key, forms_UnionsRow *out);
+bool forms_d_Unions_Find_L1d57b490af1fbb2f(const forms_Unions *v, canon_str key, forms_UnionsRow *out);
 static inline bool forms_Unions_Find(const forms_Unions *v, canon_str key, forms_UnionsRow *out) {
-    return forms_d_Unions_Find_L393df8614af2aa37(v, key, out);
+    return forms_d_Unions_Find_L1d57b490af1fbb2f(v, key, out);
 }
-canon_str forms_d_Unions_Key_L393df8614af2aa37(const forms_Unions *v, forms_UnionsRow row);
+canon_str forms_d_Unions_Key_L1d57b490af1fbb2f(const forms_Unions *v, forms_UnionsRow row);
 static inline canon_str forms_Unions_Key(const forms_Unions *v, forms_UnionsRow row) {
-    return forms_d_Unions_Key_L393df8614af2aa37(v, row);
+    return forms_d_Unions_Key_L1d57b490af1fbb2f(v, row);
 }
-bool forms_d_Unions_Retired_L393df8614af2aa37(const forms_Unions *v, forms_UnionsRow row);
+bool forms_d_Unions_Retired_L1d57b490af1fbb2f(const forms_Unions *v, forms_UnionsRow row);
 static inline bool forms_Unions_Retired(const forms_Unions *v, forms_UnionsRow row) {
-    return forms_d_Unions_Retired_L393df8614af2aa37(v, row);
+    return forms_d_Unions_Retired_L1d57b490af1fbb2f(v, row);
 }
-void forms_d_Unions_Read_L393df8614af2aa37(const forms_Unions *v, forms_UnionsRow row, forms_UnionsView *out);
+void forms_d_Unions_Read_L1d57b490af1fbb2f(const forms_Unions *v, forms_UnionsRow row, forms_UnionsView *out);
 static inline void forms_Unions_Read(const forms_Unions *v, forms_UnionsRow row, forms_UnionsView *out) {
-    forms_d_Unions_Read_L393df8614af2aa37(v, row, out);
+    forms_d_Unions_Read_L1d57b490af1fbb2f(v, row, out);
 }
 
 /// The items.
@@ -625,16 +627,16 @@ typedef struct forms_Items {
 } forms_Items;
 typedef struct forms_ItemsRow { uint32_t i_; } forms_ItemsRow;
 extern const unsigned char own_d_Tide_L0a9d1137abaf684c;
-extern const unsigned char own_d_Metal_L17f336f20b46088b;
+extern const unsigned char own_d_Metal_L98a717414b591fb3;
 extern const unsigned char own_d_SpotView_L78bec4c4257602f2;
-bool forms_d_Items_Open_L06970378a1084c18(forms_Items *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
+bool forms_d_Items_Open_L3b5125ee7487b293(forms_Items *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
 /// Opens a binary data file of items: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
 /// Compiled by gcc or clang at -O2 or -Os, it takes at most 1344 bytes of stack; an unoptimized build takes more.
 static inline bool forms_Items_Open(forms_Items *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
     (void)*(const volatile unsigned char *)&own_d_Tide_L0a9d1137abaf684c;
-    (void)*(const volatile unsigned char *)&own_d_Metal_L17f336f20b46088b;
+    (void)*(const volatile unsigned char *)&own_d_Metal_L98a717414b591fb3;
     (void)*(const volatile unsigned char *)&own_d_SpotView_L78bec4c4257602f2;
-    return forms_d_Items_Open_L06970378a1084c18(v, bytes, len, err);
+    return forms_d_Items_Open_L3b5125ee7487b293(v, bytes, len, err);
 }
 static inline uint32_t forms_Items_Len(const forms_Items *v) { return v->rows_; }
 static inline forms_ItemsRow forms_Items_At(const forms_Items *v, uint32_t i) {
@@ -643,37 +645,37 @@ static inline forms_ItemsRow forms_Items_At(const forms_Items *v, uint32_t i) {
     r.i_ = i;
     return r;
 }
-bool forms_d_Items_Find_L06970378a1084c18(const forms_Items *v, canon_str key, forms_ItemsRow *out);
+bool forms_d_Items_Find_L3b5125ee7487b293(const forms_Items *v, canon_str key, forms_ItemsRow *out);
 static inline bool forms_Items_Find(const forms_Items *v, canon_str key, forms_ItemsRow *out) {
-    return forms_d_Items_Find_L06970378a1084c18(v, key, out);
+    return forms_d_Items_Find_L3b5125ee7487b293(v, key, out);
 }
-canon_str forms_d_Items_Key_L06970378a1084c18(const forms_Items *v, forms_ItemsRow row);
+canon_str forms_d_Items_Key_L3b5125ee7487b293(const forms_Items *v, forms_ItemsRow row);
 static inline canon_str forms_Items_Key(const forms_Items *v, forms_ItemsRow row) {
-    return forms_d_Items_Key_L06970378a1084c18(v, row);
+    return forms_d_Items_Key_L3b5125ee7487b293(v, row);
 }
-bool forms_d_Items_Retired_L06970378a1084c18(const forms_Items *v, forms_ItemsRow row);
+bool forms_d_Items_Retired_L3b5125ee7487b293(const forms_Items *v, forms_ItemsRow row);
 static inline bool forms_Items_Retired(const forms_Items *v, forms_ItemsRow row) {
-    return forms_d_Items_Retired_L06970378a1084c18(v, row);
+    return forms_d_Items_Retired_L3b5125ee7487b293(v, row);
 }
-forms_ItemsRow forms_d_Items_Get_L06970378a1084c18(const forms_Items *v, forms_ItemId id);
+forms_ItemsRow forms_d_Items_Get_L3b5125ee7487b293(const forms_Items *v, forms_ItemId id);
 static inline forms_ItemsRow forms_Items_Get(const forms_Items *v, forms_ItemId id) {
-    return forms_d_Items_Get_L06970378a1084c18(v, id);
+    return forms_d_Items_Get_L3b5125ee7487b293(v, id);
 }
-forms_ItemId forms_d_Items_GetId_L06970378a1084c18(const forms_Items *v, forms_ItemsRow row);
+forms_ItemId forms_d_Items_GetId_L3b5125ee7487b293(const forms_Items *v, forms_ItemsRow row);
 static inline forms_ItemId forms_Items_GetId(const forms_Items *v, forms_ItemsRow row) {
-    return forms_d_Items_GetId_L06970378a1084c18(v, row);
+    return forms_d_Items_GetId_L3b5125ee7487b293(v, row);
 }
-bool forms_d_Items_FindByCode_L06970378a1084c18(const forms_Items *v, uint16_t key, forms_ItemsRow *out);
+bool forms_d_Items_FindByCode_L3b5125ee7487b293(const forms_Items *v, uint16_t key, forms_ItemsRow *out);
 static inline bool forms_Items_FindByCode(const forms_Items *v, uint16_t key, forms_ItemsRow *out) {
-    return forms_d_Items_FindByCode_L06970378a1084c18(v, key, out);
+    return forms_d_Items_FindByCode_L3b5125ee7487b293(v, key, out);
 }
-bool forms_d_Items_FindBySlug_L06970378a1084c18(const forms_Items *v, canon_str key, forms_ItemsRow *out);
+bool forms_d_Items_FindBySlug_L3b5125ee7487b293(const forms_Items *v, canon_str key, forms_ItemsRow *out);
 static inline bool forms_Items_FindBySlug(const forms_Items *v, canon_str key, forms_ItemsRow *out) {
-    return forms_d_Items_FindBySlug_L06970378a1084c18(v, key, out);
+    return forms_d_Items_FindBySlug_L3b5125ee7487b293(v, key, out);
 }
-void forms_d_Items_Read_L06970378a1084c18(const forms_Items *v, forms_ItemsRow row, forms_ItemView *out);
+void forms_d_Items_Read_L3b5125ee7487b293(const forms_Items *v, forms_ItemsRow row, forms_ItemView *out);
 static inline void forms_Items_Read(const forms_Items *v, forms_ItemsRow row, forms_ItemView *out) {
-    forms_d_Items_Read_L06970378a1084c18(v, row, out);
+    forms_d_Items_Read_L3b5125ee7487b293(v, row, out);
 }
 
 /// A record value.

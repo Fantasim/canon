@@ -1,0 +1,18 @@
+static inline size_t %[1]s(uint32_t code) {
+    const uint32_t key = %[2]s;
+    size_t lo = 0u, hi = %[3]du;
+    while (lo < hi) {
+        const size_t probe = lo + (hi - lo) / 2u;
+        const size_t at = %[4]s;
+        const uint32_t c = %[5]s;
+        if (key == c) {
+            return at;
+        }
+        if (key < c) {
+            hi = probe;
+        } else {
+            lo = probe + 1u;
+        }
+    }
+    return %[3]du;
+}

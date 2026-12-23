@@ -18,34 +18,35 @@ typedef enum features_ids_BadgeId {
     features_ids_BadgeId_champion = 7
 } features_ids_BadgeId;
 enum { features_ids_kBadgeIdCount = 4 };
-extern const unsigned char features_ids_d_BadgeId_L8422ca510d61621f;
-extern const unsigned char features_ids_d_BadgeId_4_L8422ca510d61621f[];
-static inline size_t features_ids_d_BadgeIdOrdinalOfCode(int32_t code) {
+extern const unsigned char features_ids_d_BadgeId_Lcfb06ab14e8de642;
+extern const unsigned char features_ids_d_BadgeId_4_Lcfb06ab14e8de642[];
+static inline size_t features_ids_d_BadgeIdOrdinalOfCode(uint32_t code) {
+    const uint32_t key = code - UINT32_C(1);
     size_t lo = 0u, hi = 4u;
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
         const size_t at = probe;
-        const int32_t c = (uint16_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(features_ids_d_BadgeId_4_L8422ca510d61621f, (uint32_t)(at) * 3u, 3u));
-        if (c == code) {
+        const uint32_t c = (uint32_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(features_ids_d_BadgeId_4_Lcfb06ab14e8de642, (uint32_t)(at) * 3u, 3u)) - UINT32_C(1);
+        if (key == c) {
             return at;
         }
-        if (c < code) {
-            lo = probe + 1u;
-        } else {
+        if (key < c) {
             hi = probe;
+        } else {
+            lo = probe + 1u;
         }
     }
     return 4u;
 }
-static inline size_t features_ids_BadgeId_ToPosition(features_ids_BadgeId v) { return features_ids_d_BadgeIdOrdinalOfCode((int32_t)v); }
-canon_str features_ids_d_BadgeId_ToWire_L8422ca510d61621f(features_ids_BadgeId v);
-static inline canon_str features_ids_BadgeId_ToWire(features_ids_BadgeId v) { return features_ids_d_BadgeId_ToWire_L8422ca510d61621f(v); }
-bool features_ids_d_BadgeId_FromWire_L8422ca510d61621f(canon_str wire, features_ids_BadgeId *out);
-static inline bool features_ids_BadgeId_FromWire(canon_str wire, features_ids_BadgeId *out) { return features_ids_d_BadgeId_FromWire_L8422ca510d61621f(wire, out); }
-bool features_ids_d_BadgeId_IsRetired_L8422ca510d61621f(features_ids_BadgeId v);
-static inline bool features_ids_BadgeId_IsRetired(features_ids_BadgeId v) { return features_ids_d_BadgeId_IsRetired_L8422ca510d61621f(v); }
-bool features_ids_d_BadgeId_FromCode_L8422ca510d61621f(uint16_t code, features_ids_BadgeId *out);
-static inline bool features_ids_BadgeId_FromCode(uint16_t code, features_ids_BadgeId *out) { return features_ids_d_BadgeId_FromCode_L8422ca510d61621f(code, out); }
+static inline size_t features_ids_BadgeId_ToPosition(features_ids_BadgeId v) { return features_ids_d_BadgeIdOrdinalOfCode((uint32_t)v); }
+canon_str features_ids_d_BadgeId_ToWire_Lcfb06ab14e8de642(features_ids_BadgeId v);
+static inline canon_str features_ids_BadgeId_ToWire(features_ids_BadgeId v) { return features_ids_d_BadgeId_ToWire_Lcfb06ab14e8de642(v); }
+bool features_ids_d_BadgeId_FromWire_Lcfb06ab14e8de642(canon_str wire, features_ids_BadgeId *out);
+static inline bool features_ids_BadgeId_FromWire(canon_str wire, features_ids_BadgeId *out) { return features_ids_d_BadgeId_FromWire_Lcfb06ab14e8de642(wire, out); }
+bool features_ids_d_BadgeId_IsRetired_Lcfb06ab14e8de642(features_ids_BadgeId v);
+static inline bool features_ids_BadgeId_IsRetired(features_ids_BadgeId v) { return features_ids_d_BadgeId_IsRetired_Lcfb06ab14e8de642(v); }
+bool features_ids_d_BadgeId_FromCode_Lcfb06ab14e8de642(uint16_t code, features_ids_BadgeId *out);
+static inline bool features_ids_BadgeId_FromCode(uint16_t code, features_ids_BadgeId *out) { return features_ids_d_BadgeId_FromCode_Lcfb06ab14e8de642(code, out); }
 
 /// A guild badge. The database and the packets store `code`.
 typedef struct features_ids_BadgeView {

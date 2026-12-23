@@ -1,0 +1,90 @@
+/// Enums of codes and a coded table of every code type in every form of a code-to-position (CODEGEN.md §8a.2 CL-17, §8a.4 CS-08, CS-09; DECISIONS 781 (1)).
+package codes
+
+/// UInt8 codes one after the other.
+enum OffU8 @codes(UInt8) { m0 = 3, m1 = 4, m2 = 5, m3 = 6, m4 = 7, m5 = 8 }
+
+/// UInt8 codes near each other.
+enum DirU8 @codes(UInt8) { m0 = 3, m1 = 5, m2 = 4, m3 = 9, m4 = 8, m5 = 12 }
+
+/// UInt8 codes far from each other.
+enum SeaU8 @codes(UInt8) { m0 = 3, m1 = 250, m2 = 40, m3 = 90, m4 = 170, m5 = 200 }
+
+/// UInt16 codes one after the other, to the largest.
+enum OffU16 @codes(UInt16) { m0 = 65532, m1 = 65533, m2 = 65534, m3 = 65535 }
+
+/// UInt16 codes near each other.
+enum DirU16 @codes(UInt16) { m0 = 300, m1 = 305, m2 = 302, m3 = 309, m4 = 301, m5 = 303 }
+
+/// UInt16 codes far from each other.
+enum SeaU16 @codes(UInt16) { m0 = 300, m1 = 60000, m2 = 5000, m3 = 32768, m4 = 9000, m5 = 65535 }
+
+/// UInt32 codes one after the other, to the largest.
+enum OffU32 @codes(UInt32) { m0 = 4294967292, m1 = 4294967293, m2 = 4294967294, m3 = 4294967295 }
+
+/// UInt32 codes near each other, on both sides of INT_MAX.
+enum DirU32 @codes(UInt32) { m0 = 2147483650, m1 = 2147483646, m2 = 2147483647, m3 = 2147483649, m4 = 2147483645, m5 = 2147483651 }
+
+/// UInt32 codes far from each other.
+enum SeaU32 @codes(UInt32) { m0 = 1, m1 = 4294967295, m2 = 70000, m3 = 2147483648, m4 = 900000, m5 = 2147483647 }
+
+/// Int8 codes one after the other, from the smallest.
+enum OffI8 @codes(Int8) { m0 = -128, m1 = -127, m2 = -126, m3 = -125 }
+
+/// Int8 codes near each other.
+enum DirI8 @codes(Int8) { m0 = -3, m1 = 5, m2 = 0, m3 = 2, m4 = -1, m5 = 1 }
+
+/// Int8 codes far from each other.
+enum SeaI8 @codes(Int8) { m0 = -128, m1 = 127, m2 = 40, m3 = -50 }
+
+/// Int16 codes one after the other, from below zero.
+enum OffI16 @codes(Int16) { m0 = -2, m1 = -1, m2 = 0, m3 = 1, m4 = 2 }
+
+/// Int16 codes near each other.
+enum DirI16 @codes(Int16) { m0 = -300, m1 = -296, m2 = -297, m3 = -299, m4 = -298, m5 = -294 }
+
+/// Int16 codes far from each other.
+enum SeaI16 @codes(Int16) { m0 = -32768, m1 = 32767, m2 = 7, m3 = 1000, m4 = -5, m5 = 40 }
+
+/// Int32 codes one after the other, from the smallest.
+enum OffI32 @codes(Int32) { m0 = -2147483648, m1 = -2147483647, m2 = -2147483646 }
+
+/// Int32 codes near each other, to the largest.
+enum DirI32 @codes(Int32) { m0 = 2147483647, m1 = 2147483644, m2 = 2147483645, m3 = 2147483643, m4 = 2147483646, m5 = 2147483640 }
+
+/// Int32 codes far from each other.
+enum SeaI32 @codes(Int32) { m0 = -2147483648, m1 = 2147483647, m2 = 7, m3 = 100000, m4 = -5, m5 = -70000 }
+
+/// Codes wider than 32 bits.
+enum SeaI64 @codes(Int) { m0 = -9000000000, m1 = 7, m2 = 1000, m3 = 9000000000 }
+
+/// An entry of an Int16 code.
+record Near {
+  /// Its code.
+  code: Int16 @stable
+}
+
+/// Codes far from each other, below zero too.
+let nears: stable table Near = {
+  a { code: -300 }
+  b { code: 7 }
+  c { code: 32767 }
+  d { code: 0 }
+}
+
+/// An entry of a UInt8 code.
+record Small {
+  /// Its code.
+  code: UInt8 @stable
+}
+
+/// Codes one after the other.
+let smalls: stable table Small = {
+  a { code: 253 }
+  b { code: 254 }
+  c { code: 255 }
+}
+
+emit c { out: "@out/c/codes" }
+emit c { out: "@data/c/codes", mode: data, prefix: "data" }
+emit bin { out: "out/bin/" }

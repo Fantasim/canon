@@ -11,6 +11,20 @@ extern "C" {
 
 extern const unsigned char hollow_d_hollow_pool[];
 
+typedef enum hollow_ShapeKind {
+    /// A dot.
+    hollow_ShapeKind_dot = 0,
+    hollow_ShapeKind_box = 1,
+    hollow_ShapeKind_bare = 2
+} hollow_ShapeKind;
+extern const unsigned char hollow_d_ShapeKind_Lb79e502c72198d6d;
+canon_str hollow_d_ShapeKind_ToName_Lb79e502c72198d6d(hollow_ShapeKind v);
+static inline canon_str hollow_ShapeKind_ToName(hollow_ShapeKind v) { return hollow_d_ShapeKind_ToName_Lb79e502c72198d6d(v); }
+canon_str hollow_d_ShapeKind_ToWire_Lb79e502c72198d6d(hollow_ShapeKind v);
+static inline canon_str hollow_ShapeKind_ToWire(hollow_ShapeKind v) { return hollow_d_ShapeKind_ToWire_Lb79e502c72198d6d(v); }
+bool hollow_d_ShapeKind_FromWire_Lb79e502c72198d6d(canon_str wire, hollow_ShapeKind *out);
+static inline bool hollow_ShapeKind_FromWire(canon_str wire, hollow_ShapeKind *out) { return hollow_d_ShapeKind_FromWire_Lb79e502c72198d6d(wire, out); }
+
 /// Two presence bits, a field's and a stored result's, and nothing else.
 typedef struct hollow_BitsView {
     uint8_t has_[1];
@@ -41,6 +55,47 @@ static inline bool hollow_FrameView_GetMaybe(const hollow_FrameView *view, hollo
 static inline bool hollow_FrameView_GetGap(const hollow_FrameView *view) { return (view->has_[0] & 1u) != 0u; }
 extern const unsigned char hollow_d_FrameView_Lec7f56863c45a3f7;
 
+/// A box.
+typedef struct hollow_ShapeBoxView {
+    /// Its side, maybe.
+    int64_t side_;
+    /// A word, maybe.
+    canon_str word_;
+    /// A word or none, maybe.
+    canon_str tag_;
+    /// Its double, stored, maybe.
+    int64_t double_;
+    uint8_t has_[1];
+} hollow_ShapeBoxView;
+static inline bool hollow_ShapeBoxView_GetSide(const hollow_ShapeBoxView *view, int64_t *out) {
+    *out = view->side_;
+    return (view->has_[0] & 1u) != 0u;
+}
+static inline bool hollow_ShapeBoxView_GetWord(const hollow_ShapeBoxView *view, canon_str *out) {
+    *out = view->word_;
+    return (view->has_[0] & 2u) != 0u;
+}
+static inline bool hollow_ShapeBoxView_GetTag(const hollow_ShapeBoxView *view, canon_str *out) {
+    *out = view->tag_;
+    return (view->has_[0] & 4u) != 0u;
+}
+static inline bool hollow_ShapeBoxView_GetDouble(const hollow_ShapeBoxView *view, int64_t *out) {
+    *out = view->double_;
+    return (view->has_[0] & 16u) != 0u;
+}
+/// Nothing, maybe.
+static inline bool hollow_ShapeBoxView_GetNil(const hollow_ShapeBoxView *view) { return (view->has_[0] & 8u) != 0u; }
+/// Nothing, stored, maybe.
+static inline bool hollow_ShapeBoxView_GetGap(const hollow_ShapeBoxView *view) { return (view->has_[0] & 32u) != 0u; }
+/// A shape.
+typedef struct hollow_ShapeView {
+    union {
+        hollow_ShapeBoxView box;
+    } as;
+    hollow_ShapeKind kind;
+} hollow_ShapeView;
+extern const unsigned char hollow_d_ShapeView_Lc76a63e215025fad;
+
 /// The frames.
 typedef struct hollow_Frames {
     const uint8_t *b_;
@@ -55,7 +110,7 @@ typedef struct hollow_Frames {
 typedef struct hollow_FramesRow { uint32_t i_; } hollow_FramesRow;
 bool hollow_d_Frames_Open_L2b27ea0536688fad(hollow_Frames *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
 /// Opens a binary data file of frames: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
-/// Compiled by gcc or clang at -O2 or -Os, it takes at most 1024 bytes of stack; an unoptimized build takes more.
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 1184 bytes of stack; an unoptimized build takes more.
 static inline bool hollow_Frames_Open(hollow_Frames *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
     return hollow_d_Frames_Open_L2b27ea0536688fad(v, bytes, len, err);
 }
@@ -97,7 +152,7 @@ typedef struct hollow_Husks {
 typedef struct hollow_HusksRow { uint32_t i_; } hollow_HusksRow;
 bool hollow_d_Husks_Open_L29a2f37717a38c34(hollow_Husks *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
 /// Opens a binary data file of husks: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
-/// Compiled by gcc or clang at -O2 or -Os, it takes at most 864 bytes of stack; an unoptimized build takes more.
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 1024 bytes of stack; an unoptimized build takes more.
 static inline bool hollow_Husks_Open(hollow_Husks *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
     return hollow_d_Husks_Open_L29a2f37717a38c34(v, bytes, len, err);
 }

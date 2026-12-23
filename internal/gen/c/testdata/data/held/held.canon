@@ -1,0 +1,96 @@
+/// Another package's records that hold nothing, its records of presence bits and its variants, in every place a data file's record can
+/// hold them, read from a file (CODEGEN.md §8a.5 CS-16, §8a.6 CS-20, CS-21, §8a.12 CBR-04; DECISIONS 780 (1)).
+package held
+
+import hollow
+
+/// What a place holds.
+record Place {
+  /// Before.
+  a: Int
+  /// Nothing.
+  husk: hollow.Husk
+  /// A shape.
+  shape: hollow.Shape
+  /// Bits.
+  bits: hollow.Bits
+  /// Nothing, maybe.
+  mayHusk: hollow.Husk?
+  /// A shape, maybe.
+  mayShape: hollow.Shape?
+  /// Bits, maybe.
+  mayBits: hollow.Bits?
+  /// One of them.
+  pick: Pick
+  /// After.
+  z: Int
+  /// The shape, stored.
+  export fn aShape(self) -> hollow.Shape { return shape }
+  /// Nothing, stored.
+  export fn aHusk(self) -> hollow.Husk { return husk }
+  /// Bits, stored.
+  export fn aBits(self) -> hollow.Bits { return bits }
+  /// The shape, stored, maybe.
+  export fn maybeShape(self) -> hollow.Shape? { return mayShape }
+  /// Nothing, stored, maybe.
+  export fn maybeHusk(self) -> hollow.Husk? { return if a > 0 { husk } else { none } }
+  /// Bits, stored, maybe.
+  export fn maybeBits(self) -> hollow.Bits? { return mayBits }
+  /// After them.
+  export fn word(self) -> String { return "w{a}" }
+}
+
+/// One of them, held by a case.
+variant Pick {
+  /// Each.
+  each {
+    /// A shape.
+    shape: hollow.Shape
+    /// Bits, maybe.
+    bits: hollow.Bits?
+    /// Nothing, maybe.
+    husk: hollow.Husk?
+    /// The shape, stored, maybe.
+    export fn again(self) -> hollow.Shape? { return if bits == none { none } else { shape } }
+  }
+  /// Nothing.
+  husk {
+    /// Nothing.
+    h: hollow.Husk
+  }
+  /// None.
+  nought
+}
+
+/// The places.
+let places: table Place = {
+  full {
+    a: 1, husk: { core: {} }, shape: box { side: 2, word: "w", tag: "l", nil: {} }, bits: { one: {} }, mayHusk: { core: {} }
+    mayShape: bare { h: { core: {} } }, mayBits: {}, pick: each { shape: box { tag: "x" }, bits: {}, husk: { core: {} } }, z: 3
+  }
+  some {
+    a: 2, husk: { core: {} }, shape: bare { h: { core: {} } }, bits: {}, mayShape: box { side: 4 }, pick: husk { h: { core: {} } }, z: 5
+  }
+  empty { a: -1, husk: { core: {} }, shape: dot, bits: {}, pick: nought, z: -6 }
+}
+
+/// Entries that hold nothing.
+let husks: table hollow.Husk = {
+  one { core: {} }
+  retired two { core: {} }
+}
+
+/// Entries of bits.
+let pairs: table hollow.Bits = {
+  one { one: {} }
+  two {}
+}
+
+/// A value that holds nothing.
+let husk: hollow.Husk = { core: {} }
+
+/// One of bits.
+let bits: hollow.Bits = { one: {} }
+
+emit c { out: "@out/c/held", mode: data }
+emit bin { out: "@out/bin/held" }

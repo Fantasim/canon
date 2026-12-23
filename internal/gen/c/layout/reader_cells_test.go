@@ -4,8 +4,10 @@ import (
 	"fmt"
 	"math"
 	"math/bits"
+	"slices"
 
 	clayout "github.com/fantasim/canonlang/internal/gen/c/layout"
+	"github.com/fantasim/canonlang/internal/ir"
 )
 
 // checkArrays checks that c's (form, coding, element) is one the step table reads (CL-14), that each array
@@ -197,4 +199,17 @@ func endsAt(c *clayout.Column, row int) (uint64, uint64) {
 		return begin, elem(a.codes, k)
 	}
 	return 0, 0
+}
+
+// member is the position of the member of enum t a cell's code names: the code itself, or the member of that code of another package's @codes enum (DECISIONS 754 (3)).
+func (r *reader) member(t *ir.TypeRef, code uint64) (int, error) {
+	en, _ := t.Named.(*ir.Enum)
+	if en == nil || en.Codes == nil || en.Pkg == r.pkg {
+		return int(code), nil
+	}
+	i := slices.IndexFunc(en.Members, func(m *ir.EnumMember) bool { return uint64(m.Code) == code })
+	if i < 0 {
+		return 0, fmt.Errorf("code %d of no member of %s", code, en.QName())
+	}
+	return i, nil
 }

@@ -20,6 +20,8 @@ var (
 	ordinalDirectText string
 	//go:embed text/ordinal_search.txt
 	ordinalSearchText string
+	//go:embed text/ordinal_search_from.txt
+	ordinalSearchFromText string
 	//go:embed text/to_string.txt
 	toStringText string
 	//go:embed text/from_wire.txt
@@ -50,9 +52,29 @@ type table struct {
 // codeType is the C type of the table's codes.
 func (t *table) codeType() string { return intType(width(*t.codes), t.codes.Signed) }
 
-// passedType is the C type a code-to-position takes a value of codes in: that of the codes, and int32_t for narrower ones, whose values a program passes in a C int, so that one no member holds is not narrowed to one a member holds (CS-10; DECISIONS 781 (1)).
+// passedType is the C type a code-to-position takes a value of codes in: for codes of up to 32 bits uint32_t, to which C converts every value and which keeps a C int whole, so that one no member holds is not narrowed to one a member holds; that of wider codes (CS-10; DECISIONS 781 (1)).
 func passedType(codes *ir.TypeRef) string {
-	return intType(max(width(*codes), bits32), codes.Signed || width(*codes) < bits32)
+	if width(*codes) <= bits32 {
+		return intType(bits32, false)
+	}
+	return intType(width(*codes), codes.Signed)
+}
+
+// passed is v, of the C type of codes, as a code-to-position takes it.
+func passed(codes *ir.TypeRef, v string) string {
+	if typ := passedType(codes); typ != intType(width(*codes), codes.Signed) {
+		return fmt.Sprintf(castFormat, typ, v)
+	}
+	return v
+}
+
+// codeWord is the unsigned type a code-to-position counts codes in, the passed code less the code base in it, wrapping, and a count n of codes in it.
+func (t *table) codeWord(base uint64, n int) (typ, from, count string) {
+	bits, code := bits32, cruntime.CParamCode
+	if width(*t.codes) > bits32 {
+		bits, code = bits64, fmt.Sprintf(castFormat, uint64Type, code)
+	}
+	return intType(bits, false), fmt.Sprintf(fromBaseFormat, code, wordMacro(bits, base)), intMacro(bits, false, int64(n))
 }
 
 // check is the trap of a position past the count, or the trap alone when there is no member (§8a.9).
@@ -148,9 +170,10 @@ func (g *gen) isRetired(b *block, t *table) error {
 
 // fromCode is FromCode: the member of a code, false and *out zero for a code no member holds (CS-08, CS-09).
 func (g *gen) fromCode(b *block, t *table) {
-	miss := fmt.Sprintf(missFormat, t.ordinal, t.n)
+	code := passed(t.codes, cruntime.CParamCode)
+	miss := fmt.Sprintf(missFormat, t.ordinal, code, t.n)
 	if t.n == 0 {
-		miss = fmt.Sprintf(noMemberFormat, t.ordinal)
+		miss = fmt.Sprintf(noMemberFormat, t.ordinal, code)
 	}
 	name := g.helper(b, cruntime.CFromCode, boolType, fmt.Sprintf(fromCodeParams, t.codeType(), t.typ), fromCodeArgs)
 	b.c.write(fmt.Sprintf(fromCodeText, name, t.codeType(), t.typ, miss))
@@ -191,18 +214,26 @@ func (g *gen) ordinalFn(b *block, t *table) error {
 	return nil
 }
 
-// ordinalText is a code-to-position (CL-17) of a value as it was passed (passedType): offset, a direct array, or a search of the code table in ascending order; the count for a code no member holds; its arrays read from the header when inline.
+// ordinalText is a code-to-position (CL-17) of a value as it was passed (passedType): offset, a direct array, or a search of the code table in ascending order (searchText); the count for a code no member holds; its arrays read from the header when inline.
 func ordinalText(b *block, t *table, inline bool) (string, error) {
-	passed, l := passedType(t.codes), t.ofCode
+	typ, l := passedType(t.codes), t.ofCode
 	switch {
 	case t.n == 0:
-		return fmt.Sprintf(ordinalNoneText, t.ordinal, passed), nil
+		return fmt.Sprintf(ordinalNoneText, t.ordinal, typ), nil
 	case l.Form == clayout.FormOffset:
-		return fmt.Sprintf(ordinalOffsetText, t.ordinal, passed, l.Base, t.n), nil
+		word, from, count := t.codeWord(l.Base, t.n)
+		return fmt.Sprintf(ordinalOffsetText, t.ordinal, typ, word, from, count, t.n), nil
 	case l.Form == clayout.FormDirect:
+		word, from, count := t.codeWord(l.Base, l.Index.Count)
 		at, err := lookupAt(b, l, cruntime.CParamIndex, inline)
-		return fmt.Sprintf(ordinalDirectText, t.ordinal, passed, l.Base, l.Index.Count, at, t.n), err
+		return fmt.Sprintf(ordinalDirectText, t.ordinal, typ, word, from, count, t.n, at), err
 	}
+	return t.searchText(b, inline)
+}
+
+// searchText is the code-to-position that searches the code table, in the codes' order: codes of up to 32 bits less the smallest, which keeps the order of signed ones.
+func (t *table) searchText(b *block, inline bool) (string, error) {
+	typ, l := passedType(t.codes), t.ofCode
 	at, err := lookupAt(b, l, cruntime.CLocalProbe, inline)
 	if err != nil {
 		return "", err
@@ -211,7 +242,12 @@ func ordinalText(b *block, t *table, inline bool) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return fmt.Sprintf(ordinalSearchText, t.ordinal, passed, t.n, at, t.codeType(), code[0]), nil
+	if width(*t.codes) > bits32 {
+		return fmt.Sprintf(ordinalSearchText, t.ordinal, typ, t.n, at, typ, code[0]), nil
+	}
+	_, from, _ := t.codeWord(l.Base, t.n)
+	held := fmt.Sprintf(fromBaseFormat, fmt.Sprintf(castFormat, typ, code[0]), wordMacro(bits32, l.Base))
+	return fmt.Sprintf(ordinalSearchFromText, t.ordinal, from, t.n, at, held), nil
 }
 
 // lookupAt is a lookup's position at index i: i itself when the rows are in key order, else its index array's entry (CL-17).

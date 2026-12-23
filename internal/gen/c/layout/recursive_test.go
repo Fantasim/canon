@@ -135,7 +135,7 @@ func valueOf(t *testing.T, lay *clayout.Package, name string) *clayout.Value {
 func columnText(t *testing.T, lay *clayout.Package, position, path string, role clayout.Role) string {
 	t.Helper()
 	for _, v := range lay.Values {
-		r, err := newReader(lay, v)
+		r, err := newReader("", lay, v)
 		if err != nil {
 			t.Fatal(err)
 		}

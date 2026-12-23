@@ -120,8 +120,9 @@ const (
 	fromCodeParams   = "%s " + cruntime.CParamCode + listSep + space + "%s *" + cruntime.CParamOut
 	fromCodeArgs     = cruntime.CParamCode + listSep + space + cruntime.CParamOut
 	sizeParamIndex   = sizeType + space + cruntime.CParamIndex
-	missFormat       = "%s(" + cruntime.CParamCode + ") >= %du"
-	noMemberFormat   = "%s(" + cruntime.CParamCode + ") == 0u"
+	missFormat       = "%s(%s) >= %du"
+	noMemberFormat   = "%s(%s) == 0u"
+	fromBaseFormat   = "%s - %s"
 )
 
 // A view (CS-17, CS-20, CS-21): its members' handles and types, the presence bits' type and size, a member line, its union, the alignments on LP64 that order members (a pointer's, a C enum's).

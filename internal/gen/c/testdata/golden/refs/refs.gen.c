@@ -18,13 +18,13 @@ static const unsigned char refs_d_Kind_4_Laf98bdbf651340d8[4] = {
 canon_str refs_d_Kind_ToName_Laf98bdbf651340d8(refs_Kind v) {
     const size_t p = (size_t)v;
     if (p >= 3u) CANON_C_TRAP();
-    return canon_c_str(refs_d_refs_pool, (uint32_t)(uint64_t)canon_c_bits32(refs_d_Kind_0_Laf98bdbf651340d8, (uint32_t)(p) * 5u, 5u), (uint32_t)(UINT64_C(3) + (uint64_t)canon_c_bits32(refs_d_PostId_3_L03ea352a7b7b0905, (uint32_t)(p) * 2u, 2u)));
+    return canon_c_str(refs_d_refs_pool, (uint32_t)(uint64_t)canon_c_bits32(refs_d_Kind_0_Laf98bdbf651340d8, (uint32_t)(p) * 5u, 5u), (uint32_t)(UINT64_C(3) + (uint64_t)canon_c_bits32(refs_d_PostId_3_Ldf77e55e2d9a6925, (uint32_t)(p) * 2u, 2u)));
 }
 
 canon_str refs_d_Kind_ToWire_Laf98bdbf651340d8(refs_Kind v) {
     const size_t p = (size_t)v;
     if (p >= 3u) CANON_C_TRAP();
-    return canon_c_str(refs_d_refs_pool, (uint32_t)(uint64_t)canon_c_bits32(refs_d_Kind_0_Laf98bdbf651340d8, (uint32_t)(p) * 5u, 5u), (uint32_t)(UINT64_C(3) + (uint64_t)canon_c_bits32(refs_d_PostId_3_L03ea352a7b7b0905, (uint32_t)(p) * 2u, 2u)));
+    return canon_c_str(refs_d_refs_pool, (uint32_t)(uint64_t)canon_c_bits32(refs_d_Kind_0_Laf98bdbf651340d8, (uint32_t)(p) * 5u, 5u), (uint32_t)(UINT64_C(3) + (uint64_t)canon_c_bits32(refs_d_PostId_3_Ldf77e55e2d9a6925, (uint32_t)(p) * 2u, 2u)));
 }
 
 bool refs_d_Kind_FromWire_Laf98bdbf651340d8(canon_str wire, refs_Kind *out) {
@@ -33,7 +33,7 @@ bool refs_d_Kind_FromWire_Laf98bdbf651340d8(canon_str wire, refs_Kind *out) {
         const size_t probe = lo + (hi - lo) / 2u;
         const size_t at = (size_t)(uint64_t)canon_c_bits32(refs_d_Kind_4_Laf98bdbf651340d8, (uint32_t)(probe) * 2u, 2u);
         (void)at;
-        const int c = canon_str_cmp(canon_c_str(refs_d_refs_pool, (uint32_t)(uint64_t)canon_c_bits32(refs_d_Kind_0_Laf98bdbf651340d8, (uint32_t)(at) * 5u, 5u), (uint32_t)(UINT64_C(3) + (uint64_t)canon_c_bits32(refs_d_PostId_3_L03ea352a7b7b0905, (uint32_t)(at) * 2u, 2u))), wire);
+        const int c = canon_str_cmp(canon_c_str(refs_d_refs_pool, (uint32_t)(uint64_t)canon_c_bits32(refs_d_Kind_0_Laf98bdbf651340d8, (uint32_t)(at) * 5u, 5u), (uint32_t)(UINT64_C(3) + (uint64_t)canon_c_bits32(refs_d_PostId_3_Ldf77e55e2d9a6925, (uint32_t)(at) * 2u, 2u))), wire);
         if (c == 0) {
             *out = (refs_Kind)at;
             return true;
@@ -103,35 +103,35 @@ bool refs_d_Way_IsRetired_L34a5120e9f879bd1(refs_Way v) {
 
 const unsigned char refs_d_ArmBranch_La2c0eed48bfa5f39 = 0;
 
-const unsigned char refs_d_PostId_L03ea352a7b7b0905 = 0;
-static const unsigned char refs_d_PostId_0_L03ea352a7b7b0905[6] = {
+const unsigned char refs_d_PostId_Ldf77e55e2d9a6925 = 0;
+static const unsigned char refs_d_PostId_0_Ldf77e55e2d9a6925[6] = {
     0xcb, 0x03, 0x02, 0x00, 0x00, 0x00,
 };
-static const uint64_t refs_d_PostId_1_L03ea352a7b7b0905[1] = {
+static const uint64_t refs_d_PostId_1_Ldf77e55e2d9a6925[1] = {
     UINT64_C(0x0000000000000002),
 };
-const unsigned char refs_d_PostId_2_L03ea352a7b7b0905[10] = {
+const unsigned char refs_d_PostId_2_Ldf77e55e2d9a6925[10] = {
     0x79, 0x11, 0x01, 0x00, 0x24, 0x00, 0x00, 0x00, 0x00, 0x00,
 };
-const unsigned char refs_d_PostId_3_L03ea352a7b7b0905[4] = {
+const unsigned char refs_d_PostId_3_Ldf77e55e2d9a6925[4] = {
     0x09, 0x00, 0x00, 0x00,
 };
 
-canon_str refs_d_PostId_ToWire_L03ea352a7b7b0905(refs_PostId v) {
-    const size_t p = refs_d_PostIdOrdinalOfCode((int32_t)v);
+canon_str refs_d_PostId_ToWire_Ldf77e55e2d9a6925(refs_PostId v) {
+    const size_t p = refs_d_PostIdOrdinalOfCode((uint32_t)v);
     if (p >= 3u) CANON_C_TRAP();
-    return canon_c_str(refs_d_refs_pool, (uint32_t)(uint64_t)canon_c_bits32(refs_d_PostId_0_L03ea352a7b7b0905, (uint32_t)(p) * 6u, 6u), (uint32_t)UINT64_C(4));
+    return canon_c_str(refs_d_refs_pool, (uint32_t)(uint64_t)canon_c_bits32(refs_d_PostId_0_Ldf77e55e2d9a6925, (uint32_t)(p) * 6u, 6u), (uint32_t)UINT64_C(4));
 }
 
-bool refs_d_PostId_FromWire_L03ea352a7b7b0905(canon_str wire, refs_PostId *out) {
+bool refs_d_PostId_FromWire_Ldf77e55e2d9a6925(canon_str wire, refs_PostId *out) {
     size_t lo = 0u, hi = 3u;
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
         const size_t at = probe;
         (void)at;
-        const int c = canon_str_cmp(canon_c_str(refs_d_refs_pool, (uint32_t)(uint64_t)canon_c_bits32(refs_d_PostId_0_L03ea352a7b7b0905, (uint32_t)(at) * 6u, 6u), (uint32_t)UINT64_C(4)), wire);
+        const int c = canon_str_cmp(canon_c_str(refs_d_refs_pool, (uint32_t)(uint64_t)canon_c_bits32(refs_d_PostId_0_Ldf77e55e2d9a6925, (uint32_t)(at) * 6u, 6u), (uint32_t)UINT64_C(4)), wire);
         if (c == 0) {
-            *out = (refs_PostId)(int32_t)(UINT64_C(18446744073709551607) + (uint64_t)canon_c_bits32(refs_d_PostId_2_L03ea352a7b7b0905, (uint32_t)(at) * 17u, 17u));
+            *out = (refs_PostId)(int32_t)(UINT64_C(18446744073709551607) + (uint64_t)canon_c_bits32(refs_d_PostId_2_Ldf77e55e2d9a6925, (uint32_t)(at) * 17u, 17u));
             return true;
         }
         if (c < 0) {
@@ -144,14 +144,14 @@ bool refs_d_PostId_FromWire_L03ea352a7b7b0905(canon_str wire, refs_PostId *out) 
     return false;
 }
 
-bool refs_d_PostId_IsRetired_L03ea352a7b7b0905(refs_PostId v) {
-    const size_t p = refs_d_PostIdOrdinalOfCode((int32_t)v);
+bool refs_d_PostId_IsRetired_Ldf77e55e2d9a6925(refs_PostId v) {
+    const size_t p = refs_d_PostIdOrdinalOfCode((uint32_t)v);
     if (p >= 3u) CANON_C_TRAP();
-    return (uint64_t)canon_c_bit(refs_d_PostId_1_L03ea352a7b7b0905, (uint32_t)(p)) != 0u;
+    return (uint64_t)canon_c_bit(refs_d_PostId_1_Ldf77e55e2d9a6925, (uint32_t)(p)) != 0u;
 }
 
-bool refs_d_PostId_FromCode_L03ea352a7b7b0905(int32_t code, refs_PostId *out) {
-    if (refs_d_PostIdOrdinalOfCode(code) >= 3u) {
+bool refs_d_PostId_FromCode_Ldf77e55e2d9a6925(int32_t code, refs_PostId *out) {
+    if (refs_d_PostIdOrdinalOfCode((uint32_t)code) >= 3u) {
         *out = (refs_PostId)0;
         return false;
     }
@@ -640,7 +640,7 @@ static refs_d_plain void refs_d_fill_refs_Node(const uint8_t *b, const uint8_t *
 
 /* The i-th member, codes ascending: its code and its key. */
 static int64_t refs_d_member_refs_Post(uint32_t i, canon_str *key) {
-    const int32_t code = (int32_t)(UINT64_C(18446744073709551607) + (uint64_t)canon_c_bits32(refs_d_PostId_2_L03ea352a7b7b0905, (uint32_t)((size_t)(uint64_t)canon_c_bits32(refs_d_PostId_3_L03ea352a7b7b0905, (uint32_t)(i) * 2u, 2u)) * 17u, 17u));
+    const int32_t code = (int32_t)(UINT64_C(18446744073709551607) + (uint64_t)canon_c_bits32(refs_d_PostId_2_Ldf77e55e2d9a6925, (uint32_t)((size_t)(uint64_t)canon_c_bits32(refs_d_PostId_3_Ldf77e55e2d9a6925, (uint32_t)(i) * 2u, 2u)) * 17u, 17u));
     *key = refs_PostId_ToWire((refs_PostId)code);
     return (int64_t)code;
 }
@@ -990,7 +990,7 @@ static void refs_d_fill_refs_Chain(const uint8_t *b, const uint8_t **pp, refs_Ch
     *pp = p;
 }
 
-bool refs_d_Nodes_Open_L5fb6ef28e0ea383e(refs_Nodes *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
+bool refs_d_Nodes_Open_L7a06732e1e4692f0(refs_Nodes *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
     static const canon_bin_expect want = {INT64_C(0), INT64_C(0), 18u, (uint8_t)CANON_BIN_KIND_TABLE, (uint8_t)CANON_BIN_KEYS_STRING};
     static const char schema[] = "refs.Node@524da6c7";
     canon_bin_head h;
@@ -1025,26 +1025,26 @@ bool refs_d_Nodes_Open_L5fb6ef28e0ea383e(refs_Nodes *v, const uint8_t *bytes, si
     return true;
 }
 
-bool refs_d_Nodes_Find_L5fb6ef28e0ea383e(const refs_Nodes *v, canon_str key, refs_NodesRow *out) {
+bool refs_d_Nodes_Find_L7a06732e1e4692f0(const refs_Nodes *v, canon_str key, refs_NodesRow *out) {
     canon_bin_keys k;
     out->i_ = 0u;
     refs_d_keys_Nodes(v, &k);
     return canon_bin_find_str(&k, key, &out->i_);
 }
 
-canon_str refs_d_Nodes_Key_L5fb6ef28e0ea383e(const refs_Nodes *v, refs_NodesRow row) {
+canon_str refs_d_Nodes_Key_L7a06732e1e4692f0(const refs_Nodes *v, refs_NodesRow row) {
     canon_bin_keys k;
     if (row.i_ >= v->rows_) CANON_C_TRAP();
     refs_d_keys_Nodes(v, &k);
     return canon_bin_key_str(&k, row.i_);
 }
 
-bool refs_d_Nodes_Retired_L5fb6ef28e0ea383e(const refs_Nodes *v, refs_NodesRow row) {
+bool refs_d_Nodes_Retired_L7a06732e1e4692f0(const refs_Nodes *v, refs_NodesRow row) {
     if (row.i_ >= v->rows_) CANON_C_TRAP();
     return canon_bin_bit(v->b_ + v->retired_, row.i_);
 }
 
-void refs_d_Nodes_Read_L5fb6ef28e0ea383e(const refs_Nodes *v, refs_NodesRow row, refs_NodeView *out) {
+void refs_d_Nodes_Read_L7a06732e1e4692f0(const refs_Nodes *v, refs_NodesRow row, refs_NodeView *out) {
     uint32_t len;
     const uint8_t *p;
     if (row.i_ >= v->rows_) CANON_C_TRAP();
@@ -1052,7 +1052,7 @@ void refs_d_Nodes_Read_L5fb6ef28e0ea383e(const refs_Nodes *v, refs_NodesRow row,
     refs_d_fill_refs_Node(v->b_, &p, out);
 }
 
-bool refs_d_Posts_Open_Le32aa39723b6bf59(refs_Posts *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
+bool refs_d_Posts_Open_L64d951005ff69a17(refs_Posts *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
     static const canon_bin_expect want = {INT64_C(-2147483648), INT64_C(2147483647), 18u, (uint8_t)CANON_BIN_KIND_TABLE, (uint8_t)CANON_BIN_KEYS_INTEGER};
     static const char schema[] = "refs.Post@c2765892";
     canon_bin_head h;
@@ -1093,7 +1093,7 @@ bool refs_d_Posts_Open_Le32aa39723b6bf59(refs_Posts *v, const uint8_t *bytes, si
     return true;
 }
 
-bool refs_d_Posts_Find_Le32aa39723b6bf59(const refs_Posts *v, canon_str key, refs_PostsRow *out) {
+bool refs_d_Posts_Find_L64d951005ff69a17(const refs_Posts *v, canon_str key, refs_PostsRow *out) {
     canon_bin_keys k;
     refs_PostId id;
     out->i_ = 0u;
@@ -1102,19 +1102,19 @@ bool refs_d_Posts_Find_Le32aa39723b6bf59(const refs_Posts *v, canon_str key, ref
     return canon_bin_find_int(&k, (int64_t)id, &out->i_);
 }
 
-canon_str refs_d_Posts_Key_Le32aa39723b6bf59(const refs_Posts *v, refs_PostsRow row) {
+canon_str refs_d_Posts_Key_L64d951005ff69a17(const refs_Posts *v, refs_PostsRow row) {
     canon_bin_keys k;
     if (row.i_ >= v->rows_) CANON_C_TRAP();
     refs_d_keys_Posts(v, &k);
     return refs_PostId_ToWire((refs_PostId)(int32_t)canon_bin_key_int(&k, row.i_));
 }
 
-bool refs_d_Posts_Retired_Le32aa39723b6bf59(const refs_Posts *v, refs_PostsRow row) {
+bool refs_d_Posts_Retired_L64d951005ff69a17(const refs_Posts *v, refs_PostsRow row) {
     if (row.i_ >= v->rows_) CANON_C_TRAP();
     return canon_bin_bit(v->b_ + v->retired_, row.i_);
 }
 
-refs_PostsRow refs_d_Posts_Get_Le32aa39723b6bf59(const refs_Posts *v, refs_PostId id) {
+refs_PostsRow refs_d_Posts_Get_L64d951005ff69a17(const refs_Posts *v, refs_PostId id) {
     canon_bin_keys k;
     refs_PostsRow r;
     r.i_ = 0u;
@@ -1123,21 +1123,21 @@ refs_PostsRow refs_d_Posts_Get_Le32aa39723b6bf59(const refs_Posts *v, refs_PostI
     return r;
 }
 
-refs_PostId refs_d_Posts_GetId_Le32aa39723b6bf59(const refs_Posts *v, refs_PostsRow row) {
+refs_PostId refs_d_Posts_GetId_L64d951005ff69a17(const refs_Posts *v, refs_PostsRow row) {
     canon_bin_keys k;
     if (row.i_ >= v->rows_) CANON_C_TRAP();
     refs_d_keys_Posts(v, &k);
     return (refs_PostId)(int32_t)canon_bin_key_int(&k, row.i_);
 }
 
-bool refs_d_Posts_FindByCode_Le32aa39723b6bf59(const refs_Posts *v, int32_t key, refs_PostsRow *out) {
+bool refs_d_Posts_FindByCode_L64d951005ff69a17(const refs_Posts *v, int32_t key, refs_PostsRow *out) {
     canon_bin_keys k;
     out->i_ = 0u;
     refs_d_keys_Posts(v, &k);
     return canon_bin_find_int(&k, key, &out->i_);
 }
 
-bool refs_d_Posts_FindByName_Le32aa39723b6bf59(const refs_Posts *v, canon_str key, refs_PostsRow *out) {
+bool refs_d_Posts_FindByName_L64d951005ff69a17(const refs_Posts *v, canon_str key, refs_PostsRow *out) {
     uint32_t i;
     for (i = 0u; i < v->rows_; ++i) {
         uint32_t len;
@@ -1157,7 +1157,7 @@ bool refs_d_Posts_FindByName_Le32aa39723b6bf59(const refs_Posts *v, canon_str ke
     return false;
 }
 
-void refs_d_Posts_Read_Le32aa39723b6bf59(const refs_Posts *v, refs_PostsRow row, refs_PostView *out) {
+void refs_d_Posts_Read_L64d951005ff69a17(const refs_Posts *v, refs_PostsRow row, refs_PostView *out) {
     uint32_t len;
     const uint8_t *p;
     if (row.i_ >= v->rows_) CANON_C_TRAP();
@@ -1165,7 +1165,7 @@ void refs_d_Posts_Read_Le32aa39723b6bf59(const refs_Posts *v, refs_PostsRow row,
     refs_d_fill_refs_Post(v->b_, &p, out);
 }
 
-bool refs_d_Peers_Open_L721aa02df4ef7850(refs_Peers *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
+bool refs_d_Peers_Open_Lb8d8e6f55685ec35(refs_Peers *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
     static const canon_bin_expect want = {INT64_C(-2147483648), INT64_C(2147483647), 18u, (uint8_t)CANON_BIN_KIND_KEYED, (uint8_t)CANON_BIN_KEYS_INTEGER};
     static const char schema[] = "refs.Peer@23be2cdc";
     canon_bin_head h;
@@ -1204,14 +1204,14 @@ bool refs_d_Peers_Open_L721aa02df4ef7850(refs_Peers *v, const uint8_t *bytes, si
     return true;
 }
 
-bool refs_d_Peers_Find_L721aa02df4ef7850(const refs_Peers *v, refs_PostId key, refs_PeersRow *out) {
+bool refs_d_Peers_Find_Lb8d8e6f55685ec35(const refs_Peers *v, refs_PostId key, refs_PeersRow *out) {
     canon_bin_keys k;
     out->i_ = 0u;
     refs_d_keys_Peers(v, &k);
     return canon_bin_find_int(&k, (int64_t)key, &out->i_);
 }
 
-void refs_d_Peers_Read_L721aa02df4ef7850(const refs_Peers *v, refs_PeersRow row, refs_PeerView *out) {
+void refs_d_Peers_Read_Lb8d8e6f55685ec35(const refs_Peers *v, refs_PeersRow row, refs_PeerView *out) {
     uint32_t len;
     const uint8_t *p;
     if (row.i_ >= v->rows_) CANON_C_TRAP();
@@ -1469,7 +1469,7 @@ void refs_d_Roads_Read_L13f686795673f495(const refs_Roads *v, refs_RoadsRow row,
     refs_d_fill_refs_Road(v->b_, &p, out);
 }
 
-bool refs_d_Chain_Open_L32f23b09322da3ef(refs_Chain *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
+bool refs_d_Chain_Open_L064ea3036cb92b77(refs_Chain *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
     static const canon_bin_expect want = {INT64_C(0), INT64_C(0), 19u, (uint8_t)CANON_BIN_KIND_VALUE, (uint8_t)CANON_BIN_KEYS_NONE};
     static const char schema[] = "refs.Chain@c5811584";
     canon_bin_head h;
@@ -1492,7 +1492,7 @@ bool refs_d_Chain_Open_L32f23b09322da3ef(refs_Chain *v, const uint8_t *bytes, si
     return true;
 }
 
-void refs_d_Chain_Read_L32f23b09322da3ef(const refs_Chain *v, refs_ChainView *out) {
+void refs_d_Chain_Read_L064ea3036cb92b77(const refs_Chain *v, refs_ChainView *out) {
     const uint8_t *p;
     if (v->b_ == NULL) CANON_C_TRAP();
     p = v->b_ + v->head_ + 4; /* its one row end */

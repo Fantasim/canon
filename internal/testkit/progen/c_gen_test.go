@@ -11,7 +11,7 @@ import (
 // cEmit is the emit c of the package written under `@out/c/<dir>`.
 func cEmit(dir string) string { return fmt.Sprintf("emit c { out: \"@out/c/%s/\" }\n", dir) }
 
-// genCProgram is genBinProgram's case i with an emit c in each package, plus a package of recursive values (ADR-0030 §7.3) and one of the shapes DECISIONS 780 and 781 (1) fix.
+// genCProgram is genBinProgram's case i with an emit c in each package, plus a package of recursive values (ADR-0030 §7.3), one of the shapes DECISIONS 780 and 781 (1) fix, and two holding its classes as another package's, one baked and one read from data files.
 func genCProgram(seed uint64, i int) *bprog {
 	p := genBinProgram(seed, i)
 	for path, dir := range map[string]string{ //canon:unordered each file alone
@@ -24,6 +24,8 @@ func genCProgram(seed uint64, i int) *bprog {
 	g := &cgenRec{r: progen.NewRand(seed)}
 	p.files[p.name+"/rec/rec"+canonExt] = g.source(p.name)
 	p.files[p.name+"/hollow/hollow"+canonExt] = g.hollow(p.name, cHollowShapes)
+	p.files[p.name+"/held/held"+canonExt] = g.held(p.name, "held", false)
+	p.files[p.name+"/filed/filed"+canonExt] = g.held(p.name, "filed", true)
 	return p
 }
 

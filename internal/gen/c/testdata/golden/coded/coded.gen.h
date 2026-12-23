@@ -19,34 +19,35 @@ typedef enum coded_BadgeId {
     coded_BadgeId_champion = 7
 } coded_BadgeId;
 enum { coded_kBadgeIdCount = 4 };
-extern const unsigned char coded_d_BadgeId_L636455c029e254b4;
-extern const unsigned char coded_d_BadgeId_4_L636455c029e254b4[];
-static inline size_t coded_d_BadgeIdOrdinalOfCode(int32_t code) {
+extern const unsigned char coded_d_BadgeId_L28fbd924646a8fdb;
+extern const unsigned char coded_d_BadgeId_4_L28fbd924646a8fdb[];
+static inline size_t coded_d_BadgeIdOrdinalOfCode(uint32_t code) {
+    const uint32_t key = code - UINT32_C(1);
     size_t lo = 0u, hi = 4u;
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
         const size_t at = probe;
-        const int32_t c = (uint16_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(coded_d_BadgeId_4_L636455c029e254b4, (uint32_t)(at) * 3u, 3u));
-        if (c == code) {
+        const uint32_t c = (uint32_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(coded_d_BadgeId_4_L28fbd924646a8fdb, (uint32_t)(at) * 3u, 3u)) - UINT32_C(1);
+        if (key == c) {
             return at;
         }
-        if (c < code) {
-            lo = probe + 1u;
-        } else {
+        if (key < c) {
             hi = probe;
+        } else {
+            lo = probe + 1u;
         }
     }
     return 4u;
 }
-static inline size_t coded_BadgeId_ToPosition(coded_BadgeId v) { return coded_d_BadgeIdOrdinalOfCode((int32_t)v); }
-canon_str coded_d_BadgeId_ToWire_L636455c029e254b4(coded_BadgeId v);
-static inline canon_str coded_BadgeId_ToWire(coded_BadgeId v) { return coded_d_BadgeId_ToWire_L636455c029e254b4(v); }
-bool coded_d_BadgeId_FromWire_L636455c029e254b4(canon_str wire, coded_BadgeId *out);
-static inline bool coded_BadgeId_FromWire(canon_str wire, coded_BadgeId *out) { return coded_d_BadgeId_FromWire_L636455c029e254b4(wire, out); }
-bool coded_d_BadgeId_IsRetired_L636455c029e254b4(coded_BadgeId v);
-static inline bool coded_BadgeId_IsRetired(coded_BadgeId v) { return coded_d_BadgeId_IsRetired_L636455c029e254b4(v); }
-bool coded_d_BadgeId_FromCode_L636455c029e254b4(uint16_t code, coded_BadgeId *out);
-static inline bool coded_BadgeId_FromCode(uint16_t code, coded_BadgeId *out) { return coded_d_BadgeId_FromCode_L636455c029e254b4(code, out); }
+static inline size_t coded_BadgeId_ToPosition(coded_BadgeId v) { return coded_d_BadgeIdOrdinalOfCode((uint32_t)v); }
+canon_str coded_d_BadgeId_ToWire_L28fbd924646a8fdb(coded_BadgeId v);
+static inline canon_str coded_BadgeId_ToWire(coded_BadgeId v) { return coded_d_BadgeId_ToWire_L28fbd924646a8fdb(v); }
+bool coded_d_BadgeId_FromWire_L28fbd924646a8fdb(canon_str wire, coded_BadgeId *out);
+static inline bool coded_BadgeId_FromWire(canon_str wire, coded_BadgeId *out) { return coded_d_BadgeId_FromWire_L28fbd924646a8fdb(wire, out); }
+bool coded_d_BadgeId_IsRetired_L28fbd924646a8fdb(coded_BadgeId v);
+static inline bool coded_BadgeId_IsRetired(coded_BadgeId v) { return coded_d_BadgeId_IsRetired_L28fbd924646a8fdb(v); }
+bool coded_d_BadgeId_FromCode_L28fbd924646a8fdb(uint16_t code, coded_BadgeId *out);
+static inline bool coded_BadgeId_FromCode(uint16_t code, coded_BadgeId *out) { return coded_d_BadgeId_FromCode_L28fbd924646a8fdb(code, out); }
 
 /// The key of an entry of streams. The value is the entry's code, which stays when entry files move; its position is coded_StreamId_ToPosition(id).
 typedef enum coded_StreamId {
@@ -54,34 +55,35 @@ typedef enum coded_StreamId {
     coded_StreamId_side = 5
 } coded_StreamId;
 enum { coded_kStreamIdCount = 2 };
-extern const unsigned char coded_d_StreamId_L3440070cc572b93b;
-extern const unsigned char coded_d_StreamId_1_L3440070cc572b93b[];
-static inline size_t coded_d_StreamIdOrdinalOfCode(int32_t code) {
+extern const unsigned char coded_d_StreamId_L5f2f28e788b25359;
+extern const unsigned char coded_d_StreamId_1_L5f2f28e788b25359[];
+static inline size_t coded_d_StreamIdOrdinalOfCode(uint32_t code) {
+    const uint32_t key = code - UINT32_C(0);
     size_t lo = 0u, hi = 2u;
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
         const size_t at = probe;
-        const int32_t c = (int32_t)(uint64_t)canon_c_bits32(coded_d_StreamId_1_L3440070cc572b93b, (uint32_t)(at) * 3u, 3u);
-        if (c == code) {
+        const uint32_t c = (uint32_t)(uint64_t)canon_c_bits32(coded_d_StreamId_1_L5f2f28e788b25359, (uint32_t)(at) * 3u, 3u) - UINT32_C(0);
+        if (key == c) {
             return at;
         }
-        if (c < code) {
-            lo = probe + 1u;
-        } else {
+        if (key < c) {
             hi = probe;
+        } else {
+            lo = probe + 1u;
         }
     }
     return 2u;
 }
-static inline size_t coded_StreamId_ToPosition(coded_StreamId v) { return coded_d_StreamIdOrdinalOfCode((int32_t)v); }
-canon_str coded_d_StreamId_ToWire_L3440070cc572b93b(coded_StreamId v);
-static inline canon_str coded_StreamId_ToWire(coded_StreamId v) { return coded_d_StreamId_ToWire_L3440070cc572b93b(v); }
-bool coded_d_StreamId_FromWire_L3440070cc572b93b(canon_str wire, coded_StreamId *out);
-static inline bool coded_StreamId_FromWire(canon_str wire, coded_StreamId *out) { return coded_d_StreamId_FromWire_L3440070cc572b93b(wire, out); }
-bool coded_d_StreamId_IsRetired_L3440070cc572b93b(coded_StreamId v);
-static inline bool coded_StreamId_IsRetired(coded_StreamId v) { return coded_d_StreamId_IsRetired_L3440070cc572b93b(v); }
-bool coded_d_StreamId_FromCode_L3440070cc572b93b(int32_t code, coded_StreamId *out);
-static inline bool coded_StreamId_FromCode(int32_t code, coded_StreamId *out) { return coded_d_StreamId_FromCode_L3440070cc572b93b(code, out); }
+static inline size_t coded_StreamId_ToPosition(coded_StreamId v) { return coded_d_StreamIdOrdinalOfCode((uint32_t)v); }
+canon_str coded_d_StreamId_ToWire_L5f2f28e788b25359(coded_StreamId v);
+static inline canon_str coded_StreamId_ToWire(coded_StreamId v) { return coded_d_StreamId_ToWire_L5f2f28e788b25359(v); }
+bool coded_d_StreamId_FromWire_L5f2f28e788b25359(canon_str wire, coded_StreamId *out);
+static inline bool coded_StreamId_FromWire(canon_str wire, coded_StreamId *out) { return coded_d_StreamId_FromWire_L5f2f28e788b25359(wire, out); }
+bool coded_d_StreamId_IsRetired_L5f2f28e788b25359(coded_StreamId v);
+static inline bool coded_StreamId_IsRetired(coded_StreamId v) { return coded_d_StreamId_IsRetired_L5f2f28e788b25359(v); }
+bool coded_d_StreamId_FromCode_L5f2f28e788b25359(int32_t code, coded_StreamId *out);
+static inline bool coded_StreamId_FromCode(int32_t code, coded_StreamId *out) { return coded_d_StreamId_FromCode_L5f2f28e788b25359(code, out); }
 
 /// A coded table's record.
 typedef struct coded_BadgeView {
@@ -138,11 +140,11 @@ typedef struct coded_Badges {
     uint32_t retired_;
 } coded_Badges;
 typedef struct coded_BadgesRow { uint32_t i_; } coded_BadgesRow;
-bool coded_d_Badges_Open_L61491dcb6627aa6c(coded_Badges *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
+bool coded_d_Badges_Open_Lbaad629186654025(coded_Badges *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
 /// Opens a binary data file of badges: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
 /// Compiled by gcc or clang at -O2 or -Os, it takes at most 864 bytes of stack; an unoptimized build takes more.
 static inline bool coded_Badges_Open(coded_Badges *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
-    return coded_d_Badges_Open_L61491dcb6627aa6c(v, bytes, len, err);
+    return coded_d_Badges_Open_Lbaad629186654025(v, bytes, len, err);
 }
 static inline uint32_t coded_Badges_Len(const coded_Badges *v) { return v->rows_; }
 static inline coded_BadgesRow coded_Badges_At(const coded_Badges *v, uint32_t i) {
@@ -151,33 +153,33 @@ static inline coded_BadgesRow coded_Badges_At(const coded_Badges *v, uint32_t i)
     r.i_ = i;
     return r;
 }
-bool coded_d_Badges_Find_L61491dcb6627aa6c(const coded_Badges *v, canon_str key, coded_BadgesRow *out);
+bool coded_d_Badges_Find_Lbaad629186654025(const coded_Badges *v, canon_str key, coded_BadgesRow *out);
 static inline bool coded_Badges_Find(const coded_Badges *v, canon_str key, coded_BadgesRow *out) {
-    return coded_d_Badges_Find_L61491dcb6627aa6c(v, key, out);
+    return coded_d_Badges_Find_Lbaad629186654025(v, key, out);
 }
-canon_str coded_d_Badges_Key_L61491dcb6627aa6c(const coded_Badges *v, coded_BadgesRow row);
+canon_str coded_d_Badges_Key_Lbaad629186654025(const coded_Badges *v, coded_BadgesRow row);
 static inline canon_str coded_Badges_Key(const coded_Badges *v, coded_BadgesRow row) {
-    return coded_d_Badges_Key_L61491dcb6627aa6c(v, row);
+    return coded_d_Badges_Key_Lbaad629186654025(v, row);
 }
-bool coded_d_Badges_Retired_L61491dcb6627aa6c(const coded_Badges *v, coded_BadgesRow row);
+bool coded_d_Badges_Retired_Lbaad629186654025(const coded_Badges *v, coded_BadgesRow row);
 static inline bool coded_Badges_Retired(const coded_Badges *v, coded_BadgesRow row) {
-    return coded_d_Badges_Retired_L61491dcb6627aa6c(v, row);
+    return coded_d_Badges_Retired_Lbaad629186654025(v, row);
 }
-coded_BadgesRow coded_d_Badges_Get_L61491dcb6627aa6c(const coded_Badges *v, coded_BadgeId id);
+coded_BadgesRow coded_d_Badges_Get_Lbaad629186654025(const coded_Badges *v, coded_BadgeId id);
 static inline coded_BadgesRow coded_Badges_Get(const coded_Badges *v, coded_BadgeId id) {
-    return coded_d_Badges_Get_L61491dcb6627aa6c(v, id);
+    return coded_d_Badges_Get_Lbaad629186654025(v, id);
 }
-coded_BadgeId coded_d_Badges_GetId_L61491dcb6627aa6c(const coded_Badges *v, coded_BadgesRow row);
+coded_BadgeId coded_d_Badges_GetId_Lbaad629186654025(const coded_Badges *v, coded_BadgesRow row);
 static inline coded_BadgeId coded_Badges_GetId(const coded_Badges *v, coded_BadgesRow row) {
-    return coded_d_Badges_GetId_L61491dcb6627aa6c(v, row);
+    return coded_d_Badges_GetId_Lbaad629186654025(v, row);
 }
-bool coded_d_Badges_FindByCode_L61491dcb6627aa6c(const coded_Badges *v, uint16_t key, coded_BadgesRow *out);
+bool coded_d_Badges_FindByCode_Lbaad629186654025(const coded_Badges *v, uint16_t key, coded_BadgesRow *out);
 static inline bool coded_Badges_FindByCode(const coded_Badges *v, uint16_t key, coded_BadgesRow *out) {
-    return coded_d_Badges_FindByCode_L61491dcb6627aa6c(v, key, out);
+    return coded_d_Badges_FindByCode_Lbaad629186654025(v, key, out);
 }
-void coded_d_Badges_Read_L61491dcb6627aa6c(const coded_Badges *v, coded_BadgesRow row, coded_BadgeView *out);
+void coded_d_Badges_Read_Lbaad629186654025(const coded_Badges *v, coded_BadgesRow row, coded_BadgeView *out);
 static inline void coded_Badges_Read(const coded_Badges *v, coded_BadgesRow row, coded_BadgeView *out) {
-    coded_d_Badges_Read_L61491dcb6627aa6c(v, row, out);
+    coded_d_Badges_Read_Lbaad629186654025(v, row, out);
 }
 
 /// Vector 9.
@@ -191,11 +193,11 @@ typedef struct coded_Streams {
     uint32_t retired_;
 } coded_Streams;
 typedef struct coded_StreamsRow { uint32_t i_; } coded_StreamsRow;
-bool coded_d_Streams_Open_L0914e3044a432758(coded_Streams *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
+bool coded_d_Streams_Open_L336e7a51a114433d(coded_Streams *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
 /// Opens a binary data file of streams: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
 /// Compiled by gcc or clang at -O2 or -Os, it takes at most 864 bytes of stack; an unoptimized build takes more.
 static inline bool coded_Streams_Open(coded_Streams *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
-    return coded_d_Streams_Open_L0914e3044a432758(v, bytes, len, err);
+    return coded_d_Streams_Open_L336e7a51a114433d(v, bytes, len, err);
 }
 static inline uint32_t coded_Streams_Len(const coded_Streams *v) { return v->rows_; }
 static inline coded_StreamsRow coded_Streams_At(const coded_Streams *v, uint32_t i) {
@@ -204,33 +206,33 @@ static inline coded_StreamsRow coded_Streams_At(const coded_Streams *v, uint32_t
     r.i_ = i;
     return r;
 }
-bool coded_d_Streams_Find_L0914e3044a432758(const coded_Streams *v, canon_str key, coded_StreamsRow *out);
+bool coded_d_Streams_Find_L336e7a51a114433d(const coded_Streams *v, canon_str key, coded_StreamsRow *out);
 static inline bool coded_Streams_Find(const coded_Streams *v, canon_str key, coded_StreamsRow *out) {
-    return coded_d_Streams_Find_L0914e3044a432758(v, key, out);
+    return coded_d_Streams_Find_L336e7a51a114433d(v, key, out);
 }
-canon_str coded_d_Streams_Key_L0914e3044a432758(const coded_Streams *v, coded_StreamsRow row);
+canon_str coded_d_Streams_Key_L336e7a51a114433d(const coded_Streams *v, coded_StreamsRow row);
 static inline canon_str coded_Streams_Key(const coded_Streams *v, coded_StreamsRow row) {
-    return coded_d_Streams_Key_L0914e3044a432758(v, row);
+    return coded_d_Streams_Key_L336e7a51a114433d(v, row);
 }
-bool coded_d_Streams_Retired_L0914e3044a432758(const coded_Streams *v, coded_StreamsRow row);
+bool coded_d_Streams_Retired_L336e7a51a114433d(const coded_Streams *v, coded_StreamsRow row);
 static inline bool coded_Streams_Retired(const coded_Streams *v, coded_StreamsRow row) {
-    return coded_d_Streams_Retired_L0914e3044a432758(v, row);
+    return coded_d_Streams_Retired_L336e7a51a114433d(v, row);
 }
-coded_StreamsRow coded_d_Streams_Get_L0914e3044a432758(const coded_Streams *v, coded_StreamId id);
+coded_StreamsRow coded_d_Streams_Get_L336e7a51a114433d(const coded_Streams *v, coded_StreamId id);
 static inline coded_StreamsRow coded_Streams_Get(const coded_Streams *v, coded_StreamId id) {
-    return coded_d_Streams_Get_L0914e3044a432758(v, id);
+    return coded_d_Streams_Get_L336e7a51a114433d(v, id);
 }
-coded_StreamId coded_d_Streams_GetId_L0914e3044a432758(const coded_Streams *v, coded_StreamsRow row);
+coded_StreamId coded_d_Streams_GetId_L336e7a51a114433d(const coded_Streams *v, coded_StreamsRow row);
 static inline coded_StreamId coded_Streams_GetId(const coded_Streams *v, coded_StreamsRow row) {
-    return coded_d_Streams_GetId_L0914e3044a432758(v, row);
+    return coded_d_Streams_GetId_L336e7a51a114433d(v, row);
 }
-bool coded_d_Streams_FindByIndex_L0914e3044a432758(const coded_Streams *v, int32_t key, coded_StreamsRow *out);
+bool coded_d_Streams_FindByIndex_L336e7a51a114433d(const coded_Streams *v, int32_t key, coded_StreamsRow *out);
 static inline bool coded_Streams_FindByIndex(const coded_Streams *v, int32_t key, coded_StreamsRow *out) {
-    return coded_d_Streams_FindByIndex_L0914e3044a432758(v, key, out);
+    return coded_d_Streams_FindByIndex_L336e7a51a114433d(v, key, out);
 }
-void coded_d_Streams_Read_L0914e3044a432758(const coded_Streams *v, coded_StreamsRow row, coded_StreamView *out);
+void coded_d_Streams_Read_L336e7a51a114433d(const coded_Streams *v, coded_StreamsRow row, coded_StreamView *out);
 static inline void coded_Streams_Read(const coded_Streams *v, coded_StreamsRow row, coded_StreamView *out) {
-    coded_d_Streams_Read_L0914e3044a432758(v, row, out);
+    coded_d_Streams_Read_L336e7a51a114433d(v, row, out);
 }
 
 /// Rewards.
@@ -243,11 +245,11 @@ typedef struct coded_Rewards {
     uint32_t order_;
 } coded_Rewards;
 typedef struct coded_RewardsRow { uint32_t i_; } coded_RewardsRow;
-bool coded_d_Rewards_Open_L51ecb51d1cee3a1a(coded_Rewards *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
+bool coded_d_Rewards_Open_Lcdf365a835cba68f(coded_Rewards *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
 /// Opens a binary data file of rewards: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
 /// Compiled by gcc or clang at -O2 or -Os, it takes at most 864 bytes of stack; an unoptimized build takes more.
 static inline bool coded_Rewards_Open(coded_Rewards *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
-    return coded_d_Rewards_Open_L51ecb51d1cee3a1a(v, bytes, len, err);
+    return coded_d_Rewards_Open_Lcdf365a835cba68f(v, bytes, len, err);
 }
 static inline uint32_t coded_Rewards_Len(const coded_Rewards *v) { return v->rows_; }
 static inline coded_RewardsRow coded_Rewards_At(const coded_Rewards *v, uint32_t i) {
@@ -256,13 +258,13 @@ static inline coded_RewardsRow coded_Rewards_At(const coded_Rewards *v, uint32_t
     r.i_ = i;
     return r;
 }
-bool coded_d_Rewards_Find_L51ecb51d1cee3a1a(const coded_Rewards *v, int64_t key, coded_RewardsRow *out);
+bool coded_d_Rewards_Find_Lcdf365a835cba68f(const coded_Rewards *v, int64_t key, coded_RewardsRow *out);
 static inline bool coded_Rewards_Find(const coded_Rewards *v, int64_t key, coded_RewardsRow *out) {
-    return coded_d_Rewards_Find_L51ecb51d1cee3a1a(v, key, out);
+    return coded_d_Rewards_Find_Lcdf365a835cba68f(v, key, out);
 }
-void coded_d_Rewards_Read_L51ecb51d1cee3a1a(const coded_Rewards *v, coded_RewardsRow row, coded_RewardView *out);
+void coded_d_Rewards_Read_Lcdf365a835cba68f(const coded_Rewards *v, coded_RewardsRow row, coded_RewardView *out);
 static inline void coded_Rewards_Read(const coded_Rewards *v, coded_RewardsRow row, coded_RewardView *out) {
-    coded_d_Rewards_Read_L51ecb51d1cee3a1a(v, row, out);
+    coded_d_Rewards_Read_Lcdf365a835cba68f(v, row, out);
 }
 
 /// The vectors' keyed list keyed by a coded ref.
@@ -275,11 +277,11 @@ typedef struct coded_Awards {
     uint32_t order_;
 } coded_Awards;
 typedef struct coded_AwardsRow { uint32_t i_; } coded_AwardsRow;
-bool coded_d_Awards_Open_L35444d5b4acca2e3(coded_Awards *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
+bool coded_d_Awards_Open_Lae264f60c80bf96e(coded_Awards *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
 /// Opens a binary data file of awards: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
 /// Compiled by gcc or clang at -O2 or -Os, it takes at most 864 bytes of stack; an unoptimized build takes more.
 static inline bool coded_Awards_Open(coded_Awards *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
-    return coded_d_Awards_Open_L35444d5b4acca2e3(v, bytes, len, err);
+    return coded_d_Awards_Open_Lae264f60c80bf96e(v, bytes, len, err);
 }
 static inline uint32_t coded_Awards_Len(const coded_Awards *v) { return v->rows_; }
 static inline coded_AwardsRow coded_Awards_At(const coded_Awards *v, uint32_t i) {
@@ -288,13 +290,13 @@ static inline coded_AwardsRow coded_Awards_At(const coded_Awards *v, uint32_t i)
     r.i_ = i;
     return r;
 }
-bool coded_d_Awards_Find_L35444d5b4acca2e3(const coded_Awards *v, coded_BadgeId key, coded_AwardsRow *out);
+bool coded_d_Awards_Find_Lae264f60c80bf96e(const coded_Awards *v, coded_BadgeId key, coded_AwardsRow *out);
 static inline bool coded_Awards_Find(const coded_Awards *v, coded_BadgeId key, coded_AwardsRow *out) {
-    return coded_d_Awards_Find_L35444d5b4acca2e3(v, key, out);
+    return coded_d_Awards_Find_Lae264f60c80bf96e(v, key, out);
 }
-void coded_d_Awards_Read_L35444d5b4acca2e3(const coded_Awards *v, coded_AwardsRow row, coded_AwardView *out);
+void coded_d_Awards_Read_Lae264f60c80bf96e(const coded_Awards *v, coded_AwardsRow row, coded_AwardView *out);
 static inline void coded_Awards_Read(const coded_Awards *v, coded_AwardsRow row, coded_AwardView *out) {
-    coded_d_Awards_Read_L35444d5b4acca2e3(v, row, out);
+    coded_d_Awards_Read_Lae264f60c80bf96e(v, row, out);
 }
 
 #ifdef __cplusplus

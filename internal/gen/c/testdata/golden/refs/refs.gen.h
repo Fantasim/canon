@@ -68,35 +68,36 @@ typedef enum refs_PostId {
     refs_PostId_yard = 0
 } refs_PostId;
 enum { refs_kPostIdCount = 3 };
-extern const unsigned char refs_d_PostId_L03ea352a7b7b0905;
-extern const unsigned char refs_d_PostId_2_L03ea352a7b7b0905[];
-extern const unsigned char refs_d_PostId_3_L03ea352a7b7b0905[];
-static inline size_t refs_d_PostIdOrdinalOfCode(int32_t code) {
+extern const unsigned char refs_d_PostId_Ldf77e55e2d9a6925;
+extern const unsigned char refs_d_PostId_2_Ldf77e55e2d9a6925[];
+extern const unsigned char refs_d_PostId_3_Ldf77e55e2d9a6925[];
+static inline size_t refs_d_PostIdOrdinalOfCode(uint32_t code) {
+    const uint32_t key = code - UINT32_C(4294967287);
     size_t lo = 0u, hi = 3u;
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
-        const size_t at = (size_t)(uint64_t)canon_c_bits32(refs_d_PostId_3_L03ea352a7b7b0905, (uint32_t)(probe) * 2u, 2u);
-        const int32_t c = (int32_t)(UINT64_C(18446744073709551607) + (uint64_t)canon_c_bits32(refs_d_PostId_2_L03ea352a7b7b0905, (uint32_t)(at) * 17u, 17u));
-        if (c == code) {
+        const size_t at = (size_t)(uint64_t)canon_c_bits32(refs_d_PostId_3_Ldf77e55e2d9a6925, (uint32_t)(probe) * 2u, 2u);
+        const uint32_t c = (uint32_t)(UINT64_C(18446744073709551607) + (uint64_t)canon_c_bits32(refs_d_PostId_2_Ldf77e55e2d9a6925, (uint32_t)(at) * 17u, 17u)) - UINT32_C(4294967287);
+        if (key == c) {
             return at;
         }
-        if (c < code) {
-            lo = probe + 1u;
-        } else {
+        if (key < c) {
             hi = probe;
+        } else {
+            lo = probe + 1u;
         }
     }
     return 3u;
 }
-static inline size_t refs_PostId_ToPosition(refs_PostId v) { return refs_d_PostIdOrdinalOfCode((int32_t)v); }
-canon_str refs_d_PostId_ToWire_L03ea352a7b7b0905(refs_PostId v);
-static inline canon_str refs_PostId_ToWire(refs_PostId v) { return refs_d_PostId_ToWire_L03ea352a7b7b0905(v); }
-bool refs_d_PostId_FromWire_L03ea352a7b7b0905(canon_str wire, refs_PostId *out);
-static inline bool refs_PostId_FromWire(canon_str wire, refs_PostId *out) { return refs_d_PostId_FromWire_L03ea352a7b7b0905(wire, out); }
-bool refs_d_PostId_IsRetired_L03ea352a7b7b0905(refs_PostId v);
-static inline bool refs_PostId_IsRetired(refs_PostId v) { return refs_d_PostId_IsRetired_L03ea352a7b7b0905(v); }
-bool refs_d_PostId_FromCode_L03ea352a7b7b0905(int32_t code, refs_PostId *out);
-static inline bool refs_PostId_FromCode(int32_t code, refs_PostId *out) { return refs_d_PostId_FromCode_L03ea352a7b7b0905(code, out); }
+static inline size_t refs_PostId_ToPosition(refs_PostId v) { return refs_d_PostIdOrdinalOfCode((uint32_t)v); }
+canon_str refs_d_PostId_ToWire_Ldf77e55e2d9a6925(refs_PostId v);
+static inline canon_str refs_PostId_ToWire(refs_PostId v) { return refs_d_PostId_ToWire_Ldf77e55e2d9a6925(v); }
+bool refs_d_PostId_FromWire_Ldf77e55e2d9a6925(canon_str wire, refs_PostId *out);
+static inline bool refs_PostId_FromWire(canon_str wire, refs_PostId *out) { return refs_d_PostId_FromWire_Ldf77e55e2d9a6925(wire, out); }
+bool refs_d_PostId_IsRetired_Ldf77e55e2d9a6925(refs_PostId v);
+static inline bool refs_PostId_IsRetired(refs_PostId v) { return refs_d_PostId_IsRetired_Ldf77e55e2d9a6925(v); }
+bool refs_d_PostId_FromCode_Ldf77e55e2d9a6925(int32_t code, refs_PostId *out);
+static inline bool refs_PostId_FromCode(int32_t code, refs_PostId *out) { return refs_d_PostId_FromCode_Ldf77e55e2d9a6925(code, out); }
 
 /// A ref by kind.
 typedef struct refs_ArmView {
@@ -296,17 +297,17 @@ typedef struct refs_Nodes {
     uint32_t retired_;
 } refs_Nodes;
 typedef struct refs_NodesRow { uint32_t i_; } refs_NodesRow;
-extern const unsigned char far_d_PostId_Lc5da5d6529663205;
+extern const unsigned char far_d_PostId_L9b549ed2300ddea0;
 extern const unsigned char own_d_BeastId_Lb6bda371d560c479;
-extern const unsigned char own_d_RelicId_L71601ddae4247059;
-bool refs_d_Nodes_Open_L5fb6ef28e0ea383e(refs_Nodes *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
+extern const unsigned char own_d_RelicId_Lc5737a9618648e1f;
+bool refs_d_Nodes_Open_L7a06732e1e4692f0(refs_Nodes *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
 /// Opens a binary data file of nodes: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
 /// Compiled by gcc or clang at -O2 or -Os, it takes at most 1048 bytes of stack; an unoptimized build takes more.
 static inline bool refs_Nodes_Open(refs_Nodes *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
-    (void)*(const volatile unsigned char *)&far_d_PostId_Lc5da5d6529663205;
+    (void)*(const volatile unsigned char *)&far_d_PostId_L9b549ed2300ddea0;
     (void)*(const volatile unsigned char *)&own_d_BeastId_Lb6bda371d560c479;
-    (void)*(const volatile unsigned char *)&own_d_RelicId_L71601ddae4247059;
-    return refs_d_Nodes_Open_L5fb6ef28e0ea383e(v, bytes, len, err);
+    (void)*(const volatile unsigned char *)&own_d_RelicId_Lc5737a9618648e1f;
+    return refs_d_Nodes_Open_L7a06732e1e4692f0(v, bytes, len, err);
 }
 static inline uint32_t refs_Nodes_Len(const refs_Nodes *v) { return v->rows_; }
 static inline refs_NodesRow refs_Nodes_At(const refs_Nodes *v, uint32_t i) {
@@ -315,21 +316,21 @@ static inline refs_NodesRow refs_Nodes_At(const refs_Nodes *v, uint32_t i) {
     r.i_ = i;
     return r;
 }
-bool refs_d_Nodes_Find_L5fb6ef28e0ea383e(const refs_Nodes *v, canon_str key, refs_NodesRow *out);
+bool refs_d_Nodes_Find_L7a06732e1e4692f0(const refs_Nodes *v, canon_str key, refs_NodesRow *out);
 static inline bool refs_Nodes_Find(const refs_Nodes *v, canon_str key, refs_NodesRow *out) {
-    return refs_d_Nodes_Find_L5fb6ef28e0ea383e(v, key, out);
+    return refs_d_Nodes_Find_L7a06732e1e4692f0(v, key, out);
 }
-canon_str refs_d_Nodes_Key_L5fb6ef28e0ea383e(const refs_Nodes *v, refs_NodesRow row);
+canon_str refs_d_Nodes_Key_L7a06732e1e4692f0(const refs_Nodes *v, refs_NodesRow row);
 static inline canon_str refs_Nodes_Key(const refs_Nodes *v, refs_NodesRow row) {
-    return refs_d_Nodes_Key_L5fb6ef28e0ea383e(v, row);
+    return refs_d_Nodes_Key_L7a06732e1e4692f0(v, row);
 }
-bool refs_d_Nodes_Retired_L5fb6ef28e0ea383e(const refs_Nodes *v, refs_NodesRow row);
+bool refs_d_Nodes_Retired_L7a06732e1e4692f0(const refs_Nodes *v, refs_NodesRow row);
 static inline bool refs_Nodes_Retired(const refs_Nodes *v, refs_NodesRow row) {
-    return refs_d_Nodes_Retired_L5fb6ef28e0ea383e(v, row);
+    return refs_d_Nodes_Retired_L7a06732e1e4692f0(v, row);
 }
-void refs_d_Nodes_Read_L5fb6ef28e0ea383e(const refs_Nodes *v, refs_NodesRow row, refs_NodeView *out);
+void refs_d_Nodes_Read_L7a06732e1e4692f0(const refs_Nodes *v, refs_NodesRow row, refs_NodeView *out);
 static inline void refs_Nodes_Read(const refs_Nodes *v, refs_NodesRow row, refs_NodeView *out) {
-    refs_d_Nodes_Read_L5fb6ef28e0ea383e(v, row, out);
+    refs_d_Nodes_Read_L7a06732e1e4692f0(v, row, out);
 }
 
 /// The posts, their codes in no order, a retired one.
@@ -343,11 +344,11 @@ typedef struct refs_Posts {
     uint32_t retired_;
 } refs_Posts;
 typedef struct refs_PostsRow { uint32_t i_; } refs_PostsRow;
-bool refs_d_Posts_Open_Le32aa39723b6bf59(refs_Posts *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
+bool refs_d_Posts_Open_L64d951005ff69a17(refs_Posts *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
 /// Opens a binary data file of posts: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
 /// Compiled by gcc or clang at -O2 or -Os, it takes at most 864 bytes of stack; an unoptimized build takes more.
 static inline bool refs_Posts_Open(refs_Posts *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
-    return refs_d_Posts_Open_Le32aa39723b6bf59(v, bytes, len, err);
+    return refs_d_Posts_Open_L64d951005ff69a17(v, bytes, len, err);
 }
 static inline uint32_t refs_Posts_Len(const refs_Posts *v) { return v->rows_; }
 static inline refs_PostsRow refs_Posts_At(const refs_Posts *v, uint32_t i) {
@@ -356,37 +357,37 @@ static inline refs_PostsRow refs_Posts_At(const refs_Posts *v, uint32_t i) {
     r.i_ = i;
     return r;
 }
-bool refs_d_Posts_Find_Le32aa39723b6bf59(const refs_Posts *v, canon_str key, refs_PostsRow *out);
+bool refs_d_Posts_Find_L64d951005ff69a17(const refs_Posts *v, canon_str key, refs_PostsRow *out);
 static inline bool refs_Posts_Find(const refs_Posts *v, canon_str key, refs_PostsRow *out) {
-    return refs_d_Posts_Find_Le32aa39723b6bf59(v, key, out);
+    return refs_d_Posts_Find_L64d951005ff69a17(v, key, out);
 }
-canon_str refs_d_Posts_Key_Le32aa39723b6bf59(const refs_Posts *v, refs_PostsRow row);
+canon_str refs_d_Posts_Key_L64d951005ff69a17(const refs_Posts *v, refs_PostsRow row);
 static inline canon_str refs_Posts_Key(const refs_Posts *v, refs_PostsRow row) {
-    return refs_d_Posts_Key_Le32aa39723b6bf59(v, row);
+    return refs_d_Posts_Key_L64d951005ff69a17(v, row);
 }
-bool refs_d_Posts_Retired_Le32aa39723b6bf59(const refs_Posts *v, refs_PostsRow row);
+bool refs_d_Posts_Retired_L64d951005ff69a17(const refs_Posts *v, refs_PostsRow row);
 static inline bool refs_Posts_Retired(const refs_Posts *v, refs_PostsRow row) {
-    return refs_d_Posts_Retired_Le32aa39723b6bf59(v, row);
+    return refs_d_Posts_Retired_L64d951005ff69a17(v, row);
 }
-refs_PostsRow refs_d_Posts_Get_Le32aa39723b6bf59(const refs_Posts *v, refs_PostId id);
+refs_PostsRow refs_d_Posts_Get_L64d951005ff69a17(const refs_Posts *v, refs_PostId id);
 static inline refs_PostsRow refs_Posts_Get(const refs_Posts *v, refs_PostId id) {
-    return refs_d_Posts_Get_Le32aa39723b6bf59(v, id);
+    return refs_d_Posts_Get_L64d951005ff69a17(v, id);
 }
-refs_PostId refs_d_Posts_GetId_Le32aa39723b6bf59(const refs_Posts *v, refs_PostsRow row);
+refs_PostId refs_d_Posts_GetId_L64d951005ff69a17(const refs_Posts *v, refs_PostsRow row);
 static inline refs_PostId refs_Posts_GetId(const refs_Posts *v, refs_PostsRow row) {
-    return refs_d_Posts_GetId_Le32aa39723b6bf59(v, row);
+    return refs_d_Posts_GetId_L64d951005ff69a17(v, row);
 }
-bool refs_d_Posts_FindByCode_Le32aa39723b6bf59(const refs_Posts *v, int32_t key, refs_PostsRow *out);
+bool refs_d_Posts_FindByCode_L64d951005ff69a17(const refs_Posts *v, int32_t key, refs_PostsRow *out);
 static inline bool refs_Posts_FindByCode(const refs_Posts *v, int32_t key, refs_PostsRow *out) {
-    return refs_d_Posts_FindByCode_Le32aa39723b6bf59(v, key, out);
+    return refs_d_Posts_FindByCode_L64d951005ff69a17(v, key, out);
 }
-bool refs_d_Posts_FindByName_Le32aa39723b6bf59(const refs_Posts *v, canon_str key, refs_PostsRow *out);
+bool refs_d_Posts_FindByName_L64d951005ff69a17(const refs_Posts *v, canon_str key, refs_PostsRow *out);
 static inline bool refs_Posts_FindByName(const refs_Posts *v, canon_str key, refs_PostsRow *out) {
-    return refs_d_Posts_FindByName_Le32aa39723b6bf59(v, key, out);
+    return refs_d_Posts_FindByName_L64d951005ff69a17(v, key, out);
 }
-void refs_d_Posts_Read_Le32aa39723b6bf59(const refs_Posts *v, refs_PostsRow row, refs_PostView *out);
+void refs_d_Posts_Read_L64d951005ff69a17(const refs_Posts *v, refs_PostsRow row, refs_PostView *out);
 static inline void refs_Posts_Read(const refs_Posts *v, refs_PostsRow row, refs_PostView *out) {
-    refs_d_Posts_Read_Le32aa39723b6bf59(v, row, out);
+    refs_d_Posts_Read_L64d951005ff69a17(v, row, out);
 }
 
 /// The peers.
@@ -399,11 +400,11 @@ typedef struct refs_Peers {
     uint32_t order_;
 } refs_Peers;
 typedef struct refs_PeersRow { uint32_t i_; } refs_PeersRow;
-bool refs_d_Peers_Open_L721aa02df4ef7850(refs_Peers *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
+bool refs_d_Peers_Open_Lb8d8e6f55685ec35(refs_Peers *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
 /// Opens a binary data file of peers: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
 /// Compiled by gcc or clang at -O2 or -Os, it takes at most 864 bytes of stack; an unoptimized build takes more.
 static inline bool refs_Peers_Open(refs_Peers *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
-    return refs_d_Peers_Open_L721aa02df4ef7850(v, bytes, len, err);
+    return refs_d_Peers_Open_Lb8d8e6f55685ec35(v, bytes, len, err);
 }
 static inline uint32_t refs_Peers_Len(const refs_Peers *v) { return v->rows_; }
 static inline refs_PeersRow refs_Peers_At(const refs_Peers *v, uint32_t i) {
@@ -412,13 +413,13 @@ static inline refs_PeersRow refs_Peers_At(const refs_Peers *v, uint32_t i) {
     r.i_ = i;
     return r;
 }
-bool refs_d_Peers_Find_L721aa02df4ef7850(const refs_Peers *v, refs_PostId key, refs_PeersRow *out);
+bool refs_d_Peers_Find_Lb8d8e6f55685ec35(const refs_Peers *v, refs_PostId key, refs_PeersRow *out);
 static inline bool refs_Peers_Find(const refs_Peers *v, refs_PostId key, refs_PeersRow *out) {
-    return refs_d_Peers_Find_L721aa02df4ef7850(v, key, out);
+    return refs_d_Peers_Find_Lb8d8e6f55685ec35(v, key, out);
 }
-void refs_d_Peers_Read_L721aa02df4ef7850(const refs_Peers *v, refs_PeersRow row, refs_PeerView *out);
+void refs_d_Peers_Read_Lb8d8e6f55685ec35(const refs_Peers *v, refs_PeersRow row, refs_PeerView *out);
 static inline void refs_Peers_Read(const refs_Peers *v, refs_PeersRow row, refs_PeerView *out) {
-    refs_d_Peers_Read_L721aa02df4ef7850(v, row, out);
+    refs_d_Peers_Read_Lb8d8e6f55685ec35(v, row, out);
 }
 
 /// The dens.
@@ -591,16 +592,16 @@ typedef struct refs_Chain {
     uint32_t head_;
 } refs_Chain;
 extern const unsigned char own_d_BeastId_Lb6bda371d560c479;
-bool refs_d_Chain_Open_L32f23b09322da3ef(refs_Chain *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
+bool refs_d_Chain_Open_L064ea3036cb92b77(refs_Chain *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
 /// Opens a binary data file of chain: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
 /// Compiled by gcc or clang at -O2 or -Os, it takes at most 864 bytes of stack; an unoptimized build takes more.
 static inline bool refs_Chain_Open(refs_Chain *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
     (void)*(const volatile unsigned char *)&own_d_BeastId_Lb6bda371d560c479;
-    return refs_d_Chain_Open_L32f23b09322da3ef(v, bytes, len, err);
+    return refs_d_Chain_Open_L064ea3036cb92b77(v, bytes, len, err);
 }
-void refs_d_Chain_Read_L32f23b09322da3ef(const refs_Chain *v, refs_ChainView *out);
+void refs_d_Chain_Read_L064ea3036cb92b77(const refs_Chain *v, refs_ChainView *out);
 static inline void refs_Chain_Read(const refs_Chain *v, refs_ChainView *out) {
-    refs_d_Chain_Read_L32f23b09322da3ef(v, out);
+    refs_d_Chain_Read_L064ea3036cb92b77(v, out);
 }
 
 #ifdef __cplusplus

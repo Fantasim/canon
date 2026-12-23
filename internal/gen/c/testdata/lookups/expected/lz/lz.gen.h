@@ -38,40 +38,41 @@ typedef enum lz_Element {
     lz_Element_WIND = 4
 } lz_Element;
 enum { lz_kElementCount = 3 };
-extern const unsigned char lz_d_Element_Lbb21759f01493c69;
-extern const unsigned char lz_d_Element_0_Lbb21759f01493c69[];
-static inline size_t lz_d_ElementOrdinalOfCode(int32_t code) {
+extern const unsigned char lz_d_Element_L9c23bec26bf59b47;
+extern const unsigned char lz_d_Element_0_L9c23bec26bf59b47[];
+static inline size_t lz_d_ElementOrdinalOfCode(uint32_t code) {
+    const uint32_t key = code - UINT32_C(1);
     size_t lo = 0u, hi = 3u;
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
         const size_t at = probe;
-        const int32_t c = (uint8_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(lz_d_Element_0_Lbb21759f01493c69, (uint32_t)(at) * 2u, 2u));
-        if (c == code) {
+        const uint32_t c = (uint32_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(lz_d_Element_0_L9c23bec26bf59b47, (uint32_t)(at) * 2u, 2u)) - UINT32_C(1);
+        if (key == c) {
             return at;
         }
-        if (c < code) {
-            lo = probe + 1u;
-        } else {
+        if (key < c) {
             hi = probe;
+        } else {
+            lo = probe + 1u;
         }
     }
     return 3u;
 }
-static inline size_t lz_Element_ToPosition(lz_Element v) { return lz_d_ElementOrdinalOfCode((int32_t)v); }
+static inline size_t lz_Element_ToPosition(lz_Element v) { return lz_d_ElementOrdinalOfCode((uint32_t)v); }
 static inline lz_Element lz_Element_Member(size_t p) {
     if (p >= 3u) CANON_C_TRAP();
-    return (lz_Element)(uint8_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(lz_d_Element_0_Lbb21759f01493c69, (uint32_t)(p) * 2u, 2u));
+    return (lz_Element)(uint8_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(lz_d_Element_0_L9c23bec26bf59b47, (uint32_t)(p) * 2u, 2u));
 }
-canon_str lz_d_Element_ToName_Lbb21759f01493c69(lz_Element v);
-static inline canon_str lz_Element_ToName(lz_Element v) { return lz_d_Element_ToName_Lbb21759f01493c69(v); }
-canon_str lz_d_Element_ToWire_Lbb21759f01493c69(lz_Element v);
-static inline canon_str lz_Element_ToWire(lz_Element v) { return lz_d_Element_ToWire_Lbb21759f01493c69(v); }
-bool lz_d_Element_FromWire_Lbb21759f01493c69(canon_str wire, lz_Element *out);
-static inline bool lz_Element_FromWire(canon_str wire, lz_Element *out) { return lz_d_Element_FromWire_Lbb21759f01493c69(wire, out); }
-bool lz_d_Element_IsRetired_Lbb21759f01493c69(lz_Element v);
-static inline bool lz_Element_IsRetired(lz_Element v) { return lz_d_Element_IsRetired_Lbb21759f01493c69(v); }
-bool lz_d_Element_FromCode_Lbb21759f01493c69(uint8_t code, lz_Element *out);
-static inline bool lz_Element_FromCode(uint8_t code, lz_Element *out) { return lz_d_Element_FromCode_Lbb21759f01493c69(code, out); }
+canon_str lz_d_Element_ToName_L9c23bec26bf59b47(lz_Element v);
+static inline canon_str lz_Element_ToName(lz_Element v) { return lz_d_Element_ToName_L9c23bec26bf59b47(v); }
+canon_str lz_d_Element_ToWire_L9c23bec26bf59b47(lz_Element v);
+static inline canon_str lz_Element_ToWire(lz_Element v) { return lz_d_Element_ToWire_L9c23bec26bf59b47(v); }
+bool lz_d_Element_FromWire_L9c23bec26bf59b47(canon_str wire, lz_Element *out);
+static inline bool lz_Element_FromWire(canon_str wire, lz_Element *out) { return lz_d_Element_FromWire_L9c23bec26bf59b47(wire, out); }
+bool lz_d_Element_IsRetired_L9c23bec26bf59b47(lz_Element v);
+static inline bool lz_Element_IsRetired(lz_Element v) { return lz_d_Element_IsRetired_L9c23bec26bf59b47(v); }
+bool lz_d_Element_FromCode_L9c23bec26bf59b47(uint8_t code, lz_Element *out);
+static inline bool lz_Element_FromCode(uint8_t code, lz_Element *out) { return lz_d_Element_FromCode_L9c23bec26bf59b47(code, out); }
 
 /// The key of an entry of monsters. Store or send lz_MonsterId_ToWire(id): the value is a position, not an id, and changes when entry files move.
 typedef enum lz_MonsterId {
@@ -95,35 +96,36 @@ typedef enum lz_BadgeId {
     lz_BadgeId_silver = 9
 } lz_BadgeId;
 enum { lz_kBadgeIdCount = 2 };
-extern const unsigned char lz_d_BadgeId_Lcb8f977e83673d3c;
-extern const unsigned char lz_d_BadgeId_0_Lcb8f977e83673d3c[];
-extern const unsigned char lz_d_BadgeId_1_Lcb8f977e83673d3c[];
-static inline size_t lz_d_BadgeIdOrdinalOfCode(int32_t code) {
+extern const unsigned char lz_d_BadgeId_Le0ca8f7b8efba24f;
+extern const unsigned char lz_d_BadgeId_0_Le0ca8f7b8efba24f[];
+extern const unsigned char lz_d_BadgeId_1_Le0ca8f7b8efba24f[];
+static inline size_t lz_d_BadgeIdOrdinalOfCode(uint32_t code) {
+    const uint32_t key = code - UINT32_C(7);
     size_t lo = 0u, hi = 2u;
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
         const size_t at = probe;
-        const int32_t c = (uint16_t)(UINT64_C(7) + (uint64_t)canon_c_bits32(lz_d_BadgeId_1_Lcb8f977e83673d3c, (uint32_t)(at) * 2u, 2u));
-        if (c == code) {
+        const uint32_t c = (uint32_t)(UINT64_C(7) + (uint64_t)canon_c_bits32(lz_d_BadgeId_1_Le0ca8f7b8efba24f, (uint32_t)(at) * 2u, 2u)) - UINT32_C(7);
+        if (key == c) {
             return at;
         }
-        if (c < code) {
-            lo = probe + 1u;
-        } else {
+        if (key < c) {
             hi = probe;
+        } else {
+            lo = probe + 1u;
         }
     }
     return 2u;
 }
-static inline size_t lz_BadgeId_ToPosition(lz_BadgeId v) { return lz_d_BadgeIdOrdinalOfCode((int32_t)v); }
-canon_str lz_d_BadgeId_ToWire_Lcb8f977e83673d3c(lz_BadgeId v);
-static inline canon_str lz_BadgeId_ToWire(lz_BadgeId v) { return lz_d_BadgeId_ToWire_Lcb8f977e83673d3c(v); }
-bool lz_d_BadgeId_FromWire_Lcb8f977e83673d3c(canon_str wire, lz_BadgeId *out);
-static inline bool lz_BadgeId_FromWire(canon_str wire, lz_BadgeId *out) { return lz_d_BadgeId_FromWire_Lcb8f977e83673d3c(wire, out); }
-bool lz_d_BadgeId_IsRetired_Lcb8f977e83673d3c(lz_BadgeId v);
-static inline bool lz_BadgeId_IsRetired(lz_BadgeId v) { return lz_d_BadgeId_IsRetired_Lcb8f977e83673d3c(v); }
-bool lz_d_BadgeId_FromCode_Lcb8f977e83673d3c(uint16_t code, lz_BadgeId *out);
-static inline bool lz_BadgeId_FromCode(uint16_t code, lz_BadgeId *out) { return lz_d_BadgeId_FromCode_Lcb8f977e83673d3c(code, out); }
+static inline size_t lz_BadgeId_ToPosition(lz_BadgeId v) { return lz_d_BadgeIdOrdinalOfCode((uint32_t)v); }
+canon_str lz_d_BadgeId_ToWire_Le0ca8f7b8efba24f(lz_BadgeId v);
+static inline canon_str lz_BadgeId_ToWire(lz_BadgeId v) { return lz_d_BadgeId_ToWire_Le0ca8f7b8efba24f(v); }
+bool lz_d_BadgeId_FromWire_Le0ca8f7b8efba24f(canon_str wire, lz_BadgeId *out);
+static inline bool lz_BadgeId_FromWire(canon_str wire, lz_BadgeId *out) { return lz_d_BadgeId_FromWire_Le0ca8f7b8efba24f(wire, out); }
+bool lz_d_BadgeId_IsRetired_Le0ca8f7b8efba24f(lz_BadgeId v);
+static inline bool lz_BadgeId_IsRetired(lz_BadgeId v) { return lz_d_BadgeId_IsRetired_Le0ca8f7b8efba24f(v); }
+bool lz_d_BadgeId_FromCode_Le0ca8f7b8efba24f(uint16_t code, lz_BadgeId *out);
+static inline bool lz_BadgeId_FromCode(uint16_t code, lz_BadgeId *out) { return lz_d_BadgeId_FromCode_Le0ca8f7b8efba24f(code, out); }
 
 /// The key of an entry of tags. The value is the entry's code, which stays when entry files move; its position is lz_TagId_ToPosition(id).
 typedef enum lz_TagId {
@@ -429,25 +431,25 @@ typedef enum lz_TagId {
     lz_TagId_t299 = 292
 } lz_TagId;
 enum { lz_kTagIdCount = 300 };
-extern const unsigned char lz_d_TagId_Ld2a2597f7cef1001;
-extern const unsigned char lz_d_TagId_0_Ld2a2597f7cef1001[];
-extern const unsigned char lz_d_TagId_1_Ld2a2597f7cef1001[];
-extern const unsigned char lz_d_TagId_2_Ld2a2597f7cef1001[];
-extern const unsigned char lz_d_TagId_3_Ld2a2597f7cef1001[];
-extern const unsigned char lz_d_TagId_4_Ld2a2597f7cef1001[];
-static inline size_t lz_d_TagIdOrdinalOfCode(int32_t code) {
-    const uint64_t i = (uint64_t)code - UINT64_C(5);
-    return i < UINT64_C(300) ? (size_t)(uint64_t)canon_c_bits32(lz_d_TagId_4_Ld2a2597f7cef1001, (uint32_t)(i) * 9u, 9u) : 300u;
+extern const unsigned char lz_d_TagId_L18d297bc7307cf08;
+extern const unsigned char lz_d_TagId_0_L18d297bc7307cf08[];
+extern const unsigned char lz_d_TagId_1_L18d297bc7307cf08[];
+extern const unsigned char lz_d_TagId_2_L18d297bc7307cf08[];
+extern const unsigned char lz_d_TagId_3_L18d297bc7307cf08[];
+extern const unsigned char lz_d_TagId_4_L18d297bc7307cf08[];
+static inline size_t lz_d_TagIdOrdinalOfCode(uint32_t code) {
+    const uint32_t i = code - UINT32_C(5);
+    return i < UINT32_C(300) ? (size_t)(uint64_t)canon_c_bits32(lz_d_TagId_4_L18d297bc7307cf08, (uint32_t)(i) * 9u, 9u) : 300u;
 }
-static inline size_t lz_TagId_ToPosition(lz_TagId v) { return lz_d_TagIdOrdinalOfCode((int32_t)v); }
-canon_str lz_d_TagId_ToWire_Ld2a2597f7cef1001(lz_TagId v);
-static inline canon_str lz_TagId_ToWire(lz_TagId v) { return lz_d_TagId_ToWire_Ld2a2597f7cef1001(v); }
-bool lz_d_TagId_FromWire_Ld2a2597f7cef1001(canon_str wire, lz_TagId *out);
-static inline bool lz_TagId_FromWire(canon_str wire, lz_TagId *out) { return lz_d_TagId_FromWire_Ld2a2597f7cef1001(wire, out); }
-bool lz_d_TagId_IsRetired_Ld2a2597f7cef1001(lz_TagId v);
-static inline bool lz_TagId_IsRetired(lz_TagId v) { return lz_d_TagId_IsRetired_Ld2a2597f7cef1001(v); }
-bool lz_d_TagId_FromCode_Ld2a2597f7cef1001(uint16_t code, lz_TagId *out);
-static inline bool lz_TagId_FromCode(uint16_t code, lz_TagId *out) { return lz_d_TagId_FromCode_Ld2a2597f7cef1001(code, out); }
+static inline size_t lz_TagId_ToPosition(lz_TagId v) { return lz_d_TagIdOrdinalOfCode((uint32_t)v); }
+canon_str lz_d_TagId_ToWire_L18d297bc7307cf08(lz_TagId v);
+static inline canon_str lz_TagId_ToWire(lz_TagId v) { return lz_d_TagId_ToWire_L18d297bc7307cf08(v); }
+bool lz_d_TagId_FromWire_L18d297bc7307cf08(canon_str wire, lz_TagId *out);
+static inline bool lz_TagId_FromWire(canon_str wire, lz_TagId *out) { return lz_d_TagId_FromWire_L18d297bc7307cf08(wire, out); }
+bool lz_d_TagId_IsRetired_L18d297bc7307cf08(lz_TagId v);
+static inline bool lz_TagId_IsRetired(lz_TagId v) { return lz_d_TagId_IsRetired_L18d297bc7307cf08(v); }
+bool lz_d_TagId_FromCode_L18d297bc7307cf08(uint16_t code, lz_TagId *out);
+static inline bool lz_TagId_FromCode(uint16_t code, lz_TagId *out) { return lz_d_TagId_FromCode_L18d297bc7307cf08(code, out); }
 
 /// A gem: its finite methods take this package's enums (DECISIONS 756 (3)).
 typedef struct lz_GemView {
@@ -555,10 +557,10 @@ static inline canon_str lz_Monsters_GetName(const lz_Monsters *v, lz_MonstersRow
 /// Two badges, a coded table.
 typedef struct lz_Badges { unsigned char reserved_; } lz_Badges;
 typedef struct lz_BadgesRow { uint32_t i_; } lz_BadgesRow;
-extern const lz_Badges lz_d_Badges_L34005585e18b7ddb;
+extern const lz_Badges lz_d_Badges_L5f120c16c1294038;
 static inline const lz_Badges *lz_GetBadges(void) {
-    (void)*(const volatile unsigned char *)&lz_d_Badges_L34005585e18b7ddb;
-    return &lz_d_Badges_L34005585e18b7ddb;
+    (void)*(const volatile unsigned char *)&lz_d_Badges_L5f120c16c1294038;
+    return &lz_d_Badges_L5f120c16c1294038;
 }
 void lz_Badges_Read(const lz_Badges *v, lz_BadgesRow row, lz_BadgeView *out);
 static inline uint32_t lz_Badges_Len(const lz_Badges *v) {
@@ -571,7 +573,7 @@ static inline bool lz_Badges_Find(const lz_Badges *v, canon_str key, lz_BadgesRo
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
         const size_t at = (size_t)probe;
-        const canon_str e = canon_c_str(lz_d_lz_pool, (uint32_t)((uint64_t)canon_c_bits32(lz_d_BadgeId_0_Lcb8f977e83673d3c, (uint32_t)(at) * 6u, 6u)), (uint32_t)((UINT64_C(4) + (uint64_t)canon_c_bits32(lz_d_BadgeId_1_Lcb8f977e83673d3c, (uint32_t)(at) * 2u, 2u))));
+        const canon_str e = canon_c_str(lz_d_lz_pool, (uint32_t)((uint64_t)canon_c_bits32(lz_d_BadgeId_0_Le0ca8f7b8efba24f, (uint32_t)(at) * 6u, 6u)), (uint32_t)((UINT64_C(4) + (uint64_t)canon_c_bits32(lz_d_BadgeId_1_Le0ca8f7b8efba24f, (uint32_t)(at) * 2u, 2u))));
         const int c = canon_str_cmp(e, key);
         if (c == 0) {
             out->i_ = (uint32_t)at;
@@ -589,7 +591,7 @@ static inline bool lz_Badges_Find(const lz_Badges *v, canon_str key, lz_BadgesRo
 static inline canon_str lz_Badges_Key(const lz_Badges *v, lz_BadgesRow row) {
     (void)v;
     (void)row;
-    return canon_c_str(lz_d_lz_pool, (uint32_t)((uint64_t)canon_c_bits32(lz_d_BadgeId_0_Lcb8f977e83673d3c, (uint32_t)(row.i_) * 6u, 6u)), (uint32_t)((UINT64_C(4) + (uint64_t)canon_c_bits32(lz_d_BadgeId_1_Lcb8f977e83673d3c, (uint32_t)(row.i_) * 2u, 2u))));
+    return canon_c_str(lz_d_lz_pool, (uint32_t)((uint64_t)canon_c_bits32(lz_d_BadgeId_0_Le0ca8f7b8efba24f, (uint32_t)(row.i_) * 6u, 6u)), (uint32_t)((UINT64_C(4) + (uint64_t)canon_c_bits32(lz_d_BadgeId_1_Le0ca8f7b8efba24f, (uint32_t)(row.i_) * 2u, 2u))));
 }
 static inline bool lz_Badges_Retired(const lz_Badges *v, lz_BadgesRow row) {
     (void)v;
@@ -598,7 +600,7 @@ static inline bool lz_Badges_Retired(const lz_Badges *v, lz_BadgesRow row) {
 }
 static inline lz_BadgesRow lz_Badges_Get(const lz_Badges *v, lz_BadgeId id) {
     (void)v;
-    const uint64_t at = lz_d_BadgeIdOrdinalOfCode((int32_t)id);
+    const uint64_t at = lz_d_BadgeIdOrdinalOfCode((uint32_t)id);
     lz_BadgesRow r;
     if (at >= UINT64_C(2)) CANON_C_TRAP();
     r.i_ = (uint32_t)at;
@@ -607,11 +609,11 @@ static inline lz_BadgesRow lz_Badges_Get(const lz_Badges *v, lz_BadgeId id) {
 static inline lz_BadgeId lz_Badges_GetId(const lz_Badges *v, lz_BadgesRow row) {
     (void)v;
     (void)row;
-    return (lz_BadgeId)(uint16_t)((UINT64_C(7) + (uint64_t)canon_c_bits32(lz_d_BadgeId_1_Lcb8f977e83673d3c, (uint32_t)(row.i_) * 2u, 2u)));
+    return (lz_BadgeId)(uint16_t)((UINT64_C(7) + (uint64_t)canon_c_bits32(lz_d_BadgeId_1_Le0ca8f7b8efba24f, (uint32_t)(row.i_) * 2u, 2u)));
 }
 static inline bool lz_Badges_FindByCode(const lz_Badges *v, uint16_t key, lz_BadgesRow *out) {
     (void)v;
-    const size_t at = lz_d_BadgeIdOrdinalOfCode(key);
+    const size_t at = lz_d_BadgeIdOrdinalOfCode((uint32_t)key);
     if (at < 2u) {
         out->i_ = (uint32_t)at;
         return true;
@@ -629,16 +631,16 @@ static inline lz_BadgesRow lz_Badges_At(const lz_Badges *v, uint32_t i) {
 static inline uint16_t lz_Badges_GetCode(const lz_Badges *v, lz_BadgesRow row) {
     (void)v;
     (void)row;
-    return (uint16_t)((UINT64_C(7) + (uint64_t)canon_c_bits32(lz_d_BadgeId_1_Lcb8f977e83673d3c, (uint32_t)(row.i_) * 2u, 2u)));
+    return (uint16_t)((UINT64_C(7) + (uint64_t)canon_c_bits32(lz_d_BadgeId_1_Le0ca8f7b8efba24f, (uint32_t)(row.i_) * 2u, 2u)));
 }
 
 /// 300 tags, a coded table out of code order: its code-to-position is a direct array (CL-17).
 typedef struct lz_Tags { unsigned char reserved_; } lz_Tags;
 typedef struct lz_TagsRow { uint32_t i_; } lz_TagsRow;
-extern const lz_Tags lz_d_Tags_L981e1d4db2799729;
+extern const lz_Tags lz_d_Tags_Ld2a2bbecd5363c04;
 static inline const lz_Tags *lz_GetTags(void) {
-    (void)*(const volatile unsigned char *)&lz_d_Tags_L981e1d4db2799729;
-    return &lz_d_Tags_L981e1d4db2799729;
+    (void)*(const volatile unsigned char *)&lz_d_Tags_Ld2a2bbecd5363c04;
+    return &lz_d_Tags_Ld2a2bbecd5363c04;
 }
 void lz_Tags_Read(const lz_Tags *v, lz_TagsRow row, lz_TagView *out);
 static inline uint32_t lz_Tags_Len(const lz_Tags *v) {
@@ -650,8 +652,8 @@ static inline bool lz_Tags_Find(const lz_Tags *v, canon_str key, lz_TagsRow *out
     size_t lo = 0u, hi = 300u;
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
-        const size_t at = (size_t)((uint64_t)canon_c_bits32(lz_d_TagId_2_Ld2a2597f7cef1001, (uint32_t)(probe) * 9u, 9u));
-        const canon_str e = canon_c_str(lz_d_lz_pool, (uint32_t)((uint64_t)canon_c_bits32(lz_d_TagId_0_Ld2a2597f7cef1001, (uint32_t)(at) * 11u, 11u)), (uint32_t)((UINT64_C(2) + (uint64_t)canon_c_bits32(lz_d_TagId_1_Ld2a2597f7cef1001, (uint32_t)(at) * 2u, 2u))));
+        const size_t at = (size_t)((uint64_t)canon_c_bits32(lz_d_TagId_2_L18d297bc7307cf08, (uint32_t)(probe) * 9u, 9u));
+        const canon_str e = canon_c_str(lz_d_lz_pool, (uint32_t)((uint64_t)canon_c_bits32(lz_d_TagId_0_L18d297bc7307cf08, (uint32_t)(at) * 11u, 11u)), (uint32_t)((UINT64_C(2) + (uint64_t)canon_c_bits32(lz_d_TagId_1_L18d297bc7307cf08, (uint32_t)(at) * 2u, 2u))));
         const int c = canon_str_cmp(e, key);
         if (c == 0) {
             out->i_ = (uint32_t)at;
@@ -669,7 +671,7 @@ static inline bool lz_Tags_Find(const lz_Tags *v, canon_str key, lz_TagsRow *out
 static inline canon_str lz_Tags_Key(const lz_Tags *v, lz_TagsRow row) {
     (void)v;
     (void)row;
-    return canon_c_str(lz_d_lz_pool, (uint32_t)((uint64_t)canon_c_bits32(lz_d_TagId_0_Ld2a2597f7cef1001, (uint32_t)(row.i_) * 11u, 11u)), (uint32_t)((UINT64_C(2) + (uint64_t)canon_c_bits32(lz_d_TagId_1_Ld2a2597f7cef1001, (uint32_t)(row.i_) * 2u, 2u))));
+    return canon_c_str(lz_d_lz_pool, (uint32_t)((uint64_t)canon_c_bits32(lz_d_TagId_0_L18d297bc7307cf08, (uint32_t)(row.i_) * 11u, 11u)), (uint32_t)((UINT64_C(2) + (uint64_t)canon_c_bits32(lz_d_TagId_1_L18d297bc7307cf08, (uint32_t)(row.i_) * 2u, 2u))));
 }
 static inline bool lz_Tags_Retired(const lz_Tags *v, lz_TagsRow row) {
     (void)v;
@@ -678,7 +680,7 @@ static inline bool lz_Tags_Retired(const lz_Tags *v, lz_TagsRow row) {
 }
 static inline lz_TagsRow lz_Tags_Get(const lz_Tags *v, lz_TagId id) {
     (void)v;
-    const uint64_t at = lz_d_TagIdOrdinalOfCode((int32_t)id);
+    const uint64_t at = lz_d_TagIdOrdinalOfCode((uint32_t)id);
     lz_TagsRow r;
     if (at >= UINT64_C(300)) CANON_C_TRAP();
     r.i_ = (uint32_t)at;
@@ -687,11 +689,11 @@ static inline lz_TagsRow lz_Tags_Get(const lz_Tags *v, lz_TagId id) {
 static inline lz_TagId lz_Tags_GetId(const lz_Tags *v, lz_TagsRow row) {
     (void)v;
     (void)row;
-    return (lz_TagId)(uint16_t)((UINT64_C(5) + (uint64_t)canon_c_bits32(lz_d_TagId_3_Ld2a2597f7cef1001, (uint32_t)(row.i_) * 9u, 9u)));
+    return (lz_TagId)(uint16_t)((UINT64_C(5) + (uint64_t)canon_c_bits32(lz_d_TagId_3_L18d297bc7307cf08, (uint32_t)(row.i_) * 9u, 9u)));
 }
 static inline bool lz_Tags_FindByCode(const lz_Tags *v, uint16_t key, lz_TagsRow *out) {
     (void)v;
-    const size_t at = lz_d_TagIdOrdinalOfCode(key);
+    const size_t at = lz_d_TagIdOrdinalOfCode((uint32_t)key);
     if (at < 300u) {
         out->i_ = (uint32_t)at;
         return true;
@@ -709,7 +711,7 @@ static inline lz_TagsRow lz_Tags_At(const lz_Tags *v, uint32_t i) {
 static inline uint16_t lz_Tags_GetCode(const lz_Tags *v, lz_TagsRow row) {
     (void)v;
     (void)row;
-    return (uint16_t)((UINT64_C(5) + (uint64_t)canon_c_bits32(lz_d_TagId_3_Ld2a2597f7cef1001, (uint32_t)(row.i_) * 9u, 9u)));
+    return (uint16_t)((UINT64_C(5) + (uint64_t)canon_c_bits32(lz_d_TagId_3_L18d297bc7307cf08, (uint32_t)(row.i_) * 9u, 9u)));
 }
 
 #ifdef __cplusplus

@@ -1,0 +1,132 @@
+CODEGEN.md §3.4 CN-06, §8a.5 CS-14, §8a.6 CS-20, CS-23, DECISIONS 750 (2), 779 (1), 780 (1), (2): in a c data emit, which has no row handles, a list or a map of records without a view has no ReadAt, ReadValueAt or cursor, and a required finite method of one no Read<Fn>Cell, so no prototype its parameter, spelled as cells, could meet; of optional ones the readers stay, for whether the element, the value or the cell is present, and write no out, so a parameter spelled as it is free there. A record whose one member is its own optional next is recursive and has a view, and so do a table of it and a list of it.
+-- a/a.canon --
+package a
+
+/// A tone.
+enum Tone { red, blue }
+
+/// A record without a view.
+record Nil {
+  /// Gone.
+  gone: Never?
+}
+
+/// A record held by itself.
+record Loop {
+  /// The one after it.
+  next: Loop?
+}
+
+/// A row.
+record Row {
+  /// Its number.
+  n: Int
+  /// Elements without a view.
+  all: [Nil]
+  /// Some of them absent.
+  some: [Nil?]
+  /// Values without a view.
+  by: {Tone: Nil}
+  /// Some of them absent.
+  bySome: {Tone: Nil?}
+  /// Records held by themselves.
+  loops: [Loop]
+  /// A cell without a view.
+  export fn cellOf(self, cells: Tone) -> Nil { return {} }
+  /// One that may be absent.
+  export fn maybeOf(self, out: Tone) -> Nil? { return none }
+}
+
+/// The rows.
+let rows: table Row = {
+  first { n: 1, all: [{}], some: [none, {}], by: { red: {} }, bySome: { red: none }, loops: [{ next: {} }] }
+}
+
+/// The loops.
+let chain: table Loop = {
+  first { next: {} }
+}
+
+/// Spelled as a cell reader the emit has not.
+@c(name: "Rows_ReadCellOfCell")
+const FREE_CELL = 1
+
+/// Spelled as a list's reader it has not.
+@c(name: "Rows_All_ReadAt")
+const FREE_AT = 2
+
+/// Spelled as a map's reader it has not.
+@c(name: "Rows_By_ReadValueAt")
+const FREE_VALUE = 3
+
+emit c { out: "@features/a/c", mode: data }
+emit bin { out: "out/a/" }
+-- names.txt --
+a
+  a CANON_C_GEN_a_H
+  a a_Chain
+  a a_ChainRow
+  a a_Chain_At
+  a a_Chain_Find
+  a a_Chain_Key
+  a a_Chain_Len
+  a a_Chain_Open
+  a a_Chain_Read
+  a a_Chain_ReadRec
+  a a_Chain_Retired
+  a a_Chain_ScratchSize
+  a a_LoopView
+  a a_LoopView_GetNext
+  a a_RowView
+  a a_Rows
+  a a_RowsRow
+  a a_Rows_All_Len
+  a a_Rows_All_ReadAt
+  a a_Rows_At
+  a a_Rows_BySome_Find
+  a a_Rows_BySome_KeyAt
+  a a_Rows_BySome_Len
+  a a_Rows_BySome_ReadValueAt
+  a a_Rows_By_Find
+  a a_Rows_By_KeyAt
+  a a_Rows_By_Len
+  a a_Rows_By_ReadValueAt
+  a a_Rows_Find
+  a a_Rows_Key
+  a a_Rows_Len
+  a a_Rows_Loop_ReadRec
+  a a_Rows_Loops_Begin
+  a a_Rows_Loops_Len
+  a a_Rows_Loops_Next
+  a a_Rows_Loops_ReadAt
+  a a_Rows_Open
+  a a_Rows_Read
+  a a_Rows_ReadCellOfCell
+  a a_Rows_ReadMaybeOfCell
+  a a_Rows_Retired
+  a a_Rows_ScratchSize
+  a a_Rows_Some_Len
+  a a_Rows_Some_ReadAt
+  a a_Tone
+  a a_Tone_FromWire
+  a a_Tone_IsRetired
+  a a_Tone_Member
+  a a_Tone_ToName
+  a a_Tone_ToWire
+  a a_Tone_blue
+  a a_Tone_red
+  a a_d_a_pool
+  a a_kToneCount
+  a.Row.maybeOf cells
+  a.Row.maybeOf out
+  a.Row.maybeOf v
+  a_LoopView has_
+  a_LoopView next_
+  a_RowView all
+  a_RowView by
+  a_RowView bySome
+  a_RowView cellOf
+  a_RowView loops
+  a_RowView maybeOf_
+  a_RowView n
+  a_RowView some

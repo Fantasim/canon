@@ -275,15 +275,15 @@ typedef struct deps_Near {
 typedef struct deps_NearRow { uint32_t i_; } deps_NearRow;
 extern const unsigned char own_d_Tide_L0a9d1137abaf684c;
 extern const unsigned char own_d_BeastId_Lb6bda371d560c479;
-extern const unsigned char own_d_RelicId_L71601ddae4247059;
-bool deps_d_Near_Open_L7530da9ec756fc77(deps_Near *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
+extern const unsigned char own_d_RelicId_Lc5737a9618648e1f;
+bool deps_d_Near_Open_Lffdab2c6f5ff95d3(deps_Near *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
 /// Opens a binary data file of near: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
 /// Compiled by gcc or clang at -O2 or -Os, it takes at most 952 bytes of stack; an unoptimized build takes more.
 static inline bool deps_Near_Open(deps_Near *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
     (void)*(const volatile unsigned char *)&own_d_Tide_L0a9d1137abaf684c;
     (void)*(const volatile unsigned char *)&own_d_BeastId_Lb6bda371d560c479;
-    (void)*(const volatile unsigned char *)&own_d_RelicId_L71601ddae4247059;
-    return deps_d_Near_Open_L7530da9ec756fc77(v, bytes, len, err);
+    (void)*(const volatile unsigned char *)&own_d_RelicId_Lc5737a9618648e1f;
+    return deps_d_Near_Open_Lffdab2c6f5ff95d3(v, bytes, len, err);
 }
 static inline uint32_t deps_Near_Len(const deps_Near *v) { return v->rows_; }
 static inline deps_NearRow deps_Near_At(const deps_Near *v, uint32_t i) {
@@ -292,21 +292,21 @@ static inline deps_NearRow deps_Near_At(const deps_Near *v, uint32_t i) {
     r.i_ = i;
     return r;
 }
-bool deps_d_Near_Find_L7530da9ec756fc77(const deps_Near *v, canon_str key, deps_NearRow *out);
+bool deps_d_Near_Find_Lffdab2c6f5ff95d3(const deps_Near *v, canon_str key, deps_NearRow *out);
 static inline bool deps_Near_Find(const deps_Near *v, canon_str key, deps_NearRow *out) {
-    return deps_d_Near_Find_L7530da9ec756fc77(v, key, out);
+    return deps_d_Near_Find_Lffdab2c6f5ff95d3(v, key, out);
 }
-canon_str deps_d_Near_Key_L7530da9ec756fc77(const deps_Near *v, deps_NearRow row);
+canon_str deps_d_Near_Key_Lffdab2c6f5ff95d3(const deps_Near *v, deps_NearRow row);
 static inline canon_str deps_Near_Key(const deps_Near *v, deps_NearRow row) {
-    return deps_d_Near_Key_L7530da9ec756fc77(v, row);
+    return deps_d_Near_Key_Lffdab2c6f5ff95d3(v, row);
 }
-bool deps_d_Near_Retired_L7530da9ec756fc77(const deps_Near *v, deps_NearRow row);
+bool deps_d_Near_Retired_Lffdab2c6f5ff95d3(const deps_Near *v, deps_NearRow row);
 static inline bool deps_Near_Retired(const deps_Near *v, deps_NearRow row) {
-    return deps_d_Near_Retired_L7530da9ec756fc77(v, row);
+    return deps_d_Near_Retired_Lffdab2c6f5ff95d3(v, row);
 }
-void deps_d_Near_Read_L7530da9ec756fc77(const deps_Near *v, deps_NearRow row, deps_NearView *out);
+void deps_d_Near_Read_Lffdab2c6f5ff95d3(const deps_Near *v, deps_NearRow row, deps_NearView *out);
 static inline void deps_Near_Read(const deps_Near *v, deps_NearRow row, deps_NearView *out) {
-    deps_d_Near_Read_L7530da9ec756fc77(v, row, out);
+    deps_d_Near_Read_Lffdab2c6f5ff95d3(v, row, out);
 }
 
 /// Rows of discriminants in records.

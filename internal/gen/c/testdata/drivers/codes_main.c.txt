@@ -1,0 +1,40 @@
+/* ToPosition of each type of codes, for every code of every type, values around it, and values that differ from it by a power of two: the position
+   of the member whose code the value is once it is of the type, by a comparison with each code, the count for none. */
+#include <limits.h>
+#include <stdio.h>
+#include "%s"
+
+static int bad, calls;
+
+static size_t want(int64_t v, const int64_t *codes, size_t n) {
+    size_t i;
+    for (i = 0u; i < n; i++) {
+        if (codes[i] == v) return i;
+    }
+    return n;
+}
+
+#define CHECK(T, x) do { \
+    const T v = (T)(x); \
+    const size_t n = sizeof codes / sizeof codes[0], got = T##_ToPosition(v), must = want((int64_t)v, codes, n); \
+    calls++; \
+    if (got != must && bad++ < 8) printf(#T " %%lld: %%lu, want %%lu\n", (long long)(x), (unsigned long)got, (unsigned long)must); \
+} while (0)
+
+#define CHECK_ALL(T) do { \
+    size_t i, j; \
+    for (i = 0u; i < sizeof at / sizeof at[0]; i++) { \
+        for (j = 0u; j < sizeof by / sizeof by[0]; j++) { \
+            const int64_t x = at[i] + by[j]; \
+            if (x >= (int64_t)INT_MIN && x <= (int64_t)UINT_MAX) CHECK(T, x); \
+        } \
+    } \
+} while (0)
+
+static const int64_t at[] = {INT_MIN, INT_MAX, INT64_C(4294967295)%s};
+static const int64_t by[] = {0, 1, -1, 2, -2, 128, -128, 256, -256, 32768, -32768, 65536, -65536, INT64_C(16777216), INT64_C(2147483648), -INT64_C(2147483648), INT64_C(4294967296), -INT64_C(4294967296)};
+
+int main(void) {
+%s    printf("%%d bad\n", bad);
+    return calls == 0;
+}

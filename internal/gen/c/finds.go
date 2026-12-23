@@ -150,7 +150,7 @@ func (w *walker) findByCode(c *coll, rec *ir.Record) error {
 	if c.rows == 0 {
 		a.body.write(findNoCodeText)
 	} else {
-		a.body.write(fmt.Sprintf(findCodeText, w.g.pl.IDOrdinalOfCode(rec), cruntime.CParamKey, c.rows))
+		a.body.write(fmt.Sprintf(findCodeText, w.g.pl.IDOrdinalOfCode(rec), passed(&f.Type, cruntime.CParamKey), c.rows))
 	}
 	w.vb.add(a)
 	return nil

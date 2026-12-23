@@ -210,7 +210,7 @@ func (d *driver) classNamed(qname string) ir.Type {
 	return nil
 }
 
-// viewless reports a record with no view, hence no Read, ReadAt, ReadRec or cursor (log-2026-12-21).
+// viewless reports a record with no view, hence no Read, ReadAt, ReadRec or cursor (DECISIONS 780 (1), (2)).
 func (d *driver) viewless(c ir.Type) bool {
 	r, ok := c.(*ir.Record)
 	return ok && d.g.pl.Viewless(r)

@@ -1,0 +1,8 @@
+/// Code-to-positions (DECISIONS 781 (1)): the out roots are redirected by the test.
+project ccodes {
+  canon: "0.2"
+  roots {
+    out: "out"
+    data: "data"
+  }
+}

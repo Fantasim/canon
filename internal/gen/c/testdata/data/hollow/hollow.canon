@@ -18,7 +18,7 @@ record Frame {
   export fn word(self) -> String { return "w{n}" }
 }
 
-/// Nothing: a record of nothing, a field of no value, and a stored result that holds nothing.
+/// Nothing: a record of nothing, a field of no value, and stored results that hold nothing.
 record Husk {
   /// Nothing.
   core: Nil
@@ -26,6 +26,14 @@ record Husk {
   gone: Never?
   /// Nothing again.
   export fn again(self) -> Nil { return core }
+  /// Nothing, stored, though not of no bytes.
+  export fn spare(self) -> Void { return {} }
+}
+
+/// Nothing: a field of no value, whose presence bit the file has.
+record Void {
+  /// Never there.
+  gone: Never?
 }
 
 /// Nothing.
@@ -37,6 +45,32 @@ record Bits {
   one: Nil?
   /// Nothing, stored, when there is none.
   export fn other(self) -> Nil? { return if one == none { {} } else { none } }
+}
+
+/// A shape.
+variant Shape {
+  /// A dot.
+  dot
+  /// A box.
+  box {
+    /// Its side, maybe.
+    side: Int?
+    /// A word, maybe.
+    word: String?
+    /// A word or none, maybe.
+    tag: (String | "l" | "r")?
+    /// Nothing, maybe.
+    nil: Nil?
+    /// Its double, stored, maybe.
+    export fn double(self) -> Int? { return if side == none { none } else { side * 2 } }
+    /// Nothing, stored, maybe.
+    export fn gap(self) -> Husk? { return if side == none { { core: {} } } else { none } }
+  }
+  /// Nothing.
+  bare {
+    /// Nothing.
+    h: Husk
+  }
 }
 
 /// The frames.

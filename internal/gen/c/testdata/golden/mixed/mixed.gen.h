@@ -91,35 +91,36 @@ typedef enum mixed_ByteId {
     mixed_ByteId_four = 4
 } mixed_ByteId;
 enum { mixed_kByteIdCount = 3 };
-extern const unsigned char mixed_d_ByteId_L43be8239e9685084;
-extern const unsigned char mixed_d_ByteId_3_L43be8239e9685084[];
-extern const unsigned char mixed_d_ByteId_4_L43be8239e9685084[];
-static inline size_t mixed_d_ByteIdOrdinalOfCode(int32_t code) {
+extern const unsigned char mixed_d_ByteId_Lf6bfe18214e4a621;
+extern const unsigned char mixed_d_ByteId_3_Lf6bfe18214e4a621[];
+extern const unsigned char mixed_d_ByteId_4_Lf6bfe18214e4a621[];
+static inline size_t mixed_d_ByteIdOrdinalOfCode(uint32_t code) {
+    const uint32_t key = code - UINT32_C(0);
     size_t lo = 0u, hi = 3u;
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
-        const size_t at = (size_t)(uint64_t)canon_c_bits32(mixed_d_ByteId_4_L43be8239e9685084, (uint32_t)(probe) * 2u, 2u);
-        const int32_t c = (uint8_t)(uint64_t)canon_c_bits32(mixed_d_ByteId_3_L43be8239e9685084, (uint32_t)(at) * 8u, 8u);
-        if (c == code) {
+        const size_t at = (size_t)(uint64_t)canon_c_bits32(mixed_d_ByteId_4_Lf6bfe18214e4a621, (uint32_t)(probe) * 2u, 2u);
+        const uint32_t c = (uint32_t)(uint64_t)canon_c_bits32(mixed_d_ByteId_3_Lf6bfe18214e4a621, (uint32_t)(at) * 8u, 8u) - UINT32_C(0);
+        if (key == c) {
             return at;
         }
-        if (c < code) {
-            lo = probe + 1u;
-        } else {
+        if (key < c) {
             hi = probe;
+        } else {
+            lo = probe + 1u;
         }
     }
     return 3u;
 }
-static inline size_t mixed_ByteId_ToPosition(mixed_ByteId v) { return mixed_d_ByteIdOrdinalOfCode((int32_t)v); }
-canon_str mixed_d_ByteId_ToWire_L43be8239e9685084(mixed_ByteId v);
-static inline canon_str mixed_ByteId_ToWire(mixed_ByteId v) { return mixed_d_ByteId_ToWire_L43be8239e9685084(v); }
-bool mixed_d_ByteId_FromWire_L43be8239e9685084(canon_str wire, mixed_ByteId *out);
-static inline bool mixed_ByteId_FromWire(canon_str wire, mixed_ByteId *out) { return mixed_d_ByteId_FromWire_L43be8239e9685084(wire, out); }
-bool mixed_d_ByteId_IsRetired_L43be8239e9685084(mixed_ByteId v);
-static inline bool mixed_ByteId_IsRetired(mixed_ByteId v) { return mixed_d_ByteId_IsRetired_L43be8239e9685084(v); }
-bool mixed_d_ByteId_FromCode_L43be8239e9685084(uint8_t code, mixed_ByteId *out);
-static inline bool mixed_ByteId_FromCode(uint8_t code, mixed_ByteId *out) { return mixed_d_ByteId_FromCode_L43be8239e9685084(code, out); }
+static inline size_t mixed_ByteId_ToPosition(mixed_ByteId v) { return mixed_d_ByteIdOrdinalOfCode((uint32_t)v); }
+canon_str mixed_d_ByteId_ToWire_Lf6bfe18214e4a621(mixed_ByteId v);
+static inline canon_str mixed_ByteId_ToWire(mixed_ByteId v) { return mixed_d_ByteId_ToWire_Lf6bfe18214e4a621(v); }
+bool mixed_d_ByteId_FromWire_Lf6bfe18214e4a621(canon_str wire, mixed_ByteId *out);
+static inline bool mixed_ByteId_FromWire(canon_str wire, mixed_ByteId *out) { return mixed_d_ByteId_FromWire_Lf6bfe18214e4a621(wire, out); }
+bool mixed_d_ByteId_IsRetired_Lf6bfe18214e4a621(mixed_ByteId v);
+static inline bool mixed_ByteId_IsRetired(mixed_ByteId v) { return mixed_d_ByteId_IsRetired_Lf6bfe18214e4a621(v); }
+bool mixed_d_ByteId_FromCode_Lf6bfe18214e4a621(uint8_t code, mixed_ByteId *out);
+static inline bool mixed_ByteId_FromCode(uint8_t code, mixed_ByteId *out) { return mixed_d_ByteId_FromCode_Lf6bfe18214e4a621(code, out); }
 
 /// The key of an entry of wides. The value is the entry's code, which stays when entry files move; its position is mixed_WideId_ToPosition(id).
 typedef enum mixed_WideId {
@@ -127,34 +128,35 @@ typedef enum mixed_WideId {
     mixed_WideId_most = 65535
 } mixed_WideId;
 enum { mixed_kWideIdCount = 2 };
-extern const unsigned char mixed_d_WideId_L43ddf2241da94d41;
-extern const unsigned char mixed_d_WideId_3_L43ddf2241da94d41[];
-static inline size_t mixed_d_WideIdOrdinalOfCode(int32_t code) {
+extern const unsigned char mixed_d_WideId_L7a353c68404fd152;
+extern const unsigned char mixed_d_WideId_3_L7a353c68404fd152[];
+static inline size_t mixed_d_WideIdOrdinalOfCode(uint32_t code) {
+    const uint32_t key = code - UINT32_C(1);
     size_t lo = 0u, hi = 2u;
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
         const size_t at = probe;
-        const int32_t c = (uint16_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(mixed_d_WideId_3_L43ddf2241da94d41, (uint32_t)(at) * 16u, 16u));
-        if (c == code) {
+        const uint32_t c = (uint32_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(mixed_d_WideId_3_L7a353c68404fd152, (uint32_t)(at) * 16u, 16u)) - UINT32_C(1);
+        if (key == c) {
             return at;
         }
-        if (c < code) {
-            lo = probe + 1u;
-        } else {
+        if (key < c) {
             hi = probe;
+        } else {
+            lo = probe + 1u;
         }
     }
     return 2u;
 }
-static inline size_t mixed_WideId_ToPosition(mixed_WideId v) { return mixed_d_WideIdOrdinalOfCode((int32_t)v); }
-canon_str mixed_d_WideId_ToWire_L43ddf2241da94d41(mixed_WideId v);
-static inline canon_str mixed_WideId_ToWire(mixed_WideId v) { return mixed_d_WideId_ToWire_L43ddf2241da94d41(v); }
-bool mixed_d_WideId_FromWire_L43ddf2241da94d41(canon_str wire, mixed_WideId *out);
-static inline bool mixed_WideId_FromWire(canon_str wire, mixed_WideId *out) { return mixed_d_WideId_FromWire_L43ddf2241da94d41(wire, out); }
-bool mixed_d_WideId_IsRetired_L43ddf2241da94d41(mixed_WideId v);
-static inline bool mixed_WideId_IsRetired(mixed_WideId v) { return mixed_d_WideId_IsRetired_L43ddf2241da94d41(v); }
-bool mixed_d_WideId_FromCode_L43ddf2241da94d41(uint16_t code, mixed_WideId *out);
-static inline bool mixed_WideId_FromCode(uint16_t code, mixed_WideId *out) { return mixed_d_WideId_FromCode_L43ddf2241da94d41(code, out); }
+static inline size_t mixed_WideId_ToPosition(mixed_WideId v) { return mixed_d_WideIdOrdinalOfCode((uint32_t)v); }
+canon_str mixed_d_WideId_ToWire_L7a353c68404fd152(mixed_WideId v);
+static inline canon_str mixed_WideId_ToWire(mixed_WideId v) { return mixed_d_WideId_ToWire_L7a353c68404fd152(v); }
+bool mixed_d_WideId_FromWire_L7a353c68404fd152(canon_str wire, mixed_WideId *out);
+static inline bool mixed_WideId_FromWire(canon_str wire, mixed_WideId *out) { return mixed_d_WideId_FromWire_L7a353c68404fd152(wire, out); }
+bool mixed_d_WideId_IsRetired_L7a353c68404fd152(mixed_WideId v);
+static inline bool mixed_WideId_IsRetired(mixed_WideId v) { return mixed_d_WideId_IsRetired_L7a353c68404fd152(v); }
+bool mixed_d_WideId_FromCode_L7a353c68404fd152(uint16_t code, mixed_WideId *out);
+static inline bool mixed_WideId_FromCode(uint16_t code, mixed_WideId *out) { return mixed_d_WideId_FromCode_L7a353c68404fd152(code, out); }
 
 /// The key of an entry of shorts. The value is the entry's code, which stays when entry files move; its position is mixed_ShortId_ToPosition(id).
 typedef enum mixed_ShortId {
@@ -164,35 +166,36 @@ typedef enum mixed_ShortId {
     mixed_ShortId_five = 5
 } mixed_ShortId;
 enum { mixed_kShortIdCount = 4 };
-extern const unsigned char mixed_d_ShortId_L48fd460c8eac5922;
-extern const unsigned char mixed_d_ShortId_3_L48fd460c8eac5922[];
-extern const unsigned char mixed_d_ShortId_4_L48fd460c8eac5922[];
-static inline size_t mixed_d_ShortIdOrdinalOfCode(int32_t code) {
+extern const unsigned char mixed_d_ShortId_L5a37deca461d90d0;
+extern const unsigned char mixed_d_ShortId_3_L5a37deca461d90d0[];
+extern const unsigned char mixed_d_ShortId_4_L5a37deca461d90d0[];
+static inline size_t mixed_d_ShortIdOrdinalOfCode(uint32_t code) {
+    const uint32_t key = code - UINT32_C(4294934528);
     size_t lo = 0u, hi = 4u;
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
-        const size_t at = (size_t)(uint64_t)canon_c_bits32(mixed_d_ShortId_4_L48fd460c8eac5922, (uint32_t)(probe) * 2u, 2u);
-        const int32_t c = (int16_t)(UINT64_C(18446744073709518848) + (uint64_t)canon_c_bits32(mixed_d_ShortId_3_L48fd460c8eac5922, (uint32_t)(at) * 16u, 16u));
-        if (c == code) {
+        const size_t at = (size_t)(uint64_t)canon_c_bits32(mixed_d_ShortId_4_L5a37deca461d90d0, (uint32_t)(probe) * 2u, 2u);
+        const uint32_t c = (uint32_t)(UINT64_C(18446744073709518848) + (uint64_t)canon_c_bits32(mixed_d_ShortId_3_L5a37deca461d90d0, (uint32_t)(at) * 16u, 16u)) - UINT32_C(4294934528);
+        if (key == c) {
             return at;
         }
-        if (c < code) {
-            lo = probe + 1u;
-        } else {
+        if (key < c) {
             hi = probe;
+        } else {
+            lo = probe + 1u;
         }
     }
     return 4u;
 }
-static inline size_t mixed_ShortId_ToPosition(mixed_ShortId v) { return mixed_d_ShortIdOrdinalOfCode((int32_t)v); }
-canon_str mixed_d_ShortId_ToWire_L48fd460c8eac5922(mixed_ShortId v);
-static inline canon_str mixed_ShortId_ToWire(mixed_ShortId v) { return mixed_d_ShortId_ToWire_L48fd460c8eac5922(v); }
-bool mixed_d_ShortId_FromWire_L48fd460c8eac5922(canon_str wire, mixed_ShortId *out);
-static inline bool mixed_ShortId_FromWire(canon_str wire, mixed_ShortId *out) { return mixed_d_ShortId_FromWire_L48fd460c8eac5922(wire, out); }
-bool mixed_d_ShortId_IsRetired_L48fd460c8eac5922(mixed_ShortId v);
-static inline bool mixed_ShortId_IsRetired(mixed_ShortId v) { return mixed_d_ShortId_IsRetired_L48fd460c8eac5922(v); }
-bool mixed_d_ShortId_FromCode_L48fd460c8eac5922(int16_t code, mixed_ShortId *out);
-static inline bool mixed_ShortId_FromCode(int16_t code, mixed_ShortId *out) { return mixed_d_ShortId_FromCode_L48fd460c8eac5922(code, out); }
+static inline size_t mixed_ShortId_ToPosition(mixed_ShortId v) { return mixed_d_ShortIdOrdinalOfCode((uint32_t)v); }
+canon_str mixed_d_ShortId_ToWire_L5a37deca461d90d0(mixed_ShortId v);
+static inline canon_str mixed_ShortId_ToWire(mixed_ShortId v) { return mixed_d_ShortId_ToWire_L5a37deca461d90d0(v); }
+bool mixed_d_ShortId_FromWire_L5a37deca461d90d0(canon_str wire, mixed_ShortId *out);
+static inline bool mixed_ShortId_FromWire(canon_str wire, mixed_ShortId *out) { return mixed_d_ShortId_FromWire_L5a37deca461d90d0(wire, out); }
+bool mixed_d_ShortId_IsRetired_L5a37deca461d90d0(mixed_ShortId v);
+static inline bool mixed_ShortId_IsRetired(mixed_ShortId v) { return mixed_d_ShortId_IsRetired_L5a37deca461d90d0(v); }
+bool mixed_d_ShortId_FromCode_L5a37deca461d90d0(int16_t code, mixed_ShortId *out);
+static inline bool mixed_ShortId_FromCode(int16_t code, mixed_ShortId *out) { return mixed_d_ShortId_FromCode_L5a37deca461d90d0(code, out); }
 
 /// A value by a Bool, its first argument one that can read none.
 typedef struct mixed_TwiceView {
@@ -568,15 +571,15 @@ typedef struct mixed_Reach {
     uint32_t retired_;
 } mixed_Reach;
 typedef struct mixed_ReachRow { uint32_t i_; } mixed_ReachRow;
-extern const unsigned char far_d_PostId_Lc5da5d6529663205;
-extern const unsigned char own_d_RelicId_L71601ddae4247059;
-bool mixed_d_Reach_Open_L86f25d5aebb8f91c(mixed_Reach *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
+extern const unsigned char far_d_PostId_L9b549ed2300ddea0;
+extern const unsigned char own_d_RelicId_Lc5737a9618648e1f;
+bool mixed_d_Reach_Open_L89d6071e2974073f(mixed_Reach *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
 /// Opens a binary data file of reach: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
 /// Compiled by gcc or clang at -O2 or -Os, it takes at most 1456 bytes of stack; an unoptimized build takes more.
 static inline bool mixed_Reach_Open(mixed_Reach *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
-    (void)*(const volatile unsigned char *)&far_d_PostId_Lc5da5d6529663205;
-    (void)*(const volatile unsigned char *)&own_d_RelicId_L71601ddae4247059;
-    return mixed_d_Reach_Open_L86f25d5aebb8f91c(v, bytes, len, err);
+    (void)*(const volatile unsigned char *)&far_d_PostId_L9b549ed2300ddea0;
+    (void)*(const volatile unsigned char *)&own_d_RelicId_Lc5737a9618648e1f;
+    return mixed_d_Reach_Open_L89d6071e2974073f(v, bytes, len, err);
 }
 static inline uint32_t mixed_Reach_Len(const mixed_Reach *v) { return v->rows_; }
 static inline mixed_ReachRow mixed_Reach_At(const mixed_Reach *v, uint32_t i) {
@@ -585,21 +588,21 @@ static inline mixed_ReachRow mixed_Reach_At(const mixed_Reach *v, uint32_t i) {
     r.i_ = i;
     return r;
 }
-bool mixed_d_Reach_Find_L86f25d5aebb8f91c(const mixed_Reach *v, canon_str key, mixed_ReachRow *out);
+bool mixed_d_Reach_Find_L89d6071e2974073f(const mixed_Reach *v, canon_str key, mixed_ReachRow *out);
 static inline bool mixed_Reach_Find(const mixed_Reach *v, canon_str key, mixed_ReachRow *out) {
-    return mixed_d_Reach_Find_L86f25d5aebb8f91c(v, key, out);
+    return mixed_d_Reach_Find_L89d6071e2974073f(v, key, out);
 }
-canon_str mixed_d_Reach_Key_L86f25d5aebb8f91c(const mixed_Reach *v, mixed_ReachRow row);
+canon_str mixed_d_Reach_Key_L89d6071e2974073f(const mixed_Reach *v, mixed_ReachRow row);
 static inline canon_str mixed_Reach_Key(const mixed_Reach *v, mixed_ReachRow row) {
-    return mixed_d_Reach_Key_L86f25d5aebb8f91c(v, row);
+    return mixed_d_Reach_Key_L89d6071e2974073f(v, row);
 }
-bool mixed_d_Reach_Retired_L86f25d5aebb8f91c(const mixed_Reach *v, mixed_ReachRow row);
+bool mixed_d_Reach_Retired_L89d6071e2974073f(const mixed_Reach *v, mixed_ReachRow row);
 static inline bool mixed_Reach_Retired(const mixed_Reach *v, mixed_ReachRow row) {
-    return mixed_d_Reach_Retired_L86f25d5aebb8f91c(v, row);
+    return mixed_d_Reach_Retired_L89d6071e2974073f(v, row);
 }
-void mixed_d_Reach_Read_L86f25d5aebb8f91c(const mixed_Reach *v, mixed_ReachRow row, mixed_ReachView *out);
+void mixed_d_Reach_Read_L89d6071e2974073f(const mixed_Reach *v, mixed_ReachRow row, mixed_ReachView *out);
 static inline void mixed_Reach_Read(const mixed_Reach *v, mixed_ReachRow row, mixed_ReachView *out) {
-    mixed_d_Reach_Read_L86f25d5aebb8f91c(v, row, out);
+    mixed_d_Reach_Read_L89d6071e2974073f(v, row, out);
 }
 
 /// The texts.
@@ -730,11 +733,11 @@ typedef struct mixed_Bytes {
     uint32_t retired_;
 } mixed_Bytes;
 typedef struct mixed_BytesRow { uint32_t i_; } mixed_BytesRow;
-bool mixed_d_Bytes_Open_L7ffa89165aebcd49(mixed_Bytes *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
+bool mixed_d_Bytes_Open_L10fecb942f6a212d(mixed_Bytes *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
 /// Opens a binary data file of bytes: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
 /// Compiled by gcc or clang at -O2 or -Os, it takes at most 864 bytes of stack; an unoptimized build takes more.
 static inline bool mixed_Bytes_Open(mixed_Bytes *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
-    return mixed_d_Bytes_Open_L7ffa89165aebcd49(v, bytes, len, err);
+    return mixed_d_Bytes_Open_L10fecb942f6a212d(v, bytes, len, err);
 }
 static inline uint32_t mixed_Bytes_Len(const mixed_Bytes *v) { return v->rows_; }
 static inline mixed_BytesRow mixed_Bytes_At(const mixed_Bytes *v, uint32_t i) {
@@ -743,33 +746,33 @@ static inline mixed_BytesRow mixed_Bytes_At(const mixed_Bytes *v, uint32_t i) {
     r.i_ = i;
     return r;
 }
-bool mixed_d_Bytes_Find_L7ffa89165aebcd49(const mixed_Bytes *v, canon_str key, mixed_BytesRow *out);
+bool mixed_d_Bytes_Find_L10fecb942f6a212d(const mixed_Bytes *v, canon_str key, mixed_BytesRow *out);
 static inline bool mixed_Bytes_Find(const mixed_Bytes *v, canon_str key, mixed_BytesRow *out) {
-    return mixed_d_Bytes_Find_L7ffa89165aebcd49(v, key, out);
+    return mixed_d_Bytes_Find_L10fecb942f6a212d(v, key, out);
 }
-canon_str mixed_d_Bytes_Key_L7ffa89165aebcd49(const mixed_Bytes *v, mixed_BytesRow row);
+canon_str mixed_d_Bytes_Key_L10fecb942f6a212d(const mixed_Bytes *v, mixed_BytesRow row);
 static inline canon_str mixed_Bytes_Key(const mixed_Bytes *v, mixed_BytesRow row) {
-    return mixed_d_Bytes_Key_L7ffa89165aebcd49(v, row);
+    return mixed_d_Bytes_Key_L10fecb942f6a212d(v, row);
 }
-bool mixed_d_Bytes_Retired_L7ffa89165aebcd49(const mixed_Bytes *v, mixed_BytesRow row);
+bool mixed_d_Bytes_Retired_L10fecb942f6a212d(const mixed_Bytes *v, mixed_BytesRow row);
 static inline bool mixed_Bytes_Retired(const mixed_Bytes *v, mixed_BytesRow row) {
-    return mixed_d_Bytes_Retired_L7ffa89165aebcd49(v, row);
+    return mixed_d_Bytes_Retired_L10fecb942f6a212d(v, row);
 }
-mixed_BytesRow mixed_d_Bytes_Get_L7ffa89165aebcd49(const mixed_Bytes *v, mixed_ByteId id);
+mixed_BytesRow mixed_d_Bytes_Get_L10fecb942f6a212d(const mixed_Bytes *v, mixed_ByteId id);
 static inline mixed_BytesRow mixed_Bytes_Get(const mixed_Bytes *v, mixed_ByteId id) {
-    return mixed_d_Bytes_Get_L7ffa89165aebcd49(v, id);
+    return mixed_d_Bytes_Get_L10fecb942f6a212d(v, id);
 }
-mixed_ByteId mixed_d_Bytes_GetId_L7ffa89165aebcd49(const mixed_Bytes *v, mixed_BytesRow row);
+mixed_ByteId mixed_d_Bytes_GetId_L10fecb942f6a212d(const mixed_Bytes *v, mixed_BytesRow row);
 static inline mixed_ByteId mixed_Bytes_GetId(const mixed_Bytes *v, mixed_BytesRow row) {
-    return mixed_d_Bytes_GetId_L7ffa89165aebcd49(v, row);
+    return mixed_d_Bytes_GetId_L10fecb942f6a212d(v, row);
 }
-bool mixed_d_Bytes_FindByCode_L7ffa89165aebcd49(const mixed_Bytes *v, uint8_t key, mixed_BytesRow *out);
+bool mixed_d_Bytes_FindByCode_L10fecb942f6a212d(const mixed_Bytes *v, uint8_t key, mixed_BytesRow *out);
 static inline bool mixed_Bytes_FindByCode(const mixed_Bytes *v, uint8_t key, mixed_BytesRow *out) {
-    return mixed_d_Bytes_FindByCode_L7ffa89165aebcd49(v, key, out);
+    return mixed_d_Bytes_FindByCode_L10fecb942f6a212d(v, key, out);
 }
-void mixed_d_Bytes_Read_L7ffa89165aebcd49(const mixed_Bytes *v, mixed_BytesRow row, mixed_ByteView *out);
+void mixed_d_Bytes_Read_L10fecb942f6a212d(const mixed_Bytes *v, mixed_BytesRow row, mixed_ByteView *out);
 static inline void mixed_Bytes_Read(const mixed_Bytes *v, mixed_BytesRow row, mixed_ByteView *out) {
-    mixed_d_Bytes_Read_L7ffa89165aebcd49(v, row, out);
+    mixed_d_Bytes_Read_L10fecb942f6a212d(v, row, out);
 }
 
 /// Codes of 16 bits.
@@ -783,11 +786,11 @@ typedef struct mixed_Wides {
     uint32_t retired_;
 } mixed_Wides;
 typedef struct mixed_WidesRow { uint32_t i_; } mixed_WidesRow;
-bool mixed_d_Wides_Open_L9298eb962091f013(mixed_Wides *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
+bool mixed_d_Wides_Open_Le773f297912d6dd7(mixed_Wides *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
 /// Opens a binary data file of wides: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
 /// Compiled by gcc or clang at -O2 or -Os, it takes at most 864 bytes of stack; an unoptimized build takes more.
 static inline bool mixed_Wides_Open(mixed_Wides *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
-    return mixed_d_Wides_Open_L9298eb962091f013(v, bytes, len, err);
+    return mixed_d_Wides_Open_Le773f297912d6dd7(v, bytes, len, err);
 }
 static inline uint32_t mixed_Wides_Len(const mixed_Wides *v) { return v->rows_; }
 static inline mixed_WidesRow mixed_Wides_At(const mixed_Wides *v, uint32_t i) {
@@ -796,33 +799,33 @@ static inline mixed_WidesRow mixed_Wides_At(const mixed_Wides *v, uint32_t i) {
     r.i_ = i;
     return r;
 }
-bool mixed_d_Wides_Find_L9298eb962091f013(const mixed_Wides *v, canon_str key, mixed_WidesRow *out);
+bool mixed_d_Wides_Find_Le773f297912d6dd7(const mixed_Wides *v, canon_str key, mixed_WidesRow *out);
 static inline bool mixed_Wides_Find(const mixed_Wides *v, canon_str key, mixed_WidesRow *out) {
-    return mixed_d_Wides_Find_L9298eb962091f013(v, key, out);
+    return mixed_d_Wides_Find_Le773f297912d6dd7(v, key, out);
 }
-canon_str mixed_d_Wides_Key_L9298eb962091f013(const mixed_Wides *v, mixed_WidesRow row);
+canon_str mixed_d_Wides_Key_Le773f297912d6dd7(const mixed_Wides *v, mixed_WidesRow row);
 static inline canon_str mixed_Wides_Key(const mixed_Wides *v, mixed_WidesRow row) {
-    return mixed_d_Wides_Key_L9298eb962091f013(v, row);
+    return mixed_d_Wides_Key_Le773f297912d6dd7(v, row);
 }
-bool mixed_d_Wides_Retired_L9298eb962091f013(const mixed_Wides *v, mixed_WidesRow row);
+bool mixed_d_Wides_Retired_Le773f297912d6dd7(const mixed_Wides *v, mixed_WidesRow row);
 static inline bool mixed_Wides_Retired(const mixed_Wides *v, mixed_WidesRow row) {
-    return mixed_d_Wides_Retired_L9298eb962091f013(v, row);
+    return mixed_d_Wides_Retired_Le773f297912d6dd7(v, row);
 }
-mixed_WidesRow mixed_d_Wides_Get_L9298eb962091f013(const mixed_Wides *v, mixed_WideId id);
+mixed_WidesRow mixed_d_Wides_Get_Le773f297912d6dd7(const mixed_Wides *v, mixed_WideId id);
 static inline mixed_WidesRow mixed_Wides_Get(const mixed_Wides *v, mixed_WideId id) {
-    return mixed_d_Wides_Get_L9298eb962091f013(v, id);
+    return mixed_d_Wides_Get_Le773f297912d6dd7(v, id);
 }
-mixed_WideId mixed_d_Wides_GetId_L9298eb962091f013(const mixed_Wides *v, mixed_WidesRow row);
+mixed_WideId mixed_d_Wides_GetId_Le773f297912d6dd7(const mixed_Wides *v, mixed_WidesRow row);
 static inline mixed_WideId mixed_Wides_GetId(const mixed_Wides *v, mixed_WidesRow row) {
-    return mixed_d_Wides_GetId_L9298eb962091f013(v, row);
+    return mixed_d_Wides_GetId_Le773f297912d6dd7(v, row);
 }
-bool mixed_d_Wides_FindByCode_L9298eb962091f013(const mixed_Wides *v, uint16_t key, mixed_WidesRow *out);
+bool mixed_d_Wides_FindByCode_Le773f297912d6dd7(const mixed_Wides *v, uint16_t key, mixed_WidesRow *out);
 static inline bool mixed_Wides_FindByCode(const mixed_Wides *v, uint16_t key, mixed_WidesRow *out) {
-    return mixed_d_Wides_FindByCode_L9298eb962091f013(v, key, out);
+    return mixed_d_Wides_FindByCode_Le773f297912d6dd7(v, key, out);
 }
-void mixed_d_Wides_Read_L9298eb962091f013(const mixed_Wides *v, mixed_WidesRow row, mixed_WideView *out);
+void mixed_d_Wides_Read_Le773f297912d6dd7(const mixed_Wides *v, mixed_WidesRow row, mixed_WideView *out);
 static inline void mixed_Wides_Read(const mixed_Wides *v, mixed_WidesRow row, mixed_WideView *out) {
-    mixed_d_Wides_Read_L9298eb962091f013(v, row, out);
+    mixed_d_Wides_Read_Le773f297912d6dd7(v, row, out);
 }
 
 /// Signed codes of 16 bits, far apart and in no order.
@@ -836,11 +839,11 @@ typedef struct mixed_Shorts {
     uint32_t retired_;
 } mixed_Shorts;
 typedef struct mixed_ShortsRow { uint32_t i_; } mixed_ShortsRow;
-bool mixed_d_Shorts_Open_L5be218d7df739e25(mixed_Shorts *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
+bool mixed_d_Shorts_Open_La085bcf515bb3a23(mixed_Shorts *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
 /// Opens a binary data file of shorts: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
 /// Compiled by gcc or clang at -O2 or -Os, it takes at most 864 bytes of stack; an unoptimized build takes more.
 static inline bool mixed_Shorts_Open(mixed_Shorts *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
-    return mixed_d_Shorts_Open_L5be218d7df739e25(v, bytes, len, err);
+    return mixed_d_Shorts_Open_La085bcf515bb3a23(v, bytes, len, err);
 }
 static inline uint32_t mixed_Shorts_Len(const mixed_Shorts *v) { return v->rows_; }
 static inline mixed_ShortsRow mixed_Shorts_At(const mixed_Shorts *v, uint32_t i) {
@@ -849,33 +852,33 @@ static inline mixed_ShortsRow mixed_Shorts_At(const mixed_Shorts *v, uint32_t i)
     r.i_ = i;
     return r;
 }
-bool mixed_d_Shorts_Find_L5be218d7df739e25(const mixed_Shorts *v, canon_str key, mixed_ShortsRow *out);
+bool mixed_d_Shorts_Find_La085bcf515bb3a23(const mixed_Shorts *v, canon_str key, mixed_ShortsRow *out);
 static inline bool mixed_Shorts_Find(const mixed_Shorts *v, canon_str key, mixed_ShortsRow *out) {
-    return mixed_d_Shorts_Find_L5be218d7df739e25(v, key, out);
+    return mixed_d_Shorts_Find_La085bcf515bb3a23(v, key, out);
 }
-canon_str mixed_d_Shorts_Key_L5be218d7df739e25(const mixed_Shorts *v, mixed_ShortsRow row);
+canon_str mixed_d_Shorts_Key_La085bcf515bb3a23(const mixed_Shorts *v, mixed_ShortsRow row);
 static inline canon_str mixed_Shorts_Key(const mixed_Shorts *v, mixed_ShortsRow row) {
-    return mixed_d_Shorts_Key_L5be218d7df739e25(v, row);
+    return mixed_d_Shorts_Key_La085bcf515bb3a23(v, row);
 }
-bool mixed_d_Shorts_Retired_L5be218d7df739e25(const mixed_Shorts *v, mixed_ShortsRow row);
+bool mixed_d_Shorts_Retired_La085bcf515bb3a23(const mixed_Shorts *v, mixed_ShortsRow row);
 static inline bool mixed_Shorts_Retired(const mixed_Shorts *v, mixed_ShortsRow row) {
-    return mixed_d_Shorts_Retired_L5be218d7df739e25(v, row);
+    return mixed_d_Shorts_Retired_La085bcf515bb3a23(v, row);
 }
-mixed_ShortsRow mixed_d_Shorts_Get_L5be218d7df739e25(const mixed_Shorts *v, mixed_ShortId id);
+mixed_ShortsRow mixed_d_Shorts_Get_La085bcf515bb3a23(const mixed_Shorts *v, mixed_ShortId id);
 static inline mixed_ShortsRow mixed_Shorts_Get(const mixed_Shorts *v, mixed_ShortId id) {
-    return mixed_d_Shorts_Get_L5be218d7df739e25(v, id);
+    return mixed_d_Shorts_Get_La085bcf515bb3a23(v, id);
 }
-mixed_ShortId mixed_d_Shorts_GetId_L5be218d7df739e25(const mixed_Shorts *v, mixed_ShortsRow row);
+mixed_ShortId mixed_d_Shorts_GetId_La085bcf515bb3a23(const mixed_Shorts *v, mixed_ShortsRow row);
 static inline mixed_ShortId mixed_Shorts_GetId(const mixed_Shorts *v, mixed_ShortsRow row) {
-    return mixed_d_Shorts_GetId_L5be218d7df739e25(v, row);
+    return mixed_d_Shorts_GetId_La085bcf515bb3a23(v, row);
 }
-bool mixed_d_Shorts_FindByCode_L5be218d7df739e25(const mixed_Shorts *v, int16_t key, mixed_ShortsRow *out);
+bool mixed_d_Shorts_FindByCode_La085bcf515bb3a23(const mixed_Shorts *v, int16_t key, mixed_ShortsRow *out);
 static inline bool mixed_Shorts_FindByCode(const mixed_Shorts *v, int16_t key, mixed_ShortsRow *out) {
-    return mixed_d_Shorts_FindByCode_L5be218d7df739e25(v, key, out);
+    return mixed_d_Shorts_FindByCode_La085bcf515bb3a23(v, key, out);
 }
-void mixed_d_Shorts_Read_L5be218d7df739e25(const mixed_Shorts *v, mixed_ShortsRow row, mixed_ShortView *out);
+void mixed_d_Shorts_Read_La085bcf515bb3a23(const mixed_Shorts *v, mixed_ShortsRow row, mixed_ShortView *out);
 static inline void mixed_Shorts_Read(const mixed_Shorts *v, mixed_ShortsRow row, mixed_ShortView *out) {
-    mixed_d_Shorts_Read_L5be218d7df739e25(v, row, out);
+    mixed_d_Shorts_Read_La085bcf515bb3a23(v, row, out);
 }
 
 /// A list keyed by codes of 8 bits.
@@ -888,11 +891,11 @@ typedef struct mixed_Helds {
     uint32_t order_;
 } mixed_Helds;
 typedef struct mixed_HeldsRow { uint32_t i_; } mixed_HeldsRow;
-bool mixed_d_Helds_Open_L9622dbb2df9d3f60(mixed_Helds *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
+bool mixed_d_Helds_Open_La43594f9d489a68d(mixed_Helds *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
 /// Opens a binary data file of helds: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
 /// Compiled by gcc or clang at -O2 or -Os, it takes at most 864 bytes of stack; an unoptimized build takes more.
 static inline bool mixed_Helds_Open(mixed_Helds *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
-    return mixed_d_Helds_Open_L9622dbb2df9d3f60(v, bytes, len, err);
+    return mixed_d_Helds_Open_La43594f9d489a68d(v, bytes, len, err);
 }
 static inline uint32_t mixed_Helds_Len(const mixed_Helds *v) { return v->rows_; }
 static inline mixed_HeldsRow mixed_Helds_At(const mixed_Helds *v, uint32_t i) {
@@ -901,13 +904,13 @@ static inline mixed_HeldsRow mixed_Helds_At(const mixed_Helds *v, uint32_t i) {
     r.i_ = i;
     return r;
 }
-bool mixed_d_Helds_Find_L9622dbb2df9d3f60(const mixed_Helds *v, mixed_ByteId key, mixed_HeldsRow *out);
+bool mixed_d_Helds_Find_La43594f9d489a68d(const mixed_Helds *v, mixed_ByteId key, mixed_HeldsRow *out);
 static inline bool mixed_Helds_Find(const mixed_Helds *v, mixed_ByteId key, mixed_HeldsRow *out) {
-    return mixed_d_Helds_Find_L9622dbb2df9d3f60(v, key, out);
+    return mixed_d_Helds_Find_La43594f9d489a68d(v, key, out);
 }
-void mixed_d_Helds_Read_L9622dbb2df9d3f60(const mixed_Helds *v, mixed_HeldsRow row, mixed_HeldView *out);
+void mixed_d_Helds_Read_La43594f9d489a68d(const mixed_Helds *v, mixed_HeldsRow row, mixed_HeldView *out);
 static inline void mixed_Helds_Read(const mixed_Helds *v, mixed_HeldsRow row, mixed_HeldView *out) {
-    mixed_d_Helds_Read_L9622dbb2df9d3f60(v, row, out);
+    mixed_d_Helds_Read_La43594f9d489a68d(v, row, out);
 }
 
 /// A list keyed by signed codes of 16 bits.
@@ -920,11 +923,11 @@ typedef struct mixed_Signeds {
     uint32_t order_;
 } mixed_Signeds;
 typedef struct mixed_SignedsRow { uint32_t i_; } mixed_SignedsRow;
-bool mixed_d_Signeds_Open_L5b5710c8c1100406(mixed_Signeds *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
+bool mixed_d_Signeds_Open_L1a287cb060dd244f(mixed_Signeds *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
 /// Opens a binary data file of signeds: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
 /// Compiled by gcc or clang at -O2 or -Os, it takes at most 864 bytes of stack; an unoptimized build takes more.
 static inline bool mixed_Signeds_Open(mixed_Signeds *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
-    return mixed_d_Signeds_Open_L5b5710c8c1100406(v, bytes, len, err);
+    return mixed_d_Signeds_Open_L1a287cb060dd244f(v, bytes, len, err);
 }
 static inline uint32_t mixed_Signeds_Len(const mixed_Signeds *v) { return v->rows_; }
 static inline mixed_SignedsRow mixed_Signeds_At(const mixed_Signeds *v, uint32_t i) {
@@ -933,13 +936,13 @@ static inline mixed_SignedsRow mixed_Signeds_At(const mixed_Signeds *v, uint32_t
     r.i_ = i;
     return r;
 }
-bool mixed_d_Signeds_Find_L5b5710c8c1100406(const mixed_Signeds *v, mixed_ShortId key, mixed_SignedsRow *out);
+bool mixed_d_Signeds_Find_L1a287cb060dd244f(const mixed_Signeds *v, mixed_ShortId key, mixed_SignedsRow *out);
 static inline bool mixed_Signeds_Find(const mixed_Signeds *v, mixed_ShortId key, mixed_SignedsRow *out) {
-    return mixed_d_Signeds_Find_L5b5710c8c1100406(v, key, out);
+    return mixed_d_Signeds_Find_L1a287cb060dd244f(v, key, out);
 }
-void mixed_d_Signeds_Read_L5b5710c8c1100406(const mixed_Signeds *v, mixed_SignedsRow row, mixed_SignedView *out);
+void mixed_d_Signeds_Read_L1a287cb060dd244f(const mixed_Signeds *v, mixed_SignedsRow row, mixed_SignedView *out);
 static inline void mixed_Signeds_Read(const mixed_Signeds *v, mixed_SignedsRow row, mixed_SignedView *out) {
-    mixed_d_Signeds_Read_L5b5710c8c1100406(v, row, out);
+    mixed_d_Signeds_Read_L1a287cb060dd244f(v, row, out);
 }
 
 /// The least key an integer has.

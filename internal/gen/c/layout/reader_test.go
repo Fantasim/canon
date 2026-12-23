@@ -12,8 +12,9 @@ import (
 
 // reader is the Go reference reader of clayout's layout (CT-12): it reads a value back from its arrays and
 // the pool alone, walking the value's type as C's accessors do; an absent cell where the type requires a
-// value is an error.
+// value is an error; pkg is the package whose values they are.
 type reader struct {
+	pkg  string
 	pool *clayout.Pool
 	v    *clayout.Value
 	cols map[colKey]*clayout.Column
@@ -43,8 +44,8 @@ type class struct {
 	fixed  map[int]node
 }
 
-func newReader(lay *clayout.Package, v *clayout.Value) (*reader, error) {
-	r := &reader{pool: lay.Pool, v: v, cols: map[colKey]*clayout.Column{}, segs: map[string]int{}}
+func newReader(pkg string, lay *clayout.Package, v *clayout.Value) (*reader, error) {
+	r := &reader{pkg: pkg, pool: lay.Pool, v: v, cols: map[colKey]*clayout.Column{}, segs: map[string]int{}}
 	for i, s := range v.Segments {
 		r.segs[s.Position] = i
 		for _, c := range s.Columns {
@@ -415,7 +416,8 @@ func (r *reader) leaf(c *clayout.Column, t *ir.TypeRef, row int, code uint64) (n
 	case types.Int, types.Duration:
 		return node{tag: tagInt, n: code}, nil
 	case types.Enum:
-		return node{tag: tagEnum, n: code}, nil
+		i, err := r.member(t, code)
+		return node{tag: tagEnum, n: uint64(i)}, err
 	case types.VariantKind:
 		return node{tag: tagKind, n: code}, nil
 	case types.Float:

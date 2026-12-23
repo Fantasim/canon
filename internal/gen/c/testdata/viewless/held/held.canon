@@ -1,0 +1,177 @@
+/// Another package's records that hold nothing, its records of presence bits and its variants, in every place a record can stand
+/// (CODEGEN.md §8a.5 CS-14, CS-16, §8a.6 CS-20, CS-21, §8a.7 CS-24, CS-25; DECISIONS 780).
+package held
+
+import nils
+
+/// What a place holds.
+record Place {
+  /// Before.
+  a: Int
+  /// A shape.
+  shape: nils.Shape
+  /// Nothing.
+  husk: nils.Husk
+  /// Bits.
+  bits: nils.Bits
+  /// A blot.
+  blot: nils.Blot
+  /// A shape, maybe.
+  mayShape: nils.Shape?
+  /// Nothing, maybe.
+  mayHusk: nils.Husk?
+  /// Bits, maybe.
+  mayBits: nils.Bits?
+  /// A blot, maybe.
+  mayBlot: nils.Blot?
+  /// Shapes.
+  shapes: [nils.Shape]
+  /// Of husks.
+  husks: [nils.Husk]
+  /// Of bits.
+  pairs: [nils.Bits]
+  /// Shapes, maybe.
+  someShapes: [nils.Shape?]
+  /// Nothing, maybe.
+  someHusks: [nils.Husk?]
+  /// Bits, maybe.
+  someBits: [nils.Bits?]
+  /// Blots, maybe.
+  someBlots: [nils.Blot?]
+  /// Shapes by name.
+  shapeBy: {String: nils.Shape}
+  /// Nothing by name.
+  huskBy: {String: nils.Husk}
+  /// Bits by a mark.
+  bitsBy: {nils.Mark: nils.Bits}
+  /// Shapes by a mark, maybe.
+  mayShapeBy: {nils.Mark: nils.Shape?}
+  /// Nothing by name, maybe.
+  mayHuskBy: {String: nils.Husk?}
+  /// Bits by name, maybe.
+  mayBitsBy: {String: nils.Bits?}
+  /// Lists of shapes, maybe.
+  grid: [[nils.Shape?]]
+  /// Nothing by key.
+  keyed: table nils.Husk
+  /// One of them.
+  pick: Pick
+  /// A loop.
+  loop: nils.Loop
+  /// After.
+  z: Int
+  /// The shape, stored.
+  export fn aShape(self) -> nils.Shape { return shape }
+  /// Nothing, stored.
+  export fn aHusk(self) -> nils.Husk { return husk }
+  /// Bits, stored.
+  export fn aBits(self) -> nils.Bits { return bits }
+  /// The shape, stored, maybe.
+  export fn maybeShape(self) -> nils.Shape? { return mayShape }
+  /// Nothing, stored, maybe.
+  export fn maybeHusk(self) -> nils.Husk? { return if a > 0 { husk } else { none } }
+  /// Bits, stored, maybe.
+  export fn maybeBits(self) -> nils.Bits? { return mayBits }
+  /// Shapes, maybe, stored.
+  export fn someOf(self) -> [nils.Shape?] { return someShapes }
+  /// A shape by a tone.
+  export fn shapeFor(self, t: nils.Tone) -> nils.Shape { return if t == low { shape } else { dot } }
+  /// Nothing by a tone.
+  export fn huskFor(self, t: nils.Tone) -> nils.Husk { return husk }
+  /// Bits by a tone, maybe.
+  export fn bitsFor(self, t: nils.Tone) -> nils.Bits? { return if t == low { bits } else { none } }
+  /// Nothing by a tone, maybe.
+  export fn gapFor(self, t: nils.Tone) -> nils.Husk? { return if t == low { husk } else { none } }
+}
+
+/// One of them, held by a case.
+variant Pick {
+  /// None.
+  nought
+  /// Nothing.
+  husk {
+    /// Nothing.
+    h: nils.Husk
+  }
+  /// Each.
+  each {
+    /// A shape.
+    shape: nils.Shape
+    /// Bits, maybe.
+    bits: nils.Bits?
+    /// Nothing, maybe.
+    husk: nils.Husk?
+    /// Shapes, maybe.
+    shapes: [nils.Shape?]
+    /// The shape, stored, maybe.
+    export fn again(self) -> nils.Shape? { return if bits == none { none } else { shape } }
+  }
+}
+
+/// The places.
+let places: table Place = {
+  full {
+    a: 1, shape: box { side: 2, of: { n: 3, tag: "t" } }, husk: { core: {} }, bits: { one: {} }, blot: wet { n: 4, word: "w", side: "l", nil: {} }
+    mayShape: bare { h: { core: {} } }, mayHusk: { core: {} }, mayBits: { two: { core: {} } }, mayBlot: wet {}
+    shapes: [dot, box { side: 5 }], husks: [{ core: {} }, { core: {} }], pairs: [{}, { one: {}, two: { core: {} } }]
+    someShapes: [none, box { side: 6, of: { n: 7 } }, bare { h: { core: {} } }], someHusks: [none, { core: {} }], someBits: [{ two: { core: {} } }, none]
+    someBlots: [none, wet { word: "v" }, dry], shapeBy: { "a": dot, "b": box { side: 8 } }, huskBy: { "a": { core: {} } }, bitsBy: { least: {}, most: { one: {} } }
+    mayShapeBy: { most: box { side: 9 }, least: none }, mayHuskBy: { "a": none, "b": { core: {} } }, mayBitsBy: { "a": { one: {} }, "b": none }
+    grid: [[none, dot], []], keyed: { k { core: {} }, retired l { core: {} } }, pick: each { shape: box { side: 10 }, bits: { one: {} }, shapes: [none, dot] }
+    loop: { next: {} }, z: 11
+  }
+  empty {
+    a: -1, shape: dot, husk: { core: {} }, bits: {}, blot: dry, shapes: [], husks: [], pairs: [], someShapes: [], someHusks: [], someBits: [], someBlots: []
+    shapeBy: {}, huskBy: {}, bitsBy: {}, mayShapeBy: {}, mayHuskBy: {}, mayBitsBy: {}, grid: [], keyed: {}, pick: husk { h: { core: {} } }, loop: {}, z: -2
+  }
+}
+
+/// A shape.
+let shape: nils.Shape = box { side: 1 }
+
+/// A value that holds nothing.
+let husk: nils.Husk = { core: {} }
+
+/// Bits.
+let bits: nils.Bits = { two: { core: {} } }
+
+/// A shape that is not there.
+let noShape: nils.Shape? = none
+
+/// Nothing, maybe.
+let aHusk: nils.Husk? = { core: {} }
+
+/// Shapes, maybe.
+let shapes: [nils.Shape?] = [none, box { side: 2, of: { n: 3 } }]
+
+/// Nothing by name, maybe.
+let huskBy: {String: nils.Husk?} = { "a": { core: {} }, "b": none }
+
+/// Entries that hold nothing.
+let husks: table nils.Husk = {
+  one { core: {} }
+  retired two { core: {} }
+}
+
+/// Entries of bits.
+let pairs: table nils.Bits = {
+  one { one: {} }
+  two {}
+}
+
+/// A shape, computed.
+export fn oneShape() -> nils.Shape { return shape }
+
+/// Nothing, computed.
+export fn oneHusk() -> nils.Husk { return husk }
+
+/// Shapes by a tone, maybe.
+export fn shapesFor(t: nils.Tone) -> [nils.Shape?] { return if t == low { shapes } else { [] } }
+
+/// Bits by a tone.
+export fn bitsFor(t: nils.Tone) -> nils.Bits { return if t == low { bits } else { {} } }
+
+/// Nothing by a tone, maybe.
+export fn huskFor(t: nils.Tone) -> nils.Husk? { return if t == low { husk } else { none } }
+
+emit c { out: "@out/c/held" }

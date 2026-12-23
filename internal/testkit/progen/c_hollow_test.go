@@ -5,7 +5,7 @@ import (
 	"strings"
 )
 
-// cHollowHead holds the types the shapes name: an enum of codes and records of nothing, then record Row's first field.
+// cHollowHead holds the types the shapes name, of this package or of one importing it (c_held_test.go): an enum of codes, records of nothing or of presence bits alone and a variant of optional members, then record Row's first field.
 const cHollowHead = `package %s.hollow
 
 enum Grade @codes(Int16) { low = -5, mid = 40, top = 7 }
@@ -15,6 +15,11 @@ record Nil {}
 record Husk {
   core: Nil
   gone: Never?
+}
+
+record Bits {
+  one: Nil?
+  two: Husk?
 }
 
 record Leaf {
@@ -29,7 +34,12 @@ record Graded {
 
 variant Shape {
   dot
-  box { side: Int, of: Leaf? }
+  box {
+    side: Int
+    of: Leaf?
+    wide: Int?
+    export fn twice(self) -> Int? { return if wide == none { none } else { side * 2 } }
+  }
   bare { h: Husk }
 }
 
@@ -123,9 +133,17 @@ func (g *cgenRec) maybeLeaf() string {
 }
 
 func (g *cgenRec) maybeShape() string {
-	shapes := []string{"dot", "box " + fields("side", g.number(), "of", g.maybeLeaf()), "bare " + fields("h", cHusk)}
-	return g.maybe(shapes[g.r.Intn(len(shapes))])
+	return g.maybe(g.shape())
 }
+
+// shape is a value of Shape.
+func (g *cgenRec) shape() string {
+	shapes := []string{"dot", "box " + fields("side", g.number(), "of", g.maybeLeaf(), "wide", g.maybe(g.number())), "bare " + fields("h", cHusk)}
+	return shapes[g.r.Intn(len(shapes))]
+}
+
+// bits is a value of Bits.
+func (g *cgenRec) bits() string { return fields("one", g.maybe(cEmpty), "two", g.maybe(cHusk)) }
 
 // seq is a list literal of up to cRecDepth values of one.
 func (g *cgenRec) seq(one func() string) string {

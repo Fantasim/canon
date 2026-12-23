@@ -340,9 +340,9 @@ func TestForeignCodeOrdinals(t *testing.T) {
 // A comparison chain over another package's members, and lk's own code-to-position of lz's codes, given the value as it was passed (DECISIONS 759 (4), 781 (1)).
 var (
 	codeChain      = regexp.MustCompile(`== lz_\w+ \?`)
-	tagOrdinal     = regexp.MustCompile(`lk_d_lz_d_TagIdOrdinalOfCode_L[0-9a-f]{16}\(\(int32_t\)t\)`)
-	elementOrdinal = regexp.MustCompile(`lk_d_lz_d_ElementOrdinalOfCode_L[0-9a-f]{16}\(\(int32_t\)el\)`)
-	badgeOrdinal   = regexp.MustCompile(`lk_d_lz_d_BadgeIdOrdinalOfCode_L[0-9a-f]{16}\(\(int32_t\)b\)`)
+	tagOrdinal     = regexp.MustCompile(`lk_d_lz_d_TagIdOrdinalOfCode_L[0-9a-f]{16}\(\(uint32_t\)t\)`)
+	elementOrdinal = regexp.MustCompile(`lk_d_lz_d_ElementOrdinalOfCode_L[0-9a-f]{16}\(\(uint32_t\)el\)`)
+	badgeOrdinal   = regexp.MustCompile(`lk_d_lz_d_BadgeIdOrdinalOfCode_L[0-9a-f]{16}\(\(uint32_t\)b\)`)
 )
 
 // CODEGEN.md §8a.7 CS-25, CS-26, §8a.4 CS-08: lookups' and constants' signatures; a constant-form lookup is defined in .gen.c behind its stamped wrapper.

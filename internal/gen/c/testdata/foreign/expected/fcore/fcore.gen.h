@@ -36,27 +36,27 @@ typedef enum fcore_Element {
     fcore_Element_WATER = 2
 } fcore_Element;
 enum { fcore_kElementCount = 2 };
-extern const unsigned char fcore_d_Element_Lf653f722a9d976b7;
-extern const unsigned char fcore_d_Element_0_Lf653f722a9d976b7[];
-static inline size_t fcore_d_ElementOrdinalOfCode(int32_t code) {
-    const uint64_t i = (uint64_t)code - UINT64_C(1);
-    return i < UINT64_C(2) ? (size_t)i : 2u;
+extern const unsigned char fcore_d_Element_L0aac329f6bdf65c7;
+extern const unsigned char fcore_d_Element_0_L0aac329f6bdf65c7[];
+static inline size_t fcore_d_ElementOrdinalOfCode(uint32_t code) {
+    const uint32_t i = code - UINT32_C(1);
+    return i < UINT32_C(2) ? (size_t)i : 2u;
 }
-static inline size_t fcore_Element_ToPosition(fcore_Element v) { return fcore_d_ElementOrdinalOfCode((int32_t)v); }
+static inline size_t fcore_Element_ToPosition(fcore_Element v) { return fcore_d_ElementOrdinalOfCode((uint32_t)v); }
 static inline fcore_Element fcore_Element_Member(size_t p) {
     if (p >= 2u) CANON_C_TRAP();
-    return (fcore_Element)(uint8_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(fcore_d_Element_0_Lf653f722a9d976b7, (uint32_t)(p) * 1u, 1u));
+    return (fcore_Element)(uint8_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(fcore_d_Element_0_L0aac329f6bdf65c7, (uint32_t)(p) * 1u, 1u));
 }
-canon_str fcore_d_Element_ToName_Lf653f722a9d976b7(fcore_Element v);
-static inline canon_str fcore_Element_ToName(fcore_Element v) { return fcore_d_Element_ToName_Lf653f722a9d976b7(v); }
-canon_str fcore_d_Element_ToWire_Lf653f722a9d976b7(fcore_Element v);
-static inline canon_str fcore_Element_ToWire(fcore_Element v) { return fcore_d_Element_ToWire_Lf653f722a9d976b7(v); }
-bool fcore_d_Element_FromWire_Lf653f722a9d976b7(canon_str wire, fcore_Element *out);
-static inline bool fcore_Element_FromWire(canon_str wire, fcore_Element *out) { return fcore_d_Element_FromWire_Lf653f722a9d976b7(wire, out); }
-bool fcore_d_Element_IsRetired_Lf653f722a9d976b7(fcore_Element v);
-static inline bool fcore_Element_IsRetired(fcore_Element v) { return fcore_d_Element_IsRetired_Lf653f722a9d976b7(v); }
-bool fcore_d_Element_FromCode_Lf653f722a9d976b7(uint8_t code, fcore_Element *out);
-static inline bool fcore_Element_FromCode(uint8_t code, fcore_Element *out) { return fcore_d_Element_FromCode_Lf653f722a9d976b7(code, out); }
+canon_str fcore_d_Element_ToName_L0aac329f6bdf65c7(fcore_Element v);
+static inline canon_str fcore_Element_ToName(fcore_Element v) { return fcore_d_Element_ToName_L0aac329f6bdf65c7(v); }
+canon_str fcore_d_Element_ToWire_L0aac329f6bdf65c7(fcore_Element v);
+static inline canon_str fcore_Element_ToWire(fcore_Element v) { return fcore_d_Element_ToWire_L0aac329f6bdf65c7(v); }
+bool fcore_d_Element_FromWire_L0aac329f6bdf65c7(canon_str wire, fcore_Element *out);
+static inline bool fcore_Element_FromWire(canon_str wire, fcore_Element *out) { return fcore_d_Element_FromWire_L0aac329f6bdf65c7(wire, out); }
+bool fcore_d_Element_IsRetired_L0aac329f6bdf65c7(fcore_Element v);
+static inline bool fcore_Element_IsRetired(fcore_Element v) { return fcore_d_Element_IsRetired_L0aac329f6bdf65c7(v); }
+bool fcore_d_Element_FromCode_L0aac329f6bdf65c7(uint8_t code, fcore_Element *out);
+static inline bool fcore_Element_FromCode(uint8_t code, fcore_Element *out) { return fcore_d_Element_FromCode_L0aac329f6bdf65c7(code, out); }
 
 typedef enum fcore_ShapeKind {
     fcore_ShapeKind_circle = 0,
@@ -77,22 +77,22 @@ typedef enum fcore_BadgeId {
     fcore_BadgeId_veteran = 2
 } fcore_BadgeId;
 enum { fcore_kBadgeIdCount = 2 };
-extern const unsigned char fcore_d_BadgeId_L4b7cd7338e0b4afa;
-extern const unsigned char fcore_d_BadgeId_0_L4b7cd7338e0b4afa[];
-extern const unsigned char fcore_d_BadgeId_1_L4b7cd7338e0b4afa[];
-static inline size_t fcore_d_BadgeIdOrdinalOfCode(int32_t code) {
-    const uint64_t i = (uint64_t)code - UINT64_C(1);
-    return i < UINT64_C(2) ? (size_t)i : 2u;
+extern const unsigned char fcore_d_BadgeId_L05e5b14d80dddefb;
+extern const unsigned char fcore_d_BadgeId_0_L05e5b14d80dddefb[];
+extern const unsigned char fcore_d_BadgeId_1_L05e5b14d80dddefb[];
+static inline size_t fcore_d_BadgeIdOrdinalOfCode(uint32_t code) {
+    const uint32_t i = code - UINT32_C(1);
+    return i < UINT32_C(2) ? (size_t)i : 2u;
 }
-static inline size_t fcore_BadgeId_ToPosition(fcore_BadgeId v) { return fcore_d_BadgeIdOrdinalOfCode((int32_t)v); }
-canon_str fcore_d_BadgeId_ToWire_L4b7cd7338e0b4afa(fcore_BadgeId v);
-static inline canon_str fcore_BadgeId_ToWire(fcore_BadgeId v) { return fcore_d_BadgeId_ToWire_L4b7cd7338e0b4afa(v); }
-bool fcore_d_BadgeId_FromWire_L4b7cd7338e0b4afa(canon_str wire, fcore_BadgeId *out);
-static inline bool fcore_BadgeId_FromWire(canon_str wire, fcore_BadgeId *out) { return fcore_d_BadgeId_FromWire_L4b7cd7338e0b4afa(wire, out); }
-bool fcore_d_BadgeId_IsRetired_L4b7cd7338e0b4afa(fcore_BadgeId v);
-static inline bool fcore_BadgeId_IsRetired(fcore_BadgeId v) { return fcore_d_BadgeId_IsRetired_L4b7cd7338e0b4afa(v); }
-bool fcore_d_BadgeId_FromCode_L4b7cd7338e0b4afa(uint16_t code, fcore_BadgeId *out);
-static inline bool fcore_BadgeId_FromCode(uint16_t code, fcore_BadgeId *out) { return fcore_d_BadgeId_FromCode_L4b7cd7338e0b4afa(code, out); }
+static inline size_t fcore_BadgeId_ToPosition(fcore_BadgeId v) { return fcore_d_BadgeIdOrdinalOfCode((uint32_t)v); }
+canon_str fcore_d_BadgeId_ToWire_L05e5b14d80dddefb(fcore_BadgeId v);
+static inline canon_str fcore_BadgeId_ToWire(fcore_BadgeId v) { return fcore_d_BadgeId_ToWire_L05e5b14d80dddefb(v); }
+bool fcore_d_BadgeId_FromWire_L05e5b14d80dddefb(canon_str wire, fcore_BadgeId *out);
+static inline bool fcore_BadgeId_FromWire(canon_str wire, fcore_BadgeId *out) { return fcore_d_BadgeId_FromWire_L05e5b14d80dddefb(wire, out); }
+bool fcore_d_BadgeId_IsRetired_L05e5b14d80dddefb(fcore_BadgeId v);
+static inline bool fcore_BadgeId_IsRetired(fcore_BadgeId v) { return fcore_d_BadgeId_IsRetired_L05e5b14d80dddefb(v); }
+bool fcore_d_BadgeId_FromCode_L05e5b14d80dddefb(uint16_t code, fcore_BadgeId *out);
+static inline bool fcore_BadgeId_FromCode(uint16_t code, fcore_BadgeId *out) { return fcore_d_BadgeId_FromCode_L05e5b14d80dddefb(code, out); }
 
 /// The key of an entry of items. Store or send fcore_ItemId_ToWire(id): the value is a position, not an id, and changes when entry files move.
 typedef enum fcore_ItemId {
@@ -167,11 +167,11 @@ extern const unsigned char fcore_d_ItemView_L2d595d6f2d7b7713;
 /// Codes 1 and 2.
 typedef struct fcore_Badges { unsigned char reserved_; } fcore_Badges;
 typedef struct fcore_BadgesRow { uint32_t i_; } fcore_BadgesRow;
-extern const fcore_Badges fcore_d_Badges_L355ede6fc4195669;
-extern const unsigned char fcore_d_Badges_0_L355ede6fc4195669[];
+extern const fcore_Badges fcore_d_Badges_L4e997dfd9197fb2d;
+extern const unsigned char fcore_d_Badges_0_L4e997dfd9197fb2d[];
 static inline const fcore_Badges *fcore_GetBadges(void) {
-    (void)*(const volatile unsigned char *)&fcore_d_Badges_L355ede6fc4195669;
-    return &fcore_d_Badges_L355ede6fc4195669;
+    (void)*(const volatile unsigned char *)&fcore_d_Badges_L4e997dfd9197fb2d;
+    return &fcore_d_Badges_L4e997dfd9197fb2d;
 }
 void fcore_Badges_Read(const fcore_Badges *v, fcore_BadgesRow row, fcore_BadgeView *out);
 static inline uint32_t fcore_Badges_Len(const fcore_Badges *v) {
@@ -184,7 +184,7 @@ static inline bool fcore_Badges_Find(const fcore_Badges *v, canon_str key, fcore
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
         const size_t at = (size_t)probe;
-        const canon_str e = canon_c_str(fcore_d_fcore_pool, (uint32_t)((uint64_t)canon_c_bits32(fcore_d_BadgeId_0_L4b7cd7338e0b4afa, (uint32_t)(at) * 6u, 6u)), (uint32_t)(UINT64_C(7)));
+        const canon_str e = canon_c_str(fcore_d_fcore_pool, (uint32_t)((uint64_t)canon_c_bits32(fcore_d_BadgeId_0_L05e5b14d80dddefb, (uint32_t)(at) * 6u, 6u)), (uint32_t)(UINT64_C(7)));
         const int c = canon_str_cmp(e, key);
         if (c == 0) {
             out->i_ = (uint32_t)at;
@@ -202,7 +202,7 @@ static inline bool fcore_Badges_Find(const fcore_Badges *v, canon_str key, fcore
 static inline canon_str fcore_Badges_Key(const fcore_Badges *v, fcore_BadgesRow row) {
     (void)v;
     (void)row;
-    return canon_c_str(fcore_d_fcore_pool, (uint32_t)((uint64_t)canon_c_bits32(fcore_d_BadgeId_0_L4b7cd7338e0b4afa, (uint32_t)(row.i_) * 6u, 6u)), (uint32_t)(UINT64_C(7)));
+    return canon_c_str(fcore_d_fcore_pool, (uint32_t)((uint64_t)canon_c_bits32(fcore_d_BadgeId_0_L05e5b14d80dddefb, (uint32_t)(row.i_) * 6u, 6u)), (uint32_t)(UINT64_C(7)));
 }
 static inline bool fcore_Badges_Retired(const fcore_Badges *v, fcore_BadgesRow row) {
     (void)v;
@@ -211,7 +211,7 @@ static inline bool fcore_Badges_Retired(const fcore_Badges *v, fcore_BadgesRow r
 }
 static inline fcore_BadgesRow fcore_Badges_Get(const fcore_Badges *v, fcore_BadgeId id) {
     (void)v;
-    const uint64_t at = fcore_d_BadgeIdOrdinalOfCode((int32_t)id);
+    const uint64_t at = fcore_d_BadgeIdOrdinalOfCode((uint32_t)id);
     fcore_BadgesRow r;
     if (at >= UINT64_C(2)) CANON_C_TRAP();
     r.i_ = (uint32_t)at;
@@ -220,11 +220,11 @@ static inline fcore_BadgesRow fcore_Badges_Get(const fcore_Badges *v, fcore_Badg
 static inline fcore_BadgeId fcore_Badges_GetId(const fcore_Badges *v, fcore_BadgesRow row) {
     (void)v;
     (void)row;
-    return (fcore_BadgeId)(uint16_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(fcore_d_BadgeId_1_L4b7cd7338e0b4afa, (uint32_t)(row.i_) * 1u, 1u)));
+    return (fcore_BadgeId)(uint16_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(fcore_d_BadgeId_1_L05e5b14d80dddefb, (uint32_t)(row.i_) * 1u, 1u)));
 }
 static inline bool fcore_Badges_FindByCode(const fcore_Badges *v, uint16_t key, fcore_BadgesRow *out) {
     (void)v;
-    const size_t at = fcore_d_BadgeIdOrdinalOfCode(key);
+    const size_t at = fcore_d_BadgeIdOrdinalOfCode((uint32_t)key);
     if (at < 2u) {
         out->i_ = (uint32_t)at;
         return true;
@@ -242,12 +242,12 @@ static inline fcore_BadgesRow fcore_Badges_At(const fcore_Badges *v, uint32_t i)
 static inline uint16_t fcore_Badges_GetCode(const fcore_Badges *v, fcore_BadgesRow row) {
     (void)v;
     (void)row;
-    return (uint16_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(fcore_d_BadgeId_1_L4b7cd7338e0b4afa, (uint32_t)(row.i_) * 1u, 1u)));
+    return (uint16_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(fcore_d_BadgeId_1_L05e5b14d80dddefb, (uint32_t)(row.i_) * 1u, 1u)));
 }
 static inline canon_str fcore_Badges_GetLabel(const fcore_Badges *v, fcore_BadgesRow row) {
     (void)v;
     (void)row;
-    return canon_c_str(fcore_d_fcore_pool, (uint32_t)((uint64_t)canon_c_bits32(fcore_d_Badges_0_L355ede6fc4195669, (uint32_t)(row.i_) * 7u, 7u)), (uint32_t)(UINT64_C(7)));
+    return canon_c_str(fcore_d_fcore_pool, (uint32_t)((uint64_t)canon_c_bits32(fcore_d_Badges_0_L4e997dfd9197fb2d, (uint32_t)(row.i_) * 7u, 7u)), (uint32_t)(UINT64_C(7)));
 }
 
 /// Two items.

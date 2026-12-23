@@ -62,6 +62,11 @@ func intMacro(bits int, signed bool, v int64) string {
 	return fmt.Sprintf(intMacroFormat, "", bits, v)
 }
 
+// wordMacro is the low bits of w, bits of them, as an unsigned literal of that width.
+func wordMacro(bits int, w uint64) string {
+	return fmt.Sprintf(intMacroFormat, upperUnsigned, bits, w&(^uint64(0)>>(bits64-bits)))
+}
+
 // unsignedOf is the unsigned value whose 64 bits v holds: v, or v + 2^64 for a value past INT64_MAX.
 func unsignedOf(v int64) *big.Int {
 	u := big.NewInt(v)

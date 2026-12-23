@@ -82,9 +82,8 @@ func (s *stage) assembleAll() (out, whole []*Package) {
 	return out, whole
 }
 
-// stage is one run of stage E. named maps a declaration (*types.RecordType, EnumType,
-// VariantType or TypeFunc) to its IR type, shared by every package that reaches it; decls,
-// fieldSites, fnObjs and nodeSites locate the IR nodes findings point at; fnByObj is fnObjs reversed.
+// stage is one run of stage E. named maps a declaration (*types.RecordType, EnumType, VariantType or TypeFunc) to its IR type, shared by every package
+// that reaches it; decls, fieldSites, fnObjs and nodeSites locate the IR nodes findings point at; fnByObj is fnObjs reversed.
 type stage struct {
 	ctx             context.Context
 	in              Input
@@ -115,7 +114,7 @@ type stage struct {
 	fieldOwners     map[*RefTarget]string               // a let-path ref's field-declaring record, qualified: what E8004 names for its FieldPkg (reachImports)
 	idSets          map[string]*IDSet                   // each coded table's one IDSet by qualified let, nil for a let that is none (codedSet)
 	binders         []string                            // the binders of the dependent maps the type being converted lies in, innermost last (keyDepth)
-	cData           bool
+	cData           bool                                // a package the run reads has a c data emit, whose containers' member names are in every c emit's scope (CN-08; DECISIONS 781 (2))
 	expansions      []expansion
 }
 

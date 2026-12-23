@@ -39,7 +39,9 @@ const (
 	cZero32         = "f00000000 "
 	cZerosDump      = ".rec.zeros\n[" + cNegZero64 + cZero64 + "]\n"
 	cSourceSuffix   = ".gen.c"
+	cBinRuntime     = "canon_c_bin.c"
 	cHollowName     = ".hollow"
+	cHeldName       = ".held"
 	cTrapsArg       = "traps"
 	cPastProbe      = " parampast "
 	cTrapFlag       = "-DCANON_C_TRAP()=exit(3)"
@@ -108,10 +110,11 @@ func buildCProgram(dir string) (*bbuilt, error) {
 
 // cSources are p's sources, for a failure.
 func cSources(p *bprog) string {
-	return p.files[p.name+"/"+p.name+canonExt] + p.files[p.name+"/rec/rec"+canonExt] + p.files[p.name+"/hollow/hollow"+canonExt]
+	return p.files[p.name+"/"+p.name+canonExt] + p.files[p.name+"/rec/rec"+canonExt] + p.files[p.name+"/hollow/hollow"+canonExt] +
+		p.files[p.name+"/held/held"+canonExt] + p.files[p.name+"/filed/filed"+canonExt]
 }
 
-// cDumpCase compiles every C output of x with row, and per package with values links its driver and compares what it
+// cDumpCase compiles every C output of x with row, and per package with values links its baked emit's driver and compares what it
 // prints with binwire.DumpValue.
 func cDumpCase(t *testing.T, x cbuilt, row cc.Row) {
 	t.Helper()
@@ -123,14 +126,14 @@ func cDumpCase(t *testing.T, x cbuilt, row cc.Row) {
 		}
 	}
 	for _, name := range cOutputs(x.b) {
-		if strings.HasSuffix(name, cSourceSuffix) {
+		if strings.HasSuffix(name, cSourceSuffix) || path.Base(name) == cBinRuntime { // the one data emit's runtime
 			objs = append(objs, cc.Object(t, dir, row, name))
 		}
 	}
 	driven := 0
 	for _, p := range x.b.pkgs {
 		for _, e := range p.Emits {
-			if e.Target != ir.TargetC || len(p.Values) == 0 {
+			if e.Target != ir.TargetC || e.Mode != ir.ModeBaked || len(p.Values) == 0 {
 				continue
 			}
 			cDriven(t, cTree{x, dir, row, objs}, ir.CopyOf(x.b.proj, p, e), e)
@@ -197,7 +200,7 @@ func cDriven(t *testing.T, tr cTree, view *ir.Package, e *ir.Emit) {
 	if want := cWant(t, view, e); bytes != want {
 		t.Errorf("%s seed %d: the C driver differs from DumpValue: %s\n%s", view.Name, x.p.seed, cFirstDiff(bytes, want), clip(cSources(x.p)))
 	}
-	if strings.HasSuffix(view.Name, cHollowName) {
+	if strings.HasSuffix(view.Name, cHollowName) || strings.HasSuffix(view.Name, cHeldName) {
 		cTraps(t, prog, view.Name)
 	}
 }

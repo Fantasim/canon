@@ -1,4 +1,4 @@
 static inline size_t %[1]s(%[2]s code) {
-    const uint64_t i = (uint64_t)code - UINT64_C(%[3]d);
-    return i < UINT64_C(%[4]d) ? (size_t)i : %[4]du;
+    const %[3]s i = %[4]s;
+    return i < %[5]s ? (size_t)i : %[6]du;
 }

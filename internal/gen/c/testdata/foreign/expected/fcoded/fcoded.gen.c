@@ -7,11 +7,11 @@ const unsigned char fcoded_d_fcoded_pool[1] = {
 
 const unsigned char fcoded_d_HolderView_L5bb52206a358736d = 0;
 
-const fcoded_Holders fcoded_d_Holders_La9b0eb388ac7d9b8 = {0};
-const unsigned char fcoded_d_Holders_0_La9b0eb388ac7d9b8[4] = {
+const fcoded_Holders fcoded_d_Holders_L6a9d4ffcd809c578 = {0};
+const unsigned char fcoded_d_Holders_0_L6a9d4ffcd809c578[4] = {
     0x02, 0x00, 0x00, 0x00,
 };
-const unsigned char fcoded_d_Holders_1_La9b0eb388ac7d9b8[4] = {
+const unsigned char fcoded_d_Holders_1_L6a9d4ffcd809c578[4] = {
     0x01, 0x00, 0x00, 0x00,
 };
 
@@ -19,11 +19,11 @@ void fcoded_Holders_Read(const fcoded_Holders *v, fcoded_HoldersRow row, fcoded_
     (void)v;
     (void)row;
     out->has_[0] = 0u;
-    out->badge = (fcore_BadgeId)(uint16_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(fcoded_d_Holders_0_La9b0eb388ac7d9b8, (uint32_t)(row.i_) * 1u, 1u)));
+    out->badge = (fcore_BadgeId)(uint16_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(fcoded_d_Holders_0_L6a9d4ffcd809c578, (uint32_t)(row.i_) * 1u, 1u)));
     out->spare_ = (fcore_BadgeId)0;
-    if ((((uint64_t)canon_c_bits32(fcoded_d_Holders_1_La9b0eb388ac7d9b8, (uint32_t)(row.i_) * 1u, 1u)) != UINT64_C(1)) != 0) {
+    if ((((uint64_t)canon_c_bits32(fcoded_d_Holders_1_L6a9d4ffcd809c578, (uint32_t)(row.i_) * 1u, 1u)) != UINT64_C(1)) != 0) {
         out->has_[0] |= (uint8_t)1u;
-        out->spare_ = (fcore_BadgeId)(uint16_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(fcoded_d_Holders_1_La9b0eb388ac7d9b8, (uint32_t)(row.i_) * 1u, 1u)));
+        out->spare_ = (fcore_BadgeId)(uint16_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(fcoded_d_Holders_1_L6a9d4ffcd809c578, (uint32_t)(row.i_) * 1u, 1u)));
     }
-    out->rank = (int64_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(fcoded_d_Holders_0_La9b0eb388ac7d9b8, (uint32_t)(row.i_) * 1u, 1u)));
+    out->rank = (int64_t)((UINT64_C(1) + (uint64_t)canon_c_bits32(fcoded_d_Holders_0_L6a9d4ffcd809c578, (uint32_t)(row.i_) * 1u, 1u)));
 }

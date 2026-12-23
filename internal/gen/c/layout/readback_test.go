@@ -100,7 +100,7 @@ func sameAs(p *ir.Package, lay *clayout.Package, v *clayout.Value, iv *ir.Value)
 	if err != nil {
 		return fmt.Errorf("reference: %w", err)
 	}
-	r, err := newReader(lay, v)
+	r, err := newReader(p.Name, lay, v)
 	if err != nil {
 		return err
 	}
