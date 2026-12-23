@@ -1,6 +1,7 @@
-/* Hand-written readers of BINARY.md §11's values, of binwire's two others (probe, awards) and of testdata/keys's two
- * (shades, slots), as the generator will write them: each row over a canon_bin_cursor, a collection's String and integer keys in the caller's scratch. A refusal whose
- * template holds a site is given no text here: the driver prints its variant and offset. */
+/* Hand-written readers of BINARY.md §11's values, of binwire's two others (probe, awards) and of testdata/keys's four
+ * (shades, slots, doors, steps), as the generator will write them: each row over a canon_bin_cursor, a collection's String
+ * and integer keys in the caller's scratch. A refusal whose template holds a site is given no text here: the driver prints
+ * its variant and offset. */
 
 typedef struct reader {
     canon_bin_expect want;
@@ -210,6 +211,13 @@ static int64_t slot_at(uint32_t i, canon_str *key) {
     return i == 0u ? -5 : 3;
 }
 
+static bool held_door(int64_t code) { return code >= 1 && code <= 8; }
+static int64_t door_at(uint32_t i, canon_str *key) {
+    static const char names[8][6] = {"north", "east", "south", "west", "up", "down", "inner", "outer"};
+    *key = canon_str_of(names[i]);
+    return (int64_t)i + 1;
+}
+
 static bool read_badge(canon_bin_cursor *c, uint64_t *code) {
     const uint32_t at = canon_bin_offset(c);
     if (!canon_bin_read_uint(c, 65535u, "UInt16", code)) return false;
@@ -298,9 +306,16 @@ static bool row_probe(canon_bin_cursor *c, canon_bin_scratch *s, const canon_bin
 static const canon_bin_id kBadges = {held_badge, badge_at, 4u};
 static const canon_bin_id kStreams = {held_stream, stream_at, 2u};
 static const canon_bin_id kSlots = {held_slot, slot_at, 2u};
+static const canon_bin_id kDoors = {held_door, door_at, 8u};
 
-/* The readers, BINARY.md §11's vector n at n - 1, then awards, probe, shades and slots. Vector 7's is the reader of its data without the
- * package functions, which no C reader reads (CBR-02: flags 0). */
+static bool row_step(canon_bin_cursor *c, canon_bin_scratch *s, const canon_bin_keys *k, uint32_t row) {
+    int64_t n;
+    (void)s, (void)k, (void)row;
+    return read_i64(c, &n);
+}
+
+/* The readers, BINARY.md §11's vector n at n - 1, then awards, probe, shades, slots, doors and steps. Vector 7's is the
+ * reader of its data without the package functions, which no C reader reads (CBR-02: flags 0). */
 static const reader kReaders[] = {
     {{0, 0, 0, CANON_BIN_KIND_VALUE, CANON_BIN_KEYS_NONE}, NULL, row_scalars},
     {{0, 0, 0, CANON_BIN_KIND_VALUE, CANON_BIN_KEYS_NONE}, NULL, row_opts},
@@ -316,4 +331,6 @@ static const reader kReaders[] = {
     {{0, 0, 0, CANON_BIN_KIND_VALUE, CANON_BIN_KEYS_NONE}, NULL, row_probe},
     {{0, 2, 0, CANON_BIN_KIND_KEYED, CANON_BIN_KEYS_ORDINAL}, NULL, row_shade},
     {{INT32_MIN, INT32_MAX, 0, CANON_BIN_KIND_TABLE, CANON_BIN_KEYS_INTEGER}, &kSlots, row_slot},
+    {{INT32_MIN, INT32_MAX, 0, CANON_BIN_KIND_TABLE, CANON_BIN_KEYS_INTEGER}, &kDoors, row_slot},
+    {{0, 0, 0, CANON_BIN_KIND_LIST, CANON_BIN_KEYS_NONE}, NULL, row_step},
 };

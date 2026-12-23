@@ -56,10 +56,10 @@ const (
 	headTail       = 8
 )
 
-// readerNames are the values bin_rows.h's readers read, in its order: BINARY.md §11's vectors 1 to 10, two more of its project, then testdata/keys's two.
+// readerNames are the values bin_rows.h's readers read, in its order: BINARY.md §11's vectors 1 to 10, two more of its project, then testdata/keys's four.
 var readerNames = []string{
 	"vec.scalars", "vec.opts", "vec.drop", "vec.statuses", "vec.cells", "vec.misc", "flow.statuses", "coded.badges", "coded.streams", "coded.rewards",
-	"coded.awards", "vec.probe", "keys.shades", "keys.slots",
+	"coded.awards", "vec.probe", "keys.shades", "keys.slots", "keys.doors", "keys.steps",
 }
 
 // vectorTitle reads a vector heading: its number, its length and its SHA-256.
@@ -164,7 +164,7 @@ func (x vector) verdict(t *testing.T, file []byte) (cruntime.BinCase, string) {
 	return cruntime.NewBinCase(x.line(file), cruntime.RefusalLine(offsetOf(t, r), text)), r.Variant
 }
 
-// noByte are the variants whose text names no byte, each with canon_bin_error's offset: 0 for CBR-09's four, the identifier's first byte for `schema`, which that rule does not list.
+// noByte are the variants whose text names no byte, each with canon_bin_error's offset as CBR-09 gives it: 0, but the identifier's first byte for `schema`.
 var noByte = map[string]int64{"length": 0, "notData": 0, "version": 0, "noRow": 0, "schema": schemaTextAt}
 
 // offsetOf is the offset of a refusal: binwire's, or noByte's where binwire gives none.
@@ -322,7 +322,7 @@ func TestCBinVerdicts(t *testing.T) {
 		for _, file := range hostileFiles(t, x.name) {
 			add(x, file)
 		}
-		for _, file := range slices.Concat(headFaults(x), shortFiles(x)) {
+		for _, file := range slices.Concat(headFaults(x), rowFaults(x), shortFiles(x)) {
 			add(x, file)
 		}
 	}
@@ -355,7 +355,7 @@ func hostileFiles(t *testing.T, name string) [][]byte {
 	return out
 }
 
-// shortFiles are x's file with no row, its head alone with an empty directory and no key, and with its last chunk cut to one word and its padding.
+// shortFiles are x's file with no row, its head alone with an empty directory and no key, and with its last chunk cut to one word and its padding; the last also with row counts whose key ends, no longer than the head or the file, end past the file from where the key column starts.
 func shortFiles(x vector) [][]byte {
 	dir, head := directoryOf(x.file), int(binary.LittleEndian.Uint32(x.file[headSizeAt:]))
 	empty := append(slices.Clone(x.file[:dir]), make([]byte, headTail)...)
@@ -367,34 +367,62 @@ func shortFiles(x vector) [][]byte {
 	}
 	cut := slices.Clone(x.file[:start+sectionAlign])
 	binary.LittleEndian.PutUint32(cut[last:], uint32(len(cut)))
-	return [][]byte{bindiff.Reseal(empty), bindiff.Reseal(cut)}
+	counts := lies(cut, rowCountAt, uint32(head-headTail)/wordBytes, uint32(head)/wordBytes, uint32(len(cut))/wordBytes)
+	return append(counts, bindiff.Reseal(empty), bindiff.Reseal(cut))
 }
 
-// headFaults are heads that lie about their row count or their first section word, sealed again: each count about a chunk's, a section's and the format's bounds, each word about them and about the bytes a String key column leaves its keys.
+// headFaults are heads that lie in one word, sealed again where the seal still fits: a row count about a chunk's, a section's, the head's, the file's and the format's bounds; a head size below the least, about its own and the file's, and past the format's; a schema identifier too short to be one; each of the first section words about them and about the bytes a String key column leaves its keys.
 func headFaults(x vector) [][]byte {
 	var out [][]byte
-	n := binary.LittleEndian.Uint32(x.file[rowCountAt:])
-	for _, rows := range []uint32{0, 1, 2, n - 1, n + 1, 2 * n, 8 * n, chunkRows - 1, chunkRows, chunkRows + 1, 1 << 16, 1<<24 - 1, 1 << 24, 1<<32 - 1} {
-		b := slices.Clone(x.file)
-		binary.LittleEndian.PutUint32(b[rowCountAt:], rows)
-		out = append(out, bindiff.Reseal(b))
+	lie := func(at int, words ...uint32) { out = append(out, lies(x.file, at, words...)...) }
+	n, head, size := binary.LittleEndian.Uint32(x.file[rowCountAt:]), binary.LittleEndian.Uint32(x.file[headSizeAt:]), uint32(len(x.file))
+	tail, dir := head-headTail, directoryOf(x.file)
+	lie(rowCountAt, 0, 1, 2, n-1, n+1, 2*n, 8*n, chunkRows-1, chunkRows, chunkRows+1, 1<<16, 1<<24-1, 1<<24, 1<<32-1)
+	lie(rowCountAt, tail/wordBytes, head/wordBytes, size/wordBytes)
+	for low := uint32(0); low < binwire.MinHeadBytes; low += sectionAlign {
+		lie(headSizeAt, low)
 	}
-	head := int(binary.LittleEndian.Uint32(x.file[headSizeAt:]))
-	room := uint32(head-headTail-directoryOf(x.file)) - 2*wordBytes*((n+chunkRows-1)/chunkRows) - wordBytes*n
-	for at := directoryOf(x.file); at < head-headTail && at < directoryOf(x.file)+maxWords*wordBytes; at += wordBytes {
-		for _, word := range []uint32{0, 1, uint32(head), uint32(len(x.file)), 1<<31 - 1, 1 << 31, 1<<32 - 1, room, room + 1, room + sectionAlign} {
-			b := slices.Clone(x.file)
-			binary.LittleEndian.PutUint32(b[at:], word)
-			out = append(out, bindiff.Reseal(b))
-		}
+	lie(headSizeAt, head-sectionAlign, head+sectionAlign, size, size+sectionAlign, maxFileBytes, 1<<32-sectionAlign)
+	id := binary.LittleEndian.Uint32(x.file[schemaLenAt:]) >> 16 << 16
+	for n := range uint32(maxShortID) {
+		lie(schemaLenAt, id|n)
+	}
+	room := tail - uint32(dir) - 2*wordBytes*((n+chunkRows-1)/chunkRows) - wordBytes*n
+	for at := dir; at < int(tail) && at < dir+maxWords*wordBytes; at += wordBytes {
+		lie(at, 0, 1, head, head+sectionAlign, size, 1<<31-1, 1<<31, 1<<32-1, room, room+1, room+sectionAlign)
 	}
 	return out
 }
 
-// maxWords bounds the words of a head headFaults replaces, each of wordBytes.
+// rowFaults are files whose first chunk lies about its first or its last row end, about the end it has and past the chunk, though not always past the file.
+func rowFaults(x vector) [][]byte {
+	rows := int(min(binary.LittleEndian.Uint32(x.file[rowCountAt:]), chunkRows))
+	first := int(binary.LittleEndian.Uint32(x.file[headSizeAt:]))
+	var out [][]byte
+	for _, at := range []int{first, first + (rows-1)*wordBytes} {
+		end := binary.LittleEndian.Uint32(x.file[at:])
+		out = append(out, lies(x.file, at, 0, end-1, end+1, end+sectionAlign, uint32(len(x.file)), 1<<32-1)...)
+	}
+	return out
+}
+
+// lies are file with each of words written at byte at, sealed again.
+func lies(file []byte, at int, words ...uint32) [][]byte {
+	var out [][]byte
+	for _, word := range words {
+		b := slices.Clone(file)
+		binary.LittleEndian.PutUint32(b[at:], word)
+		out = append(out, bindiff.Reseal(b))
+	}
+	return out
+}
+
+// maxWords bounds the words of a head headFaults replaces, each of wordBytes; maxShortID bounds the schema lengths it writes at schemaLenAt, the word that starts with one.
 const (
-	maxWords  = 40
-	wordBytes = 4
+	maxWords    = 40
+	wordBytes   = 4
+	maxShortID  = 11
+	schemaLenAt = 24
 )
 
 // CODEGEN.md §8a.12 CBR-02, CBR-10, BINARY.md §6.1 steps 1 to 4: a length past 2^30 is refused before any byte is read (the block holds none), whatever the magic; a file cut at every length is refused without a read past it.

@@ -20,6 +20,7 @@ const (
 	tab           = "\t"
 	crcSmallFlag  = "-DCANON_BIN_CRC_SMALL"
 	noTextFlag    = "-DCANON_BIN_NO_TEXT"
+	wrapFlag      = "-fsanitize=unsigned-integer-overflow"
 	caseFmt       = "case %d %.200q: %.400q, want %.400q"
 	countFmt      = "%d lines printed for %d cases"
 )
@@ -33,11 +34,11 @@ type binBuild struct {
 	exe  func() (string, error)
 }
 
-// binBuilds are the driver by gcc with slicing-by-8 and by clang with the nibble table; noTextBuild is it without texts.
+// binBuilds are the driver by gcc with slicing-by-8 and by clang with the nibble table, which traps on unsigned overflow too: no sum or product of the runtime wraps. noTextBuild is it without texts.
 var (
 	binBuilds = []binBuild{
 		{"gcc, slicing-by-8", onceBuilt(gccName)},
-		{"clang, CANON_BIN_CRC_SMALL", onceBuilt(clangName, crcSmallFlag)},
+		{"clang, CANON_BIN_CRC_SMALL", onceBuilt(clangName, crcSmallFlag, wrapFlag)},
 	}
 	noTextBuild = binBuild{"gcc, CANON_BIN_NO_TEXT", onceBuilt(gccName, noTextFlag)}
 	// binDirs are the directories the builds left, which TestMain removes.

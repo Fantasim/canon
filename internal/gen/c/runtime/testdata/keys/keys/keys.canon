@@ -1,4 +1,4 @@
-/// A key column of an enum's ordinals and one of signed codes, each out of order in its file.
+/// A key column of an enum's ordinals and one of signed codes, each out of order in its file; a full byte of retired bits; a list one row past a chunk.
 package keys
 
 /// A key's type.
@@ -6,7 +6,9 @@ enum Tone { red, green, blue }
 
 /// A record keyed by an enum.
 record Shade {
+  /// The key.
   tone: Tone
+  /// Its place in the enum, from 1.
   n: Int
 }
 
@@ -19,6 +21,7 @@ let shades: [Shade] keyed by tone = [
 
 /// A coded table's record, named so that its schema identifier ends on a multiple of 8, with no padding.
 record SlotCode {
+  /// The key: the code its member keeps.
   code: Int32 @stable
 }
 
@@ -27,5 +30,20 @@ let slots: stable table SlotCode = {
   late { code: 3 }
   early { code: -5 }
 }
+
+/// Eight rows, the last one's member retired: its bit is the highest of the one byte that holds them all.
+let doors: stable table SlotCode = {
+  north { code: 1 }
+  east { code: 2 }
+  south { code: 3 }
+  west { code: 4 }
+  up { code: 5 }
+  down { code: 6 }
+  inner { code: 7 }
+  retired outer { code: 8 }
+}
+
+/// One row more than a chunk holds.
+let steps: [Int] = [n for n in 0..257]
 
 emit bin { out: "bin/" }

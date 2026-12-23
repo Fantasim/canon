@@ -92,6 +92,12 @@ static bool untouched(const void *p, size_t n) {
     return true;
 }
 
+static void clear(canon_bin_error *err) {
+    err->code = CANON_BIN_OK;
+    err->value = 0u;
+    err->nargs = 0u;
+}
+
 /* A refusal's offset, then its variant where the runtime holds no text for it, else its text. */
 static void print_refusal(const canon_bin_error *e, const char *label) {
 #ifdef CANON_BIN_NO_TEXT
@@ -143,7 +149,11 @@ static bool read_file(const reader *r, const uint8_t *b, size_t len, const char 
     want.schema_len = (uint16_t)canon_str_of(schema).len;
     if (!canon_bin_read_head(h, b, len, &want, schema, r->id, err)) return false;
     for (c = 0u; c < h->chunks; ++c) {
-        if (!canon_bin_read_chunk(h, c, &k, err)) return false;
+        dirty(&k, sizeof k);
+        if (!canon_bin_read_chunk(h, c, &k, err)) {
+            if (!untouched(&k, sizeof k)) exit(21); /* a chunk is written only when it holds */
+            return false;
+        }
         for (j = 0u; j < k.rows; ++j) {
             canon_bin_cursor cur;
             canon_bin_row(&k, j, &cur, err);
@@ -199,15 +209,21 @@ static bool finds_str(const canon_bin_keys *k, uint32_t i) {
 static void check_open(const reader *r, const canon_bin_head *h, size_t len) {
     const uint8_t *b = h->k.b;
     const uint32_t rows = h->k.rows;
-    uint32_t i, n, before = 0u;
+    canon_bin_error err;
+    canon_bin_chunk k;
+    canon_bin_cursor row;
+    uint32_t i, n;
+    clear(&err);
+    dirty(&k, sizeof k);
     if (canon_bin_file_end(b, h->head, h->dir, rows) != len || h->dir != canon_bin_directory(b)) exit(4);
     if (h->k.form == CANON_BIN_KEYS_NONE && (h->k.keys != 0u || h->k.order != 0u)) exit(18);
     if (h->k.form != CANON_BIN_KEYS_STRING && h->k.text != 0u) exit(18);
     if (r->want.kind != CANON_BIN_KIND_TABLE && h->retired != 0u) exit(18);
     for (i = 0u; i < rows; ++i) {
         const uint8_t *p = canon_bin_row_at(b, h->head, h->dir, rows, i, &n);
-        if (p < b + h->head || p + n > b + len) exit(5);
-        if (i > 0u && i % 256u != 0u && p != canon_bin_row_at(b, h->head, h->dir, rows, i - 1u, &before) + before) exit(6);
+        if (i % 256u == 0u && !canon_bin_read_chunk(h, i / 256u, &k, &err)) exit(5);
+        canon_bin_row(&k, i % 256u, &row, &err);
+        if (p != row.p || p + n != row.end) exit(6); /* row_at trusts the bytes the chunk's reader checked */
         if (h->k.form == CANON_BIN_KEYS_NONE) continue;
         if (!(h->k.form == CANON_BIN_KEYS_STRING ? finds_str(&h->k, i) : finds_int(&h->k, i))) exit(7);
     }
@@ -228,13 +244,15 @@ static void file_case(char *f[MAX_FIELDS]) {
     canon_bin_scratch_measure(&s);
     (void)open_file(r, b, len, f[4], &s, &h, &err);
     need = canon_bin_need(&s);
-    if (need > 4u * len) exit(10);
+    if (need / 4u > len) exit(10);
     if (f[0][0] == 'n') printf("need %lu: ", (unsigned long)need);
     if (need > 0u) {
-        words = (uint32_t *)block(need - 4u);
-        canon_bin_scratch_open(&s, words, need - 4u);
-        if (open_file(r, b, len, f[4], &s, &h, &err)) exit(11);
-        free(words);
+        for (i = 1u; i <= 4u; ++i) { /* one byte short is short: the last position would end past the block */
+            words = (uint32_t *)block(need - i);
+            canon_bin_scratch_open(&s, words, need - i);
+            if (open_file(r, b, len, f[4], &s, &h, &err)) exit(11);
+            free(words);
+        }
         canon_bin_scratch_open(&s, NULL, need);
         if (open_file(r, b, len, f[4], &s, &h, &err) || err.code != CANON_BIN_SCRATCH || err.args[0].num != 0u) exit(8);
     }
@@ -350,12 +368,6 @@ static bool read_item(canon_bin_cursor *c, const char *op, const char *a, const 
     }
     if (again != c->p) exit(13);
     return true;
-}
-
-static void clear(canon_bin_error *err) {
-    err->code = CANON_BIN_OK;
-    err->value = 0u;
-    err->nargs = 0u;
 }
 
 /* A cursor over the n bytes at b as one row, at level 0. */
@@ -501,21 +513,42 @@ static void argument(canon_bin_arg *a, const char *s) {
     }
 }
 
+/* The n bytes at p, padding and all: kept, then held against what they were. */
+static void copy(unsigned char *to, const void *p, size_t n) {
+    const unsigned char *from = (const unsigned char *)p;
+    size_t i;
+    for (i = 0u; i < n; ++i) to[i] = from[i];
+}
+static bool same(const unsigned char *a, const void *p, size_t n) {
+    const unsigned char *b = (const unsigned char *)p;
+    size_t i;
+    for (i = 0u; i < n; ++i) {
+        if (a[i] != b[i]) return false;
+    }
+    return true;
+}
+
 static void text_case(char *f[MAX_FIELDS], int n) {
     const size_t cap = (size_t)strtoull(f[3], NULL, 10);
     char *buf = (char *)block(cap);
-    canon_bin_arg args[3];
+    canon_bin_arg args[3], later[3];
     canon_bin_error err;
+    unsigned char first[sizeof err];
     size_t whole;
     int i;
+    argument(&later[0], "i-1");
+    argument(&later[1], "tlater");
+    argument(&later[2], "u7");
     dirty(&err, sizeof err);
     clear(&err);
     for (i = 5; i < n; ++i) argument(&args[i - 5], f[i]);
     if (canon_bin_fail(&err, (canon_bin_code)atoi(f[1]), (uint32_t)strtoul(f[4], NULL, 10), f[2][0] == '-' ? NULL : f[2], args,
-                       (uint8_t)(n - 5)) ||
-        canon_bin_fail(&err, CANON_BIN_NOT_DATA, 1u, NULL, NULL, 0u)) {
+                       (uint8_t)(n - 5))) {
         exit(15);
     }
+    copy(first, &err, sizeof err);
+    if (canon_bin_fail(&err, CANON_BIN_NOT_DATA, 1u, "{a} {b} {c}", later, 3u)) exit(15);
+    if (!same(first, &err, sizeof err)) exit(22); /* the first failure is kept whole */
     whole = canon_bin_render(&err, "the/data.cbin", buf, cap);
     printf("%lu %s\n", (unsigned long)whole, cap == 0u ? "" : buf);
     free(buf);
@@ -524,11 +557,12 @@ static void text_case(char *f[MAX_FIELDS], int n) {
 
 /* A hash (FNV-1a over 32-bit words) of the CRCs of every length from 0 to 4096 at every offset from 0 to 7. */
 static uint32_t crcs(const uint8_t *b) {
-    uint32_t h = 2166136261u, at, n;
+    uint64_t h = 2166136261u; /* 64 bits, so that no product wraps */
+    uint32_t at, n;
     for (at = 0u; at < 8u; ++at) {
-        for (n = 0u; n <= 4096u; ++n) h = (h ^ canon_bin_crc32c(b + at, n)) * 16777619u;
+        for (n = 0u; n <= 4096u; ++n) h = ((h ^ canon_bin_crc32c(b + at, n)) * 16777619u) & 0xFFFFFFFFu;
     }
-    return h;
+    return (uint32_t)h;
 }
 
 int main(void) {

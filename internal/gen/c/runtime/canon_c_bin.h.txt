@@ -82,8 +82,8 @@ typedef struct canon_bin_arg {
 
 typedef struct canon_bin_error {
     canon_bin_code code; /* the E8154 variant */
-    uint32_t offset;     /* the failing item's, from the start of the file; 0 where the text names no byte (length, notData,
-                          * version, noRow) */
+    uint32_t offset;     /* the failing item's, from the start of the file; 0 for length, notData, version and noRow, whose
+                          * texts name no byte; 26 for schema, the identifier's first byte */
     uint16_t value;      /* in a snapshot, the value's position; else 0 */
     uint8_t nargs;
     const char *tmpl;      /* the raw template; NULL under CANON_BIN_NO_TEXT */
@@ -150,7 +150,7 @@ static inline void canon_bin_set_f32(float *v, uint32_t u) {
     size_t i;
     for (i = 0; i < sizeof u; ++i) to[i] = from[i];
 }
-static inline int64_t canon_bin_zigzag(uint64_t u) { return (int64_t)((u >> 1) ^ (~(u & 1u) + 1u)); }
+static inline int64_t canon_bin_zigzag(uint64_t u) { return (int64_t)((u & 1u) != 0u ? ~(u >> 1) : u >> 1); }
 /* Bit i of a bit set. */
 static inline bool canon_bin_bit(const uint8_t *bits, uint32_t i) { return ((uint32_t)bits[i >> 3] >> (i & 7u) & 1u) != 0u; }
 
@@ -353,7 +353,7 @@ uint32_t canon_bin_file_end(const uint8_t *b, uint32_t head, uint32_t dir, uint3
 /* ---- the scratch: one stack of 4-byte key positions and of a recursive type's levels ---- */
 
 typedef struct canon_bin_scratch {
-    uint32_t *words; /* NULL: only count, storing nothing */
+    uint32_t *words; /* NULL on a measuring scratch, and where Open was given none */
     uint64_t size;
     uint64_t held; /* bytes charged now, a multiple of 4: a caller keeps it as the mark it gives back to */
     uint64_t peak;
@@ -366,7 +366,8 @@ static inline void canon_bin_scratch_open(canon_bin_scratch *s, uint32_t *words,
     s->held = 0u;
     s->peak = 0u;
 }
-/* ScratchSize's: every charge fits. */
+/* ScratchSize's, a measuring scratch: it has no words to write, so every charge fits and is only counted, and no repeat is
+ * found. */
 static inline void canon_bin_scratch_measure(canon_bin_scratch *s) {
     s->words = NULL;
     s->size = UINT64_MAX;
@@ -375,15 +376,17 @@ static inline void canon_bin_scratch_measure(canon_bin_scratch *s) {
 }
 /* Holds bytes more (a multiple of 4), else `scratch` at offset at, and nothing more held. A level's words then end at
  * words + held / 4. They are 4-byte aligned and no more, so a level's struct holds uint32_t members only: no pointer, no
- * size_t, no uint64_t. */
+ * size_t, no uint64_t. On a measuring scratch it succeeds with words NULL: a level is counted and has no words, so its
+ * caller neither writes nor reads one there, and keeps its levels in a fixed stack of CANON_BIN_LEVELS of its own. */
 bool canon_bin_charge(canon_bin_scratch *s, uint32_t bytes, uint32_t at, canon_bin_error *err);
-/* Holds one key position: the offset of a key just read, or of a keyed list's element. */
+/* Holds one key position: the offset of a key just read, or of a keyed list's element. A measuring scratch only counts it. */
 bool canon_bin_push(canon_bin_scratch *s, uint32_t at, canon_bin_error *err);
 /* The keys at the offsets a and b in any one total order: <0, 0, >0. */
 typedef int (*canon_bin_compare)(const void *with, uint32_t a, uint32_t b);
 /* Judges a collection's keys once read, or once a later one failed: the first of the n positions held since mark whose key
  * repeats an earlier one's is `keyRepeat`, in place of a failure met after it but never of `scratch`. Gives everything
- * held since mark back. True when no key repeats and nothing failed. */
+ * held since mark back. True when no key repeats and nothing failed; on a measuring scratch no repeat is looked for, and true
+ * says only that nothing failed: Open is what judges the keys. */
 bool canon_bin_judge(canon_bin_scratch *s, uint64_t mark, uint32_t n, canon_bin_compare compare, const void *with,
                      canon_bin_error *err);
 /* The most bytes ever held, as ScratchSize gives it. */
