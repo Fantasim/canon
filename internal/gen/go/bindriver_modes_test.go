@@ -166,16 +166,19 @@ const bdAllocAttempts = 3
 // bdVerdictChanged reports a reader whose verdict on file i differs between two runs of the same bytes.
 const bdVerdictChanged = "file %d: verdict %v %q, then %v %q in a later attempt"
 
-// bdLeastAlloc is measure's blocks and calls of its first attempt, each block's Bytes lowered to the least of bdAllocAttempts attempts: a file allocating more than its bound in every attempt keeps the bound's overshoot.
+// bdLeastAlloc is measure's blocks and calls of its first attempt, each block's Bytes and each read's calls lowered to the least of bdAllocAttempts attempts, since Go's runtime allocates now and then by itself (5 times when it starts a thread): what allocates in every attempt keeps its overshoot.
 func bdLeastAlloc(measure func() ([]bindiff.Alloc, []bdCalls)) ([]bindiff.Alloc, []bdCalls, error) {
 	blocks, calls := measure()
 	for range bdAllocAttempts - 1 {
-		again, _ := measure()
+		again, more := measure()
 		for i := range blocks {
 			if again[i].OK != blocks[i].OK || again[i].Err != blocks[i].Err {
 				return blocks, calls, fmt.Errorf(bdVerdictChanged, i, blocks[i].OK, blocks[i].Err, again[i].OK, again[i].Err)
 			}
 			blocks[i].Bytes = min(blocks[i].Bytes, again[i].Bytes)
+		}
+		for i := range min(len(calls), len(more)) {
+			calls[i].read = min(calls[i].read, more[i].read)
 		}
 	}
 	return blocks, calls, nil
@@ -193,25 +196,27 @@ func TestBdLeastAllocVerdict(t *testing.T) {
 	}
 }
 
-// BINARY.md §7 (n × S, measured by runtime.MemStats): one noisy attempt does not fail a file, and a file past its bound in every attempt keeps the least overshoot, so the bound still fails it.
+// BINARY.md §7 (n × S, measured by runtime.MemStats), ADR-0028 §10.4 B4: one noisy attempt does not fail a file, and a file past its bound, or a read that allocates, in every attempt keeps the least overshoot, so it still fails.
 func TestBdLeastAlloc(t *testing.T) {
 	const bound = 512
 	for _, c := range []struct {
 		name  string
 		bytes []uint64
 		want  uint64
+		reads [bdAllocAttempts]int
+		read  int
 	}{
-		{"one noisy attempt", []uint64{5624, 300, 5000}, 300},
-		{"the first attempt is the quiet one", []uint64{300, 5624, 5000}, 300},
-		{"every attempt past the bound", []uint64{5624, 4000, 5000}, 4000},
+		{"one noisy attempt", []uint64{5624, 300, 5000}, 300, [bdAllocAttempts]int{5, 0, 0}, 0},
+		{"the first attempt is the quiet one", []uint64{300, 5624, 5000}, 300, [bdAllocAttempts]int{0, 5, 0}, 0},
+		{"every attempt past the bound", []uint64{5624, 4000, 5000}, 4000, [bdAllocAttempts]int{6, 1, 1}, 1},
 	} {
 		n := 0
-		blocks, _, err := bdLeastAlloc(func() ([]bindiff.Alloc, []bdCalls) {
+		blocks, calls, err := bdLeastAlloc(func() ([]bindiff.Alloc, []bdCalls) {
 			n++
-			return []bindiff.Alloc{{Bytes: c.bytes[n-1], OK: true}}, []bdCalls{{}}
+			return []bindiff.Alloc{{Bytes: c.bytes[n-1], OK: true}}, []bdCalls{{read: c.reads[n-1]}}
 		})
-		if err != nil || n != bdAllocAttempts || blocks[0].Bytes != c.want || (blocks[0].Bytes > bound) != (c.want > bound) {
-			t.Errorf("%s: %d attempts, got %d bytes, want %d", c.name, n, blocks[0].Bytes, c.want)
+		if err != nil || n != bdAllocAttempts || blocks[0].Bytes != c.want || (blocks[0].Bytes > bound) != (c.want > bound) || calls[0].read != c.read {
+			t.Errorf("%s: %d attempts, got %d bytes and %d calls, want %d and %d", c.name, n, blocks[0].Bytes, calls[0].read, c.want, c.read)
 		}
 	}
 }
