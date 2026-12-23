@@ -44,8 +44,8 @@ func init() {
 	genRules[TargetCpp][ModeBaked] = append(append(append(slices.Clone(bakedHead), (*stage).checkSelfReads, (*stage).checkLegacyStructs), bakedMid...), (*stage).checkUnselectedTableReads)
 	// c refuses what baked cpp refuses but a legacy struct, which no c emit writes, and a translated fn's reads, its translated fns being CTranslatedFn alone; in types mode what every mode refuses: it decodes nothing (CODEGEN.md §8a.1, §8a.9; CONFORMANCE.md §1; DECISIONS 721, 730).
 	genRules[TargetC][ModeBaked], genRules[TargetC][ModeTypes] = append(slices.Clone(bakedHead), bakedMid...), common
-	// a c data emit reads binary files as every data emit does, dependents and other packages' classes included, but judges no JSON key (InlineFoldedKey), which nothing C++ baked writes needs; a define key is refused beside E8013, whose way out, baked mode, refuses it too (CODEGEN.md §2.2, §5.9, §5.10, §8a.9).
-	genRules[TargetC][ModeData] = append(slices.Clone(bakedHead), (*stage).checkCppDependents, (*stage).checkForeignReads, (*stage).checkDefineKeys, (*stage).checkForeignOpenEnums)
+	// a c data emit reads binary files as every data emit does, dependents and other packages' classes included, but judges no JSON key (InlineFoldedKey), which nothing C++ baked writes needs; a define key is refused beside E8013, whose way out, baked mode, refuses it too; an opened enum needs the open option emit c has not (E8003) (CODEGEN.md §2.1, §2.2, §5.9, §5.10, §8a.9).
+	genRules[TargetC][ModeData] = append(slices.Clone(bakedHead), (*stage).checkCppDependents, (*stage).checkForeignReads, (*stage).checkDefineKeys)
 	genRules[TargetCpp][ModeTypes] = append(slices.Clone(cppCode), (*stage).checkCppDefaults, (*stage).checkTypesInputs, (*stage).checkOpenEnumFns)
 }
 

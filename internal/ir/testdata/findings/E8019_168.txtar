@@ -1,0 +1,24 @@
+CODEGEN.md §2.7, §8a.9, DECISIONS 292: a c data emit refuses a by-value cycle of classes as every c emit that writes views does: a variant whose case holds the variant by value has no finite view: RecursiveVariantCase.
+-- a/a.canon --
+package a
+
+/// A tree.
+variant Tree {
+  /// A leaf.
+  leaf {
+    /// Its number.
+    n: Int
+  }
+  /// A branch.
+  branch {
+    /// Its left.
+    left: Tree
+  }
+}
+
+emit c { out: "@features/a/c", mode: data }
+-- findings.txt --
+error[E8019]  a/a.canon:11:3
+  emit c in data mode cannot generate a variant that recurses through a case; hold the recursion through an optional field or a ref
+
+1 error, 0 warnings in 1 package (…)

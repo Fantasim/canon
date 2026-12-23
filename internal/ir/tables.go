@@ -21,16 +21,14 @@ var defineKinds = []types.Kind{types.Int, types.Enum, types.Bool, types.String}
 // cppRuntimeNames are the runtime headers' identifiers, which a define cannot take (CODEGEN.md §7.9).
 var cppRuntimeNames = sync.OnceValue(func() map[string]bool { return nameSet(cppruntime.Identifiers()...) })
 
-// The C name sets gen/c/runtime holds, read, never copied (CODEGEN.md §3.4 CN-06, §3.5 CN-08; DECISIONS 722, 733, 739): C23's and C++20's keywords together, which a derived C name may not be (E8011 cReserved); C23's keywords C++20 lacks, which a define of a package with a C emit may not be, beside cRuntimeNames; the C library list (E8011 cLibrary).
+// The C name sets gen/c/runtime holds, read, never copied (CODEGEN.md §3.4 CN-06, §3.5 CN-08; DECISIONS 722, 733, 739): C23's and C++20's keywords together, which a derived C name may not be (E8011 cReserved); C23's keywords C++20 lacks, which a define of a package with a C emit may not be, beside cRuntimeNames, in a run with a C data emit and without; the C library list (E8011 cLibrary).
 var (
 	cKeywords = sync.OnceValue(func() map[string]bool {
 		return nameSet(slices.Concat(cruntime.C23Keywords(), cruntime.Cpp20Keywords())...)
 	})
-	cOnlyKeywords = sync.OnceValue(func() map[string]bool { return cOnly(cruntime.C23Keywords(), nameSet(cruntime.Cpp20Keywords()...)) })
-	cRuntimeNames = sync.OnceValue(func() []string { // what every C emit holds in the program's one scope (CN-08): canon_c.h's and canon_c_bin.h's identifiers, then a data emit's prototype words (DECISIONS 748 (6))
-		return slices.Concat(cruntime.Identifiers(), cruntime.BinIdentifiers(), cOpenParams)
-	})
-	cRuntimeIdents = sync.OnceValue(func() map[string]bool { return nameSet(cRuntimeNames()...) })
+	cOnlyKeywords  = sync.OnceValue(func() map[string]bool { return cOnly(cruntime.C23Keywords(), nameSet(cruntime.Cpp20Keywords()...)) })
+	cHeaderNames   = sync.OnceValue(func() map[string]bool { return nameSet(cRuntimeNames(false)...) })
+	cDataNames     = sync.OnceValue(func() map[string]bool { return nameSet(cRuntimeNames(true)...) })
 	cLibraryNames  = sync.OnceValue(func() map[string]bool { return nameSet(cruntime.CLibrary()...) })
 	cReservedShape = regexp.MustCompile(cruntime.CReservedPattern)
 )
@@ -56,7 +54,7 @@ var (
 	cContainedKinds  = map[types.Kind]bool{types.Record: true, types.Variant: true, types.List: true, types.Map: true, types.DepMap: true, types.Table: true}
 	cMemberShape     = regexp.MustCompile(cruntime.CMemberPattern)
 	cMethodWrites    = []string{cruntime.CParamView, cruntime.CParamRow, cruntime.CParamCells} // a finite method's receiver and cells parameters, its cell reader's included (CS-11, CS-20; DECISIONS 759 (1))
-	cCellWrites      = []string{cruntime.CParamView, cruntime.CParamCells}                     // a data emit's cell reader's, the one form a finite method has there (CS-23)
+	cCellWrites      = []string{cruntime.CParamView, cruntime.CParamCells}                     // a data emit's cell reader's, the one form a finite method has there (CS-20, CS-23)
 	cOpenParams      = []string{                                                               // a data emit's opens' and scratch sizes' parameters (§5.11, §8a.12 CBR-01)
 		cruntime.CParamBytes, cruntime.CParamLen, cruntime.CParamScratch, cruntime.CParamScratchBytes, cruntime.CParamNeed, cruntime.CParamErr, cruntime.CParamSnapshot, cruntime.CParamFiles,
 	}

@@ -1,0 +1,28 @@
+CODEGEN.md §3.5 CN-08, §7.9, DECISIONS 713, 779 (2): the defines of a package that is not selected are judged as the selected ones' are: in a run with no c data emit level, an identifier of canon_c_bin.h, is a free define name, so two packages that both write it are E8005 `define`.
+-- a/a.canon --
+package a
+
+/// Words the defines keep.
+enum Word @cpp(defines: "") {
+  /// A level.
+  level
+}
+
+emit c { out: "@features/a/c" }
+-- b/b.canon --
+package b
+
+/// Words the defines keep.
+enum Word @cpp(defines: "") {
+  /// A level.
+  level
+}
+
+emit c { out: "@features/b/c" }
+-- selected.txt --
+a
+-- findings.txt --
+error[E8005]  a/a.canon:9:6
+  #define level is written for both a.Word.level and b.Word.level; change one prefix, or rename one declaration
+
+1 error, 0 warnings in 2 packages (…)

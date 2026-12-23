@@ -88,6 +88,11 @@ func (pl *CNamePlan) CellPosition(p string, fn *ExportFn) string {
 // CellFn is method fn's cell reader at p, pfx_<P>_<Fn>Cell, which reads a cell of the view's cells handle (CN-05, CS-20, CS-23).
 func (pl *CNamePlan) CellFn(p string, fn *ExportFn) string { return pl.name(pl.CellPosition(p, fn)) }
 
+// ReadCellFn is a data emit's reader of a cell of method fn's record or variant result into its view, pfx_<P>_Read<Fn>Cell, in the place of CellFn, whose row handle only a baked emit has (CN-05, CS-20; DECISIONS 779 (1)).
+func (pl *CNamePlan) ReadCellFn(p string, fn *ExportFn) string {
+	return pl.name(p, cruntime.CRead+fnWord(fn)+cruntime.CCell)
+}
+
 // SegmentPosition is recursive class c's segment in a value of type t at root, root or root_<C> (CN-04, CL-02).
 func (pl *CNamePlan) SegmentPosition(root string, t *TypeRef, c Type) string {
 	if rowClass(t) == c {

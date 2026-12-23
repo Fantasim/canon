@@ -1,0 +1,179 @@
+CODEGEN.md §3.5 CN-08, DECISIONS 713, 779 (2): in a run with no c data emit no name of canon_c_bin.h and no parameter of a data emit's opens is taken: defines named level, shift and scratch_bytes, and CANON_BIN_OK, which prefix CANON gives the enum BIN, are free, as in 0.5.2. A baked emit writes no view and no Read of a record that holds nothing (CS-20) and no cursor over optional elements or values (DECISIONS 750 (2)), so names spelled as those are free too; a finite method of a record result keeps <Fn>Cell, and Read<Fn>Cell is a data emit's (DECISIONS 779 (1)).
+-- a/a.canon --
+package a
+
+/// Words the defines keep.
+enum Word @cpp(defines: "") {
+  /// An identifier of canon_c_bin.h.
+  level
+  /// Another.
+  shift
+  /// A parameter of a data emit's open.
+  scratch_bytes
+}
+
+/// An enum.
+enum BIN {
+  /// A member.
+  OK
+}
+
+emit c { out: "@features/a/c", prefix: "CANON" }
+-- b/b.canon --
+package b
+
+/// A record that holds nothing.
+record Nil {}
+
+/// A tone.
+enum Tone { red, blue }
+
+/// A cost.
+record Cost {
+  /// Its gold.
+  gold: Int
+}
+
+/// A row.
+record Row {
+  /// Its slots, some empty.
+  slots: [Int?]
+  /// Its marks, some empty.
+  marks: {String: Int?}
+  /// Nothing.
+  nil: Nil
+  /// Its cost in a tone.
+  export fn costIn(self, t: Tone) -> Cost { return { gold: 1 } }
+}
+
+/// The rows.
+let rows: table Row = {
+  first { slots: [none], marks: { "a": none }, nil: {} }
+}
+
+/// The empty rows.
+let nils: table Nil = {
+  first {}
+}
+
+/// Spelled as a view Nil has not.
+@c(name: "NilView")
+const FREE_VIEW = 1
+
+/// Spelled as a Read nils has not.
+@c(name: "Nils_Read")
+const FREE_READ = 2
+
+/// Spelled as a cursor a list of optionals has not.
+@c(name: "Rows_Slots_Begin")
+const FREE_BEGIN = 3
+
+/// Spelled as a cursor a map of optionals has not.
+@c(name: "Rows_Marks_Next")
+const FREE_NEXT = 4
+
+/// Spelled as a data emit's reader of costIn's cells.
+@c(name: "Rows_ReadCostInCell")
+const FREE_CELL = 5
+
+emit c { out: "@features/b/c" }
+-- names.txt --
+a
+  CANON CANON_BIN
+  CANON CANON_BIN_FromWire
+  CANON CANON_BIN_IsRetired
+  CANON CANON_BIN_Member
+  CANON CANON_BIN_OK
+  CANON CANON_BIN_ToName
+  CANON CANON_BIN_ToWire
+  CANON CANON_C_GEN_a_CANON_H
+  CANON CANON_Word
+  CANON CANON_Word_FromWire
+  CANON CANON_Word_IsRetired
+  CANON CANON_Word_Member
+  CANON CANON_Word_ToName
+  CANON CANON_Word_ToWire
+  CANON CANON_Word_level
+  CANON CANON_Word_scratch_bytes
+  CANON CANON_Word_shift
+  CANON CANON_d_a_pool
+  CANON CANON_kBINCount
+  CANON CANON_kWordCount
+  CANON level
+  CANON scratch_bytes
+  CANON shift
+b
+  b CANON_C_GEN_b_H
+  b b_CostView
+  b b_GetNils
+  b b_GetRows
+  b b_NilId
+  b b_NilId_FromWire
+  b b_NilId_IsRetired
+  b b_NilId_ToWire
+  b b_NilView
+  b b_Nils
+  b b_NilsRow
+  b b_Nils_At
+  b b_Nils_Find
+  b b_Nils_Get
+  b b_Nils_GetId
+  b b_Nils_Key
+  b b_Nils_Len
+  b b_Nils_Read
+  b b_Nils_Retired
+  b b_RowId
+  b b_RowId_FromWire
+  b b_RowId_IsRetired
+  b b_RowId_ToWire
+  b b_RowView
+  b b_Rows
+  b b_RowsRow
+  b b_Rows_At
+  b b_Rows_CostIn
+  b b_Rows_CostInCell
+  b b_Rows_CostInCellRow
+  b b_Rows_CostInCell_GetGold
+  b b_Rows_CostInCell_Read
+  b b_Rows_Find
+  b b_Rows_Get
+  b b_Rows_GetId
+  b b_Rows_GetMarks
+  b b_Rows_GetNil
+  b b_Rows_GetSlots
+  b b_Rows_Key
+  b b_Rows_Len
+  b b_Rows_Marks_Find
+  b b_Rows_Marks_KeyAt
+  b b_Rows_Marks_Len
+  b b_Rows_Marks_Next
+  b b_Rows_Marks_ValueAt
+  b b_Rows_NilRow
+  b b_Rows_Read
+  b b_Rows_ReadCostInCell
+  b b_Rows_Retired
+  b b_Rows_Slots_At
+  b b_Rows_Slots_Begin
+  b b_Rows_Slots_Len
+  b b_Tone
+  b b_Tone_FromWire
+  b b_Tone_IsRetired
+  b b_Tone_Member
+  b b_Tone_ToName
+  b b_Tone_ToWire
+  b b_Tone_blue
+  b b_Tone_red
+  b b_d_b_pool
+  b b_kNilIdCount
+  b b_kRowIdCount
+  b b_kToneCount
+  b.Row.costIn cells
+  b.Row.costIn r
+  b.Row.costIn row
+  b.Row.costIn t
+  b.Row.costIn v
+  b_CostView gold
+  b_RowView costIn
+  b_RowView marks
+  b_RowView nil
+  b_RowView slots

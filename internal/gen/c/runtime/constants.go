@@ -59,11 +59,11 @@ const (
 	CMemberRow, CMemberReserved       = "i_", "reserved_"
 )
 
-// The names a data emit adds (CODEGEN.md §3.3 CN-03, CN-05, §5.11, §8a.12 CBR-01; DECISIONS 769, 772): a value's open and its scratch size, the snapshot of the @reload values and the struct of their files' bytes, and the end of that struct's length members.
+// The names a data emit adds (CODEGEN.md §3.3 CN-03, CN-05, §5.11, §8a.12 CBR-01; DECISIONS 769, 772): a value's open and its scratch size, the snapshot of the @reload values and the struct of their files' bytes, the end of that struct's length members, and the end of a define table's name (§5.8, DECISIONS 779 (4)).
 const (
 	COpen, CScratchSize       = "Open", "ScratchSize"
 	CSnapshot, CSnapshotBytes = "Snapshot", "SnapshotBytes"
-	CMemberLen                = "_len"
+	CMemberLen, CDefines      = "_len", "Defines"
 )
 
 // The parameters of a data emit's open and scratch size prototypes (CODEGEN.md §5.11, §8a.12 CBR-01; DECISIONS 748 (6)): a file's bytes and their count, the caller's scratch and its bytes, the peak found, the refusal, a snapshot and its files.

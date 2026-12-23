@@ -2,6 +2,7 @@ package ir_test
 
 import (
 	"context"
+	"fmt"
 	"regexp"
 	"slices"
 	"strings"
@@ -222,13 +223,13 @@ func TestCWords(t *testing.T) {
 		cruntime.CParamEval, cruntime.CParamView, cruntime.CParamRow, cruntime.CParamCells, cruntime.CStampMark, cruntime.CPool,
 		cruntime.CMemberAs, cruntime.CMemberKind, cruntime.CMemberBranch, cruntime.CMemberHas,
 		cruntime.CParamWire, cruntime.CParamOut, cruntime.CParamCode, cruntime.CParamPos, cruntime.CParamIndex, cruntime.CLocalProbe, cruntime.CLocalAt,
-		cruntime.COpen, cruntime.CScratchSize, cruntime.CSnapshot, cruntime.CSnapshotBytes, cruntime.CMemberLen,
+		cruntime.COpen, cruntime.CScratchSize, cruntime.CSnapshot, cruntime.CSnapshotBytes, cruntime.CMemberLen, cruntime.CDefines,
 		cruntime.CParamBytes, cruntime.CParamLen, cruntime.CParamScratch, cruntime.CParamScratchBytes, cruntime.CParamNeed, cruntime.CParamErr, cruntime.CParamSnapshot, cruntime.CParamFiles,
 	}
 	want := strings.Fields("ToName ToWire FromWire IsRetired Member LiveMember FromCode ToPosition View Kind Branch Id " +
 		"Len At ReadAt Get GetId Find FindBy Key Retired Read ReadRec Begin Next KeyAt ValueAt ReadValueAt AtValue GetKind As " +
 		"Value Row Elem Cell Result ev v row cells _L pool as kind branch has_ wire out code p i probe at " +
-		"Open ScratchSize Snapshot SnapshotBytes _len bytes len scratch scratch_bytes need err s in")
+		"Open ScratchSize Snapshot SnapshotBytes _len Defines bytes len scratch scratch_bytes need err s in")
 	if !slices.Equal(got, want) {
 		t.Errorf("C words %v, want %v", got, want)
 	}
@@ -297,6 +298,17 @@ func TestCNamesUnderRefusedMode(t *testing.T) {
 	w.add(t, "a/a.canon", []byte(cRefusedModeNames))
 	w.build(t)
 	out := w.findings(t)
+	got := cCodesOf(out)
+	if want := []diag.Code{diag.E8005.Def().Code, diag.E8009.Def().Code}; !slices.Equal(got, want) || !strings.Contains(out, "a_A_B_C") {
+		t.Errorf("codes %v, want %v with a_A_B_C:\n%s", got, want, out)
+	}
+	if strings.Contains(out, "a_TierId") {
+		t.Errorf("an id only baked mode declares is judged under a refused mode:\n%s", out)
+	}
+}
+
+// cCodesOf are the codes of findings out, each once, sorted.
+func cCodesOf(out string) []diag.Code {
 	var got []diag.Code
 	for _, m := range reFindingCode.FindAllStringSubmatch(out, -1) {
 		if c := diag.Code(m[1]); !slices.Contains(got, c) {
@@ -304,11 +316,37 @@ func TestCNamesUnderRefusedMode(t *testing.T) {
 		}
 	}
 	slices.Sort(got)
-	if want := []diag.Code{diag.E8005.Def().Code, diag.E8009.Def().Code}; !slices.Equal(got, want) || !strings.Contains(out, "a_A_B_C") {
-		t.Errorf("codes %v, want %v with a_A_B_C:\n%s", got, want, out)
-	}
-	if strings.Contains(out, "a_TierId") {
-		t.Errorf("an id only baked mode declares is judged under a refused mode:\n%s", out)
+	return got
+}
+
+// cLevelDefine is package %s with an @cpp(defines:) enum whose member level is an identifier of canon_c_bin.h, and a c emit of options %s.
+const cLevelDefine = "package %s\n\n/// Words the defines keep.\nenum Word @cpp(defines: \"\") {\n  /// A level.\n  level\n}\n\nemit c { out: \"@features/%[1]s/c\"%[2]s }\n"
+
+// cHeaderEnum is package %s with an enum whose member under prefix CANON is spelled as canon_c_bin.h's CANON_BIN_OK, and a c emit of options %s.
+const cHeaderEnum = "package %s\n\n/// A result.\nenum BIN {\n  /// Fine.\n  OK\n}\n\nemit c { out: \"@features/%[1]s/c\"%[2]s }\n"
+
+// CODEGEN.md §3.5 (the C row of a refused mode), DECISIONS 779 (2), (5): data is one of the modes a refused mode's names are judged by, and another package's data emit counts in each: the define level, which two packages write (E8005 `define`) under baked and types alone, is no name every plan of a declares, a data plan holding it for canon_c_bin.h; and CANON_BIN_OK meets that header's in every mode beside a data emit, in data mode alone without one.
+func TestCNamesUnderRefusedModeHoldData(t *testing.T) {
+	refused, meet := diag.E8009.Def().Code, diag.E8005.Def().Code
+	level, header := fmt.Sprintf(cLevelDefine, "b", ""), func(mode string) string { return fmt.Sprintf(cHeaderEnum, "b", mode) }
+	for _, row := range []struct {
+		name, a, b string
+		want       []diag.Code
+	}{
+		{"a define a data plan refuses", fmt.Sprintf(cLevelDefine, "a", ", mode: fast"), level, []diag.Code{refused}},
+		{"the define in baked mode", fmt.Sprintf(cLevelDefine, "a", ""), level, []diag.Code{meet}},
+		{"a header name beside a data emit", fmt.Sprintf(cHeaderEnum, "a", ", mode: fast, prefix: \"CANON\""), header(", mode: data"), []diag.Code{meet, refused}},
+		{"a header name with none", fmt.Sprintf(cHeaderEnum, "a", ", mode: fast, prefix: \"CANON\""), header(""), []diag.Code{refused}},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			w := newWorld(t)
+			w.add(t, "a/a.canon", []byte(row.a))
+			w.add(t, "b/b.canon", []byte(row.b))
+			w.build(t)
+			if out := w.findings(t); !slices.Equal(cCodesOf(out), row.want) {
+				t.Errorf("codes %v, want %v:\n%s", cCodesOf(out), row.want, out)
+			}
+		})
 	}
 }
 

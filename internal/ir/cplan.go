@@ -8,7 +8,7 @@ import (
 	cruntime "github.com/fantasim/canonlang/internal/gen/c/runtime"
 )
 
-// CNamePlan is the C name plan of a package and its c emit for every type-level construct (CODEGEN.md §3.3 CN-01, CN-02, §3.5 CN-08, CN-10; §8a.4, §8a.6): each enum with its members, count and helpers, each kind and branch enum, each table id, each constant, each view with its optional readers and its members (CS-20, CS-21; DECISIONS 742), the bound constants, a container's FindBy<F>, the include guard and the defines; for a baked emit each value's container, acquisition, positions with their row types and words, recursive segments, and each package fn's function and <Fn>Result (CN-03 to CN-05); and for a data emit each value's container, open, scratch size and the words both modes share (§8a.6 CS-23, §8a.12), with the @reload values' snapshot (§5.11), every one beginning with the emit's prefix, in the one scope of the C program, canon_c.h's and canon_c_bin.h's identifiers included. Stage E reports E8005 and E8011 from its problems and across every package's C emits (CN-08); gen/c writes every name from its lookups and the C words (CN-11). It keeps the values the emit writes, each case's variant, the FindBy<F> names (whose meetings are E8005 finder) and every name but the runtime headers' that another package's C emit can meet.
+// CNamePlan is the C name plan of a package and its c emit for every type-level construct (CODEGEN.md §3.3 CN-01, CN-02, §3.5 CN-08, CN-10; §8a.4, §8a.6): each enum with its members, count and helpers, each kind and branch enum, each table id, each constant, each view with its optional readers and its members (CS-20, CS-21; DECISIONS 742), the bound constants, a container's FindBy<F>, the include guard and the defines; for a baked emit each value's container, acquisition, positions with their row types and words, recursive segments, and each package fn's function and <Fn>Result (CN-03 to CN-05); and for a data emit each value's container, open, scratch size and the words both modes share (§8a.6 CS-23, §8a.12), with the @reload values' snapshot (§5.11), every one beginning with the emit's prefix, in the one scope of the C program, canon_c.h's identifiers included, and canon_c_bin.h's where the run has a data emit. Stage E reports E8005 and E8011 from its problems and across every package's C emits (CN-08); gen/c writes every name from its lookups and the C words (CN-11). It keeps the values the emit writes, each case's variant, the FindBy<F> names (whose meetings are E8005 finder) and every name but the runtime headers' that another package's C emit can meet.
 type CNamePlan struct {
 	p *Package
 	e *Emit
@@ -19,6 +19,7 @@ type CNamePlan struct {
 	caseOf  map[*Case]*Variant
 	finders map[string]bool
 	names   []cShared
+	dataRun bool // the run has a c data emit (planCNames)
 }
 
 // cShared is a name a C emit declares in the program's one scope, with its qualified origin and its item, and whether it is the include guard or a #define, whose meetings across packages take E8005 derived and define (DECISIONS 742).
@@ -29,8 +30,11 @@ type cShared struct {
 }
 
 // PlanCNames is the type-level C name plan of p's c emit e, with every problem found (CODEGEN.md §3.3, §3.5); a types-mode emit selects no value, so its ids are the coded tables' alone (§8a.4 CS-09).
-func PlanCNames(p *Package, e *Emit) *CNamePlan {
-	pl := &CNamePlan{p: p, e: e, namer: newNamer(p.Name, cValidIdent), cycles: NewClassCycles(), caseOf: map[*Case]*Variant{}, finders: map[string]bool{}}
+func PlanCNames(p *Package, e *Emit) *CNamePlan { return planCNames(p, e, false) }
+
+// planCNames is PlanCNames in a run that has a c data emit, e's or another's, when dataRun: canon_c_bin.h's names are then in the program's scope (CN-08; DECISIONS 779 (2)).
+func planCNames(p *Package, e *Emit, dataRun bool) *CNamePlan {
+	pl := &CNamePlan{p: p, e: e, dataRun: dataRun || e.Mode == ModeData, namer: newNamer(p.Name, cValidIdent), cycles: NewClassCycles(), caseOf: map[*Case]*Variant{}, finders: map[string]bool{}}
 	pl.sc = pl.scope(e.CPrefix)
 	for _, t := range p.Types {
 		if v, ok := t.(*Variant); ok {

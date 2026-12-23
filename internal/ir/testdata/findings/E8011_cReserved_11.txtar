@@ -1,4 +1,4 @@
-CODEGEN.md §3.3 CN-06, §3.5 CN-08, §5.11, DECISIONS 742, 772: the bytes member of an @reload value named by a keyword is escaped, new_, and its length member new__len holds __, which C++ reserves: E8011 cReserved at the value, whose @c(name:) does not change it; spots needs no escape.
+CODEGEN.md §3.3 CN-06, §3.5 CN-08, §5.11, DECISIONS 742, 779 (3): the members of a_SnapshotBytes for an @reload value whose Canon name holds __ hold it too, which C++ reserves and no escape clears: E8011 cReserved at the value, once, whose @c(name:) does not change them; new and time are escaped, new_ and new_len, time_ and time_len.
 -- a/a.canon --
 package a
 
@@ -8,16 +8,19 @@ record Spot {
   id: String
 }
 
+/// The low and high spots.
+@reload let low__high: [Spot] keyed by id = [{ id: "home" }]
+
 /// The new spots.
 @reload let new: [Spot] keyed by id = [{ id: "home" }]
 
-/// The spots.
-@reload let spots: [Spot] keyed by id = [{ id: "home" }]
+/// The timed spots.
+@reload let time: [Spot] keyed by id = [{ id: "home" }]
 
 emit c { out: "@features/a/c", mode: data }
 emit bin { out: "out/" }
 -- findings.txt --
 error[E8011]  a/a.canon:10:13
-  new__len, the C name derived for a.new, is a C or C++ keyword or a reserved name
+  low__high_, the C name derived for a.low__high, is a C or C++ keyword or a reserved name
 
 1 error, 0 warnings in 1 package (…)

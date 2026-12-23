@@ -1,4 +1,4 @@
-CODEGEN.md §2.2, §3.3 CN-03 to CN-06, §5.9, §5.11, §8a.5 CS-15, §8a.6 CS-23, §8a.9, §8a.12 CBR-01, CBR-08, CBR-14: a c data emit with @reload values, a recursive type, a define ref, a ref into another package's baked c table and one into a coded table's data copy is clean, and declares, beside the names every mode has, each value's container, open and scratch size (settings' and cards' rows hold a recursive class or a String map; plain's do not), the snapshot, its bytes and its getters, and the words both modes share: no field getter, no kind or branch getter, no stored result's, no row type below a root, and no name of a scalar or a package function.
+CODEGEN.md §2.2, §3.3 CN-03 to CN-06, §5.9, §5.11, §8a.5 CS-15, §8a.6 CS-23, §8a.9, §8a.12 CBR-01, CBR-08, CBR-14: a c data emit with @reload values, a recursive type, a define ref, a ref into another package's baked c table and one into a coded table's data copy is clean, and declares, beside the names every mode has, each value's container, open and scratch size (settings' and cards' rows hold a recursive class or a String map; plain's do not), the snapshot, its bytes and its getters, the define table its refs use, and the words both modes share: no field getter, no kind or branch getter, no stored result's, no row type below a root nor of a record value (one, whose class is recursive), and no name of a scalar or a package function. A finite method of a record result has Read<Fn>Cell, optional or not, and no <Fn>Cell; one of a scalar result <Fn>Cell (DECISIONS 779 (1)). The @reload values named by a keyword, a library name and canon's prefix have a length member (779 (3)). A name the emit does not write is free: nils' record has no view and no Read (CS-20), a list or map of optional elements no cursor (750 (2)).
 -- b/b.canon --
 package b
 
@@ -121,6 +121,10 @@ record Card {
   bySuit: {Suit: Cost}
   /// Its tree.
   tree: Node?
+  /// Its slots, some empty.
+  slots: [Int?]
+  /// Its marks, some empty.
+  marks: {String: Int?}
   /// Its worth, stored.
   export fn worth(self) -> Int { return cost.gold * 2 }
   /// Its price for a suit, a finite method.
@@ -130,11 +134,17 @@ record Card {
       spades => cost.gold + 1
     }
   }
+  /// Its price for a suit, if any: an optional scalar result.
+  export fn maybePriceFor(self, s: Suit) -> Int? { return cost.gold }
+  /// Its cost for a suit, a record result.
+  export fn costFor(self, s: Suit) -> Cost { return cost }
+  /// Its cost for a suit, if any, an optional record result.
+  export fn maybeCostFor(self, s: Suit) -> Cost? { return cost }
 }
 
 /// The cards.
 let cards: table Card = {
-  ace { suit: hearts, cost: { gold: 1 }, tags: ["a"], costs: [{ gold: 1 }], grid: [[1]], effect: heal { hp: 2, costs: [] }, fit: 3, monster: "M", goal: kill, zone: forest, rank: novice, hand: [{ gold: 1 }], rows: { x { gold: 2 } }, counts: { "a": 1 }, bySuit: { hearts: { gold: 1 } }, tree: { label: "r", kids: [{ label: "k" }] } }
+  ace { suit: hearts, cost: { gold: 1 }, tags: ["a"], costs: [{ gold: 1 }], grid: [[1]], effect: heal { hp: 2, costs: [] }, fit: 3, monster: "M", goal: kill, zone: forest, rank: novice, hand: [{ gold: 1 }], rows: { x { gold: 2 } }, slots: [1, none], marks: { "a": none }, counts: { "a": 1 }, bySuit: { hearts: { gold: 1 } }, tree: { label: "r", kids: [{ label: "k" }] } }
 }
 
 /// A seat, found by its code.
@@ -159,6 +169,46 @@ record Plain {
 /// The plain rows, a keyed list with no scratch.
 let plain: [Plain] keyed by id = [{ id: "a", cost: { gold: 1 } }]
 
+/// A loop, recursive through a list.
+record Loop {
+  /// Its loops.
+  kids: [Loop]
+}
+
+/// One loop, a record of a recursive class.
+let one: Loop = { kids: [] }
+
+/// A record that holds nothing.
+record Nil {
+  /// Gone.
+  gone: Never?
+}
+
+/// The empty rows.
+let nils: table Nil = {
+  first {}
+}
+
+/// Spelled as a view Nil has not.
+@c(name: "NilView")
+const FREE_VIEW = 1
+
+/// Spelled as a Read nils has not.
+@c(name: "Nils_Read")
+const FREE_READ = 2
+
+/// Spelled as a cursor a list of optionals has not.
+@c(name: "Cards_Slots_Begin")
+const FREE_BEGIN = 3
+
+/// Spelled as a cursor a map of optionals has not.
+@c(name: "Cards_Marks_Next")
+const FREE_NEXT = 4
+
+/// Spelled as the row handle's cell a data emit has not.
+@c(name: "Cards_CostForCell")
+const FREE_CELL = 5
+
 /// Settings, a record.
 record Settings {
   /// The root of a tree.
@@ -173,11 +223,51 @@ record Settings {
 /// The spots, reloaded, with no scratch.
 @reload let spots: [Plain] keyed by id = [{ id: "s", cost: { gold: 1 } }]
 
+/// A keyword.
+@reload let new: [Plain] keyed by id = [{ id: "n", cost: { gold: 1 } }]
+
+/// A name of the C library.
+@reload let time: [Plain] keyed by id = [{ id: "t", cost: { gold: 1 } }]
+
+/// A name beginning as the runtime's do.
+@reload let canonical: [Plain] keyed by id = [{ id: "c", cost: { gold: 1 } }]
+
 emit c { out: "@features/a/c", mode: data }
 emit bin { out: "out/a/" }
 -- a.seats.json --
 { "north": { "code": 4 } }
 -- names.txt --
+b
+  b CANON_C_GEN_b_H
+  b b_GetZones
+  b b_Goal
+  b b_Goal_FromWire
+  b b_Goal_IsRetired
+  b b_Goal_Member
+  b b_Goal_ToName
+  b b_Goal_ToWire
+  b b_Goal_collect
+  b b_Goal_kill
+  b b_ZoneId
+  b b_ZoneId_FromWire
+  b b_ZoneId_IsRetired
+  b b_ZoneId_ToWire
+  b b_ZoneView
+  b b_Zones
+  b b_ZonesRow
+  b b_Zones_At
+  b b_Zones_Find
+  b b_Zones_Get
+  b b_Zones_GetId
+  b b_Zones_GetLevel
+  b b_Zones_Key
+  b b_Zones_Len
+  b b_Zones_Read
+  b b_Zones_Retired
+  b b_d_b_pool
+  b b_kGoalCount
+  b b_kZoneIdCount
+  b_ZoneView level
 d
   d CANON_C_GEN_d_H
   d d_RankId
@@ -206,7 +296,15 @@ d
   d_RankView code
 a
   a CANON_C_GEN_a_H
+  a a_Canonical
+  a a_CanonicalRow
+  a a_Canonical_At
+  a a_Canonical_Find
+  a a_Canonical_Len
+  a a_Canonical_Read
   a a_CardView
+  a a_CardView_GetMaybeCostFor
+  a a_CardView_GetMaybePriceFor
   a a_CardView_GetNext
   a a_CardView_GetTree
   a a_Cards
@@ -218,6 +316,7 @@ a
   a a_Cards_BySuit_Len
   a a_Cards_BySuit_Next
   a a_Cards_BySuit_ReadValueAt
+  a a_Cards_CostForCell
   a a_Cards_Costs_Begin
   a a_Cards_Costs_Len
   a a_Cards_Costs_Next
@@ -248,6 +347,12 @@ a
   a a_Cards_Hand_ReadAt
   a a_Cards_Key
   a a_Cards_Len
+  a a_Cards_Marks_Find
+  a a_Cards_Marks_KeyAt
+  a a_Cards_Marks_Len
+  a a_Cards_Marks_Next
+  a a_Cards_Marks_ValueAt
+  a a_Cards_MaybePriceForCell
   a a_Cards_Node_Kids_Begin
   a a_Cards_Node_Kids_Len
   a a_Cards_Node_Kids_Next
@@ -256,6 +361,8 @@ a
   a a_Cards_Open
   a a_Cards_PriceForCell
   a a_Cards_Read
+  a a_Cards_ReadCostForCell
+  a a_Cards_ReadMaybeCostForCell
   a a_Cards_Retired
   a a_Cards_Rows_Begin
   a a_Cards_Rows_Find
@@ -265,6 +372,9 @@ a
   a a_Cards_Rows_ReadAt
   a a_Cards_Rows_Retired
   a a_Cards_ScratchSize
+  a a_Cards_Slots_At
+  a a_Cards_Slots_Begin
+  a a_Cards_Slots_Len
   a a_Cards_Tags_At
   a a_Cards_Tags_Begin
   a a_Cards_Tags_Len
@@ -282,7 +392,33 @@ a
   a a_FitBranch_hearts
   a a_FitBranch_spades
   a a_FitView
+  a a_LoopView
+  a a_New
+  a a_NewRow
+  a a_New_At
+  a a_New_Find
+  a a_New_Len
+  a a_New_Read
+  a a_NilView
+  a a_Nils
+  a a_NilsRow
+  a a_Nils_At
+  a a_Nils_Find
+  a a_Nils_Key
+  a a_Nils_Len
+  a a_Nils_Open
+  a a_Nils_Read
+  a a_Nils_Retired
   a a_NodeView
+  a a_One
+  a a_One_Kids_Begin
+  a a_One_Kids_Len
+  a a_One_Kids_Next
+  a a_One_Kids_ReadAt
+  a a_One_Open
+  a a_One_Read
+  a a_One_ReadRec
+  a a_One_ScratchSize
   a a_Plain
   a a_PlainRow
   a a_PlainView
@@ -327,10 +463,13 @@ a
   a a_Settings_Read
   a a_Snapshot
   a a_SnapshotBytes
+  a a_Snapshot_Canonical
+  a a_Snapshot_New
   a a_Snapshot_Open
   a a_Snapshot_ScratchSize
   a a_Snapshot_Settings
   a a_Snapshot_Spots
+  a a_Snapshot_Time
   a a_Spots
   a a_SpotsRow
   a a_Spots_At
@@ -345,15 +484,35 @@ a
   a a_Suit_ToWire
   a a_Suit_hearts
   a a_Suit_spades
+  a a_Time
+  a a_TimeRow
+  a a_Time_At
+  a a_Time_Find
+  a a_Time_Len
+  a a_Time_Read
+  a a_d_MonstersDefines
   a a_d_SeatIdOrdinalOfCode
   a a_d_a_pool
   a a_kSeatIdCount
   a a_kSuitCount
+  a.Card.costFor cells
+  a.Card.costFor out
+  a.Card.costFor s
+  a.Card.costFor v
+  a.Card.maybeCostFor cells
+  a.Card.maybeCostFor out
+  a.Card.maybeCostFor s
+  a.Card.maybeCostFor v
+  a.Card.maybePriceFor cells
+  a.Card.maybePriceFor out
+  a.Card.maybePriceFor s
+  a.Card.maybePriceFor v
   a.Card.priceFor cells
   a.Card.priceFor s
   a.Card.priceFor v
   a_CardView bySuit
   a_CardView cost
+  a_CardView costFor
   a_CardView costs
   a_CardView counts
   a_CardView effect
@@ -362,12 +521,16 @@ a
   a_CardView grid
   a_CardView hand
   a_CardView has_
+  a_CardView marks
+  a_CardView maybeCostFor_
+  a_CardView maybePriceFor_
   a_CardView monster
   a_CardView monsterValue
   a_CardView next_
   a_CardView priceFor
   a_CardView rank
   a_CardView rows
+  a_CardView slots
   a_CardView suit
   a_CardView tags
   a_CardView tree_
@@ -379,6 +542,7 @@ a
   a_EffectView.as heal
   a_FitView.as hearts
   a_FitView.as spades
+  a_LoopView kids
   a_NodeView kids
   a_NodeView label
   a_PlainView cost
@@ -386,7 +550,13 @@ a
   a_SeatView code
   a_SettingsView counts
   a_SettingsView root
+  a_SnapshotBytes canonical_
+  a_SnapshotBytes canonical_len_
+  a_SnapshotBytes new_
+  a_SnapshotBytes new_len
   a_SnapshotBytes settings
   a_SnapshotBytes settings_len
   a_SnapshotBytes spots
   a_SnapshotBytes spots_len
+  a_SnapshotBytes time_
+  a_SnapshotBytes time_len

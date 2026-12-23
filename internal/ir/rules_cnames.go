@@ -28,28 +28,35 @@ type cJudged struct {
 func (s *stage) checkCNames(u *unit) {
 	refused := map[any]bool{}
 	for _, es := range cJudgedEmits(u) {
-		j := cEmitNames(s.view(u, es), es.e)
+		j := cEmitNames(s.view(u, es), es.e, s.cDataRun())
 		reportCNames(u, nameReport{s.itemSpans(es), check.TargetC, j.idOf}, j, refused)
 		u.cNames = append(u.cNames, cHoldersOf(u, es, j.shared)...)
 	}
 }
 
-// cEmitNames judges c emit e of p: by its plan in a mode C builds; under a mode check refused, by what the plans of those modes have in common (DECISIONS 213, 429: §3.5's C row), a data plan holding every name baked and types share; an unbuilt mode (E8019) by its overrides alone.
-func cEmitNames(p *Package, e *Emit) cJudged {
+// cEmitNames judges c emit e of p: by its plan in a mode C builds; under a mode check refused, by what the plans of those modes have in common (DECISIONS 213, 429, 779 (5): §3.5's C row); an unbuilt mode (E8019) by its overrides alone.
+func cEmitNames(p *Package, e *Emit, dataRun bool) cJudged {
 	if unbuiltMode(e) {
 		return cJudged{problems: cOverrideProblems(p)}
 	}
 	if e.Mode != ModeNone {
-		pl := PlanCNames(p, e)
+		pl := planCNames(p, e, dataRun)
 		return cJudged{pl.Problems(), pl.names, pl.finders, pl.IDName}
 	}
 	plans, collisions := make([]*CNamePlan, len(cModes)), make([][]GoNameProblem, len(cModes))
 	for i, m := range cModes {
-		plans[i] = PlanCNames(p, inMode(e, m))
+		plans[i] = planCNames(p, inMode(e, m), dataRun)
 		collisions[i] = plans[i].Problems()
 	}
 	problems := append(cOverrideProblems(p), commonInvalid(plans)...)
 	return cJudged{append(problems, inEveryMode(collisions)...), commonCShared(plans), plans[0].finders, plans[0].IDName}
+}
+
+// cDataRun reports a package the run reads, selected or not, that has a c data emit, whose runtime header's names the program's scope then holds (CN-08; DECISIONS 779 (2)): every package's emits are read before any is judged (Build), so the answer is one for the run.
+func (s *stage) cDataRun() bool {
+	return slices.ContainsFunc(s.order, func(u *unit) bool {
+		return anyEmit(u, TargetC, func(e *Emit) bool { return e.Mode == ModeData })
+	})
 }
 
 // commonInvalid are the derived names every plan refuses (E8011 cReserved, cLibrary, derived), as the first plan finds them.
@@ -198,7 +205,7 @@ func (s *stage) cNamesOf(u *unit) []cHolder {
 	p := s.declaredWithKeys(u)
 	var out []cHolder
 	for _, es := range emits {
-		out = append(out, cHoldersOf(u, es, cEmitNames(p, es.e).shared)...)
+		out = append(out, cHoldersOf(u, es, cEmitNames(p, es.e, s.cDataRun()).shared)...)
 	}
 	return out
 }

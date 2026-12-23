@@ -6,13 +6,14 @@ import (
 	cruntime "github.com/fantasim/canonlang/internal/gen/c/runtime"
 )
 
-// declareAll declares the plan's names in gen/c's order (CODEGEN.md §2.7, §3.5 CN-08): the include guard, the runtime headers' identifiers, the pool and a data emit's snapshot first, so that a clash is reported at the user's item; then each type, each constant, the table ids, the containers' FindBy<F>, the values, and the defines header's names last.
+// declareAll declares the plan's names in gen/c's order (CODEGEN.md §2.7, §3.5 CN-08): the include guard, the runtime headers' identifiers, the pool, a data emit's define tables and its snapshot first, so that a clash is reported at the user's item; then each type, each constant, the table ids, the containers' FindBy<F>, the values, and the defines header's names last.
 func (pl *CNamePlan) declareAll() {
 	pl.fixed(pl.Guard(), true)
-	for _, name := range cRuntimeNames() {
+	for _, name := range cRuntimeNames(pl.dataRun) {
 		pl.fixed(name, false)
 	}
 	pl.put(pl.p.Name, nil, nil, foreignNote{}, pl.Pool)
+	pl.declareDefineTables()
 	pl.declareSnapshot()
 	for _, t := range pl.p.Types {
 		pl.declareType(t)
@@ -51,7 +52,7 @@ func (pl *CNamePlan) declareFns() {
 	}
 }
 
-// fixed holds a name the plan's own text writes, against the package: the include guard, which another package's C emit can meet (shared), or one of the runtime headers', which every C emit holds alike.
+// fixed holds a name the plan's own text writes, against the package: the include guard, which another package's C emit can meet (shared), or one of the runtime headers', which every C emit of a run holds alike.
 func (pl *CNamePlan) fixed(name string, shared bool) {
 	if _, held := pl.sc.names[name]; held {
 		return
@@ -98,9 +99,11 @@ func (pl *CNamePlan) declareType(t Type) {
 	case *Enum:
 		pl.declareEnum(x)
 	case *Record:
-		pl.declareClass(x, x.QName(), nil, x.Fields)
-		pl.declareMembers(pl.ViewName(x), x.QName(), x.Fields, x.Methods)
-		pl.declareResultGetters(x, x.QName(), x.Methods)
+		if !pl.viewless(x) {
+			pl.declareClass(x, x.QName(), nil, x.Fields)
+			pl.declareMembers(pl.ViewName(x), x.QName(), x.Fields, x.Methods)
+			pl.declareResultGetters(x, x.QName(), x.Methods)
+		}
 	case *Variant:
 		pl.declareVariant(x)
 	case *Dependent:
@@ -181,7 +184,7 @@ func (pl *CNamePlan) declareVariant(v *Variant) {
 		pl.put(origin+qnameSep+c.Name, c, unlessOverridden(c.C, v), foreignNote{}, func() string { return pl.KindMember(v, c) })
 	}
 	for _, c := range v.Cases {
-		if len(c.Fields) > 0 {
+		if len(c.Fields) > 0 && !pl.viewless(c) {
 			pl.declareClass(c, origin+qnameSep+c.Name, unlessOverridden(c.C, v), c.Fields)
 			pl.declareMembers(pl.ViewName(c), origin+qnameSep+c.Name, c.Fields, c.Methods)
 			pl.declareResultGetters(c, origin+qnameSep+c.Name, c.Methods)
@@ -269,7 +272,7 @@ func (pl *CNamePlan) declareFinders() {
 func (pl *CNamePlan) declareDefines() {
 	seen := map[string]bool{}
 	for _, d := range CppDefineLines(pl.p) {
-		if seen[d.Name] || defineProblem(d.Name) != nil || cDefineReserved(d.Name) {
+		if seen[d.Name] || defineProblem(d.Name) != nil || cDefineReserved(d.Name, pl.dataRun) {
 			continue
 		}
 		seen[d.Name] = true
@@ -277,8 +280,18 @@ func (pl *CNamePlan) declareDefines() {
 	}
 }
 
-// cDefineReserved reports a define name a package with a C emit may not write besides C++'s rules: a keyword of C23 that C++20 lacks, or an identifier of canon_c.h or canon_c_bin.h (CN-08, DECISIONS 733, 739).
-func cDefineReserved(name string) bool { return cOnlyKeywords()[name] || cRuntimeIdents()[name] }
+// cRuntimeNames are the names the runtime headers hold in the program's one scope (CN-08): canon_c.h's identifiers and, in a run with a c data emit, canon_c_bin.h's and the parameters of a data emit's opens, which a program without one gives up to no rule (DECISIONS 713, 779 (2)).
+func cRuntimeNames(dataRun bool) []string {
+	if !dataRun {
+		return cruntime.Identifiers()
+	}
+	return slices.Concat(cruntime.Identifiers(), cruntime.BinIdentifiers(), cOpenParams)
+}
+
+// cDefineReserved reports a define name a package with a C emit may not write besides C++'s rules: a keyword of C23 that C++20 lacks, or one of cRuntimeNames, a run's with a c data emit when dataRun (CN-08, DECISIONS 733, 739, 779 (2)).
+func cDefineReserved(name string, dataRun bool) bool {
+	return cOnlyKeywords()[name] || cHeaderNames()[name] || dataRun && cDataNames()[name]
+}
 
 // cOverrideProblems are p's @c(name:) overrides that are no C identifier (CN-10: E8011 override with target c), in declaration order: every c emit judges them, whatever its mode.
 func cOverrideProblems(p *Package) []GoNameProblem {

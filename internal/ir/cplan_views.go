@@ -97,12 +97,25 @@ func (pl *CNamePlan) fieldMember(sc *nameScope, at string, f *Field) {
 	}
 }
 
+// viewless reports a record or case whose view would hold nothing, so it has none and no Read (CS-20): no field holds a member or a presence bit, each an input, a Never? or a required record that is viewless itself, and it has no method, whose result a view holds (a translated one a c emit refuses). Required records form no cycle (TYPES.md §13.1).
+func (pl *CNamePlan) viewless(c any) bool {
+	if _, variant := c.(*Variant); variant {
+		return false // its view holds its kind
+	}
+	fields, fns := classBody(c)
+	holds := func(f *Field) bool {
+		rec, isRecord := f.Type.Named.(*Record)
+		return viewHolds(f) && (f.Optional || !isRecord || !pl.viewless(rec))
+	}
+	return len(fns) == 0 && !slices.ContainsFunc(fields, holds)
+}
+
 // declareCaseMembers judges the members of a variant view's union, one per case with fields (CS-20).
 func (pl *CNamePlan) declareCaseMembers(v *Variant) {
 	sc := pl.scope(pl.ViewName(v) + qnameSep + cruntime.CMemberAs)
 	for _, c := range v.Cases {
 		at := v.QName() + qnameSep + c.Name
-		if len(c.Fields) > 0 && pl.member(sc, c.C, c.Name, at, c) {
+		if len(c.Fields) > 0 && !pl.viewless(c) && pl.member(sc, c.C, c.Name, at, c) {
 			pl.hold(sc, pl.ViewCaseMember(c), at, c)
 		}
 	}
@@ -164,7 +177,7 @@ func (pl *CNamePlan) declareLookupParams() {
 	}
 }
 
-// methodWrites are the names a finite method's prototypes write beside its parameters: its receiver's and its cells', then its result's; in a data emit, whose one prototype is the cell reader (CS-23), no row, and out where a record or variant is read into its view.
+// methodWrites are the names a finite method's prototypes write beside its parameters: its receiver's and its cells', then its result's; in a data emit, whose one prototype is the cell reader (CellFn or ReadCellFn: CS-20, CS-23), no row, and out where the result is optional or a record or variant, read into its view (DECISIONS 779 (1)).
 func (pl *CNamePlan) methodWrites(fn *ExportFn) []string {
 	if !pl.data() {
 		return append(slices.Clone(cMethodWrites), resultWrites(fn)...)

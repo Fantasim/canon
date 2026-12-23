@@ -27,13 +27,11 @@ func (pl *CNamePlan) SnapshotGetter(v *Value) string {
 	return pl.Helper(pl.Snapshot(), UpperCamel(v.Name))
 }
 
-// SnapshotMember is the member of pfx_SnapshotBytes holding v's file, its Canon name escaped as CN-06 escapes a view member; SnapshotLen the one holding its length, <v>_len (§5.11).
+// SnapshotMember is the member of pfx_SnapshotBytes holding v's file, its Canon name escaped as CN-06 escapes a view member (§5.11).
 func (pl *CNamePlan) SnapshotMember(v *Value) string { return CParamName(v.Name) }
 
-// SnapshotLen is SnapshotMember's length member.
-func (pl *CNamePlan) SnapshotLen(v *Value) string {
-	return pl.SnapshotMember(v) + cruntime.CMemberLen
-}
+// SnapshotLen is the member holding the length of v's file, <v>_len of its Canon name escaped as a whole: new_len beside new_ (§5.11, DECISIONS 779 (3)).
+func (pl *CNamePlan) SnapshotLen(v *Value) string { return CParamName(v.Name + cruntime.CMemberLen) }
 
 // SnapshotValues are the @reload values a data emit writes, in declaration order: its snapshot's, which no open of their own reads (CODEGEN.md §5.11, §8a.12 CBR-14); none in another mode.
 func (pl *CNamePlan) SnapshotValues() []*Value {
@@ -41,6 +39,23 @@ func (pl *CNamePlan) SnapshotValues() []*Value {
 		return nil
 	}
 	return slices.DeleteFunc(slices.Clone(pl.values), func(v *Value) bool { return !v.Reload })
+}
+
+// DefinesName is define table d as a data emit's reader looks its names up, pfx_d_<Table>Defines, a static object of its .gen.c, <Table> as C++ names it; EmitDefines gives the emit's (CODEGEN.md §5.8, §8a.12 CBR-13; DECISIONS 779 (4)).
+func (pl *CNamePlan) DefinesName(d *DefineTable) string {
+	return pl.name(cruntime.CDetail, DefineTableName(d)+cruntime.CDefines)
+}
+
+// declareDefineTables declares a data emit's define tables, those the C++ plan declares (emitDefineRefs), each held before any item's so that a clash is at the item's, two of one name E8005 derived; another package's emit meets them as the package's own (CN-08).
+func (pl *CNamePlan) declareDefineTables() {
+	if !pl.data() {
+		return
+	}
+	for _, d := range emitDefineRefs(pl.p, pl.e) {
+		name := pl.DefinesName(d)
+		pl.noteDeclared(pl.sc, name, foreignNote{derived: true}, func() { pl.declare(pl.sc, name, d.Pkg+qnameSep+d.Value, d) })
+		pl.names = append(pl.names, cShared{name: name, origin: pl.p.Name})
+	}
 }
 
 // declareSnapshot declares a data emit's snapshot, its bytes struct, its open and, where one of its values takes a scratch, its scratch size (§5.11): the package's own names, held before any item's so that a clash is at the item's, and built on no name @c(name:) changes; then the bytes struct's members in their scope.
@@ -137,17 +152,11 @@ func sortsKeys(t TypeRef) bool {
 	return i < 0 || sortedKey(rec.Fields[i].Type)
 }
 
-// sortedKey reports a key type whose repeats are sorted: every one but a Bool and an enum of at most cStackKeyMembers members, whose set is a bitset on the stack (CBR-08); a ref's is its chain's leaf's, a coded table's code or a table's String key among them (BINARY.md §4.9).
+// sortedKey reports a key type whose repeats are sorted: every one but an enum of at most cStackKeyMembers members, whose set is a bitset on the stack (CBR-08); a ref's is its chain's leaf's, a table's String key or code sorted (BINARY.md §4.9).
 func sortedKey(t TypeRef) bool {
-	if t.Kind == types.Ref {
-		leaf := RefLeaf(t)
-		if leaf.Coded != nil || leaf.Key == nil {
-			return true
-		}
+	if leaf := RefLeaf(t); leaf.Key != nil {
 		t = *leaf.Key
 	}
-	if e, ok := t.Named.(*Enum); ok && t.Kind == types.Enum {
-		return len(e.Members) > cStackKeyMembers
-	}
-	return t.Kind != types.Bool
+	e, ok := t.Named.(*Enum)
+	return !ok || len(e.Members) > cStackKeyMembers
 }

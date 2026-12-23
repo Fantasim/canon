@@ -1,0 +1,36 @@
+CODEGEN.md §3.4 CN-06, §8a.6 CS-20, DECISIONS 746 (4), 779 (1): in a c data emit out is the cell reader's own parameter where a finite method's result is a record (Read<Fn>Cell) or optional, so a Canon parameter named out is E8005 `derived` there; a method of a plain scalar result writes no out, and row is free in data mode, whose cell readers take none.
+-- a/a.canon --
+package a
+
+/// A tone.
+enum Tone { red, blue }
+
+/// A cost.
+record Cost {
+  /// Its gold.
+  gold: Int
+}
+
+/// A card.
+record Card {
+  /// Its cost.
+  cost: Cost
+  /// Its cost in a tone.
+  export fn costIn(self, out: Tone) -> Cost { return cost }
+  /// Its price in a tone, if any.
+  export fn maybePrice(self, out: Tone) -> Int? { return cost.gold }
+  /// Its price in a tone.
+  export fn price(self, out: Tone) -> Int { return cost.gold }
+  /// Its price in another.
+  export fn other(self, row: Tone) -> Int { return cost.gold }
+}
+
+emit c { out: "@features/a/c", mode: data }
+-- findings.txt --
+error[E8005]  a/a.canon:17:26
+  c: out is generated for both a.Card.costIn and a.Card.costIn.out, and @c(name:) renames neither; rename one of them in Canon
+
+error[E8005]  a/a.canon:19:30
+  c: out is generated for both a.Card.maybePrice and a.Card.maybePrice.out, and @c(name:) renames neither; rename one of them in Canon
+
+2 errors, 0 warnings in 1 package (…)
