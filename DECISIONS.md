@@ -9247,7 +9247,7 @@ round 2", "PS1 review", "PS2 round 2"):
      reads its files in C before a release.
 
 778. **A C data emit turns another package's keys and codes into ids with that package's own helpers
-     (CODEGEN.md §8a.5 CS-16, §8a.8 CS-34, §8a.12 CBR-02; amends 754's last reason for data mode).**
+     (CODEGEN.md §8a.5 CS-16, §8a.8 CS-34, §8a.12 CBR-02; amends 754's last reason for data mode; its list gains ToName, 781 (4)).**
      Where a data emit of package Q reads a ref into a table of package P whose C emit is baked, a ref
      into a coded table of P, or an enum of P with @codes, Q's .gen.c calls the public id and enum
      helpers P's header declares (FromWire, ToWire, FromCode, Member, ToPosition), whose externals
@@ -9290,3 +9290,19 @@ round 2", "PS1 review", "PS2 round 2"):
      an optional record element, and stopped canon build with an internal error on a Never? field: all
      failures to build, no wrong value (found by IR-CBIN's builder and reviewer, reproduced on v0.5.2's
      code, v0.5.3 run, 2026-12-23).
+
+781. **C data mode, readings after the reader's review (CODEGEN.md §3.5 CN-08, §5.8, §8a.5 CS-10,
+     §8a.12 CBR-04, CBR-07; follows 778, 779, 780; amends 778's list).** (1) A value of an id or enum
+     type that a program passes to a generated C function is judged as passed, in every mode: it is
+     never narrowed to its code's type first, so one no member holds is one no member holds (CS-10's
+     trap, or what the function does for such a value), not the member its low bits name. (2) Where a
+     package the run reads has a C data emit, the names of the members a data emit's containers hold
+     (cruntime's list) are names of CN-08's one scope, as canon_c_bin.h's are (779 (2)): a #define of one
+     is E8005. (3) A C data emit writes the define tables its opens read: those a ref reached from a value
+     it selects names. One no such ref names is not written. (4) A package's data emit also calls another
+     package's ToName, whose text the armMismatch refusal names a member by. (5) The stack a header
+     states for an open is a bound: no reference row at -O2 or -Os takes more. Reason: a coded id of 65537
+     with a UInt16 code found the row of code 1, in v0.5.2's baked helpers too; a defines header included
+     before a data header rewrote its structs; an unread static table is a warning in C and bytes in the
+     program; and a figure a program sizes its stack by must not be an average (the review of
+     GEN-C-BINREAD, v0.5.3 run, 2026-12-23).
