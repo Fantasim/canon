@@ -159,7 +159,7 @@ const (
 	callOpen       = '('
 	callClose      = ')'
 	fmtBinLiteral  = "%w: %s:%d: a refusal call or text constant holds %q, which is no %s template"
-	fmtBinEntry    = "%w: %s:%d: CANON_BIN_TEXT(k%s, ...) holds %q, which is not that variant's %s template alone"
+	fmtBinEntry    = "%w: %s:%d: CANON_BIN_TEXT(%s, ...) holds %q, which is not that variant's %s template alone"
 	fmtBinMissing  = "%w: %s: the helper defines %s and misses %s of ERRORS.md §1.6: %s"
 	fmtBinList     = "%w: ERRORS.md §1.6 names %d %s variants of %s, want %d, each a variant: %v"
 	fmtBinExtra    = "%w: %s: the helper defines %s and holds %s, which ERRORS.md §1.6 does not give it: %s"
@@ -168,8 +168,10 @@ const (
 var (
 	reBinCall    = regexp.MustCompile(`\b(?:binFail|canon::bin::Fail|canon_bin_fail|canonBinFail)\s*\(`)
 	reBinConst   = regexp.MustCompile(`\bk([A-Z][A-Za-z0-9]*)\s*(?:\[\s*\])?\s*=\s*`)
-	reCBinEntry  = regexp.MustCompile(`\bCANON_BIN_TEXT\s*\(\s*k([A-Za-z0-9]*)\s*,\s*`)
-	reCBinDef    = regexp.MustCompile(`\bcanon_bin_fail\s*\([^;{}]*\)\s*\{`)
+	reCBinEntry  = regexp.MustCompile(`\bCANON_BIN_TEXT\s*\(\s*([^,()]*?)\s*(?:,\s*|\))`)
+	reCDefine    = regexp.MustCompile(`^\s*#\s*define\s+$`)
+	reCBinName   = regexp.MustCompile(`^k([A-Z][A-Za-z0-9]*)$`)
+	reCBinDef    = regexp.MustCompile(`(?m)^(?:[A-Za-z_][A-Za-z0-9_]*[ \t]+)+canon_bin_fail\s*\([^;{}]*\)\s*\{`)
 	reGoBinDef   = regexp.MustCompile(`\bfunc\s+binFail\s*\(`)
 	reTsBinDef   = regexp.MustCompile(`\b(?:function\s+canonBinFail\s*\(|(?:const|let)\s+canonBinFail\s*=)`)
 	reCppBinDef  = regexp.MustCompile(`\bFail\s*\([^;{}]*\)\s*(?:noexcept\s*)?\{`)

@@ -94,28 +94,41 @@ func (b binTexts) checkLiterals(name, text string, bare bool) []error {
 func (b binTexts) checkEntries(name, text string) []error {
 	var errs []error
 	for _, e := range cEntries(text) {
-		if b.template(e.name) == e.lit && e.closed {
+		if tpl := b.template(e.name()); tpl != "" && tpl == e.lit && e.closed {
 			continue
 		}
 		line := strings.Count(text[:e.at], lineBreak) + 1
-		errs = append(errs, fmt.Errorf(fmtBinEntry, errRuntime, name, line, e.name, e.lit, binCode))
+		errs = append(errs, fmt.Errorf(fmtBinEntry, errRuntime, name, line, e.first, e.lit, binCode))
 	}
 	return errs
 }
 
-// binEntry is one CANON_BIN_TEXT entry: k<name>, the literal after it, its offset and whether the entry ends there.
+// binEntry is one CANON_BIN_TEXT entry: its first argument, the literal after it, its offset and whether the entry ends there.
 type binEntry struct {
-	name, lit string
-	at        int
-	closed    bool
+	first, lit string
+	at         int
+	closed     bool
 }
 
+// name is the <Variant> of a first argument k<Variant>, and "" for any other spelling.
+func (e binEntry) name() string {
+	if m := reCBinName.FindStringSubmatch(e.first); m != nil {
+		return m[1]
+	}
+	return ""
+}
+
+// cEntries lists the text's CANON_BIN_TEXT uses, the macro's own #define lines aside.
 func cEntries(text string) []binEntry {
 	var out []binEntry
 	for _, loc := range reCBinEntry.FindAllStringSubmatchIndex(text, allMatches) {
+		before := text[strings.LastIndex(text[:loc[0]], lineBreak)+1 : loc[0]]
+		if reCDefine.MatchString(before) {
+			continue
+		}
 		lit, end, isLit := literalAt(text, loc[locEnd])
 		closed := isLit && strings.HasPrefix(strings.TrimLeft(text[end:], spaces), string(callClose))
-		out = append(out, binEntry{name: text[loc[locNameStart]:loc[locNameEnd]], lit: lit, at: loc[0], closed: closed})
+		out = append(out, binEntry{first: text[loc[locNameStart]:loc[locNameEnd]], lit: lit, at: loc[0], closed: closed})
 	}
 	return out
 }
@@ -256,16 +269,22 @@ func (b binTexts) wantedSet(helper binHelper) []string {
 	return out
 }
 
-// holds reports the variants a helper's text holds: C's by its entries' names, the others' by their templates.
-func holds(text string, helper binHelper) func(Message) bool {
-	if helper != binC {
-		return func(m Message) bool { return strings.Contains(text, m.Template) }
-	}
+// holds reports the variants a helper's text holds: wanted, C's by its entries' names, the others' by their templates;
+// unwanted, any entry or template standing in the text.
+func holds(text string, helper binHelper) func(m Message, wanted bool) bool {
 	named := map[string]bool{}
-	for _, e := range cEntries(text) {
-		named[e.name] = true
+	if helper == binC {
+		for _, e := range cEntries(text) {
+			named[e.name()] = true
+		}
 	}
-	return func(m Message) bool { return named[upperFirst(m.Variant)] }
+	return func(m Message, wanted bool) bool {
+		standing := strings.Contains(text, m.Template)
+		if helper != binC {
+			return standing
+		}
+		return named[upperFirst(m.Variant)] || !wanted && standing
+	}
 }
 
 // checkSet compares the variants a text holds with §1.6's; with no list of the five it judges nothing.
@@ -277,7 +296,8 @@ func (b binTexts) checkSet(name, text, def string, helper binHelper) error {
 	held := holds(text, helper)
 	var missing, extra []string
 	for _, m := range b.variants {
-		switch wanted, has := slices.Contains(want, m.Variant), held(m); {
+		wanted := slices.Contains(want, m.Variant)
+		switch has := held(m, wanted); {
 		case wanted && !has:
 			missing = append(missing, m.Variant)
 		case !wanted && has:
