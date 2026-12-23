@@ -298,7 +298,7 @@ func TestWantedSetC(t *testing.T) {
 	if !ok {
 		t.Fatal("no E8154")
 	}
-	got := slices.Sorted(slices.Values(b.wantedSet(false, true)))
+	got := slices.Sorted(slices.Values(b.wantedSet(binC)))
 	want := append(expectedSet(c, tsOnlyForTest, false), cOnlyForTest...)
 	slices.Sort(want)
 	if !slices.Equal(got, want) {

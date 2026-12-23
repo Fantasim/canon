@@ -58,10 +58,11 @@ func (c *Catalog) checkBinText(name, text string) error {
 	if !ok {
 		return nil
 	}
-	def, ts := definedRefusal(text)
-	errs := b.checkLiterals(name, text, def == cppRefusal)
-	if def != "" {
-		errs = append(errs, b.checkSet(name, text, def, ts))
+	def, helper := definedRefusal(text)
+	errs := b.checkLiterals(name, text, helper == binCpp)
+	errs = append(errs, b.checkEntries(name, text)...)
+	if helper != binNone {
+		errs = append(errs, b.checkSet(name, text, def, helper))
 	}
 	return errors.Join(errs...)
 }
@@ -87,6 +88,45 @@ func (b binTexts) checkLiterals(name, text string, bare bool) []error {
 		}
 	}
 	return errs
+}
+
+// checkEntries checks that each CANON_BIN_TEXT(k<Variant>, ...) entry of the C runtime holds that variant's template, alone.
+func (b binTexts) checkEntries(name, text string) []error {
+	var errs []error
+	for _, e := range cEntries(text) {
+		if b.template(e.name) == e.lit && e.closed {
+			continue
+		}
+		line := strings.Count(text[:e.at], lineBreak) + 1
+		errs = append(errs, fmt.Errorf(fmtBinEntry, errRuntime, name, line, e.name, e.lit, binCode))
+	}
+	return errs
+}
+
+// binEntry is one CANON_BIN_TEXT entry: k<name>, the literal after it, its offset and whether the entry ends there.
+type binEntry struct {
+	name, lit string
+	at        int
+	closed    bool
+}
+
+func cEntries(text string) []binEntry {
+	var out []binEntry
+	for _, loc := range reCBinEntry.FindAllStringSubmatchIndex(text, allMatches) {
+		lit, end, isLit := literalAt(text, loc[locEnd])
+		closed := isLit && strings.HasPrefix(strings.TrimLeft(text[end:], spaces), string(callClose))
+		out = append(out, binEntry{name: text[loc[locNameStart]:loc[locNameEnd]], lit: lit, at: loc[0], closed: closed})
+	}
+	return out
+}
+
+// template is the template of the variant whose constant is k<name>, and "" for no variant.
+func (b binTexts) template(name string) string {
+	i := slices.IndexFunc(b.variants, func(m Message) bool { return upperFirst(m.Variant) == name })
+	if i < 0 {
+		return ""
+	}
+	return b.variants[i].Template
 }
 
 // callOpens lists the offsets of the parenthesis that opens each call re matches.
@@ -187,46 +227,60 @@ func literalAt(s string, i int) (string, int, bool) {
 	return "", len(s), false
 }
 
-// definedRefusal names the refusal function a text defines ("" for none) and whether it is TypeScript's.
-func definedRefusal(text string) (string, bool) {
+// definedRefusal names the refusal function a text defines and the helper it is ("" and binNone for none).
+func definedRefusal(text string) (string, binHelper) {
 	switch {
 	case reGoBinDef.MatchString(text):
-		return "binFail", false
+		return "binFail", binGo
 	case reTsBinDef.MatchString(text):
-		return "canonBinFail", true
+		return "canonBinFail", binTS
 	case reCppBinQual.MatchString(text) || reCppBinDef.MatchString(text) && reCppBinNS.MatchString(text):
-		return cppRefusal, false
+		return cppRefusal, binCpp
+	case reCBinDef.MatchString(text):
+		return cRefusal, binC
 	}
-	return "", false
+	return "", binNone
 }
 
-// wantedSet is the variants ERRORS.md §1.6 gives a helper: ts for TypeScript's, cHelper for C's.
-func (b binTexts) wantedSet(ts, cHelper bool) []string {
+// wantedSet is the variants ERRORS.md §1.6 gives a helper.
+func (b binTexts) wantedSet(helper binHelper) []string {
 	var out []string
 	for _, m := range b.variants {
 		site := slices.ContainsFunc(m.Args, func(a Arg) bool { return a.Name == binSiteArg })
 		five := slices.Contains(b.tsOnly, m.Variant)
-		foreign := !cHelper && slices.Contains(b.cOnly, m.Variant)
-		if !site && m.Variant != binNoValue && (ts || !five) && !foreign {
+		foreign := helper != binC && slices.Contains(b.cOnly, m.Variant)
+		if !site && m.Variant != binNoValue && (helper == binTS || !five) && !foreign {
 			out = append(out, m.Variant)
 		}
 	}
 	return out
 }
 
+// holds reports the variants a helper's text holds: C's by its entries' names, the others' by their templates.
+func holds(text string, helper binHelper) func(Message) bool {
+	if helper != binC {
+		return func(m Message) bool { return strings.Contains(text, m.Template) }
+	}
+	named := map[string]bool{}
+	for _, e := range cEntries(text) {
+		named[e.name] = true
+	}
+	return func(m Message) bool { return named[upperFirst(m.Variant)] }
+}
+
 // checkSet compares the variants a text holds with §1.6's; with no list of the five it judges nothing.
-func (b binTexts) checkSet(name, text, def string, ts bool) error {
+func (b binTexts) checkSet(name, text, def string, helper binHelper) error {
 	if len(b.tsOnly) == 0 {
 		return nil
 	}
-	want := b.wantedSet(ts, false)
+	want := b.wantedSet(helper)
+	held := holds(text, helper)
 	var missing, extra []string
 	for _, m := range b.variants {
-		held := strings.Contains(text, m.Template)
-		switch wanted := slices.Contains(want, m.Variant); {
-		case wanted && !held:
+		switch wanted, has := slices.Contains(want, m.Variant), held(m); {
+		case wanted && !has:
 			missing = append(missing, m.Variant)
-		case !wanted && held:
+		case !wanted && has:
 			extra = append(extra, m.Variant)
 		}
 	}

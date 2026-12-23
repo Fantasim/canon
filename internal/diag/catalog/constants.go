@@ -125,10 +125,23 @@ var (
 	reRuntimeCall      = regexp.MustCompile(`^(?:(?:Fail|OnEvalError|canonFail)\(|canon_c_signal\([^,"]+,)\s*"([EW][0-9]{4})"\s*,\s*"((?:[^"\\]|\\.)*)"\s*\)`)
 )
 
+// binHelper is the runtime helper a refusal function belongs to; binNone is a text that defines none.
+type binHelper uint8
+
+const (
+	binNone binHelper = iota
+	binGo
+	binCpp
+	binTS
+	binC
+)
+
 // The binary data readers' refusal texts (ERRORS.md §1.6, §2.1).
 const (
 	binCode        = "E8154"
 	cppRefusal     = "canon::bin::Fail"
+	cRefusal       = "canon_bin_fail"
+	spaces         = " \t\r\n"
 	binSiteArg     = "site"
 	binNoValue     = "noValue"
 	binQualPrefix  = "bin::"
@@ -146,14 +159,17 @@ const (
 	callOpen       = '('
 	callClose      = ')'
 	fmtBinLiteral  = "%w: %s:%d: a refusal call or text constant holds %q, which is no %s template"
+	fmtBinEntry    = "%w: %s:%d: CANON_BIN_TEXT(k%s, ...) holds %q, which is not that variant's %s template alone"
 	fmtBinMissing  = "%w: %s: the helper defines %s and misses %s of ERRORS.md §1.6: %s"
 	fmtBinList     = "%w: ERRORS.md §1.6 names %d %s variants of %s, want %d, each a variant: %v"
 	fmtBinExtra    = "%w: %s: the helper defines %s and holds %s, which ERRORS.md §1.6 does not give it: %s"
 )
 
 var (
-	reBinCall    = regexp.MustCompile(`\b(?:binFail|canon::bin::Fail|canonBinFail)\s*\(`)
+	reBinCall    = regexp.MustCompile(`\b(?:binFail|canon::bin::Fail|canon_bin_fail|canonBinFail)\s*\(`)
 	reBinConst   = regexp.MustCompile(`\bk([A-Z][A-Za-z0-9]*)\s*(?:\[\s*\])?\s*=\s*`)
+	reCBinEntry  = regexp.MustCompile(`\bCANON_BIN_TEXT\s*\(\s*k([A-Za-z0-9]*)\s*,\s*`)
+	reCBinDef    = regexp.MustCompile(`\bcanon_bin_fail\s*\([^;{}]*\)\s*\{`)
 	reGoBinDef   = regexp.MustCompile(`\bfunc\s+binFail\s*\(`)
 	reTsBinDef   = regexp.MustCompile(`\b(?:function\s+canonBinFail\s*\(|(?:const|let)\s+canonBinFail\s*=)`)
 	reCppBinDef  = regexp.MustCompile(`\bFail\s*\([^;{}]*\)\s*(?:noexcept\s*)?\{`)
