@@ -1,0 +1,1 @@
+    put_i((long long)(%s));

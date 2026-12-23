@@ -1,0 +1,7 @@
+/// Data-mode C fixtures (CODEGEN.md §8a.12): the out root is redirected by the test.
+project cdata {
+  canon: "0.2"
+  roots {
+    out: "out"
+  }
+}

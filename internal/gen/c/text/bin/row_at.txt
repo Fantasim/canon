@@ -1,0 +1,6 @@
+static inline %[3]s %[1]s(const %[2]s *v, uint32_t i) {
+    %[3]s r;
+    if (i >= v->rows_) CANON_C_TRAP();
+    r.i_ = i;
+    return r;
+}

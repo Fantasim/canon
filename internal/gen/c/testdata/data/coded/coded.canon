@@ -1,0 +1,58 @@
+/// BINARY.md §11's Vectors 8 and 9, and Vector 10 and an award without their lists: coded tables and refs into them
+/// (CODEGEN.md §8a.12 CBR-02, CBR-04; ADR-0031 §9.2 TestCBinReadCoded).
+package coded
+
+/// A coded table's record.
+record Badge {
+  /// Its code.
+  code: UInt16 @stable
+  /// Its label.
+  label: String
+}
+
+/// Vector 8.
+let badges: stable table Badge = {
+  founder { code: 1, label: "Founder" }
+  veteran { code: 2, label: "Veteran" }
+  retired legacy { code: 3, label: "Legacy" }
+  champion { code: 7, label: "Champion" }
+}
+
+/// A coded table's record with a signed code.
+record Stream {
+  /// Its code.
+  index: Int32(0..) @stable
+}
+
+/// Vector 9.
+let streams: stable table Stream = {
+  main { index: 0 }
+  side { index: 5 }
+}
+
+/// Vector 10's record without its list, keyed.
+record Reward {
+  /// Its key.
+  n: Int
+  /// A badge.
+  badge: ref badges
+  /// A stream, maybe.
+  stream: ref streams?
+}
+
+/// Rewards.
+let rewards: [Reward] keyed by n = [{ n: 1, badge: champion, stream: side }, { n: 2, badge: veteran }]
+
+/// An award, keyed by a ref into a coded table.
+record Award {
+  /// Its key.
+  badge: ref badges
+  /// How many.
+  n: Int
+}
+
+/// The vectors' keyed list keyed by a coded ref.
+let awards: [Award] keyed by badge = [{ badge: veteran, n: 2 }, { badge: founder, n: 1 }]
+
+emit c { out: "@out/c/coded", mode: data }
+emit bin { out: "@out/bin/coded" }

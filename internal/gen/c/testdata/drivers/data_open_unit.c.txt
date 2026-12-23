@@ -1,0 +1,8 @@
+/* A program that opens a value and reads a row of it. */
+#include "%[1]s/%[1]s.gen.h"
+
+int main(void) {
+    static %[2]s v;
+    canon_bin_error err;
+    return %[2]s_Open(&v, NULL, 0u, &err) ? 1 : 0;
+}

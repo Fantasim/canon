@@ -14,6 +14,14 @@ import (
 	"github.com/fantasim/canonlang/internal/value"
 )
 
+// A probe's name line and a captured handle (CT-14).
+var (
+	//go:embed text/driver/capture.txt
+	captureFormat string
+	//go:embed text/driver/probe_name_line.txt
+	probeNameLineFormat string
+)
+
 // A probe's case in the driver's switch, and the statics a captured handle is kept in (CT-14).
 var (
 	//go:embed text/driver_probe_case.txt

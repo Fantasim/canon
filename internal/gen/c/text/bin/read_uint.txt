@@ -1,0 +1,2 @@
+uint64_t x%[1]d;
+if (!canon_bin_read_uint(c, %[2]s, %[3]s, &x%[1]d)) return false;

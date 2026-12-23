@@ -1,0 +1,345 @@
+package cgen
+
+import (
+	_ "embed"
+	"fmt"
+	"slices"
+	"strings"
+
+	cruntime "github.com/fantasim/canonlang/internal/gen/c/runtime"
+	"github.com/fantasim/canonlang/internal/ir"
+	"github.com/fantasim/canonlang/internal/types"
+)
+
+// A data value's block (CODEGEN.md §8a.12 CBR-01-CBR-04): its container, its open, its accessors and their wrappers.
+var (
+	//go:embed text/bin/open.txt
+	binOpenText string
+	//go:embed text/bin/open_row.txt
+	binOpenRowText string
+	//go:embed text/bin/open_key.txt
+	binOpenKeyText string
+	//go:embed text/bin/open_first.txt
+	binOpenFirstText string
+	//go:embed text/bin/refuse_head.txt
+	binRefuseHeadText string
+	//go:embed text/bin/open_id.txt
+	binOpenIDText string
+	//go:embed text/bin/member_at.txt
+	binMemberAtText string
+	//go:embed text/bin/keys_of.txt
+	binKeysOfText string
+	//go:embed text/bin/wrapper.txt
+	binWrapperText string
+	//go:embed text/bin/wrapper_void.txt
+	binWrapperVoidText string
+	//go:embed text/bin/container.txt
+	binContainerText string
+	//go:embed text/bin/len.txt
+	binLenText string
+	//go:embed text/bin/row_at.txt
+	binRowAtText string
+	//go:embed text/bin/read_row.txt
+	binReadRowText string
+	//go:embed text/bin/read_value.txt
+	binReadValueText string
+	//go:embed text/bin/open_doc.txt
+	binOpenDocText string
+)
+
+// dataValue is one value of a data emit being written: its names, its row's record, its key column, its header text and the bases of the names it stamps (CS-04).
+type dataValue struct {
+	r         *reader
+	v         *ir.Value
+	rec       *ir.Record
+	root, typ string
+	column    keyForm // the head's key column, its wire type Bool for none
+	field     *ir.Field
+	members   []contextMember
+	h, inl    writer
+	bases     []string
+}
+
+// contextMember is one member of a container (CBR-03): its name and the head's place it holds.
+type contextMember struct{ name, from string }
+
+// value writes value v's block, its open and its accessors.
+func (r *reader) value(v *ir.Value) error {
+	if err := r.unbuilt(v); err != nil {
+		return err
+	}
+	d := &dataValue{r: r, v: v, root: r.g.pl.RootPosition(v), typ: r.g.pl.Container(v)}
+	t := &v.Type
+	if ir.IsContainer(v) {
+		t = v.Type.Elem
+	}
+	rec, ok := t.Named.(*ir.Record)
+	if !ok {
+		return fmt.Errorf(fmtKindOf, errMalformed, t.Kind)
+	}
+	d.rec = rec
+	d.keyColumn()
+	d.members = d.context()
+	d.open()
+	if ir.IsContainer(v) {
+		d.words()
+	}
+	d.read()
+	d.close(t)
+	return r.g.err
+}
+
+// container reports a table or a keyed list, whose rows its accessors name.
+func (d *dataValue) container() bool { return ir.IsContainer(d.v) }
+
+// table reports a table, whose key column holds its entries' keys or codes.
+func (d *dataValue) table() bool { return d.v.Type.Kind == types.Table }
+
+// keyColumn is what the head's key column holds (BINARY.md §5.5): a table's keys, a coded table's codes, a keyed list's key field at its chain's leaf; and the row's field judged against it (`keyField`, `codeField`).
+func (d *dataValue) keyColumn() {
+	switch {
+	case !d.container():
+	case d.v.Type.Kind == types.List:
+		i := slices.IndexFunc(d.rec.Fields, func(f *ir.Field) bool { return f.Name == d.v.Type.KeyedBy.Name })
+		if i < 0 {
+			d.r.fail(d.v.Name)
+			return
+		}
+		d.field = d.rec.Fields[i]
+		d.column = d.r.g.keyOf(&d.field.Type)
+	case d.v.Type.Coded != nil:
+		set := d.v.Type.Coded
+		d.column = keyForm{wire: ir.TypeRef{Kind: types.Int, Bits: set.Bits, Signed: set.Signed}, set: set, pl: d.r.g.pl, rec: d.rec}
+		if i, ok := ir.CodeField(d.v); ok {
+			d.field = d.rec.Fields[i]
+		}
+	default:
+		d.column = keyForm{wire: ir.TypeRef{Kind: types.String}}
+	}
+}
+
+// context are the container's members after the bytes (CBR-03): the offsets its accessors read.
+func (d *dataValue) context() []contextMember {
+	out := []contextMember{{binMemberHead, binHeadHead}}
+	if !d.container() {
+		return out
+	}
+	out = append(out, contextMember{binMemberRows, binHeadRows}, contextMember{binMemberDir, binHeadDir})
+	if d.column.wire.Kind == types.String {
+		out = append(out, contextMember{binMemberKeyEnds, binHeadKeys}, contextMember{binMemberKeyBytes, binHeadText})
+	} else {
+		out = append(out, contextMember{binMemberKeys, binHeadKeys})
+	}
+	out = append(out, contextMember{binMemberOrder, binHeadOrder})
+	if d.table() {
+		out = append(out, contextMember{binMemberRetired, binHeadRetired})
+	}
+	return out
+}
+
+// word is an out-of-line accessor (CBR-01): defined in .gen.c under its stamped name, behind a static inline wrapper of its public name.
+type word struct{ doc, ret, name, params, args, body string }
+
+// add declares accessor w in the header and defines it in .gen.c; the wrapper of the value's open reads the stamps in place of binReadsMark.
+func (d *dataValue) add(w word, reads string) {
+	g := d.r.g
+	d.bases = append(d.bases, w.name)
+	stamped := g.pl.Stamped(w.name, zeroStamp)
+	d.inl.line(0, prototypeFormat, w.ret, stamped, w.params)
+	d.inl.doc(0, w.doc)
+	wrapper := binWrapperText
+	if w.ret == voidType {
+		wrapper = binWrapperVoidText
+	}
+	d.inl.write(fmt.Sprintf(wrapper, w.ret, w.name, w.params, reads, stamped, w.args))
+	d.r.defs.blank()
+	d.r.defs.write(fmt.Sprintf(definedFnFormat, w.ret, stamped, w.params, w.body))
+}
+
+// close writes the value's header block, its container, its row type, then its accessors, under the hash of that text with the blocks of every type it names or fills (CBR-01).
+func (d *dataValue) close(t *ir.TypeRef) {
+	g := d.r.g
+	reached := g.reached(t)
+	if d.v.Type.Coded != nil {
+		reached += space + g.pl.IDName(d.rec)
+	}
+	externs, reads := g.stampReads(reached)
+	var members writer
+	for _, m := range d.members {
+		members.line(1, memberFormat, countType, m.name)
+	}
+	d.h.doc(0, d.v.Doc)
+	d.h.write(fmt.Sprintf(binContainerText, d.typ, members.String()))
+	if d.container() {
+		d.h.line(0, rowTypeFormat, g.pl.Row(d.root))
+	}
+	d.h.write(externs)
+	d.h.write(strings.ReplaceAll(d.inl.String(), binReadsMark, reads))
+	text, defs := d.h.String(), d.r.defs.String()
+	stamp := stampOf(g.zeroed(text) + g.namedTypes(text+space+reached))
+	for _, base := range d.bases {
+		zero, real := g.pl.Stamped(base, zeroStamp), g.pl.Stamped(base, stamp)
+		text, defs = strings.ReplaceAll(text, zero, real), strings.ReplaceAll(defs, zero, real)
+	}
+	g.h.write(text)
+	g.h.blank()
+	d.r.defs = writer{}
+	d.r.defs.write(defs)
+}
+
+// reached are the C names of the types a value of type t holds, at any depth: what a reader of it names or fills.
+func (g *gen) reached(t *ir.TypeRef) string {
+	var names []string
+	g.reach(t, map[ir.Type]bool{}, &names)
+	return strings.Join(names, space)
+}
+
+// reach appends the names of the types under t to names, the classes met so far left out.
+func (g *gen) reach(t *ir.TypeRef, met map[ir.Type]bool, names *[]string) {
+	if t.Kind == types.LitUnion {
+		g.reach(t.Elem, met, names)
+		return
+	}
+	if t.Kind == types.Ref {
+		if k := g.keyOf(t); k.rec != nil {
+			*names = append(*names, k.id())
+		} else {
+			g.reach(&k.wire, met, names)
+		}
+		return
+	}
+	if t.Named == nil || met[t.Named] {
+		return
+	}
+	met[t.Named] = true
+	if rec, ok := t.Named.(*ir.Record); ok && g.viewless(class{rec, rec.QName(), rec.Doc, rec.Fields, rec.Methods}) {
+		return // it has no C name and holds no type that has one
+	}
+	switch x := t.Named.(type) {
+	case *ir.Enum:
+		*names = append(*names, g.plan(x).EnumName(x))
+	case *ir.Variant:
+		*names = append(*names, g.plan(x).ViewName(x), g.plan(x).KindName(x))
+	case *ir.Dependent:
+		*names = append(*names, g.plan(x).ViewName(x), g.plan(x).BranchName(x))
+	default:
+		*names = append(*names, g.plan(x).ViewName(x))
+	}
+	for _, part := range partsOf(t.Named) {
+		g.reach(part, met, names)
+	}
+}
+
+// open writes the value's open (CBR-01, CBR-02, CBR-09): the container left empty, the head, the row count's refinement at offset 20, then every row of every chunk, and only then the container.
+func (d *dataValue) open() {
+	r := d.r
+	var empty, kept writer
+	empty.line(1, assignFormat, binMemberPrefix+binMemberBytes, nullText)
+	kept.line(1, assignFormat, binMemberPrefix+binMemberBytes, cruntime.CParamBytes)
+	for _, m := range d.members {
+		empty.line(1, assignFormat, binMemberPrefix+m.name, zeroRow)
+		kept.line(1, assignFormat, binMemberPrefix+m.name, m.from)
+	}
+	id, idArg := d.id()
+	lo, hi := d.keyRange()
+	expect := fmt.Sprintf(binExpectFormat, lo, hi, len(d.v.Schema), d.fileKind(), d.keysForm())
+	body := fmt.Sprintf(binOpenText, expect, quote(d.v.Schema, true), id, empty.String(), idArg, d.count(), d.row(), kept.String())
+	d.add(word{
+		doc: fmt.Sprintf(binOpenDocText, d.v.Name, r.stackOf(d)), ret: boolType, name: r.g.pl.Accessor(d.root, cruntime.COpen),
+		params: fmt.Sprintf(binOpenParams, d.typ), args: binOpenArgs, body: body,
+	}, binReadsMark)
+}
+
+// fileKind and keysForm are what the head says of the value (BINARY.md §5.1, §5.5).
+func (d *dataValue) fileKind() string { return binFileKinds[d.v.Type.Kind] }
+
+func (d *dataValue) keysForm() string {
+	if !d.container() {
+		return binKeysForms[types.Never]
+	}
+	return binKeysForms[d.column.wire.Kind]
+}
+
+// keyRange is the range of an integer, a code or an ordinal key (BINARY.md §5.5): its type's, or 0 to the member count less one.
+func (d *dataValue) keyRange() (lo, hi string) {
+	least, most := int64(0), int64(0)
+	switch t := d.column.wire; {
+	case !d.container() || t.Kind == types.String:
+	case t.Kind == types.Enum:
+		if en, ok := t.Named.(*ir.Enum); ok {
+			most = int64(len(en.Members)) - 1
+		}
+	default:
+		least, most, _ = types.Basic{K: types.Int, Bits: t.Bits, Signed: t.Signed || t.Bits == 0}.Limits()
+	}
+	return intMacro(bits64, true, least), intMacro(bits64, true, most)
+}
+
+// count refuses a row count outside a keyed list's refinement, at the count's own offset (`elementCount`; BINARY.md §6.1 step 14).
+func (d *dataValue) count() string {
+	t := &d.v.Type
+	if t.Kind != types.List || t.Range == nil {
+		return ""
+	}
+	cond := lengthOutside(t, binHeadRows)
+	if cond == "" {
+		return ""
+	}
+	return indented(fmt.Sprintf(binRefuseHeadText, cond, d.r.refuser(binStemRefuse), d.r.refusal(binVariantElementCount, d.v.Name, ir.RangeText(t))), 1)
+}
+
+// row checks one row: its record, that no byte of it is left (`rowLength`), then its key field or its code field against the head (`keyField`, `codeField`; BINARY.md §6.2).
+func (d *dataValue) row() string {
+	t := d.rowType()
+	o := judged{self: d.v, key: d.field, deep: deepType(t)}
+	if !d.container() || d.v.Type.Coded != nil || !refsValue(t, d.r.g.p.Name, d.v, map[ir.Type]bool{}) {
+		o.self = nil // a coded table's head holds a row of every member (`noRow`), so a held code finds one
+	}
+	first, call, own := "", "", ""
+	if !ir.ZeroSize(t) {
+		if o.deep {
+			call = binEnterRow // a row is level 1
+		}
+		call += fmt.Sprintf(binJudgeRowFormat, d.r.judge(t, o), rowArgsOf(o))
+	}
+	if d.field != nil {
+		first, own = binOpenFirstText, d.sameKey()
+	}
+	return fmt.Sprintf(binOpenRowText, first, call, own)
+}
+
+// rowArgsOf are the arguments a row's checks take in an open: the head's keys, the first byte of its key.
+func rowArgsOf(o judged) string {
+	args := ""
+	if o.self != nil {
+		args += binHeadKeysArg
+	}
+	if o.key != nil {
+		args += binRowFirstArg
+	}
+	return args
+}
+
+// rowType is the type of the value's rows, its own for a record value.
+func (d *dataValue) rowType() *ir.TypeRef {
+	if d.container() {
+		return d.v.Type.Elem
+	}
+	return &d.v.Type
+}
+
+// sameKey refuses a row whose key field, read again where the row's checks left it, is not its key in the head.
+func (d *dataValue) sameKey() string {
+	code := binVariantKeyField
+	if d.table() {
+		code = binVariantCodeField
+	}
+	differs := binKeyDiffers[types.Int]
+	switch t := d.column.wire; {
+	case t.Kind == types.String:
+		differs = binKeyDiffers[types.String]
+	case t.Kind == types.Enum || !t.Signed && t.Bits != 0:
+		differs = binKeyDiffers[types.Enum]
+	}
+	return fmt.Sprintf(binOpenKeyText, differs, d.r.use(binStemRefuseRow), code)
+}

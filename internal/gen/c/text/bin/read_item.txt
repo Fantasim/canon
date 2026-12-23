@@ -1,0 +1,2 @@
+%[2]s x%[1]d;
+if (!canon_bin_read_%[3]s(c, &x%[1]d)) return false;

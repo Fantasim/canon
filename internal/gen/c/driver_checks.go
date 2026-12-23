@@ -1,6 +1,7 @@
 package cgen
 
 import (
+	_ "embed"
 	"fmt"
 	"slices"
 	"strings"
@@ -8,6 +9,42 @@ import (
 	cruntime "github.com/fantasim/canonlang/internal/gen/c/runtime"
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
+)
+
+// The checks of a view against the getters (CODEGEN.md §8a.11 CT-03).
+var (
+	//go:embed text/driver/read_check.txt
+	readCheckFormat string
+	//go:embed text/driver/read_at.txt
+	readAtFormat string
+	//go:embed text/driver/kind_check.txt
+	kindCheckFormat string
+	//go:embed text/driver/case_check.txt
+	caseCheckFormat string
+	//go:embed text/driver/case_check_end.txt
+	caseCheckEnd string
+	//go:embed text/driver/branch_check.txt
+	branchCheckFormat string
+	//go:embed text/driver/cut_check.txt
+	cutCheckFormat string
+	//go:embed text/driver/value_check.txt
+	valueCheckFormat string
+	//go:embed text/driver/opt_value_check.txt
+	optValueCheckFormat string
+	//go:embed text/driver/opt_branch_check.txt
+	optBranchCheckFormat string
+	//go:embed text/driver/arm_check.txt
+	armCheckFormat string
+	//go:embed text/driver/define_check.txt
+	defineCheckFormat string
+	//go:embed text/driver/opt_define_check.txt
+	optDefineCheckFormat string
+	//go:embed text/driver/opt_cut_check.txt
+	optCutCheckFormat string
+	//go:embed text/driver/nested_check.txt
+	nestedCheckFormat string
+	//go:embed text/driver/opt_nested_check.txt
+	optNestedCheckFormat string
 )
 
 // readCheck fills the position's view with Read and compares it with the getters at args (CS-20-CS-22, CT-03).

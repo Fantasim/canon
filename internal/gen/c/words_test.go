@@ -8,7 +8,9 @@ import (
 	"strings"
 	"testing"
 
+	cgen "github.com/fantasim/canonlang/internal/gen/c"
 	cruntime "github.com/fantasim/canonlang/internal/gen/c/runtime"
+	"github.com/fantasim/canonlang/internal/ir"
 )
 
 // driverTexts start the names of DriverSource's templates, a test program's text (CODEGEN.md §8a.11 CT-02).
@@ -16,6 +18,7 @@ const driverTexts = "driver"
 
 var (
 	verbPattern  = regexp.MustCompile(`%(\[[0-9]+\])?[sd]u?|"[^"]*"|\b[0-9][0-9A-Za-z]*|#[a-z]+`)
+	bareText     = regexp.MustCompile(`(?s)/\*.*?\*/|"(\\.|[^"\\])*"|\b[0-9][0-9A-Za-z.]*`) // a comment, a string or a number
 	identPattern = regexp.MustCompile(`[A-Za-z_][A-Za-z0-9_]*`)
 )
 
@@ -59,5 +62,65 @@ func TestTemplateWords(t *testing.T) {
 	}
 	if len(unknown) > 0 {
 		t.Errorf("template words outside canon_c.h's identifiers: %v", unknown)
+	}
+}
+
+// openParams are the parameters of a data emit's opens, which the plan reserves beside a c data emit (DECISIONS 779 (2)); viewMembers the members of a container or a handle the reader writes, and numbered its locals and text members, a letter or a word and a number: neither is reserved, a header's defines meeting the first alone.
+var (
+	openParams  = []string{cruntime.CParamBytes, cruntime.CParamLen, cruntime.CParamScratch, cruntime.CParamScratchBytes, cruntime.CParamNeed, cruntime.CParamErr, cruntime.CParamSnapshot, cruntime.CParamFiles}
+	viewMembers = []string{"b_", "head_", "rows_", "dir_", "keys_", "key_ends_", "key_bytes_", "order_", "retired_"}
+	numbered    = regexp.MustCompile(`^(at|id|[rtvx])[0-9]+$`)
+)
+
+// DECISIONS 748 (6), 779 (2), CODEGEN.md §3.5 CN-08: every word of a data emit's header and source, its strings and comments aside, is a C keyword, a word of the C library list, the runtime headers or an open's parameters, a name the plan gives a declaration, a member of a container or, in the source, a numbered local; the source includes no defines header, whose names could be such a local's.
+func TestDataWords(t *testing.T) {
+	t.Parallel()
+	b := dataProject(t)
+	known := map[string]bool{}
+	for _, list := range [][]string{cruntime.Identifiers(), cruntime.BinIdentifiers(), cruntime.CLibrary(), cruntime.C23Keywords(), cruntime.Cpp20Keywords(), openParams, viewMembers} {
+		for _, w := range list {
+			known[w] = true
+		}
+	}
+	for _, p := range b.pkgs { // a view of one package may be a member of another's
+		declaredWords(t, p, known)
+	}
+	for _, name := range dataNames {
+		header, source := string(b.c[name+"/"+name+".gen.h"]), string(b.c[name+"/"+name+".gen.c"])
+		if strings.Contains(header+source, ".defines.gen.h") {
+			t.Errorf("%s includes a defines header", name)
+		}
+		planned := func(w string) bool {
+			prefix, _, _ := strings.Cut(w, "_")
+			return known[w] || slices.ContainsFunc(b.pkgs, func(p *ir.Package) bool { return p.Name == prefix })
+		}
+		unknown := slices.DeleteFunc(wordsOf(header), planned)
+		unknown = append(unknown, slices.DeleteFunc(wordsOf(source), func(w string) bool { return planned(w) || numbered.MatchString(w) })...)
+		if len(unknown) > 0 {
+			t.Errorf("%s: words no list and no plan holds: %v", name, unknown)
+		}
+	}
+}
+
+// wordsOf are the identifiers of C text, its comments, strings and numbers aside, sorted and distinct.
+func wordsOf(text string) []string {
+	return slices.Compact(slices.Sorted(slices.Values(identPattern.FindAllString(bareText.ReplaceAllString(code(text), " "), -1))))
+}
+
+// declaredWords adds to known the words of p's header in types mode, which holds every name its plan gives a type, a view's field or a member.
+func declaredWords(t *testing.T, p *ir.Package, known map[string]bool) {
+	t.Helper()
+	e := *cEmit(p)
+	e.Mode = ir.ModeTypes
+	files, err := cgen.Generate(p, &e)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range files {
+		if strings.HasSuffix(f.Path, p.Name+".gen.h") {
+			for _, w := range identPattern.FindAllString(string(f.Content), -1) {
+				known[w] = true
+			}
+		}
 	}
 }

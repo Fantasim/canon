@@ -12,6 +12,28 @@ import (
 	"github.com/fantasim/canonlang/internal/types"
 )
 
+// A value's lines in the driver's main (CT-02).
+var (
+	//go:embed text/driver/put_literal.txt
+	putLiteralFormat string
+	//go:embed text/driver/run_end.txt
+	runEndText string
+	//go:embed text/driver/block_open_line.txt
+	blockOpenLine string
+	//go:embed text/driver/block_close_line.txt
+	blockCloseLine string
+	//go:embed text/driver/acquire.txt
+	acquireFormat string
+	//go:embed text/driver/class_call.txt
+	classCallFormat string
+	//go:embed text/driver/opt_coll_root.txt
+	optCollRootFormat string
+	//go:embed text/driver/opt_class_root.txt
+	optClassRootFormat string
+	//go:embed text/driver/opt_root.txt
+	optRootFormat string
+)
+
 //go:embed text/driver.txt
 var driverText string
 

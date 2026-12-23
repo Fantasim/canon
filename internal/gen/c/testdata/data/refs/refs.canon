@@ -1,0 +1,165 @@
+/// Refs by what holds them: this file's own keys, another value's, another package's closed id, its codes, its keys, a
+/// define table (CODEGEN.md §8a.12 CBR-02; BINARY.md §4.9, §6.3; DECISIONS 689).
+package refs
+
+import far
+import own
+
+local let codes = load.defines("codes.h", prefix: "C_")
+
+/// A discriminant.
+enum Kind { code, beast, num }
+
+/// A ref by kind.
+type Arm(k: Kind) = match k {
+  code => ref codes
+  beast => ref own.beasts
+  num => Int
+}
+
+/// Which way.
+enum Way { north = "N", south = "S" }
+
+/// A node: its refs into its own table.
+record Node {
+  /// The next, maybe.
+  next: ref nodes?
+  /// Another package's beast.
+  beast: ref own.beasts
+  /// Its relic, maybe.
+  relic: ref own.relics?
+  /// A post of a package that bakes no table.
+  post: ref far.posts
+  /// A town of it.
+  town: ref far.towns
+  /// A define.
+  code: ref codes
+  /// A define, maybe.
+  spare: ref codes?
+  /// Which arm.
+  kind: Kind
+  /// A ref by kind.
+  arm: Arm(kind)
+  /// A nested node's refs.
+  link: Link
+}
+
+/// A record whose ref is into the table that holds it.
+record Link {
+  /// The node.
+  to: ref nodes?
+  /// A define.
+  code: ref codes?
+  /// A union over a ref into its own table.
+  any: ref nodes | "c"
+  /// A union over a define: a key only.
+  word: ref codes | "none"
+}
+
+/// The nodes.
+let nodes: table Node = {
+  a { next: b, beast: wolf, relic: ring, post: gate, town: elm, code: C_ONE, spare: C_BIG, kind: code, arm: C_NEG, link: { to: a, code: C_TWO, any: b, word: "C_ONE" } }
+  b { beast: bear, post: mill, town: oak, code: C_NEG, kind: beast, arm: bear, link: { any: "c", word: "none" } }
+  retired c { next: a, beast: bear, relic: crown, post: mill, town: oak, code: C_TWO, kind: num, arm: 7, link: { to: c, any: "c", word: C_BIG } }
+}
+
+/// A coded node: refs into its own coded table.
+record Post {
+  /// Its code.
+  code: Int32(-9..) @stable
+  /// The next.
+  next: ref posts?
+  /// Its name, found by FindBy.
+  name: String @stable
+}
+
+/// The posts, their codes in no order, a retired one.
+let posts: stable table Post = {
+  gate { code: 70000, next: yard, name: "gate" }
+  retired mill { code: -9, next: yard, name: "mill" }
+  yard { code: 0, name: "yard" }
+}
+
+/// A keyed list keyed by a coded ref, with a ref into itself.
+record Peer {
+  /// The key.
+  post: ref posts
+  /// Another peer.
+  peer: ref peers?
+}
+
+/// The peers.
+let peers: [Peer] keyed by post = [{ post: yard, peer: gate }, { post: gate }]
+
+/// A keyed list keyed by another package's closed id.
+record Den {
+  /// The key.
+  beast: ref own.beasts
+  /// Another den.
+  near: ref dens?
+}
+
+/// The dens.
+let dens: [Den] keyed by beast = [{ beast: wolf, near: bear }, { beast: bear }]
+
+/// A keyed list keyed by an enum, with a ref into itself.
+record Turn {
+  /// The key.
+  way: Way
+  /// Another.
+  back: ref turns
+}
+
+/// The turns.
+let turns: [Turn] keyed by way = [{ way: south, back: north }, { way: north, back: south }]
+
+/// A keyed list keyed by a signed integer, with a ref into itself.
+record Mile {
+  /// The key.
+  n: Int
+  /// Another.
+  back: ref miles?
+}
+
+/// The miles.
+let miles: [Mile] keyed by n = [{ n: 5, back: -3 }, { n: -3 }, { n: 900000000000, back: 5 }]
+
+/// A keyed list keyed by an unsigned integer.
+record Seat {
+  /// The key.
+  n: UInt64
+  /// Another.
+  back: ref seats?
+}
+
+/// The seats.
+let seats: [Seat] keyed by n = [{ n: 7000000000, back: 1 }, { n: 1 }]
+
+/// A keyed list keyed by a town of a package that bakes none.
+record Road {
+  /// The key.
+  town: ref far.towns
+  /// Another.
+  on: ref roads?
+}
+
+/// The roads.
+let roads: [Road] keyed by town = [{ town: oak, on: elm }, { town: elm }]
+
+/// A road through a chain of refs: its key is a peer's, whose key is a post's code.
+record Chain {
+  /// The peer.
+  peer: ref peers
+  /// A den.
+  den: ref dens
+  /// A turn.
+  turn: ref turns
+  /// A mile.
+  mile: ref miles
+}
+
+/// A record value of refs into other values of its package.
+let chain: Chain = { peer: yard, den: bear, turn: south, mile: -3 }
+
+emit c { out: "@out/c/refs", mode: data }
+emit bin { out: "@out/bin/refs" }

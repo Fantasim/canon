@@ -1,0 +1,7 @@
+static bool %[1]s(canon_str s, uint32_t first, uint32_t n) {
+    uint32_t i;
+    for (i = first; i < first + n; ++i) {
+        if (canon_str_eq(s, %[2]s(i))) return true;
+    }
+    return false;
+}

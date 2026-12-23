@@ -1,0 +1,2 @@
+default: return %[1]s(c->err, %[2]s, %[3]s, %[4]s);
+}

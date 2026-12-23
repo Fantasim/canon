@@ -1,12 +1,49 @@
 package cgen
 
 import (
+	_ "embed"
 	"fmt"
 	"strings"
 
 	cruntime "github.com/fantasim/canonlang/internal/gen/c/runtime"
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
+)
+
+// A view as the driver prints it (CS-20-CS-22).
+var (
+	//go:embed text/driver/put_open_brace.txt
+	putOpenBrace string
+	//go:embed text/driver/put_close_brace.txt
+	putCloseBrace string
+	//go:embed text/driver/put_bar.txt
+	putBar string
+	//go:embed text/driver/put_none.txt
+	putNone string
+	//go:embed text/driver/kind_switch.txt
+	kindSwitchFormat string
+	//go:embed text/driver/empty_case.txt
+	emptyCaseText string
+	//go:embed text/driver/case_end.txt
+	caseEndText string
+	//go:embed text/driver/kind_default.txt
+	kindDefaultText string
+	//go:embed text/driver/opt_slot.txt
+	optSlotFormat string
+	//go:embed text/driver/branch.txt
+	branchFormat string
+	//go:embed text/driver/branch_default.txt
+	branchDefaultText string
+	//go:embed text/driver/rec_view.txt
+	recViewFormat string
+	//go:embed text/driver/view_call.txt
+	viewCallFormat string
+	//go:embed text/driver/view_arm.txt
+	viewArmFormat string
+	//go:embed text/driver/view_proto.txt
+	viewProtoFormat string
+	//go:embed text/driver/view_fn.txt
+	viewFnFormat string
 )
 
 // viewBody is a record's or case's view being printed: its position, the lvalue prefix of its members, the argument its

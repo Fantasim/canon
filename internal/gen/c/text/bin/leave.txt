@@ -1,0 +1,1 @@
+canon_bin_leave(c);

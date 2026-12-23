@@ -1,0 +1,1 @@
+    { %[1]s %[2]s; scribble(&%[2]s, sizeof %[2]s); if (%[3]s(%[4]s, &%[2]s) || %[2]s.i_ != 0u) fail("!Miss %[5]s"); }

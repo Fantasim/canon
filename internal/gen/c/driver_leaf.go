@@ -2,6 +2,7 @@ package cgen
 
 import (
 	"cmp"
+	_ "embed"
 	"fmt"
 	"math"
 	"slices"
@@ -10,6 +11,50 @@ import (
 	cruntime "github.com/fantasim/canonlang/internal/gen/c/runtime"
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
+)
+
+// A leaf of each kind, a literal union and a Bool's bits as the driver prints them (CONFORMANCE.md §9.2).
+var (
+	//go:embed text/driver/put_hash.txt
+	putHash string
+	//go:embed text/driver/put_at.txt
+	putAt string
+	//go:embed text/driver/put_union_base.txt
+	putUnionBase string
+	//go:embed text/driver/put_bool.txt
+	putBoolFormat string
+	//go:embed text/driver/put_int.txt
+	putIntFormat string
+	//go:embed text/driver/put_unsigned.txt
+	putUnsignedFormat string
+	//go:embed text/driver/put_millis.txt
+	putMillisFormat string
+	//go:embed text/driver/put_str.txt
+	putStrFormat string
+	//go:embed text/driver/put_f32.txt
+	putF32Format string
+	//go:embed text/driver/put_f64.txt
+	putF64Format string
+	//go:embed text/driver/put_position.txt
+	putPositionFormat string
+	//go:embed text/driver/union_decl.txt
+	unionDeclFormat string
+	//go:embed text/driver/union_lit.txt
+	unionLitFormat string
+	//go:embed text/driver/union_enum.txt
+	unionEnumFormat string
+	//go:embed text/driver/union_end.txt
+	unionEndText string
+	//go:embed text/driver/bits.txt
+	bitsFormat string
+	//go:embed text/driver/opt_bits.txt
+	optBitsFormat string
+	//go:embed text/driver/bits_count.txt
+	bitsCountFormat string
+	//go:embed text/driver/bit_find.txt
+	bitFindFormat string
+	//go:embed text/driver/bits_check.txt
+	bitsCheckFormat string
 )
 
 // leafType is a leaf getter's C type, as the header declares it (CS-07, CS-15).

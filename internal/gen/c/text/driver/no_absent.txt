@@ -1,0 +1,1 @@
+    /* every %s value may be a key: no absent one to probe */

@@ -1,0 +1,317 @@
+/// Enums, literal unions over each base, nested records, variants, stored results, records that hold nothing and fields
+/// of no value (CODEGEN.md §8a.6 CS-20-CS-22, §8a.12 CBR-02, CBR-04; BINARY.md §4.2-§4.10; DECISIONS 780).
+package forms
+
+import far
+import own
+
+/// A side.
+enum Side { left, right = "RIGHT" }
+
+/// A key.
+record Key {
+  /// Its label.
+  label: String
+}
+
+/// The keys, a table of this package.
+let keys: table Key = {
+  ka { label: "a" }
+  kb { label: "b" }
+}
+
+/// A coded row.
+record Code {
+  /// Its code.
+  code: UInt8 @stable
+  /// Its successor.
+  next: ref codes?
+}
+
+/// A coded table of this package.
+let codes: stable table Code = {
+  first { code: 9, next: second }
+  second { code: 2 }
+}
+
+/// An event, keyed by an enum.
+record Event {
+  /// The key.
+  side: Side
+  /// A number.
+  n: Int
+}
+
+/// The events.
+let events: [Event] keyed by side = [{ side: right, n: 1 }, { side: left, n: 2 }]
+
+/// A step, keyed by a metal's code.
+record Step {
+  /// The key.
+  metal: own.Metal
+  /// A number.
+  n: Int
+}
+
+/// The steps, keyed by an enum of codes.
+let steps: [Step] keyed by metal = [{ metal: gold, n: 1 }, { metal: tin, n: 2 }]
+
+/// A rank, its codes on the wire of JSON.
+enum Rank @codes(Int16) @json(codes) { low = -5, mid = 40, top = 7 }
+
+/// A tier, keyed by a rank, with a ref into its own list.
+record Tier {
+  /// The key.
+  rank: Rank
+  /// Another.
+  over: ref tiers?
+}
+
+/// The tiers.
+let tiers: [Tier] keyed by rank = [{ rank: top, over: low }, { rank: low }]
+
+/// A literal union over each base.
+record Unions {
+  /// Over a String.
+  us: String | "none" | "all"
+  /// Over a refined String, one literal of two too long for it.
+  ur: String(..=3) | "max" | "none"
+  /// Over an enum.
+  ue: Side | "any"
+  /// Over an enum one member of which is written as the literal.
+  uw: Side | "RIGHT"
+  /// Over another package's enum of codes.
+  um: own.Metal | "none"
+  /// Over a ref into a table of this package.
+  uk: ref keys | "any"
+  /// Over a coded ref of this package.
+  uc: ref codes | "NONE"
+  /// Over a coded ref whose entry is a literal.
+  ul: ref codes | "first"
+  /// Over a ref keyed by an enum.
+  uv: ref events | "RIGHT"
+  /// Over another package's closed id.
+  ub: ref own.beasts | "wolf"
+  /// Over another package's signed coded ref.
+  uo: ref own.relics | "none"
+  /// An optional one.
+  uq: (String | "none")?
+}
+
+/// The unions, each a literal, then its base.
+let unions: table Unions = {
+  literals {
+    us: "all"
+    ur: "none"
+    ue: "any"
+    uw: "RIGHT"
+    um: "none"
+    uk: "any"
+    uc: "NONE"
+    ul: "first"
+    uv: "RIGHT"
+    ub: "wolf"
+    uo: "none"
+    uq: "none"
+  }
+  bases {
+    us: "x"
+    ur: "abc"
+    ue: right
+    uw: left
+    um: gold
+    uk: kb
+    uc: second
+    ul: second
+    uv: left
+    ub: bear
+    uo: ring
+    uq: "y"
+  }
+  absent {
+    us: ""
+    ur: ""
+    ue: left
+    uw: left
+    um: iron
+    uk: ka
+    uc: first
+    ul: second
+    uv: left
+    ub: bear
+    uo: crown
+  }
+}
+
+/// A price.
+record Price {
+  /// Gold.
+  gold: Int(0..=1_000_000)
+  /// A discount, maybe.
+  discount: Float32?
+}
+
+/// Nothing at all.
+record Empty {}
+
+/// Records that hold nothing, one of them a field of no value, whose bit area is a byte.
+record Hollow {
+  /// Nothing.
+  e: Empty
+  /// Never there.
+  n: Never?
+}
+
+/// What an item does.
+variant Effect {
+  /// Heals.
+  heal {
+    /// Points.
+    hp: Int(1..)
+    /// Whether it is quick.
+    quick: Bool
+  }
+  /// Pays.
+  pay {
+    /// The price.
+    price: Price
+    /// A spot of another package.
+    at: own.Spot?
+  }
+  /// Points at a key.
+  open {
+    /// The key.
+    key: ref keys
+  }
+  /// Nothing.
+  nothing
+  /// A case that holds only a field of no value.
+  hollow {
+    /// Never there.
+    n: Never?
+  }
+}
+
+/// A row of nested values.
+record Item {
+  /// Its code.
+  code: UInt16 @stable
+  /// Its slug, found by FindBy.
+  slug: String @stable
+  /// Its number.
+  serial: Int
+  /// Its price.
+  price: Price
+  /// Another price, maybe.
+  sale: Price?
+  /// Its effect.
+  effect: Effect
+  /// Another effect, maybe.
+  extra: Effect?
+  /// Nothing.
+  empty: Empty
+  /// Nothing, maybe.
+  gap: Empty?
+  /// Next to nothing.
+  hollow: Hollow
+  /// Next to nothing, maybe.
+  pit: Hollow?
+  /// Never there.
+  never: Never?
+  /// Its side.
+  side: Side
+  /// Its metal, maybe.
+  metal: own.Metal?
+  /// Its spot.
+  spot: own.Spot
+  /// Whether it is cheap, stored.
+  export fn isCheap(self) -> Bool { return price.gold < 100 }
+  /// Its slug, stored, maybe.
+  export fn initial(self) -> String? {
+    if slug == "" { return none }
+    return slug
+  }
+  /// Its price again: a stored record.
+  export fn again(self) -> Price { return price }
+  /// Whether it is on sale below a price, stored, maybe.
+  export fn low(self) -> Bool? {
+    if sale == none { return none }
+    return true
+  }
+}
+
+/// The items.
+let items: stable table Item = {
+  sword {
+    code: 5
+    slug: "sword"
+    serial: 7
+    price: { gold: 250, discount: 0.5 }
+    sale: { gold: 99 }
+    effect: heal { hp: 5, quick: true }
+    extra: pay { price: { gold: 1 }, at: { x: 9, y: -4, tide: high } }
+    empty: {}
+    gap: {}
+    hollow: { e: {} }
+    pit: { e: {} }
+    side: right
+    metal: gold
+    spot: { x: 0, tide: low }
+  }
+  retired cape {
+    code: 900
+    slug: ""
+    serial: -1
+    price: { gold: 3 }
+    effect: nothing
+    empty: {}
+    hollow: { e: {} }
+    side: left
+    spot: { x: 99, y: 5, tide: mid }
+  }
+  key {
+    code: 1
+    slug: "key"
+    serial: 7000000000
+    price: { gold: 0 }
+    effect: open { key: kb }
+    extra: hollow {}
+    empty: {}
+    hollow: { e: {} }
+    side: left
+    metal: tin
+    spot: { x: 1, tide: mid }
+  }
+}
+
+/// A shop.
+record Shop {
+  /// Its item's effect.
+  effect: Effect
+  /// Its key.
+  key: ref keys
+  /// Its price, maybe.
+  price: Price?
+}
+
+/// A record value.
+let shop: Shop = { effect: pay { price: { gold: 2 }, at: { x: 3, tide: low } }, key: ka }
+
+/// Another, its price there.
+let stall: Shop = {
+  effect: pay { price: { gold: 7 }, at: { x: 5, tide: mid } }
+  key: kb
+  price: { gold: 5, discount: 0.25 }
+}
+
+/// A value that holds nothing: no view, no Read.
+let hole: Hollow = { e: {} }
+
+/// Entries that hold nothing.
+let marks: table Empty = {
+  one {}
+  retired two {}
+}
+
+emit c { out: "@out/c/forms", mode: data }
+emit bin { out: "@out/bin/forms" }

@@ -1,0 +1,2 @@
+    const uint8_t *bits = p;
+    p += %[1]du;

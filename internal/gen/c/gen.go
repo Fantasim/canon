@@ -33,18 +33,22 @@ type gen struct {
 	foreign  map[string]*foreignPkg
 	includes map[string]bool
 	ordinals map[string]string
+	partOver int // the lines a data emit's generated body may hold (CODEGEN.md §2.11)
 	err      error
 }
 
-// Generate is the C generator (ir.Generator): for p's emit c in types or baked mode, canon_c.h, <last>.gen.h with the type-level blocks (constants, enums, kind and branch enums, ids, bound constants) after the headers of the imports whose types it names, <last>.gen.c, and C++'s defines header when a declaration has @cpp(defines:) (CODEGEN.md §8a.1 CS-01, §8a.4, §8a.5 CS-16, §2.7, §2.8; DECISIONS 733).
-func Generate(p *ir.Package, e *ir.Emit) ([]ir.File, error) {
+// Generate is the C generator (ir.Generator): for p's emit c in types, data or baked mode, canon_c.h (in data mode with canon_c_bin.h and canon_c_bin.c, §8a.12 CBR-12), <last>.gen.h with the type-level blocks (constants, enums, kind and branch enums, ids, bound constants) after the headers of the imports whose types it names, <last>.gen.c, and C++'s defines header when a declaration has @cpp(defines:) (CODEGEN.md §8a.1 CS-01, §8a.4, §8a.5 CS-16, §2.7, §2.8; DECISIONS 733).
+func Generate(p *ir.Package, e *ir.Emit) ([]ir.File, error) { return generate(p, e, ir.PartLines) }
+
+// generate is Generate, a data emit's bodies cut into parts past partOver lines.
+func generate(p *ir.Package, e *ir.Emit, partOver int) ([]ir.File, error) {
 	if p == nil || e == nil || e.Target != ir.TargetC || p.Dir == "" || p.Name == "" {
 		return nil, ErrEmit
 	}
-	if e.Mode != ir.ModeTypes && e.Mode != ir.ModeBaked { // stage E refuses data and embedded first: E8019 unbuilt
+	if e.Mode != ir.ModeTypes && e.Mode != ir.ModeBaked && e.Mode != ir.ModeData {
 		return nil, fmt.Errorf(fmtWrap, ErrEmit, e.Out)
 	}
-	g := &gen{p: p, e: e, pl: ir.PlanCNames(p, e), arrays: map[string]*cArray{}, foreign: map[string]*foreignPkg{}, includes: map[string]bool{}}
+	g := &gen{p: p, e: e, pl: ir.PlanCNames(p, e), arrays: map[string]*cArray{}, foreign: map[string]*foreignPkg{}, includes: map[string]bool{}, partOver: partOver}
 	if problems := g.pl.Problems(); len(problems) > 0 {
 		return nil, fmt.Errorf(fmtWrap, ErrNames, problems[0].Name)
 	}
@@ -61,16 +65,26 @@ func Generate(p *ir.Package, e *ir.Emit) ([]ir.File, error) {
 		return nil, err
 	}
 	last := lastSegment(p.Name)
-	files := []ir.File{
-		{Path: runtimeFile, Content: []byte(cruntime.Header)},
-		{Path: last + cppruntime.HeaderSuffix, Content: fmt.Appendf(nil, headerText, p.Dir, g.pl.Guard(), runtimeFile, g.h.String(), g.includeLines())},
-		{Path: last + sourceSuffix, Content: fmt.Appendf(nil, sourceText, p.Dir, last+cppruntime.HeaderSuffix, g.c.String())},
-	}
+	files, includes := g.runtimeFiles()
+	files = append(files,
+		ir.File{Path: last + cppruntime.HeaderSuffix, Content: fmt.Appendf(nil, headerText, p.Dir, g.pl.Guard(), runtimeFile, g.h.String(), includes+g.includeLines())},
+		ir.File{Path: last + sourceSuffix, Content: fmt.Appendf(nil, sourceText, p.Dir, last+cppruntime.HeaderSuffix, g.c.String())},
+	)
 	defines, err := definesFile(p)
 	if err != nil || defines == nil {
 		return files, err
 	}
 	return append(files, ir.File{Path: last + cppruntime.DefinesSuffix, Content: defines}), nil
+}
+
+// runtimeFiles are the runtime's files the emit writes, and the lines of its header including those past canon_c.h: a data emit's binary reader (CODEGEN.md §8a.12 CBR-12).
+func (g *gen) runtimeFiles() (files []ir.File, includes string) {
+	files = []ir.File{{Path: runtimeFile, Content: []byte(cruntime.Header)}}
+	if g.e.Mode != ir.ModeData {
+		return files, ""
+	}
+	files = append(files, ir.File{Path: binHeaderFile, Content: []byte(cruntime.BinHeader)}, ir.File{Path: binSourceFile, Content: []byte(cruntime.BinSource)})
+	return files, fmt.Sprintf(includeLineFormat, binHeaderFile)
 }
 
 // sections write the header in CODEGEN.md §2.7's C order, and .gen.c beside it: constants, the pool (CL-15), enums, kind and branch enums, ids, views, bound constants, each value's block.
@@ -141,6 +155,25 @@ func (w *writer) text(depth int, s string) {
 
 // write writes s as it is: a template carries its own line breaks.
 func (w *writer) write(s string) { w.b.WriteString(s) }
+
+// textf writes a formatted template, each of its lines that is not empty at depth indents.
+func (w *writer) textf(depth int, format string, args ...any) {
+	w.write(indented(fmt.Sprintf(format, args...), depth))
+}
+
+// lines writes text, a template of no argument, each of its lines that is not empty at depth indents.
+func (w *writer) lines(depth int, text string) { w.write(indented(text, depth)) }
+
+// indented is text with each of its lines that is not empty depth indents further in.
+func indented(text string, depth int) string {
+	lines := strings.SplitAfter(text, newline)
+	for i, l := range lines {
+		if strings.TrimSpace(l) != "" {
+			lines[i] = strings.Repeat(indent, depth) + l
+		}
+	}
+	return strings.Join(lines, "")
+}
 
 // blank ends a block with an empty line.
 func (w *writer) blank() { w.b.WriteString(newline) }

@@ -1,0 +1,2 @@
+const uint8_t *bits;
+if (!canon_bin_read_bits(c, %[1]du, &bits)) return false;

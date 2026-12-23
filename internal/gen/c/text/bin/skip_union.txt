@@ -1,0 +1,2 @@
+if (canon_bin_get_uvarint(&p) == 0u) {
+%[1]s}

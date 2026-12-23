@@ -1,0 +1,378 @@
+/// A row as long as a real item: a hundred fields of every form, cut into parts (CODEGEN.md §8a.12 CBR-02, §2.11; ADR-0031
+/// §9.2 TestCBinReadShape). The test writes the table's entries, each its number alone, in several chunks.
+package shape
+
+import own
+
+/// What sort of row it is.
+enum Sort { a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, b0, b1 }
+
+/// A place in the bag.
+enum Slot @codes(UInt8) { head = 3, hand = 1, foot = 250 }
+
+/// A value by sort.
+type Power(s: Sort) = match s {
+  a0 => Int(0..)
+  a1 => String(..=9)
+  a2 => Bool
+  a3 => Float
+  a4 => Float32(0.0..=8.0)
+  a5 => Duration
+  a6 => Slot
+  a7 => ref own.beasts
+  a8 => ref own.relics
+  a9 => UInt8
+  b0 => Int16(-300..=300)
+  b1 => UInt64
+}
+
+/// A pair of numbers, one of them maybe.
+record Pair {
+  /// The first.
+  x: Int
+  /// The second.
+  y: UInt16?
+  /// Whether it is there.
+  on: Bool
+}
+
+/// What it does.
+variant Act {
+  /// Nothing.
+  idle
+  /// Hits.
+  hit {
+    /// How hard.
+    power: Int(1..=9_999)
+    /// Where.
+    at: Pair?
+  }
+  /// Says.
+  say {
+    /// What.
+    text: String(1..)
+  }
+}
+
+/// An item, its fields worked out from its number.
+record Item {
+  /// Its number.
+  n: Int
+  /// Its sort.
+  sort: Sort = if n % 12 == 0 {
+    a0
+  } else if n % 12 == 1 {
+    a1
+  } else if n % 12 == 2 {
+    a2
+  } else if n % 12 == 3 {
+    a3
+  } else if n % 12 == 4 {
+    a4
+  } else if n % 12 == 5 {
+    a5
+  } else if n % 12 == 6 {
+    a6
+  } else if n % 12 == 7 {
+    a7
+  } else if n % 12 == 8 {
+    a8
+  } else if n % 12 == 9 {
+    a9
+  } else if n % 12 == 10 {
+    b0
+  } else {
+    b1
+  }
+  /// A number.
+  i0: Int = n * n * 7_919 - 40_000
+  /// A number.
+  i1: Int32 = n * 90_000 - 1_000
+  /// A number.
+  i2: Int(-900..=900_000) = n * 3 - 900
+  /// A number.
+  i3: UInt32 = n * 7_000_000
+  /// A number.
+  i4: UInt64 = n * 15_000_000_000
+  /// A number.
+  i5: Int16(-99..) = n % 300 - 99
+  /// A number.
+  i6: UInt8 = n % 256
+  /// A number.
+  i7: Int = n * n * 7_919 - 40_000
+  /// A number.
+  i8: Int32 = n * 90_000 - 1_000
+  /// A number.
+  i9: Int(-900..=900_000) = n * 3 - 900
+  /// A number.
+  i10: UInt32 = n * 7_000_000
+  /// A number.
+  i11: UInt64 = n * 15_000_000_000
+  /// A number.
+  i12: Int16(-99..) = n % 300 - 99
+  /// A number.
+  i13: UInt8 = n % 256
+  /// A Bool.
+  b0: Bool = n % 2 == 0
+  /// A Bool.
+  b1: Bool = n % 3 == 0
+  /// A Bool.
+  b2: Bool = n % 4 == 0
+  /// A Bool.
+  b3: Bool = n % 5 == 0
+  /// A Bool.
+  b4: Bool = n % 6 == 0
+  /// A Bool.
+  b5: Bool = n % 7 == 0
+  /// A Bool.
+  b6: Bool = n % 8 == 0
+  /// A Bool.
+  b7: Bool = n % 9 == 0
+  /// A Bool.
+  b8: Bool = n % 10 == 0
+  /// A Bool.
+  b9: Bool = n % 11 == 0
+  /// Maybe a value.
+  o0: Int? = if n % 2 == 0 { none } else { n - 300 }
+  /// Maybe a value.
+  o1: Bool? = if n % 3 == 0 { none } else { n % 7 < 4 }
+  /// Maybe a value.
+  o2: String? = if n % 4 == 0 { none } else { "o{n}" }
+  /// Maybe a value.
+  o3: Float? = if n % 5 == 0 { none } else { Float(n) * 0.125 }
+  /// Maybe a value.
+  o4: Int? = if n % 6 == 0 { none } else { n - 300 }
+  /// Maybe a value.
+  o5: Bool? = if n % 7 == 0 { none } else { n % 7 < 4 }
+  /// Maybe a value.
+  o6: String? = if n % 8 == 0 { none } else { "o{n}" }
+  /// Maybe a value.
+  o7: Float? = if n % 9 == 0 { none } else { Float(n) * 0.125 }
+  /// A text.
+  s0: String = "s{n}"
+  /// A text.
+  s1: String(..=24) = if n % 4 == 0 { "" } else { "text {n:011}" }
+  /// A text.
+  s2: String(2..=40) = "ab{n}"
+  /// A text.
+  s3: String = "s{n}"
+  /// A text.
+  s4: String(..=24) = if n % 4 == 0 { "" } else { "text {n:014}" }
+  /// A text.
+  s5: String(2..=40) = "ab{n}"
+  /// A text.
+  s6: String = "s{n}"
+  /// A text.
+  s7: String(..=24) = if n % 4 == 0 { "" } else { "text {n:017}" }
+  /// A text.
+  s8: String(2..=40) = "ab{n}"
+  /// A text.
+  s9: String = "s{n}"
+  /// A Float.
+  f0: Float = Float(n) / 3.0
+  /// A Float.
+  f1: Float32 = Float32(n) * 0.5
+  /// A Float.
+  f2: Float(-1000.0..=1000.0) = Float(n) - 300.0
+  /// A Float.
+  f3: Float = Float(n) / 3.0
+  /// A Float.
+  f4: Float32 = Float32(n) * 0.5
+  /// A Float.
+  f5: Float(-1000.0..=1000.0) = Float(n) - 300.0
+  /// An enum.
+  e0: Slot = if n % 3 == 0 { head } else { foot }
+  /// An enum.
+  e1: Sort = sort
+  /// An enum.
+  e2: Slot? = if n % 5 == 0 { none } else { hand }
+  /// An enum.
+  e3: Slot = if n % 3 == 0 { head } else { foot }
+  /// An enum.
+  e4: Sort = sort
+  /// An enum.
+  e5: Slot? = if n % 5 == 0 { none } else { hand }
+  /// A literal union.
+  u0: String | "none" = if n % 2 == 0 { "none" } else { "u{n}" }
+  /// A literal union.
+  u1: Slot | "all" = if n % 3 == 0 { "all" } else { hand }
+  /// A literal union.
+  u2: ref own.beasts | "any" = if n % 4 == 0 { "any" } else { bear }
+  /// A literal union.
+  u3: String | "none" = if n % 2 == 0 { "none" } else { "u{n}" }
+  /// A literal union.
+  u4: Slot | "all" = if n % 3 == 0 { "all" } else { hand }
+  /// A literal union.
+  u5: ref own.beasts | "any" = if n % 4 == 0 { "any" } else { bear }
+  /// A pair.
+  p0: Pair = { x: n - 0, y: n, on: n % 3 == 0 }
+  /// A pair.
+  p1: Pair? = if n % 2 == 0 { none } else { { x: n * 1, on: n % 2 == 0 } }
+  /// A pair.
+  p2: Pair = { x: n - 2, y: n, on: n % 3 == 0 }
+  /// A pair.
+  p3: Pair? = if n % 4 == 0 { none } else { { x: n * 3, on: n % 2 == 0 } }
+  /// A pair.
+  p4: Pair = { x: n - 4, y: n, on: n % 3 == 0 }
+  /// A pair.
+  p5: Pair? = if n % 6 == 0 { none } else { { x: n * 5, on: n % 2 == 0 } }
+  /// A pair.
+  p6: Pair = { x: n - 6, y: n, on: n % 3 == 0 }
+  /// A pair.
+  p7: Pair? = if n % 8 == 0 { none } else { { x: n * 7, on: n % 2 == 0 } }
+  /// What it does.
+  a0: Act = if n % 3 == 0 { idle } else { say { text: "a{n}" } }
+  /// What it does.
+  a1: Act? = if n % 3 == 0 { none } else { hit { power: n + 1, at: { x: n, on: true } } }
+  /// What it does.
+  a2: Act = if n % 3 == 0 { idle } else { say { text: "a{n}" } }
+  /// What it does.
+  a3: Act? = if n % 5 == 0 { none } else { hit { power: n + 1, at: { x: n, on: true } } }
+  /// What it does.
+  a4: Act = if n % 3 == 0 { idle } else { say { text: "a{n}" } }
+  /// A ref.
+  r0: ref own.beasts = if n % 2 == 0 { wolf } else { bear }
+  /// A ref.
+  r1: ref own.relics = if n % 2 == 0 { ring } else { crown }
+  /// A ref.
+  r2: ref own.beasts? = if n % 7 == 0 { none } else { wolf }
+  /// A ref.
+  r3: ref own.beasts = if n % 2 == 0 { wolf } else { bear }
+  /// A ref.
+  r4: ref own.relics = if n % 2 == 0 { ring } else { crown }
+  /// A ref.
+  r5: ref own.beasts? = if n % 7 == 0 { none } else { wolf }
+  /// A Duration.
+  d0: Duration = n * 1ms
+  /// A Duration.
+  d1: Duration = n * 1ms
+  /// A Duration.
+  d2: Duration = n * 1ms
+  /// A Duration.
+  d3: Duration = n * 1ms
+  /// A Duration.
+  d4: Duration = n * 1ms
+  /// A value by sort.
+  w0: Power(sort) = match sort {
+    a0 => n
+    a1 => "p{n % 1000}"
+    a2 => n % 2 == 0
+    a3 => Float(n) * 1.5
+    a4 => Float32(n % 8)
+    a5 => 1s
+    a6 => foot
+    a7 => bear
+    a8 => crown
+    a9 => n % 256
+    b0 => n % 600 - 300
+    b1 => n
+  }
+  /// A value by sort.
+  w1: Power(sort)? = match sort {
+    a0 => n
+    a1 => "p{n % 1000}"
+    a2 => n % 2 == 0
+    a3 => Float(n) * 1.5
+    a4 => Float32(n % 8)
+    a5 => 1s
+    a6 => foot
+    a7 => bear
+    a8 => crown
+    a9 => n % 256
+    b0 => n % 600 - 300
+    b1 => n
+  }
+  /// A value by sort.
+  w2: Power(sort) = match sort {
+    a0 => n
+    a1 => "p{n % 1000}"
+    a2 => n % 2 == 0
+    a3 => Float(n) * 1.5
+    a4 => Float32(n % 8)
+    a5 => 1s
+    a6 => foot
+    a7 => bear
+    a8 => crown
+    a9 => n % 256
+    b0 => n % 600 - 300
+    b1 => n
+  }
+  /// A value by sort.
+  w3: Power(sort)? = match sort {
+    a0 => n
+    a1 => "p{n % 1000}"
+    a2 => n % 2 == 0
+    a3 => Float(n) * 1.5
+    a4 => Float32(n % 8)
+    a5 => 1s
+    a6 => foot
+    a7 => bear
+    a8 => crown
+    a9 => n % 256
+    b0 => n % 600 - 300
+    b1 => n
+  }
+  /// A value by sort.
+  w4: Power(sort) = match sort {
+    a0 => n
+    a1 => "p{n % 1000}"
+    a2 => n % 2 == 0
+    a3 => Float(n) * 1.5
+    a4 => Float32(n % 8)
+    a5 => 1s
+    a6 => foot
+    a7 => bear
+    a8 => crown
+    a9 => n % 256
+    b0 => n % 600 - 300
+    b1 => n
+  }
+  /// A value by sort.
+  w5: Power(sort)? = match sort {
+    a0 => n
+    a1 => "p{n % 1000}"
+    a2 => n % 2 == 0
+    a3 => Float(n) * 1.5
+    a4 => Float32(n % 8)
+    a5 => 1s
+    a6 => foot
+    a7 => bear
+    a8 => crown
+    a9 => n % 256
+    b0 => n % 600 - 300
+    b1 => n
+  }
+  /// A value by sort.
+  w6: Power(sort) = match sort {
+    a0 => n
+    a1 => "p{n % 1000}"
+    a2 => n % 2 == 0
+    a3 => Float(n) * 1.5
+    a4 => Float32(n % 8)
+    a5 => 1s
+    a6 => foot
+    a7 => bear
+    a8 => crown
+    a9 => n % 256
+    b0 => n % 600 - 300
+    b1 => n
+  }
+  /// A value by sort.
+  w7: Power(sort)? = match sort {
+    a0 => n
+    a1 => "p{n % 1000}"
+    a2 => n % 2 == 0
+    a3 => Float(n) * 1.5
+    a4 => Float32(n % 8)
+    a5 => 1s
+    a6 => foot
+    a7 => bear
+    a8 => crown
+    a9 => n % 256
+    b0 => n % 600 - 300
+    b1 => n
+  }
+}
+
+emit c { out: "@out/c/shape", mode: data }
+emit bin { out: "@out/bin/shape" }

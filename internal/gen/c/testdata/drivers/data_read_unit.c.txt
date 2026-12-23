@@ -1,0 +1,7 @@
+/* A unit that is handed an open container and calls Read alone, the program it is linked into left to another. */
+#include "%[1]s/%[1]s.gen.h"
+
+void unit(const %[2]s *v, uint32_t i, %[3]s *out);
+void unit(const %[2]s *v, uint32_t i, %[3]s *out) { %[2]s_Read(v, %[2]s_At(v, i), out); }
+
+int main(void) { return 0; }

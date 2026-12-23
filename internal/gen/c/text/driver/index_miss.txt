@@ -1,0 +1,1 @@
+    { uint32_t %[1]s; scribble(&%[1]s, sizeof %[1]s); if (%[2]s(%[3]s, &%[1]s) || %[1]s != %[4]s(%[5]s)) fail("!Miss %[6]s"); }

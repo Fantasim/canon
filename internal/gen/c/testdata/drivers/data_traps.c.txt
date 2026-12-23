@@ -1,0 +1,131 @@
+/* Every wrong use of a reader CBR-04 names, under a trap handler that comes back, and every use that stays right: a line for each one that does the other thing, then the counts. */
+#include <setjmp.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "refs/refs.gen.h"
+
+static jmp_buf back;
+static int trapped, went;
+static const char *state = "open";
+
+void data_trap(void) { longjmp(back, 1); }
+
+#define TRAPS(call) do { \
+    if (setjmp(back) == 0) { call; printf("%%s: no trap: %%s\n", state, #call); } \
+    else { trapped++; } \
+} while (0)
+
+#define GOES(cond) do { \
+    if (setjmp(back) != 0) { printf("%%s: a trap: %%s\n", state, #cond); } \
+    else if (!(cond)) { printf("%%s: not so: %%s\n", state, #cond); } \
+    else { went++; } \
+} while (0)
+
+/* The containers, and what reads write to, live past every longjmp. */
+static struct {
+    refs_Nodes nodes;
+    refs_Posts posts;
+    refs_Peers peers;
+    refs_Chain chain;
+    refs_Dens dens;
+    refs_NodesRow node;
+    refs_PostsRow post;
+    refs_PeersRow peer;
+    refs_DensRow den;
+    refs_NodeView node_view;
+    refs_PostView post_view;
+    refs_PeerView peer_view;
+    refs_ChainView chain_view;
+    canon_bin_error err;
+    uint8_t bytes[5][4096];
+    size_t len[5];
+    uint32_t at;
+} s;
+
+static void load(int i, const char *path) {
+    FILE *const f = fopen(path, "rb");
+    if (f == NULL) abort();
+    s.len[i] = fread(s.bytes[i], 1u, sizeof s.bytes[i], f);
+    if (fclose(f) != 0) abort();
+}
+
+static bool open_all(void) {
+    const bool a = refs_Nodes_Open(&s.nodes, s.bytes[0], s.len[0], &s.err);
+    const bool b = refs_Posts_Open(&s.posts, s.bytes[1], s.len[1], &s.err);
+    const bool c = refs_Peers_Open(&s.peers, s.bytes[2], s.len[2], &s.err);
+    const bool d = refs_Chain_Open(&s.chain, s.bytes[3], s.len[3], &s.err);
+    const bool e = refs_Dens_Open(&s.dens, s.bytes[4], s.len[4], &s.err);
+    if (a != b || b != c || c != d || d != e) abort();
+    return a;
+}
+
+/* Row i of each container, past its last one. */
+static void past(uint32_t i) {
+    s.at = i;
+    s.node.i_ = i;
+    s.post.i_ = i;
+    s.peer.i_ = i;
+    TRAPS((void)refs_Nodes_At(&s.nodes, s.at));
+    TRAPS((void)refs_Posts_At(&s.posts, s.at));
+    TRAPS((void)refs_Peers_At(&s.peers, s.at));
+    TRAPS(refs_Nodes_Read(&s.nodes, s.node, &s.node_view));
+    TRAPS(refs_Posts_Read(&s.posts, s.post, &s.post_view));
+    TRAPS(refs_Peers_Read(&s.peers, s.peer, &s.peer_view));
+    TRAPS((void)refs_Nodes_Key(&s.nodes, s.node));
+    TRAPS((void)refs_Posts_Key(&s.posts, s.post));
+    TRAPS((void)refs_Nodes_Retired(&s.nodes, s.node));
+    TRAPS((void)refs_Posts_Retired(&s.posts, s.post));
+    TRAPS((void)refs_Posts_GetId(&s.posts, s.post));
+}
+
+/* Keys no row has. */
+static void misses(void) {
+    s.node.i_ = s.post.i_ = s.peer.i_ = s.den.i_ = 77u;
+    GOES(!refs_Nodes_Find(&s.nodes, canon_str_of("z"), &s.node) && s.node.i_ == 0u);
+    GOES(!refs_Posts_Find(&s.posts, canon_str_of("z"), &s.post) && s.post.i_ == 0u);
+    GOES(!refs_Peers_Find(&s.peers, refs_PostId_mill, &s.peer) && s.peer.i_ == 0u);
+    GOES(!refs_Dens_Find(&s.dens, own_BeastId_adder, &s.den) && s.den.i_ == 0u);
+    s.den.i_ = 77u;
+    GOES(!refs_Dens_Find(&s.dens, (own_BeastId)own_kBeastIdCount, &s.den) && s.den.i_ == 0u);
+    s.post.i_ = 77u;
+    GOES(!refs_Posts_FindByCode(&s.posts, 5, &s.post) && s.post.i_ == 0u);
+    s.post.i_ = 77u;
+    GOES(!refs_Posts_FindByName(&s.posts, canon_str_of("z"), &s.post) && s.post.i_ == 0u);
+    TRAPS((void)refs_Posts_Get(&s.posts, (refs_PostId)5));
+    TRAPS((void)refs_Posts_Get(&s.posts, (refs_PostId)-10));
+    TRAPS((void)refs_Posts_Get(&s.posts, (refs_PostId)70001));
+}
+
+int main(int argc, char **argv) {
+    if (argc != 6) return 2;
+    load(0, argv[1]);
+    load(1, argv[2]);
+    load(2, argv[3]);
+    load(3, argv[4]);
+    load(4, argv[5]);
+    if (!open_all()) return 3;
+    past(3u);
+    past(UINT32_MAX);
+    misses();
+    s.post.i_ = 2u;
+    GOES(refs_Posts_GetId(&s.posts, s.post) == refs_PostId_yard);
+    GOES(refs_Posts_Get(&s.posts, refs_PostId_mill).i_ == 1u && refs_Posts_Retired(&s.posts, refs_Posts_Get(&s.posts, refs_PostId_mill)));
+    GOES((refs_Chain_Read(&s.chain, &s.chain_view), s.chain_view.peer == refs_PostId_yard));
+    state = "refused";
+    s.bytes[0][s.len[0] - 1u] ^= 1u;
+    s.bytes[1][s.len[1] - 1u] ^= 1u;
+    s.bytes[2][s.len[2] - 1u] ^= 1u;
+    s.bytes[3][s.len[3] - 1u] ^= 1u;
+    s.bytes[4][s.len[4] - 1u] ^= 1u;
+    if (open_all()) return 4;
+    GOES(refs_Nodes_Len(&s.nodes) == 0u && refs_Posts_Len(&s.posts) == 0u && refs_Peers_Len(&s.peers) == 0u && refs_Dens_Len(&s.dens) == 0u);
+    past(0u);
+    misses();
+    GOES(!refs_Nodes_Find(&s.nodes, canon_str_of("a"), &s.node));
+    GOES(!refs_Posts_FindByCode(&s.posts, -9, &s.post));
+    TRAPS((void)refs_Posts_Get(&s.posts, refs_PostId_mill));
+    TRAPS(refs_Chain_Read(&s.chain, &s.chain_view));
+    printf("%%d trapped, %%d right\n", trapped, went);
+    return 0;
+}

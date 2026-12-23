@@ -1,0 +1,9 @@
+/* The strings of the literal unions, one after the other, and where each ends. */
+static const unsigned char %[1]s[] = {
+%[2]s};
+static const uint32_t %[3]s[] = {
+%[4]s};
+static canon_str %[5]s(uint32_t i) {
+    const uint32_t from = i == 0u ? 0u : %[3]s[i - 1u];
+    return canon_c_str(%[1]s, from, %[3]s[i] - from);
+}

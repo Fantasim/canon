@@ -1,0 +1,21 @@
+/* What the data drivers of a fixture project share: the output, and each package's reader of a value by its name. */
+#ifndef DATA_DRIVER_H
+#define DATA_DRIVER_H
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <string.h>
+#include "%s/canon_c_bin.h"
+
+void put_c(char c);
+void put(const char *s);
+void put_u(unsigned long long x);
+void put_i(long long x);
+void put_hex(uint64_t x, unsigned digits);
+void put_s(canon_str s);
+void put_f64(double x);
+void put_f32(float x);
+void put_refusal(const canon_bin_error *err, const char *label);
+void fail(const char *what);
+bool same_text(canon_str a, canon_str b);
+#endif

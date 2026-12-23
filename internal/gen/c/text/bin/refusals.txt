@@ -1,0 +1,5 @@
+/* A refusal: its variant, then the offsets of its template, its site and its last text, 0 for none. */
+static const struct {
+    %[1]s code, tmpl, from, want;
+} %[2]s[] = {
+%[3]s};

@@ -1,0 +1,11 @@
+    uint32_t i;
+    for (i = 0u; i < v->rows_; ++i) {
+        uint32_t len;
+        const uint8_t *p = canon_bin_row_at(v->b_, v->head_, v->dir_, v->rows_, i, &len);
+%[1]s        if (%[2]s) {
+            out->i_ = i;
+            return true;
+        }
+    }
+    out->i_ = 0u;
+    return false;

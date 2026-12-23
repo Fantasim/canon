@@ -1,0 +1,1 @@
+static inline uint32_t %[1]s(const %[2]s *v) { return v->rows_; }

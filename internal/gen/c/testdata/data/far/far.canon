@@ -1,0 +1,29 @@
+/// Tables of a package whose emit c writes types alone: a table held by its key, a coded one by its id (CS-15).
+package far
+
+/// A town.
+record Town {
+  /// Its size.
+  size: Int
+}
+
+/// The towns.
+let towns: table Town = {
+  oak { size: 1 }
+  elm { size: 2 }
+}
+
+/// A post.
+record Post {
+  /// Its code.
+  code: UInt32 @stable
+}
+
+/// The posts.
+let posts: stable table Post = {
+  gate { code: 4000000000 }
+  mill { code: 12 }
+}
+
+emit c { out: "@out/c/far", mode: types }
+emit bin { out: "@out/bin/far" }

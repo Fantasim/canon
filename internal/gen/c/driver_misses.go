@@ -1,6 +1,7 @@
 package cgen
 
 import (
+	_ "embed"
 	"fmt"
 	"math/big"
 	"slices"
@@ -10,6 +11,14 @@ import (
 	cruntime "github.com/fantasim/canonlang/internal/gen/c/runtime"
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
+)
+
+// The checks of an enum's, a kind's and an id's helpers (CT-13).
+var (
+	//go:embed text/driver/helper_check.txt
+	helperCheckFormat string
+	//go:embed text/driver/helper_miss.txt
+	helperMissFormat string
 )
 
 // codeSet is an enum's or a coded id's codes, their type's width and signedness (CS-08, CS-09).

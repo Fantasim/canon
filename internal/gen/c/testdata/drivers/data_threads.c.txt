@@ -1,0 +1,86 @@
+/* One container of each of two readers, read whole by eight threads at once: every row, by its number, its key and its id. */
+#include <pthread.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include "forms/forms.gen.h"
+#include "refs/refs.gen.h"
+
+enum { THREADS = 8, ROUNDS = 200 };
+
+static refs_Posts posts;
+static forms_Items items;
+
+static uint64_t mixed(uint64_t h, uint64_t x) { return (h ^ x) * UINT64_C(1099511628211); }
+
+static uint64_t text(uint64_t h, canon_str s) {
+    size_t i;
+    for (i = 0u; i < s.len; i++) h = mixed(h, (uint64_t)(unsigned char)s.ptr[i]);
+    return mixed(h, (uint64_t)s.len);
+}
+
+static uint64_t once(uint64_t h) {
+    uint32_t i;
+    for (i = 0u; i < refs_Posts_Len(&posts); i++) {
+        const refs_PostsRow row = refs_Posts_At(&posts, i);
+        refs_PostsRow again;
+        refs_PostView x;
+        refs_Posts_Read(&posts, row, &x);
+        h = text(mixed(h, (uint64_t)(int64_t)x.code), x.name);
+        if (!refs_Posts_Find(&posts, refs_Posts_Key(&posts, row), &again) || again.i_ != i) abort();
+        if (refs_Posts_Get(&posts, refs_Posts_GetId(&posts, row)).i_ != i) abort();
+        h = mixed(h, refs_Posts_Retired(&posts, row) ? 1u : 0u);
+    }
+    for (i = 0u; i < forms_Items_Len(&items); i++) {
+        const forms_ItemsRow row = forms_Items_At(&items, i);
+        forms_ItemsRow again;
+        forms_ItemView x;
+        forms_Items_Read(&items, row, &x);
+        h = text(mixed(h, (uint64_t)x.serial), x.slug);
+        h = mixed(mixed(h, (uint64_t)x.price.gold), (uint64_t)(unsigned)x.effect.kind);
+        if (!forms_Items_FindByCode(&items, x.code, &again) || again.i_ != i) abort();
+    }
+    return h;
+}
+
+static void *reader(void *out) {
+    uint64_t h = UINT64_C(14695981039346656037);
+    int i;
+    for (i = 0; i < ROUNDS; i++) h = once(h);
+    *(uint64_t *)out = h;
+    return NULL;
+}
+
+static uint8_t *load(const char *path, size_t *len) {
+    FILE *const f = fopen(path, "rb");
+    uint8_t *const b = malloc(4096u);
+    if (f == NULL || b == NULL) abort();
+    *len = fread(b, 1u, 4096u, f);
+    if (fclose(f) != 0) abort();
+    return b;
+}
+
+int main(int argc, char **argv) {
+    pthread_t threads[THREADS];
+    uint64_t sums[THREADS], alone;
+    canon_bin_error err;
+    uint8_t *a, *b;
+    size_t n;
+    int i;
+    if (argc != 3) return 2;
+    a = load(argv[1], &n);
+    if (!refs_Posts_Open(&posts, a, n, &err)) return 3;
+    b = load(argv[2], &n);
+    if (!forms_Items_Open(&items, b, n, &err)) return 4;
+    (void)reader(&alone);
+    for (i = 0; i < THREADS; i++) {
+        if (pthread_create(&threads[i], NULL, reader, &sums[i]) != 0) abort();
+    }
+    for (i = 0; i < THREADS; i++) {
+        if (pthread_join(threads[i], NULL) != 0) abort();
+        if (sums[i] != alone) printf("thread %%d read something else\n", i);
+    }
+    printf("%%d threads\n", THREADS);
+    free(a);
+    free(b);
+    return 0;
+}

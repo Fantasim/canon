@@ -1,6 +1,7 @@
 package cgen
 
 import (
+	_ "embed"
 	"fmt"
 	"slices"
 	"strings"
@@ -8,6 +9,24 @@ import (
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
 	"github.com/fantasim/canonlang/internal/value"
+)
+
+// A finite method's cells and domains as the driver prints them (CONFORMANCE.md §9.2).
+var (
+	//go:embed text/driver/put_domain_int.txt
+	putDomainIntFormat string
+	//go:embed text/driver/put_space.txt
+	putSpace string
+	//go:embed text/driver/put_cells_open.txt
+	putCellsOpen string
+	//go:embed text/driver/put_list_close.txt
+	putListClose string
+	//go:embed text/driver/put_domain_end.txt
+	putDomainEnd string
+	//go:embed text/driver/put_domain_size.txt
+	putDomainSizeFormat string
+	//go:embed text/driver/put_domain_key.txt
+	putDomainKeyFormat string
 )
 
 // storedFn prints a stored result, or a finite method's cells F[domains; cells] (CS-11, CONFORMANCE.md §9.2).

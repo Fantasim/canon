@@ -1,0 +1,7 @@
+static const %[2]s %[1]s[] = {
+%[3]s};
+/* The i-th member, codes ascending: its code and its key. */
+static int64_t %[4]s(uint32_t i, canon_str *key) {
+    *key = %[5]s((%[6]s)%[1]s[i]);
+    return (int64_t)%[1]s[i];
+}

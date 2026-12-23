@@ -1,0 +1,201 @@
+/// Dependent values and arguments that can read none, their discriminant in the record, one record down, behind a ref or
+/// around them (CODEGEN.md §8a.12 CBR-02; BINARY.md §4.11, §6.3; TYPES.md §11.6).
+package deps
+
+import own
+
+/// A kind.
+enum Kind { num, text = "TEXT", none_ = "none" }
+
+/// Another kind.
+enum Other { on, off }
+
+/// A value by kind; none_ holds nothing.
+type Pick(k: Kind) = match k {
+  num => Int(0..)
+  text => String(..=5)
+  none_ => Never
+}
+
+/// Two members of one arm type.
+type Same(k: Kind) = match k {
+  num => UInt8
+  text => UInt8
+  none_ => Bool
+}
+
+/// A value by a Bool.
+type Flip(b: Bool) = match b {
+  true => Duration
+  false => Float32
+}
+
+/// Arms that are an enum, a coded ref and another package's closed id.
+type Deep(k: Kind) = match k {
+  num => own.Tide
+  text => ref own.relics
+  none_ => ref own.beasts
+}
+
+/// A type function without a match.
+type Plain(k: Kind) = Int
+
+/// Another, of a Bool.
+type Mark(k: Kind) = Bool
+
+/// One of another kind.
+type Plain2(o: Other) = Int
+
+/// A record holding a discriminant.
+record Where {
+  /// The kind.
+  kind: Kind
+  /// Another, maybe.
+  other: Other?
+}
+
+/// A record holding one at depth two.
+record Outer {
+  /// A Bool before it.
+  first: Bool
+  /// A number before it.
+  n: Int?
+  /// The record.
+  at: Where
+  /// Whether.
+  on: Bool
+}
+
+/// A discriminant in the row.
+record Near {
+  /// The discriminant.
+  kind: Kind
+  /// A value of it, maybe.
+  v: Pick(kind)?
+  /// A value of shared arms.
+  s: Same(kind)
+  /// The Bool.
+  b: Bool
+  /// A value of a Bool.
+  f: Flip(b)
+  /// An enum or a ref.
+  d: Deep(kind)
+  /// Another.
+  e: Deep(kind)?
+}
+
+/// Rows of near discriminants.
+let near: table Near = {
+  one { kind: num, v: 5, s: 200, b: false, f: 0.5, d: mid, e: low }
+  two { kind: text, v: "five", s: 1, b: true, f: 3s, d: ring }
+  three { kind: none_, s: true, b: false, f: 0.0, d: bear, e: wolf }
+  four { kind: num, v: 0, s: 0, b: true, f: 1ms, d: high }
+  five { kind: text, s: 3, b: false, f: 0.25, d: ring, e: crown }
+  six { kind: none_, s: false, b: true, f: 2s, d: wolf }
+}
+
+/// A discriminant one or two records down.
+record Down {
+  /// Its key.
+  n: Int8
+  /// The record.
+  at: Where
+  /// By its kind.
+  v: Pick(at.kind)?
+  /// Two records down.
+  out: Outer
+  /// By the kind two records down.
+  w: Pick(out.at.kind)?
+  /// By a Bool one record down.
+  f: Flip(out.on)
+}
+
+/// Rows of discriminants in records.
+let down: [Down] keyed by n = [
+  {
+    n: 1
+    v: 1
+    at: { kind: num }
+    out: { first: true, at: { kind: text, other: on }, on: true }
+    w: "out"
+    f: 5ms
+  },
+  {
+    n: -1
+    at: { kind: none_, other: off }
+    out: { first: false, n: 3, at: { kind: num }, on: false }
+    w: 6
+    f: 1.5
+  },
+  {
+    n: 5
+    v: "ab"
+    at: { kind: text }
+    out: { first: false, n: 7, at: { kind: none_, other: on }, on: true }
+    f: 1s
+  },
+  { n: 9, at: { kind: none_ }, out: { first: true, at: { kind: none_ }, on: false }, f: -1.5 },
+]
+
+/// Behind a ref: judged by no reader.
+record Behind {
+  /// The row it reads.
+  to: ref near
+  /// By the row's kind.
+  v: Pick(to.kind)?
+}
+
+/// Values behind refs.
+let behind: table Behind = {
+  a { to: one, v: 1 }
+  b { to: three }
+}
+
+/// Arguments that can read none.
+record Gone {
+  /// An argument, maybe.
+  k: Kind?
+  /// A plain value of it.
+  p: Plain(k)?
+  /// A Bool of it, in the bit area.
+  m: Mark(k)?
+  /// A record holding an argument.
+  at: Where
+  /// A plain value of its other kind.
+  w: Plain2(at.other)?
+  /// A record holding a record.
+  out: Outer
+  /// A plain value two records down.
+  x: Plain2(out.at.other)?
+}
+
+/// Rows of optional arguments.
+let gone: table Gone = {
+  all {
+    k: num
+    p: 1
+    m: true
+    at: { kind: num, other: on }
+    w: 2
+    out: { first: true, at: { kind: num, other: off }, on: true }
+    x: 3
+  }
+  some {
+    k: text
+    p: 1
+    at: { kind: text }
+    out: { first: false, n: 9, at: { kind: text }, on: false }
+  }
+  none_ { at: { kind: num }, out: { first: false, at: { kind: num }, on: false } }
+  apart {
+    k: num
+    m: false
+    at: { kind: none_, other: on }
+    w: 4
+    out: { first: true, n: 300, at: { kind: text, other: off }, on: false }
+    x: 5
+  }
+}
+
+emit c { out: "@out/c/deps", mode: data }
+emit bin { out: "@out/bin/deps" }

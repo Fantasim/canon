@@ -1,0 +1,1 @@
+    if ((size_t)key >= (size_t)%[1]s) return false;

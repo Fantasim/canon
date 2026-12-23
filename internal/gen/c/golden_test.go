@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/fantasim/canonlang/internal/ir"
@@ -13,13 +14,13 @@ import (
 
 var update = flag.Bool("update", false, "rewrite the goldens under testdata/golden instead of comparing")
 
-// CODEGEN.md §10, §8a.1 CS-01, §8a.4 CS-07-CS-09, §5.15: every generated file of a types-mode emit c equals its golden byte for byte; -update rewrites them.
+// CODEGEN.md §10, §8a.1 CS-01, §8a.4 CS-07-CS-09, §5.15: every generated file of a types, baked or data emit c, the binary runtime's aside, equals its golden byte for byte; -update rewrites them.
 func TestGoldens(t *testing.T) {
 	want := map[string]bool{}
-	for _, s := range subjects(t) {
+	for _, s := range slices.Concat(subjects(t), dataSubjects(t)) {
 		want[s.p.Name] = true
 		t.Run(s.p.Name, func(t *testing.T) {
-			files := generate(t, s)
+			files := slices.DeleteFunc(generate(t, s), func(f ir.File) bool { return strings.HasPrefix(f.Path, binRuntime) }) // TestDataFiles compares them with the runtime
 			dir := filepath.Join(goldenDir, s.p.Name)
 			if *update {
 				rewrite(t, dir, files)

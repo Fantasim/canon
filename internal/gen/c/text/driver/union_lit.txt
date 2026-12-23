@@ -1,0 +1,1 @@
+    if (canon_str_eq(%s, canon_str_of(%s))) put("L%d"); else

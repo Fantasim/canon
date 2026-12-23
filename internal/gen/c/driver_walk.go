@@ -1,12 +1,47 @@
 package cgen
 
 import (
+	_ "embed"
 	"fmt"
 	"strings"
 
 	cruntime "github.com/fantasim/canonlang/internal/gen/c/runtime"
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
+)
+
+// The walk's statements: a class's function, a position's reads and its loops (CS-10-CS-22).
+var (
+	//go:embed text/driver/put_equals.txt
+	putEquals string
+	//go:embed text/driver/static_proto.txt
+	staticProtoFormat string
+	//go:embed text/driver/static_fn.txt
+	staticFnFormat string
+	//go:embed text/driver/row_call.txt
+	rowCallFormat string
+	//go:embed text/driver/case_row.txt
+	caseRowFormat string
+	//go:embed text/driver/opt_elem.txt
+	optElemFormat string
+	//go:embed text/driver/handle_decl.txt
+	handleDeclFormat string
+	//go:embed text/driver/index_decl.txt
+	indexDeclFormat string
+	//go:embed text/driver/loop.txt
+	loopFormat string
+	//go:embed text/driver/table_loop.txt
+	tableLoopFormat string
+	//go:embed text/driver/retired.txt
+	retiredFormat string
+	//go:embed text/driver/elem_end.txt
+	elemEndText string
+	//go:embed text/driver/arm_elem.txt
+	armElemFormat string
+	//go:embed text/driver/opt_branch.txt
+	optBranchFormat string
+	//go:embed text/driver/arm_dump.txt
+	armDumpFormat string
 )
 
 // classFn is the function printing an instance of class c at position pos, its row of type row ("" for none), then

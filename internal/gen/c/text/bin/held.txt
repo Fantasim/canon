@@ -1,0 +1,5 @@
+/* A member, retired ones included, has this code. */
+static bool %[1]s(int64_t code) {
+    %[2]s id;
+    return %[3]s((%[4]s)code, &id);
+}

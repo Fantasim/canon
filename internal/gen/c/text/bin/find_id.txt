@@ -1,0 +1,6 @@
+    canon_bin_keys k;
+    %[2]s id;
+    out->i_ = 0u;
+    if (!%[3]s(key, &id)) return false;
+    %[1]s(v, &k);
+    return canon_bin_find_int(&k, (int64_t)(%[4]s)id, &out->i_);

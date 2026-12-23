@@ -57,8 +57,11 @@ func (vb *vblock) add(a *accessor) {
 	vb.c.write(fmt.Sprintf(definedFnFormat, a.ret, a.name, a.params, body))
 }
 
-// values writes, in a baked emit, each selected value's block in declaration order, then each package fn: a precomputed result, a lookup (CODEGEN.md §2.7, §8a.3 CS-04, §8a.5, §8a.7 CS-24, CS-25).
+// values writes a data emit's readers (dataValues) and, in a baked emit, each selected value's block in declaration order, then each package fn: a precomputed result, a lookup (CODEGEN.md §2.7, §8a.3 CS-04, §8a.5, §8a.7 CS-24, CS-25).
 func (g *gen) values() error {
+	if g.e.Mode == ir.ModeData {
+		return g.dataValues()
+	}
 	if g.e.Mode != ir.ModeBaked {
 		return nil
 	}

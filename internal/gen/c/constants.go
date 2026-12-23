@@ -154,7 +154,8 @@ const (
 	typedefNameRE      = `\}\s*(\w+);|typedef [^;{}]*\s(\w+);`
 	voidParams         = "void"
 	wordRE             = `\w+`
-	nestedDepth        = 2 // a case's lines in Read, an optional member's
+	nameRE             = `(?:->|\.)?\b[A-Za-z_]\w*`
+	nestedDepth        = 2 // a case's lines in Read, an optional member's, a check's in a presence test
 	blocksPerType      = 2 // a type's kind or branch enum, then its view (CS-04 rule 2's declaration order)
 	stringCells        = 2 // a string cell's values: its offset and its length (CL-16)
 	rowParamEnd        = " row"
@@ -341,125 +342,20 @@ const (
 	candidateVar = "cand"
 )
 
-// What the driver prints (CONFORMANCE.md §9.2): a value's head and end, a record's braces, a leaf of each kind.
+// The words the driver's statements and checks are built from (CODEGEN.md §8a.11 CT-02, CT-03; CONFORMANCE.md §9.2); their own texts are text/driver/.
 const (
-	putLiteralFormat    = "    put(%s);\n"
-	putListOpen         = "    put(\"[\");\n"
-	putDomainIntFormat  = "    put(\"%d:%d;\");\n"
-	runEndText          = "    put(\"\\n\");\n"
-	putOpenBrace        = "    put(\"{\");\n"
-	putCloseBrace       = "    put(\"}\");\n"
-	putSpace            = "    put(\" \");\n"
-	putBar              = "    put(\"|\");\n"
-	putNone             = "    put(\"~\");\n"
-	putEquals           = "    put(\"=\");\n"
-	putHash             = "    put(\"#\");\n"
-	putAt               = "    put(\"@\");\n"
-	putCellsOpen        = "    put(\"F[\");\n"
-	putListClose        = "    put(\"]\");\n"
-	putDomainEnd        = "    put(\";\");\n"
-	putUnionBase        = "    { put(\"U\");\n"
-	putBoolFormat       = "    put((%s) ? \"T\" : \"F\");\n"
-	putIntFormat        = "    put_i((long long)(%s));\n"
-	putUnsignedFormat   = "    put_u((unsigned long long)(%s));\n"
-	putMillisFormat     = "    put_i((long long)(%s)); put(\"ms\");\n"
-	putStrFormat        = "    put_s(%s);\n"
-	putF32Format        = "    put_f32(%s);\n"
-	putF64Format        = "    put_f64(%s);\n"
-	putPositionFormat   = "    put_i((long long)%s(%s));\n"
-	putDomainSizeFormat = "    put(\"%d;\");\n"
-	putDomainKeyFormat  = "    put_s(canon_str_of(%s)); put(\",\");\n"
-	mapOpen             = "M"
-	tableOpen           = "T"
-	listOpen            = ""
-)
-
-// The driver's statements: blocks, acquisitions, calls, loops and the reads of each kind of position (CS-10-CS-22).
-const (
-	blockOpenLine      = "    {\n"
-	blockCloseLine     = "    }\n"
-	acquireFormat      = "    { const %s *v = %s();\n"
-	classCallFormat    = "    %s(v); }\n"
-	optCollRootFormat  = "    { const %[1]s *v = %[2]s();\n    if (v == NULL) { put(\"~\"); } else { put(\"?\");\n%[3]s    } }\n"
-	optClassRootFormat = "    { const %[1]s *v = %[2]s();\n    if (v == NULL) { put(\"~\"); } else { put(\"?\"); %[3]s(v); } }\n"
-	optRootFormat      = "    { %s x; if (%s(&x)) { put(\"?\");\n%s    } else put(\"~\"); }\n"
-	staticProtoFormat  = "static void %s(%s);\n"
-	staticFnFormat     = "static void %s(%s) {\n%s}\n"
-	rowCallFormat      = "    %s(v, %s);\n"
-	rowCallExpr        = "%s(v, %s)"
-	voidCallFormat     = "(void)%s(%s);"
-	castNumberFormat   = "(%s)%d"
-	limitMacroFormat   = "%s_%s"
-	kindSwitchFormat   = "    %[1]s %[2]s = %[3]s(%[4]s);\n    switch (%[2]s) {\n"
-	kindCaseFormat     = "    case %s: put(\"<%d>\");"
-	emptyCaseText      = " put(\"{}\"); break;\n"
-	caseRowFormat      = " { %s r; if (!%s(%s, &r)) fail(\"!As\");\n"
-	caseEndText        = "    } break;\n"
-	kindDefaultText    = "    default: fail(\"?kind\"); }\n"
-	optSlotFormat      = "    { %[1]s %[2]s; if (%[3]s(%[4]s, &%[2]s)) {\n%[5]s    } else put(\"~\"); }\n"
-	optElemFormat      = "    { %[1]s %[2]s; if (%[3]s(%[4]s, &%[2]s)) { put(\"?\");\n%[5]s    } else put(\"~\"); }\n"
-	handleDeclFormat   = "    { %s %s = %s; uint32_t %s;\n"
-	indexDeclFormat    = "    { uint32_t %s;\n"
-	loopFormat         = "    put(\"%[1]s[\"); for (%[2]s = 0u; %[2]s < %[3]s(%[4]s); %[2]s++) {\n"
-	tableLoopFormat    = "    put(\"T[\"); for (%[1]s = 0u; %[1]s < %[2]s(v); %[1]s++) { %[3]s %[4]s = %[5]s(v, %[1]s);\n"
-	retiredFormat      = "    if (%s(%s)) put(\"!\");\n    put(\":\");\n"
-	elemEndText        = "    put(\" \"); }\n    put(\"]\");\n"
-	armElemFormat      = "    { %[1]s %[2]s; if (%[3]s(%[4]s, &%[2]s)) { put(\"D%[5]d\");\n%[6]s    } }\n"
-	branchFormat       = "    { %[1]s %[2]s = %[3]s(%[4]s); switch (%[2]s) {\n"
-	optBranchFormat    = "    { %[1]s %[2]s; if (!%[3]s(%[4]s, &%[2]s)) put(\"~\"); else switch (%[2]s) {\n"
-	armDumpFormat      = "    case %[1]d: { %[2]s %[3]s; if (!%[4]s(%[5]s, &%[3]s)) fail(\"?arm\");\n    put(\"D%[1]d\");\n%[6]s    } break;\n"
-	branchDefaultText  = "    default: fail(\"?branch\"); } }\n"
-	unionDeclFormat    = "    { canon_str %s = %s;\n"
-	unionLitFormat     = "    if (canon_str_eq(%s, canon_str_of(%s))) put(\"L%d\"); else\n"
-	unionEnumFormat    = "    { %[1]s %[2]s; if (!%[3]s(%[4]s, &%[2]s)) fail(\"!FromWire\"); put(\"#\");\n%[5]s    }\n"
-	unionEndText       = "    } }\n"
-	bitsFormat         = "    { canon_list %s = %s(%s); {\n"
-	optBitsFormat      = "    { canon_list %[1]s; if (!%[2]s(%[3]s, &%[1]s)) put(\"~\"); else {\n"
-	bitsCountFormat    = "    uint32_t %s = 0u; put(\"B\");\n"
-	bitFindFormat      = "    { uint32_t %[1]s; for (%[1]s = 0u; %[1]s < %[2]s; %[1]s++) if (%[3]s(%[4]s, %[1]s) == %[5]s) { put(\"#%[6]d,\"); %[7]s++; break; } }\n"
-	bitsCheckFormat    = "    if (%s != %s) fail(\"!B%s\");\n    } }\n"
-	recViewFormat      = "    { %[1]s %[2]s; %[3]s(v, %[4]s, &%[2]s); %[5]s(v, &%[2]s); }\n"
-	viewFnPrefix       = "dv_"
-	viewCallFormat     = "    %s(v, &%s);\n"
-	viewArmFormat      = "    case %[1]d: put(\"D%[1]d\");\n%[2]s    break;\n"
-	viewProtoFormat    = "static void %s(const %s *v, const %s *w);\n"
-	viewFnFormat       = "static void %s(const %s *v, const %s *w) {\n    (void)v;\n%s}\n"
-)
-
-// The driver's checks (CODEGEN.md §8a.11 CT-03, CT-13): a view against the getters, a lookup's row or index back, a cursor's steps, a miss.
-const (
-	readCheckFormat      = "    { %[1]s %[2]s; %[3]s(%[4]s, &%[2]s);\n%[5]s    }\n"
-	readAtFormat         = "    { %[1]s %[2]s; %[3]s %[4]s = %[5]s; %[6]s(%[7]s, &%[2]s);\n%[8]s    }\n"
-	rowChecksFormat      = "    { %[1]s %[2]s = %[3]s;\n%[4]s    }\n"
-	kindCheckFormat      = "    if (%s.kind != %s(%s)) fail(\"!Rkind\");\n"
-	caseCheckFormat      = "    { %[1]s %[2]s; if (%[3]s(%[4]s, &%[2]s)) {\n"
-	caseCheckEnd         = "    } }\n"
-	branchCheckFormat    = "    if (%s.branch != %s(%s)) fail(\"!R%s\");\n"
-	cutCheckFormat       = "    if (%[1]s.at_ != %[2]s(%[3]s).%[4]s) fail(\"!R%[5]s\");\n"
-	valueCheckFormat     = "    { %s x = %s(%s); if (!(%s)) fail(\"!R%s\"); }\n"
-	optValueCheckFormat  = "    { %s x, y; bool a = %s(%s, &x), c = %s(&%s, &y); if (a != c || (a && !(%s))) fail(\"!R%s\"); }\n"
-	optBranchCheckFormat = "    { %[1]s %[2]s; %[3]s %[4]s; bool %[5]s = %[6]s(%[7]s, &%[2]s), %[8]s = %[9]s(&%[10]s, &%[4]s); if (%[5]s != %[8]s || (%[5]s && %[2]s != %[4]s.branch)) fail(\"!R%[11]s\");\n%[12]s    }\n"
-	armHoldsFormat       = "(%s && %s.branch == %d)"
-	armCheckFormat       = "    { %[1]s %[2]s; bool %[3]s = %[4]s(%[5]s, &%[2]s); if (%[3]s != %[6]s || (%[3]s && !(%[7]s))) fail(\"!R%[8]s\"); }\n"
-	defineCheckFormat    = "    if (%s(%s) != %s) fail(\"!R%s\");\n"
-	optDefineCheckFormat = "    { int64_t %[1]s; bool %[2]s = %[3]s(%[4]s, &%[1]s); if (%[2]s ? %[1]s != %[5]s : %[5]s != 0) fail(\"!R%[6]s\"); }\n"
-	optCutCheckFormat    = "    { %s x; canon_rec y; bool a = %s(%s, &x), c = %s(&%s, &y); if (a != c || (a && x.%s != y.at_)) fail(\"!R%s\"); }\n"
-	nestedCheckFormat    = "    { %s %s = %s(%s);\n%s    }\n"
-	optNestedCheckFormat = "    { %[1]s %[2]s; %[3]s %[4]s; bool %[5]s = %[6]s(%[7]s, &%[2]s), %[8]s = %[9]s(&%[10]s, &%[4]s); if (%[5]s != %[8]s) fail(\"!R%[11]s\"); if (%[5]s) {\n%[12]s    } }\n"
-	handleEqFormat       = "%[1]s.at_ == (%[2]s).at_ && %[1]s.n_ == (%[2]s).n_"
-	sameFloatFormat      = "same_%s(%s, %s)"
-	rowFindFormat        = "    { %[1]s f; if (!%[2]s(v, %[3]s, &f) || f.i_ != (%[4]s).i_) fail(\"%[5]s\"); }\n"
-	indexFindFormat      = "    { uint32_t f; if (!%[1]s(%[2]s, &f) || f != %[3]s) fail(\"!Find\"); }\n"
-	getCheckFormat       = "    if (%[1]s(v, %[2]s(v, %[3]s)).i_ != %[3]s.i_) fail(\"!Get\");\n"
-	listCursorFormat     = "    { canon_cursor %[1]s; %[2]s %[3]s; uint32_t %[4]s = 0u; %[5]s(v, %[6]s, &%[1]s); while (%[7]s(v, &%[1]s, &%[3]s)) {\n%[8]s    %[4]s++; } if (%[4]s != %[9]s(v, %[6]s)) fail(\"!Next\"); }\n"
-	mapCursorFormat      = "    { canon_cursor %[1]s; %[2]s %[3]s; %[4]s %[5]s; uint32_t %[6]s = 0u; %[7]s(v, %[8]s, &%[1]s); while (%[9]s(v, &%[1]s, &%[5]s, &%[3]s)) {\n%[10]s    %[6]s++; } if (%[6]s != %[11]s(v, %[8]s)) fail(\"!Next\"); }\n"
-	nextKeyFormat        = "    if (!(%s)) fail(\"!NextKey\");\n"
-	nextValueFormat      = "    if (!(%s)) fail(\"!NextValue\");\n"
-	rowMissFormat        = "    { %[1]s %[2]s; scribble(&%[2]s, sizeof %[2]s); if (%[3]s(%[4]s, &%[2]s) || %[2]s.i_ != 0u) fail(\"!Miss %[5]s\"); }\n"
-	indexMissFormat      = "    { uint32_t %[1]s; scribble(&%[1]s, sizeof %[1]s); if (%[2]s(%[3]s, &%[1]s) || %[1]s != %[4]s(%[5]s)) fail(\"!Miss %[6]s\"); }\n"
-	noAbsentFormat       = "    /* every %s value may be a key: no absent one to probe */\n"
-	helperCheckFormat    = "    if (%[1]s(%[2]du) != %[3]s) fail(\"!%[1]s\");\n"
-	helperMissFormat     = "    { %[1]s %[2]s; scribble(&%[2]s, sizeof %[2]s); if (%[3]s(%[4]s, &%[2]s) || %[2]s != (%[1]s)0) fail(\"!%[3]s\"); }\n"
+	mapOpen          = "M"
+	tableOpen        = "T"
+	listOpen         = ""
+	rowCallExpr      = "%s(v, %s)"
+	voidCallFormat   = "(void)%s(%s);"
+	castNumberFormat = "(%s)%d"
+	limitMacroFormat = "%s_%s"
+	kindCaseFormat   = "    case %s: put(\"<%d>\");"
+	viewFnPrefix     = "dv_"
+	armHoldsFormat   = "(%s && %s.branch == %d)"
+	handleEqFormat   = "%[1]s.at_ == (%[2]s).at_ && %[1]s.n_ == (%[2]s).n_"
+	sameFloatFormat  = "same_%s(%s, %s)"
 )
 
 // The driver's trap probes (CODEGEN.md §8a.11 CT-14): their kinds, a captured handle, a probe's name line and case, the reads that must trap.
@@ -474,12 +370,101 @@ const (
 	probeReadAt         = "readat"
 	probeKey            = "key"
 	probeGetID          = "getid"
-	captureFormat       = "    if (!%[1]s_h) { %[1]s_h = 1; %[1]s_v = v; %[1]s_l = %[2]s; }\n"
 	captureTrapFormat   = "(void)%[1]s(%[2]s_v, %[2]s_l, %[3]s(%[2]s_v, %[2]s_l));"
-	probeNameLineFormat = "    %s,\n"
 	probeAcquireFormat  = "const %s *v = %s(); %s"
 	readAtTrapFormat    = "%[4]s w; %[1]s(%[2]s_v, %[2]s_l, %[3]s(%[2]s_v, %[2]s_l), &w);"
 	nestedRowTrapFormat = "%[1]s r; r.i_ = %[2]du; (void)%[3]s(v, r);"
 	readRecTrapFormat   = "canon_rec h; %[1]s y; h.p_ = NULL; h.at_ = %[3]du; %[2]s(v, h, &y);"
 	optLookupFormat     = "{ %s o; (void)%s(%s); }"
+)
+
+// A data emit's reader (CODEGEN.md §8a.12): the binary runtime's files (CBR-12), the stems of its static functions and objects, a name numbered.
+const (
+	binHeaderFile, binSourceFile                            = "canon_c_bin.h", "canon_c_bin.c"
+	binStemText, binStemTexts, binStemRefusals              = "text", "texts", "refusals"
+	binStemRefuse, binStemRefuseText, binStemRefuseNumber   = "refuse", "refuse_text", "refuse_number"
+	binStemRefuseArm, binStemRefuseRow                      = "refuse_arm", "refuse_row"
+	binStemOutside64, binStemOutside32                      = "outside_f64", "outside_f32"
+	binStemLiteral, binStemLiteralBytes, binStemLiteralEnds = "literal", "literal_bytes", "literal_ends"
+	binStemIsLiteral, binStemDefine, binStemHeld            = "is_literal", "define", "held"
+	binStemJudge, binStemFill, binStemSkip, binStemPeek     = "judge", "fill", "skip", "peek"
+	binStemKeys, binStemMember, binStemCodes                = "keys", "member", "codes"
+	numberedFormat, underscore                              = "%s_%d", "_"
+	idVar, valueVar                                         = "id", "v"
+	bits16                                                  = 16
+)
+
+// The variants of E8154 a generated reader refuses with (BINARY.md §6.6), whose texts diag holds, as canon_bin_code's enumerators name them, CANON_BIN_ aside (CBR-09), and what starts a site's place in one.
+const (
+	binVariantValue, binVariantByteLength, binVariantElementCount = "VALUE", "BYTE_LENGTH", "ELEMENT_COUNT"
+	binVariantAbsentBit, binVariantNeverPresent                   = "ABSENT_BIT", "NEVER_PRESENT"
+	binVariantNoneArg, binVariantArmMismatch                      = "NONE_ARG", "ARM_MISMATCH"
+	binVariantNoEntry, binVariantUnknownValue                     = "NO_ENTRY", "UNKNOWN_VALUE"
+	binVariantMember, binVariantSelector, binVariantArm           = "MEMBER", "SELECTOR", "ARM"
+	binVariantLiteral, binVariantKeyField, binVariantCodeField    = "LITERAL", "KEY_FIELD", "CODE_FIELD"
+	binSitePlace, binFnMark                                       = "{site", "$"
+)
+
+// The texts and refusals of a reader (CBR-13): a text's place, a refusal's row, the bytes past which their offsets take 32 bits, a define table's arguments.
+const (
+	binTextFormat, binTextMemberFormat, binTextValueFormat = "%s(%du)", "char t%d[%d];", "%s,"
+	binRefusalFormat                                       = "{CANON_BIN_%s, %du, %du, %du},"
+	binWideTexts                                           = 65535
+	binDefineArgs                                          = "%[1]s.value, %[1]s.ends, %[1]s.text, %[2]du"
+)
+
+// The checks of a row (CBR-02): their parameters beside the cursor and what is passed for them, the locals, the bit area, the words a record's notes keep, the reads and the tests.
+const (
+	binKeysVar, binKeysDeclare, binKeysParam, binKeysArg     = "k", "const canon_bin_keys *k", ", const canon_bin_keys *k", ", k"
+	binFirstVar, binFirstDeclare, binFirstParam, binFirstArg = "key", "const uint8_t **key", ", const uint8_t **key", ", key"
+	binFirstSet                                              = "*key = c->p;"
+	binBitsVar, binBitsParam                                 = "bits", "const uint8_t *bits"
+	binWordsVar, binWordsParam, binWordsDeclFormat           = "n", "uint32_t *n", "uint32_t n[%d];"
+	binPlacesVar, binPlacesParam, binPlacesDeclFormat        = "q", "const uint8_t **q", "const uint8_t *q[%d];"
+	binWordFormat, binPlaceAtFormat                          = "n[%d]", "q[%d]"
+	binLocalStem, binAtStem                                  = "x", "at"
+	binOffsetCall, binAreaAt, binBackFormat                  = "canon_bin_offset(c)", "(uint32_t)(bits - c->file)", "canon_bin_offset(c) - %du"
+	binBitFormat, binUnlessFormat                            = "canon_bin_bit(bits, %du)", "if (!%s) return %s;"
+	binPairFormat, binNot, binPairBits                       = "(!%s && %s)", "!", 2 // a value's bit follows its presence bit in Plan.Pairs
+	binSameFormat, binDiffersFormat, binFromFormat           = "%s == %s", "%s != %s", "%s >= %s"
+	binItemBool, binItemF64, binItemF32, binItemStr          = "byte01", "f64", "f32", "str"
+	binOutsideFormat, binPlaceFormat                         = "%[1]s(canon_bin_le%[2]d(c->p - %[3]d), %[4]s, %[5]s)", "UINT%d_C(0x%x)"
+	binLengthFormat, binMaxFile                              = "(uint32_t)%s.len", 1 << 30 // BINARY.md §7's largest file
+	binNotHeldFormat, binMissFormat                          = "!%s(%s)", "!%s(%s, &%s)"
+	binIsLiteralFormat, binCaseLabelFormat                   = "%s(%s, %du, %du)", "case %du: "
+	binBoolNameFormat                                        = "canon_str_of(%s != 0u ? \"true\" : \"false\")"
+	binPeekNone, binPeekCallFormat                           = "UINT32_MAX", "%s(q[%d])"
+	binPartLines                                             = 2             // a part's own lines: its return, or its place read and kept
+	binStackOpen, binStackLevel, binWordBytes, binPlaceBytes = 640, 96, 4, 8 // at -O2 on 64 bits (TestCBinStack)
+)
+
+// The reads of checked bytes (CBR-04): each item's, the steps over one, a view's fill and its presence bytes.
+const (
+	binGetSigned, binGetUnsigned, binGetStr        = "canon_bin_get_svarint(&p)", "canon_bin_get_uvarint(&p)", "canon_bin_get_str(&p)"
+	binOrdinalCall, binNextBool, binGetFloatFormat = "(uint32_t)canon_bin_get_uvarint(&p)", "*p++ != 0u", "canon_bin_get_f%d(&p, &%s);"
+	binSkipVarint, binSkipBytesFormat              = "canon_bin_skip_varint(&p);", "p += %du;"
+	binSkipStr, binSkipCallFormat                  = "(void)canon_bin_get_str(&p);", "%s(&p);"
+	binFileVar, binFileDeclare, binUnusedFile      = "b", "const uint8_t *b", "    (void)b;\n"
+	binFillCallFormat, binFillPartCallFormat       = "%s(b, &p, &%s);", "    %s(&p, out%s);\n"
+	binHasSetFormat, binBitOr                      = "out->%s[%d] = (uint8_t)(%s);", " | "
+	binEmptyFormat                                 = "canon_c_str(%s, 0u, 0u)"
+	binDefineSetFormat, binLiteralAtFormat         = "(void)%s(%s, %s, &%s);", "%s(%du + s - 1u)"
+)
+
+// A data value's container and accessors (CBR-01, CBR-03, CBR-04): its members and the places of a checked head they hold, its open's words, its accessors' arguments and reads.
+const (
+	binMemberPrefix, binMemberBytes                        = "v->", "b_"
+	binMemberHead, binMemberRows, binMemberDir             = "head_", "rows_", "dir_"
+	binMemberKeys, binMemberKeyEnds, binMemberKeyBytes     = "keys_", "key_ends_", "key_bytes_"
+	binMemberOrder, binMemberRetired                       = "order_", "retired_"
+	binHeadHead, binHeadRows, binHeadDir                   = "h.head", "h.k.rows", "h.dir"
+	binHeadKeys, binHeadText, binHeadOrder, binHeadRetired = "h.k.keys", "h.k.text", "h.k.order", "h.retired"
+	binOpenParams, binOpenArgs                             = "%s *v, const uint8_t *bytes, size_t len, canon_bin_error *err", "v, bytes, len, err"
+	binExpectFormat, binIDArg, binReadsMark                = "{%s, %s, %du, (uint8_t)%s, (uint8_t)%s}", "&id", "@reads@"
+	binJudgeRowFormat, binHeadKeysArg, binRowFirstArg      = "            if (!%s(&c%s)) return false;\n", ", &h.k", ", &key"
+	binEnterRow                                            = "            if (!canon_bin_enter(&c)) return false;\n"
+	binFindArgs, binGetArgs, binFindStr, binFindInt        = "v, key, out", "v, id", "canon_bin_find_str", "canon_bin_find_int"
+	binKeysDecl, binKeysSetFormat, binOrdinalOfFormat      = "    canon_bin_keys k;\n", "%s(v, &k);", "(int64_t)%s(%s)"
+	binRowKeyStr, binRowKeyInt                             = "canon_bin_key_str(&k, row.i_)", "canon_bin_key_int(&k, row.i_)"
+	binRowRetired                                          = "canon_bin_bit(v->b_ + v->retired_, row.i_)"
 )

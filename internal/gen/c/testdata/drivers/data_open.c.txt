@@ -1,0 +1,13 @@
+static void read_%[1]s(const char *label, const uint8_t *bytes, size_t len) {
+    %[2]s c;
+    const %[2]s *const v = &c;
+    canon_bin_error err;
+    memset(&c, 0x5a, sizeof c);
+    memset(&err, 0x5a, sizeof err);
+    if (!%[3]s(&c, bytes, len, &err)) {
+%[4]s        put_refusal(&err, label);
+        return;
+    }
+    if (v->b_ != bytes) fail("!bytes");
+    put("OK\n");
+%[5]s}

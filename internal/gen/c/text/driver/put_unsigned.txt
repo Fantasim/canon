@@ -1,0 +1,1 @@
+    put_u((unsigned long long)(%s));

@@ -1,0 +1,12 @@
+/* The values of one package, each read whole: its verdict dump printed from its views, every accessor checked against them. */
+#include "%[1]s.gen.h"
+#include "../data_driver.h"
+
+%[2]s
+bool data_%[1]s(const char *value, const char *label, const uint8_t *bytes, size_t len);
+bool data_%[1]s(const char *value, const char *label, const uint8_t *bytes, size_t len) {
+    (void)label;
+    (void)bytes;
+    (void)len;
+%[3]s    return false;
+}

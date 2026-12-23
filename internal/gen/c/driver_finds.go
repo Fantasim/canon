@@ -11,6 +11,32 @@ import (
 	"github.com/fantasim/canonlang/internal/types"
 )
 
+// The checks of a lookup's row or index back, a cursor's steps and a miss (CODEGEN.md §8a.11 CT-03, CT-13).
+var (
+	//go:embed text/driver/row_checks.txt
+	rowChecksFormat string
+	//go:embed text/driver/row_find.txt
+	rowFindFormat string
+	//go:embed text/driver/index_find.txt
+	indexFindFormat string
+	//go:embed text/driver/get_check.txt
+	getCheckFormat string
+	//go:embed text/driver/list_cursor.txt
+	listCursorFormat string
+	//go:embed text/driver/map_cursor.txt
+	mapCursorFormat string
+	//go:embed text/driver/next_key.txt
+	nextKeyFormat string
+	//go:embed text/driver/next_value.txt
+	nextValueFormat string
+	//go:embed text/driver/row_miss.txt
+	rowMissFormat string
+	//go:embed text/driver/index_miss.txt
+	indexMissFormat string
+	//go:embed text/driver/no_absent.txt
+	noAbsentFormat string
+)
+
 // The absent-key probes of a miss (DECISIONS 763 (1)): a string, an integer, a scan of candidates.
 var (
 	//go:embed text/driver_absent_str.txt

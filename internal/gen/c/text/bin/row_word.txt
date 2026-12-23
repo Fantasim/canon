@@ -1,0 +1,2 @@
+%[1]s    if (row.i_ >= v->rows_) CANON_C_TRAP();
+%[2]s    return %[3]s;

@@ -73,6 +73,7 @@ type walker struct {
 	rows      map[string]bool
 	rootClass ir.Type
 	named     func(word string) string
+	empty     string // the bytes an absent string points at, "" for the pool's (CS-21)
 }
 
 // accessor is word's accessor at position q (CN-05); a constant's root words are its plan's helpers (CS-08).

@@ -1,0 +1,5 @@
+static CANON_BIN_COLD bool %[1]s(canon_bin_error *err, canon_bin_code code, uint32_t at, uint32_t row) {
+    canon_bin_arg a;
+    canon_bin_set_unsigned(&a, row);
+    return canon_bin_fail(err, code, at, NULL, &a, 1u);
+}

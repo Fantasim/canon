@@ -1,0 +1,4 @@
+{
+    const uint32_t s = (uint32_t)canon_bin_get_uvarint(&p);
+    %[1]s = s == 0u ? %[2]s : %[3]s;
+}

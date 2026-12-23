@@ -1,0 +1,6 @@
+static CANON_BIN_COLD bool %[1]s(canon_bin_error *err, uint32_t at, const char *typ, uint32_t k) {
+    canon_bin_arg args[2];
+    canon_bin_set_unsigned(&args[0], k);
+    canon_bin_set_static(&args[1], typ);
+    return canon_bin_fail(err, CANON_BIN_ARM, at, NULL, args, 2u);
+}

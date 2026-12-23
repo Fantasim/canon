@@ -1,0 +1,8 @@
+static void %[1]s(const %[2]s *v, canon_bin_keys *k) {
+    k->b = v->b_;
+    k->rows = v->rows_;
+    k->keys = v->%[3]s;
+    k->text = %[4]s;
+    k->order = v->order_;
+    k->form = (uint8_t)%[5]s;
+}

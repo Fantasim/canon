@@ -356,10 +356,13 @@ func (w *walker) refTarget(t *ir.TypeRef) *ir.Value {
 }
 
 // zero is the value an absent leaf of C type ret writes into *out (CS-11): false, an empty string at the pool's start
-// (L6), else the type's 0.
+// (L6), or at a data file's (CS-21), else the type's 0.
 func (w *walker) zero(ret string) string {
 	switch ret {
 	case strType:
+		if w.empty != "" {
+			return fmt.Sprintf(binEmptyFormat, w.empty)
+		}
 		return fmt.Sprintf(strFormat, w.g.pl.Pool(), zeroValue, zeroValue)
 	case boolType:
 		return falseText

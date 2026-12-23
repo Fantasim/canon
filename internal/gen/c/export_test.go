@@ -1,6 +1,7 @@
 package cgen
 
 import (
+	_ "embed"
 	"fmt"
 	"regexp"
 	"slices"
@@ -10,6 +11,12 @@ import (
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
 	"github.com/fantasim/canonlang/internal/value"
+)
+
+// The opening of a list the tests print.
+var (
+	//go:embed text/driver/put_list_open.txt
+	putListOpen string
 )
 
 // DeclaredBlocks are p's type blocks as an importer writes and hashes them (DECISIONS 756 (1), 757), their stamps

@@ -88,7 +88,7 @@ func handEmit(mode ir.Mode) *ir.Emit {
 	return &ir.Emit{Target: ir.TargetC, Mode: mode, CPrefix: "hand", Dir: "out"}
 }
 
-// CODEGEN.md §8a.1 CS-02, §8a.9, §8a.5 CS-16, §8a.4 CS-08: Generate refuses what is no built emit c (data and embedded are E8019 unbuilt in stage E first); a list constant is written in types mode too, its accessors without a container; a constant of another package's enum is its owner's enumerator (TestForeignTypes), and one whose package is no import with an emit c is IR stage E refuses first (E8004 noEmit), an error that is no refusal.
+// CODEGEN.md §8a.1 CS-02, §8a.9, §8a.5 CS-16, §8a.4 CS-08: Generate refuses what is no built emit c (embedded is E8019 unbuilt in stage E first); a list constant is written in types mode too, its accessors without a container; a constant of another package's enum is its owner's enumerator (TestForeignTypes), and one whose package is no import with an emit c is IR stage E refuses first (E8004 noEmit), an error that is no refusal.
 func TestRefusals(t *testing.T) {
 	other := &ir.Enum{Pkg: "other", Name: "Far", Members: []*ir.EnumMember{{Name: "a", Wire: "a"}}}
 	farType := &types.EnumType{Pkg: "other", Name: "Far", Members: []*types.Member{{Name: "a", Wire: "a"}}}
@@ -103,7 +103,6 @@ func TestRefusals(t *testing.T) {
 	}{
 		{"nil", nil, handEmit(ir.ModeTypes), cgen.ErrEmit},
 		{"cpp", handPackage(nil), &ir.Emit{Target: ir.TargetCpp, Mode: ir.ModeTypes}, cgen.ErrEmit},
-		{"data", handPackage(nil), handEmit(ir.ModeData), cgen.ErrEmit},
 		{"embedded", handPackage(nil), handEmit(ir.ModeEmbedded), cgen.ErrEmit},
 	} {
 		if _, err := cgen.Generate(c.p, c.e); !errors.Is(err, c.want) {

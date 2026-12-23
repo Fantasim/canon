@@ -1,0 +1,7 @@
+static CANON_BIN_COLD bool %[1]s(canon_bin_error *err, uint32_t at, uint32_t d) {
+    const uint32_t from = %[2]s[d].from, want = %[2]s[d].want;
+    canon_bin_arg args[2];
+    canon_bin_set_static(&args[0], %[3]s(from));
+    canon_bin_set_static(&args[1], %[3]s(want));
+    return canon_bin_fail(err, (canon_bin_code)%[2]s[d].code, at, %[3]s(%[2]s[d].tmpl), args, want != 0u ? 2u : from != 0u ? 1u : 0u);
+}

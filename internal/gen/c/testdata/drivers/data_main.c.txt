@@ -1,0 +1,103 @@
+/* The driver bindiff.Run drives (ADR-0028 §9.6 Decision 1): per line `<package>.<value> <path>` on stdin, `== <path>`, then
+   the verdict dump of what the value's reader reads, or the refusal's text as canon_bin_render writes it. */
+#include <stdio.h>
+#include <stdlib.h>
+#include "data_driver.h"
+%s
+static void write_all(const char *s, size_t n) {
+    if (fwrite(s, 1u, n, stdout) != n) abort();
+}
+void put_c(char c) { write_all(&c, 1u); }
+void put(const char *s) { write_all(s, strlen(s)); }
+void put_u(unsigned long long x) { printf("%%llu", x); }
+void put_i(long long x) { printf("%%lld", x); }
+void put_hex(uint64_t x, unsigned digits) {
+    static const char hex[] = "0123456789abcdef";
+    while (digits > 0u) {
+        digits--;
+        put_c(hex[(x >> (4u * digits)) & 15u]);
+    }
+}
+void put_s(canon_str s) {
+    size_t i;
+    if (s.ptr == NULL) fail("!NULL string");
+    put_c('s');
+    for (i = 0u; i < s.len; i++) put_hex((uint64_t)(unsigned char)s.ptr[i], 2u);
+}
+void put_f64(double x) {
+    uint64_t b;
+    memcpy(&b, &x, sizeof b);
+    put_c('f');
+    put_hex(b, 16u);
+}
+void put_f32(float x) {
+    uint32_t b;
+    memcpy(&b, &x, sizeof b);
+    put_c('f');
+    put_hex((uint64_t)b, 8u);
+}
+void fail(const char *what) {
+    put(what);
+    put_c('\n');
+    fflush(stdout);
+    fprintf(stderr, "%%s\n", what);
+    abort();
+}
+bool same_text(canon_str a, canon_str b) { return a.len == b.len && memcmp(a.ptr, b.ptr, a.len) == 0; }
+void put_refusal(const canon_bin_error *err, const char *label) {
+    size_t i;
+    const size_t n = canon_bin_render(err, label, NULL, 0u);
+    char *const text = malloc(n + 1u);
+    char start[16];
+    if (text == NULL || canon_bin_render(err, label, text, n + 1u) != n || text[n] != '\0') fail("!render");
+    if (canon_bin_render(err, label, start, sizeof start) != n || memcmp(text, start, sizeof start - 1u) != 0 || start[15] != '\0') fail("!render cut");
+    put("ERR ");
+    for (i = 0u; i < n; i++) {
+        if (text[i] == '\\') put("\\\\");
+        else if (text[i] == '\n') put("\\n");
+        else if (text[i] == '\r') put("\\r");
+        else put_c(text[i]);
+    }
+    put_c('\n');
+    free(text);
+}
+
+/* load reads one file of a pack, `<pack>#<first byte>,<bytes>`, into a block of its own size and one byte: the file at an odd address, up to the block's end. */
+static uint8_t *load(char *path, size_t *len) {
+    static FILE *f;
+    char *const at = strrchr(path, '#');
+    unsigned long from, n;
+    uint8_t *b;
+    if (at == NULL || sscanf(at, "#%%lu,%%lu", &from, &n) != 2) abort();
+    *at = '\0';
+    if (f == NULL) f = fopen(path, "rb");
+    b = malloc((size_t)n + 1u);
+    if (f == NULL || b == NULL || fseek(f, (long)from, SEEK_SET) != 0 || fread(b + 1, 1u, (size_t)n, f) != (size_t)n) abort();
+    *len = (size_t)n;
+    return b;
+}
+
+int main(void) {
+    static char line[8192];
+    static char out[1 << 16];
+    setvbuf(stdout, out, _IOFBF, sizeof out);
+    while (fgets(line, (int)sizeof line, stdin) != NULL) {
+        char *const path = strchr(line, ' ');
+        char *const dot = strchr(line, '.');
+        char label[256];
+        size_t len;
+        uint8_t *b;
+        bool met = false;
+        if (path == NULL || dot == NULL || dot > path) abort();
+        *path = '\0';
+        path[1u + strcspn(path + 1, "\n")] = '\0';
+        snprintf(label, sizeof label, "%%s.cbin", dot + 1);
+        put("== ");
+        put(path + 1);
+        put_c('\n');
+        b = load(path + 1, &len);
+%s        if (!met) fail("!no such value");
+        free(b);
+    }
+    return fflush(stdout) == 0 ? 0 : 1;
+}

@@ -1,0 +1,6 @@
+    case %[1]du: {
+        const uint8_t *bits = p;
+        p += %[2]du;
+        (void)bits;
+%[3]s        break;
+    }

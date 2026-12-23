@@ -1,0 +1,1 @@
+    case %[1]du: return %[2]s(c%[3]s);

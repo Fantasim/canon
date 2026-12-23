@@ -1,0 +1,1 @@
+if (!canon_bin_enter(c)) return false;

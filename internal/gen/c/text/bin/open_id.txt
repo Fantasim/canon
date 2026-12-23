@@ -1,0 +1,5 @@
+    bool (*volatile held)(int64_t) = %[1]s; /* volatile: no compiler puts both addresses in data it would relocate */
+    canon_bin_id id;
+    id.held = held;
+    id.member = %[2]s;
+    id.members = %[3]du;

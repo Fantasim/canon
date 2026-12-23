@@ -1,0 +1,14 @@
+    static const canon_bin_expect want = %[1]s;
+    static const char schema[] = %[2]s;
+    canon_bin_head h;
+    canon_bin_chunk k;
+    uint32_t i, j;
+%[3]s%[4]s    if (!canon_bin_read_head(&h, bytes, len, &want, schema, %[5]s, err)) return false;
+%[6]s    for (i = 0u; i < h.chunks; ++i) {
+        if (!canon_bin_read_chunk(&h, i, &k, err)) return false;
+        for (j = 0u; j < k.rows; ++j) {
+            canon_bin_cursor c;
+            canon_bin_row(&k, j, &c, err);
+%[7]s        }
+    }
+%[8]s    return true;

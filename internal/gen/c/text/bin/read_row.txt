@@ -1,0 +1,5 @@
+    uint32_t len;
+    const uint8_t *p;
+    if (row.i_ >= v->rows_) CANON_C_TRAP();
+    p = canon_bin_row_at(v->b_, v->head_, v->dir_, v->rows_, row.i_, &len);
+    %[1]s(v->b_, &p, out);

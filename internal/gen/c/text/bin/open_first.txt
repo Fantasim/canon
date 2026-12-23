@@ -1,0 +1,2 @@
+            const uint8_t *const first = c.p;
+            const uint8_t *key = c.p;

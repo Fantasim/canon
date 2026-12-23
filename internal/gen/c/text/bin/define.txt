@@ -1,0 +1,19 @@
+/* The value of the define named %[2]s, in a table whose names are sorted by bytes; false for none. */
+static bool %[1]s(canon_str %[2]s, const int64_t *value, const uint32_t *ends, const unsigned char *text, uint32_t n, int64_t *out) {
+    uint32_t lo = 0u, hi = n;
+    while (lo < hi) {
+        const uint32_t probe = lo + (hi - lo) / 2u;
+        const uint32_t from = probe == 0u ? 0u : ends[probe - 1u];
+        const int c = canon_str_cmp(canon_c_str(text, from, ends[probe] - from), %[2]s);
+        if (c == 0) {
+            *out = value[probe];
+            return true;
+        }
+        if (c < 0) {
+            lo = probe + 1u;
+        } else {
+            hi = probe;
+        }
+    }
+    return false;
+}

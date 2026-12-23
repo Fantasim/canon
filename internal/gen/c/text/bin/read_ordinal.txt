@@ -1,0 +1,2 @@
+uint32_t x%[1]d;
+if (!canon_bin_read_ordinal(c, %[2]du, CANON_BIN_%[3]s, %[4]s, &x%[1]d)) return false;

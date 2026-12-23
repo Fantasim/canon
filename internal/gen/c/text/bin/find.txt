@@ -1,0 +1,4 @@
+    canon_bin_keys k;
+    out->i_ = 0u;
+%[2]s    %[1]s(v, &k);
+    return %[3]s(&k, %[4]s, &out->i_);

@@ -1,0 +1,56 @@
+/// Tables and types the data fixtures read as another package's, its emit c baked: a table held by its closed id, coded
+/// tables, enums of positions and of codes, a record and a dependent type (CODEGEN.md §8a.5 CS-15, CS-16, §8a.12 CBR-02).
+package own
+
+/// A tide, renamed on the wire.
+enum Tide { low = "LOW", mid, high }
+
+/// A metal, its codes in no order.
+enum Metal @codes(UInt8) { tin = 9, iron = 4, gold = 200 }
+
+/// A place.
+record Spot {
+  /// Its column.
+  x: Int(0..=99)
+  /// Its row, maybe.
+  y: Int16?
+  /// Its tide.
+  tide: Tide
+}
+
+/// A reading, by the tide.
+type Reading(t: Tide) = match t {
+  low => Int
+  mid => String
+  high => Never
+}
+
+/// A beast.
+record Beast {
+  /// Its size.
+  size: Int
+}
+
+/// The beasts, held by their closed id.
+let beasts: table Beast = {
+  wolf { size: 3 }
+  bear { size: 9 }
+  retired adder { size: 1 }
+}
+
+/// A relic.
+record Relic {
+  /// Its code, signed.
+  code: Int16 @stable
+  /// Its name.
+  name: String
+}
+
+/// The relics, their codes in no order, one below zero.
+let relics: stable table Relic = {
+  crown { code: 300, name: "Crown" }
+  ring { code: -2, name: "Ring" }
+  retired orb { code: 7, name: "Orb" }
+}
+
+emit c { out: "@out/c/own" }

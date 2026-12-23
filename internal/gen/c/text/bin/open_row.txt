@@ -1,0 +1,2 @@
+%[1]s%[2]s            if (!canon_bin_end_row(&c, k.first + j)) return false;
+%[3]s

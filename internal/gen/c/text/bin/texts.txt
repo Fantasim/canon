@@ -1,0 +1,13 @@
+/* The texts this file's refusals name, NUL-terminated, each at the offset the refusals below give. */
+#ifndef CANON_BIN_NO_TEXT
+static const struct {
+%[1]s} %[2]s = {
+%[3]s};
+#endif
+static const char *%[4]s(uint32_t at) {
+#ifndef CANON_BIN_NO_TEXT
+    if (at != 0u) return (const char *)&%[2]s + at;
+#endif
+    (void)at;
+    return NULL;
+}
