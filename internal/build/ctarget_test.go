@@ -55,6 +55,19 @@ func TestCTargetSharedRuntime(t *testing.T) {
 	}
 }
 
+// CS-01, CODEGEN.md §2.3, §8a.12 CBR-12: two C data emits of two packages into one directory write canon_c.h, canon_c_bin.h and canon_c_bin.c once each, no E8152.
+func TestCTargetSharedBinaryRuntime(t *testing.T) {
+	fsys := mapFS{"p/project.canon": file(textProject)}
+	for _, p := range []string{"a", "b"} {
+		fsys["p/"+p+"/"+p+".canon"] = file("/// P.\npackage " + p + "\n\n/// R.\nrecord R {\n  /// N.\n  n: Int = 1\n}\n\n/// V.\nlet v: R = {}\n\nemit c { out: \"@out/c\", mode: data }\nemit bin { out: \"@out/bin/" + p + "\" }\n")
+	}
+	res := buildTree(t, fsys, build.BuildOptions{})
+	want := []string{"p/out/c/a.gen.c", "p/out/c/a.gen.h", "p/out/c/b.gen.c", "p/out/c/b.gen.h", "p/out/c/canon_c.h", "p/out/c/canon_c_bin.c", "p/out/c/canon_c_bin.h"}
+	if got := filesUnder(fsys, "p/out/c/"); !slices.Equal(got, want) || res.Summary.Errors != 0 {
+		t.Errorf("%s%v, %v", cRule, got, codes(res.List))
+	}
+}
+
 // CS-01, CODEGEN.md §2.4, DECISIONS 356: a stray scan reads the C marker like the other code targets: a forged old.gen.h is W8030, E8029 under --check, never deleted.
 func TestCTargetForgedMarkerIsStray(t *testing.T) {
 	const forged = cMarker + "\n#define X 1\n"

@@ -1,0 +1,37 @@
+CODEGEN.md §2.3, §8a.12 CBR-12, DECISIONS 773: canon_c_bin.h is one of the runtime files several emits may write alike; a text file of that name with other content in a C data emit's directory is E8152.
+-- project.canon --
+project acme {
+  canon: "0.2"
+  roots {
+    out: "out"
+  }
+}
+-- a/a.canon --
+/// A.
+package a
+
+/// R.
+record R {
+  /// N.
+  n: Int = 1
+}
+
+/// V.
+let v: R = {}
+
+emit c { out: "@out/c", mode: data }
+emit bin { out: "@out/bin" }
+-- b/b.canon --
+/// B.
+package b
+
+/// Not the runtime.
+@text("canon_c_bin.h")
+export fn other() -> String { return "other\n" }
+
+emit text { out: "@out/c" }
+-- findings.txt --
+error[E8152]  b/b.canon:8:18
+  outputs collide: @out/c/canon_c_bin.h and @out/c/canon_c_bin.h
+
+1 error, 0 warnings in 2 packages (…)
