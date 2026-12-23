@@ -179,6 +179,7 @@ func branchFS() mapFS {
 // type function computes, take the branch their key or record computes, never the first one: the
 // value written reads back as given (x 0 in RB, not RB's default 5) and the Undo restores it.
 func TestDependentBranchNotFirst(t *testing.T) {
+	t.Parallel()
 	db0 := edit.Obj{"m": edit.Map{{Key: edit.Key("db"), Value: edit.Obj{"x": edit.Int(0)}}}}
 	for _, c := range []struct {
 		name, root, want string
@@ -266,6 +267,7 @@ func TestDependentSecondBranchCanonRefused(t *testing.T) {
 // Obj, List or Map before typed literals: each is printed as a typed literal of the branch its
 // record computes, checks clean, and its Undo restores.
 func TestDependentSecondBranchTyped(t *testing.T) {
+	t.Parallel()
 	kb, x1 := edit.Member("b"), edit.Obj{"x": edit.Int(1)}
 	for _, c := range []typedLitCase{
 		{"optional field, driver set beside it, Obj", "cn", "t: RB{x: 1}", "t: RB { x: 1 }", []edit.Operation{setAt("cn", edit.Obj{"k": kb, "t": x1})}},

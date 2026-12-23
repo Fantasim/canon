@@ -114,6 +114,7 @@ func tappFS() mapFS {
 // inverse takes the branch its record computes (earlier fields, defaults, bound parameters); the
 // op checks clean and its Undo, then that Undo's Undo, give back the values (E22).
 func TestTypeAppRecordFieldUndo(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		name string
 		op   edit.Operation

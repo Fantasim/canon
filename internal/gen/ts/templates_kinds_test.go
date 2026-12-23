@@ -114,6 +114,7 @@ func TestTemplatesBoolAndTableRef(t *testing.T) {
 	tc := tsc.Find(t)
 	for _, mode := range kindsModes {
 		t.Run("mode"+strings.TrimPrefix(mode, ", mode:"), func(t *testing.T) {
+			t.Parallel()
 			root := t.TempDir()
 			var paths []string
 			src := fmt.Sprintf(kindsSource, mode)

@@ -84,9 +84,11 @@ func compileOnly(t *testing.T, dir string, sources []string) {
 	t.Helper()
 	compilers, include := cxx.Toolchain(t)
 	for _, cc := range compilers {
-		args := append(append([]string(nil), cxx.Flags...), "-I", dir, "-I", include, "-c")
-		if out, err := compile(cc, append(args, sources...), dir); err != nil {
-			t.Fatalf("%s: %v\n%s", filepath.Base(cc), err, out)
+		for _, src := range sources { // one a command: the cache keeps what writes one file
+			args := append(append([]string(nil), cxx.Flags...), "-I", dir, "-I", include, "-c", "-o", strings.TrimSuffix(src, ".cpp")+".o", src)
+			if out, err := compile(cc, args, dir); err != nil {
+				t.Fatalf("%s: %v\n%s", filepath.Base(cc), err, out)
+			}
 		}
 	}
 	if _, err := os.Stat(filepath.Join(dir, strings.TrimSuffix(sources[0], ".cpp")+".o")); err != nil {

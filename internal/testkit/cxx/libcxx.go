@@ -8,6 +8,7 @@ import (
 	"runtime"
 	"strings"
 	"sync"
+	"syscall"
 	"testing"
 
 	"github.com/fantasim/canonlang/internal/testkit/cxx/config"
@@ -85,8 +86,11 @@ func libcxxWrapper(clangxx string) (string, error) {
 }
 
 // writeAtomic writes script to path through a unique temp file in dir, then renames it into place:
-// readers see the old or the new complete file, never a partial one, and writers never collide.
+// readers see the old or the new complete file, never a partial one, and writers never collide. No process
+// is forked meanwhile: its child would hold the file open, and running it would fail with "text file busy".
 func writeAtomic(dir, path, script string) error {
+	syscall.ForkLock.RLock()
+	defer syscall.ForkLock.RUnlock()
 	f, err := os.CreateTemp(dir, wrapperName+wrapperTmpPattern)
 	if err != nil {
 		return fmt.Errorf("libc++ wrapper write: %w", err)

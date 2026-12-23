@@ -76,6 +76,7 @@ const mapLineSrc = "package p\n\nrecord S {\n  k: String\n  w: Int = 0\n}\n\n" +
 // oo, in an amend line's value (`second.m: { x: 1 }`) is a `layer` ref of the x of the instance the
 // line's path reaches only, active or not, rewritten once; the other instance's line is left.
 func TestRefsLayerLineMapKeyPerInstance(t *testing.T) {
+	t.Parallel()
 	marks := map[string]string{"first": "{f}", "second": "{s}"}
 	for _, layers := range activeLayers {
 		for _, lines := range [][]string{{"first"}, {"second"}, {"first", "second"}} {

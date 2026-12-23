@@ -4,7 +4,6 @@ import (
 	"context"
 	"go/version"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -84,7 +83,7 @@ func compileWritten(t *testing.T, gen string) {
 		if err := os.WriteFile(filepath.Join(gen, e2eGoModFile), []byte(mod), e2eFileMode); err != nil {
 			t.Fatal(err)
 		}
-		runIn(t, gen, exec.Command("go", "vet", "./..."))
+		runIn(t, gen, goTool(goRunVet, goRunAll))
 	}
 	if len(filesUnder(t, gen, e2eCppSuffix)) > 0 {
 		compileCpp(t, gen)
@@ -93,9 +92,5 @@ func compileWritten(t *testing.T, gen string) {
 	if len(files) == 0 {
 		return
 	}
-	tc := tsc.Find(t)
-	for _, c := range tc.Compilers {
-		args := append([]string{c.Script, e2eTSNoEmit}, tsc.Args(tc.Typings, files...)...)
-		runIn(t, gen, exec.Command(tc.Node, args...))
-	}
+	typecheckTS(t, tsc.Find(t), files)
 }

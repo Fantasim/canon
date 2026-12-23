@@ -72,7 +72,7 @@ func runTypedTests(dir string) verdict {
 	defer cancel()
 	cmd := exec.CommandContext(ctx, "go", "test", "-count=1", "./...")
 	cmd.Dir = dir
-	cmd.Env = append(os.Environ(), "GOTOOLCHAIN=local", "GOFLAGS=-mod=mod", "GOPROXY=off", "GOWORK=off")
+	cmd.Env = append(os.Environ(), "GOTOOLCHAIN=local", "GOFLAGS=-mod=mod -trimpath", "GOPROXY=off", "GOWORK=off")
 	cmd.WaitDelay = waitDelay
 	out, err := cmd.CombinedOutput()
 	switch {

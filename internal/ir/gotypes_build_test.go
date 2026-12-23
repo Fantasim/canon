@@ -4,7 +4,6 @@ import (
 	"context"
 	"go/version"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -43,9 +42,9 @@ func TestGoTypesModeBuild(t *testing.T) {
 	gen, other := filepath.Join(dir, e2eGenRoot), filepath.Join(dir, e2eOtherRoot)
 	writeGoMod(t, gen, e2eGoModule)
 	writeGoMod(t, other, e2eOtherModule)
-	runIn(t, gen, exec.Command("go", "vet", "./..."))
-	runIn(t, gen, exec.Command("go", "test", "-race", "-count=1", "-bench=.", "-benchtime=1x", "./..."))
-	runIn(t, other, exec.Command("go", "vet", "./..."))
+	runIn(t, gen, goTool(goRunVet, goRunAll))
+	runIn(t, gen, goTool(goRunTest, "-race", goRunNoCache, "-bench=.", "-benchtime=1x", goRunAll))
+	runIn(t, other, goTool(goRunVet, goRunAll))
 	checkGoTypesCopies(t, gen, other)
 }
 
@@ -70,8 +69,8 @@ func TestGoPredeclaredImports(t *testing.T) {
 	}
 	gen := filepath.Join(dir, e2eGenRoot)
 	writeGoMod(t, gen, e2eGoModule)
-	runIn(t, gen, exec.Command("go", "vet", "./..."))
-	runIn(t, gen, exec.Command("go", "test", "-count=1", "./..."))
+	runIn(t, gen, goTool(goRunVet, goRunAll))
+	runIn(t, gen, goTool(goRunTest, goRunNoCache, goRunAll))
 	maxpkg := `maxpkg "` + e2eGoModule + `/go/max"`
 	for file, alias := range map[string]string{"go/a/a.gen.go": maxpkg, "go/b/b.gen.go": maxpkg, "go/d/d.gen.go": `lenpkg "` + e2eGoModule + `/go/len"`} { //canon:unordered each file alone
 		src, err := os.ReadFile(filepath.Join(gen, filepath.FromSlash(file)))

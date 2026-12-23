@@ -103,6 +103,7 @@ func lootFS() mapFS {
 // operations select; the request applies, each write minimal (M6), the result checks clean, and
 // its Undo, then the Undo of that Undo, give back the values before, then after (E22).
 func TestE1DependentAfterDriver(t *testing.T) {
+	t.Parallel()
 	no, yes := edit.Bool(false), edit.Bool(true)
 	for _, c := range []struct {
 		name string
@@ -141,6 +142,7 @@ func TestE1DependentAfterDriver(t *testing.T) {
 // field computes is typed against the branch the earlier operations select, or the one the
 // record selects when none changed it; each write is minimal (M6) and the Undo round-trips (E22).
 func TestE1DependentItemAdded(t *testing.T) {
+	t.Parallel()
 	no := edit.Bool(false)
 	add := func(path string, v edit.Lit) edit.Operation {
 		return edit.Operation{Kind: edit.OpAdd, Path: path, Value: v}

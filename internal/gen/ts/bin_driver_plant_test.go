@@ -19,9 +19,6 @@ const (
 	plantedGolden   = "testdata/bindriver/forms.txtar"
 )
 
-// plantedParallel is how many planted drivers are built and run at once.
-const plantedParallel = 4
-
 // planted is a fault in the driver's text (or, with module, in its module's) and the project whose files hold the form it breaks; the comparison with binwire.Verdict, or the driver itself, must then fail.
 type planted struct {
 	form, over string
@@ -66,13 +63,11 @@ var plantedForms = []planted{
 
 // TestBinDriverPlanted is ADR-0028 §9.6 Decision 1's guard on the driver itself: a fault planted in its dump of any one form, or in its address checks, or a reader that breaks the address rule, makes the comparison with binwire.Verdict fail or the driver stop, a file on which a listed reader gap alone differs not counting, so a driver that is wrong in that form cannot pass; the unplanted driver agrees on the same files (TestBinDriverVectors, TestBinDriverExamples).
 func TestBinDriverPlanted(t *testing.T) {
+	t.Parallel()
 	tc := tsc.Find(t)
-	slots := make(chan struct{}, plantedParallel)
 	for _, f := range plantedForms {
 		t.Run(f.form, func(t *testing.T) {
 			t.Parallel()
-			slots <- struct{}{}
-			defer func() { <-slots }()
 			detected := false
 			for _, s := range plantedSubjects(t, tc, f.over, f.driverPlant) {
 				detected = detected || s.detects(t)

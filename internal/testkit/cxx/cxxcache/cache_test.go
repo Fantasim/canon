@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"syscall"
 	"testing"
 
 	"github.com/fantasim/canonlang/internal/testkit/cxx"
@@ -81,6 +82,17 @@ func (p *project) exit(t *testing.T) int {
 		return 0
 	}
 	return exit.ExitCode()
+}
+
+// writeDriver writes a compiler script that the test then runs. No process may be forked while it is open for writing: the
+// child of a parallel test would hold it, the plan's questions would fail with "text file busy", and nothing would be kept.
+func writeDriver(t *testing.T, path, text string) {
+	t.Helper()
+	syscall.ForkLock.RLock()
+	defer syscall.ForkLock.RUnlock()
+	if err := os.WriteFile(path, []byte(text), dirMode); err != nil {
+		t.Fatal(err)
+	}
 }
 
 // counter is a Runner that counts the compiles that really ran.
@@ -164,9 +176,7 @@ func TestMissToolOnPath(t *testing.T) {
 	cache, bin := t.TempDir(), t.TempDir()
 	driver := filepath.Join(bin, "g++")
 	script := "#!/bin/sh\ncase \"$1\" in -print-prog-name=as) echo as; exit;; esac\nexec '" + compilers(t)[0] + "' \"$@\"\n"
-	if err := os.WriteFile(driver, []byte(script), dirMode); err != nil {
-		t.Fatal(err)
-	}
+	writeDriver(t, driver, script)
 	for i, want := range []int{1, 0, 1} {
 		p := newProject(t, driver, files())
 		if i == 2 {
@@ -239,9 +249,7 @@ func TestMissCompilerIdentity(t *testing.T) {
 		cache, driver := t.TempDir(), filepath.Join(t.TempDir(), "g++")
 		script := "#!/bin/sh\nexec '" + cc + "' \"$@\"\n"
 		for i, text := range []string{script, script, script + "#\n"} {
-			if err := os.WriteFile(driver, []byte(text), dirMode); err != nil {
-				t.Fatal(err)
-			}
+			writeDriver(t, driver, text)
 			want := 1 - i%2
 			if n := ran(t, cache, newProject(t, driver, files()).cmd); n != want {
 				t.Errorf("compile %d ran %d times, want %d", i, n, want)

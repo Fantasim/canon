@@ -146,7 +146,7 @@ func goCmd(t *testing.T, dir string, args ...string) ([]byte, *os.ProcessState) 
 	t.Helper()
 	cmd := exec.Command("go", args...)
 	cmd.Dir = dir
-	cmd.Env = append(os.Environ(), "GOTOOLCHAIN=local", "GOFLAGS=-mod=mod", "GOPROXY=off", "GOWORK=off", "CGO_ENABLED=0")
+	cmd.Env = append(os.Environ(), "GOTOOLCHAIN=local", "GOFLAGS=-mod=mod -trimpath", "GOPROXY=off", "GOWORK=off", "CGO_ENABLED=0")
 	defer cxx.Hold()()
 	out, err := cmd.CombinedOutput()
 	if err != nil {

@@ -241,6 +241,7 @@ func TestEntryKeyOtherWrites(t *testing.T) {
 // gets a line, a whole element's holding its key (E3302 without it); an edit of the base below an
 // active layer writes the entry file, without the key.
 func TestEntryKeyUnderEditLayer(t *testing.T) {
+	t.Parallel()
 	const layer = "package d\nlayer dev\n\namend ranks {\n"
 	setInvites := setAt(captainPath+".invites", edit.Int(0))
 	for _, c := range []struct {

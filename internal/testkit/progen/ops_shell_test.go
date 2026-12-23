@@ -40,9 +40,11 @@ func shellValues() []shellValue {
 
 // SHELL.md SH-23, SH-24, SH-25 (E8156, W8032): each shell operator has a site in the examples and its mutant reports its code there and nothing else.
 func TestShellOperators(t *testing.T) {
+	t.Parallel()
 	c := examples(t)
 	for i, o := range shellOperators() {
 		t.Run(fmt.Sprintf("%s_%d", o.code, i), func(t *testing.T) {
+			t.Parallel()
 			if everySite(t, c, o, nil) == 0 {
 				t.Fatalf("%s: no site in the examples", o.name())
 			}

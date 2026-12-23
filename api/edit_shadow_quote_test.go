@@ -111,6 +111,7 @@ func (r shadowRow) run(t *testing.T) {
 // write, a rename and an Undo print a dynamic-keyed ref's word key as a string where a let, parameter
 // or field of that word is in scope at the position written, else bare.
 func TestEditQuotesShadowedRefKey(t *testing.T) {
+	t.Parallel()
 	letShield, letLance := "\nlet shield: ref items = axe\n", "\nlet lance: ref items = axe\n"
 	mapM := "\nrecord M {\n  m: {ref items: Int}\n}\n\nlet mm: M = { m: { {mk}: 1 } }\n"
 	staticSt := "\nrecord S2 {\n  n: Int = 0\n}\n\nlet st: table S2 = {\n  {sk} { n: 2 }\n  axe { n: 7 }\n}\n\nlet sr: Int = st[{st}].n\n\nlet sh: Bool = st.hasKey({st})\n"

@@ -22,7 +22,6 @@ const (
 	keyInJSTest   = ".conformance.test.js"
 	keyInJSDir    = "js-"
 	keyInTSRun    = "--test"
-	keyInRootDir  = "--rootDir"
 	keyInGoPass   = "--- PASS: Test"
 	keyInConform  = "Conformance"
 	keyInTSSuffix = " conformance"
@@ -72,8 +71,8 @@ func (r conformRun) check(t *testing.T, path string) {
 func (r conformRun) goRun(t *testing.T, gen string) {
 	t.Helper()
 	writeGoMod(t, gen, e2eGoModule)
-	runIn(t, gen, exec.Command(goRunBinary, goRunVet, goRunAll))
-	out := strings.Join(refRunOutput(t, gen, "", exec.Command(goRunBinary, goRunTest, goRunNoCache, addressesVerbose, goRunAll)), "\n")
+	runIn(t, gen, goTool(goRunVet, goRunAll))
+	out := strings.Join(refRunOutput(t, gen, "", goTool(goRunTest, goRunNoCache, addressesVerbose, goRunAll)), "\n")
 	for _, fn := range r.fns {
 		if want := keyInGoPass + goTestStem(fn) + keyInConform; !strings.Contains(out, want) {
 			t.Errorf("no %q in:\n%s", want, out)
@@ -132,14 +131,10 @@ func (r conformRun) cppRun(t *testing.T, dir string) {
 func (r conformRun) tsRun(t *testing.T, gen string) {
 	t.Helper()
 	tc := tsc.Find(t)
-	gen, err := filepath.EvalSymlinks(gen) // the file arguments are relative and tsc resolves them against the working directory, which the OS reports as the real path, so --rootDir must be that path too (macOS reaches its temp dir through a link, which --rootDir would keep)
-	if err != nil {
-		t.Fatal(err)
-	}
 	for _, c := range tc.Compilers {
 		js := filepath.Join(gen, keyInJSDir+c.Name)
-		args := append([]string{c.Script, rangeRunOutDirFlag, js, keyInRootDir, gen}, tsc.Args(tc.Typings, r.pkg+keyInTSFile, r.pkg+keyInTSTest)...)
-		runIn(t, gen, exec.Command(tc.Node, args...))
+		printed, err := tc.Emit(c, gen, js, filepath.Join(gen, r.pkg+keyInTSFile), filepath.Join(gen, r.pkg+keyInTSTest))
+		compiledTS(t, c, printed, err)
 		if err := os.WriteFile(filepath.Join(js, addressesTSPkg), []byte(addressesTSType), e2eFileMode); err != nil {
 			t.Fatal(err)
 		}

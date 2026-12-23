@@ -119,6 +119,7 @@ func spellFS() mapFS {
 
 // DECISIONS 337, API.md §8.7 E22: an edit's Undo, and its Undo, give each file back byte for byte.
 func TestUndoKeepsLiteralSpelling(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		name string
 		ops  []edit.Operation
@@ -223,6 +224,7 @@ func TestUndoLayerLineSpelling(t *testing.T) {
 // API.md E22, W11 (DECISIONS 273): the edit layer's lines are verified by value, so a spelling
 // the formatter keeps (parentheses, a multiline string) never fails the Undo with ErrInternal.
 func TestUndoLayerLineKeptSpelling(t *testing.T) {
+	t.Parallel()
 	both, active := [][]string{{"dev"}, nil}, [][]string{{"dev"}}
 	for _, c := range []struct {
 		name, lines string

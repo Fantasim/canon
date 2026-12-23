@@ -273,6 +273,7 @@ var partialCases = []partialCase{
 // and a whole-record Set of a JSON object holding a key `partial` kept keep that key and write
 // beside it what the field's default holds and the object would not decode to; the Undo restores.
 func TestE6PartialKeepsUnknownKeys(t *testing.T) {
+	t.Parallel()
 	for _, c := range partialCases {
 		edited, ok := applied(t, c.name, partialFS(), []edit.Operation{c.op})
 		if !ok {

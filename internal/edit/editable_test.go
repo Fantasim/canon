@@ -39,6 +39,7 @@ func checkEdits(t *testing.T, f fixture, cases []editCase) {
 // API.md W1, W4: a let's literal is a .canon source tree, a load of JSON a JSON one (a load.dir,
 // with no one file, takes no whole Set: `order`); another format is `format`, any other `computed`.
 func TestW1SourceTrees(t *testing.T) {
+	t.Parallel()
 	farm := "@resource/Server/System/farm_config.json"
 	checkEdits(t, examples(t, nil, "teamboard"), []editCase{
 		{in: "teamboard:deck", mode: edit.ModeCanon, file: "teamboard/taxonomy.canon", text: `{ layouts: ["4:1", "2:2"], maxHidden: 2 }`},
@@ -74,6 +75,7 @@ func TestW2EntryDeclarations(t *testing.T) {
 // API.md W3, W4: a path whose every segment moves to a child of the same tree is editable in
 // the file of that tree, at the node that states the value.
 func TestW3W4StructuralPaths(t *testing.T) {
+	t.Parallel()
 	checkEdits(t, examples(t, nil, "teamboard"), []editCase{
 		{in: "teamboard:statuses.open.next[0]", mode: edit.ModeCanon, file: "teamboard/taxonomy.canon", text: "taken"},
 		{in: "teamboard:statuses.fixed.optional[0]", mode: edit.ModeCanon, file: "teamboard/taxonomy.canon", text: "fixed_in"},
@@ -412,6 +414,7 @@ func resolveQuiet(fx fixture, path string) edit.Resolved {
 
 // VIEWMODEL.md §12.6 `editable`/`reason`: the mode at each value's root (log-2026-09-28 call 6).
 func TestRootLevelEditability(t *testing.T) {
+	t.Parallel()
 	type root struct {
 		path   string
 		mode   edit.Mode

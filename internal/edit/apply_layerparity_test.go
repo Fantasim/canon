@@ -152,7 +152,10 @@ var parityRows = []parityRow{
 // API.md W5, W11, W11a, E22 (DECISIONS 273, 462): Editable and Apply give an edit inside an edit
 // layer's line the same verdict, the layer active or not; one that applies has an Undo that gives
 // every value back, and the layer file the bytes the row names.
-func TestLayerParity(t *testing.T) { runParity(t, layerParityLaws(), parityRows) }
+func TestLayerParity(t *testing.T) {
+	t.Parallel()
+	runParity(t, layerParityLaws(), parityRows)
+}
 
 // runParity asks each row in each of its states, and follows the Undo of each that applies.
 func runParity(t *testing.T, laws map[string]mapFS, rows []parityRow) {

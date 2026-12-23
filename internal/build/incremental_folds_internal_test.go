@@ -18,6 +18,7 @@ const (
 
 // EVALUATION.md §12.2, DECISIONS 104, IMPLEMENTATION-PLAN §7.6 NFR-02: warm E4401 is cold's.
 func TestIncrementalFoldBudget(t *testing.T) {
+	t.Parallel()
 	for n := 1; n <= foldBudgetTop; n++ {
 		t.Run(strconv.Itoa(n), func(t *testing.T) {
 			z := foldsAt(t, n)

@@ -12,6 +12,9 @@ const (
 	cpusPerSlot = 4
 	maxSlots    = 4
 
+	// coreSkip is the core limit, in bytes, under which Linux runs no crash handler.
+	coreSkip = 1
+
 	noCompilerMsg = "no C++ compiler (g++, clang++) on PATH"
 	noNlohmannMsg = "nlohmann/json.hpp not found"
 	noLibcxxMsg   = "clang++ found but no libc++ install was found for -stdlib=libc++"

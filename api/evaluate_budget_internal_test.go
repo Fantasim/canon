@@ -9,6 +9,7 @@ import (
 	"github.com/fantasim/canonlang/internal/build"
 	"github.com/fantasim/canonlang/internal/diag"
 	"github.com/fantasim/canonlang/internal/edit"
+	"github.com/fantasim/canonlang/internal/testkit/each"
 	"github.com/fantasim/canonlang/internal/workspace"
 )
 
@@ -76,13 +77,16 @@ let items: table Item = {
 	sweepTwice = 2    // the sweep goes on to this many times the cold need
 )
 
+// sweepEdit is a scenario: the value its two edits set, and what each sets it to.
+type sweepEdit struct {
+	path   string
+	values []int64
+}
+
 // sweepEdits are the two edits of each scenario (the first also creates the journal's
 // directory): b's cost raised; b's cost lowered from past the budget, which the analysis before
 // then spent before reaching d, an untouched package after b; a file of b's that a reads changed.
-var sweepEdits = []struct {
-	path   string
-	values []int64
-}{{"b:x", []int64{2, 20}}, {"b:x", []int64{80, 2}}, {"b:xs[0]", []int64{2, 30}}}
+var sweepEdits = []sweepEdit{{"b:x", []int64{2, 20}}, {"b:x", []int64{80, 2}}, {"b:xs[0]", []int64{2, 30}}}
 
 // sweepPaths are the values the sweep evaluates, the unqualified roots among them.
 var sweepPaths = []string{"b:x", "x", "b:y", "b:xs", "xs", "b:items", "b:items.sword", "b:items.sword.target", "c:y", "a:echo"}
@@ -91,7 +95,8 @@ var sweepPaths = []string{"b:x", "x", "b:y", "b:xs", "xs", "b:items", "b:items.s
 // to twice the cold need, after edits, Evaluate gives what the snapshot's every-package analysis
 // gives, the one Value reads, with or without a draft, qualified or not, whichever it reads.
 func TestEvaluateBudgetSweep(t *testing.T) {
-	for i := range sweepEdits {
+	t.Parallel()
+	each.Row(t, sweepEdits, func(e sweepEdit) string { return fmt.Sprint(e.path, e.values) }, func(t *testing.T, i int, e sweepEdit) {
 		need, covered, applied := 0, 0, 0
 		for budget := 1; need == 0 || budget <= sweepTwice*need; budget++ {
 			if budget > sweepCap {
@@ -108,10 +113,10 @@ func TestEvaluateBudgetSweep(t *testing.T) {
 				applied++
 			}
 		}
-		if applied == 0 || sweepEdits[i].path == sweepEdits[0].path && covered == 0 {
+		if applied == 0 || e.path == sweepEdits[0].path && covered == 0 {
 			t.Errorf("scenario %d: edits applied at %d budgets, the touched analysis read at %d", i, applied, covered)
 		}
-	}
+	})
 }
 
 // sweepAt compares, at budget after scenario i's edits, every path's evaluations with the

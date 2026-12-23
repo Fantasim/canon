@@ -83,6 +83,7 @@ func plantTargets(t *testing.T) []ftarget {
 // With each runtime's checked integer helpers swapped for raw operators, Go, g++, clang++, node must each
 // report a code mismatch the unplanted build lacks; the Go one is shrunk and replayed.
 func TestFormulasCatchesPlantedBug(t *testing.T) {
+	t.Parallel()
 	tg := plantTargets(t)
 	counts := map[string]int{}
 	plant := plantRuntime(counts)

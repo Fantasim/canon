@@ -187,7 +187,7 @@ func goBinVariants(t *testing.T, dir string, also ...goBinHeld) map[string]bool 
 		t.Fatal(err)
 	}
 	exe, gen := filepath.Join(cases, goBinExe), filepath.Join(dir, e2eGenRoot)
-	runIn(t, gen, exec.Command(goRunBinary, "build", "-o", exe, "./bindrv"))
+	runIn(t, gen, goTool("build", "-o", exe, "./bindrv"))
 	got, err := bindiff.Run(exec.Command(exe), reqs)
 	if err != nil {
 		t.Fatal(err)

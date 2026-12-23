@@ -91,6 +91,7 @@ func TestShellRoundTripFindsExamples(t *testing.T) {
 
 // ADR-0029 §5.4: the round trip fails on each edit of a fixture golden, so it is no tautology.
 func TestShellRoundTripFailsOnMutants(t *testing.T) {
+	t.Parallel()
 	tools := shell.Find(t)
 	site := fixtureSite(t)
 	refs := map[string]shellRef{}
@@ -99,6 +100,7 @@ func TestShellRoundTripFailsOnMutants(t *testing.T) {
 	}
 	for _, m := range shellMutants {
 		t.Run(m.name, func(t *testing.T) {
+			t.Parallel()
 			mutated := editedGolden(t, m)
 			if probs := refs[m.golden].problems(t, tools, mutated); len(probs) == 0 {
 				t.Errorf("%s: the edit %q to %q reads as the emit json goldens say", m.golden, m.old, m.new)

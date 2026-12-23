@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"encoding/json"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -155,7 +154,7 @@ func TestTwoFaultsRun(t *testing.T) {
 	}
 	gen := filepath.Join(dir, e2eGenRoot)
 	writeGoMod(t, gen, e2eGoModule)
-	runIn(t, gen, exec.Command(goRunBinary, goRunTest, goRunNoCache, goRunAll))
+	runIn(t, gen, goTool(goRunTest, goRunNoCache, goRunAll))
 	goRunBinMet(t, dir, []string{goBinUnknown, goBinNoEntry},
 		goBinHeld{value: "rd.h", target: "ow.cs", keys: map[string]bool{"z2": true}},
 		goBinHeld{value: "rd2.h", target: "ow2.l2", keys: map[string]bool{"sword": true}})

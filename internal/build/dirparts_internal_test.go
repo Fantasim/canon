@@ -3,8 +3,11 @@ package build
 import (
 	"fmt"
 	"path"
+	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/fantasim/canonlang/internal/testkit/each"
 )
 
 const (
@@ -114,12 +117,13 @@ func TestDirPartsEqualsCold(t *testing.T) {
 
 // EVALUATION.md §12.2, IMPLEMENTATION-PLAN §7.6 NFR-02: every budget up to the largest cold need of any step, warm as cold.
 func TestDirPartsBudgets(t *testing.T) {
+	t.Parallel()
 	need := 0
 	for k := range len(dirSteps(dirFiles{m: archiveAnalyzer(t, dirPartsCase).fs.base.(roFS)})) + 1 {
 		need = max(need, dirNeed(t, k))
 	}
 	t.Logf("a cold analysis needs up to %d steps", need)
-	for n := 1; n <= need; n++ {
+	atBudgets(t, need, func(t *testing.T, n int) {
 		z := dirBudgeted(t, n)
 		d := dirFiles{m: z.fs.base.(roFS)}
 		warm, cold := z.pair(t)
@@ -129,7 +133,17 @@ func TestDirPartsBudgets(t *testing.T) {
 			warm, cold = z.pair(t)
 			same(t, fmt.Sprintf("budget %d, %s", n, st.name), warm, cold)
 		}
+	})
+}
+
+// atBudgets runs check at every budget from 1 to most, each on an analyzer of its own, in parallel.
+func atBudgets(t *testing.T, most int, check func(t *testing.T, n int)) {
+	t.Helper()
+	budgets := make([]int, most)
+	for i := range budgets {
+		budgets[i] = i + 1
 	}
+	each.Row(t, budgets, strconv.Itoa, func(t *testing.T, _, n int) { check(t, n) })
 }
 
 // dirNeed is the least budget a cold analysis of the case after its first k steps does not exhaust.

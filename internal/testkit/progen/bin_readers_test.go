@@ -12,6 +12,7 @@ import (
 
 // TestBinReaders is IMPLEMENTATION-PLAN.md §7.7 item 6 (ADR-0028 §9.6, §9.10, A7 (b), D-BINDIFF; BINARY.md §6.3, §6.4).
 func TestBinReaders(t *testing.T) {
+	t.Parallel()
 	from, to := cases(shortBinReaders)
 	batch := binBatch
 	if *flagN == 0 {

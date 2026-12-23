@@ -94,6 +94,7 @@ func conversionFails(t *testing.T, p *canon.Project, let string) bool {
 // of its nested record, leaves its untouched entries the source's; one amending at or below an
 // entry, or replacing the record holding them, makes them the copy's own, active or inactive.
 func TestLayerSpreadCopyAtDepth(t *testing.T) {
+	t.Parallel()
 	for _, c := range spreadDepthCases {
 		t.Run(c.root+" "+c.line, func(t *testing.T) { spreadDepthRow(t, c, spreadDepthOpener(spreadDepthSrc, nil)) })
 	}

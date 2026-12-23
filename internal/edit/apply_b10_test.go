@@ -13,6 +13,7 @@ import (
 // items that also hold "fr" and "gr", refuses item operations (reason format) but not a Set of an
 // entry; a Set changing an object's last member and adding one after it writes within its regions.
 func TestExamplesB10(t *testing.T) {
+	t.Parallel()
 	dir, roots := exampleRoots(t)
 	fz := openFuzzProject(t, dir, roots)
 	for _, op := range []edit.Operation{

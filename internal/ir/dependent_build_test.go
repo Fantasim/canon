@@ -58,7 +58,7 @@ func TestDependentTypesBuild(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(gen, "go.mod"), []byte(mod), e2eFileMode); err != nil {
 		t.Fatal(err)
 	}
-	runIn(t, gen, exec.Command("go", "vet", "./..."))
+	runIn(t, gen, goTool(goRunVet, goRunAll))
 	compileCpp(t, gen)
 }
 

@@ -3,7 +3,6 @@ package ir_test
 import (
 	"context"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -34,8 +33,8 @@ func TestGoOpenEnumsBuild(t *testing.T) {
 	}
 	gen := filepath.Join(dir, e2eGenRoot)
 	writeGoMod(t, gen, e2eGoModule)
-	runIn(t, gen, exec.Command("go", "vet", "./..."))
-	runIn(t, gen, exec.Command("go", "test", "-race", "-count=1", "./..."))
+	runIn(t, gen, goTool(goRunVet, goRunAll))
+	runIn(t, gen, goTool(goRunTest, "-race", goRunNoCache, goRunAll))
 	checkTextDecoders(t, filepath.Join(gen, "go", "b", "b.gen.go"), []string{"DecodeGridsFile", "DecodeNothingFile", "DecodeHiddenFile"},
 		[]string{"DecodeBonusesFile", "DecodeDstsFile", "DecodeGradedFile", "DecodeSlotsFile", "DecodeWaitsFile", "DecodeHolesFile", "DecodeGapsFile"})
 	checkTextDecoders(t, filepath.Join(gen, "go", "c", "c.gen.go"), []string{"DecodePricedFile", "DecodeLinksFile"}, []string{"DecodeUsesFile", "DecodeBonusesFile", "DecodeFlatsFile"})

@@ -441,6 +441,7 @@ func noLockLine(sh twin, op canon.Op) bool {
 // it gives on its valued twin: the same files bar the poison, the same Undo, or the same refusal
 // with the same Detail, but for the rows of duExcept and noLockLine.
 func TestEditPoisonedParity(t *testing.T) {
+	t.Parallel()
 	for _, sh := range duShapes() {
 		ops := []canon.Op{
 			canon.Remove(sh.path("")), canon.Set(sh.path(".v"), canon.Int(5)), canon.Set(sh.path(""), canon.Obj{"v": canon.Int(9)}),

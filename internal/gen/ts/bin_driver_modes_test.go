@@ -105,6 +105,7 @@ func TestBinDriverWrongTypes(t *testing.T) {
 		{"retired", "statuses", driverPlant{`retired: $rowRetired, label: $v1, next: $v5`, `retired: 1 as unknown as boolean, label: $v1, next: $v5`, true, false}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
 			vec := vecSubject(t, tc, c.driverPlant)
 			reqs, _ := vec.write(t, []driverFile{{c.value + ".good", valueNamed(t, vec, c.value), vec.files[c.value]}})
 			if _, err := vec.drive(reqs); !errors.Is(err, bindiff.ErrDriver) {

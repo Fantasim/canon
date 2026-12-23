@@ -15,6 +15,7 @@ import (
 	"github.com/fantasim/canonlang/internal/check"
 	"github.com/fantasim/canonlang/internal/edit"
 	"github.com/fantasim/canonlang/internal/eval"
+	"github.com/fantasim/canonlang/internal/testkit/each"
 	"github.com/fantasim/canonlang/internal/value"
 )
 
@@ -72,31 +73,59 @@ func walkOps(fz *fuzzProject, s session, c candidate, path string) []edit.Operat
 	return ops
 }
 
+// walked is what the walk found: its mismatches, in order, and its counts.
+type walked struct {
+	mismatches []string
+	n          parityTally
+}
+
+// joinWalks is the parts' mismatches, in order, and their counts summed.
+func joinWalks(parts []walked) walked {
+	var out walked
+	for _, p := range parts {
+		out.mismatches = append(out.mismatches, p.mismatches...)
+		out.n.verdicts += p.n.verdicts
+		out.n.hidden += p.n.hidden
+		out.n.internal += p.n.internal
+		out.n.keyed += p.n.keyed
+	}
+	return out
+}
+
 // mismatches are the operations of the walk on every value of s whose two verdicts differ,
-// each as `<name>: <op> <path>: Editable <reason>, Apply <reason>`, counted in n.
-func mismatches(t *testing.T, name string, s session, n *parityTally) []string {
-	var out []string
+// each as `<name>: <op> <path>: Editable <reason>, Apply <reason>`, with the walk's counts.
+func mismatches(t *testing.T, name string, s session) walked {
+	t.Helper()
 	cands := letValues(s)
 	fz := &fuzzProject{env: s.env, a: s.a, cands: cands, byPath: map[string]int{}, ops: 1, copies: benchCopies}
 	for i, c := range cands {
 		fz.byPath[c.path] = i
 	}
-	for _, c := range cands {
-		p, _ := edit.Parse(c.path)
-		r, err := edit.Resolve(s.snap, p)
-		if err != nil {
+	parts := make([]walked, len(cands))
+	each.Row(t, cands, func(c candidate) string { return c.path }, func(t *testing.T, i int, c candidate) {
+		parts[i] = mismatchesOn(t, name, s, fz, c)
+	})
+	return joinWalks(parts)
+}
+
+// mismatchesOn is mismatches for the one value c of s, fz's project.
+func mismatchesOn(t *testing.T, name string, s session, fz *fuzzProject, c candidate) walked {
+	t.Helper()
+	var out walked
+	p, _ := edit.Parse(c.path)
+	r, err := edit.Resolve(s.snap, p)
+	if err != nil {
+		return out
+	}
+	for _, op := range walkOps(fz, s, c, r.Canonical) {
+		v := verdictOf(t, s, r, op)
+		out.n.count(v)
+		if keyed := op.Kind == edit.OpSet && v.editable == edit.ReasonNone && v.apply == edit.ReasonKey; keyed {
+			out.n.keyed++ // API.md E5: the Set's value changes the key; Editable takes no value
 			continue
 		}
-		for _, op := range walkOps(fz, s, c, r.Canonical) {
-			v := verdictOf(t, s, r, op)
-			n.count(v)
-			if keyed := op.Kind == edit.OpSet && v.editable == edit.ReasonNone && v.apply == edit.ReasonKey; keyed {
-				n.keyed++ // API.md E5: the Set's value changes the key; Editable takes no value
-				continue
-			}
-			if v.editable != v.apply || v.internal || v.misnamed {
-				out = append(out, fmt.Sprintf("%s: %s %s: Editable %s, Apply %s", name, parityOpNames[op.Kind], r.Canonical, parityReasons[v.editable], v.applyText()))
-			}
+		if v.editable != v.apply || v.internal || v.misnamed {
+			out.mismatches = append(out.mismatches, fmt.Sprintf("%s: %s %s: Editable %s, Apply %s", name, parityOpNames[op.Kind], r.Canonical, parityReasons[v.editable], v.applyText()))
 		}
 	}
 	return out
@@ -120,51 +149,78 @@ func ownLiteral(s session, v value.Value) edit.Lit {
 	return edit.None{}
 }
 
-// API.md W5, E21 (log-2026-11-01 wave G): where Editable gives a reason, Apply refuses the
-// operation alone with it, refuses no editable one as not editable, and never fails inside the
-// compiler, on every value of law, keptLine, mapLines, keyedLine and the goldens; parityGolden holds the rest.
-func TestEditableApplyParity(t *testing.T) {
-	var got []string
-	var n parityTally
+// parityWalk is one session of the walk, and the name its mismatches carry.
+type parityWalk struct {
+	name      string
+	fsys      mapFS
+	layers    []string
+	editLayer string
+	pkgs      []string
+}
+
+// lawWalks are the walk's sessions on law, keptLine, mapLines and keyedLine, in parityGolden's order.
+func lawWalks() []parityWalk {
+	var out []parityWalk
+	add := func(tree string, fsys mapFS, layers []string, editLayer string, pkgs ...string) {
+		out = append(out, parityWalk{fmt.Sprintf("%s layers=%s edit=%s", tree, strings.Join(layers, ","), editLayer), fsys, layers, editLayer, pkgs})
+	}
 	for _, c := range parityLaws {
-		name := fmt.Sprintf("law layers=%s edit=%s", strings.Join(c.layers, ","), c.editLayer)
-		got = append(got, mismatches(t, name, open(t, law, c.layers, c.editLayer, "a", "b", "u"), &n)...)
+		add("law", law, c.layers, c.editLayer, "a", "b", "u")
 	}
 	for _, layers := range [][]string{{"dev"}, nil} {
-		name := fmt.Sprintf("keptLine layers=%s edit=dev", strings.Join(layers, ","))
-		got = append(got, mismatches(t, name, open(t, keptLine, layers, "dev", "p"), &n)...)
+		add("keptLine", keptLine, layers, "dev", "p")
 	}
 	for _, c := range []struct {
 		layers    []string
 		editLayer string
 	}{{[]string{"dev"}, "dev"}, {[]string{"lx", "dev"}, "dev"}, {nil, "dev"}, {nil, "di"}} {
-		name := fmt.Sprintf("mapLines layers=%s edit=%s", strings.Join(c.layers, ","), c.editLayer)
-		got = append(got, mismatches(t, name, open(t, mapLines, c.layers, c.editLayer, "p"), &n)...)
+		add("mapLines", mapLines, c.layers, c.editLayer, "p")
 	}
 	for _, c := range []struct {
 		layers    []string
 		editLayer string
 	}{{[]string{"dev"}, "dev"}, {nil, "dev"}, {[]string{"lz"}, "lz"}, {nil, "nf"}} {
-		name := fmt.Sprintf("keyedLine layers=%s edit=%s", strings.Join(c.layers, ","), c.editLayer)
-		got = append(got, mismatches(t, name, open(t, keyedLine, c.layers, c.editLayer, "k"), &n)...)
+		add("keyedLine", keyedLine, c.layers, c.editLayer, "k")
 	}
+	return out
+}
+
+// goldenWalks are the walk's sessions on the edit goldens.
+func goldenWalks(t *testing.T) []parityWalk {
+	t.Helper()
 	paths, err := filepath.Glob(filepath.Join("testdata", "edits", "*.txtar"))
 	if err != nil || len(paths) == 0 {
 		t.Fatalf("no edit goldens: %v", err)
 	}
-	for _, p := range paths {
+	out := make([]parityWalk, len(paths))
+	for i, p := range paths {
 		ar, err := txtar.ParseFile(p)
 		if err != nil {
 			t.Fatal(err)
 		}
 		c := readCase(t, ar)
-		got = append(got, mismatches(t, strings.TrimSuffix(filepath.Base(p), ".txtar"), open(t, c.fsys, c.layers, c.editLayer, c.pkgs...), &n)...)
+		out[i] = parityWalk{strings.TrimSuffix(filepath.Base(p), ".txtar"), c.fsys, c.layers, c.editLayer, c.pkgs}
 	}
+	return out
+}
+
+// API.md W5, E21 (log-2026-11-01 wave G): where Editable gives a reason, Apply refuses the
+// operation alone with it, refuses no editable one as not editable, and never fails inside the
+// compiler, on every value of law, keptLine, mapLines, keyedLine and the goldens; parityGolden holds the rest.
+func TestEditableApplyParity(t *testing.T) {
+	t.Parallel()
+	walks := append(lawWalks(), goldenWalks(t)...)
+	parts := make([]walked, len(walks))
+	each.Row(t, walks, func(w parityWalk) string { return w.name }, func(t *testing.T, i int, w parityWalk) {
+		parts[i] = mismatches(t, w.name, open(t, w.fsys, w.layers, w.editLayer, w.pkgs...))
+	})
+	all := joinWalks(parts)
+	n := all.n
 	t.Logf("%d verdicts, %d hidden behind ErrBadOp or ErrBadValue, %d Sets changing a key (E5), %d inside the compiler", n.verdicts, n.hidden, n.keyed, n.internal)
 	if n.internal > 0 {
 		t.Errorf("%d operations fail inside the compiler", n.internal)
 	}
-	compareParity(t, []byte(strings.Join(got, "\n")+"\n"), n)
+	compareParity(t, []byte(strings.Join(all.mismatches, "\n")+"\n"), n)
 }
 
 // compareParity compares the walk's mismatches with parityGolden, or writes them there.

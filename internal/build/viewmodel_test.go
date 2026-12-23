@@ -217,6 +217,7 @@ func TestExampleTitles(t *testing.T) {
 
 // VIEWMODEL.md J1, J5, IMPLEMENTATION-PLAN §7.5: every example's emit view is written, alike on two builds.
 func TestExampleViewModels(t *testing.T) {
+	t.Parallel()
 	var runs [2]*build.BuildResult
 	for i := range runs {
 		res, err := openExamples(t, t.TempDir()).Build(context.Background(), build.BuildOptions{Targets: viewOnly, Check: true})

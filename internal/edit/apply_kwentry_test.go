@@ -89,6 +89,7 @@ func kwWritten(t *testing.T, w string, op edit.Operation, plan *edit.Plan, want 
 
 // API.md E11, V1; GRAMMAR.md §3.1 rule 3, §4.3: Rename of a literal's entry to every reserved word.
 func TestKWEntryRenameLiteralEveryWord(t *testing.T) {
+	t.Parallel()
 	for _, w := range reservedWords {
 		for at, from := range []string{"a:tb.x", "a:tb.y"} {
 			t.Run(w+" from "+from, func(t *testing.T) {
@@ -131,6 +132,7 @@ func TestKWEntryAddEveryWord(t *testing.T) {
 
 // API.md E11, V1; GRAMMAR.md §4.3 (a): Rename of an `entry t.KEY` to every reserved word.
 func TestKWEntryRenameDeclEveryWord(t *testing.T) {
+	t.Parallel()
 	for _, w := range reservedWords {
 		t.Run(w, func(t *testing.T) {
 			op := edit.Operation{Kind: edit.OpRename, Path: "a:tb.z", Key: edit.Key(w)}

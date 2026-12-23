@@ -49,6 +49,7 @@ var stableRoots = []string{"a:statuses", "a:config", "a:picked", "a:twice", "a:c
 // lock keeps every line the edit wrote, second retired, second keeps the result's code, and every
 // other value comes back; third, a whole Set adds, is locked too (DECISIONS 232) and comes back retired.
 func TestEditUndoKeepsLockFacts(t *testing.T) {
+	t.Parallel()
 	add := func(code int64) canon.Op {
 		return canon.AddEntry("a:codes", canon.Key("second"), canon.Obj{"label": canon.Str("S"), "code": canon.Int(code)})
 	}

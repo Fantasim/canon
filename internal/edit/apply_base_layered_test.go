@@ -180,6 +180,7 @@ var baseLayeredCases = []baseLayeredCase{
 // base's values, never dev's, and leaves dev's file alone; its Undo brings every value back with
 // dev active and inactive, and both files byte for byte (an emptied parent as `{}`, E22).
 func TestBaseEditUnderLayerWritesBase(t *testing.T) {
+	t.Parallel()
 	for _, c := range baseLayeredCases {
 		baseLayeredIn(t, c, undoView{[]string{"dev"}, ""})
 	}
@@ -188,6 +189,7 @@ func TestBaseEditUnderLayerWritesBase(t *testing.T) {
 // API.md W7, W8, E23: the same edits with no layer active write the same base text (unchanged
 // from before the ruling), their Undo the file back.
 func TestBaseEditNoLayerWritesBase(t *testing.T) {
+	t.Parallel()
 	for _, c := range baseLayeredCases {
 		baseLayeredIn(t, c, undoView{})
 	}

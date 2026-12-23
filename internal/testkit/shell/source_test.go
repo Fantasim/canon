@@ -108,6 +108,24 @@ func TestSourcePOSIX(t *testing.T) {
 // SHELL.md SH-07, SH-20: arrays are read element by element, sourced twice inside a function.
 func TestSourceBashArrays(t *testing.T) { run(t, shell.Find(t).Bash, bashCases) }
 
+// SHELL.md SH-22: a file that redirects writes in the directory Source gives the shell, never in the test's own.
+func TestSourceRunsElsewhere(t *testing.T) {
+	tl := shell.Find(t)
+	const written = "source_wrote_this"
+	for _, tool := range []shell.Tool{tl.Bash, tl.Dash, tl.Busybox} {
+		t.Run(tool.Name, func(t *testing.T) {
+			got := sourced(t, tool.OrSkip(t), ": > "+written+"\ntest -f "+written+" && A='1'\n")
+			if v := got.Vars["A"]; v.Value != "1" {
+				t.Errorf("the file did not write: names %v", got.Names)
+			}
+			if _, err := os.Stat(written); err == nil {
+				_ = os.Remove(written)
+				t.Errorf("%s wrote %s in the package's directory", tool.Name, written)
+			}
+		})
+	}
+}
+
 // SHELL.md SH-22, SH-07: the names a file defined are exactly the set returned, and Stream holds
 // their bytes in name order.
 func TestSourceStream(t *testing.T) {

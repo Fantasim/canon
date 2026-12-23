@@ -46,6 +46,7 @@ func TestLoadedAside(t *testing.T) {
 // need, when Covers says b's analysis gives every package's values, its values, provenance,
 // invalid marks and bound arguments are every package's.
 func TestLoadedBudgetSweep(t *testing.T) {
+	t.Parallel()
 	need, covered := 0, 0
 	for budget := 1; need == 0 || budget <= loadedTwice*need; budget++ {
 		if budget > loadedCap {

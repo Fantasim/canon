@@ -9,6 +9,8 @@ import (
 
 	cgen "github.com/fantasim/canonlang/internal/gen/c"
 	"github.com/fantasim/canonlang/internal/ir"
+	"github.com/fantasim/canonlang/internal/testkit/cxx"
+	"github.com/fantasim/canonlang/internal/testkit/each"
 )
 
 // The flags of an AddressSanitizer build on a hosted row.
@@ -29,11 +31,12 @@ func TestDeepRetired(t *testing.T) {
 
 // CODEGEN.md §8a.5 CS-10, §8a.9, DECISIONS 760: Key and GetId of a nested row, which no entry is, trap.
 func TestDeepKeyAndIDTrap(t *testing.T) {
+	t.Parallel()
 	for _, call := range []string{"deep_Nodes_Key(v, r).len", "deep_Nodes_GetId(v, r)"} {
-		for _, header := range []ir.CHeader{ir.CHeaderInline, ir.CHeaderStable} {
+		each.Row(t, bothHeaders, func(h ir.CHeader) string { return call + headerNames[h] }, func(t *testing.T, _ int, header ir.CHeader) {
 			dir := deepFiles(t, header, map[string]string{"trap.c": driver(t, "deep_trap.c", "deep.gen.h", call, call)})
 			expectTrap(t, dir, call+headerNames[header])
-		}
+		})
 	}
 }
 
@@ -44,7 +47,7 @@ func expectTrap(t *testing.T, dir, what string) {
 		prog := filepath.Join(dir, "trap")
 		build := exec.Command(row.Compiler, slices.Concat(row.Flags, []string{"-O2", "-o", prog, "trap.c", "deep.gen.c"})...)
 		build.Dir = dir
-		if out, err := build.CombinedOutput(); err != nil {
+		if out, err := cxx.Compile(build); err != nil {
 			t.Fatalf("%s: %v\n%s", row.Name, err, out)
 		}
 		out, err := exec.Command(prog).CombinedOutput()

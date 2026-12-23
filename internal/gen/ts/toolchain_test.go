@@ -40,8 +40,7 @@ func run(tc tsc.Toolchain, args []string, dir string) (string, error) {
 func typecheck(t *testing.T, tc tsc.Toolchain, files ...string) {
 	t.Helper()
 	for _, c := range tc.Compilers {
-		args := append([]string{c.Script, "--noEmit"}, tsc.Args(tc.Typings, files...)...)
-		if out, err := run(tc, args, ""); err != nil {
+		if out, err := tc.Check(c, nil, files...); err != nil {
 			t.Errorf("%s: %v\n%s", c.Name, err, out)
 		}
 	}
@@ -50,9 +49,8 @@ func typecheck(t *testing.T, tc tsc.Toolchain, files ...string) {
 // compile builds files, rooted at root, with the first compiler (the 5.0 floor) into a temporary ES module directory.
 func compile(t *testing.T, tc tsc.Toolchain, root string, files ...string) string {
 	t.Helper()
-	out := t.TempDir()
-	args := append([]string{tc.Compilers[0].Script, "--outDir", out, "--rootDir", root}, tsc.Args(tc.Typings, files...)...)
-	if res, err := run(tc, args, ""); err != nil {
+	out := filepath.Join(t.TempDir(), "js")
+	if res, err := tc.Emit(tc.Compilers[0], root, out, files...); err != nil {
 		t.Fatalf("%s: %v\n%s", tc.Compilers[0].Name, err, res)
 	}
 	if err := os.WriteFile(filepath.Join(out, moduleManifest), []byte(esModule), 0o644); err != nil {
@@ -222,13 +220,10 @@ func TestEnumIndexNotExported(t *testing.T) {
 	writeFile(t, filepath.Join(dir, probeBadFile), []byte(probeBad))
 	writeFile(t, filepath.Join(dir, probeOKFile), []byte(probeGood))
 	for _, c := range tc.Compilers {
-		args := func(f string) []string {
-			return append([]string{c.Script, "--noEmit"}, tsc.Args(tc.Typings, module, filepath.Join(dir, f))...)
-		}
-		if out, err := run(tc, args(probeBadFile), ""); err == nil || !strings.Contains(out, missingExp) {
+		if out, err := tc.CheckWrong(c, module, filepath.Join(dir, probeBadFile)); err == nil || !strings.Contains(out, missingExp) {
 			t.Errorf("%s: importing ToneIndex: err %v, want %s\n%s", c.Name, err, missingExp, out)
 		}
-		if out, err := run(tc, args(probeOKFile), ""); err != nil {
+		if out, err := tc.Check(c, nil, module, filepath.Join(dir, probeOKFile)); err != nil {
 			t.Errorf("%s: ToneMembers.indexOf: %v\n%s", c.Name, err, out)
 		}
 	}

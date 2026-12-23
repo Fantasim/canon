@@ -84,6 +84,7 @@ func TestM9TypedNumbersRefused(t *testing.T) {
 // API.md M9 (log-2026-09-29 M4 B11-r2): of the JSON sources the examples load, exactly the six
 // kept in their real layout (jsonsrc's notNormalized) are not canonical, as before.
 func TestM9Examples(t *testing.T) {
+	t.Parallel()
 	dir, roots := exampleRoots(t)
 	p, err := build.Open(project.OS(), dir, build.Options{Roots: roots})
 	if err != nil {

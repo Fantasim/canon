@@ -12,6 +12,7 @@ import (
 
 	"github.com/fantasim/canonlang/internal/format"
 	"github.com/fantasim/canonlang/internal/syntax"
+	"github.com/fantasim/canonlang/internal/testkit/each"
 	"github.com/fantasim/canonlang/internal/testkit/golden"
 )
 
@@ -149,17 +150,25 @@ func TestSectionsPrintAlone(t *testing.T) {
 // its own text written loosely, is byte for byte the whole-file Rewrite.
 func TestRewriteAroundExamples(t *testing.T) {
 	// FORMATTER.md §13, API.md M5
+	t.Parallel()
 	r := rand.New(rand.NewPCG(tableSeed, tableSeed))
-	for k, ex := range append(exampleFiles(t), corpusWants(t)...) {
+	inputs := append(exampleFiles(t), corpusWants(t)...)
+	trees, changes := make([]*syntax.File, len(inputs)), make([][]format.Change, len(inputs)) // drawn in order, from one source
+	for k, ex := range inputs {
 		f := parse(t, ex.path, ex.data).file
+		trees[k] = f
 		for i, n := range items(f) {
-			if (i+k)%every(insertEvery) != 0 {
-				continue
+			if (i+k)%every(insertEvery) == 0 {
+				changes[k] = append(changes[k], format.Change{Kind: format.Replace, Node: n, Text: valueText(r, f, n)})
 			}
-			c := format.Change{Kind: format.Replace, Node: n, Text: valueText(r, f, n)}
-			rewriteChecked(t, ex.path, f, []format.Change{c})
 		}
 	}
+	parts := partsOf(len(inputs), func(k int) int { return len(changes[k]) })
+	each.Row(t, parts, func(p part) string { return inputs[p.k].key() }, func(t *testing.T, _ int, p part) {
+		for _, c := range changes[p.k][p.lo:p.hi] {
+			rewriteChecked(t, inputs[p.k].path, trees[p.k], []format.Change{c})
+		}
+	})
 }
 
 // aroundEdges are texts whose sections end at their edges: commas kept on their own line, a

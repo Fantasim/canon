@@ -142,6 +142,7 @@ var deepRows = []deepRow{
 // copy, an alias, a let, a function returning its argument, a lambda, another package, a layer or
 // `!` is rewritten; a read of another entry with the same keys is not; the Undo restores every file.
 func TestEditRenameDeepRows(t *testing.T) {
+	t.Parallel()
 	for _, r := range deepRows {
 		t.Run(r.name, func(t *testing.T) {
 			before, after := r.files(t, deepMarks[slices.Index(deepMarks, r.ren)+1]), r.files(t, "y")

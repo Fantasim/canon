@@ -19,6 +19,7 @@ const mapKeyInstSrc = "package p\n\nrecord S {\n  k: String\n  w: Int = 0\n}\n\n
 // instance's own oo, names the entry of the instance the line's path reaches: second.m's [x] is a
 // `layer` ref of second's x and none of first's, active or not; the rename rewrites only its own.
 func TestRefsLayerRefKeyPerInstance(t *testing.T) {
+	t.Parallel()
 	marks := map[string]string{"first": "{f}", "second": "{s}"}
 	for _, active := range []bool{true, false} {
 		var layers []string

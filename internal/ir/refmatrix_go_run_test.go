@@ -45,7 +45,7 @@ func mxGoListed(t *testing.T, gen string) []string {
 // mxGoErrors is what `go vet ./...` says in gen, by package: the first lines of each package that does not compile or vet.
 func mxGoErrors(t *testing.T, gen string) map[string]string {
 	t.Helper()
-	cmd := exec.Command(goRunBinary, goRunVet, goRunAll)
+	cmd := goTool(goRunVet, goRunAll)
 	cmd.Dir = gen
 	out, err := cxx.Combined(cmd)
 	if err == nil {

@@ -30,7 +30,7 @@ func TestExecuteBounded(t *testing.T) {
 	}
 	for _, tt := range tests {
 		start := time.Now()
-		_, err := executeWithin(shortLimit, nil, bash, flagC, tt.script)
+		_, err := executeWithin(shortLimit, "", nil, bash, flagC, tt.script)
 		if err == nil || (tt.want != nil && !errors.Is(err, tt.want)) || time.Since(start) > patience {
 			t.Errorf("%s: error %v after %v", tt.name, err, time.Since(start))
 		}
@@ -46,7 +46,7 @@ func TestSourceRemoved(t *testing.T) {
 	}
 	for _, tool := range []Tool{tl.Bash, tl.Dash, tl.Busybox} {
 		t.Run(tool.Name, func(t *testing.T) {
-			res, err := sourceFile(tool.OrSkip(t), file)
+			res, err := sourceFile(tool.OrSkip(t), t.TempDir(), file)
 			if !errors.Is(err, errRemoved) || !slices.Equal(res.Removed, removedWant) || !slices.Equal(res.Names, []string{"A"}) {
 				t.Errorf("removed %v, names %v, error %v", res.Removed, res.Names, err)
 			}

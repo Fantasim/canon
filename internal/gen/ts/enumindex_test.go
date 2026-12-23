@@ -73,6 +73,7 @@ func transpile(t *testing.T, tc tsc.Toolchain, src []byte, out string) {
 
 // CODEGEN.md §8.1, DECISIONS 631: a TypeScript decoder finds an enum member, and a member by its code, in constant time. (a) The decoder runtime searches no members list. (b) Under node, a map of 40,000 keys over a 40,000-member enum, and a list of 40,000 codes of a 40,000-member coded enum, each decode in under 2 s; an unknown member or code is refused with `unknown value <wire>` as before (CODEGEN.md §5.13).
 func TestTSDecodeEnumIndexed(t *testing.T) {
+	t.Parallel()
 	data, err := os.ReadFile(decodeRuntime)
 	if err != nil {
 		t.Fatal(err)

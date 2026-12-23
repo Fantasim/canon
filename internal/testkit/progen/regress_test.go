@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/fantasim/canonlang/internal/testkit/cxx"
 	"github.com/fantasim/canonlang/internal/testkit/progen"
 )
 
@@ -25,12 +26,14 @@ var (
 // one must still fail with its signature, a fixed one guards the fix within its left line (only
 // -progen.fixed writes it; -progen.resig never rewrites born or left).
 func TestCounterexamples(t *testing.T) {
+	t.Parallel()
 	paths, err := filepath.Glob(keptGlob)
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, p := range paths {
 		t.Run(filepath.Base(p), func(t *testing.T) {
+			t.Parallel()
 			c, err := progen.ReadCounterexample(p)
 			if err != nil {
 				t.Fatal(err)
@@ -85,11 +88,12 @@ func writeArchive(t *testing.T, p string, c *progen.Counterexample) {
 	}
 }
 
-// replayInChild runs TestReplayChild on one archive and reads its verdict. A child that dies
-// with a crash is a crash verdict, one silent past -progen.replaytimeout a hang; one that dies
-// otherwise without a verdict fails t.
+// replayInChild runs TestReplayChild on one archive, in a compile slot, and reads its verdict. A child
+// that dies with a crash is a crash verdict, one silent past -progen.replaytimeout, counted from its
+// start, a hang; one that dies otherwise without a verdict fails t.
 func replayInChild(t *testing.T, archive string, limit time.Duration) verdict {
 	t.Helper()
+	defer cxx.Hold()()
 	cmd, cancel := childCommand(t, verboseFlag, "-test.run="+childTest, "-progen.replay="+archive)
 	defer cancel()
 	out, hung, runErr := runWatched(cmd, limit)
@@ -220,7 +224,7 @@ func TestReplayChild(t *testing.T) {
 	var v verdict
 	switch c.Suite {
 	case suiteMutation:
-		v = replayMutation(c, examples(t))
+		v = replayMutation(c, replayCorpus(t, c.Packages))
 	case suiteTyped:
 		v = replayTyped(c)
 	case suiteFormulas:

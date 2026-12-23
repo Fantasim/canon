@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	tsgen "github.com/fantasim/canonlang/internal/gen/ts"
+	"github.com/fantasim/canonlang/internal/testkit/each"
 	"github.com/fantasim/canonlang/internal/testkit/golden"
 	"github.com/fantasim/canonlang/internal/testkit/tsc"
 )
@@ -158,7 +159,8 @@ func TestCodedIdTypeErrors(t *testing.T) {
 	t.Parallel()
 	tc := tsc.Find(t)
 	outs := codedOutputs(t)
-	for i, p := range codedProbes {
+	name := func(p codedProbe) string { return p.kase + " " + p.names }
+	each.Row(t, codedProbes, name, func(t *testing.T, i int, p codedProbe) {
 		dir := t.TempDir()
 		var module string
 		for _, path := range writeOutputs(t, dir, outs[p.kase]) {
@@ -169,7 +171,11 @@ func TestCodedIdTypeErrors(t *testing.T) {
 		probe := filepath.Join(dir, fmt.Sprintf(probeFileName, i))
 		writeFile(t, probe, []byte(fmt.Sprintf(codedImport, p.names)+p.body))
 		for _, c := range tc.Compilers {
-			out, err := run(tc, append([]string{c.Script, "--noEmit"}, tsc.Args(tc.Typings, module, probe)...), "")
+			check := func() (string, error) { return tc.Check(c, nil, module, probe) }
+			if p.code != "" {
+				check = func() (string, error) { return tc.CheckWrong(c, module, probe) }
+			}
+			out, err := check()
 			switch {
 			case p.code == "" && err != nil:
 				t.Errorf("%s %s %q: %v\n%s", c.Name, p.kase, p.body, err, out)
@@ -177,7 +183,7 @@ func TestCodedIdTypeErrors(t *testing.T) {
 				t.Errorf("%s %s %q: err %v, want %s\n%s", c.Name, p.kase, p.body, err, p.code, out)
 			}
 		}
-	}
+	})
 }
 
 // codedFinds are the baked, embedded and data cases, where each declares its badges container, and what that item must and must not hold.

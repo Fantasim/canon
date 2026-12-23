@@ -18,6 +18,8 @@ import (
 	cgen "github.com/fantasim/canonlang/internal/gen/c"
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/testkit/cc"
+	"github.com/fantasim/canonlang/internal/testkit/cxx"
+	"github.com/fantasim/canonlang/internal/testkit/each"
 	"github.com/fantasim/canonlang/internal/testkit/memo"
 	"github.com/fantasim/canonlang/internal/types"
 )
@@ -101,7 +103,7 @@ func buildDriver(t *testing.T, dir string, row cc.Row, srcs []string) string {
 		objs = append(objs, cc.Object(t, dir, row, src, "-O2"))
 	}
 	prog := filepath.Join(dir, strings.TrimSuffix(srcs[0], ".c")+"_"+strconv.Itoa(len(row.Name)))
-	if out, err := exec.Command(row.Compiler, append(objs, "-o", prog)...).CombinedOutput(); err != nil {
+	if out, err := cxx.Compile(exec.Command(row.Compiler, append(objs, "-o", prog)...)); err != nil {
 		t.Fatalf("%s: link %s: %v\n%s", row.Name, srcs[0], err, out)
 	}
 	return prog
@@ -231,6 +233,16 @@ func mutated(t *testing.T, c drivenCase, header ir.CHeader, m mutation) {
 	}
 }
 
+// mutatedAll is mutated for every m of ms in both header modes, in parallel.
+func mutatedAll(t *testing.T, c drivenCase, ms []mutation) {
+	t.Helper()
+	each.Row(t, ms, func(m mutation) string { return m.mark }, func(t *testing.T, _ int, m mutation) {
+		for _, header := range bothHeaders {
+			mutated(t, c, header, m)
+		}
+	})
+}
+
 // aborted reports a process ended by SIGABRT, as abort() and a hosted CANON_C_TRAP() end it.
 func aborted(err error) bool {
 	var ee *exec.ExitError
@@ -243,32 +255,24 @@ func aborted(err error) bool {
 
 // CODEGEN.md §8a.11 CT-03, §8a.6 CS-20-CS-22 (owed 43): a Read that writes one member wrong, or a view Get<F> that reports the wrong presence, stops the driver with the member's mark and abort(), in both header modes.
 func TestCViewsEqualGetters(t *testing.T) {
-	c := drivenNamed(t, "out/c/shop")
-	for _, m := range []mutation{
+	t.Parallel()
+	mutatedAll(t, drivenNamed(t, "out/c/shop"), []mutation{
 		{"    out->weight = (int64_t)(", "    out->weight = 1 + (int64_t)(", "!Rweight", ""},
 		{"return (view->has_[0] & 1u) != 0u;", "return (view->has_[0] & 1u) == 0u;", "!Rdiscount", ""},
 		{"return (view->has_[0] & 1u) != 0u;", "return (view->has_[0] & 1u) == 0u;", "!Rroot", "shop_ShelfView_GetRoot("},
 		{"out->target.as.common = (int64_t)(", "out->target.as.common = 1 + (int64_t)(", "!Rtarget.common", ""},
 		{"        out->flags = e;", "        e.n_ += 1u;\n        out->flags = e;", "!Rflags", ""},
-	} {
-		for _, header := range bothHeaders {
-			mutated(t, c, header, m)
-		}
-	}
-	defs := drivenNamed(t, "out/c/defs")
-	for _, m := range []mutation{
+	})
+	mutatedAll(t, drivenNamed(t, "out/c/defs"), []mutation{
 		{"    out->cValue = (int64_t)(", "    out->cValue = 1 + (int64_t)(", "!RcValue", ""},
 		{"        out->a.codeValue = (int64_t)(", "        out->a.codeValue = 1 + (int64_t)(", "!Ra.codeValue", ""},
 		{"(void)defs_Slots_Seq_AtNum(v, l, cur->i_, &out->as.num);", "(void)defs_Slots_Seq_AtNum(v, l, cur->i_, &out->as.num); out->as.num++;", "!RSlots_Seq.num", ""},
-	} {
-		for _, header := range bothHeaders {
-			mutated(t, defs, header, m)
-		}
-	}
+	})
 }
 
 // CODEGEN.md §8a.11 CT-13, §8a.4 CS-08, CS-09, §8a.5 CS-10, CS-14, §8a.9: each driver checks every enum's Member and FromWire miss and a table's Find miss (TestCValues runs them); a FromWire or Find miss writing a wrong *out stops it.
 func TestCMisses(t *testing.T) {
+	t.Parallel()
 	for _, c := range drivenCases(t) {
 		o := c.outs[c.at]
 		drv, err := cgen.DriverSource(o.view, o.e)
@@ -286,17 +290,15 @@ func TestCMisses(t *testing.T) {
 			t.Errorf("%s: no Find miss", c.name())
 		}
 	}
-	shop := drivenNamed(t, "out/c/shop")
-	for _, header := range bothHeaders {
-		mutated(t, shop, header, mutation{"*out = (shop_Rarity)0;\n    return false;", "*out = (shop_Rarity)1;\n    return false;", "!shop_Rarity_FromWire", ""})
-		mutated(t, shop, header, mutation{"    out->i_ = 0u;\n    return false;", "    out->i_ = 1u;\n    return false;", "!Miss Items", ""})
-	}
-	keys := drivenNamed(t, "out/c/keys")
-	for _, header := range bothHeaders {
-		mutated(t, keys, header, mutation{"    *out = m.n_;\n    return false;\n}", "    *out = 0u;\n    return false;\n}", "!Miss Rows_BySide", "keys_Rows_BySide_Find("})
-		mutated(t, keys, header, mutation{"    *out = m.n_;\n    return false;\n}", "    *out = 0u;\n    return false;\n}", "!Miss Rows_Bytes", "keys_Rows_Bytes_Find("})
-		mutated(t, keys, header, mutation{"    out->i_ = 0u;\n    return false;", "    out->i_ = 1u;\n    return false;", "!Miss Ends", "keys_Ends_Find("})
-	}
+	mutatedAll(t, drivenNamed(t, "out/c/shop"), []mutation{
+		{"*out = (shop_Rarity)0;\n    return false;", "*out = (shop_Rarity)1;\n    return false;", "!shop_Rarity_FromWire", ""},
+		{"    out->i_ = 0u;\n    return false;", "    out->i_ = 1u;\n    return false;", "!Miss Items", ""},
+	})
+	mutatedAll(t, drivenNamed(t, "out/c/keys"), []mutation{
+		{"    *out = m.n_;\n    return false;\n}", "    *out = 0u;\n    return false;\n}", "!Miss Rows_BySide", "keys_Rows_BySide_Find("},
+		{"    *out = m.n_;\n    return false;\n}", "    *out = 0u;\n    return false;\n}", "!Miss Rows_Bytes", "keys_Rows_Bytes_Find("},
+		{"    out->i_ = 0u;\n    return false;", "    out->i_ = 1u;\n    return false;", "!Miss Ends", "keys_Ends_Find("},
+	})
 }
 
 // probeKinds are the probes CT-14 names, as the driver lists them.

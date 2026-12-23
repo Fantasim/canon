@@ -117,7 +117,7 @@ func TestCodedIDsDoNotCompile(t *testing.T) {
 		letPathWrite(t, filepath.Join(gen, codedNeg, name, letPathMain), []byte(src))
 		cmd := exec.Command("go", "vet", "./"+codedNeg+"/"+name)
 		cmd.Dir = gen
-		cmd.Env = append(os.Environ(), "GOTOOLCHAIN=local", "GOFLAGS=-mod=mod", "GOPROXY=off", "GOWORK=off")
+		cmd.Env = append(os.Environ(), "GOTOOLCHAIN=local", "GOFLAGS=-mod=mod -trimpath", "GOPROXY=off", "GOWORK=off")
 		if out, err := cmd.CombinedOutput(); err == nil {
 			t.Errorf("%s: go vet passed, want a compile error:\n%s", name, src)
 		} else if !strings.Contains(string(out), letPathMain) {

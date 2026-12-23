@@ -237,7 +237,7 @@ func refRunGo(t *testing.T, gen string, files []string) []string {
 		t.Fatal(err)
 	}
 	refRunCopy(t, "probe_go.txt", filepath.Join(gen, "probe", "main.go"))
-	return refRunOutput(t, gen, "", exec.Command("go", append([]string{"run", "./probe"}, files...)...))
+	return refRunOutput(t, gen, "", goTool("run", append([]string{"./probe"}, files...)...))
 }
 
 // refRunCpp compiles and runs the C++ probe with each compiler found, against lib's and app's .gen.cpp; without one it skips, or fails where the C++ toolchain is required.
@@ -265,8 +265,8 @@ func refRunTS(t *testing.T, gen string, files []string) []string {
 	var out []string
 	for _, c := range tc.Compilers {
 		js := filepath.Join(gen, refRunTSOut+"-"+c.Name)
-		args := append([]string{c.Script, "--outDir", js}, tsc.Args(tc.Typings, "lib.ts", "app.ts")...)
-		runIn(t, gen, exec.Command(tc.Node, args...))
+		printed, err := tc.Emit(c, gen, js, filepath.Join(gen, "lib.ts"), filepath.Join(gen, "app.ts"))
+		compiledTS(t, c, printed, err)
 		refRunCopy(t, "probe_ts.txt", filepath.Join(js, refRunTSMain))
 		if err := os.WriteFile(filepath.Join(js, refRunTSPkg), []byte(refRunTSModule), e2eFileMode); err != nil {
 			t.Fatal(err)

@@ -243,6 +243,7 @@ func deepCases() []deepCase {
 // entry it reaches; renaming it, or the level-1 entry above, rewrites only the reads through it and
 // its layer line, and the Undo restores both files byte for byte.
 func TestEditRenameDeepKeyRead(t *testing.T) {
+	t.Parallel()
 	for _, c := range deepCases() {
 		for _, ren := range []int{c.depth, 1} {
 			t.Run(fmt.Sprintf("%s rename level %d", c.name, ren), func(t *testing.T) {
@@ -287,6 +288,7 @@ func TestEditRenameDeepKeyRead(t *testing.T) {
 // ref, though it reaches the renamed entry; the re-check finds the read the rename breaks (E4002)
 // and the rename is refused, nothing written.
 func TestEditRenameDeepDynamicReceiver(t *testing.T) {
+	t.Parallel()
 	for _, c := range deepCases() {
 		for dyn := range c.depth {
 			t.Run(fmt.Sprintf("%s dynamic level %d", c.name, dyn), func(t *testing.T) {

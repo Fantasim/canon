@@ -88,6 +88,7 @@ var renameCases = []renameCase{
 // it occurs, a field on the wire given its old wire name; the Undo, one reverse RenameName,
 // gives every file back byte for byte, on disk.
 func TestRenameNameKinds(t *testing.T) {
+	t.Parallel()
 	for _, c := range renameCases {
 		dir := copyRenames(t)
 		before := tree(t, dir)

@@ -14,6 +14,16 @@ endif
 # DECISIONS 720 (amends 677, D-GATETIMEOUT): the test target's go test timeout; a CI job on a small
 # runner passes TEST_TIMEOUT=120m, the local gate keeps 60m.
 TEST_TIMEOUT ?= 60m
+# How many packages the test target runs at once: the -p of GOFLAGS where the user's go settings hold one, else one per
+# CPU as go does, up to 6, where the whole run peaked at 5.6 to 6.7 GiB on 24 CPUs (at 8, 7.4). TEST_PKGS=6 sets it
+# whatever GOFLAGS says.
+TEST_PKGS ?= $(shell p=$$(go env GOFLAGS | tr ' ' '\n' | sed -n 's/^-p=//p' | tail -n 1); \
+	n=$$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4); \
+	if [ -n "$$p" ]; then echo "$$p"; elif [ "$$n" -lt 6 ]; then echo "$$n"; else echo 6; fi)
+# The packages that take longest, longest first: go starts packages in the order given and runs each once, so none of
+# these is left to run alone at the end. Any order is correct; a package that is gone fails the run by name.
+TEST_FIRST := ./internal/edit ./internal/gen/ts ./internal/gen/cpp ./internal/build ./internal/gen/go ./internal/format \
+              ./internal/testkit/golden ./internal/testkit/progen ./api ./internal/ir ./internal/cli ./internal/gen/c
 
 AUDIT_DIR   := tools/audit
 AUDIT       := cd $(AUDIT_DIR) && go run .
@@ -56,7 +66,7 @@ vet:
 
 test:
 	@echo "== test $$(date -u +%FT%TZ)"
-	go test -timeout $(TEST_TIMEOUT) ./...
+	go test -timeout $(TEST_TIMEOUT) -p $(TEST_PKGS) $(TEST_FIRST) ./...
 
 # IMPLEMENTATION-PLAN.md §6 M4 item 6: 8 readers, 1 editor and 1 watcher on one project on the
 # OS's file system, under -race, 2 s here; `make stress` runs it for STRESS_TIME (60 s).

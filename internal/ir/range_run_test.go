@@ -60,7 +60,6 @@ const (
 	rangeRunTagSep     = "-"
 	rangeRunGoDir      = "probe"
 	rangeRunGoRun      = "run"
-	rangeRunOutDirFlag = "--outDir"
 	rangeRunGoFile     = "main.go"
 	rangeRunLibDir     = "libc"
 	rangeRunLibSrc     = "lib.gen.cpp"
@@ -370,7 +369,7 @@ func rangeRunGo(t *testing.T, gen string, files []string) map[string]rangeRunRea
 	t.Helper()
 	writeGoMod(t, gen, e2eGoModule)
 	rangeRunCopy(t, rangeRunGoMain, filepath.Join(gen, rangeRunGoDir, rangeRunGoFile))
-	cmd := exec.Command(goRunBinary, append([]string{rangeRunGoRun, "./" + rangeRunGoDir}, files...)...)
+	cmd := goTool(rangeRunGoRun, append([]string{"./" + rangeRunGoDir}, files...)...)
 	readers := rangeRunReaders(t, refRunOutput(t, gen, "", cmd), rangeRunGoReaders, []string{""})
 	if !slices.ContainsFunc(readers[rangeRunGoData], func(v string) bool { return v != rangeRunSkip }) {
 		t.Errorf("%s read no .cbin", rangeRunGoData)
@@ -412,8 +411,8 @@ func rangeRunTS(t *testing.T, gen string, files []string) map[string]rangeRunRea
 	for _, c := range tc.Compilers {
 		tags = append(tags, c.Name)
 		js := filepath.Join(gen, rangeRunTSOut+rangeRunTagSep+c.Name)
-		args := append([]string{c.Script, rangeRunOutDirFlag, js}, tsc.Args(tc.Typings, rangeRunLibTS, rangeRunAppTS)...)
-		runIn(t, gen, exec.Command(tc.Node, args...))
+		printed, err := tc.Emit(c, gen, js, filepath.Join(gen, rangeRunLibTS), filepath.Join(gen, rangeRunAppTS))
+		compiledTS(t, c, printed, err)
 		rangeRunCopy(t, rangeRunTSSrc, filepath.Join(js, rangeRunTSMain))
 		if err := os.WriteFile(filepath.Join(js, rangeRunTSPkg), []byte(rangeRunTSModule), e2eFileMode); err != nil {
 			t.Fatal(err)

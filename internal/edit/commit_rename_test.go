@@ -105,6 +105,7 @@ func filesProject(t *testing.T) string {
 // renames, removals and additions of entry files in every order, committed on disk: the disk
 // holds what the overlay held, every value comes back after the Undo, and its Undo commits too.
 func TestCommitNetFileChanges(t *testing.T) {
+	t.Parallel()
 	ren := func(p, k string) edit.Operation {
 		return edit.Operation{Kind: edit.OpRename, Path: p, Key: edit.Key(k)}
 	}

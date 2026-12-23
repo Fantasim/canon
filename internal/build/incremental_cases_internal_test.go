@@ -175,6 +175,7 @@ func TestMemoRecheckLineage(t *testing.T) {
 
 // IMPLEMENTATION-PLAN §7.6 NFR-02: random edits of every example, entry files every other step.
 func TestIncrementalEqualsColdExamples(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("every example, analyzed twice per edit")
 	}
@@ -185,6 +186,7 @@ func TestIncrementalEqualsColdExamples(t *testing.T) {
 
 // IMPLEMENTATION-PLAN §7.6 NFR-02: random edits of a 200-entry benchmark project (benchgen).
 func TestIncrementalEqualsColdBench(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("writes a benchmark project with go run")
 	}

@@ -188,6 +188,7 @@ var refKeyRename = mapFS{
 // ref chain ending at a String or a table id, one or two levels down, writes a new line that key
 // starts, bare; layer active or not, the result checks clean both ways and the Undo restores it.
 func TestDecisions456RefKeyStartsLine(t *testing.T) {
+	t.Parallel()
 	cases := []struct{ name, root string }{
 		{"String leaf, one level", "us"},
 		{"String leaf, two levels", "ts"},
@@ -256,6 +257,7 @@ func TestDecisions456RefKeyLineRefusals(t *testing.T) {
 // whole-element key fields naming its elements, cascaded ones included, in every layer, active or not;
 // it checks clean both ways, its Undo restores the file; an element an active layer states is `layered`.
 func TestDecisions310RenameRewritesLayerKeys(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name, path, key string
 		replaced        []string // old, new pairs of refKeyDev's lines
@@ -359,6 +361,7 @@ func checkReason(t *testing.T, err error, want edit.Reason) *edit.NotEditableErr
 // a table's or String-keyed list's amend line by a Set or a Rename; the six that continue the line
 // above start it as a key segment, `["and"]`; what is written checks clean, and its Undo applies.
 func TestReservedWordsStartLines(t *testing.T) {
+	t.Parallel()
 	for k := syntax.KwAnd; k < syntax.TokenKindCount; k++ {
 		w := k.String()
 		cases := wordCases(w)
@@ -457,6 +460,7 @@ let nb: NB = { items: [{ n: -1 }, { n: 5 }] }
 // list's negative key is no position; a later `.k` no word becomes `["…"]` (its Undo keeps that form);
 // `[#n]`, comments, other bytes kept; map keys follow; an entry an active layer states is `layered`.
 func TestDecisions310RenameLayerKeyForms(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name, lines, path  string
 		key                edit.Lit

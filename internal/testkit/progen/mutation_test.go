@@ -93,6 +93,7 @@ func everySite(t *testing.T, c *corpus, o operator, keep func(placed) bool) int 
 // the short run, at -progen.n seeded sites round the catalogue in the nightly one (DECISIONS
 // 200). Each case must report its operator's code at its site and nothing else.
 func TestMutations(t *testing.T) {
+	t.Parallel()
 	ops := catalogue()
 	if supervise(t, testMutations, total(len(ops))) {
 		return

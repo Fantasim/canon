@@ -79,6 +79,7 @@ var letName = regexp.MustCompile(`(?m)^let (\w+)`)
 // API.md E11, E12 (DECISIONS 489, 503): a computed ref has no token, so no rename, applied or undone,
 // ever rewrites a let's declaration name on its behalf, whichever layers are active.
 func TestRenameNeverRewritesLetNames(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name, src, layer, path string
 	}{

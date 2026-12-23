@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	canon "github.com/fantasim/canonlang/api"
+	"github.com/fantasim/canonlang/internal/testkit/each"
 )
 
 // modelTypes is each value's and field's type expression as a view model writes it (VIEWMODEL.md §12.3).
@@ -73,18 +74,27 @@ var exampleKinds = []string{
 
 // API.md §5.2: TypeInfo.VM is the model's type expression, for every example's public lets and parts.
 func TestValueTypeVM(t *testing.T) {
+	t.Parallel()
 	p, _ := openViewExamples(t)
 	infos, err := p.Packages(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}
-	w := newTypeWalk(t, p)
-	for _, info := range infos {
+	counts := make([]map[string]int, len(infos))
+	each.Row(t, infos, func(info canon.PackageInfo) string { return info.Name }, func(t *testing.T, i int, info canon.PackageInfo) {
+		w := newTypeWalk(t, p)
+		counts[i] = w.seen
 		w.roots(info.Name)
+	})
+	seen := map[string]int{}
+	for _, c := range counts {
+		for k, n := range c { //canon:unordered a sum
+			seen[k] += n
+		}
 	}
 	for _, k := range exampleKinds {
-		if w.seen[k] == 0 {
-			t.Errorf("no %s compared: %v", k, w.seen)
+		if seen[k] == 0 {
+			t.Errorf("no %s compared: %v", k, seen)
 		}
 	}
 }
@@ -178,6 +188,7 @@ func (w *typeWalk) same(site, path string, got, want json.RawMessage) {
 
 // API.md S7: several goroutines read a Value's parts and their TypeInfo.VM at once (run with -race).
 func TestValueTypeVMConcurrent(t *testing.T) {
+	t.Parallel()
 	p, _ := openViewExamples(t)
 	v, err := p.Value(context.Background(), "resource.farm:farm.global")
 	if err != nil {

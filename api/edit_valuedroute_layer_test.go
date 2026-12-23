@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	canon "github.com/fantasim/canonlang/api"
+	"github.com/fantasim/canonlang/internal/testkit/each"
 )
 
 // vrLayerFile is the edit layer dev of the EditLayer rows: for a table, it amends a's v and adds aa;
@@ -59,6 +60,7 @@ func vrLayerRows(r vrRoot, variant vrVariant) []vrRow {
 // refused writing nothing or undone byte for byte, never ErrInternal; a `layer` refusal gives the no-layer way
 // out exactly when the op made without the edit layer applies (the lines are literals: no other way out).
 func TestEditValuedRouteLayerSweep(t *testing.T) {
+	t.Parallel()
 	var rows []vrRow
 	for _, r := range vrTables {
 		for _, v := range []vrVariant{vrPlain, vrFiles, vrPoisoned, vrStable} {
@@ -74,10 +76,9 @@ func TestEditValuedRouteLayerSweep(t *testing.T) {
 		row.strict = true
 		rows = append(rows, row)
 	}
-	failed, verdicts := 0, map[string]int{}
-	for _, row := range rows {
+	found := make([]vrFound, len(rows))
+	each.Row(t, rows, func(row vrRow) string { return row.name }, func(t *testing.T, i int, row vrRow) {
 		verdict, problem := vrOutcome(t, row)
-		verdicts[fmt.Sprintf("AllowErrors %v: %s", !row.strict, verdict)]++
 		if problem == "" && row.applies && verdict != "applied" {
 			problem = verdict + ", want it applied"
 		}
@@ -89,14 +90,11 @@ func TestEditValuedRouteLayerSweep(t *testing.T) {
 			problem = vrWithheld(t, row)
 		}
 		if problem != "" {
-			failed++
 			t.Errorf("API.md E22, W5, %s %s, AllowErrors %v: %s", row.name, row.op.Path, !row.strict, problem)
 		}
-	}
-	t.Logf("%d rows, %d failed", len(rows), failed)
-	for _, v := range slices.Sorted(maps.Keys(verdicts)) {
-		t.Logf("%5d %s", verdicts[v], v)
-	}
+		found[i] = vrFound{fmt.Sprintf("AllowErrors %v: %s", !row.strict, verdict), problem != ""}
+	})
+	vrTally(t, found)
 }
 
 // vrNoLayerVerdict is a refusal under an edit layer whose way out is to make the edit without one.

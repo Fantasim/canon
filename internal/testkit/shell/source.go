@@ -33,25 +33,25 @@ type Result struct {
 	Removed []string
 }
 
-// Source sources file twice in a function in tool (env -i, set -eu) and returns the variables it
-// defined: absent, or holding other bytes, in a run that sourced /dev/null. A file that removes a
-// variable fails the test. It writes nothing.
+// Source sources file, an absolute path, twice in a function in tool (env -i, set -eu, an empty working
+// directory) and returns the variables it defined: absent, or holding other bytes, in a run that
+// sourced /dev/null. A file that removes a variable fails the test.
 func Source(t *testing.T, tool Tool, file string) Result {
 	t.Helper()
-	res, err := sourceFile(tool, file)
+	res, err := sourceFile(tool, t.TempDir(), file)
 	if err != nil {
 		t.Fatal(err)
 	}
 	return res
 }
 
-// sourceFile is Source's work: the result, and an error when a run failed or the file removed a variable.
-func sourceFile(tool Tool, file string) (Result, error) {
-	before, err := variables(tool, devNull)
+// sourceFile is Source's work in dir: the result, and an error when a run failed or the file removed a variable.
+func sourceFile(tool Tool, dir, file string) (Result, error) {
+	before, err := variables(tool, dir, devNull)
 	if err != nil {
 		return Result{}, err
 	}
-	after, err := variables(tool, file)
+	after, err := variables(tool, dir, file)
 	if err != nil {
 		return Result{}, err
 	}
@@ -62,8 +62,8 @@ func sourceFile(tool Tool, file string) (Result, error) {
 	return res, nil
 }
 
-// variables is every variable tool holds after sourcing file twice.
-func variables(tool Tool, file string) (map[string]Var, error) {
+// variables is every variable tool holds after sourcing file twice in dir.
+func variables(tool Tool, dir, file string) (map[string]Var, error) {
 	script, parse := posixScript, parseSet
 	if tool.Name == nameBash {
 		script, parse = bashScript, parseDump
@@ -72,7 +72,7 @@ func variables(tool Tool, file string) (map[string]Var, error) {
 	if tool.Name == nameBusybox {
 		args = append([]string{nameSh}, args...)
 	}
-	out, err := execute(nil, tool.Path, args...)
+	out, err := executeWithin(runTimeout, dir, nil, tool.Path, args...)
 	if err != nil {
 		return nil, err
 	}

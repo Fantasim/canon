@@ -33,6 +33,7 @@ var pinned = []struct {
 // (they shift with every example), is applied and written minimally. The committed
 // corpus files are generic seeds drawing unrelated operations; these pins are the regressions.
 func TestFuzzAllRegressionsPinned(t *testing.T) {
+	t.Parallel()
 	dir, roots := exampleRoots(t)
 	fz := openFuzzProject(t, dir, roots)
 	for _, p := range pinned {

@@ -80,6 +80,7 @@ func setAt(path string, v edit.Lit) edit.Operation {
 // a driver and the values it types, or letting a cascade drop one, applies and gives every value
 // back; the Undo of that Undo gives the edited values back.
 func TestUndoRestoresDriversFirst(t *testing.T) {
+	t.Parallel()
 	collect, kill := edit.Member("collect"), edit.Member("kill")
 	for _, c := range []struct {
 		name string

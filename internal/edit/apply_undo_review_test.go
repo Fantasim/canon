@@ -180,6 +180,7 @@ func TestUndoEditLayerLines(t *testing.T) {
 // API.md E22, W11 (log-2026-10-01 M4.1 review rulings): random requests through an active and an
 // inactive edit layer; every Undo applies and gives every value back in both views.
 func TestUndoEditLayerRandom(t *testing.T) {
+	t.Parallel()
 	m := func(s string) edit.Lit { return edit.Member(s) }
 	pool := []edit.Operation{
 		setAt("quests.slay.goal", m("collect")), setAt("quests.slay.goal", m("kill")),
@@ -204,6 +205,7 @@ func TestUndoEditLayerRandom(t *testing.T) {
 // API.md E1, E22 (log-2026-09-29 U-E22-r): random requests on quests; no Undo is refused, none
 // leaves a value other than it was, and no request fails inside the compiler.
 func TestUndoRandom(t *testing.T) {
+	t.Parallel()
 	m := func(s string) edit.Lit { return edit.Member(s) }
 	pool := []edit.Operation{
 		setAt("quests.slay.goal", m("collect")), setAt("quests.slay.goal", m("kill")),
@@ -285,6 +287,7 @@ func opsText(ops []edit.Operation) string {
 // a driver and its dependent, a swap of two keys included, is undone after the region it renames
 // is restored under its name then; the values come back.
 func TestUndoAroundRenames(t *testing.T) {
+	t.Parallel()
 	collect, kill := edit.Member("collect"), edit.Member("kill")
 	ren := func(p, k string) edit.Operation {
 		return edit.Operation{Kind: edit.OpRename, Path: p, Key: edit.Key(k)}

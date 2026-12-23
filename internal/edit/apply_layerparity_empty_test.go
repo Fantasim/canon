@@ -87,4 +87,7 @@ var emptyRows = []parityRow{
 // API.md W7, W8, W11, W11a, E6, E22 (DECISIONS 273, 462): a record field whose default is `{}`
 // is edited inside an edit layer's line like any other, Editable and Apply alike, the layer active
 // or not, and its Undo gives the bytes back.
-func TestLayerParityEmptyDefault(t *testing.T) { runParity(t, emptyLaw(), emptyRows) }
+func TestLayerParityEmptyDefault(t *testing.T) {
+	t.Parallel()
+	runParity(t, emptyLaw(), emptyRows)
+}

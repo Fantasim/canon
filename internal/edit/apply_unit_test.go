@@ -13,6 +13,7 @@ import (
 // write as a whole number of its field's unit (E8102) is a *ValueError before anything is
 // written, never an internal failure; a whole number of the unit is written.
 func TestSetDurationFractionOfUnit(t *testing.T) {
+	t.Parallel()
 	dir, roots := exampleRoots(t)
 	fz := openFuzzProject(t, dir, roots)
 	for _, c := range []struct {

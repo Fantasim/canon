@@ -137,7 +137,7 @@ func (b *bbuilt) goDrivers(work string) ([]*bdriver, error) {
 		out = append(out, &bdriver{name: kindGo, p: be.p, e: be.e, held: bindiff.HeldOf(b.pkgs, be.p, be.e), mode: binwire.Strict,
 			cmd: func(ctx context.Context) *exec.Cmd { return exec.CommandContext(ctx, exe) }, limit: *flagBinLimit})
 	}
-	env := append(os.Environ(), "GOTOOLCHAIN=local", "GOFLAGS=-mod=mod", "GOPROXY=off", "GOWORK=off")
+	env := append(os.Environ(), "GOTOOLCHAIN=local", "GOFLAGS=-mod=mod -trimpath", "GOPROXY=off", "GOWORK=off")
 	for _, dir := range slices.Sorted(maps.Keys(args)) {
 		if res, err := command(dir, env, binDriverTimeout, goTool, args[dir]...); err != nil {
 			return nil, fmt.Errorf("%w\n%s", err, clip(string(res)))

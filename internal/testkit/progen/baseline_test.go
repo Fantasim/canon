@@ -1,6 +1,9 @@
 package progen_test
 
 import (
+	"maps"
+	"testing"
+
 	"github.com/fantasim/canonlang/internal/diag"
 	"github.com/fantasim/canonlang/internal/testkit/progen"
 )
@@ -47,4 +50,22 @@ func (c *corpus) baselineOf(pkgs []string) map[baselineKey]bool {
 		}
 	}
 	return out
+}
+
+// DECISIONS 200: a replay's corpus, which checks its case's packages alone, judges them against the
+// baseline the whole corpus gives them, and a package that does not check has none in either.
+func TestReplayCorpusBaseline(t *testing.T) {
+	c := examples(t)
+	pkgs := []string{"no.such.package", c.clean[0]}
+	for _, pkg := range c.clean {
+		if len(c.baseline[pkg]) > 0 {
+			pkgs = append(pkgs, pkg)
+		}
+	}
+	if len(pkgs) <= 2 {
+		t.Fatal("no example has findings of its own: the test compares nothing")
+	}
+	if got, want := replayCorpus(t, pkgs).baselineOf(pkgs), c.baselineOf(pkgs); len(want) == 0 || !maps.Equal(got, want) {
+		t.Errorf("a replay's baseline of %v is %v, want %v", pkgs, got, want)
+	}
 }

@@ -188,7 +188,7 @@ func TestTranslatedFloatNeverFuses(t *testing.T) {
 		goarch := strings.TrimPrefix(target[0], "GOARCH=")
 		bin := filepath.Join(dir, "main-"+goarch)
 		build := exec.Command("go", "build", "-o", bin, "./cmd")
-		build.Env = append(os.Environ(), append([]string{"GOTOOLCHAIN=local", "GOFLAGS=-mod=mod", "GOPROXY=off", "GOWORK=off", "CGO_ENABLED=0", "GOOS=linux"}, target...)...)
+		build.Env = append(os.Environ(), append([]string{"GOTOOLCHAIN=local", "GOFLAGS=-mod=mod -trimpath", "GOPROXY=off", "GOWORK=off", "CGO_ENABLED=0", "GOOS=linux"}, target...)...)
 		build.Dir = dir
 		if out, err := cxx.Combined(build); err != nil {
 			t.Fatalf("%v: %v\n%s", target, err, out)

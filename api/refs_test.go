@@ -97,6 +97,7 @@ func TestRefsAcrossPackages(t *testing.T) {
 // API.md R7, API.md R8 over the examples: a vocab event type is referenced from heistia, another
 // package, and the refs come in F2 order of their spans.
 func TestRefsExamples(t *testing.T) {
+	t.Parallel()
 	p, _ := openViewExamples(t)
 	heistia := mustValue(t, p, "resource.heistia:heistia.tasks[0].eventType")
 	key, ok := heistia.Key()

@@ -226,6 +226,7 @@ func TestLayerRefDriverToSecondBranch(t *testing.T) {
 // API.md E1, V1, W11, E22; DECISIONS 475: to a, RA's value, read as its brace, applies clean
 // under dev, and its Undo round-trips the values and both packages' layer lines.
 func TestLayerRefDriverToFirstBranch(t *testing.T) {
+	t.Parallel()
 	for _, c := range refDriverMatrix("r2") {
 		ops := []edit.Operation{setAt(c.driver, edit.Member("a")), setAt(c.path, c.v)}
 		p1, f1, err := refDriverApply(t, refDriverFS(), c.host, edit.Request{Ops: ops})

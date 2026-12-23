@@ -71,7 +71,11 @@ func TestBarrelReexport(t *testing.T) {
 		writeFile(t, barrel, []byte(c.text))
 		for _, comp := range tc.Compilers {
 			barrelVerdict(t, comp.Name, c.wantErr, func() (string, error) {
-				return checkOne(tc, comp, append([]string{barrel}, paths...)...)
+				files := append([]string{barrel}, paths...)
+				if c.wantErr {
+					return tc.CheckWrong(comp, files...)
+				}
+				return tc.Check(comp, nil, files...)
 			})
 		}
 	}
@@ -90,9 +94,4 @@ func barrelVerdict(t *testing.T, name string, wantErr bool, check func() (string
 	if err == nil || !strings.Contains(res, barrelCode) || !(strings.Contains(res, barrelNames) || strings.Contains(res, barrelTable)) {
 		t.Errorf("%s: want %s naming %s or %s: err %v\n%s", name, barrelCode, barrelNames, barrelTable, err, res)
 	}
-}
-
-// checkOne type-checks files with one compiler, `--strict --noEmit`, and returns its output and error.
-func checkOne(tc tsc.Toolchain, c tsc.Compiler, files ...string) (string, error) {
-	return run(tc, append([]string{c.Script, "--noEmit"}, tsc.Args(tc.Typings, files...)...), "")
 }

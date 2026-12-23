@@ -6,21 +6,23 @@ import (
 	"testing"
 
 	"github.com/fantasim/canonlang/internal/edit"
+	"github.com/fantasim/canonlang/internal/testkit/each"
 )
 
 // DECISIONS 466, 467, API.md W9, E22, E23: a grow op or SetCase on a spread-supplied field or case no
 // active layer amends (no layer, dev, hot for extra and over's stated nodes) writes an override; its
 // Undo and the Undo's Undo give every value back in the session's layers and with none.
 func TestSpreadGrowAccepted(t *testing.T) {
+	t.Parallel()
+	var ops []edit.Operation
+	for _, root := range spreadGrowRoots {
+		ops = append(append(ops, spreadGrowOps(root)...), spreadGrowCases(root+".sh")...)
+	}
+	ops = append(ops, spreadCaseOps()...)
 	for _, layers := range [][]string{nil, {"dev"}} {
-		for _, root := range spreadGrowRoots {
-			for _, op := range append(spreadGrowOps(root), spreadGrowCases(root+".sh")...) {
-				spreadGrowUndo(t, undoView{layers, ""}, op)
-			}
-		}
-		for _, op := range spreadCaseOps() {
+		each.Row(t, ops, func(op edit.Operation) string { return opName(op) + " " + op.Path }, func(t *testing.T, _ int, op edit.Operation) {
 			spreadGrowUndo(t, undoView{layers, ""}, op)
-		}
+		})
 	}
 	for _, op := range []edit.Operation{
 		{Kind: edit.OpAdd, Path: "d:derived.extra", Value: edit.Str("n")},
@@ -37,6 +39,7 @@ func TestSpreadGrowAccepted(t *testing.T) {
 // supplies, made with an active edit layer while hot amends the field's source, is an amendment
 // line of that layer, applied; its Undo gives the layer's lines, the base file and every value back.
 func TestSpreadGrowEditLayer(t *testing.T) {
+	t.Parallel()
 	for _, v := range []undoView{{[]string{"hot"}, "hot"}, {[]string{"hot", "dev"}, "dev"}} {
 		for _, root := range []string{"d:derived", "d:chain"} {
 			for _, op := range spreadGrowOps(root)[spreadGrowEntryOps:] {

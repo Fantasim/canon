@@ -149,6 +149,7 @@ func (r sharedRow) run(t *testing.T) {
 // names the entry of its bound instance, the layer active or not: a line on first's pick, or one
 // building first whole, is left; a line on second's pick names the renamed entry and is rewritten.
 func TestEditRenameLayerLineStatedRef(t *testing.T) {
+	t.Parallel()
 	for _, l := range sharedLevels {
 		for _, active := range []bool{true, false} {
 			for _, lines := range [][]string{{"first"}, {"second"}, {"first", "second"}, {"built"}, {"built", "second"}, {"rebuilt"}} {

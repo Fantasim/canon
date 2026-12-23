@@ -53,6 +53,7 @@ type goldenCase struct {
 // when its name says so, writes what its archive holds, and keeps the minimal-write invariant M6,
 // its one line for each Set of a scalar included.
 func TestEditGoldens(t *testing.T) {
+	t.Parallel()
 	paths, err := filepath.Glob(filepath.Join("testdata", "edits", "*.txtar"))
 	if err != nil || len(paths) == 0 {
 		t.Fatalf("no edit goldens: %v", err)

@@ -13,6 +13,7 @@ import (
 
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/testkit/cxx"
+	"github.com/fantasim/canonlang/internal/testkit/each"
 	"github.com/fantasim/canonlang/internal/types"
 	"github.com/fantasim/canonlang/internal/value"
 )
@@ -40,8 +41,11 @@ const lkInDomain = "static_assert(lk::k::UpgradeBonus(4) == 5);\nstatic_assert(l
 	"static_assert(lk::k::Label(2) == \"n2\");\nstatic_assert(lk::k::TierOf(2) == lk::k::Tier::high);\n" +
 	"static_assert(lk::k::Least(canon::kIntMin) == -1);\nstatic_assert(lk::k::Most(canon::kIntMax) == 7);\n"
 
+// lkFault is a constant evaluation, and the fault its entry check calls.
+type lkFault struct{ call, fault string }
+
 // lkOutOfDomain are constant evaluations outside a domain, each with the fault its entry check calls.
-var lkOutOfDomain = []struct{ call, fault string }{
+var lkOutOfDomain = []lkFault{
 	{"lk::k::UpgradeBonus(21) == 0", "RangeFault"},
 	{"lk::k::UpgradeBonus(-1) == 0", "RangeFault"},
 	{"lk::k::Twice(256) == 3", "WidthFault"},
@@ -150,12 +154,12 @@ func TestLookupsStaticAssert(t *testing.T) {
 		if out, err := syntax("assert0.cpp"); err != nil {
 			t.Errorf("%s: in-domain static_asserts: %v\n%s", filepath.Base(cc), err, out)
 		}
-		for i, c := range lkOutOfDomain {
+		each.Row(t, lkOutOfDomain, func(c lkFault) string { return c.call }, func(t *testing.T, i int, c lkFault) {
 			out, err := syntax(fmt.Sprintf("assert%d.cpp", i+1))
 			if err == nil || !strings.Contains(out, c.fault) || strings.Contains(out, lkOverflow) {
 				t.Errorf("%s: static_assert(%s) compiled, overflowed or failed for another reason than %s: %v\n%s", filepath.Base(cc), c.call, c.fault, err, out)
 			}
-		}
+		})
 	}
 }
 

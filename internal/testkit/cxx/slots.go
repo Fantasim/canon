@@ -26,6 +26,7 @@ func slotCount() int {
 // Hold takes a slot, blocking until one is free, and returns the function that gives it back:
 // `defer Hold()()` holds one for the rest of the caller, a panic included.
 func Hold() (release func()) {
+	quietCrashes()
 	s := slots()
 	s <- struct{}{}
 	return func() { <-s }
@@ -49,6 +50,7 @@ func Output(cmd *exec.Cmd) ([]byte, error) {
 // (cxxcache needs GNU ld or lld to name what a link read): a success may then come from an identical
 // earlier compile, without cmd having run.
 func Compile(cmd *exec.Cmd) ([]byte, error) {
+	quietCrashes()
 	if dir, ok := config.CacheDir(); ok && runtime.GOOS == osLinux {
 		return cxxcache.Run(dir, cmd, CompileFresh)
 	}

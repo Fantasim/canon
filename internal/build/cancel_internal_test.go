@@ -62,6 +62,7 @@ type sweepRun func(ctx context.Context, z *analyzer) (string, error)
 
 // IMPLEMENTATION-PLAN §4.8, §8.5 (log-2026-09-29 M4 B2-r): cancelled anywhere, a run completes or reports the interrupt.
 func TestCancelSweep(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		name, must string // must: what the whole run's outcome holds
 		run        sweepRun
@@ -71,6 +72,7 @@ func TestCancelSweep(t *testing.T) {
 	} {
 		run := c.run
 		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
 			whole := newCut(math.MaxInt)
 			want, err := run(whole, archiveAnalyzer(t, cancelCase))
 			if err != nil || !strings.Contains(want, c.must) {

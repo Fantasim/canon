@@ -19,7 +19,13 @@ const (
 	goRunAll      = "./..."
 	goRunNoCache  = "-count=1"
 	goRunBinary   = "go"
+	goRunTrimmed  = "-trimpath" // no directory in a package's build key: what one test, or the run before, built or vetted of the same text is found in go's cache
 )
+
+// goTool is the go command `name -trimpath args`, run on a generated module.
+func goTool(name string, args ...string) *exec.Cmd {
+	return exec.Command(goRunBinary, append([]string{name, goRunTrimmed}, args...)...)
+}
 
 // goRunCheck builds the project of the archive at path with no finding (cppRunBuild: the project, else e2eFeatures, built in a temp dir), then vets and tests the Go module its gen directory holds, whose probe_test.go reads the generated code back, after each of prepare; it returns the project's directory.
 func goRunCheck(t *testing.T, path string, prepare ...func(dir string)) string {
@@ -35,8 +41,8 @@ func goRunCheck(t *testing.T, path string, prepare ...func(dir string)) string {
 	if _, err := os.Stat(filepath.Join(gen, e2eGoModFile)); err != nil {
 		writeGoMod(t, gen, e2eGoModule)
 	}
-	runIn(t, gen, exec.Command(goRunBinary, goRunVet, goRunAll))
-	runIn(t, gen, exec.Command(goRunBinary, goRunTest, goRunNoCache, goRunAll))
+	runIn(t, gen, goTool(goRunVet, goRunAll))
+	runIn(t, gen, goTool(goRunTest, goRunNoCache, goRunAll))
 	return dir
 }
 

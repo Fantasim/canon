@@ -179,6 +179,7 @@ type undoCase struct {
 // changed in any order, structural operations between, through nested functions, a ref, a record
 // parameter or field, apply as E1 types them, and Undo and its Undo round-trip.
 func TestUndoDependentRequests(t *testing.T) {
+	t.Parallel()
 	collect, kill := edit.Member("collect"), edit.Member("kill")
 	remove := func(path string) edit.Operation { return edit.Operation{Kind: edit.OpRemove, Path: path} }
 	two := srcFS(twoDrvSrc)
@@ -262,6 +263,7 @@ func TestUndoDependentRequests(t *testing.T) {
 // included (DECISIONS 175): each file comes back byte for byte, the Undo of the Undo the edited
 // files, or their values where the edit left the tag `{}`, its default (E6).
 func TestUndoDependentJSON(t *testing.T) {
+	t.Parallel()
 	m := func(s string) edit.Lit { return edit.Member(s) }
 	for _, c := range []undoCase{
 		{"driver, dependent, driver", depFS, []edit.Operation{

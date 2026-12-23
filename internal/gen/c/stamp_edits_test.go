@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/fantasim/canonlang/internal/ir"
+	"github.com/fantasim/canonlang/internal/testkit/each"
 	"github.com/fantasim/canonlang/internal/types"
 	"github.com/fantasim/canonlang/internal/value"
 )
@@ -58,22 +59,23 @@ var typeEdits = []typeEdit{
 
 // CODEGEN.md §8a.11 CT-17, §8a.3 CS-04 rule 2: over every baked fixture, each edit of a type or of a table's entries moves the stamp of every value that names it.
 func TestValueStampsMove(t *testing.T) {
-	applied := map[string]bool{}
-	for _, name := range bakedNames {
+	t.Parallel()
+	applied := make([][]string, len(bakedNames))
+	each.Row(t, bakedNames, func(name string) string { return name }, func(t *testing.T, i int, name string) {
 		before := valueStamps(t, freshBaked(t, bakedDir, name))
 		for _, e := range typeEdits {
 			p := freshBaked(t, bakedDir, name)
 			if holds := e.edit(p); holds != nil {
-				applied[e.name] = true
+				applied[i] = append(applied[i], e.name)
 				checkMoved(t, name+": "+e.name, p, holds, before)
 			}
 		}
 		dir, record := withAddedMember(t, name)
 		p := freshBaked(t, dir, name)
 		checkMoved(t, name+": a view member added", p, named(p.Name+"."+record), before)
-	}
+	})
 	for _, e := range typeEdits {
-		if !applied[e.name] {
+		if !slices.Contains(slices.Concat(applied...), e.name) {
 			t.Errorf("no fixture has a declaration for %s", e.name)
 		}
 	}

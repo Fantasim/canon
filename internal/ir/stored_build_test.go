@@ -6,7 +6,6 @@ import (
 	"go/version"
 	"io/fs"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"runtime"
 	"slices"
@@ -25,7 +24,6 @@ const (
 	e2eStoredJSON  = "json.golden"
 	e2eJSONSuffix  = ".json"
 	e2eTSSuffix    = ".ts"
-	e2eTSNoEmit    = "--noEmit"
 	e2eGoModPrefix = "module "
 	e2eGoModGo     = "\n\ngo "
 	e2eGoModFile   = "go.mod"
@@ -98,13 +96,27 @@ func compileStored(t *testing.T, gen string) {
 	if err := os.WriteFile(filepath.Join(gen, e2eGoModFile), []byte(mod), e2eFileMode); err != nil {
 		t.Fatal(err)
 	}
-	runIn(t, gen, exec.Command("go", "vet", "./..."))
+	runIn(t, gen, goTool(goRunVet, goRunAll))
 	compileCpp(t, gen)
 	tc := tsc.Find(t)
 	files := filesUnder(t, gen, e2eTSSuffix)
+	typecheckTS(t, tc, files)
+}
+
+// typecheckTS type-checks files with every TypeScript compiler found.
+func typecheckTS(t *testing.T, tc tsc.Toolchain, files []string) {
+	t.Helper()
 	for _, c := range tc.Compilers {
-		args := append([]string{c.Script, e2eTSNoEmit}, tsc.Args(tc.Typings, files...)...)
-		runIn(t, gen, exec.Command(tc.Node, args...))
+		out, err := tc.Check(c, nil, files...)
+		compiledTS(t, c, out, err)
+	}
+}
+
+// compiledTS fails t with what c printed when err is its error.
+func compiledTS(t *testing.T, c tsc.Compiler, out string, err error) {
+	t.Helper()
+	if err != nil {
+		t.Fatalf("%s: %v\n%s", c.Name, err, out)
 	}
 }
 

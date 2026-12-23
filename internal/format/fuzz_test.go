@@ -55,6 +55,7 @@ func FuzzRewriteAround(f *testing.F) {
 		}
 	}
 	f.Fuzz(func(t *testing.T, data []byte, pick uint16, text string) {
+		t.Parallel()
 		out, err := formatText(t, "a/a.canon", data)
 		if err != nil {
 			return
@@ -80,6 +81,7 @@ func FuzzRewrite(f *testing.F) {
 		}
 	}
 	f.Fuzz(func(t *testing.T, data []byte, pick uint16) {
+		t.Parallel()
 		out, err := formatText(t, "a/a.canon", data)
 		if err != nil {
 			return

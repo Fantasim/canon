@@ -20,6 +20,7 @@ type typedLitCase struct {
 // is written typed (`RB { … }`): a Source, Obj, Map, List, Insert or AddEntry applies, checks clean
 // and its Undo restores (FromJSON: TestFromJSONSecondBranchCanon; a case: TestTypedCaseRefused).
 func TestTypedLiteralSecondBranch(t *testing.T) {
+	t.Parallel()
 	kb, x1 := edit.Member("b"), edit.Obj{"x": edit.Int(1)}
 	for _, c := range []typedLitCase{
 		{"Source, top level", "cb", "t: RB{x: 1}", "t: RB { x: 1 }", []edit.Operation{setTo("cb.t", "RB { x: 1 }")}},
@@ -66,6 +67,7 @@ func typedLitApplies(t *testing.T, fsys mapFS, c typedLitCase) {
 // API.md V1, W10, E22; DECISIONS 475: under an active edit layer, a Set on the second branch writes
 // its amendment line as a typed literal, and its Undo restores the layer's lines.
 func TestTypedLiteralEditLayer(t *testing.T) {
+	t.Parallel()
 	kb := edit.Member("b")
 	view := undoView{[]string{"dev"}, "dev"}
 	for _, c := range []struct {

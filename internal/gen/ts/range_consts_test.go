@@ -76,16 +76,14 @@ func TestTSBoundConstants(t *testing.T) {
 	writeFile(t, filepath.Join(module, boundsBad), []byte("import { Bounds_BigMax } from \"./a.js\";\nexport const bad: number = Bounds_BigMax;\n"))
 	writeFile(t, filepath.Join(module, boundsMissing), []byte("import { Bounds_HugeMax } from \"./a.js\";\nexport const missing = Bounds_HugeMax;\n"))
 	for _, c := range tc.Compilers {
-		args := func(f string) []string {
-			return append([]string{c.Script, "--noEmit"}, tsc.Args(tc.Typings, paths[0], filepath.Join(module, f))...)
-		}
-		if out, err := run(tc, args(boundsGood), ""); err != nil {
+		wrong := func(f string) (string, error) { return tc.CheckWrong(c, paths[0], filepath.Join(module, f)) }
+		if out, err := tc.Check(c, nil, paths[0], filepath.Join(module, boundsGood)); err != nil {
 			t.Errorf("%s: %v\n%s", c.Name, err, out)
 		}
-		if out, err := run(tc, args(boundsBad), ""); err == nil || !strings.Contains(out, notAssignable) {
+		if out, err := wrong(boundsBad); err == nil || !strings.Contains(out, notAssignable) {
 			t.Errorf("%s: a bigint bound as a number: err %v, want %s\n%s", c.Name, err, notAssignable, out)
 		}
-		if out, err := run(tc, args(boundsMissing), ""); err == nil || !strings.Contains(out, notExported) {
+		if out, err := wrong(boundsMissing); err == nil || !strings.Contains(out, notExported) {
 			t.Errorf("%s: an unsafe bound: err %v, want %s\n%s", c.Name, err, notExported, out)
 		}
 	}

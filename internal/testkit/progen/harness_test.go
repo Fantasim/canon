@@ -193,33 +193,72 @@ func examples(t testing.TB) *corpus {
 	return corpusVal
 }
 
-func loadCorpus() (*corpus, error) {
+// exampleSet is the examples as the suites run them: the budget lowered, no tiers block, kept apart,
+// and each golden lock beside its package, their paths kept.
+type exampleSet struct {
+	project *progen.Project
+	tiers   string
+	locks   []string
+}
+
+// examplesProject loads the exampleSet.
+func examplesProject() (exampleSet, error) {
 	p, err := progen.LoadDir(examplesDir, expectedDir)
 	if err != nil {
-		return nil, err
+		return exampleSet{}, err
 	}
 	pc, _ := p.Get(projectFile)
 	if !strings.Contains(string(pc), examplesBudget) {
-		return nil, fmt.Errorf("examples/%s no longer sets %q: the harness lowers that budget", projectFile, examplesBudget)
+		return exampleSet{}, fmt.Errorf("examples/%s no longer sets %q: the harness lowers that budget", projectFile, examplesBudget)
 	}
 	tiers := fixture.Tiers(string(pc))
 	p.Set(projectFile, []byte(fixture.WithoutTiers(strings.Replace(string(pc), examplesBudget, harnessBudget, 1))))
 	locks, err := addLocks(p)
+	return exampleSet{p, tiers, locks}, err
+}
+
+// ownFindings are the findings pkg of p already has unmutated; false when it does not check clean.
+func ownFindings(p *progen.Project, pkg string) ([]progen.Finding, bool) {
+	out := progen.Run(context.Background(), p, progen.RunOptions{Packages: []string{pkg}, Roots: exampleRoots()})
+	return out.Findings, out.Err == nil && out.Panic == "" && !disqualifies(out.Findings)
+}
+
+// replayCorpus is the corpus a replay judges pkgs against: the examples project and the baseline of
+// pkgs alone, as loadCorpus gives them; checking every other example is the suites' own work.
+func replayCorpus(t *testing.T, pkgs []string) *corpus {
+	t.Helper()
+	set, err := examplesProject()
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := set.project
+	c := &corpus{project: p, baseline: map[string][]progen.Finding{}}
+	for _, pkg := range pkgs {
+		if own, ok := ownFindings(p, pkg); ok {
+			c.baseline[pkg] = own
+		}
+	}
+	return c
+}
+
+func loadCorpus() (*corpus, error) {
+	set, err := examplesProject()
 	if err != nil {
 		return nil, err
 	}
+	p := set.project
 	units, err := progen.Units(context.Background(), p, exampleRoots())
 	if err != nil {
 		return nil, err
 	}
 	c := &corpus{project: p, baseline: map[string][]progen.Finding{}}
 	for _, u := range units {
-		out := progen.Run(context.Background(), p, progen.RunOptions{Packages: []string{u.Name}, Roots: exampleRoots()})
-		if out.Err != nil || out.Panic != "" || disqualifies(out.Findings) {
+		own, ok := ownFindings(p, u.Name)
+		if !ok {
 			continue
 		}
 		c.clean = append(c.clean, u.Name)
-		c.baseline[u.Name] = out.Findings
+		c.baseline[u.Name] = own
 		for _, name := range u.Files {
 			src, _ := p.Get(name)
 			c.targets = append(c.targets, target{pkg: u.Name, path: name, src: src, file: parse(name, src)})
@@ -229,16 +268,16 @@ func loadCorpus() (*corpus, error) {
 	if len(c.clean) == 0 {
 		return nil, fmt.Errorf("no example package checks clean")
 	}
-	pc, _ = p.Get(projectFile)
+	pc, _ := p.Get(projectFile)
 	c.targets = append(c.targets, target{pkg: c.clean[0], path: projectFile, src: pc, file: parse(projectFile, pc)})
-	for _, name := range locks {
+	for _, name := range set.locks {
 		if pkg := strings.ReplaceAll(path.Dir(name), "/", "."); slices.Contains(c.clean, pkg) {
 			src, _ := p.Get(name)
 			c.targets = append(c.targets, target{pkg: pkg, path: name, src: src})
 		}
 	}
 	for i := range c.targets {
-		c.targets[i].all, c.targets[i].project, c.targets[i].tiers = &c.targets, p, tiers
+		c.targets[i].all, c.targets[i].project, c.targets[i].tiers = &c.targets, p, set.tiers
 	}
 	return c, nil
 }

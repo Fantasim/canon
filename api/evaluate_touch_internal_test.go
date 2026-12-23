@@ -11,6 +11,7 @@ import (
 
 	"github.com/fantasim/canonlang/internal/check"
 	"github.com/fantasim/canonlang/internal/edit"
+	"github.com/fantasim/canonlang/internal/testkit/each"
 	"github.com/fantasim/canonlang/internal/testkit/fixture"
 	"github.com/fantasim/canonlang/internal/workspace"
 )
@@ -32,6 +33,7 @@ var touchWriteRoots = []string{"source", "services", "sovcommon", "web", "parity
 // of the packages it touches gives what every package's gives, for every top-level value of the
 // examples and the first elements of each collection.
 func TestEvaluateTouchedEqualsAll(t *testing.T) {
+	t.Parallel()
 	p := openTouchExamples(t)
 	ctx := context.Background()
 	s, err := p.read(ctx)
@@ -46,7 +48,7 @@ func TestEvaluateTouchedEqualsAll(t *testing.T) {
 	if len(paths) == 0 {
 		t.Fatal("no value to evaluate")
 	}
-	for _, path := range paths {
+	each.Row(t, paths, func(path string) string { return path }, func(t *testing.T, _ int, path string) {
 		parsed, err := edit.Parse(path)
 		if err != nil {
 			t.Fatal(err)
@@ -63,7 +65,7 @@ func TestEvaluateTouchedEqualsAll(t *testing.T) {
 		if got := touchJSON(t, p, evalOn{s: s, a: touched, lang: p.lang}, path); got != want {
 			t.Errorf("%s: touched packages give\n%s\nevery package gives\n%s", path, got, want)
 		}
-	}
+	})
 }
 
 // openTouchExamples opens a copy of examples/ on the OS (fixture.Project), its read roots at their fixtures.

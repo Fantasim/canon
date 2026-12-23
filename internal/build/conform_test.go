@@ -30,6 +30,7 @@ const contentMark = "== content of"
 
 // EVALUATION.md §1 phase 7, DECISIONS 37, CONFORMANCE.md §6, §7: check reports what build reports; cases print findings, outputs, conformance files.
 func TestConformance(t *testing.T) {
+	t.Parallel()
 	golden.Run(t, "testdata/conform/*.txtar", func(t *testing.T, c golden.Case) []byte {
 		t.Helper()
 		p, err := build.Open(archiveFS(c.Archive), "/p", build.Options{Layers: fields(c.Archive, layersFile)})

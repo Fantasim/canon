@@ -110,6 +110,7 @@ func checkAmendedEntry(t *testing.T, p *canon.Project, c amendedEntryCase) {
 // its collection is a record of its own, unequal to the entry, and owns what a line amends below it,
 // at its place in Graph; with no layer active, or only its source amended, it is the entry.
 func TestAmendedEntryCopyIsItsOwn(t *testing.T) {
+	t.Parallel()
 	for _, c := range amendedEntryCases {
 		t.Run(c.name, func(t *testing.T) {
 			checkAmendedEntry(t, openAmendedEntry(t, c.active, nil), c)
@@ -146,6 +147,7 @@ func TestAmendedEntryCopyProvenance(t *testing.T) {
 // API.md W7; EVALUATION.md 4.2; DECISIONS 486, 501, 510 (ruling of 2026-11-06): a build after an edit
 // of another file, which replays p's file, gives every case of the matrix a cold build gives.
 func TestAmendedEntryCopyWarm(t *testing.T) {
+	t.Parallel()
 	for _, c := range amendedEntryCases {
 		t.Run(c.name, func(t *testing.T) {
 			p := openAmendedEntry(t, c.active, map[string]string{"p/n.canon": "package p\n\nlet n: Int = 1\n"})

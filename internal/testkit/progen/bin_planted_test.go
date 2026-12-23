@@ -46,6 +46,7 @@ var bdriversOf = map[ir.Target]func(b *bbuilt, t *testing.T, work string) ([]*bd
 // TestBinReadersPlanted proves TestBinReaders can fail in every target: with one check removed from the generated Go,
 // C++ or TypeScript reader of one program, that reader disagrees with binwire.Verdict on some mutant.
 func TestBinReadersPlanted(t *testing.T) {
+	t.Parallel()
 	b, progs := plantBase(t)
 	for _, pl := range bplants {
 		runPlant(t, b, progs, pl)

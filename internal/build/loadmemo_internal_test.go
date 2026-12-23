@@ -100,6 +100,7 @@ func unchangedReplays(t *testing.T, name string, warm *Analysis, grew source.Fil
 
 // IMPLEMENTATION-PLAN §7.6 NFR-02, WIRE.md §6: random edits of the files every example's loads read, warm as cold.
 func TestIncrementalEqualsColdExampleLoads(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("every example, analyzed twice per edit")
 	}
@@ -125,6 +126,7 @@ func TestIncrementalEqualsColdExampleLoads(t *testing.T) {
 
 // EVALUATION.md §12.2, IMPLEMENTATION-PLAN §7.6 NFR-02: at every budget, replayed loads stop as cold ones.
 func TestIncrementalLoadBudgetCuts(t *testing.T) {
+	t.Parallel()
 	low, high := 1, budgetCeiling
 	for low < high { // the least budget the cold analysis does not exhaust
 		mid := (low + high) / 2

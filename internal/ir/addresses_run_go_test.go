@@ -3,7 +3,6 @@ package ir_test
 import (
 	"context"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -75,9 +74,9 @@ func TestStableAddressesGo(t *testing.T) {
 	gen := filepath.Join(dir, e2eGenRoot)
 	writeGoMod(t, gen, e2eGoModule)
 	addressesCopy(t, addressesGoSrc, filepath.Join(gen, addressesGoProbe, addressesGoFile))
-	runIn(t, gen, exec.Command(goRunBinary, goRunVet, goRunAll))
+	runIn(t, gen, goTool(goRunVet, goRunAll))
 	var got strings.Builder
-	for _, line := range refRunOutput(t, gen, "", exec.Command(goRunBinary, goRunTest, goRunNoCache, addressesVerbose, goRunAll)) {
+	for _, line := range refRunOutput(t, gen, "", goTool(goRunTest, goRunNoCache, addressesVerbose, goRunAll)) {
 		if addressesLine.MatchString(line) {
 			got.WriteString(line + "\n")
 		}

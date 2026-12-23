@@ -19,6 +19,7 @@ func spelledQuestFS() mapFS {
 // DECISIONS 337, 257, API.md E22: the verified Undo's region restores, the dependent values a
 // Source types through a branch, and E15's drop give each token back as written.
 func TestUndoSpellingRepairAndDependent(t *testing.T) {
+	t.Parallel()
 	collect, kill := edit.Member("collect"), edit.Member("kill")
 	for _, c := range []struct {
 		name string

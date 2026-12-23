@@ -176,6 +176,7 @@ var readForms = []struct{ name, more string }{
 // Rename rewrites (the target's key line aside) and the read keeps its value under the same layers, or the
 // rename is refused and writes nothing; the Undo gives every file back.
 func TestRefsRenameParityUnderReplacedEntry(t *testing.T) {
+	t.Parallel()
 	for _, r := range replacedRows() {
 		for _, on := range []bool{true, false} {
 			t.Run(fmt.Sprintf("%s active %v", r.name, on), func(t *testing.T) {

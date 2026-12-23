@@ -228,6 +228,7 @@ func oneRun(h hunk, before, after []string) bool {
 // Rename is refused with a refusal Apply documents or writes files that are fixed points,
 // N12-clean, and equal to the files before outside the items the plan rewrote.
 func TestMinimalWriteOnExamples(t *testing.T) {
+	t.Parallel()
 	p, a, cands := exampleEdits(t)
 	env := edit.Env{Project: p, Host: hostOf}
 	applied := map[edit.Op]int{}

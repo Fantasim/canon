@@ -11,6 +11,7 @@ import (
 	"github.com/fantasim/canonlang/internal/build"
 	"github.com/fantasim/canonlang/internal/edit"
 	"github.com/fantasim/canonlang/internal/project"
+	"github.com/fantasim/canonlang/internal/testkit/each"
 )
 
 // parity is what a parity check covered: the targets it compared and their edges.
@@ -37,13 +38,19 @@ func checkParity(t *testing.T, f fixture, g *edit.Graph) parity {
 		}
 	}
 	checkComplete(t, f, g)
-	var out parity
+	var targets []int
 	for i, n := range g.Nodes {
-		if n.Kind == edit.NodeRoot {
-			continue
+		if n.Kind != edit.NodeRoot {
+			targets = append(targets, i)
 		}
-		out.edges += checkRefsOf(t, f, n.ID, byTo[i])
-		out.targets++
+	}
+	edges := make([]int, len(targets))
+	each.Row(t, targets, func(n int) string { return g.Nodes[n].ID }, func(t *testing.T, i, n int) {
+		edges[i] = checkRefsOf(t, f, g.Nodes[n].ID, byTo[n])
+	})
+	out := parity{targets: len(targets)}
+	for _, n := range edges {
+		out.edges += n
 	}
 	return out
 }
@@ -152,6 +159,7 @@ func longestNode(ids map[string]int, path string) int {
 // API.md R11, R12, R14: on the examples project, with no layer and with every layer, every
 // entry, element and member node's edges are its value and key refs (about 750 targets).
 func TestGraphParityExamples(t *testing.T) {
+	t.Parallel()
 	dir, roots := exampleRoots(t)
 	for _, layers := range [][]string{nil, {"knights", "louis", "staging"}} {
 		p, err := build.Open(project.OS(), dir, build.Options{Roots: roots, Layers: layers})

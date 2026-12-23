@@ -115,6 +115,7 @@ func TestAmendHeadKeySegmentWritten(t *testing.T) {
 // before are written as a line starting with a key segment, into an active edit layer, an inactive
 // one or a new file; each re-checks clean with that layer and without it, and its Undo applies.
 func TestAmendHeadLiftedRefusals(t *testing.T) {
+	t.Parallel()
 	set := func(path string, v edit.Lit) edit.Operation {
 		return edit.Operation{Kind: edit.OpSet, Path: path, Value: v}
 	}

@@ -125,10 +125,12 @@ func TestIncrementalInlineTable(t *testing.T) {
 
 // EVALUATION.md §12.2, DECISIONS 104, IMPLEMENTATION-PLAN §7.6 NFR-02: equal cold at every budget.
 func TestIncrementalInlineBudgets(t *testing.T) {
+	t.Parallel()
 	need := inlineNeed(t)
 	t.Logf("a cold analysis needs %d steps", need)
 	for n := 1; n <= need+inlineMargin; n++ {
 		t.Run(fmt.Sprint(n), func(t *testing.T) {
+			t.Parallel()
 			wrong := runInline(t, inlineAt(t, n))
 			// Below the need, a shared declaration's fold may run out and report in the old file:
 			// the Recheck refuses, a full check gives the same result.
@@ -153,6 +155,7 @@ func benchAnalyzer(t *testing.T) *analyzer {
 
 // IMPLEMENTATION-PLAN §7.6 NFR-02: random edits of the benchmark's monster.canon equal cold.
 func TestIncrementalEqualsColdBenchMonster(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("writes a benchmark project with go run")
 	}

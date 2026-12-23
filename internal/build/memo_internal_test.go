@@ -186,8 +186,10 @@ func (z *analyzer) selectedPair(t *testing.T, selected string) *Analysis {
 
 // IMPLEMENTATION-PLAN §7.6 NFR-02: every corpus cold ≡ recorded ≡ replayed, then edited.
 func TestMemoEqualsColdCorpora(t *testing.T) {
+	t.Parallel()
 	for _, file := range corpusArchives(t) {
 		t.Run(strings.TrimSuffix(filepath.ToSlash(file), ".txtar"), func(t *testing.T) {
+			t.Parallel()
 			z := archiveAnalyzer(t, file)
 			m := z.fs.base.(roFS)
 			if at := strings.TrimPrefix(path.Join(archiveRoot, memoProject), "/"); m[at] == nil {
@@ -211,6 +213,7 @@ func TestMemoEqualsColdCorpora(t *testing.T) {
 
 // EVALUATION.md §12.2, IMPLEMENTATION-PLAN §7.6 NFR-02: replays charge and stop as runs do.
 func TestMemoBudgetCuts(t *testing.T) {
+	t.Parallel()
 	low, high := 1, budgetCeiling
 	for low < high {
 		mid := (low + high) / 2
@@ -221,9 +224,7 @@ func TestMemoBudgetCuts(t *testing.T) {
 		}
 	}
 	t.Logf("a cold analysis needs %d steps", low)
-	for n := 1; n <= low; n++ {
-		budgetSteps(t, n, memoBudgeted(t, n))
-	}
+	atBudgets(t, low, func(t *testing.T, n int) { budgetSteps(t, n, memoBudgeted(t, n)) })
 }
 
 // budgetSteps analyzes z along edits of one entry, each warm analysis as cold (log-2026-09-29 M4 B1).

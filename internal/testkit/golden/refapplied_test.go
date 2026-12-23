@@ -115,9 +115,8 @@ func TestRefAppliedTypeScriptRuns(t *testing.T) {
 	writeTestFile(t, filepath.Join(gen, tsMain), []byte(refAppliedTSRunner))
 	for _, c := range tc.Compilers {
 		out := t.TempDir()
-		args := append([]string{c.Script, "--outDir", out, "--rootDir", gen},
-			tsc.Args(tc.Typings, filepath.Join(gen, "demo.ts"), filepath.Join(gen, tsMain))...)
-		run(t, gen, tc.Node, args...)
+		printed, err := tc.Emit(c, gen, out, filepath.Join(gen, "demo.ts"), filepath.Join(gen, tsMain))
+		compiledTS(t, c, printed, err)
 		writeTestFile(t, filepath.Join(out, tsModuleType), []byte(tsModuleText))
 		if got := run(t, out, nodeCommand, tsMainJS); got != want {
 			t.Errorf("%s: typescript prints\n%s\nwant\n%s", c.Name, got, want)

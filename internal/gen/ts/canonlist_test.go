@@ -8,6 +8,7 @@ import (
 
 	"golang.org/x/tools/txtar"
 
+	"github.com/fantasim/canonlang/internal/testkit/each"
 	"github.com/fantasim/canonlang/internal/testkit/tsc"
 )
 
@@ -120,6 +121,12 @@ var (
 	}
 )
 
+// elementRun is a set of breakages made in one module.
+type elementRun struct {
+	name string
+	bs   []breakage
+}
+
 // apply breaks the first element of each section's declaration in text, and returns the broken text and the line of each break.
 func apply(t *testing.T, text string, bs []breakage) (string, []int) {
 	t.Helper()
@@ -143,24 +150,20 @@ func apply(t *testing.T, text string, bs []breakage) (string, []int) {
 func TestListElementsAreStillChecked(t *testing.T) {
 	t.Parallel()
 	tc := tsc.Find(t)
-	runs := []struct {
-		name string
-		bs   []breakage
-	}{{"excess", excesses}, {"wrong type", wrongs}}
-	for _, r := range runs {
+	runs := []elementRun{{"excess", excesses}, {"wrong type", wrongs}}
+	each.Row(t, runs, func(r elementRun) string { return r.name }, func(t *testing.T, _ int, r elementRun) {
 		name, bs := r.name, r.bs
 		path, text := bigGenerated(t, t.TempDir(), smallCount)
 		broken, lines := apply(t, text, bs)
 		writeFile(t, path, []byte(broken))
 		for _, comp := range tc.Compilers {
-			args := append([]string{comp.Script, "--noEmit"}, tsc.Args(tc.Typings, path)...)
-			out, err := run(tc, args, "")
+			out, err := tc.CheckWrong(comp, path)
 			if err == nil {
 				t.Errorf("%s on %s: tsc passes", name, comp.Name)
 			}
 			expectErrors(t, name+" on "+comp.Name, out, bs, lines)
 		}
-	}
+	})
 }
 
 // expectErrors requires tsc's output to report each breakage on one line: the file's line number, then one of the alternatives (separated by "|") of the message.

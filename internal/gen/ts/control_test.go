@@ -104,8 +104,7 @@ func controlCases() []controlRun {
 func strictCheck(t *testing.T, tc tsc.Toolchain, paths []string) {
 	t.Helper()
 	for _, c := range tc.Compilers {
-		args := append(append([]string{c.Script, "--noEmit"}, tsc.Args(tc.Typings, paths...)...), extraFlags...)
-		if out, err := run(tc, args, ""); err != nil {
+		if out, err := tc.Check(c, extraFlags, paths...); err != nil {
 			t.Errorf("%s: %v\n%s", c.Name, err, out)
 		}
 	}

@@ -38,8 +38,8 @@ func TestStableAddressesTS(t *testing.T) {
 	want := addressesWant(t, addressesTSSrc, addressesTSChecks)
 	for _, c := range tc.Compilers {
 		js := filepath.Join(gen, addressesTSOut+"-"+c.Name)
-		args := append([]string{c.Script, "--outDir", js}, tsc.Args(tc.Typings, "bk.ts", "ty.ts", "da.ts")...)
-		runIn(t, gen, exec.Command(tc.Node, args...))
+		out, err := tc.Emit(c, gen, js, filepath.Join(gen, "bk.ts"), filepath.Join(gen, "ty.ts"), filepath.Join(gen, "da.ts"))
+		compiledTS(t, c, out, err)
 		addressesCopy(t, addressesTSSrc, filepath.Join(js, addressesTSMain))
 		if err := os.WriteFile(filepath.Join(js, addressesTSPkg), []byte(addressesTSType), e2eFileMode); err != nil {
 			t.Fatal(err)

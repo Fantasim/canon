@@ -19,6 +19,7 @@ import (
 
 	canon "github.com/fantasim/canonlang/api"
 	"github.com/fantasim/canonlang/internal/diag"
+	"github.com/fantasim/canonlang/internal/testkit/each"
 )
 
 var update = flag.Bool("update", false, "rewrite api/testdata/evaluate instead of comparing")
@@ -400,8 +401,10 @@ type searchIndex struct {
 // API.md V6, API.md V7: over the examples with views, each collection of the search index heads
 // every row as the view model titles it (VIEWMODEL.md S9; its key without a title), retired alike.
 func TestEvaluateAgreesWithViewModel(t *testing.T) {
+	t.Parallel()
 	p, _ := openViewExamples(t)
-	for _, pkg := range []string{"pipeline", "resource.farm", "resource.events", "resource.heistia", "resource.vocab"} {
+	pkgs := []string{"pipeline", "resource.farm", "resource.events", "resource.heistia", "resource.vocab"}
+	each.Row(t, pkgs, func(pkg string) string { return pkg }, func(t *testing.T, _ int, pkg string) {
 		m, err := p.ViewModel(context.Background(), pkg)
 		if err != nil {
 			t.Fatal(err)
@@ -413,7 +416,7 @@ func TestEvaluateAgreesWithViewModel(t *testing.T) {
 		for _, id := range slices.Sorted(maps.Keys(idx.Search)) {
 			agree(t, p, id, idx.Search[id])
 		}
-	}
+	})
 }
 
 // agree fails unless id's Evaluate heads exactly coll's rows, each as its row titles and
@@ -542,6 +545,7 @@ func TestEvaluateFieldControl(t *testing.T) {
 // API.md V8, API.md V9 over examples/resource/farm in French: the farm's translated title, its
 // models headed by `modelTypes[<typeId>]`.
 func TestEvaluateFarmInFrench(t *testing.T) {
+	t.Parallel()
 	p, _ := openViewExamples(t)
 	res := evaluate(t, p, "resource.farm:farm", "fr")
 	if res.Title != (canon.Text{Value: "Ferme", OK: true}) || res.Path != "resource.farm:farm" {
@@ -556,6 +560,7 @@ func TestEvaluateFarmInFrench(t *testing.T) {
 // API.md V5, API.md V6 over examples/resource/heistia: every task of the form is headed, its
 // title rendered; the value's own title is its view's.
 func TestEvaluateHeistia(t *testing.T) {
+	t.Parallel()
 	p, _ := openViewExamples(t)
 	res := evaluate(t, p, "resource.heistia:heistia", "")
 	tasks := mustValue(t, p, "resource.heistia:heistia.tasks")

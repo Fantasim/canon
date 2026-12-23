@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	canon "github.com/fantasim/canonlang/api"
+	"github.com/fantasim/canonlang/internal/testkit/each"
 )
 
 // graphOf is every item Graph passes, nodes and edges apart.
@@ -40,24 +41,37 @@ func graphOf(t *testing.T, p *canon.Project) ([]*canon.GraphNode, []*canon.Graph
 // Value at its ID with its type, and every fourth target's edges (about 190 of 750) are Refs'
 // value and key refs; internal/edit's TestGraphParityExamples checks them all.
 func TestGraphParityAPI(t *testing.T) {
+	t.Parallel()
 	p, _ := openViewExamples(t)
 	nodes, edges := graphOf(t, p)
 	byTo := map[string][]*canon.GraphEdge{}
 	for _, e := range edges {
 		byTo[e.To] = append(byTo[e.To], e)
 	}
+	type probe struct {
+		n            *canon.GraphNode
+		value, edges bool
+	}
+	var probes []probe
 	targets := 0
 	for i, n := range nodes {
-		if i%8 == 0 {
-			checkNodeValue(t, p, n)
+		pr := probe{n: n, value: i%8 == 0}
+		if n.Kind != canon.NodeRoot {
+			targets++
+			pr.edges = targets%4 == 1
 		}
-		if n.Kind == canon.NodeRoot {
-			continue
-		}
-		if targets++; targets%4 == 1 {
-			checkEdgesTo(t, p, n.ID, byTo[n.ID])
+		if pr.value || pr.edges {
+			probes = append(probes, pr)
 		}
 	}
+	each.Row(t, probes, func(pr probe) string { return pr.n.ID }, func(t *testing.T, _ int, pr probe) {
+		if pr.value {
+			checkNodeValue(t, p, pr.n)
+		}
+		if pr.edges {
+			checkEdgesTo(t, p, pr.n.ID, byTo[pr.n.ID])
+		}
+	})
 }
 
 // checkNodeValue is Value at a node's ID: the same path, its Type (a root without a value aside).

@@ -107,6 +107,7 @@ func TestLoadedCopyKeepsEntries(t *testing.T) {
 // DECISIONS 486, 492 over loaded sources: each layer line of TestLayerSpreadCopyAtDepth, over b1
 // and c1 decoded from JSON, keeps or re-owns the copy's entries exactly as over the literals.
 func TestLayerLoadedCopyAtDepth(t *testing.T) {
+	t.Parallel()
 	for _, how := range []int{spreadByLoad, spreadByDir} {
 		src, files := spreadDepthVariant(how)
 		open := spreadDepthOpener(src, files)

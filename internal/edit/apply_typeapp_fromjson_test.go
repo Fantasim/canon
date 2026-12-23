@@ -11,6 +11,7 @@ import (
 // read as is written as a typed literal into Canon text, at the top level and at any depth: it
 // applies, checks clean, and its Undo restores (an edit layer: TestTypedLiteralEditLayer).
 func TestFromJSONSecondBranchCanon(t *testing.T) {
+	t.Parallel()
 	kb := edit.Member("b")
 	for _, c := range []typedLitCase{
 		{"top level, driver set before", "cn", "t: RB{x: 1}", "t: RB { x: 1 }", []edit.Operation{setAt("cn.k", kb), setAt("cn.t", edit.FromJSON(`{"x": 1}`))}},
@@ -27,6 +28,7 @@ func TestFromJSONSecondBranchCanon(t *testing.T) {
 // API.md V1, V2, E22; TYPES.md 11.4; DECISIONS 171: a FromJSON on the first branch into Canon text,
 // or on any branch into a JSON source, applies, reads back as given, and its Undo restores.
 func TestFromJSONBranchAllowed(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		name, root, want string
 		op               edit.Operation

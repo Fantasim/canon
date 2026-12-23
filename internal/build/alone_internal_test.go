@@ -83,11 +83,12 @@ func TestAloneReaders(t *testing.T) {
 
 // EVALUATION.md §8.1, §12.2, log-2026-09-29 M4 P12-r, P18: at every budget, stage C findings in order as cold.
 func TestAloneReadersBudgets(t *testing.T) {
+	t.Parallel()
 	for _, c := range aloneCases {
 		t.Run(path.Base(c.archive), func(t *testing.T) {
 			need := c.need(t)
 			t.Logf("a cold analysis needs %d steps", need)
-			for n := 1; n <= need; n++ {
+			atBudgets(t, need, func(t *testing.T, n int) {
 				z := c.budgeted(t, n)
 				warm, cold := z.pairSel(t, c.sel)
 				same(t, fmt.Sprintf("budget %d, first", n), warm, cold)
@@ -96,7 +97,7 @@ func TestAloneReadersBudgets(t *testing.T) {
 					warm, cold = z.pairSel(t, c.sel)
 					same(t, fmt.Sprintf("budget %d, step %d", n, i), warm, cold)
 				}
-			}
+			})
 		})
 	}
 }
@@ -161,6 +162,7 @@ func (c aloneCase) budgeted(t *testing.T, n int) *analyzer {
 
 // EVALUATION.md §8.1, log-2026-09-29 M4 P18: the benchmark's items replay stage C beside twin, as cold.
 func TestAloneBenchItems(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("writes a benchmark project with go run")
 	}

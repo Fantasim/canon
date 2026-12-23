@@ -14,6 +14,7 @@ import (
 	"github.com/fantasim/canonlang/internal/edit"
 	"github.com/fantasim/canonlang/internal/eval"
 	"github.com/fantasim/canonlang/internal/project"
+	"github.com/fantasim/canonlang/internal/testkit/each"
 	testfixture "github.com/fantasim/canonlang/internal/testkit/fixture"
 	"github.com/fantasim/canonlang/internal/types"
 	"github.com/fantasim/canonlang/internal/value"
@@ -415,16 +416,21 @@ func editableBy(s *edit.Snapshot, path string, op edit.Op) bool {
 // API.md M6, E4 (M4 acceptance item 3): the seeds of FuzzMinimalWriteAll apply every operation
 // but Unretire (always refused) and edit every example package holding an editable value.
 func TestMinimalWriteAllOps(t *testing.T) {
+	t.Parallel()
 	dir, roots := exampleRoots(t)
 	fz := openFuzzProject(t, dir, roots)
+	seeds := fz.seeds(0)
+	wrote := make([]bool, len(seeds))
+	each.Row(t, seeds, func(s fuzzSeed) string { return s.pkg }, func(t *testing.T, i int, s fuzzSeed) {
+		wrote[i] = applyChecked(t, fz.env, fz.a, fz.draw(s.raw[1:], seedN, seedS), false)
+	})
 	applied, pkgs := map[edit.Op]int{}, map[string]int{}
-	for _, seed := range fz.seeds(0) {
-		ops := fz.draw(seed.raw[1:], seedN, seedS)
+	for i, seed := range seeds {
 		if seed.editable {
 			pkgs[seed.pkg] += 0
 		}
-		if applyChecked(t, fz.env, fz.a, ops, false) {
-			applied[ops[0].Kind]++
+		if wrote[i] {
+			applied[fz.draw(seed.raw[1:], seedN, seedS)[0].Kind]++
 			pkgs[seed.pkg]++
 		}
 	}

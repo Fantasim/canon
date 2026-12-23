@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	canon "github.com/fantasim/canonlang/api"
+	"github.com/fantasim/canonlang/internal/testkit/each"
 )
 
 // vrKeys are the key classes the sweep tries (API.md 6.1, N2, N4): a word, keys that are no word
@@ -367,6 +368,7 @@ func TestVrStemPortable(t *testing.T) {
 // key class, is refused writing nothing, or its Undo applies and gives back every byte and the value,
 // order included; none ends in ErrInternal.
 func TestEditValuedRouteSweep(t *testing.T) {
+	t.Parallel()
 	var rows []vrRow
 	for _, r := range vrTables {
 		for _, v := range []vrVariant{vrPlain, vrFiles, vrPoisoned, vrStable} {
@@ -378,16 +380,34 @@ func TestEditValuedRouteSweep(t *testing.T) {
 			rows = append(rows, vrRows(r, v)...)
 		}
 	}
-	failed, verdicts := 0, map[string]int{}
-	for _, row := range rows {
+	found := make([]vrFound, len(rows))
+	each.Row(t, rows, func(row vrRow) string { return row.name }, func(t *testing.T, i int, row vrRow) {
 		verdict, problem := vrOutcome(t, row)
-		verdicts[verdict]++
 		if problem != "" {
-			failed++
 			t.Errorf("API.md E22, %s %s: %s", row.name, row.op.Path, problem)
 		}
+		found[i] = vrFound{verdict, problem != ""}
+	})
+	vrTally(t, found)
+}
+
+// vrFound is a row's verdict, and whether it has a problem.
+type vrFound struct {
+	verdict string
+	failed  bool
+}
+
+// vrTally logs how many rows found holds, how many failed, and each verdict's count.
+func vrTally(t *testing.T, found []vrFound) {
+	t.Helper()
+	failed, verdicts := 0, map[string]int{}
+	for _, f := range found {
+		verdicts[f.verdict]++
+		if f.failed {
+			failed++
+		}
 	}
-	t.Logf("%d rows, %d failed", len(rows), failed)
+	t.Logf("%d rows, %d failed", len(found), failed)
 	for _, v := range slices.Sorted(maps.Keys(verdicts)) {
 		t.Logf("%5d %s", verdicts[v], v)
 	}

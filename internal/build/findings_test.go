@@ -98,6 +98,7 @@ func checkCase(t *testing.T, p *build.Project, selectors []string) *build.BuildR
 
 // IMPLEMENTATION-PLAN.md §7.2: each case builds a project and prints the findings of build's codes.
 func TestFindings(t *testing.T) {
+	t.Parallel()
 	golden.Run(t, "testdata/findings/*.txtar", func(t *testing.T, c golden.Case) []byte {
 		t.Helper()
 		return []byte(render(t, buildCase(t, c.Archive).Findings))

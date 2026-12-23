@@ -271,6 +271,7 @@ func checkLines(t *testing.T, c symCase, plan *edit.Plan) {
 // API.md M6, M8, DEP-02 (found by FuzzMinimalWriteAll): heistia's dependent field set by a bare
 // word, alone, at none or in its record, writes the key of the branch its event's entry selects.
 func TestSetJSONDependentSymbol(t *testing.T) {
+	t.Parallel()
 	dir, roots := exampleRoots(t)
 	fz := openFuzzProject(t, dir, roots)
 	const heistia = "@resource/Server/System/heistia_config.json"

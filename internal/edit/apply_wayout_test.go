@@ -165,6 +165,7 @@ type wayRow struct {
 // following it makes the op pass; Editable, Apply and Apply with AllowErrors agree (editableWay), the
 // edit layer active or not, but for a way the base verdict itself gives in one state only.
 func TestWayOutRefusals(t *testing.T) {
+	t.Parallel()
 	for _, c := range wayRows {
 		for _, layers := range c.in.sessions(c.layer) {
 			t.Run(c.name, func(t *testing.T) {

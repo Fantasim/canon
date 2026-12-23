@@ -66,6 +66,7 @@ func FuzzMinimalWriteAll(f *testing.F) {
 		addSeeds(f, projects)
 	}
 	f.Fuzz(func(t *testing.T, raw []byte, n int64, s string) {
+		t.Parallel() // the seeds: while fuzzing, a process still takes one input at a time
 		if len(raw) == 0 {
 			return
 		}

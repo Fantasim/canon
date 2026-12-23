@@ -4,11 +4,13 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"strings"
 	"testing"
 
 	canon "github.com/fantasim/canonlang/api"
 	"github.com/fantasim/canonlang/api/vm"
 	viewgen "github.com/fantasim/canonlang/internal/gen/view"
+	"github.com/fantasim/canonlang/internal/testkit/each"
 )
 
 // viewPackages are M3 item 5's packages (IMPLEMENTATION-PLAN.md §6), their emit view file and golden.
@@ -39,14 +41,16 @@ func openViewExamples(t *testing.T) (*canon.Project, *memFS) {
 // API.md R9, VIEWMODEL.md J5: JSON() is the emit view file and golden, the package built alone,
 // with M3 item 2's, vocab with heistia, or all nine: `drivers` cover every package (12.3).
 func TestViewModelEqualsEmitView(t *testing.T) {
+	t.Parallel()
+	sets := [][]string{{"pipeline", "resource.farm", "resource.events"}, {"resource.vocab", "resource.heistia"}}
 	all := make([]string, len(viewPackages))
 	for i, c := range viewPackages {
-		sameAsEmitView(t, []string{c.pkg})
+		sets = append(sets, []string{c.pkg})
 		all[i] = c.pkg
 	}
-	sameAsEmitView(t, []string{"pipeline", "resource.farm", "resource.events"})
-	sameAsEmitView(t, []string{"resource.vocab", "resource.heistia"})
-	sameAsEmitView(t, all)
+	each.Row(t, append(sets, all), func(sel []string) string { return strings.Join(sel, ",") }, func(t *testing.T, _ int, sel []string) {
+		sameAsEmitView(t, sel)
+	})
 }
 
 // sameAsEmitView builds sel's view models, then compares each with its package's ViewModel.
@@ -101,6 +105,7 @@ func TestViewModelWithoutEmit(t *testing.T) {
 
 // API.md R10: decoded into package vm and written again, a model keeps its bytes (J1).
 func TestViewModelDecodeRoundTrip(t *testing.T) {
+	t.Parallel()
 	p, _ := openViewExamples(t)
 	for _, c := range viewPackages {
 		m, err := p.ViewModel(context.Background(), c.pkg)
@@ -123,6 +128,7 @@ func TestViewModelDecodeRoundTrip(t *testing.T) {
 
 // API.md §5.4, S11, O6: a name of no package, a selector, a cancelled call, a closed project.
 func TestViewModelErrors(t *testing.T) {
+	t.Parallel()
 	p, _ := openViewExamples(t)
 	for _, pkg := range []string{"nosuch", "resource...", "./pipeline", "", "pipeline/potion.canon", "Pipeline"} {
 		if _, err := p.ViewModel(context.Background(), pkg); !errors.Is(err, canon.ErrUnknownPackage) {

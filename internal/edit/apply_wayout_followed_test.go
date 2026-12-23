@@ -106,6 +106,7 @@ func afterWay(fsys mapFS, f followed) (mapFS, string) {
 // API.md 7.2, W11, W11a (DECISIONS 305, 462, 591): each row is refused with its way out (editableWay),
 // and once the way is followed the same op passes, Editable and Apply alike.
 func TestWayOutFollowed(t *testing.T) {
+	t.Parallel()
 	for _, c := range followRows {
 		for _, layers := range c.in.sessions(c.layer) {
 			t.Run(c.layer+"/"+c.op.Path, func(t *testing.T) {

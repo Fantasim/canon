@@ -32,6 +32,7 @@ func exhausted(t *testing.T, n int) bool {
 
 // EVALUATION.md §12.2, IMPLEMENTATION-PLAN §7.6 NFR-02: at every budget, replayed entries stop as cold ones.
 func TestIncrementalBudgetCuts(t *testing.T) {
+	t.Parallel()
 	low, high := 1, budgetCeiling
 	for low < high { // the least budget the cold analysis does not exhaust
 		mid := (low + high) / 2

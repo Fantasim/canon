@@ -47,6 +47,7 @@ func (l layerKeyLevel) old() string {
 // `[x]` naming the renamed instance's entry, first's or second's, is one `layer` ref, active or
 // not, rewritten once (`["a b"]` for a non-word); the other instance's is none, its rename applies.
 func TestRefsLayerKeySegment(t *testing.T) {
+	t.Parallel()
 	var rows []layerKeyRow
 	for _, lines := range [][]string{{"first"}, {"second"}, {"first", "second"}, {"second", "second[]"}, {"first[]", "second[]"},
 		{"first[k]"}, {"second[k]"}, {"first[k]", "second[k]"}, {"second", "second[]", "second[k]"}} {
@@ -59,7 +60,10 @@ func TestRefsLayerKeySegment(t *testing.T) {
 	for _, l := range layerKeyLevels() {
 		for _, r := range rows {
 			name := fmt.Sprintf("%s active %v %s rename %s to %q", l.name, r.active, strings.Join(r.lines, "+"), r.of, r.to)
-			t.Run(name, func(t *testing.T) { layerKeyCase(t, l, r) })
+			t.Run(name, func(t *testing.T) {
+				t.Parallel()
+				layerKeyCase(t, l, r)
+			})
 		}
 	}
 }

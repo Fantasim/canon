@@ -115,7 +115,7 @@ func goTest(t *testing.T, files map[string][]byte, env ...string) ([]byte, error
 	run(t, dir, exec.Command("go", "vet", "./..."))
 	cmd := exec.Command("go", "test", "-race", "-count=1", "./...")
 	cmd.Dir = dir
-	cmd.Env = append(append(os.Environ(), "GOTOOLCHAIN=local", "GOFLAGS=-mod=mod", "GOPROXY=off", "GOWORK=off"), env...)
+	cmd.Env = append(append(os.Environ(), "GOTOOLCHAIN=local", "GOFLAGS=-mod=mod -trimpath", "GOPROXY=off", "GOWORK=off"), env...)
 	return cxx.Combined(cmd)
 }
 

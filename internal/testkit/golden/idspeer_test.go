@@ -103,11 +103,10 @@ func TestIDsPeerTypeScriptDecodes(t *testing.T) {
 	want := idsPeerWant(t, archive, "ts")
 	for _, c := range tc.Compilers {
 		out := t.TempDir()
-		args := append([]string{c.Script, "--outDir", out, "--rootDir", dir},
-			tsc.Args(tc.Typings, joinAll(dir, idsPeerTSFiles)...)...)
-		run(t, dir, tc.Node, args...)
+		printed, err := tc.Emit(c, dir, out, joinAll(dir, idsPeerTSFiles)...)
+		compiledTS(t, c, printed, err)
 		writeTestFile(t, filepath.Join(out, tsModuleType), []byte(tsModuleText))
-		args = append([]string{idsPeerTSJS}, idsPeerCaseFiles(dir, archive)...)
+		args := append([]string{idsPeerTSJS}, idsPeerCaseFiles(dir, archive)...)
 		if got := run(t, out, nodeCommand, args...); got != want {
 			t.Errorf("%s: typescript prints\n%s\nwant\n%s", c.Name, got, want)
 		}

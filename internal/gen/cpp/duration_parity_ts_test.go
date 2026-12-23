@@ -64,8 +64,7 @@ func clockTSBuild(t *testing.T) (dir string, sources []string) {
 // clockTSRun compiles the sources with compiler c and runs durCases' files through the runner: its lines.
 func clockTSRun(t *testing.T, tc tsc.Toolchain, c tsc.Compiler, dir string, sources []string) []string {
 	t.Helper()
-	args := append([]string{c.Script, "--outDir", filepath.Join(dir, "js")}, tsc.Args(tc.Typings, sources...)...)
-	if out, err := exec.Command(tc.Node, args...).CombinedOutput(); err != nil {
+	if out, err := tc.Emit(c, dir, filepath.Join(dir, "js"), sources...); err != nil {
 		t.Fatalf("%s: %v\n%s", c.Name, err, out)
 	}
 	cases := make([]string, len(durCases))

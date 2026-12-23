@@ -77,6 +77,7 @@ func TestP1KeyedListKeys(t *testing.T) {
 // integers, a member name or wire value for an enum, a ref's target key for a dependent map,
 // and a JSON string equal to a literal of a literal union as that literal.
 func TestP2MapKeys(t *testing.T) {
+	t.Parallel()
 	checkCanon(t, lawFixture(t, nil, "a"), []canonCase{
 		{"a:byColor[red]", "a:byColor[red]", "1"},
 		{`a:byColor["GREEN"]`, "a:byColor[green]", "2"},

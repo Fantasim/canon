@@ -27,6 +27,7 @@ type layerRefKeysRow struct {
 // collection holds: renaming mobs' wolf, mobs' bear or beasts' wolf lists and rewrites its own
 // lines once, never another mob's nor a same-keyed entry of another collection.
 func TestRefsLayerRefKeySegmentOthers(t *testing.T) {
+	t.Parallel()
 	rows := []layerRefKeysRow{
 		{"p:mobs[wolf]", "{mw}", "wolf", "timber", []int{8}, []int{28}}, // 28: z1's line, 29: z2's
 		{"p:mobs[bear]", "{mb}", "bear", "grizzly", []int{5, 6}, []int{28, 29}},

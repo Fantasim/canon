@@ -253,6 +253,7 @@ var deepCases = []deepCase{
 // a `partial` object's unknown keys beside pairs slots and in path objects, in place; the file
 // decodes to the field default, stays canonical, and its Undo restores.
 func TestE6PartialKeepsDeepUnknownKeys(t *testing.T) {
+	t.Parallel()
 	checkDeep(t, deepSrc, deepJSON, deepCases)
 }
 

@@ -51,6 +51,7 @@ type recheckCase struct {
 
 // GRAMMAR.md LEX-08, §2.3, API.md V2 (DECISIONS 378): the reserved-word goldens re-check clean.
 func TestReservedMemberRecheck(t *testing.T) {
+	t.Parallel()
 	cases := []recheckCase{
 		{"reserved_member_json", nil},
 		{"reserved_member_source", nil},

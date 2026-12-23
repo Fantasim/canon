@@ -7,7 +7,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/fantasim/canonlang/internal/diag"
 	"github.com/fantasim/canonlang/internal/syntax"
+	"github.com/fantasim/canonlang/internal/testkit/each"
 )
 
 // sampleEvery keeps the property tests fast: one position in so many is tried, the offset
@@ -89,23 +91,30 @@ func blockable(toks []syntax.Token, i int) bool {
 
 // FORMATTER.md §8: a comment added anywhere it can stand keeps every guarantee.
 func TestInjectedComments(t *testing.T) {
+	t.Parallel()
 	examples := exampleFiles(t)
-	for k, ex := range append(examples, corpusWants(t)...) {
+	inputs := append(examples, corpusWants(t)...)
+	own, edits := make([][]diag.Code, len(inputs)), make([][]edit, len(inputs))
+	for k, ex := range inputs {
 		base := parse(t, ex.path, ex.data)
-		step := every(sampleEvery)
-		if k >= len(examples) {
+		own[k], edits[k] = codes(base.bag), injections(base.file)
+	}
+	parts := partsOf(len(inputs), func(k int) int { return len(edits[k]) })
+	each.Row(t, parts, func(p part) string { return inputs[p.k].key() }, func(t *testing.T, _ int, p part) {
+		ex, step := inputs[p.k], every(sampleEvery)
+		if p.k >= len(examples) {
 			step = every(corpusEvery)
 		}
-		for i, e := range injections(base.file) {
-			if (i+k)%step != 0 {
+		for i := p.lo; i < p.hi; i++ {
+			if (i+p.k)%step != 0 {
 				continue
 			}
-			in := parse(t, ex.path, apply(ex.data, []edit{e}))
-			if slices.Equal(codes(in.bag), codes(base.bag)) {
+			in := parse(t, ex.path, apply(ex.data, edits[p.k][i:i+1]))
+			if slices.Equal(codes(in.bag), own[p.k]) {
 				checkFormatted(t, ex.path, in, mustFile(t, in.file))
 			}
 		}
-	}
+	})
 }
 
 // relaid is src with more spaces between tokens, and line breaks after every "(", "[" and ","

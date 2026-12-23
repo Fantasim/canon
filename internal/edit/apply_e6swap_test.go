@@ -239,6 +239,7 @@ var thirdCases = []deepCase{
 // a sibling field keeps its kept keys; a kept key before a tag stays first; a new slot or key is
 // placed in declaration order, slot and inline keys counted, after the kept keys of its slot.
 func TestE6PartialSwapKeepsSiblings(t *testing.T) {
+	t.Parallel()
 	checkDeep(t, swapSrc, swapJSON, swapCases)
 	checkDeep(t, partialSrc, partialJSON, thirdCases)
 }

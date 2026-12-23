@@ -73,7 +73,7 @@ func command(dir string, env []string, limit time.Duration, name string, args ..
 
 // runGoTarget runs `go test` on the module of every package (CONFORMANCE.md §7.1).
 func runGoTarget(dir string, tg ftarget) fverdict {
-	env := append(os.Environ(), "GOTOOLCHAIN=local", "GOFLAGS=-mod=mod", "GOPROXY=off", "GOWORK=off", "GOAMD64="+tg.goamd)
+	env := append(os.Environ(), "GOTOOLCHAIN=local", "GOFLAGS=-mod=mod -trimpath", "GOPROXY=off", "GOWORK=off", "GOAMD64="+tg.goamd)
 	out, err := command(dir, env, goTestTimeout, goTool, "test", "-count=1", "./...")
 	if err == nil {
 		return fverdict{}

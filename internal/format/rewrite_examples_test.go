@@ -10,6 +10,7 @@ import (
 
 	"github.com/fantasim/canonlang/internal/format"
 	"github.com/fantasim/canonlang/internal/syntax"
+	"github.com/fantasim/canonlang/internal/testkit/each"
 	"github.com/fantasim/canonlang/internal/testkit/golden"
 )
 
@@ -193,34 +194,73 @@ const (
 	removeEvery, insertEvery                   = 43, 5
 	floorRemoved, floorReplaced, floorInserted = 55, 250, 80
 	floorMoved, minMoved                       = 60, 2
+	partLen                                    = 100 // the items of one part
 )
+
+// part is the items lo to hi of input k: a row of the examples' tests, so that the largest example, cut in many, does
+// not run on alone after every other.
+type part struct{ k, lo, hi int }
+
+// partsOf cuts the n(k) items of each of the inputs, in order, into parts of partLen.
+func partsOf(inputs int, n func(k int) int) []part {
+	var out []part
+	for k := range inputs {
+		for lo := 0; lo < n(k); lo += partLen {
+			out = append(out, part{k, lo, min(lo+partLen, n(k))})
+		}
+	}
+	return out
+}
 
 // rewrites counts the Rewrites TestRewriteExamples checked.
 type rewrites struct{ removed, replaced, inserted, moved int }
 
 // FORMATTER.md §13, API.md M5, M6 on the examples and the corpus: checkNode, insert/moveCopies.
 func TestRewriteExamples(t *testing.T) {
+	t.Parallel()
+	inputs := append(exampleFiles(t), corpusWants(t)...)
+	trees, nodes := make([]*syntax.File, len(inputs)), make([][]syntax.Node, len(inputs))
+	for k, ex := range inputs {
+		trees[k] = parse(t, ex.path, ex.data).file
+		nodes[k] = items(trees[k])
+	}
+	parts := partsOf(len(inputs), func(k int) int { return len(nodes[k]) })
+	counts := make([]rewrites, len(parts))
+	each.Row(t, parts, func(p part) string { return inputs[p.k].key() }, func(t *testing.T, i int, p part) {
+		counts[i] = rewritePart(t, inputs[p.k], trees[p.k], nodes[p.k], p)
+	})
 	var got rewrites
-	for _, ex := range append(exampleFiles(t), corpusWants(t)...) {
-		f := parse(t, ex.path, ex.data).file
-		for i, n := range items(f) {
-			if sampled(ex.key(), i, insertEvery) {
-				got.inserted += insertCopies(t, ex, f, n)
-				got.moved += moveCopies(t, ex, f, n)
-			}
-			if !sampled(ex.key(), i, removeEvery) {
-				continue
-			}
-			removed, replaced := checkNode(t, ex, f, n)
-			got.removed += removed
-			got.replaced += replaced
-		}
+	for _, c := range counts {
+		got.removed += c.removed
+		got.replaced += c.replaced
+		got.inserted += c.inserted
+		got.moved += c.moved
 	}
 	t.Logf("%+v", got)
 	floor := rewrites{floorRemoved, floorReplaced, floorInserted, floorMoved}
 	if !*full && (got.removed < floor.removed || got.replaced < floor.replaced || got.inserted < floor.inserted || got.moved < floor.moved) {
 		t.Errorf("%+v: fewer rewrites than %+v", got, floor)
 	}
+}
+
+// rewritePart is TestRewriteExamples on the sampled nodes among p of f, whose nodes are nodes.
+func rewritePart(t *testing.T, ex example, f *syntax.File, nodes []syntax.Node, p part) rewrites {
+	t.Helper()
+	var got rewrites
+	for i := p.lo; i < p.hi; i++ {
+		n := nodes[i]
+		if sampled(ex.key(), i, insertEvery) {
+			got.inserted += insertCopies(t, ex, f, n)
+			got.moved += moveCopies(t, ex, f, n)
+		}
+		if !sampled(ex.key(), i, removeEvery) {
+			continue
+		}
+		removed, replaced := checkNode(t, ex, f, n)
+		got.removed += removed
+		got.replaced += replaced
+	}
+	return got
 }
 
 // checkNode removes n, then writes its single-line text over it, and counts the Rewrites made:

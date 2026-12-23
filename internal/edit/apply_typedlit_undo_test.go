@@ -155,6 +155,7 @@ func addM(root string, v edit.Lit) edit.Operation {
 // map branch is not the one a bare `[…]` or `{…}` reads as is a ValueError bound for Canon text,
 // nothing written; on the first branch, or bound for a JSON source, it applies and undoes.
 func TestTypedLiteralItemIntoSecondBranch(t *testing.T) {
+	t.Parallel()
 	refused(t, typedUndoFS(), []namedOps{
 		{"Insert, a list on the second branch", []edit.Operation{insertR("rb")}},
 		{"AddEntry, a map on the second branch", []edit.Operation{addM("rb", edit.Str("y"))}},
@@ -169,6 +170,7 @@ func TestTypedLiteralItemIntoSecondBranch(t *testing.T) {
 // the branch its record computes, whatever Canon text would read: a case or an applied record there
 // is set, reset and restored by its Undo.
 func TestTypedLiteralJSONUndo(t *testing.T) {
+	t.Parallel()
 	for _, op := range []edit.Operation{
 		setAt("vj.s", edit.Case{Name: "sq", Fields: edit.Obj{"n": edit.Int(2)}}),
 		reset("vj.s"),

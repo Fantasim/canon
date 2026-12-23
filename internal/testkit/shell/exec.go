@@ -12,16 +12,17 @@ import (
 // execute runs path with an empty environment (env -i) and stdin, returning its stdout; a failure
 // carries the process's stderr. A process still running after runTimeout is killed.
 func execute(stdin io.Reader, path string, args ...string) ([]byte, error) {
-	return executeWithin(runTimeout, stdin, path, args...)
+	return executeWithin(runTimeout, "", stdin, path, args...)
 }
 
-// executeWithin is execute with the time limit given: the shell is killed at limit, and a
+// executeWithin is execute with the time limit given, in dir ("" for the test's own directory): the shell is killed at limit, and a
 // grandchild that outlives it while holding an output pipe is an error after waitDelay.
-func executeWithin(limit time.Duration, stdin io.Reader, path string, args ...string) ([]byte, error) {
+func executeWithin(limit time.Duration, dir string, stdin io.Reader, path string, args ...string) ([]byte, error) {
 	var stdout, stderr bytes.Buffer
 	// Not exec.CommandContext: gosec G204 reads its variable path as a tainted launch (as benchkit/helper_linux.go does).
 	cmd := &exec.Cmd{
 		Path:      path,
+		Dir:       dir,
 		Args:      append([]string{path}, args...),
 		Env:       []string{},
 		Stdin:     stdin,

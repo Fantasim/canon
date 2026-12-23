@@ -156,7 +156,7 @@ func (b *binBuilt) goExes(t *testing.T) []*binExe {
 		m := mods[root]
 		if m == nil {
 			m = &goModuleDir{dir: workDir(t, "go")}
-			m.args = []string{"build", "-o", filepath.Join(m.dir, exeDir) + string(filepath.Separator)}
+			m.args = []string{"build", "-trimpath", "-o", filepath.Join(m.dir, exeDir) + string(filepath.Separator)}
 			b.goTree(t, m.dir, root, module)
 			mods[root] = m
 		}
@@ -386,8 +386,7 @@ func (b *binBuilt) tsExes(t *testing.T, tc tsc.Toolchain) []*binExe {
 			start: func(mode ...string) *exec.Cmd { return nodeCmd(tc, out, js, mode) }})
 	}
 	writeFiles(t, src, files)
-	args := append([]string{tc.Compilers[0].Script, "--outDir", out, "--rootDir", src}, tsc.Args(tc.Typings, drivers...)...)
-	if res, err := exec.Command(tc.Node, args...).CombinedOutput(); err != nil {
+	if res, err := tc.Emit(tc.Compilers[0], src, out, drivers...); err != nil {
 		t.Fatalf("%s: %v\n%s", tc.Compilers[0].Name, err, res)
 	}
 	writeFiles(t, out, map[string][]byte{packageJSON: []byte(moduleType)})

@@ -176,6 +176,7 @@ var boundOps = [][]edit.Operation{
 // bound record's defaults are computed with its parameters bound, so every edit applies, active
 // layer, and its Undo restores every value with the layer active and not (E22: values, not text).
 func TestBoundDefaultLayerLine(t *testing.T) {
+	t.Parallel()
 	laws := boundLaws()
 	for _, law := range []string{"same", "other", "given", "emptyP", "emptyP2", "h2"} {
 		for _, ops := range boundOps {

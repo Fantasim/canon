@@ -193,7 +193,7 @@ func compile(t *testing.T, w *world, files map[string][]byte, paths []string, sm
 func run(t *testing.T, dir string, cmd *exec.Cmd) []byte {
 	t.Helper()
 	cmd.Dir = dir
-	cmd.Env = append(os.Environ(), "GOTOOLCHAIN=local", "GOFLAGS=-mod=mod", "GOPROXY=off", "GOWORK=off")
+	cmd.Env = append(os.Environ(), "GOTOOLCHAIN=local", "GOFLAGS=-mod=mod -trimpath", "GOPROXY=off", "GOWORK=off")
 	out, err := cxx.Combined(cmd)
 	if err != nil {
 		t.Fatalf("%s: %v\n%s", strings.Join(cmd.Args, " "), err, out)

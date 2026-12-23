@@ -107,7 +107,6 @@ func sourceProblems(t *testing.T, tool shell.Tool, content string, want map[stri
 // mutantProblems is sourceProblems for a file that may not be shell: one the shell rejects (Source would fail the test) is a problem, a command it ran before that too.
 func mutantProblems(t *testing.T, tool shell.Tool, content string, want map[string]shell.Var, sentinel string) []string {
 	t.Helper()
-	t.Chdir(t.TempDir()) // a mutant that redirects writes where Source runs it, never in the package directory
 	file := filepath.Join(t.TempDir(), "m.sh")
 	if err := os.WriteFile(file, []byte(content), 0o600); err != nil {
 		t.Fatal(err)
@@ -246,7 +245,6 @@ func TestRunOracleReportsMutantQuoting(t *testing.T) {
 	for _, tool := range posixTools(tl) {
 		t.Run(tool.Name, func(t *testing.T) {
 			tool = tool.OrSkip(t)
-			t.Chdir(t.TempDir()) // a mutant that redirects writes where Source runs it, never in the package directory
 			dir := t.TempDir()
 			content, want := runFile(t, baitPkg(dir), "")
 			if probs := sourceProblems(t, tool, content, want, dir); len(probs) > 0 {

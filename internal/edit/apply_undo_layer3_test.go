@@ -157,6 +157,7 @@ func TestLayerLineTextTokens(t *testing.T) {
 // another, its lines plain, creating entries, or spreading a template: none fails inside, every
 // Undo applies and gives every value back in each view.
 func TestUndoTwoLayersRandom(t *testing.T) {
+	t.Parallel()
 	m := func(s string) edit.Lit { return edit.Member(s) }
 	pool := []edit.Operation{
 		setAt("quests.slay.goal", m("collect")), setAt("quests.slay.goal", m("kill")),

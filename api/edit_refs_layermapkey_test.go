@@ -17,6 +17,7 @@ const layerMapKeySrc = "package p\n\nrecord I {\n  id: String\n}\n\nrecord T {\n
 // dependent map or, as a selector, a list keyed by the ref, is a `layer` ref of the item it names,
 // listed once and rewritten once in its form, active or not; the Undo gives the bytes back.
 func TestRefsLayerRefTypedKeySegment(t *testing.T) {
+	t.Parallel()
 	rows := []struct{ before, after string }{
 		{"weights[{s}]: 4", "weights[y]: 4"},
 		{"weights[\"{s}\"]: 4", "weights[\"y\"]: 4"},

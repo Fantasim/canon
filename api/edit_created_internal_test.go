@@ -69,6 +69,7 @@ type createdCase struct {
 // creates or removes, or through a linked project, is judged as canon check then judges the files
 // it leaves. b's base appears with the first potion; a's stays, emptied, when its last item goes (N6).
 func TestEditCreatedUnderWalk(t *testing.T) {
+	t.Parallel()
 	cases := []createdCase{
 		{"a potion, b's base created", []Op{AddEntry("a:items", Key("pot"), Source("{ kind: potion }"))}, true, false, false},
 		{"a potion over d's bound, through d's dangling link", []Op{AddEntry("a:items", Key("pot"), Source("{ kind: potion, v: 2 }"))}, false, false, false},

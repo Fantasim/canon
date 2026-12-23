@@ -170,6 +170,7 @@ func budgetBuild(t *testing.T, fsys mapFS, targets ...ir.Target) []build.Output 
 
 // CODEGEN.md §2.11, D-SIZE (DECISIONS 435): no generated function of project (a) or (b) passes ir.PartLines unless it is one statement.
 func TestGeneratedFunctionsStayInTheBudget(t *testing.T) {
+	t.Parallel()
 	pkgs := budgetPackages()
 	modeOf, wantModes := map[string]string{}, map[string]bool{}
 	for _, p := range pkgs {
@@ -330,6 +331,7 @@ func (e edge) weights(t *testing.T) (base, big, small int) {
 
 // CODEGEN.md §2.11, DECISIONS 435: a body of exactly ir.PartLines lines is not cut, one more is.
 func TestPartLinesIsTheExactBoundary(t *testing.T) {
+	t.Parallel()
 	for _, e := range edges {
 		base, big, small := e.weights(t)
 		for _, lines := range []int{ir.PartLines - 1, ir.PartLines, ir.PartLines + 1} {
