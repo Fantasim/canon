@@ -9266,8 +9266,20 @@ round 2", "PS1 review", "PS2 round 2"):
      names and the parameter names of a data emit's opens are refused to a #define only where a
      package the run reads has a C data emit: a project of 0.5.2 has none and gives up no name. (3) In
      pfx_SnapshotBytes the length member is the value's Canon name with _len, escaped as a whole, so a
-     value named new or time has one. (4) A define table a C data emit reads is pfx_d_<Table>Defines in
-     its .gen.c, <Table> as C++ names it. (5) A refused c mode is judged by what baked, data and types
+     value named new or time has one. (4) A define table a C data emit reads is
+     pfx_d_<package>_<Table>Defines in its .gen.c, <package> as in the pool's name (747 (2)), so that two
+     packages under one prefix may read one table, and <Table> as C++ names it. (5) A refused c mode is judged by what baked, data and types
      have in common. Reason: a nested row has no handle in data mode; a point release takes no name
      from a program that compiled (713); and an escape that makes a second refusal is no escape (the
      review of IR-CBIN, v0.5.3 run, 2026-12-23).
+
+780. **C and values that hold nothing (CODEGEN.md §8a.2, §8a.5 CS-14, §8a.6 CS-20; amends 748 (3)).**
+     (1) A record that has no view is read by nothing that would fill one: a list or map of it has Len,
+     At or ValueAt, KeyAt and Find, and no ReadAt, ReadValueAt, Begin or Next, in both modes. In data
+     mode, where no row handle tells an absent element from a present one, the ReadAt or ReadValueAt of
+     an optional element, and the Read<Fn>Cell of an optional result, stay without their out parameter
+     and return whether it is present. (2) A Never? field or result takes no column, no getter and no
+     member in baked mode, as its view already has none: it holds nothing. Reason: v0.5.2 wrote ReadAt
+     and Next over a view type that is not declared, so the C did not compile, and stopped canon build
+     with an internal error on a Never? field; both are failures to build, no wrong value (found by
+     IR-CBIN's builder, reproduced on v0.5.2's code, v0.5.3 run, 2026-12-23).
