@@ -16,6 +16,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/fantasim/canonlang/internal/testkit/benchkit"
 	"github.com/fantasim/canonlang/internal/testkit/cxx"
 )
 
@@ -40,7 +41,7 @@ func TestMain(m *testing.M) {
 		os.Exit(1)
 	}
 	objectDir = dir
-	code := m.Run()
+	code := benchkit.Main(m, os.Getenv(benchkit.HelperEnv))
 	_ = os.RemoveAll(dir)
 	os.Exit(code)
 }

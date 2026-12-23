@@ -17,7 +17,7 @@ TEST_TIMEOUT ?= 60m
 # How many packages the test target runs at once: the -p of GOFLAGS where the user's go settings hold one, else one per
 # CPU as go does, up to 6, where the whole run peaked at 5.6 to 6.7 GiB on 24 CPUs (at 8, 7.4). TEST_PKGS=6 sets it
 # whatever GOFLAGS says.
-TEST_PKGS ?= $(shell p=$$(go env GOFLAGS | tr ' ' '\n' | sed -n 's/^-p=//p' | tail -n 1); \
+TEST_PKGS ?= $(shell p=$$(go env GOFLAGS | tr ' ' '\n' | sed -n "s/^\(['\"]\{0,1\}\)--\{0,1\}p=\([0-9]\{1,\}\)\1\$$/\2/p" | tail -n 1); \
 	n=$$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4); \
 	if [ -n "$$p" ]; then echo "$$p"; elif [ "$$n" -lt 6 ]; then echo "$$n"; else echo 6; fi)
 # The packages that take longest, longest first: go starts packages in the order given and runs each once, so none of

@@ -17,7 +17,6 @@ const quiet = 1500 * time.Millisecond
 // re-checks its package and importers (a, b; not c), evaluates after it, publishes one event with
 // cause edit and the result's revision, which the project reads next.
 func TestEditApplies(t *testing.T) {
-	t.Parallel()
 	p, m := openEdit(t, nil)
 	events, _ := watch(t, p, nil)
 	e := editPort(p.Revision())
@@ -76,7 +75,6 @@ func TestEditOverlay(t *testing.T) {
 // API.md W15, API.md E21: DryRun computes the edit, Before and After included, and writes
 // nothing: not Applied, the base revision, no event.
 func TestEditDryRun(t *testing.T) {
-	t.Parallel()
 	p, m := openEdit(t, nil)
 	events, _ := watch(t, p, nil)
 	before, base := read(t, m, "a/a.canon"), p.Revision()

@@ -6,6 +6,7 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -73,16 +74,19 @@ func walkOps(fz *fuzzProject, s session, c candidate, path string) []edit.Operat
 	return ops
 }
 
-// walked is what the walk found: its mismatches, in order, and its counts.
+// walked is what the walk found: its mismatches, in order, and its counts; whole is false when -run left out a part of
+// it, or one stopped before its end.
 type walked struct {
 	mismatches []string
 	n          parityTally
+	whole      bool
 }
 
 // joinWalks is the parts' mismatches, in order, and their counts summed.
 func joinWalks(parts []walked) walked {
-	var out walked
+	out := walked{whole: true}
 	for _, p := range parts {
+		out.whole = out.whole && p.whole
 		out.mismatches = append(out.mismatches, p.mismatches...)
 		out.n.verdicts += p.n.verdicts
 		out.n.hidden += p.n.hidden
@@ -111,7 +115,7 @@ func mismatches(t *testing.T, name string, s session) walked {
 // mismatchesOn is mismatches for the one value c of s, fz's project.
 func mismatchesOn(t *testing.T, name string, s session, fz *fuzzProject, c candidate) walked {
 	t.Helper()
-	var out walked
+	out := walked{whole: true}
 	p, _ := edit.Parse(c.path)
 	r, err := edit.Resolve(s.snap, p)
 	if err != nil {
@@ -220,7 +224,21 @@ func TestEditableApplyParity(t *testing.T) {
 	if n.internal > 0 {
 		t.Errorf("%d operations fail inside the compiler", n.internal)
 	}
+	if !all.whole {
+		t.Fatalf("a part of the walk did not run to its end: %s holds the whole walk, and is neither compared nor written", parityGolden)
+	}
 	compareParity(t, []byte(strings.Join(all.mismatches, "\n")+"\n"), n)
+}
+
+// A walk -run cuts to one of its rows is refused, so -update-parity never writes a part of parityGolden (IMPLEMENTATION-PLAN.md §7).
+func TestPartialParityWalkRefused(t *testing.T) {
+	t.Parallel()
+	for _, cut := range []string{"/^refuse_files_remove$", "/^refuse_files_remove$/^rows$/^p:items.nojob$"} {
+		out, err := exec.Command(os.Args[0], "-test.run=^TestEditableApplyParity$/^rows$"+cut).CombinedOutput()
+		if err == nil || !strings.Contains(string(out), "neither compared nor written") {
+			t.Errorf("the walk cut to %s ended %v:\n%s", cut, err, out)
+		}
+	}
 }
 
 // compareParity compares the walk's mismatches with parityGolden, or writes them there.

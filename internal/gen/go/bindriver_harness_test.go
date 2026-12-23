@@ -18,6 +18,7 @@ import (
 	"github.com/fantasim/canonlang/internal/diag"
 	gogen "github.com/fantasim/canonlang/internal/gen/go"
 	"github.com/fantasim/canonlang/internal/ir"
+	"github.com/fantasim/canonlang/internal/testkit/benchkit"
 	"github.com/fantasim/canonlang/internal/testkit/bindiff"
 )
 
@@ -37,7 +38,7 @@ func TestMain(m *testing.M) {
 		os.Exit(1)
 	}
 	bdDir = dir
-	code := m.Run()
+	code := benchkit.Main(m, os.Getenv(benchkit.HelperEnv))
 	os.RemoveAll(dir)
 	os.Exit(code)
 }

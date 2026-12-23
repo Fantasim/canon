@@ -6,18 +6,12 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/fantasim/canonlang/internal/testkit/cxx"
-)
-
-var (
-	moduleLine = regexp.MustCompile(modulePattern)
-	globalText = regexp.MustCompile(globalPattern)
 )
 
 // job is one test's compile: its files, all under root, the directory it writes, "" for a check alone, and whether
@@ -135,18 +129,6 @@ func (c command) compile(jobs []*job) {
 	}
 }
 
-// allIsolated reports whether each of files is a module that declares nothing outside itself: no other job's program
-// can then see it, or change what it means.
-func allIsolated(files []string) bool {
-	for _, f := range files {
-		text, err := os.ReadFile(f)
-		if err != nil || !moduleLine.Match(text) || globalText.Match(text) {
-			return false
-		}
-	}
-	return len(files) > 0
-}
-
 // overlaps reports whether one of the two roots holds the other: an error could then not be told j's or o's.
 func (j *job) overlaps(o *job) bool { return under(j.root, o.root) || under(o.root, j.root) }
 
@@ -228,18 +210,19 @@ func listed(printed string) (errs string, files []string) {
 }
 
 // ownFiles reports whether each of the program's files is the toolchain's own, or an isolated module under a job's
-// root: an import may reach a file that declares a global, or one --rootDir refuses to the job compiled alone.
+// root, which imports none under another's when the jobs write: --rootDir refuses that one to the job compiled alone.
 func (c command) ownFiles(files []string, jobs []*job) bool {
 	tools := realPath(filepath.Dir(c.tc.Typings))
-	var ours []string
+	var ours, roots []string
 	for _, f := range files {
 		if real := realPath(f); !under(real, tools) {
 			ours = append(ours, real)
 		}
 	}
-	return allIsolated(ours) && !slices.ContainsFunc(ours, func(f string) bool {
-		return !slices.ContainsFunc(jobs, func(j *job) bool { return under(f, j.root) })
-	})
+	for _, j := range jobs {
+		roots = append(roots, j.root)
+	}
+	return allIsolated(ours) && allUnder(ours, roots) && (jobs[0].out == "" || importsStay(ours, roots))
 }
 
 // below is path without the root it lies in.

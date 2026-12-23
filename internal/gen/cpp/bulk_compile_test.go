@@ -7,15 +7,15 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
-	"syscall"
 	"testing"
 
+	"github.com/fantasim/canonlang/internal/testkit/benchkit"
 	"github.com/fantasim/canonlang/internal/testkit/cxx"
 )
 
 const (
-	// bulkMaxRSSKB is the handoff's 1.5 GB bound on the compiler's peak RSS, in KB as ru_maxrss is.
-	bulkMaxRSSKB = 1536 * 1024
+	// bulkMaxRSS is the handoff's 1.5 GB bound on the compiler's peak RSS, in bytes.
+	bulkMaxRSS = 1536 << 20
 	// bulkMaxLine bounds a generated line: the handoff's ids.gen.cpp had one of 340 KB.
 	bulkMaxLine = 1000
 )
@@ -40,8 +40,8 @@ const bulkWant = "names=11500 TID_GAME_TEXT_00000 TID_GAME_TEXT_05750 TID_GAME_T
 	"groups=5000 first=group0000:0 last=3:m4999_2\n" +
 	"grid=100:100 102 9999\n"
 
-// compileRSS compiles with cc once cxx has a slot free and returns the compiler's peak resident
-// memory in KB: wait4's usage of the child, its own subprocesses (cc1plus) included.
+// compileRSS compiles with cc once cxx has a slot free and returns the peak resident memory, in bytes, of the
+// compiler and its own subprocesses (cc1plus), whatever this process holds.
 func compileRSS(t *testing.T, cc string, args []string, dir string) int64 {
 	t.Helper()
 	defer cxx.Hold()()
@@ -49,17 +49,14 @@ func compileRSS(t *testing.T, cc string, args []string, dir string) int64 {
 	defer cancel()
 	cmd := exec.CommandContext(ctx, cc, args...)
 	cmd.Dir = dir
-	if out, err := cmd.CombinedOutput(); err != nil {
+	out, m, err := benchkit.Measured(t, cmd)
+	if err != nil {
 		t.Fatalf("%s: %v\n%s", filepath.Base(cc), err, out)
 	}
-	usage, ok := cmd.ProcessState.SysUsage().(*syscall.Rusage)
-	if !ok {
-		t.Fatalf("%s: no resource usage", filepath.Base(cc))
-	}
-	return usage.Maxrss
+	return m.RSS
 }
 
-// DECISIONS 392, CODEGEN.md §7.3: bulk and nested data generate no long line, compile at -O3 -g within bulkMaxRSSKB and read back.
+// DECISIONS 392, CODEGEN.md §7.3: bulk and nested data generate no long line, compile at -O3 -g within bulkMaxRSS and read back.
 func TestBulkCompilesBounded(t *testing.T) {
 	if testing.Short() {
 		t.Skip("compiles a 7 MB generated source at -O3 -g")
@@ -81,9 +78,9 @@ func TestBulkCompilesBounded(t *testing.T) {
 		obj := filepath.Join(dir, name+".o")
 		args := append(append(append([]string(nil), cxx.Flags...), bulkFlags...), "-I", dir, "-c", "-o", obj, filepath.Join(dir, bulkSource))
 		rss := compileRSS(t, cc, args, dir)
-		t.Logf("%s -O3 -g: peak RSS %d MB", name, rss/1024)
-		if rss > bulkMaxRSSKB {
-			t.Errorf("%s: peak RSS %d KB, over %d KB", name, rss, bulkMaxRSSKB)
+		t.Logf("%s -O3 -g: peak RSS %d MB", name, rss>>20)
+		if rss > bulkMaxRSS {
+			t.Errorf("%s: peak RSS %d bytes, over %d", name, rss, bulkMaxRSS)
 		}
 		bin := filepath.Join(dir, exe(name+"-bulk"))
 		link := append(append([]string(nil), cxx.Flags...), "-I", dir, "-o", bin, filepath.Join(dir, "main.cpp"), obj)

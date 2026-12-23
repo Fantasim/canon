@@ -37,7 +37,7 @@ const (
 	codeStep        = 3
 	openCodeStride  = 7
 	openCodeMod     = 65000
-	maxRSSKB        = 1 << 20 // 1 GB of the compiler's peak resident set, in KB
+	maxRSS          = 1 << 30 // 1 GB of the compiler's peak resident set
 	memberFormat    = "m%05d"
 	keyFormat       = "k%05d"
 	wireFormat      = "%s%05d"
@@ -141,18 +141,19 @@ func largeSmoke(t *testing.T, name string, open bool, n int) []byte {
 	return src
 }
 
-// goCmd runs the installed Go in dir and returns its output and the process, for its resource usage.
-func goCmd(t *testing.T, dir string, args ...string) ([]byte, *os.ProcessState) {
+// moduleEnv is the environment of a go command on a generated module.
+var moduleEnv = []string{"GOTOOLCHAIN=local", "GOFLAGS=-mod=mod -trimpath", "GOPROXY=off", "GOWORK=off", "CGO_ENABLED=0"}
+
+// goCmd runs the installed Go in dir.
+func goCmd(t *testing.T, dir string, args ...string) {
 	t.Helper()
 	cmd := exec.Command("go", args...)
 	cmd.Dir = dir
-	cmd.Env = append(os.Environ(), "GOTOOLCHAIN=local", "GOFLAGS=-mod=mod -trimpath", "GOPROXY=off", "GOWORK=off", "CGO_ENABLED=0")
+	cmd.Env = append(os.Environ(), moduleEnv...)
 	defer cxx.Hold()()
-	out, err := cmd.CombinedOutput()
-	if err != nil {
+	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("go %s: %v\n%s", strings.Join(args, " "), err, out)
 	}
-	return out, cmd.ProcessState
 }
 
 // largeWorld is the fixture of n members per enum, built and generated.
@@ -215,8 +216,7 @@ func TestLargeEnumsCompile(t *testing.T) {
 		"kinds/smoke_test.go":  largeSmoke(t, "testdata/large/kinds_smoke.tmpl", false, largeMembers),
 		"open/smoke_test.go":   largeSmoke(t, "testdata/large/open_smoke.tmpl", true, largeMembers),
 	})
-	_, state := goCmd(t, mod, "build", "./...")
-	checkRSS(t, state)
+	buildBounded(t, mod)
 	goCmd(t, mod, "vet", "./...")
 	goCmd(t, mod, "test", "-count=1", "./...")
 }
