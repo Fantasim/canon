@@ -7,3 +7,5 @@ One line per item, each ruled before the release. Carried in from [owed-v052.md]
 | 1 | The test compile cache's cost: SPEED-CXX2 lands it | owed-v052 67 | gate b01 |
 | 2 | A text-only batch runs six unrelated packages again | log 12-21, b23 | SPEED-TESTCACHE |
 | 3 | macOS CI does not require the shells | owed-v052 27 | open |
+| 4 | A `#define` named like a C view's member breaks a header included after it | FIX-C-EMPTY's review | 782 (4): accepted as in v0.5.2; GUIDE-CBIN writes the include order; 0.6.0 may reserve the names |
+| 5 | The run's own Go cache (`/var/tmp/canon-v053/go-cache`, 40 GB on 12-23) | heartbeat 16:45Z | trim entries unused for 6 h between two runs; delete it at the end of the run |
