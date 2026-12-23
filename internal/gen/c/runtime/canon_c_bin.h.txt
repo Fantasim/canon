@@ -82,7 +82,8 @@ typedef struct canon_bin_arg {
 
 typedef struct canon_bin_error {
     canon_bin_code code; /* the E8154 variant */
-    uint32_t offset;     /* the failing item's, from the start of the file */
+    uint32_t offset;     /* the failing item's, from the start of the file; 0 where the text names no byte (length, notData,
+                          * version, noRow) */
     uint16_t value;      /* in a snapshot, the value's position; else 0 */
     uint8_t nargs;
     const char *tmpl;      /* the raw template; NULL under CANON_BIN_NO_TEXT */
@@ -98,7 +99,8 @@ size_t canon_bin_render(const canon_bin_error *e, const char *file, char *buf, s
 /* ---- everything below is for generated readers alone, and may change with the compiler ---- */
 
 /* Records the first failure in err and returns false; a later one is never written over it. tmpl NULL is the runtime's own
- * template of code (NULL when it holds none, and under CANON_BIN_NO_TEXT). At most three args. */
+ * template of code (NULL when it holds none, and under CANON_BIN_NO_TEXT). At most three args. It never sets err->value: a
+ * snapshot's Open does, after every failure (read_head). */
 CANON_BIN_COLD bool canon_bin_fail(canon_bin_error *err, canon_bin_code code, uint32_t offset, const char *tmpl,
                                    const canon_bin_arg *args, uint8_t nargs);
 
@@ -229,7 +231,8 @@ typedef struct canon_bin_keys {
     uint8_t form; /* canon_bin_keys_form */
 } canon_bin_keys;
 
-/* A checked head: k is set for every kind (its keys and order for a keyed list or a table), retired for a table. */
+/* A checked head. A place the kind has none of is 0: the keys and the order without a key column, the text but for String
+ * keys, the retired bits but for a table. */
 typedef struct canon_bin_head {
     canon_bin_keys k;
     uint32_t size; /* the file's length */
@@ -240,7 +243,9 @@ typedef struct canon_bin_head {
 } canon_bin_head;
 
 /* Clears err, then checks the head of bytes[0..len) to its last section. schema is want->schema_len bytes; id is NULL for a
- * key that is no code. The row count's own refinement is the caller's next step, at offset 20. */
+ * key that is no code. The row count's own refinement is the caller's next step, at offset 20.
+ * err->value is reset to 0 and canon_bin_fail never sets it, so a snapshot sets it after every failure, a head's included.
+ * After a failed head *h is not to be read: it is partly written. */
 bool canon_bin_read_head(canon_bin_head *h, const uint8_t *bytes, size_t len, const canon_bin_expect *want,
                          const char *schema, const canon_bin_id *id, canon_bin_error *err);
 
@@ -259,7 +264,8 @@ static inline int64_t canon_bin_key_int(const canon_bin_keys *k, uint32_t i) {
     const uint8_t *p = k->b + k->keys;
     return k->form == CANON_BIN_KEYS_INTEGER ? (int64_t)canon_bin_le64(p + 8u * i) : (int64_t)canon_bin_le32(p + 4u * i);
 }
-/* The row whose key is the one given, by binary search along the order; false, and row left as it was, for none. */
+/* The row whose key is the one given, by binary search along the order; false, and *row left as it was, for none. find_str
+ * is for String key columns only; find_int for integer, code and ordinal ones only. */
 bool canon_bin_find_str(const canon_bin_keys *k, canon_str key, uint32_t *row);
 bool canon_bin_find_int(const canon_bin_keys *k, int64_t key, uint32_t *row);
 
@@ -282,7 +288,8 @@ typedef struct canon_bin_cursor {
     uint32_t level;
 } canon_bin_cursor;
 
-/* Checks chunk c, below h->chunks, up to its rows: its checksum, its row ends, its length and its padding. */
+/* Checks chunk c, below h->chunks, up to its rows: its checksum, its row ends, its length and its padding. *k is written
+ * only when they hold. */
 bool canon_bin_read_chunk(const canon_bin_head *h, uint32_t c, canon_bin_chunk *k, canon_bin_error *err);
 /* Sets c on row j of a checked chunk. */
 static inline void canon_bin_row(const canon_bin_chunk *k, uint32_t j, canon_bin_cursor *c, canon_bin_error *err) {
@@ -298,6 +305,9 @@ bool canon_bin_end_row(const canon_bin_cursor *c, uint32_t row);
 #define CANON_BIN_LEVELS 512u /* a row is level 1; one more is `depth` */
 
 /* ---- checked reads: each checks its item's bytes, then its form, then its range, and fails at the item's first byte ---- */
+
+/* After a refusal the cursor stands where it stood, at the item's first byte, and the output is not written: every read
+ * below keeps to this, whichever of its checks failed. */
 
 static inline uint32_t canon_bin_offset(const canon_bin_cursor *c) { return (uint32_t)(c->p - c->file); }
 /* A varint: one byte, the common case, in place; any other and every refusal through read_varint. */
@@ -363,7 +373,9 @@ static inline void canon_bin_scratch_measure(canon_bin_scratch *s) {
     s->held = 0u;
     s->peak = 0u;
 }
-/* Holds bytes more (a multiple of 4), else `scratch` at offset at. A level's words then end at words + held / 4. */
+/* Holds bytes more (a multiple of 4), else `scratch` at offset at, and nothing more held. A level's words then end at
+ * words + held / 4. They are 4-byte aligned and no more, so a level's struct holds uint32_t members only: no pointer, no
+ * size_t, no uint64_t. */
 bool canon_bin_charge(canon_bin_scratch *s, uint32_t bytes, uint32_t at, canon_bin_error *err);
 /* Holds one key position: the offset of a key just read, or of a keyed list's element. */
 bool canon_bin_push(canon_bin_scratch *s, uint32_t at, canon_bin_error *err);

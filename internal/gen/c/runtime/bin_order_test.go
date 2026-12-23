@@ -2,6 +2,7 @@ package cruntime_test
 
 import (
 	"encoding/binary"
+	"math"
 	"math/rand/v2"
 	"slices"
 	"testing"
@@ -10,13 +11,15 @@ import (
 	"github.com/fantasim/canonlang/internal/testkit/bindiff"
 )
 
-// The files of the order test and the shape of its edits: vectors 4, 5, 8 and 9, a table's rows, and the keys of the first two and the last.
+// The files of the order test and the shape of its edits: vectors 4, 5, 8 and 9 and testdata/keys's two, a table's rows, and the keys of vectors 4 and 9.
 const (
 	statusesReader = 3
 	cellsReader    = 4
 	badgesReader   = 7
 	streamsReader  = 8
 	miscReader     = 5
+	shadesReader   = 12
+	slotsReader    = 13
 	statusKeysAt   = 0x44
 	streamKeysAt   = 0x38
 	integerKey     = 8
@@ -68,6 +71,26 @@ func everyOrder(b []byte, n int) [][]byte {
 	return out
 }
 
+// keysAt is where the key column of a file of one chunk starts: past the directory's one entry.
+func keysAt(b []byte) int { return directoryOf(b) + 2*wordBytes }
+
+// le32s and le64s are numbers as a key column of ordinals or of codes holds them.
+func le32s(xs ...uint32) string {
+	var b []byte
+	for _, x := range xs {
+		b = binary.LittleEndian.AppendUint32(b, x)
+	}
+	return string(b)
+}
+
+func le64s(xs ...int64) string {
+	var b []byte
+	for _, x := range xs {
+		b = binary.LittleEndian.AppendUint64(b, uint64(x))
+	}
+	return string(b)
+}
+
 // withKeys is b with bytes written over its keys.
 func withKeys(b []byte, at int, keys string) []byte {
 	out := slices.Clone(b)
@@ -75,7 +98,7 @@ func withKeys(b []byte, at int, keys string) []byte {
 	return out
 }
 
-// CODEGEN.md §8a.12 CBR-15 (DECISIONS 773), BINARY.md §6.1 step 12 (BIN-24): the order checked without memory gives binwire's verdict, whose bit set the C runtime has not: every order of two, three and four rows, an entry past the rows and a repeated one included, over distinct, equal and decreasing String keys and codes; and vector 5's three hundred rows with entries swapped, copied and past the end, and keys made equal.
+// CODEGEN.md §8a.12 CBR-15 (DECISIONS 773), BINARY.md §6.1 step 12 (BIN-24): the order checked without memory gives binwire's verdict, whose bit set the C runtime has not: every order of two, three and four rows, an entry past the rows and a repeated one included, over distinct, equal and decreasing String keys, codes, an enum's ordinals and codes of either sign, one of them past its type or held by no member; and vector 5's three hundred rows with entries swapped, copied and past the end, and keys made equal.
 func TestCBinOrderMemoryless(t *testing.T) {
 	t.Parallel()
 	all := vectors(t)
@@ -99,7 +122,14 @@ func TestCBinOrderMemoryless(t *testing.T) {
 	add(streams, everyOrder(withKeys(streams.file, streamKeysAt, "\x05"), 2)...)
 	add(streams, everyOrder(withKeys(streams.file, streamKeysAt+integerKey, "\x00"), 2)...)
 	add(all[cellsReader], cellOrders(all[cellsReader].file)...)
-	for _, v := range []string{"", "order", "keyTwice", "keySort"} {
+	shades, slots := all[shadesReader], all[slotsReader]
+	for _, keys := range [][]uint32{{2, 0, 1}, {0, 1, 2}, {2, 1, 0}, {1, 1, 2}, {0, 2, 2}, {1, 3, 0}, {0, 1, pastEnd}} {
+		add(shades, everyOrder(withKeys(shades.file, keysAt(shades.file), le32s(keys...)), 3)...)
+	}
+	for _, codes := range [][]int64{{3, -5}, {-5, 3}, {-5, -5}, {3, 3}, {3, -6}, {-1, 3}, {math.MinInt32 - 1, 3}, {3, math.MaxInt32 + 1}, {math.MinInt64, 3}} {
+		add(slots, everyOrder(withKeys(slots.file, keysAt(slots.file), le64s(codes...)), 2)...)
+	}
+	for _, v := range []string{"", "order", "keyTwice", "keySort", "keyRange", "keyCode"} {
 		if met[v] == 0 {
 			t.Errorf("no file gives %q", v)
 		}
@@ -150,7 +180,7 @@ func TestCBinLyingCounts(t *testing.T) {
 			continue
 		}
 		for _, file := range headFaults(x) {
-			r := x.refusalOf(t, file)
+			_, r := x.judge(t, file)
 			if r != nil && r.Offset < int64(binary.LittleEndian.Uint32(file[headSizeAt:])) {
 				need(x, file, 0)
 			}
@@ -162,7 +192,7 @@ func TestCBinLyingCounts(t *testing.T) {
 	}
 	most := bindiff.Reseal(withKeys(misc.file, miscCountAt, "\xff\xff\xff\x07"))
 	need(misc, most, 0)
-	if r := misc.refusalOf(t, most); r == nil || r.Variant != "count" {
+	if _, r := misc.judge(t, most); r == nil || r.Variant != "count" {
 		t.Errorf("a count of 16,777,215 in a row of 26 bytes: %v", r)
 	}
 	cruntime.RunBinCases(t, cases)

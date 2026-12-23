@@ -23,6 +23,7 @@ var (
 	RunBinCases = runBinCases
 	FileLine    = fileLine
 	SchemaOf    = schemaOf
+	RefusalLine = refusalLine
 	NewBinCase  = func(in, want string) BinCase { return binCase{in, want} }
 	// NeedCase is a file's case with the scratch it needs before its verdict.
 	NeedCase = func(c BinCase, bytes int) BinCase {

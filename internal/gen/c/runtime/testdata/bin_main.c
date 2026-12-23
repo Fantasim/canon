@@ -4,13 +4,14 @@
  *   crc <hex>                                  the CRC-32C, in hexadecimal
  *   crcs <hex>                                 a hash of the CRCs of the bytes' first 0 to 4096, at offsets 0 to 7
  *   utf8 <hex>                                 1 or 0
- *   file <label> <reader> <claimed> <schema> <hex>   Open's verdict: "ok <rows> <chunks>", the refusal's text, or its variant
- *                                              and offset where the template holds a site; claimed is the length given, 0 for the bytes'
+ *   file <label> <reader> <claimed> <schema> <hex>   Open's verdict: "ok <rows> <chunks>", then a table's retired bits, or the
+ *                                              refusal; claimed is the length given, 0 for the bytes'
  *   need <the same>                            the scratch that verdict needs, then the verdict
  *   item <op> <a> <b> <hex>                    one checked read: its value and the bytes left, or the refusal's text
  *   judge <strs|ints> <scratch bytes> <hex>    a map's keys, one after another to the bytes' end
  *   tree <scratch bytes> <hex>                 a recursive map, by its levels in the scratch
- *   text <code> <template or -> <cap> <offset> <args>...   canon_bin_fail, then canon_bin_render into cap bytes */
+ *   text <code> <template or -> <cap> <offset> <args>...   canon_bin_fail, then canon_bin_render into cap bytes
+ * A refusal is printed as its offset, then its text, or its variant where the template holds a site. */
 #include <inttypes.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -78,7 +79,20 @@ static uint8_t *bytes_of(const char *hex, size_t *n) {
     return b;
 }
 
-/* The variant and the offset of a refusal the runtime holds no text for, else its text. */
+/* Fills n bytes at p with a pattern the runtime writes nowhere; untouched tells whether they still hold it. */
+static void dirty(void *p, size_t n) {
+    unsigned char *to = (unsigned char *)p;
+    while (n > 0u) to[--n] = 0xA5u;
+}
+static bool untouched(const void *p, size_t n) {
+    const unsigned char *b = (const unsigned char *)p;
+    while (n > 0u) {
+        if (b[--n] != 0xA5u) return false;
+    }
+    return true;
+}
+
+/* A refusal's offset, then its variant where the runtime holds no text for it, else its text. */
 static void print_refusal(const canon_bin_error *e, const char *label) {
 #ifdef CANON_BIN_NO_TEXT
     int i;
@@ -106,14 +120,14 @@ static void print_refusal(const canon_bin_error *e, const char *label) {
     size_t i, n;
     for (i = 0u; i < sizeof sites / sizeof sites[0]; ++i) {
         if (sites[i].code == e->code) {
-            printf("%s %lu\n", sites[i].name, (unsigned long)e->offset);
+            printf("%lu %s\n", (unsigned long)e->offset, sites[i].name);
             return;
         }
     }
     n = canon_bin_render(e, label, NULL, 0u);
     text = (char *)block(n + 1u);
     if (canon_bin_render(e, label, text, n + 1u) != n) exit(3);
-    printf("%s\n", text);
+    printf("%lu %s\n", (unsigned long)e->offset, text);
     free(text);
 #endif
 }
@@ -139,34 +153,68 @@ static bool read_file(const reader *r, const uint8_t *b, size_t len, const char 
     return true;
 }
 
-/* What the reads after Open give: the file's length, each row's bytes in file order, each key found at its row and, for a
- * String key, its prefix and its extension at none. */
-static void check_open(const canon_bin_head *h, size_t len) {
+/* read_file with its head and its error full of garbage: read_head clears both, an accepted file's error holds nothing, and
+ * no refusal has a value of its own. */
+static bool open_file(const reader *r, const uint8_t *b, size_t len, const char *schema, canon_bin_scratch *s,
+                      canon_bin_head *h, canon_bin_error *err) {
+    bool ok;
+    dirty(h, sizeof *h);
+    dirty(err, sizeof *err);
+    ok = read_file(r, b, len, schema, s, h, err);
+    if (err->value != 0u || ok != (err->code == CANON_BIN_OK)) exit(16);
+    if (ok && (err->offset != 0u || err->nargs != 0u || err->tmpl != NULL)) exit(17);
+    return ok;
+}
+
+#define NO_ROW 0xFFFFFFFEu
+
+/* Whether find gave a row, which then holds the key looked for, or left row as it was. */
+static bool found_or_left(bool found, uint32_t row, bool same) { return found ? row != NO_ROW && same : row == NO_ROW; }
+
+/* An integer, code or ordinal key found at its row, the next one where some row holds it, and none past both ends. */
+static bool finds_int(const canon_bin_keys *k, uint32_t i) {
+    const int64_t key = canon_bin_key_int(k, i);
+    uint32_t row = NO_ROW, next = NO_ROW, none = NO_ROW;
+    bool found;
+    if (!canon_bin_find_int(k, key, &row) || row != i) return false;
+    found = canon_bin_find_int(k, key + 1, &next);
+    if (!found_or_left(found, next, !found || canon_bin_key_int(k, next) == key + 1)) return false;
+    return !canon_bin_find_int(k, INT64_MAX, &none) && !canon_bin_find_int(k, INT64_MIN, &none) && none == NO_ROW;
+}
+
+/* A String key found at its row, and its prefix one byte shorter where some row holds it. */
+static bool finds_str(const canon_bin_keys *k, uint32_t i) {
+    canon_str key = canon_bin_key_str(k, i);
+    uint32_t row = NO_ROW, prefix = NO_ROW;
+    bool found;
+    if (!canon_bin_find_str(k, key, &row) || row != i) return false;
+    if (key.len == 0u) return true;
+    key.len -= 1u;
+    found = canon_bin_find_str(k, key, &prefix);
+    return found_or_left(found, prefix, !found || canon_str_eq(canon_bin_key_str(k, prefix), key));
+}
+
+/* What the reads after Open give: the file's length, each row's bytes in file order, each key found at its row and a key no
+ * row has at none; a place the kind has none of is 0. */
+static void check_open(const reader *r, const canon_bin_head *h, size_t len) {
     const uint8_t *b = h->k.b;
     const uint32_t rows = h->k.rows;
-    uint32_t i, n, row = rows;
+    uint32_t i, n, before = 0u;
     if (canon_bin_file_end(b, h->head, h->dir, rows) != len || h->dir != canon_bin_directory(b)) exit(4);
+    if (h->k.form == CANON_BIN_KEYS_NONE && (h->k.keys != 0u || h->k.order != 0u)) exit(18);
+    if (h->k.form != CANON_BIN_KEYS_STRING && h->k.text != 0u) exit(18);
+    if (r->want.kind != CANON_BIN_KIND_TABLE && h->retired != 0u) exit(18);
     for (i = 0u; i < rows; ++i) {
         const uint8_t *p = canon_bin_row_at(b, h->head, h->dir, rows, i, &n);
         if (p < b + h->head || p + n > b + len) exit(5);
-        if (i > 0u && i % 256u != 0u && p != canon_bin_row_at(b, h->head, h->dir, rows, i - 1u, &row) + row) exit(6);
+        if (i > 0u && i % 256u != 0u && p != canon_bin_row_at(b, h->head, h->dir, rows, i - 1u, &before) + before) exit(6);
         if (h->k.form == CANON_BIN_KEYS_NONE) continue;
-        row = rows;
-        if (h->k.form == CANON_BIN_KEYS_STRING) {
-            canon_str key = canon_bin_key_str(&h->k, i);
-            if (!canon_bin_find_str(&h->k, key, &row) || row != i) exit(7);
-            if (key.len > 0u) {
-                key.len -= 1u;
-                if (canon_bin_find_str(&h->k, key, &row) && row == i) exit(8);
-            }
-        } else if (!canon_bin_find_int(&h->k, canon_bin_key_int(&h->k, i), &row) || row != i ||
-                   canon_bin_find_int(&h->k, INT64_MAX, &row) || canon_bin_find_int(&h->k, INT64_MIN, &row)) {
-            exit(9);
-        }
+        if (!(h->k.form == CANON_BIN_KEYS_STRING ? finds_str(&h->k, i) : finds_int(&h->k, i))) exit(7);
     }
 }
 
-/* Open's verdict with the scratch ScratchSize gives; with four bytes less, a file that needs one is refused with `scratch`. */
+/* Open's verdict with the scratch ScratchSize gives. A file that needs one is refused with four bytes less, and with
+ * `scratch`, given 0 bytes, for none whatever its size is said to be. */
 static void file_case(char *f[MAX_FIELDS]) {
     const reader *r = &kReaders[strtoul(f[2], NULL, 10)];
     size_t own, need;
@@ -176,24 +224,29 @@ static void file_case(char *f[MAX_FIELDS]) {
     canon_bin_scratch s;
     canon_bin_head h;
     canon_bin_error err;
-    uint32_t *words;
+    uint32_t *words, i;
     canon_bin_scratch_measure(&s);
-    (void)read_file(r, b, len, f[4], &s, &h, &err);
+    (void)open_file(r, b, len, f[4], &s, &h, &err);
     need = canon_bin_need(&s);
     if (need > 4u * len) exit(10);
     if (f[0][0] == 'n') printf("need %lu: ", (unsigned long)need);
     if (need > 0u) {
         words = (uint32_t *)block(need - 4u);
         canon_bin_scratch_open(&s, words, need - 4u);
-        if (read_file(r, b, len, f[4], &s, &h, &err)) exit(11);
+        if (open_file(r, b, len, f[4], &s, &h, &err)) exit(11);
         free(words);
+        canon_bin_scratch_open(&s, NULL, need);
+        if (open_file(r, b, len, f[4], &s, &h, &err) || err.code != CANON_BIN_SCRATCH || err.args[0].num != 0u) exit(8);
     }
     words = (uint32_t *)block(need);
     canon_bin_scratch_open(&s, words, need);
-    if (read_file(r, b, len, f[4], &s, &h, &err)) {
-        if (err.code != CANON_BIN_OK || s.held != 0u) exit(12);
-        check_open(&h, len);
-        printf("ok %lu %lu\n", (unsigned long)h.k.rows, (unsigned long)h.chunks);
+    if (open_file(r, b, len, f[4], &s, &h, &err)) {
+        if (s.held != 0u) exit(12);
+        check_open(r, &h, len);
+        printf("ok %lu %lu", (unsigned long)h.k.rows, (unsigned long)h.chunks);
+        if (r->want.kind == CANON_BIN_KIND_TABLE) printf(" ");
+        for (i = 0u; r->want.kind == CANON_BIN_KIND_TABLE && i < h.k.rows; ++i) printf("%d", canon_bin_bit(b + h.retired, i) ? 1 : 0);
+        printf("\n");
     } else {
         print_refusal(&err, f[1]);
     }
@@ -220,66 +273,77 @@ static uint64_t bits_of(const void *v, size_t n) {
     return u;
 }
 
-/* One checked read of op from the item's first byte, printed, and the same read again by the decoders that check nothing. */
-static bool read_item(canon_bin_cursor *c, const char *op, const char *a, const char *b) {
-    const uint8_t *again = c->p, *bits = NULL;
-    const canon_str name = canon_str_of(op);
-    uint64_t u = 0u;
-    int64_t i = 0;
-    uint32_t n = 0u;
-    bool yes = false;
-    double d = 0.0, d2 = 0.0;
-    float g = 0.0f, g2 = 0.0f;
+/* What a checked read writes. */
+typedef struct item_out {
+    const uint8_t *bits;
     canon_str t;
+    uint64_t u;
+    int64_t i;
+    double d;
+    float g;
+    uint32_t n;
+    bool yes;
+} item_out;
+
+/* One checked read of op from the item's first byte into o, printed, and the same read again by the decoders that check
+ * nothing. */
+static bool read_item(canon_bin_cursor *c, const char *op, const char *a, const char *b, item_out *o) {
+    const uint8_t *again = c->p;
+    const canon_str name = canon_str_of(op);
+    int64_t deep;
+    uint32_t j;
+    double d2 = 0.0;
+    float g2 = 0.0f;
     if (canon_str_eq(name, canon_str_of("uvarint"))) {
-        if (!canon_bin_read_uvarint(c, &u) || canon_bin_get_uvarint(&again) != u) return false;
-        printf("%" PRIu64, u);
+        if (!canon_bin_read_uvarint(c, &o->u) || canon_bin_get_uvarint(&again) != o->u) return false;
+        printf("%" PRIu64, o->u);
     } else if (canon_str_eq(name, canon_str_of("int"))) {
-        if (!canon_bin_read_int(c, strtoll(a, NULL, 10), strtoll(b, NULL, 10), TYPE("UInt16"), &i)) return false;
-        if (canon_bin_get_svarint(&again) != i) return false;
-        printf("%" PRId64, i);
+        if (!canon_bin_read_int(c, strtoll(a, NULL, 10), strtoll(b, NULL, 10), TYPE("UInt16"), &o->i)) return false;
+        if (canon_bin_get_svarint(&again) != o->i) return false;
+        printf("%" PRId64, o->i);
     } else if (canon_str_eq(name, canon_str_of("uint"))) {
-        if (!canon_bin_read_uint(c, strtoull(a, NULL, 10), TYPE("UInt16"), &u)) return false;
+        if (!canon_bin_read_uint(c, strtoull(a, NULL, 10), TYPE("UInt16"), &o->u)) return false;
         canon_bin_skip_varint(&again);
-        printf("%" PRIu64, u);
+        printf("%" PRIu64, o->u);
     } else if (canon_str_eq(name, canon_str_of("ordinal"))) {
-        if (!canon_bin_read_ordinal(c, (uint32_t)strtoul(a, NULL, 10), ordinal_code(b), TYPE("UInt16"), &n)) return false;
+        if (!canon_bin_read_ordinal(c, (uint32_t)strtoul(a, NULL, 10), ordinal_code(b), TYPE("UInt16"), &o->n)) return false;
         canon_bin_skip_varint(&again);
-        printf("%lu", (unsigned long)n);
+        printf("%lu", (unsigned long)o->n);
     } else if (canon_str_eq(name, canon_str_of("count"))) {
-        if (!canon_bin_read_count(c, (uint32_t)strtoul(a, NULL, 10), &n)) return false;
+        if (!canon_bin_read_count(c, (uint32_t)strtoul(a, NULL, 10), &o->n)) return false;
         canon_bin_skip_varint(&again);
-        printf("%lu", (unsigned long)n);
+        printf("%lu", (unsigned long)o->n);
     } else if (canon_str_eq(name, canon_str_of("bits"))) {
-        if (!canon_bin_read_bits(c, (uint32_t)strtoul(a, NULL, 10), &bits) || bits != again) return false;
-        for (n = 0u; n < strtoul(a, NULL, 10); ++n) printf("%d", canon_bin_bit(bits, n) ? 1 : 0);
+        if (!canon_bin_read_bits(c, (uint32_t)strtoul(a, NULL, 10), &o->bits) || o->bits != again) return false;
+        for (j = 0u; j < strtoul(a, NULL, 10); ++j) printf("%d", canon_bin_bit(o->bits, j) ? 1 : 0);
         again = c->p;
     } else if (canon_str_eq(name, canon_str_of("byte01"))) {
-        if (!canon_bin_read_byte01(c, &yes)) return false;
-        printf("%d", yes ? 1 : 0);
+        if (!canon_bin_read_byte01(c, &o->yes)) return false;
+        printf("%d", o->yes ? 1 : 0);
         again = c->p;
     } else if (canon_str_eq(name, canon_str_of("f64"))) {
-        if (!canon_bin_read_f64(c, &d)) return false;
+        if (!canon_bin_read_f64(c, &o->d)) return false;
         canon_bin_get_f64(&again, &d2);
-        if (d2 < d || d2 > d) return false;
-        printf("%016" PRIx64, bits_of(&d, sizeof d));
+        if (d2 < o->d || d2 > o->d) return false;
+        printf("%016" PRIx64, bits_of(&o->d, sizeof o->d));
     } else if (canon_str_eq(name, canon_str_of("f32"))) {
-        if (!canon_bin_read_f32(c, &g)) return false;
+        if (!canon_bin_read_f32(c, &o->g)) return false;
         canon_bin_get_f32(&again, &g2);
-        if (g2 < g || g2 > g) return false;
-        printf("%08" PRIx64, bits_of(&g, sizeof g));
+        if (g2 < o->g || g2 > o->g) return false;
+        printf("%08" PRIx64, bits_of(&o->g, sizeof o->g));
     } else if (canon_str_eq(name, canon_str_of("str"))) {
-        if (!canon_bin_read_str(c, &t) || !canon_str_eq(canon_bin_get_str(&again), t)) return false;
-        printf("%lu %.*s", (unsigned long)t.len, (int)t.len, t.ptr);
+        if (!canon_bin_read_str(c, &o->t) || !canon_str_eq(canon_bin_get_str(&again), o->t)) return false;
+        printf("%lu %.*s", (unsigned long)o->t.len, (int)o->t.len, o->t.ptr);
     } else if (canon_str_eq(name, canon_str_of("enter"))) {
-        for (i = strtoll(a, NULL, 10); i > 0; --i) {
+        for (deep = strtoll(a, NULL, 10); deep > 0; --deep) {
             if (!canon_bin_enter(c)) return false;
         }
         if (!canon_bin_leaf(c)) return false;
         printf("%lu", (unsigned long)c->level);
-        if (c->level > 0u) {
+        j = c->level;
+        if (j > 0u) {
             canon_bin_leave(c);
-            if (!canon_bin_enter(c)) return false;
+            if (c->level != j - 1u || !canon_bin_enter(c) || c->level != j) exit(19);
         }
     } else {
         exit(2);
@@ -311,11 +375,14 @@ static void item_case(char *f[MAX_FIELDS]) {
     uint8_t *b = bytes_of(f[4], &n);
     canon_bin_error err;
     canon_bin_cursor c = over(b, n, &err);
-    if (read_item(&c, f[1], f[2], f[3])) {
+    item_out o;
+    dirty(&o, sizeof o);
+    if (read_item(&c, f[1], f[2], f[3], &o)) {
         printf(" left %lu\n", (unsigned long)canon_bin_left(&c));
     } else if (err.code == CANON_BIN_OK) {
         printf("the unchecked decoder differs\n");
-    } else {
+    } else { /* whichever check failed, the cursor stands at the item and nothing is written */
+        if (c.p != b || !untouched(&o, sizeof o)) exit(9);
         print_refusal(&err, "item.cbin");
     }
     free(b);
@@ -342,6 +409,7 @@ static void judge_case(char *f[MAX_FIELDS]) {
         if (!(strs ? canon_bin_read_str(&c, &t) : canon_bin_read_uvarint(&c, &u)) || !canon_bin_push(&s, at, &err)) break;
         ++n;
     }
+    if (s.held != (uint64_t)n * 4u) exit(20); /* a refused charge holds nothing more */
     if (canon_bin_judge(&s, 0u, n, strs ? canon_bin_compare_strs : canon_bin_compare_varints, b, &err)) {
         printf("ok %lu\n", (unsigned long)canon_bin_need(&s));
     } else {
@@ -440,6 +508,7 @@ static void text_case(char *f[MAX_FIELDS], int n) {
     canon_bin_error err;
     size_t whole;
     int i;
+    dirty(&err, sizeof err);
     clear(&err);
     for (i = 5; i < n; ++i) argument(&args[i - 5], f[i]);
     if (canon_bin_fail(&err, (canon_bin_code)atoi(f[1]), (uint32_t)strtoul(f[4], NULL, 10), f[2][0] == '-' ? NULL : f[2], args,

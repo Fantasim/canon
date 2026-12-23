@@ -39,7 +39,11 @@ const (
 	byteDigits     = 2
 	addressBits    = 32
 	acceptFormat   = "ok %d %d"
-	siteFormat     = "%s %d"
+	acceptedTable  = "ok %d %d %s"
+	keysProject    = "testdata/keys"
+	kindAt         = 12
+	retiredLine    = "\nR:"
+	lineBreak      = "\n"
 	hostileDir     = "hostile"
 	mutantsEach    = 400
 	maxFileBytes   = 1 << 30
@@ -52,10 +56,10 @@ const (
 	headTail       = 8
 )
 
-// readerNames are the values bin_rows.h's readers read, in its order: BINARY.md §11's vectors 1 to 10, then two more of its project.
+// readerNames are the values bin_rows.h's readers read, in its order: BINARY.md §11's vectors 1 to 10, two more of its project, then testdata/keys's two.
 var readerNames = []string{
 	"vec.scalars", "vec.opts", "vec.drop", "vec.statuses", "vec.cells", "vec.misc", "flow.statuses", "coded.badges", "coded.streams", "coded.rewards",
-	"coded.awards", "vec.probe",
+	"coded.awards", "vec.probe", "keys.shades", "keys.slots",
 }
 
 // vectorTitle reads a vector heading: its number, its length and its SHA-256.
@@ -72,40 +76,54 @@ type vector struct {
 
 func (x vector) label() string { return x.v.Name + cruntime.CbinSuffix }
 
-// loadVectors analyses the vectors' project once and reads each value's committed file.
+// loadVectors analyses the vectors' project and testdata/keys once, and reads each value's committed file, or encodes the values of testdata/keys, which has none.
 var loadVectors = sync.OnceValues(func() ([]vector, error) {
-	dir, err := filepath.Abs(cruntime.VectorsDir)
-	if err != nil {
-		return nil, err
-	}
-	pr, err := build.Open(project.OS(), filepath.ToSlash(dir), build.Options{})
-	if err != nil {
-		return nil, err
-	}
-	a, err := pr.Analyze(context.Background(), nil)
-	if err != nil {
-		return nil, err
-	}
 	byName := map[string]vector{}
-	for _, p := range a.IR() {
-		for _, v := range p.Values {
-			byName[p.Name+"."+v.Name] = vector{p: p, v: v}
+	for _, dir := range []string{cruntime.VectorsDir, keysProject} {
+		if err := addValues(byName, dir); err != nil {
+			return nil, err
 		}
 	}
 	out := make([]vector, 0, len(readerNames))
 	for i, name := range readerNames {
 		x := byName[name]
 		if x.v == nil {
-			return nil, fmt.Errorf("the vectors have no value %s: %w", name, os.ErrNotExist)
+			return nil, fmt.Errorf("no project has a value %s: %w", name, os.ErrNotExist)
 		}
 		x.reader, x.name = i, name
-		if x.file, err = os.ReadFile(filepath.Join(dir, name+cruntime.CbinSuffix)); err != nil {
+		var err error
+		if x.file, err = os.ReadFile(filepath.Join(cruntime.VectorsDir, name+cruntime.CbinSuffix)); errors.Is(err, os.ErrNotExist) {
+			x.file, err = binwire.Encode(&binwire.Input{Pkg: x.p, Value: x.v})
+		}
+		if err != nil {
 			return nil, err
 		}
 		out = append(out, x)
 	}
 	return out, nil
 })
+
+// addValues adds the values of the project at dir to byName, by package and name.
+func addValues(byName map[string]vector, dir string) error {
+	abs, err := filepath.Abs(dir)
+	if err != nil {
+		return err
+	}
+	pr, err := build.Open(project.OS(), filepath.ToSlash(abs), build.Options{})
+	if err != nil {
+		return err
+	}
+	a, err := pr.Analyze(context.Background(), nil)
+	if err != nil {
+		return err
+	}
+	for _, p := range a.IR() {
+		for _, v := range p.Values {
+			byName[p.Name+"."+v.Name] = vector{p: p, v: v}
+		}
+	}
+	return nil
+}
 
 func vectors(t *testing.T) []vector {
 	t.Helper()
@@ -116,15 +134,15 @@ func vectors(t *testing.T) []vector {
 	return out
 }
 
-// refusalOf is binwire.Verdict's refusal of file as x, nil when it accepts it.
-func (x vector) refusalOf(t *testing.T, file []byte) *binwire.RefusalError {
+// judge is binwire.Verdict on file as x: the verdict dump of a file it accepts, else the refusal.
+func (x vector) judge(t *testing.T, file []byte) (string, *binwire.RefusalError) {
 	t.Helper()
-	_, err := binwire.Verdict(x.p, x.v, file, binwire.Reader{Label: x.label()})
+	dump, err := binwire.Verdict(x.p, x.v, file, binwire.Reader{Label: x.label()})
 	var r *binwire.RefusalError
 	if err != nil && !errors.As(err, &r) {
 		t.Fatalf("%s: %v", x.name, err)
 	}
-	return r
+	return dump, r
 }
 
 // line is the driver's line of file read as x.
@@ -132,26 +150,47 @@ func (x vector) line(file []byte) string {
 	return cruntime.FileLine(x.label(), x.reader, 0, cruntime.SchemaOf(x.file), file)
 }
 
-// verdict is the case of file read as x: binwire's text, its variant and offset where that text names a site, or the rows and chunks accepted.
+// verdict is the case of file read as x, and binwire's variant, "" for a file it accepts: the refusal's offset and its text, or its variant where that text names a site; or the rows, the chunks and a table's retired bits.
 func (x vector) verdict(t *testing.T, file []byte) (cruntime.BinCase, string) {
 	t.Helper()
-	r := x.refusalOf(t, file)
-	switch {
-	case r == nil:
-		return cruntime.NewBinCase(x.line(file), accepted(file)), ""
-	case cruntime.SiteVariant(r.Variant):
-		return cruntime.NewBinCase(x.line(file), fmt.Sprintf(siteFormat, r.Variant, r.Offset)), r.Variant
+	dump, r := x.judge(t, file)
+	if r == nil {
+		return cruntime.NewBinCase(x.line(file), accepted(file, dump)), ""
 	}
-	return cruntime.NewBinCase(x.line(file), r.Text(x.label())), r.Variant
+	text := r.Text(x.label())
+	if cruntime.SiteVariant(r.Variant) {
+		text = r.Variant
+	}
+	return cruntime.NewBinCase(x.line(file), cruntime.RefusalLine(offsetOf(t, r), text)), r.Variant
 }
 
-// accepted is the driver's line for a file it opens.
-func accepted(file []byte) string {
+// noByte are the variants whose text names no byte, each with canon_bin_error's offset: 0 for CBR-09's four, the identifier's first byte for `schema`, which that rule does not list.
+var noByte = map[string]int64{"length": 0, "notData": 0, "version": 0, "noRow": 0, "schema": schemaTextAt}
+
+// offsetOf is the offset of a refusal: binwire's, or noByte's where binwire gives none.
+func offsetOf(t *testing.T, r *binwire.RefusalError) int64 {
+	t.Helper()
+	if at, ok := noByte[r.Variant]; ok != (r.Offset < 0) {
+		t.Fatalf("%s: binwire's offset is %d", r.Variant, r.Offset)
+	} else if ok {
+		return at
+	}
+	return r.Offset
+}
+
+// accepted is the driver's line for a file it opens, whose verdict dump is dump: a table's retired bits are its `R:` line.
+func accepted(file []byte, dump string) string {
 	n := binary.LittleEndian.Uint32(file[rowCountAt:])
-	return fmt.Sprintf(acceptFormat, n, (n+chunkRows-1)/chunkRows)
+	chunks := (n + chunkRows - 1) / chunkRows
+	if file[kindAt] != binwire.KindTable {
+		return fmt.Sprintf(acceptFormat, n, chunks)
+	}
+	_, bits, _ := strings.Cut(dump, retiredLine)
+	bits, _, _ = strings.Cut(bits, lineBreak)
+	return fmt.Sprintf(acceptedTable, n, chunks, bits)
 }
 
-// BINARY.md §5, §6.1, §6.2, §11 (BIN-24, BIN-26), CODEGEN.md §8a.12 CBR-02, CBR-04, CBR-09: the ten vectors, their bytes those §11 lists, open; the seventh, whose head holds package functions, is `flags` to a C reader, which expects none, and opens without them; then every row and key is found where the head puts it (bin_main.c's check_open), and two values of the vectors' project beyond them open too.
+// BINARY.md §5, §6.1, §6.2, §11 (BIN-24, BIN-26), CODEGEN.md §8a.12 CBR-02, CBR-04, CBR-09: the ten vectors, their bytes those §11 lists, open; the seventh, whose head holds package functions, is `flags` to a C reader, which expects none, and opens without them; then every row and key is found where the head puts it (bin_main.c's check_open), and the values beyond them, an enum's ordinals and a negative code among their keys, open too. A table's retired bits are where the head puts them.
 func TestCBinVectors(t *testing.T) {
 	t.Parallel()
 	listed := listedVectors(t)
@@ -160,13 +199,16 @@ func TestCBinVectors(t *testing.T) {
 		if i < vectorCount && !bytes.Equal(x.file, listed[i]) {
 			t.Fatalf("%s: the committed file is not BINARY.md's vector %d", x.name, i+1)
 		}
-		if i == fnsVector {
-			cases = append(cases, cruntime.NewBinCase(x.line(x.file), diag.E8154.TextFlags(x.label(), 1, 0)))
-			bare := withoutFns(x.file)
-			cases = append(cases, cruntime.NewBinCase(x.line(bare), accepted(bare)))
-			continue
+		dump, r := x.judge(t, x.file)
+		if r != nil {
+			t.Fatalf("%s: binwire refuses it: %v", x.name, r)
 		}
-		cases = append(cases, cruntime.NewBinCase(x.line(x.file), accepted(x.file)))
+		file := x.file
+		if i == fnsVector {
+			cases = append(cases, cruntime.NewBinCase(x.line(file), cruntime.RefusalLine(flagsAt, diag.E8154.TextFlags(x.label(), 1, 0))))
+			file = withoutFns(file)
+		}
+		cases = append(cases, cruntime.NewBinCase(x.line(file), accepted(file, dump)))
 	}
 	cruntime.RunBinCases(t, cases)
 }
@@ -251,7 +293,7 @@ func checkListing(t *testing.T, n int, part string, file []byte) {
 	}
 }
 
-// BINARY.md §6 (BIN-24, BIN-26; ADR-0028 §9.6), CODEGEN.md §8a.12 CBR-02, CBR-08, CBR-09, CBR-15: of every directed hostile file of each vector's value, every tie of the total order the vectors have room for, and seeded mutants of one to three faults, the C runtime gives binwire's verdict: the same first failure, its text byte for byte. Every head and chunk variant and every item's is met.
+// BINARY.md §6 (BIN-24, BIN-26; ADR-0028 §9.6), CODEGEN.md §8a.12 CBR-02, CBR-08, CBR-09, CBR-15: of every directed hostile file of each vector's value, every tie of the total order the vectors have room for, and seeded mutants of one to three faults, the C runtime gives binwire's verdict: the same first failure at the same offset, its text byte for byte. Every head and chunk variant and every item's is met.
 func TestCBinVerdicts(t *testing.T) {
 	t.Parallel()
 	var cases []cruntime.BinCase
@@ -280,7 +322,7 @@ func TestCBinVerdicts(t *testing.T) {
 		for _, file := range hostileFiles(t, x.name) {
 			add(x, file)
 		}
-		for _, file := range headFaults(x) {
+		for _, file := range slices.Concat(headFaults(x), shortFiles(x)) {
 			add(x, file)
 		}
 	}
@@ -313,7 +355,22 @@ func hostileFiles(t *testing.T, name string) [][]byte {
 	return out
 }
 
-// headFaults are heads that lie about their row count or their first section word, sealed again: each count about a chunk's, a section's and the format's bounds.
+// shortFiles are x's file with no row, its head alone with an empty directory and no key, and with its last chunk cut to one word and its padding.
+func shortFiles(x vector) [][]byte {
+	dir, head := directoryOf(x.file), int(binary.LittleEndian.Uint32(x.file[headSizeAt:]))
+	empty := append(slices.Clone(x.file[:dir]), make([]byte, headTail)...)
+	binary.LittleEndian.PutUint32(empty[rowCountAt:], 0)
+	binary.LittleEndian.PutUint32(empty[headSizeAt:], uint32(len(empty)))
+	start, last := head, dir
+	for rows := binary.LittleEndian.Uint32(x.file[rowCountAt:]); rows > chunkRows; rows -= chunkRows {
+		start, last = int(binary.LittleEndian.Uint32(x.file[last:])), last+2*wordBytes
+	}
+	cut := slices.Clone(x.file[:start+sectionAlign])
+	binary.LittleEndian.PutUint32(cut[last:], uint32(len(cut)))
+	return [][]byte{bindiff.Reseal(empty), bindiff.Reseal(cut)}
+}
+
+// headFaults are heads that lie about their row count or their first section word, sealed again: each count about a chunk's, a section's and the format's bounds, each word about them and about the bytes a String key column leaves its keys.
 func headFaults(x vector) [][]byte {
 	var out [][]byte
 	n := binary.LittleEndian.Uint32(x.file[rowCountAt:])
@@ -323,8 +380,9 @@ func headFaults(x vector) [][]byte {
 		out = append(out, bindiff.Reseal(b))
 	}
 	head := int(binary.LittleEndian.Uint32(x.file[headSizeAt:]))
+	room := uint32(head-headTail-directoryOf(x.file)) - 2*wordBytes*((n+chunkRows-1)/chunkRows) - wordBytes*n
 	for at := directoryOf(x.file); at < head-headTail && at < directoryOf(x.file)+maxWords*wordBytes; at += wordBytes {
-		for _, word := range []uint32{0, 1, uint32(head), uint32(len(x.file)), 1<<31 - 1, 1 << 31, 1<<32 - 1} {
+		for _, word := range []uint32{0, 1, uint32(head), uint32(len(x.file)), 1<<31 - 1, 1 << 31, 1<<32 - 1, room, room + 1, room + sectionAlign} {
 			b := slices.Clone(x.file)
 			binary.LittleEndian.PutUint32(b[at:], word)
 			out = append(out, bindiff.Reseal(b))
@@ -345,7 +403,7 @@ func TestCBinLength(t *testing.T) {
 	var cases []cruntime.BinCase
 	for _, x := range vectors(t) {
 		for _, claimed := range []uint64{maxFileBytes + 1, maxFileBytes + 8, 1 << 32, 1<<32 + 104, 1 << 62} {
-			cases = append(cases, cruntime.NewBinCase(cruntime.FileLine(x.label(), x.reader, claimed, cruntime.SchemaOf(x.file), nil), diag.E8154.TextLength(x.label(), int64(claimed))))
+			cases = append(cases, cruntime.NewBinCase(cruntime.FileLine(x.label(), x.reader, claimed, cruntime.SchemaOf(x.file), nil), cruntime.RefusalLine(0, diag.E8154.TextLength(x.label(), int64(claimed)))))
 		}
 		if x.reader == fnsVector {
 			continue

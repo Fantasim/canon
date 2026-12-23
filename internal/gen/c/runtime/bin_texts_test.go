@@ -180,6 +180,8 @@ func TestCBinRender(t *testing.T) {
 		cases = append(cases, rawCase(keyCode, "{a}", []string{n.arg}, n.text),
 			rawCase(keyCode, "{{{a}}} {b}\\\\{a}{offset}", []string{n.arg, textMark + "z"}, "{"+n.text+"} z\\"+n.text+strconv.Itoa(sampleOffset)))
 	}
+	cases = append(cases, rawCase(keyCode, "{ab} {a} {ab} {files}", []string{unsignedMark + "1", unsignedMark + "2", unsignedMark + "3"}, "1 2 1 3"),
+		rawCase(keyCode, "{a}[{b}]{a}", []string{unsignedMark + "1"}, "1[]1"))
 	runBinCases(t, cases)
 }
 

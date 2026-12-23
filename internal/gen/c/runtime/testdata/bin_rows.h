@@ -1,5 +1,5 @@
-/* Hand-written readers of BINARY.md §11's values and of binwire's two others (probe, awards), as the generator will write
- * them: each row over a canon_bin_cursor, a collection's String and integer keys in the caller's scratch. A refusal whose
+/* Hand-written readers of BINARY.md §11's values, of binwire's two others (probe, awards) and of testdata/keys's two
+ * (shades, slots), as the generator will write them: each row over a canon_bin_cursor, a collection's String and integer keys in the caller's scratch. A refusal whose
  * template holds a site is given no text here: the driver prints its variant and offset. */
 
 typedef struct reader {
@@ -9,6 +9,9 @@ typedef struct reader {
 } reader;
 
 static const char *const kElement = "vec.Element";
+
+/* The largest Duration, in milliseconds (TYPES.md §7.2); the least is its negative. */
+#define DURATION_MOST INT64_C(9223372036854)
 
 /* A record's bit area of n bits. */
 static bool area(canon_bin_cursor *c, uint32_t n, const uint8_t **bits, uint32_t *at) {
@@ -21,6 +24,9 @@ static bool at_site(canon_bin_cursor *c, canon_bin_code code, uint32_t at) {
 }
 
 static bool read_i64(canon_bin_cursor *c, int64_t *v) { return canon_bin_read_int(c, INT64_MIN, INT64_MAX, "Int", v); }
+static bool read_duration(canon_bin_cursor *c, int64_t *v) {
+    return canon_bin_read_int(c, -DURATION_MOST, DURATION_MOST, "Duration", v);
+}
 
 /* n Strings that are the keys of a map or a table inside a value, none repeated. */
 static bool read_keys(canon_bin_cursor *c, canon_bin_scratch *s, uint32_t n) {
@@ -46,8 +52,7 @@ static bool row_scalars(canon_bin_cursor *c, canon_bin_scratch *s, const canon_b
     return area(c, 1u, &bits, &at) && read_i64(c, &i) && canon_bin_read_int(c, -128, 127, "Int8", &i) &&
            canon_bin_read_uint(c, 65535u, "UInt16", &u) && canon_bin_read_uint(c, INT64_MAX, "UInt64", &u) &&
            canon_bin_read_f64(c, &f) && canon_bin_read_f32(c, &g) && canon_bin_read_str(c, &t) &&
-           canon_bin_read_int(c, INT64_MIN, INT64_MAX, "Duration", &i) &&
-           canon_bin_read_ordinal(c, 3u, CANON_BIN_MEMBER, kElement, &e);
+           read_duration(c, &i) && canon_bin_read_ordinal(c, 3u, CANON_BIN_MEMBER, kElement, &e);
 }
 
 static bool row_opts(canon_bin_cursor *c, canon_bin_scratch *s, const canon_bin_keys *k, uint32_t row) {
@@ -135,7 +140,7 @@ static bool row_misc(canon_bin_cursor *c, canon_bin_scratch *s, const canon_bin_
     for (i = 0u; i < n; ++i) {
         if (!row_cell(c, s, k, row)) return false;
     }
-    return !canon_bin_bit(bits, 0u) || canon_bin_read_int(c, INT64_MIN, INT64_MAX, "Duration", &span);
+    return !canon_bin_bit(bits, 0u) || read_duration(c, &span);
 }
 
 /* A code's own field against the head's, at the row's first byte. */
@@ -166,6 +171,24 @@ static bool row_stream(canon_bin_cursor *c, canon_bin_scratch *s, const canon_bi
     return canon_bin_end_row(c, row) && same_code(c, k, row, code, at);
 }
 
+static bool row_shade(canon_bin_cursor *c, canon_bin_scratch *s, const canon_bin_keys *k, uint32_t row) {
+    const uint8_t *bits;
+    uint32_t at, tone;
+    int64_t n;
+    (void)s;
+    return area(c, 0u, &bits, &at) && canon_bin_read_ordinal(c, 3u, CANON_BIN_MEMBER, "keys.Tone", &tone) && read_i64(c, &n) &&
+           canon_bin_end_row(c, row) && same_code(c, k, row, (int64_t)tone, at);
+}
+
+static bool row_slot(canon_bin_cursor *c, canon_bin_scratch *s, const canon_bin_keys *k, uint32_t row) {
+    const uint8_t *bits;
+    uint32_t at;
+    int64_t code;
+    (void)s;
+    return area(c, 0u, &bits, &at) && canon_bin_read_int(c, INT32_MIN, INT32_MAX, "Int32", &code) &&
+           canon_bin_end_row(c, row) && same_code(c, k, row, code, at);
+}
+
 static bool held_badge(int64_t code) { return (code >= 1 && code <= 3) || code == 7; }
 static bool held_stream(int64_t code) { return code == 0 || code == 5; }
 static int64_t badge_at(uint32_t i, canon_str *key) {
@@ -178,6 +201,13 @@ static int64_t stream_at(uint32_t i, canon_str *key) {
     key->ptr = i == 0u ? "main" : "side";
     key->len = 4u;
     return i == 0u ? 0 : 5;
+}
+
+static bool held_slot(int64_t code) { return code == -5 || code == 3; }
+static int64_t slot_at(uint32_t i, canon_str *key) {
+    key->ptr = i == 0u ? "early" : "late";
+    key->len = i == 0u ? 5u : 4u;
+    return i == 0u ? -5 : 3;
 }
 
 static bool read_badge(canon_bin_cursor *c, uint64_t *code) {
@@ -267,8 +297,9 @@ static bool row_probe(canon_bin_cursor *c, canon_bin_scratch *s, const canon_bin
 
 static const canon_bin_id kBadges = {held_badge, badge_at, 4u};
 static const canon_bin_id kStreams = {held_stream, stream_at, 2u};
+static const canon_bin_id kSlots = {held_slot, slot_at, 2u};
 
-/* The readers, BINARY.md §11's vector n at n - 1, then awards and probe. Vector 7's is the reader of its data without the
+/* The readers, BINARY.md §11's vector n at n - 1, then awards, probe, shades and slots. Vector 7's is the reader of its data without the
  * package functions, which no C reader reads (CBR-02: flags 0). */
 static const reader kReaders[] = {
     {{0, 0, 0, CANON_BIN_KIND_VALUE, CANON_BIN_KEYS_NONE}, NULL, row_scalars},
@@ -283,4 +314,6 @@ static const reader kReaders[] = {
     {{0, 0, 0, CANON_BIN_KIND_LIST, CANON_BIN_KEYS_NONE}, NULL, row_reward},
     {{0, 65535, 0, CANON_BIN_KIND_KEYED, CANON_BIN_KEYS_INTEGER}, &kBadges, row_award},
     {{0, 0, 0, CANON_BIN_KIND_VALUE, CANON_BIN_KEYS_NONE}, NULL, row_probe},
+    {{0, 2, 0, CANON_BIN_KIND_KEYED, CANON_BIN_KEYS_ORDINAL}, NULL, row_shade},
+    {{INT32_MIN, INT32_MAX, 0, CANON_BIN_KIND_TABLE, CANON_BIN_KEYS_INTEGER}, &kSlots, row_slot},
 };

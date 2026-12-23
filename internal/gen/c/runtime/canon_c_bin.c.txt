@@ -993,37 +993,56 @@ bool canon_bin_read_varint(canon_bin_cursor *c, uint64_t *v) {
 }
 
 bool canon_bin_read_int(canon_bin_cursor *c, int64_t lo, int64_t hi, const char *typ, int64_t *v) {
-    const uint32_t at = canon_bin_offset(c);
+    const uint8_t *from = c->p;
     uint64_t u;
+    int64_t i;
     if (!canon_bin_read_uvarint(c, &u)) return false;
-    *v = canon_bin_zigzag(u);
-    return (*v >= lo && *v <= hi) || canon_bin_refuse_word(c->err, CANON_BIN_INT_RANGE, at, typ);
+    i = canon_bin_zigzag(u);
+    if (i < lo || i > hi) {
+        c->p = from;
+        return canon_bin_refuse_word(c->err, CANON_BIN_INT_RANGE, canon_bin_offset(c), typ);
+    }
+    *v = i;
+    return true;
 }
 
 bool canon_bin_read_uint(canon_bin_cursor *c, uint64_t hi, const char *typ, uint64_t *v) {
-    const uint32_t at = canon_bin_offset(c);
-    return canon_bin_read_uvarint(c, v) && (*v <= hi || canon_bin_refuse_word(c->err, CANON_BIN_INT_RANGE, at, typ));
+    const uint8_t *from = c->p;
+    uint64_t u;
+    if (!canon_bin_read_uvarint(c, &u)) return false;
+    if (u > hi) {
+        c->p = from;
+        return canon_bin_refuse_word(c->err, CANON_BIN_INT_RANGE, canon_bin_offset(c), typ);
+    }
+    *v = u;
+    return true;
 }
 
 bool canon_bin_read_ordinal(canon_bin_cursor *c, uint32_t n, canon_bin_code code, const char *typ, uint32_t *v) {
-    const uint32_t at = canon_bin_offset(c);
+    const uint8_t *from = c->p;
     canon_bin_arg args[2];
     uint64_t u;
     if (!canon_bin_read_uvarint(c, &u)) return false;
-    *v = (uint32_t)u;
-    if (u < n) return true;
+    if (u < n) {
+        *v = (uint32_t)u;
+        return true;
+    }
+    c->p = from;
     canon_bin_set_unsigned(&args[0], u);
     canon_bin_set_static(&args[1], typ);
-    return canon_bin_fail(c->err, code, at, NULL, args, 2u);
+    return canon_bin_fail(c->err, code, canon_bin_offset(c), NULL, args, 2u);
 }
 
 bool canon_bin_read_count(canon_bin_cursor *c, uint32_t per_byte, uint32_t *n) {
-    const uint32_t at = canon_bin_offset(c);
+    const uint8_t *from = c->p;
     uint64_t u;
     if (!canon_bin_read_uvarint(c, &u)) return false;
+    if (u > CANON_BIN_MAX_COUNT || u > (uint64_t)canon_bin_left(c) * per_byte) {
+        c->p = from;
+        return canon_bin_refuse(c->err, CANON_BIN_COUNT, canon_bin_offset(c));
+    }
     *n = (uint32_t)u;
-    return (u <= CANON_BIN_MAX_COUNT && u <= (uint64_t)canon_bin_left(c) * per_byte) ||
-           canon_bin_refuse(c->err, CANON_BIN_COUNT, at);
+    return true;
 }
 
 bool canon_bin_read_bits(canon_bin_cursor *c, uint32_t n, const uint8_t **bits) {
@@ -1069,11 +1088,15 @@ bool canon_bin_read_f32(canon_bin_cursor *c, float *v) {
 }
 
 bool canon_bin_read_str(canon_bin_cursor *c, canon_str *v) {
-    const uint32_t at = canon_bin_offset(c);
+    const uint8_t *from = c->p;
     uint64_t n;
+    bool whole;
     if (!canon_bin_read_uvarint(c, &n)) return false;
-    if (n > canon_bin_left(c)) return canon_bin_refuse(c->err, CANON_BIN_TRUNCATED, at);
-    if (!canon_bin_utf8(c->p, (uint32_t)n)) return canon_bin_refuse(c->err, CANON_BIN_UTF8, at);
+    whole = n <= canon_bin_left(c);
+    if (!whole || !canon_bin_utf8(c->p, (uint32_t)n)) {
+        c->p = from;
+        return canon_bin_refuse(c->err, whole ? CANON_BIN_UTF8 : CANON_BIN_TRUNCATED, canon_bin_offset(c));
+    }
     v->ptr = (const char *)c->p;
     v->len = (size_t)n;
     c->p += (uint32_t)n;

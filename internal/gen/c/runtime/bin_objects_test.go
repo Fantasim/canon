@@ -28,6 +28,8 @@ const (
 	relocsFlag    = "-rW"
 	noRelocs      = "There are no relocations in this file."
 	renderName    = "canon_bin_render"
+	clampSource   = "clamp.c"
+	clampWrong    = "canon_wrong_need"
 	cxxSource     = "bin_header.cpp"
 	cxxText       = "#include \"canon_c_bin.h\"\nint canon_two();\nint canon_two() { return canon_bin_bit(nullptr, 0u) ? 1 : 0; }\n"
 )
@@ -140,6 +142,42 @@ func TestCBinFreestanding(t *testing.T) {
 	}
 	if want := []string{`"canon_c.h"`, `"canon_c_bin.h"`}; !slices.Equal(includes, want) {
 		t.Errorf("the binary runtime includes %v, want %v", includes, want)
+	}
+}
+
+// clampText calls canon_wrong_need, defined nowhere, when a need is told otherwise than CBR-08 says: whole where a size_t holds it, else SIZE_MAX's largest multiple of 4.
+const clampText = `#include "canon_c_bin.c"
+void canon_wrong_need(void);
+void canon_told(void);
+static void told(uint64_t peak) {
+    canon_bin_scratch s;
+    canon_bin_scratch_measure(&s);
+    s.peak = peak;
+    if (canon_bin_need(&s) != (peak > SIZE_MAX ? SIZE_MAX - 3u : (size_t)peak)) canon_wrong_need();
+}
+void canon_told(void) {
+    told(0u);
+    told(UINT64_C(0xFFFFFFFC));
+    told(UINT64_C(0x100000000));
+    told(UINT64_C(0x100000004));
+    told(UINT64_C(0xFFFFFFFFFFFFFFFC));
+}
+`
+
+// CODEGEN.md §8a.12 CBR-08, CBR-10 (DECISIONS 773): on a 32-bit target a scratch need past SIZE_MAX is told as SIZE_MAX's largest multiple of 4, never as its low bits. No 32-bit program is run: the compiler works the five needs out, and leaves canon_wrong_need undefined in the object when one is wrong.
+func TestCBinNeedClamp(t *testing.T) {
+	t.Parallel()
+	for _, row := range binRowsOf(t) {
+		if row.Hosted {
+			continue
+		}
+		t.Run(row.Name, func(t *testing.T) {
+			t.Parallel()
+			obj := cckit.Object(t, binScratch(t, map[string]string{clampSource: clampText}), row, clampSource, optO2)
+			if slices.Contains(cckit.UndefinedSymbols(t, obj), clampWrong) {
+				t.Errorf("%s: a need past SIZE_MAX is not clamped", row.Name)
+			}
+		})
 	}
 }
 

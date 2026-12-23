@@ -34,6 +34,9 @@ const (
 // refused is a read's failure at its item's first byte: the text of it for a file label.
 type refused func(file string, at int64) string
 
+// line is the driver's line of the failure at byte at of file.
+func (r refused) line(file string, at int) string { return refusalLine(int64(at), r(file, int64(at))) }
+
 // The refusals a read gives, by E8154's texts.
 var (
 	truncated    refused = diag.E8154.TextTruncated
@@ -78,7 +81,7 @@ type item struct {
 func (i item) gives(value string, n int, bad refused) binCase {
 	line := itemLine(i.op, i.a, i.b, i.data)
 	if bad != nil {
-		return binCase{line, bad(itemLabel, 0)}
+		return binCase{line, bad.line(itemLabel, 0)}
 	}
 	return binCase{line, fmt.Sprintf(leftFmt, value, len(i.data)-n)}
 }
@@ -175,7 +178,7 @@ func TestCBinCountLimit(t *testing.T) {
 	runBinCases(t, cases)
 }
 
-// BINARY.md §4.1 to §4.5, §6.3 (BIN-02 to BIN-06, BIN-24), CODEGEN.md §8a.12 CBR-07: a string's length and then its bytes, both refused at the length; a bit set's bytes, then no bit past its count; a Bool byte; a float finite and not negative zero; and 512 levels, the 513th refused.
+// BINARY.md §4.1 to §4.5, §6.3 (BIN-02 to BIN-06, BIN-24), CODEGEN.md §8a.12 CBR-07: a string's length and then its bytes, both refused at the length; a bit set's bytes, then no bit past its count; a Bool byte; a float finite and not negative zero; and 512 levels, the 513th refused. After a refusal of any of them the cursor stands at the item and its output is not written (bin_main.c's item_case).
 func TestCBinItems(t *testing.T) {
 	t.Parallel()
 	var cases []binCase

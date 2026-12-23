@@ -1,0 +1,4 @@
+/// Key columns BINARY.md §11's vectors have none of, for the binary runtime's tests.
+project keys {
+  canon: "0.2"
+}

@@ -31,6 +31,7 @@ const (
 	needFmt      = "need %d: %s"
 	okText       = "ok"
 	heapedKeys   = 5000
+	highBits     = 32 // keys that differ only above their low word
 )
 
 // scratchModel is CBR-08's stack as the rule states it: the bytes held, the most ever held, what Open was given, and whether the pass is ScratchSize's, which looks for no repeat.
@@ -39,11 +40,11 @@ type scratchModel struct {
 	measure          bool
 }
 
-// charge holds n bytes more at offset at, or gives `scratch`'s text for a file label.
-func (s *scratchModel) charge(n, at int) refused {
+// charge holds n bytes more, or is `scratch`.
+func (s *scratchModel) charge(n int) refused {
 	if s.held+n > s.size {
 		got, need := int64(s.size), int64(s.held+n)
-		return func(file string, _ int64) string { return diag.E8154.TextScratch(file, int64(at), got, need) }
+		return func(file string, at int64) string { return diag.E8154.TextScratch(file, at, got, need) }
 	}
 	s.held += n
 	s.peak = max(s.peak, s.held)
@@ -59,13 +60,13 @@ func (s *scratchModel) refKeys(b []byte, at, n int, strs bool, label string) (in
 	for ; n > 0 || (n < 0 && at < len(b)); n-- {
 		end, bad := refKey(b[at:], strs)
 		if bad != nil {
-			return at, firstText(repeat, bad(label, int64(at)))
+			return at, firstText(repeat, bad.line(label, at))
 		}
-		if bad := s.charge(positionSize, at); bad != nil {
-			return at, bad(label, 0)
+		if bad := s.charge(positionSize); bad != nil {
+			return at, bad.line(label, at)
 		}
 		if key := string(b[at : at+end]); seen[key] && repeat == "" && !s.measure {
-			repeat = diag.E8154.TextKeyRepeat(label, int64(at))
+			repeat = refused(diag.E8154.TextKeyRepeat).line(label, at)
 		} else {
 			seen[key] = true
 		}
@@ -133,6 +134,7 @@ func TestCBinJudge(t *testing.T) {
 	for _, order := range []func(i int) uint64{
 		func(i int) uint64 { return uint64(i) }, func(i int) uint64 { return uint64(heapedKeys - i) },
 		func(i int) uint64 { return uint64(i*7919) % heapedKeys }, func(i int) uint64 { return uint64(i % (heapedKeys - 1)) }, func(int) uint64 { return 1 },
+		func(i int) uint64 { return uint64(heapedKeys-i) << highBits },
 	} {
 		for _, strs := range []bool{false, true} {
 			var b []byte
@@ -159,17 +161,17 @@ func (s *scratchModel) refTree(b []byte, at, depth int) (int, string) {
 	mark := s.held
 	defer func() { s.held = mark }()
 	if depth > levels {
-		return at, tooDeep(treeLabel, int64(at))
+		return at, tooDeep.line(treeLabel, at)
 	}
-	if bad := s.charge(treeLevel, at); bad != nil {
-		return at, bad(treeLabel, 0)
+	if bad := s.charge(treeLevel); bad != nil {
+		return at, bad.line(treeLabel, at)
 	}
 	n, size, bad := refUvarint(b[at:])
 	if bad == nil && n > uint64(len(b)-at-size) {
 		bad = badCount
 	}
 	if bad != nil {
-		return at, bad(treeLabel, int64(at))
+		return at, bad.line(treeLabel, at)
 	}
 	at, text := s.refKeys(b, at+size, int(n), true, treeLabel)
 	for range n {
@@ -196,7 +198,7 @@ func treeOf(t *testing.T, b []byte, size int) binCase {
 	at, want := s.refTree(b, 0, 1)
 	switch {
 	case want == "" && at < len(b):
-		want = diag.E8154.TextRowLength(treeLabel, int64(at), 0)
+		want = refusalLine(int64(at), diag.E8154.TextRowLength(treeLabel, int64(at), 0))
 	case want == "":
 		want = okText
 	}

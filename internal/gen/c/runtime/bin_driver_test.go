@@ -93,6 +93,9 @@ func writeBinSources(dir string) error {
 	return nil
 }
 
+// refusalLine is the driver's line of a refusal: its offset, then its text, or its variant where the runtime holds no text for it.
+func refusalLine(at int64, text string) string { return fmt.Sprintf(lineFmt, at, text) }
+
 // runBinCases runs every case through each build of the driver, one process a build.
 func runBinCases(t *testing.T, cases []binCase) {
 	t.Helper()

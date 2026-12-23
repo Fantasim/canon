@@ -1,0 +1,31 @@
+/// A key column of an enum's ordinals and one of signed codes, each out of order in its file.
+package keys
+
+/// A key's type.
+enum Tone { red, green, blue }
+
+/// A record keyed by an enum.
+record Shade {
+  tone: Tone
+  n: Int
+}
+
+/// Three ordinals: twelve bytes, then padding.
+let shades: [Shade] keyed by tone = [
+  { tone: blue, n: 3 },
+  { tone: red, n: 1 },
+  { tone: green, n: 2 },
+]
+
+/// A coded table's record, named so that its schema identifier ends on a multiple of 8, with no padding.
+record SlotCode {
+  code: Int32 @stable
+}
+
+/// A negative code, less than the other only as a signed number.
+let slots: stable table SlotCode = {
+  late { code: 3 }
+  early { code: -5 }
+}
+
+emit bin { out: "bin/" }
