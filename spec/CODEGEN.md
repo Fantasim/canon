@@ -4461,7 +4461,7 @@ Written by a C emit in `data` mode (DECISIONS 769-774, 778). Rule ids (`CBR-`) a
   } canon_bin_arg;
   typedef struct canon_bin_error {
       canon_bin_code code;    /* the E8154 variant */
-      uint32_t offset;        /* BINARY.md §6's offset, from the start of the file; 0 where the text names none */
+      uint32_t offset;        /* BINARY.md §6's offset, from the start of the file; 0 for the four variants below */
       uint16_t value;         /* in a snapshot (CBR-14), the value's position; else 0 */
       uint8_t nargs;
       const char *tmpl;       /* the raw template; NULL under CANON_BIN_NO_TEXT */
