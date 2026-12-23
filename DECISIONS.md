@@ -8972,7 +8972,7 @@ round 2", "PS1 review", "PS2 round 2"):
      (5) `LiveMember` is a bounded operation (at most the member count) beside CL-14's others. (6) Every parameter and local word the
      generated C writes is `cruntime`'s, in `Identifiers()`, so a define of that name is refused (CN-11, 747 (8)). Reason: the stamp's
      purpose is a link failure on a header a consumer would misread, nothing more; each other reading is the one built, and the C surface
-     stays one name per thing (GEN-C-TYPES's review, v0.5.2 run, 2026-12-21).
+     stays one name per thing (GEN-C-TYPES's review, v0.5.2 run, 2026-12-21). [amended by 779 (2), 780]
 749. **A C refusal: long String constants (CODEGEN.md §8a.9, CS-08; ERRORS.md §1.4; owed v0.5.2 40, 44).** A C emit, in every mode,
      refuses at stage E a `String` constant over 4,095 UTF-8 bytes: `E8019` `mode`, kind `CLongString`, way out "shorten it, or make it
      a let read in baked mode, whose string the pool holds". CS-08 writes a constant (and its `.defines.gen.h` define) as a literal, and
@@ -8993,7 +8993,7 @@ round 2", "PS1 review", "PS2 round 2"):
      operations only, so no freestanding row calls a library helper (`__aeabi_f2d`); a package holding a `Float` is not compiled on the
      optional `-mgeneral-regs-only` AArch64 rows (740), the test logging the skip. (6) A define ref's value (`Get<F>Value`, `AtValue`,
      `As<B>Value`) is a column `clayout` lays out beside the key; GEN-C-FOREIGN builds it. Reason: each is the reading the code and the
-     tests can hold to, closest to C++'s shape, with no library call on a freestanding target (GEN-C-BAKED, v0.5.2 run, 2026-12-21).
+     tests can hold to, closest to C++'s shape, with no library call on a freestanding target (GEN-C-BAKED, v0.5.2 run, 2026-12-21). [amended by 780]
 751. **C baked mode, second readings (CODEGEN.md §8a.2 CL-06, CL-14, §8a.3 CS-04 rule 2, §8a.5 CS-14, §8a.6 CS-21, CS-22, §8a.9,
      §8a.10 CT-10; follows 737, 750).** (1) A collection's `Find` never traps (§8a.9 over CS-14): a handle reaching past its segment
      writes `*out` as absent and returns false; "`At` and its kin" are `At`, `ReadAt`, `ReadValueAt`, `ReadRec`. (2) "Zero" for an
@@ -9273,13 +9273,20 @@ round 2", "PS1 review", "PS2 round 2"):
      from a program that compiled (713); and an escape that makes a second refusal is no escape (the
      review of IR-CBIN, v0.5.3 run, 2026-12-23).
 
-780. **C and values that hold nothing (CODEGEN.md §8a.2, §8a.5 CS-14, §8a.6 CS-20; amends 748 (3)).**
-     (1) A record that has no view is read by nothing that would fill one: a list or map of it has Len,
-     At or ValueAt, KeyAt and Find, and no ReadAt, ReadValueAt, Begin or Next, in both modes. In data
-     mode, where no row handle tells an absent element from a present one, the ReadAt or ReadValueAt of
-     an optional element, and the Read<Fn>Cell of an optional result, stay without their out parameter
-     and return whether it is present. (2) A Never? field or result takes no column, no getter and no
-     member in baked mode, as its view already has none: it holds nothing. Reason: v0.5.2 wrote ReadAt
-     and Next over a view type that is not declared, so the C did not compile, and stopped canon build
-     with an internal error on a Never? field; both are failures to build, no wrong value (found by
-     IR-CBIN's builder, reproduced on v0.5.2's code, v0.5.3 run, 2026-12-23).
+780. **C: records that hold nothing, and optional record elements (CODEGEN.md §8a.2, §8a.5 CS-14, §8a.6
+     CS-20, CS-21; amends 748 (3), 750 (2)).** (1) A record whose view would hold no member and no has_
+     bit has no view, stamp or Read; a field or a stored result of such a record has no member, so a
+     record that holds only such fields and results has no view either. An optional one keeps its has_
+     bit, read in every mode by bool pfx_<T>View_Get<F>(const pfx_<T>View *view), CS-21's reader without
+     its out. (2) A list or map of a record without a view has no ReadAt, ReadValueAt, Begin or Next;
+     baked reads it by At or ValueAt, which give a row. In data mode, where no row tells an absent
+     element from a present one, the ReadAt or ReadValueAt of an optional element, and the Read<Fn>Cell
+     of an optional result, stay without their out and return whether it is present. (3) The ReadAt of a
+     [T?] of records or variants, and the ReadValueAt of a {K: V?}, return bool, false when absent, *out
+     then as Read leaves an absent record field's member. (4) A Never? field takes no column, no getter
+     and no member in baked mode. Every output that changes is one that did not compile or did not
+     build, but for the reader of (1), which a header gains (713's deliberate fix, named in the release's
+     notes). Reason: v0.5.2 wrote C over a view type that is not declared, called At without its out for
+     an optional record element, and stopped canon build with an internal error on a Never? field: all
+     failures to build, no wrong value (found by IR-CBIN's builder and reviewer, reproduced on v0.5.2's
+     code, v0.5.3 run, 2026-12-23).
