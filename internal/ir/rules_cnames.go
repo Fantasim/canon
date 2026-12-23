@@ -28,7 +28,7 @@ type cJudged struct {
 func (s *stage) checkCNames(u *unit) {
 	refused := map[any]bool{}
 	for _, es := range cJudgedEmits(u) {
-		j := cEmitNames(s.view(u, es), es.e, s.cDataRun())
+		j := cEmitNames(s.view(u, es), es.e, s.cData)
 		reportCNames(u, nameReport{s.itemSpans(es), check.TargetC, j.idOf}, j, refused)
 		u.cNames = append(u.cNames, cHoldersOf(u, es, j.shared)...)
 	}
@@ -52,11 +52,9 @@ func cEmitNames(p *Package, e *Emit, dataRun bool) cJudged {
 	return cJudged{append(problems, inEveryMode(collisions)...), commonCShared(plans), plans[0].finders, plans[0].IDName}
 }
 
-// cDataRun reports a package the run reads, selected or not, that has a c data emit, whose runtime header's names the program's scope then holds (CN-08; DECISIONS 779 (2)): every package's emits are read before any is judged (Build), so the answer is one for the run.
-func (s *stage) cDataRun() bool {
-	return slices.ContainsFunc(s.order, func(u *unit) bool {
-		return anyEmit(u, TargetC, func(e *Emit) bool { return e.Mode == ModeData })
-	})
+// cDataEmit reports a package, selected or not, that has a c data emit: when the run reads one, the program's scope holds the names of canon_c_bin.h, of a data emit's opens and of its containers' members (CN-08; DECISIONS 779 (2), 781 (2)).
+func cDataEmit(u *unit) bool {
+	return anyEmit(u, TargetC, func(e *Emit) bool { return e.Mode == ModeData })
 }
 
 // commonInvalid are the derived names every plan refuses (E8011 cReserved, cLibrary, derived), as the first plan finds them.
@@ -205,7 +203,7 @@ func (s *stage) cNamesOf(u *unit) []cHolder {
 	p := s.declaredWithKeys(u)
 	var out []cHolder
 	for _, es := range emits {
-		out = append(out, cHoldersOf(u, es, cEmitNames(p, es.e, s.cDataRun()).shared)...)
+		out = append(out, cHoldersOf(u, es, cEmitNames(p, es.e, s.cData).shared)...)
 	}
 	return out
 }

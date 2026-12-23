@@ -1,0 +1,40 @@
+CODEGEN.md §3.5 CN-08, DECISIONS 781 (2): a define named b_, dir_ or key_ends_, a member of a data emit's containers, is E8005 `define` in a package whose own c emit is baked as soon as a package the run reads has a c data emit, though that package is judged after it and is not selected; testdata/cdata/clean_2.txtar holds the same defines where none has, and one named spare_word is free.
+-- a/a.canon --
+package a
+
+/// Words the defines keep.
+enum Word @cpp(defines: "") {
+  /// The file's bytes in a container.
+  b_
+  /// A row directory's.
+  dir_
+  /// The ends of String keys.
+  key_ends_
+  /// No member.
+  spare_word
+}
+
+emit c { out: "@features/a/c" }
+-- z/z.canon --
+package z
+
+/// A size.
+enum Size {
+  /// Small.
+  small
+}
+
+emit c { out: "@features/z/c", mode: data }
+-- selected.txt --
+a
+-- findings.txt --
+error[E8005]  a/a.canon:4:6
+  c: b_ is generated for both a and a.Word.b_; rename one of them with @c(name:)
+
+error[E8005]  a/a.canon:4:6
+  c: dir_ is generated for both a and a.Word.dir_; rename one of them with @c(name:)
+
+error[E8005]  a/a.canon:4:6
+  c: key_ends_ is generated for both a and a.Word.key_ends_; rename one of them with @c(name:)
+
+3 errors, 0 warnings in 2 packages (…)

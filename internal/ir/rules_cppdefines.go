@@ -18,7 +18,7 @@ type defineCheck struct {
 	first    map[string]string
 	reported map[any]bool
 	c        bool // a c emit writes the defines too: its names meet C's keywords and the C runtime headers' (CN-08, DECISIONS 733)
-	dataRun  bool // the run has a c data emit, and so canon_c_bin.h's names (cDataRun)
+	dataRun  bool // the run has a c data emit, and so canon_c_bin.h's names (cDataEmit)
 }
 
 // checkCppDefines is the rules of @cpp(defines:) on a package with a cpp or c emit that writes them (CODEGEN.md §7.9, §8a.1 CS-01, §3.5 CN-08, DECISIONS 389, 390, 619, 733: defines judged for c, which writes C++'s bytes, C's own keywords and the runtime headers' names added, canon_c_bin.h's in a run with a c data emit, 779): E8012 `cppDefine` for a constant no #define holds, `definesTable` for a let that is no coded table; E8011 once per declaration, at its first bad name; E8005 for a name a line before wrote, at the later declaration. Every mode gen/cpp writes writes the defines, defines mode alone (DECISIONS 569 (D-CPPDEFINESONLY)), so a mode check refused keeps them judged (decision 213); an unbuilt one does not. The defines header is the package's, whichever of its cpp emits writes it (DECISIONS 612): it is judged once.
@@ -28,7 +28,7 @@ func (s *stage) checkCppDefines(u *unit) {
 	if !anyEmit(u, TargetCpp, writes) && !cWrites {
 		return
 	}
-	c := &defineCheck{s: s, u: u, consts: map[*Const]*constSite{}, first: map[string]string{}, reported: map[any]bool{}, c: cWrites, dataRun: s.cDataRun()}
+	c := &defineCheck{s: s, u: u, consts: map[*Const]*constSite{}, first: map[string]string{}, reported: map[any]bool{}, c: cWrites, dataRun: s.cData}
 	for _, site := range u.consts {
 		c.consts[site.c] = site
 	}

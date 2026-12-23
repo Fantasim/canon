@@ -30,6 +30,8 @@ var (
 	kindDefaultText string
 	//go:embed text/driver/opt_slot.txt
 	optSlotFormat string
+	//go:embed text/driver/opt_fields.txt
+	optFieldsFormat string
 	//go:embed text/driver/branch.txt
 	branchFormat string
 	//go:embed text/driver/branch_default.txt
@@ -166,8 +168,12 @@ func (d *driver) viewMember(r viewRead) string {
 	if r.t.Kind == types.Never {
 		return putNone
 	}
-	if rec, ok := classOf(r.t).(*ir.Record); ok && !r.opt && d.viewless(rec) { // such a record holds no member to read
-		return d.viewFields(viewBody{pos: r.q, class: checked{rec, rec.QName(), rec.Fields, rec.Methods}})
+	if rec, ok := classOf(r.t).(*ir.Record); ok && d.viewless(rec) { // no member to read, an optional one's presence alone (DECISIONS 780 (1))
+		fields := d.viewFields(viewBody{pos: r.q, class: checked{rec, rec.QName(), rec.Fields, rec.Methods}})
+		if r.opt {
+			return fmt.Sprintf(optFieldsFormat, r.getter, r.getArg, fields)
+		}
+		return fields
 	}
 	ctype, show := d.viewTyped(r)
 	if !r.opt {

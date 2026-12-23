@@ -94,7 +94,7 @@ func (w *cValueWalk) root(p string, t *TypeRef) {
 	}
 }
 
-// collWords are a collection position's words but its elements' positions (CS-10 at a value's root, CS-14 below it): its kind's own, no cursor over optional elements or values (DECISIONS 750 (2)), a table's Get and GetId at the root, a coded one's alone in data mode, whose other ids are strings (CS-23), then its elements' or values'.
+// collWords are a collection position's words but its elements' positions (CS-10 at a value's root, CS-14 below it): its kind's own, no cursor over optional elements or values (DECISIONS 750 (2)) or those of a record without a view (780 (2)), a table's Get and GetId at the root, a coded one's alone in data mode, whose other ids are strings (CS-23), then its elements' or values'.
 func (w *cValueWalk) collWords(t *TypeRef, root bool) []string {
 	set := cCollWords[t.Kind]
 	if t.Kind == types.List && t.KeyedBy != nil {
@@ -104,7 +104,7 @@ func (w *cValueWalk) collWords(t *TypeRef, root bool) []string {
 	switch {
 	case root:
 		words = slices.Clone(set.root)
-	case t.Elem != nil && t.Elem.Kind == types.Optional:
+	case t.Elem != nil && (t.Elem.Kind == types.Optional || !w.pl.held(t.Elem)):
 		words = slices.DeleteFunc(words, func(w string) bool { return w == cruntime.CBegin || w == cruntime.CNext })
 	}
 	if root && t.Kind == types.Table && tableRecord(w.v) != nil && (!w.pl.data() || w.v.Type.Coded != nil) {
@@ -113,25 +113,26 @@ func (w *cValueWalk) collWords(t *TypeRef, root bool) []string {
 	if t.Elem == nil {
 		return words
 	}
-	return append(words, elemWords(t, root, !w.pl.data())...)
+	return append(words, w.elemWords(t, root)...)
 }
 
-// elemWords are the words a collection's elements or values give its position (CS-14): a map's ValueAt; At below the root but for dependent elements, which have At<Branch>; ReadAt or ReadValueAt for records and variants below the root; a list of refs into a load.defines table's AtValue. rows tells whether the emit has row handles of nested records and variants, which At and ValueAt give: a data emit has none (CS-23).
-func elemWords(t *TypeRef, root, rows bool) []string {
+// elemWords are the words a collection's elements or values give its position (CS-14): a map's ValueAt; At below the root but for dependent elements, which have At<Branch>; ReadAt or ReadValueAt for records and variants below the root. A data emit has no row handles of nested records and variants, which At and ValueAt give (CS-23), and reads an optional one of a record without a view, whose rows a baked emit gives alone (DECISIONS 780 (2)).
+func (w *cValueWalk) elemWords(t *TypeRef, root bool) []string {
 	e, isMap := t.Elem, isMapKind(t.Kind)
+	class, reads := classOf(refBare(e)) != nil, w.pl.held(e)
+	if w.pl.data() {
+		reads = w.pl.readsView(e)
+	}
 	var out []string
 	switch {
-	case !rows && classOf(refBare(e)) != nil:
+	case w.pl.data() && class:
 	case isMap:
 		out = append(out, cruntime.CValueAt)
 	case !root && dependentOf(e) == nil:
 		out = append(out, cruntime.CAt)
 	}
-	if !root && classOf(refBare(e)) != nil {
+	if !root && class && reads {
 		out = append(out, readWord(isMap))
-	}
-	if !isMap && DefineTarget(*t) != nil {
-		out = append(out, cruntime.CAtValue)
 	}
 	return out
 }
@@ -172,14 +173,14 @@ func (w *cValueWalk) coll(p string, t *TypeRef, put func(string)) {
 	}
 }
 
-// class declares position p holding instances of record or variant c (CS-06, CS-17, CS-22): its row type where rows hold them, Read unless the class has no view, ReadRec for a recursive class's segment, then its body. A data emit has a row type and a Read at the root position alone, a record value's Read taking no row (§8a.12 CBR-04).
+// class declares position p holding instances of record or variant c (CS-06, CS-17, CS-22): its row type where rows hold them, a recursive value's own being canon_recs, Read unless the class has no view, ReadRec for a recursive class's segment, then its body. A data emit has a row type and a Read at the root position alone, a record value's Read taking no row (§8a.12 CBR-04).
 func (w *cValueWalk) class(p string, c Type, row bool, put func(string)) {
 	recursive, data := w.pl.cycles.Recursive(c), w.pl.data()
 	handles := !data || p == w.r.root
-	if handles && (row || recursive && !data) {
+	if handles && row {
 		put(w.pl.Row(p))
 	}
-	if handles && !w.pl.viewless(c) {
+	if handles && !w.pl.Viewless(c) {
 		put(w.pl.Accessor(p, cruntime.CRead))
 	}
 	if recursive {
@@ -232,7 +233,7 @@ func (w *cValueWalk) members(p, owner string, fields []*Field, fns []*ExportFn) 
 	}
 }
 
-// field declares field f's names at record position p (CS-11 to CS-15): Get<F>, a define ref's Get<F>Value, a dependent field's branch getters, all a baked emit's alone, and the position <P>_<F> of a record, variant or collection.
+// field declares field f's names at record position p (CS-11 to CS-15): Get<F>, a define ref's Get<F>Value, a dependent field's branch getters, all a baked emit's alone, the position <P>_<F> of a record, variant or collection, and a [ref D] list's AtValue, a field's list alone carrying its elements' define values (CS-14, CS-15).
 func (w *cValueWalk) field(p, origin string, f *Field) {
 	getter := func(name string) { w.baked(name, origin, f) }
 	getter(w.pl.Getter(p, f, ""))
@@ -240,7 +241,11 @@ func (w *cValueWalk) field(p, origin string, f *Field) {
 		getter(w.pl.Getter(p, f, cruntime.CValue))
 	}
 	w.branches(p, f, getter)
-	w.nested(w.pl.FieldPosition(p, f), &f.Type, func(name string) { w.put(name, origin, f) })
+	put, q := func(name string) { w.put(name, origin, f) }, w.pl.FieldPosition(p, f)
+	w.nested(q, &f.Type, put)
+	if f.Type.Kind == types.List && DefineTarget(f.Type) != nil {
+		put(w.pl.Accessor(q, cruntime.CAtValue))
+	}
 }
 
 // branches declares a dependent field's Get<F>Branch and, for one value, each branch's Get<F>As<Branch> and a define ref's Get<F>As<Branch>Value (CS-13); a list of dependent values has its branch getter alone, its elements' At<Branch> being its position's (CS-14).
@@ -277,7 +282,7 @@ func (w *cValueWalk) nested(q string, t *TypeRef, put func(string)) {
 	}
 }
 
-// stored declares method fn's names at record position p (CS-11, CS-20): its stored result, or its finite method, pfx_<P>_<Fn>, a baked emit's alone; a stored result's position <P>_<Fn> as a field's (CL-03: a stored result is a column as a field is); a finite method's cell reader, a data emit's of a record or variant Read<Fn>Cell (DECISIONS 779 (1)), and its cells' position <P>_<Fn>Cell (CN-04).
+// stored declares method fn's names at record position p (CS-11, CS-20): its stored result, or its finite method, pfx_<P>_<Fn>, a baked emit's alone; a stored result's position <P>_<Fn> as a field's (CL-03: a stored result is a column as a field is); a finite method's cell reader, a data emit's of a record or variant Read<Fn>Cell, none for a required record without a view (DECISIONS 779 (1), 780 (2)), and its cells' position <P>_<Fn>Cell (CN-04).
 func (w *cValueWalk) stored(p, origin string, fn *ExportFn) {
 	put := func(name string) { w.put(name, origin, fn) }
 	w.baked(w.pl.Stored(p, fn), origin, fn)
@@ -285,10 +290,11 @@ func (w *cValueWalk) stored(p, origin string, fn *ExportFn) {
 		w.nested(w.pl.StoredPosition(p, fn), &fn.Result, put)
 		return
 	}
-	if w.pl.data() && classOf(refBare(&fn.Result)) != nil {
-		put(w.pl.ReadCellFn(p, fn))
-	} else {
+	switch {
+	case !w.pl.data() || classOf(refBare(&fn.Result)) == nil:
 		put(w.pl.CellFn(p, fn))
+	case w.pl.readsView(&fn.Result):
+		put(w.pl.ReadCellFn(p, fn))
 	}
 	w.nested(w.pl.CellPosition(p, fn), &fn.Result, put)
 }

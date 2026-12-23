@@ -26,8 +26,7 @@ type filling struct {
 
 // read writes position pl's Read (CS-22): it fills the view of class c, every member, absent ones as zero, defined in .gen.c; a class with no view has none.
 func (w *walker) read(pl place, c ir.Type) error {
-	r, isRecord := c.(*ir.Record)
-	if isRecord && w.g.viewless(class{r, r.QName(), r.Doc, r.Fields, r.Methods}) {
+	if w.g.pl.Viewless(c) {
 		return nil
 	}
 	view := w.g.plan(c).ViewName(c)
@@ -52,9 +51,6 @@ func (w *walker) fillClass(a *accessor, pl place, c ir.Type) error {
 
 // readRec writes position pl's ReadRec: the view of the row a canon_rec holds, trapping past the segment (CS-17).
 func (w *walker) readRec(pl place, c ir.Type) error {
-	if r, ok := c.(*ir.Record); ok && w.g.viewless(class{r, r.QName(), r.Doc, r.Fields, r.Methods}) {
-		return nil
-	}
 	a := &accessor{ret: voidType, name: w.g.pl.Accessor(pl.name, cruntime.CReadRec), params: fmt.Sprintf(readRecParams, w.vb.container, w.g.plan(c).ViewName(c))}
 	rows := w.vb.lv.Segments[pl.seg].Rows
 	at := fmt.Sprintf(handleAtFormat, cruntime.CParamRec)
@@ -91,7 +87,7 @@ func (w *walker) fillVariant(a *accessor, f *filling, x *ir.Variant) error {
 	a.body.line(1, assignFormat, kind, fmt.Sprintf(castFormat, w.g.plan(x).KindName(x), paren(k.vals[0])))
 	for i, c := range x.Cases {
 		cc := class{c, x.QName() + qnameSep + c.Name, c.Doc, c.Fields, c.Methods}
-		if len(c.Fields) == 0 || w.g.viewless(cc) {
+		if len(c.Fields) == 0 || w.g.pl.Viewless(c) {
 			continue
 		}
 		q := place{name: w.g.pl.CasePosition(f.pl.name, c), site: f.pl.to(c.Name), at: f.pl.idx()}
@@ -117,7 +113,7 @@ func (w *walker) fill(a *accessor, f *filling, fields []*ir.Field, fns []*ir.Exp
 		}
 	}
 	for _, fn := range fns {
-		if fn.Kind == ir.FnTranslated || neverStored(fn) {
+		if !w.g.pl.HoldsResult(fn) && !ir.OptionalResult(fn) {
 			continue
 		}
 		if err := w.fillStored(a, f, fn); err != nil {
@@ -128,7 +124,7 @@ func (w *walker) fill(a *accessor, f *filling, fields []*ir.Field, fns []*ir.Exp
 }
 
 // viewFill is one view member Read fills (CS-20, CS-21): its type, the site of its cells, its lvalue, the position a
-// nested class reads, whether it is a cut held as a canon_rec or a field with no member, and its presence bit (-1 when
+// nested class reads, whether it is a cut held as a canon_rec or has no member, a presence bit alone, and its presence bit (-1 when
 // required).
 type viewFill struct {
 	t               *ir.TypeRef
@@ -141,7 +137,7 @@ type viewFill struct {
 // fillField fills field fd's member from its cells.
 func (w *walker) fillField(a *accessor, f *filling, fd *ir.Field) error {
 	m := viewFill{t: &fd.Type, s: f.pl.to(fd.Name), lv: f.target + w.g.pl.ViewMember(fd), bit: -1}
-	m.q, m.cut, m.memberless = w.g.pl.FieldPosition(f.pl.name, fd), w.cutClass(f.qname, fd), w.g.memberless(f.qname, fd)
+	m.q, m.cut, m.memberless = w.g.pl.FieldPosition(f.pl.name, fd), w.cutClass(f.qname, fd), !w.g.pl.HoldsField(fd)
 	if fd.Optional {
 		m.bit = f.bit
 		f.bit++
@@ -177,7 +173,7 @@ func (w *walker) fillDefine(a *accessor, depth int, lv string, s site, idx strin
 
 // fillStored fills stored result fn's member: a finite method's cells as a handle (CS-20), else as a field's.
 func (w *walker) fillStored(a *accessor, f *filling, fn *ir.ExportFn) error {
-	m := viewFill{t: &fn.Result, s: f.pl.to(fn.Name + callMark), lv: f.target + w.g.pl.ViewResultMember(fn), q: w.g.pl.StoredPosition(f.pl.name, fn), bit: -1}
+	m := viewFill{t: &fn.Result, s: f.pl.to(fn.Name + callMark), lv: f.target + w.g.pl.ViewResultMember(fn), q: w.g.pl.StoredPosition(f.pl.name, fn), bit: -1, memberless: !w.g.pl.HoldsResult(fn)}
 	if len(fn.Params) > 0 {
 		d := 1
 		for _, dom := range fn.Domains {
@@ -188,7 +184,7 @@ func (w *walker) fillStored(a *accessor, f *filling, fn *ir.ExportFn) error {
 		a.body.line(f.depth, cellsCountFormat, m.lv, d)
 		return nil
 	}
-	if fn.Result.Kind == types.Optional {
+	if ir.OptionalResult(fn) {
 		m.bit = f.bit
 		f.bit++
 	}
@@ -345,7 +341,7 @@ func (w *walker) zeroHas(a *accessor, f *filling, fields []*ir.Field, fns []*ir.
 		}
 	}
 	for _, fn := range fns {
-		if fn.Kind != ir.FnTranslated && len(fn.Params) == 0 && fn.Result.Kind == types.Optional && !neverStored(fn) {
+		if ir.OptionalResult(fn) {
 			bits++
 		}
 	}
@@ -370,10 +366,10 @@ func (w *walker) zeroView(a *accessor, depth int, target string, c ir.Type) erro
 		return nil
 	}
 	first := v.Cases[0]
-	cc := class{first, v.QName() + qnameSep + first.Name, first.Doc, first.Fields, first.Methods}
-	if w.g.viewless(cc) {
+	if w.g.pl.Viewless(first) {
 		return nil
 	}
+	cc := class{first, v.QName() + qnameSep + first.Name, first.Doc, first.Fields, first.Methods}
 	return w.zeroFields(a, depth, fmt.Sprintf(caseTargetFormat, target, cruntime.CMemberAs, w.g.pl.ViewCaseMember(first)), cc)
 }
 
@@ -382,7 +378,7 @@ func (w *walker) zeroView(a *accessor, depth int, target string, c ir.Type) erro
 func (w *walker) zeroFields(a *accessor, depth int, target string, c class) error {
 	w.zeroHas(a, &filling{target: target, depth: depth}, c.fields, c.fns)
 	for _, fd := range c.fields {
-		if fd.Input != nil || fd.Type.Kind == types.Never || w.g.memberless(c.qname, fd) {
+		if !w.g.pl.HoldsField(fd) {
 			continue
 		}
 		if err := w.zeroField(a, depth, target, c.qname, fd); err != nil {
@@ -390,7 +386,7 @@ func (w *walker) zeroFields(a *accessor, depth int, target string, c class) erro
 		}
 	}
 	for _, fn := range c.fns {
-		if fn.Kind == ir.FnTranslated || neverStored(fn) {
+		if !w.g.pl.HoldsResult(fn) {
 			continue
 		}
 		t := &fn.Result
@@ -413,11 +409,6 @@ func (w *walker) zeroField(a *accessor, depth int, target, qname string, fd *ir.
 		a.body.line(depth, assignFormat, target+w.g.pl.ViewValueMember(fd), zeroText)
 	}
 	return nil
-}
-
-// neverStored reports a stored result of type Never?, which writes nothing (DECISIONS 747 (5), (7)).
-func neverStored(fn *ir.ExportFn) bool {
-	return fn.Result.Kind == types.Optional && fn.Result.Elem != nil && fn.Result.Elem.Kind == types.Never
 }
 
 // zeroDependent writes a dependent view at target (its lvalue's prefix, "x." or "out->") zero: its branch 0, every

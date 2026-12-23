@@ -65,19 +65,18 @@ func TestTemplateWords(t *testing.T) {
 	}
 }
 
-// openParams are the parameters of a data emit's opens, which the plan reserves beside a c data emit (DECISIONS 779 (2)); viewMembers the members of a container or a handle the reader writes, and numbered its locals and text members, a letter or a word and a number: neither is reserved, a header's defines meeting the first alone.
+// openParams are the parameters of a data emit's opens, which the plan reserves beside a c data emit (DECISIONS 779 (2)); numbered are the reader's locals and text members, a letter or a word and a number, which no scope holds.
 var (
-	openParams  = []string{cruntime.CParamBytes, cruntime.CParamLen, cruntime.CParamScratch, cruntime.CParamScratchBytes, cruntime.CParamNeed, cruntime.CParamErr, cruntime.CParamSnapshot, cruntime.CParamFiles}
-	viewMembers = []string{"b_", "head_", "rows_", "dir_", "keys_", "key_ends_", "key_bytes_", "order_", "retired_"}
-	numbered    = regexp.MustCompile(`^(at|id|[rtvx])[0-9]+$`)
+	openParams = []string{cruntime.CParamBytes, cruntime.CParamLen, cruntime.CParamScratch, cruntime.CParamScratchBytes, cruntime.CParamNeed, cruntime.CParamErr, cruntime.CParamSnapshot, cruntime.CParamFiles}
+	numbered   = regexp.MustCompile(`^(at|id|[rtvx])[0-9]+$`)
 )
 
-// DECISIONS 748 (6), 779 (2), CODEGEN.md §3.5 CN-08: every word of a data emit's header and source, its strings and comments aside, is a C keyword, a word of the C library list, the runtime headers or an open's parameters, a name the plan gives a declaration, a member of a container or, in the source, a numbered local; the source includes no defines header, whose names could be such a local's.
+// DECISIONS 748 (6), 779 (2), CODEGEN.md §3.5 CN-08: every word of a data emit's header and source, its strings and comments aside, is a C keyword, a word of the C library list, the runtime headers or an open's parameters, a name the plan gives a declaration, a member of a container (781 (2): cruntime.ContainerMembers, every one of which a header writes) or, in the source, a numbered local; the source includes no defines header, whose names could be such a local's.
 func TestDataWords(t *testing.T) {
 	t.Parallel()
 	b := dataProject(t)
 	known := map[string]bool{}
-	for _, list := range [][]string{cruntime.Identifiers(), cruntime.BinIdentifiers(), cruntime.CLibrary(), cruntime.C23Keywords(), cruntime.Cpp20Keywords(), openParams, viewMembers} {
+	for _, list := range [][]string{cruntime.Identifiers(), cruntime.BinIdentifiers(), cruntime.CLibrary(), cruntime.C23Keywords(), cruntime.Cpp20Keywords(), openParams, cruntime.ContainerMembers()} {
 		for _, w := range list {
 			known[w] = true
 		}
@@ -85,6 +84,7 @@ func TestDataWords(t *testing.T) {
 	for _, p := range b.pkgs { // a view of one package may be a member of another's
 		declaredWords(t, p, known)
 	}
+	var headers []string
 	for _, name := range dataNames {
 		header, source := string(b.c[name+"/"+name+".gen.h"]), string(b.c[name+"/"+name+".gen.c"])
 		if strings.Contains(header+source, ".defines.gen.h") {
@@ -98,6 +98,13 @@ func TestDataWords(t *testing.T) {
 		unknown = append(unknown, slices.DeleteFunc(wordsOf(source), func(w string) bool { return planned(w) || numbered.MatchString(w) })...)
 		if len(unknown) > 0 {
 			t.Errorf("%s: words no list and no plan holds: %v", name, unknown)
+		}
+		headers = append(headers, header)
+	}
+	written := wordsOf(strings.Join(headers, "\n"))
+	for _, m := range cruntime.ContainerMembers() {
+		if !slices.Contains(written, m) {
+			t.Errorf("cruntime.ContainerMembers holds %s, which no container has", m)
 		}
 	}
 }

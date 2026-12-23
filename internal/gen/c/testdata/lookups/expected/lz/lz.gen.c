@@ -150,38 +150,38 @@ bool lz_d_Tone_IsRetired_L9432ea75b9e81e9a(lz_Tone v) {
     return UINT64_C(0) != 0u;
 }
 
-const unsigned char lz_d_Element_L42b8f23e6dcad0a7 = 0;
-const unsigned char lz_d_Element_0_L42b8f23e6dcad0a7[4] = {
+const unsigned char lz_d_Element_Lbb21759f01493c69 = 0;
+const unsigned char lz_d_Element_0_Lbb21759f01493c69[4] = {
     0x34, 0x00, 0x00, 0x00,
 };
-static const unsigned char lz_d_Element_1_L42b8f23e6dcad0a7[5] = {
+static const unsigned char lz_d_Element_1_Lbb21759f01493c69[5] = {
     0x40, 0x09, 0x00, 0x00, 0x00,
 };
-static const unsigned char lz_d_Element_2_L42b8f23e6dcad0a7[4] = {
+static const unsigned char lz_d_Element_2_Lbb21759f01493c69[4] = {
     0x02, 0x00, 0x00, 0x00,
 };
 
-canon_str lz_d_Element_ToName_L42b8f23e6dcad0a7(lz_Element v) {
-    const size_t p = lz_d_ElementOrdinalOfCode((uint8_t)v);
+canon_str lz_d_Element_ToName_Lbb21759f01493c69(lz_Element v) {
+    const size_t p = lz_d_ElementOrdinalOfCode((int32_t)v);
     if (p >= 3u) CANON_C_TRAP();
-    return canon_c_str(lz_d_lz_pool, (uint32_t)(uint64_t)canon_c_bits32(lz_d_Element_1_L42b8f23e6dcad0a7, (uint32_t)(p) * 4u, 4u), (uint32_t)(UINT64_C(4) + (uint64_t)canon_c_bits32(lz_d_Element_2_L42b8f23e6dcad0a7, (uint32_t)(p) * 1u, 1u)));
+    return canon_c_str(lz_d_lz_pool, (uint32_t)(uint64_t)canon_c_bits32(lz_d_Element_1_Lbb21759f01493c69, (uint32_t)(p) * 4u, 4u), (uint32_t)(UINT64_C(4) + (uint64_t)canon_c_bits32(lz_d_Element_2_Lbb21759f01493c69, (uint32_t)(p) * 1u, 1u)));
 }
 
-canon_str lz_d_Element_ToWire_L42b8f23e6dcad0a7(lz_Element v) {
-    const size_t p = lz_d_ElementOrdinalOfCode((uint8_t)v);
+canon_str lz_d_Element_ToWire_Lbb21759f01493c69(lz_Element v) {
+    const size_t p = lz_d_ElementOrdinalOfCode((int32_t)v);
     if (p >= 3u) CANON_C_TRAP();
-    return canon_c_str(lz_d_lz_pool, (uint32_t)(uint64_t)canon_c_bits32(lz_d_Element_1_L42b8f23e6dcad0a7, (uint32_t)(p) * 4u, 4u), (uint32_t)(UINT64_C(4) + (uint64_t)canon_c_bits32(lz_d_Element_2_L42b8f23e6dcad0a7, (uint32_t)(p) * 1u, 1u)));
+    return canon_c_str(lz_d_lz_pool, (uint32_t)(uint64_t)canon_c_bits32(lz_d_Element_1_Lbb21759f01493c69, (uint32_t)(p) * 4u, 4u), (uint32_t)(UINT64_C(4) + (uint64_t)canon_c_bits32(lz_d_Element_2_Lbb21759f01493c69, (uint32_t)(p) * 1u, 1u)));
 }
 
-bool lz_d_Element_FromWire_L42b8f23e6dcad0a7(canon_str wire, lz_Element *out) {
+bool lz_d_Element_FromWire_Lbb21759f01493c69(canon_str wire, lz_Element *out) {
     size_t lo = 0u, hi = 3u;
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
         const size_t at = probe;
         (void)at;
-        const int c = canon_str_cmp(canon_c_str(lz_d_lz_pool, (uint32_t)(uint64_t)canon_c_bits32(lz_d_Element_1_L42b8f23e6dcad0a7, (uint32_t)(at) * 4u, 4u), (uint32_t)(UINT64_C(4) + (uint64_t)canon_c_bits32(lz_d_Element_2_L42b8f23e6dcad0a7, (uint32_t)(at) * 1u, 1u))), wire);
+        const int c = canon_str_cmp(canon_c_str(lz_d_lz_pool, (uint32_t)(uint64_t)canon_c_bits32(lz_d_Element_1_Lbb21759f01493c69, (uint32_t)(at) * 4u, 4u), (uint32_t)(UINT64_C(4) + (uint64_t)canon_c_bits32(lz_d_Element_2_Lbb21759f01493c69, (uint32_t)(at) * 1u, 1u))), wire);
         if (c == 0) {
-            *out = (lz_Element)(uint8_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(lz_d_Element_0_L42b8f23e6dcad0a7, (uint32_t)(at) * 2u, 2u));
+            *out = (lz_Element)(uint8_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(lz_d_Element_0_Lbb21759f01493c69, (uint32_t)(at) * 2u, 2u));
             return true;
         }
         if (c < 0) {
@@ -194,13 +194,13 @@ bool lz_d_Element_FromWire_L42b8f23e6dcad0a7(canon_str wire, lz_Element *out) {
     return false;
 }
 
-bool lz_d_Element_IsRetired_L42b8f23e6dcad0a7(lz_Element v) {
-    const size_t p = lz_d_ElementOrdinalOfCode((uint8_t)v);
+bool lz_d_Element_IsRetired_Lbb21759f01493c69(lz_Element v) {
+    const size_t p = lz_d_ElementOrdinalOfCode((int32_t)v);
     if (p >= 3u) CANON_C_TRAP();
     return UINT64_C(0) != 0u;
 }
 
-bool lz_d_Element_FromCode_L42b8f23e6dcad0a7(uint8_t code, lz_Element *out) {
+bool lz_d_Element_FromCode_Lbb21759f01493c69(uint8_t code, lz_Element *out) {
     if (lz_d_ElementOrdinalOfCode(code) >= 3u) {
         *out = (lz_Element)0;
         return false;
@@ -250,29 +250,29 @@ bool lz_d_MonsterId_IsRetired_L2e65839ff0ba7dc1(lz_MonsterId v) {
     return UINT64_C(0) != 0u;
 }
 
-const unsigned char lz_d_BadgeId_L5132c5c4daff2007 = 0;
-const unsigned char lz_d_BadgeId_0_L5132c5c4daff2007[5] = {
+const unsigned char lz_d_BadgeId_Lcb8f977e83673d3c = 0;
+const unsigned char lz_d_BadgeId_0_Lcb8f977e83673d3c[5] = {
     0x55, 0x08, 0x00, 0x00, 0x00,
 };
-const unsigned char lz_d_BadgeId_1_L5132c5c4daff2007[4] = {
+const unsigned char lz_d_BadgeId_1_Lcb8f977e83673d3c[4] = {
     0x08, 0x00, 0x00, 0x00,
 };
 
-canon_str lz_d_BadgeId_ToWire_L5132c5c4daff2007(lz_BadgeId v) {
-    const size_t p = lz_d_BadgeIdOrdinalOfCode((uint16_t)v);
+canon_str lz_d_BadgeId_ToWire_Lcb8f977e83673d3c(lz_BadgeId v) {
+    const size_t p = lz_d_BadgeIdOrdinalOfCode((int32_t)v);
     if (p >= 2u) CANON_C_TRAP();
-    return canon_c_str(lz_d_lz_pool, (uint32_t)(uint64_t)canon_c_bits32(lz_d_BadgeId_0_L5132c5c4daff2007, (uint32_t)(p) * 6u, 6u), (uint32_t)(UINT64_C(4) + (uint64_t)canon_c_bits32(lz_d_BadgeId_1_L5132c5c4daff2007, (uint32_t)(p) * 2u, 2u)));
+    return canon_c_str(lz_d_lz_pool, (uint32_t)(uint64_t)canon_c_bits32(lz_d_BadgeId_0_Lcb8f977e83673d3c, (uint32_t)(p) * 6u, 6u), (uint32_t)(UINT64_C(4) + (uint64_t)canon_c_bits32(lz_d_BadgeId_1_Lcb8f977e83673d3c, (uint32_t)(p) * 2u, 2u)));
 }
 
-bool lz_d_BadgeId_FromWire_L5132c5c4daff2007(canon_str wire, lz_BadgeId *out) {
+bool lz_d_BadgeId_FromWire_Lcb8f977e83673d3c(canon_str wire, lz_BadgeId *out) {
     size_t lo = 0u, hi = 2u;
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
         const size_t at = probe;
         (void)at;
-        const int c = canon_str_cmp(canon_c_str(lz_d_lz_pool, (uint32_t)(uint64_t)canon_c_bits32(lz_d_BadgeId_0_L5132c5c4daff2007, (uint32_t)(at) * 6u, 6u), (uint32_t)(UINT64_C(4) + (uint64_t)canon_c_bits32(lz_d_BadgeId_1_L5132c5c4daff2007, (uint32_t)(at) * 2u, 2u))), wire);
+        const int c = canon_str_cmp(canon_c_str(lz_d_lz_pool, (uint32_t)(uint64_t)canon_c_bits32(lz_d_BadgeId_0_Lcb8f977e83673d3c, (uint32_t)(at) * 6u, 6u), (uint32_t)(UINT64_C(4) + (uint64_t)canon_c_bits32(lz_d_BadgeId_1_Lcb8f977e83673d3c, (uint32_t)(at) * 2u, 2u))), wire);
         if (c == 0) {
-            *out = (lz_BadgeId)(uint16_t)(UINT64_C(7) + (uint64_t)canon_c_bits32(lz_d_BadgeId_1_L5132c5c4daff2007, (uint32_t)(at) * 2u, 2u));
+            *out = (lz_BadgeId)(uint16_t)(UINT64_C(7) + (uint64_t)canon_c_bits32(lz_d_BadgeId_1_Lcb8f977e83673d3c, (uint32_t)(at) * 2u, 2u));
             return true;
         }
         if (c < 0) {
@@ -285,13 +285,13 @@ bool lz_d_BadgeId_FromWire_L5132c5c4daff2007(canon_str wire, lz_BadgeId *out) {
     return false;
 }
 
-bool lz_d_BadgeId_IsRetired_L5132c5c4daff2007(lz_BadgeId v) {
-    const size_t p = lz_d_BadgeIdOrdinalOfCode((uint16_t)v);
+bool lz_d_BadgeId_IsRetired_Lcb8f977e83673d3c(lz_BadgeId v) {
+    const size_t p = lz_d_BadgeIdOrdinalOfCode((int32_t)v);
     if (p >= 2u) CANON_C_TRAP();
     return UINT64_C(0) != 0u;
 }
 
-bool lz_d_BadgeId_FromCode_L5132c5c4daff2007(uint16_t code, lz_BadgeId *out) {
+bool lz_d_BadgeId_FromCode_Lcb8f977e83673d3c(uint16_t code, lz_BadgeId *out) {
     if (lz_d_BadgeIdOrdinalOfCode(code) >= 2u) {
         *out = (lz_BadgeId)0;
         return false;
@@ -300,8 +300,8 @@ bool lz_d_BadgeId_FromCode_L5132c5c4daff2007(uint16_t code, lz_BadgeId *out) {
     return true;
 }
 
-const unsigned char lz_d_TagId_L4e5101acc142751e = 0;
-const unsigned char lz_d_TagId_0_L4e5101acc142751e[416] = {
+const unsigned char lz_d_TagId_Ld2a2597f7cef1001 = 0;
+const unsigned char lz_d_TagId_0_Ld2a2597f7cef1001[416] = {
     0x27, 0x48, 0x41, 0x76, 0x12, 0x97, 0xba, 0xe4, 0xa5, 0x2f, 0x81, 0x29,
     0x4c, 0xe2, 0x0a, 0xac, 0x10, 0x08, 0x56, 0x5c, 0x43, 0x20, 0x2d, 0xc1,
     0xca, 0x60, 0x5c, 0xb3, 0x1d, 0x03, 0xc5, 0x88, 0x4b, 0x87, 0x92, 0x55,
@@ -338,7 +338,7 @@ const unsigned char lz_d_TagId_0_L4e5101acc142751e[416] = {
     0x56, 0xd3, 0x5a, 0xd8, 0xca, 0x96, 0xb6, 0xb6, 0xc5, 0xad, 0x6e, 0x79,
     0xeb, 0x5b, 0xe0, 0x0a, 0x07, 0x00, 0x00, 0x00,
 };
-const unsigned char lz_d_TagId_1_L4e5101acc142751e[78] = {
+const unsigned char lz_d_TagId_1_Ld2a2597f7cef1001[78] = {
     0x00, 0x00, 0x50, 0x55, 0x55, 0x55, 0x55, 0x55, 0x55, 0x55, 0x55, 0x55,
     0x55, 0x55, 0x55, 0x55, 0x55, 0x55, 0x55, 0x55, 0x55, 0x55, 0x55, 0x55,
     0x55, 0xaa, 0xaa, 0xaa, 0xaa, 0xaa, 0xaa, 0xaa, 0xaa, 0xaa, 0xaa, 0xaa,
@@ -347,7 +347,7 @@ const unsigned char lz_d_TagId_1_L4e5101acc142751e[78] = {
     0xaa, 0xaa, 0xaa, 0xaa, 0xaa, 0xaa, 0xaa, 0xaa, 0xaa, 0xaa, 0xaa, 0xaa,
     0xaa, 0xaa, 0xaa, 0x00, 0x00, 0x00,
 };
-const unsigned char lz_d_TagId_2_L4e5101acc142751e[341] = {
+const unsigned char lz_d_TagId_2_Ld2a2597f7cef1001[341] = {
     0x00, 0x02, 0x28, 0x20, 0x53, 0xc6, 0xcc, 0x19, 0x34, 0x69, 0xd4, 0xac,
     0x61, 0xd3, 0x66, 0x81, 0x9b, 0x37, 0x70, 0xe2, 0xc8, 0x99, 0x43, 0xa7,
     0x8e, 0x9d, 0x3b, 0x0c, 0xf0, 0xe4, 0xd1, 0xb3, 0x87, 0x4f, 0x1f, 0x3f,
@@ -378,7 +378,7 @@ const unsigned char lz_d_TagId_2_L4e5101acc142751e[341] = {
     0x59, 0x12, 0x68, 0xd9, 0xc2, 0xa5, 0x8b, 0x97, 0x2f, 0x60, 0xc2, 0x88,
     0x19, 0x03, 0x00, 0x00, 0x00,
 };
-const unsigned char lz_d_TagId_3_L4e5101acc142751e[341] = {
+const unsigned char lz_d_TagId_3_Ld2a2597f7cef1001[341] = {
     0x00, 0x1a, 0x68, 0x38, 0x41, 0x23, 0x88, 0x93, 0x2d, 0x68, 0xea, 0x08,
     0x7a, 0xc4, 0x29, 0x95, 0xad, 0x61, 0xd0, 0xba, 0xa9, 0xbb, 0x47, 0x30,
     0xa2, 0xc7, 0x95, 0x0c, 0x32, 0x98, 0x98, 0x01, 0xa4, 0x89, 0x96, 0x33,
@@ -409,7 +409,7 @@ const unsigned char lz_d_TagId_3_L4e5101acc142751e[341] = {
     0x90, 0x3a, 0xa9, 0xba, 0x45, 0x2c, 0x9a, 0xb7, 0x75, 0xf8, 0x0a, 0x4a,
     0xfc, 0x08, 0x00, 0x00, 0x00,
 };
-const unsigned char lz_d_TagId_4_L4e5101acc142751e[341] = {
+const unsigned char lz_d_TagId_4_Ld2a2597f7cef1001[341] = {
     0x00, 0x2a, 0xfa, 0x3b, 0x07, 0x2d, 0x97, 0xa8, 0x45, 0x74, 0xba, 0x18,
     0x79, 0x81, 0x21, 0x80, 0xc5, 0x7f, 0xe8, 0xa2, 0xe9, 0x1a, 0xc5, 0xa8,
     0x8e, 0x97, 0x23, 0x30, 0x32, 0x08, 0xb8, 0x08, 0x30, 0x9d, 0xb4, 0x5d,
@@ -441,21 +441,21 @@ const unsigned char lz_d_TagId_4_L4e5101acc142751e[341] = {
     0xb8, 0x00, 0x00, 0x00, 0x00,
 };
 
-canon_str lz_d_TagId_ToWire_L4e5101acc142751e(lz_TagId v) {
-    const size_t p = lz_d_TagIdOrdinalOfCode((uint16_t)v);
+canon_str lz_d_TagId_ToWire_Ld2a2597f7cef1001(lz_TagId v) {
+    const size_t p = lz_d_TagIdOrdinalOfCode((int32_t)v);
     if (p >= 300u) CANON_C_TRAP();
-    return canon_c_str(lz_d_lz_pool, (uint32_t)(uint64_t)canon_c_bits32(lz_d_TagId_0_L4e5101acc142751e, (uint32_t)(p) * 11u, 11u), (uint32_t)(UINT64_C(2) + (uint64_t)canon_c_bits32(lz_d_TagId_1_L4e5101acc142751e, (uint32_t)(p) * 2u, 2u)));
+    return canon_c_str(lz_d_lz_pool, (uint32_t)(uint64_t)canon_c_bits32(lz_d_TagId_0_Ld2a2597f7cef1001, (uint32_t)(p) * 11u, 11u), (uint32_t)(UINT64_C(2) + (uint64_t)canon_c_bits32(lz_d_TagId_1_Ld2a2597f7cef1001, (uint32_t)(p) * 2u, 2u)));
 }
 
-bool lz_d_TagId_FromWire_L4e5101acc142751e(canon_str wire, lz_TagId *out) {
+bool lz_d_TagId_FromWire_Ld2a2597f7cef1001(canon_str wire, lz_TagId *out) {
     size_t lo = 0u, hi = 300u;
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
-        const size_t at = (size_t)(uint64_t)canon_c_bits32(lz_d_TagId_2_L4e5101acc142751e, (uint32_t)(probe) * 9u, 9u);
+        const size_t at = (size_t)(uint64_t)canon_c_bits32(lz_d_TagId_2_Ld2a2597f7cef1001, (uint32_t)(probe) * 9u, 9u);
         (void)at;
-        const int c = canon_str_cmp(canon_c_str(lz_d_lz_pool, (uint32_t)(uint64_t)canon_c_bits32(lz_d_TagId_0_L4e5101acc142751e, (uint32_t)(at) * 11u, 11u), (uint32_t)(UINT64_C(2) + (uint64_t)canon_c_bits32(lz_d_TagId_1_L4e5101acc142751e, (uint32_t)(at) * 2u, 2u))), wire);
+        const int c = canon_str_cmp(canon_c_str(lz_d_lz_pool, (uint32_t)(uint64_t)canon_c_bits32(lz_d_TagId_0_Ld2a2597f7cef1001, (uint32_t)(at) * 11u, 11u), (uint32_t)(UINT64_C(2) + (uint64_t)canon_c_bits32(lz_d_TagId_1_Ld2a2597f7cef1001, (uint32_t)(at) * 2u, 2u))), wire);
         if (c == 0) {
-            *out = (lz_TagId)(uint16_t)(UINT64_C(5) + (uint64_t)canon_c_bits32(lz_d_TagId_3_L4e5101acc142751e, (uint32_t)(at) * 9u, 9u));
+            *out = (lz_TagId)(uint16_t)(UINT64_C(5) + (uint64_t)canon_c_bits32(lz_d_TagId_3_Ld2a2597f7cef1001, (uint32_t)(at) * 9u, 9u));
             return true;
         }
         if (c < 0) {
@@ -468,13 +468,13 @@ bool lz_d_TagId_FromWire_L4e5101acc142751e(canon_str wire, lz_TagId *out) {
     return false;
 }
 
-bool lz_d_TagId_IsRetired_L4e5101acc142751e(lz_TagId v) {
-    const size_t p = lz_d_TagIdOrdinalOfCode((uint16_t)v);
+bool lz_d_TagId_IsRetired_Ld2a2597f7cef1001(lz_TagId v) {
+    const size_t p = lz_d_TagIdOrdinalOfCode((int32_t)v);
     if (p >= 300u) CANON_C_TRAP();
     return UINT64_C(0) != 0u;
 }
 
-bool lz_d_TagId_FromCode_L4e5101acc142751e(uint16_t code, lz_TagId *out) {
+bool lz_d_TagId_FromCode_Ld2a2597f7cef1001(uint16_t code, lz_TagId *out) {
     if (lz_d_TagIdOrdinalOfCode(code) >= 300u) {
         *out = (lz_TagId)0;
         return false;
@@ -502,18 +502,18 @@ void lz_Monsters_Read(const lz_Monsters *v, lz_MonstersRow row, lz_MonsterView *
     out->name = canon_c_str(lz_d_lz_pool, (uint32_t)((uint64_t)canon_c_bits32(lz_d_Monsters_0_Ld0b613ebccec8e13, (uint32_t)(row.i_) * 11u, 11u)), (uint32_t)(UINT64_C(4)));
 }
 
-const lz_Badges lz_d_Badges_L142803adcb3a08f5 = {0};
+const lz_Badges lz_d_Badges_L34005585e18b7ddb = {0};
 
 void lz_Badges_Read(const lz_Badges *v, lz_BadgesRow row, lz_BadgeView *out) {
     (void)v;
     (void)row;
-    out->code = (uint16_t)((UINT64_C(7) + (uint64_t)canon_c_bits32(lz_d_BadgeId_1_L5132c5c4daff2007, (uint32_t)(row.i_) * 2u, 2u)));
+    out->code = (uint16_t)((UINT64_C(7) + (uint64_t)canon_c_bits32(lz_d_BadgeId_1_Lcb8f977e83673d3c, (uint32_t)(row.i_) * 2u, 2u)));
 }
 
-const lz_Tags lz_d_Tags_Ld0e7ccc275867a39 = {0};
+const lz_Tags lz_d_Tags_L981e1d4db2799729 = {0};
 
 void lz_Tags_Read(const lz_Tags *v, lz_TagsRow row, lz_TagView *out) {
     (void)v;
     (void)row;
-    out->code = (uint16_t)((UINT64_C(5) + (uint64_t)canon_c_bits32(lz_d_TagId_3_L4e5101acc142751e, (uint32_t)(row.i_) * 9u, 9u)));
+    out->code = (uint16_t)((UINT64_C(5) + (uint64_t)canon_c_bits32(lz_d_TagId_3_Ld2a2597f7cef1001, (uint32_t)(row.i_) * 9u, 9u)));
 }

@@ -316,8 +316,6 @@ a
   a a_Canonical_Len
   a a_Canonical_Read
   a a_CardView
-  a a_CardView_GetMaybeCostFor
-  a a_CardView_GetMaybePriceFor
   a a_CardView_GetNext
   a a_CardView_GetTree
   a a_Cards

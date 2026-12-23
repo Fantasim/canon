@@ -16,9 +16,11 @@ var (
 	structText string
 	//go:embed text/view_get.txt
 	viewGetText string
+	//go:embed text/view_has.txt
+	viewHasText string
 )
 
-// member is one member of a view: its C type and name, its alignment, its doc, and when optional its presence bit and the Get<F> that reads it (CS-20, CS-21).
+// member is one member of a view: its C type and name, its alignment, its doc, and when optional its presence bit and the Get<F> that reads it (CS-20, CS-21); no type nor name for an optional record without a view, whose bit alone is held (DECISIONS 780 (1)).
 type member struct {
 	typ, name, doc string
 	align          int
@@ -83,40 +85,16 @@ func (g *gen) heldByValue(t ir.Type) []ir.Type {
 func (g *gen) memberTypes(class string, fields []*ir.Field, fns []*ir.ExportFn) []ir.Type {
 	var out []ir.Type
 	for _, f := range fields {
-		if !g.cut(class, f) && !g.memberless(class, f) {
+		if !g.cut(class, f) && g.pl.HoldsField(f) {
 			out = append(out, f.Type.Named)
 		}
 	}
 	for _, fn := range fns {
-		if fn.Kind != ir.FnTranslated && len(fn.Params) == 0 {
+		if g.pl.HoldsResult(fn) && len(fn.Params) == 0 {
 			out = append(out, bare(&fn.Result).Named)
 		}
 	}
 	return out
-}
-
-// viewless reports a class whose view would hold nothing, so it has none (log-2026-12-21): no field holds a member or a presence bit (every one an input, a Never?, or a required field of such a record) and no stored result writes one; a cut always holds a member, so a cycle ends.
-func (g *gen) viewless(c class) bool {
-	for _, f := range c.fields {
-		if f.Input == nil && (!f.Optional || f.Type.Kind != types.Never) && (f.Optional || !g.memberless(c.qname, f)) {
-			return false
-		}
-	}
-	return !slices.ContainsFunc(c.fns, func(fn *ir.ExportFn) bool { return fn.Kind != ir.FnTranslated && !neverResult(fn) })
-}
-
-// neverResult reports a stored result of type Never?, which writes nothing (DECISIONS 747 (5), (7)).
-func neverResult(fn *ir.ExportFn) bool {
-	return fn.Result.Kind == types.Optional && (fn.Result.Elem == nil || fn.Result.Elem.Kind == types.Never)
-}
-
-// memberless reports a field with no view member: an input, a Never? (DECISIONS 747 (5)), or of a record with no view.
-func (g *gen) memberless(qname string, f *ir.Field) bool {
-	if f.Input != nil || f.Optional && f.Type.Kind == types.Never {
-		return true
-	}
-	r, ok := f.Type.Named.(*ir.Record)
-	return ok && !g.cut(qname, f) && g.viewless(class{r, r.QName(), r.Doc, r.Fields, r.Methods})
 }
 
 // cut reports a field of a recursive class held as a canon_rec handle, by the class graph clayout computes (CL-02, CS-17):
@@ -152,8 +130,8 @@ type class struct {
 
 // recordView is a record's view block: the struct and its optional members' readers.
 func (g *gen) recordView(r *ir.Record) error {
-	if g.viewless(class{r, r.QName(), r.Doc, r.Fields, r.Methods}) {
-		return nil // an empty record has no view struct and no Read (log-2026-12-21)
+	if g.pl.Viewless(r) {
+		return nil // no view struct and no Read (DECISIONS 780 (1))
 	}
 	b := g.open(g.pl.ViewName(r))
 	if err := g.classView(b, class{r, r.QName(), r.Doc, r.Fields, r.Methods}); err != nil {
@@ -163,7 +141,7 @@ func (g *gen) recordView(r *ir.Record) error {
 	return nil
 }
 
-// classView writes the view of a record or a case with fields into b: one member per field and stored result, of its getter's C type, ordered by alignment (8, 4, 2, 1; declaration order within), the presence bits last, then each optional member's Get<F> (CS-20, CS-21).
+// classView writes the view of a record or a case with fields into b: one member per field and stored result, of its getter's C type, ordered by alignment (8, 4, 2, 1; declaration order within), the presence bits last, then each optional member's Get<F>, one without its out for a presence bit held alone (CS-20, CS-21; DECISIONS 780 (1)).
 func (g *gen) classView(b *block, c class) error {
 	ms, err := g.sortedMembers(c)
 	if err != nil {
@@ -172,15 +150,24 @@ func (g *gen) classView(b *block, c class) error {
 	name := g.pl.ViewName(c.of)
 	var body writer
 	for _, m := range ms {
-		body.doc(1, m.doc)
-		body.line(1, memberFormat, m.typ, m.name)
+		if m.typ != "" {
+			body.doc(1, m.doc)
+			body.line(1, memberFormat, m.typ, m.name)
+		}
 	}
 	b.h.doc(0, c.doc)
 	b.h.write(fmt.Sprintf(structText, name, body.String()))
 	for _, m := range ms {
-		if m.getter != "" {
-			b.h.write(fmt.Sprintf(viewGetText, m.getter, name, m.typ, m.name, m.bit/bitsPerByte, 1<<(m.bit%bitsPerByte), cruntime.CMemberHas))
+		if m.getter == "" {
+			continue
 		}
+		at, mask := m.bit/bitsPerByte, 1<<(m.bit%bitsPerByte)
+		if m.typ == "" {
+			b.h.doc(0, m.doc)
+			b.h.write(fmt.Sprintf(viewHasText, m.getter, name, cruntime.CMemberHas, at, mask))
+			continue
+		}
+		b.h.write(fmt.Sprintf(viewGetText, m.getter, name, m.typ, m.name, at, mask, cruntime.CMemberHas))
 	}
 	return nil
 }
@@ -198,21 +185,28 @@ func (g *gen) sortedMembers(c class) ([]member, error) {
 	return ms, nil
 }
 
-// members are a class's view members in declaration order and the presence bits it holds: each field's (a cut a canon_rec, an optional one named <f>_ with the next bit; an optional field of an empty record its bit alone, DECISIONS 748 (3)), a ref into a load.defines table's define value, then each stored result's (an optional one's with the next bit, a Never? one nothing; DECISIONS 747 (7)) (CS-17, CS-20, CS-21).
+// members are a class's view members in declaration order and the presence bits it holds: each field's (a cut a canon_rec, an optional one named <f>_ with the next bit; an optional record without a view its bit alone, a required one nothing: DECISIONS 748 (3), 780 (1)), a ref into a load.defines table's define value, then each stored result's (an optional one's with the next bit, a Never? one nothing; DECISIONS 747 (7)) (CS-17, CS-20, CS-21).
 func (g *gen) members(c class) ([]member, int, error) {
 	out, bits, err := g.fieldsMembers(c)
 	if err != nil {
 		return nil, 0, err
 	}
 	for _, fn := range c.fns {
-		if fn.Kind == ir.FnTranslated || neverResult(fn) {
-			continue
+		bit, getter := -1, ""
+		if ir.OptionalResult(fn) {
+			bit, bits, getter = bits, bits+1, g.pl.ViewResultGetter(c.of, fn)
 		}
-		m, err := g.resultMember(c, fn, &bits)
-		if err != nil {
-			return nil, 0, fmt.Errorf(fmtWrap, err, fn.Name)
+		switch {
+		case g.pl.HoldsResult(fn):
+			m, err := g.resultMember(fn)
+			if err != nil {
+				return nil, 0, fmt.Errorf(fmtWrap, err, fn.Name)
+			}
+			m.bit, m.getter = bit, getter
+			out = append(out, m)
+		case bit >= 0:
+			out = append(out, member{doc: fn.Doc, bit: bit, getter: getter})
 		}
-		out = append(out, m)
 	}
 	return out, bits, nil
 }
@@ -236,19 +230,14 @@ func (g *gen) fieldMembers(c class, f *ir.Field, bit int) ([]member, error) {
 	return out, nil
 }
 
-// resultMember is a stored result's member: a finite-parameter method's cells as a canon_list, else its value, an optional one's unwrapped with the next presence bit and its reader (CS-20, CS-21; DECISIONS 747 (7)).
-func (g *gen) resultMember(c class, fn *ir.ExportFn, bits *int) (member, error) {
-	m := member{name: g.pl.ViewResultMember(fn), doc: fn.Doc, typ: listType, align: alignPointer, bit: -1}
+// resultMember is a stored result's member: a finite-parameter method's cells as a canon_list, else its value, an optional one's unwrapped (CS-20, CS-21; DECISIONS 747 (7)).
+func (g *gen) resultMember(fn *ir.ExportFn) (member, error) {
+	m := member{name: g.pl.ViewResultMember(fn), doc: fn.Doc, typ: listType, align: alignPointer}
 	if len(fn.Params) > 0 {
 		return m, nil
 	}
-	res := fn.Result
-	if res.Kind == types.Optional {
-		res, m.bit, m.getter = *res.Elem, *bits, g.pl.ViewResultGetter(c.of, fn)
-		*bits++
-	}
 	var err error
-	m.typ, m.align, err = g.cType(res)
+	m.typ, m.align, err = g.cType(*bare(&fn.Result))
 	return m, err
 }
 
@@ -257,11 +246,10 @@ func (g *gen) variantView(v *ir.Variant) error {
 	b := g.open(g.pl.ViewName(v))
 	var union []member
 	for _, c := range v.Cases {
-		cc := class{c, v.QName() + qnameSep + c.Name, c.Doc, c.Fields, c.Methods}
-		if len(c.Fields) == 0 || g.viewless(cc) {
+		if len(c.Fields) == 0 || g.pl.Viewless(c) {
 			continue
 		}
-		if err := g.classView(b, cc); err != nil {
+		if err := g.classView(b, class{c, v.QName() + qnameSep + c.Name, c.Doc, c.Fields, c.Methods}); err != nil {
 			return err
 		}
 		union = append(union, member{typ: g.pl.ViewName(c), name: g.pl.ViewCaseMember(c)})
@@ -315,14 +303,17 @@ func (g *gen) fieldsMembers(c class) ([]member, int, error) {
 	var out []member
 	bits := 0
 	for _, f := range c.fields {
-		if f.Input != nil || f.Optional && f.Type.Kind == types.Never {
+		if f.Input != nil || f.Type.Kind == types.Never {
 			continue
 		}
 		bit := -1
 		if f.Optional {
 			bit, bits = bits, bits+1
 		}
-		if g.memberless(c.qname, f) {
+		if !g.pl.HoldsField(f) {
+			if bit >= 0 {
+				out = append(out, member{doc: f.Doc, bit: bit, getter: g.pl.ViewGetter(c.of, f)})
+			}
 			continue
 		}
 		ms, err := g.fieldMembers(c, f, bit)

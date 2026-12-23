@@ -30,7 +30,7 @@ const (
 )
 
 // dataNames are the fixtures with a data emit c, in name order; shapeName is one more, of a hundred fields in several chunks, which has no golden.
-var dataNames = []string{"coded", "deps", "forms", "mixed", "plain", "refs"}
+var dataNames = []string{"coded", "deps", "forms", "hollow", "mixed", "plain", "refs"}
 
 const (
 	shapeName = "shape"

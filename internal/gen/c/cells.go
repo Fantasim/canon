@@ -35,6 +35,7 @@ func (w *walker) cells(pl place, fn *ir.ExportFn, s site) error {
 	q := w.g.pl.CellPosition(pl.name, fn)
 	at := fmt.Sprintf(cellRowFormat, pl.idx(), cs.d, cs.ordinal)
 	a := &accessor{name: w.g.pl.Stored(pl.name, fn), params: pl.params(w.vb.container) + cs.params}
+	unreadParams(&a.body, fn, w.vb.lv.Segments[cs.seg])
 	for _, c := range cs.checks {
 		a.body.text(1, c)
 	}
@@ -43,6 +44,7 @@ func (w *walker) cells(pl place, fn *ir.ExportFn, s site) error {
 	}
 	w.vb.add(a)
 	cell := &accessor{name: w.g.pl.CellFn(pl.name, fn), params: fmt.Sprintf(cellsParams, w.vb.container, cruntime.CParamCells) + cs.params}
+	unreadParams(&cell.body, fn, w.vb.lv.Segments[cs.seg])
 	cell.body.text(1, fmt.Sprintf(cellsCheckFormat, cruntime.CParamCells, cs.d, w.vb.lv.Segments[cs.seg].Rows))
 	for _, c := range cs.checks {
 		cell.body.text(1, c)
@@ -194,7 +196,7 @@ func (w *walker) refOrdinal(p *ir.Param, name string, dom []value.Value) (string
 // codes (DECISIONS 759 (4)).
 func (w *walker) codeOrdinal(base, key, name string, codes []int64, codeType *ir.TypeRef) (string, error) {
 	fn, err := w.g.foreignOrdinal(base, key, codes, codeType)
-	return fmt.Sprintf(castFormat, uint64Type, fmt.Sprintf(callCastFormat, fn, intType(width(*codeType), codeType.Signed), name)), err
+	return fmt.Sprintf(castFormat, uint64Type, fmt.Sprintf(callCastFormat, fn, passedType(codeType), name)), err
 }
 
 // span is an integer parameter's domain lo..=hi and its sized type's limits wlo..=whi.

@@ -2,6 +2,7 @@ package progen_test
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -38,6 +39,12 @@ const (
 	cZero32         = "f00000000 "
 	cZerosDump      = ".rec.zeros\n[" + cNegZero64 + cZero64 + "]\n"
 	cSourceSuffix   = ".gen.c"
+	cHollowName     = ".hollow"
+	cTrapsArg       = "traps"
+	cPastProbe      = " parampast "
+	cTrapFlag       = "-DCANON_C_TRAP()=exit(3)"
+	cTrapInclude    = "stdlib.h"
+	cTrapStatus     = 3
 )
 
 // cbuilt is a program of the C suite: its project on disk, built for emit c alone.
@@ -51,6 +58,9 @@ func TestCDump(t *testing.T) {
 	rows := slices.DeleteFunc(cc.StandardRows(t), func(r cc.Row) bool { return !strings.HasSuffix(r.Name, cStandardSuffix) })
 	if len(rows) == 0 {
 		t.Fatal("no C99 row")
+	}
+	for i := range rows {
+		rows[i].Flags = append(slices.Clone(rows[i].Flags), "-include", cTrapInclude, cTrapFlag)
 	}
 	from, to := cases(shortCDump)
 	var dirs []string
@@ -98,7 +108,7 @@ func buildCProgram(dir string) (*bbuilt, error) {
 
 // cSources are p's sources, for a failure.
 func cSources(p *bprog) string {
-	return p.files[p.name+"/"+p.name+canonExt] + p.files[p.name+"/rec/rec"+canonExt]
+	return p.files[p.name+"/"+p.name+canonExt] + p.files[p.name+"/rec/rec"+canonExt] + p.files[p.name+"/hollow/hollow"+canonExt]
 }
 
 // cDumpCase compiles every C output of x with row, and per package with values links its driver and compares what it
@@ -186,6 +196,25 @@ func cDriven(t *testing.T, tr cTree, view *ir.Package, e *ir.Emit) {
 	bytes := strings.NewReplacer(cNegZero64, cZero64, cNegZero32, cZero32).Replace(string(got))
 	if want := cWant(t, view, e); bytes != want {
 		t.Errorf("%s seed %d: the C driver differs from DumpValue: %s\n%s", view.Name, x.p.seed, cFirstDiff(bytes, want), clip(cSources(x.p)))
+	}
+	if strings.HasSuffix(view.Name, cHollowName) {
+		cTraps(t, prog, view.Name)
+	}
+}
+
+// cTraps runs every probe driver prog of package name lists, each a process of its own that must stop at the trap cTrapFlag gives it, which no crash handler takes a second to read as it does an abort; one passes each function of codes a value past their type (CT-14; DECISIONS 781 (1)).
+func cTraps(t *testing.T, prog, name string) {
+	t.Helper()
+	list, err := exec.Command(prog, cTrapsArg).Output()
+	if err != nil || !strings.Contains(string(list), cPastProbe) {
+		t.Fatalf("%s: traps: %v\n%s", name, err, list)
+	}
+	for line := range strings.Lines(string(list)) {
+		at, _, _ := strings.Cut(line, " ")
+		var exit *exec.ExitError
+		if err := exec.Command(prog, at).Run(); !errors.As(err, &exit) || exit.ExitCode() != cTrapStatus {
+			t.Errorf("%s: probe %s did not trap: %v", name, strings.TrimSpace(line), err)
+		}
 	}
 }
 

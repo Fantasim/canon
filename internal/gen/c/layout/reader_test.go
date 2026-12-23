@@ -194,8 +194,11 @@ func (r *reader) slot(a at, t *ir.TypeRef, opt bool, ctx *readCtx) (node, error)
 }
 
 // none reads an optional position's absence: a presence column where the position has several columns, else
-// its one column's absent cell.
+// its one column's absent cell; a Never? field has no column and is absent (DECISIONS 780 (4)).
 func (r *reader) none(a at, t *ir.TypeRef) (bool, error) {
+	if t.Kind == types.Never {
+		return true, nil
+	}
 	if c := r.cols[colKey{a.seg, a.path, clayout.RolePresence}]; c != nil {
 		_, code, _ := cellAt(c, a.row)
 		return code == 0, nil

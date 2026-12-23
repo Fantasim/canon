@@ -38,6 +38,7 @@ func Build(ctx context.Context, in Input) []*Package {
 	for _, u := range s.order {
 		s.emits(u)
 	}
+	s.cData = slices.ContainsFunc(s.order, cDataEmit)
 	out, whole := s.assembleAll()
 	s.precompute()
 	s.checkPositions()
@@ -114,6 +115,7 @@ type stage struct {
 	fieldOwners     map[*RefTarget]string               // a let-path ref's field-declaring record, qualified: what E8004 names for its FieldPkg (reachImports)
 	idSets          map[string]*IDSet                   // each coded table's one IDSet by qualified let, nil for a let that is none (codedSet)
 	binders         []string                            // the binders of the dependent maps the type being converted lies in, innermost last (keyDepth)
+	cData           bool
 	expansions      []expansion
 }
 

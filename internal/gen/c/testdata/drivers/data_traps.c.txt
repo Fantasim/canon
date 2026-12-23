@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "forms/forms.gen.h"
 #include "mixed/mixed.gen.h"
 #include "refs/refs.gen.h"
 
@@ -45,9 +46,11 @@ static struct {
     mixed_Signeds signeds;
     mixed_HeldsRow held;
     mixed_SignedsRow of_signed;
+    forms_Tiers tiers;
+    forms_TiersRow tier;
     canon_bin_error err;
-    uint8_t bytes[10][4096];
-    size_t len[10];
+    uint8_t bytes[11][4096];
+    size_t len[11];
     uint32_t at;
 } s;
 
@@ -75,6 +78,7 @@ static void open_codes(void) {
     if (!mixed_Shorts_Open(&s.signed16, s.bytes[7], s.len[7], &s.err)) abort();
     if (!mixed_Helds_Open(&s.helds, s.bytes[8], s.len[8], &s.err)) abort();
     if (!mixed_Signeds_Open(&s.signeds, s.bytes[9], s.len[9], &s.err)) abort();
+    if (!forms_Tiers_Open(&s.tiers, s.bytes[10], s.len[10], &s.err)) abort();
 }
 
 /* Ids that are no member's and are one's modulo their code's width: each is judged as it is passed. */
@@ -99,6 +103,20 @@ static void wraps(void) {
     GOES(mixed_Shorts_Get(&s.signed16, mixed_ShortId_least).i_ == 1u && mixed_Shorts_Get(&s.signed16, mixed_ShortId_two).i_ == 2u);
     GOES(mixed_Helds_Find(&s.helds, mixed_ByteId_four, &s.held) && s.held.i_ == 0u);
     GOES(mixed_Signeds_Find(&s.signeds, mixed_ShortId_two, &s.of_signed) && s.of_signed.i_ == 0u);
+}
+
+/* Values of an enum of codes and ids no member holds and whose low bits are one's code, in each helper that takes one and in a search by an enum. */
+static void helpers(void) {
+    TRAPS((void)forms_Rank_ToWire((forms_Rank)65531));
+    TRAPS((void)forms_Rank_ToName((forms_Rank)65531));
+    TRAPS((void)forms_Rank_IsRetired((forms_Rank)(7 - 65536)));
+    TRAPS((void)mixed_ByteId_ToWire((mixed_ByteId)(mixed_ByteId_four + 256)));
+    TRAPS((void)mixed_ShortId_IsRetired((mixed_ShortId)(mixed_ShortId_least + 65536)));
+    GOES(forms_Rank_ToPosition((forms_Rank)65531) == 3u && forms_Rank_ToPosition(forms_Rank_low) == 0u);
+    GOES(mixed_WideId_ToPosition((mixed_WideId)(mixed_WideId_one + 65536)) == 2u && mixed_WideId_ToPosition(mixed_WideId_most) == 1u);
+    s.tier.i_ = 77u;
+    GOES(!forms_Tiers_Find(&s.tiers, (forms_Rank)65531, &s.tier) && s.tier.i_ == 0u);
+    GOES(forms_Tiers_Find(&s.tiers, forms_Rank_low, &s.tier) && s.tier.i_ == 1u);
 }
 
 /* Row i of each container, past its last one. */
@@ -140,11 +158,12 @@ static void misses(void) {
 
 int main(int argc, char **argv) {
     int i;
-    if (argc != 11) return 2;
-    for (i = 0; i < 10; i++) load(i, argv[i + 1]);
+    if (argc != 12) return 2;
+    for (i = 0; i < 11; i++) load(i, argv[i + 1]);
     if (!open_all()) return 3;
     open_codes();
     wraps();
+    helpers();
     past(3u);
     past(UINT32_MAX);
     misses();

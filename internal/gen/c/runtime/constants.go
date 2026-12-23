@@ -66,6 +66,13 @@ const (
 	CMemberLen, CDefines      = "_len", "Defines"
 )
 
+// The members of a data emit's containers (CODEGEN.md §3.5 CN-08, §8a.12; DECISIONS 781 (2)): the file's bytes, its head and its row count, the rows' directory, the key column or a String one's ends and bytes, the keys' order, the retired rows.
+const (
+	CMemberBytes, CMemberHead, CMemberRows        = "b_", "head_", "rows_"
+	CMemberDir, CMemberKeys, CMemberKeyEnds       = "dir_", "keys_", "key_ends_"
+	CMemberKeyBytes, CMemberOrder, CMemberRetired = "key_bytes_", "order_", "retired_"
+)
+
 // The parameters of a data emit's open and scratch size prototypes (CODEGEN.md §5.11, §8a.12 CBR-01; DECISIONS 748 (6)): a file's bytes and their count, the caller's scratch and its bytes, the peak found, the refusal, a snapshot and its files.
 const (
 	CParamBytes, CParamLen            = "bytes", "len"

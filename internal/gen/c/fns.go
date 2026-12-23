@@ -123,12 +123,8 @@ func (w *walker) lookupFn(fn *ir.ExportFn, root string) error {
 	if err != nil {
 		return err
 	}
-	a := &accessor{name: w.g.pl.FnName(fn), params: ps.params, args: ps.args, bare: true, outOfLine: constantCells(w.vb.lv)}
-	for _, p := range fn.Params {
-		if a.outOfLine && p.Type.Kind == types.Bool { // a constant cell reads no ordinal
-			a.body.line(1, voidFormat, ir.CParamName(p.Name))
-		}
-	}
+	a := &accessor{name: w.g.pl.FnName(fn), params: ps.params, args: ps.args, bare: true, outOfLine: constantCells(w.vb.lv.Segments[0])}
+	unreadParams(&a.body, fn, w.vb.lv.Segments[0])
 	for _, c := range ps.checks {
 		a.body.text(1, c)
 	}
@@ -139,11 +135,23 @@ func (w *walker) lookupFn(fn *ir.ExportFn, root string) error {
 	return nil
 }
 
-// constantCells reports a lookup whose cells, at the root of its stored value, are in the constant form: every leaf
+// unreadParams casts to void lookup fn's Bool parameters where its cells, the rows of s, are in the constant form: no cell reads its ordinal, and a Bool has no entry check (CS-20, CS-25).
+func unreadParams(b *writer, fn *ir.ExportFn, s *clayout.Segment) {
+	if !constantCells(s) {
+		return
+	}
+	for _, p := range fn.Params {
+		if p.Type.Kind == types.Bool {
+			b.line(1, voidFormat, ir.CParamName(p.Name))
+		}
+	}
+}
+
+// constantCells reports a lookup whose cells, at the root of segment s, are in the constant form: every leaf
 // column constant, every list empty, and no class row (CS-25, CL-06, CL-09).
-func constantCells(lv *clayout.Value) bool {
+func constantCells(s *clayout.Segment) bool {
 	found := false
-	for _, c := range lv.Segments[0].Columns {
+	for _, c := range s.Columns {
 		if c.Path != "" {
 			continue
 		}

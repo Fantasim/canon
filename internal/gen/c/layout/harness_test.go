@@ -21,6 +21,7 @@ const (
 	examplesRoot   = "../../../../examples"
 	recursiveDir   = "testdata/recursive"
 	dependentDir   = "testdata/dependent"
+	viewlessDir    = "../testdata/viewless"
 	exampleFixture = "_fixtures"
 )
 

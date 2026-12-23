@@ -35,6 +35,8 @@ var (
 	indexMissFormat string
 	//go:embed text/driver/no_absent.txt
 	noAbsentFormat string
+	//go:embed text/driver/past_miss.txt
+	pastMissFormat string
 )
 
 // The absent-key probes of a miss (DECISIONS 763 (1)): a string, an integer, a scan of candidates.
@@ -243,11 +245,22 @@ func (d *driver) absent(kt *ir.TypeRef, p missProbe, count string, keyAt func(st
 	case kt.Kind == types.Int:
 		return d.intAbsent(typ, p, count, keyAt)
 	}
+	past := d.pastMiss(kt, p, count, keyAt)
 	if cands := d.candidates(kt); len(cands) > 0 {
 		arr, m, k, held := d.fresh(candidateVar), d.fresh(memberVar), d.fresh(keyVar), d.fresh(heldVar)
-		return fmt.Sprintf(scanAbsentText, typ, arr, strings.Join(cands, argSep), m, k, j, held, count, eqText(typ, keyAt(j), k), d.miss(p, k))
+		return past + fmt.Sprintf(scanAbsentText, typ, arr, strings.Join(cands, argSep), m, k, j, held, count, eqText(typ, keyAt(j), k), d.miss(p, k))
 	}
-	return fmt.Sprintf(noAbsentFormat, typ)
+	return past + fmt.Sprintf(noAbsentFormat, typ)
+}
+
+// pastMiss probes p with a value past the codes' own type whose low bits are the first key's code, which no member holds (DECISIONS 781 (1)); "" for a key without codes or with codes as wide as a C int.
+func (d *driver) pastMiss(kt *ir.TypeRef, p missProbe, count string, keyAt func(string) string) string {
+	s := codesOf(kt)
+	if s == nil || s.bits >= bits32 {
+		return ""
+	}
+	k := d.fresh(keyVar)
+	return fmt.Sprintf(pastMissFormat, count, d.leafType(kt), k, keyAt(zeroRow), 1<<s.bits, d.miss(p, k))
 }
 
 // intAbsent probes p with an integer of C type typ no key holds: one past the greatest, else one below the least, else

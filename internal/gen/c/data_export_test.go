@@ -313,8 +313,8 @@ func (d *dataDriver) arms(t *ir.TypeRef, x string) string {
 // optional prints member x, bit its place in has_: what Get<F> gives, or ~ and its zero.
 func (d *dataDriver) optional(t *ir.TypeRef, prefix, x, get string, bit int) string {
 	has := fmt.Sprintf("(%shas_[%d] & %du) != 0u", prefix, bit/8, 1<<(bit%8))
-	if d.nothing(t) { // no member, no Get<F>: its bit alone (DECISIONS 780)
-		return fmt.Sprintf("    if (%s) {\n%s    } else {\n        put(\"~\");\n    }\n", has, d.member(t, ""))
+	if d.nothing(t) { // no member, a Get<F> without its out: its bit alone (DECISIONS 780 (1))
+		return fmt.Sprintf("    if (%s) != (%s)) fail(\"!Get\");\n    if (%s) {\n%s    } else {\n        put(\"~\");\n    }\n", get, has, has, d.member(t, ""))
 	}
 	typ := d.memberType(t)
 	y := d.fresh("y")

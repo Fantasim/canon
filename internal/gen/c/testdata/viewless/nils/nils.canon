@@ -1,0 +1,208 @@
+/// Records that hold nothing, in every place a record can stand, and collections of optional records and variants
+/// (CODEGEN.md §8a.5 CS-14, §8a.6 CS-20, CS-21, §8a.7 CS-24, CS-25; DECISIONS 780).
+package nils
+
+/// A tone.
+enum Tone { low, high }
+
+/// A mark, stored by its position, read as its code.
+enum Mark @codes(Int16) { least = -5, most = 7 }
+
+/// A holder declared before what it holds: a stored result of a record declared later, and stored results that hold nothing.
+record Early {
+  /// A number.
+  n: Int
+  /// A record declared below, stored.
+  export fn late(self) -> Late { return { n: n + 1, tag: if n > 1 { "t" } else { none } } }
+  /// Maybe.
+  export fn maybeLate(self) -> Late? { return if n > 1 { late() } else { none } }
+  /// Nothing, stored.
+  export fn hole(self) -> Nil { return {} }
+  /// Nothing, stored, maybe.
+  export fn gap(self) -> Nil? { return if n > 1 { none } else { {} } }
+  /// Lists of them, stored.
+  export fn holes(self) -> [Nil] { return if n > 1 { [{}, {}] } else { [] } }
+  /// The same number whatever the flag, so its cells read no parameter.
+  export fn always(self, on: Bool) -> Int { return if on { 3 } else { 3 } }
+  /// Nothing by a tone.
+  export fn holeFor(self, t: Tone) -> Nil { return {} }
+  /// Nothing by a tone, maybe.
+  export fn gapFor(self, t: Tone) -> Nil? { return if t == low { {} } else { none } }
+}
+
+/// What Early gives.
+record Late {
+  /// A number.
+  n: Int
+  /// A text, maybe.
+  tag: String?
+}
+
+/// Nothing.
+record Nil {}
+
+/// Nothing: a record of nothing, a field of no value, and a stored result that holds nothing.
+record Husk {
+  /// Nothing.
+  core: Nil
+  /// Never there.
+  gone: Never?
+  /// Nothing again.
+  export fn again(self) -> Nil { return core }
+}
+
+/// Two presence bits and nothing else.
+record Bits {
+  /// Nothing, maybe.
+  one: Nil?
+  /// Nothing again, maybe.
+  two: Husk?
+}
+
+/// A shape.
+variant Shape {
+  /// A dot.
+  dot
+  /// A box.
+  box {
+    /// Its side.
+    side: Int
+    /// What it holds.
+    of: Late?
+  }
+  /// Nothing.
+  bare {
+    /// Nothing.
+    h: Husk
+  }
+}
+
+/// A tree, whose lists and maps hold absent ones.
+record Tree {
+  /// A number.
+  n: Int
+  /// Its children.
+  kids: [Tree?]
+  /// By name.
+  by: {String: Tree?}
+}
+
+/// A row of every place.
+record Row {
+  /// Before.
+  a: Int
+  /// Nothing.
+  one: Nil
+  /// Never there.
+  gone: Never?
+  /// Nothing, maybe.
+  opt: Husk?
+  /// Bits.
+  bits: Bits
+  /// Lists.
+  nils: [Nil]
+  /// Of husks.
+  husks: [Husk]
+  /// Of bits.
+  pairs: [Bits]
+  /// Nothing, maybe, in a list.
+  gaps: [Nil?]
+  /// By name.
+  named: {String: Husk}
+  /// By name, maybe.
+  known: {String: Nil?}
+  /// By a mark.
+  marked: {Mark: Nil}
+  /// Lists of lists.
+  grid: [[Nil]]
+  /// Records, maybe.
+  lates: [Late?]
+  /// Shapes, maybe.
+  shapes: [Shape?]
+  /// Records by name, maybe.
+  byLate: {String: Late?}
+  /// Shapes by a mark, maybe.
+  byShape: {Mark: Shape?}
+  /// Lists of records, maybe.
+  deep: [[Late?]]
+  /// A shape.
+  shape: Shape
+  /// A tree.
+  tree: Tree?
+  /// A record, maybe.
+  late: Late?
+  /// A shape, maybe.
+  mark: Shape?
+  /// After.
+  z: Int
+  /// Records, maybe, stored.
+  export fn some(self) -> [Late?] { return lates }
+}
+
+/// The rows.
+let rows: table Row = {
+  full {
+    a: 1, one: {}, opt: { core: {} }, bits: { one: {} }, nils: [{}, {}], husks: [{ core: {} }], pairs: [{}, { one: {}, two: { core: {} } }]
+    gaps: [{}, none, {}], named: { "a": { core: {} }, "b": { core: {} } }, known: { "a": none, "b": {} }, marked: { least: {}, most: {} }
+    grid: [[{}], [], [{}, {}]], lates: [{ n: 1 }, none, { n: 2, tag: "u" }], shapes: [dot, none, box { side: 3, of: { n: 4 } }, bare { h: { core: {} } }]
+    byLate: { "k": { n: 5, tag: "v" }, "l": none }, byShape: { most: box { side: 6 }, least: none }, deep: [[none, { n: 7 }], []]
+    shape: bare { h: { core: {} } }, tree: { n: 1, kids: [none, { n: 2, kids: [], by: {} }], by: { "x": none, "y": { n: 3, kids: [none], by: {} } } }, z: 2
+  }
+  empty {
+    a: -1, one: {}, bits: {}, nils: [], husks: [], pairs: [], gaps: [], named: {}, known: {}, marked: {}, grid: [], lates: [], shapes: []
+    byLate: {}, byShape: {}, deep: [], shape: dot, z: -2
+  }
+}
+
+/// The early ones.
+let earlies: [Early] = [{ n: 1 }, { n: 2 }]
+
+/// A value that holds nothing.
+let nothing: Nil = {}
+
+/// One that never will.
+let husk: Husk = { core: {} }
+
+/// One that is not there.
+let nowhere: Nil? = none
+
+/// Nothing, twice.
+let nils: [Nil] = [{}, {}]
+
+/// Nothing, maybe.
+let gaps: [Nil?] = [none, {}]
+
+/// Nothing by name.
+let named: {String: Nil} = { "a": {}, "b": {} }
+
+/// Nothing by a mark, maybe.
+let known: {Mark: Nil?} = { most: {}, least: none }
+
+/// Records, maybe.
+let lates: [Late?] = [none, { n: 1 }]
+
+/// Entries that hold nothing.
+let holes: table Nil = {
+  one {}
+  retired two {}
+}
+
+/// A tree.
+let tree: Tree = { n: 1, kids: [none, { n: 2, kids: [none], by: { "z": none } }], by: { "x": { n: 3, kids: [], by: {} }, "y": none } }
+
+/// Nothing, computed.
+export fn blank() -> Nil { return {} }
+
+/// Lists of nothing, computed.
+export fn blanks() -> [Nil] { return [{}] }
+
+/// Nothing by a tone.
+export fn blankFor(t: Tone) -> Nil { return {} }
+
+/// Nothing by a tone, maybe.
+export fn gapFor(t: Tone) -> Nil? { return if t == low { {} } else { none } }
+
+/// Records by a tone, maybe.
+export fn latesFor(t: Tone) -> [Late?] { return if t == low { [{ n: 1 }, none] } else { [] } }
+
+emit c { out: "@out/c/nils" }

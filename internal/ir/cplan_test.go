@@ -212,7 +212,7 @@ func TestCNamePlan(t *testing.T) {
 	}
 }
 
-// CODEGEN.md §3.3 CN-02, CN-05, CN-11, §5.11, §8a.12 CBR-01 (DECISIONS 678, 722, 769, 772): the words gen/c writes C names from, exported by cruntime, are the spec's spellings; a word renamed here and not in the spec fails.
+// CODEGEN.md §3.3 CN-02, CN-05, CN-11, §3.5 CN-08, §5.11, §8a.12 CBR-01 (DECISIONS 678, 722, 769, 772, 781 (2)): the words gen/c writes C names from, exported by cruntime, are the spec's spellings; a word renamed here and not in the spec fails.
 func TestCWords(t *testing.T) {
 	got := []string{
 		cruntime.CToName, cruntime.CToWire, cruntime.CFromWire, cruntime.CIsRetired, cruntime.CMember, cruntime.CLiveMember, cruntime.CFromCode, cruntime.CToPosition,
@@ -226,10 +226,11 @@ func TestCWords(t *testing.T) {
 		cruntime.COpen, cruntime.CScratchSize, cruntime.CSnapshot, cruntime.CSnapshotBytes, cruntime.CMemberLen, cruntime.CDefines,
 		cruntime.CParamBytes, cruntime.CParamLen, cruntime.CParamScratch, cruntime.CParamScratchBytes, cruntime.CParamNeed, cruntime.CParamErr, cruntime.CParamSnapshot, cruntime.CParamFiles,
 	}
+	got = append(got, cruntime.ContainerMembers()...)
 	want := strings.Fields("ToName ToWire FromWire IsRetired Member LiveMember FromCode ToPosition View Kind Branch Id " +
 		"Len At ReadAt Get GetId Find FindBy Key Retired Read ReadRec Begin Next KeyAt ValueAt ReadValueAt AtValue GetKind As " +
 		"Value Row Elem Cell Result ev v row cells _L pool as kind branch has_ wire out code p i probe at " +
-		"Open ScratchSize Snapshot SnapshotBytes _len Defines bytes len scratch scratch_bytes need err s in")
+		"Open ScratchSize Snapshot SnapshotBytes _len Defines bytes len scratch scratch_bytes need err s in b_ head_ rows_ dir_ keys_ key_ends_ key_bytes_ order_ retired_")
 	if !slices.Equal(got, want) {
 		t.Errorf("C words %v, want %v", got, want)
 	}

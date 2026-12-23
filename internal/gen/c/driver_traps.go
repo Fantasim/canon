@@ -97,7 +97,7 @@ func (d *driver) capture(q string, t *ir.TypeRef, l string) string {
 	return fmt.Sprintf(captureFormat, c, l)
 }
 
-// valueProbes are value it's probes (CT-14): At past Len of a collection value, Get of an id no entry holds, ReadRec
+// valueProbes are value it's probes (CT-14): At past Len of a collection value, Get of an id no entry holds and of one past its codes' type (DECISIONS 781 (1)), ReadRec
 // past each recursive segment.
 func (d *driver) valueProbes(it driverItem) {
 	t := &it.v.Type
@@ -109,6 +109,9 @@ func (d *driver) valueProbes(it driverItem) {
 	}
 	if outside, ok := d.idOutside(it.v); ok && t.Kind == types.Table {
 		d.probe(probeGet, at(cruntime.CGet), acquire(fmt.Sprintf(voidCallFormat, at(cruntime.CGet), joinArgs(selfName, outside))))
+	}
+	if past, ok := d.idPast(it.v); ok {
+		d.probe(probeGetPast, at(cruntime.CGet), acquire(fmt.Sprintf(voidCallFormat, at(cruntime.CGet), joinArgs(selfName, past))))
 	}
 	i := slices.IndexFunc(d.g.lay.Values, func(lv *clayout.Value) bool { return lv.Name == it.v.Name })
 	if i < 0 {
@@ -158,13 +161,30 @@ func (d *driver) idOutside(v *ir.Value) (string, bool) {
 	return d.outside(d.g.pl.IDName(rec), v) // a table of another package's record is keyed by this package's id (CS-16)
 }
 
+// idPast is a value past the codes' type of coded table v's id whose low bits are an entry's code (codeSet.past); false for any other value.
+func (d *driver) idPast(v *ir.Value) (string, bool) {
+	if v.Type.Kind != types.Table || v.Type.Coded == nil || v.Type.Elem == nil {
+		return "", false
+	}
+	rec, ok := v.Type.Elem.Named.(*ir.Record)
+	if !ok {
+		return "", false
+	}
+	return idCodes(v.Type.Coded).past(d.g.pl.IDName(rec))
+}
+
+// idCodes are a coded table's codes and their type (CS-09).
+func idCodes(set *ir.IDSet) *codeSet {
+	return &codeSet{codes: set.Codes, bits: width(ir.TypeRef{Bits: set.Bits}), signed: set.Signed}
+}
+
 // outside is a value of id type typ no entry of table v holds (CS-09).
 func (d *driver) outside(typ string, v *ir.Value) (string, bool) {
 	set := v.Type.Coded
 	if set == nil {
 		return fmt.Sprintf(castNumberFormat, typ, len(v.IDs)), true
 	}
-	codes := absentCodes(&codeSet{codes: set.Codes, bits: width(ir.TypeRef{Bits: set.Bits}), signed: set.Signed})
+	codes := absentCodes(idCodes(set))
 	if len(codes) == 0 {
 		return "", false
 	}
@@ -193,11 +213,10 @@ func (d *driver) classNamed(qname string) ir.Type {
 // viewless reports a record with no view, hence no Read, ReadAt, ReadRec or cursor (log-2026-12-21).
 func (d *driver) viewless(c ir.Type) bool {
 	r, ok := c.(*ir.Record)
-	return ok && d.g.viewless(class{r, r.QName(), r.Doc, r.Fields, r.Methods})
+	return ok && d.g.pl.Viewless(r)
 }
 
-// fnProbes are the package lookups' probes (CS-25, CS-26, CT-14): a parameter no member holds, and an integer outside
-// its range with no canon_eval.
+// fnProbes are the package lookups' probes (CS-25, CS-26, CT-14): a parameter no member holds, one past its codes' type (DECISIONS 781 (1)), and an integer outside its range with no canon_eval.
 func (d *driver) fnProbes() {
 	for _, fn := range d.g.p.Fns {
 		if fn.Kind != ir.FnLookup || fn.Table == nil || slices.ContainsFunc(fn.Domains, func(dom []value.Value) bool { return len(dom) == 0 }) {
@@ -208,14 +227,22 @@ func (d *driver) fnProbes() {
 		if slices.ContainsFunc(fn.Params, func(p *ir.Param) bool { return p.Type.Kind == types.Int }) {
 			ev = evArg
 		}
-		for k, p := range fn.Params {
-			if over, ok := d.paramOutside(p, fn.Domains[k]); ok {
-				d.probe(probeParam, name, d.lookupCall(fn, k, over, ev))
-				break
-			}
-		}
+		d.paramProbe(probeParam, fn, ev, d.paramOutside)
+		d.paramProbe(probeParamPast, fn, ev, func(p *ir.Param, _ []value.Value) (string, bool) {
+			return codesOf(&p.Type).past(d.leafType(&p.Type))
+		})
 		if k := slices.IndexFunc(fn.Params, func(p *ir.Param) bool { return p.Type.Kind == types.Int }); k >= 0 {
 			d.probe(probeEval, name, d.lookupCall(fn, k, d.intOutside(fn.Domains[k]), nullText))
+		}
+	}
+}
+
+// paramProbe adds a probe of kind of lookup fn: a call whose first parameter that has a value of over, which no member holds, is given it.
+func (d *driver) paramProbe(kind string, fn *ir.ExportFn, ev string, over func(*ir.Param, []value.Value) (string, bool)) {
+	for k, p := range fn.Params {
+		if x, ok := over(p, fn.Domains[k]); ok {
+			d.probe(kind, d.g.pl.FnName(fn), d.lookupCall(fn, k, x, ev))
+			return
 		}
 	}
 }
@@ -228,10 +255,7 @@ func (d *driver) paramOutside(p *ir.Param, dom []value.Value) (string, bool) {
 	case p.Type.Kind == types.Enum && isEnum && en.Codes == nil:
 		return fmt.Sprintf(castNumberFormat, d.enumName(en), len(en.Members)), true
 	case p.Type.Kind == types.Enum && isEnum:
-		s := &codeSet{bits: width(*en.Codes), signed: en.Codes.Signed}
-		for _, m := range en.Members {
-			s.codes = append(s.codes, m.Code)
-		}
+		s := enumCodes(en)
 		if codes := absentCodes(s); len(codes) > 0 {
 			return fmt.Sprintf(castFormat, d.enumName(en), intMacro(s.bits, s.signed, codes[0])), true
 		}
@@ -243,6 +267,26 @@ func (d *driver) paramOutside(p *ir.Param, dom []value.Value) (string, bool) {
 		}
 	}
 	return "", false
+}
+
+// codesOf are the codes of a @codes enum or a coded ref, nil for a type without (CS-08, CS-09).
+func codesOf(t *ir.TypeRef) *codeSet {
+	if en, ok := t.Named.(*ir.Enum); ok && t.Kind == types.Enum && en.Codes != nil {
+		return enumCodes(en)
+	}
+	if leaf := ir.RefLeaf(*t); t.Kind == types.Ref && leaf.Coded != nil {
+		return idCodes(leaf.Coded)
+	}
+	return nil
+}
+
+// enumCodes are a @codes enum's codes and their type (CS-08).
+func enumCodes(en *ir.Enum) *codeSet {
+	s := &codeSet{bits: width(*en.Codes), signed: en.Codes.Signed}
+	for _, m := range en.Members {
+		s.codes = append(s.codes, m.Code)
+	}
+	return s
 }
 
 // refTable is the table a ref names, in the package or a baked or coded import (CS-15).

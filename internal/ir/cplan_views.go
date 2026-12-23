@@ -59,32 +59,47 @@ func (pl *CNamePlan) ViewBranchValueMember(b *Branch) string {
 	return CParamName(b.Name) + cruntime.CValue
 }
 
-// declareMembers judges the members of the view of a record or case in their own scope (CS-20, CS-21; DECISIONS 742, 747): has_ when a member is optional, each field's member and a define ref's value member, then each stored result's member.
+// declareMembers judges the members of the view of a record or case in their own scope (CS-20, CS-21; DECISIONS 742, 747, 780 (1)): has_ when a presence bit is held, each held field's member and a define ref's value member, then each held stored result's member.
 func (pl *CNamePlan) declareMembers(view, origin string, fields []*Field, fns []*ExportFn) {
 	sc := pl.scope(view)
 	optional := func(f *Field) bool { return f.Optional && viewHolds(f) }
-	if slices.ContainsFunc(fields, optional) || slices.ContainsFunc(fns, optionalResult) {
+	if slices.ContainsFunc(fields, optional) || slices.ContainsFunc(fns, OptionalResult) {
 		sc.names[cruntime.CMemberHas] = pl.p.Name
 	}
 	for _, f := range fields {
-		if viewHolds(f) {
+		if pl.HoldsField(f) {
 			pl.fieldMember(sc, origin+qnameSep+f.Name, f)
 		}
 	}
 	for _, fn := range fns {
 		at := origin + qnameSep + fn.Name
-		if fn.Kind != FnTranslated && pl.member(sc, fn.C, fn.Name, at, fn) && (!optionalResult(fn) || pl.optionalMember(sc, fn.C, fn.Name, at, fn)) {
+		if pl.HoldsResult(fn) && pl.member(sc, fn.C, fn.Name, at, fn) && (fn.Result.Kind != types.Optional || pl.optionalMember(sc, fn.C, fn.Name, at, fn)) {
 			pl.hold(sc, pl.ViewResultMember(fn), at, fn)
 		}
 	}
 }
 
-// viewHolds reports a field a view holds and a getter reads: not an input, whose package C refuses (§8a.9), and not a Never? field, which has no value (DECISIONS 747 (5), as C++).
+// viewHolds reports a field a view holds, by its member or its presence bit, and a getter reads: not an input, whose package C refuses (§8a.9), and not a Never? field, which has no value (DECISIONS 747 (5), as C++).
 func viewHolds(f *Field) bool { return f.Input == nil && f.Type.Kind != types.Never }
 
-// optionalResult reports a stored result of optional type (DECISIONS 747 (7)).
-func optionalResult(fn *ExportFn) bool {
-	return fn.Kind != FnTranslated && fn.Result.Kind == types.Optional
+// OptionalResult reports a stored result with a presence bit in its view and a reader of it (CS-21; DECISIONS 747 (5), (7)): an optional one, but for a Never?'s, and for a finite method's, whose member is its cells.
+func OptionalResult(fn *ExportFn) bool {
+	return fn.Kind != FnTranslated && len(fn.Params) == 0 && fn.Result.Kind == types.Optional && refBare(&fn.Result).Kind != types.Never
+}
+
+// HoldsField reports a field with a view member (CS-20; DECISIONS 780 (1)): one of a record without a view has none, its presence bit alone when it is optional.
+func (pl *CNamePlan) HoldsField(f *Field) bool { return viewHolds(f) && pl.held(&f.Type) }
+
+// HoldsResult reports a method with a view member (CS-20; DECISIONS 780 (1)): its stored result's, one of a record without a view having none, or a finite method's cells.
+func (pl *CNamePlan) HoldsResult(fn *ExportFn) bool {
+	return fn.Kind != FnTranslated && (len(fn.Params) > 0 || pl.held(&fn.Result))
+}
+
+// held reports a type whose value, when present, a view member holds: not Never, and not a record without a view (DECISIONS 747 (5), 780 (1)).
+func (pl *CNamePlan) held(t *TypeRef) bool {
+	t = refBare(t)
+	c := classOf(t)
+	return t.Kind != types.Never && (c == nil || !pl.Viewless(c))
 }
 
 // fieldMember judges field f's member, and a ref into a load.defines table's value member; a [ref D] list carries only its handle (DECISIONS 747 (3)).
@@ -97,17 +112,25 @@ func (pl *CNamePlan) fieldMember(sc *nameScope, at string, f *Field) {
 	}
 }
 
-// viewless reports a record or case whose view would hold nothing, so it has none and no Read (CS-20): no field holds a member or a presence bit, each an input, a Never? or a required record that is viewless itself, and it has no method, whose result a view holds (a translated one a c emit refuses). Required records form no cycle (TYPES.md §13.1).
-func (pl *CNamePlan) viewless(c any) bool {
-	if _, variant := c.(*Variant); variant {
-		return false // its view holds its kind
+// Viewless reports a record or case whose view would hold no member and no presence bit, so that it has no view, stamp or Read (CS-20; DECISIONS 780 (1)), judged once: a variant's holds its kind; a recursive class's a cut, or the bit of an optional one (CL-02).
+func (pl *CNamePlan) Viewless(c any) bool {
+	if _, variant := c.(*Variant); variant || pl.cycles.Recursive(c) {
+		return false
+	}
+	if empty, judged := pl.viewless[c]; judged {
+		return empty
 	}
 	fields, fns := classBody(c)
-	holds := func(f *Field) bool {
-		rec, isRecord := f.Type.Named.(*Record)
-		return viewHolds(f) && (f.Optional || !isRecord || !pl.viewless(rec))
-	}
-	return len(fns) == 0 && !slices.ContainsFunc(fields, holds)
+	holds := func(f *Field) bool { return pl.HoldsField(f) || f.Optional && viewHolds(f) }
+	returns := func(fn *ExportFn) bool { return pl.HoldsResult(fn) || OptionalResult(fn) }
+	pl.viewless[c] = !slices.ContainsFunc(fields, holds) && !slices.ContainsFunc(fns, returns)
+	return pl.viewless[c]
+}
+
+// readsView reports an element, a value or a cell of type t that a data emit, which has no row handles, gives its reader (CS-23; DECISIONS 780 (2)): any but one of a record without a view, unless it is optional, whose reader says whether it is present.
+func (pl *CNamePlan) readsView(t *TypeRef) bool {
+	c := classOf(refBare(t))
+	return c == nil || t.Kind == types.Optional || !pl.Viewless(c)
 }
 
 // declareCaseMembers judges the members of a variant view's union, one per case with fields (CS-20).
@@ -115,7 +138,7 @@ func (pl *CNamePlan) declareCaseMembers(v *Variant) {
 	sc := pl.scope(pl.ViewName(v) + qnameSep + cruntime.CMemberAs)
 	for _, c := range v.Cases {
 		at := v.QName() + qnameSep + c.Name
-		if len(c.Fields) > 0 && !pl.viewless(c) && pl.member(sc, c.C, c.Name, at, c) {
+		if len(c.Fields) > 0 && !pl.Viewless(c) && pl.member(sc, c.C, c.Name, at, c) {
 			pl.hold(sc, pl.ViewCaseMember(c), at, c)
 		}
 	}
@@ -170,20 +193,20 @@ func (pl *CNamePlan) declareLookupParams() {
 	for _, c := range packageClasses(pl.p) {
 		_, fns := classBody(c)
 		for _, fn := range fns {
-			if fn.Kind == FnLookup && len(fn.Params) > 0 {
+			if fn.Kind == FnLookup && len(fn.Params) > 0 && (!pl.data() || pl.readsView(&fn.Result)) {
 				pl.declareParams(pl.classOrigin(c)+qnameSep+fn.Name, pl.methodWrites(fn), fn.Params)
 			}
 		}
 	}
 }
 
-// methodWrites are the names a finite method's prototypes write beside its parameters: its receiver's and its cells', then its result's; in a data emit, whose one prototype is the cell reader (CellFn or ReadCellFn: CS-20, CS-23), no row, and out where the result is optional or a record or variant, read into its view (DECISIONS 779 (1)).
+// methodWrites are the names a finite method's prototypes write beside its parameters: its receiver's and its cells', then its result's; in a data emit, whose one prototype is the cell reader (CellFn or ReadCellFn: CS-20, CS-23), no row, and out where the result is optional or a record or variant, read into its view (DECISIONS 779 (1)), but for a record without one (780 (2)).
 func (pl *CNamePlan) methodWrites(fn *ExportFn) []string {
 	if !pl.data() {
 		return append(slices.Clone(cMethodWrites), resultWrites(fn)...)
 	}
 	out, t := slices.Clone(cCellWrites), refBare(&fn.Result)
-	if fn.Result.Kind == types.Optional || classOf(t) != nil {
+	if (fn.Result.Kind == types.Optional || classOf(t) != nil) && pl.held(t) {
 		out = append(out, cruntime.CParamOut)
 	}
 	if cResultLocals[t.Kind] == cruntime.CLocalEl {

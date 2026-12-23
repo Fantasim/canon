@@ -6,11 +6,16 @@ import (
 	cruntime "github.com/fantasim/canonlang/internal/gen/c/runtime"
 )
 
-// declareAll declares the plan's names in gen/c's order (CODEGEN.md §2.7, §3.5 CN-08): the include guard, the runtime headers' identifiers, the pool, a data emit's define tables and its snapshot first, so that a clash is reported at the user's item; then each type, each constant, the table ids, the containers' FindBy<F>, the values, and the defines header's names last.
+// declareAll declares the plan's names in gen/c's order (CODEGEN.md §2.7, §3.5 CN-08): the include guard, the runtime headers' identifiers, the members of a data emit's containers in a run that has one, the pool, a data emit's define tables and its snapshot first, so that a clash is reported at the user's item; then each type, each constant, the table ids, the containers' FindBy<F>, the values, and the defines header's names last.
 func (pl *CNamePlan) declareAll() {
 	pl.fixed(pl.Guard(), true)
 	for _, name := range cRuntimeNames(pl.dataRun) {
 		pl.fixed(name, false)
+	}
+	if pl.dataRun {
+		for _, name := range cruntime.ContainerMembers() {
+			pl.fixed(name, false) // a #define of one is E8005, no name E8011 refuses (DECISIONS 781 (2))
+		}
 	}
 	pl.put(pl.p.Name, nil, nil, foreignNote{}, pl.Pool)
 	pl.declareDefineTables()
@@ -99,7 +104,7 @@ func (pl *CNamePlan) declareType(t Type) {
 	case *Enum:
 		pl.declareEnum(x)
 	case *Record:
-		if !pl.viewless(x) {
+		if !pl.Viewless(x) {
 			pl.declareClass(x, x.QName(), nil, x.Fields)
 			pl.declareMembers(pl.ViewName(x), x.QName(), x.Fields, x.Methods)
 			pl.declareResultGetters(x, x.QName(), x.Methods)
@@ -163,10 +168,10 @@ func (pl *CNamePlan) declareClass(class any, origin string, from any, fields []*
 	}
 }
 
-// declareResultGetters declares the reader of each optional stored result's view member (CS-21; DECISIONS 747 (7)).
+// declareResultGetters declares the reader of each optional stored result's presence bit and member (CS-21; DECISIONS 747 (7), 780 (1)).
 func (pl *CNamePlan) declareResultGetters(class any, origin string, fns []*ExportFn) {
 	for _, fn := range fns {
-		if optionalResult(fn) {
+		if OptionalResult(fn) {
 			pl.put(origin+qnameSep+fn.Name, fn, class, foreignNote{}, func() string { return pl.ViewResultGetter(class, fn) })
 		}
 	}
@@ -184,7 +189,7 @@ func (pl *CNamePlan) declareVariant(v *Variant) {
 		pl.put(origin+qnameSep+c.Name, c, unlessOverridden(c.C, v), foreignNote{}, func() string { return pl.KindMember(v, c) })
 	}
 	for _, c := range v.Cases {
-		if len(c.Fields) > 0 && !pl.viewless(c) {
+		if len(c.Fields) > 0 && !pl.Viewless(c) {
 			pl.declareClass(c, origin+qnameSep+c.Name, unlessOverridden(c.C, v), c.Fields)
 			pl.declareMembers(pl.ViewName(c), origin+qnameSep+c.Name, c.Fields, c.Methods)
 			pl.declareResultGetters(c, origin+qnameSep+c.Name, c.Methods)
@@ -204,11 +209,13 @@ func (pl *CNamePlan) declareDependent(d *Dependent) {
 	pl.declareBranchMembers(d)
 }
 
-// declareConst declares a constant, a macro, and a list or map constant's accessors (CN-02, CS-08).
+// declareConst declares a constant's macro, or a list or map constant's accessors, which has none (CN-02, CS-08).
 func (pl *CNamePlan) declareConst(c *Const) {
-	origin := pl.p.Name + qnameSep + c.Name
-	pl.put(origin, c, nil, foreignNote{}, func() string { return pl.ConstName(c) })
-	for _, w := range cConstHelpers[c.Type.Kind] {
+	origin, words := pl.p.Name+qnameSep+c.Name, cConstHelpers[c.Type.Kind]
+	if len(words) == 0 {
+		pl.put(origin, c, nil, foreignNote{}, func() string { return pl.ConstName(c) })
+	}
+	for _, w := range words {
 		pl.put(origin, c, nil, foreignNote{}, func() string { return pl.Helper(pl.ConstName(c), w) })
 	}
 }

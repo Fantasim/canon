@@ -990,7 +990,7 @@ static void refs_d_fill_refs_Chain(const uint8_t *b, const uint8_t **pp, refs_Ch
     *pp = p;
 }
 
-bool refs_d_Nodes_Open_La8eb5621d1709961(refs_Nodes *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
+bool refs_d_Nodes_Open_L5fb6ef28e0ea383e(refs_Nodes *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
     static const canon_bin_expect want = {INT64_C(0), INT64_C(0), 18u, (uint8_t)CANON_BIN_KIND_TABLE, (uint8_t)CANON_BIN_KEYS_STRING};
     static const char schema[] = "refs.Node@524da6c7";
     canon_bin_head h;
@@ -1025,26 +1025,26 @@ bool refs_d_Nodes_Open_La8eb5621d1709961(refs_Nodes *v, const uint8_t *bytes, si
     return true;
 }
 
-bool refs_d_Nodes_Find_La8eb5621d1709961(const refs_Nodes *v, canon_str key, refs_NodesRow *out) {
+bool refs_d_Nodes_Find_L5fb6ef28e0ea383e(const refs_Nodes *v, canon_str key, refs_NodesRow *out) {
     canon_bin_keys k;
     out->i_ = 0u;
     refs_d_keys_Nodes(v, &k);
     return canon_bin_find_str(&k, key, &out->i_);
 }
 
-canon_str refs_d_Nodes_Key_La8eb5621d1709961(const refs_Nodes *v, refs_NodesRow row) {
+canon_str refs_d_Nodes_Key_L5fb6ef28e0ea383e(const refs_Nodes *v, refs_NodesRow row) {
     canon_bin_keys k;
     if (row.i_ >= v->rows_) CANON_C_TRAP();
     refs_d_keys_Nodes(v, &k);
     return canon_bin_key_str(&k, row.i_);
 }
 
-bool refs_d_Nodes_Retired_La8eb5621d1709961(const refs_Nodes *v, refs_NodesRow row) {
+bool refs_d_Nodes_Retired_L5fb6ef28e0ea383e(const refs_Nodes *v, refs_NodesRow row) {
     if (row.i_ >= v->rows_) CANON_C_TRAP();
     return canon_bin_bit(v->b_ + v->retired_, row.i_);
 }
 
-void refs_d_Nodes_Read_La8eb5621d1709961(const refs_Nodes *v, refs_NodesRow row, refs_NodeView *out) {
+void refs_d_Nodes_Read_L5fb6ef28e0ea383e(const refs_Nodes *v, refs_NodesRow row, refs_NodeView *out) {
     uint32_t len;
     const uint8_t *p;
     if (row.i_ >= v->rows_) CANON_C_TRAP();

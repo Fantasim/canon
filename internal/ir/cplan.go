@@ -20,6 +20,8 @@ type CNamePlan struct {
 	finders map[string]bool
 	names   []cShared
 	dataRun bool // the run has a c data emit (planCNames)
+
+	viewless map[any]bool // the records and cases Viewless judged
 }
 
 // cShared is a name a C emit declares in the program's one scope, with its qualified origin and its item, and whether it is the include guard or a #define, whose meetings across packages take E8005 derived and define (DECISIONS 742).
@@ -34,7 +36,7 @@ func PlanCNames(p *Package, e *Emit) *CNamePlan { return planCNames(p, e, false)
 
 // planCNames is PlanCNames in a run that has a c data emit, e's or another's, when dataRun: canon_c_bin.h's names are then in the program's scope (CN-08; DECISIONS 779 (2)).
 func planCNames(p *Package, e *Emit, dataRun bool) *CNamePlan {
-	pl := &CNamePlan{p: p, e: e, dataRun: dataRun || e.Mode == ModeData, namer: newNamer(p.Name, cValidIdent), cycles: NewClassCycles(), caseOf: map[*Case]*Variant{}, finders: map[string]bool{}}
+	pl := &CNamePlan{p: p, e: e, dataRun: dataRun || e.Mode == ModeData, namer: newNamer(p.Name, cValidIdent), cycles: NewClassCycles(), caseOf: map[*Case]*Variant{}, finders: map[string]bool{}, viewless: map[any]bool{}}
 	pl.sc = pl.scope(e.CPrefix)
 	for _, t := range p.Types {
 		if v, ok := t.(*Variant); ok {
@@ -66,6 +68,12 @@ func (pl *CNamePlan) Guard() string {
 		path += underscore + pl.e.CPrefix
 	}
 	return cruntime.CGuardStart + path + cruntime.CGuardEnd
+}
+
+// Holds reports a name the plan holds in the program's one scope (CN-08): one it declares, a #define of the package that stage E accepts, or a name of the runtime headers. A static name of the emit's .gen.c is none of them (DECISIONS 781 (6)).
+func (pl *CNamePlan) Holds(name string) bool {
+	_, held := pl.sc.names[name]
+	return held
 }
 
 func (pl *CNamePlan) name(parts ...string) string {

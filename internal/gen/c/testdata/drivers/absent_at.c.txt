@@ -1,0 +1,48 @@
+/* What ReadAt and ReadValueAt of optional elements leave in *out: each buffer is 0xa5 first; an absent one's is compared with the member Read
+   leaves for an absent field of the same type, a present one's with the element's own Read; a line for each difference, then the count. */
+#include <stdio.h>
+#include <string.h>
+#include "%s"
+
+static int right;
+
+static void is(bool ok, const char *what) {
+    if (ok) { right++; } else { printf("not so: %%s\n", what); }
+}
+#define IS(cond) is(cond, #cond)
+
+static bool same_str(canon_str a, canon_str b) { return a.ptr == b.ptr && a.len == b.len; }
+static bool same_late(const nils_LateView *a, const nils_LateView *b) {
+    return a->n == b->n && same_str(a->tag_, b->tag_) && a->has_[0] == b->has_[0];
+}
+/* The kind, and the bytes of the union a view of a dot leaves as they were. */
+static bool same_dot(const nils_ShapeView *a, const nils_ShapeView *b) { return a->kind == b->kind && a->as.box.side == b->as.box.side; }
+
+int main(void) {
+    const nils_Rows *const v = nils_GetRows();
+    const nils_RowsRow full = nils_Rows_At(v, 0u);
+    nils_RowView row;
+    nils_LateView late, other;
+    nils_ShapeView shape;
+    nils_Rows_LatesRow at;
+    memset(&row, 0xa5, sizeof row);
+    memset(&late, 0xa5, sizeof late);
+    memset(&other, 0xa5, sizeof other);
+    memset(&shape, 0xa5, sizeof shape);
+    nils_Rows_Read(v, full, &row);
+    IS(!nils_RowView_GetLate(&row, &other) && !nils_RowView_GetMark(&row, &shape));
+    IS(!nils_Rows_Lates_ReadAt(v, row.lates, 1u, &late) && same_late(&late, &row.late_));
+    memset(&late, 0xa5, sizeof late);
+    IS(!nils_Rows_ByLate_ReadValueAt(v, row.byLate, 1u, &late) && same_late(&late, &row.late_));
+    memset(&late, 0xa5, sizeof late);
+    IS(!nils_Rows_Some_ReadAt(v, row.some, 1u, &late) && same_late(&late, &row.late_));
+    memset(&shape, 0xa5, sizeof shape);
+    IS(!nils_Rows_Shapes_ReadAt(v, row.shapes, 1u, &shape) && same_dot(&shape, &row.mark_));
+    memset(&shape, 0xa5, sizeof shape);
+    IS(!nils_Rows_ByShape_ReadValueAt(v, row.byShape, 1u, &shape) && same_dot(&shape, &row.mark_));
+    IS(nils_Rows_Lates_At(v, row.lates, 2u, &at) && (nils_Rows_Lates_Read(v, at, &other), other.n == 2));
+    IS(nils_Rows_Lates_ReadAt(v, row.lates, 2u, &late) && same_late(&late, &other));
+    IS(nils_Rows_Shapes_ReadAt(v, row.shapes, 2u, &shape) && shape.kind == nils_ShapeKind_box && shape.as.box.side == 3);
+    printf("%%d right\n", right);
+    return 0;
+}

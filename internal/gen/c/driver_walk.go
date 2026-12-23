@@ -52,9 +52,9 @@ func (d *driver) classFn(pos, row string, c ir.Type) string {
 		return name
 	}
 	d.done[name] = true
-	params, args := fmt.Sprintf(containerParam, d.container), selfName
+	params, args, used := fmt.Sprintf(containerParam, d.container), selfName, ""
 	if row != "" {
-		params, args = fmt.Sprintf(rowParams, d.container, row), rowArgs
+		params, args, used = fmt.Sprintf(rowParams, d.container, row), rowArgs, rowUsedText
 	}
 	var b strings.Builder
 	fmt.Fprintf(&d.fns, staticProtoFormat, name, params)
@@ -65,7 +65,7 @@ func (d *driver) classFn(pos, row string, c ir.Type) string {
 		b.WriteString(d.variant(pos, args, x))
 	}
 	b.WriteString(d.readCheck(pos, c, args))
-	fmt.Fprintf(&d.fns, staticFnFormat, name, params, b.String())
+	fmt.Fprintf(&d.fns, staticFnFormat, name, params, used, b.String())
 	return name
 }
 
@@ -230,7 +230,7 @@ func (d *driver) elem(q string, e *ir.TypeRef, accessor, args, readWord string) 
 		return show(row) + d.readAt(q, e, row, readWord, args)
 	}
 	x := d.fresh(optVar)
-	return fmt.Sprintf(optElemFormat, ctype, x, accessor, args, show(x))
+	return fmt.Sprintf(optElemFormat, ctype, x, accessor, args, show(x)) + d.optReadAt(q, e, accessor, readWord, args)
 }
 
 // depElem prints a dependent element: the arm whose At<Branch> holds.

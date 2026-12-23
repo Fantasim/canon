@@ -212,7 +212,6 @@ gd gd_TagsOfResult_Begin
 gd gd_TagsOfResult_Len
 gd gd_TagsOfResult_Next
 gd gd_TopResult
-gd gd_TopResultRow
 gd gd_TopResult_GetKids
 gd gd_TopResult_GetLabel
 gd gd_TopResult_Kids_At

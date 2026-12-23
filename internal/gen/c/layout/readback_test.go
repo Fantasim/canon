@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 	"testing"
 
 	clayout "github.com/fantasim/canonlang/internal/gen/c/layout"
@@ -33,6 +34,35 @@ func TestLayoutReadBack(t *testing.T) {
 		t.Fatal("no example value was laid out")
 	}
 	t.Logf("%d values read back", values)
+}
+
+// DECISIONS 780 (4), CODEGEN.md §8a.2 CL-02: a Never? field takes no column, wherever the record that holds it stands, and every value beside it reads back.
+func TestLayoutNoColumn(t *testing.T) {
+	const field = "gone"
+	for _, p := range fixtureIR(t, viewlessDir) {
+		if n, err := readBack(t, p); err != nil || n == 0 {
+			t.Fatalf("%s: %d values read back: %v", p.Name, n, err)
+		}
+		lay, err := clayout.Layout(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if at := fieldColumn(lay, field); at != "" {
+			t.Errorf("%s: column %s of a Never? field", p.Name, at)
+		}
+	}
+}
+
+// fieldColumn is the value and the path of the first column of a field named field, "" for none.
+func fieldColumn(lay *clayout.Package, field string) string {
+	for _, v := range lay.Values {
+		for _, s := range v.Segments {
+			if i := slices.IndexFunc(s.Columns, func(c *clayout.Column) bool { return strings.HasSuffix(c.Path, field) }); i >= 0 {
+				return v.Name + " " + s.Columns[i].Path
+			}
+		}
+	}
+	return ""
 }
 
 // readBack lays p out and reads every value back; it returns how many it read.

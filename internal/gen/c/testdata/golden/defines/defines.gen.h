@@ -22,14 +22,14 @@ typedef enum defines_Rank {
     defines_Rank_high = 9
 } defines_Rank;
 enum { defines_kRankCount = 2 };
-extern const unsigned char defines_d_Rank_Ld5d099f1d8901bf3;
-extern const unsigned char defines_d_Rank_0_Ld5d099f1d8901bf3[];
-static inline size_t defines_d_RankOrdinalOfCode(uint8_t code) {
+extern const unsigned char defines_d_Rank_Leaa4d79161554df3;
+extern const unsigned char defines_d_Rank_0_Leaa4d79161554df3[];
+static inline size_t defines_d_RankOrdinalOfCode(int32_t code) {
     size_t lo = 0u, hi = 2u;
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
         const size_t at = probe;
-        const uint8_t c = (uint8_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(defines_d_Rank_0_Ld5d099f1d8901bf3, (uint32_t)(at) * 4u, 4u));
+        const int32_t c = (uint8_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(defines_d_Rank_0_Leaa4d79161554df3, (uint32_t)(at) * 4u, 4u));
         if (c == code) {
             return at;
         }
@@ -41,21 +41,21 @@ static inline size_t defines_d_RankOrdinalOfCode(uint8_t code) {
     }
     return 2u;
 }
-static inline size_t defines_Rank_ToPosition(defines_Rank v) { return defines_d_RankOrdinalOfCode((uint8_t)v); }
+static inline size_t defines_Rank_ToPosition(defines_Rank v) { return defines_d_RankOrdinalOfCode((int32_t)v); }
 static inline defines_Rank defines_Rank_Member(size_t p) {
     if (p >= 2u) CANON_C_TRAP();
-    return (defines_Rank)(uint8_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(defines_d_Rank_0_Ld5d099f1d8901bf3, (uint32_t)(p) * 4u, 4u));
+    return (defines_Rank)(uint8_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(defines_d_Rank_0_Leaa4d79161554df3, (uint32_t)(p) * 4u, 4u));
 }
-canon_str defines_d_Rank_ToName_Ld5d099f1d8901bf3(defines_Rank v);
-static inline canon_str defines_Rank_ToName(defines_Rank v) { return defines_d_Rank_ToName_Ld5d099f1d8901bf3(v); }
-canon_str defines_d_Rank_ToWire_Ld5d099f1d8901bf3(defines_Rank v);
-static inline canon_str defines_Rank_ToWire(defines_Rank v) { return defines_d_Rank_ToWire_Ld5d099f1d8901bf3(v); }
-bool defines_d_Rank_FromWire_Ld5d099f1d8901bf3(canon_str wire, defines_Rank *out);
-static inline bool defines_Rank_FromWire(canon_str wire, defines_Rank *out) { return defines_d_Rank_FromWire_Ld5d099f1d8901bf3(wire, out); }
-bool defines_d_Rank_IsRetired_Ld5d099f1d8901bf3(defines_Rank v);
-static inline bool defines_Rank_IsRetired(defines_Rank v) { return defines_d_Rank_IsRetired_Ld5d099f1d8901bf3(v); }
-bool defines_d_Rank_FromCode_Ld5d099f1d8901bf3(uint8_t code, defines_Rank *out);
-static inline bool defines_Rank_FromCode(uint8_t code, defines_Rank *out) { return defines_d_Rank_FromCode_Ld5d099f1d8901bf3(code, out); }
+canon_str defines_d_Rank_ToName_Leaa4d79161554df3(defines_Rank v);
+static inline canon_str defines_Rank_ToName(defines_Rank v) { return defines_d_Rank_ToName_Leaa4d79161554df3(v); }
+canon_str defines_d_Rank_ToWire_Leaa4d79161554df3(defines_Rank v);
+static inline canon_str defines_Rank_ToWire(defines_Rank v) { return defines_d_Rank_ToWire_Leaa4d79161554df3(v); }
+bool defines_d_Rank_FromWire_Leaa4d79161554df3(canon_str wire, defines_Rank *out);
+static inline bool defines_Rank_FromWire(canon_str wire, defines_Rank *out) { return defines_d_Rank_FromWire_Leaa4d79161554df3(wire, out); }
+bool defines_d_Rank_IsRetired_Leaa4d79161554df3(defines_Rank v);
+static inline bool defines_Rank_IsRetired(defines_Rank v) { return defines_d_Rank_IsRetired_Leaa4d79161554df3(v); }
+bool defines_d_Rank_FromCode_Leaa4d79161554df3(uint8_t code, defines_Rank *out);
+static inline bool defines_Rank_FromCode(uint8_t code, defines_Rank *out) { return defines_d_Rank_FromCode_Leaa4d79161554df3(code, out); }
 
 /// Plain positions.
 typedef enum defines_Side {
@@ -83,14 +83,14 @@ typedef enum defines_SlotId {
     defines_SlotId_feet = 4
 } defines_SlotId;
 enum { defines_kSlotIdCount = 2 };
-extern const unsigned char defines_d_SlotId_L7419d99bc3047169;
-extern const unsigned char defines_d_SlotId_2_L7419d99bc3047169[];
-static inline size_t defines_d_SlotIdOrdinalOfCode(uint8_t code) {
+extern const unsigned char defines_d_SlotId_L5dfd9c92a353879d;
+extern const unsigned char defines_d_SlotId_2_L5dfd9c92a353879d[];
+static inline size_t defines_d_SlotIdOrdinalOfCode(int32_t code) {
     size_t lo = 0u, hi = 2u;
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
         const size_t at = probe;
-        const uint8_t c = (uint8_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(defines_d_SlotId_2_L7419d99bc3047169, (uint32_t)(at) * 2u, 2u));
+        const int32_t c = (uint8_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(defines_d_SlotId_2_L5dfd9c92a353879d, (uint32_t)(at) * 2u, 2u));
         if (c == code) {
             return at;
         }
@@ -102,15 +102,15 @@ static inline size_t defines_d_SlotIdOrdinalOfCode(uint8_t code) {
     }
     return 2u;
 }
-static inline size_t defines_SlotId_ToPosition(defines_SlotId v) { return defines_d_SlotIdOrdinalOfCode((uint8_t)v); }
-canon_str defines_d_SlotId_ToWire_L7419d99bc3047169(defines_SlotId v);
-static inline canon_str defines_SlotId_ToWire(defines_SlotId v) { return defines_d_SlotId_ToWire_L7419d99bc3047169(v); }
-bool defines_d_SlotId_FromWire_L7419d99bc3047169(canon_str wire, defines_SlotId *out);
-static inline bool defines_SlotId_FromWire(canon_str wire, defines_SlotId *out) { return defines_d_SlotId_FromWire_L7419d99bc3047169(wire, out); }
-bool defines_d_SlotId_IsRetired_L7419d99bc3047169(defines_SlotId v);
-static inline bool defines_SlotId_IsRetired(defines_SlotId v) { return defines_d_SlotId_IsRetired_L7419d99bc3047169(v); }
-bool defines_d_SlotId_FromCode_L7419d99bc3047169(uint8_t code, defines_SlotId *out);
-static inline bool defines_SlotId_FromCode(uint8_t code, defines_SlotId *out) { return defines_d_SlotId_FromCode_L7419d99bc3047169(code, out); }
+static inline size_t defines_SlotId_ToPosition(defines_SlotId v) { return defines_d_SlotIdOrdinalOfCode((int32_t)v); }
+canon_str defines_d_SlotId_ToWire_L5dfd9c92a353879d(defines_SlotId v);
+static inline canon_str defines_SlotId_ToWire(defines_SlotId v) { return defines_d_SlotId_ToWire_L5dfd9c92a353879d(v); }
+bool defines_d_SlotId_FromWire_L5dfd9c92a353879d(canon_str wire, defines_SlotId *out);
+static inline bool defines_SlotId_FromWire(canon_str wire, defines_SlotId *out) { return defines_d_SlotId_FromWire_L5dfd9c92a353879d(wire, out); }
+bool defines_d_SlotId_IsRetired_L5dfd9c92a353879d(defines_SlotId v);
+static inline bool defines_SlotId_IsRetired(defines_SlotId v) { return defines_d_SlotId_IsRetired_L5dfd9c92a353879d(v); }
+bool defines_d_SlotId_FromCode_L5dfd9c92a353879d(uint8_t code, defines_SlotId *out);
+static inline bool defines_SlotId_FromCode(uint8_t code, defines_SlotId *out) { return defines_d_SlotId_FromCode_L5dfd9c92a353879d(code, out); }
 
 /// Codes.
 typedef struct defines_SlotView {

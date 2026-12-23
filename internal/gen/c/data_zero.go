@@ -69,7 +69,7 @@ func (r *reader) zeroVariant(x *ir.Variant) string {
 	var w writer
 	w.line(1, assignFormat, cruntime.CParamOut+arrow+cruntime.CMemberKind, fmt.Sprintf(castFormat, pl.KindName(x), zeroText))
 	units := []string{w.String()}
-	if c := (class{first, x.QName() + qnameSep + first.Name, first.Doc, first.Fields, first.Methods}); !r.g.viewless(c) {
+	if c := (class{first, x.QName() + qnameSep + first.Name, first.Doc, first.Fields, first.Methods}); !r.g.pl.Viewless(first) {
 		stem := binStemZero + underscore + c.qname
 		units = append(units, indent+fmt.Sprintf(binZeroCallFormat, r.cutZero(stem, pl.ViewName(first), r.zeroUnits(c)), cruntime.CParamOut+arrow+cruntime.CMemberAs+dot+pl.ViewCaseMember(first))+newline)
 	}
@@ -93,7 +93,7 @@ func (r *reader) zeroUnits(c class) []string {
 		units = append(units, w.String())
 	}
 	for _, f := range c.fields {
-		if r.g.memberless(c.qname, f) {
+		if !r.g.pl.HoldsField(f) {
 			continue
 		}
 		value := ""
@@ -103,7 +103,7 @@ func (r *reader) zeroUnits(c class) []string {
 		add(out+pl.ViewMember(f), &f.Type, value)
 	}
 	for _, fn := range c.fns {
-		if fn.Kind == ir.FnTranslated || neverResult(fn) {
+		if !r.g.pl.HoldsResult(fn) {
 			continue
 		}
 		add(out+pl.ViewResultMember(fn), bare(&fn.Result), "")

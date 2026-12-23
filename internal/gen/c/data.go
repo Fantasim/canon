@@ -156,8 +156,8 @@ func classParts(fields []*ir.Field, fns []*ir.ExportFn) []*ir.TypeRef {
 		}
 	}
 	for _, fn := range fns {
-		if fn.Kind != ir.FnTranslated && !neverResult(fn) && len(fn.Params) == 0 {
-			out = append(out, bare(&fn.Result))
+		if t := bare(&fn.Result); fn.Kind != ir.FnTranslated && t.Kind != types.Never && len(fn.Params) == 0 {
+			out = append(out, t)
 		}
 	}
 	return out

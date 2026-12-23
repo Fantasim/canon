@@ -1,4 +1,4 @@
-CODEGEN.md §3.5 CN-08, DECISIONS 713, 779 (2): in a run with no c data emit no name of canon_c_bin.h and no parameter of a data emit's opens is taken: defines named level, shift and scratch_bytes, and CANON_BIN_OK, which prefix CANON gives the enum BIN, are free, as in 0.5.2. A baked emit writes no view and no Read of a record that holds nothing (CS-20) and no cursor over optional elements or values (DECISIONS 750 (2)), so names spelled as those are free too; a finite method of a record result keeps <Fn>Cell, and Read<Fn>Cell is a data emit's (DECISIONS 779 (1)).
+CODEGEN.md §3.5 CN-08, DECISIONS 713, 779 (2), 781 (2): in a run with no c data emit no name of canon_c_bin.h, no parameter of a data emit's opens and no member of its containers is taken: defines named level, shift, scratch_bytes and key_ends_, and CANON_BIN_OK, which prefix CANON gives the enum BIN, are free, as in 0.5.2. A baked emit writes no view and no Read of a record that holds nothing (CS-20) and no cursor over optional elements or values (DECISIONS 750 (2)), so names spelled as those are free too; a finite method of a record result keeps <Fn>Cell, and Read<Fn>Cell is a data emit's (DECISIONS 779 (1)).
 -- a/a.canon --
 package a
 
@@ -10,6 +10,8 @@ enum Word @cpp(defines: "") {
   shift
   /// A parameter of a data emit's open.
   scratch_bytes
+  /// A member of a data emit's container.
+  key_ends_
 }
 
 /// An enum.
@@ -93,12 +95,14 @@ a
   CANON CANON_Word_Member
   CANON CANON_Word_ToName
   CANON CANON_Word_ToWire
+  CANON CANON_Word_key_ends_
   CANON CANON_Word_level
   CANON CANON_Word_scratch_bytes
   CANON CANON_Word_shift
   CANON CANON_d_a_pool
   CANON CANON_kBINCount
   CANON CANON_kWordCount
+  CANON key_ends_
   CANON level
   CANON scratch_bytes
   CANON shift
@@ -175,5 +179,4 @@ b
   b_CostView gold
   b_RowView costIn
   b_RowView marks
-  b_RowView nil
   b_RowView slots

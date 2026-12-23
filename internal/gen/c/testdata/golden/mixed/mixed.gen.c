@@ -40,7 +40,7 @@ bool mixed_d_Kind_FromWire_L90433d5b10e553dd(canon_str wire, mixed_Kind *out) {
     size_t lo = 0u, hi = 3u;
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
-        const size_t at = (size_t)(uint64_t)canon_c_bits32(mixed_d_ByteId_4_L9c5cc3d79eeb3728, (uint32_t)(probe) * 2u, 2u);
+        const size_t at = (size_t)(uint64_t)canon_c_bits32(mixed_d_ByteId_4_L43be8239e9685084, (uint32_t)(probe) * 2u, 2u);
         (void)at;
         const int c = canon_str_cmp(canon_c_str(mixed_d_mixed_pool, (uint32_t)(uint64_t)canon_c_bits32(mixed_d_Kind_2_L90433d5b10e553dd, (uint32_t)(at) * 6u, 6u), (uint32_t)(UINT64_C(3) + (uint64_t)canon_c_bits32(mixed_d_Kind_3_L90433d5b10e553dd, (uint32_t)(at) * 1u, 1u))), wire);
         if (c == 0) {
@@ -153,35 +153,35 @@ const unsigned char mixed_d_FarBranch_L6d94d8130a59245c = 0;
 
 const unsigned char mixed_d_InsideBranch_L4a610cc9a04128b8 = 0;
 
-const unsigned char mixed_d_ByteId_L9c5cc3d79eeb3728 = 0;
-static const unsigned char mixed_d_ByteId_0_L9c5cc3d79eeb3728[6] = {
+const unsigned char mixed_d_ByteId_L43be8239e9685084 = 0;
+static const unsigned char mixed_d_ByteId_0_L43be8239e9685084[6] = {
     0x34, 0x61, 0x04, 0x00, 0x00, 0x00,
 };
-static const unsigned char mixed_d_ByteId_2_L9c5cc3d79eeb3728[4] = {
+static const unsigned char mixed_d_ByteId_2_L43be8239e9685084[4] = {
     0x12, 0x00, 0x00, 0x00,
 };
-const unsigned char mixed_d_ByteId_3_L9c5cc3d79eeb3728[6] = {
+const unsigned char mixed_d_ByteId_3_L43be8239e9685084[6] = {
     0xff, 0x00, 0x04, 0x00, 0x00, 0x00,
 };
-const unsigned char mixed_d_ByteId_4_L9c5cc3d79eeb3728[4] = {
+const unsigned char mixed_d_ByteId_4_L43be8239e9685084[4] = {
     0x09, 0x00, 0x00, 0x00,
 };
 
-canon_str mixed_d_ByteId_ToWire_L9c5cc3d79eeb3728(mixed_ByteId v) {
-    const size_t p = mixed_d_ByteIdOrdinalOfCode((uint8_t)v);
+canon_str mixed_d_ByteId_ToWire_L43be8239e9685084(mixed_ByteId v) {
+    const size_t p = mixed_d_ByteIdOrdinalOfCode((int32_t)v);
     if (p >= 3u) CANON_C_TRAP();
-    return canon_c_str(mixed_d_mixed_pool, (uint32_t)(uint64_t)canon_c_bits32(mixed_d_ByteId_0_L9c5cc3d79eeb3728, (uint32_t)(p) * 7u, 7u), (uint32_t)(UINT64_C(3) + (uint64_t)canon_c_bits32(mixed_d_Kind_3_L90433d5b10e553dd, (uint32_t)(p) * 1u, 1u)));
+    return canon_c_str(mixed_d_mixed_pool, (uint32_t)(uint64_t)canon_c_bits32(mixed_d_ByteId_0_L43be8239e9685084, (uint32_t)(p) * 7u, 7u), (uint32_t)(UINT64_C(3) + (uint64_t)canon_c_bits32(mixed_d_Kind_3_L90433d5b10e553dd, (uint32_t)(p) * 1u, 1u)));
 }
 
-bool mixed_d_ByteId_FromWire_L9c5cc3d79eeb3728(canon_str wire, mixed_ByteId *out) {
+bool mixed_d_ByteId_FromWire_L43be8239e9685084(canon_str wire, mixed_ByteId *out) {
     size_t lo = 0u, hi = 3u;
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
-        const size_t at = (size_t)(uint64_t)canon_c_bits32(mixed_d_ByteId_2_L9c5cc3d79eeb3728, (uint32_t)(probe) * 2u, 2u);
+        const size_t at = (size_t)(uint64_t)canon_c_bits32(mixed_d_ByteId_2_L43be8239e9685084, (uint32_t)(probe) * 2u, 2u);
         (void)at;
-        const int c = canon_str_cmp(canon_c_str(mixed_d_mixed_pool, (uint32_t)(uint64_t)canon_c_bits32(mixed_d_ByteId_0_L9c5cc3d79eeb3728, (uint32_t)(at) * 7u, 7u), (uint32_t)(UINT64_C(3) + (uint64_t)canon_c_bits32(mixed_d_Kind_3_L90433d5b10e553dd, (uint32_t)(at) * 1u, 1u))), wire);
+        const int c = canon_str_cmp(canon_c_str(mixed_d_mixed_pool, (uint32_t)(uint64_t)canon_c_bits32(mixed_d_ByteId_0_L43be8239e9685084, (uint32_t)(at) * 7u, 7u), (uint32_t)(UINT64_C(3) + (uint64_t)canon_c_bits32(mixed_d_Kind_3_L90433d5b10e553dd, (uint32_t)(at) * 1u, 1u))), wire);
         if (c == 0) {
-            *out = (mixed_ByteId)(uint8_t)(uint64_t)canon_c_bits32(mixed_d_ByteId_3_L9c5cc3d79eeb3728, (uint32_t)(at) * 8u, 8u);
+            *out = (mixed_ByteId)(uint8_t)(uint64_t)canon_c_bits32(mixed_d_ByteId_3_L43be8239e9685084, (uint32_t)(at) * 8u, 8u);
             return true;
         }
         if (c < 0) {
@@ -194,13 +194,13 @@ bool mixed_d_ByteId_FromWire_L9c5cc3d79eeb3728(canon_str wire, mixed_ByteId *out
     return false;
 }
 
-bool mixed_d_ByteId_IsRetired_L9c5cc3d79eeb3728(mixed_ByteId v) {
-    const size_t p = mixed_d_ByteIdOrdinalOfCode((uint8_t)v);
+bool mixed_d_ByteId_IsRetired_L43be8239e9685084(mixed_ByteId v) {
+    const size_t p = mixed_d_ByteIdOrdinalOfCode((int32_t)v);
     if (p >= 3u) CANON_C_TRAP();
     return UINT64_C(0) != 0u;
 }
 
-bool mixed_d_ByteId_FromCode_L9c5cc3d79eeb3728(uint8_t code, mixed_ByteId *out) {
+bool mixed_d_ByteId_FromCode_L43be8239e9685084(uint8_t code, mixed_ByteId *out) {
     if (mixed_d_ByteIdOrdinalOfCode(code) >= 3u) {
         *out = (mixed_ByteId)0;
         return false;
@@ -209,29 +209,29 @@ bool mixed_d_ByteId_FromCode_L9c5cc3d79eeb3728(uint8_t code, mixed_ByteId *out) 
     return true;
 }
 
-const unsigned char mixed_d_WideId_Lf0d22ed343d9180a = 0;
-static const unsigned char mixed_d_WideId_0_Lf0d22ed343d9180a[5] = {
+const unsigned char mixed_d_WideId_L43ddf2241da94d41 = 0;
+static const unsigned char mixed_d_WideId_0_L43ddf2241da94d41[5] = {
     0x25, 0x08, 0x00, 0x00, 0x00,
 };
-const unsigned char mixed_d_WideId_3_Lf0d22ed343d9180a[7] = {
+const unsigned char mixed_d_WideId_3_L43ddf2241da94d41[7] = {
     0x00, 0x00, 0xfe, 0xff, 0x00, 0x00, 0x00,
 };
 
-canon_str mixed_d_WideId_ToWire_Lf0d22ed343d9180a(mixed_WideId v) {
-    const size_t p = mixed_d_WideIdOrdinalOfCode((uint16_t)v);
+canon_str mixed_d_WideId_ToWire_L43ddf2241da94d41(mixed_WideId v) {
+    const size_t p = mixed_d_WideIdOrdinalOfCode((int32_t)v);
     if (p >= 2u) CANON_C_TRAP();
-    return canon_c_str(mixed_d_mixed_pool, (uint32_t)(uint64_t)canon_c_bits32(mixed_d_WideId_0_Lf0d22ed343d9180a, (uint32_t)(p) * 6u, 6u), (uint32_t)(UINT64_C(3) + (uint64_t)canon_c_bits32(mixed_d_ActKind_1_Lba1082d0db34ce9e, (uint32_t)(p) * 1u, 1u)));
+    return canon_c_str(mixed_d_mixed_pool, (uint32_t)(uint64_t)canon_c_bits32(mixed_d_WideId_0_L43ddf2241da94d41, (uint32_t)(p) * 6u, 6u), (uint32_t)(UINT64_C(3) + (uint64_t)canon_c_bits32(mixed_d_ActKind_1_Lba1082d0db34ce9e, (uint32_t)(p) * 1u, 1u)));
 }
 
-bool mixed_d_WideId_FromWire_Lf0d22ed343d9180a(canon_str wire, mixed_WideId *out) {
+bool mixed_d_WideId_FromWire_L43ddf2241da94d41(canon_str wire, mixed_WideId *out) {
     size_t lo = 0u, hi = 2u;
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
         const size_t at = (size_t)(uint64_t)canon_c_bits32(mixed_d_ActKind_4_Lba1082d0db34ce9e, (uint32_t)(probe) * 1u, 1u);
         (void)at;
-        const int c = canon_str_cmp(canon_c_str(mixed_d_mixed_pool, (uint32_t)(uint64_t)canon_c_bits32(mixed_d_WideId_0_Lf0d22ed343d9180a, (uint32_t)(at) * 6u, 6u), (uint32_t)(UINT64_C(3) + (uint64_t)canon_c_bits32(mixed_d_ActKind_1_Lba1082d0db34ce9e, (uint32_t)(at) * 1u, 1u))), wire);
+        const int c = canon_str_cmp(canon_c_str(mixed_d_mixed_pool, (uint32_t)(uint64_t)canon_c_bits32(mixed_d_WideId_0_L43ddf2241da94d41, (uint32_t)(at) * 6u, 6u), (uint32_t)(UINT64_C(3) + (uint64_t)canon_c_bits32(mixed_d_ActKind_1_Lba1082d0db34ce9e, (uint32_t)(at) * 1u, 1u))), wire);
         if (c == 0) {
-            *out = (mixed_WideId)(uint16_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(mixed_d_WideId_3_Lf0d22ed343d9180a, (uint32_t)(at) * 16u, 16u));
+            *out = (mixed_WideId)(uint16_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(mixed_d_WideId_3_L43ddf2241da94d41, (uint32_t)(at) * 16u, 16u));
             return true;
         }
         if (c < 0) {
@@ -244,13 +244,13 @@ bool mixed_d_WideId_FromWire_Lf0d22ed343d9180a(canon_str wire, mixed_WideId *out
     return false;
 }
 
-bool mixed_d_WideId_IsRetired_Lf0d22ed343d9180a(mixed_WideId v) {
-    const size_t p = mixed_d_WideIdOrdinalOfCode((uint16_t)v);
+bool mixed_d_WideId_IsRetired_L43ddf2241da94d41(mixed_WideId v) {
+    const size_t p = mixed_d_WideIdOrdinalOfCode((int32_t)v);
     if (p >= 2u) CANON_C_TRAP();
     return UINT64_C(0) != 0u;
 }
 
-bool mixed_d_WideId_FromCode_Lf0d22ed343d9180a(uint16_t code, mixed_WideId *out) {
+bool mixed_d_WideId_FromCode_L43ddf2241da94d41(uint16_t code, mixed_WideId *out) {
     if (mixed_d_WideIdOrdinalOfCode(code) >= 2u) {
         *out = (mixed_WideId)0;
         return false;
@@ -259,38 +259,38 @@ bool mixed_d_WideId_FromCode_Lf0d22ed343d9180a(uint16_t code, mixed_WideId *out)
     return true;
 }
 
-const unsigned char mixed_d_ShortId_L53244bb2946c7648 = 0;
-static const unsigned char mixed_d_ShortId_0_L53244bb2946c7648[6] = {
+const unsigned char mixed_d_ShortId_L48fd460c8eac5922 = 0;
+static const unsigned char mixed_d_ShortId_0_L48fd460c8eac5922[6] = {
     0xe0, 0xb6, 0x37, 0x00, 0x00, 0x00,
 };
-static const unsigned char mixed_d_ShortId_1_L53244bb2946c7648[4] = {
+static const unsigned char mixed_d_ShortId_1_L48fd460c8eac5922[4] = {
     0x49, 0x00, 0x00, 0x00,
 };
-static const unsigned char mixed_d_ShortId_2_L53244bb2946c7648[4] = {
+static const unsigned char mixed_d_ShortId_2_L48fd460c8eac5922[4] = {
     0x87, 0x00, 0x00, 0x00,
 };
-const unsigned char mixed_d_ShortId_3_L53244bb2946c7648[11] = {
+const unsigned char mixed_d_ShortId_3_L48fd460c8eac5922[11] = {
     0xff, 0xff, 0x00, 0x00, 0xfe, 0x7f, 0x05, 0x80, 0x00, 0x00, 0x00,
 };
-const unsigned char mixed_d_ShortId_4_L53244bb2946c7648[4] = {
+const unsigned char mixed_d_ShortId_4_L48fd460c8eac5922[4] = {
     0x39, 0x00, 0x00, 0x00,
 };
 
-canon_str mixed_d_ShortId_ToWire_L53244bb2946c7648(mixed_ShortId v) {
-    const size_t p = mixed_d_ShortIdOrdinalOfCode((int16_t)v);
+canon_str mixed_d_ShortId_ToWire_L48fd460c8eac5922(mixed_ShortId v) {
+    const size_t p = mixed_d_ShortIdOrdinalOfCode((int32_t)v);
     if (p >= 4u) CANON_C_TRAP();
-    return canon_c_str(mixed_d_mixed_pool, (uint32_t)(uint64_t)canon_c_bits32(mixed_d_ShortId_0_L53244bb2946c7648, (uint32_t)(p) * 6u, 6u), (uint32_t)(UINT64_C(3) + (uint64_t)canon_c_bits32(mixed_d_ShortId_1_L53244bb2946c7648, (uint32_t)(p) * 2u, 2u)));
+    return canon_c_str(mixed_d_mixed_pool, (uint32_t)(uint64_t)canon_c_bits32(mixed_d_ShortId_0_L48fd460c8eac5922, (uint32_t)(p) * 6u, 6u), (uint32_t)(UINT64_C(3) + (uint64_t)canon_c_bits32(mixed_d_ShortId_1_L48fd460c8eac5922, (uint32_t)(p) * 2u, 2u)));
 }
 
-bool mixed_d_ShortId_FromWire_L53244bb2946c7648(canon_str wire, mixed_ShortId *out) {
+bool mixed_d_ShortId_FromWire_L48fd460c8eac5922(canon_str wire, mixed_ShortId *out) {
     size_t lo = 0u, hi = 4u;
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
-        const size_t at = (size_t)(uint64_t)canon_c_bits32(mixed_d_ShortId_2_L53244bb2946c7648, (uint32_t)(probe) * 2u, 2u);
+        const size_t at = (size_t)(uint64_t)canon_c_bits32(mixed_d_ShortId_2_L48fd460c8eac5922, (uint32_t)(probe) * 2u, 2u);
         (void)at;
-        const int c = canon_str_cmp(canon_c_str(mixed_d_mixed_pool, (uint32_t)(uint64_t)canon_c_bits32(mixed_d_ShortId_0_L53244bb2946c7648, (uint32_t)(at) * 6u, 6u), (uint32_t)(UINT64_C(3) + (uint64_t)canon_c_bits32(mixed_d_ShortId_1_L53244bb2946c7648, (uint32_t)(at) * 2u, 2u))), wire);
+        const int c = canon_str_cmp(canon_c_str(mixed_d_mixed_pool, (uint32_t)(uint64_t)canon_c_bits32(mixed_d_ShortId_0_L48fd460c8eac5922, (uint32_t)(at) * 6u, 6u), (uint32_t)(UINT64_C(3) + (uint64_t)canon_c_bits32(mixed_d_ShortId_1_L48fd460c8eac5922, (uint32_t)(at) * 2u, 2u))), wire);
         if (c == 0) {
-            *out = (mixed_ShortId)(int16_t)(UINT64_C(18446744073709518848) + (uint64_t)canon_c_bits32(mixed_d_ShortId_3_L53244bb2946c7648, (uint32_t)(at) * 16u, 16u));
+            *out = (mixed_ShortId)(int16_t)(UINT64_C(18446744073709518848) + (uint64_t)canon_c_bits32(mixed_d_ShortId_3_L48fd460c8eac5922, (uint32_t)(at) * 16u, 16u));
             return true;
         }
         if (c < 0) {
@@ -303,13 +303,13 @@ bool mixed_d_ShortId_FromWire_L53244bb2946c7648(canon_str wire, mixed_ShortId *o
     return false;
 }
 
-bool mixed_d_ShortId_IsRetired_L53244bb2946c7648(mixed_ShortId v) {
-    const size_t p = mixed_d_ShortIdOrdinalOfCode((int16_t)v);
+bool mixed_d_ShortId_IsRetired_L48fd460c8eac5922(mixed_ShortId v) {
+    const size_t p = mixed_d_ShortIdOrdinalOfCode((int32_t)v);
     if (p >= 4u) CANON_C_TRAP();
     return UINT64_C(0) != 0u;
 }
 
-bool mixed_d_ShortId_FromCode_L53244bb2946c7648(int16_t code, mixed_ShortId *out) {
+bool mixed_d_ShortId_FromCode_L48fd460c8eac5922(int16_t code, mixed_ShortId *out) {
     if (mixed_d_ShortIdOrdinalOfCode(code) >= 4u) {
         *out = (mixed_ShortId)0;
         return false;
@@ -332,9 +332,9 @@ const unsigned char mixed_d_ReachView_Lcfdab9001c6c907c = 0;
 
 const unsigned char mixed_d_TextView_L2515a45873ab6138 = 0;
 
-const unsigned char mixed_d_CaseView_Lffad5b03661ac02b = 0;
+const unsigned char mixed_d_CaseView_Lc884a5d656e0de5e = 0;
 
-const unsigned char mixed_d_AroundView_L1d2469896b3f68d2 = 0;
+const unsigned char mixed_d_AroundView_Lf7529751bcf624ce = 0;
 
 const unsigned char mixed_d_PairView_L0d4f4269ceb5e5d8 = 0;
 
@@ -1474,7 +1474,7 @@ static void mixed_d_fill_mixed_Stored(const uint8_t *b, const uint8_t **pp, mixe
 
 /* The i-th member, codes ascending: its code and its key. */
 static int64_t mixed_d_member_mixed_Byte(uint32_t i, canon_str *key) {
-    const uint8_t code = (uint8_t)(uint64_t)canon_c_bits32(mixed_d_ByteId_3_L9c5cc3d79eeb3728, (uint32_t)((size_t)(uint64_t)canon_c_bits32(mixed_d_ByteId_4_L9c5cc3d79eeb3728, (uint32_t)(i) * 2u, 2u)) * 8u, 8u);
+    const uint8_t code = (uint8_t)(uint64_t)canon_c_bits32(mixed_d_ByteId_3_L43be8239e9685084, (uint32_t)((size_t)(uint64_t)canon_c_bits32(mixed_d_ByteId_4_L43be8239e9685084, (uint32_t)(i) * 2u, 2u)) * 8u, 8u);
     *key = mixed_ByteId_ToWire((mixed_ByteId)code);
     return (int64_t)code;
 }
@@ -1512,7 +1512,7 @@ static void mixed_d_fill_mixed_Byte(const uint8_t *b, const uint8_t **pp, mixed_
 
 /* The i-th member, codes ascending: its code and its key. */
 static int64_t mixed_d_member_mixed_Wide(uint32_t i, canon_str *key) {
-    const uint16_t code = (uint16_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(mixed_d_WideId_3_Lf0d22ed343d9180a, (uint32_t)(i) * 16u, 16u));
+    const uint16_t code = (uint16_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(mixed_d_WideId_3_L43ddf2241da94d41, (uint32_t)(i) * 16u, 16u));
     *key = mixed_WideId_ToWire((mixed_WideId)code);
     return (int64_t)code;
 }
@@ -1550,7 +1550,7 @@ static void mixed_d_fill_mixed_Wide(const uint8_t *b, const uint8_t **pp, mixed_
 
 /* The i-th member, codes ascending: its code and its key. */
 static int64_t mixed_d_member_mixed_Short(uint32_t i, canon_str *key) {
-    const int16_t code = (int16_t)(UINT64_C(18446744073709518848) + (uint64_t)canon_c_bits32(mixed_d_ShortId_3_L53244bb2946c7648, (uint32_t)((size_t)(uint64_t)canon_c_bits32(mixed_d_ShortId_4_L53244bb2946c7648, (uint32_t)(i) * 2u, 2u)) * 16u, 16u));
+    const int16_t code = (int16_t)(UINT64_C(18446744073709518848) + (uint64_t)canon_c_bits32(mixed_d_ShortId_3_L48fd460c8eac5922, (uint32_t)((size_t)(uint64_t)canon_c_bits32(mixed_d_ShortId_4_L48fd460c8eac5922, (uint32_t)(i) * 2u, 2u)) * 16u, 16u));
     *key = mixed_ShortId_ToWire((mixed_ShortId)code);
     return (int64_t)code;
 }
@@ -1936,7 +1936,7 @@ static void mixed_d_fill_mixed_Lack(const uint8_t *b, const uint8_t **pp, mixed_
     *pp = p;
 }
 
-bool mixed_d_Reach_Open_Lb749b1c507a77525(mixed_Reach *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
+bool mixed_d_Reach_Open_L86f25d5aebb8f91c(mixed_Reach *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
     static const canon_bin_expect want = {INT64_C(0), INT64_C(0), 20u, (uint8_t)CANON_BIN_KIND_TABLE, (uint8_t)CANON_BIN_KEYS_STRING};
     static const char schema[] = "mixed.Reach@e79bd5f3";
     canon_bin_head h;
@@ -1971,26 +1971,26 @@ bool mixed_d_Reach_Open_Lb749b1c507a77525(mixed_Reach *v, const uint8_t *bytes, 
     return true;
 }
 
-bool mixed_d_Reach_Find_Lb749b1c507a77525(const mixed_Reach *v, canon_str key, mixed_ReachRow *out) {
+bool mixed_d_Reach_Find_L86f25d5aebb8f91c(const mixed_Reach *v, canon_str key, mixed_ReachRow *out) {
     canon_bin_keys k;
     out->i_ = 0u;
     mixed_d_keys_Reach(v, &k);
     return canon_bin_find_str(&k, key, &out->i_);
 }
 
-canon_str mixed_d_Reach_Key_Lb749b1c507a77525(const mixed_Reach *v, mixed_ReachRow row) {
+canon_str mixed_d_Reach_Key_L86f25d5aebb8f91c(const mixed_Reach *v, mixed_ReachRow row) {
     canon_bin_keys k;
     if (row.i_ >= v->rows_) CANON_C_TRAP();
     mixed_d_keys_Reach(v, &k);
     return canon_bin_key_str(&k, row.i_);
 }
 
-bool mixed_d_Reach_Retired_Lb749b1c507a77525(const mixed_Reach *v, mixed_ReachRow row) {
+bool mixed_d_Reach_Retired_L86f25d5aebb8f91c(const mixed_Reach *v, mixed_ReachRow row) {
     if (row.i_ >= v->rows_) CANON_C_TRAP();
     return canon_bin_bit(v->b_ + v->retired_, row.i_);
 }
 
-void mixed_d_Reach_Read_Lb749b1c507a77525(const mixed_Reach *v, mixed_ReachRow row, mixed_ReachView *out) {
+void mixed_d_Reach_Read_L86f25d5aebb8f91c(const mixed_Reach *v, mixed_ReachRow row, mixed_ReachView *out) {
     uint32_t len;
     const uint8_t *p;
     if (row.i_ >= v->rows_) CANON_C_TRAP();
@@ -2049,7 +2049,7 @@ void mixed_d_Texts_Read_L08fc786c7c8ecafa(const mixed_Texts *v, mixed_TextsRow r
     mixed_d_fill_mixed_Text(v->b_, &p, out);
 }
 
-bool mixed_d_Around_Open_L44b5f88ff367a099(mixed_Around *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
+bool mixed_d_Around_Open_Lbc87a77f847e2b2a(mixed_Around *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
     static const canon_bin_expect want = {INT64_C(0), INT64_C(0), 21u, (uint8_t)CANON_BIN_KIND_TABLE, (uint8_t)CANON_BIN_KEYS_STRING};
     static const char schema[] = "mixed.Around@8b0c7fc8";
     canon_bin_head h;
@@ -2084,26 +2084,26 @@ bool mixed_d_Around_Open_L44b5f88ff367a099(mixed_Around *v, const uint8_t *bytes
     return true;
 }
 
-bool mixed_d_Around_Find_L44b5f88ff367a099(const mixed_Around *v, canon_str key, mixed_AroundRow *out) {
+bool mixed_d_Around_Find_Lbc87a77f847e2b2a(const mixed_Around *v, canon_str key, mixed_AroundRow *out) {
     canon_bin_keys k;
     out->i_ = 0u;
     mixed_d_keys_Around(v, &k);
     return canon_bin_find_str(&k, key, &out->i_);
 }
 
-canon_str mixed_d_Around_Key_L44b5f88ff367a099(const mixed_Around *v, mixed_AroundRow row) {
+canon_str mixed_d_Around_Key_Lbc87a77f847e2b2a(const mixed_Around *v, mixed_AroundRow row) {
     canon_bin_keys k;
     if (row.i_ >= v->rows_) CANON_C_TRAP();
     mixed_d_keys_Around(v, &k);
     return canon_bin_key_str(&k, row.i_);
 }
 
-bool mixed_d_Around_Retired_L44b5f88ff367a099(const mixed_Around *v, mixed_AroundRow row) {
+bool mixed_d_Around_Retired_Lbc87a77f847e2b2a(const mixed_Around *v, mixed_AroundRow row) {
     if (row.i_ >= v->rows_) CANON_C_TRAP();
     return canon_bin_bit(v->b_ + v->retired_, row.i_);
 }
 
-void mixed_d_Around_Read_L44b5f88ff367a099(const mixed_Around *v, mixed_AroundRow row, mixed_AroundView *out) {
+void mixed_d_Around_Read_Lbc87a77f847e2b2a(const mixed_Around *v, mixed_AroundRow row, mixed_AroundView *out) {
     uint32_t len;
     const uint8_t *p;
     if (row.i_ >= v->rows_) CANON_C_TRAP();
@@ -2173,7 +2173,7 @@ void mixed_d_Stored_Read_L470733badb05a6bf(const mixed_Stored *v, mixed_StoredRo
     mixed_d_fill_mixed_Stored(v->b_, &p, out);
 }
 
-bool mixed_d_Bytes_Open_L9f22058e5567c736(mixed_Bytes *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
+bool mixed_d_Bytes_Open_L7ffa89165aebcd49(mixed_Bytes *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
     static const canon_bin_expect want = {INT64_C(0), INT64_C(255), 19u, (uint8_t)CANON_BIN_KIND_TABLE, (uint8_t)CANON_BIN_KEYS_INTEGER};
     static const char schema[] = "mixed.Byte@6e0bab6d";
     canon_bin_head h;
@@ -2214,7 +2214,7 @@ bool mixed_d_Bytes_Open_L9f22058e5567c736(mixed_Bytes *v, const uint8_t *bytes, 
     return true;
 }
 
-bool mixed_d_Bytes_Find_L9f22058e5567c736(const mixed_Bytes *v, canon_str key, mixed_BytesRow *out) {
+bool mixed_d_Bytes_Find_L7ffa89165aebcd49(const mixed_Bytes *v, canon_str key, mixed_BytesRow *out) {
     canon_bin_keys k;
     mixed_ByteId id;
     out->i_ = 0u;
@@ -2223,19 +2223,19 @@ bool mixed_d_Bytes_Find_L9f22058e5567c736(const mixed_Bytes *v, canon_str key, m
     return canon_bin_find_int(&k, (int64_t)id, &out->i_);
 }
 
-canon_str mixed_d_Bytes_Key_L9f22058e5567c736(const mixed_Bytes *v, mixed_BytesRow row) {
+canon_str mixed_d_Bytes_Key_L7ffa89165aebcd49(const mixed_Bytes *v, mixed_BytesRow row) {
     canon_bin_keys k;
     if (row.i_ >= v->rows_) CANON_C_TRAP();
     mixed_d_keys_Bytes(v, &k);
     return mixed_ByteId_ToWire((mixed_ByteId)(uint8_t)canon_bin_key_int(&k, row.i_));
 }
 
-bool mixed_d_Bytes_Retired_L9f22058e5567c736(const mixed_Bytes *v, mixed_BytesRow row) {
+bool mixed_d_Bytes_Retired_L7ffa89165aebcd49(const mixed_Bytes *v, mixed_BytesRow row) {
     if (row.i_ >= v->rows_) CANON_C_TRAP();
     return canon_bin_bit(v->b_ + v->retired_, row.i_);
 }
 
-mixed_BytesRow mixed_d_Bytes_Get_L9f22058e5567c736(const mixed_Bytes *v, mixed_ByteId id) {
+mixed_BytesRow mixed_d_Bytes_Get_L7ffa89165aebcd49(const mixed_Bytes *v, mixed_ByteId id) {
     canon_bin_keys k;
     mixed_BytesRow r;
     r.i_ = 0u;
@@ -2244,21 +2244,21 @@ mixed_BytesRow mixed_d_Bytes_Get_L9f22058e5567c736(const mixed_Bytes *v, mixed_B
     return r;
 }
 
-mixed_ByteId mixed_d_Bytes_GetId_L9f22058e5567c736(const mixed_Bytes *v, mixed_BytesRow row) {
+mixed_ByteId mixed_d_Bytes_GetId_L7ffa89165aebcd49(const mixed_Bytes *v, mixed_BytesRow row) {
     canon_bin_keys k;
     if (row.i_ >= v->rows_) CANON_C_TRAP();
     mixed_d_keys_Bytes(v, &k);
     return (mixed_ByteId)(uint8_t)canon_bin_key_int(&k, row.i_);
 }
 
-bool mixed_d_Bytes_FindByCode_L9f22058e5567c736(const mixed_Bytes *v, uint8_t key, mixed_BytesRow *out) {
+bool mixed_d_Bytes_FindByCode_L7ffa89165aebcd49(const mixed_Bytes *v, uint8_t key, mixed_BytesRow *out) {
     canon_bin_keys k;
     out->i_ = 0u;
     mixed_d_keys_Bytes(v, &k);
     return canon_bin_find_int(&k, (int64_t)key, &out->i_);
 }
 
-void mixed_d_Bytes_Read_L9f22058e5567c736(const mixed_Bytes *v, mixed_BytesRow row, mixed_ByteView *out) {
+void mixed_d_Bytes_Read_L7ffa89165aebcd49(const mixed_Bytes *v, mixed_BytesRow row, mixed_ByteView *out) {
     uint32_t len;
     const uint8_t *p;
     if (row.i_ >= v->rows_) CANON_C_TRAP();
@@ -2266,7 +2266,7 @@ void mixed_d_Bytes_Read_L9f22058e5567c736(const mixed_Bytes *v, mixed_BytesRow r
     mixed_d_fill_mixed_Byte(v->b_, &p, out);
 }
 
-bool mixed_d_Wides_Open_Lf74cbd1591fa8c31(mixed_Wides *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
+bool mixed_d_Wides_Open_L9298eb962091f013(mixed_Wides *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
     static const canon_bin_expect want = {INT64_C(0), INT64_C(65535), 19u, (uint8_t)CANON_BIN_KIND_TABLE, (uint8_t)CANON_BIN_KEYS_INTEGER};
     static const char schema[] = "mixed.Wide@88be4b65";
     canon_bin_head h;
@@ -2307,7 +2307,7 @@ bool mixed_d_Wides_Open_Lf74cbd1591fa8c31(mixed_Wides *v, const uint8_t *bytes, 
     return true;
 }
 
-bool mixed_d_Wides_Find_Lf74cbd1591fa8c31(const mixed_Wides *v, canon_str key, mixed_WidesRow *out) {
+bool mixed_d_Wides_Find_L9298eb962091f013(const mixed_Wides *v, canon_str key, mixed_WidesRow *out) {
     canon_bin_keys k;
     mixed_WideId id;
     out->i_ = 0u;
@@ -2316,19 +2316,19 @@ bool mixed_d_Wides_Find_Lf74cbd1591fa8c31(const mixed_Wides *v, canon_str key, m
     return canon_bin_find_int(&k, (int64_t)id, &out->i_);
 }
 
-canon_str mixed_d_Wides_Key_Lf74cbd1591fa8c31(const mixed_Wides *v, mixed_WidesRow row) {
+canon_str mixed_d_Wides_Key_L9298eb962091f013(const mixed_Wides *v, mixed_WidesRow row) {
     canon_bin_keys k;
     if (row.i_ >= v->rows_) CANON_C_TRAP();
     mixed_d_keys_Wides(v, &k);
     return mixed_WideId_ToWire((mixed_WideId)(uint16_t)canon_bin_key_int(&k, row.i_));
 }
 
-bool mixed_d_Wides_Retired_Lf74cbd1591fa8c31(const mixed_Wides *v, mixed_WidesRow row) {
+bool mixed_d_Wides_Retired_L9298eb962091f013(const mixed_Wides *v, mixed_WidesRow row) {
     if (row.i_ >= v->rows_) CANON_C_TRAP();
     return canon_bin_bit(v->b_ + v->retired_, row.i_);
 }
 
-mixed_WidesRow mixed_d_Wides_Get_Lf74cbd1591fa8c31(const mixed_Wides *v, mixed_WideId id) {
+mixed_WidesRow mixed_d_Wides_Get_L9298eb962091f013(const mixed_Wides *v, mixed_WideId id) {
     canon_bin_keys k;
     mixed_WidesRow r;
     r.i_ = 0u;
@@ -2337,21 +2337,21 @@ mixed_WidesRow mixed_d_Wides_Get_Lf74cbd1591fa8c31(const mixed_Wides *v, mixed_W
     return r;
 }
 
-mixed_WideId mixed_d_Wides_GetId_Lf74cbd1591fa8c31(const mixed_Wides *v, mixed_WidesRow row) {
+mixed_WideId mixed_d_Wides_GetId_L9298eb962091f013(const mixed_Wides *v, mixed_WidesRow row) {
     canon_bin_keys k;
     if (row.i_ >= v->rows_) CANON_C_TRAP();
     mixed_d_keys_Wides(v, &k);
     return (mixed_WideId)(uint16_t)canon_bin_key_int(&k, row.i_);
 }
 
-bool mixed_d_Wides_FindByCode_Lf74cbd1591fa8c31(const mixed_Wides *v, uint16_t key, mixed_WidesRow *out) {
+bool mixed_d_Wides_FindByCode_L9298eb962091f013(const mixed_Wides *v, uint16_t key, mixed_WidesRow *out) {
     canon_bin_keys k;
     out->i_ = 0u;
     mixed_d_keys_Wides(v, &k);
     return canon_bin_find_int(&k, (int64_t)key, &out->i_);
 }
 
-void mixed_d_Wides_Read_Lf74cbd1591fa8c31(const mixed_Wides *v, mixed_WidesRow row, mixed_WideView *out) {
+void mixed_d_Wides_Read_L9298eb962091f013(const mixed_Wides *v, mixed_WidesRow row, mixed_WideView *out) {
     uint32_t len;
     const uint8_t *p;
     if (row.i_ >= v->rows_) CANON_C_TRAP();
@@ -2359,7 +2359,7 @@ void mixed_d_Wides_Read_Lf74cbd1591fa8c31(const mixed_Wides *v, mixed_WidesRow r
     mixed_d_fill_mixed_Wide(v->b_, &p, out);
 }
 
-bool mixed_d_Shorts_Open_L1ff1df5e8bfc3dfb(mixed_Shorts *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
+bool mixed_d_Shorts_Open_L5be218d7df739e25(mixed_Shorts *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
     static const canon_bin_expect want = {INT64_C(-32768), INT64_C(32767), 20u, (uint8_t)CANON_BIN_KIND_TABLE, (uint8_t)CANON_BIN_KEYS_INTEGER};
     static const char schema[] = "mixed.Short@b3a4df3d";
     canon_bin_head h;
@@ -2400,7 +2400,7 @@ bool mixed_d_Shorts_Open_L1ff1df5e8bfc3dfb(mixed_Shorts *v, const uint8_t *bytes
     return true;
 }
 
-bool mixed_d_Shorts_Find_L1ff1df5e8bfc3dfb(const mixed_Shorts *v, canon_str key, mixed_ShortsRow *out) {
+bool mixed_d_Shorts_Find_L5be218d7df739e25(const mixed_Shorts *v, canon_str key, mixed_ShortsRow *out) {
     canon_bin_keys k;
     mixed_ShortId id;
     out->i_ = 0u;
@@ -2409,19 +2409,19 @@ bool mixed_d_Shorts_Find_L1ff1df5e8bfc3dfb(const mixed_Shorts *v, canon_str key,
     return canon_bin_find_int(&k, (int64_t)id, &out->i_);
 }
 
-canon_str mixed_d_Shorts_Key_L1ff1df5e8bfc3dfb(const mixed_Shorts *v, mixed_ShortsRow row) {
+canon_str mixed_d_Shorts_Key_L5be218d7df739e25(const mixed_Shorts *v, mixed_ShortsRow row) {
     canon_bin_keys k;
     if (row.i_ >= v->rows_) CANON_C_TRAP();
     mixed_d_keys_Shorts(v, &k);
     return mixed_ShortId_ToWire((mixed_ShortId)(int16_t)canon_bin_key_int(&k, row.i_));
 }
 
-bool mixed_d_Shorts_Retired_L1ff1df5e8bfc3dfb(const mixed_Shorts *v, mixed_ShortsRow row) {
+bool mixed_d_Shorts_Retired_L5be218d7df739e25(const mixed_Shorts *v, mixed_ShortsRow row) {
     if (row.i_ >= v->rows_) CANON_C_TRAP();
     return canon_bin_bit(v->b_ + v->retired_, row.i_);
 }
 
-mixed_ShortsRow mixed_d_Shorts_Get_L1ff1df5e8bfc3dfb(const mixed_Shorts *v, mixed_ShortId id) {
+mixed_ShortsRow mixed_d_Shorts_Get_L5be218d7df739e25(const mixed_Shorts *v, mixed_ShortId id) {
     canon_bin_keys k;
     mixed_ShortsRow r;
     r.i_ = 0u;
@@ -2430,21 +2430,21 @@ mixed_ShortsRow mixed_d_Shorts_Get_L1ff1df5e8bfc3dfb(const mixed_Shorts *v, mixe
     return r;
 }
 
-mixed_ShortId mixed_d_Shorts_GetId_L1ff1df5e8bfc3dfb(const mixed_Shorts *v, mixed_ShortsRow row) {
+mixed_ShortId mixed_d_Shorts_GetId_L5be218d7df739e25(const mixed_Shorts *v, mixed_ShortsRow row) {
     canon_bin_keys k;
     if (row.i_ >= v->rows_) CANON_C_TRAP();
     mixed_d_keys_Shorts(v, &k);
     return (mixed_ShortId)(int16_t)canon_bin_key_int(&k, row.i_);
 }
 
-bool mixed_d_Shorts_FindByCode_L1ff1df5e8bfc3dfb(const mixed_Shorts *v, int16_t key, mixed_ShortsRow *out) {
+bool mixed_d_Shorts_FindByCode_L5be218d7df739e25(const mixed_Shorts *v, int16_t key, mixed_ShortsRow *out) {
     canon_bin_keys k;
     out->i_ = 0u;
     mixed_d_keys_Shorts(v, &k);
     return canon_bin_find_int(&k, key, &out->i_);
 }
 
-void mixed_d_Shorts_Read_L1ff1df5e8bfc3dfb(const mixed_Shorts *v, mixed_ShortsRow row, mixed_ShortView *out) {
+void mixed_d_Shorts_Read_L5be218d7df739e25(const mixed_Shorts *v, mixed_ShortsRow row, mixed_ShortView *out) {
     uint32_t len;
     const uint8_t *p;
     if (row.i_ >= v->rows_) CANON_C_TRAP();
@@ -2452,7 +2452,7 @@ void mixed_d_Shorts_Read_L1ff1df5e8bfc3dfb(const mixed_Shorts *v, mixed_ShortsRo
     mixed_d_fill_mixed_Short(v->b_, &p, out);
 }
 
-bool mixed_d_Helds_Open_Lf8668a606f939e25(mixed_Helds *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
+bool mixed_d_Helds_Open_L9622dbb2df9d3f60(mixed_Helds *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
     static const canon_bin_expect want = {INT64_C(0), INT64_C(255), 19u, (uint8_t)CANON_BIN_KIND_KEYED, (uint8_t)CANON_BIN_KEYS_INTEGER};
     static const char schema[] = "mixed.Held@0cacb5af";
     canon_bin_head h;
@@ -2491,14 +2491,14 @@ bool mixed_d_Helds_Open_Lf8668a606f939e25(mixed_Helds *v, const uint8_t *bytes, 
     return true;
 }
 
-bool mixed_d_Helds_Find_Lf8668a606f939e25(const mixed_Helds *v, mixed_ByteId key, mixed_HeldsRow *out) {
+bool mixed_d_Helds_Find_L9622dbb2df9d3f60(const mixed_Helds *v, mixed_ByteId key, mixed_HeldsRow *out) {
     canon_bin_keys k;
     out->i_ = 0u;
     mixed_d_keys_Helds(v, &k);
     return canon_bin_find_int(&k, (int64_t)key, &out->i_);
 }
 
-void mixed_d_Helds_Read_Lf8668a606f939e25(const mixed_Helds *v, mixed_HeldsRow row, mixed_HeldView *out) {
+void mixed_d_Helds_Read_L9622dbb2df9d3f60(const mixed_Helds *v, mixed_HeldsRow row, mixed_HeldView *out) {
     uint32_t len;
     const uint8_t *p;
     if (row.i_ >= v->rows_) CANON_C_TRAP();
@@ -2506,7 +2506,7 @@ void mixed_d_Helds_Read_Lf8668a606f939e25(const mixed_Helds *v, mixed_HeldsRow r
     mixed_d_fill_mixed_Held(v->b_, &p, out);
 }
 
-bool mixed_d_Signeds_Open_L41c47add1ba34491(mixed_Signeds *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
+bool mixed_d_Signeds_Open_L5b5710c8c1100406(mixed_Signeds *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
     static const canon_bin_expect want = {INT64_C(-32768), INT64_C(32767), 21u, (uint8_t)CANON_BIN_KIND_KEYED, (uint8_t)CANON_BIN_KEYS_INTEGER};
     static const char schema[] = "mixed.Signed@40ae5d27";
     canon_bin_head h;
@@ -2545,14 +2545,14 @@ bool mixed_d_Signeds_Open_L41c47add1ba34491(mixed_Signeds *v, const uint8_t *byt
     return true;
 }
 
-bool mixed_d_Signeds_Find_L41c47add1ba34491(const mixed_Signeds *v, mixed_ShortId key, mixed_SignedsRow *out) {
+bool mixed_d_Signeds_Find_L5b5710c8c1100406(const mixed_Signeds *v, mixed_ShortId key, mixed_SignedsRow *out) {
     canon_bin_keys k;
     out->i_ = 0u;
     mixed_d_keys_Signeds(v, &k);
     return canon_bin_find_int(&k, (int64_t)key, &out->i_);
 }
 
-void mixed_d_Signeds_Read_L41c47add1ba34491(const mixed_Signeds *v, mixed_SignedsRow row, mixed_SignedView *out) {
+void mixed_d_Signeds_Read_L5b5710c8c1100406(const mixed_Signeds *v, mixed_SignedsRow row, mixed_SignedView *out) {
     uint32_t len;
     const uint8_t *p;
     if (row.i_ >= v->rows_) CANON_C_TRAP();

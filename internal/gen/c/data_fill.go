@@ -73,8 +73,8 @@ func (r *reader) fillVariant(x *ir.Variant) string {
 	for i, c := range x.Cases {
 		cc := class{c, x.QName() + qnameSep + c.Name, c.Doc, c.Fields, c.Methods}
 		var step string
-		if r.g.viewless(cc) {
-			step = skipBytes(viewlessBytes(cc))
+		if r.g.pl.Viewless(c) {
+			step = skipBytes(viewlessBytes(c.Fields, c.Methods))
 		} else {
 			step = fmt.Sprintf(binFillCallFormat, r.fillClass(cc, pl.ViewName(c)), cruntime.CParamOut+arrow+cruntime.CMemberAs+dot+pl.ViewCaseMember(c))
 		}
@@ -96,12 +96,12 @@ func skipBytes(n int) string {
 	return fmt.Sprintf(binSkipBytesFormat, n)
 }
 
-// viewlessBytes is the size of a checked value of a class that holds nothing: its bit area, whose bits are all 0, and those of the records it holds (DECISIONS 780).
-func viewlessBytes(c class) int {
-	n := areaBytes(binwire.PlanOf(c.fields, c.fns))
-	for _, f := range c.fields {
-		if rec, ok := f.Type.Named.(*ir.Record); ok && f.Input == nil && !f.Optional {
-			n += viewlessBytes(class{of: rec, fields: rec.Fields, fns: rec.Methods})
+// viewlessBytes is the size of a checked value of a class without a view (DECISIONS 780 (1)): its bit area, whose bits are all 0, and those of the records its fields and stored results hold.
+func viewlessBytes(fields []*ir.Field, fns []*ir.ExportFn) int {
+	n := areaBytes(binwire.PlanOf(fields, fns))
+	for _, part := range classParts(fields, fns) {
+		if rec, ok := part.Named.(*ir.Record); ok {
+			n += viewlessBytes(rec.Fields, rec.Methods)
 		}
 	}
 	return n
@@ -144,7 +144,7 @@ func (f *fill) slot(s binwire.Slot) string {
 		f.load(1, lv, value, t)
 	default:
 		f.load(nestedDepth, lv, value, t)
-		f.absent(s, lv, value, t)
+		f.absent(lv, value, t)
 		if body := f.w.String(); body != "" {
 			return indented(fmt.Sprintf(binWhenText, bitText(s.Presence)), 1) + body + indent + blockClose + newline
 		}
@@ -164,9 +164,9 @@ func (f *fill) member(s binwire.Slot) (lv, value string) {
 	return cruntime.CParamOut + arrow + pl.ViewMember(s.Field), value
 }
 
-// absent writes an absent member as zero; an absent record that holds nothing has no member (DECISIONS 780).
-func (f *fill) absent(s binwire.Slot, lv, value string, t *ir.TypeRef) {
-	if s.Field != nil && f.r.g.memberless(f.class.qname, s.Field) {
+// absent writes an absent member as zero; an absent record without a view has no member (DECISIONS 780 (1)).
+func (f *fill) absent(lv, value string, t *ir.TypeRef) {
+	if c := classOf(t); c != nil && f.r.g.pl.Viewless(c) {
 		return
 	}
 	f.w.lines(1, binElseText)
@@ -222,15 +222,13 @@ func loadEnum(f *fill, depth int, lv string, t *ir.TypeRef) {
 	f.w.line(depth, assignFormat, lv, f.r.member(en, binGetUnsigned))
 }
 
-// loadClass fills a nested view; a record that holds nothing has none, and its bytes are stepped over.
+// loadClass fills a nested view; a record without one has its bytes stepped over (DECISIONS 780 (1)).
 func loadClass(f *fill, depth int, lv string, t *ir.TypeRef) {
-	if rec, ok := t.Named.(*ir.Record); ok {
-		if c := (class{rec, rec.QName(), rec.Doc, rec.Fields, rec.Methods}); f.r.g.viewless(c) {
-			if step := skipBytes(viewlessBytes(c)); step != "" {
-				f.w.text(depth, step)
-			}
-			return
+	if rec, ok := t.Named.(*ir.Record); ok && f.r.g.pl.Viewless(rec) {
+		if step := skipBytes(viewlessBytes(rec.Fields, rec.Methods)); step != "" {
+			f.w.text(depth, step)
 		}
+		return
 	}
 	f.w.line(depth, binFillCallFormat, f.r.filler(t.Named), lv)
 }

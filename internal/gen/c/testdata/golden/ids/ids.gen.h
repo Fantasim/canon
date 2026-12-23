@@ -18,14 +18,14 @@ typedef enum ids_BadgeId {
     ids_BadgeId_champion = 7
 } ids_BadgeId;
 enum { ids_kBadgeIdCount = 4 };
-extern const unsigned char ids_d_BadgeId_L3efb2e2d71fc5fc1;
-extern const unsigned char ids_d_BadgeId_4_L3efb2e2d71fc5fc1[];
-static inline size_t ids_d_BadgeIdOrdinalOfCode(uint16_t code) {
+extern const unsigned char ids_d_BadgeId_L502104ff229e4c53;
+extern const unsigned char ids_d_BadgeId_4_L502104ff229e4c53[];
+static inline size_t ids_d_BadgeIdOrdinalOfCode(int32_t code) {
     size_t lo = 0u, hi = 4u;
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
         const size_t at = probe;
-        const uint16_t c = (uint16_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(ids_d_BadgeId_4_L3efb2e2d71fc5fc1, (uint32_t)(at) * 3u, 3u));
+        const int32_t c = (uint16_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(ids_d_BadgeId_4_L502104ff229e4c53, (uint32_t)(at) * 3u, 3u));
         if (c == code) {
             return at;
         }
@@ -37,15 +37,15 @@ static inline size_t ids_d_BadgeIdOrdinalOfCode(uint16_t code) {
     }
     return 4u;
 }
-static inline size_t ids_BadgeId_ToPosition(ids_BadgeId v) { return ids_d_BadgeIdOrdinalOfCode((uint16_t)v); }
-canon_str ids_d_BadgeId_ToWire_L3efb2e2d71fc5fc1(ids_BadgeId v);
-static inline canon_str ids_BadgeId_ToWire(ids_BadgeId v) { return ids_d_BadgeId_ToWire_L3efb2e2d71fc5fc1(v); }
-bool ids_d_BadgeId_FromWire_L3efb2e2d71fc5fc1(canon_str wire, ids_BadgeId *out);
-static inline bool ids_BadgeId_FromWire(canon_str wire, ids_BadgeId *out) { return ids_d_BadgeId_FromWire_L3efb2e2d71fc5fc1(wire, out); }
-bool ids_d_BadgeId_IsRetired_L3efb2e2d71fc5fc1(ids_BadgeId v);
-static inline bool ids_BadgeId_IsRetired(ids_BadgeId v) { return ids_d_BadgeId_IsRetired_L3efb2e2d71fc5fc1(v); }
-bool ids_d_BadgeId_FromCode_L3efb2e2d71fc5fc1(uint16_t code, ids_BadgeId *out);
-static inline bool ids_BadgeId_FromCode(uint16_t code, ids_BadgeId *out) { return ids_d_BadgeId_FromCode_L3efb2e2d71fc5fc1(code, out); }
+static inline size_t ids_BadgeId_ToPosition(ids_BadgeId v) { return ids_d_BadgeIdOrdinalOfCode((int32_t)v); }
+canon_str ids_d_BadgeId_ToWire_L502104ff229e4c53(ids_BadgeId v);
+static inline canon_str ids_BadgeId_ToWire(ids_BadgeId v) { return ids_d_BadgeId_ToWire_L502104ff229e4c53(v); }
+bool ids_d_BadgeId_FromWire_L502104ff229e4c53(canon_str wire, ids_BadgeId *out);
+static inline bool ids_BadgeId_FromWire(canon_str wire, ids_BadgeId *out) { return ids_d_BadgeId_FromWire_L502104ff229e4c53(wire, out); }
+bool ids_d_BadgeId_IsRetired_L502104ff229e4c53(ids_BadgeId v);
+static inline bool ids_BadgeId_IsRetired(ids_BadgeId v) { return ids_d_BadgeId_IsRetired_L502104ff229e4c53(v); }
+bool ids_d_BadgeId_FromCode_L502104ff229e4c53(uint16_t code, ids_BadgeId *out);
+static inline bool ids_BadgeId_FromCode(uint16_t code, ids_BadgeId *out) { return ids_d_BadgeId_FromCode_L502104ff229e4c53(code, out); }
 
 /// The key of an entry of accounts. The value is the entry's code, which stays when entry files move; its position is ids_AccountId_ToPosition(id).
 typedef int64_t ids_AccountId;
@@ -85,40 +85,40 @@ static inline bool ids_AccountId_FromCode(int64_t code, ids_AccountId *out) { re
 /// The key of an entry of slots. The value is the entry's code, which stays when entry files move; its position is ids_SlotId_ToPosition(id).
 typedef uint8_t ids_SlotId;
 enum { ids_kSlotIdCount = 0 };
-extern const unsigned char ids_d_SlotId_Lf25f0526323ad7bd;
-static inline size_t ids_d_SlotIdOrdinalOfCode(uint8_t code) {
+extern const unsigned char ids_d_SlotId_L8fabbc0cad738c5c;
+static inline size_t ids_d_SlotIdOrdinalOfCode(int32_t code) {
     (void)code;
     return 0u;
 }
-static inline size_t ids_SlotId_ToPosition(ids_SlotId v) { return ids_d_SlotIdOrdinalOfCode((uint8_t)v); }
-canon_str ids_d_SlotId_ToWire_Lf25f0526323ad7bd(ids_SlotId v);
-static inline canon_str ids_SlotId_ToWire(ids_SlotId v) { return ids_d_SlotId_ToWire_Lf25f0526323ad7bd(v); }
-bool ids_d_SlotId_FromWire_Lf25f0526323ad7bd(canon_str wire, ids_SlotId *out);
-static inline bool ids_SlotId_FromWire(canon_str wire, ids_SlotId *out) { return ids_d_SlotId_FromWire_Lf25f0526323ad7bd(wire, out); }
-bool ids_d_SlotId_IsRetired_Lf25f0526323ad7bd(ids_SlotId v);
-static inline bool ids_SlotId_IsRetired(ids_SlotId v) { return ids_d_SlotId_IsRetired_Lf25f0526323ad7bd(v); }
-bool ids_d_SlotId_FromCode_Lf25f0526323ad7bd(uint8_t code, ids_SlotId *out);
-static inline bool ids_SlotId_FromCode(uint8_t code, ids_SlotId *out) { return ids_d_SlotId_FromCode_Lf25f0526323ad7bd(code, out); }
+static inline size_t ids_SlotId_ToPosition(ids_SlotId v) { return ids_d_SlotIdOrdinalOfCode((int32_t)v); }
+canon_str ids_d_SlotId_ToWire_L8fabbc0cad738c5c(ids_SlotId v);
+static inline canon_str ids_SlotId_ToWire(ids_SlotId v) { return ids_d_SlotId_ToWire_L8fabbc0cad738c5c(v); }
+bool ids_d_SlotId_FromWire_L8fabbc0cad738c5c(canon_str wire, ids_SlotId *out);
+static inline bool ids_SlotId_FromWire(canon_str wire, ids_SlotId *out) { return ids_d_SlotId_FromWire_L8fabbc0cad738c5c(wire, out); }
+bool ids_d_SlotId_IsRetired_L8fabbc0cad738c5c(ids_SlotId v);
+static inline bool ids_SlotId_IsRetired(ids_SlotId v) { return ids_d_SlotId_IsRetired_L8fabbc0cad738c5c(v); }
+bool ids_d_SlotId_FromCode_L8fabbc0cad738c5c(uint8_t code, ids_SlotId *out);
+static inline bool ids_SlotId_FromCode(uint8_t code, ids_SlotId *out) { return ids_d_SlotId_FromCode_L8fabbc0cad738c5c(code, out); }
 
 /// The key of an entry of seats. The value is the entry's code, which stays when entry files move; its position is ids_SeatId_ToPosition(id).
 typedef enum ids_SeatId {
     ids_SeatId_front = 3
 } ids_SeatId;
 enum { ids_kSeatIdCount = 1 };
-extern const unsigned char ids_d_SeatId_L63d5492900d16ae6;
-static inline size_t ids_d_SeatIdOrdinalOfCode(uint8_t code) {
+extern const unsigned char ids_d_SeatId_Le73a59590986e4c0;
+static inline size_t ids_d_SeatIdOrdinalOfCode(int32_t code) {
     const uint64_t i = (uint64_t)code - UINT64_C(3);
     return i < UINT64_C(1) ? (size_t)i : 1u;
 }
-static inline size_t ids_SeatId_ToPosition(ids_SeatId v) { return ids_d_SeatIdOrdinalOfCode((uint8_t)v); }
-canon_str ids_d_SeatId_ToWire_L63d5492900d16ae6(ids_SeatId v);
-static inline canon_str ids_SeatId_ToWire(ids_SeatId v) { return ids_d_SeatId_ToWire_L63d5492900d16ae6(v); }
-bool ids_d_SeatId_FromWire_L63d5492900d16ae6(canon_str wire, ids_SeatId *out);
-static inline bool ids_SeatId_FromWire(canon_str wire, ids_SeatId *out) { return ids_d_SeatId_FromWire_L63d5492900d16ae6(wire, out); }
-bool ids_d_SeatId_IsRetired_L63d5492900d16ae6(ids_SeatId v);
-static inline bool ids_SeatId_IsRetired(ids_SeatId v) { return ids_d_SeatId_IsRetired_L63d5492900d16ae6(v); }
-bool ids_d_SeatId_FromCode_L63d5492900d16ae6(uint8_t code, ids_SeatId *out);
-static inline bool ids_SeatId_FromCode(uint8_t code, ids_SeatId *out) { return ids_d_SeatId_FromCode_L63d5492900d16ae6(code, out); }
+static inline size_t ids_SeatId_ToPosition(ids_SeatId v) { return ids_d_SeatIdOrdinalOfCode((int32_t)v); }
+canon_str ids_d_SeatId_ToWire_Le73a59590986e4c0(ids_SeatId v);
+static inline canon_str ids_SeatId_ToWire(ids_SeatId v) { return ids_d_SeatId_ToWire_Le73a59590986e4c0(v); }
+bool ids_d_SeatId_FromWire_Le73a59590986e4c0(canon_str wire, ids_SeatId *out);
+static inline bool ids_SeatId_FromWire(canon_str wire, ids_SeatId *out) { return ids_d_SeatId_FromWire_Le73a59590986e4c0(wire, out); }
+bool ids_d_SeatId_IsRetired_Le73a59590986e4c0(ids_SeatId v);
+static inline bool ids_SeatId_IsRetired(ids_SeatId v) { return ids_d_SeatId_IsRetired_Le73a59590986e4c0(v); }
+bool ids_d_SeatId_FromCode_Le73a59590986e4c0(uint8_t code, ids_SeatId *out);
+static inline bool ids_SeatId_FromCode(uint8_t code, ids_SeatId *out) { return ids_d_SeatId_FromCode_Le73a59590986e4c0(code, out); }
 
 /// A badge. The packets store `code`.
 typedef struct ids_BadgeView {

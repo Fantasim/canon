@@ -1,0 +1,29 @@
+DECISIONS 762, 759 (1), 779 (1), CODEGEN.md §8a.6 CS-20, CS-23: in a c data emit a finite method's cell reader whose result is a collection handle writes e, its handle local, as a baked emit's does; a parameter named e meets it: E8005 derived at the parameter; a scalar result writes none, so a parameter named e is free there.
+-- a/a.canon --
+package a
+
+/// A tone.
+enum Tone { red, blue }
+
+/// A card.
+record Card {
+  /// Its numbers.
+  n: Int
+  /// Many of them, by a tone.
+  export fn many(self, e: Tone) -> [Int] { return [n] }
+  /// One, by a tone.
+  export fn one(self, e: Tone) -> Int { return n }
+}
+
+/// The cards.
+let cards: table Card = {
+  ace { n: 1 }
+}
+
+emit c { out: "@features/a/c", mode: data }
+emit bin { out: "out/a/" }
+-- findings.txt --
+error[E8005]  a/a.canon:11:24
+  c: e is generated for both a.Card.many and a.Card.many.e, and @c(name:) renames neither; rename one of them in Canon
+
+1 error, 0 warnings in 1 package (…)

@@ -166,6 +166,7 @@ const (
 	containerParam = "const %s *v"
 	rowParams      = "const %s *v, %s row"
 	rowArgs        = "v, row"
+	rowUsedText    = " (void)row;"
 	caseArgs       = "v, r"
 	outParam       = "%s, %s *out"
 	handleParams   = "const %s *v, %s %s"
@@ -362,10 +363,13 @@ const (
 const (
 	probePast           = "past"
 	probeGet            = "get"
+	probeGetPast        = "getpast"
 	probeReadRec        = "readrec"
 	probeMember         = "member"
 	probeToWire         = "towire"
+	probeToWirePast     = "towirepast"
 	probeParam          = "param"
+	probeParamPast      = "parampast"
 	probeEval           = "eval"
 	probeReadAt         = "readat"
 	probeKey            = "key"
@@ -465,10 +469,7 @@ const (
 
 // A data value's container and accessors (CBR-01, CBR-03, CBR-04): its members and the places of a checked head they hold, its open's words, its accessors' arguments and reads.
 const (
-	binMemberPrefix, binMemberBytes                        = "v->", "b_"
-	binMemberHead, binMemberRows, binMemberDir             = "head_", "rows_", "dir_"
-	binMemberKeys, binMemberKeyEnds, binMemberKeyBytes     = "keys_", "key_ends_", "key_bytes_"
-	binMemberOrder, binMemberRetired                       = "order_", "retired_"
+	binMemberPrefix                                        = "v->"
 	binHeadHead, binHeadRows, binHeadDir                   = "h.head", "h.k.rows", "h.dir"
 	binHeadKeys, binHeadText, binHeadOrder, binHeadRetired = "h.k.keys", "h.k.text", "h.k.order", "h.retired"
 	binOpenParams, binOpenArgs                             = "%s *v, const uint8_t *bytes, size_t len, canon_bin_error *err", "v, bytes, len, err"

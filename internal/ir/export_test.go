@@ -1,6 +1,10 @@
 package ir
 
-import "slices"
+import (
+	"slices"
+
+	cruntime "github.com/fantasim/canonlang/internal/gen/c/runtime"
+)
 
 // GoScopeNames are the names the plan declared, by scope: the package, each struct, enum and container under its Go name and each table-read function's parameters.
 func GoScopeNames(pl *GoNamePlan) map[string]map[string]bool { return scopeNames(pl.scopes) }
@@ -10,8 +14,14 @@ func CppScopeNames(pl *CppNamePlan) map[string]map[string]bool { return scopeNam
 
 func CScopeNames(pl *CNamePlan) map[string]map[string]bool { return scopeNames(pl.scopes) }
 
-// CRuntimeNames are the names pl holds fixed for canon_c.h and, in a run with a data emit, for canon_c_bin.h and a data emit's prototypes (CODEGEN.md §3.5 CN-08).
-func CRuntimeNames(pl *CNamePlan) map[string]bool { return nameSet(cRuntimeNames(pl.dataRun)...) }
+// CRuntimeNames are the names pl holds fixed for canon_c.h and, in a run with a data emit, for canon_c_bin.h and for a data emit's prototypes and containers (CODEGEN.md §3.5 CN-08; DECISIONS 781 (2)).
+func CRuntimeNames(pl *CNamePlan) map[string]bool {
+	names := cRuntimeNames(pl.dataRun)
+	if pl.dataRun {
+		names = append(names, cruntime.ContainerMembers()...)
+	}
+	return nameSet(names...)
+}
 
 func scopeNames(scopes []*nameScope) map[string]map[string]bool {
 	out := map[string]map[string]bool{}

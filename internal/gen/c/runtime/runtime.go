@@ -64,6 +64,11 @@ func codeWords() []string {
 	}
 }
 
+// ContainerMembers are the members a data emit's containers hold, in their constants' order: with BinIdentifiers, names a run with a C data emit adds to the program-wide C scope (CODEGEN.md §3.5 CN-08, DECISIONS 781 (2)).
+func ContainerMembers() []string {
+	return []string{CMemberBytes, CMemberHead, CMemberRows, CMemberDir, CMemberKeys, CMemberKeyEnds, CMemberKeyBytes, CMemberOrder, CMemberRetired}
+}
+
 // identifiersOf are the identifier tokens cppruntime.Scan finds in C text, comments removed by cppruntime.Code, each line's directive name and #include line left out (DECISIONS 739), sorted and distinct.
 func identifiersOf(text string) []string {
 	found := map[string]bool{}

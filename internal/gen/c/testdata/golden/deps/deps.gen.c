@@ -1033,7 +1033,7 @@ static void deps_d_fill_deps_Gone(const uint8_t *b, const uint8_t **pp, deps_Gon
     *pp = p;
 }
 
-bool deps_d_Near_Open_L5c2abf1edd9fa21d(deps_Near *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
+bool deps_d_Near_Open_L7530da9ec756fc77(deps_Near *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
     static const canon_bin_expect want = {INT64_C(0), INT64_C(0), 18u, (uint8_t)CANON_BIN_KIND_TABLE, (uint8_t)CANON_BIN_KEYS_STRING};
     static const char schema[] = "deps.Near@055ca9ed";
     canon_bin_head h;
@@ -1068,26 +1068,26 @@ bool deps_d_Near_Open_L5c2abf1edd9fa21d(deps_Near *v, const uint8_t *bytes, size
     return true;
 }
 
-bool deps_d_Near_Find_L5c2abf1edd9fa21d(const deps_Near *v, canon_str key, deps_NearRow *out) {
+bool deps_d_Near_Find_L7530da9ec756fc77(const deps_Near *v, canon_str key, deps_NearRow *out) {
     canon_bin_keys k;
     out->i_ = 0u;
     deps_d_keys_Near(v, &k);
     return canon_bin_find_str(&k, key, &out->i_);
 }
 
-canon_str deps_d_Near_Key_L5c2abf1edd9fa21d(const deps_Near *v, deps_NearRow row) {
+canon_str deps_d_Near_Key_L7530da9ec756fc77(const deps_Near *v, deps_NearRow row) {
     canon_bin_keys k;
     if (row.i_ >= v->rows_) CANON_C_TRAP();
     deps_d_keys_Near(v, &k);
     return canon_bin_key_str(&k, row.i_);
 }
 
-bool deps_d_Near_Retired_L5c2abf1edd9fa21d(const deps_Near *v, deps_NearRow row) {
+bool deps_d_Near_Retired_L7530da9ec756fc77(const deps_Near *v, deps_NearRow row) {
     if (row.i_ >= v->rows_) CANON_C_TRAP();
     return canon_bin_bit(v->b_ + v->retired_, row.i_);
 }
 
-void deps_d_Near_Read_L5c2abf1edd9fa21d(const deps_Near *v, deps_NearRow row, deps_NearView *out) {
+void deps_d_Near_Read_L7530da9ec756fc77(const deps_Near *v, deps_NearRow row, deps_NearView *out) {
     uint32_t len;
     const uint8_t *p;
     if (row.i_ >= v->rows_) CANON_C_TRAP();

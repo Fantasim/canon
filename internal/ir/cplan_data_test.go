@@ -140,7 +140,7 @@ func TestCDataWords(t *testing.T) {
 	}
 }
 
-// CODEGEN.md §8a.6 CS-20 (log-2026-12-21; DECISIONS 747 (5), (7)): a record or case that holds nothing (no field, a Never? alone, a required record that holds nothing) has no view, so a constant spelled as it is free; an optional field holds a presence bit, a stored result a member, and a variant its kind.
+// CODEGEN.md §8a.6 CS-20 (log-2026-12-21; DECISIONS 747 (5), (7), 780 (1)): a record or case that holds nothing (no field, a Never? alone, a required record or stored result that holds nothing) has no view, so a constant spelled as it is free; an optional field or stored result holds a presence bit, another stored result a member, and a variant its kind.
 func TestCViewOfNothing(t *testing.T) {
 	const nothing = "/// Nothing.\nrecord Nothing {}\n\n"
 	for _, row := range []struct {
@@ -156,6 +156,10 @@ func TestCViewOfNothing(t *testing.T) {
 		{"a table field of records that hold nothing", "record Row {\n  /// F.\n  f: table Nothing\n}", true},
 		{"a ref into a table of records that hold nothing", "record Row {\n  /// F.\n  f: ref nothings\n}\n\n/// Nothings.\nlet nothings: table Nothing = {}", true},
 		{"a stored result", "record Row {\n  /// F.\n  export fn f(self) -> Int { return 1 }\n}", true},
+		{"a stored result that holds nothing", "record Row {\n  /// F.\n  export fn f(self) -> Nothing { return {} }\n}", false},
+		{"a field of a record whose stored result holds nothing", "record Row {\n  /// F.\n  f: Hollow\n}\n\n/// Hollow.\nrecord Hollow {\n  /// G.\n  export fn g(self) -> Nothing { return {} }\n}", false},
+		{"an optional stored result that holds nothing", "record Row {\n  /// F.\n  export fn f(self) -> Nothing? { return none }\n}", true},
+		{"a finite method whose result holds nothing", "record Row {\n  /// F.\n  export fn f(self, on: Bool) -> Nothing { return {} }\n}", true},
 		{"a variant of such cases", "variant Row {\n  /// A.\n  a\n  /// B.\n  b {\n    /// F.\n    f: Nothing\n  }\n}", true},
 	} {
 		t.Run(row.name, func(t *testing.T) {

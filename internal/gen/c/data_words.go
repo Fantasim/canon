@@ -61,9 +61,9 @@ func (d *dataValue) keys() string {
 	}
 	name := d.r.name(binStemKeys + underscore + d.root)
 	d.r.made[key] = name
-	ends, text := binMemberKeys, zeroRow
+	ends, text := cruntime.CMemberKeys, zeroRow
 	if d.column.wire.Kind == types.String {
-		ends, text = binMemberKeyEnds, binMemberPrefix+binMemberKeyBytes
+		ends, text = cruntime.CMemberKeyEnds, binMemberPrefix+cruntime.CMemberKeyBytes
 	}
 	d.r.fns.blank()
 	d.r.fns.write(fmt.Sprintf(binKeysOfText, name, d.typ, ends, text, d.keysForm()))
@@ -178,8 +178,7 @@ func (d *dataValue) scan(i int, f *ir.Field) {
 
 // read writes Read: the row's checked bytes decoded into the caller's view; none for a record that holds nothing (DECISIONS 780).
 func (d *dataValue) read() {
-	c := class{d.rec, d.rec.QName(), d.rec.Doc, d.rec.Fields, d.rec.Methods}
-	if d.r.g.viewless(c) {
+	if d.r.g.pl.Viewless(d.rec) {
 		return
 	}
 	pl, view := d.r.g.pl, d.r.g.plan(d.rec).ViewName(d.rec)

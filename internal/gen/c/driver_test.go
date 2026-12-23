@@ -25,7 +25,10 @@ import (
 )
 
 // driverDirs are the fixtures whose baked emits c a driver reads: §8a.10's sample and the other baked fixtures, a foreign owner and importers, a chain, copies under two roots, the lookups, the declared edges.
-var driverDirs = []string{bakedDir, foreignDir, "testdata/chain", "testdata/copies", lookupsDir, declaredDir, keysDir, "testdata/optrec", "testdata/trees"}
+var driverDirs = []string{bakedDir, foreignDir, "testdata/chain", "testdata/copies", lookupsDir, declaredDir, keysDir, "testdata/optrec", "testdata/trees", viewlessDir}
+
+// viewlessDir holds records without a view, collections of optional elements, Never? fields and coded keys (DECISIONS 780, 781).
+const viewlessDir = "testdata/viewless"
 
 // keysDir holds the keys whose absent ones a miss probe must find (DECISIONS 763 (1)).
 const keysDir = "testdata/keys"
@@ -302,9 +305,9 @@ func TestCMisses(t *testing.T) {
 }
 
 // probeKinds are the probes CT-14 names, as the driver lists them.
-var probeKinds = []string{"past", "readat", "get", "key", "getid", "readrec", "member", "towire", "param", "eval"}
+var probeKinds = []string{"past", "readat", "get", "getpast", "key", "getid", "readrec", "member", "towire", "towirepast", "param", "parampast", "eval"}
 
-// CODEGEN.md §8a.11 CT-14, §8a.9: each probe a fixture's driver lists ends its own process by CANON_C_TRAP() (SIGABRT hosted) having printed nothing, in both header modes, and every kind of probeKinds is met.
+// CODEGEN.md §8a.11 CT-14, §8a.9: each probe a fixture's driver lists ends its own process by CANON_C_TRAP() (SIGABRT hosted) having printed nothing, in both header modes, and every kind of probeKinds is met; DECISIONS 781 (1): an id or an enum value past its codes' type, whose low bits are a member's code, traps as any other no member holds.
 func TestCTraps(t *testing.T) {
 	hostedC99(t) // skips the whole test on a host the harness does not serve (DECISIONS 741), where no case would meet a probe
 	var mu sync.Mutex

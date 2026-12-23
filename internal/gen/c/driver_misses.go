@@ -78,10 +78,7 @@ func (d *driver) enumSet(e *ir.Enum) helpers {
 		h.live = pl.EnumLiveCount(e)
 	}
 	if e.Codes != nil {
-		h.codes = &codeSet{bits: width(*e.Codes), signed: e.Codes.Signed}
-		for _, m := range e.Members {
-			h.codes.codes = append(h.codes.codes, m.Code)
-		}
+		h.codes = enumCodes(e)
 	}
 	return h
 }
@@ -101,7 +98,7 @@ func (d *driver) idSets() []helpers {
 		keys := v.IDs
 		if set := v.Type.Coded; set != nil {
 			keys = set.Keys
-			h.codes = &codeSet{codes: set.Codes, bits: width(ir.TypeRef{Bits: set.Bits}), signed: set.Signed}
+			h.codes = idCodes(set)
 		}
 		for _, key := range keys {
 			h.members = append(h.members, d.g.pl.IDMember(rec, key))
@@ -128,6 +125,9 @@ func (d *driver) helperMisses(h helpers) string {
 		}
 	}
 	fmt.Fprintf(&b, helperMissFormat, h.typ, d.fresh(outVar), at(cruntime.CFromWire), absentWire(h.wires))
+	if past, ok := h.codes.past(h.typ); ok {
+		d.probe(probeToWirePast, at(cruntime.CToWire), fmt.Sprintf(voidCallFormat, at(cruntime.CToWire), past))
+	}
 	outside := fmt.Sprintf(castNumberFormat, h.typ, len(h.members))
 	if h.codes != nil {
 		codeType := intType(h.codes.bits, h.codes.signed)
@@ -183,6 +183,14 @@ func absentCodes(s *codeSet) []int64 {
 		}
 	}
 	return out
+}
+
+// past is a value of C type typ past the codes' own type whose low bits are a member's code, which no member holds and every function judges as it was passed (CS-10; DECISIONS 781 (1)); false for codes as wide as the C int an enum is passed as, and for none.
+func (s *codeSet) past(typ string) (string, bool) {
+	if s == nil || len(s.codes) == 0 || s.bits >= bits32 {
+		return "", false
+	}
+	return fmt.Sprintf(castNumberFormat, typ, s.codes[0]+1<<s.bits), true
 }
 
 // codeRange is the least and the greatest value of an integer type of bits, signed or not.

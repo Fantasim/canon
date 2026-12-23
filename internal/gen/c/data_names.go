@@ -2,7 +2,6 @@ package cgen
 
 import (
 	"slices"
-	"strings"
 
 	"github.com/fantasim/canonlang/internal/ir"
 )
@@ -12,7 +11,7 @@ func (g *gen) met() []string {
 	if len(g.statics) == 0 {
 		return nil
 	}
-	out := heldOf(g.p, g.e, g.statics)
+	out := heldOf(g.pl, g.p, g.statics)
 	seen := map[string]bool{g.p.Name: true}
 	var walk func(refs []*ir.PackageRef)
 	walk = func(refs []*ir.PackageRef) {
@@ -23,7 +22,7 @@ func (g *gen) met() []string {
 			seen[ref.Name] = true
 			for _, e := range ref.Emits {
 				if e.Target == ir.TargetC {
-					out = append(out, heldOf(ref.Package, e, g.statics)...)
+					out = append(out, heldOf(ir.PlanCNames(ref.Package, e), ref.Package, g.statics)...)
 				}
 			}
 			walk(ref.Package.Imports) // one of its header's includes, or of none: a name more to leave alone
@@ -33,28 +32,11 @@ func (g *gen) met() []string {
 	return out
 }
 
-// heldOf are those of names the C plan of p's emit e holds: a define of p, whose name may start as it likes, and what a constant of that name, added to p, meets.
-func heldOf(p *ir.Package, e *ir.Emit, names []string) []string {
-	var out []string
+// heldOf are those of names that pl, the C plan of an emit of p, holds, or that the defines header of p writes, whether or not stage E takes the define.
+func heldOf(pl *ir.CNamePlan, p *ir.Package, names []string) []string {
+	defines := map[string]bool{}
 	for _, d := range ir.CppDefineLines(p) {
-		if slices.Contains(names, d.Name) {
-			out = append(out, d.Name)
-		}
+		defines[d.Name] = true
 	}
-	view, asked := *p, slices.Clone(p.Consts)
-	for _, name := range names {
-		if word, ok := strings.CutPrefix(name, e.CPrefix+underscore); ok {
-			asked = append(asked, &ir.Const{Name: qnameSep + name, C: ir.NameOptions{Name: word}}) // no Canon name
-		}
-	}
-	if len(asked) == len(p.Consts) {
-		return out
-	}
-	view.Consts = asked
-	for _, pr := range ir.PlanCNames(&view, e).Problems() {
-		if pr.Kind == ir.GoCollision && slices.Contains(names, pr.Name) {
-			out = append(out, pr.Name)
-		}
-	}
-	return out
+	return slices.DeleteFunc(slices.Clone(names), func(name string) bool { return !pl.Holds(name) && !defines[name] })
 }

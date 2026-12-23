@@ -1,0 +1,1 @@
+static inline bool %[1]s(const %[2]s *view) { return (view->%[3]s[%[4]d] & %[5]du) != 0u; }

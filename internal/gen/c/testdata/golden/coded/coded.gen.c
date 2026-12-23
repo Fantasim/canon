@@ -7,38 +7,38 @@ const unsigned char coded_d_coded_pool[36] = {
     0x6e, 0x73, 0x69, 0x64, 0x65, 0x76, 0x65, 0x74, 0x65, 0x72, 0x61, 0x6e,
 };
 
-const unsigned char coded_d_BadgeId_L644d78d4c43ed1fe = 0;
-static const unsigned char coded_d_BadgeId_0_L644d78d4c43ed1fe[6] = {
+const unsigned char coded_d_BadgeId_L636455c029e254b4 = 0;
+static const unsigned char coded_d_BadgeId_0_L636455c029e254b4[6] = {
     0xa8, 0x3f, 0x00, 0x00, 0x00, 0x00,
 };
-static const unsigned char coded_d_BadgeId_1_L644d78d4c43ed1fe[4] = {
+static const unsigned char coded_d_BadgeId_1_L636455c029e254b4[4] = {
     0x85, 0x00, 0x00, 0x00,
 };
-static const uint64_t coded_d_BadgeId_2_L644d78d4c43ed1fe[1] = {
+static const uint64_t coded_d_BadgeId_2_L636455c029e254b4[1] = {
     UINT64_C(0x0000000000000004),
 };
-static const unsigned char coded_d_BadgeId_3_L644d78d4c43ed1fe[4] = {
+static const unsigned char coded_d_BadgeId_3_L636455c029e254b4[4] = {
     0x63, 0x00, 0x00, 0x00,
 };
-const unsigned char coded_d_BadgeId_4_L644d78d4c43ed1fe[5] = {
+const unsigned char coded_d_BadgeId_4_L636455c029e254b4[5] = {
     0x88, 0x0c, 0x00, 0x00, 0x00,
 };
 
-canon_str coded_d_BadgeId_ToWire_L644d78d4c43ed1fe(coded_BadgeId v) {
-    const size_t p = coded_d_BadgeIdOrdinalOfCode((uint16_t)v);
+canon_str coded_d_BadgeId_ToWire_L636455c029e254b4(coded_BadgeId v) {
+    const size_t p = coded_d_BadgeIdOrdinalOfCode((int32_t)v);
     if (p >= 4u) CANON_C_TRAP();
-    return canon_c_str(coded_d_coded_pool, (uint32_t)(uint64_t)canon_c_bits32(coded_d_BadgeId_0_L644d78d4c43ed1fe, (uint32_t)(p) * 5u, 5u), (uint32_t)(UINT64_C(6) + (uint64_t)canon_c_bits32(coded_d_BadgeId_1_L644d78d4c43ed1fe, (uint32_t)(p) * 2u, 2u)));
+    return canon_c_str(coded_d_coded_pool, (uint32_t)(uint64_t)canon_c_bits32(coded_d_BadgeId_0_L636455c029e254b4, (uint32_t)(p) * 5u, 5u), (uint32_t)(UINT64_C(6) + (uint64_t)canon_c_bits32(coded_d_BadgeId_1_L636455c029e254b4, (uint32_t)(p) * 2u, 2u)));
 }
 
-bool coded_d_BadgeId_FromWire_L644d78d4c43ed1fe(canon_str wire, coded_BadgeId *out) {
+bool coded_d_BadgeId_FromWire_L636455c029e254b4(canon_str wire, coded_BadgeId *out) {
     size_t lo = 0u, hi = 4u;
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
-        const size_t at = (size_t)(uint64_t)canon_c_bits32(coded_d_BadgeId_3_L644d78d4c43ed1fe, (uint32_t)(probe) * 2u, 2u);
+        const size_t at = (size_t)(uint64_t)canon_c_bits32(coded_d_BadgeId_3_L636455c029e254b4, (uint32_t)(probe) * 2u, 2u);
         (void)at;
-        const int c = canon_str_cmp(canon_c_str(coded_d_coded_pool, (uint32_t)(uint64_t)canon_c_bits32(coded_d_BadgeId_0_L644d78d4c43ed1fe, (uint32_t)(at) * 5u, 5u), (uint32_t)(UINT64_C(6) + (uint64_t)canon_c_bits32(coded_d_BadgeId_1_L644d78d4c43ed1fe, (uint32_t)(at) * 2u, 2u))), wire);
+        const int c = canon_str_cmp(canon_c_str(coded_d_coded_pool, (uint32_t)(uint64_t)canon_c_bits32(coded_d_BadgeId_0_L636455c029e254b4, (uint32_t)(at) * 5u, 5u), (uint32_t)(UINT64_C(6) + (uint64_t)canon_c_bits32(coded_d_BadgeId_1_L636455c029e254b4, (uint32_t)(at) * 2u, 2u))), wire);
         if (c == 0) {
-            *out = (coded_BadgeId)(uint16_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(coded_d_BadgeId_4_L644d78d4c43ed1fe, (uint32_t)(at) * 3u, 3u));
+            *out = (coded_BadgeId)(uint16_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(coded_d_BadgeId_4_L636455c029e254b4, (uint32_t)(at) * 3u, 3u));
             return true;
         }
         if (c < 0) {
@@ -51,13 +51,13 @@ bool coded_d_BadgeId_FromWire_L644d78d4c43ed1fe(canon_str wire, coded_BadgeId *o
     return false;
 }
 
-bool coded_d_BadgeId_IsRetired_L644d78d4c43ed1fe(coded_BadgeId v) {
-    const size_t p = coded_d_BadgeIdOrdinalOfCode((uint16_t)v);
+bool coded_d_BadgeId_IsRetired_L636455c029e254b4(coded_BadgeId v) {
+    const size_t p = coded_d_BadgeIdOrdinalOfCode((int32_t)v);
     if (p >= 4u) CANON_C_TRAP();
-    return (uint64_t)canon_c_bit(coded_d_BadgeId_2_L644d78d4c43ed1fe, (uint32_t)(p)) != 0u;
+    return (uint64_t)canon_c_bit(coded_d_BadgeId_2_L636455c029e254b4, (uint32_t)(p)) != 0u;
 }
 
-bool coded_d_BadgeId_FromCode_L644d78d4c43ed1fe(uint16_t code, coded_BadgeId *out) {
+bool coded_d_BadgeId_FromCode_L636455c029e254b4(uint16_t code, coded_BadgeId *out) {
     if (coded_d_BadgeIdOrdinalOfCode(code) >= 4u) {
         *out = (coded_BadgeId)0;
         return false;
@@ -191,7 +191,7 @@ static CANON_BIN_COLD bool coded_d_refuse_row(canon_bin_error *err, canon_bin_co
 
 /* The i-th member, codes ascending: its code and its key. */
 static int64_t coded_d_member_coded_Badge(uint32_t i, canon_str *key) {
-    const uint16_t code = (uint16_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(coded_d_BadgeId_4_L644d78d4c43ed1fe, (uint32_t)(i) * 3u, 3u));
+    const uint16_t code = (uint16_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(coded_d_BadgeId_4_L636455c029e254b4, (uint32_t)(i) * 3u, 3u));
     *key = coded_BadgeId_ToWire((coded_BadgeId)code);
     return (int64_t)code;
 }
@@ -352,7 +352,7 @@ static void coded_d_fill_coded_Award(const uint8_t *b, const uint8_t **pp, coded
     *pp = p;
 }
 
-bool coded_d_Badges_Open_Le41ab743104118f8(coded_Badges *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
+bool coded_d_Badges_Open_L61491dcb6627aa6c(coded_Badges *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
     static const canon_bin_expect want = {INT64_C(0), INT64_C(65535), 20u, (uint8_t)CANON_BIN_KIND_TABLE, (uint8_t)CANON_BIN_KEYS_INTEGER};
     static const char schema[] = "coded.Badge@4f099d90";
     canon_bin_head h;
@@ -393,7 +393,7 @@ bool coded_d_Badges_Open_Le41ab743104118f8(coded_Badges *v, const uint8_t *bytes
     return true;
 }
 
-bool coded_d_Badges_Find_Le41ab743104118f8(const coded_Badges *v, canon_str key, coded_BadgesRow *out) {
+bool coded_d_Badges_Find_L61491dcb6627aa6c(const coded_Badges *v, canon_str key, coded_BadgesRow *out) {
     canon_bin_keys k;
     coded_BadgeId id;
     out->i_ = 0u;
@@ -402,19 +402,19 @@ bool coded_d_Badges_Find_Le41ab743104118f8(const coded_Badges *v, canon_str key,
     return canon_bin_find_int(&k, (int64_t)id, &out->i_);
 }
 
-canon_str coded_d_Badges_Key_Le41ab743104118f8(const coded_Badges *v, coded_BadgesRow row) {
+canon_str coded_d_Badges_Key_L61491dcb6627aa6c(const coded_Badges *v, coded_BadgesRow row) {
     canon_bin_keys k;
     if (row.i_ >= v->rows_) CANON_C_TRAP();
     coded_d_keys_Badges(v, &k);
     return coded_BadgeId_ToWire((coded_BadgeId)(uint16_t)canon_bin_key_int(&k, row.i_));
 }
 
-bool coded_d_Badges_Retired_Le41ab743104118f8(const coded_Badges *v, coded_BadgesRow row) {
+bool coded_d_Badges_Retired_L61491dcb6627aa6c(const coded_Badges *v, coded_BadgesRow row) {
     if (row.i_ >= v->rows_) CANON_C_TRAP();
     return canon_bin_bit(v->b_ + v->retired_, row.i_);
 }
 
-coded_BadgesRow coded_d_Badges_Get_Le41ab743104118f8(const coded_Badges *v, coded_BadgeId id) {
+coded_BadgesRow coded_d_Badges_Get_L61491dcb6627aa6c(const coded_Badges *v, coded_BadgeId id) {
     canon_bin_keys k;
     coded_BadgesRow r;
     r.i_ = 0u;
@@ -423,21 +423,21 @@ coded_BadgesRow coded_d_Badges_Get_Le41ab743104118f8(const coded_Badges *v, code
     return r;
 }
 
-coded_BadgeId coded_d_Badges_GetId_Le41ab743104118f8(const coded_Badges *v, coded_BadgesRow row) {
+coded_BadgeId coded_d_Badges_GetId_L61491dcb6627aa6c(const coded_Badges *v, coded_BadgesRow row) {
     canon_bin_keys k;
     if (row.i_ >= v->rows_) CANON_C_TRAP();
     coded_d_keys_Badges(v, &k);
     return (coded_BadgeId)(uint16_t)canon_bin_key_int(&k, row.i_);
 }
 
-bool coded_d_Badges_FindByCode_Le41ab743104118f8(const coded_Badges *v, uint16_t key, coded_BadgesRow *out) {
+bool coded_d_Badges_FindByCode_L61491dcb6627aa6c(const coded_Badges *v, uint16_t key, coded_BadgesRow *out) {
     canon_bin_keys k;
     out->i_ = 0u;
     coded_d_keys_Badges(v, &k);
     return canon_bin_find_int(&k, (int64_t)key, &out->i_);
 }
 
-void coded_d_Badges_Read_Le41ab743104118f8(const coded_Badges *v, coded_BadgesRow row, coded_BadgeView *out) {
+void coded_d_Badges_Read_L61491dcb6627aa6c(const coded_Badges *v, coded_BadgesRow row, coded_BadgeView *out) {
     uint32_t len;
     const uint8_t *p;
     if (row.i_ >= v->rows_) CANON_C_TRAP();
@@ -538,7 +538,7 @@ void coded_d_Streams_Read_L0914e3044a432758(const coded_Streams *v, coded_Stream
     coded_d_fill_coded_Stream(v->b_, &p, out);
 }
 
-bool coded_d_Rewards_Open_L42a875752f000c4a(coded_Rewards *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
+bool coded_d_Rewards_Open_L51ecb51d1cee3a1a(coded_Rewards *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
     static const canon_bin_expect want = {(-INT64_C(9223372036854775807) - 1), INT64_C(9223372036854775807), 21u, (uint8_t)CANON_BIN_KIND_KEYED, (uint8_t)CANON_BIN_KEYS_INTEGER};
     static const char schema[] = "coded.Reward@363206d8";
     canon_bin_head h;
@@ -572,14 +572,14 @@ bool coded_d_Rewards_Open_L42a875752f000c4a(coded_Rewards *v, const uint8_t *byt
     return true;
 }
 
-bool coded_d_Rewards_Find_L42a875752f000c4a(const coded_Rewards *v, int64_t key, coded_RewardsRow *out) {
+bool coded_d_Rewards_Find_L51ecb51d1cee3a1a(const coded_Rewards *v, int64_t key, coded_RewardsRow *out) {
     canon_bin_keys k;
     out->i_ = 0u;
     coded_d_keys_Rewards(v, &k);
     return canon_bin_find_int(&k, key, &out->i_);
 }
 
-void coded_d_Rewards_Read_L42a875752f000c4a(const coded_Rewards *v, coded_RewardsRow row, coded_RewardView *out) {
+void coded_d_Rewards_Read_L51ecb51d1cee3a1a(const coded_Rewards *v, coded_RewardsRow row, coded_RewardView *out) {
     uint32_t len;
     const uint8_t *p;
     if (row.i_ >= v->rows_) CANON_C_TRAP();
@@ -587,7 +587,7 @@ void coded_d_Rewards_Read_L42a875752f000c4a(const coded_Rewards *v, coded_Reward
     coded_d_fill_coded_Reward(v->b_, &p, out);
 }
 
-bool coded_d_Awards_Open_Lc5792aa88096012b(coded_Awards *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
+bool coded_d_Awards_Open_L35444d5b4acca2e3(coded_Awards *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
     static const canon_bin_expect want = {INT64_C(0), INT64_C(65535), 20u, (uint8_t)CANON_BIN_KIND_KEYED, (uint8_t)CANON_BIN_KEYS_INTEGER};
     static const char schema[] = "coded.Award@7f69bb35";
     canon_bin_head h;
@@ -626,14 +626,14 @@ bool coded_d_Awards_Open_Lc5792aa88096012b(coded_Awards *v, const uint8_t *bytes
     return true;
 }
 
-bool coded_d_Awards_Find_Lc5792aa88096012b(const coded_Awards *v, coded_BadgeId key, coded_AwardsRow *out) {
+bool coded_d_Awards_Find_L35444d5b4acca2e3(const coded_Awards *v, coded_BadgeId key, coded_AwardsRow *out) {
     canon_bin_keys k;
     out->i_ = 0u;
     coded_d_keys_Awards(v, &k);
     return canon_bin_find_int(&k, (int64_t)key, &out->i_);
 }
 
-void coded_d_Awards_Read_Lc5792aa88096012b(const coded_Awards *v, coded_AwardsRow row, coded_AwardView *out) {
+void coded_d_Awards_Read_L35444d5b4acca2e3(const coded_Awards *v, coded_AwardsRow row, coded_AwardView *out) {
     uint32_t len;
     const uint8_t *p;
     if (row.i_ >= v->rows_) CANON_C_TRAP();

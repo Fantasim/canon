@@ -7,38 +7,38 @@ const unsigned char features_ids_d_features_ids_pool[29] = {
     0x74, 0x65, 0x72, 0x61, 0x6e,
 };
 
-const unsigned char features_ids_d_BadgeId_L73df0fdda3c164ad = 0;
-static const unsigned char features_ids_d_BadgeId_0_L73df0fdda3c164ad[6] = {
+const unsigned char features_ids_d_BadgeId_L8422ca510d61621f = 0;
+static const unsigned char features_ids_d_BadgeId_0_L8422ca510d61621f[6] = {
     0xc8, 0x3e, 0x00, 0x00, 0x00, 0x00,
 };
-static const unsigned char features_ids_d_BadgeId_1_L73df0fdda3c164ad[4] = {
+static const unsigned char features_ids_d_BadgeId_1_L8422ca510d61621f[4] = {
     0x08, 0x00, 0x00, 0x00,
 };
-static const uint64_t features_ids_d_BadgeId_2_L73df0fdda3c164ad[1] = {
+static const uint64_t features_ids_d_BadgeId_2_L8422ca510d61621f[1] = {
     UINT64_C(0x0000000000000004),
 };
-static const unsigned char features_ids_d_BadgeId_3_L73df0fdda3c164ad[4] = {
+static const unsigned char features_ids_d_BadgeId_3_L8422ca510d61621f[4] = {
     0x63, 0x00, 0x00, 0x00,
 };
-const unsigned char features_ids_d_BadgeId_4_L73df0fdda3c164ad[5] = {
+const unsigned char features_ids_d_BadgeId_4_L8422ca510d61621f[5] = {
     0x88, 0x0c, 0x00, 0x00, 0x00,
 };
 
-canon_str features_ids_d_BadgeId_ToWire_L73df0fdda3c164ad(features_ids_BadgeId v) {
-    const size_t p = features_ids_d_BadgeIdOrdinalOfCode((uint16_t)v);
+canon_str features_ids_d_BadgeId_ToWire_L8422ca510d61621f(features_ids_BadgeId v) {
+    const size_t p = features_ids_d_BadgeIdOrdinalOfCode((int32_t)v);
     if (p >= 4u) CANON_C_TRAP();
-    return canon_c_str(features_ids_d_features_ids_pool, (uint32_t)(uint64_t)canon_c_bits32(features_ids_d_BadgeId_0_L73df0fdda3c164ad, (uint32_t)(p) * 5u, 5u), (uint32_t)(UINT64_C(7) + (uint64_t)canon_c_bits32(features_ids_d_BadgeId_1_L73df0fdda3c164ad, (uint32_t)(p) * 1u, 1u)));
+    return canon_c_str(features_ids_d_features_ids_pool, (uint32_t)(uint64_t)canon_c_bits32(features_ids_d_BadgeId_0_L8422ca510d61621f, (uint32_t)(p) * 5u, 5u), (uint32_t)(UINT64_C(7) + (uint64_t)canon_c_bits32(features_ids_d_BadgeId_1_L8422ca510d61621f, (uint32_t)(p) * 1u, 1u)));
 }
 
-bool features_ids_d_BadgeId_FromWire_L73df0fdda3c164ad(canon_str wire, features_ids_BadgeId *out) {
+bool features_ids_d_BadgeId_FromWire_L8422ca510d61621f(canon_str wire, features_ids_BadgeId *out) {
     size_t lo = 0u, hi = 4u;
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
-        const size_t at = (size_t)(uint64_t)canon_c_bits32(features_ids_d_BadgeId_3_L73df0fdda3c164ad, (uint32_t)(probe) * 2u, 2u);
+        const size_t at = (size_t)(uint64_t)canon_c_bits32(features_ids_d_BadgeId_3_L8422ca510d61621f, (uint32_t)(probe) * 2u, 2u);
         (void)at;
-        const int c = canon_str_cmp(canon_c_str(features_ids_d_features_ids_pool, (uint32_t)(uint64_t)canon_c_bits32(features_ids_d_BadgeId_0_L73df0fdda3c164ad, (uint32_t)(at) * 5u, 5u), (uint32_t)(UINT64_C(7) + (uint64_t)canon_c_bits32(features_ids_d_BadgeId_1_L73df0fdda3c164ad, (uint32_t)(at) * 1u, 1u))), wire);
+        const int c = canon_str_cmp(canon_c_str(features_ids_d_features_ids_pool, (uint32_t)(uint64_t)canon_c_bits32(features_ids_d_BadgeId_0_L8422ca510d61621f, (uint32_t)(at) * 5u, 5u), (uint32_t)(UINT64_C(7) + (uint64_t)canon_c_bits32(features_ids_d_BadgeId_1_L8422ca510d61621f, (uint32_t)(at) * 1u, 1u))), wire);
         if (c == 0) {
-            *out = (features_ids_BadgeId)(uint16_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(features_ids_d_BadgeId_4_L73df0fdda3c164ad, (uint32_t)(at) * 3u, 3u));
+            *out = (features_ids_BadgeId)(uint16_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(features_ids_d_BadgeId_4_L8422ca510d61621f, (uint32_t)(at) * 3u, 3u));
             return true;
         }
         if (c < 0) {
@@ -51,13 +51,13 @@ bool features_ids_d_BadgeId_FromWire_L73df0fdda3c164ad(canon_str wire, features_
     return false;
 }
 
-bool features_ids_d_BadgeId_IsRetired_L73df0fdda3c164ad(features_ids_BadgeId v) {
-    const size_t p = features_ids_d_BadgeIdOrdinalOfCode((uint16_t)v);
+bool features_ids_d_BadgeId_IsRetired_L8422ca510d61621f(features_ids_BadgeId v) {
+    const size_t p = features_ids_d_BadgeIdOrdinalOfCode((int32_t)v);
     if (p >= 4u) CANON_C_TRAP();
-    return (uint64_t)canon_c_bit(features_ids_d_BadgeId_2_L73df0fdda3c164ad, (uint32_t)(p)) != 0u;
+    return (uint64_t)canon_c_bit(features_ids_d_BadgeId_2_L8422ca510d61621f, (uint32_t)(p)) != 0u;
 }
 
-bool features_ids_d_BadgeId_FromCode_L73df0fdda3c164ad(uint16_t code, features_ids_BadgeId *out) {
+bool features_ids_d_BadgeId_FromCode_L8422ca510d61621f(uint16_t code, features_ids_BadgeId *out) {
     if (features_ids_d_BadgeIdOrdinalOfCode(code) >= 4u) {
         *out = (features_ids_BadgeId)0;
         return false;

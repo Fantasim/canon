@@ -38,13 +38,13 @@ func dataPaths(t *testing.T, dir string, values ...string) []string {
 	return out
 }
 
-// CODEGEN.md §8a.12 CBR-04, §8a.3 CS-10, §8a.8 CS-34, DECISIONS 781 (1) (ADR-0031 §9.2 TestCBinTraps): a row past the last one traps At, Read, Key, Retired and GetId; an id of no member traps Get, one that is a member's modulo its code's width too; every accessor of a refused container but Len and the finds traps; a find of a key or an id no row has gives false and the handle 0.
+// CODEGEN.md §8a.12 CBR-04, §8a.3 CS-10, §8a.8 CS-34, DECISIONS 781 (1) (ADR-0031 §9.2 TestCBinTraps): a row past the last one traps At, Read, Key, Retired and GetId; an id of no member traps Get, one that is a member's modulo its code's width too, and an enum value or an id of that kind every helper that takes one; every accessor of a refused container but Len and the finds traps; a find of a key or an id no row has gives false and the handle 0.
 func TestCBinTraps(t *testing.T) {
 	t.Parallel()
 	flags := slices.Concat(sanitized, []string{"-include", "trap.h", "-DCANON_C_TRAP()=data_trap()"})
 	prog, dir := readerProgram(t, "data_traps.c", flags, map[string][]byte{"trap.h": []byte("void data_trap(void) __attribute__((noreturn));\n")})
-	out, err := exec.Command(prog, dataPaths(t, dir, "refs.nodes", "refs.posts", "refs.peers", "refs.chain", "refs.dens", "mixed.bytes", "mixed.wides", "mixed.shorts", "mixed.helds", "mixed.signeds")...).CombinedOutput()
-	if want := "52 trapped, 27 right\n"; err != nil || string(out) != want {
+	out, err := exec.Command(prog, dataPaths(t, dir, "refs.nodes", "refs.posts", "refs.peers", "refs.chain", "refs.dens", "mixed.bytes", "mixed.wides", "mixed.shorts", "mixed.helds", "mixed.signeds", "forms.tiers")...).CombinedOutput()
+	if want := "57 trapped, 31 right\n"; err != nil || string(out) != want {
 		t.Errorf("%v\n%s\nwant %s", err, out, want)
 	}
 }

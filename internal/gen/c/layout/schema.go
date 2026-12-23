@@ -312,14 +312,14 @@ func (b *builder) caseSlot(sp *segPlan, path string, t *ir.TypeRef, _ *recordCtx
 	return b.record(sp, path, t, t.Case.Fields, t.Case.Methods)
 }
 
-// record is a record's or case's slot: its fields (an input nil), then its stored fns, a lookup's D cells per row a child segment (CL-01).
+// record is a record's or case's slot: its fields (an input and a Never? nil), then its stored fns, a lookup's D cells per row a child segment (CL-01).
 func (b *builder) record(sp *segPlan, path string, t *ir.TypeRef, fields []*ir.Field, fns []*ir.ExportFn) (*slot, error) {
 	s := &slot{kind: slotRecord, t: t, decl: fields}
 	ctx := &recordCtx{rec: s}
 	for _, f := range fields {
 		var fs *slot
-		// An input field has no value (C refuses its package, CODEGEN.md §8a.9); a coded table's code field is its id's code table.
-		if f.Input == nil && f != b.noColumn {
+		// An input field has no value (C refuses its package, CODEGEN.md §8a.9), nor a Never? field (DECISIONS 780 (4)); a coded table's code field is its id's code table.
+		if f.Input == nil && f.Type.Kind != types.Never && f != b.noColumn {
 			var err error
 			b.encBits = f.Enc == types.EncBits
 			b.carry(&f.Type)

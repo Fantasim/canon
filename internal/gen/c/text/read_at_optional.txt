@@ -1,0 +1,6 @@
+    %[1]s r;
+    if (!%[2]s(v, %[3]s, i, &r)) {
+%[4]s        return false;
+    }
+    %[5]s(v, r, out);
+    return true;

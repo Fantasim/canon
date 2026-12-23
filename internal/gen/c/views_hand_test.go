@@ -68,15 +68,42 @@ func TestOptionalStoredResult(t *testing.T) {
 	}
 }
 
-// DECISIONS 748 (3), log-2026-12-21: an optional field of an empty record has no member and no reader and keeps its has_ bit, so the next optional member reads bit 1.
+// DECISIONS 748 (3), 780 (1), CODEGEN.md §8a.6 CS-21: in every mode an optional field of an empty record has no member and keeps its has_ bit, read by its Get<F> without an out, so the next optional member reads bit 1.
 func TestOptionalEmptyRecordKeepsBit(t *testing.T) {
-	empty := handRecord("Empty", nil)
-	h := handHeader(t, ir.ModeTypes, empty, handRecord("H", []*ir.Field{fieldOf("a", tInt64, false), fieldOf("e", recordType(empty), true), fieldOf("b", tStr, true)}))
-	wantLines(t, h, "typedef struct hand_HView {", "    int64_t a;", "    canon_str b_;", "    uint8_t has_[1];", "} hand_HView;",
-		"static inline bool hand_HView_GetB(const hand_HView *view, canon_str *out) {", "    return (view->has_[0] & 2u) != 0u;")
-	for _, absent := range []string{"hand_EmptyView", "hand_HView_GetE", " e_;"} {
-		if contains(h, absent) {
-			t.Errorf("the header holds %q", absent)
+	for _, mode := range []ir.Mode{ir.ModeTypes, ir.ModeBaked, ir.ModeData} {
+		empty := handRecord("Empty", nil)
+		h := handHeader(t, mode, empty, handRecord("H", []*ir.Field{fieldOf("a", tInt64, false), fieldOf("e", recordType(empty), true), fieldOf("b", tStr, true)}))
+		wantLines(t, h, "typedef struct hand_HView {", "    int64_t a;", "    canon_str b_;", "    uint8_t has_[1];", "} hand_HView;",
+			"static inline bool hand_HView_GetB(const hand_HView *view, canon_str *out) {", "    return (view->has_[0] & 2u) != 0u;",
+			"static inline bool hand_HView_GetE(const hand_HView *view) { return (view->has_[0] & 1u) != 0u; }")
+		noneOf(t, h, "hand_EmptyView", " e_;")
+	}
+}
+
+// DECISIONS 780 (1), CODEGEN.md §8a.6 CS-20, CS-21, CL-02: a record whose fields and stored results are Never? or of records that hold nothing has no view, in baked and in data mode; a stored result of one has no member, and an optional one its has_ bit and a Get<Fn> without an out.
+func TestViewlessResults(t *testing.T) {
+	for _, mode := range []ir.Mode{ir.ModeBaked, ir.ModeData} {
+		empty := handRecord("Empty", nil)
+		opt := recordType(empty)
+		husk := handRecord("Husk", []*ir.Field{fieldOf("core", recordType(empty), false), fieldOf("gone", tNever, true)}, stored("again", recordType(empty)), stored("never", tOptNvr))
+		huskType := recordType(husk)
+		h := handHeader(t, mode, handRecord("Frame", []*ir.Field{fieldOf("a", tInt64, false)}, stored("hole", huskType), stored("gap", ir.TypeRef{Kind: types.Optional, Elem: &huskType}), stored("b", tOptInt)),
+			husk, handRecord("Bit", nil, stored("one", ir.TypeRef{Kind: types.Optional, Elem: &opt})), empty)
+		wantLines(t, h, "typedef struct hand_BitView {", "    uint8_t has_[1];", "} hand_BitView;",
+			"static inline bool hand_BitView_GetOne(const hand_BitView *view) { return (view->has_[0] & 1u) != 0u; }")
+		wantLines(t, h, "typedef struct hand_FrameView {", "    int64_t a;", "    int64_t b_;", "    uint8_t has_[1];", "} hand_FrameView;",
+			"static inline bool hand_FrameView_GetB(const hand_FrameView *view, int64_t *out) {", "    return (view->has_[0] & 2u) != 0u;",
+			"static inline bool hand_FrameView_GetGap(const hand_FrameView *view) { return (view->has_[0] & 1u) != 0u; }")
+		noneOf(t, h, "hand_EmptyView", "hand_HuskView", "GetHole", " hole", "gap_", "again", "never")
+	}
+}
+
+// noneOf checks that header h holds none of the texts.
+func noneOf(t *testing.T, h string, absent ...string) {
+	t.Helper()
+	for _, a := range absent {
+		if contains(h, a) {
+			t.Errorf("the header holds %q", a)
 		}
 	}
 }

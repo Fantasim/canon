@@ -120,7 +120,7 @@ func (w *walker) ids(c *coll, pl place, rec *ir.Record) error {
 	at, idOf := fmt.Sprintf(castFormat, uint64Type, cruntime.CParamID), fmt.Sprintf(castFormat, id, paren(rowIndexText))
 	if set != nil {
 		ct := intType(width(ir.TypeRef{Bits: set.Bits}), set.Signed)
-		at = fmt.Sprintf(callCastFormat, w.g.pl.IDOrdinalOfCode(rec), ct, cruntime.CParamID)
+		at = fmt.Sprintf(callCastFormat, w.g.pl.IDOrdinalOfCode(rec), passedType(&ir.TypeRef{Bits: set.Bits, Signed: set.Signed}), cruntime.CParamID)
 		cr, err := w.cell(getID, w.vb.lv.IDs.Codes, rowIndexText)
 		if err != nil {
 			return err

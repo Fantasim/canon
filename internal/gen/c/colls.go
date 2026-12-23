@@ -21,6 +21,8 @@ var (
 	maskAtText string
 	//go:embed text/read_rec.txt
 	readRecText string
+	//go:embed text/read_at_optional.txt
+	readAtOptionalText string
 )
 
 // coll is a collection position (CS-10, CS-14): its name and type, its handle's C type and parameter ("" at a value's root, whose rows are indexed directly), the sites of its elements (a map's values) and a map's keys, its child segment's rows, a bits list's mask and the site it lies at, the segment's Find.
@@ -164,7 +166,7 @@ func (w *walker) length(c *coll) error {
 	return nil
 }
 
-// elems writes a collection's element words and positions (CS-14, CS-17): At (At<Branch> for dependent elements), ReadAt, or a map's ValueAt and ReadValueAt; then the position of record, variant or collection elements.
+// elems writes a collection's element words and positions (CS-14, CS-17): At (At<Branch> for dependent elements), ReadAt, or a map's ValueAt and ReadValueAt, but for a record without a view, whose rows At and ValueAt give (DECISIONS 780 (2)); then the position of record, variant or collection elements.
 func (w *walker) elems(c *coll) error {
 	e := bare(c.value())
 	word, read := cruntime.CAt, cruntime.CReadAt
@@ -184,7 +186,7 @@ func (w *walker) elems(c *coll) error {
 	if err := w.element(c, word, pos); err != nil {
 		return err
 	}
-	if cl := classOf(e); cl != nil && c.param != "" {
+	if cl := classOf(e); cl != nil && c.param != "" && !w.g.pl.Viewless(cl) {
 		if err := w.readAt(c, read, word, w.elemPlace(pos, cl)); err != nil {
 			return err
 		}
@@ -258,16 +260,25 @@ func (w *walker) maskAt(a *accessor, c *coll) error {
 	return nil
 }
 
-// readAt writes ReadAt (a map's ReadValueAt): the element's view, through its position's Read (CS-14, CS-22).
+// readAt writes ReadAt (a map's ReadValueAt): the element's view, through its position's Read (CS-14, CS-22); an optional one's returns whether it is present, *out as Read leaves an absent record field's member when it is not, and is defined in .gen.c (DECISIONS 780 (3)).
 func (w *walker) readAt(c *coll, read, word, pos string) error {
 	cl := classOf(bare(c.value()))
 	view := w.g.plan(cl).ViewName(cl)
 	a := &accessor{ret: voidType, name: w.g.pl.Accessor(c.q, read), params: fmt.Sprintf(outParam, c.index(w.vb.container), view)}
-	reader := w.g.pl.Accessor(pos, cruntime.CRead)
+	reader, row, at := w.g.pl.Accessor(pos, cruntime.CRead), w.g.pl.Row(pos), w.g.pl.Accessor(c.q, word)
 	if cl == w.rootClass {
-		reader = w.g.pl.Accessor(pos, cruntime.CReadRec) // an element of the value's own class is its canon_rec
+		reader, row = w.g.pl.Accessor(pos, cruntime.CReadRec), recType // an element of the value's own class is its canon_rec
 	}
-	a.body.line(1, readCallFormat, reader, w.g.pl.Accessor(c.q, word), c.param)
+	if c.value().Kind == types.Optional {
+		var absent accessor
+		if err := w.zeroView(&absent, nestedDepth, cruntime.CParamOut+arrow, cl); err != nil {
+			return err
+		}
+		a.ret, a.outOfLine = boolType, true
+		a.body.write(fmt.Sprintf(readAtOptionalText, row, at, c.param, absent.body.String(), reader))
+	} else {
+		a.body.line(1, readCallFormat, reader, at, c.param)
+	}
 	w.vb.add(a)
 	return nil
 }
@@ -317,10 +328,10 @@ func (w *walker) tableField(c *coll) error {
 	return nil
 }
 
-// cursor writes Begin and Next (CS-14): Next yields the elements in order through At, ReadAt, or a map's KeyAt and ValueAt; a list of optional elements and a map of optional values have none (DECISIONS 750 (2)).
+// cursor writes Begin and Next (CS-14): Next yields the elements in order through At, ReadAt, or a map's KeyAt and ValueAt; a list of optional elements and a map of optional values have none (DECISIONS 750 (2)), nor have those of a record without a view (780 (2)).
 func (w *walker) cursor(c *coll) error {
 	e := c.value()
-	if e.Kind == types.Optional {
+	if cl := classOf(e); e.Kind == types.Optional || cl != nil && w.g.pl.Viewless(cl) {
 		return nil
 	}
 	begin := &accessor{ret: voidType, name: w.g.pl.Accessor(c.q, cruntime.CBegin), params: fmt.Sprintf(cursorParams, c.params(w.vb.container))}

@@ -1,0 +1,7 @@
+/// Records that hold nothing, collections of optional ones, fields of no value and coded keys (DECISIONS 780, 781): the out root is redirected by the test.
+project viewless {
+  canon: "0.2"
+  roots {
+    out: "out"
+  }
+}

@@ -122,19 +122,19 @@ func (d *dataValue) keyColumn() {
 
 // context are the container's members after the bytes (CBR-03): the offsets its accessors read.
 func (d *dataValue) context() []contextMember {
-	out := []contextMember{{binMemberHead, binHeadHead}}
+	out := []contextMember{{cruntime.CMemberHead, binHeadHead}}
 	if !d.container() {
 		return out
 	}
-	out = append(out, contextMember{binMemberRows, binHeadRows}, contextMember{binMemberDir, binHeadDir})
+	out = append(out, contextMember{cruntime.CMemberRows, binHeadRows}, contextMember{cruntime.CMemberDir, binHeadDir})
 	if d.column.wire.Kind == types.String {
-		out = append(out, contextMember{binMemberKeyEnds, binHeadKeys}, contextMember{binMemberKeyBytes, binHeadText})
+		out = append(out, contextMember{cruntime.CMemberKeyEnds, binHeadKeys}, contextMember{cruntime.CMemberKeyBytes, binHeadText})
 	} else {
-		out = append(out, contextMember{binMemberKeys, binHeadKeys})
+		out = append(out, contextMember{cruntime.CMemberKeys, binHeadKeys})
 	}
-	out = append(out, contextMember{binMemberOrder, binHeadOrder})
+	out = append(out, contextMember{cruntime.CMemberOrder, binHeadOrder})
 	if d.table() {
-		out = append(out, contextMember{binMemberRetired, binHeadRetired})
+		out = append(out, contextMember{cruntime.CMemberRetired, binHeadRetired})
 	}
 	return out
 }
@@ -168,7 +168,7 @@ func (d *dataValue) close(t *ir.TypeRef) {
 		members.line(1, memberFormat, countType, m.name)
 	}
 	d.h.doc(0, d.v.Doc)
-	d.h.write(fmt.Sprintf(binContainerText, d.typ, members.String()))
+	d.h.write(fmt.Sprintf(binContainerText, d.typ, members.String(), cruntime.CMemberBytes))
 	if d.container() {
 		d.h.line(0, rowTypeFormat, g.pl.Row(d.root))
 	}
@@ -211,7 +211,7 @@ func (g *gen) reach(t *ir.TypeRef, met map[ir.Type]bool, names *[]string) {
 		return
 	}
 	met[t.Named] = true
-	if rec, ok := t.Named.(*ir.Record); ok && g.viewless(class{rec, rec.QName(), rec.Doc, rec.Fields, rec.Methods}) {
+	if rec, ok := t.Named.(*ir.Record); ok && g.pl.Viewless(rec) {
 		return // it has no C name and holds no type that has one
 	}
 	switch x := t.Named.(type) {
@@ -233,8 +233,8 @@ func (g *gen) reach(t *ir.TypeRef, met map[ir.Type]bool, names *[]string) {
 func (d *dataValue) open() {
 	r := d.r
 	var empty, kept writer
-	empty.line(1, assignFormat, binMemberPrefix+binMemberBytes, nullText)
-	kept.line(1, assignFormat, binMemberPrefix+binMemberBytes, cruntime.CParamBytes)
+	empty.line(1, assignFormat, binMemberPrefix+cruntime.CMemberBytes, nullText)
+	kept.line(1, assignFormat, binMemberPrefix+cruntime.CMemberBytes, cruntime.CParamBytes)
 	for _, m := range d.members {
 		empty.line(1, assignFormat, binMemberPrefix+m.name, zeroRow)
 		kept.line(1, assignFormat, binMemberPrefix+m.name, m.from)

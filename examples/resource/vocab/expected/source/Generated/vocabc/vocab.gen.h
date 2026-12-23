@@ -19,27 +19,27 @@ typedef enum resource_vocab_Element {
     resource_vocab_Element_EARTH = 5
 } resource_vocab_Element;
 enum { resource_vocab_kElementCount = 5 };
-extern const unsigned char resource_vocab_d_Element_Lb2270e05caa6409a;
-extern const unsigned char resource_vocab_d_Element_0_Lb2270e05caa6409a[];
-static inline size_t resource_vocab_d_ElementOrdinalOfCode(uint8_t code) {
+extern const unsigned char resource_vocab_d_Element_L1ca00b1233af1d0c;
+extern const unsigned char resource_vocab_d_Element_0_L1ca00b1233af1d0c[];
+static inline size_t resource_vocab_d_ElementOrdinalOfCode(int32_t code) {
     const uint64_t i = (uint64_t)code - UINT64_C(1);
     return i < UINT64_C(5) ? (size_t)i : 5u;
 }
-static inline size_t resource_vocab_Element_ToPosition(resource_vocab_Element v) { return resource_vocab_d_ElementOrdinalOfCode((uint8_t)v); }
+static inline size_t resource_vocab_Element_ToPosition(resource_vocab_Element v) { return resource_vocab_d_ElementOrdinalOfCode((int32_t)v); }
 static inline resource_vocab_Element resource_vocab_Element_Member(size_t p) {
     if (p >= 5u) CANON_C_TRAP();
-    return (resource_vocab_Element)(uint8_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(resource_vocab_d_Element_0_Lb2270e05caa6409a, (uint32_t)(p) * 3u, 3u));
+    return (resource_vocab_Element)(uint8_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(resource_vocab_d_Element_0_L1ca00b1233af1d0c, (uint32_t)(p) * 3u, 3u));
 }
-canon_str resource_vocab_d_Element_ToName_Lb2270e05caa6409a(resource_vocab_Element v);
-static inline canon_str resource_vocab_Element_ToName(resource_vocab_Element v) { return resource_vocab_d_Element_ToName_Lb2270e05caa6409a(v); }
-canon_str resource_vocab_d_Element_ToWire_Lb2270e05caa6409a(resource_vocab_Element v);
-static inline canon_str resource_vocab_Element_ToWire(resource_vocab_Element v) { return resource_vocab_d_Element_ToWire_Lb2270e05caa6409a(v); }
-bool resource_vocab_d_Element_FromWire_Lb2270e05caa6409a(canon_str wire, resource_vocab_Element *out);
-static inline bool resource_vocab_Element_FromWire(canon_str wire, resource_vocab_Element *out) { return resource_vocab_d_Element_FromWire_Lb2270e05caa6409a(wire, out); }
-bool resource_vocab_d_Element_IsRetired_Lb2270e05caa6409a(resource_vocab_Element v);
-static inline bool resource_vocab_Element_IsRetired(resource_vocab_Element v) { return resource_vocab_d_Element_IsRetired_Lb2270e05caa6409a(v); }
-bool resource_vocab_d_Element_FromCode_Lb2270e05caa6409a(uint8_t code, resource_vocab_Element *out);
-static inline bool resource_vocab_Element_FromCode(uint8_t code, resource_vocab_Element *out) { return resource_vocab_d_Element_FromCode_Lb2270e05caa6409a(code, out); }
+canon_str resource_vocab_d_Element_ToName_L1ca00b1233af1d0c(resource_vocab_Element v);
+static inline canon_str resource_vocab_Element_ToName(resource_vocab_Element v) { return resource_vocab_d_Element_ToName_L1ca00b1233af1d0c(v); }
+canon_str resource_vocab_d_Element_ToWire_L1ca00b1233af1d0c(resource_vocab_Element v);
+static inline canon_str resource_vocab_Element_ToWire(resource_vocab_Element v) { return resource_vocab_d_Element_ToWire_L1ca00b1233af1d0c(v); }
+bool resource_vocab_d_Element_FromWire_L1ca00b1233af1d0c(canon_str wire, resource_vocab_Element *out);
+static inline bool resource_vocab_Element_FromWire(canon_str wire, resource_vocab_Element *out) { return resource_vocab_d_Element_FromWire_L1ca00b1233af1d0c(wire, out); }
+bool resource_vocab_d_Element_IsRetired_L1ca00b1233af1d0c(resource_vocab_Element v);
+static inline bool resource_vocab_Element_IsRetired(resource_vocab_Element v) { return resource_vocab_d_Element_IsRetired_L1ca00b1233af1d0c(v); }
+bool resource_vocab_d_Element_FromCode_L1ca00b1233af1d0c(uint8_t code, resource_vocab_Element *out);
+static inline bool resource_vocab_Element_FromCode(uint8_t code, resource_vocab_Element *out) { return resource_vocab_d_Element_FromCode_L1ca00b1233af1d0c(code, out); }
 
 /// Progression stages (Vocab/gameStage.json).
 typedef enum resource_vocab_Stage {
@@ -48,27 +48,27 @@ typedef enum resource_vocab_Stage {
     resource_vocab_Stage_Stage_3 = 102
 } resource_vocab_Stage;
 enum { resource_vocab_kStageCount = 3 };
-extern const unsigned char resource_vocab_d_Stage_Lc6285f05c18b9281;
-extern const unsigned char resource_vocab_d_Stage_0_Lc6285f05c18b9281[];
-static inline size_t resource_vocab_d_StageOrdinalOfCode(uint16_t code) {
+extern const unsigned char resource_vocab_d_Stage_Lfdd64f3291891427;
+extern const unsigned char resource_vocab_d_Stage_0_Lfdd64f3291891427[];
+static inline size_t resource_vocab_d_StageOrdinalOfCode(int32_t code) {
     const uint64_t i = (uint64_t)code - UINT64_C(100);
     return i < UINT64_C(3) ? (size_t)i : 3u;
 }
-static inline size_t resource_vocab_Stage_ToPosition(resource_vocab_Stage v) { return resource_vocab_d_StageOrdinalOfCode((uint16_t)v); }
+static inline size_t resource_vocab_Stage_ToPosition(resource_vocab_Stage v) { return resource_vocab_d_StageOrdinalOfCode((int32_t)v); }
 static inline resource_vocab_Stage resource_vocab_Stage_Member(size_t p) {
     if (p >= 3u) CANON_C_TRAP();
-    return (resource_vocab_Stage)(uint16_t)(UINT64_C(100) + (uint64_t)canon_c_bits32(resource_vocab_d_Stage_0_Lc6285f05c18b9281, (uint32_t)(p) * 2u, 2u));
+    return (resource_vocab_Stage)(uint16_t)(UINT64_C(100) + (uint64_t)canon_c_bits32(resource_vocab_d_Stage_0_Lfdd64f3291891427, (uint32_t)(p) * 2u, 2u));
 }
-canon_str resource_vocab_d_Stage_ToName_Lc6285f05c18b9281(resource_vocab_Stage v);
-static inline canon_str resource_vocab_Stage_ToName(resource_vocab_Stage v) { return resource_vocab_d_Stage_ToName_Lc6285f05c18b9281(v); }
-canon_str resource_vocab_d_Stage_ToWire_Lc6285f05c18b9281(resource_vocab_Stage v);
-static inline canon_str resource_vocab_Stage_ToWire(resource_vocab_Stage v) { return resource_vocab_d_Stage_ToWire_Lc6285f05c18b9281(v); }
-bool resource_vocab_d_Stage_FromWire_Lc6285f05c18b9281(canon_str wire, resource_vocab_Stage *out);
-static inline bool resource_vocab_Stage_FromWire(canon_str wire, resource_vocab_Stage *out) { return resource_vocab_d_Stage_FromWire_Lc6285f05c18b9281(wire, out); }
-bool resource_vocab_d_Stage_IsRetired_Lc6285f05c18b9281(resource_vocab_Stage v);
-static inline bool resource_vocab_Stage_IsRetired(resource_vocab_Stage v) { return resource_vocab_d_Stage_IsRetired_Lc6285f05c18b9281(v); }
-bool resource_vocab_d_Stage_FromCode_Lc6285f05c18b9281(uint16_t code, resource_vocab_Stage *out);
-static inline bool resource_vocab_Stage_FromCode(uint16_t code, resource_vocab_Stage *out) { return resource_vocab_d_Stage_FromCode_Lc6285f05c18b9281(code, out); }
+canon_str resource_vocab_d_Stage_ToName_Lfdd64f3291891427(resource_vocab_Stage v);
+static inline canon_str resource_vocab_Stage_ToName(resource_vocab_Stage v) { return resource_vocab_d_Stage_ToName_Lfdd64f3291891427(v); }
+canon_str resource_vocab_d_Stage_ToWire_Lfdd64f3291891427(resource_vocab_Stage v);
+static inline canon_str resource_vocab_Stage_ToWire(resource_vocab_Stage v) { return resource_vocab_d_Stage_ToWire_Lfdd64f3291891427(v); }
+bool resource_vocab_d_Stage_FromWire_Lfdd64f3291891427(canon_str wire, resource_vocab_Stage *out);
+static inline bool resource_vocab_Stage_FromWire(canon_str wire, resource_vocab_Stage *out) { return resource_vocab_d_Stage_FromWire_Lfdd64f3291891427(wire, out); }
+bool resource_vocab_d_Stage_IsRetired_Lfdd64f3291891427(resource_vocab_Stage v);
+static inline bool resource_vocab_Stage_IsRetired(resource_vocab_Stage v) { return resource_vocab_d_Stage_IsRetired_Lfdd64f3291891427(v); }
+bool resource_vocab_d_Stage_FromCode_Lfdd64f3291891427(uint16_t code, resource_vocab_Stage *out);
+static inline bool resource_vocab_Stage_FromCode(uint16_t code, resource_vocab_Stage *out) { return resource_vocab_d_Stage_FromCode_Lfdd64f3291891427(code, out); }
 
 /// Adventure quest styles (Vocab/adventureQuest.json).
 typedef enum resource_vocab_QuestStyle {
@@ -80,27 +80,27 @@ typedef enum resource_vocab_QuestStyle {
     resource_vocab_QuestStyle_azure = 6
 } resource_vocab_QuestStyle;
 enum { resource_vocab_kQuestStyleCount = 6 };
-extern const unsigned char resource_vocab_d_QuestStyle_Lca2255be4a5a925e;
-extern const unsigned char resource_vocab_d_QuestStyle_0_Lca2255be4a5a925e[];
-static inline size_t resource_vocab_d_QuestStyleOrdinalOfCode(uint8_t code) {
+extern const unsigned char resource_vocab_d_QuestStyle_Le27ea7208cc757bc;
+extern const unsigned char resource_vocab_d_QuestStyle_0_Le27ea7208cc757bc[];
+static inline size_t resource_vocab_d_QuestStyleOrdinalOfCode(int32_t code) {
     const uint64_t i = (uint64_t)code - UINT64_C(1);
     return i < UINT64_C(6) ? (size_t)i : 6u;
 }
-static inline size_t resource_vocab_QuestStyle_ToPosition(resource_vocab_QuestStyle v) { return resource_vocab_d_QuestStyleOrdinalOfCode((uint8_t)v); }
+static inline size_t resource_vocab_QuestStyle_ToPosition(resource_vocab_QuestStyle v) { return resource_vocab_d_QuestStyleOrdinalOfCode((int32_t)v); }
 static inline resource_vocab_QuestStyle resource_vocab_QuestStyle_Member(size_t p) {
     if (p >= 6u) CANON_C_TRAP();
-    return (resource_vocab_QuestStyle)(uint8_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(resource_vocab_d_QuestStyle_0_Lca2255be4a5a925e, (uint32_t)(p) * 3u, 3u));
+    return (resource_vocab_QuestStyle)(uint8_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(resource_vocab_d_QuestStyle_0_Le27ea7208cc757bc, (uint32_t)(p) * 3u, 3u));
 }
-canon_str resource_vocab_d_QuestStyle_ToName_Lca2255be4a5a925e(resource_vocab_QuestStyle v);
-static inline canon_str resource_vocab_QuestStyle_ToName(resource_vocab_QuestStyle v) { return resource_vocab_d_QuestStyle_ToName_Lca2255be4a5a925e(v); }
-canon_str resource_vocab_d_QuestStyle_ToWire_Lca2255be4a5a925e(resource_vocab_QuestStyle v);
-static inline canon_str resource_vocab_QuestStyle_ToWire(resource_vocab_QuestStyle v) { return resource_vocab_d_QuestStyle_ToWire_Lca2255be4a5a925e(v); }
-bool resource_vocab_d_QuestStyle_FromWire_Lca2255be4a5a925e(canon_str wire, resource_vocab_QuestStyle *out);
-static inline bool resource_vocab_QuestStyle_FromWire(canon_str wire, resource_vocab_QuestStyle *out) { return resource_vocab_d_QuestStyle_FromWire_Lca2255be4a5a925e(wire, out); }
-bool resource_vocab_d_QuestStyle_IsRetired_Lca2255be4a5a925e(resource_vocab_QuestStyle v);
-static inline bool resource_vocab_QuestStyle_IsRetired(resource_vocab_QuestStyle v) { return resource_vocab_d_QuestStyle_IsRetired_Lca2255be4a5a925e(v); }
-bool resource_vocab_d_QuestStyle_FromCode_Lca2255be4a5a925e(uint8_t code, resource_vocab_QuestStyle *out);
-static inline bool resource_vocab_QuestStyle_FromCode(uint8_t code, resource_vocab_QuestStyle *out) { return resource_vocab_d_QuestStyle_FromCode_Lca2255be4a5a925e(code, out); }
+canon_str resource_vocab_d_QuestStyle_ToName_Le27ea7208cc757bc(resource_vocab_QuestStyle v);
+static inline canon_str resource_vocab_QuestStyle_ToName(resource_vocab_QuestStyle v) { return resource_vocab_d_QuestStyle_ToName_Le27ea7208cc757bc(v); }
+canon_str resource_vocab_d_QuestStyle_ToWire_Le27ea7208cc757bc(resource_vocab_QuestStyle v);
+static inline canon_str resource_vocab_QuestStyle_ToWire(resource_vocab_QuestStyle v) { return resource_vocab_d_QuestStyle_ToWire_Le27ea7208cc757bc(v); }
+bool resource_vocab_d_QuestStyle_FromWire_Le27ea7208cc757bc(canon_str wire, resource_vocab_QuestStyle *out);
+static inline bool resource_vocab_QuestStyle_FromWire(canon_str wire, resource_vocab_QuestStyle *out) { return resource_vocab_d_QuestStyle_FromWire_Le27ea7208cc757bc(wire, out); }
+bool resource_vocab_d_QuestStyle_IsRetired_Le27ea7208cc757bc(resource_vocab_QuestStyle v);
+static inline bool resource_vocab_QuestStyle_IsRetired(resource_vocab_QuestStyle v) { return resource_vocab_d_QuestStyle_IsRetired_Le27ea7208cc757bc(v); }
+bool resource_vocab_d_QuestStyle_FromCode_Le27ea7208cc757bc(uint8_t code, resource_vocab_QuestStyle *out);
+static inline bool resource_vocab_QuestStyle_FromCode(uint8_t code, resource_vocab_QuestStyle *out) { return resource_vocab_d_QuestStyle_FromCode_Le27ea7208cc757bc(code, out); }
 
 /// What an adventure quest style pays out.
 typedef enum resource_vocab_RewardType {
@@ -108,27 +108,27 @@ typedef enum resource_vocab_RewardType {
     resource_vocab_RewardType_season_pass_exp = 2
 } resource_vocab_RewardType;
 enum { resource_vocab_kRewardTypeCount = 2 };
-extern const unsigned char resource_vocab_d_RewardType_Lec1d990d82318f8a;
-extern const unsigned char resource_vocab_d_RewardType_0_Lec1d990d82318f8a[];
-static inline size_t resource_vocab_d_RewardTypeOrdinalOfCode(uint8_t code) {
+extern const unsigned char resource_vocab_d_RewardType_L12f9ec7423f4204c;
+extern const unsigned char resource_vocab_d_RewardType_0_L12f9ec7423f4204c[];
+static inline size_t resource_vocab_d_RewardTypeOrdinalOfCode(int32_t code) {
     const uint64_t i = (uint64_t)code - UINT64_C(1);
     return i < UINT64_C(2) ? (size_t)i : 2u;
 }
-static inline size_t resource_vocab_RewardType_ToPosition(resource_vocab_RewardType v) { return resource_vocab_d_RewardTypeOrdinalOfCode((uint8_t)v); }
+static inline size_t resource_vocab_RewardType_ToPosition(resource_vocab_RewardType v) { return resource_vocab_d_RewardTypeOrdinalOfCode((int32_t)v); }
 static inline resource_vocab_RewardType resource_vocab_RewardType_Member(size_t p) {
     if (p >= 2u) CANON_C_TRAP();
-    return (resource_vocab_RewardType)(uint8_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(resource_vocab_d_RewardType_0_Lec1d990d82318f8a, (uint32_t)(p) * 1u, 1u));
+    return (resource_vocab_RewardType)(uint8_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(resource_vocab_d_RewardType_0_L12f9ec7423f4204c, (uint32_t)(p) * 1u, 1u));
 }
-canon_str resource_vocab_d_RewardType_ToName_Lec1d990d82318f8a(resource_vocab_RewardType v);
-static inline canon_str resource_vocab_RewardType_ToName(resource_vocab_RewardType v) { return resource_vocab_d_RewardType_ToName_Lec1d990d82318f8a(v); }
-canon_str resource_vocab_d_RewardType_ToWire_Lec1d990d82318f8a(resource_vocab_RewardType v);
-static inline canon_str resource_vocab_RewardType_ToWire(resource_vocab_RewardType v) { return resource_vocab_d_RewardType_ToWire_Lec1d990d82318f8a(v); }
-bool resource_vocab_d_RewardType_FromWire_Lec1d990d82318f8a(canon_str wire, resource_vocab_RewardType *out);
-static inline bool resource_vocab_RewardType_FromWire(canon_str wire, resource_vocab_RewardType *out) { return resource_vocab_d_RewardType_FromWire_Lec1d990d82318f8a(wire, out); }
-bool resource_vocab_d_RewardType_IsRetired_Lec1d990d82318f8a(resource_vocab_RewardType v);
-static inline bool resource_vocab_RewardType_IsRetired(resource_vocab_RewardType v) { return resource_vocab_d_RewardType_IsRetired_Lec1d990d82318f8a(v); }
-bool resource_vocab_d_RewardType_FromCode_Lec1d990d82318f8a(uint8_t code, resource_vocab_RewardType *out);
-static inline bool resource_vocab_RewardType_FromCode(uint8_t code, resource_vocab_RewardType *out) { return resource_vocab_d_RewardType_FromCode_Lec1d990d82318f8a(code, out); }
+canon_str resource_vocab_d_RewardType_ToName_L12f9ec7423f4204c(resource_vocab_RewardType v);
+static inline canon_str resource_vocab_RewardType_ToName(resource_vocab_RewardType v) { return resource_vocab_d_RewardType_ToName_L12f9ec7423f4204c(v); }
+canon_str resource_vocab_d_RewardType_ToWire_L12f9ec7423f4204c(resource_vocab_RewardType v);
+static inline canon_str resource_vocab_RewardType_ToWire(resource_vocab_RewardType v) { return resource_vocab_d_RewardType_ToWire_L12f9ec7423f4204c(v); }
+bool resource_vocab_d_RewardType_FromWire_L12f9ec7423f4204c(canon_str wire, resource_vocab_RewardType *out);
+static inline bool resource_vocab_RewardType_FromWire(canon_str wire, resource_vocab_RewardType *out) { return resource_vocab_d_RewardType_FromWire_L12f9ec7423f4204c(wire, out); }
+bool resource_vocab_d_RewardType_IsRetired_L12f9ec7423f4204c(resource_vocab_RewardType v);
+static inline bool resource_vocab_RewardType_IsRetired(resource_vocab_RewardType v) { return resource_vocab_d_RewardType_IsRetired_L12f9ec7423f4204c(v); }
+bool resource_vocab_d_RewardType_FromCode_L12f9ec7423f4204c(uint8_t code, resource_vocab_RewardType *out);
+static inline bool resource_vocab_RewardType_FromCode(uint8_t code, resource_vocab_RewardType *out) { return resource_vocab_d_RewardType_FromCode_L12f9ec7423f4204c(code, out); }
 
 /// An item's main kind (dwItemKind1). Declared in defineItemkind.h's order, so `.index`
 /// equals the IK1_* value.
@@ -227,17 +227,17 @@ typedef enum resource_vocab_EventTypeId {
     resource_vocab_EventTypeId_MISC_STATS_SNAPSHOT = 8100
 } resource_vocab_EventTypeId;
 enum { resource_vocab_kEventTypeIdCount = 27 };
-extern const unsigned char resource_vocab_d_EventTypeId_L37007265544806e6;
-extern const unsigned char resource_vocab_d_EventTypeId_0_L37007265544806e6[];
-extern const unsigned char resource_vocab_d_EventTypeId_1_L37007265544806e6[];
-extern const unsigned char resource_vocab_d_EventTypeId_2_L37007265544806e6[];
-extern const unsigned char resource_vocab_d_EventTypeId_3_L37007265544806e6[];
-static inline size_t resource_vocab_d_EventTypeIdOrdinalOfCode(uint16_t code) {
+extern const unsigned char resource_vocab_d_EventTypeId_L53071a9681a9e1f8;
+extern const unsigned char resource_vocab_d_EventTypeId_0_L53071a9681a9e1f8[];
+extern const unsigned char resource_vocab_d_EventTypeId_1_L53071a9681a9e1f8[];
+extern const unsigned char resource_vocab_d_EventTypeId_2_L53071a9681a9e1f8[];
+extern const unsigned char resource_vocab_d_EventTypeId_3_L53071a9681a9e1f8[];
+static inline size_t resource_vocab_d_EventTypeIdOrdinalOfCode(int32_t code) {
     size_t lo = 0u, hi = 27u;
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
         const size_t at = probe;
-        const uint16_t c = (uint16_t)(uint64_t)canon_c_bits32(resource_vocab_d_EventTypeId_3_L37007265544806e6, (uint32_t)(at) * 13u, 13u);
+        const int32_t c = (uint16_t)(uint64_t)canon_c_bits32(resource_vocab_d_EventTypeId_3_L53071a9681a9e1f8, (uint32_t)(at) * 13u, 13u);
         if (c == code) {
             return at;
         }
@@ -249,15 +249,15 @@ static inline size_t resource_vocab_d_EventTypeIdOrdinalOfCode(uint16_t code) {
     }
     return 27u;
 }
-static inline size_t resource_vocab_EventTypeId_ToPosition(resource_vocab_EventTypeId v) { return resource_vocab_d_EventTypeIdOrdinalOfCode((uint16_t)v); }
-canon_str resource_vocab_d_EventTypeId_ToWire_L37007265544806e6(resource_vocab_EventTypeId v);
-static inline canon_str resource_vocab_EventTypeId_ToWire(resource_vocab_EventTypeId v) { return resource_vocab_d_EventTypeId_ToWire_L37007265544806e6(v); }
-bool resource_vocab_d_EventTypeId_FromWire_L37007265544806e6(canon_str wire, resource_vocab_EventTypeId *out);
-static inline bool resource_vocab_EventTypeId_FromWire(canon_str wire, resource_vocab_EventTypeId *out) { return resource_vocab_d_EventTypeId_FromWire_L37007265544806e6(wire, out); }
-bool resource_vocab_d_EventTypeId_IsRetired_L37007265544806e6(resource_vocab_EventTypeId v);
-static inline bool resource_vocab_EventTypeId_IsRetired(resource_vocab_EventTypeId v) { return resource_vocab_d_EventTypeId_IsRetired_L37007265544806e6(v); }
-bool resource_vocab_d_EventTypeId_FromCode_L37007265544806e6(uint16_t code, resource_vocab_EventTypeId *out);
-static inline bool resource_vocab_EventTypeId_FromCode(uint16_t code, resource_vocab_EventTypeId *out) { return resource_vocab_d_EventTypeId_FromCode_L37007265544806e6(code, out); }
+static inline size_t resource_vocab_EventTypeId_ToPosition(resource_vocab_EventTypeId v) { return resource_vocab_d_EventTypeIdOrdinalOfCode((int32_t)v); }
+canon_str resource_vocab_d_EventTypeId_ToWire_L53071a9681a9e1f8(resource_vocab_EventTypeId v);
+static inline canon_str resource_vocab_EventTypeId_ToWire(resource_vocab_EventTypeId v) { return resource_vocab_d_EventTypeId_ToWire_L53071a9681a9e1f8(v); }
+bool resource_vocab_d_EventTypeId_FromWire_L53071a9681a9e1f8(canon_str wire, resource_vocab_EventTypeId *out);
+static inline bool resource_vocab_EventTypeId_FromWire(canon_str wire, resource_vocab_EventTypeId *out) { return resource_vocab_d_EventTypeId_FromWire_L53071a9681a9e1f8(wire, out); }
+bool resource_vocab_d_EventTypeId_IsRetired_L53071a9681a9e1f8(resource_vocab_EventTypeId v);
+static inline bool resource_vocab_EventTypeId_IsRetired(resource_vocab_EventTypeId v) { return resource_vocab_d_EventTypeId_IsRetired_L53071a9681a9e1f8(v); }
+bool resource_vocab_d_EventTypeId_FromCode_L53071a9681a9e1f8(uint16_t code, resource_vocab_EventTypeId *out);
+static inline bool resource_vocab_EventTypeId_FromCode(uint16_t code, resource_vocab_EventTypeId *out) { return resource_vocab_d_EventTypeId_FromCode_L53071a9681a9e1f8(code, out); }
 
 /// An item as other files see it: what a picker shows and what `ref items` checks.
 ///
@@ -339,14 +339,14 @@ extern const unsigned char resource_vocab_d_ParamView_L6681dc140cad024b;
 /// Every event type (Vocab/eventType.json).
 typedef struct resource_vocab_EventTypes { unsigned char reserved_; } resource_vocab_EventTypes;
 typedef struct resource_vocab_EventTypesRow { uint32_t i_; } resource_vocab_EventTypesRow;
-extern const resource_vocab_EventTypes resource_vocab_d_EventTypes_L2751c805fa0bbbc5;
-extern const unsigned char resource_vocab_d_EventTypes_0_L2751c805fa0bbbc5[];
-extern const unsigned char resource_vocab_d_EventTypes_1_L2751c805fa0bbbc5[];
-extern const unsigned char resource_vocab_d_EventTypes_2_L2751c805fa0bbbc5[];
-extern const uint64_t resource_vocab_d_EventTypes_3_L2751c805fa0bbbc5[];
+extern const resource_vocab_EventTypes resource_vocab_d_EventTypes_L75c3e44f6d8ca545;
+extern const unsigned char resource_vocab_d_EventTypes_0_L75c3e44f6d8ca545[];
+extern const unsigned char resource_vocab_d_EventTypes_1_L75c3e44f6d8ca545[];
+extern const unsigned char resource_vocab_d_EventTypes_2_L75c3e44f6d8ca545[];
+extern const uint64_t resource_vocab_d_EventTypes_3_L75c3e44f6d8ca545[];
 static inline const resource_vocab_EventTypes *resource_vocab_GetEventTypes(void) {
-    (void)*(const volatile unsigned char *)&resource_vocab_d_EventTypes_L2751c805fa0bbbc5;
-    return &resource_vocab_d_EventTypes_L2751c805fa0bbbc5;
+    (void)*(const volatile unsigned char *)&resource_vocab_d_EventTypes_L75c3e44f6d8ca545;
+    return &resource_vocab_d_EventTypes_L75c3e44f6d8ca545;
 }
 void resource_vocab_EventTypes_Read(const resource_vocab_EventTypes *v, resource_vocab_EventTypesRow row, resource_vocab_EventTypeView *out);
 static inline uint32_t resource_vocab_EventTypes_Len(const resource_vocab_EventTypes *v) {
@@ -358,8 +358,8 @@ static inline bool resource_vocab_EventTypes_Find(const resource_vocab_EventType
     size_t lo = 0u, hi = 27u;
     while (lo < hi) {
         const size_t probe = lo + (hi - lo) / 2u;
-        const size_t at = (size_t)((uint64_t)canon_c_bits32(resource_vocab_d_EventTypeId_2_L37007265544806e6, (uint32_t)(probe) * 5u, 5u));
-        const canon_str e = canon_c_str(resource_vocab_d_resource_vocab_pool, (uint32_t)((uint64_t)canon_c_bits32(resource_vocab_d_EventTypeId_0_L37007265544806e6, (uint32_t)(at) * 10u, 10u)), (uint32_t)((UINT64_C(13) + (uint64_t)canon_c_bits32(resource_vocab_d_EventTypeId_1_L37007265544806e6, (uint32_t)(at) * 5u, 5u))));
+        const size_t at = (size_t)((uint64_t)canon_c_bits32(resource_vocab_d_EventTypeId_2_L53071a9681a9e1f8, (uint32_t)(probe) * 5u, 5u));
+        const canon_str e = canon_c_str(resource_vocab_d_resource_vocab_pool, (uint32_t)((uint64_t)canon_c_bits32(resource_vocab_d_EventTypeId_0_L53071a9681a9e1f8, (uint32_t)(at) * 10u, 10u)), (uint32_t)((UINT64_C(13) + (uint64_t)canon_c_bits32(resource_vocab_d_EventTypeId_1_L53071a9681a9e1f8, (uint32_t)(at) * 5u, 5u))));
         const int c = canon_str_cmp(e, key);
         if (c == 0) {
             out->i_ = (uint32_t)at;
@@ -377,7 +377,7 @@ static inline bool resource_vocab_EventTypes_Find(const resource_vocab_EventType
 static inline canon_str resource_vocab_EventTypes_Key(const resource_vocab_EventTypes *v, resource_vocab_EventTypesRow row) {
     (void)v;
     (void)row;
-    return canon_c_str(resource_vocab_d_resource_vocab_pool, (uint32_t)((uint64_t)canon_c_bits32(resource_vocab_d_EventTypeId_0_L37007265544806e6, (uint32_t)(row.i_) * 10u, 10u)), (uint32_t)((UINT64_C(13) + (uint64_t)canon_c_bits32(resource_vocab_d_EventTypeId_1_L37007265544806e6, (uint32_t)(row.i_) * 5u, 5u))));
+    return canon_c_str(resource_vocab_d_resource_vocab_pool, (uint32_t)((uint64_t)canon_c_bits32(resource_vocab_d_EventTypeId_0_L53071a9681a9e1f8, (uint32_t)(row.i_) * 10u, 10u)), (uint32_t)((UINT64_C(13) + (uint64_t)canon_c_bits32(resource_vocab_d_EventTypeId_1_L53071a9681a9e1f8, (uint32_t)(row.i_) * 5u, 5u))));
 }
 static inline bool resource_vocab_EventTypes_Retired(const resource_vocab_EventTypes *v, resource_vocab_EventTypesRow row) {
     (void)v;
@@ -386,7 +386,7 @@ static inline bool resource_vocab_EventTypes_Retired(const resource_vocab_EventT
 }
 static inline resource_vocab_EventTypesRow resource_vocab_EventTypes_Get(const resource_vocab_EventTypes *v, resource_vocab_EventTypeId id) {
     (void)v;
-    const uint64_t at = resource_vocab_d_EventTypeIdOrdinalOfCode((uint16_t)id);
+    const uint64_t at = resource_vocab_d_EventTypeIdOrdinalOfCode((int32_t)id);
     resource_vocab_EventTypesRow r;
     if (at >= UINT64_C(27)) CANON_C_TRAP();
     r.i_ = (uint32_t)at;
@@ -395,7 +395,7 @@ static inline resource_vocab_EventTypesRow resource_vocab_EventTypes_Get(const r
 static inline resource_vocab_EventTypeId resource_vocab_EventTypes_GetId(const resource_vocab_EventTypes *v, resource_vocab_EventTypesRow row) {
     (void)v;
     (void)row;
-    return (resource_vocab_EventTypeId)(uint16_t)((uint64_t)canon_c_bits32(resource_vocab_d_EventTypeId_3_L37007265544806e6, (uint32_t)(row.i_) * 13u, 13u));
+    return (resource_vocab_EventTypeId)(uint16_t)((uint64_t)canon_c_bits32(resource_vocab_d_EventTypeId_3_L53071a9681a9e1f8, (uint32_t)(row.i_) * 13u, 13u));
 }
 static inline bool resource_vocab_EventTypes_FindByCode(const resource_vocab_EventTypes *v, uint16_t key, resource_vocab_EventTypesRow *out) {
     (void)v;
@@ -417,22 +417,22 @@ static inline resource_vocab_EventTypesRow resource_vocab_EventTypes_At(const re
 static inline uint16_t resource_vocab_EventTypes_GetCode(const resource_vocab_EventTypes *v, resource_vocab_EventTypesRow row) {
     (void)v;
     (void)row;
-    return (uint16_t)((uint64_t)canon_c_bits32(resource_vocab_d_EventTypeId_3_L37007265544806e6, (uint32_t)(row.i_) * 13u, 13u));
+    return (uint16_t)((uint64_t)canon_c_bits32(resource_vocab_d_EventTypeId_3_L53071a9681a9e1f8, (uint32_t)(row.i_) * 13u, 13u));
 }
 static inline canon_str resource_vocab_EventTypes_GetDisplay(const resource_vocab_EventTypes *v, resource_vocab_EventTypesRow row) {
     (void)v;
     (void)row;
-    return canon_c_str(resource_vocab_d_resource_vocab_pool, (uint32_t)((uint64_t)canon_c_bits32(resource_vocab_d_EventTypes_0_L2751c805fa0bbbc5, (uint32_t)(row.i_) * 11u, 11u)), (uint32_t)((UINT64_C(8) + (uint64_t)canon_c_bits32(resource_vocab_d_EventTypes_1_L2751c805fa0bbbc5, (uint32_t)(row.i_) * 4u, 4u))));
+    return canon_c_str(resource_vocab_d_resource_vocab_pool, (uint32_t)((uint64_t)canon_c_bits32(resource_vocab_d_EventTypes_0_L75c3e44f6d8ca545, (uint32_t)(row.i_) * 11u, 11u)), (uint32_t)((UINT64_C(8) + (uint64_t)canon_c_bits32(resource_vocab_d_EventTypes_1_L75c3e44f6d8ca545, (uint32_t)(row.i_) * 4u, 4u))));
 }
 static inline resource_vocab_ParamKind resource_vocab_EventTypes_GetParam(const resource_vocab_EventTypes *v, resource_vocab_EventTypesRow row) {
     (void)v;
     (void)row;
-    return (resource_vocab_ParamKind)((uint64_t)canon_c_bits32(resource_vocab_d_EventTypes_2_L2751c805fa0bbbc5, (uint32_t)(row.i_) * 4u, 4u));
+    return (resource_vocab_ParamKind)((uint64_t)canon_c_bits32(resource_vocab_d_EventTypes_2_L75c3e44f6d8ca545, (uint32_t)(row.i_) * 4u, 4u));
 }
 static inline bool resource_vocab_EventTypes_GetFlag(const resource_vocab_EventTypes *v, resource_vocab_EventTypesRow row, canon_str *out) {
     (void)v;
     (void)row;
-    if ((uint64_t)canon_c_bit(resource_vocab_d_EventTypes_3_L2751c805fa0bbbc5, (uint32_t)(row.i_))) {
+    if ((uint64_t)canon_c_bit(resource_vocab_d_EventTypes_3_L75c3e44f6d8ca545, (uint32_t)(row.i_))) {
         *out = canon_c_str(resource_vocab_d_resource_vocab_pool, (uint32_t)(UINT64_C(1192)), (uint32_t)(UINT64_C(17)));
         return true;
     }

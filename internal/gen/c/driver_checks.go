@@ -45,6 +45,10 @@ var (
 	nestedCheckFormat string
 	//go:embed text/driver/opt_nested_check.txt
 	optNestedCheckFormat string
+	//go:embed text/driver/opt_none_check.txt
+	optNoneCheckFormat string
+	//go:embed text/driver/opt_read_at.txt
+	optReadAtFormat string
 )
 
 // readCheck fills the position's view with Read and compares it with the getters at args (CS-20-CS-22, CT-03).
@@ -64,12 +68,24 @@ func (d *driver) readAt(q string, e *ir.TypeRef, row, word, args string) string 
 	if c == nil || c == d.rootClass || word == "" || d.viewless(c) {
 		return ""
 	}
-	pos := q
-	if d.recursive[c.QName()] {
-		pos = d.g.pl.SegmentPosition(d.root, &d.value.Type, c)
-	}
+	pos := d.classPos(c, q)
 	w, r := d.fresh(viewVar), d.fresh(rowVar)
 	return fmt.Sprintf(readAtFormat, d.viewName(c), w, d.g.pl.Row(pos), r, row, d.g.pl.Accessor(q, word), args, d.classChecks(pos, handleArgs(r), w, c))
+}
+
+// optReadAt reads an optional record or variant element through word, whose presence its accessor at gives too, and compares the view with the getters at the row at gives when present; a value's own class, whose element is a canon_rec, by its presence alone (CS-14, CT-03; DECISIONS 780 (3)).
+func (d *driver) optReadAt(q string, e *ir.TypeRef, at, word, args string) string {
+	c := classOf(bare(e))
+	if c == nil || word == "" || d.viewless(c) {
+		return ""
+	}
+	pos := d.classPos(c, q)
+	r, w, a, p := d.fresh(rowVar), d.fresh(viewVar), d.fresh(presentVar), d.fresh(presentVar)
+	row, checks := recType, ""
+	if c != d.rootClass {
+		row, checks = d.g.pl.Row(pos), d.classChecks(pos, handleArgs(r), w, c)
+	}
+	return fmt.Sprintf(optReadAtFormat, row, r, d.viewName(c), w, a, at, d.g.pl.Accessor(q, word), args, p, checks)
 }
 
 // checked is a record or case whose view members a check compares: the class, its name in the class graph (a case's
@@ -250,7 +266,12 @@ func (d *driver) nestedCheck(n nested, c ir.Type) string {
 		q = d.g.pl.SegmentPosition(d.root, &d.value.Type, c)
 	}
 	r := d.fresh(nestedVar)
-	if !n.opt {
+	switch {
+	case d.viewless(c) && !n.opt: // no member (DECISIONS 780 (1))
+		return ""
+	case d.viewless(c): // its presence alone, by a reader without an out
+		return fmt.Sprintf(optNoneCheckFormat, d.g.pl.Row(q), r, d.fresh(presentVar), n.get, n.args, n.viewGet, n.view, n.name)
+	case !n.opt:
 		return fmt.Sprintf(nestedCheckFormat, d.g.pl.Row(q), r, n.get, n.args, d.classChecks(q, handleArgs(r), n.member, c))
 	}
 	y, a, p := d.fresh(viewVar), d.fresh(presentVar), d.fresh(presentVar)

@@ -1,0 +1,62 @@
+/// Records that hold nothing as stored results and as fields, read from a file: each is judged and has no member; an optional one has its
+/// presence alone (CODEGEN.md §8a.6 CS-20, CS-21, §8a.12 CBR-04; DECISIONS 780 (1)).
+package hollow
+
+/// A holder declared before what it holds.
+record Frame {
+  /// A number.
+  n: Int
+  /// Nothing, stored.
+  export fn hole(self) -> Husk { return { core: {} } }
+  /// Nothing, stored, maybe.
+  export fn gap(self) -> Husk? { return if n > 1 { none } else { hole() } }
+  /// Presence bits alone, stored.
+  export fn bits(self) -> Bits { return if n > 1 { { one: {} } } else { {} } }
+  /// The same, maybe.
+  export fn maybe(self) -> Bits? { return if n > 2 { {} } else { none } }
+  /// After them.
+  export fn word(self) -> String { return "w{n}" }
+}
+
+/// Nothing: a record of nothing, a field of no value, and a stored result that holds nothing.
+record Husk {
+  /// Nothing.
+  core: Nil
+  /// Never there.
+  gone: Never?
+  /// Nothing again.
+  export fn again(self) -> Nil { return core }
+}
+
+/// Nothing.
+record Nil {}
+
+/// Two presence bits, a field's and a stored result's, and nothing else.
+record Bits {
+  /// Nothing, maybe.
+  one: Nil?
+  /// Nothing, stored, when there is none.
+  export fn other(self) -> Nil? { return if one == none { {} } else { none } }
+}
+
+/// The frames.
+let frames: table Frame = {
+  a { n: 1 }
+  b { n: 2 }
+  c { n: 3 }
+}
+
+/// Entries that hold nothing.
+let husks: table Husk = {
+  one { core: {} }
+  retired two { core: {} }
+}
+
+/// A value that holds nothing.
+let nothing: Nil = {}
+
+/// One of bits.
+let bits: Bits = { one: {} }
+
+emit c { out: "@out/c/hollow", mode: data }
+emit bin { out: "@out/bin/hollow" }
