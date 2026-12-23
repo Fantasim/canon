@@ -1,0 +1,143 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include "ca.gen.h"
+
+static void check(const char *name, int ok) {
+    printf("%s %s\n", name, ok ? "ok" : "FAIL");
+}
+
+/* NEIGHBOUR 1, 2 or 3 makes At, Find or Get hand back the row after the right one: the test builds each and wants a FAIL. */
+#ifndef NEIGHBOUR
+#define NEIGHBOUR 0
+#endif
+
+static uint32_t next(uint32_t i, uint32_t len) { return NEIGHBOUR ? (i + 1u) % len : i; }
+
+static const ca_ItemId ids[] = { ca_ItemId_sword, ca_ItemId_shield, ca_ItemId_herb };
+static const char *const keys[] = { "sword", "shield", "herb" };
+#define ITEMS 3u
+static const char *const rankKeys[] = { "private", "general", "major" };
+static const int64_t stepKeys[] = { 40, -7, 3 };
+
+static ca_Items items;
+static ca_Ranks ranks;
+static ca_Steps steps;
+
+static ca_ItemsRow itemAt(uint32_t i) {
+    return ca_Items_At(&items, NEIGHBOUR == 1 ? next(i, ITEMS) : i);
+}
+
+static ca_ItemsRow itemFind(uint32_t i) {
+    ca_ItemsRow row = { UINT32_MAX };
+    if (ca_Items_Find(&items, canon_str_of(keys[i]), &row) && NEIGHBOUR == 2) row.i_ = next(row.i_, ITEMS);
+    return row;
+}
+
+static ca_ItemsRow itemGet(uint32_t i) {
+    ca_ItemsRow row = ca_Items_Get(&items, ids[i]);
+    if (NEIGHBOUR == 3) row.i_ = next(row.i_, ITEMS);
+    return row;
+}
+
+static const uint8_t *slurp(const char *path, size_t *len) {
+    static uint8_t bufs[3][4096];
+    static int used;
+    FILE *f = fopen(path, "rb");
+    if (f == NULL) exit(2);
+    *len = fread(bufs[used], 1u, sizeof bufs[used], f);
+    if (*len == sizeof bufs[used] || ferror(f)) exit(3);
+    fclose(f);
+    return bufs[used++];
+}
+
+/* for one row, Find(key), At(i) and Get(id) give one handle. */
+static int itemsHandles(void) {
+    int bad = 0;
+    for (uint32_t i = 0u; i < ITEMS; i++) {
+        bad += itemFind(i).i_ != itemAt(i).i_;
+        bad += itemGet(i).i_ != itemAt(i).i_;
+    }
+    return bad;
+}
+
+/* every other read of the three containers, between two lookups of each row. */
+static void otherReads(void) {
+    ca_ItemView item;
+    ca_RankView rank;
+    ca_StepView step;
+    for (uint32_t i = 0u; i < ITEMS; i++) {
+        ca_Items_Read(&items, ca_Items_At(&items, ITEMS - 1u - i), &item);
+        (void)ca_Items_Key(&items, ca_Items_At(&items, i));
+        ca_Ranks_Read(&ranks, ca_Ranks_At(&ranks, i), &rank);
+        ca_Steps_Read(&steps, ca_Steps_At(&steps, i), &step);
+    }
+}
+
+static int itemsStable(void) {
+    ca_ItemsRow at[ITEMS], found[ITEMS], got[ITEMS];
+    int bad = 0;
+    for (uint32_t i = 0u; i < ITEMS; i++) {
+        at[i] = itemAt(i);
+        found[i] = itemFind(i);
+        got[i] = itemGet(i);
+    }
+    otherReads();
+    for (uint32_t i = 0u; i < ITEMS; i++) {
+        bad += itemAt(i).i_ != at[i].i_ || itemFind(i).i_ != found[i].i_ || itemGet(i).i_ != got[i].i_;
+        bad += found[i].i_ != at[i].i_ || got[i].i_ != at[i].i_;
+    }
+    return bad;
+}
+
+static int itemsDistinct(void) {
+    return itemGet(0u).i_ != itemGet(1u).i_ && itemGet(1u).i_ != itemGet(2u).i_ && itemGet(0u).i_ != itemGet(2u).i_;
+}
+
+static int ranksHandles(void) {
+    int bad = 0;
+    for (uint32_t i = 0u; i < ca_Ranks_Len(&ranks); i++) {
+        const uint32_t j = NEIGHBOUR == 1 ? next(i, ca_Ranks_Len(&ranks)) : i;
+        const ca_RanksRow at = ca_Ranks_At(&ranks, j);
+        ca_RanksRow found, again;
+        if (!ca_Ranks_Find(&ranks, canon_str_of(rankKeys[i]), &found)) return 1;
+        if (NEIGHBOUR == 2) found.i_ = next(found.i_, ca_Ranks_Len(&ranks));
+        otherReads();
+        if (!ca_Ranks_Find(&ranks, canon_str_of(rankKeys[i]), &again)) return 1;
+        if (NEIGHBOUR == 2) again.i_ = next(again.i_, ca_Ranks_Len(&ranks));
+        bad += found.i_ != at.i_ || again.i_ != at.i_;
+    }
+    return bad;
+}
+
+static int stepsHandles(void) {
+    int bad = 0;
+    for (uint32_t i = 0u; i < ca_Steps_Len(&steps); i++) {
+        const uint32_t j = NEIGHBOUR == 1 ? next(i, ca_Steps_Len(&steps)) : i;
+        const ca_StepsRow at = ca_Steps_At(&steps, j);
+        ca_StepsRow found, again;
+        if (!ca_Steps_Find(&steps, stepKeys[i], &found)) return 1;
+        if (NEIGHBOUR == 2) found.i_ = next(found.i_, ca_Steps_Len(&steps));
+        otherReads();
+        if (!ca_Steps_Find(&steps, stepKeys[i], &again)) return 1;
+        if (NEIGHBOUR == 2) again.i_ = next(again.i_, ca_Steps_Len(&steps));
+        bad += found.i_ != at.i_ || again.i_ != at.i_;
+    }
+    return bad;
+}
+
+int main(void) {
+    canon_bin_error err = {0};
+    size_t len;
+    const uint8_t *b = slurp("items.cbin", &len);
+    if (!ca_Items_Open(&items, b, len, &err)) return 4;
+    b = slurp("ranks.cbin", &len);
+    if (!ca_Ranks_Open(&ranks, b, len, &err)) return 5;
+    b = slurp("steps.cbin", &len);
+    if (!ca_Steps_Open(&steps, b, len, &err)) return 6;
+    check("items Find and Get are At", itemsHandles() == 0);
+    check("items rows differ", itemsDistinct());
+    check("items handles outlive other reads", itemsStable() == 0);
+    check("ranks Find is At across reads", ranksHandles() == 0);
+    check("steps Find is At across reads", stepsHandles() == 0);
+    return 0;
+}
