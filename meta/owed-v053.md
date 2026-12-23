@@ -12,3 +12,4 @@ One line per item, each ruled before the release. Carried in from [owed-v052.md]
 | 6 | go's test cache does not see a changed `bash`, `dash` or TypeScript library (files outside the module) | SPEED-GATE's review | the Makefile passes the tools' identity in a variable the tests read; the speed pass's last unit |
 | 7 | The shared TypeScript compile: a job whose file imports a library by path, holds `node_modules`, a link or a `package.json` with `types` goes alone (`importsStay` for Check too) | SPEED-GATE's second review | the speed pass's last unit |
 | 8 | `TestCTraps` misses the removal of 2 of 7 trap sites (`constants.go:231`, `text/live_member.txt:12`); `expectTrap` accepts any signal | the same | the speed pass's last unit |
+| 9 | The undo of a rename across packages loses a trailing blank line of a file (older than 0.5.3) | the small units' review | reproduce, then fix in `internal/edit` with the next edit unit; E37 promises the source back |
