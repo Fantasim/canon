@@ -1,4 +1,4 @@
-CODEGEN.md §2.2, §3.3 CN-03 to CN-06, §5.9, §5.11, §8a.5 CS-15, §8a.6 CS-23, §8a.9, §8a.12 CBR-01, CBR-08, CBR-14: a c data emit with @reload values, a recursive type, a define ref, a ref into another package's baked c table and one into a coded table's data copy is clean, and declares, beside the names every mode has, each value's container, open and scratch size (settings' and cards' rows hold a recursive class or a String map; plain's do not), the snapshot, its bytes and its getters, the define table its refs use, and the words both modes share: no field getter, no kind or branch getter, no stored result's, no row type below a root nor of a record value (one, whose class is recursive), and no name of a scalar or a package function. A finite method of a record result has Read<Fn>Cell, optional or not, and no <Fn>Cell; one of a scalar result <Fn>Cell (DECISIONS 779 (1)). The @reload values named by a keyword, a library name and canon's prefix have a length member (779 (3)). A name the emit does not write is free: nils' record has no view and no Read (CS-20), a list or map of optional elements no cursor (750 (2)).
+CODEGEN.md §2.2, §3.3 CN-03 to CN-06, §5.9, §5.11, §8a.5 CS-15, §8a.6 CS-23, §8a.9, §8a.12 CBR-01, CBR-08, CBR-14: a c data emit with @reload values, a recursive type, a define ref, a ref into another package's baked c table and one into a coded table's data copy is clean, and declares, beside the names every mode has, each value's container, open and scratch size (settings' and cards' rows hold a recursive class or a String map; plain's do not), the snapshot, its bytes and its getters, the define table its refs use, named with its package so that e.f, a data emit under a's prefix, reads a table of the same name (779 (4)), and the words both modes share: no field getter, no kind or branch getter, no stored result's, no row type below a root nor of a record value (one, whose class is recursive), and no name of a scalar or a package function. A finite method of a record result has Read<Fn>Cell, optional or not, and no <Fn>Cell; one of a scalar result <Fn>Cell (DECISIONS 779 (1)). The @reload values named by a keyword, a library name and canon's prefix have a length member (779 (3)). A name the emit does not write is free: nils' record has no view and no Read (CS-20), a list or map of optional elements no cursor (750 (2)).
 -- b/b.canon --
 package b
 
@@ -234,6 +234,19 @@ record Settings {
 
 emit c { out: "@features/a/c", mode: data }
 emit bin { out: "out/a/" }
+-- e/f/f.canon --
+package e.f
+
+/// The monsters.
+local let monsters = load.defines("@features/e/monsters.h")
+
+/// A hit.
+record Hit {
+  /// Its monster.
+  monster: ref monsters
+}
+
+emit c { out: "@features/e/c", mode: data, prefix: "a" }
 -- a.seats.json --
 { "north": { "code": 4 } }
 -- names.txt --
@@ -490,8 +503,8 @@ a
   a a_Time_Find
   a a_Time_Len
   a a_Time_Read
-  a a_d_MonstersDefines
   a a_d_SeatIdOrdinalOfCode
+  a a_d_a_MonstersDefines
   a a_d_a_pool
   a a_kSeatIdCount
   a a_kSuitCount
@@ -560,3 +573,10 @@ a
   a_SnapshotBytes spots_len
   a_SnapshotBytes time_
   a_SnapshotBytes time_len
+e.f
+  a CANON_C_GEN_e_f_a_H
+  a a_HitView
+  a a_d_e_f_MonstersDefines
+  a a_d_e_f_pool
+  a_HitView monster
+  a_HitView monsterValue

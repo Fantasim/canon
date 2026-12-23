@@ -108,7 +108,7 @@ func TestCDataWords(t *testing.T) {
 		{"§5.11: its open", pl.Helper(pl.Snapshot(), cruntime.COpen), "a_Snapshot_Open"},
 		{"§5.11: its scratch size", pl.Helper(pl.Snapshot(), cruntime.CScratchSize), "a_Snapshot_ScratchSize"},
 		{"§5.11: a value's getter", pl.SnapshotGetter(settings), "a_Snapshot_Settings"},
-		{"§5.8, DECISIONS 779 (4): a define table", pl.DefinesName(&ir.DefineTable{Pkg: "a", Value: "monsters"}), "a_d_MonstersDefines"},
+		{"§5.8, DECISIONS 779 (4): a define table", pl.DefinesName(&ir.DefineTable{Pkg: "a", Value: "monsters"}), "a_d_a_MonstersDefines"},
 		{"CN-05, CS-20, DECISIONS 779 (1): a record result's cell reader", pl.ReadCellFn("Cards", method("costFor")), "a_Cards_ReadCostForCell"},
 		{"CN-05, CS-20, CS-23: a scalar result's", pl.CellFn("Cards", method("priceFor")), "a_Cards_PriceForCell"},
 	} {

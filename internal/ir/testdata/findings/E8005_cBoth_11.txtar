@@ -1,4 +1,4 @@
-CODEGEN.md §3.3 CN-05, §3.5 CN-08, §5.8, §8a.6 CS-20, DECISIONS 779 (1), (4): constants spelled as names a c data emit adds, renamed by @c(name:): its own define table's and that of another package's class it reads, and the reader of a finite method's record cell; a_d_UnusedDefines is free, no ref of the emit using that table.
+CODEGEN.md §3.3 CN-05, §3.5 CN-08, §5.8, §8a.6 CS-20, DECISIONS 779 (1), (4): constants spelled as names a c data emit adds, renamed by @c(name:): its own define table's and that of another package's class it reads, and the reader of a finite method's record cell; a_d_a_UnusedDefines is free, no ref of the emit using that table.
 -- b/b.canon --
 package b
 
@@ -43,15 +43,15 @@ record Card {
 }
 
 /// Spelled as the own table.
-@c(name: "d_MonstersDefines")
+@c(name: "d_a_MonstersDefines")
 const ONE = 1
 
 /// Spelled as the other package's.
-@c(name: "d_BeastsDefines")
+@c(name: "d_a_BeastsDefines")
 const TWO = 2
 
 /// Spelled as an unused table's.
-@c(name: "d_UnusedDefines")
+@c(name: "d_a_UnusedDefines")
 const THREE = 3
 
 /// Spelled as the reader of costIn's cells.
@@ -73,9 +73,9 @@ error[E8005]  a/a.canon:27:13
   c: a_Cards_ReadCostInCell is generated for both a.FOUR and a.Card.costIn; rename one of them with @c(name:)
 
 error[E8005]  a/a.canon:32:7
-  c: a_d_MonstersDefines is generated for both a.monsters and a.ONE; rename one of them with @c(name:)
+  c: a_d_a_MonstersDefines is generated for both a.monsters and a.ONE; rename one of them with @c(name:)
 
 error[E8005]  a/a.canon:36:7
-  c: a_d_BeastsDefines is generated for both b.beasts and a.TWO; rename one of them with @c(name:)
+  c: a_d_a_BeastsDefines is generated for both b.beasts and a.TWO; rename one of them with @c(name:)
 
 3 errors, 0 warnings in 2 packages (…)

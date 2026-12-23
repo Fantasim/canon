@@ -3,6 +3,7 @@ package ir
 import (
 	"slices"
 
+	"github.com/fantasim/canonlang/internal/check"
 	cruntime "github.com/fantasim/canonlang/internal/gen/c/runtime"
 	"github.com/fantasim/canonlang/internal/types"
 )
@@ -41,9 +42,9 @@ func (pl *CNamePlan) SnapshotValues() []*Value {
 	return slices.DeleteFunc(slices.Clone(pl.values), func(v *Value) bool { return !v.Reload })
 }
 
-// DefinesName is define table d as a data emit's reader looks its names up, pfx_d_<Table>Defines, a static object of its .gen.c, <Table> as C++ names it; EmitDefines gives the emit's (CODEGEN.md §5.8, §8a.12 CBR-13; DECISIONS 779 (4)).
+// DefinesName is define table d as a data emit's reader looks its names up, pfx_d_<package path with . → _>_<Table>Defines, a static object of its .gen.c: the emit's package, as Pool has it, so that packages under one prefix may read tables of one name, and <Table> as C++ names it; EmitDefines gives the emit's (CODEGEN.md §5.8, §8a.12 CBR-13; DECISIONS 779 (4)).
 func (pl *CNamePlan) DefinesName(d *DefineTable) string {
-	return pl.name(cruntime.CDetail, DefineTableName(d)+cruntime.CDefines)
+	return pl.name(cruntime.CDetail, check.DefaultCPrefix(pl.p.Name), DefineTableName(d)+cruntime.CDefines)
 }
 
 // declareDefineTables declares a data emit's define tables, those the C++ plan declares (emitDefineRefs), each held before any item's so that a clash is at the item's, two of one name E8005 derived; another package's emit meets them as the package's own (CN-08).

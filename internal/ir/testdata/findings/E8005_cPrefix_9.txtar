@@ -1,4 +1,4 @@
-CODEGEN.md §3.5 CN-08, §5.8, DECISIONS 779 (4): two packages that share a prefix, each a c data emit whose refs use a define table named monsters, both declare g_d_MonstersDefines: E8005 `prefix` at the later emit.
+CODEGEN.md §3.5 CN-08, §5.8, DECISIONS 779 (4): a define table's name joins the program's one scope: a constant another package under the same prefix spells as it (@c(name:)) is E8005 `prefix` at the later package's.
 -- a/a.canon --
 package a
 
@@ -15,18 +15,13 @@ emit c { out: "@features/a/c", mode: data, prefix: "g" }
 -- b/b.canon --
 package b
 
-/// The monsters.
-local let monsters = load.defines("@features/b/monsters.h")
+/// Spelled as a's table.
+@c(name: "d_a_MonstersDefines")
+const ONE = 1
 
-/// A hit.
-record Hit {
-  /// Its monster.
-  monster: ref monsters
-}
-
-emit c { out: "@features/b/c", mode: data, prefix: "g" }
+emit c { out: "@features/b/c", prefix: "g" }
 -- findings.txt --
-error[E8005]  b/b.canon:12:6
-  c: g_d_MonstersDefines is generated for both a and b, of two packages whose C names share one program; give one of their emits another prefix
+error[E8005]  b/b.canon:7:6
+  c: g_d_a_MonstersDefines is generated for both a and b.ONE, of two packages whose C names share one program; give one of their emits another prefix
 
 1 error, 0 warnings in 2 packages (…)
