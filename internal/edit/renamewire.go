@@ -241,7 +241,7 @@ func (s *Snapshot) loadRoots(p *check.Package, f *syntax.File) []root {
 	return out
 }
 
-// emitRoots are the declared types of the values f's emits write: `emit json`, `bin`, `bash` and `env`, and go, cpp or ts in a data mode.
+// emitRoots are the declared types of the values f's emits write: `emit json`, `bin`, `bash` and `env`, and the code emits emitsData counts.
 func (s *Snapshot) emitRoots(p *check.Package, f *syntax.File) []root {
 	var out []root
 	for _, d := range f.Decls {
@@ -271,8 +271,8 @@ func (s *Snapshot) textRoots(p *check.Package, f *syntax.File) []root {
 	return out
 }
 
-// emitsData reports an `emit json`, `bin`, `bash` or `env`, or a go, cpp or ts emit in mode embedded, data
-// or types (API.md E34, L5).
+// emitsData reports an `emit json`, `bin`, `bash` or `env`, a go, cpp or ts emit in mode embedded, data or
+// types, or a c emit in mode data (API.md E34, L5).
 func emitsData(e *syntax.EmitDecl) bool {
 	if e.Target == nil || e.Options == nil {
 		return false
@@ -282,7 +282,7 @@ func emitsData(e *syntax.EmitDecl) bool {
 	}
 	mode := check.EmitOption(e, check.OptMode)
 	id, ok := mode.(*syntax.IdentExpr)
-	return codeTargets[e.Target.Name] && ok && dataModes[id.Name]
+	return ok && codeTargets[e.Target.Name][id.Name]
 }
 
 // emitted are the declared types of the values an emit writes: those `values:` lists, else (or

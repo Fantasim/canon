@@ -1,0 +1,84 @@
+API.md E34 (CODEGEN.md 8a.12): a record that only an emit c in mode data reaches is on the wire, since its
+reader refuses a file of another schema identifier, so renaming one of its fields gives it its old wire
+name with @json; the emit c in mode baked of an importer changes nothing. API.md E37: its Undo is the
+reverse RenameName.
+-- options --
+pkgs: a b
+-- edit.json --
+{"ops": [{"op": "renameName", "path": "a:Row.count", "name": "total"}]}
+-- project.canon --
+project acme {
+  canon: "0.2"
+}
+-- a/a.canon --
+package a
+
+/// A row.
+record Row {
+  /// How many.
+  count: Int
+}
+
+/// The rows, read from a binary file.
+let rows: table Row = {
+  x { count: 1 }
+}
+
+emit c { out: "out/a", mode: data }
+-- b/b.canon --
+package b
+
+import a { rows }
+
+/// The first count.
+let first: Int = rows.x.count
+
+emit c { out: "out/b", mode: baked }
+-- result.json --
+{
+  "changes": [
+    {
+      "kind": "modified",
+      "path": "a/a.canon"
+    },
+    {
+      "kind": "modified",
+      "path": "b/b.canon"
+    }
+  ],
+  "undo": [
+    {
+      "op": "renameName",
+      "path": "a:Row.total",
+      "name": "count"
+    }
+  ],
+  "touched": [
+    "a",
+    "b"
+  ]
+}
+-- after/a/a.canon --
+package a
+
+/// A row.
+record Row {
+  /// How many.
+  total: Int @json("count")
+}
+
+/// The rows, read from a binary file.
+let rows: table Row = {
+  x { total: 1 }
+}
+
+emit c { out: "out/a", mode: data }
+-- after/b/b.canon --
+package b
+
+import a { rows }
+
+/// The first count.
+let first: Int = rows.x.total
+
+emit c { out: "out/b", mode: baked }

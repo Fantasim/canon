@@ -56,12 +56,15 @@ var recheckCodes = map[diag.Code]bool{
 	diag.E3317.Def().Code: true,
 }
 
-// kindWords are I18N.md K4's kind words of fields and methods; dataTargets, codeTargets and dataModes
-// what writes data (API.md E34, L5); shellTargets the emits whose selection holds consts (SHELL.md SH-04).
+// kindWords are I18N.md K4's kind words of fields and methods; dataTargets the emits that write data, codeTargets the
+// modes in which a code emit depends on field wire names (API.md E34, L5), c in types mode having no decoder;
+// shellTargets the emits whose selection holds consts (SHELL.md SH-04).
 var (
 	kindWords    = map[check.ObjKind]string{check.ObjField: syntax.WordField, check.ObjMethod: syntax.WordMethod}
 	dataTargets  = map[string]bool{check.TargetJSON: true, check.TargetBin: true, check.TargetBash: true, check.TargetEnv: true}
 	shellTargets = map[string]bool{check.TargetBash: true, check.TargetEnv: true}
-	codeTargets  = map[string]bool{check.TargetGo: true, check.TargetCpp: true, check.TargetTS: true}
 	dataModes    = map[string]bool{check.ModeEmbedded: true, check.ModeData: true, check.ModeTypes: true}
+	codeTargets  = map[string]map[string]bool{
+		check.TargetGo: dataModes, check.TargetCpp: dataModes, check.TargetTS: dataModes, check.TargetC: {check.ModeData: true},
+	}
 )
