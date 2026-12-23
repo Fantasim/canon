@@ -252,7 +252,7 @@ typedef struct plain_Kinds {
 typedef struct plain_KindsRow { uint32_t i_; } plain_KindsRow;
 bool plain_d_Kinds_Open_Ld940b80ccb475ab4(plain_Kinds *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
 /// Opens a binary data file of kinds: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
-/// Compiled at -O2 or -Os, it takes at most 864 bytes of stack.
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 864 bytes of stack; an unoptimized build takes more.
 static inline bool plain_Kinds_Open(plain_Kinds *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
     return plain_d_Kinds_Open_Ld940b80ccb475ab4(v, bytes, len, err);
 }
@@ -292,7 +292,7 @@ typedef struct plain_Bounds {
 typedef struct plain_BoundsRow { uint32_t i_; } plain_BoundsRow;
 bool plain_d_Bounds_Open_Le52e67db82049344(plain_Bounds *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
 /// Opens a binary data file of bounds: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
-/// Compiled at -O2 or -Os, it takes at most 864 bytes of stack.
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 864 bytes of stack; an unoptimized build takes more.
 static inline bool plain_Bounds_Open(plain_Bounds *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
     return plain_d_Bounds_Open_Le52e67db82049344(v, bytes, len, err);
 }
@@ -319,7 +319,7 @@ typedef struct plain_Full {
 } plain_Full;
 bool plain_d_Full_Open_L988f765e2d59b8d2(plain_Full *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
 /// Opens a binary data file of full: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
-/// Compiled at -O2 or -Os, it takes at most 864 bytes of stack.
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 864 bytes of stack; an unoptimized build takes more.
 static inline bool plain_Full_Open(plain_Full *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
     return plain_d_Full_Open_L988f765e2d59b8d2(v, bytes, len, err);
 }
@@ -335,7 +335,7 @@ typedef struct plain_Bare {
 } plain_Bare;
 bool plain_d_Bare_Open_L82f61cf257d5cf78(plain_Bare *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
 /// Opens a binary data file of bare: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
-/// Compiled at -O2 or -Os, it takes at most 864 bytes of stack.
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 864 bytes of stack; an unoptimized build takes more.
 static inline bool plain_Bare_Open(plain_Bare *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
     return plain_d_Bare_Open_L82f61cf257d5cf78(v, bytes, len, err);
 }
@@ -356,7 +356,7 @@ typedef struct plain_Sparse {
 typedef struct plain_SparseRow { uint32_t i_; } plain_SparseRow;
 bool plain_d_Sparse_Open_L732ff0d51e7eac63(plain_Sparse *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
 /// Opens a binary data file of sparse: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
-/// Compiled at -O2 or -Os, it takes at most 1024 bytes of stack.
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 1024 bytes of stack; an unoptimized build takes more.
 static inline bool plain_Sparse_Open(plain_Sparse *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
     return plain_d_Sparse_Open_L732ff0d51e7eac63(v, bytes, len, err);
 }

@@ -382,7 +382,7 @@ typedef struct forms_Keys {
 typedef struct forms_KeysRow { uint32_t i_; } forms_KeysRow;
 bool forms_d_Keys_Open_L3c74578189be3ca8(forms_Keys *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
 /// Opens a binary data file of keys: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
-/// Compiled at -O2 or -Os, it takes at most 864 bytes of stack.
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 864 bytes of stack; an unoptimized build takes more.
 static inline bool forms_Keys_Open(forms_Keys *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
     return forms_d_Keys_Open_L3c74578189be3ca8(v, bytes, len, err);
 }
@@ -423,7 +423,7 @@ typedef struct forms_Codes {
 typedef struct forms_CodesRow { uint32_t i_; } forms_CodesRow;
 bool forms_d_Codes_Open_L91bdaba8630fb6b9(forms_Codes *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
 /// Opens a binary data file of codes: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
-/// Compiled at -O2 or -Os, it takes at most 864 bytes of stack.
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 864 bytes of stack; an unoptimized build takes more.
 static inline bool forms_Codes_Open(forms_Codes *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
     return forms_d_Codes_Open_L91bdaba8630fb6b9(v, bytes, len, err);
 }
@@ -475,7 +475,7 @@ typedef struct forms_Events {
 typedef struct forms_EventsRow { uint32_t i_; } forms_EventsRow;
 bool forms_d_Events_Open_L0a5b63437e3bd612(forms_Events *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
 /// Opens a binary data file of events: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
-/// Compiled at -O2 or -Os, it takes at most 864 bytes of stack.
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 864 bytes of stack; an unoptimized build takes more.
 static inline bool forms_Events_Open(forms_Events *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
     return forms_d_Events_Open_L0a5b63437e3bd612(v, bytes, len, err);
 }
@@ -508,7 +508,7 @@ typedef struct forms_StepsRow { uint32_t i_; } forms_StepsRow;
 extern const unsigned char own_d_Metal_Lde0cd2e8dd68f8ee;
 bool forms_d_Steps_Open_Lb07b68c6489e49cc(forms_Steps *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
 /// Opens a binary data file of steps: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
-/// Compiled at -O2 or -Os, it takes at most 864 bytes of stack.
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 864 bytes of stack; an unoptimized build takes more.
 static inline bool forms_Steps_Open(forms_Steps *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
     (void)*(const volatile unsigned char *)&own_d_Metal_Lde0cd2e8dd68f8ee;
     return forms_d_Steps_Open_Lb07b68c6489e49cc(v, bytes, len, err);
@@ -541,7 +541,7 @@ typedef struct forms_Tiers {
 typedef struct forms_TiersRow { uint32_t i_; } forms_TiersRow;
 bool forms_d_Tiers_Open_L2b880e72959acb6b(forms_Tiers *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
 /// Opens a binary data file of tiers: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
-/// Compiled at -O2 or -Os, it takes at most 864 bytes of stack.
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 864 bytes of stack; an unoptimized build takes more.
 static inline bool forms_Tiers_Open(forms_Tiers *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
     return forms_d_Tiers_Open_L2b880e72959acb6b(v, bytes, len, err);
 }
@@ -578,7 +578,7 @@ extern const unsigned char own_d_BeastId_Lb6bda371d560c479;
 extern const unsigned char own_d_RelicId_L05fb003e4a09c440;
 bool forms_d_Unions_Open_L64e1451681d7375d(forms_Unions *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
 /// Opens a binary data file of unions: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
-/// Compiled at -O2 or -Os, it takes at most 864 bytes of stack.
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 864 bytes of stack; an unoptimized build takes more.
 static inline bool forms_Unions_Open(forms_Unions *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
     (void)*(const volatile unsigned char *)&own_d_Metal_Lde0cd2e8dd68f8ee;
     (void)*(const volatile unsigned char *)&own_d_BeastId_Lb6bda371d560c479;
@@ -625,7 +625,7 @@ extern const unsigned char own_d_Metal_Lde0cd2e8dd68f8ee;
 extern const unsigned char own_d_SpotView_L78bec4c4257602f2;
 bool forms_d_Items_Open_L2410714a82b6e012(forms_Items *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
 /// Opens a binary data file of items: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
-/// Compiled at -O2 or -Os, it takes at most 1344 bytes of stack.
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 1344 bytes of stack; an unoptimized build takes more.
 static inline bool forms_Items_Open(forms_Items *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
     (void)*(const volatile unsigned char *)&own_d_Tide_L0a9d1137abaf684c;
     (void)*(const volatile unsigned char *)&own_d_Metal_Lde0cd2e8dd68f8ee;
@@ -681,7 +681,7 @@ extern const unsigned char own_d_Tide_L0a9d1137abaf684c;
 extern const unsigned char own_d_SpotView_L78bec4c4257602f2;
 bool forms_d_Shop_Open_L4b5cd181c4a0b4ea(forms_Shop *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
 /// Opens a binary data file of shop: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
-/// Compiled at -O2 or -Os, it takes at most 1344 bytes of stack.
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 1344 bytes of stack; an unoptimized build takes more.
 static inline bool forms_Shop_Open(forms_Shop *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
     (void)*(const volatile unsigned char *)&own_d_Tide_L0a9d1137abaf684c;
     (void)*(const volatile unsigned char *)&own_d_SpotView_L78bec4c4257602f2;
@@ -701,7 +701,7 @@ extern const unsigned char own_d_Tide_L0a9d1137abaf684c;
 extern const unsigned char own_d_SpotView_L78bec4c4257602f2;
 bool forms_d_Stall_Open_Lead56e1bea7c16d4(forms_Stall *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
 /// Opens a binary data file of stall: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
-/// Compiled at -O2 or -Os, it takes at most 1344 bytes of stack.
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 1344 bytes of stack; an unoptimized build takes more.
 static inline bool forms_Stall_Open(forms_Stall *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
     (void)*(const volatile unsigned char *)&own_d_Tide_L0a9d1137abaf684c;
     (void)*(const volatile unsigned char *)&own_d_SpotView_L78bec4c4257602f2;
@@ -719,7 +719,7 @@ typedef struct forms_Hole {
 } forms_Hole;
 bool forms_d_Hole_Open_L13544a286d176ab9(forms_Hole *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
 /// Opens a binary data file of hole: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
-/// Compiled at -O2 or -Os, it takes at most 864 bytes of stack.
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 864 bytes of stack; an unoptimized build takes more.
 static inline bool forms_Hole_Open(forms_Hole *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
     return forms_d_Hole_Open_L13544a286d176ab9(v, bytes, len, err);
 }
@@ -738,7 +738,7 @@ typedef struct forms_Marks {
 typedef struct forms_MarksRow { uint32_t i_; } forms_MarksRow;
 bool forms_d_Marks_Open_L98d81369b1732566(forms_Marks *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
 /// Opens a binary data file of marks: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
-/// Compiled at -O2 or -Os, it takes at most 704 bytes of stack.
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 704 bytes of stack; an unoptimized build takes more.
 static inline bool forms_Marks_Open(forms_Marks *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
     return forms_d_Marks_Open_L98d81369b1732566(v, bytes, len, err);
 }

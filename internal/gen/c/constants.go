@@ -439,10 +439,10 @@ const (
 	binPartLines                                             = 2   // a part's own lines: its return, or its place read and kept
 )
 
-// The most stack an open takes (CBR-07), a bound over every reference row at -O2 and -Os, frames and return addresses, each with its margin over the most TestCBinStack and TestCBinStackNested measure.
+// The most stack an open takes (CBR-07), a bound over every reference row at -O2 and -Os, frames and return addresses, each beside the most the data fixtures and the long packages take there.
 const (
-	binStackOpen   = 704 // the open and the runtime below it: 640 measured (gcc x86-64), a tenth more
-	binStackLevel  = 160 // one function checking a class or a part of it, its kept words aside: 144 measured (gcc x86-64), a tenth more
+	binStackOpen   = 704 // the open and the runtime below it: 544 measured, and 720 with a row's checks compiled into it, a level more (gcc x86-64 -O2)
+	binStackLevel  = 160 // one function checking a class or a part of it, its kept words aside: 128 measured, and 144 in a part of a hundred fields (gcc x86-64 -Os)
 	binStackCopies = 2   // what a class keeps for its notes: once in its array, once where gcc and clang spill it
 	binWordBytes   = 4   // a kept ordinal or offset
 	binPlaceBytes  = 8   // a kept place, a pointer of 64 bits

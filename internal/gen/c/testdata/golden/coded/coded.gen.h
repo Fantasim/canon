@@ -140,7 +140,7 @@ typedef struct coded_Badges {
 typedef struct coded_BadgesRow { uint32_t i_; } coded_BadgesRow;
 bool coded_d_Badges_Open_Le41ab743104118f8(coded_Badges *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
 /// Opens a binary data file of badges: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
-/// Compiled at -O2 or -Os, it takes at most 864 bytes of stack.
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 864 bytes of stack; an unoptimized build takes more.
 static inline bool coded_Badges_Open(coded_Badges *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
     return coded_d_Badges_Open_Le41ab743104118f8(v, bytes, len, err);
 }
@@ -193,7 +193,7 @@ typedef struct coded_Streams {
 typedef struct coded_StreamsRow { uint32_t i_; } coded_StreamsRow;
 bool coded_d_Streams_Open_L0914e3044a432758(coded_Streams *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
 /// Opens a binary data file of streams: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
-/// Compiled at -O2 or -Os, it takes at most 864 bytes of stack.
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 864 bytes of stack; an unoptimized build takes more.
 static inline bool coded_Streams_Open(coded_Streams *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
     return coded_d_Streams_Open_L0914e3044a432758(v, bytes, len, err);
 }
@@ -245,7 +245,7 @@ typedef struct coded_Rewards {
 typedef struct coded_RewardsRow { uint32_t i_; } coded_RewardsRow;
 bool coded_d_Rewards_Open_L42a875752f000c4a(coded_Rewards *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
 /// Opens a binary data file of rewards: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
-/// Compiled at -O2 or -Os, it takes at most 864 bytes of stack.
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 864 bytes of stack; an unoptimized build takes more.
 static inline bool coded_Rewards_Open(coded_Rewards *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
     return coded_d_Rewards_Open_L42a875752f000c4a(v, bytes, len, err);
 }
@@ -277,7 +277,7 @@ typedef struct coded_Awards {
 typedef struct coded_AwardsRow { uint32_t i_; } coded_AwardsRow;
 bool coded_d_Awards_Open_Lc5792aa88096012b(coded_Awards *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
 /// Opens a binary data file of awards: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
-/// Compiled at -O2 or -Os, it takes at most 864 bytes of stack.
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 864 bytes of stack; an unoptimized build takes more.
 static inline bool coded_Awards_Open(coded_Awards *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
     return coded_d_Awards_Open_Lc5792aa88096012b(v, bytes, len, err);
 }

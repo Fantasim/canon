@@ -24,7 +24,7 @@ const mostStack = 2400
 var (
 	cFunction   = regexp.MustCompile("(?ms)^[a-zA-Z][^\n;{}]*?\\b(\\w+)\\([^;{}]*\\) (?:\\{ (.*?) \\}$|\\{\n(.*?)^\\})")
 	cName       = regexp.MustCompile("[A-Za-z_]\\w*")
-	stackStated = regexp.MustCompile("it takes at most (\\d+) bytes of stack\\.\n(?:///.*\n)*static inline bool (\\w+)\\(")
+	stackStated = regexp.MustCompile("it takes at most (\\d+) bytes of stack; an unoptimized build takes more\\.\n(?:///.*\n)*static inline bool (\\w+)\\(")
 )
 
 // frames are the bytes of stack each function src defines takes, its parts the compiler split off added to it (-fstack-usage).

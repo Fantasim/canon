@@ -4,12 +4,14 @@ import (
 	"bytes"
 	"fmt"
 	"os"
+	"path"
 	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
 	"testing"
 
+	cgen "github.com/fantasim/canonlang/internal/gen/c"
 	cruntime "github.com/fantasim/canonlang/internal/gen/c/runtime"
 	"github.com/fantasim/canonlang/internal/testkit/cc"
 )
@@ -101,6 +103,82 @@ func TestCBinSymbols(t *testing.T) {
 					}
 				})
 			}
+		}
+	}
+}
+
+// CODEGEN.md §8a.12 CBR-13: no compiler makes a reader's stores of zero in a row a call of a string function: those of a dependent value of many define arms, there or absent, on every reference row at -O2 and at -Os; and on each hosted one, the rows whose compiler may, those of the same fill cut in parts and those of an absent record of hundreds of fields.
+func TestCBinNoStringCall(t *testing.T) {
+	t.Parallel()
+	const (
+		armLines = 100 // fewer than the value's
+		cutArms  = "cut/" + armsName
+	)
+	b, dir := bigProject(t), t.TempDir()
+	writeInto(t, dir, b.c)
+	files, err := cgen.GenerateCut(b.pkg(t, armsName), cEmit(b.pkg(t, armsName)), armLines)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range files {
+		writeInto(t, dir, map[string][]byte{"cut/" + f.Path: f.Content})
+		if f.Path == armsName+".gen.c" && !bytes.Contains(f.Content, []byte("fill_arms_Row_2(")) {
+			t.Error("the fill of arms is in one part")
+		}
+	}
+	for _, row := range readerRows(t) {
+		sources := []string{armsName + "/" + armsName}
+		if row.Hosted {
+			sources = append(sources, cutArms, wideName+"/"+wideName)
+		}
+		for _, src := range sources {
+			for _, opt := range []string{"-O2", "-Os"} {
+				t.Run(row.Name+" "+src+opt, func(t *testing.T) {
+					t.Parallel()
+					unit := src + strings.ReplaceAll(row.Name, " ", "_") + opt + ".c"
+					writeInto(t, dir, map[string][]byte{unit: []byte("#include \"" + path.Base(src) + ".gen.c\"\n")})
+					left := row.Unexpected(cc.UndefinedSymbols(t, cc.Object(t, dir, row, unit, opt)))
+					if left = slices.DeleteFunc(left, runtimeSymbol.MatchString); len(left) > 0 {
+						t.Errorf("%s leaves %v undefined", src, left)
+					}
+				})
+			}
+		}
+	}
+}
+
+// staticNames are packages whose readers' static names something else holds: nm's a define of its own and the constants of nm.d, whose enum it names; pq's a define of mid, whose enum it names, and the constants of pq.d, which only mid names.
+var staticNames = map[string][]byte{
+	"project.canon": []byte(fmt.Sprintf(oneProject, "names")),
+	"nm/d/d.canon":  []byte(staticConstants("nm.d") + "/// A tide.\nenum Tide { low, high }\n\nemit c { out: \"@out/c/nm_d\", mode: baked }\n"),
+	"nm/nm.canon":   []byte(emitting("nm", "import nm.d\n\nenum Word @cpp(defines: \"nm_d_\") { refusals, words }\n\nrecord Leaf {\n  t: d.Tide\n  s: String(..=5)\n}\n\nrecord Row {\n  leaf: Leaf?\n}\n\nlet row: Row = {}\n")),
+	"pq/d/d.canon":  []byte(staticConstants("pq.d") + "/// A tide.\nenum Tide { low, high }\n\nemit c { out: \"@out/c/pq_d\", mode: baked }\n"),
+	"mid/mid.canon": []byte("/// D.\npackage mid\n\nimport pq.d\n\n/// A side.\nenum Side @cpp(defines: \"pq_d_\") { refusals, words }\n\n/// A record.\nrecord Link {\n  /// A tide.\n  t: d.Tide\n}\n\nemit c { out: \"@out/c/mid\", mode: types }\n"),
+	"pq/pq.canon":   []byte(emitting("pq", "import mid\n\nrecord Leaf {\n  side: mid.Side\n  s: String(..=5)\n}\n\nrecord Row {\n  leaf: Leaf?\n}\n\nlet row: Row = {}\n")),
+}
+
+// staticConstants is the package name with a constant of each word a reader's static names use.
+func staticConstants(name string) string {
+	return "/// D.\npackage " + name + "\n\n/// One.\n@c(name: \"plain\")\nconst ONE = 3\n\n/// Another.\n@c(name: \"text\")\nconst TWO = 3\n\n"
+}
+
+// CODEGEN.md §3.5 CN-08 (DECISIONS 781 (6)): a reader's static names are none its own package's plan holds, a define among them, and none that of a package whose header its .gen.c includes, an import's or one that import's includes: each source compiles after those defines without a warning, and the constants keep their values.
+func TestCBinStaticNames(t *testing.T) {
+	t.Parallel()
+	src, dir := t.TempDir(), t.TempDir()
+	writeInto(t, src, staticNames)
+	writeInto(t, dir, built(t, src).c)
+	for _, row := range readerRows(t) {
+		if !row.Hosted {
+			continue
+		}
+		for name, defines := range map[string]string{"nm": "nm", "pq": "../mid/mid"} { //canon:unordered parallel subtests
+			t.Run(row.Name+" "+name, func(t *testing.T) {
+				t.Parallel()
+				unit := name + "/" + strings.ReplaceAll(row.Name, " ", "_") + ".c"
+				writeInto(t, dir, map[string][]byte{unit: fmt.Appendf(nil, "#include \"%[2]s.defines.gen.h\"\n#include \"%[1]s.gen.c\"\nstruct kept { char plain[%[1]s_d_plain == 3 ? 1 : -1], text[%[1]s_d_text == 3 ? 1 : -1]; };\n", name, defines)})
+				cc.Object(t, dir, row, unit, "-O2")
+			})
 		}
 	}
 }

@@ -1,4 +1,4 @@
-static void %[1]s(const uint8_t *b, const uint8_t **pp, %[2]s *out) {
+static %[5]svoid %[1]s(const uint8_t *b, const uint8_t **pp, %[2]s *out) {
     const uint8_t *p = *pp;
 %[3]s%[4]s    *pp = p;
 }

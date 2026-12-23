@@ -181,6 +181,13 @@ const unsigned char refs_d_RoadView_La2425e263cc39638 = 0;
 
 const unsigned char refs_d_ChainView_Lf6c5b020d154b4ad = 0;
 
+/* A function of many stores of zero, which clang would make a call of a string function. */
+#if defined(__clang__)
+#define refs_d_plain __attribute__((__no_builtin__))
+#else
+#define refs_d_plain
+#endif
+
 /* The texts this file's refusals name, NUL-terminated, each at the offset the refusals below give. */
 #ifndef CANON_BIN_NO_TEXT
 static const struct {
@@ -579,7 +586,7 @@ static void refs_d_fill_refs_Link(const uint8_t *b, const uint8_t **pp, refs_Lin
     *pp = p;
 }
 
-static void refs_d_fill_refs_Node(const uint8_t *b, const uint8_t **pp, refs_NodeView *out) {
+static refs_d_plain void refs_d_fill_refs_Node(const uint8_t *b, const uint8_t **pp, refs_NodeView *out) {
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
     p += 1u;

@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -15,12 +16,12 @@ import (
 	"github.com/fantasim/canonlang/internal/testkit/memo"
 )
 
-// The packages too long for a golden, which the tests write and build: wide, a record of many fields with long names; deep, records each holding the one below twice; nest, records whose checks are cut, one in another, and chains of short ones.
+// The packages too long for a golden, which the tests write and build: wide, a record of many fields with long names; deep, records each holding the one below twice; nest, records whose checks are cut, one in another, and chains of short ones; arms, values of a dependent type of many define arms.
 const (
-	wideName, deepName, nestName = "wide", "deep", "nest"
-	wideFields, deepLevels       = 320, 7
-	nestLevels, nestTimes        = 3, 11
-	chainLinks                   = 17
+	wideName, deepName, nestName, armsName = "wide", "deep", "nest", "arms"
+	wideFields, deepLevels                 = 320, 7
+	nestLevels, nestTimes                  = 3, 11
+	chainLinks, manyArms                   = 17, 36
 	// deepLines bounds deep's source, in which each level is written once.
 	deepLines = 2000
 	// wideField names a field of wide: with these, the texts of its refusals pass the 65,535 bytes an offset of 16 bits reaches.
@@ -47,6 +48,7 @@ func bigProject(t *testing.T) *dataBuild {
 			"project.canon": []byte(fmt.Sprintf(oneProject, "big")), "own/own.canon": own,
 			"wide/wide.canon": []byte(emitting(wideName, widePackage())), "deep/deep.canon": []byte(emitting(deepName, doubledPackage())),
 			"nest/nest.canon": []byte(emitting(nestName, nestPackage())),
+			"arms/arms.canon": []byte(emitting(armsName, armsPackage())), "arms/codes.h": []byte("#define A_ONE 1\n"),
 		})
 		return built(t, dir)
 	})
@@ -84,6 +86,17 @@ func doubledPackage() string {
 		value = fmt.Sprintf("{ n: %d, m: %s }", i, value)
 	}
 	return b.String() + fmt.Sprintf("\nlet there: D%[1]d = %[2]s\n\nlet gone: D%[1]d = { n: 1 }\n", deepLevels, value)
+}
+
+// armsPackage is a record of a value, maybe, of a dependent type whose manyArms arms are define refs, each with its define's value beside it: that many zeros before the arm that holds, and when the value is absent.
+func armsPackage() string {
+	var members, arms strings.Builder
+	for i := range manyArms {
+		fmt.Fprintf(&members, " m%d,", i)
+		fmt.Fprintf(&arms, "  m%d => ref codes\n", i)
+	}
+	return "local let codes = load.defines(\"codes.h\", prefix: \"A_\")\n\nenum Kind {" + strings.TrimSuffix(members.String(), ",") + " }\n\ntype Many(k: Kind) = match k {\n" + arms.String() +
+		"}\n\nrecord Row {\n  k: Kind\n  maybe: Many(k)?\n}\n\nlet row: Row = { k: m0, maybe: A_ONE }\n"
 }
 
 // The texts of nest: the types under its levels; the fields of one level, one of every construct whose checks take stack and none that keeps a word for a note, the dependent ones' discriminants behind a ref; those of one whose dependents keep words and look into records; and a value of each.
@@ -167,19 +180,17 @@ func nestPackage() string {
 	return b.String() + fmt.Sprintf("\nlet nested: N%d = {\n%s}\n\nlet chained: C%d = { kind: num }\n\nlet beside: Beside = {}\n", nestLevels, value.String(), chainLinks)
 }
 
-// CODEGEN.md §2.11 (DECISIONS 435), §8a.6 CS-21, §8a.12 CBR-02, CBR-04, CBR-13: a record of hundreds of fields whose refusals' texts pass 65,535 bytes, and one of doubled levels, are read as binwire reads them and refused as it refuses them, at every item, a record that is absent all zero; no function of either's source is longer than the bound, and the zero of a record is written once.
+// CODEGEN.md §2.11 (DECISIONS 435), §8a.6 CS-21, §8a.12 CBR-02, CBR-04: a record of hundreds of fields whose refusals' texts pass 65,535 bytes, and one of doubled levels, are read as binwire reads them and refused as it refuses them, at every item, a record that is absent all zero; no function of either's source is longer than the bound, and the zero of a record is written once.
 func TestCBinReadLong(t *testing.T) {
 	t.Parallel()
 	b := bigProject(t)
 	names := []string{deepName, wideName}
 	files, sources := b.driver(t, names)
-	dir := t.TempDir()
-	prog := cProgram{dir, sanitized, files, sources}.linked(t)
-	for _, row := range hostedC99(t) { // where a compiler may make a run of stores of zero a call (CBR-13)
-		for _, opt := range []string{"-O2", "-Os"} {
-			frames(t, dir, row, "wide/wide.gen.c", opt)
-		}
-	}
+	sources = slices.DeleteFunc(sources, func(s string) bool { // nest and arms are no part of the program, and take longer to compile than the rest of it
+		dir, _, in := strings.Cut(s, "/")
+		return in && !slices.Contains(names, dir)
+	})
+	prog := cProgram{t.TempDir(), sanitized, files, sources}.linked(t)
 	var asks []asked
 	for _, g := range b.good(t, names...) {
 		asks = append(append(asks, g), outsides(t, g)...)

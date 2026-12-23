@@ -357,16 +357,19 @@ func (d *dataDriver) zero(t *ir.TypeRef, x string) string {
 	case d.nothing(t):
 		return ""
 	case t.Kind == types.Record:
-		rec := t.Named.(*ir.Record)
-		return d.zeroClass(rec, x, rec.Fields, rec.Methods)
+		return fmt.Sprintf("    %s(&%s);\n", d.zeroed(t.Named.(*ir.Record)), x)
 	case t.Kind == types.Variant:
 		v := t.Named.(*ir.Variant)
 		first := v.Cases[0]
-		return fmt.Sprintf("    if ((int)%s.kind != 0) fail(\"!zero kind\");\n", x) + d.zeroClass(first, x+".as."+pl.ViewCaseMember(first), first.Fields, first.Methods)
+		return fmt.Sprintf("    if ((int)%s.kind != 0) fail(\"!zero kind\");\n", x) + d.zeroClass(first, x+".as."+pl.ViewCaseMember(first)+".", first.Fields, first.Methods)
 	case t.Kind == types.TypeApp:
 		dep := t.Named.(*ir.Dependent)
 		first := dep.Branches[0]
-		return d.defined(&first.Type, x+".as."+pl.ViewBranchMember(first), x+"."+pl.ViewBranchValueMember(first), "true") + fmt.Sprintf("    if ((int)%s.branch != 0) fail(\"!zero branch\");\n", x) + d.zero(&first.Type, x+".as."+pl.ViewBranchMember(first))
+		out := fmt.Sprintf("    if ((int)%s.branch != 0) fail(\"!zero branch\");\n", x) + d.zero(&first.Type, x+".as."+pl.ViewBranchMember(first))
+		for _, br := range dep.Branches {
+			out += zeroDefine(&br.Type, x+"."+pl.ViewBranchValueMember(br))
+		}
+		return out
 	}
 	if d.leafType(t) == strType {
 		return fmt.Sprintf("    if (%s.len != 0u || %s.ptr == NULL) fail(\"!zero %s\");\n", x, x, x)
@@ -374,8 +377,27 @@ func (d *dataDriver) zero(t *ir.TypeRef, x string) string {
 	return fmt.Sprintf("    if (%s != (%s)0) fail(\"!zero %s\");\n", x, d.leafType(t), x)
 }
 
-// zeroClass checks every member of a record's or a case's view that is zero.
-func (d *dataDriver) zeroClass(class any, x string, fields []*ir.Field, fns []*ir.ExportFn) string {
+// zeroed is the function checking that a view of rec is an absent value's, written once.
+func (d *dataDriver) zeroed(rec *ir.Record) string {
+	name := "zeroed_" + d.viewName(rec)
+	if !d.zeros[name] {
+		d.zeros[name] = true
+		body := d.zeroClass(rec, "w->", rec.Fields, rec.Methods)
+		fmt.Fprintf(&d.fns, "static void %s(const %s *w) {\n%s}\n", name, d.viewName(rec), body)
+	}
+	return name
+}
+
+// zeroDefine checks that the define value beside an absent define ref is 0 (CBR-04), "" for another type.
+func zeroDefine(t *ir.TypeRef, value string) string {
+	if !ir.DefinesRef(*t) {
+		return ""
+	}
+	return fmt.Sprintf("    if (%[1]s != 0) fail(\"!zero %[1]s\");\n", value)
+}
+
+// zeroClass checks every member of a record's or a case's view that is zero, prefix what a member's name follows.
+func (d *dataDriver) zeroClass(class any, prefix string, fields []*ir.Field, fns []*ir.ExportFn) string {
 	pl := d.classPlan(class)
 	var b strings.Builder
 	bits := 0
@@ -386,18 +408,18 @@ func (d *dataDriver) zeroClass(class any, x string, fields []*ir.Field, fns []*i
 		if f.Optional {
 			bits++
 		}
-		b.WriteString(d.zero(&f.Type, x+"."+pl.ViewMember(f)) + d.defined(&f.Type, "", x+"."+pl.ViewValueMember(f), "true"))
+		b.WriteString(d.zero(&f.Type, prefix+pl.ViewMember(f)) + zeroDefine(&f.Type, prefix+pl.ViewValueMember(f)))
 	}
 	for _, fn := range fns {
 		if fn.Kind != ir.FnTranslated && bare(&fn.Result).Kind != types.Never {
 			if fn.Result.Kind == types.Optional {
 				bits++
 			}
-			b.WriteString(d.zero(bare(&fn.Result), x+"."+pl.ViewResultMember(fn)))
+			b.WriteString(d.zero(bare(&fn.Result), prefix+pl.ViewResultMember(fn)))
 		}
 	}
 	for i := range (bits + 7) / 8 {
-		fmt.Fprintf(&b, "    if (%s.has_[%d] != 0u) fail(\"!zero has\");\n", x, i)
+		fmt.Fprintf(&b, "    if (%shas_[%d] != 0u) fail(\"!zero has\");\n", prefix, i)
 	}
 	return b.String()
 }

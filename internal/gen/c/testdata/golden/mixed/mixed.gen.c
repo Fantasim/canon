@@ -151,6 +151,8 @@ const unsigned char mixed_d_PickBranch_L59b37f079dd5d491 = 0;
 
 const unsigned char mixed_d_FarBranch_L6d94d8130a59245c = 0;
 
+const unsigned char mixed_d_InsideBranch_L4a610cc9a04128b8 = 0;
+
 const unsigned char mixed_d_ByteId_L9c5cc3d79eeb3728 = 0;
 static const unsigned char mixed_d_ByteId_0_L9c5cc3d79eeb3728[6] = {
     0x34, 0x61, 0x04, 0x00, 0x00, 0x00,
@@ -350,6 +352,21 @@ const unsigned char mixed_d_SignedView_La1f8257aa42439df = 0;
 
 const unsigned char mixed_d_LeastView_L6f2692f7c12e9c75 = 0;
 
+const unsigned char mixed_d_TagView_La3a2e54f0347b3ed = 0;
+
+const unsigned char mixed_d_InsideView_Lf085cba63d14bcb6 = 0;
+
+const unsigned char mixed_d_WholeView_L8bd3d405117df1b6 = 0;
+
+const unsigned char mixed_d_LackView_L6cdd4c30212da145 = 0;
+
+/* A function of many stores of zero, which clang would make a call of a string function. */
+#if defined(__clang__)
+#define mixed_d_plain __attribute__((__no_builtin__))
+#else
+#define mixed_d_plain
+#endif
+
 /* The texts this file's refusals name, NUL-terminated, each at the offset the refusals below give. */
 #ifndef CANON_BIN_NO_TEXT
 static const struct {
@@ -368,44 +385,48 @@ static const struct {
     char t12[28];
     char t13[6];
     char t14[7];
-    char t15[94];
-    char t16[12];
-    char t17[83];
-    char t18[12];
-    char t19[4];
-    char t20[77];
-    char t21[10];
-    char t22[6];
-    char t23[5];
-    char t24[13];
+    char t15[16];
+    char t16[94];
+    char t17[12];
+    char t18[83];
+    char t19[12];
+    char t20[4];
+    char t21[77];
+    char t22[10];
+    char t23[6];
+    char t24[5];
     char t25[13];
-    char t26[106];
-    char t27[8];
+    char t26[13];
+    char t27[106];
     char t28[8];
     char t29[8];
-    char t30[4];
-    char t31[122];
-    char t32[8];
+    char t30[8];
+    char t31[4];
+    char t32[122];
     char t33[8];
-    char t34[11];
-    char t35[4];
-    char t36[11];
-    char t37[13];
-    char t38[5];
-    char t39[10];
-    char t40[13];
-    char t41[12];
-    char t42[6];
-    char t43[14];
-    char t44[5];
-    char t45[13];
-    char t46[6];
-    char t47[12];
-    char t48[7];
-    char t49[6];
-    char t50[10];
-    char t51[11];
-    char t52[13];
+    char t34[8];
+    char t35[11];
+    char t36[4];
+    char t37[11];
+    char t38[13];
+    char t39[5];
+    char t40[10];
+    char t41[13];
+    char t42[12];
+    char t43[6];
+    char t44[14];
+    char t45[5];
+    char t46[13];
+    char t47[6];
+    char t48[12];
+    char t49[7];
+    char t50[6];
+    char t51[10];
+    char t52[11];
+    char t53[13];
+    char t54[11];
+    char t55[9];
+    char t56[9];
 } mixed_d_texts = {
     "",
     "ref far.posts | \"none\"",
@@ -422,6 +443,7 @@ static const struct {
     "String(..3) | \"none\" | \"zz\"",
     "UInt8",
     "UInt16",
+    "mixed.Inside(*)",
     "{file}: byte {offset}: {site}: unknown value {key}; rebuild the data or regenerate the reader",
     "Before.post",
     "{file}: byte {offset}: {site}: expected a byte length in {bound}; rebuild the data",
@@ -460,6 +482,9 @@ static const struct {
     "Held.byte",
     "Held.short",
     "Signed.short",
+    "Whole.code",
+    "Whole.by",
+    "Whole.of",
 };
 #endif
 static const char *mixed_d_text(uint32_t at) {
@@ -475,38 +500,43 @@ static const struct {
     uint16_t code, tmpl, from, want;
 } mixed_d_refusals[] = {
     {CANON_BIN_ABSENT_BIT, 0u, 0u, 0u},
-    {CANON_BIN_UNKNOWN_VALUE, 190u, 284u, 0u},
-    {CANON_BIN_BYTE_LENGTH, 296u, 379u, 391u},
+    {CANON_BIN_UNKNOWN_VALUE, 206u, 300u, 0u},
+    {CANON_BIN_BYTE_LENGTH, 312u, 395u, 407u},
     {CANON_BIN_LITERAL, 0u, 31u, 0u},
-    {CANON_BIN_VALUE, 395u, 472u, 482u},
-    {CANON_BIN_BYTE_LENGTH, 296u, 472u, 488u},
-    {CANON_BIN_UNKNOWN_VALUE, 190u, 493u, 0u},
-    {CANON_BIN_UNKNOWN_VALUE, 190u, 506u, 0u},
-    {CANON_BIN_ARM_MISMATCH, 519u, 472u, 0u},
-    {CANON_BIN_VALUE, 395u, 625u, 482u},
-    {CANON_BIN_BYTE_LENGTH, 296u, 625u, 488u},
-    {CANON_BIN_UNKNOWN_VALUE, 190u, 633u, 0u},
-    {CANON_BIN_BYTE_LENGTH, 296u, 641u, 649u},
-    {CANON_BIN_ARM_MISMATCH, 519u, 625u, 0u},
-    {CANON_BIN_ARM_MISMATCH, 519u, 633u, 0u},
-    {CANON_BIN_NONE_ARG, 653u, 775u, 0u},
-    {CANON_BIN_NONE_ARG, 653u, 783u, 0u},
-    {CANON_BIN_NONE_ARG, 653u, 641u, 0u},
-    {CANON_BIN_ARM_MISMATCH, 519u, 641u, 0u},
-    {CANON_BIN_BYTE_LENGTH, 296u, 791u, 802u},
-    {CANON_BIN_BYTE_LENGTH, 296u, 806u, 649u},
-    {CANON_BIN_BYTE_LENGTH, 296u, 817u, 830u},
-    {CANON_BIN_BYTE_LENGTH, 296u, 835u, 845u},
+    {CANON_BIN_VALUE, 411u, 488u, 498u},
+    {CANON_BIN_BYTE_LENGTH, 312u, 488u, 504u},
+    {CANON_BIN_UNKNOWN_VALUE, 206u, 509u, 0u},
+    {CANON_BIN_UNKNOWN_VALUE, 206u, 522u, 0u},
+    {CANON_BIN_ARM_MISMATCH, 535u, 488u, 0u},
+    {CANON_BIN_VALUE, 411u, 641u, 498u},
+    {CANON_BIN_BYTE_LENGTH, 312u, 641u, 504u},
+    {CANON_BIN_UNKNOWN_VALUE, 206u, 649u, 0u},
+    {CANON_BIN_BYTE_LENGTH, 312u, 657u, 665u},
+    {CANON_BIN_ARM_MISMATCH, 535u, 641u, 0u},
+    {CANON_BIN_ARM_MISMATCH, 535u, 649u, 0u},
+    {CANON_BIN_NONE_ARG, 669u, 791u, 0u},
+    {CANON_BIN_NONE_ARG, 669u, 799u, 0u},
+    {CANON_BIN_NONE_ARG, 669u, 657u, 0u},
+    {CANON_BIN_ARM_MISMATCH, 535u, 657u, 0u},
+    {CANON_BIN_BYTE_LENGTH, 312u, 807u, 818u},
+    {CANON_BIN_BYTE_LENGTH, 312u, 822u, 665u},
+    {CANON_BIN_BYTE_LENGTH, 312u, 833u, 846u},
+    {CANON_BIN_BYTE_LENGTH, 312u, 851u, 861u},
     {CANON_BIN_NEVER_PRESENT, 0u, 0u, 0u},
-    {CANON_BIN_VALUE, 395u, 858u, 870u},
-    {CANON_BIN_VALUE, 395u, 876u, 890u},
-    {CANON_BIN_BYTE_LENGTH, 296u, 895u, 908u},
-    {CANON_BIN_BYTE_LENGTH, 296u, 914u, 391u},
+    {CANON_BIN_VALUE, 411u, 874u, 886u},
+    {CANON_BIN_VALUE, 411u, 892u, 906u},
+    {CANON_BIN_BYTE_LENGTH, 312u, 911u, 924u},
+    {CANON_BIN_BYTE_LENGTH, 312u, 930u, 407u},
     {CANON_BIN_LITERAL, 0u, 149u, 0u},
-    {CANON_BIN_VALUE, 395u, 926u, 933u},
-    {CANON_BIN_UNKNOWN_VALUE, 190u, 939u, 0u},
-    {CANON_BIN_UNKNOWN_VALUE, 190u, 949u, 0u},
-    {CANON_BIN_UNKNOWN_VALUE, 190u, 960u, 0u},
+    {CANON_BIN_VALUE, 411u, 942u, 949u},
+    {CANON_BIN_UNKNOWN_VALUE, 206u, 955u, 0u},
+    {CANON_BIN_UNKNOWN_VALUE, 206u, 965u, 0u},
+    {CANON_BIN_UNKNOWN_VALUE, 206u, 976u, 0u},
+    {CANON_BIN_UNKNOWN_VALUE, 206u, 989u, 0u},
+    {CANON_BIN_UNKNOWN_VALUE, 206u, 1000u, 0u},
+    {CANON_BIN_UNKNOWN_VALUE, 206u, 1009u, 0u},
+    {CANON_BIN_ARM_MISMATCH, 535u, 1000u, 0u},
+    {CANON_BIN_ARM_MISMATCH, 535u, 1009u, 0u},
 };
 
 static CANON_BIN_COLD bool mixed_d_refuse(canon_bin_error *err, uint32_t at, uint32_t d) {
@@ -567,6 +597,42 @@ static bool mixed_d_is_literal(canon_str s, uint32_t first, uint32_t n) {
     uint32_t i;
     for (i = first; i < first + n; ++i) {
         if (canon_str_eq(s, mixed_d_literal(i))) return true;
+    }
+    return false;
+}
+
+static const struct {
+    int64_t value[2];
+    uint32_t ends[2];
+    unsigned char text[10];
+} mixed_d_mixed_CodesDefines = {
+    {
+        INT64_C(11), INT64_C(22),
+    },
+    {
+        5u, 10u,
+    },
+    {
+        0x4e, 0x5f, 0x4f, 0x4e, 0x45, 0x4e, 0x5f, 0x54, 0x57, 0x4f,
+    },
+};
+
+/* The value of the define named key, in a table whose names are sorted by bytes; false for none. */
+static bool mixed_d_define(canon_str key, const int64_t *value, const uint32_t *ends, const unsigned char *text, uint32_t n, int64_t *out) {
+    uint32_t lo = 0u, hi = n;
+    while (lo < hi) {
+        const uint32_t probe = lo + (hi - lo) / 2u;
+        const uint32_t from = probe == 0u ? 0u : ends[probe - 1u];
+        const int c = canon_str_cmp(canon_c_str(text, from, ends[probe] - from), key);
+        if (c == 0) {
+            *out = value[probe];
+            return true;
+        }
+        if (c < 0) {
+            lo = probe + 1u;
+        } else {
+            hi = probe;
+        }
     }
     return false;
 }
@@ -1600,6 +1666,276 @@ static void mixed_d_fill_mixed_Least(const uint8_t *b, const uint8_t **pp, mixed
     *pp = p;
 }
 
+static bool mixed_d_judge_mixed_Tag(canon_bin_cursor *c) {
+    {
+        int64_t x1;
+        if (!canon_bin_read_int(c, (-INT64_C(9223372036854775807) - 1), INT64_C(9223372036854775807), NULL, &x1)) return false;
+    }
+    {
+        uint32_t x2;
+        if (!canon_bin_read_ordinal(c, 3u, CANON_BIN_MEMBER, mixed_d_text(69u), &x2)) return false;
+    }
+    return true;
+}
+
+static uint32_t mixed_d_peek_mixed_Tag(const uint8_t *p) {
+    canon_bin_skip_varint(&p);
+    return (uint32_t)canon_bin_get_uvarint(&p);
+}
+
+static bool mixed_d_judge_mixed_Whole(canon_bin_cursor *c) {
+    uint32_t n[4];
+    const uint8_t *q[1];
+    n[0] = 0u;
+    n[1] = 0u;
+    n[2] = 0u;
+    n[3] = 0u;
+    q[0] = NULL;
+    const uint8_t *bits;
+    if (!canon_bin_read_bits(c, 2u, &bits)) return false;
+    {
+        const uint32_t at1 = canon_bin_offset(c);
+        canon_str x1;
+        if (!canon_bin_read_str(c, &x1)) return false;
+        int64_t v1;
+        if (!mixed_d_define(x1, mixed_d_mixed_CodesDefines.value, mixed_d_mixed_CodesDefines.ends, mixed_d_mixed_CodesDefines.text, 2u, &v1)) return mixed_d_refuse_text(c->err, at1, 33u, &x1);
+    }
+    {
+        if (!mixed_d_judge_mixed_Holes(c)) return false;
+    }
+    {
+        q[0] = c->p;
+        if (!mixed_d_judge_mixed_Tag(c)) return false;
+    }
+    {
+        const uint32_t at2 = canon_bin_offset(c);
+        uint32_t x2;
+        if (!canon_bin_read_ordinal(c, 3u, CANON_BIN_ARM, mixed_d_text(190u), &x2)) return false;
+        n[0] = at2;
+        n[1] = x2;
+        switch (x2) {
+        case 0u: {
+            const uint32_t at3 = canon_bin_offset(c);
+            canon_str x3;
+            if (!canon_bin_read_str(c, &x3)) return false;
+            int64_t v3;
+            if (!mixed_d_define(x3, mixed_d_mixed_CodesDefines.value, mixed_d_mixed_CodesDefines.ends, mixed_d_mixed_CodesDefines.text, 2u, &v3)) return mixed_d_refuse_text(c->err, at3, 34u, &x3);
+            break;
+        }
+        case 1u: {
+            canon_str x4;
+            if (!canon_bin_read_str(c, &x4)) return false;
+            break;
+        }
+        case 2u: {
+            const uint32_t at5 = canon_bin_offset(c);
+            canon_str x5;
+            if (!canon_bin_read_str(c, &x5)) return false;
+            int64_t v5;
+            if (!mixed_d_define(x5, mixed_d_mixed_CodesDefines.value, mixed_d_mixed_CodesDefines.ends, mixed_d_mixed_CodesDefines.text, 2u, &v5)) return mixed_d_refuse_text(c->err, at5, 34u, &x5);
+            break;
+        }
+        default: break;
+        }
+    }
+    if (canon_bin_bit(bits, 0u)) {
+        const uint32_t at6 = canon_bin_offset(c);
+        uint32_t x6;
+        if (!canon_bin_read_ordinal(c, 3u, CANON_BIN_ARM, mixed_d_text(190u), &x6)) return false;
+        n[2] = at6;
+        n[3] = x6;
+        switch (x6) {
+        case 0u: {
+            const uint32_t at7 = canon_bin_offset(c);
+            canon_str x7;
+            if (!canon_bin_read_str(c, &x7)) return false;
+            int64_t v7;
+            if (!mixed_d_define(x7, mixed_d_mixed_CodesDefines.value, mixed_d_mixed_CodesDefines.ends, mixed_d_mixed_CodesDefines.text, 2u, &v7)) return mixed_d_refuse_text(c->err, at7, 35u, &x7);
+            break;
+        }
+        case 1u: {
+            canon_str x8;
+            if (!canon_bin_read_str(c, &x8)) return false;
+            break;
+        }
+        case 2u: {
+            const uint32_t at9 = canon_bin_offset(c);
+            canon_str x9;
+            if (!canon_bin_read_str(c, &x9)) return false;
+            int64_t v9;
+            if (!mixed_d_define(x9, mixed_d_mixed_CodesDefines.value, mixed_d_mixed_CodesDefines.ends, mixed_d_mixed_CodesDefines.text, 2u, &v9)) return mixed_d_refuse_text(c->err, at9, 35u, &x9);
+            break;
+        }
+        default: break;
+        }
+    }
+    {
+        int64_t x10;
+        if (!canon_bin_read_int(c, (-INT64_C(9223372036854775807) - 1), INT64_C(9223372036854775807), NULL, &x10)) return false;
+    }
+    if (canon_bin_bit(bits, 1u)) {
+        int64_t x11;
+        if (!canon_bin_read_int(c, (-INT64_C(9223372036854775807) - 1), INT64_C(9223372036854775807), NULL, &x11)) return false;
+    }
+    if (n[0] != 0u) {
+        const uint32_t x12 = mixed_d_peek_mixed_Tag(q[0]);
+        if (x12 != n[1]) {
+            const canon_str s = mixed_Kind_ToName((mixed_Kind)x12);
+            return mixed_d_refuse_text(c->err, n[0], 36u, &s);
+        }
+    }
+    if (n[2] != 0u) {
+        const uint32_t x13 = mixed_d_peek_mixed_Tag(q[0]);
+        if (x13 != n[3]) {
+            const canon_str s = mixed_Kind_ToName((mixed_Kind)x13);
+            return mixed_d_refuse_text(c->err, n[2], 37u, &s);
+        }
+    }
+    return true;
+}
+
+static bool mixed_d_judge_mixed_Lack(canon_bin_cursor *c, const uint8_t **key) {
+    const uint8_t *bits;
+    if (!canon_bin_read_bits(c, 1u, &bits)) return false;
+    {
+        *key = c->p;
+        int64_t x1;
+        if (!canon_bin_read_int(c, (-INT64_C(9223372036854775807) - 1), INT64_C(9223372036854775807), NULL, &x1)) return false;
+    }
+    if (canon_bin_bit(bits, 0u)) {
+        if (!mixed_d_judge_mixed_Whole(c)) return false;
+    }
+    {
+        int64_t x2;
+        if (!canon_bin_read_int(c, (-INT64_C(9223372036854775807) - 1), INT64_C(9223372036854775807), NULL, &x2)) return false;
+    }
+    return true;
+}
+
+static void mixed_d_keys_Lacks(const mixed_Lacks *v, canon_bin_keys *k) {
+    k->b = v->b_;
+    k->rows = v->rows_;
+    k->keys = v->keys_;
+    k->text = 0u;
+    k->order = v->order_;
+    k->form = (uint8_t)CANON_BIN_KEYS_INTEGER;
+}
+
+static void mixed_d_fill_mixed_Tag(const uint8_t *b, const uint8_t **pp, mixed_TagView *out) {
+    const uint8_t *p = *pp;
+    (void)b;
+    out->n = (int64_t)canon_bin_get_svarint(&p);
+    out->kind = (mixed_Kind)canon_bin_get_uvarint(&p);
+    *pp = p;
+}
+
+static mixed_d_plain void mixed_d_fill_mixed_Whole(const uint8_t *b, const uint8_t **pp, mixed_WholeView *out) {
+    const uint8_t *p = *pp;
+    const uint8_t *bits = p;
+    p += 1u;
+    out->has_[0] = (uint8_t)((canon_bin_bit(bits, 0u) ? 1u : 0u) | (canon_bin_bit(bits, 1u) ? 2u : 0u));
+    out->code = canon_bin_get_str(&p);
+    (void)mixed_d_define(out->code, mixed_d_mixed_CodesDefines.value, mixed_d_mixed_CodesDefines.ends, mixed_d_mixed_CodesDefines.text, 2u, &out->codeValue);
+    p += 3u;
+    mixed_d_fill_mixed_Tag(b, &p, &out->tag);
+    out->by.numValue = 0;
+    out->by.none_Value = 0;
+    switch ((uint32_t)canon_bin_get_uvarint(&p)) {
+    case 0u: {
+        out->by.branch = (mixed_InsideBranch)0;
+        out->by.as.num = canon_bin_get_str(&p);
+        (void)mixed_d_define(out->by.as.num, mixed_d_mixed_CodesDefines.value, mixed_d_mixed_CodesDefines.ends, mixed_d_mixed_CodesDefines.text, 2u, &out->by.numValue);
+        break;
+    }
+    case 1u: {
+        out->by.branch = (mixed_InsideBranch)1;
+        out->by.as.text = canon_bin_get_str(&p);
+        break;
+    }
+    case 2u: {
+        out->by.branch = (mixed_InsideBranch)2;
+        out->by.as.none_ = canon_bin_get_str(&p);
+        (void)mixed_d_define(out->by.as.none_, mixed_d_mixed_CodesDefines.value, mixed_d_mixed_CodesDefines.ends, mixed_d_mixed_CodesDefines.text, 2u, &out->by.none_Value);
+        break;
+    }
+    default: break;
+    }
+    if (canon_bin_bit(bits, 0u)) {
+        out->of_.numValue = 0;
+        out->of_.none_Value = 0;
+        switch ((uint32_t)canon_bin_get_uvarint(&p)) {
+        case 0u: {
+            out->of_.branch = (mixed_InsideBranch)0;
+            out->of_.as.num = canon_bin_get_str(&p);
+            (void)mixed_d_define(out->of_.as.num, mixed_d_mixed_CodesDefines.value, mixed_d_mixed_CodesDefines.ends, mixed_d_mixed_CodesDefines.text, 2u, &out->of_.numValue);
+            break;
+        }
+        case 1u: {
+            out->of_.branch = (mixed_InsideBranch)1;
+            out->of_.as.text = canon_bin_get_str(&p);
+            break;
+        }
+        case 2u: {
+            out->of_.branch = (mixed_InsideBranch)2;
+            out->of_.as.none_ = canon_bin_get_str(&p);
+            (void)mixed_d_define(out->of_.as.none_, mixed_d_mixed_CodesDefines.value, mixed_d_mixed_CodesDefines.ends, mixed_d_mixed_CodesDefines.text, 2u, &out->of_.none_Value);
+            break;
+        }
+        default: break;
+        }
+    } else {
+        out->of_.branch = (mixed_InsideBranch)0;
+        out->of_.numValue = 0;
+        out->of_.none_Value = 0;
+        out->of_.as.num = canon_c_str(b, 0u, 0u);
+    }
+    out->again = (int64_t)canon_bin_get_svarint(&p);
+    if (canon_bin_bit(bits, 1u)) {
+        out->some_ = (int64_t)canon_bin_get_svarint(&p);
+    } else {
+        out->some_ = (int64_t)0;
+    }
+    *pp = p;
+}
+
+static mixed_d_plain void mixed_d_zero_mixed_Tag(const uint8_t *b, mixed_TagView *out) {
+    (void)b;
+    out->n = (int64_t)0;
+    out->kind = (mixed_Kind)0;
+}
+
+static mixed_d_plain void mixed_d_zero_mixed_Whole(const uint8_t *b, mixed_WholeView *out) {
+    out->code = canon_c_str(b, 0u, 0u);
+    out->codeValue = 0;
+    mixed_d_zero_mixed_Tag(b, &out->tag);
+    out->by.branch = (mixed_InsideBranch)0;
+    out->by.numValue = 0;
+    out->by.none_Value = 0;
+    out->by.as.num = canon_c_str(b, 0u, 0u);
+    out->of_.branch = (mixed_InsideBranch)0;
+    out->of_.numValue = 0;
+    out->of_.none_Value = 0;
+    out->of_.as.num = canon_c_str(b, 0u, 0u);
+    out->again = (int64_t)0;
+    out->some_ = (int64_t)0;
+    out->has_[0] = 0u;
+}
+
+static void mixed_d_fill_mixed_Lack(const uint8_t *b, const uint8_t **pp, mixed_LackView *out) {
+    const uint8_t *p = *pp;
+    const uint8_t *bits = p;
+    p += 1u;
+    out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
+    out->n = (int64_t)canon_bin_get_svarint(&p);
+    if (canon_bin_bit(bits, 0u)) {
+        mixed_d_fill_mixed_Whole(b, &p, &out->whole_);
+    } else {
+        mixed_d_zero_mixed_Whole(b, &out->whole_);
+    }
+    out->last = (int64_t)canon_bin_get_svarint(&p);
+    *pp = p;
+}
+
 bool mixed_d_Reach_Open_Lb749b1c507a77525(mixed_Reach *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
     static const canon_bin_expect want = {INT64_C(0), INT64_C(0), 20u, (uint8_t)CANON_BIN_KIND_TABLE, (uint8_t)CANON_BIN_KEYS_STRING};
     static const char schema[] = "mixed.Reach@e79bd5f3";
@@ -2271,4 +2607,53 @@ void mixed_d_Leasts_Read_Lb83d162d27f28a0a(const mixed_Leasts *v, mixed_LeastsRo
     if (row.i_ >= v->rows_) CANON_C_TRAP();
     p = canon_bin_row_at(v->b_, v->head_, v->dir_, v->rows_, row.i_, &len);
     mixed_d_fill_mixed_Least(v->b_, &p, out);
+}
+
+bool mixed_d_Lacks_Open_L67ecd1e518fc6632(mixed_Lacks *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
+    static const canon_bin_expect want = {(-INT64_C(9223372036854775807) - 1), INT64_C(9223372036854775807), 19u, (uint8_t)CANON_BIN_KIND_KEYED, (uint8_t)CANON_BIN_KEYS_INTEGER};
+    static const char schema[] = "mixed.Lack@0152c873";
+    canon_bin_head h;
+    canon_bin_chunk k;
+    uint32_t i, j;
+    v->b_ = NULL;
+    v->head_ = 0u;
+    v->rows_ = 0u;
+    v->dir_ = 0u;
+    v->keys_ = 0u;
+    v->order_ = 0u;
+    if (!canon_bin_read_head(&h, bytes, len, &want, schema, NULL, err)) return false;
+    for (i = 0u; i < h.chunks; ++i) {
+        if (!canon_bin_read_chunk(&h, i, &k, err)) return false;
+        for (j = 0u; j < k.rows; ++j) {
+            canon_bin_cursor c;
+            canon_bin_row(&k, j, &c, err);
+            const uint8_t *const first = c.p;
+            const uint8_t *key = c.p;
+            if (!mixed_d_judge_mixed_Lack(&c, &key)) return false;
+            if (!canon_bin_end_row(&c, k.first + j)) return false;
+            if (canon_bin_get_svarint(&key) != canon_bin_key_int(&h.k, k.first + j)) return mixed_d_refuse_row(err, CANON_BIN_KEY_FIELD, (uint32_t)(first - bytes), k.first + j);
+        }
+    }
+    v->b_ = bytes;
+    v->head_ = h.head;
+    v->rows_ = h.k.rows;
+    v->dir_ = h.dir;
+    v->keys_ = h.k.keys;
+    v->order_ = h.k.order;
+    return true;
+}
+
+bool mixed_d_Lacks_Find_L67ecd1e518fc6632(const mixed_Lacks *v, int64_t key, mixed_LacksRow *out) {
+    canon_bin_keys k;
+    out->i_ = 0u;
+    mixed_d_keys_Lacks(v, &k);
+    return canon_bin_find_int(&k, key, &out->i_);
+}
+
+void mixed_d_Lacks_Read_L67ecd1e518fc6632(const mixed_Lacks *v, mixed_LacksRow row, mixed_LackView *out) {
+    uint32_t len;
+    const uint8_t *p;
+    if (row.i_ >= v->rows_) CANON_C_TRAP();
+    p = canon_bin_row_at(v->b_, v->head_, v->dir_, v->rows_, row.i_, &len);
+    mixed_d_fill_mixed_Lack(v->b_, &p, out);
 }

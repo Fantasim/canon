@@ -278,7 +278,7 @@ extern const unsigned char own_d_BeastId_Lb6bda371d560c479;
 extern const unsigned char own_d_RelicId_L05fb003e4a09c440;
 bool deps_d_Near_Open_L5c2abf1edd9fa21d(deps_Near *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
 /// Opens a binary data file of near: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
-/// Compiled at -O2 or -Os, it takes at most 952 bytes of stack.
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 952 bytes of stack; an unoptimized build takes more.
 static inline bool deps_Near_Open(deps_Near *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
     (void)*(const volatile unsigned char *)&own_d_Tide_L0a9d1137abaf684c;
     (void)*(const volatile unsigned char *)&own_d_BeastId_Lb6bda371d560c479;
@@ -321,7 +321,7 @@ typedef struct deps_Down {
 typedef struct deps_DownRow { uint32_t i_; } deps_DownRow;
 bool deps_d_Down_Open_La90768a47f12db93(deps_Down *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
 /// Opens a binary data file of down: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
-/// Compiled at -O2 or -Os, it takes at most 1264 bytes of stack.
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 1264 bytes of stack; an unoptimized build takes more.
 static inline bool deps_Down_Open(deps_Down *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
     return deps_d_Down_Open_La90768a47f12db93(v, bytes, len, err);
 }
@@ -355,7 +355,7 @@ typedef struct deps_Behind {
 typedef struct deps_BehindRow { uint32_t i_; } deps_BehindRow;
 bool deps_d_Behind_Open_L61f91defb12ab70f(deps_Behind *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
 /// Opens a binary data file of behind: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
-/// Compiled at -O2 or -Os, it takes at most 864 bytes of stack.
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 864 bytes of stack; an unoptimized build takes more.
 static inline bool deps_Behind_Open(deps_Behind *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
     return deps_d_Behind_Open_L61f91defb12ab70f(v, bytes, len, err);
 }
@@ -397,7 +397,7 @@ typedef struct deps_Gone {
 typedef struct deps_GoneRow { uint32_t i_; } deps_GoneRow;
 bool deps_d_Gone_Open_Lebefdc2a4e308a91(deps_Gone *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
 /// Opens a binary data file of gone: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
-/// Compiled at -O2 or -Os, it takes at most 1248 bytes of stack.
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 1248 bytes of stack; an unoptimized build takes more.
 static inline bool deps_Gone_Open(deps_Gone *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
     return deps_d_Gone_Open_Lebefdc2a4e308a91(v, bytes, len, err);
 }

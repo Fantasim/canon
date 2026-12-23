@@ -111,8 +111,8 @@ func fillArea(n int, body string) string {
 	return fmt.Sprintf(binFillAreaText, n)
 }
 
-// cutFill writes the function of stem filling a view from its units, cut into parts when it is too long; area is its bit area's size.
-func (r *reader) cutFill(stem, view string, area int, units []string) string {
+// cutFill writes the function of stem filling a view from its units, cut into parts when it is too long, plain before each one's type; area is its bit area's size.
+func (r *reader) cutFill(stem, view, plain string, area int, units []string) string {
 	name, head := r.name(stem), fillArea(area, strings.Join(units, ""))
 	var calls strings.Builder
 	parts := r.parts(units, head)
@@ -121,7 +121,7 @@ func (r *reader) cutFill(stem, view string, area int, units []string) string {
 		decls, names := usedIn(body, binFileParameter, binBitsParameter)
 		part := r.name(fmt.Sprintf(numberedFormat, stem, i+1))
 		r.fns.blank()
-		r.fns.write(fmt.Sprintf(binFillPartText, part, view, decls, body))
+		r.fns.write(fmt.Sprintf(binFillPartText, part, view, decls, body, plain))
 		fmt.Fprintf(&calls, binFillPartCallFormat, part, names)
 	}
 	if parts == nil {
@@ -132,6 +132,6 @@ func (r *reader) cutFill(stem, view string, area int, units []string) string {
 		head += binUnusedFile
 	}
 	r.fns.blank()
-	r.fns.write(fmt.Sprintf(binFillText, name, view, head, body))
+	r.fns.write(fmt.Sprintf(binFillText, name, view, head, body, plain))
 	return name
 }

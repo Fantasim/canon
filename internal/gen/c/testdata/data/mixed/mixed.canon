@@ -1,6 +1,6 @@
 /// Discriminants behind items of every length, dependent types of several arguments, refinements open at one end, records of nothing in
 /// records of nothing, stored results with refinements, codes of 8 and 16 bits, the least key, views declared before the ones
-/// they hold (CODEGEN.md §2.7, §8a.12 CBR-02, CBR-04; BINARY.md §4.2-§4.11, §5.5, §6.3; DECISIONS 780, 781).
+/// they hold, a record with a define and stored results that is absent, a discriminant inside a record parameter (CODEGEN.md §2.7, §8a.12 CBR-02, CBR-04; BINARY.md §4.2-§4.11, §5.5, §6.3; DECISIONS 780, 781).
 package mixed
 
 import far
@@ -320,6 +320,63 @@ record Least {
 
 /// The least key an integer has.
 let leasts: [Least] keyed by n = [{ n: -9223372036854775807 - 1 }, { n: 0 }, { n: 9223372036854775807 }]
+
+/// The defines of codes.h.
+local let codes = load.defines("codes.h", prefix: "N_")
+
+/// A record with a discriminant inside.
+record Tag {
+  /// What stands before it.
+  n: Int
+  /// The discriminant.
+  kind: Kind
+}
+
+/// A value by the kind inside a record, two of its arms defines.
+type Inside(t: Tag) = match t.kind {
+  num => ref codes
+  text => String
+  none_ => ref codes
+}
+
+/// What a row may lack whole: a define, a record of nothing, values by a kind inside a record, stored results.
+record Whole {
+  /// A define.
+  code: ref codes
+  /// A record of nothing.
+  hole: Holes
+  /// The tag.
+  tag: Tag
+  /// By its kind.
+  by: Inside(tag)
+  /// By its kind, maybe.
+  of: Inside(tag)?
+  /// Its number, stored.
+  export fn again(self) -> Int { return tag.n }
+  /// Its number when it has a value, stored.
+  export fn some(self) -> Int? {
+    if of == none { return none }
+    return tag.n
+  }
+}
+
+/// A row that may lack one.
+record Lack {
+  /// The key.
+  n: Int
+  /// One, maybe.
+  whole: Whole?
+  /// After it.
+  last: Int
+}
+
+/// Rows with one and without.
+let lacks: [Lack] keyed by n = [
+  { n: 1, whole: { code: N_ONE, hole: { h: {}, g: {} }, tag: { n: 7, kind: num }, by: N_TWO }, last: 4 },
+  { n: 2, last: 5 },
+  { n: 3, whole: { code: N_TWO, hole: { h: {}, g: {} }, tag: { n: 8, kind: text }, by: "a", of: "b" }, last: 6 },
+  { n: 4, whole: { code: N_ONE, hole: { h: {}, g: {} }, tag: { n: 9, kind: none_ }, by: N_ONE, of: N_TWO }, last: 7 }
+]
 
 emit c { out: "@out/c/mixed", mode: data }
 emit bin { out: "@out/bin/mixed" }

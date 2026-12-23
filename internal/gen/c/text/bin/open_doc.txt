@@ -1,2 +1,2 @@
 Opens a binary data file of %[1]s: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
-Compiled at -O2 or -Os, it takes at most %[2]d bytes of stack.
+Compiled by gcc or clang at -O2 or -Os, it takes at most %[2]d bytes of stack; an unoptimized build takes more.

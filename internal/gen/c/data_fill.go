@@ -28,11 +28,12 @@ var (
 	binFillHeldText string
 )
 
-// fill is one view being filled from a checked value's bytes: its reader, its class and its bit area.
+// fill is one view being filled from a checked value's bytes: its reader, its class, its bit area, and what its functions carry when they store zeros in a row (CBR-13).
 type fill struct {
 	r     *reader
 	class class
 	plan  *binwire.Plan
+	plain string
 	w     writer
 }
 
@@ -62,7 +63,7 @@ func (r *reader) fillClass(c class, view string) string {
 			units = append(units, f.slot(s))
 		}
 	}
-	return r.cutFill(binStemFill+underscore+c.qname, view, areaBytes(f.plan), units)
+	return r.cutFill(binStemFill+underscore+c.qname, view, f.plain, areaBytes(f.plan), units)
 }
 
 // fillVariant writes the fill of a variant's view: its kind, then its case's view (CS-20).
@@ -278,6 +279,7 @@ func loadDependent(f *fill, depth int, lv string, t *ir.TypeRef) {
 	pl := f.r.g.plan(dep)
 	for _, br := range dep.Branches {
 		if ir.DefinesRef(br.Type) {
+			f.plain = f.r.use(binStemPlain) + space // as many zeros as arms, here and when it is absent
 			f.w.line(depth, assignFormat, lv+dot+pl.ViewBranchValueMember(br), zeroText)
 		}
 	}

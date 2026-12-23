@@ -77,6 +77,13 @@ typedef enum mixed_FarBranch {
 } mixed_FarBranch;
 extern const unsigned char mixed_d_FarBranch_L6d94d8130a59245c;
 
+typedef enum mixed_InsideBranch {
+    mixed_InsideBranch_num = 0,
+    mixed_InsideBranch_text = 1,
+    mixed_InsideBranch_none_ = 2
+} mixed_InsideBranch;
+extern const unsigned char mixed_d_InsideBranch_L4a610cc9a04128b8;
+
 /// The key of an entry of bytes. The value is the entry's code, which stays when entry files move; its position is mixed_ByteId_ToPosition(id).
 typedef enum mixed_ByteId {
     mixed_ByteId_top = 255,
@@ -456,6 +463,71 @@ typedef struct mixed_LeastView {
 } mixed_LeastView;
 extern const unsigned char mixed_d_LeastView_L6f2692f7c12e9c75;
 
+/// A record with a discriminant inside.
+typedef struct mixed_TagView {
+    /// What stands before it.
+    int64_t n;
+    /// The discriminant.
+    mixed_Kind kind;
+} mixed_TagView;
+extern const unsigned char mixed_d_TagView_La3a2e54f0347b3ed;
+
+/// A value by the kind inside a record, two of its arms defines.
+typedef struct mixed_InsideView {
+    union {
+        canon_str num;
+        canon_str text;
+        canon_str none_;
+    } as;
+    int64_t numValue;
+    int64_t none_Value;
+    mixed_InsideBranch branch;
+} mixed_InsideView;
+extern const unsigned char mixed_d_InsideView_Lf085cba63d14bcb6;
+
+/// What a row may lack whole: a define, a record of nothing, values by a kind inside a record, stored results.
+typedef struct mixed_WholeView {
+    /// A define.
+    canon_str code;
+    int64_t codeValue;
+    /// The tag.
+    mixed_TagView tag;
+    /// By its kind.
+    mixed_InsideView by;
+    /// By its kind, maybe.
+    mixed_InsideView of_;
+    /// Its number, stored.
+    int64_t again;
+    /// Its number when it has a value, stored.
+    int64_t some_;
+    uint8_t has_[1];
+} mixed_WholeView;
+static inline bool mixed_WholeView_GetOf(const mixed_WholeView *view, mixed_InsideView *out) {
+    *out = view->of_;
+    return (view->has_[0] & 1u) != 0u;
+}
+static inline bool mixed_WholeView_GetSome(const mixed_WholeView *view, int64_t *out) {
+    *out = view->some_;
+    return (view->has_[0] & 2u) != 0u;
+}
+extern const unsigned char mixed_d_WholeView_L8bd3d405117df1b6;
+
+/// A row that may lack one.
+typedef struct mixed_LackView {
+    /// The key.
+    int64_t n;
+    /// One, maybe.
+    mixed_WholeView whole_;
+    /// After it.
+    int64_t last;
+    uint8_t has_[1];
+} mixed_LackView;
+static inline bool mixed_LackView_GetWhole(const mixed_LackView *view, mixed_WholeView *out) {
+    *out = view->whole_;
+    return (view->has_[0] & 1u) != 0u;
+}
+extern const unsigned char mixed_d_LackView_L6cdd4c30212da145;
+
 /// Exclusive upper bound of the byte length of word, from its refinement ..3.
 #define mixed_Before_kWordLenEnd INT64_C(3)
 
@@ -496,7 +568,7 @@ extern const unsigned char far_d_PostId_Lc5da5d6529663205;
 extern const unsigned char own_d_RelicId_L05fb003e4a09c440;
 bool mixed_d_Reach_Open_Lb749b1c507a77525(mixed_Reach *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
 /// Opens a binary data file of reach: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
-/// Compiled at -O2 or -Os, it takes at most 1456 bytes of stack.
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 1456 bytes of stack; an unoptimized build takes more.
 static inline bool mixed_Reach_Open(mixed_Reach *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
     (void)*(const volatile unsigned char *)&far_d_PostId_Lc5da5d6529663205;
     (void)*(const volatile unsigned char *)&own_d_RelicId_L05fb003e4a09c440;
@@ -539,7 +611,7 @@ typedef struct mixed_Texts {
 typedef struct mixed_TextsRow { uint32_t i_; } mixed_TextsRow;
 bool mixed_d_Texts_Open_L08fc786c7c8ecafa(mixed_Texts *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
 /// Opens a binary data file of texts: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
-/// Compiled at -O2 or -Os, it takes at most 864 bytes of stack.
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 864 bytes of stack; an unoptimized build takes more.
 static inline bool mixed_Texts_Open(mixed_Texts *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
     return mixed_d_Texts_Open_L08fc786c7c8ecafa(v, bytes, len, err);
 }
@@ -573,7 +645,7 @@ typedef struct mixed_Around {
 typedef struct mixed_AroundRow { uint32_t i_; } mixed_AroundRow;
 bool mixed_d_Around_Open_L44b5f88ff367a099(mixed_Around *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
 /// Opens a binary data file of around: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
-/// Compiled at -O2 or -Os, it takes at most 1504 bytes of stack.
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 1504 bytes of stack; an unoptimized build takes more.
 static inline bool mixed_Around_Open(mixed_Around *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
     return mixed_d_Around_Open_L44b5f88ff367a099(v, bytes, len, err);
 }
@@ -615,7 +687,7 @@ typedef struct mixed_Stored {
 typedef struct mixed_StoredRow { uint32_t i_; } mixed_StoredRow;
 bool mixed_d_Stored_Open_L470733badb05a6bf(mixed_Stored *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
 /// Opens a binary data file of stored: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
-/// Compiled at -O2 or -Os, it takes at most 1024 bytes of stack.
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 1024 bytes of stack; an unoptimized build takes more.
 static inline bool mixed_Stored_Open(mixed_Stored *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
     return mixed_d_Stored_Open_L470733badb05a6bf(v, bytes, len, err);
 }
@@ -656,7 +728,7 @@ typedef struct mixed_Bytes {
 typedef struct mixed_BytesRow { uint32_t i_; } mixed_BytesRow;
 bool mixed_d_Bytes_Open_L9f22058e5567c736(mixed_Bytes *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
 /// Opens a binary data file of bytes: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
-/// Compiled at -O2 or -Os, it takes at most 864 bytes of stack.
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 864 bytes of stack; an unoptimized build takes more.
 static inline bool mixed_Bytes_Open(mixed_Bytes *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
     return mixed_d_Bytes_Open_L9f22058e5567c736(v, bytes, len, err);
 }
@@ -709,7 +781,7 @@ typedef struct mixed_Wides {
 typedef struct mixed_WidesRow { uint32_t i_; } mixed_WidesRow;
 bool mixed_d_Wides_Open_Lf74cbd1591fa8c31(mixed_Wides *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
 /// Opens a binary data file of wides: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
-/// Compiled at -O2 or -Os, it takes at most 864 bytes of stack.
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 864 bytes of stack; an unoptimized build takes more.
 static inline bool mixed_Wides_Open(mixed_Wides *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
     return mixed_d_Wides_Open_Lf74cbd1591fa8c31(v, bytes, len, err);
 }
@@ -762,7 +834,7 @@ typedef struct mixed_Shorts {
 typedef struct mixed_ShortsRow { uint32_t i_; } mixed_ShortsRow;
 bool mixed_d_Shorts_Open_L1ff1df5e8bfc3dfb(mixed_Shorts *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
 /// Opens a binary data file of shorts: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
-/// Compiled at -O2 or -Os, it takes at most 864 bytes of stack.
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 864 bytes of stack; an unoptimized build takes more.
 static inline bool mixed_Shorts_Open(mixed_Shorts *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
     return mixed_d_Shorts_Open_L1ff1df5e8bfc3dfb(v, bytes, len, err);
 }
@@ -814,7 +886,7 @@ typedef struct mixed_Helds {
 typedef struct mixed_HeldsRow { uint32_t i_; } mixed_HeldsRow;
 bool mixed_d_Helds_Open_Lf8668a606f939e25(mixed_Helds *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
 /// Opens a binary data file of helds: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
-/// Compiled at -O2 or -Os, it takes at most 864 bytes of stack.
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 864 bytes of stack; an unoptimized build takes more.
 static inline bool mixed_Helds_Open(mixed_Helds *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
     return mixed_d_Helds_Open_Lf8668a606f939e25(v, bytes, len, err);
 }
@@ -846,7 +918,7 @@ typedef struct mixed_Signeds {
 typedef struct mixed_SignedsRow { uint32_t i_; } mixed_SignedsRow;
 bool mixed_d_Signeds_Open_L41c47add1ba34491(mixed_Signeds *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
 /// Opens a binary data file of signeds: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
-/// Compiled at -O2 or -Os, it takes at most 864 bytes of stack.
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 864 bytes of stack; an unoptimized build takes more.
 static inline bool mixed_Signeds_Open(mixed_Signeds *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
     return mixed_d_Signeds_Open_L41c47add1ba34491(v, bytes, len, err);
 }
@@ -878,7 +950,7 @@ typedef struct mixed_Leasts {
 typedef struct mixed_LeastsRow { uint32_t i_; } mixed_LeastsRow;
 bool mixed_d_Leasts_Open_Lb83d162d27f28a0a(mixed_Leasts *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
 /// Opens a binary data file of leasts: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
-/// Compiled at -O2 or -Os, it takes at most 864 bytes of stack.
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 864 bytes of stack; an unoptimized build takes more.
 static inline bool mixed_Leasts_Open(mixed_Leasts *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
     return mixed_d_Leasts_Open_Lb83d162d27f28a0a(v, bytes, len, err);
 }
@@ -896,6 +968,38 @@ static inline bool mixed_Leasts_Find(const mixed_Leasts *v, int64_t key, mixed_L
 void mixed_d_Leasts_Read_Lb83d162d27f28a0a(const mixed_Leasts *v, mixed_LeastsRow row, mixed_LeastView *out);
 static inline void mixed_Leasts_Read(const mixed_Leasts *v, mixed_LeastsRow row, mixed_LeastView *out) {
     mixed_d_Leasts_Read_Lb83d162d27f28a0a(v, row, out);
+}
+
+/// Rows with one and without.
+typedef struct mixed_Lacks {
+    const uint8_t *b_;
+    uint32_t head_;
+    uint32_t rows_;
+    uint32_t dir_;
+    uint32_t keys_;
+    uint32_t order_;
+} mixed_Lacks;
+typedef struct mixed_LacksRow { uint32_t i_; } mixed_LacksRow;
+bool mixed_d_Lacks_Open_L67ecd1e518fc6632(mixed_Lacks *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
+/// Opens a binary data file of lacks: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 1392 bytes of stack; an unoptimized build takes more.
+static inline bool mixed_Lacks_Open(mixed_Lacks *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
+    return mixed_d_Lacks_Open_L67ecd1e518fc6632(v, bytes, len, err);
+}
+static inline uint32_t mixed_Lacks_Len(const mixed_Lacks *v) { return v->rows_; }
+static inline mixed_LacksRow mixed_Lacks_At(const mixed_Lacks *v, uint32_t i) {
+    mixed_LacksRow r;
+    if (i >= v->rows_) CANON_C_TRAP();
+    r.i_ = i;
+    return r;
+}
+bool mixed_d_Lacks_Find_L67ecd1e518fc6632(const mixed_Lacks *v, int64_t key, mixed_LacksRow *out);
+static inline bool mixed_Lacks_Find(const mixed_Lacks *v, int64_t key, mixed_LacksRow *out) {
+    return mixed_d_Lacks_Find_L67ecd1e518fc6632(v, key, out);
+}
+void mixed_d_Lacks_Read_L67ecd1e518fc6632(const mixed_Lacks *v, mixed_LacksRow row, mixed_LackView *out);
+static inline void mixed_Lacks_Read(const mixed_Lacks *v, mixed_LacksRow row, mixed_LackView *out) {
+    mixed_d_Lacks_Read_L67ecd1e518fc6632(v, row, out);
 }
 
 #ifdef __cplusplus

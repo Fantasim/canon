@@ -2,6 +2,7 @@ package cgen
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -10,7 +11,7 @@ import (
 	"github.com/fantasim/canonlang/internal/types"
 )
 
-// reader is a data emit's binary reader being written (CODEGEN.md §8a.12): the file-scope names it took, the texts and refusals its functions name, the literals they compare, its static functions, each after those it calls, the stack each class's checks take (data_stack.go), and the values' own definitions.
+// reader is a data emit's binary reader being written (CODEGEN.md §8a.12): the file-scope names taken, the texts and refusals its functions name, the literals they compare, its static functions, each after those it calls, the stack each class's checks take (data_stack.go), and the values' own definitions.
 type reader struct {
 	g         *gen
 	taken     map[string]bool
@@ -33,9 +34,10 @@ type fnKey struct {
 	self, also string
 }
 
-// newReader is the reader of g's data emit, every word its header and source hold so far taken.
+// newReader is the reader of g's data emit, every word its header and source hold so far taken, and every name another plan holds.
 func newReader(g *gen) *reader {
 	r := &reader{g: g, taken: map[string]bool{}, statics: map[string]string{}, uses: map[string]bool{}, textAt: map[string]int{}, made: map[fnKey]string{}, frames: map[string]int{}}
+	maps.Copy(r.taken, g.held)
 	for _, w := range wordPattern.FindAllString(g.h.String()+g.c.String(), -1) {
 		r.taken[w] = true
 	}
@@ -54,6 +56,7 @@ func (r *reader) name(stem string) string {
 		out = fmt.Sprintf(numberedFormat, base, n)
 	}
 	r.taken[out] = true
+	r.g.statics = append(r.g.statics, out)
 	return out
 }
 
