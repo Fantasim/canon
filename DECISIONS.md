@@ -9301,7 +9301,9 @@ round 2", "PS1 review", "PS2 round 2"):
      is E8005. (3) A C data emit writes the define tables its opens read: those a ref reached from a value
      it selects names. One no such ref names is not written. (4) A package's data emit also calls another
      package's ToName, whose text the armMismatch refusal names a member by. (5) The stack a header
-     states for an open is a bound: no reference row at -O2 or -Os takes more. Reason: a coded id of 65537
+     states for an open is a bound: no reference row at -O2 or -Os takes more. (6) The static names of a
+     .gen.c are no names of CN-08's scope: the generator picks one that neither its own plan nor that of
+     a package whose header the file includes holds. Reason: a coded id of 65537
      with a UInt16 code found the row of code 1, in v0.5.2's baked helpers too; a defines header included
      before a data header rewrote its structs; an unread static table is a warning in C and bytes in the
      program; and a figure a program sizes its stack by must not be an average (the review of
