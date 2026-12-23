@@ -9308,3 +9308,17 @@ round 2", "PS1 review", "PS2 round 2"):
      before a data header rewrote its structs; an unread static table is a warning in C and bytes in the
      program; and a figure a program sizes its stack by must not be an average (the review of
      GEN-C-BINREAD, v0.5.3 run, 2026-12-23).
+
+782. **C: records that hold nothing and ids, readings after the review of their fixes (CODEGEN.md §3.5
+     CN-08, §8a.5 CS-14, §8a.6 CS-20, CS-23; follows 779, 780, 781).** (1) CS-23's one signature in
+     both modes has one exception: for a list or map of optional records that have no view, data mode has
+     ReadAt or ReadValueAt without its out, true when the element is present, and baked, whose At and
+     ValueAt give a row, has neither (780 (2)). (2) A method of finite parameters whose result is a
+     record without a view keeps its cells handle in the view of its record, which therefore has a view,
+     and baked its <Fn>Cell: v0.5.2 has both. Data mode has no Read<Fn>Cell for a required one: there
+     is nothing to read. (3) For 781 (1), a code of up to 32 bits is judged as the 32 bits of the value
+     passed, and a wider one keeps its own type. (4) A #define that has the name of a view's member stays
+     accepted, as in v0.5.2: a point release refuses no program that builds (713); the guide says to
+     include a package's defines header after the generated headers, and 0.6.0 may reserve the names.
+     Reason: v0.5.2's programs keep every name, and a rule that a mode breaks is stated where it breaks
+     (the review of FIX-C-EMPTY, v0.5.3 run, 2026-12-23).
