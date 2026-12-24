@@ -20,6 +20,9 @@ func TestAskedHeaders(t *testing.T) {
 		"/* the\n   __has_include argument (GCC).  */\n// __has_include\n":                     nil,
 		"#error \"the __has_include check\"\n":                                                 nil,
 		"#define HAS_TYPE(NAME) template<class> \\\n struct __has_##NAME : false_type { };\n":  nil,
+		"#define HAS_TYPE(NAME) template<class T> struct __has_##NAME<T> : true_type { };\n":   nil,
+		"/**/ #ifdef __has_include\n#endif /***/\n/** the\n * __has_include **/\n":             nil,
+		"int x; /* a\n*/\n#if __has_include(<a.h>)\n#endif\n":                                  {"a.h"},
 	}
 	for text, want := range keyed {
 		if c := asked(t, text); c.unstable || !slices.Equal(c.asks, want) {
@@ -54,6 +57,16 @@ func TestAskedHeaders(t *testing.T) {
 		"#if CAT(__h, as_include_next)(<a.h>)\n",
 		"const char* s = R\"(\n/*)\";\n#define HAS __has_include\n/**/\n",
 		"#define HAS_IT(NAME) __has_##NAME\n",
+		"int x; /* a\n/*/\n#define HAS __has_include\n/**/\n",
+		"int x; /* a\n#endif /*/\n#define HAS __has_include\n/**/\n",
+		"int x; /* a\n/**/\n#define HAS __has_include\n/**/\n",
+		"int x; /* a\n/* b */\n#define HAS __has_include\n/* c */\n",
+		"#define HAS __has_include(<a.h/**/>)\n",
+		"#define HAS __has_include(<a.h\f>)\n",
+		"#define HAS __has_include(<a.h\v>)\n",
+		"#if ID/**/(__has_include(<a.h>))\n",
+		"#define HAS(defined) defined __has_include\n#if HAS()(<a.h>)\n",
+		"#define struct\n#define HAS(NAME) struct __has_##NAME\n#if HAS(include)(<a.h>)\n",
 	} {
 		if c := asked(t, text); !c.unstable {
 			t.Errorf("%q: asks %q, and is keyed", text, c.asks)
@@ -75,11 +88,14 @@ func asked(t *testing.T, text string) content {
 	return c
 }
 
-// The clock is seen through a splice, blanks after the backslash or not; what a program or an archive holds is no source
-// text, and the bytes of a trigraph in one say nothing.
+// The clock is seen through a splice, blanks after the backslash or not, an #embed however its # is written, and no text is
+// read that holds a zero byte or a carriage return alone, which ends a line. What a program or an archive holds is no source
+// text: the bytes of a trigraph in one say nothing.
 func TestUnstableText(t *testing.T) {
 	for text, want := range map[string]bool{
 		"__TI\\\nME__": true, "__TI\\ \t\nME__": true, "TI\\ ME": false, "??/": true, "!<arch>\n??/": false, "!<thin>\n": true,
+		"a\r\nb\r\n": false, "// a\rb\n": true, "a\r": true, "// a\\\r\r\nb": true, "a\x00b": true, "!<arch>\n\r\x00": false,
+		"#embed <a>": true, "# /* a\n b */ embed <a>": true, "%:embed <a>": true, "??=embed <a>": true, "#define embed": false,
 	} {
 		if c := asked(t, text); c.unstable != want {
 			t.Errorf("%q: unstable %t, want %t", text, c.unstable, want)

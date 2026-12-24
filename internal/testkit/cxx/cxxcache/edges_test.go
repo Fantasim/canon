@@ -131,6 +131,27 @@ func TestUnknownTracingFlag(t *testing.T) {
 	})
 }
 
+// A compile that fails for the flag that traces it alone is run again as given, and never kept.
+func TestRefusedTracingFlag(t *testing.T) {
+	t.Parallel()
+	each(t, func(t *testing.T, cc string) {
+		cache, driver := t.TempDir(), filepath.Join(t.TempDir(), filepath.Base(cc))
+		writeDriver(t, driver, "#!/bin/sh\ncase \"$*\" in *'-###'*) ;; *canonical-system*) echo unknown flag >&2; exit 1;; esac\nexec '"+cc+"' \"$@\"\n")
+		runs := []int{1, 0}
+		if filepath.Base(cc) == gplusplus {
+			runs = []int{2, 2}
+		}
+		for i, want := range runs {
+			p := newProject(t, driver, files())
+			p.cmd.Args = []string{driver, "-I", "inc", "-c", "-o", object, otherFile}
+			n := ran(t, cache, p.cmd)
+			if _, err := os.Stat(filepath.Join(p.dir, object)); n != want || err != nil {
+				t.Errorf("compile %d ran %d times, want %d: %v", i, n, want, err)
+			}
+		}
+	})
+}
+
 // A directory of a file's name is no file: the file that takes its place misses.
 func TestMissKind(t *testing.T) {
 	t.Parallel()

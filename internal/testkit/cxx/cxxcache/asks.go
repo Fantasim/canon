@@ -23,6 +23,12 @@ func joined(text []byte) []byte {
 	}
 }
 
+// strange reports whether data holds what compilers read in ways of their own: a zero byte, or a carriage return alone, which
+// ends a line.
+func strange(data []byte) bool {
+	return bytes.IndexByte(data, 0) >= 0 || bytes.Count(data, []byte(carriage)) != bytes.Count(data, []byte(carriage+lineSep))
+}
+
 // asksOf are the headers the __has_include of text, whose splices are gone, ask for. It reports false when text holds the
 // word, or half of it, in a form that could ask for a header it does not see.
 func asksOf(text []byte) ([]string, bool) {
@@ -49,13 +55,12 @@ func asksOf(text []byte) ([]string, bool) {
 // asksIn is asksOf for one line. A call counts in a condition, or as the whole of a macro: elsewhere, or among the
 // arguments of a macro, the name it asks for may be made of other macros.
 func asksIn(line []byte) ([]string, bool) {
-	line = tested.ReplaceAll(line, []byte("1"))
 	start := condition.FindIndex(line)
 	if start == nil && !constant.Match(line) {
-		return nil, !mentionsAsking(line)
+		return nil, !mentionsAsking(tested.ReplaceAll(line, []byte("1")))
 	}
 	if start != nil {
-		line = line[start[1]:]
+		line = defined.ReplaceAll(line[start[1]:], []byte("1"))
 	}
 	var asks []string
 	for _, m := range call.FindAllSubmatch(line, -1) {

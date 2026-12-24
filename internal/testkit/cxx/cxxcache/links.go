@@ -21,7 +21,7 @@ func (p *plan) linking(dry string) (linking, error) {
 		return linking{}, fmt.Errorf("%w: no link", errUnkeyed)
 	}
 	command := commands[len(commands)-1]
-	linkers, err := p.linkers(dry, command[0])
+	linkers, err := p.linkers(dry, command)
 	if err != nil {
 		return linking{}, err
 	}
@@ -46,14 +46,19 @@ func (p *plan) linking(dry string) (linking, error) {
 	return l, nil
 }
 
-// linkers are the programs that may link when the driver starts the one named: itself, or, for collect2, what it would
-// find by each name it tries, in the driver's directories and then on PATH, and the linker the driver was built with.
-func (p *plan) linkers(dry, named string) ([]string, error) {
+// linkers are the programs that may link when the driver runs command, the last of dry: the one it names, or, for collect2,
+// what that would find by each name it tries, in the driver's directories and then on PATH, and the linker the driver was
+// built with. One that a flag has collect2 look for by another name is not followed.
+func (p *plan) linkers(dry string, command []string) ([]string, error) {
+	named := command[0]
 	if filepath.Base(named) != collector {
 		if !filepath.IsAbs(named) {
 			return nil, fmt.Errorf("%w: linker %s", errUnkeyed, named)
 		}
 		return []string{named}, nil
+	}
+	if slices.ContainsFunc(command, func(word string) bool { return strings.HasPrefix(word, fuseFlag) && word != fuseFlag+bfdName }) {
+		return nil, fmt.Errorf("%w: %s picks the linker", errUnkeyed, fuseFlag)
 	}
 	path := filepath.SplitList(pathOf(p.cmd.Environ()))
 	var own []string

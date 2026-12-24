@@ -4,7 +4,7 @@ import "regexp"
 
 const (
 	// format names the layout and the key's recipe; a change to either changes it.
-	format = "v4"
+	format = "v5"
 
 	listsDir   = "lists"
 	resultsDir = "results"
@@ -68,6 +68,7 @@ const (
 	trigraph    = "??/"
 	splice      = '\\'
 	blanks      = " \t\v\f\r"
+	carriage    = "\r"
 	archive     = "!<arch>"
 	thinArchive = "!<thin>"
 	precompiled = ".gch"
@@ -89,6 +90,8 @@ const (
 	libraryFlag   = "-L"
 	emulationFlag = "-m"
 	sysrootFlag   = "--sysroot="
+	fuseFlag      = "-fuse-ld="
+	bfdName       = "bfd"
 	rootMark      = "="
 	printSysroot  = "--print-sysroot"
 	printScript   = "--verbose"
@@ -184,24 +187,26 @@ var pathOpeners = []string{slash, "\"", "<"}
 // unstableMarks are words every match of unstable holds one of.
 var unstableMarks = []string{"__DATE__", "__TIME", "__has_embed", ".inc", "mbed", trigraph}
 
-// asksPieces are what every name a paste could make __has_include of holds: one of two halves starts or ends the word.
+// asksPieces are what one of the two halves of the word, cut anywhere for a paste, holds. A paste of three parts is not seen.
 var asksPieces = []string{"__has", "_include"}
 
 var (
 	// tempRoot is a directory of one run: the first element, and each below it ending in a number (t.TempDir, os.MkdirTemp).
 	tempRoot = regexp.MustCompile(`^[^/]+(?:/[^/]*[0-9]{3,})*(?:/|$)`)
 	// unstable matches text whose compile depends on more than the bytes read: the clock, a file no channel names, a splice only some languages read.
-	unstable = regexp.MustCompile(`__DATE__|__TIME__|__TIMESTAMP__|\.incbin|\.include\b|#\s*embed|__has_embed|\?\?/`)
-	// remarks matches a comment that starts its line or follows an #endif, and an #error: what they say of __has_include asks for nothing.
-	remarks = regexp.MustCompile(`(?m)^[ \t]*(?:#[ \t]*(?:else|endif)[ \t]*)?(?:/\*(?:[^*]|\*+[^*/])*\*+/|//(?:[^*\n]|\*+[^*/\n])*\**$)|^[ \t]*#[ \t]*error\b(?:[^*\n]|\*+[^*/\n])*\**$`)
-	// condition matches the start of an #if or an #elif, constant a macro without parameters that is one call.
+	unstable = regexp.MustCompile(`__DATE__|__TIME__|__TIMESTAMP__|\.incbin|\.include\b|(?:#|%:|\?\?=)(?:\s|/\*(?:[^*]|\*+[^*/])*\*+/)*embed|__has_embed|\?\?/`)
+	// remarks matches an #error and a comment that starts its line or follows an #endif: they ask for nothing. /*/ may end one opened above.
+	remarks = regexp.MustCompile(`(?m)^[ \t]*(?:#[ \t]*(?:else|endif)[ \t]*)?(?:/\*(?:\*+/|(?:[^*/]|\*+[^*/])(?:[^*]|\*+[^*/])*\*+/)|//(?:[^*\n]|\*+[^*/\n])*\**$)|^[ \t]*#[ \t]*error\b(?:[^*\n]|\*+[^*/\n])*\**$`)
+	// condition matches the start of an #if or an #elif, constant a macro without parameters that is one call for a plain name.
 	condition = regexp.MustCompile(`^[ \t]*#[ \t]*(?:el)?if\b`)
-	constant  = regexp.MustCompile(`^[ \t]*#[ \t]*define[ \t]+\w+[ \t]+__has_include(?:_next)?[ \t]*\([^()]*\)[ \t]*$`)
+	constant  = regexp.MustCompile(`^[ \t]*#[ \t]*define[ \t]+\w+[ \t]+__has_include(?:_next)?[ \t]*\([ \t]*(?:<[\w.+/-]+>|"[^"]*")[ \t]*\)[ \t]*$`)
 	// call captures the header a __has_include asks for, by its own name; an absolute one is not looked up in a directory.
 	call = regexp.MustCompile(`\b__has_include(?:_next)?[ \t]*\([ \t]*(?:<([^/>][^>]*)>|"([^/"][^"]*)")[ \t]*\)`)
-	// tested matches a test whether a name exists, and libstdc++'s has_ templates; applied a macro with arguments.
-	tested  = regexp.MustCompile(`\bdefined[ \t]*(?:\([ \t]*\w+[ \t]*\)|[ \t]\w+)|^[ \t]*#[ \t]*ifn?def[ \t]+\w+|\bstruct[ \t]+__has_##`)
-	applied = regexp.MustCompile(`\w[ \t]*\(`)
+	// defined matches a condition's test whether a name exists; tested a line that is one, and libstdc++'s has_ templates, no call.
+	defined = regexp.MustCompile(`\bdefined[ \t]*(?:\([ \t]*\w+[ \t]*\)|[ \t]\w+)`)
+	tested  = regexp.MustCompile(`^[ \t]*#[ \t]*ifn?def[ \t]+\w+|\bstruct[ \t]+__has_##\w+[ \t]*[:<]`)
+	// applied matches a macro with arguments.
+	applied = regexp.MustCompile(`\w(?:\s|/\*(?:[^*]|\*+[^*/])*\*+/)*\(`)
 	// words are the arguments of a command line a driver prints, quoted or not; escaped is a character a quoted one escapes.
 	words   = regexp.MustCompile(`"(?:[^"\\]|\\.)*"|\S+`)
 	escaped = regexp.MustCompile(`\\(.)`)

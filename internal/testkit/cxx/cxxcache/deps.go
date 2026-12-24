@@ -170,7 +170,7 @@ func readContent(path string) (content, []byte, error) {
 	if !bytes.HasPrefix(data, []byte(elf.ELFMAG)) && !bytes.HasPrefix(data, []byte(archive)) {
 		text := joined(data)
 		asks, all := asksOf(text)
-		c.asks, c.unstable = asks, c.unstable || !all || marked(text) && unstable.Match(text)
+		c.asks, c.unstable = asks, c.unstable || !all || strange(data) || marked(text) && unstable.Match(text)
 	}
 	n, err := needsIn(path, bytes.NewReader(data))
 	c.dirs = n.dirs

@@ -157,6 +157,25 @@ func writingTool(name string) func(*testing.T, *system) {
 	}
 }
 
+// The linker a flag names is found by collect2 alone, and no driver says where: a link by g++ through another than GNU ld is
+// never kept. clang names the one it runs.
+func TestCollectorsNamedLinker(t *testing.T) {
+	t.Parallel()
+	each(t, func(t *testing.T, cc string) {
+		again := map[string]int{lldName: 0, "ld.bfd": 0}
+		if filepath.Base(cc) == gplusplus {
+			again[lldName] = 1
+		}
+		for name, runs := range again {
+			s, own, linker := newSystem(t, cc), filepath.Join("own", filepath.Base(cc)), filepath.Join("tools", name)
+			writingTool(linker)(t, s)
+			writeDriver(t, s.at(t, own), "#!/bin/sh\nexec '"+s.driver+"' -fuse-ld="+strings.TrimPrefix(name, "ld.")+" -Wno-unused-command-line-argument \"$@\"\n")
+			s.driver = filepath.Join(s.dir, own)
+			counts(t, s, []update{{name, idle, 2, 0}, {name + " again", idle, runs, 0}, {"another " + name, replacing(linker), 1, 0}})
+		}
+	})
+}
+
 // gcc hands its linker a plugin of its own: replaced, a link by g++ misses. clang names none.
 func TestMissLinkerPlugin(t *testing.T) {
 	t.Parallel()

@@ -50,7 +50,7 @@ func Run(dir string, cmd *exec.Cmd, run Runner) ([]byte, error) {
 type cache struct{ dir string }
 
 // compile runs p's command with its dependency channels open, and stores a success.
-// A failed link runs again as given: the linker's own option may be what it refused.
+// A command that fails with an option it was not given, the linker's or gcc's, runs again as given: that may be what failed.
 func (c cache) compile(p *plan, run Runner) ([]byte, error) {
 	work, err := os.MkdirTemp("", workDir)
 	if err != nil {
@@ -59,7 +59,7 @@ func (c cache) compile(p *plan, run Runner) ([]byte, error) {
 	defer func() { _ = os.RemoveAll(work) }()
 	start := time.Now()
 	printed, err := run(p.traced(work))
-	if err != nil && p.links() {
+	if err != nil && (p.links() || len(p.tracing) > 0) {
 		return run(p.cmd)
 	}
 	if err != nil {
