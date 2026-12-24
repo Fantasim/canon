@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	cruntime "github.com/fantasim/canonlang/internal/gen/c/runtime"
 	"github.com/fantasim/canonlang/internal/ir"
 )
 
@@ -72,7 +73,7 @@ func (r *reader) cutJudge(j *judging, stem string, units []string) string {
 		calls.WriteString(strings.Join(units[1:], ""))
 	}
 	plain := ""
-	if binWordBytes*words > binPlainBytes {
+	if binWordBytes*words > cruntime.BinPlainBytes {
 		plain = r.use(binStemPlain) + space
 	}
 	r.fns.blank()
@@ -92,7 +93,7 @@ func noteState(words int) string {
 	return w.String()
 }
 
-// fillArea passes a bit area of n bytes, "" for none, its first one kept for a body that reads it.
+// fillArea passes a bit area of n checked bytes, "" for none, its first one kept for a body that reads it.
 func fillArea(n int, body string) string {
 	if n == 0 {
 		return ""
@@ -103,17 +104,21 @@ func fillArea(n int, body string) string {
 	return fmt.Sprintf(binFillAreaText, n)
 }
 
-// cutFill writes the function of stem filling a view from its units, cut into parts when it is too long, plain before each one's type; area is its bit area's size.
-func (r *reader) cutFill(stem, view, plain string, area int, units []string) string {
-	name, head := r.name(stem), fillArea(area, strings.Join(units, ""))
+// cut writes the function filling f's view from its units, cut into parts when it is too long, f.plain before each one's type.
+func (f *fill) cut(view string, units []string) string {
+	r, stem, area := f.r, binStemFill+underscore+f.class.qname, fillArea
+	if f.handed {
+		area = r.passArea
+	}
+	name, head := r.name(stem), area(areaBytes(f.plan.Plan), strings.Join(units, ""))
 	var calls strings.Builder
 	parts := r.parts(units, head)
 	for i, p := range parts {
 		body := strings.Join(p, "")
-		decls, names := usedIn(body, binFileParameter, binBitsParameter, binLevelsParameter)
+		decls, names := usedIn(body, slices.Concat([]parameter{binFileParameter, binBitsParameter}, binCarried)...)
 		part := r.name(fmt.Sprintf(numberedFormat, stem, i+1))
 		r.fns.blank()
-		r.fns.write(fmt.Sprintf(binFillPartText, part, view, decls, body, plain))
+		r.fns.write(fmt.Sprintf(binFillPartText, part, view, decls, body, f.plain))
 		fmt.Fprintf(&calls, binFillPartCallFormat, part, names)
 	}
 	if parts == nil {
@@ -124,6 +129,6 @@ func (r *reader) cutFill(stem, view, plain string, area int, units []string) str
 		head += binUnusedFile
 	}
 	r.fns.blank()
-	r.fns.write(fmt.Sprintf(binFillText, name, view, head, body, plain, r.levelled(name, body)))
+	r.fns.write(fmt.Sprintf(binFillText, name, view, head, body, f.plain, r.levelled(name, head+body)))
 	return name
 }

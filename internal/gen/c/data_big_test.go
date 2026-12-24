@@ -16,14 +16,16 @@ import (
 	"github.com/fantasim/canonlang/internal/testkit/memo"
 )
 
-// The packages too long for a golden, which the tests write and build: wide, a record of many fields with long names; deep, records each holding the one below twice; nest, records whose checks are cut, one in another, and chains of short ones; arms, values of a dependent type of many define arms.
+// The packages too long for a golden, which the tests write and build: wide, a record of many fields with long names; deep, records each holding the one below twice; nest, records whose checks are cut, one in another, and chains of short ones; arms, values of a dependent type of many define arms; knot, a recursive record of many fields of one dependent type; lists, a list of lists many levels deep.
 const (
 	wideName, deepName, nestName, armsName = "wide", "deep", "nest", "arms"
+	knotName, knotFields                   = "knot", 17
 	wideFields, deepLevels                 = 320, 7
 	nestLevels, nestTimes                  = 3, 11
 	chainLinks, manyArms                   = 17, 36
-	// deepLines bounds deep's source, in which each level is written once.
-	deepLines = 2000
+	listsName, listsLevels                 = "lists", 64
+	// deepLines bounds deep's source, in which each level is written once, and listsLines lists', whose accessors each step over a few levels.
+	deepLines, listsLines = 2000, 8000
 	// wideField names a field of wide: with these, the texts of its refusals pass the 65,535 bytes an offset of 16 bits reaches.
 	wideField = "field%dWithANameSoLongThatTheTextsOfTheRefusalsOfAFewHundredSuchFieldsPassWhatAnOffsetOfSixteenBitsReaches" +
 		"AndThenSomeMoreOfItSinceTheFewerFieldsARecordHasTheSoonerItIsCompiledOnEachOfTheRowsThatThisTestCompilesItOn"
@@ -49,6 +51,7 @@ func bigProject(t *testing.T) *dataBuild {
 			"wide/wide.canon": []byte(emitting(wideName, widePackage())), "deep/deep.canon": []byte(emitting(deepName, doubledPackage())),
 			"nest/nest.canon": []byte(emitting(nestName, nestPackage())),
 			"arms/arms.canon": []byte(emitting(armsName, armsPackage())), "arms/codes.h": []byte("#define A_ONE 1\n"),
+			"knot/knot.canon": []byte(emitting(knotName, knotPackage())), "lists/lists.canon": []byte(emitting(listsName, listsPackage())),
 		})
 		return built(t, dir)
 	})
@@ -61,6 +64,11 @@ var declares = regexp.MustCompile("(?m)^(?:(?:record|enum|type|variant|let) |(?:
 func emitting(name, body string) string {
 	body = declares.ReplaceAllString(body, "/// D.\n$0")
 	return "/// D.\n" + fmt.Sprintf("package %[1]s\n\n%[2]s\nemit c { out: \"@out/c/%[1]s\", mode: data }\nemit bin { out: \"@out/bin/%[1]s\" }\n", name, body)
+}
+
+// listsPackage is a record of a list of listsLevels levels.
+func listsPackage() string {
+	return "record Row {\n  ns: " + strings.Repeat("[", listsLevels) + "Int" + strings.Repeat("]", listsLevels) + "\n}\n\nlet row: Row = { ns: [] }\n"
 }
 
 // widePackage is a record of refined fields of four forms, in a value, and in one where it is absent.
@@ -97,6 +105,15 @@ func armsPackage() string {
 	}
 	return "local let codes = load.defines(\"codes.h\", prefix: \"A_\")\n\nenum Kind {" + strings.TrimSuffix(members.String(), ",") + " }\n\ntype Many(k: Kind) = match k {\n" + arms.String() +
 		"}\n\nrecord Row {\n  k: Kind\n  maybe: Many(k)?\n}\n\nlet row: Row = { k: m0, maybe: A_ONE }\n"
+}
+
+// knotPackage is a record that holds itself and knotFields values of a dependent type, each of whose checks keeps words in the level for its note.
+func knotPackage() string {
+	var fields strings.Builder
+	for i := range knotFields {
+		fmt.Fprintf(&fields, "  of%d: Pick(kind)?\n", i)
+	}
+	return "enum Kind { num, text }\n\ntype Pick(k: Kind) = match k {\n  num => Int(0..=9)\n  text => String(..=5)\n}\n\nrecord Row {\n  kind: Kind\n" + fields.String() + "  next: Row?\n}\n\nlet row: Row = { kind: num }\n"
 }
 
 // The texts of nest: the types under its levels; the fields of one level, one of every construct whose checks take stack and none that keeps a word for a note, the dependent ones' discriminants behind a ref; those of one whose dependents keep words and look into records; and a value of each.
@@ -180,7 +197,7 @@ func nestPackage() string {
 	return b.String() + fmt.Sprintf("\nlet nested: N%d = {\n%s}\n\nlet chained: C%d = { kind: num }\n\nlet beside: Beside = {}\n", nestLevels, value.String(), chainLinks)
 }
 
-// CODEGEN.md §2.11 (DECISIONS 435), §8a.6 CS-21, §8a.12 CBR-02, CBR-04: a record of hundreds of fields whose refusals' texts pass 65,535 bytes, and one of doubled levels, are read as binwire reads them and refused as it refuses them, at every item, a record that is absent all zero; no function of either's source is longer than the bound, and the zero of a record is written once.
+// CODEGEN.md §2.11 (DECISIONS 435), §8a.6 CS-21, §8a.12 CBR-02, CBR-04: a record of hundreds of fields whose refusals' texts pass 65,535 bytes, and one of doubled levels, are read as binwire reads them and refused as it refuses them, at every item, a record that is absent all zero; no function of either's source is longer than the bound, and the zero of a record is written once; the accessors to a list of many levels each write the steps over a few.
 func TestCBinReadLong(t *testing.T) {
 	t.Parallel()
 	b := bigProject(t)
@@ -214,8 +231,10 @@ func TestCBinReadLong(t *testing.T) {
 	if n := len(texts(string(b.c["wide/wide.gen.c"]))); n <= bits16Max {
 		t.Errorf("wide's texts are %d bytes, want more than %d", n, bits16Max)
 	}
-	if n := strings.Count(string(b.c["deep/deep.gen.c"]), "\n"); n > deepLines {
-		t.Errorf("deep is %d lines, want at most %d: a level written once", n, deepLines)
+	for i, name := range []string{deepName, listsName} {
+		if n, most := strings.Count(string(b.c[name+"/"+name+".gen.c"]), "\n"), []int{deepLines, listsLines}[i]; n > most {
+			t.Errorf("%s is %d lines, want at most %d: a level written once", name, n, most)
+		}
 	}
 }
 

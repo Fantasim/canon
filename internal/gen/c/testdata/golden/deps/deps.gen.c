@@ -618,11 +618,11 @@ static uint32_t deps_d_peek_deps_Where(const uint8_t *p) {
     return (uint32_t)canon_bin_get_uvarint(&p);
 }
 
-static uint32_t deps_d_peek_deps_Outer(const uint8_t *p) {
+static uint32_t deps_d_peek_deps_Outer(const uint8_t *p, const uint8_t *end) {
     const uint8_t *bits = p;
     p += 1u;
     if (canon_bin_bit(bits, 1u)) {
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) return UINT32_MAX;
     }
     return deps_d_peek_deps_Where(p);
 }
@@ -733,7 +733,7 @@ static bool deps_d_judge_deps_Down(canon_bin_cursor *c, const uint8_t **key) {
         }
     }
     if (n[2] != 0u) {
-        const uint32_t x12 = deps_d_peek_deps_Outer(c->file + n[7]);
+        const uint32_t x12 = deps_d_peek_deps_Outer(c->file + n[7], c->end);
         if (x12 != n[3]) {
             const canon_str text = deps_Kind_ToName((deps_Kind)x12);
             return deps_d_refuse_text(c->err, n[2], 14u, &text);
@@ -918,21 +918,21 @@ static void deps_d_fill_deps_Behind(const uint8_t *b, const uint8_t **pp, deps_B
     *pp = p;
 }
 
-static uint32_t deps_d_peek_deps_Where_1(const uint8_t *p) {
+static uint32_t deps_d_peek_deps_Where_1(const uint8_t *p, const uint8_t *end) {
     const uint8_t *bits = p;
     p += 1u;
     if (!canon_bin_bit(bits, 0u)) return UINT32_MAX;
-    canon_bin_skip_varint(&p);
+    if (!canon_bin_pass_varint(&p, end)) return UINT32_MAX;
     return (uint32_t)canon_bin_get_uvarint(&p);
 }
 
-static uint32_t deps_d_peek_deps_Outer_2(const uint8_t *p) {
+static uint32_t deps_d_peek_deps_Outer_2(const uint8_t *p, const uint8_t *end) {
     const uint8_t *bits = p;
     p += 1u;
     if (canon_bin_bit(bits, 1u)) {
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) return UINT32_MAX;
     }
-    return deps_d_peek_deps_Where_1(p);
+    return deps_d_peek_deps_Where_1(p, end);
 }
 
 static bool deps_d_judge_deps_Gone(canon_bin_cursor *c) {
@@ -983,10 +983,10 @@ static bool deps_d_judge_deps_Gone(canon_bin_cursor *c) {
         if (!canon_bin_bit(bits, 0u)) return deps_d_refuse(c->err, n[1], 20u);
     }
     if (n[2] != 0u) {
-        if (deps_d_peek_deps_Where_1(c->file + n[4]) == UINT32_MAX) return deps_d_refuse(c->err, n[2], 21u);
+        if (deps_d_peek_deps_Where_1(c->file + n[4], c->end) == UINT32_MAX) return deps_d_refuse(c->err, n[2], 21u);
     }
     if (n[3] != 0u) {
-        if (deps_d_peek_deps_Outer_2(c->file + n[5]) == UINT32_MAX) return deps_d_refuse(c->err, n[3], 22u);
+        if (deps_d_peek_deps_Outer_2(c->file + n[5], c->end) == UINT32_MAX) return deps_d_refuse(c->err, n[3], 22u);
     }
     return true;
 }

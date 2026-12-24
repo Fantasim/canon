@@ -15,6 +15,9 @@ var (
 // ErrDataReload is what a data emit's reader is not written for yet (ADR-0031 §9: GEN-C-BINSNAP), wrapped with the value's name.
 var ErrDataReload = errors.New("cgen: an @reload data value, whose snapshot is not written yet")
 
+// ErrDataLevelState is a recursive type whose reader would not fit the state of a level in its word (CODEGEN.md §8a.12 CBR-07, DECISIONS 784 (3)), wrapped with the type and what takes the bits.
+var ErrDataLevelState = errors.New("cgen: a recursive type too large for the state of a level, a word of 32 bits")
+
 // The texts the errors wrap.
 const (
 	fmtWrap      = "%w: %s"
@@ -27,4 +30,6 @@ const (
 	fmtDefine    = "%w: define %s"
 	fmtDefineKey = "%w: define of key %s, which the table's id lacks"
 	fmtColumn    = "%w: no column %q of role %d"
+
+	fmtLevelState = "%w: %s needs %d, for %d classes on its cycle, a class read in %d functions and %d places to go on from below one"
 )

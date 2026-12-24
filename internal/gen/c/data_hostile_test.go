@@ -70,7 +70,7 @@ func TestCBinReadHostile(t *testing.T) {
 	t.Parallel()
 	b := dataProject(t)
 	files, met, variants := 0, map[namedRefusal]bool{}, map[string]int{}
-	for _, g := range b.good(t, dataNames...) {
+	for _, g := range b.good(t, hostileNames...) {
 		one := []asked{g} // a value at a time: the files of all of them are too much memory under -race
 		asks := slices.Concat(hostile(t, one, mutants), pokes(one), keySwaps(t, one), turns(t, one), swaps(t, one, pairs))
 		files += len(asks)
@@ -117,7 +117,7 @@ func namesOf(r *binwire.RefusalError) []cgen.DataRefusal {
 func namedRefusals(t *testing.T, b *dataBuild) []namedRefusal {
 	t.Helper()
 	var out []namedRefusal
-	for _, name := range dataNames {
+	for _, name := range hostileNames {
 		p := b.pkg(t, name)
 		all, err := cgen.DataRefusals(p, cEmit(p))
 		if err != nil {

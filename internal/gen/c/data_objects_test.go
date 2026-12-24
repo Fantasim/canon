@@ -119,7 +119,7 @@ func TestCBinSymbols(t *testing.T) {
 	}
 }
 
-// CODEGEN.md §8a.12 CBR-13: no compiler makes a reader's stores of zero in a row a call of a string function: those of a dependent value of many define arms, there or absent, on every reference row at -O2 and at -Os; and on each hosted one, the rows whose compiler may, those of the same fill cut in parts and those of an absent record of hundreds of fields.
+// CODEGEN.md §8a.12 CBR-13: no compiler makes a reader's stores of zero in a row a call of a string function: those of a dependent value of many define arms, there or absent, on every reference row at -O2 and at -Os; and on each hosted one, the rows whose compiler may, those of the same fill cut in parts, those of an absent record of hundreds of fields and those of the notes a recursive record's level starts with.
 func TestCBinNoStringCall(t *testing.T) {
 	t.Parallel()
 	const (
@@ -141,7 +141,7 @@ func TestCBinNoStringCall(t *testing.T) {
 	for _, row := range readerRows(t) {
 		sources := []string{armsName + "/" + armsName}
 		if row.Hosted {
-			sources = append(sources, cutArms, wideName+"/"+wideName)
+			sources = append(sources, cutArms, wideName+"/"+wideName, knotName+"/"+knotName)
 		}
 		for _, src := range sources {
 			for _, opt := range []string{"-O2", "-Os"} {

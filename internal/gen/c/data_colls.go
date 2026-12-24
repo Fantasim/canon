@@ -6,6 +6,7 @@ import (
 	"slices"
 
 	"github.com/fantasim/canonlang/internal/binwire"
+	cruntime "github.com/fantasim/canonlang/internal/gen/c/runtime"
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
 )
@@ -51,7 +52,7 @@ func judgeList(j *judging, depth int, t *ir.TypeRef) string {
 	return ""
 }
 
-// judgeMap is a map or a dependent map: its count, its keys and their repeats, its values as list elements, then its count's refinement (BINARY.md §4.8, §6.3).
+// judgeMap is a map: its count, its keys and their repeats, its values as list elements, then its count's refinement (BINARY.md §4.8, §6.3).
 func judgeMap(j *judging, depth int, t *ir.TypeRef) string {
 	j.block(depth, func(depth int) {
 		n := j.count(depth, t, 1)
@@ -117,7 +118,7 @@ func (j *judging) outside(depth int, t *ir.TypeRef, n tally) {
 	if n.late != "" {
 		cond, n.at = fmt.Sprintf(binDiffersFormat, n.late, zeroRow), n.late
 	}
-	j.refuse(depth, cond, n.at, j.r.refusal(binVariantElementCount, j.site, ir.RangeText(t)))
+	j.refuse(depth, cond, n.at, j.r.refusal(cruntime.BinVariantElementCount, j.site, ir.RangeText(t)))
 }
 
 // bitSet reads a set of n bits in place and gives the local that holds its place.
@@ -131,7 +132,7 @@ func (j *judging) bitSet(depth int, n string) string {
 func (j *judging) run(depth int, t *ir.TypeRef, n string) {
 	switch t.Kind {
 	case types.Bool:
-		if notes := j.take(func() { j.noteNones(depth+1, t.NoneArgs, binOffsetCall) }); notes != "" {
+		if notes := j.take(func() { j.noteNones(depth+1, t.NoneArgs, cruntime.BinOffsetCall) }); notes != "" {
 			j.w.textf(depth, binWhenText, fmt.Sprintf(binDiffersFormat, n, zeroRow))
 			j.w.write(notes)
 			j.w.text(depth, blockClose)
@@ -197,21 +198,26 @@ func (j *judging) mask(depth int, t *ir.TypeRef) {
 		j.r.fail(j.site)
 		return
 	}
+	n, x := j.local()
+	j.w.textf(depth, binReadMaskText, n, fmt.Sprintf(hexWordFormat, maskOf(en)))
+	if cond := lengthOutside(t, fmt.Sprintf(binMaskCountFormat, x)); cond != "" {
+		j.refuse(depth, cond, atOf(n), j.r.refusal(cruntime.BinVariantElementCount, j.site, ir.RangeText(t)))
+	}
+}
+
+// maskOf are the bits of an `enc=bits` enum's members, retired ones included.
+func maskOf(en *ir.Enum) uint64 {
 	all := uint64(0)
 	for _, m := range en.Members {
 		all |= uint64(max(m.Code, 0))
 	}
-	n, x := j.local()
-	j.w.textf(depth, binReadMaskText, n, fmt.Sprintf(hexWordFormat, all))
-	if cond := lengthOutside(t, fmt.Sprintf(binMaskCountFormat, x)); cond != "" {
-		j.refuse(depth, cond, atOf(n), j.r.refusal(binVariantElementCount, j.site, ir.RangeText(t)))
-	}
+	return all
 }
 
 // inner are the types a value of type t holds itself: a collection's keys and elements, an optional's or a literal union's base, a named type's parts; none for a scalar and a ref.
 func inner(t *ir.TypeRef) []*ir.TypeRef {
 	switch {
-	case t.Kind == types.Map, t.Kind == types.DepMap:
+	case t.Kind == types.Map:
 		return []*ir.TypeRef{t.Key, t.Elem}
 	case t.Kind == types.Ref:
 		return nil

@@ -1684,8 +1684,9 @@ bool forms_d_Items_FindBySlug_L3b5125ee7487b293(const forms_Items *v, canon_str 
     for (i = 0u; i < v->rows_; ++i) {
         uint32_t len;
         const uint8_t *p = canon_bin_row_at(v->b_, v->head_, v->dir_, v->rows_, i, &len);
+        const uint8_t *const end = p + len;
         p += 2u;
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
         if (canon_str_eq(canon_bin_get_str(&p), key)) {
             out->i_ = i;
             return true;

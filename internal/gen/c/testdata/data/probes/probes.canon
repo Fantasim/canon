@@ -1,0 +1,32 @@
+/// The rows whose handles the review of DECISIONS 784 passed to each other's accessors; the test writes them (probeRows).
+package probes
+
+/// A tree.
+record Tree {
+  /// Its name.
+  name: String
+  /// Those below it.
+  kids: [Tree]
+}
+
+/// A flag, a bit of a mask.
+enum Flag @codes(UInt8) { one = 1, eight = 8 }
+
+/// A row.
+record Row {
+  /// A tree.
+  tree: Tree
+  /// Numbers, whose bytes may read as anything.
+  ns: [Int]
+  /// Words.
+  names: [String]
+  /// Words' numbers.
+  pairs: {String: Int}
+  /// Flags as a mask.
+  flags: [Flag] where it.isUnique() @json(bits)
+  /// The last bytes of the row, the very last of all with its high bit set, as in a varint that goes on.
+  z: Float
+}
+
+emit c { out: "@out/c/probes", mode: data }
+emit bin { out: "@out/bin/probes" }

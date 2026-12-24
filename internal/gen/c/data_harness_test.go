@@ -29,10 +29,15 @@ const (
 	binRuntime = "canon_c_bin."
 )
 
-// dataNames are the fixtures with a data emit c, in name order; shapeName is one more, of a hundred fields in several chunks, which has no golden.
-var dataNames = []string{"bags", "coded", "deps", "forms", "groves", "held", "hollow", "mixed", "nested", "plain", "refs", "single", "sorts", "trees", "users", "vec"}
+// dataNames are the fixtures with a data emit c and a golden, in name order; knotsName is one more, of what their cycles and sets have none of, and shapeName one of a hundred fields in several chunks. hostileNames are those read damaged, readNames those of the program that reads them all.
+var (
+	dataNames    = []string{"bags", "coded", "deps", "forms", "groves", "held", "hollow", "mixed", "nested", "plain", "refs", "single", "sorts", "trees", "users", "vec"}
+	hostileNames = append(slices.Clone(dataNames), knotsName)
+	readNames    = append(slices.Clone(hostileNames), shapeName)
+)
 
 const (
+	knotsName = "knots"
 	shapeName = "shape"
 	// shapeRows is its number of rows: three chunks of BINARY.md §5.4, the last one short; one in retiredEvery is retired.
 	shapeRows    = 520
@@ -54,7 +59,7 @@ func dataProject(t *testing.T) *dataBuild {
 	return dataBuilt.Get(t, "the data fixtures' build", func() *dataBuild { return built(t, dataSources(t)) })
 }
 
-// dataSources is a copy of the data fixtures' project, shape's table written as its rows' numbers.
+// dataSources is a copy of the data fixtures' project, shape's table written as its rows' numbers, probes' (data_handles_test.go), and knots' enums.
 func dataSources(t *testing.T) string {
 	t.Helper()
 	dir := fixture.Project(t, dataDir)
@@ -64,10 +69,27 @@ func dataSources(t *testing.T) string {
 		if i%retiredEvery == 1 {
 			b.WriteString("  retired")
 		}
-		fmt.Fprintf(&b, "  r%d { n: %d }\n", i, i)
+		fmt.Fprintf(&b, "  r%d { n: %[1]d, ns: [%[1]d, 7] }\n", i)
 	}
-	writeInto(t, dir, map[string][]byte{shapeName + "/rows.canon": []byte(b.String() + "}\n")})
+	writeInto(t, dir, map[string][]byte{shapeName + "/rows.canon": []byte(b.String() + "}\n"), probesName + "/rows.canon": []byte(probeRows()), knotsName + "/enums.canon": []byte(knotEnums())})
 	return dir
+}
+
+// knotEnums are the enums of 40, 512 and 513 members of knots.
+func knotEnums() string {
+	var b strings.Builder
+	b.WriteString("package " + knotsName + "\n")
+	for _, e := range []struct {
+		name, member string
+		n            int
+	}{{"Grade", "g", 40}, {"Edge", "e", 512}, {"Past", "p", 513}} {
+		fmt.Fprintf(&b, "\n/// One of %d.\nenum %s {", e.n, e.name)
+		for i := range e.n {
+			fmt.Fprintf(&b, " %s%d,", e.member, i)
+		}
+		b.WriteString(" }\n")
+	}
+	return b.String()
 }
 
 // built builds the project at dir through canon build, without writing; a finding fails t.

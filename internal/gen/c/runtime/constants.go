@@ -81,6 +81,71 @@ const (
 	CParamSnapshot, CParamFiles       = "s", "in"
 )
 
+// The reads of canon_c_bin.h a generated reader makes at its place p, each moving it past an item (CODEGEN.md §8a.12 CBR-04, DECISIONS 784): a row's own, whose bytes Open checked.
+const (
+	BinGetSigned, BinGetUnsigned = "canon_bin_get_svarint(&p)", "canon_bin_get_uvarint(&p)"
+	BinGetStr, BinGetFloatFormat = "canon_bin_get_str(&p)", "canon_bin_get_f%d(&p, &%s);"
+	BinGetBool, BinGetOrdinal    = "*p++ != 0u", "(uint32_t)canon_bin_get_uvarint(&p)"
+	BinRowBytes                  = "canon_bin_le32(p - 4)" // of a value's one row, from its first byte
+)
+
+// Those of a handle's bytes, none of them past end: one that traps at an item which does not end by it, one that is false there and gives the item, one that steps over it.
+const (
+	BinTakeSigned, BinTakeUnsigned      = "canon_bin_take_svarint(&p, end)", "canon_bin_take_uvarint(&p, end)"
+	BinTakeStr, BinTakeFloatFormat      = "canon_bin_take_str(&p, end)", "canon_bin_take_f%d(&p, end, &%s);"
+	BinTakeOrdinalFormat, BinTakeBool   = "canon_bin_take_ordinal(&p, end, %du)", "canon_bin_take_ordinal(&p, end, 2u) != 0u"
+	BinTakeBitFormat, BinPlaceFormat    = "canon_bin_take_bit(p, end, %s)", "canon_bin_place(v->b_, end, %s, %s)"
+	BinNextFormat, BinNextOrdinalFormat = "canon_bin_next_%s(&p, end, &%s)", "canon_bin_next_ordinal(&p, end, %du, &%s)"
+	BinNextSvarint, BinNextUvarint      = "svarint", "uvarint"
+	BinNextStr, BinNextCount            = "str", "count"
+	BinPassFormat                       = "canon_bin_pass(&p, end, %s)"
+	BinPassVarint, BinPassStr           = "canon_bin_pass_varint(&p, end)", "canon_bin_pass_str(&p, end)"
+)
+
+// The variants of E8154 a generated reader refuses with (BINARY.md §6.6), whose texts diag holds, as canon_bin_code's enumerators name them, CANON_BIN_ aside (CBR-09), and what starts a site's place in one.
+const (
+	BinVariantValue, BinVariantByteLength, BinVariantElementCount = "VALUE", "BYTE_LENGTH", "ELEMENT_COUNT"
+	BinVariantAbsentBit, BinVariantNeverPresent                   = "ABSENT_BIT", "NEVER_PRESENT"
+	BinVariantNoneArg, BinVariantArmMismatch                      = "NONE_ARG", "ARM_MISMATCH"
+	BinVariantNoEntry, BinVariantUnknownValue                     = "NO_ENTRY", "UNKNOWN_VALUE"
+	BinVariantMember, BinVariantSelector, BinVariantArm           = "MEMBER", "SELECTOR", "ARM"
+	BinVariantLiteral, BinVariantKeyField, BinVariantCodeField    = "LITERAL", "KEY_FIELD", "CODE_FIELD"
+	BinSitePlace, BinFnMark                                       = "{site", "$"
+)
+
+// The checks of a row (CODEGEN.md §8a.12 CBR-02): the places the reader c is at, what it reads, a Float outside its refinement, a Bool's name.
+const (
+	BinOffsetCall, BinAreaAt, BinBackFormat         = "canon_bin_offset(c)", "(uint32_t)(bits - c->file)", "canon_bin_offset(c) - %du"
+	BinItemBool, BinItemF64, BinItemF32, BinItemStr = "byte01", "f64", "f32", "str"
+	BinOutsideFormat, BinFloatBitsFormat            = "%[1]s(canon_bin_le%[2]d(c->p - %[3]d), %[4]s, %[5]s)", "UINT%d_C(0x%x)"
+	BinBoolNameFormat                               = "canon_str_of(%s != 0u ? \"true\" : \"false\")"
+)
+
+// The most stack an open takes (CBR-07), a bound over every reference row at -O2 and -Os, frames and return addresses, each beside the most the data fixtures and the long packages take there.
+const (
+	BinStackOpen   = 704 // the open and the runtime below it: 544 measured, and 720 with a row's checks compiled into it, a level more (gcc x86-64 -O2)
+	BinStackLevel  = 160 // one function checking a class or a part of it, its kept words aside: 128 measured, and 144 in a part of a hundred fields (gcc x86-64 -Os)
+	BinStackCopies = 2   // what a class keeps for its notes: once in its array, once where gcc and clang spill it
+	BinStackLoop   = 64  // what one loop inside another keeps
+	BinPlainBytes  = 128 // kept words past which clang zeroes them with a call (CBR-13)
+)
+
+// A data value's container and accessors (CBR-01, CBR-03, CBR-04): its members and the places of a checked head they hold, its open's words, its accessors' arguments and reads.
+const (
+	BinMemberPrefix                                        = "v->"
+	BinHeadHead, BinHeadRows, BinHeadDir                   = "h->head", "h->k.rows", "h->dir"
+	BinHeadKeys, BinHeadText, BinHeadOrder, BinHeadRetired = "h->k.keys", "h->k.text", "h->k.order", "h->retired"
+	BinOpenParams, BinOpenArgs                             = "%s *v, const uint8_t *bytes, size_t len, canon_bin_error *err", "v, bytes, len, err"
+	BinOpenScratchParams, BinOpenScratchArgs               = "%s *v, const uint8_t *bytes, size_t len, uint32_t *scratch, size_t scratch_bytes, canon_bin_error *err", "v, bytes, len, scratch, scratch_bytes, err"
+	BinExpectFormat, BinIDArg, BinReadsMark                = "{%s, %s, %du, (uint8_t)%s, (uint8_t)%s}", "&id", "@reads@"
+	BinJudgeRowFormat, BinHeadKeysArg, BinRowFirstArg      = "            if (!%s(&c%s)) return false;\n", "&h->k", "&key"
+	BinEnterRow                                            = "            if (!canon_bin_enter(&c)) return false;\n"
+	BinFindArgs, BinGetArgs, BinFindStr, BinFindInt        = "v, key, out", "v, id", "canon_bin_find_str", "canon_bin_find_int"
+	BinKeysDecl, BinKeysSetFormat, BinOrdinalOfFormat      = "    canon_bin_keys k;\n", "%s(v, &k);", "(int64_t)%s(%s)"
+	BinRowKeyStr, BinRowKeyInt                             = "canon_bin_key_str(&k, row.i_)", "canon_bin_key_int(&k, row.i_)"
+	BinRowRetired                                          = "canon_bin_bit(v->b_ + v->retired_, row.i_)"
+)
+
 // C names' own parts: a count's and a code index's words, reference layout's d_, the include guard's ends (CODEGEN.md §3.3 CN-02, §3.5 CN-08), C's reserved shapes (_X, __ and C17 §7.31's library shapes) and the word CN-01 keeps for canon.
 const (
 	CCount, CLiveCount, COrdinalOfCode = "Count", "LiveCount", "OrdinalOfCode"
@@ -88,4 +153,12 @@ const (
 	CReservedPattern                   = `^(_[A-Z]|E[0-9A-Z]|(is|to|str|mem|wcs)[a-z])|__`
 	CMemberPattern                     = `^_[A-Z]|__` // the shapes CN-06's appended _ cannot clear (DECISIONS 746 (1))
 	CCanon                             = "canon"
+)
+
+// The texts and refusals of a reader (CBR-13): a text's place, a refusal's row, the bytes past which their offsets take 32 bits, a define table's arguments.
+const (
+	BinTextFormat, BinTextMemberFormat, BinTextValueFormat = "%s(%du)", "char t%d[%d];", "%s,"
+	BinRefusalFormat                                       = "{CANON_BIN_%s, %du, %du, %du},"
+	BinWideTexts                                           = 65535
+	BinDefineArgs                                          = "%[1]s.value, %[1]s.ends, %[1]s.text, %[2]du"
 )

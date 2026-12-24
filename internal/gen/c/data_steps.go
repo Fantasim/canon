@@ -3,9 +3,11 @@ package cgen
 import (
 	_ "embed"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/fantasim/canonlang/internal/binwire"
+	cruntime "github.com/fantasim/canonlang/internal/gen/c/runtime"
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
 )
@@ -32,6 +34,8 @@ var (
 	binCycleRefusedText string
 	//go:embed text/bin/cycle_skip.txt
 	binCycleSkipText string
+	//go:embed text/bin/cycle_entry.txt
+	binCycleEntryText string
 	//go:embed text/bin/levels.txt
 	binLevelsText string
 	//go:embed text/bin/above.txt
@@ -63,7 +67,7 @@ func (r *reader) judgeCycle(t ir.Type, o judged) string {
 	name := r.name(binStemJudge + underscore + t.QName())
 	params, _ := o.params()
 	r.fns.blank()
-	r.fns.write(fmt.Sprintf(binCycleJudgeText, name, params, cy.start(t), r.use(binStemDown), cy.words, link, refused, r.use(binStemUp), place, up, cy.calls("c", ""), t.QName()))
+	r.fns.write(fmt.Sprintf(binCycleJudgeText, name, params, cy.settled(cy.start(t)), r.use(binStemDown), cy.words, link, refused, r.use(binStemUp), place, up, cy.calls("c", ""), t.QName(), cy.bits.part))
 	return name
 }
 
@@ -107,27 +111,23 @@ func aboveSource(r *reader, _ string) string {
 	return fmt.Sprintf(binAboveText, r.use(binStemAbove), r.use(binStemLevels))
 }
 
-// levelled is the parameter function name takes for the levels its body steps over in, "" for a body that passes no recursive value; pass and above are then what its callers pass for it.
+// levelled are the parameters function name takes for what its body steps over: the end of the bytes, and, for one that passes a recursive value, where its levels go and how many may; pass and above are then what its callers pass for them.
 func (r *reader) levelled(name, body string) string {
-	decl, _ := usedIn(body, binLevelsParameter)
-	r.deep[name] = decl != ""
-	return decl
+	decls, names := usedIn(body, binCarried...)
+	r.carried[name] = names
+	return decls
 }
 
-// pass is a caller's own levels, or those after the level it steps over.
-func (r *reader) pass(name string) string {
-	if !r.deep[name] {
-		return ""
-	}
-	return argSep + binLevelsVar
-}
+// pass is a caller's own end and levels, or those after the level it steps over.
+func (r *reader) pass(name string) string { return r.carried[name] }
 
-// above is the scratch after what it holds, where the levels of what was read last were.
+// above is a row's end, and the scratch after what it holds, where the levels of what was read last were.
 func (r *reader) above(name string) string {
-	if !r.deep[name] {
-		return ""
+	out := strings.Replace(r.carried[name], argSep+binEndVar, argSep+binRowEnd, 1)
+	if !strings.Contains(out, binLevelsVar) {
+		return out
 	}
-	return argSep + fmt.Sprintf(callFormat, r.use(binStemAbove), binScratchVar)
+	return strings.NewReplacer(binLevelsVar, fmt.Sprintf(callFormat, r.use(binStemAbove), binScratchVar), binLeftVar, binMostLevels).Replace(out)
 }
 
 // begin takes the words a level of a class being judged starts with.
@@ -182,7 +182,7 @@ func (st *steps) alone(r *reader, stem string, text func(name, decls string) str
 	decls, args := usedIn(body, st.form.params...)
 	r.fns.blank()
 	r.fns.write(text(name, decls))
-	st.cycle.fns = append(st.cycle.fns, stepFn{state: fmt.Sprintf(binArmFormat, st.cycle.index(st.at.of)+1, binFirstPart), name: name, args: args})
+	st.cycle.fns = append(st.cycle.fns, stepFn{class: st.cycle.index(st.at.of) + 1, name: name, args: args})
 }
 
 // keyedSteps checks the elements of keyed list t, of the class' own cycle: each in a level below, whose key's place is left there, then the keys, sorted in the scratch, once the last is read or one is refused, then its count's refinement, the count read again (BINARY.md §6.3).
@@ -193,7 +193,7 @@ func (j *judging) keyedSteps(depth int, t *ir.TypeRef, n tally) {
 	st.down(&down, 1, rec)
 	refuse := j.take(func() {
 		if cond := lengthOutside(t, indexVar); cond != "" {
-			j.refuse(1, cond, at, j.r.refusal(binVariantElementCount, j.site, ir.RangeText(t)))
+			j.refuse(1, cond, at, j.r.refusal(cruntime.BinVariantElementCount, j.site, ir.RangeText(t)))
 		}
 	})
 	element := j.r.element(t)
@@ -202,10 +202,15 @@ func (j *judging) keyedSteps(depth int, t *ir.TypeRef, n tally) {
 
 // levelsOf is the most words a level of a recursive value takes in a value of type t, 0 for a type that holds none: checked, in the scratch, the Lv of its rows (CBR-07, CBR-08), and stepped over, in an accessor's array.
 func (r *reader) levelsOf(t *ir.TypeRef) (checked, passed int) {
+	met := map[*stepClass]bool{}
 	holdAny([]*ir.TypeRef{t}, func(t *ir.TypeRef) bool {
-		if r.recursive(t) {
+		if !r.recursive(t) {
+			return false
+		}
+		if classes := r.cycleOf(t.Named); !met[classes[0]] { // each cycle once
+			met[classes[0]] = true
 			checked = max(checked, r.levels[t.Named])
-			passed = max(passed, r.passWords(&cycle{classes: r.cycleOf(t.Named)}))
+			passed = max(passed, r.passWords(&cycle{classes: classes}))
 		}
 		return false
 	})
@@ -238,22 +243,40 @@ func (r *reader) passWords(cy *cycle) int {
 	return most
 }
 
-// skipCycle writes the function stepping over a checked value of recursive class t, and its cycle's step functions once.
+// skipCycle writes the function stepping over a value of recursive class t: its cycle's step functions and the loop over them once, which a cycle of several classes starts in the state of the one it is given.
 func (r *reader) skipCycle(t ir.Type) string {
-	outer := r.steps
-	cy := r.walk(fnKey{word: binStemSkip}, t, &skipForm, r.skipStep)
-	r.steps = outer
-	if cy.words > r.passWords(cy) {
-		r.fail(t.QName())
+	var cy *cycle
+	r.apart(binLeaveStep, func() { cy = r.walk(fnKey{word: binStemSkip}, t, &skipForm, r.skipStep) })
+	start, first := cy.settled(cy.start(t)), cy.classes[0].class.qname
+	if slices.ContainsFunc(cy.classes, func(c *stepClass) bool { x, ok := c.of.(ir.Type); return ok && x != t }) {
+		if cy.loop == "" {
+			cy.loop = r.name(binStemSkipCycle + underscore + first)
+			r.skipLoop(cy, cy.loop, fmt.Sprintf(binCycleOfFormat, first), binStartVar, argSep+binStartParam)
+		}
+		name := r.name(binStemSkip + underscore + t.QName())
+		call := fmt.Sprintf(callFormat, cy.loop, binSteppedPlace+r.pass(cy.loop)+argSep+start)
+		r.fns.blank()
+		r.fns.write(fmt.Sprintf(binCycleEntryText, name, r.levelled(name, call), call))
+		return name
 	}
-	calls, from := cy.calls("pp", fmt.Sprintf("w + %d", cy.words)), ""
+	name := r.name(binStemSkip + underscore + t.QName())
+	r.skipLoop(cy, name, t.QName(), start, "")
+	return name
+}
+
+// skipLoop writes function name, the loop stepping over a value of what, from the state start.
+func (r *reader) skipLoop(cy *cycle, name, what, start, param string) {
+	if cy.words > r.passWords(cy) {
+		r.fail(what)
+	}
+	calls, from := cy.calls(binSteppedPlace, fmt.Sprintf("w + %d", cy.words)), ""
 	if _, names := usedIn(calls, binFromParameter); names != "" {
 		from = "    const uint8_t *const from = *pp;\n"
 	}
-	name := r.name(binStemSkip + underscore + t.QName())
 	r.fns.blank()
-	r.fns.write(fmt.Sprintf(binCycleSkipText, name, cy.start(t), calls, cy.words, t.QName(), from))
-	return name
+	text := fmt.Sprintf(binCycleSkipText, name, start, calls, cy.words, what, from, cy.bits.part, param)
+	r.levelled(name, text)
+	r.fns.write(text)
 }
 
 // skipStep writes the step functions stepping over class st.at.
@@ -272,7 +295,7 @@ func (r *reader) skipStep(st *steps) {
 			r.skipOne(&w, s)
 			units = append(units, w.String())
 		}
-		units[0] = st.pass(areaBytes(plan.Plan), strings.Join(units, ""))
+		units[0] = st.pass(r, areaBytes(plan.Plan), strings.Join(units, ""))
 		st.write(r, binStemPass, units, 0)
 		return
 	}
@@ -286,16 +309,19 @@ func (r *reader) skipStep(st *steps) {
 			cases.WriteString(r.skipCase(i, c))
 		}
 	}
-	st.alone(r, binStemPass, func(name, decls string) string { return fmt.Sprintf(binStepPassText, name, decls, cases.String()) }, cases.String())
+	st.alone(r, binStemPass, func(name, decls string) string {
+		return fmt.Sprintf(binStepPassText, name, decls, cases.String(), len(x.Cases))
+	}, cases.String()+binEndVar)
 }
 
 // pass steps over the bit area of a class of n bytes, its offset kept for the steps that read it.
-func (st *steps) pass(n int, body string) string {
+func (st *steps) pass(r *reader, n int, body string) string {
 	if n == 0 {
 		return ""
 	}
+	step := indent + r.passed(countText(n)) + newline
 	if _, names := usedIn(body, binBitsParameter); names == "" {
-		return indent + skipBytes(n) + newline
+		return step
 	}
-	return fmt.Sprintf("    bits = p;\n    p += %du;\n    %s = (uint32_t)(bits - from);\n", n, st.bits)
+	return "    bits = p;\n" + step + fmt.Sprintf("    %s = (uint32_t)(bits - from);\n", st.bits)
 }

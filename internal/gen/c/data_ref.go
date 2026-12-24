@@ -98,15 +98,15 @@ func judgeRef(j *judging, depth int, t *ir.TypeRef) string {
 	}
 	if k.set == nil && k.rec != nil {
 		s := search{k.id(), idVar, k.helper(cruntime.CFromWire), x}
-		j.search(depth, s, at, binVariantUnknownValue, localText(x))
+		j.search(depth, s, at, cruntime.BinVariantUnknownValue, localText(x))
 	}
 	if defines != nil {
 		s := search{intType(bits64, true), valueVar, j.r.use(binStemDefine), x + argSep + j.r.definedIn(defines)}
-		j.search(depth, s, at, binVariantUnknownValue, localText(x))
+		j.search(depth, s, at, cruntime.BinVariantUnknownValue, localText(x))
 	}
 	if self {
 		s := search{countType, rowVar, finder(k.wire), binKeysVar + argSep + columnKey(k.wire, x)}
-		j.search(depth, s, at, binVariantNoEntry, j.r.wireText(k, x))
+		j.search(depth, s, at, cruntime.BinVariantNoEntry, j.r.wireText(k, x))
 	}
 	return x
 }
@@ -128,7 +128,7 @@ func (j *judging) codedKey(depth int, k keyForm, at string) string {
 	b := types.Basic{K: types.Int, Bits: k.set.Bits, Signed: k.set.Signed}
 	j.item(depth, n, b, b.Signed)
 	code := columnKey(k.wire, x)
-	j.w.textf(depth, binRefuseWithText, fmt.Sprintf(binNotHeldFormat, j.r.held(k), code), j.r.refuser(binStemRefuseNumber), at, j.r.refusal(binVariantUnknownValue, j.site, ""), code)
+	j.w.textf(depth, binRefuseWithText, fmt.Sprintf(binNotHeldFormat, j.r.held(k), code), j.r.refuser(binStemRefuseNumber), at, j.r.refusal(cruntime.BinVariantUnknownValue, j.site, ""), code)
 	return x
 }
 
@@ -196,9 +196,9 @@ func (k keyForm) idOf(x string) string { return fmt.Sprintf(doubleCastFormat, k.
 // finder is the search of a key column holding keys of type t (BINARY.md §5.5).
 func finder(t ir.TypeRef) string {
 	if t.Kind == types.String {
-		return binFindStr
+		return cruntime.BinFindStr
 	}
-	return binFindInt
+	return cruntime.BinFindInt
 }
 
 // columnKey is a key read into x as its column holds it: a String, or a number as an int64_t.
@@ -213,10 +213,10 @@ func columnKey(t ir.TypeRef, x string) string {
 func judgeUnion(j *judging, depth int, t *ir.TypeRef) string {
 	n, x, cond := j.n+1, "", ""
 	body := j.take(func() {
-		x = j.ordinal(depth, len(t.Literals)+1, binVariantSelector, t)
+		x = j.ordinal(depth, len(t.Literals)+1, cruntime.BinVariantSelector, t)
 		j.w.textf(depth, binBaseOpenText, x)
 		if cond = j.spelled(t, j.value(depth+1, t.Elem)); cond != "" {
-			j.refuse(depth+1, cond, atOf(n), j.r.refusal(binVariantLiteral, binwire.TypeName(t), ""))
+			j.refuse(depth+1, cond, atOf(n), j.r.refusal(cruntime.BinVariantLiteral, binwire.TypeName(t), ""))
 		}
 		j.w.text(depth, blockClose)
 	})
@@ -265,7 +265,7 @@ func judgeDependent(j *judging, depth int, t *ir.TypeRef) string {
 	}
 	n, nt, none := j.n+1, j.noteOf(t, dep), slices.ContainsFunc(dep.ByMember, func(b int) bool { return b < 0 })
 	at := j.at(depth, n, none || nt.judges())
-	x := j.ordinal(depth, len(dep.ByMember), binVariantArm, t)
+	x := j.ordinal(depth, len(dep.ByMember), cruntime.BinVariantArm, t)
 	j.noteDependent(depth, nt, at, x)
 	j.w.textf(depth, binSwitchOpenText, x)
 	outer := j.define

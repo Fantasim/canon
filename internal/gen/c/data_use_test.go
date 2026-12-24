@@ -125,7 +125,7 @@ func TestCBinByteOrder(t *testing.T) {
 	t.Parallel()
 	b := dataProject(t)
 	for _, name := range slices.Sorted(maps.Keys(b.c)) {
-		reader := strings.HasSuffix(name, ".gen.c") && slices.Contains(append(slices.Clone(dataNames), shapeName), filepath.Dir(name))
+		reader := strings.HasSuffix(name, ".gen.c") && slices.Contains(readNames, filepath.Dir(name))
 		if !reader && !strings.HasPrefix(filepath.Base(name), binRuntime) {
 			continue
 		}

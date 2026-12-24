@@ -6,11 +6,9 @@
 #endif
 
 #define CANON_BIN_MAX_FILE UINT32_C(0x40000000) /* 2^30 bytes */
-#define CANON_BIN_MAX_COUNT 16777215u           /* of rows, and of elements */
 #define CANON_BIN_MAX_SCHEMA 486u               /* bytes of a schema identifier */
 #define CANON_BIN_MIN_HEAD 32u
 #define CANON_BIN_HEAD_CRC 8u /* the head's last bytes: its checksum, then four zeros */
-#define CANON_BIN_CHUNK_ROWS 256u
 #define CANON_BIN_FORMAT 1u
 
 /* The fixed header's places. */
@@ -920,11 +918,6 @@ bool canon_bin_find_int(const canon_bin_keys *k, int64_t key, uint32_t *row) { r
 
 /* ---- chunks ---- */
 
-/* Where chunk c starts: the head's end, or the previous chunk's. */
-static uint32_t canon_bin_chunk_start(const uint8_t *b, uint32_t head, uint32_t dir, uint32_t c) {
-    return c == 0u ? head : canon_bin_le32(b + dir + 8u * (c - 1u));
-}
-
 bool canon_bin_read_chunk(const canon_bin_head *h, uint32_t c, canon_bin_chunk *k, canon_bin_error *err) {
     const uint8_t *b = h->k.b;
     const uint8_t *entry = b + h->dir + 8u * c;
@@ -966,8 +959,21 @@ const uint8_t *canon_bin_row_at(const uint8_t *b, uint32_t head, uint32_t dir, u
     return ends + 4u * (left < CANON_BIN_CHUNK_ROWS ? left : CANON_BIN_CHUNK_ROWS) + from;
 }
 
-uint32_t canon_bin_file_end(const uint8_t *b, uint32_t head, uint32_t dir, uint32_t rows) {
-    return canon_bin_chunk_start(b, head, dir, (rows + CANON_BIN_CHUNK_ROWS - 1u) / CANON_BIN_CHUNK_ROWS);
+canon_bin_varint canon_bin_next_varint(const uint8_t *p, const uint8_t *end) {
+    canon_bin_varint r;
+    uint32_t shift = 0u;
+    r.p = NULL;
+    r.v = (uint64_t)*p++ - 0x80u;
+    while (p != end && shift != 63u) { /* at most ten bytes, the last of one bit */
+        const uint8_t byte = *p++;
+        shift += 7u;
+        r.v |= (uint64_t)(byte & 0x7Fu) << shift;
+        if (byte < 0x80u) {
+            if (byte != 0u && (shift != 63u || byte == 1u)) r.p = p;
+            break;
+        }
+    }
+    return r;
 }
 
 /* ---- checked reads ---- */

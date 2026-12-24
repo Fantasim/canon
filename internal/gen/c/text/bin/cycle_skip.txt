@@ -1,18 +1,25 @@
-/* Steps over a checked value of %[5]s, a level at a time, its levels in words. */
-static void %[1]s(const uint8_t **pp, uint32_t *words) {
+/* Steps over a value of %[5]s, a level at a time, its levels in words, at most left of them: false for one that does not end by end or has more. */
+static bool %[1]s(const uint8_t **pp, const uint8_t *end, uint32_t *words, uint32_t left%[8]s) {
 %[6]s    uint32_t *w = words;
     uint32_t next;
+    if (left == 0u) return false;
+    --left;
     w[0] = %[2]s;
     for (;;) {
-        switch (w[0] >> 12) {
-%[3]s        default: return;
+        switch (w[0] >> %[7]d) {
+%[3]s        default: return false;
         }
         if (next > 2u) {
+            if (left == 0u) return false;
+            --left;
             w += %[4]du;
             w[0] = next;
         } else if (next == 1u) {
-            if (w == words) return;
+            if (w == words) return true;
+            ++left;
             w -= %[4]du;
+        } else if (next == 0u) {
+            return false;
         }
     }
 }

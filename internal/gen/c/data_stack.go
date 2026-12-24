@@ -4,13 +4,14 @@ import (
 	"slices"
 
 	"github.com/fantasim/canonlang/internal/binwire"
+	cruntime "github.com/fantasim/canonlang/internal/gen/c/runtime"
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
 )
 
 // stackOf is the most stack the open of d takes at -O2 or -Os on a reference row, in bytes, as its header states it (CODEGEN.md §8a.12 CBR-07; TestCBinStack measures it): the open and the runtime below it, then the functions checking the deepest row, one inside another.
 func (r *reader) stackOf(d *dataValue) int {
-	return binStackOpen + r.stackIn(d.rowType(), map[ir.Type]int{})
+	return cruntime.BinStackOpen + r.stackIn(d.rowType(), map[ir.Type]int{})
 }
 
 // stackIn is the most stack the functions checking a value of type t take, those of the classes below it included: a class's own, and for a variant the one that calls its case's; a collection's those of what it holds.
@@ -29,7 +30,7 @@ func (r *reader) stackIn(t *ir.TypeRef, met map[ir.Type]int) int {
 		for _, c := range x.Cases {
 			most = max(most, r.frames[x.QName()+qnameSep+c.Name]+r.stackUnder(classParts(c.Fields, c.Methods), met))
 		}
-		most += binStackLevel
+		most += cruntime.BinStackLevel
 	} else {
 		most = r.frames[t.Named.QName()] + r.stackUnder(partsOf(t.Named), met)
 	}
@@ -47,7 +48,7 @@ func (r *reader) stackCycle(t ir.Type, met map[ir.Type]int) int {
 		}
 		most = max(most, r.frames[c.class.qname]+r.stackUnder(parts, met))
 	}
-	met[t] = binStackLevel + most
+	met[t] = cruntime.BinStackLevel + most
 	return met[t]
 }
 
@@ -56,7 +57,7 @@ func (r *reader) stackBeside(cy *cycle, x *ir.Variant, met map[ir.Type]int) int 
 	most := 0
 	for _, c := range x.Cases {
 		if cy.index(c) < 0 {
-			most = max(most, binStackLevel+r.frames[x.QName()+qnameSep+c.Name]+r.stackUnder(classParts(c.Fields, c.Methods), met))
+			most = max(most, cruntime.BinStackLevel+r.frames[x.QName()+qnameSep+c.Name]+r.stackUnder(classParts(c.Fields, c.Methods), met))
 		}
 	}
 	return most
@@ -73,11 +74,11 @@ func (r *reader) stackUnder(parts []*ir.TypeRef, met map[ir.Type]int) int {
 
 // frameBytes is the most stack the functions checking j's class take beside those they call: a level each, two for one cut into parts, the words it keeps for its notes twice, a compiler holding them in places of their own beside the array, its key sets, and what each loop inside another keeps.
 func frameBytes(j *judging, words int, cut bool) int {
-	n := binStackLevel + binStackLoop*j.deepest
+	n := cruntime.BinStackLevel + cruntime.BinStackLoop*j.deepest
 	if cut {
-		n += binStackLevel
+		n += cruntime.BinStackLevel
 	}
-	return n + binStackCopies*binWordBytes*words + j.sets
+	return n + cruntime.BinStackCopies*binWordBytes*words + j.sets
 }
 
 // deepType reports a type whose values nest past the levels a file may have (BINARY.md §7), whose checks count them.

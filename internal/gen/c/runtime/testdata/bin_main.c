@@ -8,13 +8,26 @@
  *                                              refusal; claimed is the length given, 0 for the bytes'
  *   need <the same>                            the scratch that verdict needs, then the verdict
  *   item <op> <a> <b> <hex>                    one checked read: its value and the bytes left, or the refusal's text
+ *   bound <op> <a> <hex>                       one decoder of a handle's bytes, which end at the hex's: its value and the bytes left,
+ *                                              "no" where it gives false, "trap" where it traps
+ *   place <size> <from> <at> <file or ->       canon_bin_place in a file of size bytes, or in none: the offset, or "no"
  *   judge <strs|ints> <scratch bytes> <hex>    a map's keys, one after another to the bytes' end
  *   tree <scratch bytes> <hex>                 a recursive map, by its levels in the scratch
  *   text <code> <template or -> <cap> <offset> <args>...   canon_bin_fail, then canon_bin_render into cap bytes
  * A refusal is printed as its offset, then its text, or its variant where the template holds a site. */
 #include <inttypes.h>
+#include <setjmp.h>
 #include <stdio.h>
 #include <stdlib.h>
+
+/* A trap comes back to the case that meant one (bound_case). */
+static jmp_buf trap_back;
+static int trap_wanted;
+static void trapped(void) {
+    if (trap_wanted == 0) abort();
+    longjmp(trap_back, 1);
+}
+#define CANON_C_TRAP() trapped()
 
 #include "canon_c_bin.c"
 
@@ -321,15 +334,15 @@ static bool read_item(canon_bin_cursor *c, const char *op, const char *a, const 
         printf("%" PRId64, o->i);
     } else if (canon_str_eq(name, canon_str_of("uint"))) {
         if (!canon_bin_read_uint(c, strtoull(a, NULL, 10), TYPE("UInt16"), &o->u)) return false;
-        canon_bin_skip_varint(&again);
+        (void)canon_bin_get_uvarint(&again);
         printf("%" PRIu64, o->u);
     } else if (canon_str_eq(name, canon_str_of("ordinal"))) {
         if (!canon_bin_read_ordinal(c, (uint32_t)strtoul(a, NULL, 10), ordinal_code(b), TYPE("UInt16"), &o->n)) return false;
-        canon_bin_skip_varint(&again);
+        (void)canon_bin_get_uvarint(&again);
         printf("%lu", (unsigned long)o->n);
     } else if (canon_str_eq(name, canon_str_of("count"))) {
         if (!canon_bin_read_count(c, (uint32_t)strtoul(a, NULL, 10), &o->n)) return false;
-        canon_bin_skip_varint(&again);
+        (void)canon_bin_get_uvarint(&again);
         printf("%lu", (unsigned long)o->n);
     } else if (canon_str_eq(name, canon_str_of("bits"))) {
         if (!canon_bin_read_bits(c, (uint32_t)strtoul(a, NULL, 10), &o->bits) || o->bits != again) return false;
@@ -396,6 +409,111 @@ static void item_case(char *f[MAX_FIELDS]) {
     } else { /* whichever check failed, the cursor stands at the item and nothing is written */
         if (c.p != b || !untouched(&o, sizeof o)) exit(9);
         print_refusal(&err, "item.cbin");
+    }
+    free(b);
+}
+
+/* ---- the decoders of the bytes a handle names ---- */
+
+/* The block that ends with the case's bytes, one more before them, so that none of no bytes is read either; where they start and end, and where the decoder is in them. */
+static struct {
+    uint8_t *block;
+    const uint8_t *b;
+    const uint8_t *p;
+    const uint8_t *end;
+} bound;
+
+/* The decoder op, given a, prints what it read; false where it gives false. */
+static bool bounded(canon_str op, uint64_t a) {
+    const uint8_t **const pp = &bound.p;
+    const uint8_t *const end = bound.end;
+    canon_str t;
+    uint64_t u;
+    int64_t i;
+    double d;
+    float g;
+    uint32_t n;
+    if (canon_str_eq(op, canon_str_of("next uvarint"))) {
+        if (!canon_bin_next_uvarint(pp, end, &u)) return false;
+        printf("%" PRIu64, u);
+    } else if (canon_str_eq(op, canon_str_of("take uvarint"))) {
+        u = canon_bin_take_uvarint(pp, end);
+        printf("%" PRIu64, u);
+    } else if (canon_str_eq(op, canon_str_of("next svarint"))) {
+        if (!canon_bin_next_svarint(pp, end, &i)) return false;
+        printf("%" PRId64, i);
+    } else if (canon_str_eq(op, canon_str_of("take svarint"))) {
+        i = canon_bin_take_svarint(pp, end);
+        printf("%" PRId64, i);
+    } else if (canon_str_eq(op, canon_str_of("next ordinal"))) {
+        if (!canon_bin_next_ordinal(pp, end, (uint32_t)a, &n)) return false;
+        printf("%lu", (unsigned long)n);
+    } else if (canon_str_eq(op, canon_str_of("take ordinal"))) {
+        n = canon_bin_take_ordinal(pp, end, (uint32_t)a);
+        printf("%lu", (unsigned long)n);
+    } else if (canon_str_eq(op, canon_str_of("next count"))) {
+        if (!canon_bin_next_count(pp, end, &n)) return false;
+        printf("%lu", (unsigned long)n);
+    } else if (canon_str_eq(op, canon_str_of("next str"))) {
+        if (!canon_bin_next_str(pp, end, &t)) return false;
+        printf("%.*s", (int)t.len, t.ptr);
+    } else if (canon_str_eq(op, canon_str_of("take str"))) {
+        t = canon_bin_take_str(pp, end);
+        printf("%.*s", (int)t.len, t.ptr);
+    } else if (canon_str_eq(op, canon_str_of("take f64"))) {
+        canon_bin_take_f64(pp, end, &d);
+        printf("%016" PRIx64, bits_of(&d, sizeof d));
+    } else if (canon_str_eq(op, canon_str_of("take f32"))) {
+        canon_bin_take_f32(pp, end, &g);
+        printf("%08" PRIx64, bits_of(&g, sizeof g));
+    } else if (canon_str_eq(op, canon_str_of("take bit"))) {
+        printf("%d", canon_bin_take_bit(bound.p, end, (uint32_t)a) ? 1 : 0);
+    } else if (canon_str_eq(op, canon_str_of("pass"))) {
+        return canon_bin_pass(pp, end, a);
+    } else if (canon_str_eq(op, canon_str_of("pass varint"))) {
+        return canon_bin_pass_varint(pp, end);
+    } else if (canon_str_eq(op, canon_str_of("pass str"))) {
+        return canon_bin_pass_str(pp, end);
+    } else {
+        exit(2);
+    }
+    return true;
+}
+
+static void bound_case(char *f[MAX_FIELDS]) {
+    size_t n, i;
+    uint8_t *own = bytes_of(f[3], &n);
+    bound.block = (uint8_t *)block(n + 1u);
+    for (i = 0u; i < n; ++i) bound.block[i + 1u] = own[i];
+    free(own);
+    bound.b = bound.p = bound.block + 1;
+    bound.end = bound.b + n;
+    trap_wanted = 1;
+    if (setjmp(trap_back) != 0) {
+        printf("trap\n");
+    } else if (bounded(canon_str_of(f[1]), strtoull(f[2], NULL, 10))) {
+        printf(" left %lu\n", (unsigned long)(bound.end - bound.p));
+    } else {
+        if (bound.p != bound.b) exit(20); /* what is refused is not stepped over */
+        printf("no\n");
+    }
+    trap_wanted = 0;
+    free(bound.block);
+}
+
+/* The place at offset from of a file of size bytes and at bytes after it: its offset, or "no"; from has a sign. */
+static void place_case(char *f[MAX_FIELDS]) {
+    const size_t size = (size_t)strtoull(f[1], NULL, 10);
+    uint8_t *b = (uint8_t *)block(size);
+    const uint8_t *const file = f[4][0] == '-' ? NULL : b;
+    const uintptr_t base = (uintptr_t)file, by = (uintptr_t)strtoull(f[2] + 1, NULL, 10); /* never an address that wraps */
+    const uintptr_t to = f[2][0] == '-' ? (by > base ? 0u : base - by) : (by > UINTPTR_MAX - base ? UINTPTR_MAX : base + by);
+    const unsigned char *const from = (const unsigned char *)to;
+    const uint8_t *const p = canon_bin_place(file, file == NULL ? NULL : b + size, from, strtoull(f[3], NULL, 10));
+    if (p == NULL) {
+        printf("no\n");
+    } else {
+        printf("%lu\n", (unsigned long)(p - b));
     }
     free(b);
 }
@@ -576,6 +694,10 @@ int main(void) {
             file_case(f);
         } else if (canon_str_eq(op, canon_str_of("item")) && n == 5) {
             item_case(f);
+        } else if (canon_str_eq(op, canon_str_of("bound")) && n == 4) {
+            bound_case(f);
+        } else if (canon_str_eq(op, canon_str_of("place")) && n == 5) {
+            place_case(f);
         } else if (canon_str_eq(op, canon_str_of("judge")) && n == 4) {
             judge_case(f);
         } else if (canon_str_eq(op, canon_str_of("tree")) && n == 3) {

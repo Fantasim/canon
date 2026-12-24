@@ -42,4 +42,7 @@ let nodes: table Node = {
   retired b { label: "C" }
 }
 
+/// A tone, one retired between two that are not.
+enum Tone { low, retired mid, high }
+
 emit c { out: "@out/edges" }

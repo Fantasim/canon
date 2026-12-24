@@ -725,160 +725,185 @@ static void bags_d_keys_Bags(const bags_Bags *v, canon_bin_keys *k) {
     k->form = (uint8_t)CANON_BIN_KEYS_STRING;
 }
 
-static void bags_d_fill_bags_Bag(const uint8_t *b, const uint8_t **pp, bags_BagView *out) {
+static void bags_d_fill_bags_Bag(const uint8_t *b, const uint8_t **pp, bags_BagView *out, const uint8_t *end) {
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
     p += 1u;
     out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->ints.p_ = p;
         out->ints.n_ = n1;
         out->ints.at_ = 0u;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            canon_bin_skip_varint(&p);
+            if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
         }
     }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->small.p_ = p;
         out->small.n_ = n1;
         out->small.at_ = 0u;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            canon_bin_skip_varint(&p);
+            if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
         }
     }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->bytes.p_ = p;
         out->bytes.n_ = n1;
         out->bytes.at_ = 0u;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            canon_bin_skip_varint(&p);
+            if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
         }
     }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->bigs.p_ = p;
         out->bigs.n_ = n1;
         out->bigs.at_ = 0u;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            canon_bin_skip_varint(&p);
+            if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
         }
     }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->bools.p_ = p;
         out->bools.n_ = n1;
         out->bools.at_ = 0u;
-        p += (n1 + 7u) / 8u;
+        if (!canon_bin_pass(&p, end, (n1 + 7u) / 8u)) CANON_C_TRAP();
     }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->texts.p_ = p;
         out->texts.n_ = n1;
         out->texts.at_ = 0u;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            (void)canon_bin_get_str(&p);
+            if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
         }
     }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->floats.p_ = p;
         out->floats.n_ = n1;
         out->floats.at_ = 0u;
-        p += (size_t)n1 * 8u;
+        if (!canon_bin_pass(&p, end, (uint64_t)n1 * 8u)) CANON_C_TRAP();
     }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->halves.p_ = p;
         out->halves.n_ = n1;
         out->halves.at_ = 0u;
-        p += (size_t)n1 * 4u;
+        if (!canon_bin_pass(&p, end, (uint64_t)n1 * 4u)) CANON_C_TRAP();
     }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->waits.p_ = p;
         out->waits.n_ = n1;
         out->waits.at_ = 0u;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            canon_bin_skip_varint(&p);
+            if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
         }
     }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->kinds.p_ = p;
         out->kinds.n_ = n1;
         out->kinds.at_ = 0u;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            canon_bin_skip_varint(&p);
+            if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
         }
     }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->metals.p_ = p;
         out->metals.n_ = n1;
         out->metals.at_ = 0u;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            canon_bin_skip_varint(&p);
+            if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
         }
     }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->relics.p_ = p;
         out->relics.n_ = n1;
         out->relics.at_ = 0u;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            canon_bin_skip_varint(&p);
+            if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
         }
     }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->beasts.p_ = p;
         out->beasts.n_ = n1;
         out->beasts.at_ = 0u;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            (void)canon_bin_get_str(&p);
+            if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
         }
     }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->towns.p_ = p;
         out->towns.n_ = n1;
         out->towns.at_ = 0u;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            (void)canon_bin_get_str(&p);
+            if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
         }
     }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->words.p_ = p;
         out->words.n_ = n1;
         out->words.at_ = 0u;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            if (canon_bin_get_uvarint(&p) == 0u) {
-                (void)canon_bin_get_str(&p);
+            {
+                uint32_t x3;
+                if (!canon_bin_next_ordinal(&p, end, 3u, &x3)) CANON_C_TRAP();
+                if (x3 == 0u) {
+                    if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
+                }
             }
         }
     }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->maybeIds.p_ = p;
         out->maybeIds.n_ = n1;
         out->maybeIds.at_ = 0u;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            if (canon_bin_get_uvarint(&p) == 0u) {
-                canon_bin_skip_varint(&p);
+            {
+                uint32_t x3;
+                if (!canon_bin_next_ordinal(&p, end, 2u, &x3)) CANON_C_TRAP();
+                if (x3 == 0u) {
+                    if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
+                }
             }
         }
     }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->peers.p_ = p;
         out->peers.n_ = n1;
         out->peers.at_ = 0u;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            (void)canon_bin_get_str(&p);
+            if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
         }
     }
     out->flags.p_ = p;
@@ -895,23 +920,21 @@ static void bags_d_fill_bags_Bag(const uint8_t *b, const uint8_t **pp, bags_BagV
     out->wides.n_ = canon_c_popcount64(canon_bin_get_uvarint(&p));
     out->wides.at_ = 0u;
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->last.p_ = p;
         out->last.n_ = n1;
         out->last.at_ = 0u;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            canon_bin_skip_varint(&p);
+            if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
         }
     }
     *pp = p;
 }
 
-/* The n bytes from p on lie in the file v reads. */
-static bool bags_d_within_Bags(const bags_Bags *v, const unsigned char *p, uint32_t n) {
-    uint32_t end;
-    if (v->b_ == NULL) return false;
-    end = canon_bin_file_end(v->b_, v->head_, v->dir_, v->rows_);
-    return n <= end && (uintptr_t)p - (uintptr_t)v->b_ <= end - n;
+/* The end of the file v reads, NULL for an empty v. */
+static const uint8_t *bags_d_end_Bags(const bags_Bags *v) {
+    return v->b_ == NULL ? NULL : v->b_ + canon_bin_file_end(v->b_, v->head_, v->dir_, v->rows_);
 }
 
 static bool bags_d_judge_bags_Part(canon_bin_cursor *c) {
@@ -1383,316 +1406,340 @@ static void bags_d_keys_Nests(const bags_Nests *v, canon_bin_keys *k) {
     k->form = (uint8_t)CANON_BIN_KEYS_ORDINAL;
 }
 
-static void bags_d_skip_bags_Part(const uint8_t **pp) {
+static bool bags_d_skip_bags_Part(const uint8_t **pp, const uint8_t *end) {
     const uint8_t *p = *pp;
-    const uint8_t *bits = p;
-    p += 1u;
-    (void)bits;
-    canon_bin_skip_varint(&p);
-    canon_bin_skip_varint(&p);
+    if (!canon_bin_pass(&p, end, 1u)) return false;
+    if (!canon_bin_pass_varint(&p, end)) return false;
+    if (!canon_bin_pass_varint(&p, end)) return false;
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) return false;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            canon_bin_skip_varint(&p);
+            if (!canon_bin_pass_varint(&p, end)) return false;
         }
     }
     *pp = p;
+    return true;
 }
 
-static void bags_d_skip_bags_Act(const uint8_t **pp) {
+static bool bags_d_skip_bags_Act(const uint8_t **pp, const uint8_t *end) {
     const uint8_t *p = *pp;
-    switch ((uint32_t)canon_bin_get_uvarint(&p)) {
+    uint32_t k;
+    if (!canon_bin_next_ordinal(&p, end, 2u, &k)) return false;
+    switch (k) {
     case 1u: {
-        const uint8_t *bits = p;
-        p += 0u;
-        (void)bits;
         {
-            const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+            uint32_t n1;
+            if (!canon_bin_next_count(&p, end, &n1)) return false;
             for (uint32_t i2 = n1; i2 != 0u; --i2) {
-                canon_bin_skip_varint(&p);
+                if (!canon_bin_pass_varint(&p, end)) return false;
             }
         }
         {
-            const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+            uint32_t n1;
+            if (!canon_bin_next_count(&p, end, &n1)) return false;
             for (uint32_t i2 = n1; i2 != 0u; --i2) {
-                canon_bin_skip_varint(&p);
+                if (!canon_bin_pass_varint(&p, end)) return false;
             }
             for (uint32_t i2 = n1; i2 != 0u; --i2) {
-                (void)canon_bin_get_str(&p);
+                if (!canon_bin_pass_str(&p, end)) return false;
             }
         }
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) return false;
         break;
     }
     default: break;
     }
     *pp = p;
+    return true;
 }
 
-static void bags_d_skip_own_Spot(const uint8_t **pp) {
+static bool bags_d_skip_own_Spot(const uint8_t **pp, const uint8_t *end) {
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
-    p += 1u;
-    (void)bits;
-    canon_bin_skip_varint(&p);
+    if (!canon_bin_pass(&p, end, 1u)) return false;
+    if (!canon_bin_pass_varint(&p, end)) return false;
     if (canon_bin_bit(bits, 0u)) {
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) return false;
     }
-    canon_bin_skip_varint(&p);
+    if (!canon_bin_pass_varint(&p, end)) return false;
     *pp = p;
+    return true;
 }
 
-static void bags_d_skip_hollow_Void(const uint8_t **pp) {
+static bool bags_d_skip_hollow_Void(const uint8_t **pp, const uint8_t *end) {
     const uint8_t *p = *pp;
-    const uint8_t *bits = p;
-    p += 1u;
-    (void)bits;
+    if (!canon_bin_pass(&p, end, 1u)) return false;
     *pp = p;
+    return true;
 }
 
-static void bags_d_skip_hollow_Husk(const uint8_t **pp) {
+static bool bags_d_skip_hollow_Husk(const uint8_t **pp, const uint8_t *end) {
     const uint8_t *p = *pp;
-    const uint8_t *bits = p;
-    p += 1u;
-    (void)bits;
-    bags_d_skip_hollow_Void(&p);
+    if (!canon_bin_pass(&p, end, 1u)) return false;
+    if (!bags_d_skip_hollow_Void(&p, end)) return false;
     *pp = p;
+    return true;
 }
 
-static void bags_d_skip_hollow_Shape(const uint8_t **pp) {
+static bool bags_d_skip_hollow_Shape(const uint8_t **pp, const uint8_t *end) {
     const uint8_t *p = *pp;
-    switch ((uint32_t)canon_bin_get_uvarint(&p)) {
+    uint32_t k;
+    if (!canon_bin_next_ordinal(&p, end, 3u, &k)) return false;
+    switch (k) {
     case 1u: {
         const uint8_t *bits = p;
-        p += 1u;
-        (void)bits;
+        if (!canon_bin_pass(&p, end, 1u)) return false;
         if (canon_bin_bit(bits, 0u)) {
-            canon_bin_skip_varint(&p);
+            if (!canon_bin_pass_varint(&p, end)) return false;
         }
         if (canon_bin_bit(bits, 1u)) {
-            (void)canon_bin_get_str(&p);
+            if (!canon_bin_pass_str(&p, end)) return false;
         }
         if (canon_bin_bit(bits, 2u)) {
-            if (canon_bin_get_uvarint(&p) == 0u) {
-                (void)canon_bin_get_str(&p);
+            {
+                uint32_t x2;
+                if (!canon_bin_next_ordinal(&p, end, 3u, &x2)) return false;
+                if (x2 == 0u) {
+                    if (!canon_bin_pass_str(&p, end)) return false;
+                }
             }
         }
         if (canon_bin_bit(bits, 4u)) {
-            canon_bin_skip_varint(&p);
+            if (!canon_bin_pass_varint(&p, end)) return false;
         }
         if (canon_bin_bit(bits, 5u)) {
-            bags_d_skip_hollow_Husk(&p);
+            if (!bags_d_skip_hollow_Husk(&p, end)) return false;
         }
         break;
     }
     case 2u: {
-        const uint8_t *bits = p;
-        p += 0u;
-        (void)bits;
-        bags_d_skip_hollow_Husk(&p);
+        if (!bags_d_skip_hollow_Husk(&p, end)) return false;
         break;
     }
     default: break;
     }
     *pp = p;
+    return true;
 }
 
-static void bags_d_skip_hollow_Bits(const uint8_t **pp) {
+static bool bags_d_skip_hollow_Bits(const uint8_t **pp, const uint8_t *end) {
     const uint8_t *p = *pp;
-    const uint8_t *bits = p;
-    p += 1u;
-    (void)bits;
+    if (!canon_bin_pass(&p, end, 1u)) return false;
     *pp = p;
+    return true;
 }
 
-static void bags_d_fill_bags_Nest(const uint8_t *b, const uint8_t **pp, bags_NestView *out) {
+static void bags_d_fill_bags_Nest(const uint8_t *b, const uint8_t **pp, bags_NestView *out, const uint8_t *end) {
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
     p += 1u;
     out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
     out->kind = (bags_Kind)canon_bin_get_uvarint(&p);
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->grid.p_ = p;
         out->grid.n_ = n1;
         out->grid.at_ = 0u;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
             {
-                const uint32_t n3 = (uint32_t)canon_bin_get_uvarint(&p);
+                uint32_t n3;
+                if (!canon_bin_next_count(&p, end, &n3)) CANON_C_TRAP();
                 for (uint32_t i4 = n3; i4 != 0u; --i4) {
-                    canon_bin_skip_varint(&p);
+                    if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
                 }
             }
         }
     }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->deep.p_ = p;
         out->deep.n_ = n1;
         out->deep.at_ = 0u;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
             {
-                const uint32_t n3 = (uint32_t)canon_bin_get_uvarint(&p);
+                uint32_t n3;
+                if (!canon_bin_next_count(&p, end, &n3)) CANON_C_TRAP();
                 for (uint32_t i4 = n3; i4 != 0u; --i4) {
                     {
-                        const uint32_t n5 = (uint32_t)canon_bin_get_uvarint(&p);
-                        p += (n5 + 7u) / 8u;
+                        uint32_t n5;
+                        if (!canon_bin_next_count(&p, end, &n5)) CANON_C_TRAP();
+                        if (!canon_bin_pass(&p, end, (n5 + 7u) / 8u)) CANON_C_TRAP();
                     }
                 }
             }
         }
     }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->parts.p_ = p;
         out->parts.n_ = n1;
         out->parts.at_ = 0u;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            bags_d_skip_bags_Part(&p);
+            if (!bags_d_skip_bags_Part(&p, end)) CANON_C_TRAP();
         }
     }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->acts.p_ = p;
         out->acts.n_ = n1;
         out->acts.at_ = 0u;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            bags_d_skip_bags_Act(&p);
+            if (!bags_d_skip_bags_Act(&p, end)) CANON_C_TRAP();
         }
     }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->spots.p_ = p;
         out->spots.n_ = n1;
         out->spots.at_ = 0u;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            bags_d_skip_own_Spot(&p);
+            if (!bags_d_skip_own_Spot(&p, end)) CANON_C_TRAP();
         }
     }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->shapes.p_ = p;
         out->shapes.n_ = n1;
         out->shapes.at_ = 0u;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            bags_d_skip_hollow_Shape(&p);
+            if (!bags_d_skip_hollow_Shape(&p, end)) CANON_C_TRAP();
         }
     }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->ints.p_ = p;
         out->ints.n_ = n1;
         out->ints.at_ = (n1 + 7u) / 8u;
-        p += (n1 + 7u) / 8u;
+        if (!canon_bin_pass(&p, end, (n1 + 7u) / 8u)) CANON_C_TRAP();
         for (uint32_t i2 = bags_d_present(p - (n1 + 7u) / 8u, n1); i2 != 0u; --i2) {
-            canon_bin_skip_varint(&p);
+            if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
         }
     }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->bools.p_ = p;
         out->bools.n_ = n1;
         out->bools.at_ = (n1 + 7u) / 8u;
-        p += (n1 + 7u) / 8u;
-        p += bags_d_present(p - (n1 + 7u) / 8u, n1);
+        if (!canon_bin_pass(&p, end, (n1 + 7u) / 8u)) CANON_C_TRAP();
+        if (!canon_bin_pass(&p, end, bags_d_present(p - (n1 + 7u) / 8u, n1))) CANON_C_TRAP();
     }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->texts.p_ = p;
         out->texts.n_ = n1;
         out->texts.at_ = (n1 + 7u) / 8u;
-        p += (n1 + 7u) / 8u;
+        if (!canon_bin_pass(&p, end, (n1 + 7u) / 8u)) CANON_C_TRAP();
         for (uint32_t i2 = bags_d_present(p - (n1 + 7u) / 8u, n1); i2 != 0u; --i2) {
-            (void)canon_bin_get_str(&p);
+            if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
         }
     }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->floats.p_ = p;
         out->floats.n_ = n1;
         out->floats.at_ = (n1 + 7u) / 8u;
-        p += (n1 + 7u) / 8u;
-        p += (size_t)bags_d_present(p - (n1 + 7u) / 8u, n1) * 4u;
+        if (!canon_bin_pass(&p, end, (n1 + 7u) / 8u)) CANON_C_TRAP();
+        if (!canon_bin_pass(&p, end, (uint64_t)bags_d_present(p - (n1 + 7u) / 8u, n1) * 4u)) CANON_C_TRAP();
     }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->mayParts.p_ = p;
         out->mayParts.n_ = n1;
         out->mayParts.at_ = (n1 + 7u) / 8u;
-        p += (n1 + 7u) / 8u;
+        if (!canon_bin_pass(&p, end, (n1 + 7u) / 8u)) CANON_C_TRAP();
         for (uint32_t i2 = bags_d_present(p - (n1 + 7u) / 8u, n1); i2 != 0u; --i2) {
-            bags_d_skip_bags_Part(&p);
+            if (!bags_d_skip_bags_Part(&p, end)) CANON_C_TRAP();
         }
     }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->lists.p_ = p;
         out->lists.n_ = n1;
         out->lists.at_ = (n1 + 7u) / 8u;
-        p += (n1 + 7u) / 8u;
+        if (!canon_bin_pass(&p, end, (n1 + 7u) / 8u)) CANON_C_TRAP();
         for (uint32_t i2 = bags_d_present(p - (n1 + 7u) / 8u, n1); i2 != 0u; --i2) {
             {
-                const uint32_t n3 = (uint32_t)canon_bin_get_uvarint(&p);
+                uint32_t n3;
+                if (!canon_bin_next_count(&p, end, &n3)) CANON_C_TRAP();
                 for (uint32_t i4 = n3; i4 != 0u; --i4) {
-                    canon_bin_skip_varint(&p);
+                    if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
                 }
             }
         }
     }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->husks.p_ = p;
         out->husks.n_ = n1;
         out->husks.at_ = (n1 + 7u) / 8u;
-        p += (n1 + 7u) / 8u;
+        if (!canon_bin_pass(&p, end, (n1 + 7u) / 8u)) CANON_C_TRAP();
         for (uint32_t i2 = bags_d_present(p - (n1 + 7u) / 8u, n1); i2 != 0u; --i2) {
-            bags_d_skip_hollow_Husk(&p);
+            if (!bags_d_skip_hollow_Husk(&p, end)) CANON_C_TRAP();
         }
     }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->bits.p_ = p;
         out->bits.n_ = n1;
         out->bits.at_ = 0u;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            bags_d_skip_hollow_Bits(&p);
+            if (!bags_d_skip_hollow_Bits(&p, end)) CANON_C_TRAP();
         }
     }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->byKind.p_ = p;
         out->byKind.n_ = n1;
         out->byKind.at_ = 0u;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            bags_d_skip_bags_Part(&p);
+            if (!bags_d_skip_bags_Part(&p, end)) CANON_C_TRAP();
         }
     }
     if (canon_bin_bit(bits, 0u)) {
         {
-            const uint32_t n2 = (uint32_t)canon_bin_get_uvarint(&p);
+            uint32_t n2;
+            if (!canon_bin_next_count(&p, end, &n2)) CANON_C_TRAP();
             out->byTide_.p_ = p;
             out->byTide_.n_ = n2;
             out->byTide_.at_ = 0u;
             for (uint32_t i3 = n2; i3 != 0u; --i3) {
-                bags_d_skip_own_Spot(&p);
+                if (!bags_d_skip_own_Spot(&p, end)) CANON_C_TRAP();
             }
         }
     } else {
         out->byTide_.p_ = b; out->byTide_.at_ = 0u; out->byTide_.n_ = 0u;
     }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->maps.p_ = p;
         out->maps.n_ = n1;
         out->maps.at_ = 0u;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
             {
-                const uint32_t n3 = (uint32_t)canon_bin_get_uvarint(&p);
+                uint32_t n3;
+                if (!canon_bin_next_count(&p, end, &n3)) CANON_C_TRAP();
                 for (uint32_t i4 = n3; i4 != 0u; --i4) {
-                    canon_bin_skip_varint(&p);
+                    if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
                 }
                 for (uint32_t i4 = n3; i4 != 0u; --i4) {
-                    canon_bin_skip_varint(&p);
+                    if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
                 }
             }
         }
@@ -1700,133 +1747,133 @@ static void bags_d_fill_bags_Nest(const uint8_t *b, const uint8_t **pp, bags_Nes
     *pp = p;
 }
 
-/* The n bytes from p on lie in the file v reads. */
-static bool bags_d_within_Nests(const bags_Nests *v, const unsigned char *p, uint32_t n) {
-    uint32_t end;
-    if (v->b_ == NULL) return false;
-    end = canon_bin_file_end(v->b_, v->head_, v->dir_, v->rows_);
-    return n <= end && (uintptr_t)p - (uintptr_t)v->b_ <= end - n;
+/* The end of the file v reads, NULL for an empty v. */
+static const uint8_t *bags_d_end_Nests(const bags_Nests *v) {
+    return v->b_ == NULL ? NULL : v->b_ + canon_bin_file_end(v->b_, v->head_, v->dir_, v->rows_);
 }
 
-static void bags_d_fill_bags_Part(const uint8_t *b, const uint8_t **pp, bags_PartView *out) {
+static void bags_d_fill_bags_Part(const uint8_t *b, const uint8_t **pp, bags_PartView *out, const uint8_t *end) {
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
-    p += 1u;
+    if (!canon_bin_pass(&p, end, 1u)) CANON_C_TRAP();
     (void)b;
     out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
-    out->kind = (bags_Kind)canon_bin_get_uvarint(&p);
-    out->size = (int64_t)canon_bin_get_svarint(&p);
+    out->kind = (bags_Kind)canon_bin_take_ordinal(&p, end, 3u);
+    out->size = (int64_t)canon_bin_take_svarint(&p, end);
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->marks.p_ = p;
         out->marks.n_ = n1;
         out->marks.at_ = 0u;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            canon_bin_skip_varint(&p);
+            if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
         }
     }
     out->on_ = canon_bin_bit(bits, 1u);
     *pp = p;
 }
 
-static void bags_d_fill_bags_Act_go(const uint8_t *b, const uint8_t **pp, bags_ActGoView *out) {
+static void bags_d_fill_bags_Act_go(const uint8_t *b, const uint8_t **pp, bags_ActGoView *out, const uint8_t *end) {
     const uint8_t *p = *pp;
     (void)b;
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->steps.p_ = p;
         out->steps.n_ = n1;
         out->steps.at_ = 0u;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            canon_bin_skip_varint(&p);
+            if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
         }
     }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->by.p_ = p;
         out->by.n_ = n1;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            canon_bin_skip_varint(&p);
+            if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
         }
         out->by.at_ = (uint32_t)(p - out->by.p_);
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            (void)canon_bin_get_str(&p);
+            if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
         }
     }
-    out->end = (int64_t)canon_bin_get_svarint(&p);
+    out->end = (int64_t)canon_bin_take_svarint(&p, end);
     *pp = p;
 }
 
-static void bags_d_fill_bags_Act(const uint8_t *b, const uint8_t **pp, bags_ActView *out) {
+static void bags_d_fill_bags_Act(const uint8_t *b, const uint8_t **pp, bags_ActView *out, const uint8_t *end) {
     const uint8_t *p = *pp;
-    const uint32_t k = (uint32_t)canon_bin_get_uvarint(&p);
+    const uint32_t k = canon_bin_take_ordinal(&p, end, 2u);
     (void)b;
     out->kind = (bags_ActKind)k;
     switch (k) {
-    case 1u: bags_d_fill_bags_Act_go(b, &p, &out->as.go); break;
+    case 1u: bags_d_fill_bags_Act_go(b, &p, &out->as.go, end); break;
     default: break;
     }
     *pp = p;
 }
 
-static void bags_d_fill_own_Spot(const uint8_t *b, const uint8_t **pp, own_SpotView *out) {
+static void bags_d_fill_own_Spot(const uint8_t *b, const uint8_t **pp, own_SpotView *out, const uint8_t *end) {
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
-    p += 1u;
+    if (!canon_bin_pass(&p, end, 1u)) CANON_C_TRAP();
     (void)b;
     out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
-    out->x = (int64_t)canon_bin_get_svarint(&p);
+    out->x = (int64_t)canon_bin_take_svarint(&p, end);
     if (canon_bin_bit(bits, 0u)) {
-        out->y_ = (int16_t)canon_bin_get_svarint(&p);
+        out->y_ = (int16_t)canon_bin_take_svarint(&p, end);
     } else {
         out->y_ = (int16_t)0;
     }
-    out->tide = (own_Tide)canon_bin_get_uvarint(&p);
+    out->tide = (own_Tide)canon_bin_take_ordinal(&p, end, 3u);
     *pp = p;
 }
 
-static void bags_d_fill_hollow_Shape_box(const uint8_t *b, const uint8_t **pp, hollow_ShapeBoxView *out) {
+static void bags_d_fill_hollow_Shape_box(const uint8_t *b, const uint8_t **pp, hollow_ShapeBoxView *out, const uint8_t *end) {
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
-    p += 1u;
+    if (!canon_bin_pass(&p, end, 1u)) CANON_C_TRAP();
     out->has_[0] = (uint8_t)((canon_bin_bit(bits, 0u) ? 1u : 0u) | (canon_bin_bit(bits, 1u) ? 2u : 0u) | (canon_bin_bit(bits, 2u) ? 4u : 0u) | (canon_bin_bit(bits, 3u) ? 8u : 0u) | (canon_bin_bit(bits, 4u) ? 16u : 0u) | (canon_bin_bit(bits, 5u) ? 32u : 0u));
     if (canon_bin_bit(bits, 0u)) {
-        out->side_ = (int64_t)canon_bin_get_svarint(&p);
+        out->side_ = (int64_t)canon_bin_take_svarint(&p, end);
     } else {
         out->side_ = (int64_t)0;
     }
     if (canon_bin_bit(bits, 1u)) {
-        out->word_ = canon_bin_get_str(&p);
+        out->word_ = canon_bin_take_str(&p, end);
     } else {
         out->word_ = canon_c_str(b, 0u, 0u);
     }
     if (canon_bin_bit(bits, 2u)) {
         {
-            const uint32_t s = (uint32_t)canon_bin_get_uvarint(&p);
-            out->tag_ = s == 0u ? canon_bin_get_str(&p) : bags_d_literal(3u + s - 1u);
+            const uint32_t s = canon_bin_take_ordinal(&p, end, 3u);
+            out->tag_ = s == 0u ? canon_bin_take_str(&p, end) : bags_d_literal(3u + s - 1u);
         }
     } else {
         out->tag_ = canon_c_str(b, 0u, 0u);
     }
     if (canon_bin_bit(bits, 4u)) {
-        out->double_ = (int64_t)canon_bin_get_svarint(&p);
+        out->double_ = (int64_t)canon_bin_take_svarint(&p, end);
     } else {
         out->double_ = (int64_t)0;
     }
     if (canon_bin_bit(bits, 5u)) {
-        p += 2u;
+        if (!canon_bin_pass(&p, end, 2u)) CANON_C_TRAP();
     }
     *pp = p;
 }
 
-static void bags_d_fill_hollow_Shape(const uint8_t *b, const uint8_t **pp, hollow_ShapeView *out) {
+static void bags_d_fill_hollow_Shape(const uint8_t *b, const uint8_t **pp, hollow_ShapeView *out, const uint8_t *end) {
     const uint8_t *p = *pp;
-    const uint32_t k = (uint32_t)canon_bin_get_uvarint(&p);
+    const uint32_t k = canon_bin_take_ordinal(&p, end, 3u);
     (void)b;
     out->kind = (hollow_ShapeKind)k;
     switch (k) {
-    case 1u: bags_d_fill_hollow_Shape_box(b, &p, &out->as.box); break;
-    case 2u: p += 2u; break;
+    case 1u: bags_d_fill_hollow_Shape_box(b, &p, &out->as.box, end); break;
+    case 2u: if (!canon_bin_pass(&p, end, 2u)) CANON_C_TRAP(); break;
     default: break;
     }
     *pp = p;
@@ -1840,10 +1887,10 @@ static bags_d_plain void bags_d_zero_bags_Part(const uint8_t *b, bags_PartView *
     out->has_[0] = 0u;
 }
 
-static void bags_d_fill_hollow_Bits(const uint8_t *b, const uint8_t **pp, hollow_BitsView *out) {
+static void bags_d_fill_hollow_Bits(const uint8_t *b, const uint8_t **pp, hollow_BitsView *out, const uint8_t *end) {
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
-    p += 1u;
+    if (!canon_bin_pass(&p, end, 1u)) CANON_C_TRAP();
     (void)b;
     out->has_[0] = (uint8_t)((canon_bin_bit(bits, 0u) ? 1u : 0u) | (canon_bin_bit(bits, 1u) ? 2u : 0u));
     *pp = p;
@@ -2123,139 +2170,151 @@ static bool bags_d_judge_bags_Maps(canon_bin_cursor *c) {
     return true;
 }
 
-static void bags_d_fill_bags_Maps(const uint8_t *b, const uint8_t **pp, bags_MapsView *out) {
+static void bags_d_fill_bags_Maps(const uint8_t *b, const uint8_t **pp, bags_MapsView *out, const uint8_t *end) {
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
     p += 1u;
     out->has_[0] = (uint8_t)((canon_bin_bit(bits, 0u) ? 1u : 0u) | (canon_bin_bit(bits, 1u) ? 2u : 0u));
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->ints.p_ = p;
         out->ints.n_ = n1;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            canon_bin_skip_varint(&p);
+            if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
         }
         out->ints.at_ = (uint32_t)(p - out->ints.p_);
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            canon_bin_skip_varint(&p);
+            if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
         }
     }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->bools.p_ = p;
         out->bools.n_ = n1;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            canon_bin_skip_varint(&p);
+            if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
         }
         out->bools.at_ = (uint32_t)(p - out->bools.p_);
-        p += (n1 + 7u) / 8u;
+        if (!canon_bin_pass(&p, end, (n1 + 7u) / 8u)) CANON_C_TRAP();
     }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->texts.p_ = p;
         out->texts.n_ = n1;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            canon_bin_skip_varint(&p);
+            if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
         }
         out->texts.at_ = (uint32_t)(p - out->texts.p_);
-        p += (n1 + 7u) / 8u;
+        if (!canon_bin_pass(&p, end, (n1 + 7u) / 8u)) CANON_C_TRAP();
         for (uint32_t i2 = bags_d_present(p - (n1 + 7u) / 8u, n1); i2 != 0u; --i2) {
-            (void)canon_bin_get_str(&p);
+            if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
         }
     }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->mayBools.p_ = p;
         out->mayBools.n_ = n1;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            canon_bin_skip_varint(&p);
+            if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
         }
         out->mayBools.at_ = (uint32_t)(p - out->mayBools.p_);
-        p += (n1 + 7u) / 8u;
-        p += bags_d_present(p - (n1 + 7u) / 8u, n1);
+        if (!canon_bin_pass(&p, end, (n1 + 7u) / 8u)) CANON_C_TRAP();
+        if (!canon_bin_pass(&p, end, bags_d_present(p - (n1 + 7u) / 8u, n1))) CANON_C_TRAP();
     }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->parts.p_ = p;
         out->parts.n_ = n1;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            canon_bin_skip_varint(&p);
+            if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
         }
         out->parts.at_ = (uint32_t)(p - out->parts.p_);
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            bags_d_skip_bags_Part(&p);
+            if (!bags_d_skip_bags_Part(&p, end)) CANON_C_TRAP();
         }
     }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->mayParts.p_ = p;
         out->mayParts.n_ = n1;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            canon_bin_skip_varint(&p);
+            if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
         }
         out->mayParts.at_ = (uint32_t)(p - out->mayParts.p_);
-        p += (n1 + 7u) / 8u;
+        if (!canon_bin_pass(&p, end, (n1 + 7u) / 8u)) CANON_C_TRAP();
         for (uint32_t i2 = bags_d_present(p - (n1 + 7u) / 8u, n1); i2 != 0u; --i2) {
-            bags_d_skip_bags_Part(&p);
+            if (!bags_d_skip_bags_Part(&p, end)) CANON_C_TRAP();
         }
     }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->spots.p_ = p;
         out->spots.n_ = n1;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            canon_bin_skip_varint(&p);
+            if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
         }
         out->spots.at_ = (uint32_t)(p - out->spots.p_);
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            bags_d_skip_own_Spot(&p);
+            if (!bags_d_skip_own_Spot(&p, end)) CANON_C_TRAP();
         }
     }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->shapes.p_ = p;
         out->shapes.n_ = n1;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            canon_bin_skip_varint(&p);
+            if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
         }
         out->shapes.at_ = (uint32_t)(p - out->shapes.p_);
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            bags_d_skip_hollow_Shape(&p);
+            if (!bags_d_skip_hollow_Shape(&p, end)) CANON_C_TRAP();
         }
     }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->lists.p_ = p;
         out->lists.n_ = n1;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            canon_bin_skip_varint(&p);
+            if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
         }
         out->lists.at_ = (uint32_t)(p - out->lists.p_);
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
             {
-                const uint32_t n3 = (uint32_t)canon_bin_get_uvarint(&p);
+                uint32_t n3;
+                if (!canon_bin_next_count(&p, end, &n3)) CANON_C_TRAP();
                 for (uint32_t i4 = n3; i4 != 0u; --i4) {
-                    canon_bin_skip_varint(&p);
+                    if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
                 }
             }
         }
     }
     if (canon_bin_bit(bits, 0u)) {
         {
-            const uint32_t n2 = (uint32_t)canon_bin_get_uvarint(&p);
+            uint32_t n2;
+            if (!canon_bin_next_count(&p, end, &n2)) CANON_C_TRAP();
             out->maps_.p_ = p;
             out->maps_.n_ = n2;
             for (uint32_t i3 = n2; i3 != 0u; --i3) {
-                canon_bin_skip_varint(&p);
+                if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
             }
             out->maps_.at_ = (uint32_t)(p - out->maps_.p_);
             for (uint32_t i3 = n2; i3 != 0u; --i3) {
                 {
-                    const uint32_t n4 = (uint32_t)canon_bin_get_uvarint(&p);
+                    uint32_t n4;
+                    if (!canon_bin_next_count(&p, end, &n4)) CANON_C_TRAP();
                     for (uint32_t i5 = n4; i5 != 0u; --i5) {
-                        canon_bin_skip_varint(&p);
+                        if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
                     }
-                    p += (n4 + 7u) / 8u;
+                    if (!canon_bin_pass(&p, end, (n4 + 7u) / 8u)) CANON_C_TRAP();
                 }
             }
         }
@@ -2263,50 +2322,54 @@ static void bags_d_fill_bags_Maps(const uint8_t *b, const uint8_t **pp, bags_Map
         out->maps_.p_ = b; out->maps_.at_ = 0u; out->maps_.n_ = 0u;
     }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->husks.p_ = p;
         out->husks.n_ = n1;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            canon_bin_skip_varint(&p);
+            if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
         }
         out->husks.at_ = (uint32_t)(p - out->husks.p_);
-        p += (n1 + 7u) / 8u;
+        if (!canon_bin_pass(&p, end, (n1 + 7u) / 8u)) CANON_C_TRAP();
         for (uint32_t i2 = bags_d_present(p - (n1 + 7u) / 8u, n1); i2 != 0u; --i2) {
-            bags_d_skip_hollow_Husk(&p);
+            if (!bags_d_skip_hollow_Husk(&p, end)) CANON_C_TRAP();
         }
     }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->few.p_ = p;
         out->few.n_ = n1;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            canon_bin_skip_varint(&p);
+            if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
         }
         out->few.at_ = (uint32_t)(p - out->few.p_);
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            canon_bin_skip_varint(&p);
+            if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
         }
     }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->sums.p_ = p;
         out->sums.n_ = n1;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            canon_bin_skip_varint(&p);
+            if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
         }
         out->sums.at_ = (uint32_t)(p - out->sums.p_);
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            canon_bin_skip_varint(&p);
+            if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
         }
     }
     if (canon_bin_bit(bits, 1u)) {
         {
-            const uint32_t n2 = (uint32_t)canon_bin_get_uvarint(&p);
+            uint32_t n2;
+            if (!canon_bin_next_count(&p, end, &n2)) CANON_C_TRAP();
             out->some_.p_ = p;
             out->some_.n_ = n2;
             out->some_.at_ = 0u;
             for (uint32_t i3 = n2; i3 != 0u; --i3) {
-                bags_d_skip_bags_Part(&p);
+                if (!bags_d_skip_bags_Part(&p, end)) CANON_C_TRAP();
             }
         }
     } else {
@@ -2315,12 +2378,9 @@ static void bags_d_fill_bags_Maps(const uint8_t *b, const uint8_t **pp, bags_Map
     *pp = p;
 }
 
-/* The n bytes from p on lie in the file v reads. */
-static bool bags_d_within_Maps(const bags_Maps *v, const unsigned char *p, uint32_t n) {
-    uint32_t end;
-    if (v->b_ == NULL) return false;
-    end = canon_bin_file_end(v->b_, v->head_, canon_bin_directory(v->b_), 1u);
-    return n <= end && (uintptr_t)p - (uintptr_t)v->b_ <= end - n;
+/* The end of the file v reads, NULL for an empty v. */
+static const uint8_t *bags_d_end_Maps(const bags_Maps *v) {
+    return v->b_ == NULL ? NULL : v->b_ + canon_bin_file_end(v->b_, v->head_, canon_bin_directory(v->b_), 1u);
 }
 
 bool bags_d_Bags_Open_L77312a5a3a2bae98(bags_Bags *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
@@ -2383,23 +2443,27 @@ void bags_d_Bags_Read_L77312a5a3a2bae98(const bags_Bags *v, bags_BagsRow row, ba
     const uint8_t *p;
     if (row.i_ >= v->rows_) CANON_C_TRAP();
     p = canon_bin_row_at(v->b_, v->head_, v->dir_, v->rows_, row.i_, &len);
-    bags_d_fill_bags_Bag(v->b_, &p, out);
+    const uint8_t *const end = p + len;
+    bags_d_fill_bags_Bag(v->b_, &p, out, end);
 }
 
 int64_t bags_d_Bags_Ints_At_L77312a5a3a2bae98(const bags_Bags *v, canon_list l, uint32_t i) {
-    if (i >= l.n_ || !bags_d_within_Bags(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
+    const uint8_t *const end = bags_d_end_Bags(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
     }
     int64_t x;
-    x = (int64_t)canon_bin_get_svarint(&p);
+    x = (int64_t)canon_bin_take_svarint(&p, end);
     return x;
 }
 
 void bags_d_Bags_Ints_Begin_L77312a5a3a2bae98(const bags_Bags *v, canon_list l, canon_cursor *cur) {
-    if (!bags_d_within_Bags(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_;
+    const uint8_t *const end = bags_d_end_Bags(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
     cur->at_ = 0u;
     cur->i_ = 0u;
@@ -2407,31 +2471,33 @@ void bags_d_Bags_Ints_Begin_L77312a5a3a2bae98(const bags_Bags *v, canon_list l, 
 }
 
 bool bags_d_Bags_Ints_Next_L77312a5a3a2bae98(const bags_Bags *v, canon_cursor *cur, int64_t *out) {
-    if (!bags_d_within_Bags(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = bags_d_end_Bags(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        (*out) = (int64_t)canon_bin_get_svarint(&p);
-        cur->p_ = p;
-    }
+    (*out) = (int64_t)canon_bin_take_svarint(&p, end);
+    cur->p_ = p;
     ++cur->i_;
     return true;
 }
 
 int8_t bags_d_Bags_Small_At_L77312a5a3a2bae98(const bags_Bags *v, canon_list l, uint32_t i) {
-    if (i >= l.n_ || !bags_d_within_Bags(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
+    const uint8_t *const end = bags_d_end_Bags(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
     }
     int8_t x;
-    x = (int8_t)canon_bin_get_svarint(&p);
+    x = (int8_t)canon_bin_take_svarint(&p, end);
     return x;
 }
 
 void bags_d_Bags_Small_Begin_L77312a5a3a2bae98(const bags_Bags *v, canon_list l, canon_cursor *cur) {
-    if (!bags_d_within_Bags(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_;
+    const uint8_t *const end = bags_d_end_Bags(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
     cur->at_ = 0u;
     cur->i_ = 0u;
@@ -2439,31 +2505,33 @@ void bags_d_Bags_Small_Begin_L77312a5a3a2bae98(const bags_Bags *v, canon_list l,
 }
 
 bool bags_d_Bags_Small_Next_L77312a5a3a2bae98(const bags_Bags *v, canon_cursor *cur, int8_t *out) {
-    if (!bags_d_within_Bags(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = bags_d_end_Bags(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        (*out) = (int8_t)canon_bin_get_svarint(&p);
-        cur->p_ = p;
-    }
+    (*out) = (int8_t)canon_bin_take_svarint(&p, end);
+    cur->p_ = p;
     ++cur->i_;
     return true;
 }
 
 uint8_t bags_d_Bags_Bytes_At_L77312a5a3a2bae98(const bags_Bags *v, canon_list l, uint32_t i) {
-    if (i >= l.n_ || !bags_d_within_Bags(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
+    const uint8_t *const end = bags_d_end_Bags(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
     }
     uint8_t x;
-    x = (uint8_t)canon_bin_get_uvarint(&p);
+    x = (uint8_t)canon_bin_take_uvarint(&p, end);
     return x;
 }
 
 void bags_d_Bags_Bytes_Begin_L77312a5a3a2bae98(const bags_Bags *v, canon_list l, canon_cursor *cur) {
-    if (!bags_d_within_Bags(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_;
+    const uint8_t *const end = bags_d_end_Bags(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
     cur->at_ = 0u;
     cur->i_ = 0u;
@@ -2471,31 +2539,33 @@ void bags_d_Bags_Bytes_Begin_L77312a5a3a2bae98(const bags_Bags *v, canon_list l,
 }
 
 bool bags_d_Bags_Bytes_Next_L77312a5a3a2bae98(const bags_Bags *v, canon_cursor *cur, uint8_t *out) {
-    if (!bags_d_within_Bags(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = bags_d_end_Bags(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        (*out) = (uint8_t)canon_bin_get_uvarint(&p);
-        cur->p_ = p;
-    }
+    (*out) = (uint8_t)canon_bin_take_uvarint(&p, end);
+    cur->p_ = p;
     ++cur->i_;
     return true;
 }
 
 uint64_t bags_d_Bags_Bigs_At_L77312a5a3a2bae98(const bags_Bags *v, canon_list l, uint32_t i) {
-    if (i >= l.n_ || !bags_d_within_Bags(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
+    const uint8_t *const end = bags_d_end_Bags(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
     }
     uint64_t x;
-    x = (uint64_t)canon_bin_get_uvarint(&p);
+    x = (uint64_t)canon_bin_take_uvarint(&p, end);
     return x;
 }
 
 void bags_d_Bags_Bigs_Begin_L77312a5a3a2bae98(const bags_Bags *v, canon_list l, canon_cursor *cur) {
-    if (!bags_d_within_Bags(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_;
+    const uint8_t *const end = bags_d_end_Bags(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
     cur->at_ = 0u;
     cur->i_ = 0u;
@@ -2503,54 +2573,63 @@ void bags_d_Bags_Bigs_Begin_L77312a5a3a2bae98(const bags_Bags *v, canon_list l, 
 }
 
 bool bags_d_Bags_Bigs_Next_L77312a5a3a2bae98(const bags_Bags *v, canon_cursor *cur, uint64_t *out) {
-    if (!bags_d_within_Bags(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = bags_d_end_Bags(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        (*out) = (uint64_t)canon_bin_get_uvarint(&p);
-        cur->p_ = p;
-    }
+    (*out) = (uint64_t)canon_bin_take_uvarint(&p, end);
+    cur->p_ = p;
     ++cur->i_;
     return true;
 }
 
 bool bags_d_Bags_Bools_At_L77312a5a3a2bae98(const bags_Bags *v, canon_list l, uint32_t i) {
-    if (i >= l.n_ || !bags_d_within_Bags(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
-    return canon_bin_bit(p, i);
+    const uint8_t *const end = bags_d_end_Bags(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
+    return canon_bin_take_bit(p, end, i);
 }
 
 void bags_d_Bags_Bools_Begin_L77312a5a3a2bae98(const bags_Bags *v, canon_list l, canon_cursor *cur) {
-    if (!bags_d_within_Bags(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_;
+    const uint8_t *const end = bags_d_end_Bags(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
-    cur->at_ = (uint32_t)(l.p_ - v->b_);
+    cur->at_ = (uint32_t)(p - v->b_);
     cur->i_ = 0u;
     cur->n_ = l.n_;
 }
 
 bool bags_d_Bags_Bools_Next_L77312a5a3a2bae98(const bags_Bags *v, canon_cursor *cur, bool *out) {
-    if (!bags_d_within_Bags(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = bags_d_end_Bags(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    (*out) = canon_bin_bit(v->b_ + cur->at_, cur->i_);
+    p = canon_bin_place(v->b_, end, v->b_, cur->at_);
+    if (p == NULL) CANON_C_TRAP();
+    (*out) = canon_bin_take_bit(p, end, cur->i_);
     ++cur->i_;
     return true;
 }
 
 canon_str bags_d_Bags_Texts_At_L77312a5a3a2bae98(const bags_Bags *v, canon_list l, uint32_t i) {
-    if (i >= l.n_ || !bags_d_within_Bags(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
+    const uint8_t *const end = bags_d_end_Bags(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        (void)canon_bin_get_str(&p);
+        if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
     }
     canon_str x;
-    x = canon_bin_get_str(&p);
+    x = canon_bin_take_str(&p, end);
     return x;
 }
 
 void bags_d_Bags_Texts_Begin_L77312a5a3a2bae98(const bags_Bags *v, canon_list l, canon_cursor *cur) {
-    if (!bags_d_within_Bags(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_;
+    const uint8_t *const end = bags_d_end_Bags(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
     cur->at_ = 0u;
     cur->i_ = 0u;
@@ -2558,29 +2637,31 @@ void bags_d_Bags_Texts_Begin_L77312a5a3a2bae98(const bags_Bags *v, canon_list l,
 }
 
 bool bags_d_Bags_Texts_Next_L77312a5a3a2bae98(const bags_Bags *v, canon_cursor *cur, canon_str *out) {
-    if (!bags_d_within_Bags(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = bags_d_end_Bags(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        (*out) = canon_bin_get_str(&p);
-        cur->p_ = p;
-    }
+    (*out) = canon_bin_take_str(&p, end);
+    cur->p_ = p;
     ++cur->i_;
     return true;
 }
 
 double bags_d_Bags_Floats_At_L77312a5a3a2bae98(const bags_Bags *v, canon_list l, uint32_t i) {
-    if (i >= l.n_ || !bags_d_within_Bags(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
-    p += (size_t)i * 8u;
+    const uint8_t *const end = bags_d_end_Bags(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
+    if (!canon_bin_pass(&p, end, (uint64_t)i * 8u)) CANON_C_TRAP();
     double x;
-    canon_bin_get_f64(&p, &x);
+    canon_bin_take_f64(&p, end, &x);
     return x;
 }
 
 void bags_d_Bags_Floats_Begin_L77312a5a3a2bae98(const bags_Bags *v, canon_list l, canon_cursor *cur) {
-    if (!bags_d_within_Bags(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_;
+    const uint8_t *const end = bags_d_end_Bags(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
     cur->at_ = 0u;
     cur->i_ = 0u;
@@ -2588,29 +2669,31 @@ void bags_d_Bags_Floats_Begin_L77312a5a3a2bae98(const bags_Bags *v, canon_list l
 }
 
 bool bags_d_Bags_Floats_Next_L77312a5a3a2bae98(const bags_Bags *v, canon_cursor *cur, double *out) {
-    if (!bags_d_within_Bags(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = bags_d_end_Bags(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        canon_bin_get_f64(&p, &(*out));
-        cur->p_ = p;
-    }
+    canon_bin_take_f64(&p, end, &(*out));
+    cur->p_ = p;
     ++cur->i_;
     return true;
 }
 
 float bags_d_Bags_Halves_At_L77312a5a3a2bae98(const bags_Bags *v, canon_list l, uint32_t i) {
-    if (i >= l.n_ || !bags_d_within_Bags(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
-    p += (size_t)i * 4u;
+    const uint8_t *const end = bags_d_end_Bags(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
+    if (!canon_bin_pass(&p, end, (uint64_t)i * 4u)) CANON_C_TRAP();
     float x;
-    canon_bin_get_f32(&p, &x);
+    canon_bin_take_f32(&p, end, &x);
     return x;
 }
 
 void bags_d_Bags_Halves_Begin_L77312a5a3a2bae98(const bags_Bags *v, canon_list l, canon_cursor *cur) {
-    if (!bags_d_within_Bags(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_;
+    const uint8_t *const end = bags_d_end_Bags(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
     cur->at_ = 0u;
     cur->i_ = 0u;
@@ -2618,31 +2701,33 @@ void bags_d_Bags_Halves_Begin_L77312a5a3a2bae98(const bags_Bags *v, canon_list l
 }
 
 bool bags_d_Bags_Halves_Next_L77312a5a3a2bae98(const bags_Bags *v, canon_cursor *cur, float *out) {
-    if (!bags_d_within_Bags(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = bags_d_end_Bags(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        canon_bin_get_f32(&p, &(*out));
-        cur->p_ = p;
-    }
+    canon_bin_take_f32(&p, end, &(*out));
+    cur->p_ = p;
     ++cur->i_;
     return true;
 }
 
 int64_t bags_d_Bags_Waits_At_L77312a5a3a2bae98(const bags_Bags *v, canon_list l, uint32_t i) {
-    if (i >= l.n_ || !bags_d_within_Bags(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
+    const uint8_t *const end = bags_d_end_Bags(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
     }
     int64_t x;
-    x = (int64_t)canon_bin_get_svarint(&p);
+    x = (int64_t)canon_bin_take_svarint(&p, end);
     return x;
 }
 
 void bags_d_Bags_Waits_Begin_L77312a5a3a2bae98(const bags_Bags *v, canon_list l, canon_cursor *cur) {
-    if (!bags_d_within_Bags(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_;
+    const uint8_t *const end = bags_d_end_Bags(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
     cur->at_ = 0u;
     cur->i_ = 0u;
@@ -2650,31 +2735,33 @@ void bags_d_Bags_Waits_Begin_L77312a5a3a2bae98(const bags_Bags *v, canon_list l,
 }
 
 bool bags_d_Bags_Waits_Next_L77312a5a3a2bae98(const bags_Bags *v, canon_cursor *cur, int64_t *out) {
-    if (!bags_d_within_Bags(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = bags_d_end_Bags(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        (*out) = (int64_t)canon_bin_get_svarint(&p);
-        cur->p_ = p;
-    }
+    (*out) = (int64_t)canon_bin_take_svarint(&p, end);
+    cur->p_ = p;
     ++cur->i_;
     return true;
 }
 
 bags_Kind bags_d_Bags_Kinds_At_L77312a5a3a2bae98(const bags_Bags *v, canon_list l, uint32_t i) {
-    if (i >= l.n_ || !bags_d_within_Bags(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
+    const uint8_t *const end = bags_d_end_Bags(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
     }
     bags_Kind x;
-    x = (bags_Kind)canon_bin_get_uvarint(&p);
+    x = (bags_Kind)canon_bin_take_ordinal(&p, end, 3u);
     return x;
 }
 
 void bags_d_Bags_Kinds_Begin_L77312a5a3a2bae98(const bags_Bags *v, canon_list l, canon_cursor *cur) {
-    if (!bags_d_within_Bags(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_;
+    const uint8_t *const end = bags_d_end_Bags(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
     cur->at_ = 0u;
     cur->i_ = 0u;
@@ -2682,31 +2769,33 @@ void bags_d_Bags_Kinds_Begin_L77312a5a3a2bae98(const bags_Bags *v, canon_list l,
 }
 
 bool bags_d_Bags_Kinds_Next_L77312a5a3a2bae98(const bags_Bags *v, canon_cursor *cur, bags_Kind *out) {
-    if (!bags_d_within_Bags(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = bags_d_end_Bags(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        (*out) = (bags_Kind)canon_bin_get_uvarint(&p);
-        cur->p_ = p;
-    }
+    (*out) = (bags_Kind)canon_bin_take_ordinal(&p, end, 3u);
+    cur->p_ = p;
     ++cur->i_;
     return true;
 }
 
 own_Metal bags_d_Bags_Metals_At_L77312a5a3a2bae98(const bags_Bags *v, canon_list l, uint32_t i) {
-    if (i >= l.n_ || !bags_d_within_Bags(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
+    const uint8_t *const end = bags_d_end_Bags(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
     }
     own_Metal x;
-    x = own_Metal_Member((size_t)canon_bin_get_uvarint(&p));
+    x = own_Metal_Member((size_t)canon_bin_take_ordinal(&p, end, 3u));
     return x;
 }
 
 void bags_d_Bags_Metals_Begin_L77312a5a3a2bae98(const bags_Bags *v, canon_list l, canon_cursor *cur) {
-    if (!bags_d_within_Bags(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_;
+    const uint8_t *const end = bags_d_end_Bags(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
     cur->at_ = 0u;
     cur->i_ = 0u;
@@ -2714,31 +2803,33 @@ void bags_d_Bags_Metals_Begin_L77312a5a3a2bae98(const bags_Bags *v, canon_list l
 }
 
 bool bags_d_Bags_Metals_Next_L77312a5a3a2bae98(const bags_Bags *v, canon_cursor *cur, own_Metal *out) {
-    if (!bags_d_within_Bags(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = bags_d_end_Bags(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        (*out) = own_Metal_Member((size_t)canon_bin_get_uvarint(&p));
-        cur->p_ = p;
-    }
+    (*out) = own_Metal_Member((size_t)canon_bin_take_ordinal(&p, end, 3u));
+    cur->p_ = p;
     ++cur->i_;
     return true;
 }
 
 own_RelicId bags_d_Bags_Relics_At_L77312a5a3a2bae98(const bags_Bags *v, canon_list l, uint32_t i) {
-    if (i >= l.n_ || !bags_d_within_Bags(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
+    const uint8_t *const end = bags_d_end_Bags(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
     }
     own_RelicId x;
-    x = (own_RelicId)(int16_t)canon_bin_get_svarint(&p);
+    x = (own_RelicId)(int16_t)canon_bin_take_svarint(&p, end);
     return x;
 }
 
 void bags_d_Bags_Relics_Begin_L77312a5a3a2bae98(const bags_Bags *v, canon_list l, canon_cursor *cur) {
-    if (!bags_d_within_Bags(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_;
+    const uint8_t *const end = bags_d_end_Bags(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
     cur->at_ = 0u;
     cur->i_ = 0u;
@@ -2746,31 +2837,33 @@ void bags_d_Bags_Relics_Begin_L77312a5a3a2bae98(const bags_Bags *v, canon_list l
 }
 
 bool bags_d_Bags_Relics_Next_L77312a5a3a2bae98(const bags_Bags *v, canon_cursor *cur, own_RelicId *out) {
-    if (!bags_d_within_Bags(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = bags_d_end_Bags(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        (*out) = (own_RelicId)(int16_t)canon_bin_get_svarint(&p);
-        cur->p_ = p;
-    }
+    (*out) = (own_RelicId)(int16_t)canon_bin_take_svarint(&p, end);
+    cur->p_ = p;
     ++cur->i_;
     return true;
 }
 
 own_BeastId bags_d_Bags_Beasts_At_L77312a5a3a2bae98(const bags_Bags *v, canon_list l, uint32_t i) {
-    if (i >= l.n_ || !bags_d_within_Bags(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
+    const uint8_t *const end = bags_d_end_Bags(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        (void)canon_bin_get_str(&p);
+        if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
     }
     own_BeastId x;
-    (void)own_BeastId_FromWire(canon_bin_get_str(&p), &x);
+    if (!own_BeastId_FromWire(canon_bin_take_str(&p, end), &x)) CANON_C_TRAP();
     return x;
 }
 
 void bags_d_Bags_Beasts_Begin_L77312a5a3a2bae98(const bags_Bags *v, canon_list l, canon_cursor *cur) {
-    if (!bags_d_within_Bags(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_;
+    const uint8_t *const end = bags_d_end_Bags(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
     cur->at_ = 0u;
     cur->i_ = 0u;
@@ -2778,31 +2871,33 @@ void bags_d_Bags_Beasts_Begin_L77312a5a3a2bae98(const bags_Bags *v, canon_list l
 }
 
 bool bags_d_Bags_Beasts_Next_L77312a5a3a2bae98(const bags_Bags *v, canon_cursor *cur, own_BeastId *out) {
-    if (!bags_d_within_Bags(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = bags_d_end_Bags(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        (void)own_BeastId_FromWire(canon_bin_get_str(&p), &(*out));
-        cur->p_ = p;
-    }
+    if (!own_BeastId_FromWire(canon_bin_take_str(&p, end), &(*out))) CANON_C_TRAP();
+    cur->p_ = p;
     ++cur->i_;
     return true;
 }
 
 canon_str bags_d_Bags_Towns_At_L77312a5a3a2bae98(const bags_Bags *v, canon_list l, uint32_t i) {
-    if (i >= l.n_ || !bags_d_within_Bags(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
+    const uint8_t *const end = bags_d_end_Bags(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        (void)canon_bin_get_str(&p);
+        if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
     }
     canon_str x;
-    x = canon_bin_get_str(&p);
+    x = canon_bin_take_str(&p, end);
     return x;
 }
 
 void bags_d_Bags_Towns_Begin_L77312a5a3a2bae98(const bags_Bags *v, canon_list l, canon_cursor *cur) {
-    if (!bags_d_within_Bags(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_;
+    const uint8_t *const end = bags_d_end_Bags(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
     cur->at_ = 0u;
     cur->i_ = 0u;
@@ -2810,36 +2905,42 @@ void bags_d_Bags_Towns_Begin_L77312a5a3a2bae98(const bags_Bags *v, canon_list l,
 }
 
 bool bags_d_Bags_Towns_Next_L77312a5a3a2bae98(const bags_Bags *v, canon_cursor *cur, canon_str *out) {
-    if (!bags_d_within_Bags(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = bags_d_end_Bags(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        (*out) = canon_bin_get_str(&p);
-        cur->p_ = p;
-    }
+    (*out) = canon_bin_take_str(&p, end);
+    cur->p_ = p;
     ++cur->i_;
     return true;
 }
 
 canon_str bags_d_Bags_Words_At_L77312a5a3a2bae98(const bags_Bags *v, canon_list l, uint32_t i) {
-    if (i >= l.n_ || !bags_d_within_Bags(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
+    const uint8_t *const end = bags_d_end_Bags(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        if (canon_bin_get_uvarint(&p) == 0u) {
-            (void)canon_bin_get_str(&p);
+        {
+            uint32_t x2;
+            if (!canon_bin_next_ordinal(&p, end, 3u, &x2)) CANON_C_TRAP();
+            if (x2 == 0u) {
+                if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
+            }
         }
     }
     canon_str x;
     {
-        const uint32_t s = (uint32_t)canon_bin_get_uvarint(&p);
-        x = s == 0u ? canon_bin_get_str(&p) : bags_d_literal(0u + s - 1u);
+        const uint32_t s = canon_bin_take_ordinal(&p, end, 3u);
+        x = s == 0u ? canon_bin_take_str(&p, end) : bags_d_literal(0u + s - 1u);
     }
     return x;
 }
 
 void bags_d_Bags_Words_Begin_L77312a5a3a2bae98(const bags_Bags *v, canon_list l, canon_cursor *cur) {
-    if (!bags_d_within_Bags(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_;
+    const uint8_t *const end = bags_d_end_Bags(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
     cur->at_ = 0u;
     cur->i_ = 0u;
@@ -2847,39 +2948,45 @@ void bags_d_Bags_Words_Begin_L77312a5a3a2bae98(const bags_Bags *v, canon_list l,
 }
 
 bool bags_d_Bags_Words_Next_L77312a5a3a2bae98(const bags_Bags *v, canon_cursor *cur, canon_str *out) {
-    if (!bags_d_within_Bags(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = bags_d_end_Bags(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
     {
-        const uint8_t *p = cur->p_;
-        {
-            const uint32_t s = (uint32_t)canon_bin_get_uvarint(&p);
-            (*out) = s == 0u ? canon_bin_get_str(&p) : bags_d_literal(0u + s - 1u);
-        }
-        cur->p_ = p;
+        const uint32_t s = canon_bin_take_ordinal(&p, end, 3u);
+        (*out) = s == 0u ? canon_bin_take_str(&p, end) : bags_d_literal(0u + s - 1u);
     }
+    cur->p_ = p;
     ++cur->i_;
     return true;
 }
 
 canon_str bags_d_Bags_MaybeIds_At_L77312a5a3a2bae98(const bags_Bags *v, canon_list l, uint32_t i) {
-    if (i >= l.n_ || !bags_d_within_Bags(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
+    const uint8_t *const end = bags_d_end_Bags(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        if (canon_bin_get_uvarint(&p) == 0u) {
-            canon_bin_skip_varint(&p);
+        {
+            uint32_t x2;
+            if (!canon_bin_next_ordinal(&p, end, 2u, &x2)) CANON_C_TRAP();
+            if (x2 == 0u) {
+                if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
+            }
         }
     }
     canon_str x;
     {
-        const uint32_t s = (uint32_t)canon_bin_get_uvarint(&p);
-        x = s == 0u ? own_RelicId_ToWire((own_RelicId)(int16_t)canon_bin_get_svarint(&p)) : bags_d_literal(2u + s - 1u);
+        const uint32_t s = canon_bin_take_ordinal(&p, end, 2u);
+        x = s == 0u ? own_RelicId_ToWire((own_RelicId)(int16_t)canon_bin_take_svarint(&p, end)) : bags_d_literal(2u + s - 1u);
     }
     return x;
 }
 
 void bags_d_Bags_MaybeIds_Begin_L77312a5a3a2bae98(const bags_Bags *v, canon_list l, canon_cursor *cur) {
-    if (!bags_d_within_Bags(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_;
+    const uint8_t *const end = bags_d_end_Bags(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
     cur->at_ = 0u;
     cur->i_ = 0u;
@@ -2887,34 +2994,36 @@ void bags_d_Bags_MaybeIds_Begin_L77312a5a3a2bae98(const bags_Bags *v, canon_list
 }
 
 bool bags_d_Bags_MaybeIds_Next_L77312a5a3a2bae98(const bags_Bags *v, canon_cursor *cur, canon_str *out) {
-    if (!bags_d_within_Bags(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = bags_d_end_Bags(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
     {
-        const uint8_t *p = cur->p_;
-        {
-            const uint32_t s = (uint32_t)canon_bin_get_uvarint(&p);
-            (*out) = s == 0u ? own_RelicId_ToWire((own_RelicId)(int16_t)canon_bin_get_svarint(&p)) : bags_d_literal(2u + s - 1u);
-        }
-        cur->p_ = p;
+        const uint32_t s = canon_bin_take_ordinal(&p, end, 2u);
+        (*out) = s == 0u ? own_RelicId_ToWire((own_RelicId)(int16_t)canon_bin_take_svarint(&p, end)) : bags_d_literal(2u + s - 1u);
     }
+    cur->p_ = p;
     ++cur->i_;
     return true;
 }
 
 canon_str bags_d_Bags_Peers_At_L77312a5a3a2bae98(const bags_Bags *v, canon_list l, uint32_t i) {
-    if (i >= l.n_ || !bags_d_within_Bags(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
+    const uint8_t *const end = bags_d_end_Bags(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        (void)canon_bin_get_str(&p);
+        if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
     }
     canon_str x;
-    x = canon_bin_get_str(&p);
+    x = canon_bin_take_str(&p, end);
     return x;
 }
 
 void bags_d_Bags_Peers_Begin_L77312a5a3a2bae98(const bags_Bags *v, canon_list l, canon_cursor *cur) {
-    if (!bags_d_within_Bags(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_;
+    const uint8_t *const end = bags_d_end_Bags(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
     cur->at_ = 0u;
     cur->i_ = 0u;
@@ -2922,26 +3031,30 @@ void bags_d_Bags_Peers_Begin_L77312a5a3a2bae98(const bags_Bags *v, canon_list l,
 }
 
 bool bags_d_Bags_Peers_Next_L77312a5a3a2bae98(const bags_Bags *v, canon_cursor *cur, canon_str *out) {
-    if (!bags_d_within_Bags(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = bags_d_end_Bags(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        (*out) = canon_bin_get_str(&p);
-        cur->p_ = p;
-    }
+    (*out) = canon_bin_take_str(&p, end);
+    cur->p_ = p;
     ++cur->i_;
     return true;
 }
 
 bags_Flag bags_d_Bags_Flags_At_L77312a5a3a2bae98(const bags_Bags *v, canon_list l, uint32_t i) {
-    if (i >= l.n_ || !bags_d_within_Bags(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
-    return (bags_Flag)(uint8_t)(UINT64_C(1) << canon_c_select64(canon_bin_get_uvarint(&p), i));
+    const uint8_t *const end = bags_d_end_Bags(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
+    const uint64_t bits = canon_bin_take_uvarint(&p, end);
+    if ((bits & ~UINT64_C(0x0000000000000087)) != 0u || i >= canon_c_popcount64(bits)) CANON_C_TRAP();
+    return (bags_Flag)(uint8_t)(UINT64_C(1) << canon_c_select64(bits, i));
 }
 
 void bags_d_Bags_Flags_Begin_L77312a5a3a2bae98(const bags_Bags *v, canon_list l, canon_cursor *cur) {
-    if (!bags_d_within_Bags(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_;
+    const uint8_t *const end = bags_d_end_Bags(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
     cur->at_ = 0u;
     cur->i_ = 0u;
@@ -2949,23 +3062,31 @@ void bags_d_Bags_Flags_Begin_L77312a5a3a2bae98(const bags_Bags *v, canon_list l,
 }
 
 bool bags_d_Bags_Flags_Next_L77312a5a3a2bae98(const bags_Bags *v, canon_cursor *cur, bags_Flag *out) {
-    if (!bags_d_within_Bags(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = bags_d_end_Bags(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    const uint8_t *p = cur->p_;
-    (*out) = (bags_Flag)(UINT64_C(1) << canon_c_select64(canon_bin_get_uvarint(&p), cur->i_));
+    const uint64_t bits = canon_bin_take_uvarint(&p, end);
+    if ((bits & ~UINT64_C(0x0000000000000087)) != 0u || cur->i_ >= canon_c_popcount64(bits)) CANON_C_TRAP();
+    (*out) = (bags_Flag)(uint8_t)(UINT64_C(1) << canon_c_select64(bits, cur->i_));
     ++cur->i_;
     return true;
 }
 
 bags_Flag bags_d_Bags_Few_At_L77312a5a3a2bae98(const bags_Bags *v, canon_list l, uint32_t i) {
-    if (i >= l.n_ || !bags_d_within_Bags(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
-    return (bags_Flag)(uint8_t)(UINT64_C(1) << canon_c_select64(canon_bin_get_uvarint(&p), i));
+    const uint8_t *const end = bags_d_end_Bags(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
+    const uint64_t bits = canon_bin_take_uvarint(&p, end);
+    if ((bits & ~UINT64_C(0x0000000000000087)) != 0u || i >= canon_c_popcount64(bits)) CANON_C_TRAP();
+    return (bags_Flag)(uint8_t)(UINT64_C(1) << canon_c_select64(bits, i));
 }
 
 void bags_d_Bags_Few_Begin_L77312a5a3a2bae98(const bags_Bags *v, canon_list l, canon_cursor *cur) {
-    if (!bags_d_within_Bags(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_;
+    const uint8_t *const end = bags_d_end_Bags(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
     cur->at_ = 0u;
     cur->i_ = 0u;
@@ -2973,23 +3094,31 @@ void bags_d_Bags_Few_Begin_L77312a5a3a2bae98(const bags_Bags *v, canon_list l, c
 }
 
 bool bags_d_Bags_Few_Next_L77312a5a3a2bae98(const bags_Bags *v, canon_cursor *cur, bags_Flag *out) {
-    if (!bags_d_within_Bags(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = bags_d_end_Bags(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    const uint8_t *p = cur->p_;
-    (*out) = (bags_Flag)(UINT64_C(1) << canon_c_select64(canon_bin_get_uvarint(&p), cur->i_));
+    const uint64_t bits = canon_bin_take_uvarint(&p, end);
+    if ((bits & ~UINT64_C(0x0000000000000087)) != 0u || cur->i_ >= canon_c_popcount64(bits)) CANON_C_TRAP();
+    (*out) = (bags_Flag)(uint8_t)(UINT64_C(1) << canon_c_select64(bits, cur->i_));
     ++cur->i_;
     return true;
 }
 
 bags_Wide bags_d_Bags_Wides_At_L77312a5a3a2bae98(const bags_Bags *v, canon_list l, uint32_t i) {
-    if (i >= l.n_ || !bags_d_within_Bags(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
-    return (bags_Wide)(int64_t)(UINT64_C(1) << canon_c_select64(canon_bin_get_uvarint(&p), i));
+    const uint8_t *const end = bags_d_end_Bags(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
+    const uint64_t bits = canon_bin_take_uvarint(&p, end);
+    if ((bits & ~UINT64_C(0x4000000000000001)) != 0u || i >= canon_c_popcount64(bits)) CANON_C_TRAP();
+    return (bags_Wide)(int64_t)(UINT64_C(1) << canon_c_select64(bits, i));
 }
 
 void bags_d_Bags_Wides_Begin_L77312a5a3a2bae98(const bags_Bags *v, canon_list l, canon_cursor *cur) {
-    if (!bags_d_within_Bags(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_;
+    const uint8_t *const end = bags_d_end_Bags(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
     cur->at_ = 0u;
     cur->i_ = 0u;
@@ -2997,28 +3126,34 @@ void bags_d_Bags_Wides_Begin_L77312a5a3a2bae98(const bags_Bags *v, canon_list l,
 }
 
 bool bags_d_Bags_Wides_Next_L77312a5a3a2bae98(const bags_Bags *v, canon_cursor *cur, bags_Wide *out) {
-    if (!bags_d_within_Bags(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = bags_d_end_Bags(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    const uint8_t *p = cur->p_;
-    (*out) = (bags_Wide)(UINT64_C(1) << canon_c_select64(canon_bin_get_uvarint(&p), cur->i_));
+    const uint64_t bits = canon_bin_take_uvarint(&p, end);
+    if ((bits & ~UINT64_C(0x4000000000000001)) != 0u || cur->i_ >= canon_c_popcount64(bits)) CANON_C_TRAP();
+    (*out) = (bags_Wide)(int64_t)(UINT64_C(1) << canon_c_select64(bits, cur->i_));
     ++cur->i_;
     return true;
 }
 
 int64_t bags_d_Bags_Last_At_L77312a5a3a2bae98(const bags_Bags *v, canon_list l, uint32_t i) {
-    if (i >= l.n_ || !bags_d_within_Bags(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
+    const uint8_t *const end = bags_d_end_Bags(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
     }
     int64_t x;
-    x = (int64_t)canon_bin_get_svarint(&p);
+    x = (int64_t)canon_bin_take_svarint(&p, end);
     return x;
 }
 
 void bags_d_Bags_Last_Begin_L77312a5a3a2bae98(const bags_Bags *v, canon_list l, canon_cursor *cur) {
-    if (!bags_d_within_Bags(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_;
+    const uint8_t *const end = bags_d_end_Bags(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
     cur->at_ = 0u;
     cur->i_ = 0u;
@@ -3026,13 +3161,12 @@ void bags_d_Bags_Last_Begin_L77312a5a3a2bae98(const bags_Bags *v, canon_list l, 
 }
 
 bool bags_d_Bags_Last_Next_L77312a5a3a2bae98(const bags_Bags *v, canon_cursor *cur, int64_t *out) {
-    if (!bags_d_within_Bags(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = bags_d_end_Bags(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        (*out) = (int64_t)canon_bin_get_svarint(&p);
-        cur->p_ = p;
-    }
+    (*out) = (int64_t)canon_bin_take_svarint(&p, end);
+    cur->p_ = p;
     ++cur->i_;
     return true;
 }
@@ -3084,36 +3218,42 @@ void bags_d_Nests_Read_L51f0baae6fc98a9d(const bags_Nests *v, bags_NestsRow row,
     const uint8_t *p;
     if (row.i_ >= v->rows_) CANON_C_TRAP();
     p = canon_bin_row_at(v->b_, v->head_, v->dir_, v->rows_, row.i_, &len);
-    bags_d_fill_bags_Nest(v->b_, &p, out);
+    const uint8_t *const end = p + len;
+    bags_d_fill_bags_Nest(v->b_, &p, out, end);
 }
 
 canon_list bags_d_Nests_Grid_At_L51f0baae6fc98a9d(const bags_Nests *v, canon_list l, uint32_t i) {
-    if (i >= l.n_ || !bags_d_within_Nests(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
         {
-            const uint32_t n2 = (uint32_t)canon_bin_get_uvarint(&p);
+            uint32_t n2;
+            if (!canon_bin_next_count(&p, end, &n2)) CANON_C_TRAP();
             for (uint32_t i3 = n2; i3 != 0u; --i3) {
-                canon_bin_skip_varint(&p);
+                if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
             }
         }
     }
     canon_list x;
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         x.p_ = p;
         x.n_ = n1;
         x.at_ = 0u;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            canon_bin_skip_varint(&p);
+            if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
         }
     }
     return x;
 }
 
 void bags_d_Nests_Grid_Begin_L51f0baae6fc98a9d(const bags_Nests *v, canon_list l, canon_cursor *cur) {
-    if (!bags_d_within_Nests(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_;
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
     cur->at_ = 0u;
     cur->i_ = 0u;
@@ -3121,39 +3261,42 @@ void bags_d_Nests_Grid_Begin_L51f0baae6fc98a9d(const bags_Nests *v, canon_list l
 }
 
 bool bags_d_Nests_Grid_Next_L51f0baae6fc98a9d(const bags_Nests *v, canon_cursor *cur, canon_list *out) {
-    if (!bags_d_within_Nests(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
     {
-        const uint8_t *p = cur->p_;
-        {
-            const uint32_t n2 = (uint32_t)canon_bin_get_uvarint(&p);
-            (*out).p_ = p;
-            (*out).n_ = n2;
-            (*out).at_ = 0u;
-            for (uint32_t i3 = n2; i3 != 0u; --i3) {
-                canon_bin_skip_varint(&p);
-            }
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
+        (*out).p_ = p;
+        (*out).n_ = n1;
+        (*out).at_ = 0u;
+        for (uint32_t i2 = n1; i2 != 0u; --i2) {
+            if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
         }
-        cur->p_ = p;
     }
+    cur->p_ = p;
     ++cur->i_;
     return true;
 }
 
 int64_t bags_d_Nests_Grid_Elem_At_L51f0baae6fc98a9d(const bags_Nests *v, canon_list l, uint32_t i) {
-    if (i >= l.n_ || !bags_d_within_Nests(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
     }
     int64_t x;
-    x = (int64_t)canon_bin_get_svarint(&p);
+    x = (int64_t)canon_bin_take_svarint(&p, end);
     return x;
 }
 
 void bags_d_Nests_Grid_Elem_Begin_L51f0baae6fc98a9d(const bags_Nests *v, canon_list l, canon_cursor *cur) {
-    if (!bags_d_within_Nests(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_;
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
     cur->at_ = 0u;
     cur->i_ = 0u;
@@ -3161,41 +3304,45 @@ void bags_d_Nests_Grid_Elem_Begin_L51f0baae6fc98a9d(const bags_Nests *v, canon_l
 }
 
 bool bags_d_Nests_Grid_Elem_Next_L51f0baae6fc98a9d(const bags_Nests *v, canon_cursor *cur, int64_t *out) {
-    if (!bags_d_within_Nests(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        (*out) = (int64_t)canon_bin_get_svarint(&p);
-        cur->p_ = p;
-    }
+    (*out) = (int64_t)canon_bin_take_svarint(&p, end);
+    cur->p_ = p;
     ++cur->i_;
     return true;
 }
 
 canon_list bags_d_Nests_Deep_At_L51f0baae6fc98a9d(const bags_Nests *v, canon_list l, uint32_t i) {
-    if (i >= l.n_ || !bags_d_within_Nests(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
         {
-            const uint32_t n2 = (uint32_t)canon_bin_get_uvarint(&p);
+            uint32_t n2;
+            if (!canon_bin_next_count(&p, end, &n2)) CANON_C_TRAP();
             for (uint32_t i3 = n2; i3 != 0u; --i3) {
                 {
-                    const uint32_t n4 = (uint32_t)canon_bin_get_uvarint(&p);
-                    p += (n4 + 7u) / 8u;
+                    uint32_t n4;
+                    if (!canon_bin_next_count(&p, end, &n4)) CANON_C_TRAP();
+                    if (!canon_bin_pass(&p, end, (n4 + 7u) / 8u)) CANON_C_TRAP();
                 }
             }
         }
     }
     canon_list x;
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         x.p_ = p;
         x.n_ = n1;
         x.at_ = 0u;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
             {
-                const uint32_t n3 = (uint32_t)canon_bin_get_uvarint(&p);
-                p += (n3 + 7u) / 8u;
+                uint32_t n3;
+                if (!canon_bin_next_count(&p, end, &n3)) CANON_C_TRAP();
+                if (!canon_bin_pass(&p, end, (n3 + 7u) / 8u)) CANON_C_TRAP();
             }
         }
     }
@@ -3203,8 +3350,10 @@ canon_list bags_d_Nests_Deep_At_L51f0baae6fc98a9d(const bags_Nests *v, canon_lis
 }
 
 void bags_d_Nests_Deep_Begin_L51f0baae6fc98a9d(const bags_Nests *v, canon_list l, canon_cursor *cur) {
-    if (!bags_d_within_Nests(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_;
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
     cur->at_ = 0u;
     cur->i_ = 0u;
@@ -3212,51 +3361,57 @@ void bags_d_Nests_Deep_Begin_L51f0baae6fc98a9d(const bags_Nests *v, canon_list l
 }
 
 bool bags_d_Nests_Deep_Next_L51f0baae6fc98a9d(const bags_Nests *v, canon_cursor *cur, canon_list *out) {
-    if (!bags_d_within_Nests(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
     {
-        const uint8_t *p = cur->p_;
-        {
-            const uint32_t n2 = (uint32_t)canon_bin_get_uvarint(&p);
-            (*out).p_ = p;
-            (*out).n_ = n2;
-            (*out).at_ = 0u;
-            for (uint32_t i3 = n2; i3 != 0u; --i3) {
-                {
-                    const uint32_t n4 = (uint32_t)canon_bin_get_uvarint(&p);
-                    p += (n4 + 7u) / 8u;
-                }
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
+        (*out).p_ = p;
+        (*out).n_ = n1;
+        (*out).at_ = 0u;
+        for (uint32_t i2 = n1; i2 != 0u; --i2) {
+            {
+                uint32_t n3;
+                if (!canon_bin_next_count(&p, end, &n3)) CANON_C_TRAP();
+                if (!canon_bin_pass(&p, end, (n3 + 7u) / 8u)) CANON_C_TRAP();
             }
         }
-        cur->p_ = p;
     }
+    cur->p_ = p;
     ++cur->i_;
     return true;
 }
 
 canon_list bags_d_Nests_Deep_Elem_At_L51f0baae6fc98a9d(const bags_Nests *v, canon_list l, uint32_t i) {
-    if (i >= l.n_ || !bags_d_within_Nests(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
         {
-            const uint32_t n2 = (uint32_t)canon_bin_get_uvarint(&p);
-            p += (n2 + 7u) / 8u;
+            uint32_t n2;
+            if (!canon_bin_next_count(&p, end, &n2)) CANON_C_TRAP();
+            if (!canon_bin_pass(&p, end, (n2 + 7u) / 8u)) CANON_C_TRAP();
         }
     }
     canon_list x;
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         x.p_ = p;
         x.n_ = n1;
         x.at_ = 0u;
-        p += (n1 + 7u) / 8u;
+        if (!canon_bin_pass(&p, end, (n1 + 7u) / 8u)) CANON_C_TRAP();
     }
     return x;
 }
 
 void bags_d_Nests_Deep_Elem_Begin_L51f0baae6fc98a9d(const bags_Nests *v, canon_list l, canon_cursor *cur) {
-    if (!bags_d_within_Nests(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_;
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
     cur->at_ = 0u;
     cur->i_ = 0u;
@@ -3264,59 +3419,69 @@ void bags_d_Nests_Deep_Elem_Begin_L51f0baae6fc98a9d(const bags_Nests *v, canon_l
 }
 
 bool bags_d_Nests_Deep_Elem_Next_L51f0baae6fc98a9d(const bags_Nests *v, canon_cursor *cur, canon_list *out) {
-    if (!bags_d_within_Nests(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
     {
-        const uint8_t *p = cur->p_;
-        {
-            const uint32_t n2 = (uint32_t)canon_bin_get_uvarint(&p);
-            (*out).p_ = p;
-            (*out).n_ = n2;
-            (*out).at_ = 0u;
-            p += (n2 + 7u) / 8u;
-        }
-        cur->p_ = p;
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
+        (*out).p_ = p;
+        (*out).n_ = n1;
+        (*out).at_ = 0u;
+        if (!canon_bin_pass(&p, end, (n1 + 7u) / 8u)) CANON_C_TRAP();
     }
+    cur->p_ = p;
     ++cur->i_;
     return true;
 }
 
 bool bags_d_Nests_Deep_Elem_Elem_At_L51f0baae6fc98a9d(const bags_Nests *v, canon_list l, uint32_t i) {
-    if (i >= l.n_ || !bags_d_within_Nests(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
-    return canon_bin_bit(p, i);
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
+    return canon_bin_take_bit(p, end, i);
 }
 
 void bags_d_Nests_Deep_Elem_Elem_Begin_L51f0baae6fc98a9d(const bags_Nests *v, canon_list l, canon_cursor *cur) {
-    if (!bags_d_within_Nests(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_;
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
-    cur->at_ = (uint32_t)(l.p_ - v->b_);
+    cur->at_ = (uint32_t)(p - v->b_);
     cur->i_ = 0u;
     cur->n_ = l.n_;
 }
 
 bool bags_d_Nests_Deep_Elem_Elem_Next_L51f0baae6fc98a9d(const bags_Nests *v, canon_cursor *cur, bool *out) {
-    if (!bags_d_within_Nests(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    (*out) = canon_bin_bit(v->b_ + cur->at_, cur->i_);
+    p = canon_bin_place(v->b_, end, v->b_, cur->at_);
+    if (p == NULL) CANON_C_TRAP();
+    (*out) = canon_bin_take_bit(p, end, cur->i_);
     ++cur->i_;
     return true;
 }
 
 void bags_d_Nests_Parts_ReadAt_L51f0baae6fc98a9d(const bags_Nests *v, canon_list l, uint32_t i, bags_PartView *out) {
     const uint8_t *const b = v->b_;
-    if (i >= l.n_ || !bags_d_within_Nests(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        bags_d_skip_bags_Part(&p);
+        if (!bags_d_skip_bags_Part(&p, end)) CANON_C_TRAP();
     }
-    bags_d_fill_bags_Part(b, &p, &(*out));
+    bags_d_fill_bags_Part(b, &p, &(*out), end);
 }
 
 void bags_d_Nests_Parts_Begin_L51f0baae6fc98a9d(const bags_Nests *v, canon_list l, canon_cursor *cur) {
-    if (!bags_d_within_Nests(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_;
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
     cur->at_ = 0u;
     cur->i_ = 0u;
@@ -3325,31 +3490,33 @@ void bags_d_Nests_Parts_Begin_L51f0baae6fc98a9d(const bags_Nests *v, canon_list 
 
 bool bags_d_Nests_Parts_Next_L51f0baae6fc98a9d(const bags_Nests *v, canon_cursor *cur, bags_PartView *out) {
     const uint8_t *const b = v->b_;
-    if (!bags_d_within_Nests(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        bags_d_fill_bags_Part(b, &p, &(*out));
-        cur->p_ = p;
-    }
+    bags_d_fill_bags_Part(b, &p, &(*out), end);
+    cur->p_ = p;
     ++cur->i_;
     return true;
 }
 
 int8_t bags_d_Nests_Parts_Marks_At_L51f0baae6fc98a9d(const bags_Nests *v, canon_list l, uint32_t i) {
-    if (i >= l.n_ || !bags_d_within_Nests(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
     }
     int8_t x;
-    x = (int8_t)canon_bin_get_svarint(&p);
+    x = (int8_t)canon_bin_take_svarint(&p, end);
     return x;
 }
 
 void bags_d_Nests_Parts_Marks_Begin_L51f0baae6fc98a9d(const bags_Nests *v, canon_list l, canon_cursor *cur) {
-    if (!bags_d_within_Nests(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_;
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
     cur->at_ = 0u;
     cur->i_ = 0u;
@@ -3357,30 +3524,32 @@ void bags_d_Nests_Parts_Marks_Begin_L51f0baae6fc98a9d(const bags_Nests *v, canon
 }
 
 bool bags_d_Nests_Parts_Marks_Next_L51f0baae6fc98a9d(const bags_Nests *v, canon_cursor *cur, int8_t *out) {
-    if (!bags_d_within_Nests(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        (*out) = (int8_t)canon_bin_get_svarint(&p);
-        cur->p_ = p;
-    }
+    (*out) = (int8_t)canon_bin_take_svarint(&p, end);
+    cur->p_ = p;
     ++cur->i_;
     return true;
 }
 
 void bags_d_Nests_Acts_ReadAt_L51f0baae6fc98a9d(const bags_Nests *v, canon_list l, uint32_t i, bags_ActView *out) {
     const uint8_t *const b = v->b_;
-    if (i >= l.n_ || !bags_d_within_Nests(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        bags_d_skip_bags_Act(&p);
+        if (!bags_d_skip_bags_Act(&p, end)) CANON_C_TRAP();
     }
-    bags_d_fill_bags_Act(b, &p, &(*out));
+    bags_d_fill_bags_Act(b, &p, &(*out), end);
 }
 
 void bags_d_Nests_Acts_Begin_L51f0baae6fc98a9d(const bags_Nests *v, canon_list l, canon_cursor *cur) {
-    if (!bags_d_within_Nests(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_;
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
     cur->at_ = 0u;
     cur->i_ = 0u;
@@ -3389,31 +3558,33 @@ void bags_d_Nests_Acts_Begin_L51f0baae6fc98a9d(const bags_Nests *v, canon_list l
 
 bool bags_d_Nests_Acts_Next_L51f0baae6fc98a9d(const bags_Nests *v, canon_cursor *cur, bags_ActView *out) {
     const uint8_t *const b = v->b_;
-    if (!bags_d_within_Nests(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        bags_d_fill_bags_Act(b, &p, &(*out));
-        cur->p_ = p;
-    }
+    bags_d_fill_bags_Act(b, &p, &(*out), end);
+    cur->p_ = p;
     ++cur->i_;
     return true;
 }
 
 int64_t bags_d_Nests_Acts_Go_Steps_At_L51f0baae6fc98a9d(const bags_Nests *v, canon_list l, uint32_t i) {
-    if (i >= l.n_ || !bags_d_within_Nests(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
     }
     int64_t x;
-    x = (int64_t)canon_bin_get_svarint(&p);
+    x = (int64_t)canon_bin_take_svarint(&p, end);
     return x;
 }
 
 void bags_d_Nests_Acts_Go_Steps_Begin_L51f0baae6fc98a9d(const bags_Nests *v, canon_list l, canon_cursor *cur) {
-    if (!bags_d_within_Nests(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_;
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
     cur->at_ = 0u;
     cur->i_ = 0u;
@@ -3421,35 +3592,38 @@ void bags_d_Nests_Acts_Go_Steps_Begin_L51f0baae6fc98a9d(const bags_Nests *v, can
 }
 
 bool bags_d_Nests_Acts_Go_Steps_Next_L51f0baae6fc98a9d(const bags_Nests *v, canon_cursor *cur, int64_t *out) {
-    if (!bags_d_within_Nests(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        (*out) = (int64_t)canon_bin_get_svarint(&p);
-        cur->p_ = p;
-    }
+    (*out) = (int64_t)canon_bin_take_svarint(&p, end);
+    cur->p_ = p;
     ++cur->i_;
     return true;
 }
 
 bags_Kind bags_d_Nests_Acts_Go_By_KeyAt_L51f0baae6fc98a9d(const bags_Nests *v, canon_map m, uint32_t i) {
-    if (i >= m.n_ || !bags_d_within_Nests(v, m.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = m.p_;
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, 0u);
+    if (i >= m.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
     }
     bags_Kind x;
-    x = (bags_Kind)canon_bin_get_uvarint(&p);
+    x = (bags_Kind)canon_bin_take_ordinal(&p, end, 3u);
     return x;
 }
 
 bool bags_d_Nests_Acts_Go_By_Find_L51f0baae6fc98a9d(const bags_Nests *v, canon_map m, bags_Kind key, uint32_t *out) {
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, 0u);
     *out = m.n_;
-    if (!bags_d_within_Nests(v, m.p_, 1u)) return false;
+    if (p == NULL) return false;
     const int64_t want = (int64_t)key;
-    const uint8_t *p = m.p_;
     for (uint32_t i = 0u; i < m.n_; ++i) {
-        if ((int64_t)canon_bin_get_uvarint(&p) == want) {
+        uint64_t x;
+        if (!canon_bin_next_uvarint(&p, end, &x)) return false;
+        if ((int64_t)x == want) {
             *out = i;
             return true;
         }
@@ -3458,55 +3632,60 @@ bool bags_d_Nests_Acts_Go_By_Find_L51f0baae6fc98a9d(const bags_Nests *v, canon_m
 }
 
 canon_str bags_d_Nests_Acts_Go_By_ValueAt_L51f0baae6fc98a9d(const bags_Nests *v, canon_map m, uint32_t i) {
-    if (i >= m.n_ || !bags_d_within_Nests(v, m.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = m.p_ + m.at_;
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, m.at_);
+    if (i >= m.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        (void)canon_bin_get_str(&p);
+        if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
     }
     canon_str x;
-    x = canon_bin_get_str(&p);
+    x = canon_bin_take_str(&p, end);
     return x;
 }
 
 void bags_d_Nests_Acts_Go_By_Begin_L51f0baae6fc98a9d(const bags_Nests *v, canon_map m, canon_cursor *cur) {
-    if (!bags_d_within_Nests(v, m.p_, m.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = m.p_;
-    cur->q_ = m.p_ + m.at_;
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, m.p_, 0u);
+    const uint8_t *const q = canon_bin_place(v->b_, end, m.p_, m.at_);
+    if (p == NULL || q == NULL || (p == end && m.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
+    cur->q_ = q;
     cur->at_ = 0u;
     cur->i_ = 0u;
     cur->n_ = m.n_;
 }
 
 bool bags_d_Nests_Acts_Go_By_Next_L51f0baae6fc98a9d(const bags_Nests *v, canon_cursor *cur, bags_Kind *key, canon_str *value) {
-    if (!bags_d_within_Nests(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        (*key) = (bags_Kind)canon_bin_get_uvarint(&p);
-        cur->p_ = p;
-    }
-    {
-        const uint8_t *p = cur->q_;
-        (*value) = canon_bin_get_str(&p);
-        cur->q_ = p;
-    }
+    (*key) = (bags_Kind)canon_bin_take_ordinal(&p, end, 3u);
+    cur->p_ = p;
+    p = canon_bin_place(v->b_, end, cur->q_, 0u);
+    if (p == NULL) CANON_C_TRAP();
+    (*value) = canon_bin_take_str(&p, end);
+    cur->q_ = p;
     ++cur->i_;
     return true;
 }
 
 void bags_d_Nests_Spots_ReadAt_L51f0baae6fc98a9d(const bags_Nests *v, canon_list l, uint32_t i, own_SpotView *out) {
     const uint8_t *const b = v->b_;
-    if (i >= l.n_ || !bags_d_within_Nests(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        bags_d_skip_own_Spot(&p);
+        if (!bags_d_skip_own_Spot(&p, end)) CANON_C_TRAP();
     }
-    bags_d_fill_own_Spot(b, &p, &(*out));
+    bags_d_fill_own_Spot(b, &p, &(*out), end);
 }
 
 void bags_d_Nests_Spots_Begin_L51f0baae6fc98a9d(const bags_Nests *v, canon_list l, canon_cursor *cur) {
-    if (!bags_d_within_Nests(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_;
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
     cur->at_ = 0u;
     cur->i_ = 0u;
@@ -3515,30 +3694,32 @@ void bags_d_Nests_Spots_Begin_L51f0baae6fc98a9d(const bags_Nests *v, canon_list 
 
 bool bags_d_Nests_Spots_Next_L51f0baae6fc98a9d(const bags_Nests *v, canon_cursor *cur, own_SpotView *out) {
     const uint8_t *const b = v->b_;
-    if (!bags_d_within_Nests(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        bags_d_fill_own_Spot(b, &p, &(*out));
-        cur->p_ = p;
-    }
+    bags_d_fill_own_Spot(b, &p, &(*out), end);
+    cur->p_ = p;
     ++cur->i_;
     return true;
 }
 
 void bags_d_Nests_Shapes_ReadAt_L51f0baae6fc98a9d(const bags_Nests *v, canon_list l, uint32_t i, hollow_ShapeView *out) {
     const uint8_t *const b = v->b_;
-    if (i >= l.n_ || !bags_d_within_Nests(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        bags_d_skip_hollow_Shape(&p);
+        if (!bags_d_skip_hollow_Shape(&p, end)) CANON_C_TRAP();
     }
-    bags_d_fill_hollow_Shape(b, &p, &(*out));
+    bags_d_fill_hollow_Shape(b, &p, &(*out), end);
 }
 
 void bags_d_Nests_Shapes_Begin_L51f0baae6fc98a9d(const bags_Nests *v, canon_list l, canon_cursor *cur) {
-    if (!bags_d_within_Nests(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_;
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
     cur->at_ = 0u;
     cur->i_ = 0u;
@@ -3547,109 +3728,116 @@ void bags_d_Nests_Shapes_Begin_L51f0baae6fc98a9d(const bags_Nests *v, canon_list
 
 bool bags_d_Nests_Shapes_Next_L51f0baae6fc98a9d(const bags_Nests *v, canon_cursor *cur, hollow_ShapeView *out) {
     const uint8_t *const b = v->b_;
-    if (!bags_d_within_Nests(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        bags_d_fill_hollow_Shape(b, &p, &(*out));
-        cur->p_ = p;
-    }
+    bags_d_fill_hollow_Shape(b, &p, &(*out), end);
+    cur->p_ = p;
     ++cur->i_;
     return true;
 }
 
 bool bags_d_Nests_Ints_At_L51f0baae6fc98a9d(const bags_Nests *v, canon_list l, uint32_t i, int64_t *out) {
-    if (i >= l.n_ || !bags_d_within_Nests(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
-    if (!canon_bin_bit(p, i)) {
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
+    if (!canon_bin_take_bit(p, end, i)) {
         (*out) = (int64_t)0;
         return false;
     }
     i = bags_d_present(p, i);
-    p += (l.n_ + 7u) / 8u;
+    if (!canon_bin_pass(&p, end, (l.n_ + 7u) / 8u)) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
     }
-    (*out) = (int64_t)canon_bin_get_svarint(&p);
+    (*out) = (int64_t)canon_bin_take_svarint(&p, end);
     return true;
 }
 
 bool bags_d_Nests_Bools_At_L51f0baae6fc98a9d(const bags_Nests *v, canon_list l, uint32_t i, bool *out) {
-    if (i >= l.n_ || !bags_d_within_Nests(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
-    if (!canon_bin_bit(p, i)) {
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
+    if (!canon_bin_take_bit(p, end, i)) {
         (*out) = false;
         return false;
     }
     i = bags_d_present(p, i);
-    p += (l.n_ + 7u) / 8u;
-    p += i;
-    (*out) = *p++ != 0u;
+    if (!canon_bin_pass(&p, end, (l.n_ + 7u) / 8u)) CANON_C_TRAP();
+    if (!canon_bin_pass(&p, end, i)) CANON_C_TRAP();
+    (*out) = canon_bin_take_ordinal(&p, end, 2u) != 0u;
     return true;
 }
 
 bool bags_d_Nests_Texts_At_L51f0baae6fc98a9d(const bags_Nests *v, canon_list l, uint32_t i, canon_str *out) {
     const uint8_t *const b = v->b_;
-    if (i >= l.n_ || !bags_d_within_Nests(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
-    if (!canon_bin_bit(p, i)) {
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
+    if (!canon_bin_take_bit(p, end, i)) {
         (*out) = canon_c_str(b, 0u, 0u);
         return false;
     }
     i = bags_d_present(p, i);
-    p += (l.n_ + 7u) / 8u;
+    if (!canon_bin_pass(&p, end, (l.n_ + 7u) / 8u)) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        (void)canon_bin_get_str(&p);
+        if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
     }
-    (*out) = canon_bin_get_str(&p);
+    (*out) = canon_bin_take_str(&p, end);
     return true;
 }
 
 bool bags_d_Nests_Floats_At_L51f0baae6fc98a9d(const bags_Nests *v, canon_list l, uint32_t i, float *out) {
-    if (i >= l.n_ || !bags_d_within_Nests(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
-    if (!canon_bin_bit(p, i)) {
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
+    if (!canon_bin_take_bit(p, end, i)) {
         (*out) = (float)0;
         return false;
     }
     i = bags_d_present(p, i);
-    p += (l.n_ + 7u) / 8u;
-    p += (size_t)i * 4u;
-    canon_bin_get_f32(&p, &(*out));
+    if (!canon_bin_pass(&p, end, (l.n_ + 7u) / 8u)) CANON_C_TRAP();
+    if (!canon_bin_pass(&p, end, (uint64_t)i * 4u)) CANON_C_TRAP();
+    canon_bin_take_f32(&p, end, &(*out));
     return true;
 }
 
 bool bags_d_Nests_MayParts_ReadAt_L51f0baae6fc98a9d(const bags_Nests *v, canon_list l, uint32_t i, bags_PartView *out) {
     const uint8_t *const b = v->b_;
-    if (i >= l.n_ || !bags_d_within_Nests(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
-    if (!canon_bin_bit(p, i)) {
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
+    if (!canon_bin_take_bit(p, end, i)) {
         bags_d_zero_bags_Part(b, &(*out));
         return false;
     }
     i = bags_d_present(p, i);
-    p += (l.n_ + 7u) / 8u;
+    if (!canon_bin_pass(&p, end, (l.n_ + 7u) / 8u)) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        bags_d_skip_bags_Part(&p);
+        if (!bags_d_skip_bags_Part(&p, end)) CANON_C_TRAP();
     }
-    bags_d_fill_bags_Part(b, &p, &(*out));
+    bags_d_fill_bags_Part(b, &p, &(*out), end);
     return true;
 }
 
 int8_t bags_d_Nests_MayParts_Marks_At_L51f0baae6fc98a9d(const bags_Nests *v, canon_list l, uint32_t i) {
-    if (i >= l.n_ || !bags_d_within_Nests(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
     }
     int8_t x;
-    x = (int8_t)canon_bin_get_svarint(&p);
+    x = (int8_t)canon_bin_take_svarint(&p, end);
     return x;
 }
 
 void bags_d_Nests_MayParts_Marks_Begin_L51f0baae6fc98a9d(const bags_Nests *v, canon_list l, canon_cursor *cur) {
-    if (!bags_d_within_Nests(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_;
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
     cur->at_ = 0u;
     cur->i_ = 0u;
@@ -3657,61 +3845,66 @@ void bags_d_Nests_MayParts_Marks_Begin_L51f0baae6fc98a9d(const bags_Nests *v, ca
 }
 
 bool bags_d_Nests_MayParts_Marks_Next_L51f0baae6fc98a9d(const bags_Nests *v, canon_cursor *cur, int8_t *out) {
-    if (!bags_d_within_Nests(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        (*out) = (int8_t)canon_bin_get_svarint(&p);
-        cur->p_ = p;
-    }
+    (*out) = (int8_t)canon_bin_take_svarint(&p, end);
+    cur->p_ = p;
     ++cur->i_;
     return true;
 }
 
 bool bags_d_Nests_Lists_At_L51f0baae6fc98a9d(const bags_Nests *v, canon_list l, uint32_t i, canon_list *out) {
     const uint8_t *const b = v->b_;
-    if (i >= l.n_ || !bags_d_within_Nests(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
-    if (!canon_bin_bit(p, i)) {
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
+    if (!canon_bin_take_bit(p, end, i)) {
         (*out).p_ = b; (*out).at_ = 0u; (*out).n_ = 0u;
         return false;
     }
     i = bags_d_present(p, i);
-    p += (l.n_ + 7u) / 8u;
+    if (!canon_bin_pass(&p, end, (l.n_ + 7u) / 8u)) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
         {
-            const uint32_t n2 = (uint32_t)canon_bin_get_uvarint(&p);
+            uint32_t n2;
+            if (!canon_bin_next_count(&p, end, &n2)) CANON_C_TRAP();
             for (uint32_t i3 = n2; i3 != 0u; --i3) {
-                canon_bin_skip_varint(&p);
+                if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
             }
         }
     }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         (*out).p_ = p;
         (*out).n_ = n1;
         (*out).at_ = 0u;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            canon_bin_skip_varint(&p);
+            if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
         }
     }
     return true;
 }
 
 int64_t bags_d_Nests_Lists_Elem_At_L51f0baae6fc98a9d(const bags_Nests *v, canon_list l, uint32_t i) {
-    if (i >= l.n_ || !bags_d_within_Nests(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
     }
     int64_t x;
-    x = (int64_t)canon_bin_get_svarint(&p);
+    x = (int64_t)canon_bin_take_svarint(&p, end);
     return x;
 }
 
 void bags_d_Nests_Lists_Elem_Begin_L51f0baae6fc98a9d(const bags_Nests *v, canon_list l, canon_cursor *cur) {
-    if (!bags_d_within_Nests(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_;
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
     cur->at_ = 0u;
     cur->i_ = 0u;
@@ -3719,44 +3912,47 @@ void bags_d_Nests_Lists_Elem_Begin_L51f0baae6fc98a9d(const bags_Nests *v, canon_
 }
 
 bool bags_d_Nests_Lists_Elem_Next_L51f0baae6fc98a9d(const bags_Nests *v, canon_cursor *cur, int64_t *out) {
-    if (!bags_d_within_Nests(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        (*out) = (int64_t)canon_bin_get_svarint(&p);
-        cur->p_ = p;
-    }
+    (*out) = (int64_t)canon_bin_take_svarint(&p, end);
+    cur->p_ = p;
     ++cur->i_;
     return true;
 }
 
 bool bags_d_Nests_Husks_ReadAt_L51f0baae6fc98a9d(const bags_Nests *v, canon_list l, uint32_t i) {
-    if (i >= l.n_ || !bags_d_within_Nests(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
-    if (!canon_bin_bit(p, i)) {
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
+    if (!canon_bin_take_bit(p, end, i)) {
         return false;
     }
     i = bags_d_present(p, i);
-    p += (l.n_ + 7u) / 8u;
+    if (!canon_bin_pass(&p, end, (l.n_ + 7u) / 8u)) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        bags_d_skip_hollow_Husk(&p);
+        if (!bags_d_skip_hollow_Husk(&p, end)) CANON_C_TRAP();
     }
     return true;
 }
 
 void bags_d_Nests_Bits_ReadAt_L51f0baae6fc98a9d(const bags_Nests *v, canon_list l, uint32_t i, hollow_BitsView *out) {
     const uint8_t *const b = v->b_;
-    if (i >= l.n_ || !bags_d_within_Nests(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        bags_d_skip_hollow_Bits(&p);
+        if (!bags_d_skip_hollow_Bits(&p, end)) CANON_C_TRAP();
     }
-    bags_d_fill_hollow_Bits(b, &p, &(*out));
+    bags_d_fill_hollow_Bits(b, &p, &(*out), end);
 }
 
 void bags_d_Nests_Bits_Begin_L51f0baae6fc98a9d(const bags_Nests *v, canon_list l, canon_cursor *cur) {
-    if (!bags_d_within_Nests(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_;
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
     cur->at_ = 0u;
     cur->i_ = 0u;
@@ -3765,48 +3961,53 @@ void bags_d_Nests_Bits_Begin_L51f0baae6fc98a9d(const bags_Nests *v, canon_list l
 
 bool bags_d_Nests_Bits_Next_L51f0baae6fc98a9d(const bags_Nests *v, canon_cursor *cur, hollow_BitsView *out) {
     const uint8_t *const b = v->b_;
-    if (!bags_d_within_Nests(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        bags_d_fill_hollow_Bits(b, &p, &(*out));
-        cur->p_ = p;
-    }
+    bags_d_fill_hollow_Bits(b, &p, &(*out), end);
+    cur->p_ = p;
     ++cur->i_;
     return true;
 }
 
 bool bags_d_Nests_ByKind_Find_L51f0baae6fc98a9d(const bags_Nests *v, canon_list l, bags_Kind key, uint32_t *out) {
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
     *out = l.n_;
-    if (!bags_d_within_Nests(v, l.p_, 1u)) return false;
+    if (p == NULL) return false;
     const int64_t want = (int64_t)key;
-    const uint8_t *p = l.p_;
     for (uint32_t i = 0u; i < l.n_; ++i) {
         const uint8_t *const first = p;
-        p += 1u;
-        if ((int64_t)canon_bin_get_uvarint(&p) == want) {
+        if (!canon_bin_pass(&p, end, 1u)) return false;
+        uint64_t x;
+        if (!canon_bin_next_uvarint(&p, end, &x)) return false;
+        if ((int64_t)x == want) {
             *out = i;
             return true;
         }
         p = first;
-        bags_d_skip_bags_Part(&p);
+        if (!bags_d_skip_bags_Part(&p, end)) return false;
     }
     return false;
 }
 
 void bags_d_Nests_ByKind_ReadAt_L51f0baae6fc98a9d(const bags_Nests *v, canon_list l, uint32_t i, bags_PartView *out) {
     const uint8_t *const b = v->b_;
-    if (i >= l.n_ || !bags_d_within_Nests(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        bags_d_skip_bags_Part(&p);
+        if (!bags_d_skip_bags_Part(&p, end)) CANON_C_TRAP();
     }
-    bags_d_fill_bags_Part(b, &p, &(*out));
+    bags_d_fill_bags_Part(b, &p, &(*out), end);
 }
 
 void bags_d_Nests_ByKind_Begin_L51f0baae6fc98a9d(const bags_Nests *v, canon_list l, canon_cursor *cur) {
-    if (!bags_d_within_Nests(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_;
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
     cur->at_ = 0u;
     cur->i_ = 0u;
@@ -3815,31 +4016,33 @@ void bags_d_Nests_ByKind_Begin_L51f0baae6fc98a9d(const bags_Nests *v, canon_list
 
 bool bags_d_Nests_ByKind_Next_L51f0baae6fc98a9d(const bags_Nests *v, canon_cursor *cur, bags_PartView *out) {
     const uint8_t *const b = v->b_;
-    if (!bags_d_within_Nests(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        bags_d_fill_bags_Part(b, &p, &(*out));
-        cur->p_ = p;
-    }
+    bags_d_fill_bags_Part(b, &p, &(*out), end);
+    cur->p_ = p;
     ++cur->i_;
     return true;
 }
 
 int8_t bags_d_Nests_ByKind_Marks_At_L51f0baae6fc98a9d(const bags_Nests *v, canon_list l, uint32_t i) {
-    if (i >= l.n_ || !bags_d_within_Nests(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
     }
     int8_t x;
-    x = (int8_t)canon_bin_get_svarint(&p);
+    x = (int8_t)canon_bin_take_svarint(&p, end);
     return x;
 }
 
 void bags_d_Nests_ByKind_Marks_Begin_L51f0baae6fc98a9d(const bags_Nests *v, canon_list l, canon_cursor *cur) {
-    if (!bags_d_within_Nests(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_;
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
     cur->at_ = 0u;
     cur->i_ = 0u;
@@ -3847,53 +4050,58 @@ void bags_d_Nests_ByKind_Marks_Begin_L51f0baae6fc98a9d(const bags_Nests *v, cano
 }
 
 bool bags_d_Nests_ByKind_Marks_Next_L51f0baae6fc98a9d(const bags_Nests *v, canon_cursor *cur, int8_t *out) {
-    if (!bags_d_within_Nests(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        (*out) = (int8_t)canon_bin_get_svarint(&p);
-        cur->p_ = p;
-    }
+    (*out) = (int8_t)canon_bin_take_svarint(&p, end);
+    cur->p_ = p;
     ++cur->i_;
     return true;
 }
 
 bool bags_d_Nests_ByTide_Find_L51f0baae6fc98a9d(const bags_Nests *v, canon_list l, own_Tide key, uint32_t *out) {
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
     *out = l.n_;
-    if (!bags_d_within_Nests(v, l.p_, 1u)) return false;
+    if (p == NULL) return false;
     const int64_t want = (int64_t)key;
-    const uint8_t *p = l.p_;
     for (uint32_t i = 0u; i < l.n_; ++i) {
         const uint8_t *const first = p;
         const uint8_t *bits = p;
-        p += 1u;
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass(&p, end, 1u)) return false;
+        if (!canon_bin_pass_varint(&p, end)) return false;
         if (canon_bin_bit(bits, 0u)) {
-            canon_bin_skip_varint(&p);
+            if (!canon_bin_pass_varint(&p, end)) return false;
         }
-        if ((int64_t)canon_bin_get_uvarint(&p) == want) {
+        uint64_t x;
+        if (!canon_bin_next_uvarint(&p, end, &x)) return false;
+        if ((int64_t)x == want) {
             *out = i;
             return true;
         }
         p = first;
-        bags_d_skip_own_Spot(&p);
+        if (!bags_d_skip_own_Spot(&p, end)) return false;
     }
     return false;
 }
 
 void bags_d_Nests_ByTide_ReadAt_L51f0baae6fc98a9d(const bags_Nests *v, canon_list l, uint32_t i, own_SpotView *out) {
     const uint8_t *const b = v->b_;
-    if (i >= l.n_ || !bags_d_within_Nests(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        bags_d_skip_own_Spot(&p);
+        if (!bags_d_skip_own_Spot(&p, end)) CANON_C_TRAP();
     }
-    bags_d_fill_own_Spot(b, &p, &(*out));
+    bags_d_fill_own_Spot(b, &p, &(*out), end);
 }
 
 void bags_d_Nests_ByTide_Begin_L51f0baae6fc98a9d(const bags_Nests *v, canon_list l, canon_cursor *cur) {
-    if (!bags_d_within_Nests(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_;
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
     cur->at_ = 0u;
     cur->i_ = 0u;
@@ -3902,50 +4110,54 @@ void bags_d_Nests_ByTide_Begin_L51f0baae6fc98a9d(const bags_Nests *v, canon_list
 
 bool bags_d_Nests_ByTide_Next_L51f0baae6fc98a9d(const bags_Nests *v, canon_cursor *cur, own_SpotView *out) {
     const uint8_t *const b = v->b_;
-    if (!bags_d_within_Nests(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        bags_d_fill_own_Spot(b, &p, &(*out));
-        cur->p_ = p;
-    }
+    bags_d_fill_own_Spot(b, &p, &(*out), end);
+    cur->p_ = p;
     ++cur->i_;
     return true;
 }
 
 canon_map bags_d_Nests_Maps_At_L51f0baae6fc98a9d(const bags_Nests *v, canon_list l, uint32_t i) {
-    if (i >= l.n_ || !bags_d_within_Nests(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
         {
-            const uint32_t n2 = (uint32_t)canon_bin_get_uvarint(&p);
+            uint32_t n2;
+            if (!canon_bin_next_count(&p, end, &n2)) CANON_C_TRAP();
             for (uint32_t i3 = n2; i3 != 0u; --i3) {
-                canon_bin_skip_varint(&p);
+                if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
             }
             for (uint32_t i3 = n2; i3 != 0u; --i3) {
-                canon_bin_skip_varint(&p);
+                if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
             }
         }
     }
     canon_map x;
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         x.p_ = p;
         x.n_ = n1;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            canon_bin_skip_varint(&p);
+            if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
         }
         x.at_ = (uint32_t)(p - x.p_);
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            canon_bin_skip_varint(&p);
+            if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
         }
     }
     return x;
 }
 
 void bags_d_Nests_Maps_Begin_L51f0baae6fc98a9d(const bags_Nests *v, canon_list l, canon_cursor *cur) {
-    if (!bags_d_within_Nests(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_;
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
     cur->at_ = 0u;
     cur->i_ = 0u;
@@ -3953,46 +4165,50 @@ void bags_d_Nests_Maps_Begin_L51f0baae6fc98a9d(const bags_Nests *v, canon_list l
 }
 
 bool bags_d_Nests_Maps_Next_L51f0baae6fc98a9d(const bags_Nests *v, canon_cursor *cur, canon_map *out) {
-    if (!bags_d_within_Nests(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
     {
-        const uint8_t *p = cur->p_;
-        {
-            const uint32_t n2 = (uint32_t)canon_bin_get_uvarint(&p);
-            (*out).p_ = p;
-            (*out).n_ = n2;
-            for (uint32_t i3 = n2; i3 != 0u; --i3) {
-                canon_bin_skip_varint(&p);
-            }
-            (*out).at_ = (uint32_t)(p - (*out).p_);
-            for (uint32_t i3 = n2; i3 != 0u; --i3) {
-                canon_bin_skip_varint(&p);
-            }
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
+        (*out).p_ = p;
+        (*out).n_ = n1;
+        for (uint32_t i2 = n1; i2 != 0u; --i2) {
+            if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
         }
-        cur->p_ = p;
+        (*out).at_ = (uint32_t)(p - (*out).p_);
+        for (uint32_t i2 = n1; i2 != 0u; --i2) {
+            if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
+        }
     }
+    cur->p_ = p;
     ++cur->i_;
     return true;
 }
 
 bags_Kind bags_d_Nests_Maps_Elem_KeyAt_L51f0baae6fc98a9d(const bags_Nests *v, canon_map m, uint32_t i) {
-    if (i >= m.n_ || !bags_d_within_Nests(v, m.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = m.p_;
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, 0u);
+    if (i >= m.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
     }
     bags_Kind x;
-    x = (bags_Kind)canon_bin_get_uvarint(&p);
+    x = (bags_Kind)canon_bin_take_ordinal(&p, end, 3u);
     return x;
 }
 
 bool bags_d_Nests_Maps_Elem_Find_L51f0baae6fc98a9d(const bags_Nests *v, canon_map m, bags_Kind key, uint32_t *out) {
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, 0u);
     *out = m.n_;
-    if (!bags_d_within_Nests(v, m.p_, 1u)) return false;
+    if (p == NULL) return false;
     const int64_t want = (int64_t)key;
-    const uint8_t *p = m.p_;
     for (uint32_t i = 0u; i < m.n_; ++i) {
-        if ((int64_t)canon_bin_get_uvarint(&p) == want) {
+        uint64_t x;
+        if (!canon_bin_next_uvarint(&p, end, &x)) return false;
+        if ((int64_t)x == want) {
             *out = i;
             return true;
         }
@@ -4001,38 +4217,40 @@ bool bags_d_Nests_Maps_Elem_Find_L51f0baae6fc98a9d(const bags_Nests *v, canon_ma
 }
 
 int64_t bags_d_Nests_Maps_Elem_ValueAt_L51f0baae6fc98a9d(const bags_Nests *v, canon_map m, uint32_t i) {
-    if (i >= m.n_ || !bags_d_within_Nests(v, m.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = m.p_ + m.at_;
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, m.at_);
+    if (i >= m.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
     }
     int64_t x;
-    x = (int64_t)canon_bin_get_svarint(&p);
+    x = (int64_t)canon_bin_take_svarint(&p, end);
     return x;
 }
 
 void bags_d_Nests_Maps_Elem_Begin_L51f0baae6fc98a9d(const bags_Nests *v, canon_map m, canon_cursor *cur) {
-    if (!bags_d_within_Nests(v, m.p_, m.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = m.p_;
-    cur->q_ = m.p_ + m.at_;
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, m.p_, 0u);
+    const uint8_t *const q = canon_bin_place(v->b_, end, m.p_, m.at_);
+    if (p == NULL || q == NULL || (p == end && m.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
+    cur->q_ = q;
     cur->at_ = 0u;
     cur->i_ = 0u;
     cur->n_ = m.n_;
 }
 
 bool bags_d_Nests_Maps_Elem_Next_L51f0baae6fc98a9d(const bags_Nests *v, canon_cursor *cur, bags_Kind *key, int64_t *value) {
-    if (!bags_d_within_Nests(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = bags_d_end_Nests(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        (*key) = (bags_Kind)canon_bin_get_uvarint(&p);
-        cur->p_ = p;
-    }
-    {
-        const uint8_t *p = cur->q_;
-        (*value) = (int64_t)canon_bin_get_svarint(&p);
-        cur->q_ = p;
-    }
+    (*key) = (bags_Kind)canon_bin_take_ordinal(&p, end, 3u);
+    cur->p_ = p;
+    p = canon_bin_place(v->b_, end, cur->q_, 0u);
+    if (p == NULL) CANON_C_TRAP();
+    (*value) = (int64_t)canon_bin_take_svarint(&p, end);
+    cur->q_ = p;
     ++cur->i_;
     return true;
 }
@@ -4065,27 +4283,32 @@ void bags_d_Maps_Read_L2a621da6c8708ad5(const bags_Maps *v, bags_MapsView *out) 
     const uint8_t *p;
     if (v->b_ == NULL) CANON_C_TRAP();
     p = v->b_ + v->head_ + 4; /* its one row end */
-    bags_d_fill_bags_Maps(v->b_, &p, out);
+    const uint8_t *const end = p + canon_bin_le32(p - 4);
+    bags_d_fill_bags_Maps(v->b_, &p, out, end);
 }
 
 bags_Kind bags_d_Maps_Ints_KeyAt_L2a621da6c8708ad5(const bags_Maps *v, canon_map m, uint32_t i) {
-    if (i >= m.n_ || !bags_d_within_Maps(v, m.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = m.p_;
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, 0u);
+    if (i >= m.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
     }
     bags_Kind x;
-    x = (bags_Kind)canon_bin_get_uvarint(&p);
+    x = (bags_Kind)canon_bin_take_ordinal(&p, end, 3u);
     return x;
 }
 
 bool bags_d_Maps_Ints_Find_L2a621da6c8708ad5(const bags_Maps *v, canon_map m, bags_Kind key, uint32_t *out) {
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, 0u);
     *out = m.n_;
-    if (!bags_d_within_Maps(v, m.p_, 1u)) return false;
+    if (p == NULL) return false;
     const int64_t want = (int64_t)key;
-    const uint8_t *p = m.p_;
     for (uint32_t i = 0u; i < m.n_; ++i) {
-        if ((int64_t)canon_bin_get_uvarint(&p) == want) {
+        uint64_t x;
+        if (!canon_bin_next_uvarint(&p, end, &x)) return false;
+        if ((int64_t)x == want) {
             *out = i;
             return true;
         }
@@ -4094,60 +4317,66 @@ bool bags_d_Maps_Ints_Find_L2a621da6c8708ad5(const bags_Maps *v, canon_map m, ba
 }
 
 int64_t bags_d_Maps_Ints_ValueAt_L2a621da6c8708ad5(const bags_Maps *v, canon_map m, uint32_t i) {
-    if (i >= m.n_ || !bags_d_within_Maps(v, m.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = m.p_ + m.at_;
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, m.at_);
+    if (i >= m.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
     }
     int64_t x;
-    x = (int64_t)canon_bin_get_svarint(&p);
+    x = (int64_t)canon_bin_take_svarint(&p, end);
     return x;
 }
 
 void bags_d_Maps_Ints_Begin_L2a621da6c8708ad5(const bags_Maps *v, canon_map m, canon_cursor *cur) {
-    if (!bags_d_within_Maps(v, m.p_, m.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = m.p_;
-    cur->q_ = m.p_ + m.at_;
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, m.p_, 0u);
+    const uint8_t *const q = canon_bin_place(v->b_, end, m.p_, m.at_);
+    if (p == NULL || q == NULL || (p == end && m.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
+    cur->q_ = q;
     cur->at_ = 0u;
     cur->i_ = 0u;
     cur->n_ = m.n_;
 }
 
 bool bags_d_Maps_Ints_Next_L2a621da6c8708ad5(const bags_Maps *v, canon_cursor *cur, bags_Kind *key, int64_t *value) {
-    if (!bags_d_within_Maps(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        (*key) = (bags_Kind)canon_bin_get_uvarint(&p);
-        cur->p_ = p;
-    }
-    {
-        const uint8_t *p = cur->q_;
-        (*value) = (int64_t)canon_bin_get_svarint(&p);
-        cur->q_ = p;
-    }
+    (*key) = (bags_Kind)canon_bin_take_ordinal(&p, end, 3u);
+    cur->p_ = p;
+    p = canon_bin_place(v->b_, end, cur->q_, 0u);
+    if (p == NULL) CANON_C_TRAP();
+    (*value) = (int64_t)canon_bin_take_svarint(&p, end);
+    cur->q_ = p;
     ++cur->i_;
     return true;
 }
 
 bags_Kind bags_d_Maps_Bools_KeyAt_L2a621da6c8708ad5(const bags_Maps *v, canon_map m, uint32_t i) {
-    if (i >= m.n_ || !bags_d_within_Maps(v, m.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = m.p_;
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, 0u);
+    if (i >= m.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
     }
     bags_Kind x;
-    x = (bags_Kind)canon_bin_get_uvarint(&p);
+    x = (bags_Kind)canon_bin_take_ordinal(&p, end, 3u);
     return x;
 }
 
 bool bags_d_Maps_Bools_Find_L2a621da6c8708ad5(const bags_Maps *v, canon_map m, bags_Kind key, uint32_t *out) {
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, 0u);
     *out = m.n_;
-    if (!bags_d_within_Maps(v, m.p_, 1u)) return false;
+    if (p == NULL) return false;
     const int64_t want = (int64_t)key;
-    const uint8_t *p = m.p_;
     for (uint32_t i = 0u; i < m.n_; ++i) {
-        if ((int64_t)canon_bin_get_uvarint(&p) == want) {
+        uint64_t x;
+        if (!canon_bin_next_uvarint(&p, end, &x)) return false;
+        if ((int64_t)x == want) {
             *out = i;
             return true;
         }
@@ -4156,51 +4385,60 @@ bool bags_d_Maps_Bools_Find_L2a621da6c8708ad5(const bags_Maps *v, canon_map m, b
 }
 
 bool bags_d_Maps_Bools_ValueAt_L2a621da6c8708ad5(const bags_Maps *v, canon_map m, uint32_t i) {
-    if (i >= m.n_ || !bags_d_within_Maps(v, m.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = m.p_ + m.at_;
-    return canon_bin_bit(p, i);
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, m.at_);
+    if (i >= m.n_ || p == NULL) CANON_C_TRAP();
+    return canon_bin_take_bit(p, end, i);
 }
 
 void bags_d_Maps_Bools_Begin_L2a621da6c8708ad5(const bags_Maps *v, canon_map m, canon_cursor *cur) {
-    if (!bags_d_within_Maps(v, m.p_, m.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = m.p_;
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, m.p_, 0u);
+    const uint8_t *const q = canon_bin_place(v->b_, end, m.p_, m.at_);
+    if (p == NULL || q == NULL || (p == end && m.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
-    cur->at_ = (uint32_t)(m.p_ - v->b_) + m.at_;
+    cur->at_ = (uint32_t)(q - v->b_);
     cur->i_ = 0u;
     cur->n_ = m.n_;
 }
 
 bool bags_d_Maps_Bools_Next_L2a621da6c8708ad5(const bags_Maps *v, canon_cursor *cur, bags_Kind *key, bool *value) {
-    if (!bags_d_within_Maps(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        (*key) = (bags_Kind)canon_bin_get_uvarint(&p);
-        cur->p_ = p;
-    }
-    (*value) = canon_bin_bit(v->b_ + cur->at_, cur->i_);
+    (*key) = (bags_Kind)canon_bin_take_ordinal(&p, end, 3u);
+    cur->p_ = p;
+    p = canon_bin_place(v->b_, end, v->b_, cur->at_);
+    if (p == NULL) CANON_C_TRAP();
+    (*value) = canon_bin_take_bit(p, end, cur->i_);
     ++cur->i_;
     return true;
 }
 
 bags_Kind bags_d_Maps_Texts_KeyAt_L2a621da6c8708ad5(const bags_Maps *v, canon_map m, uint32_t i) {
-    if (i >= m.n_ || !bags_d_within_Maps(v, m.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = m.p_;
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, 0u);
+    if (i >= m.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
     }
     bags_Kind x;
-    x = (bags_Kind)canon_bin_get_uvarint(&p);
+    x = (bags_Kind)canon_bin_take_ordinal(&p, end, 3u);
     return x;
 }
 
 bool bags_d_Maps_Texts_Find_L2a621da6c8708ad5(const bags_Maps *v, canon_map m, bags_Kind key, uint32_t *out) {
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, 0u);
     *out = m.n_;
-    if (!bags_d_within_Maps(v, m.p_, 1u)) return false;
+    if (p == NULL) return false;
     const int64_t want = (int64_t)key;
-    const uint8_t *p = m.p_;
     for (uint32_t i = 0u; i < m.n_; ++i) {
-        if ((int64_t)canon_bin_get_uvarint(&p) == want) {
+        uint64_t x;
+        if (!canon_bin_next_uvarint(&p, end, &x)) return false;
+        if ((int64_t)x == want) {
             *out = i;
             return true;
         }
@@ -4210,39 +4448,44 @@ bool bags_d_Maps_Texts_Find_L2a621da6c8708ad5(const bags_Maps *v, canon_map m, b
 
 bool bags_d_Maps_Texts_ValueAt_L2a621da6c8708ad5(const bags_Maps *v, canon_map m, uint32_t i, canon_str *out) {
     const uint8_t *const b = v->b_;
-    if (i >= m.n_ || !bags_d_within_Maps(v, m.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = m.p_ + m.at_;
-    if (!canon_bin_bit(p, i)) {
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, m.at_);
+    if (i >= m.n_ || p == NULL) CANON_C_TRAP();
+    if (!canon_bin_take_bit(p, end, i)) {
         (*out) = canon_c_str(b, 0u, 0u);
         return false;
     }
     i = bags_d_present(p, i);
-    p += (m.n_ + 7u) / 8u;
+    if (!canon_bin_pass(&p, end, (m.n_ + 7u) / 8u)) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        (void)canon_bin_get_str(&p);
+        if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
     }
-    (*out) = canon_bin_get_str(&p);
+    (*out) = canon_bin_take_str(&p, end);
     return true;
 }
 
 bags_Kind bags_d_Maps_MayBools_KeyAt_L2a621da6c8708ad5(const bags_Maps *v, canon_map m, uint32_t i) {
-    if (i >= m.n_ || !bags_d_within_Maps(v, m.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = m.p_;
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, 0u);
+    if (i >= m.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
     }
     bags_Kind x;
-    x = (bags_Kind)canon_bin_get_uvarint(&p);
+    x = (bags_Kind)canon_bin_take_ordinal(&p, end, 3u);
     return x;
 }
 
 bool bags_d_Maps_MayBools_Find_L2a621da6c8708ad5(const bags_Maps *v, canon_map m, bags_Kind key, uint32_t *out) {
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, 0u);
     *out = m.n_;
-    if (!bags_d_within_Maps(v, m.p_, 1u)) return false;
+    if (p == NULL) return false;
     const int64_t want = (int64_t)key;
-    const uint8_t *p = m.p_;
     for (uint32_t i = 0u; i < m.n_; ++i) {
-        if ((int64_t)canon_bin_get_uvarint(&p) == want) {
+        uint64_t x;
+        if (!canon_bin_next_uvarint(&p, end, &x)) return false;
+        if ((int64_t)x == want) {
             *out = i;
             return true;
         }
@@ -4251,37 +4494,42 @@ bool bags_d_Maps_MayBools_Find_L2a621da6c8708ad5(const bags_Maps *v, canon_map m
 }
 
 bool bags_d_Maps_MayBools_ValueAt_L2a621da6c8708ad5(const bags_Maps *v, canon_map m, uint32_t i, bool *out) {
-    if (i >= m.n_ || !bags_d_within_Maps(v, m.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = m.p_ + m.at_;
-    if (!canon_bin_bit(p, i)) {
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, m.at_);
+    if (i >= m.n_ || p == NULL) CANON_C_TRAP();
+    if (!canon_bin_take_bit(p, end, i)) {
         (*out) = false;
         return false;
     }
     i = bags_d_present(p, i);
-    p += (m.n_ + 7u) / 8u;
-    p += i;
-    (*out) = *p++ != 0u;
+    if (!canon_bin_pass(&p, end, (m.n_ + 7u) / 8u)) CANON_C_TRAP();
+    if (!canon_bin_pass(&p, end, i)) CANON_C_TRAP();
+    (*out) = canon_bin_take_ordinal(&p, end, 2u) != 0u;
     return true;
 }
 
 bags_Kind bags_d_Maps_Parts_KeyAt_L2a621da6c8708ad5(const bags_Maps *v, canon_map m, uint32_t i) {
-    if (i >= m.n_ || !bags_d_within_Maps(v, m.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = m.p_;
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, 0u);
+    if (i >= m.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
     }
     bags_Kind x;
-    x = (bags_Kind)canon_bin_get_uvarint(&p);
+    x = (bags_Kind)canon_bin_take_ordinal(&p, end, 3u);
     return x;
 }
 
 bool bags_d_Maps_Parts_Find_L2a621da6c8708ad5(const bags_Maps *v, canon_map m, bags_Kind key, uint32_t *out) {
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, 0u);
     *out = m.n_;
-    if (!bags_d_within_Maps(v, m.p_, 1u)) return false;
+    if (p == NULL) return false;
     const int64_t want = (int64_t)key;
-    const uint8_t *p = m.p_;
     for (uint32_t i = 0u; i < m.n_; ++i) {
-        if ((int64_t)canon_bin_get_uvarint(&p) == want) {
+        uint64_t x;
+        if (!canon_bin_next_uvarint(&p, end, &x)) return false;
+        if ((int64_t)x == want) {
             *out = i;
             return true;
         }
@@ -4291,18 +4539,22 @@ bool bags_d_Maps_Parts_Find_L2a621da6c8708ad5(const bags_Maps *v, canon_map m, b
 
 void bags_d_Maps_Parts_ReadValueAt_L2a621da6c8708ad5(const bags_Maps *v, canon_map m, uint32_t i, bags_PartView *out) {
     const uint8_t *const b = v->b_;
-    if (i >= m.n_ || !bags_d_within_Maps(v, m.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = m.p_ + m.at_;
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, m.at_);
+    if (i >= m.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        bags_d_skip_bags_Part(&p);
+        if (!bags_d_skip_bags_Part(&p, end)) CANON_C_TRAP();
     }
-    bags_d_fill_bags_Part(b, &p, &(*out));
+    bags_d_fill_bags_Part(b, &p, &(*out), end);
 }
 
 void bags_d_Maps_Parts_Begin_L2a621da6c8708ad5(const bags_Maps *v, canon_map m, canon_cursor *cur) {
-    if (!bags_d_within_Maps(v, m.p_, m.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = m.p_;
-    cur->q_ = m.p_ + m.at_;
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, m.p_, 0u);
+    const uint8_t *const q = canon_bin_place(v->b_, end, m.p_, m.at_);
+    if (p == NULL || q == NULL || (p == end && m.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
+    cur->q_ = q;
     cur->at_ = 0u;
     cur->i_ = 0u;
     cur->n_ = m.n_;
@@ -4310,36 +4562,37 @@ void bags_d_Maps_Parts_Begin_L2a621da6c8708ad5(const bags_Maps *v, canon_map m, 
 
 bool bags_d_Maps_Parts_Next_L2a621da6c8708ad5(const bags_Maps *v, canon_cursor *cur, bags_Kind *key, bags_PartView *value) {
     const uint8_t *const b = v->b_;
-    if (!bags_d_within_Maps(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        (*key) = (bags_Kind)canon_bin_get_uvarint(&p);
-        cur->p_ = p;
-    }
-    {
-        const uint8_t *p = cur->q_;
-        bags_d_fill_bags_Part(b, &p, &(*value));
-        cur->q_ = p;
-    }
+    (*key) = (bags_Kind)canon_bin_take_ordinal(&p, end, 3u);
+    cur->p_ = p;
+    p = canon_bin_place(v->b_, end, cur->q_, 0u);
+    if (p == NULL) CANON_C_TRAP();
+    bags_d_fill_bags_Part(b, &p, &(*value), end);
+    cur->q_ = p;
     ++cur->i_;
     return true;
 }
 
 int8_t bags_d_Maps_Parts_Marks_At_L2a621da6c8708ad5(const bags_Maps *v, canon_list l, uint32_t i) {
-    if (i >= l.n_ || !bags_d_within_Maps(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
     }
     int8_t x;
-    x = (int8_t)canon_bin_get_svarint(&p);
+    x = (int8_t)canon_bin_take_svarint(&p, end);
     return x;
 }
 
 void bags_d_Maps_Parts_Marks_Begin_L2a621da6c8708ad5(const bags_Maps *v, canon_list l, canon_cursor *cur) {
-    if (!bags_d_within_Maps(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_;
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
     cur->at_ = 0u;
     cur->i_ = 0u;
@@ -4347,35 +4600,38 @@ void bags_d_Maps_Parts_Marks_Begin_L2a621da6c8708ad5(const bags_Maps *v, canon_l
 }
 
 bool bags_d_Maps_Parts_Marks_Next_L2a621da6c8708ad5(const bags_Maps *v, canon_cursor *cur, int8_t *out) {
-    if (!bags_d_within_Maps(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        (*out) = (int8_t)canon_bin_get_svarint(&p);
-        cur->p_ = p;
-    }
+    (*out) = (int8_t)canon_bin_take_svarint(&p, end);
+    cur->p_ = p;
     ++cur->i_;
     return true;
 }
 
 bags_Kind bags_d_Maps_MayParts_KeyAt_L2a621da6c8708ad5(const bags_Maps *v, canon_map m, uint32_t i) {
-    if (i >= m.n_ || !bags_d_within_Maps(v, m.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = m.p_;
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, 0u);
+    if (i >= m.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
     }
     bags_Kind x;
-    x = (bags_Kind)canon_bin_get_uvarint(&p);
+    x = (bags_Kind)canon_bin_take_ordinal(&p, end, 3u);
     return x;
 }
 
 bool bags_d_Maps_MayParts_Find_L2a621da6c8708ad5(const bags_Maps *v, canon_map m, bags_Kind key, uint32_t *out) {
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, 0u);
     *out = m.n_;
-    if (!bags_d_within_Maps(v, m.p_, 1u)) return false;
+    if (p == NULL) return false;
     const int64_t want = (int64_t)key;
-    const uint8_t *p = m.p_;
     for (uint32_t i = 0u; i < m.n_; ++i) {
-        if ((int64_t)canon_bin_get_uvarint(&p) == want) {
+        uint64_t x;
+        if (!canon_bin_next_uvarint(&p, end, &x)) return false;
+        if ((int64_t)x == want) {
             *out = i;
             return true;
         }
@@ -4385,35 +4641,39 @@ bool bags_d_Maps_MayParts_Find_L2a621da6c8708ad5(const bags_Maps *v, canon_map m
 
 bool bags_d_Maps_MayParts_ReadValueAt_L2a621da6c8708ad5(const bags_Maps *v, canon_map m, uint32_t i, bags_PartView *out) {
     const uint8_t *const b = v->b_;
-    if (i >= m.n_ || !bags_d_within_Maps(v, m.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = m.p_ + m.at_;
-    if (!canon_bin_bit(p, i)) {
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, m.at_);
+    if (i >= m.n_ || p == NULL) CANON_C_TRAP();
+    if (!canon_bin_take_bit(p, end, i)) {
         bags_d_zero_bags_Part(b, &(*out));
         return false;
     }
     i = bags_d_present(p, i);
-    p += (m.n_ + 7u) / 8u;
+    if (!canon_bin_pass(&p, end, (m.n_ + 7u) / 8u)) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        bags_d_skip_bags_Part(&p);
+        if (!bags_d_skip_bags_Part(&p, end)) CANON_C_TRAP();
     }
-    bags_d_fill_bags_Part(b, &p, &(*out));
+    bags_d_fill_bags_Part(b, &p, &(*out), end);
     return true;
 }
 
 int8_t bags_d_Maps_MayParts_Marks_At_L2a621da6c8708ad5(const bags_Maps *v, canon_list l, uint32_t i) {
-    if (i >= l.n_ || !bags_d_within_Maps(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
     }
     int8_t x;
-    x = (int8_t)canon_bin_get_svarint(&p);
+    x = (int8_t)canon_bin_take_svarint(&p, end);
     return x;
 }
 
 void bags_d_Maps_MayParts_Marks_Begin_L2a621da6c8708ad5(const bags_Maps *v, canon_list l, canon_cursor *cur) {
-    if (!bags_d_within_Maps(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_;
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
     cur->at_ = 0u;
     cur->i_ = 0u;
@@ -4421,35 +4681,38 @@ void bags_d_Maps_MayParts_Marks_Begin_L2a621da6c8708ad5(const bags_Maps *v, cano
 }
 
 bool bags_d_Maps_MayParts_Marks_Next_L2a621da6c8708ad5(const bags_Maps *v, canon_cursor *cur, int8_t *out) {
-    if (!bags_d_within_Maps(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        (*out) = (int8_t)canon_bin_get_svarint(&p);
-        cur->p_ = p;
-    }
+    (*out) = (int8_t)canon_bin_take_svarint(&p, end);
+    cur->p_ = p;
     ++cur->i_;
     return true;
 }
 
 own_Tide bags_d_Maps_Spots_KeyAt_L2a621da6c8708ad5(const bags_Maps *v, canon_map m, uint32_t i) {
-    if (i >= m.n_ || !bags_d_within_Maps(v, m.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = m.p_;
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, 0u);
+    if (i >= m.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
     }
     own_Tide x;
-    x = (own_Tide)canon_bin_get_uvarint(&p);
+    x = (own_Tide)canon_bin_take_ordinal(&p, end, 3u);
     return x;
 }
 
 bool bags_d_Maps_Spots_Find_L2a621da6c8708ad5(const bags_Maps *v, canon_map m, own_Tide key, uint32_t *out) {
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, 0u);
     *out = m.n_;
-    if (!bags_d_within_Maps(v, m.p_, 1u)) return false;
+    if (p == NULL) return false;
     const int64_t want = (int64_t)key;
-    const uint8_t *p = m.p_;
     for (uint32_t i = 0u; i < m.n_; ++i) {
-        if ((int64_t)canon_bin_get_uvarint(&p) == want) {
+        uint64_t x;
+        if (!canon_bin_next_uvarint(&p, end, &x)) return false;
+        if ((int64_t)x == want) {
             *out = i;
             return true;
         }
@@ -4459,18 +4722,22 @@ bool bags_d_Maps_Spots_Find_L2a621da6c8708ad5(const bags_Maps *v, canon_map m, o
 
 void bags_d_Maps_Spots_ReadValueAt_L2a621da6c8708ad5(const bags_Maps *v, canon_map m, uint32_t i, own_SpotView *out) {
     const uint8_t *const b = v->b_;
-    if (i >= m.n_ || !bags_d_within_Maps(v, m.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = m.p_ + m.at_;
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, m.at_);
+    if (i >= m.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        bags_d_skip_own_Spot(&p);
+        if (!bags_d_skip_own_Spot(&p, end)) CANON_C_TRAP();
     }
-    bags_d_fill_own_Spot(b, &p, &(*out));
+    bags_d_fill_own_Spot(b, &p, &(*out), end);
 }
 
 void bags_d_Maps_Spots_Begin_L2a621da6c8708ad5(const bags_Maps *v, canon_map m, canon_cursor *cur) {
-    if (!bags_d_within_Maps(v, m.p_, m.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = m.p_;
-    cur->q_ = m.p_ + m.at_;
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, m.p_, 0u);
+    const uint8_t *const q = canon_bin_place(v->b_, end, m.p_, m.at_);
+    if (p == NULL || q == NULL || (p == end && m.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
+    cur->q_ = q;
     cur->at_ = 0u;
     cur->i_ = 0u;
     cur->n_ = m.n_;
@@ -4478,40 +4745,42 @@ void bags_d_Maps_Spots_Begin_L2a621da6c8708ad5(const bags_Maps *v, canon_map m, 
 
 bool bags_d_Maps_Spots_Next_L2a621da6c8708ad5(const bags_Maps *v, canon_cursor *cur, own_Tide *key, own_SpotView *value) {
     const uint8_t *const b = v->b_;
-    if (!bags_d_within_Maps(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        (*key) = (own_Tide)canon_bin_get_uvarint(&p);
-        cur->p_ = p;
-    }
-    {
-        const uint8_t *p = cur->q_;
-        bags_d_fill_own_Spot(b, &p, &(*value));
-        cur->q_ = p;
-    }
+    (*key) = (own_Tide)canon_bin_take_ordinal(&p, end, 3u);
+    cur->p_ = p;
+    p = canon_bin_place(v->b_, end, cur->q_, 0u);
+    if (p == NULL) CANON_C_TRAP();
+    bags_d_fill_own_Spot(b, &p, &(*value), end);
+    cur->q_ = p;
     ++cur->i_;
     return true;
 }
 
 own_Metal bags_d_Maps_Shapes_KeyAt_L2a621da6c8708ad5(const bags_Maps *v, canon_map m, uint32_t i) {
-    if (i >= m.n_ || !bags_d_within_Maps(v, m.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = m.p_;
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, 0u);
+    if (i >= m.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
     }
     own_Metal x;
-    x = own_Metal_Member((size_t)canon_bin_get_uvarint(&p));
+    x = own_Metal_Member((size_t)canon_bin_take_ordinal(&p, end, 3u));
     return x;
 }
 
 bool bags_d_Maps_Shapes_Find_L2a621da6c8708ad5(const bags_Maps *v, canon_map m, own_Metal key, uint32_t *out) {
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, 0u);
     *out = m.n_;
-    if (!bags_d_within_Maps(v, m.p_, 1u)) return false;
+    if (p == NULL) return false;
     const int64_t want = (int64_t)own_Metal_ToPosition(key);
-    const uint8_t *p = m.p_;
     for (uint32_t i = 0u; i < m.n_; ++i) {
-        if ((int64_t)canon_bin_get_uvarint(&p) == want) {
+        uint64_t x;
+        if (!canon_bin_next_uvarint(&p, end, &x)) return false;
+        if ((int64_t)x == want) {
             *out = i;
             return true;
         }
@@ -4521,18 +4790,22 @@ bool bags_d_Maps_Shapes_Find_L2a621da6c8708ad5(const bags_Maps *v, canon_map m, 
 
 void bags_d_Maps_Shapes_ReadValueAt_L2a621da6c8708ad5(const bags_Maps *v, canon_map m, uint32_t i, hollow_ShapeView *out) {
     const uint8_t *const b = v->b_;
-    if (i >= m.n_ || !bags_d_within_Maps(v, m.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = m.p_ + m.at_;
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, m.at_);
+    if (i >= m.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        bags_d_skip_hollow_Shape(&p);
+        if (!bags_d_skip_hollow_Shape(&p, end)) CANON_C_TRAP();
     }
-    bags_d_fill_hollow_Shape(b, &p, &(*out));
+    bags_d_fill_hollow_Shape(b, &p, &(*out), end);
 }
 
 void bags_d_Maps_Shapes_Begin_L2a621da6c8708ad5(const bags_Maps *v, canon_map m, canon_cursor *cur) {
-    if (!bags_d_within_Maps(v, m.p_, m.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = m.p_;
-    cur->q_ = m.p_ + m.at_;
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, m.p_, 0u);
+    const uint8_t *const q = canon_bin_place(v->b_, end, m.p_, m.at_);
+    if (p == NULL || q == NULL || (p == end && m.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
+    cur->q_ = q;
     cur->at_ = 0u;
     cur->i_ = 0u;
     cur->n_ = m.n_;
@@ -4540,40 +4813,42 @@ void bags_d_Maps_Shapes_Begin_L2a621da6c8708ad5(const bags_Maps *v, canon_map m,
 
 bool bags_d_Maps_Shapes_Next_L2a621da6c8708ad5(const bags_Maps *v, canon_cursor *cur, own_Metal *key, hollow_ShapeView *value) {
     const uint8_t *const b = v->b_;
-    if (!bags_d_within_Maps(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        (*key) = own_Metal_Member((size_t)canon_bin_get_uvarint(&p));
-        cur->p_ = p;
-    }
-    {
-        const uint8_t *p = cur->q_;
-        bags_d_fill_hollow_Shape(b, &p, &(*value));
-        cur->q_ = p;
-    }
+    (*key) = own_Metal_Member((size_t)canon_bin_take_ordinal(&p, end, 3u));
+    cur->p_ = p;
+    p = canon_bin_place(v->b_, end, cur->q_, 0u);
+    if (p == NULL) CANON_C_TRAP();
+    bags_d_fill_hollow_Shape(b, &p, &(*value), end);
+    cur->q_ = p;
     ++cur->i_;
     return true;
 }
 
 bags_Kind bags_d_Maps_Lists_KeyAt_L2a621da6c8708ad5(const bags_Maps *v, canon_map m, uint32_t i) {
-    if (i >= m.n_ || !bags_d_within_Maps(v, m.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = m.p_;
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, 0u);
+    if (i >= m.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
     }
     bags_Kind x;
-    x = (bags_Kind)canon_bin_get_uvarint(&p);
+    x = (bags_Kind)canon_bin_take_ordinal(&p, end, 3u);
     return x;
 }
 
 bool bags_d_Maps_Lists_Find_L2a621da6c8708ad5(const bags_Maps *v, canon_map m, bags_Kind key, uint32_t *out) {
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, 0u);
     *out = m.n_;
-    if (!bags_d_within_Maps(v, m.p_, 1u)) return false;
+    if (p == NULL) return false;
     const int64_t want = (int64_t)key;
-    const uint8_t *p = m.p_;
     for (uint32_t i = 0u; i < m.n_; ++i) {
-        if ((int64_t)canon_bin_get_uvarint(&p) == want) {
+        uint64_t x;
+        if (!canon_bin_next_uvarint(&p, end, &x)) return false;
+        if ((int64_t)x == want) {
             *out = i;
             return true;
         }
@@ -4582,77 +4857,85 @@ bool bags_d_Maps_Lists_Find_L2a621da6c8708ad5(const bags_Maps *v, canon_map m, b
 }
 
 canon_list bags_d_Maps_Lists_ValueAt_L2a621da6c8708ad5(const bags_Maps *v, canon_map m, uint32_t i) {
-    if (i >= m.n_ || !bags_d_within_Maps(v, m.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = m.p_ + m.at_;
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, m.at_);
+    if (i >= m.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
         {
-            const uint32_t n2 = (uint32_t)canon_bin_get_uvarint(&p);
+            uint32_t n2;
+            if (!canon_bin_next_count(&p, end, &n2)) CANON_C_TRAP();
             for (uint32_t i3 = n2; i3 != 0u; --i3) {
-                canon_bin_skip_varint(&p);
+                if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
             }
         }
     }
     canon_list x;
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         x.p_ = p;
         x.n_ = n1;
         x.at_ = 0u;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            canon_bin_skip_varint(&p);
+            if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
         }
     }
     return x;
 }
 
 void bags_d_Maps_Lists_Begin_L2a621da6c8708ad5(const bags_Maps *v, canon_map m, canon_cursor *cur) {
-    if (!bags_d_within_Maps(v, m.p_, m.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = m.p_;
-    cur->q_ = m.p_ + m.at_;
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, m.p_, 0u);
+    const uint8_t *const q = canon_bin_place(v->b_, end, m.p_, m.at_);
+    if (p == NULL || q == NULL || (p == end && m.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
+    cur->q_ = q;
     cur->at_ = 0u;
     cur->i_ = 0u;
     cur->n_ = m.n_;
 }
 
 bool bags_d_Maps_Lists_Next_L2a621da6c8708ad5(const bags_Maps *v, canon_cursor *cur, bags_Kind *key, canon_list *value) {
-    if (!bags_d_within_Maps(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
+    (*key) = (bags_Kind)canon_bin_take_ordinal(&p, end, 3u);
+    cur->p_ = p;
+    p = canon_bin_place(v->b_, end, cur->q_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     {
-        const uint8_t *p = cur->p_;
-        (*key) = (bags_Kind)canon_bin_get_uvarint(&p);
-        cur->p_ = p;
-    }
-    {
-        const uint8_t *p = cur->q_;
-        {
-            const uint32_t n2 = (uint32_t)canon_bin_get_uvarint(&p);
-            (*value).p_ = p;
-            (*value).n_ = n2;
-            (*value).at_ = 0u;
-            for (uint32_t i3 = n2; i3 != 0u; --i3) {
-                canon_bin_skip_varint(&p);
-            }
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
+        (*value).p_ = p;
+        (*value).n_ = n1;
+        (*value).at_ = 0u;
+        for (uint32_t i2 = n1; i2 != 0u; --i2) {
+            if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
         }
-        cur->q_ = p;
     }
+    cur->q_ = p;
     ++cur->i_;
     return true;
 }
 
 int64_t bags_d_Maps_Lists_Elem_At_L2a621da6c8708ad5(const bags_Maps *v, canon_list l, uint32_t i) {
-    if (i >= l.n_ || !bags_d_within_Maps(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
     }
     int64_t x;
-    x = (int64_t)canon_bin_get_svarint(&p);
+    x = (int64_t)canon_bin_take_svarint(&p, end);
     return x;
 }
 
 void bags_d_Maps_Lists_Elem_Begin_L2a621da6c8708ad5(const bags_Maps *v, canon_list l, canon_cursor *cur) {
-    if (!bags_d_within_Maps(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_;
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
     cur->at_ = 0u;
     cur->i_ = 0u;
@@ -4660,35 +4943,38 @@ void bags_d_Maps_Lists_Elem_Begin_L2a621da6c8708ad5(const bags_Maps *v, canon_li
 }
 
 bool bags_d_Maps_Lists_Elem_Next_L2a621da6c8708ad5(const bags_Maps *v, canon_cursor *cur, int64_t *out) {
-    if (!bags_d_within_Maps(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        (*out) = (int64_t)canon_bin_get_svarint(&p);
-        cur->p_ = p;
-    }
+    (*out) = (int64_t)canon_bin_take_svarint(&p, end);
+    cur->p_ = p;
     ++cur->i_;
     return true;
 }
 
 bags_Kind bags_d_Maps_Maps_KeyAt_L2a621da6c8708ad5(const bags_Maps *v, canon_map m, uint32_t i) {
-    if (i >= m.n_ || !bags_d_within_Maps(v, m.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = m.p_;
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, 0u);
+    if (i >= m.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
     }
     bags_Kind x;
-    x = (bags_Kind)canon_bin_get_uvarint(&p);
+    x = (bags_Kind)canon_bin_take_ordinal(&p, end, 3u);
     return x;
 }
 
 bool bags_d_Maps_Maps_Find_L2a621da6c8708ad5(const bags_Maps *v, canon_map m, bags_Kind key, uint32_t *out) {
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, 0u);
     *out = m.n_;
-    if (!bags_d_within_Maps(v, m.p_, 1u)) return false;
+    if (p == NULL) return false;
     const int64_t want = (int64_t)key;
-    const uint8_t *p = m.p_;
     for (uint32_t i = 0u; i < m.n_; ++i) {
-        if ((int64_t)canon_bin_get_uvarint(&p) == want) {
+        uint64_t x;
+        if (!canon_bin_next_uvarint(&p, end, &x)) return false;
+        if ((int64_t)x == want) {
             *out = i;
             return true;
         }
@@ -4697,84 +4983,93 @@ bool bags_d_Maps_Maps_Find_L2a621da6c8708ad5(const bags_Maps *v, canon_map m, ba
 }
 
 canon_map bags_d_Maps_Maps_ValueAt_L2a621da6c8708ad5(const bags_Maps *v, canon_map m, uint32_t i) {
-    if (i >= m.n_ || !bags_d_within_Maps(v, m.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = m.p_ + m.at_;
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, m.at_);
+    if (i >= m.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
         {
-            const uint32_t n2 = (uint32_t)canon_bin_get_uvarint(&p);
+            uint32_t n2;
+            if (!canon_bin_next_count(&p, end, &n2)) CANON_C_TRAP();
             for (uint32_t i3 = n2; i3 != 0u; --i3) {
-                canon_bin_skip_varint(&p);
+                if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
             }
-            p += (n2 + 7u) / 8u;
+            if (!canon_bin_pass(&p, end, (n2 + 7u) / 8u)) CANON_C_TRAP();
         }
     }
     canon_map x;
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         x.p_ = p;
         x.n_ = n1;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            canon_bin_skip_varint(&p);
+            if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
         }
         x.at_ = (uint32_t)(p - x.p_);
-        p += (n1 + 7u) / 8u;
+        if (!canon_bin_pass(&p, end, (n1 + 7u) / 8u)) CANON_C_TRAP();
     }
     return x;
 }
 
 void bags_d_Maps_Maps_Begin_L2a621da6c8708ad5(const bags_Maps *v, canon_map m, canon_cursor *cur) {
-    if (!bags_d_within_Maps(v, m.p_, m.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = m.p_;
-    cur->q_ = m.p_ + m.at_;
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, m.p_, 0u);
+    const uint8_t *const q = canon_bin_place(v->b_, end, m.p_, m.at_);
+    if (p == NULL || q == NULL || (p == end && m.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
+    cur->q_ = q;
     cur->at_ = 0u;
     cur->i_ = 0u;
     cur->n_ = m.n_;
 }
 
 bool bags_d_Maps_Maps_Next_L2a621da6c8708ad5(const bags_Maps *v, canon_cursor *cur, bags_Kind *key, canon_map *value) {
-    if (!bags_d_within_Maps(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
+    (*key) = (bags_Kind)canon_bin_take_ordinal(&p, end, 3u);
+    cur->p_ = p;
+    p = canon_bin_place(v->b_, end, cur->q_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     {
-        const uint8_t *p = cur->p_;
-        (*key) = (bags_Kind)canon_bin_get_uvarint(&p);
-        cur->p_ = p;
-    }
-    {
-        const uint8_t *p = cur->q_;
-        {
-            const uint32_t n2 = (uint32_t)canon_bin_get_uvarint(&p);
-            (*value).p_ = p;
-            (*value).n_ = n2;
-            for (uint32_t i3 = n2; i3 != 0u; --i3) {
-                canon_bin_skip_varint(&p);
-            }
-            (*value).at_ = (uint32_t)(p - (*value).p_);
-            p += (n2 + 7u) / 8u;
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
+        (*value).p_ = p;
+        (*value).n_ = n1;
+        for (uint32_t i2 = n1; i2 != 0u; --i2) {
+            if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
         }
-        cur->q_ = p;
+        (*value).at_ = (uint32_t)(p - (*value).p_);
+        if (!canon_bin_pass(&p, end, (n1 + 7u) / 8u)) CANON_C_TRAP();
     }
+    cur->q_ = p;
     ++cur->i_;
     return true;
 }
 
 own_Tide bags_d_Maps_Maps_Elem_KeyAt_L2a621da6c8708ad5(const bags_Maps *v, canon_map m, uint32_t i) {
-    if (i >= m.n_ || !bags_d_within_Maps(v, m.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = m.p_;
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, 0u);
+    if (i >= m.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
     }
     own_Tide x;
-    x = (own_Tide)canon_bin_get_uvarint(&p);
+    x = (own_Tide)canon_bin_take_ordinal(&p, end, 3u);
     return x;
 }
 
 bool bags_d_Maps_Maps_Elem_Find_L2a621da6c8708ad5(const bags_Maps *v, canon_map m, own_Tide key, uint32_t *out) {
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, 0u);
     *out = m.n_;
-    if (!bags_d_within_Maps(v, m.p_, 1u)) return false;
+    if (p == NULL) return false;
     const int64_t want = (int64_t)key;
-    const uint8_t *p = m.p_;
     for (uint32_t i = 0u; i < m.n_; ++i) {
-        if ((int64_t)canon_bin_get_uvarint(&p) == want) {
+        uint64_t x;
+        if (!canon_bin_next_uvarint(&p, end, &x)) return false;
+        if ((int64_t)x == want) {
             *out = i;
             return true;
         }
@@ -4783,51 +5078,60 @@ bool bags_d_Maps_Maps_Elem_Find_L2a621da6c8708ad5(const bags_Maps *v, canon_map 
 }
 
 bool bags_d_Maps_Maps_Elem_ValueAt_L2a621da6c8708ad5(const bags_Maps *v, canon_map m, uint32_t i) {
-    if (i >= m.n_ || !bags_d_within_Maps(v, m.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = m.p_ + m.at_;
-    return canon_bin_bit(p, i);
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, m.at_);
+    if (i >= m.n_ || p == NULL) CANON_C_TRAP();
+    return canon_bin_take_bit(p, end, i);
 }
 
 void bags_d_Maps_Maps_Elem_Begin_L2a621da6c8708ad5(const bags_Maps *v, canon_map m, canon_cursor *cur) {
-    if (!bags_d_within_Maps(v, m.p_, m.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = m.p_;
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, m.p_, 0u);
+    const uint8_t *const q = canon_bin_place(v->b_, end, m.p_, m.at_);
+    if (p == NULL || q == NULL || (p == end && m.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
-    cur->at_ = (uint32_t)(m.p_ - v->b_) + m.at_;
+    cur->at_ = (uint32_t)(q - v->b_);
     cur->i_ = 0u;
     cur->n_ = m.n_;
 }
 
 bool bags_d_Maps_Maps_Elem_Next_L2a621da6c8708ad5(const bags_Maps *v, canon_cursor *cur, own_Tide *key, bool *value) {
-    if (!bags_d_within_Maps(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        (*key) = (own_Tide)canon_bin_get_uvarint(&p);
-        cur->p_ = p;
-    }
-    (*value) = canon_bin_bit(v->b_ + cur->at_, cur->i_);
+    (*key) = (own_Tide)canon_bin_take_ordinal(&p, end, 3u);
+    cur->p_ = p;
+    p = canon_bin_place(v->b_, end, v->b_, cur->at_);
+    if (p == NULL) CANON_C_TRAP();
+    (*value) = canon_bin_take_bit(p, end, cur->i_);
     ++cur->i_;
     return true;
 }
 
 bags_Kind bags_d_Maps_Husks_KeyAt_L2a621da6c8708ad5(const bags_Maps *v, canon_map m, uint32_t i) {
-    if (i >= m.n_ || !bags_d_within_Maps(v, m.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = m.p_;
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, 0u);
+    if (i >= m.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
     }
     bags_Kind x;
-    x = (bags_Kind)canon_bin_get_uvarint(&p);
+    x = (bags_Kind)canon_bin_take_ordinal(&p, end, 3u);
     return x;
 }
 
 bool bags_d_Maps_Husks_Find_L2a621da6c8708ad5(const bags_Maps *v, canon_map m, bags_Kind key, uint32_t *out) {
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, 0u);
     *out = m.n_;
-    if (!bags_d_within_Maps(v, m.p_, 1u)) return false;
+    if (p == NULL) return false;
     const int64_t want = (int64_t)key;
-    const uint8_t *p = m.p_;
     for (uint32_t i = 0u; i < m.n_; ++i) {
-        if ((int64_t)canon_bin_get_uvarint(&p) == want) {
+        uint64_t x;
+        if (!canon_bin_next_uvarint(&p, end, &x)) return false;
+        if ((int64_t)x == want) {
             *out = i;
             return true;
         }
@@ -4836,37 +5140,42 @@ bool bags_d_Maps_Husks_Find_L2a621da6c8708ad5(const bags_Maps *v, canon_map m, b
 }
 
 bool bags_d_Maps_Husks_ReadValueAt_L2a621da6c8708ad5(const bags_Maps *v, canon_map m, uint32_t i) {
-    if (i >= m.n_ || !bags_d_within_Maps(v, m.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = m.p_ + m.at_;
-    if (!canon_bin_bit(p, i)) {
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, m.at_);
+    if (i >= m.n_ || p == NULL) CANON_C_TRAP();
+    if (!canon_bin_take_bit(p, end, i)) {
         return false;
     }
     i = bags_d_present(p, i);
-    p += (m.n_ + 7u) / 8u;
+    if (!canon_bin_pass(&p, end, (m.n_ + 7u) / 8u)) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        bags_d_skip_hollow_Husk(&p);
+        if (!bags_d_skip_hollow_Husk(&p, end)) CANON_C_TRAP();
     }
     return true;
 }
 
 bags_Kind bags_d_Maps_Few_KeyAt_L2a621da6c8708ad5(const bags_Maps *v, canon_map m, uint32_t i) {
-    if (i >= m.n_ || !bags_d_within_Maps(v, m.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = m.p_;
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, 0u);
+    if (i >= m.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
     }
     bags_Kind x;
-    x = (bags_Kind)canon_bin_get_uvarint(&p);
+    x = (bags_Kind)canon_bin_take_ordinal(&p, end, 3u);
     return x;
 }
 
 bool bags_d_Maps_Few_Find_L2a621da6c8708ad5(const bags_Maps *v, canon_map m, bags_Kind key, uint32_t *out) {
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, 0u);
     *out = m.n_;
-    if (!bags_d_within_Maps(v, m.p_, 1u)) return false;
+    if (p == NULL) return false;
     const int64_t want = (int64_t)key;
-    const uint8_t *p = m.p_;
     for (uint32_t i = 0u; i < m.n_; ++i) {
-        if ((int64_t)canon_bin_get_uvarint(&p) == want) {
+        uint64_t x;
+        if (!canon_bin_next_uvarint(&p, end, &x)) return false;
+        if ((int64_t)x == want) {
             *out = i;
             return true;
         }
@@ -4875,60 +5184,66 @@ bool bags_d_Maps_Few_Find_L2a621da6c8708ad5(const bags_Maps *v, canon_map m, bag
 }
 
 int64_t bags_d_Maps_Few_ValueAt_L2a621da6c8708ad5(const bags_Maps *v, canon_map m, uint32_t i) {
-    if (i >= m.n_ || !bags_d_within_Maps(v, m.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = m.p_ + m.at_;
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, m.at_);
+    if (i >= m.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
     }
     int64_t x;
-    x = (int64_t)canon_bin_get_svarint(&p);
+    x = (int64_t)canon_bin_take_svarint(&p, end);
     return x;
 }
 
 void bags_d_Maps_Few_Begin_L2a621da6c8708ad5(const bags_Maps *v, canon_map m, canon_cursor *cur) {
-    if (!bags_d_within_Maps(v, m.p_, m.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = m.p_;
-    cur->q_ = m.p_ + m.at_;
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, m.p_, 0u);
+    const uint8_t *const q = canon_bin_place(v->b_, end, m.p_, m.at_);
+    if (p == NULL || q == NULL || (p == end && m.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
+    cur->q_ = q;
     cur->at_ = 0u;
     cur->i_ = 0u;
     cur->n_ = m.n_;
 }
 
 bool bags_d_Maps_Few_Next_L2a621da6c8708ad5(const bags_Maps *v, canon_cursor *cur, bags_Kind *key, int64_t *value) {
-    if (!bags_d_within_Maps(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        (*key) = (bags_Kind)canon_bin_get_uvarint(&p);
-        cur->p_ = p;
-    }
-    {
-        const uint8_t *p = cur->q_;
-        (*value) = (int64_t)canon_bin_get_svarint(&p);
-        cur->q_ = p;
-    }
+    (*key) = (bags_Kind)canon_bin_take_ordinal(&p, end, 3u);
+    cur->p_ = p;
+    p = canon_bin_place(v->b_, end, cur->q_, 0u);
+    if (p == NULL) CANON_C_TRAP();
+    (*value) = (int64_t)canon_bin_take_svarint(&p, end);
+    cur->q_ = p;
     ++cur->i_;
     return true;
 }
 
 bags_Kind bags_d_Maps_Sums_KeyAt_L2a621da6c8708ad5(const bags_Maps *v, canon_map m, uint32_t i) {
-    if (i >= m.n_ || !bags_d_within_Maps(v, m.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = m.p_;
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, 0u);
+    if (i >= m.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
     }
     bags_Kind x;
-    x = (bags_Kind)canon_bin_get_uvarint(&p);
+    x = (bags_Kind)canon_bin_take_ordinal(&p, end, 3u);
     return x;
 }
 
 bool bags_d_Maps_Sums_Find_L2a621da6c8708ad5(const bags_Maps *v, canon_map m, bags_Kind key, uint32_t *out) {
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, 0u);
     *out = m.n_;
-    if (!bags_d_within_Maps(v, m.p_, 1u)) return false;
+    if (p == NULL) return false;
     const int64_t want = (int64_t)key;
-    const uint8_t *p = m.p_;
     for (uint32_t i = 0u; i < m.n_; ++i) {
-        if ((int64_t)canon_bin_get_uvarint(&p) == want) {
+        uint64_t x;
+        if (!canon_bin_next_uvarint(&p, end, &x)) return false;
+        if ((int64_t)x == want) {
             *out = i;
             return true;
         }
@@ -4937,55 +5252,60 @@ bool bags_d_Maps_Sums_Find_L2a621da6c8708ad5(const bags_Maps *v, canon_map m, ba
 }
 
 int64_t bags_d_Maps_Sums_ValueAt_L2a621da6c8708ad5(const bags_Maps *v, canon_map m, uint32_t i) {
-    if (i >= m.n_ || !bags_d_within_Maps(v, m.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = m.p_ + m.at_;
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, m.at_);
+    if (i >= m.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
     }
     int64_t x;
-    x = (int64_t)canon_bin_get_svarint(&p);
+    x = (int64_t)canon_bin_take_svarint(&p, end);
     return x;
 }
 
 void bags_d_Maps_Sums_Begin_L2a621da6c8708ad5(const bags_Maps *v, canon_map m, canon_cursor *cur) {
-    if (!bags_d_within_Maps(v, m.p_, m.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = m.p_;
-    cur->q_ = m.p_ + m.at_;
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, m.p_, 0u);
+    const uint8_t *const q = canon_bin_place(v->b_, end, m.p_, m.at_);
+    if (p == NULL || q == NULL || (p == end && m.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
+    cur->q_ = q;
     cur->at_ = 0u;
     cur->i_ = 0u;
     cur->n_ = m.n_;
 }
 
 bool bags_d_Maps_Sums_Next_L2a621da6c8708ad5(const bags_Maps *v, canon_cursor *cur, bags_Kind *key, int64_t *value) {
-    if (!bags_d_within_Maps(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        (*key) = (bags_Kind)canon_bin_get_uvarint(&p);
-        cur->p_ = p;
-    }
-    {
-        const uint8_t *p = cur->q_;
-        (*value) = (int64_t)canon_bin_get_svarint(&p);
-        cur->q_ = p;
-    }
+    (*key) = (bags_Kind)canon_bin_take_ordinal(&p, end, 3u);
+    cur->p_ = p;
+    p = canon_bin_place(v->b_, end, cur->q_, 0u);
+    if (p == NULL) CANON_C_TRAP();
+    (*value) = (int64_t)canon_bin_take_svarint(&p, end);
+    cur->q_ = p;
     ++cur->i_;
     return true;
 }
 
 void bags_d_Maps_Some_ReadAt_L2a621da6c8708ad5(const bags_Maps *v, canon_list l, uint32_t i, bags_PartView *out) {
     const uint8_t *const b = v->b_;
-    if (i >= l.n_ || !bags_d_within_Maps(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        bags_d_skip_bags_Part(&p);
+        if (!bags_d_skip_bags_Part(&p, end)) CANON_C_TRAP();
     }
-    bags_d_fill_bags_Part(b, &p, &(*out));
+    bags_d_fill_bags_Part(b, &p, &(*out), end);
 }
 
 void bags_d_Maps_Some_Begin_L2a621da6c8708ad5(const bags_Maps *v, canon_list l, canon_cursor *cur) {
-    if (!bags_d_within_Maps(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_;
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
     cur->at_ = 0u;
     cur->i_ = 0u;
@@ -4994,31 +5314,33 @@ void bags_d_Maps_Some_Begin_L2a621da6c8708ad5(const bags_Maps *v, canon_list l, 
 
 bool bags_d_Maps_Some_Next_L2a621da6c8708ad5(const bags_Maps *v, canon_cursor *cur, bags_PartView *out) {
     const uint8_t *const b = v->b_;
-    if (!bags_d_within_Maps(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        bags_d_fill_bags_Part(b, &p, &(*out));
-        cur->p_ = p;
-    }
+    bags_d_fill_bags_Part(b, &p, &(*out), end);
+    cur->p_ = p;
     ++cur->i_;
     return true;
 }
 
 int8_t bags_d_Maps_Some_Marks_At_L2a621da6c8708ad5(const bags_Maps *v, canon_list l, uint32_t i) {
-    if (i >= l.n_ || !bags_d_within_Maps(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
     }
     int8_t x;
-    x = (int8_t)canon_bin_get_svarint(&p);
+    x = (int8_t)canon_bin_take_svarint(&p, end);
     return x;
 }
 
 void bags_d_Maps_Some_Marks_Begin_L2a621da6c8708ad5(const bags_Maps *v, canon_list l, canon_cursor *cur) {
-    if (!bags_d_within_Maps(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_;
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
     cur->at_ = 0u;
     cur->i_ = 0u;
@@ -5026,13 +5348,12 @@ void bags_d_Maps_Some_Marks_Begin_L2a621da6c8708ad5(const bags_Maps *v, canon_li
 }
 
 bool bags_d_Maps_Some_Marks_Next_L2a621da6c8708ad5(const bags_Maps *v, canon_cursor *cur, int8_t *out) {
-    if (!bags_d_within_Maps(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = bags_d_end_Maps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        (*out) = (int8_t)canon_bin_get_svarint(&p);
-        cur->p_ = p;
-    }
+    (*out) = (int8_t)canon_bin_take_svarint(&p, end);
+    cur->p_ = p;
     ++cur->i_;
     return true;
 }

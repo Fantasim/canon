@@ -785,62 +785,80 @@ static bool mixed_d_judge_mixed_Before(canon_bin_cursor *c) {
     return true;
 }
 
-static void mixed_d_skip_mixed_Act(const uint8_t **pp) {
+static bool mixed_d_skip_mixed_Act(const uint8_t **pp, const uint8_t *end) {
     const uint8_t *p = *pp;
-    switch ((uint32_t)canon_bin_get_uvarint(&p)) {
+    uint32_t k;
+    if (!canon_bin_next_ordinal(&p, end, 2u, &k)) return false;
+    switch (k) {
     case 1u: {
         const uint8_t *bits = p;
-        p += 1u;
-        (void)bits;
-        p += 4u;
+        if (!canon_bin_pass(&p, end, 1u)) return false;
+        if (!canon_bin_pass(&p, end, 4u)) return false;
         if (canon_bin_bit(bits, 0u)) {
-            (void)canon_bin_get_str(&p);
+            if (!canon_bin_pass_str(&p, end)) return false;
         }
         break;
     }
     default: break;
     }
     *pp = p;
+    return true;
 }
 
-static uint32_t mixed_d_peek_mixed_Before(const uint8_t *p) {
+static uint32_t mixed_d_peek_mixed_Before(const uint8_t *p, const uint8_t *end) {
     const uint8_t *bits = p;
     p += 1u;
-    p += 4u;
+    if (!canon_bin_pass(&p, end, 4u)) return UINT32_MAX;
     if (canon_bin_bit(bits, 0u)) {
-        p += 8u;
+        if (!canon_bin_pass(&p, end, 8u)) return UINT32_MAX;
     }
-    if (canon_bin_get_uvarint(&p) == 0u) {
-        canon_bin_skip_varint(&p);
+    {
+        uint32_t x1;
+        if (!canon_bin_next_ordinal(&p, end, 2u, &x1)) return UINT32_MAX;
+        if (x1 == 0u) {
+            if (!canon_bin_pass_varint(&p, end)) return UINT32_MAX;
+        }
     }
-    if (canon_bin_get_uvarint(&p) == 0u) {
-        (void)canon_bin_get_str(&p);
+    {
+        uint32_t x1;
+        if (!canon_bin_next_ordinal(&p, end, 2u, &x1)) return UINT32_MAX;
+        if (x1 == 0u) {
+            if (!canon_bin_pass_str(&p, end)) return UINT32_MAX;
+        }
     }
     if (canon_bin_bit(bits, 1u)) {
-        if (canon_bin_get_uvarint(&p) == 0u) {
-            canon_bin_skip_varint(&p);
+        {
+            uint32_t x2;
+            if (!canon_bin_next_ordinal(&p, end, 2u, &x2)) return UINT32_MAX;
+            if (x2 == 0u) {
+                if (!canon_bin_pass_varint(&p, end)) return UINT32_MAX;
+            }
         }
     }
-    canon_bin_skip_varint(&p);
+    if (!canon_bin_pass_varint(&p, end)) return UINT32_MAX;
     if (canon_bin_bit(bits, 2u)) {
-        switch ((uint32_t)canon_bin_get_uvarint(&p)) {
-        case 0u: {
-            canon_bin_skip_varint(&p);
-            break;
-        }
-        case 1u: {
-            (void)canon_bin_get_str(&p);
-            break;
-        }
-        default: break;
+        {
+            uint32_t x2;
+            if (!canon_bin_next_ordinal(&p, end, 3u, &x2)) return UINT32_MAX;
+            switch (x2) {
+            case 0u: {
+                if (!canon_bin_pass_varint(&p, end)) return UINT32_MAX;
+                break;
+            }
+            case 1u: {
+                if (!canon_bin_pass_str(&p, end)) return UINT32_MAX;
+                break;
+            }
+            default: return UINT32_MAX;
+            }
         }
     }
-    mixed_d_skip_mixed_Act(&p);
+    if (!mixed_d_skip_mixed_Act(&p, end)) return UINT32_MAX;
     if (canon_bin_bit(bits, 3u)) {
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) return UINT32_MAX;
     }
     if (canon_bin_bit(bits, 4u)) {
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) return UINT32_MAX;
     }
     return (uint32_t)canon_bin_get_uvarint(&p);
 }
@@ -850,47 +868,63 @@ static uint32_t mixed_d_peek_mixed_Before_1(const uint8_t *p) {
     return (canon_bin_bit(bits, 5u) ? 1u : 0u);
 }
 
-static uint32_t mixed_d_peek_mixed_Before_2(const uint8_t *p) {
+static uint32_t mixed_d_peek_mixed_Before_2(const uint8_t *p, const uint8_t *end) {
     const uint8_t *bits = p;
     p += 1u;
     if (!canon_bin_bit(bits, 6u)) return UINT32_MAX;
-    p += 4u;
+    if (!canon_bin_pass(&p, end, 4u)) return UINT32_MAX;
     if (canon_bin_bit(bits, 0u)) {
-        p += 8u;
+        if (!canon_bin_pass(&p, end, 8u)) return UINT32_MAX;
     }
-    if (canon_bin_get_uvarint(&p) == 0u) {
-        canon_bin_skip_varint(&p);
+    {
+        uint32_t x1;
+        if (!canon_bin_next_ordinal(&p, end, 2u, &x1)) return UINT32_MAX;
+        if (x1 == 0u) {
+            if (!canon_bin_pass_varint(&p, end)) return UINT32_MAX;
+        }
     }
-    if (canon_bin_get_uvarint(&p) == 0u) {
-        (void)canon_bin_get_str(&p);
+    {
+        uint32_t x1;
+        if (!canon_bin_next_ordinal(&p, end, 2u, &x1)) return UINT32_MAX;
+        if (x1 == 0u) {
+            if (!canon_bin_pass_str(&p, end)) return UINT32_MAX;
+        }
     }
     if (canon_bin_bit(bits, 1u)) {
-        if (canon_bin_get_uvarint(&p) == 0u) {
-            canon_bin_skip_varint(&p);
+        {
+            uint32_t x2;
+            if (!canon_bin_next_ordinal(&p, end, 2u, &x2)) return UINT32_MAX;
+            if (x2 == 0u) {
+                if (!canon_bin_pass_varint(&p, end)) return UINT32_MAX;
+            }
         }
     }
-    canon_bin_skip_varint(&p);
+    if (!canon_bin_pass_varint(&p, end)) return UINT32_MAX;
     if (canon_bin_bit(bits, 2u)) {
-        switch ((uint32_t)canon_bin_get_uvarint(&p)) {
-        case 0u: {
-            canon_bin_skip_varint(&p);
-            break;
-        }
-        case 1u: {
-            (void)canon_bin_get_str(&p);
-            break;
-        }
-        default: break;
+        {
+            uint32_t x2;
+            if (!canon_bin_next_ordinal(&p, end, 3u, &x2)) return UINT32_MAX;
+            switch (x2) {
+            case 0u: {
+                if (!canon_bin_pass_varint(&p, end)) return UINT32_MAX;
+                break;
+            }
+            case 1u: {
+                if (!canon_bin_pass_str(&p, end)) return UINT32_MAX;
+                break;
+            }
+            default: return UINT32_MAX;
+            }
         }
     }
-    mixed_d_skip_mixed_Act(&p);
+    if (!mixed_d_skip_mixed_Act(&p, end)) return UINT32_MAX;
     if (canon_bin_bit(bits, 3u)) {
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) return UINT32_MAX;
     }
     if (canon_bin_bit(bits, 4u)) {
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) return UINT32_MAX;
     }
-    canon_bin_skip_varint(&p);
+    if (!canon_bin_pass_varint(&p, end)) return UINT32_MAX;
     return (uint32_t)canon_bin_get_uvarint(&p);
 }
 
@@ -991,7 +1025,7 @@ static bool mixed_d_judge_mixed_Reach(canon_bin_cursor *c) {
         }
     }
     if (n[0] != 0u) {
-        const uint32_t x11 = mixed_d_peek_mixed_Before(c->file + n[9]);
+        const uint32_t x11 = mixed_d_peek_mixed_Before(c->file + n[9], c->end);
         if (x11 != n[1]) {
             const canon_str text = mixed_Kind_ToName((mixed_Kind)x11);
             return mixed_d_refuse_text(c->err, n[0], 13u, &text);
@@ -1005,16 +1039,16 @@ static bool mixed_d_judge_mixed_Reach(canon_bin_cursor *c) {
         }
     }
     if (n[4] != 0u) {
-        if (mixed_d_peek_mixed_Before_2(c->file + n[9]) == UINT32_MAX) return mixed_d_refuse(c->err, n[4], 15u);
+        if (mixed_d_peek_mixed_Before_2(c->file + n[9], c->end) == UINT32_MAX) return mixed_d_refuse(c->err, n[4], 15u);
     }
     if (n[5] != 0u) {
-        if (mixed_d_peek_mixed_Before_2(c->file + n[9]) == UINT32_MAX) return mixed_d_refuse(c->err, n[5], 16u);
+        if (mixed_d_peek_mixed_Before_2(c->file + n[9], c->end) == UINT32_MAX) return mixed_d_refuse(c->err, n[5], 16u);
     }
     if (n[6] != 0u) {
-        if (mixed_d_peek_mixed_Before_2(c->file + n[9]) == UINT32_MAX) return mixed_d_refuse(c->err, n[6], 17u);
+        if (mixed_d_peek_mixed_Before_2(c->file + n[9], c->end) == UINT32_MAX) return mixed_d_refuse(c->err, n[6], 17u);
     }
     if (n[7] != 0u) {
-        if (mixed_d_peek_mixed_Before_2(c->file + n[9]) == UINT32_MAX) return mixed_d_refuse(c->err, n[7], 17u);
+        if (mixed_d_peek_mixed_Before_2(c->file + n[9], c->end) == UINT32_MAX) return mixed_d_refuse(c->err, n[7], 17u);
         const uint32_t x13 = (canon_bin_bit(bits, 4u) ? 1u : 0u);
         if (x13 != n[8]) {
             const canon_str text = canon_str_of(x13 != 0u ? "true" : "false");
@@ -1680,8 +1714,8 @@ static bool mixed_d_judge_mixed_Tag(canon_bin_cursor *c) {
     return true;
 }
 
-static uint32_t mixed_d_peek_mixed_Tag(const uint8_t *p) {
-    canon_bin_skip_varint(&p);
+static uint32_t mixed_d_peek_mixed_Tag(const uint8_t *p, const uint8_t *end) {
+    if (!canon_bin_pass_varint(&p, end)) return UINT32_MAX;
     return (uint32_t)canon_bin_get_uvarint(&p);
 }
 
@@ -1779,14 +1813,14 @@ static bool mixed_d_judge_mixed_Whole(canon_bin_cursor *c) {
         if (!canon_bin_read_int(c, (-INT64_C(9223372036854775807) - 1), INT64_C(9223372036854775807), NULL, &x11)) return false;
     }
     if (n[0] != 0u) {
-        const uint32_t x12 = mixed_d_peek_mixed_Tag(c->file + n[4]);
+        const uint32_t x12 = mixed_d_peek_mixed_Tag(c->file + n[4], c->end);
         if (x12 != n[1]) {
             const canon_str text = mixed_Kind_ToName((mixed_Kind)x12);
             return mixed_d_refuse_text(c->err, n[0], 36u, &text);
         }
     }
     if (n[2] != 0u) {
-        const uint32_t x13 = mixed_d_peek_mixed_Tag(c->file + n[4]);
+        const uint32_t x13 = mixed_d_peek_mixed_Tag(c->file + n[4], c->end);
         if (x13 != n[3]) {
             const canon_str text = mixed_Kind_ToName((mixed_Kind)x13);
             return mixed_d_refuse_text(c->err, n[2], 37u, &text);

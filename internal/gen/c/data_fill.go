@@ -3,6 +3,7 @@ package cgen
 import (
 	_ "embed"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -12,7 +13,7 @@ import (
 	"github.com/fantasim/canonlang/internal/types"
 )
 
-// The fill of a view from checked bytes (CODEGEN.md §8a.6 CS-20-CS-22, §8a.12 CBR-04).
+// The fill of a view (CODEGEN.md §8a.6 CS-20-CS-22, §8a.12 CBR-04): from a row's bytes, which its open checked, or from those of a handle, which may be another field's (DECISIONS 784).
 var (
 	//go:embed text/bin/fill.txt
 	binFillText string
@@ -24,22 +25,81 @@ var (
 	binElseText string
 	//go:embed text/bin/fill_union.txt
 	binFillUnionText string
-	//go:embed text/bin/fill_held.txt
-	binFillHeldText string
+	//go:embed text/bin/switch_leave.txt
+	binSwitchLeaveText string
 	//go:embed text/bin/fill_rec.txt
 	binFillRecText string
 )
 
-// fill is one view being filled from a checked value's bytes: its reader, its class, its bit area, and what its functions carry when they store zeros in a row (CBR-13).
+// fill is one view being filled from a value's bytes: its reader, whether a handle may name them, its class, its bit area, and what its functions carry when they store zeros in a row (CBR-13).
 type fill struct {
-	r     *reader
-	class class
-	plan  *written
-	plain string
-	w     writer
+	r      *reader
+	handed bool
+	class  class
+	plan   *written
+	plain  string
+	w      writer
 }
 
-// filler is the function filling the view of class t from a checked value, written once.
+// take is the read of an item as get reads a row's, which one of a handle's bytes makes with their end.
+func (f *fill) take(get string) string {
+	if !f.handed {
+		return get
+	}
+	return binTakes[get]
+}
+
+// ordinal is the read of an ordinal below n.
+func (f *fill) ordinal(n int) string {
+	if !f.handed {
+		return cruntime.BinGetOrdinal
+	}
+	return fmt.Sprintf(cruntime.BinTakeOrdinalFormat, n)
+}
+
+// find calls a search of what was read into a value, which a row's bytes cannot fail and a handle's may.
+func (f *fill) find(depth int, call string) {
+	if f.handed {
+		f.w.text(depth, f.r.checked(call))
+		return
+	}
+	f.w.line(depth, voidFormat, call)
+}
+
+// skipBytes is the step over n bytes, "" for none.
+func (f *fill) skipBytes(n int) string {
+	switch {
+	case n == 0:
+		return ""
+	case f.handed:
+		return f.r.passed(countText(n))
+	}
+	return skipBytes(n)
+}
+
+// hand notes the classes a handle's bytes hold in a value of type t: those of its collections' elements, and the recursive ones, whose records a canon_rec names; its own rows are none.
+func (r *reader) hand(t *ir.TypeRef) {
+	var roots []*ir.TypeRef
+	for _, part := range inner(t) {
+		holdAny([]*ir.TypeRef{part}, func(t *ir.TypeRef) bool {
+			switch {
+			case r.recursive(t):
+				roots = append(roots, t)
+			case t.Kind == types.List || t.Kind == types.Map || t.Kind == types.Table:
+				roots = append(roots, t.Elem)
+			}
+			return false
+		})
+	}
+	holdAny(roots, func(t *ir.TypeRef) bool {
+		if c := classOf(t); c != nil {
+			r.handed[c] = true
+		}
+		return false
+	})
+}
+
+// filler is the function filling the view of class t, written once: a class some handle gives is read with the end of its bytes, wherever it is.
 func (r *reader) filler(t ir.Type) string {
 	key := fnKey{word: binStemFill, of: t}
 	if name, ok := r.made[key]; ok {
@@ -47,7 +107,7 @@ func (r *reader) filler(t ir.Type) string {
 	}
 	switch x := t.(type) {
 	case *ir.Record:
-		r.made[key] = r.fillClass(recordClass(x), r.g.plan(x).ViewName(x))
+		r.made[key] = r.fillClass(recordClass(x), r.g.plan(x).ViewName(x), r.handed[t])
 	case *ir.Variant:
 		r.made[key] = r.fillVariant(x)
 	default:
@@ -57,40 +117,40 @@ func (r *reader) filler(t ir.Type) string {
 }
 
 // fillClass writes the fill of a record's or a case's view: its presence bits, then each field and stored result.
-func (r *reader) fillClass(c class, view string) string {
-	f := &fill{r: r, class: c, plan: writtenOf(c.fields, c.fns)}
+func (r *reader) fillClass(c class, view string, handed bool) string {
+	f := &fill{r: r, handed: handed, class: c, plan: writtenOf(c.fields, c.fns)}
 	units := []string{f.has()}
 	for _, s := range f.plan.order {
 		if slotType(s).Kind != types.Never {
 			units = append(units, f.slot(s))
 		}
 	}
-	return r.cutFill(binStemFill+underscore+c.qname, view, f.plain, areaBytes(f.plan.Plan), units)
+	return f.cut(view, units)
 }
 
 // fillVariant writes the fill of a variant's view: its kind, then its case's view (CS-20).
 func (r *reader) fillVariant(x *ir.Variant) string {
-	pl := r.g.plan(x)
+	pl, f := r.g.plan(x), &fill{r: r, handed: r.handed[x]}
 	var cases strings.Builder
 	for i, c := range x.Cases {
 		var step string
 		if r.g.pl.Viewless(c) {
-			step = skipBytes(viewlessBytes(c.Fields, c.Methods))
+			step = f.skipBytes(viewlessBytes(c.Fields, c.Methods))
 		} else {
-			fill := r.fillClass(caseClass(x, c), pl.ViewName(c))
+			fill := r.fillClass(caseClass(x, c), pl.ViewName(c), f.handed)
 			step = fmt.Sprintf(binFillCallFormat, fill, cruntime.CParamOut+arrow+cruntime.CMemberAs+dot+pl.ViewCaseMember(c), r.pass(fill))
 		}
 		if step != "" {
 			fmt.Fprintf(&cases, binFillCaseText, i, step)
 		}
 	}
-	name := r.name(binStemFill + underscore + x.QName())
+	name, kind := r.name(binStemFill+underscore+x.QName()), f.ordinal(len(x.Cases))
 	r.fns.blank()
-	r.fns.write(fmt.Sprintf(binFillVariantText, name, pl.ViewName(x), pl.KindName(x), cases.String(), r.levelled(name, cases.String())))
+	r.fns.write(fmt.Sprintf(binFillVariantText, name, pl.ViewName(x), pl.KindName(x), cases.String(), r.levelled(name, kind+cases.String()), kind))
 	return name
 }
 
-// skipBytes is the step over n bytes, "" for none.
+// skipBytes is the step over n checked bytes, "" for none.
 func skipBytes(n int) string {
 	if n == 0 {
 		return ""
@@ -158,12 +218,12 @@ func (f *fill) slot(s binwire.Slot) string {
 // present reads a slot's value into lv, and its define's value into value unless that is "".
 func (f *fill) present(depth int, lv, value string, s binwire.Slot) {
 	if isMask(s) {
-		(&sweep{r: f.r, w: &f.w, depth: depth, lv: lv}).loadMask()
+		(&sweep{r: f.r, w: &f.w, depth: depth, lv: lv}).loadMask(f.take(cruntime.BinGetUnsigned))
 		return
 	}
 	if s.Field != nil && f.r.g.cutClass(f.class.qname, s.Field) {
 		name := f.r.skipper(classOf(bare(&s.Field.Type)))
-		f.w.textf(depth, binFillRecText, lv, name, f.r.pass(name))
+		f.w.textf(depth, binFillRecText, lv, f.r.checked(fmt.Sprintf(binSkipCallFormat, name, f.r.pass(name))))
 		return
 	}
 	f.load(depth, lv, value, slotType(s))
@@ -203,47 +263,61 @@ func (f *fill) load(depth int, lv, value string, t *ir.TypeRef) {
 	}
 	write(f, depth, lv, t)
 	if d := ir.DefinesOf(f.r.g.p, ir.DefineTarget(*t)); value != "" && d != nil {
-		f.w.line(depth, binDefineSetFormat, f.r.use(binStemDefine), lv, f.r.definedIn(d), value)
+		f.find(depth, fmt.Sprintf(binDefineCallFormat, f.r.use(binStemDefine), lv, f.r.definedIn(d), value))
 	}
 }
 
 // loadBool is a byte that is not 0.
 func loadBool(f *fill, depth int, lv string, _ *ir.TypeRef) {
-	f.w.line(depth, assignFormat, lv, binNextBool)
+	f.w.line(depth, assignFormat, lv, f.take(cruntime.BinGetBool))
+}
+
+// numberRead is the read of a signed or an unsigned number of a row.
+func numberRead(signed bool) string {
+	if signed {
+		return cruntime.BinGetSigned
+	}
+	return cruntime.BinGetUnsigned
 }
 
 // loadInt is an integer or a Duration in its member's type.
 func loadInt(f *fill, depth int, lv string, t *ir.TypeRef) {
-	typ, read := durationType, binGetSigned
+	typ, signed := durationType, true
 	if t.Kind == types.Int {
 		typ, _ = numberCType(*t)
-		if t.Bits != 0 && !t.Signed {
-			read = binGetUnsigned
-		}
+		signed = t.Signed || t.Bits == 0
 	}
-	f.w.line(depth, assignFormat, lv, fmt.Sprintf(castFormat, typ, read))
+	f.w.line(depth, assignFormat, lv, fmt.Sprintf(castFormat, typ, f.take(numberRead(signed))))
 }
 
 // loadFloat is a Float's bytes, copied into its member.
 func loadFloat(f *fill, depth int, lv string, t *ir.TypeRef) {
-	f.w.line(depth, binGetFloatFormat, width(*t), lv)
+	f.w.line(depth, f.take(cruntime.BinGetFloatFormat), width(*t), lv)
 }
 
 // loadString is a String in place, in the caller's bytes.
 func loadString(f *fill, depth int, lv string, _ *ir.TypeRef) {
-	f.w.line(depth, assignFormat, lv, binGetStr)
+	f.w.line(depth, assignFormat, lv, f.take(cruntime.BinGetStr))
 }
 
 // loadEnum is a member's value from its ordinal: a position, or a code under @codes.
 func loadEnum(f *fill, depth int, lv string, t *ir.TypeRef) {
 	en, _ := t.Named.(*ir.Enum)
-	f.w.line(depth, assignFormat, lv, f.r.member(en, binGetUnsigned))
+	f.w.line(depth, assignFormat, lv, f.enum(en))
+}
+
+// enum is the value of en whose ordinal is read.
+func (f *fill) enum(en *ir.Enum) string {
+	if !f.handed || en == nil {
+		return f.r.member(en, cruntime.BinGetUnsigned)
+	}
+	return f.r.member(en, f.ordinal(len(en.Members)))
 }
 
 // loadClass fills a nested view; a record without one has its bytes stepped over (DECISIONS 780 (1)).
 func loadClass(f *fill, depth int, lv string, t *ir.TypeRef) {
 	if rec, ok := t.Named.(*ir.Record); ok && f.r.g.pl.Viewless(rec) {
-		if step := skipBytes(viewlessBytes(rec.Fields, rec.Methods)); step != "" {
+		if step := f.skipBytes(viewlessBytes(rec.Fields, rec.Methods)); step != "" {
 			f.w.text(depth, step)
 		}
 		return
@@ -257,13 +331,9 @@ func loadRef(f *fill, depth int, lv string, t *ir.TypeRef) {
 	k := f.r.g.keyOf(t)
 	switch {
 	case k.set != nil:
-		read := binGetUnsigned
-		if k.set.Signed {
-			read = binGetSigned
-		}
-		f.w.line(depth, assignFormat, lv, k.idOf(read))
+		f.w.line(depth, assignFormat, lv, k.idOf(f.take(numberRead(k.set.Signed))))
 	case k.rec != nil:
-		f.w.textf(depth, binFillHeldText, k.helper(cruntime.CFromWire), lv)
+		f.find(depth, fmt.Sprintf(binFoundCallFormat, k.helper(cruntime.CFromWire), f.take(cruntime.BinGetStr), lv))
 	default:
 		f.load(depth, lv, "", &k.wire)
 	}
@@ -272,18 +342,19 @@ func loadRef(f *fill, depth int, lv string, t *ir.TypeRef) {
 // loadUnion is a literal union's string: its literal's, or its base's wire (CS-14).
 func loadUnion(f *fill, depth int, lv string, t *ir.TypeRef) {
 	k := f.r.g.keyOf(t.Elem)
-	base := binGetStr
+	base := f.take(cruntime.BinGetStr)
 	switch en, _ := k.wire.Named.(*ir.Enum); {
 	case k.set != nil:
-		read := binGetUnsigned
-		if k.set.Signed {
-			read = binGetSigned
-		}
-		base = fmt.Sprintf(callFormat, k.helper(cruntime.CToWire), k.idOf(read))
+		base = fmt.Sprintf(callFormat, k.helper(cruntime.CToWire), k.idOf(f.take(numberRead(k.set.Signed))))
 	case en != nil:
-		base = f.r.enumWire(en, f.r.member(en, binGetUnsigned))
+		base = f.r.enumWire(en, f.enum(en))
 	}
-	f.w.textf(depth, binFillUnionText, lv, base, fmt.Sprintf(binLiteralAtFormat, f.r.use(binStemLiteral), f.r.literalsAt(t.Literals)))
+	f.w.textf(depth, binFillUnionText, lv, base, f.r.literalAt(t), f.ordinal(len(t.Literals)+1))
+}
+
+// literalAt is the string literal union t's selector s names, 1 its first.
+func (r *reader) literalAt(t *ir.TypeRef) string {
+	return fmt.Sprintf(binLiteralAtFormat, r.use(binStemLiteral), r.literalsAt(t.Literals))
 }
 
 // loadDependent fills a dependent view: every define arm's value 0, its branch, then the arm that holds, with its define's value (CS-20; DECISIONS 747 (3)).
@@ -300,7 +371,7 @@ func loadDependent(f *fill, depth int, lv string, t *ir.TypeRef) {
 			f.w.line(depth, assignFormat, lv+dot+pl.ViewBranchValueMember(br), zeroText)
 		}
 	}
-	f.w.textf(depth, binSwitchOpenText, binOrdinalCall)
+	f.w.textf(depth, binSwitchOpenText, f.ordinal(len(dep.ByMember)))
 	for b, br := range dep.Branches {
 		f.w.textf(depth, binSwitchArmText, caseLabels(dep, b))
 		f.w.line(depth+1, assignFormat, lv+dot+cruntime.CMemberBranch, fmt.Sprintf(castFormat, pl.BranchName(dep), strconv.Itoa(b)))
@@ -311,5 +382,13 @@ func loadDependent(f *fill, depth int, lv string, t *ir.TypeRef) {
 		f.load(depth+1, lv+dot+cruntime.CMemberAs+dot+pl.ViewBranchMember(br), value, &br.Type)
 		f.w.lines(depth, binSwitchBreakText)
 	}
-	f.w.lines(depth, binSwitchAllText)
+	f.w.lines(depth, f.r.others(dep, f.handed))
+}
+
+// others closes the switch over dep's tag: one that names no arm holding a value leaves the function where a handle may have given it.
+func (r *reader) others(dep *ir.Dependent, handed bool) string {
+	if handed && slices.ContainsFunc(dep.ByMember, func(b int) bool { return b < 0 }) {
+		return fmt.Sprintf(binSwitchLeaveText, r.leaves())
+	}
+	return binSwitchAllText
 }

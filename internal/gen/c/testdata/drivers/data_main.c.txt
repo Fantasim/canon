@@ -1,6 +1,6 @@
 /* The driver bindiff.Run drives (ADR-0028 §9.6 Decision 1): per line `<package>.<value> <path>` on stdin, `== <path>`, then
    the verdict dump of what the value's reader reads, or the refusal's text as canon_bin_render writes it; with an argument, the
-   scratch each file's open needed alone. */
+   scratch each file's open needed alone, and with "short" where it is refused with each size below. */
 #include <stdio.h>
 #include <stdlib.h>
 #include "data_driver.h"
@@ -10,6 +10,9 @@ static char *text;
 static size_t used, room;
 int nesting;
 size_t needed;
+bool telling;
+size_t shorts;
+uint32_t short_at[SHORTS];
 static void write_all(const char *s, size_t n) {
     if (used + n > room) {
         room = 2u * (used + n) + 4096u;
@@ -109,7 +112,7 @@ static uint8_t *load(char *path, size_t *len) {
 int main(int argc, char **argv) {
     static char line[8192];
     static char out[1 << 16];
-    (void)argv;
+    telling = argc > 1 && strcmp(argv[1], "short") == 0;
     setvbuf(stdout, out, _IOFBF, sizeof out);
     while (fgets(line, (int)sizeof line, stdin) != NULL) {
         char *const path = strchr(line, ' ');
@@ -126,12 +129,16 @@ int main(int argc, char **argv) {
         put(path + 1);
         put_c('\n');
         b = load(path + 1, &len);
-        needed = 0u;
+        needed = shorts = 0u;
 %s        if (!met) fail("!no such value");
         free(b);
         if (argc > 1) {
             forget(0u);
             put_u(needed);
+            for (len = 0u; telling && len < shorts; ++len) {
+                put_c(' ');
+                put_u(short_at[len]);
+            }
             put_c('\n');
         }
         flush();

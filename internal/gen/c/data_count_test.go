@@ -11,12 +11,14 @@ import (
 	"github.com/fantasim/canonlang/internal/testkit/fixture"
 )
 
-// edited is the data fixtures' project without the long table, built again with old replaced by put in one of its sources.
+// edited is the data fixtures' project without the two packages the tests write a part of, built again with old replaced by put in one of its sources.
 func edited(t *testing.T, source, old, put string) *dataBuild {
 	t.Helper()
 	dir := fixture.Project(t, dataDir)
-	if err := os.RemoveAll(filepath.Join(dir, shapeName)); err != nil {
-		t.Fatal(err)
+	for _, name := range []string{shapeName, knotsName} {
+		if err := os.RemoveAll(filepath.Join(dir, name)); err != nil {
+			t.Fatal(err)
+		}
 	}
 	path := filepath.Join(dir, filepath.FromSlash(source))
 	text, err := os.ReadFile(path)

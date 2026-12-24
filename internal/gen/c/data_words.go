@@ -63,7 +63,7 @@ func (d *dataValue) keys() string {
 	d.r.made[key] = name
 	ends, text := cruntime.CMemberKeys, zeroRow
 	if d.column.wire.Kind == types.String {
-		ends, text = cruntime.CMemberKeyEnds, binMemberPrefix+cruntime.CMemberKeyBytes
+		ends, text = cruntime.CMemberKeyEnds, cruntime.BinMemberPrefix+cruntime.CMemberKeyBytes
 	}
 	d.r.fns.blank()
 	d.r.fns.write(fmt.Sprintf(binKeysOfText, name, d.typ, ends, text, d.keysForm()))
@@ -84,7 +84,7 @@ func (d *dataValue) param(t *ir.TypeRef) (typ, guard, key string) {
 		guard = fmt.Sprintf(binKeyGuardText, k.pl.IDCount(k.rec))
 		return typ, guard, fmt.Sprintf(callFormat, k.helper(cruntime.CToWire), cruntime.CParamKey)
 	case en != nil && en.Codes != nil:
-		return typ, "", fmt.Sprintf(binOrdinalOfFormat, d.r.enumHelper(en, cruntime.CToPosition), cruntime.CParamKey)
+		return typ, "", fmt.Sprintf(cruntime.BinOrdinalOfFormat, d.r.enumHelper(en, cruntime.CToPosition), cruntime.CParamKey)
 	}
 	return typ, "", columnKey(k.wire, cruntime.CParamKey)
 }
@@ -98,10 +98,10 @@ func (r *reader) enumHelper(en *ir.Enum, word string) string {
 // find writes Find: a binary search over the head's order; on a coded table the key's id by FromWire, then as Get finds it; the handle 0 and false for none.
 func (d *dataValue) find() {
 	pl := d.r.g.pl
-	w := word{ret: boolType, name: pl.Accessor(d.root, cruntime.CFind), args: binFindArgs}
+	w := word{ret: boolType, name: pl.Accessor(d.root, cruntime.CFind), args: cruntime.BinFindArgs}
 	if d.table() {
 		w.params = fmt.Sprintf(findParams, d.typ, strType, pl.Row(d.root))
-		w.body = fmt.Sprintf(binFindText, d.keys(), "", binFindStr, cruntime.CParamKey)
+		w.body = fmt.Sprintf(binFindText, d.keys(), "", cruntime.BinFindStr, cruntime.CParamKey)
 		if d.v.Type.Coded != nil {
 			w.body = fmt.Sprintf(binFindIDText, d.keys(), d.column.id(), d.column.helper(cruntime.CFromWire))
 		}
@@ -118,35 +118,35 @@ func (d *dataValue) find() {
 func (d *dataValue) tableWords() {
 	pl := d.r.g.pl
 	params := fmt.Sprintf(rowParams, d.typ, pl.Row(d.root))
-	key := binRowKeyStr
+	key := cruntime.BinRowKeyStr
 	if d.v.Type.Coded != nil {
-		key = fmt.Sprintf(callFormat, d.column.helper(cruntime.CToWire), d.column.idOf(binRowKeyInt))
+		key = fmt.Sprintf(callFormat, d.column.helper(cruntime.CToWire), d.column.idOf(cruntime.BinRowKeyInt))
 	}
 	d.add(word{ret: strType, name: pl.Accessor(d.root, cruntime.CKey), params: params, args: rowArgs, body: d.rowWord(key)}, "")
-	d.add(word{ret: boolType, name: pl.Accessor(d.root, cruntime.CRetired), params: params, args: rowArgs, body: fmt.Sprintf(binRowWordText, "", "", binRowRetired)}, "")
+	d.add(word{ret: boolType, name: pl.Accessor(d.root, cruntime.CRetired), params: params, args: rowArgs, body: fmt.Sprintf(binRowWordText, "", "", cruntime.BinRowRetired)}, "")
 	if d.v.Type.Coded == nil {
 		return
 	}
 	id := d.column.id()
 	d.add(word{
-		ret: pl.Row(d.root), name: pl.Accessor(d.root, cruntime.CGet), params: fmt.Sprintf(idParams, d.typ, id), args: binGetArgs,
+		ret: pl.Row(d.root), name: pl.Accessor(d.root, cruntime.CGet), params: fmt.Sprintf(idParams, d.typ, id), args: cruntime.BinGetArgs,
 		body: fmt.Sprintf(binGetText, pl.Row(d.root), d.keys()),
 	}, "")
-	d.add(word{ret: id, name: pl.Accessor(d.root, cruntime.CGetID), params: params, args: rowArgs, body: d.rowWord(d.column.idOf(binRowKeyInt))}, "")
+	d.add(word{ret: id, name: pl.Accessor(d.root, cruntime.CGetID), params: params, args: rowArgs, body: d.rowWord(d.column.idOf(cruntime.BinRowKeyInt))}, "")
 }
 
 // rowWord is the body of an accessor giving x, read from the key column at its row.
 func (d *dataValue) rowWord(x string) string {
 	var set writer
-	set.line(1, binKeysSetFormat, d.keys())
-	return fmt.Sprintf(binRowWordText, binKeysDecl, set.String(), x)
+	set.line(1, cruntime.BinKeysSetFormat, d.keys())
+	return fmt.Sprintf(binRowWordText, cruntime.BinKeysDecl, set.String(), x)
 }
 
 // findCode writes a coded table's FindBy<F> of its code field: its key column's own search, false and the handle 0 for a code no row has.
 func (d *dataValue) findCode(f *ir.Field) {
 	typ, _, key := d.param(&f.Type)
 	d.add(word{
-		ret: boolType, name: d.r.g.pl.FindByName(d.v, f), params: fmt.Sprintf(findParams, d.typ, typ, d.r.g.pl.Row(d.root)), args: binFindArgs,
+		ret: boolType, name: d.r.g.pl.FindByName(d.v, f), params: fmt.Sprintf(findParams, d.typ, typ, d.r.g.pl.Row(d.root)), args: cruntime.BinFindArgs,
 		body: fmt.Sprintf(binFindText, d.keys(), "", finder(d.column.wire), key),
 	}, "")
 }
@@ -162,18 +162,24 @@ func (d *dataValue) scan(i int, f *ir.Field) {
 	at := slices.IndexFunc(plan.order, func(s binwire.Slot) bool { return s.Field == d.rec.Fields[i] })
 	var steps writer
 	d.r.skipSlots(&steps, plan, at)
-	same := fmt.Sprintf(strEqFormat, binGetStr, cruntime.CParamKey)
+	same := fmt.Sprintf(strEqFormat, cruntime.BinGetStr, cruntime.CParamKey)
 	if f.Type.Kind == types.Int {
-		read := binGetSigned
-		if f.Type.Bits != 0 && !f.Type.Signed {
-			read = binGetUnsigned
-		}
+		read := numberRead(f.Type.Signed || f.Type.Bits == 0)
 		same = fmt.Sprintf(binSameFormat, fmt.Sprintf(castFormat, typ, read), cruntime.CParamKey)
 	}
+	body := fillArea(areaBytes(plan.Plan), steps.String()) + steps.String()
 	d.add(word{
-		ret: boolType, name: d.r.g.pl.FindByName(d.v, f), params: fmt.Sprintf(findParams, d.typ, typ, d.r.g.pl.Row(d.root)), args: binFindArgs,
-		body: fmt.Sprintf(binScanText, indented(fillArea(areaBytes(plan.Plan), steps.String())+steps.String(), 1), same),
+		ret: boolType, name: d.r.g.pl.FindByName(d.v, f), params: fmt.Sprintf(findParams, d.typ, typ, d.r.g.pl.Row(d.root)), args: cruntime.BinFindArgs,
+		body: fmt.Sprintf(binScanText, indented(rowEnd(body, lengthVar)+body, 1), same),
 	}, "")
+}
+
+// rowEnd declares end, that of the row of size bytes at p, before a body that names it.
+func rowEnd(body, size string) string {
+	if _, names := usedIn(body, binEndParameter); names == "" {
+		return ""
+	}
+	return fmt.Sprintf("    const uint8_t *const end = p + %s;\n", size)
 }
 
 // read writes Read: the row's checked bytes decoded into the caller's view; none for a record that holds nothing (DECISIONS 780).
@@ -186,11 +192,11 @@ func (d *dataValue) read() {
 	if d.container() {
 		w.params = fmt.Sprintf(outParam, fmt.Sprintf(rowParams, d.typ, pl.Row(d.root)), view)
 		w.args = rowArgs + argSep + cruntime.CParamOut
-		w.body = fmt.Sprintf(binReadRowText, fill, d.r.pass(fill))
+		w.body = fmt.Sprintf(binReadRowText, fill, d.r.pass(fill), rowEnd(d.r.pass(fill), lengthVar))
 	} else {
 		w.params = fmt.Sprintf(outParam, fmt.Sprintf(containerParam, d.typ), view)
 		w.args = cruntime.CParamView + argSep + cruntime.CParamOut
-		w.body = fmt.Sprintf(binReadValueText, fill, d.r.pass(fill))
+		w.body = fmt.Sprintf(binReadValueText, fill, d.r.pass(fill), rowEnd(d.r.pass(fill), cruntime.BinRowBytes))
 	}
 	d.add(w, "")
 }
@@ -204,7 +210,7 @@ func (d *dataValue) id() (decl, arg string) {
 	if d.table() && len(d.column.set.Codes) > 0 {
 		member, n = d.memberAt(), len(d.column.set.Codes)
 	}
-	return fmt.Sprintf(binOpenIDText, d.r.held(d.column), member, n), binIDArg
+	return fmt.Sprintf(binOpenIDText, d.r.held(d.column), member, n), cruntime.BinIDArg
 }
 
 // memberAt is the function giving a coded table's i-th member, codes ascending: its code and its key, read from the id's own tables, or from the codes in that order where those hold none (codeInOrder).

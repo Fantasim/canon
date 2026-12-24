@@ -1,7 +1,5 @@
-static void %[1]s(const uint8_t **pp%[4]s) {
+static bool %[1]s(const uint8_t **pp%[2]s) {
     const uint8_t *p = *pp;
-    const uint8_t *bits = p;
-    p += %[2]du;
-    (void)bits;
 %[3]s    *pp = p;
+    return true;
 }

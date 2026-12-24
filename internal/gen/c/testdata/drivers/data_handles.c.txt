@@ -1,0 +1,311 @@
+/* Every accessor that takes a handle or a cursor, given what no handle of its own holds (DECISIONS 784): each call ends in a trap or a return that gives the file's own bytes; anything else stops the program. */
+#include <setjmp.h>
+#include <signal.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+#include <sanitizer/asan_interface.h>
+#include <sanitizer/common_interface_defs.h>
+%[1]s
+/* What a call is given: a handle's or a cursor's members and an index. */
+typedef struct probe {
+    const unsigned char *p, *q;
+    uint32_t at, i, n;
+} probe;
+
+/* An accessor and the call of it; one that is partial gives false and never traps. */
+typedef struct accessor {
+    const char *name;
+    bool partial;
+    void (*call)(const probe *h);
+} accessor;
+
+typedef struct value {
+    const char *name;
+    bool (*open)(const uint8_t *bytes, size_t len, canon_bin_error *err);
+    void (*rows)(void);
+    const accessor *accessors;
+} value;
+
+enum { POOL = %[2]d, RANDOM = %[3]d, STEPS = 40 };
+
+/* A file in an allocation no larger than the largest it holds, and the handles met in it. */
+typedef struct file {
+    unsigned char *b;
+    size_t len, size;
+    probe pool[POOL];
+    uint32_t n;
+} file;
+
+static file files[2], *f;
+static uint32_t scratch[1u << 18];
+static jmp_buf back;
+static volatile bool armed;
+static const accessor *volatile now;
+static probe given;
+static unsigned long trapped, returned, touched;
+static uint64_t turn = 88172645463325252u;
+
+static void where(void) {
+    fprintf(stderr, "%%s given p_ %%ld q_ %%ld at_ %%lu i %%lu n_ %%lu of a file of %%lu bytes\n", now == NULL ? "no accessor" : now->name,
+            (long)((intptr_t)given.p - (intptr_t)f->b), (long)((intptr_t)given.q - (intptr_t)f->b), (unsigned long)given.at,
+            (unsigned long)given.i, (unsigned long)given.n, (unsigned long)f->len);
+}
+
+static void wrong(const char *what) {
+    fprintf(stderr, "%%s: ", what);
+    where();
+    _exit(2);
+}
+
+static void late(int sig) {
+    (void)sig;
+    wrong("does not end");
+}
+
+void data_trap(void) {
+    if (!armed) wrong("a trap outside a call");
+    longjmp(back, 1);
+}
+
+static bool inside(const void *p) { return (uintptr_t)p - (uintptr_t)f->b <= f->len; }
+
+static void keep(const unsigned char *p, uint32_t at, uint32_t n) {
+    uint32_t i;
+    probe h;
+    for (i = 0u; i < f->n; ++i) {
+        if (f->pool[i].p == p && f->pool[i].at == at && f->pool[i].n == n) return;
+    }
+    if (f->n == POOL) return;
+    h.p = p;
+    h.q = at <= (size_t)(f->b + f->len - p) ? p + at : p;
+    h.at = at;
+    h.i = 0u;
+    h.n = n;
+    f->pool[f->n++] = h;
+}
+
+/* What a call gave: each place in the file is followed by a length or an offset that stays in it, a String's bytes all read; each is one more handle. */
+static void seen(const void *x, size_t size) {
+    size_t i;
+    for (i = 0u; i + sizeof(void *) <= size; i += sizeof(void *)) {
+        const unsigned char *p;
+        uint32_t next[2] = {0u, 0u};
+        uint32_t j;
+        memcpy(&p, (const char *)x + i, sizeof p);
+        if (!inside(p)) continue;
+        if (i + sizeof p + sizeof next <= size) memcpy(next, (const char *)x + i + sizeof p, sizeof next);
+        if (next[0] > (size_t)(f->b + f->len - p)) wrong("gives bytes past the file");
+        for (j = 0u; j < next[0]; ++j) touched += p[j];
+        keep(p, next[0], next[1]);
+    }
+}
+
+/* A call's arguments made of its probe h, and what it writes to. */
+#define HANDLE(type, x) type x; x.p_ = h->p; x.at_ = h->at; x.n_ = h->n
+#define RECORD(type, x) type x; x.p_ = h->p; x.at_ = h->at
+#define CURSOR(type, x) type x; x.p_ = h->p; x.q_ = h->q; x.at_ = h->at; x.i_ = h->i; x.n_ = h->n
+#define OUT(type, x) static type x; memset(&x, 0xA5, sizeof x)
+#define SEEN(x) seen(&(x), sizeof(x))
+
+/* What a cursor's step gave, its places in the file and its index at most the count. */
+static bool stepped(const canon_cursor *cur, bool more) {
+    if (!inside(cur->p_) || (cur->q_ != NULL && cur->q_ != given.q && !inside(cur->q_))) wrong("leaves a cursor outside the file");
+    if (more ? cur->i_ > cur->n_ : cur->i_ < cur->n_) wrong("stops a cursor before its last element");
+    return more;
+}
+
+/* A find gives an index below the count, or the count. */
+static void found(bool yes, const uint32_t *i) {
+    if (yes ? *i >= given.n : *i != given.n) wrong("finds an index past the count");
+}
+
+/* The containers, and the calls of their accessors. */
+%[4]s
+static bool ran(const accessor *a, const probe *h) {
+    now = a;
+    given = *h;
+    if (setjmp(back) != 0) {
+        armed = false;
+        if (a->partial) wrong("a find traps");
+        ++trapped;
+        return false;
+    }
+    armed = true;
+    a->call(&given);
+    armed = false;
+    ++returned;
+    return true;
+}
+
+static uint32_t below(uint32_t n) {
+    turn ^= turn << 13;
+    turn ^= turn >> 7;
+    turn ^= turn << 17;
+    return n == 0u ? 0u : (uint32_t)(turn >> 16) %% n;
+}
+
+/* The accessor given each handle of pool at its first, second and last index, and at its count. */
+static void each(const accessor *a, const file *from, uint32_t first) {
+    uint32_t i;
+    for (i = first; i < from->n; ++i) {
+        probe h = from->pool[i];
+        (void)ran(a, &h);
+        h.i = 1u;
+        (void)ran(a, &h);
+        h.i = h.n - 1u;
+        (void)ran(a, &h);
+        h.i = h.n;
+        (void)ran(a, &h);
+    }
+}
+
+static const unsigned char *place(const file *from) {
+    const uintptr_t b = (uintptr_t)f->b, end = b + f->len;
+    switch (below(8u)) {
+    case 0u: return NULL;
+    case 1u: return (const unsigned char *)(b - 1u);
+    case 2u: return (const unsigned char *)(b + below(3u));
+    case 3u: return (const unsigned char *)(end - below(3u));
+    case 4u: return (const unsigned char *)(end + 1u + below(64u));
+    case 5u: return (const unsigned char *)(b + below((uint32_t)f->len));
+    default: return from->n == 0u ? NULL : from->pool[below(from->n)].p;
+    }
+}
+
+static uint32_t number(const file *from, const unsigned char *p) {
+    const uint32_t left = (uint32_t)((uintptr_t)f->b + f->len - (uintptr_t)p);
+    switch (below(9u)) {
+    case 0u: return 0u;
+    case 1u: return 1u;
+    case 2u: return UINT32_MAX - below(9u);
+    case 3u: return left - below(2u);
+    case 4u: return left + 1u;
+    case 5u: return 1u << below(32u);
+    case 6u: return from->n == 0u ? 2u : from->pool[below(from->n)].at;
+    case 7u: return from->n == 0u ? 3u : from->pool[below(from->n)].n;
+    default: return below(24u);
+    }
+}
+
+/* The accessor given handles whose members come from anywhere: some of them a handle's own, one changed. */
+static void anything(const accessor *a, const file *from) {
+    uint32_t k;
+    for (k = 0u; k < RANDOM; ++k) {
+        probe h;
+        const uint32_t change = below(8u);
+        if (from->n != 0u && change < 6u) {
+            h = from->pool[below(from->n)];
+        } else {
+            h.p = place(from);
+            h.q = place(from);
+            h.at = number(from, h.p);
+            h.n = number(from, h.p);
+            h.i = number(from, h.p);
+        }
+        if (change == 0u) h.p = place(from);
+        if (change == 1u) h.q = place(from);
+        if (change == 2u) h.at = number(from, h.p);
+        if (change == 3u) h.n = number(from, h.p);
+        if (change == 4u) h.p = (const unsigned char *)((uintptr_t)h.p + below(4u));
+        if (change <= 5u) h.i = below(2u) == 0u ? below(h.n) : number(from, h.p);
+        (void)ran(a, &h);
+    }
+}
+
+static void load(file *into, const char *path) {
+    FILE *in = fopen(path, "rb");
+    if (in == NULL) exit(3);
+    ASAN_UNPOISON_MEMORY_REGION(into->b, into->size);
+    into->len = fread(into->b, 1u, into->size, in);
+    ASAN_POISON_MEMORY_REGION(into->b + into->len, into->size - into->len);
+    fclose(in);
+}
+
+static size_t bytes_of(const char *path) {
+    FILE *in = fopen(path, "rb");
+    long n;
+    if (in == NULL || fseek(in, 0L, SEEK_END) != 0 || (n = ftell(in)) < 0L) exit(3);
+    fclose(in);
+    return (size_t)n;
+}
+
+static const value *named(const char *name) {
+    const value *v;
+    for (v = values; v->name != NULL; ++v) {
+        if (strcmp(v->name, name) == 0) return v;
+    }
+    exit(3);
+}
+
+static void opened(const value *v) {
+    canon_bin_error err;
+    err.code = CANON_BIN_OK;
+    now = NULL;
+    if (!v->open(f->b, f->len, &err)) wrong("does not open");
+}
+
+/* A value read whole, its own handles and those they lead to; then each accessor given all of them, those of the value read before it, and anything; then the same handles once other bytes of the value are opened in the same place. */
+static void probed(const value *v, const char *first, const char *second) {
+    const accessor *a;
+    const file *other = f == &files[0] ? &files[1] : &files[0];
+    uint32_t done = 0u, upto;
+    const size_t one = bytes_of(first), two = bytes_of(second);
+    if (other->b != NULL) ASAN_POISON_MEMORY_REGION(other->b, other->size);
+    f->size = one > two ? one : two;
+    f->b = (unsigned char *)malloc(f->size);
+    if (f->b == NULL) exit(3);
+    f->n = 0u;
+    load(f, first);
+    opened(v);
+    armed = true;
+    if (setjmp(back) != 0) wrong("a row's read traps");
+    v->rows();
+    armed = false;
+    while (done != f->n) {
+        const uint32_t from = done;
+        done = f->n;
+        for (a = v->accessors; a->name != NULL; ++a) each(a, f, from);
+    }
+    upto = f->n;
+    for (a = v->accessors; a->name != NULL; ++a) {
+        alarm(60u);
+        each(a, other, 0u);
+        anything(a, f);
+    }
+    load(f, second);
+    opened(v);
+    f->n = upto;
+    for (a = v->accessors; a->name != NULL; ++a) {
+        alarm(60u);
+        each(a, f, 0u);
+        anything(a, f);
+    }
+}
+
+%[5]s
+/* Each value of the arguments with its two files. */
+int main(int argc, char **argv) {
+    int i;
+    signal(SIGALRM, late);
+    __sanitizer_set_death_callback(where);
+    f = &files[0];
+    if (argc == 2) {
+        review(argv[1]);
+        return 0;
+    }
+    for (i = 1; i + 2 < argc; i += 3) {
+        if (f->b != NULL) {
+            f = f == &files[0] ? &files[1] : &files[0];
+            if (f->b != NULL) {
+                ASAN_UNPOISON_MEMORY_REGION(f->b, f->size);
+                free(f->b);
+            }
+        }
+        probed(named(argv[i]), argv[i + 1], argv[i + 2]);
+        printf("%%s: %%lu trapped, %%lu returned, %%lu handles\n", argv[i], trapped, returned, (unsigned long)f->n);
+        trapped = returned = 0u;
+    }
+    return touched == 0u;
+}

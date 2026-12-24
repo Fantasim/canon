@@ -1,5 +1,6 @@
 /* The open of %[1]s with the bytes its ScratchSize says, in a block of that size: never short of any, short of one word less but where a repeated
-   key comes before the most is held; the size within CBR-08's bound; what ScratchSize refuses is what the open does, a repeat aside. */
+   key comes before the most is held; the same without a block where it needs none; the size within CBR-08's bound; what ScratchSize refuses is what
+   the open does, a repeat aside. When telling, where it is refused with each size below. */
 static bool opened_%[1]s(%[2]s *c, const uint8_t *bytes, size_t len, canon_bin_error *err) {
     size_t need = 77u;
     canon_bin_error sized;
@@ -18,11 +19,18 @@ static bool opened_%[1]s(%[2]s *c, const uint8_t *bytes, size_t len, canon_bin_e
         if (c->b_ != NULL) fail("!left");
         free(words);
     }
+    for (shorts = 0u; telling && shorts < SHORTS && 4u * shorts < need; ++shorts) {
+        words = malloc(4u * shorts);
+        if (%[3]s(c, bytes, len, words, 4u * shorts, &less) || less.code != CANON_BIN_SCRATCH) fail("!short");
+        short_at[shorts] = less.offset;
+        free(words);
+    }
     words = malloc(need);
     if (words == NULL && need != 0u) abort();
     ok = %[3]s(c, bytes, len, words, need, err);
     needed = need;
     free(words);
+    if (need == 0u && (%[3]s(c, bytes, len, NULL, 0u, &less) != ok || (!ok && (less.code != err->code || less.offset != err->offset)))) fail("!none");
     if (!ok && err->code == CANON_BIN_SCRATCH) fail("!scratch");
     if (need != 0u && less.code != CANON_BIN_SCRATCH && (ok || err->code != CANON_BIN_KEY_REPEAT || less.code != err->code || less.offset != err->offset)) fail("!less");
     if (ok && !measured) fail("!measured");

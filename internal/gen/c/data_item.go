@@ -7,6 +7,7 @@ import (
 	"strconv"
 
 	"github.com/fantasim/canonlang/internal/binwire"
+	cruntime "github.com/fantasim/canonlang/internal/gen/c/runtime"
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
 )
@@ -27,7 +28,7 @@ var (
 
 // value checks a value of type t written outside a bit area and gives the local that holds what it read, "" for a class: one whose type an argument reading none makes Never is noted at its first byte, judged with its record (BINARY.md §6.3).
 func (j *judging) value(depth int, t *ir.TypeRef) string {
-	j.noteNones(depth, t.NoneArgs, binOffsetCall)
+	j.noteNones(depth, t.NoneArgs, cruntime.BinOffsetCall)
 	if t.Kind == types.Record || t.Kind == types.Variant {
 		j.classValue(depth, t)
 		return ""
@@ -60,7 +61,7 @@ func atOf(n int) string { return binAtStem + strconv.Itoa(n) }
 // judgeBool is one byte, 00 or 01 (BINARY.md §4.1).
 func judgeBool(j *judging, depth int, _ *ir.TypeRef) string {
 	n, x := j.local()
-	j.w.textf(depth, binReadItemText, n, boolType, binItemBool)
+	j.w.textf(depth, binReadItemText, n, boolType, cruntime.BinItemBool)
 	return x
 }
 
@@ -82,7 +83,7 @@ func (j *judging) integer(depth int, t *ir.TypeRef, b types.Basic) string {
 	at := j.at(depth, n, cond != "")
 	j.item(depth, n, b, signed)
 	if cond != "" {
-		j.refuse(depth, cond, at, j.r.refusal(binVariantValue, j.site, ir.RangeText(t)))
+		j.refuse(depth, cond, at, j.r.refusal(cruntime.BinVariantValue, j.site, ir.RangeText(t)))
 	}
 	return x
 }
@@ -128,9 +129,9 @@ func orOf(a, b string) string {
 // judgeFloat is 8 bytes, or 4 for a Float32, finite and not negative zero, then its refinement: compared as bits, which no target without float registers needs a library for (CBR-13).
 func judgeFloat(j *judging, depth int, t *ir.TypeRef) string {
 	n, x := j.local()
-	typ, bits, item, outside := doubleType, bits64, binItemF64, binStemOutside64
+	typ, bits, item, outside := doubleType, bits64, cruntime.BinItemF64, binStemOutside64
 	if width(*t) == bits32 {
-		typ, bits, item, outside = floatType, bits32, binItemF32, binStemOutside32
+		typ, bits, item, outside = floatType, bits32, cruntime.BinItemF32, binStemOutside32
 	}
 	j.w.textf(depth, binReadItemText, n, typ, item)
 	if ir.RangeFailure(t) == "" {
@@ -142,8 +143,8 @@ func judgeFloat(j *judging, depth int, t *ir.TypeRef) string {
 		return x
 	}
 	size := bits / bitsPerByte
-	cond := fmt.Sprintf(binOutsideFormat, j.r.use(outside), bits, size, lo, hi)
-	j.refuse(depth, cond, fmt.Sprintf(binBackFormat, size), j.r.refusal(binVariantValue, j.site, ir.RangeText(t)))
+	cond := fmt.Sprintf(cruntime.BinOutsideFormat, j.r.use(outside), bits, size, lo, hi)
+	j.refuse(depth, cond, fmt.Sprintf(cruntime.BinBackFormat, size), j.r.refusal(cruntime.BinVariantValue, j.site, ir.RangeText(t)))
 	return x
 }
 
@@ -162,7 +163,7 @@ func floatBounds(b *types.Bound, bits int) (lo, hi string, err error) {
 	if b.HasLo && !ir.ExactAt(b.Lo.F, bits) || b.HasHi && !ir.ExactAt(b.Hi.F, bits) {
 		return "", "", errMalformed
 	}
-	return fmt.Sprintf(binPlaceFormat, bits, least), fmt.Sprintf(binPlaceFormat, bits, most), nil
+	return fmt.Sprintf(cruntime.BinFloatBitsFormat, bits, least), fmt.Sprintf(cruntime.BinFloatBitsFormat, bits, most), nil
 }
 
 // floatPlace is a float's place in the floats' order, as an unsigned integer of its width: its bits with the sign bit set for a positive one, all of them turned for a negative one (text/bin/outside.txt).
@@ -183,9 +184,9 @@ func judgeString(j *judging, depth int, t *ir.TypeRef) string {
 	n, x := j.local()
 	cond := lengthOutside(t, fmt.Sprintf(binLengthFormat, x))
 	at := j.at(depth, n, cond != "")
-	j.w.textf(depth, binReadItemText, n, strType, binItemStr)
+	j.w.textf(depth, binReadItemText, n, strType, cruntime.BinItemStr)
 	if cond != "" {
-		j.refuse(depth, cond, at, j.r.refusal(binVariantByteLength, j.site, ir.RangeText(t)))
+		j.refuse(depth, cond, at, j.r.refusal(cruntime.BinVariantByteLength, j.site, ir.RangeText(t)))
 	}
 	return x
 }
@@ -215,7 +216,7 @@ func judgeEnum(j *judging, depth int, t *ir.TypeRef) string {
 		j.r.fail(j.site)
 		return ""
 	}
-	return j.ordinal(depth, len(en.Members), binVariantMember, t)
+	return j.ordinal(depth, len(en.Members), cruntime.BinVariantMember, t)
 }
 
 // ordinal reads an ordinal below count into a local, else variant naming type t.

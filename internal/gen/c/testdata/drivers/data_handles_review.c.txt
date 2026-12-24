@@ -1,0 +1,92 @@
+/* The inputs of the review of DECISIONS 784, by name, each with the end it has: T a trap, R a return. */
+#define ROW(want, call) do { \
+    armed = true; \
+    if (setjmp(back) == 0) { call; printf("R%%s %%s\n", want[0] == 'R' ? "" : ", not T:", #call); } \
+    else { printf("T%%s %%s\n", want[0] == 'T' ? "" : ", not R:", #call); } \
+    armed = false; \
+} while (0)
+
+static struct {
+    probes_RowView a, b, deep, over;
+    probes_TreeView t;
+    canon_list l;
+    canon_map m;
+    canon_rec h;
+    canon_cursor cur;
+    canon_str s;
+    int64_t n;
+    uint32_t i;
+    bool yes;
+} r;
+
+static void row_of(const char *key, probes_RowView *out) {
+    probes_RowsRow row;
+    if (!probes_Rows_Find(&v_probes_Rows, canon_str_of(key), &row)) exit(3);
+    probes_Rows_Read(&v_probes_Rows, row, out);
+}
+
+static canon_list listed(canon_list l, uint32_t n) {
+    l.n_ = n;
+    return l;
+}
+
+static canon_rec record_at(const unsigned char *p, uint32_t len) {
+    canon_rec h;
+    h.p_ = p;
+    h.at_ = len;
+    return h;
+}
+
+static canon_map mapped(canon_list l, uint32_t at, uint32_t n) {
+    canon_map m;
+    m.p_ = l.p_;
+    m.at_ = at;
+    m.n_ = n;
+    return m;
+}
+
+static void review(const char *path) {
+    const probes_Rows *const v = &v_probes_Rows;
+    f->size = bytes_of(path);
+    f->b = (unsigned char *)malloc(f->size);
+    if (f->b == NULL) exit(3);
+    load(f, path);
+    opened(named("probes.rows"));
+    armed = true;
+    if (setjmp(back) != 0) exit(3);
+    row_of("a", &r.a);
+    row_of("b", &r.b);
+    row_of("deep", &r.deep);
+    row_of("over", &r.over);
+    ROW("R", probes_Rows_Tree_Kids_ReadAt(v, r.a.tree.kids, 1u, &r.t));
+    ROW("T", probes_Rows_Tree_Kids_ReadAt(v, r.a.ns, 0u, &r.t));
+    ROW("T", probes_Rows_Tree_Kids_ReadAt(v, r.a.ns, 1u, &r.t));
+    ROW("R", probes_Rows_Tree_Kids_Begin(v, r.a.ns, &r.cur));
+    ROW("T", (void)probes_Rows_Tree_Kids_Next(v, &r.cur, &r.t));
+    ROW("T", probes_Rows_Tree_ReadRec(v, record_at(r.a.ns.p_, 2400u), &r.t));
+    ROW("R", probes_Rows_Tree_Kids_ReadAt(v, r.deep.ns, 1u, &r.t)); /* past a value of 512 levels */
+    ROW("T", probes_Rows_Tree_Kids_ReadAt(v, r.over.ns, 1u, &r.t)); /* of 513 */
+    ROW("T", (void)probes_Rows_Names_At(v, r.b.ns, 2u));
+    ROW("R", (void)probes_Rows_Names_At(v, r.a.names, 1u));
+    ROW("T", (void)probes_Rows_Names_At(v, listed(r.a.names, UINT32_MAX), UINT32_MAX - 1u));
+    ROW("T", (void)probes_Rows_Ns_At(v, listed(r.b.ns, UINT32_MAX), 100000u));
+    ROW("T", (void)probes_Rows_Pairs_ValueAt(v, mapped(r.a.ns, UINT32_MAX, 2u), 0u));
+    ROW("T", (void)probes_Rows_Pairs_KeyAt(v, mapped(r.b.ns, 0u, 3u), 1u));
+    ROW("R", r.yes = probes_Rows_Pairs_Find(v, mapped(r.b.ns, 0u, 3u), canon_str_of("no"), &r.i));
+    if (r.yes || r.i != 3u) printf("a find of a list's bytes gives %%lu\n", (unsigned long)r.i);
+    ROW("R", r.yes = probes_Rows_Pairs_Find(v, mapped(r.a.names, 0u, UINT32_MAX), canon_str_of("no"), &r.i));
+    if (r.yes || r.i != UINT32_MAX) printf("a find of too many keys gives %%lu\n", (unsigned long)r.i);
+    ROW("R", (void)probes_Rows_Flags_At(v, r.a.flags, 1u));
+    ROW("T", (void)probes_Rows_Flags_At(v, listed(r.a.flags, 9u), 2u)); /* past the mask's bits */
+    ROW("T", (void)probes_Rows_Flags_At(v, r.b.ns, 0u)); /* a bit no flag has */
+    ROW("T", probes_Rows_Pairs_Begin(v, mapped(r.a.ns, UINT32_MAX, 2u), &r.cur));
+    ROW("R", probes_Rows_Pairs_Begin(v, r.a.pairs, &r.cur));
+    r.cur.q_ = NULL;
+    ROW("T", (void)probes_Rows_Pairs_Next(v, &r.cur, &r.s, &r.n));
+    ROW("R", probes_Rows_Names_Begin(v, r.a.names, &r.cur));
+    r.cur.n_ = UINT32_MAX;
+    r.cur.p_ = f->b + f->len;
+    ROW("T", (void)probes_Rows_Names_Next(v, &r.cur, &r.s));
+    r.cur.p_ = NULL;
+    ROW("T", (void)probes_Rows_Names_Next(v, &r.cur, &r.s));
+}

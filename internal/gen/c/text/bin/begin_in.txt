@@ -1,6 +1,7 @@
-    if (!%[1]s(v, %[2]s.p_, %[2]s.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = %[3]s;
-    cur->q_ = %[4]s;
-    cur->at_ = %[5]s;
+    const uint8_t *const p = %[2]s;
+%[3]s    if (%[4]s || (p == end && %[1]s.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
+    cur->q_ = %[5]s;
+    cur->at_ = %[6]s;
     cur->i_ = 0u;
-    cur->n_ = %[2]s.n_;
+    cur->n_ = %[1]s.n_;

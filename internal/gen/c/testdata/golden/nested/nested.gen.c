@@ -558,175 +558,182 @@ static void nested_d_keys_Tables(const nested_Tables *v, canon_bin_keys *k) {
     k->form = (uint8_t)CANON_BIN_KEYS_STRING;
 }
 
-static void nested_d_skip_nested_Row(const uint8_t **pp) {
+static bool nested_d_skip_nested_Row(const uint8_t **pp, const uint8_t *end) {
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
-    p += 1u;
-    (void)bits;
-    (void)canon_bin_get_str(&p);
+    if (!canon_bin_pass(&p, end, 1u)) return false;
+    if (!canon_bin_pass_str(&p, end)) return false;
     if (canon_bin_bit(bits, 0u)) {
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) return false;
     }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) return false;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            canon_bin_skip_varint(&p);
+            if (!canon_bin_pass_varint(&p, end)) return false;
         }
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            canon_bin_skip_varint(&p);
+            if (!canon_bin_pass_varint(&p, end)) return false;
         }
     }
     *pp = p;
+    return true;
 }
 
-static void nested_d_skip_own_Spot(const uint8_t **pp) {
+static bool nested_d_skip_own_Spot(const uint8_t **pp, const uint8_t *end) {
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
-    p += 1u;
-    (void)bits;
-    canon_bin_skip_varint(&p);
+    if (!canon_bin_pass(&p, end, 1u)) return false;
+    if (!canon_bin_pass_varint(&p, end)) return false;
     if (canon_bin_bit(bits, 0u)) {
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) return false;
     }
-    canon_bin_skip_varint(&p);
+    if (!canon_bin_pass_varint(&p, end)) return false;
     *pp = p;
+    return true;
 }
 
-static void nested_d_skip_hollow_Void(const uint8_t **pp) {
+static bool nested_d_skip_hollow_Void(const uint8_t **pp, const uint8_t *end) {
     const uint8_t *p = *pp;
-    const uint8_t *bits = p;
-    p += 1u;
-    (void)bits;
+    if (!canon_bin_pass(&p, end, 1u)) return false;
     *pp = p;
+    return true;
 }
 
-static void nested_d_skip_hollow_Husk(const uint8_t **pp) {
+static bool nested_d_skip_hollow_Husk(const uint8_t **pp, const uint8_t *end) {
     const uint8_t *p = *pp;
-    const uint8_t *bits = p;
-    p += 1u;
-    (void)bits;
-    nested_d_skip_hollow_Void(&p);
+    if (!canon_bin_pass(&p, end, 1u)) return false;
+    if (!nested_d_skip_hollow_Void(&p, end)) return false;
     *pp = p;
+    return true;
 }
 
-static void nested_d_skip_hollow_Bits(const uint8_t **pp) {
+static bool nested_d_skip_hollow_Bits(const uint8_t **pp, const uint8_t *end) {
     const uint8_t *p = *pp;
-    const uint8_t *bits = p;
-    p += 1u;
-    (void)bits;
+    if (!canon_bin_pass(&p, end, 1u)) return false;
     *pp = p;
+    return true;
 }
 
-static void nested_d_fill_nested_Tables(const uint8_t *b, const uint8_t **pp, nested_TablesView *out) {
+static void nested_d_fill_nested_Tables(const uint8_t *b, const uint8_t **pp, nested_TablesView *out, const uint8_t *end) {
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
     p += 1u;
     out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
     out->a = (int64_t)canon_bin_get_svarint(&p);
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->rows.p_ = p;
         out->rows.n_ = n1;
-        p += (n1 + 7u) / 8u;
+        if (!canon_bin_pass(&p, end, (n1 + 7u) / 8u)) CANON_C_TRAP();
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            (void)canon_bin_get_str(&p);
+            if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
         }
         out->rows.at_ = (uint32_t)(p - out->rows.p_);
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            nested_d_skip_nested_Row(&p);
+            if (!nested_d_skip_nested_Row(&p, end)) CANON_C_TRAP();
         }
     }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->spots.p_ = p;
         out->spots.n_ = n1;
-        p += (n1 + 7u) / 8u;
+        if (!canon_bin_pass(&p, end, (n1 + 7u) / 8u)) CANON_C_TRAP();
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            (void)canon_bin_get_str(&p);
+            if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
         }
         out->spots.at_ = (uint32_t)(p - out->spots.p_);
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            nested_d_skip_own_Spot(&p);
+            if (!nested_d_skip_own_Spot(&p, end)) CANON_C_TRAP();
         }
     }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->husks.p_ = p;
         out->husks.n_ = n1;
-        p += (n1 + 7u) / 8u;
+        if (!canon_bin_pass(&p, end, (n1 + 7u) / 8u)) CANON_C_TRAP();
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            (void)canon_bin_get_str(&p);
+            if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
         }
         out->husks.at_ = (uint32_t)(p - out->husks.p_);
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            nested_d_skip_hollow_Husk(&p);
+            if (!nested_d_skip_hollow_Husk(&p, end)) CANON_C_TRAP();
         }
     }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->bits.p_ = p;
         out->bits.n_ = n1;
-        p += (n1 + 7u) / 8u;
+        if (!canon_bin_pass(&p, end, (n1 + 7u) / 8u)) CANON_C_TRAP();
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            (void)canon_bin_get_str(&p);
+            if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
         }
         out->bits.at_ = (uint32_t)(p - out->bits.p_);
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            nested_d_skip_hollow_Bits(&p);
+            if (!nested_d_skip_hollow_Bits(&p, end)) CANON_C_TRAP();
         }
     }
     if (canon_bin_bit(bits, 0u)) {
         {
-            const uint32_t n2 = (uint32_t)canon_bin_get_uvarint(&p);
+            uint32_t n2;
+            if (!canon_bin_next_count(&p, end, &n2)) CANON_C_TRAP();
             out->some_.p_ = p;
             out->some_.n_ = n2;
-            p += (n2 + 7u) / 8u;
+            if (!canon_bin_pass(&p, end, (n2 + 7u) / 8u)) CANON_C_TRAP();
             for (uint32_t i3 = n2; i3 != 0u; --i3) {
-                (void)canon_bin_get_str(&p);
+                if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
             }
             out->some_.at_ = (uint32_t)(p - out->some_.p_);
             for (uint32_t i3 = n2; i3 != 0u; --i3) {
-                nested_d_skip_nested_Row(&p);
+                if (!nested_d_skip_nested_Row(&p, end)) CANON_C_TRAP();
             }
         }
     } else {
         out->some_.p_ = b; out->some_.at_ = 0u; out->some_.n_ = 0u;
     }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->by.p_ = p;
         out->by.n_ = n1;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            canon_bin_skip_varint(&p);
+            if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
         }
         out->by.at_ = (uint32_t)(p - out->by.p_);
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
             {
-                const uint32_t n3 = (uint32_t)canon_bin_get_uvarint(&p);
-                p += (n3 + 7u) / 8u;
+                uint32_t n3;
+                if (!canon_bin_next_count(&p, end, &n3)) CANON_C_TRAP();
+                if (!canon_bin_pass(&p, end, (n3 + 7u) / 8u)) CANON_C_TRAP();
                 for (uint32_t i4 = n3; i4 != 0u; --i4) {
-                    (void)canon_bin_get_str(&p);
+                    if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
                 }
                 for (uint32_t i4 = n3; i4 != 0u; --i4) {
-                    nested_d_skip_own_Spot(&p);
+                    if (!nested_d_skip_own_Spot(&p, end)) CANON_C_TRAP();
                 }
             }
         }
     }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->many.p_ = p;
         out->many.n_ = n1;
         out->many.at_ = 0u;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
             {
-                const uint32_t n3 = (uint32_t)canon_bin_get_uvarint(&p);
-                p += (n3 + 7u) / 8u;
+                uint32_t n3;
+                if (!canon_bin_next_count(&p, end, &n3)) CANON_C_TRAP();
+                if (!canon_bin_pass(&p, end, (n3 + 7u) / 8u)) CANON_C_TRAP();
                 for (uint32_t i4 = n3; i4 != 0u; --i4) {
-                    (void)canon_bin_get_str(&p);
+                    if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
                 }
                 for (uint32_t i4 = n3; i4 != 0u; --i4) {
-                    nested_d_skip_nested_Row(&p);
+                    if (!nested_d_skip_nested_Row(&p, end)) CANON_C_TRAP();
                 }
             }
         }
@@ -735,61 +742,59 @@ static void nested_d_fill_nested_Tables(const uint8_t *b, const uint8_t **pp, ne
     *pp = p;
 }
 
-/* The n bytes from p on lie in the file v reads. */
-static bool nested_d_within_Tables(const nested_Tables *v, const unsigned char *p, uint32_t n) {
-    uint32_t end;
-    if (v->b_ == NULL) return false;
-    end = canon_bin_file_end(v->b_, v->head_, v->dir_, v->rows_);
-    return n <= end && (uintptr_t)p - (uintptr_t)v->b_ <= end - n;
+/* The end of the file v reads, NULL for an empty v. */
+static const uint8_t *nested_d_end_Tables(const nested_Tables *v) {
+    return v->b_ == NULL ? NULL : v->b_ + canon_bin_file_end(v->b_, v->head_, v->dir_, v->rows_);
 }
 
-static void nested_d_fill_nested_Row(const uint8_t *b, const uint8_t **pp, nested_RowView *out) {
+static void nested_d_fill_nested_Row(const uint8_t *b, const uint8_t **pp, nested_RowView *out, const uint8_t *end) {
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
-    p += 1u;
+    if (!canon_bin_pass(&p, end, 1u)) CANON_C_TRAP();
     (void)b;
     out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
-    out->name = canon_bin_get_str(&p);
+    out->name = canon_bin_take_str(&p, end);
     if (canon_bin_bit(bits, 0u)) {
-        out->n_ = (int64_t)canon_bin_get_svarint(&p);
+        out->n_ = (int64_t)canon_bin_take_svarint(&p, end);
     } else {
         out->n_ = (int64_t)0;
     }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->kinds.p_ = p;
         out->kinds.n_ = n1;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            canon_bin_skip_varint(&p);
+            if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
         }
         out->kinds.at_ = (uint32_t)(p - out->kinds.p_);
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            canon_bin_skip_varint(&p);
+            if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
         }
     }
     *pp = p;
 }
 
-static void nested_d_fill_own_Spot(const uint8_t *b, const uint8_t **pp, own_SpotView *out) {
+static void nested_d_fill_own_Spot(const uint8_t *b, const uint8_t **pp, own_SpotView *out, const uint8_t *end) {
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
-    p += 1u;
+    if (!canon_bin_pass(&p, end, 1u)) CANON_C_TRAP();
     (void)b;
     out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
-    out->x = (int64_t)canon_bin_get_svarint(&p);
+    out->x = (int64_t)canon_bin_take_svarint(&p, end);
     if (canon_bin_bit(bits, 0u)) {
-        out->y_ = (int16_t)canon_bin_get_svarint(&p);
+        out->y_ = (int16_t)canon_bin_take_svarint(&p, end);
     } else {
         out->y_ = (int16_t)0;
     }
-    out->tide = (own_Tide)canon_bin_get_uvarint(&p);
+    out->tide = (own_Tide)canon_bin_take_ordinal(&p, end, 3u);
     *pp = p;
 }
 
-static void nested_d_fill_hollow_Bits(const uint8_t *b, const uint8_t **pp, hollow_BitsView *out) {
+static void nested_d_fill_hollow_Bits(const uint8_t *b, const uint8_t **pp, hollow_BitsView *out, const uint8_t *end) {
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
-    p += 1u;
+    if (!canon_bin_pass(&p, end, 1u)) CANON_C_TRAP();
     (void)b;
     out->has_[0] = (uint8_t)((canon_bin_bit(bits, 0u) ? 1u : 0u) | (canon_bin_bit(bits, 1u) ? 2u : 0u));
     *pp = p;
@@ -1032,7 +1037,7 @@ static void nested_d_keys_Deps(const nested_Deps *v, canon_bin_keys *k) {
     k->form = (uint8_t)CANON_BIN_KEYS_STRING;
 }
 
-static void nested_d_fill_nested_Deps(const uint8_t *b, const uint8_t **pp, nested_DepsView *out) {
+static void nested_d_fill_nested_Deps(const uint8_t *b, const uint8_t **pp, nested_DepsView *out, const uint8_t *end) {
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
     p += 1u;
@@ -1040,94 +1045,116 @@ static void nested_d_fill_nested_Deps(const uint8_t *b, const uint8_t **pp, nest
     out->kind = (nested_Kind)canon_bin_get_uvarint(&p);
     out->on = canon_bin_bit(bits, 0u);
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->picks.p_ = p;
         out->picks.n_ = n1;
         out->picks.at_ = 0u;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            switch ((uint32_t)canon_bin_get_uvarint(&p)) {
-            case 0u: {
-                canon_bin_skip_varint(&p);
-                break;
-            }
-            case 1u: {
-                (void)canon_bin_get_str(&p);
-                break;
-            }
-            default: break;
+            {
+                uint32_t x3;
+                if (!canon_bin_next_ordinal(&p, end, 3u, &x3)) CANON_C_TRAP();
+                switch (x3) {
+                case 0u: {
+                    if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
+                    break;
+                }
+                case 1u: {
+                    if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
+                    break;
+                }
+                default: CANON_C_TRAP();
+                }
             }
         }
     }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->same.p_ = p;
         out->same.n_ = n1;
         out->same.at_ = 0u;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            switch ((uint32_t)canon_bin_get_uvarint(&p)) {
-            case 1u: {
-                canon_bin_skip_varint(&p);
-                break;
-            }
-            case 0u: {
-                canon_bin_skip_varint(&p);
-                break;
-            }
-            default: break;
+            {
+                uint32_t x3;
+                if (!canon_bin_next_ordinal(&p, end, 2u, &x3)) CANON_C_TRAP();
+                switch (x3) {
+                case 1u: {
+                    if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
+                    break;
+                }
+                case 0u: {
+                    if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
+                    break;
+                }
+                default: break;
+                }
             }
         }
     }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->plain.p_ = p;
         out->plain.n_ = n1;
         out->plain.at_ = 0u;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            canon_bin_skip_varint(&p);
+            if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
         }
     }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->fars.p_ = p;
         out->fars.n_ = n1;
         out->fars.at_ = 0u;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            switch ((uint32_t)canon_bin_get_uvarint(&p)) {
-            case 0u: {
-                canon_bin_skip_varint(&p);
-                break;
-            }
-            case 1u: {
-                (void)canon_bin_get_str(&p);
-                break;
-            }
-            case 2u: {
-                canon_bin_skip_varint(&p);
-                break;
-            }
-            default: break;
+            {
+                uint32_t x3;
+                if (!canon_bin_next_ordinal(&p, end, 3u, &x3)) CANON_C_TRAP();
+                switch (x3) {
+                case 0u: {
+                    if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
+                    break;
+                }
+                case 1u: {
+                    if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
+                    break;
+                }
+                case 2u: {
+                    if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
+                    break;
+                }
+                default: break;
+                }
             }
         }
     }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->grid.p_ = p;
         out->grid.n_ = n1;
         out->grid.at_ = 0u;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
             {
-                const uint32_t n3 = (uint32_t)canon_bin_get_uvarint(&p);
+                uint32_t n3;
+                if (!canon_bin_next_count(&p, end, &n3)) CANON_C_TRAP();
                 for (uint32_t i4 = n3; i4 != 0u; --i4) {
-                    switch ((uint32_t)canon_bin_get_uvarint(&p)) {
-                    case 0u: {
-                        canon_bin_skip_varint(&p);
-                        break;
-                    }
-                    case 1u: {
-                        (void)canon_bin_get_str(&p);
-                        break;
-                    }
-                    default: break;
+                    {
+                        uint32_t x5;
+                        if (!canon_bin_next_ordinal(&p, end, 3u, &x5)) CANON_C_TRAP();
+                        switch (x5) {
+                        case 0u: {
+                            if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
+                            break;
+                        }
+                        case 1u: {
+                            if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
+                            break;
+                        }
+                        default: CANON_C_TRAP();
+                        }
                     }
                 }
             }
@@ -1136,12 +1163,9 @@ static void nested_d_fill_nested_Deps(const uint8_t *b, const uint8_t **pp, nest
     *pp = p;
 }
 
-/* The n bytes from p on lie in the file v reads. */
-static bool nested_d_within_Deps(const nested_Deps *v, const unsigned char *p, uint32_t n) {
-    uint32_t end;
-    if (v->b_ == NULL) return false;
-    end = canon_bin_file_end(v->b_, v->head_, v->dir_, v->rows_);
-    return n <= end && (uintptr_t)p - (uintptr_t)v->b_ <= end - n;
+/* The end of the file v reads, NULL for an empty v. */
+static const uint8_t *nested_d_end_Deps(const nested_Deps *v) {
+    return v->b_ == NULL ? NULL : v->b_ + canon_bin_file_end(v->b_, v->head_, v->dir_, v->rows_);
 }
 
 static bool nested_d_judge_hollow_Shape_box(canon_bin_cursor *c) {
@@ -1345,172 +1369,177 @@ static void nested_d_keys_Cells(const nested_Cells *v, canon_bin_keys *k) {
     k->form = (uint8_t)CANON_BIN_KEYS_STRING;
 }
 
-static void nested_d_fill_hollow_Shape_box(const uint8_t *b, const uint8_t **pp, hollow_ShapeBoxView *out) {
+static void nested_d_fill_hollow_Shape_box(const uint8_t *b, const uint8_t **pp, hollow_ShapeBoxView *out, const uint8_t *end) {
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
-    p += 1u;
+    if (!canon_bin_pass(&p, end, 1u)) CANON_C_TRAP();
     out->has_[0] = (uint8_t)((canon_bin_bit(bits, 0u) ? 1u : 0u) | (canon_bin_bit(bits, 1u) ? 2u : 0u) | (canon_bin_bit(bits, 2u) ? 4u : 0u) | (canon_bin_bit(bits, 3u) ? 8u : 0u) | (canon_bin_bit(bits, 4u) ? 16u : 0u) | (canon_bin_bit(bits, 5u) ? 32u : 0u));
     if (canon_bin_bit(bits, 0u)) {
-        out->side_ = (int64_t)canon_bin_get_svarint(&p);
+        out->side_ = (int64_t)canon_bin_take_svarint(&p, end);
     } else {
         out->side_ = (int64_t)0;
     }
     if (canon_bin_bit(bits, 1u)) {
-        out->word_ = canon_bin_get_str(&p);
+        out->word_ = canon_bin_take_str(&p, end);
     } else {
         out->word_ = canon_c_str(b, 0u, 0u);
     }
     if (canon_bin_bit(bits, 2u)) {
         {
-            const uint32_t s = (uint32_t)canon_bin_get_uvarint(&p);
-            out->tag_ = s == 0u ? canon_bin_get_str(&p) : nested_d_literal(0u + s - 1u);
+            const uint32_t s = canon_bin_take_ordinal(&p, end, 3u);
+            out->tag_ = s == 0u ? canon_bin_take_str(&p, end) : nested_d_literal(0u + s - 1u);
         }
     } else {
         out->tag_ = canon_c_str(b, 0u, 0u);
     }
     if (canon_bin_bit(bits, 4u)) {
-        out->double_ = (int64_t)canon_bin_get_svarint(&p);
+        out->double_ = (int64_t)canon_bin_take_svarint(&p, end);
     } else {
         out->double_ = (int64_t)0;
     }
     if (canon_bin_bit(bits, 5u)) {
-        p += 2u;
+        if (!canon_bin_pass(&p, end, 2u)) CANON_C_TRAP();
     }
     *pp = p;
 }
 
-static void nested_d_fill_hollow_Shape(const uint8_t *b, const uint8_t **pp, hollow_ShapeView *out) {
+static void nested_d_fill_hollow_Shape(const uint8_t *b, const uint8_t **pp, hollow_ShapeView *out, const uint8_t *end) {
     const uint8_t *p = *pp;
-    const uint32_t k = (uint32_t)canon_bin_get_uvarint(&p);
+    const uint32_t k = canon_bin_take_ordinal(&p, end, 3u);
     (void)b;
     out->kind = (hollow_ShapeKind)k;
     switch (k) {
-    case 1u: nested_d_fill_hollow_Shape_box(b, &p, &out->as.box); break;
-    case 2u: p += 2u; break;
+    case 1u: nested_d_fill_hollow_Shape_box(b, &p, &out->as.box, end); break;
+    case 2u: if (!canon_bin_pass(&p, end, 2u)) CANON_C_TRAP(); break;
     default: break;
     }
     *pp = p;
 }
 
-static void nested_d_skip_hollow_Shape(const uint8_t **pp) {
+static bool nested_d_skip_hollow_Shape(const uint8_t **pp, const uint8_t *end) {
     const uint8_t *p = *pp;
-    switch ((uint32_t)canon_bin_get_uvarint(&p)) {
+    uint32_t k;
+    if (!canon_bin_next_ordinal(&p, end, 3u, &k)) return false;
+    switch (k) {
     case 1u: {
         const uint8_t *bits = p;
-        p += 1u;
-        (void)bits;
+        if (!canon_bin_pass(&p, end, 1u)) return false;
         if (canon_bin_bit(bits, 0u)) {
-            canon_bin_skip_varint(&p);
+            if (!canon_bin_pass_varint(&p, end)) return false;
         }
         if (canon_bin_bit(bits, 1u)) {
-            (void)canon_bin_get_str(&p);
+            if (!canon_bin_pass_str(&p, end)) return false;
         }
         if (canon_bin_bit(bits, 2u)) {
-            if (canon_bin_get_uvarint(&p) == 0u) {
-                (void)canon_bin_get_str(&p);
+            {
+                uint32_t x2;
+                if (!canon_bin_next_ordinal(&p, end, 3u, &x2)) return false;
+                if (x2 == 0u) {
+                    if (!canon_bin_pass_str(&p, end)) return false;
+                }
             }
         }
         if (canon_bin_bit(bits, 4u)) {
-            canon_bin_skip_varint(&p);
+            if (!canon_bin_pass_varint(&p, end)) return false;
         }
         if (canon_bin_bit(bits, 5u)) {
-            nested_d_skip_hollow_Husk(&p);
+            if (!nested_d_skip_hollow_Husk(&p, end)) return false;
         }
         break;
     }
     case 2u: {
-        const uint8_t *bits = p;
-        p += 0u;
-        (void)bits;
-        nested_d_skip_hollow_Husk(&p);
+        if (!nested_d_skip_hollow_Husk(&p, end)) return false;
         break;
     }
     default: break;
     }
     *pp = p;
+    return true;
 }
 
-static void nested_d_fill_nested_Cells(const uint8_t *b, const uint8_t **pp, nested_CellsView *out) {
+static void nested_d_fill_nested_Cells(const uint8_t *b, const uint8_t **pp, nested_CellsView *out, const uint8_t *end) {
     const uint8_t *p = *pp;
     out->n = (int64_t)canon_bin_get_svarint(&p);
-    nested_d_fill_hollow_Shape(b, &p, &out->shape);
+    nested_d_fill_hollow_Shape(b, &p, &out->shape, end);
     out->price.p_ = p;
     out->price.n_ = 3u;
     out->price.at_ = 0u;
     for (uint32_t i1 = 3u; i1 != 0u; --i1) {
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
     }
     out->label_.p_ = p;
     out->label_.n_ = 6u;
     out->label_.at_ = (6u + 7u) / 8u;
-    p += (6u + 7u) / 8u;
+    if (!canon_bin_pass(&p, end, (6u + 7u) / 8u)) CANON_C_TRAP();
     for (uint32_t i1 = nested_d_present(p - (6u + 7u) / 8u, 6u); i1 != 0u; --i1) {
-        (void)canon_bin_get_str(&p);
+        if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
     }
     out->heavy.p_ = p;
     out->heavy.n_ = 3u;
     out->heavy.at_ = 0u;
-    p += (3u + 7u) / 8u;
+    if (!canon_bin_pass(&p, end, (3u + 7u) / 8u)) CANON_C_TRAP();
     out->light_.p_ = p;
     out->light_.n_ = 3u;
     out->light_.at_ = (3u + 7u) / 8u;
-    p += (3u + 7u) / 8u;
-    p += nested_d_present(p - (3u + 7u) / 8u, 3u);
+    if (!canon_bin_pass(&p, end, (3u + 7u) / 8u)) CANON_C_TRAP();
+    if (!canon_bin_pass(&p, end, nested_d_present(p - (3u + 7u) / 8u, 3u))) CANON_C_TRAP();
     out->spot.p_ = p;
     out->spot.n_ = 2u;
     out->spot.at_ = 0u;
     for (uint32_t i1 = 2u; i1 != 0u; --i1) {
-        nested_d_skip_own_Spot(&p);
+        if (!nested_d_skip_own_Spot(&p, end)) CANON_C_TRAP();
     }
     out->maybe_.p_ = p;
     out->maybe_.n_ = 3u;
     out->maybe_.at_ = (3u + 7u) / 8u;
-    p += (3u + 7u) / 8u;
+    if (!canon_bin_pass(&p, end, (3u + 7u) / 8u)) CANON_C_TRAP();
     for (uint32_t i1 = nested_d_present(p - (3u + 7u) / 8u, 3u); i1 != 0u; --i1) {
-        nested_d_skip_hollow_Shape(&p);
+        if (!nested_d_skip_hollow_Shape(&p, end)) CANON_C_TRAP();
     }
     out->husk.p_ = p;
     out->husk.n_ = 2u;
     out->husk.at_ = 0u;
     for (uint32_t i1 = 2u; i1 != 0u; --i1) {
-        nested_d_skip_hollow_Husk(&p);
+        if (!nested_d_skip_hollow_Husk(&p, end)) CANON_C_TRAP();
     }
     out->gap_.p_ = p;
     out->gap_.n_ = 2u;
     out->gap_.at_ = (2u + 7u) / 8u;
-    p += (2u + 7u) / 8u;
+    if (!canon_bin_pass(&p, end, (2u + 7u) / 8u)) CANON_C_TRAP();
     for (uint32_t i1 = nested_d_present(p - (2u + 7u) / 8u, 2u); i1 != 0u; --i1) {
-        nested_d_skip_hollow_Husk(&p);
+        if (!nested_d_skip_hollow_Husk(&p, end)) CANON_C_TRAP();
     }
     out->bits.p_ = p;
     out->bits.n_ = 2u;
     out->bits.at_ = 0u;
     for (uint32_t i1 = 2u; i1 != 0u; --i1) {
-        nested_d_skip_hollow_Bits(&p);
+        if (!nested_d_skip_hollow_Bits(&p, end)) CANON_C_TRAP();
     }
     out->list.p_ = p;
     out->list.n_ = 3u;
     out->list.at_ = 0u;
     for (uint32_t i1 = 3u; i1 != 0u; --i1) {
         {
-            const uint32_t n2 = (uint32_t)canon_bin_get_uvarint(&p);
+            uint32_t n2;
+            if (!canon_bin_next_count(&p, end, &n2)) CANON_C_TRAP();
             for (uint32_t i3 = n2; i3 != 0u; --i3) {
-                canon_bin_skip_varint(&p);
+                if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
             }
         }
     }
     out->names_.p_ = p;
     out->names_.n_ = 2u;
     out->names_.at_ = (2u + 7u) / 8u;
-    p += (2u + 7u) / 8u;
+    if (!canon_bin_pass(&p, end, (2u + 7u) / 8u)) CANON_C_TRAP();
     for (uint32_t i1 = nested_d_present(p - (2u + 7u) / 8u, 2u); i1 != 0u; --i1) {
         {
-            const uint32_t n2 = (uint32_t)canon_bin_get_uvarint(&p);
+            uint32_t n2;
+            if (!canon_bin_next_count(&p, end, &n2)) CANON_C_TRAP();
             for (uint32_t i3 = n2; i3 != 0u; --i3) {
-                (void)canon_bin_get_str(&p);
+                if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
             }
             for (uint32_t i3 = n2; i3 != 0u; --i3) {
-                canon_bin_skip_varint(&p);
+                if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
             }
         }
     }
@@ -1518,83 +1547,85 @@ static void nested_d_fill_nested_Cells(const uint8_t *b, const uint8_t **pp, nes
     out->metal.n_ = 2u;
     out->metal.at_ = 0u;
     for (uint32_t i1 = 2u; i1 != 0u; --i1) {
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
     }
     out->relic_.p_ = p;
     out->relic_.n_ = 2u;
     out->relic_.at_ = (2u + 7u) / 8u;
-    p += (2u + 7u) / 8u;
+    if (!canon_bin_pass(&p, end, (2u + 7u) / 8u)) CANON_C_TRAP();
     for (uint32_t i1 = nested_d_present(p - (2u + 7u) / 8u, 2u); i1 != 0u; --i1) {
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
     }
     out->word = canon_bin_get_str(&p);
     *pp = p;
 }
 
-/* The n bytes from p on lie in the file v reads. */
-static bool nested_d_within_Cells(const nested_Cells *v, const unsigned char *p, uint32_t n) {
-    uint32_t end;
-    if (v->b_ == NULL) return false;
-    end = canon_bin_file_end(v->b_, v->head_, v->dir_, v->rows_);
-    return n <= end && (uintptr_t)p - (uintptr_t)v->b_ <= end - n;
+/* The end of the file v reads, NULL for an empty v. */
+static const uint8_t *nested_d_end_Cells(const nested_Cells *v) {
+    return v->b_ == NULL ? NULL : v->b_ + canon_bin_file_end(v->b_, v->head_, v->dir_, v->rows_);
 }
 
 static int64_t nested_d_cell_Cells_PriceCell(const nested_Cells *v, canon_list l, uint32_t i) {
-    if (i >= l.n_ || !nested_d_within_Cells(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
+    const uint8_t *const end = nested_d_end_Cells(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
     }
     int64_t x;
-    x = (int64_t)canon_bin_get_svarint(&p);
+    x = (int64_t)canon_bin_take_svarint(&p, end);
     return x;
 }
 
 static bool nested_d_cell_Cells_LabelCell(const nested_Cells *v, canon_list l, uint32_t i, canon_str *out) {
     const uint8_t *const b = v->b_;
-    if (i >= l.n_ || !nested_d_within_Cells(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
-    if (!canon_bin_bit(p, i)) {
+    const uint8_t *const end = nested_d_end_Cells(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
+    if (!canon_bin_take_bit(p, end, i)) {
         (*out) = canon_c_str(b, 0u, 0u);
         return false;
     }
     i = nested_d_present(p, i);
-    p += (l.n_ + 7u) / 8u;
+    if (!canon_bin_pass(&p, end, (l.n_ + 7u) / 8u)) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        (void)canon_bin_get_str(&p);
+        if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
     }
-    (*out) = canon_bin_get_str(&p);
+    (*out) = canon_bin_take_str(&p, end);
     return true;
 }
 
 static bool nested_d_cell_Cells_HeavyCell(const nested_Cells *v, canon_list l, uint32_t i) {
-    if (i >= l.n_ || !nested_d_within_Cells(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
-    return canon_bin_bit(p, i);
+    const uint8_t *const end = nested_d_end_Cells(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
+    return canon_bin_take_bit(p, end, i);
 }
 
 static bool nested_d_cell_Cells_LightCell(const nested_Cells *v, canon_list l, uint32_t i, bool *out) {
-    if (i >= l.n_ || !nested_d_within_Cells(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
-    if (!canon_bin_bit(p, i)) {
+    const uint8_t *const end = nested_d_end_Cells(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
+    if (!canon_bin_take_bit(p, end, i)) {
         (*out) = false;
         return false;
     }
     i = nested_d_present(p, i);
-    p += (l.n_ + 7u) / 8u;
-    p += i;
-    (*out) = *p++ != 0u;
+    if (!canon_bin_pass(&p, end, (l.n_ + 7u) / 8u)) CANON_C_TRAP();
+    if (!canon_bin_pass(&p, end, i)) CANON_C_TRAP();
+    (*out) = canon_bin_take_ordinal(&p, end, 2u) != 0u;
     return true;
 }
 
 static void nested_d_cell_Cells_SpotCell(const nested_Cells *v, canon_list l, uint32_t i, own_SpotView *out) {
     const uint8_t *const b = v->b_;
-    if (i >= l.n_ || !nested_d_within_Cells(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
+    const uint8_t *const end = nested_d_end_Cells(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        nested_d_skip_own_Spot(&p);
+        if (!nested_d_skip_own_Spot(&p, end)) CANON_C_TRAP();
     }
-    nested_d_fill_own_Spot(b, &p, &(*out));
+    nested_d_fill_own_Spot(b, &p, &(*out), end);
 }
 
 static nested_d_plain void nested_d_zero_hollow_Shape(const uint8_t *b, hollow_ShapeView *out) {
@@ -1604,64 +1635,70 @@ static nested_d_plain void nested_d_zero_hollow_Shape(const uint8_t *b, hollow_S
 
 static bool nested_d_cell_Cells_MaybeCell(const nested_Cells *v, canon_list l, uint32_t i, hollow_ShapeView *out) {
     const uint8_t *const b = v->b_;
-    if (i >= l.n_ || !nested_d_within_Cells(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
-    if (!canon_bin_bit(p, i)) {
+    const uint8_t *const end = nested_d_end_Cells(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
+    if (!canon_bin_take_bit(p, end, i)) {
         nested_d_zero_hollow_Shape(b, &(*out));
         return false;
     }
     i = nested_d_present(p, i);
-    p += (l.n_ + 7u) / 8u;
+    if (!canon_bin_pass(&p, end, (l.n_ + 7u) / 8u)) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        nested_d_skip_hollow_Shape(&p);
+        if (!nested_d_skip_hollow_Shape(&p, end)) CANON_C_TRAP();
     }
-    nested_d_fill_hollow_Shape(b, &p, &(*out));
+    nested_d_fill_hollow_Shape(b, &p, &(*out), end);
     return true;
 }
 
 static bool nested_d_cell_Cells_GapCell(const nested_Cells *v, canon_list l, uint32_t i) {
-    if (i >= l.n_ || !nested_d_within_Cells(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
-    if (!canon_bin_bit(p, i)) {
+    const uint8_t *const end = nested_d_end_Cells(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
+    if (!canon_bin_take_bit(p, end, i)) {
         return false;
     }
     i = nested_d_present(p, i);
-    p += (l.n_ + 7u) / 8u;
+    if (!canon_bin_pass(&p, end, (l.n_ + 7u) / 8u)) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        nested_d_skip_hollow_Husk(&p);
+        if (!nested_d_skip_hollow_Husk(&p, end)) CANON_C_TRAP();
     }
     return true;
 }
 
 static void nested_d_cell_Cells_BitsCell(const nested_Cells *v, canon_list l, uint32_t i, hollow_BitsView *out) {
     const uint8_t *const b = v->b_;
-    if (i >= l.n_ || !nested_d_within_Cells(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
+    const uint8_t *const end = nested_d_end_Cells(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        nested_d_skip_hollow_Bits(&p);
+        if (!nested_d_skip_hollow_Bits(&p, end)) CANON_C_TRAP();
     }
-    nested_d_fill_hollow_Bits(b, &p, &(*out));
+    nested_d_fill_hollow_Bits(b, &p, &(*out), end);
 }
 
 static canon_list nested_d_cell_Cells_ListCell(const nested_Cells *v, canon_list l, uint32_t i) {
-    if (i >= l.n_ || !nested_d_within_Cells(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
+    const uint8_t *const end = nested_d_end_Cells(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
         {
-            const uint32_t n2 = (uint32_t)canon_bin_get_uvarint(&p);
+            uint32_t n2;
+            if (!canon_bin_next_count(&p, end, &n2)) CANON_C_TRAP();
             for (uint32_t i3 = n2; i3 != 0u; --i3) {
-                canon_bin_skip_varint(&p);
+                if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
             }
         }
     }
     canon_list x;
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         x.p_ = p;
         x.n_ = n1;
         x.at_ = 0u;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            canon_bin_skip_varint(&p);
+            if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
         }
     }
     return x;
@@ -1669,64 +1706,69 @@ static canon_list nested_d_cell_Cells_ListCell(const nested_Cells *v, canon_list
 
 static bool nested_d_cell_Cells_NamesCell(const nested_Cells *v, canon_list l, uint32_t i, canon_map *out) {
     const uint8_t *const b = v->b_;
-    if (i >= l.n_ || !nested_d_within_Cells(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
-    if (!canon_bin_bit(p, i)) {
+    const uint8_t *const end = nested_d_end_Cells(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
+    if (!canon_bin_take_bit(p, end, i)) {
         (*out).p_ = b; (*out).at_ = 0u; (*out).n_ = 0u;
         return false;
     }
     i = nested_d_present(p, i);
-    p += (l.n_ + 7u) / 8u;
+    if (!canon_bin_pass(&p, end, (l.n_ + 7u) / 8u)) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
         {
-            const uint32_t n2 = (uint32_t)canon_bin_get_uvarint(&p);
+            uint32_t n2;
+            if (!canon_bin_next_count(&p, end, &n2)) CANON_C_TRAP();
             for (uint32_t i3 = n2; i3 != 0u; --i3) {
-                (void)canon_bin_get_str(&p);
+                if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
             }
             for (uint32_t i3 = n2; i3 != 0u; --i3) {
-                canon_bin_skip_varint(&p);
+                if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
             }
         }
     }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         (*out).p_ = p;
         (*out).n_ = n1;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            (void)canon_bin_get_str(&p);
+            if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
         }
         (*out).at_ = (uint32_t)(p - (*out).p_);
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            canon_bin_skip_varint(&p);
+            if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
         }
     }
     return true;
 }
 
 static own_Metal nested_d_cell_Cells_MetalCell(const nested_Cells *v, canon_list l, uint32_t i) {
-    if (i >= l.n_ || !nested_d_within_Cells(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
+    const uint8_t *const end = nested_d_end_Cells(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
     }
     own_Metal x;
-    x = own_Metal_Member((size_t)canon_bin_get_uvarint(&p));
+    x = own_Metal_Member((size_t)canon_bin_take_ordinal(&p, end, 3u));
     return x;
 }
 
 static bool nested_d_cell_Cells_RelicCell(const nested_Cells *v, canon_list l, uint32_t i, own_RelicId *out) {
-    if (i >= l.n_ || !nested_d_within_Cells(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
-    if (!canon_bin_bit(p, i)) {
+    const uint8_t *const end = nested_d_end_Cells(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
+    if (!canon_bin_take_bit(p, end, i)) {
         (*out) = (own_RelicId)0;
         return false;
     }
     i = nested_d_present(p, i);
-    p += (l.n_ + 7u) / 8u;
+    if (!canon_bin_pass(&p, end, (l.n_ + 7u) / 8u)) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
     }
-    (*out) = (own_RelicId)(int16_t)canon_bin_get_svarint(&p);
+    (*out) = (own_RelicId)(int16_t)canon_bin_take_svarint(&p, end);
     return true;
 }
 
@@ -1791,33 +1833,39 @@ void nested_d_Tables_Read_Lcd3cc87c83ebfc26(const nested_Tables *v, nested_Table
     const uint8_t *p;
     if (row.i_ >= v->rows_) CANON_C_TRAP();
     p = canon_bin_row_at(v->b_, v->head_, v->dir_, v->rows_, row.i_, &len);
-    nested_d_fill_nested_Tables(v->b_, &p, out);
+    const uint8_t *const end = p + len;
+    nested_d_fill_nested_Tables(v->b_, &p, out, end);
 }
 
 canon_str nested_d_Tables_Rows_Key_Lcd3cc87c83ebfc26(const nested_Tables *v, canon_list l, uint32_t i) {
-    if (i >= l.n_ || !nested_d_within_Tables(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_ + (l.n_ + 7u) / 8u;
+    const uint8_t *const end = nested_d_end_Tables(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, (l.n_ + 7u) / 8u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        (void)canon_bin_get_str(&p);
+        if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
     }
     canon_str x;
-    x = canon_bin_get_str(&p);
+    x = canon_bin_take_str(&p, end);
     return x;
 }
 
 bool nested_d_Tables_Rows_Retired_Lcd3cc87c83ebfc26(const nested_Tables *v, canon_list l, uint32_t i) {
-    if (i >= l.n_ || !nested_d_within_Tables(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
-    return canon_bin_bit(p, i);
+    const uint8_t *const end = nested_d_end_Tables(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
+    return canon_bin_take_bit(p, end, i);
 }
 
 bool nested_d_Tables_Rows_Find_Lcd3cc87c83ebfc26(const nested_Tables *v, canon_list l, canon_str key, uint32_t *out) {
+    const uint8_t *const end = nested_d_end_Tables(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, (l.n_ + 7u) / 8u);
     *out = l.n_;
-    if (!nested_d_within_Tables(v, l.p_, 1u)) return false;
+    if (p == NULL) return false;
     const canon_str want = key;
-    const uint8_t *p = l.p_ + (l.n_ + 7u) / 8u;
     for (uint32_t i = 0u; i < l.n_; ++i) {
-        if (canon_str_eq(canon_bin_get_str(&p), want)) {
+        canon_str x;
+        if (!canon_bin_next_str(&p, end, &x)) return false;
+        if (canon_str_eq(x, want)) {
             *out = i;
             return true;
         }
@@ -1827,17 +1875,20 @@ bool nested_d_Tables_Rows_Find_Lcd3cc87c83ebfc26(const nested_Tables *v, canon_l
 
 void nested_d_Tables_Rows_ReadAt_Lcd3cc87c83ebfc26(const nested_Tables *v, canon_list l, uint32_t i, nested_RowView *out) {
     const uint8_t *const b = v->b_;
-    if (i >= l.n_ || !nested_d_within_Tables(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_ + l.at_;
+    const uint8_t *const end = nested_d_end_Tables(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, l.at_);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        nested_d_skip_nested_Row(&p);
+        if (!nested_d_skip_nested_Row(&p, end)) CANON_C_TRAP();
     }
-    nested_d_fill_nested_Row(b, &p, &(*out));
+    nested_d_fill_nested_Row(b, &p, &(*out), end);
 }
 
 void nested_d_Tables_Rows_Begin_Lcd3cc87c83ebfc26(const nested_Tables *v, canon_list l, canon_cursor *cur) {
-    if (!nested_d_within_Tables(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_ + l.at_;
+    const uint8_t *const end = nested_d_end_Tables(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, l.at_);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
     cur->at_ = 0u;
     cur->i_ = 0u;
@@ -1846,35 +1897,38 @@ void nested_d_Tables_Rows_Begin_Lcd3cc87c83ebfc26(const nested_Tables *v, canon_
 
 bool nested_d_Tables_Rows_Next_Lcd3cc87c83ebfc26(const nested_Tables *v, canon_cursor *cur, nested_RowView *out) {
     const uint8_t *const b = v->b_;
-    if (!nested_d_within_Tables(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = nested_d_end_Tables(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        nested_d_fill_nested_Row(b, &p, &(*out));
-        cur->p_ = p;
-    }
+    nested_d_fill_nested_Row(b, &p, &(*out), end);
+    cur->p_ = p;
     ++cur->i_;
     return true;
 }
 
 nested_Kind nested_d_Tables_Rows_Kinds_KeyAt_Lcd3cc87c83ebfc26(const nested_Tables *v, canon_map m, uint32_t i) {
-    if (i >= m.n_ || !nested_d_within_Tables(v, m.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = m.p_;
+    const uint8_t *const end = nested_d_end_Tables(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, 0u);
+    if (i >= m.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
     }
     nested_Kind x;
-    x = (nested_Kind)canon_bin_get_uvarint(&p);
+    x = (nested_Kind)canon_bin_take_ordinal(&p, end, 3u);
     return x;
 }
 
 bool nested_d_Tables_Rows_Kinds_Find_Lcd3cc87c83ebfc26(const nested_Tables *v, canon_map m, nested_Kind key, uint32_t *out) {
+    const uint8_t *const end = nested_d_end_Tables(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, 0u);
     *out = m.n_;
-    if (!nested_d_within_Tables(v, m.p_, 1u)) return false;
+    if (p == NULL) return false;
     const int64_t want = (int64_t)key;
-    const uint8_t *p = m.p_;
     for (uint32_t i = 0u; i < m.n_; ++i) {
-        if ((int64_t)canon_bin_get_uvarint(&p) == want) {
+        uint64_t x;
+        if (!canon_bin_next_uvarint(&p, end, &x)) return false;
+        if ((int64_t)x == want) {
             *out = i;
             return true;
         }
@@ -1883,66 +1937,73 @@ bool nested_d_Tables_Rows_Kinds_Find_Lcd3cc87c83ebfc26(const nested_Tables *v, c
 }
 
 int64_t nested_d_Tables_Rows_Kinds_ValueAt_Lcd3cc87c83ebfc26(const nested_Tables *v, canon_map m, uint32_t i) {
-    if (i >= m.n_ || !nested_d_within_Tables(v, m.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = m.p_ + m.at_;
+    const uint8_t *const end = nested_d_end_Tables(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, m.at_);
+    if (i >= m.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
     }
     int64_t x;
-    x = (int64_t)canon_bin_get_svarint(&p);
+    x = (int64_t)canon_bin_take_svarint(&p, end);
     return x;
 }
 
 void nested_d_Tables_Rows_Kinds_Begin_Lcd3cc87c83ebfc26(const nested_Tables *v, canon_map m, canon_cursor *cur) {
-    if (!nested_d_within_Tables(v, m.p_, m.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = m.p_;
-    cur->q_ = m.p_ + m.at_;
+    const uint8_t *const end = nested_d_end_Tables(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, m.p_, 0u);
+    const uint8_t *const q = canon_bin_place(v->b_, end, m.p_, m.at_);
+    if (p == NULL || q == NULL || (p == end && m.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
+    cur->q_ = q;
     cur->at_ = 0u;
     cur->i_ = 0u;
     cur->n_ = m.n_;
 }
 
 bool nested_d_Tables_Rows_Kinds_Next_Lcd3cc87c83ebfc26(const nested_Tables *v, canon_cursor *cur, nested_Kind *key, int64_t *value) {
-    if (!nested_d_within_Tables(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = nested_d_end_Tables(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        (*key) = (nested_Kind)canon_bin_get_uvarint(&p);
-        cur->p_ = p;
-    }
-    {
-        const uint8_t *p = cur->q_;
-        (*value) = (int64_t)canon_bin_get_svarint(&p);
-        cur->q_ = p;
-    }
+    (*key) = (nested_Kind)canon_bin_take_ordinal(&p, end, 3u);
+    cur->p_ = p;
+    p = canon_bin_place(v->b_, end, cur->q_, 0u);
+    if (p == NULL) CANON_C_TRAP();
+    (*value) = (int64_t)canon_bin_take_svarint(&p, end);
+    cur->q_ = p;
     ++cur->i_;
     return true;
 }
 
 canon_str nested_d_Tables_Spots_Key_Lcd3cc87c83ebfc26(const nested_Tables *v, canon_list l, uint32_t i) {
-    if (i >= l.n_ || !nested_d_within_Tables(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_ + (l.n_ + 7u) / 8u;
+    const uint8_t *const end = nested_d_end_Tables(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, (l.n_ + 7u) / 8u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        (void)canon_bin_get_str(&p);
+        if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
     }
     canon_str x;
-    x = canon_bin_get_str(&p);
+    x = canon_bin_take_str(&p, end);
     return x;
 }
 
 bool nested_d_Tables_Spots_Retired_Lcd3cc87c83ebfc26(const nested_Tables *v, canon_list l, uint32_t i) {
-    if (i >= l.n_ || !nested_d_within_Tables(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
-    return canon_bin_bit(p, i);
+    const uint8_t *const end = nested_d_end_Tables(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
+    return canon_bin_take_bit(p, end, i);
 }
 
 bool nested_d_Tables_Spots_Find_Lcd3cc87c83ebfc26(const nested_Tables *v, canon_list l, canon_str key, uint32_t *out) {
+    const uint8_t *const end = nested_d_end_Tables(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, (l.n_ + 7u) / 8u);
     *out = l.n_;
-    if (!nested_d_within_Tables(v, l.p_, 1u)) return false;
+    if (p == NULL) return false;
     const canon_str want = key;
-    const uint8_t *p = l.p_ + (l.n_ + 7u) / 8u;
     for (uint32_t i = 0u; i < l.n_; ++i) {
-        if (canon_str_eq(canon_bin_get_str(&p), want)) {
+        canon_str x;
+        if (!canon_bin_next_str(&p, end, &x)) return false;
+        if (canon_str_eq(x, want)) {
             *out = i;
             return true;
         }
@@ -1952,17 +2013,20 @@ bool nested_d_Tables_Spots_Find_Lcd3cc87c83ebfc26(const nested_Tables *v, canon_
 
 void nested_d_Tables_Spots_ReadAt_Lcd3cc87c83ebfc26(const nested_Tables *v, canon_list l, uint32_t i, own_SpotView *out) {
     const uint8_t *const b = v->b_;
-    if (i >= l.n_ || !nested_d_within_Tables(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_ + l.at_;
+    const uint8_t *const end = nested_d_end_Tables(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, l.at_);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        nested_d_skip_own_Spot(&p);
+        if (!nested_d_skip_own_Spot(&p, end)) CANON_C_TRAP();
     }
-    nested_d_fill_own_Spot(b, &p, &(*out));
+    nested_d_fill_own_Spot(b, &p, &(*out), end);
 }
 
 void nested_d_Tables_Spots_Begin_Lcd3cc87c83ebfc26(const nested_Tables *v, canon_list l, canon_cursor *cur) {
-    if (!nested_d_within_Tables(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_ + l.at_;
+    const uint8_t *const end = nested_d_end_Tables(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, l.at_);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
     cur->at_ = 0u;
     cur->i_ = 0u;
@@ -1971,41 +2035,45 @@ void nested_d_Tables_Spots_Begin_Lcd3cc87c83ebfc26(const nested_Tables *v, canon
 
 bool nested_d_Tables_Spots_Next_Lcd3cc87c83ebfc26(const nested_Tables *v, canon_cursor *cur, own_SpotView *out) {
     const uint8_t *const b = v->b_;
-    if (!nested_d_within_Tables(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = nested_d_end_Tables(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        nested_d_fill_own_Spot(b, &p, &(*out));
-        cur->p_ = p;
-    }
+    nested_d_fill_own_Spot(b, &p, &(*out), end);
+    cur->p_ = p;
     ++cur->i_;
     return true;
 }
 
 canon_str nested_d_Tables_Husks_Key_Lcd3cc87c83ebfc26(const nested_Tables *v, canon_list l, uint32_t i) {
-    if (i >= l.n_ || !nested_d_within_Tables(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_ + (l.n_ + 7u) / 8u;
+    const uint8_t *const end = nested_d_end_Tables(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, (l.n_ + 7u) / 8u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        (void)canon_bin_get_str(&p);
+        if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
     }
     canon_str x;
-    x = canon_bin_get_str(&p);
+    x = canon_bin_take_str(&p, end);
     return x;
 }
 
 bool nested_d_Tables_Husks_Retired_Lcd3cc87c83ebfc26(const nested_Tables *v, canon_list l, uint32_t i) {
-    if (i >= l.n_ || !nested_d_within_Tables(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
-    return canon_bin_bit(p, i);
+    const uint8_t *const end = nested_d_end_Tables(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
+    return canon_bin_take_bit(p, end, i);
 }
 
 bool nested_d_Tables_Husks_Find_Lcd3cc87c83ebfc26(const nested_Tables *v, canon_list l, canon_str key, uint32_t *out) {
+    const uint8_t *const end = nested_d_end_Tables(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, (l.n_ + 7u) / 8u);
     *out = l.n_;
-    if (!nested_d_within_Tables(v, l.p_, 1u)) return false;
+    if (p == NULL) return false;
     const canon_str want = key;
-    const uint8_t *p = l.p_ + (l.n_ + 7u) / 8u;
     for (uint32_t i = 0u; i < l.n_; ++i) {
-        if (canon_str_eq(canon_bin_get_str(&p), want)) {
+        canon_str x;
+        if (!canon_bin_next_str(&p, end, &x)) return false;
+        if (canon_str_eq(x, want)) {
             *out = i;
             return true;
         }
@@ -2014,29 +2082,34 @@ bool nested_d_Tables_Husks_Find_Lcd3cc87c83ebfc26(const nested_Tables *v, canon_
 }
 
 canon_str nested_d_Tables_Bits_Key_Lcd3cc87c83ebfc26(const nested_Tables *v, canon_list l, uint32_t i) {
-    if (i >= l.n_ || !nested_d_within_Tables(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_ + (l.n_ + 7u) / 8u;
+    const uint8_t *const end = nested_d_end_Tables(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, (l.n_ + 7u) / 8u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        (void)canon_bin_get_str(&p);
+        if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
     }
     canon_str x;
-    x = canon_bin_get_str(&p);
+    x = canon_bin_take_str(&p, end);
     return x;
 }
 
 bool nested_d_Tables_Bits_Retired_Lcd3cc87c83ebfc26(const nested_Tables *v, canon_list l, uint32_t i) {
-    if (i >= l.n_ || !nested_d_within_Tables(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
-    return canon_bin_bit(p, i);
+    const uint8_t *const end = nested_d_end_Tables(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
+    return canon_bin_take_bit(p, end, i);
 }
 
 bool nested_d_Tables_Bits_Find_Lcd3cc87c83ebfc26(const nested_Tables *v, canon_list l, canon_str key, uint32_t *out) {
+    const uint8_t *const end = nested_d_end_Tables(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, (l.n_ + 7u) / 8u);
     *out = l.n_;
-    if (!nested_d_within_Tables(v, l.p_, 1u)) return false;
+    if (p == NULL) return false;
     const canon_str want = key;
-    const uint8_t *p = l.p_ + (l.n_ + 7u) / 8u;
     for (uint32_t i = 0u; i < l.n_; ++i) {
-        if (canon_str_eq(canon_bin_get_str(&p), want)) {
+        canon_str x;
+        if (!canon_bin_next_str(&p, end, &x)) return false;
+        if (canon_str_eq(x, want)) {
             *out = i;
             return true;
         }
@@ -2046,17 +2119,20 @@ bool nested_d_Tables_Bits_Find_Lcd3cc87c83ebfc26(const nested_Tables *v, canon_l
 
 void nested_d_Tables_Bits_ReadAt_Lcd3cc87c83ebfc26(const nested_Tables *v, canon_list l, uint32_t i, hollow_BitsView *out) {
     const uint8_t *const b = v->b_;
-    if (i >= l.n_ || !nested_d_within_Tables(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_ + l.at_;
+    const uint8_t *const end = nested_d_end_Tables(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, l.at_);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        nested_d_skip_hollow_Bits(&p);
+        if (!nested_d_skip_hollow_Bits(&p, end)) CANON_C_TRAP();
     }
-    nested_d_fill_hollow_Bits(b, &p, &(*out));
+    nested_d_fill_hollow_Bits(b, &p, &(*out), end);
 }
 
 void nested_d_Tables_Bits_Begin_Lcd3cc87c83ebfc26(const nested_Tables *v, canon_list l, canon_cursor *cur) {
-    if (!nested_d_within_Tables(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_ + l.at_;
+    const uint8_t *const end = nested_d_end_Tables(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, l.at_);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
     cur->at_ = 0u;
     cur->i_ = 0u;
@@ -2065,41 +2141,45 @@ void nested_d_Tables_Bits_Begin_Lcd3cc87c83ebfc26(const nested_Tables *v, canon_
 
 bool nested_d_Tables_Bits_Next_Lcd3cc87c83ebfc26(const nested_Tables *v, canon_cursor *cur, hollow_BitsView *out) {
     const uint8_t *const b = v->b_;
-    if (!nested_d_within_Tables(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = nested_d_end_Tables(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        nested_d_fill_hollow_Bits(b, &p, &(*out));
-        cur->p_ = p;
-    }
+    nested_d_fill_hollow_Bits(b, &p, &(*out), end);
+    cur->p_ = p;
     ++cur->i_;
     return true;
 }
 
 canon_str nested_d_Tables_Some_Key_Lcd3cc87c83ebfc26(const nested_Tables *v, canon_list l, uint32_t i) {
-    if (i >= l.n_ || !nested_d_within_Tables(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_ + (l.n_ + 7u) / 8u;
+    const uint8_t *const end = nested_d_end_Tables(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, (l.n_ + 7u) / 8u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        (void)canon_bin_get_str(&p);
+        if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
     }
     canon_str x;
-    x = canon_bin_get_str(&p);
+    x = canon_bin_take_str(&p, end);
     return x;
 }
 
 bool nested_d_Tables_Some_Retired_Lcd3cc87c83ebfc26(const nested_Tables *v, canon_list l, uint32_t i) {
-    if (i >= l.n_ || !nested_d_within_Tables(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
-    return canon_bin_bit(p, i);
+    const uint8_t *const end = nested_d_end_Tables(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
+    return canon_bin_take_bit(p, end, i);
 }
 
 bool nested_d_Tables_Some_Find_Lcd3cc87c83ebfc26(const nested_Tables *v, canon_list l, canon_str key, uint32_t *out) {
+    const uint8_t *const end = nested_d_end_Tables(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, (l.n_ + 7u) / 8u);
     *out = l.n_;
-    if (!nested_d_within_Tables(v, l.p_, 1u)) return false;
+    if (p == NULL) return false;
     const canon_str want = key;
-    const uint8_t *p = l.p_ + (l.n_ + 7u) / 8u;
     for (uint32_t i = 0u; i < l.n_; ++i) {
-        if (canon_str_eq(canon_bin_get_str(&p), want)) {
+        canon_str x;
+        if (!canon_bin_next_str(&p, end, &x)) return false;
+        if (canon_str_eq(x, want)) {
             *out = i;
             return true;
         }
@@ -2109,17 +2189,20 @@ bool nested_d_Tables_Some_Find_Lcd3cc87c83ebfc26(const nested_Tables *v, canon_l
 
 void nested_d_Tables_Some_ReadAt_Lcd3cc87c83ebfc26(const nested_Tables *v, canon_list l, uint32_t i, nested_RowView *out) {
     const uint8_t *const b = v->b_;
-    if (i >= l.n_ || !nested_d_within_Tables(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_ + l.at_;
+    const uint8_t *const end = nested_d_end_Tables(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, l.at_);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        nested_d_skip_nested_Row(&p);
+        if (!nested_d_skip_nested_Row(&p, end)) CANON_C_TRAP();
     }
-    nested_d_fill_nested_Row(b, &p, &(*out));
+    nested_d_fill_nested_Row(b, &p, &(*out), end);
 }
 
 void nested_d_Tables_Some_Begin_Lcd3cc87c83ebfc26(const nested_Tables *v, canon_list l, canon_cursor *cur) {
-    if (!nested_d_within_Tables(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_ + l.at_;
+    const uint8_t *const end = nested_d_end_Tables(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, l.at_);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
     cur->at_ = 0u;
     cur->i_ = 0u;
@@ -2128,35 +2211,38 @@ void nested_d_Tables_Some_Begin_Lcd3cc87c83ebfc26(const nested_Tables *v, canon_
 
 bool nested_d_Tables_Some_Next_Lcd3cc87c83ebfc26(const nested_Tables *v, canon_cursor *cur, nested_RowView *out) {
     const uint8_t *const b = v->b_;
-    if (!nested_d_within_Tables(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = nested_d_end_Tables(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        nested_d_fill_nested_Row(b, &p, &(*out));
-        cur->p_ = p;
-    }
+    nested_d_fill_nested_Row(b, &p, &(*out), end);
+    cur->p_ = p;
     ++cur->i_;
     return true;
 }
 
 nested_Kind nested_d_Tables_Some_Kinds_KeyAt_Lcd3cc87c83ebfc26(const nested_Tables *v, canon_map m, uint32_t i) {
-    if (i >= m.n_ || !nested_d_within_Tables(v, m.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = m.p_;
+    const uint8_t *const end = nested_d_end_Tables(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, 0u);
+    if (i >= m.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
     }
     nested_Kind x;
-    x = (nested_Kind)canon_bin_get_uvarint(&p);
+    x = (nested_Kind)canon_bin_take_ordinal(&p, end, 3u);
     return x;
 }
 
 bool nested_d_Tables_Some_Kinds_Find_Lcd3cc87c83ebfc26(const nested_Tables *v, canon_map m, nested_Kind key, uint32_t *out) {
+    const uint8_t *const end = nested_d_end_Tables(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, 0u);
     *out = m.n_;
-    if (!nested_d_within_Tables(v, m.p_, 1u)) return false;
+    if (p == NULL) return false;
     const int64_t want = (int64_t)key;
-    const uint8_t *p = m.p_;
     for (uint32_t i = 0u; i < m.n_; ++i) {
-        if ((int64_t)canon_bin_get_uvarint(&p) == want) {
+        uint64_t x;
+        if (!canon_bin_next_uvarint(&p, end, &x)) return false;
+        if ((int64_t)x == want) {
             *out = i;
             return true;
         }
@@ -2165,60 +2251,66 @@ bool nested_d_Tables_Some_Kinds_Find_Lcd3cc87c83ebfc26(const nested_Tables *v, c
 }
 
 int64_t nested_d_Tables_Some_Kinds_ValueAt_Lcd3cc87c83ebfc26(const nested_Tables *v, canon_map m, uint32_t i) {
-    if (i >= m.n_ || !nested_d_within_Tables(v, m.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = m.p_ + m.at_;
+    const uint8_t *const end = nested_d_end_Tables(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, m.at_);
+    if (i >= m.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
     }
     int64_t x;
-    x = (int64_t)canon_bin_get_svarint(&p);
+    x = (int64_t)canon_bin_take_svarint(&p, end);
     return x;
 }
 
 void nested_d_Tables_Some_Kinds_Begin_Lcd3cc87c83ebfc26(const nested_Tables *v, canon_map m, canon_cursor *cur) {
-    if (!nested_d_within_Tables(v, m.p_, m.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = m.p_;
-    cur->q_ = m.p_ + m.at_;
+    const uint8_t *const end = nested_d_end_Tables(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, m.p_, 0u);
+    const uint8_t *const q = canon_bin_place(v->b_, end, m.p_, m.at_);
+    if (p == NULL || q == NULL || (p == end && m.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
+    cur->q_ = q;
     cur->at_ = 0u;
     cur->i_ = 0u;
     cur->n_ = m.n_;
 }
 
 bool nested_d_Tables_Some_Kinds_Next_Lcd3cc87c83ebfc26(const nested_Tables *v, canon_cursor *cur, nested_Kind *key, int64_t *value) {
-    if (!nested_d_within_Tables(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = nested_d_end_Tables(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        (*key) = (nested_Kind)canon_bin_get_uvarint(&p);
-        cur->p_ = p;
-    }
-    {
-        const uint8_t *p = cur->q_;
-        (*value) = (int64_t)canon_bin_get_svarint(&p);
-        cur->q_ = p;
-    }
+    (*key) = (nested_Kind)canon_bin_take_ordinal(&p, end, 3u);
+    cur->p_ = p;
+    p = canon_bin_place(v->b_, end, cur->q_, 0u);
+    if (p == NULL) CANON_C_TRAP();
+    (*value) = (int64_t)canon_bin_take_svarint(&p, end);
+    cur->q_ = p;
     ++cur->i_;
     return true;
 }
 
 nested_Kind nested_d_Tables_By_KeyAt_Lcd3cc87c83ebfc26(const nested_Tables *v, canon_map m, uint32_t i) {
-    if (i >= m.n_ || !nested_d_within_Tables(v, m.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = m.p_;
+    const uint8_t *const end = nested_d_end_Tables(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, 0u);
+    if (i >= m.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
     }
     nested_Kind x;
-    x = (nested_Kind)canon_bin_get_uvarint(&p);
+    x = (nested_Kind)canon_bin_take_ordinal(&p, end, 3u);
     return x;
 }
 
 bool nested_d_Tables_By_Find_Lcd3cc87c83ebfc26(const nested_Tables *v, canon_map m, nested_Kind key, uint32_t *out) {
+    const uint8_t *const end = nested_d_end_Tables(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, 0u);
     *out = m.n_;
-    if (!nested_d_within_Tables(v, m.p_, 1u)) return false;
+    if (p == NULL) return false;
     const int64_t want = (int64_t)key;
-    const uint8_t *p = m.p_;
     for (uint32_t i = 0u; i < m.n_; ++i) {
-        if ((int64_t)canon_bin_get_uvarint(&p) == want) {
+        uint64_t x;
+        if (!canon_bin_next_uvarint(&p, end, &x)) return false;
+        if ((int64_t)x == want) {
             *out = i;
             return true;
         }
@@ -2227,99 +2319,109 @@ bool nested_d_Tables_By_Find_Lcd3cc87c83ebfc26(const nested_Tables *v, canon_map
 }
 
 canon_list nested_d_Tables_By_ValueAt_Lcd3cc87c83ebfc26(const nested_Tables *v, canon_map m, uint32_t i) {
-    if (i >= m.n_ || !nested_d_within_Tables(v, m.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = m.p_ + m.at_;
+    const uint8_t *const end = nested_d_end_Tables(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, m.at_);
+    if (i >= m.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
         {
-            const uint32_t n2 = (uint32_t)canon_bin_get_uvarint(&p);
-            p += (n2 + 7u) / 8u;
+            uint32_t n2;
+            if (!canon_bin_next_count(&p, end, &n2)) CANON_C_TRAP();
+            if (!canon_bin_pass(&p, end, (n2 + 7u) / 8u)) CANON_C_TRAP();
             for (uint32_t i3 = n2; i3 != 0u; --i3) {
-                (void)canon_bin_get_str(&p);
+                if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
             }
             for (uint32_t i3 = n2; i3 != 0u; --i3) {
-                nested_d_skip_own_Spot(&p);
+                if (!nested_d_skip_own_Spot(&p, end)) CANON_C_TRAP();
             }
         }
     }
     canon_list x;
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         x.p_ = p;
         x.n_ = n1;
-        p += (n1 + 7u) / 8u;
+        if (!canon_bin_pass(&p, end, (n1 + 7u) / 8u)) CANON_C_TRAP();
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            (void)canon_bin_get_str(&p);
+            if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
         }
         x.at_ = (uint32_t)(p - x.p_);
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            nested_d_skip_own_Spot(&p);
+            if (!nested_d_skip_own_Spot(&p, end)) CANON_C_TRAP();
         }
     }
     return x;
 }
 
 void nested_d_Tables_By_Begin_Lcd3cc87c83ebfc26(const nested_Tables *v, canon_map m, canon_cursor *cur) {
-    if (!nested_d_within_Tables(v, m.p_, m.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = m.p_;
-    cur->q_ = m.p_ + m.at_;
+    const uint8_t *const end = nested_d_end_Tables(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, m.p_, 0u);
+    const uint8_t *const q = canon_bin_place(v->b_, end, m.p_, m.at_);
+    if (p == NULL || q == NULL || (p == end && m.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
+    cur->q_ = q;
     cur->at_ = 0u;
     cur->i_ = 0u;
     cur->n_ = m.n_;
 }
 
 bool nested_d_Tables_By_Next_Lcd3cc87c83ebfc26(const nested_Tables *v, canon_cursor *cur, nested_Kind *key, canon_list *value) {
-    if (!nested_d_within_Tables(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = nested_d_end_Tables(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
+    (*key) = (nested_Kind)canon_bin_take_ordinal(&p, end, 3u);
+    cur->p_ = p;
+    p = canon_bin_place(v->b_, end, cur->q_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     {
-        const uint8_t *p = cur->p_;
-        (*key) = (nested_Kind)canon_bin_get_uvarint(&p);
-        cur->p_ = p;
-    }
-    {
-        const uint8_t *p = cur->q_;
-        {
-            const uint32_t n2 = (uint32_t)canon_bin_get_uvarint(&p);
-            (*value).p_ = p;
-            (*value).n_ = n2;
-            p += (n2 + 7u) / 8u;
-            for (uint32_t i3 = n2; i3 != 0u; --i3) {
-                (void)canon_bin_get_str(&p);
-            }
-            (*value).at_ = (uint32_t)(p - (*value).p_);
-            for (uint32_t i3 = n2; i3 != 0u; --i3) {
-                nested_d_skip_own_Spot(&p);
-            }
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
+        (*value).p_ = p;
+        (*value).n_ = n1;
+        if (!canon_bin_pass(&p, end, (n1 + 7u) / 8u)) CANON_C_TRAP();
+        for (uint32_t i2 = n1; i2 != 0u; --i2) {
+            if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
         }
-        cur->q_ = p;
+        (*value).at_ = (uint32_t)(p - (*value).p_);
+        for (uint32_t i2 = n1; i2 != 0u; --i2) {
+            if (!nested_d_skip_own_Spot(&p, end)) CANON_C_TRAP();
+        }
     }
+    cur->q_ = p;
     ++cur->i_;
     return true;
 }
 
 canon_str nested_d_Tables_By_Elem_Key_Lcd3cc87c83ebfc26(const nested_Tables *v, canon_list l, uint32_t i) {
-    if (i >= l.n_ || !nested_d_within_Tables(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_ + (l.n_ + 7u) / 8u;
+    const uint8_t *const end = nested_d_end_Tables(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, (l.n_ + 7u) / 8u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        (void)canon_bin_get_str(&p);
+        if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
     }
     canon_str x;
-    x = canon_bin_get_str(&p);
+    x = canon_bin_take_str(&p, end);
     return x;
 }
 
 bool nested_d_Tables_By_Elem_Retired_Lcd3cc87c83ebfc26(const nested_Tables *v, canon_list l, uint32_t i) {
-    if (i >= l.n_ || !nested_d_within_Tables(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
-    return canon_bin_bit(p, i);
+    const uint8_t *const end = nested_d_end_Tables(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
+    return canon_bin_take_bit(p, end, i);
 }
 
 bool nested_d_Tables_By_Elem_Find_Lcd3cc87c83ebfc26(const nested_Tables *v, canon_list l, canon_str key, uint32_t *out) {
+    const uint8_t *const end = nested_d_end_Tables(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, (l.n_ + 7u) / 8u);
     *out = l.n_;
-    if (!nested_d_within_Tables(v, l.p_, 1u)) return false;
+    if (p == NULL) return false;
     const canon_str want = key;
-    const uint8_t *p = l.p_ + (l.n_ + 7u) / 8u;
     for (uint32_t i = 0u; i < l.n_; ++i) {
-        if (canon_str_eq(canon_bin_get_str(&p), want)) {
+        canon_str x;
+        if (!canon_bin_next_str(&p, end, &x)) return false;
+        if (canon_str_eq(x, want)) {
             *out = i;
             return true;
         }
@@ -2329,17 +2431,20 @@ bool nested_d_Tables_By_Elem_Find_Lcd3cc87c83ebfc26(const nested_Tables *v, cano
 
 void nested_d_Tables_By_Elem_ReadAt_Lcd3cc87c83ebfc26(const nested_Tables *v, canon_list l, uint32_t i, own_SpotView *out) {
     const uint8_t *const b = v->b_;
-    if (i >= l.n_ || !nested_d_within_Tables(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_ + l.at_;
+    const uint8_t *const end = nested_d_end_Tables(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, l.at_);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        nested_d_skip_own_Spot(&p);
+        if (!nested_d_skip_own_Spot(&p, end)) CANON_C_TRAP();
     }
-    nested_d_fill_own_Spot(b, &p, &(*out));
+    nested_d_fill_own_Spot(b, &p, &(*out), end);
 }
 
 void nested_d_Tables_By_Elem_Begin_Lcd3cc87c83ebfc26(const nested_Tables *v, canon_list l, canon_cursor *cur) {
-    if (!nested_d_within_Tables(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_ + l.at_;
+    const uint8_t *const end = nested_d_end_Tables(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, l.at_);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
     cur->at_ = 0u;
     cur->i_ = 0u;
@@ -2348,52 +2453,56 @@ void nested_d_Tables_By_Elem_Begin_Lcd3cc87c83ebfc26(const nested_Tables *v, can
 
 bool nested_d_Tables_By_Elem_Next_Lcd3cc87c83ebfc26(const nested_Tables *v, canon_cursor *cur, own_SpotView *out) {
     const uint8_t *const b = v->b_;
-    if (!nested_d_within_Tables(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = nested_d_end_Tables(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        nested_d_fill_own_Spot(b, &p, &(*out));
-        cur->p_ = p;
-    }
+    nested_d_fill_own_Spot(b, &p, &(*out), end);
+    cur->p_ = p;
     ++cur->i_;
     return true;
 }
 
 canon_list nested_d_Tables_Many_At_Lcd3cc87c83ebfc26(const nested_Tables *v, canon_list l, uint32_t i) {
-    if (i >= l.n_ || !nested_d_within_Tables(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
+    const uint8_t *const end = nested_d_end_Tables(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
         {
-            const uint32_t n2 = (uint32_t)canon_bin_get_uvarint(&p);
-            p += (n2 + 7u) / 8u;
+            uint32_t n2;
+            if (!canon_bin_next_count(&p, end, &n2)) CANON_C_TRAP();
+            if (!canon_bin_pass(&p, end, (n2 + 7u) / 8u)) CANON_C_TRAP();
             for (uint32_t i3 = n2; i3 != 0u; --i3) {
-                (void)canon_bin_get_str(&p);
+                if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
             }
             for (uint32_t i3 = n2; i3 != 0u; --i3) {
-                nested_d_skip_nested_Row(&p);
+                if (!nested_d_skip_nested_Row(&p, end)) CANON_C_TRAP();
             }
         }
     }
     canon_list x;
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         x.p_ = p;
         x.n_ = n1;
-        p += (n1 + 7u) / 8u;
+        if (!canon_bin_pass(&p, end, (n1 + 7u) / 8u)) CANON_C_TRAP();
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            (void)canon_bin_get_str(&p);
+            if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
         }
         x.at_ = (uint32_t)(p - x.p_);
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            nested_d_skip_nested_Row(&p);
+            if (!nested_d_skip_nested_Row(&p, end)) CANON_C_TRAP();
         }
     }
     return x;
 }
 
 void nested_d_Tables_Many_Begin_Lcd3cc87c83ebfc26(const nested_Tables *v, canon_list l, canon_cursor *cur) {
-    if (!nested_d_within_Tables(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_;
+    const uint8_t *const end = nested_d_end_Tables(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
     cur->at_ = 0u;
     cur->i_ = 0u;
@@ -2401,53 +2510,58 @@ void nested_d_Tables_Many_Begin_Lcd3cc87c83ebfc26(const nested_Tables *v, canon_
 }
 
 bool nested_d_Tables_Many_Next_Lcd3cc87c83ebfc26(const nested_Tables *v, canon_cursor *cur, canon_list *out) {
-    if (!nested_d_within_Tables(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = nested_d_end_Tables(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
     {
-        const uint8_t *p = cur->p_;
-        {
-            const uint32_t n2 = (uint32_t)canon_bin_get_uvarint(&p);
-            (*out).p_ = p;
-            (*out).n_ = n2;
-            p += (n2 + 7u) / 8u;
-            for (uint32_t i3 = n2; i3 != 0u; --i3) {
-                (void)canon_bin_get_str(&p);
-            }
-            (*out).at_ = (uint32_t)(p - (*out).p_);
-            for (uint32_t i3 = n2; i3 != 0u; --i3) {
-                nested_d_skip_nested_Row(&p);
-            }
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
+        (*out).p_ = p;
+        (*out).n_ = n1;
+        if (!canon_bin_pass(&p, end, (n1 + 7u) / 8u)) CANON_C_TRAP();
+        for (uint32_t i2 = n1; i2 != 0u; --i2) {
+            if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
         }
-        cur->p_ = p;
+        (*out).at_ = (uint32_t)(p - (*out).p_);
+        for (uint32_t i2 = n1; i2 != 0u; --i2) {
+            if (!nested_d_skip_nested_Row(&p, end)) CANON_C_TRAP();
+        }
     }
+    cur->p_ = p;
     ++cur->i_;
     return true;
 }
 
 canon_str nested_d_Tables_Many_Elem_Key_Lcd3cc87c83ebfc26(const nested_Tables *v, canon_list l, uint32_t i) {
-    if (i >= l.n_ || !nested_d_within_Tables(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_ + (l.n_ + 7u) / 8u;
+    const uint8_t *const end = nested_d_end_Tables(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, (l.n_ + 7u) / 8u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        (void)canon_bin_get_str(&p);
+        if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
     }
     canon_str x;
-    x = canon_bin_get_str(&p);
+    x = canon_bin_take_str(&p, end);
     return x;
 }
 
 bool nested_d_Tables_Many_Elem_Retired_Lcd3cc87c83ebfc26(const nested_Tables *v, canon_list l, uint32_t i) {
-    if (i >= l.n_ || !nested_d_within_Tables(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
-    return canon_bin_bit(p, i);
+    const uint8_t *const end = nested_d_end_Tables(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
+    return canon_bin_take_bit(p, end, i);
 }
 
 bool nested_d_Tables_Many_Elem_Find_Lcd3cc87c83ebfc26(const nested_Tables *v, canon_list l, canon_str key, uint32_t *out) {
+    const uint8_t *const end = nested_d_end_Tables(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, (l.n_ + 7u) / 8u);
     *out = l.n_;
-    if (!nested_d_within_Tables(v, l.p_, 1u)) return false;
+    if (p == NULL) return false;
     const canon_str want = key;
-    const uint8_t *p = l.p_ + (l.n_ + 7u) / 8u;
     for (uint32_t i = 0u; i < l.n_; ++i) {
-        if (canon_str_eq(canon_bin_get_str(&p), want)) {
+        canon_str x;
+        if (!canon_bin_next_str(&p, end, &x)) return false;
+        if (canon_str_eq(x, want)) {
             *out = i;
             return true;
         }
@@ -2457,17 +2571,20 @@ bool nested_d_Tables_Many_Elem_Find_Lcd3cc87c83ebfc26(const nested_Tables *v, ca
 
 void nested_d_Tables_Many_Elem_ReadAt_Lcd3cc87c83ebfc26(const nested_Tables *v, canon_list l, uint32_t i, nested_RowView *out) {
     const uint8_t *const b = v->b_;
-    if (i >= l.n_ || !nested_d_within_Tables(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_ + l.at_;
+    const uint8_t *const end = nested_d_end_Tables(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, l.at_);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        nested_d_skip_nested_Row(&p);
+        if (!nested_d_skip_nested_Row(&p, end)) CANON_C_TRAP();
     }
-    nested_d_fill_nested_Row(b, &p, &(*out));
+    nested_d_fill_nested_Row(b, &p, &(*out), end);
 }
 
 void nested_d_Tables_Many_Elem_Begin_Lcd3cc87c83ebfc26(const nested_Tables *v, canon_list l, canon_cursor *cur) {
-    if (!nested_d_within_Tables(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_ + l.at_;
+    const uint8_t *const end = nested_d_end_Tables(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, l.at_);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
     cur->at_ = 0u;
     cur->i_ = 0u;
@@ -2476,35 +2593,38 @@ void nested_d_Tables_Many_Elem_Begin_Lcd3cc87c83ebfc26(const nested_Tables *v, c
 
 bool nested_d_Tables_Many_Elem_Next_Lcd3cc87c83ebfc26(const nested_Tables *v, canon_cursor *cur, nested_RowView *out) {
     const uint8_t *const b = v->b_;
-    if (!nested_d_within_Tables(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = nested_d_end_Tables(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        nested_d_fill_nested_Row(b, &p, &(*out));
-        cur->p_ = p;
-    }
+    nested_d_fill_nested_Row(b, &p, &(*out), end);
+    cur->p_ = p;
     ++cur->i_;
     return true;
 }
 
 nested_Kind nested_d_Tables_Many_Elem_Kinds_KeyAt_Lcd3cc87c83ebfc26(const nested_Tables *v, canon_map m, uint32_t i) {
-    if (i >= m.n_ || !nested_d_within_Tables(v, m.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = m.p_;
+    const uint8_t *const end = nested_d_end_Tables(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, 0u);
+    if (i >= m.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
     }
     nested_Kind x;
-    x = (nested_Kind)canon_bin_get_uvarint(&p);
+    x = (nested_Kind)canon_bin_take_ordinal(&p, end, 3u);
     return x;
 }
 
 bool nested_d_Tables_Many_Elem_Kinds_Find_Lcd3cc87c83ebfc26(const nested_Tables *v, canon_map m, nested_Kind key, uint32_t *out) {
+    const uint8_t *const end = nested_d_end_Tables(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, 0u);
     *out = m.n_;
-    if (!nested_d_within_Tables(v, m.p_, 1u)) return false;
+    if (p == NULL) return false;
     const int64_t want = (int64_t)key;
-    const uint8_t *p = m.p_;
     for (uint32_t i = 0u; i < m.n_; ++i) {
-        if ((int64_t)canon_bin_get_uvarint(&p) == want) {
+        uint64_t x;
+        if (!canon_bin_next_uvarint(&p, end, &x)) return false;
+        if ((int64_t)x == want) {
             *out = i;
             return true;
         }
@@ -2513,38 +2633,40 @@ bool nested_d_Tables_Many_Elem_Kinds_Find_Lcd3cc87c83ebfc26(const nested_Tables 
 }
 
 int64_t nested_d_Tables_Many_Elem_Kinds_ValueAt_Lcd3cc87c83ebfc26(const nested_Tables *v, canon_map m, uint32_t i) {
-    if (i >= m.n_ || !nested_d_within_Tables(v, m.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = m.p_ + m.at_;
+    const uint8_t *const end = nested_d_end_Tables(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, m.at_);
+    if (i >= m.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
     }
     int64_t x;
-    x = (int64_t)canon_bin_get_svarint(&p);
+    x = (int64_t)canon_bin_take_svarint(&p, end);
     return x;
 }
 
 void nested_d_Tables_Many_Elem_Kinds_Begin_Lcd3cc87c83ebfc26(const nested_Tables *v, canon_map m, canon_cursor *cur) {
-    if (!nested_d_within_Tables(v, m.p_, m.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = m.p_;
-    cur->q_ = m.p_ + m.at_;
+    const uint8_t *const end = nested_d_end_Tables(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, m.p_, 0u);
+    const uint8_t *const q = canon_bin_place(v->b_, end, m.p_, m.at_);
+    if (p == NULL || q == NULL || (p == end && m.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
+    cur->q_ = q;
     cur->at_ = 0u;
     cur->i_ = 0u;
     cur->n_ = m.n_;
 }
 
 bool nested_d_Tables_Many_Elem_Kinds_Next_Lcd3cc87c83ebfc26(const nested_Tables *v, canon_cursor *cur, nested_Kind *key, int64_t *value) {
-    if (!nested_d_within_Tables(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = nested_d_end_Tables(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        (*key) = (nested_Kind)canon_bin_get_uvarint(&p);
-        cur->p_ = p;
-    }
-    {
-        const uint8_t *p = cur->q_;
-        (*value) = (int64_t)canon_bin_get_svarint(&p);
-        cur->q_ = p;
-    }
+    (*key) = (nested_Kind)canon_bin_take_ordinal(&p, end, 3u);
+    cur->p_ = p;
+    p = canon_bin_place(v->b_, end, cur->q_, 0u);
+    if (p == NULL) CANON_C_TRAP();
+    (*value) = (int64_t)canon_bin_take_svarint(&p, end);
+    cur->q_ = p;
     ++cur->i_;
     return true;
 }
@@ -2609,28 +2731,34 @@ void nested_d_Deps_Read_Le7c5e55916bae4f8(const nested_Deps *v, nested_DepsRow r
     const uint8_t *p;
     if (row.i_ >= v->rows_) CANON_C_TRAP();
     p = canon_bin_row_at(v->b_, v->head_, v->dir_, v->rows_, row.i_, &len);
-    nested_d_fill_nested_Deps(v->b_, &p, out);
+    const uint8_t *const end = p + len;
+    nested_d_fill_nested_Deps(v->b_, &p, out, end);
 }
 
 bool nested_d_Deps_Picks_AtNum_Le7c5e55916bae4f8(const nested_Deps *v, canon_list l, uint32_t i, int64_t *out) {
-    if (i >= l.n_ || !nested_d_within_Deps(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
+    const uint8_t *const end = nested_d_end_Deps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        switch ((uint32_t)canon_bin_get_uvarint(&p)) {
-        case 0u: {
-            canon_bin_skip_varint(&p);
-            break;
-        }
-        case 1u: {
-            (void)canon_bin_get_str(&p);
-            break;
-        }
-        default: break;
+        {
+            uint32_t x2;
+            if (!canon_bin_next_ordinal(&p, end, 3u, &x2)) CANON_C_TRAP();
+            switch (x2) {
+            case 0u: {
+                if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
+                break;
+            }
+            case 1u: {
+                if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
+                break;
+            }
+            default: CANON_C_TRAP();
+            }
         }
     }
-    switch ((uint32_t)canon_bin_get_uvarint(&p)) {
+    switch (canon_bin_take_ordinal(&p, end, 3u)) {
     case 0u: {
-        (*out) = (int64_t)canon_bin_get_svarint(&p);
+        (*out) = (int64_t)canon_bin_take_svarint(&p, end);
             return true;
     }
     default: break;
@@ -2641,24 +2769,29 @@ bool nested_d_Deps_Picks_AtNum_Le7c5e55916bae4f8(const nested_Deps *v, canon_lis
 
 bool nested_d_Deps_Picks_AtText_Le7c5e55916bae4f8(const nested_Deps *v, canon_list l, uint32_t i, canon_str *out) {
     const uint8_t *const b = v->b_;
-    if (i >= l.n_ || !nested_d_within_Deps(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
+    const uint8_t *const end = nested_d_end_Deps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        switch ((uint32_t)canon_bin_get_uvarint(&p)) {
-        case 0u: {
-            canon_bin_skip_varint(&p);
-            break;
-        }
-        case 1u: {
-            (void)canon_bin_get_str(&p);
-            break;
-        }
-        default: break;
+        {
+            uint32_t x2;
+            if (!canon_bin_next_ordinal(&p, end, 3u, &x2)) CANON_C_TRAP();
+            switch (x2) {
+            case 0u: {
+                if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
+                break;
+            }
+            case 1u: {
+                if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
+                break;
+            }
+            default: CANON_C_TRAP();
+            }
         }
     }
-    switch ((uint32_t)canon_bin_get_uvarint(&p)) {
+    switch (canon_bin_take_ordinal(&p, end, 3u)) {
     case 1u: {
-        (*out) = canon_bin_get_str(&p);
+        (*out) = canon_bin_take_str(&p, end);
             return true;
     }
     default: break;
@@ -2668,8 +2801,10 @@ bool nested_d_Deps_Picks_AtText_Le7c5e55916bae4f8(const nested_Deps *v, canon_li
 }
 
 void nested_d_Deps_Picks_Begin_Le7c5e55916bae4f8(const nested_Deps *v, canon_list l, canon_cursor *cur) {
-    if (!nested_d_within_Deps(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_;
+    const uint8_t *const end = nested_d_end_Deps(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
     cur->at_ = 0u;
     cur->i_ = 0u;
@@ -2677,48 +2812,52 @@ void nested_d_Deps_Picks_Begin_Le7c5e55916bae4f8(const nested_Deps *v, canon_lis
 }
 
 bool nested_d_Deps_Picks_Next_Le7c5e55916bae4f8(const nested_Deps *v, canon_cursor *cur, nested_PickView *out) {
-    if (!nested_d_within_Deps(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = nested_d_end_Deps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        switch ((uint32_t)canon_bin_get_uvarint(&p)) {
-        case 0u: {
-            (*out).branch = (nested_PickBranch)0;
-            (*out).as.num = (int64_t)canon_bin_get_svarint(&p);
-            break;
-        }
-        case 1u: {
-            (*out).branch = (nested_PickBranch)1;
-            (*out).as.text = canon_bin_get_str(&p);
-            break;
-        }
-        default: break;
-        }
-        cur->p_ = p;
+    switch (canon_bin_take_ordinal(&p, end, 3u)) {
+    case 0u: {
+        (*out).branch = (nested_PickBranch)0;
+        (*out).as.num = (int64_t)canon_bin_take_svarint(&p, end);
+        break;
     }
+    case 1u: {
+        (*out).branch = (nested_PickBranch)1;
+        (*out).as.text = canon_bin_take_str(&p, end);
+        break;
+    }
+    default: CANON_C_TRAP();
+    }
+    cur->p_ = p;
     ++cur->i_;
     return true;
 }
 
 bool nested_d_Deps_Same_AtTrue_Le7c5e55916bae4f8(const nested_Deps *v, canon_list l, uint32_t i, int64_t *out) {
-    if (i >= l.n_ || !nested_d_within_Deps(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
+    const uint8_t *const end = nested_d_end_Deps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        switch ((uint32_t)canon_bin_get_uvarint(&p)) {
-        case 1u: {
-            canon_bin_skip_varint(&p);
-            break;
-        }
-        case 0u: {
-            canon_bin_skip_varint(&p);
-            break;
-        }
-        default: break;
+        {
+            uint32_t x2;
+            if (!canon_bin_next_ordinal(&p, end, 2u, &x2)) CANON_C_TRAP();
+            switch (x2) {
+            case 1u: {
+                if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
+                break;
+            }
+            case 0u: {
+                if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
+                break;
+            }
+            default: break;
+            }
         }
     }
-    switch ((uint32_t)canon_bin_get_uvarint(&p)) {
+    switch (canon_bin_take_ordinal(&p, end, 2u)) {
     case 1u: {
-        (*out) = (int64_t)canon_bin_get_svarint(&p);
+        (*out) = (int64_t)canon_bin_take_svarint(&p, end);
             return true;
     }
     default: break;
@@ -2728,24 +2867,29 @@ bool nested_d_Deps_Same_AtTrue_Le7c5e55916bae4f8(const nested_Deps *v, canon_lis
 }
 
 bool nested_d_Deps_Same_AtFalse_Le7c5e55916bae4f8(const nested_Deps *v, canon_list l, uint32_t i, int8_t *out) {
-    if (i >= l.n_ || !nested_d_within_Deps(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
+    const uint8_t *const end = nested_d_end_Deps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        switch ((uint32_t)canon_bin_get_uvarint(&p)) {
-        case 1u: {
-            canon_bin_skip_varint(&p);
-            break;
-        }
-        case 0u: {
-            canon_bin_skip_varint(&p);
-            break;
-        }
-        default: break;
+        {
+            uint32_t x2;
+            if (!canon_bin_next_ordinal(&p, end, 2u, &x2)) CANON_C_TRAP();
+            switch (x2) {
+            case 1u: {
+                if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
+                break;
+            }
+            case 0u: {
+                if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
+                break;
+            }
+            default: break;
+            }
         }
     }
-    switch ((uint32_t)canon_bin_get_uvarint(&p)) {
+    switch (canon_bin_take_ordinal(&p, end, 2u)) {
     case 0u: {
-        (*out) = (int8_t)canon_bin_get_svarint(&p);
+        (*out) = (int8_t)canon_bin_take_svarint(&p, end);
             return true;
     }
     default: break;
@@ -2755,8 +2899,10 @@ bool nested_d_Deps_Same_AtFalse_Le7c5e55916bae4f8(const nested_Deps *v, canon_li
 }
 
 void nested_d_Deps_Same_Begin_Le7c5e55916bae4f8(const nested_Deps *v, canon_list l, canon_cursor *cur) {
-    if (!nested_d_within_Deps(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_;
+    const uint8_t *const end = nested_d_end_Deps(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
     cur->at_ = 0u;
     cur->i_ = 0u;
@@ -2764,43 +2910,45 @@ void nested_d_Deps_Same_Begin_Le7c5e55916bae4f8(const nested_Deps *v, canon_list
 }
 
 bool nested_d_Deps_Same_Next_Le7c5e55916bae4f8(const nested_Deps *v, canon_cursor *cur, nested_SameView *out) {
-    if (!nested_d_within_Deps(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = nested_d_end_Deps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        switch ((uint32_t)canon_bin_get_uvarint(&p)) {
-        case 1u: {
-            (*out).branch = (nested_SameBranch)0;
-            (*out).as.true_ = (int64_t)canon_bin_get_svarint(&p);
-            break;
-        }
-        case 0u: {
-            (*out).branch = (nested_SameBranch)1;
-            (*out).as.false_ = (int8_t)canon_bin_get_svarint(&p);
-            break;
-        }
-        default: break;
-        }
-        cur->p_ = p;
+    switch (canon_bin_take_ordinal(&p, end, 2u)) {
+    case 1u: {
+        (*out).branch = (nested_SameBranch)0;
+        (*out).as.true_ = (int64_t)canon_bin_take_svarint(&p, end);
+        break;
     }
+    case 0u: {
+        (*out).branch = (nested_SameBranch)1;
+        (*out).as.false_ = (int8_t)canon_bin_take_svarint(&p, end);
+        break;
+    }
+    default: break;
+    }
+    cur->p_ = p;
     ++cur->i_;
     return true;
 }
 
 int64_t nested_d_Deps_Plain_At_Le7c5e55916bae4f8(const nested_Deps *v, canon_list l, uint32_t i) {
-    if (i >= l.n_ || !nested_d_within_Deps(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
+    const uint8_t *const end = nested_d_end_Deps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
     }
     int64_t x;
-    x = (int64_t)canon_bin_get_svarint(&p);
+    x = (int64_t)canon_bin_take_svarint(&p, end);
     return x;
 }
 
 void nested_d_Deps_Plain_Begin_Le7c5e55916bae4f8(const nested_Deps *v, canon_list l, canon_cursor *cur) {
-    if (!nested_d_within_Deps(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_;
+    const uint8_t *const end = nested_d_end_Deps(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
     cur->at_ = 0u;
     cur->i_ = 0u;
@@ -2808,40 +2956,44 @@ void nested_d_Deps_Plain_Begin_Le7c5e55916bae4f8(const nested_Deps *v, canon_lis
 }
 
 bool nested_d_Deps_Plain_Next_Le7c5e55916bae4f8(const nested_Deps *v, canon_cursor *cur, int64_t *out) {
-    if (!nested_d_within_Deps(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = nested_d_end_Deps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        (*out) = (int64_t)canon_bin_get_svarint(&p);
-        cur->p_ = p;
-    }
+    (*out) = (int64_t)canon_bin_take_svarint(&p, end);
+    cur->p_ = p;
     ++cur->i_;
     return true;
 }
 
 bool nested_d_Deps_Fars_AtNum_Le7c5e55916bae4f8(const nested_Deps *v, canon_list l, uint32_t i, own_RelicId *out) {
-    if (i >= l.n_ || !nested_d_within_Deps(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
+    const uint8_t *const end = nested_d_end_Deps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        switch ((uint32_t)canon_bin_get_uvarint(&p)) {
-        case 0u: {
-            canon_bin_skip_varint(&p);
-            break;
-        }
-        case 1u: {
-            (void)canon_bin_get_str(&p);
-            break;
-        }
-        case 2u: {
-            canon_bin_skip_varint(&p);
-            break;
-        }
-        default: break;
+        {
+            uint32_t x2;
+            if (!canon_bin_next_ordinal(&p, end, 3u, &x2)) CANON_C_TRAP();
+            switch (x2) {
+            case 0u: {
+                if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
+                break;
+            }
+            case 1u: {
+                if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
+                break;
+            }
+            case 2u: {
+                if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
+                break;
+            }
+            default: break;
+            }
         }
     }
-    switch ((uint32_t)canon_bin_get_uvarint(&p)) {
+    switch (canon_bin_take_ordinal(&p, end, 3u)) {
     case 0u: {
-        (*out) = (own_RelicId)(int16_t)canon_bin_get_svarint(&p);
+        (*out) = (own_RelicId)(int16_t)canon_bin_take_svarint(&p, end);
             return true;
     }
     default: break;
@@ -2852,28 +3004,33 @@ bool nested_d_Deps_Fars_AtNum_Le7c5e55916bae4f8(const nested_Deps *v, canon_list
 
 bool nested_d_Deps_Fars_AtText_Le7c5e55916bae4f8(const nested_Deps *v, canon_list l, uint32_t i, canon_str *out) {
     const uint8_t *const b = v->b_;
-    if (i >= l.n_ || !nested_d_within_Deps(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
+    const uint8_t *const end = nested_d_end_Deps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        switch ((uint32_t)canon_bin_get_uvarint(&p)) {
-        case 0u: {
-            canon_bin_skip_varint(&p);
-            break;
-        }
-        case 1u: {
-            (void)canon_bin_get_str(&p);
-            break;
-        }
-        case 2u: {
-            canon_bin_skip_varint(&p);
-            break;
-        }
-        default: break;
+        {
+            uint32_t x2;
+            if (!canon_bin_next_ordinal(&p, end, 3u, &x2)) CANON_C_TRAP();
+            switch (x2) {
+            case 0u: {
+                if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
+                break;
+            }
+            case 1u: {
+                if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
+                break;
+            }
+            case 2u: {
+                if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
+                break;
+            }
+            default: break;
+            }
         }
     }
-    switch ((uint32_t)canon_bin_get_uvarint(&p)) {
+    switch (canon_bin_take_ordinal(&p, end, 3u)) {
     case 1u: {
-        (*out) = canon_bin_get_str(&p);
+        (*out) = canon_bin_take_str(&p, end);
             return true;
     }
     default: break;
@@ -2883,28 +3040,33 @@ bool nested_d_Deps_Fars_AtText_Le7c5e55916bae4f8(const nested_Deps *v, canon_lis
 }
 
 bool nested_d_Deps_Fars_AtNone_Le7c5e55916bae4f8(const nested_Deps *v, canon_list l, uint32_t i, nested_Kind *out) {
-    if (i >= l.n_ || !nested_d_within_Deps(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
+    const uint8_t *const end = nested_d_end_Deps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        switch ((uint32_t)canon_bin_get_uvarint(&p)) {
-        case 0u: {
-            canon_bin_skip_varint(&p);
-            break;
-        }
-        case 1u: {
-            (void)canon_bin_get_str(&p);
-            break;
-        }
-        case 2u: {
-            canon_bin_skip_varint(&p);
-            break;
-        }
-        default: break;
+        {
+            uint32_t x2;
+            if (!canon_bin_next_ordinal(&p, end, 3u, &x2)) CANON_C_TRAP();
+            switch (x2) {
+            case 0u: {
+                if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
+                break;
+            }
+            case 1u: {
+                if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
+                break;
+            }
+            case 2u: {
+                if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
+                break;
+            }
+            default: break;
+            }
         }
     }
-    switch ((uint32_t)canon_bin_get_uvarint(&p)) {
+    switch (canon_bin_take_ordinal(&p, end, 3u)) {
     case 2u: {
-        (*out) = (nested_Kind)canon_bin_get_uvarint(&p);
+        (*out) = (nested_Kind)canon_bin_take_ordinal(&p, end, 3u);
             return true;
     }
     default: break;
@@ -2914,8 +3076,10 @@ bool nested_d_Deps_Fars_AtNone_Le7c5e55916bae4f8(const nested_Deps *v, canon_lis
 }
 
 void nested_d_Deps_Fars_Begin_Le7c5e55916bae4f8(const nested_Deps *v, canon_list l, canon_cursor *cur) {
-    if (!nested_d_within_Deps(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_;
+    const uint8_t *const end = nested_d_end_Deps(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
     cur->at_ = 0u;
     cur->i_ = 0u;
@@ -2923,72 +3087,82 @@ void nested_d_Deps_Fars_Begin_Le7c5e55916bae4f8(const nested_Deps *v, canon_list
 }
 
 bool nested_d_Deps_Fars_Next_Le7c5e55916bae4f8(const nested_Deps *v, canon_cursor *cur, nested_FarView *out) {
-    if (!nested_d_within_Deps(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = nested_d_end_Deps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        switch ((uint32_t)canon_bin_get_uvarint(&p)) {
-        case 0u: {
-            (*out).branch = (nested_FarBranch)0;
-            (*out).as.num = (own_RelicId)(int16_t)canon_bin_get_svarint(&p);
-            break;
-        }
-        case 1u: {
-            (*out).branch = (nested_FarBranch)1;
-            (*out).as.text = canon_bin_get_str(&p);
-            break;
-        }
-        case 2u: {
-            (*out).branch = (nested_FarBranch)2;
-            (*out).as.none_ = (nested_Kind)canon_bin_get_uvarint(&p);
-            break;
-        }
-        default: break;
-        }
-        cur->p_ = p;
+    switch (canon_bin_take_ordinal(&p, end, 3u)) {
+    case 0u: {
+        (*out).branch = (nested_FarBranch)0;
+        (*out).as.num = (own_RelicId)(int16_t)canon_bin_take_svarint(&p, end);
+        break;
     }
+    case 1u: {
+        (*out).branch = (nested_FarBranch)1;
+        (*out).as.text = canon_bin_take_str(&p, end);
+        break;
+    }
+    case 2u: {
+        (*out).branch = (nested_FarBranch)2;
+        (*out).as.none_ = (nested_Kind)canon_bin_take_ordinal(&p, end, 3u);
+        break;
+    }
+    default: break;
+    }
+    cur->p_ = p;
     ++cur->i_;
     return true;
 }
 
 canon_list nested_d_Deps_Grid_At_Le7c5e55916bae4f8(const nested_Deps *v, canon_list l, uint32_t i) {
-    if (i >= l.n_ || !nested_d_within_Deps(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
+    const uint8_t *const end = nested_d_end_Deps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
         {
-            const uint32_t n2 = (uint32_t)canon_bin_get_uvarint(&p);
+            uint32_t n2;
+            if (!canon_bin_next_count(&p, end, &n2)) CANON_C_TRAP();
             for (uint32_t i3 = n2; i3 != 0u; --i3) {
-                switch ((uint32_t)canon_bin_get_uvarint(&p)) {
-                case 0u: {
-                    canon_bin_skip_varint(&p);
-                    break;
-                }
-                case 1u: {
-                    (void)canon_bin_get_str(&p);
-                    break;
-                }
-                default: break;
+                {
+                    uint32_t x4;
+                    if (!canon_bin_next_ordinal(&p, end, 3u, &x4)) CANON_C_TRAP();
+                    switch (x4) {
+                    case 0u: {
+                        if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
+                        break;
+                    }
+                    case 1u: {
+                        if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
+                        break;
+                    }
+                    default: CANON_C_TRAP();
+                    }
                 }
             }
         }
     }
     canon_list x;
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         x.p_ = p;
         x.n_ = n1;
         x.at_ = 0u;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            switch ((uint32_t)canon_bin_get_uvarint(&p)) {
-            case 0u: {
-                canon_bin_skip_varint(&p);
-                break;
-            }
-            case 1u: {
-                (void)canon_bin_get_str(&p);
-                break;
-            }
-            default: break;
+            {
+                uint32_t x3;
+                if (!canon_bin_next_ordinal(&p, end, 3u, &x3)) CANON_C_TRAP();
+                switch (x3) {
+                case 0u: {
+                    if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
+                    break;
+                }
+                case 1u: {
+                    if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
+                    break;
+                }
+                default: CANON_C_TRAP();
+                }
             }
         }
     }
@@ -2996,8 +3170,10 @@ canon_list nested_d_Deps_Grid_At_Le7c5e55916bae4f8(const nested_Deps *v, canon_l
 }
 
 void nested_d_Deps_Grid_Begin_Le7c5e55916bae4f8(const nested_Deps *v, canon_list l, canon_cursor *cur) {
-    if (!nested_d_within_Deps(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_;
+    const uint8_t *const end = nested_d_end_Deps(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
     cur->at_ = 0u;
     cur->i_ = 0u;
@@ -3005,54 +3181,63 @@ void nested_d_Deps_Grid_Begin_Le7c5e55916bae4f8(const nested_Deps *v, canon_list
 }
 
 bool nested_d_Deps_Grid_Next_Le7c5e55916bae4f8(const nested_Deps *v, canon_cursor *cur, canon_list *out) {
-    if (!nested_d_within_Deps(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = nested_d_end_Deps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
     {
-        const uint8_t *p = cur->p_;
-        {
-            const uint32_t n2 = (uint32_t)canon_bin_get_uvarint(&p);
-            (*out).p_ = p;
-            (*out).n_ = n2;
-            (*out).at_ = 0u;
-            for (uint32_t i3 = n2; i3 != 0u; --i3) {
-                switch ((uint32_t)canon_bin_get_uvarint(&p)) {
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
+        (*out).p_ = p;
+        (*out).n_ = n1;
+        (*out).at_ = 0u;
+        for (uint32_t i2 = n1; i2 != 0u; --i2) {
+            {
+                uint32_t x3;
+                if (!canon_bin_next_ordinal(&p, end, 3u, &x3)) CANON_C_TRAP();
+                switch (x3) {
                 case 0u: {
-                    canon_bin_skip_varint(&p);
+                    if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
                     break;
                 }
                 case 1u: {
-                    (void)canon_bin_get_str(&p);
+                    if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
                     break;
                 }
-                default: break;
+                default: CANON_C_TRAP();
                 }
             }
         }
-        cur->p_ = p;
     }
+    cur->p_ = p;
     ++cur->i_;
     return true;
 }
 
 bool nested_d_Deps_Grid_Elem_AtNum_Le7c5e55916bae4f8(const nested_Deps *v, canon_list l, uint32_t i, int64_t *out) {
-    if (i >= l.n_ || !nested_d_within_Deps(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
+    const uint8_t *const end = nested_d_end_Deps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        switch ((uint32_t)canon_bin_get_uvarint(&p)) {
-        case 0u: {
-            canon_bin_skip_varint(&p);
-            break;
-        }
-        case 1u: {
-            (void)canon_bin_get_str(&p);
-            break;
-        }
-        default: break;
+        {
+            uint32_t x2;
+            if (!canon_bin_next_ordinal(&p, end, 3u, &x2)) CANON_C_TRAP();
+            switch (x2) {
+            case 0u: {
+                if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
+                break;
+            }
+            case 1u: {
+                if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
+                break;
+            }
+            default: CANON_C_TRAP();
+            }
         }
     }
-    switch ((uint32_t)canon_bin_get_uvarint(&p)) {
+    switch (canon_bin_take_ordinal(&p, end, 3u)) {
     case 0u: {
-        (*out) = (int64_t)canon_bin_get_svarint(&p);
+        (*out) = (int64_t)canon_bin_take_svarint(&p, end);
             return true;
     }
     default: break;
@@ -3063,24 +3248,29 @@ bool nested_d_Deps_Grid_Elem_AtNum_Le7c5e55916bae4f8(const nested_Deps *v, canon
 
 bool nested_d_Deps_Grid_Elem_AtText_Le7c5e55916bae4f8(const nested_Deps *v, canon_list l, uint32_t i, canon_str *out) {
     const uint8_t *const b = v->b_;
-    if (i >= l.n_ || !nested_d_within_Deps(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
+    const uint8_t *const end = nested_d_end_Deps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        switch ((uint32_t)canon_bin_get_uvarint(&p)) {
-        case 0u: {
-            canon_bin_skip_varint(&p);
-            break;
-        }
-        case 1u: {
-            (void)canon_bin_get_str(&p);
-            break;
-        }
-        default: break;
+        {
+            uint32_t x2;
+            if (!canon_bin_next_ordinal(&p, end, 3u, &x2)) CANON_C_TRAP();
+            switch (x2) {
+            case 0u: {
+                if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
+                break;
+            }
+            case 1u: {
+                if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
+                break;
+            }
+            default: CANON_C_TRAP();
+            }
         }
     }
-    switch ((uint32_t)canon_bin_get_uvarint(&p)) {
+    switch (canon_bin_take_ordinal(&p, end, 3u)) {
     case 1u: {
-        (*out) = canon_bin_get_str(&p);
+        (*out) = canon_bin_take_str(&p, end);
             return true;
     }
     default: break;
@@ -3090,8 +3280,10 @@ bool nested_d_Deps_Grid_Elem_AtText_Le7c5e55916bae4f8(const nested_Deps *v, cano
 }
 
 void nested_d_Deps_Grid_Elem_Begin_Le7c5e55916bae4f8(const nested_Deps *v, canon_list l, canon_cursor *cur) {
-    if (!nested_d_within_Deps(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_;
+    const uint8_t *const end = nested_d_end_Deps(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
     cur->at_ = 0u;
     cur->i_ = 0u;
@@ -3099,25 +3291,24 @@ void nested_d_Deps_Grid_Elem_Begin_Le7c5e55916bae4f8(const nested_Deps *v, canon
 }
 
 bool nested_d_Deps_Grid_Elem_Next_Le7c5e55916bae4f8(const nested_Deps *v, canon_cursor *cur, nested_PickView *out) {
-    if (!nested_d_within_Deps(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = nested_d_end_Deps(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        switch ((uint32_t)canon_bin_get_uvarint(&p)) {
-        case 0u: {
-            (*out).branch = (nested_PickBranch)0;
-            (*out).as.num = (int64_t)canon_bin_get_svarint(&p);
-            break;
-        }
-        case 1u: {
-            (*out).branch = (nested_PickBranch)1;
-            (*out).as.text = canon_bin_get_str(&p);
-            break;
-        }
-        default: break;
-        }
-        cur->p_ = p;
+    switch (canon_bin_take_ordinal(&p, end, 3u)) {
+    case 0u: {
+        (*out).branch = (nested_PickBranch)0;
+        (*out).as.num = (int64_t)canon_bin_take_svarint(&p, end);
+        break;
     }
+    case 1u: {
+        (*out).branch = (nested_PickBranch)1;
+        (*out).as.text = canon_bin_take_str(&p, end);
+        break;
+    }
+    default: CANON_C_TRAP();
+    }
+    cur->p_ = p;
     ++cur->i_;
     return true;
 }
@@ -3183,7 +3374,8 @@ void nested_d_Cells_Read_L33c5198671e5d4fe(const nested_Cells *v, nested_CellsRo
     const uint8_t *p;
     if (row.i_ >= v->rows_) CANON_C_TRAP();
     p = canon_bin_row_at(v->b_, v->head_, v->dir_, v->rows_, row.i_, &len);
-    nested_d_fill_nested_Cells(v->b_, &p, out);
+    const uint8_t *const end = p + len;
+    nested_d_fill_nested_Cells(v->b_, &p, out, end);
 }
 
 int64_t nested_d_Cells_PriceCell_L33c5198671e5d4fe(const nested_Cells *v, canon_list cells, nested_Kind k) {
@@ -3229,19 +3421,22 @@ canon_list nested_d_Cells_ListCell_L33c5198671e5d4fe(const nested_Cells *v, cano
 }
 
 int64_t nested_d_Cells_ListCell_At_L33c5198671e5d4fe(const nested_Cells *v, canon_list l, uint32_t i) {
-    if (i >= l.n_ || !nested_d_within_Cells(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
+    const uint8_t *const end = nested_d_end_Cells(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
     }
     int64_t x;
-    x = (int64_t)canon_bin_get_svarint(&p);
+    x = (int64_t)canon_bin_take_svarint(&p, end);
     return x;
 }
 
 void nested_d_Cells_ListCell_Begin_L33c5198671e5d4fe(const nested_Cells *v, canon_list l, canon_cursor *cur) {
-    if (!nested_d_within_Cells(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_;
+    const uint8_t *const end = nested_d_end_Cells(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
     cur->at_ = 0u;
     cur->i_ = 0u;
@@ -3249,13 +3444,12 @@ void nested_d_Cells_ListCell_Begin_L33c5198671e5d4fe(const nested_Cells *v, cano
 }
 
 bool nested_d_Cells_ListCell_Next_L33c5198671e5d4fe(const nested_Cells *v, canon_cursor *cur, int64_t *out) {
-    if (!nested_d_within_Cells(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = nested_d_end_Cells(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        (*out) = (int64_t)canon_bin_get_svarint(&p);
-        cur->p_ = p;
-    }
+    (*out) = (int64_t)canon_bin_take_svarint(&p, end);
+    cur->p_ = p;
     ++cur->i_;
     return true;
 }
@@ -3265,23 +3459,27 @@ bool nested_d_Cells_NamesCell_L33c5198671e5d4fe(const nested_Cells *v, canon_lis
 }
 
 canon_str nested_d_Cells_NamesCell_KeyAt_L33c5198671e5d4fe(const nested_Cells *v, canon_map m, uint32_t i) {
-    if (i >= m.n_ || !nested_d_within_Cells(v, m.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = m.p_;
+    const uint8_t *const end = nested_d_end_Cells(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, 0u);
+    if (i >= m.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        (void)canon_bin_get_str(&p);
+        if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
     }
     canon_str x;
-    x = canon_bin_get_str(&p);
+    x = canon_bin_take_str(&p, end);
     return x;
 }
 
 bool nested_d_Cells_NamesCell_Find_L33c5198671e5d4fe(const nested_Cells *v, canon_map m, canon_str key, uint32_t *out) {
+    const uint8_t *const end = nested_d_end_Cells(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, 0u);
     *out = m.n_;
-    if (!nested_d_within_Cells(v, m.p_, 1u)) return false;
+    if (p == NULL) return false;
     const canon_str want = key;
-    const uint8_t *p = m.p_;
     for (uint32_t i = 0u; i < m.n_; ++i) {
-        if (canon_str_eq(canon_bin_get_str(&p), want)) {
+        canon_str x;
+        if (!canon_bin_next_str(&p, end, &x)) return false;
+        if (canon_str_eq(x, want)) {
             *out = i;
             return true;
         }
@@ -3290,38 +3488,40 @@ bool nested_d_Cells_NamesCell_Find_L33c5198671e5d4fe(const nested_Cells *v, cano
 }
 
 int64_t nested_d_Cells_NamesCell_ValueAt_L33c5198671e5d4fe(const nested_Cells *v, canon_map m, uint32_t i) {
-    if (i >= m.n_ || !nested_d_within_Cells(v, m.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = m.p_ + m.at_;
+    const uint8_t *const end = nested_d_end_Cells(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, m.at_);
+    if (i >= m.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
     }
     int64_t x;
-    x = (int64_t)canon_bin_get_svarint(&p);
+    x = (int64_t)canon_bin_take_svarint(&p, end);
     return x;
 }
 
 void nested_d_Cells_NamesCell_Begin_L33c5198671e5d4fe(const nested_Cells *v, canon_map m, canon_cursor *cur) {
-    if (!nested_d_within_Cells(v, m.p_, m.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = m.p_;
-    cur->q_ = m.p_ + m.at_;
+    const uint8_t *const end = nested_d_end_Cells(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, m.p_, 0u);
+    const uint8_t *const q = canon_bin_place(v->b_, end, m.p_, m.at_);
+    if (p == NULL || q == NULL || (p == end && m.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
+    cur->q_ = q;
     cur->at_ = 0u;
     cur->i_ = 0u;
     cur->n_ = m.n_;
 }
 
 bool nested_d_Cells_NamesCell_Next_L33c5198671e5d4fe(const nested_Cells *v, canon_cursor *cur, canon_str *key, int64_t *value) {
-    if (!nested_d_within_Cells(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = nested_d_end_Cells(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        (*key) = canon_bin_get_str(&p);
-        cur->p_ = p;
-    }
-    {
-        const uint8_t *p = cur->q_;
-        (*value) = (int64_t)canon_bin_get_svarint(&p);
-        cur->q_ = p;
-    }
+    (*key) = canon_bin_take_str(&p, end);
+    cur->p_ = p;
+    p = canon_bin_place(v->b_, end, cur->q_, 0u);
+    if (p == NULL) CANON_C_TRAP();
+    (*value) = (int64_t)canon_bin_take_svarint(&p, end);
+    cur->q_ = p;
     ++cur->i_;
     return true;
 }

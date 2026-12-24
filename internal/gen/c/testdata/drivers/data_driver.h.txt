@@ -22,6 +22,11 @@ bool same_text(canon_str a, canon_str b);
 /* How many elements hold the one being printed, and the scratch the last file opened needed. */
 extern int nesting;
 extern size_t needed;
+/* Where the last file opened is refused with 0 bytes of scratch, 4, 8, up to its need, when telling. */
+#define SHORTS 64
+extern bool telling;
+extern size_t shorts;
+extern uint32_t short_at[SHORTS];
 /* What is printed so far, in bytes; what is printed from a on, taken back; and the text from a to b, which the text from b on must repeat and is taken back. */
 size_t printed(void);
 void forget(size_t a);

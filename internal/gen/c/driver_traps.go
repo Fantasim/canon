@@ -97,6 +97,19 @@ func (d *driver) capture(q string, t *ir.TypeRef, l string) string {
 	return fmt.Sprintf(captureFormat, c, l)
 }
 
+// captureCells keeps the first handle l the dump meets of finite method fn's cells, which the probe of cells, their reader, moves past the last row (CS-11, CT-14).
+func (d *driver) captureCells(cells string, fn *ir.ExportFn, l string) string {
+	name := probeCells + space + cells
+	empty := func(dom []value.Value) bool { return len(dom) == 0 }
+	if fn.Result.Kind == types.Optional || slices.ContainsFunc(fn.Domains, empty) || slices.ContainsFunc(d.probes, func(p probe) bool { return p.name == name }) {
+		return ""
+	}
+	c := d.fresh(captureVar)
+	fmt.Fprintf(&d.statics, captureStaticsText, d.container, c, listType)
+	d.probes = append(d.probes, probe{name: name, reached: c + captureHeld, code: fmt.Sprintf(cellsTrapFormat, cells, c, d.paramArgs(fn, make([]int, len(fn.Params))))})
+	return fmt.Sprintf(captureFormat, c, l)
+}
+
 // valueProbes are value it's probes (CT-14): At past Len of a collection value, Get of an id no entry holds and of one past its codes' type (DECISIONS 781 (1)), ReadRec
 // past each recursive segment.
 func (d *driver) valueProbes(it driverItem) {

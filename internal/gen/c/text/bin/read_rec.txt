@@ -1,3 +1,4 @@
-    const uint8_t *p = h.p_;
-    if (h.at_ == 0u || !%[1]s(v, h.p_, h.at_)) CANON_C_TRAP();
-    %[2]s(v->b_, &p, out%[3]s);
+    const uint8_t *p = canon_bin_place(v->b_, end, h.p_, h.at_);
+    if (h.at_ == 0u || p == NULL) CANON_C_TRAP();
+    p = h.p_;
+    %[1]s(v->b_, &p, out%[2]s);

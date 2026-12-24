@@ -17,7 +17,7 @@ static bool %[1]s(canon_bin_cursor *c%[2]s) {
             w -= %[10]s;
         } else if (next == 0u) {
 %[7]s        }
-        switch (w[0] >> 12) {
+        switch (w[0] >> %[13]d) {
 %[11]s        default: return false;
         }
     }

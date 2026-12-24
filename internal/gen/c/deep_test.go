@@ -40,7 +40,7 @@ func TestDeepKeyAndIDTrap(t *testing.T) {
 	}
 }
 
-// expectTrap builds trap.c with the package's .gen.c on each hosted row and checks the program ends by a signal.
+// expectTrap builds trap.c with the package's .gen.c on each hosted row and checks CANON_C_TRAP() ends the program, not another signal.
 func expectTrap(t *testing.T, dir, what string) {
 	t.Helper()
 	for _, row := range hostedC99(t) {
@@ -51,7 +51,7 @@ func expectTrap(t *testing.T, dir, what string) {
 			t.Fatalf("%s: %v\n%s", row.Name, err, out)
 		}
 		out, err := exec.Command(prog).CombinedOutput()
-		if ee, ok := err.(*exec.ExitError); !ok || ee.ProcessState.Exited() {
+		if !aborted(err) {
 			t.Errorf("%s: %s on a nested row did not trap: %v\n%s", row.Name, what, err, out)
 		}
 	}

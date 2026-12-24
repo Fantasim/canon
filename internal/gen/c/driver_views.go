@@ -139,6 +139,7 @@ func (d *driver) viewFields(v viewBody) string {
 		bar = ""
 		member := v.prefix + pl.ViewResultMember(fn)
 		if len(fn.Params) > 0 {
+			b.WriteString(d.captureCells(pl.CellFn(v.pos, fn), fn, member))
 			b.WriteString(d.cells(fn, pl.CellFn(v.pos, fn), handleArgs(member), pl.CellPosition(v.pos, fn)))
 		} else {
 			r := viewRead{t: bare(&fn.Result), q: pl.StoredPosition(v.pos, fn), member: member, opt: fn.Result.Kind == types.Optional}

@@ -349,19 +349,19 @@ static uint32_t trees_d_step_trees_Tree(canon_bin_cursor *c, uint32_t *w) {
     default: break;
     }
     {
-        if (!canon_bin_leaf(c)) return false;
+        if (!canon_bin_leaf(c)) return 0u;
         canon_str x1;
-        if (!canon_bin_read_str(c, &x1)) return false;
+        if (!canon_bin_read_str(c, &x1)) return 0u;
     }
     {
-        if (!canon_bin_enter(c)) return false;
+        if (!canon_bin_enter(c)) return 0u;
         {
             const uint32_t at2 = canon_bin_offset(c);
             uint32_t n2;
-            if (!canon_bin_read_count(c, 1u, &n2)) return false;
+            if (!canon_bin_read_count(c, 1u, &n2)) return 0u;
             w[1] = (n2 > 3u ? at2 : 0u);
             for (w[2] = n2; w[2] != 0u; --w[2]) {
-                if (!canon_bin_enter(c)) return false;
+                if (!canon_bin_enter(c)) return 0u;
                 w[0] = 0x100001u;
                 return 0x100000u;
                 back1:;
@@ -430,15 +430,16 @@ static void trees_d_keys_Trees(const trees_Trees *v, canon_bin_keys *k) {
     k->form = (uint8_t)CANON_BIN_KEYS_STRING;
 }
 
-static uint32_t trees_d_pass_trees_Tree(const uint8_t **pp, uint32_t *w) {
+static uint32_t trees_d_pass_trees_Tree(const uint8_t **pp, uint32_t *w, const uint8_t *end) {
     const uint8_t *p = *pp;
     switch (w[0] & 0xfffu) {
     case 1u: goto back1;
     default: break;
     }
-    (void)canon_bin_get_str(&p);
+    if (!canon_bin_pass_str(&p, end)) return 0u;
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) return 0u;
         for (w[1] = n1; w[1] != 0u; --w[1]) {
             *pp = p;
             w[0] = 0x100001u;
@@ -450,48 +451,53 @@ static uint32_t trees_d_pass_trees_Tree(const uint8_t **pp, uint32_t *w) {
     return 1u;
 }
 
-/* Steps over a checked value of trees.Tree, a level at a time, its levels in words. */
-static void trees_d_skip_trees_Tree(const uint8_t **pp, uint32_t *words) {
+/* Steps over a value of trees.Tree, a level at a time, its levels in words, at most left of them: false for one that does not end by end or has more. */
+static bool trees_d_skip_trees_Tree(const uint8_t **pp, const uint8_t *end, uint32_t *words, uint32_t left) {
     uint32_t *w = words;
     uint32_t next;
+    if (left == 0u) return false;
+    --left;
     w[0] = 0x100000u;
     for (;;) {
         switch (w[0] >> 12) {
-        case 0x100u: next = trees_d_pass_trees_Tree(pp, w); break;
-        default: return;
+        case 0x100u: next = trees_d_pass_trees_Tree(pp, w, end); break;
+        default: return false;
         }
         if (next > 2u) {
+            if (left == 0u) return false;
+            --left;
             w += 2u;
             w[0] = next;
         } else if (next == 1u) {
-            if (w == words) return;
+            if (w == words) return true;
+            ++left;
             w -= 2u;
+        } else if (next == 0u) {
+            return false;
         }
     }
 }
 
-static void trees_d_fill_trees_Tree(const uint8_t *b, const uint8_t **pp, trees_TreeView *out, uint32_t *words) {
+static void trees_d_fill_trees_Tree(const uint8_t *b, const uint8_t **pp, trees_TreeView *out, const uint8_t *end, uint32_t *words, uint32_t left) {
     const uint8_t *p = *pp;
     (void)b;
-    out->name = canon_bin_get_str(&p);
+    out->name = canon_bin_take_str(&p, end);
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->kids.p_ = p;
         out->kids.n_ = n1;
         out->kids.at_ = 0u;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            trees_d_skip_trees_Tree(&p, words);
+            if (!trees_d_skip_trees_Tree(&p, end, words, left)) CANON_C_TRAP();
         }
     }
     *pp = p;
 }
 
-/* The n bytes from p on lie in the file v reads. */
-static bool trees_d_within_Trees(const trees_Trees *v, const unsigned char *p, uint32_t n) {
-    uint32_t end;
-    if (v->b_ == NULL) return false;
-    end = canon_bin_file_end(v->b_, v->head_, v->dir_, v->rows_);
-    return n <= end && (uintptr_t)p - (uintptr_t)v->b_ <= end - n;
+/* The end of the file v reads, NULL for an empty v. */
+static const uint8_t *trees_d_end_Trees(const trees_Trees *v) {
+    return v->b_ == NULL ? NULL : v->b_ + canon_bin_file_end(v->b_, v->head_, v->dir_, v->rows_);
 }
 
 static uint32_t trees_d_step_trees_Chain(canon_bin_cursor *c, uint32_t *w) {
@@ -504,12 +510,12 @@ static uint32_t trees_d_step_trees_Chain(canon_bin_cursor *c, uint32_t *w) {
     w[2] = (uint32_t)(bits - c->file);
     {
         w[1] = canon_bin_offset(c);
-        if (!canon_bin_leaf(c)) return false;
+        if (!canon_bin_leaf(c)) return 0u;
         int64_t x1;
-        if (!canon_bin_read_int(c, (-INT64_C(9223372036854775807) - 1), INT64_C(9223372036854775807), NULL, &x1)) return false;
+        if (!canon_bin_read_int(c, (-INT64_C(9223372036854775807) - 1), INT64_C(9223372036854775807), NULL, &x1)) return 0u;
     }
     if (canon_bin_bit(bits, 0u)) {
-        if (!canon_bin_enter(c)) return false;
+        if (!canon_bin_enter(c)) return 0u;
         w[0] = 0x100001u;
         return 0x100000u;
         back1:;
@@ -578,7 +584,7 @@ static void trees_d_keys_Chains(const trees_Chains *v, canon_bin_keys *k) {
     k->form = (uint8_t)CANON_BIN_KEYS_INTEGER;
 }
 
-static uint32_t trees_d_pass_trees_Chain(const uint8_t **pp, const uint8_t *from, uint32_t *w) {
+static uint32_t trees_d_pass_trees_Chain(const uint8_t **pp, const uint8_t *from, uint32_t *w, const uint8_t *end) {
     const uint8_t *p = *pp;
     const uint8_t *bits = from + ((w[0] & 0xfffu) != 0u ? w[1] : 0u);
     switch (w[0] & 0xfffu) {
@@ -586,9 +592,9 @@ static uint32_t trees_d_pass_trees_Chain(const uint8_t **pp, const uint8_t *from
     default: break;
     }
     bits = p;
-    p += 1u;
+    if (!canon_bin_pass(&p, end, 1u)) return 0u;
     w[1] = (uint32_t)(bits - from);
-    canon_bin_skip_varint(&p);
+    if (!canon_bin_pass_varint(&p, end)) return 0u;
     if (canon_bin_bit(bits, 0u)) {
         *pp = p;
         w[0] = 0x100001u;
@@ -599,37 +605,44 @@ static uint32_t trees_d_pass_trees_Chain(const uint8_t **pp, const uint8_t *from
     return 1u;
 }
 
-/* Steps over a checked value of trees.Chain, a level at a time, its levels in words. */
-static void trees_d_skip_trees_Chain(const uint8_t **pp, uint32_t *words) {
+/* Steps over a value of trees.Chain, a level at a time, its levels in words, at most left of them: false for one that does not end by end or has more. */
+static bool trees_d_skip_trees_Chain(const uint8_t **pp, const uint8_t *end, uint32_t *words, uint32_t left) {
     const uint8_t *const from = *pp;
     uint32_t *w = words;
     uint32_t next;
+    if (left == 0u) return false;
+    --left;
     w[0] = 0x100000u;
     for (;;) {
         switch (w[0] >> 12) {
-        case 0x100u: next = trees_d_pass_trees_Chain(pp, from, w); break;
-        default: return;
+        case 0x100u: next = trees_d_pass_trees_Chain(pp, from, w, end); break;
+        default: return false;
         }
         if (next > 2u) {
+            if (left == 0u) return false;
+            --left;
             w += 2u;
             w[0] = next;
         } else if (next == 1u) {
-            if (w == words) return;
+            if (w == words) return true;
+            ++left;
             w -= 2u;
+        } else if (next == 0u) {
+            return false;
         }
     }
 }
 
-static void trees_d_fill_trees_Chain(const uint8_t *b, const uint8_t **pp, trees_ChainView *out, uint32_t *words) {
+static void trees_d_fill_trees_Chain(const uint8_t *b, const uint8_t **pp, trees_ChainView *out, const uint8_t *end, uint32_t *words, uint32_t left) {
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
-    p += 1u;
+    if (!canon_bin_pass(&p, end, 1u)) CANON_C_TRAP();
     (void)b;
     out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
-    out->n = (int64_t)canon_bin_get_svarint(&p);
+    out->n = (int64_t)canon_bin_take_svarint(&p, end);
     if (canon_bin_bit(bits, 0u)) {
         out->next_.p_ = p;
-        trees_d_skip_trees_Chain(&p, words);
+        if (!trees_d_skip_trees_Chain(&p, end, words, left)) CANON_C_TRAP();
         out->next_.at_ = (uint32_t)(p - out->next_.p_);
     } else {
         out->next_.p_ = NULL; out->next_.at_ = 0u;
@@ -637,12 +650,9 @@ static void trees_d_fill_trees_Chain(const uint8_t *b, const uint8_t **pp, trees
     *pp = p;
 }
 
-/* The n bytes from p on lie in the file v reads. */
-static bool trees_d_within_Chains(const trees_Chains *v, const unsigned char *p, uint32_t n) {
-    uint32_t end;
-    if (v->b_ == NULL) return false;
-    end = canon_bin_file_end(v->b_, v->head_, v->dir_, v->rows_);
-    return n <= end && (uintptr_t)p - (uintptr_t)v->b_ <= end - n;
+/* The end of the file v reads, NULL for an empty v. */
+static const uint8_t *trees_d_end_Chains(const trees_Chains *v) {
+    return v->b_ == NULL ? NULL : v->b_ + canon_bin_file_end(v->b_, v->head_, v->dir_, v->rows_);
 }
 
 static uint32_t trees_d_step_trees_Back(canon_bin_cursor *c, uint32_t *w) {
@@ -654,7 +664,7 @@ static uint32_t trees_d_step_trees_Back(canon_bin_cursor *c, uint32_t *w) {
     if (!canon_bin_read_bits(c, 2u, &bits)) return 0u;
     w[2] = (uint32_t)(bits - c->file);
     if (canon_bin_bit(bits, 0u)) {
-        if (!canon_bin_enter(c)) return false;
+        if (!canon_bin_enter(c)) return 0u;
         w[0] = 0x100001u;
         return 0x100000u;
         back1:;
@@ -662,17 +672,17 @@ static uint32_t trees_d_step_trees_Back(canon_bin_cursor *c, uint32_t *w) {
     }
     {
         w[1] = canon_bin_offset(c);
-        if (!canon_bin_leaf(c)) return false;
+        if (!canon_bin_leaf(c)) return 0u;
         canon_str x1;
-        if (!canon_bin_read_str(c, &x1)) return false;
+        if (!canon_bin_read_str(c, &x1)) return 0u;
     }
     {
-        if (!canon_bin_enter(c)) return false;
+        if (!canon_bin_enter(c)) return 0u;
         {
             uint32_t n2;
-            if (!canon_bin_read_count(c, 8u, &n2)) return false;
+            if (!canon_bin_read_count(c, 8u, &n2)) return 0u;
             const uint8_t *set3;
-            if (!canon_bin_read_bits(c, n2, &set3)) return false;
+            if (!canon_bin_read_bits(c, n2, &set3)) return 0u;
         }
         canon_bin_leave(c);
     }
@@ -739,7 +749,7 @@ static void trees_d_keys_Backs(const trees_Backs *v, canon_bin_keys *k) {
     k->form = (uint8_t)CANON_BIN_KEYS_STRING;
 }
 
-static uint32_t trees_d_pass_trees_Back(const uint8_t **pp, const uint8_t *from, uint32_t *w) {
+static uint32_t trees_d_pass_trees_Back(const uint8_t **pp, const uint8_t *from, uint32_t *w, const uint8_t *end) {
     const uint8_t *p = *pp;
     const uint8_t *bits = from + ((w[0] & 0xfffu) != 0u ? w[1] : 0u);
     switch (w[0] & 0xfffu) {
@@ -747,7 +757,7 @@ static uint32_t trees_d_pass_trees_Back(const uint8_t **pp, const uint8_t *from,
     default: break;
     }
     bits = p;
-    p += 1u;
+    if (!canon_bin_pass(&p, end, 1u)) return 0u;
     w[1] = (uint32_t)(bits - from);
     if (canon_bin_bit(bits, 0u)) {
         *pp = p;
@@ -755,70 +765,76 @@ static uint32_t trees_d_pass_trees_Back(const uint8_t **pp, const uint8_t *from,
         return 0x100000u;
         back1:;
     }
-    (void)canon_bin_get_str(&p);
+    if (!canon_bin_pass_str(&p, end)) return 0u;
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
-        p += (n1 + 7u) / 8u;
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) return 0u;
+        if (!canon_bin_pass(&p, end, (n1 + 7u) / 8u)) return 0u;
     }
     *pp = p;
     return 1u;
 }
 
-/* Steps over a checked value of trees.Back, a level at a time, its levels in words. */
-static void trees_d_skip_trees_Back(const uint8_t **pp, uint32_t *words) {
+/* Steps over a value of trees.Back, a level at a time, its levels in words, at most left of them: false for one that does not end by end or has more. */
+static bool trees_d_skip_trees_Back(const uint8_t **pp, const uint8_t *end, uint32_t *words, uint32_t left) {
     const uint8_t *const from = *pp;
     uint32_t *w = words;
     uint32_t next;
+    if (left == 0u) return false;
+    --left;
     w[0] = 0x100000u;
     for (;;) {
         switch (w[0] >> 12) {
-        case 0x100u: next = trees_d_pass_trees_Back(pp, from, w); break;
-        default: return;
+        case 0x100u: next = trees_d_pass_trees_Back(pp, from, w, end); break;
+        default: return false;
         }
         if (next > 2u) {
+            if (left == 0u) return false;
+            --left;
             w += 2u;
             w[0] = next;
         } else if (next == 1u) {
-            if (w == words) return;
+            if (w == words) return true;
+            ++left;
             w -= 2u;
+        } else if (next == 0u) {
+            return false;
         }
     }
 }
 
-static void trees_d_fill_trees_Back(const uint8_t *b, const uint8_t **pp, trees_BackView *out, uint32_t *words) {
+static void trees_d_fill_trees_Back(const uint8_t *b, const uint8_t **pp, trees_BackView *out, const uint8_t *end, uint32_t *words, uint32_t left) {
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
-    p += 1u;
+    if (!canon_bin_pass(&p, end, 1u)) CANON_C_TRAP();
     (void)b;
     out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
     if (canon_bin_bit(bits, 0u)) {
         out->next_.p_ = p;
-        trees_d_skip_trees_Back(&p, words);
+        if (!trees_d_skip_trees_Back(&p, end, words, left)) CANON_C_TRAP();
         out->next_.at_ = (uint32_t)(p - out->next_.p_);
     } else {
         out->next_.p_ = NULL; out->next_.at_ = 0u;
     }
     out->last = canon_bin_bit(bits, 1u);
-    out->no = canon_bin_get_str(&p);
+    out->no = canon_bin_take_str(&p, end);
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->tail.p_ = p;
         out->tail.n_ = n1;
         out->tail.at_ = 0u;
-        p += (n1 + 7u) / 8u;
+        if (!canon_bin_pass(&p, end, (n1 + 7u) / 8u)) CANON_C_TRAP();
     }
     *pp = p;
 }
 
-/* The n bytes from p on lie in the file v reads. */
-static bool trees_d_within_Backs(const trees_Backs *v, const unsigned char *p, uint32_t n) {
-    uint32_t end;
-    if (v->b_ == NULL) return false;
-    end = canon_bin_file_end(v->b_, v->head_, v->dir_, v->rows_);
-    return n <= end && (uintptr_t)p - (uintptr_t)v->b_ <= end - n;
+/* The end of the file v reads, NULL for an empty v. */
+static const uint8_t *trees_d_end_Backs(const trees_Backs *v) {
+    return v->b_ == NULL ? NULL : v->b_ + canon_bin_file_end(v->b_, v->head_, v->dir_, v->rows_);
 }
 
-static uint32_t trees_d_pass_trees_Dir(const uint8_t **pp, const uint8_t *from, uint32_t *w) {
+static uint32_t trees_d_pass_trees_Dir(const uint8_t **pp, const uint8_t *from, uint32_t *w, const uint8_t *end) {
     const uint8_t *p = *pp;
     const uint8_t *bits = from + ((w[0] & 0xfffu) != 0u ? w[1] : 0u);
     switch (w[0] & 0xfffu) {
@@ -828,12 +844,13 @@ static uint32_t trees_d_pass_trees_Dir(const uint8_t **pp, const uint8_t *from, 
     default: break;
     }
     bits = p;
-    p += 1u;
+    if (!canon_bin_pass(&p, end, 1u)) return 0u;
     w[1] = (uint32_t)(bits - from);
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) return 0u;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            (void)canon_bin_get_str(&p);
+            if (!canon_bin_pass_str(&p, end)) return 0u;
         }
         for (w[2] = n1; w[2] != 0u; --w[2]) {
             *pp = p;
@@ -843,10 +860,11 @@ static uint32_t trees_d_pass_trees_Dir(const uint8_t **pp, const uint8_t *from, 
         }
     }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
-        p += (n1 + 7u) / 8u;
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) return 0u;
+        if (!canon_bin_pass(&p, end, (n1 + 7u) / 8u)) return 0u;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            (void)canon_bin_get_str(&p);
+            if (!canon_bin_pass_str(&p, end)) return 0u;
         }
         for (w[2] = n1; w[2] != 0u; --w[2]) {
             *pp = p;
@@ -856,7 +874,8 @@ static uint32_t trees_d_pass_trees_Dir(const uint8_t **pp, const uint8_t *from, 
         }
     }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) return 0u;
         for (w[2] = n1; w[2] != 0u; --w[2]) {
             *pp = p;
             w[0] = 0x100003u;
@@ -864,42 +883,49 @@ static uint32_t trees_d_pass_trees_Dir(const uint8_t **pp, const uint8_t *from, 
             back3:;
         }
     }
-    canon_bin_skip_varint(&p);
+    if (!canon_bin_pass_varint(&p, end)) return 0u;
     if (canon_bin_bit(bits, 0u)) {
-        (void)canon_bin_get_str(&p);
+        if (!canon_bin_pass_str(&p, end)) return 0u;
     }
     *pp = p;
     return 1u;
 }
 
-/* Steps over a checked value of trees.Dir, a level at a time, its levels in words. */
-static void trees_d_skip_trees_Dir(const uint8_t **pp, uint32_t *words) {
+/* Steps over a value of trees.Dir, a level at a time, its levels in words, at most left of them: false for one that does not end by end or has more. */
+static bool trees_d_skip_trees_Dir(const uint8_t **pp, const uint8_t *end, uint32_t *words, uint32_t left) {
     const uint8_t *const from = *pp;
     uint32_t *w = words;
     uint32_t next;
+    if (left == 0u) return false;
+    --left;
     w[0] = 0x100000u;
     for (;;) {
         switch (w[0] >> 12) {
-        case 0x100u: next = trees_d_pass_trees_Dir(pp, from, w); break;
-        default: return;
+        case 0x100u: next = trees_d_pass_trees_Dir(pp, from, w, end); break;
+        default: return false;
         }
         if (next > 2u) {
+            if (left == 0u) return false;
+            --left;
             w += 3u;
             w[0] = next;
         } else if (next == 1u) {
-            if (w == words) return;
+            if (w == words) return true;
+            ++left;
             w -= 3u;
+        } else if (next == 0u) {
+            return false;
         }
     }
 }
 
 /* The first byte of the element that holds place key, of the n read of the list whose count is at offset at; key itself when none does. */
-static uint32_t trees_d_element_trees_Dir(const uint8_t *file, uint32_t at, uint32_t n, uint32_t key, uint32_t *words) {
+static uint32_t trees_d_element_trees_Dir(const uint8_t *file, uint32_t at, uint32_t n, uint32_t key, const uint8_t *end, uint32_t *words, uint32_t left) {
     const uint8_t *p = file + at;
-    canon_bin_skip_varint(&p);
+    if (!canon_bin_pass_varint(&p, end)) return key;
     for (; n != 0u; --n) {
         const uint32_t first = (uint32_t)(p - file);
-        trees_d_skip_trees_Dir(&p, words);
+        if (!trees_d_skip_trees_Dir(&p, end, words, left)) return key;
         if ((uint32_t)(p - file) > key) return first;
     }
     return key;
@@ -916,10 +942,10 @@ static uint32_t trees_d_step_trees_Dir(canon_bin_cursor *c, uint32_t *w, canon_b
     if (!canon_bin_read_bits(c, 1u, &bits)) return 0u;
     w[3] = (uint32_t)(bits - c->file);
     {
-        if (!canon_bin_enter(c)) return false;
+        if (!canon_bin_enter(c)) return 0u;
         {
             uint32_t n1;
-            if (!canon_bin_read_count(c, 1u, &n1)) return false;
+            if (!canon_bin_read_count(c, 1u, &n1)) return 0u;
             {
                 const uint64_t mark = s->held;
                 uint32_t i2;
@@ -927,12 +953,12 @@ static uint32_t trees_d_step_trees_Dir(canon_bin_cursor *c, uint32_t *w, canon_b
                     const uint32_t at2 = canon_bin_offset(c);
                     canon_str x3;
                     if (!canon_bin_leaf(c) || !canon_bin_read_str(c, &x3)) break;
-                    if (!canon_bin_push(s, at2, c->err)) return false;
+                    if (!canon_bin_push(s, at2, c->err)) return 0u;
                 }
-                if (!canon_bin_judge(s, mark, i2, canon_bin_compare_strs, c->file, c->err)) return false;
+                if (!canon_bin_judge(s, mark, i2, canon_bin_compare_strs, c->file, c->err)) return 0u;
             }
             for (w[4] = n1; w[4] != 0u; --w[4]) {
-                if (!canon_bin_enter(c)) return false;
+                if (!canon_bin_enter(c)) return 0u;
                 w[0] = 0x100001u;
                 return 0x100000u;
                 back1:;
@@ -943,12 +969,12 @@ static uint32_t trees_d_step_trees_Dir(canon_bin_cursor *c, uint32_t *w, canon_b
         canon_bin_leave(c);
     }
     {
-        if (!canon_bin_enter(c)) return false;
+        if (!canon_bin_enter(c)) return 0u;
         {
             uint32_t n5;
-            if (!canon_bin_read_count(c, 1u, &n5)) return false;
+            if (!canon_bin_read_count(c, 1u, &n5)) return 0u;
             const uint8_t *set6;
-            if (!canon_bin_read_bits(c, n5, &set6)) return false;
+            if (!canon_bin_read_bits(c, n5, &set6)) return 0u;
             {
                 const uint64_t mark = s->held;
                 uint32_t i7;
@@ -956,12 +982,12 @@ static uint32_t trees_d_step_trees_Dir(canon_bin_cursor *c, uint32_t *w, canon_b
                     const uint32_t at7 = canon_bin_offset(c);
                     canon_str x8;
                     if (!canon_bin_leaf(c) || !canon_bin_read_str(c, &x8)) break;
-                    if (!canon_bin_push(s, at7, c->err)) return false;
+                    if (!canon_bin_push(s, at7, c->err)) return 0u;
                 }
-                if (!canon_bin_judge(s, mark, i7, canon_bin_compare_strs, c->file, c->err)) return false;
+                if (!canon_bin_judge(s, mark, i7, canon_bin_compare_strs, c->file, c->err)) return 0u;
             }
             for (w[4] = n5; w[4] != 0u; --w[4]) {
-                if (!canon_bin_enter(c)) return false;
+                if (!canon_bin_enter(c)) return 0u;
                 w[0] = 0x100002u;
                 return 0x100000u;
                 back2:;
@@ -972,11 +998,11 @@ static uint32_t trees_d_step_trees_Dir(canon_bin_cursor *c, uint32_t *w, canon_b
         canon_bin_leave(c);
     }
     {
-        if (!canon_bin_enter(c)) return false;
+        if (!canon_bin_enter(c)) return 0u;
         {
             const uint32_t at10 = canon_bin_offset(c);
             uint32_t n10;
-            if (!canon_bin_read_count(c, 1u, &n10)) return false;
+            if (!canon_bin_read_count(c, 1u, &n10)) return 0u;
             w[4] = n10;
             w[5] = at10;
             while (w[4] != 0u) {
@@ -994,7 +1020,7 @@ static uint32_t trees_d_step_trees_Dir(canon_bin_cursor *c, uint32_t *w, canon_b
                 const uint8_t *p = c->file + w[5];
                 const uint32_t i = (uint32_t)canon_bin_get_uvarint(&p) - w[4];
                 if (!canon_bin_judge(s, s->held - 4u * (uint64_t)i, i, canon_bin_compare_varints, c->file, c->err)) {
-                    if (c->err->code == CANON_BIN_KEY_REPEAT) c->err->offset = trees_d_element_trees_Dir(c->file, w[5], i, c->err->offset, trees_d_above(s));
+                    if (c->err->code == CANON_BIN_KEY_REPEAT) c->err->offset = trees_d_element_trees_Dir(c->file, w[5], i, c->err->offset, c->end, trees_d_above(s), CANON_BIN_LEVELS);
                     return 0u;
                 }
                 if (i > 4u) return trees_d_refuse(c->err, w[5], 1u);
@@ -1004,14 +1030,14 @@ static uint32_t trees_d_step_trees_Dir(canon_bin_cursor *c, uint32_t *w, canon_b
     }
     {
         w[2] = canon_bin_offset(c);
-        if (!canon_bin_leaf(c)) return false;
+        if (!canon_bin_leaf(c)) return 0u;
         int64_t x11;
-        if (!canon_bin_read_int(c, (-INT64_C(9223372036854775807) - 1), INT64_C(9223372036854775807), NULL, &x11)) return false;
+        if (!canon_bin_read_int(c, (-INT64_C(9223372036854775807) - 1), INT64_C(9223372036854775807), NULL, &x11)) return 0u;
     }
     if (canon_bin_bit(bits, 0u)) {
-        if (!canon_bin_leaf(c)) return false;
+        if (!canon_bin_leaf(c)) return 0u;
         canon_str x12;
-        if (!canon_bin_read_str(c, &x12)) return false;
+        if (!canon_bin_read_str(c, &x12)) return 0u;
     }
     return 1u;
 }
@@ -1075,80 +1101,79 @@ static void trees_d_keys_Dirs(const trees_Dirs *v, canon_bin_keys *k) {
     k->form = (uint8_t)CANON_BIN_KEYS_STRING;
 }
 
-static void trees_d_fill_trees_Dir(const uint8_t *b, const uint8_t **pp, trees_DirView *out, uint32_t *words) {
+static void trees_d_fill_trees_Dir(const uint8_t *b, const uint8_t **pp, trees_DirView *out, const uint8_t *end, uint32_t *words, uint32_t left) {
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
-    p += 1u;
+    if (!canon_bin_pass(&p, end, 1u)) CANON_C_TRAP();
     out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->by.p_ = p;
         out->by.n_ = n1;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            (void)canon_bin_get_str(&p);
+            if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
         }
         out->by.at_ = (uint32_t)(p - out->by.p_);
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            trees_d_skip_trees_Dir(&p, words);
+            if (!trees_d_skip_trees_Dir(&p, end, words, left)) CANON_C_TRAP();
         }
     }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->has.p_ = p;
         out->has.n_ = n1;
-        p += (n1 + 7u) / 8u;
+        if (!canon_bin_pass(&p, end, (n1 + 7u) / 8u)) CANON_C_TRAP();
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            (void)canon_bin_get_str(&p);
+            if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
         }
         out->has.at_ = (uint32_t)(p - out->has.p_);
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            trees_d_skip_trees_Dir(&p, words);
+            if (!trees_d_skip_trees_Dir(&p, end, words, left)) CANON_C_TRAP();
         }
     }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->of.p_ = p;
         out->of.n_ = n1;
         out->of.at_ = 0u;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            trees_d_skip_trees_Dir(&p, words);
+            if (!trees_d_skip_trees_Dir(&p, end, words, left)) CANON_C_TRAP();
         }
     }
-    out->no = (int64_t)canon_bin_get_svarint(&p);
+    out->no = (int64_t)canon_bin_take_svarint(&p, end);
     if (canon_bin_bit(bits, 0u)) {
-        out->label_ = canon_bin_get_str(&p);
+        out->label_ = canon_bin_take_str(&p, end);
     } else {
         out->label_ = canon_c_str(b, 0u, 0u);
     }
     *pp = p;
 }
 
-/* The n bytes from p on lie in the file v reads. */
-static bool trees_d_within_Dirs(const trees_Dirs *v, const unsigned char *p, uint32_t n) {
-    uint32_t end;
-    if (v->b_ == NULL) return false;
-    end = canon_bin_file_end(v->b_, v->head_, v->dir_, v->rows_);
-    return n <= end && (uintptr_t)p - (uintptr_t)v->b_ <= end - n;
+/* The end of the file v reads, NULL for an empty v. */
+static const uint8_t *trees_d_end_Dirs(const trees_Dirs *v) {
+    return v->b_ == NULL ? NULL : v->b_ + canon_bin_file_end(v->b_, v->head_, v->dir_, v->rows_);
 }
 
-static void trees_d_skip_trees_Seat(const uint8_t **pp) {
+static bool trees_d_skip_trees_Seat(const uint8_t **pp, const uint8_t *end) {
     const uint8_t *p = *pp;
-    const uint8_t *bits = p;
-    p += 0u;
-    (void)bits;
-    canon_bin_skip_varint(&p);
-    canon_bin_skip_varint(&p);
+    if (!canon_bin_pass_varint(&p, end)) return false;
+    if (!canon_bin_pass_varint(&p, end)) return false;
     *pp = p;
+    return true;
 }
 
-static uint32_t trees_d_pass_trees_Team(const uint8_t **pp, uint32_t *w) {
+static uint32_t trees_d_pass_trees_Team(const uint8_t **pp, uint32_t *w, const uint8_t *end) {
     const uint8_t *p = *pp;
     switch (w[0] & 0xfffu) {
     case 1u: goto back1;
     default: break;
     }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) return 0u;
         for (w[1] = n1; w[1] != 0u; --w[1]) {
             *pp = p;
             w[0] = 0x100001u;
@@ -1157,55 +1182,63 @@ static uint32_t trees_d_pass_trees_Team(const uint8_t **pp, uint32_t *w) {
         }
     }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) return 0u;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            trees_d_skip_trees_Seat(&p);
+            if (!trees_d_skip_trees_Seat(&p, end)) return 0u;
         }
     }
-    canon_bin_skip_varint(&p);
+    if (!canon_bin_pass_varint(&p, end)) return 0u;
     *pp = p;
     return 1u;
 }
 
-/* Steps over a checked value of trees.Team, a level at a time, its levels in words. */
-static void trees_d_skip_trees_Team(const uint8_t **pp, uint32_t *words) {
+/* Steps over a value of trees.Team, a level at a time, its levels in words, at most left of them: false for one that does not end by end or has more. */
+static bool trees_d_skip_trees_Team(const uint8_t **pp, const uint8_t *end, uint32_t *words, uint32_t left) {
     uint32_t *w = words;
     uint32_t next;
+    if (left == 0u) return false;
+    --left;
     w[0] = 0x100000u;
     for (;;) {
         switch (w[0] >> 12) {
-        case 0x100u: next = trees_d_pass_trees_Team(pp, w); break;
-        default: return;
+        case 0x100u: next = trees_d_pass_trees_Team(pp, w, end); break;
+        default: return false;
         }
         if (next > 2u) {
+            if (left == 0u) return false;
+            --left;
             w += 2u;
             w[0] = next;
         } else if (next == 1u) {
-            if (w == words) return;
+            if (w == words) return true;
+            ++left;
             w -= 2u;
+        } else if (next == 0u) {
+            return false;
         }
     }
 }
 
 /* The first byte of the element that holds place key, of the n read of the list whose count is at offset at; key itself when none does. */
-static uint32_t trees_d_element_trees_Team(const uint8_t *file, uint32_t at, uint32_t n, uint32_t key, uint32_t *words) {
+static uint32_t trees_d_element_trees_Team(const uint8_t *file, uint32_t at, uint32_t n, uint32_t key, const uint8_t *end, uint32_t *words, uint32_t left) {
     const uint8_t *p = file + at;
-    canon_bin_skip_varint(&p);
+    if (!canon_bin_pass_varint(&p, end)) return key;
     for (; n != 0u; --n) {
         const uint32_t first = (uint32_t)(p - file);
-        trees_d_skip_trees_Team(&p, words);
+        if (!trees_d_skip_trees_Team(&p, end, words, left)) return key;
         if ((uint32_t)(p - file) > key) return first;
     }
     return key;
 }
 
 /* The first byte of the element that holds place key, of the n read of the list whose count is at offset at; key itself when none does. */
-static uint32_t trees_d_element_trees_Seat(const uint8_t *file, uint32_t at, uint32_t n, uint32_t key) {
+static uint32_t trees_d_element_trees_Seat(const uint8_t *file, uint32_t at, uint32_t n, uint32_t key, const uint8_t *end) {
     const uint8_t *p = file + at;
-    canon_bin_skip_varint(&p);
+    if (!canon_bin_pass_varint(&p, end)) return key;
     for (; n != 0u; --n) {
         const uint32_t first = (uint32_t)(p - file);
-        trees_d_skip_trees_Seat(&p);
+        if (!trees_d_skip_trees_Seat(&p, end)) return key;
         if ((uint32_t)(p - file) > key) return first;
     }
     return key;
@@ -1232,11 +1265,11 @@ static uint32_t trees_d_step_trees_Team(canon_bin_cursor *c, uint32_t *w, canon_
     default: break;
     }
     {
-        if (!canon_bin_enter(c)) return false;
+        if (!canon_bin_enter(c)) return 0u;
         {
             const uint32_t at1 = canon_bin_offset(c);
             uint32_t n1;
-            if (!canon_bin_read_count(c, 1u, &n1)) return false;
+            if (!canon_bin_read_count(c, 1u, &n1)) return 0u;
             w[3] = n1;
             w[4] = at1;
             while (w[3] != 0u) {
@@ -1254,7 +1287,7 @@ static uint32_t trees_d_step_trees_Team(canon_bin_cursor *c, uint32_t *w, canon_
                 const uint8_t *p = c->file + w[4];
                 const uint32_t i = (uint32_t)canon_bin_get_uvarint(&p) - w[3];
                 if (!canon_bin_judge(s, s->held - 4u * (uint64_t)i, i, canon_bin_compare_varints, c->file, c->err)) {
-                    if (c->err->code == CANON_BIN_KEY_REPEAT) c->err->offset = trees_d_element_trees_Team(c->file, w[4], i, c->err->offset, trees_d_above(s));
+                    if (c->err->code == CANON_BIN_KEY_REPEAT) c->err->offset = trees_d_element_trees_Team(c->file, w[4], i, c->err->offset, c->end, trees_d_above(s), CANON_BIN_LEVELS);
                     return 0u;
                 }
             }
@@ -1262,24 +1295,24 @@ static uint32_t trees_d_step_trees_Team(canon_bin_cursor *c, uint32_t *w, canon_
         canon_bin_leave(c);
     }
     {
-        if (!canon_bin_enter(c)) return false;
+        if (!canon_bin_enter(c)) return 0u;
         {
             const uint32_t at2 = canon_bin_offset(c);
             uint32_t n2;
-            if (!canon_bin_read_count(c, 1u, &n2)) return false;
+            if (!canon_bin_read_count(c, 1u, &n2)) return 0u;
             {
                 const uint64_t mark = s->held;
                 uint32_t i3;
                 for (i3 = 0u; i3 < n2; ++i3) {
                     const uint32_t at3 = canon_bin_offset(c);
                     const uint8_t *key3 = c->p;
-                if (!canon_bin_enter(c) || !trees_d_judge_trees_Seat(c, &key3)) break;
-                canon_bin_leave(c);
-                    if (!trees_d_hold(s, at3, (uint32_t)(key3 - c->file), c->err)) return false;
+                    if (!canon_bin_enter(c) || !trees_d_judge_trees_Seat(c, &key3)) break;
+                    canon_bin_leave(c);
+                    if (!trees_d_hold(s, at3, (uint32_t)(key3 - c->file), c->err)) return 0u;
                 }
                 if (!canon_bin_judge(s, mark, i3, canon_bin_compare_varints, c->file, c->err)) {
-                    if (c->err->code == CANON_BIN_KEY_REPEAT) c->err->offset = trees_d_element_trees_Seat(c->file, at2, i3, c->err->offset);
-                    return false;
+                    if (c->err->code == CANON_BIN_KEY_REPEAT) c->err->offset = trees_d_element_trees_Seat(c->file, at2, i3, c->err->offset, c->end);
+                    return 0u;
                 }
             }
         }
@@ -1287,9 +1320,9 @@ static uint32_t trees_d_step_trees_Team(canon_bin_cursor *c, uint32_t *w, canon_
     }
     {
         w[2] = canon_bin_offset(c);
-        if (!canon_bin_leaf(c)) return false;
+        if (!canon_bin_leaf(c)) return 0u;
         uint32_t x4;
-        if (!canon_bin_read_ordinal(c, 3u, CANON_BIN_MEMBER, trees_d_text(1u), &x4)) return false;
+        if (!canon_bin_read_ordinal(c, 3u, CANON_BIN_MEMBER, trees_d_text(1u), &x4)) return 0u;
     }
     return 1u;
 }
@@ -1353,44 +1386,43 @@ static void trees_d_keys_Teams(const trees_Teams *v, canon_bin_keys *k) {
     k->form = (uint8_t)CANON_BIN_KEYS_STRING;
 }
 
-static void trees_d_fill_trees_Team(const uint8_t *b, const uint8_t **pp, trees_TeamView *out, uint32_t *words) {
+static void trees_d_fill_trees_Team(const uint8_t *b, const uint8_t **pp, trees_TeamView *out, const uint8_t *end, uint32_t *words, uint32_t left) {
     const uint8_t *p = *pp;
     (void)b;
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->under.p_ = p;
         out->under.n_ = n1;
         out->under.at_ = 0u;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            trees_d_skip_trees_Team(&p, words);
+            if (!trees_d_skip_trees_Team(&p, end, words, left)) CANON_C_TRAP();
         }
     }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->staff.p_ = p;
         out->staff.n_ = n1;
         out->staff.at_ = 0u;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            trees_d_skip_trees_Seat(&p);
+            if (!trees_d_skip_trees_Seat(&p, end)) CANON_C_TRAP();
         }
     }
-    out->kind = (trees_Kind)canon_bin_get_uvarint(&p);
+    out->kind = (trees_Kind)canon_bin_take_ordinal(&p, end, 3u);
     *pp = p;
 }
 
-/* The n bytes from p on lie in the file v reads. */
-static bool trees_d_within_Teams(const trees_Teams *v, const unsigned char *p, uint32_t n) {
-    uint32_t end;
-    if (v->b_ == NULL) return false;
-    end = canon_bin_file_end(v->b_, v->head_, v->dir_, v->rows_);
-    return n <= end && (uintptr_t)p - (uintptr_t)v->b_ <= end - n;
+/* The end of the file v reads, NULL for an empty v. */
+static const uint8_t *trees_d_end_Teams(const trees_Teams *v) {
+    return v->b_ == NULL ? NULL : v->b_ + canon_bin_file_end(v->b_, v->head_, v->dir_, v->rows_);
 }
 
-static void trees_d_fill_trees_Seat(const uint8_t *b, const uint8_t **pp, trees_SeatView *out) {
+static void trees_d_fill_trees_Seat(const uint8_t *b, const uint8_t **pp, trees_SeatView *out, const uint8_t *end) {
     const uint8_t *p = *pp;
     (void)b;
-    out->kind = (trees_Kind)canon_bin_get_uvarint(&p);
-    out->n = (uint8_t)canon_bin_get_uvarint(&p);
+    out->kind = (trees_Kind)canon_bin_take_ordinal(&p, end, 3u);
+    out->n = (uint8_t)canon_bin_take_uvarint(&p, end);
     *pp = p;
 }
 
@@ -1432,7 +1464,7 @@ static uint32_t trees_d_step_trees_Expr_neg(canon_bin_cursor *c, uint32_t *w) {
     if (!canon_bin_read_bits(c, 1u, &bits)) return 0u;
     w[1] = (uint32_t)(bits - c->file);
     if (canon_bin_bit(bits, 0u)) {
-        if (!canon_bin_enter(c)) return false;
+        if (!canon_bin_enter(c)) return 0u;
         w[0] = 0x200001u;
         return 0x100000u;
         back1:;
@@ -1448,14 +1480,14 @@ static uint32_t trees_d_step_trees_Expr_some(canon_bin_cursor *c, uint32_t *w, c
     default: break;
     }
     {
-        if (!canon_bin_enter(c)) return false;
+        if (!canon_bin_enter(c)) return 0u;
         {
             uint32_t n1;
-            if (!canon_bin_read_count(c, 8u, &n1)) return false;
+            if (!canon_bin_read_count(c, 8u, &n1)) return 0u;
             const uint8_t *set2;
-            if (!canon_bin_read_bits(c, n1, &set2)) return false;
+            if (!canon_bin_read_bits(c, n1, &set2)) return 0u;
             for (w[1] = trees_d_present(set2, n1); w[1] != 0u; --w[1]) {
-                if (!canon_bin_enter(c)) return false;
+                if (!canon_bin_enter(c)) return 0u;
                 w[0] = 0x300001u;
                 return 0x100000u;
                 back1:;
@@ -1465,21 +1497,21 @@ static uint32_t trees_d_step_trees_Expr_some(canon_bin_cursor *c, uint32_t *w, c
         canon_bin_leave(c);
     }
     {
-        if (!canon_bin_enter(c)) return false;
+        if (!canon_bin_enter(c)) return 0u;
         {
             uint32_t n4;
-            if (!canon_bin_read_count(c, 1u, &n4)) return false;
+            if (!canon_bin_read_count(c, 1u, &n4)) return 0u;
             uint32_t set5[1];
             set5[0] = 0u;
             for (uint32_t i6 = n4; i6 != 0u; --i6) {
                 const uint32_t at6 = canon_bin_offset(c);
-                if (!canon_bin_leaf(c)) return false;
+                if (!canon_bin_leaf(c)) return 0u;
                 uint32_t x7;
-                if (!canon_bin_read_ordinal(c, 3u, CANON_BIN_MEMBER, trees_d_text(1u), &x7)) return false;
+                if (!canon_bin_read_ordinal(c, 3u, CANON_BIN_MEMBER, trees_d_text(1u), &x7)) return 0u;
                 if ((s->words != NULL || s->size == 0u) && trees_d_seen(set5, x7)) return canon_bin_fail(c->err, CANON_BIN_KEY_REPEAT, at6, NULL, NULL, 0u);
             }
             for (w[1] = n4; w[1] != 0u; --w[1]) {
-                if (!canon_bin_enter(c)) return false;
+                if (!canon_bin_enter(c)) return 0u;
                 w[0] = 0x300002u;
                 return 0x100000u;
                 back2:;
@@ -1500,14 +1532,14 @@ static uint32_t trees_d_step_trees_Expr_sum(canon_bin_cursor *c, uint32_t *w) {
     if (!canon_bin_read_bits(c, 1u, &bits)) return 0u;
     w[1] = (uint32_t)(bits - c->file);
     {
-        if (!canon_bin_enter(c)) return false;
+        if (!canon_bin_enter(c)) return 0u;
         {
             const uint32_t at1 = canon_bin_offset(c);
             uint32_t n1;
-            if (!canon_bin_read_count(c, 1u, &n1)) return false;
+            if (!canon_bin_read_count(c, 1u, &n1)) return 0u;
             w[2] = (n1 < 1u ? at1 : 0u);
             for (w[3] = n1; w[3] != 0u; --w[3]) {
-                if (!canon_bin_enter(c)) return false;
+                if (!canon_bin_enter(c)) return 0u;
                 w[0] = 0x400001u;
                 return 0x100000u;
                 back1:;
@@ -1518,9 +1550,9 @@ static uint32_t trees_d_step_trees_Expr_sum(canon_bin_cursor *c, uint32_t *w) {
         canon_bin_leave(c);
     }
     if (canon_bin_bit(bits, 0u)) {
-        if (!canon_bin_leaf(c)) return false;
+        if (!canon_bin_leaf(c)) return 0u;
         canon_str x3;
-        if (!canon_bin_read_str(c, &x3)) return false;
+        if (!canon_bin_read_str(c, &x3)) return 0u;
     }
     return 1u;
 }
@@ -1605,21 +1637,20 @@ static void trees_d_keys_Formulas(const trees_Formulas *v, canon_bin_keys *k) {
     k->form = (uint8_t)CANON_BIN_KEYS_STRING;
 }
 
-static void trees_d_fill_trees_Expr_num(const uint8_t *b, const uint8_t **pp, trees_ExprNumView *out) {
+static void trees_d_fill_trees_Expr_num(const uint8_t *b, const uint8_t **pp, trees_ExprNumView *out, const uint8_t *end) {
     const uint8_t *p = *pp;
     (void)b;
-    out->v = (int64_t)canon_bin_get_svarint(&p);
+    out->v = (int64_t)canon_bin_take_svarint(&p, end);
     *pp = p;
 }
 
-static uint32_t trees_d_pass_trees_Expr(const uint8_t **pp, uint32_t *w) {
+static uint32_t trees_d_pass_trees_Expr(const uint8_t **pp, uint32_t *w, const uint8_t *end) {
     const uint8_t *p = *pp;
-    switch ((uint32_t)canon_bin_get_uvarint(&p)) {
+    uint32_t k;
+    if (!canon_bin_next_ordinal(&p, end, 5u, &k)) return 0u;
+    switch (k) {
     case 0u: {
-        const uint8_t *bits = p;
-        p += 0u;
-        (void)bits;
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) return 0u;
         break;
     }
     case 1u:
@@ -1640,7 +1671,7 @@ static uint32_t trees_d_pass_trees_Expr(const uint8_t **pp, uint32_t *w) {
     return 1u;
 }
 
-static uint32_t trees_d_pass_trees_Expr_neg(const uint8_t **pp, const uint8_t *from, uint32_t *w) {
+static uint32_t trees_d_pass_trees_Expr_neg(const uint8_t **pp, const uint8_t *from, uint32_t *w, const uint8_t *end) {
     const uint8_t *p = *pp;
     const uint8_t *bits = from + ((w[0] & 0xfffu) != 0u ? w[1] : 0u);
     switch (w[0] & 0xfffu) {
@@ -1648,7 +1679,7 @@ static uint32_t trees_d_pass_trees_Expr_neg(const uint8_t **pp, const uint8_t *f
     default: break;
     }
     bits = p;
-    p += 1u;
+    if (!canon_bin_pass(&p, end, 1u)) return 0u;
     w[1] = (uint32_t)(bits - from);
     if (canon_bin_bit(bits, 0u)) {
         *pp = p;
@@ -1660,7 +1691,7 @@ static uint32_t trees_d_pass_trees_Expr_neg(const uint8_t **pp, const uint8_t *f
     return 1u;
 }
 
-static uint32_t trees_d_pass_trees_Expr_some(const uint8_t **pp, uint32_t *w) {
+static uint32_t trees_d_pass_trees_Expr_some(const uint8_t **pp, uint32_t *w, const uint8_t *end) {
     const uint8_t *p = *pp;
     switch (w[0] & 0xfffu) {
     case 2u: goto back2;
@@ -1668,8 +1699,9 @@ static uint32_t trees_d_pass_trees_Expr_some(const uint8_t **pp, uint32_t *w) {
     default: break;
     }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
-        p += (n1 + 7u) / 8u;
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) return 0u;
+        if (!canon_bin_pass(&p, end, (n1 + 7u) / 8u)) return 0u;
         for (w[1] = trees_d_present(p - (n1 + 7u) / 8u, n1); w[1] != 0u; --w[1]) {
             *pp = p;
             w[0] = 0x300002u;
@@ -1678,9 +1710,10 @@ static uint32_t trees_d_pass_trees_Expr_some(const uint8_t **pp, uint32_t *w) {
         }
     }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) return 0u;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            canon_bin_skip_varint(&p);
+            if (!canon_bin_pass_varint(&p, end)) return 0u;
         }
         for (w[1] = n1; w[1] != 0u; --w[1]) {
             *pp = p;
@@ -1693,7 +1726,7 @@ static uint32_t trees_d_pass_trees_Expr_some(const uint8_t **pp, uint32_t *w) {
     return 1u;
 }
 
-static uint32_t trees_d_pass_trees_Expr_sum(const uint8_t **pp, const uint8_t *from, uint32_t *w) {
+static uint32_t trees_d_pass_trees_Expr_sum(const uint8_t **pp, const uint8_t *from, uint32_t *w, const uint8_t *end) {
     const uint8_t *p = *pp;
     const uint8_t *bits = from + ((w[0] & 0xfffu) != 0u ? w[1] : 0u);
     switch (w[0] & 0xfffu) {
@@ -1701,10 +1734,11 @@ static uint32_t trees_d_pass_trees_Expr_sum(const uint8_t **pp, const uint8_t *f
     default: break;
     }
     bits = p;
-    p += 1u;
+    if (!canon_bin_pass(&p, end, 1u)) return 0u;
     w[1] = (uint32_t)(bits - from);
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) return 0u;
         for (w[2] = n1; w[2] != 0u; --w[2]) {
             *pp = p;
             w[0] = 0x400001u;
@@ -1713,67 +1747,75 @@ static uint32_t trees_d_pass_trees_Expr_sum(const uint8_t **pp, const uint8_t *f
         }
     }
     if (canon_bin_bit(bits, 0u)) {
-        (void)canon_bin_get_str(&p);
+        if (!canon_bin_pass_str(&p, end)) return 0u;
     }
     *pp = p;
     return 1u;
 }
 
-/* Steps over a checked value of trees.Expr, a level at a time, its levels in words. */
-static void trees_d_skip_trees_Expr(const uint8_t **pp, uint32_t *words) {
+/* Steps over a value of trees.Expr, a level at a time, its levels in words, at most left of them: false for one that does not end by end or has more. */
+static bool trees_d_skip_trees_Expr(const uint8_t **pp, const uint8_t *end, uint32_t *words, uint32_t left) {
     const uint8_t *const from = *pp;
     uint32_t *w = words;
     uint32_t next;
+    if (left == 0u) return false;
+    --left;
     w[0] = 0x100000u;
     for (;;) {
         switch (w[0] >> 12) {
-        case 0x100u: next = trees_d_pass_trees_Expr(pp, w); break;
-        case 0x200u: next = trees_d_pass_trees_Expr_neg(pp, from, w); break;
-        case 0x300u: next = trees_d_pass_trees_Expr_some(pp, w); break;
-        case 0x400u: next = trees_d_pass_trees_Expr_sum(pp, from, w); break;
-        default: return;
+        case 0x100u: next = trees_d_pass_trees_Expr(pp, w, end); break;
+        case 0x200u: next = trees_d_pass_trees_Expr_neg(pp, from, w, end); break;
+        case 0x300u: next = trees_d_pass_trees_Expr_some(pp, w, end); break;
+        case 0x400u: next = trees_d_pass_trees_Expr_sum(pp, from, w, end); break;
+        default: return false;
         }
         if (next > 2u) {
+            if (left == 0u) return false;
+            --left;
             w += 3u;
             w[0] = next;
         } else if (next == 1u) {
-            if (w == words) return;
+            if (w == words) return true;
+            ++left;
             w -= 3u;
+        } else if (next == 0u) {
+            return false;
         }
     }
 }
 
-static void trees_d_fill_trees_Expr_sum(const uint8_t *b, const uint8_t **pp, trees_ExprSumView *out, uint32_t *words) {
+static void trees_d_fill_trees_Expr_sum(const uint8_t *b, const uint8_t **pp, trees_ExprSumView *out, const uint8_t *end, uint32_t *words, uint32_t left) {
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
-    p += 1u;
+    if (!canon_bin_pass(&p, end, 1u)) CANON_C_TRAP();
     out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->terms.p_ = p;
         out->terms.n_ = n1;
         out->terms.at_ = 0u;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            trees_d_skip_trees_Expr(&p, words);
+            if (!trees_d_skip_trees_Expr(&p, end, words, left)) CANON_C_TRAP();
         }
     }
     if (canon_bin_bit(bits, 0u)) {
-        out->name_ = canon_bin_get_str(&p);
+        out->name_ = canon_bin_take_str(&p, end);
     } else {
         out->name_ = canon_c_str(b, 0u, 0u);
     }
     *pp = p;
 }
 
-static void trees_d_fill_trees_Expr_neg(const uint8_t *b, const uint8_t **pp, trees_ExprNegView *out, uint32_t *words) {
+static void trees_d_fill_trees_Expr_neg(const uint8_t *b, const uint8_t **pp, trees_ExprNegView *out, const uint8_t *end, uint32_t *words, uint32_t left) {
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
-    p += 1u;
+    if (!canon_bin_pass(&p, end, 1u)) CANON_C_TRAP();
     (void)b;
     out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
     if (canon_bin_bit(bits, 0u)) {
         out->of_.p_ = p;
-        trees_d_skip_trees_Expr(&p, words);
+        if (!trees_d_skip_trees_Expr(&p, end, words, left)) CANON_C_TRAP();
         out->of_.at_ = (uint32_t)(p - out->of_.p_);
     } else {
         out->of_.p_ = NULL; out->of_.at_ = 0u;
@@ -1781,44 +1823,46 @@ static void trees_d_fill_trees_Expr_neg(const uint8_t *b, const uint8_t **pp, tr
     *pp = p;
 }
 
-static void trees_d_fill_trees_Expr_some(const uint8_t *b, const uint8_t **pp, trees_ExprSomeView *out, uint32_t *words) {
+static void trees_d_fill_trees_Expr_some(const uint8_t *b, const uint8_t **pp, trees_ExprSomeView *out, const uint8_t *end, uint32_t *words, uint32_t left) {
     const uint8_t *p = *pp;
     (void)b;
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->pair.p_ = p;
         out->pair.n_ = n1;
         out->pair.at_ = (n1 + 7u) / 8u;
-        p += (n1 + 7u) / 8u;
+        if (!canon_bin_pass(&p, end, (n1 + 7u) / 8u)) CANON_C_TRAP();
         for (uint32_t i2 = trees_d_present(p - (n1 + 7u) / 8u, n1); i2 != 0u; --i2) {
-            trees_d_skip_trees_Expr(&p, words);
+            if (!trees_d_skip_trees_Expr(&p, end, words, left)) CANON_C_TRAP();
         }
     }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->by.p_ = p;
         out->by.n_ = n1;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            canon_bin_skip_varint(&p);
+            if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
         }
         out->by.at_ = (uint32_t)(p - out->by.p_);
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            trees_d_skip_trees_Expr(&p, words);
+            if (!trees_d_skip_trees_Expr(&p, end, words, left)) CANON_C_TRAP();
         }
     }
     *pp = p;
 }
 
-static void trees_d_fill_trees_Expr(const uint8_t *b, const uint8_t **pp, trees_ExprView *out, uint32_t *words) {
+static void trees_d_fill_trees_Expr(const uint8_t *b, const uint8_t **pp, trees_ExprView *out, const uint8_t *end, uint32_t *words, uint32_t left) {
     const uint8_t *p = *pp;
-    const uint32_t k = (uint32_t)canon_bin_get_uvarint(&p);
+    const uint32_t k = canon_bin_take_ordinal(&p, end, 5u);
     (void)b;
     out->kind = (trees_ExprKind)k;
     switch (k) {
-    case 0u: trees_d_fill_trees_Expr_num(b, &p, &out->as.num); break;
-    case 1u: trees_d_fill_trees_Expr_sum(b, &p, &out->as.sum, words); break;
-    case 2u: trees_d_fill_trees_Expr_neg(b, &p, &out->as.neg, words); break;
-    case 3u: trees_d_fill_trees_Expr_some(b, &p, &out->as.some, words); break;
+    case 0u: trees_d_fill_trees_Expr_num(b, &p, &out->as.num, end); break;
+    case 1u: trees_d_fill_trees_Expr_sum(b, &p, &out->as.sum, end, words, left); break;
+    case 2u: trees_d_fill_trees_Expr_neg(b, &p, &out->as.neg, end, words, left); break;
+    case 3u: trees_d_fill_trees_Expr_some(b, &p, &out->as.some, end, words, left); break;
     default: break;
     }
     *pp = p;
@@ -1834,14 +1878,14 @@ static trees_d_plain void trees_d_zero_trees_Expr(const uint8_t *b, trees_ExprVi
     trees_d_zero_trees_Expr_num(b, &out->as.num);
 }
 
-static void trees_d_fill_trees_Formula(const uint8_t *b, const uint8_t **pp, trees_FormulaView *out, uint32_t *words) {
+static void trees_d_fill_trees_Formula(const uint8_t *b, const uint8_t **pp, trees_FormulaView *out, const uint8_t *end, uint32_t *words, uint32_t left) {
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
     p += 1u;
     out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
-    trees_d_fill_trees_Expr(b, &p, &out->expr, words);
+    trees_d_fill_trees_Expr(b, &p, &out->expr, end, words, left);
     if (canon_bin_bit(bits, 0u)) {
-        trees_d_fill_trees_Expr(b, &p, &out->spare_, words);
+        trees_d_fill_trees_Expr(b, &p, &out->spare_, end, words, left);
     } else {
         trees_d_zero_trees_Expr(b, &out->spare_);
     }
@@ -1849,12 +1893,9 @@ static void trees_d_fill_trees_Formula(const uint8_t *b, const uint8_t **pp, tre
     *pp = p;
 }
 
-/* The n bytes from p on lie in the file v reads. */
-static bool trees_d_within_Formulas(const trees_Formulas *v, const unsigned char *p, uint32_t n) {
-    uint32_t end;
-    if (v->b_ == NULL) return false;
-    end = canon_bin_file_end(v->b_, v->head_, v->dir_, v->rows_);
-    return n <= end && (uintptr_t)p - (uintptr_t)v->b_ <= end - n;
+/* The end of the file v reads, NULL for an empty v. */
+static const uint8_t *trees_d_end_Formulas(const trees_Formulas *v) {
+    return v->b_ == NULL ? NULL : v->b_ + canon_bin_file_end(v->b_, v->head_, v->dir_, v->rows_);
 }
 
 /* Checks a file of least whole, its head into h. */
@@ -1877,12 +1918,9 @@ static bool trees_d_check_Least(canon_bin_head *h, const uint8_t *bytes, size_t 
     return true;
 }
 
-/* The n bytes from p on lie in the file v reads. */
-static bool trees_d_within_Least(const trees_Least *v, const unsigned char *p, uint32_t n) {
-    uint32_t end;
-    if (v->b_ == NULL) return false;
-    end = canon_bin_file_end(v->b_, v->head_, canon_bin_directory(v->b_), 1u);
-    return n <= end && (uintptr_t)p - (uintptr_t)v->b_ <= end - n;
+/* The end of the file v reads, NULL for an empty v. */
+static const uint8_t *trees_d_end_Least(const trees_Least *v) {
+    return v->b_ == NULL ? NULL : v->b_ + canon_bin_file_end(v->b_, v->head_, canon_bin_directory(v->b_), 1u);
 }
 
 static bool trees_d_judge_trees_Box(canon_bin_cursor *c, canon_bin_scratch *s) {
@@ -1899,8 +1937,8 @@ static bool trees_d_judge_trees_Box(canon_bin_cursor *c, canon_bin_scratch *s) {
     return true;
 }
 
-static uint32_t trees_d_peek_trees_Box(const uint8_t *p, uint32_t *words) {
-    trees_d_skip_trees_Tree(&p, words);
+static uint32_t trees_d_peek_trees_Box(const uint8_t *p, const uint8_t *end, uint32_t *words, uint32_t left) {
+    if (!trees_d_skip_trees_Tree(&p, end, words, left)) return UINT32_MAX;
     return (uint32_t)canon_bin_get_uvarint(&p);
 }
 
@@ -1921,17 +1959,17 @@ static uint32_t trees_d_step_trees_Machine(canon_bin_cursor *c, uint32_t *w, can
     if (!canon_bin_read_bits(c, 2u, &bits)) return 0u;
     w[1] = (uint32_t)(bits - c->file);
     {
-        if (!canon_bin_enter(c)) return false;
+        if (!canon_bin_enter(c)) return 0u;
         {
             uint32_t n1;
-            if (!canon_bin_read_count(c, 1u, &n1)) return false;
+            if (!canon_bin_read_count(c, 1u, &n1)) return 0u;
             for (w[2] = n1; w[2] != 0u; --w[2]) {
-                if (!canon_bin_enter(c)) return false;
+                if (!canon_bin_enter(c)) return 0u;
                 {
                     uint32_t n3;
-                    if (!canon_bin_read_count(c, 1u, &n3)) return false;
+                    if (!canon_bin_read_count(c, 1u, &n3)) return 0u;
                     for (w[3] = n3; w[3] != 0u; --w[3]) {
-                        if (!canon_bin_enter(c)) return false;
+                        if (!canon_bin_enter(c)) return 0u;
                         w[0] = 0x100001u;
                         return 0x200000u;
                         back1:;
@@ -1944,39 +1982,39 @@ static uint32_t trees_d_step_trees_Machine(canon_bin_cursor *c, uint32_t *w, can
         canon_bin_leave(c);
     }
     if (canon_bin_bit(bits, 0u)) {
-        if (!canon_bin_enter(c)) return false;
+        if (!canon_bin_enter(c)) return 0u;
         w[0] = 0x100002u;
         return 0x200000u;
         back2:;
         canon_bin_leave(c);
     }
     {
-        if (!canon_bin_leaf(c)) return false;
+        if (!canon_bin_leaf(c)) return 0u;
         uint32_t x5;
-        if (!canon_bin_read_ordinal(c, 3u, CANON_BIN_MEMBER, trees_d_text(1u), &x5)) return false;
+        if (!canon_bin_read_ordinal(c, 3u, CANON_BIN_MEMBER, trees_d_text(1u), &x5)) return 0u;
         n[4] = x5;
     }
     if (canon_bin_bit(bits, 1u)) {
-        if (!canon_bin_enter(c)) return false;
+        if (!canon_bin_enter(c)) return 0u;
         const uint32_t at6 = canon_bin_offset(c);
         uint32_t x6;
-        if (!canon_bin_read_ordinal(c, 3u, CANON_BIN_ARM, trees_d_text(29u), &x6)) return false;
+        if (!canon_bin_read_ordinal(c, 3u, CANON_BIN_ARM, trees_d_text(29u), &x6)) return 0u;
         n[0] = at6;
         n[1] = x6;
         switch (x6) {
         case 0u: {
-            if (!canon_bin_leaf(c)) return false;
+            if (!canon_bin_leaf(c)) return 0u;
             const uint32_t at7 = canon_bin_offset(c);
             int64_t x7;
-            if (!canon_bin_read_int(c, (-INT64_C(9223372036854775807) - 1), INT64_C(9223372036854775807), NULL, &x7)) return false;
+            if (!canon_bin_read_int(c, (-INT64_C(9223372036854775807) - 1), INT64_C(9223372036854775807), NULL, &x7)) return 0u;
             if (x7 < INT64_C(0) || x7 > INT64_C(10)) return trees_d_refuse(c->err, at7, 4u);
             break;
         }
         case 1u: {
-            if (!canon_bin_leaf(c)) return false;
+            if (!canon_bin_leaf(c)) return 0u;
             const uint32_t at8 = canon_bin_offset(c);
             canon_str x8;
-            if (!canon_bin_read_str(c, &x8)) return false;
+            if (!canon_bin_read_str(c, &x8)) return 0u;
             if ((uint32_t)x8.len < 1u) return trees_d_refuse(c->err, at8, 5u);
             break;
         }
@@ -1986,31 +2024,31 @@ static uint32_t trees_d_step_trees_Machine(canon_bin_cursor *c, uint32_t *w, can
     }
     {
         n[5] = canon_bin_offset(c);
-        if (!canon_bin_enter(c)) return false;
-        if (!trees_d_judge_trees_Box(c, s)) return false;
+        if (!canon_bin_enter(c)) return 0u;
+        if (!trees_d_judge_trees_Box(c, s)) return 0u;
         canon_bin_leave(c);
     }
     {
-        if (!canon_bin_enter(c)) return false;
+        if (!canon_bin_enter(c)) return 0u;
         const uint32_t at9 = canon_bin_offset(c);
         uint32_t x9;
-        if (!canon_bin_read_ordinal(c, 3u, CANON_BIN_ARM, trees_d_text(29u), &x9)) return false;
+        if (!canon_bin_read_ordinal(c, 3u, CANON_BIN_ARM, trees_d_text(29u), &x9)) return 0u;
         n[2] = at9;
         n[3] = x9;
         switch (x9) {
         case 0u: {
-            if (!canon_bin_leaf(c)) return false;
+            if (!canon_bin_leaf(c)) return 0u;
             const uint32_t at10 = canon_bin_offset(c);
             int64_t x10;
-            if (!canon_bin_read_int(c, (-INT64_C(9223372036854775807) - 1), INT64_C(9223372036854775807), NULL, &x10)) return false;
+            if (!canon_bin_read_int(c, (-INT64_C(9223372036854775807) - 1), INT64_C(9223372036854775807), NULL, &x10)) return 0u;
             if (x10 < INT64_C(0) || x10 > INT64_C(10)) return trees_d_refuse(c->err, at10, 6u);
             break;
         }
         case 1u: {
-            if (!canon_bin_leaf(c)) return false;
+            if (!canon_bin_leaf(c)) return 0u;
             const uint32_t at11 = canon_bin_offset(c);
             canon_str x11;
-            if (!canon_bin_read_str(c, &x11)) return false;
+            if (!canon_bin_read_str(c, &x11)) return 0u;
             if ((uint32_t)x11.len < 1u) return trees_d_refuse(c->err, at11, 7u);
             break;
         }
@@ -2019,14 +2057,14 @@ static uint32_t trees_d_step_trees_Machine(canon_bin_cursor *c, uint32_t *w, can
         canon_bin_leave(c);
     }
     {
-        if (!canon_bin_enter(c)) return false;
+        if (!canon_bin_enter(c)) return 0u;
         {
             uint32_t n12;
-            if (!canon_bin_read_count(c, 1u, &n12)) return false;
+            if (!canon_bin_read_count(c, 1u, &n12)) return 0u;
             for (uint32_t i13 = n12; i13 != 0u; --i13) {
-                if (!canon_bin_leaf(c)) return false;
+                if (!canon_bin_leaf(c)) return 0u;
                 int64_t x14;
-                if (!canon_bin_read_int(c, (-INT64_C(9223372036854775807) - 1), INT64_C(9223372036854775807), NULL, &x14)) return false;
+                if (!canon_bin_read_int(c, (-INT64_C(9223372036854775807) - 1), INT64_C(9223372036854775807), NULL, &x14)) return 0u;
             }
         }
         canon_bin_leave(c);
@@ -2039,7 +2077,7 @@ static uint32_t trees_d_step_trees_Machine(canon_bin_cursor *c, uint32_t *w, can
         }
     }
     if (n[2] != 0u) {
-        const uint32_t x16 = trees_d_peek_trees_Box(c->file + n[5], trees_d_above(s));
+        const uint32_t x16 = trees_d_peek_trees_Box(c->file + n[5], c->end, trees_d_above(s), CANON_BIN_LEVELS);
         if (x16 != n[3]) {
             const canon_str text = trees_Kind_ToName((trees_Kind)x16);
             return trees_d_refuse_text(c->err, n[2], 9u, &text);
@@ -2057,21 +2095,21 @@ static uint32_t trees_d_step_trees_Part(canon_bin_cursor *c, uint32_t *w) {
     if (!canon_bin_read_bits(c, 1u, &bits)) return 0u;
     w[1] = (uint32_t)(bits - c->file);
     {
-        if (!canon_bin_leaf(c)) return false;
+        if (!canon_bin_leaf(c)) return 0u;
         canon_str x1;
-        if (!canon_bin_read_str(c, &x1)) return false;
+        if (!canon_bin_read_str(c, &x1)) return 0u;
     }
     if (canon_bin_bit(bits, 0u)) {
-        if (!canon_bin_enter(c)) return false;
+        if (!canon_bin_enter(c)) return 0u;
         w[0] = 0x200001u;
         return 0x100000u;
         back1:;
         canon_bin_leave(c);
     }
     {
-        if (!canon_bin_leaf(c)) return false;
+        if (!canon_bin_leaf(c)) return 0u;
         uint32_t x2;
-        if (!canon_bin_read_ordinal(c, 3u, CANON_BIN_MEMBER, trees_d_text(1u), &x2)) return false;
+        if (!canon_bin_read_ordinal(c, 3u, CANON_BIN_MEMBER, trees_d_text(1u), &x2)) return 0u;
     }
     return 1u;
 }
@@ -2133,17 +2171,15 @@ static void trees_d_keys_Machines(const trees_Machines *v, canon_bin_keys *k) {
     k->form = (uint8_t)CANON_BIN_KEYS_STRING;
 }
 
-static void trees_d_skip_trees_Box(const uint8_t **pp, uint32_t *words) {
+static bool trees_d_skip_trees_Box(const uint8_t **pp, const uint8_t *end, uint32_t *words, uint32_t left) {
     const uint8_t *p = *pp;
-    const uint8_t *bits = p;
-    p += 0u;
-    (void)bits;
-    trees_d_skip_trees_Tree(&p, words);
-    canon_bin_skip_varint(&p);
+    if (!trees_d_skip_trees_Tree(&p, end, words, left)) return false;
+    if (!canon_bin_pass_varint(&p, end)) return false;
     *pp = p;
+    return true;
 }
 
-static uint32_t trees_d_pass_trees_Machine(const uint8_t **pp, const uint8_t *from, uint32_t *w, uint32_t *words) {
+static uint32_t trees_d_pass_trees_Machine(const uint8_t **pp, const uint8_t *from, uint32_t *w, const uint8_t *end, uint32_t *words, uint32_t left) {
     const uint8_t *p = *pp;
     const uint8_t *bits = from + ((w[0] & 0xfffu) != 0u ? w[1] : 0u);
     switch (w[0] & 0xfffu) {
@@ -2152,13 +2188,15 @@ static uint32_t trees_d_pass_trees_Machine(const uint8_t **pp, const uint8_t *fr
     default: break;
     }
     bits = p;
-    p += 1u;
+    if (!canon_bin_pass(&p, end, 1u)) return 0u;
     w[1] = (uint32_t)(bits - from);
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) return 0u;
         for (w[2] = n1; w[2] != 0u; --w[2]) {
             {
-                const uint32_t n3 = (uint32_t)canon_bin_get_uvarint(&p);
+                uint32_t n3;
+                if (!canon_bin_next_count(&p, end, &n3)) return 0u;
                 for (w[3] = n3; w[3] != 0u; --w[3]) {
                     *pp = p;
                     w[0] = 0x100001u;
@@ -2174,43 +2212,52 @@ static uint32_t trees_d_pass_trees_Machine(const uint8_t **pp, const uint8_t *fr
         return 0x200000u;
         back2:;
     }
-    canon_bin_skip_varint(&p);
+    if (!canon_bin_pass_varint(&p, end)) return 0u;
     if (canon_bin_bit(bits, 1u)) {
-        switch ((uint32_t)canon_bin_get_uvarint(&p)) {
+        {
+            uint32_t x2;
+            if (!canon_bin_next_ordinal(&p, end, 3u, &x2)) return 0u;
+            switch (x2) {
+            case 0u: {
+                if (!canon_bin_pass_varint(&p, end)) return 0u;
+                break;
+            }
+            case 1u: {
+                if (!canon_bin_pass_str(&p, end)) return 0u;
+                break;
+            }
+            default: return 0u;
+            }
+        }
+    }
+    if (!trees_d_skip_trees_Box(&p, end, words, left)) return 0u;
+    {
+        uint32_t x1;
+        if (!canon_bin_next_ordinal(&p, end, 3u, &x1)) return 0u;
+        switch (x1) {
         case 0u: {
-            canon_bin_skip_varint(&p);
+            if (!canon_bin_pass_varint(&p, end)) return 0u;
             break;
         }
         case 1u: {
-            (void)canon_bin_get_str(&p);
+            if (!canon_bin_pass_str(&p, end)) return 0u;
             break;
         }
-        default: break;
+        default: return 0u;
         }
     }
-    trees_d_skip_trees_Box(&p, words);
-    switch ((uint32_t)canon_bin_get_uvarint(&p)) {
-    case 0u: {
-        canon_bin_skip_varint(&p);
-        break;
-    }
-    case 1u: {
-        (void)canon_bin_get_str(&p);
-        break;
-    }
-    default: break;
-    }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) return 0u;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            canon_bin_skip_varint(&p);
+            if (!canon_bin_pass_varint(&p, end)) return 0u;
         }
     }
     *pp = p;
     return 1u;
 }
 
-static uint32_t trees_d_pass_trees_Part(const uint8_t **pp, const uint8_t *from, uint32_t *w) {
+static uint32_t trees_d_pass_trees_Part(const uint8_t **pp, const uint8_t *from, uint32_t *w, const uint8_t *end) {
     const uint8_t *p = *pp;
     const uint8_t *bits = from + ((w[0] & 0xfffu) != 0u ? w[1] : 0u);
     switch (w[0] & 0xfffu) {
@@ -2218,165 +2265,158 @@ static uint32_t trees_d_pass_trees_Part(const uint8_t **pp, const uint8_t *from,
     default: break;
     }
     bits = p;
-    p += 1u;
+    if (!canon_bin_pass(&p, end, 1u)) return 0u;
     w[1] = (uint32_t)(bits - from);
-    (void)canon_bin_get_str(&p);
+    if (!canon_bin_pass_str(&p, end)) return 0u;
     if (canon_bin_bit(bits, 0u)) {
         *pp = p;
         w[0] = 0x200001u;
         return 0x100000u;
         back1:;
     }
-    canon_bin_skip_varint(&p);
+    if (!canon_bin_pass_varint(&p, end)) return 0u;
     *pp = p;
     return 1u;
 }
 
-/* Steps over a checked value of trees.Part, a level at a time, its levels in words. */
-static void trees_d_skip_trees_Part(const uint8_t **pp, uint32_t *words) {
+/* Steps over a value of the class of trees.Machine's cycle whose state is first, a level at a time, its levels in words, at most left of them: false for one that does not end by end or has more. */
+static bool trees_d_skip_cycle_trees_Machine(const uint8_t **pp, const uint8_t *end, uint32_t *words, uint32_t left, uint32_t first) {
     const uint8_t *const from = *pp;
     uint32_t *w = words;
     uint32_t next;
-    w[0] = 0x200000u;
+    if (left == 0u) return false;
+    --left;
+    w[0] = first;
     for (;;) {
         switch (w[0] >> 12) {
-        case 0x100u: next = trees_d_pass_trees_Machine(pp, from, w, w + 4); break;
-        case 0x200u: next = trees_d_pass_trees_Part(pp, from, w); break;
-        default: return;
+        case 0x100u: next = trees_d_pass_trees_Machine(pp, from, w, end, w + 4, left); break;
+        case 0x200u: next = trees_d_pass_trees_Part(pp, from, w, end); break;
+        default: return false;
         }
         if (next > 2u) {
+            if (left == 0u) return false;
+            --left;
             w += 4u;
             w[0] = next;
         } else if (next == 1u) {
-            if (w == words) return;
+            if (w == words) return true;
+            ++left;
             w -= 4u;
+        } else if (next == 0u) {
+            return false;
         }
     }
 }
 
-static void trees_d_fill_trees_Box(const uint8_t *b, const uint8_t **pp, trees_BoxView *out, uint32_t *words) {
+static bool trees_d_skip_trees_Part(const uint8_t **pp, const uint8_t *end, uint32_t *words, uint32_t left) {
+    return trees_d_skip_cycle_trees_Machine(pp, end, words, left, 0x200000u);
+}
+
+static void trees_d_fill_trees_Box(const uint8_t *b, const uint8_t **pp, trees_BoxView *out, const uint8_t *end, uint32_t *words, uint32_t left) {
     const uint8_t *p = *pp;
-    trees_d_fill_trees_Tree(b, &p, &out->tree, words);
-    out->kind = (trees_Kind)canon_bin_get_uvarint(&p);
+    trees_d_fill_trees_Tree(b, &p, &out->tree, end, words, left);
+    out->kind = (trees_Kind)canon_bin_take_ordinal(&p, end, 3u);
     *pp = p;
 }
 
-static void trees_d_fill_trees_Machine(const uint8_t *b, const uint8_t **pp, trees_MachineView *out, uint32_t *words) {
+static void trees_d_fill_trees_Machine(const uint8_t *b, const uint8_t **pp, trees_MachineView *out, const uint8_t *end, uint32_t *words, uint32_t left) {
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
-    p += 1u;
+    if (!canon_bin_pass(&p, end, 1u)) CANON_C_TRAP();
     out->has_[0] = (uint8_t)((canon_bin_bit(bits, 0u) ? 1u : 0u) | (canon_bin_bit(bits, 1u) ? 2u : 0u));
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->parts.p_ = p;
         out->parts.n_ = n1;
         out->parts.at_ = 0u;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
             {
-                const uint32_t n3 = (uint32_t)canon_bin_get_uvarint(&p);
+                uint32_t n3;
+                if (!canon_bin_next_count(&p, end, &n3)) CANON_C_TRAP();
                 for (uint32_t i4 = n3; i4 != 0u; --i4) {
-                    trees_d_skip_trees_Part(&p, words);
+                    if (!trees_d_skip_trees_Part(&p, end, words, left)) CANON_C_TRAP();
                 }
             }
         }
     }
     if (canon_bin_bit(bits, 0u)) {
         out->first_.p_ = p;
-        trees_d_skip_trees_Part(&p, words);
+        if (!trees_d_skip_trees_Part(&p, end, words, left)) CANON_C_TRAP();
         out->first_.at_ = (uint32_t)(p - out->first_.p_);
     } else {
         out->first_.p_ = NULL; out->first_.at_ = 0u;
     }
-    out->kind = (trees_Kind)canon_bin_get_uvarint(&p);
+    out->kind = (trees_Kind)canon_bin_take_ordinal(&p, end, 3u);
     if (canon_bin_bit(bits, 1u)) {
-        switch ((uint32_t)canon_bin_get_uvarint(&p)) {
+        switch (canon_bin_take_ordinal(&p, end, 3u)) {
         case 0u: {
             out->pick_.branch = (trees_PickBranch)0;
-            out->pick_.as.num = (int64_t)canon_bin_get_svarint(&p);
+            out->pick_.as.num = (int64_t)canon_bin_take_svarint(&p, end);
             break;
         }
         case 1u: {
             out->pick_.branch = (trees_PickBranch)1;
-            out->pick_.as.text = canon_bin_get_str(&p);
+            out->pick_.as.text = canon_bin_take_str(&p, end);
             break;
         }
-        default: break;
+        default: CANON_C_TRAP();
         }
     } else {
         out->pick_.branch = (trees_PickBranch)0;
         out->pick_.as.num = (int64_t)0;
     }
-    trees_d_fill_trees_Box(b, &p, &out->box, words);
-    switch ((uint32_t)canon_bin_get_uvarint(&p)) {
+    trees_d_fill_trees_Box(b, &p, &out->box, end, words, left);
+    switch (canon_bin_take_ordinal(&p, end, 3u)) {
     case 0u: {
         out->far.branch = (trees_PickBranch)0;
-        out->far.as.num = (int64_t)canon_bin_get_svarint(&p);
+        out->far.as.num = (int64_t)canon_bin_take_svarint(&p, end);
         break;
     }
     case 1u: {
         out->far.branch = (trees_PickBranch)1;
-        out->far.as.text = canon_bin_get_str(&p);
+        out->far.as.text = canon_bin_take_str(&p, end);
         break;
     }
-    default: break;
+    default: CANON_C_TRAP();
     }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->ns.p_ = p;
         out->ns.n_ = n1;
         out->ns.at_ = 0u;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            canon_bin_skip_varint(&p);
+            if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
         }
     }
     *pp = p;
 }
 
-/* The n bytes from p on lie in the file v reads. */
-static bool trees_d_within_Machines(const trees_Machines *v, const unsigned char *p, uint32_t n) {
-    uint32_t end;
-    if (v->b_ == NULL) return false;
-    end = canon_bin_file_end(v->b_, v->head_, v->dir_, v->rows_);
-    return n <= end && (uintptr_t)p - (uintptr_t)v->b_ <= end - n;
+/* The end of the file v reads, NULL for an empty v. */
+static const uint8_t *trees_d_end_Machines(const trees_Machines *v) {
+    return v->b_ == NULL ? NULL : v->b_ + canon_bin_file_end(v->b_, v->head_, v->dir_, v->rows_);
 }
 
-/* Steps over a checked value of trees.Machine, a level at a time, its levels in words. */
-static void trees_d_skip_trees_Machine(const uint8_t **pp, uint32_t *words) {
-    const uint8_t *const from = *pp;
-    uint32_t *w = words;
-    uint32_t next;
-    w[0] = 0x100000u;
-    for (;;) {
-        switch (w[0] >> 12) {
-        case 0x100u: next = trees_d_pass_trees_Machine(pp, from, w, w + 4); break;
-        case 0x200u: next = trees_d_pass_trees_Part(pp, from, w); break;
-        default: return;
-        }
-        if (next > 2u) {
-            w += 4u;
-            w[0] = next;
-        } else if (next == 1u) {
-            if (w == words) return;
-            w -= 4u;
-        }
-    }
+static bool trees_d_skip_trees_Machine(const uint8_t **pp, const uint8_t *end, uint32_t *words, uint32_t left) {
+    return trees_d_skip_cycle_trees_Machine(pp, end, words, left, 0x100000u);
 }
 
-static void trees_d_fill_trees_Part(const uint8_t *b, const uint8_t **pp, trees_PartView *out, uint32_t *words) {
+static void trees_d_fill_trees_Part(const uint8_t *b, const uint8_t **pp, trees_PartView *out, const uint8_t *end, uint32_t *words, uint32_t left) {
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
-    p += 1u;
+    if (!canon_bin_pass(&p, end, 1u)) CANON_C_TRAP();
     (void)b;
     out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
-    out->name = canon_bin_get_str(&p);
+    out->name = canon_bin_take_str(&p, end);
     if (canon_bin_bit(bits, 0u)) {
         out->made_.p_ = p;
-        trees_d_skip_trees_Machine(&p, words);
+        if (!trees_d_skip_trees_Machine(&p, end, words, left)) CANON_C_TRAP();
         out->made_.at_ = (uint32_t)(p - out->made_.p_);
     } else {
         out->made_.p_ = NULL; out->made_.at_ = 0u;
     }
-    out->kind = (trees_Kind)canon_bin_get_uvarint(&p);
+    out->kind = (trees_Kind)canon_bin_take_ordinal(&p, end, 3u);
     *pp = p;
 }
 
@@ -2515,38 +2555,40 @@ static trees_d_plain void trees_d_zero_trees_Tree(const uint8_t *b, trees_TreeVi
     out->kids.p_ = b; out->kids.at_ = 0u; out->kids.n_ = 0u;
 }
 
-static void trees_d_fill_trees_Holder(const uint8_t *b, const uint8_t **pp, trees_HolderView *out, uint32_t *words) {
+static void trees_d_fill_trees_Holder(const uint8_t *b, const uint8_t **pp, trees_HolderView *out, const uint8_t *end, uint32_t *words, uint32_t left) {
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
     p += 1u;
     out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
-    trees_d_fill_trees_Tree(b, &p, &out->tree, words);
+    trees_d_fill_trees_Tree(b, &p, &out->tree, end, words, left);
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->all.p_ = p;
         out->all.n_ = n1;
         out->all.at_ = 0u;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            trees_d_skip_trees_Tree(&p, words);
+            if (!trees_d_skip_trees_Tree(&p, end, words, left)) CANON_C_TRAP();
         }
     }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->by.p_ = p;
         out->by.n_ = n1;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            canon_bin_skip_varint(&p);
+            if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
         }
         out->by.at_ = (uint32_t)(p - out->by.p_);
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            trees_d_skip_trees_Tree(&p, words);
+            if (!trees_d_skip_trees_Tree(&p, end, words, left)) CANON_C_TRAP();
         }
     }
     out->code = (uint8_t)canon_bin_get_uvarint(&p);
     out->key = canon_bin_get_str(&p);
     out->n = (int64_t)canon_bin_get_svarint(&p);
     if (canon_bin_bit(bits, 0u)) {
-        trees_d_fill_trees_Tree(b, &p, &out->shown_, words);
+        trees_d_fill_trees_Tree(b, &p, &out->shown_, end, words, left);
     } else {
         trees_d_zero_trees_Tree(b, &out->shown_);
     }
@@ -2554,27 +2596,27 @@ static void trees_d_fill_trees_Holder(const uint8_t *b, const uint8_t **pp, tree
     out->at.n_ = 3u;
     out->at.at_ = 0u;
     for (uint32_t i1 = 3u; i1 != 0u; --i1) {
-        trees_d_skip_trees_Tree(&p, words);
+        if (!trees_d_skip_trees_Tree(&p, end, words, left)) CANON_C_TRAP();
     }
     *pp = p;
 }
 
-/* The n bytes from p on lie in the file v reads. */
-static bool trees_d_within_Holders(const trees_Holders *v, const unsigned char *p, uint32_t n) {
-    uint32_t end;
-    if (v->b_ == NULL) return false;
-    end = canon_bin_file_end(v->b_, v->head_, v->dir_, v->rows_);
-    return n <= end && (uintptr_t)p - (uintptr_t)v->b_ <= end - n;
+/* The end of the file v reads, NULL for an empty v. */
+static const uint8_t *trees_d_end_Holders(const trees_Holders *v) {
+    return v->b_ == NULL ? NULL : v->b_ + canon_bin_file_end(v->b_, v->head_, v->dir_, v->rows_);
 }
 
-static void trees_d_cell_Holders_AtCell(const trees_Holders *v, canon_list l, uint32_t i, trees_TreeView *out, uint32_t *words) {
+static void trees_d_cell_Holders_AtCell(const trees_Holders *v, canon_list l, uint32_t i, trees_TreeView *out) {
+    uint32_t words[CANON_BIN_LEVELS * 2u];
+    const uint32_t left = CANON_BIN_LEVELS;
     const uint8_t *const b = v->b_;
-    if (i >= l.n_ || !trees_d_within_Holders(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
+    const uint8_t *const end = trees_d_end_Holders(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        trees_d_skip_trees_Tree(&p, words);
+        if (!trees_d_skip_trees_Tree(&p, end, words, left)) CANON_C_TRAP();
     }
-    trees_d_fill_trees_Tree(b, &p, &(*out), words);
+    trees_d_fill_trees_Tree(b, &p, &(*out), end, words, left);
 }
 
 static uint32_t trees_d_step_own_Bough(canon_bin_cursor *c, uint32_t *w) {
@@ -2598,14 +2640,14 @@ static uint32_t trees_d_step_own_Bough_fork(canon_bin_cursor *c, uint32_t *w) {
     if (!canon_bin_read_bits(c, 2u, &bits)) return 0u;
     w[1] = (uint32_t)(bits - c->file);
     if (canon_bin_bit(bits, 0u)) {
-        if (!canon_bin_enter(c)) return false;
+        if (!canon_bin_enter(c)) return 0u;
         w[0] = 0x200001u;
         return 0x100000u;
         back1:;
         canon_bin_leave(c);
     }
     if (canon_bin_bit(bits, 1u)) {
-        if (!canon_bin_enter(c)) return false;
+        if (!canon_bin_enter(c)) return 0u;
         w[0] = 0x200002u;
         return 0x100000u;
         back2:;
@@ -2651,25 +2693,25 @@ static uint32_t trees_d_step_own_Root(canon_bin_cursor *c, uint32_t *w, canon_bi
     if (!canon_bin_read_bits(c, 1u, &bits)) return 0u;
     w[1] = (uint32_t)(bits - c->file);
     {
-        if (!canon_bin_leaf(c)) return false;
+        if (!canon_bin_leaf(c)) return 0u;
         int64_t x1;
-        if (!canon_bin_read_int(c, (-INT64_C(9223372036854775807) - 1), INT64_C(9223372036854775807), NULL, &x1)) return false;
+        if (!canon_bin_read_int(c, (-INT64_C(9223372036854775807) - 1), INT64_C(9223372036854775807), NULL, &x1)) return 0u;
     }
     if (canon_bin_bit(bits, 0u)) {
-        if (!canon_bin_enter(c)) return false;
+        if (!canon_bin_enter(c)) return 0u;
         w[0] = 0x100001u;
         return 0x100000u;
         back1:;
         canon_bin_leave(c);
     }
     {
-        if (!canon_bin_enter(c)) return false;
+        if (!canon_bin_enter(c)) return 0u;
         {
             uint32_t n2;
-            if (!canon_bin_read_count(c, 1u, &n2)) return false;
+            if (!canon_bin_read_count(c, 1u, &n2)) return 0u;
             for (uint32_t i3 = n2; i3 != 0u; --i3) {
-                if (!canon_bin_enter(c)) return false;
-                if (!trees_d_judge_own_Bough(c, s)) return false;
+                if (!canon_bin_enter(c)) return 0u;
+                if (!trees_d_judge_own_Bough(c, s)) return 0u;
                 canon_bin_leave(c);
             }
         }
@@ -2782,9 +2824,11 @@ static void trees_d_keys_Guests(const trees_Guests *v, canon_bin_keys *k) {
     k->form = (uint8_t)CANON_BIN_KEYS_STRING;
 }
 
-static uint32_t trees_d_pass_own_Bough(const uint8_t **pp, uint32_t *w) {
+static uint32_t trees_d_pass_own_Bough(const uint8_t **pp, uint32_t *w, const uint8_t *end) {
     const uint8_t *p = *pp;
-    switch ((uint32_t)canon_bin_get_uvarint(&p)) {
+    uint32_t k;
+    if (!canon_bin_next_ordinal(&p, end, 2u, &k)) return 0u;
+    switch (k) {
     case 1u:
         w[0] = 0x200000u;
         *pp = p;
@@ -2795,7 +2839,7 @@ static uint32_t trees_d_pass_own_Bough(const uint8_t **pp, uint32_t *w) {
     return 1u;
 }
 
-static uint32_t trees_d_pass_own_Bough_fork(const uint8_t **pp, const uint8_t *from, uint32_t *w) {
+static uint32_t trees_d_pass_own_Bough_fork(const uint8_t **pp, const uint8_t *from, uint32_t *w, const uint8_t *end) {
     const uint8_t *p = *pp;
     const uint8_t *bits = from + ((w[0] & 0xfffu) != 0u ? w[1] : 0u);
     switch (w[0] & 0xfffu) {
@@ -2804,7 +2848,7 @@ static uint32_t trees_d_pass_own_Bough_fork(const uint8_t **pp, const uint8_t *f
     default: break;
     }
     bits = p;
-    p += 1u;
+    if (!canon_bin_pass(&p, end, 1u)) return 0u;
     w[1] = (uint32_t)(bits - from);
     if (canon_bin_bit(bits, 0u)) {
         *pp = p;
@@ -2822,29 +2866,36 @@ static uint32_t trees_d_pass_own_Bough_fork(const uint8_t **pp, const uint8_t *f
     return 1u;
 }
 
-/* Steps over a checked value of own.Bough, a level at a time, its levels in words. */
-static void trees_d_skip_own_Bough(const uint8_t **pp, uint32_t *words) {
+/* Steps over a value of own.Bough, a level at a time, its levels in words, at most left of them: false for one that does not end by end or has more. */
+static bool trees_d_skip_own_Bough(const uint8_t **pp, const uint8_t *end, uint32_t *words, uint32_t left) {
     const uint8_t *const from = *pp;
     uint32_t *w = words;
     uint32_t next;
+    if (left == 0u) return false;
+    --left;
     w[0] = 0x100000u;
     for (;;) {
         switch (w[0] >> 12) {
-        case 0x100u: next = trees_d_pass_own_Bough(pp, w); break;
-        case 0x200u: next = trees_d_pass_own_Bough_fork(pp, from, w); break;
-        default: return;
+        case 0x100u: next = trees_d_pass_own_Bough(pp, w, end); break;
+        case 0x200u: next = trees_d_pass_own_Bough_fork(pp, from, w, end); break;
+        default: return false;
         }
         if (next > 2u) {
+            if (left == 0u) return false;
+            --left;
             w += 2u;
             w[0] = next;
         } else if (next == 1u) {
-            if (w == words) return;
+            if (w == words) return true;
+            ++left;
             w -= 2u;
+        } else if (next == 0u) {
+            return false;
         }
     }
 }
 
-static uint32_t trees_d_pass_own_Root(const uint8_t **pp, const uint8_t *from, uint32_t *w, uint32_t *words) {
+static uint32_t trees_d_pass_own_Root(const uint8_t **pp, const uint8_t *from, uint32_t *w, const uint8_t *end, uint32_t *words, uint32_t left) {
     const uint8_t *p = *pp;
     const uint8_t *bits = from + ((w[0] & 0xfffu) != 0u ? w[1] : 0u);
     switch (w[0] & 0xfffu) {
@@ -2852,9 +2903,9 @@ static uint32_t trees_d_pass_own_Root(const uint8_t **pp, const uint8_t *from, u
     default: break;
     }
     bits = p;
-    p += 1u;
+    if (!canon_bin_pass(&p, end, 1u)) return 0u;
     w[1] = (uint32_t)(bits - from);
-    canon_bin_skip_varint(&p);
+    if (!canon_bin_pass_varint(&p, end)) return 0u;
     if (canon_bin_bit(bits, 0u)) {
         *pp = p;
         w[0] = 0x100001u;
@@ -2862,114 +2913,122 @@ static uint32_t trees_d_pass_own_Root(const uint8_t **pp, const uint8_t *from, u
         back1:;
     }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) return 0u;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            trees_d_skip_own_Bough(&p, words);
+            if (!trees_d_skip_own_Bough(&p, end, words, left)) return 0u;
         }
     }
     *pp = p;
     return 1u;
 }
 
-/* Steps over a checked value of own.Root, a level at a time, its levels in words. */
-static void trees_d_skip_own_Root(const uint8_t **pp, uint32_t *words) {
+/* Steps over a value of own.Root, a level at a time, its levels in words, at most left of them: false for one that does not end by end or has more. */
+static bool trees_d_skip_own_Root(const uint8_t **pp, const uint8_t *end, uint32_t *words, uint32_t left) {
     const uint8_t *const from = *pp;
     uint32_t *w = words;
     uint32_t next;
+    if (left == 0u) return false;
+    --left;
     w[0] = 0x100000u;
     for (;;) {
         switch (w[0] >> 12) {
-        case 0x100u: next = trees_d_pass_own_Root(pp, from, w, w + 2); break;
-        default: return;
+        case 0x100u: next = trees_d_pass_own_Root(pp, from, w, end, w + 2, left); break;
+        default: return false;
         }
         if (next > 2u) {
+            if (left == 0u) return false;
+            --left;
             w += 2u;
             w[0] = next;
         } else if (next == 1u) {
-            if (w == words) return;
+            if (w == words) return true;
+            ++left;
             w -= 2u;
+        } else if (next == 0u) {
+            return false;
         }
     }
 }
 
-static void trees_d_fill_own_Root(const uint8_t *b, const uint8_t **pp, own_RootView *out, uint32_t *words) {
+static void trees_d_fill_own_Root(const uint8_t *b, const uint8_t **pp, own_RootView *out, const uint8_t *end, uint32_t *words, uint32_t left) {
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
-    p += 1u;
+    if (!canon_bin_pass(&p, end, 1u)) CANON_C_TRAP();
     (void)b;
     out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
-    out->n = (int64_t)canon_bin_get_svarint(&p);
+    out->n = (int64_t)canon_bin_take_svarint(&p, end);
     if (canon_bin_bit(bits, 0u)) {
         out->down_.p_ = p;
-        trees_d_skip_own_Root(&p, words);
+        if (!trees_d_skip_own_Root(&p, end, words, left)) CANON_C_TRAP();
         out->down_.at_ = (uint32_t)(p - out->down_.p_);
     } else {
         out->down_.p_ = NULL; out->down_.at_ = 0u;
     }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->limbs.p_ = p;
         out->limbs.n_ = n1;
         out->limbs.at_ = 0u;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            trees_d_skip_own_Bough(&p, words);
+            if (!trees_d_skip_own_Bough(&p, end, words, left)) CANON_C_TRAP();
         }
     }
     *pp = p;
 }
 
-static void trees_d_fill_trees_Guest(const uint8_t *b, const uint8_t **pp, trees_GuestView *out, uint32_t *words) {
+static void trees_d_fill_trees_Guest(const uint8_t *b, const uint8_t **pp, trees_GuestView *out, const uint8_t *end, uint32_t *words, uint32_t left) {
     const uint8_t *p = *pp;
-    trees_d_fill_own_Root(b, &p, &out->root, words);
+    trees_d_fill_own_Root(b, &p, &out->root, end, words, left);
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->roots.p_ = p;
         out->roots.n_ = n1;
         out->roots.at_ = (n1 + 7u) / 8u;
-        p += (n1 + 7u) / 8u;
+        if (!canon_bin_pass(&p, end, (n1 + 7u) / 8u)) CANON_C_TRAP();
         for (uint32_t i2 = trees_d_present(p - (n1 + 7u) / 8u, n1); i2 != 0u; --i2) {
-            trees_d_skip_own_Root(&p, words);
+            if (!trees_d_skip_own_Root(&p, end, words, left)) CANON_C_TRAP();
         }
     }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->by.p_ = p;
         out->by.n_ = n1;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            (void)canon_bin_get_str(&p);
+            if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
         }
         out->by.at_ = (uint32_t)(p - out->by.p_);
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            trees_d_skip_own_Bough(&p, words);
+            if (!trees_d_skip_own_Bough(&p, end, words, left)) CANON_C_TRAP();
         }
     }
     *pp = p;
 }
 
-/* The n bytes from p on lie in the file v reads. */
-static bool trees_d_within_Guests(const trees_Guests *v, const unsigned char *p, uint32_t n) {
-    uint32_t end;
-    if (v->b_ == NULL) return false;
-    end = canon_bin_file_end(v->b_, v->head_, v->dir_, v->rows_);
-    return n <= end && (uintptr_t)p - (uintptr_t)v->b_ <= end - n;
+/* The end of the file v reads, NULL for an empty v. */
+static const uint8_t *trees_d_end_Guests(const trees_Guests *v) {
+    return v->b_ == NULL ? NULL : v->b_ + canon_bin_file_end(v->b_, v->head_, v->dir_, v->rows_);
 }
 
-static void trees_d_fill_own_Bough_fork(const uint8_t *b, const uint8_t **pp, own_BoughForkView *out, uint32_t *words) {
+static void trees_d_fill_own_Bough_fork(const uint8_t *b, const uint8_t **pp, own_BoughForkView *out, const uint8_t *end, uint32_t *words, uint32_t left) {
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
-    p += 1u;
+    if (!canon_bin_pass(&p, end, 1u)) CANON_C_TRAP();
     (void)b;
     out->has_[0] = (uint8_t)((canon_bin_bit(bits, 0u) ? 1u : 0u) | (canon_bin_bit(bits, 1u) ? 2u : 0u));
     if (canon_bin_bit(bits, 0u)) {
         out->l_.p_ = p;
-        trees_d_skip_own_Bough(&p, words);
+        if (!trees_d_skip_own_Bough(&p, end, words, left)) CANON_C_TRAP();
         out->l_.at_ = (uint32_t)(p - out->l_.p_);
     } else {
         out->l_.p_ = NULL; out->l_.at_ = 0u;
     }
     if (canon_bin_bit(bits, 1u)) {
         out->r_.p_ = p;
-        trees_d_skip_own_Bough(&p, words);
+        if (!trees_d_skip_own_Bough(&p, end, words, left)) CANON_C_TRAP();
         out->r_.at_ = (uint32_t)(p - out->r_.p_);
     } else {
         out->r_.p_ = NULL; out->r_.at_ = 0u;
@@ -2977,13 +3036,13 @@ static void trees_d_fill_own_Bough_fork(const uint8_t *b, const uint8_t **pp, ow
     *pp = p;
 }
 
-static void trees_d_fill_own_Bough(const uint8_t *b, const uint8_t **pp, own_BoughView *out, uint32_t *words) {
+static void trees_d_fill_own_Bough(const uint8_t *b, const uint8_t **pp, own_BoughView *out, const uint8_t *end, uint32_t *words, uint32_t left) {
     const uint8_t *p = *pp;
-    const uint32_t k = (uint32_t)canon_bin_get_uvarint(&p);
+    const uint32_t k = canon_bin_take_ordinal(&p, end, 2u);
     (void)b;
     out->kind = (own_BoughKind)k;
     switch (k) {
-    case 1u: trees_d_fill_own_Bough_fork(b, &p, &out->as.fork, words); break;
+    case 1u: trees_d_fill_own_Bough_fork(b, &p, &out->as.fork, end, words, left); break;
     default: break;
     }
     *pp = p;
@@ -3057,34 +3116,43 @@ bool trees_d_Trees_Retired_L004539554f030d5c(const trees_Trees *v, trees_TreesRo
 
 void trees_d_Trees_Read_L004539554f030d5c(const trees_Trees *v, trees_TreesRow row, trees_TreeView *out) {
     uint32_t words[CANON_BIN_LEVELS * 2u];
+    const uint32_t left = CANON_BIN_LEVELS;
     uint32_t len;
     const uint8_t *p;
     if (row.i_ >= v->rows_) CANON_C_TRAP();
     p = canon_bin_row_at(v->b_, v->head_, v->dir_, v->rows_, row.i_, &len);
-    trees_d_fill_trees_Tree(v->b_, &p, out, words);
+    const uint8_t *const end = p + len;
+    trees_d_fill_trees_Tree(v->b_, &p, out, end, words, left);
 }
 
 void trees_d_Trees_ReadRec_L004539554f030d5c(const trees_Trees *v, canon_rec h, trees_TreeView *out) {
     uint32_t words[CANON_BIN_LEVELS * 2u];
-    const uint8_t *p = h.p_;
-    if (h.at_ == 0u || !trees_d_within_Trees(v, h.p_, h.at_)) CANON_C_TRAP();
-    trees_d_fill_trees_Tree(v->b_, &p, out, words);
+    const uint32_t left = CANON_BIN_LEVELS;
+    const uint8_t *const end = trees_d_end_Trees(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, h.p_, h.at_);
+    if (h.at_ == 0u || p == NULL) CANON_C_TRAP();
+    p = h.p_;
+    trees_d_fill_trees_Tree(v->b_, &p, out, end, words, left);
 }
 
 void trees_d_Trees_Kids_ReadAt_L004539554f030d5c(const trees_Trees *v, canon_list l, uint32_t i, trees_TreeView *out) {
     uint32_t words[CANON_BIN_LEVELS * 2u];
+    const uint32_t left = CANON_BIN_LEVELS;
     const uint8_t *const b = v->b_;
-    if (i >= l.n_ || !trees_d_within_Trees(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
+    const uint8_t *const end = trees_d_end_Trees(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        trees_d_skip_trees_Tree(&p, words);
+        if (!trees_d_skip_trees_Tree(&p, end, words, left)) CANON_C_TRAP();
     }
-    trees_d_fill_trees_Tree(b, &p, &(*out), words);
+    trees_d_fill_trees_Tree(b, &p, &(*out), end, words, left);
 }
 
 void trees_d_Trees_Kids_Begin_L004539554f030d5c(const trees_Trees *v, canon_list l, canon_cursor *cur) {
-    if (!trees_d_within_Trees(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_;
+    const uint8_t *const end = trees_d_end_Trees(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
     cur->at_ = 0u;
     cur->i_ = 0u;
@@ -3093,14 +3161,14 @@ void trees_d_Trees_Kids_Begin_L004539554f030d5c(const trees_Trees *v, canon_list
 
 bool trees_d_Trees_Kids_Next_L004539554f030d5c(const trees_Trees *v, canon_cursor *cur, trees_TreeView *out) {
     uint32_t words[CANON_BIN_LEVELS * 2u];
+    const uint32_t left = CANON_BIN_LEVELS;
     const uint8_t *const b = v->b_;
-    if (!trees_d_within_Trees(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = trees_d_end_Trees(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        trees_d_fill_trees_Tree(b, &p, &(*out), words);
-        cur->p_ = p;
-    }
+    trees_d_fill_trees_Tree(b, &p, &(*out), end, words, left);
+    cur->p_ = p;
     ++cur->i_;
     return true;
 }
@@ -3150,18 +3218,23 @@ bool trees_d_Chains_Find_La0d59f6792480ae2(const trees_Chains *v, int64_t key, t
 
 void trees_d_Chains_Read_La0d59f6792480ae2(const trees_Chains *v, trees_ChainsRow row, trees_ChainView *out) {
     uint32_t words[CANON_BIN_LEVELS * 2u];
+    const uint32_t left = CANON_BIN_LEVELS;
     uint32_t len;
     const uint8_t *p;
     if (row.i_ >= v->rows_) CANON_C_TRAP();
     p = canon_bin_row_at(v->b_, v->head_, v->dir_, v->rows_, row.i_, &len);
-    trees_d_fill_trees_Chain(v->b_, &p, out, words);
+    const uint8_t *const end = p + len;
+    trees_d_fill_trees_Chain(v->b_, &p, out, end, words, left);
 }
 
 void trees_d_Chains_ReadRec_La0d59f6792480ae2(const trees_Chains *v, canon_rec h, trees_ChainView *out) {
     uint32_t words[CANON_BIN_LEVELS * 2u];
-    const uint8_t *p = h.p_;
-    if (h.at_ == 0u || !trees_d_within_Chains(v, h.p_, h.at_)) CANON_C_TRAP();
-    trees_d_fill_trees_Chain(v->b_, &p, out, words);
+    const uint32_t left = CANON_BIN_LEVELS;
+    const uint8_t *const end = trees_d_end_Chains(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, h.p_, h.at_);
+    if (h.at_ == 0u || p == NULL) CANON_C_TRAP();
+    p = h.p_;
+    trees_d_fill_trees_Chain(v->b_, &p, out, end, words, left);
 }
 
 bool trees_d_Backs_Open_Lb809c40111669d5b(trees_Backs *v, const uint8_t *bytes, size_t len, uint32_t *scratch, size_t scratch_bytes, canon_bin_error *err) {
@@ -3211,39 +3284,51 @@ bool trees_d_Backs_Find_Lb809c40111669d5b(const trees_Backs *v, canon_str key, t
 
 void trees_d_Backs_Read_Lb809c40111669d5b(const trees_Backs *v, trees_BacksRow row, trees_BackView *out) {
     uint32_t words[CANON_BIN_LEVELS * 2u];
+    const uint32_t left = CANON_BIN_LEVELS;
     uint32_t len;
     const uint8_t *p;
     if (row.i_ >= v->rows_) CANON_C_TRAP();
     p = canon_bin_row_at(v->b_, v->head_, v->dir_, v->rows_, row.i_, &len);
-    trees_d_fill_trees_Back(v->b_, &p, out, words);
+    const uint8_t *const end = p + len;
+    trees_d_fill_trees_Back(v->b_, &p, out, end, words, left);
 }
 
 void trees_d_Backs_ReadRec_Lb809c40111669d5b(const trees_Backs *v, canon_rec h, trees_BackView *out) {
     uint32_t words[CANON_BIN_LEVELS * 2u];
-    const uint8_t *p = h.p_;
-    if (h.at_ == 0u || !trees_d_within_Backs(v, h.p_, h.at_)) CANON_C_TRAP();
-    trees_d_fill_trees_Back(v->b_, &p, out, words);
+    const uint32_t left = CANON_BIN_LEVELS;
+    const uint8_t *const end = trees_d_end_Backs(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, h.p_, h.at_);
+    if (h.at_ == 0u || p == NULL) CANON_C_TRAP();
+    p = h.p_;
+    trees_d_fill_trees_Back(v->b_, &p, out, end, words, left);
 }
 
 bool trees_d_Backs_Tail_At_Lb809c40111669d5b(const trees_Backs *v, canon_list l, uint32_t i) {
-    if (i >= l.n_ || !trees_d_within_Backs(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
-    return canon_bin_bit(p, i);
+    const uint8_t *const end = trees_d_end_Backs(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
+    return canon_bin_take_bit(p, end, i);
 }
 
 void trees_d_Backs_Tail_Begin_Lb809c40111669d5b(const trees_Backs *v, canon_list l, canon_cursor *cur) {
-    if (!trees_d_within_Backs(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_;
+    const uint8_t *const end = trees_d_end_Backs(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
-    cur->at_ = (uint32_t)(l.p_ - v->b_);
+    cur->at_ = (uint32_t)(p - v->b_);
     cur->i_ = 0u;
     cur->n_ = l.n_;
 }
 
 bool trees_d_Backs_Tail_Next_Lb809c40111669d5b(const trees_Backs *v, canon_cursor *cur, bool *out) {
-    if (!trees_d_within_Backs(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = trees_d_end_Backs(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    (*out) = canon_bin_bit(v->b_ + cur->at_, cur->i_);
+    p = canon_bin_place(v->b_, end, v->b_, cur->at_);
+    if (p == NULL) CANON_C_TRAP();
+    (*out) = canon_bin_take_bit(p, end, cur->i_);
     ++cur->i_;
     return true;
 }
@@ -3309,38 +3394,47 @@ bool trees_d_Dirs_Retired_Le831a03438ccb0fa(const trees_Dirs *v, trees_DirsRow r
 
 void trees_d_Dirs_Read_Le831a03438ccb0fa(const trees_Dirs *v, trees_DirsRow row, trees_DirView *out) {
     uint32_t words[CANON_BIN_LEVELS * 3u];
+    const uint32_t left = CANON_BIN_LEVELS;
     uint32_t len;
     const uint8_t *p;
     if (row.i_ >= v->rows_) CANON_C_TRAP();
     p = canon_bin_row_at(v->b_, v->head_, v->dir_, v->rows_, row.i_, &len);
-    trees_d_fill_trees_Dir(v->b_, &p, out, words);
+    const uint8_t *const end = p + len;
+    trees_d_fill_trees_Dir(v->b_, &p, out, end, words, left);
 }
 
 void trees_d_Dirs_ReadRec_Le831a03438ccb0fa(const trees_Dirs *v, canon_rec h, trees_DirView *out) {
     uint32_t words[CANON_BIN_LEVELS * 3u];
-    const uint8_t *p = h.p_;
-    if (h.at_ == 0u || !trees_d_within_Dirs(v, h.p_, h.at_)) CANON_C_TRAP();
-    trees_d_fill_trees_Dir(v->b_, &p, out, words);
+    const uint32_t left = CANON_BIN_LEVELS;
+    const uint8_t *const end = trees_d_end_Dirs(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, h.p_, h.at_);
+    if (h.at_ == 0u || p == NULL) CANON_C_TRAP();
+    p = h.p_;
+    trees_d_fill_trees_Dir(v->b_, &p, out, end, words, left);
 }
 
 canon_str trees_d_Dirs_By_KeyAt_Le831a03438ccb0fa(const trees_Dirs *v, canon_map m, uint32_t i) {
-    if (i >= m.n_ || !trees_d_within_Dirs(v, m.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = m.p_;
+    const uint8_t *const end = trees_d_end_Dirs(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, 0u);
+    if (i >= m.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        (void)canon_bin_get_str(&p);
+        if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
     }
     canon_str x;
-    x = canon_bin_get_str(&p);
+    x = canon_bin_take_str(&p, end);
     return x;
 }
 
 bool trees_d_Dirs_By_Find_Le831a03438ccb0fa(const trees_Dirs *v, canon_map m, canon_str key, uint32_t *out) {
+    const uint8_t *const end = trees_d_end_Dirs(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, 0u);
     *out = m.n_;
-    if (!trees_d_within_Dirs(v, m.p_, 1u)) return false;
+    if (p == NULL) return false;
     const canon_str want = key;
-    const uint8_t *p = m.p_;
     for (uint32_t i = 0u; i < m.n_; ++i) {
-        if (canon_str_eq(canon_bin_get_str(&p), want)) {
+        canon_str x;
+        if (!canon_bin_next_str(&p, end, &x)) return false;
+        if (canon_str_eq(x, want)) {
             *out = i;
             return true;
         }
@@ -3350,19 +3444,24 @@ bool trees_d_Dirs_By_Find_Le831a03438ccb0fa(const trees_Dirs *v, canon_map m, ca
 
 void trees_d_Dirs_By_ReadValueAt_Le831a03438ccb0fa(const trees_Dirs *v, canon_map m, uint32_t i, trees_DirView *out) {
     uint32_t words[CANON_BIN_LEVELS * 3u];
+    const uint32_t left = CANON_BIN_LEVELS;
     const uint8_t *const b = v->b_;
-    if (i >= m.n_ || !trees_d_within_Dirs(v, m.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = m.p_ + m.at_;
+    const uint8_t *const end = trees_d_end_Dirs(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, m.at_);
+    if (i >= m.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        trees_d_skip_trees_Dir(&p, words);
+        if (!trees_d_skip_trees_Dir(&p, end, words, left)) CANON_C_TRAP();
     }
-    trees_d_fill_trees_Dir(b, &p, &(*out), words);
+    trees_d_fill_trees_Dir(b, &p, &(*out), end, words, left);
 }
 
 void trees_d_Dirs_By_Begin_Le831a03438ccb0fa(const trees_Dirs *v, canon_map m, canon_cursor *cur) {
-    if (!trees_d_within_Dirs(v, m.p_, m.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = m.p_;
-    cur->q_ = m.p_ + m.at_;
+    const uint8_t *const end = trees_d_end_Dirs(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, m.p_, 0u);
+    const uint8_t *const q = canon_bin_place(v->b_, end, m.p_, m.at_);
+    if (p == NULL || q == NULL || (p == end && m.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
+    cur->q_ = q;
     cur->at_ = 0u;
     cur->i_ = 0u;
     cur->n_ = m.n_;
@@ -3370,47 +3469,51 @@ void trees_d_Dirs_By_Begin_Le831a03438ccb0fa(const trees_Dirs *v, canon_map m, c
 
 bool trees_d_Dirs_By_Next_Le831a03438ccb0fa(const trees_Dirs *v, canon_cursor *cur, canon_str *key, trees_DirView *value) {
     uint32_t words[CANON_BIN_LEVELS * 3u];
+    const uint32_t left = CANON_BIN_LEVELS;
     const uint8_t *const b = v->b_;
-    if (!trees_d_within_Dirs(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = trees_d_end_Dirs(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        (*key) = canon_bin_get_str(&p);
-        cur->p_ = p;
-    }
-    {
-        const uint8_t *p = cur->q_;
-        trees_d_fill_trees_Dir(b, &p, &(*value), words);
-        cur->q_ = p;
-    }
+    (*key) = canon_bin_take_str(&p, end);
+    cur->p_ = p;
+    p = canon_bin_place(v->b_, end, cur->q_, 0u);
+    if (p == NULL) CANON_C_TRAP();
+    trees_d_fill_trees_Dir(b, &p, &(*value), end, words, left);
+    cur->q_ = p;
     ++cur->i_;
     return true;
 }
 
 canon_str trees_d_Dirs_Has_Key_Le831a03438ccb0fa(const trees_Dirs *v, canon_list l, uint32_t i) {
-    if (i >= l.n_ || !trees_d_within_Dirs(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_ + (l.n_ + 7u) / 8u;
+    const uint8_t *const end = trees_d_end_Dirs(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, (l.n_ + 7u) / 8u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        (void)canon_bin_get_str(&p);
+        if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
     }
     canon_str x;
-    x = canon_bin_get_str(&p);
+    x = canon_bin_take_str(&p, end);
     return x;
 }
 
 bool trees_d_Dirs_Has_Retired_Le831a03438ccb0fa(const trees_Dirs *v, canon_list l, uint32_t i) {
-    if (i >= l.n_ || !trees_d_within_Dirs(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
-    return canon_bin_bit(p, i);
+    const uint8_t *const end = trees_d_end_Dirs(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
+    return canon_bin_take_bit(p, end, i);
 }
 
 bool trees_d_Dirs_Has_Find_Le831a03438ccb0fa(const trees_Dirs *v, canon_list l, canon_str key, uint32_t *out) {
+    const uint8_t *const end = trees_d_end_Dirs(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, (l.n_ + 7u) / 8u);
     *out = l.n_;
-    if (!trees_d_within_Dirs(v, l.p_, 1u)) return false;
+    if (p == NULL) return false;
     const canon_str want = key;
-    const uint8_t *p = l.p_ + (l.n_ + 7u) / 8u;
     for (uint32_t i = 0u; i < l.n_; ++i) {
-        if (canon_str_eq(canon_bin_get_str(&p), want)) {
+        canon_str x;
+        if (!canon_bin_next_str(&p, end, &x)) return false;
+        if (canon_str_eq(x, want)) {
             *out = i;
             return true;
         }
@@ -3420,18 +3523,22 @@ bool trees_d_Dirs_Has_Find_Le831a03438ccb0fa(const trees_Dirs *v, canon_list l, 
 
 void trees_d_Dirs_Has_ReadAt_Le831a03438ccb0fa(const trees_Dirs *v, canon_list l, uint32_t i, trees_DirView *out) {
     uint32_t words[CANON_BIN_LEVELS * 3u];
+    const uint32_t left = CANON_BIN_LEVELS;
     const uint8_t *const b = v->b_;
-    if (i >= l.n_ || !trees_d_within_Dirs(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_ + l.at_;
+    const uint8_t *const end = trees_d_end_Dirs(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, l.at_);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        trees_d_skip_trees_Dir(&p, words);
+        if (!trees_d_skip_trees_Dir(&p, end, words, left)) CANON_C_TRAP();
     }
-    trees_d_fill_trees_Dir(b, &p, &(*out), words);
+    trees_d_fill_trees_Dir(b, &p, &(*out), end, words, left);
 }
 
 void trees_d_Dirs_Has_Begin_Le831a03438ccb0fa(const trees_Dirs *v, canon_list l, canon_cursor *cur) {
-    if (!trees_d_within_Dirs(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_ + l.at_;
+    const uint8_t *const end = trees_d_end_Dirs(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, l.at_);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
     cur->at_ = 0u;
     cur->i_ = 0u;
@@ -3440,76 +3547,87 @@ void trees_d_Dirs_Has_Begin_Le831a03438ccb0fa(const trees_Dirs *v, canon_list l,
 
 bool trees_d_Dirs_Has_Next_Le831a03438ccb0fa(const trees_Dirs *v, canon_cursor *cur, trees_DirView *out) {
     uint32_t words[CANON_BIN_LEVELS * 3u];
+    const uint32_t left = CANON_BIN_LEVELS;
     const uint8_t *const b = v->b_;
-    if (!trees_d_within_Dirs(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = trees_d_end_Dirs(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        trees_d_fill_trees_Dir(b, &p, &(*out), words);
-        cur->p_ = p;
-    }
+    trees_d_fill_trees_Dir(b, &p, &(*out), end, words, left);
+    cur->p_ = p;
     ++cur->i_;
     return true;
 }
 
 bool trees_d_Dirs_Of_Find_Le831a03438ccb0fa(const trees_Dirs *v, canon_list l, int64_t key, uint32_t *out) {
     uint32_t words[CANON_BIN_LEVELS * 3u];
+    const uint32_t left = CANON_BIN_LEVELS;
+    const uint8_t *const end = trees_d_end_Dirs(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
     *out = l.n_;
-    if (!trees_d_within_Dirs(v, l.p_, 1u)) return false;
+    if (p == NULL) return false;
     const int64_t want = key;
-    const uint8_t *p = l.p_;
     for (uint32_t i = 0u; i < l.n_; ++i) {
         const uint8_t *const first = p;
-        p += 1u;
+        if (!canon_bin_pass(&p, end, 1u)) return false;
         {
-            const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+            uint32_t n1;
+            if (!canon_bin_next_count(&p, end, &n1)) return false;
             for (uint32_t i2 = n1; i2 != 0u; --i2) {
-                (void)canon_bin_get_str(&p);
+                if (!canon_bin_pass_str(&p, end)) return false;
             }
             for (uint32_t i2 = n1; i2 != 0u; --i2) {
-                trees_d_skip_trees_Dir(&p, words);
+                if (!trees_d_skip_trees_Dir(&p, end, words, left)) return false;
             }
         }
         {
-            const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
-            p += (n1 + 7u) / 8u;
+            uint32_t n1;
+            if (!canon_bin_next_count(&p, end, &n1)) return false;
+            if (!canon_bin_pass(&p, end, (n1 + 7u) / 8u)) return false;
             for (uint32_t i2 = n1; i2 != 0u; --i2) {
-                (void)canon_bin_get_str(&p);
+                if (!canon_bin_pass_str(&p, end)) return false;
             }
             for (uint32_t i2 = n1; i2 != 0u; --i2) {
-                trees_d_skip_trees_Dir(&p, words);
+                if (!trees_d_skip_trees_Dir(&p, end, words, left)) return false;
             }
         }
         {
-            const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+            uint32_t n1;
+            if (!canon_bin_next_count(&p, end, &n1)) return false;
             for (uint32_t i2 = n1; i2 != 0u; --i2) {
-                trees_d_skip_trees_Dir(&p, words);
+                if (!trees_d_skip_trees_Dir(&p, end, words, left)) return false;
             }
         }
-        if (canon_bin_get_svarint(&p) == want) {
+        int64_t x;
+        if (!canon_bin_next_svarint(&p, end, &x)) return false;
+        if (x == want) {
             *out = i;
             return true;
         }
         p = first;
-        trees_d_skip_trees_Dir(&p, words);
+        if (!trees_d_skip_trees_Dir(&p, end, words, left)) return false;
     }
     return false;
 }
 
 void trees_d_Dirs_Of_ReadAt_Le831a03438ccb0fa(const trees_Dirs *v, canon_list l, uint32_t i, trees_DirView *out) {
     uint32_t words[CANON_BIN_LEVELS * 3u];
+    const uint32_t left = CANON_BIN_LEVELS;
     const uint8_t *const b = v->b_;
-    if (i >= l.n_ || !trees_d_within_Dirs(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
+    const uint8_t *const end = trees_d_end_Dirs(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        trees_d_skip_trees_Dir(&p, words);
+        if (!trees_d_skip_trees_Dir(&p, end, words, left)) CANON_C_TRAP();
     }
-    trees_d_fill_trees_Dir(b, &p, &(*out), words);
+    trees_d_fill_trees_Dir(b, &p, &(*out), end, words, left);
 }
 
 void trees_d_Dirs_Of_Begin_Le831a03438ccb0fa(const trees_Dirs *v, canon_list l, canon_cursor *cur) {
-    if (!trees_d_within_Dirs(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_;
+    const uint8_t *const end = trees_d_end_Dirs(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
     cur->at_ = 0u;
     cur->i_ = 0u;
@@ -3518,14 +3636,14 @@ void trees_d_Dirs_Of_Begin_Le831a03438ccb0fa(const trees_Dirs *v, canon_list l, 
 
 bool trees_d_Dirs_Of_Next_Le831a03438ccb0fa(const trees_Dirs *v, canon_cursor *cur, trees_DirView *out) {
     uint32_t words[CANON_BIN_LEVELS * 3u];
+    const uint32_t left = CANON_BIN_LEVELS;
     const uint8_t *const b = v->b_;
-    if (!trees_d_within_Dirs(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = trees_d_end_Dirs(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        trees_d_fill_trees_Dir(b, &p, &(*out), words);
-        cur->p_ = p;
-    }
+    trees_d_fill_trees_Dir(b, &p, &(*out), end, words, left);
+    cur->p_ = p;
     ++cur->i_;
     return true;
 }
@@ -3591,64 +3709,79 @@ bool trees_d_Teams_Retired_Lc13e2e94854ef039(const trees_Teams *v, trees_TeamsRo
 
 void trees_d_Teams_Read_Lc13e2e94854ef039(const trees_Teams *v, trees_TeamsRow row, trees_TeamView *out) {
     uint32_t words[CANON_BIN_LEVELS * 2u];
+    const uint32_t left = CANON_BIN_LEVELS;
     uint32_t len;
     const uint8_t *p;
     if (row.i_ >= v->rows_) CANON_C_TRAP();
     p = canon_bin_row_at(v->b_, v->head_, v->dir_, v->rows_, row.i_, &len);
-    trees_d_fill_trees_Team(v->b_, &p, out, words);
+    const uint8_t *const end = p + len;
+    trees_d_fill_trees_Team(v->b_, &p, out, end, words, left);
 }
 
 void trees_d_Teams_ReadRec_Lc13e2e94854ef039(const trees_Teams *v, canon_rec h, trees_TeamView *out) {
     uint32_t words[CANON_BIN_LEVELS * 2u];
-    const uint8_t *p = h.p_;
-    if (h.at_ == 0u || !trees_d_within_Teams(v, h.p_, h.at_)) CANON_C_TRAP();
-    trees_d_fill_trees_Team(v->b_, &p, out, words);
+    const uint32_t left = CANON_BIN_LEVELS;
+    const uint8_t *const end = trees_d_end_Teams(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, h.p_, h.at_);
+    if (h.at_ == 0u || p == NULL) CANON_C_TRAP();
+    p = h.p_;
+    trees_d_fill_trees_Team(v->b_, &p, out, end, words, left);
 }
 
 bool trees_d_Teams_Under_Find_Lc13e2e94854ef039(const trees_Teams *v, canon_list l, trees_Kind key, uint32_t *out) {
     uint32_t words[CANON_BIN_LEVELS * 2u];
+    const uint32_t left = CANON_BIN_LEVELS;
+    const uint8_t *const end = trees_d_end_Teams(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
     *out = l.n_;
-    if (!trees_d_within_Teams(v, l.p_, 1u)) return false;
+    if (p == NULL) return false;
     const int64_t want = (int64_t)key;
-    const uint8_t *p = l.p_;
     for (uint32_t i = 0u; i < l.n_; ++i) {
         const uint8_t *const first = p;
         {
-            const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+            uint32_t n1;
+            if (!canon_bin_next_count(&p, end, &n1)) return false;
             for (uint32_t i2 = n1; i2 != 0u; --i2) {
-                trees_d_skip_trees_Team(&p, words);
+                if (!trees_d_skip_trees_Team(&p, end, words, left)) return false;
             }
         }
         {
-            const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+            uint32_t n1;
+            if (!canon_bin_next_count(&p, end, &n1)) return false;
             for (uint32_t i2 = n1; i2 != 0u; --i2) {
-                trees_d_skip_trees_Seat(&p);
+                if (!trees_d_skip_trees_Seat(&p, end)) return false;
             }
         }
-        if ((int64_t)canon_bin_get_uvarint(&p) == want) {
+        uint64_t x;
+        if (!canon_bin_next_uvarint(&p, end, &x)) return false;
+        if ((int64_t)x == want) {
             *out = i;
             return true;
         }
         p = first;
-        trees_d_skip_trees_Team(&p, words);
+        if (!trees_d_skip_trees_Team(&p, end, words, left)) return false;
     }
     return false;
 }
 
 void trees_d_Teams_Under_ReadAt_Lc13e2e94854ef039(const trees_Teams *v, canon_list l, uint32_t i, trees_TeamView *out) {
     uint32_t words[CANON_BIN_LEVELS * 2u];
+    const uint32_t left = CANON_BIN_LEVELS;
     const uint8_t *const b = v->b_;
-    if (i >= l.n_ || !trees_d_within_Teams(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
+    const uint8_t *const end = trees_d_end_Teams(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        trees_d_skip_trees_Team(&p, words);
+        if (!trees_d_skip_trees_Team(&p, end, words, left)) CANON_C_TRAP();
     }
-    trees_d_fill_trees_Team(b, &p, &(*out), words);
+    trees_d_fill_trees_Team(b, &p, &(*out), end, words, left);
 }
 
 void trees_d_Teams_Under_Begin_Lc13e2e94854ef039(const trees_Teams *v, canon_list l, canon_cursor *cur) {
-    if (!trees_d_within_Teams(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_;
+    const uint8_t *const end = trees_d_end_Teams(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
     cur->at_ = 0u;
     cur->i_ = 0u;
@@ -3657,48 +3790,54 @@ void trees_d_Teams_Under_Begin_Lc13e2e94854ef039(const trees_Teams *v, canon_lis
 
 bool trees_d_Teams_Under_Next_Lc13e2e94854ef039(const trees_Teams *v, canon_cursor *cur, trees_TeamView *out) {
     uint32_t words[CANON_BIN_LEVELS * 2u];
+    const uint32_t left = CANON_BIN_LEVELS;
     const uint8_t *const b = v->b_;
-    if (!trees_d_within_Teams(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = trees_d_end_Teams(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        trees_d_fill_trees_Team(b, &p, &(*out), words);
-        cur->p_ = p;
-    }
+    trees_d_fill_trees_Team(b, &p, &(*out), end, words, left);
+    cur->p_ = p;
     ++cur->i_;
     return true;
 }
 
 bool trees_d_Teams_Staff_Find_Lc13e2e94854ef039(const trees_Teams *v, canon_list l, trees_Kind key, uint32_t *out) {
+    const uint8_t *const end = trees_d_end_Teams(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
     *out = l.n_;
-    if (!trees_d_within_Teams(v, l.p_, 1u)) return false;
+    if (p == NULL) return false;
     const int64_t want = (int64_t)key;
-    const uint8_t *p = l.p_;
     for (uint32_t i = 0u; i < l.n_; ++i) {
         const uint8_t *const first = p;
-        if ((int64_t)canon_bin_get_uvarint(&p) == want) {
+        uint64_t x;
+        if (!canon_bin_next_uvarint(&p, end, &x)) return false;
+        if ((int64_t)x == want) {
             *out = i;
             return true;
         }
         p = first;
-        trees_d_skip_trees_Seat(&p);
+        if (!trees_d_skip_trees_Seat(&p, end)) return false;
     }
     return false;
 }
 
 void trees_d_Teams_Staff_ReadAt_Lc13e2e94854ef039(const trees_Teams *v, canon_list l, uint32_t i, trees_SeatView *out) {
     const uint8_t *const b = v->b_;
-    if (i >= l.n_ || !trees_d_within_Teams(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
+    const uint8_t *const end = trees_d_end_Teams(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        trees_d_skip_trees_Seat(&p);
+        if (!trees_d_skip_trees_Seat(&p, end)) CANON_C_TRAP();
     }
-    trees_d_fill_trees_Seat(b, &p, &(*out));
+    trees_d_fill_trees_Seat(b, &p, &(*out), end);
 }
 
 void trees_d_Teams_Staff_Begin_Lc13e2e94854ef039(const trees_Teams *v, canon_list l, canon_cursor *cur) {
-    if (!trees_d_within_Teams(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_;
+    const uint8_t *const end = trees_d_end_Teams(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
     cur->at_ = 0u;
     cur->i_ = 0u;
@@ -3707,13 +3846,12 @@ void trees_d_Teams_Staff_Begin_Lc13e2e94854ef039(const trees_Teams *v, canon_lis
 
 bool trees_d_Teams_Staff_Next_Lc13e2e94854ef039(const trees_Teams *v, canon_cursor *cur, trees_SeatView *out) {
     const uint8_t *const b = v->b_;
-    if (!trees_d_within_Teams(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = trees_d_end_Teams(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        trees_d_fill_trees_Seat(b, &p, &(*out));
-        cur->p_ = p;
-    }
+    trees_d_fill_trees_Seat(b, &p, &(*out), end);
+    cur->p_ = p;
     ++cur->i_;
     return true;
 }
@@ -3779,34 +3917,43 @@ bool trees_d_Formulas_Retired_L8b922c73c11363ae(const trees_Formulas *v, trees_F
 
 void trees_d_Formulas_Read_L8b922c73c11363ae(const trees_Formulas *v, trees_FormulasRow row, trees_FormulaView *out) {
     uint32_t words[CANON_BIN_LEVELS * 3u];
+    const uint32_t left = CANON_BIN_LEVELS;
     uint32_t len;
     const uint8_t *p;
     if (row.i_ >= v->rows_) CANON_C_TRAP();
     p = canon_bin_row_at(v->b_, v->head_, v->dir_, v->rows_, row.i_, &len);
-    trees_d_fill_trees_Formula(v->b_, &p, out, words);
+    const uint8_t *const end = p + len;
+    trees_d_fill_trees_Formula(v->b_, &p, out, end, words, left);
 }
 
 void trees_d_Formulas_Expr_ReadRec_L8b922c73c11363ae(const trees_Formulas *v, canon_rec h, trees_ExprView *out) {
     uint32_t words[CANON_BIN_LEVELS * 3u];
-    const uint8_t *p = h.p_;
-    if (h.at_ == 0u || !trees_d_within_Formulas(v, h.p_, h.at_)) CANON_C_TRAP();
-    trees_d_fill_trees_Expr(v->b_, &p, out, words);
+    const uint32_t left = CANON_BIN_LEVELS;
+    const uint8_t *const end = trees_d_end_Formulas(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, h.p_, h.at_);
+    if (h.at_ == 0u || p == NULL) CANON_C_TRAP();
+    p = h.p_;
+    trees_d_fill_trees_Expr(v->b_, &p, out, end, words, left);
 }
 
 void trees_d_Formulas_Expr_Sum_Terms_ReadAt_L8b922c73c11363ae(const trees_Formulas *v, canon_list l, uint32_t i, trees_ExprView *out) {
     uint32_t words[CANON_BIN_LEVELS * 3u];
+    const uint32_t left = CANON_BIN_LEVELS;
     const uint8_t *const b = v->b_;
-    if (i >= l.n_ || !trees_d_within_Formulas(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
+    const uint8_t *const end = trees_d_end_Formulas(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        trees_d_skip_trees_Expr(&p, words);
+        if (!trees_d_skip_trees_Expr(&p, end, words, left)) CANON_C_TRAP();
     }
-    trees_d_fill_trees_Expr(b, &p, &(*out), words);
+    trees_d_fill_trees_Expr(b, &p, &(*out), end, words, left);
 }
 
 void trees_d_Formulas_Expr_Sum_Terms_Begin_L8b922c73c11363ae(const trees_Formulas *v, canon_list l, canon_cursor *cur) {
-    if (!trees_d_within_Formulas(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_;
+    const uint8_t *const end = trees_d_end_Formulas(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
     cur->at_ = 0u;
     cur->i_ = 0u;
@@ -3815,54 +3962,60 @@ void trees_d_Formulas_Expr_Sum_Terms_Begin_L8b922c73c11363ae(const trees_Formula
 
 bool trees_d_Formulas_Expr_Sum_Terms_Next_L8b922c73c11363ae(const trees_Formulas *v, canon_cursor *cur, trees_ExprView *out) {
     uint32_t words[CANON_BIN_LEVELS * 3u];
+    const uint32_t left = CANON_BIN_LEVELS;
     const uint8_t *const b = v->b_;
-    if (!trees_d_within_Formulas(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = trees_d_end_Formulas(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        trees_d_fill_trees_Expr(b, &p, &(*out), words);
-        cur->p_ = p;
-    }
+    trees_d_fill_trees_Expr(b, &p, &(*out), end, words, left);
+    cur->p_ = p;
     ++cur->i_;
     return true;
 }
 
 bool trees_d_Formulas_Expr_Some_Pair_ReadAt_L8b922c73c11363ae(const trees_Formulas *v, canon_list l, uint32_t i, trees_ExprView *out) {
     uint32_t words[CANON_BIN_LEVELS * 3u];
+    const uint32_t left = CANON_BIN_LEVELS;
     const uint8_t *const b = v->b_;
-    if (i >= l.n_ || !trees_d_within_Formulas(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
-    if (!canon_bin_bit(p, i)) {
+    const uint8_t *const end = trees_d_end_Formulas(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
+    if (!canon_bin_take_bit(p, end, i)) {
         trees_d_zero_trees_Expr(b, &(*out));
         return false;
     }
     i = trees_d_present(p, i);
-    p += (l.n_ + 7u) / 8u;
+    if (!canon_bin_pass(&p, end, (l.n_ + 7u) / 8u)) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        trees_d_skip_trees_Expr(&p, words);
+        if (!trees_d_skip_trees_Expr(&p, end, words, left)) CANON_C_TRAP();
     }
-    trees_d_fill_trees_Expr(b, &p, &(*out), words);
+    trees_d_fill_trees_Expr(b, &p, &(*out), end, words, left);
     return true;
 }
 
 trees_Kind trees_d_Formulas_Expr_Some_By_KeyAt_L8b922c73c11363ae(const trees_Formulas *v, canon_map m, uint32_t i) {
-    if (i >= m.n_ || !trees_d_within_Formulas(v, m.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = m.p_;
+    const uint8_t *const end = trees_d_end_Formulas(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, 0u);
+    if (i >= m.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
     }
     trees_Kind x;
-    x = (trees_Kind)canon_bin_get_uvarint(&p);
+    x = (trees_Kind)canon_bin_take_ordinal(&p, end, 3u);
     return x;
 }
 
 bool trees_d_Formulas_Expr_Some_By_Find_L8b922c73c11363ae(const trees_Formulas *v, canon_map m, trees_Kind key, uint32_t *out) {
+    const uint8_t *const end = trees_d_end_Formulas(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, 0u);
     *out = m.n_;
-    if (!trees_d_within_Formulas(v, m.p_, 1u)) return false;
+    if (p == NULL) return false;
     const int64_t want = (int64_t)key;
-    const uint8_t *p = m.p_;
     for (uint32_t i = 0u; i < m.n_; ++i) {
-        if ((int64_t)canon_bin_get_uvarint(&p) == want) {
+        uint64_t x;
+        if (!canon_bin_next_uvarint(&p, end, &x)) return false;
+        if ((int64_t)x == want) {
             *out = i;
             return true;
         }
@@ -3872,19 +4025,24 @@ bool trees_d_Formulas_Expr_Some_By_Find_L8b922c73c11363ae(const trees_Formulas *
 
 void trees_d_Formulas_Expr_Some_By_ReadValueAt_L8b922c73c11363ae(const trees_Formulas *v, canon_map m, uint32_t i, trees_ExprView *out) {
     uint32_t words[CANON_BIN_LEVELS * 3u];
+    const uint32_t left = CANON_BIN_LEVELS;
     const uint8_t *const b = v->b_;
-    if (i >= m.n_ || !trees_d_within_Formulas(v, m.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = m.p_ + m.at_;
+    const uint8_t *const end = trees_d_end_Formulas(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, m.at_);
+    if (i >= m.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        trees_d_skip_trees_Expr(&p, words);
+        if (!trees_d_skip_trees_Expr(&p, end, words, left)) CANON_C_TRAP();
     }
-    trees_d_fill_trees_Expr(b, &p, &(*out), words);
+    trees_d_fill_trees_Expr(b, &p, &(*out), end, words, left);
 }
 
 void trees_d_Formulas_Expr_Some_By_Begin_L8b922c73c11363ae(const trees_Formulas *v, canon_map m, canon_cursor *cur) {
-    if (!trees_d_within_Formulas(v, m.p_, m.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = m.p_;
-    cur->q_ = m.p_ + m.at_;
+    const uint8_t *const end = trees_d_end_Formulas(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, m.p_, 0u);
+    const uint8_t *const q = canon_bin_place(v->b_, end, m.p_, m.at_);
+    if (p == NULL || q == NULL || (p == end && m.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
+    cur->q_ = q;
     cur->at_ = 0u;
     cur->i_ = 0u;
     cur->n_ = m.n_;
@@ -3892,19 +4050,18 @@ void trees_d_Formulas_Expr_Some_By_Begin_L8b922c73c11363ae(const trees_Formulas 
 
 bool trees_d_Formulas_Expr_Some_By_Next_L8b922c73c11363ae(const trees_Formulas *v, canon_cursor *cur, trees_Kind *key, trees_ExprView *value) {
     uint32_t words[CANON_BIN_LEVELS * 3u];
+    const uint32_t left = CANON_BIN_LEVELS;
     const uint8_t *const b = v->b_;
-    if (!trees_d_within_Formulas(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = trees_d_end_Formulas(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        (*key) = (trees_Kind)canon_bin_get_uvarint(&p);
-        cur->p_ = p;
-    }
-    {
-        const uint8_t *p = cur->q_;
-        trees_d_fill_trees_Expr(b, &p, &(*value), words);
-        cur->q_ = p;
-    }
+    (*key) = (trees_Kind)canon_bin_take_ordinal(&p, end, 3u);
+    cur->p_ = p;
+    p = canon_bin_place(v->b_, end, cur->q_, 0u);
+    if (p == NULL) CANON_C_TRAP();
+    trees_d_fill_trees_Expr(b, &p, &(*value), end, words, left);
+    cur->q_ = p;
     ++cur->i_;
     return true;
 }
@@ -3939,33 +4096,42 @@ bool trees_d_Least_ScratchSize_L96b809124fe59556(const uint8_t *bytes, size_t le
 
 void trees_d_Least_Read_L96b809124fe59556(const trees_Least *v, trees_FormulaView *out) {
     uint32_t words[CANON_BIN_LEVELS * 3u];
+    const uint32_t left = CANON_BIN_LEVELS;
     const uint8_t *p;
     if (v->b_ == NULL) CANON_C_TRAP();
     p = v->b_ + v->head_ + 4; /* its one row end */
-    trees_d_fill_trees_Formula(v->b_, &p, out, words);
+    const uint8_t *const end = p + canon_bin_le32(p - 4);
+    trees_d_fill_trees_Formula(v->b_, &p, out, end, words, left);
 }
 
 void trees_d_Least_Expr_ReadRec_L96b809124fe59556(const trees_Least *v, canon_rec h, trees_ExprView *out) {
     uint32_t words[CANON_BIN_LEVELS * 3u];
-    const uint8_t *p = h.p_;
-    if (h.at_ == 0u || !trees_d_within_Least(v, h.p_, h.at_)) CANON_C_TRAP();
-    trees_d_fill_trees_Expr(v->b_, &p, out, words);
+    const uint32_t left = CANON_BIN_LEVELS;
+    const uint8_t *const end = trees_d_end_Least(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, h.p_, h.at_);
+    if (h.at_ == 0u || p == NULL) CANON_C_TRAP();
+    p = h.p_;
+    trees_d_fill_trees_Expr(v->b_, &p, out, end, words, left);
 }
 
 void trees_d_Least_Expr_Sum_Terms_ReadAt_L96b809124fe59556(const trees_Least *v, canon_list l, uint32_t i, trees_ExprView *out) {
     uint32_t words[CANON_BIN_LEVELS * 3u];
+    const uint32_t left = CANON_BIN_LEVELS;
     const uint8_t *const b = v->b_;
-    if (i >= l.n_ || !trees_d_within_Least(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
+    const uint8_t *const end = trees_d_end_Least(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        trees_d_skip_trees_Expr(&p, words);
+        if (!trees_d_skip_trees_Expr(&p, end, words, left)) CANON_C_TRAP();
     }
-    trees_d_fill_trees_Expr(b, &p, &(*out), words);
+    trees_d_fill_trees_Expr(b, &p, &(*out), end, words, left);
 }
 
 void trees_d_Least_Expr_Sum_Terms_Begin_L96b809124fe59556(const trees_Least *v, canon_list l, canon_cursor *cur) {
-    if (!trees_d_within_Least(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_;
+    const uint8_t *const end = trees_d_end_Least(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
     cur->at_ = 0u;
     cur->i_ = 0u;
@@ -3974,54 +4140,60 @@ void trees_d_Least_Expr_Sum_Terms_Begin_L96b809124fe59556(const trees_Least *v, 
 
 bool trees_d_Least_Expr_Sum_Terms_Next_L96b809124fe59556(const trees_Least *v, canon_cursor *cur, trees_ExprView *out) {
     uint32_t words[CANON_BIN_LEVELS * 3u];
+    const uint32_t left = CANON_BIN_LEVELS;
     const uint8_t *const b = v->b_;
-    if (!trees_d_within_Least(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = trees_d_end_Least(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        trees_d_fill_trees_Expr(b, &p, &(*out), words);
-        cur->p_ = p;
-    }
+    trees_d_fill_trees_Expr(b, &p, &(*out), end, words, left);
+    cur->p_ = p;
     ++cur->i_;
     return true;
 }
 
 bool trees_d_Least_Expr_Some_Pair_ReadAt_L96b809124fe59556(const trees_Least *v, canon_list l, uint32_t i, trees_ExprView *out) {
     uint32_t words[CANON_BIN_LEVELS * 3u];
+    const uint32_t left = CANON_BIN_LEVELS;
     const uint8_t *const b = v->b_;
-    if (i >= l.n_ || !trees_d_within_Least(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
-    if (!canon_bin_bit(p, i)) {
+    const uint8_t *const end = trees_d_end_Least(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
+    if (!canon_bin_take_bit(p, end, i)) {
         trees_d_zero_trees_Expr(b, &(*out));
         return false;
     }
     i = trees_d_present(p, i);
-    p += (l.n_ + 7u) / 8u;
+    if (!canon_bin_pass(&p, end, (l.n_ + 7u) / 8u)) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        trees_d_skip_trees_Expr(&p, words);
+        if (!trees_d_skip_trees_Expr(&p, end, words, left)) CANON_C_TRAP();
     }
-    trees_d_fill_trees_Expr(b, &p, &(*out), words);
+    trees_d_fill_trees_Expr(b, &p, &(*out), end, words, left);
     return true;
 }
 
 trees_Kind trees_d_Least_Expr_Some_By_KeyAt_L96b809124fe59556(const trees_Least *v, canon_map m, uint32_t i) {
-    if (i >= m.n_ || !trees_d_within_Least(v, m.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = m.p_;
+    const uint8_t *const end = trees_d_end_Least(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, 0u);
+    if (i >= m.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
     }
     trees_Kind x;
-    x = (trees_Kind)canon_bin_get_uvarint(&p);
+    x = (trees_Kind)canon_bin_take_ordinal(&p, end, 3u);
     return x;
 }
 
 bool trees_d_Least_Expr_Some_By_Find_L96b809124fe59556(const trees_Least *v, canon_map m, trees_Kind key, uint32_t *out) {
+    const uint8_t *const end = trees_d_end_Least(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, 0u);
     *out = m.n_;
-    if (!trees_d_within_Least(v, m.p_, 1u)) return false;
+    if (p == NULL) return false;
     const int64_t want = (int64_t)key;
-    const uint8_t *p = m.p_;
     for (uint32_t i = 0u; i < m.n_; ++i) {
-        if ((int64_t)canon_bin_get_uvarint(&p) == want) {
+        uint64_t x;
+        if (!canon_bin_next_uvarint(&p, end, &x)) return false;
+        if ((int64_t)x == want) {
             *out = i;
             return true;
         }
@@ -4031,19 +4203,24 @@ bool trees_d_Least_Expr_Some_By_Find_L96b809124fe59556(const trees_Least *v, can
 
 void trees_d_Least_Expr_Some_By_ReadValueAt_L96b809124fe59556(const trees_Least *v, canon_map m, uint32_t i, trees_ExprView *out) {
     uint32_t words[CANON_BIN_LEVELS * 3u];
+    const uint32_t left = CANON_BIN_LEVELS;
     const uint8_t *const b = v->b_;
-    if (i >= m.n_ || !trees_d_within_Least(v, m.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = m.p_ + m.at_;
+    const uint8_t *const end = trees_d_end_Least(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, m.at_);
+    if (i >= m.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        trees_d_skip_trees_Expr(&p, words);
+        if (!trees_d_skip_trees_Expr(&p, end, words, left)) CANON_C_TRAP();
     }
-    trees_d_fill_trees_Expr(b, &p, &(*out), words);
+    trees_d_fill_trees_Expr(b, &p, &(*out), end, words, left);
 }
 
 void trees_d_Least_Expr_Some_By_Begin_L96b809124fe59556(const trees_Least *v, canon_map m, canon_cursor *cur) {
-    if (!trees_d_within_Least(v, m.p_, m.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = m.p_;
-    cur->q_ = m.p_ + m.at_;
+    const uint8_t *const end = trees_d_end_Least(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, m.p_, 0u);
+    const uint8_t *const q = canon_bin_place(v->b_, end, m.p_, m.at_);
+    if (p == NULL || q == NULL || (p == end && m.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
+    cur->q_ = q;
     cur->at_ = 0u;
     cur->i_ = 0u;
     cur->n_ = m.n_;
@@ -4051,19 +4228,18 @@ void trees_d_Least_Expr_Some_By_Begin_L96b809124fe59556(const trees_Least *v, ca
 
 bool trees_d_Least_Expr_Some_By_Next_L96b809124fe59556(const trees_Least *v, canon_cursor *cur, trees_Kind *key, trees_ExprView *value) {
     uint32_t words[CANON_BIN_LEVELS * 3u];
+    const uint32_t left = CANON_BIN_LEVELS;
     const uint8_t *const b = v->b_;
-    if (!trees_d_within_Least(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = trees_d_end_Least(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        (*key) = (trees_Kind)canon_bin_get_uvarint(&p);
-        cur->p_ = p;
-    }
-    {
-        const uint8_t *p = cur->q_;
-        trees_d_fill_trees_Expr(b, &p, &(*value), words);
-        cur->q_ = p;
-    }
+    (*key) = (trees_Kind)canon_bin_take_ordinal(&p, end, 3u);
+    cur->p_ = p;
+    p = canon_bin_place(v->b_, end, cur->q_, 0u);
+    if (p == NULL) CANON_C_TRAP();
+    trees_d_fill_trees_Expr(b, &p, &(*value), end, words, left);
+    cur->q_ = p;
     ++cur->i_;
     return true;
 }
@@ -4129,48 +4305,59 @@ bool trees_d_Machines_Retired_Lced7c48e7b47f104(const trees_Machines *v, trees_M
 
 void trees_d_Machines_Read_Lced7c48e7b47f104(const trees_Machines *v, trees_MachinesRow row, trees_MachineView *out) {
     uint32_t words[CANON_BIN_LEVELS * 4u];
+    const uint32_t left = CANON_BIN_LEVELS;
     uint32_t len;
     const uint8_t *p;
     if (row.i_ >= v->rows_) CANON_C_TRAP();
     p = canon_bin_row_at(v->b_, v->head_, v->dir_, v->rows_, row.i_, &len);
-    trees_d_fill_trees_Machine(v->b_, &p, out, words);
+    const uint8_t *const end = p + len;
+    trees_d_fill_trees_Machine(v->b_, &p, out, end, words, left);
 }
 
 void trees_d_Machines_ReadRec_Lced7c48e7b47f104(const trees_Machines *v, canon_rec h, trees_MachineView *out) {
     uint32_t words[CANON_BIN_LEVELS * 4u];
-    const uint8_t *p = h.p_;
-    if (h.at_ == 0u || !trees_d_within_Machines(v, h.p_, h.at_)) CANON_C_TRAP();
-    trees_d_fill_trees_Machine(v->b_, &p, out, words);
+    const uint32_t left = CANON_BIN_LEVELS;
+    const uint8_t *const end = trees_d_end_Machines(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, h.p_, h.at_);
+    if (h.at_ == 0u || p == NULL) CANON_C_TRAP();
+    p = h.p_;
+    trees_d_fill_trees_Machine(v->b_, &p, out, end, words, left);
 }
 
 canon_list trees_d_Machines_Parts_At_Lced7c48e7b47f104(const trees_Machines *v, canon_list l, uint32_t i) {
     uint32_t words[CANON_BIN_LEVELS * 4u];
-    if (i >= l.n_ || !trees_d_within_Machines(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
+    const uint32_t left = CANON_BIN_LEVELS;
+    const uint8_t *const end = trees_d_end_Machines(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
         {
-            const uint32_t n2 = (uint32_t)canon_bin_get_uvarint(&p);
+            uint32_t n2;
+            if (!canon_bin_next_count(&p, end, &n2)) CANON_C_TRAP();
             for (uint32_t i3 = n2; i3 != 0u; --i3) {
-                trees_d_skip_trees_Part(&p, words);
+                if (!trees_d_skip_trees_Part(&p, end, words, left)) CANON_C_TRAP();
             }
         }
     }
     canon_list x;
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         x.p_ = p;
         x.n_ = n1;
         x.at_ = 0u;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            trees_d_skip_trees_Part(&p, words);
+            if (!trees_d_skip_trees_Part(&p, end, words, left)) CANON_C_TRAP();
         }
     }
     return x;
 }
 
 void trees_d_Machines_Parts_Begin_Lced7c48e7b47f104(const trees_Machines *v, canon_list l, canon_cursor *cur) {
-    if (!trees_d_within_Machines(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_;
+    const uint8_t *const end = trees_d_end_Machines(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
     cur->at_ = 0u;
     cur->i_ = 0u;
@@ -4179,39 +4366,44 @@ void trees_d_Machines_Parts_Begin_Lced7c48e7b47f104(const trees_Machines *v, can
 
 bool trees_d_Machines_Parts_Next_Lced7c48e7b47f104(const trees_Machines *v, canon_cursor *cur, canon_list *out) {
     uint32_t words[CANON_BIN_LEVELS * 4u];
-    if (!trees_d_within_Machines(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint32_t left = CANON_BIN_LEVELS;
+    const uint8_t *const end = trees_d_end_Machines(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
     {
-        const uint8_t *p = cur->p_;
-        {
-            const uint32_t n2 = (uint32_t)canon_bin_get_uvarint(&p);
-            (*out).p_ = p;
-            (*out).n_ = n2;
-            (*out).at_ = 0u;
-            for (uint32_t i3 = n2; i3 != 0u; --i3) {
-                trees_d_skip_trees_Part(&p, words);
-            }
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
+        (*out).p_ = p;
+        (*out).n_ = n1;
+        (*out).at_ = 0u;
+        for (uint32_t i2 = n1; i2 != 0u; --i2) {
+            if (!trees_d_skip_trees_Part(&p, end, words, left)) CANON_C_TRAP();
         }
-        cur->p_ = p;
     }
+    cur->p_ = p;
     ++cur->i_;
     return true;
 }
 
 void trees_d_Machines_Parts_Elem_ReadAt_Lced7c48e7b47f104(const trees_Machines *v, canon_list l, uint32_t i, trees_PartView *out) {
     uint32_t words[CANON_BIN_LEVELS * 4u];
+    const uint32_t left = CANON_BIN_LEVELS;
     const uint8_t *const b = v->b_;
-    if (i >= l.n_ || !trees_d_within_Machines(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
+    const uint8_t *const end = trees_d_end_Machines(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        trees_d_skip_trees_Part(&p, words);
+        if (!trees_d_skip_trees_Part(&p, end, words, left)) CANON_C_TRAP();
     }
-    trees_d_fill_trees_Part(b, &p, &(*out), words);
+    trees_d_fill_trees_Part(b, &p, &(*out), end, words, left);
 }
 
 void trees_d_Machines_Parts_Elem_Begin_Lced7c48e7b47f104(const trees_Machines *v, canon_list l, canon_cursor *cur) {
-    if (!trees_d_within_Machines(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_;
+    const uint8_t *const end = trees_d_end_Machines(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
     cur->at_ = 0u;
     cur->i_ = 0u;
@@ -4220,46 +4412,56 @@ void trees_d_Machines_Parts_Elem_Begin_Lced7c48e7b47f104(const trees_Machines *v
 
 bool trees_d_Machines_Parts_Elem_Next_Lced7c48e7b47f104(const trees_Machines *v, canon_cursor *cur, trees_PartView *out) {
     uint32_t words[CANON_BIN_LEVELS * 4u];
+    const uint32_t left = CANON_BIN_LEVELS;
     const uint8_t *const b = v->b_;
-    if (!trees_d_within_Machines(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = trees_d_end_Machines(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        trees_d_fill_trees_Part(b, &p, &(*out), words);
-        cur->p_ = p;
-    }
+    trees_d_fill_trees_Part(b, &p, &(*out), end, words, left);
+    cur->p_ = p;
     ++cur->i_;
     return true;
 }
 
 void trees_d_Machines_Part_ReadRec_Lced7c48e7b47f104(const trees_Machines *v, canon_rec h, trees_PartView *out) {
     uint32_t words[CANON_BIN_LEVELS * 4u];
-    const uint8_t *p = h.p_;
-    if (h.at_ == 0u || !trees_d_within_Machines(v, h.p_, h.at_)) CANON_C_TRAP();
-    trees_d_fill_trees_Part(v->b_, &p, out, words);
+    const uint32_t left = CANON_BIN_LEVELS;
+    const uint8_t *const end = trees_d_end_Machines(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, h.p_, h.at_);
+    if (h.at_ == 0u || p == NULL) CANON_C_TRAP();
+    p = h.p_;
+    trees_d_fill_trees_Part(v->b_, &p, out, end, words, left);
 }
 
 void trees_d_Machines_Tree_ReadRec_Lced7c48e7b47f104(const trees_Machines *v, canon_rec h, trees_TreeView *out) {
     uint32_t words[CANON_BIN_LEVELS * 4u];
-    const uint8_t *p = h.p_;
-    if (h.at_ == 0u || !trees_d_within_Machines(v, h.p_, h.at_)) CANON_C_TRAP();
-    trees_d_fill_trees_Tree(v->b_, &p, out, words);
+    const uint32_t left = CANON_BIN_LEVELS;
+    const uint8_t *const end = trees_d_end_Machines(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, h.p_, h.at_);
+    if (h.at_ == 0u || p == NULL) CANON_C_TRAP();
+    p = h.p_;
+    trees_d_fill_trees_Tree(v->b_, &p, out, end, words, left);
 }
 
 void trees_d_Machines_Tree_Kids_ReadAt_Lced7c48e7b47f104(const trees_Machines *v, canon_list l, uint32_t i, trees_TreeView *out) {
     uint32_t words[CANON_BIN_LEVELS * 4u];
+    const uint32_t left = CANON_BIN_LEVELS;
     const uint8_t *const b = v->b_;
-    if (i >= l.n_ || !trees_d_within_Machines(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
+    const uint8_t *const end = trees_d_end_Machines(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        trees_d_skip_trees_Tree(&p, words);
+        if (!trees_d_skip_trees_Tree(&p, end, words, left)) CANON_C_TRAP();
     }
-    trees_d_fill_trees_Tree(b, &p, &(*out), words);
+    trees_d_fill_trees_Tree(b, &p, &(*out), end, words, left);
 }
 
 void trees_d_Machines_Tree_Kids_Begin_Lced7c48e7b47f104(const trees_Machines *v, canon_list l, canon_cursor *cur) {
-    if (!trees_d_within_Machines(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_;
+    const uint8_t *const end = trees_d_end_Machines(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
     cur->at_ = 0u;
     cur->i_ = 0u;
@@ -4268,32 +4470,35 @@ void trees_d_Machines_Tree_Kids_Begin_Lced7c48e7b47f104(const trees_Machines *v,
 
 bool trees_d_Machines_Tree_Kids_Next_Lced7c48e7b47f104(const trees_Machines *v, canon_cursor *cur, trees_TreeView *out) {
     uint32_t words[CANON_BIN_LEVELS * 4u];
+    const uint32_t left = CANON_BIN_LEVELS;
     const uint8_t *const b = v->b_;
-    if (!trees_d_within_Machines(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = trees_d_end_Machines(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        trees_d_fill_trees_Tree(b, &p, &(*out), words);
-        cur->p_ = p;
-    }
+    trees_d_fill_trees_Tree(b, &p, &(*out), end, words, left);
+    cur->p_ = p;
     ++cur->i_;
     return true;
 }
 
 int64_t trees_d_Machines_Ns_At_Lced7c48e7b47f104(const trees_Machines *v, canon_list l, uint32_t i) {
-    if (i >= l.n_ || !trees_d_within_Machines(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
+    const uint8_t *const end = trees_d_end_Machines(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
     }
     int64_t x;
-    x = (int64_t)canon_bin_get_svarint(&p);
+    x = (int64_t)canon_bin_take_svarint(&p, end);
     return x;
 }
 
 void trees_d_Machines_Ns_Begin_Lced7c48e7b47f104(const trees_Machines *v, canon_list l, canon_cursor *cur) {
-    if (!trees_d_within_Machines(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_;
+    const uint8_t *const end = trees_d_end_Machines(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
     cur->at_ = 0u;
     cur->i_ = 0u;
@@ -4301,13 +4506,12 @@ void trees_d_Machines_Ns_Begin_Lced7c48e7b47f104(const trees_Machines *v, canon_
 }
 
 bool trees_d_Machines_Ns_Next_Lced7c48e7b47f104(const trees_Machines *v, canon_cursor *cur, int64_t *out) {
-    if (!trees_d_within_Machines(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = trees_d_end_Machines(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        (*out) = (int64_t)canon_bin_get_svarint(&p);
-        cur->p_ = p;
-    }
+    (*out) = (int64_t)canon_bin_take_svarint(&p, end);
+    cur->p_ = p;
     ++cur->i_;
     return true;
 }
@@ -4396,28 +4600,32 @@ bool trees_d_Holders_FindByCode_L74b22feb18b3dd8b(const trees_Holders *v, uint8_
 
 bool trees_d_Holders_FindByKey_L74b22feb18b3dd8b(const trees_Holders *v, canon_str key, trees_HoldersRow *out) {
     uint32_t words[CANON_BIN_LEVELS * 2u];
+    const uint32_t left = CANON_BIN_LEVELS;
     uint32_t i;
     for (i = 0u; i < v->rows_; ++i) {
         uint32_t len;
         const uint8_t *p = canon_bin_row_at(v->b_, v->head_, v->dir_, v->rows_, i, &len);
+        const uint8_t *const end = p + len;
         p += 1u;
-        trees_d_skip_trees_Tree(&p, words);
+        if (!trees_d_skip_trees_Tree(&p, end, words, left)) CANON_C_TRAP();
         {
-            const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+            uint32_t n1;
+            if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
             for (uint32_t i2 = n1; i2 != 0u; --i2) {
-                trees_d_skip_trees_Tree(&p, words);
+                if (!trees_d_skip_trees_Tree(&p, end, words, left)) CANON_C_TRAP();
             }
         }
         {
-            const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+            uint32_t n1;
+            if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
             for (uint32_t i2 = n1; i2 != 0u; --i2) {
-                canon_bin_skip_varint(&p);
+                if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
             }
             for (uint32_t i2 = n1; i2 != 0u; --i2) {
-                trees_d_skip_trees_Tree(&p, words);
+                if (!trees_d_skip_trees_Tree(&p, end, words, left)) CANON_C_TRAP();
             }
         }
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
         if (canon_str_eq(canon_bin_get_str(&p), key)) {
             out->i_ = i;
             return true;
@@ -4429,34 +4637,43 @@ bool trees_d_Holders_FindByKey_L74b22feb18b3dd8b(const trees_Holders *v, canon_s
 
 void trees_d_Holders_Read_L74b22feb18b3dd8b(const trees_Holders *v, trees_HoldersRow row, trees_HolderView *out) {
     uint32_t words[CANON_BIN_LEVELS * 2u];
+    const uint32_t left = CANON_BIN_LEVELS;
     uint32_t len;
     const uint8_t *p;
     if (row.i_ >= v->rows_) CANON_C_TRAP();
     p = canon_bin_row_at(v->b_, v->head_, v->dir_, v->rows_, row.i_, &len);
-    trees_d_fill_trees_Holder(v->b_, &p, out, words);
+    const uint8_t *const end = p + len;
+    trees_d_fill_trees_Holder(v->b_, &p, out, end, words, left);
 }
 
 void trees_d_Holders_Tree_ReadRec_L74b22feb18b3dd8b(const trees_Holders *v, canon_rec h, trees_TreeView *out) {
     uint32_t words[CANON_BIN_LEVELS * 2u];
-    const uint8_t *p = h.p_;
-    if (h.at_ == 0u || !trees_d_within_Holders(v, h.p_, h.at_)) CANON_C_TRAP();
-    trees_d_fill_trees_Tree(v->b_, &p, out, words);
+    const uint32_t left = CANON_BIN_LEVELS;
+    const uint8_t *const end = trees_d_end_Holders(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, h.p_, h.at_);
+    if (h.at_ == 0u || p == NULL) CANON_C_TRAP();
+    p = h.p_;
+    trees_d_fill_trees_Tree(v->b_, &p, out, end, words, left);
 }
 
 void trees_d_Holders_Tree_Kids_ReadAt_L74b22feb18b3dd8b(const trees_Holders *v, canon_list l, uint32_t i, trees_TreeView *out) {
     uint32_t words[CANON_BIN_LEVELS * 2u];
+    const uint32_t left = CANON_BIN_LEVELS;
     const uint8_t *const b = v->b_;
-    if (i >= l.n_ || !trees_d_within_Holders(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
+    const uint8_t *const end = trees_d_end_Holders(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        trees_d_skip_trees_Tree(&p, words);
+        if (!trees_d_skip_trees_Tree(&p, end, words, left)) CANON_C_TRAP();
     }
-    trees_d_fill_trees_Tree(b, &p, &(*out), words);
+    trees_d_fill_trees_Tree(b, &p, &(*out), end, words, left);
 }
 
 void trees_d_Holders_Tree_Kids_Begin_L74b22feb18b3dd8b(const trees_Holders *v, canon_list l, canon_cursor *cur) {
-    if (!trees_d_within_Holders(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_;
+    const uint8_t *const end = trees_d_end_Holders(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
     cur->at_ = 0u;
     cur->i_ = 0u;
@@ -4465,32 +4682,36 @@ void trees_d_Holders_Tree_Kids_Begin_L74b22feb18b3dd8b(const trees_Holders *v, c
 
 bool trees_d_Holders_Tree_Kids_Next_L74b22feb18b3dd8b(const trees_Holders *v, canon_cursor *cur, trees_TreeView *out) {
     uint32_t words[CANON_BIN_LEVELS * 2u];
+    const uint32_t left = CANON_BIN_LEVELS;
     const uint8_t *const b = v->b_;
-    if (!trees_d_within_Holders(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = trees_d_end_Holders(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        trees_d_fill_trees_Tree(b, &p, &(*out), words);
-        cur->p_ = p;
-    }
+    trees_d_fill_trees_Tree(b, &p, &(*out), end, words, left);
+    cur->p_ = p;
     ++cur->i_;
     return true;
 }
 
 void trees_d_Holders_All_ReadAt_L74b22feb18b3dd8b(const trees_Holders *v, canon_list l, uint32_t i, trees_TreeView *out) {
     uint32_t words[CANON_BIN_LEVELS * 2u];
+    const uint32_t left = CANON_BIN_LEVELS;
     const uint8_t *const b = v->b_;
-    if (i >= l.n_ || !trees_d_within_Holders(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
+    const uint8_t *const end = trees_d_end_Holders(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        trees_d_skip_trees_Tree(&p, words);
+        if (!trees_d_skip_trees_Tree(&p, end, words, left)) CANON_C_TRAP();
     }
-    trees_d_fill_trees_Tree(b, &p, &(*out), words);
+    trees_d_fill_trees_Tree(b, &p, &(*out), end, words, left);
 }
 
 void trees_d_Holders_All_Begin_L74b22feb18b3dd8b(const trees_Holders *v, canon_list l, canon_cursor *cur) {
-    if (!trees_d_within_Holders(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_;
+    const uint8_t *const end = trees_d_end_Holders(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
     cur->at_ = 0u;
     cur->i_ = 0u;
@@ -4499,36 +4720,40 @@ void trees_d_Holders_All_Begin_L74b22feb18b3dd8b(const trees_Holders *v, canon_l
 
 bool trees_d_Holders_All_Next_L74b22feb18b3dd8b(const trees_Holders *v, canon_cursor *cur, trees_TreeView *out) {
     uint32_t words[CANON_BIN_LEVELS * 2u];
+    const uint32_t left = CANON_BIN_LEVELS;
     const uint8_t *const b = v->b_;
-    if (!trees_d_within_Holders(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = trees_d_end_Holders(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        trees_d_fill_trees_Tree(b, &p, &(*out), words);
-        cur->p_ = p;
-    }
+    trees_d_fill_trees_Tree(b, &p, &(*out), end, words, left);
+    cur->p_ = p;
     ++cur->i_;
     return true;
 }
 
 trees_Kind trees_d_Holders_By_KeyAt_L74b22feb18b3dd8b(const trees_Holders *v, canon_map m, uint32_t i) {
-    if (i >= m.n_ || !trees_d_within_Holders(v, m.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = m.p_;
+    const uint8_t *const end = trees_d_end_Holders(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, 0u);
+    if (i >= m.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
     }
     trees_Kind x;
-    x = (trees_Kind)canon_bin_get_uvarint(&p);
+    x = (trees_Kind)canon_bin_take_ordinal(&p, end, 3u);
     return x;
 }
 
 bool trees_d_Holders_By_Find_L74b22feb18b3dd8b(const trees_Holders *v, canon_map m, trees_Kind key, uint32_t *out) {
+    const uint8_t *const end = trees_d_end_Holders(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, 0u);
     *out = m.n_;
-    if (!trees_d_within_Holders(v, m.p_, 1u)) return false;
+    if (p == NULL) return false;
     const int64_t want = (int64_t)key;
-    const uint8_t *p = m.p_;
     for (uint32_t i = 0u; i < m.n_; ++i) {
-        if ((int64_t)canon_bin_get_uvarint(&p) == want) {
+        uint64_t x;
+        if (!canon_bin_next_uvarint(&p, end, &x)) return false;
+        if ((int64_t)x == want) {
             *out = i;
             return true;
         }
@@ -4538,19 +4763,24 @@ bool trees_d_Holders_By_Find_L74b22feb18b3dd8b(const trees_Holders *v, canon_map
 
 void trees_d_Holders_By_ReadValueAt_L74b22feb18b3dd8b(const trees_Holders *v, canon_map m, uint32_t i, trees_TreeView *out) {
     uint32_t words[CANON_BIN_LEVELS * 2u];
+    const uint32_t left = CANON_BIN_LEVELS;
     const uint8_t *const b = v->b_;
-    if (i >= m.n_ || !trees_d_within_Holders(v, m.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = m.p_ + m.at_;
+    const uint8_t *const end = trees_d_end_Holders(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, m.at_);
+    if (i >= m.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        trees_d_skip_trees_Tree(&p, words);
+        if (!trees_d_skip_trees_Tree(&p, end, words, left)) CANON_C_TRAP();
     }
-    trees_d_fill_trees_Tree(b, &p, &(*out), words);
+    trees_d_fill_trees_Tree(b, &p, &(*out), end, words, left);
 }
 
 void trees_d_Holders_By_Begin_L74b22feb18b3dd8b(const trees_Holders *v, canon_map m, canon_cursor *cur) {
-    if (!trees_d_within_Holders(v, m.p_, m.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = m.p_;
-    cur->q_ = m.p_ + m.at_;
+    const uint8_t *const end = trees_d_end_Holders(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, m.p_, 0u);
+    const uint8_t *const q = canon_bin_place(v->b_, end, m.p_, m.at_);
+    if (p == NULL || q == NULL || (p == end && m.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
+    cur->q_ = q;
     cur->at_ = 0u;
     cur->i_ = 0u;
     cur->n_ = m.n_;
@@ -4558,27 +4788,25 @@ void trees_d_Holders_By_Begin_L74b22feb18b3dd8b(const trees_Holders *v, canon_ma
 
 bool trees_d_Holders_By_Next_L74b22feb18b3dd8b(const trees_Holders *v, canon_cursor *cur, trees_Kind *key, trees_TreeView *value) {
     uint32_t words[CANON_BIN_LEVELS * 2u];
+    const uint32_t left = CANON_BIN_LEVELS;
     const uint8_t *const b = v->b_;
-    if (!trees_d_within_Holders(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = trees_d_end_Holders(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        (*key) = (trees_Kind)canon_bin_get_uvarint(&p);
-        cur->p_ = p;
-    }
-    {
-        const uint8_t *p = cur->q_;
-        trees_d_fill_trees_Tree(b, &p, &(*value), words);
-        cur->q_ = p;
-    }
+    (*key) = (trees_Kind)canon_bin_take_ordinal(&p, end, 3u);
+    cur->p_ = p;
+    p = canon_bin_place(v->b_, end, cur->q_, 0u);
+    if (p == NULL) CANON_C_TRAP();
+    trees_d_fill_trees_Tree(b, &p, &(*value), end, words, left);
+    cur->q_ = p;
     ++cur->i_;
     return true;
 }
 
 void trees_d_Holders_ReadAtCell_L74b22feb18b3dd8b(const trees_Holders *v, canon_list cells, trees_Kind k, trees_TreeView *out) {
-    uint32_t words[CANON_BIN_LEVELS * 2u];
     if ((uint64_t)(k) > UINT64_C(2)) CANON_C_TRAP();
-    trees_d_cell_Holders_AtCell(v, cells, (uint32_t)((0u) * 3u + (uint64_t)(k)), out, words);
+    trees_d_cell_Holders_AtCell(v, cells, (uint32_t)((0u) * 3u + (uint64_t)(k)), out);
 }
 
 bool trees_d_Guests_Open_La86f92703cdf08fc(trees_Guests *v, const uint8_t *bytes, size_t len, uint32_t *scratch, size_t scratch_bytes, canon_bin_error *err) {
@@ -4642,34 +4870,43 @@ bool trees_d_Guests_Retired_La86f92703cdf08fc(const trees_Guests *v, trees_Guest
 
 void trees_d_Guests_Read_La86f92703cdf08fc(const trees_Guests *v, trees_GuestsRow row, trees_GuestView *out) {
     uint32_t words[CANON_BIN_LEVELS * 2u];
+    const uint32_t left = CANON_BIN_LEVELS;
     uint32_t len;
     const uint8_t *p;
     if (row.i_ >= v->rows_) CANON_C_TRAP();
     p = canon_bin_row_at(v->b_, v->head_, v->dir_, v->rows_, row.i_, &len);
-    trees_d_fill_trees_Guest(v->b_, &p, out, words);
+    const uint8_t *const end = p + len;
+    trees_d_fill_trees_Guest(v->b_, &p, out, end, words, left);
 }
 
 void trees_d_Guests_Root_ReadRec_La86f92703cdf08fc(const trees_Guests *v, canon_rec h, own_RootView *out) {
     uint32_t words[CANON_BIN_LEVELS * 2u];
-    const uint8_t *p = h.p_;
-    if (h.at_ == 0u || !trees_d_within_Guests(v, h.p_, h.at_)) CANON_C_TRAP();
-    trees_d_fill_own_Root(v->b_, &p, out, words);
+    const uint32_t left = CANON_BIN_LEVELS;
+    const uint8_t *const end = trees_d_end_Guests(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, h.p_, h.at_);
+    if (h.at_ == 0u || p == NULL) CANON_C_TRAP();
+    p = h.p_;
+    trees_d_fill_own_Root(v->b_, &p, out, end, words, left);
 }
 
 void trees_d_Guests_Root_Limbs_ReadAt_La86f92703cdf08fc(const trees_Guests *v, canon_list l, uint32_t i, own_BoughView *out) {
     uint32_t words[CANON_BIN_LEVELS * 2u];
+    const uint32_t left = CANON_BIN_LEVELS;
     const uint8_t *const b = v->b_;
-    if (i >= l.n_ || !trees_d_within_Guests(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
+    const uint8_t *const end = trees_d_end_Guests(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        trees_d_skip_own_Bough(&p, words);
+        if (!trees_d_skip_own_Bough(&p, end, words, left)) CANON_C_TRAP();
     }
-    trees_d_fill_own_Bough(b, &p, &(*out), words);
+    trees_d_fill_own_Bough(b, &p, &(*out), end, words, left);
 }
 
 void trees_d_Guests_Root_Limbs_Begin_La86f92703cdf08fc(const trees_Guests *v, canon_list l, canon_cursor *cur) {
-    if (!trees_d_within_Guests(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_;
+    const uint8_t *const end = trees_d_end_Guests(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
     cur->at_ = 0u;
     cur->i_ = 0u;
@@ -4678,61 +4915,70 @@ void trees_d_Guests_Root_Limbs_Begin_La86f92703cdf08fc(const trees_Guests *v, ca
 
 bool trees_d_Guests_Root_Limbs_Next_La86f92703cdf08fc(const trees_Guests *v, canon_cursor *cur, own_BoughView *out) {
     uint32_t words[CANON_BIN_LEVELS * 2u];
+    const uint32_t left = CANON_BIN_LEVELS;
     const uint8_t *const b = v->b_;
-    if (!trees_d_within_Guests(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = trees_d_end_Guests(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        trees_d_fill_own_Bough(b, &p, &(*out), words);
-        cur->p_ = p;
-    }
+    trees_d_fill_own_Bough(b, &p, &(*out), end, words, left);
+    cur->p_ = p;
     ++cur->i_;
     return true;
 }
 
 void trees_d_Guests_Bough_ReadRec_La86f92703cdf08fc(const trees_Guests *v, canon_rec h, own_BoughView *out) {
     uint32_t words[CANON_BIN_LEVELS * 2u];
-    const uint8_t *p = h.p_;
-    if (h.at_ == 0u || !trees_d_within_Guests(v, h.p_, h.at_)) CANON_C_TRAP();
-    trees_d_fill_own_Bough(v->b_, &p, out, words);
+    const uint32_t left = CANON_BIN_LEVELS;
+    const uint8_t *const end = trees_d_end_Guests(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, h.p_, h.at_);
+    if (h.at_ == 0u || p == NULL) CANON_C_TRAP();
+    p = h.p_;
+    trees_d_fill_own_Bough(v->b_, &p, out, end, words, left);
 }
 
 bool trees_d_Guests_Roots_ReadAt_La86f92703cdf08fc(const trees_Guests *v, canon_list l, uint32_t i, own_RootView *out) {
     uint32_t words[CANON_BIN_LEVELS * 2u];
+    const uint32_t left = CANON_BIN_LEVELS;
     const uint8_t *const b = v->b_;
-    if (i >= l.n_ || !trees_d_within_Guests(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
-    if (!canon_bin_bit(p, i)) {
+    const uint8_t *const end = trees_d_end_Guests(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
+    if (!canon_bin_take_bit(p, end, i)) {
         trees_d_zero_own_Root(b, &(*out));
         return false;
     }
     i = trees_d_present(p, i);
-    p += (l.n_ + 7u) / 8u;
+    if (!canon_bin_pass(&p, end, (l.n_ + 7u) / 8u)) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        trees_d_skip_own_Root(&p, words);
+        if (!trees_d_skip_own_Root(&p, end, words, left)) CANON_C_TRAP();
     }
-    trees_d_fill_own_Root(b, &p, &(*out), words);
+    trees_d_fill_own_Root(b, &p, &(*out), end, words, left);
     return true;
 }
 
 canon_str trees_d_Guests_By_KeyAt_La86f92703cdf08fc(const trees_Guests *v, canon_map m, uint32_t i) {
-    if (i >= m.n_ || !trees_d_within_Guests(v, m.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = m.p_;
+    const uint8_t *const end = trees_d_end_Guests(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, 0u);
+    if (i >= m.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        (void)canon_bin_get_str(&p);
+        if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
     }
     canon_str x;
-    x = canon_bin_get_str(&p);
+    x = canon_bin_take_str(&p, end);
     return x;
 }
 
 bool trees_d_Guests_By_Find_La86f92703cdf08fc(const trees_Guests *v, canon_map m, canon_str key, uint32_t *out) {
+    const uint8_t *const end = trees_d_end_Guests(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, 0u);
     *out = m.n_;
-    if (!trees_d_within_Guests(v, m.p_, 1u)) return false;
+    if (p == NULL) return false;
     const canon_str want = key;
-    const uint8_t *p = m.p_;
     for (uint32_t i = 0u; i < m.n_; ++i) {
-        if (canon_str_eq(canon_bin_get_str(&p), want)) {
+        canon_str x;
+        if (!canon_bin_next_str(&p, end, &x)) return false;
+        if (canon_str_eq(x, want)) {
             *out = i;
             return true;
         }
@@ -4742,19 +4988,24 @@ bool trees_d_Guests_By_Find_La86f92703cdf08fc(const trees_Guests *v, canon_map m
 
 void trees_d_Guests_By_ReadValueAt_La86f92703cdf08fc(const trees_Guests *v, canon_map m, uint32_t i, own_BoughView *out) {
     uint32_t words[CANON_BIN_LEVELS * 2u];
+    const uint32_t left = CANON_BIN_LEVELS;
     const uint8_t *const b = v->b_;
-    if (i >= m.n_ || !trees_d_within_Guests(v, m.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = m.p_ + m.at_;
+    const uint8_t *const end = trees_d_end_Guests(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, m.at_);
+    if (i >= m.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        trees_d_skip_own_Bough(&p, words);
+        if (!trees_d_skip_own_Bough(&p, end, words, left)) CANON_C_TRAP();
     }
-    trees_d_fill_own_Bough(b, &p, &(*out), words);
+    trees_d_fill_own_Bough(b, &p, &(*out), end, words, left);
 }
 
 void trees_d_Guests_By_Begin_La86f92703cdf08fc(const trees_Guests *v, canon_map m, canon_cursor *cur) {
-    if (!trees_d_within_Guests(v, m.p_, m.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = m.p_;
-    cur->q_ = m.p_ + m.at_;
+    const uint8_t *const end = trees_d_end_Guests(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, m.p_, 0u);
+    const uint8_t *const q = canon_bin_place(v->b_, end, m.p_, m.at_);
+    if (p == NULL || q == NULL || (p == end && m.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
+    cur->q_ = q;
     cur->at_ = 0u;
     cur->i_ = 0u;
     cur->n_ = m.n_;
@@ -4762,19 +5013,18 @@ void trees_d_Guests_By_Begin_La86f92703cdf08fc(const trees_Guests *v, canon_map 
 
 bool trees_d_Guests_By_Next_La86f92703cdf08fc(const trees_Guests *v, canon_cursor *cur, canon_str *key, own_BoughView *value) {
     uint32_t words[CANON_BIN_LEVELS * 2u];
+    const uint32_t left = CANON_BIN_LEVELS;
     const uint8_t *const b = v->b_;
-    if (!trees_d_within_Guests(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = trees_d_end_Guests(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        (*key) = canon_bin_get_str(&p);
-        cur->p_ = p;
-    }
-    {
-        const uint8_t *p = cur->q_;
-        trees_d_fill_own_Bough(b, &p, &(*value), words);
-        cur->q_ = p;
-    }
+    (*key) = canon_bin_take_str(&p, end);
+    cur->p_ = p;
+    p = canon_bin_place(v->b_, end, cur->q_, 0u);
+    if (p == NULL) CANON_C_TRAP();
+    trees_d_fill_own_Bough(b, &p, &(*value), end, words, left);
+    cur->q_ = p;
     ++cur->i_;
     return true;
 }

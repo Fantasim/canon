@@ -26,7 +26,7 @@ func (d *dataDriver) sequence(t *ir.TypeRef) string {
 	d.shows[name] = true
 	d.mask = false
 	word := func(w string) string { return d.g.pl.Accessor(q, w) }
-	isMap := t.Kind == types.Map || t.Kind == types.DepMap
+	isMap := t.Kind == types.Map
 	e := bare(t.Elem)
 	cursor := t.Elem.Kind != types.Optional && !d.nothing(e)
 	var b strings.Builder
@@ -37,7 +37,7 @@ func (d *dataDriver) sequence(t *ir.TypeRef) string {
 	if isMap {
 		fmt.Fprintf(&b, "    %[1]s k;\n    memset(&k, 0x5a, sizeof k);\n", d.memberType(t.Key))
 	}
-	open := map[types.Kind]string{types.Map: "M[", types.DepMap: "M[", types.Table: "T["}[t.Kind]
+	open := map[types.Kind]string{types.Map: "M[", types.Table: "T["}[t.Kind]
 	if open == "" {
 		open = "["
 	}
@@ -81,7 +81,7 @@ func (d *dataDriver) keyOfPair(q string, t *ir.TypeRef, cursor bool) string {
 	switch t.Kind {
 	case types.Table:
 		return fmt.Sprintf("        { const canon_str key = %s(v, l, i); put_s(key); if (%s(v, l, i)) put(\"!\"); put(\":\");\n%s        }\n", word(cruntime.CKey), word(cruntime.CRetired), find("key"))
-	case types.Map, types.DepMap:
+	case types.Map:
 		if !cursor {
 			return fmt.Sprintf("        k = %s(v, l, i);\n", word(cruntime.CKeyAt)) + d.member(t.Key, "k") + "        put(\"=\");\n" + find("k")
 		}
@@ -102,7 +102,7 @@ func (d *dataDriver) element(q string, t *ir.TypeRef, cursor bool) string {
 		return d.branches(q, t)
 	}
 	at, read := cruntime.CAt, cruntime.CReadAt
-	if t.Kind == types.Map || t.Kind == types.DepMap {
+	if t.Kind == types.Map {
 		at, read = cruntime.CValueAt, cruntime.CReadValueAt
 	}
 	out := classOf(e) != nil
@@ -177,7 +177,7 @@ func (d *dataDriver) missed(q string, t *ir.TypeRef) string {
 		key = &ir.TypeRef{Kind: types.String}
 	case t.KeyedBy != nil:
 		key = &keyField(t).Type
-	case t.Kind == types.Map || t.Kind == types.DepMap:
+	case t.Kind == types.Map:
 		key = t.Key
 	default:
 		return ""

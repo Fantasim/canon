@@ -33,7 +33,7 @@
 #define canon_bin_find_str canon_bin_find_str_@CANON_C_BIN_STAMP@
 #define canon_bin_find_int canon_bin_find_int_@CANON_C_BIN_STAMP@
 #define canon_bin_row_at canon_bin_row_at_@CANON_C_BIN_STAMP@
-#define canon_bin_file_end canon_bin_file_end_@CANON_C_BIN_STAMP@
+#define canon_bin_next_varint canon_bin_next_varint_@CANON_C_BIN_STAMP@
 #define canon_bin_charge canon_bin_charge_@CANON_C_BIN_STAMP@
 #define canon_bin_push canon_bin_push_@CANON_C_BIN_STAMP@
 #define canon_bin_judge canon_bin_judge_@CANON_C_BIN_STAMP@
@@ -168,12 +168,6 @@ static inline uint64_t canon_bin_get_uvarint(const uint8_t **pp) {
     return v;
 }
 static inline int64_t canon_bin_get_svarint(const uint8_t **pp) { return canon_bin_zigzag(canon_bin_get_uvarint(pp)); }
-static inline void canon_bin_skip_varint(const uint8_t **pp) {
-    const uint8_t *p = *pp;
-    while (*p++ >= 0x80u) {
-    }
-    *pp = p;
-}
 static inline canon_str canon_bin_get_str(const uint8_t **pp) {
     canon_str s;
     s.len = (size_t)canon_bin_get_uvarint(pp);
@@ -188,6 +182,116 @@ static inline void canon_bin_get_f64(const uint8_t **pp, double *v) {
 static inline void canon_bin_get_f32(const uint8_t **pp, float *v) {
     canon_bin_set_f32(v, canon_bin_le32(*pp));
     *pp += 4;
+}
+
+/* ---- decoders of the bytes a handle names, which may be another field's: none reads at or past end, the file's ---- */
+
+#define CANON_BIN_MAX_COUNT 16777215u /* of rows, and of elements */
+
+/* next and pass read or step over an item: false, *pp left, for one that does not end by end or is past its bound. */
+typedef struct canon_bin_varint { const uint8_t *p; uint64_t v; } canon_bin_varint; /* its end, NULL for none, in registers */
+canon_bin_varint canon_bin_next_varint(const uint8_t *p, const uint8_t *end); /* of two bytes or more: *p >= 0x80 */
+static inline bool canon_bin_next_uvarint(const uint8_t **pp, const uint8_t *end, uint64_t *v) {
+    canon_bin_varint r;
+    r.p = *pp;
+    if (r.p == end) return false;
+    if (*r.p < 0x80u) {
+        r.v = *r.p++;
+    } else {
+        r = canon_bin_next_varint(r.p, end);
+        if (r.p == NULL) return false;
+    }
+    *v = r.v;
+    *pp = r.p;
+    return true;
+}
+static inline bool canon_bin_next_svarint(const uint8_t **pp, const uint8_t *end, int64_t *v) {
+    uint64_t u;
+    if (!canon_bin_next_uvarint(pp, end, &u)) return false;
+    *v = canon_bin_zigzag(u);
+    return true;
+}
+/* An ordinal below n, so that it indexes a table of n. */
+static inline bool canon_bin_next_ordinal(const uint8_t **pp, const uint8_t *end, uint32_t n, uint32_t *v) {
+    const uint8_t *p = *pp;
+    uint64_t u;
+    if (!canon_bin_next_uvarint(&p, end, &u) || u >= n) return false;
+    *v = (uint32_t)u;
+    *pp = p;
+    return true;
+}
+static inline bool canon_bin_next_count(const uint8_t **pp, const uint8_t *end, uint32_t *n) {
+    return canon_bin_next_ordinal(pp, end, CANON_BIN_MAX_COUNT + 1u, n);
+}
+static inline bool canon_bin_pass(const uint8_t **pp, const uint8_t *end, uint64_t n) {
+    if (n > (size_t)(end - *pp)) return false;
+    *pp += (size_t)n;
+    return true;
+}
+static inline bool canon_bin_pass_varint(const uint8_t **pp, const uint8_t *end) {
+    const uint8_t *p = *pp;
+    while (p != end) {
+        if (*p++ < 0x80u) {
+            *pp = p;
+            return true;
+        }
+    }
+    return false;
+}
+static inline bool canon_bin_next_str(const uint8_t **pp, const uint8_t *end, canon_str *s) {
+    const uint8_t *p = *pp;
+    uint64_t n;
+    if (!canon_bin_next_uvarint(&p, end, &n) || n > (size_t)(end - p)) return false;
+    s->ptr = (const char *)p;
+    s->len = (size_t)n;
+    *pp = p + (size_t)n;
+    return true;
+}
+static inline bool canon_bin_pass_str(const uint8_t **pp, const uint8_t *end) {
+    canon_str s;
+    return canon_bin_next_str(pp, end, &s);
+}
+
+/* take reads an item, and traps where next is false. */
+static inline uint64_t canon_bin_take_uvarint(const uint8_t **pp, const uint8_t *end) {
+    uint64_t v = 0u;
+    if (!canon_bin_next_uvarint(pp, end, &v)) CANON_C_TRAP();
+    return v;
+}
+static inline int64_t canon_bin_take_svarint(const uint8_t **pp, const uint8_t *end) {
+    return canon_bin_zigzag(canon_bin_take_uvarint(pp, end));
+}
+static inline uint32_t canon_bin_take_ordinal(const uint8_t **pp, const uint8_t *end, uint32_t n) {
+    uint32_t v = 0u;
+    if (!canon_bin_next_ordinal(pp, end, n, &v)) CANON_C_TRAP();
+    return v;
+}
+static inline canon_str canon_bin_take_str(const uint8_t **pp, const uint8_t *end) {
+    canon_str s;
+    s.ptr = (const char *)*pp;
+    s.len = 0u;
+    if (!canon_bin_next_str(pp, end, &s)) CANON_C_TRAP();
+    return s;
+}
+static inline void canon_bin_take_f64(const uint8_t **pp, const uint8_t *end, double *v) {
+    if ((size_t)(end - *pp) < 8u) CANON_C_TRAP();
+    canon_bin_get_f64(pp, v);
+}
+static inline void canon_bin_take_f32(const uint8_t **pp, const uint8_t *end, float *v) {
+    if ((size_t)(end - *pp) < 4u) CANON_C_TRAP();
+    canon_bin_get_f32(pp, v);
+}
+/* Bit i of the bit set at p. */
+static inline bool canon_bin_take_bit(const uint8_t *p, const uint8_t *end, uint32_t i) {
+    if ((i >> 3) >= (size_t)(end - p)) CANON_C_TRAP();
+    return canon_bin_bit(p, i);
+}
+/* The byte at offset at of p, a place a handle holds, in the file from b to end; NULL when either is outside it, or b is. */
+static inline const uint8_t *canon_bin_place(const uint8_t *b, const uint8_t *end, const unsigned char *p, uint64_t at) {
+    size_t from;
+    if (b == NULL || (uintptr_t)p < (uintptr_t)b || (uintptr_t)p - (uintptr_t)b > (size_t)(end - b)) return NULL;
+    from = (size_t)((uintptr_t)p - (uintptr_t)b);
+    return at > (size_t)(end - b) - from ? NULL : b + from + (size_t)at;
 }
 
 /* ---- the head ---- */
@@ -347,8 +451,15 @@ static inline void canon_bin_leave(canon_bin_cursor *c) { --c->level; }
 
 /* Row i's bytes and their count, i below rows. */
 const uint8_t *canon_bin_row_at(const uint8_t *b, uint32_t head, uint32_t dir, uint32_t rows, uint32_t i, uint32_t *len);
+#define CANON_BIN_CHUNK_ROWS 256u
+/* Where chunk c starts: the head's end, or the previous chunk's. */
+static inline uint32_t canon_bin_chunk_start(const uint8_t *b, uint32_t head, uint32_t dir, uint32_t c) {
+    return c == 0u ? head : canon_bin_le32(b + dir + 8u * (c - 1u));
+}
 /* The file's length: the last chunk's end, the head's size without one. */
-uint32_t canon_bin_file_end(const uint8_t *b, uint32_t head, uint32_t dir, uint32_t rows);
+static inline uint32_t canon_bin_file_end(const uint8_t *b, uint32_t head, uint32_t dir, uint32_t rows) {
+    return canon_bin_chunk_start(b, head, dir, (rows + CANON_BIN_CHUNK_ROWS - 1u) / CANON_BIN_CHUNK_ROWS);
+}
 
 /* ---- the scratch: one stack of 4-byte key positions and of a recursive type's levels ---- */
 

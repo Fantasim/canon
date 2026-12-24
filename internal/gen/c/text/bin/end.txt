@@ -1,0 +1,4 @@
+/* The end of the file v reads, NULL for an empty v. */
+static const uint8_t *%[1]s(const %[2]s *v) {
+    return v->b_ == NULL ? NULL : v->b_ + canon_bin_file_end(v->b_, v->head_, %[3]s);
+}

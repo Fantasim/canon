@@ -85,7 +85,7 @@ func TestDataWords(t *testing.T) {
 		declaredWords(t, p, known)
 	}
 	var headers []string
-	for _, name := range dataNames {
+	for _, name := range hostileNames {
 		header, source := string(b.c[name+"/"+name+".gen.h"]), string(b.c[name+"/"+name+".gen.c"])
 		if strings.Contains(header+source, ".defines.gen.h") {
 			t.Errorf("%s includes a defines header", name)

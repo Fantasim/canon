@@ -12,18 +12,8 @@ import (
 
 // The accessors of the collections a row holds (CODEGEN.md §8a.6 CS-14, CS-20, CS-23; §8a.12 CBS-06).
 var (
-	//go:embed text/bin/within.txt
-	binWithinText string
 	//go:embed text/bin/len_in.txt
 	binLenInText string
-	//go:embed text/bin/begin_in.txt
-	binBeginText string
-	//go:embed text/bin/find_in.txt
-	binFindInText string
-	//go:embed text/bin/found.txt
-	binFoundText string
-	//go:embed text/bin/read_rec.txt
-	binReadRecText string
 )
 
 // dataWalk writes the accessors of a data value's positions below its root, by the names ir.CNamePlan gives them (CN-04, CN-05): the collections, whatever records hold them, and the segment of each recursive class met so far.
@@ -51,7 +41,7 @@ func (w *dataWalk) segment(t ir.Type) {
 	p, view, fill := r.g.pl.SegmentPosition(w.d.root, &w.d.v.Type, t), r.g.plan(t).ViewName(t), r.filler(t)
 	w.d.add(word{
 		ret: voidType, name: r.g.pl.Accessor(p, cruntime.CReadRec), params: fmt.Sprintf(readRecParams, w.d.typ, view), args: "v, h, out",
-		body: fmt.Sprintf(binReadRecText, w.within(), fill, r.pass(fill)),
+		body: w.inFile(fmt.Sprintf(binReadRecText, fill, r.pass(fill))),
 	}, "")
 	w.class(p, t)
 }
@@ -109,8 +99,8 @@ type sequence struct {
 	mask bool
 }
 
-// isMap reports a map or a dependent map.
-func (s *sequence) isMap() bool { return s.t.Kind == types.Map || s.t.Kind == types.DepMap }
+// isMap reports a map.
+func (s *sequence) isMap() bool { return s.t.Kind == types.Map }
 
 // param names the handle, and handle is its type.
 func (s *sequence) param() string {
@@ -132,9 +122,9 @@ func placeOf(h string) string { return h + ".p_" }
 
 // values is the run of a collection's elements, or of a map's values: after its keys, for one that has them.
 func (s *sequence) values() run {
-	from := placeOf(s.param())
+	from := zeroRow
 	if s.isMap() || s.t.Kind == types.Table {
-		from = fmt.Sprintf(addRowFormat, from, fmt.Sprintf(handleAtFormat, s.param()))
+		from = fmt.Sprintf(handleAtFormat, s.param())
 	}
 	return run{handle: s.param(), from: from, t: s.t.Elem, mask: s.mask}
 }
@@ -142,9 +132,9 @@ func (s *sequence) values() run {
 // keys is the run of a map's keys, or of a table field's, which its retired bits stand before.
 func (s *sequence) keys() run {
 	if s.isMap() {
-		return run{handle: s.param(), from: placeOf(s.param()), t: s.t.Key}
+		return run{handle: s.param(), from: zeroRow, t: s.t.Key}
 	}
-	from := fmt.Sprintf(addRowFormat, placeOf(s.param()), fmt.Sprintf(binSetBytesFormat, fmt.Sprintf(handleCountFormat, s.param())))
+	from := fmt.Sprintf(binSetBytesFormat, fmt.Sprintf(handleCountFormat, s.param()))
 	return run{handle: s.param(), from: from, t: &ir.TypeRef{Kind: types.String}}
 }
 
@@ -198,7 +188,7 @@ func (w *dataWalk) element(s *sequence, name string, r run) {
 
 // retired writes a table field's Retired.
 func (w *dataWalk) retired(s *sequence) {
-	bits := run{handle: s.param(), from: placeOf(s.param()), t: &ir.TypeRef{Kind: types.Bool}}
+	bits := run{handle: s.param(), from: zeroRow, t: &ir.TypeRef{Kind: types.Bool}}
 	w.element(s, cruntime.CRetired, bits)
 }
 
@@ -222,7 +212,7 @@ func (w *dataWalk) branches(s *sequence, dep *ir.Dependent) {
 		}
 		typ := w.typeOf(&br.Type)
 		body := w.at(s.values(), func(f *fill) {
-			f.w.textf(1, binSwitchOpenText, binOrdinalCall)
+			f.w.textf(1, binSwitchOpenText, f.ordinal(len(dep.ByMember)))
 			f.w.textf(1, binSwitchArmText, caseLabels(dep, b))
 			f.load(nestedDepth, outValue, "", &br.Type)
 			f.w.lines(nestedDepth, returned(trueText))
@@ -255,16 +245,13 @@ func (w *dataWalk) cells(p string, fn *ir.ExportFn) {
 	}
 	r, l := w.d.r, cruntime.CParamList
 	params := fmt.Sprintf(cellsParams, w.d.typ, l)
-	cell := w.value(word{name: r.name("cell_" + pl.CellPosition(p, fn)), params: fmt.Sprintf(indexParams, params)}, run{handle: l, from: placeOf(l), t: &fn.Result})
-	levels, _ := usedIn(cell.body, binLevelsParameter)
+	cell := w.value(word{name: r.name("cell_" + pl.CellPosition(p, fn)), params: fmt.Sprintf(indexParams, params)}, run{handle: l, from: zeroRow, t: &fn.Result})
+	levels, doc := levelsIn(cell.body, w.d.passed)
 	r.fns.blank()
-	r.fns.write("static " + fmt.Sprintf(definedFnFormat, cell.ret, cell.name, cell.params+levels, cell.body))
-	x := word{ret: cell.ret, name: name, params: fmt.Sprintf(cellsParams, w.d.typ, cruntime.CParamCells) + argSep + at.params}
+	r.fns.write("static " + fmt.Sprintf(definedFnFormat, cell.ret, cell.name, cell.params, levels+cell.body))
+	x := word{doc: doc, ret: cell.ret, name: name, params: fmt.Sprintf(cellsParams, w.d.typ, cruntime.CParamCells) + argSep + at.params}
 	x.args = selfName + argSep + cruntime.CParamCells + argSep + at.args
 	call := fmt.Sprintf("%s(v, %s, (uint32_t)(%s)%s)", cell.name, cruntime.CParamCells, at.ordinal, cell.args)
-	if levels != "" {
-		call = strings.TrimSuffix(call, ")") + argSep + binLevelsVar + ")"
-	}
 	if out := cell.args; out != "" {
 		x.params, x.args = x.params+strings.TrimPrefix(cell.params, fmt.Sprintf(indexParams, params)), x.args+out
 	}

@@ -1,7 +1,0 @@
-/* The n bytes from p on lie in the file v reads. */
-static bool %[1]s(const %[2]s *v, const unsigned char *p, uint32_t n) {
-    uint32_t end;
-    if (v->b_ == NULL) return false;
-    end = canon_bin_file_end(v->b_, v->head_, %[3]s);
-    return n <= end && (uintptr_t)p - (uintptr_t)v->b_ <= end - n;
-}

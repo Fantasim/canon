@@ -273,49 +273,51 @@ static bool vec_d_check_Misc(canon_bin_head *h, const uint8_t *bytes, size_t len
     return true;
 }
 
-static void vec_d_skip_vec_Cell(const uint8_t **pp) {
+static bool vec_d_skip_vec_Cell(const uint8_t **pp, const uint8_t *end) {
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
-    p += 1u;
-    (void)bits;
-    canon_bin_skip_varint(&p);
+    if (!canon_bin_pass(&p, end, 1u)) return false;
+    if (!canon_bin_pass_varint(&p, end)) return false;
     if (canon_bin_bit(bits, 0u)) {
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) return false;
     }
     *pp = p;
+    return true;
 }
 
-static void vec_d_fill_vec_Misc(const uint8_t *b, const uint8_t **pp, vec_MiscView *out) {
+static void vec_d_fill_vec_Misc(const uint8_t *b, const uint8_t **pp, vec_MiscView *out, const uint8_t *end) {
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
     p += 1u;
     (void)b;
     out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->weights.p_ = p;
         out->weights.n_ = n1;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            canon_bin_skip_varint(&p);
+            if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
         }
         out->weights.at_ = (uint32_t)(p - out->weights.p_);
-        p += (size_t)n1 * 4u;
+        if (!canon_bin_pass(&p, end, (uint64_t)n1 * 4u)) CANON_C_TRAP();
     }
     {
         const uint32_t s = (uint32_t)canon_bin_get_uvarint(&p);
         out->side = s == 0u ? vec_Side_ToWire((vec_Side)canon_bin_get_uvarint(&p)) : vec_d_literal(0u + s - 1u);
     }
     {
-        const uint32_t n1 = (uint32_t)canon_bin_get_uvarint(&p);
+        uint32_t n1;
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->sub.p_ = p;
         out->sub.n_ = n1;
-        p += (n1 + 7u) / 8u;
+        if (!canon_bin_pass(&p, end, (n1 + 7u) / 8u)) CANON_C_TRAP();
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            (void)canon_bin_get_str(&p);
+            if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
         }
         out->sub.at_ = (uint32_t)(p - out->sub.p_);
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
-            vec_d_skip_vec_Cell(&p);
+            if (!vec_d_skip_vec_Cell(&p, end)) CANON_C_TRAP();
         }
     }
     if (canon_bin_bit(bits, 0u)) {
@@ -326,23 +328,20 @@ static void vec_d_fill_vec_Misc(const uint8_t *b, const uint8_t **pp, vec_MiscVi
     *pp = p;
 }
 
-/* The n bytes from p on lie in the file v reads. */
-static bool vec_d_within_Misc(const vec_Misc *v, const unsigned char *p, uint32_t n) {
-    uint32_t end;
-    if (v->b_ == NULL) return false;
-    end = canon_bin_file_end(v->b_, v->head_, canon_bin_directory(v->b_), 1u);
-    return n <= end && (uintptr_t)p - (uintptr_t)v->b_ <= end - n;
+/* The end of the file v reads, NULL for an empty v. */
+static const uint8_t *vec_d_end_Misc(const vec_Misc *v) {
+    return v->b_ == NULL ? NULL : v->b_ + canon_bin_file_end(v->b_, v->head_, canon_bin_directory(v->b_), 1u);
 }
 
-static void vec_d_fill_vec_Cell(const uint8_t *b, const uint8_t **pp, vec_CellView *out) {
+static void vec_d_fill_vec_Cell(const uint8_t *b, const uint8_t **pp, vec_CellView *out, const uint8_t *end) {
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
-    p += 1u;
+    if (!canon_bin_pass(&p, end, 1u)) CANON_C_TRAP();
     (void)b;
     out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
-    out->n = (int64_t)canon_bin_get_svarint(&p);
+    out->n = (int64_t)canon_bin_take_svarint(&p, end);
     if (canon_bin_bit(bits, 0u)) {
-        out->sq_ = (int64_t)canon_bin_get_svarint(&p);
+        out->sq_ = (int64_t)canon_bin_take_svarint(&p, end);
     } else {
         out->sq_ = (int64_t)0;
     }
@@ -378,27 +377,32 @@ void vec_d_Misc_Read_Lfec874086af4c063(const vec_Misc *v, vec_MiscView *out) {
     const uint8_t *p;
     if (v->b_ == NULL) CANON_C_TRAP();
     p = v->b_ + v->head_ + 4; /* its one row end */
-    vec_d_fill_vec_Misc(v->b_, &p, out);
+    const uint8_t *const end = p + canon_bin_le32(p - 4);
+    vec_d_fill_vec_Misc(v->b_, &p, out, end);
 }
 
 vec_Element vec_d_Misc_Weights_KeyAt_Lfec874086af4c063(const vec_Misc *v, canon_map m, uint32_t i) {
-    if (i >= m.n_ || !vec_d_within_Misc(v, m.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = m.p_;
+    const uint8_t *const end = vec_d_end_Misc(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, 0u);
+    if (i >= m.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        canon_bin_skip_varint(&p);
+        if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
     }
     vec_Element x;
-    x = vec_Element_Member((size_t)canon_bin_get_uvarint(&p));
+    x = vec_Element_Member((size_t)canon_bin_take_ordinal(&p, end, 3u));
     return x;
 }
 
 bool vec_d_Misc_Weights_Find_Lfec874086af4c063(const vec_Misc *v, canon_map m, vec_Element key, uint32_t *out) {
+    const uint8_t *const end = vec_d_end_Misc(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, 0u);
     *out = m.n_;
-    if (!vec_d_within_Misc(v, m.p_, 1u)) return false;
+    if (p == NULL) return false;
     const int64_t want = (int64_t)vec_Element_ToPosition(key);
-    const uint8_t *p = m.p_;
     for (uint32_t i = 0u; i < m.n_; ++i) {
-        if ((int64_t)canon_bin_get_uvarint(&p) == want) {
+        uint64_t x;
+        if (!canon_bin_next_uvarint(&p, end, &x)) return false;
+        if ((int64_t)x == want) {
             *out = i;
             return true;
         }
@@ -407,64 +411,71 @@ bool vec_d_Misc_Weights_Find_Lfec874086af4c063(const vec_Misc *v, canon_map m, v
 }
 
 float vec_d_Misc_Weights_ValueAt_Lfec874086af4c063(const vec_Misc *v, canon_map m, uint32_t i) {
-    if (i >= m.n_ || !vec_d_within_Misc(v, m.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = m.p_ + m.at_;
-    p += (size_t)i * 4u;
+    const uint8_t *const end = vec_d_end_Misc(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, m.p_, m.at_);
+    if (i >= m.n_ || p == NULL) CANON_C_TRAP();
+    if (!canon_bin_pass(&p, end, (uint64_t)i * 4u)) CANON_C_TRAP();
     float x;
-    canon_bin_get_f32(&p, &x);
+    canon_bin_take_f32(&p, end, &x);
     return x;
 }
 
 void vec_d_Misc_Weights_Begin_Lfec874086af4c063(const vec_Misc *v, canon_map m, canon_cursor *cur) {
-    if (!vec_d_within_Misc(v, m.p_, m.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = m.p_;
-    cur->q_ = m.p_ + m.at_;
+    const uint8_t *const end = vec_d_end_Misc(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, m.p_, 0u);
+    const uint8_t *const q = canon_bin_place(v->b_, end, m.p_, m.at_);
+    if (p == NULL || q == NULL || (p == end && m.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
+    cur->q_ = q;
     cur->at_ = 0u;
     cur->i_ = 0u;
     cur->n_ = m.n_;
 }
 
 bool vec_d_Misc_Weights_Next_Lfec874086af4c063(const vec_Misc *v, canon_cursor *cur, vec_Element *key, float *value) {
-    if (!vec_d_within_Misc(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = vec_d_end_Misc(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        (*key) = vec_Element_Member((size_t)canon_bin_get_uvarint(&p));
-        cur->p_ = p;
-    }
-    {
-        const uint8_t *p = cur->q_;
-        canon_bin_get_f32(&p, &(*value));
-        cur->q_ = p;
-    }
+    (*key) = vec_Element_Member((size_t)canon_bin_take_ordinal(&p, end, 3u));
+    cur->p_ = p;
+    p = canon_bin_place(v->b_, end, cur->q_, 0u);
+    if (p == NULL) CANON_C_TRAP();
+    canon_bin_take_f32(&p, end, &(*value));
+    cur->q_ = p;
     ++cur->i_;
     return true;
 }
 
 canon_str vec_d_Misc_Sub_Key_Lfec874086af4c063(const vec_Misc *v, canon_list l, uint32_t i) {
-    if (i >= l.n_ || !vec_d_within_Misc(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_ + (l.n_ + 7u) / 8u;
+    const uint8_t *const end = vec_d_end_Misc(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, (l.n_ + 7u) / 8u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        (void)canon_bin_get_str(&p);
+        if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
     }
     canon_str x;
-    x = canon_bin_get_str(&p);
+    x = canon_bin_take_str(&p, end);
     return x;
 }
 
 bool vec_d_Misc_Sub_Retired_Lfec874086af4c063(const vec_Misc *v, canon_list l, uint32_t i) {
-    if (i >= l.n_ || !vec_d_within_Misc(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_;
-    return canon_bin_bit(p, i);
+    const uint8_t *const end = vec_d_end_Misc(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
+    return canon_bin_take_bit(p, end, i);
 }
 
 bool vec_d_Misc_Sub_Find_Lfec874086af4c063(const vec_Misc *v, canon_list l, canon_str key, uint32_t *out) {
+    const uint8_t *const end = vec_d_end_Misc(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, (l.n_ + 7u) / 8u);
     *out = l.n_;
-    if (!vec_d_within_Misc(v, l.p_, 1u)) return false;
+    if (p == NULL) return false;
     const canon_str want = key;
-    const uint8_t *p = l.p_ + (l.n_ + 7u) / 8u;
     for (uint32_t i = 0u; i < l.n_; ++i) {
-        if (canon_str_eq(canon_bin_get_str(&p), want)) {
+        canon_str x;
+        if (!canon_bin_next_str(&p, end, &x)) return false;
+        if (canon_str_eq(x, want)) {
             *out = i;
             return true;
         }
@@ -474,17 +485,20 @@ bool vec_d_Misc_Sub_Find_Lfec874086af4c063(const vec_Misc *v, canon_list l, cano
 
 void vec_d_Misc_Sub_ReadAt_Lfec874086af4c063(const vec_Misc *v, canon_list l, uint32_t i, vec_CellView *out) {
     const uint8_t *const b = v->b_;
-    if (i >= l.n_ || !vec_d_within_Misc(v, l.p_, 1u)) CANON_C_TRAP();
-    const uint8_t *p = l.p_ + l.at_;
+    const uint8_t *const end = vec_d_end_Misc(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, l.at_);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
-        vec_d_skip_vec_Cell(&p);
+        if (!vec_d_skip_vec_Cell(&p, end)) CANON_C_TRAP();
     }
-    vec_d_fill_vec_Cell(b, &p, &(*out));
+    vec_d_fill_vec_Cell(b, &p, &(*out), end);
 }
 
 void vec_d_Misc_Sub_Begin_Lfec874086af4c063(const vec_Misc *v, canon_list l, canon_cursor *cur) {
-    if (!vec_d_within_Misc(v, l.p_, l.n_ == 0u ? 0u : 1u)) CANON_C_TRAP();
-    cur->p_ = l.p_ + l.at_;
+    const uint8_t *const end = vec_d_end_Misc(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, l.at_);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
     cur->q_ = NULL;
     cur->at_ = 0u;
     cur->i_ = 0u;
@@ -493,13 +507,12 @@ void vec_d_Misc_Sub_Begin_Lfec874086af4c063(const vec_Misc *v, canon_list l, can
 
 bool vec_d_Misc_Sub_Next_Lfec874086af4c063(const vec_Misc *v, canon_cursor *cur, vec_CellView *out) {
     const uint8_t *const b = v->b_;
-    if (!vec_d_within_Misc(v, cur->p_, cur->i_ < cur->n_ ? 1u : 0u)) CANON_C_TRAP();
+    const uint8_t *const end = vec_d_end_Misc(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
-    {
-        const uint8_t *p = cur->p_;
-        vec_d_fill_vec_Cell(b, &p, &(*out));
-        cur->p_ = p;
-    }
+    vec_d_fill_vec_Cell(b, &p, &(*out), end);
+    cur->p_ = p;
     ++cur->i_;
     return true;
 }

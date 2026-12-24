@@ -1,7 +1,7 @@
 /* The first byte of the element that holds place key, of the n read of the list whose count is at offset at; key itself when none does. */
 static uint32_t %[1]s(const uint8_t *file, uint32_t at, uint32_t n, uint32_t key%[3]s) {
     const uint8_t *p = file + at;
-    canon_bin_skip_varint(&p);
+    if (!canon_bin_pass_varint(&p, end)) return key;
     for (; n != 0u; --n) {
         const uint32_t first = (uint32_t)(p - file);
 %[2]s        if ((uint32_t)(p - file) > key) return first;

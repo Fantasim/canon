@@ -245,7 +245,7 @@ func (r stackRow) checkClasses(t *testing.T, p *ir.Package, frame map[string]int
 func TestCBinStack(t *testing.T) {
 	t.Parallel()
 	b, dir := dataProject(t), dataTree(t, nil)
-	names, owners := append(slices.Clone(dataNames), shapeName), []string{"own", "far", "single"}
+	names, owners := readNames, []string{"own", "far", "single"}
 	graph := b.calls(slices.Concat(names, owners)...)
 	for _, c := range []struct{ row, opt string }{{"hosted gcc x86-64", "-O2"}, {"hosted clang x86-64", "-O2"}, {"freestanding clang cortex-m4", "-Os"}} {
 		t.Run(c.row, func(t *testing.T) {

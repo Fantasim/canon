@@ -246,7 +246,7 @@ func mutatedAll(t *testing.T, c drivenCase, ms []mutation) {
 	})
 }
 
-// aborted reports a process ended by SIGABRT, as abort() and a hosted CANON_C_TRAP() end it.
+// aborted reports a process ended by SIGABRT, as abort() and a hosted CANON_C_TRAP() end it, and by no other signal.
 func aborted(err error) bool {
 	var ee *exec.ExitError
 	if !errors.As(err, &ee) {
@@ -305,7 +305,7 @@ func TestCMisses(t *testing.T) {
 }
 
 // probeKinds are the probes CT-14 names, as the driver lists them.
-var probeKinds = []string{"past", "readat", "get", "getpast", "key", "getid", "readrec", "member", "towire", "towirepast", "param", "parampast", "eval"}
+var probeKinds = []string{"past", "readat", "get", "getpast", "key", "getid", "readrec", "cells", "member", "livemember", "towire", "towirepast", "param", "parampast", "eval"}
 
 // CODEGEN.md §8a.11 CT-14, §8a.9: each probe a fixture's driver lists ends its own process by CANON_C_TRAP() (SIGABRT hosted) having printed nothing, in both header modes, and every kind of probeKinds is met; DECISIONS 781 (1): an id or an enum value past its codes' type, whose low bits are a member's code, traps as any other no member holds.
 func TestCTraps(t *testing.T) {

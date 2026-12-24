@@ -1,0 +1,107 @@
+/// What the other fixtures' cycles and sets have none of (CODEGEN.md §8a.12 CBR-07, CBR-08): a keyed list, its count
+/// refined, held by a class that is not its cycle's first by name; a note that no read writes; coded rows of a recursive
+/// type; keys of an enum of 40 members, of 512 and of 513, which the test writes (knotEnums).
+package knots
+
+/// A kind.
+enum Kind { num, text }
+
+/// What a kind that is there holds.
+type Plain(k: Kind) = Int(..=900)
+
+/// One of a raft's crews.
+record Crew {
+  /// A number before its key.
+  n: Int
+  /// Its key.
+  name: String
+  /// The raft it builds.
+  raft: Raft?
+}
+
+/// A raft, whose crews are three at most.
+record Raft {
+  /// Its crews.
+  crews: [Crew](..=3) keyed by name
+  /// Its kind, when it has one.
+  opt: Kind?
+  /// What that holds: absent, nothing notes that it was not read.
+  plain: Plain(opt)?
+}
+
+/// Rafts.
+let rafts: table Raft = {
+  first { crews: [{ n: 1, name: "a" }, { n: 2, name: "b" }, { n: 3, name: "c", raft: { crews: [{ n: 4, name: "a" }], opt: text, plain: 7 } }] }
+  second { crews: [], opt: num, plain: 5 }
+  third { crews: [] }
+}
+
+/// A node of coded rows.
+record Node {
+  /// Its code.
+  code: UInt16 @stable
+  /// The node after it.
+  next: Node?
+}
+
+/// Nodes.
+let nodes: stable table Node = {
+  one { code: 1, next: { code: 9, next: { code: 1 } } }
+  two { code: 2 }
+}
+
+/// An element of a keyed list of 40 keys at most.
+record Graded {
+  /// Its key.
+  grade: Grade
+  /// A number.
+  n: Int
+}
+
+/// Collections by enums of three sizes.
+record Sets {
+  /// By one of 40.
+  by40: {Grade: Int}
+  /// A list keyed by one of 40.
+  list40: [Graded] keyed by grade
+  /// By one of 512, the most a set on the stack holds.
+  by512: {Edge: Int}
+  /// By one of 513.
+  by513: {Past: Int}
+}
+
+/// The sets.
+let sets: table Sets = {
+  full {
+    by40: { g0: 1, g32: 2, g39: 3, g7: 4 }, list40: [{ grade: g1, n: 1 }, { grade: g33, n: 2 }, { grade: g38, n: 3 }]
+    by512: { e0: 1, e480: 2, e511: 3, e31: 4 }, by513: { p0: 1, p512: 2 }
+  }
+}
+
+/// Sets whose keys take no scratch.
+let fews: table Sets = {
+  few { by40: { g2: 1, g34: 2 }, list40: [{ grade: g3, n: 1 }, { grade: g35, n: 2 }], by512: { e1: 1, e33: 2 }, by513: {} }
+}
+
+/// Lists nested past what one function steps over.
+record Nest {
+  /// Of nine levels.
+  deep: [[[[[[[[[Int]]]]]]]]]
+  /// Of five, a recursive type at the last.
+  rafts: [[[[[Raft]]]]]
+  /// Read past both.
+  z: Int
+}
+
+/// Nests.
+let nests: table Nest = {
+  one {
+    deep: [[], [[[[[[[[1, 2], []], [[3]]]]], []]]], [[[[[[[[4]]]]]]]]]
+    rafts: [[[[[{ crews: [{ n: 1, name: "a", raft: { crews: [] } }] }], []]], [[[{ crews: [] }, { crews: [], opt: num, plain: 6 }]]]]]
+    z: 5
+  }
+  two { deep: [], rafts: [], z: 6 }
+}
+
+emit c { out: "@out/c/knots", mode: data }
+emit bin { out: "@out/bin/knots" }

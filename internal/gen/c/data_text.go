@@ -57,7 +57,7 @@ func (r *reader) text(s string) int {
 
 // textExpr is the C expression of the file's text s, NULL where CANON_BIN_NO_TEXT compiles it out.
 func (r *reader) textExpr(s string) string {
-	return fmt.Sprintf(binTextFormat, r.use(binStemText), r.text(s))
+	return fmt.Sprintf(cruntime.BinTextFormat, r.use(binStemText), r.text(s))
 }
 
 // refusal is the number of refusal x among the file's.
@@ -86,7 +86,7 @@ func (r *reader) variant(code string) diag.Variant {
 
 // template is the template of code's variant when a generated reader writes it, which is when it names a site; "" for one the runtime writes.
 func (r *reader) template(code string) string {
-	if text := r.variant(code).Template; strings.Contains(text, binSitePlace) {
+	if text := r.variant(code).Template; strings.Contains(text, cruntime.BinSitePlace) {
 		return text
 	}
 	return ""
@@ -119,7 +119,7 @@ func (r *reader) helpers() string {
 func (r *reader) refusalRows() string {
 	var w writer
 	for _, x := range r.refusals {
-		w.line(1, binRefusalFormat, x.code, r.text(r.template(x.code)), r.text(x.site), r.text(x.what))
+		w.line(1, cruntime.BinRefusalFormat, x.code, r.text(r.template(x.code)), r.text(x.site), r.text(x.what))
 	}
 	if len(r.refusals) > 0 {
 		r.use(binStemText)
@@ -134,8 +134,8 @@ func plainSource(r *reader, _ string) string { return fmt.Sprintf(binPlainText, 
 func textsSource(r *reader, _ string) string {
 	var members, values writer
 	for i, s := range r.texts {
-		members.line(1, binTextMemberFormat, i, len(s)+1)
-		values.line(1, binTextValueFormat, quote(s, true))
+		members.line(1, cruntime.BinTextMemberFormat, i, len(s)+1)
+		values.line(1, cruntime.BinTextValueFormat, quote(s, true))
 	}
 	return fmt.Sprintf(binTextsText, members.String(), r.name(binStemTexts), values.String(), r.use(binStemText))
 }
@@ -143,7 +143,7 @@ func textsSource(r *reader, _ string) string {
 // refuseSource is the refusal table and the function refusing with its static texts alone.
 func refuseSource(r *reader, rows string) string {
 	width := bits16
-	if r.textBytes > binWideTexts {
+	if r.textBytes > cruntime.BinWideTexts {
 		width = bits32
 	}
 	return fmt.Sprintf(binRefusalsText, intType(width, false), r.use(binStemRefusals), rows)
@@ -219,7 +219,7 @@ func (r *reader) owner(pkg, name string) string {
 // definedIn is the arguments naming define table d to the search of a define: its values, its names' ends, its names and their count.
 func (r *reader) definedIn(d *ir.DefineTable) string {
 	r.uses[r.g.pl.DefinesName(d)] = true
-	return fmt.Sprintf(binDefineArgs, r.g.pl.DefinesName(d), len(d.Names))
+	return fmt.Sprintf(cruntime.BinDefineArgs, r.g.pl.DefinesName(d), len(d.Names))
 }
 
 // definesSource are the define tables the file's refs name, then the search of one by its name.

@@ -1,0 +1,2 @@
+const uint64_t bits = %[1]s;
+if ((bits & ~%[2]s) != 0u || %[3]s >= canon_c_popcount64(bits)) CANON_C_TRAP();

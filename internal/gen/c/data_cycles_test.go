@@ -6,11 +6,13 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/fantasim/canonlang/internal/binwire"
+	"github.com/fantasim/canonlang/internal/testkit/bindiff"
 )
 
 // wrap is a value of a recursive type around another: the bytes before it and after it, how many levels lower the one inside is, and how many values of the types on its cycle it adds.
@@ -62,6 +64,8 @@ var towers = []tower{
 	{"trees.holders", "holders[0].tree", 2, 1, 12, treeWraps, "\x00\x00"},
 	{"trees.guests", "guests[0].root", 2, 1, 8, []wrap{{"\x01\x02", "\x00", 1, 1}}, "\x00\x02\x00"},
 	{"trees.guests", "guests[0].root.limbs[0]", 4, 0, 8, boughWraps, "\x00"},
+	{"knots.rafts", "rafts[0].crews[2].raft", 4, 1, 16, []wrap{{"\x00\x01\x01\x00\x00", "", 3, 2}}, "\x00\x00"},
+	{"knots.nodes", "nodes[0].next", 2, 1, 8, []wrap{{"\x01\x01", "", 1, 1}}, "\x00\x02"},
 	{"groves.groves", "groves[0].tree", 2, 1, 12, treeWraps, "\x00\x00"},
 	{"groves.groves", "groves[0].dir", 2, 1, 28, dirWraps, "\x00\x00\x00\x00\x02"},
 }
@@ -124,6 +128,27 @@ func TestCBinReadLevels(t *testing.T) {
 	}
 }
 
+// CODEGEN.md §8a.12 CBR-08, BINARY.md §6.3: a level too many below a keyed list's later element, in a recursive type, is met after the elements before it were read: a repeat among those is `keyRepeat`, in place of `depth`, as it is where the levels fit.
+func TestCBinRepeatDepth(t *testing.T) {
+	t.Parallel()
+	b := dataProject(t)
+	i := slices.IndexFunc(towers, func(w tower) bool { return w.value == "knots.rafts" })
+	g := b.file(t, towers[i].value)
+	at, past, _ := towers[i].nested(t, g)
+	name := firstOf(t, g, "rafts[0].crews[1].name") // before the nest, so at the same place in each file
+	var asks []asked
+	for _, file := range [][]byte{at, past} {
+		again := bytes.Clone(file)
+		again[name+1] = 'a'
+		asks = append(asks, asked{"a name again", g.p, g.v, bindiff.Reseal(again)}, asked{"no name again", g.p, g.v, file})
+	}
+	for i, r := range b.judged(t, sharedProgram(t), asks) {
+		if want := []string{"keyRepeat", "", "keyRepeat", "depth"}[i]; variantOf(r) != want {
+			t.Errorf("file %d, %s: refused %q, want %q", i, asks[i].name, variantOf(r), want)
+		}
+	}
+}
+
 // scratchStated is the bytes of a level a value's open says its scratch holds (CBR-08).
 var scratchStated = regexp.MustCompile(`: (\w+)_ScratchSize says how many a file needs, never more than 4 for each of its bytes and (\d+) for each of the 512 levels`)
 
@@ -146,6 +171,16 @@ func levelStated(t *testing.T, b *dataBuild, a asked) int {
 // needs are the bytes of scratch the open of each of asks needs, as ScratchSize says, which the program checks (testdata/drivers/data_scratch.c.txt).
 func needs(t *testing.T, asks []asked) []int {
 	t.Helper()
+	out := make([]int, 0, len(asks))
+	for _, line := range scratchLines(t, asks, "needs") {
+		out = append(out, line[0])
+	}
+	return out
+}
+
+// scratchLines are the numbers the program prints of each of asks, given mode.
+func scratchLines(t *testing.T, asks []asked, mode string) [][]int {
+	t.Helper()
 	var pack, in bytes.Buffer
 	path := filepath.Join(t.TempDir(), "pack"+binExt)
 	for _, a := range asks {
@@ -155,22 +190,26 @@ func needs(t *testing.T, asks []asked) []int {
 	if err := os.WriteFile(path, pack.Bytes(), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	cmd := exec.Command(sharedProgram(t), "needs")
+	cmd := exec.Command(sharedProgram(t), mode)
 	cmd.Stdin = &in
 	text, err := cmd.CombinedOutput()
 	if err != nil {
 		t.Fatalf("%v\n%s", err, text)
 	}
-	out := make([]int, 0, len(asks))
-	for _, l := range strings.Fields(string(text)) {
-		n, err := strconv.Atoi(l)
-		if err != nil {
-			t.Fatal(err)
+	var out [][]int
+	for l := range strings.Lines(string(text)) {
+		var line []int
+		for _, f := range strings.Fields(l) {
+			n, err := strconv.Atoi(f)
+			if err != nil {
+				t.Fatal(err)
+			}
+			line = append(line, n)
 		}
-		out = append(out, n)
+		out = append(out, line)
 	}
 	if len(out) != len(asks) {
-		t.Fatalf("%d needs of %d files", len(out), len(asks))
+		t.Fatalf("%d lines of %d files", len(out), len(asks))
 	}
 	return out
 }

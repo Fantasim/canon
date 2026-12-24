@@ -4,6 +4,7 @@ import (
 	"strconv"
 
 	clayout "github.com/fantasim/canonlang/internal/gen/c/layout"
+	cruntime "github.com/fantasim/canonlang/internal/gen/c/runtime"
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
 )
@@ -77,7 +78,7 @@ var packedKinds = map[clayout.ArrayKind]bool{
 // The texts of C's booleans, as generated code writes them.
 var trueText, falseText = strconv.FormatBool(true), strconv.FormatBool(false)
 
-// judges check a value of no class written as its own bytes, by its type's kind (BINARY.md §4, §6.3); loads read it into a view's member and skips step over it once checked (CODEGEN.md §8a.12 CBR-02, CBR-04).
+// judges check a value of no class written as its own bytes, by its type's kind (BINARY.md §4, §6.3); loads read it into a view's member and skips step over it (CODEGEN.md §8a.12 CBR-02, CBR-04). Stage E refuses a map whose types depend on its key in a data emit (E8019, DECISIONS 783 (3)).
 var (
 	judges map[types.Kind]func(*judging, int, *ir.TypeRef) string
 	loads  map[types.Kind]func(*fill, int, string, *ir.TypeRef)
@@ -88,17 +89,17 @@ func init() {
 	judges = map[types.Kind]func(*judging, int, *ir.TypeRef) string{
 		types.Bool: judgeBool, types.Int: judgeInt, types.Duration: judgeDuration, types.Float: judgeFloat, types.String: judgeString,
 		types.Enum: judgeEnum, types.LitUnion: judgeUnion, types.Ref: judgeRef, types.TypeApp: judgeDependent,
-		types.List: judgeList, types.Map: judgeMap, types.DepMap: judgeMap, types.Table: judgeTable,
+		types.List: judgeList, types.Map: judgeMap, types.Table: judgeTable,
 	}
 	loads = map[types.Kind]func(*fill, int, string, *ir.TypeRef){
 		types.Bool: loadBool, types.Int: loadInt, types.Duration: loadInt, types.Float: loadFloat, types.String: loadString,
 		types.Enum: loadEnum, types.LitUnion: loadUnion, types.Ref: loadRef, types.Record: loadClass, types.Variant: loadClass,
-		types.TypeApp: loadDependent, types.List: loadCollection, types.Map: loadCollection, types.DepMap: loadCollection, types.Table: loadCollection,
+		types.TypeApp: loadDependent, types.List: loadCollection, types.Map: loadCollection, types.Table: loadCollection,
 	}
 	skips = map[types.Kind]func(*reader, *writer, int, *ir.TypeRef){
 		types.Bool: skipBool, types.Int: skipVarint, types.Duration: skipVarint, types.Float: skipFloat, types.String: skipString,
 		types.Enum: skipVarint, types.LitUnion: skipUnion, types.Ref: skipRef, types.Record: skipClass, types.Variant: skipClass,
-		types.TypeApp: skipDependent, types.List: skipCollection, types.Map: skipCollection, types.DepMap: skipCollection, types.Table: skipCollection,
+		types.TypeApp: skipDependent, types.List: skipCollection, types.Map: skipCollection, types.Table: skipCollection,
 	}
 }
 
@@ -141,14 +142,25 @@ var (
 	binWordsParameter   = parameter{binWordsParam, binWordsVar}
 	binFileParameter    = parameter{binFileDeclare, binFileVar}
 	binLevelsParameter  = parameter{binLevelsParam, binLevelsVar}
+	binLeftParameter    = parameter{binLeftParam, binLeftVar}
+	binEndParameter     = parameter{"const uint8_t *end", binEndVar}
 	binFromParameter    = parameter{"const uint8_t *from", "from"}
 	binLevelParameter   = parameter{"uint32_t *w", "w"}
 )
 
+// binCarried are what a step over a value is passed on: the end of the bytes, where the levels of a recursive value go, and how many may.
+var binCarried = []parameter{binEndParameter, binLevelsParameter, binLeftParameter}
+
+// binTakes are the reads of a handle's bytes, by the read of a row's each stands for (DECISIONS 784).
+var binTakes = map[string]string{
+	cruntime.BinGetSigned: cruntime.BinTakeSigned, cruntime.BinGetUnsigned: cruntime.BinTakeUnsigned, cruntime.BinGetStr: cruntime.BinTakeStr,
+	cruntime.BinGetFloatFormat: cruntime.BinTakeFloatFormat, cruntime.BinGetBool: cruntime.BinTakeBool,
+}
+
 // The step functions of a recursive type's cycle (data_cycle.go): those that check a value, its places offsets in the file, and those that step over one, its places offsets from its first byte.
 var (
 	judgeForm = stepForm{base: "c->file", text: &binStepJudgeText, params: []parameter{binLevelParameter, binScratchParameter, binKeysParameter}}
-	skipForm  = stepForm{base: "from", leave: "*pp = p;\n", text: &binStepSkipText, params: []parameter{binFromParameter, binLevelParameter, binLevelsParameter}}
+	skipForm  = stepForm{base: "from", leave: "*pp = p;\n", text: &binStepSkipText, params: []parameter{binFromParameter, binLevelParameter, binEndParameter, binLevelsParameter, binLeftParameter}}
 )
 
 // What a head says of a data value (BINARY.md §5.1, §5.5): its kind, the form of its key column by the kind its keys are written as, Never for none, and the test that a row's own key differs from the column's.

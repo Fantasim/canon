@@ -139,19 +139,19 @@ func (d *dataValue) keyColumn() {
 
 // context are the container's members after the bytes (CBR-03): the offsets its accessors read.
 func (d *dataValue) context() []contextMember {
-	out := []contextMember{{cruntime.CMemberHead, binHeadHead}}
+	out := []contextMember{{cruntime.CMemberHead, cruntime.BinHeadHead}}
 	if !d.container() {
 		return out
 	}
-	out = append(out, contextMember{cruntime.CMemberRows, binHeadRows}, contextMember{cruntime.CMemberDir, binHeadDir})
+	out = append(out, contextMember{cruntime.CMemberRows, cruntime.BinHeadRows}, contextMember{cruntime.CMemberDir, cruntime.BinHeadDir})
 	if d.column.wire.Kind == types.String {
-		out = append(out, contextMember{cruntime.CMemberKeyEnds, binHeadKeys}, contextMember{cruntime.CMemberKeyBytes, binHeadText})
+		out = append(out, contextMember{cruntime.CMemberKeyEnds, cruntime.BinHeadKeys}, contextMember{cruntime.CMemberKeyBytes, cruntime.BinHeadText})
 	} else {
-		out = append(out, contextMember{cruntime.CMemberKeys, binHeadKeys})
+		out = append(out, contextMember{cruntime.CMemberKeys, cruntime.BinHeadKeys})
 	}
-	out = append(out, contextMember{cruntime.CMemberOrder, binHeadOrder})
+	out = append(out, contextMember{cruntime.CMemberOrder, cruntime.BinHeadOrder})
 	if d.table() {
-		out = append(out, contextMember{cruntime.CMemberRetired, binHeadRetired})
+		out = append(out, contextMember{cruntime.CMemberRetired, cruntime.BinHeadRetired})
 	}
 	return out
 }
@@ -159,16 +159,28 @@ func (d *dataValue) context() []contextMember {
 // word is an out-of-line accessor (CBR-01): defined in .gen.c under its stamped name, behind a static inline wrapper of its public name.
 type word struct{ doc, ret, name, params, args, body string }
 
-// add declares accessor w in the header and defines it in .gen.c; the wrapper of the value's open reads the stamps in place of binReadsMark.
+// levelsIn declares the levels, of words each, that an accessor's body steps over a recursive value in, and says so for its doc; "" for a body that takes none.
+func levelsIn(body string, words int) (decls, doc string) {
+	if _, names := usedIn(body, binLevelsParameter); names == "" {
+		return "", ""
+	}
+	decls = fmt.Sprintf("    uint32_t words[CANON_BIN_LEVELS * %du];\n", words)
+	if _, names := usedIn(body, binLeftParameter); names != "" {
+		decls += fmt.Sprintf("    const %s = CANON_BIN_LEVELS;\n", binLeftParam)
+	}
+	return decls, fmt.Sprintf("Of the stack it takes, %d bytes hold the levels of a recursive value, whatever the file.", binwire.MaxDepth*words*binWordBytes)
+}
+
+// add declares accessor w in the header and defines it in .gen.c; the wrapper of the value's open reads the stamps in place of cruntime.BinReadsMark.
 func (d *dataValue) add(w word, reads string) {
-	g := d.r.g
-	if _, names := usedIn(w.body, binLevelsParameter); names != "" {
-		words := d.passed
-		if w.name == d.r.g.pl.Accessor(d.root, cruntime.CScratchSize) {
-			words = d.checked
-		}
-		w.body = fmt.Sprintf("    uint32_t words[CANON_BIN_LEVELS * %du];\n", words) + w.body
-		w.doc = strings.TrimPrefix(w.doc+newline+fmt.Sprintf("Of the stack it takes, %d bytes hold the levels of a recursive value, whatever the file.", binwire.MaxDepth*words*binWordBytes), newline)
+	g, words := d.r.g, d.passed
+	if w.name == g.pl.Accessor(d.root, cruntime.CScratchSize) {
+		words = d.checked
+	}
+	decls, doc := levelsIn(w.body, words)
+	w.body = decls + w.body
+	if doc != "" {
+		w.doc = strings.TrimPrefix(w.doc+newline+doc, newline)
 	}
 	d.bases = append(d.bases, w.name)
 	stamped := g.pl.Stamped(w.name, zeroStamp)
@@ -198,17 +210,18 @@ func (d *dataValue) close(t *ir.TypeRef) {
 		d.h.line(0, rowTypeFormat, g.pl.Row(d.root))
 	}
 	d.h.write(externs)
-	d.h.write(strings.ReplaceAll(d.inl.String(), binReadsMark, reads))
+	d.h.write(strings.ReplaceAll(d.inl.String(), cruntime.BinReadsMark, reads))
 	text, defs := d.h.String(), d.r.defs.String()
 	stamp := stampOf(g.zeroed(text) + g.namedTypes(text+space+reached))
+	var pairs []string
 	for _, base := range d.bases {
-		zero, real := g.pl.Stamped(base, zeroStamp), g.pl.Stamped(base, stamp)
-		text, defs = strings.ReplaceAll(text, zero, real), strings.ReplaceAll(defs, zero, real)
+		pairs = append(pairs, g.pl.Stamped(base, zeroStamp), g.pl.Stamped(base, stamp))
 	}
-	g.h.write(text)
+	stamped := strings.NewReplacer(pairs...)
+	g.h.write(stamped.Replace(text))
 	g.h.blank()
 	d.r.defs = writer{}
-	d.r.defs.write(defs)
+	d.r.defs.write(stamped.Replace(defs))
 }
 
 // reached are the C names of the types a value of type t holds, at any depth: what a reader of it names or fills.
@@ -257,19 +270,19 @@ func (g *gen) reach(t *ir.TypeRef, met map[ir.Type]bool, names *[]string) {
 // open writes the value's open (CBR-01, CBR-02, CBR-09): the container left empty, the head and every row checked, and only then the container. One that takes a scratch checks them in a function its ScratchSize calls too (CBR-08).
 func (d *dataValue) open() {
 	var empty, kept writer
-	empty.line(1, assignFormat, binMemberPrefix+cruntime.CMemberBytes, nullText)
-	kept.line(1, assignFormat, binMemberPrefix+cruntime.CMemberBytes, cruntime.CParamBytes)
+	empty.line(1, assignFormat, cruntime.BinMemberPrefix+cruntime.CMemberBytes, nullText)
+	kept.line(1, assignFormat, cruntime.BinMemberPrefix+cruntime.CMemberBytes, cruntime.CParamBytes)
 	for _, m := range d.members {
-		empty.line(1, assignFormat, binMemberPrefix+m.name, zeroRow)
-		kept.line(1, assignFormat, binMemberPrefix+m.name, m.from)
+		empty.line(1, assignFormat, cruntime.BinMemberPrefix+m.name, zeroRow)
+		kept.line(1, assignFormat, cruntime.BinMemberPrefix+m.name, m.from)
 	}
 	rows := d.rows()
 	d.checked, d.passed = d.r.levelsOf(d.rowType())
-	w := word{ret: boolType, name: d.r.g.pl.Accessor(d.root, cruntime.COpen), params: fmt.Sprintf(binOpenParams, d.typ), args: binOpenArgs}
+	w := word{ret: boolType, name: d.r.g.pl.Accessor(d.root, cruntime.COpen), params: fmt.Sprintf(cruntime.BinOpenParams, d.typ), args: cruntime.BinOpenArgs}
 	w.doc = fmt.Sprintf(binOpenDocText, d.v.Name, d.r.stackOf(d))
 	if !d.scratch {
 		w.body = fmt.Sprintf(binOpenText, empty.String(), rows, kept.String())
-		d.add(w, binReadsMark)
+		d.add(w, cruntime.BinReadsMark)
 		return
 	}
 	plain := "canon_bin_scratch s;\n"
@@ -286,9 +299,9 @@ func (d *dataValue) open() {
 	d.r.fns.blank()
 	d.r.fns.write(fmt.Sprintf(binCheckFileText, check, d.v.Name, rows))
 	w.doc += fmt.Sprintf(binScratchDocText, size, bound)
-	w.params, w.args = fmt.Sprintf(binOpenScratchParams, d.typ), binOpenScratchArgs
+	w.params, w.args = fmt.Sprintf(cruntime.BinOpenScratchParams, d.typ), cruntime.BinOpenScratchArgs
 	w.body = fmt.Sprintf(binOpenScratchText, empty.String(), check, kept.String(), held, own)
-	d.add(w, binReadsMark)
+	d.add(w, cruntime.BinReadsMark)
 	d.add(word{
 		doc: fmt.Sprintf(binSizeDocText, w.name, d.r.stackOf(d)+bytes), ret: boolType, name: size,
 		params: "const uint8_t *bytes, size_t len, size_t *need, canon_bin_error *err", args: "bytes, len, need, err",
@@ -300,7 +313,7 @@ func (d *dataValue) open() {
 func (d *dataValue) rows() string {
 	id, idArg := d.id()
 	lo, hi := d.keyRange()
-	expect := fmt.Sprintf(binExpectFormat, lo, hi, len(d.v.Schema), d.fileKind(), d.keysForm())
+	expect := fmt.Sprintf(cruntime.BinExpectFormat, lo, hi, len(d.v.Schema), d.fileKind(), d.keysForm())
 	return fmt.Sprintf(binOpenRowsText, expect, quote(d.v.Schema, true), id, idArg, d.count(), d.row())
 }
 
@@ -335,11 +348,11 @@ func (d *dataValue) count() string {
 	if t.Kind != types.List || t.Range == nil {
 		return ""
 	}
-	cond := lengthOutside(t, binHeadRows)
+	cond := lengthOutside(t, cruntime.BinHeadRows)
 	if cond == "" {
 		return ""
 	}
-	return indented(fmt.Sprintf(binRefuseHeadText, cond, d.r.refuser(binStemRefuse), d.r.refusal(binVariantElementCount, d.v.Name, ir.RangeText(t))), 1)
+	return indented(fmt.Sprintf(binRefuseHeadText, cond, d.r.refuser(binStemRefuse), d.r.refusal(cruntime.BinVariantElementCount, d.v.Name, ir.RangeText(t))), 1)
 }
 
 // row checks one row: its record, that no byte of it is left (`rowLength`), then its key field or its code field against the head (`keyField`, `codeField`; BINARY.md §6.2).
@@ -352,9 +365,9 @@ func (d *dataValue) row() string {
 	first, call, own := "", "", ""
 	if !ir.ZeroSize(t) {
 		if o.deep {
-			call = binEnterRow // a row is level 1
+			call = cruntime.BinEnterRow // a row is level 1
 		}
-		call += fmt.Sprintf(binJudgeRowFormat, d.r.judge(t, o), o.args(map[string]string{binKeysVar: binHeadKeysArg, binFirstVar: binRowFirstArg}))
+		call += fmt.Sprintf(cruntime.BinJudgeRowFormat, d.r.judge(t, o), o.args(map[string]string{binKeysVar: cruntime.BinHeadKeysArg, binFirstVar: cruntime.BinRowFirstArg}))
 	}
 	if d.field != nil {
 		first, own = binOpenFirstText, d.sameKey()
@@ -372,9 +385,9 @@ func (d *dataValue) rowType() *ir.TypeRef {
 
 // sameKey refuses a row whose key field, read again where the row's checks left it, is not its key in the head.
 func (d *dataValue) sameKey() string {
-	code := binVariantKeyField
+	code := cruntime.BinVariantKeyField
 	if d.table() {
-		code = binVariantCodeField
+		code = cruntime.BinVariantCodeField
 	}
 	differs := binKeyDiffers[types.Int]
 	switch t := d.column.wire; {

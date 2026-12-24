@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/fantasim/canonlang/internal/binwire"
+	cruntime "github.com/fantasim/canonlang/internal/gen/c/runtime"
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
 )
@@ -218,9 +219,9 @@ func siteOf(s binwire.Slot) string {
 	case s.Field != nil:
 		return s.Field.Name
 	case isCells(s):
-		return binFnMark + s.Fn.Name + callMark
+		return cruntime.BinFnMark + s.Fn.Name + callMark
 	}
-	return binFnMark + s.Fn.Name
+	return cruntime.BinFnMark + s.Fn.Name
 }
 
 // relevel makes levels those of the site met below its field: an element, a key, a value (BINARY.md §6.5).
@@ -269,14 +270,14 @@ func (j *judging) area() {
 	for _, bit := range j.plan.Never() {
 		never = append(never, bitText(bit))
 	}
-	j.refuseBits(absent, binVariantAbsentBit)
-	j.refuseBits(never, binVariantNeverPresent)
+	j.refuseBits(absent, cruntime.BinVariantAbsentBit)
+	j.refuseBits(never, cruntime.BinVariantNeverPresent)
 }
 
 // refuseBits refuses variant at the bit area when one of conds holds.
 func (j *judging) refuseBits(conds []string, variant string) {
 	if len(conds) > 0 {
-		j.refuse(1, strings.Join(conds, orText), binAreaAt, j.r.refusal(variant, "", ""))
+		j.refuse(1, strings.Join(conds, orText), cruntime.BinAreaAt, j.r.refusal(variant, "", ""))
 	}
 }
 
@@ -305,7 +306,7 @@ func (j *judging) slot(i int, s binwire.Slot) {
 	body := j.take(func() {
 		if s.Value >= 0 {
 			if s.Field != nil {
-				j.noteNones(depth+1, t.NoneArgs, binAreaAt)
+				j.noteNones(depth+1, t.NoneArgs, cruntime.BinAreaAt)
 			}
 			return
 		}
@@ -313,7 +314,7 @@ func (j *judging) slot(i int, s binwire.Slot) {
 			j.w.text(depth+1, binFirstSet)
 		}
 		if at := j.steps.keyWord(s.Field); at > 0 {
-			j.w.line(depth+1, assignFormat, fmt.Sprintf(binStepWordFormat, at), binOffsetCall)
+			j.w.line(depth+1, assignFormat, fmt.Sprintf(binStepWordFormat, at), cruntime.BinOffsetCall)
 		}
 		j.define = s.Field != nil && ir.DefineTarget(*t) != nil
 		j.saved.open(j, depth+1, i)

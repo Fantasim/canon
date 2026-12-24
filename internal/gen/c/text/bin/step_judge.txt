@@ -1,3 +1,3 @@
-static uint32_t %[1]s(canon_bin_cursor *c%[2]s) {
+static %[6]suint32_t %[1]s(canon_bin_cursor *c%[2]s) {
 %[3]s%[4]s    return %[5]s;
 }

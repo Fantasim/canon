@@ -3,10 +3,13 @@ package cgen
 import (
 	_ "embed"
 	"fmt"
+	"math/bits"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 
+	cruntime "github.com/fantasim/canonlang/internal/gen/c/runtime"
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
 )
@@ -25,16 +28,22 @@ var (
 	binStepCallText string
 )
 
-// backPattern finds the places a step function goes on from.
-var backPattern = regexp.MustCompile(backRE)
+// backPattern finds the places a step function goes on from, statePattern the states its cycle's functions name before their bits are known.
+var backPattern, statePattern = regexp.MustCompile(backRE), regexp.MustCompile(stateRE)
 
-// cycle is a cycle of the class graph (CL-02) whose values one loop checks, or steps over: its classes by name, whether one holds a keyed list of another, whose earlier keys are judged when an element is refused, its step functions and the most words one level keeps.
+// cycle is a cycle of the class graph (CL-02) whose values one loop checks, or steps over: its classes by name, whether one holds a keyed list of another, whose earlier keys are judged when an element is refused, its step functions and the most words one level keeps; the most functions a class of it has and the most places one goes on from; the loop stepping over a value of any of its classes.
 type cycle struct {
-	classes []*stepClass
-	keyed   bool
-	fns     []stepFn
-	words   int
+	classes      []*stepClass
+	keyed        bool
+	fns          []stepFn
+	loop         string
+	words        int
+	parts, backs int
+	bits         stateBits
 }
+
+// stateBits are where a level's state holds its function's part and its class: above the place it goes on from (CBR-07, DECISIONS 784 (3)).
+type stateBits struct{ part, class int }
 
 // stepClass is one class of a cycle: a record, a variant or a case, its name in a site, and the fields keying lists of it, whose places its level keeps.
 type stepClass struct {
@@ -44,8 +53,11 @@ type stepClass struct {
 	keys  []*ir.Field
 }
 
-// stepFn is one step function: the high bits of the states it goes on from, its name, and the arguments it takes beside the ones every one has.
-type stepFn struct{ state, name, args string }
+// stepFn is one step function: its class and its part, its name, and the arguments it takes beside the ones every one has.
+type stepFn struct {
+	class, part int
+	name, args  string
+}
 
 // steps is one class of a cycle being written: the words of its level in use and the most of them, the first its state, and the places it goes on from after a level below.
 type steps struct {
@@ -71,8 +83,11 @@ func caseClass(x *ir.Variant, c *ir.Case) class {
 	return class{c, x.QName() + qnameSep + c.Name, c.Doc, c.Fields, c.Methods}
 }
 
-// cycleOf are the classes of recursive class t's cycle, by name.
+// cycleOf are the classes of recursive class t's cycle, by name, found once for all of them.
 func (r *reader) cycleOf(t ir.Type) []*stepClass {
+	if out, ok := r.cycled[t]; ok {
+		return out
+	}
 	out := r.stepClasses(t)
 	for i := 0; i < len(out); i++ {
 		for _, d := range ir.ClassDeps(out[i].of) {
@@ -82,6 +97,11 @@ func (r *reader) cycleOf(t ir.Type) []*stepClass {
 		}
 	}
 	slices.SortFunc(out, func(a, b *stepClass) int { return strings.Compare(a.class.qname, b.class.qname) })
+	for _, c := range out {
+		if x, ok := c.of.(ir.Type); ok {
+			r.cycled[x] = out
+		}
+	}
 	return out
 }
 
@@ -102,21 +122,24 @@ func (r *reader) stepClasses(of any) []*stepClass {
 	return nil
 }
 
-// keyFields are the fields of record rec that key a list of it in a selected value, or a value's rows, in declaration order.
+// keyFields are the fields of record rec that key a list of it in a selected value, or a value's rows, in declaration order; those of every record are found once.
 func (r *reader) keyFields(rec *ir.Record) []*ir.Field {
-	keyed := map[*ir.Field]bool{}
-	for _, v := range r.g.p.Values {
-		if i, ok := ir.CodeField(v); ok && v.Type.Elem.Named == rec {
-			keyed[rec.Fields[i]] = true
-		}
-		holdAny([]*ir.TypeRef{&v.Type}, func(t *ir.TypeRef) bool {
-			if t.Kind == types.List && t.KeyedBy != nil && t.Elem.Named == rec {
-				keyed[keyField(t)] = true
+	if r.keyed == nil {
+		r.keyed = map[*ir.Field]bool{}
+		for _, v := range r.g.p.Values {
+			if i, ok := ir.CodeField(v); ok {
+				rows, _ := v.Type.Elem.Named.(*ir.Record)
+				r.keyed[rows.Fields[i]] = true
 			}
-			return false
-		})
+			holdAny([]*ir.TypeRef{&v.Type}, func(t *ir.TypeRef) bool {
+				if t.Kind == types.List && t.KeyedBy != nil {
+					r.keyed[keyField(t)] = true
+				}
+				return false
+			})
+		}
 	}
-	return slices.DeleteFunc(slices.Clone(rec.Fields), func(f *ir.Field) bool { return !keyed[f] })
+	return slices.DeleteFunc(slices.Clone(rec.Fields), func(f *ir.Field) bool { return !r.keyed[f] })
 }
 
 // walk is recursive class t's cycle written for key, each class by write, once.
@@ -129,12 +152,43 @@ func (r *reader) walk(key fnKey, t ir.Type, form *stepForm, write func(st *steps
 	cy := &cycle{classes: classes}
 	cy.keyed = slices.ContainsFunc(classes, func(c *stepClass) bool { return cy.keyedIn(c) })
 	r.walks[key] = cy
+	outer := r.fns
+	r.fns = writer{}
 	for _, c := range classes {
 		st := &steps{cycle: cy, at: c, form: form}
 		write(st)
-		cy.words = max(cy.words, st.most)
+		cy.words, cy.backs = max(cy.words, st.most), max(cy.backs, st.backs)
 	}
+	text := r.fns.String()
+	r.fns = outer
+	cy.split(r, t)
+	r.fns.write(statePattern.ReplaceAllStringFunc(text, cy.settled))
 	return cy
+}
+
+// split gives a state's parts their bits: a place at least 12 and a part 8 where the class leaves them, each as many as this cycle needs; past the word's 32 the type is refused.
+func (cy *cycle) split(r *reader, t ir.Type) {
+	class, part := bits.Len(uint(len(cy.classes))), bits.Len(uint(max(cy.parts, 1)-1))
+	cy.bits.part = max(binPlaceBits, bits.Len(uint(cy.backs)))
+	cy.bits.class = cy.bits.part + part
+	if at := cy.bits.part + binPartBits; part < binPartBits && at+class <= bits32 {
+		cy.bits.class = at
+	}
+	if need := cy.bits.class + class; need > bits32 && r.g.err == nil {
+		r.g.err = fmt.Errorf(fmtLevelState, ErrDataLevelState, t.QName(), need, len(cy.classes), cy.parts, cy.backs)
+	}
+}
+
+// settled is the number a state named in the cycle's functions is: the class, the part and the place it holds, or the bits of any place.
+func (cy *cycle) settled(name string) string {
+	if name == binPlaceMask {
+		return fmt.Sprintf(hexFormat, 1<<cy.bits.part-1)
+	}
+	var class, part, place uint64
+	if _, err := fmt.Sscanf(name, binStateFormat, &class, &part, &place); err != nil {
+		return name
+	}
+	return fmt.Sprintf(hexFormat, class<<cy.bits.class|part<<cy.bits.part|place)
 }
 
 // keyedIn reports class c holding a keyed list of a class of the cycle.
@@ -153,9 +207,7 @@ func (cy *cycle) index(c any) int {
 }
 
 // start is the state class c's level starts in, the first of its first step function.
-func (cy *cycle) start(c any) string {
-	return fmt.Sprintf(binStateFormat, cy.index(c)+1, binFirstPart, 0)
-}
+func (cy *cycle) start(c any) string { return fmt.Sprintf(binStateFormat, cy.index(c)+1, 0, 0) }
 
 // holds reports a value of type t holding a value of the cycle being written, itself or through optionals and collections.
 func (st *steps) holds(t *ir.TypeRef) bool {
@@ -164,7 +216,7 @@ func (st *steps) holds(t *ir.TypeRef) bool {
 		return false
 	case classOf(t) != nil:
 		return st.cycle.index(t.Named) >= 0
-	case t.Kind == types.Optional, t.Kind == types.List, t.Kind == types.Map, t.Kind == types.DepMap, t.Kind == types.Table:
+	case t.Kind == types.Optional, t.Kind == types.List, t.Kind == types.Map, t.Kind == types.Table:
 		return st.holds(t.Elem)
 	}
 	return false
@@ -194,7 +246,7 @@ func (st *steps) back(words int) {
 // down leaves a level for a value of class c below it, and goes on after it.
 func (st *steps) down(w *writer, depth int, c any) {
 	st.backs++
-	state := fmt.Sprintf(binStateFormat, st.cycle.index(st.at.of)+1, binPartMark, st.backs)
+	state := fmt.Sprintf(binPartStateFormat, st.cycle.index(st.at.of)+1, binPartMark, st.backs)
 	w.textf(depth, binStepDownText, st.form.leave, state, st.cycle.start(c))
 	w.textf(depth, binStepBackText, st.backs)
 }
@@ -211,9 +263,7 @@ func (st *steps) write(r *reader, stem string, units []string, notes int) {
 	if ends == nil {
 		ends = []int{len(units)}
 	}
-	if len(ends) > binStepParts || st.backs > binStepBacks {
-		r.fail(st.at.class.qname)
-	}
+	st.cycle.parts = max(st.cycle.parts, len(ends))
 	from := 0
 	for i, end := range ends {
 		p := stepPart{st: st, n: i, last: end == len(units), body: strings.Join(units[from:end], ""), notes: notes, at: at}
@@ -243,17 +293,19 @@ type stepPart struct {
 // write writes the function: what it reads of its level, the place it goes on from, its body, then what is left to do.
 func (p *stepPart) write(r *reader, name string) stepFn {
 	st, id := p.st, p.st.cycle.index(p.st.at.of)+1
-	number := fmt.Sprintf(binStepPart, p.n)
-	body, next := strings.ReplaceAll(p.body, binPartMark, number), oneText
+	body, next := strings.NewReplacer(binPartMark, strconv.Itoa(p.n), binLeaveFalse, binLeaveStep).Replace(p.body), oneText
 	if !p.last {
-		body += fmt.Sprintf("    w[0] = %s;\n", fmt.Sprintf(binStateFormat, id, fmt.Sprintf(binStepPart, p.n+1), 0))
+		body += fmt.Sprintf("    w[0] = %s;\n", fmt.Sprintf(binStateFormat, id, p.n+1, 0))
 		next = "2"
 	}
-	head := p.head(body)
+	head, plain := p.head(body), ""
+	if p.n == 0 && binWordBytes*p.notes > cruntime.BinPlainBytes {
+		plain = r.use(binStemPlain) + space
+	}
 	decls, args := usedIn(head+body, st.form.params...)
 	r.fns.blank()
-	r.fns.write(fmt.Sprintf(*st.form.text, name, decls, head, body, next+lowerUnsigned))
-	return stepFn{state: fmt.Sprintf(binArmFormat, id, number), name: name, args: args}
+	r.fns.write(fmt.Sprintf(*st.form.text, name, decls, head, body, next+lowerUnsigned, plain))
+	return stepFn{class: id, part: p.n, name: name, args: args}
 }
 
 // head is a part's own lines: its bit area and its notes when it reads them, and the place it goes on from; the first part starts them.
@@ -264,7 +316,7 @@ func (p *stepPart) head(body string) string {
 		at := p.st.bits
 		switch {
 		case p.n == 0 && len(backs) > 0:
-			at = "((w[0] & 0xfffu) != 0u ? " + at + " : 0u)"
+			at = "((w[0] & " + binPlaceMask + ") != 0u ? " + at + " : 0u)"
 		case p.n == 0:
 			at = zeroRow
 		}
@@ -274,7 +326,7 @@ func (p *stepPart) head(body string) string {
 		w.line(1, "uint32_t *const n = w + %d;", p.at)
 	}
 	if len(backs) > 0 {
-		w.text(1, "switch (w[0] & 0xfffu) {")
+		w.text(1, "switch (w[0] & "+binPlaceMask+") {")
 		for _, b := range backs {
 			w.line(1, "case %[1]su: goto back%[1]s;", b[1])
 		}
@@ -296,7 +348,7 @@ func (cy *cycle) calls(first, levels string) string {
 		if levels != "" {
 			args = strings.Replace(args, argSep+binLevelsVar, argSep+levels, 1)
 		}
-		fmt.Fprintf(&out, binStepCallText, fn.state, fn.name, first, args)
+		fmt.Fprintf(&out, binStepCallText, fmt.Sprintf(hexFormat, fn.class<<(cy.bits.class-cy.bits.part)|fn.part), fn.name, first, args)
 	}
 	return out.String()
 }

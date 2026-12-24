@@ -58,6 +58,8 @@ variant Act {
 record Item {
   /// Its number.
   n: Int
+  /// Numbers, read through a handle in every chunk.
+  ns: [Int]
   /// Its sort.
   sort: Sort = if n % 12 == 0 {
     a0

@@ -1,2 +1,6 @@
-if (canon_bin_get_uvarint(&p) == 0u) {
-%[1]s}
+{
+    uint32_t %[1]s;
+    %[2]s
+    if (%[1]s == 0u) {
+%[3]s    }
+}

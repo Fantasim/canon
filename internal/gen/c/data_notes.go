@@ -73,7 +73,7 @@ func (s *savedSlots) keep(i int, record bool, words *int) int {
 // open keeps the offset of slot i, about to be read, when it is a record a note looks into.
 func (s *savedSlots) open(j *judging, depth, i int) {
 	if at, ok := s.at[i]; ok && s.record[i] {
-		j.w.textf(depth, binKeepWordText, at, binOffsetCall)
+		j.w.textf(depth, binKeepWordText, at, cruntime.BinOffsetCall)
 	}
 }
 
@@ -211,7 +211,7 @@ func (j *judging) judgeNote(nt *note) {
 			for _, p := range nt.nones {
 				conds = append(conds, j.readsNone(p))
 			}
-			j.refuse(nestedDepth, strings.Join(conds, orText), at, j.r.refusal(binVariantNoneArg, nt.site, ""))
+			j.refuse(nestedDepth, strings.Join(conds, orText), at, j.r.refusal(cruntime.BinVariantNoneArg, nt.site, ""))
 		}
 		if len(nt.disc) > 0 {
 			j.judgeTag(nt, at)
@@ -241,7 +241,7 @@ func (j *judging) judgeTag(nt *note, at string) {
 	n, x := j.local()
 	differs := fmt.Sprintf(binDiffersFormat, x, fmt.Sprintf(binWordFormat, nt.word+1))
 	j.w.textf(nestedDepth, binPeekedText, n, j.peekedDisc(nt.disc))
-	refuser, d, name := j.r.refuser(binStemRefuseText), j.r.refusal(binVariantArmMismatch, nt.site, ""), j.r.memberName(nt.dep, x)
+	refuser, d, name := j.r.refuser(binStemRefuseText), j.r.refusal(cruntime.BinVariantArmMismatch, nt.site, ""), j.r.memberName(nt.dep, x)
 	j.w.textf(nestedDepth, binRefuseNamedText, differs, refuser, at, d, name)
 	if nt.looped {
 		other := fmt.Sprintf(binWordFormat, nt.word+binDifferWord)
@@ -265,7 +265,7 @@ func (j *judging) peekedDisc(p fieldPath) string {
 func (r *reader) memberName(dep *ir.Dependent, x string) string {
 	en, ok := dep.Disc.Named.(*ir.Enum)
 	if !ok {
-		return fmt.Sprintf(binBoolNameFormat, x)
+		return fmt.Sprintf(cruntime.BinBoolNameFormat, x)
 	}
 	pl := r.g.plan(en)
 	return fmt.Sprintf(callFormat, pl.Helper(pl.EnumName(en), cruntime.CToName), r.member(en, x))
@@ -281,9 +281,24 @@ func (r *reader) peek(p fieldPath) string {
 	if name, ok := r.made[key]; ok {
 		return name
 	}
-	s := p[0].slot
 	plan := writtenOf(p[0].class.fields, p[0].class.fns)
+	body := ""
+	r.apart(binLeavePeek, func() { body = r.peekAt(plan, p) })
+	name := r.name(binStemPeek + underscore + p[0].class.qname)
+	r.made[key] = name
+	r.fns.blank()
+	head := fillArea(areaBytes(plan.Plan), body)
+	if _, names := usedIn(body, parameter{name: cruntime.CParamPos}); names == "" {
+		head = binBitsHere // the record is not read past its bits
+	}
+	r.fns.write(fmt.Sprintf(binPeekText, name, head+body, r.levelled(name, body)))
+	return name
+}
+
+// peekAt is the look into a record of plan, p past its bits, at path p.
+func (r *reader) peekAt(plan *written, p fieldPath) string {
 	var w writer
+	s := p[0].slot
 	if s.Presence >= 0 {
 		w.line(1, binUnlessFormat, bitText(s.Presence), binPeekNone)
 	}
@@ -296,17 +311,9 @@ func (r *reader) peek(p fieldPath) string {
 		w.write(returned(fmt.Sprintf(ternaryFormat, bitText(s.Value), countText(1), zeroRow)))
 	case s.Field.Type.Kind == types.Enum:
 		r.skipSlots(&w, plan, p[0].at)
-		w.write(returned(binOrdinalCall))
+		w.write(returned(cruntime.BinGetOrdinal))
 	default:
 		w.write(returned(zeroRow)) // present, and read for that alone
 	}
-	name := r.name(binStemPeek + underscore + p[0].class.qname)
-	r.made[key] = name
-	r.fns.blank()
-	head := fillArea(areaBytes(plan.Plan), w.String())
-	if _, names := usedIn(w.String(), parameter{name: cruntime.CParamPos}); names == "" {
-		head = binBitsHere // the record is not read past its bits
-	}
-	r.fns.write(fmt.Sprintf(binPeekText, name, head+w.String(), r.levelled(name, w.String())))
-	return name
+	return w.String()
 }

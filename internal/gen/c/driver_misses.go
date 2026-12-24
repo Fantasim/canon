@@ -123,6 +123,7 @@ func (d *driver) helperMisses(h helpers) string {
 		for i, m := range h.alive {
 			fmt.Fprintf(&b, helperCheckFormat, at(cruntime.CLiveMember), i, m)
 		}
+		d.probe(probeLiveMember, at(cruntime.CLiveMember), fmt.Sprintf(voidCallFormat, at(cruntime.CLiveMember), strconv.Itoa(len(h.alive))+lowerUnsigned))
 	}
 	fmt.Fprintf(&b, helperMissFormat, h.typ, d.fresh(outVar), at(cruntime.CFromWire), absentWire(h.wires))
 	if past, ok := h.codes.past(h.typ); ok {

@@ -56,7 +56,7 @@ func (j *judging) keySet(t *ir.TypeRef) *ir.Enum {
 
 // repeats reports a collection whose keys are judged not to repeat: what is passed the scratch where the value has one.
 func repeats(t *ir.TypeRef) bool {
-	return t.Kind == types.Map || t.Kind == types.DepMap || t.Kind == types.Table || t.Kind == types.List && t.KeyedBy != nil
+	return t.Kind == types.Map || t.Kind == types.Table || t.Kind == types.List && t.KeyedBy != nil
 }
 
 // noneSeen declares the set of the members of en met so far, empty, and gives its name.
@@ -128,19 +128,19 @@ func (j *judging) keyedList(depth int, t *ir.TypeRef, n tally) {
 		if en == nil {
 			i, _ := j.local()
 			element := j.r.element(t)
-			j.w.textf(depth, binKeyedSortText, i, n.name(), j.elementRead(t, i, "break;"), j.r.use(binStemHold), j.r.compare(key), element, n.at, j.r.above(element))
+			j.w.textf(depth, binKeyedSortText, i, n.name(), j.elementRead(nestedDepth, t, i, "break;"), j.r.use(binStemHold), j.r.compare(key), element, n.at, j.r.above(element))
 			return
 		}
 		set := j.noneSeen(depth, en)
 		i, _ := j.local()
-		j.w.textf(depth, binKeyedSetText, i, n.name(), j.elementRead(t, i, "return false;"))
+		j.w.textf(depth, binKeyedSetText, i, n.name(), j.elementRead(1, t, i, binLeaveFalse))
 		j.seen(depth+1, set, fmt.Sprintf("(uint32_t)canon_bin_get_uvarint(&key%d)", i), atOf(i))
 		j.w.text(depth, blockClose)
 	})
 }
 
 // elementRead reads keyed list t's element whose key's first byte it keeps in key<i>, and leaves when it is refused.
-func (j *judging) elementRead(t *ir.TypeRef, i int, leave string) string {
+func (j *judging) elementRead(depth int, t *ir.TypeRef, i int, leave string) string {
 	o := j.r.under(j.of, t.Elem)
 	o.key = keyField(t)
 	refused := fmt.Sprintf(binNotReadFormat, j.r.judge(t.Elem, o), o.args(map[string]string{binFirstVar: fmt.Sprintf("&key%d", i)}))
@@ -148,9 +148,9 @@ func (j *judging) elementRead(t *ir.TypeRef, i int, leave string) string {
 	if j.of.deep {
 		refused = "!canon_bin_enter(c) || " + refused
 	}
-	w.line(1, "if (%s) %s", refused, leave)
+	w.line(depth, "if (%s) %s", refused, leave)
 	if j.of.deep {
-		w.lines(1, binLeaveText)
+		w.lines(depth, binLeaveText)
 	}
 	return w.String()
 }
@@ -176,10 +176,11 @@ func (r *reader) element(t *ir.TypeRef) string {
 	if name, ok := r.made[key]; ok {
 		return name
 	}
-	step := r.skip(nestedDepth, t.Elem)
+	step := ""
+	r.apart("return key;", func() { step = r.skip(nestedDepth, t.Elem) })
 	name := r.name(binStemElement + underscore + t.Elem.Named.QName())
 	r.made[key] = name
 	r.fns.blank()
-	r.fns.write(fmt.Sprintf(binElementText, name, step, r.levelled(name, step)))
+	r.fns.write(fmt.Sprintf(binElementText, name, step, r.levelled(name, step+binEndVar)))
 	return name
 }

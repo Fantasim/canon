@@ -125,7 +125,7 @@ func sharedProgram(t *testing.T) string {
 	t.Helper()
 	b := dataProject(t)
 	return dataProgram.Get(t, "the data program", func() string {
-		files, sources := b.driver(t, append(slices.Clone(dataNames), shapeName))
+		files, sources := b.driver(t, readNames)
 		return cProgram{filepath.Join(kept, "data"), sanitized, files, sources}.linked(t)
 	})
 }
@@ -233,7 +233,7 @@ func (b *dataBuild) good(t *testing.T, names ...string) []asked {
 func TestCBinReadGood(t *testing.T) {
 	t.Parallel()
 	b := dataProject(t)
-	for i, r := range b.judged(t, sharedProgram(t), b.good(t, dataNames...)) {
+	for i, r := range b.judged(t, sharedProgram(t), b.good(t, hostileNames...)) {
 		if !r.OK {
 			t.Errorf("binwire refuses file %d: %s", i, r.Err)
 		}
