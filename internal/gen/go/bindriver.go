@@ -60,7 +60,7 @@ func DriverSource(p *ir.Package, e *ir.Emit) ([]ir.File, error) {
 	src := fmt.Sprintf(binDriverText, d.imports(), d.ordDecls.String(), d.classes.String(), runs, dispatch,
 		strconv.Quote(driverUnknownText), strconv.Quote(driverModeText), strconv.Quote(driverNoPathText),
 		strconv.Quote(driverUnreadText), strconv.Quote(driverFaultText), strconv.Quote(driverAddrText),
-		strings.Join(together, listSep))
+		strings.Join(together, listSep), strconv.Quote(driverOtherText))
 	out, err := format.Source([]byte(src))
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", errFormat, err)

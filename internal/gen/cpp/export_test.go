@@ -104,6 +104,7 @@ var (
 	DriverModeText   = driverModeText
 	DriverNoPathText = driverNoPathText
 	DriverUnreadText = driverUnreadText
+	DriverOtherText  = driverOtherText
 )
 
 // DriverAddrText is the driver's text for a row whose lookups do not give its address (DECISIONS 401).

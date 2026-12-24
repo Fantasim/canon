@@ -115,7 +115,17 @@ func TestBinDriverSnapshotPlanted(t *testing.T) {
 	}
 }
 
-// ADR-0031 §5.2, ADR-0028 §9.6 Decision 1: the line of a @reload value in the other modes: `walk` prints nothing of good files, `alloc` what the load allocates; a line that lacks the file of a value of the snapshot, or names one that is not there, exits 1 in every mode; no copy of a file stays behind.
+// bdRefuses fails each driver of bins that does not exit 1 at line c in the mode args name, or says another thing than c's on stderr or any on stdout.
+func bdRefuses(t *testing.T, bins map[string]string, c bindiff.RefusedLine, args ...string) {
+	t.Helper()
+	for cc, o := range bdExecText(t, bins, c.Line, args...) { //canon:unordered each compiler alone
+		if o != (bdOutcome{status: 1, err: c.Err}) {
+			t.Errorf("%s: %v: %s: %+v, want %q", cc, args, c.Name, o, c.Err)
+		}
+	}
+}
+
+// ADR-0031 §5.2, ADR-0028 §9.6 Decision 1: the line of a @reload value in the other modes: `walk` prints nothing of good files, `alloc` what the load allocates; a line that lacks the file of a value of the snapshot, or names one that is not there, names no value of it or one twice, or holds a word that names none, exits 1 in every mode; no copy of a file stays behind.
 func TestBinDriverSnapshotModes(t *testing.T) {
 	pr := bdSnapProject("crossed")
 	bins, _ := bdBinaries(t, pr, nil)
@@ -132,18 +142,9 @@ func TestBinDriverSnapshotModes(t *testing.T) {
 			t.Errorf("%s: alloc: %+v", cc, o)
 		}
 	}
-	first, rest, _ := strings.Cut(good.With, " ")
-	name, path, _ := strings.Cut(first, "=")
-	for _, mode := range [][]string{nil, {"walk"}, {"alloc"}} {
-		for cc, o := range bdExecText(t, bins, good.Value+" "+good.Path+" "+rest+"\n", mode...) { //canon:unordered each compiler alone
-			if o.status != 1 || o.out != "" || o.err != ": "+cppgen.DriverUnreadText+"\n" {
-				t.Errorf("%s: %v: a line without the file of %s: %+v", cc, mode, name, o)
-			}
-		}
-		for cc, o := range bdExecText(t, bins, strings.Replace(line, path, path+".gone", 1), mode...) { //canon:unordered each compiler alone
-			if o.status != 1 || o.out != "" || o.err != path+".gone: "+cppgen.DriverUnreadText+"\n" {
-				t.Errorf("%s: %v: a file that is not there: %+v", cc, mode, o)
-			}
+	for _, c := range good.RefusedLines(cppgen.DriverUnreadText, cppgen.DriverOtherText, cppgen.DriverNoPathText) {
+		for _, mode := range [][]string{nil, {"walk"}, {"alloc"}} {
+			bdRefuses(t, bins, c, mode...)
 		}
 	}
 	if left, err := os.ReadDir(temp); err != nil || len(left) != 0 {

@@ -10,6 +10,13 @@ import (
 	"github.com/fantasim/canonlang/internal/testkit/bindiff"
 )
 
+// Of gen/c's snapshot fixtures, the directory, and the projects of them all and of package crossed alone, each reader of whose classes is cut into parts of one unit (CODEGEN.md §2.11).
+const (
+	bdSnapsDir = "../c/testdata/snaps"
+	bdWhole    = "snaps"
+	bdCut      = "cut"
+)
+
 // The emits of gen/c's snapshot fixtures.
 var (
 	snapCEmit   = regexp.MustCompile(`(?m)^emit c \{ out: "@out/c/(\w+)"`)
@@ -80,34 +87,30 @@ func TestBinDriverSnapshot(t *testing.T) {
 	}
 }
 
-// bdCrossed is the build holding package crossed, and the lines asking for the values of its snapshot.
-func bdCrossed(t *testing.T) (*bdBuilt, *bindiff.Asked) {
+// bdCrossed is the build holding package crossed in the project called name, and the lines asking for the values of its snapshot.
+func bdCrossed(t *testing.T, name string) (*bdBuilt, *bindiff.Asked) {
 	t.Helper()
-	for _, pr := range bdProjects {
-		if pr.name == "snaps" {
-			b := bdBuild(t, pr)
-			return b, bdSnapshot(t, b, "crossed")
-		}
-	}
-	t.Fatal("no project snaps")
-	return nil, nil
+	b := bdBuild(t, bdProjectNamed(t, name))
+	return b, bdSnapshot(t, b, "crossed")
 }
 
-// bdSnapshotPlants are readers of crossed wrong in one way each.
-var bdSnapshotPlants = []struct{ name, from, to string }{
-	{"looks up no ref of a class a value opened alone holds", "if ctx != nil {", "if ctx != nil && out == nil {"},
-	{"gives a class it holds no snapshot", "binValues(r, v5, ctx)", "binValues(r, v5, nil)"},
-	{"looks a ref up in another value's file", "ctx.rights.file.", "ctx.roads.file."},
+// bdSnapshotPlants are readers of crossed wrong in one way each: from and to are a regular expression and what it becomes in the reader of its project.
+var bdSnapshotPlants = []struct{ name, project, from, to string }{
+	{"looks up no ref of a class a value opened alone holds", bdWhole, "if ctx != nil {", "if ctx != nil && out == nil {"},
+	{"gives a class it holds no snapshot", bdWhole, `binValues\(r, v5, ctx\)`, "binValues(r, v5, nil)"},
+	{"looks a ref up in another value's file", bdWhole, `ctx\.rights\.file\.`, "ctx.roads.file."},
+	{"gives the parts of a class several values hold no snapshot", bdCut, `(binEvery_\d+\(r, out, )ctx, hold,`, "${1}nil, hold,"},
+	{"gives the second part of it alone none", bdCut, `(binEvery_1\(r, out, )ctx, hold,`, "${1}nil, hold,"},
 }
 
-// CODEGEN.md §5.8, DECISIONS 788: the lines of TestBinDriverSnapshot tell each reader of bdSnapshotPlants from a right one.
+// CODEGEN.md §2.11, §5.8, DECISIONS 788: the lines of TestBinDriverSnapshot tell each reader of bdSnapshotPlants from a right one, one cut into parts included, whose class takes the snapshot and the name of the value whose file is read.
 func TestBinDriverSnapshotPlanted(t *testing.T) {
 	t.Parallel()
-	b, asked := bdCrossed(t)
 	for _, p := range bdSnapshotPlants {
 		t.Run(strings.ReplaceAll(p.name, " ", "_"), func(t *testing.T) {
 			t.Parallel()
-			bad := bdSnapshotDiffers(t, bdPlanted(t, b, "crossed", bdReplace("go/crossed/crossed.gen.go", p.from, p.to)), asked)
+			b, asked := bdCrossed(t, p.project)
+			bad := bdSnapshotDiffers(t, bdPlanted(t, b, "crossed", bdPlant{"go/crossed/crossed.gen.go", bdRegexp(p.from, p.to)}), asked)
 			t.Logf("%d of %d lines differ", len(bad), len(asked.Requests))
 			if len(bad) == 0 {
 				t.Errorf("no line tells a reader that %s", p.name)
@@ -116,9 +119,9 @@ func TestBinDriverSnapshotPlanted(t *testing.T) {
 	}
 }
 
-// ADR-0031 §5.2, ADR-0028 §9.6 Decision 1: the line of a @reload value in the other modes: `walk` prints nothing of good files, `alloc` their status and what the load allocates; a line that lacks the file of a value of the snapshot, or names one that is not there, exits 1 in every mode; no copy of a file stays behind.
+// ADR-0031 §5.2, ADR-0028 §9.6 Decision 1: the line of a @reload value in the other modes: `walk` prints nothing of good files, `alloc` their status and what the load allocates; a line that lacks the file of a value of the snapshot, or names one that is not there, names no value of it or one twice, or holds a word that names none, exits 1 in every mode; no copy of a file stays behind.
 func TestBinDriverSnapshotModes(t *testing.T) {
-	b, asked := bdCrossed(t)
+	b, asked := bdCrossed(t, bdWhole)
 	exe, temp := bdExeOf(t, b, "crossed"), t.TempDir()
 	t.Setenv("TMPDIR", temp)
 	good := asked.Requests[0]
@@ -129,14 +132,11 @@ func TestBinDriverSnapshotModes(t *testing.T) {
 	if o := bdExec(t, exe, line+line, "alloc"); o.status != 0 || strings.Count(o.out, "== "+good.Path+"\nOK\nalloc ") != 2 || strings.Contains(o.out, "alloc 0\n") {
 		t.Errorf("alloc: %+v", o)
 	}
-	first, rest, _ := strings.Cut(good.With, " ")
-	name, path, _ := strings.Cut(first, "=")
-	for _, mode := range [][]string{nil, {"walk"}, {"alloc"}} {
-		if o := bdExec(t, exe, good.Value+" "+good.Path+" "+rest+"\n", mode...); o.status != 1 || o.out != "" || o.err != ": "+gogen.DriverUnreadText+"\n" {
-			t.Errorf("%v: a line without the file of %s: %+v", mode, name, o)
-		}
-		if o := bdExec(t, exe, strings.Replace(line, path, path+".gone", 1), mode...); o.status != 1 || o.out != "" || o.err != path+".gone: "+gogen.DriverUnreadText+"\n" {
-			t.Errorf("%v: a file that is not there: %+v", mode, o)
+	for _, c := range good.RefusedLines(gogen.DriverUnreadText, gogen.DriverOtherText, gogen.DriverNoPathText) {
+		for _, mode := range [][]string{nil, {"walk"}, {"alloc"}} {
+			if o := bdExec(t, exe, c.Line, mode...); o != (bdOutcome{status: 1, err: c.Err}) {
+				t.Errorf("%v: %s: %+v, want %q", mode, c.Name, o, c.Err)
+			}
 		}
 	}
 	if left, err := os.ReadDir(temp); err != nil || len(left) != 0 {

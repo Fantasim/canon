@@ -55,5 +55,6 @@ const (
 	DriverModeText    = driverModeText
 	DriverNoPathText  = driverNoPathText
 	DriverUnreadText  = driverUnreadText
+	DriverOtherText   = driverOtherText
 	DriverFaultText   = driverFaultText
 )

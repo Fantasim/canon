@@ -118,8 +118,8 @@ bool Read(const std::string& path, Bytes& out) {
     return whole;
 }
 
-// Gather copies the file of each value of the snapshot that files, a list of `<value>=<path>`, names another of than the line before; lost is the path of one it cannot read.
-bool Gather(const std::string& files, std::string& lost) {
+// Gather copies the file of each value of the snapshot that files, a list of `<value>=<path>` naming each once, names another of than the line before; it gives why it cannot, "" when it does, and at what: a path, a value's name or a word that is neither.
+std::string Gather(const std::string& files, std::string& what) {
     if (g_copies.dir.empty()) {
         std::random_device seed;
         const std::filesystem::path dir = std::filesystem::temp_directory_path() / ("canon-driver-" + std::to_string(seed()));
@@ -127,23 +127,26 @@ bool Gather(const std::string& files, std::string& lost) {
         g_copies.dir = dir.generic_string();
     }
     std::map<std::string, std::string> given;
-    for (std::size_t at = 0; at < files.size();) {
+    for (std::size_t at = 0; at <= files.size();) {
         const std::size_t end = std::min(files.find(' ', at), files.size()), mark = std::min(files.find('=', at), end);
-        given[files.substr(at, mark - at)] = files.substr(std::min(mark + 1, end), end - std::min(mark + 1, end));
+        what = files.substr(at, mark - at);
+        if (mark == end) return %[7]s;
+        if (std::find(g_together.begin(), g_together.end(), what) == g_together.end()) return %[12]s;
+        if (!given.emplace(what, files.substr(mark + 1, end - mark - 1)).second) return %[12]s;
         at = end + 1;
     }
     for (const std::string& name : g_together) {
-        lost = given[name];
-        if (!lost.empty() && lost == g_copies.from[name]) continue;
+        what = given[name];
+        if (!what.empty() && what == g_copies.from[name]) continue;
         Bytes b;
-        if (!Read(lost, b)) return false;
+        if (!Read(what, b)) return %[8]s;
         std::ofstream out(g_copies.dir + "/" + name + ".cbin", std::ios::binary);
         for (const unsigned char c : b) out.put(static_cast<char>(c));
         out.close();
         if (!out) std::abort();
-        g_copies.from[name] = lost;
+        g_copies.from[name] = what;
     }
-    return true;
+    return "";
 }
 
 // Fail reports a file the driver cannot go on with, on stderr.
@@ -192,9 +195,10 @@ int main(int argc, char** argv) {
         const std::size_t sp = line.find(' ');
         if (sp == std::string::npos) return Fail(line, %[7]s);
         const std::string value = line.substr(0, sp);
-        std::string path = line.substr(sp + 1), lost;
+        std::string path = line.substr(sp + 1), what;
         if (std::find(g_together.begin(), g_together.end(), value) != g_together.end()) {
-            if (!Gather(value + "=" + path, lost)) return Fail(lost, %[8]s);
+            const std::string why = Gather(value + "=" + path, what);
+            if (!why.empty()) return Fail(what, why);
             path.erase(std::min(path.find(' '), path.size()));
         }
         Bytes b;

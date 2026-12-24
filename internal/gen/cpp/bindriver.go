@@ -55,7 +55,7 @@ func DriverSource(p *ir.Package, e *ir.Emit) ([]ir.File, error) {
 		return nil, g.err
 	}
 	src := fmt.Sprintf(binDriverText, g.last+cppruntime.HeaderSuffix, d.declText(), d.defs.String(), dispatch, quote(driverUnknownText),
-		quote(driverModeText), quote(driverNoPathText), quote(driverUnreadText), driverSinksText, driverDumpsText, strings.Join(together, listSep))
+		quote(driverModeText), quote(driverNoPathText), quote(driverUnreadText), driverSinksText, driverDumpsText, strings.Join(together, listSep), quote(driverOtherText))
 	return []ir.File{{Path: driverFile(g.last), Content: []byte(src)}}, nil
 }
 

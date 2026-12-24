@@ -43,13 +43,14 @@ func TestMain(m *testing.M) {
 	os.Exit(code)
 }
 
-// bdProject is a Canon project whose data emits' drivers the tests build: a directory of sources (edited by edit, when set) or the texts of its files by path (sources).
+// bdProject is a Canon project whose data emits' drivers the tests build: a directory of sources (edited by edit, when set) or the texts of its files by path (sources); its Go is generated again with a budget of parts lines for a function's body, when set (cutAt).
 type bdProject struct {
 	name    string
 	src     string
 	sources map[string]string
 	edit    func(name string, s []byte) []byte
 	allow   []diag.Code
+	parts   int
 }
 
 // bdGoData makes binwire's vectors a project of data emits of Go: each package of it gets an emit go beside its emit bin and json, whose out is under the project's root.
@@ -147,7 +148,8 @@ var bdProjects = []bdProject{
 	{name: "nv", sources: bdNeverSources},
 	{name: "uk", sources: map[string]string{"uk/uk.canon": bdUnionKeySrc}},
 	{name: "cells", sources: map[string]string{"cells/cells.canon": bdCellsSrc}},
-	{name: "snaps", src: "../c/testdata/snaps", edit: bdSnaps},
+	{name: "snaps", src: bdSnapsDir, edit: bdSnaps},
+	{name: bdCut, src: bdSnapsDir, edit: bdOnly("crossed/", bdSnaps), parts: cutLimit},
 }
 
 // bdUnionKeySrc is a literal union over a ref into a keyed list keyed by an enum: its base is that member's wire (CODEGEN.md §5.8).
@@ -352,6 +354,11 @@ func bdBuildData(t *testing.T, pr bdProject) *dataBuild {
 	}
 	for _, p := range a.IR() {
 		d.pkgs[p.Name] = p
+	}
+	if pr.parts > 0 {
+		for _, pkg := range bdPackages(d) {
+			d.files = replaceGo(d.files, generateGoWith(t, cutAt(pr.parts), d.pkgs[pkg]), strings.TrimPrefix(bdGoEmit(d.pkgs[pkg]).Out, outRoot)+"/")
+		}
 	}
 	return d
 }

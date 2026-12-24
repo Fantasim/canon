@@ -246,7 +246,7 @@ func read(w *bufio.Writer, path string) []byte {
 	return b
 }
 
-// gather copies to dir the file of each value of the snapshot that files, a list of `<value>=<path>`, names another of than the line before.
+// gather copies to dir the file of each value of the snapshot that files, a list of `<value>=<path>` naming each once, names another of than the line before.
 func gather(w *bufio.Writer, files string) {
 	if dir == "" {
 		made, err := os.MkdirTemp("", "canon-driver-")
@@ -257,7 +257,13 @@ func gather(w *bufio.Writer, files string) {
 	}
 	given := map[string]string{}
 	for _, file := range strings.Split(files, " ") {
-		name, path, _ := strings.Cut(file, "=")
+		name, path, ok := strings.Cut(file, "=")
+		if !ok {
+			fail(w, file, %[8]s)
+		}
+		if _, twice := given[name]; twice || !slices.Contains(together, name) {
+			fail(w, name, %[13]s)
+		}
 		given[name] = path
 	}
 	for _, name := range together {

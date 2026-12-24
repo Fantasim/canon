@@ -251,7 +251,7 @@ func openOf(opens map[string]int, accessor string) int {
 	return least
 }
 
-// checkClasses fails each class of p whose checks, the fill of whose view or the step over whose values, its own function and the largest of its parts, takes more than the generator allots its checks: so an accessor, which calls one of them for each class inside another as the open does, takes no more than it.
+// checkClasses fails each class of p whose checks, the fill of whose view or the step over whose values, its own function and the largest of its parts, takes more than the generator allots its checks: so an accessor, which calls one of them for each class inside another as the open does, takes no more than it. A class a snapshot and a value opened alone hold has a check for each, and each is held to it.
 func (r stackRow) checkClasses(t *testing.T, p *ir.Package, frame map[string]int) {
 	t.Helper()
 	allotted, err := cgen.DataFrames(p, cEmit(p))
@@ -259,25 +259,69 @@ func (r stackRow) checkClasses(t *testing.T, p *ir.Package, frame map[string]int
 		t.Fatal(err)
 	}
 	for _, class := range slices.Sorted(maps.Keys(allotted)) {
+		var of []classFrame
 		for _, stem := range []string{"judge", "fill", "skip"} {
-			name := p.Name + "_d_" + stem + "_" + strings.ReplaceAll(class, ".", "_")
-			if own, part := frame[name], largestPart(name, r.graph[name], frame); own+part > allotted[class] {
-				t.Errorf("%s %s: the %s of %s takes %d bytes and %d in a part, %d allotted", r.row.Name, r.opt, stem, class, own, part, allotted[class])
+			of = append(of, classFrames(p.Name+"_d_"+stem+"_"+strings.ReplaceAll(class, ".", "_"), r.graph, frame)...)
+		}
+		for _, f := range of {
+			if f.own+f.part > allotted[class] {
+				t.Errorf("%s %s: %s takes %d bytes and %d in a part, %d allotted to %s", r.row.Name, r.opt, f.name, f.own, f.part, allotted[class], class)
 			}
 		}
 	}
 }
 
-// largestPart is the most bytes a part of function name takes, one of callees, those it calls, and called as it is with a number after; 0 for one that is not cut. Another function of the class, which it does not call, may have such a name too: its check with no snapshot beside the one with it.
-func largestPart(name string, callees []string, frame map[string]int) int {
-	most := 0
-	for _, callee := range callees {
-		number, ok := strings.CutPrefix(callee, name+"_")
-		if _, err := strconv.Atoi(number); ok && err == nil {
-			most = max(most, frame[callee])
+// classFrame is the stack a function of a class takes, and the most a part of it does, 0 for one that is not cut.
+type classFrame struct {
+	name      string
+	own, part int
+}
+
+// afterName matches what the generator puts after a name for a part of its function, or for another function when the name is taken.
+var afterName = regexp.MustCompile(`^(_\d+)+$`)
+
+// classFrames are the frames of the function called name and of each other one of its class, in name order: those of its name with a number after that none of them calls, the ones they call being their parts.
+func classFrames(name string, graph map[string][]string, frame map[string]int) []classFrame {
+	all := map[string]bool{name: true}
+	for _, fn := range slices.Concat(slices.Collect(maps.Keys(graph)), slices.Collect(maps.Keys(frame))) {
+		if number, ok := strings.CutPrefix(fn, name); ok && afterName.MatchString(number) {
+			all[fn] = true
 		}
 	}
-	return most
+	parts, called := map[string]int{}, map[string]bool{}
+	for fn := range all { //canon:unordered a most and a set
+		for _, callee := range graph[fn] {
+			if all[callee] && callee != fn {
+				parts[fn], called[callee] = max(parts[fn], frame[callee]), true
+			}
+		}
+	}
+	var out []classFrame
+	for _, fn := range slices.Sorted(maps.Keys(all)) {
+		if !called[fn] {
+			out = append(out, classFrame{fn, frame[fn], parts[fn]})
+		}
+	}
+	return out
+}
+
+// CODEGEN.md §8a.12 CBR-07: a class's second check is measured as its first is, each with its own parts, one the compiler wrote inside its caller included, and a part is no check of its own.
+func TestClassFrames(t *testing.T) {
+	graph := map[string][]string{
+		"p_d_judge_p_A":   {"p_d_judge_p_A_1", "p_d_judge_p_A_2", "p_d_judge_p_B"},
+		"p_d_judge_p_A_3": {"p_d_judge_p_A_1_1", "p_d_judge_p_B_1"},
+		"p_d_judge_p_AB":  {"p_d_judge_p_A"},
+	}
+	frame := map[string]int{"p_d_judge_p_A_1": 96, "p_d_judge_p_A_2": 128, "p_d_judge_p_A_3": 240, "p_d_judge_p_A_1_1": 400,
+		"p_d_judge_p_B": 56, "p_d_judge_p_B_1": 352, "p_d_judge_p_AB": 512, "p_d_judge_p_A_x": 512}
+	for name, want := range map[string][]classFrame{ //canon:unordered each class alone
+		"p_d_judge_p_A": {{"p_d_judge_p_A", 0, 128}, {"p_d_judge_p_A_3", 240, 400}},
+		"p_d_judge_p_B": {{"p_d_judge_p_B", 56, 0}, {"p_d_judge_p_B_1", 352, 0}},
+	} {
+		if got := classFrames(name, graph, frame); !slices.Equal(got, want) {
+			t.Errorf("%s: %v, want %v", name, got, want)
+		}
+	}
 }
 
 // CODEGEN.md §8a.12 CBR-07 (ADR-0031 §9.2 TestCBinStack): the figure the header states beside each value's Open is no less than what gcc -O2 on x86-64, clang -O2 there and clang -Os on a Cortex-M4 give its frames, every function it can reach counted along the deepest call, and past 2.4 KB for none of the fixtures.

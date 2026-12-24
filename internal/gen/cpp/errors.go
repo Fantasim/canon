@@ -118,6 +118,7 @@ const (
 	driverModeText     = "unknown mode "
 	driverNoPathText   = "no path"
 	driverUnreadText   = "cannot read"
+	driverOtherText    = "unknown or repeated value of the snapshot"
 )
 
 // modeNames and kindNames name a mode and a kind in messages.

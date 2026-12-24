@@ -314,6 +314,7 @@ const (
 	driverModeText     = "no such mode: "
 	driverNoPathText   = "the line holds no path"
 	driverUnreadText   = "no such file to read"
+	driverOtherText    = "no value of the snapshot has this name, or its file is given twice"
 	driverNoneText     = "~"
 	driverStoredText   = "|"
 	driverFaultText    = "a getter of a file its reader accepted gave no value"
