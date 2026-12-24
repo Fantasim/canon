@@ -117,10 +117,10 @@ func bdBuildDriver(t *testing.T, dir, text string) string {
 	return exe
 }
 
-// bdCopyModule copies the module in from to dir but its built drivers, plant applied to its file.
+// bdCopyModule copies the module in from to dir but its built drivers and go build's files beside one, plant applied to its file.
 func bdCopyModule(from, dir string, p bdPlant) error {
 	return filepath.WalkDir(from, func(path string, e fs.DirEntry, err error) error {
-		if err != nil || e.IsDir() || strings.HasSuffix(path, ".exe") {
+		if err != nil || e.IsDir() || strings.Contains(e.Name(), ".exe") {
 			return err
 		}
 		rel, err := filepath.Rel(from, path)
@@ -144,6 +144,26 @@ func bdCopyModule(from, dir string, p bdPlant) error {
 		}
 		return os.WriteFile(to, body, dataFilePerm)
 	})
+}
+
+// A module is copied while other tests build drivers in it: go build's own passing files beside a driver, gone before
+// they are read, are no part of it.
+func TestBinDriverCopyWhileBuilt(t *testing.T) {
+	from, to := t.TempDir(), t.TempDir()
+	for _, name := range []string{"main.go", "plant1.exe"} {
+		if err := os.WriteFile(filepath.Join(from, name), nil, dataFilePerm); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.Symlink("gone", filepath.Join(from, "plant2.exe-go-tmp-umask")); err != nil {
+		t.Skip(err)
+	}
+	if err := bdCopyModule(from, to, bdPlant{}); err != nil {
+		t.Fatal(err)
+	}
+	if held, err := os.ReadDir(to); err != nil || len(held) != 1 || held[0].Name() != "main.go" {
+		t.Errorf("copied %v, %v, want main.go alone", held, err)
+	}
 }
 
 // bdDriverFile is the path of the driver of package pkg in the module.

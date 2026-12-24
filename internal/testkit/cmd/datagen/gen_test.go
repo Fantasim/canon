@@ -13,7 +13,7 @@ import (
 
 	bingen "github.com/fantasim/canonlang/internal/gen/bin"
 	"github.com/fantasim/canonlang/internal/ir"
-	"github.com/fantasim/canonlang/internal/testkit/progen"
+	"github.com/fantasim/canonlang/internal/testkit/rng"
 )
 
 // The bounds of B1-B8 (ADR-0028 §10.4 Decision 5, adjudication B3), canon 0.4.0's bytes kept per row, the default scales and the numbers the tests name.
@@ -69,7 +69,7 @@ var errBadScale = errors.New("-datagen.scales must be positive whole numbers")
 
 // ADR-0028 §10.4 Decision 2 with the real Item's shape (log 2026-12-14 01:40, 04:05): 90 fields, 81 optional, 21 with a default; 28 Int32, 3 dependent, 33 enum (23 of at most 256 members, 10 up to 12,000), 4 ref (2 own, 2 into the 21,287 texts), 6 String, 4 Float, 5 Duration, 5 Bool, 1 flag list, 1 nested record; a 1x JSON text within §10.1's 13-18.5 MB.
 func TestProfile(t *testing.T) {
-	fields := fieldsOf(progen.NewRand(seed), rows1x)
+	fields := fieldsOf(rng.New(seed), rows1x)
 	count := map[kind]int{}
 	optional, defaulted, small, big, own, text := 0, 0, 0, 0, 0, 0
 	for _, f := range fields {
@@ -129,7 +129,7 @@ func jsonTextOf1x(t *testing.T) int {
 
 // ADR-0028 §10.4 Decision 2, log 2026-12-14 04:05 (R2): 66.5% of the optional cells are none (written `none` with a default, omitted without), 8.7% of a defaulted field's cells hold its default, and the Int cells not none are 78/12/10% of one, two, three or four bytes.
 func TestRates(t *testing.T) {
-	r := progen.NewRand(seed)
+	r := rng.New(seed)
 	g := newRowGen(r, fieldsOf(r, rows1x), rows1x)
 	var c rateCount
 	for range rows1x {

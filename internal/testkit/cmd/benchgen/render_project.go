@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/fantasim/canonlang/internal/testkit/progen"
+	"github.com/fantasim/canonlang/internal/testkit/rng"
 )
 
 // projectCanon is the standalone project's root file; `icons` roots the asset field.
@@ -23,7 +23,7 @@ project bench {
 }
 
 // monsterCanon is the monster table's package: item.canon's dropsFrom refs into it.
-func monsterCanon(r *progen.Rand, m *genModel) []byte {
+func monsterCanon(r *rng.Rand, m *genModel) []byte {
 	var b strings.Builder
 	b.WriteString("/// Monsters an item may drop from.\n")
 	b.WriteString("package monster\n\n")
@@ -34,7 +34,7 @@ func monsterCanon(r *progen.Rand, m *genModel) []byte {
 	fmt.Fprintf(&b, "  /// Hit points at full health.\n  hp: Int(1..=%d)\n}\n\n", hpBound)
 	b.WriteString("let monsters: table Monster = {\n")
 	for _, key := range m.monsters {
-		name := progen.Pick(r, nouns())
+		name := rng.Pick(r, nouns())
 		level := 1 + r.Intn(levelBound)
 		hp := 1 + r.Intn(hpBound)
 		fmt.Fprintf(&b, "  %s { name: %s, level: %d, hp: %d }\n", key, strconv.Quote(name), level, hp)

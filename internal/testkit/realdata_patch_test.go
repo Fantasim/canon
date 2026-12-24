@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/fantasim/canonlang/internal/testkit/config"
 	"github.com/fantasim/canonlang/internal/testkit/fixture"
 )
 
@@ -44,6 +45,7 @@ const (
 // scriptPath is the script's absolute path, it and the file it sources made inputs of the test (fixture.FileInput).
 func scriptPath(t *testing.T) string {
 	t.Helper()
+	_, _ = config.Shells(), config.Compilers()
 	fixture.FileInput(t, realdataCommon)
 	return fixture.FileInput(t, realdataScript)
 }

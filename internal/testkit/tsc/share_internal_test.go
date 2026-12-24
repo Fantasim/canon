@@ -8,11 +8,12 @@ import (
 	"testing"
 )
 
-// shareCase is one test's program: its files by name, the first ones given to the compiler, and where each error of it is.
+// shareCase is one test's program: its files and links by name, the first ones given to the compiler, and where each error of it is.
 type shareCase struct {
 	name  string
 	given []string
 	files map[string]string
+	links map[string]string
 	want  []string
 }
 
@@ -55,6 +56,11 @@ func jobOf(t *testing.T, c shareCase, emit bool) *job {
 			t.Fatal(err)
 		}
 		if err := os.WriteFile(path, []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for name, to := range c.links { //canon:unordered each link alone
+		if err := os.Symlink(to, filepath.Join(dir, filepath.FromSlash(name))); err != nil {
 			t.Fatal(err)
 		}
 	}

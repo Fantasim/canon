@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	sums "github.com/fantasim/canonlang/internal/testkit/config"
 	"github.com/fantasim/canonlang/internal/testkit/cxx/config"
 )
 
@@ -41,6 +42,7 @@ func Toolchain(t *testing.T) (found []string, include string) {
 // libc++ row (libcxxRow) right after plain clang++ when it applies.
 func lookupCompilers(t *testing.T) []string {
 	t.Helper()
+	_ = sums.Compilers()
 	var found []string
 	for _, rows := range candidateRows(t) {
 		found = append(found, usableRows(t, rows, config.RequireCxx())...)

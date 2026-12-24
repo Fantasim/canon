@@ -245,8 +245,9 @@ func amendForeign(tg target) []progen.Site {
 	_, pe := span(tg, tg.file.Package)
 	layer := path.Join(path.Dir(tg.path), "zz.layer.canon")
 	head := "package " + text(tg, tg.file.Package) + "\nlayer zz\n\namend "
+	cyclic := dependents(tg)
 	for _, other := range *tg.all {
-		if other.pkg == tg.pkg || !isSource(other) || slices.Contains(dependents(tg), other.pkg) {
+		if other.pkg == tg.pkg || !isSource(other) || slices.Contains(cyclic, other.pkg) {
 			continue
 		}
 		for _, d := range nodes[*syntax.LetDecl](other) {

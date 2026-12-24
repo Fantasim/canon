@@ -99,20 +99,25 @@ func TestMutations(t *testing.T) {
 		return
 	}
 	c := examples(t)
+	kept := make([][]placed, len(ops)) // each operator's sites, which every case of it picks from
 	from, to := cases(len(ops))
 	for i := from; i < to; i++ {
 		o := ops[i%len(ops)]
 		t.Run(fmt.Sprintf("%s_%d", o.code, i), func(t *testing.T) {
 			announce(suiteMutation, o.name(), i, caseSeed(suiteMutation, i))
-			runOperator(t, c, o, i)
+			sites := &kept[i%len(ops)]
+			if *sites == nil {
+				*sites = o.placements(c)
+			}
+			runOperator(t, c, o, *sites, i)
 		})
 	}
 }
 
-func runOperator(t *testing.T, c *corpus, o operator, k int) {
+// runOperator judges case k of o, at one of its sites.
+func runOperator(t *testing.T, c *corpus, o operator, sites []placed, k int) {
 	t.Helper()
 	seed := caseSeed(suiteMutation, k)
-	sites := o.placements(c)
 	if len(sites) == 0 {
 		fail(t, "%s (%s): no site in the examples%s", o.code, o.rule, refsTrouble())
 		return

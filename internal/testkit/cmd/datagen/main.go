@@ -11,7 +11,7 @@ import (
 
 	"github.com/fantasim/canonlang/internal/project"
 	"github.com/fantasim/canonlang/internal/testkit/benchkit/genflag"
-	"github.com/fantasim/canonlang/internal/testkit/progen"
+	"github.com/fantasim/canonlang/internal/testkit/rng"
 )
 
 func main() {
@@ -152,7 +152,7 @@ func itemsSource(variant string, n int) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	r := progen.NewRand(seed)
+	r := rng.New(seed)
 	fields := fieldsOf(r, n)
 	g := newRowGen(r, fields, n)
 	return fmt.Sprintf(head, enumDecls(), recordFields(fields), entries(textRefTarget, textEntry), entries(n, g.entry), emits), nil

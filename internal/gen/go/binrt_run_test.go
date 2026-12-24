@@ -11,7 +11,6 @@ import (
 	"testing"
 
 	"github.com/fantasim/canonlang/internal/diag"
-	"github.com/fantasim/canonlang/internal/diag/catalog"
 )
 
 // The driver module: the rt package as a data emit writes it and testdata/binrt/drv, which reads files through it.
@@ -21,8 +20,7 @@ const (
 	driverExe     = "drv.exe"
 	rtGoPath      = "rt/rt.go"
 	rtBinPath     = "rt/bin.go"
-	errorsSpec    = "../../../spec/ERRORS.md"
-	planSpec      = "../../../spec/IMPLEMENTATION-PLAN.md"
+	otherRuntimes = "../../testkit/testdata/other_runtimes.txt"
 	siteArg       = "site"
 	noValueName   = "noValue"
 	fieldSep      = " "
@@ -111,17 +109,17 @@ func caseLine(name string, bv binValue, file []byte) string {
 	return strings.Join([]string{caseMode, name, bv.v.Schema, hex.EncodeToString(file)}, fieldSep)
 }
 
-// runtimeVariants are the E8154 variants rt/bin.go holds (ERRORS.md §1.6): every one whose arguments hold no site, but noValue, the five TypeScript-only variants and the C-only variant §1.6 names.
+// runtimeVariants are the E8154 variants rt/bin.go holds (ERRORS.md §1.6): every one whose arguments hold no site, but noValue and those §1.6 gives the TypeScript or the C runtime alone, which internal/testkit's TestOtherRuntimes holds to it.
 func runtimeVariants(t *testing.T) []string {
 	t.Helper()
-	cat, err := catalog.Parse(readText(t, errorsSpec), readText(t, planSpec))
-	if err != nil || len(cat.BinTSOnly) == 0 {
-		t.Fatalf("ERRORS.md §1.6 names no TypeScript-only variants: %v", err)
+	others := strings.Fields(string(readText(t, otherRuntimes)))
+	if len(others) == 0 {
+		t.Fatalf("%s is empty", otherRuntimes)
 	}
 	var out []string
 	for _, v := range diag.E8154.Def().Variants {
 		site := slices.ContainsFunc(v.Args, func(a diag.Arg) bool { return a.Name == siteArg })
-		if !site && v.Name != noValueName && !slices.Contains(cat.BinTSOnly, v.Name) && !slices.Contains(cat.BinCOnly, v.Name) {
+		if !site && v.Name != noValueName && !slices.Contains(others, v.Name) {
 			out = append(out, v.Name)
 		}
 	}

@@ -4,11 +4,19 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
+	"strconv"
 	"syscall"
 )
 
-// ToolEnv is the environment every child tool runs with: the parent's plus memory and CPU caps.
-func ToolEnv() []string { return append(os.Environ(), toolLimits...) }
+// ToolEnv is the environment every child tool runs with: the parent's plus memory and CPU caps. The memory limit is above
+// the 3 GiB deadcode holds, as SelfMemLimit is above the typed repository: under a lower one the collector never stops.
+func ToolEnv() []string {
+	return append(append(os.Environ(), toolLimits...), procsEnv+strconv.Itoa(ToolProcs()))
+}
+
+// ToolProcs is how many CPUs a child tool may use: past maxToolProcs it gains nothing.
+func ToolProcs() int { return min(runtime.NumCPU(), maxToolProcs) }
 
 // Exclusive blocks until no other audit runs on this machine, so concurrent runs queue
 // instead of stacking. The lock is released when the process exits.

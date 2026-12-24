@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	sums "github.com/fantasim/canonlang/internal/testkit/config"
 	"github.com/fantasim/canonlang/internal/testkit/tsc/config"
 )
 
@@ -24,6 +25,7 @@ type Toolchain struct {
 // Find locates the toolchain, or gates the test: it is skipped, or fails when config.RequireTS is set.
 func Find(t *testing.T) Toolchain {
 	t.Helper()
+	_ = sums.TypeScript()
 	node, err := exec.LookPath(nodeName)
 	if err != nil {
 		gate(t, noNodeMsg)

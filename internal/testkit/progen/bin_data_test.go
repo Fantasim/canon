@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime/debug"
 	"slices"
 	"testing"
 )
@@ -13,6 +14,9 @@ import (
 // TestBinData is IMPLEMENTATION-PLAN.md §7.7 item 6 (ADR-0028 §9.10, A7 (a)): canon decode of each file is emit json's.
 func TestBinData(t *testing.T) {
 	from, to := cases(shortBinData)
+	if *flagN > 0 { // a nightly run, which has the process to itself
+		defer debug.SetGCPercent(debug.SetGCPercent(suiteGC))
+	}
 	seen := map[string]int{}
 	for i := from; i < to; i++ {
 		seed := caseSeed(suiteBinData, i)

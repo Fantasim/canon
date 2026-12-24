@@ -20,9 +20,28 @@ import (
 type listed struct {
 	ImportPath, Dir                 string
 	Deps, TestImports, XTestImports []string
-	EmbedFiles, TestEmbedFiles      []string
-	XTestEmbedFiles                 []string
 	Module                          struct{ GoMod string }
+	built
+	tested
+}
+
+// built are the files compiling a package reads, one that a build constraint leaves out among them: it was read for that.
+type built struct {
+	GoFiles, IgnoredGoFiles, InvalidGoFiles, CgoFiles []string
+	CFiles, HFiles, SFiles, SysoFiles                 []string
+	IgnoredOtherFiles, EmbedFiles                     []string
+}
+
+func (b built) all() []string {
+	return slices.Concat(b.GoFiles, b.IgnoredGoFiles, b.InvalidGoFiles, b.CgoFiles, b.CFiles, b.HFiles, b.SFiles,
+		b.SysoFiles, b.IgnoredOtherFiles, b.EmbedFiles)
+}
+
+// tested are the files compiling its tests reads too.
+type tested struct{ TestGoFiles, XTestGoFiles, TestEmbedFiles, XTestEmbedFiles []string }
+
+func (s tested) all() []string {
+	return slices.Concat(s.TestGoFiles, s.XTestGoFiles, s.TestEmbedFiles, s.XTestEmbedFiles)
 }
 
 // BuildInputs makes what a child go run or go build of the module's package pkg compiles an input of tb's cached
@@ -58,11 +77,16 @@ func seeAll(tb testing.TB, pkg string, tests bool) {
 	}
 }
 
-// see opens path: go test then hashes a file by its size and time, a directory by those of each of its entries.
+// see opens the file path, which go test then hashes by its size and time, or asks a directory for its own time, which
+// a file added, removed or replaced in it changes: opened, it would be hashed by its entries, a test's or a subpackage's
+// that no build reads among them.
 func see(path string) error {
-	f, err := os.Open(path)
-	if err == nil {
-		err = f.Close()
+	info, err := os.Stat(path)
+	if err == nil && !info.IsDir() {
+		var f *os.File
+		if f, err = os.Open(path); err == nil {
+			err = f.Close()
+		}
 	}
 	if err != nil {
 		return fmt.Errorf("%w: %w", errSee, err)
@@ -70,8 +94,8 @@ func see(path string) error {
 	return nil
 }
 
-// inputs are go.mod, go.sum and each directory of the module with a file that compiling pkg, or with tests its tests,
-// reads or embeds: a directory shows a file edited, added or removed.
+// inputs are go.mod, go.sum and each file of the module that compiling pkg, or with tests its tests, reads or embeds,
+// with its directory: the file shows an edit, the directory a file added or removed.
 func inputs(ctx context.Context, pkg string, tests bool) ([]string, error) {
 	module, err := listModule(ctx)
 	if err != nil {
@@ -81,30 +105,31 @@ func inputs(ctx context.Context, pkg string, tests bool) ([]string, error) {
 	if !ok {
 		return nil, fmt.Errorf("%w: no package %s", errList, pkg)
 	}
-	names, embeds := append(p.Deps, pkg), []string(nil)
+	paths := []string{p.Module.GoMod, filepath.Join(filepath.Dir(p.Module.GoMod), goSumName)}
+	names := append(p.Deps, pkg)
 	if tests {
 		for _, imp := range slices.Concat(p.TestImports, p.XTestImports) {
 			names = append(append(names, imp), module[imp].Deps...)
 		}
-		embeds = p.embedDirs(p.TestEmbedFiles, p.XTestEmbedFiles)
+		paths = append(paths, p.places(p.tested.all())...)
 	}
-	paths := append(embeds, p.Module.GoMod, filepath.Join(filepath.Dir(p.Module.GoMod), goSumName))
 	for _, name := range names {
 		if dep, ok := module[name]; ok {
-			paths = append(append(paths, dep.Dir), dep.embedDirs(dep.EmbedFiles)...)
+			paths = append(append(paths, dep.Dir), dep.places(dep.built.all())...)
 		}
 	}
 	slices.Sort(paths)
 	return slices.Compact(paths), nil
 }
 
-// embedDirs are the directories of files, which p embeds.
-func (p listed) embedDirs(files ...[]string) []string {
-	var dirs []string
-	for _, f := range slices.Concat(files...) {
-		dirs = append(dirs, filepath.Dir(filepath.Join(p.Dir, filepath.FromSlash(f))))
+// places are files, which p holds, each with its directory.
+func (p listed) places(files []string) []string {
+	var paths []string
+	for _, f := range files {
+		path := filepath.Join(p.Dir, filepath.FromSlash(f))
+		paths = append(paths, filepath.Dir(path), path)
 	}
-	return dirs
+	return paths
 }
 
 // listModule is every package of the module by its import path; one that does not load is listed all the same.

@@ -187,7 +187,7 @@ const (
 	skipDeadcode = "stock: deadcode"
 
 	argRun              = "run"
-	argConcurrency      = "--concurrency=2"
+	argConcurrency      = "--concurrency="
 	argConfig           = "--config"
 	argOutputJSONPath   = "--output.json.path"
 	argShowStatsFalse   = "--show-stats=false"

@@ -1,6 +1,6 @@
-# The gate every change passes (DECISIONS.md, decision 25). `make check` runs, in order:
-# formatting, vet, tests, the generated goldens, the diagnostics registry, then the code audit
-# (tools/audit) on itself and on the repository (IMPLEMENTATION-PLAN.md §12.2).
+# The gate every change passes (DECISIONS.md, decision 25). `make check` runs formatting, vet, the
+# tests with the generated goldens, the generated sources and the audit tool's own gate beside them,
+# the stress test, then the code audit (tools/audit) on the repository (IMPLEMENTATION-PLAN.md §12.2).
 # Tip: GOTOOLCHAIN=local make check never downloads a Go toolchain.
 # examples/go.mod holds no package: it only keeps the goldens out of the compiler module, so
 # nothing vets it; each golden Go module has its own go.mod and is vetted by goldens-vet.
@@ -27,15 +27,28 @@ TEST_FIRST := ./internal/edit ./internal/gen/ts ./internal/gen/cpp ./internal/bu
 
 AUDIT_DIR   := tools/audit
 AUDIT       := cd $(AUDIT_DIR) && go run .
+# What check runs beside the tests: steps that share no output with them, each under 1 GiB. stress-short waits for a
+# machine this run leaves alone, so that its 2 s hold as many edits and reads as ever; audit-check for the memory (4 GiB).
+CHECK_BESIDE := goldens-check goldens-vet audit-self diag-check vm-check
+# How many of those jobs run at once, test one of them: 4, or one after the other on a machine of under 8 CPUs, whose
+# tests leave none idle, and with a make that cannot keep each step's lines together (before 4.0).
+CHECK_JOBS ?= $(if $(filter output-sync,$(.FEATURES)),$(shell [ "$$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 1)" -ge 8 ] && echo 4 || echo 1),1)
+
 # Every Go module holding generated goldens: vetted and tested in place, never formatted or
 # audited (the compiler writes them; goldens-check diffs them).
-GOLDEN_MODS := $(patsubst %/go.mod,%,$(shell find examples -path '*/expected/*' -name go.mod 2>/dev/null))
+GOLDEN_MODS := $(sort $(patsubst %/go.mod,%,$(shell find examples -path '*/expected/*' -name go.mod 2>/dev/null)))
+GOLDEN_VETS := $(addprefix golden-vet/,$(GOLDEN_MODS))
+# 1 where this CPU runs GOAMD64=v3, else 0.
+GOLDEN_V3    = $(shell v3=0; if [ "$$(go env GOARCH)" = amd64 ] && [ -r /proc/cpuinfo ]; then v3=1; \
+	  for f in avx avx2 bmi1 bmi2 f16c fma abm movbe; do \
+	    grep -m1 '^flags' /proc/cpuinfo | grep -qw "$$f" || v3=0; \
+	  done; fi; echo $$v3)
 # Hand-written Go files: everything but goldens, generated files, fixtures and testdata.
 GO_FILES     = $(shell find . -name '*.go' -not -path './examples/*/expected/*' \
                  -not -path './examples/_fixtures/*' -not -path '*/testdata/*' \
                  -not -path './.claude/*' -not -name '*.gen.go')
 
-.PHONY: check fmt-check vet test stress-short goldens-vet goldens-check diag-check vm-check audit-self audit-check audit audit-tighten scope
+.PHONY: check fmt-check vet test stress-short goldens-vet $(GOLDEN_VETS) goldens-check diag-check vm-check audit-self audit-check audit audit-tighten scope
 
 # CANON_REQUIRE_CXX turns a missing C++ compiler or nlohmann/json header (internal/testkit/cxx)
 # from a silent test skip into a failure, and is inherited by every prerequisite below: make
@@ -54,7 +67,19 @@ check: export CANON_REQUIRE_CXX=1
 check: export CANON_REQUIRE_TS=1
 check: export CANON_REQUIRE_SHELL=1
 check: export CANON_REQUIRE_CC=1
-check: fmt-check vet test stress-short goldens-vet goldens-check diag-check vm-check audit-self audit-check
+# A step that fails stops the ones not started; make names it and check fails. Each step's lines come together, when it ends.
+check: fmt-check vet
+	@jobs=$(CHECK_JOBS); sync=; [ "$$jobs" = 1 ] || { sync=--output-sync=recurse; echo "check: test, $(CHECK_BESIDE), $$jobs at once; each prints when it ends"; }; \
+	$(MAKE) --no-print-directory -j$$jobs $$sync test $(CHECK_BESIDE)
+	@$(MAKE) --no-print-directory -j1 stress-short audit-check
+
+# go test keeps a test's result until a file of this module that the test opened changes. The shells, node, the TypeScript
+# compilers with their libraries, and the C and C++ compilers lie outside it, and child processes run them: the harness
+# of each reads its sum (internal/testkit/config), so that a new one runs the tests that use it again, and no other.
+test goldens-check: export CANON_SHELLS_SUM = $(shell for t in bash dash busybox node; do p=$$(command -v $$t) && cksum "$$p"; done)
+test goldens-check: export CANON_TYPESCRIPT_SUM = $(shell p=$$(command -v node) && cksum "$$p"; \
+  cd tools/tsc/node_modules 2>/dev/null && find -L . -name node_modules ! -path . -prune -o -type f -exec cksum {} + 2>/dev/null | LC_ALL=C sort | cksum)
+test goldens-check: export CANON_COMPILERS_SUM = $(shell for t in gcc g++ clang clang++; do p=$$(command -v $$t) && "$$p" --version | head -n 1 && cksum "$$p"; done)
 
 fmt-check:
 	@echo "== fmt-check $$(date -u +%FT%TZ)"
@@ -83,14 +108,15 @@ stress-short:
 # golden instead of a hand-kept copy; a baked example's data already sits inside its module.
 # A data/ directory of *.cbin goldens beside it (examples/features/binary's expected/binary/out/data/) is copied too.
 # The GOAMD64=v3 run below is DECISIONS 545 (D-CONFRUN): fused products only show at v3.
+# One golden-vet/<module> each: make -j runs them side by side, as check does.
 goldens-vet:
 	@echo "== goldens-vet $$(date -u +%FT%TZ)"
-	@v3=0; if [ "$$(go env GOARCH)" = amd64 ] && [ -r /proc/cpuinfo ]; then v3=1; \
-	  for f in avx avx2 bmi1 bmi2 f16c fma abm movbe; do \
-	    grep -m1 '^flags' /proc/cpuinfo | grep -qw "$$f" || v3=0; \
-	  done; fi; \
-	[ $$v3 -eq 1 ] || echo "goldens-vet: this CPU lacks GOAMD64=v3: its run is skipped"; \
-	for m in $(GOLDEN_MODS); do \
+	@[ $(GOLDEN_V3) -eq 1 ] || echo "goldens-vet: this CPU lacks GOAMD64=v3: its run is skipped"
+	@[ -n "$(GOLDEN_VETS)" ] || { echo "goldens-vet: no golden module under examples/"; exit 1; }
+	@$(MAKE) --no-print-directory $(GOLDEN_VETS)
+
+$(GOLDEN_VETS): golden-vet/%:
+	@m=$*; v3=$(GOLDEN_V3); \
 	  echo "golden module $$m"; \
 	  smoke="internal/testkit/golden/testdata/smoke/$$(basename $$(dirname $$(dirname $$m)))"; \
 	  if [ -d "$$smoke" ]; then \
@@ -103,11 +129,10 @@ goldens-vet:
 	      { [ ! -d "$${m%%/expected/*}/hostile" ] || cp -r "$${m%%/expected/*}/hostile/." "$$tmp/smoke/data/hostile"; } && \
 	      (cd "$$tmp" && go vet ./... && go test -race ./... && { [ $$v3 -eq 0 ] || GOAMD64=v3 go test -race ./...; }); \
 	    status=$$?; rm -rf "$$tmp"; trap - EXIT; \
-	    [ $$status -eq 0 ] || exit $$status; \
+	    exit $$status; \
 	  else \
 	    (cd $$m && go vet ./... && go test -race ./... && { [ $$v3 -eq 0 ] || GOAMD64=v3 go test -race ./...; }) || exit 1; \
-	  fi; \
-	done
+	  fi
 
 # ADR-0028 §9.7 (EX-BINARY): FuzzOpenBinary, the generated Go binary readers of the acceptance package
 # (examples/features/binary) under the Go fuzzer: no panic, no hang, and every getter of every row
@@ -252,23 +277,39 @@ realdata-binary:
 # programs of TestBinData and BIN_READERS_N of TestBinReaders a seed, 8 a batch, every reader built. ADR-0028 §9 Gap 6
 # estimated 12 s a batch; measured 2026-12-15 at load 13-15: 30 to 50 s a batch (about 100 CPU-s), so BIN_READERS_N is
 # 60 (log 12-15), about 4 to 6 min a seed. A missing C++ or TypeScript toolchain fails TestBinReaders.
+# Each command is its own target, progen-suites/<seed>, progen-bindata/<seed> and progen-binreaders/<seed>, in its own
+# scope, PROGEN_JOBS of them at once (about 0.5, 0.1 and 1.2 GB each, measured 2026-12-24); every one runs even when one
+# fails, and prints when it ends.
 PROGEN_N      ?= 10000
 PROGEN_SEEDS  ?= 1 1000001 2000001
+PROGEN_JOBS   ?= 2
 BIN_DATA_N    ?= 2000
 BIN_READERS_N ?= 60
-.PHONY: progen-nightly
+PROGEN_SUITES := $(addprefix progen-suites/,$(PROGEN_SEEDS))
+PROGEN_DATA   := $(addprefix progen-bindata/,$(PROGEN_SEEDS))
+PROGEN_READS  := $(addprefix progen-binreaders/,$(PROGEN_SEEDS))
+.PHONY: progen-nightly $(PROGEN_SUITES) $(PROGEN_DATA) $(PROGEN_READS)
 progen-nightly:
-	@status=0; for seed in $(PROGEN_SEEDS); do \
-	  echo "progen-nightly: seed $$seed"; \
-	  systemd-run --user --scope -q -p MemoryMax=3G env GOTOOLCHAIN=local go test -count=1 -timeout 0 \
-	    -run 'TestMutations|TestGrammar|TestCorruption|TestTyped|TestMetamorphic' ./internal/testkit/progen \
-	    -progen.n $(PROGEN_N) -progen.seed $$seed -progen.keep || status=1; \
-	  systemd-run --user --scope -q -p MemoryMax=3G env GOTOOLCHAIN=local go test -count=1 -timeout 0 \
-	    -run '^TestBinData$$' ./internal/testkit/progen -progen.n $(BIN_DATA_N) -progen.seed $$seed || status=1; \
-	  systemd-run --user --scope -q -p MemoryMax=3G -p MemorySwapMax=0 env GOTOOLCHAIN=local \
-	    CANON_REQUIRE_CXX=1 CANON_REQUIRE_TS=1 go test -count=1 -timeout 0 \
-	    -run '^TestBinReaders$$' ./internal/testkit/progen -progen.n $(BIN_READERS_N) -progen.seed $$seed || status=1; \
-	done; exit $$status
+	@[ -n "$(strip $(PROGEN_SEEDS))" ] || { echo "progen-nightly: PROGEN_SEEDS is empty"; exit 1; }
+	@$(MAKE) --no-print-directory -k -j$(PROGEN_JOBS) $(if $(filter output-sync,$(.FEATURES)),--output-sync=recurse) \
+	  $(PROGEN_SUITES) $(PROGEN_DATA) $(PROGEN_READS)
+
+$(PROGEN_SUITES): progen-suites/%:
+	@echo "progen-nightly: seed $*, the generated programs"
+	@systemd-run --user --scope -q -p MemoryMax=3G env GOTOOLCHAIN=local go test -count=1 -timeout 0 \
+	  -run 'TestMutations|TestGrammar|TestCorruption|TestTyped|TestMetamorphic' ./internal/testkit/progen \
+	  -progen.n $(PROGEN_N) -progen.seed $* -progen.keep
+
+$(PROGEN_DATA): progen-bindata/%:
+	@echo "progen-nightly: seed $*, the binary data"
+	@systemd-run --user --scope -q -p MemoryMax=3G env GOTOOLCHAIN=local go test -count=1 -timeout 0 \
+	  -run '^TestBinData$$' ./internal/testkit/progen -progen.n $(BIN_DATA_N) -progen.seed $*
+
+$(PROGEN_READS): progen-binreaders/%:
+	@echo "progen-nightly: seed $*, the binary readers"
+	@systemd-run --user --scope -q -p MemoryMax=3G -p MemorySwapMax=0 env GOTOOLCHAIN=local \
+	  CANON_REQUIRE_CXX=1 CANON_REQUIRE_TS=1 go test -count=1 -timeout 0 \
+	  -run '^TestBinReaders$$' ./internal/testkit/progen -progen.n $(BIN_READERS_N) -progen.seed $*
 
 # DECISIONS 546 (D-FUZZFORMULAS), a release gate: progen-nightly restricted to TestFormulas, the
 # differential suite (IMPLEMENTATION-PLAN.md §7.7 item 5), FORMULAS_N cases a seed of FORMULAS_SEEDS,

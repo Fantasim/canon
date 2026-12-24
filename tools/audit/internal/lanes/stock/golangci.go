@@ -12,6 +12,7 @@ import (
 	"path"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -198,7 +199,7 @@ func wantedLinters(ctx *lane.Context) []string {
 func golangciArgs(cfgPath string, wanted, targets []string, deadline time.Duration) []string {
 	args := []string{
 		argRun, argConfig, cfgPath, argOutputJSONPath, valStdout, argShowStatsFalse,
-		argIssuesExitCodeOK, argConcurrency, argAllowSerialRunners, argTimeout, deadline.String(),
+		argIssuesExitCodeOK, argConcurrency + strconv.Itoa(lane.ToolProcs()), argAllowSerialRunners, argTimeout, deadline.String(),
 	}
 	if len(wanted) < len(allLinters) {
 		args = append(args, argDisable, strings.Join(setDiff(allLinters, wanted), ","))

@@ -10,6 +10,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"runtime/debug"
 	"slices"
 	"sort"
 	"strings"
@@ -54,10 +55,10 @@ type Tree struct {
 	Fset  *token.FileSet
 	Files []*File
 
-	byPath    map[string]*File
-	typedOnce sync.Once
-	typed     []*packages.Package
-	typedErr  error
+	byPath   map[string]*File
+	typedMu  sync.Mutex
+	typed    []*packages.Package
+	typedErr error
 }
 
 // Parse reads the given repo-relative .go files under root. Unparsable files are skipped
@@ -148,16 +149,26 @@ func (t *Tree) Packages() map[string][]*File {
 	return out
 }
 
-// Typed loads the module with full type information, tests included, once. "./..." also
+// Typed loads the module with full type information, tests included, and keeps it until ForgetTypes. "./..." also
 // matches a vendored Go source tree (e.g. an npm package under node_modules/ that ships Go
 // sources); those packages are dropped the same way the file walk drops them, by repo.Skipped.
 func (t *Tree) Typed() ([]*packages.Package, error) {
-	t.typedOnce.Do(func() {
+	t.typedMu.Lock()
+	defer t.typedMu.Unlock()
+	if t.typed == nil && t.typedErr == nil {
 		cfg := &packages.Config{Mode: typedMode, Dir: t.Root, Tests: true, Fset: token.NewFileSet()}
 		pkgs, err := packages.Load(cfg, "./...")
 		t.typed, t.typedErr = t.dropSkipped(pkgs), err
-	})
+	}
 	return t.typed, t.typedErr
+}
+
+// ForgetTypes frees what Typed loaded, the most memory this process holds; a later Typed loads it again.
+func (t *Tree) ForgetTypes() {
+	t.typedMu.Lock()
+	defer t.typedMu.Unlock()
+	t.typed, t.typedErr = nil, nil
+	debug.FreeOSMemory()
 }
 
 // TypedClean is Typed, failing when the load or any loaded package has an error: a rule

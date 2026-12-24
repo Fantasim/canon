@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/fantasim/canonlang/internal/testkit/progen"
+	"github.com/fantasim/canonlang/internal/testkit/rng"
 )
 
 // canonList and jsonList wrap a list's already-rendered elements the two ways a list literal
@@ -18,11 +18,11 @@ func stringListField(name, doc string, max int, pool []string) fieldSpec {
 	return fieldSpec{
 		name: name, doc: doc,
 		typeText: fmt.Sprintf("[String](..=%d)", max),
-		gen: func(r *progen.Rand, _ *pools) rendered {
+		gen: func(r *rng.Rand, _ *pools) rendered {
 			n := r.Intn(max + 1)
 			elems := make([]string, n)
 			for i := range elems {
-				elems[i] = strconv.Quote(progen.Pick(r, pool))
+				elems[i] = strconv.Quote(rng.Pick(r, pool))
 			}
 			text := canonList(elems)
 			return rendered{text, jsonList(elems)}
@@ -35,7 +35,7 @@ func intListField(name, doc string, max, bound int) fieldSpec {
 	return fieldSpec{
 		name: name, doc: doc,
 		typeText: fmt.Sprintf("[Int](..=%d)", max),
-		gen: func(r *progen.Rand, _ *pools) rendered {
+		gen: func(r *rng.Rand, _ *pools) rendered {
 			n := r.Intn(max + 1)
 			elems := make([]string, n)
 			for i := range elems {
@@ -48,8 +48,8 @@ func intListField(name, doc string, max, bound int) fieldSpec {
 }
 
 // statModElem renders one `{ attribute: <ref>, value: <int> }` element, both wires.
-func statModElem(r *progen.Rand, categories []string) (canon, json string) {
-	attr := progen.Pick(r, categories)
+func statModElem(r *rng.Rand, categories []string) (canon, json string) {
+	attr := rng.Pick(r, categories)
 	value := r.Intn(combatStatBound+combatStatBound+1) - combatStatBound
 	canon = fmt.Sprintf("{ attribute: %s, value: %d }", attr, value)
 	json = fmt.Sprintf(`{"attribute":%s,"value":%d}`, strconv.Quote(attr), value)
@@ -61,7 +61,7 @@ func statModListField(name, doc string, max int) fieldSpec {
 	return fieldSpec{
 		name: name, doc: doc,
 		typeText: fmt.Sprintf("[StatMod](..=%d)", max),
-		gen: func(r *progen.Rand, p *pools) rendered {
+		gen: func(r *rng.Rand, p *pools) rendered {
 			if len(p.categories) == 0 {
 				return rendered{canonList(nil), jsonList(nil)}
 			}

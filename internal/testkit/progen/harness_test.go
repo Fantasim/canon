@@ -137,6 +137,7 @@ const (
 	testGrammar      = "TestGrammar"
 	testCorruption   = "TestCorruption"
 	childStack       = 128 << 20 // a child's stack: a runaway recursion dies at a fraction of the default
+	suiteGC          = 400       // GOGC of a suite whose heap is small: the collector took half its processor time
 	examplesBudget   = "budget: 100_000_000"
 	harnessBudget    = "budget: 2_000_000"
 	outRoots         = "_out/"

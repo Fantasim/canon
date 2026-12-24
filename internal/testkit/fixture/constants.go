@@ -9,11 +9,13 @@ const (
 	fileMode   = 0o600
 )
 
-// What listModule asks go list, and the file beside go.mod that inputs adds.
+// What listModule asks go list, every kind of file a build of a package may read among it, and the file beside go.mod that inputs adds.
 const (
 	listCommand    = "list"
 	modulePackages = "github.com/fantasim/canonlang/..."
-	listFields     = "-json=ImportPath,Dir,Deps,TestImports,XTestImports,EmbedFiles,TestEmbedFiles,XTestEmbedFiles,Module"
+	listFields     = "-json=ImportPath,Dir,Deps,TestImports,XTestImports,Module," + builtFields + "," + testedFields
+	builtFields    = "GoFiles,IgnoredGoFiles,InvalidGoFiles,CgoFiles,CFiles,HFiles,SFiles,SysoFiles,IgnoredOtherFiles,EmbedFiles"
+	testedFields   = "TestGoFiles,XTestGoFiles,TestEmbedFiles,XTestEmbedFiles"
 	goSumName      = "go.sum"
 )
 

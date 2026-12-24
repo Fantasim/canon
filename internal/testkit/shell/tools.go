@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	sums "github.com/fantasim/canonlang/internal/testkit/config"
 	"github.com/fantasim/canonlang/internal/testkit/shell/config"
 )
 
@@ -41,6 +42,7 @@ type Tools struct {
 // bash, dash and busybox are refused as not found (DECISIONS 718).
 func Find(t *testing.T) Tools {
 	t.Helper()
+	_ = sums.Shells()
 	return find(t, exec.LookPath, realProbes, config.RequireShell(), runtime.GOOS)
 }
 

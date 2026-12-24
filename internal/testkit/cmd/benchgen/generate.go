@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"github.com/fantasim/canonlang/internal/ir"
-	"github.com/fantasim/canonlang/internal/testkit/progen"
+	"github.com/fantasim/canonlang/internal/testkit/rng"
 )
 
 // buildSpec is the whole project's shape and its two fixed field tables, computed once per run.
@@ -28,7 +28,7 @@ func definesHeader(categories []string) []byte {
 
 // generate writes the whole benchmark project of n entries under out, seeded from seed.
 func generate(seed uint64, out string, n int) error {
-	r := progen.NewRand(seed)
+	r := rng.New(seed)
 	spec := buildSpec{n: n, model: buildModel(n), shared: buildSharedSpecs(), caseFields: caseFieldSpecs()}
 	if err := writeStatics(out, r, spec); err != nil {
 		return err
@@ -43,7 +43,7 @@ func generate(seed uint64, out string, n int) error {
 }
 
 // writeStatics writes the 5 files that do not repeat per entry, in a fixed order.
-func writeStatics(out string, r *progen.Rand, spec buildSpec) error {
+func writeStatics(out string, r *rng.Rand, spec buildSpec) error {
 	if err := writeFile(out, "project.canon", projectCanon()); err != nil {
 		return err
 	}

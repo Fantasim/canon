@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/fantasim/canonlang/internal/testkit/progen"
+	"github.com/fantasim/canonlang/internal/testkit/rng"
 	"github.com/fantasim/canonlang/internal/types"
 )
 
@@ -30,7 +30,7 @@ type enumSpec struct {
 }
 
 // fieldsOf are the 90 fields in their declaration order: the three discriminants first, the rest shuffled by r.
-func fieldsOf(r *progen.Rand, rows int) []fieldSpec {
+func fieldsOf(r *rng.Rand, rows int) []fieldSpec {
 	keys := keyFields()
 	rest := append(append(append(requiredFields(), optionalInts()...), enumFields()...), refFields(rows)...)
 	rest = append(rest, scalarFields()...)
@@ -150,13 +150,13 @@ func scalarFields() []fieldSpec {
 
 // rowGen draws the rows of the table: one random source and, per String field, the strings it has written.
 type rowGen struct {
-	r      *progen.Rand
+	r      *rng.Rand
 	fields []fieldSpec
 	rows   int
 	pools  map[string][]string
 }
 
-func newRowGen(r *progen.Rand, fields []fieldSpec, rows int) *rowGen {
+func newRowGen(r *rng.Rand, fields []fieldSpec, rows int) *rowGen {
 	return &rowGen{r: r, fields: fields, rows: rows, pools: map[string][]string{}}
 }
 

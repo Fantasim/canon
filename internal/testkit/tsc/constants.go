@@ -32,6 +32,9 @@ const (
 	indents    = " \t"
 	flagSep    = " "
 
+	// packageFile may send an import of its directory to another file; maxTreeEntries bounds the search for one.
+	packageFile    = "package.json"
+	maxTreeEntries = 4096
 	// maxParentDirs bounds the walk up to tools/tsc, from a package directory or a worktree.
 	maxParentDirs = 8
 
@@ -60,6 +63,9 @@ const (
 	valueResolution = "Bundler"
 	valueNodeTypes  = "node"
 )
+
+// placeFields are the fields of a package.json that say which file an import of its directory or its name means.
+var placeFields = []string{"types", "typings", "typesVersions", "main", "module", "exports", "imports"}
 
 // compilers are the TypeScript compilers of tools/tsc: the 5.0 floor and the current release, by their npm alias.
 var compilers = []string{"typescript5", "typescript-latest"}

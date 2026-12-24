@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strconv"
 
-	"github.com/fantasim/canonlang/internal/testkit/progen"
+	"github.com/fantasim/canonlang/internal/testkit/rng"
 	"github.com/fantasim/canonlang/internal/types"
 )
 
@@ -22,7 +22,7 @@ func floatField(name, doc string, min, max float64) fieldSpec {
 	return fieldSpec{
 		name: name, doc: doc,
 		typeText: fmt.Sprintf("Float(%s..=%s)", formatFloat(min), formatFloat(max)),
-		gen: func(r *progen.Rand, _ *pools) rendered {
+		gen: func(r *rng.Rand, _ *pools) rendered {
 			frac := float64(r.Intn(floatSteps+1)) / float64(floatSteps)
 			text := formatFloat(min + (max-min)*frac)
 			return rendered{text, jsonFloat(text)}
@@ -35,12 +35,12 @@ func floatField(name, doc string, min, max float64) fieldSpec {
 func intPairFields(nameLo, docLo, nameHi, docHi string, max int) (lo, hi fieldSpec) {
 	typeText := fmt.Sprintf("Int(0..=%d)", max)
 	var last int
-	lo = fieldSpec{name: nameLo, doc: docLo, typeText: typeText, gen: func(r *progen.Rand, _ *pools) rendered {
+	lo = fieldSpec{name: nameLo, doc: docLo, typeText: typeText, gen: func(r *rng.Rand, _ *pools) rendered {
 		last = r.Intn(max + 1)
 		text := strconv.Itoa(last)
 		return rendered{text, text}
 	}}
-	hi = fieldSpec{name: nameHi, doc: docHi, typeText: typeText, gen: func(r *progen.Rand, _ *pools) rendered {
+	hi = fieldSpec{name: nameHi, doc: docHi, typeText: typeText, gen: func(r *rng.Rand, _ *pools) rendered {
 		text := strconv.Itoa(last + r.Intn(max-last+1))
 		return rendered{text, text}
 	}}
@@ -52,7 +52,7 @@ func boolField(name, doc string) fieldSpec {
 	return fieldSpec{
 		name: name, doc: doc,
 		typeText: types.BoolType.String(),
-		gen: func(r *progen.Rand, _ *pools) rendered {
+		gen: func(r *rng.Rand, _ *pools) rendered {
 			text := strconv.FormatBool(r.Intn(boolChoices) == 0)
 			return rendered{text, text}
 		},
@@ -64,7 +64,7 @@ func durationField(name, doc string, maxMs int) fieldSpec {
 	return fieldSpec{
 		name: name, doc: doc,
 		typeText: fmt.Sprintf("Duration(0ms..=%dms)", maxMs),
-		gen: func(r *progen.Rand, _ *pools) rendered {
+		gen: func(r *rng.Rand, _ *pools) rendered {
 			ms := r.Intn(maxMs + 1)
 			return rendered{fmt.Sprintf("%dms", ms), strconv.Itoa(ms)}
 		},

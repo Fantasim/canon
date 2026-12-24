@@ -98,6 +98,9 @@ func supervise(t *testing.T, test string, cases int) bool {
 	if *flagChild {
 		answerSamples()
 		debug.SetMaxStack(childStack)
+		if test != testFormulas { // its heap is large already
+			debug.SetGCPercent(suiteGC)
+		}
 		return false
 	}
 	for from := *flagFrom; from < cases; {

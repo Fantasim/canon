@@ -3,14 +3,14 @@ package main
 import (
 	"strconv"
 
-	"github.com/fantasim/canonlang/internal/testkit/progen"
+	"github.com/fantasim/canonlang/internal/testkit/rng"
 )
 
 // noneRendered is an optional field's absent value: `none` in Canon, `null` in JSON.
 func noneRendered() rendered { return rendered{"none", jsonNull} }
 
 // present draws whether an optional field has a value this time.
-func present(r *progen.Rand) bool { return !r.OneIn(optionalOneIn) }
+func present(r *rng.Rand) bool { return !r.OneIn(optionalOneIn) }
 
 // poolFor is target's collection (constants.go: identCategories, identMonsters).
 func poolFor(target string, p *pools) []string {
@@ -25,8 +25,8 @@ func enumField(name, doc, typeName string, members []string) fieldSpec {
 	return fieldSpec{
 		name: name, doc: doc,
 		typeText: typeName,
-		gen: func(r *progen.Rand, _ *pools) rendered {
-			m := progen.Pick(r, members)
+		gen: func(r *rng.Rand, _ *pools) rendered {
+			m := rng.Pick(r, members)
 			return rendered{m, strconv.Quote(m)}
 		},
 	}
@@ -37,11 +37,11 @@ func enumOptField(name, doc, typeName string, members []string) fieldSpec {
 	return fieldSpec{
 		name: name, doc: doc,
 		typeText: typeName + "?",
-		gen: func(r *progen.Rand, _ *pools) rendered {
+		gen: func(r *rng.Rand, _ *pools) rendered {
 			if !present(r) {
 				return noneRendered()
 			}
-			m := progen.Pick(r, members)
+			m := rng.Pick(r, members)
 			return rendered{m, strconv.Quote(m)}
 		},
 	}
@@ -61,8 +61,8 @@ func refField(name, doc, target string) fieldSpec {
 	return fieldSpec{
 		name: name, doc: doc,
 		typeText: refTypeText(target, false),
-		gen: func(r *progen.Rand, p *pools) rendered {
-			id := progen.Pick(r, poolFor(target, p))
+		gen: func(r *rng.Rand, p *pools) rendered {
+			id := rng.Pick(r, poolFor(target, p))
 			return rendered{id, strconv.Quote(id)}
 		},
 	}
@@ -73,12 +73,12 @@ func refOptField(name, doc, target string) fieldSpec {
 	return fieldSpec{
 		name: name, doc: doc,
 		typeText: refTypeText(target, true),
-		gen: func(r *progen.Rand, p *pools) rendered {
+		gen: func(r *rng.Rand, p *pools) rendered {
 			pool := poolFor(target, p)
 			if !present(r) || len(pool) == 0 {
 				return noneRendered()
 			}
-			id := progen.Pick(r, pool)
+			id := rng.Pick(r, pool)
 			return rendered{id, strconv.Quote(id)}
 		},
 	}

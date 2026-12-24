@@ -1,6 +1,6 @@
 package main
 
-import "github.com/fantasim/canonlang/internal/testkit/progen"
+import "github.com/fantasim/canonlang/internal/testkit/rng"
 
 // call is one captured test call: its receiver (an index into probe.heals, unused for a free
 // function), its two arguments and the value the probed function returns.
@@ -22,14 +22,14 @@ func price(heal, a, b int64) int64 {
 }
 
 // span draws a value of -bound..bound.
-func span(r *progen.Rand, bound int) int64 {
+func span(r *rng.Rand, bound int) int64 {
 	return int64(r.Intn(bound*both+1) - bound)
 }
 
 // newProbe is the n calls of seed over recv receivers (none: a free function), call i going to
-// receiver i mod recv. The generator is progen's splitmix64 of the seed, never the clock.
+// receiver i mod recv. The generator is rng's splitmix64 of the seed, never the clock.
 func newProbe(seed uint64, n, recv int) probe {
-	r := progen.NewRand(seed)
+	r := rng.New(seed)
 	p := probe{heals: make([]int64, recv), calls: make([]call, n)}
 	for i := range p.heals {
 		p.heals[i] = 1 + int64(r.Intn(healBound))

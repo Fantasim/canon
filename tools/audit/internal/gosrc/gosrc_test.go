@@ -80,3 +80,37 @@ func TestGeneratedByMarkerOrSuffix(t *testing.T) {
 		}
 	}
 }
+
+// TestForgetTypes: what Typed loaded is freed, and a later caller gets the module as it is then, loaded again.
+func TestForgetTypes(t *testing.T) {
+	dir := t.TempDir()
+	put := func(name, src string) {
+		t.Helper()
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(src), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	put("go.mod", "module m\n\ngo 1.25\n")
+	put("a.go", "package m\n\nvar A = 1\n")
+	tree := &Tree{Root: dir}
+	load := func() *packages.Package {
+		t.Helper()
+		pkgs, err := tree.TypedClean()
+		if err != nil || len(pkgs) != 1 {
+			t.Fatalf("Typed: %d packages, %v", len(pkgs), err)
+		}
+		return pkgs[0]
+	}
+	first := load()
+	if load() != first {
+		t.Error("Typed loaded the module twice")
+	}
+	put("b.go", "package m\n\nvar B = A\n")
+	tree.ForgetTypes()
+	if tree.typed != nil {
+		t.Error("ForgetTypes kept the packages")
+	}
+	if again := load(); again.Types.Scope().Lookup("B") == nil {
+		t.Error("the module loaded again is not the one on disk")
+	}
+}

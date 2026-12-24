@@ -1,0 +1,6 @@
+headShort
+wholeFile
+notAttached
+attachLength
+fetchLength
+scratch

@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strconv"
 
-	"github.com/fantasim/canonlang/internal/testkit/progen"
+	"github.com/fantasim/canonlang/internal/testkit/rng"
 )
 
 // rendered is one field's value: the Canon entry literal and its JSON twin.
@@ -21,7 +21,7 @@ type fieldSpec struct {
 	name     string
 	doc      string
 	typeText string
-	gen      func(r *progen.Rand, p *pools) rendered
+	gen      func(r *rng.Rand, p *pools) rendered
 }
 
 // caseFieldSpecs is the 40 fields every case of ItemKind shares.
@@ -87,7 +87,7 @@ func intFieldFrom(min int, name, doc string, max int) fieldSpec {
 	return fieldSpec{
 		name: name, doc: doc,
 		typeText: fmt.Sprintf("Int(%d..=%d)", min, max),
-		gen: func(r *progen.Rand, _ *pools) rendered {
+		gen: func(r *rng.Rand, _ *pools) rendered {
 			text := strconv.Itoa(min + r.Intn(max-min+1))
 			return rendered{text, text}
 		},

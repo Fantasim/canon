@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/fantasim/canonlang/internal/testkit/config"
 	"github.com/fantasim/canonlang/internal/testkit/fixture"
 )
 
@@ -85,6 +86,7 @@ func run(t *testing.T, dir, name string, args ...string) string {
 // install runs tools/install.sh with env on top of a clean one, returning its combined output.
 func install(t *testing.T, env []string, args ...string) (string, error) {
 	t.Helper()
+	_ = config.Shells()
 	cmd := exec.Command("sh", append([]string{fixture.FileInput(t, installScript)}, args...)...)
 	cmd.Env = append([]string{"PATH=" + os.Getenv("PATH"), "HOME=" + t.TempDir()}, env...)
 	out, err := cmd.CombinedOutput()

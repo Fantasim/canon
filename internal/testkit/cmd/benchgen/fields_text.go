@@ -4,7 +4,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/fantasim/canonlang/internal/testkit/progen"
+	"github.com/fantasim/canonlang/internal/testkit/rng"
 )
 
 // stringOptField is an optional plain-text field, drawn from a fixed phrase pool.
@@ -12,11 +12,11 @@ func stringOptField(name, doc string, pool []string) fieldSpec {
 	return fieldSpec{
 		name: name, doc: doc,
 		typeText: "String?",
-		gen: func(r *progen.Rand, _ *pools) rendered {
+		gen: func(r *rng.Rand, _ *pools) rendered {
 			if !present(r) {
 				return noneRendered()
 			}
-			q := strconv.Quote(progen.Pick(r, pool))
+			q := strconv.Quote(rng.Pick(r, pool))
 			return rendered{q, q}
 		},
 	}
@@ -27,7 +27,7 @@ func regexOptField(name, doc string) fieldSpec {
 	return fieldSpec{
 		name: name, doc: doc,
 		typeText: `String(/^#[0-9A-Fa-f]{6}$/)?`,
-		gen: func(r *progen.Rand, _ *pools) rendered {
+		gen: func(r *rng.Rand, _ *pools) rendered {
 			if !present(r) {
 				return noneRendered()
 			}

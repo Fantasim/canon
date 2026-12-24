@@ -3,6 +3,7 @@ package fixture
 import (
 	"errors"
 	"io/fs"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"slices"
@@ -15,12 +16,13 @@ const (
 	modulePath = "github.com/fantasim/canonlang/"
 	layoutPkg  = modulePath + "internal/gen/c/layout"
 	mustDir    = "internal/testkit/must"
+	layoutTest = "internal/gen/c/layout/example_test.go"
 	absent     = "no-such-thing"
 	// depDirs is go list's template of the directory of each package of this module.
 	depDirs = "{{with .Module}}{{if .Main}}{{$.Dir}}{{end}}{{end}}"
 )
 
-// The inputs are every directory whose files the child compiles or embeds, go list -deps's own answer among them, so that an edit, an addition or a removal in one runs its caller again; they are not the module root, whose every change would.
+// The inputs are every file the child compiles or embeds and the directory of each, go list -deps's own answer among them, so that an edit, an addition or a removal in one runs its caller again; they are neither the module root nor a test the child does not compile.
 func TestInputPaths(t *testing.T) {
 	cases := []struct {
 		name, pkg string
@@ -28,9 +30,11 @@ func TestInputPaths(t *testing.T) {
 		want, not []string
 	}{
 		{"a command, its dependencies and what they embed", modulePath + "internal/testkit/cmd/benchgen", false,
-			[]string{"go.mod", "go.sum", "internal/testkit/cmd/benchgen", "internal/edit/text", "internal/ir/text"}, []string{mustDir, "internal/cli"}},
-		{"a package without its tests", layoutPkg, false, []string{"internal/gen/c/layout", "internal/ir/text"}, []string{mustDir}},
-		{"a package with its tests", layoutPkg, true, []string{"internal/gen/c/layout", "internal/gen/ts/text", mustDir}, nil},
+			[]string{"go.mod", "go.sum", "internal/testkit/cmd/benchgen", "internal/ir/text", "internal/ir/doc.go"},
+			[]string{mustDir, "internal/cli", "internal/edit", "internal/ir/example_test.go"}},
+		{"a file for another system", modulePath + "internal/build", false, []string{"internal/build/syncdir_windows.go"}, []string{"internal/edit"}},
+		{"a package without its tests", layoutPkg, false, []string{"internal/gen/c/layout", "internal/ir/text"}, []string{mustDir, layoutTest}},
+		{"a package with its tests", layoutPkg, true, []string{"internal/gen/c/layout", "internal/gen/ts/text", mustDir, layoutTest}, []string{"internal/ir/example_test.go"}},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -88,6 +92,18 @@ func relative(t *testing.T, paths []string) []string {
 		out[i] = filepath.ToSlash(rel)
 	}
 	return out
+}
+
+// A directory's entries are no input, or a change of one that no build reads would run the test again: it is never opened.
+func TestSeeNamesNoEntry(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.Chmod(dir, 0o300); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(dir, dirMode) })
+	if err := see(dir); err != nil {
+		t.Error(err)
+	}
 }
 
 // Each failure names what was asked for: go's and the file system's own messages may not.

@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/fantasim/canonlang/internal/testkit/cc/config"
+	sums "github.com/fantasim/canonlang/internal/testkit/config"
 	"github.com/fantasim/canonlang/internal/testkit/cxx"
 )
 
@@ -42,6 +43,7 @@ type Row struct {
 // Find returns the toolchain, or gates t on the first tool missing (a failure under CANON_REQUIRE_CC).
 func Find(t *testing.T) Toolchain {
 	t.Helper()
+	_ = sums.Compilers()
 	return find(t)
 }
 

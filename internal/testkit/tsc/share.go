@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 
 	"github.com/fantasim/canonlang/internal/testkit/cxx"
@@ -85,10 +86,31 @@ func (j *job) resolve() {
 
 // realPath is path with every link followed, or path itself when it does not exist.
 func realPath(path string) string {
+	if real, ok := fromHere(path); ok {
+		return real
+	}
 	if real, err := filepath.EvalSymlinks(path); err == nil {
 		return real
 	}
 	return path
+}
+
+// fromHere is realPath followed from the working directory, not from the top: go test then records none of the
+// directories above it, the module's root among them, where any file added or replaced would run the test again.
+func fromHere(path string) (string, bool) {
+	wd, err := syscall.Getwd() // os.Getwd may give a name that holds a link
+	if err != nil || path != filepath.Clean(path) {
+		return "", false // Rel would drop a link before a ..
+	}
+	rel, err := filepath.Rel(wd, path)
+	if err != nil {
+		return "", false
+	}
+	real, err := filepath.EvalSymlinks(rel)
+	if err == nil && !filepath.IsAbs(real) {
+		real = filepath.Join(wd, real)
+	}
+	return real, err == nil
 }
 
 // do adds j and waits for its turn: j was then compiled by the job before, or compiles every job waiting with it.
@@ -114,7 +136,7 @@ func (q *queue) do(j *job, cmd command) {
 func (c command) compile(jobs []*job) {
 	var shared []*job
 	for _, j := range jobs {
-		if allIsolated(j.files) && filepath.IsAbs(j.root) && !slices.ContainsFunc(shared, j.overlaps) {
+		if len(jobs) > 1 && j.closed() && !slices.ContainsFunc(shared, j.overlaps) {
 			shared = append(shared, j)
 		}
 	}
@@ -210,7 +232,8 @@ func listed(printed string) (errs string, files []string) {
 }
 
 // ownFiles reports whether each of the program's files is the toolchain's own, or an isolated module under a job's
-// root, which imports none under another's when the jobs write: --rootDir refuses that one to the job compiled alone.
+// root that names no file outside it: --rootDir refuses one under another's root to a job that writes, and a library of
+// the compiler named by its path would be every job's.
 func (c command) ownFiles(files []string, jobs []*job) bool {
 	tools := realPath(filepath.Dir(c.tc.Typings))
 	var ours, roots []string
@@ -222,7 +245,7 @@ func (c command) ownFiles(files []string, jobs []*job) bool {
 	for _, j := range jobs {
 		roots = append(roots, j.root)
 	}
-	return allIsolated(ours) && allUnder(ours, roots) && (jobs[0].out == "" || importsStay(ours, roots))
+	return allIsolated(ours) && allUnder(ours, roots) && importsStay(ours, roots)
 }
 
 // below is path without the root it lies in.

@@ -76,7 +76,7 @@ type finder struct {
 
 // find adds to hits the words dir holds, each after as.
 func (f *finder) find(dir, as string, words *spellings) error {
-	have, err := f.list(dir)
+	have, err := f.holds(dir, words)
 	if err != nil || have == nil {
 		return err
 	}
@@ -97,6 +97,29 @@ func (f *finder) find(dir, as string, words *spellings) error {
 	return nil
 }
 
+// holds is what dir holds of words, and what it holds beside them when it is listed. A live directory reached by ".." is
+// not: few words follow, and go test would run the test again for each change of anything beside them.
+func (f *finder) holds(dir string, words *spellings) (listing, error) {
+	if !strings.HasSuffix(dir, slash+up) || !f.p.live(dir) {
+		return f.list(dir)
+	}
+	have := listing{}
+	for name := range words.next { //canon:unordered a set
+		if name == up || name == here {
+			continue
+		}
+		_, err := os.Stat(dir + slash + name)
+		if err != nil && !absent(err) {
+			return nil, fmt.Errorf("search: %w", err)
+		}
+		have[name] = err == nil
+	}
+	return have, nil
+}
+
+// absent reports whether err says that there is no such file.
+func absent(err error) bool { return errors.Is(err, os.ErrNotExist) || errors.Is(err, syscall.ENOTDIR) }
+
 // list is the listing of dir: a live one's as of this key, any other's as of its first use in the process.
 func (f *finder) list(dir string) (listing, error) {
 	if have, ok := f.seen[dir]; ok {
@@ -115,7 +138,7 @@ func (f *finder) list(dir string) (listing, error) {
 // readDir lists dir. A directory that exists and cannot be listed is an error: what it hides could change a compile.
 func readDir(dir string) (listing, error) {
 	entries, err := os.ReadDir(dir)
-	if errors.Is(err, os.ErrNotExist) || errors.Is(err, syscall.ENOTDIR) {
+	if absent(err) {
 		return nil, nil
 	}
 	if err != nil {

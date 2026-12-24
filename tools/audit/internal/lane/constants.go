@@ -26,7 +26,7 @@ const (
 )
 
 const (
-	SelfMemLimit = 1 << 30
+	SelfMemLimit = 5 << 29
 	lockName     = "canon-audit.lock"
 	lockPerm     = 0o600
 )
@@ -34,4 +34,9 @@ const (
 // LogPrefix opens every diagnostic line lane and main write to stderr.
 const LogPrefix = rules.ToolName + ": "
 
-var toolLimits = []string{"GOMEMLIMIT=1GiB", "GOMAXPROCS=2", "GOFLAGS=-p=2"}
+var toolLimits = []string{"GOMEMLIMIT=4GiB", "GOGC=50", "GOFLAGS=-p=2"}
+
+const (
+	maxToolProcs = 8
+	procsEnv     = "GOMAXPROCS="
+)

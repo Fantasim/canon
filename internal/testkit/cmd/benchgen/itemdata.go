@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strconv"
 
-	"github.com/fantasim/canonlang/internal/testkit/progen"
+	"github.com/fantasim/canonlang/internal/testkit/rng"
 )
 
 // namedValue pairs a field's name with its drawn value, one render per name (no separate list).
@@ -44,10 +44,10 @@ func buildSharedSpecs() sharedSpecs {
 }
 
 // generateItem draws entry index's whole value, in declaration order.
-func generateItem(r *progen.Rand, index int, m *genModel, shared sharedSpecs, caseFields []fieldSpec) *itemData {
+func generateItem(r *rng.Rand, index int, m *genModel, shared sharedSpecs, caseFields []fieldSpec) *itemData {
 	p := &pools{categories: m.refPool, monsters: m.monsters}
 	code := itemCode(index)
-	name := fmt.Sprintf("%s %s", progen.Pick(r, adjectives()), progen.Pick(r, nouns()))
+	name := fmt.Sprintf("%s %s", rng.Pick(r, adjectives()), rng.Pick(r, nouns()))
 	tier, drops := drawTierAndDrops(r, shared.dropsFrom, p)
 	it := &itemData{
 		code: code,
@@ -64,7 +64,7 @@ func generateItem(r *progen.Rand, index int, m *genModel, shared sharedSpecs, ca
 			{shared.stackMax.name, shared.stackMax.gen(r, p)},
 			{shared.rarity.name, shared.rarity.gen(r, p)},
 		},
-		caseName:   progen.Pick(r, m.cases),
+		caseName:   rng.Pick(r, m.cases),
 		caseFields: make([]namedValue, len(caseFields)),
 	}
 	for i, f := range caseFields {
@@ -75,7 +75,7 @@ func generateItem(r *progen.Rand, index int, m *genModel, shared sharedSpecs, ca
 
 // drawTierAndDrops draws tier first and caps dropsFrom by it, so the Item record's own check
 // (tier >= minDropTier whenever dropsFrom is set) always holds.
-func drawTierAndDrops(r *progen.Rand, dropsFrom fieldSpec, p *pools) (tier, drops rendered) {
+func drawTierAndDrops(r *rng.Rand, dropsFrom fieldSpec, p *pools) (tier, drops rendered) {
 	tierVal := 1 + r.Intn(tierBound)
 	text := strconv.Itoa(tierVal)
 	tier = rendered{text, text}

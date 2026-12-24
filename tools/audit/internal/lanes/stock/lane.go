@@ -19,6 +19,7 @@ func (*Lane) Run(ctx *lane.Context) (lane.Result, error) {
 	if ctx.Go == nil {
 		return lane.Result{}, nil
 	}
+	ctx.Go.ForgetTypes() // the lanes that read types came before; deadcode needs the memory
 	var (
 		findings []finding.Finding
 		skips    []lane.Skip
