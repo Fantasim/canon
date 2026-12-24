@@ -9371,3 +9371,15 @@ round 2", "PS1 review", "PS2 round 2"):
      pointer to a file's bytes is NULL and its length is not 0, as an accessor traps on an index past the
      count; NULL with the length 0 is an empty file, refused as any file too short. Reason: no text said
      it, and reading through NULL is undefined where a trap is not (GEN-C-BINSNAP, v0.5.3 run, 2026-12-24).
+
+787. **C data mode: five sentences made exact, and the stack of an accessor (CODEGEN.md §8a.12 CBR-07,
+     CBS-02, CBS-04, CBS-09, CBS-10; follows 783, 784).** (1) A Find that would enter a 513th level misses:
+     false and the collection's count, as 784 (1) says of every Find; every other accessor traps there.
+     (2) An absent collection of a view has the count 0 and, as an absent string, the container's first
+     byte for its place. (3) Read also costs one search of a define's table for each ref whose member is
+     the define's value. (4) A cell is reached by stepping over those before it, fixed-width ones at once.
+     (5) A view's members are inside their declared ranges when its handle is the field's own; from another
+     handle they are what the file's bytes say (784). (6) No accessor takes more stack than its value's
+     Open states, at -O2 and -Os on the reference rows; where one does, the header states its own bound
+     beside it. Reason: the texts said more than the code does, or nothing, and a program on a small target
+     sizes its stack from the header (the second review of GEN-C-BINCOLL, v0.5.3 run, 2026-12-24).
