@@ -237,8 +237,15 @@ type ran struct {
 // ranOn runs prog with args on lines.
 func ranOn(t *testing.T, prog, lines string, args ...string) ran {
 	t.Helper()
+	return ranIn(t, nil, prog, lines, args...)
+}
+
+// ranIn is ranOn with env added to the environment.
+func ranIn(t *testing.T, env []string, prog, lines string, args ...string) ran {
+	t.Helper()
 	var out, stderr bytes.Buffer
 	cmd := exec.Command(prog, args...)
+	cmd.Env = append(os.Environ(), env...)
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = strings.NewReader(lines), &out, &stderr
 	var exit *exec.ExitError
 	if err := cmd.Run(); err != nil && !errors.As(err, &exit) {

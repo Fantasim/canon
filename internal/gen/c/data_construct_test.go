@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/fantasim/canonlang/internal/binwire"
 	cgen "github.com/fantasim/canonlang/internal/gen/c"
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/testkit/bindiff"
@@ -320,7 +321,32 @@ func rowFaults(t *testing.T, b *dataBuild, g asked) []rowFault {
 	return out
 }
 
-// CODEGEN.md §8a.12 CBR-02, CBR-04, §2.11 (DECISIONS 435; ADR-0031 §9.2 TestCBinReadShape): a table of a hundred fields and three chunks reads as binwire dumps it, each key found at its row; mutants of it, and files with a byte changed all along its head and chunks, are refused as binwire refuses them; its checks are cut into parts no longer than the bound.
+// laterFaults are g's files, a table of three chunks, with a row end of the second or the third one below the one before it, the last one short of the chunk, or a byte of padding set there, and the variant each is refused with.
+func laterFaults(t *testing.T, g asked) (files []asked, variants []string) {
+	t.Helper()
+	dir := align8(schemaText + int(binary.LittleEndian.Uint16(g.bytes[schemaAt:])))
+	second, third := word32(g.bytes, dir), word32(g.bytes, dir+keyBytes)
+	add := func(name, variant string, at int, put ...byte) {
+		file := slices.Clone(g.bytes)
+		copy(file[at:], put)
+		files, variants = append(files, asked{name, g.p, g.v, bindiff.Reseal(file)}), append(variants, variant)
+	}
+	for c, chunk := range []struct{ at, rows, end int }{{second, binwire.ChunkRows, third}, {third, rowCount(g.bytes) - 2*binwire.ChunkRows, len(g.bytes)}} {
+		end := func(row int) int { return chunk.at + wordBytes*row }
+		word := func(x int) []byte { return binary.LittleEndian.AppendUint32(nil, uint32(x)) }
+		name, last := fmt.Sprintf(" in chunk %d", c+1), end(chunk.rows-1)
+		add("a row end below one before"+name, "rowEnd", end(5), word(word32(g.bytes, end(3)))...)
+		add("a row end of 0"+name, "rowEnd", end(4), word(0)...)
+		add("the last row end two words low"+name, "chunkLength", last, word(word32(g.bytes, last)-wordAlign)...)
+		if end(chunk.rows)+word32(g.bytes, last) == chunk.end {
+			t.Fatalf("no padding%s", name)
+		}
+		add("a byte of padding set"+name, "padding", chunk.end-1, 1)
+	}
+	return files, variants
+}
+
+// CODEGEN.md §8a.12 CBR-02, CBR-04, §2.11, BINARY.md §5.4, §6.2 (DECISIONS 435; ADR-0031 §9.2 TestCBinReadShape): a table of a hundred fields and three chunks reads as binwire dumps it, each key found at its row; mutants of it, files with a byte changed all along its head and chunks, and those whose second or third chunk lies about its rows, are refused as binwire refuses them; its checks are cut into parts no longer than the bound.
 func TestCBinReadShape(t *testing.T) {
 	t.Parallel()
 	b := dataProject(t)
@@ -339,7 +365,13 @@ func TestCBinReadShape(t *testing.T) {
 		file[at]++
 		asks = append(asks, asked{fmt.Sprintf("byte %d and one", at), g.p, g.v, bindiff.Reseal(file)})
 	}
-	got := b.judged(t, sharedProgram(t), asks)
+	later, variants := laterFaults(t, g)
+	for i, a := range later {
+		if r := refusalOf(a, heldBy(b.pkgs, g.p)); r == nil || r.Variant != variants[i] {
+			t.Errorf("binwire says %v of %s, want %s", r, a.name, variants[i])
+		}
+	}
+	got := b.judged(t, sharedProgram(t), append(asks, later...))
 	if !got[0].OK {
 		t.Fatalf("the table is refused: %s", got[0].Text())
 	}

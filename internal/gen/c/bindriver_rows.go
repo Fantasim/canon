@@ -32,6 +32,8 @@ var (
 	bdStableText string
 	//go:embed text/bindriver/miss.txt
 	bdMissText string
+	//go:embed text/bindriver/miss_key.txt
+	bdMissKeyText string
 )
 
 // enter makes v the value being read, and is what its reader knows of its head.
@@ -128,7 +130,7 @@ func (d *binDriver) keyedRows(dv *dataValue) string {
 	if dv.field.Type.Kind == types.Ref { // a key prints as its table's
 		key = d.refKeyText(&dv.field.Type, member)
 	}
-	return fmt.Sprintf(bdRowsKeyedText, word(cruntime.CLen), pl.Row(dv.root), word(cruntime.CAt), row, d.rowView(dv), key, d.found(dv, word(cruntime.CFind), member, bdDiffers))
+	return fmt.Sprintf(bdRowsKeyedText, word(cruntime.CLen), pl.Row(dv.root), word(cruntime.CAt), row, d.rowView(dv), key, d.found(dv, word(cruntime.CFind), member, bdDiffers)) + d.miss(dv)
 }
 
 // found checks that search fn finds key at the row being read: at no other, or, with bdLater, at none after it.
@@ -136,14 +138,18 @@ func (d *binDriver) found(dv *dataValue, fn, key, differs string) string {
 	return fmt.Sprintf(bdFoundText, d.g.pl.Row(dv.root), fn, key, differs)
 }
 
-// miss checks that a table's Find, and FindBy<F> of each @stable String field, give false and the handle 0 for a text no row has.
+// miss checks that Find, and FindBy<F> of each @stable String field of a table, give false and the handle 0 for a key no row has.
 func (d *binDriver) miss(dv *dataValue) string {
-	if !dv.table() {
-		return ""
-	}
 	pl := d.g.pl
+	word := func(w string) string { return pl.Accessor(dv.root, w) }
 	var out strings.Builder
-	fmt.Fprintf(&out, bdMissText, pl.Row(dv.root), pl.Accessor(dv.root, cruntime.CFind))
+	if !dv.table() {
+		if typ := d.memberType(&dv.field.Type); typ != strType {
+			return fmt.Sprintf(bdMissKeyText, pl.Row(dv.root), word(cruntime.CFind), typ, word(cruntime.CLen), d.viewName(dv.rec), word(cruntime.CRead), d.classPlan(dv.rec).ViewMember(dv.field))
+		}
+		return fmt.Sprintf(bdMissText, pl.Row(dv.root), word(cruntime.CFind))
+	}
+	fmt.Fprintf(&out, bdMissText, pl.Row(dv.root), word(cruntime.CFind))
 	for _, f := range dv.rec.Fields {
 		if f.Stable && !f.Optional && f.Type.Kind == types.String {
 			fmt.Fprintf(&out, bdMissText, pl.Row(dv.root), pl.FindByName(dv.v, f))

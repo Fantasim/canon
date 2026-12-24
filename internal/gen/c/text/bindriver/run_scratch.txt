@@ -1,5 +1,11 @@
 static bool open_%[1]s(%[2]s *c, const struct file *f, canon_bin_error *err) {
     size_t need = sizeof scratch_words;
-    if (!drv.whole) (void)%[3]s(f->bytes, f->len, &need, err);
-    return %[4]s(c, f->bytes, f->len, scratch(need), need, err);
+    canon_bin_error sized;
+    bool measured, ok;
+    if (drv.whole) return %[4]s(c, f->bytes, f->len, scratch(need), need, err);
+    memset(&sized, 0x5a, sizeof sized);
+    measured = %[3]s(f->bytes, f->len, &need, &sized);
+    ok = %[4]s(c, f->bytes, f->len, scratch(need), need, err);
+    agree(measured, &sized, ok, err);
+    return ok;
 }

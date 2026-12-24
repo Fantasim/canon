@@ -182,6 +182,76 @@ record Blank {}
 @reload
 let blank: Blank = {}
 
+/// What a step leads by.
+enum Lead { place, gate, count = "COUNT" }
+
+/// Where a lead goes: a ref into another value of the snapshot, one by its id, or no ref.
+type Goal(by: Lead) = match by {
+  place => ref places
+  gate => ref gates
+  count => Int(0..=99)
+}
+
+/// A step of a trip, its refs in a variant's cases.
+variant Step {
+  /// None.
+  stay
+  /// To a place.
+  go {
+    /// The place.
+    to: ref places
+    /// The gate it goes by, maybe.
+    by: ref gates?
+    /// What it leads by.
+    lead: Lead
+    /// Its goal, maybe.
+    goal: Goal(lead)?
+    /// Its place, stored.
+    export fn last(self) -> ref places { return to }
+  }
+  /// Through many.
+  tour {
+    /// The places, some unknown.
+    at: [ref places?]
+    /// Their gates.
+    by: {ref places: ref gates}
+  }
+}
+
+/// A trip: a ref into another value in a case, an arm, a stored result, a cell and beside a literal, by a key and by an id.
+record Trip {
+  /// Its first step.
+  step: Step
+  /// The others.
+  more: [Step]
+  /// What it leads by.
+  lead: Lead
+  /// Its goal.
+  goal: Goal(lead)
+  /// Its gate, or none.
+  gate: ref gates | "none"
+  /// Its turn, or one without a way.
+  turn: ref turns | "straight"
+  /// Its den, or none.
+  den: ref dens | "none"
+  /// Its home, or none.
+  home: ref homes | "none"
+  /// The gate it starts by, maybe.
+  from: ref gates?
+  /// Its gate again, stored.
+  export fn door(self) -> ref gates? { return from }
+  /// Where it leads by each lead.
+  export fn ends(self, by: Lead) -> ref places? { return if by == count { none } else { hill } }
+}
+
+/// The trips.
+@reload
+let trips: table Trip = {
+  long { step: go { to: mill, by: yard, lead: gate, goal: main }, more: [stay, tour { at: [hill, none, mill], by: { hill: main, mill: yard } }], lead: place, goal: hill, gate: yard, turn: north, den: main, home: oak, from: main }
+  short { step: tour { at: [], by: {} }, more: [go { to: hill, lead: count, goal: 7 }], lead: gate, goal: yard, gate: "none", turn: "straight", den: "none", home: "none" }
+  retired lost { step: stay, more: [go { to: mill, by: dock, lead: place }], lead: count, goal: 3, gate: dock, turn: south, den: yard, home: elm, from: yard }
+}
+
 emit bin { out: "@out/bin/snaps" }
 emit c { out: "@out/c/snaps", mode: data }
 emit cpp { out: "@out/cpp/snaps", namespace: "cs::snaps", mode: data }

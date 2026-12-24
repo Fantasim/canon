@@ -43,6 +43,7 @@ func TestCBinSnapshotGood(t *testing.T) {
 const (
 	zonesFile, roadsFile                        = 0, 1
 	treesFile, placesFile, homesFile, startFile = 0, 1, 7, 8
+	tripsFile                                   = 10
 )
 
 // ordered is a snapshot and the refusal it gets: want, or, where that is "", what binwire says of file by itself; allowed for one it does not refuse.
@@ -167,8 +168,12 @@ func TestCBinSnapshotHostile(t *testing.T) {
 			}
 			read(asks)
 		}
-		if name == snapsName { // a town the reader holds, which no home is of
-			read([]opening{good.changed(t, "no such home", homesFile, change{"homes[0].next", 0, text("ash")}), good.changed(t, "no such home", startFile, change{"start.homes[0]", 0, text("ash")})})
+		if name == snapsName { // a town the reader holds, which no home is of, and a way of no turn, each beside a literal too
+			read([]opening{
+				good.changed(t, "no such home", homesFile, change{"homes[0].next", 0, text("ash")}), good.changed(t, "no such home", startFile, change{"start.homes[0]", 0, text("ash")}),
+				good.changed(t, "no such turn", tripsFile, change{"trips[0].turn", 0, []byte{0, 2}}),
+				good.changed(t, "no such home beside none", tripsFile, change{"trips[0].home", 0, append([]byte{0}, text("ash")...)}),
+			})
 		}
 		if len(broken) > 1 {
 			read(brokenPairs(good, broken, rng))

@@ -898,6 +898,7 @@ bool canon_bin_read_head(canon_bin_head *h, const uint8_t *bytes, size_t len, co
     h->k.text = 0u;
     h->k.order = 0u;
     h->retired = 0u;
+    if (bytes == NULL && len != 0u) CANON_C_TRAP();
     if (!canon_bin_fixed(h, bytes, len, want, schema, err) || !canon_bin_chunk_ends(h, err)) return false;
     p = h->dir + 8u * h->chunks;
     if (want->form != CANON_BIN_KEYS_NONE && !canon_bin_keyed(h, want, id, &p, err)) return false;

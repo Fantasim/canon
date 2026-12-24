@@ -14,7 +14,7 @@
 
 /* The reader runtime of binary data files. A program compiles one canon_c_bin.c beside its generated .c files; each
  * external name of it carries this text's stamp, so an object of another canon does not link. The reader allocates
- * nothing, keeps no state of its own and calls no library function. */
+ * nothing, keeps no state of its own and calls no library function but the abort of a hosted CANON_C_TRAP(). */
 #define canon_bin_render canon_bin_render_@CANON_C_BIN_STAMP@
 #define canon_bin_fail canon_bin_fail_@CANON_C_BIN_STAMP@
 #define canon_bin_read_head canon_bin_read_head_@CANON_C_BIN_STAMP@
@@ -349,7 +349,7 @@ typedef struct canon_bin_head {
 /* Clears err, then checks the head of bytes[0..len) to its last section. schema is want->schema_len bytes; id is NULL for a
  * key that is no code. The row count's own refinement is the caller's next step, at offset 20.
  * err->value is reset to 0 and canon_bin_fail never sets it, so a snapshot sets it after every failure, a head's included.
- * After a failed head *h is not to be read: it is partly written. */
+ * After a failed head *h is not to be read: it is partly written. NULL bytes with a len other than 0 trap. */
 bool canon_bin_read_head(canon_bin_head *h, const uint8_t *bytes, size_t len, const canon_bin_expect *want,
                          const char *schema, const canon_bin_id *id, canon_bin_error *err);
 

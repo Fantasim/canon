@@ -455,6 +455,7 @@ const (
 	binSelectorVar, binLiteralAtFormat                         = "s", "%s(%du + s - 1u)"
 	binSetMemberFormat                                         = "(%s)(%s)(UINT64_C(1) << canon_c_select64(bits, %s))"
 	binLost, binUnlostFormat                                   = "p == NULL", "if (%s) CANON_C_TRAP();"
+	binNoFileFormat                                            = "in->%s == NULL && in->%s != 0u"
 	binCursorPlace, binCursorValues, binSteppedPlace           = "cur->p_", "cur->q_", "pp"
 )
 

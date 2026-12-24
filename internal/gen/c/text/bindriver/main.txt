@@ -116,6 +116,7 @@ int main(int argc, char **argv) {
     (void)&load_all;
     (void)&unload;
     (void)&scratch;
+    (void)&agree;
     (void)&begin;
     (void)&end;
     (void)&refuse;

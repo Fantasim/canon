@@ -6,18 +6,14 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"strconv"
 	"strings"
 	"testing"
 
-	"github.com/fantasim/canonlang/internal/binwire"
 	"github.com/fantasim/canonlang/internal/diag"
-	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/testkit/bindiff"
 	"github.com/fantasim/canonlang/internal/testkit/each"
 	"github.com/fantasim/canonlang/internal/testkit/fixture"
 	"github.com/fantasim/canonlang/internal/testkit/memo"
-	"github.com/fantasim/canonlang/internal/value"
 )
 
 // driverMutants is how many seeded mutants of each good file a data driver reads (ADR-0031 §5.2).
@@ -140,154 +136,4 @@ func (b *dataBuild) vectorDrivers(t *testing.T, names []string) []driven {
 		flags := slices.DeleteFunc(slices.Clone(sanitized), func(f string) bool { return f == "-g" })
 		return b.drivers(t, names, "vectors", compiled{flags, filepath.Join(kept, "vectors-sanitized")})
 	})
-}
-
-// lines are the requests that open a snapshot with one of its files damaged, the others good, one a line, the file damaged in each and what the driver is to say of it: binwire's verdict on that file alone, or missed, the refusal of DECISIONS 688's case.
-type lines struct {
-	text   []string
-	files  corpus
-	at     []int
-	missed []string
-}
-
-// snapshotLines are the requests of package name's snapshot: each value's good file, its directed hostile set and its mutants.
-func (b *dataBuild) snapshotLines(t *testing.T, good opening) lines {
-	t.Helper()
-	dir, held := t.TempDir(), b.heldTogether(good)
-	others := make([]string, len(good.files))
-	for i, f := range good.files {
-		others[i] = good.values[i].Name + "=" + dataFile(t, dir, i, f)
-	}
-	var out lines
-	for i := range good.files {
-		c := b.corpus(t, good.name, damaged(t, good.name, []asked{good.file(i)}))
-		beside := slices.Delete(slices.Clone(others), i, i+1)
-		for k, r := range c.reqs {
-			out.text = append(out.text, strings.Join(slices.Concat([]string{r.Value, r.Path}, beside), " ")+"\n")
-			out.at, out.missed = append(out.at, i), append(out.missed, missed(c.asks[k], c.want[k], held))
-		}
-		out.files.asks, out.files.want = append(out.files.asks, c.asks...), append(out.files.want, c.want...)
-	}
-	return out
-}
-
-// heldTogether is what the reader of o's package holds, and the keys of each value of the snapshot.
-func (b *dataBuild) heldTogether(o opening) binwire.Held {
-	held := heldBy(b.pkgs, o.p)
-	for _, v := range o.values {
-		var rows []value.Value
-		switch x := v.V.(type) {
-		case *value.Table:
-			for _, r := range x.Entries {
-				rows = append(rows, r)
-			}
-		case *value.List:
-			rows = x.Elems
-		default:
-			continue
-		}
-		keys := map[string]bool{}
-		for _, r := range rows {
-			keys[wireKey(v, r.(*value.Record).Ident.Key.Text())] = true
-		}
-		held[o.p.Name+"."+v.Name] = keys
-	}
-	return held
-}
-
-// wireKey is the wire text a ref to v's row of key text carries: the text, or the wire or the code of the member it names.
-func wireKey(v *ir.Value, text string) string {
-	rec, ok := v.Type.Elem.Named.(*ir.Record)
-	if !ok || v.Type.KeyedBy == nil {
-		return text
-	}
-	key := slices.IndexFunc(rec.Fields, func(f *ir.Field) bool { return f.Name == v.Type.KeyedBy.Name })
-	en, ok := rec.Fields[key].Type.Named.(*ir.Enum)
-	if !ok {
-		return text
-	}
-	i := slices.IndexFunc(en.Members, func(m *ir.EnumMember) bool { return m.Name == text })
-	if en.JSONCodes {
-		return strconv.FormatInt(en.Members[i].Code, 10)
-	}
-	return en.Members[i].Wire
-}
-
-// missed is the refusal of a by a reader that finds its refs in the good files beside it: `noEntry` where binwire, holding their keys, refuses the key it otherwise accepts (BINARY.md §6, DECISIONS 688); "" where it finds each.
-func missed(a asked, want bindiff.Result, held binwire.Held) string {
-	r, label := refusalOf(a, held), a.v.Name+binExt
-	if r == nil || r.Text(label) == want.Err || r.Variant != "unknownValue" {
-		return ""
-	}
-	site, key := r.Args[1].(string), r.Args[2].(string)
-	return diag.E8154.TextNoEntry(label, r.Offset, site, key)
-}
-
-// standing is how many verdicts of a snapshot's driver are binwire's, and how many are DECISIONS 688's: a ref of the damaged file to a key a good one does not hold, or a ref of a good one to a key the damaged one lacks.
-type standing struct{ same, own, other int }
-
-// stand compares got, a driver's verdicts on l's requests, with what each is to be; any difference fails.
-func (l lines) stand(t *testing.T, good opening, got []bindiff.Result) standing {
-	t.Helper()
-	marks := slices.Collect(maps.Values(missable(t, good)))
-	var s standing
-	for i, r := range got {
-		want := l.files.want[i]
-		label, _, _ := strings.Cut(r.Err, ": ")
-		from := slices.IndexFunc(good.values, func(v *ir.Value) bool { return v.Name+binExt == label })
-		switch {
-		case from >= 0 && from != l.at[i]: // a good file, which binwire accepts
-			if !slices.ContainsFunc(marks, func(m string) bool { return strings.Contains(r.Err, m) }) {
-				t.Errorf("%s: another file is refused %q", l.files.asks[i].name, r.Err)
-			}
-			s.other++
-			continue
-		case l.missed[i] != "":
-			want = bindiff.Result{Err: l.missed[i]}
-			s.own++
-		default:
-			s.same++
-		}
-		if !bindiff.Agree(r, want) {
-			t.Errorf("%s:\ndriver %.300s\nwant   %.300s", l.files.asks[i].name, r.Text(), want.Text())
-		}
-	}
-	return s
-}
-
-// CODEGEN.md §8a.12 CBR-14, CBS-09, BINARY.md §6, DECISIONS 688, 774 (ADR-0031 §5.1, §5.2): the lines naming the files of a snapshot, one of them damaged, get from the driver binwire's verdict on that file, but where a ref across the snapshot misses its key, 688's case, counted apart: `noEntry` at the ref, whatever binwire, which accepts the key, says of the file.
-func TestCBinDriverSnapshot(t *testing.T) {
-	t.Parallel()
-	b, ds := snapsProject(t), snapsDrivers(t)
-	counts := make([][]standing, len(snapNames))
-	each.Row(t, snapNames, func(name string) string { return name }, func(t *testing.T, i int, name string) {
-		good := b.opening(t, name)
-		l := b.snapshotLines(t, good)
-		for _, d := range ds {
-			r := ranOn(t, d.progs[name], strings.Join(l.text, ""))
-			got, err := bindiff.Parse(strings.NewReader(r.out))
-			if err != nil || r.code != 0 || len(got) != len(l.text) {
-				t.Fatalf("%s: %d verdicts of %d files, exit %d: %v\n%s", d.name, len(got), len(l.text), r.code, err, r.err)
-			}
-			for k := range good.files {
-				at := slices.Index(l.at, k)
-				if l.missed[at] != "" || !got[at].OK {
-					t.Errorf("%s: the good file of %s is refused: %q, %q", d.name, good.values[k].Name, l.missed[at], got[at].Err)
-				}
-			}
-			counts[i] = append(counts[i], l.stand(t, good, got))
-		}
-	})
-	var all standing
-	for i, name := range snapNames {
-		s := slices.Compact(counts[i])
-		if len(s) != 1 {
-			t.Fatalf("%s: the programs stand %+v", name, s)
-		}
-		t.Logf("%s, by %d programs: %+v", name, len(ds), s[0])
-		all.own, all.other = all.own+s[0].own, all.other+s[0].other
-	}
-	if all.own == 0 || all.other == 0 {
-		t.Errorf("688's case is met in %d damaged files and %d good ones, want both", all.own, all.other)
-	}
 }

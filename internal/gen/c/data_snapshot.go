@@ -163,16 +163,17 @@ func (s *snapshot) structs() {
 	s.h.write(fmt.Sprintf(binSnapshotText, s.typ, held.String(), s.r.g.pl.SnapshotBytes(), bytes.String()))
 }
 
-// checks writes the function checking the files in R7's order, every head then every file's rows, a refusal naming its value, and the one emptying the containers, whose stores no compiler makes a call (CBR-13).
+// checks writes the function checking the files in R7's order, a trap for a NULL one with a length before the first is read (DECISIONS 786), every head, then every file's rows, a refusal naming its value, and the one emptying the containers, whose stores no compiler makes a call (CBR-13).
 func (s *snapshot) checks() {
 	r, pl := s.r, s.r.g.pl
 	refuse := r.name("refuse_file")
-	var heads, rows, empty writer
+	var given, heads, rows, empty writer
 	for i, f := range s.files {
 		v, scratch := f.v, ""
 		if f.scratch {
 			scratch = binScratchVar + argSep
 		}
+		given.line(1, binUnlostFormat, fmt.Sprintf(binNoFileFormat, pl.SnapshotMember(v), pl.SnapshotLen(v)))
 		heads.line(1, "if (!%s(&heads[%d], in->%s, in->%s, err)) return %s(err, %[2]du);", f.headFn, i, pl.SnapshotMember(v), pl.SnapshotLen(v), refuse)
 		rows.line(1, "if (!%s(heads, %serr)) return %s(err, %du);", f.rowsFn, scratch, refuse, i)
 		empty.line(1, "%s(&s->%s);", f.emptyFn, f.member())
@@ -183,7 +184,7 @@ func (s *snapshot) checks() {
 	}
 	s.checkFn, s.emptyFn = r.name("check_files"), r.name("leave_files_empty")
 	r.fns.blank()
-	r.fns.write(fmt.Sprintf(binSnapshotCheckText, refuse, s.checkFn, pl.SnapshotBytes(), declared, heads.String()+rows.String(), r.use(binStemPlain), s.emptyFn, s.typ, empty.String()))
+	r.fns.write(fmt.Sprintf(binSnapshotCheckText, refuse, s.checkFn, pl.SnapshotBytes(), declared, given.String()+heads.String()+rows.String(), r.use(binStemPlain), s.emptyFn, s.typ, empty.String()))
 }
 
 // opens writes the snapshot's open and, where a value takes a scratch, its scratch size: one scratch, given back after every row, serves the files in turn (CBR-08).

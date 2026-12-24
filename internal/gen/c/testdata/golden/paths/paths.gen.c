@@ -282,8 +282,10 @@ static bool paths_d_refuse_file(canon_bin_error *err, uint16_t value) {
     return false;
 }
 
-/* Checks the files of a snapshot: the head of each, then the rows of each, in the order of its values. */
+/* Checks the files of a snapshot: that none is NULL with a length, then the head of each, then the rows of each, in the order of its values. */
 static bool paths_d_check_files(const paths_SnapshotBytes *in, canon_bin_head *heads, canon_bin_error *err) {
+    if (in->zones == NULL && in->zones_len != 0u) CANON_C_TRAP();
+    if (in->roads == NULL && in->roads_len != 0u) CANON_C_TRAP();
     if (!paths_d_head_Zones(&heads[0], in->zones, in->zones_len, err)) return paths_d_refuse_file(err, 0u);
     if (!paths_d_head_Roads(&heads[1], in->roads, in->roads_len, err)) return paths_d_refuse_file(err, 1u);
     if (!paths_d_rows_Zones(heads, err)) return paths_d_refuse_file(err, 0u);

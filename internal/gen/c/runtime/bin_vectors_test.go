@@ -394,7 +394,7 @@ func headFaults(x vector) [][]byte {
 	return out
 }
 
-// rowFaults are files whose first chunk lies about its first or its last row end, about the end it has and past the chunk, though not always past the file.
+// rowFaults are files whose first chunk lies about its first or its last row end, about the end it has and past the chunk, though not always past the file; TestCBinReadShape lies about the later chunks of a table.
 func rowFaults(x vector) [][]byte {
 	rows := int(min(binary.LittleEndian.Uint32(x.file[rowCountAt:]), chunkRows))
 	first := int(binary.LittleEndian.Uint32(x.file[headSizeAt:]))
@@ -424,6 +424,22 @@ const (
 	maxShortID  = 11
 	schemaLenAt = 24
 )
+
+// CODEGEN.md §8a.12 CBR-01, DECISIONS 786: canon_bin_read_head traps on a NULL file whose length is not 0, before it judges the length or reads a byte, and refuses one of no byte as any file too short.
+func TestCBinNull(t *testing.T) {
+	t.Parallel()
+	var cases []cruntime.BinCase
+	for _, x := range vectors(t) {
+		for _, claimed := range []uint64{0, 1, binwire.MinHeadBytes, 39, uint64(len(x.file)), maxFileBytes, maxFileBytes + 1} {
+			line, want := cruntime.FileLine(x.label(), x.reader, claimed, cruntime.SchemaOf(x.file), nil), "trap"
+			if claimed == 0 {
+				want = cruntime.RefusalLine(0, diag.E8154.TextNotData(x.label()))
+			}
+			cases = append(cases, cruntime.NewBinCase(strings.Replace(line, "file", "null", 1), want))
+		}
+	}
+	cruntime.RunBinCases(t, cases)
+}
 
 // CODEGEN.md §8a.12 CBR-02, CBR-10, BINARY.md §6.1 steps 1 to 4: a length past 2^30 is refused before any byte is read (the block holds none), whatever the magic; a file cut at every length is refused without a read past it.
 func TestCBinLength(t *testing.T) {

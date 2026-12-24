@@ -22,7 +22,7 @@ const (
 	noStartFiles  = "-nostartfiles"
 	entryFlag     = "-Wl,-e,canon_entry"
 	pieSource     = "pie.c"
-	pieText       = "#include \"canon_c_bin.h\"\nvoid canon_entry(void);\nvoid canon_entry(void) {}\n"
+	pieText       = "#include \"canon_c_bin.h\"\nvoid canon_entry(void);\nvoid canon_entry(void) {}\nvoid abort(void) { for (;;) continue; }\n" // the one symbol canon_c_bin.o leaves undefined on a hosted row
 	pieFile       = "reader.pie"
 	readelfName   = "readelf"
 	relocsFlag    = "-rW"
@@ -95,7 +95,7 @@ func checkExternals(t *testing.T, obj string, noText bool) {
 // reStampedName is one of canon_c_bin.h's macros that give an external name its stamp.
 var reStampedName = regexp.MustCompile(`(?m)^#define (canon_bin_[a-z0-9_]+) canon_bin_`)
 
-// CODEGEN.md §8a.12 CBR-13 (DECISIONS 773), CT-09's object rule: canon_c_bin.o, built position-independent by gcc and clang at -O2 and -Os, has no .data, no .bss and no relocated read-only data, and a position-independent executable linked from it holds no relocation: every page of it is the file's.
+// CODEGEN.md §8a.12 CBR-13 (DECISIONS 773), CT-09's object rule: canon_c_bin.o, built position-independent by gcc and clang at -O2 and -Os, has no .data, no .bss and no relocated read-only data, and a position-independent executable linked from it, with an abort of its own, holds no relocation: every page of it is the file's.
 func TestCBinNoRelocation(t *testing.T) {
 	t.Parallel()
 	for _, row := range binRowsOf(t) {

@@ -214,7 +214,7 @@ func TestCBinSnapshotHandles(t *testing.T) {
 	if err != nil {
 		t.Errorf("%v\n%s", err, out)
 	}
-	if got := strings.Count(string(out), " trapped, "); got != len(handled)+1 || len(handled) != 3 {
+	if got := strings.Count(string(out), " trapped, "); got != len(handled)+1 || len(handled) != 4 {
 		t.Errorf("%d values read, %d of them with handles\n%s", got, len(handled), out)
 	}
 	t.Logf("%s", out)
@@ -265,7 +265,7 @@ func TestCBinSnapshotStamped(t *testing.T) {
 	b := snapsProject(t)
 	for name, words := range map[string]string{ //canon:unordered each package checked alone
 		pathsName: "Open Zones Roads", soloName: "Open ScratchSize Steps",
-		snapsName: "Open ScratchSize Trees Places Turns Ranks Miles Gates Dens Homes Start Blank",
+		snapsName: "Open ScratchSize Trees Places Turns Ranks Miles Gates Dens Homes Start Blank Trips",
 	} {
 		header := string(b.c[name+"/"+name+".gen.h"])
 		var met []string

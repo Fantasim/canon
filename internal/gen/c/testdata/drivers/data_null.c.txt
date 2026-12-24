@@ -1,0 +1,77 @@
+/* What the opens and the scratch sizes say of a NULL file, under a trap handler that comes back: one line for each that does another thing than trap at a
+   length, or refuse none as a file too short naming its value, then the counts. */
+#include <setjmp.h>
+#include <stdio.h>
+#include <string.h>
+#include "snaps/snaps.gen.h"
+#include "solo/solo.gen.h"
+
+%[1]s
+enum { FILES = %[2]d };
+static const size_t sizes[FILES] = {%[3]s};
+
+static jmp_buf back;
+static int trapped, refused;
+static canon_bin_error err;
+static size_t need;
+static uint32_t scratch[4096];
+static struct {
+    snaps_Bases bases;
+    solo_Rests rests;
+    snaps_Snapshot snaps;
+    snaps_SnapshotBytes in;
+} s;
+
+void data_trap(void) { longjmp(back, 1); }
+
+#define GIVEN(call, len, file) do { \
+    memset(&err, 0x5a, sizeof err); \
+    if (setjmp(back) != 0) { \
+        if ((len) == 0u) printf("a trap: %%s of file %%d\n", #call, (int)(file)); \
+        trapped++; \
+    } else if (call) { \
+        printf("no refusal: %%s of file %%d with %%lu\n", #call, (int)(file), (unsigned long)(len)); \
+    } else if ((len) != 0u) { \
+        printf("no trap: %%s of file %%d with %%lu\n", #call, (int)(file), (unsigned long)(len)); \
+    } else if (err.code != CANON_BIN_NOT_DATA || err.value != (file)) { \
+        printf("refused as %%d of %%d: %%s of file %%d\n", (int)err.code, (int)err.value, #call, (int)(file)); \
+    } else { \
+        refused++; \
+    } \
+} while (0)
+
+/* The good files, file i a NULL one said to be of len bytes, and the first of a byte that is no data where faulty. */
+static void give(size_t i, size_t len, bool faulty) {
+    snaps_SnapshotBytes in;
+    memset(&in, 0, sizeof in);
+%[4]s    if (faulty) in.trees_len = 1u;
+    switch (i) {
+%[5]s    default: break;
+    }
+    s.in = in;
+}
+
+int main(void) {
+    static size_t i, k;
+    for (i = 0u; i <= FILES; i++) {
+        const size_t own = i < FILES ? sizes[i] : (size_t)%[6]s;
+        const size_t lens[] = {0u, 1u, 39u, own, ((size_t)1 << 30) + 1u};
+        for (k = 0u; k < sizeof lens / sizeof lens[0]; k++) {
+            if (i == FILES) {
+                GIVEN(snaps_Bases_Open(&s.bases, NULL, lens[k], &err), lens[k], 0u);
+                GIVEN(solo_Rests_Open(&s.rests, NULL, lens[k], scratch, sizeof scratch, &err), lens[k], 0u);
+                GIVEN(solo_Rests_ScratchSize(NULL, lens[k], &need, &err), lens[k], 0u);
+                continue;
+            }
+            give(i, lens[k], false);
+            GIVEN(snaps_Snapshot_Open(&s.snaps, &s.in, scratch, sizeof scratch, &err), lens[k], i);
+            GIVEN(snaps_Snapshot_ScratchSize(&s.in, &need, &err), lens[k], i);
+            if (i == 0u) continue;
+            give(i, lens[k], true);
+            GIVEN(snaps_Snapshot_Open(&s.snaps, &s.in, scratch, sizeof scratch, &err), lens[k], 0u);
+            GIVEN(snaps_Snapshot_ScratchSize(&s.in, &need, &err), lens[k], 0u);
+        }
+    }
+    printf("%%d trapped, %%d refused\n", trapped, refused);
+    return 0;
+}

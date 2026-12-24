@@ -7,6 +7,7 @@
  *   file <label> <reader> <claimed> <schema> <hex>   Open's verdict: "ok <rows> <chunks>", then a table's retired bits, or the
  *                                              refusal; claimed is the length given, 0 for the bytes'
  *   need <the same>                            the scratch that verdict needs, then the verdict
+ *   null <the same>                            the refusal of a NULL file of claimed bytes, or "trap"
  *   item <op> <a> <b> <hex>                    one checked read: its value and the bytes left, or the refusal's text
  *   bound <op> <a> <hex>                       one decoder of a handle's bytes, which end at the hex's: its value and the bytes left,
  *                                              "no" where it gives false, "trap" where it traps
@@ -20,7 +21,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-/* A trap comes back to the case that meant one (bound_case). */
+/* A trap comes back to the case that meant one (bound_case, null_case). */
 static jmp_buf trap_back;
 static int trap_wanted;
 static void trapped(void) {
@@ -283,6 +284,23 @@ static void file_case(char *f[MAX_FIELDS]) {
     }
     free(words);
     free(b);
+}
+
+static void null_case(char *f[MAX_FIELDS]) {
+    const reader *r = &kReaders[strtoul(f[2], NULL, 10)];
+    canon_bin_scratch s;
+    canon_bin_head h;
+    canon_bin_error err;
+    canon_bin_scratch_measure(&s);
+    trap_wanted = 1;
+    if (setjmp(trap_back) != 0) {
+        printf("trap\n");
+    } else if (open_file(r, NULL, (size_t)strtoull(f[3], NULL, 10), f[4], &s, &h, &err)) {
+        exit(22);
+    } else {
+        print_refusal(&err, f[1]);
+    }
+    trap_wanted = 0;
 }
 
 /* ---- items ---- */
@@ -692,6 +710,8 @@ int main(void) {
         uint8_t *b;
         if ((canon_str_eq(op, canon_str_of("file")) || canon_str_eq(op, canon_str_of("need"))) && n == 6) {
             file_case(f);
+        } else if (canon_str_eq(op, canon_str_of("null")) && n == 6) {
+            null_case(f);
         } else if (canon_str_eq(op, canon_str_of("item")) && n == 5) {
             item_case(f);
         } else if (canon_str_eq(op, canon_str_of("bound")) && n == 4) {

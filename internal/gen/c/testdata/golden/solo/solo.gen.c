@@ -273,8 +273,9 @@ static bool solo_d_refuse_file(canon_bin_error *err, uint16_t value) {
     return false;
 }
 
-/* Checks the files of a snapshot: the head of each, then the rows of each, in the order of its values. */
+/* Checks the files of a snapshot: that none is NULL with a length, then the head of each, then the rows of each, in the order of its values. */
 static bool solo_d_check_files(const solo_SnapshotBytes *in, canon_bin_head *heads, canon_bin_scratch *s, canon_bin_error *err) {
+    if (in->steps == NULL && in->steps_len != 0u) CANON_C_TRAP();
     if (!solo_d_head_Steps(&heads[0], in->steps, in->steps_len, err)) return solo_d_refuse_file(err, 0u);
     if (!solo_d_rows_Steps(heads, s, err)) return solo_d_refuse_file(err, 0u);
     return true;

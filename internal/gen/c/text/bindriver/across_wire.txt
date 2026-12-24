@@ -1,0 +1,5 @@
+    if (checking) {
+        %[1]s r;
+        %[3]s k;
+        if (%[2]s(!%[4]s(%[6]s, &k) || !%[5]s(%[7]s, k, &r))) fail("!Find across");
+    }

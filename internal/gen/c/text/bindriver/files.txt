@@ -120,6 +120,12 @@ static uint32_t *scratch(size_t need) {
     drv.scratch = need;
     return scratch_words + (SCRATCH_WORDS - need / sizeof scratch_words[0]);
 }
+/* What ScratchSize says of a file is what its open does, a repeated key aside, which the open alone sees. */
+static void agree(bool measured, const canon_bin_error *sized, bool ok, const canon_bin_error *err) {
+    if (ok && measured) return;
+    if (!ok && err->code == CANON_BIN_KEY_REPEAT && (measured || sized->code != CANON_BIN_KEY_REPEAT)) return;
+    if (ok || measured || sized->code != err->code || sized->offset != err->offset || sized->value != err->value) fail("!ScratchSize");
+}
 /* What is measured of a request: from its open to the end of its walk. */
 static void begin(void) {
 #if defined(__linux__)

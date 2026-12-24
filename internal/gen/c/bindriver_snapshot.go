@@ -25,6 +25,8 @@ var (
 	bdAcrossIDText string
 	//go:embed text/bindriver/across_key.txt
 	bdAcrossKeyText string
+	//go:embed text/bindriver/across_wire.txt
+	bdAcrossWireText string
 )
 
 // snapshot is the function opening the files of every @reload value of the emit together and reading the one a request names, the declaration of the snapshot being read, and the calls of a request for each; "" each for an emit of none.
@@ -51,7 +53,7 @@ func (d *binDriver) snapshot() (run, together, calls string) {
 	return run, fmt.Sprintf(bdTogetherFormat, pl.Snapshot()), called.String()
 }
 
-// across checks that a ref x of a value of the snapshot into one of it is found by the target's Find, or Get for a coded id (CODEGEN.md §8a.12 CBS-07, CBR-14); "" for any other type and value.
+// across checks that a ref x of a value of the snapshot into one of it is found by the target's Find, or Get for a coded id (CODEGEN.md §8a.12 CBS-07, CBR-14), one beside literals, whose member is the key's wire text, by Find where it is none of them; "" for any other type and value.
 func (d *binDriver) across(t *ir.TypeRef, x string) string {
 	ref, unless := t, ""
 	if t.Kind == types.LitUnion && t.Elem != nil && t.Elem.Kind == types.Ref {
@@ -70,8 +72,14 @@ func (d *binDriver) across(t *ir.TypeRef, x string) string {
 		return ""
 	}
 	root, held := pl.RootPosition(values[i]), fmt.Sprintf(callFormat, pl.SnapshotGetter(values[i]), bdTogether)
-	if values[i].Type.Coded != nil {
+	if ref == t && values[i].Type.Coded != nil {
 		return fmt.Sprintf(bdAcrossIDText, pl.Accessor(root, cruntime.CGet), held, x)
 	}
-	return fmt.Sprintf(bdAcrossKeyText, pl.Row(root), unless, pl.Accessor(root, cruntime.CFind), held, x)
+	row, find := pl.Row(root), pl.Accessor(root, cruntime.CFind)
+	if keyed := &values[i].Type; ref != t && keyed.KeyedBy != nil {
+		if typ := d.leafType(&keyField(keyed).Type); typ != strType {
+			return fmt.Sprintf(bdAcrossWireText, row, unless, typ, pl.Helper(typ, cruntime.CFromWire), find, x, held)
+		}
+	}
+	return fmt.Sprintf(bdAcrossKeyText, row, unless, find, held, x)
 }

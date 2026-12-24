@@ -1,0 +1,16 @@
+    if (checking) {
+        int k;
+        for (k = -2; k < 300; k += k < 12 ? 1 : 41) {
+            %[1]s r;
+            r.i_ = 77u;
+            if (!%[2]s(v, (%[3]s)k, &r)) {
+                if (r.i_ != 0u) fail("!miss");
+            } else if (r.i_ >= %[4]s(v)) {
+                fail("!miss");
+            } else {
+                %[5]s held;
+                %[6]s(v, r, &held);
+                if (held.%[7]s != (%[3]s)k) fail("!miss");
+            }
+        }
+    }

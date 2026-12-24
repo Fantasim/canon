@@ -42,6 +42,8 @@ var (
 	bdMissTextText string
 	//go:embed text/bindriver/miss_number.txt
 	bdMissNumberText string
+	//go:embed text/bindriver/miss_elem.txt
+	bdMissElemText string
 	//go:embed text/bindriver/read_at.txt
 	bdReadAtText string
 	//go:embed text/bindriver/at.txt
@@ -176,22 +178,26 @@ func (d *binDriver) keyed(s binSeq) string {
 	return fmt.Sprintf(bdFindAtText, d.g.pl.Accessor(s.q, cruntime.CFind), elemVar+dot+d.classPlan(s.e.Named).ViewMember(keyField(s.t)))
 }
 
-// missed checks Find with keys the collection may not hold: false and the count for one it does not, and the place of an equal key for one it does.
+// missed checks Find with keys the collection may not hold: false and the count for one it does not, and for one it does a place that holds an equal key.
 func (d *binDriver) missed(s binSeq) string {
 	var key *ir.TypeRef
+	word := func(w string) string { return d.g.pl.Accessor(s.q, w) }
+	elem, at := "", fmt.Sprintf(bdAtFormat, word(cruntime.CKeyAt))
 	switch {
 	case s.t.Kind == types.Table:
 		key = &ir.TypeRef{Kind: types.String}
 	case s.t.KeyedBy != nil:
 		key = &keyField(s.t).Type
+		elem = fmt.Sprintf(bdMissElemText, d.memberType(s.e), word(cruntime.CReadAt))
+		at = checkY + dot + d.classPlan(s.e.Named).ViewMember(keyField(s.t))
 	case s.t.Kind == types.Map:
 		key = s.t.Key
 	default:
 		return ""
 	}
-	find, typ := d.g.pl.Accessor(s.q, cruntime.CFind), d.memberType(key)
+	typ := d.memberType(key)
 	if typ == strType {
-		return fmt.Sprintf(bdMissTextText, find)
+		return fmt.Sprintf(bdMissTextText, word(cruntime.CFind))
 	}
-	return fmt.Sprintf(bdMissNumberText, find, typ)
+	return fmt.Sprintf(bdMissNumberText, word(cruntime.CFind), typ, elem, at)
 }
