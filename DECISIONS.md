@@ -9322,3 +9322,19 @@ round 2", "PS1 review", "PS2 round 2"):
      include a package's defines header after the generated headers, and 0.6.0 may reserve the names.
      Reason: v0.5.2's programs keep every name, and a rule that a mode breaks is stated where it breaks
      (the review of FIX-C-EMPTY, v0.5.3 run, 2026-12-23).
+
+783. **C data mode: recursion levels, dependent maps, a guide's word on ScratchSize (CODEGEN.md §8a.6
+     CS-14, §8a.12 CBR-07, CBR-08; follows 778 to 782).** (1) Lv, the bytes one recursion level takes in
+     the scratch, is each value's own: a multiple of 4 the generator computes from its recursive types
+     (8 to 40 in the committed fixtures), stated in the header beside Open, whose bound is
+     4 × len + 512 × Lv with it. The fixed array of an accessor after Open holds 512 levels of what stepping
+     over a level takes, never more than Lv each; ScratchSize's holds 512 × Lv. (2) An enum-keyed keyed list
+     takes the scratch instead of a set on the stack when the class that holds it lies on a cycle of the
+     class graph; one in a class off the cycle is read whole within one level and keeps its set. (3) A map
+     whose values or keys are dependent is E8019 in a C data emit, as in every data emit (§5.6): the C
+     data reader has no code for one, and CS-14's ReadValueAt of a dependent map is baked's alone. (4) Find
+     in a collection whose handle is no handle of the file gives false and Len, as baked's does, where At
+     and its kin trap. (5) A program short of stack does not call ScratchSize on its target: the figure
+     depends on the file alone, so its build computes it and passes a buffer of that size.
+     Reason: one figure for every type would charge a chain what a deep variant needs, and a reader for a
+     value no file can hold is code nothing tests (GEN-C-BINCOLL, v0.5.3 run, 2026-12-24).
