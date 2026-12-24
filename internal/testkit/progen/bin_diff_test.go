@@ -30,6 +30,7 @@ type bdiff struct {
 	read, skipped int
 	failures      []string
 	first         bindiff.Coverage // the E8154 variant binwire refuses each file read with first
+	by            map[string]int   // the files read, by driver name
 }
 
 // readerValues are the values of e's driver: a @reload value has no public Open in Go and C++ (CODEGEN.md §5.9).
@@ -145,6 +146,7 @@ func diffAll(drivers []*bdriver, work string, casesOf func(d *bdriver) ([]bcase,
 				return
 			}
 			results[i] = diffDriver(d, dir, cases)
+			results[i].by = map[string]int{d.name: results[i].read}
 		})
 	}
 	wg.Wait()
@@ -162,6 +164,12 @@ func (d *bdiff) add(r bdiff) {
 	d.failures = append(d.failures, r.failures...)
 	if d.first == nil {
 		d.first = bindiff.Coverage{}
+	}
+	if d.by == nil {
+		d.by = map[string]int{}
+	}
+	for name, n := range r.by { //canon:unordered sums
+		d.by[name] += n
 	}
 	for v, n := range r.first { //canon:unordered sums
 		d.first[v] += n

@@ -36,6 +36,8 @@ type bprog struct {
 	seed  uint64
 	files map[string]string
 	tags  map[string][]string
+	noC   string // the codes C refused the program with, when it has no emit c (buildEither)
+	why   string // those findings
 }
 
 // bgen draws one program's main package: its source, the constructs of the value being drawn, and its values' tags.

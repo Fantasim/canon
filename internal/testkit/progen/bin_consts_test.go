@@ -89,6 +89,27 @@ const (
 	binGoMain         = "main.go"
 	binExeSuffix      = "-bin"
 	binHalf           = 2
+	// The C drivers (ADR-0031 §5.2): gcc -O2 always; clang or the sanitizers on two batches of binCShares.
+	binCEmit         = "emit c { out: \"@out/c/%[1]s/\", mode: data }\n"
+	binCRuntime      = "canon_c_bin.c"
+	binCPlainTag     = "-O2"
+	binCO2           = "-O2"
+	binCSanitizedTag = "-sanitized"
+	binCSanitize     = "-fsanitize=address,undefined"
+	binCNoRecover    = "-fno-sanitize-recover=all"
+	compileOnlyFlag  = "-c"
+	binCObjSuffix    = ".o"
+	binCShares       = 4
+	// binCTenth: the programs without a C emit are at most one in binCTenth of a run of binCJudged cases or more.
+	binCTenth      = 10
+	binCJudged     = 10
+	binCBinRuntime = "/canon_c_bin.c"
+	binCChunkSite  = "if (canon_bin_crc32c(b + s, size) != canon_bin_le32(entry + 4)) {"
+	binCChunkWith  = "if (0) {"
+	binCHangWith   = "for (;;) {\n}\n"
+	binCLongConst  = "\nconst longText = \"%s\"\n"
+	binCLongBytes  = 4096
+	binCBadConst   = "\nconst bad: Int = \"not an Int\"\n"
 	// TestAtLowIsABound draws atLowDraws values of each range; the least is drawn at least atLowOften of them where it is a bound, at most atLowRarely where it is not.
 	atLowDraws        = 600
 	atLowOften        = 240
@@ -184,6 +205,8 @@ var (
 	errBinCorpus    = errors.New("not a Go fuzz corpus file of one []byte")
 	errBinNoProgram = errors.New("no program of the batch holds the package")
 	errBinNoFile    = errors.New("emit bin wrote no file of a value a data emit selects")
+	errBinNoCEmit   = errors.New("a C data emit imports a package with no emit c")
+	errBinCompile   = errors.New("the C compiler failed or warned")
 )
 
 // binNightlySeeds are the Makefile's PROGEN_SEEDS, which progen-nightly and fuzz-binary run.
@@ -191,3 +214,10 @@ var binNightlySeeds = []uint64{1, 1000001, 2000001}
 
 // binAcceptance are the packages TestBinCorpora builds: the acceptance package first, and the coded package it imports.
 var binAcceptance = []string{"features.binary", "features.binary.ids"}
+
+// binCorpusEmits are the emits c TestBinCorpora adds to its copy of the examples, which have none, by source file: data
+// for the package the drivers read, baked for the ids it imports.
+var binCorpusEmits = map[string]string{
+	"features/binary/binary.canon":  "\nemit c { out: \"out/c/binary/\", mode: data }\n",
+	"features/binary/ids/ids.canon": "\nemit c { out: \"../out/c/ids/\" }\n",
+}

@@ -7,6 +7,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/testkit/bindiff"
 )
 
@@ -18,35 +19,44 @@ func TestBinReaders(t *testing.T) {
 	if *flagN == 0 {
 		batch = shortBinReaders
 	}
-	seen := map[string]int{}
+	seen, seenC := map[string]int{}, map[string]int{}
 	var all bdiff
-	programs := 0
+	var progs []*bprog
 	for i := from; i < to; i += batch {
-		progs := binBatchProgs(t, i, min(i+batch, to))
-		programs += len(progs)
-		all.add(runBinBatch(t, progs, seen))
+		built := binBatchProgs(t, i, min(i+batch, to))
+		progs = append(progs, built...)
+		all.add(runBinBatch(t, built, seen, seenC))
 	}
 	met, unmet := all.firstMet()
 	t.Logf("%s: %d programs, %d files read by the drivers, each compared with binwire.Verdict; %d skipped (%s); "+
-		"first refusals: %s; ties whose first variant no file meets: %s", testBinReaders, programs, all.read, all.skipped, binNeverBit, met, unmet)
+		"first refusals: %s; ties whose first variant no file meets: %s", testBinReaders, len(progs), all.read, all.skipped, binNeverBit, met, unmet)
+	t.Logf("%s: files read by driver: %v", testBinReaders, all.by)
+	judgeNoC(t, progs, to-from)
 	judgeBinRows(t, seen, to-from, binReaderOnly)
+	judgeCRows(t, seenC, to-from)
 	judgeBinVariants(t, all.first, seen[covRefInt])
 }
 
-// binBatchProgs are cases from..to of TestBinReaders, each built alone first: a program that does not build fails the
-// run with its seed and source, and leaves the batch.
+// judgeCRows is judgeBinRows for what the C drivers read.
+func judgeCRows(t *testing.T, seen map[string]int, n int) {
+	t.Helper()
+	if n < len(binProds) {
+		return
+	}
+	for _, c := range missingRows(seen, binReaderOnly) {
+		t.Errorf("coverage: no file the C drivers read in this run's %d cases holds %s", n, c)
+	}
+}
+
+// binBatchProgs are cases from..to of TestBinReaders, each built alone first, with its C emits unless C refuses it
+// (buildEither): a program that does not build fails the run with its seed and source, and leaves the batch.
 func binBatchProgs(t *testing.T, from, to int) []*bprog {
 	t.Helper()
 	var progs []*bprog
 	for i := from; i < to; i++ {
 		seed := caseSeed(suiteBinReaders, i)
 		announce(suiteBinReaders, testBinReaders, i, seed)
-		p := genBinProgram(seed, i)
-		dir, err := writeBinProgs([]*bprog{p})
-		if err == nil {
-			_, err = buildBin(dir, nil, nil)
-		}
-		os.RemoveAll(dir)
+		p, err := buildEither(genBinProgram(seed, i))
 		if err != nil {
 			t.Errorf("%s case %d seed %d: %v\n%s", suiteBinReaders, i, seed, err, p.files[p.name+"/"+p.name+canonExt])
 			continue
@@ -57,8 +67,9 @@ func binBatchProgs(t *testing.T, from, to int) []*bprog {
 }
 
 // runBinBatch builds progs together, builds every data emit's driver, and compares each driver's verdicts on its
-// values' files and their mutants with binwire's; the constructs of the files read are added to seen.
-func runBinBatch(t *testing.T, progs []*bprog, seen map[string]int) bdiff {
+// values' files and their mutants with binwire's; the constructs of the files read are added to seen, those the C
+// drivers read to seenC too.
+func runBinBatch(t *testing.T, progs []*bprog, seen, seenC map[string]int) bdiff {
 	t.Helper()
 	if len(progs) == 0 {
 		return bdiff{}
@@ -74,14 +85,14 @@ func runBinBatch(t *testing.T, progs []*bprog, seen map[string]int) bdiff {
 		return bdiff{}
 	}
 	batch := fmt.Sprintf("%s: cases %d to %d (-progen.seed %d)", suiteBinReaders, progs[0].i, progs[len(progs)-1].i, *flagSeed)
-	drivers, errs := b.drivers(t, filepath.Join(dir, binWorkDir))
+	drivers, errs := b.drivers(t, filepath.Join(dir, binWorkDir), cBuildsOf(t, progs[0].i/binBatch))
 	for _, err := range errs {
 		t.Errorf("%s: a generated reader does not build: %v", batch, err)
 	}
 	if missing := missingTargets(drivers); len(missing) > 0 {
 		t.Errorf("%s: no driver of %v was built", batch, missing)
 	}
-	read := map[string]bool{}
+	read, readC := map[string]bool{}, map[string]bool{}
 	d := diffAll(drivers, filepath.Join(dir, binWorkDir), func(d *bdriver) ([]bcase, error) {
 		return b.readerCases(d, progs)
 	})
@@ -89,6 +100,7 @@ func runBinBatch(t *testing.T, progs []*bprog, seen map[string]int) bdiff {
 		vs, _ := readerValues(dr)
 		for _, v := range vs {
 			read[dr.p.Name+"."+v.Name] = true
+			readC[dr.p.Name+"."+v.Name] = readC[dr.p.Name+"."+v.Name] || dr.e.Target == ir.TargetC
 		}
 	}
 	for _, f := range d.failures {
@@ -98,6 +110,7 @@ func runBinBatch(t *testing.T, progs []*bprog, seen map[string]int) bdiff {
 		for name, tags := range p.tags { //canon:unordered sums
 			for _, c := range tags {
 				seen[c] += countIf(read[name])
+				seenC[c] += countIf(readC[name])
 			}
 		}
 	}

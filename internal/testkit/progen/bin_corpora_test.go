@@ -6,6 +6,7 @@ import (
 	"flag"
 	"fmt"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -15,6 +16,7 @@ import (
 
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/testkit/bindiff"
+	"github.com/fantasim/canonlang/internal/testkit/fixture"
 )
 
 // The corpora make fuzz-binary replays: fuzz-bin-reader's kept corpus, and FuzzOpenBinary's directories, separated by
@@ -29,11 +31,7 @@ func TestBinCorpora(t *testing.T) {
 	if *flagBinCorpus == "" && *flagOpenCorpus == "" {
 		t.Skip("no corpus directory given (-progen.bincorpus, -progen.opencorpus): make fuzz-binary runs it")
 	}
-	root, err := filepath.Abs(examplesDir)
-	if err != nil {
-		t.Fatal(err)
-	}
-	b, err := buildBin(root, exampleRoots(), binAcceptance)
+	b, err := buildBin(corpusProject(t), exampleRoots(), binAcceptance)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -43,7 +41,7 @@ func TestBinCorpora(t *testing.T) {
 		t.Fatalf("the corpora %q and %q hold no input: a replay of nothing is not a pass", *flagBinCorpus, *flagOpenCorpus)
 	}
 	work := t.TempDir()
-	drivers, errs := b.drivers(t, filepath.Join(work, binWorkDir))
+	drivers, errs := b.drivers(t, filepath.Join(work, binWorkDir), cBuildsAll(t))
 	if len(errs) > 0 {
 		t.Fatal(errs)
 	}
@@ -57,6 +55,23 @@ func TestBinCorpora(t *testing.T) {
 	met, _ := d.firstMet()
 	t.Logf("TestBinCorpora: %d inputs, %d drivers, %d files read, each compared with binwire.Verdict; %d skipped (%s); first refusals: %s",
 		len(inputs), len(drivers), d.read, d.skipped, binNeverBit, met)
+}
+
+// corpusProject is a copy of the examples with the emits c of binCorpusEmits.
+func corpusProject(t *testing.T) string {
+	t.Helper()
+	root := fixture.Project(t, examplesDir)
+	for _, name := range slices.Sorted(maps.Keys(binCorpusEmits)) {
+		at := filepath.Join(root, filepath.FromSlash(name))
+		src, err := os.ReadFile(at)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := writeTypedFile(at, append(src, binCorpusEmits[name]...)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return root
 }
 
 // valueNames are the sorted names of the values of package pkg emit bin wrote a file of.

@@ -41,7 +41,7 @@ type bdriver struct {
 var flagBinLimit = flag.Duration("progen.binlimit", binDriverLimit, "the longest one run of a binary reader's driver may take")
 
 // readerTargets are the targets whose readers every run must build at least one driver of.
-var readerTargets = []ir.Target{ir.TargetGo, ir.TargetCpp, ir.TargetTS}
+var readerTargets = []ir.Target{ir.TargetGo, ir.TargetCpp, ir.TargetC, ir.TargetTS}
 
 // missingTargets are the reader targets none of drivers reads in.
 func missingTargets(drivers []*bdriver) []ir.Target {
@@ -69,9 +69,10 @@ func (b *bbuilt) dataEmits(target ir.Target) []bemit {
 	return out
 }
 
-// drivers builds every data emit's driver of b under work: Go, C++ with each compiler but libc++'s rows, TypeScript.
+// drivers builds every data emit's driver of b under work: Go, C++ with each compiler but libc++'s rows, C each way
+// of builds, TypeScript.
 // A target whose drivers do not build gives its error and none of them; the others are still built.
-func (b *bbuilt) drivers(t *testing.T, work string) ([]*bdriver, []error) {
+func (b *bbuilt) drivers(t *testing.T, work string, builds []cbuild) ([]*bdriver, []error) {
 	t.Helper()
 	var out []*bdriver
 	var errs []error
@@ -79,6 +80,8 @@ func (b *bbuilt) drivers(t *testing.T, work string) ([]*bdriver, []error) {
 	out, errs = keepBuilt(out, errs, gos, err)
 	cpps, cppErrs := b.cppDrivers(t, filepath.Join(work, kindCpp))
 	out, errs = append(out, cpps...), append(errs, cppErrs...)
+	cs, cErrs := b.cDrivers(filepath.Join(work, kindC), builds)
+	out, errs = append(out, cs...), append(errs, cErrs...)
 	tss, err := b.tsDrivers(t, filepath.Join(work, kindTS))
 	out, errs = keepBuilt(out, errs, tss, err)
 	return out, errs

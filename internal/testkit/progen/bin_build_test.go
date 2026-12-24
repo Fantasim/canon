@@ -17,8 +17,8 @@ import (
 	"github.com/fantasim/canonlang/internal/types"
 )
 
-// binTargets are what a binary suite builds: the readers' three targets, the binary files and their JSON twins.
-var binTargets = []ir.Target{ir.TargetGo, ir.TargetCpp, ir.TargetTS, ir.TargetBin, ir.TargetJSON}
+// binTargets are what a binary suite builds: the readers' four targets, the binary files and their JSON twins.
+var binTargets = []ir.Target{ir.TargetGo, ir.TargetCpp, ir.TargetC, ir.TargetTS, ir.TargetBin, ir.TargetJSON}
 
 // bfile is a file emit bin writes: its value, its package, its bytes and its path under the project.
 type bfile struct {

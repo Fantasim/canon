@@ -57,10 +57,7 @@ type cbuilt struct {
 
 // CODEGEN.md §8a.11 CT-02, CT-12 over generated programs (ADR-0030 §7.3, owed 11): each compiles clean, its drivers print DumpValue, clayout reads it back.
 func TestCDump(t *testing.T) {
-	rows := slices.DeleteFunc(cc.StandardRows(t), func(r cc.Row) bool { return !strings.HasSuffix(r.Name, cStandardSuffix) })
-	if len(rows) == 0 {
-		t.Fatal("no C99 row")
-	}
+	rows := c99Rows(t)
 	for i := range rows {
 		rows[i].Flags = append(slices.Clone(rows[i].Flags), "-include", cTrapInclude, cTrapFlag)
 	}
@@ -89,6 +86,16 @@ func TestCDump(t *testing.T) {
 		t.Parallel()
 		cReadBack(t, dirs)
 	})
+}
+
+// c99Rows are gcc's and clang's C99 rows.
+func c99Rows(t *testing.T) []cc.Row {
+	t.Helper()
+	rows := slices.DeleteFunc(cc.StandardRows(t), func(r cc.Row) bool { return !strings.HasSuffix(r.Name, cStandardSuffix) })
+	if len(rows) == 0 {
+		t.Fatal("no C99 row")
+	}
+	return rows
 }
 
 // writeCProgram writes program p in a directory the test removes.

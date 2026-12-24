@@ -28,10 +28,14 @@ var bplants = []bplant{
 	{"go chunk checksum", ir.TargetGo, binGoRuntime, binPlantSite, binPlantWith, binDisagrees, 0},
 	{"cpp Bool byte", ir.TargetCpp, binCppRuntime, binCppSite, binCppWith, binDisagrees, 0},
 	{"ts padded varint", ir.TargetTS, binTSExt, binTSSite, binTSWith, binDisagrees, 0},
+	{"c chunk checksum", ir.TargetC, binCBinRuntime, binCChunkSite, binCChunkWith, binDisagrees, 0},
 }
 
-// bhang is the endless loop TestBinReadersTimeout plants in the Go reader's chunk read.
-var bhang = bplant{"go endless loop", ir.TargetGo, binGoRuntime, binPlantSite, binHangWith + binPlantSite, binNoEnd, binHangLimit}
+// bhangs are the endless loops TestBinReadersTimeout plants in the Go and C readers' chunk reads.
+var bhangs = []bplant{
+	{"go endless loop", ir.TargetGo, binGoRuntime, binPlantSite, binHangWith + binPlantSite, binNoEnd, binHangLimit},
+	{"c endless loop", ir.TargetC, binCBinRuntime, binCChunkSite, binCHangWith + binCChunkSite, binNoEnd, binHangLimit},
+}
 
 // bdriversOf builds the drivers of one target.
 var bdriversOf = map[ir.Target]func(b *bbuilt, t *testing.T, work string) ([]*bdriver, error){
@@ -41,10 +45,14 @@ var bdriversOf = map[ir.Target]func(b *bbuilt, t *testing.T, work string) ([]*bd
 		return ds, errors.Join(errs...)
 	},
 	ir.TargetTS: func(b *bbuilt, t *testing.T, work string) ([]*bdriver, error) { return b.tsDrivers(t, work) },
+	ir.TargetC: func(b *bbuilt, t *testing.T, work string) ([]*bdriver, error) {
+		ds, errs := b.cDrivers(work, cBuildsAll(t)[:1])
+		return ds, errors.Join(errs...)
+	},
 }
 
 // TestBinReadersPlanted proves TestBinReaders can fail in every target: with one check removed from the generated Go,
-// C++ or TypeScript reader of one program, that reader disagrees with binwire.Verdict on some mutant.
+// C++, C or TypeScript reader of one program, that reader disagrees with binwire.Verdict on some mutant.
 func TestBinReadersPlanted(t *testing.T) {
 	t.Parallel()
 	b, progs := plantBase(t)
@@ -56,7 +64,9 @@ func TestBinReadersPlanted(t *testing.T) {
 // TestBinReadersTimeout proves a reader that never ends fails the run instead of hanging it (SPEC §1, always finishes).
 func TestBinReadersTimeout(t *testing.T) {
 	b, progs := plantBase(t)
-	runPlant(t, b, progs, bhang)
+	for _, pl := range bhangs {
+		runPlant(t, b, progs, pl)
+	}
 }
 
 // plantBase builds case 0 of TestBinReaders, its outputs the plants edit.
