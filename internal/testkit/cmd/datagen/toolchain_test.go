@@ -18,6 +18,7 @@ import (
 	gogen "github.com/fantasim/canonlang/internal/gen/go"
 	tsgen "github.com/fantasim/canonlang/internal/gen/ts"
 	"github.com/fantasim/canonlang/internal/ir"
+	"github.com/fantasim/canonlang/internal/testkit/config"
 	"github.com/fantasim/canonlang/internal/testkit/tsc"
 )
 
@@ -182,6 +183,7 @@ func object(t *testing.T, j cxxJob, source string) string {
 // linkCxx links the program of the sources compiled by cxx into exe, each source looking for headers in includes.
 func linkCxx(t *testing.T, j cxxJob, sources ...string) {
 	t.Helper()
+	_ = config.Compilers()
 	var objs []string
 	for _, src := range sources {
 		objs = append(objs, object(t, j, src))

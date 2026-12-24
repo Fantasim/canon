@@ -43,7 +43,6 @@ type Row struct {
 // Find returns the toolchain, or gates t on the first tool missing (a failure under CANON_REQUIRE_CC).
 func Find(t *testing.T) Toolchain {
 	t.Helper()
-	_ = sums.Compilers()
 	return find(t)
 }
 
@@ -70,9 +69,11 @@ func findOn(r reporter, goos string) Toolchain {
 	return tc
 }
 
-// tool is the path of name on PATH, or "" after gating r on it.
+// tool is the path of name on PATH, or "" after gating r on it. Every row's compiler comes through it, so it reads
+// their sum.
 func tool(r reporter, name string) string {
 	r.Helper()
+	_ = sums.Compilers()
 	path, err := exec.LookPath(name)
 	if err != nil {
 		gate(r, noToolMsg+name)

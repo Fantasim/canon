@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/fantasim/canonlang/internal/testkit/benchkit"
+	"github.com/fantasim/canonlang/internal/testkit/config"
 )
 
 // The cancellation test: a context of cancelAfter around a shell whose background sleep would
@@ -40,6 +41,7 @@ func alive(pid int) bool {
 
 // ADR-0027 §13.4(b): a cancel (the bench's timeout) ends the command and its grandchildren.
 func TestMeasuredCancelKillsTree(t *testing.T) {
+	_ = config.Shells()
 	ctx, cancel := context.WithTimeout(context.Background(), cancelAfter)
 	defer cancel()
 	script := fmt.Sprintf("sleep %d & echo $!; wait", sleepSeconds)
@@ -65,6 +67,7 @@ func TestMeasuredCancelKillsTree(t *testing.T) {
 
 // ADR-0027 §13.4(b): the command sees neither the helper's report descriptor nor HelperEnv.
 func TestMeasuredCommandIsClean(t *testing.T) {
+	_ = config.Shells()
 	script := fmt.Sprintf(`[ -e /dev/fd/3 ] && echo fd3; [ -n "${%s+x}" ] && echo env; true`, benchkit.HelperEnv)
 	out, _, err := benchkit.Measured(t, exec.Command("sh", "-c", script))
 	if err != nil || len(out) != 0 {

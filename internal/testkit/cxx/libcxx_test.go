@@ -8,6 +8,8 @@ import (
 	"runtime"
 	"sync"
 	"testing"
+
+	sums "github.com/fantasim/canonlang/internal/testkit/config"
 )
 
 // libcxxProbeMain reports which standard library it was built against, so the test proves the
@@ -31,6 +33,7 @@ func TestShellQuote(t *testing.T) {
 	if _, err := os.Stat(posixShell); err != nil {
 		t.Skip("no POSIX shell here (Windows): the libc++ wrapper is written only where one is")
 	}
+	_ = sums.Shells()
 	cases := []string{"/usr/bin/clang++", "/opt/llvm 21/bin/clang++", "it's/clang++"}
 	for _, in := range cases {
 		script := "printf '%s' " + shellQuote(in)

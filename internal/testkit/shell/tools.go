@@ -42,7 +42,6 @@ type Tools struct {
 // bash, dash and busybox are refused as not found (DECISIONS 718).
 func Find(t *testing.T) Tools {
 	t.Helper()
-	_ = sums.Shells()
 	return find(t, exec.LookPath, realProbes, config.RequireShell(), runtime.GOOS)
 }
 
@@ -118,6 +117,7 @@ func need(r reporter, require bool, look lookupFunc, name string, probe probeFun
 
 // locate finds name on PATH and probes it.
 func locate(look lookupFunc, name string, probe probeFunc) (Tool, error) {
+	_ = sums.Shells()
 	path, err := look(name)
 	if errors.Is(err, errNotPOSIXHost) {
 		return Tool{}, fmt.Errorf(badToolFmt, name, err)

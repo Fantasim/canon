@@ -32,7 +32,9 @@ AUDIT       := cd $(AUDIT_DIR) && go run .
 CHECK_BESIDE := goldens-check goldens-vet audit-self diag-check vm-check
 # How many of those jobs run at once, test one of them: 4, or one after the other on a machine of under 8 CPUs, whose
 # tests leave none idle, and with a make that cannot keep each step's lines together (before 4.0).
-CHECK_JOBS ?= $(if $(filter output-sync,$(.FEATURES)),$(shell [ "$$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 1)" -ge 8 ] && echo 4 || echo 1),1)
+# CHECK_JOBS= is that default too: an empty -j would start every one at once.
+CHECK_JOBS   ?=
+CHECK_AT_ONCE = $(or $(strip $(CHECK_JOBS)),$(if $(filter output-sync,$(.FEATURES)),$(shell [ "$$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 1)" -ge 8 ] && echo 4 || echo 1),1))
 
 # Every Go module holding generated goldens: vetted and tested in place, never formatted or
 # audited (the compiler writes them; goldens-check diffs them).
@@ -68,8 +70,9 @@ check: export CANON_REQUIRE_TS=1
 check: export CANON_REQUIRE_SHELL=1
 check: export CANON_REQUIRE_CC=1
 # A step that fails stops the ones not started; make names it and check fails. Each step's lines come together, when it ends.
+# make -k check runs the rest of the group a step failed in, then stops too: stress-short and audit-check do not start.
 check: fmt-check vet
-	@jobs=$(CHECK_JOBS); sync=; [ "$$jobs" = 1 ] || { sync=--output-sync=recurse; echo "check: test, $(CHECK_BESIDE), $$jobs at once; each prints when it ends"; }; \
+	@jobs=$(CHECK_AT_ONCE); sync=; [ "$$jobs" = 1 ] || { sync=--output-sync=recurse; echo "check: test, $(CHECK_BESIDE), $$jobs at once; each prints when it ends"; }; \
 	$(MAKE) --no-print-directory -j$$jobs $$sync test $(CHECK_BESIDE)
 	@$(MAKE) --no-print-directory -j1 stress-short audit-check
 
@@ -77,9 +80,16 @@ check: fmt-check vet
 # compilers with their libraries, and the C and C++ compilers lie outside it, and child processes run them: the harness
 # of each reads its sum (internal/testkit/config), so that a new one runs the tests that use it again, and no other.
 test goldens-check: export CANON_SHELLS_SUM = $(shell for t in bash dash busybox node; do p=$$(command -v $$t) && cksum "$$p"; done)
-test goldens-check: export CANON_TYPESCRIPT_SUM = $(shell p=$$(command -v node) && cksum "$$p"; \
-  cd tools/tsc/node_modules 2>/dev/null && find -L . -name node_modules ! -path . -prune -o -type f -exec cksum {} + 2>/dev/null | LC_ALL=C sort | cksum)
+test goldens-check: export CANON_TYPESCRIPT_SUM = $(TYPESCRIPT_SUM)
 test goldens-check: export CANON_COMPILERS_SUM = $(shell for t in gcc g++ clang clang++; do p=$$(command -v $$t) && "$$p" --version | head -n 1 && cksum "$$p"; done)
+
+# The tools/tsc the tests compile with: the first from here up that holds a node_modules, a parent checkout's for a
+# worktree. internal/testkit/tsc's toolsAbove is the same walk, and its TestMakefileFindsTools holds the two together.
+TSC_TOOLS = $(shell d=.; for up in 0 1 2 3 4 5 6 7 8; do \
+  if [ -e "$$d/tools/tsc/node_modules" ]; then cd -P "$$d/tools/tsc" && pwd; break; fi; d="$$d/.."; done)
+# The sum of node and of every file there, but through a link of the directory to itself.
+TYPESCRIPT_SUM = $(shell p=$$(command -v node) && cksum "$$p"; d="$(TSC_TOOLS)"; [ -n "$$d" ] && cd "$$d/node_modules" && \
+  find -L . -path ./node_modules -prune -o -type f -exec cksum {} + 2>/dev/null | LC_ALL=C sort | cksum)
 
 fmt-check:
 	@echo "== fmt-check $$(date -u +%FT%TZ)"
@@ -278,11 +288,12 @@ realdata-binary:
 # estimated 12 s a batch; measured 2026-12-15 at load 13-15: 30 to 50 s a batch (about 100 CPU-s), so BIN_READERS_N is
 # 60 (log 12-15), about 4 to 6 min a seed. A missing C++ or TypeScript toolchain fails TestBinReaders.
 # Each command is its own target, progen-suites/<seed>, progen-bindata/<seed> and progen-binreaders/<seed>, in its own
-# scope, PROGEN_JOBS of them at once (about 0.5, 0.1 and 1.2 GB each, measured 2026-12-24); every one runs even when one
+# scope, PROGEN_JOBS of them at once, 2 when it is empty (about 0.5, 0.1 and 1.2 GB each, measured 2026-12-24); every one runs even when one
 # fails, and prints when it ends.
 PROGEN_N      ?= 10000
 PROGEN_SEEDS  ?= 1 1000001 2000001
-PROGEN_JOBS   ?= 2
+PROGEN_JOBS   ?=
+PROGEN_AT_ONCE = $(or $(strip $(PROGEN_JOBS)),2)
 BIN_DATA_N    ?= 2000
 BIN_READERS_N ?= 60
 PROGEN_SUITES := $(addprefix progen-suites/,$(PROGEN_SEEDS))
@@ -291,7 +302,7 @@ PROGEN_READS  := $(addprefix progen-binreaders/,$(PROGEN_SEEDS))
 .PHONY: progen-nightly $(PROGEN_SUITES) $(PROGEN_DATA) $(PROGEN_READS)
 progen-nightly:
 	@[ -n "$(strip $(PROGEN_SEEDS))" ] || { echo "progen-nightly: PROGEN_SEEDS is empty"; exit 1; }
-	@$(MAKE) --no-print-directory -k -j$(PROGEN_JOBS) $(if $(filter output-sync,$(.FEATURES)),--output-sync=recurse) \
+	@$(MAKE) --no-print-directory -k -j$(PROGEN_AT_ONCE) $(if $(filter output-sync,$(.FEATURES)),--output-sync=recurse) \
 	  $(PROGEN_SUITES) $(PROGEN_DATA) $(PROGEN_READS)
 
 $(PROGEN_SUITES): progen-suites/%:

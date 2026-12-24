@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -92,6 +93,35 @@ func relative(t *testing.T, paths []string) []string {
 		out[i] = filepath.ToSlash(rel)
 	}
 	return out
+}
+
+// Each list of built and tested is asked of go list and is an input, also a kind that no package of the module has today:
+// a header, a file no build reads for its constraints, one go could not parse, one its tests embed.
+func TestListedFiles(t *testing.T) {
+	var b built
+	var s tested
+	for _, set := range []struct {
+		lists  reflect.Value
+		all    func() []string
+		fields string
+	}{
+		{reflect.ValueOf(&b).Elem(), func() []string { return b.all() }, builtFields},
+		{reflect.ValueOf(&s).Elem(), func() []string { return s.all() }, testedFields},
+	} {
+		var names []string
+		for i := range set.lists.NumField() {
+			name := set.lists.Type().Field(i).Name
+			set.lists.Field(i).Set(reflect.ValueOf([]string{name}))
+			names = append(names, name)
+		}
+		slices.Sort(names)
+		if got := slices.Sorted(slices.Values(set.all())); !slices.Equal(got, names) {
+			t.Errorf("the inputs are of %v, want %v", got, names)
+		}
+		if got := slices.Sorted(strings.SplitSeq(set.fields, ",")); !slices.Equal(got, names) {
+			t.Errorf("go list is asked for %v, want %v", got, names)
+		}
+	}
 }
 
 // A directory's entries are no input, or a change of one that no build reads would run the test again: it is never opened.

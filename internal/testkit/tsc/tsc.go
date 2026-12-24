@@ -60,8 +60,11 @@ func gate(t *testing.T, msg string) {
 }
 
 // findTools is the absolute tools/tsc directory above the working directory, if it has been installed.
-func findTools() (string, bool) {
-	up := ""
+func findTools() (string, bool) { return toolsAbove("") }
+
+// toolsAbove is the first tools/tsc from up, the directory it starts in, that holds a node_modules. The Makefile's
+// TSC_TOOLS is the same walk, so that its sum is of the compilers the tests run.
+func toolsAbove(up string) (string, bool) {
 	for i := 0; i <= maxParentDirs; i++ {
 		dir := filepath.Join(up, filepath.FromSlash(toolsDir))
 		if _, err := os.Stat(filepath.Join(dir, modulesDir)); err == nil {

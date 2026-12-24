@@ -3,6 +3,7 @@ package tsc
 import (
 	"os"
 	"path/filepath"
+	"strconv"
 	"testing"
 
 	"github.com/fantasim/canonlang/internal/testkit/cxx"
@@ -58,6 +59,96 @@ func TestLeaksCompileAlone(t *testing.T) {
 			command{tc: tc, script: c.Script, flags: []string{flagNoEmit}}.compile(jobs)
 			verdicts(t, c.Name, []shareCase{l.neighbour, l.victim}, jobs)
 		})
+	}
+}
+
+// beside is a clean program with one file more, name holding text.
+func beside(name, file, text string) shareCase {
+	c := one(name, "export const a = 1;\n")
+	c.files[file] = text
+	return c
+}
+
+// CODEGEN.md §9: each reason to compile a program alone keeps it out of a shared run without help from the others.
+func TestClosed(t *testing.T) {
+	linked := one("a link", "export const a = 1;\n")
+	linked.links = map[string]string{"p/l": "."}
+	type row struct {
+		shareCase
+		closed bool
+	}
+	rows := []row{
+		{one("a module", "export const a = 1;\n"), true},
+		{one("node's own module", "import \"node:fs\";\n"), true},
+		{beside("a file of its own", "p/b.ts", "export {};\n"), true},
+		{one("a script", "const a = 1;\n"), false},
+		{one("a file outside its root", "import \"../o.js\";\n"), false},
+		{one("a package by its name", "import \"m\";\n"), false},
+		{beside("a node_modules", "p/node_modules/m/index.d.ts", "export {};\n"), false},
+		{linked, false},
+		{beside("a package.json that names no file", "p/q/package.json", "{\"name\": \"q\", \"version\": \"1.0.0\"}\n"), true},
+		{beside("a package.json it cannot read", "p/q/package.json/x.ts", "export {};\n"), false},
+		{beside("a package.json that is no JSON", "p/q/package.json", "{\"name\": \n"), false},
+	}
+	for _, field := range []string{"types", "typings", "typesVersions", "main", "module", "exports", "imports"} {
+		rows = append(rows, row{beside("a package.json's "+field, "p/q/package.json", "{\"name\": \"q\", \""+field+"\": \"./x\"}\n"), false})
+	}
+	for _, r := range rows {
+		if got := jobOf(t, r.shareCase, false).closed(); got != r.closed {
+			t.Errorf("%s: closed %v, want %v", r.name, got, r.closed)
+		}
+	}
+}
+
+// A tree of maxTreeEntries, its root among them, is searched whole; one entry more, and it is not told closed.
+func TestClosedTreeCap(t *testing.T) {
+	root := t.TempDir()
+	add := func(i int) {
+		if err := os.WriteFile(filepath.Join(root, strconv.Itoa(i)), nil, filePerm); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for i := 1; i < maxTreeEntries; i++ {
+		add(i)
+	}
+	if !closedTree(root) {
+		t.Errorf("%d entries: not closed", maxTreeEntries)
+	}
+	if add(maxTreeEntries); closedTree(root) {
+		t.Errorf("%d entries: closed", maxTreeEntries+1)
+	}
+}
+
+// CODEGEN.md §9: a shared run reads the toolchain's files and modules under a job's root that name nothing outside it.
+func TestOwnFiles(t *testing.T) {
+	jobs := []*job{jobOf(t, one("one", "export const a = 1;\n"), false), jobOf(t, one("two", "export const a = 2;\n"), false)}
+	tools := t.TempDir()
+	cmd := command{tc: Toolchain{Typings: filepath.Join(tools, typingsDir)}}
+	write := func(dir, text string) string {
+		path := filepath.Join(dir, "f.ts")
+		if err := os.WriteFile(path, []byte(text), filePerm); err != nil {
+			t.Fatal(err)
+		}
+		return realPath(path)
+	}
+	for _, j := range jobs {
+		j.resolve()
+	}
+	for _, tt := range []struct {
+		name, dir, text string
+		want            bool
+	}{
+		{"a module", jobs[1].root, "export {};\n", true},
+		{"the toolchain's script", tools, "var a = 1;\n", true},
+		{"a script", jobs[1].root, "var a = 1;\n", false},
+		{"a module under no root", t.TempDir(), "export {};\n", false},
+		{"a module that names one outside", jobs[1].root, "import \"../o.js\";\n", false},
+		{"a module that names the other job's", jobs[1].root, "import \"" + filepath.ToSlash(jobs[0].files[0]) + "\";\n", false},
+	} {
+		files := []string{jobs[0].files[0], write(tt.dir, tt.text)}
+		if got := cmd.ownFiles(files, jobs); got != tt.want {
+			t.Errorf("%s: own %v, want %v", tt.name, got, tt.want)
+		}
 	}
 }
 

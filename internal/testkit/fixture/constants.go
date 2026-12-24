@@ -19,6 +19,20 @@ const (
 	goSumName      = "go.sum"
 )
 
+// How AskMake asks: a second makefile whose one target prints the expression. noMakeMsg skips a test without make.
+const (
+	envName      = "env"
+	makeName     = "make"
+	silentFlag   = "-s"
+	makefileFlag = "-f"
+	askTarget    = "canon-ask"
+	askFmt       = "%s:\n\t@:$(info %s)\n"
+	noMakeMsg    = "make is not installed"
+)
+
+// noMakeEnv unsets what a make above hands down: its flags, its jobserver and the variables of its command line.
+var noMakeEnv = []string{"-u", "MAKEFLAGS", "-u", "MFLAGS", "-u", "MAKELEVEL"}
+
 // renamesProject is the project file of a temporary copy of examples/features/renames: its
 // packages, the studio vocabulary its view imports and what that imports, every root inside.
 const renamesProject = `project renames {

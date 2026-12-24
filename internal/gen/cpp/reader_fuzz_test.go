@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	sums "github.com/fantasim/canonlang/internal/testkit/config"
 	"github.com/fantasim/canonlang/internal/testkit/cxx"
 	"github.com/fantasim/canonlang/internal/testkit/cxx/config"
 )
@@ -59,6 +60,7 @@ func libFuzzerFlags(link bool) []string {
 // test through libFuzzerMissing.
 func libFuzzerClang(t *testing.T) string {
 	t.Helper()
+	_ = sums.Compilers()
 	cc, err := exec.LookPath("clang++")
 	if err != nil {
 		libFuzzerMissing(t, "no clang++ on PATH")

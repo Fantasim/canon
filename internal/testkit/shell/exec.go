@@ -7,6 +7,8 @@ import (
 	"io"
 	"os/exec"
 	"time"
+
+	"github.com/fantasim/canonlang/internal/testkit/config"
 )
 
 // execute runs path with an empty environment (env -i) and stdin, returning its stdout; a failure
@@ -18,6 +20,7 @@ func execute(stdin io.Reader, path string, args ...string) ([]byte, error) {
 // executeWithin is execute with the time limit given, in dir ("" for the test's own directory): the shell is killed at limit, and a
 // grandchild that outlives it while holding an output pipe is an error after waitDelay.
 func executeWithin(limit time.Duration, dir string, stdin io.Reader, path string, args ...string) ([]byte, error) {
+	_ = config.Shells()
 	var stdout, stderr bytes.Buffer
 	// Not exec.CommandContext: gosec G204 reads its variable path as a tainted launch (as benchkit/helper_linux.go does).
 	cmd := &exec.Cmd{

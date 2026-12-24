@@ -19,6 +19,7 @@ import (
 	"testing"
 
 	cppruntime "github.com/fantasim/canonlang/internal/gen/cpp/runtime"
+	sums "github.com/fantasim/canonlang/internal/testkit/config"
 	"github.com/fantasim/canonlang/internal/testkit/cxx"
 	"github.com/fantasim/canonlang/internal/testkit/cxx/config"
 )
@@ -292,6 +293,7 @@ func readerDriver(f *testing.F) string {
 // them for a *testing.T.
 func fuzzToolchain(f *testing.F) (cc, include string) {
 	f.Helper()
+	_ = sums.Compilers()
 	for _, name := range []string{"g++", "clang++"} {
 		if p, err := exec.LookPath(name); err == nil {
 			cc = p

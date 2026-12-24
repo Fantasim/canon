@@ -8,6 +8,7 @@ import (
 	"sync"
 	"time"
 
+	sums "github.com/fantasim/canonlang/internal/testkit/config"
 	"github.com/fantasim/canonlang/internal/testkit/cxx/config"
 	"github.com/fantasim/canonlang/internal/testkit/cxx/cxxcache"
 )
@@ -48,8 +49,9 @@ func Output(cmd *exec.Cmd) ([]byte, error) {
 
 // Compile is CompileFresh through the compile cache of config.CacheDir, when it names one on a Linux host
 // (cxxcache needs GNU ld or lld to name what a link read): a success may then come from an identical
-// earlier compile, without cmd having run.
+// earlier compile, without cmd having run. It reads the compilers' sum, for a caller that found cmd's own.
 func Compile(cmd *exec.Cmd) ([]byte, error) {
+	_ = sums.Compilers()
 	quietCrashes()
 	if dir, ok := config.CacheDir(); ok && runtime.GOOS == osLinux {
 		return cxxcache.Run(dir, cmd, CompileFresh)
@@ -61,6 +63,7 @@ func Compile(cmd *exec.Cmd) ([]byte, error) {
 // as an exec.CommandContext made before the call would. Like CombinedOutput, it fails when
 // cmd already has a Stdout or a Stderr. It never uses the cache: for a test about the compiler itself.
 func CompileFresh(cmd *exec.Cmd) ([]byte, error) {
+	_ = sums.Compilers()
 	if cmd.Stdout != nil || cmd.Stderr != nil {
 		return nil, wrap(cmd, errOutputSet)
 	}

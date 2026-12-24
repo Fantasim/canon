@@ -207,6 +207,7 @@ func TestMakeRefusesInjectedVersion(t *testing.T) {
 	if _, err := exec.LookPath("make"); err != nil {
 		t.Skip("make is not installed")
 	}
+	_ = config.Shells() // make runs a recipe by sh
 	fixture.FileInput(t, makefile)
 	for _, target := range []string{"dist", "tag"} {
 		for _, payload := range []string{"v1`touch %s`", "v1.0.0$(shell touch %s)", "v1.0.0;touch %s", "v1.0.0$$(touch %s)", "v1.0.0\njunk %s"} {

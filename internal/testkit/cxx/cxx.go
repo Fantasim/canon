@@ -42,7 +42,6 @@ func Toolchain(t *testing.T) (found []string, include string) {
 // libc++ row (libcxxRow) right after plain clang++ when it applies.
 func lookupCompilers(t *testing.T) []string {
 	t.Helper()
-	_ = sums.Compilers()
 	var found []string
 	for _, rows := range candidateRows(t) {
 		found = append(found, usableRows(t, rows, config.RequireCxx())...)
@@ -53,6 +52,7 @@ func lookupCompilers(t *testing.T) []string {
 // candidateRows is every compilerNames entry found on PATH, with its libc++ row: one group per compiler, unprobed.
 func candidateRows(t *testing.T) (groups [][]string) {
 	t.Helper()
+	_ = sums.Compilers()
 	for _, c := range compilerNames {
 		p, err := exec.LookPath(c)
 		if err != nil {

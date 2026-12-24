@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/fantasim/canonlang/internal/testkit/benchkit"
+	"github.com/fantasim/canonlang/internal/testkit/config"
 )
 
 func TestMain(m *testing.M) {
@@ -45,6 +46,7 @@ func TestMeasuredRSSIsOwn(t *testing.T) {
 // DECISIONS 441: a command killed by a signal is reported with its signal (the scale bench records
 // an OOM kill), not as an anonymous failure; one that exits non-zero keeps no measurement.
 func TestMeasuredSignal(t *testing.T) {
+	_ = config.Shells()
 	_, m, err := benchkit.Measured(t, exec.Command("sh", "-c", "kill -9 $$"))
 	if !errors.Is(err, benchkit.ErrSignaled) || m.Signal != syscall.SIGKILL || m.Wall <= 0 || m.RSS <= 0 {
 		t.Errorf("a killed command: %+v, %v; want SIGKILL, a wall time, a peak and %v", m, err, benchkit.ErrSignaled)

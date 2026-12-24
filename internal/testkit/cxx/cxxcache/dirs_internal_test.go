@@ -3,15 +3,51 @@ package cxxcache
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
 const (
 	aboveWord  = "../../inc/late.h"
+	beside     = "late.h"
 	noListing  = 0o311
 	readOnly   = 0o600
 	madeByTest = 0o755
 )
+
+// A name directly under ".." is a hit when a file answers to it and never else; what stat cannot tell is an error, not a
+// name that is not there: a result kept for the one would hide the other.
+func TestFoundBeside(t *testing.T) {
+	top := t.TempDir()
+	searched, late := filepath.Join(top, "a"), filepath.Join(top, beside)
+	if err := os.Mkdir(searched, madeByTest); err != nil {
+		t.Fatal(err)
+	}
+	words := &spellings{}
+	words.add(up + slash + beside)
+	words.add(up + slash + "never.h")
+	p := &plan{cwd: searched, temp: os.TempDir()}
+	for _, s := range []struct {
+		name string
+		do   func() error
+		want int
+		fail bool
+	}{
+		{name: "neither", do: func() error { return nil }},
+		{name: "a link to nothing", do: func() error { return os.Symlink("nowhere", late) }},
+		{name: "the file", do: func() error { return os.WriteFile(filepath.Join(top, "nowhere"), nil, readOnly) }, want: 1},
+		{name: "the file gone", do: func() error { return os.Remove(late) }},
+		{name: "a link to itself", do: func() error { return os.Symlink(beside, late) }, fail: true},
+	} {
+		if err := s.do(); err != nil {
+			t.Fatal(err)
+		}
+		found, err := p.found([]string{searched}, words)
+		if len(found) != s.want || (err != nil) != s.fail || s.want > 0 && !strings.HasSuffix(found[0], up+slash+beside) {
+			t.Errorf("%s: found %q, %v, want %d", s.name, found, err, s.want)
+		}
+	}
+}
 
 // A directory above a searched one is asked for each name an #include may give and never listed: go test makes every
 // entry of a directory a test lists an input of its result, and one above is the module's root sooner or later. What

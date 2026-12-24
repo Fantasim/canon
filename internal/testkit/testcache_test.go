@@ -6,12 +6,16 @@ import (
 	"go/parser"
 	"go/token"
 	"os"
+	"path/filepath"
+	"regexp"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
 
 	"github.com/fantasim/canonlang/internal/diag/catalog"
 	"github.com/fantasim/canonlang/internal/testkit/config"
+	"github.com/fantasim/canonlang/internal/testkit/fixture"
 )
 
 const (
@@ -122,9 +126,76 @@ func TestMakefilePassesSums(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range []string{config.ShellsSumEnv, config.TypeScriptSumEnv, config.CompilersSumEnv} {
-		if !strings.Contains(string(text), "\ntest goldens-check: export "+name+" = ") {
-			t.Errorf("the test and goldens-check targets do not export %s", name)
+	for name, value := range map[string]string{config.ShellsSumEnv: "$(shell ", config.TypeScriptSumEnv: "$(TYPESCRIPT_SUM)\n", config.CompilersSumEnv: "$(shell "} {
+		if !strings.Contains(string(text), "\ntest goldens-check: export "+name+" = "+value) {
+			t.Errorf("the test and goldens-check targets do not export %s as %s", name, value)
+		}
+	}
+}
+
+// Each function that looks up or starts a shell, node or a compiler for the tests reads that tool's sum, or a new tool
+// would leave their results cached.
+func TestHarnessesReadSums(t *testing.T) {
+	for _, tt := range []struct{ file, fn, sum string }{
+		{"cc/cc.go", "tool", "Compilers"},
+		{"cxx/cxx.go", "candidateRows", "Compilers"},
+		{"cxx/slots.go", "Compile", "Compilers"},
+		{"cxx/slots.go", "CompileFresh", "Compilers"},
+		{"shell/tools.go", "locate", "Shells"},
+		{"shell/exec.go", "executeWithin", "Shells"},
+		{"tsc/tsc.go", "Find", "TypeScript"},
+		{"cmd/datagen/toolchain_test.go", "linkCxx", "Compilers"},
+		{"../gen/cpp/reader_fuzz_test.go", "libFuzzerClang", "Compilers"},
+		{"../gen/cpp/reader_diff_test.go", "fuzzToolchain", "Compilers"},
+		{"cxx/libcxx_test.go", "TestShellQuote", "Shells"},
+		{"benchkit/measure_linux_test.go", "TestMeasuredSignal", "Shells"},
+		{"benchkit/process_linux_test.go", "TestMeasuredCancelKillsTree", "Shells"},
+		{"benchkit/process_linux_test.go", "TestMeasuredCommandIsClean", "Shells"},
+		{"install_test.go", "TestMakeRefusesInjectedVersion", "Shells"},
+		{"fixture/make.go", "AskMake", "Shells"},
+	} {
+		file, err := parser.ParseFile(token.NewFileSet(), tt.file, nil, parser.SkipObjectResolution)
+		if err != nil {
+			t.Fatal(err)
+		}
+		reads := slices.ContainsFunc(file.Decls, func(d ast.Decl) bool {
+			fn, ok := d.(*ast.FuncDecl)
+			return ok && fn.Name.Name == tt.fn && calls(fn, tt.sum)
+		})
+		if !reads {
+			t.Errorf("%s: %s does not read %s", tt.file, tt.fn, tt.sum)
+		}
+	}
+}
+
+// calls reports whether fn calls a selector called name.
+func calls(fn *ast.FuncDecl, name string) bool {
+	found := false
+	ast.Inspect(fn, func(n ast.Node) bool {
+		call, ok := n.(*ast.CallExpr)
+		found = found || ok && isSelector(call.Fun, name)
+		return !found
+	})
+	return found
+}
+
+// An empty number of jobs is the default, never an empty -j, which starts every job at once.
+func TestMakefileJobs(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the Makefile asks a POSIX shell")
+	}
+	for _, tt := range []struct{ expr, name, use string }{
+		{"$(CHECK_AT_ONCE)", "CHECK_JOBS", "@jobs=$(CHECK_AT_ONCE);"},
+		{"$(PROGEN_AT_ONCE)", "PROGEN_JOBS", " -j$(PROGEN_AT_ONCE) "},
+	} {
+		for given, want := range map[string]string{"": "[1-9][0-9]*", " ": "[1-9][0-9]*", "3": "3"} {
+			got := fixture.AskMake(t, makefile, filepath.Dir(makefile), tt.expr, tt.name+"="+given)
+			if !regexp.MustCompile("^" + want + "$").MatchString(got) {
+				t.Errorf("%s=%q: %q jobs at once, want %s", tt.name, given, got, want)
+			}
+		}
+		if text, err := os.ReadFile(makefile); err != nil || !strings.Contains(string(text), tt.use) {
+			t.Errorf("no recipe takes %s: %v", tt.use, err)
 		}
 	}
 }
