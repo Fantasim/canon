@@ -1,0 +1,25 @@
+/// A value whose refs name a table of its own, which no reader holds by closed ids.
+package bare
+
+/// A shade.
+record Shade {
+  /// Its depth.
+  depth: Int
+}
+
+/// The shades.
+let shades: table Shade = {
+  Dark { depth: 3 }
+}
+
+/// A use of a shade.
+record Use {
+  /// The shade.
+  shade: ref shades
+}
+
+/// The one.
+let one: Use = { shade: Dark }
+
+emit c { out: "@gen/c/bare", mode: data }
+emit bin { out: "@gen/bin/bare" }

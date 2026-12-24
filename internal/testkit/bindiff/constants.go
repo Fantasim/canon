@@ -164,6 +164,18 @@ const (
 	opKey60      = "key2p60"
 )
 
+// The directed operators of a chunk past the first (BINARY.md §6.2), and of a row of the first whose end is in the second.
+const (
+	opLateStale   = "lateStale"
+	opLateShort   = "lateShort"
+	opLateEndBack = "lateEndBack"
+	opLateEndPast = "lateEndPast"
+	opEndInNext   = "endInNext"
+	opLateGrow    = "lateGrow"
+	opLatePad     = "latePad"
+	opLateRowGrow = "lateRowGrow"
+)
+
 // The directed files' values: a magic byte's flip, `#` for the identifier's `@`, the digits of a fingerprint, flag bit
 // 1, H's step, R on a value file, a byte UTF-8 never holds, keys past Int32, past a few members, past 2^53.
 const (
@@ -278,8 +290,13 @@ const (
 	tieTries = 8
 )
 
-// unknownValue is the variant of a ref a held table lacks (BINARY.md §6.3), the only one Hostile keeps from a held reading.
-const unknownValue = "unknownValue"
+// unknownValue is the variant of a ref a held table lacks (BINARY.md §6.3), the only one Hostile keeps from a held reading; siteArg and keyArg are the places of its site and its key among its arguments, after the offset. chunkChecksum is that of a chunk whose bytes are not those its checksum is of (§6.2 step 1).
+const (
+	unknownValue  = "unknownValue"
+	siteArg       = 1
+	keyArg        = 2
+	chunkChecksum = "chunkChecksum"
+)
 
 // The ties (TestFirstErrorOrder's pairs, BINARY.md §6), each `<first> <second>`, and the variants only a TypeScript reader gives (§6.3, §6.4), as ERRORS.md names E8154's variants.
 const (
@@ -289,13 +306,15 @@ const (
 	pairFields = 2
 )
 
-// The drivers' protocol: `<value> <path>` lines in, `== <path>` blocks out, each `OK` and the dump's lines or `ERR <text>` (ADR-0028 §9.6 Decision 1); in the alloc mode each block is its status line and `alloc <bytes>` (§9.5).
+// The drivers' protocol: `<value> <path>` lines in, a value of a snapshot's with `<other>=<path>` for each other value after it (ADR-0031 §5.2), `== <path>` blocks out, each `OK` and the dump's lines or `ERR <text>` (ADR-0028 §9.6 Decision 1); in the alloc mode each block is its status line and `alloc <bytes>` (§9.5). notCarried are the bytes no word of a line holds.
 const (
-	reqSep    = " "
-	blockMark = "== "
-	okMark    = "OK"
-	errMark   = "ERR "
-	allocMark = "alloc "
+	reqSep     = " "
+	withMark   = "="
+	notCarried = reqSep + lineEnd + carriage
+	blockMark  = "== "
+	okMark     = "OK"
+	errMark    = "ERR "
+	allocMark  = "alloc "
 )
 
 // The text of a refusal as one `ERR` line: a backslash, a line feed and a carriage return written \\, \n and \r.

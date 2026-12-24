@@ -10,16 +10,17 @@ import (
 	"github.com/fantasim/canonlang/internal/binwire"
 )
 
-// model is a file cut along its framing (BINARY.md §5.2-§5.4); write puts it back with H, the directory, every rowEnd, every padding and both checksums recomputed: a splice with its framing fixed. sec, when set, replaces middle (§5.5-§5.7); tail is bytes before the head checksum, word the u32 at H − 4, extra bytes past chunk 0.
+// model is a file cut along its framing (BINARY.md §5.2-§5.4); write puts it back with H, the directory, every rowEnd, every padding and both checksums recomputed: a splice with its framing fixed. sec, when set, replaces middle (§5.5-§5.7); tail is bytes before the head checksum, word the u32 at H − 4, extra bytes past chunk extraAt.
 type model struct {
-	fixed  []byte
-	schema []byte
-	middle []byte
-	sec    *sections
-	tail   []byte
-	word   []byte
-	rows   [][]byte
-	extra  []byte
+	fixed   []byte
+	schema  []byte
+	middle  []byte
+	sec     *sections
+	tail    []byte
+	word    []byte
+	rows    [][]byte
+	extra   []byte
+	extraAt int
 }
 
 // placed is where write put a model's parts: H, the directory, the sections, each chunk's start and first byte past
@@ -132,7 +133,7 @@ func chunkRows(chunk []byte, m int) ([][]byte, error) {
 func (m *model) clone() *model {
 	c := &model{
 		fixed: slices.Clone(m.fixed), schema: slices.Clone(m.schema), middle: slices.Clone(m.middle),
-		sec: m.sec.clone(), tail: slices.Clone(m.tail), word: slices.Clone(m.word), extra: slices.Clone(m.extra),
+		sec: m.sec.clone(), tail: slices.Clone(m.tail), word: slices.Clone(m.word), extra: slices.Clone(m.extra), extraAt: m.extraAt,
 	}
 	for _, r := range m.rows {
 		c.rows = append(c.rows, slices.Clone(r))
@@ -180,7 +181,7 @@ func (m *model) appendMiddle(b []byte, pl *placed) []byte {
 	return append(b, mid...)
 }
 
-// appendChunk writes chunk c of rows: its rowEnds, its rows, its padding, chunk 0's extra bytes; its directory entry.
+// appendChunk writes chunk c of rows: its rowEnds, its rows, its padding, the extra bytes when they are its; its directory entry.
 func (m *model) appendChunk(b []byte, pl *placed, c int, rows [][]byte) []byte {
 	start := len(b)
 	pl.chunkAt = append(pl.chunkAt, start)
@@ -194,7 +195,7 @@ func (m *model) appendChunk(b []byte, pl *placed, c int, rows [][]byte) []byte {
 	}
 	past := len(b)
 	b = zeroPad(b)
-	if c == 0 {
+	if c == m.extraAt {
 		b = append(b, m.extra...)
 	}
 	pl.padAt = append(pl.padAt, firstPast(past, len(b)))

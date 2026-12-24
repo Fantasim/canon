@@ -164,18 +164,7 @@ func valueOf(t *testing.T, p *ir.Package, name string) *ir.Value {
 
 // heldBy is the held set of p's C reader (BINARY.md §6.3): the tables of the packages it imports whose emit c is baked, and its define tables (CODEGEN.md §8a.12 CBR-02).
 func heldBy(pkgs []*ir.Package, p *ir.Package) binwire.Held {
-	held := bindiff.HeldOf(pkgs, p, cEmit(p))
-	if held == nil {
-		held = binwire.Held{}
-	}
-	for _, d := range p.Defines {
-		names := map[string]bool{}
-		for _, n := range d.Names {
-			names[n] = true
-		}
-		held[d.Pkg+"."+d.Value] = names
-	}
-	return held
+	return bindiff.HeldOf(pkgs, p, cEmit(p))
 }
 
 // CODEGEN.md §8a.12 CBR-12, §2.3: a data emit c writes canon_c_bin.h and canon_c_bin.c beside canon_c.h, and canon build writes what Generate gives.

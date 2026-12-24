@@ -23,7 +23,7 @@ import (
 
 // fakeDriver names the protocol the test binary speaks when run as a driver: the reference's verdicts ("strict"),
 // the same with every refusal's offset moved by one ("offset"), without the last file's block ("drop"), with the
-// first block's path changed ("rename"), or a failure ("fail").
+// first block's path changed ("rename"), or a failure ("fail"); "echo" accepts each file with its request's line for dump.
 const fakeDriver = "BINDIFF_FAKE_DRIVER"
 
 // TestMain runs the test binary as a fake driver when fakeDriver is set (ADR-0028 §9.6 Decision 1).
@@ -45,6 +45,12 @@ func drive(mode string) int {
 	}
 	if mode == "crlf" {
 		fmt.Print("== a\r\nOK\r\n")
+		return 0
+	}
+	if mode == "echo" {
+		for in := bufio.NewScanner(os.Stdin); in.Scan(); {
+			fmt.Print("== " + strings.Fields(in.Text())[1] + "\nOK\n" + in.Text() + "\n")
+		}
 		return 0
 	}
 	if mode == "junk" {
@@ -220,6 +226,25 @@ func TestRunRefusesARequestTheProtocolCannotCarry(t *testing.T) {
 	}
 }
 
+// ADR-0031 §5.2: a value of a snapshot is asked for with `<other>=<path>` for each other value after its own path, one line; Run refuses the words that would not read back as such a list (ErrRequest).
+func TestRunSnapshotLine(t *testing.T) {
+	run := func(with string) ([]bindiff.Result, error) {
+		cmd := exec.CommandContext(context.Background(), os.Args[0])
+		cmd.Env = append(os.Environ(), fakeDriver+"=echo")
+		return bindiff.Run(cmd, []bindiff.Request{{Value: "a", Path: "1.cbin"}, {Value: "a", Path: "2.cbin", With: with}})
+	}
+	got, err := run("b=3.cbin c=/x=y/4.cbin")
+	want := []bindiff.Result{{Path: "1.cbin", OK: true, Dump: "a 1.cbin\n"}, {Path: "2.cbin", OK: true, Dump: "a 2.cbin b=3.cbin c=/x=y/4.cbin\n"}}
+	if err != nil || !sameResults(got, want) {
+		t.Errorf("the driver read %+v (%v)", got, err)
+	}
+	for _, with := range []string{"b", "b=", "=3.cbin", " b=3.cbin", "b=3.cbin ", "b=3.cbin  c=4.cbin", "b=3.cbin\n", "b=3\r.cbin", "b=3.cbin c"} {
+		if _, err := run(with); !errors.Is(err, bindiff.ErrRequest) {
+			t.Errorf("with %q: %v, want ErrRequest", with, err)
+		}
+	}
+}
+
 // ADR-0028 §9.6 Decision 1: the protocol's blocks, and each way to break it.
 func TestParse(t *testing.T) {
 	cases := []struct {
@@ -263,37 +288,38 @@ func sameResults(a, b []bindiff.Result) bool {
 	return true
 }
 
-// BINARY.md §6.3, ADR-0028 §9.4 (adjudication R23): a driver holds the tables of the packages its copy imports baked or embedded, with their keys; a copy whose import is in types mode holds none; a keyed list is no table. CODEGEN.md §5.8 (owed 112): a Go or C++ driver also holds each load.defines table its package's refs name, with its define names; a TypeScript one holds none.
+// BINARY.md §6.3, ADR-0028 §9.4 (adjudication R23): a driver holds the tables of the packages its copy imports baked or embedded, with their keys; a copy whose import is in types mode holds none; a keyed list is no table. CODEGEN.md §5.8, §8a.12 CBS-07 (owed 112): a Go, C++ or C data driver also holds each load.defines table its package's refs name, with its define names: a C one with such a table alone, an imported one alone, both, and neither, a baked C copy none; a TypeScript one none.
 func TestHeldOf(t *testing.T) {
 	pkgs, errText := analyze(fixture.Project(t, "testdata/held"))
 	if errText != "" {
 		t.Fatal(errText)
 	}
-	var use *ir.Package
+	tags, codes := map[string]bool{"red": true, "blue": true}, map[string]bool{"C_ONE": true, "C_TWO": true}
+	both := binwire.Held{"ids.tags": tags, "use.codes": codes}
+	want := map[string]map[ir.Target]binwire.Held{
+		"use":    {ir.TargetGo: both, ir.TargetCpp: both, ir.TargetC: both, ir.TargetTS: nil},
+		"tagged": {ir.TargetC: {"ids.tags": tags}},
+		"coded":  {ir.TargetC: {"coded.codes": {"C_TWO": true}}},
+		"bare":   {ir.TargetC: nil},
+		"fixed":  {ir.TargetC: nil},
+	}
 	for _, p := range pkgs {
-		if p.Name == "use" {
-			use = p
+		for _, e := range p.Emits {
+			w, ok := want[p.Name][e.Target]
+			if !ok {
+				continue
+			}
+			if got := bindiff.HeldOf(pkgs, p, e); !reflect.DeepEqual(got, w) {
+				t.Errorf("%s, target %v: %v, want %v", p.Name, e.Target, got, w)
+			}
+			delete(want[p.Name], e.Target)
 		}
-	}
-	if use == nil {
-		t.Fatal("no package use")
-	}
-	want := map[ir.Target]binwire.Held{
-		ir.TargetGo:  {"ids.tags": {"red": true, "blue": true}, "use.codes": {"C_ONE": true, "C_TWO": true}},
-		ir.TargetCpp: {"ids.tags": {"red": true, "blue": true}, "use.codes": {"C_ONE": true, "C_TWO": true}},
-		ir.TargetTS:  nil,
-	}
-	for _, e := range use.Emits {
-		w, ok := want[e.Target]
-		if !ok {
-			continue
+		if len(want[p.Name]) > 0 {
+			t.Errorf("%s: no emit of %v", p.Name, want[p.Name])
 		}
-		if got := bindiff.HeldOf(pkgs, use, e); !reflect.DeepEqual(got, w) {
-			t.Errorf("target %v: %v, want %v", e.Target, got, w)
-		}
-		delete(want, e.Target)
+		delete(want, p.Name)
 	}
 	if len(want) > 0 {
-		t.Errorf("no emit of %v", want)
+		t.Errorf("no package of %v", want)
 	}
 }

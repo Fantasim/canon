@@ -13,7 +13,7 @@ import (
 	"github.com/fantasim/canonlang/internal/testkit/bindiff"
 )
 
-// exempt are the variants with tests of their own (ADR-0028 §9.6 Decision 3): noValue (CLI-DECODE), tsUnsafe, the five TypeScript API variants (§8's driver tests); and scratch, which only a C reader meets (ADR-0031 §6.1) and has no test of its own until GEN-C-BINCOLL.
+// exempt are the variants with tests of their own (ADR-0028 §9.6 Decision 3): noValue (CLI-DECODE), tsUnsafe, the five TypeScript API variants (§8's driver tests); and scratch, which only a C reader meets (ADR-0031 §6.1): gen/c's TestCBinReadShort (GEN-C-BINCOLL) and TestCBinSnapshotScratch, and the C runtime's TestCBinScratchLevels.
 var exempt = []string{"noValue", "tsUnsafe", "headShort", "wholeFile", "notAttached", "attachLength", "fetchLength", "scratch"}
 
 var (

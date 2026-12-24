@@ -1,0 +1,15 @@
+/// A baked copy whose refs name a load.defines table: it reads no file, so it holds no names.
+package fixed
+
+local let codes = load.defines("fixed.h", prefix: "C_")
+
+/// A use of a code.
+record Stage {
+  /// The code.
+  code: ref codes
+}
+
+/// The stage.
+let stage: Stage = { code: C_TEN }
+
+emit c { out: "@gen/c/fixed", mode: baked }

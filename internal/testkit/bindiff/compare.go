@@ -10,13 +10,14 @@ import (
 	"github.com/fantasim/canonlang/internal/types"
 )
 
-// Result is a reader's verdict on one file as a driver prints it (ADR-0028 §9.6 Decision 1): the file's path, then its verdict dump when it accepts the file, else its refusal's text.
+// Result is a reader's verdict on one file as a driver prints it (ADR-0028 §9.6 Decision 1): the file's path, then its verdict dump when it accepts the file, else its refusal's text. Across marks an expected one that is DECISIONS 688's, a snapshot's `noEntry` at a ref whose key binwire accepts (Snapshot.Reference): a driver agrees with it as with any other, by its whole text, and it is counted apart.
 type Result struct {
-	Path string
-	OK   bool
-	Dump string
-	Err  string
-	done bool
+	Path   string
+	OK     bool
+	Dump   string
+	Err    string
+	Across bool
+	done   bool
 }
 
 // Text is the verdict as a driver prints it after its `==` line: `OK` and the dump's lines, or `ERR <text>`.
@@ -29,23 +30,32 @@ func (r Result) Text() string {
 
 // Reference is binwire.Verdict's verdict on file, a file of value v of package p, for a reader of mode holding held that opens it from bytes, its label `<value>.cbin` (ADR-0028 §9.6 Decision 2); a Go error is Verdict's own.
 func Reference(p *ir.Package, v *ir.Value, file []byte, mode binwire.Mode, held binwire.Held) (Result, error) {
-	label := v.Name + types.BinaryDataExt
+	r, _, err := verdict(p, v, file, mode, held)
+	return r, err
+}
+
+// verdict is Reference's verdict, and the refusal it is, nil when binwire accepts the file.
+func verdict(p *ir.Package, v *ir.Value, file []byte, mode binwire.Mode, held binwire.Held) (Result, *binwire.RefusalError, error) {
+	label := labelOf(v)
 	dump, err := binwire.Verdict(p, v, file, binwire.Reader{Label: label, Mode: mode, Held: held})
 	var r *binwire.RefusalError
 	switch {
 	case errors.As(err, &r):
-		return Result{Err: EscapeErr(r.Text(label)), done: true}, nil
+		return Result{Err: escapeErr(r.Text(label)), done: true}, r, nil
 	case err != nil:
-		return Result{}, err
+		return Result{}, nil, err
 	}
-	return Result{OK: true, Dump: dump}, nil
+	return Result{OK: true, Dump: dump}, nil, nil
 }
+
+// labelOf is the label of v's file for a reader that opens it from bytes, `<v>.cbin` (BINARY.md §6.5).
+func labelOf(v *ir.Value) string { return v.Name + types.BinaryDataExt }
 
 // errEscaper writes a refusal's text as one line: the backslash first, so the escapes are not escaped again.
 var errEscaper = strings.NewReplacer(backslash, backslash+backslash, lineEnd, backslash+letterLF, carriage, backslash+letterCR)
 
-// EscapeErr is a refusal's text as the one line after `ERR ` that a driver prints: the one place the expected side writes it.
-func EscapeErr(text string) string { return errEscaper.Replace(text) }
+// escapeErr is a refusal's text as the one line after `ERR ` that a driver prints: the one place the expected side writes it.
+func escapeErr(text string) string { return errEscaper.Replace(text) }
 
 // Agree reports two verdicts of the same full text (ADR-0028 §9.6 Decision 2): both accept with the same dump, or both refuse with the same text, its offset included; a refusal of the same variant elsewhere is no agreement.
 func Agree(got, want Result) bool { return got.Text() == want.Text() }

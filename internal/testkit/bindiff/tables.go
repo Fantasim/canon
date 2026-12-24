@@ -52,6 +52,13 @@ var directed = []candidate{
 	inTS(edited(opKey60, key60)),
 }
 
+// lateChunks are the directed files of a chunk past the first (BINARY.md §6.2 steps 1 to 4, in their order), kept after every other so that no tie is made of one another candidate gives.
+var lateChunks = []candidate{
+	stale(opLateStale, atFlip(lateRowByte)), sealed(opLateShort, lateShort), sealed(opLateEndBack, lateEndBack),
+	sealed(opLateEndPast, lateEndPast), sealed(opEndInNext, endInNext), edited(opLateGrow, lateGrow),
+	sealed(opLatePad, atPlace(latePad, 1)), edited(opLateRowGrow, lateRowGrow),
+}
+
 // tiePairs are TestFirstErrorOrder's pairs (BINARY.md §6, the total order), the first refused before the second.
 var tiePairs = pairsOf(tieText)
 

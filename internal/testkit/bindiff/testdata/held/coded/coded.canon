@@ -1,0 +1,16 @@
+/// A value whose refs name a load.defines table of its own alone.
+package coded
+
+local let codes = load.defines("codes.h", prefix: "C_")
+
+/// A use of a code.
+record Step {
+  /// The code.
+  code: ref codes
+}
+
+/// The step.
+let step: Step = { code: C_TWO }
+
+emit c { out: "@gen/c/coded", mode: data }
+emit bin { out: "@gen/bin/coded" }

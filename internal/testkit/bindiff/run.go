@@ -17,22 +17,43 @@ import (
 	"github.com/fantasim/canonlang/internal/value"
 )
 
-// Request is one line a driver reads (ADR-0028 §9.6 Decision 1): the value to open, then the file's path.
+// Request is one line a driver reads (ADR-0028 §9.6 Decision 1, ADR-0031 §5.2): the value to open, then the file's path; for a value of a snapshot, With is the rest of the line, the file of each other value of it, `<other>=<path>`, one space between two, as Snapshot.Request writes it.
 type Request struct {
 	Value, Path string
+	With        string
 }
 
-// Run runs cmd, a driver its caller built, on reqs: one `<value> <path>` line per request on its stdin, then its output parsed (Parse), one block per request in its order; ErrRequest, before it starts cmd, for a value or path that line cannot carry (empty, or holding a space, a line feed or a carriage return), ErrDriver when it fails, ErrProtocol when its blocks are not the requests' (ADR-0028 §9.6 Decision 1).
+// line is r as its driver reads it; false when a line cannot carry it: a path that carried refuses, a value holding one of the bytes it refuses, or a With that is not such a list.
+func (r Request) line() (string, bool) {
+	if !carried(r.Path) || strings.ContainsAny(r.Value, notCarried) {
+		return "", false
+	}
+	if r.With == "" {
+		return r.Value + reqSep + r.Path + lineEnd, true
+	}
+	for word := range strings.SplitSeq(r.With, reqSep) {
+		if name, path, ok := strings.Cut(word, withMark); !ok || !carried(name) || !carried(path) {
+			return "", false
+		}
+	}
+	return r.Value + reqSep + r.Path + reqSep + r.With + lineEnd, true
+}
+
+// carried reports a word a request's line can carry: not empty, and holding no space, line feed or carriage return.
+func carried(word string) bool { return word != "" && !strings.ContainsAny(word, notCarried) }
+
+// Run runs cmd, a driver its caller built, on reqs: one line per request on its stdin, then its output parsed (Parse), one block per request in its order; ErrRequest, before it starts cmd, for a request no line can carry (an empty path, or a word holding a space, a line feed or a carriage return), ErrDriver when it fails, ErrProtocol when its blocks are not the requests' (ADR-0028 §9.6 Decision 1).
 func Run(cmd *exec.Cmd, reqs []Request) ([]Result, error) { return runOn(cmd, reqs, runtime.GOOS) }
 
 // runOn is Run on the host goos: on Windows a driver's stdout is read with each \r\n folded to \n, since its C runtime writes text-mode lines (no dump holds a raw \r: a refusal's text is escaped, DECISIONS 719 and ADR-0028 §9.6 Decision 1).
 func runOn(cmd *exec.Cmd, reqs []Request, goos string) ([]Result, error) {
 	var in, out, stderr bytes.Buffer
 	for _, r := range reqs {
-		if r.Path == "" || strings.ContainsAny(r.Path, reqSep+lineEnd+carriage) || strings.ContainsAny(r.Value, reqSep+lineEnd+carriage) {
-			return nil, fmt.Errorf(whyWrapText, ErrRequest, fmt.Sprintf(whyQuoted, r.Value+reqSep+r.Path))
+		line, ok := r.line()
+		if !ok {
+			return nil, fmt.Errorf(whyWrapText, ErrRequest, fmt.Sprintf(whyQuoted, r.Value+reqSep+r.Path+reqSep+r.With))
 		}
-		in.WriteString(r.Value + reqSep + r.Path + lineEnd)
+		in.WriteString(line)
 	}
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = &in, &out, &stderr
 	if err := cmd.Run(); err != nil {
@@ -125,7 +146,7 @@ func closeLast(out []Result) error {
 	return nil
 }
 
-// HeldOf is the held-id set of a driver for emit e of package p, p as e's copy sees it (ir.CopyOf; BINARY.md §6.3, ADR-0028 §9.4 adjudication R23): every table, `<package>.<let>` with its entry keys, of each package p imports whose copy of e's target is baked or embedded and selects it; pkgs holds those packages. A Go or C++ copy also holds each load.defines table p's refs name, with its define names, whose values it carries (CODEGEN.md §5.8). Nil when it holds none.
+// HeldOf is the held-id set of a driver for emit e of package p, p as e's copy sees it (ir.CopyOf; BINARY.md §6.3, ADR-0028 §9.4 adjudication R23): every table, `<package>.<let>` with its entry keys, of each package p imports whose copy of e's target is baked or embedded and selects it; pkgs holds those packages. A copy that carries the values of the load.defines tables p's refs name (carriesDefines) holds each of them too, with its define names. Nil when it holds none.
 func HeldOf(pkgs []*ir.Package, p *ir.Package, e *ir.Emit) binwire.Held {
 	var held binwire.Held
 	for _, imp := range p.Imports {
@@ -135,10 +156,15 @@ func HeldOf(pkgs []*ir.Package, p *ir.Package, e *ir.Emit) binwire.Held {
 			held = tablesOf(held, pkgs[i], copyOf)
 		}
 	}
-	if e.Target == ir.TargetGo || e.Target == ir.TargetCpp {
+	if carriesDefines(e) {
 		held = definesOf(held, p)
 	}
 	return held
+}
+
+// carriesDefines reports an emit whose files hold the values of the load.defines tables its refs name: every Go and C++ one, and a C one in data mode alone (CODEGEN.md §5.8, §8a.12 CBS-07).
+func carriesDefines(e *ir.Emit) bool {
+	return e.Target == ir.TargetGo || e.Target == ir.TargetCpp || e.Target == ir.TargetC && e.Mode == ir.ModeData
 }
 
 // definesOf adds to held each load.defines table of p.Defines, with its define names: the key a ref to it carries (CODEGEN.md §5.8).

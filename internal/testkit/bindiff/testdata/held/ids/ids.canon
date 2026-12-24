@@ -18,4 +18,5 @@ let shades: [Tag] keyed by label = [{ label: "Dark" }]
 
 emit go { out: "@gen/go/ids", package: "ids", mode: baked }
 emit cpp { out: "@gen/cpp/ids/", mode: baked }
+emit c { out: "@gen/c/ids", mode: baked }
 emit ts { out: "@gen/ts/ids.ts", mode: types }

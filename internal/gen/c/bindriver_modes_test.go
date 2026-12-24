@@ -26,16 +26,11 @@ const walkedFormat = "walkmap before_kb=%d after_kb=%d scratch=%d\n"
 func goodLines(t *testing.T, b *dataBuild, name string) string {
 	t.Helper()
 	if b == snapsProject(t) {
-		good := b.opening(t, name)
-		l := lines{}
-		dir := t.TempDir()
-		for i, f := range good.files {
-			l.text = append(l.text, good.values[i].Name+"="+dataFile(t, dir, i, f))
-		}
-		first := strings.Replace(l.text[0], "=", " ", 1)
-		return strings.Join(append([]string{first}, l.text[1:]...), " ") + "\n"
+		l := b.linesOf(t, name)
+		l.add(t, name, 0, nil)
+		return linesText(l.reqs)
 	}
-	return b.corpus(t, name, b.good(t, name)).lines()
+	return linesText(b.corpus(t, name, b.good(t, name)).reqs)
 }
 
 // ADR-0031 §5.2, §5.5 (B2, B4, B5), CODEGEN.md §8a.12 CBR-11: over every good file, walk prints nothing, given the scratch it asks or the whole; alloc counts 0 bytes from the open to the walk's end, of a refused file too; walkmap over the mapped file writes at most dirtyBound KB beside the scratch.

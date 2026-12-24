@@ -18,6 +18,7 @@ let pick: Pick = { tag: red, code: C_ONE }
 
 emit go { out: "@gen/go/use", package: "use", mode: data }
 emit cpp { out: "@gen/cpp/use/", mode: data }
+emit c { out: "@gen/c/use", mode: data }
 emit ts { out: "@gen/ts/use.ts", mode: data }
 emit json { out: "@gen/json/" }
 emit bin { out: "@gen/bin/" }

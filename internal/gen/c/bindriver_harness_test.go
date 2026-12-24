@@ -219,11 +219,11 @@ func (c corpus) disagreements(t *testing.T, prog string) map[string]string {
 	return out
 }
 
-// lines are the lines asking for c's files.
-func (c corpus) lines() string {
+// linesText are the lines asking for reqs, as bindiff.Run writes them, for a mode whose output is not verdicts.
+func linesText(reqs []bindiff.Request) string {
 	var out strings.Builder
-	for _, r := range c.reqs {
-		out.WriteString(r.Value + " " + r.Path + "\n")
+	for _, r := range reqs {
+		out.WriteString(strings.TrimSuffix(r.Value+" "+r.Path+" "+r.With, " ") + "\n")
 	}
 	return out.String()
 }
