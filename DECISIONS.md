@@ -9365,3 +9365,9 @@ round 2", "PS1 review", "PS2 round 2"):
      Reason: a rename off the wire then its undo lost an annotation the author wrote, though the caller
      was promised every byte, and the two texts on a ref's spelling disagreed; both go the way that keeps
      what the author wrote (unit EDIT-UNDO, v0.5.3 run, 2026-12-24).
+
+786. **C data mode: a NULL file with a length is the caller's error (CODEGEN.md §8a.9, §8a.12 CBR-01,
+     CBR-14; follows 772, 784).** Open, ScratchSize and the snapshot's two functions trap when the
+     pointer to a file's bytes is NULL and its length is not 0, as an accessor traps on an index past the
+     count; NULL with the length 0 is an empty file, refused as any file too short. Reason: no text said
+     it, and reading through NULL is undefined where a trap is not (GEN-C-BINSNAP, v0.5.3 run, 2026-12-24).
