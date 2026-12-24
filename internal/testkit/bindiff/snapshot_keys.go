@@ -84,21 +84,3 @@ func keyText(t ir.TypeRef, key []byte) string {
 	}
 	return ""
 }
-
-// chained is the first of values keyed by a ref into another of them that has no codes, "" for none. A ref to it ends its chain at that other one, where binwire.Verdict looks the key up too (BINARY.md §6.3) and a snapshot's reader does not (CODEGEN.md §5.11), so Reference cannot tell a key the one lacks from a key the other does.
-func chained(p *ir.Package, values []*ir.Value) string {
-	for _, v := range values {
-		if v.Type.KeyedBy == nil {
-			continue
-		}
-		t := keyField(v).Type
-		if t.Kind != types.Ref {
-			continue
-		}
-		leaf := ir.RefLeaf(t)
-		if leaf.Coded == nil && leaf.Ref.Pkg == p.Name && slices.ContainsFunc(values, func(w *ir.Value) bool { return w != v && w.Name == leaf.Ref.Value }) {
-			return v.Name
-		}
-	}
-	return ""
-}

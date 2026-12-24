@@ -226,22 +226,25 @@ func TestRunRefusesARequestTheProtocolCannotCarry(t *testing.T) {
 	}
 }
 
-// ADR-0031 §5.2: a value of a snapshot is asked for with `<other>=<path>` for each other value after its own path, one line; Run refuses the words that would not read back as such a list (ErrRequest).
+// ADR-0031 §5.2: a value of a snapshot is asked for with `<other>=<path>` for each other value after its own path, one line; Run refuses the words that would not read back as such a list, a value named twice, the one asked for among them, and a request of no value (ErrRequest).
 func TestRunSnapshotLine(t *testing.T) {
-	run := func(with string) ([]bindiff.Result, error) {
+	run := func(value, with string) ([]bindiff.Result, error) {
 		cmd := exec.CommandContext(context.Background(), os.Args[0])
 		cmd.Env = append(os.Environ(), fakeDriver+"=echo")
-		return bindiff.Run(cmd, []bindiff.Request{{Value: "a", Path: "1.cbin"}, {Value: "a", Path: "2.cbin", With: with}})
+		return bindiff.Run(cmd, []bindiff.Request{{Value: value, Path: "1.cbin"}, {Value: "a", Path: "2.cbin", With: with}})
 	}
-	got, err := run("b=3.cbin c=/x=y/4.cbin")
+	got, err := run("a", "b=3.cbin c=/x=y/4.cbin")
 	want := []bindiff.Result{{Path: "1.cbin", OK: true, Dump: "a 1.cbin\n"}, {Path: "2.cbin", OK: true, Dump: "a 2.cbin b=3.cbin c=/x=y/4.cbin\n"}}
 	if err != nil || !sameResults(got, want) {
 		t.Errorf("the driver read %+v (%v)", got, err)
 	}
-	for _, with := range []string{"b", "b=", "=3.cbin", " b=3.cbin", "b=3.cbin ", "b=3.cbin  c=4.cbin", "b=3.cbin\n", "b=3\r.cbin", "b=3.cbin c"} {
-		if _, err := run(with); !errors.Is(err, bindiff.ErrRequest) {
+	for _, with := range []string{"b", "b=", "=3.cbin", " b=3.cbin", "b=3.cbin ", "b=3.cbin  c=4.cbin", "b=3.cbin\n", "b=3\r.cbin", "b=3.cbin c", "b=3.cbin b=4.cbin", "b=3.cbin c=4.cbin b=3.cbin", "a=3.cbin"} {
+		if _, err := run("a", with); !errors.Is(err, bindiff.ErrRequest) {
 			t.Errorf("with %q: %v, want ErrRequest", with, err)
 		}
+	}
+	if _, err := run("", "b=3.cbin"); !errors.Is(err, bindiff.ErrRequest) {
+		t.Errorf("a request of no value: %v, want ErrRequest", err)
 	}
 }
 
@@ -288,7 +291,7 @@ func sameResults(a, b []bindiff.Result) bool {
 	return true
 }
 
-// BINARY.md §6.3, ADR-0028 §9.4 (adjudication R23): a driver holds the tables of the packages its copy imports baked or embedded, with their keys; a copy whose import is in types mode holds none; a keyed list is no table. CODEGEN.md §5.8, §8a.12 CBS-07 (owed 112): a Go, C++ or C data driver also holds each load.defines table its package's refs name, with its define names: a C one with such a table alone, an imported one alone, both, and neither, a baked C copy none; a TypeScript one none.
+// BINARY.md §6.3, ADR-0028 §9.4 (adjudication R23): a driver holds the tables of the packages its copy imports baked or embedded, with their keys; a copy whose import is in types mode holds none; a keyed list is no table; ids' copies select shades alone, and hold tags' ids all the same (DECISIONS 413, CODEGEN.md §2.1, §5.3). CODEGEN.md §5.8, §8a.12 CBS-07 (owed 112): a Go, C++ or C data driver also holds each load.defines table its package's refs name, with its define names: a C one with such a table alone, an imported one alone, both, and neither, a baked C copy none; a TypeScript one none.
 func TestHeldOf(t *testing.T) {
 	pkgs, errText := analyze(fixture.Project(t, "testdata/held"))
 	if errText != "" {

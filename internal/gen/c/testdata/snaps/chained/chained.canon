@@ -1,0 +1,110 @@
+/// Lists keyed by refs into a table that reloads, one of them read with it and one opened alone, and refs to both read before and after them: a ref is looked up in the value it names, where the snapshot reads that one, never in the one its chain ends at (CODEGEN.md §5.8, §5.11, §8a.12 CBR-02, CBR-14).
+package chained
+
+/// A quay.
+record Quay {
+  /// Its ship, of the list opened alone.
+  ship: ref ships
+  /// Its boat, of the list read with the ports.
+  boat: ref boats?
+}
+
+/// The quays, read before what they name.
+@reload
+let quays: table Quay = {
+  old { ship: coast, boat: north }
+}
+
+/// A port.
+record Port {
+  /// Its boat, a ref back into a list keyed by a port.
+  boat: ref boats?
+}
+
+/// The ports.
+@reload
+let ports: table Port = {
+  north { boat: south }
+  south { boat: none }
+  coast { boat: none }
+}
+
+/// A ship, keyed by its port.
+record Ship {
+  /// Its port.
+  port: ref ports
+}
+
+/// The ships, which do not reload.
+let ships: [Ship] keyed by port = [{ port: south }, { port: coast }]
+
+/// A boat, keyed by its port.
+record Boat {
+  /// Its port.
+  port: ref ports
+}
+
+/// The boats.
+@reload
+let boats: [Boat] keyed by port = [{ port: south }, { port: north }]
+
+/// A tug, keyed by the boat it follows.
+record Tug {
+  /// Its boat.
+  boat: ref boats
+}
+
+/// The tugs: a ref to one ends its chain two values on.
+@reload
+let tugs: [Tug] keyed by boat = [{ boat: north }]
+
+/// A dock.
+record Dock {
+  /// Its ship, of the list opened alone.
+  ship: ref ships
+  /// Its boat, of the list read with the ports.
+  boat: ref boats?
+  /// Its tug.
+  tug: ref tugs?
+}
+
+/// The docks, read after what they name.
+@reload
+let docks: table Dock = {
+  east { ship: coast, boat: south, tug: north }
+}
+
+/// A route, whose refs stand where a class's own loader checks none: below a second list, in a map's values.
+record Route {
+  /// Its ports, by leg.
+  legs: [[ref ports]]
+  /// Its boats by name.
+  by: {String: ref boats}
+}
+
+/// The routes.
+@reload
+let routes: table Route = {
+  long { legs: [[], [south, north]], by: { "b": north, "a": south } }
+}
+
+/// A chart, the class of a value that reloads and of one that does not.
+record Chart {
+  /// Its port.
+  at: ref ports
+}
+
+/// The charts.
+@reload
+let charts: table Chart = {
+  tide { at: south }
+}
+
+/// The drafts, opened alone.
+let drafts: table Chart = {
+  first { at: north }
+}
+
+emit bin { out: "@out/bin/chained" }
+emit c { out: "@out/c/chained", mode: data }
+emit cpp { out: "@out/cpp/chained", namespace: "cs::chained", mode: data }

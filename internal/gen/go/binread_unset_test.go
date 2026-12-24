@@ -28,7 +28,10 @@ record Item {
 let items: table Item = {
 %s}
 
-emit go { out: "@out/go/lib", package: "lib" }
+/// An item of its own, all the emit writes: the reader holds the items' ids though values leaves them out (DECISIONS 413).
+let first: Item = { rank: 1 }
+
+emit go { out: "@out/go/lib", package: "lib", values: [first] }
 `
 
 // unsetSrc is package uz, in data mode: zones, keyed by an id of lib, whose rows hold refs to themselves as a map's keys, as the keys of keyed lists inside a value, of one record keyed by either of its fields and of one holding lists of itself, as the key of a record whose reader is cut, and as a union's base, whose literal is the id's first member; %s are Wide's fields before its key, then the zones.

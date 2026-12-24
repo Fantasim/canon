@@ -31,6 +31,7 @@ var directedFiles = []directedFile{
 	{"vec.cells", "chunkChecksum.lateStale"}, {"vec.cells", "rowEnd.lateShort"}, {"vec.cells", "rowEnd.lateEndBack"},
 	{"vec.cells", "rowEnd.lateEndPast"}, {"vec.cells", "rowEnd.endInNext"}, {"vec.cells", "chunkLength.lateGrow"},
 	{"vec.cells", "padding.latePad"}, {"vec.cells", "rowLength.lateRowGrow"},
+	{"vec.squares", "keyField.lateOther"}, {"vec.marks", "codeField.lateOther"},
 	{"fix.awards", "keyField.set"}, {"coded.badges", "codeField.set"}, {"vec.scalars", "truncated.set"},
 	{"vec.scalars", "varintLong.tenth"}, {"vec.scalars", "varintPadded.padded"}, {"fix.probe", "intRange.v256"},
 	{"coded.rewards", "intRange.int32Past"}, {"fix.slots", "boolByte.set"}, {"vec.scalars", "float.nan"},

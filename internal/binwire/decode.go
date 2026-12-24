@@ -15,15 +15,16 @@ func Decode(file []byte, p *ir.Package, v *ir.Value, held Held) (*Doc, error) {
 	return decode(reading{file: file, n: int64(len(file)), p: p, v: v, held: held})
 }
 
-// reading is what one decode reads: the file and the length it claims (a test claims a length no slice is made of), the package and its value, the held tables, the listing that records each item when it is not nil, and whether it reads in Verdict's TypeScript mode.
+// reading is what one decode reads: the file and the length it claims (a test claims a length no slice is made of), the package and its value, the held tables, the collections of other files its refs are looked up in (Reader.Across; nil for Decode), the listing that records each item when it is not nil, and whether it reads in Verdict's TypeScript mode.
 type reading struct {
-	file []byte
-	n    int64
-	p    *ir.Package
-	v    *ir.Value
-	held Held
-	list *listing
-	ts   bool
+	file   []byte
+	n      int64
+	p      *ir.Package
+	v      *ir.Value
+	held   Held
+	across Held
+	list   *listing
+	ts     bool
 }
 
 // decode is Decode of what r reads.
@@ -35,7 +36,7 @@ func decode(r reading) (*Doc, error) {
 	if r.v.Name == r.p.FnsValue {
 		fns = storedFns(r.p.Fns)
 	}
-	d := &decoder{file: r.file, n: r.n, v: r.v, fns: fns, held: r.held, home: r.p.Name, listed: r.list, plans: plans{}, ts: r.ts}
+	d := &decoder{file: r.file, n: r.n, v: r.v, fns: fns, held: r.held, across: r.across, home: r.p.Name, listed: r.list, plans: plans{}, ts: r.ts}
 	d.doc = &Doc{v: r.v, fns: d.fns}
 	err := d.read()
 	var refusal *RefusalError
@@ -56,6 +57,7 @@ type decoder struct {
 	v       *ir.Value
 	fns     []*ir.ExportFn
 	held    Held
+	across  Held
 	home    string
 	listed  *listing
 	doc     *Doc

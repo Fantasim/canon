@@ -31,7 +31,10 @@ let items: table Item = {
   axe { rank: 2 }
 }
 
-emit cpp { out: "@out/cpp/lib", namespace: "un::lib", mode: baked }
+/// An item of its own, all the emit writes: the reader holds the items' ids though values leaves them out (DECISIONS 413).
+let first: Item = { rank: 1 }
+
+emit cpp { out: "@out/cpp/lib", namespace: "un::lib", mode: baked, values: [first] }
 `
 
 // unsetSrc is package uz, in data mode: zones, keyed by an id of lib, whose rows hold refs to it as a map's keys, as the keys of nested keyed lists, one record of two lists keyed by either of its fields and one holding lists of itself, and as a union's base; %s are fields of Wide, a record wide enough for its reader to be cut, keyed by its last field.

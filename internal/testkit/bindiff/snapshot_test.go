@@ -1,7 +1,9 @@
 package bindiff_test
 
 import (
+	"encoding/binary"
 	"errors"
+	"fmt"
 	"regexp"
 	"slices"
 	"strconv"
@@ -31,7 +33,7 @@ type snap struct {
 // snaps holds what snapsOf built.
 var snaps memo.Memo[map[string]snap]
 
-// snapsOf are the snapshots of snapshotDir's packages paths and snaps, read by their C data copies.
+// snapsOf are the snapshots of snapshotDir's packages chained, paths and snaps, read by their C data copies.
 func snapsOf(t *testing.T) map[string]snap {
 	t.Helper()
 	return snaps.Get(t, "the snapshots", func() map[string]snap {
@@ -41,7 +43,7 @@ func snapsOf(t *testing.T) map[string]snap {
 		}
 		out := map[string]snap{}
 		for _, p := range pkgs {
-			if p.Name != "paths" && p.Name != "snaps" {
+			if !slices.Contains([]string{"chained", "paths", "snaps"}, p.Name) {
 				continue
 			}
 			c := slices.IndexFunc(p.Emits, func(e *ir.Emit) bool { return e.Target == ir.TargetC })
@@ -149,6 +151,7 @@ var acrossCases = []across{
 	{"the rows of two, the first's", "snaps", []damage{{"trees", "trees[0].at", "\x04hilt"}, {"places", "places[0].tree", "\x03oat"}}, "places", "trees", "trees[0].at", "Tree.at", "hilt"},
 	{"a head after a row", "snaps", []damage{{"trees", "trees[0].at", "\x04hilt"}, {"homes", "key 0", "\xff"}}, "trees", "homes", "key 0", "", ""},
 	{"a table no file of it holds", "snaps", []damage{{"places", "places[0].town", "\x03oat"}}, "places", "places", "places[0].town", "", ""},
+	{"a table no file of it holds, another value asked", "snaps", []damage{{"places", "places[0].town", "\x03oat"}}, "trees", "places", "places[0].town", "", ""},
 }
 
 // text is the refusal c is owed.
@@ -183,6 +186,39 @@ func TestSnapshotReference(t *testing.T) {
 			if err != nil || errAll != nil || !got.OK || got != alone {
 				t.Errorf("%s.%s: %+v (%v), want binwire's dump", name, v.Name, got, errAll)
 			}
+		}
+	}
+}
+
+// BINARY.md §6.2 step 1, CODEGEN.md §5.11 (ADR-0031 §5.2): a file refused for its first chunk's checksum is not refused in its head, whatever turning a byte of that chunk makes of it: here the checksum is that of the chunk with bit 0 of its first rowEnd turned, and that rowEnd is wrong too, so the turned file is refused `rowEnd`. The head of a later file is judged before the chunk.
+func TestSnapshotStaleChunk(t *testing.T) {
+	s := snapsOf(t)["paths"]
+	files := slices.Clone(s.files)
+	h := int(binary.LittleEndian.Uint32(files[0][16:]))
+	stale := slices.Clone(files[0])
+	stale[h+3] = 0x40
+	stale = bindiff.Reseal(stale)
+	turned := slices.Clone(stale)
+	stale[h] ^= 1
+	head := slices.Clone(files[1])
+	head[20] ^= 1
+	refused := func(i int, file []byte) string {
+		r, err := bindiff.Reference(s.p, s.values[i], file, binwire.Strict, s.held)
+		if err != nil || r.OK {
+			t.Fatalf("binwire accepts the damaged file of %s (%v)", s.values[i].Name, err)
+		}
+		return r.Err
+	}
+	if at := refused(0, turned); !strings.Contains(at, fmt.Sprintf(": byte %d:", h)) || at == refused(0, stale) {
+		t.Fatalf("the turned file is refused %q, want its first rowEnd", at)
+	}
+	for _, c := range []struct {
+		name string
+		file []byte
+		want string
+	}{{"a later file's head damaged", head, refused(1, head)}, {"alone", files[1], refused(0, stale)}} {
+		if got, err := s.ref.Reference(0, [][]byte{stale, c.file}); err != nil || got.Err != c.want || got.Across {
+			t.Errorf("%s: %+v (%v), want %q", c.name, got, err, c.want)
 		}
 	}
 }
@@ -332,15 +368,32 @@ func TestSnapshotNeedsGoodFiles(t *testing.T) {
 	}
 }
 
-// BINARY.md §6.3, CODEGEN.md §5.11 (DECISIONS 774): a value keyed by a ref into another value of the snapshot, one with no codes, is one Snapshot cannot judge refs to: ErrChained.
+// chainedCases are snapshots of values keyed by refs into one of them, some of their files damaged: the refusal at the item path of file's rows, "" where a snapshot's reader accepts them all.
+var chainedCases = []across{
+	{name: "a list outside the snapshot, its chain's end inside", made: []damage{{"ports", "key 2", "coasl"}}, asked: "docks"},
+	{"a list keyed by a ref whose key goes", "chained", []damage{{"ports", "key 0", "nerth"}}, "docks", "boats", "boats[1].port", "Boat.port", "north"},
+	{"a target without the key its chain's end holds, before", "chained", []damage{{"boats", "key 1", "coast"}, {"boats", "boats[1].port", "\x05coast"}}, "boats", "quays", "quays[0].boat", "Quay.boat", "north"},
+	{"a target without the key its chain's end holds, after", "chained", []damage{{"docks", "docks[0].tug", "\x05south"}}, "docks", "docks", "docks[0].tug", "Dock.tug", "south"},
+	{"a key none holds", "chained", []damage{{"docks", "docks[0].boat", "\x05sauth"}}, "docks", "docks", "docks[0].boat", "Dock.boat", "sauth"},
+	{"a key below a second list", "chained", []damage{{"routes", "routes[0].legs[1][0]", "\x05sauth"}}, "routes", "routes", "routes[0].legs[1][0]", "Route.legs[][]", "sauth"},
+	{"a ref of a class a value that does not reload holds too", "chained", []damage{{"charts", "charts[0].at", "\x05sauth"}}, "charts", "charts", "charts[0].at", "Chart.at", "sauth"},
+	{name: "a key none holds of a list outside the snapshot", made: []damage{{"quays", "quays[0].ship", "\x05coasl"}}, asked: "quays"},
+}
+
+// CODEGEN.md §5.8, §5.11, §8a.12 CBR-02, CBR-14, BINARY.md §6 (ADR-0031 §5.2): in a snapshot a ref is looked up in its own target where the snapshot reads that one, never in the value its chain ends at: one into a list no file of it holds is a key alone, whatever the chain's end holds; one into a list it reads is refused where that list lacks the key, though the chain's end has it.
 func TestSnapshotChained(t *testing.T) {
-	pkgs, errText := analyze(fixture.Project(t, "testdata/held"))
-	if errText != "" {
-		t.Fatal(errText)
-	}
-	i := slices.IndexFunc(pkgs, func(p *ir.Package) bool { return p.Name == "chained" })
-	s := reloadsOf(t, pkgs[i])
-	if _, err := bindiff.NewSnapshot(s.p, s.values, s.files, nil); !errors.Is(err, bindiff.ErrChained) || !strings.Contains(err.Error(), "ships") {
-		t.Errorf("ships keyed by ports: %v, want ErrChained", err)
+	s := snapsOf(t)["chained"]
+	for _, c := range chainedCases {
+		files, i := s.damaged(t, c.made), s.at(c.asked)
+		want, err := bindiff.Reference(s.p, s.values[i], files[i], binwire.Strict, s.held)
+		if err != nil || !want.OK {
+			t.Fatalf("%s: binwire refuses %s alone: %s (%v)", c.name, c.asked, want.Err, err)
+		}
+		if c.key != "" {
+			want = bindiff.Result{Err: c.text(t, s, files), Across: true}
+		}
+		if got, err := s.ref.Reference(i, files); err != nil || got.Text() != want.Text() || got.Across != want.Across {
+			t.Errorf("%s: %+v (%v), want %+v", c.name, got, err, want)
+		}
 	}
 }

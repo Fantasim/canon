@@ -39,7 +39,7 @@ const (
 // The values of the vectors' packages a data emit can select: `rewards` of coded is a list (E8015), and `scalars` of vec holds a UInt64 past 2^53, which a TypeScript module refuses to hold (E8101); the files of the others are read by binwire alone (ADR-0028 §9.8).
 const (
 	codedValues = "values: [badges, streams, awards]"
-	vecTSValues = "values: [opts, drop, statuses, cells, misc, probe]"
+	vecTSValues = "values: [opts, drop, statuses, cells, squares, marks, misc, probe]"
 )
 
 // vectorEmits are the data emits of each target the vectors' packages with a selectable value get (ADR-0028 §9.8).

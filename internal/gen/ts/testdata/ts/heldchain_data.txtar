@@ -16,7 +16,10 @@ let items: table Item = {
   bow { rank: 3 }
 }
 
-emit ts { out: "@features/lib/lib.ts" }
+/// An item of its own, all the emit writes: the reader holds the items' ids though values leaves them out (DECISIONS 413).
+let first: Item = { rank: 1 }
+
+emit ts { out: "@features/lib/lib.ts", values: [first] }
 -- hc/hc.canon --
 /// Zones keyed by an item of lib, each naming a zone, and a link naming a zone.
 package hc
@@ -825,34 +828,6 @@ export interface CanonTable<K, T> {
   find(key: K): T | null;
 }
 
-/** A row of a table: its record, with this table's id and retired flag present. */
-export type CanonRow<T, K> = Omit<T, "id" | "retired"> & { readonly id: K; readonly retired: boolean };
-
-/** A table or keyed list, and a lookup per @stable field (`by`: the method name to the field's property): each an index built once, never a scan (CODEGEN.md §5.9). */
-function canonTable<K, T, B extends Record<string, keyof T> = {}>(rows: ReadonlyArray<T>, keyOf: (row: T) => K, by?: B): CanonTable<K, T> & { readonly [P in keyof B]: (value: T[B[P]]) => T | null } {
-  const index = new Map<K, number>();
-  rows.forEach((row, i) => index.set(keyOf(row), i));
-  const table: CanonTable<K, T> = {
-    length: rows.length,
-    all: rows,
-    at: (i: number): T => rows[i],
-    find: (key: K): T | null => {
-      const i = index.get(key);
-      return i === undefined ? null : rows[i];
-    },
-  };
-  const lookups: Record<string, (value: unknown) => T | null> = {};
-  for (const [name, prop] of Object.entries((by ?? {}) as Record<string, keyof T>)) {
-    const at = new Map<unknown, number>();
-    rows.forEach((row, i) => at.set(row[prop], i));
-    lookups[name] = (value: unknown): T | null => {
-      const i = at.get(value);
-      return i === undefined ? null : rows[i];
-    };
-  }
-  return Object.freeze({ ...table, ...lookups }) as CanonTable<K, T> & { readonly [P in keyof B]: (value: T[B[P]]) => T | null };
-}
-
 /** Deep-freezes plain objects and arrays (CanonMaps are already read-only). */
 function canonFreeze<T>(x: T): T {
   if (typeof x === "object" && x !== null && !Object.isFrozen(x)) {
@@ -860,11 +835,6 @@ function canonFreeze<T>(x: T): T {
     for (const v of Object.values(x)) canonFreeze(v);
   }
   return x;
-}
-
-/** A list of composites, each element typed as T on its own: no union of literal element types (DECISIONS 370). */
-function canonList<T>(build: ($r: (x: T) => T) => ReadonlyArray<T>): ReadonlyArray<T> {
-  return build((x) => x);
 }
 // ---------------------------------------------------------------------------
 
@@ -874,15 +844,9 @@ export const ItemIdLiveMembers: ReadonlyArray<ItemId> = /*#__PURE__*/ Object.fre
 
 /** An item. */
 export interface Item {
-  readonly id?: ItemId;
-  readonly retired?: boolean;
   /** Its rank. */
   readonly rank: number;
 }
 
-/** The items. */
-export const items: CanonTable<ItemId, CanonRow<Item, ItemId>> = /*#__PURE__*/ canonTable(/*#__PURE__*/ canonFreeze(/*#__PURE__*/ canonList<CanonRow<Item, ItemId>>(($r) => [
-  $r({ id: "sword", retired: false, rank: 1 }),
-  $r({ id: "axe", retired: false, rank: 2 }),
-  $r({ id: "bow", retired: false, rank: 3 }),
-])), ($e) => $e.id);
+/** An item of its own, all the emit writes: the reader holds the items' ids though values leaves them out (DECISIONS 413). */
+export const first: Item = /*#__PURE__*/ canonFreeze<Item>({ rank: 1 });

@@ -1,4 +1,4 @@
-/// What the snapshot fixtures read as another package's, its emits baked: a table held by its closed id, an enum, a record.
+/// What the snapshot fixtures read as another package's, its emits baked: a table held by its closed id, which its emits' values leave out (DECISIONS 413), an enum, a record.
 package realm
 
 /// A tide.
@@ -25,5 +25,8 @@ let towns: table Town = {
   ash { size: 1 }
 }
 
-emit c { out: "@out/c/realm" }
-emit cpp { out: "@out/cpp/realm", namespace: "cs::realm", mode: baked }
+/// The first spot, all the emits write.
+let first: Spot = { x: 3, tide: high }
+
+emit c { out: "@out/c/realm", values: [first] }
+emit cpp { out: "@out/cpp/realm", namespace: "cs::realm", mode: baked, values: [first] }

@@ -83,6 +83,18 @@ record Cell {
 /// Vector 5: c000 … c299, n = 0 … 299, sq = n² when n is a multiple of 3.
 let cells: table Cell = load("cells.json")
 
+/// Beyond §11's ten: the cells as a keyed list, a key field in two chunks.
+let squares: [Cell] keyed by n = [{ ...c } for c in cells]
+
+/// A row with a code.
+record Mark {
+  n: UInt16 @stable
+  sq: Int?
+}
+
+/// Beyond §11's ten: the cells as a coded table, a code field in two chunks.
+let marks: stable table Mark = load("cells.json")
+
 /// Vector 6.
 record Misc {
   weights: {Element: Float32}

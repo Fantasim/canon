@@ -96,7 +96,7 @@ func vectorsProject(t *testing.T) *dataBuild {
 	})
 }
 
-// BINARY.md §11, §6 (ADR-0031 §5.2): the drivers of the vectors' packages print for each vector and each hostile file kept beside them what binwire.Verdict says in strict mode; the files of no vector are left out but those of unreadable.
+// BINARY.md §11, §6 (ADR-0031 §5.2): the drivers of the vectors' packages print for each vector, each hostile file kept beside them and its directed hostile set, three values of two chunks among them, what binwire.Verdict says in strict mode; the files of no vector are left out but those of unreadable.
 func TestCBinDriverVectors(t *testing.T) {
 	t.Parallel()
 	b := vectorsProject(t)
@@ -118,7 +118,7 @@ func TestCBinDriverVectors(t *testing.T) {
 			if values := cEmit(g.p).Values; values != nil && !slices.Contains(values, g.v.Name) {
 				continue
 			}
-			asks = append(append(asks, g), codedVectors(t, g)...)
+			asks = slices.Concat(asks, []asked{g}, codedVectors(t, g), hostile(t, []asked{g}, 0))
 			delete(left, g.name)
 		}
 		sets[i] = b.corpus(t, name, asks)

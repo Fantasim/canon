@@ -23,4 +23,22 @@ record Link {
 /// A link.
 let link: Link = { to: axe }
 
+/// Zones under a value.
+record Set {
+  /// Its zones.
+  zones: [Zone] keyed by item
+}
+
+/// A value holding zones.
+let set: Set = { zones: [{ item: axe, next: sword }] }
+
+/// A link to a zone of set.
+record Via {
+  /// Its zone, a ref through a `let` path.
+  to: ref set.zones
+}
+
+/// A link through a path.
+let via: Via = { to: axe }
+
 emit bin { out: "bin/" }

@@ -1,4 +1,4 @@
-/// A table whose closed ids a copy holds when its emit is baked.
+/// A table whose closed ids a copy holds when its emit is baked, though no emit's values name it (DECISIONS 413).
 package ids
 
 /// A tag.
@@ -13,10 +13,10 @@ let tags: table Tag = {
   blue { label: "Blue" }
 }
 
-/// A keyed list: no closed id.
+/// A keyed list, all the emits write: no closed id.
 let shades: [Tag] keyed by label = [{ label: "Dark" }]
 
-emit go { out: "@gen/go/ids", package: "ids", mode: baked }
-emit cpp { out: "@gen/cpp/ids/", mode: baked }
-emit c { out: "@gen/c/ids", mode: baked }
-emit ts { out: "@gen/ts/ids.ts", mode: types }
+emit go { out: "@gen/go/ids", package: "ids", mode: baked, values: [shades] }
+emit cpp { out: "@gen/cpp/ids/", mode: baked, values: [shades] }
+emit c { out: "@gen/c/ids", mode: baked, values: [shades] }
+emit ts { out: "@gen/ts/ids.ts", mode: types, values: [shades] }

@@ -10,7 +10,7 @@ import (
 	"github.com/fantasim/canonlang/internal/types"
 )
 
-// Result is a reader's verdict on one file as a driver prints it (ADR-0028 §9.6 Decision 1): the file's path, then its verdict dump when it accepts the file, else its refusal's text. Across marks an expected one that is DECISIONS 688's, a snapshot's `noEntry` at a ref whose key binwire accepts (Snapshot.Reference): a driver agrees with it as with any other, by its whole text, and it is counted apart.
+// Result is a reader's verdict on one file as a driver prints it (ADR-0028 §9.6 Decision 1): the file's path, then its verdict dump when it accepts the file, else its refusal's text. Across marks an expected one that is DECISIONS 688's, a snapshot's `noEntry` at a ref whose key a reader of the file alone accepts (Snapshot.Reference): a driver agrees with it as with any other, by its whole text, and it is counted apart.
 type Result struct {
 	Path   string
 	OK     bool
@@ -30,18 +30,18 @@ func (r Result) Text() string {
 
 // Reference is binwire.Verdict's verdict on file, a file of value v of package p, for a reader of mode holding held that opens it from bytes, its label `<value>.cbin` (ADR-0028 §9.6 Decision 2); a Go error is Verdict's own.
 func Reference(p *ir.Package, v *ir.Value, file []byte, mode binwire.Mode, held binwire.Held) (Result, error) {
-	r, _, err := verdict(p, v, file, mode, held)
+	r, _, err := verdict(p, v, file, binwire.Reader{Mode: mode, Held: held})
 	return r, err
 }
 
-// verdict is Reference's verdict, and the refusal it is, nil when binwire accepts the file.
-func verdict(p *ir.Package, v *ir.Value, file []byte, mode binwire.Mode, held binwire.Held) (Result, *binwire.RefusalError, error) {
-	label := labelOf(v)
-	dump, err := binwire.Verdict(p, v, file, binwire.Reader{Label: label, Mode: mode, Held: held})
+// verdict is the verdict on file, a file of value v of package p, of reader, its label `<value>.cbin`, and the refusal it is, nil when it accepts the file.
+func verdict(p *ir.Package, v *ir.Value, file []byte, reader binwire.Reader) (Result, *binwire.RefusalError, error) {
+	reader.Label = labelOf(v)
+	dump, err := binwire.Verdict(p, v, file, reader)
 	var r *binwire.RefusalError
 	switch {
 	case errors.As(err, &r):
-		return Result{Err: escapeErr(r.Text(label)), done: true}, r, nil
+		return Result{Err: escapeErr(r.Text(reader.Label)), done: true}, r, nil
 	case err != nil:
 		return Result{}, nil, err
 	}

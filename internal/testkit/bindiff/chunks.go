@@ -75,3 +75,12 @@ func lateRowGrow(m *model) bool {
 	}
 	return row > 0
 }
+
+// lateOther gives the last chunk's first row the bytes of the row before it, the last of another chunk: its key field or code field then differs from the key its own head holds, and a value that has neither holds two equal rows, which is no fault.
+func lateOther(m *model) bool {
+	row := lateRow(len(m.rows))
+	if row > 0 {
+		m.rows[row] = m.rows[row-1]
+	}
+	return row > 0
+}

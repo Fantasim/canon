@@ -10,7 +10,7 @@ import (
 	"github.com/fantasim/canonlang/internal/types"
 )
 
-// ref is a ref's key at its chain's leaf (BINARY.md §4.9): a coded table's code, within its code type (`intRange`) then held by a member (`unknownValue`), else the key; then, coded or not, a key the held set lacks for the table the chain ends at, or for the ref's own target, is `unknownValue` (heldLacks), and only then a ref into the file's own value finds its key in the key column (`noEntry`): the order a coded ref has (§6.3, DECISIONS 689). Other refs are not looked up.
+// ref is a ref's key at its chain's leaf (BINARY.md §4.9): a coded table's code, within its code type (`intRange`) then held by a member (`unknownValue`), else the key; then, coded or not, a key the held set lacks for the table the chain ends at, or for the ref's own target, is `unknownValue` (heldLacks), and only then a ref into the file's own value finds its key in the key column, and one into a collection the reader holds of another file in that collection (Reader.Across; its own target alone, never the one its chain ends at), else `noEntry`: the order a coded ref has (§6.3, DECISIONS 689). Other refs are not looked up.
 func (d *decoder) ref(t *ir.TypeRef) (Node, error) {
 	defer d.restoreBig(d.refBig(t))
 	at := d.cur.pos
@@ -23,7 +23,7 @@ func (d *decoder) ref(t *ir.TypeRef) (Node, error) {
 	if (d.heldLacks(&leaf, key) || d.heldLacks(t, key)) && kept(vUnknownValue) {
 		return Node{}, refuseAt(vUnknownValue, int64(at), d.site.text(), key)
 	}
-	if d.selfRef(t) && !d.hasKey(node) && kept(vNoEntry) {
+	if (d.selfRef(t) && !d.hasKey(node) || d.lacks(d.across, t, key)) && kept(vNoEntry) {
 		return Node{}, refuseAt(vNoEntry, int64(at), d.site.text(), key)
 	}
 	return node, nil
@@ -53,13 +53,18 @@ func refKeyWire(t *ir.TypeRef, node Node) string {
 	return keyWire(kt, node.kids[0])
 }
 
-// heldLacks reports a key the held set lacks for the table a ref of type t names, `<package>.<let>`: false when it names none, for a ref into a load.defines table outside a value a define value getter reads (CODEGEN.md §5.8), and for a ref into the file's own value, whose key column alone holds its keys (BINARY.md §6.3).
+// heldLacks reports a key the held set lacks for the table a ref of type t names: false for a ref into a load.defines table outside a value a define value getter reads (CODEGEN.md §5.8).
 func (d *decoder) heldLacks(t *ir.TypeRef, key string) bool {
+	return (d.define || !ir.DefinesRef(*t)) && d.lacks(d.held, t, key)
+}
+
+// lacks reports a key that set lacks for the collection a ref of type t names itself, `<package>.<let>`: false when set does not name it, for a ref through a `let` path, and for one into the file's own value, whose key column alone holds its keys (BINARY.md §6.3).
+func (d *decoder) lacks(set Held, t *ir.TypeRef, key string) bool {
 	r := t.Ref
-	if r == nil || r.Value == "" || len(r.Path) > 0 || (ir.DefinesRef(*t) && !d.define) || d.selfRef(t) {
+	if r == nil || r.Value == "" || len(r.Path) > 0 || d.selfRef(t) {
 		return false
 	}
-	keys, ok := d.held[qualified(r.Pkg, r.Value)]
+	keys, ok := set[qualified(r.Pkg, r.Value)]
 	return ok && !keys[key]
 }
 

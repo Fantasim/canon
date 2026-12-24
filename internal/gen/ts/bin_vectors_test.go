@@ -20,8 +20,8 @@ const (
 	binMutateStride = 37
 	binMutateHead   = 640
 	binOpenPrefix   = "open"
-	// binVectorsSelected are V1-V6, V8 and V9, and the two values beside the ten, vec.probe and coded.awards.
-	binVectorsSelected = 10
+	// binVectorsSelected are V1-V6, V8 and V9, and the four values beside the ten, vec.squares, vec.marks, vec.probe and coded.awards.
+	binVectorsSelected = 12
 )
 
 // binMasks are the bit flips each mutated byte gets.

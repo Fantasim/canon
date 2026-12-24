@@ -174,6 +174,7 @@ const (
 	opLateGrow    = "lateGrow"
 	opLatePad     = "latePad"
 	opLateRowGrow = "lateRowGrow"
+	opLateOther   = "lateOther"
 )
 
 // The directed files' values: a magic byte's flip, `#` for the identifier's `@`, the digits of a fingerprint, flag bit
@@ -290,11 +291,9 @@ const (
 	tieTries = 8
 )
 
-// unknownValue is the variant of a ref a held table lacks (BINARY.md §6.3), the only one Hostile keeps from a held reading; siteArg and keyArg are the places of its site and its key among its arguments, after the offset. chunkChecksum is that of a chunk whose bytes are not those its checksum is of (§6.2 step 1).
+// unknownValue is the variant of a ref a held table lacks (BINARY.md §6.3), the only one Hostile keeps from a held reading. chunkChecksum is that of a chunk whose bytes are not those its checksum is of (§6.2 step 1).
 const (
 	unknownValue  = "unknownValue"
-	siteArg       = 1
-	keyArg        = 2
 	chunkChecksum = "chunkChecksum"
 )
 

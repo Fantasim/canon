@@ -44,10 +44,12 @@ var vectors = []vector{
 	{"coded", "rewards", 88, "2453059abeaafcf0ef7111bb5c3db7d12e1881d1df09915c87f410ca2262dce5", fpRewards},
 }
 
-// extraVectors are values added beside BINARY.md §11's ten, so that the vectors' hostile set reaches every tie the order closes with a value a driver reads (ADR-0028 §9.6): their sizes and digests are the goldens', not the specification's.
+// extraVectors are values added beside BINARY.md §11's ten, so that the vectors' hostile set reaches every tie the order closes with a value a driver reads (ADR-0028 §9.6), and a key field and a code field of a chunk past the first: their sizes and digests are the goldens', not the specification's.
 var extraVectors = []vector{
 	{"vec", "probe", 104, "7ca670d86e67520ced6eba1a0951038e68a86595fd14311ce9f8cf1c3d1df806", ""},
 	{"coded", "awards", 104, "c53abe42a0a154df47e9b72114a32c74c32cfe0c3f29e1cb41f66dcd4d813b67", ""},
+	{"vec", "squares", 5976, "f364980ce5bff2f11bac4c063324a28ed4a9e3d86dc86f69ca4e25a369a0c6c9", ""},
+	{"vec", "marks", 5952, "5bf420b8fbe5079e9cd678279a736521a1b6a4e637ec2c27e2d4fd36f8077b93", ""},
 }
 
 const fpBadges = `canon-fp v2

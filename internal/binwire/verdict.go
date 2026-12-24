@@ -9,16 +9,17 @@ import (
 // Mode is the mode of a reader's verdict (BINARY.md §6): Strict, Go's, C++'s and `canon decode`'s; TypeScript, a TypeScript reader's given the whole file (§6.4).
 type Mode uint8
 
-// Reader is the reader whose verdict Verdict gives (BINARY.md §6; ADR-0028 §9.1): its label, the `file` of its refusal texts (§6.5); its mode; the tables whose closed ids it holds, each with its keys (§6.3, adjudication R23), nil holding none.
+// Reader is the reader whose verdict Verdict gives (BINARY.md §6; ADR-0028 §9.1): its label, the `file` of its refusal texts (§6.5); its mode; the tables whose closed ids it holds, each with its keys (§6.3, adjudication R23), nil holding none; and the collections of other files it looks refs up in, Across, named `<package>.<let>` each with its keys' wire texts, as Held is: the values of a snapshot (§6, CODEGEN.md §8a.12 CBR-14, DECISIONS 688, 774). A ref that names one of them itself, no `let` path and not the one its chain ends at, is `noEntry` when that collection lacks its key, where a ref into the file's own value is judged (§6.3); the file's own value is never looked up there. 688's other refusal is not Across's: a Go or C++ reader looks a ref up in another package's keyed list only where a class of that package holds the ref (CODEGEN.md §2.8), and a collection's name says nothing of the class.
 type Reader struct {
-	Label string
-	Mode  Mode
-	Held  Held
+	Label  string
+	Mode   Mode
+	Held   Held
+	Across Held
 }
 
 // Verdict is the verdict reader r gives on file, a binary data file of value v of package p (BINARY.md §6; ADR-0028 §9.1, CONFORMANCE §9.1): the file's verdict dump when r accepts it, else the first failure in §6's total order, a *RefusalError, whose text is err.Text(r.Label). TypeScript mode adds §6.3's `tsUnsafe` and §6.4's readings of a whole file (`headShort`, `wholeFile`, `notAttached`). Another error is a Go error: a value with no binary form, or no value.
 func Verdict(p *ir.Package, v *ir.Value, file []byte, r Reader) (string, error) {
-	doc, err := decode(reading{file: file, n: int64(len(file)), p: p, v: v, held: r.Held, ts: r.Mode == TypeScript})
+	doc, err := decode(reading{file: file, n: int64(len(file)), p: p, v: v, held: r.Held, across: r.Across, ts: r.Mode == TypeScript})
 	if err != nil {
 		return "", err
 	}

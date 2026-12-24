@@ -23,18 +23,21 @@ type Request struct {
 	With        string
 }
 
-// line is r as its driver reads it; false when a line cannot carry it: a path that carried refuses, a value holding one of the bytes it refuses, or a With that is not such a list.
+// line is r as its driver reads it; false when a line cannot carry it: a value or a path that carried refuses, or a With that is not such a list or names a value twice, the one to open included.
 func (r Request) line() (string, bool) {
-	if !carried(r.Path) || strings.ContainsAny(r.Value, notCarried) {
+	if !carried(r.Path) || !carried(r.Value) {
 		return "", false
 	}
 	if r.With == "" {
 		return r.Value + reqSep + r.Path + lineEnd, true
 	}
+	named := []string{r.Value}
 	for word := range strings.SplitSeq(r.With, reqSep) {
-		if name, path, ok := strings.Cut(word, withMark); !ok || !carried(name) || !carried(path) {
+		name, path, ok := strings.Cut(word, withMark)
+		if !ok || !carried(name) || !carried(path) || slices.Contains(named, name) {
 			return "", false
 		}
+		named = append(named, name)
 	}
 	return r.Value + reqSep + r.Path + reqSep + r.With + lineEnd, true
 }
@@ -42,7 +45,7 @@ func (r Request) line() (string, bool) {
 // carried reports a word a request's line can carry: not empty, and holding no space, line feed or carriage return.
 func carried(word string) bool { return word != "" && !strings.ContainsAny(word, notCarried) }
 
-// Run runs cmd, a driver its caller built, on reqs: one line per request on its stdin, then its output parsed (Parse), one block per request in its order; ErrRequest, before it starts cmd, for a request no line can carry (an empty path, or a word holding a space, a line feed or a carriage return), ErrDriver when it fails, ErrProtocol when its blocks are not the requests' (ADR-0028 §9.6 Decision 1).
+// Run runs cmd, a driver its caller built, on reqs: one line per request on its stdin, then its output parsed (Parse), one block per request in its order; ErrRequest, before it starts cmd, for a request no line can carry (an empty value or path, a word holding a space, a line feed or a carriage return, or a value named twice), ErrDriver when it fails, ErrProtocol when its blocks are not the requests' (ADR-0028 §9.6 Decision 1).
 func Run(cmd *exec.Cmd, reqs []Request) ([]Result, error) { return runOn(cmd, reqs, runtime.GOOS) }
 
 // runOn is Run on the host goos: on Windows a driver's stdout is read with each \r\n folded to \n, since its C runtime writes text-mode lines (no dump holds a raw \r: a refusal's text is escaped, DECISIONS 719 and ADR-0028 §9.6 Decision 1).
@@ -146,14 +149,13 @@ func closeLast(out []Result) error {
 	return nil
 }
 
-// HeldOf is the held-id set of a driver for emit e of package p, p as e's copy sees it (ir.CopyOf; BINARY.md §6.3, ADR-0028 §9.4 adjudication R23): every table, `<package>.<let>` with its entry keys, of each package p imports whose copy of e's target is baked or embedded and selects it; pkgs holds those packages. A copy that carries the values of the load.defines tables p's refs name (carriesDefines) holds each of them too, with its define names. Nil when it holds none.
+// HeldOf is the held-id set of a driver for emit e of package p, p as e's copy sees it (ir.CopyOf; BINARY.md §6.3, ADR-0028 §9.4 adjudication R23): every table, `<package>.<let>` with its entry keys, of each package p imports whose copy of e's target is baked or embedded, named by that copy's `values` or not: `values` never selects table ids (DECISIONS 413); pkgs holds those packages. A copy that carries the values of the load.defines tables p's refs name (carriesDefines) holds each of them too, with its define names. Nil when it holds none.
 func HeldOf(pkgs []*ir.Package, p *ir.Package, e *ir.Emit) binwire.Held {
 	var held binwire.Held
 	for _, imp := range p.Imports {
-		copyOf := copyFor(imp.Emits, e.Target)
 		i := slices.IndexFunc(pkgs, func(q *ir.Package) bool { return q.Name == imp.Name })
-		if copyOf != nil && i >= 0 {
-			held = tablesOf(held, pkgs[i], copyOf)
+		if holdsIDs(imp.Emits, e.Target) && i >= 0 {
+			held = tablesOf(held, pkgs[i])
 		}
 	}
 	if carriesDefines(e) {
@@ -182,12 +184,10 @@ func definesOf(held binwire.Held, p *ir.Package) binwire.Held {
 	return held
 }
 
-// tablesOf adds to held each table of package q that copy selects, with its keys.
-func tablesOf(held binwire.Held, q *ir.Package, copyOf *ir.Emit) binwire.Held {
+// tablesOf adds to held each table of package q, with its keys.
+func tablesOf(held binwire.Held, q *ir.Package) binwire.Held {
 	for _, v := range q.Values {
-		if selects(copyOf, v.Name) {
-			held = withTable(held, q, v)
-		}
+		held = withTable(held, q, v)
 	}
 	return held
 }
@@ -205,18 +205,10 @@ func withTable(held binwire.Held, q *ir.Package, v *ir.Value) binwire.Held {
 	return held
 }
 
-// copyFor is the first emit of target t, when it is baked or embedded: a copy that holds its tables' closed ids.
-func copyFor(emits []*ir.Emit, t ir.Target) *ir.Emit {
+// holdsIDs reports a first emit of target t that is baked or embedded: a copy that holds its package's closed table ids (CODEGEN.md §5.3).
+func holdsIDs(emits []*ir.Emit, t ir.Target) bool {
 	i := slices.IndexFunc(emits, func(e *ir.Emit) bool { return e.Target == t })
-	if i < 0 || emits[i].Mode != ir.ModeBaked && emits[i].Mode != ir.ModeEmbedded {
-		return nil
-	}
-	return emits[i]
-}
-
-// selects reports an emit that writes value name: every value, or the ones it names (EMT-06).
-func selects(e *ir.Emit, name string) bool {
-	return len(e.Values) == 0 || slices.Contains(e.Values, name)
+	return i >= 0 && (emits[i].Mode == ir.ModeBaked || emits[i].Mode == ir.ModeEmbedded)
 }
 
 // keysOf are a table's entry keys as their wire text, retired ones included (BINARY.md §6.5).

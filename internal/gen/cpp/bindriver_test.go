@@ -124,7 +124,7 @@ func bdOnly(prefix string) func(string, []byte) []byte {
 // bdProjects are the fixtures: binwire's vectors and refusal fixtures, the optional-storage fixture, the coded-ids and binread fixtures, the optstore ones, the forms no other reaches, and a list keyed by a held closed id whose rows ref it.
 var bdProjects = []bdProject{
 	{name: "vec", src: "../../binwire/testdata/vectors", edit: bdVectors(false, false), pkg: "vec", warn: true, san: true, libcxx: true,
-		values: []string{"scalars", "opts", "drop", "statuses", "cells", "misc", "probe"}},
+		values: []string{"scalars", "opts", "drop", "statuses", "cells", "squares", "marks", "misc", "probe"}},
 	{name: "vcoded", src: "../../binwire/testdata/vectors", edit: bdVectors(false, false), pkg: "coded", warn: true,
 		values: []string{"badges", "streams", "awards"}},
 	{name: "o", src: osSrc, pkg: "o", san: true,

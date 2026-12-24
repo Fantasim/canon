@@ -2,7 +2,7 @@ package bindiff
 
 import "errors"
 
-// The Go errors of the package: a file whose framing it cannot cut, a good file Hostile cannot start from, a driver that failed or broke the protocol (ADR-0028 §9.6 Decision 1), results that do not pair up, a snapshot Snapshot cannot judge.
+// The Go errors of the package: a file whose framing it cannot cut, a good file Hostile cannot start from, a driver that failed or broke the protocol (ADR-0028 §9.6 Decision 1), results that do not pair up.
 var (
 	errFraming   = errors.New("bindiff: the file's framing does not hold")
 	errVerdict   = errors.New("bindiff: binwire.Verdict failed with a Go error that is no refusal")
@@ -11,7 +11,6 @@ var (
 	ErrProtocol  = errors.New("bindiff: the driver broke the protocol")
 	ErrUnpaired  = errors.New("bindiff: results of other files")
 	ErrRequest   = errors.New("bindiff: a request the protocol cannot carry")
-	ErrChained   = errors.New("bindiff: a value of the snapshot is keyed by a ref into another of its values, one with no codes")
 	errSections  = errors.New("bindiff: the head's sections do not hold")
 	errNoPackage = errors.New("bindiff: no package")
 )
