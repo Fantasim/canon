@@ -1,6 +1,7 @@
 package cxxcache
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -31,19 +32,21 @@ func TestFoundBeside(t *testing.T) {
 		name string
 		do   func() error
 		want int
+		kind string
 		fail bool
 	}{
 		{name: "neither", do: func() error { return nil }},
 		{name: "a link to nothing", do: func() error { return os.Symlink("nowhere", late) }},
-		{name: "the file", do: func() error { return os.WriteFile(filepath.Join(top, "nowhere"), nil, readOnly) }, want: 1},
+		{name: "the file", do: func() error { return os.WriteFile(filepath.Join(top, "nowhere"), nil, readOnly) }, want: 1, kind: fileKind},
 		{name: "the file gone", do: func() error { return os.Remove(late) }},
-		{name: "a link to itself", do: func() error { return os.Symlink(beside, late) }, fail: true},
+		{name: "a directory", do: func() error { return os.Mkdir(late, madeByTest) }, want: 1, kind: dirKind},
+		{name: "a link to itself", do: func() error { return errors.Join(os.Remove(late), os.Symlink(beside, late)) }, fail: true},
 	} {
 		if err := s.do(); err != nil {
 			t.Fatal(err)
 		}
 		found, err := p.found([]string{searched}, words)
-		if len(found) != s.want || (err != nil) != s.fail || s.want > 0 && !strings.HasSuffix(found[0], up+slash+beside) {
+		if len(found) != s.want || (err != nil) != s.fail || s.want > 0 && !strings.HasSuffix(found[0], up+slash+beside+lineSep+s.kind) {
 			t.Errorf("%s: found %q, %v, want %d", s.name, found, err, s.want)
 		}
 	}

@@ -12,11 +12,11 @@ import (
 	"sync"
 )
 
-// identity is a compiler under a set of flags: a digest of everything it is made of, its own header directories, and, for
-// a command that links, the directories its linker searches.
+// identity is a compiler under a set of flags: a digest of everything it is made of, its own header directories, for a
+// command that links the directories its linker searches, and the flags that make it name the files it reads as found.
 type identity struct {
-	sum        string
-	dirs, libs []string
+	sum                 string
+	dirs, libs, tracing []string
 }
 
 // identities caches describe for the process, by command path, driver bytes, environment, flags and whether it links.
@@ -28,6 +28,9 @@ var answers sync.Map
 // identify describes p's compiler: the driver's bytes, what it says of itself and would run (version, target, search path,
 // startup files, library directories), and every program and shared library behind that.
 func (p *plan) identify(lang string) (identity, error) {
+	if env := p.cmd.Environ(); slices.ContainsFunc(dirLists, func(name string) bool { return relative(valueOf(env, name)) }) {
+		return identity{}, fmt.Errorf("%w: a relative directory in the environment", errUnkeyed)
+	}
 	driver, err := p.read(p.abs(p.cmd.Path))
 	if err != nil {
 		return identity{}, err
@@ -37,6 +40,11 @@ func (p *plan) identify(lang string) (identity, error) {
 	return once(&identities, key, func() (identity, error) { return p.describe(lang) })
 }
 
+// relative reports whether a list of directories holds one that depends on where its reader runs: an empty one does.
+func relative(list string) bool {
+	return list != "" && slices.ContainsFunc(filepath.SplitList(list), func(dir string) bool { return !filepath.IsAbs(dir) })
+}
+
 // describe asks the compiler what identify digests. No directory's own time is in it: a package that adds a file no
 // compile reads changes nothing here, and resultKey finds what appears in front of a file that was read.
 func (p *plan) describe(lang string) (identity, error) {
@@ -44,15 +52,21 @@ func (p *plan) describe(lang string) (identity, error) {
 	if err != nil {
 		return identity{}, err
 	}
-	dry, err := p.dryRun(lang)
+	id := identity{dirs: searchDirs(verbose)}
+	if strings.Contains(verbose, lineSep+driverMark) {
+		id.tracing = []string{asFound}
+	}
+	dry, err := p.dryRun(lang, id.tracing)
 	if err != nil {
 		return identity{}, err
+	}
+	if mentionsAsking([]byte(dry)) {
+		return identity{}, fmt.Errorf("%w: a flag names %s", errUnkeyed, asksMark)
 	}
 	files, err := p.programs(verbose + lineSep + dry)
 	if err != nil {
 		return identity{}, err
 	}
-	id := identity{dirs: searchDirs(verbose)}
 	if p.links() {
 		l, err := p.linking(dry)
 		if err != nil {
@@ -85,11 +99,7 @@ func (p *plan) programs(text string) ([]string, error) {
 			}
 		}
 	}
-	tools := toolNames
-	if p.links() {
-		tools = slices.Concat(toolNames, linkNames)
-	}
-	for _, tool := range tools {
+	for _, tool := range toolNames {
 		found, err := p.ask(p.cmd.Path, printProg+tool)
 		if err != nil {
 			return nil, err
@@ -99,9 +109,9 @@ func (p *plan) programs(text string) ([]string, error) {
 	return slices.DeleteFunc(files, func(file string) bool { return !filepath.IsAbs(file) }), nil
 }
 
-// dryRun is what the driver would run under p's flags, up to the object or through the link. Its own temporary files,
-// whose names it draws, are a token.
-func (p *plan) dryRun(lang string) (string, error) {
+// dryRun is what the driver would run under p's flags and those of tracing, up to the object or through the link. Its own
+// temporary files, whose names it draws, are a token.
+func (p *plan) dryRun(lang string, tracing []string) (string, error) {
 	work, err := os.MkdirTemp("", workDir)
 	if err != nil {
 		return "", fmt.Errorf("dry run: %w", err)
@@ -111,7 +121,7 @@ func (p *plan) dryRun(lang string) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("dry run: %w", err)
 	}
-	args := slices.Concat(p.flags, []string{dryRun, langFlag, lang, os.DevNull, OutFlag, os.DevNull})
+	args := slices.Concat(p.flags, tracing, []string{dryRun, langFlag, lang, os.DevNull, OutFlag, os.DevNull})
 	if p.plain {
 		args = append(args, CompileOnly)
 	}

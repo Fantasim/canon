@@ -99,7 +99,7 @@ func (w *walk) lookAll() error {
 // start fills the directories and the names every program has, whatever its file says.
 func (w *walk) start() error {
 	env := w.p.cmd.Environ()
-	dirs, err := runDirs("", []string{valueOf(env, libraryEnv)})
+	dirs, err := runDirs("", []string{strings.ReplaceAll(valueOf(env, libraryEnv), loaderSep, listSep)})
 	if err != nil {
 		return err
 	}

@@ -2,6 +2,7 @@ package cxxcache_test
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -28,7 +29,7 @@ const (
 	sharedLib   = "late/libpick.so"
 	innerLib    = "last/libinner.a"
 	earlyInner  = "early/libinner.a"
-	otherLib    = "alt/libpick.a"
+	otherLib    = "alt/libother.a"
 	pathLib     = "path/libsecond.so"
 	levelLib    = "loaded/glibc-hwcaps/x86-64-v2/libsecond.so"
 	scriptLib   = "late/libwrap.so"
@@ -70,11 +71,11 @@ func newSystem(t *testing.T, cc string) *system {
 	s.open(t, filepath.Dir(located(t, "crtbegin.o")))
 	for name, text := range map[string]string{
 		"back/used.h": backHeader, "back/sub/inner.h": "#include \"beside.h\"\n", "back/beside.h": headerText, "front/first.h": "",
-		scriptLib: "INPUT ( libinner.a )\n", asTool: strings.Replace(asScript, "as", tool(t, "as"), 1),
-		"middle/first.h": "",
+		scriptLib: "INPUT ( libinner.a )\n", "middle/first.h": "",
 	} {
 		s.write(t, name, text)
 	}
+	s.assembler(t, asTool)
 	s.build(t, secondLib, "int second() { return 0; }\n", "-shared", "-fPIC")
 	s.build(t, directLib, "int second();\nint direct() { return second(); }\n", "-shared", "-fPIC", "-Lloaded", "-lsecond", "-Wl,-rpath,$ORIGIN/near:$ORIGIN")
 	s.build(t, linkerTool, toolText, "-DREAL=\""+tool(t, "ld")+"\"", "-Lloaded", "-ldirect", "-Wl,-rpath,$ORIGIN/../loaded")
@@ -88,6 +89,12 @@ func newSystem(t *testing.T, cc string) *system {
 		"/middle' -isystem '" + s.dir + "/back' \"$@\" $libraries\n"
 	writeDriver(t, s.at(t, filepath.Join("bin", filepath.Base(cc))), script)
 	return s
+}
+
+// assembler puts a script that runs the host's assembler at name.
+func (s *system) assembler(t *testing.T, name string) {
+	t.Helper()
+	writeDriver(t, s.at(t, name), strings.Replace(asScript, "as", tool(t, "as"), 1))
 }
 
 // tool is the host's own program name.
@@ -117,10 +124,9 @@ func located(t *testing.T, name string) string {
 // libraries is the host's library directory, which the root holds a copy of.
 func (s *system) libraries(t *testing.T) string { return located(t, "crti.o") }
 
-// at is the path of name in the system, its directory made. It fails when a link leads that directory out of the system:
-// whatever a test writes or removes goes through here, and none may touch the host's own directories.
-func (s *system) at(t *testing.T, name string) string {
-	t.Helper()
+// inside is the path of name in the system. It fails when a link, or "..", leads its directory out of the system: whatever
+// a test writes or removes goes through here, and none may touch the host's own files.
+func (s *system) inside(name string) (string, error) {
 	path := filepath.Join(s.dir, name)
 	there := filepath.Dir(path)
 	for {
@@ -129,19 +135,66 @@ func (s *system) at(t *testing.T, name string) string {
 		}
 		there = filepath.Dir(there)
 	}
-	if real, err := filepath.EvalSymlinks(there); err != nil || real != s.dir && !strings.HasPrefix(real, s.dir+"/") {
-		t.Fatalf("%s leads out of the system, to %s: %v", name, real, err)
+	real, err := filepath.EvalSymlinks(there)
+	if err != nil {
+		return "", err
 	}
-	if err := os.MkdirAll(filepath.Dir(path), dirMode); err != nil {
+	if real != s.dir && !strings.HasPrefix(real, s.dir+"/") {
+		return "", fmt.Errorf("%s leads out of the system, to %s", name, real)
+	}
+	return path, nil
+}
+
+// writable is inside for a file about to be written: a link there is refused, wherever it leads.
+func (s *system) writable(name string) (string, error) {
+	path, err := s.inside(name)
+	if err != nil {
+		return "", err
+	}
+	if info, err := os.Lstat(path); err == nil && info.Mode()&os.ModeSymlink != 0 {
+		return "", fmt.Errorf("%s is a link", name)
+	}
+	return path, nil
+}
+
+// at is the path of name in the system, to write there, its directory made.
+func (s *system) at(t *testing.T, name string) string {
+	t.Helper()
+	path, err := s.writable(name)
+	if err == nil {
+		err = os.MkdirAll(filepath.Dir(path), dirMode)
+	}
+	if err != nil {
 		t.Fatal(err)
 	}
 	return path
 }
 
+// remove takes away what is at name, a link itself and never what it leads to, and returns the path.
+func (s *system) remove(t *testing.T, name string) string {
+	t.Helper()
+	path, err := s.inside(name)
+	if err == nil {
+		err = errors.Join(os.MkdirAll(filepath.Dir(path), dirMode), os.RemoveAll(path))
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	return path
+}
+
+// link puts a link to the path to at name.
+func (s *system) link(t *testing.T, to, name string) {
+	t.Helper()
+	if err := os.Symlink(to, s.remove(t, name)); err != nil {
+		t.Fatal(err)
+	}
+}
+
 // write writes one file of the system.
 func (s *system) write(t *testing.T, name, text string) {
 	t.Helper()
-	if err := os.WriteFile(s.at(t, name), []byte(text), fileMode); err != nil {
+	if err := create(s.at(t, name), []byte(text), fileMode); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -154,11 +207,11 @@ func (s *system) open(t *testing.T, dir string) {
 	if !top {
 		s.open(t, filepath.Dir(dir))
 	}
-	at := s.at(t, filepath.Join("root", dir))
-	if info, err := os.Lstat(at); err == nil && info.IsDir() {
+	if info, err := os.Lstat(filepath.Join(s.root, dir)); err == nil && info.IsDir() {
 		return
 	}
-	if err := errors.Join(os.RemoveAll(at), os.Mkdir(at, dirMode)); err != nil {
+	at := s.remove(t, filepath.Join("root", dir))
+	if err := os.Mkdir(at, dirMode); err != nil {
 		t.Fatal(err)
 	}
 	entries, err := os.ReadDir(dir)
@@ -211,7 +264,7 @@ func (s *system) copy(t *testing.T, from, name string, more ...byte) {
 		t.Fatal(err)
 	}
 	made, at := s.at(t, name+".new"), s.at(t, name)
-	if err := errors.Join(os.WriteFile(made, append(data, more...), dirMode), os.Rename(made, at)); err != nil {
+	if err := errors.Join(create(made, append(data, more...), dirMode), os.Rename(made, at)); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -220,14 +273,6 @@ func (s *system) copy(t *testing.T, from, name string, more ...byte) {
 func (s *system) replace(t *testing.T, name string) {
 	t.Helper()
 	s.copy(t, filepath.Join(s.dir, name), name, '\n')
-}
-
-// remove takes a file or a directory away.
-func (s *system) remove(t *testing.T, name string) {
-	t.Helper()
-	if err := os.RemoveAll(s.at(t, name)); err != nil {
-		t.Fatal(err)
-	}
 }
 
 // compiles are how many of a compile and a link of tree the system's driver really ran, in a new process.
@@ -255,8 +300,14 @@ type update struct {
 // apply makes updates in order to a system of cc, each followed by the same compile and link through one cache.
 func apply(t *testing.T, cc string, updates []update) {
 	t.Helper()
-	s, cache, tree := newSystem(t, cc), t.TempDir(), newTree(t, map[string]string{unitFile: useText})
-	for _, u := range slices.Concat([]update{{"nothing kept yet", func(*testing.T, *system) {}, 2, wantExit}}, updates) {
+	follow(t, newSystem(t, cc), useText, slices.Concat([]update{{"nothing kept yet", idle, 2, wantExit}}, updates))
+}
+
+// follow is apply for a system and the source of its program.
+func follow(t *testing.T, s *system, source string, updates []update) {
+	t.Helper()
+	cache, tree := t.TempDir(), newTree(t, map[string]string{unitFile: source})
+	for _, u := range updates {
 		u.edit(t, s)
 		n := s.compiles(t, cache, tree)
 		if got := (&project{dir: tree}).exit(t); n != u.runs || got != u.exit {
@@ -271,7 +322,7 @@ func writing(name, text string) func(*testing.T, *system) {
 }
 
 func removing(name string) func(*testing.T, *system) {
-	return func(t *testing.T, s *system) { t.Helper(); s.remove(t, name) }
+	return func(t *testing.T, s *system) { t.Helper(); _ = s.remove(t, name) }
 }
 
 func replacing(name string) func(*testing.T, *system) {
@@ -310,6 +361,8 @@ func TestMissToolUpdate(t *testing.T) {
 			{"the linker replaced", replacing(linkerTool), 1, wantExit},
 			{"the linker installed again", copying(linkerTool, linkerTool), 1, wantExit},
 			{"the assembler replaced", replacing(asTool), 2, wantExit},
+			{"the assembler gone", removing(asTool), 2, wantExit},
+			{"an assembler appears", func(t *testing.T, s *system) { s.assembler(t, asTool) }, 2, wantExit},
 			{"a library the linker loads replaced", replacing(directLib), 1, wantExit},
 			{"a library that one loads replaced", replacing(secondLib), 1, wantExit},
 			{"a library in front of that", copying(secondLib, nearLib), 1, wantExit},
@@ -348,6 +401,11 @@ func TestMissLibraryUpdate(t *testing.T) {
 			{"in a new directory in front", func(t *testing.T, s *system) { s.write(t, "early/first", ""); s.archive(t, earlyLib, otherText1) }, 1, wantExit + 1},
 			{"gone", removing("early"), 0, wantExit},
 			{"shared beside the static one", func(t *testing.T, s *system) { s.write(t, sharedLib, "INPUT ( "+filepath.Join(s.dir, otherLib)+" )\n") }, 1, wantExit + 1},
+			{"a static one in front of the shared", func(t *testing.T, s *system) {
+				s.write(t, "early/first", "")
+				s.archive(t, earlyLib, "int pick() { return 2; }\n")
+			}, 1, wantExit + 2},
+			{"that one gone", removing("early"), 0, wantExit + 1},
 			{"no longer shared", removing(sharedLib), 0, wantExit},
 			{"a script's name in front", func(t *testing.T, s *system) {
 				s.write(t, "early/first", "")

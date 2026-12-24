@@ -31,6 +31,8 @@ type plan struct {
 	fields []string
 	// system are the compiler's own header directories, libs its linker's.
 	system, libs []string
+	// tracing are the flags a traced command is given beside its own.
+	tracing []string
 	// driver is the digest of the compiler's own file, key the command's.
 	driver, key string
 	plain       bool // stops before the linker: -c, -S or -fsyntax-only
@@ -63,7 +65,7 @@ func newPlan(cmd *exec.Cmd) (*plan, error) {
 	if err != nil {
 		return nil, err
 	}
-	p.system, p.libs = id.dirs, id.libs
+	p.system, p.libs, p.tracing = id.dirs, id.libs, id.tracing
 	p.key = hashOf(slices.Concat([]string{format, p.name(cmd.Path), where, id.sum}, compilerEnv(cmd.Environ()), []string{format}, p.fields)...)
 	return p, nil
 }
@@ -257,7 +259,7 @@ func (p *plan) names(text []byte, work string) bool {
 
 // traced is the command with its dependency channels writing into work, where its temporary files go too.
 func (p *plan) traced(work string) *exec.Cmd {
-	c := &exec.Cmd{Path: p.cmd.Path, Args: slices.Clone(p.cmd.Args), Dir: p.cmd.Dir}
+	c := &exec.Cmd{Path: p.cmd.Path, Args: slices.Concat(p.cmd.Args, p.tracing), Dir: p.cmd.Dir}
 	if p.links() {
 		c.Args = append(c.Args, linkDeps+filepath.Join(work, linkName))
 	}

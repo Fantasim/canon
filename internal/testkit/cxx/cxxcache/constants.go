@@ -4,7 +4,7 @@ import "regexp"
 
 const (
 	// format names the layout and the key's recipe; a change to either changes it.
-	format = "v3"
+	format = "v4"
 
 	listsDir   = "lists"
 	resultsDir = "results"
@@ -31,8 +31,10 @@ const (
 	linkName   = "link.d"
 	linkerFlag = "-Wl,"
 	linkDeps   = linkerFlag + "--dependency-file="
-	cwdEnv     = "PWD"
-	pathEnv    = "PATH"
+	// asFound makes gcc name a system header by the path it was found by, not by a shorter one a link leads to.
+	asFound = "-fno-canonical-system-headers"
+	cwdEnv  = "PWD"
+	pathEnv = "PATH"
 
 	// CompileOnly, SyntaxOnly, OutFlag and ObjectExt are the arguments and the suffix the C harness shares.
 	flagMark    = "-"
@@ -61,12 +63,22 @@ const (
 	searchOpen  = "search starts here:"
 	searchEnd   = "End of search list."
 	asksMark    = "__has_include"
+	asksNext    = asksMark + "_next"
+	rawString   = "R\""
+	trigraph    = "??/"
+	splice      = '\\'
+	blanks      = " \t\v\f\r"
+	archive     = "!<arch>"
+	thinArchive = "!<thin>"
 	precompiled = ".gch"
 	preprocess  = "-E"
 	showSearch  = "-v"
 	dryRun      = "-###"
 	printProg   = "-print-prog-name="
-	statFmt     = "%s %d %d"
+	statFmt     = "%q %q %d %d %d %d"
+	fileKind    = "file"
+	dirKind     = "directory"
+	otherKind   = "other"
 
 	// driverMark and programsMark name, in a gcc's text, the driver that really runs and where collect2 looks for a linker.
 	driverMark   = "COLLECT_GCC="
@@ -101,6 +113,7 @@ const (
 	originVar     = "$ORIGIN"
 	originBraced  = "${ORIGIN}"
 	preloadSplits = ": \t\n"
+	loaderSep     = ";"
 )
 
 // compilers are the commands whose arguments the package reads, by file name; the value is a word -x takes for an empty file.
@@ -148,11 +161,13 @@ var (
 	envPrefixes = []string{"GCC_", "CLANG_", "CCC_", "CC_", "LC_", "LD_", "COLLECT_"}
 )
 
-// toolNames are the programs a driver runs to compile, located with -print-prog-name, and linkNames those that link; clang
-// runs itself, and names itself when asked what it would run. linkerNames are what collect2 looks for.
+// dirLists are the variables that name directories, which the questions, put from another directory, read as they are.
+var dirLists = []string{"CPATH", "C_INCLUDE_PATH", "CPLUS_INCLUDE_PATH", "LIBRARY_PATH", "COMPILER_PATH"}
+
+// toolNames are the programs a driver runs to compile, located with -print-prog-name; clang runs itself, and names itself
+// when asked what it would run. linkerNames are what collect2 looks for.
 var (
 	toolNames   = []string{"cc1", "cc1plus", "as"}
-	linkNames   = []string{collector, linkerName}
 	linkerNames = []string{"real-ld", "collect-ld", linkerName}
 )
 
@@ -167,17 +182,26 @@ var (
 var pathOpeners = []string{slash, "\"", "<"}
 
 // unstableMarks are words every match of unstable holds one of.
-var unstableMarks = []string{"__DATE__", "__TIME", asksMark, "__has_embed", ".incbin", "mbed"}
+var unstableMarks = []string{"__DATE__", "__TIME", "__has_embed", ".inc", "mbed", trigraph}
+
+// asksPieces are what every name a paste could make __has_include of holds: one of two halves starts or ends the word.
+var asksPieces = []string{"__has", "_include"}
 
 var (
 	// tempRoot is a directory of one run: the first element, and each below it ending in a number (t.TempDir, os.MkdirTemp).
 	tempRoot = regexp.MustCompile(`^[^/]+(?:/[^/]*[0-9]{3,})*(?:/|$)`)
-	// unstable matches text whose compile depends on more than the bytes read: the clock, a file no channel names, a __has_include of a macro.
-	unstable = regexp.MustCompile(`__DATE__|__TIME__|__TIMESTAMP__|\.incbin|#\s*embed|__has_embed|__has_include(_next)?\s*\(\s*[^<"\s]`)
-	// hidden matches a __has_include whose header hasInclude cannot see: one split from it, or one another name stands for.
-	hidden = regexp.MustCompile(`__has_include(_next)?\s*(\\|/\*.*\()|#\s*define\s([^\n\\]|\\\s*\n|\\.)*__has_include(_next)?\s*([^\s(\w]|\n|$)`)
-	// hasInclude captures the header a __has_include asks for: one that appears later changes the compile.
-	hasInclude = regexp.MustCompile(`__has_include(?:_next)?\s*\(\s*[<"]([^>"]+)[>"]`)
+	// unstable matches text whose compile depends on more than the bytes read: the clock, a file no channel names, a splice only some languages read.
+	unstable = regexp.MustCompile(`__DATE__|__TIME__|__TIMESTAMP__|\.incbin|\.include\b|#\s*embed|__has_embed|\?\?/`)
+	// remarks matches a comment that starts its line or follows an #endif, and an #error: what they say of __has_include asks for nothing.
+	remarks = regexp.MustCompile(`(?m)^[ \t]*(?:#[ \t]*(?:else|endif)[ \t]*)?(?:/\*(?:[^*]|\*+[^*/])*\*+/|//(?:[^*\n]|\*+[^*/\n])*\**$)|^[ \t]*#[ \t]*error\b(?:[^*\n]|\*+[^*/\n])*\**$`)
+	// condition matches the start of an #if or an #elif, constant a macro without parameters that is one call.
+	condition = regexp.MustCompile(`^[ \t]*#[ \t]*(?:el)?if\b`)
+	constant  = regexp.MustCompile(`^[ \t]*#[ \t]*define[ \t]+\w+[ \t]+__has_include(?:_next)?[ \t]*\([^()]*\)[ \t]*$`)
+	// call captures the header a __has_include asks for, by its own name; an absolute one is not looked up in a directory.
+	call = regexp.MustCompile(`\b__has_include(?:_next)?[ \t]*\([ \t]*(?:<([^/>][^>]*)>|"([^/"][^"]*)")[ \t]*\)`)
+	// tested matches a test whether a name exists, and libstdc++'s has_ templates; applied a macro with arguments.
+	tested  = regexp.MustCompile(`\bdefined[ \t]*(?:\([ \t]*\w+[ \t]*\)|[ \t]\w+)|^[ \t]*#[ \t]*ifn?def[ \t]+\w+|\bstruct[ \t]+__has_##`)
+	applied = regexp.MustCompile(`\w[ \t]*\(`)
 	// words are the arguments of a command line a driver prints, quoted or not; escaped is a character a quoted one escapes.
 	words   = regexp.MustCompile(`"(?:[^"\\]|\\.)*"|\S+`)
 	escaped = regexp.MustCompile(`\\(.)`)

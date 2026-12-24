@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
@@ -48,8 +49,8 @@ func (s *spellings) addFile(path string, dirs []string) {
 	}
 }
 
-// found names every file of dirs an #include of a spelling could open: one added in front of the file the compile read,
-// or answering a __has_include, changes the list, and with it the key.
+// found names every file of dirs an #include of a spelling could open, and its kind: one added in front of the file the
+// compile read, or answering a __has_include, changes the list, and with it the key.
 func (p *plan) found(dirs []string, words *spellings) ([]string, error) {
 	f := finder{p: p, seen: map[string]listing{}}
 	for _, dir := range dirs {
@@ -64,8 +65,8 @@ func (p *plan) found(dirs []string, words *spellings) ([]string, error) {
 // listing is what a directory holds, by name, with its kind; nil for no directory.
 type listing map[string]os.FileMode
 
-// listings and stats cache list and stat for what is not live, by path.
-var listings, stats sync.Map
+// listings, stats and targets cache list, stat and target for what is not live, by path.
+var listings, stats, targets sync.Map
 
 // finder looks spellings up for one key, listing each directory once.
 type finder struct {
@@ -81,14 +82,15 @@ func (f *finder) find(dir, as string, words *spellings) error {
 		return err
 	}
 	for name, next := range words.next { //canon:unordered found sorts the hits
-		if next.ends && f.has(have, dir, name+precompiled) {
+		if next.ends && f.kind(have, dir, name+precompiled) != "" {
 			return fmt.Errorf("%w: %s is precompiled", errUnkeyed, name) // gcc reads it in the header's place, and names it nowhere
 		}
-		if name != up && name != here && !f.has(have, dir, name) {
+		kind := f.kind(have, dir, name)
+		if kind == "" {
 			continue
 		}
 		if next.ends {
-			f.hits = append(f.hits, as+name)
+			f.hits = append(f.hits, as+name+lineSep+kind)
 		}
 		if next.next == nil {
 			continue
@@ -100,10 +102,29 @@ func (f *finder) find(dir, as string, words *spellings) error {
 	return nil
 }
 
-// has reports whether dir, whose listing is have, holds name: a link to nothing does not count.
-func (f *finder) has(have listing, dir, name string) bool {
-	kind, ok := have[name]
-	return ok && (kind&os.ModeSymlink == 0 || f.p.stat(dir+slash+name) != nil)
+// kind is what dir, whose listing is have, holds at name, behind a link: a compiler takes a file, and passes a directory
+// over. It is "" for nothing, and for a link to nothing.
+func (f *finder) kind(have listing, dir, name string) string {
+	if name == up || name == here {
+		return dirKind
+	}
+	mode, ok := have[name]
+	if ok && mode&os.ModeSymlink != 0 {
+		info := f.p.stat(dir + slash + name)
+		if info == nil {
+			return ""
+		}
+		mode = info.Mode()
+	}
+	switch {
+	case !ok:
+		return ""
+	case mode.IsRegular():
+		return fileKind
+	case mode.IsDir():
+		return dirKind
+	}
+	return otherKind
 }
 
 // holds is what dir holds of words, and what it holds beside them when it is listed. A live directory reached by ".." is
@@ -118,12 +139,12 @@ func (f *finder) holds(dir string, words *spellings) (listing, error) {
 			continue
 		}
 		for _, name := range []string{word, word + precompiled} {
-			_, err := os.Stat(dir + slash + name)
+			info, err := os.Stat(dir + slash + name)
 			if err != nil && !absent(err) {
 				return nil, fmt.Errorf("search: %w", err)
 			}
 			if err == nil {
-				have[name] = 0
+				have[name] = info.Mode().Type()
 			}
 		}
 	}
@@ -185,17 +206,30 @@ func (p *plan) stat(path string) os.FileInfo {
 	return kept.(func() os.FileInfo)()
 }
 
+// target is where the links of path lead, read when stat reads the file.
+func (p *plan) target(path string) (string, error) {
+	read := func() (string, error) { return filepath.EvalSymlinks(path) }
+	if p.live(path) {
+		return read()
+	}
+	return once(&targets, path, read)
+}
+
 // isFile reports whether path is a regular file, a link's followed.
 func (p *plan) isFile(path string) bool {
 	info := p.stat(path)
 	return info != nil && info.Mode().IsRegular()
 }
 
-// statLine is path with its size and modification time, or alone when it does not exist.
+// statLine is path with what tells the file there from any other: where its links lead, its size and time, and the
+// host's own number and time for it, which neither a copy nor a program that sets the time back can keep. It is path alone
+// when there is no file.
 func (p *plan) statLine(path string) string {
 	info := p.stat(path)
-	if info == nil {
+	real, err := p.target(path)
+	if info == nil || err != nil {
 		return path
 	}
-	return fmt.Sprintf(statFmt, path, info.Size(), info.ModTime().UnixNano())
+	number, changed := hostOf(info)
+	return fmt.Sprintf(statFmt, path, real, info.Size(), info.ModTime().UnixNano(), number, changed)
 }

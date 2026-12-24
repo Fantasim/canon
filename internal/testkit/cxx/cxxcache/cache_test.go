@@ -62,10 +62,7 @@ func newProject(t *testing.T, cc string, texts map[string]string, extra ...strin
 func (p *project) write(t *testing.T, name, text string) {
 	t.Helper()
 	path := filepath.Join(p.dir, name)
-	if err := os.MkdirAll(filepath.Dir(path), dirMode); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(path, []byte(text), fileMode); err != nil {
+	if err := errors.Join(os.MkdirAll(filepath.Dir(path), dirMode), create(path, []byte(text), fileMode)); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -84,13 +81,27 @@ func (p *project) exit(t *testing.T) int {
 	return exit.ExitCode()
 }
 
-// writeDriver writes a compiler script that the test then runs. No process may be forked while it is open for writing: the
-// child of a parallel test would hold it, the plan's questions would fail with "text file busy", and nothing would be kept.
-func writeDriver(t *testing.T, path, text string) {
-	t.Helper()
+// create makes a new file at path, in the place of what is there: a link is taken away, never followed. No process may be
+// forked while a program is open for writing: the child of a parallel test would hold it, and running it would fail with
+// "text file busy".
+func create(path string, data []byte, mode os.FileMode) error {
+	if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
 	syscall.ForkLock.RLock()
 	defer syscall.ForkLock.RUnlock()
-	if err := os.WriteFile(path, []byte(text), dirMode); err != nil {
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, mode)
+	if err != nil {
+		return err
+	}
+	_, err = f.Write(data)
+	return errors.Join(err, f.Close())
+}
+
+// writeDriver writes a compiler script that the test then runs.
+func writeDriver(t *testing.T, path, text string) {
+	t.Helper()
+	if err := create(path, []byte(text), dirMode); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -361,6 +372,15 @@ func TestNeverKept(t *testing.T) {
 		{"a run directory spelled", func(t *testing.T, p *project) {
 			p.write(t, otherFile, "#include \"../"+filepath.Base(p.dir)+"/inc/v.h\"\nint other() { return 0; }\n")
 		}},
+		{"another name for __has_include in the arguments", func(_ *testing.T, p *project) { p.cmd.Args = append(p.cmd.Args, "-DHAS=__has_include") }},
+		{"another name for __has_include in a header", func(t *testing.T, p *project) {
+			p.write(t, headerFile, headerText+"#define HAS(x) __has_\\\ninclude(<x>)\n#if HAS(late.h)\n#endif\n")
+		}},
+		{"a file the assembler includes", func(t *testing.T, p *project) {
+			p.write(t, "front/a.inc", "")
+			p.write(t, otherFile, otherText+"asm(\".include \\\"front/a.inc\\\"\");\n")
+		}},
+		{"a relative directory in the environment", func(_ *testing.T, p *project) { p.cmd.Env = append(os.Environ(), "CPATH=/nonexistent:front") }},
 		{"an unknown flag", func(_ *testing.T, p *project) { p.cmd.Args = append(p.cmd.Args, "-fno-ident") }},
 		{"the host's CPU", func(_ *testing.T, p *project) { p.cmd.Args = append(p.cmd.Args, "-march=native") }},
 		{"standard input", func(_ *testing.T, p *project) { p.cmd.Stdin = strings.NewReader("") }},

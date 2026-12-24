@@ -10,7 +10,8 @@ import (
 	"time"
 )
 
-// linking is what a link depends on beside its inputs: the directories searched, and the linkers and their plugins.
+// linking is what a link depends on beside its inputs: the directories searched, in the order they are named, and the
+// linkers and their plugins.
 type linking struct{ dirs, files []string }
 
 // linking describes the link that ends dry, a driver's dry run.
@@ -42,8 +43,6 @@ func (p *plan) linking(dry string) (linking, error) {
 		}
 		l.files = append(l.files, plugins...)
 	}
-	slices.Sort(l.dirs)
-	l.dirs = slices.Compact(l.dirs)
 	return l, nil
 }
 

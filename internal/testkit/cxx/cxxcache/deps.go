@@ -2,6 +2,7 @@ package cxxcache
 
 import (
 	"bytes"
+	"debug/elf"
 	"errors"
 	"fmt"
 	"os"
@@ -165,12 +166,11 @@ func readContent(path string) (content, []byte, error) {
 	if err != nil {
 		return content{}, nil, fmt.Errorf("dependency: %w", err)
 	}
-	c := content{sum: hashOf(string(data)), mod: info.ModTime(), unstable: marked(data) && unstable.Match(data)}
-	if bytes.Contains(data, []byte(asksMark)) {
-		c.unstable = c.unstable || hidden.Match(data)
-		for _, m := range hasInclude.FindAllSubmatch(data, -1) {
-			c.asks = append(c.asks, string(m[1]))
-		}
+	c := content{sum: hashOf(string(data)), mod: info.ModTime(), unstable: bytes.HasPrefix(data, []byte(thinArchive))} // names other files
+	if !bytes.HasPrefix(data, []byte(elf.ELFMAG)) && !bytes.HasPrefix(data, []byte(archive)) {
+		text := joined(data)
+		asks, all := asksOf(text)
+		c.asks, c.unstable = asks, c.unstable || !all || marked(text) && unstable.Match(text)
 	}
 	n, err := needsIn(path, bytes.NewReader(data))
 	c.dirs = n.dirs

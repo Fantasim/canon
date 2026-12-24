@@ -1,6 +1,7 @@
 package cxxcache_test
 
 import (
+	"debug/elf"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -51,9 +52,7 @@ func TestMissNewInstallation(t *testing.T) {
 		}
 		counts(t, newSystem(t, cc), []update{{"first", idle, 2, 0}, {"nothing", idle, 0, 0}, {"a newer one", func(t *testing.T, s *system) {
 			own := located(t, "crtbegin.o")
-			if err := os.Symlink(own, s.at(t, filepath.Join("root", filepath.Dir(own), "99"))); err != nil {
-				t.Fatal(err)
-			}
+			s.link(t, own, filepath.Join("root", filepath.Dir(own), "99"))
 		}, runs, 0}})
 	})
 }
@@ -71,11 +70,15 @@ func TestMissNeededLibrary(t *testing.T) {
 		s.build(t, depLib, depText, "-shared", "-fPIC", "-Lroot/opt/second", "-lneed")
 		s.write(t, scriptLib, "INPUT ( libinner.a libdep.so )\n")
 		s.archive(t, innerLib, "int dep();\nint inner() { return dep(); }\n")
+		s.env = append(s.env, "LD_RUN_PATH="+filepath.Join(s.dir, "embedded"))
 		counts(t, s, []update{
 			{"first", idle, 2, 0},
 			{"an unrelated one in front", copying(needLib, "root/opt/first/libstray.so"), 0, 0},
 			{"in front", copying(needLib, firstNeed), 1, 0},
 			{"replaced", replacing(firstNeed), 1, 0},
+			{"the directories in another order", writing(loaderConf+".d/a.conf", "/opt/second\n/opt/first\n"), 1, 0},
+			{"on LD_LIBRARY_PATH", copying(needLib, "path/libneed.so"), 1, 0},
+			{"on LD_RUN_PATH", copying(needLib, "embedded/libneed.so"), 1, 0},
 			{"in a run path of the library", func(t *testing.T, s *system) {
 				s.copy(t, filepath.Join(s.dir, needLib), runNeed)
 				s.build(t, depLib, depText, "-shared", "-fPIC", "-Lroot/opt/second", "-lneed", "-Wl,-rpath,"+s.dir+"/run/first:"+s.dir+"/run/second")
@@ -127,8 +130,9 @@ func TestMissPreloaded(t *testing.T) {
 	each(t, func(t *testing.T, cc string) {
 		s := newSystem(t, cc)
 		s.build(t, preload, pluginText, "-shared", "-fPIC")
-		s.env = append(s.env, "LD_PRELOAD="+filepath.Join(s.dir, preload))
-		counts(t, s, []update{{"first", idle, 2, 0}, {"nothing", idle, 0, 0}, {"replaced", replacing(preload), 2, 0}})
+		s.build(t, auditLib, auditText, "-shared", "-fPIC")
+		s.env = append(s.env, "LD_PRELOAD="+filepath.Join(s.dir, preload), "LD_AUDIT="+filepath.Join(s.dir, auditLib))
+		counts(t, s, []update{{"first", idle, 2, 0}, {"nothing", idle, 0, 0}, {"replaced", replacing(preload), 2, 0}, {"an audited one", replacing(auditLib), 2, 0}})
 	})
 }
 
@@ -186,9 +190,7 @@ func TestMissCompilerBehindScript(t *testing.T) {
 		name := filepath.Join("bin", filepath.Base(cc))
 		own.copy(t, real, name)
 		for _, dir := range []string{"lib", "libexec"} { // where a compiler looks for its parts, from its own directory
-			if err := os.Symlink(filepath.Join(filepath.Dir(filepath.Dir(real)), dir), own.at(t, dir)); err != nil {
-				t.Fatal(err)
-			}
+			own.link(t, filepath.Join(filepath.Dir(filepath.Dir(real)), dir), dir)
 		}
 		counts(t, newSystem(t, filepath.Join(own.dir, name)), []update{
 			{"first", idle, 2, 0},
@@ -257,6 +259,23 @@ func TestUnfollowedNeverKept(t *testing.T) {
 		{"a library nobody has", func(t *testing.T, s *system) {
 			s.build(t, "alt/libgone.so", pluginText, "-shared", "-fPIC")
 			s.build(t, pluginLib, "int onload();\nint load() { return onload(); }\n", "-shared", "-fPIC", "-Lalt", "-lgone")
+		}},
+		{"a library only another machine has", func(t *testing.T, s *system) {
+			s.build(t, "path/libgone.so", pluginText, "-shared", "-fPIC")
+			s.build(t, pluginLib, "int onload();\nint load() { return onload(); }\n", "-shared", "-fPIC", "-Lpath", "-lgone")
+			s.patch(t, "path/libgone.so", func(h *elf.Header64) { h.Machine = uint16(alien) })
+		}},
+		{"a program whose section table was cut", func(t *testing.T, s *system) {
+			s.patch(t, linkerTool, func(h *elf.Header64) { h.Shoff, h.Shnum, h.Shstrndx = 0, 0, 0 })
+		}},
+		{"a thin archive", func(t *testing.T, s *system) {
+			s.build(t, "late/member.o", pickText, "-c")
+			_ = s.remove(t, lateLib)
+			cmd := exec.Command(tool(t, "ar"), "rcsTD", filepath.Base(lateLib), "member.o")
+			cmd.Dir = filepath.Dir(s.at(t, lateLib))
+			if out, err := cmd.CombinedOutput(); err != nil {
+				t.Fatalf("%v\n%s", err, out)
+			}
 		}},
 		{"a run path only a loader reads", func(t *testing.T, s *system) {
 			s.build(t, pluginLib, pluginText, "-shared", "-fPIC", "-Wl,-rpath,/usr/$LIB")

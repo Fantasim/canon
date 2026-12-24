@@ -1,11 +1,11 @@
 // Package cxxcache remembers what a successful C or C++ compile wrote, so a test binary whose generated sources did not
-// change reuses the object or the program instead of compiling it again.
+// change reuses it. A result is found by content: the arguments, the environment, the bytes of every file read, each name
+// looked up again wherever it is searched, and each program the compiler runs with the libraries those load. A failure is
+// never kept, nor a result naming its directory; a command the package cannot follow runs untouched. Linux hosts only.
+// gcc is made to name a system header by the path it was found by, which __FILE__ in it then is, not a shorter one behind a link.
 //
-// A result is found by content: the compiler's identity, the arguments, the environment a compiler reads, and the bytes of
-// every file the compile read, each named by the compiler and the linker themselves. The identity holds each program the
-// driver runs and each shared library those load, not the time of a directory: a package update that touches none of them
-// keeps every result. A file that appears where a search would now find it first misses: the names read are looked up again
-// in every directory searched. A failure is never kept, nor a result naming its directory; a command with an argument the
-// package does not know, or whose programs it cannot follow, runs as if there were no cache. The module's root is a token,
-// so two checkouts share results. It serves Linux hosts, whose linkers can name what they read.
+// Not seen: one file under two names, or two of equal bytes, that a #pragma once takes for one. A file that could not be read
+// and now can. The tool a tool that is a script runs. A tool in a temporary directory, changed within one process. The order
+// of the loader's own cache: its digest would empty this one at every package update. A header a #define asks __has_include
+// for, when another macro changes its name.
 package cxxcache

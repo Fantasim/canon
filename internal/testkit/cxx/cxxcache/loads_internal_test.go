@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"slices"
+	"sync"
 	"testing"
 )
 
@@ -14,6 +15,7 @@ const (
 	cacheText  = "glibc-ld.so.cache1.1\x01\x00\x00libc.so.6\x00/usr/lib/a/libc.so.6\x00@/opt/b/libz.so.1\x00/usr/lib/a/libm.so.6\x00"
 	configText = "# a comment\ninclude more/*.conf\n/opt/a # and another\n/opt/b=libc6\n\n"
 	configName = "ld.so.conf"
+	ticks      = 1000
 )
 
 // linuxOnly skips a test of what a Linux loader or linker reads: the cache serves no other host.
@@ -106,29 +108,73 @@ func TestConfiguredDirectories(t *testing.T) {
 	}
 }
 
-// Every form of __has_include is either a header the key looks for or a text no key covers.
-func TestAskedHeaders(t *testing.T) {
-	for text, want := range map[string]struct {
-		asks     []string
-		unstable bool
-	}{
-		"#if __has_include(<a.h>) || __has_include_next ( \"b/c.h\" )\n": {asks: []string{"a.h", "b/c.h"}},
-		"#ifdef __has_include\n#endif // __has_include\n":                {},
-		"#if defined(__has_include) && 1\n#endif\n":                      {},
-		"#define HAS_A __has_include(<a.h>)\n":                           {asks: []string{"a.h"}},
-		"#if __has_include(NAME)\n":                                      {unstable: true},
-		"#define HAS(x) __has_include(x)\n":                              {unstable: true},
-		"#define HAS __has_include\n#if HAS(<a.h>)\n":                    {unstable: true},
-		"#define HAS \\\n __has_include_next\n":                          {unstable: true},
-		"#if __has_include \\\n (<a.h>)\n":                               {unstable: true},
-		"#if __has_include /* a */ (<a.h>)\n":                            {unstable: true},
-	} {
-		path := filepath.Join(t.TempDir(), beside)
-		if err := os.WriteFile(path, []byte(text), readOnly); err != nil {
+// A file is told from another of its size and time by where its links lead too: two names of one file, which only that
+// tells apart, are two lines. One outside the temporary directory is what it was at its first use in the process.
+func TestStatLine(t *testing.T) {
+	linuxOnly(t)
+	top := t.TempDir()
+	at := func(name string) string { return filepath.Join(top, name) }
+	if err := errors.Join(os.WriteFile(at("one"), nil, readOnly), os.Link(at("one"), at("two")), os.Symlink("one", at("tool"))); err != nil {
+		t.Fatal(err)
+	}
+	p, once := &plan{temp: filepath.Dir(top)}, &plan{temp: at("elsewhere")}
+	before, again, kept := p.statLine(at("tool")), p.statLine(at("tool")), once.statLine(at("tool"))
+	if err := errors.Join(os.Remove(at("tool")), os.Symlink("two", at("tool"))); err != nil {
+		t.Fatal(err)
+	}
+	if after := p.statLine(at("tool")); before != again || before == after {
+		t.Errorf("%s, then %s, and %s when the link leads elsewhere", before, again, after)
+	}
+	if after := once.statLine(at("tool")); after != kept {
+		t.Errorf("a file of the system is %s, then %s in one process", kept, after)
+	}
+}
+
+// Two files made in one tick of the clock have one size and one time, and a renamed directory changes neither: the host's
+// number tells them apart.
+func TestStatLineOfOneTick(t *testing.T) {
+	linuxOnly(t)
+	for range ticks {
+		top := t.TempDir()
+		at := func(name string) string { return filepath.Join(top, name) }
+		if err := errors.Join(os.Mkdir(at("a"), madeByTest), os.Mkdir(at("b"), madeByTest), os.WriteFile(at("a/tool"), nil, readOnly), os.WriteFile(at("b/tool"), nil, readOnly)); err != nil {
 			t.Fatal(err)
 		}
-		if c, _, err := readContent(path); err != nil || !slices.Equal(c.asks, want.asks) || c.unstable != want.unstable {
-			t.Errorf("%q: asks %q, unstable %t, %v, want %q and %t", text, c.asks, c.unstable, err, want.asks, want.unstable)
+		one, err := os.Stat(at("a/tool"))
+		two, other := os.Stat(at("b/tool"))
+		if err := errors.Join(err, other); err != nil {
+			t.Fatal(err)
+		}
+		_, first := hostOf(one)
+		if _, second := hostOf(two); first != second || !one.ModTime().Equal(two.ModTime()) {
+			continue
+		}
+		p := &plan{temp: filepath.Dir(top)}
+		before := p.statLine(at("a/tool"))
+		if err := errors.Join(os.Rename(at("a"), at("c")), os.Rename(at("b"), at("a"))); err != nil {
+			t.Fatal(err)
+		}
+		if after := p.statLine(at("a/tool")); before == after {
+			t.Errorf("%s for two files", after)
+		}
+		return
+	}
+	t.Fatalf("no two files of one tick in %d tries", ticks)
+}
+
+// An answer that failed is asked for again: what failed once may not the next time.
+func TestOnceAsksAgainAfterAnError(t *testing.T) {
+	var m sync.Map
+	asked := 0
+	ask := func() (int, error) {
+		if asked++; asked == 1 {
+			return 0, errUnkeyed
+		}
+		return asked, nil
+	}
+	for i, want := range []int{0, 2, 2} {
+		if got, err := once(&m, "", ask); got != want || (err != nil) != (i == 0) {
+			t.Errorf("call %d: %d, %v, want %d", i, got, err, want)
 		}
 	}
 }
