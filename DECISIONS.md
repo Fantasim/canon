@@ -9354,3 +9354,14 @@ round 2", "PS1 review", "PS2 round 2"):
      Reason: C gives every list one type, so passing another field's is a slip no compiler sees, and with a
      file of an attacker's choice it wrote past an array on the stack (the review of GEN-C-BINCOLL, v0.5.3
      run, 2026-12-24). The cost is one comparison a decoded value; the bounds of ADR-0031 §5.5 stand.
+
+785. **What the undo of a rename or of a Set gives back (API.md §8 E22, E34, E37, §9 M7; amends 337).**
+     (1) E37 names two more exceptions: a file the edit first normalized, which it does only on request
+     (M9), and a wire name written as a raw string or with an escape, which comes back as a plain string.
+     (2) RenameName drops a positional wire name equal to the new name's default only on a field E34
+     reaches; on any other the annotation stays, so that the undo restores it. (3) A ref's key written as
+     a string is a literal token for E22 and for M7: the undo of a Set that replaced ref "one" writes
+     "one", and an op whose Source spells the key as a string writes it as spelled.
+     Reason: a rename off the wire then its undo lost an annotation the author wrote, though the caller
+     was promised every byte, and the two texts on a ref's spelling disagreed; both go the way that keeps
+     what the author wrote (unit EDIT-UNDO, v0.5.3 run, 2026-12-24).

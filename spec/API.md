@@ -1370,8 +1370,8 @@ inside the same edit and reports it, so every client behaves the same.
 - **E22.** `Undo` is a list of ops that, applied with `Base` set to the result's `Revision`,
   restores every value the edit changed (including cascades), whatever E23's order would give
   (DECISIONS 257, 273). It restores values, not text, but for one literal: a value written in
-  source as one literal token (a number, string, bool, duration or enum member) comes back as that
-  token's source text, so `1.0` stays `1.0` (DECISIONS 337). Comments of removed items and a deleted entry
+    source as one literal token (a number, string, bool, duration or enum member, a ref's key written
+  as a string included) comes back as that token's source text, so `1.0` stays `1.0` (DECISIONS 337, 785). Comments of removed items and a deleted entry
   file's doc comment are not restored, a recreated entry file may lie at any path its `@files`
   template gives for its key, whatever its templated fields and the methods its template names
   give, and a defaulted parent the Undo empties may remain written as `{}`. An Undo leaves a `load.dir` base its edit created (N6), so a walk that read that
@@ -1530,8 +1530,10 @@ func RenameName(name, newName string) Op
   DECISIONS 455) from the expected type of a `load`, `load.dir` or `load.csv`,
   or from the declared type of a value an `emit json`, `emit bin`, `emit bash` or `emit env` (for `bash` and `env`, the `const`s they select included: every public `const` by default, or a `const` that `values` names; SHELL.md SH-04), or a `go`/`cpp`/`ts` emit in mode `embedded`, `data` or `types`, or a `c` emit in mode `data`, writes, or from the result type of a `@text` fn, whose JSON file
   keeps its keys (CODEGEN.md §2.9; DECISIONS 549). The argument is merged first into an existing `@json(…)`,
-  else `@json("…")` is appended. Conversely a positional wire name equal to the new name's default
-  wire name is removed, with the annotation if nothing is left in it.
+  else `@json("…")` is appended. Conversely, on a field of a record or case so reached, a positional
+  wire name equal to the new name's default wire name is removed, with the annotation if nothing is
+  left in it; on any other field it stays (DECISIONS 785).
+
 - **E35.** The affected packages are re-checked (E18); an error refuses the op (E19), collisions
   included (`E2106`, `E2107`, `E2104`, `E2105`, `E2005`, `E2101`, `E1705`). Then every identifier of
   those packages must name the same declaration as before (the target's occurrences the renamed
@@ -1544,9 +1546,12 @@ func RenameName(name, newName string) Op
 - **E36.** Generated identifiers, emitted `$fns` and `$`-function keys and file names follow at
   the next build; the op writes none of them (DECISIONS 275).
 - **E37.** `Undo` is the single op `RenameName(<canonical new name>, <old name>)`; with E34's
-  converse it restores every byte unless M5 re-printed an enclosing item, or the field carried a
-  positional wire name equal to its default wire name, which the reverse rename drops (E34; the
-  wire is unchanged) (E22).
+    converse it restores every byte unless the edit first normalized the file, as `Edit.Normalize`
+  asks (M9), M5 re-printed an enclosing item, the field carried a positional wire name equal to its
+  default wire name, which the reverse rename drops (E34; the wire is unchanged), or the rename
+  dropped a wire name written as a raw string or with an escape, which comes back as a plain string
+  (E22; DECISIONS 785).
+
 
 ---
 
@@ -1625,7 +1630,7 @@ comments, and a trailing comment on its last line.
   (bare in R's package or where a selective import brings it, else `alias.R` or `last-segment.R`);
   a file that cannot name R refuses the value (`ValueError`), and no import is added (DECISIONS 480).
   Durations use their canonical text (LEX-04); a number or string token an op's `Source`
-  spells is written as spelled (`0x1F`, `1.0`; DECISIONS 337). Fields equal to their defaults are omitted in
+    spells is written as spelled (`0x1F`, `1.0`, a ref's key spelled `"one"`; DECISIONS 337, 785). Fields equal to their defaults are omitted in
   newly printed records (E6 applied recursively to new values); fields of an existing literal are
   kept unless the op sets them to their default. Strings are printed with `{` and `}` escaped as
   `\{` and `\}` (GRAMMAR.md §2.6), so a string holding a brace is never read as interpolation.
