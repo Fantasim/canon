@@ -8,7 +8,7 @@ One line per item, each ruled before the release. Carried in from [owed-v052.md]
 | 2 | A text-only batch runs six unrelated packages again | log 12-21, b23 | SPEED-TESTCACHE |
 | 3 | macOS CI does not require the shells | owed-v052 27 | open |
 | 4 | A `#define` named like a C view's member breaks a header included after it | FIX-C-EMPTY's review | 782 (4): accepted as in v0.5.2; GUIDE-CBIN writes the include order; 0.6.0 may reserve the names |
-| 5 | The run's own Go cache (`/var/tmp/canon-v053/go-cache`, 40 GB on 12-23) | heartbeat 16:45Z | trim entries unused for 6 h between two runs; delete it at the end of the run |
+| 5 | The run's own Go cache (`/var/tmp/canon-v053/go-cache`, 40 GB on 12-23) | heartbeat 16:45Z | trimmed 12-24 of what was unused for 8 h (safe while tests run, as go trims itself); again at 80 GB; delete it at the end of the run |
 | 6 | go's test cache does not see a changed `bash`, `dash` or TypeScript library (files outside the module) | SPEED-GATE's review | the Makefile passes the tools' identity in a variable the tests read; the speed pass's last unit |
 | 7 | The shared TypeScript compile: a job whose file imports a library by path, holds `node_modules`, a link or a `package.json` with `types` goes alone (`importsStay` for Check too) | SPEED-GATE's second review | the speed pass's last unit |
 | 8 | `TestCTraps` misses the removal of 2 of 7 trap sites (`constants.go:231`, `text/live_member.txt:12`); `expectTrap` accepts any signal | the same | the speed pass's last unit |
