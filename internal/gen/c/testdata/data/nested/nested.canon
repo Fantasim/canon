@@ -1,0 +1,153 @@
+/// Table fields, dependent elements and map values, and finite methods' cells in a data file's rows (CODEGEN.md §8a.6 CS-14, CS-20, §8a.12
+/// CBR-08, CBS-06; BINARY.md §4.7, §4.8, §4.10, §6.2, §6.3).
+package nested
+
+import far
+import hollow
+import own
+
+/// A kind.
+enum Kind { num, text = "TEXT", none_ = "none" }
+
+/// A value by kind; none_ holds nothing.
+type Pick(k: Kind) = match k {
+  num => Int(0..=10)
+  text => String(1..)
+  none_ => Never
+}
+
+/// A value by whether, both of one type.
+type Same(b: Bool) = match b {
+  true => Int
+  false => Int8
+}
+
+/// A type function without a match.
+type Plain(k: Kind) = Int
+
+/// A ref by kind.
+type Far(k: Kind) = match k {
+  num => ref own.relics
+  text => ref far.towns
+  none_ => Kind
+}
+
+/// An entry.
+record Row {
+  /// Its name.
+  name: String(..=5)
+  /// Its number, maybe.
+  n: Int?
+  /// Its kinds.
+  kinds: {Kind: Int}
+}
+
+/// Table fields.
+record Tables {
+  /// Before.
+  a: Int
+  /// Entries.
+  rows: table Row
+  /// Another package's.
+  spots: table own.Spot
+  /// Entries that hold nothing.
+  husks: table hollow.Husk
+  /// Entries of presence bits.
+  bits: table hollow.Bits
+  /// Entries, maybe.
+  some: (table Row)?
+  /// Tables in a map.
+  by: {Kind: table own.Spot}
+  /// Tables in a list.
+  many: [table Row]
+  /// After.
+  z: Int
+}
+
+/// Tables in a table.
+let tables: table Tables = {
+  full {
+    a: 1, rows: { x { name: "x", n: 1, kinds: { num: 1 } }, retired y { name: "", kinds: {} }, z { name: "zz", n: 300, kinds: { text: 1, none_: 2 } } }
+    spots: { p { x: 1, tide: mid }, retired q { x: 2, y: 5, tide: low } }, husks: { h { core: {} }, i { core: {} } }, bits: { b { one: {} }, c {} }
+    some: { s { name: "s", kinds: {} } }, by: { text: { r { x: 3, tide: high } }, num: {} }, many: [{ x { name: "m", kinds: {} } }, {}], z: 2
+  }
+  retired empty { a: 3, rows: {}, spots: {}, husks: {}, bits: {}, by: {}, many: [], z: 4 }
+}
+
+/// Dependent elements and map values.
+record Deps {
+  /// The kind of those here.
+  kind: Kind
+  /// Whether.
+  on: Bool
+  /// Elements.
+  picks: [Pick(kind)]
+  /// Elements of either.
+  same: [Same(on)](..=3)
+  /// Elements of one arm.
+  plain: [Plain(kind)]
+  /// Refs.
+  fars: [Far(kind)]
+  /// Lists of them.
+  grid: [[Pick(kind)]]
+}
+
+/// The dependent values.
+let deps: table Deps = {
+  num {
+    kind: num, on: true, picks: [1, 10], same: [300, -4], plain: [7], fars: [ring, crown], grid: [[1], [], [2, 3]]
+  }
+  text { kind: text, on: false, picks: ["a", "bc"], same: [1, 2, 3], plain: [], fars: [elm], grid: [["g"]] }
+  none_ { kind: none_, on: true, picks: [], same: [], plain: [1], fars: [num, none_], grid: [] }
+}
+
+/// Results by a parameter.
+record Cells {
+  /// A number.
+  n: Int
+  /// A shape.
+  shape: hollow.Shape
+  /// A number by kind.
+  export fn price(self, k: Kind) -> Int(-9..=99) {
+    return match k {
+      num => n
+      text => n + 1
+      none_ => -n
+    }
+  }
+  /// A text by two, maybe.
+  export fn label(self, b: Bool, k: Kind) -> String? { return if b { if k == num { none } else { "l{n}" } } else { "z" } }
+  /// Whether, by a metal.
+  export fn heavy(self, m: own.Metal) -> Bool { return m == own.Metal.gold and n > 1 }
+  /// The same, maybe.
+  export fn light(self, m: own.Metal) -> Bool? { return if m == own.Metal.tin { none } else { n > 1 } }
+  /// A record.
+  export fn spot(self, b: Bool) -> own.Spot { return if b { { x: n, tide: mid } } else { { x: 0, y: 3, tide: high } } }
+  /// A shape, maybe.
+  export fn maybe(self, k: Kind) -> hollow.Shape? { return if k == text { none } else { shape } }
+  /// Nothing.
+  export fn husk(self, b: Bool) -> hollow.Husk { return { core: {} } }
+  /// Nothing, maybe.
+  export fn gap(self, b: Bool) -> hollow.Husk? { return if b { { core: {} } } else { none } }
+  /// Presence bits.
+  export fn bits(self, b: Bool) -> hollow.Bits { return if b { { one: {} } } else { {} } }
+  /// A list.
+  export fn list(self, k: Kind) -> [Int] { return if k == num { [n, n + 1] } else { [] } }
+  /// A map by names, maybe.
+  export fn names(self, b: Bool) -> {String: Int}? { return if b { { "n": n, "m": 2 } } else { none } }
+  /// A member.
+  export fn metal(self, b: Bool) -> own.Metal { return if b { own.Metal.gold } else { own.Metal.iron } }
+  /// A coded id, maybe.
+  export fn relic(self, b: Bool) -> ref own.relics? { return if b { ring } else { none } }
+  /// After them.
+  export fn word(self) -> String { return "w{n}" }
+}
+
+/// The cells.
+let cells: table Cells = {
+  one { n: 1, shape: box { side: 2, tag: "m" } }
+  two { n: 2, shape: dot }
+}
+
+emit c { out: "@out/c/nested", mode: data }
+emit bin { out: "@out/bin/nested" }

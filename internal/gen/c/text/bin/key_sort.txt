@@ -1,0 +1,10 @@
+{
+    const uint64_t mark = s->held;
+    uint32_t i%[1]d;
+    for (i%[1]d = 0u; i%[1]d < %[2]s; ++i%[1]d) {
+        const uint32_t at%[1]d = canon_bin_offset(c);
+%[3]s        if (%[4]s) break;
+        if (!canon_bin_push(s, at%[1]d, c->err)) return false;
+    }
+    if (!canon_bin_judge(s, mark, i%[1]d, %[5]s, c->file, c->err)) return false;
+}

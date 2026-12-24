@@ -1,0 +1,34 @@
+/// BINARY.md §11's Vector 6: a map keyed by a coded enum, a literal union, a nested table, an optional Duration.
+package vec
+
+/// An enum with codes and a retired member.
+enum Element @codes(UInt8) { FIRE = 1, WATER = 2, retired WIND = 3 }
+
+/// A literal union's base.
+enum Side { left, right = "RIGHT" }
+
+/// A cell.
+record Cell {
+  /// Its number.
+  n: Int
+  /// Its square, maybe.
+  sq: Int?
+}
+
+/// Vector 6.
+record Misc {
+  /// By element.
+  weights: {Element: Float32}
+  /// A side, or both.
+  side: Side | "both" = "both"
+  /// Its cells.
+  sub: table Cell = {}
+  /// A span.
+  span: Duration?
+}
+
+/// Vector 6.
+let misc: Misc = { weights: { FIRE: 0.5, WATER: 1.25 }, sub: { a { n: 1 }, b { n: -1, sq: 1 } }, span: 2s }
+
+emit c { out: "@out/c/vec", mode: data }
+emit bin { out: "@out/bin/vec" }

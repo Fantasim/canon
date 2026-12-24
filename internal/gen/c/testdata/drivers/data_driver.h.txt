@@ -4,6 +4,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <stdlib.h>
 #include <string.h>
 #include "%s/canon_c_bin.h"
 
@@ -18,4 +19,11 @@ void put_f32(float x);
 void put_refusal(const canon_bin_error *err, const char *label);
 void fail(const char *what);
 bool same_text(canon_str a, canon_str b);
+/* How many elements hold the one being printed, and the scratch the last file opened needed. */
+extern int nesting;
+extern size_t needed;
+/* What is printed so far, in bytes; what is printed from a on, taken back; and the text from a to b, which the text from b on must repeat and is taken back. */
+size_t printed(void);
+void forget(size_t a);
+void repeats(size_t a, size_t b, const char *what);
 #endif

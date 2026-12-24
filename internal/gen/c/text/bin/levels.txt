@@ -1,0 +1,18 @@
+/* The scratch of a value that nests without bound and, for one that only measures, where its next level goes. */
+typedef struct {
+    canon_bin_scratch s;
+    uint32_t *end;
+} %[1]s;
+/* Holds a level of this many words, else `scratch` at offset at and NULL. */
+static uint32_t *%[2]s(canon_bin_scratch *s, uint32_t words, uint32_t at, canon_bin_error *err) {
+    %[1]s *const m = (%[1]s *)s;
+    if (!canon_bin_charge(s, 4u * words, at, err)) return NULL;
+    if (s->words != NULL) return s->words + (size_t)(s->held / 4u) - words;
+    m->end += words;
+    return m->end - words;
+}
+/* Gives the last level back, its words left as they are. */
+static void %[3]s(canon_bin_scratch *s, uint32_t words) {
+    s->held -= 4u * (uint64_t)words;
+    if (s->words == NULL) ((%[1]s *)s)->end -= words;
+}

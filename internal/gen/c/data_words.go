@@ -158,8 +158,8 @@ func (d *dataValue) scan(i int, f *ir.Field) {
 		d.r.fail(f.Name)
 		return
 	}
-	plan := binwire.PlanOf(d.rec.Fields, d.rec.Methods)
-	at := slices.IndexFunc(plan.Slots, func(s binwire.Slot) bool { return s.Field == d.rec.Fields[i] })
+	plan := writtenOf(d.rec.Fields, d.rec.Methods)
+	at := slices.IndexFunc(plan.order, func(s binwire.Slot) bool { return s.Field == d.rec.Fields[i] })
 	var steps writer
 	d.r.skipSlots(&steps, plan, at)
 	same := fmt.Sprintf(strEqFormat, binGetStr, cruntime.CParamKey)
@@ -172,7 +172,7 @@ func (d *dataValue) scan(i int, f *ir.Field) {
 	}
 	d.add(word{
 		ret: boolType, name: d.r.g.pl.FindByName(d.v, f), params: fmt.Sprintf(findParams, d.typ, typ, d.r.g.pl.Row(d.root)), args: binFindArgs,
-		body: fmt.Sprintf(binScanText, indented(fillArea(areaBytes(plan), steps.String())+steps.String(), 1), same),
+		body: fmt.Sprintf(binScanText, indented(fillArea(areaBytes(plan.Plan), steps.String())+steps.String(), 1), same),
 	}, "")
 }
 
@@ -181,16 +181,16 @@ func (d *dataValue) read() {
 	if d.r.g.pl.Viewless(d.rec) {
 		return
 	}
-	pl, view := d.r.g.pl, d.r.g.plan(d.rec).ViewName(d.rec)
+	pl, view, fill := d.r.g.pl, d.r.g.plan(d.rec).ViewName(d.rec), d.r.filler(d.rec)
 	w := word{ret: voidType, name: pl.Accessor(d.root, cruntime.CRead)}
 	if d.container() {
 		w.params = fmt.Sprintf(outParam, fmt.Sprintf(rowParams, d.typ, pl.Row(d.root)), view)
 		w.args = rowArgs + argSep + cruntime.CParamOut
-		w.body = fmt.Sprintf(binReadRowText, d.r.filler(d.rec))
+		w.body = fmt.Sprintf(binReadRowText, fill, d.r.pass(fill))
 	} else {
 		w.params = fmt.Sprintf(outParam, fmt.Sprintf(containerParam, d.typ), view)
 		w.args = cruntime.CParamView + argSep + cruntime.CParamOut
-		w.body = fmt.Sprintf(binReadValueText, d.r.filler(d.rec))
+		w.body = fmt.Sprintf(binReadValueText, fill, d.r.pass(fill))
 	}
 	d.add(w, "")
 }

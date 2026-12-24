@@ -137,7 +137,7 @@ type viewFill struct {
 // fillField fills field fd's member from its cells.
 func (w *walker) fillField(a *accessor, f *filling, fd *ir.Field) error {
 	m := viewFill{t: &fd.Type, s: f.pl.to(fd.Name), lv: f.target + w.g.pl.ViewMember(fd), bit: -1}
-	m.q, m.cut, m.memberless = w.g.pl.FieldPosition(f.pl.name, fd), w.cutClass(f.qname, fd), !w.g.pl.HoldsField(fd)
+	m.q, m.cut, m.memberless = w.g.pl.FieldPosition(f.pl.name, fd), w.g.cutClass(f.qname, fd), !w.g.pl.HoldsField(fd)
 	if fd.Optional {
 		m.bit = f.bit
 		f.bit++
@@ -326,11 +326,6 @@ func (w *walker) classPosition(c ir.Type, q string) string {
 	return q
 }
 
-// cutClass reports a cut held as a canon_rec: a field of the class itself; a collection of it is its handle (CS-17, CS-20).
-func (w *walker) cutClass(qname string, f *ir.Field) bool {
-	return w.g.cut(qname, f) && classOf(bare(&f.Type)) != nil
-}
-
 // zeroHas clears a view's presence bits before Read sets them (CS-21): one store per byte, so no compiler writes a call
 // to memset into the object (CS-34, CT-09).
 func (w *walker) zeroHas(a *accessor, f *filling, fields []*ir.Field, fns []*ir.ExportFn) {
@@ -402,7 +397,7 @@ func (w *walker) zeroFields(a *accessor, depth int, target string, c class) erro
 
 // zeroField writes field fd's member of class qname's view at target zero, and a ref D field's define value (CS-20).
 func (w *walker) zeroField(a *accessor, depth int, target, qname string, fd *ir.Field) error {
-	if err := w.zeroMember(a, depth, target+w.g.pl.ViewMember(fd), &fd.Type, w.cutClass(qname, fd)); err != nil {
+	if err := w.zeroMember(a, depth, target+w.g.pl.ViewMember(fd), &fd.Type, w.g.cutClass(qname, fd)); err != nil {
 		return err
 	}
 	if fd.Type.Kind == types.Ref && ir.DefineTarget(fd.Type) != nil {

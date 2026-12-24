@@ -3,6 +3,7 @@ package cgen
 import (
 	_ "embed"
 	"fmt"
+	"reflect"
 	"regexp"
 	"slices"
 	"strconv"
@@ -22,7 +23,7 @@ var (
 // DeclaredBlocks are p's type blocks as an importer writes and hashes them (DECISIONS 756 (1), 757), their stamps
 // written: what p's own header must hold, byte for byte.
 func DeclaredBlocks(p *ir.Package, e *ir.Emit) ([]string, error) {
-	g := &gen{p: p, e: e, pl: ir.PlanCNames(p, e), arrays: map[string]*cArray{}, foreign: map[string]*foreignPkg{}, includes: map[string]bool{}}
+	g := newGen(p, e, map[string]*foreignPkg{})
 	f, err := g.typeBlocksOf(p, e)
 	if err != nil {
 		return nil, err
@@ -164,4 +165,16 @@ func (d *driver) faultCall(fn *ir.ExportFn, args string) string {
 	}
 	_, show := d.typed(&fn.Result, "")
 	return blockOpenLine + indent + evalDecl + newline + show(fmt.Sprintf(callFormat, d.g.pl.FnName(fn), d.lookupArgs(fn, combo, over))) + faultEval
+}
+
+// NilMaps are the maps a gen of p's emit e is made without.
+func NilMaps(p *ir.Package, e *ir.Emit) []string {
+	var out []string
+	g := reflect.ValueOf(newGen(p, e, map[string]*foreignPkg{})).Elem()
+	for i := range g.NumField() {
+		if f := g.Field(i); f.Kind() == reflect.Map && f.IsNil() {
+			out = append(out, g.Type().Field(i).Name)
+		}
+	}
+	return out
 }

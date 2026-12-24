@@ -1,0 +1,1 @@
+if (%[1]s%[2]s(%[3]s, %[4]s)) return canon_bin_fail(c->err, CANON_BIN_KEY_REPEAT, %[5]s, NULL, NULL, 0u);

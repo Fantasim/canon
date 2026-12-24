@@ -27,9 +27,6 @@ func (g *gen) foreignOrdinal(base, key string, codes []int64, codeType *ir.TypeR
 		b.c.write(text)
 	}
 	g.close(b)
-	if g.ordinals == nil {
-		g.ordinals = map[string]string{}
-	}
 	g.ordinals[key] = g.real(t.ordinal)
 	return g.ordinals[key], nil
 }

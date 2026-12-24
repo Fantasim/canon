@@ -1,0 +1,8 @@
+    canon_bin_head h;
+    %[2]s    canon_bin_scratch_measure(&%[3]s);
+    if (!%[1]s(&h, bytes, len, &%[3]s, err)) {
+        *need = canon_bin_need(&%[3]s);
+        return false;
+    }
+    *need = canon_bin_need(&%[3]s);
+    return true;

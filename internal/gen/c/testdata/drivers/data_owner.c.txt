@@ -1,0 +1,21 @@
+/* What the package names of another whose emit c is in data mode: its constants, its id, its types. */
+#include <stdio.h>
+#include "%[1]s/%[1]s.gen.h"
+
+typedef char last_is_the_owners[(int)%[1]s_LAST == (int)single_Only_sole ? 1 : -1];
+typedef char coin_is_the_owners[(int)%[1]s_COIN == 7 && (int)single_MarkId_first == 500 ? 1 : -1];
+
+int main(void) {
+    %[1]s_UseView x;
+    x.mark = single_MarkId_first;
+    x.cell.n = 3;
+#ifdef READS
+    x.mark = (single_MarkId)0;
+    x.cell.n = 0;
+    %[1]s_Uses_Read(%[1]s_GetUses(), %[1]s_Uses_At(%[1]s_GetUses(), 0u), &x);
+    if (x.only != single_Only_sole || x.coin != single_Coin_sole || x.shape.kind != single_ShapeKind_dot || x.shape.as.dot.n != 9) return 1;
+#endif
+    if (x.mark != single_MarkId_first || x.cell.n != 3 || !canon_str_eq(single_MarkId_ToWire(x.mark), canon_str_of("first"))) return 1;
+    puts("right");
+    return 0;
+}

@@ -54,6 +54,19 @@ static inline bool refs_Way_FromWire(canon_str wire, refs_Way *out) { return ref
 bool refs_d_Way_IsRetired_L34a5120e9f879bd1(refs_Way v);
 static inline bool refs_Way_IsRetired(refs_Way v) { return refs_d_Way_IsRetired_L34a5120e9f879bd1(v); }
 
+typedef enum refs_PickKind {
+    refs_PickKind_many = 0,
+    /// Nothing.
+    refs_PickKind_nothing = 1
+} refs_PickKind;
+extern const unsigned char refs_d_PickKind_L224945bfa9696733;
+canon_str refs_d_PickKind_ToName_L224945bfa9696733(refs_PickKind v);
+static inline canon_str refs_PickKind_ToName(refs_PickKind v) { return refs_d_PickKind_ToName_L224945bfa9696733(v); }
+canon_str refs_d_PickKind_ToWire_L224945bfa9696733(refs_PickKind v);
+static inline canon_str refs_PickKind_ToWire(refs_PickKind v) { return refs_d_PickKind_ToWire_L224945bfa9696733(v); }
+bool refs_d_PickKind_FromWire_L224945bfa9696733(canon_str wire, refs_PickKind *out);
+static inline bool refs_PickKind_FromWire(canon_str wire, refs_PickKind *out) { return refs_d_PickKind_FromWire_L224945bfa9696733(wire, out); }
+
 typedef enum refs_ArmBranch {
     refs_ArmBranch_code = 0,
     refs_ArmBranch_beast = 1,
@@ -134,6 +147,20 @@ static inline bool refs_LinkView_GetCode(const refs_LinkView *view, canon_str *o
 }
 extern const unsigned char refs_d_LinkView_L2bbfee87ad4aff87;
 
+/// Many.
+typedef struct refs_PickManyView {
+    /// Each with its value.
+    canon_list codes;
+} refs_PickManyView;
+/// A variant whose case holds defines.
+typedef struct refs_PickView {
+    union {
+        refs_PickManyView many;
+    } as;
+    refs_PickKind kind;
+} refs_PickView;
+extern const unsigned char refs_d_PickView_L13ad84ca38b95ecf;
+
 /// A node: its refs into its own table.
 typedef struct refs_NodeView {
     /// The next, maybe.
@@ -150,6 +177,16 @@ typedef struct refs_NodeView {
     refs_ArmView arm;
     /// A nested node's refs.
     refs_LinkView link;
+    /// Defines, each with its value.
+    canon_list codes;
+    /// Defines, each with its value, maybe.
+    canon_list some_;
+    /// Defines, some missing: keys only.
+    canon_list gaps;
+    /// Lists of defines: keys only.
+    canon_list rows;
+    /// Defines behind a case, or none.
+    refs_PickView pick_;
     /// Another package's beast.
     own_BeastId beast;
     /// Its relic, maybe.
@@ -168,11 +205,19 @@ static inline bool refs_NodeView_GetSpare(const refs_NodeView *view, canon_str *
     *out = view->spare_;
     return (view->has_[0] & 4u) != 0u;
 }
+static inline bool refs_NodeView_GetSome(const refs_NodeView *view, canon_list *out) {
+    *out = view->some_;
+    return (view->has_[0] & 8u) != 0u;
+}
+static inline bool refs_NodeView_GetPick(const refs_NodeView *view, refs_PickView *out) {
+    *out = view->pick_;
+    return (view->has_[0] & 16u) != 0u;
+}
 static inline bool refs_NodeView_GetRelic(const refs_NodeView *view, own_RelicId *out) {
     *out = view->relic_;
     return (view->has_[0] & 2u) != 0u;
 }
-extern const unsigned char refs_d_NodeView_Le449623d1f46072c;
+extern const unsigned char refs_d_NodeView_L683d093dab9c7aeb;
 
 /// A coded node: refs into its own coded table.
 typedef struct refs_PostView {
@@ -300,14 +345,14 @@ typedef struct refs_NodesRow { uint32_t i_; } refs_NodesRow;
 extern const unsigned char far_d_PostId_L9b549ed2300ddea0;
 extern const unsigned char own_d_BeastId_Lb6bda371d560c479;
 extern const unsigned char own_d_RelicId_Lc5737a9618648e1f;
-bool refs_d_Nodes_Open_L7a06732e1e4692f0(refs_Nodes *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
+bool refs_d_Nodes_Open_L4c8a433be5065490(refs_Nodes *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
 /// Opens a binary data file of nodes: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
-/// Compiled by gcc or clang at -O2 or -Os, it takes at most 1048 bytes of stack; an unoptimized build takes more.
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 1400 bytes of stack; an unoptimized build takes more.
 static inline bool refs_Nodes_Open(refs_Nodes *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
     (void)*(const volatile unsigned char *)&far_d_PostId_L9b549ed2300ddea0;
     (void)*(const volatile unsigned char *)&own_d_BeastId_Lb6bda371d560c479;
     (void)*(const volatile unsigned char *)&own_d_RelicId_Lc5737a9618648e1f;
-    return refs_d_Nodes_Open_L7a06732e1e4692f0(v, bytes, len, err);
+    return refs_d_Nodes_Open_L4c8a433be5065490(v, bytes, len, err);
 }
 static inline uint32_t refs_Nodes_Len(const refs_Nodes *v) { return v->rows_; }
 static inline refs_NodesRow refs_Nodes_At(const refs_Nodes *v, uint32_t i) {
@@ -316,21 +361,121 @@ static inline refs_NodesRow refs_Nodes_At(const refs_Nodes *v, uint32_t i) {
     r.i_ = i;
     return r;
 }
-bool refs_d_Nodes_Find_L7a06732e1e4692f0(const refs_Nodes *v, canon_str key, refs_NodesRow *out);
+bool refs_d_Nodes_Find_L4c8a433be5065490(const refs_Nodes *v, canon_str key, refs_NodesRow *out);
 static inline bool refs_Nodes_Find(const refs_Nodes *v, canon_str key, refs_NodesRow *out) {
-    return refs_d_Nodes_Find_L7a06732e1e4692f0(v, key, out);
+    return refs_d_Nodes_Find_L4c8a433be5065490(v, key, out);
 }
-canon_str refs_d_Nodes_Key_L7a06732e1e4692f0(const refs_Nodes *v, refs_NodesRow row);
+canon_str refs_d_Nodes_Key_L4c8a433be5065490(const refs_Nodes *v, refs_NodesRow row);
 static inline canon_str refs_Nodes_Key(const refs_Nodes *v, refs_NodesRow row) {
-    return refs_d_Nodes_Key_L7a06732e1e4692f0(v, row);
+    return refs_d_Nodes_Key_L4c8a433be5065490(v, row);
 }
-bool refs_d_Nodes_Retired_L7a06732e1e4692f0(const refs_Nodes *v, refs_NodesRow row);
+bool refs_d_Nodes_Retired_L4c8a433be5065490(const refs_Nodes *v, refs_NodesRow row);
 static inline bool refs_Nodes_Retired(const refs_Nodes *v, refs_NodesRow row) {
-    return refs_d_Nodes_Retired_L7a06732e1e4692f0(v, row);
+    return refs_d_Nodes_Retired_L4c8a433be5065490(v, row);
 }
-void refs_d_Nodes_Read_L7a06732e1e4692f0(const refs_Nodes *v, refs_NodesRow row, refs_NodeView *out);
+void refs_d_Nodes_Read_L4c8a433be5065490(const refs_Nodes *v, refs_NodesRow row, refs_NodeView *out);
 static inline void refs_Nodes_Read(const refs_Nodes *v, refs_NodesRow row, refs_NodeView *out) {
-    refs_d_Nodes_Read_L7a06732e1e4692f0(v, row, out);
+    refs_d_Nodes_Read_L4c8a433be5065490(v, row, out);
+}
+static inline uint32_t refs_Nodes_Codes_Len(const refs_Nodes *v, canon_list l) {
+    (void)v;
+    return l.n_;
+}
+canon_str refs_d_Nodes_Codes_At_L4c8a433be5065490(const refs_Nodes *v, canon_list l, uint32_t i);
+static inline canon_str refs_Nodes_Codes_At(const refs_Nodes *v, canon_list l, uint32_t i) {
+    return refs_d_Nodes_Codes_At_L4c8a433be5065490(v, l, i);
+}
+void refs_d_Nodes_Codes_Begin_L4c8a433be5065490(const refs_Nodes *v, canon_list l, canon_cursor *cur);
+static inline void refs_Nodes_Codes_Begin(const refs_Nodes *v, canon_list l, canon_cursor *cur) {
+    refs_d_Nodes_Codes_Begin_L4c8a433be5065490(v, l, cur);
+}
+bool refs_d_Nodes_Codes_Next_L4c8a433be5065490(const refs_Nodes *v, canon_cursor *cur, canon_str *out);
+static inline bool refs_Nodes_Codes_Next(const refs_Nodes *v, canon_cursor *cur, canon_str *out) {
+    return refs_d_Nodes_Codes_Next_L4c8a433be5065490(v, cur, out);
+}
+int64_t refs_d_Nodes_Codes_AtValue_L4c8a433be5065490(const refs_Nodes *v, canon_list l, uint32_t i);
+static inline int64_t refs_Nodes_Codes_AtValue(const refs_Nodes *v, canon_list l, uint32_t i) {
+    return refs_d_Nodes_Codes_AtValue_L4c8a433be5065490(v, l, i);
+}
+static inline uint32_t refs_Nodes_Some_Len(const refs_Nodes *v, canon_list l) {
+    (void)v;
+    return l.n_;
+}
+canon_str refs_d_Nodes_Some_At_L4c8a433be5065490(const refs_Nodes *v, canon_list l, uint32_t i);
+static inline canon_str refs_Nodes_Some_At(const refs_Nodes *v, canon_list l, uint32_t i) {
+    return refs_d_Nodes_Some_At_L4c8a433be5065490(v, l, i);
+}
+void refs_d_Nodes_Some_Begin_L4c8a433be5065490(const refs_Nodes *v, canon_list l, canon_cursor *cur);
+static inline void refs_Nodes_Some_Begin(const refs_Nodes *v, canon_list l, canon_cursor *cur) {
+    refs_d_Nodes_Some_Begin_L4c8a433be5065490(v, l, cur);
+}
+bool refs_d_Nodes_Some_Next_L4c8a433be5065490(const refs_Nodes *v, canon_cursor *cur, canon_str *out);
+static inline bool refs_Nodes_Some_Next(const refs_Nodes *v, canon_cursor *cur, canon_str *out) {
+    return refs_d_Nodes_Some_Next_L4c8a433be5065490(v, cur, out);
+}
+int64_t refs_d_Nodes_Some_AtValue_L4c8a433be5065490(const refs_Nodes *v, canon_list l, uint32_t i);
+static inline int64_t refs_Nodes_Some_AtValue(const refs_Nodes *v, canon_list l, uint32_t i) {
+    return refs_d_Nodes_Some_AtValue_L4c8a433be5065490(v, l, i);
+}
+static inline uint32_t refs_Nodes_Gaps_Len(const refs_Nodes *v, canon_list l) {
+    (void)v;
+    return l.n_;
+}
+bool refs_d_Nodes_Gaps_At_L4c8a433be5065490(const refs_Nodes *v, canon_list l, uint32_t i, canon_str *out);
+static inline bool refs_Nodes_Gaps_At(const refs_Nodes *v, canon_list l, uint32_t i, canon_str *out) {
+    return refs_d_Nodes_Gaps_At_L4c8a433be5065490(v, l, i, out);
+}
+static inline uint32_t refs_Nodes_Rows_Len(const refs_Nodes *v, canon_list l) {
+    (void)v;
+    return l.n_;
+}
+canon_list refs_d_Nodes_Rows_At_L4c8a433be5065490(const refs_Nodes *v, canon_list l, uint32_t i);
+static inline canon_list refs_Nodes_Rows_At(const refs_Nodes *v, canon_list l, uint32_t i) {
+    return refs_d_Nodes_Rows_At_L4c8a433be5065490(v, l, i);
+}
+void refs_d_Nodes_Rows_Begin_L4c8a433be5065490(const refs_Nodes *v, canon_list l, canon_cursor *cur);
+static inline void refs_Nodes_Rows_Begin(const refs_Nodes *v, canon_list l, canon_cursor *cur) {
+    refs_d_Nodes_Rows_Begin_L4c8a433be5065490(v, l, cur);
+}
+bool refs_d_Nodes_Rows_Next_L4c8a433be5065490(const refs_Nodes *v, canon_cursor *cur, canon_list *out);
+static inline bool refs_Nodes_Rows_Next(const refs_Nodes *v, canon_cursor *cur, canon_list *out) {
+    return refs_d_Nodes_Rows_Next_L4c8a433be5065490(v, cur, out);
+}
+static inline uint32_t refs_Nodes_Rows_Elem_Len(const refs_Nodes *v, canon_list l) {
+    (void)v;
+    return l.n_;
+}
+canon_str refs_d_Nodes_Rows_Elem_At_L4c8a433be5065490(const refs_Nodes *v, canon_list l, uint32_t i);
+static inline canon_str refs_Nodes_Rows_Elem_At(const refs_Nodes *v, canon_list l, uint32_t i) {
+    return refs_d_Nodes_Rows_Elem_At_L4c8a433be5065490(v, l, i);
+}
+void refs_d_Nodes_Rows_Elem_Begin_L4c8a433be5065490(const refs_Nodes *v, canon_list l, canon_cursor *cur);
+static inline void refs_Nodes_Rows_Elem_Begin(const refs_Nodes *v, canon_list l, canon_cursor *cur) {
+    refs_d_Nodes_Rows_Elem_Begin_L4c8a433be5065490(v, l, cur);
+}
+bool refs_d_Nodes_Rows_Elem_Next_L4c8a433be5065490(const refs_Nodes *v, canon_cursor *cur, canon_str *out);
+static inline bool refs_Nodes_Rows_Elem_Next(const refs_Nodes *v, canon_cursor *cur, canon_str *out) {
+    return refs_d_Nodes_Rows_Elem_Next_L4c8a433be5065490(v, cur, out);
+}
+static inline uint32_t refs_Nodes_Pick_Many_Codes_Len(const refs_Nodes *v, canon_list l) {
+    (void)v;
+    return l.n_;
+}
+canon_str refs_d_Nodes_Pick_Many_Codes_At_L4c8a433be5065490(const refs_Nodes *v, canon_list l, uint32_t i);
+static inline canon_str refs_Nodes_Pick_Many_Codes_At(const refs_Nodes *v, canon_list l, uint32_t i) {
+    return refs_d_Nodes_Pick_Many_Codes_At_L4c8a433be5065490(v, l, i);
+}
+void refs_d_Nodes_Pick_Many_Codes_Begin_L4c8a433be5065490(const refs_Nodes *v, canon_list l, canon_cursor *cur);
+static inline void refs_Nodes_Pick_Many_Codes_Begin(const refs_Nodes *v, canon_list l, canon_cursor *cur) {
+    refs_d_Nodes_Pick_Many_Codes_Begin_L4c8a433be5065490(v, l, cur);
+}
+bool refs_d_Nodes_Pick_Many_Codes_Next_L4c8a433be5065490(const refs_Nodes *v, canon_cursor *cur, canon_str *out);
+static inline bool refs_Nodes_Pick_Many_Codes_Next(const refs_Nodes *v, canon_cursor *cur, canon_str *out) {
+    return refs_d_Nodes_Pick_Many_Codes_Next_L4c8a433be5065490(v, cur, out);
+}
+int64_t refs_d_Nodes_Pick_Many_Codes_AtValue_L4c8a433be5065490(const refs_Nodes *v, canon_list l, uint32_t i);
+static inline int64_t refs_Nodes_Pick_Many_Codes_AtValue(const refs_Nodes *v, canon_list l, uint32_t i) {
+    return refs_d_Nodes_Pick_Many_Codes_AtValue_L4c8a433be5065490(v, l, i);
 }
 
 /// The posts, their codes in no order, a retired one.

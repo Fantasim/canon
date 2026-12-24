@@ -20,17 +20,20 @@ var (
 	binPeekText string
 	//go:embed text/bin/keep_word.txt
 	binKeepWordText string
-	//go:embed text/bin/keep_place.txt
-	binKeepPlaceText string
+	//go:embed text/bin/keep_first.txt
+	binKeepFirstText string
+	//go:embed text/bin/keep_tag.txt
+	binKeepTagText string
 )
 
-// note is a value read in the record whose type reads arguments in it (BINARY.md §6.3): its site, the word n[word] of its first byte's offset, 0 when it was not read; the arguments that make its type Never when one reads none; and, for a dependent value whose discriminant is in the record, that discriminant, beside its tag in n[word+1].
+// note is a value read in the record whose type reads arguments in it (BINARY.md §6.3): its site, the word n[word] of its first byte's offset, 0 when it was not read; the arguments that make its type Never when one reads none; and, for a dependent value whose discriminant is in the record, that discriminant, beside its tag in n[word+1]. For the elements of a collection, one of whose arguments all share, those are the first one's, and n[word+2] is the offset of the first whose tag is another, 0 for none.
 type note struct {
-	site  string
-	word  int
-	nones []fieldPath
-	disc  fieldPath
-	dep   *ir.Dependent
+	site   string
+	word   int
+	nones  []fieldPath
+	disc   fieldPath
+	dep    *ir.Dependent
+	looped bool
 }
 
 // fieldPath is a path in the record to a field it holds, through records alone: the slot of each step in its record's bit plan. It is empty for a path that leaves them.
@@ -46,14 +49,14 @@ type pathStep struct {
 // last is a path's last field.
 func (p fieldPath) last() *ir.Field { return p[len(p)-1].slot.Field }
 
-// savedSlots are what the class's reads keep for its notes: for each slot a note reads, the word of n holding its ordinal, or the place in q of its record's first byte.
+// savedSlots are what the class's reads keep for its notes: for each slot a note reads, the word of n holding its ordinal, or the offset of its record's first byte.
 type savedSlots struct {
-	at            map[int]int
-	record        map[int]bool
-	words, places int
+	at     map[int]int
+	record map[int]bool
+	words  int
 }
 
-// keep is the index of slot i's kept ordinal, or of its kept place when it is a record.
+// keep is the word of slot i's kept ordinal, or of its kept offset when it is a record.
 func (s *savedSlots) keep(i int, record bool, words *int) int {
 	if at, ok := s.at[i]; ok {
 		return at
@@ -61,22 +64,16 @@ func (s *savedSlots) keep(i int, record bool, words *int) int {
 	if s.at == nil {
 		s.at, s.record = map[int]int{}, map[int]bool{}
 	}
-	s.record[i] = record
-	if record {
-		s.at[i] = s.places
-		s.places++
-		return s.at[i]
-	}
-	s.at[i] = *words
+	s.at[i], s.record[i] = *words, record
 	*words++
 	s.words = *words
 	return s.at[i]
 }
 
-// open keeps the first byte of slot i, about to be read, when it is a record a note looks into.
+// open keeps the offset of slot i, about to be read, when it is a record a note looks into.
 func (s *savedSlots) open(j *judging, depth, i int) {
 	if at, ok := s.at[i]; ok && s.record[i] {
-		j.w.textf(depth, binKeepPlaceText, at)
+		j.w.textf(depth, binKeepWordText, at, binOffsetCall)
 	}
 }
 
@@ -97,7 +94,7 @@ func (j *judging) noteNones(depth int, srcs []*ir.Source, at string) {
 // noteOf is what the record judges of a dependent value of type t: its arguments that can read none, and its discriminant when that is in the record; nothing when it holds neither.
 func (j *judging) noteOf(t *ir.TypeRef, dep *ir.Dependent) note {
 	nt := note{nones: j.nonePaths(t.Args)}
-	if path, inside := argPath(t.Args, dep.DiscParam); inside {
+	if path, inside := argPath(t.Args, dep.DiscParam); inside && len(dep.ByMember) > 1 { // the tag of one member is that member
 		nt.disc, nt.dep = j.discPath(resolve(j.class, slices.Concat(path, dep.DiscPath))), dep
 	}
 	return nt
@@ -111,18 +108,37 @@ func (j *judging) noteDependent(depth int, nt note, at, x string) {
 	if !nt.judges() {
 		return
 	}
-	j.note(depth, nt, at)
-	if len(nt.disc) > 0 {
-		j.w.textf(depth, binKeepWordText, j.words, x)
-		j.words++
+	if len(nt.disc) == 0 {
+		j.note(depth, nt, at)
+		return
 	}
+	nt.word = j.words
+	if j.loops > 0 {
+		j.w.textf(depth, binKeepTagText, nt.word, nt.word+1, nt.word+binDifferWord, at, x)
+		j.words += binDifferWord + 1
+	} else {
+		j.w.textf(depth, binKeepWordText, nt.word, at)
+		j.w.textf(depth, binKeepWordText, nt.word+1, x)
+		j.words += binDifferWord
+	}
+	j.keepNote(nt)
 }
 
 // note adds nt, its value's first byte at offset at.
 func (j *judging) note(depth int, nt note, at string) {
-	nt.site, nt.word = j.site, j.words
-	j.w.textf(depth, binKeepWordText, j.words, at)
+	nt.word = j.words
+	keep := binKeepWordText
+	if j.loops > 0 {
+		keep = binKeepFirstText
+	}
+	j.w.textf(depth, keep, j.words, at)
 	j.words++
+	j.keepNote(nt)
+}
+
+// keepNote adds nt at the site met.
+func (j *judging) keepNote(nt note) {
+	nt.site, nt.looped = j.site, j.loops > 0
 	j.notes = append(j.notes, nt)
 }
 
@@ -150,11 +166,12 @@ func argPath(args []*ir.Source, i int) ([]string, bool) {
 func resolve(c class, segs []string) fieldPath {
 	var out fieldPath
 	for len(segs) > 0 {
-		at := slices.IndexFunc(binwire.PlanOf(c.fields, c.fns).Slots, func(s binwire.Slot) bool { return s.Field != nil && startsPath(s.Field, segs) })
+		order := writtenOf(c.fields, c.fns).order
+		at := slices.IndexFunc(order, func(s binwire.Slot) bool { return s.Field != nil && startsPath(s.Field, segs) })
 		if at < 0 {
 			return nil
 		}
-		slot := binwire.PlanOf(c.fields, c.fns).Slots[at]
+		slot := order[at]
 		out, segs = append(out, pathStep{c, slot, at}), segs[len(slot.Field.WirePath):]
 		if len(segs) == 0 {
 			break
@@ -163,7 +180,7 @@ func resolve(c class, segs []string) fieldPath {
 		if !ok || slot.Field.Type.Kind != types.Record {
 			return nil
 		}
-		c = class{rec, rec.QName(), rec.Doc, rec.Fields, rec.Methods}
+		c = recordClass(rec)
 	}
 	return out
 }
@@ -215,7 +232,8 @@ func (j *judging) readsNone(p fieldPath) string {
 
 // peeked is what a look finds at path p below its first field's record: an ordinal, or none.
 func (j *judging) peeked(p fieldPath) string {
-	return fmt.Sprintf(binPeekCallFormat, j.r.peek(p[1:]), j.saved.keep(p[0].at, true, &j.words))
+	name := j.r.peek(p[1:])
+	return fmt.Sprintf("%s(c->file + n[%d]%s)", name, j.saved.keep(p[0].at, true, &j.words), j.r.above(name))
 }
 
 // judgeTag refuses a dependent value's tag that is not the member its discriminant holds, naming that member (`armMismatch`).
@@ -223,7 +241,12 @@ func (j *judging) judgeTag(nt *note, at string) {
 	n, x := j.local()
 	differs := fmt.Sprintf(binDiffersFormat, x, fmt.Sprintf(binWordFormat, nt.word+1))
 	j.w.textf(nestedDepth, binPeekedText, n, j.peekedDisc(nt.disc))
-	j.w.textf(nestedDepth, binRefuseNamedText, differs, j.r.refuser(binStemRefuseText), at, j.r.refusal(binVariantArmMismatch, nt.site, ""), j.r.memberName(nt.dep, x))
+	refuser, d, name := j.r.refuser(binStemRefuseText), j.r.refusal(binVariantArmMismatch, nt.site, ""), j.r.memberName(nt.dep, x)
+	j.w.textf(nestedDepth, binRefuseNamedText, differs, refuser, at, d, name)
+	if nt.looped {
+		other := fmt.Sprintf(binWordFormat, nt.word+binDifferWord)
+		j.w.textf(nestedDepth, binRefuseNamedText, fmt.Sprintf(binDiffersFormat, other, zeroRow), refuser, other, d, name)
+	}
 }
 
 // peekedDisc is the ordinal the discriminant at path p holds: a Bool's bit, the ordinal its read kept, or a look into its record.
@@ -259,7 +282,7 @@ func (r *reader) peek(p fieldPath) string {
 		return name
 	}
 	s := p[0].slot
-	plan := binwire.PlanOf(p[0].class.fields, p[0].class.fns)
+	plan := writtenOf(p[0].class.fields, p[0].class.fns)
 	var w writer
 	if s.Presence >= 0 {
 		w.line(1, binUnlessFormat, bitText(s.Presence), binPeekNone)
@@ -267,7 +290,8 @@ func (r *reader) peek(p fieldPath) string {
 	switch {
 	case len(p) > 1:
 		r.skipSlots(&w, plan, p[0].at)
-		w.write(returned(fmt.Sprintf(callFormat, r.peek(p[1:]), cruntime.CParamPos)))
+		below := r.peek(p[1:])
+		w.write(returned(fmt.Sprintf(callFormat, below, cruntime.CParamPos+r.pass(below))))
 	case s.Value >= 0:
 		w.write(returned(fmt.Sprintf(ternaryFormat, bitText(s.Value), countText(1), zeroRow)))
 	case s.Field.Type.Kind == types.Enum:
@@ -279,10 +303,10 @@ func (r *reader) peek(p fieldPath) string {
 	name := r.name(binStemPeek + underscore + p[0].class.qname)
 	r.made[key] = name
 	r.fns.blank()
-	head := fillArea(areaBytes(plan), w.String())
+	head := fillArea(areaBytes(plan.Plan), w.String())
 	if _, names := usedIn(w.String(), parameter{name: cruntime.CParamPos}); names == "" {
 		head = binBitsHere // the record is not read past its bits
 	}
-	r.fns.write(fmt.Sprintf(binPeekText, name, head+w.String()))
+	r.fns.write(fmt.Sprintf(binPeekText, name, head+w.String(), r.levelled(name, w.String())))
 	return name
 }

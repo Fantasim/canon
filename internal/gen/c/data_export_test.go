@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/fantasim/canonlang/internal/binwire"
 	cruntime "github.com/fantasim/canonlang/internal/gen/c/runtime"
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
@@ -18,23 +19,30 @@ var (
 	dataPackageText string
 	//go:embed testdata/drivers/data_open.c.txt
 	dataOpenText string
+	//go:embed testdata/drivers/data_scratch.c.txt
+	dataScratchText string
 )
 
 // dataDriver writes one package's part of the data driver: each value opened, its rows read into views, their verdict dump printed from the views alone, and every accessor checked against them (CODEGEN.md §8a.12 CBR-04).
 type dataDriver struct {
 	*driver
 	shows, zeros, holds map[string]bool
+	mask                bool
+	typ, pos            string // the container of the value being read, and the position of what is printed, a list written as a mask when mask says so (data_colls_export_test.go)
+	v                   *ir.Value
+	cycles              *ir.ClassCycles
+	cases               map[any]string // each case met by its qualified name
 }
 
 // newDataDriver is the driver part of p's data emit e: its plan and layout as Generate reads them.
 func newDataDriver(p *ir.Package, e *ir.Emit) (*dataDriver, error) {
-	g := &gen{p: p, e: e, pl: ir.PlanCNames(p, e), arrays: map[string]*cArray{}, foreign: map[string]*foreignPkg{}, includes: map[string]bool{}, partOver: ir.PartLines, codeReads: map[*ir.Record]string{}}
+	g := newGen(p, e, map[string]*foreignPkg{})
 	lay, err := layoutOf(p, e)
 	if err != nil {
 		return nil, err
 	}
 	g.lay = lay
-	return &dataDriver{driver: &driver{g: g, cuts: map[string][]string{}, recursive: map[string]bool{}, done: map[string]bool{}}, shows: map[string]bool{}, zeros: map[string]bool{}, holds: map[string]bool{}}, nil
+	return &dataDriver{driver: &driver{g: g, cuts: map[string][]string{}, recursive: map[string]bool{}, done: map[string]bool{}}, shows: map[string]bool{}, zeros: map[string]bool{}, holds: map[string]bool{}, cycles: ir.NewClassCycles(), cases: map[any]string{}}, nil
 }
 
 // GenerateCut is Generate, a data emit's bodies cut into parts past lines lines.
@@ -105,6 +113,7 @@ func DataFrames(p *ir.Package, e *ir.Emit) (map[string]int, error) {
 func (d *dataDriver) open(v *ir.Value) string {
 	pl := d.g.pl
 	root := pl.RootPosition(v)
+	d.typ, d.pos, d.v = pl.Container(v), root, v
 	word := func(w string) string { return pl.Accessor(root, w) }
 	dv := &dataValue{r: &reader{g: d.g}, v: v, root: root}
 	t := &v.Type
@@ -122,7 +131,12 @@ func (d *dataDriver) open(v *ir.Value) string {
 		left += fmt.Sprintf("        if (%s(v) != 0u) fail(\"!left Len\");\n", word(cruntime.CLen)) + d.miss(v, dv, "        ")
 		body = d.rows(v, dv)
 	}
-	return fmt.Sprintf(dataOpenText, v.Name, pl.Container(v), word(cruntime.COpen), left, body)
+	open := fmt.Sprintf("%s(&c, bytes, len, &err)", word(cruntime.COpen))
+	if pl.TakesScratch(v) {
+		open = fmt.Sprintf("opened_%s(&c, bytes, len, &err)", v.Name)
+		fmt.Fprintf(&d.fns, dataScratchText, v.Name, pl.Container(v), word(cruntime.COpen), word(cruntime.CScratchSize), d.levelBytes(v)*binwire.MaxDepth)
+	}
+	return fmt.Sprintf(dataOpenText, v.Name, pl.Container(v), open, left, body)
 }
 
 // absentText is a text no row of the fixtures holds.
@@ -152,7 +166,7 @@ func (d *dataDriver) readValue(v *ir.Value, rec *ir.Record) string {
 	if d.viewless(rec) {
 		return d.members(rec, "", rec.Fields, rec.Methods, "") + "    put(\"\\n\");\n"
 	}
-	return fmt.Sprintf("    { %s x; memset(&x, 0x5a, sizeof x); %s(v, &x); %s(&x); put(\"\\n\"); }\n", d.viewName(rec), d.g.pl.Accessor(d.g.pl.RootPosition(v), cruntime.CRead), d.show(rec))
+	return fmt.Sprintf("    { %s x; memset(&x, 0x5a, sizeof x); %s(v, &x); %s(v, &x); put(\"\\n\"); }\n", d.viewName(rec), d.g.pl.Accessor(d.g.pl.RootPosition(v), cruntime.CRead), d.show(rec))
 }
 
 // rows prints a container's rows, keys and retired marks, and checks each accessor against the view.
@@ -169,7 +183,7 @@ func (d *dataDriver) rows(v *ir.Value, dv *dataValue) string {
 	if empty {
 		b.WriteString(d.members(dv.rec, "", dv.rec.Fields, dv.rec.Methods, ""))
 	} else {
-		fmt.Fprintf(&b, "        %s(&x);\n", d.show(dv.rec))
+		fmt.Fprintf(&b, "        %s(v, &x);\n", d.show(dv.rec))
 	}
 	b.WriteString("        put(\"\\n\");\n    }\n    put(\"K:\\n\");\n" + loop)
 	if dv.table() {
@@ -224,50 +238,61 @@ func (d *dataDriver) tableKeys(v *ir.Value, dv *dataValue, read string) string {
 
 // show is the function printing a view of class c, written once.
 func (d *dataDriver) show(c ir.Type) string {
-	name := "show_" + d.viewName(c)
+	outer := d.pos
+	defer func() { d.pos = outer }()
+	if d.recursive(c) {
+		d.pos = d.segment(c)
+	}
+	name := "show_" + d.pos + "_" + d.viewName(c)
 	if d.shows[name] {
 		return name
 	}
 	d.shows[name] = true
-	body := ""
+	body, typ, at := "    (void)v;\n", d.typ, d.pos
+	if d.recursive(c) {
+		fmt.Fprintf(&d.fns, "static void %s(const %s *v, const %s *w);\n", name, typ, d.viewName(c))
+	}
 	switch x := c.(type) {
 	case *ir.Record:
-		body = d.members(x, "w->", x.Fields, x.Methods, "w")
+		body += d.members(x, "w->", x.Fields, x.Methods, "w")
 	case *ir.Variant:
 		var b strings.Builder
 		b.WriteString("    switch ((int)w->kind) {\n")
 		for i, cs := range x.Cases {
 			fmt.Fprintf(&b, "    case %d: put(\"<%d>\");\n", i, i)
 			member := "w->as." + d.classPlan(x).ViewCaseMember(cs)
+			d.pos, d.cases[cs] = d.g.pl.CasePosition(at, cs), x.QName()+"."+cs.Name
 			b.WriteString(d.members(cs, member+".", cs.Fields, cs.Methods, "&"+member) + "    break;\n")
 		}
-		body = b.String() + "    default: fail(\"!kind\");\n    }\n"
+		body += b.String() + "    default: fail(\"!kind\");\n    }\n"
 	}
-	fmt.Fprintf(&d.fns, "static void %s(const %s *w) {\n%s}\n", name, d.viewName(c), body)
+	fmt.Fprintf(&d.fns, "static void %s(const %s *v, const %s *w) {\n%s}\n", name, typ, d.viewName(c), body)
 	return name
 }
 
 // members prints a record's or a case's fields, then | and its stored results, each optional one through its has_ bit, its Get<F> agreeing and an absent one's member zero (CS-20-CS-22).
 func (d *dataDriver) members(class any, prefix string, fields []*ir.Field, fns []*ir.ExportFn, arg string) string {
-	pl := d.classPlan(class)
+	pl, p := d.classPlan(class), d.pos
+	defer func() { d.pos = p }()
 	bit := 0
 	var b strings.Builder
 	b.WriteString("    put(\"{\");\n")
-	one := func(t *ir.TypeRef, opt bool, member, get string) {
+	one := func(s slot, opt bool, member, get string) {
 		switch {
-		case t.Kind == types.Never:
+		case s.t.Kind == types.Never:
 			b.WriteString("    put(\"~\");\n")
 		case opt:
-			b.WriteString(d.optional(t, prefix, prefix+member, get+"("+arg, bit))
+			b.WriteString(d.optional(s, prefix, prefix+member, get+"("+arg, bit))
 			bit++
 		default:
-			b.WriteString(d.member(t, prefix+member))
+			b.WriteString(d.held(s, prefix+member))
 		}
 		b.WriteString("    put(\" \");\n")
 	}
 	for _, f := range fields {
 		if f.Input == nil {
-			one(&f.Type, f.Optional, pl.ViewMember(f), pl.ViewGetter(class, f))
+			d.pos, d.mask = d.g.pl.FieldPosition(p, f), f.Enc == types.EncBits
+			one(slot{&f.Type, d.cut(class, f)}, f.Optional, pl.ViewMember(f), pl.ViewGetter(class, f))
 			b.WriteString(d.defined(&f.Type, prefix+pl.ViewMember(f), prefix+pl.ViewValueMember(f), fmt.Sprintf("%s.len == 0u", prefix+pl.ViewMember(f))))
 		}
 	}
@@ -277,8 +302,14 @@ func (d *dataDriver) members(class any, prefix string, fields []*ir.Field, fns [
 			continue
 		}
 		b.WriteString(bar)
-		bar = ""
-		one(bare(&fn.Result), fn.Result.Kind == types.Optional, pl.ViewResultMember(fn), pl.ViewResultGetter(class, fn))
+		bar, d.mask = "", false
+		if len(fn.Params) > 0 {
+			d.pos = p
+			b.WriteString(d.cellsOf(fn, prefix+pl.ViewResultMember(fn)) + "    put(\" \");\n")
+			continue
+		}
+		d.pos = d.g.pl.StoredPosition(p, fn)
+		one(slot{t: bare(&fn.Result)}, fn.Result.Kind == types.Optional, pl.ViewResultMember(fn), pl.ViewResultGetter(class, fn))
 	}
 	return b.String() + "    put(\"}\");\n"
 }
@@ -311,15 +342,19 @@ func (d *dataDriver) arms(t *ir.TypeRef, x string) string {
 }
 
 // optional prints member x, bit its place in has_: what Get<F> gives, or ~ and its zero.
-func (d *dataDriver) optional(t *ir.TypeRef, prefix, x, get string, bit int) string {
+func (d *dataDriver) optional(s slot, prefix, x, get string, bit int) string {
+	t := s.t
 	has := fmt.Sprintf("(%shas_[%d] & %du) != 0u", prefix, bit/8, 1<<(bit%8))
 	if d.nothing(t) { // no member, a Get<F> without its out: its bit alone (DECISIONS 780 (1))
 		return fmt.Sprintf("    if (%s) != (%s)) fail(\"!Get\");\n    if (%s) {\n%s    } else {\n        put(\"~\");\n    }\n", get, has, has, d.member(t, ""))
 	}
 	typ := d.memberType(t)
+	if s.rec {
+		typ = recType
+	}
 	y := d.fresh("y")
 	return fmt.Sprintf("    { %s %s; if (%s, &%s) != (%s)) fail(\"!Get\"); if (%s) {\n%s%s    } else {\n        put(\"~\");\n%s    } }\n",
-		typ, y, get, y, has, has, d.member(t, x), "", d.zero(t, y)+d.zero(t, x))
+		typ, y, get, y, has, has, d.held(s, x), "", d.absent(s, y)+d.absent(s, x))
 }
 
 // nothing reports a record that holds nothing, which has no view.
@@ -333,6 +368,9 @@ func (d *dataDriver) memberType(t *ir.TypeRef) string {
 	if t.Kind == types.Record || t.Kind == types.Variant || t.Kind == types.TypeApp {
 		return d.viewName(t.Named)
 	}
+	if fixed, ok := fixedCTypes[t.Kind]; ok {
+		return fixed.typ
+	}
 	return d.leafType(t)
 }
 
@@ -343,9 +381,11 @@ func (d *dataDriver) member(t *ir.TypeRef, x string) string {
 		rec := t.Named.(*ir.Record)
 		return d.members(rec, "", rec.Fields, rec.Methods, "")
 	case t.Kind == types.Record || t.Kind == types.Variant:
-		return fmt.Sprintf("    %s(&%s);\n", d.show(t.Named), x)
+		return fmt.Sprintf("    %s(v, &%s);\n", d.show(t.Named), x)
 	case t.Kind == types.TypeApp:
 		return d.arms(t, x)
+	case containedKinds[t.Kind]:
+		return fmt.Sprintf("    %s(v, %s);\n", d.sequence(t), x)
 	}
 	return d.leaf(t, x)
 }
@@ -361,6 +401,7 @@ func (d *dataDriver) zero(t *ir.TypeRef, x string) string {
 	case t.Kind == types.Variant:
 		v := t.Named.(*ir.Variant)
 		first := v.Cases[0]
+		d.cases[first] = v.QName() + "." + first.Name
 		return fmt.Sprintf("    if ((int)%s.kind != 0) fail(\"!zero kind\");\n", x) + d.zeroClass(first, x+".as."+pl.ViewCaseMember(first)+".", first.Fields, first.Methods)
 	case t.Kind == types.TypeApp:
 		dep := t.Named.(*ir.Dependent)
@@ -370,6 +411,8 @@ func (d *dataDriver) zero(t *ir.TypeRef, x string) string {
 			out += zeroDefine(&br.Type, x+"."+pl.ViewBranchValueMember(br))
 		}
 		return out
+	case containedKinds[t.Kind]:
+		return fmt.Sprintf("    if (%[1]s.at_ != 0u || %[1]s.n_ != 0u) fail(\"!zero %[1]s\");\n", x)
 	}
 	if d.leafType(t) == strType {
 		return fmt.Sprintf("    if (%s.len != 0u || %s.ptr == NULL) fail(\"!zero %s\");\n", x, x, x)
@@ -408,14 +451,18 @@ func (d *dataDriver) zeroClass(class any, prefix string, fields []*ir.Field, fns
 		if f.Optional {
 			bits++
 		}
-		b.WriteString(d.zero(&f.Type, prefix+pl.ViewMember(f)) + zeroDefine(&f.Type, prefix+pl.ViewValueMember(f)))
+		b.WriteString(d.absent(slot{&f.Type, d.cut(class, f)}, prefix+pl.ViewMember(f)) + zeroDefine(&f.Type, prefix+pl.ViewValueMember(f)))
 	}
 	for _, fn := range fns {
 		if fn.Kind != ir.FnTranslated && bare(&fn.Result).Kind != types.Never {
-			if fn.Result.Kind == types.Optional {
+			if fn.Result.Kind == types.Optional && len(fn.Params) == 0 {
 				bits++
 			}
-			b.WriteString(d.zero(bare(&fn.Result), prefix+pl.ViewResultMember(fn)))
+			result := bare(&fn.Result)
+			if len(fn.Params) > 0 {
+				result = cellsType(fn)
+			}
+			b.WriteString(d.zero(result, prefix+pl.ViewResultMember(fn)))
 		}
 	}
 	for i := range (bits + 7) / 8 {

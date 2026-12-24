@@ -42,6 +42,27 @@ record Node {
   arm: Arm(kind)
   /// A nested node's refs.
   link: Link
+  /// Defines, each with its value.
+  codes: [ref codes]
+  /// Defines, each with its value, maybe.
+  some: [ref codes]?
+  /// Defines, some missing: keys only.
+  gaps: [ref codes?]
+  /// Lists of defines: keys only.
+  rows: [[ref codes]]
+  /// Defines behind a case, or none.
+  pick: Pick?
+}
+
+/// A variant whose case holds defines.
+variant Pick {
+  /// Many.
+  many {
+    /// Each with its value.
+    codes: [ref codes]
+  }
+  /// Nothing.
+  nothing
 }
 
 /// A record whose ref is into the table that holds it.
@@ -58,9 +79,10 @@ record Link {
 
 /// The nodes.
 let nodes: table Node = {
-  a { next: b, beast: wolf, relic: ring, post: gate, town: elm, code: C_ONE, spare: C_BIG, kind: code, arm: C_NEG, link: { to: a, code: C_TWO, any: b, word: "C_ONE" } }
-  b { beast: bear, post: mill, town: oak, code: C_NEG, kind: beast, arm: bear, link: { any: "c", word: "none" } }
-  retired c { next: a, beast: bear, relic: crown, post: mill, town: oak, code: C_TWO, kind: num, arm: 7, link: { to: c, any: "c", word: C_BIG } }
+  a { next: b, beast: wolf, relic: ring, post: gate, town: elm, code: C_ONE, spare: C_BIG, kind: code, arm: C_NEG, link: { to: a, code: C_TWO, any: b, word: "C_ONE" }
+    codes: [C_BIG, C_ONE, C_NEG], some: [C_TWO], gaps: [C_ONE, none, C_BIG], rows: [[C_TWO, C_ONE], []], pick: many { codes: [C_NEG, C_BIG] } }
+  b { beast: bear, post: mill, town: oak, code: C_NEG, kind: beast, arm: bear, link: { any: "c", word: "none" }, codes: [], some: [], gaps: [], rows: [], pick: nothing }
+  retired c { next: a, beast: bear, relic: crown, post: mill, town: oak, code: C_TWO, kind: num, arm: 7, link: { to: c, any: "c", word: C_BIG }, codes: [C_ONE], gaps: [none], rows: [] }
 }
 
 /// A coded node: refs into its own coded table.

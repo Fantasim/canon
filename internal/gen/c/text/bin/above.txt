@@ -1,0 +1,4 @@
+/* The words after what the scratch holds: those of the level given back last, and room to step over what was read in as much. */
+static uint32_t *%[1]s(canon_bin_scratch *s) {
+    return s->words != NULL ? s->words + (size_t)(s->held / 4u) : ((%[2]s *)s)->end;
+}

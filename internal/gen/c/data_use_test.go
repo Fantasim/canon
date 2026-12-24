@@ -17,12 +17,15 @@ import (
 )
 
 // readerProgram links the driver source name, the readers of the packages below and the runtime, compiled by the first hosted row with flags, and returns the program and the directory it is in.
-func readerProgram(t *testing.T, name string, flags []string, more map[string][]byte) (prog, dir string) {
+func readerProgram(t *testing.T, name string, flags []string, more map[string][]byte, packages ...string) (prog, dir string) {
 	t.Helper()
 	files := maps.Clone(dataProject(t).c)
 	maps.Copy(files, more)
 	files["main.c"] = []byte(driver(t, name))
-	sources := []string{"main.c", dataNames[0] + "/" + binRuntime + "c", "far/far.gen.c", "forms/forms.gen.c", "mixed/mixed.gen.c", "own/own.gen.c", "refs/refs.gen.c"}
+	sources := []string{"main.c", dataNames[0] + "/" + binRuntime + "c", "far/far.gen.c", "own/own.gen.c"}
+	for _, p := range packages {
+		sources = append(sources, p+"/"+p+".gen.c")
+	}
 	dir = t.TempDir()
 	return cProgram{dir, flags, files, sources}.linked(t), dir
 }
@@ -41,10 +44,26 @@ func dataPaths(t *testing.T, dir string, values ...string) []string {
 // CODEGEN.md §8a.12 CBR-04, §8a.3 CS-10, §8a.8 CS-34, DECISIONS 781 (1) (ADR-0031 §9.2 TestCBinTraps): a row past the last one traps At, Read, Key, Retired and GetId; an id of no member traps Get, one that is a member's modulo its code's width too, and an enum value or an id of that kind every helper that takes one; every accessor of a refused container but Len and the finds traps; a find of a key or an id no row has gives false and the handle 0.
 func TestCBinTraps(t *testing.T) {
 	t.Parallel()
-	flags := slices.Concat(sanitized, []string{"-include", "trap.h", "-DCANON_C_TRAP()=data_trap()"})
-	prog, dir := readerProgram(t, "data_traps.c", flags, map[string][]byte{"trap.h": []byte("void data_trap(void) __attribute__((noreturn));\n")})
+	prog, dir := trapProgram(t, "data_traps.c", "forms", "mixed", "refs")
 	out, err := exec.Command(prog, dataPaths(t, dir, "refs.nodes", "refs.posts", "refs.peers", "refs.chain", "refs.dens", "mixed.bytes", "mixed.wides", "mixed.shorts", "mixed.helds", "mixed.signeds", "forms.tiers")...).CombinedOutput()
 	if want := "57 trapped, 31 right\n"; err != nil || string(out) != want {
+		t.Errorf("%v\n%s\nwant %s", err, out, want)
+	}
+}
+
+// trapProgram is the reader program name over packages, whose traps call its own data_trap.
+func trapProgram(t *testing.T, name string, packages ...string) (prog, dir string) {
+	t.Helper()
+	flags := slices.Concat(sanitized, []string{"-include", "trap.h", "-DCANON_C_TRAP()=data_trap()"})
+	return readerProgram(t, name, flags, map[string][]byte{"trap.h": []byte("void data_trap(void) __attribute__((noreturn));\n")}, packages...)
+}
+
+// CODEGEN.md §8a.12 CBR-04, §8a.6 CS-14 (ADR-0031 §4.3): At, ReadAt, KeyAt, ValueAt, ReadValueAt, At<Branch>, a table field's Key and Retired trap past the last element, and each accessor of a handle, a cursor, a cell or a recursive value traps when its place is outside the container's file; a cell's parameter past its type traps, and ReadRec of an absent value's handle.
+func TestCBinCollTraps(t *testing.T) {
+	t.Parallel()
+	prog, dir := trapProgram(t, "data_traps_colls.c", "bags", "hollow", "nested", "trees")
+	out, err := exec.Command(prog, dataPaths(t, dir, "bags.bags", "bags.nests", "bags.maps", "nested.tables", "nested.deps", "nested.cells", "trees.dirs", "trees.holders")...).CombinedOutput()
+	if want := "177 trapped, 31 right\n"; err != nil || string(out) != want {
 		t.Errorf("%v\n%s\nwant %s", err, out, want)
 	}
 }
@@ -60,7 +79,7 @@ func TestBinReadConcurrentC(t *testing.T) {
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Skipf("no ThreadSanitizer: %v\n%s", err, out)
 	}
-	prog, dir := readerProgram(t, "data_threads.c", flags, nil)
+	prog, dir := readerProgram(t, "data_threads.c", flags, nil, "forms", "mixed", "refs")
 	out, err := exec.Command(prog, dataPaths(t, dir, "refs.posts", "forms.items")...).CombinedOutput()
 	if want := "8 threads\n"; err != nil || string(out) != want {
 		t.Errorf("%v\n%s", err, out)
@@ -300,33 +319,17 @@ func TestCBinReadDepth(t *testing.T) {
 	}
 }
 
-// ADR-0031 §9.1, §9.2: until GEN-C-BINCOLL and GEN-C-BINSNAP land, a data value whose rows hold a list, a keyed list, a map, a table field, a finite method's cells or a recursive type, or that is @reload, stops the emit with an error of its own that names the value.
+// ADR-0031 §9.1, §9.2: until GEN-C-BINSNAP lands, an @reload value stops a data emit with an error of its own that names it.
 func TestDataUnbuilt(t *testing.T) {
 	t.Parallel()
-	src := map[string][]byte{"project.canon": []byte(fmt.Sprintf(oneProject, "unbuilt"))}
-	cases := []struct {
-		name, body string
-		want       error
-	}{
-		{"list", "record R {\n  xs: [Int]\n}\nlet v: R = { xs: [1] }\n", cgen.ErrDataCollection},
-		{"nested", "record S {\n  xs: [Int]?\n}\nvariant W {\n  one\n  two {\n    s: S\n  }\n}\nrecord R {\n  w: W\n}\nlet v: R = { w: one }\n", cgen.ErrDataCollection},
-		{"keyed", "record S {\n  k: Int\n}\nrecord R {\n  xs: [S] keyed by k\n}\nlet v: R = { xs: [{ k: 1 }] }\n", cgen.ErrDataCollection},
-		{"map", "record R {\n  m: {String: Int}\n}\nlet v: R = { m: { \"a\": 1 } }\n", cgen.ErrDataCollection},
-		{"tables", "record S {\n  k: Int\n}\nrecord R {\n  t: table S\n}\nlet v: R = { t: { a { k: 1 } } }\n", cgen.ErrDataCollection},
-		{"cells", "record R {\n  n: Int\n  export fn twice(self, b: Bool) -> Int { return if b { n * 2 } else { n } }\n}\nlet v: R = { n: 1 }\n", cgen.ErrDataCells},
-		{"tree", "record R {\n  n: Int\n  next: R?\n}\nlet v: R = { n: 1 }\n", cgen.ErrDataRecursive},
-		{"reload", "record R {\n  n: Int\n}\n@reload\nlet v: R = { n: 1 }\n", cgen.ErrDataReload},
-	}
-	for _, c := range cases {
-		src[c.name+"/"+c.name+".canon"] = []byte("package " + c.name + "\n\n" + c.body + "\nemit c { out: \"@out/c/" + c.name + "\", mode: data }\nemit bin { out: \"@out/bin/" + c.name + "\" }\n")
-	}
 	dir := t.TempDir()
-	writeInto(t, dir, src)
+	writeInto(t, dir, map[string][]byte{
+		"project.canon":       []byte(fmt.Sprintf(oneProject, "unbuilt")),
+		"reload/reload.canon": []byte("package reload\n\nrecord R {\n  n: Int\n}\n@reload\nlet v: R = { n: 1 }\n\nemit c { out: \"@out/c/reload\", mode: data }\nemit bin { out: \"@out/bin/reload\" }\n"),
+	})
 	b := &dataBuild{pkgs: analyzed(t, dir, map[string]string{"out": t.TempDir()}, true)}
-	for _, c := range cases {
-		p := b.pkg(t, c.name)
-		if files, err := cgen.Generate(p, cEmit(p)); !errors.Is(err, c.want) || !strings.HasSuffix(err.Error(), ": v") || files != nil {
-			t.Errorf("%s: %v, want %v naming v", c.name, err, c.want)
-		}
+	p := b.pkg(t, "reload")
+	if files, err := cgen.Generate(p, cEmit(p)); !errors.Is(err, cgen.ErrDataReload) || !strings.HasSuffix(err.Error(), ": v") || files != nil {
+		t.Errorf("an @reload value: %v, want %v naming v", err, cgen.ErrDataReload)
 	}
 }

@@ -1,0 +1,32 @@
+/// Types, an id and constants of a data emit's package that has coded tables, named by a data emit (CODEGEN.md §8a.5 CS-16, §8a.12 CBR-02).
+package users
+
+import single
+
+/// The one member.
+const LAST = single.Only.sole
+
+/// The one member of a code.
+const COIN = single.Coin.sole
+
+/// A row of single's types.
+record Use {
+  /// A member.
+  only: single.Only
+  /// A code.
+  coin: single.Coin
+  /// An entry's id.
+  mark: ref single.marks
+  /// Its record.
+  cell: single.Cell
+  /// Its variant.
+  shape: single.Shape
+}
+
+/// One row.
+let uses: table Use = {
+  a { only: sole, coin: sole, mark: first, cell: { n: 3 }, shape: dot { n: 9 } }
+}
+
+emit c { out: "@out/c/users", mode: data }
+emit bin { out: "@out/bin/users" }

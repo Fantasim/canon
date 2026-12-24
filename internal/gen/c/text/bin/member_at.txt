@@ -1,6 +1,7 @@
 /* The i-th member, codes ascending: its code and its key. */
 static int64_t %[1]s(uint32_t i, canon_str *key) {
     const %[2]s code = (%[2]s)%[3]s;
+    (void)i; /* one member's code is a constant */
     *key = %[4]s((%[5]s)code);
     return (int64_t)code;
 }

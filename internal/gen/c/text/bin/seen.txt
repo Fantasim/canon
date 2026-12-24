@@ -1,0 +1,7 @@
+/* Puts bit i in a set, and says whether it was there. */
+static bool %[1]s(uint32_t *bits, uint32_t i) {
+    const uint32_t bit = UINT32_C(1) << (i %% 32u);
+    const bool held = (bits[i / 32u] & bit) != 0u;
+    bits[i / 32u] |= bit;
+    return held;
+}

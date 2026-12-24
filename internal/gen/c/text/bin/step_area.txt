@@ -1,0 +1,2 @@
+if (!canon_bin_read_bits(c, %[1]du, &bits)) return 0u;
+%[2]s = (uint32_t)(bits - c->file);

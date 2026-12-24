@@ -230,6 +230,13 @@ func (j *judging) classValue(depth int, t *ir.TypeRef) {
 	if t.Named == nil || ir.ZeroSize(t) {
 		return
 	}
+	if j.steps.holds(t) {
+		j.steps.down(&j.w, depth, t.Named)
+		if j.steps.cycle.keyed {
+			j.w.text(depth, "if (c->err->code != CANON_BIN_OK) return 0u;")
+		}
+		return
+	}
 	o := j.r.under(j.of, t)
 	_, args := o.params()
 	j.w.textf(depth, binJudgeCallText, j.r.judge(t, o), args)

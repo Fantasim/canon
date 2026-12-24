@@ -42,6 +42,14 @@ type gen struct {
 	err     error
 }
 
+// newGen is the generation of p's emit e with every map it writes made, foreign the imports read so far: the one place a gen is made.
+func newGen(p *ir.Package, e *ir.Emit, foreign map[string]*foreignPkg) *gen {
+	return &gen{
+		p: p, e: e, pl: ir.PlanCNames(p, e), foreign: foreign, partOver: ir.PartLines,
+		arrays: map[string]*cArray{}, includes: map[string]bool{}, ordinals: map[string]string{}, codeReads: map[*ir.Record]string{}, held: map[string]bool{},
+	}
+}
+
 // Generate is the C generator (ir.Generator): for p's emit c, canon_c.h (in data mode with canon_c_bin.h and canon_c_bin.c, §8a.12 CBR-12), <last>.gen.h with the type-level blocks after the headers of the imports whose types it names, <last>.gen.c, and C++'s defines header when a declaration has @cpp(defines:) (CODEGEN.md §8a.1 CS-01, §8a.4, §8a.5 CS-16, §2.7, §2.8; DECISIONS 733).
 func Generate(p *ir.Package, e *ir.Emit) ([]ir.File, error) { return generate(p, e, ir.PartLines) }
 
@@ -54,7 +62,8 @@ func generate(p *ir.Package, e *ir.Emit, partOver int) ([]ir.File, error) {
 		return nil, fmt.Errorf(fmtWrap, ErrEmit, e.Out)
 	}
 	for held := map[string]bool{}; ; {
-		g := &gen{p: p, e: e, pl: ir.PlanCNames(p, e), arrays: map[string]*cArray{}, foreign: map[string]*foreignPkg{}, includes: map[string]bool{}, partOver: partOver, codeReads: map[*ir.Record]string{}, held: held}
+		g := newGen(p, e, map[string]*foreignPkg{})
+		g.partOver, g.held = partOver, held
 		files, err := g.files()
 		if err != nil {
 			return nil, err

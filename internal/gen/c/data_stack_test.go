@@ -20,11 +20,23 @@ import (
 // mostStack is the stack an open may take before it is a finding (CODEGEN.md §8a.12 CBR-07), a reader of no collection.
 const mostStack = 2400
 
-// The functions of a C text, the names a body holds, the object's own spelling of a function's parts, and the figure an open's comment states.
+// leastLevels is the least the levels of a recursive value take on the stack, a word each (CBR-07).
+const leastLevels = 512 * 4
+
+// mergedFrame is the most a function gcc makes a call of an equal one takes of its own.
+const mergedFrame = 16
+
+// levelled are the accessors CBR-07 lets hold them, by the last word of their names.
+var levelled = regexp.MustCompile("^(ScratchSize|Read|ReadRec|ReadAt|ReadValueAt|Next|Find|FindBy\\w+|At|At[A-Z]\\w*|ValueAt|(Read)?\\w*Cell)$")
+
+// The functions of a C text, the names a body holds, the object's own spelling of a function's parts, the figure an open's comment states, of an accessor's what holds a recursive value's levels, and an accessor defined out of line with its comment.
 var (
+	levelsHeld  = regexp.MustCompile(`Of the stack it takes, (\d+) bytes hold the levels of a recursive value, whatever the file\.`)
+	outOfLine   = regexp.MustCompile("(?m)^[\\w ]+?\\*?(\\w+_L[0-9a-f]{16})\\([^;\n]*\\);\n((?:///.*\n)*)static inline [^\n(]*?(\\w+)\\(")
 	cFunction   = regexp.MustCompile("(?ms)^[a-zA-Z][^\n;{}]*?\\b(\\w+)\\([^;{}]*\\) (?:\\{ (.*?) \\}$|\\{\n(.*?)^\\})")
 	cName       = regexp.MustCompile("[A-Za-z_]\\w*")
-	stackStated = regexp.MustCompile("it takes at most (\\d+) bytes of stack; an unoptimized build takes more\\.\n(?:///.*\n)*static inline bool (\\w+)\\(")
+	stackStated = regexp.MustCompile("it takes at most (\\d+) bytes of stack; an unoptimized build takes more\\.\n((?:///.*\n)*)static inline bool (\\w+)\\(")
+	fileReader  = regexp.MustCompile(`(?m)^static inline bool \w+_(?:Open|ScratchSize)\(`)
 )
 
 // frames are the bytes of stack each function src defines takes, its parts the compiler split off added to it (-fstack-usage).
@@ -56,19 +68,22 @@ func frames(t *testing.T, dir string, row cc.Row, src, opt string) map[string]in
 	return out
 }
 
-// calls are the functions of the C of the packages names, the runtime among them, and what each one's body names, a call through a pointer to a test of codes naming every one of those.
+// calls are the functions of the C of the packages names, the runtime among them, and what each one's body names, a call through a pointer naming every function the pointer may be: a test of codes, a comparison of keys.
 func (b *dataBuild) calls(names ...string) map[string][]string {
 	files := []string{names[0] + "/canon_c.h", names[0] + "/" + binRuntime + "h", names[0] + "/" + binRuntime + "c"}
 	for _, name := range names {
 		files = append(files, name+"/"+name+".gen.h", name+"/"+name+".gen.c")
 	}
 	bodies := map[string]string{}
-	var held []string
+	var held, compare []string
 	for _, f := range files {
 		for _, m := range cFunction.FindAllStringSubmatch(string(b.c[f]), -1) {
 			bodies[m[1]] += m[2] + m[3]
 			if strings.Contains(m[1], "_d_held_") {
 				held = append(held, m[1])
+			}
+			if strings.Contains(m[1], "_compare_strs") || strings.Contains(m[1], "_compare_varints") {
+				compare = append(compare, m[1])
 			}
 		}
 	}
@@ -81,6 +96,9 @@ func (b *dataBuild) calls(names ...string) map[string][]string {
 		}
 		if strings.Contains(body, "held(") {
 			out[name] = append(out[name], held...)
+		}
+		if strings.Contains(body, " compare(") {
+			out[name] = append(out[name], compare...)
 		}
 	}
 	return out
@@ -149,21 +167,53 @@ func (r stackRow) check(t *testing.T, p *ir.Package, most int) {
 	r.add(t, frame, src)
 	r.checkClasses(t, p, frame)
 	stated := stackStated.FindAllStringSubmatch(header, -1)
-	if len(stated) != len(p.Values) {
-		t.Fatalf("%s states %d figures for %d values", src, len(stated), len(p.Values))
+	if n := len(fileReader.FindAllString(header, -1)); len(stated) != n || n < len(p.Values) {
+		t.Fatalf("%s states %d figures for %d opens and sizes", src, len(stated), n)
 	}
 	for _, m := range stated {
 		said, err := strconv.Atoi(m[1])
 		if err != nil {
 			t.Fatal(err)
 		}
-		takes := deepest(m[2], frame, r.graph, map[string]int{})
-		t.Logf("%s %s: %s takes %d bytes, %d stated", r.row.Name, r.opt, m[2], takes, said)
+		takes, levels := deepest(m[3], frame, r.graph, map[string]int{}), levelsIn(t, m[2])
+		t.Logf("%s %s: %s takes %d bytes, %d stated, %d of levels", r.row.Name, r.opt, m[3], takes, said, levels)
 		if takes == 0 || takes > said {
-			t.Errorf("%s %s: %s takes %d bytes, %d stated", r.row.Name, r.opt, m[2], takes, said)
+			t.Errorf("%s %s: %s takes %d bytes, %d stated", r.row.Name, r.opt, m[3], takes, said)
 		}
-		if said > most {
-			t.Errorf("%s is stated to take %d bytes, more than %d", m[2], said, most)
+		if said-levels > most {
+			t.Errorf("%s is stated to take %d bytes beside its levels, more than %d", m[3], said-levels, most)
+		}
+	}
+	r.checkLevels(t, header, frame)
+}
+
+// levelsIn is the bytes a comment says hold a recursive value's levels, 0 when it says none do.
+func levelsIn(t *testing.T, doc string) int {
+	t.Helper()
+	m := levelsHeld.FindStringSubmatch(doc)
+	if m == nil {
+		return 0
+	}
+	n, err := strconv.Atoi(m[1])
+	if err != nil || n%leastLevels != 0 {
+		t.Fatalf("%s: %v", m[0], err)
+	}
+	return n
+}
+
+// checkLevels fails each accessor of header that does not take the levels its comment states, one that states none and takes some, and one CBR-07 does not list.
+func (r stackRow) checkLevels(t *testing.T, header string, frame map[string]int) {
+	t.Helper()
+	for _, m := range outOfLine.FindAllStringSubmatch(header, -1) {
+		levels, takes := levelsIn(t, m[2]), deepest(m[1], frame, r.graph, map[string]int{})
+		if frame[m[1]] <= mergedFrame && !strings.Contains(r.row.Name, "clang") {
+			continue // gcc makes one of two equal functions a jump to the other
+		}
+		if takes < levels || takes >= levels+leastLevels && !fileReader.MatchString("static inline bool "+m[3]+"(") { // what those take is stated
+			t.Errorf("%s %s: %s takes %d bytes, %d of them stated to hold levels", r.row.Name, r.opt, m[3], takes, levels)
+		}
+		if word := m[3][strings.LastIndex(m[3], "_")+1:]; levels > 0 && !levelled.MatchString(word) {
+			t.Errorf("%s holds levels", m[3])
 		}
 	}
 }
@@ -195,7 +245,7 @@ func (r stackRow) checkClasses(t *testing.T, p *ir.Package, frame map[string]int
 func TestCBinStack(t *testing.T) {
 	t.Parallel()
 	b, dir := dataProject(t), dataTree(t, nil)
-	names, owners := append(slices.Clone(dataNames), shapeName), []string{"own", "far"}
+	names, owners := append(slices.Clone(dataNames), shapeName), []string{"own", "far", "single"}
 	graph := b.calls(slices.Concat(names, owners)...)
 	for _, c := range []struct{ row, opt string }{{"hosted gcc x86-64", "-O2"}, {"hosted clang x86-64", "-O2"}, {"freestanding clang cortex-m4", "-Os"}} {
 		t.Run(c.row, func(t *testing.T) {

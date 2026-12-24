@@ -88,7 +88,7 @@ func newDriver(p *ir.Package, e *ir.Emit) (*driver, error) {
 	if p == nil || e == nil || e.Target != ir.TargetC || e.Mode != ir.ModeBaked || p.Name == "" {
 		return nil, ErrEmit
 	}
-	g := &gen{p: p, e: e, pl: ir.PlanCNames(p, e), arrays: map[string]*cArray{}, foreign: map[string]*foreignPkg{}, includes: map[string]bool{}}
+	g := newGen(p, e, map[string]*foreignPkg{})
 	if problems := g.pl.Problems(); len(problems) > 0 {
 		return nil, fmt.Errorf(fmtWrap, ErrNames, problems[0].Name)
 	}

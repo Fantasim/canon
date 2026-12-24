@@ -1,0 +1,4 @@
+uint64_t x%[1]d;
+const uint32_t at%[1]d = canon_bin_offset(c);
+if (!canon_bin_read_uvarint(c, &x%[1]d)) return false;
+if ((x%[1]d & ~%[2]s) != 0u) return canon_bin_fail(c->err, CANON_BIN_BITS_MASK, at%[1]d, NULL, NULL, 0u);

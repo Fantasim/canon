@@ -1,0 +1,150 @@
+/// Collections whose repeated keys are found by sorting their places in the caller's scratch: maps and keyed lists by every key a file
+/// writes, one in another, and keyed lists of another package's records (CODEGEN.md §8a.6 CS-14, §8a.12 CBR-08, CBS-06; BINARY.md §4.8, §6.3).
+package sorts
+
+import far
+import hollow
+import own
+
+/// The defines of codes.h.
+local let codes = load.defines("codes.h", prefix: "S_")
+
+/// A kind.
+enum Kind { num, text = "TEXT", none_ = "none" }
+
+/// A part, keyed by what stands behind items of every length.
+record Part {
+  /// Before.
+  tags: [String]
+  /// Before, maybe.
+  half: Float?
+  /// A step.
+  act: Act
+  /// The key.
+  name: String(1..)
+  /// After.
+  n: Int
+}
+
+/// An act.
+variant Act {
+  /// Nothing.
+  idle
+  /// A step.
+  go {
+    /// How far.
+    far: Float32
+    /// Where.
+    to: ref far.towns
+  }
+}
+
+/// A step, keyed first.
+record Step {
+  /// The key.
+  size: Int8(-9..=100)
+  /// A few names.
+  names: [String]
+}
+
+/// A holder of a ref.
+record Held {
+  /// Whether.
+  on: Bool
+  /// The key.
+  to: ref own.relics
+}
+
+/// Keyed by a kind.
+record Group {
+  /// The key.
+  kind: Kind
+  /// Its parts.
+  parts: [Part] keyed by name
+}
+
+/// Maps by every key.
+record Maps {
+  /// By a text.
+  byName: {String: Int(..=99)}
+  /// By a short one.
+  byShort: {String(1..=3): Bool}
+  /// By a number.
+  byInt: {Int: String?}
+  /// By a small one.
+  byTiny: {Int8(-5..=9): [Int]}
+  /// By a large one.
+  byLarge: {UInt64: Int}
+  /// By a code.
+  byRelic: {ref own.relics: own.Spot}
+  /// By a key.
+  byTown: {ref far.towns: hollow.Shape}
+  /// By an id.
+  byBeast: {ref own.beasts: Int}
+  /// By a define.
+  byDefine: {ref codes: Int}
+  /// By a text or a literal.
+  byWord: {String(..=4) | "a" | "bb": Int}
+  /// By a key or a literal.
+  byMaybe: {ref far.towns | "none": Int}
+  /// By a member or a literal.
+  byKind: {Kind | "any": Int}
+  /// By a code or a literal.
+  byCode: {ref own.relics | "none": Int}
+}
+
+/// The maps.
+let maps: table Maps = {
+  full {
+    byName: { "b": 1, "a": 2, "": 3, "ab": 4 }, byShort: { "x": true, "yyy": false }, byInt: { 3: "c", -300: none, 0: "z" }, byTiny: { -5: [1], 9: [] }
+    byLarge: { 9223372036854775807: 1, 0: 2 }, byRelic: { ring: { x: 1, tide: mid }, crown: { x: 2, y: 3, tide: low } }, byTown: { elm: dot, oak: box { side: 2, tag: "m" } }
+    byBeast: { bear: 1, wolf: 2 }, byDefine: { S_BIG: 1, S_NEG: 2 }, byWord: { "a": 1, "c": 2, "bb": 3, "d": 4 }, byMaybe: { "none": 1, oak: 2 }
+    byKind: { "any": 1, text: 2, num: 3 }, byCode: { ring: 1, "none": 2, crown: 3 }
+  }
+  few {
+    byName: {}, byShort: {}, byInt: { 1: "a" }, byTiny: {}, byLarge: {}, byRelic: {}, byTown: {}, byBeast: { wolf: 1 }, byDefine: { S_ONE: 1 }, byWord: { "e": 1 }
+    byMaybe: { oak: 1 }, byKind: { none_: 1 }, byCode: { crown: 1 }
+  }
+}
+
+/// Keyed lists, and collections in collections.
+record Lists {
+  /// By a text behind others.
+  parts: [Part] keyed by name
+  /// By a small number, a few.
+  steps: [Step](..=3) keyed by size
+  /// By a code.
+  helds: [Held] keyed by to
+  /// Another package's, by a number.
+  spots: ([own.Spot] keyed by x)?
+  /// Each of a kind, holding others.
+  groups: [Group] keyed by kind
+  /// Lists of them.
+  many: [[Step] keyed by size]
+  /// Maps of maps.
+  deep: {String: {Int: {String: Bool}}}
+  /// Maps by a kind of maps by a text.
+  mixed: {Kind: {String: Int}(..=2)}
+  /// Maps by a text of maps by a kind.
+  other: {String: {Kind: Int}?}
+  /// Those by a text, stored.
+  export fn names(self) -> {String: Int} { return if parts.len() > 0 { { "k": parts.at(0).n } } else { {} } }
+  /// The steps, stored, maybe.
+  export fn again(self) -> ([Step] keyed by size)? { return if steps.len() > 1 { steps } else { none } }
+}
+
+/// The lists.
+let lists: table Lists = {
+  full {
+    parts: [{ tags: ["a", "bb"], half: 0.5, act: go { far: 1.5, to: oak }, name: "p", n: 1 }, { tags: [], act: idle, name: "o", n: 300 }]
+    steps: [{ size: 5, names: ["x"] }, { size: -9, names: [] }, { size: 7, names: ["y"] }], helds: [{ on: true, to: ring }, { on: false, to: crown }]
+    spots: [{ x: 9, tide: mid }, { x: 3, y: -3, tide: high }]
+    groups: [{ kind: text, parts: [{ tags: [], act: idle, name: "q", n: 1 }, { tags: ["c"], act: idle, name: "r", n: 2 }] }, { kind: num, parts: [] }]
+    many: [[{ size: 1, names: [] }, { size: 2, names: ["y", "z"] }], [], [{ size: 1, names: [] }]]
+    deep: { "a": { 1: { "t": true, "f": false }, 2: {} }, "b": {} }, mixed: { text: { "a": 1, "b": 2 }, num: {} }, other: { "a": none, "b": { num: 1, text: 2 } }
+  }
+  retired empty { parts: [], steps: [], helds: [], groups: [], many: [], deep: {}, mixed: {}, other: {} }
+}
+
+emit c { out: "@out/c/sorts", mode: data }
+emit bin { out: "@out/bin/sorts" }

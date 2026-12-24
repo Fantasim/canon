@@ -1,0 +1,7 @@
+static uint32_t %[1]s(canon_bin_cursor *c%[2]s) {
+    uint32_t u;
+    if (!canon_bin_read_ordinal(c, %[3]du, CANON_BIN_CASE, %[4]s, &u)) return 0u;
+    switch (u) {
+%[5]s    default: return 1u;
+    }
+}

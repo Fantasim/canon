@@ -1,0 +1,7 @@
+    *out = %[1]s.n_;
+%[2]s    if (!%[3]s(v, %[1]s.p_, 1u)) return false;
+    const %[4]s want = %[5]s;
+    const uint8_t *p = %[6]s;
+    for (uint32_t i = 0u; i < %[1]s.n_; ++i) {
+%[7]s    }
+    return false;

@@ -441,36 +441,36 @@ static bool deps_d_judge_deps_Near(canon_bin_cursor *c) {
     if (n[0] != 0u) {
         const uint32_t x20 = n[10];
         if (x20 != n[1]) {
-            const canon_str s = deps_Kind_ToName((deps_Kind)x20);
-            return deps_d_refuse_text(c->err, n[0], 4u, &s);
+            const canon_str text = deps_Kind_ToName((deps_Kind)x20);
+            return deps_d_refuse_text(c->err, n[0], 4u, &text);
         }
     }
     if (n[2] != 0u) {
         const uint32_t x21 = n[10];
         if (x21 != n[3]) {
-            const canon_str s = deps_Kind_ToName((deps_Kind)x21);
-            return deps_d_refuse_text(c->err, n[2], 5u, &s);
+            const canon_str text = deps_Kind_ToName((deps_Kind)x21);
+            return deps_d_refuse_text(c->err, n[2], 5u, &text);
         }
     }
     if (n[4] != 0u) {
         const uint32_t x22 = (canon_bin_bit(bits, 1u) ? 1u : 0u);
         if (x22 != n[5]) {
-            const canon_str s = canon_str_of(x22 != 0u ? "true" : "false");
-            return deps_d_refuse_text(c->err, n[4], 6u, &s);
+            const canon_str text = canon_str_of(x22 != 0u ? "true" : "false");
+            return deps_d_refuse_text(c->err, n[4], 6u, &text);
         }
     }
     if (n[6] != 0u) {
         const uint32_t x23 = n[10];
         if (x23 != n[7]) {
-            const canon_str s = deps_Kind_ToName((deps_Kind)x23);
-            return deps_d_refuse_text(c->err, n[6], 7u, &s);
+            const canon_str text = deps_Kind_ToName((deps_Kind)x23);
+            return deps_d_refuse_text(c->err, n[6], 7u, &text);
         }
     }
     if (n[8] != 0u) {
         const uint32_t x24 = n[10];
         if (x24 != n[9]) {
-            const canon_str s = deps_Kind_ToName((deps_Kind)x24);
-            return deps_d_refuse_text(c->err, n[8], 8u, &s);
+            const canon_str text = deps_Kind_ToName((deps_Kind)x24);
+            return deps_d_refuse_text(c->err, n[8], 8u, &text);
         }
     }
     return true;
@@ -633,16 +633,15 @@ static uint32_t deps_d_peek_deps_Outer_1(const uint8_t *p) {
 }
 
 static bool deps_d_judge_deps_Down(canon_bin_cursor *c, const uint8_t **key) {
-    uint32_t n[6];
-    const uint8_t *q[2];
+    uint32_t n[8];
     n[0] = 0u;
     n[1] = 0u;
     n[2] = 0u;
     n[3] = 0u;
     n[4] = 0u;
     n[5] = 0u;
-    q[0] = NULL;
-    q[1] = NULL;
+    n[6] = 0u;
+    n[7] = 0u;
     const uint8_t *bits;
     if (!canon_bin_read_bits(c, 2u, &bits)) return false;
     {
@@ -651,7 +650,7 @@ static bool deps_d_judge_deps_Down(canon_bin_cursor *c, const uint8_t **key) {
         if (!canon_bin_read_int(c, INT64_C(-128), INT64_C(127), deps_d_text(93u), &x1)) return false;
     }
     {
-        q[0] = c->p;
+        n[6] = canon_bin_offset(c);
         if (!deps_d_judge_deps_Where(c)) return false;
     }
     if (canon_bin_bit(bits, 0u)) {
@@ -679,7 +678,7 @@ static bool deps_d_judge_deps_Down(canon_bin_cursor *c, const uint8_t **key) {
         }
     }
     {
-        q[1] = c->p;
+        n[7] = canon_bin_offset(c);
         if (!deps_d_judge_deps_Outer(c)) return false;
     }
     if (canon_bin_bit(bits, 1u)) {
@@ -727,24 +726,24 @@ static bool deps_d_judge_deps_Down(canon_bin_cursor *c, const uint8_t **key) {
         }
     }
     if (n[0] != 0u) {
-        const uint32_t x11 = deps_d_peek_deps_Where(q[0]);
+        const uint32_t x11 = deps_d_peek_deps_Where(c->file + n[6]);
         if (x11 != n[1]) {
-            const canon_str s = deps_Kind_ToName((deps_Kind)x11);
-            return deps_d_refuse_text(c->err, n[0], 13u, &s);
+            const canon_str text = deps_Kind_ToName((deps_Kind)x11);
+            return deps_d_refuse_text(c->err, n[0], 13u, &text);
         }
     }
     if (n[2] != 0u) {
-        const uint32_t x12 = deps_d_peek_deps_Outer(q[1]);
+        const uint32_t x12 = deps_d_peek_deps_Outer(c->file + n[7]);
         if (x12 != n[3]) {
-            const canon_str s = deps_Kind_ToName((deps_Kind)x12);
-            return deps_d_refuse_text(c->err, n[2], 14u, &s);
+            const canon_str text = deps_Kind_ToName((deps_Kind)x12);
+            return deps_d_refuse_text(c->err, n[2], 14u, &text);
         }
     }
     if (n[4] != 0u) {
-        const uint32_t x13 = deps_d_peek_deps_Outer_1(q[1]);
+        const uint32_t x13 = deps_d_peek_deps_Outer_1(c->file + n[7]);
         if (x13 != n[5]) {
-            const canon_str s = canon_str_of(x13 != 0u ? "true" : "false");
-            return deps_d_refuse_text(c->err, n[4], 15u, &s);
+            const canon_str text = canon_str_of(x13 != 0u ? "true" : "false");
+            return deps_d_refuse_text(c->err, n[4], 15u, &text);
         }
     }
     return true;
@@ -937,14 +936,13 @@ static uint32_t deps_d_peek_deps_Outer_2(const uint8_t *p) {
 }
 
 static bool deps_d_judge_deps_Gone(canon_bin_cursor *c) {
-    uint32_t n[4];
-    const uint8_t *q[2];
+    uint32_t n[6];
     n[0] = 0u;
     n[1] = 0u;
     n[2] = 0u;
     n[3] = 0u;
-    q[0] = NULL;
-    q[1] = NULL;
+    n[4] = 0u;
+    n[5] = 0u;
     const uint8_t *bits;
     if (!canon_bin_read_bits(c, 6u, &bits)) return false;
     if (!canon_bin_bit(bits, 2u) && canon_bin_bit(bits, 3u)) return deps_d_refuse(c->err, (uint32_t)(bits - c->file), 18u);
@@ -961,7 +959,7 @@ static bool deps_d_judge_deps_Gone(canon_bin_cursor *c) {
         n[1] = (uint32_t)(bits - c->file);
     }
     {
-        q[0] = c->p;
+        n[4] = canon_bin_offset(c);
         if (!deps_d_judge_deps_Where(c)) return false;
     }
     if (canon_bin_bit(bits, 4u)) {
@@ -970,7 +968,7 @@ static bool deps_d_judge_deps_Gone(canon_bin_cursor *c) {
         if (!canon_bin_read_int(c, (-INT64_C(9223372036854775807) - 1), INT64_C(9223372036854775807), NULL, &x3)) return false;
     }
     {
-        q[1] = c->p;
+        n[5] = canon_bin_offset(c);
         if (!deps_d_judge_deps_Outer(c)) return false;
     }
     if (canon_bin_bit(bits, 5u)) {
@@ -985,10 +983,10 @@ static bool deps_d_judge_deps_Gone(canon_bin_cursor *c) {
         if (!canon_bin_bit(bits, 0u)) return deps_d_refuse(c->err, n[1], 20u);
     }
     if (n[2] != 0u) {
-        if (deps_d_peek_deps_Where_1(q[0]) == UINT32_MAX) return deps_d_refuse(c->err, n[2], 21u);
+        if (deps_d_peek_deps_Where_1(c->file + n[4]) == UINT32_MAX) return deps_d_refuse(c->err, n[2], 21u);
     }
     if (n[3] != 0u) {
-        if (deps_d_peek_deps_Outer_2(q[1]) == UINT32_MAX) return deps_d_refuse(c->err, n[3], 22u);
+        if (deps_d_peek_deps_Outer_2(c->file + n[5]) == UINT32_MAX) return deps_d_refuse(c->err, n[3], 22u);
     }
     return true;
 }
@@ -1034,11 +1032,8 @@ static void deps_d_fill_deps_Gone(const uint8_t *b, const uint8_t **pp, deps_Gon
 }
 
 bool deps_d_Near_Open_Lffdab2c6f5ff95d3(deps_Near *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
-    static const canon_bin_expect want = {INT64_C(0), INT64_C(0), 18u, (uint8_t)CANON_BIN_KIND_TABLE, (uint8_t)CANON_BIN_KEYS_STRING};
-    static const char schema[] = "deps.Near@055ca9ed";
-    canon_bin_head h;
-    canon_bin_chunk k;
-    uint32_t i, j;
+    canon_bin_head head;
+    canon_bin_head *const h = &head;
     v->b_ = NULL;
     v->head_ = 0u;
     v->rows_ = 0u;
@@ -1047,9 +1042,13 @@ bool deps_d_Near_Open_Lffdab2c6f5ff95d3(deps_Near *v, const uint8_t *bytes, size
     v->key_bytes_ = 0u;
     v->order_ = 0u;
     v->retired_ = 0u;
-    if (!canon_bin_read_head(&h, bytes, len, &want, schema, NULL, err)) return false;
-    for (i = 0u; i < h.chunks; ++i) {
-        if (!canon_bin_read_chunk(&h, i, &k, err)) return false;
+    static const canon_bin_expect want = {INT64_C(0), INT64_C(0), 18u, (uint8_t)CANON_BIN_KIND_TABLE, (uint8_t)CANON_BIN_KEYS_STRING};
+    static const char schema[] = "deps.Near@055ca9ed";
+    canon_bin_chunk k;
+    uint32_t i, j;
+    if (!canon_bin_read_head(h, bytes, len, &want, schema, NULL, err)) return false;
+    for (i = 0u; i < h->chunks; ++i) {
+        if (!canon_bin_read_chunk(h, i, &k, err)) return false;
         for (j = 0u; j < k.rows; ++j) {
             canon_bin_cursor c;
             canon_bin_row(&k, j, &c, err);
@@ -1058,13 +1057,13 @@ bool deps_d_Near_Open_Lffdab2c6f5ff95d3(deps_Near *v, const uint8_t *bytes, size
         }
     }
     v->b_ = bytes;
-    v->head_ = h.head;
-    v->rows_ = h.k.rows;
-    v->dir_ = h.dir;
-    v->key_ends_ = h.k.keys;
-    v->key_bytes_ = h.k.text;
-    v->order_ = h.k.order;
-    v->retired_ = h.retired;
+    v->head_ = h->head;
+    v->rows_ = h->k.rows;
+    v->dir_ = h->dir;
+    v->key_ends_ = h->k.keys;
+    v->key_bytes_ = h->k.text;
+    v->order_ = h->k.order;
+    v->retired_ = h->retired;
     return true;
 }
 
@@ -1096,20 +1095,21 @@ void deps_d_Near_Read_Lffdab2c6f5ff95d3(const deps_Near *v, deps_NearRow row, de
 }
 
 bool deps_d_Down_Open_La90768a47f12db93(deps_Down *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
-    static const canon_bin_expect want = {INT64_C(-128), INT64_C(127), 18u, (uint8_t)CANON_BIN_KIND_KEYED, (uint8_t)CANON_BIN_KEYS_INTEGER};
-    static const char schema[] = "deps.Down@85d1f58d";
-    canon_bin_head h;
-    canon_bin_chunk k;
-    uint32_t i, j;
+    canon_bin_head head;
+    canon_bin_head *const h = &head;
     v->b_ = NULL;
     v->head_ = 0u;
     v->rows_ = 0u;
     v->dir_ = 0u;
     v->keys_ = 0u;
     v->order_ = 0u;
-    if (!canon_bin_read_head(&h, bytes, len, &want, schema, NULL, err)) return false;
-    for (i = 0u; i < h.chunks; ++i) {
-        if (!canon_bin_read_chunk(&h, i, &k, err)) return false;
+    static const canon_bin_expect want = {INT64_C(-128), INT64_C(127), 18u, (uint8_t)CANON_BIN_KIND_KEYED, (uint8_t)CANON_BIN_KEYS_INTEGER};
+    static const char schema[] = "deps.Down@85d1f58d";
+    canon_bin_chunk k;
+    uint32_t i, j;
+    if (!canon_bin_read_head(h, bytes, len, &want, schema, NULL, err)) return false;
+    for (i = 0u; i < h->chunks; ++i) {
+        if (!canon_bin_read_chunk(h, i, &k, err)) return false;
         for (j = 0u; j < k.rows; ++j) {
             canon_bin_cursor c;
             canon_bin_row(&k, j, &c, err);
@@ -1117,15 +1117,15 @@ bool deps_d_Down_Open_La90768a47f12db93(deps_Down *v, const uint8_t *bytes, size
             const uint8_t *key = c.p;
             if (!deps_d_judge_deps_Down(&c, &key)) return false;
             if (!canon_bin_end_row(&c, k.first + j)) return false;
-            if (canon_bin_get_svarint(&key) != canon_bin_key_int(&h.k, k.first + j)) return deps_d_refuse_row(err, CANON_BIN_KEY_FIELD, (uint32_t)(first - bytes), k.first + j);
+            if (canon_bin_get_svarint(&key) != canon_bin_key_int(&h->k, k.first + j)) return deps_d_refuse_row(err, CANON_BIN_KEY_FIELD, (uint32_t)(first - bytes), k.first + j);
         }
     }
     v->b_ = bytes;
-    v->head_ = h.head;
-    v->rows_ = h.k.rows;
-    v->dir_ = h.dir;
-    v->keys_ = h.k.keys;
-    v->order_ = h.k.order;
+    v->head_ = h->head;
+    v->rows_ = h->k.rows;
+    v->dir_ = h->dir;
+    v->keys_ = h->k.keys;
+    v->order_ = h->k.order;
     return true;
 }
 
@@ -1145,11 +1145,8 @@ void deps_d_Down_Read_La90768a47f12db93(const deps_Down *v, deps_DownRow row, de
 }
 
 bool deps_d_Behind_Open_L61f91defb12ab70f(deps_Behind *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
-    static const canon_bin_expect want = {INT64_C(0), INT64_C(0), 20u, (uint8_t)CANON_BIN_KIND_TABLE, (uint8_t)CANON_BIN_KEYS_STRING};
-    static const char schema[] = "deps.Behind@d66a542a";
-    canon_bin_head h;
-    canon_bin_chunk k;
-    uint32_t i, j;
+    canon_bin_head head;
+    canon_bin_head *const h = &head;
     v->b_ = NULL;
     v->head_ = 0u;
     v->rows_ = 0u;
@@ -1158,9 +1155,13 @@ bool deps_d_Behind_Open_L61f91defb12ab70f(deps_Behind *v, const uint8_t *bytes, 
     v->key_bytes_ = 0u;
     v->order_ = 0u;
     v->retired_ = 0u;
-    if (!canon_bin_read_head(&h, bytes, len, &want, schema, NULL, err)) return false;
-    for (i = 0u; i < h.chunks; ++i) {
-        if (!canon_bin_read_chunk(&h, i, &k, err)) return false;
+    static const canon_bin_expect want = {INT64_C(0), INT64_C(0), 20u, (uint8_t)CANON_BIN_KIND_TABLE, (uint8_t)CANON_BIN_KEYS_STRING};
+    static const char schema[] = "deps.Behind@d66a542a";
+    canon_bin_chunk k;
+    uint32_t i, j;
+    if (!canon_bin_read_head(h, bytes, len, &want, schema, NULL, err)) return false;
+    for (i = 0u; i < h->chunks; ++i) {
+        if (!canon_bin_read_chunk(h, i, &k, err)) return false;
         for (j = 0u; j < k.rows; ++j) {
             canon_bin_cursor c;
             canon_bin_row(&k, j, &c, err);
@@ -1169,13 +1170,13 @@ bool deps_d_Behind_Open_L61f91defb12ab70f(deps_Behind *v, const uint8_t *bytes, 
         }
     }
     v->b_ = bytes;
-    v->head_ = h.head;
-    v->rows_ = h.k.rows;
-    v->dir_ = h.dir;
-    v->key_ends_ = h.k.keys;
-    v->key_bytes_ = h.k.text;
-    v->order_ = h.k.order;
-    v->retired_ = h.retired;
+    v->head_ = h->head;
+    v->rows_ = h->k.rows;
+    v->dir_ = h->dir;
+    v->key_ends_ = h->k.keys;
+    v->key_bytes_ = h->k.text;
+    v->order_ = h->k.order;
+    v->retired_ = h->retired;
     return true;
 }
 
@@ -1207,11 +1208,8 @@ void deps_d_Behind_Read_L61f91defb12ab70f(const deps_Behind *v, deps_BehindRow r
 }
 
 bool deps_d_Gone_Open_Lebefdc2a4e308a91(deps_Gone *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
-    static const canon_bin_expect want = {INT64_C(0), INT64_C(0), 18u, (uint8_t)CANON_BIN_KIND_TABLE, (uint8_t)CANON_BIN_KEYS_STRING};
-    static const char schema[] = "deps.Gone@9194cc09";
-    canon_bin_head h;
-    canon_bin_chunk k;
-    uint32_t i, j;
+    canon_bin_head head;
+    canon_bin_head *const h = &head;
     v->b_ = NULL;
     v->head_ = 0u;
     v->rows_ = 0u;
@@ -1220,9 +1218,13 @@ bool deps_d_Gone_Open_Lebefdc2a4e308a91(deps_Gone *v, const uint8_t *bytes, size
     v->key_bytes_ = 0u;
     v->order_ = 0u;
     v->retired_ = 0u;
-    if (!canon_bin_read_head(&h, bytes, len, &want, schema, NULL, err)) return false;
-    for (i = 0u; i < h.chunks; ++i) {
-        if (!canon_bin_read_chunk(&h, i, &k, err)) return false;
+    static const canon_bin_expect want = {INT64_C(0), INT64_C(0), 18u, (uint8_t)CANON_BIN_KIND_TABLE, (uint8_t)CANON_BIN_KEYS_STRING};
+    static const char schema[] = "deps.Gone@9194cc09";
+    canon_bin_chunk k;
+    uint32_t i, j;
+    if (!canon_bin_read_head(h, bytes, len, &want, schema, NULL, err)) return false;
+    for (i = 0u; i < h->chunks; ++i) {
+        if (!canon_bin_read_chunk(h, i, &k, err)) return false;
         for (j = 0u; j < k.rows; ++j) {
             canon_bin_cursor c;
             canon_bin_row(&k, j, &c, err);
@@ -1231,13 +1233,13 @@ bool deps_d_Gone_Open_Lebefdc2a4e308a91(deps_Gone *v, const uint8_t *bytes, size
         }
     }
     v->b_ = bytes;
-    v->head_ = h.head;
-    v->rows_ = h.k.rows;
-    v->dir_ = h.dir;
-    v->key_ends_ = h.k.keys;
-    v->key_bytes_ = h.k.text;
-    v->order_ = h.k.order;
-    v->retired_ = h.retired;
+    v->head_ = h->head;
+    v->rows_ = h->k.rows;
+    v->dir_ = h->dir;
+    v->key_ends_ = h->k.keys;
+    v->key_bytes_ = h->k.text;
+    v->order_ = h->k.order;
+    v->retired_ = h->retired;
     return true;
 }
 

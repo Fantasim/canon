@@ -77,12 +77,6 @@ var packedKinds = map[clayout.ArrayKind]bool{
 // The texts of C's booleans, as generated code writes them.
 var trueText, falseText = strconv.FormatBool(true), strconv.FormatBool(false)
 
-// unbuiltKinds are the kinds of a row's values this generator does not read yet (ADR-0031 §9), a case and an optional read where they stand alone.
-var unbuiltKinds = map[types.Kind]error{
-	types.List: ErrDataCollection, types.Map: ErrDataCollection, types.DepMap: ErrDataCollection, types.Table: ErrDataCollection,
-	types.Case: ErrUnbuilt, types.Optional: ErrUnbuilt,
-}
-
 // judges check a value of no class written as its own bytes, by its type's kind (BINARY.md §4, §6.3); loads read it into a view's member and skips step over it once checked (CODEGEN.md §8a.12 CBR-02, CBR-04).
 var (
 	judges map[types.Kind]func(*judging, int, *ir.TypeRef) string
@@ -94,16 +88,17 @@ func init() {
 	judges = map[types.Kind]func(*judging, int, *ir.TypeRef) string{
 		types.Bool: judgeBool, types.Int: judgeInt, types.Duration: judgeDuration, types.Float: judgeFloat, types.String: judgeString,
 		types.Enum: judgeEnum, types.LitUnion: judgeUnion, types.Ref: judgeRef, types.TypeApp: judgeDependent,
+		types.List: judgeList, types.Map: judgeMap, types.DepMap: judgeMap, types.Table: judgeTable,
 	}
 	loads = map[types.Kind]func(*fill, int, string, *ir.TypeRef){
 		types.Bool: loadBool, types.Int: loadInt, types.Duration: loadInt, types.Float: loadFloat, types.String: loadString,
 		types.Enum: loadEnum, types.LitUnion: loadUnion, types.Ref: loadRef, types.Record: loadClass, types.Variant: loadClass,
-		types.TypeApp: loadDependent,
+		types.TypeApp: loadDependent, types.List: loadCollection, types.Map: loadCollection, types.DepMap: loadCollection, types.Table: loadCollection,
 	}
 	skips = map[types.Kind]func(*reader, *writer, int, *ir.TypeRef){
 		types.Bool: skipBool, types.Int: skipVarint, types.Duration: skipVarint, types.Float: skipFloat, types.String: skipString,
 		types.Enum: skipVarint, types.LitUnion: skipUnion, types.Ref: skipRef, types.Record: skipClass, types.Variant: skipClass,
-		types.TypeApp: skipDependent,
+		types.TypeApp: skipDependent, types.List: skipCollection, types.Map: skipCollection, types.DepMap: skipCollection, types.Table: skipCollection,
 	}
 }
 
@@ -128,16 +123,32 @@ var binHelpers = []binHelper{
 	{binStemLiteral, literalsSource},
 	{binStemIsLiteral, isLiteralSource},
 	{binStemDefine, definesSource},
+	{binStemPresent, refuseAlone(binStemPresent, &binPresentText)},
+	{binStemSeen, refuseAlone(binStemSeen, &binSeenText)},
+	{binStemHold, refuseAlone(binStemHold, &binHoldText)},
+	{binStemLevels, levelsSource},
+	{binStemAbove, aboveSource},
+	{binStemCompareStrs, refuseAlone(binStemCompareStrs, &binCompareStrsText)},
+	{binStemCompareVarints, refuseAlone(binStemCompareVarints, &binCompareVarintsText)},
 }
 
 // The parameters a class's functions take beside the ones every one has, given to a part that uses them.
 var (
-	binKeysParameter   = parameter{binKeysDeclare, binKeysVar}
-	binFirstParameter  = parameter{binFirstDeclare, binFirstVar}
-	binBitsParameter   = parameter{binBitsParam, binBitsVar}
-	binWordsParameter  = parameter{binWordsParam, binWordsVar}
-	binPlacesParameter = parameter{binPlacesParam, binPlacesVar}
-	binFileParameter   = parameter{binFileDeclare, binFileVar}
+	binScratchParameter = parameter{binScratchDeclare, binScratchVar}
+	binKeysParameter    = parameter{binKeysDeclare, binKeysVar}
+	binFirstParameter   = parameter{binFirstDeclare, binFirstVar}
+	binBitsParameter    = parameter{binBitsParam, binBitsVar}
+	binWordsParameter   = parameter{binWordsParam, binWordsVar}
+	binFileParameter    = parameter{binFileDeclare, binFileVar}
+	binLevelsParameter  = parameter{binLevelsParam, binLevelsVar}
+	binFromParameter    = parameter{"const uint8_t *from", "from"}
+	binLevelParameter   = parameter{"uint32_t *w", "w"}
+)
+
+// The step functions of a recursive type's cycle (data_cycle.go): those that check a value, its places offsets in the file, and those that step over one, its places offsets from its first byte.
+var (
+	judgeForm = stepForm{base: "c->file", text: &binStepJudgeText, params: []parameter{binLevelParameter, binScratchParameter, binKeysParameter}}
+	skipForm  = stepForm{base: "from", leave: "*pp = p;\n", text: &binStepSkipText, params: []parameter{binFromParameter, binLevelParameter, binLevelsParameter}}
 )
 
 // What a head says of a data value (BINARY.md §5.1, §5.5): its kind, the form of its key column by the kind its keys are written as, Never for none, and the test that a row's own key differs from the column's.
@@ -147,8 +158,8 @@ var (
 		types.Never: "CANON_BIN_KEYS_NONE", types.String: "CANON_BIN_KEYS_STRING", types.Int: "CANON_BIN_KEYS_INTEGER", types.Enum: "CANON_BIN_KEYS_ORDINAL",
 	}
 	binKeyDiffers = map[types.Kind]string{
-		types.String: "!canon_str_eq(canon_bin_get_str(&key), canon_bin_key_str(&h.k, k.first + j))",
-		types.Int:    "canon_bin_get_svarint(&key) != canon_bin_key_int(&h.k, k.first + j)",
-		types.Enum:   "(int64_t)canon_bin_get_uvarint(&key) != canon_bin_key_int(&h.k, k.first + j)",
+		types.String: "!canon_str_eq(canon_bin_get_str(&key), canon_bin_key_str(&h->k, k.first + j))",
+		types.Int:    "canon_bin_get_svarint(&key) != canon_bin_key_int(&h->k, k.first + j)",
+		types.Enum:   "(int64_t)canon_bin_get_uvarint(&key) != canon_bin_key_int(&h->k, k.first + j)",
 	}
 )

@@ -1,0 +1,211 @@
+/// Collections in a data file's rows whose repeated keys take no scratch: lists of every element, lists as masks, nested ones, keyed lists and
+/// maps keyed by a small enum, optional elements and values, another package's records and variants in them (CODEGEN.md §8a.6 CS-14, §8a.12
+/// CBR-02, CBS-06; BINARY.md §4.7, §4.8, §6.3).
+package bags
+
+import far
+import hollow
+import own
+
+/// A kind.
+enum Kind { num, text = "TEXT", none_ = "none" }
+
+/// A flag: single-bit codes, in no order.
+enum Flag @codes(UInt8) { heavy = 2, sharp = 1, cursed = 128, magic = 4 }
+
+/// A flag of the 62nd bit.
+enum Wide @codes(Int) { low = 1, top = 4611686018427387904 }
+
+/// A part.
+record Part {
+  /// Its kind.
+  kind: Kind
+  /// Its size.
+  size: Int(0..=1000)
+  /// Its marks.
+  marks: [Int8(-5..=100)]
+  /// Whether.
+  on: Bool?
+}
+
+/// An act.
+variant Act {
+  /// Nothing.
+  idle
+  /// Steps.
+  go {
+    /// The steps.
+    steps: [Int(..=9)](1..)
+    /// By kind.
+    by: {Kind: String}
+    /// After.
+    end: Int
+  }
+}
+
+/// Lists of one item each.
+record Bag {
+  /// Integers.
+  ints: [Int]
+  /// Small ones, a few.
+  small: [Int8](..=3)
+  /// Bytes.
+  bytes: [UInt8]
+  /// Large ones.
+  bigs: [UInt64]
+  /// Bools.
+  bools: [Bool]
+  /// Texts, each short.
+  texts: [String(..=6)]
+  /// Floats.
+  floats: [Float]
+  /// Halves, each small.
+  halves: [Float32(0.0..=2.0)]
+  /// Waits.
+  waits: [Duration]
+  /// Kinds.
+  kinds: [Kind](1..=4)
+  /// Codes.
+  metals: [own.Metal]
+  /// Coded ids.
+  relics: [ref own.relics]
+  /// Closed ids.
+  beasts: [ref own.beasts]
+  /// Keys.
+  towns: [ref far.towns]
+  /// Unions.
+  words: [String | "x" | "yy"]
+  /// Ids or not.
+  maybeIds: [ref own.relics | "none"]
+  /// Rows of this table.
+  peers: [ref bags]
+  /// Flags as a mask.
+  flags: [Flag] where it.isUnique() = [] @json(bits)
+  /// A few flags as a mask, maybe.
+  few: ([Flag](1..=2) where it.isUnique())? @json(bits)
+  /// Wide ones.
+  wides: [Wide] where it.isUnique() = [] @json(bits)
+  /// The last, empty in every row.
+  last: [Int](..=0)
+}
+
+/// The bags.
+let bags: table Bag = {
+  full {
+    ints: [1, -300, 9223372036854775807], small: [-128, 127, 0], bytes: [0, 255], bigs: [9223372036854775807, 0]
+    bools: [true, false, true, true, false, false, true, false, true], texts: ["a", "", "sixsix"], floats: [1.5, -2.25], halves: [0.5, 2.0, 0.0]
+    waits: [1s, -5ms], kinds: [text, none_, num, text], metals: [gold, tin, iron], relics: [ring, crown], beasts: [bear], towns: [oak, elm]
+    words: ["x", "zz", "yy"], maybeIds: ["none", crown], peers: [none_, full], flags: [sharp, magic, cursed], few: [heavy], wides: [low, top], last: []
+  }
+  one {
+    ints: [7], small: [1], bytes: [9], bigs: [300], bools: [false], texts: ["b"], floats: [0.0], halves: [1.0], waits: [0ms], kinds: [num], metals: [iron]
+    relics: [crown], beasts: [wolf], towns: [elm], words: [""], maybeIds: [ring], peers: [one], flags: [heavy], few: [sharp, cursed], last: []
+  }
+  none_ {
+    ints: [], small: [], bytes: [], bigs: [], bools: [], texts: [], floats: [], halves: [], waits: [], kinds: [none_], metals: [], relics: [], beasts: []
+    towns: [], words: [], maybeIds: [], peers: [], last: []
+  }
+}
+
+/// Lists of lists, of records, of what may be absent.
+record Nest {
+  /// Which.
+  kind: Kind
+  /// Lists of integers.
+  grid: [[Int(0..=70)](..=3)]
+  /// Lists of lists of Bools.
+  deep: [[[Bool]]]
+  /// Parts.
+  parts: [Part]
+  /// Acts.
+  acts: [Act]
+  /// Another package's records.
+  spots: [own.Spot]
+  /// Another package's variants.
+  shapes: [hollow.Shape]
+  /// Integers, maybe.
+  ints: [Int?]
+  /// Bools, maybe.
+  bools: [Bool?]
+  /// Texts, maybe.
+  texts: [String(1..)?]
+  /// Floats, maybe.
+  floats: [Float32?]
+  /// Parts, maybe.
+  mayParts: [Part?]
+  /// Lists, maybe.
+  lists: [[Int]?]
+  /// Nothing, maybe.
+  husks: [hollow.Husk?]
+  /// Presence bits.
+  bits: [hollow.Bits]
+  /// Parts by kind: a keyed list.
+  byKind: [Part] keyed by kind
+  /// A few of another key, maybe.
+  byTide: ([own.Spot](1..=2) keyed by tide)?
+  /// Maps in a list.
+  maps: [{Kind: Int}]
+}
+
+/// The nests, a keyed list.
+let nests: [Nest] keyed by kind = [
+  {
+    kind: num
+    grid: [[1, 2, 3], [], [70]], deep: [[[true, false], []], [], [[false]]]
+    parts: [{ kind: text, size: 1000, marks: [-5, 100], on: true }, { kind: num, size: 0, marks: [] }]
+    acts: [go { steps: [1, 9], by: { text: "t", num: "n" }, end: 4 }, idle, go { steps: [-3], by: {}, end: 300 }]
+    spots: [{ x: 1, y: -4, tide: mid }, { x: 99, tide: low }], shapes: [dot, box { side: 3, word: "w", tag: "l", nil: {} }, bare { h: { core: {} } }, box { tag: "m" }]
+    ints: [none, 5, none, -7, none, none, none, none, 8], bools: [true, none, false], texts: ["a", none, "ccc"], floats: [none, 1.5]
+    mayParts: [none, { kind: none_, size: 7, marks: [1] }, none], lists: [[1, 2], none, []], husks: [none, { core: {} }], bits: [{ one: {} }, {}]
+    byKind: [{ kind: none_, size: 1, marks: [] }, { kind: num, size: 2, marks: [3] }, { kind: text, size: 3, marks: [], on: false }]
+    byTide: [{ x: 5, tide: high }, { x: 6, y: 9, tide: low }], maps: [{ num: 1, none_: -2 }, {}, { text: 9 }]
+  },
+  {
+    kind: text
+    grid: [], deep: [], parts: [], acts: [], spots: [], shapes: [], ints: [], bools: [], texts: [], floats: [], mayParts: [], lists: [], husks: [], bits: []
+    byKind: [], maps: []
+  },
+]
+
+/// Maps by a small enum.
+record Maps {
+  /// Integers.
+  ints: {Kind: Int(-9..=9)}
+  /// Bools.
+  bools: {Kind: Bool}
+  /// Texts, maybe.
+  texts: {Kind: String?}
+  /// Bools, maybe.
+  mayBools: {Kind: Bool?}
+  /// Parts.
+  parts: {Kind: Part}
+  /// Parts, maybe.
+  mayParts: {Kind: Part?}
+  /// Another package's records by its key.
+  spots: {own.Tide: own.Spot}
+  /// Its variants by its codes.
+  shapes: {own.Metal: hollow.Shape}
+  /// Lists.
+  lists: {Kind: [Int]}
+  /// Maps, maybe.
+  maps: ({Kind: {own.Tide: Bool}}(1..))?
+  /// Nothing.
+  husks: {Kind: hollow.Husk?}
+  /// A few.
+  few: {Kind: Int}(..=2)
+  /// Integers by kind, stored.
+  export fn sums(self) -> {Kind: Int} { return few }
+  /// The parts, stored, maybe.
+  export fn some(self) -> [Part]? { return if few.len() > 0 { [parts[num]] } else { none } }
+}
+
+/// The maps, one value.
+let maps: Maps = {
+  ints: { text: 9, num: -9 }, bools: { none_: true, num: false, text: true }, texts: { num: none, text: "t" }, mayBools: { num: true, text: none, none_: false }
+  parts: { num: { kind: num, size: 3, marks: [1, 2] } }, mayParts: { none_: none, num: { kind: text, size: 4, marks: [] } }
+  spots: { high: { x: 3, tide: mid }, low: { x: 4, y: 4, tide: low } }, shapes: { gold: dot, tin: box { side: 1, tag: "m" } }
+  lists: { text: [1, 2, 3], num: [] }, maps: { num: { low: true, high: false }, text: {} }, husks: { num: none, text: { core: {} } }, few: { text: 1 }
+}
+
+emit c { out: "@out/c/bags", mode: data }
+emit bin { out: "@out/bin/bags" }

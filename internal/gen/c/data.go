@@ -11,7 +11,7 @@ import (
 	"github.com/fantasim/canonlang/internal/types"
 )
 
-// reader is a data emit's binary reader being written (CODEGEN.md §8a.12): the file-scope names taken, the texts and refusals its functions name, the literals they compare, its static functions, each after those it calls, the stack each class's checks take (data_stack.go), and the values' own definitions.
+// reader is a data emit's binary reader being written (CODEGEN.md §8a.12): the file-scope names taken, the texts and refusals its functions name, the literals they compare, its static functions, each after those it calls, the stack each class's checks take (data_stack.go), the cycles of its recursive types with the words one level of each takes and the functions passed an array of them (data_cycle.go), and the values' own definitions.
 type reader struct {
 	g         *gen
 	taken     map[string]bool
@@ -24,6 +24,11 @@ type reader struct {
 	literals  []string
 	made      map[fnKey]string
 	frames    map[string]int
+	cycles    *ir.ClassCycles
+	walks     map[fnKey]*cycle
+	steps     *steps // the class of a cycle being stepped over, nil outside one
+	levels    map[any]int
+	deep      map[string]bool
 	fns, defs writer
 }
 
@@ -36,7 +41,7 @@ type fnKey struct {
 
 // newReader is the reader of g's data emit, every word its header and source hold so far taken, and every name another plan holds.
 func newReader(g *gen) *reader {
-	r := &reader{g: g, taken: map[string]bool{}, statics: map[string]string{}, uses: map[string]bool{}, textAt: map[string]int{}, made: map[fnKey]string{}, frames: map[string]int{}}
+	r := &reader{g: g, taken: map[string]bool{}, statics: map[string]string{}, uses: map[string]bool{}, textAt: map[string]int{}, made: map[fnKey]string{}, frames: map[string]int{}, cycles: ir.NewClassCycles(), walks: map[fnKey]*cycle{}, levels: map[any]int{}, deep: map[string]bool{}}
 	maps.Copy(r.taken, g.held)
 	for _, w := range wordPattern.FindAllString(g.h.String()+g.c.String(), -1) {
 		r.taken[w] = true
@@ -89,46 +94,6 @@ func (g *gen) dataValues() error {
 	return nil
 }
 
-// unbuilt is what a value holds that this generator does not write yet, nil for a value it writes: an @reload value, and any row that holds a collection, a finite method's cells or a recursive class (ADR-0031 §9, GEN-C-BINCOLL, GEN-C-BINSNAP).
-func (r *reader) unbuilt(v *ir.Value) error {
-	if v.Reload {
-		return ErrDataReload
-	}
-	t := &v.Type
-	if ir.IsContainer(v) {
-		t = v.Type.Elem
-	}
-	return r.unbuiltType(t, map[ir.Type]bool{})
-}
-
-// unbuiltType is unbuilt for a type a row holds, the classes met so far left out.
-func (r *reader) unbuiltType(t *ir.TypeRef, met map[ir.Type]bool) error {
-	if err, ok := unbuiltKinds[t.Kind]; ok {
-		return fmt.Errorf(fmtKindOf, err, t.Kind)
-	}
-	if t.Kind == types.LitUnion {
-		return r.unbuiltType(t.Elem, met)
-	}
-	if t.Named == nil || met[t.Named] {
-		return nil
-	}
-	met[t.Named] = true
-	if c := classOf(t); c != nil && (&walker{g: r.g}).recursive(c) {
-		return ErrDataRecursive
-	}
-	for _, part := range partsOf(t.Named) {
-		if err := r.unbuiltType(part, met); err != nil {
-			return err
-		}
-	}
-	for _, fn := range methodsOf(t.Named) {
-		if fn.Kind != ir.FnTranslated && len(fn.Params) > 0 {
-			return ErrDataCells
-		}
-	}
-	return nil
-}
-
 // partsOf are the types a named type's values hold: its fields', its cases', its branches' and its stored results'.
 func partsOf(t ir.Type) []*ir.TypeRef {
 	var out []*ir.TypeRef
@@ -147,32 +112,16 @@ func partsOf(t ir.Type) []*ir.TypeRef {
 	return out
 }
 
-// classParts are the types a record's or a case's values hold: its fields' and its stored results', a finite method's cells aside.
+// classParts are the types a record's or a case's values hold: its fields' and its stored results', a finite method's cells as the list they are.
 func classParts(fields []*ir.Field, fns []*ir.ExportFn) []*ir.TypeRef {
 	var out []*ir.TypeRef
-	for _, f := range fields {
-		if f.Input == nil && f.Type.Kind != types.Never {
-			out = append(out, &f.Type)
-		}
-	}
-	for _, fn := range fns {
-		if t := bare(&fn.Result); fn.Kind != ir.FnTranslated && t.Kind != types.Never && len(fn.Params) == 0 {
+	for _, s := range writtenOf(fields, fns).order {
+		if t := slotType(s); t.Kind != types.Never {
 			out = append(out, t)
 		}
 	}
 	return out
 }
 
-// methodsOf are the methods of a record or of a variant's cases.
-func methodsOf(t ir.Type) []*ir.ExportFn {
-	var all []*ir.ExportFn
-	switch x := t.(type) {
-	case *ir.Record:
-		all = x.Methods
-	case *ir.Variant:
-		for _, c := range x.Cases {
-			all = append(all, c.Methods...)
-		}
-	}
-	return all
-}
+// cellsType is a finite method's cells as the list they are read as (BINARY.md §4.12).
+func cellsType(fn *ir.ExportFn) *ir.TypeRef { return &ir.TypeRef{Kind: types.List, Elem: &fn.Result} }

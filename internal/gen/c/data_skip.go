@@ -23,22 +23,43 @@ var (
 )
 
 // skipSlots writes the steps over a checked record's values before slot upto of plan, p past its bit area.
-func (r *reader) skipSlots(w *writer, plan *binwire.Plan, upto int) {
-	for _, s := range plan.Slots[:upto] {
-		if s.Value >= 0 || slotType(s).Kind == types.Never {
-			continue
-		}
-		step := r.skip(1, slotType(s))
-		switch {
-		case step == "":
-		case s.Presence < 0:
-			w.write(step)
-		default:
-			w.textf(1, binWhenText, bitText(s.Presence))
-			w.write(r.skip(nestedDepth, slotType(s)))
-			w.text(1, blockClose)
-		}
+func (r *reader) skipSlots(w *writer, plan *written, upto int) {
+	for _, s := range plan.order[:upto] {
+		r.skipOne(w, s)
 	}
+}
+
+// skipOne writes the step over a checked slot, nothing for one of no byte, one that may be absent when it is there.
+func (r *reader) skipOne(w *writer, s binwire.Slot) {
+	if s.Value >= 0 || slotType(s).Kind == types.Never {
+		return
+	}
+	depth := 1
+	if s.Presence >= 0 {
+		depth = nestedDepth
+	}
+	step := r.skipSlot(depth, s)
+	if step == "" || s.Presence < 0 {
+		w.write(step)
+		return
+	}
+	w.textf(1, binWhenText, bitText(s.Presence))
+	w.write(step)
+	w.text(1, blockClose)
+}
+
+// skipSlot is the step over a checked slot's own bytes: a method's cells follow no count, a list written as a mask is one varint.
+func (r *reader) skipSlot(depth int, s binwire.Slot) string {
+	var w writer
+	switch {
+	case isCells(s):
+		r.skipRun(&w, depth, &s.Fn.Result, countText(cellCount(s.Fn)))
+	case isMask(s):
+		w.text(depth, binSkipVarint)
+	default:
+		return r.skip(depth, slotType(s))
+	}
+	return w.String()
 }
 
 // skip is the step over a checked value of type t written as its own bytes, "" for one that writes none.
@@ -78,10 +99,15 @@ func skipUnion(r *reader, w *writer, depth int, t *ir.TypeRef) {
 	w.textf(depth, binSkipUnionText, r.skip(1, t.Elem))
 }
 
-// skipClass steps over a record or a variant through its class's function; a record that writes no byte has none.
+// skipClass steps over a record or a variant through its class's function, one of the cycle being written in a level below; a record that writes no byte has none.
 func skipClass(r *reader, w *writer, depth int, t *ir.TypeRef) {
-	if !ir.ZeroSize(t) {
-		w.line(depth, binSkipCallFormat, r.skipper(t.Named))
+	switch {
+	case ir.ZeroSize(t):
+	case r.steps.holds(t):
+		r.steps.down(w, depth, t.Named)
+	default:
+		name := r.skipper(t.Named)
+		w.line(depth, binSkipCallFormat, name, r.pass(name))
 	}
 }
 
@@ -107,39 +133,51 @@ func (r *reader) skipper(t ir.Type) string {
 	if name, ok := r.made[key]; ok {
 		return name
 	}
+	if r.cycles.Recursive(t) {
+		name := r.skipCycle(t)
+		r.made[key], r.deep[name] = name, true
+		return name
+	}
+	outer := r.steps
+	r.steps = nil // a function of its own
 	name, source := r.name(binStemSkip+underscore+t.QName()), ""
 	r.made[key] = name
 	switch x := t.(type) {
 	case *ir.Record:
-		source = r.skipRecord(name, binwire.PlanOf(x.Fields, x.Methods))
+		source = r.skipRecord(name, writtenOf(x.Fields, x.Methods))
 	case *ir.Variant:
 		source = r.skipVariant(name, x)
 	}
+	r.steps = outer
 	r.fns.blank()
 	r.fns.write(source)
 	return name
 }
 
-// skipRecord is the function name stepping over a record of bit plan plan.
-func (r *reader) skipRecord(name string, plan *binwire.Plan) string {
+// skipRecord is the function name stepping over a record that writes plan.
+func (r *reader) skipRecord(name string, plan *written) string {
 	var w writer
-	r.skipSlots(&w, plan, len(plan.Slots))
-	return fmt.Sprintf(binSkipText, name, areaBytes(plan), w.String())
+	r.skipSlots(&w, plan, len(plan.order))
+	return fmt.Sprintf(binSkipText, name, areaBytes(plan.Plan), w.String(), r.levelled(name, w.String()))
 }
 
 // skipVariant is the function name stepping over variant x.
 func (r *reader) skipVariant(name string, x *ir.Variant) string {
 	var cases strings.Builder
 	for i, c := range x.Cases {
-		if zeroClass(class{of: c}) {
-			continue
+		if !zeroClass(class{of: c}) {
+			cases.WriteString(r.skipCase(i, c))
 		}
-		plan := binwire.PlanOf(c.Fields, c.Methods)
-		var w writer
-		r.skipSlots(&w, plan, len(plan.Slots))
-		fmt.Fprintf(&cases, binSkipCaseText, i, areaBytes(plan), indented(w.String(), 1))
 	}
-	return fmt.Sprintf(binSkipVariantText, name, cases.String())
+	return fmt.Sprintf(binSkipVariantText, name, cases.String(), r.levelled(name, cases.String()))
+}
+
+// skipCase is the arm stepping over the fields of case c, the i-th of its variant.
+func (r *reader) skipCase(i int, c *ir.Case) string {
+	plan := writtenOf(c.Fields, c.Methods)
+	var w writer
+	r.skipSlots(&w, plan, len(plan.order))
+	return fmt.Sprintf(binSkipCaseText, i, areaBytes(plan.Plan), indented(w.String(), 1))
 }
 
 // areaBytes is a bit area's size.

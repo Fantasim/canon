@@ -1,0 +1,24 @@
+/* Checks a value of %[12]s, a level at a time: a step gives 0 where it refuses, 1 where its level ends, 2 to go on in it, else the state a level below starts in. */
+static bool %[1]s(canon_bin_cursor *c%[2]s) {
+    uint32_t *w = NULL;
+    uint32_t n = 0u, next = %[3]s;
+    for (;;) {
+        if (next > 2u) {
+            uint32_t *const below = %[4]s(s, %[5]du, canon_bin_offset(c), c->err);
+            if (below == NULL) return false;
+            below[0] = next;
+%[6]s            w = below;
+            ++n;
+        } else if (next == 1u) {
+            %[8]s(s, %[5]du);
+            if (--n == 0u) {
+%[9]s                return true;
+            }
+            w -= %[10]s;
+        } else if (next == 0u) {
+%[7]s        }
+        switch (w[0] >> 12) {
+%[11]s        default: return false;
+        }
+    }
+}

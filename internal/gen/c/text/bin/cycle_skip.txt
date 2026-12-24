@@ -1,0 +1,18 @@
+/* Steps over a checked value of %[5]s, a level at a time, its levels in words. */
+static void %[1]s(const uint8_t **pp, uint32_t *words) {
+%[6]s    uint32_t *w = words;
+    uint32_t next;
+    w[0] = %[2]s;
+    for (;;) {
+        switch (w[0] >> 12) {
+%[3]s        default: return;
+        }
+        if (next > 2u) {
+            w += %[4]du;
+            w[0] = next;
+        } else if (next == 1u) {
+            if (w == words) return;
+            w -= %[4]du;
+        }
+    }
+}

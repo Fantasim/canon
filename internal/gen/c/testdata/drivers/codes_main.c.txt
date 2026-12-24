@@ -26,7 +26,7 @@ static size_t want(int64_t v, const int64_t *codes, size_t n) {
     for (i = 0u; i < sizeof at / sizeof at[0]; i++) { \
         for (j = 0u; j < sizeof by / sizeof by[0]; j++) { \
             const int64_t x = at[i] + by[j]; \
-            if (x >= (int64_t)INT_MIN && x <= (int64_t)UINT_MAX) CHECK(T, x); \
+            if (sizeof(T) > 4u || (x >= (int64_t)INT_MIN && x <= (int64_t)UINT_MAX)) CHECK(T, x); \
         } \
     } \
 } while (0)

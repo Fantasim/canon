@@ -1,4 +1,4 @@
     const uint8_t *p;
     if (v->b_ == NULL) CANON_C_TRAP();
     p = v->b_ + v->head_ + 4; /* its one row end */
-    %[1]s(v->b_, &p, out);
+    %[1]s(v->b_, &p, out%[2]s);

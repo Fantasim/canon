@@ -778,8 +778,8 @@ static bool mixed_d_judge_mixed_Before(canon_bin_cursor *c) {
     if (n[0] != 0u) {
         const uint32_t x17 = n[2];
         if (x17 != n[1]) {
-            const canon_str s = mixed_Kind_ToName((mixed_Kind)x17);
-            return mixed_d_refuse_text(c->err, n[0], 8u, &s);
+            const canon_str text = mixed_Kind_ToName((mixed_Kind)x17);
+            return mixed_d_refuse_text(c->err, n[0], 8u, &text);
         }
     }
     return true;
@@ -895,8 +895,7 @@ static uint32_t mixed_d_peek_mixed_Before_2(const uint8_t *p) {
 }
 
 static bool mixed_d_judge_mixed_Reach(canon_bin_cursor *c) {
-    uint32_t n[9];
-    const uint8_t *q[1];
+    uint32_t n[10];
     n[0] = 0u;
     n[1] = 0u;
     n[2] = 0u;
@@ -906,12 +905,12 @@ static bool mixed_d_judge_mixed_Reach(canon_bin_cursor *c) {
     n[6] = 0u;
     n[7] = 0u;
     n[8] = 0u;
-    q[0] = NULL;
+    n[9] = 0u;
     const uint8_t *bits;
     if (!canon_bin_read_bits(c, 7u, &bits)) return false;
     if (!canon_bin_bit(bits, 2u) && canon_bin_bit(bits, 3u)) return mixed_d_refuse(c->err, (uint32_t)(bits - c->file), 0u);
     {
-        q[0] = c->p;
+        n[9] = canon_bin_offset(c);
         if (!mixed_d_judge_mixed_Before(c)) return false;
     }
     if (canon_bin_bit(bits, 0u)) {
@@ -992,34 +991,34 @@ static bool mixed_d_judge_mixed_Reach(canon_bin_cursor *c) {
         }
     }
     if (n[0] != 0u) {
-        const uint32_t x11 = mixed_d_peek_mixed_Before(q[0]);
+        const uint32_t x11 = mixed_d_peek_mixed_Before(c->file + n[9]);
         if (x11 != n[1]) {
-            const canon_str s = mixed_Kind_ToName((mixed_Kind)x11);
-            return mixed_d_refuse_text(c->err, n[0], 13u, &s);
+            const canon_str text = mixed_Kind_ToName((mixed_Kind)x11);
+            return mixed_d_refuse_text(c->err, n[0], 13u, &text);
         }
     }
     if (n[2] != 0u) {
-        const uint32_t x12 = mixed_d_peek_mixed_Before_1(q[0]);
+        const uint32_t x12 = mixed_d_peek_mixed_Before_1(c->file + n[9]);
         if (x12 != n[3]) {
-            const canon_str s = canon_str_of(x12 != 0u ? "true" : "false");
-            return mixed_d_refuse_text(c->err, n[2], 14u, &s);
+            const canon_str text = canon_str_of(x12 != 0u ? "true" : "false");
+            return mixed_d_refuse_text(c->err, n[2], 14u, &text);
         }
     }
     if (n[4] != 0u) {
-        if (mixed_d_peek_mixed_Before_2(q[0]) == UINT32_MAX) return mixed_d_refuse(c->err, n[4], 15u);
+        if (mixed_d_peek_mixed_Before_2(c->file + n[9]) == UINT32_MAX) return mixed_d_refuse(c->err, n[4], 15u);
     }
     if (n[5] != 0u) {
-        if (mixed_d_peek_mixed_Before_2(q[0]) == UINT32_MAX) return mixed_d_refuse(c->err, n[5], 16u);
+        if (mixed_d_peek_mixed_Before_2(c->file + n[9]) == UINT32_MAX) return mixed_d_refuse(c->err, n[5], 16u);
     }
     if (n[6] != 0u) {
-        if (mixed_d_peek_mixed_Before_2(q[0]) == UINT32_MAX) return mixed_d_refuse(c->err, n[6], 17u);
+        if (mixed_d_peek_mixed_Before_2(c->file + n[9]) == UINT32_MAX) return mixed_d_refuse(c->err, n[6], 17u);
     }
     if (n[7] != 0u) {
-        if (mixed_d_peek_mixed_Before_2(q[0]) == UINT32_MAX) return mixed_d_refuse(c->err, n[7], 17u);
+        if (mixed_d_peek_mixed_Before_2(c->file + n[9]) == UINT32_MAX) return mixed_d_refuse(c->err, n[7], 17u);
         const uint32_t x13 = (canon_bin_bit(bits, 4u) ? 1u : 0u);
         if (x13 != n[8]) {
-            const canon_str s = canon_str_of(x13 != 0u ? "true" : "false");
-            return mixed_d_refuse_text(c->err, n[7], 18u, &s);
+            const canon_str text = canon_str_of(x13 != 0u ? "true" : "false");
+            return mixed_d_refuse_text(c->err, n[7], 18u, &text);
         }
     }
     return true;
@@ -1475,6 +1474,7 @@ static void mixed_d_fill_mixed_Stored(const uint8_t *b, const uint8_t **pp, mixe
 /* The i-th member, codes ascending: its code and its key. */
 static int64_t mixed_d_member_mixed_Byte(uint32_t i, canon_str *key) {
     const uint8_t code = (uint8_t)(uint64_t)canon_c_bits32(mixed_d_ByteId_3_Lf6bfe18214e4a621, (uint32_t)((size_t)(uint64_t)canon_c_bits32(mixed_d_ByteId_4_Lf6bfe18214e4a621, (uint32_t)(i) * 2u, 2u)) * 8u, 8u);
+    (void)i; /* one member's code is a constant */
     *key = mixed_ByteId_ToWire((mixed_ByteId)code);
     return (int64_t)code;
 }
@@ -1513,6 +1513,7 @@ static void mixed_d_fill_mixed_Byte(const uint8_t *b, const uint8_t **pp, mixed_
 /* The i-th member, codes ascending: its code and its key. */
 static int64_t mixed_d_member_mixed_Wide(uint32_t i, canon_str *key) {
     const uint16_t code = (uint16_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(mixed_d_WideId_3_L7a353c68404fd152, (uint32_t)(i) * 16u, 16u));
+    (void)i; /* one member's code is a constant */
     *key = mixed_WideId_ToWire((mixed_WideId)code);
     return (int64_t)code;
 }
@@ -1551,6 +1552,7 @@ static void mixed_d_fill_mixed_Wide(const uint8_t *b, const uint8_t **pp, mixed_
 /* The i-th member, codes ascending: its code and its key. */
 static int64_t mixed_d_member_mixed_Short(uint32_t i, canon_str *key) {
     const int16_t code = (int16_t)(UINT64_C(18446744073709518848) + (uint64_t)canon_c_bits32(mixed_d_ShortId_3_L5a37deca461d90d0, (uint32_t)((size_t)(uint64_t)canon_c_bits32(mixed_d_ShortId_4_L5a37deca461d90d0, (uint32_t)(i) * 2u, 2u)) * 16u, 16u));
+    (void)i; /* one member's code is a constant */
     *key = mixed_ShortId_ToWire((mixed_ShortId)code);
     return (int64_t)code;
 }
@@ -1684,13 +1686,12 @@ static uint32_t mixed_d_peek_mixed_Tag(const uint8_t *p) {
 }
 
 static bool mixed_d_judge_mixed_Whole(canon_bin_cursor *c) {
-    uint32_t n[4];
-    const uint8_t *q[1];
+    uint32_t n[5];
     n[0] = 0u;
     n[1] = 0u;
     n[2] = 0u;
     n[3] = 0u;
-    q[0] = NULL;
+    n[4] = 0u;
     const uint8_t *bits;
     if (!canon_bin_read_bits(c, 2u, &bits)) return false;
     {
@@ -1704,7 +1705,7 @@ static bool mixed_d_judge_mixed_Whole(canon_bin_cursor *c) {
         if (!mixed_d_judge_mixed_Holes(c)) return false;
     }
     {
-        q[0] = c->p;
+        n[4] = canon_bin_offset(c);
         if (!mixed_d_judge_mixed_Tag(c)) return false;
     }
     {
@@ -1778,17 +1779,17 @@ static bool mixed_d_judge_mixed_Whole(canon_bin_cursor *c) {
         if (!canon_bin_read_int(c, (-INT64_C(9223372036854775807) - 1), INT64_C(9223372036854775807), NULL, &x11)) return false;
     }
     if (n[0] != 0u) {
-        const uint32_t x12 = mixed_d_peek_mixed_Tag(q[0]);
+        const uint32_t x12 = mixed_d_peek_mixed_Tag(c->file + n[4]);
         if (x12 != n[1]) {
-            const canon_str s = mixed_Kind_ToName((mixed_Kind)x12);
-            return mixed_d_refuse_text(c->err, n[0], 36u, &s);
+            const canon_str text = mixed_Kind_ToName((mixed_Kind)x12);
+            return mixed_d_refuse_text(c->err, n[0], 36u, &text);
         }
     }
     if (n[2] != 0u) {
-        const uint32_t x13 = mixed_d_peek_mixed_Tag(q[0]);
+        const uint32_t x13 = mixed_d_peek_mixed_Tag(c->file + n[4]);
         if (x13 != n[3]) {
-            const canon_str s = mixed_Kind_ToName((mixed_Kind)x13);
-            return mixed_d_refuse_text(c->err, n[2], 37u, &s);
+            const canon_str text = mixed_Kind_ToName((mixed_Kind)x13);
+            return mixed_d_refuse_text(c->err, n[2], 37u, &text);
         }
     }
     return true;
@@ -1937,11 +1938,8 @@ static void mixed_d_fill_mixed_Lack(const uint8_t *b, const uint8_t **pp, mixed_
 }
 
 bool mixed_d_Reach_Open_L89d6071e2974073f(mixed_Reach *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
-    static const canon_bin_expect want = {INT64_C(0), INT64_C(0), 20u, (uint8_t)CANON_BIN_KIND_TABLE, (uint8_t)CANON_BIN_KEYS_STRING};
-    static const char schema[] = "mixed.Reach@e79bd5f3";
-    canon_bin_head h;
-    canon_bin_chunk k;
-    uint32_t i, j;
+    canon_bin_head head;
+    canon_bin_head *const h = &head;
     v->b_ = NULL;
     v->head_ = 0u;
     v->rows_ = 0u;
@@ -1950,9 +1948,13 @@ bool mixed_d_Reach_Open_L89d6071e2974073f(mixed_Reach *v, const uint8_t *bytes, 
     v->key_bytes_ = 0u;
     v->order_ = 0u;
     v->retired_ = 0u;
-    if (!canon_bin_read_head(&h, bytes, len, &want, schema, NULL, err)) return false;
-    for (i = 0u; i < h.chunks; ++i) {
-        if (!canon_bin_read_chunk(&h, i, &k, err)) return false;
+    static const canon_bin_expect want = {INT64_C(0), INT64_C(0), 20u, (uint8_t)CANON_BIN_KIND_TABLE, (uint8_t)CANON_BIN_KEYS_STRING};
+    static const char schema[] = "mixed.Reach@e79bd5f3";
+    canon_bin_chunk k;
+    uint32_t i, j;
+    if (!canon_bin_read_head(h, bytes, len, &want, schema, NULL, err)) return false;
+    for (i = 0u; i < h->chunks; ++i) {
+        if (!canon_bin_read_chunk(h, i, &k, err)) return false;
         for (j = 0u; j < k.rows; ++j) {
             canon_bin_cursor c;
             canon_bin_row(&k, j, &c, err);
@@ -1961,13 +1963,13 @@ bool mixed_d_Reach_Open_L89d6071e2974073f(mixed_Reach *v, const uint8_t *bytes, 
         }
     }
     v->b_ = bytes;
-    v->head_ = h.head;
-    v->rows_ = h.k.rows;
-    v->dir_ = h.dir;
-    v->key_ends_ = h.k.keys;
-    v->key_bytes_ = h.k.text;
-    v->order_ = h.k.order;
-    v->retired_ = h.retired;
+    v->head_ = h->head;
+    v->rows_ = h->k.rows;
+    v->dir_ = h->dir;
+    v->key_ends_ = h->k.keys;
+    v->key_bytes_ = h->k.text;
+    v->order_ = h->k.order;
+    v->retired_ = h->retired;
     return true;
 }
 
@@ -1999,11 +2001,8 @@ void mixed_d_Reach_Read_L89d6071e2974073f(const mixed_Reach *v, mixed_ReachRow r
 }
 
 bool mixed_d_Texts_Open_L08fc786c7c8ecafa(mixed_Texts *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
-    static const canon_bin_expect want = {INT64_C(0), INT64_C(0), 19u, (uint8_t)CANON_BIN_KIND_KEYED, (uint8_t)CANON_BIN_KEYS_STRING};
-    static const char schema[] = "mixed.Text@9c018f00";
-    canon_bin_head h;
-    canon_bin_chunk k;
-    uint32_t i, j;
+    canon_bin_head head;
+    canon_bin_head *const h = &head;
     v->b_ = NULL;
     v->head_ = 0u;
     v->rows_ = 0u;
@@ -2011,9 +2010,13 @@ bool mixed_d_Texts_Open_L08fc786c7c8ecafa(mixed_Texts *v, const uint8_t *bytes, 
     v->key_ends_ = 0u;
     v->key_bytes_ = 0u;
     v->order_ = 0u;
-    if (!canon_bin_read_head(&h, bytes, len, &want, schema, NULL, err)) return false;
-    for (i = 0u; i < h.chunks; ++i) {
-        if (!canon_bin_read_chunk(&h, i, &k, err)) return false;
+    static const canon_bin_expect want = {INT64_C(0), INT64_C(0), 19u, (uint8_t)CANON_BIN_KIND_KEYED, (uint8_t)CANON_BIN_KEYS_STRING};
+    static const char schema[] = "mixed.Text@9c018f00";
+    canon_bin_chunk k;
+    uint32_t i, j;
+    if (!canon_bin_read_head(h, bytes, len, &want, schema, NULL, err)) return false;
+    for (i = 0u; i < h->chunks; ++i) {
+        if (!canon_bin_read_chunk(h, i, &k, err)) return false;
         for (j = 0u; j < k.rows; ++j) {
             canon_bin_cursor c;
             canon_bin_row(&k, j, &c, err);
@@ -2021,16 +2024,16 @@ bool mixed_d_Texts_Open_L08fc786c7c8ecafa(mixed_Texts *v, const uint8_t *bytes, 
             const uint8_t *key = c.p;
             if (!mixed_d_judge_mixed_Text(&c, &key)) return false;
             if (!canon_bin_end_row(&c, k.first + j)) return false;
-            if (!canon_str_eq(canon_bin_get_str(&key), canon_bin_key_str(&h.k, k.first + j))) return mixed_d_refuse_row(err, CANON_BIN_KEY_FIELD, (uint32_t)(first - bytes), k.first + j);
+            if (!canon_str_eq(canon_bin_get_str(&key), canon_bin_key_str(&h->k, k.first + j))) return mixed_d_refuse_row(err, CANON_BIN_KEY_FIELD, (uint32_t)(first - bytes), k.first + j);
         }
     }
     v->b_ = bytes;
-    v->head_ = h.head;
-    v->rows_ = h.k.rows;
-    v->dir_ = h.dir;
-    v->key_ends_ = h.k.keys;
-    v->key_bytes_ = h.k.text;
-    v->order_ = h.k.order;
+    v->head_ = h->head;
+    v->rows_ = h->k.rows;
+    v->dir_ = h->dir;
+    v->key_ends_ = h->k.keys;
+    v->key_bytes_ = h->k.text;
+    v->order_ = h->k.order;
     return true;
 }
 
@@ -2050,11 +2053,8 @@ void mixed_d_Texts_Read_L08fc786c7c8ecafa(const mixed_Texts *v, mixed_TextsRow r
 }
 
 bool mixed_d_Around_Open_Lbc87a77f847e2b2a(mixed_Around *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
-    static const canon_bin_expect want = {INT64_C(0), INT64_C(0), 21u, (uint8_t)CANON_BIN_KIND_TABLE, (uint8_t)CANON_BIN_KEYS_STRING};
-    static const char schema[] = "mixed.Around@8b0c7fc8";
-    canon_bin_head h;
-    canon_bin_chunk k;
-    uint32_t i, j;
+    canon_bin_head head;
+    canon_bin_head *const h = &head;
     v->b_ = NULL;
     v->head_ = 0u;
     v->rows_ = 0u;
@@ -2063,9 +2063,13 @@ bool mixed_d_Around_Open_Lbc87a77f847e2b2a(mixed_Around *v, const uint8_t *bytes
     v->key_bytes_ = 0u;
     v->order_ = 0u;
     v->retired_ = 0u;
-    if (!canon_bin_read_head(&h, bytes, len, &want, schema, NULL, err)) return false;
-    for (i = 0u; i < h.chunks; ++i) {
-        if (!canon_bin_read_chunk(&h, i, &k, err)) return false;
+    static const canon_bin_expect want = {INT64_C(0), INT64_C(0), 21u, (uint8_t)CANON_BIN_KIND_TABLE, (uint8_t)CANON_BIN_KEYS_STRING};
+    static const char schema[] = "mixed.Around@8b0c7fc8";
+    canon_bin_chunk k;
+    uint32_t i, j;
+    if (!canon_bin_read_head(h, bytes, len, &want, schema, NULL, err)) return false;
+    for (i = 0u; i < h->chunks; ++i) {
+        if (!canon_bin_read_chunk(h, i, &k, err)) return false;
         for (j = 0u; j < k.rows; ++j) {
             canon_bin_cursor c;
             canon_bin_row(&k, j, &c, err);
@@ -2074,13 +2078,13 @@ bool mixed_d_Around_Open_Lbc87a77f847e2b2a(mixed_Around *v, const uint8_t *bytes
         }
     }
     v->b_ = bytes;
-    v->head_ = h.head;
-    v->rows_ = h.k.rows;
-    v->dir_ = h.dir;
-    v->key_ends_ = h.k.keys;
-    v->key_bytes_ = h.k.text;
-    v->order_ = h.k.order;
-    v->retired_ = h.retired;
+    v->head_ = h->head;
+    v->rows_ = h->k.rows;
+    v->dir_ = h->dir;
+    v->key_ends_ = h->k.keys;
+    v->key_bytes_ = h->k.text;
+    v->order_ = h->k.order;
+    v->retired_ = h->retired;
     return true;
 }
 
@@ -2112,11 +2116,8 @@ void mixed_d_Around_Read_Lbc87a77f847e2b2a(const mixed_Around *v, mixed_AroundRo
 }
 
 bool mixed_d_Stored_Open_L470733badb05a6bf(mixed_Stored *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
-    static const canon_bin_expect want = {INT64_C(0), INT64_C(0), 21u, (uint8_t)CANON_BIN_KIND_TABLE, (uint8_t)CANON_BIN_KEYS_STRING};
-    static const char schema[] = "mixed.Stored@2459d182";
-    canon_bin_head h;
-    canon_bin_chunk k;
-    uint32_t i, j;
+    canon_bin_head head;
+    canon_bin_head *const h = &head;
     v->b_ = NULL;
     v->head_ = 0u;
     v->rows_ = 0u;
@@ -2125,9 +2126,13 @@ bool mixed_d_Stored_Open_L470733badb05a6bf(mixed_Stored *v, const uint8_t *bytes
     v->key_bytes_ = 0u;
     v->order_ = 0u;
     v->retired_ = 0u;
-    if (!canon_bin_read_head(&h, bytes, len, &want, schema, NULL, err)) return false;
-    for (i = 0u; i < h.chunks; ++i) {
-        if (!canon_bin_read_chunk(&h, i, &k, err)) return false;
+    static const canon_bin_expect want = {INT64_C(0), INT64_C(0), 21u, (uint8_t)CANON_BIN_KIND_TABLE, (uint8_t)CANON_BIN_KEYS_STRING};
+    static const char schema[] = "mixed.Stored@2459d182";
+    canon_bin_chunk k;
+    uint32_t i, j;
+    if (!canon_bin_read_head(h, bytes, len, &want, schema, NULL, err)) return false;
+    for (i = 0u; i < h->chunks; ++i) {
+        if (!canon_bin_read_chunk(h, i, &k, err)) return false;
         for (j = 0u; j < k.rows; ++j) {
             canon_bin_cursor c;
             canon_bin_row(&k, j, &c, err);
@@ -2136,13 +2141,13 @@ bool mixed_d_Stored_Open_L470733badb05a6bf(mixed_Stored *v, const uint8_t *bytes
         }
     }
     v->b_ = bytes;
-    v->head_ = h.head;
-    v->rows_ = h.k.rows;
-    v->dir_ = h.dir;
-    v->key_ends_ = h.k.keys;
-    v->key_bytes_ = h.k.text;
-    v->order_ = h.k.order;
-    v->retired_ = h.retired;
+    v->head_ = h->head;
+    v->rows_ = h->k.rows;
+    v->dir_ = h->dir;
+    v->key_ends_ = h->k.keys;
+    v->key_bytes_ = h->k.text;
+    v->order_ = h->k.order;
+    v->retired_ = h->retired;
     return true;
 }
 
@@ -2174,16 +2179,8 @@ void mixed_d_Stored_Read_L470733badb05a6bf(const mixed_Stored *v, mixed_StoredRo
 }
 
 bool mixed_d_Bytes_Open_L10fecb942f6a212d(mixed_Bytes *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
-    static const canon_bin_expect want = {INT64_C(0), INT64_C(255), 19u, (uint8_t)CANON_BIN_KIND_TABLE, (uint8_t)CANON_BIN_KEYS_INTEGER};
-    static const char schema[] = "mixed.Byte@6e0bab6d";
-    canon_bin_head h;
-    canon_bin_chunk k;
-    uint32_t i, j;
-    bool (*volatile held)(int64_t) = mixed_d_held_mixed_Byte; /* volatile: no compiler puts both addresses in data it would relocate */
-    canon_bin_id id;
-    id.held = held;
-    id.member = mixed_d_member_mixed_Byte;
-    id.members = 3u;
+    canon_bin_head head;
+    canon_bin_head *const h = &head;
     v->b_ = NULL;
     v->head_ = 0u;
     v->rows_ = 0u;
@@ -2191,9 +2188,18 @@ bool mixed_d_Bytes_Open_L10fecb942f6a212d(mixed_Bytes *v, const uint8_t *bytes, 
     v->keys_ = 0u;
     v->order_ = 0u;
     v->retired_ = 0u;
-    if (!canon_bin_read_head(&h, bytes, len, &want, schema, &id, err)) return false;
-    for (i = 0u; i < h.chunks; ++i) {
-        if (!canon_bin_read_chunk(&h, i, &k, err)) return false;
+    static const canon_bin_expect want = {INT64_C(0), INT64_C(255), 19u, (uint8_t)CANON_BIN_KIND_TABLE, (uint8_t)CANON_BIN_KEYS_INTEGER};
+    static const char schema[] = "mixed.Byte@6e0bab6d";
+    canon_bin_chunk k;
+    uint32_t i, j;
+    bool (*volatile held)(int64_t) = mixed_d_held_mixed_Byte; /* volatile: no compiler puts both addresses in data it would relocate */
+    canon_bin_id id;
+    id.held = held;
+    id.member = mixed_d_member_mixed_Byte;
+    id.members = 3u;
+    if (!canon_bin_read_head(h, bytes, len, &want, schema, &id, err)) return false;
+    for (i = 0u; i < h->chunks; ++i) {
+        if (!canon_bin_read_chunk(h, i, &k, err)) return false;
         for (j = 0u; j < k.rows; ++j) {
             canon_bin_cursor c;
             canon_bin_row(&k, j, &c, err);
@@ -2201,16 +2207,16 @@ bool mixed_d_Bytes_Open_L10fecb942f6a212d(mixed_Bytes *v, const uint8_t *bytes, 
             const uint8_t *key = c.p;
             if (!mixed_d_judge_mixed_Byte(&c, &key)) return false;
             if (!canon_bin_end_row(&c, k.first + j)) return false;
-            if ((int64_t)canon_bin_get_uvarint(&key) != canon_bin_key_int(&h.k, k.first + j)) return mixed_d_refuse_row(err, CANON_BIN_CODE_FIELD, (uint32_t)(first - bytes), k.first + j);
+            if ((int64_t)canon_bin_get_uvarint(&key) != canon_bin_key_int(&h->k, k.first + j)) return mixed_d_refuse_row(err, CANON_BIN_CODE_FIELD, (uint32_t)(first - bytes), k.first + j);
         }
     }
     v->b_ = bytes;
-    v->head_ = h.head;
-    v->rows_ = h.k.rows;
-    v->dir_ = h.dir;
-    v->keys_ = h.k.keys;
-    v->order_ = h.k.order;
-    v->retired_ = h.retired;
+    v->head_ = h->head;
+    v->rows_ = h->k.rows;
+    v->dir_ = h->dir;
+    v->keys_ = h->k.keys;
+    v->order_ = h->k.order;
+    v->retired_ = h->retired;
     return true;
 }
 
@@ -2267,16 +2273,8 @@ void mixed_d_Bytes_Read_L10fecb942f6a212d(const mixed_Bytes *v, mixed_BytesRow r
 }
 
 bool mixed_d_Wides_Open_Le773f297912d6dd7(mixed_Wides *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
-    static const canon_bin_expect want = {INT64_C(0), INT64_C(65535), 19u, (uint8_t)CANON_BIN_KIND_TABLE, (uint8_t)CANON_BIN_KEYS_INTEGER};
-    static const char schema[] = "mixed.Wide@88be4b65";
-    canon_bin_head h;
-    canon_bin_chunk k;
-    uint32_t i, j;
-    bool (*volatile held)(int64_t) = mixed_d_held_mixed_Wide; /* volatile: no compiler puts both addresses in data it would relocate */
-    canon_bin_id id;
-    id.held = held;
-    id.member = mixed_d_member_mixed_Wide;
-    id.members = 2u;
+    canon_bin_head head;
+    canon_bin_head *const h = &head;
     v->b_ = NULL;
     v->head_ = 0u;
     v->rows_ = 0u;
@@ -2284,9 +2282,18 @@ bool mixed_d_Wides_Open_Le773f297912d6dd7(mixed_Wides *v, const uint8_t *bytes, 
     v->keys_ = 0u;
     v->order_ = 0u;
     v->retired_ = 0u;
-    if (!canon_bin_read_head(&h, bytes, len, &want, schema, &id, err)) return false;
-    for (i = 0u; i < h.chunks; ++i) {
-        if (!canon_bin_read_chunk(&h, i, &k, err)) return false;
+    static const canon_bin_expect want = {INT64_C(0), INT64_C(65535), 19u, (uint8_t)CANON_BIN_KIND_TABLE, (uint8_t)CANON_BIN_KEYS_INTEGER};
+    static const char schema[] = "mixed.Wide@88be4b65";
+    canon_bin_chunk k;
+    uint32_t i, j;
+    bool (*volatile held)(int64_t) = mixed_d_held_mixed_Wide; /* volatile: no compiler puts both addresses in data it would relocate */
+    canon_bin_id id;
+    id.held = held;
+    id.member = mixed_d_member_mixed_Wide;
+    id.members = 2u;
+    if (!canon_bin_read_head(h, bytes, len, &want, schema, &id, err)) return false;
+    for (i = 0u; i < h->chunks; ++i) {
+        if (!canon_bin_read_chunk(h, i, &k, err)) return false;
         for (j = 0u; j < k.rows; ++j) {
             canon_bin_cursor c;
             canon_bin_row(&k, j, &c, err);
@@ -2294,16 +2301,16 @@ bool mixed_d_Wides_Open_Le773f297912d6dd7(mixed_Wides *v, const uint8_t *bytes, 
             const uint8_t *key = c.p;
             if (!mixed_d_judge_mixed_Wide(&c, &key)) return false;
             if (!canon_bin_end_row(&c, k.first + j)) return false;
-            if ((int64_t)canon_bin_get_uvarint(&key) != canon_bin_key_int(&h.k, k.first + j)) return mixed_d_refuse_row(err, CANON_BIN_CODE_FIELD, (uint32_t)(first - bytes), k.first + j);
+            if ((int64_t)canon_bin_get_uvarint(&key) != canon_bin_key_int(&h->k, k.first + j)) return mixed_d_refuse_row(err, CANON_BIN_CODE_FIELD, (uint32_t)(first - bytes), k.first + j);
         }
     }
     v->b_ = bytes;
-    v->head_ = h.head;
-    v->rows_ = h.k.rows;
-    v->dir_ = h.dir;
-    v->keys_ = h.k.keys;
-    v->order_ = h.k.order;
-    v->retired_ = h.retired;
+    v->head_ = h->head;
+    v->rows_ = h->k.rows;
+    v->dir_ = h->dir;
+    v->keys_ = h->k.keys;
+    v->order_ = h->k.order;
+    v->retired_ = h->retired;
     return true;
 }
 
@@ -2360,16 +2367,8 @@ void mixed_d_Wides_Read_Le773f297912d6dd7(const mixed_Wides *v, mixed_WidesRow r
 }
 
 bool mixed_d_Shorts_Open_La085bcf515bb3a23(mixed_Shorts *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
-    static const canon_bin_expect want = {INT64_C(-32768), INT64_C(32767), 20u, (uint8_t)CANON_BIN_KIND_TABLE, (uint8_t)CANON_BIN_KEYS_INTEGER};
-    static const char schema[] = "mixed.Short@b3a4df3d";
-    canon_bin_head h;
-    canon_bin_chunk k;
-    uint32_t i, j;
-    bool (*volatile held)(int64_t) = mixed_d_held_mixed_Short; /* volatile: no compiler puts both addresses in data it would relocate */
-    canon_bin_id id;
-    id.held = held;
-    id.member = mixed_d_member_mixed_Short;
-    id.members = 4u;
+    canon_bin_head head;
+    canon_bin_head *const h = &head;
     v->b_ = NULL;
     v->head_ = 0u;
     v->rows_ = 0u;
@@ -2377,9 +2376,18 @@ bool mixed_d_Shorts_Open_La085bcf515bb3a23(mixed_Shorts *v, const uint8_t *bytes
     v->keys_ = 0u;
     v->order_ = 0u;
     v->retired_ = 0u;
-    if (!canon_bin_read_head(&h, bytes, len, &want, schema, &id, err)) return false;
-    for (i = 0u; i < h.chunks; ++i) {
-        if (!canon_bin_read_chunk(&h, i, &k, err)) return false;
+    static const canon_bin_expect want = {INT64_C(-32768), INT64_C(32767), 20u, (uint8_t)CANON_BIN_KIND_TABLE, (uint8_t)CANON_BIN_KEYS_INTEGER};
+    static const char schema[] = "mixed.Short@b3a4df3d";
+    canon_bin_chunk k;
+    uint32_t i, j;
+    bool (*volatile held)(int64_t) = mixed_d_held_mixed_Short; /* volatile: no compiler puts both addresses in data it would relocate */
+    canon_bin_id id;
+    id.held = held;
+    id.member = mixed_d_member_mixed_Short;
+    id.members = 4u;
+    if (!canon_bin_read_head(h, bytes, len, &want, schema, &id, err)) return false;
+    for (i = 0u; i < h->chunks; ++i) {
+        if (!canon_bin_read_chunk(h, i, &k, err)) return false;
         for (j = 0u; j < k.rows; ++j) {
             canon_bin_cursor c;
             canon_bin_row(&k, j, &c, err);
@@ -2387,16 +2395,16 @@ bool mixed_d_Shorts_Open_La085bcf515bb3a23(mixed_Shorts *v, const uint8_t *bytes
             const uint8_t *key = c.p;
             if (!mixed_d_judge_mixed_Short(&c, &key)) return false;
             if (!canon_bin_end_row(&c, k.first + j)) return false;
-            if (canon_bin_get_svarint(&key) != canon_bin_key_int(&h.k, k.first + j)) return mixed_d_refuse_row(err, CANON_BIN_CODE_FIELD, (uint32_t)(first - bytes), k.first + j);
+            if (canon_bin_get_svarint(&key) != canon_bin_key_int(&h->k, k.first + j)) return mixed_d_refuse_row(err, CANON_BIN_CODE_FIELD, (uint32_t)(first - bytes), k.first + j);
         }
     }
     v->b_ = bytes;
-    v->head_ = h.head;
-    v->rows_ = h.k.rows;
-    v->dir_ = h.dir;
-    v->keys_ = h.k.keys;
-    v->order_ = h.k.order;
-    v->retired_ = h.retired;
+    v->head_ = h->head;
+    v->rows_ = h->k.rows;
+    v->dir_ = h->dir;
+    v->keys_ = h->k.keys;
+    v->order_ = h->k.order;
+    v->retired_ = h->retired;
     return true;
 }
 
@@ -2453,9 +2461,16 @@ void mixed_d_Shorts_Read_La085bcf515bb3a23(const mixed_Shorts *v, mixed_ShortsRo
 }
 
 bool mixed_d_Helds_Open_La43594f9d489a68d(mixed_Helds *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
+    canon_bin_head head;
+    canon_bin_head *const h = &head;
+    v->b_ = NULL;
+    v->head_ = 0u;
+    v->rows_ = 0u;
+    v->dir_ = 0u;
+    v->keys_ = 0u;
+    v->order_ = 0u;
     static const canon_bin_expect want = {INT64_C(0), INT64_C(255), 19u, (uint8_t)CANON_BIN_KIND_KEYED, (uint8_t)CANON_BIN_KEYS_INTEGER};
     static const char schema[] = "mixed.Held@0cacb5af";
-    canon_bin_head h;
     canon_bin_chunk k;
     uint32_t i, j;
     bool (*volatile held)(int64_t) = mixed_d_held_mixed_Byte; /* volatile: no compiler puts both addresses in data it would relocate */
@@ -2463,15 +2478,9 @@ bool mixed_d_Helds_Open_La43594f9d489a68d(mixed_Helds *v, const uint8_t *bytes, 
     id.held = held;
     id.member = NULL;
     id.members = 0u;
-    v->b_ = NULL;
-    v->head_ = 0u;
-    v->rows_ = 0u;
-    v->dir_ = 0u;
-    v->keys_ = 0u;
-    v->order_ = 0u;
-    if (!canon_bin_read_head(&h, bytes, len, &want, schema, &id, err)) return false;
-    for (i = 0u; i < h.chunks; ++i) {
-        if (!canon_bin_read_chunk(&h, i, &k, err)) return false;
+    if (!canon_bin_read_head(h, bytes, len, &want, schema, &id, err)) return false;
+    for (i = 0u; i < h->chunks; ++i) {
+        if (!canon_bin_read_chunk(h, i, &k, err)) return false;
         for (j = 0u; j < k.rows; ++j) {
             canon_bin_cursor c;
             canon_bin_row(&k, j, &c, err);
@@ -2479,15 +2488,15 @@ bool mixed_d_Helds_Open_La43594f9d489a68d(mixed_Helds *v, const uint8_t *bytes, 
             const uint8_t *key = c.p;
             if (!mixed_d_judge_mixed_Held(&c, &key)) return false;
             if (!canon_bin_end_row(&c, k.first + j)) return false;
-            if ((int64_t)canon_bin_get_uvarint(&key) != canon_bin_key_int(&h.k, k.first + j)) return mixed_d_refuse_row(err, CANON_BIN_KEY_FIELD, (uint32_t)(first - bytes), k.first + j);
+            if ((int64_t)canon_bin_get_uvarint(&key) != canon_bin_key_int(&h->k, k.first + j)) return mixed_d_refuse_row(err, CANON_BIN_KEY_FIELD, (uint32_t)(first - bytes), k.first + j);
         }
     }
     v->b_ = bytes;
-    v->head_ = h.head;
-    v->rows_ = h.k.rows;
-    v->dir_ = h.dir;
-    v->keys_ = h.k.keys;
-    v->order_ = h.k.order;
+    v->head_ = h->head;
+    v->rows_ = h->k.rows;
+    v->dir_ = h->dir;
+    v->keys_ = h->k.keys;
+    v->order_ = h->k.order;
     return true;
 }
 
@@ -2507,9 +2516,16 @@ void mixed_d_Helds_Read_La43594f9d489a68d(const mixed_Helds *v, mixed_HeldsRow r
 }
 
 bool mixed_d_Signeds_Open_L1a287cb060dd244f(mixed_Signeds *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
+    canon_bin_head head;
+    canon_bin_head *const h = &head;
+    v->b_ = NULL;
+    v->head_ = 0u;
+    v->rows_ = 0u;
+    v->dir_ = 0u;
+    v->keys_ = 0u;
+    v->order_ = 0u;
     static const canon_bin_expect want = {INT64_C(-32768), INT64_C(32767), 21u, (uint8_t)CANON_BIN_KIND_KEYED, (uint8_t)CANON_BIN_KEYS_INTEGER};
     static const char schema[] = "mixed.Signed@40ae5d27";
-    canon_bin_head h;
     canon_bin_chunk k;
     uint32_t i, j;
     bool (*volatile held)(int64_t) = mixed_d_held_mixed_Short; /* volatile: no compiler puts both addresses in data it would relocate */
@@ -2517,15 +2533,9 @@ bool mixed_d_Signeds_Open_L1a287cb060dd244f(mixed_Signeds *v, const uint8_t *byt
     id.held = held;
     id.member = NULL;
     id.members = 0u;
-    v->b_ = NULL;
-    v->head_ = 0u;
-    v->rows_ = 0u;
-    v->dir_ = 0u;
-    v->keys_ = 0u;
-    v->order_ = 0u;
-    if (!canon_bin_read_head(&h, bytes, len, &want, schema, &id, err)) return false;
-    for (i = 0u; i < h.chunks; ++i) {
-        if (!canon_bin_read_chunk(&h, i, &k, err)) return false;
+    if (!canon_bin_read_head(h, bytes, len, &want, schema, &id, err)) return false;
+    for (i = 0u; i < h->chunks; ++i) {
+        if (!canon_bin_read_chunk(h, i, &k, err)) return false;
         for (j = 0u; j < k.rows; ++j) {
             canon_bin_cursor c;
             canon_bin_row(&k, j, &c, err);
@@ -2533,15 +2543,15 @@ bool mixed_d_Signeds_Open_L1a287cb060dd244f(mixed_Signeds *v, const uint8_t *byt
             const uint8_t *key = c.p;
             if (!mixed_d_judge_mixed_Signed(&c, &key)) return false;
             if (!canon_bin_end_row(&c, k.first + j)) return false;
-            if (canon_bin_get_svarint(&key) != canon_bin_key_int(&h.k, k.first + j)) return mixed_d_refuse_row(err, CANON_BIN_KEY_FIELD, (uint32_t)(first - bytes), k.first + j);
+            if (canon_bin_get_svarint(&key) != canon_bin_key_int(&h->k, k.first + j)) return mixed_d_refuse_row(err, CANON_BIN_KEY_FIELD, (uint32_t)(first - bytes), k.first + j);
         }
     }
     v->b_ = bytes;
-    v->head_ = h.head;
-    v->rows_ = h.k.rows;
-    v->dir_ = h.dir;
-    v->keys_ = h.k.keys;
-    v->order_ = h.k.order;
+    v->head_ = h->head;
+    v->rows_ = h->k.rows;
+    v->dir_ = h->dir;
+    v->keys_ = h->k.keys;
+    v->order_ = h->k.order;
     return true;
 }
 
@@ -2561,20 +2571,21 @@ void mixed_d_Signeds_Read_L1a287cb060dd244f(const mixed_Signeds *v, mixed_Signed
 }
 
 bool mixed_d_Leasts_Open_Lb83d162d27f28a0a(mixed_Leasts *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
-    static const canon_bin_expect want = {(-INT64_C(9223372036854775807) - 1), INT64_C(9223372036854775807), 20u, (uint8_t)CANON_BIN_KIND_KEYED, (uint8_t)CANON_BIN_KEYS_INTEGER};
-    static const char schema[] = "mixed.Least@7fe406a0";
-    canon_bin_head h;
-    canon_bin_chunk k;
-    uint32_t i, j;
+    canon_bin_head head;
+    canon_bin_head *const h = &head;
     v->b_ = NULL;
     v->head_ = 0u;
     v->rows_ = 0u;
     v->dir_ = 0u;
     v->keys_ = 0u;
     v->order_ = 0u;
-    if (!canon_bin_read_head(&h, bytes, len, &want, schema, NULL, err)) return false;
-    for (i = 0u; i < h.chunks; ++i) {
-        if (!canon_bin_read_chunk(&h, i, &k, err)) return false;
+    static const canon_bin_expect want = {(-INT64_C(9223372036854775807) - 1), INT64_C(9223372036854775807), 20u, (uint8_t)CANON_BIN_KIND_KEYED, (uint8_t)CANON_BIN_KEYS_INTEGER};
+    static const char schema[] = "mixed.Least@7fe406a0";
+    canon_bin_chunk k;
+    uint32_t i, j;
+    if (!canon_bin_read_head(h, bytes, len, &want, schema, NULL, err)) return false;
+    for (i = 0u; i < h->chunks; ++i) {
+        if (!canon_bin_read_chunk(h, i, &k, err)) return false;
         for (j = 0u; j < k.rows; ++j) {
             canon_bin_cursor c;
             canon_bin_row(&k, j, &c, err);
@@ -2582,15 +2593,15 @@ bool mixed_d_Leasts_Open_Lb83d162d27f28a0a(mixed_Leasts *v, const uint8_t *bytes
             const uint8_t *key = c.p;
             if (!mixed_d_judge_mixed_Least(&c, &key)) return false;
             if (!canon_bin_end_row(&c, k.first + j)) return false;
-            if (canon_bin_get_svarint(&key) != canon_bin_key_int(&h.k, k.first + j)) return mixed_d_refuse_row(err, CANON_BIN_KEY_FIELD, (uint32_t)(first - bytes), k.first + j);
+            if (canon_bin_get_svarint(&key) != canon_bin_key_int(&h->k, k.first + j)) return mixed_d_refuse_row(err, CANON_BIN_KEY_FIELD, (uint32_t)(first - bytes), k.first + j);
         }
     }
     v->b_ = bytes;
-    v->head_ = h.head;
-    v->rows_ = h.k.rows;
-    v->dir_ = h.dir;
-    v->keys_ = h.k.keys;
-    v->order_ = h.k.order;
+    v->head_ = h->head;
+    v->rows_ = h->k.rows;
+    v->dir_ = h->dir;
+    v->keys_ = h->k.keys;
+    v->order_ = h->k.order;
     return true;
 }
 
@@ -2610,20 +2621,21 @@ void mixed_d_Leasts_Read_Lb83d162d27f28a0a(const mixed_Leasts *v, mixed_LeastsRo
 }
 
 bool mixed_d_Lacks_Open_L67ecd1e518fc6632(mixed_Lacks *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
-    static const canon_bin_expect want = {(-INT64_C(9223372036854775807) - 1), INT64_C(9223372036854775807), 19u, (uint8_t)CANON_BIN_KIND_KEYED, (uint8_t)CANON_BIN_KEYS_INTEGER};
-    static const char schema[] = "mixed.Lack@0152c873";
-    canon_bin_head h;
-    canon_bin_chunk k;
-    uint32_t i, j;
+    canon_bin_head head;
+    canon_bin_head *const h = &head;
     v->b_ = NULL;
     v->head_ = 0u;
     v->rows_ = 0u;
     v->dir_ = 0u;
     v->keys_ = 0u;
     v->order_ = 0u;
-    if (!canon_bin_read_head(&h, bytes, len, &want, schema, NULL, err)) return false;
-    for (i = 0u; i < h.chunks; ++i) {
-        if (!canon_bin_read_chunk(&h, i, &k, err)) return false;
+    static const canon_bin_expect want = {(-INT64_C(9223372036854775807) - 1), INT64_C(9223372036854775807), 19u, (uint8_t)CANON_BIN_KIND_KEYED, (uint8_t)CANON_BIN_KEYS_INTEGER};
+    static const char schema[] = "mixed.Lack@0152c873";
+    canon_bin_chunk k;
+    uint32_t i, j;
+    if (!canon_bin_read_head(h, bytes, len, &want, schema, NULL, err)) return false;
+    for (i = 0u; i < h->chunks; ++i) {
+        if (!canon_bin_read_chunk(h, i, &k, err)) return false;
         for (j = 0u; j < k.rows; ++j) {
             canon_bin_cursor c;
             canon_bin_row(&k, j, &c, err);
@@ -2631,15 +2643,15 @@ bool mixed_d_Lacks_Open_L67ecd1e518fc6632(mixed_Lacks *v, const uint8_t *bytes, 
             const uint8_t *key = c.p;
             if (!mixed_d_judge_mixed_Lack(&c, &key)) return false;
             if (!canon_bin_end_row(&c, k.first + j)) return false;
-            if (canon_bin_get_svarint(&key) != canon_bin_key_int(&h.k, k.first + j)) return mixed_d_refuse_row(err, CANON_BIN_KEY_FIELD, (uint32_t)(first - bytes), k.first + j);
+            if (canon_bin_get_svarint(&key) != canon_bin_key_int(&h->k, k.first + j)) return mixed_d_refuse_row(err, CANON_BIN_KEY_FIELD, (uint32_t)(first - bytes), k.first + j);
         }
     }
     v->b_ = bytes;
-    v->head_ = h.head;
-    v->rows_ = h.k.rows;
-    v->dir_ = h.dir;
-    v->keys_ = h.k.keys;
-    v->order_ = h.k.order;
+    v->head_ = h->head;
+    v->rows_ = h->k.rows;
+    v->dir_ = h->dir;
+    v->keys_ = h->k.keys;
+    v->order_ = h->k.order;
     return true;
 }
 

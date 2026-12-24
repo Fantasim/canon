@@ -506,6 +506,7 @@ static const uint8_t forms_d_codes_forms_Code[] = {
 /* The i-th member, codes ascending: its code and its key. */
 static int64_t forms_d_member_forms_Code(uint32_t i, canon_str *key) {
     const uint8_t code = (uint8_t)forms_d_codes_forms_Code[i];
+    (void)i; /* one member's code is a constant */
     *key = forms_CodeId_ToWire((forms_CodeId)code);
     return (int64_t)code;
 }
@@ -866,6 +867,7 @@ static void forms_d_fill_forms_Unions(const uint8_t *b, const uint8_t **pp, form
 /* The i-th member, codes ascending: its code and its key. */
 static int64_t forms_d_member_forms_Item(uint32_t i, canon_str *key) {
     const uint16_t code = (uint16_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(forms_d_ItemId_4_Lfc42257caf381ee0, (uint32_t)((size_t)(uint64_t)canon_c_bits32(forms_d_ItemId_5_Lfc42257caf381ee0, (uint32_t)(i) * 2u, 2u)) * 10u, 10u));
+    (void)i; /* one member's code is a constant */
     *key = forms_ItemId_ToWire((forms_ItemId)code);
     return (int64_t)code;
 }
@@ -1222,11 +1224,8 @@ static void forms_d_keys_Marks(const forms_Marks *v, canon_bin_keys *k) {
 }
 
 bool forms_d_Keys_Open_L3c74578189be3ca8(forms_Keys *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
-    static const canon_bin_expect want = {INT64_C(0), INT64_C(0), 18u, (uint8_t)CANON_BIN_KIND_TABLE, (uint8_t)CANON_BIN_KEYS_STRING};
-    static const char schema[] = "forms.Key@1834d224";
-    canon_bin_head h;
-    canon_bin_chunk k;
-    uint32_t i, j;
+    canon_bin_head head;
+    canon_bin_head *const h = &head;
     v->b_ = NULL;
     v->head_ = 0u;
     v->rows_ = 0u;
@@ -1235,9 +1234,13 @@ bool forms_d_Keys_Open_L3c74578189be3ca8(forms_Keys *v, const uint8_t *bytes, si
     v->key_bytes_ = 0u;
     v->order_ = 0u;
     v->retired_ = 0u;
-    if (!canon_bin_read_head(&h, bytes, len, &want, schema, NULL, err)) return false;
-    for (i = 0u; i < h.chunks; ++i) {
-        if (!canon_bin_read_chunk(&h, i, &k, err)) return false;
+    static const canon_bin_expect want = {INT64_C(0), INT64_C(0), 18u, (uint8_t)CANON_BIN_KIND_TABLE, (uint8_t)CANON_BIN_KEYS_STRING};
+    static const char schema[] = "forms.Key@1834d224";
+    canon_bin_chunk k;
+    uint32_t i, j;
+    if (!canon_bin_read_head(h, bytes, len, &want, schema, NULL, err)) return false;
+    for (i = 0u; i < h->chunks; ++i) {
+        if (!canon_bin_read_chunk(h, i, &k, err)) return false;
         for (j = 0u; j < k.rows; ++j) {
             canon_bin_cursor c;
             canon_bin_row(&k, j, &c, err);
@@ -1246,13 +1249,13 @@ bool forms_d_Keys_Open_L3c74578189be3ca8(forms_Keys *v, const uint8_t *bytes, si
         }
     }
     v->b_ = bytes;
-    v->head_ = h.head;
-    v->rows_ = h.k.rows;
-    v->dir_ = h.dir;
-    v->key_ends_ = h.k.keys;
-    v->key_bytes_ = h.k.text;
-    v->order_ = h.k.order;
-    v->retired_ = h.retired;
+    v->head_ = h->head;
+    v->rows_ = h->k.rows;
+    v->dir_ = h->dir;
+    v->key_ends_ = h->k.keys;
+    v->key_bytes_ = h->k.text;
+    v->order_ = h->k.order;
+    v->retired_ = h->retired;
     return true;
 }
 
@@ -1284,16 +1287,8 @@ void forms_d_Keys_Read_L3c74578189be3ca8(const forms_Keys *v, forms_KeysRow row,
 }
 
 bool forms_d_Codes_Open_La49f3b703ee2acbc(forms_Codes *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
-    static const canon_bin_expect want = {INT64_C(0), INT64_C(255), 19u, (uint8_t)CANON_BIN_KIND_TABLE, (uint8_t)CANON_BIN_KEYS_INTEGER};
-    static const char schema[] = "forms.Code@2decebfe";
-    canon_bin_head h;
-    canon_bin_chunk k;
-    uint32_t i, j;
-    bool (*volatile held)(int64_t) = forms_d_held_forms_Code; /* volatile: no compiler puts both addresses in data it would relocate */
-    canon_bin_id id;
-    id.held = held;
-    id.member = forms_d_member_forms_Code;
-    id.members = 2u;
+    canon_bin_head head;
+    canon_bin_head *const h = &head;
     v->b_ = NULL;
     v->head_ = 0u;
     v->rows_ = 0u;
@@ -1301,9 +1296,18 @@ bool forms_d_Codes_Open_La49f3b703ee2acbc(forms_Codes *v, const uint8_t *bytes, 
     v->keys_ = 0u;
     v->order_ = 0u;
     v->retired_ = 0u;
-    if (!canon_bin_read_head(&h, bytes, len, &want, schema, &id, err)) return false;
-    for (i = 0u; i < h.chunks; ++i) {
-        if (!canon_bin_read_chunk(&h, i, &k, err)) return false;
+    static const canon_bin_expect want = {INT64_C(0), INT64_C(255), 19u, (uint8_t)CANON_BIN_KIND_TABLE, (uint8_t)CANON_BIN_KEYS_INTEGER};
+    static const char schema[] = "forms.Code@2decebfe";
+    canon_bin_chunk k;
+    uint32_t i, j;
+    bool (*volatile held)(int64_t) = forms_d_held_forms_Code; /* volatile: no compiler puts both addresses in data it would relocate */
+    canon_bin_id id;
+    id.held = held;
+    id.member = forms_d_member_forms_Code;
+    id.members = 2u;
+    if (!canon_bin_read_head(h, bytes, len, &want, schema, &id, err)) return false;
+    for (i = 0u; i < h->chunks; ++i) {
+        if (!canon_bin_read_chunk(h, i, &k, err)) return false;
         for (j = 0u; j < k.rows; ++j) {
             canon_bin_cursor c;
             canon_bin_row(&k, j, &c, err);
@@ -1311,16 +1315,16 @@ bool forms_d_Codes_Open_La49f3b703ee2acbc(forms_Codes *v, const uint8_t *bytes, 
             const uint8_t *key = c.p;
             if (!forms_d_judge_forms_Code(&c, &key)) return false;
             if (!canon_bin_end_row(&c, k.first + j)) return false;
-            if ((int64_t)canon_bin_get_uvarint(&key) != canon_bin_key_int(&h.k, k.first + j)) return forms_d_refuse_row(err, CANON_BIN_CODE_FIELD, (uint32_t)(first - bytes), k.first + j);
+            if ((int64_t)canon_bin_get_uvarint(&key) != canon_bin_key_int(&h->k, k.first + j)) return forms_d_refuse_row(err, CANON_BIN_CODE_FIELD, (uint32_t)(first - bytes), k.first + j);
         }
     }
     v->b_ = bytes;
-    v->head_ = h.head;
-    v->rows_ = h.k.rows;
-    v->dir_ = h.dir;
-    v->keys_ = h.k.keys;
-    v->order_ = h.k.order;
-    v->retired_ = h.retired;
+    v->head_ = h->head;
+    v->rows_ = h->k.rows;
+    v->dir_ = h->dir;
+    v->keys_ = h->k.keys;
+    v->order_ = h->k.order;
+    v->retired_ = h->retired;
     return true;
 }
 
@@ -1377,20 +1381,21 @@ void forms_d_Codes_Read_La49f3b703ee2acbc(const forms_Codes *v, forms_CodesRow r
 }
 
 bool forms_d_Events_Open_L0a5b63437e3bd612(forms_Events *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
-    static const canon_bin_expect want = {INT64_C(0), INT64_C(1), 20u, (uint8_t)CANON_BIN_KIND_KEYED, (uint8_t)CANON_BIN_KEYS_ORDINAL};
-    static const char schema[] = "forms.Event@01b3699c";
-    canon_bin_head h;
-    canon_bin_chunk k;
-    uint32_t i, j;
+    canon_bin_head head;
+    canon_bin_head *const h = &head;
     v->b_ = NULL;
     v->head_ = 0u;
     v->rows_ = 0u;
     v->dir_ = 0u;
     v->keys_ = 0u;
     v->order_ = 0u;
-    if (!canon_bin_read_head(&h, bytes, len, &want, schema, NULL, err)) return false;
-    for (i = 0u; i < h.chunks; ++i) {
-        if (!canon_bin_read_chunk(&h, i, &k, err)) return false;
+    static const canon_bin_expect want = {INT64_C(0), INT64_C(1), 20u, (uint8_t)CANON_BIN_KIND_KEYED, (uint8_t)CANON_BIN_KEYS_ORDINAL};
+    static const char schema[] = "forms.Event@01b3699c";
+    canon_bin_chunk k;
+    uint32_t i, j;
+    if (!canon_bin_read_head(h, bytes, len, &want, schema, NULL, err)) return false;
+    for (i = 0u; i < h->chunks; ++i) {
+        if (!canon_bin_read_chunk(h, i, &k, err)) return false;
         for (j = 0u; j < k.rows; ++j) {
             canon_bin_cursor c;
             canon_bin_row(&k, j, &c, err);
@@ -1398,15 +1403,15 @@ bool forms_d_Events_Open_L0a5b63437e3bd612(forms_Events *v, const uint8_t *bytes
             const uint8_t *key = c.p;
             if (!forms_d_judge_forms_Event(&c, &key)) return false;
             if (!canon_bin_end_row(&c, k.first + j)) return false;
-            if ((int64_t)canon_bin_get_uvarint(&key) != canon_bin_key_int(&h.k, k.first + j)) return forms_d_refuse_row(err, CANON_BIN_KEY_FIELD, (uint32_t)(first - bytes), k.first + j);
+            if ((int64_t)canon_bin_get_uvarint(&key) != canon_bin_key_int(&h->k, k.first + j)) return forms_d_refuse_row(err, CANON_BIN_KEY_FIELD, (uint32_t)(first - bytes), k.first + j);
         }
     }
     v->b_ = bytes;
-    v->head_ = h.head;
-    v->rows_ = h.k.rows;
-    v->dir_ = h.dir;
-    v->keys_ = h.k.keys;
-    v->order_ = h.k.order;
+    v->head_ = h->head;
+    v->rows_ = h->k.rows;
+    v->dir_ = h->dir;
+    v->keys_ = h->k.keys;
+    v->order_ = h->k.order;
     return true;
 }
 
@@ -1426,20 +1431,21 @@ void forms_d_Events_Read_L0a5b63437e3bd612(const forms_Events *v, forms_EventsRo
 }
 
 bool forms_d_Steps_Open_L239fd5b9e5c1f39a(forms_Steps *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
-    static const canon_bin_expect want = {INT64_C(0), INT64_C(2), 19u, (uint8_t)CANON_BIN_KIND_KEYED, (uint8_t)CANON_BIN_KEYS_ORDINAL};
-    static const char schema[] = "forms.Step@f82cbe9b";
-    canon_bin_head h;
-    canon_bin_chunk k;
-    uint32_t i, j;
+    canon_bin_head head;
+    canon_bin_head *const h = &head;
     v->b_ = NULL;
     v->head_ = 0u;
     v->rows_ = 0u;
     v->dir_ = 0u;
     v->keys_ = 0u;
     v->order_ = 0u;
-    if (!canon_bin_read_head(&h, bytes, len, &want, schema, NULL, err)) return false;
-    for (i = 0u; i < h.chunks; ++i) {
-        if (!canon_bin_read_chunk(&h, i, &k, err)) return false;
+    static const canon_bin_expect want = {INT64_C(0), INT64_C(2), 19u, (uint8_t)CANON_BIN_KIND_KEYED, (uint8_t)CANON_BIN_KEYS_ORDINAL};
+    static const char schema[] = "forms.Step@f82cbe9b";
+    canon_bin_chunk k;
+    uint32_t i, j;
+    if (!canon_bin_read_head(h, bytes, len, &want, schema, NULL, err)) return false;
+    for (i = 0u; i < h->chunks; ++i) {
+        if (!canon_bin_read_chunk(h, i, &k, err)) return false;
         for (j = 0u; j < k.rows; ++j) {
             canon_bin_cursor c;
             canon_bin_row(&k, j, &c, err);
@@ -1447,15 +1453,15 @@ bool forms_d_Steps_Open_L239fd5b9e5c1f39a(forms_Steps *v, const uint8_t *bytes, 
             const uint8_t *key = c.p;
             if (!forms_d_judge_forms_Step(&c, &key)) return false;
             if (!canon_bin_end_row(&c, k.first + j)) return false;
-            if ((int64_t)canon_bin_get_uvarint(&key) != canon_bin_key_int(&h.k, k.first + j)) return forms_d_refuse_row(err, CANON_BIN_KEY_FIELD, (uint32_t)(first - bytes), k.first + j);
+            if ((int64_t)canon_bin_get_uvarint(&key) != canon_bin_key_int(&h->k, k.first + j)) return forms_d_refuse_row(err, CANON_BIN_KEY_FIELD, (uint32_t)(first - bytes), k.first + j);
         }
     }
     v->b_ = bytes;
-    v->head_ = h.head;
-    v->rows_ = h.k.rows;
-    v->dir_ = h.dir;
-    v->keys_ = h.k.keys;
-    v->order_ = h.k.order;
+    v->head_ = h->head;
+    v->rows_ = h->k.rows;
+    v->dir_ = h->dir;
+    v->keys_ = h->k.keys;
+    v->order_ = h->k.order;
     return true;
 }
 
@@ -1475,36 +1481,37 @@ void forms_d_Steps_Read_L239fd5b9e5c1f39a(const forms_Steps *v, forms_StepsRow r
 }
 
 bool forms_d_Tiers_Open_Lce7f248c574b2fe2(forms_Tiers *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
-    static const canon_bin_expect want = {INT64_C(0), INT64_C(2), 19u, (uint8_t)CANON_BIN_KIND_KEYED, (uint8_t)CANON_BIN_KEYS_ORDINAL};
-    static const char schema[] = "forms.Tier@07cfc880";
-    canon_bin_head h;
-    canon_bin_chunk k;
-    uint32_t i, j;
+    canon_bin_head head;
+    canon_bin_head *const h = &head;
     v->b_ = NULL;
     v->head_ = 0u;
     v->rows_ = 0u;
     v->dir_ = 0u;
     v->keys_ = 0u;
     v->order_ = 0u;
-    if (!canon_bin_read_head(&h, bytes, len, &want, schema, NULL, err)) return false;
-    for (i = 0u; i < h.chunks; ++i) {
-        if (!canon_bin_read_chunk(&h, i, &k, err)) return false;
+    static const canon_bin_expect want = {INT64_C(0), INT64_C(2), 19u, (uint8_t)CANON_BIN_KIND_KEYED, (uint8_t)CANON_BIN_KEYS_ORDINAL};
+    static const char schema[] = "forms.Tier@07cfc880";
+    canon_bin_chunk k;
+    uint32_t i, j;
+    if (!canon_bin_read_head(h, bytes, len, &want, schema, NULL, err)) return false;
+    for (i = 0u; i < h->chunks; ++i) {
+        if (!canon_bin_read_chunk(h, i, &k, err)) return false;
         for (j = 0u; j < k.rows; ++j) {
             canon_bin_cursor c;
             canon_bin_row(&k, j, &c, err);
             const uint8_t *const first = c.p;
             const uint8_t *key = c.p;
-            if (!forms_d_judge_forms_Tier(&c, &h.k, &key)) return false;
+            if (!forms_d_judge_forms_Tier(&c, &h->k, &key)) return false;
             if (!canon_bin_end_row(&c, k.first + j)) return false;
-            if ((int64_t)canon_bin_get_uvarint(&key) != canon_bin_key_int(&h.k, k.first + j)) return forms_d_refuse_row(err, CANON_BIN_KEY_FIELD, (uint32_t)(first - bytes), k.first + j);
+            if ((int64_t)canon_bin_get_uvarint(&key) != canon_bin_key_int(&h->k, k.first + j)) return forms_d_refuse_row(err, CANON_BIN_KEY_FIELD, (uint32_t)(first - bytes), k.first + j);
         }
     }
     v->b_ = bytes;
-    v->head_ = h.head;
-    v->rows_ = h.k.rows;
-    v->dir_ = h.dir;
-    v->keys_ = h.k.keys;
-    v->order_ = h.k.order;
+    v->head_ = h->head;
+    v->rows_ = h->k.rows;
+    v->dir_ = h->dir;
+    v->keys_ = h->k.keys;
+    v->order_ = h->k.order;
     return true;
 }
 
@@ -1524,11 +1531,8 @@ void forms_d_Tiers_Read_Lce7f248c574b2fe2(const forms_Tiers *v, forms_TiersRow r
 }
 
 bool forms_d_Unions_Open_L1d57b490af1fbb2f(forms_Unions *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
-    static const canon_bin_expect want = {INT64_C(0), INT64_C(0), 21u, (uint8_t)CANON_BIN_KIND_TABLE, (uint8_t)CANON_BIN_KEYS_STRING};
-    static const char schema[] = "forms.Unions@f0285a5e";
-    canon_bin_head h;
-    canon_bin_chunk k;
-    uint32_t i, j;
+    canon_bin_head head;
+    canon_bin_head *const h = &head;
     v->b_ = NULL;
     v->head_ = 0u;
     v->rows_ = 0u;
@@ -1537,9 +1541,13 @@ bool forms_d_Unions_Open_L1d57b490af1fbb2f(forms_Unions *v, const uint8_t *bytes
     v->key_bytes_ = 0u;
     v->order_ = 0u;
     v->retired_ = 0u;
-    if (!canon_bin_read_head(&h, bytes, len, &want, schema, NULL, err)) return false;
-    for (i = 0u; i < h.chunks; ++i) {
-        if (!canon_bin_read_chunk(&h, i, &k, err)) return false;
+    static const canon_bin_expect want = {INT64_C(0), INT64_C(0), 21u, (uint8_t)CANON_BIN_KIND_TABLE, (uint8_t)CANON_BIN_KEYS_STRING};
+    static const char schema[] = "forms.Unions@f0285a5e";
+    canon_bin_chunk k;
+    uint32_t i, j;
+    if (!canon_bin_read_head(h, bytes, len, &want, schema, NULL, err)) return false;
+    for (i = 0u; i < h->chunks; ++i) {
+        if (!canon_bin_read_chunk(h, i, &k, err)) return false;
         for (j = 0u; j < k.rows; ++j) {
             canon_bin_cursor c;
             canon_bin_row(&k, j, &c, err);
@@ -1548,13 +1556,13 @@ bool forms_d_Unions_Open_L1d57b490af1fbb2f(forms_Unions *v, const uint8_t *bytes
         }
     }
     v->b_ = bytes;
-    v->head_ = h.head;
-    v->rows_ = h.k.rows;
-    v->dir_ = h.dir;
-    v->key_ends_ = h.k.keys;
-    v->key_bytes_ = h.k.text;
-    v->order_ = h.k.order;
-    v->retired_ = h.retired;
+    v->head_ = h->head;
+    v->rows_ = h->k.rows;
+    v->dir_ = h->dir;
+    v->key_ends_ = h->k.keys;
+    v->key_bytes_ = h->k.text;
+    v->order_ = h->k.order;
+    v->retired_ = h->retired;
     return true;
 }
 
@@ -1586,16 +1594,8 @@ void forms_d_Unions_Read_L1d57b490af1fbb2f(const forms_Unions *v, forms_UnionsRo
 }
 
 bool forms_d_Items_Open_L3b5125ee7487b293(forms_Items *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
-    static const canon_bin_expect want = {INT64_C(0), INT64_C(65535), 19u, (uint8_t)CANON_BIN_KIND_TABLE, (uint8_t)CANON_BIN_KEYS_INTEGER};
-    static const char schema[] = "forms.Item@b903343d";
-    canon_bin_head h;
-    canon_bin_chunk k;
-    uint32_t i, j;
-    bool (*volatile held)(int64_t) = forms_d_held_forms_Item; /* volatile: no compiler puts both addresses in data it would relocate */
-    canon_bin_id id;
-    id.held = held;
-    id.member = forms_d_member_forms_Item;
-    id.members = 3u;
+    canon_bin_head head;
+    canon_bin_head *const h = &head;
     v->b_ = NULL;
     v->head_ = 0u;
     v->rows_ = 0u;
@@ -1603,9 +1603,18 @@ bool forms_d_Items_Open_L3b5125ee7487b293(forms_Items *v, const uint8_t *bytes, 
     v->keys_ = 0u;
     v->order_ = 0u;
     v->retired_ = 0u;
-    if (!canon_bin_read_head(&h, bytes, len, &want, schema, &id, err)) return false;
-    for (i = 0u; i < h.chunks; ++i) {
-        if (!canon_bin_read_chunk(&h, i, &k, err)) return false;
+    static const canon_bin_expect want = {INT64_C(0), INT64_C(65535), 19u, (uint8_t)CANON_BIN_KIND_TABLE, (uint8_t)CANON_BIN_KEYS_INTEGER};
+    static const char schema[] = "forms.Item@b903343d";
+    canon_bin_chunk k;
+    uint32_t i, j;
+    bool (*volatile held)(int64_t) = forms_d_held_forms_Item; /* volatile: no compiler puts both addresses in data it would relocate */
+    canon_bin_id id;
+    id.held = held;
+    id.member = forms_d_member_forms_Item;
+    id.members = 3u;
+    if (!canon_bin_read_head(h, bytes, len, &want, schema, &id, err)) return false;
+    for (i = 0u; i < h->chunks; ++i) {
+        if (!canon_bin_read_chunk(h, i, &k, err)) return false;
         for (j = 0u; j < k.rows; ++j) {
             canon_bin_cursor c;
             canon_bin_row(&k, j, &c, err);
@@ -1613,16 +1622,16 @@ bool forms_d_Items_Open_L3b5125ee7487b293(forms_Items *v, const uint8_t *bytes, 
             const uint8_t *key = c.p;
             if (!forms_d_judge_forms_Item(&c, &key)) return false;
             if (!canon_bin_end_row(&c, k.first + j)) return false;
-            if ((int64_t)canon_bin_get_uvarint(&key) != canon_bin_key_int(&h.k, k.first + j)) return forms_d_refuse_row(err, CANON_BIN_CODE_FIELD, (uint32_t)(first - bytes), k.first + j);
+            if ((int64_t)canon_bin_get_uvarint(&key) != canon_bin_key_int(&h->k, k.first + j)) return forms_d_refuse_row(err, CANON_BIN_CODE_FIELD, (uint32_t)(first - bytes), k.first + j);
         }
     }
     v->b_ = bytes;
-    v->head_ = h.head;
-    v->rows_ = h.k.rows;
-    v->dir_ = h.dir;
-    v->keys_ = h.k.keys;
-    v->order_ = h.k.order;
-    v->retired_ = h.retired;
+    v->head_ = h->head;
+    v->rows_ = h->k.rows;
+    v->dir_ = h->dir;
+    v->keys_ = h->k.keys;
+    v->order_ = h->k.order;
+    v->retired_ = h->retired;
     return true;
 }
 
@@ -1695,16 +1704,17 @@ void forms_d_Items_Read_L3b5125ee7487b293(const forms_Items *v, forms_ItemsRow r
 }
 
 bool forms_d_Shop_Open_L4b5cd181c4a0b4ea(forms_Shop *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
-    static const canon_bin_expect want = {INT64_C(0), INT64_C(0), 19u, (uint8_t)CANON_BIN_KIND_VALUE, (uint8_t)CANON_BIN_KEYS_NONE};
-    static const char schema[] = "forms.Shop@bc564630";
-    canon_bin_head h;
-    canon_bin_chunk k;
-    uint32_t i, j;
+    canon_bin_head head;
+    canon_bin_head *const h = &head;
     v->b_ = NULL;
     v->head_ = 0u;
-    if (!canon_bin_read_head(&h, bytes, len, &want, schema, NULL, err)) return false;
-    for (i = 0u; i < h.chunks; ++i) {
-        if (!canon_bin_read_chunk(&h, i, &k, err)) return false;
+    static const canon_bin_expect want = {INT64_C(0), INT64_C(0), 19u, (uint8_t)CANON_BIN_KIND_VALUE, (uint8_t)CANON_BIN_KEYS_NONE};
+    static const char schema[] = "forms.Shop@bc564630";
+    canon_bin_chunk k;
+    uint32_t i, j;
+    if (!canon_bin_read_head(h, bytes, len, &want, schema, NULL, err)) return false;
+    for (i = 0u; i < h->chunks; ++i) {
+        if (!canon_bin_read_chunk(h, i, &k, err)) return false;
         for (j = 0u; j < k.rows; ++j) {
             canon_bin_cursor c;
             canon_bin_row(&k, j, &c, err);
@@ -1713,7 +1723,7 @@ bool forms_d_Shop_Open_L4b5cd181c4a0b4ea(forms_Shop *v, const uint8_t *bytes, si
         }
     }
     v->b_ = bytes;
-    v->head_ = h.head;
+    v->head_ = h->head;
     return true;
 }
 
@@ -1725,16 +1735,17 @@ void forms_d_Shop_Read_L4b5cd181c4a0b4ea(const forms_Shop *v, forms_ShopView *ou
 }
 
 bool forms_d_Stall_Open_Lead56e1bea7c16d4(forms_Stall *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
-    static const canon_bin_expect want = {INT64_C(0), INT64_C(0), 19u, (uint8_t)CANON_BIN_KIND_VALUE, (uint8_t)CANON_BIN_KEYS_NONE};
-    static const char schema[] = "forms.Shop@bc564630";
-    canon_bin_head h;
-    canon_bin_chunk k;
-    uint32_t i, j;
+    canon_bin_head head;
+    canon_bin_head *const h = &head;
     v->b_ = NULL;
     v->head_ = 0u;
-    if (!canon_bin_read_head(&h, bytes, len, &want, schema, NULL, err)) return false;
-    for (i = 0u; i < h.chunks; ++i) {
-        if (!canon_bin_read_chunk(&h, i, &k, err)) return false;
+    static const canon_bin_expect want = {INT64_C(0), INT64_C(0), 19u, (uint8_t)CANON_BIN_KIND_VALUE, (uint8_t)CANON_BIN_KEYS_NONE};
+    static const char schema[] = "forms.Shop@bc564630";
+    canon_bin_chunk k;
+    uint32_t i, j;
+    if (!canon_bin_read_head(h, bytes, len, &want, schema, NULL, err)) return false;
+    for (i = 0u; i < h->chunks; ++i) {
+        if (!canon_bin_read_chunk(h, i, &k, err)) return false;
         for (j = 0u; j < k.rows; ++j) {
             canon_bin_cursor c;
             canon_bin_row(&k, j, &c, err);
@@ -1743,7 +1754,7 @@ bool forms_d_Stall_Open_Lead56e1bea7c16d4(forms_Stall *v, const uint8_t *bytes, 
         }
     }
     v->b_ = bytes;
-    v->head_ = h.head;
+    v->head_ = h->head;
     return true;
 }
 
@@ -1755,16 +1766,17 @@ void forms_d_Stall_Read_Lead56e1bea7c16d4(const forms_Stall *v, forms_ShopView *
 }
 
 bool forms_d_Hole_Open_L13544a286d176ab9(forms_Hole *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
-    static const canon_bin_expect want = {INT64_C(0), INT64_C(0), 21u, (uint8_t)CANON_BIN_KIND_VALUE, (uint8_t)CANON_BIN_KEYS_NONE};
-    static const char schema[] = "forms.Hollow@2c85fded";
-    canon_bin_head h;
-    canon_bin_chunk k;
-    uint32_t i, j;
+    canon_bin_head head;
+    canon_bin_head *const h = &head;
     v->b_ = NULL;
     v->head_ = 0u;
-    if (!canon_bin_read_head(&h, bytes, len, &want, schema, NULL, err)) return false;
-    for (i = 0u; i < h.chunks; ++i) {
-        if (!canon_bin_read_chunk(&h, i, &k, err)) return false;
+    static const canon_bin_expect want = {INT64_C(0), INT64_C(0), 21u, (uint8_t)CANON_BIN_KIND_VALUE, (uint8_t)CANON_BIN_KEYS_NONE};
+    static const char schema[] = "forms.Hollow@2c85fded";
+    canon_bin_chunk k;
+    uint32_t i, j;
+    if (!canon_bin_read_head(h, bytes, len, &want, schema, NULL, err)) return false;
+    for (i = 0u; i < h->chunks; ++i) {
+        if (!canon_bin_read_chunk(h, i, &k, err)) return false;
         for (j = 0u; j < k.rows; ++j) {
             canon_bin_cursor c;
             canon_bin_row(&k, j, &c, err);
@@ -1773,16 +1785,13 @@ bool forms_d_Hole_Open_L13544a286d176ab9(forms_Hole *v, const uint8_t *bytes, si
         }
     }
     v->b_ = bytes;
-    v->head_ = h.head;
+    v->head_ = h->head;
     return true;
 }
 
 bool forms_d_Marks_Open_L98d81369b1732566(forms_Marks *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
-    static const canon_bin_expect want = {INT64_C(0), INT64_C(0), 20u, (uint8_t)CANON_BIN_KIND_TABLE, (uint8_t)CANON_BIN_KEYS_STRING};
-    static const char schema[] = "forms.Empty@b6baf9e0";
-    canon_bin_head h;
-    canon_bin_chunk k;
-    uint32_t i, j;
+    canon_bin_head head;
+    canon_bin_head *const h = &head;
     v->b_ = NULL;
     v->head_ = 0u;
     v->rows_ = 0u;
@@ -1791,9 +1800,13 @@ bool forms_d_Marks_Open_L98d81369b1732566(forms_Marks *v, const uint8_t *bytes, 
     v->key_bytes_ = 0u;
     v->order_ = 0u;
     v->retired_ = 0u;
-    if (!canon_bin_read_head(&h, bytes, len, &want, schema, NULL, err)) return false;
-    for (i = 0u; i < h.chunks; ++i) {
-        if (!canon_bin_read_chunk(&h, i, &k, err)) return false;
+    static const canon_bin_expect want = {INT64_C(0), INT64_C(0), 20u, (uint8_t)CANON_BIN_KIND_TABLE, (uint8_t)CANON_BIN_KEYS_STRING};
+    static const char schema[] = "forms.Empty@b6baf9e0";
+    canon_bin_chunk k;
+    uint32_t i, j;
+    if (!canon_bin_read_head(h, bytes, len, &want, schema, NULL, err)) return false;
+    for (i = 0u; i < h->chunks; ++i) {
+        if (!canon_bin_read_chunk(h, i, &k, err)) return false;
         for (j = 0u; j < k.rows; ++j) {
             canon_bin_cursor c;
             canon_bin_row(&k, j, &c, err);
@@ -1801,13 +1814,13 @@ bool forms_d_Marks_Open_L98d81369b1732566(forms_Marks *v, const uint8_t *bytes, 
         }
     }
     v->b_ = bytes;
-    v->head_ = h.head;
-    v->rows_ = h.k.rows;
-    v->dir_ = h.dir;
-    v->key_ends_ = h.k.keys;
-    v->key_bytes_ = h.k.text;
-    v->order_ = h.k.order;
-    v->retired_ = h.retired;
+    v->head_ = h->head;
+    v->rows_ = h->k.rows;
+    v->dir_ = h->dir;
+    v->key_ends_ = h->k.keys;
+    v->key_bytes_ = h->k.text;
+    v->order_ = h->k.order;
+    v->retired_ = h->retired;
     return true;
 }
 

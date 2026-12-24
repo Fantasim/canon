@@ -1,0 +1,44 @@
+/// Recursive types of a package whose emit c is data, held by this one's rows (CODEGEN.md §8a.5 CS-16, CS-17, §8a.12 CBR-07).
+package groves
+
+import trees
+
+/// A grove.
+record Grove {
+  /// Its first tree.
+  tree: trees.Tree
+  /// Its trees by name.
+  by: {String: trees.Tree}
+  /// Its expressions.
+  exprs: [trees.Expr?]
+  /// Its teams, keyed by an enum in a class that does not recur.
+  teams: [trees.Team] keyed by kind
+  /// Its directory.
+  dir: trees.Dir?
+  /// Its machine's part.
+  part: trees.Part
+  /// Its code.
+  code: UInt8 @stable
+  /// Its name.
+  name: String @stable
+}
+
+/// Groves.
+let groves: stable table Grove = {
+  g {
+    tree: { name: "t", kids: [{ name: "u", kids: [] }] }
+    by: { "b": { name: "v", kids: [] }, "a": { name: "", kids: [{ name: "w", kids: [] }] } }
+    exprs: [none, empty, sum { terms: [num { v: 1 }] }]
+    teams: [{ under: [], staff: [], kind: text }, { under: [{ under: [], staff: [{ kind: num, n: 1 }], kind: text }], staff: [], kind: num }]
+    dir: { by: {}, has: {}, of: [{ by: {}, has: {}, of: [], no: 1 }], no: 2 }
+    part: {
+      name: "p", kind: num
+      made: { parts: [], kind: text, pick: "x", box: { tree: { name: "t", kids: [] }, kind: num }, far: 1, ns: [1] }
+    }
+    code: 1
+    name: "grove"
+  }
+}
+
+emit c { out: "@out/c/groves", mode: data }
+emit bin { out: "@out/bin/groves" }

@@ -1,0 +1,18 @@
+%[1]s = %[5]s;
+%[2]s = %[6]s;
+while (%[1]s != 0u) {
+    %[3]s = canon_bin_offset(c);
+    if (!canon_bin_enter(c)) break;
+%[4]s    if (c->err->code != CANON_BIN_OK) break;
+    canon_bin_leave(c);
+    if (!%[7]s(s, %[3]s, %[8]s(s)[%[9]d], c->err)) return 0u;
+    --%[1]s;
+}
+{
+    const uint8_t *p = c->file + %[2]s;
+    const uint32_t i = (uint32_t)canon_bin_get_uvarint(&p) - %[1]s;
+    if (!canon_bin_judge(s, s->held - 4u * (uint64_t)i, i, %[10]s, c->file, c->err)) {
+        if (c->err->code == CANON_BIN_KEY_REPEAT) c->err->offset = %[11]s(c->file, %[2]s, i, c->err->offset%[12]s);
+        return 0u;
+    }
+%[13]s}

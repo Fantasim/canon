@@ -1,0 +1,28 @@
+/* A baked row holding recursive records of three packages, whose emit c is baked, types and data, read down to the last one. */
+#include <stdio.h>
+#include "inbaked/inbaked.gen.h"
+
+/* Record R of mode m: 1, then 2 and 3 below it, and a list of one, 4. */
+#define READS(m) do { \
+    of##m##_R##m##View two, three, four; \
+    if (w.m.n != 1 || !of##m##_R##m##View_GetDown(&w.m, &h)) return 1; \
+    inbaked_Holders_R##m##_ReadRec(v, h, &two); \
+    if (two.n != 2 || !of##m##_R##m##View_GetDown(&two, &h)) return 2; \
+    inbaked_Holders_R##m##_ReadRec(v, h, &three); \
+    if (three.n != 3 || of##m##_R##m##View_GetDown(&three, &h)) return 3; \
+    if (inbaked_Holders_Some##m##_Len(v, w.some##m) != 1u) return 4; \
+    inbaked_Holders_Some##m##_ReadAt(v, w.some##m, 0u, &four); \
+    if (four.n != 4 || of##m##_R##m##View_GetDown(&four, &h)) return 5; \
+} while (0)
+
+int main(void) {
+    const inbaked_Holders *const v = inbaked_GetHolders();
+    inbaked_HolderView w;
+    canon_rec h;
+    inbaked_Holders_Read(v, inbaked_Holders_At(v, 0u), &w);
+    READS(baked);
+    READS(types);
+    READS(data);
+    puts("right");
+    return 0;
+}

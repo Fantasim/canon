@@ -12,13 +12,8 @@ var (
 	ErrUnbuilt   = errors.New("cgen: construct not written by this generator")
 )
 
-// What a data emit's reader is not written for yet (ADR-0031 §9: GEN-C-BINCOLL and GEN-C-BINSNAP): each names the value.
-var (
-	ErrDataCollection = errors.New("cgen: the rows of a data value hold a list, keyed list, map or table field, which the C reader does not read yet")
-	ErrDataCells      = errors.New("cgen: the rows of a data value hold a finite method's cells, which the C reader does not read yet")
-	ErrDataRecursive  = errors.New("cgen: the rows of a data value hold a recursive type, which the C reader does not read yet")
-	ErrDataReload     = errors.New("cgen: an @reload data value, whose snapshot is not written yet")
-)
+// ErrDataReload is what a data emit's reader is not written for yet (ADR-0031 §9: GEN-C-BINSNAP), wrapped with the value's name.
+var ErrDataReload = errors.New("cgen: an @reload data value, whose snapshot is not written yet")
 
 // The texts the errors wrap.
 const (

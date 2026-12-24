@@ -62,9 +62,7 @@ const (
 )
 
 // The defines header's values, as C++ writes them (CODEGEN.md §7.9, DECISIONS 717, 733): a decimal, LL at or below -2^31, the smallest Int as an expression; a Bool is 0 or 1.
-const (
-	intMinDefineFormat = "(%d - 1)"
-)
+const intMinDefineFormat = "(%d - 1)"
 
 // escapes are the bytes a C or C++ string literal writes with a backslash; other control bytes are octal (CN-07).
 var escapes = map[byte]string{'"': `\"`, '\\': `\\`, '\n': `\n`, '\t': `\t`}
@@ -156,6 +154,7 @@ const (
 	voidParams         = "void"
 	wordRE             = `\w+`
 	nameRE             = `(?:->|\.)?\b[A-Za-z_]\w*`
+	backRE             = `(?m)^ *back(\d+):;$`
 	nestedDepth        = 2 // a case's lines in Read, an optional member's, a check's in a presence test
 	blocksPerType      = 2 // a type's kind or branch enum, then its view (CS-04 rule 2's declaration order)
 	stringCells        = 2 // a string cell's values: its offset and its length (CL-16)
@@ -183,7 +182,6 @@ const (
 	idParams       = "const %s *v, %s id"
 	readRecParams  = "const %s *v, canon_rec " + cruntime.CParamRec + ", %s *out"
 	cellsParams    = "const %s *v, canon_list %s"
-	paramFormat    = ", %s %s"
 	atCursorArgs   = "v, %s, cur->i_"
 )
 
@@ -243,10 +241,8 @@ const (
 	aboveFormat        = "%s > %s"
 	orText             = " || "
 	evParam            = "canon_eval *" + cruntime.CParamEval
-	pointerMark        = "*"
 	readIntoFormat     = "%s(v, %s, &%s);"
 	hasSetFormat       = "%s[%d] |= (uint8_t)%du;"
-	ifOutFormat        = "if (%s(%s, &%s)) {"
 	nullFormat         = "%s.p_ = NULL;"
 	recAtFormat        = "%s.at_ = (%s).i_;"
 	cellsAtFormat      = "%s.at_ = (uint32_t)(%s) * %du;"
@@ -385,19 +381,21 @@ const (
 
 // A data emit's reader (CODEGEN.md §8a.12): the binary runtime's files (CBR-12), the stems of its static functions and objects, a name numbered.
 const (
-	binHeaderFile, binSourceFile                            = "canon_c_bin.h", "canon_c_bin.c"
-	binStemText, binStemTexts, binStemRefusals              = "text", "texts", "refusals"
-	binStemRefuse, binStemRefuseText, binStemRefuseNumber   = "refuse", "refuse_text", "refuse_number"
-	binStemRefuseArm, binStemRefuseRow                      = "refuse_arm", "refuse_row"
-	binStemOutside64, binStemOutside32                      = "outside_f64", "outside_f32"
-	binStemLiteral, binStemLiteralBytes, binStemLiteralEnds = "literal", "literal_bytes", "literal_ends"
-	binStemIsLiteral, binStemDefine, binStemHeld            = "is_literal", "define", "held"
-	binStemJudge, binStemFill, binStemSkip, binStemPeek     = "judge", "fill", "skip", "peek"
-	binStemZero, binStemPlain                               = "zero", "plain"
-	binStemKeys, binStemMember, binStemCodes                = "keys", "member", "codes"
-	numberedFormat, underscore                              = "%s_%d", "_"
-	idVar, valueVar                                         = "id", "v"
-	bits16                                                  = 16
+	binHeaderFile, binSourceFile                                                   = "canon_c_bin.h", "canon_c_bin.c"
+	binStemText, binStemTexts, binStemRefusals                                     = "text", "texts", "refusals"
+	binStemRefuse, binStemRefuseText, binStemRefuseNumber                          = "refuse", "refuse_text", "refuse_number"
+	binStemRefuseArm, binStemRefuseRow                                             = "refuse_arm", "refuse_row"
+	binStemOutside64, binStemOutside32                                             = "outside_f64", "outside_f32"
+	binStemLiteral, binStemLiteralBytes, binStemLiteralEnds                        = "literal", "literal_bytes", "literal_ends"
+	binStemIsLiteral, binStemDefine, binStemHeld                                   = "is_literal", "define", "held"
+	binStemJudge, binStemFill, binStemSkip, binStemPeek, binStemZero, binStemPlain = "judge", "fill", "skip", "peek", "zero", "plain"
+	binStemKeys, binStemMember, binStemCodes                                       = "keys", "member", "codes"
+	binStemPresent, binStemSeen, binStemHold, binStemElement                       = "present", "seen", "hold", "element"
+	binStemCompareStrs, binStemCompareVarints                                      = "compare_strs", "compare_varints"
+	binStemStep, binStemPass, binStemAbove, binStemDown, binStemUp, binStemLevels  = "step", "pass", "above", "down", "up", "levels"
+	numberedFormat, underscore                                                     = "%s_%d", "_"
+	idVar, valueVar                                                                = "id", "v"
+	bits16                                                                         = 16
 )
 
 // The variants of E8154 a generated reader refuses with (BINARY.md §6.6), whose texts diag holds, as canon_bin_code's enumerators name them, CANON_BIN_ aside (CBR-09), and what starts a site's place in one.
@@ -421,27 +419,26 @@ const (
 
 // The checks of a row (CBR-02): their parameters beside the cursor and what is passed for them, the locals, the bit area, the words a record's notes keep, the reads and the tests.
 const (
-	binKeysVar, binKeysDeclare, binKeysParam, binKeysArg     = "k", "const canon_bin_keys *k", ", const canon_bin_keys *k", ", k"
-	binFirstVar, binFirstDeclare, binFirstParam, binFirstArg = "key", "const uint8_t **key", ", const uint8_t **key", ", key"
-	binFirstSet                                              = "*key = c->p;"
-	binBitsVar, binBitsParam                                 = "bits", "const uint8_t *bits"
-	binWordsVar, binWordsParam, binWordsDeclFormat           = "n", "uint32_t *n", "uint32_t n[%d];"
-	binPlacesVar, binPlacesParam, binPlacesDeclFormat        = "q", "const uint8_t **q", "const uint8_t *q[%d];"
-	binWordFormat, binPlaceAtFormat                          = "n[%d]", "q[%d]"
-	binLocalStem, binAtStem                                  = "x", "at"
-	binOffsetCall, binAreaAt, binBackFormat                  = "canon_bin_offset(c)", "(uint32_t)(bits - c->file)", "canon_bin_offset(c) - %du"
-	binBitFormat, binUnlessFormat                            = "canon_bin_bit(bits, %du)", "if (!%s) return %s;"
-	binPairFormat, binNot, binPairBits                       = "!%s && %s", "!", 2 // a value's bit follows its presence bit in Plan.Pairs
-	binSameFormat, binDiffersFormat, binFromFormat           = "%s == %s", "%s != %s", "%s >= %s"
-	binItemBool, binItemF64, binItemF32, binItemStr          = "byte01", "f64", "f32", "str"
-	binOutsideFormat, binPlaceFormat                         = "%[1]s(canon_bin_le%[2]d(c->p - %[3]d), %[4]s, %[5]s)", "UINT%d_C(0x%x)"
-	binLengthFormat, binMaxFile                              = "(uint32_t)%s.len", 1 << 30 // BINARY.md §7's largest file
-	binNotHeldFormat, binMissFormat                          = "!%s(%s)", "!%s(%s, &%s)"
-	binIsLiteralFormat, binCaseLabelFormat                   = "%s(%s, %du, %du)", "case %du: "
-	binBoolNameFormat                                        = "canon_str_of(%s != 0u ? \"true\" : \"false\")"
-	binPeekNone, binPeekCallFormat                           = "UINT32_MAX", "%s(q[%d])"
-	binPlainBytes                                            = 128 // kept words and places past which clang zeroes them with a call (CBR-13)
-	binPartLines                                             = 2   // a part's own lines: its return, or its place read and kept
+	binScratchVar, binScratchDeclare                = "s", "canon_bin_scratch *s"
+	binKeysVar, binKeysDeclare                      = "k", "const canon_bin_keys *k"
+	binFirstVar, binFirstDeclare, binFirstSet       = "key", "const uint8_t **key", "*key = c->p;"
+	binBitsVar, binBitsParam                        = "bits", "const uint8_t *bits"
+	binWordsVar, binWordsParam, binWordsDeclFormat  = "n", "uint32_t *n", "uint32_t n[%d];"
+	binWordFormat, binDifferWord                    = "n[%d]", 2 // a noted tag's third word: the offset of the first that differs
+	binLocalStem, binAtStem                         = "x", "at"
+	binOffsetCall, binAreaAt, binBackFormat         = "canon_bin_offset(c)", "(uint32_t)(bits - c->file)", "canon_bin_offset(c) - %du"
+	binBitFormat, binUnlessFormat                   = "canon_bin_bit(bits, %du)", "if (!%s) return %s;"
+	binPairFormat, binNot, binPairBits              = "!%s && %s", "!", 2 // a value's bit follows its presence bit in Plan.Pairs
+	binSameFormat, binDiffersFormat, binFromFormat  = "%s == %s", "%s != %s", "%s >= %s"
+	binItemBool, binItemF64, binItemF32, binItemStr = "byte01", "f64", "f32", "str"
+	binOutsideFormat, binPlaceFormat                = "%[1]s(canon_bin_le%[2]d(c->p - %[3]d), %[4]s, %[5]s)", "UINT%d_C(0x%x)"
+	binLengthFormat, binMaxFile                     = "(uint32_t)%s.len", 1 << 30 // BINARY.md §7's largest file
+	binNotHeldFormat, binMissFormat                 = "!%s(%s)", "!%s(%s, &%s)"
+	binIsLiteralFormat, binCaseLabelFormat          = "%s(%s, %du, %du)", "case %du: "
+	binBoolNameFormat                               = "canon_str_of(%s != 0u ? \"true\" : \"false\")"
+	binPeekNone                                     = "UINT32_MAX"
+	binPlainBytes                                   = 128 // kept words past which clang zeroes them with a call (CBR-13)
+	binPartLines                                    = 2   // a part's own lines: its return, or its place read and kept
 )
 
 // The most stack an open takes (CBR-07), a bound over every reference row at -O2 and -Os, frames and return addresses, each beside the most the data fixtures and the long packages take there.
@@ -450,7 +447,24 @@ const (
 	binStackLevel  = 160 // one function checking a class or a part of it, its kept words aside: 128 measured, and 144 in a part of a hundred fields (gcc x86-64 -Os)
 	binStackCopies = 2   // what a class keeps for its notes: once in its array, once where gcc and clang spill it
 	binWordBytes   = 4   // a kept ordinal or offset
-	binPlaceBytes  = 8   // a kept place, a pointer of 64 bits
+	binStackLoop   = 64  // what one loop inside another keeps
+)
+
+// The collections of a row (CBR-02, CBR-08, CBS-06): the members a set on the stack holds, a set's name and size, the steps over one, a mask's count, a read refused.
+const (
+	binSetMembers, binSetStem           = 512, "set"
+	binSetBytesFormat, binSkipSetFormat = "(%s + 7u) / 8u", "p += (%s + 7u) / 8u;"
+	binMaskCountFormat                  = "canon_c_popcount64(%s)"
+	binNotReadFormat                    = "!%s(c%s)"
+	outValue                            = "(*out)"
+)
+
+// The levels of a recursive type (CBR-07): the array an accessor steps in, a word of a level, the state it goes on from, its class, its part, which a mark stands for until the parts are cut, and the place in it; the most parts and places, a part's own lines.
+const (
+	binLevelsVar, binLevelsParam                = "words", "uint32_t *words"
+	binStepWordFormat, binStepPart, binPartMark = "w[%d]", "%02x", "@@"
+	binStateFormat, binArmFormat, binFirstPart  = "0x%x%s%03xu", "0x%x%su", "00"
+	binStepParts, binStepBacks, binStepLines    = 1 << 8, 1<<12 - 1, 10
 )
 
 // The reads of checked bytes (CBR-04): each item's, the steps over one, a view's fill and its presence bytes.
@@ -458,11 +472,11 @@ const (
 	binGetSigned, binGetUnsigned, binGetStr        = "canon_bin_get_svarint(&p)", "canon_bin_get_uvarint(&p)", "canon_bin_get_str(&p)"
 	binOrdinalCall, binNextBool, binGetFloatFormat = "(uint32_t)canon_bin_get_uvarint(&p)", "*p++ != 0u", "canon_bin_get_f%d(&p, &%s);"
 	binSkipVarint, binSkipBytesFormat              = "canon_bin_skip_varint(&p);", "p += %du;"
-	binSkipStr, binSkipCallFormat                  = "(void)canon_bin_get_str(&p);", "%s(&p);"
+	binSkipStr, binSkipCallFormat                  = "(void)canon_bin_get_str(&p);", "%s(&p%s);"
 	binFileVar, binFileDeclare, binUnusedFile      = "b", "const uint8_t *b", "    (void)b;\n"
-	binFillCallFormat, binFillPartCallFormat       = "%s(b, &p, &%s);", "    %s(&p, out%s);\n"
+	binFillCallFormat, binFillPartCallFormat       = "%s(b, &p, &%s%s);", "    %s(&p, out%s);\n"
 	binZeroCallFormat, binZeroPartCallFormat       = "%s(b, &%s);", "    %s(b, out);\n"
-	binBitsHere                                    = "    const uint8_t *bits = p;\n"
+	binHereFormat, binBitsHere                     = "const uint8_t *p = %s;", "    const uint8_t *bits = p;\n"
 	binHasSetFormat, binBitOr                      = "out->%s[%d] = (uint8_t)%s;", " | "
 	binEmptyFormat                                 = "canon_c_str(%s, 0u, 0u)"
 	binDefineSetFormat, binLiteralAtFormat         = "(void)%s(%s, %s, &%s);", "%s(%du + s - 1u)"
@@ -471,11 +485,12 @@ const (
 // A data value's container and accessors (CBR-01, CBR-03, CBR-04): its members and the places of a checked head they hold, its open's words, its accessors' arguments and reads.
 const (
 	binMemberPrefix                                        = "v->"
-	binHeadHead, binHeadRows, binHeadDir                   = "h.head", "h.k.rows", "h.dir"
-	binHeadKeys, binHeadText, binHeadOrder, binHeadRetired = "h.k.keys", "h.k.text", "h.k.order", "h.retired"
+	binHeadHead, binHeadRows, binHeadDir                   = "h->head", "h->k.rows", "h->dir"
+	binHeadKeys, binHeadText, binHeadOrder, binHeadRetired = "h->k.keys", "h->k.text", "h->k.order", "h->retired"
 	binOpenParams, binOpenArgs                             = "%s *v, const uint8_t *bytes, size_t len, canon_bin_error *err", "v, bytes, len, err"
+	binOpenScratchParams, binOpenScratchArgs               = "%s *v, const uint8_t *bytes, size_t len, uint32_t *scratch, size_t scratch_bytes, canon_bin_error *err", "v, bytes, len, scratch, scratch_bytes, err"
 	binExpectFormat, binIDArg, binReadsMark                = "{%s, %s, %du, (uint8_t)%s, (uint8_t)%s}", "&id", "@reads@"
-	binJudgeRowFormat, binHeadKeysArg, binRowFirstArg      = "            if (!%s(&c%s)) return false;\n", ", &h.k", ", &key"
+	binJudgeRowFormat, binHeadKeysArg, binRowFirstArg      = "            if (!%s(&c%s)) return false;\n", "&h->k", "&key"
 	binEnterRow                                            = "            if (!canon_bin_enter(&c)) return false;\n"
 	binFindArgs, binGetArgs, binFindStr, binFindInt        = "v, key, out", "v, id", "canon_bin_find_str", "canon_bin_find_int"
 	binKeysDecl, binKeysSetFormat, binOrdinalOfFormat      = "    canon_bin_keys k;\n", "%s(v, &k);", "(int64_t)%s(%s)"

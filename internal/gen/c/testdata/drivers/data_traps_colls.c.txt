@@ -1,0 +1,205 @@
+/* Every wrong use of a handle CBR-04 names, under a trap handler that comes back: a line for each one that does not trap, then the counts. */
+#include <setjmp.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include "bags/bags.gen.h"
+#include "nested/nested.gen.h"
+#include "trees/trees.gen.h"
+
+static jmp_buf back;
+static int trapped, went;
+
+void data_trap(void) { longjmp(back, 1); }
+
+/* The containers, their first rows' views, the handles tried and what reads write to: they live past every longjmp. */
+static struct {
+    bags_Bags bags;
+    bags_Nests nests;
+    bags_Maps maps;
+    nested_Tables tables;
+    nested_Deps deps;
+    nested_Cells cells;
+    trees_Dirs dirs;
+    trees_Holders holders;
+    bags_BagView bag;
+    bags_NestView nest;
+    bags_MapsView by;
+    nested_TablesView table;
+    nested_DepsView dep;
+    nested_CellsView cell;
+    trees_DirView dir;
+    trees_HolderView holder;
+    trees_DirView child;
+    trees_TreeView tree;
+    bags_PartView part;
+    own_SpotView spot;
+    hollow_ShapeView shape;
+    nested_RowView row;
+    nested_PickView pick;
+    canon_list l;
+    canon_map m;
+    canon_rec h;
+    canon_cursor cur;
+    canon_str s;
+    int64_t n;
+    double f;
+    bool b;
+    uint32_t i;
+    canon_bin_error err;
+    uint8_t bytes[8][4096];
+    size_t len[8];
+} s;
+static const uint8_t elsewhere[8];
+
+#define TRAPS(call) do { \
+    if (setjmp(back) == 0) { call; printf("no trap: %%s\n", #call); } \
+    else { trapped++; } \
+} while (0)
+
+/* call at index s.i of handle h, saved in at: past its last element, and of a handle of another place, of none, and of one the container's end is before. */
+#define INDEXED(h, from, file, call) do { \
+    h = from; \
+    if (h.n_ == 0u) abort(); \
+    s.i = h.n_ - 1u; \
+    if (setjmp(back) == 0) { call; went++; } else { printf("a trap: %%s\n", #call); } \
+    s.i = h.n_; \
+    TRAPS(call); \
+    s.i = UINT32_MAX; \
+    TRAPS(call); \
+    s.i = 0u; \
+    PLACED(h, file, call); \
+} while (0)
+#define PLACED(h, file, call) do { \
+    h.p_ = elsewhere; \
+    TRAPS(call); \
+    h.p_ = NULL; \
+    TRAPS(call); \
+    h.p_ = s.bytes[file] + s.len[file]; \
+    TRAPS(call); \
+} while (0)
+
+static void load(int i, const char *path) {
+    FILE *const f = fopen(path, "rb");
+    if (f == NULL) abort();
+    s.len[i] = fread(s.bytes[i], 1u, sizeof s.bytes[i], f);
+    if (fclose(f) != 0) abort();
+}
+
+/* Opens value V of package P from file i, with the scratch it says it needs. */
+#define OPEN(P, V, v, i) do { \
+    size_t need; \
+    uint32_t *words; \
+    if (!P##_##V##_ScratchSize(s.bytes[i], s.len[i], &need, &s.err)) abort(); \
+    words = malloc(need); \
+    if (words == NULL && need != 0u) abort(); \
+    if (!P##_##V##_Open(&s.v, s.bytes[i], s.len[i], words, need, &s.err)) abort(); \
+    free(words); \
+} while (0)
+
+static void lists(void) {
+    INDEXED(s.l, s.bag.ints, 0, s.n = bags_Bags_Ints_At(&s.bags, s.l, s.i));
+    INDEXED(s.l, s.bag.bools, 0, s.b = bags_Bags_Bools_At(&s.bags, s.l, s.i));
+    INDEXED(s.l, s.bag.texts, 0, s.s = bags_Bags_Texts_At(&s.bags, s.l, s.i));
+    INDEXED(s.l, s.bag.floats, 0, s.f = bags_Bags_Floats_At(&s.bags, s.l, s.i));
+    INDEXED(s.l, s.bag.flags, 0, (void)bags_Bags_Flags_At(&s.bags, s.l, s.i));
+    INDEXED(s.l, s.nest.grid, 1, (void)bags_Nests_Grid_At(&s.nests, s.l, s.i));
+    INDEXED(s.l, s.nest.parts, 1, bags_Nests_Parts_ReadAt(&s.nests, s.l, s.i, &s.part));
+    INDEXED(s.l, s.nest.ints, 1, (void)bags_Nests_Ints_At(&s.nests, s.l, s.i, &s.n));
+    INDEXED(s.l, s.nest.bools, 1, (void)bags_Nests_Bools_At(&s.nests, s.l, s.i, &s.b));
+    INDEXED(s.l, s.nest.mayParts, 1, (void)bags_Nests_MayParts_ReadAt(&s.nests, s.l, s.i, &s.part));
+    INDEXED(s.l, s.nest.husks, 1, s.b = bags_Nests_Husks_ReadAt(&s.nests, s.l, s.i));
+    INDEXED(s.l, s.nest.byKind, 1, bags_Nests_ByKind_ReadAt(&s.nests, s.l, s.i, &s.part));
+    INDEXED(s.l, s.nest.maps, 1, (void)bags_Nests_Maps_At(&s.nests, s.l, s.i));
+    INDEXED(s.l, s.dep.picks, 4, (void)nested_Deps_Picks_AtNum(&s.deps, s.l, s.i, &s.n));
+    INDEXED(s.l, s.dep.picks, 4, (void)nested_Deps_Picks_AtText(&s.deps, s.l, s.i, &s.s));
+}
+
+static void maps(void) {
+    INDEXED(s.m, s.by.ints, 2, (void)bags_Maps_Ints_KeyAt(&s.maps, s.m, s.i));
+    INDEXED(s.m, s.by.ints, 2, s.n = bags_Maps_Ints_ValueAt(&s.maps, s.m, s.i));
+    INDEXED(s.m, s.by.bools, 2, s.b = bags_Maps_Bools_ValueAt(&s.maps, s.m, s.i));
+    INDEXED(s.m, s.by.texts, 2, (void)bags_Maps_Texts_ValueAt(&s.maps, s.m, s.i, &s.s));
+    INDEXED(s.m, s.by.parts, 2, bags_Maps_Parts_ReadValueAt(&s.maps, s.m, s.i, &s.part));
+    INDEXED(s.m, s.by.mayParts, 2, (void)bags_Maps_MayParts_ReadValueAt(&s.maps, s.m, s.i, &s.part));
+    INDEXED(s.m, s.by.husks, 2, s.b = bags_Maps_Husks_ReadValueAt(&s.maps, s.m, s.i));
+    INDEXED(s.m, s.dir.by, 6, s.s = trees_Dirs_By_KeyAt(&s.dirs, s.m, s.i));
+    INDEXED(s.m, s.dir.by, 6, trees_Dirs_By_ReadValueAt(&s.dirs, s.m, s.i, &s.child));
+}
+
+static void tables(void) {
+    INDEXED(s.l, s.table.rows, 3, s.s = nested_Tables_Rows_Key(&s.tables, s.l, s.i));
+    INDEXED(s.l, s.table.rows, 3, s.b = nested_Tables_Rows_Retired(&s.tables, s.l, s.i));
+    INDEXED(s.l, s.table.rows, 3, nested_Tables_Rows_ReadAt(&s.tables, s.l, s.i, &s.row));
+    INDEXED(s.l, s.table.husks, 3, s.s = nested_Tables_Husks_Key(&s.tables, s.l, s.i));
+    INDEXED(s.l, s.dir.has, 6, trees_Dirs_Has_ReadAt(&s.dirs, s.l, s.i, &s.child));
+    INDEXED(s.l, s.dir.of, 6, trees_Dirs_Of_ReadAt(&s.dirs, s.l, s.i, &s.child));
+}
+
+/* Cells: a parameter past its type, and a handle of another place. */
+static void cells(void) {
+    s.l = s.cell.price;
+    TRAPS(s.n = nested_Cells_PriceCell(&s.cells, s.l, (nested_Kind)3));
+    TRAPS(s.n = nested_Cells_PriceCell(&s.cells, s.l, (nested_Kind)-1));
+    TRAPS(s.b = nested_Cells_HeavyCell(&s.cells, s.cell.heavy, (own_Metal)(own_Metal_iron + 256)));
+    PLACED(s.l, 5, s.n = nested_Cells_PriceCell(&s.cells, s.l, nested_Kind_num));
+    s.l = s.cell.spot;
+    PLACED(s.l, 5, nested_Cells_ReadSpotCell(&s.cells, s.l, true, &s.spot));
+    s.l = s.holder.at;
+    TRAPS(trees_Holders_ReadAtCell(&s.holders, s.l, (trees_Kind)3, &s.tree));
+    PLACED(s.l, 7, trees_Holders_ReadAtCell(&s.holders, s.l, trees_Kind_num, &s.tree));
+}
+
+/* A recursive value's handle: the one an absent value has, one that ends past the file, and one of another place. */
+static void recs(void) {
+    trees_Dirs_Has_ReadAt(&s.dirs, s.dir.has, 0u, &s.child);
+    s.h.p_ = s.dir.of.p_;
+    s.h.at_ = 1u;
+    trees_Dirs_ReadRec(&s.dirs, s.h, &s.child);
+    went++;
+    s.h.at_ = 0u;
+    TRAPS(trees_Dirs_ReadRec(&s.dirs, s.h, &s.child));
+    s.h.at_ = UINT32_MAX;
+    TRAPS(trees_Dirs_ReadRec(&s.dirs, s.h, &s.child));
+    s.h.at_ = 1u;
+    PLACED(s.h, 6, trees_Dirs_ReadRec(&s.dirs, s.h, &s.child));
+}
+
+/* Cursors over a handle of another place. */
+static void cursors(void) {
+    s.l = s.bag.ints;
+    PLACED(s.l, 0, bags_Bags_Ints_Begin(&s.bags, s.l, &s.cur));
+    bags_Bags_Ints_Begin(&s.bags, s.bag.ints, &s.cur);
+    PLACED(s.cur, 0, (void)bags_Bags_Ints_Next(&s.bags, &s.cur, &s.n));
+    s.m = s.dir.by;
+    PLACED(s.m, 6, trees_Dirs_By_Begin(&s.dirs, s.m, &s.cur));
+}
+
+int main(int argc, char **argv) {
+    int i;
+    if (argc != 9) return 2;
+    for (i = 0; i < 8; i++) load(i, argv[i + 1]);
+    if (!bags_Bags_Open(&s.bags, s.bytes[0], s.len[0], &s.err)) return 3;
+    if (!bags_Nests_Open(&s.nests, s.bytes[1], s.len[1], &s.err)) return 3;
+    if (!bags_Maps_Open(&s.maps, s.bytes[2], s.len[2], &s.err)) return 3;
+    OPEN(nested, Tables, tables, 3);
+    if (!nested_Deps_Open(&s.deps, s.bytes[4], s.len[4], &s.err)) return 3;
+    OPEN(nested, Cells, cells, 5);
+    OPEN(trees, Dirs, dirs, 6);
+    OPEN(trees, Holders, holders, 7);
+    bags_Bags_Read(&s.bags, bags_Bags_At(&s.bags, 0u), &s.bag);
+    bags_Nests_Read(&s.nests, bags_Nests_At(&s.nests, 0u), &s.nest);
+    bags_Maps_Read(&s.maps, &s.by);
+    nested_Tables_Read(&s.tables, nested_Tables_At(&s.tables, 0u), &s.table);
+    nested_Deps_Read(&s.deps, nested_Deps_At(&s.deps, 0u), &s.dep);
+    nested_Cells_Read(&s.cells, nested_Cells_At(&s.cells, 0u), &s.cell);
+    trees_Dirs_Read(&s.dirs, trees_Dirs_At(&s.dirs, 0u), &s.dir);
+    trees_Holders_Read(&s.holders, trees_Holders_At(&s.holders, 0u), &s.holder);
+    lists();
+    maps();
+    tables();
+    cells();
+    recs();
+    cursors();
+    printf("%%d trapped, %%d right\n", trapped, went);
+    return 0;
+}

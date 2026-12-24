@@ -1,0 +1,12 @@
+/* How many of the first n bits of a set are set. */
+static uint32_t %[1]s(const uint8_t *bits, uint32_t n) {
+    uint32_t count = 0u;
+    for (; n >= 64u; n -= 64u) {
+        count += canon_c_popcount64(canon_bin_le64(bits));
+        bits += 8;
+    }
+    for (uint32_t i = 0u; i < n; ++i) {
+        if (canon_bin_bit(bits, i)) ++count;
+    }
+    return count;
+}

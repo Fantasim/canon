@@ -57,7 +57,15 @@ func dataTree(t *testing.T, sources map[string]string) string {
 	return dir
 }
 
-var runtimeSymbol = regexp.MustCompile("^canon_bin_[a-z0-9_]+_" + cruntime.BinStamp + "$")
+// offsetTable is what a reader naming a function of the runtime by its address leaves the linker to define.
+const offsetTable = "_GLOBAL_OFFSET_TABLE_"
+
+// The names a fixture's reader leaves undefined: the runtime's, and those of the packages it names; and an accessor giving a Float, which no row without its registers compiles (DECISIONS 750 (5)).
+var (
+	runtimeSymbol = regexp.MustCompile("^canon_bin_[a-z0-9_]+_" + cruntime.BinStamp + "$")
+	owned         = regexp.MustCompile("^(own|far|single|trees)_")
+	givesFloat    = regexp.MustCompile(`(?m)^(static inline )?(double|float) \w+\(`)
+)
 
 // sitesOf are the sites the refusals of each fixture's readers name, by package.
 func sitesOf(t *testing.T, b *dataBuild) map[string][]string {
@@ -77,6 +85,10 @@ func TestCBinSymbols(t *testing.T) {
 	dir, sites := dataTree(t, nil), sitesOf(t, dataProject(t))
 	for i, row := range readerRows(t) {
 		for _, name := range dataNames {
+			if slices.Contains(row.Flags, generalRegsOnly) && givesFloat.Match(dataProject(t).c[name+"/"+name+".gen.h"]) {
+				t.Logf("%s: %s gives a Float by value", row.Name, name)
+				continue
+			}
 			for j, flags := range [][]string{{"-O2"}, {"-Os", noText}} {
 				t.Run(row.Name+" "+name+strings.Join(flags, ""), func(t *testing.T) {
 					t.Parallel()
@@ -84,7 +96,7 @@ func TestCBinSymbols(t *testing.T) {
 					writeInto(t, dir, map[string][]byte{src: []byte("#include \"" + name + ".gen.c\"\n")})
 					obj := cc.Object(t, dir, row, src, flags...)
 					bad := slices.DeleteFunc(row.Unexpected(cc.UndefinedSymbols(t, obj)), func(s string) bool {
-						return runtimeSymbol.MatchString(s) || strings.HasPrefix(s, "own_") || strings.HasPrefix(s, "far_")
+						return s == offsetTable || runtimeSymbol.MatchString(s) || owned.MatchString(s)
 					})
 					if len(bad) > 0 {
 						t.Errorf("%s leaves %v undefined", row.Name, bad)

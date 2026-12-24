@@ -27,11 +27,24 @@ func (r *reader) zero(w *writer, depth int, lv string, t *ir.TypeRef) {
 	if err != nil {
 		r.fail(lv)
 	}
+	if typ == listType || typ == mapType {
+		w.line(depth, "%[1]s.p_ = b; %[1]s.at_ = 0u; %[1]s.n_ = 0u;", lv) // in the file, as an empty one's
+		return
+	}
 	zero := fmt.Sprintf(binEmptyFormat, binFileVar)
 	if typ != strType {
 		zero = (&walker{}).zero(typ)
 	}
 	w.line(depth, assignFormat, lv, zero)
+}
+
+// zeroMember writes a view's member of type t as absent: a canon_rec, which a cut is, holds no place (CS-17).
+func (r *reader) zeroMember(w *writer, depth int, lv string, t *ir.TypeRef, cut bool) {
+	if cut {
+		w.line(depth, "%[1]s.p_ = NULL; %[1]s.at_ = 0u;", lv)
+		return
+	}
+	r.zero(w, depth, lv, t)
 }
 
 // zeroDependent writes the dependent view target starts as zero: its branch 0, every define arm's value, then branch 0's arm (DECISIONS 747 (3), 751 (2)).
@@ -56,7 +69,7 @@ func (r *reader) zeroer(t ir.Type) string {
 	}
 	switch x := t.(type) {
 	case *ir.Record:
-		r.made[key] = r.cutZero(binStemZero+underscore+x.QName(), r.g.plan(x).ViewName(x), r.zeroUnits(class{x, x.QName(), x.Doc, x.Fields, x.Methods}))
+		r.made[key] = r.cutZero(binStemZero+underscore+x.QName(), r.g.plan(x).ViewName(x), r.zeroUnits(recordClass(x)))
 	case *ir.Variant:
 		r.made[key] = r.zeroVariant(x)
 	}
@@ -69,7 +82,7 @@ func (r *reader) zeroVariant(x *ir.Variant) string {
 	var w writer
 	w.line(1, assignFormat, cruntime.CParamOut+arrow+cruntime.CMemberKind, fmt.Sprintf(castFormat, pl.KindName(x), zeroText))
 	units := []string{w.String()}
-	if c := (class{first, x.QName() + qnameSep + first.Name, first.Doc, first.Fields, first.Methods}); !r.g.pl.Viewless(first) {
+	if c := caseClass(x, first); !r.g.pl.Viewless(first) {
 		stem := binStemZero + underscore + c.qname
 		units = append(units, indent+fmt.Sprintf(binZeroCallFormat, r.cutZero(stem, pl.ViewName(first), r.zeroUnits(c)), cruntime.CParamOut+arrow+cruntime.CMemberAs+dot+pl.ViewCaseMember(first))+newline)
 	}
@@ -84,9 +97,9 @@ func (r *reader) zeroUnits(c class) []string {
 		r.fail(c.qname)
 	}
 	var units []string
-	add := func(lv string, t *ir.TypeRef, value string) {
+	add := func(lv string, t *ir.TypeRef, cut bool, value string) {
 		var w writer
-		r.zero(&w, 1, lv, t)
+		r.zeroMember(&w, 1, lv, t, cut)
 		if value != "" {
 			w.line(1, assignFormat, value, zeroText)
 		}
@@ -100,13 +113,17 @@ func (r *reader) zeroUnits(c class) []string {
 		if ir.DefinesRef(f.Type) {
 			value = out + pl.ViewValueMember(f)
 		}
-		add(out+pl.ViewMember(f), &f.Type, value)
+		add(out+pl.ViewMember(f), &f.Type, r.g.cutClass(c.qname, f), value)
 	}
 	for _, fn := range c.fns {
 		if !r.g.pl.HoldsResult(fn) {
 			continue
 		}
-		add(out+pl.ViewResultMember(fn), bare(&fn.Result), "")
+		t := bare(&fn.Result)
+		if len(fn.Params) > 0 {
+			t = cellsType(fn)
+		}
+		add(out+pl.ViewResultMember(fn), t, false, "")
 	}
 	var has writer
 	for i := range (bits + bitsPerByte - 1) / bitsPerByte {

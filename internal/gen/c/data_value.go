@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/fantasim/canonlang/internal/binwire"
 	cruntime "github.com/fantasim/canonlang/internal/gen/c/runtime"
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
@@ -47,9 +48,21 @@ var (
 	binReadValueText string
 	//go:embed text/bin/open_doc.txt
 	binOpenDocText string
+	//go:embed text/bin/open_rows.txt
+	binOpenRowsText string
+	//go:embed text/bin/open_scratch.txt
+	binOpenScratchText string
+	//go:embed text/bin/check_file.txt
+	binCheckFileText string
+	//go:embed text/bin/scratch_size.txt
+	binScratchSizeText string
+	//go:embed text/bin/scratch_doc.txt
+	binScratchDocText string
+	//go:embed text/bin/size_doc.txt
+	binSizeDocText string
 )
 
-// dataValue is one value of a data emit being written: its names, its row's record, its key column, its header text and the bases of the names it stamps (CS-04).
+// dataValue is one value of a data emit being written: its names, its row's record, its key column, whether it takes a scratch (CBR-08), its header text and the bases of the names it stamps (CS-04).
 type dataValue struct {
 	r         *reader
 	v         *ir.Value
@@ -58,6 +71,9 @@ type dataValue struct {
 	column    keyForm // the head's key column, its wire type Bool for none
 	field     *ir.Field
 	members   []contextMember
+	scratch   bool
+	checked   int // the words of a level of its recursive values as its open checks them, 0 for none (CBR-07)
+	passed    int // and as its accessors step over them
 	h, inl    writer
 	bases     []string
 }
@@ -67,10 +83,10 @@ type contextMember struct{ name, from string }
 
 // value writes value v's block, its open and its accessors.
 func (r *reader) value(v *ir.Value) error {
-	if err := r.unbuilt(v); err != nil {
-		return err
+	if v.Reload {
+		return ErrDataReload
 	}
-	d := &dataValue{r: r, v: v, root: r.g.pl.RootPosition(v), typ: r.g.pl.Container(v)}
+	d := &dataValue{r: r, v: v, root: r.g.pl.RootPosition(v), typ: r.g.pl.Container(v), scratch: r.g.pl.TakesScratch(v)}
 	t := &v.Type
 	if ir.IsContainer(v) {
 		t = v.Type.Elem
@@ -87,6 +103,7 @@ func (r *reader) value(v *ir.Value) error {
 		d.words()
 	}
 	d.read()
+	(&dataWalk{d: d, segments: map[ir.Type]bool{}}).root(rec)
 	d.close(t)
 	return r.g.err
 }
@@ -145,6 +162,14 @@ type word struct{ doc, ret, name, params, args, body string }
 // add declares accessor w in the header and defines it in .gen.c; the wrapper of the value's open reads the stamps in place of binReadsMark.
 func (d *dataValue) add(w word, reads string) {
 	g := d.r.g
+	if _, names := usedIn(w.body, binLevelsParameter); names != "" {
+		words := d.passed
+		if w.name == d.r.g.pl.Accessor(d.root, cruntime.CScratchSize) {
+			words = d.checked
+		}
+		w.body = fmt.Sprintf("    uint32_t words[CANON_BIN_LEVELS * %du];\n", words) + w.body
+		w.doc = strings.TrimPrefix(w.doc+newline+fmt.Sprintf("Of the stack it takes, %d bytes hold the levels of a recursive value, whatever the file.", binwire.MaxDepth*words*binWordBytes), newline)
+	}
 	d.bases = append(d.bases, w.name)
 	stamped := g.pl.Stamped(w.name, zeroStamp)
 	d.inl.line(0, prototypeFormat, w.ret, stamped, w.params)
@@ -229,9 +254,8 @@ func (g *gen) reach(t *ir.TypeRef, met map[ir.Type]bool, names *[]string) {
 	}
 }
 
-// open writes the value's open (CBR-01, CBR-02, CBR-09): the container left empty, the head, the row count's refinement at offset 20, then every row of every chunk, and only then the container.
+// open writes the value's open (CBR-01, CBR-02, CBR-09): the container left empty, the head and every row checked, and only then the container. One that takes a scratch checks them in a function its ScratchSize calls too (CBR-08).
 func (d *dataValue) open() {
-	r := d.r
 	var empty, kept writer
 	empty.line(1, assignFormat, binMemberPrefix+cruntime.CMemberBytes, nullText)
 	kept.line(1, assignFormat, binMemberPrefix+cruntime.CMemberBytes, cruntime.CParamBytes)
@@ -239,14 +263,45 @@ func (d *dataValue) open() {
 		empty.line(1, assignFormat, binMemberPrefix+m.name, zeroRow)
 		kept.line(1, assignFormat, binMemberPrefix+m.name, m.from)
 	}
+	rows := d.rows()
+	d.checked, d.passed = d.r.levelsOf(d.rowType())
+	w := word{ret: boolType, name: d.r.g.pl.Accessor(d.root, cruntime.COpen), params: fmt.Sprintf(binOpenParams, d.typ), args: binOpenArgs}
+	w.doc = fmt.Sprintf(binOpenDocText, d.v.Name, d.r.stackOf(d))
+	if !d.scratch {
+		w.body = fmt.Sprintf(binOpenText, empty.String(), rows, kept.String())
+		d.add(w, binReadsMark)
+		return
+	}
+	plain := "canon_bin_scratch s;\n"
+	held, own, measured, bytes := plain, binScratchVar, plain, 0
+	bound := ""
+	if d.checked > 0 {
+		bound = fmt.Sprintf(" and %d for each of the %d levels a value may have", d.checked*binWordBytes, binwire.MaxDepth)
+		m := d.r.use(binStemLevels)
+		held, own = m+" m;\n    m.end = NULL;\n", "m.s"
+		measured = m + " m;\n    m.end = words;\n"
+		bytes = binwire.MaxDepth * d.checked * binWordBytes
+	}
+	check, size := d.r.name("check_"+d.root), d.r.g.pl.Accessor(d.root, cruntime.CScratchSize)
+	d.r.fns.blank()
+	d.r.fns.write(fmt.Sprintf(binCheckFileText, check, d.v.Name, rows))
+	w.doc += fmt.Sprintf(binScratchDocText, size, bound)
+	w.params, w.args = fmt.Sprintf(binOpenScratchParams, d.typ), binOpenScratchArgs
+	w.body = fmt.Sprintf(binOpenScratchText, empty.String(), check, kept.String(), held, own)
+	d.add(w, binReadsMark)
+	d.add(word{
+		doc: fmt.Sprintf(binSizeDocText, w.name, d.r.stackOf(d)+bytes), ret: boolType, name: size,
+		params: "const uint8_t *bytes, size_t len, size_t *need, canon_bin_error *err", args: "bytes, len, need, err",
+		body: fmt.Sprintf(binScratchSizeText, check, measured, own),
+	}, "")
+}
+
+// rows checks a file whole: its head, the row count's refinement at offset 20, then every row of every chunk.
+func (d *dataValue) rows() string {
 	id, idArg := d.id()
 	lo, hi := d.keyRange()
 	expect := fmt.Sprintf(binExpectFormat, lo, hi, len(d.v.Schema), d.fileKind(), d.keysForm())
-	body := fmt.Sprintf(binOpenText, expect, quote(d.v.Schema, true), id, empty.String(), idArg, d.count(), d.row(), kept.String())
-	d.add(word{
-		doc: fmt.Sprintf(binOpenDocText, d.v.Name, r.stackOf(d)), ret: boolType, name: r.g.pl.Accessor(d.root, cruntime.COpen),
-		params: fmt.Sprintf(binOpenParams, d.typ), args: binOpenArgs, body: body,
-	}, binReadsMark)
+	return fmt.Sprintf(binOpenRowsText, expect, quote(d.v.Schema, true), id, idArg, d.count(), d.row())
 }
 
 // fileKind and keysForm are what the head says of the value (BINARY.md §5.1, §5.5).
@@ -290,8 +345,8 @@ func (d *dataValue) count() string {
 // row checks one row: its record, that no byte of it is left (`rowLength`), then its key field or its code field against the head (`keyField`, `codeField`; BINARY.md §6.2).
 func (d *dataValue) row() string {
 	t := d.rowType()
-	o := judged{self: d.v, key: d.field, deep: deepType(t)}
-	if !d.container() || d.v.Type.Coded != nil || !refsValue(t, d.r.g.p.Name, d.v, map[ir.Type]bool{}) {
+	o := judged{self: d.v, key: d.field, deep: deepType(t), scratch: d.scratch}
+	if !d.container() || d.v.Type.Coded != nil || !holdAny([]*ir.TypeRef{t}, d.r.refsInto(d.v)) {
 		o.self = nil // a coded table's head holds a row of every member (`noRow`), so a held code finds one
 	}
 	first, call, own := "", "", ""
@@ -299,24 +354,12 @@ func (d *dataValue) row() string {
 		if o.deep {
 			call = binEnterRow // a row is level 1
 		}
-		call += fmt.Sprintf(binJudgeRowFormat, d.r.judge(t, o), rowArgsOf(o))
+		call += fmt.Sprintf(binJudgeRowFormat, d.r.judge(t, o), o.args(map[string]string{binKeysVar: binHeadKeysArg, binFirstVar: binRowFirstArg}))
 	}
 	if d.field != nil {
 		first, own = binOpenFirstText, d.sameKey()
 	}
 	return fmt.Sprintf(binOpenRowText, first, call, own)
-}
-
-// rowArgsOf are the arguments a row's checks take in an open: the head's keys, the first byte of its key.
-func rowArgsOf(o judged) string {
-	args := ""
-	if o.self != nil {
-		args += binHeadKeysArg
-	}
-	if o.key != nil {
-		args += binRowFirstArg
-	}
-	return args
 }
 
 // rowType is the type of the value's rows, its own for a record value.

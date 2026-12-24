@@ -1,0 +1,260 @@
+/// Recursive records and variants through each collection, optional and mutual, their repeated keys at any depth, beside
+/// and below what does not recur (CODEGEN.md §8a.5 CS-17, §8a.12 CBR-07, CBR-08; BINARY.md §4.7, §6.3, §7).
+package trees
+
+import own
+
+/// A kind.
+enum Kind { num, text, none_ }
+
+/// What a kind holds.
+type Pick(k: Kind) = match k {
+  num => Int(0..=10)
+  text => String(1..)
+  none_ => Never
+}
+
+/// The least level: a name and the nodes below.
+record Tree {
+  /// Its name.
+  name: String
+  /// The nodes below.
+  kids: [Tree](..=3)
+}
+
+/// Trees.
+let trees: table Tree = {
+  oak { name: "a", kids: [{ name: "b", kids: [{ name: "c", kids: [] }, { name: "", kids: [] }] }, { name: "d", kids: [] }] }
+  elm { name: "", kids: [] }
+}
+
+/// A chain, the next one last.
+record Chain {
+  /// A number.
+  n: Int
+  /// The next.
+  next: Chain?
+}
+
+/// Chains by number.
+let chains: [Chain] keyed by n = [{ n: 1, next: { n: 1, next: { n: 1 } } }, { n: 0 }]
+
+/// A chain whose key and last field come after the next one.
+record Back {
+  /// The next.
+  next: Back?
+  /// Whether it is the last.
+  last: Bool
+  /// Its key.
+  no: String
+  /// Its tail.
+  tail: [Bool]
+}
+
+/// Chains the other way.
+let backs: [Back] keyed by no = [{ next: { last: true, no: "in", tail: [true, false] }, last: false, no: "out", tail: [] }]
+
+/// A directory: a map, a table field and a keyed list of its own type.
+record Dir {
+  /// By name.
+  by: {String: Dir}
+  /// By entry.
+  has: table Dir
+  /// By number.
+  of: [Dir](..=4) keyed by no
+  /// Its number.
+  no: Int
+  /// Its name, unset on some.
+  label: String?
+}
+
+/// Directories.
+let dirs: table Dir = {
+  root {
+    by: { "x": { by: {}, has: {}, of: [], no: 7 }, "": { by: { "x": { by: {}, has: {}, of: [], no: 1, label: "deep" } }, has: {}, of: [], no: 8 } }
+    has: { one { by: {}, has: { two { by: {}, has: {}, of: [], no: 2 } }, of: [], no: 3 } }
+    of: [{ by: {}, has: {}, of: [{ by: {}, has: {}, of: [], no: 5 }, { by: {}, has: {}, of: [], no: -5 }], no: 5 }, { by: {}, has: {}, of: [], no: 6 }]
+    no: 4
+  }
+  bare { by: {}, has: {}, of: [], no: 0 }
+}
+
+/// A team, keyed by an enum at every level (rulings N3), the enum after the teams below it.
+record Team {
+  /// The teams below.
+  under: [Team] keyed by kind
+  /// Its people by kind, a list of what does not recur.
+  staff: [Seat] keyed by kind
+  /// Its kind.
+  kind: Kind
+}
+
+/// A seat.
+record Seat {
+  /// Its kind.
+  kind: Kind
+  /// Its number.
+  n: UInt8
+}
+
+/// Teams.
+let teams: table Team = {
+  all {
+    under: [
+      { under: [{ under: [], staff: [], kind: text }, { under: [], staff: [], kind: num }], staff: [{ kind: num, n: 1 }], kind: num },
+      { under: [], staff: [], kind: none_ },
+      { under: [{ under: [], staff: [{ kind: text, n: 4 }], kind: none_ }], staff: [], kind: text }
+    ]
+    staff: [{ kind: text, n: 2 }, { kind: num, n: 3 }]
+    kind: text
+  }
+}
+
+/// An expression.
+variant Expr {
+  /// A number.
+  num {
+    /// Its value.
+    v: Int(0..)
+  }
+  /// A sum.
+  sum {
+    /// Its terms.
+    terms: [Expr](1..)
+    /// Its name.
+    name: String?
+  }
+  /// A negation.
+  neg {
+    /// What it negates.
+    of: Expr?
+  }
+  /// Two of them by kind, any of which may be absent.
+  some {
+    /// The pair.
+    pair: [Expr?]
+    /// By kind.
+    by: {Kind: Expr}
+  }
+  /// Nothing.
+  empty
+}
+
+/// A formula, whose expression is held by value, and is judged on its own.
+record Formula {
+  /// Its expression.
+  expr: Expr
+  /// Another.
+  spare: Expr?
+  /// What comes after them.
+  text: String
+}
+
+/// Formulas.
+let formulas: table Formula = {
+  one { expr: sum { terms: [num { v: 1 }, neg { of: sum { terms: [empty], name: "in" } }] }, text: "t" }
+  two { expr: some { pair: [none, num { v: 2 }, none, empty], by: { text: num { v: 3 }, num: neg { of: empty } } }, spare: num { v: 4 }, text: "" }
+  three { expr: empty, spare: neg { of: neg { of: empty } }, text: "z" }
+}
+
+/// One expression, a value of its own.
+let least: Formula = { expr: neg { of: num { v: 9 } }, text: "l" }
+
+/// A part, which holds a machine.
+record Part {
+  /// Its name.
+  name: String
+  /// The machine it is, when it is one.
+  made: Machine?
+  /// Its kind.
+  kind: Kind
+}
+
+/// A machine, of parts and of what each reads of its kind.
+record Machine {
+  /// Its parts.
+  parts: [[Part]]
+  /// Its first part.
+  first: Part?
+  /// Its kind.
+  kind: Kind
+  /// What its kind holds.
+  pick: Pick(kind)?
+  /// A box.
+  box: Box
+  /// What its box's kind holds, found behind the box's tree.
+  far: Pick(box.kind)
+  /// Its numbers.
+  ns: [Int]
+}
+
+/// A box: a tree, then a kind a look behind the tree finds.
+record Box {
+  /// A tree.
+  tree: Tree
+  /// Its kind.
+  kind: Kind
+}
+
+/// Machines.
+let machines: table Machine = {
+  big {
+    parts: [[{ name: "p", kind: num }], [], [{ name: "q", made: { parts: [], kind: text, pick: "x", far: 1, box: { tree: { name: "t", kids: [] }, kind: num }, ns: [1] }, kind: text }, { name: "", kind: none_ }]]
+    first: { name: "f", kind: num }
+    kind: num, pick: 3, far: "far", box: { tree: { name: "u", kids: [{ name: "v", kids: [] }] }, kind: text }, ns: []
+  }
+}
+
+/// A holder of recursive values: a stored result, a method's cells, collections of them, a key found behind them.
+record Holder {
+  /// A tree.
+  tree: Tree
+  /// Trees.
+  all: [Tree]
+  /// Trees by kind.
+  by: {Kind: Tree}
+  /// Its code, behind them too.
+  code: UInt8 @stable
+  /// A key.
+  key: String @stable
+  /// A number behind them.
+  n: Int
+  /// The tree it shows.
+  export fn shown(self) -> Tree? { return if n > 1 { tree } else { none } }
+  /// The tree of a kind.
+  export fn at(self, k: Kind) -> Tree {
+    return match k {
+      num => tree
+      text => { name: "x", kids: [tree] }
+      none_ => { name: "y", kids: [] }
+    }
+  }
+}
+
+/// Holders.
+let holders: stable table Holder = {
+  h { tree: { name: "h", kids: [{ name: "i", kids: [] }] }, all: [{ name: "j", kids: [] }, { name: "k", kids: [{ name: "l", kids: [] }] }], by: { text: { name: "m", kids: [] } }, code: 7, key: "kh", n: 2 }
+  i { tree: { name: "", kids: [] }, all: [], by: {}, code: 3, key: "ki", n: 1 }
+}
+
+/// Another package's recursive types.
+record Guest {
+  /// Its tide.
+  root: own.Root
+  /// Others.
+  roots: [own.Root?]
+  /// By name.
+  by: {String: own.Bough}
+}
+
+/// Guests.
+let guests: table Guest = {
+  g {
+    root: { n: 1, down: { n: 2 }, limbs: [leaf, fork { l: leaf, r: fork { l: leaf, r: leaf } }] }
+    roots: [none, { n: 3, limbs: [] }]
+    by: { "b": fork { l: leaf, r: leaf }, "a": leaf }
+  }
+}
+
+emit c { out: "@out/c/trees", mode: data }
+emit bin { out: "@out/bin/trees" }

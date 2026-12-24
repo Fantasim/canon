@@ -1,0 +1,4 @@
+/* Checks a file of %[2]s whole, its head into h. */
+static bool %[1]s(canon_bin_head *h, const uint8_t *bytes, size_t len, canon_bin_scratch *s, canon_bin_error *err) {
+%[3]s    return true;
+}

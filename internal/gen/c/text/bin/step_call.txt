@@ -1,0 +1,1 @@
+        case %[1]s: next = %[2]s(%[3]s%[4]s); break;

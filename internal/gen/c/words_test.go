@@ -65,10 +65,10 @@ func TestTemplateWords(t *testing.T) {
 	}
 }
 
-// openParams are the parameters of a data emit's opens, which the plan reserves beside a c data emit (DECISIONS 779 (2)); numbered are the reader's locals and text members, a letter or a word and a number, which no scope holds.
+// openParams are the parameters of a data emit's opens, which the plan reserves beside a c data emit (DECISIONS 779 (2)); numbered are the reader's locals and text members, and its places to go on from, a letter or a word and a number, which no scope holds.
 var (
 	openParams = []string{cruntime.CParamBytes, cruntime.CParamLen, cruntime.CParamScratch, cruntime.CParamScratchBytes, cruntime.CParamNeed, cruntime.CParamErr, cruntime.CParamSnapshot, cruntime.CParamFiles}
-	numbered   = regexp.MustCompile(`^(at|id|[rtvx])[0-9]+$`)
+	numbered   = regexp.MustCompile(`^(at|back|id|key|set|[inrtvx])[0-9]+$`)
 )
 
 // DECISIONS 748 (6), 779 (2), CODEGEN.md §3.5 CN-08: every word of a data emit's header and source, its strings and comments aside, is a C keyword, a word of the C library list, the runtime headers or an open's parameters, a name the plan gives a declaration, a member of a container (781 (2): cruntime.ContainerMembers, every one of which a header writes) or, in the source, a numbered local; the source includes no defines header, whose names could be such a local's.

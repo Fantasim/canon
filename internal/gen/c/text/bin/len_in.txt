@@ -1,0 +1,4 @@
+static inline uint32_t %[1]s(const %[2]s *v, %[3]s %[4]s) {
+    (void)v;
+    return %[4]s.n_;
+}

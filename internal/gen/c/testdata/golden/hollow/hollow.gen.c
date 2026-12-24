@@ -195,11 +195,8 @@ static void hollow_d_keys_Husks(const hollow_Husks *v, canon_bin_keys *k) {
 }
 
 bool hollow_d_Frames_Open_L2b27ea0536688fad(hollow_Frames *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
-    static const canon_bin_expect want = {INT64_C(0), INT64_C(0), 21u, (uint8_t)CANON_BIN_KIND_TABLE, (uint8_t)CANON_BIN_KEYS_STRING};
-    static const char schema[] = "hollow.Frame@e09af3cb";
-    canon_bin_head h;
-    canon_bin_chunk k;
-    uint32_t i, j;
+    canon_bin_head head;
+    canon_bin_head *const h = &head;
     v->b_ = NULL;
     v->head_ = 0u;
     v->rows_ = 0u;
@@ -208,9 +205,13 @@ bool hollow_d_Frames_Open_L2b27ea0536688fad(hollow_Frames *v, const uint8_t *byt
     v->key_bytes_ = 0u;
     v->order_ = 0u;
     v->retired_ = 0u;
-    if (!canon_bin_read_head(&h, bytes, len, &want, schema, NULL, err)) return false;
-    for (i = 0u; i < h.chunks; ++i) {
-        if (!canon_bin_read_chunk(&h, i, &k, err)) return false;
+    static const canon_bin_expect want = {INT64_C(0), INT64_C(0), 21u, (uint8_t)CANON_BIN_KIND_TABLE, (uint8_t)CANON_BIN_KEYS_STRING};
+    static const char schema[] = "hollow.Frame@e09af3cb";
+    canon_bin_chunk k;
+    uint32_t i, j;
+    if (!canon_bin_read_head(h, bytes, len, &want, schema, NULL, err)) return false;
+    for (i = 0u; i < h->chunks; ++i) {
+        if (!canon_bin_read_chunk(h, i, &k, err)) return false;
         for (j = 0u; j < k.rows; ++j) {
             canon_bin_cursor c;
             canon_bin_row(&k, j, &c, err);
@@ -219,13 +220,13 @@ bool hollow_d_Frames_Open_L2b27ea0536688fad(hollow_Frames *v, const uint8_t *byt
         }
     }
     v->b_ = bytes;
-    v->head_ = h.head;
-    v->rows_ = h.k.rows;
-    v->dir_ = h.dir;
-    v->key_ends_ = h.k.keys;
-    v->key_bytes_ = h.k.text;
-    v->order_ = h.k.order;
-    v->retired_ = h.retired;
+    v->head_ = h->head;
+    v->rows_ = h->k.rows;
+    v->dir_ = h->dir;
+    v->key_ends_ = h->k.keys;
+    v->key_bytes_ = h->k.text;
+    v->order_ = h->k.order;
+    v->retired_ = h->retired;
     return true;
 }
 
@@ -257,11 +258,8 @@ void hollow_d_Frames_Read_L2b27ea0536688fad(const hollow_Frames *v, hollow_Frame
 }
 
 bool hollow_d_Husks_Open_L29a2f37717a38c34(hollow_Husks *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
-    static const canon_bin_expect want = {INT64_C(0), INT64_C(0), 20u, (uint8_t)CANON_BIN_KIND_TABLE, (uint8_t)CANON_BIN_KEYS_STRING};
-    static const char schema[] = "hollow.Husk@ef63ee86";
-    canon_bin_head h;
-    canon_bin_chunk k;
-    uint32_t i, j;
+    canon_bin_head head;
+    canon_bin_head *const h = &head;
     v->b_ = NULL;
     v->head_ = 0u;
     v->rows_ = 0u;
@@ -270,9 +268,13 @@ bool hollow_d_Husks_Open_L29a2f37717a38c34(hollow_Husks *v, const uint8_t *bytes
     v->key_bytes_ = 0u;
     v->order_ = 0u;
     v->retired_ = 0u;
-    if (!canon_bin_read_head(&h, bytes, len, &want, schema, NULL, err)) return false;
-    for (i = 0u; i < h.chunks; ++i) {
-        if (!canon_bin_read_chunk(&h, i, &k, err)) return false;
+    static const canon_bin_expect want = {INT64_C(0), INT64_C(0), 20u, (uint8_t)CANON_BIN_KIND_TABLE, (uint8_t)CANON_BIN_KEYS_STRING};
+    static const char schema[] = "hollow.Husk@ef63ee86";
+    canon_bin_chunk k;
+    uint32_t i, j;
+    if (!canon_bin_read_head(h, bytes, len, &want, schema, NULL, err)) return false;
+    for (i = 0u; i < h->chunks; ++i) {
+        if (!canon_bin_read_chunk(h, i, &k, err)) return false;
         for (j = 0u; j < k.rows; ++j) {
             canon_bin_cursor c;
             canon_bin_row(&k, j, &c, err);
@@ -281,13 +283,13 @@ bool hollow_d_Husks_Open_L29a2f37717a38c34(hollow_Husks *v, const uint8_t *bytes
         }
     }
     v->b_ = bytes;
-    v->head_ = h.head;
-    v->rows_ = h.k.rows;
-    v->dir_ = h.dir;
-    v->key_ends_ = h.k.keys;
-    v->key_bytes_ = h.k.text;
-    v->order_ = h.k.order;
-    v->retired_ = h.retired;
+    v->head_ = h->head;
+    v->rows_ = h->k.rows;
+    v->dir_ = h->dir;
+    v->key_ends_ = h->k.keys;
+    v->key_bytes_ = h->k.text;
+    v->order_ = h->k.order;
+    v->retired_ = h->retired;
     return true;
 }
 
@@ -311,16 +313,17 @@ bool hollow_d_Husks_Retired_L29a2f37717a38c34(const hollow_Husks *v, hollow_Husk
 }
 
 bool hollow_d_Nothing_Open_L175f441b2b0a81ae(hollow_Nothing *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
-    static const canon_bin_expect want = {INT64_C(0), INT64_C(0), 19u, (uint8_t)CANON_BIN_KIND_VALUE, (uint8_t)CANON_BIN_KEYS_NONE};
-    static const char schema[] = "hollow.Nil@a363006c";
-    canon_bin_head h;
-    canon_bin_chunk k;
-    uint32_t i, j;
+    canon_bin_head head;
+    canon_bin_head *const h = &head;
     v->b_ = NULL;
     v->head_ = 0u;
-    if (!canon_bin_read_head(&h, bytes, len, &want, schema, NULL, err)) return false;
-    for (i = 0u; i < h.chunks; ++i) {
-        if (!canon_bin_read_chunk(&h, i, &k, err)) return false;
+    static const canon_bin_expect want = {INT64_C(0), INT64_C(0), 19u, (uint8_t)CANON_BIN_KIND_VALUE, (uint8_t)CANON_BIN_KEYS_NONE};
+    static const char schema[] = "hollow.Nil@a363006c";
+    canon_bin_chunk k;
+    uint32_t i, j;
+    if (!canon_bin_read_head(h, bytes, len, &want, schema, NULL, err)) return false;
+    for (i = 0u; i < h->chunks; ++i) {
+        if (!canon_bin_read_chunk(h, i, &k, err)) return false;
         for (j = 0u; j < k.rows; ++j) {
             canon_bin_cursor c;
             canon_bin_row(&k, j, &c, err);
@@ -328,21 +331,22 @@ bool hollow_d_Nothing_Open_L175f441b2b0a81ae(hollow_Nothing *v, const uint8_t *b
         }
     }
     v->b_ = bytes;
-    v->head_ = h.head;
+    v->head_ = h->head;
     return true;
 }
 
 bool hollow_d_Bits_Open_L26093be0c758b824(hollow_Bits *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
-    static const canon_bin_expect want = {INT64_C(0), INT64_C(0), 20u, (uint8_t)CANON_BIN_KIND_VALUE, (uint8_t)CANON_BIN_KEYS_NONE};
-    static const char schema[] = "hollow.Bits@7ad82c00";
-    canon_bin_head h;
-    canon_bin_chunk k;
-    uint32_t i, j;
+    canon_bin_head head;
+    canon_bin_head *const h = &head;
     v->b_ = NULL;
     v->head_ = 0u;
-    if (!canon_bin_read_head(&h, bytes, len, &want, schema, NULL, err)) return false;
-    for (i = 0u; i < h.chunks; ++i) {
-        if (!canon_bin_read_chunk(&h, i, &k, err)) return false;
+    static const canon_bin_expect want = {INT64_C(0), INT64_C(0), 20u, (uint8_t)CANON_BIN_KIND_VALUE, (uint8_t)CANON_BIN_KEYS_NONE};
+    static const char schema[] = "hollow.Bits@7ad82c00";
+    canon_bin_chunk k;
+    uint32_t i, j;
+    if (!canon_bin_read_head(h, bytes, len, &want, schema, NULL, err)) return false;
+    for (i = 0u; i < h->chunks; ++i) {
+        if (!canon_bin_read_chunk(h, i, &k, err)) return false;
         for (j = 0u; j < k.rows; ++j) {
             canon_bin_cursor c;
             canon_bin_row(&k, j, &c, err);
@@ -351,7 +355,7 @@ bool hollow_d_Bits_Open_L26093be0c758b824(hollow_Bits *v, const uint8_t *bytes, 
         }
     }
     v->b_ = bytes;
-    v->head_ = h.head;
+    v->head_ = h->head;
     return true;
 }
 

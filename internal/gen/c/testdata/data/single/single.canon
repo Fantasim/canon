@@ -1,0 +1,112 @@
+/// One of everything, and none: a coded table of one entry and one of none, a keyed list of one row, an enum of one member, a
+/// variant of one case, a dependent type of one arm, records of one field, a literal union of one literal (CODEGEN.md
+/// §8a.12 CBR-02, CBR-04, CBR-13).
+package single
+
+/// One member.
+enum Only { sole }
+
+/// One member of a code.
+enum Coin @codes(UInt8) { sole = 7 }
+
+/// One arm.
+type Arm(k: Only) = match k {
+  sole => Int
+}
+
+/// One case.
+variant Shape {
+  /// A dot.
+  dot {
+    /// Its size.
+    n: Int
+  }
+}
+
+/// One case that holds nothing.
+variant Speck { none_ }
+
+/// An entry of a code.
+record Mark {
+  /// Its code.
+  code: UInt16 @stable
+}
+
+/// One entry.
+let marks: stable table Mark = {
+  first { code: 500 }
+}
+
+/// An entry of a signed code.
+record Debt {
+  /// Its code.
+  code: Int8 @stable
+}
+
+/// One entry, retired.
+let debts: stable table Debt = {
+  retired old { code: -3 }
+}
+
+/// An entry of no table.
+record Gap {
+  /// Its code.
+  code: Int8 @stable
+}
+
+/// No entry.
+let gaps: stable table Gap = {}
+
+/// A record of one field.
+record Cell {
+  /// Its field.
+  n: Int(1..)
+}
+
+/// One row.
+let cells: table Cell = {
+  a { n: 1 }
+}
+
+/// A record of no row.
+record Hole {
+  /// Its field.
+  n: Int
+}
+
+/// No row.
+let voids: table Hole = {}
+
+/// A record of one optional field.
+record Maybe {
+  /// Its field.
+  n: Cell?
+}
+
+/// One of each type of one.
+record Each {
+  /// Its key.
+  only: Only
+  /// A code.
+  coin: Coin
+  /// The arm.
+  arm: Arm(only)
+  /// The case.
+  shape: Shape?
+  /// The other.
+  speck: Speck
+  /// One literal.
+  word: (String | "x")
+  /// The entry.
+  mark: ref marks
+  /// One field, maybe.
+  maybe: Maybe
+}
+
+/// One row.
+let eachs: [Each] keyed by only = [
+  { only: sole, coin: sole, arm: 4, shape: dot { n: 2 }, speck: none_, word: "y", mark: first, maybe: {} },
+]
+
+emit c { out: "@out/c/single", mode: data }
+emit bin { out: "@out/bin/single" }

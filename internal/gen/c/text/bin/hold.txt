@@ -1,0 +1,6 @@
+/* Holds the place of a key, charged at its element's first byte. */
+static bool %[1]s(canon_bin_scratch *s, uint32_t at, uint32_t key, canon_bin_error *err) {
+    if (!canon_bin_charge(s, 4u, at, err)) return false;
+    if (s->words != NULL) s->words[(size_t)(s->held / 4u) - 1u] = key;
+    return true;
+}

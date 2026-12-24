@@ -532,11 +532,8 @@ static void plain_d_fill_plain_Sparse(const uint8_t *b, const uint8_t **pp, plai
 }
 
 bool plain_d_Kinds_Open_Ld940b80ccb475ab4(plain_Kinds *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
-    static const canon_bin_expect want = {INT64_C(0), INT64_C(0), 20u, (uint8_t)CANON_BIN_KIND_TABLE, (uint8_t)CANON_BIN_KEYS_STRING};
-    static const char schema[] = "plain.Kinds@1e9b6608";
-    canon_bin_head h;
-    canon_bin_chunk k;
-    uint32_t i, j;
+    canon_bin_head head;
+    canon_bin_head *const h = &head;
     v->b_ = NULL;
     v->head_ = 0u;
     v->rows_ = 0u;
@@ -545,9 +542,13 @@ bool plain_d_Kinds_Open_Ld940b80ccb475ab4(plain_Kinds *v, const uint8_t *bytes, 
     v->key_bytes_ = 0u;
     v->order_ = 0u;
     v->retired_ = 0u;
-    if (!canon_bin_read_head(&h, bytes, len, &want, schema, NULL, err)) return false;
-    for (i = 0u; i < h.chunks; ++i) {
-        if (!canon_bin_read_chunk(&h, i, &k, err)) return false;
+    static const canon_bin_expect want = {INT64_C(0), INT64_C(0), 20u, (uint8_t)CANON_BIN_KIND_TABLE, (uint8_t)CANON_BIN_KEYS_STRING};
+    static const char schema[] = "plain.Kinds@1e9b6608";
+    canon_bin_chunk k;
+    uint32_t i, j;
+    if (!canon_bin_read_head(h, bytes, len, &want, schema, NULL, err)) return false;
+    for (i = 0u; i < h->chunks; ++i) {
+        if (!canon_bin_read_chunk(h, i, &k, err)) return false;
         for (j = 0u; j < k.rows; ++j) {
             canon_bin_cursor c;
             canon_bin_row(&k, j, &c, err);
@@ -556,13 +557,13 @@ bool plain_d_Kinds_Open_Ld940b80ccb475ab4(plain_Kinds *v, const uint8_t *bytes, 
         }
     }
     v->b_ = bytes;
-    v->head_ = h.head;
-    v->rows_ = h.k.rows;
-    v->dir_ = h.dir;
-    v->key_ends_ = h.k.keys;
-    v->key_bytes_ = h.k.text;
-    v->order_ = h.k.order;
-    v->retired_ = h.retired;
+    v->head_ = h->head;
+    v->rows_ = h->k.rows;
+    v->dir_ = h->dir;
+    v->key_ends_ = h->k.keys;
+    v->key_bytes_ = h->k.text;
+    v->order_ = h->k.order;
+    v->retired_ = h->retired;
     return true;
 }
 
@@ -594,21 +595,22 @@ void plain_d_Kinds_Read_Ld940b80ccb475ab4(const plain_Kinds *v, plain_KindsRow r
 }
 
 bool plain_d_Bounds_Open_Le52e67db82049344(plain_Bounds *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
-    static const canon_bin_expect want = {(-INT64_C(9223372036854775807) - 1), INT64_C(9223372036854775807), 21u, (uint8_t)CANON_BIN_KIND_KEYED, (uint8_t)CANON_BIN_KEYS_INTEGER};
-    static const char schema[] = "plain.Bounds@e79c16d8";
-    canon_bin_head h;
-    canon_bin_chunk k;
-    uint32_t i, j;
+    canon_bin_head head;
+    canon_bin_head *const h = &head;
     v->b_ = NULL;
     v->head_ = 0u;
     v->rows_ = 0u;
     v->dir_ = 0u;
     v->keys_ = 0u;
     v->order_ = 0u;
-    if (!canon_bin_read_head(&h, bytes, len, &want, schema, NULL, err)) return false;
-    if (h.k.rows < 1u || h.k.rows > 3u) return plain_d_refuse(err, 20u, 0u); /* the row count's offset */
-    for (i = 0u; i < h.chunks; ++i) {
-        if (!canon_bin_read_chunk(&h, i, &k, err)) return false;
+    static const canon_bin_expect want = {(-INT64_C(9223372036854775807) - 1), INT64_C(9223372036854775807), 21u, (uint8_t)CANON_BIN_KIND_KEYED, (uint8_t)CANON_BIN_KEYS_INTEGER};
+    static const char schema[] = "plain.Bounds@e79c16d8";
+    canon_bin_chunk k;
+    uint32_t i, j;
+    if (!canon_bin_read_head(h, bytes, len, &want, schema, NULL, err)) return false;
+    if (h->k.rows < 1u || h->k.rows > 3u) return plain_d_refuse(err, 20u, 0u); /* the row count's offset */
+    for (i = 0u; i < h->chunks; ++i) {
+        if (!canon_bin_read_chunk(h, i, &k, err)) return false;
         for (j = 0u; j < k.rows; ++j) {
             canon_bin_cursor c;
             canon_bin_row(&k, j, &c, err);
@@ -616,15 +618,15 @@ bool plain_d_Bounds_Open_Le52e67db82049344(plain_Bounds *v, const uint8_t *bytes
             const uint8_t *key = c.p;
             if (!plain_d_judge_plain_Bounds(&c, &key)) return false;
             if (!canon_bin_end_row(&c, k.first + j)) return false;
-            if (canon_bin_get_svarint(&key) != canon_bin_key_int(&h.k, k.first + j)) return plain_d_refuse_row(err, CANON_BIN_KEY_FIELD, (uint32_t)(first - bytes), k.first + j);
+            if (canon_bin_get_svarint(&key) != canon_bin_key_int(&h->k, k.first + j)) return plain_d_refuse_row(err, CANON_BIN_KEY_FIELD, (uint32_t)(first - bytes), k.first + j);
         }
     }
     v->b_ = bytes;
-    v->head_ = h.head;
-    v->rows_ = h.k.rows;
-    v->dir_ = h.dir;
-    v->keys_ = h.k.keys;
-    v->order_ = h.k.order;
+    v->head_ = h->head;
+    v->rows_ = h->k.rows;
+    v->dir_ = h->dir;
+    v->keys_ = h->k.keys;
+    v->order_ = h->k.order;
     return true;
 }
 
@@ -644,16 +646,17 @@ void plain_d_Bounds_Read_Le52e67db82049344(const plain_Bounds *v, plain_BoundsRo
 }
 
 bool plain_d_Full_Open_L988f765e2d59b8d2(plain_Full *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
-    static const canon_bin_expect want = {INT64_C(0), INT64_C(0), 20u, (uint8_t)CANON_BIN_KIND_VALUE, (uint8_t)CANON_BIN_KEYS_NONE};
-    static const char schema[] = "plain.Maybe@d764236a";
-    canon_bin_head h;
-    canon_bin_chunk k;
-    uint32_t i, j;
+    canon_bin_head head;
+    canon_bin_head *const h = &head;
     v->b_ = NULL;
     v->head_ = 0u;
-    if (!canon_bin_read_head(&h, bytes, len, &want, schema, NULL, err)) return false;
-    for (i = 0u; i < h.chunks; ++i) {
-        if (!canon_bin_read_chunk(&h, i, &k, err)) return false;
+    static const canon_bin_expect want = {INT64_C(0), INT64_C(0), 20u, (uint8_t)CANON_BIN_KIND_VALUE, (uint8_t)CANON_BIN_KEYS_NONE};
+    static const char schema[] = "plain.Maybe@d764236a";
+    canon_bin_chunk k;
+    uint32_t i, j;
+    if (!canon_bin_read_head(h, bytes, len, &want, schema, NULL, err)) return false;
+    for (i = 0u; i < h->chunks; ++i) {
+        if (!canon_bin_read_chunk(h, i, &k, err)) return false;
         for (j = 0u; j < k.rows; ++j) {
             canon_bin_cursor c;
             canon_bin_row(&k, j, &c, err);
@@ -662,7 +665,7 @@ bool plain_d_Full_Open_L988f765e2d59b8d2(plain_Full *v, const uint8_t *bytes, si
         }
     }
     v->b_ = bytes;
-    v->head_ = h.head;
+    v->head_ = h->head;
     return true;
 }
 
@@ -674,16 +677,17 @@ void plain_d_Full_Read_L988f765e2d59b8d2(const plain_Full *v, plain_MaybeView *o
 }
 
 bool plain_d_Bare_Open_L82f61cf257d5cf78(plain_Bare *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
-    static const canon_bin_expect want = {INT64_C(0), INT64_C(0), 20u, (uint8_t)CANON_BIN_KIND_VALUE, (uint8_t)CANON_BIN_KEYS_NONE};
-    static const char schema[] = "plain.Maybe@d764236a";
-    canon_bin_head h;
-    canon_bin_chunk k;
-    uint32_t i, j;
+    canon_bin_head head;
+    canon_bin_head *const h = &head;
     v->b_ = NULL;
     v->head_ = 0u;
-    if (!canon_bin_read_head(&h, bytes, len, &want, schema, NULL, err)) return false;
-    for (i = 0u; i < h.chunks; ++i) {
-        if (!canon_bin_read_chunk(&h, i, &k, err)) return false;
+    static const canon_bin_expect want = {INT64_C(0), INT64_C(0), 20u, (uint8_t)CANON_BIN_KIND_VALUE, (uint8_t)CANON_BIN_KEYS_NONE};
+    static const char schema[] = "plain.Maybe@d764236a";
+    canon_bin_chunk k;
+    uint32_t i, j;
+    if (!canon_bin_read_head(h, bytes, len, &want, schema, NULL, err)) return false;
+    for (i = 0u; i < h->chunks; ++i) {
+        if (!canon_bin_read_chunk(h, i, &k, err)) return false;
         for (j = 0u; j < k.rows; ++j) {
             canon_bin_cursor c;
             canon_bin_row(&k, j, &c, err);
@@ -692,7 +696,7 @@ bool plain_d_Bare_Open_L82f61cf257d5cf78(plain_Bare *v, const uint8_t *bytes, si
         }
     }
     v->b_ = bytes;
-    v->head_ = h.head;
+    v->head_ = h->head;
     return true;
 }
 
@@ -704,20 +708,21 @@ void plain_d_Bare_Read_L82f61cf257d5cf78(const plain_Bare *v, plain_MaybeView *o
 }
 
 bool plain_d_Sparse_Open_L732ff0d51e7eac63(plain_Sparse *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
-    static const canon_bin_expect want = {INT64_C(0), INT64_C(65535), 21u, (uint8_t)CANON_BIN_KIND_KEYED, (uint8_t)CANON_BIN_KEYS_INTEGER};
-    static const char schema[] = "plain.Sparse@2efb7455";
-    canon_bin_head h;
-    canon_bin_chunk k;
-    uint32_t i, j;
+    canon_bin_head head;
+    canon_bin_head *const h = &head;
     v->b_ = NULL;
     v->head_ = 0u;
     v->rows_ = 0u;
     v->dir_ = 0u;
     v->keys_ = 0u;
     v->order_ = 0u;
-    if (!canon_bin_read_head(&h, bytes, len, &want, schema, NULL, err)) return false;
-    for (i = 0u; i < h.chunks; ++i) {
-        if (!canon_bin_read_chunk(&h, i, &k, err)) return false;
+    static const canon_bin_expect want = {INT64_C(0), INT64_C(65535), 21u, (uint8_t)CANON_BIN_KIND_KEYED, (uint8_t)CANON_BIN_KEYS_INTEGER};
+    static const char schema[] = "plain.Sparse@2efb7455";
+    canon_bin_chunk k;
+    uint32_t i, j;
+    if (!canon_bin_read_head(h, bytes, len, &want, schema, NULL, err)) return false;
+    for (i = 0u; i < h->chunks; ++i) {
+        if (!canon_bin_read_chunk(h, i, &k, err)) return false;
         for (j = 0u; j < k.rows; ++j) {
             canon_bin_cursor c;
             canon_bin_row(&k, j, &c, err);
@@ -725,15 +730,15 @@ bool plain_d_Sparse_Open_L732ff0d51e7eac63(plain_Sparse *v, const uint8_t *bytes
             const uint8_t *key = c.p;
             if (!plain_d_judge_plain_Sparse(&c, &key)) return false;
             if (!canon_bin_end_row(&c, k.first + j)) return false;
-            if ((int64_t)canon_bin_get_uvarint(&key) != canon_bin_key_int(&h.k, k.first + j)) return plain_d_refuse_row(err, CANON_BIN_KEY_FIELD, (uint32_t)(first - bytes), k.first + j);
+            if ((int64_t)canon_bin_get_uvarint(&key) != canon_bin_key_int(&h->k, k.first + j)) return plain_d_refuse_row(err, CANON_BIN_KEY_FIELD, (uint32_t)(first - bytes), k.first + j);
         }
     }
     v->b_ = bytes;
-    v->head_ = h.head;
-    v->rows_ = h.k.rows;
-    v->dir_ = h.dir;
-    v->keys_ = h.k.keys;
-    v->order_ = h.k.order;
+    v->head_ = h->head;
+    v->rows_ = h->k.rows;
+    v->dir_ = h->dir;
+    v->keys_ = h->k.keys;
+    v->order_ = h->k.order;
     return true;
 }
 

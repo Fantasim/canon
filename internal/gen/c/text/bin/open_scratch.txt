@@ -1,0 +1,5 @@
+    canon_bin_head head;
+    canon_bin_head *const h = &head;
+    %[4]s%[1]s    canon_bin_scratch_open(&%[5]s, scratch, scratch_bytes);
+    if (!%[2]s(h, bytes, len, &%[5]s, err)) return false;
+%[3]s    return true;

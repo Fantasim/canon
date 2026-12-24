@@ -103,7 +103,7 @@ func (g *gen) typeBlocksOf(p *ir.Package, e *ir.Emit) (*foreignPkg, error) {
 			view.Imports = append(view.Imports, ref) // one the importer's view lacks names no block the importer names
 		}
 	}
-	sub := &gen{p: &view, e: e, pl: ir.PlanCNames(&view, e), arrays: map[string]*cArray{}, foreign: g.foreign, includes: map[string]bool{}}
+	sub := newGen(&view, e, g.foreign)
 	lay, err := declaredOf(&view, e)
 	if err != nil {
 		return nil, err

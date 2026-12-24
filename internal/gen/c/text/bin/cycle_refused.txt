@@ -1,0 +1,3 @@
+            if (s->words == NULL || --n == 0u) return false;
+            s->held = 4u * (uint64_t)(w - s->words); /* the refused level's place: the keys below it are its list's */
+            w -= w[1];

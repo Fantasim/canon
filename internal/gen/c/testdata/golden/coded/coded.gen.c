@@ -192,6 +192,7 @@ static CANON_BIN_COLD bool coded_d_refuse_row(canon_bin_error *err, canon_bin_co
 /* The i-th member, codes ascending: its code and its key. */
 static int64_t coded_d_member_coded_Badge(uint32_t i, canon_str *key) {
     const uint16_t code = (uint16_t)(UINT64_C(1) + (uint64_t)canon_c_bits32(coded_d_BadgeId_4_L28fbd924646a8fdb, (uint32_t)(i) * 3u, 3u));
+    (void)i; /* one member's code is a constant */
     *key = coded_BadgeId_ToWire((coded_BadgeId)code);
     return (int64_t)code;
 }
@@ -235,6 +236,7 @@ static void coded_d_fill_coded_Badge(const uint8_t *b, const uint8_t **pp, coded
 /* The i-th member, codes ascending: its code and its key. */
 static int64_t coded_d_member_coded_Stream(uint32_t i, canon_str *key) {
     const int32_t code = (int32_t)(uint64_t)canon_c_bits32(coded_d_StreamId_1_L5f2f28e788b25359, (uint32_t)(i) * 3u, 3u);
+    (void)i; /* one member's code is a constant */
     *key = coded_StreamId_ToWire((coded_StreamId)code);
     return (int64_t)code;
 }
@@ -353,16 +355,8 @@ static void coded_d_fill_coded_Award(const uint8_t *b, const uint8_t **pp, coded
 }
 
 bool coded_d_Badges_Open_Lbaad629186654025(coded_Badges *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
-    static const canon_bin_expect want = {INT64_C(0), INT64_C(65535), 20u, (uint8_t)CANON_BIN_KIND_TABLE, (uint8_t)CANON_BIN_KEYS_INTEGER};
-    static const char schema[] = "coded.Badge@4f099d90";
-    canon_bin_head h;
-    canon_bin_chunk k;
-    uint32_t i, j;
-    bool (*volatile held)(int64_t) = coded_d_held_coded_Badge; /* volatile: no compiler puts both addresses in data it would relocate */
-    canon_bin_id id;
-    id.held = held;
-    id.member = coded_d_member_coded_Badge;
-    id.members = 4u;
+    canon_bin_head head;
+    canon_bin_head *const h = &head;
     v->b_ = NULL;
     v->head_ = 0u;
     v->rows_ = 0u;
@@ -370,9 +364,18 @@ bool coded_d_Badges_Open_Lbaad629186654025(coded_Badges *v, const uint8_t *bytes
     v->keys_ = 0u;
     v->order_ = 0u;
     v->retired_ = 0u;
-    if (!canon_bin_read_head(&h, bytes, len, &want, schema, &id, err)) return false;
-    for (i = 0u; i < h.chunks; ++i) {
-        if (!canon_bin_read_chunk(&h, i, &k, err)) return false;
+    static const canon_bin_expect want = {INT64_C(0), INT64_C(65535), 20u, (uint8_t)CANON_BIN_KIND_TABLE, (uint8_t)CANON_BIN_KEYS_INTEGER};
+    static const char schema[] = "coded.Badge@4f099d90";
+    canon_bin_chunk k;
+    uint32_t i, j;
+    bool (*volatile held)(int64_t) = coded_d_held_coded_Badge; /* volatile: no compiler puts both addresses in data it would relocate */
+    canon_bin_id id;
+    id.held = held;
+    id.member = coded_d_member_coded_Badge;
+    id.members = 4u;
+    if (!canon_bin_read_head(h, bytes, len, &want, schema, &id, err)) return false;
+    for (i = 0u; i < h->chunks; ++i) {
+        if (!canon_bin_read_chunk(h, i, &k, err)) return false;
         for (j = 0u; j < k.rows; ++j) {
             canon_bin_cursor c;
             canon_bin_row(&k, j, &c, err);
@@ -380,16 +383,16 @@ bool coded_d_Badges_Open_Lbaad629186654025(coded_Badges *v, const uint8_t *bytes
             const uint8_t *key = c.p;
             if (!coded_d_judge_coded_Badge(&c, &key)) return false;
             if (!canon_bin_end_row(&c, k.first + j)) return false;
-            if ((int64_t)canon_bin_get_uvarint(&key) != canon_bin_key_int(&h.k, k.first + j)) return coded_d_refuse_row(err, CANON_BIN_CODE_FIELD, (uint32_t)(first - bytes), k.first + j);
+            if ((int64_t)canon_bin_get_uvarint(&key) != canon_bin_key_int(&h->k, k.first + j)) return coded_d_refuse_row(err, CANON_BIN_CODE_FIELD, (uint32_t)(first - bytes), k.first + j);
         }
     }
     v->b_ = bytes;
-    v->head_ = h.head;
-    v->rows_ = h.k.rows;
-    v->dir_ = h.dir;
-    v->keys_ = h.k.keys;
-    v->order_ = h.k.order;
-    v->retired_ = h.retired;
+    v->head_ = h->head;
+    v->rows_ = h->k.rows;
+    v->dir_ = h->dir;
+    v->keys_ = h->k.keys;
+    v->order_ = h->k.order;
+    v->retired_ = h->retired;
     return true;
 }
 
@@ -446,16 +449,8 @@ void coded_d_Badges_Read_Lbaad629186654025(const coded_Badges *v, coded_BadgesRo
 }
 
 bool coded_d_Streams_Open_L336e7a51a114433d(coded_Streams *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
-    static const canon_bin_expect want = {INT64_C(-2147483648), INT64_C(2147483647), 21u, (uint8_t)CANON_BIN_KIND_TABLE, (uint8_t)CANON_BIN_KEYS_INTEGER};
-    static const char schema[] = "coded.Stream@3aa857e5";
-    canon_bin_head h;
-    canon_bin_chunk k;
-    uint32_t i, j;
-    bool (*volatile held)(int64_t) = coded_d_held_coded_Stream; /* volatile: no compiler puts both addresses in data it would relocate */
-    canon_bin_id id;
-    id.held = held;
-    id.member = coded_d_member_coded_Stream;
-    id.members = 2u;
+    canon_bin_head head;
+    canon_bin_head *const h = &head;
     v->b_ = NULL;
     v->head_ = 0u;
     v->rows_ = 0u;
@@ -463,9 +458,18 @@ bool coded_d_Streams_Open_L336e7a51a114433d(coded_Streams *v, const uint8_t *byt
     v->keys_ = 0u;
     v->order_ = 0u;
     v->retired_ = 0u;
-    if (!canon_bin_read_head(&h, bytes, len, &want, schema, &id, err)) return false;
-    for (i = 0u; i < h.chunks; ++i) {
-        if (!canon_bin_read_chunk(&h, i, &k, err)) return false;
+    static const canon_bin_expect want = {INT64_C(-2147483648), INT64_C(2147483647), 21u, (uint8_t)CANON_BIN_KIND_TABLE, (uint8_t)CANON_BIN_KEYS_INTEGER};
+    static const char schema[] = "coded.Stream@3aa857e5";
+    canon_bin_chunk k;
+    uint32_t i, j;
+    bool (*volatile held)(int64_t) = coded_d_held_coded_Stream; /* volatile: no compiler puts both addresses in data it would relocate */
+    canon_bin_id id;
+    id.held = held;
+    id.member = coded_d_member_coded_Stream;
+    id.members = 2u;
+    if (!canon_bin_read_head(h, bytes, len, &want, schema, &id, err)) return false;
+    for (i = 0u; i < h->chunks; ++i) {
+        if (!canon_bin_read_chunk(h, i, &k, err)) return false;
         for (j = 0u; j < k.rows; ++j) {
             canon_bin_cursor c;
             canon_bin_row(&k, j, &c, err);
@@ -473,16 +477,16 @@ bool coded_d_Streams_Open_L336e7a51a114433d(coded_Streams *v, const uint8_t *byt
             const uint8_t *key = c.p;
             if (!coded_d_judge_coded_Stream(&c, &key)) return false;
             if (!canon_bin_end_row(&c, k.first + j)) return false;
-            if (canon_bin_get_svarint(&key) != canon_bin_key_int(&h.k, k.first + j)) return coded_d_refuse_row(err, CANON_BIN_CODE_FIELD, (uint32_t)(first - bytes), k.first + j);
+            if (canon_bin_get_svarint(&key) != canon_bin_key_int(&h->k, k.first + j)) return coded_d_refuse_row(err, CANON_BIN_CODE_FIELD, (uint32_t)(first - bytes), k.first + j);
         }
     }
     v->b_ = bytes;
-    v->head_ = h.head;
-    v->rows_ = h.k.rows;
-    v->dir_ = h.dir;
-    v->keys_ = h.k.keys;
-    v->order_ = h.k.order;
-    v->retired_ = h.retired;
+    v->head_ = h->head;
+    v->rows_ = h->k.rows;
+    v->dir_ = h->dir;
+    v->keys_ = h->k.keys;
+    v->order_ = h->k.order;
+    v->retired_ = h->retired;
     return true;
 }
 
@@ -539,20 +543,21 @@ void coded_d_Streams_Read_L336e7a51a114433d(const coded_Streams *v, coded_Stream
 }
 
 bool coded_d_Rewards_Open_Lcdf365a835cba68f(coded_Rewards *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
-    static const canon_bin_expect want = {(-INT64_C(9223372036854775807) - 1), INT64_C(9223372036854775807), 21u, (uint8_t)CANON_BIN_KIND_KEYED, (uint8_t)CANON_BIN_KEYS_INTEGER};
-    static const char schema[] = "coded.Reward@363206d8";
-    canon_bin_head h;
-    canon_bin_chunk k;
-    uint32_t i, j;
+    canon_bin_head head;
+    canon_bin_head *const h = &head;
     v->b_ = NULL;
     v->head_ = 0u;
     v->rows_ = 0u;
     v->dir_ = 0u;
     v->keys_ = 0u;
     v->order_ = 0u;
-    if (!canon_bin_read_head(&h, bytes, len, &want, schema, NULL, err)) return false;
-    for (i = 0u; i < h.chunks; ++i) {
-        if (!canon_bin_read_chunk(&h, i, &k, err)) return false;
+    static const canon_bin_expect want = {(-INT64_C(9223372036854775807) - 1), INT64_C(9223372036854775807), 21u, (uint8_t)CANON_BIN_KIND_KEYED, (uint8_t)CANON_BIN_KEYS_INTEGER};
+    static const char schema[] = "coded.Reward@363206d8";
+    canon_bin_chunk k;
+    uint32_t i, j;
+    if (!canon_bin_read_head(h, bytes, len, &want, schema, NULL, err)) return false;
+    for (i = 0u; i < h->chunks; ++i) {
+        if (!canon_bin_read_chunk(h, i, &k, err)) return false;
         for (j = 0u; j < k.rows; ++j) {
             canon_bin_cursor c;
             canon_bin_row(&k, j, &c, err);
@@ -560,15 +565,15 @@ bool coded_d_Rewards_Open_Lcdf365a835cba68f(coded_Rewards *v, const uint8_t *byt
             const uint8_t *key = c.p;
             if (!coded_d_judge_coded_Reward(&c, &key)) return false;
             if (!canon_bin_end_row(&c, k.first + j)) return false;
-            if (canon_bin_get_svarint(&key) != canon_bin_key_int(&h.k, k.first + j)) return coded_d_refuse_row(err, CANON_BIN_KEY_FIELD, (uint32_t)(first - bytes), k.first + j);
+            if (canon_bin_get_svarint(&key) != canon_bin_key_int(&h->k, k.first + j)) return coded_d_refuse_row(err, CANON_BIN_KEY_FIELD, (uint32_t)(first - bytes), k.first + j);
         }
     }
     v->b_ = bytes;
-    v->head_ = h.head;
-    v->rows_ = h.k.rows;
-    v->dir_ = h.dir;
-    v->keys_ = h.k.keys;
-    v->order_ = h.k.order;
+    v->head_ = h->head;
+    v->rows_ = h->k.rows;
+    v->dir_ = h->dir;
+    v->keys_ = h->k.keys;
+    v->order_ = h->k.order;
     return true;
 }
 
@@ -588,9 +593,16 @@ void coded_d_Rewards_Read_Lcdf365a835cba68f(const coded_Rewards *v, coded_Reward
 }
 
 bool coded_d_Awards_Open_Lae264f60c80bf96e(coded_Awards *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
+    canon_bin_head head;
+    canon_bin_head *const h = &head;
+    v->b_ = NULL;
+    v->head_ = 0u;
+    v->rows_ = 0u;
+    v->dir_ = 0u;
+    v->keys_ = 0u;
+    v->order_ = 0u;
     static const canon_bin_expect want = {INT64_C(0), INT64_C(65535), 20u, (uint8_t)CANON_BIN_KIND_KEYED, (uint8_t)CANON_BIN_KEYS_INTEGER};
     static const char schema[] = "coded.Award@7f69bb35";
-    canon_bin_head h;
     canon_bin_chunk k;
     uint32_t i, j;
     bool (*volatile held)(int64_t) = coded_d_held_coded_Badge; /* volatile: no compiler puts both addresses in data it would relocate */
@@ -598,15 +610,9 @@ bool coded_d_Awards_Open_Lae264f60c80bf96e(coded_Awards *v, const uint8_t *bytes
     id.held = held;
     id.member = NULL;
     id.members = 0u;
-    v->b_ = NULL;
-    v->head_ = 0u;
-    v->rows_ = 0u;
-    v->dir_ = 0u;
-    v->keys_ = 0u;
-    v->order_ = 0u;
-    if (!canon_bin_read_head(&h, bytes, len, &want, schema, &id, err)) return false;
-    for (i = 0u; i < h.chunks; ++i) {
-        if (!canon_bin_read_chunk(&h, i, &k, err)) return false;
+    if (!canon_bin_read_head(h, bytes, len, &want, schema, &id, err)) return false;
+    for (i = 0u; i < h->chunks; ++i) {
+        if (!canon_bin_read_chunk(h, i, &k, err)) return false;
         for (j = 0u; j < k.rows; ++j) {
             canon_bin_cursor c;
             canon_bin_row(&k, j, &c, err);
@@ -614,15 +620,15 @@ bool coded_d_Awards_Open_Lae264f60c80bf96e(coded_Awards *v, const uint8_t *bytes
             const uint8_t *key = c.p;
             if (!coded_d_judge_coded_Award(&c, &key)) return false;
             if (!canon_bin_end_row(&c, k.first + j)) return false;
-            if ((int64_t)canon_bin_get_uvarint(&key) != canon_bin_key_int(&h.k, k.first + j)) return coded_d_refuse_row(err, CANON_BIN_KEY_FIELD, (uint32_t)(first - bytes), k.first + j);
+            if ((int64_t)canon_bin_get_uvarint(&key) != canon_bin_key_int(&h->k, k.first + j)) return coded_d_refuse_row(err, CANON_BIN_KEY_FIELD, (uint32_t)(first - bytes), k.first + j);
         }
     }
     v->b_ = bytes;
-    v->head_ = h.head;
-    v->rows_ = h.k.rows;
-    v->dir_ = h.dir;
-    v->keys_ = h.k.keys;
-    v->order_ = h.k.order;
+    v->head_ = h->head;
+    v->rows_ = h->k.rows;
+    v->dir_ = h->dir;
+    v->keys_ = h->k.keys;
+    v->order_ = h->k.order;
     return true;
 }
 

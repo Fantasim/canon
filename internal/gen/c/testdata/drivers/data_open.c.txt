@@ -4,7 +4,7 @@ static void read_%[1]s(const char *label, const uint8_t *bytes, size_t len) {
     canon_bin_error err;
     memset(&c, 0x5a, sizeof c);
     memset(&err, 0x5a, sizeof err);
-    if (!%[3]s(&c, bytes, len, &err)) {
+    if (!%[3]s) {
 %[4]s        put_refusal(&err, label);
         return;
     }

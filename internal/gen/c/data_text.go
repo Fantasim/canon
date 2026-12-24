@@ -216,9 +216,6 @@ func (r *reader) owner(pkg, name string) string {
 	return pkg + qnameSep + name
 }
 
-// fnSite is a stored result's field in a site, $ and its name (BINARY.md §6.5).
-func fnSite(fn *ir.ExportFn) string { return binFnMark + fn.Name }
-
 // definedIn is the arguments naming define table d to the search of a define: its values, its names' ends, its names and their count.
 func (r *reader) definedIn(d *ir.DefineTable) string {
 	r.uses[r.g.pl.DefinesName(d)] = true

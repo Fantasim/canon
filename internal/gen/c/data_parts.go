@@ -52,16 +52,14 @@ func (r *reader) parts(units []string, own string) [][]string {
 
 // cutJudge writes the function of stem checking j's class from its units, the first its bit area's, cut into parts when it is too long; what its notes keep is its own.
 func (r *reader) cutJudge(j *judging, stem string, units []string) string {
-	name, params := r.name(stem), ""
-	if j.of.self != nil || j.of.key != nil {
-		params, _ = j.of.params()
-	}
-	words, places := max(j.words, j.saved.words), j.saved.places
-	head := noteState(words, places) + units[0]
-	shared := []parameter{binKeysParameter, binFirstParameter, binBitsParameter, binWordsParameter, binPlacesParameter}
+	name := r.name(stem)
+	params, _ := j.of.params()
+	words := max(j.words, j.saved.words)
+	head := noteState(words) + units[0]
+	shared := []parameter{binScratchParameter, binKeysParameter, binFirstParameter, binBitsParameter, binWordsParameter}
 	var calls strings.Builder
 	parts := r.parts(units[1:], head)
-	r.frames[j.class.qname] = max(r.frames[j.class.qname], frame(words, places, parts != nil))
+	r.frames[j.class.qname] = max(r.frames[j.class.qname], frameBytes(j, words, parts != nil))
 	for i, p := range parts {
 		body := strings.Join(p, "")
 		decls, names := usedIn(body, shared...)
@@ -74,7 +72,7 @@ func (r *reader) cutJudge(j *judging, stem string, units []string) string {
 		calls.WriteString(strings.Join(units[1:], ""))
 	}
 	plain := ""
-	if binWordBytes*words+binPlaceBytes*places > binPlainBytes {
+	if binWordBytes*words > binPlainBytes {
 		plain = r.use(binStemPlain) + space
 	}
 	r.fns.blank()
@@ -82,20 +80,14 @@ func (r *reader) cutJudge(j *judging, stem string, units []string) string {
 	return name
 }
 
-// noteState declares what a record's notes keep: words, all 0, then the places of the records they look into, all NULL, for a compiler that does not see one part write what another reads.
-func noteState(words, places int) string {
+// noteState declares the words a record's notes keep, all 0.
+func noteState(words int) string {
 	var w writer
 	if words > 0 {
 		w.line(1, binWordsDeclFormat, words)
 	}
-	if places > 0 {
-		w.line(1, binPlacesDeclFormat, places)
-	}
 	for i := range words {
 		w.line(1, assignFormat, fmt.Sprintf(binWordFormat, i), zeroRow)
-	}
-	for i := range places {
-		w.line(1, assignFormat, fmt.Sprintf(binPlaceAtFormat, i), nullText)
 	}
 	return w.String()
 }
@@ -118,7 +110,7 @@ func (r *reader) cutFill(stem, view, plain string, area int, units []string) str
 	parts := r.parts(units, head)
 	for i, p := range parts {
 		body := strings.Join(p, "")
-		decls, names := usedIn(body, binFileParameter, binBitsParameter)
+		decls, names := usedIn(body, binFileParameter, binBitsParameter, binLevelsParameter)
 		part := r.name(fmt.Sprintf(numberedFormat, stem, i+1))
 		r.fns.blank()
 		r.fns.write(fmt.Sprintf(binFillPartText, part, view, decls, body, plain))
@@ -132,6 +124,6 @@ func (r *reader) cutFill(stem, view, plain string, area int, units []string) str
 		head += binUnusedFile
 	}
 	r.fns.blank()
-	r.fns.write(fmt.Sprintf(binFillText, name, view, head, body, plain))
+	r.fns.write(fmt.Sprintf(binFillText, name, view, head, body, plain, r.levelled(name, body)))
 	return name
 }

@@ -321,7 +321,7 @@ typedef struct deps_Down {
 typedef struct deps_DownRow { uint32_t i_; } deps_DownRow;
 bool deps_d_Down_Open_La90768a47f12db93(deps_Down *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
 /// Opens a binary data file of down: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
-/// Compiled by gcc or clang at -O2 or -Os, it takes at most 1264 bytes of stack; an unoptimized build takes more.
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 1248 bytes of stack; an unoptimized build takes more.
 static inline bool deps_Down_Open(deps_Down *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
     return deps_d_Down_Open_La90768a47f12db93(v, bytes, len, err);
 }
@@ -397,7 +397,7 @@ typedef struct deps_Gone {
 typedef struct deps_GoneRow { uint32_t i_; } deps_GoneRow;
 bool deps_d_Gone_Open_Lebefdc2a4e308a91(deps_Gone *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
 /// Opens a binary data file of gone: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
-/// Compiled by gcc or clang at -O2 or -Os, it takes at most 1248 bytes of stack; an unoptimized build takes more.
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 1232 bytes of stack; an unoptimized build takes more.
 static inline bool deps_Gone_Open(deps_Gone *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
     return deps_d_Gone_Open_Lebefdc2a4e308a91(v, bytes, len, err);
 }

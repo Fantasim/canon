@@ -18,6 +18,29 @@ record Spot {
   tide: Tide
 }
 
+/// A root, which holds roots and boughs.
+record Root {
+  /// Its number.
+  n: Int
+  /// The root below.
+  down: Root?
+  /// Its limbs.
+  limbs: [Bough] = []
+}
+
+/// A bough.
+variant Bough {
+  /// A leaf.
+  leaf
+  /// Two boughs.
+  fork {
+    /// The left one.
+    l: Bough?
+    /// The right one.
+    r: Bough?
+  }
+}
+
 /// A reading, by the tide.
 type Reading(t: Tide) = match t {
   low => Int

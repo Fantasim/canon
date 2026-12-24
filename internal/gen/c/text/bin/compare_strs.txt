@@ -1,0 +1,10 @@
+/* Two literal unions over a String: which literal, then the String. */
+static int %[1]s(const void *with, uint32_t a, uint32_t b) {
+    const uint8_t *file = (const uint8_t *)with;
+    const uint8_t *p = file + a;
+    const uint8_t *q = file + b;
+    const uint64_t x = canon_bin_get_uvarint(&p);
+    const uint64_t y = canon_bin_get_uvarint(&q);
+    if (x != y) return x < y ? -1 : 1;
+    return x != 0u ? 0 : canon_bin_compare_strs(with, (uint32_t)(p - file), (uint32_t)(q - file));
+}

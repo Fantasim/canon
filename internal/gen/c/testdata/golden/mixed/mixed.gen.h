@@ -575,7 +575,7 @@ extern const unsigned char far_d_PostId_L9b549ed2300ddea0;
 extern const unsigned char own_d_RelicId_Lc5737a9618648e1f;
 bool mixed_d_Reach_Open_L89d6071e2974073f(mixed_Reach *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
 /// Opens a binary data file of reach: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
-/// Compiled by gcc or clang at -O2 or -Os, it takes at most 1456 bytes of stack; an unoptimized build takes more.
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 1448 bytes of stack; an unoptimized build takes more.
 static inline bool mixed_Reach_Open(mixed_Reach *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
     (void)*(const volatile unsigned char *)&far_d_PostId_L9b549ed2300ddea0;
     (void)*(const volatile unsigned char *)&own_d_RelicId_Lc5737a9618648e1f;
@@ -989,7 +989,7 @@ typedef struct mixed_Lacks {
 typedef struct mixed_LacksRow { uint32_t i_; } mixed_LacksRow;
 bool mixed_d_Lacks_Open_L67ecd1e518fc6632(mixed_Lacks *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
 /// Opens a binary data file of lacks: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
-/// Compiled by gcc or clang at -O2 or -Os, it takes at most 1392 bytes of stack; an unoptimized build takes more.
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 1384 bytes of stack; an unoptimized build takes more.
 static inline bool mixed_Lacks_Open(mixed_Lacks *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
     return mixed_d_Lacks_Open_L67ecd1e518fc6632(v, bytes, len, err);
 }

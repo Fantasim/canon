@@ -26,13 +26,15 @@ var (
 	binFillUnionText string
 	//go:embed text/bin/fill_held.txt
 	binFillHeldText string
+	//go:embed text/bin/fill_rec.txt
+	binFillRecText string
 )
 
 // fill is one view being filled from a checked value's bytes: its reader, its class, its bit area, and what its functions carry when they store zeros in a row (CBR-13).
 type fill struct {
 	r     *reader
 	class class
-	plan  *binwire.Plan
+	plan  *written
 	plain string
 	w     writer
 }
@@ -45,7 +47,7 @@ func (r *reader) filler(t ir.Type) string {
 	}
 	switch x := t.(type) {
 	case *ir.Record:
-		r.made[key] = r.fillClass(class{x, x.QName(), x.Doc, x.Fields, x.Methods}, r.g.plan(x).ViewName(x))
+		r.made[key] = r.fillClass(recordClass(x), r.g.plan(x).ViewName(x))
 	case *ir.Variant:
 		r.made[key] = r.fillVariant(x)
 	default:
@@ -56,14 +58,14 @@ func (r *reader) filler(t ir.Type) string {
 
 // fillClass writes the fill of a record's or a case's view: its presence bits, then each field and stored result.
 func (r *reader) fillClass(c class, view string) string {
-	f := &fill{r: r, class: c, plan: binwire.PlanOf(c.fields, c.fns)}
+	f := &fill{r: r, class: c, plan: writtenOf(c.fields, c.fns)}
 	units := []string{f.has()}
-	for _, s := range f.plan.Slots {
+	for _, s := range f.plan.order {
 		if slotType(s).Kind != types.Never {
 			units = append(units, f.slot(s))
 		}
 	}
-	return r.cutFill(binStemFill+underscore+c.qname, view, f.plain, areaBytes(f.plan), units)
+	return r.cutFill(binStemFill+underscore+c.qname, view, f.plain, areaBytes(f.plan.Plan), units)
 }
 
 // fillVariant writes the fill of a variant's view: its kind, then its case's view (CS-20).
@@ -71,12 +73,12 @@ func (r *reader) fillVariant(x *ir.Variant) string {
 	pl := r.g.plan(x)
 	var cases strings.Builder
 	for i, c := range x.Cases {
-		cc := class{c, x.QName() + qnameSep + c.Name, c.Doc, c.Fields, c.Methods}
 		var step string
 		if r.g.pl.Viewless(c) {
 			step = skipBytes(viewlessBytes(c.Fields, c.Methods))
 		} else {
-			step = fmt.Sprintf(binFillCallFormat, r.fillClass(cc, pl.ViewName(c)), cruntime.CParamOut+arrow+cruntime.CMemberAs+dot+pl.ViewCaseMember(c))
+			fill := r.fillClass(caseClass(x, c), pl.ViewName(c))
+			step = fmt.Sprintf(binFillCallFormat, fill, cruntime.CParamOut+arrow+cruntime.CMemberAs+dot+pl.ViewCaseMember(c), r.pass(fill))
 		}
 		if step != "" {
 			fmt.Fprintf(&cases, binFillCaseText, i, step)
@@ -84,7 +86,7 @@ func (r *reader) fillVariant(x *ir.Variant) string {
 	}
 	name := r.name(binStemFill + underscore + x.QName())
 	r.fns.blank()
-	r.fns.write(fmt.Sprintf(binFillVariantText, name, pl.ViewName(x), pl.KindName(x), cases.String()))
+	r.fns.write(fmt.Sprintf(binFillVariantText, name, pl.ViewName(x), pl.KindName(x), cases.String(), r.levelled(name, cases.String())))
 	return name
 }
 
@@ -132,7 +134,6 @@ func (f *fill) has() string {
 
 // slot fills a field's or a stored result's member: a Bool from its bit, which is 0 when absent; an optional one from its value or as zero, member by member (CS-21).
 func (f *fill) slot(s binwire.Slot) string {
-	t := slotType(s)
 	lv, value := f.member(s)
 	outer := f.w
 	f.w = writer{}
@@ -140,16 +141,32 @@ func (f *fill) slot(s binwire.Slot) string {
 	switch {
 	case s.Value >= 0:
 		f.w.line(1, assignFormat, lv, bitText(s.Value))
+	case isCells(s):
+		(&sweep{r: f.r, w: &f.w, depth: 1, lv: lv}).loadCells(s.Fn)
 	case s.Presence < 0:
-		f.load(1, lv, value, t)
+		f.present(1, lv, value, s)
 	default:
-		f.load(nestedDepth, lv, value, t)
-		f.absent(lv, value, t)
+		f.present(nestedDepth, lv, value, s)
+		f.absent(lv, value, s)
 		if body := f.w.String(); body != "" {
 			return indented(fmt.Sprintf(binWhenText, bitText(s.Presence)), 1) + body + indent + blockClose + newline
 		}
 	}
 	return f.w.String()
+}
+
+// present reads a slot's value into lv, and its define's value into value unless that is "".
+func (f *fill) present(depth int, lv, value string, s binwire.Slot) {
+	if isMask(s) {
+		(&sweep{r: f.r, w: &f.w, depth: depth, lv: lv}).loadMask()
+		return
+	}
+	if s.Field != nil && f.r.g.cutClass(f.class.qname, s.Field) {
+		name := f.r.skipper(classOf(bare(&s.Field.Type)))
+		f.w.textf(depth, binFillRecText, lv, name, f.r.pass(name))
+		return
+	}
+	f.load(depth, lv, value, slotType(s))
 }
 
 // member is the lvalue of a slot's member and that of its define's value, "" for none (CS-20).
@@ -165,12 +182,13 @@ func (f *fill) member(s binwire.Slot) (lv, value string) {
 }
 
 // absent writes an absent member as zero; an absent record without a view has no member (DECISIONS 780 (1)).
-func (f *fill) absent(lv, value string, t *ir.TypeRef) {
+func (f *fill) absent(lv, value string, s binwire.Slot) {
+	t := slotType(s)
 	if c := classOf(t); c != nil && f.r.g.pl.Viewless(c) {
 		return
 	}
 	f.w.lines(1, binElseText)
-	f.r.zero(&f.w, nestedDepth, lv, t)
+	f.r.zeroMember(&f.w, nestedDepth, lv, t, s.Field != nil && f.r.g.cutClass(f.class.qname, s.Field))
 	if value != "" {
 		f.w.line(nestedDepth, assignFormat, value, zeroText)
 	}
@@ -230,7 +248,8 @@ func loadClass(f *fill, depth int, lv string, t *ir.TypeRef) {
 		}
 		return
 	}
-	f.w.line(depth, binFillCallFormat, f.r.filler(t.Named), lv)
+	name := f.r.filler(t.Named)
+	f.w.line(depth, binFillCallFormat, name, lv, f.r.pass(name))
 }
 
 // loadRef is a ref's key: a coded table's id from its code, another package's id from its wire key, else the key (CS-15).

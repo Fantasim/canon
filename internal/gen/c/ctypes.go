@@ -71,8 +71,9 @@ func viewCType(g *gen, t ir.TypeRef) (string, int, error) {
 	if !viewed(t.Named) {
 		return "", 0, fmt.Errorf(fmtKindOf, errMalformed, t.Kind)
 	}
+	name := g.plan(t.Named).ViewName(t.Named) // first: it reads the graph of the class's own package, whose cuts end its alignment
 	align, err := g.viewAlign(t.Named)
-	return g.plan(t.Named).ViewName(t.Named), align, err
+	return name, align, err
 }
 
 // refCType is a ref's key (CS-15): the id enum of a coded table, or of a table in a baked emit; else its key's type (keyCType).

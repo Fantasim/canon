@@ -7,6 +7,7 @@ import (
 
 	"github.com/fantasim/canonlang/internal/binwire"
 	cgen "github.com/fantasim/canonlang/internal/gen/c"
+	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/testkit/bindiff"
 )
 
@@ -123,6 +124,9 @@ func namedRefusals(t *testing.T, b *dataBuild) []namedRefusal {
 			t.Fatal(err)
 		}
 		for _, v := range p.Values {
+			if ir.IsContainer(v) && rowCount(b.bins[name+"."+v.Name]) == 0 {
+				continue // no change of a file of no row makes one
+			}
 			for _, x := range all[v.Name] {
 				out = append(out, namedRefusal{name + "." + v.Name, x})
 			}

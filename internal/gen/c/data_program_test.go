@@ -19,6 +19,7 @@ import (
 	"github.com/fantasim/canonlang/internal/testkit/bindiff"
 	"github.com/fantasim/canonlang/internal/testkit/cc"
 	"github.com/fantasim/canonlang/internal/testkit/cxx"
+	"github.com/fantasim/canonlang/internal/testkit/each"
 	"github.com/fantasim/canonlang/internal/testkit/memo"
 )
 
@@ -143,20 +144,39 @@ type verdict struct {
 	refusal *binwire.RefusalError
 }
 
+// Past manyAsks files, judged gives them to judges processes at once.
+const judges, manyAsks = 4, 2000
+
 // judged fails each file of asks on which prog and binwire.Verdict, holding what p's C reader holds (BINARY.md §6.3), do not say the same thing, byte for byte: the verdict dump, or the refusal's text with its offset; it returns binwire's verdicts.
 func (b *dataBuild) judged(t *testing.T, prog string, asks []asked) []verdict {
+	t.Helper()
+	held := map[string]binwire.Held{}
+	for _, a := range asks {
+		if held[a.p.Name] == nil {
+			held[a.p.Name] = heldBy(b.pkgs, a.p)
+		}
+	}
+	if len(asks) <= manyAsks {
+		return judge(t, prog, asks, held)
+	}
+	parts := slices.Collect(slices.Chunk(asks, (len(asks)+judges-1)/judges))
+	out := make([][]verdict, len(parts))
+	each.Row(t, parts, func(part []asked) string { return part[0].name }, func(t *testing.T, i int, part []asked) {
+		out[i] = judge(t, prog, part, held)
+	})
+	return slices.Concat(out...)
+}
+
+// judge is judged in one process, held what each package's reader holds.
+func judge(t *testing.T, prog string, asks []asked, held map[string]binwire.Held) []verdict {
 	t.Helper()
 	pack, at := filepath.Join(t.TempDir(), "pack"+binExt), 0
 	var all bytes.Buffer
 	reqs, want := make([]bindiff.Request, 0, len(asks)), make([]verdict, 0, len(asks))
-	held := map[string]binwire.Held{}
 	for _, a := range asks {
 		path := fmt.Sprintf("%s#%d,%d", pack, at, len(a.bytes))
 		all.Write(a.bytes)
 		at += len(a.bytes)
-		if held[a.p.Name] == nil {
-			held[a.p.Name] = heldBy(b.pkgs, a.p)
-		}
 		r, err := bindiff.Reference(a.p, a.v, a.bytes, binwire.Strict, held[a.p.Name])
 		if err != nil {
 			t.Fatalf("%s: %v", a.name, err)
