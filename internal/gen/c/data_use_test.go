@@ -1,7 +1,6 @@
 package cgen_test
 
 import (
-	"errors"
 	"fmt"
 	"maps"
 	"os/exec"
@@ -316,20 +315,5 @@ func TestCBinReadDepth(t *testing.T) {
 		if v := variantOf(got[i]); v != want {
 			t.Errorf("file %d is refused %q, want %q", i, v, want)
 		}
-	}
-}
-
-// ADR-0031 §9.1, §9.2: until GEN-C-BINSNAP lands, an @reload value stops a data emit with an error of its own that names it.
-func TestDataUnbuilt(t *testing.T) {
-	t.Parallel()
-	dir := t.TempDir()
-	writeInto(t, dir, map[string][]byte{
-		"project.canon":       []byte(fmt.Sprintf(oneProject, "unbuilt")),
-		"reload/reload.canon": []byte("package reload\n\nrecord R {\n  n: Int\n}\n@reload\nlet v: R = { n: 1 }\n\nemit c { out: \"@out/c/reload\", mode: data }\nemit bin { out: \"@out/bin/reload\" }\n"),
-	})
-	b := &dataBuild{pkgs: analyzed(t, dir, map[string]string{"out": t.TempDir()}, true)}
-	p := b.pkg(t, "reload")
-	if files, err := cgen.Generate(p, cEmit(p)); !errors.Is(err, cgen.ErrDataReload) || !strings.HasSuffix(err.Error(), ": v") || files != nil {
-		t.Errorf("an @reload value: %v, want %v naming v", err, cgen.ErrDataReload)
 	}
 }

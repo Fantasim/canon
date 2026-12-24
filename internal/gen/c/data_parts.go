@@ -57,7 +57,7 @@ func (r *reader) cutJudge(j *judging, stem string, units []string) string {
 	params, _ := j.of.params()
 	words := max(j.words, j.saved.words)
 	head := noteState(words) + units[0]
-	shared := []parameter{binScratchParameter, binKeysParameter, binFirstParameter, binBitsParameter, binWordsParameter}
+	shared := []parameter{binScratchParameter, binKeysParameter, binHeadsParameter, binFirstParameter, binBitsParameter, binWordsParameter}
 	var calls strings.Builder
 	parts := r.parts(units[1:], head)
 	r.frames[j.class.qname] = max(r.frames[j.class.qname], frameBytes(j, words, parts != nil))

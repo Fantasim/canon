@@ -1,0 +1,40 @@
+/* How long the open of a snapshot of two files takes: the least of ROUNDS, in microseconds, then the bytes of each file. */
+#include <stdio.h>
+#include <stdlib.h>
+#include <time.h>
+#include "cost/cost.gen.h"
+
+enum { ROUNDS = 40 };
+
+static uint8_t *loaded(const char *path, size_t *len) {
+    FILE *const f = fopen(path, "rb");
+    long n;
+    uint8_t *b;
+    if (f == NULL || fseek(f, 0L, SEEK_END) != 0 || (n = ftell(f)) <= 0L || fseek(f, 0L, SEEK_SET) != 0) abort();
+    b = malloc((size_t)n);
+    *len = (size_t)n;
+    if (b == NULL || fread(b, 1u, *len, f) != *len || fclose(f) != 0) abort();
+    return b;
+}
+
+int main(int argc, char **argv) {
+    static cost_Snapshot s;
+    cost_SnapshotBytes in;
+    canon_bin_error err;
+    double least = 0.0;
+    int i;
+    if (argc != 3) return 2;
+    in.items = loaded(argv[1], &in.items_len);
+    in.texts = loaded(argv[2], &in.texts_len);
+    for (i = 0; i < ROUNDS; i++) {
+        struct timespec from, to;
+        double took;
+        clock_gettime(CLOCK_MONOTONIC, &from);
+        if (!cost_Snapshot_Open(&s, &in, &err)) return 3;
+        clock_gettime(CLOCK_MONOTONIC, &to);
+        took = (double)(to.tv_sec - from.tv_sec) * 1e6 + (double)(to.tv_nsec - from.tv_nsec) / 1e3;
+        if (i == 0 || took < least) least = took;
+    }
+    printf("%%.0f %%lu %%lu\n", least, (unsigned long)in.items_len, (unsigned long)in.texts_len);
+    return 0;
+}

@@ -1,0 +1,7 @@
+/* Leaves the container of %[1]s empty. */
+static void %[2]s(%[3]s *v) {
+%[4]s}
+
+/* Fills it once every file is checked. */
+static void %[5]s(%[3]s *v, const canon_bin_head *h) {
+%[6]s}

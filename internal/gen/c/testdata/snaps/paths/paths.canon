@@ -1,0 +1,32 @@
+/// Two @reload values that take no scratch, their refs in both directions (CODEGEN.md §8a.12 CBR-14).
+package paths
+
+/// A zone.
+record Zone {
+  /// Its name.
+  name: String
+  /// The road that leads to it, maybe.
+  via: ref roads?
+}
+
+/// The zones.
+@reload
+let zones: [Zone] keyed by name = [{ name: "a", via: 2 }, { name: "b" }]
+
+/// A road between two zones.
+record Road {
+  /// Its number.
+  n: Int
+  /// Where it starts.
+  from: ref zones
+  /// Where it ends, maybe.
+  to: ref zones?
+}
+
+/// The roads, four at most.
+@reload
+let roads: [Road](..=4) keyed by n = [{ n: 1, from: "a", to: "b" }, { n: 2, from: "b" }]
+
+emit bin { out: "@out/bin/paths" }
+emit c { out: "@out/c/paths", mode: data }
+emit cpp { out: "@out/cpp/paths", namespace: "cs::paths", mode: data }

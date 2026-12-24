@@ -1,0 +1,2 @@
+The bytes of scratch %[1]s needs for the files in gives, the most one of them needs, into *need, by reading them as the open does but for their repeated keys. On a refusal it returns false, err holds the first failure, err->value the position of its value, and *need what was needed up to it.
+Compiled by gcc or clang at -O2 or -Os, it takes at most %[2]d bytes of stack; an unoptimized build takes more.

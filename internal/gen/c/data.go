@@ -11,7 +11,7 @@ import (
 	"github.com/fantasim/canonlang/internal/types"
 )
 
-// reader is a data emit's binary reader being written (CODEGEN.md §8a.12): the file-scope names taken, the texts and refusals its functions name, the literals they compare, its static functions, each after those it calls, the stack each class's checks take (data_stack.go), the cycles of its recursive types with the words one level of each takes (data_cycle.go), what each function that steps over a value is passed for it and how the one being written leaves at a value that does not end by the end of its bytes (data_skip.go), the classes a handle's bytes hold (data_fill.go), and the values' own definitions.
+// reader is a data emit's binary reader being written (CODEGEN.md §8a.12): the file-scope names taken, the texts and refusals its functions name, the literals they compare, its static functions, each after those it calls, the stack each class's checks take (data_stack.go), the cycles of its recursive types with the words one level of each takes (data_cycle.go), what each function that steps over a value is passed for it and how the one being written leaves at a value that does not end by the end of its bytes (data_skip.go), the classes a handle's bytes hold (data_fill.go), the key columns the @reload values' refs are looked up in with each one's functions (data_snapshot.go), and the values' own definitions.
 type reader struct {
 	g         *gen
 	taken     map[string]bool
@@ -33,19 +33,21 @@ type reader struct {
 	carried   map[string]string
 	leave     string
 	handed    map[ir.Type]bool
+	together  *columns
+	files     []*snapshotFile
 	fns, defs writer
 }
 
-// fnKey is a static function's identity: what it does, the class or type it reads, the value whose keys its refs find ("" for none), and what else tells two apart: the slot whose first byte it gives back, a path.
+// fnKey is a static function's identity: what it does, the class or type it reads, the key columns its refs are looked up in ("" for none), and what else tells two apart: the slot whose first byte it gives back, a path.
 type fnKey struct {
 	word       string
 	of         any
-	self, also string
+	refs, also string
 }
 
 // newReader is the reader of g's data emit, every word its header and source hold so far taken, and every name another plan holds.
 func newReader(g *gen) *reader {
-	r := &reader{g: g, taken: map[string]bool{}, statics: map[string]string{}, uses: map[string]bool{}, textAt: map[string]int{}, made: map[fnKey]string{}, frames: map[string]int{}, cycles: ir.NewClassCycles(), walks: map[fnKey]*cycle{}, cycled: map[ir.Type][]*stepClass{}, levels: map[any]int{}, carried: map[string]string{}, handed: map[ir.Type]bool{}}
+	r := &reader{g: g, taken: map[string]bool{}, statics: map[string]string{}, uses: map[string]bool{}, textAt: map[string]int{}, made: map[fnKey]string{}, frames: map[string]int{}, cycles: ir.NewClassCycles(), walks: map[fnKey]*cycle{}, cycled: map[ir.Type][]*stepClass{}, levels: map[any]int{}, carried: map[string]string{}, handed: map[ir.Type]bool{}, together: &columns{values: g.pl.SnapshotValues(), heads: true}}
 	maps.Copy(r.taken, g.held)
 	for _, w := range wordPattern.FindAllString(g.h.String()+g.c.String(), -1) {
 		r.taken[w] = true
@@ -78,7 +80,7 @@ func (r *reader) use(stem string) string {
 	return r.statics[stem]
 }
 
-// dataValues writes each selected value of a data emit: its container, its open and its accessors (CODEGEN.md §8a.12), then the source they need before them.
+// dataValues writes each selected value of a data emit: its container, its open and its accessors, and the snapshot of its @reload values (CODEGEN.md §8a.12), then the source they need before them.
 func (g *gen) dataValues() error {
 	r := newReader(g)
 	values := slices.DeleteFunc(slices.Clone(g.p.Values), func(v *ir.Value) bool { return g.e.Values != nil && !slices.Contains(g.e.Values, v.Name) })
@@ -90,6 +92,7 @@ func (g *gen) dataValues() error {
 			return fmt.Errorf(fmtWrap, err, v.Name)
 		}
 	}
+	r.snapshot()
 	if g.err != nil {
 		return g.err
 	}

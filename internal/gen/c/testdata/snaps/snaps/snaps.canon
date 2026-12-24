@@ -1,0 +1,187 @@
+/// A snapshot of every kind of value and key, refs from each into the others, some of them recursive, some holding collections, beside a value that does not reload (CODEGEN.md §5.11, §8a.12 CBR-07, CBR-08, CBR-14).
+package snaps
+
+import realm
+
+/// Which way.
+enum Way { north = "N", south = "S", east }
+
+/// How high, its codes on the wire.
+enum Level @codes(UInt8) @json(codes) { low = 9, mid = 4, top = 200 }
+
+/// A tree of places, read before what it names.
+record Tree {
+  /// Where it stands, maybe.
+  at: ref places?
+  /// Those below.
+  kids: [Tree]
+  /// Those below by name.
+  by: {String: Tree}
+  /// A number.
+  n: Int
+}
+
+/// The trees.
+@reload
+let trees: table Tree = {
+  oak { at: hill, kids: [{ kids: [{ at: mill, kids: [], by: {}, n: 3 }], by: {}, n: 2 }], by: { "x": { kids: [], by: {}, n: 4 }, "a": { at: hill, kids: [], by: {}, n: 5 } }, n: 1 }
+  elm { kids: [], by: {}, n: 0 }
+}
+
+/// A place, with a ref into each of the others.
+record Place {
+  /// Its town.
+  town: ref realm.towns
+  /// Its spot.
+  spot: realm.Spot
+  /// A tree.
+  tree: ref trees?
+  /// A turn, by an enum.
+  turn: ref turns
+  /// A rank, by an enum's code.
+  rank: ref ranks?
+  /// Miles, by a number.
+  miles: [ref miles]
+  /// A gate, by a code.
+  gate: ref gates?
+  /// A den, by a gate.
+  den: ref dens?
+  /// A home, by a town.
+  home: ref homes?
+  /// A base, which does not reload: a key alone.
+  base: ref bases?
+  /// Another place, or none.
+  near: ref places | "none"
+  /// Its costs by place.
+  costs: {ref places: Int}
+  /// Its marks by number.
+  marks: {Int: Int}
+}
+
+/// The places.
+@reload
+let places: table Place = {
+  hill { town: elm, spot: { x: 1, tide: low }, tree: oak, turn: north, rank: mid, miles: [5, -3, 5], gate: yard, den: main, home: oak, base: first, near: mill, costs: { mill: 1, hill: 2 }, marks: {} }
+  mill { town: oak, spot: { x: 2, tide: high }, turn: south, miles: [], near: "none", costs: {}, marks: { 7: 1 } }
+  retired pond { town: ash, spot: { x: 3, tide: low }, turn: south, miles: [900000000000], home: elm, near: "none", costs: { pond: 3 }, marks: {} }
+}
+
+/// A turn.
+record Turn {
+  /// Its way.
+  way: Way
+  /// The way back.
+  back: ref turns
+  /// Where it leads.
+  to: ref places?
+}
+
+/// The turns.
+@reload
+let turns: [Turn] keyed by way = [{ way: south, back: north, to: hill }, { way: north, back: south }]
+
+/// A rank.
+record Rank {
+  /// Its level.
+  level: Level
+  /// The one above.
+  above: ref ranks?
+}
+
+/// The ranks.
+@reload
+let ranks: [Rank] keyed by level = [{ level: mid, above: top }, { level: top }]
+
+/// A mile.
+record Mile {
+  /// Its number.
+  n: Int
+  /// Another.
+  back: ref miles?
+}
+
+/// The miles, five at most.
+@reload
+let miles: [Mile](..=5) keyed by n = [{ n: 5, back: -3 }, { n: -3 }, { n: 900000000000, back: 5 }]
+
+/// A gate.
+record Gate {
+  /// Its code.
+  code: Int16 @stable
+  /// The next.
+  next: ref gates?
+  /// Where it opens.
+  to: ref places
+}
+
+/// The gates, their codes in no order.
+@reload
+let gates: stable table Gate = {
+  yard { code: 300, next: main, to: mill }
+  main { code: -9, to: hill }
+  retired dock { code: 0, to: pond }
+}
+
+/// A den, keyed by its gate.
+record Den {
+  /// Its gate.
+  gate: ref gates
+  /// Its size.
+  size: UInt8
+}
+
+/// The dens.
+@reload
+let dens: [Den] keyed by gate = [{ gate: main, size: 2 }, { gate: yard, size: 1 }]
+
+/// A home, keyed by its town.
+record Home {
+  /// Its town.
+  town: ref realm.towns
+  /// Another.
+  next: ref homes?
+}
+
+/// The homes.
+@reload
+let homes: [Home] keyed by town = [{ town: oak, next: elm }, { town: elm }]
+
+/// A base, which does not reload.
+record Base {
+  /// A place that does: a key alone.
+  at: ref places?
+}
+
+/// The bases.
+let bases: table Base = {
+  first { at: hill }
+}
+
+/// What the game starts from.
+record Start {
+  /// Where.
+  at: ref places
+  /// Its den.
+  den: ref dens
+  /// Its homes by name.
+  homes: {String: ref homes}
+  /// Its marks by number.
+  marks: {Int: Int}
+  /// A tree of its own.
+  tree: Tree
+}
+
+/// The start, a value of one row.
+@reload
+let start: Start = { at: hill, den: yard, homes: { "b": elm, "a": oak }, marks: {}, tree: { at: mill, kids: [], by: {}, n: 7 } }
+
+/// A record of no field.
+record Blank {}
+
+/// A value that holds nothing.
+@reload
+let blank: Blank = {}
+
+emit bin { out: "@out/bin/snaps" }
+emit c { out: "@out/c/snaps", mode: data }
+emit cpp { out: "@out/cpp/snaps", namespace: "cs::snaps", mode: data }

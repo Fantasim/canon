@@ -1,0 +1,6 @@
+/// The @reload values read here, opened together (%[1]s_Open): one container each.
+typedef struct %[1]s {
+%[2]s} %[1]s;
+/// The files %[1]s_Open opens: each value's bytes and how many they are.
+typedef struct %[3]s {
+%[4]s} %[3]s;

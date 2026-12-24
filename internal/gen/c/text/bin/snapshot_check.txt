@@ -1,0 +1,14 @@
+/* Names the value whose file is refused. */
+static bool %[1]s(canon_bin_error *err, uint16_t value) {
+    err->value = value;
+    return false;
+}
+
+/* Checks the files of a snapshot: the head of each, then the rows of each, in the order of its values. */
+static bool %[2]s(const %[3]s *in, canon_bin_head *heads, %[4]scanon_bin_error *err) {
+%[5]s    return true;
+}
+
+/* Leaves every container of a snapshot empty. */
+static %[6]s void %[7]s(%[8]s *s) {
+%[9]s}

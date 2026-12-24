@@ -17,7 +17,7 @@ var update = flag.Bool("update", false, "rewrite the goldens under testdata/gold
 // CODEGEN.md §10, §8a.1 CS-01, §8a.4 CS-07-CS-09, §5.15: every generated file of a types, baked or data emit c, the binary runtime's aside, equals its golden byte for byte; -update rewrites them.
 func TestGoldens(t *testing.T) {
 	want := map[string]bool{}
-	for _, s := range slices.Concat(subjects(t), dataSubjects(t)) {
+	for _, s := range slices.Concat(subjects(t), dataSubjects(t), snapSubjects(t)) {
 		want[s.p.Name] = true
 		t.Run(s.p.Name, func(t *testing.T) {
 			files := slices.DeleteFunc(generate(t, s), func(f ir.File) bool { return strings.HasPrefix(f.Path, binRuntime) }) // TestDataFiles compares them with the runtime

@@ -1,0 +1,68 @@
+// The C++ snapshots of a fixture project, a reference of the C ones: per line `<package>.snapshot <pack>#<first byte>,<bytes>` on stdin, the files of
+// data_snapshot.c written into the directory given, a NULL one as an empty file, and `OK` or the refusal's text, the directory taken off, as bindiff.Run reads it.
+%[1]s#include <cstdint>
+#include <fstream>
+#include <iostream>
+#include <iterator>
+#include <map>
+#include <string>
+#include <vector>
+
+namespace {
+template <class Snapshot>
+std::string Loaded(const std::string& dir) {
+    std::string error;
+    return Snapshot::Load(dir, error) ? std::string() : error;
+}
+
+struct Package {
+    std::vector<std::string> values;
+    std::string (*load)(const std::string& dir);
+};
+
+std::uint32_t Word(const std::string& s, std::size_t at) {
+    std::uint32_t x = 0;
+    for (std::size_t i = 4; i > 0; --i) x = x << 8 | static_cast<unsigned char>(s.at(at + i - 1));
+    return x;
+}
+
+std::string Line(const std::string& text) {
+    std::string out;
+    for (const char c : text) out += c == '\\' ? "\\\\" : c == '\n' ? "\\n" : c == '\r' ? "\\r" : std::string(1, c);
+    return out;
+}
+}  // namespace
+
+int main(int argc, char** argv) {
+    const std::map<std::string, Package> packages = {
+%[2]s    };
+    if (argc != 2) return 2;
+    const std::string dir = argv[1];
+    std::map<std::string, std::string> written;
+    std::string line, pack, from;
+    while (std::getline(std::cin, line)) {
+        const std::string name = line.substr(0, line.find('.')), path = line.substr(line.find(' ') + 1), file = path.substr(0, path.rfind('#'));
+        const std::size_t at = std::stoul(path.substr(path.rfind('#') + 1)), size = std::stoul(path.substr(path.rfind(',') + 1));
+        if (file != from) {
+            std::ifstream in(file, std::ios::binary);
+            pack.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+            from = file;
+        }
+        const std::string blob = pack.substr(at, size);
+        const Package& package = packages.at(name);
+        std::size_t next = 4 * package.values.size();
+        for (std::size_t i = 0; i < package.values.size(); ++i) {
+            const std::uint32_t n = Word(blob, 4 * i);
+            const std::string bytes = n == UINT32_MAX ? std::string() : blob.substr(next, n), to = dir + "/" + package.values[i] + ".cbin";
+            next += bytes.size();
+            const auto held = written.find(to);
+            if (held != written.end() && held->second == bytes) continue;
+            std::ofstream(to, std::ios::binary).write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
+            written[to] = bytes;
+        }
+        std::string error = package.load(dir);
+        if (error.compare(0, dir.size() + 1, dir + "/") == 0) error.erase(0, dir.size() + 1);
+        std::cout << "== " << path << "\n" << (error.empty() ? std::string("OK") : "ERR " + Line(error)) << "\n"; // a text may hold a NUL
+    }
+    return 0;
+}

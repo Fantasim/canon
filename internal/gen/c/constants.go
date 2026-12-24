@@ -405,6 +405,7 @@ const (
 const (
 	binScratchVar, binScratchDeclare                  = "s", "canon_bin_scratch *s"
 	binKeysVar, binKeysDeclare                        = "k", "const canon_bin_keys *k"
+	binHeadsVar, binHeadsDeclare                      = "heads", "const canon_bin_head *heads"
 	binFirstVar, binFirstDeclare, binFirstSet         = "key", "const uint8_t **key", "*key = c->p;"
 	binBitsVar, binBitsParam                          = "bits", "const uint8_t *bits"
 	binWordsVar, binWordsParam, binWordsDeclFormat    = "n", "uint32_t *n", "uint32_t n[%d];"

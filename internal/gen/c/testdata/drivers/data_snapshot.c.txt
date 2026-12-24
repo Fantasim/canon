@@ -1,0 +1,40 @@
+/* The files of one request as its snapshot takes them: the length of each, all ones for a NULL one, then the bytes of each, every file in a block of its own
+   size and one byte. Refused, every container is empty and the value named is the file's; opened, each is read whole. */
+static void read_snapshot(const uint8_t *blob, size_t size) {
+    static const char *const names[] = {%[2]s};
+    enum { FILES = %[3]d };
+    %[1]s_Snapshot s;
+    %[1]s_SnapshotBytes in;
+    canon_bin_error err;
+    uint8_t *files[FILES];
+    const uint8_t *given[FILES];
+    size_t lens[FILES];
+    size_t i, at = 4u * (size_t)FILES;
+    uint64_t longest = 0u;
+    for (i = 0u; i < FILES; ++i) {
+        const uint32_t n = canon_bin_le32(blob + 4u * i);
+        files[i] = NULL;
+        given[i] = NULL;
+        lens[i] = 0u;
+        if (n == UINT32_MAX) continue;
+        files[i] = malloc((size_t)n + 1u);
+        if (files[i] == NULL || at + n > size) abort();
+        memcpy(files[i] + 1, blob + at, n);
+        given[i] = files[i] + 1;
+        lens[i] = n;
+        at += n;
+        if (n > longest) longest = n;
+    }
+    if (at != size) fail("!request");
+    memset(&s, 0x5a, sizeof s);
+    memset(&err, 0x5a, sizeof err);
+%[4]s    together = &s;
+    if (!%[5]s) {
+%[6]s        if (err.value >= FILES) fail("!value");
+        put_refusal(&err, names[err.value]);
+    } else {
+        if (err.code != CANON_BIN_OK || err.value != 0u) fail("!err");
+        put("OK\n");
+%[7]s    }
+    for (i = 0u; i < FILES; ++i) free(files[i]);
+}

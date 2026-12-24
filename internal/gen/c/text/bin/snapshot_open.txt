@@ -1,0 +1,4 @@
+    canon_bin_head heads[%[1]d];
+%[2]s    %[3]s(s);
+%[4]s    if (!%[5]s(in, heads, %[6]serr)) return false;
+%[7]s    return true;

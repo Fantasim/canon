@@ -78,16 +78,16 @@ func (k keyForm) helper(word string) string { return k.pl.Helper(k.id(), word) }
 // codeType is the C type of a coded key's codes.
 func (k keyForm) codeType() string { return intType(width(ir.TypeRef{Bits: k.set.Bits}), k.set.Signed) }
 
-// judgeRef checks a ref's key as its chain's leaf is written, then what holds it: a member's code, another package's id, a define where §5.8 gives its value (`unknownValue`), and only then a key of the file's own column (`noEntry`; BINARY.md §6.3, DECISIONS 689).
+// judgeRef checks a ref's key as its chain's leaf is written, then what holds it: a member's code, another package's id, a define where §5.8 gives its value (`unknownValue`), and only then a key of the file's own column, or of another file's of its snapshot (`noEntry`; BINARY.md §6.3, CODEGEN.md §5.11, DECISIONS 689).
 func judgeRef(j *judging, depth int, t *ir.TypeRef) string {
 	k := j.r.g.keyOf(t)
-	self := j.of.self != nil && t.Ref.Pkg == j.r.g.p.Name && t.Ref.Value == j.of.self.Name
+	column := j.r.columnOf(j.of.refs, t)
 	defines := ir.DefinesOf(j.r.g.p, ir.DefineTarget(*t))
 	if !j.define {
 		defines = nil
 	}
 	at := ""
-	if k.rec != nil || self || defines != nil {
+	if k.rec != nil || column != "" || defines != nil {
 		at = j.at(depth, j.n+1, true)
 	}
 	var x string
@@ -104,8 +104,8 @@ func judgeRef(j *judging, depth int, t *ir.TypeRef) string {
 		s := search{intType(bits64, true), valueVar, j.r.use(binStemDefine), x + argSep + j.r.definedIn(defines)}
 		j.search(depth, s, at, cruntime.BinVariantUnknownValue, localText(x))
 	}
-	if self {
-		s := search{countType, rowVar, finder(k.wire), binKeysVar + argSep + columnKey(k.wire, x)}
+	if column != "" {
+		s := search{countType, rowVar, finder(k.wire), column + argSep + columnKey(k.wire, x)}
 		j.search(depth, s, at, cruntime.BinVariantNoEntry, j.r.wireText(k, x))
 	}
 	return x

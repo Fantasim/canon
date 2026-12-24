@@ -1,0 +1,2 @@
+
+scratch is scratch_bytes bytes of the caller's, NULL for none, for the open to work in, a file at a time: %[1]s says how many the files need, never more than 4 for each byte of the largest%[2]s. What they hold afterwards is unspecified.

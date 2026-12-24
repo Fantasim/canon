@@ -1,0 +1,6 @@
+static void left_%[1]s(const %[2]s *v) {
+    if (v->b_ != NULL) fail("!left");
+%[3]s}
+static void shown_%[1]s(const %[2]s *v, const uint8_t *bytes) {
+    if (v->b_ != bytes) fail("!bytes");
+%[4]s}

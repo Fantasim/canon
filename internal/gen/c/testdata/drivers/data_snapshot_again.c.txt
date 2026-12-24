@@ -1,0 +1,154 @@
+/* One snapshot read by threads while another is opened over new bytes in a place of its own, again and again, and refused over damaged ones; then the first
+   one's place opened over new bytes, the old ones freed. The arguments are the files of the one, then those of the other. */
+#include <pthread.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "snaps/snaps.gen.h"
+
+enum { FILES = %[1]d, THREADS = 4, ROUNDS = 300, OPENS = 60 };
+
+typedef struct set {
+    uint8_t *b[FILES];
+    size_t n[FILES];
+} set;
+
+static snaps_Snapshot first, next;
+static uint32_t scratch[1u << 12];
+
+static uint64_t mixed(uint64_t h, uint64_t x) { return (h ^ x) * UINT64_C(1099511628211); }
+
+static uint64_t text(uint64_t h, canon_str s) {
+    size_t i;
+    for (i = 0u; i < s.len; i++) h = mixed(h, (uint64_t)(unsigned char)s.ptr[i]);
+    return mixed(h, (uint64_t)s.len);
+}
+
+static uint64_t tree(uint64_t h, const snaps_Trees *v, const snaps_TreeView *x) {
+    canon_cursor cur;
+    snaps_TreeView kid;
+    h = mixed(text(h, x->at_), (uint64_t)x->n);
+    snaps_Trees_Kids_Begin(v, x->kids, &cur);
+    while (snaps_Trees_Kids_Next(v, &cur, &kid)) h = tree(h, v, &kid);
+    return mixed(h, (uint64_t)snaps_Trees_By_Len(v, x->by));
+}
+
+/* Every place, with what its refs lead to in the other values of the snapshot. */
+static uint64_t sum(const snaps_Snapshot *s) {
+    const snaps_Places *const places = snaps_Snapshot_Places(s);
+    const snaps_Trees *const trees = snaps_Snapshot_Trees(s);
+    const snaps_Miles *const miles = snaps_Snapshot_Miles(s);
+    const snaps_Gates *const gates = snaps_Snapshot_Gates(s);
+    uint64_t h = UINT64_C(14695981039346656037);
+    uint32_t i;
+    for (i = 0u; i < snaps_Places_Len(places); i++) {
+        snaps_PlaceView x;
+        canon_str key;
+        snaps_GateId id;
+        canon_cursor cur;
+        int64_t n;
+        snaps_Places_Read(places, snaps_Places_At(places, i), &x);
+        if (snaps_PlaceView_GetTree(&x, &key)) {
+            snaps_TreesRow row;
+            snaps_TreeView y;
+            if (!snaps_Trees_Find(trees, key, &row)) abort();
+            snaps_Trees_Read(trees, row, &y);
+            h = tree(h, trees, &y);
+        }
+        if (snaps_PlaceView_GetGate(&x, &id)) {
+            snaps_GateView y;
+            snaps_PlacesRow row;
+            snaps_Gates_Read(gates, snaps_Gates_Get(gates, id), &y);
+            if (!snaps_Places_Find(places, y.to, &row)) abort();
+            h = text(h, snaps_Places_Key(places, row));
+        }
+        snaps_Places_Miles_Begin(places, x.miles, &cur);
+        while (snaps_Places_Miles_Next(places, &cur, &n)) {
+            snaps_MilesRow row;
+            if (!snaps_Miles_Find(miles, n, &row)) abort();
+            h = mixed(mixed(h, (uint64_t)n), (uint64_t)row.i_);
+        }
+    }
+    return h;
+}
+
+static void *reader(void *out) {
+    uint64_t was = sum(&first);
+    int i;
+    for (i = 0; i < ROUNDS; i++) {
+        if (sum(&first) != was) abort();
+    }
+    *(uint64_t *)out = was;
+    return NULL;
+}
+
+static set loaded(char **paths) {
+    set s;
+    int i;
+    for (i = 0; i < FILES; i++) {
+        FILE *const f = fopen(paths[i], "rb");
+        long n;
+        if (f == NULL || fseek(f, 0L, SEEK_END) != 0 || (n = ftell(f)) <= 0L || fseek(f, 0L, SEEK_SET) != 0) abort();
+        s.n[i] = (size_t)n;
+        s.b[i] = malloc(s.n[i]);
+        if (s.b[i] == NULL || fread(s.b[i], 1u, s.n[i], f) != s.n[i] || fclose(f) != 0) abort();
+    }
+    return s;
+}
+
+static set copied(const set *from) {
+    set s;
+    int i;
+    for (i = 0; i < FILES; i++) {
+        s.n[i] = from->n[i];
+        s.b[i] = malloc(s.n[i]);
+        if (s.b[i] == NULL) abort();
+        memcpy(s.b[i], from->b[i], s.n[i]);
+    }
+    return s;
+}
+
+static void dropped(set *s) {
+    int i;
+    for (i = 0; i < FILES; i++) free(s->b[i]);
+}
+
+static bool opened(snaps_Snapshot *into, const set *s, canon_bin_error *err) {
+    snaps_SnapshotBytes in;
+%[2]s    return snaps_Snapshot_Open(into, &in, scratch, sizeof scratch, err);
+}
+
+int main(int argc, char **argv) {
+    pthread_t threads[THREADS];
+    uint64_t sums[THREADS], old, fresh = 0u;
+    canon_bin_error err;
+    set a, b;
+    int i;
+    if (argc != 1 + 2 * FILES) return 2;
+    a = loaded(argv + 1);
+    b = loaded(argv + 1 + FILES);
+    if (!opened(&first, &a, &err)) return 3;
+    old = sum(&first);
+    for (i = 0; i < THREADS; i++) {
+        if (pthread_create(&threads[i], NULL, reader, &sums[i]) != 0) abort();
+    }
+    for (i = 0; i < OPENS; i++) {
+        set c = copied(&b);
+        if (!opened(&next, &c, &err)) return 4;
+        fresh = sum(&next);
+        c.b[FILES - 1][c.n[FILES - 1] - 1u] ^= 1u;
+        if (opened(&next, &c, &err) || err.value != FILES - 1) return 5;
+        if (snaps_Places_Len(snaps_Snapshot_Places(&next)) != 0u || snaps_Trees_Len(snaps_Snapshot_Trees(&next)) != 0u) return 6;
+        dropped(&c);
+    }
+    for (i = 0; i < THREADS; i++) {
+        if (pthread_join(threads[i], NULL) != 0) abort();
+        if (sums[i] != old) printf("thread %%d read something else\n", i);
+    }
+    if (fresh == old || !opened(&first, &b, &err)) return 7;
+    dropped(&a);
+    if (sum(&first) != fresh) return 8;
+    dropped(&b);
+    printf("%%d threads\n", THREADS);
+    return 0;
+}

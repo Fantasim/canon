@@ -1,0 +1,7 @@
+/// Snapshot fixtures of a data emit (CODEGEN.md §5.11, §8a.12 CBR-14): the out root is redirected by the test.
+project csnaps {
+  canon: "0.2"
+  roots {
+    out: "out"
+  }
+}

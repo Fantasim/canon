@@ -137,6 +137,7 @@ var binHelpers = []binHelper{
 var (
 	binScratchParameter = parameter{binScratchDeclare, binScratchVar}
 	binKeysParameter    = parameter{binKeysDeclare, binKeysVar}
+	binHeadsParameter   = parameter{binHeadsDeclare, binHeadsVar}
 	binFirstParameter   = parameter{binFirstDeclare, binFirstVar}
 	binBitsParameter    = parameter{binBitsParam, binBitsVar}
 	binWordsParameter   = parameter{binWordsParam, binWordsVar}
@@ -159,7 +160,7 @@ var binTakes = map[string]string{
 
 // The step functions of a recursive type's cycle (data_cycle.go): those that check a value, its places offsets in the file, and those that step over one, its places offsets from its first byte.
 var (
-	judgeForm = stepForm{base: "c->file", text: &binStepJudgeText, params: []parameter{binLevelParameter, binScratchParameter, binKeysParameter}}
+	judgeForm = stepForm{base: "c->file", text: &binStepJudgeText, params: []parameter{binLevelParameter, binScratchParameter, binKeysParameter, binHeadsParameter}}
 	skipForm  = stepForm{base: "from", leave: "*pp = p;\n", text: &binStepSkipText, params: []parameter{binFromParameter, binLevelParameter, binEndParameter, binLevelsParameter, binLeftParameter}}
 )
 

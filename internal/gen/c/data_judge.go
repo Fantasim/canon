@@ -57,9 +57,9 @@ type judging struct {
 	sets         int
 }
 
-// judged is what a class's checks are written for: the value whose key column its refs into itself are looked up in, nil when it holds no such ref; the field whose first byte they give back, nil for none; whether its levels are counted, a type nesting past BINARY.md §7's bound (CBR-02); whether it is passed the scratch of a value that takes one (CBR-08).
+// judged is what a class's checks are written for: the key columns its refs are looked up in, nil when it holds no such ref (data_snapshot.go); the field whose first byte they give back, nil for none; whether its levels are counted, a type nesting past BINARY.md §7's bound (CBR-02); whether it is passed the scratch of a value that takes one (CBR-08).
 type judged struct {
-	self    *ir.Value
+	refs    *columns
 	key     *ir.Field
 	deep    bool
 	scratch bool
@@ -87,14 +87,14 @@ func (o judged) args(own map[string]string) string {
 	return b.String()
 }
 
-// parameters are those parameters: the scratch, the value's keys, the place of the key a caller reads again.
+// parameters are those parameters: the scratch, the key columns, the place of the key a caller reads again.
 func (o judged) parameters() []parameter {
 	var out []parameter
 	if o.scratch {
 		out = append(out, binScratchParameter)
 	}
-	if o.self != nil {
-		out = append(out, binKeysParameter)
+	if o.refs != nil {
+		out = append(out, o.refs.parameter())
 	}
 	if o.key != nil {
 		out = append(out, binFirstParameter)
@@ -102,7 +102,7 @@ func (o judged) parameters() []parameter {
 	return out
 }
 
-// under is o for a class below, whose refs may reach the value's keys and which holds no field a caller reads again.
+// under is o for a class below, whose refs may reach the key columns and which holds no field a caller reads again.
 func (r *reader) under(o judged, t *ir.TypeRef) judged {
 	return r.underParts(o, []*ir.TypeRef{t})
 }
@@ -110,8 +110,8 @@ func (r *reader) under(o judged, t *ir.TypeRef) judged {
 // underParts is under for a class that holds parts.
 func (r *reader) underParts(o judged, parts []*ir.TypeRef) judged {
 	o.key = nil
-	if o.self != nil && !holdAny(parts, r.refsInto(o.self)) {
-		o.self = nil
+	if o.refs != nil && !holdAny(parts, r.refsInto(o.refs)) {
+		o.refs = nil
 	}
 	o.scratch = o.scratch && holdAny(parts, r.scratches)
 	return o
@@ -128,17 +128,9 @@ func (r *reader) recursive(t *ir.TypeRef) bool {
 	return c != nil && r.cycles.Recursive(c)
 }
 
-// refsInto is the test of a ref into value v of this package.
-func (r *reader) refsInto(v *ir.Value) func(*ir.TypeRef) bool {
-	return func(t *ir.TypeRef) bool { return t.Ref != nil && t.Ref.Pkg == r.g.p.Name && t.Ref.Value == v.Name }
-}
-
 // judge is the function checking a value of the record or variant t holds, written once per class and use.
 func (r *reader) judge(t *ir.TypeRef, o judged) string {
-	key := fnKey{word: binStemJudge, of: t.Named, also: fmt.Sprint(o.deep, o.scratch)}
-	if o.self != nil {
-		key.self = o.self.Name
-	}
+	key := fnKey{word: binStemJudge, of: t.Named, refs: o.refs.name(), also: fmt.Sprint(o.deep, o.scratch)}
 	if o.key != nil {
 		key.also += o.key.Name
 	}

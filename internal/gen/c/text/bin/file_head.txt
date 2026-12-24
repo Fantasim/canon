@@ -1,0 +1,4 @@
+/* Reads the head of a file of %[2]s into h. */
+static bool %[1]s(canon_bin_head *h, const uint8_t *bytes, size_t len, canon_bin_error *err) {
+%[3]s    return true;
+}

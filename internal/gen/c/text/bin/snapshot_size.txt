@@ -1,0 +1,6 @@
+    canon_bin_head heads[%[1]d];
+    bool ok;
+    %[2]s    canon_bin_scratch_measure(&%[3]s);
+    ok = %[4]s(in, heads, &%[3]s, err);
+    *need = canon_bin_need(&%[3]s);
+    return ok;

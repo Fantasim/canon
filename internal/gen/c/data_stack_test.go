@@ -167,7 +167,7 @@ func (r stackRow) check(t *testing.T, p *ir.Package, most int) {
 	r.add(t, frame, src)
 	r.checkClasses(t, p, frame)
 	stated := stackStated.FindAllStringSubmatch(header, -1)
-	if n := len(fileReader.FindAllString(header, -1)); len(stated) != n || n < len(p.Values) {
+	if n := len(fileReader.FindAllString(header, -1)); len(stated) != n || n < opens(t, p) {
 		t.Fatalf("%s states %d figures for %d opens and sizes", src, len(stated), n)
 	}
 	for _, m := range stated {

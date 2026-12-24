@@ -1,0 +1,2 @@
+    canon_bin_chunk k;
+    uint32_t i, j;

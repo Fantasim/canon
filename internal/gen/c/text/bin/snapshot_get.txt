@@ -1,0 +1,5 @@
+const %[1]s *%[2]s(const %[3]s *s);
+/// The %[4]s of a snapshot, there while it is; its accessors read it as they read any value.
+static inline const %[1]s *%[5]s(const %[3]s *s) {
+    return %[2]s(s);
+}

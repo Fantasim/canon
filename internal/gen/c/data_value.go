@@ -48,6 +48,10 @@ var (
 	binReadValueText string
 	//go:embed text/bin/open_doc.txt
 	binOpenDocText string
+	//go:embed text/bin/open_head.txt
+	binOpenHeadText string
+	//go:embed text/bin/open_locals.txt
+	binOpenLocalsText string
 	//go:embed text/bin/open_rows.txt
 	binOpenRowsText string
 	//go:embed text/bin/open_scratch.txt
@@ -62,7 +66,7 @@ var (
 	binSizeDocText string
 )
 
-// dataValue is one value of a data emit being written: its names, its row's record, its key column, whether it takes a scratch (CBR-08), its header text and the bases of the names it stamps (CS-04).
+// dataValue is one value of a data emit being written: its names, its row's record, its key column, whether it takes a scratch (CBR-08), its header text and the bases of the names it stamps (CS-04); once closed, the types it reaches and its block as a stamp hashes it.
 type dataValue struct {
 	r         *reader
 	v         *ir.Value
@@ -76,6 +80,8 @@ type dataValue struct {
 	passed    int // and as its accessors step over them
 	h, inl    writer
 	bases     []string
+	reached   string
+	text      string
 }
 
 // contextMember is one member of a container (CBR-03): its name and the head's place it holds.
@@ -83,9 +89,6 @@ type contextMember struct{ name, from string }
 
 // value writes value v's block, its open and its accessors.
 func (r *reader) value(v *ir.Value) error {
-	if v.Reload {
-		return ErrDataReload
-	}
 	d := &dataValue{r: r, v: v, root: r.g.pl.RootPosition(v), typ: r.g.pl.Container(v), scratch: r.g.pl.TakesScratch(v)}
 	t := &v.Type
 	if ir.IsContainer(v) {
@@ -98,7 +101,11 @@ func (r *reader) value(v *ir.Value) error {
 	d.rec = rec
 	d.keyColumn()
 	d.members = d.context()
-	d.open()
+	if v.Reload {
+		d.openTogether()
+	} else {
+		d.open()
+	}
 	if ir.IsContainer(v) {
 		d.words()
 	}
@@ -195,11 +202,14 @@ func (d *dataValue) add(w word, reads string) {
 	d.r.defs.write(fmt.Sprintf(definedFnFormat, w.ret, stamped, w.params, w.body))
 }
 
-// close writes the value's header block, its container, its row type, then its accessors, under the hash of that text with the blocks of every type it names or fills (CBR-01).
+// close writes the value's header block, its container, its row type, then its accessors; those of an @reload value read no stamp, its snapshot's open does (CBR-14).
 func (d *dataValue) close(t *ir.TypeRef) {
 	g := d.r.g
-	reached := g.reached(t) // a coded table's own id is named by its Get, in the text
-	externs, reads := g.stampReads(reached)
+	d.reached = g.reached(t) // a coded table's own id is named by its Get, in the text
+	externs, reads := "", ""
+	if !d.v.Reload {
+		externs, reads = g.stampReads(d.reached)
+	}
 	var members writer
 	for _, m := range d.members {
 		members.line(1, memberFormat, countType, m.name)
@@ -211,8 +221,14 @@ func (d *dataValue) close(t *ir.TypeRef) {
 	}
 	d.h.write(externs)
 	d.h.write(strings.ReplaceAll(d.inl.String(), cruntime.BinReadsMark, reads))
-	text, defs := d.h.String(), d.r.defs.String()
-	stamp := stampOf(g.zeroed(text) + g.namedTypes(text+space+reached))
+	d.seal("")
+}
+
+// seal writes the block under the hash of its text and of beside, with the blocks of every type they name or fill (CBR-01).
+func (d *dataValue) seal(beside string) {
+	g, text, defs := d.r.g, d.h.String(), d.r.defs.String()
+	d.text = g.zeroed(text)
+	stamp := stampOf(d.text + beside + g.namedTypes(text+beside+space+d.reached))
 	var pairs []string
 	for _, base := range d.bases {
 		pairs = append(pairs, g.pl.Stamped(base, zeroStamp), g.pl.Stamped(base, stamp))
@@ -269,53 +285,53 @@ func (g *gen) reach(t *ir.TypeRef, met map[ir.Type]bool, names *[]string) {
 
 // open writes the value's open (CBR-01, CBR-02, CBR-09): the container left empty, the head and every row checked, and only then the container. One that takes a scratch checks them in a function its ScratchSize calls too (CBR-08).
 func (d *dataValue) open() {
-	var empty, kept writer
-	empty.line(1, assignFormat, cruntime.BinMemberPrefix+cruntime.CMemberBytes, nullText)
-	kept.line(1, assignFormat, cruntime.BinMemberPrefix+cruntime.CMemberBytes, cruntime.CParamBytes)
-	for _, m := range d.members {
-		empty.line(1, assignFormat, cruntime.BinMemberPrefix+m.name, zeroRow)
-		kept.line(1, assignFormat, cruntime.BinMemberPrefix+m.name, m.from)
-	}
-	rows := d.rows()
+	empty, kept := d.filled(cruntime.CParamBytes)
+	rows := d.head(binOpenLocalsText) + d.chunks(&columns{values: []*ir.Value{d.v}})
 	d.checked, d.passed = d.r.levelsOf(d.rowType())
 	w := word{ret: boolType, name: d.r.g.pl.Accessor(d.root, cruntime.COpen), params: fmt.Sprintf(cruntime.BinOpenParams, d.typ), args: cruntime.BinOpenArgs}
 	w.doc = fmt.Sprintf(binOpenDocText, d.v.Name, d.r.stackOf(d))
 	if !d.scratch {
-		w.body = fmt.Sprintf(binOpenText, empty.String(), rows, kept.String())
+		w.body = fmt.Sprintf(binOpenText, empty, rows, kept)
 		d.add(w, cruntime.BinReadsMark)
 		return
 	}
-	plain := "canon_bin_scratch s;\n"
-	held, own, measured, bytes := plain, binScratchVar, plain, 0
-	bound := ""
-	if d.checked > 0 {
-		bound = fmt.Sprintf(" and %d for each of the %d levels a value may have", d.checked*binWordBytes, binwire.MaxDepth)
-		m := d.r.use(binStemLevels)
-		held, own = m+" m;\n    m.end = NULL;\n", "m.s"
-		measured = m + " m;\n    m.end = words;\n"
-		bytes = binwire.MaxDepth * d.checked * binWordBytes
-	}
+	u := d.r.scratchOf(d.checked, binScratchVar)
 	check, size := d.r.name("check_"+d.root), d.r.g.pl.Accessor(d.root, cruntime.CScratchSize)
 	d.r.fns.blank()
 	d.r.fns.write(fmt.Sprintf(binCheckFileText, check, d.v.Name, rows))
-	w.doc += fmt.Sprintf(binScratchDocText, size, bound)
+	w.doc += fmt.Sprintf(binScratchDocText, size, u.bound)
 	w.params, w.args = fmt.Sprintf(cruntime.BinOpenScratchParams, d.typ), cruntime.BinOpenScratchArgs
-	w.body = fmt.Sprintf(binOpenScratchText, empty.String(), check, kept.String(), held, own)
+	w.body = fmt.Sprintf(binOpenScratchText, empty, check, kept, u.held, u.own)
 	d.add(w, cruntime.BinReadsMark)
 	d.add(word{
-		doc: fmt.Sprintf(binSizeDocText, w.name, d.r.stackOf(d)+bytes), ret: boolType, name: size,
+		doc: fmt.Sprintf(binSizeDocText, w.name, d.r.stackOf(d)+u.bytes), ret: boolType, name: size,
 		params: "const uint8_t *bytes, size_t len, size_t *need, canon_bin_error *err", args: "bytes, len, need, err",
-		body: fmt.Sprintf(binScratchSizeText, check, measured, own),
+		body: fmt.Sprintf(binScratchSizeText, check, u.measured, u.own),
 	}, "")
 }
 
-// rows checks a file whole: its head, the row count's refinement at offset 20, then every row of every chunk.
-func (d *dataValue) rows() string {
+// filled are the assignments leaving the container empty, and those giving it the bytes and the places of a checked head (CBR-03).
+func (d *dataValue) filled(bytes string) (empty, kept string) {
+	var none, all writer
+	none.line(1, assignFormat, cruntime.BinMemberPrefix+cruntime.CMemberBytes, nullText)
+	all.line(1, assignFormat, cruntime.BinMemberPrefix+cruntime.CMemberBytes, bytes)
+	for _, m := range d.members {
+		none.line(1, assignFormat, cruntime.BinMemberPrefix+m.name, zeroRow)
+		all.line(1, assignFormat, cruntime.BinMemberPrefix+m.name, m.from)
+	}
+	return none.String(), all.String()
+}
+
+// head checks a file's head, then its row count's refinement at offset 20; locals are those of what follows it.
+func (d *dataValue) head(locals string) string {
 	id, idArg := d.id()
 	lo, hi := d.keyRange()
 	expect := fmt.Sprintf(cruntime.BinExpectFormat, lo, hi, len(d.v.Schema), d.fileKind(), d.keysForm())
-	return fmt.Sprintf(binOpenRowsText, expect, quote(d.v.Schema, true), id, idArg, d.count(), d.row())
+	return fmt.Sprintf(binOpenHeadText, expect, quote(d.v.Schema, true), locals, id, idArg, d.count())
 }
+
+// chunks checks every row of every chunk, its refs looked up in the key columns of refs.
+func (d *dataValue) chunks(refs *columns) string { return fmt.Sprintf(binOpenRowsText, d.row(refs)) }
 
 // fileKind and keysForm are what the head says of the value (BINARY.md §5.1, §5.5).
 func (d *dataValue) fileKind() string { return binFileKinds[d.v.Type.Kind] }
@@ -356,11 +372,11 @@ func (d *dataValue) count() string {
 }
 
 // row checks one row: its record, that no byte of it is left (`rowLength`), then its key field or its code field against the head (`keyField`, `codeField`; BINARY.md §6.2).
-func (d *dataValue) row() string {
+func (d *dataValue) row(refs *columns) string {
 	t := d.rowType()
-	o := judged{self: d.v, key: d.field, deep: deepType(t), scratch: d.scratch}
-	if !d.container() || d.v.Type.Coded != nil || !holdAny([]*ir.TypeRef{t}, d.r.refsInto(d.v)) {
-		o.self = nil // a coded table's head holds a row of every member (`noRow`), so a held code finds one
+	o := judged{refs: refs, key: d.field, deep: deepType(t), scratch: d.scratch}
+	if !holdAny([]*ir.TypeRef{t}, d.r.refsInto(refs)) {
+		o.refs = nil
 	}
 	first, call, own := "", "", ""
 	if !ir.ZeroSize(t) {

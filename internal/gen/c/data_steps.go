@@ -44,12 +44,9 @@ var (
 
 // judgeCycle writes the function checking a value of recursive class t: its cycle's step functions, once for every class of it, then the loop that runs them, a level's words charged when it is entered (CBR-08).
 func (r *reader) judgeCycle(t ir.Type, o judged) string {
-	own, self := o, ""
+	own := o
 	own.key = nil
-	if o.self != nil {
-		self = o.self.Name
-	}
-	cy := r.walk(fnKey{word: binStemJudge, self: self}, t, &judgeForm, func(st *steps) { r.judgeStep(st, own) })
+	cy := r.walk(fnKey{word: binStemJudge, refs: o.refs.name()}, t, &judgeForm, func(st *steps) { r.judgeStep(st, own) })
 	if r.passWords(cy) > cy.words {
 		r.fail(t.QName())
 	}

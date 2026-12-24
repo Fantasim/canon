@@ -1,0 +1,4 @@
+    static const canon_bin_expect want = %[1]s;
+    static const char schema[] = %[2]s;
+%[3]s%[4]s    if (!canon_bin_read_head(h, bytes, len, &want, schema, %[5]s, err)) return false;
+%[6]s

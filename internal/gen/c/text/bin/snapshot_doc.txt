@@ -1,0 +1,2 @@
+Opens the @reload values together from the bytes in gives, a file each: checks the head of every file, then every row, in the order of the values, a ref into another of them found there. The caller keeps the bytes alive and unchanged while s is used. On a refusal it returns false, err holds the first failure and err->value the position of the value whose file it is, from 0 in that order, and every container of s is empty.
+Compiled by gcc or clang at -O2 or -Os, it takes at most %[1]d bytes of stack; an unoptimized build takes more.

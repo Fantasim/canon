@@ -61,13 +61,23 @@ func DataDriverSource(p *ir.Package, e *ir.Emit) (string, error) {
 		if e.Values != nil && !slices.Contains(e.Values, v.Name) {
 			continue
 		}
+		if v.Reload {
+			values.WriteString(d.reloaded(v))
+			continue
+		}
 		values.WriteString(d.open(v))
 		fmt.Fprintf(&calls, "    if (strcmp(value, %q) == 0) { read_%s(label, bytes, len); return true; }\n", v.Name, v.Name)
+	}
+	head := ""
+	if text, call := d.snapshot(); text != "" {
+		head = fmt.Sprintf(togetherFormat, d.g.pl.Snapshot())
+		values.WriteString(text)
+		calls.WriteString(call)
 	}
 	if d.g.err != nil {
 		return "", d.g.err
 	}
-	return fmt.Sprintf(dataPackageText, lastSegment(p.Name), d.fns.String()+values.String(), calls.String()), nil
+	return fmt.Sprintf(dataPackageText, lastSegment(p.Name), head+d.fns.String()+values.String(), calls.String()), nil
 }
 
 // DataRefusal is one refusal a data emit's own functions name: E8154's variant, the site and the bound or type its text gives, "" for one it gives none of.
@@ -109,12 +119,11 @@ func DataFrames(p *ir.Package, e *ir.Emit) (map[string]int, error) {
 	return out, nil
 }
 
-// open is the function opening value v: what a refusal leaves, else its rows, keys and retired marks.
-func (d *dataDriver) open(v *ir.Value) string {
+// reading is what a refusal leaves of value v's container c, and the statements printing its rows, keys and retired marks.
+func (d *dataDriver) reading(v *ir.Value) (left, body string) {
 	pl := d.g.pl
 	root := pl.RootPosition(v)
 	d.typ, d.pos, d.v = pl.Container(v), root, v
-	word := func(w string) string { return pl.Accessor(root, w) }
 	dv := &dataValue{r: &reader{g: d.g}, v: v, root: root}
 	t := &v.Type
 	if ir.IsContainer(v) {
@@ -122,15 +131,22 @@ func (d *dataDriver) open(v *ir.Value) string {
 	}
 	dv.rec = t.Named.(*ir.Record)
 	dv.keyColumn()
-	left := "        if (c.b_ != NULL) fail(\"!left\");\n"
 	for _, m := range dv.context() {
 		left += fmt.Sprintf("        if (c.%s != 0u) fail(\"!left %s\");\n", m.name, m.name)
 	}
-	body := d.readValue(v, dv.rec)
+	body = d.readValue(v, dv.rec)
 	if ir.IsContainer(v) {
-		left += fmt.Sprintf("        if (%s(v) != 0u) fail(\"!left Len\");\n", word(cruntime.CLen)) + d.miss(v, dv, "        ")
+		left += fmt.Sprintf("        if (%s(v) != 0u) fail(\"!left Len\");\n", pl.Accessor(root, cruntime.CLen)) + d.miss(v, dv, "        ")
 		body = d.rows(v, dv)
 	}
+	return left, body
+}
+
+// open is the function opening value v: what a refusal leaves, else its rows, keys and retired marks.
+func (d *dataDriver) open(v *ir.Value) string {
+	left, body := d.reading(v)
+	pl := d.g.pl
+	word := func(w string) string { return pl.Accessor(pl.RootPosition(v), w) }
 	open := fmt.Sprintf("%s(&c, bytes, len, &err)", word(cruntime.COpen))
 	if pl.TakesScratch(v) {
 		open = fmt.Sprintf("opened_%s(&c, bytes, len, &err)", v.Name)
@@ -387,7 +403,7 @@ func (d *dataDriver) member(t *ir.TypeRef, x string) string {
 	case containedKinds[t.Kind]:
 		return fmt.Sprintf("    %s(v, %s);\n", d.sequence(t), x)
 	}
-	return d.leaf(t, x)
+	return d.leaf(t, x) + d.across(t, x)
 }
 
 // zero checks the member x of an absent value: zero member by member, an absent string of length 0 with an address, a variant's kind 0 and its first case, a dependent value's first arm (CS-20).

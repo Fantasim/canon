@@ -1,0 +1,37 @@
+/// One @reload value beside one that is not and one the emits leave out, whose keys a ref only names, each opened with a scratch for the keys of a map (CODEGEN.md §5.8, §8a.12 CBR-08, CBR-14).
+package solo
+
+/// A step.
+record Step {
+  /// The next one.
+  next: ref steps?
+  /// One the emits leave out.
+  past: ref pasts?
+  /// One that does not reload.
+  rest: ref rests?
+  /// Its numbers by name.
+  tags: {String: Int}
+}
+
+/// The steps.
+@reload
+let steps: table Step = {
+  one { next: two, past: gone, tags: { "b": 1, "a": 2 } }
+  two { rest: long, tags: {} }
+  retired three { next: two, tags: { "c": 3 } }
+}
+
+/// The steps the emits leave out.
+@reload
+let pasts: table Step = {
+  gone { next: one, tags: {} }
+}
+
+/// The rests, opened alone.
+let rests: table Step = {
+  long { next: two, tags: { "d": 4, "e": 5 } }
+}
+
+emit bin { out: "@out/bin/solo" }
+emit c { out: "@out/c/solo", mode: data, values: [steps, rests] }
+emit cpp { out: "@out/cpp/solo", namespace: "cs::solo", mode: data, values: [steps, rests] }

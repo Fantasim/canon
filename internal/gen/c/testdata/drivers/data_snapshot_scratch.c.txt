@@ -1,0 +1,35 @@
+/* The open of a snapshot with the bytes its ScratchSize says, in a block of that size, as opened_<value> does it for one file: never short of any, short of one
+   word less but where a repeated key comes before the most is held; the same without a block where it needs none; what ScratchSize refuses, and the value it
+   names, is what the open does, a repeat aside. When telling, the value one word less is short for. */
+static bool opened_snapshot(%[1]s_Snapshot *s, const %[1]s_SnapshotBytes *in, uint64_t longest, canon_bin_error *err) {
+    size_t need = 77u;
+    canon_bin_error sized;
+    canon_bin_error less;
+    uint32_t *words;
+    bool ok;
+    bool measured;
+    memset(&sized, 0x5a, sizeof sized);
+    memset(&less, 0x5a, sizeof less);
+    measured = %[1]s_Snapshot_ScratchSize(in, &need, &sized);
+    if (need %% 4u != 0u || (uint64_t)need > longest * 4u + %[2]du) fail("!need");
+    if (need != 0u) {
+        words = malloc(need - 4u);
+        if (words == NULL && need != 4u) abort();
+        if (%[1]s_Snapshot_Open(s, in, words, need - 4u, &less)) fail("!opened with less");
+%[3]s        free(words);
+        short_at[0] = less.value;
+        shorts = telling ? 1u : 0u;
+    }
+    words = malloc(need);
+    if (words == NULL && need != 0u) abort();
+    ok = %[1]s_Snapshot_Open(s, in, words, need, err);
+    needed = need;
+    free(words);
+    if (need == 0u && (%[1]s_Snapshot_Open(s, in, NULL, 0u, &less) != ok || (!ok && (less.code != err->code || less.offset != err->offset || less.value != err->value)))) fail("!none");
+    if (!ok && err->code == CANON_BIN_SCRATCH) fail("!scratch");
+    if (need != 0u && less.code != CANON_BIN_SCRATCH && (ok || err->code != CANON_BIN_KEY_REPEAT || less.code != err->code || less.offset != err->offset || less.value != err->value)) fail("!less");
+    if (ok && !measured) fail("!measured");
+    if (!ok && err->code != CANON_BIN_KEY_REPEAT && (measured || sized.code != err->code || sized.offset != err->offset || sized.value != err->value)) fail("!measured another");
+    if (!measured && sized.code == CANON_BIN_KEY_REPEAT) fail("!measured a repeat");
+    return ok;
+}

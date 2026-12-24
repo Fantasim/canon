@@ -1,0 +1,5 @@
+/* Checks every row of the file of %[2]s, the head of each file of the snapshot read. */
+static bool %[1]s(const canon_bin_head *heads, %[3]scanon_bin_error *err) {
+    const canon_bin_head *const h = &heads[%[4]d];
+%[5]s%[6]s%[7]s    return true;
+}

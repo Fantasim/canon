@@ -127,6 +127,8 @@ const (
 	BinStackLevel  = 160 // one function checking a class or a part of it, its kept words aside: 128 measured, and 144 in a part of a hundred fields (gcc x86-64 -Os)
 	BinStackCopies = 2   // what a class keeps for its notes: once in its array, once where gcc and clang spill it
 	BinStackLoop   = 64  // what one loop inside another keeps
+	BinStackHead   = 56  // a canon_bin_head on LP64, one kept for each file a snapshot opens
+	BinStackFiles  = 224 // the snapshot's functions above those reading one file, its heads aside: 200 measured (clang x86-64 -O2)
 	BinPlainBytes  = 128 // kept words past which clang zeroes them with a call (CBR-13)
 )
 
@@ -144,6 +146,14 @@ const (
 	BinKeysDecl, BinKeysSetFormat, BinOrdinalOfFormat      = "    canon_bin_keys k;\n", "%s(v, &k);", "(int64_t)%s(%s)"
 	BinRowKeyStr, BinRowKeyInt                             = "canon_bin_key_str(&k, row.i_)", "canon_bin_key_int(&k, row.i_)"
 	BinRowRetired                                          = "canon_bin_bit(v->b_ + v->retired_, row.i_)"
+)
+
+// The snapshot of a data emit's @reload values (CODEGEN.md §5.11, §8a.12 CBR-14): its open's and its scratch size's parameters and arguments, a head's bytes, a head's key column among those its row checks are passed.
+const (
+	BinSnapshotParams, BinSnapshotArgs               = "%s *s, const %s *in, canon_bin_error *err", "s, in, err"
+	BinSnapshotScratchParams, BinSnapshotScratchArgs = "%s *s, const %s *in, uint32_t *scratch, size_t scratch_bytes, canon_bin_error *err", "s, in, scratch, scratch_bytes, err"
+	BinSnapshotSizeParams, BinSnapshotSizeArgs       = "const %s *in, size_t *need, canon_bin_error *err", "in, need, err"
+	BinHeadBytes, BinHeadsKeysFormat                 = "h->k.b", "&heads[%d].k"
 )
 
 // C names' own parts: a count's and a code index's words, reference layout's d_, the include guard's ends (CODEGEN.md §3.3 CN-02, §3.5 CN-08), C's reserved shapes (_X, __ and C17 §7.31's library shapes) and the word CN-01 keeps for canon.
