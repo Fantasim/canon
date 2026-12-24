@@ -9338,3 +9338,19 @@ round 2", "PS1 review", "PS2 round 2"):
      depends on the file alone, so its build computes it and passes a buffer of that size.
      Reason: one figure for every type would charge a chain what a deep variant needs, and a reader for a
      value no file can hold is code nothing tests (GEN-C-BINCOLL, v0.5.3 run, 2026-12-24).
+
+784. **C data mode: no handle leads outside the file; the word of a recursion level (CODEGEN.md §8a.9,
+     §8a.12 CBR-04, CBR-07; follows 751, 783).** (1) An accessor of a data emit that takes a canon_list,
+     canon_map, canon_rec or canon_cursor decodes with the end of the container's file at hand. Whatever the
+     handle holds (another field's of the same file, another file's, one kept from before the container was
+     opened again, one whose members a program wrote), the accessor reads nothing outside bytes[0, len),
+     writes nothing outside its caller's objects and its own frame, indexes no static array out of range,
+     and ends: it traps, or gives values made of the file's own bytes; a Find misses, or gives an index
+     below the handle's count. A step over a value that would enter a 513th level traps. (2) Read of a row
+     by its row handle decodes without these checks: Open checked the row's bytes, and the caller does not
+     change them (§5.9 R5). (3) The word that says where a level of a recursive value stands gives its
+     parts as many bits as the cycle's own classes and places need; a cycle that 32 bits cannot number is
+     refused by canon build with an error that names the type, never written as wrong C.
+     Reason: C gives every list one type, so passing another field's is a slip no compiler sees, and with a
+     file of an attacker's choice it wrote past an array on the stack (the review of GEN-C-BINCOLL, v0.5.3
+     run, 2026-12-24). The cost is one comparison a decoded value; the bounds of ADR-0031 §5.5 stand.
