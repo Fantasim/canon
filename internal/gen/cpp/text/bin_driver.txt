@@ -4,6 +4,8 @@
 // In every mode a line with no path or a file that cannot be read exits 1 with its text on stderr, since a file is read before
 // the branch of its mode, and an unknown mode exits 2. `alloc` opens the first file as a warm-up (it must be accepted), then prints
 // `<path> <size> <bytes operator new gave Open> <S> <refusal text length> <operator new calls in Open> <operator new calls in the walk>`.
+// The line of a @reload value goes on with ` <other>=<path>` for each other value of its snapshot (ADR-0031 §5.2), which is loaded from a
+// directory holding a copy of each file, and prints that value's dump; its Open is the snapshot's Load, of every file.
 #include "%[1]s"
 
 #include <algorithm>
@@ -14,11 +16,15 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <filesystem>
+#include <fstream>
 #include <initializer_list>
 #include <iostream>
+#include <map>
 #include <memory>
 #include <new>
 #include <optional>
+#include <random>
 #include <string>
 #include <string_view>
 #include <type_traits>
@@ -69,6 +75,27 @@ const V& CodeOrder(const V& v) {
     return v;
 }
 %[10]s
+// Copies is the directory holding a copy of the file of each value of the snapshot, "" before the first, removed at the end, and where each is from.
+struct Copies {
+    std::string dir;
+    std::map<std::string, std::string> from;
+    ~Copies() {
+        std::error_code lost;
+        if (!dir.empty()) std::filesystem::remove_all(dir, lost);
+    }
+};
+Copies g_copies;
+const std::vector<std::string> g_together = {%[11]s};
+
+// Opened opens a @reload value as Open does another: the snapshot loaded from the copies, whose directory no refusal's text holds, then the value get gives, which keeps it.
+template <class S, class V>
+std::shared_ptr<const V> Opened(const V& (S::*get)() const, std::string& e) {
+    const std::shared_ptr<const S> s = S::Load(g_copies.dir, e);
+    if (s != nullptr) return std::shared_ptr<const V>(s, &((*s).*get)());
+    const std::size_t at = e.find(g_copies.dir + "/");
+    if (at != std::string::npos) e.erase(at, g_copies.dir.size() + 1);
+    return nullptr;
+}
 %[3]s
 template <class O>
 bool Dispatch([[maybe_unused]] const std::string& value, [[maybe_unused]] const Bytes& b, [[maybe_unused]] O& o, std::string& e, [[maybe_unused]] std::size_t& s) {
@@ -89,6 +116,34 @@ bool Read(const std::string& path, Bytes& out) {
     const bool whole = std::ferror(f) == 0;
     std::fclose(f);
     return whole;
+}
+
+// Gather copies the file of each value of the snapshot that files, a list of `<value>=<path>`, names another of than the line before; lost is the path of one it cannot read.
+bool Gather(const std::string& files, std::string& lost) {
+    if (g_copies.dir.empty()) {
+        std::random_device seed;
+        const std::filesystem::path dir = std::filesystem::temp_directory_path() / ("canon-driver-" + std::to_string(seed()));
+        if (!std::filesystem::create_directory(dir)) std::abort();
+        g_copies.dir = dir.generic_string();
+    }
+    std::map<std::string, std::string> given;
+    for (std::size_t at = 0; at < files.size();) {
+        const std::size_t end = std::min(files.find(' ', at), files.size()), mark = std::min(files.find('=', at), end);
+        given[files.substr(at, mark - at)] = files.substr(std::min(mark + 1, end), end - std::min(mark + 1, end));
+        at = end + 1;
+    }
+    for (const std::string& name : g_together) {
+        lost = given[name];
+        if (!lost.empty() && lost == g_copies.from[name]) continue;
+        Bytes b;
+        if (!Read(lost, b)) return false;
+        std::ofstream out(g_copies.dir + "/" + name + ".cbin", std::ios::binary);
+        for (const unsigned char c : b) out.put(static_cast<char>(c));
+        out.close();
+        if (!out) std::abort();
+        g_copies.from[name] = lost;
+    }
+    return true;
 }
 
 // Fail reports a file the driver cannot go on with, on stderr.
@@ -136,7 +191,12 @@ int main(int argc, char** argv) {
     while (std::getline(std::cin, line)) {
         const std::size_t sp = line.find(' ');
         if (sp == std::string::npos) return Fail(line, %[7]s);
-        const std::string value = line.substr(0, sp), path = line.substr(sp + 1);
+        const std::string value = line.substr(0, sp);
+        std::string path = line.substr(sp + 1), lost;
+        if (std::find(g_together.begin(), g_together.end(), value) != g_together.end()) {
+            if (!Gather(value + "=" + path, lost)) return Fail(lost, %[8]s);
+            path.erase(std::min(path.find(' '), path.size()));
+        }
         Bytes b;
         if (!Read(path, b)) return Fail(path, %[8]s);
         std::string e;

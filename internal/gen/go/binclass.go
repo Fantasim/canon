@@ -96,7 +96,7 @@ func (g *gen) binPartCalls(units []string, ranges []partRange, name string, rec 
 	}
 }
 
-// binParams are a class reader's parameters: the reader, the value, the container or snapshot when the class resolves refs (CODEGEN.md §5.8), and the name of the value whose file is read when the class checks a ref by its holder (ir.TakesHolder).
+// binParams are a class reader's parameters: the reader, the value, the container or snapshot its refs are looked up in (CODEGEN.md §5.8), and the name of the value whose file is read when the class checks a ref by its holder (ir.TakesHolder).
 func (g *gen) binParams(b *body) []string {
 	params := []string{g.lc.R + space + pointer + g.ownRT() + binReaderType, g.lc.Out + space + pointer + b.goName}
 	if ctx := g.binCtxType(b.key); ctx != "" {
@@ -372,28 +372,37 @@ func (g *gen) binVariantFunc(v *ir.Variant) {
 		cb := g.caseBody(v, cs)
 		x := g.temp(tempValue)
 		g.printf(newValueFormat, x, cb.goName)
-		g.printf(binStatementFormat, g.binCallClass(cb.key, x, g.binHolderOf(v)))
+		g.printf(binStatementFormat, g.binCallClass(cb.key, x, v))
 		g.printf(kindCaseFormat, g.lc.Out, typ, ir.GoKindStore, kind, ir.GoCaseStore, x)
 	}
 	g.body.WriteString(closeBrace + closeBrace + newline)
 }
 
-// binCallClass is the call of class's reader on the value x: this package's bin<T>, with the context when it takes one and the holder's name, holder, when it takes it, or its reader of another package's class (CODEGEN.md §2.8).
-func (g *gen) binCallClass(class any, x, holder string) string {
+// binCallClass is the call of class's reader on the value x in the reader of class from: this package's bin<T>, with the context and the holder's name when it takes them, or its reader of another package's class (CODEGEN.md §2.8).
+func (g *gen) binCallClass(class any, x string, from any) string {
 	if g.classPkg(class) != g.p.Name {
 		return g.names.BinReaderName(class) + lparen + g.lc.R + listSep + x + rparen
 	}
 	args := []string{g.lc.R, x}
 	if g.binCtxType(class) != "" {
-		args = append(args, g.lc.Ctx)
+		args = append(args, g.binCtxOf(class, from))
 	}
 	if g.names.TakesHolder(class) {
+		holder := g.binHolderOf(from)
 		if holder == "" {
 			g.failf(ErrMalformed, binNoHolderArgFormat, g.at)
 		}
 		args = append(args, holder)
 	}
 	return g.names.BinFunc(class) + lparen + strings.Join(args, listSep) + rparen
+}
+
+// binCtxOf is the context a reader of class from passes to class's, which takes one: its own, or nil for the snapshot when it takes none, only values opened alone holding from (CODEGEN.md §5.8, §5.11; DECISIONS 788).
+func (g *gen) binCtxOf(class, from any) string {
+	if g.names.TakesSnapshot(class) && !g.names.TakesSnapshot(from) {
+		return nilLit
+	}
+	return g.lc.Ctx
 }
 
 // binHolderOf is the name of the value whose file a reader of class from reads, which it passes to a class reader taking it: its own parameter, or its only holder's name; "" when it knows none.
@@ -411,7 +420,7 @@ func (g *gen) binHolderOf(from any) string {
 func (g *gen) binRecordValue(sb *strings.Builder, t ir.TypeRef, at binAt) string {
 	x := g.temp(tempValue)
 	fmt.Fprintf(sb, binNewFormat, x, g.typeName(t.Named))
-	fmt.Fprintf(sb, binStatementFormat, g.binCallClass(t.Named, x, g.binHolderOf(at.class)))
+	fmt.Fprintf(sb, binStatementFormat, g.binCallClass(t.Named, x, at.class))
 	return x
 }
 
@@ -424,40 +433,25 @@ func (g *gen) binVariantValue(sb *strings.Builder, t ir.TypeRef, at binAt) strin
 func (g *gen) binCaseValue(sb *strings.Builder, t ir.TypeRef, at binAt) string {
 	x := g.temp(tempValue)
 	fmt.Fprintf(sb, binNewFormat, x, g.caseTypeName(t))
-	fmt.Fprintf(sb, binStatementFormat, g.binCallClass(t.Case, x, g.binHolderOf(at.class)))
+	fmt.Fprintf(sb, binStatementFormat, g.binCallClass(t.Case, x, at.class))
 	return x
 }
 
-// binCtxType is the context a class's reader takes, "" for none: the snapshot when every holder is @reload, else the one container holding it, when the class or a class it holds resolves a ref (CODEGEN.md §5.8, §5.11).
+// binCtxType is the context a class's reader takes, "" for none: the snapshot when it, or a class it holds, reads a ref looked up there (ir.TakesSnapshot), else the one container holding it, when it or a class it holds resolves a ref (CODEGEN.md §5.8, §5.11).
 func (g *gen) binCtxType(class any) string {
 	if v := g.binCtxValue(class); v != nil {
 		return pointer + g.names.ContainerName(v)
 	}
-	if g.binSnapshotCtx(class) {
+	if g.names.TakesSnapshot(class) {
 		return pointer + g.names.Snapshot().Type
 	}
 	return ""
 }
 
-// binCtxValue is the one container whose rows a class's resolved refs point into, nil when the class resolves none or resolves through the snapshot.
+// binCtxValue is the one container whose rows a class's resolved refs point into, nil when the class resolves none or resolves through the snapshot (ir.TakesRows).
 func (g *gen) binCtxValue(class any) *ir.Value {
-	holders := g.names.Holders(class)
-	if !g.names.Walks(class) || len(holders) != 1 || holders[0].Reload || !isContainer(holders[0]) {
+	if !g.names.TakesRows(class) {
 		return nil
 	}
-	return holders[0]
-}
-
-// binSnapshotCtx reports a class whose resolved refs point into the snapshot: every holder @reload.
-func (g *gen) binSnapshotCtx(class any) bool {
-	holders := g.names.Holders(class)
-	if class == nil || !g.names.Walks(class) || len(holders) == 0 {
-		return false
-	}
-	for _, v := range holders {
-		if !v.Reload {
-			return false
-		}
-	}
-	return true
+	return g.names.Holders(class)[0]
 }

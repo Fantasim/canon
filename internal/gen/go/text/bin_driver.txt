@@ -7,15 +7,19 @@
 // runtime's own allocations to runtime.MemStats while it runs, even in a read that allocates nothing. A line with no path, an
 // unreadable file and a refused warm-up exit 1 with their text on stderr, an unknown mode exits 2; a panic is a fault of the driver,
 // never an ERR.
+// The line of a @reload value goes on with ` <other>=<path>` for each other value of its snapshot (ADR-0031 §5.2), which is loaded from a
+// directory holding a copy of each file, and prints that value's dump; `alloc` counts the files the snapshot reads.
 package main
 
 import (
 	"bufio"
+	"errors"
 	"iter"
 	"math"
 	"os"
 	"runtime"
 	"runtime/debug"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -154,6 +158,13 @@ func lookup(value string) runner {
 	return nil
 }
 
+// together are the values of the snapshot, dir holds a copy of the file of each, "" before the first, and copied is where each is from.
+var (
+	together = []string{%[12]s}
+	dir      string
+	copied   = map[string]string{}
+)
+
 type verdict struct {
 	text                  string
 	ok                    bool
@@ -195,6 +206,7 @@ func judge(value string, b []byte, o *out, mode string) verdict {
 
 func fail(w *bufio.Writer, path, why string) {
 	w.Flush()
+	os.RemoveAll(dir)
 	os.Stderr.WriteString(path + ": " + why + "\n")
 	os.Exit(1)
 }
@@ -226,15 +238,59 @@ func status(w *bufio.Writer, path string, v verdict) {
 	w.WriteString("ERR " + escaped(v.text) + "\n")
 }
 
+func read(w *bufio.Writer, path string) []byte {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		fail(w, path, %[9]s)
+	}
+	return b
+}
+
+// gather copies to dir the file of each value of the snapshot that files, a list of `<value>=<path>`, names another of than the line before.
+func gather(w *bufio.Writer, files string) {
+	if dir == "" {
+		made, err := os.MkdirTemp("", "canon-driver-")
+		if err != nil {
+			panic(err)
+		}
+		dir = made
+	}
+	given := map[string]string{}
+	for _, file := range strings.Split(files, " ") {
+		name, path, _ := strings.Cut(file, "=")
+		given[name] = path
+	}
+	for _, name := range together {
+		if path := given[name]; path == "" || path != copied[name] {
+			if err := os.WriteFile(dir+"/"+name+".cbin", read(w, path), 0o600); err != nil {
+				panic(err)
+			}
+			copied[name] = path
+		}
+	}
+}
+
+// opened opens a @reload value as Open does another: the snapshot loaded from dir, whose name no refusal's text holds, then the value.
+func opened[S, V any](load func(string) (*S, error), value func(*S) *V) func([]byte) (*V, error) {
+	return func([]byte) (*V, error) {
+		s, err := load(dir)
+		if err != nil {
+			return nil, errors.New(strings.ReplaceAll(err.Error(), dir+"/", ""))
+		}
+		return value(s), nil
+	}
+}
+
 func step(w *bufio.Writer, mode string, first bool, line string) {
 	value, path, ok := strings.Cut(line, " ")
 	if !ok {
 		fail(w, line, %[8]s)
 	}
-	b, err := os.ReadFile(path)
-	if err != nil {
-		fail(w, path, %[9]s)
+	if slices.Contains(together, value) {
+		gather(w, value+"="+path)
+		path, _, _ = strings.Cut(path, " ")
 	}
+	b := read(w, path)
 	o := &out{walk: mode != ""}
 	v := judge(value, b, o, mode)
 	switch {
@@ -273,4 +329,5 @@ func main() {
 		step(w, mode, first, strings.TrimSuffix(line, "\n"))
 	}
 	w.Flush()
+	os.RemoveAll(dir)
 }

@@ -33,7 +33,7 @@ type snap struct {
 // snaps holds what snapsOf built.
 var snaps memo.Memo[map[string]snap]
 
-// snapsOf are the snapshots of snapshotDir's packages chained, paths and snaps, read by their C data copies.
+// snapsOf are the snapshots of snapshotDir's packages chained, crossed, paths and snaps, read by their C data copies.
 func snapsOf(t *testing.T) map[string]snap {
 	t.Helper()
 	return snaps.Get(t, "the snapshots", func() map[string]snap {
@@ -43,7 +43,7 @@ func snapsOf(t *testing.T) map[string]snap {
 		}
 		out := map[string]snap{}
 		for _, p := range pkgs {
-			if !slices.Contains([]string{"chained", "paths", "snaps"}, p.Name) {
+			if !slices.Contains([]string{"chained", "crossed", "paths", "snaps"}, p.Name) {
 				continue
 			}
 			c := slices.IndexFunc(p.Emits, func(e *ir.Emit) bool { return e.Target == ir.TargetC })

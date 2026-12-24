@@ -380,6 +380,8 @@ var (
 	textKinds          = kindSet(types.Bool, types.Int, types.Float, types.String, types.LitUnion, types.Duration, // what Decode<Fn>File reads (DECISIONS 340)
 		types.Enum, types.Ref, types.Record, types.Variant, types.List, types.Map, types.Optional)
 	goPointerKinds = kindSet(types.Record, types.Variant, types.Case, types.TypeApp) // nil marks absent (CODEGEN.md §4.3)
+	goWalkedFns    = []FnKind{FnPrecomputed}                                         // whose results' refs a loader resolves once it has read them (CODEGEN.md §5.8, E8019 ResolvedLookupResult)
+	goResolvedFns  = []FnKind{FnPrecomputed, FnLookup}                               // whose results' refs a data reader resolves as it reads them
 	goStdOfKind    = map[types.Kind]string{
 		types.List: GoRT, types.Map: GoRT, types.DepMap: GoRT, types.Duration: goTime,
 	}

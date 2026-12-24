@@ -1,0 +1,332 @@
+/// Refs both ways between two values that reload, wherever a ref stands, in classes a value opened alone holds too, and in classes whose refs all stand in one place (CODEGEN.md §5.8, §5.11, §8a.12 CBR-14; DECISIONS 788).
+package crossed
+
+/// What an arm is chosen by.
+enum Lead { left, right, count }
+
+/// An arm for each value, and one that is no ref.
+type Goal(by: Lead) = match by {
+  left => ref lefts
+  right => ref rights
+  count => Int(0..=9)
+}
+
+/// Refs in a map's keys.
+record Keys {
+  /// Of the lefts.
+  l: {ref lefts: Int}
+  /// Of the rights.
+  r: {ref rights: Int}
+}
+
+/// Refs in a map's values.
+record Values {
+  /// One each.
+  l: {String: ref lefts}
+  /// Many each.
+  r: {String: [ref rights]}
+}
+
+/// Refs below a second list.
+record Deep {
+  /// Two lists down.
+  l: [[ref lefts]]
+  /// Three.
+  r: [[[ref rights]]]
+}
+
+/// Refs that may be none.
+record Maybe {
+  /// In a list.
+  l: [ref lefts?]
+  /// In a map.
+  r: {String: ref rights?}
+}
+
+/// Refs beside a literal.
+record Unions {
+  /// Alone.
+  one: ref lefts | "none"
+  /// In a list of lists.
+  many: [[ref lefts | "none"]]
+  /// In a map's keys and values.
+  by: {ref lefts | "none": ref lefts | "none"}
+}
+
+/// Refs in the arms of a dependent type.
+record Arms {
+  /// What the goal is chosen by.
+  by: Lead
+  /// The goal.
+  goal: Goal(by)
+}
+
+/// A move, its refs in a case.
+variant Move {
+  /// None.
+  stay
+  /// Through many.
+  go {
+    /// To where.
+    to: {String: ref lefts}
+    /// By which.
+    by: [ref rights]
+  }
+}
+
+/// Refs in results a value stores.
+record Stored {
+  /// What they are chosen by.
+  by: Lead
+  /// One of the lefts.
+  export fn near(self) -> ref lefts? { return if self.by == left { a } else { none } }
+  /// The rights.
+  export fn far(self) -> [[ref rights]] { return [[2], [1, 2]] }
+}
+
+/// Refs in the cells of a lookup.
+record Cells {
+  /// Its own number.
+  n: Int
+  /// Where each lead goes.
+  export fn at(self, by: Lead) -> ref lefts? { return if by == count { none } else { a } }
+  /// By which rights.
+  export fn through(self, by: Lead) -> [ref rights] { return if by == left { [2, 1] } else { [] } }
+}
+
+/// A chain of itself, its refs in a map's values.
+record Chain {
+  /// Where it stops.
+  at: {String: ref rights}
+  /// The next.
+  next: Chain?
+  /// The others.
+  more: [Chain]
+}
+
+/// A row of a table inside a value, reached through it alone.
+record Inner {
+  /// Its left.
+  l: ref lefts
+}
+
+/// An element keyed by a ref.
+record Link {
+  /// Its key.
+  r: ref rights
+}
+
+/// What holds a class of each kind and no ref of its own but one into a value opened alone.
+record Every {
+  /// A draft.
+  draft: ref drafts?
+  /// In keys.
+  keys: Keys?
+  /// In values.
+  values: Values?
+  /// In lists.
+  deep: Deep?
+  /// Or none.
+  maybe: Maybe?
+  /// Or a literal.
+  unions: Unions?
+  /// In an arm.
+  arms: [Arms]
+  /// In a case.
+  moves: [Move]
+  /// Stored.
+  stored: Stored?
+  /// In cells.
+  cells: Cells?
+  /// In a chain.
+  chain: Chain?
+  /// In a table.
+  inner: table Inner
+  /// In a keyed list.
+  links: [Link] keyed by r
+}
+
+/// One of each.
+local let sample: Every = {
+  draft: first
+  keys: { l: { b: 1, a: 2 }, r: { 2: 1 } }
+  values: { l: { "x": a, "y": b }, r: { "z": [1, 2] } }
+  deep: { l: [[], [a, b]], r: [[[2], [1]]] }
+  maybe: { l: [a, none, b], r: { "x": none, "y": 1 } }
+  unions: { one: b, many: [["none", a]], by: { a: "none", "none": b } }
+  arms: [{ by: left, goal: b }, { by: right, goal: 2 }, { by: count, goal: 3 }]
+  moves: [stay, go { to: { "x": b }, by: [2, 1] }]
+  stored: { by: left }
+  cells: { n: 2 }
+  chain: { at: { "x": 1 }, next: { at: { "y": 2 }, more: [] }, more: [{ at: {}, more: [] }] }
+  inner: { p { l: a }, q { l: b } }
+  links: [{ r: 2 }, { r: 1 }]
+}
+
+/// Nothing.
+local let bare: Every = { arms: [], moves: [], inner: {}, links: [] }
+
+/// A left, read before the rights it names.
+record Left {
+  /// Its refs.
+  every: Every
+}
+
+/// The lefts.
+@reload
+let lefts: table Left = {
+  a { every: sample }
+  b { every: bare }
+}
+
+/// A right, keyed by a number.
+record Right {
+  /// Its number.
+  n: Int
+  /// Its refs, into the lefts and back into the rights.
+  every: Every
+}
+
+/// The rights.
+@reload
+let rights: [Right] keyed by n = [{ n: 2, every: sample }, { n: 1, every: bare }]
+
+/// The drafts, opened alone: the same class, whose refs into the two others are then keys, and whose own is looked up here alone.
+let drafts: table Every = {
+  first { ...sample }
+  second { ...bare }
+}
+
+/// One more, a value of one row.
+let draft: Every = sample
+
+/// What no value of the snapshot holds, holding each class one does.
+record Folder {
+  /// One of each.
+  every: Every
+  /// More of each, by name.
+  more: {String: Every}
+  /// In keys.
+  keys: Keys?
+  /// In values.
+  values: Values?
+  /// In lists.
+  deep: Deep?
+  /// Or none.
+  maybe: Maybe?
+  /// Or a literal.
+  unions: Unions?
+  /// In an arm.
+  arms: Arms?
+  /// Stored.
+  stored: Stored?
+  /// In cells.
+  cells: Cells?
+}
+
+/// The drafts of a folder, opened alone.
+let folder: Folder = { every: sample, more: { "x": bare }, stored: { by: right }, cells: { n: 1 } }
+
+/// Refs in keys alone, in a class no value opened alone holds.
+record OnlyKeys {
+  /// Of the rights.
+  at: {ref rights: Int}
+}
+
+/// Refs in values alone.
+record OnlyValues {
+  /// Of the lefts.
+  at: {String: ref lefts}
+}
+
+/// Refs in lists alone.
+record OnlyDeep {
+  /// Of the rights.
+  at: [[ref rights]]
+}
+
+/// Refs in arms alone.
+record OnlyArms {
+  /// What the goal is chosen by.
+  by: Lead
+  /// The goal.
+  goal: Goal(by)
+}
+
+/// Refs in cells alone.
+record OnlyCells {
+  /// Its number.
+  n: Int
+  /// The lefts by lead.
+  export fn at(self, by: Lead) -> ref lefts { return if by == right { b } else { a } }
+}
+
+/// Refs in a stored result alone.
+record OnlyStored {
+  /// Its number.
+  n: Int
+  /// The rights.
+  export fn at(self) -> {String: ref rights} { return { "x": 1 } }
+}
+
+/// What holds one of each, and no ref of its own.
+record Only {
+  /// In keys.
+  keys: OnlyKeys
+  /// In values.
+  values: OnlyValues
+  /// In lists.
+  deep: OnlyDeep
+  /// In arms.
+  arms: OnlyArms
+  /// In cells.
+  cells: OnlyCells
+  /// Stored.
+  stored: OnlyStored
+}
+
+/// One of each, a value of one row, read last.
+@reload
+let only: Only = {
+  keys: { at: { 1: 1, 2: 2 } }
+  values: { at: { "x": a } }
+  deep: { at: [[1], [2, 1]] }
+  arms: { by: left, goal: b }
+  cells: { n: 1 }
+  stored: { n: 1 }
+}
+
+/// A set, whose zones a `let` path names.
+record Set {
+  /// Its zones.
+  zones: [Zone] keyed by name
+}
+
+/// A zone.
+record Zone {
+  /// Its name.
+  name: String
+}
+
+/// The set.
+@reload
+let set: Set = { zones: [{ name: "n" }, { name: "s" }] }
+
+/// A road into a set's zones: a ref through a `let` path is looked up nowhere.
+record Road {
+  /// Its zone, maybe.
+  zone: ref set.zones?
+  /// Its left.
+  at: ref lefts
+}
+
+/// The roads.
+@reload
+let roads: table Road = {
+  long { zone: s, at: a }
+  short { at: b }
+}
+
+emit bin { out: "@out/bin/crossed" }
+emit c { out: "@out/c/crossed", mode: data }
+emit cpp { out: "@out/cpp/crossed", namespace: "cs::crossed", mode: data }

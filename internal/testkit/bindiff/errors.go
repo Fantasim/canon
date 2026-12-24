@@ -13,6 +13,7 @@ var (
 	ErrRequest   = errors.New("bindiff: a request the protocol cannot carry")
 	errSections  = errors.New("bindiff: the head's sections do not hold")
 	errNoPackage = errors.New("bindiff: no package")
+	errFiles     = errors.New("bindiff: a driver's file could not be written")
 )
 
 // The texts the errors above are wrapped with.

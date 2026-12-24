@@ -3,7 +3,6 @@ package gogen_test
 import (
 	"bytes"
 	"errors"
-	"maps"
 	"regexp"
 	"slices"
 	"strconv"
@@ -15,44 +14,60 @@ import (
 	"github.com/fantasim/canonlang/internal/types"
 )
 
-// ADR-0028 §9.6: the values the driver opens are derived from the IR: each value a project's go data emit writes is driven (the driver's dispatch names it), or listed with the reason it is not (a @reload value, whose reason must be that it is one), and every listed name is a value.
+// ADR-0028 §9.6: the values the driver opens are derived from the IR: each value a project's go data emit writes, a snapshot's included, is driven: the driver's dispatch names it.
 func TestBinDriverValues(t *testing.T) {
 	t.Parallel()
 	for _, pr := range bdProjects {
 		t.Run(pr.name, func(t *testing.T) {
 			t.Parallel()
 			b := bdBuild(t, pr)
-			seen := map[string]bool{}
 			for _, pkg := range bdPackages(b.d) {
-				p := b.d.pkgs[pkg]
 				drv := string(b.driverText(t, pkg))
-				e := bdGoEmit(p)
-				for _, v := range p.Values {
-					if len(e.Values) > 0 && !slices.Contains(e.Values, v.Name) {
-						continue
+				for _, v := range slices.Concat(bdEmitted(b.d.pkgs[pkg]), bdReloaded(b.d.pkgs[pkg])) {
+					if !strings.Contains(drv, "case "+strconv.Quote(v.Name)+":") {
+						t.Errorf("%s.%s is not driven", pkg, v.Name)
 					}
-					key := pkg + "." + v.Name
-					seen[key] = true
-					reason, skipped := pr.skip[key]
-					driven := strings.Contains(drv, "case "+strconv.Quote(v.Name)+":")
-					switch {
-					case skipped && driven:
-						t.Errorf("%s is both driven and listed as not driven", key)
-					case skipped && reason == bdReload && !v.Reload:
-						t.Errorf("%s is listed as @reload and is not", key)
-					case !skipped && !driven:
-						t.Errorf("%s is neither driven nor listed with its reason", key)
-					}
-				}
-			}
-			for _, key := range slices.Sorted(maps.Keys(pr.skip)) {
-				if !seen[key] {
-					t.Errorf("%s is no value of %s", key, pr.name)
 				}
 			}
 		})
 	}
 }
+
+// bdCellsSrc is a table opened alone whose refs into itself stand in lookups' cells alone, in its rows and in a record they hold.
+const bdCellsSrc = `/// Refs in cells alone.
+package cells
+
+/// A lead.
+enum Lead { near, far }
+
+/// A hop, reached through its step.
+record Hop {
+  /// Its number.
+  n: Int
+  /// The steps by lead.
+  export fn by(self, at: Lead) -> [ref steps] { return if at == near { [b, a] } else { [] } }
+}
+
+/// A step.
+record Step {
+  /// Its hop.
+  hop: Hop
+  /// The next by lead.
+  export fn next(self, at: Lead) -> ref steps { return if at == near { a } else { b } }
+  /// The last by lead, maybe.
+  export fn last(self, at: Lead) -> ref steps? { return if at == near { none } else { a } }
+}
+
+/// The steps.
+let steps: table Step = {
+  a { hop: { n: 1 } }
+  b { hop: { n: 2 } }
+}
+
+emit json { out: "@out/json/cells/" }
+emit bin { out: "@out/bin/cells/" }
+emit go { out: "@out/go/cells", package: "cells", mode: data }
+`
 
 // driverText is the driver source of package pkg as the module holds it.
 func (b *bdBuilt) driverText(t *testing.T, pkg string) []byte {

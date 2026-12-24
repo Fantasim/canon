@@ -23,18 +23,19 @@ import (
 	"github.com/fantasim/canonlang/internal/testkit/memo"
 )
 
-// The snapshot fixtures (CODEGEN.md §8a.12 CBR-14), a project of their own: chained, lists keyed by refs into another of its values; paths, two values that take no scratch; solo, one beside others no snapshot holds; snaps, one of every kind; realm, whose table they name.
+// The snapshot fixtures (CODEGEN.md §8a.12 CBR-14), a project of their own: chained, lists keyed by refs into another of its values; crossed, two whose refs name each other wherever a ref stands; paths, two values that take no scratch; solo, one beside others no snapshot holds; snaps, one of every kind; realm, whose table they name.
 const (
 	snapsDir                       = "testdata/snaps"
 	pathsName, soloName, snapsName = "paths", "solo", "snaps"
 	chainedName, realmName         = "chained", "realm"
+	crossedName                    = "crossed"
 	// together is what a request names in place of a value, for a package's snapshot; lostFile is the length of a NULL file in a request (testdata/drivers/data_snapshot.c.txt).
 	together = "snapshot"
 	lostFile = math.MaxUint32
 )
 
 // snapNames are the fixtures with a snapshot, in name order.
-var snapNames = []string{chainedName, pathsName, snapsName, soloName}
+var snapNames = []string{chainedName, crossedName, pathsName, snapsName, soloName}
 
 var (
 	snapsBuilt           memo.Memo[*dataBuild]

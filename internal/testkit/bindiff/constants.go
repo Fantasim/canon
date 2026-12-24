@@ -305,6 +305,21 @@ const (
 	pairFields = 2
 )
 
+// A snapshot's cases (Snapshot.Cases): their names, and what the last byte of an item is changed for, an integer's 7 and a string's, neither of which a fixture's key ends with.
+const (
+	goodName     = "as built"
+	mutantName   = "mutant %d %v"
+	changedName  = " changed"
+	twoHeadsName = "its head and the next one's"
+	twoRowsName  = "its rows and the next one's"
+	rowsHeadName = "its rows and the next one's head"
+	changedInt   = 14
+	changedByte  = '~'
+	askedFile    = "%06d"
+	askedPerm    = 0o644
+	askedDiffer  = "%s: the driver says\n%s\nwant\n%s"
+)
+
 // The drivers' protocol: `<value> <path>` lines in, a value of a snapshot's with `<other>=<path>` for each other value after it (ADR-0031 §5.2), `== <path>` blocks out, each `OK` and the dump's lines or `ERR <text>` (ADR-0028 §9.6 Decision 1); in the alloc mode each block is its status line and `alloc <bytes>` (§9.5). notCarried are the bytes no word of a line holds.
 const (
 	reqSep     = " "

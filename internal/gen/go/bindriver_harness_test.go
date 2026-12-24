@@ -43,18 +43,14 @@ func TestMain(m *testing.M) {
 	os.Exit(code)
 }
 
-// bdProject is a Canon project whose data emits' drivers the tests build: a directory of sources (edited by edit, when set) or the texts of its files by path (sources), and the values a driver cannot open, each as "package.value" with its reason.
+// bdProject is a Canon project whose data emits' drivers the tests build: a directory of sources (edited by edit, when set) or the texts of its files by path (sources).
 type bdProject struct {
 	name    string
 	src     string
 	sources map[string]string
 	edit    func(name string, s []byte) []byte
 	allow   []diag.Code
-	skip    map[string]string
 }
-
-// bdReload is why a @reload value is not driven.
-const bdReload = "@reload: no public Open, its snapshot's Reload(dir) has its own tests (binread_snapshot_test.go)"
 
 // bdGoData makes binwire's vectors a project of data emits of Go: each package of it gets an emit go beside its emit bin and json, whose out is under the project's root.
 func bdGoData(name string, s []byte) []byte {
@@ -136,11 +132,11 @@ var bdWarn = []diag.Code{diag.W1001.Def().Code, diag.W1002.Def().Code}
 // bdProjects are the projects driven: the differential's, binread's, binwire's vectors and refusal fixtures.
 var bdProjects = []bdProject{
 	{name: "diff", src: diffSrc},
-	{name: "br", src: binReadSrc, skip: map[string]string{"br.lefts": bdReload, "br.rights": bdReload}},
+	{name: "br", src: binReadSrc},
 	{name: "vec", src: "../../binwire/testdata/vectors", edit: bdOnly("vec/", bdGoData), allow: bdWarn},
 	{name: "vcoded", src: "../../binwire/testdata/vectors", edit: bdOnly("coded/", bdNoRewards), allow: bdWarn},
 	{name: "fix", src: "../../binwire/testdata/fixtures", edit: bdFixEdit, allow: bdWarn},
-	{name: "shop", sources: map[string]string{"base/base.canon": shopBaseSource, "shop/shop.canon": shopSource}, skip: map[string]string{"shop.items": bdReload, "shop.config": bdReload}},
+	{name: "shop", sources: map[string]string{"base/base.canon": shopBaseSource, "shop/shop.canon": shopSource}},
 	{name: "boxes", sources: map[string]string{"base/base.canon": boxesBaseSource, "boxes/boxes.canon": boxesSource}},
 	{name: "dep", sources: map[string]string{"dep/dep.canon": depSource}},
 	{name: "deps", sources: map[string]string{"deps/deps.canon": depShapesSource}},
@@ -150,6 +146,8 @@ var bdProjects = []bdProject{
 	{name: "uz", sources: bdUnsetSources},
 	{name: "nv", sources: bdNeverSources},
 	{name: "uk", sources: map[string]string{"uk/uk.canon": bdUnionKeySrc}},
+	{name: "cells", sources: map[string]string{"cells/cells.canon": bdCellsSrc}},
+	{name: "snaps", src: "../c/testdata/snaps", edit: bdSnaps},
 }
 
 // bdUnionKeySrc is a literal union over a ref into a keyed list keyed by an enum: its base is that member's wire (CODEGEN.md §5.8).
@@ -426,12 +424,18 @@ func bdPackages(d *dataBuild) []string {
 	return out
 }
 
-// bdEmitted are the values of p the emit of its go copy writes, which a driver opens: a @reload value has no public Open.
-func bdEmitted(p *ir.Package) []*ir.Value {
+// bdEmitted are the values of p the emit of its go copy writes that a driver opens from their file alone: a @reload value is opened with the others of its snapshot (bdReloaded).
+func bdEmitted(p *ir.Package) []*ir.Value { return bdWritten(p, false) }
+
+// bdReloaded are the values of p's snapshot, in its order.
+func bdReloaded(p *ir.Package) []*ir.Value { return bdWritten(p, true) }
+
+// bdWritten are the values of p its go emit writes, those a snapshot holds or the others.
+func bdWritten(p *ir.Package, reload bool) []*ir.Value {
 	e := bdGoEmit(p)
 	var out []*ir.Value
 	for _, v := range p.Values {
-		if (len(e.Values) == 0 || slices.Contains(e.Values, v.Name)) && !v.Reload {
+		if (len(e.Values) == 0 || slices.Contains(e.Values, v.Name)) && v.Reload == reload {
 			out = append(out, v)
 		}
 	}

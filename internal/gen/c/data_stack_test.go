@@ -261,23 +261,23 @@ func (r stackRow) checkClasses(t *testing.T, p *ir.Package, frame map[string]int
 	for _, class := range slices.Sorted(maps.Keys(allotted)) {
 		for _, stem := range []string{"judge", "fill", "skip"} {
 			name := p.Name + "_d_" + stem + "_" + strings.ReplaceAll(class, ".", "_")
-			if own, part := frame[name], largestPart(name, frame); own+part > allotted[class] {
+			if own, part := frame[name], largestPart(name, r.graph[name], frame); own+part > allotted[class] {
 				t.Errorf("%s %s: the %s of %s takes %d bytes and %d in a part, %d allotted", r.row.Name, r.opt, stem, class, own, part, allotted[class])
 			}
 		}
 	}
 }
 
-// largestPart is the most bytes a part of function name takes, 0 for one that is not cut.
-func largestPart(name string, frame map[string]int) int {
+// largestPart is the most bytes a part of function name takes, one of callees, those it calls, and called as it is with a number after; 0 for one that is not cut. Another function of the class, which it does not call, may have such a name too: its check with no snapshot beside the one with it.
+func largestPart(name string, callees []string, frame map[string]int) int {
 	most := 0
-	for i := 1; ; i++ {
-		n, ok := frame[fmt.Sprintf("%s_%d", name, i)]
-		if !ok && i > 1 {
-			return most
+	for _, callee := range callees {
+		number, ok := strings.CutPrefix(callee, name+"_")
+		if _, err := strconv.Atoi(number); ok && err == nil {
+			most = max(most, frame[callee])
 		}
-		most = max(most, n)
 	}
+	return most
 }
 
 // CODEGEN.md §8a.12 CBR-07 (ADR-0031 §9.2 TestCBinStack): the figure the header states beside each value's Open is no less than what gcc -O2 on x86-64, clang -O2 there and clang -Os on a Cortex-M4 give its frames, every function it can reach counted along the deepest call, and past 2.4 KB for none of the fixtures.

@@ -212,7 +212,11 @@ func (g *gen) binOpen(v *ir.Value) {
 		RT: g.ownRT(), Schema: g.names.SchemaName(v), Record: !isContainer(v), Reload: v.Reload, L: g.bl,
 	}
 	if !v.Reload {
-		view.Rows = g.binRowsText(v, g.bl.Out, g.bl.Out, g.bl.F)
+		ctx := g.bl.Out
+		if g.names.TakesSnapshot(ir.GoRootClass(v)) {
+			ctx = nilLit // a value opened alone is of no snapshot (CODEGEN.md §5.11)
+		}
+		view.Rows = g.binRowsText(v, g.bl.Out, ctx, g.bl.F)
 	}
 	view.Alloc = g.binAlloc(v)
 	g.printf(binExpectVarFormat, view.Expect, g.binExpect(v))

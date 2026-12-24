@@ -16,7 +16,7 @@ import (
 	"github.com/fantasim/canonlang/internal/testkit/bindiff"
 )
 
-// bdProject is a fixture the driver tests read: its sources (a directory, or the texts by path when sources is set), the package, the values its driver opens and the values it cannot, each with its reason.
+// bdProject is a fixture the driver tests read: its sources (a directory, or the texts by path when sources is set), the package, the values its driver opens from one file and the values it does not, each with its reason.
 type bdProject struct {
 	name    string
 	src     string
@@ -31,8 +31,8 @@ type bdProject struct {
 	one     bool // built with g++ alone: its shapes are those of a project built with both
 }
 
-// bdReload is why a @reload value is not driven.
-const bdReload = "@reload: no public Open, its snapshot's Load(dir) has its own tests (binread_snapshot_test.go)"
+// bdReload is why a @reload value is not driven by its file alone.
+const bdReload = "@reload: no public Open, it is driven with its snapshot (TestBinDriverSnapshot)"
 
 // bdVectors makes binwire's vectors a data emit of C++: each package of the project gets an emit cpp, `rewards` (a list, E8015) is dropped unless keepRewards, and flow, whose stored package function is E8013, gets its emit only with flow.
 func bdVectors(keepRewards, flow bool) func(string, []byte) []byte {
@@ -203,7 +203,7 @@ func bdEmitted(p *ir.Package) []*ir.Value {
 	return out
 }
 
-// ADR-0028 §9.6: the values the driver opens are derived from the IR: each value a project's data emit writes is driven, or listed with the reason it is not (a @reload value, whose reason must be that it is one), and every driven or listed name is a value; o.wnone and o.wdefault, two values of one own record, are both in the driven set (that each refusal of theirs is labelled with its own value's file is TestBinDriverValueLabel's to prove, log-2026-12-15 "CPP-VALUELABEL").
+// ADR-0028 §9.6: the values the driver opens are derived from the IR: each value a project's data emit writes is driven by its file alone, or listed with the reason it is not (a @reload value, whose reason must be that it is one), and every driven or listed name is a value; o.wnone and o.wdefault, two values of one own record, are both in the driven set (that each refusal of theirs is labelled with its own value's file is TestBinDriverValueLabel's to prove, log-2026-12-15 "CPP-VALUELABEL").
 func TestBinDriverValues(t *testing.T) {
 	t.Parallel()
 	for _, pr := range bdProjects {

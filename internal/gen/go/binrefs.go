@@ -183,12 +183,14 @@ func (g *gen) binOrdinalOf(t ir.TypeRef, x string) string {
 	return goInt64 + lparen + ord + rparen
 }
 
-// binSelfFile is the key column a ref of t is checked against while read, "" for none, and the condition it is checked under, "" for always (ir.RefCheck; BINARY.md §6.3; CODEGEN.md §5.8, §5.11; D9): a snapshot value's file, or the file being read, which a class several values hold checks only while its target's file is read, naming the holder.
+// binSelfFile is the key column a ref of t is checked against while read, "" for none, and the condition it is checked under, "" for always (ir.RefCheck; BINARY.md §6.3; CODEGEN.md §5.8, §5.11; D9; DECISIONS 788): a snapshot value's file, which a class a value opened alone holds too checks only when it is given a snapshot, or the file being read, which a class several values hold checks only while its target's file is read, naming the holder.
 func (g *gen) binSelfFile(t ir.TypeRef, at binAt) (string, string) {
 	check, target := g.names.RefCheck(t.Ref, at.class)
 	switch check {
 	case ir.GoRefSnapshot:
 		return g.lc.Ctx + dot + g.names.ValueStore(target) + dot + ir.GoFileStore, ""
+	case ir.GoRefMaybeSnapshot:
+		return g.lc.Ctx + dot + g.names.ValueStore(target) + dot + ir.GoFileStore, g.lc.Ctx + binDiffers + nilLit
 	case ir.GoRefOwnFile:
 		return g.lc.R + binFileCall, ""
 	case ir.GoRefHolderFile:
@@ -238,7 +240,7 @@ func (g *gen) binResolve(sb *strings.Builder, r *ir.RefTarget, k binKey, at binA
 		return nilLit
 	}
 	rows := g.lc.Ctx + dot + ir.GoRows
-	if g.binSnapshotCtx(at.class) {
+	if g.names.TakesSnapshot(at.class) {
 		rows = g.lc.Ctx + dot + g.names.ValueStore(target) + dot + ir.GoRows
 	}
 	p := g.temp(tempEntry)

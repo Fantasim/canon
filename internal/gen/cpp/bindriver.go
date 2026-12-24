@@ -20,6 +20,8 @@ var (
 	binDriverKeyedText string
 	//go:embed text/bin_driver_value.txt
 	binDriverValueText string
+	//go:embed text/bin_driver_opened.txt
+	binDriverOpenedText string
 	//go:embed text/driver_sinks.txt
 	driverSinksText string
 	//go:embed text/driver_dumps.txt
@@ -41,19 +43,19 @@ type driver struct {
 	defs  strings.Builder
 }
 
-// DriverSource is the test-only driver of the data emit e of package p (ADR-0028 §9.6 Decision 1): it opens, from bytes, each `<value> <path>` line of its input with the reader of CODEGEN.md §5.9 and prints the verdict dump of CONFORMANCE.md §9.2 through public getters, the dependent branch and the enum position alone; `walk` and `alloc` modes; the address rule of DECISIONS 401 on every row.
+// DriverSource is the test-only driver of the data emit e of package p (ADR-0028 §9.6 Decision 1): it opens, from bytes, each `<value> <path>` line of its input with the reader of CODEGEN.md §5.9 and prints the verdict dump of CONFORMANCE.md §9.2 through public getters, the dependent branch and the enum position alone; a @reload value through its package's snapshot, its line naming a file of each value of it (ADR-0031 §5.2); `walk` and `alloc` modes; the address rule of DECISIONS 401 on every row.
 func DriverSource(p *ir.Package, e *ir.Emit) ([]ir.File, error) {
 	d, err := newDriver(p, e, ir.ModeData)
 	if err != nil {
 		return nil, err
 	}
 	g := d.g
-	dispatch := d.values()
+	dispatch, together := d.values()
 	if g.err != nil {
 		return nil, g.err
 	}
 	src := fmt.Sprintf(binDriverText, g.last+cppruntime.HeaderSuffix, d.declText(), d.defs.String(), dispatch, quote(driverUnknownText),
-		quote(driverModeText), quote(driverNoPathText), quote(driverUnreadText), driverSinksText, driverDumpsText)
+		quote(driverModeText), quote(driverNoPathText), quote(driverUnreadText), driverSinksText, driverDumpsText, strings.Join(together, listSep))
 	return []ir.File{{Path: driverFile(g.last), Content: []byte(src)}}, nil
 }
 
@@ -81,24 +83,30 @@ func driverFile(stem string) string { return stem + "_driver.cpp" }
 // declText declares every dump function written, one per line.
 func (d *driver) declText() string { return strings.Join(d.decls, newline) + newline }
 
-// values writes each value's run function and returns the dispatch lines that call them: a value only a snapshot reads, or a record value whose class has no public Open, has none.
-func (d *driver) values() string {
+// values writes each value's run function and returns the dispatch lines that call them, and the names of the values of the snapshot, quoted: a record value whose class has no public Open, and that no snapshot holds, has no line.
+func (d *driver) values() (lines string, together []string) {
 	var dispatch strings.Builder
 	for _, v := range d.g.values {
 		leave := d.g.enter(v.Name)
 		open := d.openExpr(v)
-		if open != "" && !v.Reload {
+		if v.Reload {
+			together = append(together, quote(v.Name))
+		}
+		if open != "" {
 			d.defs.WriteString(d.run(v, open))
 			fmt.Fprintf(&dispatch, "    if (value == %s) {\n        s = %s;\n        return Run_%s(b, o, e);\n    }\n", quote(v.Name), d.g.own()+detailPrefix+d.g.pl.AllocPerByteName(v), v.Name)
 		}
 		leave()
 	}
-	return dispatch.String()
+	return dispatch.String(), together
 }
 
-// openExpr is the public from-bytes entry of v: its container's Open, its record's static Open when v is that record's only value, or the free Open<V> of any other record value (CODEGEN.md §5.9); "" when it has none.
+// openExpr is the public from-bytes entry of v: for a @reload value, which has none, its snapshot's Load and v's getter (CODEGEN.md §5.11); its container's Open, its record's static Open when v is that record's only value, or the free Open<V> of any other record value (CODEGEN.md §5.9); "" when it has none.
 func (d *driver) openExpr(v *ir.Value) string {
 	g := d.g
+	if v.Reload {
+		return fmt.Sprintf(binDriverOpenedText, g.own()+g.pl.SnapshotName(), g.pl.SnapshotGetter(v))
+	}
 	if v.Type.Kind != types.Record {
 		return g.own() + g.pl.ContainerName(v) + scopeSep + ir.CppOpen
 	}

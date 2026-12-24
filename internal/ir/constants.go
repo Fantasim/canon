@@ -367,12 +367,13 @@ const (
 	goRankPrefix, goExpectPrefix                  = "rank", "binExpect"
 )
 
-// How a data reader checks a ref (GoNamePlan.RefCheck; BINARY.md §6.3): not at all; in the file read, its target alone holding the class or one of several; in its target's file of the snapshot.
+// How a data reader checks a ref (GoNamePlan.RefCheck; BINARY.md §6.3): not at all; in the file read, its target alone holding the class or one of several; in its target's file of the snapshot, always or only while a file of a snapshot is read, a value opened alone holding the class too.
 const (
 	GoRefUnchecked GoRefCheck = iota
 	GoRefOwnFile
 	GoRefHolderFile
 	GoRefSnapshot
+	GoRefMaybeSnapshot
 )
 
 var goBinLocals = []string{ // the fixed locals of data mode's binary readers and openers (CODEGEN.md §3.4, decision 182)

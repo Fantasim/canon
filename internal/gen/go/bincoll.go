@@ -71,7 +71,7 @@ func (g *gen) binChildInto(sb *strings.Builder, t ir.TypeRef, p string, at binAt
 		g.binPush(sb)
 	}
 	g.binNoneArgs(sb, t.NoneArgs, at, "")
-	fmt.Fprintf(sb, binStatementFormat, g.binCallClass(t.Named, p, g.binHolderOf(at.class)))
+	fmt.Fprintf(sb, binStatementFormat, g.binCallClass(t.Named, p, at.class))
 	if push {
 		g.binPop(sb)
 	}

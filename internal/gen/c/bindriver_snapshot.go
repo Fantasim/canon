@@ -53,7 +53,7 @@ func (d *binDriver) snapshot() (run, together, calls string) {
 	return run, fmt.Sprintf(bdTogetherFormat, pl.Snapshot()), called.String()
 }
 
-// across checks that a ref x of a value of the snapshot into one of it is found by the target's Find, or Get for a coded id (CODEGEN.md §8a.12 CBS-07, CBR-14), one beside literals, whose member is the key's wire text, by Find where it is none of them; "" for any other type and value.
+// across checks that a ref x of a value of the snapshot into one of it is found by the target's Find, or Get for a coded id (CODEGEN.md §8a.12 CBS-07, CBR-14), one beside literals, whose member is the key's wire text, by Find where it is none of them; "" for any other type and value, a ref through a `let` path included, which is looked up nowhere (CODEGEN.md §5.8).
 func (d *binDriver) across(t *ir.TypeRef, x string) string {
 	ref, unless := t, ""
 	if t.Kind == types.LitUnion && t.Elem != nil && t.Elem.Kind == types.Ref {
@@ -62,7 +62,7 @@ func (d *binDriver) across(t *ir.TypeRef, x string) string {
 			unless += fmt.Sprintf(bdUnlessFormat, x, quoted(l))
 		}
 	}
-	if !d.v.Reload || ref.Kind != types.Ref || ref.Ref.Pkg != d.g.p.Name {
+	if !d.v.Reload || ref.Kind != types.Ref || ref.Ref.Pkg != d.g.p.Name || len(ref.Ref.Path) > 0 {
 		return ""
 	}
 	pl := d.g.pl

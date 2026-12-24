@@ -28,6 +28,8 @@ var (
 	binDriverOrdFormat string
 	//go:embed text/bin_driver_dispatch_format.txt
 	binDriverDispatchFormat string
+	//go:embed text/bin_driver_opened_format.txt
+	binDriverOpenedFormat string
 )
 
 // driver is one DriverSource: the generator of the reader, the import name of each package the driver names, the dump function of each class written once, and the ordinal table of each coded enum.
@@ -42,7 +44,7 @@ type driver struct {
 	holder   string
 }
 
-// DriverSource is the test-only driver of the data emit e of package p (ADR-0028 §9.6 Decision 1): it opens, from bytes, each `<value> <path>` line of its input with the reader of CODEGEN.md §5.9 and prints the verdict dump of CONFORMANCE.md §9.2 through public getters, the dependent branch and the enum position alone; `walk` and `alloc` modes; the address rule of DECISIONS 401 on every row.
+// DriverSource is the test-only driver of the data emit e of package p (ADR-0028 §9.6 Decision 1): it opens, from bytes, each `<value> <path>` line of its input with the reader of CODEGEN.md §5.9 and prints the verdict dump of CONFORMANCE.md §9.2 through public getters, the dependent branch and the enum position alone; a @reload value through its package's snapshot, its line naming a file of each value of it (ADR-0031 §5.2); `walk` and `alloc` modes; the address rule of DECISIONS 401 on every row.
 func DriverSource(p *ir.Package, e *ir.Emit) ([]ir.File, error) {
 	if p == nil || e == nil || e.Target != ir.TargetGo {
 		return nil, ErrTarget
@@ -51,13 +53,14 @@ func DriverSource(p *ir.Package, e *ir.Emit) ([]ir.File, error) {
 		return nil, fmt.Errorf("%w: go emit %s is no data emit with a package", ErrMalformed, e.Out)
 	}
 	d := &driver{g: newGen(p, e), aliases: map[string]string{}, named: map[any]string{}, ords: map[*ir.Enum]string{}}
-	runs, dispatch := d.values()
+	runs, dispatch, together := d.values()
 	if d.g.err != nil {
 		return nil, d.g.err
 	}
 	src := fmt.Sprintf(binDriverText, d.imports(), d.ordDecls.String(), d.classes.String(), runs, dispatch,
 		strconv.Quote(driverUnknownText), strconv.Quote(driverModeText), strconv.Quote(driverNoPathText),
-		strconv.Quote(driverUnreadText), strconv.Quote(driverFaultText), strconv.Quote(driverAddrText))
+		strconv.Quote(driverUnreadText), strconv.Quote(driverFaultText), strconv.Quote(driverAddrText),
+		strings.Join(together, listSep))
 	out, err := format.Source([]byte(src))
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", errFormat, err)
@@ -65,24 +68,33 @@ func DriverSource(p *ir.Package, e *ir.Emit) ([]ir.File, error) {
 	return []ir.File{{Path: e.GoPackage + "_driver.go", Content: out}}, nil
 }
 
-// values writes each value's run function and the lines of the dispatch that call them; a @reload value has no public Open.
-func (d *driver) values() (runs, dispatch string) {
+// values writes each value's run function and the lines of the dispatch that call them, and lists the names of those the snapshot holds, quoted.
+func (d *driver) values() (runs, dispatch string, together []string) {
 	var rb, db strings.Builder
 	for _, v := range d.g.names.Emitted() {
 		if v.Reload {
-			continue
+			together = append(together, strconv.Quote(v.Name))
 		}
 		name := d.g.names.ContainerName(v)
 		rb.WriteString(d.run(v, name))
 		fmt.Fprintf(&db, binDriverDispatchFormat, strconv.Quote(v.Name), name)
 	}
-	return rb.String(), db.String()
+	return rb.String(), db.String(), together
+}
+
+// open is what opens v from a file's bytes: its public Open, or, for a @reload value, which has none, its snapshot's Load and v's getter (CODEGEN.md §5.11).
+func (d *driver) open(v *ir.Value, name string) string {
+	if !v.Reload {
+		return d.q(d.g.p.Name, d.g.names.OpenName(v))
+	}
+	snap := d.g.names.Snapshot()
+	return fmt.Sprintf(binDriverOpenedFormat, d.q(d.g.p.Name, snap.Load), d.q(d.g.p.Name, snap.Type), name)
 }
 
 // run is the run function of v: open, dump, the address rule (DECISIONS 401).
 func (d *driver) run(v *ir.Value, name string) string {
 	defer d.g.enter(v.Name)()
-	open := d.q(d.g.p.Name, d.g.names.OpenName(v))
+	open := d.open(v, name)
 	if ir.IsContainer(v) {
 		return d.rows(v, name, open)
 	}
