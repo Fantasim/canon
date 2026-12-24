@@ -2,7 +2,6 @@
 
 Auto-loaded. The operating model: who does what, in what order. What the code must do is in
 [DOCTRINE.md](../../DOCTRINE.md) and the spec; the entry point is [CLAUDE.md](../../CLAUDE.md).
-≤ 80 lines (IMPLEMENTATION-PLAN §12.5).
 
 ## Role
 
@@ -75,6 +74,7 @@ base SHA; the orchestrator commits inside the worktree and cherry-picks, never m
 
 ## Session end
 
-Caps: CLAUDE.md, DOCTRINE.md, `meta/state.md` and every `.claude/` rule or agent ≤ 80 lines;
-over a cap, move detail down (CLAUDE.md → DOCTRINE.md → `meta/`). Nothing left uncommitted
-without saying why; never commit `testdata-real/`, `.canon/` or build outputs.
+Caps (IMPLEMENTATION-PLAN §12.5): CLAUDE.md, DOCTRINE.md, `meta/state.md`, each `.claude/` rule or
+agent ≤ 80 lines; over one, move detail down. Nothing left uncommitted without saying why; never
+commit `testdata-real/`, `.canon/` or build outputs. Clear caches little by little in every run
+(Louis, 2026-12-24): a landed unit's folders at once, what the last green gate did not use; keep logs.
