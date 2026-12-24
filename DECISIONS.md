@@ -9377,7 +9377,8 @@ round 2", "PS1 review", "PS2 round 2"):
      false and the collection's count, as 784 (1) says of every Find; every other accessor traps there.
      (2) An absent collection of a view has the count 0 and, as an absent string, the container's first
      byte for its place. (3) Read also costs one search of a define's table for each ref whose member is
-     the define's value. (4) A cell is reached by stepping over those before it, fixed-width ones at once.
+     the define's value. (4) A cell is reached by stepping over those before it, at once where they are of
+     Bool, Float or Float32; a record's cell is stepped over whatever its fields.
      (5) A view's members are inside their declared ranges when its handle is the field's own; from another
      handle they are what the file's bytes say (784). (6) No accessor takes more stack than its value's
      Open states, at -O2 and -Os on the reference rows; where one does, the header states its own bound
