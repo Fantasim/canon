@@ -3332,7 +3332,7 @@ round 2", "PS1 review", "PS2 round 2"):
      leaves every file it renamed in listed (owned, rewritten next time) and every stale file
      still removable, and the next plain build recovers with no `--adopt`.
 
-337. **An Undo keeps a literal's spelling (API.md §8.7 E22; amends 257, 273).** When an edit
+337. **An Undo keeps a literal's spelling (API.md §8.7 E22; amends 257, 273; amended by 785, 789).** When an edit
      replaces or removes a value written in source as one literal token (a number, string, bool,
      duration or enum member), the Undo op that restores it carries that token's source text, so
      `1.0` comes back `1.0`, not the canonical `1`. Its write side: a `Source`'s number and
@@ -5518,7 +5518,7 @@ round 2", "PS1 review", "PS2 round 2"):
      static entry was silently shadowed in a key position.
 
 496. **A ref's word key is printed as a string wherever a name of that word is in scope (TYPES.md
-     §3.3, §4.1; API.md R7, M7, E11, E22; amends 378; follows 318, 334, 366, 490, 494).** Every edit
+     §3.3, §4.1; API.md R7, M7, E11, E22; amends 378; follows 318, 334, 366, 490, 494; amended by 790).** Every edit
      prints a ref's word key bare, as 378 says, unless a name of that word is in scope where it is
      written, whatever step 1 would find there. This covers `Set`, `AddEntry`, `Add`, a layer write,
      a `Rename`'s tokens, map keys and amend-path segments, the 310 cascade, and every Undo. A name
@@ -9399,17 +9399,29 @@ round 2", "PS1 review", "PS2 round 2"):
      the Go reader followed the older one, opening files whose keys did not match where C and C++ refused
      them (BINDIFF-C, v0.5.3 run, 2026-12-24).
 
-789. **The undo of a key's Rename writes the key plainly (API.md §8.7 E22; amends 785 (3), follows 337).**
-     The undo of a `Rename` is one `Rename`, whose cascade writes each ref to the key again. A ref written
-     bare comes back bare and one written as a string comes back as a string; a bare one that the edit had
-     to write as a string, a name of the new key's word being in scope there (496), stays a string. A key
-     written as a raw string, with an escape or as a number in another form comes back in its plain form;
-     where a list fits one line only then, its layout follows (E22 restores no layout). The key of a map
-     entry an edit removed comes back in its canonical text, as 337 says, one written as a string included.
-     The value is the same in each case. Reason: E22 promised every ref the text of its token, cascades
-     included, which one `Rename` cannot give; a `Set` beside it for each such ref would have the undo
-     fail wherever one of those places was edited since. 785 (1) makes the same exception for a wire name
-     (EDIT-UNDO, v0.5.3 run, 2026-12-24).
+789. **What the undo of a key's Rename does to the key's text (API.md §8.7 E22; amends 785 (3), follows 337).**
+     The undo of a `Rename` is one `Rename`, whose cascade writes the key again at each place the edit wrote
+     it. Every value comes back; the key's text does, bare as bare and a string as a string, save where the
+     new key could only be written in the other form (it is no word, 496, 790), which stays; in the key field
+     of a keyed list's element; and for a raw string, an escape or a number in another form: there the key
+     comes back as an edit prints it. Where that text makes a literal fit its line or break, its layout
+     follows (E22 restores no layout). The key of a map entry an edit removed comes back in its canonical
+     text, as 337 says, one written as a string included. Reason: E22 promised every ref the text of its
+     token, cascades included, which one `Rename` cannot give; a `Set` beside it for each such ref would have
+     the undo fail wherever one of those places was edited since. 785 (1) makes the same exception for a wire
+     name (EDIT-UNDO, v0.5.3 run, 2026-12-24).
+
+790. **A ref whose key is also a literal of its union is never written as a string (TYPES.md §13.2; API.md
+     E11, E35, M7, §13; amends 496).** In `ref t | "all"` the string `"all"` is the literal (TYP-09). So an
+     edit that writes the ref to `all` there, as a value, a map key or an amend path's segment, in a source,
+     a layer or an entry file, by an op or a `Rename`'s cascade, writes the word bare or between backticks.
+     Where that names something else or nothing (the key is no word, or a name of that word is in scope),
+     and in a JSON source, where a ref is a string, the op is refused before anything is written: a `Rename`
+     with `*PathError` wrapping `ErrNameClash`, its `Detail` naming the place as E35's does and the literal it
+     would be; any other op with `*ValueError`. The same holds for an op of an `Undo`. A `Source` string is
+     the literal it spells, as before. Reason: a rename to a literal's text, or back from one, turned a ref
+     into the literal with no finding: the value changed in silence (EDIT-UNDO's review; the rename of a bare
+     ref since the union exists; v0.5.3 run, 2026-12-24).
 
 791. **How C is judged beside the other readers of a `.cbin` file (ADR-0031 §5.2, ADR-0028 §9.6, §9.10; amends
      718, follows 741).** (1) On a host the C harness does not serve (741) the binary verdicts and the random

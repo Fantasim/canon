@@ -1216,6 +1216,8 @@ type expected at the path **before** anything is written (CLI.md §5.3 "values, 
   - every reference that `Refs` returns with kind `value` or `key`: the `ref` value or map key is
     set to the new key, with the editing rules of this document;
   - every reference of kind `code`, `view`, `check` or `layer`: the identifier token is replaced;
+  - a reference in a union with a literal of the new key's text is written bare, never as a string, which
+    would be the literal; where it cannot be, the op is `ErrNameClash` (DECISIONS 790);
   - the entry's file, when the value (a table or a keyed list) has `@files` and the file's path
     equals the template instantiated for the old entry: the file is renamed to the template instantiated for the entry as the rename leaves it: its new key, and every reference and name the rename rewrites, in its own fields and defaults and in the methods the template names (§10.2; DECISIONS 649); under active layers, the template is instantiated on the value without them (DECISIONS 494, 650); a file placed by N4's default path, without `@files`,
     keeps its name (DECISIONS 256); the file of a `load.dir` table's entry, whose key is the file's
@@ -1372,15 +1374,17 @@ inside the same edit and reports it, so every client behaves the same.
   (DECISIONS 257, 273). It restores values, not text, but for one literal: a value written in
   source as one literal token (a number, string, bool, duration or enum member, a ref's key written
   as a string included) comes back as that token's source text, so `1.0` stays `1.0` (DECISIONS 337, 785).
-  Two keys do not: a removed map entry's comes back in its canonical text (337), and one that an undone
-  `Rename` writes again, in its entry and in every ref to it, comes back plain, bare or as a string, never
-  as a raw string, with an escape or as a number in another form (DECISIONS 789). Comments of removed items and a deleted entry
+  Three do not: a removed map entry's key comes back in its canonical text (337); a key an undone `Rename`
+  writes again comes back as a string or not, as it was, but with the exceptions of DECISIONS 789 (a raw
+  string, an escape and a number's other form among them); a field set back to its default is omitted
+  (E6), its trailing comment with it. Comments of removed items and a deleted entry
   file's doc comment are not restored, a recreated entry file may lie at any path its `@files`
   template gives for its key, whatever its templated fields and the methods its template names
   give, and a defaulted parent the Undo empties may remain written as `{}`. An Undo leaves a `load.dir` base its edit created (N6), so a walk that read that
   base missing (`E7004`) before the edit reads it empty (`W7107`) after the Undo: a root with no value has none to
   restore. For every edit with an `EditLayer` (W11), active or not, the Undo
-  restores that layer's own lines, each amendment line as it was or a `Reset` where there was none,
+  restores that layer's own lines, each amendment line whose value the edit changed as it was, or a `Reset` where there was none (the layer's
+  file the edit created stays),
   never merged values, and is always verified, in the layer's own view (equality of its lines, whose
   order counts only for lines on overlapping paths) and in the session's layers; a request whose
   Undo would have to write back a computed line (one whose text cannot be a `Source`, a spread
@@ -1549,11 +1553,12 @@ func RenameName(name, newName string) Op
 - **E36.** Generated identifiers, emitted `$fns` and `$`-function keys and file names follow at
   the next build; the op writes none of them (DECISIONS 275).
 - **E37.** `Undo` is the single op `RenameName(<canonical new name>, <old name>)`; with E34's
-    converse it restores every byte unless the edit first normalized the file, as `Edit.Normalize`
+  converse it restores every byte unless the edit first normalized the file, as `Edit.Normalize`
   asks (M9), M5 re-printed an enclosing item, the field carried a positional wire name equal to its
-  default wire name, which the reverse rename drops (E34; the wire is unchanged), or the rename
+  default wire name, which the reverse rename drops (E34; the wire is unchanged), the rename
   dropped a wire name written as a raw string or with an escape, which comes back as a plain string
-  (E22; DECISIONS 785).
+  (E22; DECISIONS 785), or it dropped an `@json` standing before other annotations, which comes back after
+  them.
 
 
 ---
@@ -1622,7 +1627,8 @@ comments, and a trailing comment on its last line.
   quoted (`` `return` ``, GRAMMAR.md §2.3), the same text in every file whatever its imports; a
   member or case is never printed qualified, and a map key is the WORD before `:` (DECISIONS 378).
   A ref's word key is printed as a string (`"shield"`, `["shield"]`) where a name of that word is
-  in scope at the position written (DECISIONS 496). A name in scope there is a declaration of the
+  in scope at the position written (DECISIONS 496), and never so in a union with a literal of that text,
+  which the string would be: there it is written bare, or the op refused (DECISIONS 790). A name in scope there is a declaration of the
   package other than an entry, a name the file's imports bind, a parameter, local, field or method
   of an enclosing function, lambda, record or case body, a built-in name (TYPES.md §3.3 step 6:
   built-in types and functions), a name a view brings (VIEWMODEL.md §3.4 steps 1-2 and G7: `id`,
@@ -2139,7 +2145,7 @@ Errors are Go errors, distinct from findings. Every error type wraps one sentine
 | `ErrBadValue` | `*ValueError` | value does not fit the type; bad template value (V1, N2); unknown build `Target` (B1b); a rename's new name (E30) | 2 |
 | `ErrKeyExists` | `*PathError` | E3 | 1 |
 | `ErrStableKey` | `*PathError` | E4 (`Remove`, `Rename`, `Unretire` of a stable id), E13, E28, E29 | 1 |
-| `ErrNameClash` | `*PathError` | E35: a rename would change what another name refers to | 1 |
+| `ErrNameClash` | `*PathError` | E35: a rename would change what another name refers to; a key's `Rename` that would turn a ref into a literal of its union (DECISIONS 790) | 1 |
 | `ErrNotEditable` | `*NotEditableError` | §7.2 | 1 |
 | `ErrStale` | `*StaleError` | S5, N9 | 1 |
 | `ErrRejected` | `*RejectedError` | the edit produced errors (E19) | 1 |
