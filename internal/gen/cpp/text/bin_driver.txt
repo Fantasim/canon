@@ -128,7 +128,7 @@ std::string Gather(const std::string& files, std::string& what) {
     }
     std::map<std::string, std::string> given;
     for (std::size_t at = 0; at <= files.size();) {
-        const std::size_t end = std::min(files.find(' ', at), files.size()), mark = std::min(files.find('=', at), end);
+        const std::size_t end = (std::min)(files.find(' ', at), files.size()), mark = (std::min)(files.find('=', at), end);
         what = files.substr(at, mark - at);
         if (mark == end) return %[7]s;
         if (std::find(g_together.begin(), g_together.end(), what) == g_together.end()) return %[12]s;
@@ -199,7 +199,7 @@ int main(int argc, char** argv) {
         if (std::find(g_together.begin(), g_together.end(), value) != g_together.end()) {
             const std::string why = Gather(value + "=" + path, what);
             if (!why.empty()) return Fail(what, why);
-            path.erase(std::min(path.find(' '), path.size()));
+            path.erase((std::min)(path.find(' '), path.size()));
         }
         Bytes b;
         if (!Read(path, b)) return Fail(path, %[8]s);
