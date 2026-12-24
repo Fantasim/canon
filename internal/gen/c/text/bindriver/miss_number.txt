@@ -1,4 +1,4 @@
-    if (checking && nesting < DEEP) {
+    if (checking && shallow(%[5]s)) {
         int c;
         for (c = -2; c < 300; c += c < 12 ? 1 : 41) {
             bool held;

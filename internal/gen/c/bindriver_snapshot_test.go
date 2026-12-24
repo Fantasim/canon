@@ -39,7 +39,12 @@ func (b *dataBuild) snapshotLines(t *testing.T, name string) lines {
 	}
 	var out lines
 	for i := range s.files {
-		c := b.corpus(t, name, damaged(t, name, []asked{s.file(i)}))
+		g := s.file(i)
+		asks := damaged(t, name, []asked{g})
+		if path, ok := townOf[g.name]; ok {
+			asks = append(asks, asked{g.name + " naming a key a driver escapes", g.p, g.v, changed(t, g, []change{{path, 0, text(escapedKey)}})})
+		}
+		c := b.corpus(t, name, asks)
 		for k, r := range c.reqs {
 			out.add(c.asks[k].name, s.line(i, good, map[int]string{i: r.Path}), s.told(t, i, c.asks[k], c.want[k], &out.standing))
 		}
@@ -47,6 +52,12 @@ func (b *dataBuild) snapshotLines(t *testing.T, name string) lines {
 	s.pairs(t, good, &out)
 	return out
 }
+
+// escapedKey is a key no table holds, of every character a driver's line escapes.
+const escapedKey = "\\\n\r"
+
+// townOf is where a file names a key by its text: the roads' ref across the snapshot, which `noEntry` quotes, and the places' ref to a table no snapshot opens, which binwire's own refusal quotes.
+var townOf = map[string]string{"paths.roads": "roads[0].from", "snaps.places": "places[0].town"}
 
 func (l *lines) add(name, text string, want bindiff.Result) {
 	l.names, l.text, l.want = append(l.names, name), append(l.text, text), append(l.want, want)
@@ -152,16 +163,16 @@ func (s snapshotKeys) headRefused(a asked) bool {
 	return turned != nil && turned.Variant != "chunkChecksum"
 }
 
-// refused is the text with which a reader that finds its refs among held refuses f, "" for none: binwire's, but `noEntry` where it is held that lacks the key, which binwire alone accepts (BINARY.md §6, DECISIONS 688).
+// refused is the text, as a driver prints it, with which a reader that finds its refs among held refuses f, "" for none: binwire's, but `noEntry` where it is held that lacks the key, which binwire alone accepts (BINARY.md §6, DECISIONS 688).
 func (s snapshotKeys) refused(f asked, held binwire.Held) string {
 	r, label := refusalOf(f, held), f.v.Name+binExt
 	if r == nil {
 		return ""
 	}
 	if alone := refusalOf(f, s.alone); r.Variant != "unknownValue" || alone != nil && alone.Text(label) == r.Text(label) {
-		return r.Text(label)
+		return bindiff.EscapeErr(r.Text(label))
 	}
-	return diag.E8154.TextNoEntry(label, r.Offset, r.Args[1].(string), r.Args[2].(string))
+	return bindiff.EscapeErr(diag.E8154.TextNoEntry(label, r.Offset, r.Args[1].(string), r.Args[2].(string)))
 }
 
 // headKeys are the keys a file of v whose head is good holds, each as the wire text a ref to it carries: its key column's (BINARY.md §5.5), but a coded table's, every one of its id block, which its head is refused without.

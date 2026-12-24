@@ -138,8 +138,10 @@ static void repeats(size_t a, size_t b, const char *what) {
     drv.used = b;
 }
 static bool same_text(canon_str a, canon_str b) { return a.len == b.len && memcmp(a.ptr, b.ptr, a.len) == 0; }
-/* Whether element i of n is read by its index too: every one of up to EVERY, the first, the middle and the last of more, those of a value that nests without bound to a few levels. */
-static bool twice(uint32_t i, uint32_t n, bool deep) { return (n <= EVERY || i == 0u || i == n / 2u || i + 1u == n) && (!deep || nesting < DEEP); }
+/* Whether a collection is read by its accessors by index and by key too: every one but, deep, one of a recursive type's values, which nest without bound, past a few levels. */
+static bool shallow(bool deep) { return !deep || nesting < DEEP; }
+/* Whether element i of n is read by its index too: every one of up to EVERY, the first, the middle and the last of more. */
+static bool twice(uint32_t i, uint32_t n, bool deep) { return (n <= EVERY || i == 0u || i == n / 2u || i + 1u == n) && shallow(deep); }
 
 /* What a walk reads, folded: a string eight bytes at a time, every byte of it. */
 static void fold(uint64_t x) { drv.sum += x; }

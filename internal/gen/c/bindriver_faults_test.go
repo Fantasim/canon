@@ -23,6 +23,8 @@ const (
 	faultCase = "\n    if (canon_fault() == %d) {\n%s\n    }"
 	// traps is one that ends the program, and what the driver then says on stderr.
 	traps, trappedText = "CANON_C_TRAP();", "the reader trapped"
+	// trapsLast is one that ends it at the last row alone.
+	trapsLast = "if (row.i_ + 1u == v->rows_ && row.i_ != 0u) " + traps
 )
 
 // misread is what a reader does wrong: the statement its function fn begins with, the value whose file shows it, good but for cut, and what the driver says of it, the start of its refusal; "" for traps.
@@ -35,6 +37,29 @@ type misread struct {
 func (d *driven) faulty(t *testing.T, b *dataBuild, name string, faults []misread) string {
 	t.Helper()
 	files, sources := b.driverFiles(t, []string{name})
+	commit(t, files, name, faults)
+	dir := t.TempDir()
+	writeInto(t, dir, files)
+	own := slices.DeleteFunc(slices.Clone(sources[name]), func(src string) bool { return !strings.HasPrefix(src, name+"/") })
+	each.Row(t, own, func(src string) string { return src }, func(t *testing.T, _ int, src string) { cc.Object(t, dir, d.row, src, "-O0") })
+	if t.Failed() {
+		t.FailNow()
+	}
+	return d.linked(t, dir, name+".prog", sources[name])
+}
+
+// faulty is the unit tests' program of package name alone, whose reader commits the fault of faults it is told.
+func (b *dataBuild) faulty(t *testing.T, name string, faults []misread) string {
+	t.Helper()
+	files, _ := b.driver(t, []string{name})
+	commit(t, files, name, faults)
+	sources := b.readers(t, name, []string{"data_main.c", name + "/" + name + "_data.c", name + "/" + binRuntime + "c"})
+	return cProgram{t.TempDir(), []string{"-O0"}, files, sources}.linked(t)
+}
+
+// commit gives package name's reader, among files, each of faults, which it commits when told its place from 1.
+func commit(t *testing.T, files map[string][]byte, name string, faults []misread) {
+	t.Helper()
 	common, include := name+"/"+binRuntime+"h", []byte("#include \"canon_c.h\"\n")
 	files[common] = bytes.Replace(files[common], include, append(slices.Clone(include), faultText...), 1)
 	for i, f := range faults {
@@ -49,14 +74,6 @@ func (d *driven) faulty(t *testing.T, b *dataBuild, name string, faults []misrea
 			t.Fatalf("%s has %d functions %s", name, met, f.fn)
 		}
 	}
-	dir := t.TempDir()
-	writeInto(t, dir, files)
-	own := slices.DeleteFunc(slices.Clone(sources[name]), func(src string) bool { return !strings.HasPrefix(src, name+"/") })
-	each.Row(t, own, func(src string) string { return src }, func(t *testing.T, _ int, src string) { cc.Object(t, dir, d.row, src, "-O0") })
-	if t.Failed() {
-		t.FailNow()
-	}
-	return d.linked(t, dir, name+".prog", sources[name])
 }
 
 // asking is the request of f's file, beside those of the others of its snapshot.
@@ -128,6 +145,7 @@ var readerFaults = map[string][]misread{
 		{"snaps.trips", "snaps_StepGoView_GetGoal", "if ((view->has_[0] & 2u) == 0u) { *out = view->goal_; out->branch = snaps_GoalBranch_gate; return false; }", "!zero branch", nil},
 		{"snaps.gates", "snaps_d_Gates_FindByCode", "if (key == 300) { out->i_ = 1u; return true; }", "addr 0", nil},
 		{"snaps.gates", "snaps_d_GateId_ToWire", "static int asked; if (asked++ % 2 == 0) v = snaps_GateId_dock;", "!GetId", nil},
+		{"snaps.bases", "snaps_d_Bases_Deep_Elem_Elem_Elem_Elem_Elem_Find", "if (key == snaps_Way_east) { *out = 0u; return true; }", "!Find a miss", nil},
 		{"snaps.trips", "snaps_d_Trips_Read", traps, "", nil},
 		{"snaps.trips", "snaps_d_Trips_More_Next", traps, "", nil},
 		{"snaps.trips", "snaps_d_Trips_More_Tour_By_Next", traps, "", nil},
@@ -146,10 +164,13 @@ var readerFaults = map[string][]misread{
 		{"bags.maps", "bags_d_Maps_Spots_ReadValueAt", "if (i == 1u) i = 0u;", "!ReadValueAt", nil},
 		{"bags.maps", "bags_d_Maps_Few_Find", "if (key == bags_Kind_num) { *out = 0u; return true; }", "!Find a miss", nil},
 		{"bags.nests", "bags_d_Nests_Ints_At", traps, "", nil},
+		{"bags.nests", "bags_d_Nests_Read", trapsLast, "", nil},
+		{"bags.bags", "bags_d_Bags_Ints_Next", "if (cur->i_ == 1u) " + traps, "", nil},
 		{"bags.bags", "canon_bin_render", "if (buf != NULL) return 1u;", "!render", []change{{"bags[2].ints", 0, []byte{0xff, 0x7f}}}},
 	},
-	"hollow": {{"hollow.bits", "hollow_BitsView_GetOne", "return false;", "!Get", nil}},
-	"trees":  {{"trees.chains", "trees_ChainView_GetNext", "if ((view->has_[0] & 1u) == 0u) { *out = view->next_; out->at_ = 1u; return false; }", "!zero ", nil}},
+	knotsName: {{"knots.nests", "knots_d_Nests_Deep_Elem_Elem_Elem_Elem_Elem_Elem_At", "if (i == 1u) i = 0u;", "!At", nil}},
+	"hollow":  {{"hollow.bits", "hollow_BitsView_GetOne", "return false;", "!Get", nil}},
+	"trees":   {{"trees.chains", "trees_ChainView_GetNext", "if ((view->has_[0] & 1u) == 0u) { *out = view->next_; out->at_ = 1u; return false; }", "!zero ", nil}},
 	"sorts": {
 		{"sorts.maps", "sorts_d_Maps_ByName_Find", "if (key.len == 6u) { *out = 0u; return true; }", "!Find a miss", nil},
 		{"sorts.maps", "sorts_d_Maps_ByInt_Find", "if (key == 1 && m.n_ > 1u) { *out = 0u; return true; }", "!Find a miss", nil},
@@ -170,6 +191,9 @@ var readerFaults = map[string][]misread{
 		{"nested.tables", "nested_d_Tables_Read", traps, "", nil},
 		{"nested.tables", "nested_d_Tables_Key", traps, "", nil},
 		{"nested.tables", "nested_d_Tables_Retired", traps, "", nil},
+		{"nested.tables", "nested_d_Tables_Read", trapsLast, "", nil},
+		{"nested.tables", "nested_d_Tables_Key", trapsLast, "", nil},
+		{"nested.tables", "nested_d_Tables_Retired", trapsLast, "", nil},
 		{"nested.tables", "nested_d_Tables_Rows_Key", traps, "", nil},
 		{"nested.tables", "nested_d_Tables_Rows_Retired", traps, "", nil},
 		{"nested.tables", "nested_d_Tables_Rows_Kinds_Next", traps, "", nil},
@@ -213,4 +237,21 @@ func TestCBinDriverFaults(t *testing.T) {
 			f.shows(t, p.b, prog, i+1)
 		}
 	})
+}
+
+// ADR-0031 §5.2, CODEGEN.md §8a.6 CS-14, §8a.12 CBS-06: the unit tests' program reads by index at every level of a list of nine, as a driver does: an At that gives another element at the seventh stops it.
+func TestCBinReadFaults(t *testing.T) {
+	t.Parallel()
+	b, faults := dataProject(t), readerFaults[knotsName]
+	prog := b.faulty(t, knotsName, faults)
+	for i, f := range faults {
+		a := b.file(t, f.value)
+		line := fmt.Sprintf("%s %s#0,%d\n", a.name, dataFile(t, t.TempDir(), 0, a.bytes), len(a.bytes))
+		if r := ranIn(t, nil, prog, line); r.code != 0 {
+			t.Errorf("%s without a fault: exit %d, %.300q, %s", f.value, r.code, r.out, r.err)
+		}
+		if r := ranIn(t, []string{faultEnv + "=" + strconv.Itoa(i+1)}, prog, line); r.code == 0 || !strings.Contains(r.err, f.want) {
+			t.Errorf("%s: %s: exit %d, %s, want %q", f.fn, f.does, r.code, r.err, f.want)
+		}
+	}
 }

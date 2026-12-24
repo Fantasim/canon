@@ -3,6 +3,7 @@ package cgen
 import (
 	_ "embed"
 	"fmt"
+	"strconv"
 	"strings"
 
 	cruntime "github.com/fantasim/canonlang/internal/gen/c/runtime"
@@ -113,9 +114,8 @@ func (d *binDriver) pairKey(s binSeq) string {
 func (d *binDriver) element(s binSeq) string {
 	outer := d.pos
 	defer func() { d.pos = outer }()
-	nested := containedKinds[s.e.Kind]
 	class := classOf(s.e) != nil
-	if nested && !class {
+	if containedKinds[s.e.Kind] && !class {
 		d.pos = d.g.pl.ElemPosition(s.q)
 	}
 	word := bdElemWords[bdElemWord{pair: s.t.Kind == types.Map, view: class}]
@@ -134,11 +134,17 @@ func (d *binDriver) element(s binSeq) string {
 	if class {
 		read = fmt.Sprintf(bdReadAtText, fn, y)
 	}
-	deep := falseText
-	if nested {
-		deep = trueText
+	return fmt.Sprintf(bdElemText, d.fresh(armVar), d.value(s.e, elemVar), d.nests(s), d.fresh(branchVar), d.memberType(s.e), y, read, d.value(s.e, y), word, d.definedAt(s, y))
+}
+
+// nests is whether s's elements nest without bound, as C writes it: what the innermost collection of them holds is of a recursive class; those of any other type go as deep as it does (ADR-0031 §5.2).
+func (d *binDriver) nests(s binSeq) string {
+	e := s.e
+	for classOf(e) == nil && containedKinds[e.Kind] && e.Elem != nil {
+		e = bare(e.Elem)
 	}
-	return fmt.Sprintf(bdElemText, d.fresh(armVar), d.value(s.e, elemVar), deep, d.fresh(branchVar), d.memberType(s.e), y, read, d.value(s.e, y), word, d.definedAt(s, y))
+	c := classOf(e)
+	return strconv.FormatBool(c != nil && d.cycles.Recursive(c))
 }
 
 // definedAt checks the AtValue of a list of a define's keys: the define's value at the key.
@@ -199,5 +205,5 @@ func (d *binDriver) missed(s binSeq) string {
 	if typ == strType {
 		return fmt.Sprintf(bdMissTextText, word(cruntime.CFind))
 	}
-	return fmt.Sprintf(bdMissNumberText, word(cruntime.CFind), typ, elem, at)
+	return fmt.Sprintf(bdMissNumberText, word(cruntime.CFind), typ, elem, at, d.nests(s))
 }

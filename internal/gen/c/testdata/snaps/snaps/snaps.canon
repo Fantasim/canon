@@ -150,11 +150,13 @@ let homes: [Home] keyed by town = [{ town: oak, next: elm }, { town: elm }]
 record Base {
   /// A place that does: a key alone.
   at: ref places?
+  /// Numbers by way, five lists down.
+  deep: [[[[[{Way: Int}]]]]]
 }
 
 /// The bases.
 let bases: table Base = {
-  first { at: hill }
+  first { at: hill, deep: [[[[[{ north: 1 }, { south: 2, north: 3 }], []]]]] }
 }
 
 /// What the game starts from.
