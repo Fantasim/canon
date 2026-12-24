@@ -9399,6 +9399,18 @@ round 2", "PS1 review", "PS2 round 2"):
      the Go reader followed the older one, opening files whose keys did not match where C and C++ refused
      them (BINDIFF-C, v0.5.3 run, 2026-12-24).
 
+789. **The undo of a key's Rename writes the key plainly (API.md §8.7 E22; amends 785 (3), follows 337).**
+     The undo of a `Rename` is one `Rename`, whose cascade writes each ref to the key again. A ref written
+     bare comes back bare and one written as a string comes back as a string; a bare one that the edit had
+     to write as a string, a name of the new key's word being in scope there (496), stays a string. A key
+     written as a raw string, with an escape or as a number in another form comes back in its plain form;
+     where a list fits one line only then, its layout follows (E22 restores no layout). The key of a map
+     entry an edit removed comes back in its canonical text, as 337 says, one written as a string included.
+     The value is the same in each case. Reason: E22 promised every ref the text of its token, cascades
+     included, which one `Rename` cannot give; a `Set` beside it for each such ref would have the undo
+     fail wherever one of those places was edited since. 785 (1) makes the same exception for a wire name
+     (EDIT-UNDO, v0.5.3 run, 2026-12-24).
+
 791. **How C is judged beside the other readers of a `.cbin` file (ADR-0031 §5.2, ADR-0028 §9.6, §9.10; amends
      718, follows 741).** (1) On a host the C harness does not serve (741) the binary verdicts and the random
      programs leave out the C drivers alone, with one logged line, and judge the other readers whole; on

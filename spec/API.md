@@ -1370,8 +1370,11 @@ inside the same edit and reports it, so every client behaves the same.
 - **E22.** `Undo` is a list of ops that, applied with `Base` set to the result's `Revision`,
   restores every value the edit changed (including cascades), whatever E23's order would give
   (DECISIONS 257, 273). It restores values, not text, but for one literal: a value written in
-    source as one literal token (a number, string, bool, duration or enum member, a ref's key written
-  as a string included) comes back as that token's source text, so `1.0` stays `1.0` (DECISIONS 337, 785). Comments of removed items and a deleted entry
+  source as one literal token (a number, string, bool, duration or enum member, a ref's key written
+  as a string included) comes back as that token's source text, so `1.0` stays `1.0` (DECISIONS 337, 785).
+  Two keys do not: a removed map entry's comes back in its canonical text (337), and one that an undone
+  `Rename` writes again, in its entry and in every ref to it, comes back plain, bare or as a string, never
+  as a raw string, with an escape or as a number in another form (DECISIONS 789). Comments of removed items and a deleted entry
   file's doc comment are not restored, a recreated entry file may lie at any path its `@files`
   template gives for its key, whatever its templated fields and the methods its template names
   give, and a defaulted parent the Undo empties may remain written as `{}`. An Undo leaves a `load.dir` base its edit created (N6), so a walk that read that
@@ -1630,7 +1633,7 @@ comments, and a trailing comment on its last line.
   (bare in R's package or where a selective import brings it, else `alias.R` or `last-segment.R`);
   a file that cannot name R refuses the value (`ValueError`), and no import is added (DECISIONS 480).
   Durations use their canonical text (LEX-04); a number or string token an op's `Source`
-    spells is written as spelled (`0x1F`, `1.0`, a ref's key spelled `"one"`; DECISIONS 337, 785). Fields equal to their defaults are omitted in
+  spells is written as spelled (`0x1F`, `1.0`, a ref's key spelled `"one"`; DECISIONS 337, 785). Fields equal to their defaults are omitted in
   newly printed records (E6 applied recursively to new values); fields of an existing literal are
   kept unless the op sets them to their default. Strings are printed with `{` and `}` escaped as
   `\{` and `\}` (GRAMMAR.md §2.6), so a string holding a brace is never read as interpolation.
