@@ -1,6 +1,6 @@
 DECISIONS 366, 378: a Reset of a ref whose enum key is a reserved word, and a Set of a map keyed
-by such refs, have Undos (API.md E23) that apply (API.md E22, V1): the ref `slot` written quoted
-(`` `if` ``), the map `bySlot` keeping its key as the string `"if"` was written (DECISIONS 337).
+by such refs, have Undos (API.md E23) that apply (API.md E22, V1): the ref `slot` and the key of the
+map `bySlot` come back as the string `"if"` each was written as (DECISIONS 337, 785).
 -- options --
 pkgs: g
 -- edit.json --
@@ -59,7 +59,7 @@ let nodes: table Node = {
     {
       "op": "set",
       "path": "g:nodes.a.slot",
-      "source": "`if`"
+      "source": "\"if\""
     }
   ],
   "touched": [

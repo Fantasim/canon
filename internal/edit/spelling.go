@@ -39,20 +39,23 @@ func (s stated) field(name string) stated {
 	return stated{}
 }
 
-// spellable reports a number or a string: a Duration is printed in its canonical text (API.md
-// M7), a bool or a member has one spelling.
+// spellable reports a number, a string, or a ref, whose key either may write (DECISIONS 785): a
+// Duration is printed in its canonical text (API.md M7), a bool or a member has one spelling.
 func spellable(v value.Value) bool {
 	switch v.(type) {
-	case *value.Int, *value.Float, *value.Str:
+	case *value.Int, *value.Float, *value.Str, *value.Ref:
 		return true
 	}
 	return false
 }
 
-// spellCanon is the canonical text of v, a spellable value.
+// spellCanon is the canonical text of v, a spellable value: a ref's word key bare.
 func spellCanon(v value.Value) string {
-	if s, ok := v.(*value.Str); ok {
-		return canonQuote(s.V)
+	switch x := v.(type) {
+	case *value.Str:
+		return canonQuote(x.V)
+	case *value.Ref:
+		return refText(x.Key)
 	}
 	return v.CanonText()
 }
@@ -94,7 +97,7 @@ func (st *srcTyping) spell(e syntax.Expr, v value.Value) {
 	}
 }
 
-// noteSpellings are the numbers and strings of v that at writes as tokens at v's own place,
+// noteSpellings are the numbers, strings and refs' keys of v that at writes as tokens at v's own place,
 // directly or as items or keys of its composite literals, as written: notes of this restore only,
 // so a value a name shares with another literal never borrows its spelling (DECISIONS 337).
 func (a *applier) noteSpellings(v value.Value, at stated) spellings {

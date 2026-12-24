@@ -17,13 +17,13 @@ type splice struct {
 	added, dropped []int
 }
 
-// wireSplice is the change a renamed field's `@json` takes (API.md E34): its old wire name as
-// the positional argument, when it has none, nor `path:`, `pairs:` or `inline`, and its record or
-// case is on the wire; conversely, a positional wire name the new name's default gives removed.
+// wireSplice is the change a renamed field's `@json` takes on the wire alone (API.md E34; DECISIONS
+// 785): its old wire name as the positional argument, when it has none, nor `path:`, `pairs:` or
+// `inline`; conversely, a positional wire name the new name's default gives removed.
 func (s *Snapshot) wireSplice(f *syntax.File, fd *syntax.FieldDecl, field *types.Field, newName string) (splice, bool) {
 	ann := annotationNamed(fd.Annotations, syntax.AnnJSON)
 	if arg := positionalArg(ann); arg != nil {
-		if stringText(arg.Value) != check.ConvertCase(newName, s.wireCase(f, fd)) {
+		if stringText(arg.Value) != check.ConvertCase(newName, s.wireCase(f, fd)) || !s.onWire(f, fd) {
 			return splice{}, false
 		}
 		return dropArg(f, ann, arg), true
