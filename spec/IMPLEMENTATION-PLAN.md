@@ -1645,8 +1645,12 @@ authority on the rules; this section says how the compiler applies them.
 ### 12.2 `make check`
 
 The one gate, the same for every contributor (the repository is public) and in CI. The
-[Makefile](../Makefile) runs, in order, stopping at the first failure:
-Each target first prints `== <target> <UTC time>`, so a gate log shows each target's duration (DECISIONS 677).
+[Makefile](../Makefile) runs format and vet first; then the tests (3) with the goldens (4), the generated
+sources (5) and the audit tool's own check (6) beside them, `CHECK_JOBS` at once (4, or one after the other on
+fewer than 8 CPUs or with a make older than 4.0); then, alone, the stress test (`stress-short`) and the audit of
+the repository (6). A step that fails stops those not started yet, is named, and fails the gate.
+
+Each target first prints `== <target> <UTC time>` (DECISIONS 677); those that run side by side print when they end.
 
 1. **format**: `gofmt -l` prints nothing for the hand-written Go files;
 2. **vet**: `go vet ./...`;
