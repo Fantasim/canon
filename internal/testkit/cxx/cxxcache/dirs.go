@@ -61,11 +61,11 @@ func (p *plan) found(dirs []string, words *spellings) ([]string, error) {
 	return f.hits, nil
 }
 
-// listing is what a directory holds, by name, a link to nothing left out; nil for no directory.
-type listing map[string]bool
+// listing is what a directory holds, by name, with its kind; nil for no directory.
+type listing map[string]os.FileMode
 
-// listings caches list for the directories that are not live, by path.
-var listings sync.Map
+// listings and stats cache list and stat for what is not live, by path.
+var listings, stats sync.Map
 
 // finder looks spellings up for one key, listing each directory once.
 type finder struct {
@@ -81,7 +81,10 @@ func (f *finder) find(dir, as string, words *spellings) error {
 		return err
 	}
 	for name, next := range words.next { //canon:unordered found sorts the hits
-		if name != up && name != here && !have[name] {
+		if next.ends && f.has(have, dir, name+precompiled) {
+			return fmt.Errorf("%w: %s is precompiled", errUnkeyed, name) // gcc reads it in the header's place, and names it nowhere
+		}
+		if name != up && name != here && !f.has(have, dir, name) {
 			continue
 		}
 		if next.ends {
@@ -97,6 +100,12 @@ func (f *finder) find(dir, as string, words *spellings) error {
 	return nil
 }
 
+// has reports whether dir, whose listing is have, holds name: a link to nothing does not count.
+func (f *finder) has(have listing, dir, name string) bool {
+	kind, ok := have[name]
+	return ok && (kind&os.ModeSymlink == 0 || f.p.stat(dir+slash+name) != nil)
+}
+
 // holds is what dir holds of words, and what it holds beside them when it is listed. A live directory reached by ".." is
 // not: few words follow, and go test would run the test again for each change of anything beside them.
 func (f *finder) holds(dir string, words *spellings) (listing, error) {
@@ -104,15 +113,19 @@ func (f *finder) holds(dir string, words *spellings) (listing, error) {
 		return f.list(dir)
 	}
 	have := listing{}
-	for name := range words.next { //canon:unordered a set
-		if name == up || name == here {
+	for word := range words.next { //canon:unordered a set
+		if word == up || word == here {
 			continue
 		}
-		_, err := os.Stat(dir + slash + name)
-		if err != nil && !absent(err) {
-			return nil, fmt.Errorf("search: %w", err)
+		for _, name := range []string{word, word + precompiled} {
+			_, err := os.Stat(dir + slash + name)
+			if err != nil && !absent(err) {
+				return nil, fmt.Errorf("search: %w", err)
+			}
+			if err == nil {
+				have[name] = 0
+			}
 		}
-		have[name] = err == nil
 	}
 	return have, nil
 }
@@ -120,19 +133,24 @@ func (f *finder) holds(dir string, words *spellings) (listing, error) {
 // absent reports whether err says that there is no such file.
 func absent(err error) bool { return errors.Is(err, os.ErrNotExist) || errors.Is(err, syscall.ENOTDIR) }
 
-// list is the listing of dir: a live one's as of this key, any other's as of its first use in the process.
+// list is the listing of dir as of this key.
 func (f *finder) list(dir string) (listing, error) {
 	if have, ok := f.seen[dir]; ok {
 		return have, nil
 	}
-	if !f.p.live(dir) {
-		return once(&listings, dir, func() (listing, error) { return readDir(dir) })
-	}
-	have, err := readDir(dir)
+	have, err := f.p.list(dir)
 	if err == nil {
 		f.seen[dir] = have
 	}
 	return have, err
+}
+
+// list is the listing of dir: a live one's at this moment, any other's as of its first use in the process.
+func (p *plan) list(dir string) (listing, error) {
+	if p.live(dir) {
+		return readDir(dir)
+	}
+	return once(&listings, dir, func() (listing, error) { return readDir(dir) })
 }
 
 // readDir lists dir. A directory that exists and cannot be listed is an error: what it hides could change a compile.
@@ -146,12 +164,38 @@ func readDir(dir string) (listing, error) {
 	}
 	have := listing{}
 	for _, e := range entries {
-		if e.Type()&os.ModeSymlink != 0 {
-			if _, err := os.Stat(dir + slash + e.Name()); err != nil {
-				continue
-			}
-		}
-		have[e.Name()] = true
+		have[e.Name()] = e.Type()
 	}
 	return have, nil
+}
+
+// stat describes the file at path, nil for none: a live one at this moment, any other as of its first use in the process.
+func (p *plan) stat(path string) os.FileInfo {
+	read := func() os.FileInfo {
+		info, err := os.Stat(path)
+		if err != nil {
+			return nil
+		}
+		return info
+	}
+	if p.live(path) {
+		return read()
+	}
+	kept, _ := stats.LoadOrStore(path, sync.OnceValue(read))
+	return kept.(func() os.FileInfo)()
+}
+
+// isFile reports whether path is a regular file, a link's followed.
+func (p *plan) isFile(path string) bool {
+	info := p.stat(path)
+	return info != nil && info.Mode().IsRegular()
+}
+
+// statLine is path with its size and modification time, or alone when it does not exist.
+func (p *plan) statLine(path string) string {
+	info := p.stat(path)
+	if info == nil {
+		return path
+	}
+	return fmt.Sprintf(statFmt, path, info.Size(), info.ModTime().UnixNano())
 }

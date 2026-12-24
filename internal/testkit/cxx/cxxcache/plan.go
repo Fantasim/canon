@@ -27,10 +27,13 @@ type plan struct {
 	dirs, sources, objects []string
 	// flags are the arguments that name no file, which the compiler's search path may depend on.
 	flags []string
-	// fields are the normalised arguments and the bytes they name; system the compiler's own header directories.
-	fields, system []string
-	key            string
-	plain          bool // stops before the linker: -c, -S or -fsyntax-only
+	// fields are the normalised arguments and the bytes they name.
+	fields []string
+	// system are the compiler's own header directories, libs its linker's.
+	system, libs []string
+	// driver is the digest of the compiler's own file, key the command's.
+	driver, key string
+	plain       bool // stops before the linker: -c, -S or -fsyntax-only
 }
 
 // newPlan reads cmd, or fails with errUnkeyed when an argument, an input or a stream is not one the package knows.
@@ -60,7 +63,7 @@ func newPlan(cmd *exec.Cmd) (*plan, error) {
 	if err != nil {
 		return nil, err
 	}
-	p.system = id.dirs
+	p.system, p.libs = id.dirs, id.libs
 	p.key = hashOf(slices.Concat([]string{format, p.name(cmd.Path), where, id.sum}, compilerEnv(cmd.Environ()), []string{format}, p.fields)...)
 	return p, nil
 }

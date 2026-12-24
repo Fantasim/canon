@@ -4,7 +4,7 @@ import "regexp"
 
 const (
 	// format names the layout and the key's recipe; a change to either changes it.
-	format = "v2"
+	format = "v3"
 
 	listsDir   = "lists"
 	resultsDir = "results"
@@ -15,6 +15,7 @@ const (
 	fanOut     = 2
 	dirPerm    = 0o755
 	filePerm   = 0o644
+	execBits   = 0o111
 
 	// sunEnv makes gcc name every header it reads, as make rules; the two below make clang do it, one a line.
 	sunEnv           = "SUNPRO_DEPENDENCIES"
@@ -46,25 +47,60 @@ const (
 	objectToken = "$OBJECT"
 	rootToken   = "$ROOT"
 	moduleToken = "$MODULE"
+	workToken   = "$WORK"
+	drawnName   = `[^\s"]*`
+	quote       = "\""
 	moduleMark  = "/go.mod"
 
-	up         = ".."
-	here       = "."
-	slash      = "/"
-	lineSep    = "\n"
-	ruleSep    = ": "
-	listSep    = ":"
-	searchOpen = "search starts here:"
-	searchEnd  = "End of search list."
-	searchLibs = "libraries: ="
-	searchBins = "programs: ="
-	asksMark   = "__has_include"
-	preprocess = "-E"
-	showSearch = "-v"
-	printDirs  = "-print-search-dirs"
-	printProg  = "-print-prog-name="
-	sharedLibs = "../lib/*.so*"
-	statFmt    = "%s %d %d"
+	up          = ".."
+	here        = "."
+	slash       = "/"
+	lineSep     = "\n"
+	ruleSep     = ": "
+	listSep     = ":"
+	searchOpen  = "search starts here:"
+	searchEnd   = "End of search list."
+	asksMark    = "__has_include"
+	precompiled = ".gch"
+	preprocess  = "-E"
+	showSearch  = "-v"
+	dryRun      = "-###"
+	printProg   = "-print-prog-name="
+	statFmt     = "%s %d %d"
+
+	// driverMark and programsMark name, in a gcc's text, the driver that really runs and where collect2 looks for a linker.
+	driverMark   = "COLLECT_GCC="
+	programsMark = "COMPILER_PATH="
+	collector    = "collect2"
+	linkerName   = "ld"
+
+	libraryFlag   = "-L"
+	emulationFlag = "-m"
+	sysrootFlag   = "--sysroot="
+	rootMark      = "="
+	printSysroot  = "--print-sysroot"
+	printScript   = "--verbose"
+	// lldMark is in lld's version: it has no directory of its own, where GNU ld prints its script's.
+	lldMark     = "LLD"
+	staticExt   = ".a"
+	sharedExt   = ".so"
+	pluginsDir  = "/bfd-plugins"
+	siblingLibs = "/../lib"
+
+	runPathEnv    = "LD_RUN_PATH"
+	libraryEnv    = "LD_LIBRARY_PATH"
+	preloadEnv    = "LD_PRELOAD"
+	auditEnv      = "LD_AUDIT"
+	preloadFile   = "/etc/ld.so.preload"
+	loaderCache   = "/etc/ld.so.cache"
+	includeWord   = "include"
+	commentMark   = "#"
+	hardwareDir   = "/glibc-hwcaps"
+	loaderVar     = "$"
+	zeroByte      = "\x00"
+	originVar     = "$ORIGIN"
+	originBraced  = "${ORIGIN}"
+	preloadSplits = ": \t\n"
 )
 
 // compilers are the commands whose arguments the package reads, by file name; the value is a word -x takes for an empty file.
@@ -112,8 +148,20 @@ var (
 	envPrefixes = []string{"GCC_", "CLANG_", "CCC_", "CC_", "LC_", "LD_", "COLLECT_"}
 )
 
-// toolNames are the programs a driver runs, located with -print-prog-name.
-var toolNames = []string{"cc1", "cc1plus", "collect2", "as", "ld", "clang"}
+// toolNames are the programs a driver runs to compile, located with -print-prog-name, and linkNames those that link; clang
+// runs itself, and names itself when asked what it would run. linkerNames are what collect2 looks for.
+var (
+	toolNames   = []string{"cc1", "cc1plus", "as"}
+	linkNames   = []string{collector, linkerName}
+	linkerNames = []string{"real-ld", "collect-ld", linkerName}
+)
+
+// loaderDirs are the directories a loader searches whatever its configuration, and loaderConfigs the files naming those a
+// linker searches for what a library needs.
+var (
+	loaderDirs    = []string{"/lib", "/usr/lib", "/lib64", "/usr/lib64"}
+	loaderConfigs = []string{"/usr/etc/ld.so.conf", "/etc/ld.so.conf"}
+)
 
 // pathOpeners are what stands before a directory's name in an #include.
 var pathOpeners = []string{slash, "\"", "<"}
@@ -126,6 +174,13 @@ var (
 	tempRoot = regexp.MustCompile(`^[^/]+(?:/[^/]*[0-9]{3,})*(?:/|$)`)
 	// unstable matches text whose compile depends on more than the bytes read: the clock, a file no channel names, a __has_include of a macro.
 	unstable = regexp.MustCompile(`__DATE__|__TIME__|__TIMESTAMP__|\.incbin|#\s*embed|__has_embed|__has_include(_next)?\s*\(\s*[^<"\s]`)
+	// hidden matches a __has_include whose header hasInclude cannot see: one split from it, or one another name stands for.
+	hidden = regexp.MustCompile(`__has_include(_next)?\s*(\\|/\*.*\()|#\s*define\s([^\n\\]|\\\s*\n|\\.)*__has_include(_next)?\s*([^\s(\w]|\n|$)`)
 	// hasInclude captures the header a __has_include asks for: one that appears later changes the compile.
 	hasInclude = regexp.MustCompile(`__has_include(?:_next)?\s*\(\s*[<"]([^>"]+)[>"]`)
+	// words are the arguments of a command line a driver prints, quoted or not; escaped is a character a quoted one escapes.
+	words   = regexp.MustCompile(`"(?:[^"\\]|\\.)*"|\S+`)
+	escaped = regexp.MustCompile(`\\(.)`)
+	// scriptDir captures a directory of a linker's own script.
+	scriptDir = regexp.MustCompile(`SEARCH_DIR\("([^"]*)"\)`)
 )

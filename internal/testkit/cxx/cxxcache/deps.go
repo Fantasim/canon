@@ -12,37 +12,46 @@ import (
 	"time"
 )
 
-// content is a file as the key uses it: its digest, when it was modified, the headers its __has_include ask for, and
-// whether its text defeats a key.
+// content is a file as the key uses it: its digest, when it was modified, the headers its __has_include ask for, the
+// directories a library names for what it needs, and whether its text defeats a key.
 type content struct {
 	sum      string
 	mod      time.Time
 	asks     []string
+	dirs     []string
 	unstable bool
 }
 
 // contents caches content for the files that are not live, by path.
 var contents sync.Map
 
-// dependencies are the names of every file the traced command read, from the channels of work, sorted.
-func (p *plan) dependencies(work string) ([]string, error) {
-	var paths []string
+// reads are the names of the files a command read, sorted: those it compiled, and those its linker read.
+type reads struct{ Compiled, Linked []string }
+
+// dependencies are the files the traced command read, from the channels of work.
+func (p *plan) dependencies(work string) (reads, error) {
 	sun, serr := os.ReadFile(filepath.Join(work, sunName))
 	headers, herr := os.ReadFile(filepath.Join(work, headerName))
 	if len(p.sources) > 0 && serr != nil && herr != nil {
-		return nil, errors.Join(errUnkeyed, serr, herr)
+		return reads{}, errors.Join(errUnkeyed, serr, herr)
 	}
-	paths = append(ruleDeps(string(sun)), p.sources...)
+	paths := append(ruleDeps(string(sun)), p.sources...)
 	for line := range strings.SplitSeq(string(headers), lineSep) {
 		paths = append(paths, strings.TrimLeft(line, " "))
 	}
+	r := reads{Compiled: p.kept(paths, work)}
 	if p.links() {
 		linked, err := os.ReadFile(filepath.Join(work, linkName))
 		if err != nil {
-			return nil, fmt.Errorf("link dependencies: %w", err)
+			return reads{}, fmt.Errorf("link dependencies: %w", err)
 		}
-		paths = append(paths, ruleDeps(string(linked))...)
+		r.Linked = p.kept(ruleDeps(string(linked)), work)
 	}
+	return r, nil
+}
+
+// kept are the names of paths, sorted, without the command's own files in work and the objects its key holds.
+func (p *plan) kept(paths []string, work string) []string {
 	var names []string
 	for _, path := range paths {
 		if path != "" && !strings.HasPrefix(path, work+slash) && !slices.Contains(p.objects, path) {
@@ -50,7 +59,7 @@ func (p *plan) dependencies(work string) ([]string, error) {
 		}
 	}
 	slices.Sort(names)
-	return slices.Compact(names), nil
+	return slices.Compact(names)
 }
 
 // ruleDeps are the prerequisites of the make rules of text, unescaped.
@@ -62,57 +71,58 @@ func ruleDeps(text string) []string {
 		if !ok {
 			continue
 		}
-		list = strings.NewReplacer("\\ ", "\x00", "\\#", "#", "$$", "$").Replace(list)
+		list = strings.NewReplacer("\\ ", zeroByte, "\\#", "#", "$$", "$").Replace(list)
 		for dep := range strings.FieldsSeq(list) {
-			deps = append(deps, strings.ReplaceAll(dep, "\x00", " "))
+			deps = append(deps, strings.ReplaceAll(dep, zeroByte, " "))
 		}
 	}
 	return deps
 }
 
-// resultKey is the key of the result p's command has when the files deps hold their present bytes. It fails when a file is
-// missing, defeats a key, or, for a non-zero start, changed after it.
-func (p *plan) resultKey(deps []string, start time.Time) (string, error) {
-	parts := []string{p.key}
+// resultKey is the key of the result p's command has when the files of r hold their present bytes. It fails when a file
+// is missing, defeats a key, or, for a non-zero start, changed after it.
+func (p *plan) resultKey(r reads, start time.Time) (string, error) {
+	compiled, err := p.compileKey(r.Compiled, start)
+	if err != nil {
+		return "", err
+	}
+	linked, err := p.linkKey(r.Linked, start)
+	if err != nil {
+		return "", err
+	}
+	return hashOf(slices.Concat([]string{p.key}, compiled, []string{format}, linked)...), nil
+}
+
+// compileKey is what the files a compile read add to a result's key: their bytes, and every file of the directories
+// searched that answers to the name of one, or to a name they ask __has_include for.
+func (p *plan) compileKey(names []string, start time.Time) ([]string, error) {
+	var parts, paths []string
 	dirs := slices.Concat([]string{""}, p.dirs, p.system)
 	for _, src := range p.sources {
 		dirs = append(dirs, dirOf(src))
 	}
-	words := &spellings{}
-	paths := make([]string, 0, len(deps))
-	for _, name := range deps {
+	asked := &spellings{}
+	for _, name := range names {
 		path, err := p.spelled(name)
 		if err != nil {
-			return "", err
+			return nil, err
 		}
 		c, err := p.contentOf(p.abs(path), start)
 		if err != nil {
-			return "", err
+			return nil, err
 		}
-		parts = append(parts, name, c.sum)
 		for _, ask := range c.asks {
-			words.add(ask)
+			asked.add(ask)
 		}
-		if !p.isSystem(path) {
-			dirs = append(dirs, dirOf(path))
-		}
-		paths = append(paths, path)
+		parts, paths, dirs = append(parts, name, c.sum), append(paths, path), append(dirs, dirOf(path))
 	}
 	slices.Sort(dirs)
 	dirs = slices.Compact(dirs)
 	for _, path := range paths {
-		words.addFile(path, dirs)
+		asked.addFile(path, dirs)
 	}
-	found, err := p.found(dirs, words)
-	if err != nil {
-		return "", err
-	}
-	return hashOf(append(parts, found...)...), nil
-}
-
-// isSystem reports whether path is under one of the compiler's own directories.
-func (p *plan) isSystem(path string) bool {
-	return slices.ContainsFunc(p.system, func(dir string) bool { return under(path, dir) })
+	found, err := p.found(dirs, asked)
+	return append(parts, found...), err
 }
 
 // dirOf is the directory part of path as written, "" for a bare name.
@@ -157,11 +167,14 @@ func readContent(path string) (content, []byte, error) {
 	}
 	c := content{sum: hashOf(string(data)), mod: info.ModTime(), unstable: marked(data) && unstable.Match(data)}
 	if bytes.Contains(data, []byte(asksMark)) {
+		c.unstable = c.unstable || hidden.Match(data)
 		for _, m := range hasInclude.FindAllSubmatch(data, -1) {
 			c.asks = append(c.asks, string(m[1]))
 		}
 	}
-	return c, data, nil
+	n, err := needsIn(path, bytes.NewReader(data))
+	c.dirs = n.dirs
+	return c, data, err
 }
 
 // spellsRoot reports whether the source text names the module's root, or one of this run's temporary directories, by its

@@ -5,89 +5,183 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 )
 
-// identity is a compiler under a set of flags: a digest of everything it is made of, and its own header directories.
+// identity is a compiler under a set of flags: a digest of everything it is made of, its own header directories, and, for
+// a command that links, the directories its linker searches.
 type identity struct {
-	sum  string
-	dirs []string
+	sum        string
+	dirs, libs []string
 }
 
-// identities caches identify for the process, by command path, driver bytes, environment and flags.
+// identities caches describe for the process, by command path, driver bytes, environment, flags and whether it links.
 var identities sync.Map
 
-// identify describes p's compiler: the driver's bytes, what -v says of it (version, target, configuration, search path),
-// and the size and time of its programs, its shared libraries and every directory it searches.
+// answers caches ask for the process, by tool, driver bytes, environment and arguments.
+var answers sync.Map
+
+// identify describes p's compiler: the driver's bytes, what it says of itself and would run (version, target, search path,
+// startup files, library directories), and every program and shared library behind that.
 func (p *plan) identify(lang string) (identity, error) {
-	cmd, flags := p.cmd, p.flags
-	driver, err := p.read(p.abs(cmd.Path))
+	driver, err := p.read(p.abs(p.cmd.Path))
 	if err != nil {
 		return identity{}, err
 	}
-	path := pathOf(cmd.Environ())
-	key := hashOf(slices.Concat([]string{cmd.Path, driver.sum, lang, path}, compilerEnv(cmd.Environ()), []string{format}, flags)...)
-	return once(&identities, key, func() (identity, error) { return describe(cmd, driver.sum, lang, path, flags) })
+	p.driver = driver.sum
+	key := p.questionKey(p.cmd.Path, slices.Concat([]string{lang, strconv.FormatBool(p.plain)}, p.flags))
+	return once(&identities, key, func() (identity, error) { return p.describe(lang) })
 }
 
-// describe asks the compiler of cmd, whose bytes' digest is driver and whose programs path holds, what identify digests.
-func describe(cmd *exec.Cmd, driver, lang, path string, flags []string) (identity, error) {
-	verbose, err := ask(cmd, slices.Concat(compileFlags(flags), []string{preprocess, showSearch, langFlag, lang, os.DevNull})...)
+// describe asks the compiler what identify digests. No directory's own time is in it: a package that adds a file no
+// compile reads changes nothing here, and resultKey finds what appears in front of a file that was read.
+func (p *plan) describe(lang string) (identity, error) {
+	verbose, err := p.ask(p.cmd.Path, slices.Concat(compileFlags(p.flags), []string{preprocess, showSearch, langFlag, lang, os.DevNull})...)
 	if err != nil {
 		return identity{}, err
 	}
-	search, err := ask(cmd, printDirs)
+	dry, err := p.dryRun(lang)
+	if err != nil {
+		return identity{}, err
+	}
+	files, err := p.programs(verbose + lineSep + dry)
 	if err != nil {
 		return identity{}, err
 	}
 	id := identity{dirs: searchDirs(verbose)}
-	parts := []string{driver, verbose, search}
-	for _, tool := range toolNames {
-		found, err := ask(cmd, printProg+tool)
+	if p.links() {
+		l, err := p.linking(dry)
 		if err != nil {
 			return identity{}, err
 		}
-		parts = append(parts, statLine(toolPath(strings.TrimSpace(found), path)))
+		id.libs, files = l.dirs, slices.Concat(files, l.files)
 	}
-	bins, libs := listed(search, searchBins), listed(search, searchLibs)
-	for _, dir := range slices.Concat(id.dirs, bins, libs, sharedOf(bins)) {
-		parts = append(parts, statLine(dir))
+	loaded, err := p.loads(files)
+	if err != nil {
+		return identity{}, err
 	}
-	id.sum = hashOf(parts...)
+	id.sum = hashOf(slices.Concat([]string{p.driver, verbose, dry}, loaded, []string{format}, id.libs)...)
 	return id, nil
 }
 
-// pathOf is the PATH of env.
-func pathOf(env []string) string {
-	path := ""
-	for _, kv := range env {
-		if v, ok := strings.CutPrefix(kv, pathEnv+envSep); ok {
-			path = v
+// programs are the files a driver runs or names: in the command lines of text, as itself, and as the tools it locates. One
+// that is nowhere is left out: it is in when it appears.
+func (p *plan) programs(text string) ([]string, error) {
+	path := filepath.SplitList(pathOf(p.cmd.Environ()))
+	var files []string
+	for line := range strings.SplitSeq(text, lineSep) {
+		if driver, ok := strings.CutPrefix(line, driverMark); ok {
+			files = append(files, p.toolPath(driver, path))
 		}
 	}
-	return path
+	for _, command := range commandsIn(text) {
+		for _, word := range command {
+			if at := strings.Index(word, slash); at >= 0 && p.isFile(word[at:]) {
+				files = append(files, word[at:])
+			}
+		}
+	}
+	tools := toolNames
+	if p.links() {
+		tools = slices.Concat(toolNames, linkNames)
+	}
+	for _, tool := range tools {
+		found, err := p.ask(p.cmd.Path, printProg+tool)
+		if err != nil {
+			return nil, err
+		}
+		files = append(files, p.toolPath(strings.TrimSpace(found), path))
+	}
+	return slices.DeleteFunc(files, func(file string) bool { return !filepath.IsAbs(file) }), nil
 }
 
-// toolPath is the file a driver runs for the tool it named: one named without a directory is looked up on path.
-func toolPath(name, path string) string {
+// dryRun is what the driver would run under p's flags, up to the object or through the link. Its own temporary files,
+// whose names it draws, are a token.
+func (p *plan) dryRun(lang string) (string, error) {
+	work, err := os.MkdirTemp("", workDir)
+	if err != nil {
+		return "", fmt.Errorf("dry run: %w", err)
+	}
+	defer func() { _ = os.RemoveAll(work) }()
+	drawn, err := regexp.Compile(regexp.QuoteMeta(work) + drawnName)
+	if err != nil {
+		return "", fmt.Errorf("dry run: %w", err)
+	}
+	args := slices.Concat(p.flags, []string{dryRun, langFlag, lang, os.DevNull, OutFlag, os.DevNull})
+	if p.plain {
+		args = append(args, CompileOnly)
+	}
+	out, err := answer(p.cmd.Path, append(p.cmd.Environ(), tmpEnv+envSep+work), args)
+	return drawn.ReplaceAllLiteralString(out, workToken), err
+}
+
+// commandsIn are the command lines of a driver's text, which start with a space, each as its words.
+func commandsIn(text string) [][]string {
+	var commands [][]string
+	for line := range strings.SplitSeq(text, lineSep) {
+		if !strings.HasPrefix(line, " ") {
+			continue
+		}
+		command := words.FindAllString(line, -1)
+		for i, word := range command {
+			if quoted, ok := strings.CutPrefix(word, quote); ok {
+				command[i] = escaped.ReplaceAllString(strings.TrimSuffix(quoted, quote), "$1")
+			}
+		}
+		if len(command) > 0 {
+			commands = append(commands, command)
+		}
+	}
+	return commands
+}
+
+// pathOf is the PATH of env.
+func pathOf(env []string) string { return valueOf(env, pathEnv) }
+
+// valueOf is the value env gives name, the last one, "" for none.
+func valueOf(env []string, name string) string {
+	value := ""
+	for _, kv := range env {
+		if v, ok := strings.CutPrefix(kv, name+envSep); ok {
+			value = v
+		}
+	}
+	return value
+}
+
+// toolPath is the program run for name: one named without a directory is the first of dirs that can be run.
+func (p *plan) toolPath(name string, dirs []string) string {
 	if filepath.IsAbs(name) {
 		return name
 	}
-	for _, dir := range filepath.SplitList(path) {
-		at := filepath.Join(dir, name)
-		if _, err := os.Stat(at); err == nil {
+	for _, dir := range dirs {
+		at := p.abs(filepath.Join(dir, name))
+		if info := p.stat(at); info != nil && info.Mode().IsRegular() && info.Mode()&execBits != 0 {
 			return at
 		}
 	}
 	return name
 }
 
-// ask runs cmd's compiler with args, from the root directory, and returns what it printed.
-func ask(cmd *exec.Cmd, args ...string) (string, error) {
+// ask runs tool, the compiler or its linker, with args and returns what it printed. A question is put once per process.
+func (p *plan) ask(tool string, args ...string) (string, error) {
+	return once(&answers, p.questionKey(tool, args), func() (string, error) { return answer(tool, p.cmd.Environ(), args) })
+}
+
+// questionKey names a question to tool: what its answer depends on.
+func (p *plan) questionKey(tool string, args []string) string {
+	env := p.cmd.Environ()
+	return hashOf(slices.Concat([]string{tool, p.driver, pathOf(env)}, compilerEnv(env), []string{format}, args)...)
+}
+
+// answer runs tool with args from the root directory, and returns what it printed.
+func answer(tool string, env, args []string) (string, error) {
 	// Not exec.Command: gosec G204 reads its variable path as a tainted launch.
-	c := &exec.Cmd{Path: cmd.Path, Args: slices.Concat([]string{cmd.Path}, args), Dir: slash, Env: append(cmd.Environ(), cwdEnv+envSep+slash)}
+	c := &exec.Cmd{Path: tool, Args: slices.Concat([]string{tool}, args), Dir: slash, Env: append(env, cwdEnv+envSep+slash)}
 	out, err := c.CombinedOutput()
 	if err != nil {
 		return "", fmt.Errorf("compiler: %w", err)
@@ -115,35 +209,4 @@ func searchDirs(verbose string) []string {
 		}
 	}
 	return dirs
-}
-
-// listed are the directories of the line of -print-search-dirs that starts with label.
-func listed(search, label string) []string {
-	for line := range strings.SplitSeq(search, lineSep) {
-		if rest, ok := strings.CutPrefix(line, label); ok {
-			return strings.Split(rest, listSep)
-		}
-	}
-	return nil
-}
-
-// sharedOf are the shared libraries beside each program directory: clang is one small file and a libclang-cpp.
-func sharedOf(bins []string) []string {
-	var libs []string
-	for _, bin := range bins {
-		found, err := filepath.Glob(filepath.Join(bin, sharedLibs))
-		if err == nil {
-			libs = append(libs, found...)
-		}
-	}
-	return libs
-}
-
-// statLine is path with its size and modification time, or alone when it does not exist.
-func statLine(path string) string {
-	info, err := os.Stat(path)
-	if err != nil {
-		return path
-	}
-	return fmt.Sprintf(statFmt, path, info.Size(), info.ModTime().UnixNano())
 }

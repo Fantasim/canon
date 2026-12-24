@@ -77,7 +77,7 @@ func (c cache) lookup(p *plan) ([]byte, bool) {
 		return nil, false
 	}
 	for _, l := range lists {
-		var deps []string
+		var deps reads
 		if err := readJSON(filepath.Join(dir, l.Name()), &deps); err != nil {
 			continue
 		}
@@ -146,7 +146,7 @@ func (c cache) store(p *plan, work string, start time.Time, printed []byte) erro
 }
 
 // keepList records that a compile of p's key read deps, the last step of a store: a list always leads to a whole result.
-func (c cache) keepList(p *plan, deps []string) error {
+func (c cache) keepList(p *plan, deps reads) error {
 	data, err := json.Marshal(deps)
 	if err != nil {
 		return fmt.Errorf("list: %w", err)

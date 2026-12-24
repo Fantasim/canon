@@ -20,10 +20,11 @@ const (
 	repeats  = 5
 )
 
-// job is what a child process compiles, in order, each command from the directory Dir; it writes Front, when it names a
-// file, before the last one.
+// job is what a child process compiles, in order, each command from the directory Dir with Env added to the environment; it
+// writes Front, when it names a file, before the last one.
 type job struct {
 	Cache, Dir, Front string
+	Env               []string
 	Commands          [][]string
 }
 
@@ -43,7 +44,7 @@ func TestChild(t *testing.T) {
 			(&project{dir: filepath.Dir(j.Front)}).write(t, filepath.Base(j.Front), changed)
 		}
 		cmd := exec.Command(args[0], args[1:]...)
-		cmd.Dir = j.Dir
+		cmd.Dir, cmd.Env = j.Dir, append(os.Environ(), j.Env...)
 		n += ran(t, j.Cache, cmd)
 	}
 	fmt.Printf(ranFmt, n)
