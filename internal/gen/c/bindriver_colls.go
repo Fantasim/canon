@@ -128,13 +128,19 @@ func (d *binDriver) element(s binSeq) string {
 	case d.holdsNothing(s.e):
 		return d.value(s.e, "")
 	case !s.cursor:
-		return fmt.Sprintf(bdElemOptionalText, d.memberType(s.e), y, fn, d.value(s.e, y), d.zero(s.e, y))
+		return fmt.Sprintf(bdElemOptionalText, d.memberType(s.e), y, fn, d.value(s.e, y), d.zero(s.e, y), d.recurs(s.e))
 	}
 	read := fmt.Sprintf(bdAtText, y, fn)
 	if class {
 		read = fmt.Sprintf(bdReadAtText, fn, y)
 	}
-	return fmt.Sprintf(bdElemText, d.fresh(armVar), d.value(s.e, elemVar), d.nests(s), d.fresh(branchVar), d.memberType(s.e), y, read, d.value(s.e, y), word, d.definedAt(s, y))
+	return fmt.Sprintf(bdElemText, d.fresh(armVar), d.value(s.e, elemVar), d.nests(s), d.fresh(branchVar), d.memberType(s.e), y, read, d.value(s.e, y), word, d.definedAt(s, y), d.recurs(s.e))
+}
+
+// recurs is whether type t is itself a recursive class, as C writes it: an element of one is a level of a value that nests without bound, one of a plain list is not.
+func (d *binDriver) recurs(t *ir.TypeRef) string {
+	c := classOf(t)
+	return strconv.FormatBool(c != nil && d.cycles.Recursive(c))
 }
 
 // nests is whether s's elements nest without bound, as C writes it: what the innermost collection of them holds is of a recursive class; those of any other type go as deep as it does (ADR-0031 §5.2).
@@ -143,8 +149,7 @@ func (d *binDriver) nests(s binSeq) string {
 	for classOf(e) == nil && containedKinds[e.Kind] && e.Elem != nil {
 		e = bare(e.Elem)
 	}
-	c := classOf(e)
-	return strconv.FormatBool(c != nil && d.cycles.Recursive(c))
+	return d.recurs(e)
 }
 
 // definedAt checks the AtValue of a list of a define's keys: the define's value at the key.

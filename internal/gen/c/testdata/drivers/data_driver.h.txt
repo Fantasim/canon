@@ -20,10 +20,10 @@ void put_refusal(const canon_bin_error *err, const char *label);
 void fail(const char *what);
 void lost(uint32_t row);
 bool same_text(canon_str a, canon_str b);
-/* How many elements hold the one being printed, and how many hold the last read by its index in a value of a recursive type. */
+/* How many elements of a recursive type hold what is being printed, the one printed too, and the last such level read by index. */
 extern int nesting;
 enum { DEEP = 5 };
-/* The functions of a DriverSource read a value in one copy here, every check made: every element read by its index too, one of a recursive type's values down to a few levels. */
+/* The functions of a DriverSource read a value in one copy here, every check made: every element read by its index too, one of a recursive type's values down to its level DEEP. */
 #define checking 1
 #define AS(name) shown_##name
 bool shallow(bool deep);

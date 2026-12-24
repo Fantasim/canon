@@ -168,9 +168,12 @@ var readerFaults = map[string][]misread{
 		{"bags.bags", "bags_d_Bags_Ints_Next", "if (cur->i_ == 1u) " + traps, "", nil},
 		{"bags.bags", "canon_bin_render", "if (buf != NULL) return 1u;", "!render", []change{{"bags[2].ints", 0, []byte{0xff, 0x7f}}}},
 	},
-	knotsName: {{"knots.nests", "knots_d_Nests_Deep_Elem_Elem_Elem_Elem_Elem_Elem_At", "if (i == 1u) i = 0u;", "!At", nil}},
-	"hollow":  {{"hollow.bits", "hollow_BitsView_GetOne", "return false;", "!Get", nil}},
-	"trees":   {{"trees.chains", "trees_ChainView_GetNext", "if ((view->has_[0] & 1u) == 0u) { *out = view->next_; out->at_ = 1u; return false; }", "!zero ", nil}},
+	knotsName: {
+		{"knots.nests", "knots_d_Nests_Deep_Elem_Elem_Elem_Elem_Elem_Elem_At", "if (i == 1u) i = 0u;", "!At", nil},
+		{"knots.nests", "knots_d_Nests_Rafts_Elem_Elem_Elem_Elem_ReadAt", "if (i == 1u) i = 0u;", "!ReadAt", nil},
+	},
+	"hollow": {{"hollow.bits", "hollow_BitsView_GetOne", "return false;", "!Get", nil}},
+	"trees":  {{"trees.chains", "trees_ChainView_GetNext", "if ((view->has_[0] & 1u) == 0u) { *out = view->next_; out->at_ = 1u; return false; }", "!zero ", nil}},
 	"sorts": {
 		{"sorts.maps", "sorts_d_Maps_ByName_Find", "if (key.len == 6u) { *out = 0u; return true; }", "!Find a miss", nil},
 		{"sorts.maps", "sorts_d_Maps_ByInt_Find", "if (key == 1 && m.n_ > 1u) { *out = 0u; return true; }", "!Find a miss", nil},
@@ -239,7 +242,7 @@ func TestCBinDriverFaults(t *testing.T) {
 	})
 }
 
-// ADR-0031 §5.2, CODEGEN.md §8a.6 CS-14, §8a.12 CBS-06: the unit tests' program reads by index at every level of a list of nine, as a driver does: an At that gives another element at the seventh stops it.
+// ADR-0031 §5.2, CODEGEN.md §8a.6 CS-14, §8a.12 CBS-06: the unit tests' program reads by index at every level of a list of nine, and of one of five whose elements are recursive, as a driver does: an At that gives another element at the seventh of the first or the last of the second stops it.
 func TestCBinReadFaults(t *testing.T) {
 	t.Parallel()
 	b, faults := dataProject(t), readerFaults[knotsName]

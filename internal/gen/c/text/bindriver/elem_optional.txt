@@ -1,6 +1,6 @@
         {
             %[1]s %[2]s;
-            if (checking) nesting++;
+            if (checking && %[6]s) nesting++;
             if (checking) memset(&%[2]s, 0x5a, sizeof %[2]s);
             if (%[3]s(v, l, i, &%[2]s)) {
                 put("?");
@@ -9,5 +9,5 @@
                 if (checking) {
 %[5]s                }
             }
-            if (checking) nesting--;
+            if (checking && %[6]s) nesting--;
         }
