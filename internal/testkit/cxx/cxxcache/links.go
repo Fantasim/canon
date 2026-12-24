@@ -47,10 +47,13 @@ func (p *plan) linking(dry string) (linking, error) {
 }
 
 // linkers are the programs that may link when the driver runs command, the last of dry: the one it names, or, for collect2,
-// what that would find by each name it tries, in the driver's directories and then on PATH, and the linker the driver was
-// built with. One that a flag has collect2 look for by another name is not followed.
+// what that would find by each name it tries, in the driver's directories and then on PATH, and the driver's own. A linker of
+// another name than the driver says is not followed, nor options in a file.
 func (p *plan) linkers(dry string, command []string) ([]string, error) {
 	named := command[0]
+	if slices.ContainsFunc(command, func(word string) bool { return strings.HasPrefix(word, optionsMark) }) {
+		return nil, fmt.Errorf("%w: a file of the linker's options", errUnkeyed)
+	}
 	if filepath.Base(named) != collector {
 		if !filepath.IsAbs(named) {
 			return nil, fmt.Errorf("%w: linker %s", errUnkeyed, named)
@@ -71,7 +74,11 @@ func (p *plan) linkers(dry string, command []string) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	found := []string{p.toolPath(strings.TrimSpace(built), path)}
+	built = strings.TrimSpace(built)
+	if slices.Contains(command, fuseFlag+bfdName) && filepath.Base(built) != bfdLinker {
+		return nil, fmt.Errorf("%w: the driver names %s, not the linker of %s", errUnkeyed, built, fuseFlag)
+	}
+	found := []string{p.toolPath(built, path)}
 	for _, name := range linkerNames {
 		found = append(found, p.toolPath(name, slices.Concat(own, path)))
 	}

@@ -13,6 +13,7 @@ import (
 const (
 	gplusplus  = "g++"
 	lldName    = "ld.lld"
+	bfdTool    = "ld.bfd"
 	depLib     = "late/libdep.so"
 	needLib    = "root/opt/second/libneed.so"
 	firstNeed  = "root/opt/first/libneed.so"
@@ -157,21 +158,41 @@ func writingTool(name string) func(*testing.T, *system) {
 	}
 }
 
-// The linker a flag names is found by collect2 alone, and no driver says where: a link by g++ through another than GNU ld is
-// never kept. clang names the one it runs.
+// passing puts a driver in front of that of s which gives it flags too.
+func (s *system) passing(t *testing.T, flags string) {
+	t.Helper()
+	own := filepath.Join("own", filepath.Base(s.driver))
+	writeDriver(t, s.at(t, own), "#!/bin/sh\nexec '"+s.driver+"' "+flags+" -Wno-unused-command-line-argument \"$@\"\n")
+	s.driver = filepath.Join(s.dir, own)
+}
+
+// The linker a flag names is found by collect2 alone: a link by g++ through another than GNU ld is never kept, nor one
+// through GNU ld by its other name when the driver, not given the flag itself, does not say so. clang names the one it runs.
 func TestCollectorsNamedLinker(t *testing.T) {
 	t.Parallel()
+	tests := []struct {
+		flag, linker string
+		again        int // the links by g++ that run when nothing changed
+		both         bool
+	}{
+		{"-fuse-ld=lld", lldName, 1, true},
+		{"-fuse-ld=bfd", bfdTool, 0, true},
+		{"-Wl,-fuse-ld=bfd", bfdTool, 1, false},
+		{"-Xlinker -fuse-ld=bfd", bfdTool, 1, false},
+	}
 	each(t, func(t *testing.T, cc string) {
-		again := map[string]int{lldName: 0, "ld.bfd": 0}
-		if filepath.Base(cc) == gplusplus {
-			again[lldName] = 1
-		}
-		for name, runs := range again {
-			s, own, linker := newSystem(t, cc), filepath.Join("own", filepath.Base(cc)), filepath.Join("tools", name)
+		for _, tt := range tests {
+			again := tt.again
+			if filepath.Base(cc) != gplusplus {
+				again = 0
+			}
+			if again != tt.again && !tt.both {
+				continue
+			}
+			s, linker := newSystem(t, cc), filepath.Join("tools", tt.linker)
 			writingTool(linker)(t, s)
-			writeDriver(t, s.at(t, own), "#!/bin/sh\nexec '"+s.driver+"' -fuse-ld="+strings.TrimPrefix(name, "ld.")+" -Wno-unused-command-line-argument \"$@\"\n")
-			s.driver = filepath.Join(s.dir, own)
-			counts(t, s, []update{{name, idle, 2, 0}, {name + " again", idle, runs, 0}, {"another " + name, replacing(linker), 1, 0}})
+			s.passing(t, tt.flag)
+			counts(t, s, []update{{tt.flag, idle, 2, 0}, {tt.flag + " again", idle, again, 0}, {"another for " + tt.flag, replacing(linker), 1, 0}})
 		}
 	})
 }
@@ -295,6 +316,10 @@ func TestUnfollowedNeverKept(t *testing.T) {
 			if out, err := cmd.CombinedOutput(); err != nil {
 				t.Fatalf("%v\n%s", err, out)
 			}
+		}},
+		{"a file of the linker's options", func(t *testing.T, s *system) {
+			s.write(t, "tools/options", "-L"+s.dir+"/early\n")
+			s.passing(t, "-Wl,@"+s.dir+"/tools/options")
 		}},
 		{"a run path only a loader reads", func(t *testing.T, s *system) {
 			s.build(t, pluginLib, pluginText, "-shared", "-fPIC", "-Wl,-rpath,/usr/$LIB")

@@ -65,6 +65,7 @@ const (
 	asksMark    = "__has_include"
 	asksNext    = asksMark + "_next"
 	rawString   = "R\""
+	answered    = "1 " // stands for a test or a call already read; the blank keeps it off the next word
 	trigraph    = "??/"
 	splice      = '\\'
 	blanks      = " \t\v\f\r"
@@ -92,6 +93,8 @@ const (
 	sysrootFlag   = "--sysroot="
 	fuseFlag      = "-fuse-ld="
 	bfdName       = "bfd"
+	bfdLinker     = "ld.bfd"
+	optionsMark   = "@"
 	rootMark      = "="
 	printSysroot  = "--print-sysroot"
 	printScript   = "--verbose"
@@ -199,14 +202,14 @@ var (
 	remarks = regexp.MustCompile(`(?m)^[ \t]*(?:#[ \t]*(?:else|endif)[ \t]*)?(?:/\*(?:\*+/|(?:[^*/]|\*+[^*/])(?:[^*]|\*+[^*/])*\*+/)|//(?:[^*\n]|\*+[^*/\n])*\**$)|^[ \t]*#[ \t]*error\b(?:[^*\n]|\*+[^*/\n])*\**$`)
 	// condition matches the start of an #if or an #elif, constant a macro without parameters that is one call for a plain name.
 	condition = regexp.MustCompile(`^[ \t]*#[ \t]*(?:el)?if\b`)
-	constant  = regexp.MustCompile(`^[ \t]*#[ \t]*define[ \t]+\w+[ \t]+__has_include(?:_next)?[ \t]*\([ \t]*(?:<[\w.+/-]+>|"[^"]*")[ \t]*\)[ \t]*$`)
+	constant  = regexp.MustCompile(`^[ \t]*#[ \t]*define[ \t]+\w+[ \t]+__has_include(?:_next)?[ \t]*\([ \t]*(?:<(?:/?[\w.+-])+>|"[^"]*")[ \t]*\)[ \t]*$`)
 	// call captures the header a __has_include asks for, by its own name; an absolute one is not looked up in a directory.
 	call = regexp.MustCompile(`\b__has_include(?:_next)?[ \t]*\([ \t]*(?:<([^/>][^>]*)>|"([^/"][^"]*)")[ \t]*\)`)
-	// defined matches a condition's test whether a name exists; tested a line that is one, and libstdc++'s has_ templates, no call.
-	defined = regexp.MustCompile(`\bdefined[ \t]*(?:\([ \t]*\w+[ \t]*\)|[ \t]\w+)`)
+	// defined matches a condition's test whether a name exists, not stuck to a word; tested a line that is one, and libstdc++'s has_ templates, no call.
+	defined = regexp.MustCompile(`\bdefined[ \t]*(?:\([ \t]*\w+[ \t]*\)\B|[ \t]\w+)`)
 	tested  = regexp.MustCompile(`^[ \t]*#[ \t]*ifn?def[ \t]+\w+|\bstruct[ \t]+__has_##\w+[ \t]*[:<]`)
-	// applied matches a macro with arguments.
-	applied = regexp.MustCompile(`\w(?:\s|/\*(?:[^*]|\*+[^*/])*\*+/)*\(`)
+	// applied matches a macro with arguments, whatever its name ends in: a letter, a dollar, the brace of an escaped one.
+	applied = regexp.MustCompile(`[\w$}[:^ascii:]](?:\s|/\*(?:[^*]|\*+[^*/])*\*+/)*\(`)
 	// words are the arguments of a command line a driver prints, quoted or not; escaped is a character a quoted one escapes.
 	words   = regexp.MustCompile(`"(?:[^"\\]|\\.)*"|\S+`)
 	escaped = regexp.MustCompile(`\\(.)`)

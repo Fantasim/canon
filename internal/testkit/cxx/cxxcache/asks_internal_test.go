@@ -22,6 +22,7 @@ func TestAskedHeaders(t *testing.T) {
 		"#define HAS_TYPE(NAME) template<class> \\\n struct __has_##NAME : false_type { };\n":  nil,
 		"#define HAS_TYPE(NAME) template<class T> struct __has_##NAME<T> : true_type { };\n":   nil,
 		"/**/ #ifdef __has_include\n#endif /***/\n/** the\n * __has_include **/\n":             nil,
+		"#define HAS __has_include(<a/b-c++.h>)\n":                                             {"a/b-c++.h"},
 		"int x; /* a\n*/\n#if __has_include(<a.h>)\n#endif\n":                                  {"a.h"},
 	}
 	for text, want := range keyed {
@@ -67,6 +68,14 @@ func TestAskedHeaders(t *testing.T) {
 		"#if ID/**/(__has_include(<a.h>))\n",
 		"#define HAS(defined) defined __has_include\n#if HAS()(<a.h>)\n",
 		"#define struct\n#define HAS(NAME) struct __has_##NAME\n#if HAS(include)(<a.h>)\n",
+		"#define HAS(NAME) struct __has_##NAME:__has_include\n",
+		"#if __has_include(<a.h>)__has_include\n",
+		"#if defined(X)__has_include\n",
+		"#if defined(X)__has_include(<a.h>)\n",
+		"#define HAS __has_include(<a//b.h>)\n#if HAS.h>)\n",
+		"#if ID$(__has_include(<a.h>))\n",
+		"#if É(__has_include(<a.h>))\n",
+		"#if \\u{c9}(__has_include(<a.h>))\n",
 	} {
 		if c := asked(t, text); !c.unstable {
 			t.Errorf("%q: asks %q, and is keyed", text, c.asks)

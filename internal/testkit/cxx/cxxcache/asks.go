@@ -57,16 +57,16 @@ func asksOf(text []byte) ([]string, bool) {
 func asksIn(line []byte) ([]string, bool) {
 	start := condition.FindIndex(line)
 	if start == nil && !constant.Match(line) {
-		return nil, !mentionsAsking(tested.ReplaceAll(line, []byte("1")))
+		return nil, !mentionsAsking(tested.ReplaceAll(line, []byte(answered)))
 	}
 	if start != nil {
-		line = defined.ReplaceAll(line[start[1]:], []byte("1"))
+		line = defined.ReplaceAll(line[start[1]:], []byte(answered))
 	}
 	var asks []string
 	for _, m := range call.FindAllSubmatch(line, -1) {
 		asks = append(asks, string(bytes.Join(m[1:], nil))) // one of the two is empty
 	}
-	rest := call.ReplaceAll(line, []byte("1"))
+	rest := call.ReplaceAll(line, []byte(answered))
 	if start != nil && applied.Match(rest) {
 		return nil, false
 	}
