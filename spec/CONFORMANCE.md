@@ -748,8 +748,9 @@ one line with a backslash written `\\`, a line feed `\n` and a carriage return `
 
 ### 9.3 Vector files
 
-`internal/binwire/testdata/vectors` holds BINARY.md §11's source and two values beside it that the
-hostile set's ties need (`vec.probe`, `coded.awards`); the compiler writes their twelve `.cbin` files,
+`internal/binwire/testdata/vectors` holds BINARY.md §11's source and four values beside it: two that the
+hostile set's ties need (`vec.probe`, `coded.awards`) and two of 300 rows, whose second chunk a wrong key
+or code damages (`vec.squares`, `vec.marks`); the compiler writes their fourteen `.cbin` files,
 the ten of §11 with §11's SHA-256. `hostile/` holds files `canon`'s test harness writes by
 mutating them, never typed. `expected/verdicts.txt` lists, for each file, `== <path> <value> held=<tables>`
 (the path under the project's directory, the value as `<package>.<let>`, and the held set its

@@ -1721,8 +1721,9 @@ Refs inside maps (keys or values) and inside nested lists are keys only. A `[ref
 literal union over a ref (`ref T | "x"`) are keys only too, but a `data` loader checks each present
 one where it checks a plain ref, and a reader of another package's class checks every nested ref (a ref through a `let` path
 excepted) in any mode, since the owner's make hook resolves it, except a literal union, which a `types` reader
-reads unchecked (§2.8, §5.13; DECISIONS 385, 387); in a class's own loader, a union or a present optional
-ref is checked exactly where a plain ref is: never under a map value or a second list level; a union over a `load.defines` ref is not looked
+reads unchecked (§2.8, §5.13; DECISIONS 385, 387); in a class's own loader, every ref into the
+file's own value or into another `@reload` value of its snapshot, a union's or a present optional's included, is looked up when it is read, wherever
+it stands, a map's key or value and an element at any list level too (BINARY.md §6.3, §5.11; DECISIONS 788); a union over a `load.defines` ref is not looked
 up at load (no define table is emitted for it, as for a define ref in a map).
 A ref into a coded table (§5.3), of this package or another, in any mode, and a ref of a `data` or `types` emit into another package's table whose emit for the same target is `baked` or `embedded`, is held as that table's id (Go `lib.ItemID`, C++ `::lib::ItemId`, §5.3): storage,
 getters, make hooks, map keys, lists, optionals, dependent branches and defaults alike. Its key is

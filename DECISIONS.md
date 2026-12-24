@@ -4083,7 +4083,7 @@ round 2", "PS1 review", "PS2 round 2"):
      its string in Go and C++, every mode: `baked` writes it, a `data` loader accepts a literal
      or checks the key as a plain ref (same error text), a `types` decoder reads it unchecked.
      `E8019` `RefUnion` retires. Reason: `check` accepted a construct two generators refused
-     (TypeScript wrote it); Sovereign's exchange (`ref items | "PENYA"`) met it first.
+     (TypeScript wrote it); Sovereign's exchange (`ref items | "PENYA"`) met it first. [amended by 788]
 
 388. **A C++ name that is a standard-library macro is `E8011` (CODEGEN.md §3.4, §3.5).** A
      generated C++ name, overrides included, equal to a macro of the C++17 synopses of the
@@ -9384,3 +9384,17 @@ round 2", "PS1 review", "PS2 round 2"):
      Open states, at -O2 and -Os on the reference rows; where one does, the header states its own bound
      beside it. Reason: the texts said more than the code does, or nothing, and a program on a small target
      sizes its stack from the header (the second review of GEN-C-BINCOLL, v0.5.3 run, 2026-12-24).
+
+788. **A ref across files is looked up in its own target, wherever it stands (BINARY.md §6; CODEGEN.md §5.8,
+     §5.11; amends 387; follows 688, 774).** (1) A reader that opens a snapshot looks a ref up in the value
+     the ref names when that is another `@reload` value of the snapshot, never in the one its chain ends at:
+     a chain's end is looked up only as a closed id the reader holds (689). A ref through a `let` path is
+     not looked up. (2) It does so for every ref it reads, as for one into the file's own value: a field's,
+     a list's at any level, a map's key or value, a present optional's, a union's, a dependent arm's,
+     whatever other value holds the same class. CODEGEN.md §5.8's "never under a map value or a second list
+     level" was the JSON loader's rule (387), which data mode has not had since v0.5.0, and goes.
+     (3) `binwire.Verdict` gives such a reader's verdict when `Reader.Across` names those values with their
+     keys; `Decode` and `canon decode` name none. (4) A reader holds the ids of every table of a `baked`
+     or `embedded` copy, one its `values:` leaves out included (413). Reason: two sentences disagreed and
+     the Go reader followed the older one, opening files whose keys did not match where C and C++ refused
+     them (BINDIFF-C, v0.5.3 run, 2026-12-24).
