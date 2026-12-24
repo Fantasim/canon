@@ -25,9 +25,11 @@ const (
 	traps, trappedText = "CANON_C_TRAP();", "the reader trapped"
 	// trapsLast is one that ends it at the last row alone.
 	trapsLast = "if (row.i_ + 1u == v->rows_ && row.i_ != 0u) " + traps
+	// swapsPair gives the first element of a list of two for its second, and unseen is what a driver says of a fault past the levels it reads by index: what it says without it.
+	swapsPair, unseen = "if (l.n_ == 2u && i == 1u) i = 0u;", "OK"
 )
 
-// misread is what a reader does wrong: the statement its function fn begins with, the value whose file shows it, good but for cut, and what the driver says of it, the start of its refusal; "" for traps.
+// misread is what a reader does wrong: the statement its function fn begins with, the value whose file shows it, good but for cut, and what the driver says of it, the start of its refusal; "" for traps, or unseen.
 type misread struct {
 	value, fn, does, want string
 	cut                   []change
@@ -76,14 +78,21 @@ func commit(t *testing.T, files map[string][]byte, name string, faults []misread
 	}
 }
 
+// file is the data file of value that shows f.
+func (f misread) file(t *testing.T, b *dataBuild) asked {
+	t.Helper()
+	a := b.file(t, f.value)
+	if len(f.cut) > 0 {
+		a.bytes = changed(t, a, f.cut)
+	}
+	return a
+}
+
 // asking is the request of f's file, beside those of the others of its snapshot.
 func (f misread) asking(t *testing.T, b *dataBuild) string {
 	t.Helper()
 	pkg, value, _ := strings.Cut(f.value, ".")
-	dir, a := t.TempDir(), b.file(t, f.value)
-	if len(f.cut) > 0 {
-		a.bytes = changed(t, a, f.cut)
-	}
+	dir, a := t.TempDir(), f.file(t, b)
 	line := value + " " + dataFile(t, dir, 0, a.bytes)
 	if a.v.Reload {
 		for i, v := range reloaded(t, a.p) {
@@ -102,8 +111,15 @@ var failedCheck = regexp.MustCompile("(?m)^ERR (!|addr )")
 func (f misread) shows(t *testing.T, b *dataBuild, prog string, n int) {
 	t.Helper()
 	line, told := f.asking(t, b), []string{faultEnv + "=" + strconv.Itoa(n)}
-	if r := ranIn(t, nil, prog, line); r.code != 0 || failedCheck.MatchString(r.out) {
-		t.Errorf("%s without a fault: exit %d, %.300q, %s", f.value, r.code, r.out, r.err)
+	good := ranIn(t, nil, prog, line)
+	if good.code != 0 || failedCheck.MatchString(good.out) {
+		t.Errorf("%s without a fault: exit %d, %.300q, %s", f.value, good.code, good.out, good.err)
+	}
+	if f.want == unseen {
+		if r := ranIn(t, told, prog, line); r != good || !strings.Contains(r.out, "\nOK\n") {
+			t.Errorf("%s: %s: %.200q, %s, want what it says without it", f.fn, f.does, r.out, r.err)
+		}
+		return
 	}
 	if f.want != "" {
 		if r := ranIn(t, told, prog, line); !strings.Contains(r.out, "\nERR "+f.want) {
@@ -131,6 +147,11 @@ func longInts(path string) []change {
 		put = binary.AppendVarint(put, int64(i))
 	}
 	return []change{{path, 0, put}}
+}
+
+// pairAt is the change giving the last of knots' rafts, which has no crew, one whose raft has one, and so on down to two at the level given, where no other list of the file holds two.
+func pairAt(level int) []change {
+	return []change{{"rafts[2].crews", 0, []byte(strings.Repeat("\x01\x01\x00\x00\x00", level-1) + "\x02\x00\x00\x00\x00\x02\x01b")}}
 }
 
 // The faults of the fixtures' readers, by package, those of the snapshot fixtures apart: an accessor by index that gives another element than the cursor, in the middle, a Find that misses a key or meets one that is not there, a getter whose presence, or whose absent value, is not the view's, and each accessor a walk reads a value by.
@@ -171,6 +192,8 @@ var readerFaults = map[string][]misread{
 	knotsName: {
 		{"knots.nests", "knots_d_Nests_Deep_Elem_Elem_Elem_Elem_Elem_Elem_At", "if (i == 1u) i = 0u;", "!At", nil},
 		{"knots.nests", "knots_d_Nests_Rafts_Elem_Elem_Elem_Elem_ReadAt", "if (i == 1u) i = 0u;", "!ReadAt", nil},
+		{"knots.rafts", "knots_d_Rafts_Crews_ReadAt", swapsPair, "!ReadAt", pairAt(5)},
+		{"knots.rafts", "knots_d_Rafts_Crews_ReadAt", swapsPair, unseen, pairAt(6)},
 	},
 	"hollow": {{"hollow.bits", "hollow_BitsView_GetOne", "return false;", "!Get", nil}},
 	"trees":  {{"trees.chains", "trees_ChainView_GetNext", "if ((view->has_[0] & 1u) == 0u) { *out = view->next_; out->at_ = 1u; return false; }", "!zero ", nil}},
@@ -242,18 +265,20 @@ func TestCBinDriverFaults(t *testing.T) {
 	})
 }
 
-// ADR-0031 §5.2, CODEGEN.md §8a.6 CS-14, §8a.12 CBS-06: the unit tests' program reads by index at every level of a list of nine, and of one of five whose elements are recursive, as a driver does: an At that gives another element at the seventh of the first or the last of the second stops it.
+// ADR-0031 §5.2, CODEGEN.md §8a.6 CS-14, §8a.12 CBS-06: the unit tests' program reads by index at every level of a list of nine, and of one of five whose elements are recursive, as a driver does: an At that gives another element at the seventh of the first or the last of the second stops it, and one at the fifth level of a recursive value, but not at the sixth.
 func TestCBinReadFaults(t *testing.T) {
 	t.Parallel()
 	b, faults := dataProject(t), readerFaults[knotsName]
 	prog := b.faulty(t, knotsName, faults)
 	for i, f := range faults {
-		a := b.file(t, f.value)
+		a := f.file(t, b)
 		line := fmt.Sprintf("%s %s#0,%d\n", a.name, dataFile(t, t.TempDir(), 0, a.bytes), len(a.bytes))
-		if r := ranIn(t, nil, prog, line); r.code != 0 {
-			t.Errorf("%s without a fault: exit %d, %.300q, %s", f.value, r.code, r.out, r.err)
+		good := ranIn(t, nil, prog, line)
+		if good.code != 0 || !strings.Contains(good.out, "\nOK\n") {
+			t.Errorf("%s without a fault: exit %d, %.300q, %s", f.value, good.code, good.out, good.err)
 		}
-		if r := ranIn(t, []string{faultEnv + "=" + strconv.Itoa(i+1)}, prog, line); r.code == 0 || !strings.Contains(r.err, f.want) {
+		r := ranIn(t, []string{faultEnv + "=" + strconv.Itoa(i+1)}, prog, line)
+		if seen := r.code != 0 && strings.Contains(r.err, f.want); seen == (f.want == unseen) || !seen && r != good {
 			t.Errorf("%s: %s: exit %d, %s, want %q", f.fn, f.does, r.code, r.err, f.want)
 		}
 	}
