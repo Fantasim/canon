@@ -131,16 +131,19 @@ static inline bool groves_Groves_FindByCode(const groves_Groves *v, uint8_t key,
     return groves_d_Groves_FindByCode_L68e4d295fd4aa6ed(v, key, out);
 }
 bool groves_d_Groves_FindByName_L68e4d295fd4aa6ed(const groves_Groves *v, canon_str key, groves_GrovesRow *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 10116 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 8192 bytes hold the levels of a recursive value, whatever the file.
 static inline bool groves_Groves_FindByName(const groves_Groves *v, canon_str key, groves_GrovesRow *out) {
     return groves_d_Groves_FindByName_L68e4d295fd4aa6ed(v, key, out);
 }
 void groves_d_Groves_Read_L68e4d295fd4aa6ed(const groves_Groves *v, groves_GrovesRow row, groves_GroveView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 10116 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 8192 bytes hold the levels of a recursive value, whatever the file.
 static inline void groves_Groves_Read(const groves_Groves *v, groves_GrovesRow row, groves_GroveView *out) {
     groves_d_Groves_Read_L68e4d295fd4aa6ed(v, row, out);
 }
 void groves_d_Groves_Tree_ReadRec_L68e4d295fd4aa6ed(const groves_Groves *v, canon_rec h, trees_TreeView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 10116 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 8192 bytes hold the levels of a recursive value, whatever the file.
 static inline void groves_Groves_Tree_ReadRec(const groves_Groves *v, canon_rec h, trees_TreeView *out) {
     groves_d_Groves_Tree_ReadRec_L68e4d295fd4aa6ed(v, h, out);
@@ -150,6 +153,7 @@ static inline uint32_t groves_Groves_Tree_Kids_Len(const groves_Groves *v, canon
     return l.n_;
 }
 void groves_d_Groves_Tree_Kids_ReadAt_L68e4d295fd4aa6ed(const groves_Groves *v, canon_list l, uint32_t i, trees_TreeView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 10116 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 8192 bytes hold the levels of a recursive value, whatever the file.
 static inline void groves_Groves_Tree_Kids_ReadAt(const groves_Groves *v, canon_list l, uint32_t i, trees_TreeView *out) {
     groves_d_Groves_Tree_Kids_ReadAt_L68e4d295fd4aa6ed(v, l, i, out);
@@ -159,6 +163,7 @@ static inline void groves_Groves_Tree_Kids_Begin(const groves_Groves *v, canon_l
     groves_d_Groves_Tree_Kids_Begin_L68e4d295fd4aa6ed(v, l, cur);
 }
 bool groves_d_Groves_Tree_Kids_Next_L68e4d295fd4aa6ed(const groves_Groves *v, canon_cursor *cur, trees_TreeView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 10116 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 8192 bytes hold the levels of a recursive value, whatever the file.
 static inline bool groves_Groves_Tree_Kids_Next(const groves_Groves *v, canon_cursor *cur, trees_TreeView *out) {
     return groves_d_Groves_Tree_Kids_Next_L68e4d295fd4aa6ed(v, cur, out);
@@ -176,6 +181,7 @@ static inline bool groves_Groves_By_Find(const groves_Groves *v, canon_map m, ca
     return groves_d_Groves_By_Find_L68e4d295fd4aa6ed(v, m, key, out);
 }
 void groves_d_Groves_By_ReadValueAt_L68e4d295fd4aa6ed(const groves_Groves *v, canon_map m, uint32_t i, trees_TreeView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 10116 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 8192 bytes hold the levels of a recursive value, whatever the file.
 static inline void groves_Groves_By_ReadValueAt(const groves_Groves *v, canon_map m, uint32_t i, trees_TreeView *out) {
     groves_d_Groves_By_ReadValueAt_L68e4d295fd4aa6ed(v, m, i, out);
@@ -185,6 +191,7 @@ static inline void groves_Groves_By_Begin(const groves_Groves *v, canon_map m, c
     groves_d_Groves_By_Begin_L68e4d295fd4aa6ed(v, m, cur);
 }
 bool groves_d_Groves_By_Next_L68e4d295fd4aa6ed(const groves_Groves *v, canon_cursor *cur, canon_str *key, trees_TreeView *value);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 10116 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 8192 bytes hold the levels of a recursive value, whatever the file.
 static inline bool groves_Groves_By_Next(const groves_Groves *v, canon_cursor *cur, canon_str *key, trees_TreeView *value) {
     return groves_d_Groves_By_Next_L68e4d295fd4aa6ed(v, cur, key, value);
@@ -194,11 +201,13 @@ static inline uint32_t groves_Groves_Exprs_Len(const groves_Groves *v, canon_lis
     return l.n_;
 }
 bool groves_d_Groves_Exprs_ReadAt_L68e4d295fd4aa6ed(const groves_Groves *v, canon_list l, uint32_t i, trees_ExprView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 10116 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 8192 bytes hold the levels of a recursive value, whatever the file.
 static inline bool groves_Groves_Exprs_ReadAt(const groves_Groves *v, canon_list l, uint32_t i, trees_ExprView *out) {
     return groves_d_Groves_Exprs_ReadAt_L68e4d295fd4aa6ed(v, l, i, out);
 }
 void groves_d_Groves_Expr_ReadRec_L68e4d295fd4aa6ed(const groves_Groves *v, canon_rec h, trees_ExprView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 10116 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 8192 bytes hold the levels of a recursive value, whatever the file.
 static inline void groves_Groves_Expr_ReadRec(const groves_Groves *v, canon_rec h, trees_ExprView *out) {
     groves_d_Groves_Expr_ReadRec_L68e4d295fd4aa6ed(v, h, out);
@@ -208,6 +217,7 @@ static inline uint32_t groves_Groves_Expr_Sum_Terms_Len(const groves_Groves *v, 
     return l.n_;
 }
 void groves_d_Groves_Expr_Sum_Terms_ReadAt_L68e4d295fd4aa6ed(const groves_Groves *v, canon_list l, uint32_t i, trees_ExprView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 10116 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 8192 bytes hold the levels of a recursive value, whatever the file.
 static inline void groves_Groves_Expr_Sum_Terms_ReadAt(const groves_Groves *v, canon_list l, uint32_t i, trees_ExprView *out) {
     groves_d_Groves_Expr_Sum_Terms_ReadAt_L68e4d295fd4aa6ed(v, l, i, out);
@@ -217,6 +227,7 @@ static inline void groves_Groves_Expr_Sum_Terms_Begin(const groves_Groves *v, ca
     groves_d_Groves_Expr_Sum_Terms_Begin_L68e4d295fd4aa6ed(v, l, cur);
 }
 bool groves_d_Groves_Expr_Sum_Terms_Next_L68e4d295fd4aa6ed(const groves_Groves *v, canon_cursor *cur, trees_ExprView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 10116 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 8192 bytes hold the levels of a recursive value, whatever the file.
 static inline bool groves_Groves_Expr_Sum_Terms_Next(const groves_Groves *v, canon_cursor *cur, trees_ExprView *out) {
     return groves_d_Groves_Expr_Sum_Terms_Next_L68e4d295fd4aa6ed(v, cur, out);
@@ -226,6 +237,7 @@ static inline uint32_t groves_Groves_Expr_Some_Pair_Len(const groves_Groves *v, 
     return l.n_;
 }
 bool groves_d_Groves_Expr_Some_Pair_ReadAt_L68e4d295fd4aa6ed(const groves_Groves *v, canon_list l, uint32_t i, trees_ExprView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 10116 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 8192 bytes hold the levels of a recursive value, whatever the file.
 static inline bool groves_Groves_Expr_Some_Pair_ReadAt(const groves_Groves *v, canon_list l, uint32_t i, trees_ExprView *out) {
     return groves_d_Groves_Expr_Some_Pair_ReadAt_L68e4d295fd4aa6ed(v, l, i, out);
@@ -243,6 +255,7 @@ static inline bool groves_Groves_Expr_Some_By_Find(const groves_Groves *v, canon
     return groves_d_Groves_Expr_Some_By_Find_L68e4d295fd4aa6ed(v, m, key, out);
 }
 void groves_d_Groves_Expr_Some_By_ReadValueAt_L68e4d295fd4aa6ed(const groves_Groves *v, canon_map m, uint32_t i, trees_ExprView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 10116 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 8192 bytes hold the levels of a recursive value, whatever the file.
 static inline void groves_Groves_Expr_Some_By_ReadValueAt(const groves_Groves *v, canon_map m, uint32_t i, trees_ExprView *out) {
     groves_d_Groves_Expr_Some_By_ReadValueAt_L68e4d295fd4aa6ed(v, m, i, out);
@@ -252,6 +265,7 @@ static inline void groves_Groves_Expr_Some_By_Begin(const groves_Groves *v, cano
     groves_d_Groves_Expr_Some_By_Begin_L68e4d295fd4aa6ed(v, m, cur);
 }
 bool groves_d_Groves_Expr_Some_By_Next_L68e4d295fd4aa6ed(const groves_Groves *v, canon_cursor *cur, trees_Kind *key, trees_ExprView *value);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 10116 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 8192 bytes hold the levels of a recursive value, whatever the file.
 static inline bool groves_Groves_Expr_Some_By_Next(const groves_Groves *v, canon_cursor *cur, trees_Kind *key, trees_ExprView *value) {
     return groves_d_Groves_Expr_Some_By_Next_L68e4d295fd4aa6ed(v, cur, key, value);
@@ -261,11 +275,13 @@ static inline uint32_t groves_Groves_Teams_Len(const groves_Groves *v, canon_lis
     return l.n_;
 }
 bool groves_d_Groves_Teams_Find_L68e4d295fd4aa6ed(const groves_Groves *v, canon_list l, trees_Kind key, uint32_t *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 10116 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 8192 bytes hold the levels of a recursive value, whatever the file.
 static inline bool groves_Groves_Teams_Find(const groves_Groves *v, canon_list l, trees_Kind key, uint32_t *out) {
     return groves_d_Groves_Teams_Find_L68e4d295fd4aa6ed(v, l, key, out);
 }
 void groves_d_Groves_Teams_ReadAt_L68e4d295fd4aa6ed(const groves_Groves *v, canon_list l, uint32_t i, trees_TeamView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 10116 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 8192 bytes hold the levels of a recursive value, whatever the file.
 static inline void groves_Groves_Teams_ReadAt(const groves_Groves *v, canon_list l, uint32_t i, trees_TeamView *out) {
     groves_d_Groves_Teams_ReadAt_L68e4d295fd4aa6ed(v, l, i, out);
@@ -275,11 +291,13 @@ static inline void groves_Groves_Teams_Begin(const groves_Groves *v, canon_list 
     groves_d_Groves_Teams_Begin_L68e4d295fd4aa6ed(v, l, cur);
 }
 bool groves_d_Groves_Teams_Next_L68e4d295fd4aa6ed(const groves_Groves *v, canon_cursor *cur, trees_TeamView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 10116 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 8192 bytes hold the levels of a recursive value, whatever the file.
 static inline bool groves_Groves_Teams_Next(const groves_Groves *v, canon_cursor *cur, trees_TeamView *out) {
     return groves_d_Groves_Teams_Next_L68e4d295fd4aa6ed(v, cur, out);
 }
 void groves_d_Groves_Team_ReadRec_L68e4d295fd4aa6ed(const groves_Groves *v, canon_rec h, trees_TeamView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 10116 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 8192 bytes hold the levels of a recursive value, whatever the file.
 static inline void groves_Groves_Team_ReadRec(const groves_Groves *v, canon_rec h, trees_TeamView *out) {
     groves_d_Groves_Team_ReadRec_L68e4d295fd4aa6ed(v, h, out);
@@ -289,11 +307,13 @@ static inline uint32_t groves_Groves_Team_Under_Len(const groves_Groves *v, cano
     return l.n_;
 }
 bool groves_d_Groves_Team_Under_Find_L68e4d295fd4aa6ed(const groves_Groves *v, canon_list l, trees_Kind key, uint32_t *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 10116 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 8192 bytes hold the levels of a recursive value, whatever the file.
 static inline bool groves_Groves_Team_Under_Find(const groves_Groves *v, canon_list l, trees_Kind key, uint32_t *out) {
     return groves_d_Groves_Team_Under_Find_L68e4d295fd4aa6ed(v, l, key, out);
 }
 void groves_d_Groves_Team_Under_ReadAt_L68e4d295fd4aa6ed(const groves_Groves *v, canon_list l, uint32_t i, trees_TeamView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 10116 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 8192 bytes hold the levels of a recursive value, whatever the file.
 static inline void groves_Groves_Team_Under_ReadAt(const groves_Groves *v, canon_list l, uint32_t i, trees_TeamView *out) {
     groves_d_Groves_Team_Under_ReadAt_L68e4d295fd4aa6ed(v, l, i, out);
@@ -303,6 +323,7 @@ static inline void groves_Groves_Team_Under_Begin(const groves_Groves *v, canon_
     groves_d_Groves_Team_Under_Begin_L68e4d295fd4aa6ed(v, l, cur);
 }
 bool groves_d_Groves_Team_Under_Next_L68e4d295fd4aa6ed(const groves_Groves *v, canon_cursor *cur, trees_TeamView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 10116 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 8192 bytes hold the levels of a recursive value, whatever the file.
 static inline bool groves_Groves_Team_Under_Next(const groves_Groves *v, canon_cursor *cur, trees_TeamView *out) {
     return groves_d_Groves_Team_Under_Next_L68e4d295fd4aa6ed(v, cur, out);
@@ -328,6 +349,7 @@ static inline bool groves_Groves_Team_Staff_Next(const groves_Groves *v, canon_c
     return groves_d_Groves_Team_Staff_Next_L68e4d295fd4aa6ed(v, cur, out);
 }
 void groves_d_Groves_Dir_ReadRec_L68e4d295fd4aa6ed(const groves_Groves *v, canon_rec h, trees_DirView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 10116 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 8192 bytes hold the levels of a recursive value, whatever the file.
 static inline void groves_Groves_Dir_ReadRec(const groves_Groves *v, canon_rec h, trees_DirView *out) {
     groves_d_Groves_Dir_ReadRec_L68e4d295fd4aa6ed(v, h, out);
@@ -345,6 +367,7 @@ static inline bool groves_Groves_Dir_By_Find(const groves_Groves *v, canon_map m
     return groves_d_Groves_Dir_By_Find_L68e4d295fd4aa6ed(v, m, key, out);
 }
 void groves_d_Groves_Dir_By_ReadValueAt_L68e4d295fd4aa6ed(const groves_Groves *v, canon_map m, uint32_t i, trees_DirView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 10116 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 8192 bytes hold the levels of a recursive value, whatever the file.
 static inline void groves_Groves_Dir_By_ReadValueAt(const groves_Groves *v, canon_map m, uint32_t i, trees_DirView *out) {
     groves_d_Groves_Dir_By_ReadValueAt_L68e4d295fd4aa6ed(v, m, i, out);
@@ -354,6 +377,7 @@ static inline void groves_Groves_Dir_By_Begin(const groves_Groves *v, canon_map 
     groves_d_Groves_Dir_By_Begin_L68e4d295fd4aa6ed(v, m, cur);
 }
 bool groves_d_Groves_Dir_By_Next_L68e4d295fd4aa6ed(const groves_Groves *v, canon_cursor *cur, canon_str *key, trees_DirView *value);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 10116 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 8192 bytes hold the levels of a recursive value, whatever the file.
 static inline bool groves_Groves_Dir_By_Next(const groves_Groves *v, canon_cursor *cur, canon_str *key, trees_DirView *value) {
     return groves_d_Groves_Dir_By_Next_L68e4d295fd4aa6ed(v, cur, key, value);
@@ -375,6 +399,7 @@ static inline bool groves_Groves_Dir_Has_Find(const groves_Groves *v, canon_list
     return groves_d_Groves_Dir_Has_Find_L68e4d295fd4aa6ed(v, l, key, out);
 }
 void groves_d_Groves_Dir_Has_ReadAt_L68e4d295fd4aa6ed(const groves_Groves *v, canon_list l, uint32_t i, trees_DirView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 10116 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 8192 bytes hold the levels of a recursive value, whatever the file.
 static inline void groves_Groves_Dir_Has_ReadAt(const groves_Groves *v, canon_list l, uint32_t i, trees_DirView *out) {
     groves_d_Groves_Dir_Has_ReadAt_L68e4d295fd4aa6ed(v, l, i, out);
@@ -384,6 +409,7 @@ static inline void groves_Groves_Dir_Has_Begin(const groves_Groves *v, canon_lis
     groves_d_Groves_Dir_Has_Begin_L68e4d295fd4aa6ed(v, l, cur);
 }
 bool groves_d_Groves_Dir_Has_Next_L68e4d295fd4aa6ed(const groves_Groves *v, canon_cursor *cur, trees_DirView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 10116 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 8192 bytes hold the levels of a recursive value, whatever the file.
 static inline bool groves_Groves_Dir_Has_Next(const groves_Groves *v, canon_cursor *cur, trees_DirView *out) {
     return groves_d_Groves_Dir_Has_Next_L68e4d295fd4aa6ed(v, cur, out);
@@ -393,11 +419,13 @@ static inline uint32_t groves_Groves_Dir_Of_Len(const groves_Groves *v, canon_li
     return l.n_;
 }
 bool groves_d_Groves_Dir_Of_Find_L68e4d295fd4aa6ed(const groves_Groves *v, canon_list l, int64_t key, uint32_t *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 10116 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 8192 bytes hold the levels of a recursive value, whatever the file.
 static inline bool groves_Groves_Dir_Of_Find(const groves_Groves *v, canon_list l, int64_t key, uint32_t *out) {
     return groves_d_Groves_Dir_Of_Find_L68e4d295fd4aa6ed(v, l, key, out);
 }
 void groves_d_Groves_Dir_Of_ReadAt_L68e4d295fd4aa6ed(const groves_Groves *v, canon_list l, uint32_t i, trees_DirView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 10116 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 8192 bytes hold the levels of a recursive value, whatever the file.
 static inline void groves_Groves_Dir_Of_ReadAt(const groves_Groves *v, canon_list l, uint32_t i, trees_DirView *out) {
     groves_d_Groves_Dir_Of_ReadAt_L68e4d295fd4aa6ed(v, l, i, out);
@@ -407,16 +435,19 @@ static inline void groves_Groves_Dir_Of_Begin(const groves_Groves *v, canon_list
     groves_d_Groves_Dir_Of_Begin_L68e4d295fd4aa6ed(v, l, cur);
 }
 bool groves_d_Groves_Dir_Of_Next_L68e4d295fd4aa6ed(const groves_Groves *v, canon_cursor *cur, trees_DirView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 10116 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 8192 bytes hold the levels of a recursive value, whatever the file.
 static inline bool groves_Groves_Dir_Of_Next(const groves_Groves *v, canon_cursor *cur, trees_DirView *out) {
     return groves_d_Groves_Dir_Of_Next_L68e4d295fd4aa6ed(v, cur, out);
 }
 void groves_d_Groves_Part_ReadRec_L68e4d295fd4aa6ed(const groves_Groves *v, canon_rec h, trees_PartView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 10116 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 8192 bytes hold the levels of a recursive value, whatever the file.
 static inline void groves_Groves_Part_ReadRec(const groves_Groves *v, canon_rec h, trees_PartView *out) {
     groves_d_Groves_Part_ReadRec_L68e4d295fd4aa6ed(v, h, out);
 }
 void groves_d_Groves_Machine_ReadRec_L68e4d295fd4aa6ed(const groves_Groves *v, canon_rec h, trees_MachineView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 10116 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 8192 bytes hold the levels of a recursive value, whatever the file.
 static inline void groves_Groves_Machine_ReadRec(const groves_Groves *v, canon_rec h, trees_MachineView *out) {
     groves_d_Groves_Machine_ReadRec_L68e4d295fd4aa6ed(v, h, out);
@@ -426,6 +457,7 @@ static inline uint32_t groves_Groves_Machine_Parts_Len(const groves_Groves *v, c
     return l.n_;
 }
 canon_list groves_d_Groves_Machine_Parts_At_L68e4d295fd4aa6ed(const groves_Groves *v, canon_list l, uint32_t i);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 10116 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 8192 bytes hold the levels of a recursive value, whatever the file.
 static inline canon_list groves_Groves_Machine_Parts_At(const groves_Groves *v, canon_list l, uint32_t i) {
     return groves_d_Groves_Machine_Parts_At_L68e4d295fd4aa6ed(v, l, i);
@@ -435,6 +467,7 @@ static inline void groves_Groves_Machine_Parts_Begin(const groves_Groves *v, can
     groves_d_Groves_Machine_Parts_Begin_L68e4d295fd4aa6ed(v, l, cur);
 }
 bool groves_d_Groves_Machine_Parts_Next_L68e4d295fd4aa6ed(const groves_Groves *v, canon_cursor *cur, canon_list *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 10116 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 8192 bytes hold the levels of a recursive value, whatever the file.
 static inline bool groves_Groves_Machine_Parts_Next(const groves_Groves *v, canon_cursor *cur, canon_list *out) {
     return groves_d_Groves_Machine_Parts_Next_L68e4d295fd4aa6ed(v, cur, out);
@@ -444,6 +477,7 @@ static inline uint32_t groves_Groves_Machine_Parts_Elem_Len(const groves_Groves 
     return l.n_;
 }
 void groves_d_Groves_Machine_Parts_Elem_ReadAt_L68e4d295fd4aa6ed(const groves_Groves *v, canon_list l, uint32_t i, trees_PartView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 10116 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 8192 bytes hold the levels of a recursive value, whatever the file.
 static inline void groves_Groves_Machine_Parts_Elem_ReadAt(const groves_Groves *v, canon_list l, uint32_t i, trees_PartView *out) {
     groves_d_Groves_Machine_Parts_Elem_ReadAt_L68e4d295fd4aa6ed(v, l, i, out);
@@ -453,6 +487,7 @@ static inline void groves_Groves_Machine_Parts_Elem_Begin(const groves_Groves *v
     groves_d_Groves_Machine_Parts_Elem_Begin_L68e4d295fd4aa6ed(v, l, cur);
 }
 bool groves_d_Groves_Machine_Parts_Elem_Next_L68e4d295fd4aa6ed(const groves_Groves *v, canon_cursor *cur, trees_PartView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 10116 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 8192 bytes hold the levels of a recursive value, whatever the file.
 static inline bool groves_Groves_Machine_Parts_Elem_Next(const groves_Groves *v, canon_cursor *cur, trees_PartView *out) {
     return groves_d_Groves_Machine_Parts_Elem_Next_L68e4d295fd4aa6ed(v, cur, out);

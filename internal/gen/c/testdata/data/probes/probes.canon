@@ -1,6 +1,53 @@
 /// The rows whose handles the review of DECISIONS 784 passed to each other's accessors; the test writes them (probeRows).
 package probes
 
+/// The defines of codes.h.
+local let codes = load.defines("codes.h", prefix: "P_")
+
+/// A kind.
+enum Kind { num, text }
+
+/// What each kind holds: no tag is without an arm.
+type Pick(k: Kind) = match k {
+  num => Int
+  text => String
+}
+
+/// A record of both.
+record Held {
+  /// The kind.
+  kind: Kind
+  /// What it holds.
+  pick: Pick(kind)
+}
+
+/// A shape.
+variant Shape {
+  /// A point.
+  dot
+  /// A line.
+  line {
+    /// Its length.
+    n: Int
+  }
+}
+
+/// A chain on a cycle of its own.
+record Quay {
+  /// The next.
+  next: Quay?
+}
+
+/// A chain whose links may hold one of another cycle.
+record Pier {
+  /// Its number.
+  id: Int
+  /// The next.
+  next: Pier?
+  /// The other.
+  quay: Quay?
+}
+
 /// A tree.
 record Tree {
   /// Its name.
@@ -22,11 +69,40 @@ record Row {
   names: [String]
   /// Words' numbers.
   pairs: {String: Int}
+  /// Chains.
+  piers: [Pier] keyed by id
+  /// Kinds.
+  kinds: [Kind]
+  /// A kind, and values of it.
+  kind: Kind
+  /// Values of its kind.
+  picks: [Pick(kind)]
+  /// Records of one.
+  held: [Held]
+  /// Shapes.
+  shapes: [Shape]
+  /// Kinds, or a word.
+  marks: [Kind | "none"]
+  /// Numbers by a kind, or a word.
+  marked: {Kind | "none": Int}
+  /// Defines.
+  codes: [ref codes]
+  /// Numbers, some of them absent.
+  gaps: [Int?]
   /// Flags as a mask.
   flags: [Flag] where it.isUnique() @json(bits)
   /// The last bytes of the row, the very last of all with its high bit set, as in a varint that goes on.
   z: Float
 }
+
+/// A define by itself.
+record Coded {
+  /// The define.
+  code: ref codes
+}
+
+/// A value here, the rows being the test's, so that the reader of defines is written without them.
+let coded: Coded = { code: P_TWO }
 
 emit c { out: "@out/c/probes", mode: data }
 emit bin { out: "@out/bin/probes" }

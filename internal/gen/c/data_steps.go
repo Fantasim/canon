@@ -133,7 +133,7 @@ func (st *steps) begin() {
 	st.most, st.backs = st.words, 0
 }
 
-// judgeStep writes the step functions checking class st.at, twice as judgeClass does.
+// judgeStep writes the step functions checking class st.at.
 func (r *reader) judgeStep(st *steps, o judged) {
 	st.begin()
 	if x, ok := st.at.of.(*ir.Variant); ok {
@@ -141,15 +141,10 @@ func (r *reader) judgeStep(st *steps, o judged) {
 		return
 	}
 	c := st.at.class
-	j := &judging{r: r, of: o, class: c, plan: writtenOf(c.fields, c.fns), steps: st}
+	j := r.judging(c, o, st)
 	units := j.units(st.at.owner)
-	if len(j.saved.at) > 0 {
-		st.begin()
-		j = &judging{r: r, of: o, class: c, plan: j.plan, saved: j.saved, steps: st}
-		units = j.units(st.at.owner)
-	}
 	r.frames[c.qname] = max(r.frames[c.qname], frameBytes(j, 0, false))
-	st.write(r, binStemStep, units, max(j.words, j.saved.words))
+	st.write(r, binStemStep, units, j.words)
 }
 
 // variantStep writes the step function checking a variant: its case's ordinal, then its case's fields, in the same level (BINARY.md §4.6, §7).

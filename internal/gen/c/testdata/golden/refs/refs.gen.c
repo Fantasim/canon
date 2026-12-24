@@ -740,8 +740,8 @@ static void refs_d_fill_refs_Link(const uint8_t *b, const uint8_t **pp, refs_Lin
 static void refs_d_fill_refs_Pick_many(const uint8_t *b, const uint8_t **pp, refs_PickManyView *out, const uint8_t *end) {
     const uint8_t *p = *pp;
     (void)b;
+    uint32_t n1;
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->codes.p_ = p;
         out->codes.n_ = n1;
@@ -778,6 +778,9 @@ static refs_d_plain void refs_d_fill_refs_Node(const uint8_t *b, const uint8_t *
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
     p += 1u;
+    uint32_t n1;
+    uint32_t n2;
+    uint32_t n3;
     out->has_[0] = (uint8_t)((canon_bin_bit(bits, 0u) ? 1u : 0u) | (canon_bin_bit(bits, 1u) ? 2u : 0u) | (canon_bin_bit(bits, 2u) ? 4u : 0u) | (canon_bin_bit(bits, 3u) ? 8u : 0u) | (canon_bin_bit(bits, 4u) ? 16u : 0u));
     if (canon_bin_bit(bits, 0u)) {
         out->next_ = canon_bin_get_str(&p);
@@ -824,7 +827,6 @@ static refs_d_plain void refs_d_fill_refs_Node(const uint8_t *b, const uint8_t *
     }
     refs_d_fill_refs_Link(b, &p, &out->link);
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->codes.p_ = p;
         out->codes.n_ = n1;
@@ -835,7 +837,6 @@ static refs_d_plain void refs_d_fill_refs_Node(const uint8_t *b, const uint8_t *
     }
     if (canon_bin_bit(bits, 3u)) {
         {
-            uint32_t n2;
             if (!canon_bin_next_count(&p, end, &n2)) CANON_C_TRAP();
             out->some_.p_ = p;
             out->some_.n_ = n2;
@@ -848,25 +849,22 @@ static refs_d_plain void refs_d_fill_refs_Node(const uint8_t *b, const uint8_t *
         out->some_.p_ = b; out->some_.at_ = 0u; out->some_.n_ = 0u;
     }
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->gaps.p_ = p;
         out->gaps.n_ = n1;
-        out->gaps.at_ = (n1 + 7u) / 8u;
-        if (!canon_bin_pass(&p, end, (n1 + 7u) / 8u)) CANON_C_TRAP();
-        for (uint32_t i2 = refs_d_present(p - (n1 + 7u) / 8u, n1); i2 != 0u; --i2) {
+        out->gaps.at_ = (n1 / 8u + (n1 % 8u != 0u));
+        if (!canon_bin_pass(&p, end, (n1 / 8u + (n1 % 8u != 0u)))) CANON_C_TRAP();
+        for (uint32_t i2 = refs_d_present(p - (n1 / 8u + (n1 % 8u != 0u)), n1); i2 != 0u; --i2) {
             if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
         }
     }
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->rows.p_ = p;
         out->rows.n_ = n1;
         out->rows.at_ = 0u;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
             {
-                uint32_t n3;
                 if (!canon_bin_next_count(&p, end, &n3)) CANON_C_TRAP();
                 for (uint32_t i4 = n3; i4 != 0u; --i4) {
                     if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
@@ -1410,7 +1408,7 @@ bool refs_d_Nodes_Gaps_At_L4c8a433be5065490(const refs_Nodes *v, canon_list l, u
         return false;
     }
     i = refs_d_present(p, i);
-    if (!canon_bin_pass(&p, end, (l.n_ + 7u) / 8u)) CANON_C_TRAP();
+    if (!canon_bin_pass(&p, end, (l.n_ / 8u + (l.n_ % 8u != 0u)))) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
         if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
     }
@@ -1420,11 +1418,12 @@ bool refs_d_Nodes_Gaps_At_L4c8a433be5065490(const refs_Nodes *v, canon_list l, u
 
 canon_list refs_d_Nodes_Rows_At_L4c8a433be5065490(const refs_Nodes *v, canon_list l, uint32_t i) {
     const uint8_t *const end = refs_d_end_Nodes(v);
+    uint32_t n2;
+    uint32_t n1;
     const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
     if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
         {
-            uint32_t n2;
             if (!canon_bin_next_count(&p, end, &n2)) CANON_C_TRAP();
             for (uint32_t i3 = n2; i3 != 0u; --i3) {
                 if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
@@ -1433,7 +1432,6 @@ canon_list refs_d_Nodes_Rows_At_L4c8a433be5065490(const refs_Nodes *v, canon_lis
     }
     canon_list x;
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         x.p_ = p;
         x.n_ = n1;
@@ -1458,11 +1456,11 @@ void refs_d_Nodes_Rows_Begin_L4c8a433be5065490(const refs_Nodes *v, canon_list l
 
 bool refs_d_Nodes_Rows_Next_L4c8a433be5065490(const refs_Nodes *v, canon_cursor *cur, canon_list *out) {
     const uint8_t *const end = refs_d_end_Nodes(v);
+    uint32_t n1;
     const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
     if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         (*out).p_ = p;
         (*out).n_ = n1;

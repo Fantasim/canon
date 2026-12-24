@@ -155,6 +155,7 @@ const (
 	wordRE             = `\w+`
 	nameRE             = `(?:->|\.)?\b[A-Za-z_]\w*`
 	backRE             = `(?m)^ *back(\d+):;$`
+	countRE            = `(?m)^ *uint32_t [nx]\d+;\n`
 	nestedDepth        = 2 // a case's lines in Read, an optional member's, a check's in a presence test
 	blocksPerType      = 2 // a type's kind or branch enum, then its view (CS-04 rule 2's declaration order)
 	stringCells        = 2 // a string cell's values: its offset and its length (CL-16)
@@ -417,6 +418,7 @@ const (
 	binLengthFormat, binMaxFile                       = "(uint32_t)%s.len", 1 << 30 // BINARY.md §7's largest file
 	binNotHeldFormat, binMissFormat, binNotReadFormat = "!%s(%s)", "!%s(%s, &%s)", "!%s(c%s)"
 	binIsLiteralFormat, binCaseLabelFormat            = "%s(%s, %du, %du)", "case %du: "
+	binKeepMarkFormat, keepRE                         = "$keep%d$", `\$keep\d+\$\n` // where a slot's read may keep its place
 	binPeekNone                                       = "UINT32_MAX"
 	binPartLines, binWordBytes                        = 2, 4 // a part's own lines, its return or its place read and kept; the bytes of a kept word
 )
@@ -425,7 +427,7 @@ const (
 const (
 	binSetMembers, binSetStem             = 512, "set"
 	binNestLevels, binStemNest            = 4, "skip_nest"
-	binSetBytesFormat, binMaskCountFormat = "(%s + 7u) / 8u", "canon_c_popcount64(%s)"
+	binSetBytesFormat, binMaskCountFormat = "(%[1]s / 8u + (%[1]s %% 8u != 0u))", "canon_c_popcount64(%s)"
 	outValue                              = "(*out)"
 )
 

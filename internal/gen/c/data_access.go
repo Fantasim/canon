@@ -135,7 +135,7 @@ func (w *dataWalk) inFile(body string) string {
 	if _, names := usedIn(body, binEndParameter); names != "" {
 		decls.line(1, "const uint8_t *const end = %s(v);", w.end())
 	}
-	return decls.String() + body
+	return decls.String() + once(body)
 }
 
 // end is the function giving the end of the file the container reads, written once.

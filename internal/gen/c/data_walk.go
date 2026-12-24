@@ -246,10 +246,10 @@ func (w *dataWalk) cells(p string, fn *ir.ExportFn) {
 	r, l := w.d.r, cruntime.CParamList
 	params := fmt.Sprintf(cellsParams, w.d.typ, l)
 	cell := w.value(word{name: r.name("cell_" + pl.CellPosition(p, fn)), params: fmt.Sprintf(indexParams, params)}, run{handle: l, from: zeroRow, t: &fn.Result})
-	levels, doc := levelsIn(cell.body, w.d.passed)
+	levels, held := levelsIn(cell.body, w.d.passed)
 	r.fns.blank()
 	r.fns.write("static " + fmt.Sprintf(definedFnFormat, cell.ret, cell.name, cell.params, levels+cell.body))
-	x := word{doc: doc, ret: cell.ret, name: name, params: fmt.Sprintf(cellsParams, w.d.typ, cruntime.CParamCells) + argSep + at.params}
+	x := word{doc: w.d.levelsDoc("", held), ret: cell.ret, name: name, params: fmt.Sprintf(cellsParams, w.d.typ, cruntime.CParamCells) + argSep + at.params}
 	x.args = selfName + argSep + cruntime.CParamCells + argSep + at.args
 	call := fmt.Sprintf("%s(v, %s, (uint32_t)(%s)%s)", cell.name, cruntime.CParamCells, at.ordinal, cell.args)
 	if out := cell.args; out != "" {

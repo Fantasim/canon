@@ -378,11 +378,13 @@ static inline bool trees_Trees_Retired(const trees_Trees *v, trees_TreesRow row)
     return trees_d_Trees_Retired_L004539554f030d5c(v, row);
 }
 void trees_d_Trees_Read_L004539554f030d5c(const trees_Trees *v, trees_TreesRow row, trees_TreeView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 5184 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 4096 bytes hold the levels of a recursive value, whatever the file.
 static inline void trees_Trees_Read(const trees_Trees *v, trees_TreesRow row, trees_TreeView *out) {
     trees_d_Trees_Read_L004539554f030d5c(v, row, out);
 }
 void trees_d_Trees_ReadRec_L004539554f030d5c(const trees_Trees *v, canon_rec h, trees_TreeView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 5184 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 4096 bytes hold the levels of a recursive value, whatever the file.
 static inline void trees_Trees_ReadRec(const trees_Trees *v, canon_rec h, trees_TreeView *out) {
     trees_d_Trees_ReadRec_L004539554f030d5c(v, h, out);
@@ -392,6 +394,7 @@ static inline uint32_t trees_Trees_Kids_Len(const trees_Trees *v, canon_list l) 
     return l.n_;
 }
 void trees_d_Trees_Kids_ReadAt_L004539554f030d5c(const trees_Trees *v, canon_list l, uint32_t i, trees_TreeView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 5184 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 4096 bytes hold the levels of a recursive value, whatever the file.
 static inline void trees_Trees_Kids_ReadAt(const trees_Trees *v, canon_list l, uint32_t i, trees_TreeView *out) {
     trees_d_Trees_Kids_ReadAt_L004539554f030d5c(v, l, i, out);
@@ -401,6 +404,7 @@ static inline void trees_Trees_Kids_Begin(const trees_Trees *v, canon_list l, ca
     trees_d_Trees_Kids_Begin_L004539554f030d5c(v, l, cur);
 }
 bool trees_d_Trees_Kids_Next_L004539554f030d5c(const trees_Trees *v, canon_cursor *cur, trees_TreeView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 5184 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 4096 bytes hold the levels of a recursive value, whatever the file.
 static inline bool trees_Trees_Kids_Next(const trees_Trees *v, canon_cursor *cur, trees_TreeView *out) {
     return trees_d_Trees_Kids_Next_L004539554f030d5c(v, cur, out);
@@ -442,11 +446,13 @@ static inline bool trees_Chains_Find(const trees_Chains *v, int64_t key, trees_C
     return trees_d_Chains_Find_La0d59f6792480ae2(v, key, out);
 }
 void trees_d_Chains_Read_La0d59f6792480ae2(const trees_Chains *v, trees_ChainsRow row, trees_ChainView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 5120 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 4096 bytes hold the levels of a recursive value, whatever the file.
 static inline void trees_Chains_Read(const trees_Chains *v, trees_ChainsRow row, trees_ChainView *out) {
     trees_d_Chains_Read_La0d59f6792480ae2(v, row, out);
 }
 void trees_d_Chains_ReadRec_La0d59f6792480ae2(const trees_Chains *v, canon_rec h, trees_ChainView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 5120 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 4096 bytes hold the levels of a recursive value, whatever the file.
 static inline void trees_Chains_ReadRec(const trees_Chains *v, canon_rec h, trees_ChainView *out) {
     trees_d_Chains_ReadRec_La0d59f6792480ae2(v, h, out);
@@ -489,11 +495,13 @@ static inline bool trees_Backs_Find(const trees_Backs *v, canon_str key, trees_B
     return trees_d_Backs_Find_Lb809c40111669d5b(v, key, out);
 }
 void trees_d_Backs_Read_Lb809c40111669d5b(const trees_Backs *v, trees_BacksRow row, trees_BackView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 5120 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 4096 bytes hold the levels of a recursive value, whatever the file.
 static inline void trees_Backs_Read(const trees_Backs *v, trees_BacksRow row, trees_BackView *out) {
     trees_d_Backs_Read_Lb809c40111669d5b(v, row, out);
 }
 void trees_d_Backs_ReadRec_Lb809c40111669d5b(const trees_Backs *v, canon_rec h, trees_BackView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 5120 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 4096 bytes hold the levels of a recursive value, whatever the file.
 static inline void trees_Backs_ReadRec(const trees_Backs *v, canon_rec h, trees_BackView *out) {
     trees_d_Backs_ReadRec_Lb809c40111669d5b(v, h, out);
@@ -561,11 +569,13 @@ static inline bool trees_Dirs_Retired(const trees_Dirs *v, trees_DirsRow row) {
     return trees_d_Dirs_Retired_Le831a03438ccb0fa(v, row);
 }
 void trees_d_Dirs_Read_Le831a03438ccb0fa(const trees_Dirs *v, trees_DirsRow row, trees_DirView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 7232 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 6144 bytes hold the levels of a recursive value, whatever the file.
 static inline void trees_Dirs_Read(const trees_Dirs *v, trees_DirsRow row, trees_DirView *out) {
     trees_d_Dirs_Read_Le831a03438ccb0fa(v, row, out);
 }
 void trees_d_Dirs_ReadRec_Le831a03438ccb0fa(const trees_Dirs *v, canon_rec h, trees_DirView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 7232 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 6144 bytes hold the levels of a recursive value, whatever the file.
 static inline void trees_Dirs_ReadRec(const trees_Dirs *v, canon_rec h, trees_DirView *out) {
     trees_d_Dirs_ReadRec_Le831a03438ccb0fa(v, h, out);
@@ -583,6 +593,7 @@ static inline bool trees_Dirs_By_Find(const trees_Dirs *v, canon_map m, canon_st
     return trees_d_Dirs_By_Find_Le831a03438ccb0fa(v, m, key, out);
 }
 void trees_d_Dirs_By_ReadValueAt_Le831a03438ccb0fa(const trees_Dirs *v, canon_map m, uint32_t i, trees_DirView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 7232 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 6144 bytes hold the levels of a recursive value, whatever the file.
 static inline void trees_Dirs_By_ReadValueAt(const trees_Dirs *v, canon_map m, uint32_t i, trees_DirView *out) {
     trees_d_Dirs_By_ReadValueAt_Le831a03438ccb0fa(v, m, i, out);
@@ -592,6 +603,7 @@ static inline void trees_Dirs_By_Begin(const trees_Dirs *v, canon_map m, canon_c
     trees_d_Dirs_By_Begin_Le831a03438ccb0fa(v, m, cur);
 }
 bool trees_d_Dirs_By_Next_Le831a03438ccb0fa(const trees_Dirs *v, canon_cursor *cur, canon_str *key, trees_DirView *value);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 7232 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 6144 bytes hold the levels of a recursive value, whatever the file.
 static inline bool trees_Dirs_By_Next(const trees_Dirs *v, canon_cursor *cur, canon_str *key, trees_DirView *value) {
     return trees_d_Dirs_By_Next_Le831a03438ccb0fa(v, cur, key, value);
@@ -613,6 +625,7 @@ static inline bool trees_Dirs_Has_Find(const trees_Dirs *v, canon_list l, canon_
     return trees_d_Dirs_Has_Find_Le831a03438ccb0fa(v, l, key, out);
 }
 void trees_d_Dirs_Has_ReadAt_Le831a03438ccb0fa(const trees_Dirs *v, canon_list l, uint32_t i, trees_DirView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 7232 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 6144 bytes hold the levels of a recursive value, whatever the file.
 static inline void trees_Dirs_Has_ReadAt(const trees_Dirs *v, canon_list l, uint32_t i, trees_DirView *out) {
     trees_d_Dirs_Has_ReadAt_Le831a03438ccb0fa(v, l, i, out);
@@ -622,6 +635,7 @@ static inline void trees_Dirs_Has_Begin(const trees_Dirs *v, canon_list l, canon
     trees_d_Dirs_Has_Begin_Le831a03438ccb0fa(v, l, cur);
 }
 bool trees_d_Dirs_Has_Next_Le831a03438ccb0fa(const trees_Dirs *v, canon_cursor *cur, trees_DirView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 7232 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 6144 bytes hold the levels of a recursive value, whatever the file.
 static inline bool trees_Dirs_Has_Next(const trees_Dirs *v, canon_cursor *cur, trees_DirView *out) {
     return trees_d_Dirs_Has_Next_Le831a03438ccb0fa(v, cur, out);
@@ -631,11 +645,13 @@ static inline uint32_t trees_Dirs_Of_Len(const trees_Dirs *v, canon_list l) {
     return l.n_;
 }
 bool trees_d_Dirs_Of_Find_Le831a03438ccb0fa(const trees_Dirs *v, canon_list l, int64_t key, uint32_t *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 7232 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 6144 bytes hold the levels of a recursive value, whatever the file.
 static inline bool trees_Dirs_Of_Find(const trees_Dirs *v, canon_list l, int64_t key, uint32_t *out) {
     return trees_d_Dirs_Of_Find_Le831a03438ccb0fa(v, l, key, out);
 }
 void trees_d_Dirs_Of_ReadAt_Le831a03438ccb0fa(const trees_Dirs *v, canon_list l, uint32_t i, trees_DirView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 7232 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 6144 bytes hold the levels of a recursive value, whatever the file.
 static inline void trees_Dirs_Of_ReadAt(const trees_Dirs *v, canon_list l, uint32_t i, trees_DirView *out) {
     trees_d_Dirs_Of_ReadAt_Le831a03438ccb0fa(v, l, i, out);
@@ -645,6 +661,7 @@ static inline void trees_Dirs_Of_Begin(const trees_Dirs *v, canon_list l, canon_
     trees_d_Dirs_Of_Begin_Le831a03438ccb0fa(v, l, cur);
 }
 bool trees_d_Dirs_Of_Next_Le831a03438ccb0fa(const trees_Dirs *v, canon_cursor *cur, trees_DirView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 7232 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 6144 bytes hold the levels of a recursive value, whatever the file.
 static inline bool trees_Dirs_Of_Next(const trees_Dirs *v, canon_cursor *cur, trees_DirView *out) {
     return trees_d_Dirs_Of_Next_Le831a03438ccb0fa(v, cur, out);
@@ -696,11 +713,13 @@ static inline bool trees_Teams_Retired(const trees_Teams *v, trees_TeamsRow row)
     return trees_d_Teams_Retired_Lc13e2e94854ef039(v, row);
 }
 void trees_d_Teams_Read_Lc13e2e94854ef039(const trees_Teams *v, trees_TeamsRow row, trees_TeamView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 5344 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 4096 bytes hold the levels of a recursive value, whatever the file.
 static inline void trees_Teams_Read(const trees_Teams *v, trees_TeamsRow row, trees_TeamView *out) {
     trees_d_Teams_Read_Lc13e2e94854ef039(v, row, out);
 }
 void trees_d_Teams_ReadRec_Lc13e2e94854ef039(const trees_Teams *v, canon_rec h, trees_TeamView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 5344 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 4096 bytes hold the levels of a recursive value, whatever the file.
 static inline void trees_Teams_ReadRec(const trees_Teams *v, canon_rec h, trees_TeamView *out) {
     trees_d_Teams_ReadRec_Lc13e2e94854ef039(v, h, out);
@@ -710,11 +729,13 @@ static inline uint32_t trees_Teams_Under_Len(const trees_Teams *v, canon_list l)
     return l.n_;
 }
 bool trees_d_Teams_Under_Find_Lc13e2e94854ef039(const trees_Teams *v, canon_list l, trees_Kind key, uint32_t *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 5344 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 4096 bytes hold the levels of a recursive value, whatever the file.
 static inline bool trees_Teams_Under_Find(const trees_Teams *v, canon_list l, trees_Kind key, uint32_t *out) {
     return trees_d_Teams_Under_Find_Lc13e2e94854ef039(v, l, key, out);
 }
 void trees_d_Teams_Under_ReadAt_Lc13e2e94854ef039(const trees_Teams *v, canon_list l, uint32_t i, trees_TeamView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 5344 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 4096 bytes hold the levels of a recursive value, whatever the file.
 static inline void trees_Teams_Under_ReadAt(const trees_Teams *v, canon_list l, uint32_t i, trees_TeamView *out) {
     trees_d_Teams_Under_ReadAt_Lc13e2e94854ef039(v, l, i, out);
@@ -724,6 +745,7 @@ static inline void trees_Teams_Under_Begin(const trees_Teams *v, canon_list l, c
     trees_d_Teams_Under_Begin_Lc13e2e94854ef039(v, l, cur);
 }
 bool trees_d_Teams_Under_Next_Lc13e2e94854ef039(const trees_Teams *v, canon_cursor *cur, trees_TeamView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 5344 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 4096 bytes hold the levels of a recursive value, whatever the file.
 static inline bool trees_Teams_Under_Next(const trees_Teams *v, canon_cursor *cur, trees_TeamView *out) {
     return trees_d_Teams_Under_Next_Lc13e2e94854ef039(v, cur, out);
@@ -795,11 +817,13 @@ static inline bool trees_Formulas_Retired(const trees_Formulas *v, trees_Formula
     return trees_d_Formulas_Retired_L8b922c73c11363ae(v, row);
 }
 void trees_d_Formulas_Read_L8b922c73c11363ae(const trees_Formulas *v, trees_FormulasRow row, trees_FormulaView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 7488 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 6144 bytes hold the levels of a recursive value, whatever the file.
 static inline void trees_Formulas_Read(const trees_Formulas *v, trees_FormulasRow row, trees_FormulaView *out) {
     trees_d_Formulas_Read_L8b922c73c11363ae(v, row, out);
 }
 void trees_d_Formulas_Expr_ReadRec_L8b922c73c11363ae(const trees_Formulas *v, canon_rec h, trees_ExprView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 7488 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 6144 bytes hold the levels of a recursive value, whatever the file.
 static inline void trees_Formulas_Expr_ReadRec(const trees_Formulas *v, canon_rec h, trees_ExprView *out) {
     trees_d_Formulas_Expr_ReadRec_L8b922c73c11363ae(v, h, out);
@@ -809,6 +833,7 @@ static inline uint32_t trees_Formulas_Expr_Sum_Terms_Len(const trees_Formulas *v
     return l.n_;
 }
 void trees_d_Formulas_Expr_Sum_Terms_ReadAt_L8b922c73c11363ae(const trees_Formulas *v, canon_list l, uint32_t i, trees_ExprView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 7488 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 6144 bytes hold the levels of a recursive value, whatever the file.
 static inline void trees_Formulas_Expr_Sum_Terms_ReadAt(const trees_Formulas *v, canon_list l, uint32_t i, trees_ExprView *out) {
     trees_d_Formulas_Expr_Sum_Terms_ReadAt_L8b922c73c11363ae(v, l, i, out);
@@ -818,6 +843,7 @@ static inline void trees_Formulas_Expr_Sum_Terms_Begin(const trees_Formulas *v, 
     trees_d_Formulas_Expr_Sum_Terms_Begin_L8b922c73c11363ae(v, l, cur);
 }
 bool trees_d_Formulas_Expr_Sum_Terms_Next_L8b922c73c11363ae(const trees_Formulas *v, canon_cursor *cur, trees_ExprView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 7488 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 6144 bytes hold the levels of a recursive value, whatever the file.
 static inline bool trees_Formulas_Expr_Sum_Terms_Next(const trees_Formulas *v, canon_cursor *cur, trees_ExprView *out) {
     return trees_d_Formulas_Expr_Sum_Terms_Next_L8b922c73c11363ae(v, cur, out);
@@ -827,6 +853,7 @@ static inline uint32_t trees_Formulas_Expr_Some_Pair_Len(const trees_Formulas *v
     return l.n_;
 }
 bool trees_d_Formulas_Expr_Some_Pair_ReadAt_L8b922c73c11363ae(const trees_Formulas *v, canon_list l, uint32_t i, trees_ExprView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 7488 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 6144 bytes hold the levels of a recursive value, whatever the file.
 static inline bool trees_Formulas_Expr_Some_Pair_ReadAt(const trees_Formulas *v, canon_list l, uint32_t i, trees_ExprView *out) {
     return trees_d_Formulas_Expr_Some_Pair_ReadAt_L8b922c73c11363ae(v, l, i, out);
@@ -844,6 +871,7 @@ static inline bool trees_Formulas_Expr_Some_By_Find(const trees_Formulas *v, can
     return trees_d_Formulas_Expr_Some_By_Find_L8b922c73c11363ae(v, m, key, out);
 }
 void trees_d_Formulas_Expr_Some_By_ReadValueAt_L8b922c73c11363ae(const trees_Formulas *v, canon_map m, uint32_t i, trees_ExprView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 7488 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 6144 bytes hold the levels of a recursive value, whatever the file.
 static inline void trees_Formulas_Expr_Some_By_ReadValueAt(const trees_Formulas *v, canon_map m, uint32_t i, trees_ExprView *out) {
     trees_d_Formulas_Expr_Some_By_ReadValueAt_L8b922c73c11363ae(v, m, i, out);
@@ -853,6 +881,7 @@ static inline void trees_Formulas_Expr_Some_By_Begin(const trees_Formulas *v, ca
     trees_d_Formulas_Expr_Some_By_Begin_L8b922c73c11363ae(v, m, cur);
 }
 bool trees_d_Formulas_Expr_Some_By_Next_L8b922c73c11363ae(const trees_Formulas *v, canon_cursor *cur, trees_Kind *key, trees_ExprView *value);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 7488 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 6144 bytes hold the levels of a recursive value, whatever the file.
 static inline bool trees_Formulas_Expr_Some_By_Next(const trees_Formulas *v, canon_cursor *cur, trees_Kind *key, trees_ExprView *value) {
     return trees_d_Formulas_Expr_Some_By_Next_L8b922c73c11363ae(v, cur, key, value);
@@ -878,11 +907,13 @@ static inline bool trees_Least_ScratchSize(const uint8_t *bytes, size_t len, siz
     return trees_d_Least_ScratchSize_L96b809124fe59556(bytes, len, need, err);
 }
 void trees_d_Least_Read_L96b809124fe59556(const trees_Least *v, trees_FormulaView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 7488 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 6144 bytes hold the levels of a recursive value, whatever the file.
 static inline void trees_Least_Read(const trees_Least *v, trees_FormulaView *out) {
     trees_d_Least_Read_L96b809124fe59556(v, out);
 }
 void trees_d_Least_Expr_ReadRec_L96b809124fe59556(const trees_Least *v, canon_rec h, trees_ExprView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 7488 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 6144 bytes hold the levels of a recursive value, whatever the file.
 static inline void trees_Least_Expr_ReadRec(const trees_Least *v, canon_rec h, trees_ExprView *out) {
     trees_d_Least_Expr_ReadRec_L96b809124fe59556(v, h, out);
@@ -892,6 +923,7 @@ static inline uint32_t trees_Least_Expr_Sum_Terms_Len(const trees_Least *v, cano
     return l.n_;
 }
 void trees_d_Least_Expr_Sum_Terms_ReadAt_L96b809124fe59556(const trees_Least *v, canon_list l, uint32_t i, trees_ExprView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 7488 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 6144 bytes hold the levels of a recursive value, whatever the file.
 static inline void trees_Least_Expr_Sum_Terms_ReadAt(const trees_Least *v, canon_list l, uint32_t i, trees_ExprView *out) {
     trees_d_Least_Expr_Sum_Terms_ReadAt_L96b809124fe59556(v, l, i, out);
@@ -901,6 +933,7 @@ static inline void trees_Least_Expr_Sum_Terms_Begin(const trees_Least *v, canon_
     trees_d_Least_Expr_Sum_Terms_Begin_L96b809124fe59556(v, l, cur);
 }
 bool trees_d_Least_Expr_Sum_Terms_Next_L96b809124fe59556(const trees_Least *v, canon_cursor *cur, trees_ExprView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 7488 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 6144 bytes hold the levels of a recursive value, whatever the file.
 static inline bool trees_Least_Expr_Sum_Terms_Next(const trees_Least *v, canon_cursor *cur, trees_ExprView *out) {
     return trees_d_Least_Expr_Sum_Terms_Next_L96b809124fe59556(v, cur, out);
@@ -910,6 +943,7 @@ static inline uint32_t trees_Least_Expr_Some_Pair_Len(const trees_Least *v, cano
     return l.n_;
 }
 bool trees_d_Least_Expr_Some_Pair_ReadAt_L96b809124fe59556(const trees_Least *v, canon_list l, uint32_t i, trees_ExprView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 7488 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 6144 bytes hold the levels of a recursive value, whatever the file.
 static inline bool trees_Least_Expr_Some_Pair_ReadAt(const trees_Least *v, canon_list l, uint32_t i, trees_ExprView *out) {
     return trees_d_Least_Expr_Some_Pair_ReadAt_L96b809124fe59556(v, l, i, out);
@@ -927,6 +961,7 @@ static inline bool trees_Least_Expr_Some_By_Find(const trees_Least *v, canon_map
     return trees_d_Least_Expr_Some_By_Find_L96b809124fe59556(v, m, key, out);
 }
 void trees_d_Least_Expr_Some_By_ReadValueAt_L96b809124fe59556(const trees_Least *v, canon_map m, uint32_t i, trees_ExprView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 7488 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 6144 bytes hold the levels of a recursive value, whatever the file.
 static inline void trees_Least_Expr_Some_By_ReadValueAt(const trees_Least *v, canon_map m, uint32_t i, trees_ExprView *out) {
     trees_d_Least_Expr_Some_By_ReadValueAt_L96b809124fe59556(v, m, i, out);
@@ -936,6 +971,7 @@ static inline void trees_Least_Expr_Some_By_Begin(const trees_Least *v, canon_ma
     trees_d_Least_Expr_Some_By_Begin_L96b809124fe59556(v, m, cur);
 }
 bool trees_d_Least_Expr_Some_By_Next_L96b809124fe59556(const trees_Least *v, canon_cursor *cur, trees_Kind *key, trees_ExprView *value);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 7488 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 6144 bytes hold the levels of a recursive value, whatever the file.
 static inline bool trees_Least_Expr_Some_By_Next(const trees_Least *v, canon_cursor *cur, trees_Kind *key, trees_ExprView *value) {
     return trees_d_Least_Expr_Some_By_Next_L96b809124fe59556(v, cur, key, value);
@@ -987,11 +1023,13 @@ static inline bool trees_Machines_Retired(const trees_Machines *v, trees_Machine
     return trees_d_Machines_Retired_Lced7c48e7b47f104(v, row);
 }
 void trees_d_Machines_Read_Lced7c48e7b47f104(const trees_Machines *v, trees_MachinesRow row, trees_MachineView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 9888 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 8192 bytes hold the levels of a recursive value, whatever the file.
 static inline void trees_Machines_Read(const trees_Machines *v, trees_MachinesRow row, trees_MachineView *out) {
     trees_d_Machines_Read_Lced7c48e7b47f104(v, row, out);
 }
 void trees_d_Machines_ReadRec_Lced7c48e7b47f104(const trees_Machines *v, canon_rec h, trees_MachineView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 9888 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 8192 bytes hold the levels of a recursive value, whatever the file.
 static inline void trees_Machines_ReadRec(const trees_Machines *v, canon_rec h, trees_MachineView *out) {
     trees_d_Machines_ReadRec_Lced7c48e7b47f104(v, h, out);
@@ -1001,6 +1039,7 @@ static inline uint32_t trees_Machines_Parts_Len(const trees_Machines *v, canon_l
     return l.n_;
 }
 canon_list trees_d_Machines_Parts_At_Lced7c48e7b47f104(const trees_Machines *v, canon_list l, uint32_t i);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 9888 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 8192 bytes hold the levels of a recursive value, whatever the file.
 static inline canon_list trees_Machines_Parts_At(const trees_Machines *v, canon_list l, uint32_t i) {
     return trees_d_Machines_Parts_At_Lced7c48e7b47f104(v, l, i);
@@ -1010,6 +1049,7 @@ static inline void trees_Machines_Parts_Begin(const trees_Machines *v, canon_lis
     trees_d_Machines_Parts_Begin_Lced7c48e7b47f104(v, l, cur);
 }
 bool trees_d_Machines_Parts_Next_Lced7c48e7b47f104(const trees_Machines *v, canon_cursor *cur, canon_list *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 9888 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 8192 bytes hold the levels of a recursive value, whatever the file.
 static inline bool trees_Machines_Parts_Next(const trees_Machines *v, canon_cursor *cur, canon_list *out) {
     return trees_d_Machines_Parts_Next_Lced7c48e7b47f104(v, cur, out);
@@ -1019,6 +1059,7 @@ static inline uint32_t trees_Machines_Parts_Elem_Len(const trees_Machines *v, ca
     return l.n_;
 }
 void trees_d_Machines_Parts_Elem_ReadAt_Lced7c48e7b47f104(const trees_Machines *v, canon_list l, uint32_t i, trees_PartView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 9888 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 8192 bytes hold the levels of a recursive value, whatever the file.
 static inline void trees_Machines_Parts_Elem_ReadAt(const trees_Machines *v, canon_list l, uint32_t i, trees_PartView *out) {
     trees_d_Machines_Parts_Elem_ReadAt_Lced7c48e7b47f104(v, l, i, out);
@@ -1028,16 +1069,19 @@ static inline void trees_Machines_Parts_Elem_Begin(const trees_Machines *v, cano
     trees_d_Machines_Parts_Elem_Begin_Lced7c48e7b47f104(v, l, cur);
 }
 bool trees_d_Machines_Parts_Elem_Next_Lced7c48e7b47f104(const trees_Machines *v, canon_cursor *cur, trees_PartView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 9888 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 8192 bytes hold the levels of a recursive value, whatever the file.
 static inline bool trees_Machines_Parts_Elem_Next(const trees_Machines *v, canon_cursor *cur, trees_PartView *out) {
     return trees_d_Machines_Parts_Elem_Next_Lced7c48e7b47f104(v, cur, out);
 }
 void trees_d_Machines_Part_ReadRec_Lced7c48e7b47f104(const trees_Machines *v, canon_rec h, trees_PartView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 9888 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 8192 bytes hold the levels of a recursive value, whatever the file.
 static inline void trees_Machines_Part_ReadRec(const trees_Machines *v, canon_rec h, trees_PartView *out) {
     trees_d_Machines_Part_ReadRec_Lced7c48e7b47f104(v, h, out);
 }
 void trees_d_Machines_Tree_ReadRec_Lced7c48e7b47f104(const trees_Machines *v, canon_rec h, trees_TreeView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 9888 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 8192 bytes hold the levels of a recursive value, whatever the file.
 static inline void trees_Machines_Tree_ReadRec(const trees_Machines *v, canon_rec h, trees_TreeView *out) {
     trees_d_Machines_Tree_ReadRec_Lced7c48e7b47f104(v, h, out);
@@ -1047,6 +1091,7 @@ static inline uint32_t trees_Machines_Tree_Kids_Len(const trees_Machines *v, can
     return l.n_;
 }
 void trees_d_Machines_Tree_Kids_ReadAt_Lced7c48e7b47f104(const trees_Machines *v, canon_list l, uint32_t i, trees_TreeView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 9888 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 8192 bytes hold the levels of a recursive value, whatever the file.
 static inline void trees_Machines_Tree_Kids_ReadAt(const trees_Machines *v, canon_list l, uint32_t i, trees_TreeView *out) {
     trees_d_Machines_Tree_Kids_ReadAt_Lced7c48e7b47f104(v, l, i, out);
@@ -1056,6 +1101,7 @@ static inline void trees_Machines_Tree_Kids_Begin(const trees_Machines *v, canon
     trees_d_Machines_Tree_Kids_Begin_Lced7c48e7b47f104(v, l, cur);
 }
 bool trees_d_Machines_Tree_Kids_Next_Lced7c48e7b47f104(const trees_Machines *v, canon_cursor *cur, trees_TreeView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 9888 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 8192 bytes hold the levels of a recursive value, whatever the file.
 static inline bool trees_Machines_Tree_Kids_Next(const trees_Machines *v, canon_cursor *cur, trees_TreeView *out) {
     return trees_d_Machines_Tree_Kids_Next_Lced7c48e7b47f104(v, cur, out);
@@ -1134,16 +1180,19 @@ static inline bool trees_Holders_FindByCode(const trees_Holders *v, uint8_t key,
     return trees_d_Holders_FindByCode_L74b22feb18b3dd8b(v, key, out);
 }
 bool trees_d_Holders_FindByKey_L74b22feb18b3dd8b(const trees_Holders *v, canon_str key, trees_HoldersRow *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 5412 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 4096 bytes hold the levels of a recursive value, whatever the file.
 static inline bool trees_Holders_FindByKey(const trees_Holders *v, canon_str key, trees_HoldersRow *out) {
     return trees_d_Holders_FindByKey_L74b22feb18b3dd8b(v, key, out);
 }
 void trees_d_Holders_Read_L74b22feb18b3dd8b(const trees_Holders *v, trees_HoldersRow row, trees_HolderView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 5412 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 4096 bytes hold the levels of a recursive value, whatever the file.
 static inline void trees_Holders_Read(const trees_Holders *v, trees_HoldersRow row, trees_HolderView *out) {
     trees_d_Holders_Read_L74b22feb18b3dd8b(v, row, out);
 }
 void trees_d_Holders_Tree_ReadRec_L74b22feb18b3dd8b(const trees_Holders *v, canon_rec h, trees_TreeView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 5412 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 4096 bytes hold the levels of a recursive value, whatever the file.
 static inline void trees_Holders_Tree_ReadRec(const trees_Holders *v, canon_rec h, trees_TreeView *out) {
     trees_d_Holders_Tree_ReadRec_L74b22feb18b3dd8b(v, h, out);
@@ -1153,6 +1202,7 @@ static inline uint32_t trees_Holders_Tree_Kids_Len(const trees_Holders *v, canon
     return l.n_;
 }
 void trees_d_Holders_Tree_Kids_ReadAt_L74b22feb18b3dd8b(const trees_Holders *v, canon_list l, uint32_t i, trees_TreeView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 5412 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 4096 bytes hold the levels of a recursive value, whatever the file.
 static inline void trees_Holders_Tree_Kids_ReadAt(const trees_Holders *v, canon_list l, uint32_t i, trees_TreeView *out) {
     trees_d_Holders_Tree_Kids_ReadAt_L74b22feb18b3dd8b(v, l, i, out);
@@ -1162,6 +1212,7 @@ static inline void trees_Holders_Tree_Kids_Begin(const trees_Holders *v, canon_l
     trees_d_Holders_Tree_Kids_Begin_L74b22feb18b3dd8b(v, l, cur);
 }
 bool trees_d_Holders_Tree_Kids_Next_L74b22feb18b3dd8b(const trees_Holders *v, canon_cursor *cur, trees_TreeView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 5412 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 4096 bytes hold the levels of a recursive value, whatever the file.
 static inline bool trees_Holders_Tree_Kids_Next(const trees_Holders *v, canon_cursor *cur, trees_TreeView *out) {
     return trees_d_Holders_Tree_Kids_Next_L74b22feb18b3dd8b(v, cur, out);
@@ -1171,6 +1222,7 @@ static inline uint32_t trees_Holders_All_Len(const trees_Holders *v, canon_list 
     return l.n_;
 }
 void trees_d_Holders_All_ReadAt_L74b22feb18b3dd8b(const trees_Holders *v, canon_list l, uint32_t i, trees_TreeView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 5412 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 4096 bytes hold the levels of a recursive value, whatever the file.
 static inline void trees_Holders_All_ReadAt(const trees_Holders *v, canon_list l, uint32_t i, trees_TreeView *out) {
     trees_d_Holders_All_ReadAt_L74b22feb18b3dd8b(v, l, i, out);
@@ -1180,6 +1232,7 @@ static inline void trees_Holders_All_Begin(const trees_Holders *v, canon_list l,
     trees_d_Holders_All_Begin_L74b22feb18b3dd8b(v, l, cur);
 }
 bool trees_d_Holders_All_Next_L74b22feb18b3dd8b(const trees_Holders *v, canon_cursor *cur, trees_TreeView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 5412 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 4096 bytes hold the levels of a recursive value, whatever the file.
 static inline bool trees_Holders_All_Next(const trees_Holders *v, canon_cursor *cur, trees_TreeView *out) {
     return trees_d_Holders_All_Next_L74b22feb18b3dd8b(v, cur, out);
@@ -1197,6 +1250,7 @@ static inline bool trees_Holders_By_Find(const trees_Holders *v, canon_map m, tr
     return trees_d_Holders_By_Find_L74b22feb18b3dd8b(v, m, key, out);
 }
 void trees_d_Holders_By_ReadValueAt_L74b22feb18b3dd8b(const trees_Holders *v, canon_map m, uint32_t i, trees_TreeView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 5412 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 4096 bytes hold the levels of a recursive value, whatever the file.
 static inline void trees_Holders_By_ReadValueAt(const trees_Holders *v, canon_map m, uint32_t i, trees_TreeView *out) {
     trees_d_Holders_By_ReadValueAt_L74b22feb18b3dd8b(v, m, i, out);
@@ -1206,11 +1260,13 @@ static inline void trees_Holders_By_Begin(const trees_Holders *v, canon_map m, c
     trees_d_Holders_By_Begin_L74b22feb18b3dd8b(v, m, cur);
 }
 bool trees_d_Holders_By_Next_L74b22feb18b3dd8b(const trees_Holders *v, canon_cursor *cur, trees_Kind *key, trees_TreeView *value);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 5412 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 4096 bytes hold the levels of a recursive value, whatever the file.
 static inline bool trees_Holders_By_Next(const trees_Holders *v, canon_cursor *cur, trees_Kind *key, trees_TreeView *value) {
     return trees_d_Holders_By_Next_L74b22feb18b3dd8b(v, cur, key, value);
 }
 void trees_d_Holders_ReadAtCell_L74b22feb18b3dd8b(const trees_Holders *v, canon_list cells, trees_Kind k, trees_TreeView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 5412 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 4096 bytes hold the levels of a recursive value, whatever the file.
 static inline void trees_Holders_ReadAtCell(const trees_Holders *v, canon_list cells, trees_Kind k, trees_TreeView *out) {
     trees_d_Holders_ReadAtCell_L74b22feb18b3dd8b(v, cells, k, out);
@@ -1264,11 +1320,13 @@ static inline bool trees_Guests_Retired(const trees_Guests *v, trees_GuestsRow r
     return trees_d_Guests_Retired_La86f92703cdf08fc(v, row);
 }
 void trees_d_Guests_Read_La86f92703cdf08fc(const trees_Guests *v, trees_GuestsRow row, trees_GuestView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 5728 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 4096 bytes hold the levels of a recursive value, whatever the file.
 static inline void trees_Guests_Read(const trees_Guests *v, trees_GuestsRow row, trees_GuestView *out) {
     trees_d_Guests_Read_La86f92703cdf08fc(v, row, out);
 }
 void trees_d_Guests_Root_ReadRec_La86f92703cdf08fc(const trees_Guests *v, canon_rec h, own_RootView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 5728 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 4096 bytes hold the levels of a recursive value, whatever the file.
 static inline void trees_Guests_Root_ReadRec(const trees_Guests *v, canon_rec h, own_RootView *out) {
     trees_d_Guests_Root_ReadRec_La86f92703cdf08fc(v, h, out);
@@ -1278,6 +1336,7 @@ static inline uint32_t trees_Guests_Root_Limbs_Len(const trees_Guests *v, canon_
     return l.n_;
 }
 void trees_d_Guests_Root_Limbs_ReadAt_La86f92703cdf08fc(const trees_Guests *v, canon_list l, uint32_t i, own_BoughView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 5728 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 4096 bytes hold the levels of a recursive value, whatever the file.
 static inline void trees_Guests_Root_Limbs_ReadAt(const trees_Guests *v, canon_list l, uint32_t i, own_BoughView *out) {
     trees_d_Guests_Root_Limbs_ReadAt_La86f92703cdf08fc(v, l, i, out);
@@ -1287,11 +1346,13 @@ static inline void trees_Guests_Root_Limbs_Begin(const trees_Guests *v, canon_li
     trees_d_Guests_Root_Limbs_Begin_La86f92703cdf08fc(v, l, cur);
 }
 bool trees_d_Guests_Root_Limbs_Next_La86f92703cdf08fc(const trees_Guests *v, canon_cursor *cur, own_BoughView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 5728 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 4096 bytes hold the levels of a recursive value, whatever the file.
 static inline bool trees_Guests_Root_Limbs_Next(const trees_Guests *v, canon_cursor *cur, own_BoughView *out) {
     return trees_d_Guests_Root_Limbs_Next_La86f92703cdf08fc(v, cur, out);
 }
 void trees_d_Guests_Bough_ReadRec_La86f92703cdf08fc(const trees_Guests *v, canon_rec h, own_BoughView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 5728 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 4096 bytes hold the levels of a recursive value, whatever the file.
 static inline void trees_Guests_Bough_ReadRec(const trees_Guests *v, canon_rec h, own_BoughView *out) {
     trees_d_Guests_Bough_ReadRec_La86f92703cdf08fc(v, h, out);
@@ -1301,6 +1362,7 @@ static inline uint32_t trees_Guests_Roots_Len(const trees_Guests *v, canon_list 
     return l.n_;
 }
 bool trees_d_Guests_Roots_ReadAt_La86f92703cdf08fc(const trees_Guests *v, canon_list l, uint32_t i, own_RootView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 5728 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 4096 bytes hold the levels of a recursive value, whatever the file.
 static inline bool trees_Guests_Roots_ReadAt(const trees_Guests *v, canon_list l, uint32_t i, own_RootView *out) {
     return trees_d_Guests_Roots_ReadAt_La86f92703cdf08fc(v, l, i, out);
@@ -1318,6 +1380,7 @@ static inline bool trees_Guests_By_Find(const trees_Guests *v, canon_map m, cano
     return trees_d_Guests_By_Find_La86f92703cdf08fc(v, m, key, out);
 }
 void trees_d_Guests_By_ReadValueAt_La86f92703cdf08fc(const trees_Guests *v, canon_map m, uint32_t i, own_BoughView *out);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 5728 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 4096 bytes hold the levels of a recursive value, whatever the file.
 static inline void trees_Guests_By_ReadValueAt(const trees_Guests *v, canon_map m, uint32_t i, own_BoughView *out) {
     trees_d_Guests_By_ReadValueAt_La86f92703cdf08fc(v, m, i, out);
@@ -1327,6 +1390,7 @@ static inline void trees_Guests_By_Begin(const trees_Guests *v, canon_map m, can
     trees_d_Guests_By_Begin_La86f92703cdf08fc(v, m, cur);
 }
 bool trees_d_Guests_By_Next_La86f92703cdf08fc(const trees_Guests *v, canon_cursor *cur, canon_str *key, own_BoughView *value);
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 5728 bytes of stack; an unoptimized build takes more.
 /// Of the stack it takes, 4096 bytes hold the levels of a recursive value, whatever the file.
 static inline bool trees_Guests_By_Next(const trees_Guests *v, canon_cursor *cur, canon_str *key, own_BoughView *value) {
     return trees_d_Guests_By_Next_La86f92703cdf08fc(v, cur, key, value);

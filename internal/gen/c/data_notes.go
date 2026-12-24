@@ -3,6 +3,7 @@ package cgen
 import (
 	_ "embed"
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -49,39 +50,51 @@ type pathStep struct {
 // last is a path's last field.
 func (p fieldPath) last() *ir.Field { return p[len(p)-1].slot.Field }
 
-// savedSlots are what the class's reads keep for its notes: for each slot a note reads, the word of n holding its ordinal, or the offset of its record's first byte.
+// savedSlots are what the class's reads keep for its notes: for each slot a note reads, the word of n holding its ordinal, or the offset of its record's first byte; and, for each slot of an enum or a record, what its read gives, at the depth of its mark.
 type savedSlots struct {
-	at     map[int]int
-	record map[int]bool
-	words  int
+	at    map[int]int
+	reads map[int]savedRead
 }
 
-// keep is the word of slot i's kept ordinal, or of its kept offset when it is a record.
-func (s *savedSlots) keep(i int, record bool, words *int) int {
-	if at, ok := s.at[i]; ok {
-		return at
-	}
-	if s.at == nil {
-		s.at, s.record = map[int]int{}, map[int]bool{}
-	}
-	s.at[i], s.record[i] = *words, record
-	*words++
-	s.words = *words
-	return s.at[i]
+// savedRead is what a slot's read gives, x, and the depth of the line that would keep it.
+type savedRead struct {
+	depth int
+	x     string
 }
 
-// open keeps the offset of slot i, about to be read, when it is a record a note looks into.
-func (s *savedSlots) open(j *judging, depth, i int) {
-	if at, ok := s.at[i]; ok && s.record[i] {
-		j.w.textf(depth, binKeepWordText, at, cruntime.BinOffsetCall)
+// keepPattern finds the marks where a slot's read may keep its place.
+var keepPattern = regexp.MustCompile(keepRE)
+
+// keep is the word that keeps what slot i's read gives, which a note reads.
+func (j *judging) keep(i int) int {
+	at, ok := j.saved.at[i]
+	if !ok {
+		at = j.words
+		j.saved.at[i] = at
+		j.words++
 	}
+	return at
 }
 
-// close keeps the ordinal just read into x, slot i's, when a note compares it.
-func (s *savedSlots) close(j *judging, depth, i int, x string) {
-	if at, ok := s.at[i]; ok && !s.record[i] {
-		j.w.textf(depth, binKeepWordText, at, x)
-	}
+// mark leaves a mark where slot i's read gives x, a line of its own: the notes, judged after every read, tell whether one reads it (settled).
+func (j *judging) mark(depth, i int, x string) {
+	j.saved.reads[i] = savedRead{depth, x}
+	j.w.line(0, binKeepMarkFormat, i)
+}
+
+// settled is unit with each mark the line keeping its slot's word when a note reads the slot, and nothing else.
+func (j *judging) settled(unit string) string {
+	return keepPattern.ReplaceAllStringFunc(unit, func(mark string) string {
+		var i int
+		_, err := fmt.Sscanf(mark, binKeepMarkFormat, &i)
+		at, ok := j.saved.at[i]
+		if err != nil || !ok {
+			return ""
+		}
+		var w writer
+		w.textf(j.saved.reads[i].depth, binKeepWordText, at, j.saved.reads[i].x)
+		return w.String()
+	})
 }
 
 // noteNones notes a value at offset at whose type the sources srcs, read in the current record, make Never when one reads none (TYPES.md §11.6, BINARY.md §6.3): those that can.
@@ -233,7 +246,7 @@ func (j *judging) readsNone(p fieldPath) string {
 // peeked is what a look finds at path p below its first field's record: an ordinal, or none.
 func (j *judging) peeked(p fieldPath) string {
 	name := j.r.peek(p[1:])
-	return fmt.Sprintf("%s(c->file + n[%d]%s)", name, j.saved.keep(p[0].at, true, &j.words), j.r.above(name))
+	return fmt.Sprintf("%s(c->file + n[%d]%s)", name, j.keep(p[0].at), j.r.above(name))
 }
 
 // judgeTag refuses a dependent value's tag that is not the member its discriminant holds, naming that member (`armMismatch`).
@@ -258,7 +271,7 @@ func (j *judging) peekedDisc(p fieldPath) string {
 	case s.Value >= 0:
 		return fmt.Sprintf(ternaryFormat, bitText(s.Value), countText(1), zeroRow)
 	}
-	return fmt.Sprintf(binWordFormat, j.saved.keep(p[0].at, false, &j.words))
+	return fmt.Sprintf(binWordFormat, j.keep(p[0].at))
 }
 
 // memberName is the name of discriminant member x of dep: an enum member's, or false or true (BINARY.md §6.5).

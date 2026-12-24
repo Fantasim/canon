@@ -64,6 +64,10 @@ var (
 	binScratchDocText string
 	//go:embed text/bin/size_doc.txt
 	binSizeDocText string
+	//go:embed text/bin/stack_doc.txt
+	binStackDocText string
+	//go:embed text/bin/levels_doc.txt
+	binLevelsDocText string
 )
 
 // dataValue is one value of a data emit being written: its names, its row's record, its key column, whether it takes a scratch (CBR-08), its header text and the bases of the names it stamps (CS-04); once closed, the types it reaches and its block as a stamp hashes it.
@@ -78,6 +82,7 @@ type dataValue struct {
 	scratch   bool
 	checked   int // the words of a level of its recursive values as its open checks them, 0 for none (CBR-07)
 	passed    int // and as its accessors step over them
+	stack     int // the most stack its open takes (CBR-07)
 	h, inl    writer
 	bases     []string
 	reached   string
@@ -166,16 +171,27 @@ func (d *dataValue) context() []contextMember {
 // word is an out-of-line accessor (CBR-01): defined in .gen.c under its stamped name, behind a static inline wrapper of its public name.
 type word struct{ doc, ret, name, params, args, body string }
 
-// levelsIn declares the levels, of words each, that an accessor's body steps over a recursive value in, and says so for its doc; "" for a body that takes none.
-func levelsIn(body string, words int) (decls, doc string) {
+// levelsIn declares the levels, of words each, that an accessor's body steps over a recursive value in, held the bytes they take; "" and 0 for a body that takes none.
+func levelsIn(body string, words int) (decls string, held int) {
 	if _, names := usedIn(body, binLevelsParameter); names == "" {
-		return "", ""
+		return "", 0
 	}
 	decls = fmt.Sprintf("    uint32_t words[CANON_BIN_LEVELS * %du];\n", words)
 	if _, names := usedIn(body, binLeftParameter); names != "" {
 		decls += fmt.Sprintf("    const %s = CANON_BIN_LEVELS;\n", binLeftParam)
 	}
-	return decls, fmt.Sprintf("Of the stack it takes, %d bytes hold the levels of a recursive value, whatever the file.", binwire.MaxDepth*words*binWordBytes)
+	return decls, binwire.MaxDepth * words * binWordBytes
+}
+
+// levelsDoc is doc and the held bytes of levels an accessor takes, which make it take more than its value's open: its own bound beside it where doc states none, the open's figure standing for what else it takes (CBR-07, DECISIONS 787 (6); TestCBinStack measures it).
+func (d *dataValue) levelsDoc(doc string, held int) string {
+	if held == 0 {
+		return doc
+	}
+	if doc == "" {
+		doc = fmt.Sprintf(binStackDocText, d.stack+held)
+	}
+	return doc + newline + fmt.Sprintf(binLevelsDocText, held)
 }
 
 // add declares accessor w in the header and defines it in .gen.c; the wrapper of the value's open reads the stamps in place of cruntime.BinReadsMark.
@@ -184,11 +200,8 @@ func (d *dataValue) add(w word, reads string) {
 	if w.name == g.pl.Accessor(d.root, cruntime.CScratchSize) {
 		words = d.checked
 	}
-	decls, doc := levelsIn(w.body, words)
-	w.body = decls + w.body
-	if doc != "" {
-		w.doc = strings.TrimPrefix(w.doc+newline+doc, newline)
-	}
+	decls, held := levelsIn(w.body, words)
+	w.body, w.doc = decls+w.body, d.levelsDoc(w.doc, held)
 	d.bases = append(d.bases, w.name)
 	stamped := g.pl.Stamped(w.name, zeroStamp)
 	d.inl.line(0, prototypeFormat, w.ret, stamped, w.params)
@@ -288,8 +301,9 @@ func (d *dataValue) open() {
 	empty, kept := d.filled(cruntime.CParamBytes)
 	rows := d.head(binOpenLocalsText) + d.chunks(&columns{values: []*ir.Value{d.v}})
 	d.checked, d.passed = d.r.levelsOf(d.rowType())
+	d.stack = d.r.stackOf(d)
 	w := word{ret: boolType, name: d.r.g.pl.Accessor(d.root, cruntime.COpen), params: fmt.Sprintf(cruntime.BinOpenParams, d.typ), args: cruntime.BinOpenArgs}
-	w.doc = fmt.Sprintf(binOpenDocText, d.v.Name, d.r.stackOf(d))
+	w.doc = fmt.Sprintf(binOpenDocText, d.v.Name, d.stack)
 	if !d.scratch {
 		w.body = fmt.Sprintf(binOpenText, empty, rows, kept)
 		d.add(w, cruntime.BinReadsMark)
@@ -304,7 +318,7 @@ func (d *dataValue) open() {
 	w.body = fmt.Sprintf(binOpenScratchText, empty, check, kept, u.held, u.own)
 	d.add(w, cruntime.BinReadsMark)
 	d.add(word{
-		doc: fmt.Sprintf(binSizeDocText, w.name, d.r.stackOf(d)+u.bytes), ret: boolType, name: size,
+		doc: fmt.Sprintf(binSizeDocText, w.name, d.stack+u.bytes), ret: boolType, name: size,
 		params: "const uint8_t *bytes, size_t len, size_t *need, canon_bin_error *err", args: "bytes, len, need, err",
 		body: fmt.Sprintf(binScratchSizeText, check, u.measured, u.own),
 	}, "")

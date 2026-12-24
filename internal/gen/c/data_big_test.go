@@ -16,7 +16,7 @@ import (
 	"github.com/fantasim/canonlang/internal/testkit/memo"
 )
 
-// The packages too long for a golden, which the tests write and build: wide, a record of many fields with long names; deep, records each holding the one below twice; nest, records whose checks are cut, one in another, and chains of short ones; arms, values of a dependent type of many define arms; knot, a recursive record of many fields of one dependent type; lists, a list of lists many levels deep.
+// The packages too long for a golden, which the tests write and build: wide, a record of many fields with long names; deep, records each holding the one below twice; nest, records whose checks are cut, one in another, and chains of short ones; flat, a record of many lists; arms, values of a dependent type of many define arms; knot, a recursive record of many fields of one dependent type; lists, a list of lists many levels deep.
 const (
 	wideName, deepName, nestName, armsName = "wide", "deep", "nest", "arms"
 	knotName, knotFields                   = "knot", 17
@@ -24,6 +24,7 @@ const (
 	nestLevels, nestTimes                  = 3, 11
 	chainLinks, manyArms                   = 17, 36
 	listsName, listsLevels                 = "lists", 64
+	flatName, flatLists                    = "flat", 95
 	// deepLines bounds deep's source, in which each level is written once, and listsLines lists', whose accessors each step over a few levels.
 	deepLines, listsLines = 2000, 8000
 	// wideField names a field of wide: with these, the texts of its refusals pass the 65,535 bytes an offset of 16 bits reaches.
@@ -49,7 +50,7 @@ func bigProject(t *testing.T) *dataBuild {
 		writeInto(t, dir, map[string][]byte{
 			"project.canon": []byte(fmt.Sprintf(oneProject, "big")), "own/own.canon": own,
 			"wide/wide.canon": []byte(emitting(wideName, widePackage())), "deep/deep.canon": []byte(emitting(deepName, doubledPackage())),
-			"nest/nest.canon": []byte(emitting(nestName, nestPackage())),
+			"nest/nest.canon": []byte(emitting(nestName, nestPackage())), "flat/flat.canon": []byte(emitting(flatName, flatPackage())),
 			"arms/arms.canon": []byte(emitting(armsName, armsPackage())), "arms/codes.h": []byte("#define A_ONE 1\n"),
 			"knot/knot.canon": []byte(emitting(knotName, knotPackage())), "lists/lists.canon": []byte(emitting(listsName, listsPackage())),
 		})
@@ -69,6 +70,15 @@ func emitting(name, body string) string {
 // listsPackage is a record of a list of listsLevels levels.
 func listsPackage() string {
 	return "record Row {\n  ns: " + strings.Repeat("[", listsLevels) + "Int" + strings.Repeat("]", listsLevels) + "\n}\n\nlet row: Row = { ns: [] }\n"
+}
+
+// flatPackage is a record of flatLists lists, itself in a list, whose ReadAt and Next share the fill of its view, which so stays a function.
+func flatPackage() string {
+	var fields strings.Builder
+	for i := range flatLists {
+		fmt.Fprintf(&fields, "  l%d: [Int]\n", i)
+	}
+	return "record Many {\n" + fields.String() + "}\n\nrecord Lot {\n  all: [Many]\n}\n\nlet lot: Lot = { all: [] }\n"
 }
 
 // widePackage is a record of refined fields of four forms, in a value, and in one where it is absent.

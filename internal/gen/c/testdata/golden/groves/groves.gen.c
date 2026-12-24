@@ -670,7 +670,7 @@ static uint32_t groves_d_pass_trees_Dir(const uint8_t **pp, const uint8_t *from,
     {
         uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) return 0u;
-        if (!canon_bin_pass(&p, end, (n1 + 7u) / 8u)) return 0u;
+        if (!canon_bin_pass(&p, end, (n1 / 8u + (n1 % 8u != 0u)))) return 0u;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
             if (!canon_bin_pass_str(&p, end)) return 0u;
         }
@@ -1329,8 +1329,8 @@ static uint32_t groves_d_pass_trees_Expr_some(const uint8_t **pp, uint32_t *w, c
     {
         uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) return 0u;
-        if (!canon_bin_pass(&p, end, (n1 + 7u) / 8u)) return 0u;
-        for (w[1] = groves_d_present(p - (n1 + 7u) / 8u, n1); w[1] != 0u; --w[1]) {
+        if (!canon_bin_pass(&p, end, (n1 / 8u + (n1 % 8u != 0u)))) return 0u;
+        for (w[1] = groves_d_present(p - (n1 / 8u + (n1 % 8u != 0u)), n1); w[1] != 0u; --w[1]) {
             *pp = p;
             w[0] = 0x300002u;
             return 0x100000u;
@@ -1556,9 +1556,9 @@ static bool groves_d_skip_trees_Part(const uint8_t **pp, const uint8_t *end, uin
 static void groves_d_fill_trees_Tree(const uint8_t *b, const uint8_t **pp, trees_TreeView *out, const uint8_t *end, uint32_t *words, uint32_t left) {
     const uint8_t *p = *pp;
     (void)b;
+    uint32_t n1;
     out->name = canon_bin_take_str(&p, end);
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->kids.p_ = p;
         out->kids.n_ = n1;
@@ -1574,9 +1574,9 @@ static void groves_d_fill_trees_Dir(const uint8_t *b, const uint8_t **pp, trees_
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
     if (!canon_bin_pass(&p, end, 1u)) CANON_C_TRAP();
+    uint32_t n1;
     out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->by.p_ = p;
         out->by.n_ = n1;
@@ -1589,11 +1589,10 @@ static void groves_d_fill_trees_Dir(const uint8_t *b, const uint8_t **pp, trees_
         }
     }
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->has.p_ = p;
         out->has.n_ = n1;
-        if (!canon_bin_pass(&p, end, (n1 + 7u) / 8u)) CANON_C_TRAP();
+        if (!canon_bin_pass(&p, end, (n1 / 8u + (n1 % 8u != 0u)))) CANON_C_TRAP();
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
             if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
         }
@@ -1603,7 +1602,6 @@ static void groves_d_fill_trees_Dir(const uint8_t *b, const uint8_t **pp, trees_
         }
     }
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->of.p_ = p;
         out->of.n_ = n1;
@@ -1656,10 +1654,10 @@ static void groves_d_fill_groves_Grove(const uint8_t *b, const uint8_t **pp, gro
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
     p += 1u;
+    uint32_t n1;
     out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
     groves_d_fill_trees_Tree(b, &p, &out->tree, end, words, left);
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->by.p_ = p;
         out->by.n_ = n1;
@@ -1672,18 +1670,16 @@ static void groves_d_fill_groves_Grove(const uint8_t *b, const uint8_t **pp, gro
         }
     }
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->exprs.p_ = p;
         out->exprs.n_ = n1;
-        out->exprs.at_ = (n1 + 7u) / 8u;
-        if (!canon_bin_pass(&p, end, (n1 + 7u) / 8u)) CANON_C_TRAP();
-        for (uint32_t i2 = groves_d_present(p - (n1 + 7u) / 8u, n1); i2 != 0u; --i2) {
+        out->exprs.at_ = (n1 / 8u + (n1 % 8u != 0u));
+        if (!canon_bin_pass(&p, end, (n1 / 8u + (n1 % 8u != 0u)))) CANON_C_TRAP();
+        for (uint32_t i2 = groves_d_present(p - (n1 / 8u + (n1 % 8u != 0u)), n1); i2 != 0u; --i2) {
             if (!groves_d_skip_trees_Expr(&p, end, words, left)) CANON_C_TRAP();
         }
     }
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->teams.p_ = p;
         out->teams.n_ = n1;
@@ -1729,9 +1725,9 @@ static void groves_d_fill_trees_Expr_sum(const uint8_t *b, const uint8_t **pp, t
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
     if (!canon_bin_pass(&p, end, 1u)) CANON_C_TRAP();
+    uint32_t n1;
     out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->terms.p_ = p;
         out->terms.n_ = n1;
@@ -1767,19 +1763,18 @@ static void groves_d_fill_trees_Expr_neg(const uint8_t *b, const uint8_t **pp, t
 static void groves_d_fill_trees_Expr_some(const uint8_t *b, const uint8_t **pp, trees_ExprSomeView *out, const uint8_t *end, uint32_t *words, uint32_t left) {
     const uint8_t *p = *pp;
     (void)b;
+    uint32_t n1;
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->pair.p_ = p;
         out->pair.n_ = n1;
-        out->pair.at_ = (n1 + 7u) / 8u;
-        if (!canon_bin_pass(&p, end, (n1 + 7u) / 8u)) CANON_C_TRAP();
-        for (uint32_t i2 = groves_d_present(p - (n1 + 7u) / 8u, n1); i2 != 0u; --i2) {
+        out->pair.at_ = (n1 / 8u + (n1 % 8u != 0u));
+        if (!canon_bin_pass(&p, end, (n1 / 8u + (n1 % 8u != 0u)))) CANON_C_TRAP();
+        for (uint32_t i2 = groves_d_present(p - (n1 / 8u + (n1 % 8u != 0u)), n1); i2 != 0u; --i2) {
             if (!groves_d_skip_trees_Expr(&p, end, words, left)) CANON_C_TRAP();
         }
     }
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->by.p_ = p;
         out->by.n_ = n1;
@@ -1812,8 +1807,8 @@ static void groves_d_fill_trees_Expr(const uint8_t *b, const uint8_t **pp, trees
 static void groves_d_fill_trees_Team(const uint8_t *b, const uint8_t **pp, trees_TeamView *out, const uint8_t *end, uint32_t *words, uint32_t left) {
     const uint8_t *p = *pp;
     (void)b;
+    uint32_t n1;
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->under.p_ = p;
         out->under.n_ = n1;
@@ -1823,7 +1818,6 @@ static void groves_d_fill_trees_Team(const uint8_t *b, const uint8_t **pp, trees
         }
     }
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->staff.p_ = p;
         out->staff.n_ = n1;
@@ -1855,16 +1849,16 @@ static void groves_d_fill_trees_Machine(const uint8_t *b, const uint8_t **pp, tr
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
     if (!canon_bin_pass(&p, end, 1u)) CANON_C_TRAP();
+    uint32_t n1;
+    uint32_t n3;
     out->has_[0] = (uint8_t)((canon_bin_bit(bits, 0u) ? 1u : 0u) | (canon_bin_bit(bits, 1u) ? 2u : 0u));
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->parts.p_ = p;
         out->parts.n_ = n1;
         out->parts.at_ = 0u;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
             {
-                uint32_t n3;
                 if (!canon_bin_next_count(&p, end, &n3)) CANON_C_TRAP();
                 for (uint32_t i4 = n3; i4 != 0u; --i4) {
                     if (!groves_d_skip_trees_Part(&p, end, words, left)) CANON_C_TRAP();
@@ -1913,7 +1907,6 @@ static void groves_d_fill_trees_Machine(const uint8_t *b, const uint8_t **pp, tr
     default: CANON_C_TRAP();
     }
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->ns.p_ = p;
         out->ns.n_ = n1;
@@ -2031,8 +2024,8 @@ bool groves_d_Groves_FindByName_L68e4d295fd4aa6ed(const groves_Groves *v, canon_
         {
             uint32_t n1;
             if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
-            if (!canon_bin_pass(&p, end, (n1 + 7u) / 8u)) CANON_C_TRAP();
-            for (uint32_t i2 = groves_d_present(p - (n1 + 7u) / 8u, n1); i2 != 0u; --i2) {
+            if (!canon_bin_pass(&p, end, (n1 / 8u + (n1 % 8u != 0u)))) CANON_C_TRAP();
+            for (uint32_t i2 = groves_d_present(p - (n1 / 8u + (n1 % 8u != 0u)), n1); i2 != 0u; --i2) {
                 if (!groves_d_skip_trees_Expr(&p, end, words, left)) CANON_C_TRAP();
             }
         }
@@ -2200,7 +2193,7 @@ bool groves_d_Groves_Exprs_ReadAt_L68e4d295fd4aa6ed(const groves_Groves *v, cano
         return false;
     }
     i = groves_d_present(p, i);
-    if (!canon_bin_pass(&p, end, (l.n_ + 7u) / 8u)) CANON_C_TRAP();
+    if (!canon_bin_pass(&p, end, (l.n_ / 8u + (l.n_ % 8u != 0u)))) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
         if (!groves_d_skip_trees_Expr(&p, end, words, left)) CANON_C_TRAP();
     }
@@ -2268,7 +2261,7 @@ bool groves_d_Groves_Expr_Some_Pair_ReadAt_L68e4d295fd4aa6ed(const groves_Groves
         return false;
     }
     i = groves_d_present(p, i);
-    if (!canon_bin_pass(&p, end, (l.n_ + 7u) / 8u)) CANON_C_TRAP();
+    if (!canon_bin_pass(&p, end, (l.n_ / 8u + (l.n_ % 8u != 0u)))) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
         if (!groves_d_skip_trees_Expr(&p, end, words, left)) CANON_C_TRAP();
     }
@@ -2352,6 +2345,7 @@ bool groves_d_Groves_Teams_Find_L68e4d295fd4aa6ed(const groves_Groves *v, canon_
     uint32_t words[CANON_BIN_LEVELS * 4u];
     const uint32_t left = CANON_BIN_LEVELS;
     const uint8_t *const end = groves_d_end_Groves(v);
+    uint32_t n1;
     const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
     *out = l.n_;
     if (p == NULL) return false;
@@ -2359,14 +2353,12 @@ bool groves_d_Groves_Teams_Find_L68e4d295fd4aa6ed(const groves_Groves *v, canon_
     for (uint32_t i = 0u; i < l.n_; ++i) {
         const uint8_t *const first = p;
         {
-            uint32_t n1;
             if (!canon_bin_next_count(&p, end, &n1)) return false;
             for (uint32_t i2 = n1; i2 != 0u; --i2) {
                 if (!groves_d_skip_trees_Team(&p, end, words, left)) return false;
             }
         }
         {
-            uint32_t n1;
             if (!canon_bin_next_count(&p, end, &n1)) return false;
             for (uint32_t i2 = n1; i2 != 0u; --i2) {
                 if (!groves_d_skip_trees_Seat(&p, end)) return false;
@@ -2436,6 +2428,7 @@ bool groves_d_Groves_Team_Under_Find_L68e4d295fd4aa6ed(const groves_Groves *v, c
     uint32_t words[CANON_BIN_LEVELS * 4u];
     const uint32_t left = CANON_BIN_LEVELS;
     const uint8_t *const end = groves_d_end_Groves(v);
+    uint32_t n1;
     const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
     *out = l.n_;
     if (p == NULL) return false;
@@ -2443,14 +2436,12 @@ bool groves_d_Groves_Team_Under_Find_L68e4d295fd4aa6ed(const groves_Groves *v, c
     for (uint32_t i = 0u; i < l.n_; ++i) {
         const uint8_t *const first = p;
         {
-            uint32_t n1;
             if (!canon_bin_next_count(&p, end, &n1)) return false;
             for (uint32_t i2 = n1; i2 != 0u; --i2) {
                 if (!groves_d_skip_trees_Team(&p, end, words, left)) return false;
             }
         }
         {
-            uint32_t n1;
             if (!canon_bin_next_count(&p, end, &n1)) return false;
             for (uint32_t i2 = n1; i2 != 0u; --i2) {
                 if (!groves_d_skip_trees_Seat(&p, end)) return false;
@@ -2644,7 +2635,7 @@ bool groves_d_Groves_Dir_By_Next_L68e4d295fd4aa6ed(const groves_Groves *v, canon
 
 canon_str groves_d_Groves_Dir_Has_Key_L68e4d295fd4aa6ed(const groves_Groves *v, canon_list l, uint32_t i) {
     const uint8_t *const end = groves_d_end_Groves(v);
-    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, (l.n_ + 7u) / 8u);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, (l.n_ / 8u + (l.n_ % 8u != 0u)));
     if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
         if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
@@ -2663,7 +2654,7 @@ bool groves_d_Groves_Dir_Has_Retired_L68e4d295fd4aa6ed(const groves_Groves *v, c
 
 bool groves_d_Groves_Dir_Has_Find_L68e4d295fd4aa6ed(const groves_Groves *v, canon_list l, canon_str key, uint32_t *out) {
     const uint8_t *const end = groves_d_end_Groves(v);
-    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, (l.n_ + 7u) / 8u);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, (l.n_ / 8u + (l.n_ % 8u != 0u)));
     *out = l.n_;
     if (p == NULL) return false;
     const canon_str want = key;
@@ -2720,6 +2711,7 @@ bool groves_d_Groves_Dir_Of_Find_L68e4d295fd4aa6ed(const groves_Groves *v, canon
     uint32_t words[CANON_BIN_LEVELS * 4u];
     const uint32_t left = CANON_BIN_LEVELS;
     const uint8_t *const end = groves_d_end_Groves(v);
+    uint32_t n1;
     const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
     *out = l.n_;
     if (p == NULL) return false;
@@ -2728,7 +2720,6 @@ bool groves_d_Groves_Dir_Of_Find_L68e4d295fd4aa6ed(const groves_Groves *v, canon
         const uint8_t *const first = p;
         if (!canon_bin_pass(&p, end, 1u)) return false;
         {
-            uint32_t n1;
             if (!canon_bin_next_count(&p, end, &n1)) return false;
             for (uint32_t i2 = n1; i2 != 0u; --i2) {
                 if (!canon_bin_pass_str(&p, end)) return false;
@@ -2738,9 +2729,8 @@ bool groves_d_Groves_Dir_Of_Find_L68e4d295fd4aa6ed(const groves_Groves *v, canon
             }
         }
         {
-            uint32_t n1;
             if (!canon_bin_next_count(&p, end, &n1)) return false;
-            if (!canon_bin_pass(&p, end, (n1 + 7u) / 8u)) return false;
+            if (!canon_bin_pass(&p, end, (n1 / 8u + (n1 % 8u != 0u)))) return false;
             for (uint32_t i2 = n1; i2 != 0u; --i2) {
                 if (!canon_bin_pass_str(&p, end)) return false;
             }
@@ -2749,7 +2739,6 @@ bool groves_d_Groves_Dir_Of_Find_L68e4d295fd4aa6ed(const groves_Groves *v, canon
             }
         }
         {
-            uint32_t n1;
             if (!canon_bin_next_count(&p, end, &n1)) return false;
             for (uint32_t i2 = n1; i2 != 0u; --i2) {
                 if (!groves_d_skip_trees_Dir(&p, end, words, left)) return false;
@@ -2829,11 +2818,12 @@ canon_list groves_d_Groves_Machine_Parts_At_L68e4d295fd4aa6ed(const groves_Grove
     uint32_t words[CANON_BIN_LEVELS * 4u];
     const uint32_t left = CANON_BIN_LEVELS;
     const uint8_t *const end = groves_d_end_Groves(v);
+    uint32_t n2;
+    uint32_t n1;
     const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
     if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
         {
-            uint32_t n2;
             if (!canon_bin_next_count(&p, end, &n2)) CANON_C_TRAP();
             for (uint32_t i3 = n2; i3 != 0u; --i3) {
                 if (!groves_d_skip_trees_Part(&p, end, words, left)) CANON_C_TRAP();
@@ -2842,7 +2832,6 @@ canon_list groves_d_Groves_Machine_Parts_At_L68e4d295fd4aa6ed(const groves_Grove
     }
     canon_list x;
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         x.p_ = p;
         x.n_ = n1;
@@ -2869,11 +2858,11 @@ bool groves_d_Groves_Machine_Parts_Next_L68e4d295fd4aa6ed(const groves_Groves *v
     uint32_t words[CANON_BIN_LEVELS * 4u];
     const uint32_t left = CANON_BIN_LEVELS;
     const uint8_t *const end = groves_d_end_Groves(v);
+    uint32_t n1;
     const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
     if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         (*out).p_ = p;
         (*out).n_ = n1;

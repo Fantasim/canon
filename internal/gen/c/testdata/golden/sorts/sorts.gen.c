@@ -829,8 +829,8 @@ static bool sorts_d_check_Bigs(canon_bin_head *h, const uint8_t *bytes, size_t l
 static void sorts_d_fill_sorts_Bigs(const uint8_t *b, const uint8_t **pp, sorts_BigsView *out, const uint8_t *end) {
     const uint8_t *p = *pp;
     (void)b;
+    uint32_t n1;
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->by.p_ = p;
         out->by.n_ = n1;
@@ -843,7 +843,6 @@ static void sorts_d_fill_sorts_Bigs(const uint8_t *b, const uint8_t **pp, sorts_
         }
     }
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->sized.p_ = p;
         out->sized.n_ = n1;
@@ -1435,8 +1434,10 @@ static bool sorts_d_skip_hollow_Shape(const uint8_t **pp, const uint8_t *end) {
 static void sorts_d_fill_sorts_Maps(const uint8_t *b, const uint8_t **pp, sorts_MapsView *out, const uint8_t *end) {
     const uint8_t *p = *pp;
     (void)b;
+    uint32_t n1;
+    uint32_t n3;
+    uint32_t x3;
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->byName.p_ = p;
         out->byName.n_ = n1;
@@ -1449,7 +1450,6 @@ static void sorts_d_fill_sorts_Maps(const uint8_t *b, const uint8_t **pp, sorts_
         }
     }
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->byShort.p_ = p;
         out->byShort.n_ = n1;
@@ -1457,10 +1457,9 @@ static void sorts_d_fill_sorts_Maps(const uint8_t *b, const uint8_t **pp, sorts_
             if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
         }
         out->byShort.at_ = (uint32_t)(p - out->byShort.p_);
-        if (!canon_bin_pass(&p, end, (n1 + 7u) / 8u)) CANON_C_TRAP();
+        if (!canon_bin_pass(&p, end, (n1 / 8u + (n1 % 8u != 0u)))) CANON_C_TRAP();
     }
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->byInt.p_ = p;
         out->byInt.n_ = n1;
@@ -1468,13 +1467,12 @@ static void sorts_d_fill_sorts_Maps(const uint8_t *b, const uint8_t **pp, sorts_
             if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
         }
         out->byInt.at_ = (uint32_t)(p - out->byInt.p_);
-        if (!canon_bin_pass(&p, end, (n1 + 7u) / 8u)) CANON_C_TRAP();
-        for (uint32_t i2 = sorts_d_present(p - (n1 + 7u) / 8u, n1); i2 != 0u; --i2) {
+        if (!canon_bin_pass(&p, end, (n1 / 8u + (n1 % 8u != 0u)))) CANON_C_TRAP();
+        for (uint32_t i2 = sorts_d_present(p - (n1 / 8u + (n1 % 8u != 0u)), n1); i2 != 0u; --i2) {
             if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
         }
     }
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->byTiny.p_ = p;
         out->byTiny.n_ = n1;
@@ -1484,7 +1482,6 @@ static void sorts_d_fill_sorts_Maps(const uint8_t *b, const uint8_t **pp, sorts_
         out->byTiny.at_ = (uint32_t)(p - out->byTiny.p_);
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
             {
-                uint32_t n3;
                 if (!canon_bin_next_count(&p, end, &n3)) CANON_C_TRAP();
                 for (uint32_t i4 = n3; i4 != 0u; --i4) {
                     if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
@@ -1493,7 +1490,6 @@ static void sorts_d_fill_sorts_Maps(const uint8_t *b, const uint8_t **pp, sorts_
         }
     }
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->byLarge.p_ = p;
         out->byLarge.n_ = n1;
@@ -1506,7 +1502,6 @@ static void sorts_d_fill_sorts_Maps(const uint8_t *b, const uint8_t **pp, sorts_
         }
     }
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->byRelic.p_ = p;
         out->byRelic.n_ = n1;
@@ -1519,7 +1514,6 @@ static void sorts_d_fill_sorts_Maps(const uint8_t *b, const uint8_t **pp, sorts_
         }
     }
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->byTown.p_ = p;
         out->byTown.n_ = n1;
@@ -1532,7 +1526,6 @@ static void sorts_d_fill_sorts_Maps(const uint8_t *b, const uint8_t **pp, sorts_
         }
     }
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->byBeast.p_ = p;
         out->byBeast.n_ = n1;
@@ -1545,7 +1538,6 @@ static void sorts_d_fill_sorts_Maps(const uint8_t *b, const uint8_t **pp, sorts_
         }
     }
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->byDefine.p_ = p;
         out->byDefine.n_ = n1;
@@ -1558,13 +1550,11 @@ static void sorts_d_fill_sorts_Maps(const uint8_t *b, const uint8_t **pp, sorts_
         }
     }
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->byWord.p_ = p;
         out->byWord.n_ = n1;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
             {
-                uint32_t x3;
                 if (!canon_bin_next_ordinal(&p, end, 3u, &x3)) CANON_C_TRAP();
                 if (x3 == 0u) {
                     if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
@@ -1577,13 +1567,11 @@ static void sorts_d_fill_sorts_Maps(const uint8_t *b, const uint8_t **pp, sorts_
         }
     }
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->byMaybe.p_ = p;
         out->byMaybe.n_ = n1;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
             {
-                uint32_t x3;
                 if (!canon_bin_next_ordinal(&p, end, 2u, &x3)) CANON_C_TRAP();
                 if (x3 == 0u) {
                     if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
@@ -1596,13 +1584,11 @@ static void sorts_d_fill_sorts_Maps(const uint8_t *b, const uint8_t **pp, sorts_
         }
     }
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->byKind.p_ = p;
         out->byKind.n_ = n1;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
             {
-                uint32_t x3;
                 if (!canon_bin_next_ordinal(&p, end, 2u, &x3)) CANON_C_TRAP();
                 if (x3 == 0u) {
                     if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
@@ -1615,13 +1601,11 @@ static void sorts_d_fill_sorts_Maps(const uint8_t *b, const uint8_t **pp, sorts_
         }
     }
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->byCode.p_ = p;
         out->byCode.n_ = n1;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
             {
-                uint32_t x3;
                 if (!canon_bin_next_ordinal(&p, end, 2u, &x3)) CANON_C_TRAP();
                 if (x3 == 0u) {
                     if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
@@ -2303,9 +2287,12 @@ static void sorts_d_fill_sorts_Lists(const uint8_t *b, const uint8_t **pp, sorts
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
     p += 1u;
+    uint32_t n1;
+    uint32_t n2;
+    uint32_t n3;
+    uint32_t n5;
     out->has_[0] = (uint8_t)((canon_bin_bit(bits, 0u) ? 1u : 0u) | (canon_bin_bit(bits, 1u) ? 2u : 0u));
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->parts.p_ = p;
         out->parts.n_ = n1;
@@ -2315,7 +2302,6 @@ static void sorts_d_fill_sorts_Lists(const uint8_t *b, const uint8_t **pp, sorts
         }
     }
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->steps.p_ = p;
         out->steps.n_ = n1;
@@ -2325,7 +2311,6 @@ static void sorts_d_fill_sorts_Lists(const uint8_t *b, const uint8_t **pp, sorts
         }
     }
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->helds.p_ = p;
         out->helds.n_ = n1;
@@ -2336,7 +2321,6 @@ static void sorts_d_fill_sorts_Lists(const uint8_t *b, const uint8_t **pp, sorts
     }
     if (canon_bin_bit(bits, 0u)) {
         {
-            uint32_t n2;
             if (!canon_bin_next_count(&p, end, &n2)) CANON_C_TRAP();
             out->spots_.p_ = p;
             out->spots_.n_ = n2;
@@ -2349,7 +2333,6 @@ static void sorts_d_fill_sorts_Lists(const uint8_t *b, const uint8_t **pp, sorts
         out->spots_.p_ = b; out->spots_.at_ = 0u; out->spots_.n_ = 0u;
     }
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->groups.p_ = p;
         out->groups.n_ = n1;
@@ -2359,14 +2342,12 @@ static void sorts_d_fill_sorts_Lists(const uint8_t *b, const uint8_t **pp, sorts
         }
     }
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->many.p_ = p;
         out->many.n_ = n1;
         out->many.at_ = 0u;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
             {
-                uint32_t n3;
                 if (!canon_bin_next_count(&p, end, &n3)) CANON_C_TRAP();
                 for (uint32_t i4 = n3; i4 != 0u; --i4) {
                     if (!sorts_d_skip_sorts_Step(&p, end)) CANON_C_TRAP();
@@ -2375,7 +2356,6 @@ static void sorts_d_fill_sorts_Lists(const uint8_t *b, const uint8_t **pp, sorts
         }
     }
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->deep.p_ = p;
         out->deep.n_ = n1;
@@ -2385,26 +2365,23 @@ static void sorts_d_fill_sorts_Lists(const uint8_t *b, const uint8_t **pp, sorts
         out->deep.at_ = (uint32_t)(p - out->deep.p_);
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
             {
-                uint32_t n3;
                 if (!canon_bin_next_count(&p, end, &n3)) CANON_C_TRAP();
                 for (uint32_t i4 = n3; i4 != 0u; --i4) {
                     if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
                 }
                 for (uint32_t i4 = n3; i4 != 0u; --i4) {
                     {
-                        uint32_t n5;
                         if (!canon_bin_next_count(&p, end, &n5)) CANON_C_TRAP();
                         for (uint32_t i6 = n5; i6 != 0u; --i6) {
                             if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
                         }
-                        if (!canon_bin_pass(&p, end, (n5 + 7u) / 8u)) CANON_C_TRAP();
+                        if (!canon_bin_pass(&p, end, (n5 / 8u + (n5 % 8u != 0u)))) CANON_C_TRAP();
                     }
                 }
             }
         }
     }
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->mixed.p_ = p;
         out->mixed.n_ = n1;
@@ -2414,7 +2391,6 @@ static void sorts_d_fill_sorts_Lists(const uint8_t *b, const uint8_t **pp, sorts
         out->mixed.at_ = (uint32_t)(p - out->mixed.p_);
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
             {
-                uint32_t n3;
                 if (!canon_bin_next_count(&p, end, &n3)) CANON_C_TRAP();
                 for (uint32_t i4 = n3; i4 != 0u; --i4) {
                     if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
@@ -2426,7 +2402,6 @@ static void sorts_d_fill_sorts_Lists(const uint8_t *b, const uint8_t **pp, sorts
         }
     }
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->other.p_ = p;
         out->other.n_ = n1;
@@ -2434,10 +2409,9 @@ static void sorts_d_fill_sorts_Lists(const uint8_t *b, const uint8_t **pp, sorts
             if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
         }
         out->other.at_ = (uint32_t)(p - out->other.p_);
-        if (!canon_bin_pass(&p, end, (n1 + 7u) / 8u)) CANON_C_TRAP();
-        for (uint32_t i2 = sorts_d_present(p - (n1 + 7u) / 8u, n1); i2 != 0u; --i2) {
+        if (!canon_bin_pass(&p, end, (n1 / 8u + (n1 % 8u != 0u)))) CANON_C_TRAP();
+        for (uint32_t i2 = sorts_d_present(p - (n1 / 8u + (n1 % 8u != 0u)), n1); i2 != 0u; --i2) {
             {
-                uint32_t n3;
                 if (!canon_bin_next_count(&p, end, &n3)) CANON_C_TRAP();
                 for (uint32_t i4 = n3; i4 != 0u; --i4) {
                     if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
@@ -2449,7 +2423,6 @@ static void sorts_d_fill_sorts_Lists(const uint8_t *b, const uint8_t **pp, sorts
         }
     }
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->names.p_ = p;
         out->names.n_ = n1;
@@ -2463,7 +2436,6 @@ static void sorts_d_fill_sorts_Lists(const uint8_t *b, const uint8_t **pp, sorts
     }
     if (canon_bin_bit(bits, 1u)) {
         {
-            uint32_t n2;
             if (!canon_bin_next_count(&p, end, &n2)) CANON_C_TRAP();
             out->again_.p_ = p;
             out->again_.n_ = n2;
@@ -2507,9 +2479,9 @@ static void sorts_d_fill_sorts_Part(const uint8_t *b, const uint8_t **pp, sorts_
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
     if (!canon_bin_pass(&p, end, 1u)) CANON_C_TRAP();
+    uint32_t n1;
     out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->tags.p_ = p;
         out->tags.n_ = n1;
@@ -2532,9 +2504,9 @@ static void sorts_d_fill_sorts_Part(const uint8_t *b, const uint8_t **pp, sorts_
 static void sorts_d_fill_sorts_Step(const uint8_t *b, const uint8_t **pp, sorts_StepView *out, const uint8_t *end) {
     const uint8_t *p = *pp;
     (void)b;
+    uint32_t n1;
     out->size = (int8_t)canon_bin_take_svarint(&p, end);
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->names.p_ = p;
         out->names.n_ = n1;
@@ -2559,9 +2531,9 @@ static void sorts_d_fill_sorts_Held(const uint8_t *b, const uint8_t **pp, sorts_
 static void sorts_d_fill_sorts_Group(const uint8_t *b, const uint8_t **pp, sorts_GroupView *out, const uint8_t *end) {
     const uint8_t *p = *pp;
     (void)b;
+    uint32_t n1;
     out->kind = (sorts_Kind)canon_bin_take_ordinal(&p, end, 3u);
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->parts.p_ = p;
         out->parts.n_ = n1;
@@ -2962,7 +2934,7 @@ bool sorts_d_Maps_ByInt_ValueAt_L1de529ae8285f2a2(const sorts_Maps *v, canon_map
         return false;
     }
     i = sorts_d_present(p, i);
-    if (!canon_bin_pass(&p, end, (m.n_ + 7u) / 8u)) CANON_C_TRAP();
+    if (!canon_bin_pass(&p, end, (m.n_ / 8u + (m.n_ % 8u != 0u)))) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
         if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
     }
@@ -3001,11 +2973,12 @@ bool sorts_d_Maps_ByTiny_Find_L1de529ae8285f2a2(const sorts_Maps *v, canon_map m
 
 canon_list sorts_d_Maps_ByTiny_ValueAt_L1de529ae8285f2a2(const sorts_Maps *v, canon_map m, uint32_t i) {
     const uint8_t *const end = sorts_d_end_Maps(v);
+    uint32_t n2;
+    uint32_t n1;
     const uint8_t *p = canon_bin_place(v->b_, end, m.p_, m.at_);
     if (i >= m.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
         {
-            uint32_t n2;
             if (!canon_bin_next_count(&p, end, &n2)) CANON_C_TRAP();
             for (uint32_t i3 = n2; i3 != 0u; --i3) {
                 if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
@@ -3014,7 +2987,6 @@ canon_list sorts_d_Maps_ByTiny_ValueAt_L1de529ae8285f2a2(const sorts_Maps *v, ca
     }
     canon_list x;
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         x.p_ = p;
         x.n_ = n1;
@@ -3040,6 +3012,7 @@ void sorts_d_Maps_ByTiny_Begin_L1de529ae8285f2a2(const sorts_Maps *v, canon_map 
 
 bool sorts_d_Maps_ByTiny_Next_L1de529ae8285f2a2(const sorts_Maps *v, canon_cursor *cur, int8_t *key, canon_list *value) {
     const uint8_t *const end = sorts_d_end_Maps(v);
+    uint32_t n1;
     const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
     if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
@@ -3048,7 +3021,6 @@ bool sorts_d_Maps_ByTiny_Next_L1de529ae8285f2a2(const sorts_Maps *v, canon_curso
     p = canon_bin_place(v->b_, end, cur->q_, 0u);
     if (p == NULL) CANON_C_TRAP();
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         (*value).p_ = p;
         (*value).n_ = n1;
@@ -3439,11 +3411,11 @@ bool sorts_d_Maps_ByDefine_Next_L1de529ae8285f2a2(const sorts_Maps *v, canon_cur
 
 canon_str sorts_d_Maps_ByWord_KeyAt_L1de529ae8285f2a2(const sorts_Maps *v, canon_map m, uint32_t i) {
     const uint8_t *const end = sorts_d_end_Maps(v);
+    uint32_t x2;
     const uint8_t *p = canon_bin_place(v->b_, end, m.p_, 0u);
     if (i >= m.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
         {
-            uint32_t x2;
             if (!canon_bin_next_ordinal(&p, end, 3u, &x2)) CANON_C_TRAP();
             if (x2 == 0u) {
                 if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
@@ -3527,11 +3499,11 @@ bool sorts_d_Maps_ByWord_Next_L1de529ae8285f2a2(const sorts_Maps *v, canon_curso
 
 canon_str sorts_d_Maps_ByMaybe_KeyAt_L1de529ae8285f2a2(const sorts_Maps *v, canon_map m, uint32_t i) {
     const uint8_t *const end = sorts_d_end_Maps(v);
+    uint32_t x2;
     const uint8_t *p = canon_bin_place(v->b_, end, m.p_, 0u);
     if (i >= m.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
         {
-            uint32_t x2;
             if (!canon_bin_next_ordinal(&p, end, 2u, &x2)) CANON_C_TRAP();
             if (x2 == 0u) {
                 if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
@@ -3615,11 +3587,11 @@ bool sorts_d_Maps_ByMaybe_Next_L1de529ae8285f2a2(const sorts_Maps *v, canon_curs
 
 canon_str sorts_d_Maps_ByKind_KeyAt_L1de529ae8285f2a2(const sorts_Maps *v, canon_map m, uint32_t i) {
     const uint8_t *const end = sorts_d_end_Maps(v);
+    uint32_t x2;
     const uint8_t *p = canon_bin_place(v->b_, end, m.p_, 0u);
     if (i >= m.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
         {
-            uint32_t x2;
             if (!canon_bin_next_ordinal(&p, end, 2u, &x2)) CANON_C_TRAP();
             if (x2 == 0u) {
                 if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
@@ -3705,11 +3677,11 @@ bool sorts_d_Maps_ByKind_Next_L1de529ae8285f2a2(const sorts_Maps *v, canon_curso
 
 canon_str sorts_d_Maps_ByCode_KeyAt_L1de529ae8285f2a2(const sorts_Maps *v, canon_map m, uint32_t i) {
     const uint8_t *const end = sorts_d_end_Maps(v);
+    uint32_t x2;
     const uint8_t *p = canon_bin_place(v->b_, end, m.p_, 0u);
     if (i >= m.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
         {
-            uint32_t x2;
             if (!canon_bin_next_ordinal(&p, end, 2u, &x2)) CANON_C_TRAP();
             if (x2 == 0u) {
                 if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
@@ -3861,6 +3833,7 @@ void sorts_d_Lists_Read_L484dd0f32386d692(const sorts_Lists *v, sorts_ListsRow r
 
 bool sorts_d_Lists_Parts_Find_L484dd0f32386d692(const sorts_Lists *v, canon_list l, canon_str key, uint32_t *out) {
     const uint8_t *const end = sorts_d_end_Lists(v);
+    uint32_t n1;
     const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
     *out = l.n_;
     if (p == NULL) return false;
@@ -3870,7 +3843,6 @@ bool sorts_d_Lists_Parts_Find_L484dd0f32386d692(const sorts_Lists *v, canon_list
         const uint8_t *bits = p;
         if (!canon_bin_pass(&p, end, 1u)) return false;
         {
-            uint32_t n1;
             if (!canon_bin_next_count(&p, end, &n1)) return false;
             for (uint32_t i2 = n1; i2 != 0u; --i2) {
                 if (!canon_bin_pass_str(&p, end)) return false;
@@ -4214,6 +4186,7 @@ bool sorts_d_Lists_Groups_Next_L484dd0f32386d692(const sorts_Lists *v, canon_cur
 
 bool sorts_d_Lists_Groups_Parts_Find_L484dd0f32386d692(const sorts_Lists *v, canon_list l, canon_str key, uint32_t *out) {
     const uint8_t *const end = sorts_d_end_Lists(v);
+    uint32_t n1;
     const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
     *out = l.n_;
     if (p == NULL) return false;
@@ -4223,7 +4196,6 @@ bool sorts_d_Lists_Groups_Parts_Find_L484dd0f32386d692(const sorts_Lists *v, can
         const uint8_t *bits = p;
         if (!canon_bin_pass(&p, end, 1u)) return false;
         {
-            uint32_t n1;
             if (!canon_bin_next_count(&p, end, &n1)) return false;
             for (uint32_t i2 = n1; i2 != 0u; --i2) {
                 if (!canon_bin_pass_str(&p, end)) return false;
@@ -4315,11 +4287,12 @@ bool sorts_d_Lists_Groups_Parts_Tags_Next_L484dd0f32386d692(const sorts_Lists *v
 
 canon_list sorts_d_Lists_Many_At_L484dd0f32386d692(const sorts_Lists *v, canon_list l, uint32_t i) {
     const uint8_t *const end = sorts_d_end_Lists(v);
+    uint32_t n2;
+    uint32_t n1;
     const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
     if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
         {
-            uint32_t n2;
             if (!canon_bin_next_count(&p, end, &n2)) CANON_C_TRAP();
             for (uint32_t i3 = n2; i3 != 0u; --i3) {
                 if (!sorts_d_skip_sorts_Step(&p, end)) CANON_C_TRAP();
@@ -4328,7 +4301,6 @@ canon_list sorts_d_Lists_Many_At_L484dd0f32386d692(const sorts_Lists *v, canon_l
     }
     canon_list x;
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         x.p_ = p;
         x.n_ = n1;
@@ -4353,11 +4325,11 @@ void sorts_d_Lists_Many_Begin_L484dd0f32386d692(const sorts_Lists *v, canon_list
 
 bool sorts_d_Lists_Many_Next_L484dd0f32386d692(const sorts_Lists *v, canon_cursor *cur, canon_list *out) {
     const uint8_t *const end = sorts_d_end_Lists(v);
+    uint32_t n1;
     const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
     if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         (*out).p_ = p;
         (*out).n_ = n1;
@@ -4490,30 +4462,31 @@ bool sorts_d_Lists_Deep_Find_L484dd0f32386d692(const sorts_Lists *v, canon_map m
 
 canon_map sorts_d_Lists_Deep_ValueAt_L484dd0f32386d692(const sorts_Lists *v, canon_map m, uint32_t i) {
     const uint8_t *const end = sorts_d_end_Lists(v);
+    uint32_t n2;
+    uint32_t n4;
+    uint32_t n1;
+    uint32_t n3;
     const uint8_t *p = canon_bin_place(v->b_, end, m.p_, m.at_);
     if (i >= m.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
         {
-            uint32_t n2;
             if (!canon_bin_next_count(&p, end, &n2)) CANON_C_TRAP();
             for (uint32_t i3 = n2; i3 != 0u; --i3) {
                 if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
             }
             for (uint32_t i3 = n2; i3 != 0u; --i3) {
                 {
-                    uint32_t n4;
                     if (!canon_bin_next_count(&p, end, &n4)) CANON_C_TRAP();
                     for (uint32_t i5 = n4; i5 != 0u; --i5) {
                         if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
                     }
-                    if (!canon_bin_pass(&p, end, (n4 + 7u) / 8u)) CANON_C_TRAP();
+                    if (!canon_bin_pass(&p, end, (n4 / 8u + (n4 % 8u != 0u)))) CANON_C_TRAP();
                 }
             }
         }
     }
     canon_map x;
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         x.p_ = p;
         x.n_ = n1;
@@ -4523,12 +4496,11 @@ canon_map sorts_d_Lists_Deep_ValueAt_L484dd0f32386d692(const sorts_Lists *v, can
         x.at_ = (uint32_t)(p - x.p_);
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
             {
-                uint32_t n3;
                 if (!canon_bin_next_count(&p, end, &n3)) CANON_C_TRAP();
                 for (uint32_t i4 = n3; i4 != 0u; --i4) {
                     if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
                 }
-                if (!canon_bin_pass(&p, end, (n3 + 7u) / 8u)) CANON_C_TRAP();
+                if (!canon_bin_pass(&p, end, (n3 / 8u + (n3 % 8u != 0u)))) CANON_C_TRAP();
             }
         }
     }
@@ -4549,6 +4521,8 @@ void sorts_d_Lists_Deep_Begin_L484dd0f32386d692(const sorts_Lists *v, canon_map 
 
 bool sorts_d_Lists_Deep_Next_L484dd0f32386d692(const sorts_Lists *v, canon_cursor *cur, canon_str *key, canon_map *value) {
     const uint8_t *const end = sorts_d_end_Lists(v);
+    uint32_t n1;
+    uint32_t n3;
     const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
     if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
@@ -4557,7 +4531,6 @@ bool sorts_d_Lists_Deep_Next_L484dd0f32386d692(const sorts_Lists *v, canon_curso
     p = canon_bin_place(v->b_, end, cur->q_, 0u);
     if (p == NULL) CANON_C_TRAP();
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         (*value).p_ = p;
         (*value).n_ = n1;
@@ -4567,12 +4540,11 @@ bool sorts_d_Lists_Deep_Next_L484dd0f32386d692(const sorts_Lists *v, canon_curso
         (*value).at_ = (uint32_t)(p - (*value).p_);
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
             {
-                uint32_t n3;
                 if (!canon_bin_next_count(&p, end, &n3)) CANON_C_TRAP();
                 for (uint32_t i4 = n3; i4 != 0u; --i4) {
                     if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
                 }
-                if (!canon_bin_pass(&p, end, (n3 + 7u) / 8u)) CANON_C_TRAP();
+                if (!canon_bin_pass(&p, end, (n3 / 8u + (n3 % 8u != 0u)))) CANON_C_TRAP();
             }
         }
     }
@@ -4612,21 +4584,21 @@ bool sorts_d_Lists_Deep_Elem_Find_L484dd0f32386d692(const sorts_Lists *v, canon_
 
 canon_map sorts_d_Lists_Deep_Elem_ValueAt_L484dd0f32386d692(const sorts_Lists *v, canon_map m, uint32_t i) {
     const uint8_t *const end = sorts_d_end_Lists(v);
+    uint32_t n2;
+    uint32_t n1;
     const uint8_t *p = canon_bin_place(v->b_, end, m.p_, m.at_);
     if (i >= m.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
         {
-            uint32_t n2;
             if (!canon_bin_next_count(&p, end, &n2)) CANON_C_TRAP();
             for (uint32_t i3 = n2; i3 != 0u; --i3) {
                 if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
             }
-            if (!canon_bin_pass(&p, end, (n2 + 7u) / 8u)) CANON_C_TRAP();
+            if (!canon_bin_pass(&p, end, (n2 / 8u + (n2 % 8u != 0u)))) CANON_C_TRAP();
         }
     }
     canon_map x;
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         x.p_ = p;
         x.n_ = n1;
@@ -4634,7 +4606,7 @@ canon_map sorts_d_Lists_Deep_Elem_ValueAt_L484dd0f32386d692(const sorts_Lists *v
             if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
         }
         x.at_ = (uint32_t)(p - x.p_);
-        if (!canon_bin_pass(&p, end, (n1 + 7u) / 8u)) CANON_C_TRAP();
+        if (!canon_bin_pass(&p, end, (n1 / 8u + (n1 % 8u != 0u)))) CANON_C_TRAP();
     }
     return x;
 }
@@ -4653,6 +4625,7 @@ void sorts_d_Lists_Deep_Elem_Begin_L484dd0f32386d692(const sorts_Lists *v, canon
 
 bool sorts_d_Lists_Deep_Elem_Next_L484dd0f32386d692(const sorts_Lists *v, canon_cursor *cur, int64_t *key, canon_map *value) {
     const uint8_t *const end = sorts_d_end_Lists(v);
+    uint32_t n1;
     const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
     if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
@@ -4661,7 +4634,6 @@ bool sorts_d_Lists_Deep_Elem_Next_L484dd0f32386d692(const sorts_Lists *v, canon_
     p = canon_bin_place(v->b_, end, cur->q_, 0u);
     if (p == NULL) CANON_C_TRAP();
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         (*value).p_ = p;
         (*value).n_ = n1;
@@ -4669,7 +4641,7 @@ bool sorts_d_Lists_Deep_Elem_Next_L484dd0f32386d692(const sorts_Lists *v, canon_
             if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
         }
         (*value).at_ = (uint32_t)(p - (*value).p_);
-        if (!canon_bin_pass(&p, end, (n1 + 7u) / 8u)) CANON_C_TRAP();
+        if (!canon_bin_pass(&p, end, (n1 / 8u + (n1 % 8u != 0u)))) CANON_C_TRAP();
     }
     cur->q_ = p;
     ++cur->i_;
@@ -4769,11 +4741,12 @@ bool sorts_d_Lists_Mixed_Find_L484dd0f32386d692(const sorts_Lists *v, canon_map 
 
 canon_map sorts_d_Lists_Mixed_ValueAt_L484dd0f32386d692(const sorts_Lists *v, canon_map m, uint32_t i) {
     const uint8_t *const end = sorts_d_end_Lists(v);
+    uint32_t n2;
+    uint32_t n1;
     const uint8_t *p = canon_bin_place(v->b_, end, m.p_, m.at_);
     if (i >= m.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
         {
-            uint32_t n2;
             if (!canon_bin_next_count(&p, end, &n2)) CANON_C_TRAP();
             for (uint32_t i3 = n2; i3 != 0u; --i3) {
                 if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
@@ -4785,7 +4758,6 @@ canon_map sorts_d_Lists_Mixed_ValueAt_L484dd0f32386d692(const sorts_Lists *v, ca
     }
     canon_map x;
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         x.p_ = p;
         x.n_ = n1;
@@ -4814,6 +4786,7 @@ void sorts_d_Lists_Mixed_Begin_L484dd0f32386d692(const sorts_Lists *v, canon_map
 
 bool sorts_d_Lists_Mixed_Next_L484dd0f32386d692(const sorts_Lists *v, canon_cursor *cur, sorts_Kind *key, canon_map *value) {
     const uint8_t *const end = sorts_d_end_Lists(v);
+    uint32_t n1;
     const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
     if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
@@ -4822,7 +4795,6 @@ bool sorts_d_Lists_Mixed_Next_L484dd0f32386d692(const sorts_Lists *v, canon_curs
     p = canon_bin_place(v->b_, end, cur->q_, 0u);
     if (p == NULL) CANON_C_TRAP();
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         (*value).p_ = p;
         (*value).n_ = n1;
@@ -4939,6 +4911,8 @@ bool sorts_d_Lists_Other_Find_L484dd0f32386d692(const sorts_Lists *v, canon_map 
 bool sorts_d_Lists_Other_ValueAt_L484dd0f32386d692(const sorts_Lists *v, canon_map m, uint32_t i, canon_map *out) {
     const uint8_t *const b = v->b_;
     const uint8_t *const end = sorts_d_end_Lists(v);
+    uint32_t n2;
+    uint32_t n1;
     const uint8_t *p = canon_bin_place(v->b_, end, m.p_, m.at_);
     if (i >= m.n_ || p == NULL) CANON_C_TRAP();
     if (!canon_bin_take_bit(p, end, i)) {
@@ -4946,10 +4920,9 @@ bool sorts_d_Lists_Other_ValueAt_L484dd0f32386d692(const sorts_Lists *v, canon_m
         return false;
     }
     i = sorts_d_present(p, i);
-    if (!canon_bin_pass(&p, end, (m.n_ + 7u) / 8u)) CANON_C_TRAP();
+    if (!canon_bin_pass(&p, end, (m.n_ / 8u + (m.n_ % 8u != 0u)))) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
         {
-            uint32_t n2;
             if (!canon_bin_next_count(&p, end, &n2)) CANON_C_TRAP();
             for (uint32_t i3 = n2; i3 != 0u; --i3) {
                 if (!canon_bin_pass_varint(&p, end)) CANON_C_TRAP();
@@ -4960,7 +4933,6 @@ bool sorts_d_Lists_Other_ValueAt_L484dd0f32386d692(const sorts_Lists *v, canon_m
         }
     }
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         (*out).p_ = p;
         (*out).n_ = n1;

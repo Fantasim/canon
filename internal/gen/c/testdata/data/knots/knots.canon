@@ -1,6 +1,7 @@
 /// What the other fixtures' cycles and sets have none of (CODEGEN.md §8a.12 CBR-07, CBR-08): a keyed list, its count
 /// refined, held by a class that is not its cycle's first by name; a note that no read writes; coded rows of a recursive
-/// type; keys of an enum of 40 members, of 512 and of 513, which the test writes (knotEnums).
+/// type; keys of an enum of 40 members, of 512 and of 513, which the test writes (knotEnums); a map whose keys are read
+/// by a function of their own in a class with a note.
 package knots
 
 /// A kind.
@@ -101,6 +102,49 @@ let nests: table Nest = {
     z: 5
   }
   two { deep: [], rafts: [], z: 6 }
+}
+
+/// What a kind holds.
+type Pick(k: Kind) = match k {
+  num => Int(0..=99)
+  text => String(..=9)
+}
+
+/// A field a note reads again, beside keys read by a function of their own.
+record Kept {
+  /// Its kind.
+  kind: Kind
+  /// By number.
+  by: {Int: Int}
+  /// Of its kind.
+  pick: Pick(kind)
+}
+
+/// The same, whose map holds more of them.
+record Kin {
+  /// Its kind.
+  kind: Kind
+  /// By a small number.
+  by: {Int(..=99): Kin}
+  /// Of its kind.
+  pick: Pick(kind)
+}
+
+/// Of both.
+record Both {
+  /// One.
+  kept: Kept
+  /// The other.
+  kin: Kin
+}
+
+/// Rows of both.
+let both: table Both = {
+  one {
+    kept: { kind: num, by: { 3: 1, -4: 2 }, pick: 7 }
+    kin: { kind: text, by: { 5: { kind: num, by: { 5: { kind: text, by: {}, pick: "in" } }, pick: 1 }, 6: { kind: num, by: {}, pick: 2 } }, pick: "out" }
+  }
+  two { kept: { kind: text, by: {}, pick: "" }, kin: { kind: num, by: {}, pick: 0 } }
 }
 
 emit c { out: "@out/c/knots", mode: data }

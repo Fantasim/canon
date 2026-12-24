@@ -1,0 +1,1 @@
+Compiled by gcc or clang at -O2 or -Os, it takes at most %d bytes of stack; an unoptimized build takes more.

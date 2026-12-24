@@ -14,11 +14,12 @@ import (
 	"github.com/fantasim/canonlang/internal/testkit/each"
 )
 
-// probesName is the fixture of the review's inputs, which has no golden; probePairs is how many pairs of 0, -1 its row a holds, bytes that read as a value of as many levels; probeLevels the levels its row deep's read as, one fewer than its row over's.
+// probesName is the fixture of the review's inputs, which has no golden; probePairs is how many pairs of 0, -1 its row a holds, bytes that read as a value of as many levels; probeLevels the levels its row deep's read as, one fewer than its row over's; probeSiblings how many trees its row wide holds side by side, more than levels.
 const (
-	probesName  = "probes"
-	probePairs  = 1200
-	probeLevels = 512
+	probesName    = "probes"
+	probePairs    = 1200
+	probeLevels   = 512
+	probeSiblings = 600
 	// handlePool is how many handles of a file the driver keeps, handleRandom how many made ones each accessor is given, twice; handleParts how many processes share the values.
 	handlePool, handleRandom, handleParts = 240, 500, 4
 )
@@ -26,12 +27,19 @@ const (
 // probeRows are the rows of probes: numbers whose bytes read as trees of many levels, or as strings longer than the file.
 func probeRows() string {
 	levels := func(n int) string { return strings.Repeat("0, -1, ", n-1) + "0, 0, 0, 0" } // a tree of n levels, then one of one
+	cross := func(n, below int) string {                                                  // a chain of n links, each numbered 0, whose last holds one of below links of another cycle, then a chain of one, numbered 1
+		return strings.Repeat("-1, 0, ", n-1) + "1, 0, " + strings.Repeat("-1, ", below-1) + "0, 0, 1"
+	}
 	row := func(key, ns, more string) string {
-		return fmt.Sprintf("  %s { tree: { name: \"t\", kids: [%s] }, ns: [%s], names: [\"x\", \"yy\"], pairs: { \"one\": 1, \"two\": 2 }, flags: [one, eight], z: -2.0 }\n", key, more, ns)
+		return fmt.Sprintf("  %s { tree: { name: \"t\", kids: [%s] }, ns: [%s], names: [\"x\", \"yy\"], pairs: { \"one\": 1, \"two\": 2 }, "+
+			"piers: [{ id: 5, next: { id: 6, quay: {} } }], kinds: [text], kind: num, picks: [3], held: [{ kind: text, pick: \"h\" }], shapes: [line { n: 1 }, dot], marks: [num, \"none\"], marked: { text: 1, \"none\": 2 }, codes: [P_ONE], gaps: [none, 5], flags: [one, eight], z: -2.0 }\n", key, more, ns)
 	}
 	kids := "{ name: \"u\", kids: [{ name: \"below\", kids: [] }] }, { name: \"w\", kids: [] }"
 	return "package " + probesName + "\n\n/// The rows.\nlet rows: table Row = {\n" +
-		row("a", strings.Repeat("0, -1, ", probePairs), kids) + row("deep", levels(probeLevels), "") + row("over", levels(probeLevels+1), "") + row("b", "-64, -64, 63", "") + "}\n"
+		row("a", strings.Repeat("0, -1, ", probePairs), kids) + row("deep", levels(probeLevels), "") + row("over", levels(probeLevels+1), "") +
+		row("wide", "", "{ name: \"u\", kids: ["+strings.Repeat("{ name: \"\", kids: [] }, ", probeSiblings)+"] }, { name: \"w\", kids: [] }") +
+		row("lone", cross(probeLevels-1, 1), "") + row("past", cross(probeLevels, 1), "") + row("half", cross(probeLevels/2, probeLevels/2), "") + row("more", cross(probeLevels/2, probeLevels/2+1), "") +
+		row("bytes", "0, 1, 0, 0, -1, 0", "") + row("b", "-64, -64, 63", "") + "}\n"
 }
 
 // wrapper is one accessor a header writes: its return type, its name, the container it reads and its other parameters.

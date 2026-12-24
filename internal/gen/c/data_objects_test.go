@@ -3,6 +3,7 @@ package cgen_test
 import (
 	"bytes"
 	"fmt"
+	"maps"
 	"os"
 	"path"
 	"path/filepath"
@@ -215,16 +216,47 @@ func TestCBinNoRelocation(t *testing.T) {
 	}
 }
 
+// staticNamed finds the functions and the objects a .gen.c defines for itself alone.
+var staticNamed = regexp.MustCompile(`(?m)^static [^;\n(\[=]*?\b(\w+)(?:\(|\[| =)`)
+
+// CODEGEN.md §9 (its warnings are errors, an unused static function one of them): a data reader holds no static function and no object that nothing else of it names, in the goldens, in the shared program's fixtures and in those too long for a golden.
+func TestCBinNoneUnused(t *testing.T) {
+	t.Parallel()
+	small, big := dataProject(t), bigProject(t)
+	texts := map[string][]byte{}
+	for _, name := range append(slices.Clone(readNames), probesName) {
+		texts[name] = small.c[name+"/"+name+".gen.c"]
+	}
+	for _, name := range append(slices.Clone(bigNames), armsName, knotName, listsName) {
+		texts[name] = big.c[name+"/"+name+".gen.c"]
+	}
+	for _, name := range slices.Sorted(maps.Keys(texts)) {
+		met := map[string]int{}
+		for _, word := range cName.FindAllString(string(texts[name]), -1) {
+			met[word]++
+		}
+		found := staticNamed.FindAllSubmatch(texts[name], -1)
+		if len(found) == 0 {
+			t.Errorf("%s: no static function found", name)
+		}
+		for _, m := range found {
+			if met[string(m[1])] == 1 {
+				t.Errorf("%s: nothing names %s", name, m[1])
+			}
+		}
+	}
+}
+
 // CODEGEN.md §9, §8a.11 CT-07: a data fixture's .gen.c compiles warning-free at every C standard of §9 by gcc and clang, and its header as C++17 and C++20.
 func TestCBinReadStandards(t *testing.T) {
 	t.Parallel()
 	uses := map[string]string{}
-	for _, name := range dataNames {
+	for _, name := range hostileNames {
 		uses[name+"_use.cpp"] = driver(t, "header_use.cpp", name+"/"+name+".gen.h")
 	}
 	for i, row := range slices.Concat(cc.StandardRows(t), cc.CXXRows(t)) {
 		dir := dataTree(t, uses)
-		for _, name := range dataNames {
+		for _, name := range hostileNames {
 			src := filepath.Join(name, name+".gen.c")
 			if strings.Contains(row.Name, "++") {
 				src = name + "_use.cpp"

@@ -7,8 +7,11 @@
 } while (0)
 
 static struct {
-    probes_RowView a, b, deep, over;
+    probes_RowView a, b, deep, over, wide, lone, past, half, more, bytes;
     probes_TreeView t;
+    probes_PierView pier;
+    probes_HeldView held;
+    probes_ShapeView shape;
     canon_list l;
     canon_map m;
     canon_rec h;
@@ -28,6 +31,12 @@ static void row_of(const char *key, probes_RowView *out) {
 static canon_list listed(canon_list l, uint32_t n) {
     l.n_ = n;
     return l;
+}
+
+/* The n elements of l from its byte at on. */
+static canon_list from(canon_list l, uint32_t at, uint32_t n) {
+    l.p_ += at;
+    return listed(l, n);
 }
 
 static canon_rec record_at(const unsigned char *p, uint32_t len) {
@@ -58,6 +67,12 @@ static void review(const char *path) {
     row_of("b", &r.b);
     row_of("deep", &r.deep);
     row_of("over", &r.over);
+    row_of("wide", &r.wide);
+    row_of("lone", &r.lone);
+    row_of("past", &r.past);
+    row_of("half", &r.half);
+    row_of("more", &r.more);
+    row_of("bytes", &r.bytes);
     ROW("R", probes_Rows_Tree_Kids_ReadAt(v, r.a.tree.kids, 1u, &r.t));
     ROW("T", probes_Rows_Tree_Kids_ReadAt(v, r.a.ns, 0u, &r.t));
     ROW("T", probes_Rows_Tree_Kids_ReadAt(v, r.a.ns, 1u, &r.t));
@@ -89,4 +104,38 @@ static void review(const char *path) {
     ROW("T", (void)probes_Rows_Names_Next(v, &r.cur, &r.s));
     r.cur.p_ = NULL;
     ROW("T", (void)probes_Rows_Names_Next(v, &r.cur, &r.s));
+    ROW("R", probes_Rows_Tree_Kids_ReadAt(v, r.wide.tree.kids, 1u, &r.t)); /* past more trees side by side than levels */
+    ROW("R", probes_Rows_Piers_ReadAt(v, r.lone.ns, 1u, &r.pier)); /* past 511 levels of one cycle, then 1 of another */
+    ROW("T", probes_Rows_Piers_ReadAt(v, r.past.ns, 1u, &r.pier)); /* 512, then 1 */
+    ROW("R", probes_Rows_Piers_ReadAt(v, r.half.ns, 1u, &r.pier)); /* 256, then 256 */
+    ROW("T", probes_Rows_Piers_ReadAt(v, r.more.ns, 1u, &r.pier)); /* 256, then 257 */
+    ROW("R", r.yes = probes_Rows_Piers_Find(v, r.half.ns, 1, &r.i));
+    if (!r.yes || r.i != 1u) printf("a find past 512 levels gives %%lu\n", (unsigned long)r.i);
+    ROW("R", r.yes = probes_Rows_Piers_Find(v, r.more.ns, 1, &r.i)); /* a find misses where the others trap */
+    if (r.yes || r.i != r.more.ns.n_) printf("a find past 513 levels gives %%lu\n", (unsigned long)r.i);
+    ROW("R", r.yes = probes_Rows_Piers_Find(v, r.past.ns, 1, &r.i));
+    if (r.yes || r.i != r.past.ns.n_) printf("a find past 512 levels, then 1, gives %%lu\n", (unsigned long)r.i);
+    /* The bytes 00 02 00 00 01 00: 02 is the ordinal after the last of each type here. */
+    ROW("R", (void)probes_Rows_Kinds_At(v, from(r.bytes.ns, 4u, 1u), 0u));
+    ROW("T", (void)probes_Rows_Kinds_At(v, from(r.bytes.ns, 1u, 1u), 0u));
+    ROW("R", (void)probes_Rows_Picks_AtNum(v, from(r.bytes.ns, 2u, 1u), 0u, &r.n));
+    ROW("T", (void)probes_Rows_Picks_AtNum(v, from(r.bytes.ns, 1u, 1u), 0u, &r.n));
+    ROW("T", (void)probes_Rows_Picks_AtNum(v, from(r.bytes.ns, 1u, 2u), 1u, &r.n)); /* stepped over */
+    ROW("T", probes_Rows_Held_ReadAt(v, from(r.bytes.ns, 0u, 1u), 0u, &r.held));
+    ROW("R", probes_Rows_Shapes_ReadAt(v, from(r.bytes.ns, 4u, 1u), 0u, &r.shape));
+    ROW("T", probes_Rows_Shapes_ReadAt(v, from(r.bytes.ns, 1u, 1u), 0u, &r.shape));
+    ROW("T", probes_Rows_Shapes_ReadAt(v, from(r.bytes.ns, 1u, 2u), 1u, &r.shape)); /* stepped over */
+    ROW("R", (void)probes_Rows_Marks_At(v, from(r.bytes.ns, 2u, 1u), 0u));
+    ROW("T", (void)probes_Rows_Marks_At(v, from(r.bytes.ns, 1u, 1u), 0u));
+    ROW("T", (void)probes_Rows_Marks_At(v, from(r.bytes.ns, 1u, 2u), 1u)); /* stepped over */
+    ROW("R", r.yes = probes_Rows_Marked_Find(v, mapped(from(r.bytes.ns, 4u, 1u), 0u, 1u), canon_str_of("none"), &r.i));
+    if (!r.yes || r.i != 0u) printf("a find of a word there gives %%lu\n", (unsigned long)r.i);
+    ROW("R", r.yes = probes_Rows_Marked_Find(v, mapped(from(r.bytes.ns, 1u, 1u), 0u, 1u), canon_str_of("none"), &r.i));
+    if (r.yes || r.i != 1u) printf("a find of a word past the last gives %%lu\n", (unsigned long)r.i);
+    ROW("R", r.yes = probes_Rows_Marked_Find(v, mapped(from(r.bytes.ns, 0u, 1u), 0u, 1u), canon_str_of("num"), &r.i));
+    if (r.yes || r.i != 1u) printf("a find of a kind past the last gives %%lu\n", (unsigned long)r.i);
+    ROW("R", (void)probes_Rows_Gaps_At(v, r.a.gaps, 1u, &r.n));
+    ROW("T", (void)probes_Rows_Gaps_At(v, listed(r.a.gaps, UINT32_MAX), 1u, &r.n)); /* a set of 2^29 bytes, whose size 7 more bits would wrap */
+    ROW("R", (void)probes_Rows_Codes_AtValue(v, r.a.codes, 0u));
+    ROW("T", (void)probes_Rows_Codes_AtValue(v, r.a.names, 0u)); /* no define's name */
 }

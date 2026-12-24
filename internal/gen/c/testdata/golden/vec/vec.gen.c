@@ -290,9 +290,9 @@ static void vec_d_fill_vec_Misc(const uint8_t *b, const uint8_t **pp, vec_MiscVi
     const uint8_t *bits = p;
     p += 1u;
     (void)b;
+    uint32_t n1;
     out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->weights.p_ = p;
         out->weights.n_ = n1;
@@ -307,11 +307,10 @@ static void vec_d_fill_vec_Misc(const uint8_t *b, const uint8_t **pp, vec_MiscVi
         out->side = s == 0u ? vec_Side_ToWire((vec_Side)canon_bin_get_uvarint(&p)) : vec_d_literal(0u + s - 1u);
     }
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->sub.p_ = p;
         out->sub.n_ = n1;
-        if (!canon_bin_pass(&p, end, (n1 + 7u) / 8u)) CANON_C_TRAP();
+        if (!canon_bin_pass(&p, end, (n1 / 8u + (n1 % 8u != 0u)))) CANON_C_TRAP();
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
             if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
         }
@@ -449,7 +448,7 @@ bool vec_d_Misc_Weights_Next_Lfec874086af4c063(const vec_Misc *v, canon_cursor *
 
 canon_str vec_d_Misc_Sub_Key_Lfec874086af4c063(const vec_Misc *v, canon_list l, uint32_t i) {
     const uint8_t *const end = vec_d_end_Misc(v);
-    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, (l.n_ + 7u) / 8u);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, (l.n_ / 8u + (l.n_ % 8u != 0u)));
     if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
         if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
@@ -468,7 +467,7 @@ bool vec_d_Misc_Sub_Retired_Lfec874086af4c063(const vec_Misc *v, canon_list l, u
 
 bool vec_d_Misc_Sub_Find_Lfec874086af4c063(const vec_Misc *v, canon_list l, canon_str key, uint32_t *out) {
     const uint8_t *const end = vec_d_end_Misc(v);
-    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, (l.n_ + 7u) / 8u);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, (l.n_ / 8u + (l.n_ % 8u != 0u)));
     *out = l.n_;
     if (p == NULL) return false;
     const canon_str want = key;

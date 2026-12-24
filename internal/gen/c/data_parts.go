@@ -36,6 +36,23 @@ func usedIn(text string, ps ...parameter) (decls, names string) {
 	return decls, names
 }
 
+// countPattern finds the declaration of a count or a tag a step reads into.
+var countPattern = regexp.MustCompile(countRE)
+
+// once is body with each count and tag its steps read into declared once, before it: under a trap gcc -Os keeps each declaration's own place, so that a view of a hundred collections would take as many (CBR-07).
+func once(body string) string {
+	var decls writer
+	met := map[string]bool{}
+	rest := countPattern.ReplaceAllStringFunc(body, func(line string) string {
+		if decl := strings.TrimSpace(line); !met[decl] {
+			met[decl] = true
+			decls.text(1, decl)
+		}
+		return ""
+	})
+	return decls.String() + rest
+}
+
 // parts are units cut into parts, own the lines the uncut body holds outside them; nil for a body that fits.
 func (r *reader) parts(units []string, own string) [][]string {
 	lines := make([]int, len(units))
@@ -55,12 +72,11 @@ func (r *reader) parts(units []string, own string) [][]string {
 func (r *reader) cutJudge(j *judging, stem string, units []string) string {
 	name := r.name(stem)
 	params, _ := j.of.params()
-	words := max(j.words, j.saved.words)
-	head := noteState(words) + units[0]
+	head := noteState(j.words) + units[0]
 	shared := []parameter{binScratchParameter, binKeysParameter, binHeadsParameter, binFirstParameter, binBitsParameter, binWordsParameter}
 	var calls strings.Builder
 	parts := r.parts(units[1:], head)
-	r.frames[j.class.qname] = max(r.frames[j.class.qname], frameBytes(j, words, parts != nil))
+	r.frames[j.class.qname] = max(r.frames[j.class.qname], frameBytes(j, j.words, parts != nil))
 	for i, p := range parts {
 		body := strings.Join(p, "")
 		decls, names := usedIn(body, shared...)
@@ -73,7 +89,7 @@ func (r *reader) cutJudge(j *judging, stem string, units []string) string {
 		calls.WriteString(strings.Join(units[1:], ""))
 	}
 	plain := ""
-	if binWordBytes*words > cruntime.BinPlainBytes {
+	if binWordBytes*j.words > cruntime.BinPlainBytes {
 		plain = r.use(binStemPlain) + space
 	}
 	r.fns.blank()
@@ -114,7 +130,7 @@ func (f *fill) cut(view string, units []string) string {
 	var calls strings.Builder
 	parts := r.parts(units, head)
 	for i, p := range parts {
-		body := strings.Join(p, "")
+		body := once(strings.Join(p, ""))
 		decls, names := usedIn(body, slices.Concat([]parameter{binFileParameter, binBitsParameter}, binCarried)...)
 		part := r.name(fmt.Sprintf(numberedFormat, stem, i+1))
 		r.fns.blank()
@@ -124,7 +140,7 @@ func (f *fill) cut(view string, units []string) string {
 	if parts == nil {
 		calls.WriteString(strings.Join(units, ""))
 	}
-	body := calls.String()
+	body := once(calls.String())
 	if _, names := usedIn(body, binFileParameter); names == "" {
 		head += binUnusedFile
 	}

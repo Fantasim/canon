@@ -481,9 +481,9 @@ static bool trees_d_skip_trees_Tree(const uint8_t **pp, const uint8_t *end, uint
 static void trees_d_fill_trees_Tree(const uint8_t *b, const uint8_t **pp, trees_TreeView *out, const uint8_t *end, uint32_t *words, uint32_t left) {
     const uint8_t *p = *pp;
     (void)b;
+    uint32_t n1;
     out->name = canon_bin_take_str(&p, end);
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->kids.p_ = p;
         out->kids.n_ = n1;
@@ -769,7 +769,7 @@ static uint32_t trees_d_pass_trees_Back(const uint8_t **pp, const uint8_t *from,
     {
         uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) return 0u;
-        if (!canon_bin_pass(&p, end, (n1 + 7u) / 8u)) return 0u;
+        if (!canon_bin_pass(&p, end, (n1 / 8u + (n1 % 8u != 0u)))) return 0u;
     }
     *pp = p;
     return 1u;
@@ -808,6 +808,7 @@ static void trees_d_fill_trees_Back(const uint8_t *b, const uint8_t **pp, trees_
     const uint8_t *bits = p;
     if (!canon_bin_pass(&p, end, 1u)) CANON_C_TRAP();
     (void)b;
+    uint32_t n1;
     out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
     if (canon_bin_bit(bits, 0u)) {
         out->next_.p_ = p;
@@ -819,12 +820,11 @@ static void trees_d_fill_trees_Back(const uint8_t *b, const uint8_t **pp, trees_
     out->last = canon_bin_bit(bits, 1u);
     out->no = canon_bin_take_str(&p, end);
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->tail.p_ = p;
         out->tail.n_ = n1;
         out->tail.at_ = 0u;
-        if (!canon_bin_pass(&p, end, (n1 + 7u) / 8u)) CANON_C_TRAP();
+        if (!canon_bin_pass(&p, end, (n1 / 8u + (n1 % 8u != 0u)))) CANON_C_TRAP();
     }
     *pp = p;
 }
@@ -862,7 +862,7 @@ static uint32_t trees_d_pass_trees_Dir(const uint8_t **pp, const uint8_t *from, 
     {
         uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) return 0u;
-        if (!canon_bin_pass(&p, end, (n1 + 7u) / 8u)) return 0u;
+        if (!canon_bin_pass(&p, end, (n1 / 8u + (n1 % 8u != 0u)))) return 0u;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
             if (!canon_bin_pass_str(&p, end)) return 0u;
         }
@@ -1105,9 +1105,9 @@ static void trees_d_fill_trees_Dir(const uint8_t *b, const uint8_t **pp, trees_D
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
     if (!canon_bin_pass(&p, end, 1u)) CANON_C_TRAP();
+    uint32_t n1;
     out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->by.p_ = p;
         out->by.n_ = n1;
@@ -1120,11 +1120,10 @@ static void trees_d_fill_trees_Dir(const uint8_t *b, const uint8_t **pp, trees_D
         }
     }
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->has.p_ = p;
         out->has.n_ = n1;
-        if (!canon_bin_pass(&p, end, (n1 + 7u) / 8u)) CANON_C_TRAP();
+        if (!canon_bin_pass(&p, end, (n1 / 8u + (n1 % 8u != 0u)))) CANON_C_TRAP();
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
             if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
         }
@@ -1134,7 +1133,6 @@ static void trees_d_fill_trees_Dir(const uint8_t *b, const uint8_t **pp, trees_D
         }
     }
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->of.p_ = p;
         out->of.n_ = n1;
@@ -1389,8 +1387,8 @@ static void trees_d_keys_Teams(const trees_Teams *v, canon_bin_keys *k) {
 static void trees_d_fill_trees_Team(const uint8_t *b, const uint8_t **pp, trees_TeamView *out, const uint8_t *end, uint32_t *words, uint32_t left) {
     const uint8_t *p = *pp;
     (void)b;
+    uint32_t n1;
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->under.p_ = p;
         out->under.n_ = n1;
@@ -1400,7 +1398,6 @@ static void trees_d_fill_trees_Team(const uint8_t *b, const uint8_t **pp, trees_
         }
     }
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->staff.p_ = p;
         out->staff.n_ = n1;
@@ -1701,8 +1698,8 @@ static uint32_t trees_d_pass_trees_Expr_some(const uint8_t **pp, uint32_t *w, co
     {
         uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) return 0u;
-        if (!canon_bin_pass(&p, end, (n1 + 7u) / 8u)) return 0u;
-        for (w[1] = trees_d_present(p - (n1 + 7u) / 8u, n1); w[1] != 0u; --w[1]) {
+        if (!canon_bin_pass(&p, end, (n1 / 8u + (n1 % 8u != 0u)))) return 0u;
+        for (w[1] = trees_d_present(p - (n1 / 8u + (n1 % 8u != 0u)), n1); w[1] != 0u; --w[1]) {
             *pp = p;
             w[0] = 0x300002u;
             return 0x100000u;
@@ -1788,9 +1785,9 @@ static void trees_d_fill_trees_Expr_sum(const uint8_t *b, const uint8_t **pp, tr
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
     if (!canon_bin_pass(&p, end, 1u)) CANON_C_TRAP();
+    uint32_t n1;
     out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->terms.p_ = p;
         out->terms.n_ = n1;
@@ -1826,19 +1823,18 @@ static void trees_d_fill_trees_Expr_neg(const uint8_t *b, const uint8_t **pp, tr
 static void trees_d_fill_trees_Expr_some(const uint8_t *b, const uint8_t **pp, trees_ExprSomeView *out, const uint8_t *end, uint32_t *words, uint32_t left) {
     const uint8_t *p = *pp;
     (void)b;
+    uint32_t n1;
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->pair.p_ = p;
         out->pair.n_ = n1;
-        out->pair.at_ = (n1 + 7u) / 8u;
-        if (!canon_bin_pass(&p, end, (n1 + 7u) / 8u)) CANON_C_TRAP();
-        for (uint32_t i2 = trees_d_present(p - (n1 + 7u) / 8u, n1); i2 != 0u; --i2) {
+        out->pair.at_ = (n1 / 8u + (n1 % 8u != 0u));
+        if (!canon_bin_pass(&p, end, (n1 / 8u + (n1 % 8u != 0u)))) CANON_C_TRAP();
+        for (uint32_t i2 = trees_d_present(p - (n1 / 8u + (n1 % 8u != 0u)), n1); i2 != 0u; --i2) {
             if (!trees_d_skip_trees_Expr(&p, end, words, left)) CANON_C_TRAP();
         }
     }
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->by.p_ = p;
         out->by.n_ = n1;
@@ -2323,16 +2319,16 @@ static void trees_d_fill_trees_Machine(const uint8_t *b, const uint8_t **pp, tre
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
     if (!canon_bin_pass(&p, end, 1u)) CANON_C_TRAP();
+    uint32_t n1;
+    uint32_t n3;
     out->has_[0] = (uint8_t)((canon_bin_bit(bits, 0u) ? 1u : 0u) | (canon_bin_bit(bits, 1u) ? 2u : 0u));
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->parts.p_ = p;
         out->parts.n_ = n1;
         out->parts.at_ = 0u;
         for (uint32_t i2 = n1; i2 != 0u; --i2) {
             {
-                uint32_t n3;
                 if (!canon_bin_next_count(&p, end, &n3)) CANON_C_TRAP();
                 for (uint32_t i4 = n3; i4 != 0u; --i4) {
                     if (!trees_d_skip_trees_Part(&p, end, words, left)) CANON_C_TRAP();
@@ -2381,7 +2377,6 @@ static void trees_d_fill_trees_Machine(const uint8_t *b, const uint8_t **pp, tre
     default: CANON_C_TRAP();
     }
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->ns.p_ = p;
         out->ns.n_ = n1;
@@ -2559,10 +2554,10 @@ static void trees_d_fill_trees_Holder(const uint8_t *b, const uint8_t **pp, tree
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
     p += 1u;
+    uint32_t n1;
     out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
     trees_d_fill_trees_Tree(b, &p, &out->tree, end, words, left);
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->all.p_ = p;
         out->all.n_ = n1;
@@ -2572,7 +2567,6 @@ static void trees_d_fill_trees_Holder(const uint8_t *b, const uint8_t **pp, tree
         }
     }
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->by.p_ = p;
         out->by.n_ = n1;
@@ -2956,6 +2950,7 @@ static void trees_d_fill_own_Root(const uint8_t *b, const uint8_t **pp, own_Root
     const uint8_t *bits = p;
     if (!canon_bin_pass(&p, end, 1u)) CANON_C_TRAP();
     (void)b;
+    uint32_t n1;
     out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
     out->n = (int64_t)canon_bin_take_svarint(&p, end);
     if (canon_bin_bit(bits, 0u)) {
@@ -2966,7 +2961,6 @@ static void trees_d_fill_own_Root(const uint8_t *b, const uint8_t **pp, own_Root
         out->down_.p_ = NULL; out->down_.at_ = 0u;
     }
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->limbs.p_ = p;
         out->limbs.n_ = n1;
@@ -2980,20 +2974,19 @@ static void trees_d_fill_own_Root(const uint8_t *b, const uint8_t **pp, own_Root
 
 static void trees_d_fill_trees_Guest(const uint8_t *b, const uint8_t **pp, trees_GuestView *out, const uint8_t *end, uint32_t *words, uint32_t left) {
     const uint8_t *p = *pp;
+    uint32_t n1;
     trees_d_fill_own_Root(b, &p, &out->root, end, words, left);
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->roots.p_ = p;
         out->roots.n_ = n1;
-        out->roots.at_ = (n1 + 7u) / 8u;
-        if (!canon_bin_pass(&p, end, (n1 + 7u) / 8u)) CANON_C_TRAP();
-        for (uint32_t i2 = trees_d_present(p - (n1 + 7u) / 8u, n1); i2 != 0u; --i2) {
+        out->roots.at_ = (n1 / 8u + (n1 % 8u != 0u));
+        if (!canon_bin_pass(&p, end, (n1 / 8u + (n1 % 8u != 0u)))) CANON_C_TRAP();
+        for (uint32_t i2 = trees_d_present(p - (n1 / 8u + (n1 % 8u != 0u)), n1); i2 != 0u; --i2) {
             if (!trees_d_skip_own_Root(&p, end, words, left)) CANON_C_TRAP();
         }
     }
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->by.p_ = p;
         out->by.n_ = n1;
@@ -3487,7 +3480,7 @@ bool trees_d_Dirs_By_Next_Le831a03438ccb0fa(const trees_Dirs *v, canon_cursor *c
 
 canon_str trees_d_Dirs_Has_Key_Le831a03438ccb0fa(const trees_Dirs *v, canon_list l, uint32_t i) {
     const uint8_t *const end = trees_d_end_Dirs(v);
-    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, (l.n_ + 7u) / 8u);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, (l.n_ / 8u + (l.n_ % 8u != 0u)));
     if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
         if (!canon_bin_pass_str(&p, end)) CANON_C_TRAP();
@@ -3506,7 +3499,7 @@ bool trees_d_Dirs_Has_Retired_Le831a03438ccb0fa(const trees_Dirs *v, canon_list 
 
 bool trees_d_Dirs_Has_Find_Le831a03438ccb0fa(const trees_Dirs *v, canon_list l, canon_str key, uint32_t *out) {
     const uint8_t *const end = trees_d_end_Dirs(v);
-    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, (l.n_ + 7u) / 8u);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, (l.n_ / 8u + (l.n_ % 8u != 0u)));
     *out = l.n_;
     if (p == NULL) return false;
     const canon_str want = key;
@@ -3563,6 +3556,7 @@ bool trees_d_Dirs_Of_Find_Le831a03438ccb0fa(const trees_Dirs *v, canon_list l, i
     uint32_t words[CANON_BIN_LEVELS * 3u];
     const uint32_t left = CANON_BIN_LEVELS;
     const uint8_t *const end = trees_d_end_Dirs(v);
+    uint32_t n1;
     const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
     *out = l.n_;
     if (p == NULL) return false;
@@ -3571,7 +3565,6 @@ bool trees_d_Dirs_Of_Find_Le831a03438ccb0fa(const trees_Dirs *v, canon_list l, i
         const uint8_t *const first = p;
         if (!canon_bin_pass(&p, end, 1u)) return false;
         {
-            uint32_t n1;
             if (!canon_bin_next_count(&p, end, &n1)) return false;
             for (uint32_t i2 = n1; i2 != 0u; --i2) {
                 if (!canon_bin_pass_str(&p, end)) return false;
@@ -3581,9 +3574,8 @@ bool trees_d_Dirs_Of_Find_Le831a03438ccb0fa(const trees_Dirs *v, canon_list l, i
             }
         }
         {
-            uint32_t n1;
             if (!canon_bin_next_count(&p, end, &n1)) return false;
-            if (!canon_bin_pass(&p, end, (n1 + 7u) / 8u)) return false;
+            if (!canon_bin_pass(&p, end, (n1 / 8u + (n1 % 8u != 0u)))) return false;
             for (uint32_t i2 = n1; i2 != 0u; --i2) {
                 if (!canon_bin_pass_str(&p, end)) return false;
             }
@@ -3592,7 +3584,6 @@ bool trees_d_Dirs_Of_Find_Le831a03438ccb0fa(const trees_Dirs *v, canon_list l, i
             }
         }
         {
-            uint32_t n1;
             if (!canon_bin_next_count(&p, end, &n1)) return false;
             for (uint32_t i2 = n1; i2 != 0u; --i2) {
                 if (!trees_d_skip_trees_Dir(&p, end, words, left)) return false;
@@ -3732,6 +3723,7 @@ bool trees_d_Teams_Under_Find_Lc13e2e94854ef039(const trees_Teams *v, canon_list
     uint32_t words[CANON_BIN_LEVELS * 2u];
     const uint32_t left = CANON_BIN_LEVELS;
     const uint8_t *const end = trees_d_end_Teams(v);
+    uint32_t n1;
     const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
     *out = l.n_;
     if (p == NULL) return false;
@@ -3739,14 +3731,12 @@ bool trees_d_Teams_Under_Find_Lc13e2e94854ef039(const trees_Teams *v, canon_list
     for (uint32_t i = 0u; i < l.n_; ++i) {
         const uint8_t *const first = p;
         {
-            uint32_t n1;
             if (!canon_bin_next_count(&p, end, &n1)) return false;
             for (uint32_t i2 = n1; i2 != 0u; --i2) {
                 if (!trees_d_skip_trees_Team(&p, end, words, left)) return false;
             }
         }
         {
-            uint32_t n1;
             if (!canon_bin_next_count(&p, end, &n1)) return false;
             for (uint32_t i2 = n1; i2 != 0u; --i2) {
                 if (!trees_d_skip_trees_Seat(&p, end)) return false;
@@ -3986,7 +3976,7 @@ bool trees_d_Formulas_Expr_Some_Pair_ReadAt_L8b922c73c11363ae(const trees_Formul
         return false;
     }
     i = trees_d_present(p, i);
-    if (!canon_bin_pass(&p, end, (l.n_ + 7u) / 8u)) CANON_C_TRAP();
+    if (!canon_bin_pass(&p, end, (l.n_ / 8u + (l.n_ % 8u != 0u)))) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
         if (!trees_d_skip_trees_Expr(&p, end, words, left)) CANON_C_TRAP();
     }
@@ -4164,7 +4154,7 @@ bool trees_d_Least_Expr_Some_Pair_ReadAt_L96b809124fe59556(const trees_Least *v,
         return false;
     }
     i = trees_d_present(p, i);
-    if (!canon_bin_pass(&p, end, (l.n_ + 7u) / 8u)) CANON_C_TRAP();
+    if (!canon_bin_pass(&p, end, (l.n_ / 8u + (l.n_ % 8u != 0u)))) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
         if (!trees_d_skip_trees_Expr(&p, end, words, left)) CANON_C_TRAP();
     }
@@ -4328,11 +4318,12 @@ canon_list trees_d_Machines_Parts_At_Lced7c48e7b47f104(const trees_Machines *v, 
     uint32_t words[CANON_BIN_LEVELS * 4u];
     const uint32_t left = CANON_BIN_LEVELS;
     const uint8_t *const end = trees_d_end_Machines(v);
+    uint32_t n2;
+    uint32_t n1;
     const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
     if (i >= l.n_ || p == NULL) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
         {
-            uint32_t n2;
             if (!canon_bin_next_count(&p, end, &n2)) CANON_C_TRAP();
             for (uint32_t i3 = n2; i3 != 0u; --i3) {
                 if (!trees_d_skip_trees_Part(&p, end, words, left)) CANON_C_TRAP();
@@ -4341,7 +4332,6 @@ canon_list trees_d_Machines_Parts_At_Lced7c48e7b47f104(const trees_Machines *v, 
     }
     canon_list x;
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         x.p_ = p;
         x.n_ = n1;
@@ -4368,11 +4358,11 @@ bool trees_d_Machines_Parts_Next_Lced7c48e7b47f104(const trees_Machines *v, cano
     uint32_t words[CANON_BIN_LEVELS * 4u];
     const uint32_t left = CANON_BIN_LEVELS;
     const uint8_t *const end = trees_d_end_Machines(v);
+    uint32_t n1;
     const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
     if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
     {
-        uint32_t n1;
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         (*out).p_ = p;
         (*out).n_ = n1;
@@ -4949,7 +4939,7 @@ bool trees_d_Guests_Roots_ReadAt_La86f92703cdf08fc(const trees_Guests *v, canon_
         return false;
     }
     i = trees_d_present(p, i);
-    if (!canon_bin_pass(&p, end, (l.n_ + 7u) / 8u)) CANON_C_TRAP();
+    if (!canon_bin_pass(&p, end, (l.n_ / 8u + (l.n_ % 8u != 0u)))) CANON_C_TRAP();
     for (uint32_t i1 = i; i1 != 0u; --i1) {
         if (!trees_d_skip_own_Root(&p, end, words, left)) CANON_C_TRAP();
     }

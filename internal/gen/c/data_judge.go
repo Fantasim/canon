@@ -152,15 +152,15 @@ func (r *reader) judge(t *ir.TypeRef, o judged) string {
 	return r.made[key]
 }
 
-// judgeClass writes the checks of a record or a case, owner its name in a site: twice when a note reads a field, whose place its read then keeps (data_notes.go).
+// judgeClass writes the checks of a record or a case, owner its name in a site.
 func (r *reader) judgeClass(c class, owner string, o judged) string {
-	j := &judging{r: r, of: o, class: c, plan: writtenOf(c.fields, c.fns)}
-	units := j.units(owner)
-	if len(j.saved.at) > 0 {
-		j = &judging{r: r, of: o, class: c, plan: j.plan, saved: j.saved}
-		units = j.units(owner)
-	}
-	return r.cutJudge(j, binStemJudge+underscore+c.qname, units)
+	j := r.judging(c, o, nil)
+	return r.cutJudge(j, binStemJudge+underscore+c.qname, j.units(owner))
+}
+
+// judging starts the checks of class c, st its steps when it is of a cycle.
+func (r *reader) judging(c class, o judged, st *steps) *judging {
+	return &judging{r: r, of: o, class: c, plan: writtenOf(c.fields, c.fns), steps: st, saved: savedSlots{map[int]int{}, map[int]savedRead{}}}
 }
 
 // judgeVariant writes the checks of a variant: its case's ordinal (`case`), then its case's fields (BINARY.md §4.6).
@@ -188,7 +188,7 @@ func zeroClass(c class) bool {
 	return ok && ir.ZeroSize(&ir.TypeRef{Kind: types.Case, Case: cs})
 }
 
-// units are the checks of the class in BINARY.md §6.3's order, a statement block each: its bit area, its fields, its stored results, then what its notes say of the arguments its fields held.
+// units are the checks of the class in BINARY.md §6.3's order, a statement block each: its bit area, its fields, its stored results, then what its notes say of the arguments its fields held; what the reads keep for those is written last, so that a class is written once and leaves nothing behind that it does not use.
 func (j *judging) units(owner string) []string {
 	units := []string{j.take(j.area)}
 	for i, s := range j.plan.order {
@@ -201,6 +201,9 @@ func (j *judging) units(owner string) []string {
 	}
 	for i := range j.notes {
 		units = append(units, j.take(func() { j.judgeNote(&j.notes[i]) }))
+	}
+	for i := range units {
+		units[i] = j.settled(units[i])
 	}
 	return units
 }
@@ -309,15 +312,7 @@ func (j *judging) slot(i int, s binwire.Slot) {
 			j.w.line(depth+1, assignFormat, fmt.Sprintf(binStepWordFormat, at), cruntime.BinOffsetCall)
 		}
 		j.define = s.Field != nil && ir.DefineTarget(*t) != nil
-		j.saved.open(j, depth+1, i)
-		switch {
-		case isCells(s):
-			j.cells(depth+1, s.Fn)
-		case isMask(s):
-			j.counted(depth+1, t.Elem, func() { j.mask(depth+1, t) })
-		default:
-			j.saved.close(j, depth+1, i, j.child(depth+1, t))
-		}
+		j.held(depth+1, i, s, t)
 	})
 	if body == "" {
 		return
@@ -325,6 +320,23 @@ func (j *judging) slot(i int, s binwire.Slot) {
 	j.w.lines(depth, open)
 	j.w.write(body)
 	j.w.text(depth, blockClose)
+}
+
+// held checks the value of slot i, of type t, marking what a note may read of it: a record's first byte, an enum's ordinal.
+func (j *judging) held(depth, i int, s binwire.Slot, t *ir.TypeRef) {
+	if t.Kind == types.Record && !ir.ZeroSize(t) {
+		j.mark(depth, i, cruntime.BinOffsetCall)
+	}
+	switch {
+	case isCells(s):
+		j.cells(depth, s.Fn)
+	case isMask(s):
+		j.counted(depth, t.Elem, func() { j.mask(depth, t) })
+	default:
+		if x := j.child(depth, t); t.Kind == types.Enum {
+			j.mark(depth, i, x)
+		}
+	}
 }
 
 // slotType is the type a slot's value has, an optional stored result's without its ?, a method's cells' as the list they are.

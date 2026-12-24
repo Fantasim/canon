@@ -98,6 +98,7 @@ func (d *dataValue) openTogether() {
 	r.fns.write(fmt.Sprintf(binFileHeadText, f.headFn, d.v.Name, head))
 	rows := d.chunks(r.together)
 	d.checked, d.passed = r.levelsOf(d.rowType())
+	d.stack = r.stackOf(d)
 	scratch, bytes := "", ""
 	if d.scratch {
 		scratch = binScratchDeclare + argSep
@@ -222,7 +223,7 @@ func (s *snapshot) opens() {
 func (s *snapshot) stack() int {
 	most := 0
 	for _, f := range s.files {
-		most = max(most, s.r.stackOf(f.dataValue))
+		most = max(most, f.stack)
 	}
 	return most + cruntime.BinStackFiles + cruntime.BinStackHead*len(s.files)
 }

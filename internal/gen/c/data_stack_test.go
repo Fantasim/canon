@@ -29,13 +29,14 @@ const mergedFrame = 16
 // levelled are the accessors CBR-07 lets hold them, by the last word of their names.
 var levelled = regexp.MustCompile("^(ScratchSize|Read|ReadRec|ReadAt|ReadValueAt|Next|Find|FindBy\\w+|At|At[A-Z]\\w*|ValueAt|(Read)?\\w*Cell)$")
 
-// The functions of a C text, the names a body holds, the object's own spelling of a function's parts, the figure an open's comment states, of an accessor's what holds a recursive value's levels, and an accessor defined out of line with its comment.
+// The functions of a C text, the names a body holds, the object's own spelling of a function's parts, the figure an open's comment states, what of it holds a recursive value's levels, an accessor's own figure, and an accessor defined out of line with its comment.
 var (
 	levelsHeld  = regexp.MustCompile(`Of the stack it takes, (\d+) bytes hold the levels of a recursive value, whatever the file\.`)
+	atMost      = regexp.MustCompile(`it takes at most (\d+) bytes of stack; an unoptimized build takes more\.`)
 	outOfLine   = regexp.MustCompile("(?m)^[\\w ]+?\\*?(\\w+_L[0-9a-f]{16})\\([^;\n]*\\);\n((?:///.*\n)*)static inline [^\n(]*?(\\w+)\\(")
 	cFunction   = regexp.MustCompile("(?ms)^[a-zA-Z][^\n;{}]*?\\b(\\w+)\\([^;{}]*\\) (?:\\{ (.*?) \\}$|\\{\n(.*?)^\\})")
 	cName       = regexp.MustCompile("[A-Za-z_]\\w*")
-	stackStated = regexp.MustCompile("it takes at most (\\d+) bytes of stack; an unoptimized build takes more\\.\n((?:///.*\n)*)static inline bool (\\w+)\\(")
+	stackStated = regexp.MustCompile("it takes at most (\\d+) bytes of stack; an unoptimized build takes more\\.\n((?:///.*\n)*)static inline bool (\\w+_(?:Open|ScratchSize))\\(")
 	fileReader  = regexp.MustCompile(`(?m)^static inline bool \w+_(?:Open|ScratchSize)\(`)
 )
 
@@ -170,11 +171,10 @@ func (r stackRow) check(t *testing.T, p *ir.Package, most int) {
 	if n := len(fileReader.FindAllString(header, -1)); len(stated) != n || n < opens(t, p) {
 		t.Fatalf("%s states %d figures for %d opens and sizes", src, len(stated), n)
 	}
+	opens := map[string]int{}
 	for _, m := range stated {
-		said, err := strconv.Atoi(m[1])
-		if err != nil {
-			t.Fatal(err)
-		}
+		said := figure(t, m)
+		opens[strings.TrimSuffix(m[3], "Open")] = said
 		takes, levels := deepest(m[3], frame, r.graph, map[string]int{}), levelsIn(t, m[2])
 		t.Logf("%s %s: %s takes %d bytes, %d stated, %d of levels", r.row.Name, r.opt, m[3], takes, said, levels)
 		if takes == 0 || takes > said {
@@ -184,7 +184,17 @@ func (r stackRow) check(t *testing.T, p *ir.Package, most int) {
 			t.Errorf("%s is stated to take %d bytes beside its levels, more than %d", m[3], said-levels, most)
 		}
 	}
-	r.checkLevels(t, header, frame)
+	r.checkAccessors(t, header, opens, frame)
+}
+
+// figure is the number a comment's match m gives.
+func figure(t *testing.T, m []string) int {
+	t.Helper()
+	n, err := strconv.Atoi(m[1])
+	if err != nil {
+		t.Fatal(err)
+	}
+	return n
 }
 
 // levelsIn is the bytes a comment says hold a recursive value's levels, 0 when it says none do.
@@ -194,31 +204,54 @@ func levelsIn(t *testing.T, doc string) int {
 	if m == nil {
 		return 0
 	}
-	n, err := strconv.Atoi(m[1])
-	if err != nil || n%leastLevels != 0 {
-		t.Fatalf("%s: %v", m[0], err)
+	n := figure(t, m)
+	if n%leastLevels != 0 {
+		t.Fatal(m[0])
 	}
 	return n
 }
 
-// checkLevels fails each accessor of header that does not take the levels its comment states, one that states none and takes some, and one CBR-07 does not list.
-func (r stackRow) checkLevels(t *testing.T, header string, frame map[string]int) {
+// checkAccessors fails each accessor of header that takes more than its own comment states, or, where that states nothing, than its value's open, in opens by its container (DECISIONS 787 (6)); one that does not take the levels its comment states, or states no figure beside them; and one that holds levels and CBR-07 does not list.
+func (r stackRow) checkAccessors(t *testing.T, header string, opens, frame map[string]int) {
 	t.Helper()
 	for _, m := range outOfLine.FindAllStringSubmatch(header, -1) {
-		levels, takes := levelsIn(t, m[2]), deepest(m[1], frame, r.graph, map[string]int{})
-		if frame[m[1]] <= mergedFrame && !strings.Contains(r.row.Name, "clang") {
-			continue // gcc makes one of two equal functions a jump to the other
+		levels, takes, own := levelsIn(t, m[2]), deepest(m[1], frame, r.graph, map[string]int{}), atMost.FindStringSubmatch(m[2])
+		most := openOf(opens, m[3])
+		if own != nil {
+			most = figure(t, own)
 		}
-		if takes < levels || takes >= levels+leastLevels && !fileReader.MatchString("static inline bool "+m[3]+"(") { // what those take is stated
-			t.Errorf("%s %s: %s takes %d bytes, %d of them stated to hold levels", r.row.Name, r.opt, m[3], takes, levels)
+		merged := frame[m[1]] <= mergedFrame && !strings.Contains(r.row.Name, "clang") // gcc makes one of two equal functions a jump to the other
+		if takes > most || takes < levels && !merged {
+			t.Errorf("%s %s: %s takes %d bytes, %d stated, %d of them to hold levels", r.row.Name, r.opt, m[3], takes, most, levels)
 		}
-		if word := m[3][strings.LastIndex(m[3], "_")+1:]; levels > 0 && !levelled.MatchString(word) {
+		if word := m[3][strings.LastIndex(m[3], "_")+1:]; levels > 0 && (own == nil || !levelled.MatchString(word)) {
 			t.Errorf("%s holds levels", m[3])
 		}
 	}
 }
 
-// checkClasses fails each class of p whose checks, its own function and the largest of its parts, take more than the generator allots them.
+// openOf is the figure in opens of the value accessor is of, whose container's name is the longest that starts it: the snapshot's for an @reload value, which it opens, and the least for a function of no value, such as an enum's.
+func openOf(opens map[string]int, accessor string) int {
+	base, snapshot, least := "", 0, math.MaxInt
+	for _, name := range slices.Sorted(maps.Keys(opens)) {
+		if strings.HasPrefix(accessor, name) {
+			base = name // a longer one sorts after its own start
+		}
+		if strings.HasSuffix(name, "_Snapshot_") {
+			snapshot = opens[name]
+		}
+		least = min(least, opens[name])
+	}
+	switch {
+	case base != "":
+		return opens[base]
+	case snapshot != 0:
+		return snapshot
+	}
+	return least
+}
+
+// checkClasses fails each class of p whose checks, the fill of whose view or the step over whose values, its own function and the largest of its parts, takes more than the generator allots its checks: so an accessor, which calls one of them for each class inside another as the open does, takes no more than it.
 func (r stackRow) checkClasses(t *testing.T, p *ir.Package, frame map[string]int) {
 	t.Helper()
 	allotted, err := cgen.DataFrames(p, cEmit(p))
@@ -226,18 +259,24 @@ func (r stackRow) checkClasses(t *testing.T, p *ir.Package, frame map[string]int
 		t.Fatal(err)
 	}
 	for _, class := range slices.Sorted(maps.Keys(allotted)) {
-		name := p.Name + "_d_judge_" + strings.ReplaceAll(class, ".", "_")
-		own, part := frame[name], 0
-		for i := 1; ; i++ {
-			n, ok := frame[fmt.Sprintf("%s_%d", name, i)]
-			if !ok && i > 1 {
-				break
+		for _, stem := range []string{"judge", "fill", "skip"} {
+			name := p.Name + "_d_" + stem + "_" + strings.ReplaceAll(class, ".", "_")
+			if own, part := frame[name], largestPart(name, frame); own+part > allotted[class] {
+				t.Errorf("%s %s: the %s of %s takes %d bytes and %d in a part, %d allotted", r.row.Name, r.opt, stem, class, own, part, allotted[class])
 			}
-			part = max(part, n)
 		}
-		if own+part > allotted[class] {
-			t.Errorf("%s %s: the checks of %s take %d bytes and %d in a part, %d allotted", r.row.Name, r.opt, class, own, part, allotted[class])
+	}
+}
+
+// largestPart is the most bytes a part of function name takes, 0 for one that is not cut.
+func largestPart(name string, frame map[string]int) int {
+	most := 0
+	for i := 1; ; i++ {
+		n, ok := frame[fmt.Sprintf("%s_%d", name, i)]
+		if !ok && i > 1 {
+			return most
 		}
+		most = max(most, n)
 	}
 }
 
@@ -259,6 +298,15 @@ func TestCBinStack(t *testing.T) {
 			}
 		})
 	}
+}
+
+// CODEGEN.md §8a.12 CBR-07 (DECISIONS 787 (6)): the view of a record of many lists is filled in no more than its checks are allotted by gcc -Os, which under a trap keeps a place for each count declared in a block of its own.
+func TestCBinStackFlat(t *testing.T) {
+	t.Parallel()
+	b, dir := bigProject(t), t.TempDir()
+	writeInto(t, dir, b.c)
+	r := stackRow{b: b, dir: dir, row: rowNamed(t, "hosted gcc x86-64"), opt: "-Os", graph: b.calls(flatName)}.shared(t, flatName)
+	r.check(t, b.pkg(t, flatName), mostStack)
 }
 
 // CODEGEN.md §8a.12 CBR-07, §2.11 (DECISIONS 435): the figure holds on every reference row at -O2 and at -Os for records one in another whose checks are cut into parts, a part calling the ones below, for one whose parts keep words for its notes, and for a chain of short ones: a part's own frame is counted, and a level that holds on each row.
