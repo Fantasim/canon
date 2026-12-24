@@ -1,0 +1,10 @@
+    {
+        %[1]s %[2]s;
+        if (checking) memset(&%[2]s, 0x5a, sizeof %[2]s);
+        if (%[3]s(v, %[4]s, &%[2]s)) {
+%[5]s        } else {
+            put("~");
+            if (checking) {
+%[6]s            }
+        }
+    }

@@ -92,8 +92,8 @@ func knotEnums() string {
 	return b.String()
 }
 
-// built builds the project at dir through canon build, without writing; a finding fails t.
-func built(t *testing.T, dir string) *dataBuild {
+// built builds the project at dir through canon build, without writing; a finding whose code is not allowed fails t.
+func built(t *testing.T, dir string, allowed ...diag.Code) *dataBuild {
 	t.Helper()
 	proj, err := build.Open(build.OS(), dir, build.Options{Roots: map[string]string{"out": t.TempDir()}})
 	if err != nil {
@@ -103,7 +103,8 @@ func built(t *testing.T, dir string) *dataBuild {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if res := an.Result(); len(res.List) > 0 {
+	refused := func(f diag.Finding) bool { return !slices.Contains(allowed, f.Code) }
+	if res := an.Result(); slices.ContainsFunc(res.List, refused) {
 		var b strings.Builder
 		_ = diag.Render(&b, res.Files, res.List, diag.RenderOptions{})
 		t.Fatalf("%s does not check:\n%s", dir, b.String())
@@ -113,7 +114,9 @@ func built(t *testing.T, dir string) *dataBuild {
 		t.Fatal(err)
 	}
 	for _, f := range res.Findings.List {
-		t.Errorf("%s: %s %s", dir, f.Code, f.Message)
+		if refused(f) {
+			t.Errorf("%s: %s %s", dir, f.Code, f.Message)
+		}
 	}
 	p := &dataBuild{pkgs: an.IR(), c: map[string][]byte{}, bins: map[string][]byte{}}
 	for _, o := range res.Outputs {

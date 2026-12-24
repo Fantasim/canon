@@ -1,0 +1,3 @@
+static void %s(const %s *w) {
+    (void)w;
+%s}

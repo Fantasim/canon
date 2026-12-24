@@ -1,0 +1,159 @@
+// A test-only driver of a generated C data reader (ADR-0031 §5.2, CODEGEN.md §8a.12). It reads requests on stdin, one a line:
+// `<value> <path>`, and for a @reload value `<value> <path> <other>=<path> ...` with the file of every other value of the
+// snapshot. With no argument it prints for each `== <path>`, then `OK` and the verdict dump (CONFORMANCE.md §9.2) read through the
+// public accessors and checked against each other, or `ERR <text>`: the refusal as canon_bin_render writes it, `addr <row>` for a
+// row its key or id does not find, or the mark of an accessor that gives another value. With an argument:
+//   walk         reads every field of every row and prints nothing; `walk open` gives each open the whole static scratch, unasked
+//   walkmap      the same over the file mapped read-only; prints the process's Private_Dirty before the open and after the walk
+//   alloc        prints `== <path>`, `OK` or `ERR <text>`, and `alloc <bytes>`: what the driver allocated from the open to the
+//                end of the walk; the first file is a warm-up and must be accepted
+//   scan3 a b c  the least CPU time of one read of fields a, b and c of every row through Read
+//   array a b c  that of the same over an array of those fields built once from the reader, and over an array of whole views
+// But for the dump and alloc a refused file exits 1, its text on stderr, as a request without a path and a file that cannot be
+// read do in every mode; an unknown mode exits 2.
+#define _POSIX_C_SOURCE 200809L
+#include <limits.h>
+#include <signal.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+#if defined(__linux__)
+#include <fcntl.h>
+#include <sys/mman.h>
+#include <sys/stat.h>
+#include <unistd.h>
+#endif
+#include "%[1]s"
+
+enum { MODE_DUMP, MODE_WALK, MODE_WALKMAP, MODE_ALLOC, MODE_SCAN3, MODE_ARRAY };
+enum { FIELDS = 3, BATCHES = 5, SCRATCH_WORDS = 1 << 24, DEEP = 5 };
+
+/* The driver's state: its mode, whether an open is given the whole scratch, the fields a scan reads; the request's path, verdict and
+   first failed check; the text kept until the request ends, so that a second reading is compared with the first; what take gave, in
+   all, when the open began and from there to the walk's end; the scratch asked; the dirty memory; what a walk folds. */
+static struct {
+    int mode;
+    bool whole;
+    char **picked;
+    const char *path;
+    const char *failed;
+    bool ok;
+    char *text;
+    size_t used, room;
+    size_t taken, mark, spent;
+    size_t scratch;
+    long before, after;
+    uint64_t sum;
+} drv;
+static uint32_t scratch_words[SCRATCH_WORDS];
+static int nesting; /* how many elements hold the one being printed */
+
+static void stop(const char *what, const char *why) {
+    fflush(stdout);
+    fprintf(stderr, "%%s: %%s\n", what, why);
+    exit(1);
+}
+static void trapped(int sig) {
+    (void)sig;
+    fprintf(stderr, "%%s: %%s %%s\n", drv.path == NULL ? "" : drv.path, %[2]s, drv.failed == NULL ? "" : drv.failed);
+}
+/* Everything the driver allocates goes through take. */
+static void *take(void *old, size_t n) {
+    void *const p = realloc(old, n == 0u ? 1u : n);
+    if (p == NULL) stop(drv.path, %[3]s);
+    drv.taken += n;
+    return p;
+}
+
+static void room(size_t n) {
+    if (drv.used + n > drv.room) {
+        drv.room = 2u * (drv.used + n) + 4096u;
+        drv.text = take(drv.text, drv.room);
+    }
+}
+static void put_all(const char *s, size_t n) {
+    room(n);
+    memcpy(drv.text + drv.used, s, n);
+    drv.used += n;
+}
+static void put_c(char c) { put_all(&c, 1u); }
+static void put(const char *s) { put_all(s, strlen(s)); }
+static void put_u(unsigned long long x) {
+    char digits[24];
+    put_all(digits, (size_t)snprintf(digits, sizeof digits, "%%llu", x));
+}
+static void put_i(long long x) {
+    char digits[24];
+    put_all(digits, (size_t)snprintf(digits, sizeof digits, "%%lld", x));
+}
+static void put_hex(uint64_t x, unsigned digits) {
+    static const char hex[] = "0123456789abcdef";
+    while (digits > 0u) {
+        digits--;
+        put_c(hex[(x >> (4u * digits)) & 15u]);
+    }
+}
+static uint64_t bits_of(double x) {
+    uint64_t b;
+    memcpy(&b, &x, sizeof b);
+    return b;
+}
+static uint32_t bits_of_f32(float x) {
+    uint32_t b;
+    memcpy(&b, &x, sizeof b);
+    return b;
+}
+static void put_f64(double x) {
+    put_c('f');
+    put_hex(bits_of(x), 16u);
+}
+static void put_f32(float x) {
+    put_c('f');
+    put_hex((uint64_t)bits_of_f32(x), 8u);
+}
+/* The first failed check of a request is its verdict; the reading goes on to its end. */
+static void fail(const char *what) {
+    if (drv.failed == NULL) drv.failed = what;
+}
+static void lost(uint32_t row) {
+    static char where[64];
+    if (drv.failed == NULL) snprintf(where, sizeof where, "addr %%lu", (unsigned long)row);
+    fail(where);
+}
+static void put_s(canon_str s) {
+    size_t i;
+    if (s.ptr == NULL) {
+        fail("!NULL string");
+        return;
+    }
+    put_c('s');
+    for (i = 0u; i < s.len; i++) put_hex((uint64_t)(unsigned char)s.ptr[i], 2u);
+}
+/* What is printed so far, in bytes; what is printed from a on, taken back; the text from a to b, which the text from b on must repeat and is taken back. */
+static size_t printed(void) { return drv.used; }
+static void forget(size_t a) { drv.used = a; }
+static void repeats(size_t a, size_t b, const char *what) {
+    if (drv.used - b != b - a || (b > a && memcmp(drv.text + a, drv.text + b, b - a) != 0)) fail(what);
+    drv.used = b;
+}
+static bool same_text(canon_str a, canon_str b) { return a.len == b.len && memcmp(a.ptr, b.ptr, a.len) == 0; }
+/* Whether element i of n is read by its index too: the first and the last, those of a value that nests without bound to a few levels. */
+static bool twice(uint32_t i, uint32_t n, bool deep) { return (i == 0u || i + 1u == n) && (!deep || nesting < DEEP); }
+
+/* What a walk reads, folded: a string eight bytes at a time, every byte of it. */
+static void fold(uint64_t x) { drv.sum += x; }
+static void fold_f64(double x) { fold(bits_of(x)); }
+static void fold_f32(float x) { fold((uint64_t)bits_of_f32(x)); }
+static void fold_s(canon_str s) {
+    uint64_t sum = (uint64_t)s.len;
+    uint64_t word;
+    size_t i = 0u;
+    for (; s.len - i >= sizeof word; i += sizeof word) {
+        memcpy(&word, s.ptr + i, sizeof word);
+        sum += word;
+    }
+    for (; i < s.len; i++) sum += (uint64_t)(unsigned char)s.ptr[i];
+    fold(sum);
+}
+

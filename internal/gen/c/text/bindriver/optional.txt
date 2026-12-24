@@ -1,0 +1,13 @@
+    {
+        %[1]s %[2]s;
+        bool %[3]s;
+        if (checking) memset(&%[2]s, 0x5a, sizeof %[2]s);
+        %[3]s = %[4]s, &%[2]s);
+        if (checking && %[3]s != (%[5]s)) fail("!Get");
+        if (%[3]s) {
+%[6]s        } else {
+            put("~");
+            if (checking) {
+%[7]s            }
+        }
+    }

@@ -1,0 +1,5 @@
+static bool %[1]s(canon_str key, int64_t x) {
+    static const struct define_row rows[] = {
+%[2]s    };
+    return defines(rows, sizeof rows / sizeof rows[0], key, x);
+}

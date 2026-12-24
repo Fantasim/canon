@@ -1,0 +1,5 @@
+static bool open_%[1]s(%[2]s *c, const struct file *f, canon_bin_error *err) {
+    size_t need = sizeof scratch_words;
+    if (!drv.whole) (void)%[3]s(f->bytes, f->len, &need, err);
+    return %[4]s(c, f->bytes, f->len, scratch(need), need, err);
+}

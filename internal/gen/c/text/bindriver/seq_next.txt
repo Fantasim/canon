@@ -1,0 +1,1 @@
+        if (!%s(v, &cur, %s&x)) fail("!Next");

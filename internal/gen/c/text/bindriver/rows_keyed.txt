@@ -1,0 +1,10 @@
+    uint32_t i;
+    for (i = 0u; i < %[1]s(v); i++) {
+        const %[2]s row = %[3]s(v, i);
+%[4]s        put("\n");
+    }
+    put("K:\n");
+    for (i = 0u; checking && i < %[1]s(v); i++) {
+        const %[2]s row = %[3]s(v, i);
+%[5]s%[6]s        put("\n");
+%[7]s    }

@@ -1,0 +1,140 @@
+/* Opens and reads the files of one request; false for a value the driver does not know. */
+static bool run(const char *value, char *rest) {
+%[1]s    (void)value;
+    (void)rest;
+    return false;
+}
+
+static void status(void) {
+    size_t i;
+    printf("== %%s\n", drv.path);
+    if (drv.ok) {
+        fputs("OK\n", stdout);
+        return;
+    }
+    fputs("ERR ", stdout);
+    for (i = 0u; i < drv.used; i++) {
+        const char c = drv.text[i];
+        if (c == '\\') fputs("\\\\", stdout);
+        else if (c == '\n') fputs("\\n", stdout);
+        else if (c == '\r') fputs("\\r", stdout);
+        else fputc(c, stdout);
+    }
+    fputc('\n', stdout);
+}
+static void step(char *line, bool first) {
+    char *const at = strchr(line, ' ');
+    if (at == NULL) {
+        stop(line, %[2]s);
+        return;
+    }
+    *at = '\0';
+    drv.path = at + 1;
+    drv.failed = NULL;
+    drv.ok = true;
+    drv.used = drv.scratch = drv.spent = 0u;
+    nesting = 0;
+    if (!run(line, at + 1)) {
+        drv.ok = false;
+        put(%[3]s);
+        put(line);
+    }
+    if (drv.failed != NULL) {
+        drv.ok = false;
+        drv.used = 0u;
+        put(drv.failed);
+    }
+    if (!drv.ok && drv.mode != MODE_DUMP && (drv.mode != MODE_ALLOC || first)) {
+        put_c('\0');
+        stop(drv.path, drv.text);
+    }
+    switch (drv.mode) {
+    case MODE_DUMP:
+        status();
+        if (drv.ok) fwrite(drv.text, 1u, drv.used, stdout);
+        break;
+    case MODE_ALLOC:
+        status();
+        printf("alloc %%lu\n", (unsigned long)drv.spent);
+        break;
+    case MODE_WALKMAP:
+        printf("walkmap before_kb=%%ld after_kb=%%ld scratch=%%lu\n", drv.before, drv.after, (unsigned long)drv.scratch);
+        break;
+    default:
+        break;
+    }
+}
+static bool chosen(int argc, char **argv) {
+    static const struct {
+        const char *name;
+        int mode, args;
+    } modes[] = {
+        {"walk", MODE_WALK, 2},
+        {"alloc", MODE_ALLOC, 2},
+        {"scan3", MODE_SCAN3, 2 + FIELDS},
+        {"array", MODE_ARRAY, 2 + FIELDS},
+#if defined(__linux__)
+        {"walkmap", MODE_WALKMAP, 2},
+#endif
+    };
+    size_t i;
+    if (argc < 2) return true;
+    if (argc == 3 && strcmp(argv[1], "walk") == 0 && strcmp(argv[2], "open") == 0) {
+        drv.mode = MODE_WALK;
+        drv.whole = true;
+        return true;
+    }
+    for (i = 0u; i < sizeof modes / sizeof modes[0]; i++) {
+        if (argc == modes[i].args && strcmp(argv[1], modes[i].name) == 0) {
+            drv.mode = modes[i].mode;
+            drv.picked = argv + 2;
+            return true;
+        }
+    }
+    return false;
+}
+
+int main(int argc, char **argv) {
+    static char line[1 << 16];
+    bool first = true;
+    volatile uint64_t kept = 0u;
+    (void)&put_i;
+    (void)&put_u;
+    (void)&put_s;
+    (void)&put_f32;
+    (void)&put_f64;
+    (void)&fold_s;
+    (void)&fold_f32;
+    (void)&fold_f64;
+    (void)&lost;
+    (void)&printed;
+    (void)&forget;
+    (void)&repeats;
+    (void)&same_text;
+    (void)&twice;
+    (void)&load;
+    (void)&load_all;
+    (void)&unload;
+    (void)&scratch;
+    (void)&begin;
+    (void)&end;
+    (void)&refuse;
+    (void)&timed;
+    (void)&packed_scan;
+    if (!chosen(argc, argv)) {
+        fprintf(stderr, "%%s%%s\n", %[4]s, argv[1]);
+        return 2;
+    }
+    if (signal(SIGABRT, trapped) == SIG_ERR) return 1;
+    while (fgets(line, (int)sizeof line, stdin) != NULL) {
+        const size_t n = strcspn(line, "\n");
+        if (line[n] != '\n' && !feof(stdin)) stop(line, %[5]s);
+        line[n] = '\0';
+        step(line, first);
+        first = false;
+        kept = drv.sum;
+    }
+    (void)kept;
+    free(drv.text);
+    return fflush(stdout) == 0 && ferror(stdout) == 0 ? 0 : 1;
+}

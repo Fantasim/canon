@@ -1,0 +1,7 @@
+    canon_cursor cur;
+    %[1]s x;
+    if (checking) {
+        memset(&x, 0x5a, sizeof x);
+        memset(&cur, 0x5a, sizeof cur);
+    }
+    %[2]s(v, l, &cur);

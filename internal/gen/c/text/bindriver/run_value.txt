@@ -1,0 +1,15 @@
+static void run_%[1]s(const char *path) {
+    struct file f;
+    %[2]s c;
+    canon_bin_error err;
+    bool ok;
+    load(&f, path);
+    memset(&c, 0x5a, sizeof c);
+    memset(&err, 0x5a, sizeof err);
+    begin();
+    ok = %[3]s;
+    if (ok) read_%[1]s(&c);
+    end();
+    if (!ok) refuse(&err, %[4]s);
+    unload(&f);
+}

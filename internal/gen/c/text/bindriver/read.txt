@@ -1,0 +1,5 @@
+static void read_%[1]s(const %[2]s *v) {
+    if (drv.mode == MODE_DUMP) drv_dump_rows_%[1]s(v);
+    else if (drv.mode < MODE_SCAN3) drv_walk_rows_%[1]s(v);
+    else %[3]s;
+}

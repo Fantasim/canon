@@ -1,0 +1,4 @@
+    if (checking) {
+        memset(&x, 0x5a, sizeof x);
+        if (%s(v, &cur, %s&x)) fail("!Next past");
+    }

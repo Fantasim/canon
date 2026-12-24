@@ -1,0 +1,34 @@
+/* The least CPU time of one run of scan, in nanoseconds, over batches of runs that take a clock's hundredth of a second each. */
+static double timed(uint64_t (*scan)(const void *), const void *job, unsigned long *runs) {
+    uint64_t (*volatile call)(const void *) = scan;
+    double least = 0.0;
+    unsigned long i;
+    int batch;
+    *runs = 1u;
+    for (batch = 0; batch < BATCHES;) {
+        const clock_t from = clock();
+        clock_t took;
+        for (i = 0u; i < *runs; i++) drv.sum = call(job);
+        took = clock() - from;
+        if (took < CLOCKS_PER_SEC / 100 && batch == 0) {
+            *runs *= 2u;
+            continue;
+        }
+        if (batch == 0 || (double)took < least) least = (double)took;
+        batch++;
+    }
+    return least * 1e9 / (double)CLOCKS_PER_SEC / (double)*runs;
+}
+/* An array of the picked fields of every row. */
+struct packed {
+    const uint64_t *fields;
+    size_t rows;
+};
+static uint64_t packed_scan(const void *job) {
+    const struct packed *const j = job;
+    uint64_t sum = 0u;
+    size_t i;
+    for (i = 0u; i < j->rows; i++) sum += j->fields[FIELDS * i] + j->fields[FIELDS * i + 1u] + j->fields[FIELDS * i + 2u];
+    return sum;
+}
+

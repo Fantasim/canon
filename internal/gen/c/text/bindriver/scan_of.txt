@@ -1,0 +1,1 @@
+static uint64_t field_%[1]s_%[2]d(const %[3]s *x) { return %[4]s; }

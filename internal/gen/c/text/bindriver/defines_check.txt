@@ -1,0 +1,1 @@
+    if (checking && ((%[1]s) ? %[2]s != 0 : !%[3]s(%[4]s, %[2]s))) fail("!define value");

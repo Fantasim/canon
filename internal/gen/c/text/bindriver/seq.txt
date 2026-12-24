@@ -1,0 +1,8 @@
+static void %[1]s(const %[2]s *v, %[3]s l) {
+    const uint32_t n = %[4]s(v, l);
+    uint32_t i;
+%[5]s    put("%[6]s");
+    for (i = 0u; i < n; i++) {
+%[7]s        put("%[8]s");
+    }
+%[9]s}

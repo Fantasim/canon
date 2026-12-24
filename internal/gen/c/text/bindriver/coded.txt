@@ -1,0 +1,2 @@
+        if (%[1]s(v, %[2]s(v, row)).i_ != i) lost(i);
+        if (!same_text(%[3]s(%[2]s(v, row)), key)) fail("!GetId");

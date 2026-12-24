@@ -1,0 +1,5 @@
+    if (checking && %[1]s) != (%[2]s)) fail("!Get");
+    if (%[1]s)) {
+%[3]s    } else {
+        put("~");
+    }

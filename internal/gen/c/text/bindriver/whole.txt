@@ -1,0 +1,3 @@
+    if (checking) {
+%s    } else {
+%s    }

@@ -1,0 +1,4 @@
+    if (checking) {
+        i = 77u;
+        if (%s(v, l, canon_str_of("\001 none"), &i) || i != n) fail("!Find a miss");
+    }

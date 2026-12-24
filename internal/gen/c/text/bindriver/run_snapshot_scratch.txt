@@ -1,0 +1,5 @@
+static bool snapshot_open(%[1]s *s, const %[2]s *in, canon_bin_error *err) {
+    size_t need = sizeof scratch_words;
+    if (!drv.whole) (void)%[3]s(in, &need, err);
+    return %[4]s(s, in, scratch(need), need, err);
+}

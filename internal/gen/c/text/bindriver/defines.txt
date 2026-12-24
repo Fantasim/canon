@@ -1,0 +1,20 @@
+struct define_row {
+    const char *name;
+    int64_t value;
+};
+/* Whether key is the define of value x: rows is sorted by name. */
+static bool defines(const struct define_row *rows, size_t n, canon_str key, int64_t x) {
+    size_t low = 0u;
+    while (n > 0u) {
+        const size_t half = n / 2u;
+        const int c = canon_str_cmp(canon_str_of(rows[low + half].name), key);
+        if (c == 0) return rows[low + half].value == x;
+        if (c < 0) {
+            low += half + 1u;
+            n -= half + 1u;
+        } else {
+            n = half;
+        }
+    }
+    return false;
+}

@@ -149,6 +149,14 @@ var (
 	binLevelParameter   = parameter{"uint32_t *w", "w"}
 )
 
+// A data driver's collections: what opens each kind but a list, and the accessor by index of an element or of a pair's value, the one filling a view for a class.
+var (
+	bdOpens     = map[types.Kind]string{types.Map: mapOpen, types.Table: tableOpen}
+	bdElemWords = map[bdElemWord]string{
+		{}: cruntime.CAt, {view: true}: cruntime.CReadAt, {pair: true}: cruntime.CValueAt, {pair: true, view: true}: cruntime.CReadValueAt,
+	}
+)
+
 // binCarried are what a step over a value is passed on: the end of the bytes, where the levels of a recursive value go, and how many may.
 var binCarried = []parameter{binEndParameter, binLevelsParameter, binLeftParameter}
 

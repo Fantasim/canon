@@ -1,0 +1,22 @@
+static void snapshot_run(const char *value, char *rest) {
+    static const char *const names[] = {%[1]s};
+    static const char *const labels[] = {%[2]s};
+    enum { FILES = %[3]d };
+    struct file files[FILES];
+    %[4]s s;
+    %[5]s in;
+    canon_bin_error err;
+    size_t i;
+    bool ok;
+    load_all(files, names, FILES, value, rest);
+    memset(&s, 0x5a, sizeof s);
+    memset(&err, 0x5a, sizeof err);
+%[6]s    together = &s;
+    begin();
+    ok = %[7]s;
+    if (ok) {
+%[8]s    }
+    end();
+    if (!ok) refuse(&err, labels[err.value < FILES ? err.value : 0u]);
+    for (i = 0u; i < FILES; i++) unload(&files[i]);
+}

@@ -1,0 +1,5 @@
+    %[1]s x;
+    if (checking) memset(&x, 0x5a, sizeof x);
+    %[2]s(v, &x);
+    %[3]s(v, &x);
+    put("\n");

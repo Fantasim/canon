@@ -1,0 +1,1 @@
+    { %s r; r.i_ = 77u; if (%s(v, canon_str_of("\001 none"), &r) || r.i_ != 0u) fail("!miss"); }

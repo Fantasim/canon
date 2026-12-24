@@ -1,0 +1,4 @@
+    if (strcmp(value, %s) == 0) {
+        %s(%s);
+        return true;
+    }

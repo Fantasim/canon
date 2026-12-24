@@ -1,0 +1,7 @@
+    if (checking && nesting < 5) {
+        int c;
+        for (c = -2; c < 300; c += c < 12 ? 1 : 41) {
+            i = 77u;
+            if (%s(v, l, (%s)c, &i) ? i >= n : i != n) fail("!Find a miss");
+        }
+    }

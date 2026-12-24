@@ -1,0 +1,4 @@
+        if (checking && twice(i, n, false)) {
+            uint32_t at = 77u;
+            if (!%s(v, l, %s, &at) || at != i) fail("!Find");
+        }

@@ -30,3 +30,19 @@ const (
 
 	fmtLevelState = "%w: %s needs %d, for %d classes on its cycle, a class read in %d functions and %d places to go on from below one"
 )
+
+// What a data driver says of a request it does not serve, a file it does not read, and a reader that traps (ADR-0031 §5.2).
+const (
+	driverUnknownText = "no such value "
+	driverModeText    = "no such mode "
+	driverNoPathText  = "a request without a path"
+	driverUnreadText  = "a file it cannot read"
+	driverTrappedText = "the reader trapped"
+	driverMemoryText  = "out of memory"
+	driverOtherText   = "names no value of the snapshot, or one given before"
+	driverMissingText = "no file of another value of its snapshot"
+	driverScratchText = "needs more scratch than the driver holds"
+	driverLongText    = "a request too long"
+	driverFieldText   = "no field of one value to scan"
+	driverScanText    = "no rows to scan"
+)

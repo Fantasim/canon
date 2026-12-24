@@ -1,0 +1,1 @@
+    if (%shas_[%d] != 0u) fail("!zero has");

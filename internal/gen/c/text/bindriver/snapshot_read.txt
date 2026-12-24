@@ -1,0 +1,1 @@
+        if (strcmp(value, names[%d]) == 0) read_%s(%s(&s));

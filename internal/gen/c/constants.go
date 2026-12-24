@@ -457,3 +457,32 @@ const (
 	binLost, binUnlostFormat                                   = "p == NULL", "if (%s) CANON_C_TRAP();"
 	binCursorPlace, binCursorValues, binSteppedPlace           = "cur->p_", "cur->q_", "pp"
 )
+
+// A data driver's names and one-line texts (ADR-0031 §5.2): a function written for the dump and for the walk, the stems of its functions, what opens a value or a snapshot, the tests of a member, a key and an arm, a collection's opening.
+const (
+	bdNamedFormat                = "AS(%s)"
+	bdRowsPrefix, bdSeqPrefix    = "rows_", "seq_"
+	bdZeroPrefix                 = "zeroed_"
+	bdDefinesPrefix              = "holds_"
+	bdDefineRowFormat            = "        {%s, %s},\n"
+	bdRunPrefix, bdRest          = "run_", "rest"
+	bdOpenPrefix, bdOpenFileArgs = "open_", "(&c, &f, &err)"
+	bdOpenArgs                   = "(&c, f.bytes, f.len, &err)"
+	bdSnapshotRun, bdValueRest   = "snapshot_run", "value, rest"
+	bdSnapshotOpen               = "snapshot_open"
+	bdSnapshotArgs               = "(&s, &in, &err)"
+	bdTogether, bdTogetherFormat = "together", "static const %s *together;\n"
+	bdUnlessFormat               = "!same_text(%s, canon_str_of(%s)) && "
+	bdHasFormat                  = "(%shas_[%d] & %du) != 0u"
+	bdCallOpen                   = "("
+	bdNoText                     = ".len == 0u"
+	bdOtherArmFormat             = "(int)%s != %d"
+	bdKeyVar                     = "key"
+	bdDiffers, bdLater           = "!=", ">"
+	bdNextKeyArg                 = "&k, "
+	bdAtFormat                   = "%s(v, l, i)"
+	bdListOpen, bdMaskOpen       = "[", "B"
+	bdScanCallFormat             = "scan_%s(v)"
+	bdNoScanFormat               = "stop(drv.path, %s)"
+	bdBitsFormat, bdLengthFormat = "bits_of((double)%s)", "(uint64_t)%s.len"
+)

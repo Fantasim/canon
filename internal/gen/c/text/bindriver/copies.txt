@@ -1,0 +1,23 @@
+%[1]s
+#define checking 1
+#define AS(name) drv_dump_##name
+%[2]s
+#undef checking
+#undef AS
+#define checking 0
+#define AS(name) drv_walk_##name
+#define put(s) ((void)0)
+#define put_u(x) fold((uint64_t)(x))
+#define put_i(x) fold((uint64_t)(x))
+#define put_s(s) fold_s(s)
+#define put_f64(x) fold_f64(x)
+#define put_f32(x) fold_f32(x)
+%[2]s
+#undef checking
+#undef AS
+#undef put
+#undef put_u
+#undef put_i
+#undef put_s
+#undef put_f64
+#undef put_f32

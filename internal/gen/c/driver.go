@@ -37,8 +37,11 @@ var (
 //go:embed text/driver.txt
 var driverText string
 
-// DriverSource is the test-only C twin of cppgen.BakedDriverSource for p's baked emit c (CODEGEN.md §8a.11 CT-02, CT-03, CT-09, CT-13, CT-14): per selected value `== <package>.<value>` and its CONFORMANCE.md §9.2 dump read through the getters and checked against Read and the views; `traps` lists its trap probes.
+// DriverSource is the test-only C twin of cppgen.BakedDriverSource for p's baked emit c (CODEGEN.md §8a.11 CT-02, CT-03, CT-09, CT-13, CT-14): per selected value `== <package>.<value>` and its CONFORMANCE.md §9.2 dump read through the getters and checked against Read and the views; `traps` lists its trap probes; for a data emit, the driver of its binary reader (binDriverSource).
 func DriverSource(p *ir.Package, e *ir.Emit) ([]ir.File, error) {
+	if e != nil && e.Mode == ir.ModeData {
+		return binDriverSource(p, e)
+	}
 	d, err := newDriver(p, e)
 	if err != nil {
 		return nil, err

@@ -1,0 +1,11 @@
+        {
+            const size_t %[1]s = printed();
+            if (checking) nesting++;
+%[2]s            if (checking && twice(i, n, %[3]s)) {
+                const size_t %[4]s = printed();
+                %[5]s %[6]s;
+                memset(&%[6]s, 0x5a, sizeof %[6]s);
+%[7]s%[8]s                repeats(%[1]s, %[4]s, "!%[9]s");
+%[10]s            }
+            if (checking) nesting--;
+        }

@@ -1,0 +1,9 @@
+        {
+            const size_t a = printed();
+%[1]s            if (checking && twice(i, n, false)) {
+                const size_t b = printed();
+                k = %[2]s(v, l, i);
+%[3]s                repeats(a, b, "!KeyAt");
+            }
+            put("=");
+%[4]s        }

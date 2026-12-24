@@ -1,0 +1,144 @@
+struct file {
+    uint8_t *block;
+    const uint8_t *bytes;
+    size_t len;
+};
+#if defined(__linux__)
+/* The kB of the process's pages it alone wrote, by the kernel's own count. */
+static long dirty(void) {
+    static const char word[] = "Private_Dirty:";
+    static const char rollup[] = "/proc/self/smaps_rollup";
+    static char block[8192];
+    size_t n = 0u;
+    const char *at;
+    const int fd = open(rollup, O_RDONLY);
+    if (fd < 0) stop(rollup, %[2]s);
+    while (n < sizeof block - 1u) {
+        const ssize_t got = read(fd, block + n, sizeof block - 1u - n);
+        if (got <= 0) break;
+        n += (size_t)got;
+    }
+    close(fd);
+    block[n] = '\0';
+    at = strstr(block, word);
+    if (at == NULL) stop(rollup, %[2]s);
+    return strtol(at + sizeof word - 1u, NULL, 10);
+}
+/* The pages of a file not yet written back count as dirty in the one process that maps them, whoever wrote them: the program's own and
+   a request's are written back before they are counted. On a tmpfs they never are, and the count holds them. */
+static void settle(void) {
+    const int fd = open("/proc/self/exe", O_RDONLY);
+    if (fd < 0) return;
+    (void)fsync(fd);
+    close(fd);
+}
+static void map(struct file *f, const char *path) {
+    struct stat st;
+    const int fd = open(path, O_RDONLY);
+    if (fd < 0 || fstat(fd, &st) != 0 || !S_ISREG(st.st_mode)) stop(path, %[2]s);
+    settle();
+    (void)fsync(fd);
+    f->len = (size_t)st.st_size;
+    f->bytes = (const uint8_t *)"";
+    if (f->len != 0u) {
+        void *const at = mmap(NULL, f->len, PROT_READ, MAP_PRIVATE, fd, 0);
+        if (at == MAP_FAILED) stop(path, %[2]s);
+        f->block = at;
+        f->bytes = f->block;
+    }
+    close(fd);
+}
+#endif
+/* A file whole, in a block of its size and one byte: a dump reads it at an odd address, up to the block's end, so that a sanitizer sees a misaligned read and one past it. */
+static void load(struct file *f, const char *path) {
+    FILE *in;
+    long n = -1;
+    size_t from;
+    f->block = NULL;
+#if defined(__linux__)
+    if (drv.mode == MODE_WALKMAP) {
+        map(f, path);
+        return;
+    }
+#endif
+    in = fopen(path, "rb");
+    if (in == NULL) {
+        stop(path, %[2]s);
+        return;
+    }
+    if (fseek(in, 0L, SEEK_END) == 0) n = ftell(in);
+    if (n < 0 || n == LONG_MAX || fseek(in, 0L, SEEK_SET) != 0) stop(path, %[2]s);
+    f->len = (size_t)n;
+    f->block = take(NULL, f->len + 1u);
+    from = drv.mode == MODE_DUMP ? 1u : 0u;
+    if (fread(f->block + from, 1u, f->len, in) != f->len) stop(path, %[2]s);
+    f->bytes = f->block + from;
+    fclose(in);
+}
+static void unload(struct file *f) {
+#if defined(__linux__)
+    if (drv.mode == MODE_WALKMAP) {
+        if (f->block != NULL) munmap(f->block, f->len);
+        return;
+    }
+#endif
+    free(f->block);
+}
+/* The files of a snapshot of count values, from `<path> <other>=<path> ...`: value's, then each other's, once. */
+static void load_all(struct file *files, const char *const *names, size_t count, const char *value, char *rest) {
+    size_t i, left = count;
+    const char *name = value;
+    for (i = 0u; i < count; i++) files[i].bytes = NULL;
+    while (rest != NULL) {
+        char *const next = strchr(rest, ' ');
+        char *path = rest;
+        if (next != NULL) *next = '\0';
+        if (left != count) {
+            path = strchr(rest, '=');
+            if (path == NULL) {
+                stop(rest, %[1]s);
+                return;
+            }
+            *path++ = '\0';
+            name = rest;
+        }
+        for (i = 0u; i < count && strcmp(names[i], name) != 0; i++) continue;
+        if (i == count || files[i].bytes != NULL) {
+            stop(name, %[3]s);
+            return;
+        }
+        load(&files[i], path);
+        left--;
+        rest = next == NULL ? NULL : next + 1;
+    }
+    if (left != 0u) stop(drv.path, %[4]s);
+}
+
+/* The scratch of an open: the last need bytes of the static buffer, so that a sanitizer sees a word past them. */
+static uint32_t *scratch(size_t need) {
+    if (need > sizeof scratch_words || need %% sizeof scratch_words[0] != 0u) stop(drv.path, %[5]s);
+    drv.scratch = need;
+    return scratch_words + (SCRATCH_WORDS - need / sizeof scratch_words[0]);
+}
+/* What is measured of a request: from its open to the end of its walk. */
+static void begin(void) {
+#if defined(__linux__)
+    if (drv.mode == MODE_WALKMAP) drv.before = dirty();
+#endif
+    drv.mark = drv.taken;
+}
+static void end(void) {
+    drv.spent = drv.taken - drv.mark;
+#if defined(__linux__)
+    if (drv.mode == MODE_WALKMAP) drv.after = dirty();
+#endif
+}
+static void refuse(const canon_bin_error *err, const char *label) {
+    const size_t n = canon_bin_render(err, label, NULL, 0u);
+    drv.used = 0u;
+    drv.ok = false;
+    room(n + 1u);
+    if (canon_bin_render(err, label, drv.text, n + 1u) != n) fail("!render");
+    drv.used = n;
+}
+

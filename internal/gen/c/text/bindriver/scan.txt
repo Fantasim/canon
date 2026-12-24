@@ -1,0 +1,72 @@
+%[1]stypedef uint64_t (*of_%[2]s)(const %[3]s *x);
+struct job_%[2]s {
+    const %[4]s *v;
+    of_%[2]s of[FIELDS];
+    const %[3]s *views;
+};
+static uint64_t reads_of_%[2]s(const void *job) {
+    const struct job_%[2]s *const j = job;
+    uint64_t sum = 0u;
+    uint32_t i;
+    for (i = 0u; i < %[5]s(j->v); i++) {
+        %[3]s x;
+        %[6]s(j->v, %[7]s(j->v, i), &x);
+        sum += j->of[0](&x) + j->of[1](&x) + j->of[2](&x);
+    }
+    return sum;
+}
+static uint64_t views_of_%[2]s(const void *job) {
+    const struct job_%[2]s *const j = job;
+    uint64_t sum = 0u;
+    uint32_t i;
+    for (i = 0u; i < %[5]s(j->v); i++) sum += j->of[0](&j->views[i]) + j->of[1](&j->views[i]) + j->of[2](&j->views[i]);
+    return sum;
+}
+static void scan_%[2]s(const %[4]s *v) {
+    static const struct {
+        const char *name;
+        of_%[2]s of;
+    } fields[] = {
+%[8]s    };
+    const uint32_t rows = %[5]s(v);
+    struct job_%[2]s j;
+    struct packed p;
+    unsigned long runs;
+    uint64_t *eager;
+    %[3]s *views;
+    clock_t took;
+    double least;
+    size_t i, k;
+    j.v = v;
+    for (k = 0u; k < FIELDS; k++) {
+        j.of[k] = NULL;
+        for (i = 0u; i < sizeof fields / sizeof fields[0]; i++) {
+            if (strcmp(fields[i].name, drv.picked[k]) == 0) j.of[k] = fields[i].of;
+        }
+        if (j.of[k] == NULL) stop(drv.picked[k], %[9]s);
+    }
+    if (drv.mode == MODE_SCAN3) {
+        least = timed(reads_of_%[2]s, &j, &runs);
+        printf("scan3 rows=%%lu runs=%%lu cpu_ns=%%.0f sum=%%llu\n", (unsigned long)rows, runs, least, (unsigned long long)drv.sum);
+        return;
+    }
+    eager = take(NULL, FIELDS * sizeof *eager * rows);
+    took = clock();
+    for (i = 0u; i < rows; i++) {
+        %[3]s x;
+        %[6]s(v, %[7]s(v, (uint32_t)i), &x);
+        for (k = 0u; k < FIELDS; k++) eager[FIELDS * i + k] = j.of[k](&x);
+    }
+    took = clock() - took;
+    views = take(NULL, sizeof *views * rows);
+    for (i = 0u; i < rows; i++) %[6]s(v, %[7]s(v, (uint32_t)i), &views[i]);
+    j.views = views;
+    p.fields = eager;
+    p.rows = rows;
+    least = timed(views_of_%[2]s, &j, &runs);
+    printf("array rows=%%lu views_ns=%%.0f build_ns=%%.0f", (unsigned long)rows, least, (double)took * 1e9 / (double)CLOCKS_PER_SEC);
+    least = timed(packed_scan, &p, &runs);
+    printf(" runs=%%lu cpu_ns=%%.0f sum=%%llu\n", runs, least, (unsigned long long)drv.sum);
+    free(views);
+    free(eager);
+}

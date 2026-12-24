@@ -1,0 +1,2 @@
+    in.%[1]s = files[%[3]d].bytes;
+    in.%[2]s = files[%[3]d].len;

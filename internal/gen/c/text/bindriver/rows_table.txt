@@ -1,0 +1,20 @@
+    uint32_t i;
+    for (i = 0u; i < %[1]s(v); i++) {
+        const %[2]s row = %[3]s(v, i);
+        (void)row;
+%[4]s        put("\n");
+    }
+    put("K:\n");
+    for (i = 0u; i < %[1]s(v); i++) {
+        const %[2]s row = %[3]s(v, i);
+        const canon_str key = %[5]s(v, row);
+        put_s(key);
+        put("\n");
+        if (checking) {
+%[6]s        }
+    }
+    put("R:");
+    for (i = 0u; i < %[1]s(v); i++) put_u(%[7]s(v, %[3]s(v, i)) ? 1u : 0u);
+    put("\n");
+    if (checking) {
+%[8]s    }
