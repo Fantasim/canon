@@ -58,7 +58,7 @@ type binExe struct {
 	start     func(mode ...string) *exec.Cmd
 }
 
-// values are the values of p the emit of e selects, which its driver opens: a @reload value has no public Open in Go and C++ (CODEGEN.md §5.9), which read it through its snapshot's Load and Reload; TypeScript opens it with open<V>.
+// values are the values of p the emit of e selects, which its driver opens: a @reload value has no public Open in Go, C++ and C (CODEGEN.md §5.9), which read it through its snapshot's Load and Reload; TypeScript opens it with open<V>.
 func (x *binExe) values(t *testing.T) []*ir.Value {
 	t.Helper()
 	vs, err := ir.EmitValues(x.p, x.e)
@@ -79,13 +79,13 @@ func (x *binExe) drive(reqs []bindiff.Request, mode ...string) ([]bindiff.Result
 // exesOf holds, per project, the memo of its drivers.
 var exesOf sync.Map
 
-// readers are the drivers of every package of b with a data emit, in package, then target order: Go, C++ with g++ and clang++ at -O2 and under the sanitizers, TypeScript.
+// readers are the drivers of every package of b with a data emit, in package, then target order: Go, C++ with g++ and clang++ at -O2 and under the sanitizers, C with gcc and clang at -O2 and under the sanitizers, TypeScript.
 func (b *binBuilt) readers(t *testing.T) []*binExe {
 	t.Helper()
 	v, _ := exesOf.LoadOrStore(b, &memo.Memo[[]*binExe]{})
 	exes := v.(*memo.Memo[[]*binExe]).Get(t, "the drivers", func() []*binExe {
 		tc := b.tsToolchain(t)
-		return slices.Concat(b.goExes(t), b.cppExes(t), b.tsExes(t, tc))
+		return slices.Concat(b.goExes(t), b.cppExes(t), b.cExes(t), b.tsExes(t, tc))
 	})
 	if len(exes) == 0 {
 		t.Fatal("the drivers: none built")

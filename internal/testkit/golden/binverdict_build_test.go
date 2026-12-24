@@ -44,6 +44,7 @@ const (
 
 // vectorEmits are the data emits of each target the vectors' packages with a selectable value get (ADR-0028 §9.8).
 var vectorEmits = []string{
+	"emit c { out: \"@out/c/%[1]s\", mode: data%[2]s }\n",
 	"emit go { out: \"@out/go/%[1]s\", package: \"%[1]s\", mode: data%[2]s }\n",
 	"emit cpp { out: \"@out/cpp/%[1]s\", namespace: \"bv::%[1]s\", mode: data%[2]s }\n",
 	"emit ts { out: \"@out/ts/%[1]s.ts\", mode: data%[3]s }\n",
@@ -134,8 +135,8 @@ func exampleProject(t *testing.T) (*build.Project, string) {
 	return o.p, o.copy
 }
 
-// openExamplesCopy copies examples/ and opens the copy.
-func openExamplesCopy(t *testing.T) openedExamples {
+// openExamplesCopy copies examples/, edits the copy and opens it.
+func openExamplesCopy(t *testing.T, edits ...func(*testing.T, string)) openedExamples {
 	t.Helper()
 	root, err := filepath.Abs(examplesDir)
 	if err != nil {
@@ -144,6 +145,9 @@ func openExamplesCopy(t *testing.T) openedExamples {
 	proj := exampleCopy(workDir(t, "examples"))
 	if err := copyProject(proj, root); err != nil {
 		t.Fatal(err)
+	}
+	for _, edit := range edits {
+		edit(t, proj)
 	}
 	_, read := exampleRoots(t, proj)
 	p, err := build.Open(project.OS(), filepath.ToSlash(proj), build.Options{Roots: read})
@@ -180,7 +184,8 @@ func otherExamples(t *testing.T) []*binBuilt {
 func acceptance(t *testing.T) *binBuilt {
 	t.Helper()
 	return acceptanceBuilt.Get(t, "the acceptance package", func() *binBuilt {
-		p, proj := exampleProject(t)
+		o := openExamplesCopy(t, appendEmits)
+		p, proj := o.p, o.copy
 		selectors := append([]string{acceptancePkgs}, exampleExtra[acceptancePkgs]...)
 		b := buildBinary(t, p, proj, selectors)
 		b.name = acceptancePkgs
@@ -316,7 +321,7 @@ func buildBinary(t *testing.T, p *build.Project, dir string, selectors []string)
 	t.Helper()
 	ctx := context.Background()
 	res, err := p.Build(ctx, build.BuildOptions{Packages: selectors, Check: true,
-		Targets: []ir.Target{ir.TargetGo, ir.TargetCpp, ir.TargetTS, ir.TargetBin}})
+		Targets: []ir.Target{ir.TargetGo, ir.TargetCpp, ir.TargetTS, ir.TargetC, ir.TargetBin}})
 	if err != nil {
 		t.Fatal(err)
 	}

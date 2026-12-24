@@ -23,6 +23,7 @@ func TestUndrivenEverywhere(t *testing.T) {
 		ir.TargetGo:  {"a.all": "r", "a.go": "r", "a.goTS": "r"},
 		ir.TargetCpp: {"a.all": "r"},
 		ir.TargetTS:  {"a.all": "r", "a.goTS": "r", "a.ts": "r"},
+		ir.TargetC:   {"a.all": "r"},
 	}
 	for value, want := range map[string]bool{"a.all": true, "a.go": false, "a.goTS": false, "a.ts": false, "a.none": false} {
 		if got := undrivenEverywhere(lists, value); got != want {

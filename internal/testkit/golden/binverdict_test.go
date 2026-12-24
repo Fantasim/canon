@@ -68,10 +68,10 @@ func dataEmit(p *ir.Package, t ir.Target) *ir.Emit {
 }
 
 // readerTargets are the targets whose generated binary readers the drivers read.
-var readerTargets = []ir.Target{ir.TargetGo, ir.TargetCpp, ir.TargetTS}
+var readerTargets = []ir.Target{ir.TargetGo, ir.TargetCpp, ir.TargetTS, ir.TargetC}
 
 // readerNames are the readerTargets' names, as a test message gives them.
-var readerNames = map[ir.Target]string{ir.TargetGo: "Go", ir.TargetCpp: "C++", ir.TargetTS: "TypeScript"}
+var readerNames = map[ir.Target]string{ir.TargetGo: "Go", ir.TargetCpp: "C++", ir.TargetTS: "TypeScript", ir.TargetC: "C"}
 
 // heldOf is the held-id set of the readers of p, the same in every target that has a data emit of p (ADR-0028 §9.8, adjudication R35); nil when p has none.
 func (b *binBuilt) heldOf(t *testing.T, p *ir.Package) binwire.Held {
@@ -383,7 +383,7 @@ func compareHostile(t *testing.T, dir string, want map[string][]byte) {
 	}
 }
 
-// ADR-0028 §9.6, §9.8 (D-BINDIFF), CONFORMANCE.md §9.3: `-update` runs binwire's TestVectorTieFiles first, which writes the vectors' tie files, then this test, which lists them in verdicts.txt; the three readers of each package of the acceptance package hold the same tables; `-update` writes the hostile/ directory and expected/verdicts.txt of the acceptance package and of the vectors from bindiff.Hostile and binwire.Verdict, and without it they are compared with what those give.
+// ADR-0028 §9.6, §9.8 (D-BINDIFF), CONFORMANCE.md §9.3: `-update` runs binwire's TestVectorTieFiles first, which writes the vectors' tie files, then this test, which lists them in verdicts.txt; the four readers of each package of the acceptance package hold the same tables; `-update` writes the hostile/ directory and expected/verdicts.txt of the acceptance package and of the vectors from bindiff.Hostile and binwire.Verdict, and without it they are compared with what those give.
 func TestBinaryHostileGenerated(t *testing.T) {
 	for _, b := range []*binBuilt{acceptance(t), vectors(t)} {
 		recs, hostile := b.records(t)
