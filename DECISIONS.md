@@ -9404,8 +9404,8 @@ round 2", "PS1 review", "PS2 round 2"):
      programs leave out the C drivers alone, with one logged line, and judge the other readers whole; on
      Linux a missing C compiler is what 718 says. (2) Every driver reads every file of `bindiff.Hostile` of
      each value it holds, judged by `binwire.Verdict`; `verdicts.txt` and `hostile/` keep one a variant,
-     as goldens. A refusal check of the generated C that no such file reaches gets a file of the test's
-     own. (3) A random program C refuses, alone or not, fails the run. (4) A driver given no file of one of
+     as goldens; for it the random mutants of a program's file go from 256 to 64. A refusal check of the
+     generated C that no such file reaches gets a file of the test's own. (3) A random program C refuses, alone or not, fails the run. (4) A driver given no file of one of
      its values fails. (5) Clang and the sanitizers take turns by the seed, so that the nightly seeds
      together give every batch both. Reason: with one file a variant, 14 of 33 refusal checks of the
      acceptance package's C could be deleted with no test noticing, a skip off Linux took Go, C++ and
