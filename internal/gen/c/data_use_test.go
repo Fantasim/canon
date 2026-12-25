@@ -106,38 +106,48 @@ func TestBinContextSize(t *testing.T) {
 		fmt.Fprintf(&b, "typedef char size_%d[sizeof(%s) == (sizeof(void *) == 8u ? %du : %du) ? 1 : -1];\n", i, c.container, c.lp64, c.ilp32)
 	}
 	dir := dataTree(t, map[string]string{"sizes.c": b.String() + "extern int sizes;\nint sizes;\n"})
-	for i, row := range readerRows(t) {
+	for i, row := range cc.ReaderRows(t) {
 		name := fmt.Sprintf("sizes_%d.c", i)
 		writeInto(t, dir, map[string][]byte{name: []byte("#include \"sizes.c\"\n")})
 		cc.Object(t, dir, row, name)
 	}
 }
 
-var (
-	cComment = regexp.MustCompile("(?s)/\\*.*?\\*/|//[^\\n]*")
-	// wideRead is a way to read file bytes in the host's own order or through another unit's copy (CBR-10, CBR-13).
-	wideRead = regexp.MustCompile("\\(\\s*(?:const\\s+|volatile\\s+)*(?:u?int(?:16|32|64)_t|size_t|float|double|canon_\\w+|unsigned|int|long)(?:\\s+const)?\\s*\\*\\s*\\)|\\bmem(?:cpy|move|cmp|set)\\b|__BYTE_ORDER|(?i:endian)|<string\\.h>|\\bunion\\b")
-)
-
-// CODEGEN.md §8a.12 CBR-10, CBR-13 (ADR-0031 §5.4 TestCBinByteOrder): the runtime and every data fixture's .gen.c read a file's bytes by shifts alone: no cast of a byte's address to a wider type, no memcpy, no byte-order macro, no <string.h>.
-func TestCBinByteOrder(t *testing.T) {
-	t.Parallel()
-	b := dataProject(t)
-	for _, name := range slices.Sorted(maps.Keys(b.c)) {
+// hostReads are what the scan of a binary reader finds in the readers and the runtime of files, by file.
+func hostReads(files map[string][]byte) []string {
+	var out []string
+	for _, name := range slices.Sorted(maps.Keys(files)) {
 		reader := strings.HasSuffix(name, ".gen.c") && slices.Contains(readNames, filepath.Dir(name))
 		if !reader && !strings.HasPrefix(filepath.Base(name), binRuntime) {
 			continue
 		}
-		for _, m := range wideRead.FindAllString(cComment.ReplaceAllString(string(b.c[name]), ""), -1) {
-			if m != "union" || !strings.HasSuffix(name, ".gen.c") {
-				t.Errorf("%s holds %q", name, m)
+		for _, f := range cc.ByteOrderFaults(string(files[name])) {
+			out = append(out, name+" holds "+f)
+		}
+	}
+	return out
+}
+
+// CODEGEN.md §8a.12 CBR-10, CBR-13 (ADR-0031 §5.4)
+func TestCBinByteOrder(t *testing.T) {
+	t.Parallel()
+	b := dataProject(t)
+	for _, f := range hostReads(b.c) {
+		t.Error(f)
+	}
+	planted := 0
+	for _, name := range slices.Sorted(maps.Keys(b.c)) {
+		for _, text := range cc.PlantWideRead(string(b.c[name])) {
+			planted++
+			files := maps.Clone(b.c)
+			files[name] = []byte(text)
+			if len(hostReads(files)) == 0 {
+				t.Errorf("%s: a wide read passes the scan:\n%s", name, text[:strings.Index(text, "canon_bin_le64")])
 			}
 		}
 	}
-	for _, bad := range []string{"(const uint32_t *)p", "(uint64_t const *)p", "(float *) p", "memcpy(a, b, n)", "#if __BYTE_ORDER__ == 1", "htole32(x) /* endian */ BIG_ENDIAN"} {
-		if !wideRead.MatchString(bad) {
-			t.Errorf("the scan does not see %q", bad)
-		}
+	if planted == 0 {
+		t.Error("no shared read to plant in")
 	}
 }
 

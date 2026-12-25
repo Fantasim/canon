@@ -92,14 +92,26 @@ func relocTarget(name string) (string, bool) {
 // UndefinedSymbols are the names the object leaves undefined, from nm -u, sorted.
 func UndefinedSymbols(t *testing.T, obj string) []string {
 	t.Helper()
+	return symbols(t, obj, 1, nmUndefined)
+}
+
+// symbols are the last field of each line of at least least fields nm prints of obj with option, sorted.
+func symbols(t *testing.T, obj string, least int, option string) []string {
+	t.Helper()
 	var names []string
-	for line := range strings.SplitSeq(run(t, find(t).NM, nmUndefined, obj), lineSep) {
-		if f := strings.Fields(line); len(f) > 0 {
+	for line := range strings.SplitSeq(run(t, find(t).NM, option, obj), lineSep) {
+		if f := strings.Fields(line); len(f) >= least {
 			names = append(names, f[len(f)-1])
 		}
 	}
 	slices.Sort(names)
 	return names
+}
+
+// DefinedSymbols are the external names the object defines, from the lines of nm -g that have an address, sorted.
+func DefinedSymbols(t *testing.T, obj string) []string {
+	t.Helper()
+	return symbols(t, obj, nmDefinedFields, nmExternal)
 }
 
 // Allowed is the undefined-symbol set CS-34 permits an object of the row: {abort} when hosted, empty when freestanding.

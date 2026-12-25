@@ -31,20 +31,6 @@ func rowNamed(t *testing.T, name string) cc.Row {
 	return rows[i]
 }
 
-// readerRows are CS-34's rows and the two CBR-13 adds for the reader: freestanding armv7m and riscv32.
-func readerRows(t *testing.T) []cc.Row {
-	t.Helper()
-	rows, m4 := cc.Rows(t), rowNamed(t, "freestanding clang cortex-m4")
-	for _, target := range []string{"armv7m-none-eabi", "riscv32-unknown-elf"} {
-		row := m4
-		row.Name = "freestanding clang " + target
-		row.Flags = slices.DeleteFunc(slices.Clone(row.Flags), func(f string) bool { return strings.HasPrefix(f, "--target=") || strings.HasPrefix(f, "-mcpu=") })
-		row.Flags = append([]string{"--target=" + target}, row.Flags...)
-		rows = append(rows, row)
-	}
-	return rows
-}
-
 // dataTree writes the fixture project's C, as its emits place it, and the named sources, into a new directory.
 func dataTree(t *testing.T, sources map[string]string) string {
 	t.Helper()
@@ -61,11 +47,10 @@ func dataTree(t *testing.T, sources map[string]string) string {
 // offsetTable is what a reader naming a function of the runtime by its address leaves the linker to define.
 const offsetTable = "_GLOBAL_OFFSET_TABLE_"
 
-// The names a fixture's reader leaves undefined: the runtime's, and those of the packages it names; and an accessor giving a Float, which no row without its registers compiles (DECISIONS 750 (5)).
+// The names a fixture's reader leaves undefined: the runtime's, and those of the packages it names.
 var (
 	runtimeSymbol = regexp.MustCompile("^canon_bin_[a-z0-9_]+_" + cruntime.BinStamp + "$")
 	owned         = regexp.MustCompile("^(own|far|single|trees)_")
-	givesFloat    = regexp.MustCompile(`(?m)^(static inline )?(double|float) \w+\(`)
 )
 
 // sitesOf are the sites the refusals of each fixture's readers name, by package.
@@ -84,9 +69,9 @@ func sitesOf(t *testing.T, b *dataBuild) map[string][]string {
 func TestCBinSymbols(t *testing.T) {
 	t.Parallel()
 	dir, sites := dataTree(t, nil), sitesOf(t, dataProject(t))
-	for i, row := range readerRows(t) {
+	for i, row := range cc.ReaderRows(t) {
 		for _, name := range dataNames {
-			if slices.Contains(row.Flags, generalRegsOnly) && givesFloat.Match(dataProject(t).c[name+"/"+name+".gen.h"]) {
+			if slices.Contains(row.Flags, generalRegsOnly) && cc.GivesFloat(dataProject(t).c[name+"/"+name+".gen.h"]) {
 				t.Logf("%s: %s gives a Float by value", row.Name, name)
 				continue
 			}
@@ -139,7 +124,7 @@ func TestCBinNoStringCall(t *testing.T) {
 			t.Error("the fill of arms is in one part")
 		}
 	}
-	for _, row := range readerRows(t) {
+	for _, row := range cc.ReaderRows(t) {
 		sources := []string{armsName + "/" + armsName}
 		if row.Hosted {
 			sources = append(sources, cutArms, wideName+"/"+wideName, knotName+"/"+knotName)
@@ -181,7 +166,7 @@ func TestCBinStaticNames(t *testing.T) {
 	src, dir := t.TempDir(), t.TempDir()
 	writeInto(t, src, staticNames)
 	writeInto(t, dir, built(t, src).c)
-	for _, row := range readerRows(t) {
+	for _, row := range cc.ReaderRows(t) {
 		if !row.Hosted {
 			continue
 		}

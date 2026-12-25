@@ -363,7 +363,7 @@ func TestCBinSnapshotObjects(t *testing.T) {
 			}
 		})
 	}
-	for i, row := range readerRows(t) {
+	for i, row := range cc.ReaderRows(t) {
 		for j, flags := range [][]string{{"-O2"}, {"-Os", noText}} {
 			if row.Hosted && !row.Optional && j == 0 {
 				flags = append(flags, "-fPIC")

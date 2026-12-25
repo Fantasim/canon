@@ -363,7 +363,7 @@ func TestCBinStackNested(t *testing.T) {
 	}
 	writeInto(t, dir, b.c)
 	graph := b.calls(nestName, "own")
-	for _, row := range readerRows(t) {
+	for _, row := range cc.ReaderRows(t) {
 		for _, opt := range []string{"-O2", "-Os"} {
 			t.Run(row.Name+opt, func(t *testing.T) {
 				t.Parallel()

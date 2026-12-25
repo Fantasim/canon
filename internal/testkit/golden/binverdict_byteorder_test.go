@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	cppruntime "github.com/fantasim/canonlang/internal/gen/cpp/runtime"
+	"github.com/fantasim/canonlang/internal/testkit/cc"
 )
 
 // byteOrderRule is a construct a generated binary reader never holds, with a sample of it that the rule must match (the pin that the scan can fail) and, when the rule has an allowed form, a sample of that form it must not flag.
@@ -49,15 +49,6 @@ var byteOrderRules = map[string][]byteOrderRule{
 	},
 }
 
-// cByteOrderRules are what a data golden's C holds none of (ADR-0031 §5.4).
-var cByteOrderRules = append(slices.Clone(cppByteOrderRules[1:3]),
-	byteOrderRule{what: "a C-style cast of bytes to another wider type", re: regexp.MustCompile(`\(\s*(?:const\s+)?(?:float|double|size_t|unsigned(?:\s+(?:int|short|long))?|int|short|long)\s*(?:const\s*)?\*\s*\)`), sample: `*(const float *)p`},
-	byteOrderRule{what: "memcpy", re: regexp.MustCompile(`\bmemcpy\b`), sample: `memcpy(&v, p, sizeof v);`},
-	byteOrderRule{what: "a host byte-order macro", re: regexp.MustCompile(`__BYTE_ORDER`), sample: `#if __BYTE_ORDER == 1`},
-	byteOrderRule{what: "an endian name", re: regexp.MustCompile(`(?i)endian`), sample: `#include <endian.h>`},
-	byteOrderRule{what: "string.h", re: regexp.MustCompile(`#\s*include\s*<string\.h>`), sample: `#include <string.h>`},
-)
-
 // cppByteOrderRules are byteOrderRules of C++ headers and sources.
 var cppByteOrderRules = []byteOrderRule{
 	{what: "a reinterpreting cast to a wider type", re: regexp.MustCompile(`reinterpret_cast<(?:const )?(?:std::)?(?:u?int\d+_t|float|double)`), sample: `*reinterpret_cast<const uint32_t*>(p)`},
@@ -77,7 +68,8 @@ const (
 	goHelperFile = "bin.go"
 	cppHelper    = "canon_runtime_bin.h"
 	// cDataMark marks a data golden's C directory; its canon_c.h is both modes' runtime, not a reader, and is left out.
-	cDataMark = "canon_c_bin.c"
+	cDataMark  = "canon_c_bin.c"
+	cBinHeader = "canon_c_bin.h"
 )
 
 // The helpers the goldens hold, pinned: a golden added or removed changes them, and the scan must still reach each helper.
@@ -104,16 +96,14 @@ func helperKind(p, body string) string {
 	return ""
 }
 
-// cDataRulesOf are cByteOrderRules for a .c or .h file of a data golden, comments aside; nil for any other file.
-func cDataRulesOf(p string) []byteOrderRule {
+// cDataFile reports that p is a .c or .h file of a data golden, which cc.ByteOrderPatterns judge (ADR-0031 §5.4).
+func cDataFile(p string) bool {
 	ext, base := filepath.Ext(p), filepath.Base(p)
 	if (ext != ".c" && ext != ".h") || base == cRuntimeFile {
-		return nil
+		return false
 	}
-	if _, err := os.Stat(filepath.Join(filepath.Dir(p), cDataMark)); err != nil {
-		return nil
-	}
-	return cByteOrderRules
+	_, err := os.Stat(filepath.Join(filepath.Dir(p), cDataMark))
+	return err == nil
 }
 
 // scanByteOrder fails t for each rule body, read from p, breaks.
@@ -126,22 +116,26 @@ func scanByteOrder(t *testing.T, p, body string, rules []byteOrderRule) {
 	}
 }
 
-// ADR-0031 §5.4
+// ADR-0031 §5.4: a wrong 32-bit read put into a data golden's runtime header is found.
 func TestNoHostByteOrderPlanted(t *testing.T) {
-	body, err := os.ReadFile(filepath.Join(examplesDir, filepath.FromSlash(useOut), "c", "binary", cDataMark))
-	if err != nil {
-		t.Fatal(err)
+	name := filepath.Join(examplesDir, filepath.FromSlash(useOut), "c", "binary", cBinHeader)
+	if !cDataFile(name) {
+		t.Fatalf("%s is not scanned as a data golden", name)
 	}
-	for _, r := range cByteOrderRules {
-		if _, bad := r.flags(cppruntime.Code(string(body) + "\n" + r.sample + "\n")); !bad {
-			t.Errorf("%s put into %s passes the scan", r.what, cDataMark)
+	planted := cc.PlantWideRead(string(readFile(t, name)))
+	if len(planted) == 0 {
+		t.Fatalf("%s holds no shared read to plant in", name)
+	}
+	for i, text := range planted {
+		if len(cc.ByteOrderFaults(text)) == 0 {
+			t.Errorf("wide read %d passes the scan", i)
 		}
 	}
 }
 
 // BINARY.md §6.6 (ADR-0028 A8, A21): the generated readers and helpers of every golden contain no `unsafe`, `binary.NativeEndian`, reinterpreting cast, copy from the file's bytes or typed array over them: a text scan of every golden that reads a `.cbin`, and of every binary runtime helper by name (Go rt/bin.go, C++ canon_runtime_bin.h, the TypeScript runtime of a data module), whose count is pinned. Go reads through shifts, C++ through shifts and a bit copy of a local integer, TypeScript through a Uint8Array and DataView reads that name the little-endian order. Each rule is pinned to match a sample of its construct and not to flag its allowed form, so it cannot pass by matching nothing.
 func TestNoHostByteOrder(t *testing.T) {
-	for _, rules := range append(slices.Collect(maps.Values(byteOrderRules)), cByteOrderRules) {
+	for _, rules := range slices.Collect(maps.Values(byteOrderRules)) {
 		for _, r := range rules {
 			if _, ok := r.flags(r.sample); !ok {
 				t.Errorf("the rule for %s does not flag its own sample %q", r.what, r.sample)
@@ -167,13 +161,15 @@ func TestNoHostByteOrder(t *testing.T) {
 		if d.IsDir() || !strings.Contains(filepath.ToSlash(p), "/"+expectedDir+"/") {
 			return nil
 		}
-		if rules := cDataRulesOf(p); rules != nil {
+		if cDataFile(p) {
 			body, err := os.ReadFile(p)
 			if err != nil {
 				return err
 			}
 			cDirs[filepath.Dir(p)], cFiles = true, cFiles+1
-			scanByteOrder(t, p, cppruntime.Code(string(body)), rules)
+			for _, f := range cc.ByteOrderFaults(string(body)) {
+				t.Errorf("%s holds %s", p, f)
+			}
 			return nil
 		}
 		rules := byteOrderRules[filepath.Ext(p)]

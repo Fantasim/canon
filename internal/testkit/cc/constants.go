@@ -80,7 +80,28 @@ const (
 	probeObject   = "canon_probe.o"
 	readelfHeader = "-h"
 	failedFmt     = "%s %s: %v\n%s"
+
+	cortexM4Row      = "freestanding clang cortex-m4"
+	freestandingName = "freestanding clang "
+	noRowMsg         = "no row "
+	targetArmv7m     = targetFlag + "armv7m-none-eabi"
+	targetRiscv32    = targetFlag + "riscv32-unknown-elf"
+	// nmDefinedFields are a defined symbol's line of nm: address, type and name.
+	nmDefinedFields = 3
+	nmExternal      = "-g"
+
+	// sharedRead is the body of canon_c_bin.h's 32-bit read, which every wider read of a file goes through.
+	sharedRead = "    return (uint32_t)p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24;\n"
+
+	// wideType is a C type wider than a byte, by the standard's names and canon_c.h's.
+	wideType = `(?:u?int(?:_fast|_least)?(?:16|32|64)_t|u?intptr_t|u?intmax_t|size_t|ptrdiff_t|float|double|short|int|long|canon_\w+)`
+	// byteArray is a union's member of bytes; unionWide a wider one beside it.
+	byteArray = `\b(?:char|u?int8_t)\s+\w+\s*\[`
+	unionWide = `\b(?:` + wideType + `\b|unsigned\s+\w+\s*;)`
 )
+
+// reFloatByValue is a header's function that gives a double or a float.
+var reFloatByValue = regexp.MustCompile(`(?m)^(static inline )?(double|float) \w+\(`)
 
 // reSection is a line of readelf -SW: the section's name, then its size in hex.
 var reSection = regexp.MustCompile(`\]\s+(\S+)\s+\S+\s+[0-9a-f]+\s+[0-9a-f]+\s+([0-9a-f]+)`)

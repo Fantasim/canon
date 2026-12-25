@@ -218,7 +218,7 @@ func TestCBinDefineTables(t *testing.T) {
 				t.Errorf("an emit of %s writes %d define tables, want %d with their search and none without one", c.values, n, c.tables)
 			}
 			writeInto(t, dir, b.c)
-			for i, row := range readerRows(t) {
+			for i, row := range cc.ReaderRows(t) {
 				unit := fmt.Sprintf("refs/%d.c", i)
 				writeInto(t, dir, map[string][]byte{unit: []byte("#include \"refs.gen.c\"\n")})
 				cc.Object(t, dir, row, unit, "-O2")

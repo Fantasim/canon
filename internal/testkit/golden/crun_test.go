@@ -15,7 +15,6 @@ import (
 	"testing"
 
 	"github.com/fantasim/canonlang/internal/binwire"
-	cruntime "github.com/fantasim/canonlang/internal/gen/c/runtime"
 	cppgen "github.com/fantasim/canonlang/internal/gen/cpp"
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/testkit/cc"
@@ -63,9 +62,6 @@ var cPool = regexp.MustCompile(`(?m)^const unsigned char \w+_pool\[(\d+)\]`)
 
 // cZeroedCall is the function a compiler calls to zero a large struct: memset, or Arm's own name for it.
 var cZeroedCall = regexp.MustCompile(`memset|__aeabi_memclr`)
-
-// cFloatByValue is a header's function that gives a double or a float.
-var cFloatByValue = regexp.MustCompile(`(?m)^(static inline )?(double|float) \w+\(`)
 
 // cStamp is a header's declaration of a stamp object, its name captured (CS-04 rule 1).
 var cStamp = regexp.MustCompile(`(?m)^extern const unsigned char (\w+_d_\w+_L[0-9a-f]{16});$`)
@@ -279,7 +275,7 @@ func (c cPackage) useSources(t *testing.T) map[string][]byte {
 // has no double (DECISIONS 750 (5)).
 func (c cPackage) floatLeftOut(t *testing.T, row cc.Row) bool {
 	t.Helper()
-	out := c.e.Mode == ir.ModeData && row.Optional && slices.Contains(row.Flags, cGeneralRegs) && cFloatByValue.Match(c.files[c.stem+cHeaderSuffix])
+	out := c.e.Mode == ir.ModeData && row.Optional && slices.Contains(row.Flags, cGeneralRegs) && cc.GivesFloat(c.files[c.stem+cHeaderSuffix])
 	if out {
 		t.Logf("%s: no double exists under %s, so %s, which gives a Float by value, cannot compile there", row.Name, cGeneralRegs, c.view.Name)
 	}
@@ -341,41 +337,41 @@ func TestCSanitized(t *testing.T) {
 	}
 }
 
-// cDataRules are what TestCNoAlloc holds a data package's objects to, per source: the other packages whose names it
-// may leave undefined.
+// cDataRules are what TestCNoAlloc holds a data package's objects to, per source: the sources whose external names it
+// may leave undefined, the binary runtime's stamped names and another package's helpers and stamp objects
+// (CBR-13, DECISIONS 755 (2), 778).
 type cDataRules struct {
-	src    string
-	others []string
-	stamps map[string]bool
+	src   string
+	calls []string
 }
 
-// cRuntimeName is a stamped name of canon_c_bin.c, which a .gen.c calls (CBR-13).
-var cRuntimeName = regexp.MustCompile(`^canon_bin_[a-z0-9_]+_` + cruntime.BinStamp + `$`)
-
-// dataSources are the generated sources of the data package c: its own, the binary runtime and each imported package's.
+// dataSources are the generated sources of the data package c, its own last: the binary runtime, each imported package's
+// and c's.
 func (c cPackage) dataSources() []cDataRules {
-	var others []string
-	out := []cDataRules{{src: c.in(cBinRuntime)}}
+	runtime := c.in(cBinRuntime)
+	calls := []string{runtime}
+	out := []cDataRules{{src: runtime}}
 	for _, p := range c.deps {
-		others = append(others, strings.ReplaceAll(p.view.Name, ".", "_")+"_")
-		out = append(out, cDataRules{src: p.in(p.stem + cSourceSuffix)})
+		src := p.in(p.stem + cSourceSuffix)
+		calls = append(calls, src)
+		out = append(out, cDataRules{src, []string{runtime}})
 	}
-	return append(out, cDataRules{c.in(c.stem + cSourceSuffix), others, c.foreignStamps()})
-}
-
-// allows reports that r's object may leave s undefined beside what its row allows.
-func (r cDataRules) allows(s string) bool {
-	return s == useGOT || r.stamps[s] || cRuntimeName.MatchString(s) ||
-		slices.ContainsFunc(r.others, func(p string) bool { return strings.HasPrefix(s, p) })
+	return append(out, cDataRules{c.in(c.stem + cSourceSuffix), calls})
 }
 
 // objectProblems are what is wrong with r's object in dir on row at opt: a data section, a relocation against data in
 // its position-independent build, or an undefined symbol outside CBR-13's set.
 func (r cDataRules) objectProblems(t *testing.T, dir string, row cc.Row, opt string) []string {
 	t.Helper()
+	defined := map[string]bool{useGOT: true}
+	for _, src := range r.calls {
+		for _, s := range cc.DefinedSymbols(t, cc.Object(t, dir, row, src, opt)) {
+			defined[s] = true
+		}
+	}
 	var out []string
 	syms := row.Unexpected(cc.UndefinedSymbols(t, cc.Object(t, dir, row, r.src, opt)))
-	if bad := slices.DeleteFunc(syms, r.allows); len(bad) > 0 {
+	if bad := slices.DeleteFunc(syms, func(s string) bool { return defined[s] }); len(bad) > 0 {
 		out = append(out, fmt.Sprintf("%s: undefined %v", opt, bad))
 	}
 	obj := cc.Object(t, dir, row, r.src, opt, cPIC, cDataSections)
@@ -417,7 +413,7 @@ func cDataPackages(t *testing.T) []cPackage {
 // CODEGEN.md §8a.12 CBR-11, CBR-13, DECISIONS 728, 740, 778
 func testCDataObjects(t *testing.T) {
 	for _, c := range cDataPackages(t) {
-		for _, row := range cc.Rows(t) {
+		for _, row := range cc.ReaderRows(t) {
 			t.Run(c.view.Name+" "+row.Name+" objects", func(t *testing.T) {
 				t.Parallel()
 				c.dataObjects(t, row)
@@ -432,9 +428,7 @@ var cZeroed = cPlant{"binary.gen.c", "features_binary_ItemView *out, const uint8
 
 // testCDataObjectsPlanted: the call a compiler makes of cZeroed is seen at -Os on every freestanding clang row.
 func testCDataObjectsPlanted(t *testing.T) {
-	packages := cDataPackages(t)
-	c := packages[slices.IndexFunc(packages, func(c cPackage) bool { return c.view.Name == acceptancePkgs })]
-	c.files = maps.Clone(c.files)
+	c := acceptanceData(t)
 	source := c.files[cZeroed.file]
 	if !bytes.Contains(source, []byte(cZeroed.from)) {
 		t.Fatalf("%s does not hold %q", cZeroed.file, cZeroed.from)
@@ -442,7 +436,7 @@ func testCDataObjectsPlanted(t *testing.T) {
 	c.files[cZeroed.file] = bytes.Replace(source, []byte(cZeroed.from), []byte(cZeroed.to), 1)
 	sources := c.dataSources()
 	own := sources[len(sources)-1]
-	for _, row := range cc.Rows(t) {
+	for _, row := range cc.ReaderRows(t) {
 		if row.Hosted || row.Optional || filepath.Base(row.Compiler) == cInlineZeroes {
 			continue
 		}
@@ -456,11 +450,49 @@ func testCDataObjectsPlanted(t *testing.T) {
 	}
 }
 
+// cCalls are calls no imported package's C answers: a helper none declares, and one it keeps to itself (CBR-13).
+var cCalls = []struct{ name, own, imported string }{
+	{"features_binary_ids_nope", "", ""},
+	{"features_binary_ids_hidden", "", "__attribute__((used)) static void features_binary_ids_hidden(void) {}\n"},
+}
+
+// testCDataCallsPlanted: each of cCalls is an undefined symbol by name.
+func testCDataCallsPlanted(t *testing.T) {
+	row := cc.ReaderRows(t)[0]
+	for _, call := range cCalls {
+		t.Run("call "+call.name, func(t *testing.T) {
+			t.Parallel()
+			c := acceptanceData(t)
+			c.files[cZeroed.file] = bytes.Replace(c.files[cZeroed.file], []byte(cZeroed.from),
+				[]byte(cZeroed.from+"    extern void "+call.name+"(void);\n    "+call.name+"();\n"), 1)
+			dep := c.deps[0]
+			dep.files = maps.Clone(dep.files)
+			dep.files[dep.stem+cSourceSuffix] = append(slices.Clone(dep.files[dep.stem+cSourceSuffix]), call.imported...)
+			c.deps = []cPackage{dep}
+			sources := c.dataSources()
+			got := strings.Join(sources[len(sources)-1].objectProblems(t, c.tree(t, nil), row, cOptO2), "; ")
+			if want := cOptO2 + ": undefined [" + call.name + "]"; got != want {
+				t.Errorf("%s: %q, want %q", row.Name, got, want)
+			}
+		})
+	}
+}
+
+// acceptanceData is the acceptance package's C, its files a copy a test may change.
+func acceptanceData(t *testing.T) cPackage {
+	t.Helper()
+	packages := cDataPackages(t)
+	c := packages[slices.IndexFunc(packages, func(c cPackage) bool { return c.view.Name == acceptancePkgs })]
+	c.files = maps.Clone(c.files)
+	return c
+}
+
 // CODEGEN.md §8a.11 CT-09, DECISIONS 728, 740: each driver runs to its end with allocators that abort; each data object has no data section and no relocation against data; on CS-34's rows at -O2 and -Os it leaves only the trap undefined.
 func TestCNoAlloc(t *testing.T) {
 	t.Parallel()
 	testCDataObjects(t)
 	testCDataObjectsPlanted(t)
+	testCDataCallsPlanted(t)
 	for _, c := range cBakedPackages(t) {
 		t.Run(c.view.Name, func(t *testing.T) {
 			t.Parallel()

@@ -7,7 +7,6 @@ import (
 	"strings"
 	"testing"
 
-	cppruntime "github.com/fantasim/canonlang/internal/gen/cpp/runtime"
 	cckit "github.com/fantasim/canonlang/internal/testkit/cc"
 )
 
@@ -184,39 +183,21 @@ func TestCBinNeedClamp(t *testing.T) {
 // reAnyInclude is an #include line and what it names.
 var reAnyInclude = regexp.MustCompile(`(?m)^\s*#\s*include\s+(.+)$`)
 
-// byteOrderFaults are the reads CBR-10 and BINARY.md §6.6 forbid in C: a pointer cast to an integer wider than a byte, a memory function, canon_c.h's little-endian load, a union, a host byte-order branch, a string.h.
-var byteOrderFaults = []*regexp.Regexp{
-	regexp.MustCompile(`\(\s*(?:const\s+)?(?:u?int(?:16|32|64)_t|unsigned(?:\s+(?:int|short|long))?|int|short|long|size_t|float|double)\s*(?:const\s*)?\*\s*\)`),
-	regexp.MustCompile(`\bmem(?:cpy|move|set|cmp)\b|string\.h`),
-	regexp.MustCompile(`CANON_C_LE_LOAD|__BYTE_ORDER|(?i:endian)|\bunion\b`),
-}
-
-// byteOrderProblems lists the forbidden reads of C text, comments aside.
-func byteOrderProblems(text string) []string {
-	var out []string
-	for _, re := range byteOrderFaults {
-		out = append(out, re.FindAllString(cppruntime.Code(text), -1)...)
-	}
-	return out
-}
-
-// CODEGEN.md §8a.12 CBR-10, BINARY.md §6.6 (ADR-0031 §5.4): neither text of the binary runtime casts file bytes to a wider type, calls a memory function or branches on the host's byte order; the scan finds each fault it is given and passes the composed read.
+// CODEGEN.md §8a.12 CBR-10, BINARY.md §6.6 (ADR-0031 §5.4)
 func TestCBinByteOrder(t *testing.T) {
 	t.Parallel()
-	for _, bad := range []string{
-		"x = *(const uint32_t *)p;", "x = *(uint64_t*)(p + 4);", "memcpy(&x, p, 4);", "#include <string.h>", "#if __BYTE_ORDER == 1",
-		"#if CANON_C_LE_LOAD", "union { double d; uint64_t u; } v;", "d = *(const double *)p;",
-	} {
-		if len(byteOrderProblems(bad)) == 0 {
-			t.Errorf("%q passes the scan", bad)
+	for name, text := range map[string]string{binHeaderFile: BinHeader, binSourceFile: BinSource} { //canon:unordered each text is judged alone
+		for _, p := range cckit.ByteOrderFaults(text) {
+			t.Errorf("%s: %s", name, p)
 		}
 	}
-	if got := byteOrderProblems("v = (uint32_t)p[0] | (uint32_t)p[1] << 8; from = (const unsigned char *)&u; /* memcpy, endian */"); len(got) != 0 {
-		t.Errorf("a composed read fails the scan: %v", got)
+	planted := cckit.PlantWideRead(BinHeader)
+	if len(planted) == 0 {
+		t.Fatalf("%s holds no shared read to plant in", binHeaderFile)
 	}
-	for name, text := range map[string]string{binHeaderFile: BinHeader, binSourceFile: BinSource} { //canon:unordered each text is judged alone
-		for _, p := range byteOrderProblems(text) {
-			t.Errorf("%s: %s", name, p)
+	for i, text := range planted {
+		if len(cckit.ByteOrderFaults(text)) == 0 {
+			t.Errorf("wide read %d passes the scan", i)
 		}
 	}
 }
