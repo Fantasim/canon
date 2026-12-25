@@ -9443,3 +9443,12 @@ round 2", "PS1 review", "PS2 round 2"):
      loads of 14 to 22 a few ratios of C++, TypeScript and C alike missed by a tenth to a quarter, both sides
      minutes apart; the least of more runs comes nearer to the program's own cost, which a slower reader cannot
      lower (BENCH-CBIN's 100× run, v0.5.3 run, 2026-12-25).
+
+796. **The scan's bound on the real `items` (amends 792 (2), ADR-0031 §5.5; follows 642, 794).** The three-field scan
+     through `Read` is bounded on the real `items` as on the bench table: at most 0.8 × the open of the same run. Its
+     ratios to the packed array, the array of views and C++ are reported, on both. 792's half an open for the walk, its
+     two bounds against C++ and every exact one stay on `items`. Reason: the first run on the project's own data
+     (load 3 to 4, three rounds) gave a scan of 0.40 of an open with gcc and 0.21 with clang, and 224 and 58 times
+     the packed array: the compiler adds up three packed columns with vector instructions in 2 µs, a quarter of a
+     nanosecond a row, which no reader of a file can be held to; 776's 20 came from the prototype's array of whole
+     rows, against which this scan costs 22 and 8 times (REALDATA-CBIN, v0.5.3 run, 2026-12-26).
