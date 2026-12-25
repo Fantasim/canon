@@ -1,0 +1,23 @@
+/* The fuzz entry's part that the driver's own code calls (ADR-0031 §5.3), put after its include. The driver and the entry are
+   left out of libFuzzer's coverage, which the reader, its headers' inline functions included, alone steers: the sanitizers stay. */
+#if defined(__clang__)
+#pragma clang attribute push(__attribute__((no_sanitize("coverage"))), apply_to = function)
+#endif
+static bool fuzz_shorten; /* whether this input opens with a scratch four bytes short too */
+static void *fuzz_take(size_t n);
+__attribute__((noreturn)) static void fuzz_die(const char *what);
+static void fuzz_render(const canon_bin_error *err, const char *label);
+/* The open of a file whose need is measured, given four bytes less of an exact block: it is refused, for the scratch, or as the
+   whole scratch's open refused it (a repeated key may be judged before the peak). */
+#define FUZZ_SHORT(open_fn)                                                                                            \
+    do {                                                                                                               \
+        if (fuzz_shorten && measured && need >= 4u) {                                                                  \
+            __typeof__(*c) other;                                                                                      \
+            canon_bin_error e;                                                                                         \
+            uint32_t *const less = fuzz_take(need - 4u);                                                               \
+            if (open_fn(&other, f->bytes, f->len, less, need - 4u, &e) ||                                              \
+                (e.code != CANON_BIN_SCRATCH && (ok || e.code != err->code || e.offset != err->offset)))               \
+                fuzz_die("a scratch four bytes short is not refused");                                                 \
+            fuzz_render(&e, "short");                                                                                  \
+        }                                                                                                              \
+    } while (0)

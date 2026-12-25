@@ -23,7 +23,7 @@ type Case struct {
 // Without removes a variant's checks from binwire until restore is called: binwire's test hook RemoveCheck (ADR-0028 §9.6 Decision 4), which only binwire's own tests reach.
 type Without func(variant string) (restore func())
 
-// Hostile is the directed hostile set of file, a file of value v of package p that binwire.Verdict accepts (ADR-0028 §9.6), else ErrNotGood: each directed file of §9.2's table that file has room for, each under its own operator's name, framing fixed and checksums resealed unless the operator leaves them stale, kept once per variant it gives first and operator; of a file of more than one chunk, one per check of a chunk made to the last (chunks.go); a ref key no table holds, read with the package's other tables held (Case.Held); the TypeScript-only refusals in TypeScript mode; and, given without, one file per tie of the total order (Ties), kept only when, the first's checks removed, it gives the second. It holds no file for `length` by §6.1 step 1 (a sparse file, for readers given a path), `noValue`, `attachLength` or `fetchLength` (their own tests), or the tie of a size past 2^30 before the magic (a claimed length).
+// Hostile is the directed hostile set of file, a file of value v of package p that binwire.Verdict accepts (ADR-0028 §9.6), else ErrNotGood: each directed file of §9.2's table that file has room for, each under its own operator's name, framing fixed and checksums resealed unless the operator leaves them stale, kept once per variant it gives first and operator; of a file of more than one chunk, one per check of a chunk made to the last (chunks.go); a ref key no table holds, read with the package's other tables held (Case.Held); the faults at the edge of a check (edges.go); the TypeScript-only refusals in TypeScript mode; and, given without, one file per tie of the total order (Ties), kept only when, the first's checks removed, it gives the second. It holds no file for `length` by §6.1 step 1 (a sparse file, for readers given a path), `noValue`, `attachLength` or `fetchLength` (their own tests), or the tie of a size past 2^30 before the magic (a claimed length).
 func Hostile(file []byte, p *ir.Package, v *ir.Value, without Without) ([]Case, error) {
 	h, err := newHostile(file, p, v)
 	if err != nil {
@@ -39,6 +39,7 @@ func Hostile(file []byte, p *ir.Package, v *ir.Value, without Without) ([]Case, 
 	for _, c := range lateChunks {
 		h.try(c)
 	}
+	h.edgeCandidates()
 	h.ties()
 	if h.err != nil {
 		return nil, h.err

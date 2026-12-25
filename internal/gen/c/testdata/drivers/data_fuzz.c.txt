@@ -1,0 +1,181 @@
+
+/* libFuzzer's entry (ADR-0031 §5.3). Byte 0 of an input picks the value (modulo their count) and, by the quotient, how it is read:
+   bit 0 reseals its checksums, bit 1 puts it at an odd address, bit 2 opens it with a scratch four bytes short too. The rest is the
+   file, copied into a block of its size. It is opened and read whole through the driver's dump, every accessor checked against the
+   others, then opened again and walked, which must give the same verdict. Any failed check aborts. */
+static const char *const fuzz_values[] = {%[1]s};
+enum { FUZZ_VALUES = sizeof fuzz_values / sizeof fuzz_values[0], FUZZ_KEPT = 16 };
+enum { FUZZ_RESEAL = 1, FUZZ_ODD = 2, FUZZ_SHORTEN = 4 };
+/* BINARY.md §5.2 to §5.4: the head's fields the reseal reads. */
+enum { KIND_AT = 12, HEAD_SIZE_AT = 16, ROW_COUNT_AT = 20, SCHEMA_AT = 24, SCHEMA_FIRST = 26, ENTRY = 8, HEAD_TAIL = 8, MIN_HEAD = 32, ALIGN = 8, CHUNK = 256 };
+
+static struct {
+    const uint8_t *data;
+    size_t len, odd;
+    void *kept[FUZZ_KEPT];
+    size_t count;
+} fuzz;
+
+static void fuzz_die(const char *what) {
+    fprintf(stderr, "fuzz: %%s\n", what);
+    abort();
+}
+/* A block of n bytes, freed when the input's run ends. */
+static void *fuzz_take(size_t n) {
+    void *const p = malloc(n);
+    if (p == NULL || fuzz.count == FUZZ_KEPT) fuzz_die("memory");
+    fuzz.kept[fuzz.count++] = p;
+    return p;
+}
+static void fuzz_drop(void) {
+    while (fuzz.count > 0u) free(fuzz.kept[--fuzz.count]);
+}
+/* The file of the input, in place of the driver's read of a path: at the end of a block of its size, so a read past it is seen. */
+static void load(struct file *f, const char *path) {
+    (void)path;
+    f->block = malloc(fuzz.len + fuzz.odd);
+    if (f->block == NULL && fuzz.len + fuzz.odd != 0u) fuzz_die("memory");
+    if (fuzz.len != 0u) memcpy(f->block + fuzz.odd, fuzz.data, fuzz.len);
+    f->bytes = f->block + fuzz.odd;
+    f->len = fuzz.len;
+}
+/* The scratch is exactly what is asked; unmeasured, the driver's static buffer. */
+static uint32_t *scratch(size_t need) {
+    if (need == sizeof scratch_words) return scratch_static(need);
+    if (need %% sizeof scratch_words[0] != 0u) fuzz_die("a need that is no whole word");
+    drv.scratch = need;
+    return fuzz_take(need);
+}
+/* A refusal's text written into a block of exactly its size, and into one of half. */
+static void fuzz_render(const canon_bin_error *err, const char *label) {
+    const size_t n = canon_bin_render(err, label, NULL, 0u);
+    char *const exact = fuzz_take(n + 1u);
+    char *const half = fuzz_take(n / 2u + 1u);
+    /* a key of the file may hold a NUL, so the text is judged by its length, not as a C string */
+    if (canon_bin_render(err, label, exact, n + 1u) != n || exact[n] != '\0') fuzz_die("a refusal renders wrong");
+    if (canon_bin_render(err, label, half, n / 2u + 1u) != n || half[n / 2u] != '\0' || memcmp(half, exact, n / 2u) != 0) fuzz_die("a cut refusal renders wrong");
+}
+static void refuse(const canon_bin_error *err, const char *label) {
+    fuzz_render(err, label);
+    refuse_static(err, label);
+}
+
+static uint32_t fuzz_crc_table[256];
+static uint32_t fuzz_crc(const uint8_t *p, size_t n) {
+    uint32_t c = 0xFFFFFFFFu;
+    if (fuzz_crc_table[1] == 0u) {
+        uint32_t i, k;
+        for (i = 0u; i < 256u; i++) {
+            uint32_t x = i;
+            for (k = 0u; k < 8u; k++) x = (x & 1u) != 0u ? 0x82F63B78u ^ (x >> 1) : x >> 1;
+            fuzz_crc_table[i] = x;
+        }
+    }
+    for (; n > 0u; ++p, --n) c = fuzz_crc_table[(c ^ *p) & 0xFFu] ^ (c >> 8);
+    return c ^ 0xFFFFFFFFu;
+}
+static void fuzz_put32(uint8_t *p, uint32_t v) {
+    size_t i;
+    for (i = 0u; i < 4u; i++) p[i] = (uint8_t)((v >> (8u * i)) & 0xFFu);
+}
+/* The CRC-32C of each chunk the directory names, then the head's, recomputed; a part whose bounds b does not hold is left. */
+static void fuzz_reseal(uint8_t *b, size_t size) {
+    size_t h, chunks = 1u, schema, dir, start, c;
+    if (size < MIN_HEAD) return;
+    h = canon_bin_le32(b + HEAD_SIZE_AT);
+    if (h < MIN_HEAD || h > size) return;
+    if (b[KIND_AT] != 0u) chunks = ((size_t)canon_bin_le32(b + ROW_COUNT_AT) + CHUNK - 1u) / CHUNK;
+    schema = (size_t)b[SCHEMA_AT] | ((size_t)b[SCHEMA_AT + 1] << 8);
+    dir = (SCHEMA_FIRST + schema + ALIGN - 1u) & ~(size_t)(ALIGN - 1u);
+    start = h;
+    for (c = 0u; c < chunks; c++) {
+        const size_t entry = dir + ENTRY * c;
+        size_t end;
+        if (entry + ENTRY > h - HEAD_TAIL) break;
+        end = canon_bin_le32(b + entry);
+        if (end < start || end > size) break;
+        fuzz_put32(b + entry + 4u, fuzz_crc(b + start, end - start));
+        start = end;
+    }
+    fuzz_put32(b + h - HEAD_TAIL, fuzz_crc(b, h - HEAD_TAIL));
+}
+
+/* One read of the input's file as value, in the mode given; whether it is accepted. */
+static bool fuzz_run(const char *value, int mode) {
+    static char path[] = "fuzz";
+    drv.mode = mode;
+    drv.path = path;
+    drv.failed = NULL;
+    drv.ok = true;
+    drv.used = drv.scratch = drv.spent = 0u;
+    nesting = 0;
+    if (!run(value, path)) fuzz_die("a value the driver does not know");
+    if (drv.failed != NULL) fuzz_die(drv.failed);
+    fuzz_drop();
+    return drv.ok;
+}
+
+static unsigned long fuzz_accepted[FUZZ_VALUES], fuzz_refused;
+
+int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
+int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
+    uint8_t *file;
+    char *first = NULL;
+    size_t first_len = 0u;
+    const char *value;
+    unsigned how;
+    bool ok;
+    if (size == 0u) return 0;
+    value = fuzz_values[data[0] %% FUZZ_VALUES];
+    how = (unsigned)(data[0] / FUZZ_VALUES);
+    fuzz.len = size - 1u;
+    file = malloc(fuzz.len == 0u ? 1u : fuzz.len);
+    if (file == NULL) fuzz_die("memory");
+    if (fuzz.len != 0u) memcpy(file, data + 1, fuzz.len);
+    if ((how & FUZZ_RESEAL) != 0u) fuzz_reseal(file, fuzz.len);
+    fuzz.data = file;
+    fuzz.odd = (how & FUZZ_ODD) != 0u ? 1u : 0u;
+    fuzz_shorten = (how & FUZZ_SHORTEN) != 0u;
+    ok = fuzz_run(value, MODE_DUMP);
+    if (!ok) {
+        first_len = drv.used;
+        first = malloc(first_len + 1u);
+        if (first == NULL) fuzz_die("memory");
+        memcpy(first, drv.text, first_len);
+    }
+    fuzz_shorten = false;
+    if (fuzz_run(value, MODE_WALK) != ok || (!ok && (drv.used != first_len || memcmp(drv.text, first, first_len) != 0)))
+        fuzz_die("a second open gives another verdict");
+    if (ok) fuzz_accepted[data[0] %% FUZZ_VALUES]++;
+    else fuzz_refused++;
+    free(first);
+    free(file);
+    return 0;
+}
+
+#if defined(CANON_FUZZ_REPLAY)
+/* The entry over the files named, for a test without libFuzzer: then the files each value accepted, and those refused. */
+int main(int argc, char **argv) {
+    int i;
+    size_t v;
+    for (i = 1; i < argc; i++) {
+        FILE *const in = fopen(argv[i], "rb");
+        long n = -1;
+        uint8_t *bytes;
+        if (in == NULL || fseek(in, 0L, SEEK_END) != 0 || (n = ftell(in)) < 0 || fseek(in, 0L, SEEK_SET) != 0) fuzz_die(argv[i]);
+        bytes = malloc(n == 0 ? 1u : (size_t)n);
+        if (bytes == NULL || fread(bytes, 1u, (size_t)n, in) != (size_t)n) fuzz_die(argv[i]);
+        fclose(in);
+        fprintf(stderr, "%%s\n", argv[i]);
+        (void)LLVMFuzzerTestOneInput(bytes, (size_t)n);
+        free(bytes);
+    }
+    for (v = 0u; v < FUZZ_VALUES; v++) printf("%%s %%lu\n", fuzz_values[v], fuzz_accepted[v]);
+    printf("refused %%lu\n", fuzz_refused);
+    free(drv.text);
+    return 0;
+}
+#endif
+#if defined(__clang__)
+#pragma clang attribute pop
+#endif

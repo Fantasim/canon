@@ -98,21 +98,40 @@ func knotEnums() string {
 // built builds the project at dir through canon build, without writing; a finding whose code is not allowed fails t.
 func built(t *testing.T, dir string, allowed ...diag.Code) *dataBuild {
 	t.Helper()
-	proj, err := build.Open(build.OS(), dir, build.Options{Roots: map[string]string{"out": t.TempDir()}})
+	return builtBy(t, dir, buildAsk{roots: map[string]string{"out": t.TempDir()}, allowed: allowed})
+}
+
+// buildAsk is how builtBy builds a project: its roots, the packages (none: all) and targets (none: all), the codes it may report, and what tells an output of emit c from one of emit bin.
+type buildAsk struct {
+	roots    map[string]string
+	packages []string
+	targets  []ir.Target
+	allowed  []diag.Code
+	cAt      string
+	binAt    string
+}
+
+// builtBy is built as ask says.
+func builtBy(t *testing.T, dir string, ask buildAsk) *dataBuild {
+	t.Helper()
+	if ask.cAt == "" {
+		ask.cAt, ask.binAt = cOut, binOut
+	}
+	proj, err := build.Open(build.OS(), dir, build.Options{Roots: ask.roots})
 	if err != nil {
 		t.Fatal(err)
 	}
-	an, err := proj.Analyze(context.Background(), nil)
+	an, err := proj.Analyze(context.Background(), ask.packages)
 	if err != nil {
 		t.Fatal(err)
 	}
-	refused := func(f diag.Finding) bool { return !slices.Contains(allowed, f.Code) }
+	refused := func(f diag.Finding) bool { return !slices.Contains(ask.allowed, f.Code) }
 	if res := an.Result(); slices.ContainsFunc(res.List, refused) {
 		var b strings.Builder
 		_ = diag.Render(&b, res.Files, res.List, diag.RenderOptions{})
 		t.Fatalf("%s does not check:\n%s", dir, b.String())
 	}
-	res, err := proj.Build(context.Background(), build.BuildOptions{Check: true})
+	res, err := proj.Build(context.Background(), build.BuildOptions{Packages: ask.packages, Targets: ask.targets, Check: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -123,10 +142,10 @@ func built(t *testing.T, dir string, allowed ...diag.Code) *dataBuild {
 	}
 	p := &dataBuild{pkgs: an.IR(), c: map[string][]byte{}, bins: map[string][]byte{}}
 	for _, o := range res.Outputs {
-		if rel, ok := strings.CutPrefix(o.Path, cOut); ok {
+		if _, rel, ok := strings.Cut(o.Path, ask.cAt); ok {
 			p.c[rel] = o.Content
 		}
-		if rel, ok := strings.CutPrefix(o.Path, binOut); ok {
+		if _, rel, ok := strings.Cut(o.Path, ask.binAt); ok {
 			p.bins[path.Dir(rel)+"."+strings.TrimSuffix(path.Base(rel), binExt)] = o.Content
 		}
 	}

@@ -91,11 +91,17 @@ type cProgram struct {
 	sources []string
 }
 
-// linked writes the program's files and gives its path once it is compiled and linked.
+// linked writes the program's files and gives its path once the first row's compiler has compiled and linked it.
 func (p cProgram) linked(t *testing.T) string {
 	t.Helper()
+	return p.linkedBy(t, cc.Rows(t)[0], p.flags)
+}
+
+// linkedBy is linked by row's compiler, its objects linked with links.
+func (p cProgram) linkedBy(t *testing.T, row cc.Row, links []string) string {
+	t.Helper()
 	writeInto(t, p.dir, p.files)
-	row, dir, sources := cc.Rows(t)[0], p.dir, p.sources
+	dir, sources := p.dir, p.sources
 	objs, failures := make([]string, len(sources)), make([]string, len(sources))
 	var wg sync.WaitGroup
 	for i, src := range sources {
@@ -112,7 +118,7 @@ func (p cProgram) linked(t *testing.T) string {
 	if text := strings.Join(slices.DeleteFunc(failures, func(s string) bool { return s == "" }), "\n"); text != "" {
 		t.Fatal(text)
 	}
-	link := exec.Command(row.Compiler, slices.Concat(p.flags, objs, []string{"-o", "prog"})...)
+	link := exec.Command(row.Compiler, slices.Concat(links, objs, []string{"-o", "prog"})...)
 	link.Dir = dir
 	if out, err := cxx.Compile(link); err != nil {
 		t.Fatalf("link: %v\n%s", err, out)

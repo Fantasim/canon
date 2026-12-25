@@ -366,10 +366,10 @@ fuzz-formulas:
 
 # ADR-0028 §9.10 release phase B (IMPLEMENTATION-PLAN.md §7.7 item 6), a release gate, clean before the tag: the
 # generated binary readers of TestBinReaders on every seed of PROGEN_SEEDS, FUZZ_BINARY_N programs a seed; then
-# fuzz-bin-reader and fuzz-open-binary for FUZZ_BINARY_TIME each; then their corpora (fuzz-bin-reader's kept corpus,
-# FuzzOpenBinary's kept and cached ones) replayed by TestBinCorpora through the acceptance package's Go, C++, C and
+# fuzz-bin-reader, fuzz-c-reader and fuzz-open-binary for FUZZ_BINARY_TIME each; then their corpora (fuzz-bin-reader's and
+# fuzz-c-reader's kept corpora, FuzzOpenBinary's kept and cached ones) replayed by TestBinCorpora through the acceptance package's Go, C++, C and
 # TypeScript readers against binwire.Verdict. Every step runs even when one fails. FUZZ_BINARY_N is 80 (log 12-15): at the
-# measured 54 to 58 s a batch of 8, about 9 min a seed, so with the two 10-minute fuzzers the target takes about 50 min.
+# measured 54 to 58 s a batch of 8, about 9 min a seed, so with the three 10-minute fuzzers the target takes about an hour.
 FUZZ_BINARY_N    ?= 80
 FUZZ_BINARY_TIME ?= 10m
 FUZZ_OPEN_PKG    := example.com/features/binary/out/go/smoke
@@ -382,11 +382,12 @@ fuzz-binary:
 	    -run '^TestBinReaders$$' ./internal/testkit/progen -progen.n $(FUZZ_BINARY_N) -progen.seed $$seed || status=1; \
 	done; \
 	$(MAKE) --no-print-directory fuzz-bin-reader FUZZ_BIN_READER_TIME=$(FUZZ_BINARY_TIME) || status=1; \
+	$(MAKE) --no-print-directory fuzz-c-reader FUZZ_TIME=$(FUZZ_BINARY_TIME) || status=1; \
 	$(MAKE) --no-print-directory fuzz-open-binary FUZZ_TIME=$(FUZZ_BINARY_TIME) || status=1; \
 	echo "fuzz-binary: the corpora through the five-way differential"; \
 	systemd-run --user --scope -q -p MemoryMax=3G -p MemorySwapMax=0 env GOTOOLCHAIN=local \
 	  CANON_REQUIRE_CXX=1 CANON_REQUIRE_CC=1 CANON_REQUIRE_TS=1 go test -count=1 -timeout 0 -v -run '^TestBinCorpora$$' ./internal/testkit/progen \
-	  -progen.bincorpus "$(CURDIR)/$(BIN_READER_KEEP)" \
+	  -progen.bincorpus "$(CURDIR)/$(BIN_READER_KEEP):$(CURDIR)/$(C_READER_KEEP)" \
 	  -progen.opencorpus "$(CURDIR)/$(BINARY_FUZZ_KEEP)/FuzzOpenBinary:$$(go env GOCACHE)/fuzz/$(FUZZ_OPEN_PKG)/FuzzOpenBinary" \
 	  || status=1; \
 	exit $$status
@@ -636,6 +637,31 @@ fuzz-bin-reader:
 	    -binfuzz.replay="$$keep" 2>&1 | tee "$$dir/replay.log"; rc=$$?; }; \
 	  [ "$$rc" -ne 0 ] || { rm -r "$$dir"; exit 0; }; \
 	  echo "fuzz-bin-reader: FAILED; the run is kept in $$dir"; ls "$$dir" | grep -E "^(crash|timeout|oom|leak|slow-unit)-"; exit "$$rc"'
+
+# ADR-0031 §5.3 (FUZZ-C-READER): fuzz-bin-reader's run on the acceptance package's generated C reader
+# (internal/gen/c's TestCBinReaderLibFuzzer): libFuzzer under ASan and UBSan (alignment on), byte 0 of an input the value
+# (modulo the sorted value names of features.binary) and, by the quotient, resealing, an odd address and a scratch four
+# bytes short, the rest the file, seeded from the goldens, the hostile set, the mutants and the items table in three
+# chunks. The judge is fuzz-reader-judge's; then the kept corpus is replayed against binwire.Verdict (TestCBinReaderReplay).
+# Opt-in, 10 minutes (FUZZ_TIME) with FUZZ_C_READER_JOBS workers under a 6G cap; a failed run is kept in /var/tmp.
+FUZZ_C_READER_JOBS ?= 2
+# New units are merged into this directory when a run ends (git-ignored), and `make fuzz-binary` replays it through the
+# five-way differential.
+C_READER_KEEP := internal/gen/c/testdata/binfuzz/corpus
+.PHONY: fuzz-c-reader
+fuzz-c-reader:
+	systemd-run --user --scope -q -p MemoryMax=6G -p MemorySwapMax=0 env GOTOOLCHAIN=local TMPDIR=/var/tmp CANON_REQUIRE_CC=1 \
+	  T=$(FUZZ_TIME) J=$(FUZZ_C_READER_JOBS) bash -c '\
+	  set -o pipefail; \
+	  dir=$$(mktemp -d /var/tmp/canon-fuzz-c-reader-XXXXXX); keep="$(CURDIR)/$(C_READER_KEEP)"; \
+	  mkdir -p "$$keep"; \
+	  go test -v -count=1 -timeout 0 -run "^TestCBinReaderLibFuzzer$$" ./internal/gen/c \
+	    -binfuzz.libfuzz="$$T" -binfuzz.jobs="$$J" -binfuzz.dir="$$dir" -binfuzz.keep="$$keep" 2>&1 | tee "$$dir/log"; rc=$$?; \
+	  [ "$$rc" -ne 0 ] || { $(MAKE) --no-print-directory fuzz-reader-judge FUZZ_READER_DIR="$$dir" FUZZ_READER_JOBS="$$J"; rc=$$?; }; \
+	  [ "$$rc" -ne 0 ] || { go test -v -count=1 -timeout 0 -run "^TestCBinReaderReplay$$" ./internal/gen/c \
+	    -binfuzz.replay="$$keep" 2>&1 | tee "$$dir/replay.log"; rc=$$?; }; \
+	  [ "$$rc" -ne 0 ] || { rm -r "$$dir"; exit 0; }; \
+	  echo "fuzz-c-reader: FAILED; the run is kept in $$dir"; ls "$$dir" | grep -E "^(crash|timeout|oom|leak|slow-unit)-"; exit "$$rc"'
 
 # IMPLEMENTATION-PLAN.md §6 M4 item 4, §7.6: NFR-01 on a benchmark project of BENCH_EDIT_N
 # entries and on the examples, printed with the machine. Gated: cold check and its RSS per

@@ -1,0 +1,2 @@
+# make fuzz-c-reader's kept corpus (copied back after every run; make fuzz-binary replays it).
+/corpus/

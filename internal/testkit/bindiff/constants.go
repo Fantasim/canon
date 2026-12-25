@@ -262,6 +262,24 @@ const (
 	opFnsRow    = "fns"
 )
 
+// The operators of the faults at the edge of a check (edges.go); rangeVariants are what binwire refuses an integer out of its bounds with, pastBits the largest step tried past a value, as a power of 2.
+const (
+	opSurrogate   = "surrogate"
+	opPastUnicode = "pastUnicode"
+	opPast        = "pastUpper"
+	opChunkShort  = "chunkShort"
+	durMark       = "ms"
+	pastBits      = 40
+)
+
+var rangeVariants = []string{"value", "intRange"}
+
+// badTexts are bytes no UTF-8 holds: the surrogate U+DFFF and the code point U+110000 as UTF-8 would write them.
+var badTexts = []namedBytes{
+	{opSurrogate, []byte{0xed, 0xbf, 0xbf}},
+	{opPastUnicode, []byte{0xf4, 0x90, 0x80, 0x80}},
+}
+
 // binwire.Listing's lines: `<offset>  <bytes>  <path>: <what>`, the offset in hex; the item kinds the operators read.
 const (
 	lineEnd     = "\n"

@@ -18,10 +18,10 @@ import (
 	"github.com/fantasim/canonlang/internal/testkit/fixture"
 )
 
-// The corpora make fuzz-binary replays: fuzz-bin-reader's kept corpus, and FuzzOpenBinary's directories, separated by
-// the OS's list separator.
+// The corpora make fuzz-binary replays: the kept corpora of fuzz-bin-reader and fuzz-c-reader, and FuzzOpenBinary's
+// directories, each list separated by the OS's list separator.
 var (
-	flagBinCorpus  = flag.String("progen.bincorpus", "", "make fuzz-bin-reader's kept corpus directory, replayed by TestBinCorpora")
+	flagBinCorpus  = flag.String("progen.bincorpus", "", "the kept corpus directories of make fuzz-bin-reader and fuzz-c-reader, replayed by TestBinCorpora")
 	flagOpenCorpus = flag.String("progen.opencorpus", "", "FuzzOpenBinary's corpus directories, replayed by TestBinCorpora")
 )
 
@@ -75,17 +75,19 @@ type binInput struct {
 }
 
 // corpusInputs are the inputs of every corpus directory given, each as it is and resealed: a libFuzzer input is the value
-// byte 0 picks among names and the file after it (internal/gen/cpp's binfuzz contract); a FuzzOpenBinary input, every value.
+// byte 0 picks among names and the file after it (the binfuzz contract of internal/gen/cpp and internal/gen/c); a FuzzOpenBinary input, every value.
 func corpusInputs(t *testing.T, names []string) []binInput {
 	t.Helper()
 	var out []binInput
-	for _, p := range corpusFiles(t, *flagBinCorpus) {
-		in, err := os.ReadFile(p)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if len(in) > 0 {
-			out = append(out, both(names[int(in[0])%len(names)], p, in[1:])...)
+	for _, dir := range filepath.SplitList(*flagBinCorpus) {
+		for _, p := range corpusFiles(t, dir) {
+			in, err := os.ReadFile(p)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(in) > 0 {
+				out = append(out, both(names[int(in[0])%len(names)], p, in[1:])...)
+			}
 		}
 	}
 	for _, dir := range filepath.SplitList(*flagOpenCorpus) {
