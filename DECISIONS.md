@@ -8616,7 +8616,7 @@ round 2", "PS1 review", "PS2 round 2"):
      `long long` on every compiler, and one bound for every negative keeps the rule simple. Outputs that hold such a
      value change by the suffix alone, a deliberate fix named in the reply (713).
 718. **A test toolchain that cannot serve is dropped and logged; a required one fails (IMPLEMENTATION-PLAN §7.8;
-     follows 711).** A C++ compiler found on PATH that cannot compile and link a trivial C++17 program with its row's
+     follows 711; amended by 791).** A C++ compiler found on PATH that cannot compile and link a trivial C++17 program with its row's
      flags is dropped from the rows `internal/testkit/cxx` hands out, with its output logged; under
      `CANON_REQUIRE_CXX` the drop is a failure quoting that output. On Windows, Git for Windows' MSYS bash, dash and
      busybox are no hosts for SHELL.md's readers (they rewrite native paths, strip CR and set variables of their
@@ -9398,3 +9398,16 @@ round 2", "PS1 review", "PS2 round 2"):
      or `embedded` copy, one its `values:` leaves out included (413). Reason: two sentences disagreed and
      the Go reader followed the older one, opening files whose keys did not match where C and C++ refused
      them (BINDIFF-C, v0.5.3 run, 2026-12-24).
+
+791. **How C is judged beside the other readers of a `.cbin` file (ADR-0031 §5.2, ADR-0028 §9.6, §9.10; amends
+     718, follows 741).** (1) On a host the C harness does not serve (741) the binary verdicts and the random
+     programs leave out the C drivers alone, with one logged line, and judge the other readers whole; on
+     Linux a missing C compiler is what 718 says. (2) Every driver reads every file of `bindiff.Hostile` of
+     each value it holds, judged by `binwire.Verdict`; `verdicts.txt` and `hostile/` keep one a variant,
+     as goldens. A refusal check of the generated C that no such file reaches gets a file of the test's
+     own. (3) A random program C refuses, alone or not, fails the run. (4) A driver given no file of one of
+     its values fails. (5) Clang and the sanitizers take turns by the seed, so that the nightly seeds
+     together give every batch both. Reason: with one file a variant, 14 of 33 refusal checks of the
+     acceptance package's C could be deleted with no test noticing, a skip off Linux took Go, C++ and
+     TypeScript with it, and one refused program in ten passed (the review of GOLDEN-CBINVERDICT and
+     PROGEN-CBIN, v0.5.3 run, 2026-12-25).

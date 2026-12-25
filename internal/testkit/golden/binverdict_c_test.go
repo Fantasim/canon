@@ -33,7 +33,7 @@ const (
 var cExts = []string{".h", ".c"}
 
 // readsC reports that the C drivers are built and judged on the host goos: elsewhere testkit/cc would skip the whole test, and they are left out instead.
-func readsC(goos string) bool { return goos == cHost }
+func readsC(goos string) bool { return cc.Serves(goos) }
 
 // targets are the readerTargets b's drivers read on its host.
 func (b *binBuilt) targets() []ir.Target {
