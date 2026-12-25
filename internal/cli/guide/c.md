@@ -438,7 +438,8 @@ A container is a variable of yours. `Open` fills it from bytes you give, not fro
   deploy a new file and `rename` it over the old one.
 
 An accessor is named `<prefix>_<Value>_<Field>_<what>` (`app_Items_Tags_Next`), with `_Elem`
-after the field for a list inside a list. The program reads the files into memory:
+after the field for a list inside a list. The lists of a recursive record are named by its type,
+not by the field that holds it (`..._Node_Kids_Next`). The program reads the files into memory:
 
 ```c fragment
 #include <stdio.h>
@@ -624,17 +625,21 @@ What surprises:
   before it, so a loop of them is quadratic. Walk with the cursor (`Begin`, `Next`). A list of
   optional values or records has none: its loop is quadratic too (fine for a few, as above).
 - A map's `Find`, `KeyAt`, `ValueAt` and `ReadValueAt` are linear: walk it with its cursor, which
-  for a map of records fills a view, as `ReadValueAt` does.
-- A record's list of itself is read by views. A field of its own type (`child: Node?`) is a
-  `canon_rec` in the view, which `..._ReadRec` reads.
+  for a map of records fills a view, as `ReadValueAt` does. A map of optional values or records
+  has no cursor either: `KeyAt`, `Find`, `ValueAt` or `ReadValueAt` only.
+- A record's list of itself is read by views. A field that leads back to its record, itself
+  (`child: Node?`) or through another (`A` holds `B?`, `B` holds `A?`), is a `canon_rec` in the
+  view, which `..._ReadRec` reads.
 - `FindBy<F>` on a `@stable` field that is not the table's code scans every row: a hot path builds
   its own index.
 - A ref is a key, not a pointer. A ref into another package's `baked` table is that table's id,
   looked up by name at every `Read` unless the table is coded: a hot loop keeps the result.
 - Switching modes changes your source where it uses a field getter (`Read` the row, use the view),
-  a record list's `At` or a record map's `ValueAt` (`ReadAt`, `ReadValueAt`), and `Get(v, id)` for
-  a ref into a table of the same package that is not coded (`Find(v, key, &row)`: the ref is a
-  `canon_str`). Rebuild against the new header. `Get` and `GetId` are for coded tables only.
+  a record or variant list's `At` or a record map's `ValueAt` (`ReadAt`, `ReadValueAt`), and any
+  id of a table of the same package that is not coded: data mode has no type for it, so
+  `Get(v, id)` and a comparison with such an id change too (a ref is a `canon_str`, which
+  `Find(v, key, &row)` reads). Rebuild against the new header. `Get` and `GetId` are for coded
+  tables only.
 - A literal union gives its text only.
 - A `.gen.c` with a getter returning `double` or `float` (a list of `Float`) does not compile with
   the -mgeneral-regs-only option of aarch64 compilers; `canon_c_bin.c` compiles with it.

@@ -134,8 +134,8 @@ emit ts { out: "out/ts/items.ts", mode: data }
   with at most 8,192 combinations, or a `ref` into a table): `E8013`. A `@text` fn is not one, and a
   translated fn (`export fn twice(x: Int) -> Int`) is accepted. Keep the others in a `baked` package.
 - C reads `data` too. Switching from `baked` changes your source where it uses a field getter, a
-  record list's `At`, a record map's `ValueAt`, or `Get(v, id)` for a ref into a table of the
-  same package that is not coded (`canon guide c`).
+  record or variant list's `At`, a record map's `ValueAt`, or any id of a table of the same
+  package that is not coded (`canon guide c`).
 
 ## 4. A copy that chooses its mode
 
