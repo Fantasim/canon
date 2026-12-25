@@ -9471,7 +9471,11 @@ round 2", "PS1 review", "PS2 round 2"):
      is right, one left out may change. With no active layer, or no such line, nothing changes: the field
      is left out. Reason: with `s: Int = f`, `e: { f: 3, s: 3 }` and a layer line `e.f: 9`, any `Set` of
      `e`, and the `Undo` of one, dropped `s: 3`, and `s` became 9 in the edited view with no finding
-     (older than 0.5.3; EDIT-UNDO's fourth round, v0.5.3 run, 2026-12-25).
+     (older than 0.5.3; EDIT-UNDO's fourth round, v0.5.3 run, 2026-12-25). An applied-record field given equal
+     to its default, whose argument such a line changes, is written like any other: it stays applied to the old
+     argument (EVALUATION.md 9.3, step 3), so the re-check reports `E3802` and the edit is refused. Left out of
+     the op's value, the field is re-derived and the edit is accepted. The refusal is kept: leaving the field out
+     would give another value than the op's in silence. A field the source leaves out is never pinned this way.
 
 794. **A missed time ratio of the binary bench is measured again (IMPLEMENTATION-PLAN §7.6; amends 642's "minimum
      of 5"; follows 693, 703, 792).** Where a ratio of CPU times is past its bound, `make bench-binary` and its real
