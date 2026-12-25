@@ -65,7 +65,8 @@ func measureReader(t *testing.T) {
 	objects := readerObjects(t, dir)
 	for _, target := range cmemTargets(t) {
 		for _, o := range objects {
-			sizes, problems := readerProblems(t, dir, target, o)
+			sizes, problems, unwind := readerProblems(t, dir, target, o)
+			t.Logf(cm07UnwindFmt, objectID(o.name, target.name), unwind)
 			for _, problem := range problems {
 				t.Errorf("CM-07 %s: %s", objectID(o.name, target.name), problem)
 			}
@@ -111,10 +112,10 @@ func figureID(object, target, section string) string {
 
 // readerProblems builds o on target at -Os: the bytes of each of cm07Sections, and what breaks CM-07's zeros and CBR-13:
 // a .data, .bss or .init_array byte, a relocation against data in its position-independent build, or an undefined symbol
-// outside CBR-13's set.
-func readerProblems(t *testing.T, dir string, target cmemTarget, o readerObject) ([]uint64, []string) {
+// outside CBR-13's set; then the bytes of its unwind tables.
+func readerProblems(t *testing.T, dir string, target cmemTarget, o readerObject) ([]uint64, []string, uint64) {
 	t.Helper()
-	defined := []string{gotSymbol}
+	var defined []string
 	for _, src := range o.calls {
 		defined = append(defined, cc.DefinedSymbols(t, target.object(t, dir, "calls", src, optSize))...)
 	}
@@ -139,7 +140,7 @@ func readerProblems(t *testing.T, dir string, target cmemTarget, o readerObject)
 	for i, section := range cm07Sections {
 		sizes[i] = sectionBytes(t, obj, section)
 	}
-	return sizes, out
+	return sizes, out, sectionBytes(t, obj, cm07Unwind...)
 }
 
 // sizeProblems is CM-07's bound over every section kind of every object on every target: a figure that is missing or zero, one with no

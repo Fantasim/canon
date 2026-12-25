@@ -462,8 +462,8 @@ bench-binary:
 # data object's .rodata (gcc -Os x86-64, clang -Os Cortex-M4) against benchkit's packed lower bound, no writable section
 # and no relocation, no allocation, and the CPU of reading every row; at 1x the generated code's size against its bounds.
 # CM-07 (at every run, 1x by construction): the C binary runtime and the table's `mode: data` reader at -Os on both targets,
-# no writable section, no relocation, no undefined symbol outside CODEGEN.md CBR-13's set, and .text+.rodata at most 1.25 x
-# the recorded figures; its planted regressions run with it.
+# no writable section, no relocation, no undefined symbol outside CODEGEN.md CBR-13's set, and .text and .rodata, each apart,
+# at most 1.25 x its recorded figure; its planted regressions run with it.
 # 100x runs on request, BENCH_CMEM_SCALES='1 10 100' (DECISIONS 766: reported, not gated; its generation alone passes the
 # cap). Opt-in, one 3G cap.
 BENCH_CMEM_SCALES ?= 1 10

@@ -2,7 +2,8 @@
 /* libFuzzer's entry (ADR-0031 §5.3). Byte 0 of an input picks the value (modulo their count) and, by the quotient, how it is read:
    bit 0 reseals its checksums, bit 1 puts it at an odd address, bit 2 opens it with a scratch four bytes short too. The rest is the
    file, copied into a block of its size. It is opened and read whole through the driver's dump, every accessor checked against the
-   others, then opened again and walked, which must give the same verdict. Any failed check aborts. */
+   others, then opened again and walked, which must give the same verdict. Any failed check aborts. libFuzzer's mutator is wrapped:
+   half the mutations mend the file's framing in the input itself, so that a corpus file is the very file every reader is given. */
 static const char *const fuzz_values[] = {%[1]s};
 enum { FUZZ_VALUES = sizeof fuzz_values / sizeof fuzz_values[0], FUZZ_KEPT = 16 };
 enum { FUZZ_RESEAL = 1, FUZZ_ODD = 2, FUZZ_SHORTEN = 4 };
@@ -30,7 +31,8 @@ static void *fuzz_take(size_t n) {
 static void fuzz_drop(void) {
     while (fuzz.count > 0u) free(fuzz.kept[--fuzz.count]);
 }
-/* The file of the input, in place of the driver's read of a path: at the end of a block of its size, so a read past it is seen. */
+/* The file of the input, in place of the driver's read of a path: at the end of a block of its size, so a read past it is seen; one
+   before it only at an even address, since at the odd one the block holds a byte in front. */
 static void load(struct file *f, const char *path) {
     (void)path;
     f->block = malloc(fuzz.len + fuzz.odd);
@@ -78,26 +80,67 @@ static void fuzz_put32(uint8_t *p, uint32_t v) {
     size_t i;
     for (i = 0u; i < 4u; i++) p[i] = (uint8_t)((v >> (8u * i)) & 0xFFu);
 }
+/* Where a file's framing lies (BINARY.md §5.2 to §5.4): its head's size, its chunk count and its directory's offset. */
+typedef struct {
+    size_t head, chunks, dir;
+} fuzz_framing;
+/* Reads b's framing; false when the file holds no head of the size it says. */
+static bool fuzz_frame(const uint8_t *b, size_t size, fuzz_framing *f) {
+    size_t schema;
+    if (size < MIN_HEAD) return false;
+    f->head = canon_bin_le32(b + HEAD_SIZE_AT);
+    if (f->head < MIN_HEAD || f->head > size) return false;
+    f->chunks = b[KIND_AT] != 0u ? ((size_t)canon_bin_le32(b + ROW_COUNT_AT) + CHUNK - 1u) / CHUNK : 1u;
+    schema = (size_t)b[SCHEMA_AT] | ((size_t)b[SCHEMA_AT + 1] << 8);
+    f->dir = (SCHEMA_FIRST + schema + ALIGN - 1u) & ~(size_t)(ALIGN - 1u);
+    return true;
+}
 /* The CRC-32C of each chunk the directory names, then the head's, recomputed; a part whose bounds b does not hold is left. */
 static void fuzz_reseal(uint8_t *b, size_t size) {
-    size_t h, chunks = 1u, schema, dir, start, c;
-    if (size < MIN_HEAD) return;
-    h = canon_bin_le32(b + HEAD_SIZE_AT);
-    if (h < MIN_HEAD || h > size) return;
-    if (b[KIND_AT] != 0u) chunks = ((size_t)canon_bin_le32(b + ROW_COUNT_AT) + CHUNK - 1u) / CHUNK;
-    schema = (size_t)b[SCHEMA_AT] | ((size_t)b[SCHEMA_AT + 1] << 8);
-    dir = (SCHEMA_FIRST + schema + ALIGN - 1u) & ~(size_t)(ALIGN - 1u);
-    start = h;
-    for (c = 0u; c < chunks; c++) {
-        const size_t entry = dir + ENTRY * c;
+    fuzz_framing f;
+    size_t start, i;
+    if (!fuzz_frame(b, size, &f)) return;
+    start = f.head;
+    for (i = 0u; i < f.chunks; i++) {
+        const size_t entry = f.dir + ENTRY * i;
         size_t end;
-        if (entry + ENTRY > h - HEAD_TAIL) break;
+        if (entry + ENTRY > f.head - HEAD_TAIL) break;
         end = canon_bin_le32(b + entry);
         if (end < start || end > size) break;
         fuzz_put32(b + entry + 4u, fuzz_crc(b + start, end - start));
         start = end;
     }
-    fuzz_put32(b + h - HEAD_TAIL, fuzz_crc(b, h - HEAD_TAIL));
+    fuzz_put32(b + f.head - HEAD_TAIL, fuzz_crc(b, f.head - HEAD_TAIL));
+}
+
+/* The last chunk's end set to the file's, and its last rowEnd to its rows' end unless it already lies there, in the padding's zeros. */
+static void fuzz_mend_last(uint8_t *b, size_t size, const fuzz_framing *f) {
+    const size_t entry = f->dir + ENTRY * (f->chunks - 1u);
+    const size_t start = f->chunks == 1u ? f->head : canon_bin_le32(b + entry - ENTRY);
+    const size_t rows = b[KIND_AT] != 0u ? canon_bin_le32(b + ROW_COUNT_AT) - CHUNK * (f->chunks - 1u) : 1u;
+    size_t data, room, end, prev, zeros = 0u;
+    if (start < f->head || start > size) return;
+    fuzz_put32(b + entry, (uint32_t)size);
+    if (size - start < 4u * rows) return;
+    data = start + 4u * rows;
+    room = size - data;
+    while (zeros < ALIGN - 1u && zeros < room && b[size - 1u - zeros] == 0u) ++zeros;
+    end = canon_bin_le32(b + data - 4u);
+    if (end <= room && room - end <= zeros) return;
+    prev = rows > 1u ? canon_bin_le32(b + data - 8u) : 0u;
+    end = room - zeros;
+    if (end < prev && prev <= room) end = prev;
+    fuzz_put32(b + data - 4u, (uint32_t)end);
+}
+/* The framing of a mutated file mended in place, giving its new length (ADR-0031 §5.3): the length cut to a multiple of 8, the
+   last chunk's end, its last rowEnd, then the checksums. A sound file is unchanged. */
+static size_t fuzz_mend(uint8_t *b, size_t size) {
+    fuzz_framing f;
+    size &= ~(size_t)(ALIGN - 1u);
+    if (!fuzz_frame(b, size, &f)) return size;
+    if (f.chunks != 0u && f.chunks <= f.head / ENTRY && f.dir + ENTRY * f.chunks <= f.head - HEAD_TAIL) fuzz_mend_last(b, size, &f);
+    fuzz_reseal(b, size);
+    return size;
 }
 
 /* One read of the input's file as value, in the mode given; whether it is accepted. */
@@ -115,7 +158,41 @@ static bool fuzz_run(const char *value, int mode) {
     return drv.ok;
 }
 
+/* features_binary_Tree_ReadRec, which no getter's handle reaches: a node read from its place is what was read there another way. */
+static void fuzz_node(const features_binary_Tree *v, const unsigned char *place, const features_binary_NodeView *want) {
+    canon_rec h;
+    features_binary_NodeView got;
+    h.p_ = place;
+    h.at_ = 1u;
+    features_binary_Tree_ReadRec(v, h, &got);
+    if (got.label.ptr != want->label.ptr || got.label.len != want->label.len || got.kids.p_ != want->kids.p_ || got.kids.at_ != want->kids.at_ || got.kids.n_ != want->kids.n_)
+        fuzz_die("a node's ReadRec differs from its read");
+}
+/* The accepted tree opened once more: its root and each child of the root through ReadRec, against Read and the cursor. */
+static void fuzz_tree(void) {
+    features_binary_Tree v;
+    features_binary_NodeView node, kid;
+    canon_bin_error err;
+    canon_cursor cur;
+    size_t need;
+    uint8_t *const bytes = (uint8_t *)fuzz_take(fuzz.len + fuzz.odd) + fuzz.odd;
+    memcpy(bytes, fuzz.data, fuzz.len);
+    if (!features_binary_Tree_ScratchSize(bytes, fuzz.len, &need, &err) ||
+        !features_binary_Tree_Open(&v, bytes, fuzz.len, need == 0u ? NULL : (uint32_t *)fuzz_take(need), need, &err))
+        fuzz_die("an accepted tree does not open again");
+    features_binary_Tree_Read(&v, &node);
+    fuzz_node(&v, v.b_ + v.head_ + 4u, &node); /* after its one row end */
+    features_binary_Tree_Kids_Begin(&v, node.kids, &cur);
+    for (;;) {
+        const unsigned char *const place = cur.p_;
+        if (!features_binary_Tree_Kids_Next(&v, &cur, &kid)) break;
+        fuzz_node(&v, place, &kid);
+    }
+    fuzz_drop();
+}
+
 static unsigned long fuzz_accepted[FUZZ_VALUES], fuzz_refused;
+static bool fuzz_verdict; /* whether the last input was accepted */
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
@@ -146,6 +223,8 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     fuzz_shorten = false;
     if (fuzz_run(value, MODE_WALK) != ok || (!ok && (drv.used != first_len || memcmp(drv.text, first, first_len) != 0)))
         fuzz_die("a second open gives another verdict");
+    if (ok && strcmp(value, "tree") == 0) fuzz_tree();
+    fuzz_verdict = ok;
     if (ok) fuzz_accepted[data[0] %% FUZZ_VALUES]++;
     else fuzz_refused++;
     free(first);
@@ -154,25 +233,74 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
 }
 
 #if defined(CANON_FUZZ_REPLAY)
-/* The entry over the files named, for a test without libFuzzer: then the files each value accepted, and those refused. */
+/* A whole file read into a block of its size. */
+static uint8_t *fuzz_read(const char *path, size_t *size) {
+    FILE *const in = fopen(path, "rb");
+    long n = -1;
+    uint8_t *bytes;
+    if (in == NULL || fseek(in, 0L, SEEK_END) != 0 || (n = ftell(in)) < 0 || fseek(in, 0L, SEEK_SET) != 0) fuzz_die(path);
+    bytes = malloc(n == 0 ? 1u : (size_t)n);
+    if (bytes == NULL || fread(bytes, 1u, (size_t)n, in) != (size_t)n) fuzz_die(path);
+    fclose(in);
+    *size = (size_t)n;
+    return bytes;
+}
+/* The entry's framing work alone, for a test: each file named is resealed, or mended, in place. */
+static int fuzz_reframe(int argc, char **argv, bool mend) {
+    int i;
+    for (i = 2; i < argc; i++) {
+        size_t size = 0u;
+        uint8_t *const bytes = fuzz_read(argv[i], &size);
+        FILE *out;
+        if (mend) size = fuzz_mend(bytes, size);
+        else fuzz_reseal(bytes, size);
+        out = fopen(argv[i], "wb");
+        if (out == NULL || fwrite(bytes, 1u, size, out) != size || fclose(out) != 0) fuzz_die(argv[i]);
+        free(bytes);
+    }
+    return 0;
+}
+/* The entry over the inputs named, for a test without libFuzzer: each verdict in turn, then the files each value accepted, and
+   those refused. */
 int main(int argc, char **argv) {
     int i;
     size_t v;
+    if (argc > 1 && strcmp(argv[1], "-reseal") == 0) return fuzz_reframe(argc, argv, false);
+    if (argc > 1 && strcmp(argv[1], "-mend") == 0) return fuzz_reframe(argc, argv, true);
     for (i = 1; i < argc; i++) {
-        FILE *const in = fopen(argv[i], "rb");
-        long n = -1;
-        uint8_t *bytes;
-        if (in == NULL || fseek(in, 0L, SEEK_END) != 0 || (n = ftell(in)) < 0 || fseek(in, 0L, SEEK_SET) != 0) fuzz_die(argv[i]);
-        bytes = malloc(n == 0 ? 1u : (size_t)n);
-        if (bytes == NULL || fread(bytes, 1u, (size_t)n, in) != (size_t)n) fuzz_die(argv[i]);
-        fclose(in);
+        size_t size = 0u;
+        uint8_t *const bytes = fuzz_read(argv[i], &size);
         fprintf(stderr, "%%s\n", argv[i]);
-        (void)LLVMFuzzerTestOneInput(bytes, (size_t)n);
+        (void)LLVMFuzzerTestOneInput(bytes, size);
+        if (fuzz_verdict) printf("verdict ok\n");
+        else printf("verdict %%.*s\n", (int)drv.used, drv.text);
         free(bytes);
     }
     for (v = 0u; v < FUZZ_VALUES; v++) printf("%%s %%lu\n", fuzz_values[v], fuzz_accepted[v]);
     printf("refused %%lu\n", fuzz_refused);
     free(drv.text);
+    return 0;
+}
+#else
+/* libFuzzer's own mutation, then for half the inputs the file's framing mended. */
+size_t LLVMFuzzerMutate(uint8_t *data, size_t size, size_t max_size);
+size_t LLVMFuzzerCustomMutator(uint8_t *data, size_t size, size_t max_size, unsigned int seed);
+size_t LLVMFuzzerCustomMutator(uint8_t *data, size_t size, size_t max_size, unsigned int seed) {
+    size = LLVMFuzzerMutate(data, size, max_size);
+    if ((seed & 1u) != 0u && size > 1u) size = 1u + fuzz_mend(data + 1, size - 1u);
+    return size;
+}
+/* At a worker's end: the inputs each value accepted, and those refused, which the test judges. */
+static void fuzz_report(void) {
+    size_t v;
+    for (v = 0u; v < FUZZ_VALUES; v++) fprintf(stderr, "fuzz-accepted %%s %%lu\n", fuzz_values[v], fuzz_accepted[v]);
+    fprintf(stderr, "fuzz-refused %%lu\n", fuzz_refused);
+}
+int LLVMFuzzerInitialize(int *argc, char ***argv);
+int LLVMFuzzerInitialize(int *argc, char ***argv) {
+    (void)argc;
+    (void)argv;
+    if (atexit(fuzz_report) != 0) fuzz_die("atexit");
     return 0;
 }
 #endif

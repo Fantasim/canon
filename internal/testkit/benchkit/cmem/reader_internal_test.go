@@ -41,7 +41,7 @@ func PlantedReader(t *testing.T) {
 			t.Fatal(err)
 		}
 		for _, target := range cmemTargets(t) {
-			_, problems := readerProblems(t, dir, target, reader)
+			_, problems, _ := readerProblems(t, dir, target, reader)
 			got := strings.Join(problems, "; ")
 			if !strings.Contains(got, plant.want) {
 				t.Errorf("CM-07 %s, %s: %q does not name %q", target.name, plant.name, got, plant.want)

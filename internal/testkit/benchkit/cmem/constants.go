@@ -15,7 +15,6 @@ const (
 	cm07Bound          = 1.25
 	cm07Rows           = 2
 	textSection        = ".text"
-	gotSymbol          = "_GLOBAL_OFFSET_TABLE_"
 	emitLinePattern    = `(?m)^emit .*\n`
 	cmemDriver         = "cmem_driver.c"
 	cmemDataSource     = "items.gen.c"
@@ -71,6 +70,9 @@ var cm07Objects = []string{cm07Runtime, cm07Reader}
 // cm07Sections are the section kinds CM-07 bounds apart, so that the reader's constants do not hide its code.
 var cm07Sections = []string{textSection, rodataSection}
 
+// cm07Unwind are the unwind tables CM-07 prints and does not bound: a compiler's option drops them.
+var cm07Unwind = []string{".eh_frame", ".ARM.exidx"}
+
 // cm07Recorded are the bytes of each of cm07Sections of each of CM-07's objects on each target, as the first run measured
 // them on 2026-12-25 with gcc 15.2.0 and clang 21.1.8, by make bench-c-mem's recipe at -cmem.scales 1. The bound is
 // cm07Bound times each, and no run raises one.
@@ -87,6 +89,7 @@ var cm07Recorded = map[string]uint64{
 
 const (
 	cm07Fmt          = "CM-07 %s: %d bytes, bound %.0f (first run %d), ratio %.4f (bound %g)"
+	cm07UnwindFmt    = "CM-07 %s: unwind tables %d bytes (not bounded)"
 	cmemCheckFmt     = "%s: %.4f (bound %g)"
 	cmemReportFmt    = "%s: %.4f (reported, not gated)"
 	cmemGeneratedFmt = "%dx: generated C %d bytes"

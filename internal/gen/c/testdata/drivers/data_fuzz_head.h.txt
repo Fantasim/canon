@@ -1,5 +1,6 @@
 /* The fuzz entry's part that the driver's own code calls (ADR-0031 §5.3), put after its include. The driver and the entry are
-   left out of libFuzzer's coverage, which the reader, its headers' inline functions included, alone steers: the sanitizers stay. */
+   left out of libFuzzer's coverage, which the reader's own objects steer; an inline function of its headers that the driver's object
+   calls is compiled into that object's uncounted code and steers nothing. The sanitizers stay everywhere. */
 #if defined(__clang__)
 #pragma clang attribute push(__attribute__((no_sanitize("coverage"))), apply_to = function)
 #endif

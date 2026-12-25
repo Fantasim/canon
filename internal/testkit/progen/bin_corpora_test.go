@@ -80,7 +80,7 @@ func corpusInputs(t *testing.T, names []string) []binInput {
 	t.Helper()
 	var out []binInput
 	for _, dir := range filepath.SplitList(*flagBinCorpus) {
-		for _, p := range corpusFiles(t, dir) {
+		for _, p := range namedCorpus(t, dir) {
 			in, err := os.ReadFile(p)
 			if err != nil {
 				t.Fatal(err)
@@ -107,6 +107,17 @@ func corpusInputs(t *testing.T, names []string) []binInput {
 // both are file read as value name as it is and resealed.
 func both(name, label string, file []byte) []binInput {
 	return []binInput{{name, label, file}, {name, label + binResealed, bindiff.Reseal(bytes.Clone(file))}}
+}
+
+// namedCorpus are the files of a corpus directory named by -progen.bincorpus, its count logged: one that is missing or holds no file fails.
+func namedCorpus(t *testing.T, dir string) []string {
+	t.Helper()
+	out := corpusFiles(t, dir)
+	if len(out) == 0 {
+		t.Fatalf("the corpus %s is missing or holds no file", dir)
+	}
+	t.Logf("corpus %s: %d files", dir, len(out))
+	return out
 }
 
 // corpusFiles are the files under dir in path order; a directory that does not exist holds none.

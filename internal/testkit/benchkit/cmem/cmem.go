@@ -74,7 +74,7 @@ func check(t *testing.T, id string, got, bound float64) {
 	}
 }
 
-// cmemFixture is CM-01's package: datagen's table, its emits replaced by line, one `emit c` of the table.
+// cmemFixture is CM-01's package: datagen's table, its emits replaced by line: one `emit c` of the table, the data fixture's with an `emit bin` of it beside.
 func cmemFixture(t *testing.T, line string) (*ir.Package, *ir.Emit) {
 	t.Helper()
 	dir := filepath.Join(t.TempDir(), cmemProject)
