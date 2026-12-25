@@ -1188,7 +1188,9 @@ type expected at the path **before** anything is written (CLI.md §5.3 "values, 
   what the default depends on changes the field's value too (E1, DECISIONS 256). A record value
   equals the default when, with the members it leaves out filled by their defaults, it equals it;
   a default reading parameters is computed with the parameters the applied type binds; an equality
-  that cannot be decided refuses the edit `computed` (DECISIONS 471).
+  that cannot be decided refuses the edit `computed` (DECISIONS 471). A field is left out only where its
+  default gives that value in the base and in the session's layers alike, at every depth of a value an op
+  writes: one whose default a line of an active layer changes is written (DECISIONS 793).
 - **E7.** `Set(path, None)`:
   - if the field's default is `none`, it removes the field (E6);
   - otherwise it writes an explicit `none` (MOCKUP-GAPS 11: default, value and explicit `none`

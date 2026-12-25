@@ -9461,6 +9461,18 @@ round 2", "PS1 review", "PS2 round 2"):
      third and a half over theirs (the 1.53 was load: 794 answers it), and the real data keeps the strict ones
      (BENCH-CBIN's first run and its reviews, v0.5.3 run, 2026-12-25).
 
+793. **A field is left out as its default only where the default gives its value under the session's layers
+     too, at every depth (API.md E6, E22, M7; extends EDIT-E6RECORD's rule for one field).** A `Set` of one
+     field to its default already writes it where an active layer changes that default. The same holds for
+     each field inside a record, a list element, a map value or an entry an op writes, for an op's `Undo`
+     and for a value given back by a later op of the edit: a field equal to its default in the base, whose
+     default reads another field or a parameter that a line of an active layer gives, is written. Where an
+     edit cannot compute the default under the layers, it writes the field: a value written once too often
+     is right, one left out may change. With no active layer, or no such line, nothing changes: the field
+     is left out. Reason: with `s: Int = f`, `e: { f: 3, s: 3 }` and a layer line `e.f: 9`, any `Set` of
+     `e`, and the `Undo` of one, dropped `s: 3`, and `s` became 9 in the edited view with no finding
+     (older than 0.5.3; EDIT-UNDO's fourth round, v0.5.3 run, 2026-12-25).
+
 794. **A missed time ratio of the binary bench is measured again (IMPLEMENTATION-PLAN §7.6; amends 642's "minimum
      of 5"; follows 693, 703, 792).** Where a ratio of CPU times is past its bound, `make bench-binary` and its real
      mode measure both sides again, one after the other, five runs more each, up to three times; each side keeps the
