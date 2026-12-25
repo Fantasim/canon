@@ -115,7 +115,7 @@ func ppcAsked(t *testing.T, b *dataBuild, name string) []asked {
 
 // ppcPlanted are the packages the plants are seen on: those with a coded table (coded), with every order of keys and
 // repeated ones (sorts), with scalars at the ends of their ranges (vec). ppcHostile are those whose directed hostile set
-// the default run reads: these and plain, which alone reaches the generated range check of a Float32.
+// the default run reads: these and plain, whose set shows the generated range checks of a Float and a Float32.
 var (
 	ppcPlanted = []string{"coded", "sorts", "vec"}
 	ppcHostile = append(slices.Clone(ppcPlanted), "plain")
