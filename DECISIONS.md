@@ -9231,7 +9231,7 @@ round 2", "PS1 review", "PS2 round 2"):
      chance to read it differently.
 
 776. **The C reader has bounds in the binary bench (IMPLEMENTATION-PLAN §7.6; amends 642, which names
-     its targets).** make bench-binary reads the bench table with the C reader at 1x, 10x and 100x:
+     its targets; amended by 792: the bounds against C++, the walk and the scan on the bench table).** make bench-binary reads the bench table with the C reader at 1x, 10x and 100x:
      open and every field within 0.10 of the C++ JSON parse and 0.8 of the C++ binary reader, open and
      one row within 0.02 and 0.8 of theirs, zero allocations, at most 64 KB of private-dirty growth
      with the file mapped, no byte kept per row and a context of at most 56 bytes, 642's linearity, one
@@ -9412,17 +9412,31 @@ round 2", "PS1 review", "PS2 round 2"):
      TypeScript with it, and one refused program in ten passed (the review of GOLDEN-CBINVERDICT and
      PROGEN-CBIN, v0.5.3 run, 2026-12-25).
 
-792. **The C reader's time bounds on the bench table and on real data (ADR-0031 §5.5; follows 642, 693, 703).** The bench
-     table draws each optional field's presence at random; the prototype's figures came from the real `items`,
-     whose rows resemble each other. Measured on the table, at 1× and 10×, gcc and clang, loads 14 to 40: open and
-     walk 0.66 to 1.46 of C++'s, open and one row 0.51 to 1.02, a walk 0.71 to 1.01 of an open, the scan 273 to 869
-     times a packed array of the three fields. The C reader keeps nothing, so it reads each row twice, once to
-     check it and once to give it, where C++ reads it once and stores it. (1) On the generated table: open and
-     walk ≤ 2 × C++'s; open and one row ≤ 1.5 × C++'s; C-walk ≤ 1.5; C-scan ≤ 1.25 × the full walk of the same
-     run, which reads every field, and its ratios to the packed array, the array of views and C++ are reported.
-     (2) On the real `items` §5.5's own bounds hold: 0.8, 0.8, 0.5; the other real values report them. C-scan
-     there is as in (1). (3) Every bound against the JSON parse, every exact one (allocations, growth, bytes a
-     row, the context), C-row and the linearity stay as they are, on both. (4) `canon guide binary` says so: a
-     program that scans a few fields of every row many times copies them once into an array of its own. Reason:
-     a bound no reader of this design can meet on this table gates nothing; these catch a regression, and the
-     real data keeps the strict ones (BENCH-CBIN's first run, v0.5.3 run, 2026-12-25).
+792. **The C reader's time bounds on the bench table and on real data (ADR-0031 §5.5; amends 776; follows 642, 693, 703).**
+     The bench table draws each optional field's presence at random; the prototype's figures came from the real
+     `items`, whose rows resemble each other. Measured on the table, at 1× to 100×, gcc and clang, loads 14 to
+     40: open and walk 0.66 to 1.49 of C++'s, open and one row 0.51 to 1.02 (one 1.53 under load), a walk 0.68 to
+     1.01 of an open, the scan 0.32 to 0.64 of an open and 266 to 869 times a packed array of the three fields.
+     The C reader keeps nothing, so it reads each row twice, once to check it and once to give it, where C++
+     reads it once and stores it. (1) On the generated table: open and walk ≤ 2 × C++'s; open and one row
+     ≤ 1.5 × C++'s; C-walk ≤ 1.25 × the open; C-scan ≤ 0.8 × the open of the same run, whose cost no slower
+     `Read` moves; the scan's ratios to the packed array, the array of views and C++ are reported. (2) On the
+     real `items` 776's own bounds hold: 0.8, 0.8, half an open, and the scan at most 20 × the packed array; the
+     other real values report these four. (3) Every bound against the JSON parse, every exact one (allocations,
+     undefined allocators, growth, bytes a row, the context), C-row and the linearity stay as they are, on both.
+     The exact ones are measured and bound every real value, one 693 only reports included: no load moves them.
+     (4) `canon guide binary` says so: a program that scans a few fields of every row many times copies them
+     once into an array of its own. Reason: a bound no reader of this design can meet on this table gates
+     nothing, and a scan bound against the walk missed no slower reader, as both sides call the same `Read`; each
+     bound of (1) is about a quarter over the highest figure measured, and the real data keeps the strict ones
+     (BENCH-CBIN's first run and its review, v0.5.3 run, 2026-12-25).
+
+794. **A missed time ratio of the binary bench is measured again (IMPLEMENTATION-PLAN §7.6; amends 642's "minimum
+     of 5"; follows 693, 703, 792).** Where a ratio of CPU times is past its bound, `make bench-binary` and its real
+     mode measure both sides again, one after the other, five runs more each, up to three times; each side keeps the
+     least of all its runs, and the ratio of the two is judged. C-row, a time in nanoseconds, is measured again the
+     same way. Every round is logged with both figures and the load. No bound moves; a ratio still past its bound
+     exits 1; an exact measure (allocations, bytes, growth, peak memory) is never measured again to pass. Reason: at
+     loads of 14 to 22 a few ratios of C++, TypeScript and C alike missed by a tenth to a quarter, both sides
+     minutes apart; the least of more runs comes nearer to the program's own cost, which a slower reader cannot
+     lower (BENCH-CBIN's 100× run, v0.5.3 run, 2026-12-25).
