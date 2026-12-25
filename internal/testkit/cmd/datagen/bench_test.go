@@ -26,7 +26,7 @@ var (
 	flagReal    = flag.String("datagen.real", "", "measure B1-B6 (a) on the values of this built project, without generating (make realdata-binary)")
 	flagValues  = flag.String("datagen.values", "", "with -datagen.real: the values, space-separated, each <package>/<value>=<JSON file>@<package>/<record> (doc.go)")
 	flagV040    = flag.String("datagen.v040", "", "the canon 0.4.0 binary: TestV040KeptPerRow measures v040KeptPerRowCpp and v040KeptPerRowGo with it")
-	flagStandIn = flag.Bool("datagen.standin", false, "run TestRealOnStandIn: -datagen.real on a project built from examples/features/binary")
+	flagStandIn = flag.Bool("datagen.standin", false, "run TestRealOnStandIn, TestCPlantedOnStandIn and TestCPlantedRead, which build three toolchains")
 	flagB1      = flag.Float64("datagen.b1", boundB1, "B1's bound; a scratch run with 0.01 must fail")
 	flagNeedC   = flag.Bool("datagen.requirec", false, "with -datagen.real: fail when C's rows of no value are measured (an @reload value's never are) or those of items/items are not, instead of leaving them out")
 )

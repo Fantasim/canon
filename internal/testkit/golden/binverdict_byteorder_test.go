@@ -127,7 +127,7 @@ func TestNoHostByteOrderPlanted(t *testing.T) {
 		t.Fatalf("%s holds no shared read to plant in", name)
 	}
 	for i, text := range planted {
-		if len(cc.ByteOrderFaults(text)) == 0 {
+		if len(cc.ByteOrderFaults(name, text)) == 0 {
 			t.Errorf("wide read %d passes the scan", i)
 		}
 	}
@@ -167,7 +167,7 @@ func TestNoHostByteOrder(t *testing.T) {
 				return err
 			}
 			cDirs[filepath.Dir(p)], cFiles = true, cFiles+1
-			for _, f := range cc.ByteOrderFaults(string(body)) {
+			for _, f := range cc.ByteOrderFaults(p, string(body)) {
 				t.Errorf("%s holds %s", p, f)
 			}
 			return nil

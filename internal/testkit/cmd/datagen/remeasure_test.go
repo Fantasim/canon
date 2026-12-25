@@ -270,3 +270,14 @@ func TestComposedTimes(t *testing.T) {
 		t.Error("a composed time does not follow its parts")
 	}
 }
+
+// DECISIONS 794: a judged run's rounds stand apart, one whose figures nothing judges, a planted one's, do not wait.
+func TestRoundWait(t *testing.T) {
+	sleep := reflect.ValueOf(time.Sleep).Pointer()
+	if got := reflect.ValueOf(roundWait(true)).Pointer(); got != sleep {
+		t.Error("a judged run does not sleep between rounds")
+	}
+	if got := reflect.ValueOf(roundWait(false)).Pointer(); got == sleep {
+		t.Error("a run that judges nothing sleeps between rounds")
+	}
+}

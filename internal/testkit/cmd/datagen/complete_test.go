@@ -173,7 +173,7 @@ func pinned(t *testing.T, words ...string) map[measureKey]bool {
 	return out
 }
 
-// ADR-0031 §5.5 (DECISIONS 792): every row of a generated and of a real run, of a keyed value C reads, pinned by hand.
+// ADR-0031 §5.5 (DECISIONS 792): every row of a generated and of a real run of a value C reads, keyed, with a scratch and keyless, by hand.
 func TestRowsOfARun(t *testing.T) {
 	const c = "B2x B3x C-row B4 B5 B6 B6ctx C-walk C-scan C-scan/array C-scan/views C-scan/cpp"
 	const native = "B2 B5 B4 B6a B6b B3"
@@ -192,6 +192,16 @@ func TestRowsOfARun(t *testing.T) {
 		"file 1 B1", "gcc 1 B4nm B2 B3 " + c, "clang 1 B4nm B2 B3 " + c,
 		"go 1 " + realNative, "g++ 1 " + realNative, "clang++ 1 " + realNative, "ts 1 B3 " + script,
 	}
+	const cOpen = "B2x B2xo B3x B3xo C-row B4 B5 B6 B6ctx C-walk C-scan C-scan/array C-scan/views C-scan/cpp B2o B3o"
+	scratch := []string{
+		"file 1 B1", "gcc 1 B4nm B2 B3 " + cOpen, "clang 1 B4nm B2 B3 " + cOpen,
+		"go 1 " + realNative, "g++ 1 " + realNative, "clang++ 1 " + realNative, "ts 1 B3 " + script,
+	}
+	const cKeyless, keyless = "B2x B4 B5 B6 B6ctx C-walk C-scan C-scan/array C-scan/views C-scan/cpp", "B2 B5 B4 B6a"
+	noKey := []string{
+		"file 1 B1", "gcc 1 B4nm B2 " + cKeyless, "clang 1 B4nm B2 " + cKeyless,
+		"go 1 " + keyless, "g++ 1 " + keyless, "clang++ 1 " + keyless, "ts 1 " + script,
+	}
 	for _, run := range []struct {
 		name  string
 		shape runShape
@@ -199,6 +209,8 @@ func TestRowsOfARun(t *testing.T) {
 	}{
 		{"generated", runShape{keyed: true, c: true, scan: true, scales: []int{1, 10, 100}}, generated},
 		{"real", runShape{real: true, keyed: true, c: true, scan: true, scales: []int{1}}, real},
+		{"with a scratch", runShape{real: true, keyed: true, scratch: true, c: true, scan: true, scales: []int{1}}, scratch},
+		{"without a key", runShape{real: true, c: true, scan: true, scales: []int{1}}, noKey},
 	} {
 		got := map[measureKey]bool{}
 		rows := run.shape.wanted()

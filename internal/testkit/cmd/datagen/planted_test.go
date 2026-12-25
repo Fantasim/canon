@@ -10,7 +10,6 @@ import (
 	"regexp"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/fantasim/canonlang/internal/testkit/benchkit"
 )
@@ -55,7 +54,7 @@ func TestCPlantedRead(t *testing.T) {
 	}
 	b := newBench(t, generatedBounds)
 	b.scales, b.dir = []int{1}, t.TempDir()
-	b.wait = func(time.Duration) {} // a plant is slower by its nature, at any distance
+	b.wait = roundWait(false) // a plant is slower by its nature, at any distance
 	b.canon = benchkit.BuildCanon(context.Background(), t)
 	dir := b.buildFull()
 	src := b.stageIR(dir)

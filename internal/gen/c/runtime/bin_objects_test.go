@@ -10,42 +10,36 @@ import (
 	cckit "github.com/fantasim/canonlang/internal/testkit/cc"
 )
 
-// The rows CBR-13 adds to CS-34's for the reader, and what the object tests build and read.
+// What the object tests build and read.
 const (
-	armv7mRow     = "freestanding clang armv7m"
-	riscv32Row    = "freestanding clang riscv32"
-	armv7mTarget  = "--target=armv7m-none-eabi"
-	riscv32Target = "--target=riscv32-unknown-elf"
-	noCommonFlag  = "-fno-common"
-	pieFlag       = "-pie"
-	noStartFiles  = "-nostartfiles"
-	entryFlag     = "-Wl,-e,canon_entry"
-	pieSource     = "pie.c"
-	pieText       = "#include \"canon_c_bin.h\"\nvoid canon_entry(void);\nvoid canon_entry(void) {}\nvoid abort(void) { for (;;) continue; }\n" // the one symbol canon_c_bin.o leaves undefined on a hosted row
-	pieFile       = "reader.pie"
-	readelfName   = "readelf"
-	relocsFlag    = "-rW"
-	noRelocs      = "There are no relocations in this file."
-	renderName    = "canon_bin_render"
-	clampSource   = "clamp.c"
-	clampWrong    = "canon_wrong_need"
-	cxxSource     = "bin_header.cpp"
-	cxxText       = "#include \"canon_c_bin.h\"\nint canon_two();\nint canon_two() { return canon_bin_bit(nullptr, 0u) ? 1 : 0; }\n"
+	pieFlag      = "-pie"
+	noStartFiles = "-nostartfiles"
+	entryFlag    = "-Wl,-e,canon_entry"
+	pieSource    = "pie.c"
+	pieText      = "#include \"canon_c_bin.h\"\nvoid canon_entry(void);\nvoid canon_entry(void) {}\nvoid abort(void) { for (;;) continue; }\n" // the one symbol canon_c_bin.o leaves undefined on a hosted row
+	pieFile      = "reader.pie"
+	readelfName  = "readelf"
+	relocsFlag   = "-rW"
+	noRelocs     = "There are no relocations in this file."
+	renderName   = "canon_bin_render"
+	clampSource  = "clamp.c"
+	clampWrong   = "canon_wrong_need"
+	cxxSource    = "bin_header.cpp"
+	cxxText      = "#include \"canon_c_bin.h\"\nint canon_two();\nint canon_two() { return canon_bin_bit(nullptr, 0u) ? 1 : 0; }\n"
+	proofSource  = "read_proof.c"
+	wrongPrefix  = "canon_wrong_"
+	llvmOption   = "-mllvm"
+	unrollLoops  = "-funroll-loops"
+	inlineAll    = "-inline-threshold=100000" // clang's flatten stops at the first call: the whole read is compiled in place
 )
 
 // binTexts are the pairs of builds of canon_c_bin.c: slicing-by-8 with its texts, and neither.
 var binTexts = [][]string{nil, {crcSmallFlag, noTextFlag}}
 
-// binRowsOf are CS-34's rows and CBR-13's two more.
+// binRowsOf are the reader's rows (CBR-13).
 func binRowsOf(t *testing.T) []cckit.Row {
 	t.Helper()
-	rows := cckit.Rows(t)
-	for _, r := range [][2]string{{armv7mRow, armv7mTarget}, {riscv32Row, riscv32Target}} {
-		flags := append([]string{r[1], freestanding, noStdlibInc, std99, noProtector, noCommonFlag}, cStrict()...)
-		targetRow(t, clangName, flags)
-		rows = append(rows, cckit.Row{Name: r[0], Compiler: tool(t, clangName), Flags: flags})
-	}
-	return rows
+	return cckit.ReaderRows(t)
 }
 
 // CODEGEN.md §8a.12 CBR-13 (DECISIONS 773), CS-34: on every reference row, freestanding armv7m and riscv32 included, and at -O2 and -Os, with the texts and slicing-by-8 or with neither, canon_c_bin.o compiles warning-free and leaves nothing undefined but abort on a hosted row: no string function, no allocator (CBR-11) and, on the 32-bit rows, no 64-bit division helper; its external names are its header's, each with the stamp.
@@ -187,7 +181,7 @@ var reAnyInclude = regexp.MustCompile(`(?m)^\s*#\s*include\s+(.+)$`)
 func TestCBinByteOrder(t *testing.T) {
 	t.Parallel()
 	for name, text := range map[string]string{binHeaderFile: BinHeader, binSourceFile: BinSource} { //canon:unordered each text is judged alone
-		for _, p := range cckit.ByteOrderFaults(text) {
+		for _, p := range cckit.ByteOrderFaults(name, text) {
 			t.Errorf("%s: %s", name, p)
 		}
 	}
@@ -196,7 +190,7 @@ func TestCBinByteOrder(t *testing.T) {
 		t.Fatalf("%s holds no shared read to plant in", binHeaderFile)
 	}
 	for i, text := range planted {
-		if len(cckit.ByteOrderFaults(text)) == 0 {
+		if len(cckit.ByteOrderFaults(binHeaderFile, text)) == 0 {
 			t.Errorf("wide read %d passes the scan", i)
 		}
 	}

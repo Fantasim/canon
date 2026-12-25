@@ -24,8 +24,8 @@ var (
 var ByteOrderPatterns = []ByteOrderPattern{
 	{
 		Name:    "memory copy",
-		re:      regexp.MustCompile(`\w*mem(?:cpy|move)\w*`),
-		Samples: []string{"memcpy(&v, p, 4);", "std::memmove(a, b, n);", "__builtin_memcpy(&v, p, sizeof v);", "__builtin___memmove_chk(a, b, n, m);"},
+		re:      regexp.MustCompile(`\w*mem(?:p?cpy|move)\w*`),
+		Samples: []string{"memcpy(&v, p, 4);", "std::memmove(a, b, n);", "__builtin_memcpy(&v, p, sizeof v);", "__builtin___memmove_chk(a, b, n, m);", "mempcpy(&v, p, 4);", "__builtin_mempcpy(&v, p, 4);"},
 		Fine:    []string{"/* memcpy */ v = p[0];"},
 	},
 	{
@@ -34,28 +34,51 @@ var ByteOrderPatterns = []ByteOrderPattern{
 		Samples: []string{"memset(&v, 0, sizeof v);", "if (__builtin_memcmp(a, b, 4)) x();"},
 	},
 	{
-		Name: "cast to a wider pointer",
-		re: regexp.MustCompile(`\(\s*(?:(?:const|volatile|signed|unsigned)\s+)*(?:std::)?(?:` + wideType + `|unsigned)` +
-			`(?:\s+(?:const|volatile|short|int|long|double))*\s*(?:\*\s*(?:(?:const|volatile|restrict)\s*)*)+\)`),
+		// A void pointer converts to any other without a cast, so a cast to one is a wider read's first half.
+		Name: "cast to a pointer of no byte type",
+		re: regexp.MustCompile(`\(\s*` + castQuals + `(?:std::)?\w+(?:\s+(?:const|volatile|short|int|long|double|char))*\s*(?:(?:` + castStar +
+			`)+\)|\(\s*\*[^()]*\)\s*\[[^\]]*\]\s*\))`),
+		// A byte type's; and the generated scratch of a value that nests without bound, from the scratch it begins with.
+		allowed: regexp.MustCompile(`^(?:` + byteCast + `|\(\s*\w+_d_levels\s*\*\s*\)\s*s\b)`),
 		Samples: []string{
 			"v = *(const uint32_t *)p;", "const uint32_t *w = (const uint32_t *)p;", "w = (uint32_t const *)p;", "w = (volatile uint32_t *)p;",
 			"x = *(uint64_t*)(p + 4);", "d = *(const double *)p;", "f = (float * const)p;", "n = (size_t *)p;", "u = (const unsigned *)p;",
 			"s = (unsigned short *)p;", "i = (signed int *)p;", "l = (long long *)p;", "h = ((const int16_t *)p)[0];", "c = (canon_str *)p;",
+			"const uint32_t *w = (const void *)p;", "return ((const wide *)(const uint8_t *)p)->v;", "v = ((const struct wide *)p)->v;",
+			"v = (*(const uint32_t (*)[1])p)[0];", "b = (const uint8_t **)p;", "m = (x_d_levels *)p;",
 		},
-		Fine: []string{"from = (const unsigned char *)&u;", "b = (const uint8_t *)p;", "v = (uint32_t)p[0] | (uint32_t)p[1] << 8;", "n = sizeof(uint32_t) * 2u;"},
+		Fine: []string{
+			"from = (const unsigned char *)v;", "b = (const uint8_t *)p;", "t = (const char *)(k->b + 4);", "m = (features_d_levels *)s;",
+			"v = (uint32_t)p[0] | (uint32_t)p[1] << 8;", "n = sizeof(uint32_t) * 2u;", "typedef int (*compare)(const void *with, uint32_t a);",
+		},
 	},
 	{
-		Name:    "union of bytes and a wider type",
-		re:      regexp.MustCompile(`\bunion\b[^{};]*\{[^{}]*(?:` + byteArray + `[^{}]*` + unionWide + `|` + unionWide + `[^{}]*` + byteArray + `)[^{}]*\}`),
-		Samples: []string{"union { uint8_t b[4]; uint32_t v; } as;", "union pun {\n    float f;\n    unsigned char bytes[4];\n};", "union { char c[2]; unsigned u; } x;"},
-		Fine:    []string{"union {\n    int64_t count;\n    canon_str name;\n} as;"},
+		// Bytes named as such; the runtime's header takes a double's bits so, a text table and a stamp are static objects.
+		Name:     "address taken as bytes",
+		re:       regexp.MustCompile(byteCast + `\s*\(?\s*&\s*\w+`),
+		allowed:  regexp.MustCompile(`^\(const char \*\)&(?:canon_bin|\w+_d)_texts\b|^\(const volatile unsigned char \*\)&\w+_d_\w+_L[0-9a-f]{16}\b`),
+		spared:   regexp.MustCompile(`^\(const unsigned char \*\)&u;`),
+		sparedIn: regexp.MustCompile(binHeaderName),
+		Samples:  []string{"t = (unsigned char *)&v;", "t = (uint8_t *)&as.s;", "t = (const char *)&v;", "from = (const unsigned char *)&u;"},
+		Fine:     []string{"return (const char *)&features_d_texts + at;", "t = (const char *)&canon_bin_texts;", "t = (unsigned char *)v;", "(void)*(const volatile unsigned char *)&ids_d_BadgeId_L5ab28be3c493a7bf;"},
 	},
 	{
-		Name:    "union other than a view's",
-		re:      regexp.MustCompile(`\bunion\b`),
-		allowed: regexp.MustCompile(`^union\s*\{[^{}]*\}\s*as\s*;`),
-		Samples: []string{"union { double d; uint64_t u; } v;", "typedef union word word;"},
-		Fine:    []string{"union {\n    canon_str text;\n    int64_t sound;\n} as;"},
+		Name: "union holding bytes",
+		re:   regexp.MustCompile(`\bunion\b[^{};]*\{(?:[^{}]|\{[^{}]*\})*?(?:\{[^{}]*?)?\b` + byteType + `\s+\w+\s*[\[;,]`),
+		Samples: []string{
+			"union { uint8_t b[4]; uint32_t v; } as;", "union pun {\n    float f;\n    unsigned char bytes[4];\n};", "union { char c[2]; unsigned u; } x;",
+			"union { uint8_t b; uint32_t word; } as;", "union { struct { uint8_t a, b; } s; uint16_t word; } as;", "union { uint8_t half[2]; uint16_t word; } as;",
+		},
+		Fine: []string{"union {\n    int64_t count;\n    canon_str name;\n} as;", "union {\n    const char *text;\n} as;"},
+	},
+	{
+		// A generated variant's view is a union named as: allowed in generated files, never in the runtime's.
+		Name:     "union other than a view's",
+		re:       regexp.MustCompile(`\bunion\b`),
+		spared:   regexp.MustCompile(`^union\s*\{[^{}]*\}\s*as\s*;`),
+		sparedIn: regexp.MustCompile(`\.gen\.[ch]$`),
+		Samples:  []string{"union { double d; uint64_t u; } v;", "typedef union word word;"},
+		Fine:     []string{"union {\n    canon_str text;\n    int64_t sound;\n} as;"},
 	},
 	{
 		Name:    "host byte-order macro",

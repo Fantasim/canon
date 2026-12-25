@@ -121,7 +121,7 @@ func hostReads(files map[string][]byte) []string {
 		if !reader && !strings.HasPrefix(filepath.Base(name), binRuntime) {
 			continue
 		}
-		for _, f := range cc.ByteOrderFaults(string(files[name])) {
+		for _, f := range cc.ByteOrderFaults(name, string(files[name])) {
 			out = append(out, name+" holds "+f)
 		}
 	}

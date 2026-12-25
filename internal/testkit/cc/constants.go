@@ -93,11 +93,16 @@ const (
 	// sharedRead is the body of canon_c_bin.h's 32-bit read, which every wider read of a file goes through.
 	sharedRead = "    return (uint32_t)p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24;\n"
 
-	// wideType is a C type wider than a byte, by the standard's names and canon_c.h's.
-	wideType = `(?:u?int(?:_fast|_least)?(?:16|32|64)_t|u?intptr_t|u?intmax_t|size_t|ptrdiff_t|float|double|short|int|long|canon_\w+)`
-	// byteArray is a union's member of bytes; unionWide a wider one beside it.
-	byteArray = `\b(?:char|u?int8_t)\s+\w+\s*\[`
-	unionWide = `\b(?:` + wideType + `\b|unsigned\s+\w+\s*;)`
+	// byteType is a C type of one byte; castStars the stars and qualifiers that close a pointer cast, one level or more.
+	byteType  = `(?:char|u?int8_t)`
+	castQuals = `(?:(?:const|volatile|signed|unsigned|struct|union|enum)\s+)*`
+	castStar  = `\*\s*(?:(?:const|volatile|restrict)\s*)*`
+	// byteCast is a cast to a pointer to bytes, one level deep.
+	byteCast = `\(\s*` + castQuals + byteType + `(?:\s+(?:const|volatile))*\s*` + castStar + `\)`
+
+	// binHeaderName matches the runtime's header, binRuntimeName either of its files (ADR-0031 §5.4).
+	binHeaderName  = `^canon_c_bin\.h$`
+	binRuntimeName = `^canon_c_bin\.[ch]$`
 )
 
 // reFloatByValue is a header's function that gives a double or a float.

@@ -451,9 +451,9 @@ func testCDataObjectsPlanted(t *testing.T) {
 }
 
 // cCalls are calls no imported package's C answers: a helper none declares, and one it keeps to itself (CBR-13).
-var cCalls = []struct{ name, own, imported string }{
-	{"features_binary_ids_nope", "", ""},
-	{"features_binary_ids_hidden", "", "__attribute__((used)) static void features_binary_ids_hidden(void) {}\n"},
+var cCalls = []struct{ name, imported string }{
+	{"features_binary_ids_nope", ""},
+	{"features_binary_ids_hidden", "__attribute__((used)) static void features_binary_ids_hidden(void) {}\n"},
 }
 
 // testCDataCallsPlanted: each of cCalls is an undefined symbol by name.
