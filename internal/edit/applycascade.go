@@ -227,7 +227,8 @@ func (a *applier) dropInverse(c fieldCheck, res resolution) (Lit, error) {
 	}
 	j := a.snap.judge(res, OpSet, a.env.EditLayer)
 	a.unread = nil
-	back, err := a.sourceLit(res.Target, c.f.Type, depFrame{}, fieldRules(c.f), statedBy(j.last()))
+	x := &opCtx{a: a, res: res}
+	back, err := a.sourceLit(res.Target, c.f.Type, x.reachFrame(len(res.Steps)), fieldRules(c.f), statedBy(j.last()))
 	if err != nil {
 		return nil, err
 	}

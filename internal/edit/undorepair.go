@@ -204,7 +204,8 @@ func (c *undoCheck) restoreFields(res resolution, p Path, rec *value.Record) []O
 	now, _ := c.last.open(p)
 	cur, _ := now.Target.(*value.Record)
 	x, k := &opCtx{a: c.a, res: res}, len(res.Steps)
-	at, fr := c.baseStated(res), x.frameAt(k).enter(rec, x.declaredAt(k))
+	at, around := c.baseStated(res), x.frameAt(k)
+	fr := around.enter(rec, x.declaredAt(k))
 	var out []Operation
 	for i, f := range fieldsOf(rec.T) {
 		if f.Input != nil || cur != nil && i < len(cur.Fields) && sameText(rec.Fields[i], cur.Fields[i]) {
@@ -215,6 +216,7 @@ func (c *undoCheck) restoreFields(res resolution, p Path, rec *value.Record) []O
 			out = append(out, Operation{Kind: OpReset, Path: fp})
 			continue
 		}
+		fr.reach = func() *layerReach { return around.reach().at(rec, fieldStep(rec, i)) }
 		lit, err := c.a.baseLit(rec.Fields[i], f.Type, fr, fieldRules(f), at.field(f.Name))
 		if err != nil {
 			return nil

@@ -316,13 +316,16 @@ func readIndex(d *opDecode, raw json.RawMessage) error {
 	return nil
 }
 
-// jsonString is the JSON string raw holds.
+// jsonString is the JSON string raw holds; `null`, which a Go string decodes as empty, is none.
 func jsonString(raw json.RawMessage) (string, error) {
-	var s string
+	var s *string
 	if err := json.Unmarshal(raw, &s); err != nil {
 		return "", fmt.Errorf(fmtBadMember, errNotString, err)
 	}
-	return s, nil
+	if s == nil {
+		return "", errNotString
+	}
+	return *s, nil
 }
 
 // memberList is the names of the members of set, in writing order.

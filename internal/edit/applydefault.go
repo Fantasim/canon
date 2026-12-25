@@ -42,28 +42,56 @@ func (a *applier) isDefault(rec *value.Record, i int) bool {
 }
 
 // defaultVerdict judges field i of fr's record against its default, computed with the record's
-// parameters fr binds (E6, sameIn), and gives that default; never equal for a value a base Set
-// pins, nor a record materialized for it (setsDefault).
+// parameters fr binds (E6, sameIn), and gives that default; never equal for a value an operation
+// must write, nor one holding such a value the default leaves out (mustWrite; DECISIONS 793).
 func (a *applier) defaultVerdict(fr depFrame, i int) (verdict, value.Value) {
 	rec := fr.rec
 	fields := fieldsOf(rec.T)
-	if i >= len(rec.Fields) || i >= len(fields) || !hasDefault(fields[i]) || slices.Contains(a.pinned, rec.Fields[i]) {
+	if i >= len(rec.Fields) || i >= len(fields) || !hasDefault(fields[i]) || a.pinned[rec.Fields[i]] {
 		return vUnequal, nil
 	}
 	d, ok := a.defaultIn(rec, i, fr.params)
 	if !ok {
 		return vUndecided, nil
 	}
-	return a.sameIn(d, rec.Fields[i], fr, fr), d
+	vd := a.sameIn(d, rec.Fields[i], fr, fr)
+	if vd == vEqual && a.adds(d, rec.Fields[i]) {
+		return vUnequal, d
+	}
+	return vd, d
 }
 
-// unchanged reports nw, a value the diff compares, equal to old (sameValue); while a Set pins a
-// value equal to the base's default (pinned), only old itself, so the path down to it is walked.
+// unchanged reports nw, a value the diff compares, equal to old and writing no field more (adds).
 func (a *applier) unchanged(old, nw value.Value) bool {
-	if len(a.pinned) > 0 {
-		return old == nw
+	return sameValue(old, nw) && !a.adds(old, nw)
+}
+
+// adds reports nw, equal to old, holding a field an operation must write that old leaves to its default.
+func (a *applier) adds(old, nw value.Value) bool {
+	if len(a.pinned) == 0 || old == nw {
+		return false
 	}
-	return sameValue(old, nw)
+	was, isRec := old.(*value.Record)
+	if x, ok := nw.(*value.Record); ok {
+		return isRec && a.addsField(was, x)
+	}
+	olds, news := children(old), children(nw)
+	for i := range min(len(olds), len(news)) {
+		if a.adds(olds[i].v, news[i].v) {
+			return true
+		}
+	}
+	return false
+}
+
+// addsField is adds for records of one shape.
+func (a *applier) addsField(old, nw *value.Record) bool {
+	for i := range min(len(old.Fields), len(nw.Fields)) {
+		if a.pinned[nw.Fields[i]] && toWrite(nw, i) && !toWrite(old, i) || a.adds(old.Fields[i], nw.Fields[i]) {
+			return true
+		}
+	}
+	return false
 }
 
 // sameDefault reports x and y equal by sameIn, outside any record: E6's equality, a literal `{}`

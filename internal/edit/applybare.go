@@ -21,6 +21,7 @@ type sessionView struct {
 	project *build.Project
 	snap    *Snapshot
 	host    wire.Host
+	layers  []string // the active ones, in stack order
 	gen     int
 }
 
@@ -41,7 +42,7 @@ func newPlanner(ctx context.Context, env Env, base *Snapshot) (*applier, error) 
 		return nil, asIO(err)
 	}
 	a := newApplier(ctx, bare, NewSnapshot(an))
-	a.session = &sessionView{project: env.Project, snap: base, host: env.Host(base.a)}
+	a.session = &sessionView{project: env.Project, snap: base, host: env.Host(base.a), layers: base.a.Layers()}
 	return a, nil
 }
 
@@ -237,7 +238,7 @@ func (s *Snapshot) resolves(p Path) (resolution, bool) {
 
 // sessionDefault reports v, the base's evaluated default (setsDefault), the default the session
 // gives the field at path, read in the session's record with its own host; true when there is no
-// session or it has no such field.
+// session, false where the session gives none (DECISIONS 793).
 func (a *applier) sessionDefault(path string, v value.Value) bool {
 	if a.session == nil {
 		return true
@@ -245,15 +246,15 @@ func (a *applier) sessionDefault(path string, v value.Value) bool {
 	s, err := a.sessionNow()
 	p, perr := Parse(path)
 	if err != nil || perr != nil {
-		return true
+		return false
 	}
 	res, err := s.snap.open(p)
 	if err != nil {
-		return true
+		return false
 	}
 	rec, f, ok := fieldAt(res)
 	if !ok || !hasDefault(f) {
-		return true
+		return false
 	}
 	d, ok := (&applier{ctx: a.ctx, host: s.host}).defaultOf(withField(rec, f.Index, nil), f.Index)
 	return ok && d.CanonText() == v.CanonText()
@@ -293,7 +294,7 @@ func (a *applier) undoReplayed(undo []Operation) error {
 	b := newApplier(a.ctx, env, a.snap)
 	b.selected = a.selected
 	if a.session != nil {
-		b.session = &sessionView{project: a.session.project.Over(over)}
+		b.session = &sessionView{project: a.session.project.Over(over), layers: a.session.layers}
 	}
 	b.replaying, b.allowErrors = true, a.allowErrors
 	return b.replay(undo, a.snap)

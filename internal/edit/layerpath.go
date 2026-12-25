@@ -160,7 +160,11 @@ func (s *Snapshot) unseenBelow(res resolution, x string) bool {
 
 // segMatches reports an amend segment naming step i: a word, a key, or a position (EVALUATION.md §9.2).
 func (s *Snapshot) segMatches(a *syntax.AmendSegment, res resolution, i int) bool {
-	st, parent := res.Steps[i], res.parent(i)
+	return s.segNames(a, res.parent(i), res.Steps[i])
+}
+
+// segNames is segMatches for st, a child of parent.
+func (s *Snapshot) segNames(a *syntax.AmendSegment, parent value.Value, st Step) bool {
 	switch {
 	case a.Name != nil:
 		return nameIs(st.Seg, a.Name.Name)

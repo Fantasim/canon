@@ -48,3 +48,39 @@ func TestRestoreFieldsOfSpread(t *testing.T) {
 		}
 	}
 }
+
+// DECISIONS 793, API.md E22, E23: a record an Undo gives back field by field, under a layer whose line changes what a default of a
+// field's value reads, has that value's field written; the lines are read in the base, whose value it is.
+func TestRestoreFieldsUnderLayer(t *testing.T) {
+	ctx := context.Background()
+	state := func(one string) (*build.Project, *Snapshot) {
+		text := "package d\n\nrecord Part {\n  a: Int = 0\n  b: Int = a\n}\n\nrecord Whole {\n  p: Part\n  q: {String: Part}\n}\n\nconst last = \"y\"\n\nlet one: Whole = " + one + "\n"
+		p, err := build.Open(rowsFS{"law/project.canon": {Data: []byte("project acme {\n  canon: \"0.2\"\n}\n")}, "law/d/d.canon": {Data: []byte(text)},
+			"law/d/dev.layer.canon": {Data: []byte("package d\nlayer dev\n\namend one { p.a: 9, q[last].a: 9 }\n")}}, "/law", build.Options{Layers: []string{"dev"}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		an, err := p.Analyze(ctx, []string{"d"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return p, NewSnapshot(an)
+	}
+	p, base := state(`{ p: { a: 5, b: 5 }, q: { "x": { a: 5, b: 5 }, "y": { a: 5, b: 5 } } }`)
+	_, last := state(`{ p: { a: 6 }, q: { "y": { a: 6 } } }`)
+	a, err := newPlanner(ctx, Env{Project: p, Host: build.EditHost}, base)
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, err := a.base.openText("d:one")
+	if err != nil {
+		t.Fatal(err)
+	}
+	at, _ := Parse("d:one")
+	rec, _ := res.Target.(*value.Record)
+	a.snap = last
+	c, want := &undoCheck{a: a, last: last}, `[{0 d:one.p { a: 5, b: 5 } <nil> 0  } {0 d:one.q { "x": { a: 5, b: 5 }, "y": { a: 5, b: 5 } } <nil> 0  }]`
+	if got := fmt.Sprint(c.restoreFields(res, at, rec)); got != want {
+		t.Errorf("DECISIONS 793: %s, want %s", got, want)
+	}
+}

@@ -67,7 +67,7 @@ func (a *applier) keepHeld(c fieldCheck) error {
 	if !decodedIn(v) {
 		return nil
 	}
-	lit, err := a.baseLit(v, c.f.Type, depFrame{}, fieldRules(c.f), stated{})
+	lit, err := a.baseLit(v, c.f.Type, a.reachTo(c.path()), fieldRules(c.f), stated{})
 	if err != nil {
 		return err
 	}
@@ -78,7 +78,8 @@ func (a *applier) keepHeld(c fieldCheck) error {
 // baseLit is v, a value of the base read in fr, as E23 carries an old value in scope's rules: read, its
 // tokens included, in the base snapshot through the base's host.
 func (a *applier) baseLit(v value.Value, pos types.Type, fr depFrame, scope *types.Field, at stated) (Lit, error) {
-	base := &applier{ctx: a.ctx, env: a.env, snap: a.base, base: a.base, host: a.baseHost, baseHost: a.baseHost, marks: a.marks}
+	a.pin(v, fr)
+	base := &applier{ctx: a.ctx, env: a.env, snap: a.base, base: a.base, host: a.baseHost, baseHost: a.baseHost, marks: a.marks, pinned: a.pinned}
 	lit, err := base.sourceLit(v, pos, fr, scope, at)
 	a.beside = a.beside || base.beside
 	return lit, err
@@ -98,7 +99,7 @@ func (a *applier) dropBack(c fieldCheck, raw []byte) (Lit, error) {
 	if v == nil {
 		return FromJSON(raw), nil
 	}
-	return a.baseLit(v, c.f.Type, depFrame{}, fieldRules(c.f), stated{})
+	return a.baseLit(v, c.f.Type, a.reachTo(c.path()), fieldRules(c.f), stated{})
 }
 
 // baseValue is c's field's value before the edit, nil when the base does not reach it.

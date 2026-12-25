@@ -35,7 +35,9 @@ func (x *opCtx) layerSet() error {
 		return err
 	}
 	k := len(x.res.Steps)
-	text, err := x.a.canonTextAt(v, x.declaredAt(k), x.frameAt(k))
+	fr := x.frameAt(k)
+	x.a.pin(v, fr)
+	text, err := x.a.canonTextAt(v, x.declaredAt(k), fr)
 	if err != nil {
 		return err
 	}
@@ -202,23 +204,20 @@ func (x *opCtx) layerAddEntry() error {
 
 // grow is the table or map the edit layer's amendment states with AddEntry's entry added.
 func (x *opCtx) grow(cur value.Value) (value.Value, error) {
-	var out value.Value
 	var e entryParts
 	var err error
 	switch c := cur.(type) {
 	case *value.Table:
-		if e, err = x.newTableEntry(c, true); err == nil {
-			rec, _ := e.v.(*value.Record)
-			out = &value.Table{T: c.T, Entries: slices.Concat(c.Entries, []*value.Record{rec}), P: c.P}
-		}
+		e, err = x.newTableEntry(c, true)
 	case *value.Map:
-		if e, err = x.newMapEntry(c); err == nil {
-			out = &value.Map{T: c.T, Keys: slices.Concat(c.Keys, []value.Value{e.key}), Vals: slices.Concat(c.Vals, []value.Value{e.v}), P: c.P}
-		}
+		e, err = x.newMapEntry(c)
 	default:
 		return nil, ErrBadOp
 	}
-	return out, err
+	if err != nil {
+		return nil, err
+	}
+	return e.grown, nil
 }
 
 // amendEntry writes the amendment line of a new entry e.

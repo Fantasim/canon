@@ -24,12 +24,13 @@ func addEntryOp(x *opCtx) error {
 	return ErrBadOp
 }
 
-// entryParts is a new entry: its canonical segment, its key, its value, and for a map entry the
-// frame its value's type arguments are read in (TYPES.md 11.5) and the declared types of both.
+// entryParts is a new entry: its canonical segment, its key, its value, the collection with it, and for a
+// map entry the frame its value's type arguments are read in (TYPES.md 11.5) and the declared types of both.
 type entryParts struct {
 	seg   Seg
 	key   value.Value
 	v     value.Value
+	grown value.Value
 	fr    *depFrame
 	kt, t types.Type
 }
@@ -68,7 +69,9 @@ func (x *opCtx) newTableEntry(t *value.Table, literal bool) (entryParts, error) 
 		return entryParts{}, ErrBadOp
 	}
 	rec.Ident = &value.Identity{Key: value.Key{S: key}}
-	return entryParts{seg: entrySeg(rec.Ident.Key), key: kv, v: rec}, nil
+	grown := &value.Table{T: t.T, Entries: slices.Concat(t.Entries, []*value.Record{rec}), P: t.P}
+	x.a.pin(rec, x.frameAt(len(x.res.Steps)).item(grown, len(t.Entries)))
+	return entryParts{seg: entrySeg(rec.Ident.Key), key: kv, v: rec, grown: grown}, nil
 }
 
 func (x *opCtx) addTableEntry(t *value.Table) error {
@@ -93,9 +96,8 @@ func (x *opCtx) addTableEntry(t *value.Table) error {
 		return x.newEntryFile(rec, e.key)
 	}
 	key := e.key.CanonText()
-	grown := &value.Table{T: t.T, Entries: append(slices.Clone(t.Entries), rec), P: t.P}
 	count := len(t.Entries)
-	it := newItem{v: rec, grown: grown, key: key, at: count, count: count, text: func() (string, error) { return x.a.entryText(key, rec, false) }}
+	it := newItem{v: rec, grown: e.grown, key: key, at: count, count: count, text: func() (string, error) { return x.a.entryText(key, rec, false) }}
 	if c.files && c.mode == ModeCanon {
 		return x.literalItem(c, it)
 	}
@@ -141,7 +143,9 @@ func (x *opCtx) newMapEntry(m *value.Map) (entryParts, error) {
 	if err != nil {
 		return entryParts{}, err
 	}
-	return entryParts{seg: keySeg(k, kt), key: k, v: v, fr: &fr, kt: kt, t: vt}, nil
+	grown := &value.Map{T: m.T, Keys: slices.Concat(m.Keys, []value.Value{k}), Vals: slices.Concat(m.Vals, []value.Value{v}), P: m.P}
+	x.a.pin(v, fr.item(grown, len(m.Keys)))
+	return entryParts{seg: keySeg(k, kt), key: k, v: v, grown: grown, fr: &fr, kt: kt, t: vt}, nil
 }
 
 func (x *opCtx) addMapEntry(m *value.Map) error {
@@ -152,13 +156,13 @@ func (x *opCtx) addMapEntry(m *value.Map) error {
 	if e.key, err = x.jsonKey(m, e.key); err != nil {
 		return err
 	}
+	grown, count := e.grown.(*value.Map), len(m.Keys)
+	grown.Keys[count] = e.key
 	wkey, err := wireKey(e.key)
 	if err != nil && x.j.last().mode == ModeJSON {
 		return &ValueError{Expected: e.key.Type().String(), Got: e.key.CanonText(), Detail: err.Error()}
 	}
 	x.addInverse(e.seg)
-	grown := &value.Map{T: m.T, Keys: append(slices.Clone(m.Keys), e.key), Vals: append(slices.Clone(m.Vals), e.v), P: m.P}
-	count := len(m.Keys)
 	return x.insertItem(newItem{
 		v: e.v, grown: grown, key: wkey, at: count, count: count, fr: e.fr, t: e.t,
 		text: func() (string, error) { return x.a.mapItemText(e.key, e.v, e.kt, e.t, e.around()) },

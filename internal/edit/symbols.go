@@ -126,6 +126,9 @@ func (fr depFrame) recordSymbols(r *value.Record, was value.Value, t types.Type)
 		if err != nil {
 			return nil, err
 		}
+		if fr.a != nil && nv != v && fr.a.pinned[v] {
+			fr.a.mustWrite(nv)
+		}
 		out = replaced(out, r.Fields, i, nv)
 	}
 	if out == nil {

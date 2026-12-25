@@ -110,7 +110,11 @@ func typedValue(x *opCtx, lit Lit, ty types.Type, scope *types.Field) (value.Val
 	if err != nil {
 		return nil, err
 	}
-	return x.pinSymbols(v, ty)
+	if v, err = x.pinSymbols(v, ty); err != nil {
+		return nil, err
+	}
+	x.a.pin(v, x.reachFrame(0)) // no layer amends the root: what a ref reads (sourceRoot)
+	return v, nil
 }
 
 // stableHeld reports the table stable and key's id held by the lock or locked by the request (E4).

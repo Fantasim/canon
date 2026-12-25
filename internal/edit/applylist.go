@@ -48,6 +48,8 @@ func (x *opCtx) addElem(l *value.List, at int) error {
 		return err
 	}
 	seg := indexSeg(at)
+	grown := &value.List{T: l.T, Elems: slices.Insert(slices.Clone(l.Elems), at, v), P: l.P}
+	x.a.pin(v, fr.item(grown, at))
 	if lt.KeyedBy != nil {
 		key := keyField(v, lt.KeyedBy)
 		if key != nil && hasElemKey(l, lt.KeyedBy, key) {
@@ -62,7 +64,6 @@ func (x *opCtx) addElem(l *value.List, at int) error {
 		}
 	}
 	x.addInverse(seg)
-	grown := &value.List{T: l.T, Elems: slices.Insert(slices.Clone(l.Elems), at, v), P: l.P}
 	it := newItem{v: v, grown: grown, at: at, count: len(l.Elems), text: func() (string, error) { return x.a.canonTextAt(v, lt.Elem, fr) }}
 	if c := x.j.last(); c.files && c.ordersLiteral(cursor{}) {
 		return x.literalItem(c, it)

@@ -75,7 +75,7 @@ func (x *opCtx) carryBack(op Operation, old oldValue, ty types.Type, scope *type
 	}
 	if old.text != nil {
 		if v, ok := fitted(x, FromJSON(slices.Clone(old.text)), ty, scope); ok {
-			lit, err := x.a.sourceLit(v, ty, depFrame{}, scope, stated{})
+			lit, err := x.a.sourceLit(v, ty, x.reachFrame(0), scope, stated{})
 			if err != nil {
 				return nil, err
 			}

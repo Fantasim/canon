@@ -38,7 +38,6 @@ func setOp(x *opCtx) error {
 	}
 	x.heldBy(v)
 	x.nw = v
-	defer func() { x.a.pinned = nil }() // setsDefault's pin holds for this Set only
 	def, err := x.setsDefault(v)
 	switch {
 	case err != nil:
@@ -295,13 +294,14 @@ func (x *opCtx) keepKey(v value.Value) (value.Value, error) {
 
 // setsDefault reports a Set of a field to its default (API.md E6, E7) in the base and the session
 // alike, which removes the field (a JSON none with a @json(none:) marker is written, E7); a value
-// only the base gives as default is pinned. A layer Set E6 cannot judge is `computed` (ruling).
+// only the base gives as default must be written. A layer Set E6 cannot judge is `computed` (ruling).
 func (x *opCtx) setsDefault(v value.Value) (bool, error) {
 	rec, f, ok := fieldAt(x.res)
 	if !ok || !hasDefault(f) {
 		return false, nil
 	}
 	fr := x.frameAt(len(x.res.Steps)) // rec's frame, its parameters bound (TYPES.md 11.1)
+	x.a.pin(v, fr)
 	fr.rec = withField(rec, f.Index, v)
 	vd, d := x.a.defaultVerdict(fr, f.Index)
 	if vd == vUndecided && x.a.env.EditLayer != "" {
@@ -310,7 +310,7 @@ func (x *opCtx) setsDefault(v value.Value) (bool, error) {
 	inBase := vd == vEqual
 	inSession := !inBase || x.a.sessionDefault(x.res.Canonical, d)
 	if inBase && !inSession {
-		x.a.pinned = []value.Value{v}
+		x.a.mustWrite(v)
 	}
 	if !inBase || !inSession {
 		return false, nil
@@ -332,9 +332,6 @@ func (x *opCtx) change(v value.Value) error {
 	k = x.writtenAt(k)
 	old := x.valueAt(k)
 	nw := withChange(old, x.res.Steps[k:], v)
-	if len(x.a.pinned) > 0 {
-		x.a.pinned = append(x.a.pinned, pathValues(nw, x.res.Steps[k:])...) // each record materialized for it (W8)
-	}
 	return x.diffAt(k, old, nw)
 }
 
@@ -388,16 +385,6 @@ func withChange(v value.Value, steps []Step, nv value.Value) value.Value {
 		return out
 	}
 	return v
-}
-
-// pathValues is v and the value at each of steps below it, read field by field (stepValue).
-func pathValues(v value.Value, steps []Step) []value.Value {
-	out := []value.Value{v}
-	for _, st := range steps {
-		v = stepValue(v, st)
-		out = append(out, v)
-	}
-	return out
 }
 
 // withIdent is entry rec in the place of old: a new value keeps the key and state old's identity

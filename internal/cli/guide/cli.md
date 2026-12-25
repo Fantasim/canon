@@ -151,10 +151,10 @@ On a project of 158 packages, `canon graph` peaked at 3.15 to 3.21 GB: run it wi
 | `reset` | `path` | a field with a default: removed from its literal or JSON object |
 | `add` | `path`, `value`/`source` | append to a list or keyed list |
 | `insert` | `path`, `index`, `value`/`source` | insert at a position |
-| `addEntry` | `path`, `key`, `value`/`source` | table or map; a table with entry files gets a new file (`@files`) |
+| `addEntry` | `path`, `key`/`keySource`, `value`/`source` | table or map; a table with entry files gets a new file (`@files`) |
 | `remove` | `path` | list element, map entry, entry of a non-stable table |
 | `move` | `path`, `index` | reorder |
-| `rename` | `path`, `key` | key of a non-stable table entry, keyed-list element or map entry; refs follow |
+| `rename` | `path`, `key`/`keySource` | key of a non-stable table entry, keyed-list element or map entry; refs follow |
 | `retire` | `path` | stable table entry or `@codes` member; writes the lock line |
 | `unretire` | `path` | always refused (`ErrStableKey`) |
 | `setCase` | `path`, `case`, `value`/`source` optional | variant case; same-name same-type fields kept, the rest in `dropped` |
@@ -162,6 +162,9 @@ On a project of 158 packages, `canon graph` peaked at 3.15 to 3.21 GB: run it wi
 
 - `value` is the wire form (JSON as in data files, `@json` names, `null` is `none`); `source` is
   Canon literal text (Canon names, bare members). Never both.
+- `key` is a string or an integer, read as a key in a path. `keySource` is the key as Canon text
+  instead, for a ref beside a literal of the same word: `"keySource": "all"`. Never both. The
+  `undo` of an edit may hold one: send it back as it is.
 - `base`: the `revision` of the last output; files changed since refuse the edit (`ErrStale`).
   `{"ops":[]}` writes nothing and prints the current `revision`. Omit `base` to skip the check.
 - The cost is that of the packages the edit affects (the ones its ops name, those whose files or

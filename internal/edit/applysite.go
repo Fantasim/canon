@@ -18,8 +18,10 @@ func (x *opCtx) diffAt(k int, old, nw value.Value) error {
 	if c.files {
 		return &NotEditableError{Reason: ReasonOrder}
 	}
+	fr := x.frameAt(k)
+	x.a.pin(nw, fr)
 	if c.mode == ModeCanon {
-		d := &canonDiff{a: x.a, at: x.declaredAt(k), fr: x.frameAt(k)}
+		d := &canonDiff{a: x.a, at: x.declaredAt(k), fr: fr}
 		if err := d.value(old, nw, c.node); err != nil {
 			return err
 		}
@@ -30,7 +32,6 @@ func (x *opCtx) diffAt(k int, old, nw value.Value) error {
 	if err != nil {
 		return err
 	}
-	fr := x.frameAt(k)
 	if nw, err = fr.symbolsIn(nw, old, x.declaredAt(k)); err != nil {
 		return err
 	}
@@ -144,6 +145,7 @@ func (x *opCtx) frameAt(k int) depFrame {
 	for j := 0; j < k && j < len(x.res.Steps); j++ {
 		fr = fr.into(x.valueAt(j), x.declaredAt(j), x.res.Steps[j].Seg)
 	}
+	fr.reach = func() *layerReach { return x.reachAt(k) }
 	return fr
 }
 

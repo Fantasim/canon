@@ -227,15 +227,15 @@ type applier struct {
 	cascadeUndo []Operation
 	emptied     map[string]string // a directory a file left, to the package directory it stops below (N6)
 	locked      []Locked
-	facts       *lockFacts      // the edit's lock facts its Undo keeps (API.md E23)
-	held        map[string]bool // each entry an AddEntry put in a root stable table, held by the ops after it (E23)
-	kept        keptCase        // the fields the last SetCase kept for its refinements to judge (E14)
-	omit        []string        // the fields a SetCase leaves out: its refinements refuse them (E14)
-	step        int             // the operation being applied, cascadeStep for the cascades (M6 tests)
-	pinned      []value.Value   // a base Set's value the base gives as default, and its path's records (setsDefault)
-	session     *sessionView    // a base edit while layers are active: the session's view (newPlanner)
-	gen         int             // how many times the files changed, for sessionNow
-	replaying   bool            // undoReplayed's: the inverses of an edit, judged as planned
+	facts       *lockFacts           // the edit's lock facts its Undo keeps (API.md E23)
+	held        map[string]bool      // each entry an AddEntry put in a root stable table, held by the ops after it (E23)
+	kept        keptCase             // the fields the last SetCase kept for its refinements to judge (E14)
+	omit        []string             // the fields a SetCase leaves out: its refinements refuse them (E14)
+	step        int                  // the operation being applied, cascadeStep for the cascades (M6 tests)
+	pinned      map[value.Value]bool // a field's values an operation writes though they equal its default (mustWrite)
+	session     *sessionView         // a base edit while layers are active: the session's view (newPlanner)
+	gen         int                  // how many times the files changed, for sessionNow
+	replaying   bool                 // undoReplayed's: the inverses of an edit, judged as planned
 
 	multi, dependent, renamed bool           // what verifiedUndo needs of the request (noteUndo)
 	fed, beside               bool           // feedsDefault, of an operation applied; refBeside, of an inverse
@@ -319,7 +319,7 @@ func (a *applier) plan(op Operation, h func(*opCtx) error) (*work, error) {
 	if h == nil && int(op.Kind) >= len(handlers) {
 		return nil, ErrBadOp
 	}
-	a.names = nil
+	a.names, a.pinned = nil, nil
 	p, err := Parse(op.Path)
 	if err != nil {
 		return nil, err

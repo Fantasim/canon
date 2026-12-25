@@ -15,6 +15,8 @@ func (a *applier) sourceLit(v value.Value, pos types.Type, fr depFrame, scope *t
 
 // notedLit is sourceLit with the tokens notes spells as written.
 func (a *applier) notedLit(v value.Value, pos types.Type, fr depFrame, scope *types.Field, notes spellings) (Lit, error) {
+	fr.a = a
+	a.pin(v, fr)
 	raw, ok, err := a.readWire(v, scope)
 	switch {
 	case err != nil:
@@ -22,7 +24,6 @@ func (a *applier) notedLit(v value.Value, pos types.Type, fr depFrame, scope *ty
 	case ok:
 		return FromJSON(raw), nil
 	}
-	fr.a = a
 	p := &canonPrinter{a: a, notes: notes, at: pos, around: fr}
 	p.value(v)
 	if p.err != nil {

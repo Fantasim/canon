@@ -19,6 +19,7 @@ type depFrame struct {
 	a       *applier
 	kept    map[*value.Symbol]bool
 	pin     bool
+	reach   func() *layerReach // the active layers' lines where the value read in it stands (pin); nil inside it
 }
 
 // branch is the type app selects in fr, and the frame binding its function's parameters (DEP-02):
@@ -123,11 +124,8 @@ func (fr depFrame) record(v value.Value) (*value.Record, bool) {
 // bound to its arguments read in fr.
 func (fr depFrame) enter(r *value.Record, t types.Type) depFrame {
 	in := depFrame{rec: r, a: fr.a, kept: fr.kept, pin: fr.pin}
-	ar, ok := baseOf(t).(*types.AppliedRecord)
-	if !ok {
-		ar, ok = r.T.Base().(*types.AppliedRecord)
-	}
-	if !ok || len(ar.Args) != len(ar.Rec.Params) {
+	ar := appliedAs(r, t)
+	if ar == nil {
 		return in
 	}
 	in.params = make(map[*types.Param]value.Value, len(ar.Args))
@@ -139,6 +137,18 @@ func (fr depFrame) enter(r *value.Record, t types.Type) depFrame {
 	return in
 }
 
+// appliedAs is the application of a parameterized record r's declared type t, or its own, is; nil for none.
+func appliedAs(r *value.Record, t types.Type) *types.AppliedRecord {
+	ar, ok := baseOf(t).(*types.AppliedRecord)
+	if !ok {
+		ar, ok = r.T.Base().(*types.AppliedRecord)
+	}
+	if !ok || len(ar.Args) != len(ar.Rec.Params) {
+		return nil
+	}
+	return ar
+}
+
 // bind is fr with a dependent map's binder bound to one of its keys (TYPES.md §11.5).
 func (fr depFrame) bind(binder string, key value.Value) depFrame {
 	b := maps.Clone(fr.binders)
@@ -146,7 +156,8 @@ func (fr depFrame) bind(binder string, key value.Value) depFrame {
 		b = map[string]value.Value{}
 	}
 	b[binder] = key
-	return depFrame{rec: fr.rec, params: fr.params, binders: b, a: fr.a, kept: fr.kept, pin: fr.pin}
+	fr.binders = b
+	return fr
 }
 
 // into is fr inside c, of declared type t or nil, reading its item at seg: a record's fields, a
