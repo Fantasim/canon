@@ -31,10 +31,10 @@ jobs:
             tools/audit/toolchain/go.sum
       # make check requires the C++ toolchain (CANON_REQUIRE_CXX): g++ and clang++ are on the
       # runner, but neither nlohmann/json nor libc++ (clang++'s -stdlib=libc++ row) is.
-      - run: sudo apt-get update && sudo apt-get install -y nlohmann-json3-dev libc++-dev libc++abi-dev dash busybox gcc clang binutils
+      - run: sudo apt-get update && sudo apt-get install -y nlohmann-json3-dev libc++-dev libc++abi-dev dash busybox gcc clang lld binutils
       # make check also requires the C compilers (CANON_REQUIRE_CC, set by the Makefile): gcc, clang
       # with its x86, ARM and PowerPC backends (apt's clang has them all; the AArch64 freestanding rows
-      # are optional, DECISIONS 740) and binutils (size, nm, readelf), installed above. NOT RUN: CI is
+      # are optional, DECISIONS 740), ld.lld (lld: the big-endian run) and binutils (size, nm, readelf), installed above. NOT RUN: CI is
       # down for v0.5.2 (ADR-0030 §10.1).
       # make check also requires the shells (CANON_REQUIRE_SHELL, set by the Makefile): bash 4.2 or
       # later and dash (dash and busybox installed above; busybox is optional), and node with

@@ -56,6 +56,13 @@ const (
 	crFieldTop = wordBits - crFieldBits
 	// mfocrf is the bit that makes mfcr the one-field form.
 	mfocrf = 1 << 20
+	// The reserved bits of an instruction: a compare's second field bit, mtcrf's two, and whole fields.
+	cmpReserved   = 2 << rdShift
+	mtcrfReserved = 1<<20 | 1<<11
+	rdLowReserved = 3 << rdShift
+	raLowReserved = 3 << raShift
+	raReserved    = fieldMask << raShift
+	rbReserved    = fieldMask << rbShift
 	// crShiftField divides a CR bit number into its field.
 	crShiftField = 2
 )
@@ -63,7 +70,6 @@ const (
 // The options of a conditional branch's BO field.
 const (
 	boNoTest     = 16
-	boCondValue  = 8
 	boNoDecr     = 4
 	boCtrZero    = 2
 	boValueShift = 3
@@ -146,7 +152,7 @@ const (
 	xSubfc  = 8
 	xAddc   = 10
 	xMulhwu = 11
-	// xIselMask is the low five bits of every isel.
+	// xIsel is the low five bits of every isel.
 	xIsel   = 15
 	xMfcr   = 19
 	xLwzx   = 23
@@ -213,7 +219,6 @@ const (
 	sprCTR    = 9
 	sprHalf   = 5
 	shiftMask = 63
-	byteShift = 24
 	halfShift = 16
 	// isetShift puts isel's condition bit, the high five bits of its extended opcode, in place.
 	isetShift = 5
@@ -277,4 +282,7 @@ const (
 	nameTrap   = "trap"
 	nameFloat  = "a floating-point instruction"
 	nameOpcode = "opcode"
+	// nameReserved and nameMultiple are invalid forms, refused.
+	nameReserved = "with a reserved bit set"
+	nameMultiple = "lmw of its own base register, or of rA 0"
 )

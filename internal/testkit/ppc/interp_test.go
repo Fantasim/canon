@@ -47,6 +47,10 @@ func check(t *testing.T, cases []instructionCase) {
 func xo(ext, rc uint32) []uint32 { return one(xForm{opX, 5, 3, 4, ext, rc}.word()) }
 func xl(ext, rc uint32) []uint32 { return one(xForm{opX, 3, 5, 4, ext, rc}.word()) }
 
+// xo1 and xl1 are those of one operand, whose rB field is 0.
+func xo1(ext, rc uint32) []uint32 { return one(xForm{opX, 5, 3, 0, ext, rc}.word()) }
+func xl1(ext uint32) []uint32     { return one(xForm{opX, 3, 5, 0, ext, 0}.word()) }
+
 // with puts a in r3 and b in r4.
 func with(a, b uint32) map[int]uint32 { return map[int]uint32{3: a, 4: b} }
 
@@ -68,15 +72,15 @@ func TestArithmetic(t *testing.T) {
 		{"addc carries", with(^uint32(0), 1), xo(xAddc, 0), r5(0), unchecked, 1},
 		{"addc does not carry", with(1, 1), xo(xAddc, 0), r5(2), unchecked, 0},
 		{"adde adds CA", withCarry(1, 2), carried(xo(xAdde, 0)), r5(4), unchecked, 0},
-		{"addze", withCarry(5, 0), carried(xo(xAddze, 0)), r5(6), unchecked, 0},
-		{"addme without CA is minus one", with(5, 0), xo(xAddme, 0), r5(4), unchecked, 1},
+		{"addze", withCarry(5, 0), carried(xo1(xAddze, 0)), r5(6), unchecked, 0},
+		{"addme without CA is minus one", with(5, 0), xo1(xAddme, 0), r5(4), unchecked, 1},
 		{"subf is rB - rA", with(3, 10), xo(xSubf, 0), r5(7), unchecked, unchecked},
 		{"subfc without borrow", with(3, 10), xo(xSubfc, 0), r5(7), unchecked, 1},
 		{"subfc with borrow", with(10, 3), xo(xSubfc, 0), r5(^uint32(6)), unchecked, 0},
 		{"subfe with CA", withCarry(3, 10), carried(xo(xSubfe, 0)), r5(7), unchecked, 1},
-		{"subfze without CA", with(5, 0), xo(xSubfze, 0), r5(^uint32(5)), unchecked, 0},
-		{"subfme with CA", withCarry(5, 0), carried(xo(xSubfme, 0)), r5(^uint32(5)), unchecked, 1},
-		{"neg of the most negative is itself", with(min32, 0), xo(xNeg, 1), r5(min32), crLess, unchecked},
+		{"subfze without CA", with(5, 0), xo1(xSubfze, 0), r5(^uint32(5)), unchecked, 0},
+		{"subfme with CA", withCarry(5, 0), carried(xo1(xSubfme, 0)), r5(^uint32(5)), unchecked, 1},
+		{"neg of the most negative is itself", with(min32, 0), xo1(xNeg, 1), r5(min32), crLess, unchecked},
 		{"mullw keeps the low word", with(0x10001, 0x10001), xo(xMullw, 0), r5(0x00020001), unchecked, unchecked},
 		{"mulhw is signed", with(^uint32(1), 3), xo(xMulhw, 0), r5(^uint32(0)), unchecked, unchecked},
 		{"mulhwu is not", with(min32, 4), xo(xMulhwu, 0), r5(2), unchecked, unchecked},
@@ -118,10 +122,10 @@ func TestLogicAndShifts(t *testing.T) {
 		{"nand", with(a, b), xl(xNand, 0), r5(0xf0fff0ff), unchecked, unchecked},
 		{"nor", with(a, b), xl(xNor, 0), r5(0x000f000f), unchecked, unchecked},
 		{"eqv", with(a, b), xl(xEqv, 0), r5(0x0f0f0f0f), unchecked, unchecked},
-		{"cntlzw of 0 is 32", with(0, 0), xl(xCntlzw, 0), r5(32), unchecked, unchecked},
-		{"cntlzw", with(0x00010000, 0), xl(xCntlzw, 0), r5(15), unchecked, unchecked},
-		{"extsb", with(0x80, 0), xl(xExtsb, 0), r5(0xffffff80), unchecked, unchecked},
-		{"extsh", with(0x17fff, 0), xl(xExtsh, 0), r5(0x7fff), unchecked, unchecked},
+		{"cntlzw of 0 is 32", with(0, 0), xl1(xCntlzw), r5(32), unchecked, unchecked},
+		{"cntlzw", with(0x00010000, 0), xl1(xCntlzw), r5(15), unchecked, unchecked},
+		{"extsb", with(0x80, 0), xl1(xExtsb), r5(0xffffff80), unchecked, unchecked},
+		{"extsh", with(0x17fff, 0), xl1(xExtsh), r5(0x7fff), unchecked, unchecked},
 		{"slw by 4", with(1, 4), xl(xSlw, 0), r5(16), unchecked, unchecked},
 		{"slw by 32 is 0", with(1, 32), xl(xSlw, 0), r5(0), unchecked, unchecked},
 		{"srw by 40 is 0", with(^uint32(0), 40), xl(xSrw, 0), r5(0), unchecked, unchecked},

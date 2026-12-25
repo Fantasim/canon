@@ -8,7 +8,38 @@ var (
 	primary    = primaryTable()
 	extended19 = table19()
 	extended31 = table31()
+	reserved19 = reservedTable19()
+	reserved31 = reservedTable31()
 )
+
+// reservedTable19 and reservedTable31 are, by extended opcode, the bits a valid word holds 0.
+func reservedTable19() (t [xoCount]uint32) {
+	t[xlMcrf] = record | rdLowReserved | raLowReserved | rbReserved
+	t[xlIsync] = record
+	for xo := range crLogic { //canon:unordered each entry is set alone
+		t[xo] = record
+	}
+	return t
+}
+
+func reservedTable31() (t [xoCount]uint32) {
+	t[xCmp], t[xCmpl] = record|cmpReserved, record|cmpReserved
+	t[xMfcr] = record | rbReserved | raReserved&^mfocrf
+	t[xMtcrf] = record | mtcrfReserved
+	for _, xo := range []uint32{xMfspr, xMtspr, xTw, xDcbst, xDcbf, xDcbtst, xDcbt, xSync, xEieio} {
+		t[xo] = record
+	}
+	for xo := range indexed { //canon:unordered each entry is set alone
+		t[xo] = record
+	}
+	for _, xo := range []uint32{xNeg, xAddze, xAddme, xSubfze, xSubfme, xExtsb, xExtsh, xCntlzw} {
+		t[xo] = rbReserved
+	}
+	for hi := range uint32(regCount) {
+		t[hi<<isetShift|xIsel] = record
+	}
+	return t
+}
 
 func primaryTable() (t [opCount]handler) {
 	for op, h := range map[uint32]handler{ //canon:unordered each entry is set alone
@@ -54,15 +85,18 @@ func table31() (t [xoCount]handler) {
 	return t
 }
 
-func extendedXL(m *machine, in instruction) { dispatch(m, in, &extended19) }
-func extendedX(m *machine, in instruction)  { dispatch(m, in, &extended31) }
+func extendedXL(m *machine, in instruction) { dispatch(m, in, &extended19, &reserved19) }
+func extendedX(m *machine, in instruction)  { dispatch(m, in, &extended31, &reserved31) }
 
-func dispatch(m *machine, in instruction, t *[xoCount]handler) {
-	if h := t[in.xo()]; h != nil {
+func dispatch(m *machine, in instruction, t *[xoCount]handler, reserved *[xoCount]uint32) {
+	switch h := t[in.xo()]; {
+	case h == nil:
+		m.unknown(in, "")
+	case uint32(in)&reserved[in.xo()] != 0:
+		m.unknown(in, nameReserved)
+	default:
 		h(m, in)
-		return
 	}
-	m.unknown(in, "")
 }
 
 func noop(*machine, instruction) {}

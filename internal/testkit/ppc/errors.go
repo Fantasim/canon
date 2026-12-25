@@ -8,8 +8,8 @@ var (
 	ErrProgram = errors.New("ppc: not a static big-endian 32-bit PowerPC executable")
 	// errUnknown is an instruction, a special register or a system call the interpreter does not know.
 	errUnknown = errors.New("ppc: unknown")
-	// errFault is a load, a store or a fetch outside the program's segments, heap and stack.
-	errFault = errors.New("ppc: access outside memory")
+	// ErrFault is a load, a store or a fetch outside the program's segments, heap and stack.
+	ErrFault = errors.New("ppc: access outside memory")
 	// errSteps is a run that passed its step limit.
 	errSteps = errors.New("ppc: step limit")
 	// errUndefined is an operation whose result the architecture leaves undefined.

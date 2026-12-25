@@ -23,6 +23,10 @@ func (m *machine) compare(in instruction, v uint32) {
 		m.unknown(in, "a 64-bit compare")
 		return
 	}
+	if uint32(in)&cmpReserved != 0 {
+		m.unknown(in, nameReserved)
+		return
+	}
 	m.setField(in.rd()>>crShiftField, v)
 }
 

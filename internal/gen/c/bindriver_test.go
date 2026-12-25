@@ -101,7 +101,17 @@ func TestCBinDriverVectors(t *testing.T) {
 	t.Parallel()
 	b := vectorsProject(t)
 	names := slices.Sorted(maps.Keys(vectorValues))
-	left := map[string]bool{}
+	sets, left := vectorSets(t, b, names)
+	if got := slices.Sorted(maps.Keys(left)); !slices.Equal(got, unreadable) {
+		t.Errorf("no file read of %v, want none of %v alone", got, unreadable)
+	}
+	agree(t, b.vectorDrivers(t, names), sets)
+}
+
+// vectorSets are what the drivers of names read, each vector, hostile file beside it and directed hostile file of the values the emit selects, and the vectors none of them reads.
+func vectorSets(t *testing.T, b *dataBuild, names []string) (sets []corpus, left map[string]bool) {
+	t.Helper()
+	left = map[string]bool{}
 	for _, dir := range []string{"", "hostile"} {
 		files, err := filepath.Glob(filepath.Join(vectorsDir, dir, "*"+binExt))
 		if err != nil {
@@ -111,7 +121,7 @@ func TestCBinDriverVectors(t *testing.T) {
 			left[strings.Join(strings.Split(filepath.Base(f), ".")[:2], ".")] = true
 		}
 	}
-	sets := make([]corpus, len(names))
+	sets = make([]corpus, len(names))
 	for i, name := range names {
 		var asks []asked
 		for _, g := range b.good(t, name) {
@@ -123,10 +133,7 @@ func TestCBinDriverVectors(t *testing.T) {
 		}
 		sets[i] = b.corpus(t, name, asks)
 	}
-	if got := slices.Sorted(maps.Keys(left)); !slices.Equal(got, unreadable) {
-		t.Errorf("no file read of %v, want none of %v alone", got, unreadable)
-	}
-	agree(t, b.vectorDrivers(t, names), sets)
+	return sets, left
 }
 
 // vectorDrivers are the drivers of the vectors, built once per run; their sanitized objects hold no -g, whose directory would keep them out of the compile cache.

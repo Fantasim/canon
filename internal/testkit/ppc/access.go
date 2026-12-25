@@ -70,8 +70,13 @@ func indexedAccess(a accessKind) handler {
 	return func(m *machine, in instruction) { m.transfer(in, a, m.base(in)+m.r[in.rb()]) }
 }
 
-// loadMultiple is lmw: the registers from rD to the last, from successive words.
+// loadMultiple is lmw: the registers from rD to the last, from successive words. rA among them is invalid; rA 0, an
+// address no compiler writes, is refused too.
 func loadMultiple(m *machine, in instruction) {
+	if in.ra() == 0 || in.ra() >= in.rd() {
+		m.unknown(in, nameMultiple)
+		return
+	}
 	at := m.base(in) + in.simm()
 	for n := in.rd(); n < regCount; n, at = n+1, at+wordBytes {
 		m.r[n] = m.load(at, wordBytes)

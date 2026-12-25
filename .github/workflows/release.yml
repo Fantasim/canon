@@ -28,9 +28,9 @@ jobs:
             go.sum
             tools/audit/go.sum
             tools/audit/toolchain/go.sum
-      - run: sudo apt-get update && sudo apt-get install -y nlohmann-json3-dev libc++-dev libc++abi-dev gcc clang binutils
+      - run: sudo apt-get update && sudo apt-get install -y nlohmann-json3-dev libc++-dev libc++abi-dev gcc clang lld binutils
       # make check requires the C compilers (CANON_REQUIRE_CC), as in check.yml: gcc, clang with its
-      # x86, ARM and PowerPC backends, binutils. NOT RUN: CI is down for v0.5.2 (ADR-0030 §10.1).
+      # x86, ARM and PowerPC backends, ld.lld, binutils. NOT RUN: CI is down for v0.5.2 (ADR-0030 §10.1).
       # make check requires the TypeScript toolchain (CANON_REQUIRE_TS), as in check.yml.
       - uses: actions/setup-node@v4
         with:

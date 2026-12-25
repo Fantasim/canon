@@ -16,7 +16,7 @@ const (
 	testMem   = 1 << 24
 )
 
-// dform is an instruction with a 16-bit immediate; xform one of opcode 31 or 19; mform a rotate.
+// dform is an instruction with a 16-bit immediate.
 func dform(op, rd, ra uint32, imm int) uint32 {
 	return op<<opShift | rd<<rdShift | ra<<raShift | uint32(imm)&immMask
 }

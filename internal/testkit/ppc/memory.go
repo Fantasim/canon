@@ -22,7 +22,8 @@ func (r *region) within(addr, n uint32) ([]byte, bool) {
 }
 
 // access gives the n bytes at addr, to be written when store: the stack, the heap or a segment. Otherwise it fails the
-// run and gives bytes of its own, so that the instruction ends without reading or writing anything of the program's.
+// run and gives a word's bytes at most of its own, so that the instruction ends without touching the program's and a
+// system call's length costs nothing before it is checked.
 func (m *machine) access(addr, n uint32, store bool) []byte {
 	if b, ok := m.stack.within(addr, n); ok {
 		return b
@@ -39,8 +40,8 @@ func (m *machine) access(addr, n uint32, store bool) []byte {
 	if store {
 		verb = "write"
 	}
-	m.fail(fmt.Errorf("%w: a %s of %d bytes at %#08x", errFault, verb, n, addr))
-	return make([]byte, n)
+	m.fail(fmt.Errorf("%w: a %s of %d bytes at %#08x", ErrFault, verb, n, addr))
+	return make([]byte, min(n, wordBytes))
 }
 
 // load is the n bytes at addr, the most significant first, as a word.
@@ -61,7 +62,7 @@ func (m *machine) store(addr, n, v uint32) {
 func reversed(v, n uint32) uint32 {
 	var b [wordBytes]byte
 	binary.BigEndian.PutUint32(b[:], v)
-	return binary.LittleEndian.Uint32(b[:]) >> ((wordBytes - n) * wordBytes * halfBytes)
+	return binary.LittleEndian.Uint32(b[:]) >> ((wordBytes - n) * byteWidth)
 }
 
 // fetch is the instruction at pc, which must be in an executable segment on a word boundary.
@@ -80,6 +81,6 @@ func (m *machine) fetchSegment() instruction {
 			return instruction(binary.BigEndian.Uint32(b))
 		}
 	}
-	m.fail(fmt.Errorf("%w: a fetch", errFault))
+	m.fail(fmt.Errorf("%w: a fetch", ErrFault))
 	return 0
 }

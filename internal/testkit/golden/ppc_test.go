@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
 
 	"github.com/fantasim/canonlang/internal/testkit/ppc"
@@ -30,6 +31,7 @@ func TestBinaryExampleBigEndian(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	ppcHeld(t, want, data)
 	files := ppcFiles(t, data)
 	for _, v := range ppc.Variants() {
 		t.Run(v.Name, func(t *testing.T) {
@@ -53,6 +55,23 @@ func TestBinaryExampleBigEndian(t *testing.T) {
 			}
 			t.Logf("%d steps, %d files read", res.Steps, len(data))
 		})
+	}
+}
+
+// ppcHeld fails t unless the host's output holds each file of data: a dump of every value, and the refusal of the two
+// damaged ones.
+func ppcHeld(t *testing.T, out string, data map[string][]byte) {
+	t.Helper()
+	checks, dumps := useReport(out)
+	for _, v := range useValues {
+		if dumps[v.pkg+"."+v.value] == "" {
+			t.Fatalf("the host's run dumps no %s.%s:\n%.500s", v.pkg, v.value, out)
+		}
+	}
+	for value, file := range map[string]string{"items": useDamaged, "levels": useStale} { //canon:unordered each is checked alone
+		if !strings.Contains(checks, useRefusal(t, value, data[file])+"\n") {
+			t.Fatalf("the host's run does not refuse %s.cbin:\n%s", file, checks)
+		}
 	}
 }
 

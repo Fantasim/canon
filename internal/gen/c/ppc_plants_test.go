@@ -1,6 +1,7 @@
 package cgen_test
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -48,14 +49,14 @@ func ppcHostPlants() []ppcHostPlant {
 func TestCBinReadBigEndianPlants(t *testing.T) {
 	t.Parallel()
 	b := dataProject(t)
-	files, sources := b.driverFiles(t, ppcHostile)
-	bld := newPPCBuild(t, ppcHostile, files, sources)
+	files, sources := b.driverFiles(t, ppcPlanted)
+	bld := newPPCBuild(t, ppcPlanted, files, sources)
 	objects := bld.objects(t, bld.all(), []string{ppcLevel})
 	host := dataDrivers(t)[1] // clang at -O2
-	lines, wants := map[string]string{}, map[string]ran{}
-	for _, name := range ppcHostile {
-		lines[name] = linesText(b.corpus(t, name, ppcAsked(t, b, name)).reqs)
-		wants[name] = ranOn(t, host.progs[name], lines[name])
+	hosted := map[string]ppcSet{}
+	for _, name := range ppcPlanted {
+		asks := ppcAsked(t, b, name)
+		hosted[name] = ppcHosted(t, host.progs[name], b.corpus(t, name, asks))
 	}
 	for _, p := range ppcHostPlants() {
 		t.Run(p.name, func(t *testing.T) {
@@ -65,13 +66,17 @@ func TestCBinReadBigEndianPlants(t *testing.T) {
 			wide := host
 			wide.flags = slices.Concat(host.flags, p.flags)
 			differs := false
-			for _, name := range ppcHostile {
+			for _, name := range ppcPlanted {
 				at := name + "/" + binRuntime + "c"
 				planted := bld.planted(t, at, p)
-				got, _, err := ppcRan(bld.program(t, name, name+".planted", with(objects, at, planted)), lines[name])
-				differs = differs || err != nil || got.out != wants[name].out // a wrong read may leave memory
+				s := hosted[name]
+				got, _, err := ppcRan(bld.program(t, name, name+".planted", with(objects, at, planted)), s.lines)
+				if err != nil && !errors.Is(err, ppc.ErrFault) { // a wrong read may leave memory, and do nothing else
+					t.Fatalf("%s: %s stops otherwise than at a memory fault: %v", p.name, name, err)
+				}
+				differs = differs || err != nil || got.out != s.want.out || got.code != s.want.code
 				prog := wide.planted(t, b, name, plant{at, p.from, p.to})
-				if got := ranOn(t, prog, lines[name]); got.out != wants[name].out || got.code != wants[name].code {
+				if got := ranOn(t, prog, s.lines); got.out != s.want.out || got.code != s.want.code {
 					t.Errorf("%s: the x86-64 reader of %s prints otherwise", p.name, name)
 				}
 			}

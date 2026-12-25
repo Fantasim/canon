@@ -10,14 +10,16 @@ import (
 	"testing"
 	"time"
 
+	"github.com/fantasim/canonlang/internal/testkit/bindiff"
 	"github.com/fantasim/canonlang/internal/testkit/each"
 	"github.com/fantasim/canonlang/internal/testkit/ppc"
 	"github.com/fantasim/canonlang/internal/testkit/ppc/config"
 )
 
 const (
-	ppcMemory = 1 << 27
-	ppcSteps  = 1 << 32
+	// ppcMemory holds the snaps snapshot, which stops at 128 MiB; ppcSteps is many times the longest run's.
+	ppcMemory = 1 << 30
+	ppcSteps  = 1 << 34
 	ppcLevel  = "-O2"
 	cHeader   = "canon_c.h"
 	// ppcRuntime is the object a variant compiles again on its own: the only unit a checksum table is in.
@@ -111,24 +113,51 @@ func ppcAsked(t *testing.T, b *dataBuild, name string) []asked {
 	return out
 }
 
-// ppcHostile are the packages whose directed hostile set the default run reads: those with a coded table (coded), with
-// every order of keys and repeated ones (sorts), with scalars at the ends of their ranges (vec).
-var ppcHostile = []string{"coded", "sorts", "vec"}
+// ppcPlanted are the packages the plants are seen on: those with a coded table (coded), with every order of keys and
+// repeated ones (sorts), with scalars at the ends of their ranges (vec). ppcHostile are those whose directed hostile set
+// the default run reads: these and plain, which alone reaches the generated range check of a Float32.
+var (
+	ppcPlanted = []string{"coded", "sorts", "vec"}
+	ppcHostile = append(slices.Clone(ppcPlanted), "plain")
+)
 
-// CODEGEN.md §8a.12 CBR-10, ADR-0031 §5.4, §9.2 BE-RUN
-func TestCBinReadBigEndian(t *testing.T) {
-	t.Parallel()
-	b := dataProject(t)
-	files, sources := b.driverFiles(t, readNames)
-	bld := newPPCBuild(t, readNames, files, sources)
-	host := dataDrivers(t)[1] // clang at -O2
-	lines, wants := map[string]string{}, map[string]ran{}
-	read := 0
-	for _, name := range readNames {
-		c := b.corpus(t, name, ppcAsked(t, b, name))
-		lines[name], read = linesText(c.reqs), read+len(c.reqs)
-		wants[name] = ranOn(t, host.progs[name], lines[name])
+// ppcSet is what a package's driver is run on: its lines, what the host's build prints of them and how many it answered.
+type ppcSet struct {
+	name, lines string
+	want        ran
+	answers     int
+}
+
+// ppcHosted runs the host's driver prog on c. It fails unless the run exits 0 and prints one block per request, each
+// binwire's: two runs that read nothing would be equal.
+func ppcHosted(t *testing.T, prog string, c corpus) ppcSet {
+	t.Helper()
+	if bad := c.disagreements(t, prog); len(bad) != 0 {
+		t.Fatalf("%s: the host's reader is not binwire: %q", c.name, slices.Sorted(maps.Keys(bad)))
 	}
+	s := ppcSet{name: c.name, lines: linesText(c.reqs)}
+	s.want = ranOn(t, prog, s.lines)
+	answered, err := bindiff.Parse(strings.NewReader(s.want.out))
+	if err != nil || s.want.code != 0 || len(answered) == 0 || len(answered) != len(c.want) {
+		t.Fatalf("%s: the host answers %d of %d files, exit %d: %v\n%s", c.name, len(answered), len(c.want), s.want.code, err, s.want.err)
+	}
+	s.answers = len(answered)
+	return s
+}
+
+// ppcBigEndian builds the drivers of the data emits of sets' packages for the interpreter, in each variant, and fails
+// where one does not print what the host's prints, byte for byte.
+func ppcBigEndian(t *testing.T, b *dataBuild, host driven, sets []corpus) {
+	t.Helper()
+	names := make([]string, len(sets))
+	hosted := make([]ppcSet, len(sets))
+	read := 0
+	for i, c := range sets {
+		names[i], hosted[i] = c.name, ppcHosted(t, host.progs[c.name], c)
+		read += hosted[i].answers
+	}
+	files, sources := b.driverFiles(t, names)
+	bld := newPPCBuild(t, names, files, sources)
 	level := map[string]string{} // the last large-table build's objects, one level each
 	for _, v := range ppc.Variants() {
 		t.Run(v.Name, func(t *testing.T) {
@@ -148,17 +177,71 @@ func TestCBinReadBigEndian(t *testing.T) {
 			}
 			compiled := time.Since(start)
 			var steps uint64
-			for _, name := range readNames {
-				got, n, err := ppcRan(bld.program(t, name, name, objects), lines[name])
+			for _, s := range hosted {
+				got, n, err := ppcRan(bld.program(t, s.name, s.name, objects), s.lines)
 				if err != nil {
-					t.Fatalf("%s: %v\n%s", name, err, got.err)
+					t.Fatalf("%s: %v\n%s", s.name, err, got.err)
 				}
 				steps += n
-				ppcSame(t, got, wants[name])
+				ppcSame(t, got, s.want)
 			}
 			t.Logf("%d files, %d steps, compiled in %v, total %v", read, steps, compiled, time.Since(start))
 		})
 	}
+}
+
+// CODEGEN.md §8a.12 CBR-10, ADR-0031 §5.4, §9.2 BE-RUN: a few generated functions are reached by no set (73 in a coverage run), each through a runtime helper tested elsewhere.
+func TestCBinReadBigEndian(t *testing.T) {
+	t.Parallel()
+	b := dataProject(t)
+	sets := make([]corpus, len(readNames))
+	for i, name := range readNames {
+		sets[i] = b.corpus(t, name, ppcAsked(t, b, name))
+	}
+	ppcBigEndian(t, b, dataDrivers(t)[1], sets) // [1]: clang at -O2
+}
+
+// ppcSnapshot is what the driver of the snapshot of name reads: each value's good file and, under config.All, the lines of
+// TestCBinDriverSnapshot.
+func ppcSnapshot(t *testing.T, b *dataBuild, name string) corpus {
+	t.Helper()
+	var l *lines
+	if config.All() {
+		l = b.snapshotLines(t, name)
+	} else {
+		l = b.linesOf(t, name)
+		for i := range l.values {
+			l.add(t, l.file(i).name, i, nil)
+		}
+	}
+	c := corpus{name: name, reqs: l.reqs, want: l.want}
+	for _, n := range l.names {
+		c.asks = append(c.asks, asked{name: n})
+	}
+	return c
+}
+
+// CODEGEN.md §8a.12 CBR-14, ADR-0031 §9.2 BE-RUN
+func TestCBinSnapshotBigEndian(t *testing.T) {
+	t.Parallel()
+	b := snapsProject(t)
+	sets := make([]corpus, len(snapNames))
+	for i, name := range snapNames {
+		sets[i] = ppcSnapshot(t, b, name)
+	}
+	ppcBigEndian(t, b, snapsDrivers(t)[1], sets)
+}
+
+// BINARY.md §11, ADR-0031 §9.2 BE-RUN: under config.All alone.
+func TestCBinVectorsBigEndian(t *testing.T) {
+	t.Parallel()
+	if !config.All() {
+		t.Skip("the vectors run under " + config.AllEnv)
+	}
+	b := vectorsProject(t)
+	names := slices.Sorted(maps.Keys(vectorValues))
+	sets, _ := vectorSets(t, b, names)
+	ppcBigEndian(t, b, b.vectorDrivers(t, names)[1], sets)
 }
 
 // with is objects with the object of source replaced.
