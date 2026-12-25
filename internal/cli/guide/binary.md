@@ -133,8 +133,9 @@ emit ts { out: "out/ts/items.ts", mode: data }
 - `data` refuses a package-level precomputed fn (no parameter) and a lookup fn (finite parameters
   with at most 8,192 combinations, or a `ref` into a table): `E8013`. A `@text` fn is not one, and a
   translated fn (`export fn twice(x: Int) -> Int`) is accepted. Keep the others in a `baked` package.
-- C reads `data` too (`canon guide c`); its one source change from `baked` is a ref into a table
-  of the same package, a key instead of an id.
+- C reads `data` too. Switching from `baked` changes your source where it uses a field getter, a
+  record list's `At`, a record map's `ValueAt`, or `Get(v, id)` for a ref into a table of the
+  same package that is not coded (`canon guide c`).
 
 ## 4. A copy that chooses its mode
 

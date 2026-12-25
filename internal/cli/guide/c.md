@@ -420,6 +420,8 @@ member's name rewrites that member.
 cc -std=c99 -I out/c main.c out/c/cdata.gen.c out/c/canon_c_bin.c -o main
 ```
 
+The program below reads `items.cbin` and `limits.cbin` where it runs: run it in `out/data/`.
+
 ### Open
 
 A container is a variable of yours. `Open` fills it from bytes you give, not from a path:
@@ -435,7 +437,8 @@ A container is a variable of yours. `Open` fills it from bytes you give, not fro
   maps point into them, and reads after `Open` trust them. Never write into a mapped file:
   deploy a new file and `rename` it over the old one.
 
-The program reads the files into memory:
+An accessor is named `<prefix>_<Value>_<Field>_<what>` (`app_Items_Tags_Next`), with `_Elem`
+after the field for a list inside a list. The program reads the files into memory:
 
 ```c fragment
 #include <stdio.h>
@@ -467,11 +470,15 @@ static void print_refusal(const canon_bin_error *err, const char *file) {
 static uint32_t scratch[1024];
 static bool open_items(app_Items *items, const uint8_t *bytes, size_t len) {
     canon_bin_error err;
-    size_t need = 0u;
-    if (app_Items_ScratchSize(bytes, len, &need, &err) && need <= sizeof scratch
-        && app_Items_Open(items, bytes, len, scratch, sizeof scratch, &err))
-        return true;
-    if (need <= sizeof scratch) print_refusal(&err, "items.cbin");
+    size_t need;
+    if (app_Items_ScratchSize(bytes, len, &need, &err)) {
+        if (need > sizeof scratch) {
+            printf("items.cbin needs %lu bytes of scratch\n", (unsigned long)need);
+            return false;
+        }
+        if (app_Items_Open(items, bytes, len, scratch, sizeof scratch, &err)) return true;
+    }
+    print_refusal(&err, "items.cbin");
     return false;
 }
 ```
@@ -613,14 +620,21 @@ What surprises:
 
 - A row handle is opaque: `memcmp(&a, &b, sizeof a) == 0` says whether two name the same row.
 - A `canon_str` has a length and no NUL.
-- `At` on a list of integers, strings or records steps over the elements before it, so a loop of
-  `At` is quadratic. Walk with the cursor (`Begin`, `Next`), which every list of plain values or
-  records has. A list of optional values or records has none: use `At` (or `ReadAt`).
-- `Find`, `At` and `KeyAt` of a map are linear: walk a map with its cursor too.
-- A ref is a key, not a pointer. A ref into a table of the same package that is not coded is a
-  `canon_str` here and an id in `baked`, so `Get(v, id)` becomes `Find(v, key, &row)`: that is the
-  one change in your source when you switch modes (and rebuild against the new header). `Get` and
-  `GetId` exist in `data` mode for coded tables only.
+- `At` (`ReadAt` for records) on a list of integers, strings or records steps over the elements
+  before it, so a loop of them is quadratic. Walk with the cursor (`Begin`, `Next`). A list of
+  optional values or records has none: its loop is quadratic too (fine for a few, as above).
+- A map's `Find`, `KeyAt`, `ValueAt` and `ReadValueAt` are linear: walk it with its cursor, which
+  for a map of records fills a view, as `ReadValueAt` does.
+- A record's list of itself is read by views. A field of its own type (`child: Node?`) is a
+  `canon_rec` in the view, which `..._ReadRec` reads.
+- `FindBy<F>` on a `@stable` field that is not the table's code scans every row: a hot path builds
+  its own index.
+- A ref is a key, not a pointer. A ref into another package's `baked` table is that table's id,
+  looked up by name at every `Read` unless the table is coded: a hot loop keeps the result.
+- Switching modes changes your source where it uses a field getter (`Read` the row, use the view),
+  a record list's `At` or a record map's `ValueAt` (`ReadAt`, `ReadValueAt`), and `Get(v, id)` for
+  a ref into a table of the same package that is not coded (`Find(v, key, &row)`: the ref is a
+  `canon_str`). Rebuild against the new header. `Get` and `GetId` are for coded tables only.
 - A literal union gives its text only.
 - A `.gen.c` with a getter returning `double` or `float` (a list of `Float`) does not compile with
   the -mgeneral-regs-only option of aarch64 compilers; `canon_c_bin.c` compiles with it.
@@ -628,8 +642,10 @@ What surprises:
 ### Snapshot
 
 `@reload` values have no `Open` of their own: `app_Snapshot_Open` opens them all, from one
-`app_SnapshotBytes`, and checks the refs between them. Its bytes may be linked the same way. If a
-value takes a scratch, so does this `Open`, and `app_Snapshot_ScratchSize` gives the largest need.
+`app_SnapshotBytes`, and checks the refs between them. Its bytes may be linked the same way. After
+a refusal `err.value` is the refused file's place, from 0, in value order. If a value takes a
+scratch, the call is `app_Snapshot_Open(&snapshot, &in, scratch, sizeof scratch, &err)`, and
+`app_Snapshot_ScratchSize` gives the largest need.
 There is no store: to reload, open a new snapshot over the new bytes and swap your own pointer,
 keeping the old one while a reader uses it. A ref into another file is checked only when a
 snapshot opens both.
@@ -702,15 +718,16 @@ rows=0
 - **Stack.** The header states the most stack each `Open` and `ScratchSize` takes at `-O2` or `-Os`
   (1,088 bytes for `app_Items_Open`). A value of a recursive type needs about 4 KB more in each
   accessor that steps over it.
-- **Code.** `canon_c_bin.c`: about 10 KB of code and 13 KB of read-only data at `-O2`, 7 KB and
+- **Code.** `canon_c_bin.c`: about 11 KB of code and 13 KB of read-only data at `-O2`, 8 KB and
   13 KB at `-Os` (x86-64, gcc 15). On a small target use `-Os` for the `.gen.c` too, and drop the
   values you never open with the flags of "Leave out what you do not read".
 - `-DCANON_BIN_NO_TEXT` removes the messages and `canon_bin_render` (a refusal is then `code` and
-  `offset`); `-DCANON_BIN_CRC_SMALL` swaps the 8 KB checksum tables for 64 bytes, about 12 times
-  slower. With both, the runtime has 64 bytes of read-only data. Define them for every file.
+  `offset`); `-DCANON_BIN_CRC_SMALL` swaps the 8 KB checksum tables for 64 bytes, the checksum then
+  about 12 times slower (`Open` about 4 times). With both, the runtime has 64 bytes of read-only
+  data. Define them for every file.
 
 ### A freestanding target
 
 The reader includes only `canon_c.h` and freestanding headers: no `string.h`, no allocation, no
-global state. The trap rules above hold. A compiler may still emit calls to `memcpy`,
-`memmove`, `memset` and `memcmp`: on a toolchain other than gcc and clang, supply those four.
+global state. The trap rules above hold. A compiler, gcc included, may still emit calls to
+`memcpy`, `memmove`, `memset` and `memcmp`: a freestanding program supplies those four.
