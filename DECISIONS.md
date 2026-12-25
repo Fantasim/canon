@@ -9492,11 +9492,13 @@ round 2", "PS1 review", "PS2 round 2"):
 795. **What 793 covers in 0.5.3, and the law that takes its place in v0.6: an edit's values are read back.** 793
      is applied by following what a default reads: fields, parameters, a map's binder, refs in values and in map
      keys, and records applied to such a value at any depth, for an op's value, an `Undo` and a value given back.
-     Not covered, all older than 0.5.3 and only where a layer is active: a field given by a name whose `let` a
-     layer amends (`e: p`, `e: { ...p }`); a default that is materialized (API.md W8) and holds a field a layer
+     Not covered, all older than 0.5.3 and only where a layer is active: a field given by a name or a spread whose
+     `let` a layer amends, or reads what one amends (`e: p`, `e: { ...p }`); a copy from another `let`'s JSON file
+     where the edited root has a `load` of its own, or from a `let` given by a function's result; an applied record
+     given by a type function, set from above it; a default that is materialized (API.md W8) and holds a field a layer
      changes, which is written with the base's value; an edit of a layer with another active one after it, which
      is judged in the full session alone; an `Undo` of several operations, where a field equals its default at its own
-     step and a later step gives back the ref that default reads (`n: Int = k.f`: `n` is left out while `k` is still
+     step and a later step gives back a value that default reads (`n: Int = k.f`: `n` is left out while `k` is still
      the new entry, then `k` goes back to an entry a layer amends). There the edited view can show another value than the op gave or, for a
      materialized sibling, than it showed before. The law for v0.6 (its editor unit): after the check an edit
      runs anyway (E17), each value an op gave is read back from the session's view and from the edit layer's own.
