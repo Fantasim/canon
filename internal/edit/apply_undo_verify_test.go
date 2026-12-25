@@ -6,9 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/fantasim/canonlang/internal/build"
 	"github.com/fantasim/canonlang/internal/edit"
-	"github.com/fantasim/canonlang/internal/wire"
 )
 
 // chainSrc types a field by a field of a record field (TYPES.md 11.1), and that record's own
@@ -483,20 +481,7 @@ func TestUndoVerifiedOnlyWhenNeeded(t *testing.T) {
 		{"several Sets of plain fields", []edit.Operation{setAt("quests.slay.note", edit.Str("a")), setAt("quests.gather.note", edit.Str("b"))}, false},
 		{"a driver and its dependent", []edit.Operation{setAt("quests.slay.goal", collect), setAt("quests.slay.target", edit.Int(25))}, true},
 	} {
-		s := open(t, questFS(), nil, "", "d")
-		seen := map[*build.Analysis]int{}
-		s.env.Host = func(a *build.Analysis) wire.Host {
-			seen[a]++
-			return hostOf(a)
-		}
-		if _, err := edit.Apply(context.Background(), s.env, s.snap, edit.Request{Ops: c.ops}); err != nil {
-			t.Fatalf("%s: %v", c.name, err)
-		}
-		dry := false
-		for _, n := range seen { //canon:unordered an any-of test
-			dry = dry || n > 1
-		}
-		if dry != c.dry {
+		if dry := undoneInMemory(t, c.name, questFS(), c.ops); dry != c.dry {
 			t.Errorf("%s: Undo run in memory %v, want %v", c.name, dry, c.dry)
 		}
 	}

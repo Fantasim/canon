@@ -16,7 +16,7 @@ func (a *applier) sourceLit(v value.Value, pos types.Type, fr depFrame, scope *t
 // notedLit is sourceLit with the tokens notes spells as written.
 func (a *applier) notedLit(v value.Value, pos types.Type, fr depFrame, scope *types.Field, notes spellings) (Lit, error) {
 	fr.a = a
-	a.pin(v, fr)
+	a.pin(v, pos, fr)
 	raw, ok, err := a.readWire(v, scope)
 	switch {
 	case err != nil:

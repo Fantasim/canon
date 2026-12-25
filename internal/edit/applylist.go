@@ -49,7 +49,7 @@ func (x *opCtx) addElem(l *value.List, at int) error {
 	}
 	seg := indexSeg(at)
 	grown := &value.List{T: l.T, Elems: slices.Insert(slices.Clone(l.Elems), at, v), P: l.P}
-	x.a.pin(v, fr.item(grown, at))
+	x.a.pin(v, lt.Elem, fr.item(grown, at))
 	if lt.KeyedBy != nil {
 		key := keyField(v, lt.KeyedBy)
 		if key != nil && hasElemKey(l, lt.KeyedBy, key) {

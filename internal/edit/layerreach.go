@@ -53,7 +53,8 @@ func (x *opCtx) reachAt(k int) *layerReach {
 	return r
 }
 
-// frameNow is frameAt in the session's state; false where the session has no value there, and for an edit layer's edit.
+// frameNow is frameAt in the session's state, a ref followed there; false where the session has no value there, and for an edit
+// layer's edit.
 func (x *opCtx) frameNow(k int) (depFrame, bool) {
 	if x.a.session == nil {
 		return depFrame{}, false
@@ -66,7 +67,7 @@ func (x *opCtx) frameNow(k int) (depFrame, bool) {
 	if err != nil {
 		return depFrame{}, false
 	}
-	return (&opCtx{a: x.a, res: res}).frameAt(k), true
+	return (&opCtx{a: &applier{ctx: x.a.ctx, host: now.host}, res: res}).frameAt(k), true
 }
 
 // reachFrame is a frame holding only what the active layers change at the value at cursor k.

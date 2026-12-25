@@ -47,6 +47,11 @@ record Kept(r: ref kinds) {
   a: Arg(e) = {}
 }
 
+record Box {
+  i: [Sub] = []
+  x: Int = i.map(.f).sum()
+}
+
 record Plan {
   z: Int = 0
   e: Sub = { f: 1 }
@@ -73,6 +78,9 @@ record Plan {
   a: Arg(e) = {}
   b: Holds(e) = {}
   c: {x in kinds: Kept(x)} = {}
+  p: {x in kinds: Arg(e)} = { one: {} }
+  pn: Int = p.values().map(.n).sum()
+  x: Box = {}
 }
 
 const fixed = Sub { f: 3 }
@@ -96,7 +104,11 @@ let rows: table Row = {}
 
 entry rows.r { e: load("s.json") }
 
-let from: Plan = { e: { f: 3 }, g: {}, u: { k: one }, i: [{ f: 3 }], h: { "a": { f: 3 } }, y: { f: 3 }, ns: [{ e: { f: 3 } }] }
+let from: Plan = { e: { f: 3 }, g: {}, u: { k: one }, i: [{ f: 3 }], h: { "a": { f: 3 } }, y: { f: 3 }, ns: [{ e: { f: 3 } }], x: { i: [{ f: 3 }] } }
+
+let less: Plan = { z: 2 }
+
+let twin: Plan = { ...from }
 
 let plan: Plan = %[1]s
 `
@@ -140,6 +152,7 @@ func TestLayerReadsAppliedInside(t *testing.T) {
 		{name: "a dependent map", plan: "{ dn: 5 }", dev: one, ops: ops1(setAt("plan", src("{ z: 1, dn: 1 }"))), want: "Plan = { z: 1, dn: 1 }", undone: "Plan = { dn: 5 }"},
 		{name: "an optional of a ref", plan: "{ q: two, vn: 5 }", dev: one, ops: ops1(setAt("plan", src("{ z: 1, vn: 1 }"))), want: "Plan = { z: 1, vn: 1 }", undone: "Plan = { q: two, vn: 5 }"},
 		{name: "an optional of a ref, undone", plan: "{ vn: 1 }", dev: one, ops: ops1(setAt("plan", src("{ z: 1 }"))), want: "Plan = { z: 1 }", undone: "Plan = { vn: 1 }"},
+		{name: "a dependent map, its argument a field", plan: "{ e: { f: 2 }, pn: 2 }", dev: lines, ops: set("pn"), want: "{ e: { f: 3 }, pn: 3 }"},
 		{name: "a list given", plan: "{ e: { f: 2 }, l: [{ m: 4 }], ln: 2 }", dev: lines, ops: ops1(setAt("plan", src("{ e: { f: 3 }, l: [{ m: 5 }], ln: 3 }"))), want: "l: [{ m: 5 }], ln: 3 }"},
 		{name: "a field no default reads", plan: "{ e: { f: 2 } }", dev: []string{"plan e.t: 9"}, ops: set("ln"), want: "Plan = { e: { f: 3 } }"},
 	})
@@ -203,6 +216,9 @@ func TestLayerReadsCopies(t *testing.T) {
 		{name: "a new element in one", plan: given, dev: []string{"plan ns[0].e.f: 9"}, ops: ops1(edit.Operation{Kind: edit.OpInsert, Path: "plan.ns", Value: src("{ e: { f: 4 }, n: 4 }")}), want: "{ e: { f: 4 }, n: 4 } { e: { f: 3, s: 3 }"},
 		{name: "a new element in one, from JSON", plan: given, dev: []string{"plan ns[0].e.f: 9"}, ops: ops1(edit.Operation{Kind: edit.OpInsert, Path: "plan.ns", Value: edit.FromJSON(`{ "e": { "f": 4 }, "n": 4 }`)}), want: "{ e: { f: 4 }, n: 4 } { e: { f: 3, s: 3 }"},
 		{name: "an optional", plan: given, dev: []string{"plan y.f: 9"}, ops: ops1(setAt("plan.y", src("{ f: 4 }"))), want: "y: { f: 4 }", undone: "y: { f: 3, s: 3 }"},
+		{name: "a default of the let it copies", plan: "{ ...less }", dev: e, ops: set, want: "e: { f: 4 }", undone: "e: { f: 1, s: 1 }"},
+		{name: "a default reading a list of one", plan: given, dev: []string{"plan x.i[0].f: 9"}, ops: ops1(setAt("plan.x", src("{ i: [{ f: 4 }] }"))), want: "x: { i: [{ f: 4 }] }", undone: "x: { i: [{ f: 3, s: 3 }], x: 3 }"},
+		{name: "another copy, no line in it", plan: given, dev: []string{"plan g.p.f: 9"}, ops: []edit.Operation{setAt("plan.g", src("{ p: { f: 4 } }")), setAt("twin.g", src("{ p: { f: 4 } }"))}, want: "twin: Plan = { ...from, g: { p: { f: 4 } } }", undone: "twin: Plan = { ...from, g: {} }"},
 		{name: "a default another let's line changes", plan: given, dev: []string{"kinds one.f: 9"}, ops: ops1(setAt("plan.u", src("{ k: two }"))), want: "u: { k: two }", undone: "u: { k: one }"},
 		{name: "a default another let's line changes, beside a line", plan: given, dev: []string{"plan u.b: 9", "kinds one.f: 9"}, ops: ops1(setAt("plan.u", src("{ k: two }"))), want: "u: { k: two }", undone: "u: { k: one }"},
 	})

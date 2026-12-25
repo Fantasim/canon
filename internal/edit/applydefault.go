@@ -62,11 +62,23 @@ func (a *applier) defaultVerdict(fr depFrame, i int) (verdict, value.Value) {
 }
 
 // unchanged reports nw, a value the diff compares, equal to old and writing no field more: none an operation must write, and
-// none of an applied record, whose default the same operation may change with the record's argument (TYPES.md 11.1).
+// none of an applied record whose default no longer gives it, the operation changing the record's argument (TYPES.md 11.1).
 func (a *applier) unchanged(old, nw value.Value) bool {
-	return sameValue(old, nw) && !a.adds(old, nw, func(rec *value.Record, i int) bool {
-		return a.mustBeWritten(rec, i) || len(recordParams(rec.T)) > 0
-	})
+	return sameValue(old, nw) && !a.adds(old, nw, a.writtenAnew)
+}
+
+// writtenAnew reports mustBeWritten, or field i of applied record rec holding a value its default may not give under the
+// arguments the value being written leaves: none where they all come from around that value, which leaves them alone.
+func (a *applier) writtenAnew(rec *value.Record, i int) bool {
+	if a.mustBeWritten(rec, i) || len(recordParams(rec.T)) == 0 {
+		return a.mustBeWritten(rec, i)
+	}
+	in, known := a.written.frameOf(rec)
+	if !known {
+		return true
+	}
+	vd, _ := a.defaultVerdict(in, i)
+	return vd == vUnequal || vd == vUndecided && len(in.params) > 0
 }
 
 // mustBeWritten reports field i of rec holding a value an operation must write (mustWrite).

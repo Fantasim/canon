@@ -18,11 +18,12 @@ func (x *opCtx) diffAt(k int, old, nw value.Value) error {
 	if c.files {
 		return &NotEditableError{Reason: ReasonOrder}
 	}
-	fr := x.frameAt(k)
-	x.a.pin(old, fr) // an item under a line the change moves away from it is under it again after the Undo
-	x.a.pin(nw, fr)
+	at, fr := x.declaredAt(k), x.frameAt(k)
+	x.a.pin(old, at, fr) // an item under a line the change moves away from it is under it again after the Undo
+	x.a.pin(nw, at, fr)
 	if c.mode == ModeCanon {
-		d := &canonDiff{a: x.a, at: x.declaredAt(k), fr: fr}
+		x.a.written = &writtenWhole{v: nw, t: at, fr: fr}
+		d := &canonDiff{a: x.a, at: at, fr: fr}
 		if err := d.value(old, nw, c.node); err != nil {
 			return err
 		}
@@ -33,10 +34,11 @@ func (x *opCtx) diffAt(k int, old, nw value.Value) error {
 	if err != nil {
 		return err
 	}
-	if nw, err = fr.symbolsIn(nw, old, x.declaredAt(k)); err != nil {
+	if nw, err = fr.symbolsIn(nw, old, at); err != nil {
 		return err
 	}
-	if err := x.a.jsonRefs(nw, x.declaredAt(k), fr); err != nil {
+	x.a.written = &writtenWhole{v: nw, t: at, fr: fr}
+	if err := x.a.jsonRefs(nw, at, fr); err != nil {
 		return err
 	}
 	x.w.given = append(x.w.given, givenValue{path: x.pathAt(k), v: nw, was: old, held: fr.kept, changed: !sameValue(old, nw)})

@@ -204,9 +204,9 @@ func (c *undoCheck) restoreFields(res resolution, p Path, rec *value.Record) []O
 	now, _ := c.last.open(p)
 	cur, _ := now.Target.(*value.Record)
 	x, k := &opCtx{a: c.a, res: res}, len(res.Steps)
-	at, around := c.baseStated(res), x.frameAt(k)
-	fr := around.enter(rec, x.declaredAt(k))
-	c.a.pin(rec, around)
+	at, around, t := c.baseStated(res), x.frameAt(k), x.declaredAt(k)
+	fr := around.enter(rec, t)
+	c.a.pin(rec, t, around)
 	var out []Operation
 	for i, f := range fieldsOf(rec.T) {
 		if f.Input != nil || cur != nil && i < len(cur.Fields) && sameText(rec.Fields[i], cur.Fields[i]) {

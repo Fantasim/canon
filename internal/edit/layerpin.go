@@ -44,9 +44,9 @@ type change struct {
 	here bool
 }
 
-// pin notes each field inside v, a value the edit writes where fr stands, that a literal writes even equal
+// pin notes each field inside v, a value the edit writes where fr stands, declared t or nil, that a literal writes even equal
 // to its default: one whose default the active layers change (API.md E6; DECISIONS 793).
-func (a *applier) pin(v value.Value, fr depFrame) {
+func (a *applier) pin(v value.Value, t types.Type, fr depFrame) {
 	if fr.reach == nil {
 		return
 	}
@@ -60,7 +60,7 @@ func (a *applier) pin(v value.Value, fr depFrame) {
 	if r.now != nil {
 		sc.now = sync.OnceValues(r.now)
 	}
-	sc.pinIn(v, nil, r)
+	sc.pinIn(v, t, r)
 }
 
 // pinIn is pin inside v, declared t or nil, read in sc where r stands; it returns what the layers change in v:
@@ -175,19 +175,12 @@ func holdsRecord(t types.Type) bool {
 	return false
 }
 
-// item is sc at item i of c, a collection declared t or nil, a dependent map's binder bound to its key
-// (TYPES.md 11.5), and the item's declared type.
+// item is sc at item i of c, a collection declared t or nil, and the item's declared type (itemIn).
 func (sc *scope) item(c value.Value, t types.Type, i int) (*scope, types.Type) {
-	switch x := c.(type) {
-	case *value.List:
-		return sc, elemsAt(t, x)
-	case *value.Map:
-		out := *sc
-		out.fr = sc.fr.at(x, t, x.Keys[i])
-		_, vt := itemsAt(t, x)
-		return &out, vt
-	}
-	return sc, nil
+	out := *sc
+	fr, et := sc.fr.itemIn(c, t, i)
+	out.fr = fr
+	return &out, et
 }
 
 // argChanges are the changes, read in sc, of what ar's arguments give its parameters (TYPES.md 11.1), each

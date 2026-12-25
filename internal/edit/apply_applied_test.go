@@ -51,7 +51,74 @@ let kinds: table Sub = {
   two { f: 2 }
 }
 
+const yes = true
+
+type Fn(q: Sub) = Arg(q)
+
+type Maps(on: Bool) = match on {
+  false => {x in kinds: Of(x)}
+  true => Int
+}
+
+record Chest(q: Sub) {
+  l: [Arg(q)] = []
+  c: Arg(q) = {}
+}
+
+type Chests(q: Sub) = Chest(q)
+
+record Two(q: Sub, r: Sub) {
+  n: Int = q.f + r.f
+  m: Int = 1
+}
+
+record Pair(q: Sub) {
+  e: Sub = { f: 1 }
+  t: Two(q, e) = {}
+}
+
+record Mid(q: Sub) { p: Pair(q) = {} }
+
+type Mids(q: Sub) = Mid(q)
+
+record Fns {
+  z: Int = 0
+  e: Sub = { f: 1 }
+  on: Bool = false
+  f: Fn(e) = {}
+  p: Maps(on)?
+  c: Chests(e) = {}
+  t: Mids(e) = {}
+}
+
+let mid: Fns = { t: { p: { t: { m: 2 } } } }
+
+let given: Fns = { f: { m: 2 }, p: { one: { m: 2 } } }
+
+let chest: Fns = { c: { l: [{ m: 2 }] } }
+
+let inFn: Fns = { c: { l: [chest.c.l[0], { m: 5 }] } }
+
+let inFnJs: Fns = load("infn.json")
+
+record Deflt {
+  e: Sub = { f: 1 }
+  c: Chest(e) = { c: { n: 1 }, l: [{ m: 5 }] }
+}
+
+let none0: Deflt = {}
+
+let deflt: Deflt = { ...none0, c: { c: {} } }
+
+let fns: Fns = { f: given.f, p: given.p }
+
+let fnjs: Fns = load("fn.json")
+
+let part: Plan = { a: { m: 2 }, l: [{ m: 2 }], w: { "a": { m: 2 } }, d: { one: { m: 2 } } }
+
 let from: Plan = { e: { f: 1 }, a: { n: 1, m: 2 }, i: { a: { n: 7, m: 2 } } }
+
+let zero: Plan = { e: { s: 1 }, a: { m: 2 } }
 
 let plan: Plan = %[1]s
 
@@ -105,6 +172,9 @@ func (c appliedCase) run(t *testing.T, view undoView) {
 		"law/project.canon":     file(projectCanon),
 		"law/d/d.canon":         file(strings.ReplaceAll(appliedSrc, "%[1]s", plan)),
 		"law/d/js.json":         file(js + "\n"),
+		"law/d/a.json":          file("{ \"m\": 2 }\n"),
+		"law/d/infn.json":       file("{ \"c\": { \"l\": [{ \"m\": 2 }, { \"m\": 5 }] } }\n"),
+		"law/d/fn.json":         file("{ \"f\": { \"m\": 2 }, \"p\": { \"one\": { \"m\": 2 } } }\n"),
 		"law/d/kept.json":       file("{ \"h\": { \"u\": { \"f\": 5, \"note\": true } } }\n"),
 		"law/d/dev.layer.canon": file(layerFileOf("dev", []string{"plan z: 9", "js z: 9"})),
 	}
@@ -141,6 +211,24 @@ func TestAppliedArgumentChanges(t *testing.T) {
 	})
 }
 
+// TYPES.md 11.1, API.md E6, M1: the same where the argument leaves out the field the default reads, or where another argument of
+// the record is a type function's, read from around the op; a name whose argument stays is kept there too.
+func TestAppliedArgumentLeavesOut(t *testing.T) {
+	t.Parallel()
+	changes := func(name, field, was, given string) appliedCase {
+		return appliedCase{name: name, plan: "{ e: { f: 1, s: 1 }, " + field + ": " + was + " }", op: setAt("plan", src("{ e: { s: 1 }, "+field+": "+given+" }")), want: "Plan = { e: { s: 1 }, " + field + ": " + given + " }", undone: field + ": " + was + " }"}
+	}
+	appliedRuns(t, []appliedCase{
+		changes("a field", "a", "{ m: 2 }", "{ n: 1, m: 2 }"),
+		changes("a list", "l", "[{ m: 2 }]", "[{ n: 1, m: 2 }]"),
+		changes("a map", "w", `{ "a": { m: 2 } }`, `{ "a": { n: 1, m: 2 } }`),
+		changes("inside another", "i", "{ a: { m: 2 } }", "{ a: { n: 1, m: 2 }, b: { n: 1, m: 5 } }"),
+		{name: "a member", js: `{ "e": { "f": 1, "s": 1 }, "a": { "m": 2 } }`, op: setAt("js", src("{ e: { s: 1 }, a: { n: 1, m: 2 } }")), file: "js.json", want: `{ "e": { "s": 1 } "a": { "n": 1 "m": 2 } }`, undone: `"a": { "m": 2 } }`},
+		{name: "beside a type function's", op: setAt("mid.t.p", src("{ e: { f: 2 }, t: { n: 2, m: 2 } }")), want: "mid: Fns = { t: { p: { e: { f: 2 }, t: { n: 2, m: 2 } } } }", undone: "mid: Fns = { t: { p: { t: { m: 2 } } } }"},
+		{name: "a name, its argument kept", plan: "{ e: { s: 1 }, a: zero.a }", op: setAt("plan", src("{ z: 1, e: { s: 1 }, a: { n: 0, m: 2 } }")), want: "Plan = { z: 1, e: { s: 1 }, a: zero.a }", undone: "Plan = { e: { s: 1 }, a: "},
+	})
+}
+
 // TYPES.md 11.1, API.md E6, M1, M8: a field given its default under the argument the op leaves is not written, and one written
 // goes; one equal to an argument that stays changes nothing.
 func TestAppliedDefaultLeftOut(t *testing.T) {
@@ -168,6 +256,65 @@ func TestAppliedDefaultBesideSpread(t *testing.T) {
 		{name: "a field that is one", plan: "{ i: { ...from.i, m: 3 } }", op: setAt("plan.i", src("{ m: 3 }")), want: "i: { ...from.i, a: {}, m: 3 }", undone: "i: { ...from.i, a: { n: 7, m: 2 }, b: { m: 5 }, m: 3 }"},
 		{name: "a default reading a dependent map", plan: "{ ...from, z: 1 }", op: setAt("plan", src("{ z: 1, d: { two: { m: 2 } } }")), want: "d: { two: { m: 2 } }, i: {}, t: 2 }", undone: "t: 0 }"},
 		{name: "one inside another", plan: "{ ...from, e: { ...from.e, s: 3 }, i: { ...from.i, m: 3 } }", op: setAt("plan", src("{ e: { f: 4 }, i: { m: 3 } }")), want: "Plan = { ...from, e: { ...from.e, f: 4, s: 4 }, a: {}, i: { ...from.i, a: {}, b: { m: 5 }, m: 3 }, h: 4 }", undone: "a: { m: 2 }, i: { ...from.i, a: { n: 7, m: 2 }, b: { m: 5 }, m: 3 }, h: 1 }"},
+		{name: "a default holding one", op: setAt("deflt", src("{ e: { f: 4 } }")), want: "deflt: Deflt = { ...none0, e: { f: 4 }, c: { l: [{ m: 5 }], c: { n: 1 } } }", undone: "deflt: Deflt = { ...none0, e: { f: 1 }, c: "},
 		{name: "a default reading one", plan: "{ ...from, z: 0 }", op: setAt("plan", src("{ e: { f: 4 }, a: { m: 2 } }")), want: "{ ...from, z: 0, e: { f: 4 }, a: { m: 2 }, i: {}, h: 4 }", undone: "h: 1 }"},
+	})
+}
+
+// API.md M1, M6, TYPES.md 11.1: an applied record given by a name, a constant expression, a comprehension or a load stays as
+// written where the op repeats its value under the same argument, each default included.
+func TestAppliedValueGivenStays(t *testing.T) {
+	t.Parallel()
+	const one = "{ n: 1, m: 2 }"
+	stays := func(name, field, given, value string) appliedCase {
+		return appliedCase{name: name, plan: "{ " + field + ": " + given + " }", op: setAt("plan", src("{ z: 1, "+field+": "+value+" }")), want: "Plan = { z: 1, " + field + ": " + given + " }", undone: "Plan = { " + field + ": "}
+	}
+	appliedRuns(t, []appliedCase{
+		stays("a name", "a", "part.a", one),
+		stays("a name, an optional", "o", "part.a", one),
+		stays("a name of a list", "l", "part.l", "["+one+"]"),
+		stays("a name of a map", "w", "part.w", `{ "a": `+one+" }"),
+		stays("a name of a dependent map", "d", "part.d", "{ one: "+one+" }"),
+		stays("an item", "l", "[part.a, { m: 5 }]", "["+one+", { m: 5 }]"),
+		stays("a value of a map", "w", `{ "a": part.a }`, `{ "a": `+one+" }"),
+		stays("a value of a dependent map", "d", "{ one: part.d[one] }", "{ one: "+one+" }"),
+		stays("an if", "a", "if yes { part.a } else { { m: 7 } }", one),
+		stays("a comprehension", "l", "[part.a for x in [1]]", "["+one+"]"),
+		stays("a load", "a", `load("a.json")`, one),
+		stays("inside another", "i", "{ a: part.a }", "{ a: "+one+" }"),
+		{name: "a type function's", op: setAt("fns", src("{ z: 1, f: "+one+", p: { one: "+one+" } }")), want: "Fns = { z: 1, f: given.f, p: given.p }", undone: "Fns = { f: { m: 2 }, p: { one: { m: 2 } } }"},
+		{name: "a type function's, a member", op: setAt("fnjs", src("{ z: 1, f: "+one+", p: { one: "+one+" } }")), file: "fn.json", want: `{ "z": 1, "f": { "m": 2 }, "p": { "one": { "m": 2 } } }`, undone: `{ "f": { "m": 2 }, "p": { "one": { "m": 2 } } }`},
+	})
+}
+
+// API.md M1, M6, TYPES.md 11.2: the same inside a type function's record, whose argument no op in it changes.
+func TestAppliedValueGivenStaysInTypeFunction(t *testing.T) {
+	t.Parallel()
+	const items = "[{ n: 1, m: 2 }, { m: 6 }]"
+	for _, c := range []appliedCase{
+		{name: "an item", op: setAt("inFn.c.l", src(items)), want: "inFn: Fns = { c: { l: [chest.c.l[0], { m: 6 }] } }", undone: "inFn: Fns = { c: { l: [{ m: 2 }, { m: 5 }] } }"},
+		{name: "a member", op: setAt("inFnJs.c.l", src(items)), file: "infn.json", want: `"l": [ { "m": 2 }, { "m": 6 } ]`, undone: `"l": [ { "m": 2 }, { "m": 5 } ]`},
+	} {
+		c.run(t, inNone)
+	}
+}
+
+// TYPES.md 11.1, API.md E6, M1: the same, but the op changes the argument: a name's value is of the old one, and a load's reads
+// its defaults from the new one, so each is written as a literal of the op's value where a default no longer gives it.
+func TestAppliedValueGivenArgumentChanges(t *testing.T) {
+	t.Parallel()
+	const one = "{ n: 1, m: 2 }"
+	changes := func(name, field, given, value string) appliedCase {
+		return appliedCase{name: name, plan: "{ " + field + ": " + given + " }", op: setAt("plan", src("{ e: { f: 2 }, "+field+": "+value+" }")), want: "Plan = { e: { f: 2 }, " + field + ": " + value + " }", undone: "Plan = { " + field + ": "}
+	}
+	appliedRuns(t, []appliedCase{
+		changes("a name", "a", "part.a", one),
+		changes("a name of a list", "l", "part.l", "["+one+"]"),
+		changes("a name of a map", "w", "part.w", `{ "a": `+one+" }"),
+		changes("an item", "l", "[part.a, { m: 5 }]", "["+one+", { n: 1, m: 5 }]"),
+		changes("an if", "a", "if yes { part.a } else { { m: 7 } }", one),
+		changes("a comprehension", "l", "[part.a for x in [1]]", "["+one+"]"),
+		changes("a load", "a", `load("a.json")`, one),
+		changes("inside another", "i", "{ a: part.a }", "{ a: "+one+", b: { n: 1, m: 5 } }"),
 	})
 }

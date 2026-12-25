@@ -70,7 +70,7 @@ func (x *opCtx) newTableEntry(t *value.Table, literal bool) (entryParts, error) 
 	}
 	rec.Ident = &value.Identity{Key: value.Key{S: key}}
 	grown := &value.Table{T: t.T, Entries: slices.Concat(t.Entries, []*value.Record{rec}), P: t.P}
-	x.a.pin(rec, x.frameAt(len(x.res.Steps)).item(grown, len(t.Entries)))
+	x.a.pin(rec, tt.Elem, x.frameAt(len(x.res.Steps)).item(grown, len(t.Entries)))
 	return entryParts{seg: entrySeg(rec.Ident.Key), key: kv, v: rec, grown: grown}, nil
 }
 
@@ -144,7 +144,7 @@ func (x *opCtx) newMapEntry(m *value.Map) (entryParts, error) {
 		return entryParts{}, err
 	}
 	grown := &value.Map{T: m.T, Keys: slices.Concat(m.Keys, []value.Value{k}), Vals: slices.Concat(m.Vals, []value.Value{v}), P: m.P}
-	x.a.pin(v, fr.item(grown, len(m.Keys)))
+	x.a.pin(v, vt, fr.item(grown, len(m.Keys)))
 	return entryParts{seg: keySeg(k, kt), key: k, v: v, grown: grown, fr: &fr, kt: kt, t: vt}, nil
 }
 

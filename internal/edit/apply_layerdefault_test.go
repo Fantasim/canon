@@ -126,7 +126,7 @@ let js: Plan = load("js.json")
 `
 
 // layerDefaultCase is ops on plan's text in view, dev holding the lines dev and top the lines top, each `root path: value`;
-// want is a text of file (d.canon for none) after it, undone one of it after the Undo; text is the source, layerDefaultSrc for none.
+// want is a text of file (d.canon for none) after it, undone one of it after the Undo; text is the source, layerDefaultSrc for none, js js.json.
 type layerDefaultCase struct {
 	name, plan string
 	dev, top   []string
@@ -134,7 +134,7 @@ type layerDefaultCase struct {
 	ops        []edit.Operation
 	file, want string
 	undone     string
-	text       string
+	text, js   string
 }
 
 // layerFileOf is a layer file of package d holding lines.
@@ -157,11 +157,15 @@ func (c layerDefaultCase) fs() mapFS {
 	if text == "" {
 		text = layerDefaultSrc
 	}
+	js := "{\n  \"e\": { \"f\": 3, \"s\": 3 },\n  \"l\": [{ \"f\": 1 }]\n}"
+	if c.js != "" {
+		js = c.js
+	}
 	return mapFS{
 		"law/project.canon":     file(projectCanon),
 		"law/d/d.canon":         file(strings.ReplaceAll(text, "%[1]s", plan)),
 		"law/d/s.json":          file("{ \"f\": 3 }\n"),
-		"law/d/js.json":         file("{\n  \"e\": { \"f\": 3, \"s\": 3 },\n  \"l\": [{ \"f\": 1 }]\n}\n"),
+		"law/d/js.json":         file(js + "\n"),
 		"law/d/dev.layer.canon": file(layerFileOf("dev", c.dev)),
 		"law/d/top.layer.canon": file(layerFileOf("top", c.top)),
 	}

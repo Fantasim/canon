@@ -78,7 +78,7 @@ func (a *applier) keepHeld(c fieldCheck) error {
 // baseLit is v, a value of the base read in fr, as E23 carries an old value in scope's rules: read, its
 // tokens included, in the base snapshot through the base's host.
 func (a *applier) baseLit(v value.Value, pos types.Type, fr depFrame, scope *types.Field, at stated) (Lit, error) {
-	a.pin(v, fr)
+	a.pin(v, pos, fr)
 	base := &applier{ctx: a.ctx, env: a.env, snap: a.base, base: a.base, host: a.baseHost, baseHost: a.baseHost, marks: a.marks, pinned: a.pinned}
 	lit, err := base.sourceLit(v, pos, fr, scope, at)
 	a.beside = a.beside || base.beside

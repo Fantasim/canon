@@ -301,7 +301,7 @@ func (x *opCtx) setsDefault(v value.Value) (bool, error) {
 		return false, nil
 	}
 	fr := x.frameAt(len(x.res.Steps)) // rec's frame, its parameters bound (TYPES.md 11.1)
-	x.a.pin(v, fr)
+	x.a.pin(v, f.Type, fr)
 	fr.rec = withField(rec, f.Index, v)
 	vd, d := x.a.defaultVerdict(fr, f.Index)
 	if vd == vUndecided && x.a.env.EditLayer != "" {

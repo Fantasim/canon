@@ -234,9 +234,10 @@ type applier struct {
 	step        int                  // the operation being applied, cascadeStep for the cascades (M6 tests)
 	pinned      map[value.Value]bool // a field's values an operation writes though they equal its default (mustWrite)
 	restated    map[recField]bool    // the fields a copy's literal left out that an operation writes (restate)
-	session     *sessionView         // a base edit while layers are active: the session's view (newPlanner)
-	gen         int                  // how many times the files changed, for sessionNow
-	replaying   bool                 // undoReplayed's: the inverses of an edit, judged as planned
+	written     *writtenWhole
+	session     *sessionView // a base edit while layers are active: the session's view (newPlanner)
+	gen         int          // how many times the files changed, for sessionNow
+	replaying   bool         // undoReplayed's: the inverses of an edit, judged as planned
 
 	multi, dependent, renamed bool           // what verifiedUndo needs of the request (noteUndo)
 	fed, beside               bool           // feedsDefault, of an operation applied; refBeside, of an inverse

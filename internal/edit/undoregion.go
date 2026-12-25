@@ -41,9 +41,9 @@ func enclosing(path string) (string, bool) {
 	return p.String(), true
 }
 
-// touchesDependent reports x's path going through a field whose type a value computes, or that
-// computes one, or the value it writes holding one (API.md E15, E22): what a later operation's
-// inverse may need typed after its driver.
+// touchesDependent reports x's path going through a field whose type a value computes, or that computes one, or a record with
+// a default reading through a ref, or the value it writes holding one (API.md E6, E15, E22): what a later operation's inverse
+// may need typed, or its default computed, after another's.
 func (x *opCtx) touchesDependent() bool {
 	for i, st := range x.res.Steps {
 		rec, ok := x.res.parent(i).(*value.Record)
@@ -51,7 +51,7 @@ func (x *opCtx) touchesDependent() bool {
 			continue
 		}
 		fields := fieldsOf(rec.T)
-		if k := fieldIndex(fields, st.Seg.Name); k >= 0 && (computed(fields[k].Type) || drives(fields, k)) {
+		if k := fieldIndex(fields, st.Seg.Name); k >= 0 && (computed(fields[k].Type) || drives(fields, k) || derefs(rec.T)) {
 			return true
 		}
 	}
@@ -59,7 +59,38 @@ func (x *opCtx) touchesDependent() bool {
 	if err != nil {
 		return true
 	}
-	return (&depScan{seen: map[types.Type]bool{}}).visit(t)
+	return typeHolds(t, func(b types.Type) (holds, decided bool) {
+		holds = computed(b) || derefs(b)
+		return holds, holds
+	}, map[types.Type]bool{})
+}
+
+// derefs reports a default of record or case t that may read through a ref what another operation writes (API.md E22): it names
+// a field whose type holds one, or reads inside a typed literal, whose own defaults may (TYPES.md 15).
+func derefs(t types.Type) bool {
+	fields := fieldsOf(t)
+	return slices.ContainsFunc(fields, func(f *types.Field) bool {
+		return f.Default != nil && (readsLiteral(f.Default) || slices.ContainsFunc(fields, func(g *types.Field) bool {
+			return namesField(f.Default, g.Name) && typeHolds(g.Type, isRef, map[types.Type]bool{})
+		}))
+	})
+}
+
+// isRef decides a type whose values are refs, or may hold one a value computes (typeHolds).
+func isRef(b types.Type) (holds, decided bool) {
+	holds = b.Kind() == types.Ref || computed(b)
+	return holds, holds
+}
+
+// readsLiteral reports a typed literal inside default d, not d itself.
+func readsLiteral(d syntax.Expr) bool {
+	d, found := syntax.Unparen(d), false
+	syntax.Inspect(d, func(n syntax.Node) bool {
+		_, isLit := n.(*syntax.TypedLit)
+		found = found || isLit && n != d
+		return !found
+	})
+	return found
 }
 
 // drifted reports x writing over a value a spread or a name gives, all of it or a part, that an earlier operation changed or
@@ -127,36 +158,6 @@ func computed(t types.Type) bool {
 		return computed(x.Key) || computed(x.Value)
 	case *types.LitUnionType:
 		return computed(x.Of)
-	}
-	return false
-}
-
-// depScan walks the values of a type, not crossing refs, each type once, for a field computed().
-type depScan struct {
-	seen map[types.Type]bool
-}
-
-func (s *depScan) visit(t types.Type) bool {
-	if t == nil || s.seen[t] {
-		return false
-	}
-	s.seen[t] = true
-	if computed(t) {
-		return true
-	}
-	switch x := t.Base().(type) {
-	case *types.OptionalType:
-		return s.visit(x.Elem)
-	case *types.ListType:
-		return s.visit(x.Elem)
-	case *types.TableType:
-		return s.visit(x.Elem)
-	case *types.MapType:
-		return s.visit(x.Key) || s.visit(x.Value)
-	case *types.VariantType:
-		return slices.ContainsFunc(x.Cases, func(c *types.CaseType) bool { return s.visit(c) })
-	case *types.RecordType, *types.CaseType:
-		return slices.ContainsFunc(fieldsOf(x), func(f *types.Field) bool { return s.visit(f.Type) })
 	}
 	return false
 }

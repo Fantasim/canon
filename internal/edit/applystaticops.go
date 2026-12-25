@@ -113,7 +113,7 @@ func typedValue(x *opCtx, lit Lit, ty types.Type, scope *types.Field) (value.Val
 	if v, err = x.pinSymbols(v, ty); err != nil {
 		return nil, err
 	}
-	x.a.pin(v, x.reachFrame(0)) // no layer amends the root: what a ref reads (sourceRoot)
+	x.a.pin(v, ty, x.reachFrame(0)) // no layer amends the root: what a ref reads (sourceRoot)
 	return v, nil
 }
 

@@ -35,9 +35,9 @@ func (x *opCtx) layerSet() error {
 		return err
 	}
 	k := len(x.res.Steps)
-	fr := x.frameAt(k)
-	x.a.pin(v, fr)
-	text, err := x.a.canonTextAt(v, x.declaredAt(k), fr)
+	at, fr := x.declaredAt(k), x.frameAt(k)
+	x.a.pin(v, at, fr)
+	text, err := x.a.canonTextAt(v, at, fr)
 	if err != nil {
 		return err
 	}

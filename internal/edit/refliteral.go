@@ -231,6 +231,22 @@ func (fr depFrame) at(m *value.Map, t types.Type, k value.Value) depFrame {
 	return fr
 }
 
+// itemIn is fr where item i of c, a collection declared t or nil, is read (at), and the item's declared type, nil when unknown;
+// c's own type for t where a type function gives that one.
+func (fr depFrame) itemIn(c value.Value, t types.Type, i int) (depFrame, types.Type) {
+	if t != nil && dependent(present(t)) {
+		t = nil
+	}
+	switch x := c.(type) {
+	case *value.List:
+		return fr, elemsAt(t, x)
+	case *value.Map:
+		_, vt := itemsAt(t, x)
+		return fr.at(x, t, x.Keys[i]), vt
+	}
+	return fr, nil
+}
+
 // lineKeys refuses an amend line whose path would name a ref bare where a name in scope reads its word, its string being a
 // literal of its union (DECISIONS 790); f is the layer's file, nil for a new one.
 func (x *opCtx) lineKeys(steps []Step, f *syntax.File) error {
