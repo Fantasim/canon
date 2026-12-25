@@ -71,7 +71,7 @@ type ownFile struct {
 	made              func(*testing.T) []byte // the file, for one no change of the good file gives
 }
 
-// ownFiles are, by project, the acceptance package's: one file for each check of its generated C that no file of bindiff.Hostile reaches (each past the items Hostile changes in a row), and a 4-byte UTF-8 character, which no golden holds.
+// ownFiles are, by project, the acceptance package's: one file for each check of its generated C that no file of bindiff.Hostile reaches (each past the items Hostile changes in a row), a 4-byte UTF-8 character, which no golden holds, and the values at the edge of a check, one step past it or the last it takes.
 var ownFiles = map[string][]ownFile{
 	acceptancePkgs: {
 		{name: "mapRepeat", value: "items", item: "items[0].byRarity{key}", nth: 1, from: "\x02", to: "\x00", variant: "keyRepeat"},
@@ -79,6 +79,11 @@ var ownFiles = map[string][]ownFile{
 		{name: "armEmpty", value: "items", item: "items[1].param", nth: 1, from: "\x04", to: "\x00", variant: "byteLength"},
 		{name: "ownRefMissing", value: "items", item: "items[0].next", from: "\x06shield", to: "\x06shielx", variant: "noEntry"},
 		{name: "fourByteText", value: "levels", item: "levels[0].name", from: "\x06befo", to: "\x06\U0001F3AE"},
+		{name: "surrogate", value: "levels", item: "levels[0].name", from: "\x06befo", to: "\x06\xed\xbf\xbfo", variant: "utf8"},
+		{name: "overlongFour", value: "levels", item: "levels[0].name", from: "\x06befo", to: "\x06\xf0\x8f\xbf\xbf", variant: "utf8"},
+		{name: "pastUnicode", value: "levels", item: "levels[0].name", from: "\x06befo", to: "\x06\xf4\x90\x80\x80", variant: "utf8"},
+		{name: "leastNegative", value: "scalars", item: "scalars.floats[3]", from: "\x00\x00\x00\x00\x00\x00\x00\x00", to: "\x01\x00\x00\x00\x00\x00\x00\x80"},
+		{name: "onePastUpper", value: "big", item: "big[0].small", from: "\x00", to: "\x0e", variant: "value"},
 		{name: "rowsPastRefinement", value: "capped", variant: "elementCount", made: cappedPast},
 	},
 }
