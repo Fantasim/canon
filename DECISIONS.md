@@ -9495,7 +9495,7 @@ round 2", "PS1 review", "PS2 round 2"):
      Not covered, all older than 0.5.3 and only where a layer is active: a field given by a name or a spread whose
      `let` a layer amends, or reads what one amends (`e: p`, `e: { ...p }`); a copy from another `let`'s JSON file
      where the edited root has a `load` of its own, or from a `let` given by a function's result; an applied record
-     given by a type function, set from above it; a default that is materialized (API.md W8) and holds a field a layer
+     given by a type function, set from above it or read by a field's default; a default that is materialized (API.md W8) and holds a field a layer
      changes, which is written with the base's value; an edit of a layer with another active one after it, which
      is judged in the full session alone; an `Undo` of several operations, where a field equals its default at its own
      step and a later step gives back a value that default reads (`n: Int = k.f`: `n` is left out while `k` is still
