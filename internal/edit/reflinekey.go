@@ -155,6 +155,9 @@ func (sc *nameScan) wasEntry(res resolution) bool {
 // whichever root its line amends; any other token in its own form (retoken). Each token is
 // rewritten once (E11).
 func (r *renaming) rewrite(ref Ref) error {
+	if err := r.watch(ref); err != nil {
+		return err
+	}
 	if f := r.x.a.snap.files[ref.Span.File]; ref.Kind == RefLayer && f != nil && f.FileKind == syntax.FileLayer {
 		if it, i := lineSegAt(f, ref.Span); it != nil {
 			r.pkgs[r.x.a.snap.display(ref.Span.File)] = ref.Package

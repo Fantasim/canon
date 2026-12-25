@@ -25,13 +25,21 @@ func addEntryOp(x *opCtx) error {
 }
 
 // entryParts is a new entry: its canonical segment, its key, its value, and for a map entry the
-// frame its value's type arguments are read in (TYPES.md 11.5) and its declared type.
+// frame its value's type arguments are read in (TYPES.md 11.5) and the declared types of both.
 type entryParts struct {
-	seg Seg
-	key value.Value
-	v   value.Value
-	fr  *depFrame
-	t   types.Type
+	seg   Seg
+	key   value.Value
+	v     value.Value
+	fr    *depFrame
+	kt, t types.Type
+}
+
+// around is the frame e's value is read in, none for a table's entry.
+func (e entryParts) around() depFrame {
+	if e.fr == nil {
+		return depFrame{}
+	}
+	return *e.fr
 }
 
 // newTableEntry types AddEntry's key and value for t; literal: a table literal holds it (§4.3).
@@ -133,7 +141,7 @@ func (x *opCtx) newMapEntry(m *value.Map) (entryParts, error) {
 	if err != nil {
 		return entryParts{}, err
 	}
-	return entryParts{seg: keySeg(k, kt), key: k, v: v, fr: &fr, t: vt}, nil
+	return entryParts{seg: keySeg(k, kt), key: k, v: v, fr: &fr, kt: kt, t: vt}, nil
 }
 
 func (x *opCtx) addMapEntry(m *value.Map) error {
@@ -153,7 +161,7 @@ func (x *opCtx) addMapEntry(m *value.Map) error {
 	count := len(m.Keys)
 	return x.insertItem(newItem{
 		v: e.v, grown: grown, key: wkey, at: count, count: count, fr: e.fr, t: e.t,
-		text: func() (string, error) { return x.a.mapItemText(e.key, e.v, e.t) },
+		text: func() (string, error) { return x.a.mapItemText(e.key, e.v, e.kt, e.t, e.around()) },
 	})
 }
 

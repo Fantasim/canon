@@ -206,7 +206,7 @@ func setEntryDir(t *dirTable, p Path) error {
 	case i >= 0 && !unretired(doc.Members[i].Value, mark.Value):
 		return t.cause // a retired entry, which a Set does not bring back (E4)
 	}
-	v, err := typedValue(t.x, t.x.op.Value, t.tt.Elem, nil)
+	v, err := jsonValue(t.x, t.x.op.Value, t.tt.Elem, nil)
 	if err != nil {
 		return err
 	}
@@ -240,7 +240,7 @@ func setFieldDir(t *dirTable, p Path) error {
 	if err != nil {
 		return err
 	}
-	v, err := typedValue(t.x, t.x.op.Value, f.Type, f)
+	v, err := jsonValue(t.x, t.x.op.Value, f.Type, f)
 	if err != nil {
 		return err
 	}

@@ -73,7 +73,7 @@ func addStated(x *opCtx, tt *types.TableType, stated func(string) bool, put func
 // unless it is bound for a JSON source (M7).
 func entryValue(x *opCtx, ty types.Type, jsonDest bool) (value.Value, error) {
 	if jsonDest {
-		return typedValue(x, x.op.Value, ty, nil)
+		return jsonValue(x, x.op.Value, ty, nil)
 	}
 	v, _, err := typedText(x, x.op.Value, ty, nil)
 	return v, err

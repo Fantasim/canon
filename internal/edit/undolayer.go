@@ -212,7 +212,7 @@ func (c *undoCheck) lineValue(s *Snapshot, path string, f *syntax.File, n syntax
 	sp := f.Span(n)
 	text := string(f.Src.Content[sp.Start:sp.End])
 	if v, t, ok := c.lineTyped(path, text); ok {
-		if canon, err := c.basePrinter().canonTextAt(v, t); err == nil {
+		if canon, err := c.basePrinter().canonTextAt(v, t, depFrame{}); err == nil {
 			return strconv.Itoa(int(v.Type().Base().Kind())) + newline + canon
 		}
 	}
@@ -239,7 +239,21 @@ func (c *undoCheck) lineWrite(path, text string, add bool, resets []Operation) O
 		key = last.Key.Text
 	}
 	parent, _ := enclosing(path)
-	return Operation{Kind: OpAddEntry, Path: parent, Key: PathKey(key), Value: lit}
+	return Operation{Kind: OpAddEntry, Path: parent, Key: c.addedKey(parent, last, key), Value: lit}
+}
+
+// addedKey is key, the text of segment last below the path parent, as an AddEntry's key: a word where the base's type there
+// reads it as a ref beside a literal of its text (DECISIONS 790).
+func (c *undoCheck) addedKey(parent string, last Seg, key string) Lit {
+	res, err := c.a.base.openText(parent)
+	if err != nil || last.Kind != SegKey || last.Key.Kind != KeyWord {
+		return PathKey(key)
+	}
+	t, err := c.a.base.Type(res.Resolved)
+	if err != nil || t == nil {
+		return PathKey(key)
+	}
+	return wordKeyLit(&value.Ref{Key: value.Key{S: key}}, keyTypeIn(present(t)))
 }
 
 // stays reports the value at path present once the Undo's resets have run: one the result holds

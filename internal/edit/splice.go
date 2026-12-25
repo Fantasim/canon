@@ -13,6 +13,7 @@ import (
 type canonDiff struct {
 	a   *applier
 	at  types.Type // the declared type of the value compared, for its typed literals (API.md M7)
+	fr  depFrame   // the frame at is computed in (DECISIONS 790)
 	out []format.Change
 }
 
@@ -44,11 +45,13 @@ func (d *canonDiff) structural(old, nw value.Value, n syntax.Node) (bool, error)
 		}
 	case *value.Map:
 		if m, ok := nw.(*value.Map); ok && braceOf(n) != nil {
-			return d.inside(mapValueType(declaredOr(d.at, o)), func() (bool, error) { return d.mapItems(o, m, braceOf(n)) })
+			at := d.at
+			_, vt := itemsAt(at, o)
+			return d.inside(vt, func() (bool, error) { return d.mapItems(o, m, braceOf(n), at) })
 		}
 	case *value.List:
 		if l, ok := nw.(*value.List); ok {
-			return d.inside(listItemType(declaredOr(d.at, o)), func() (bool, error) { return d.list(o, l, n) })
+			return d.inside(elemsAt(d.at, o), func() (bool, error) { return d.list(o, l, n) })
 		}
 	}
 	return false, nil
@@ -64,7 +67,7 @@ func (d *canonDiff) inside(at types.Type, compare func() (bool, error)) (bool, e
 
 // replace re-prints the whole value n states (M2): an entry's brace for an entry.
 func (d *canonDiff) replace(nw value.Value, n syntax.Node) error {
-	text, err := d.a.canonTextAt(nw, d.at)
+	text, err := d.a.canonTextAt(nw, d.at, d.fr)
 	if err != nil {
 		return err
 	}
@@ -82,8 +85,9 @@ func (d *canonDiff) replace(nw value.Value, n syntax.Node) error {
 // M7), a new one inserted in declaration order (W7), beside a spread when one supplies it (W9);
 // the field at key, which lit's entry declaration names, is never written in lit (declaredKey).
 func (d *canonDiff) record(old, nw *value.Record, lit *syntax.BraceLit, key int) error {
-	saved := d.at
-	defer func() { d.at = saved }()
+	saved, around := d.at, d.fr
+	d.fr = around.enter(nw, saved)
+	defer func() { d.at, d.fr = saved, around }()
 	for i, f := range fieldsOf(nw.T) {
 		if f.Input != nil || i == key {
 			continue
@@ -164,7 +168,7 @@ func (d *canonDiff) leftOut(old, nw *value.Record, i int, lit *syntax.BraceLit, 
 // any spread (W7, W9).
 func (d *canonDiff) insertField(rec *value.Record, i int, v value.Value, lit *syntax.BraceLit) error {
 	fields := fieldsOf(rec.T)
-	text, err := d.a.canonTextAt(v, fields[i].Type)
+	text, err := d.a.canonTextAt(v, fields[i].Type, d.fr)
 	if err != nil {
 		return err
 	}

@@ -91,7 +91,7 @@ func typedText(x *opCtx, lit Lit, ty types.Type, scope *types.Field) (value.Valu
 	if err != nil {
 		return nil, "", err
 	}
-	text, err := x.a.canonTextAt(v, ty)
+	text, err := x.a.canonTextAt(v, ty, depFrame{})
 	return v, text, err
 }
 

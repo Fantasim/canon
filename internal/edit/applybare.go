@@ -259,11 +259,26 @@ func (a *applier) sessionDefault(path string, v value.Value) bool {
 	return ok && d.CanonText() == v.CanonText()
 }
 
-// undoReplayed refuses a base edit whose Undo would be refused (API.md E22), with that refusal: the
-// Undo is planned as this edit is, each inverse judged, by the session when layers are active, in the
-// state the inverses before it leave; nothing is written (DECISIONS 466, 273).
+// checkedUndo is ops, the inverses E23 lists, verified (verifiedUndo) and replayed (undoReplayed): where no Undo is found for
+// a ref no text names (DECISIONS 790), the refusal is that inverse's own.
+func (a *applier) checkedUndo(ops []Operation, touched []string) ([]Operation, error) {
+	undo, err := a.verifiedUndo(ops, touched)
+	switch {
+	case err == nil:
+		return undo, a.undoReplayed(undo)
+	case a.beside && errors.Is(err, errUndoUnverified):
+		if refused := a.undoReplayed(ops); refused != nil {
+			return nil, refused
+		}
+	}
+	return nil, err
+}
+
+// undoReplayed refuses an edit whose Undo would be refused (API.md E22), with that refusal, where an active layer may block it,
+// or it writes a ref beside a literal of its text (DECISIONS 790): the Undo is planned as this edit is, each inverse judged,
+// by the session when layers are active, in the state the inverses before it leave; nothing is written (DECISIONS 466, 273).
 func (a *applier) undoReplayed(undo []Operation) error {
-	if a.session == nil || !a.layerBlockable(undo) {
+	if !a.beside && (a.session == nil || !a.layerBlockable(undo)) {
 		return nil
 	}
 	if err := a.settle(); err != nil {
@@ -274,7 +289,9 @@ func (a *applier) undoReplayed(undo []Operation) error {
 	env.Project = env.Project.Over(over)
 	b := newApplier(a.ctx, env, a.snap)
 	b.selected = a.selected
-	b.session = &sessionView{project: a.session.project.Over(over)}
+	if a.session != nil {
+		b.session = &sessionView{project: a.session.project.Over(over)}
+	}
 	b.replaying, b.allowErrors = true, a.allowErrors
 	return b.replay(undo, a.snap)
 }

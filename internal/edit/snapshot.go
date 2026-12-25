@@ -22,6 +22,7 @@ type Snapshot struct {
 	files  map[source.FileID]*syntax.File
 	index  declIndex
 	keys   tableKeys
+	beside refTexts
 }
 
 // NewSnapshot is the snapshot of a; a's packages are the ones a path may name.

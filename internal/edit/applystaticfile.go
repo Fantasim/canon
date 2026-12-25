@@ -374,7 +374,7 @@ func setRootJSON(x *opCtx, e *syntax.LoadExpr, cause error) error {
 		return cause
 	}
 	ty := x.res.root.obj.Type()
-	v, err := typedValue(x, x.op.Value, ty, nil)
+	v, err := jsonValue(x, x.op.Value, ty, nil)
 	if err != nil {
 		return err
 	}

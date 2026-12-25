@@ -80,6 +80,9 @@ func (r *renaming) aboveKeyField(f *syntax.File, it *syntax.Amendment) error {
 // form (a string stays a string, E11); `[#n]` names no key.
 func (r *renaming) segKey(f *syntax.File, it *syntax.Amendment, i int) error {
 	seg, text := it.Path[i], r.to.CanonText()
+	if done, err := r.unionSeg(f, seg, i); done || err != nil {
+		return err
+	}
 	switch {
 	case seg.Name != nil && (i == 0 && lineWord(text) || i > 0 && isWord(text)):
 		return r.replace(f, seg.Name, text, false)

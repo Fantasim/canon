@@ -127,6 +127,9 @@ func (a *applier) fits(c fieldCheck, res resolution) bool {
 		return true
 	}
 	ct, computed := concreteType(fields[k].Type, rec)
+	if s, isStr := res.Target.(*value.Str); isStr && computed && (depFrame{}).literalAt(ct, s.V) {
+		return true // a literal of the computed union, whose own type is String (TYPES.md 13.2)
+	}
 	return !computed || types.Assignable(res.Target.Type(), ct)
 }
 
@@ -224,7 +227,7 @@ func (a *applier) dropInverse(c fieldCheck, res resolution) (Lit, error) {
 	}
 	j := a.snap.judge(res, OpSet, a.env.EditLayer)
 	a.unread = nil
-	back, err := a.sourceLit(res.Target, c.f.Type, fieldRules(c.f), statedBy(j.last()))
+	back, err := a.sourceLit(res.Target, c.f.Type, depFrame{}, fieldRules(c.f), statedBy(j.last()))
 	if err != nil {
 		return nil, err
 	}

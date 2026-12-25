@@ -195,6 +195,7 @@ const (
 	dirMethod    = "dir"
 	tplOpen      = '{'
 	tplClose     = '}'
+	wordQuote    = "`" // around a reserved word (GRAMMAR.md 2.3)
 )
 
 // A load's `at:` option (WIRE.md 6.3, its grammar wire's); pointerFragment joins a file and a

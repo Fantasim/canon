@@ -46,6 +46,9 @@ func (p *canonPrinter) scope() writeScope {
 // t's key, whatever step 1 would find: a declaration of the package, a name an import binds, or a
 // parameter, local, field or method of an enclosing body (TYPES.md 3.3, 4.1; DECISIONS 318, 366).
 func (ws writeScope) readsName(t types.Type, word string) bool {
+	for u, isUnion := baseOf(present(t)).(*types.LitUnionType); isUnion; u, isUnion = baseOf(present(t)).(*types.LitUnionType) {
+		t = u.Of // a ref beside literals (TYP-09)
+	}
 	_, isRef := baseOf(present(t)).(*types.RefType)
 	return isRef && ws.names(word)
 }

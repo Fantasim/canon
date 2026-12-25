@@ -112,7 +112,7 @@ func (x *opCtx) staticEdit(at staticSite, upto int, mutate func(value.Value) (va
 		x.w.addCanon(at.f.Src.Path, x.res.root.pkg.Path, []format.Change{{Kind: format.Remove, Node: fi}})
 		return nil
 	}
-	d := &canonDiff{a: x.a, at: x.declaredAt(part.depth)}
+	d := &canonDiff{a: x.a, at: x.declaredAt(part.depth), fr: x.frameAt(part.depth)}
 	if err := d.value(old, withChange(old, steps, nv), part.node); err != nil {
 		return err
 	}
@@ -132,7 +132,7 @@ func (x *opCtx) undoStatic(cur value.Value, upto int) error {
 		x.inverse(Operation{Kind: OpReset, Path: path})
 		return nil
 	}
-	lit, err := x.a.sourceLit(cur, x.declaredAt(k), x.scopeAt(k, true), stated{}) // typed from the line: its tokens kept
+	lit, err := x.a.sourceLit(cur, x.declaredAt(k), x.frameAt(k), x.scopeAt(k, true), stated{}) // typed from the line: its tokens kept
 	if err != nil {
 		return err
 	}
@@ -187,11 +187,16 @@ func (x *opCtx) amendLine(canonical string, steps []Step, text string) error {
 	}
 	item := rel + colonSp + text
 	root := x.res.root.obj.Name()
-	files := layerFiles(x.res.root.pkg, x.a.env.EditLayer)
-	if len(files) == 0 {
+	var f *syntax.File
+	if files := layerFiles(x.res.root.pkg, x.a.env.EditLayer); len(files) > 0 {
+		f = files[0]
+	}
+	if err := x.lineKeys(steps, f); err != nil {
+		return err
+	}
+	if f == nil {
 		return x.newLayerFile(root, item)
 	}
-	f := files[0]
 	for _, b := range f.Amends {
 		if b.Target != nil && b.Target.Name == root {
 			var changes []format.Change
@@ -331,13 +336,13 @@ func baseKeyType(kt types.Type) types.Type {
 	}
 }
 
-// stringKey reports lit a String key of kt, or a literal of kt's literal union (API.md §6.4).
+// stringKey reports lit, a word, a String key of kt (API.md §6.4), its text no literal of kt's union (P9; DECISIONS 790).
 func stringKey(lit KeyLit, kt types.Type) bool {
 	switch b := baseOf(kt).(type) {
 	case types.Basic:
 		return b.K == types.String
 	case *types.LitUnionType:
-		return slices.Contains(b.Literals, lit.Text) || stringKey(lit, baseKeyType(b.Of))
+		return !slices.Contains(b.Literals, lit.Text) && stringKey(lit, baseKeyType(b.Of))
 	}
 	return false
 }

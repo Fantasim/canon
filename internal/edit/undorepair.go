@@ -1,6 +1,7 @@
 package edit
 
 import (
+	"fmt"
 	"maps"
 	"slices"
 	"strings"
@@ -49,7 +50,7 @@ func (c *undoCheck) placeRestores(kept []Operation, from, last []int) []Operatio
 	at := make([][]Operation, len(kept)+1)
 	who := make([][]int, len(kept)+1)
 	for r, path := range c.regions {
-		k := c.placeOf(path, placings(kept, from, last[r], path))
+		k := c.placeOf(path, placings(kept, from, last[r], path, c.lastNamed(kept, path)))
 		alias := renamedPath(kept[k:], path)
 		for _, op := range c.restore(path) {
 			op.Path = alias + strings.TrimPrefix(op.Path, path)
@@ -67,16 +68,35 @@ func (c *undoCheck) placeRestores(kept []Operation, from, last []int) []Operatio
 	return out
 }
 
-// placings are the places a region's restore is tried at among kept, in turn: where its last
-// value inverse was (last, a plain index), before the last Rename giving it its name, first,
-// last (E11: a Rename moves its file only when the template matches the values then).
-func placings(kept []Operation, from []int, last int, path string) []int {
+// lastNamed is the place past the last Rename among kept giving back a key a ref of the base's value at path holds: before
+// it that key names nothing (E11); 0 for none.
+func (c *undoCheck) lastNamed(kept []Operation, path string) int {
+	res, err := c.a.base.openText(path)
+	if err != nil {
+		return 0
+	}
+	for k, op := range slices.Backward(kept) {
+		named := func(v value.Value) bool {
+			ref, isRef := v.(*value.Ref)
+			return isRef && ref.Key.Text() == fmt.Sprint(op.Key)
+		}
+		if op.Kind == OpRename && holdsLeaf(res.Target, named) {
+			return k + 1
+		}
+	}
+	return 0
+}
+
+// placings are the places a region's restore is tried at among kept, in turn: where its last value inverse was (last, a
+// plain index), but past named (lastNamed), then there, before the last Rename giving it its name, first, last (E11: a Rename
+// moves its file only when the template matches the values then).
+func placings(kept []Operation, from []int, last int, path string, named int) []int {
 	k := slices.IndexFunc(from, func(f int) bool { return f > last })
 	if k < 0 || last < 0 {
 		k = len(kept)
 	}
 	var out []int
-	for _, p := range []int{k, renameBack(kept, path), 0, len(kept)} {
+	for _, p := range []int{max(k, named), k, renameBack(kept, path), 0, len(kept)} {
 		if !slices.Contains(out, p) {
 			out = append(out, p)
 		}
@@ -142,6 +162,8 @@ func renamedTo(op Operation) (string, bool) {
 		seg = Seg{Kind: SegKey, Key: textKey(string(k))}
 	case Key:
 		seg = Seg{Kind: SegKey, Key: textKey(string(k))}
+	case Source:
+		seg = Seg{Kind: SegKey, Key: textKey(strings.Trim(string(k), wordQuote))} // wordKeyLit's
 	default:
 		return "", false
 	}
@@ -167,9 +189,9 @@ func (c *undoCheck) restore(path string) []Operation {
 	if rec, ok := res.Target.(*value.Record); ok && c.fieldwise[path] {
 		return slices.DeleteFunc(c.restoreFields(res, p, rec), func(op Operation) bool { return c.a.facts.kept(op.Path) })
 	}
-	x := &opCtx{a: c.a, res: res}
+	x, k := &opCtx{a: c.a, res: res}, len(res.Steps)
 	at := c.baseStated(res)
-	lit, err := c.a.baseLit(c.a.facts.form(c.a.base, res.Target, res.Canonical), x.declaredAt(len(res.Steps)), x.scopeAt(len(res.Steps), true), at)
+	lit, err := c.a.baseLit(c.a.facts.form(c.a.base, res.Target, res.Canonical), x.declaredAt(k), x.frameAt(k), x.scopeAt(k, true), at)
 	if err != nil {
 		return nil
 	}
@@ -181,7 +203,8 @@ func (c *undoCheck) restore(path string) []Operation {
 func (c *undoCheck) restoreFields(res resolution, p Path, rec *value.Record) []Operation {
 	now, _ := c.last.open(p)
 	cur, _ := now.Target.(*value.Record)
-	at := c.baseStated(res)
+	x, k := &opCtx{a: c.a, res: res}, len(res.Steps)
+	at, fr := c.baseStated(res), x.frameAt(k).enter(rec, x.declaredAt(k))
 	var out []Operation
 	for i, f := range fieldsOf(rec.T) {
 		if f.Input != nil || cur != nil && i < len(cur.Fields) && sameText(rec.Fields[i], cur.Fields[i]) {
@@ -192,7 +215,7 @@ func (c *undoCheck) restoreFields(res resolution, p Path, rec *value.Record) []O
 			out = append(out, Operation{Kind: OpReset, Path: fp})
 			continue
 		}
-		lit, err := c.a.baseLit(rec.Fields[i], f.Type, fieldRules(f), at.field(f.Name))
+		lit, err := c.a.baseLit(rec.Fields[i], f.Type, fr, fieldRules(f), at.field(f.Name))
 		if err != nil {
 			return nil
 		}

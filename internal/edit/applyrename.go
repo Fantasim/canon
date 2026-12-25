@@ -55,9 +55,11 @@ func (x *opCtx) renameTo(parent, old, k value.Value, kt types.Type) error {
 		return err
 	}
 	renamed := childPath(x.parentPath(), keySegOf(parent, k, kt))
-	x.inverse(Operation{Kind: OpRename, Path: renamed, Key: keyLit(old)}) // it cascades as this one does
 	x.w.rekey = append(x.w.rekey, pathMove{from: x.res.Canonical, to: renamed})
 	r := newRenaming(x, renamed, old, k)
+	if _, isMap := parent.(*value.Map); isMap {
+		r.kt = kt
+	}
 	if err := r.key(parent); err != nil {
 		return err
 	}
@@ -66,12 +68,17 @@ func (x *opCtx) renameTo(parent, old, k value.Value, kt types.Type) error {
 			return err
 		}
 	}
+	base := len(r.text)
 	if err := r.layerKeys(); err != nil {
+		return err
+	}
+	if err := x.renameBack(parent, old, renamed, len(r.text) > base); err != nil {
 		return err
 	}
 	if err := r.cascade(cascades); err != nil {
 		return err
 	}
+	r.noteStrings()
 	r.flush()
 	return nil
 }
@@ -166,7 +173,11 @@ func blame(r, why Reason) Reason {
 
 // newRenaming is the rename of the item from key from to key to, its canonical path after once renamed.
 func newRenaming(x *opCtx, after string, from, to value.Value) *renaming {
-	return &renaming{x: x, after: after, from: from, to: to, text: map[string][]format.Change{}, done: map[tokenPlace]bool{}, pkgs: map[string]string{}, moved: map[string]bool{}, items: map[*syntax.FieldItem]keyedName{}}
+	r := &renaming{x: x, after: after, from: from, to: to, text: map[string][]format.Change{}, done: map[tokenPlace]bool{}, pkgs: map[string]string{}, moved: map[string]bool{}, items: map[syntax.Node]keyedName{}}
+	if x.a.snap.besideRef(to) {
+		r.refs = map[tokenPlace]string{}
+	}
+	return r
 }
 
 // renaming is one rename's token replacements, by .canon file, and its JSON edits.
@@ -175,10 +186,12 @@ type renaming struct {
 	after    string // the item's canonical path once renamed, which its template is placed by (E11)
 	from, to value.Value
 	text     map[string][]format.Change
-	done     map[tokenPlace]bool             // the tokens already rewritten
-	pkgs     map[string]string               // the package of each file written, by display path
-	moved    map[string]bool                 // the keyed-list elements a cascade moved, by old path (E11)
-	items    map[*syntax.FieldItem]keyedName // the map items whose word key becomes a string (keyedItems)
+	done     map[tokenPlace]bool       // the tokens already rewritten
+	pkgs     map[string]string         // the package of each file written, by display path
+	moved    map[string]bool           // the keyed-list elements a cascade moved, by old path (E11)
+	items    map[syntax.Node]keyedName // the map items whose key takes another form (keyedItems)
+	kt       types.Type                // the key type of a renamed map entry, nil for any other item
+	refs     map[tokenPlace]string     // where the new key is a literal's text, the refs' tokens rewritten, to the path of the item they name (reread)
 }
 
 // tokenPlace is a token of a file by its display path and offsets, whichever file set read it.

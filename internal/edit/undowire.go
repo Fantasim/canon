@@ -2,6 +2,7 @@ package edit
 
 import (
 	"encoding/json"
+	"slices"
 
 	"github.com/fantasim/canonlang/internal/types"
 	"github.com/fantasim/canonlang/internal/value"
@@ -24,30 +25,24 @@ func (a *applier) readWire(v value.Value, scope *types.Field) (json.RawMessage, 
 
 // holdsDecoded reports v holding a symbol read from a JSON source (a symbol with provenance).
 func holdsDecoded(v value.Value) bool {
-	switch x := v.(type) {
-	case *value.Symbol:
-		return x.P != nil
-	case *value.Record:
-		return anyDecoded(x.Fields)
-	case *value.List:
-		return anyDecoded(x.Elems)
-	case *value.Map:
-		return anyDecoded(x.Keys) || anyDecoded(x.Vals)
-	case *value.Table:
-		for _, e := range x.Entries {
-			if holdsDecoded(e) {
-				return true
-			}
-		}
-	}
-	return false
+	return holdsLeaf(v, func(v value.Value) bool {
+		sym, isSym := v.(*value.Symbol)
+		return isSym && sym.P != nil
+	})
 }
 
-func anyDecoded(vs []value.Value) bool {
-	for _, v := range vs {
-		if v != nil && holdsDecoded(v) {
-			return true
-		}
+// holdsLeaf reports v, or a value inside it, one leaf accepts, no ref followed.
+func holdsLeaf(v value.Value, leaf func(value.Value) bool) bool {
+	inside := func(e value.Value) bool { return e != nil && holdsLeaf(e, leaf) }
+	switch x := v.(type) {
+	case *value.Record:
+		return slices.ContainsFunc(x.Fields, inside)
+	case *value.List:
+		return slices.ContainsFunc(x.Elems, inside)
+	case *value.Map:
+		return slices.ContainsFunc(x.Keys, inside) || slices.ContainsFunc(x.Vals, inside)
+	case *value.Table:
+		return slices.ContainsFunc(x.Entries, func(e *value.Record) bool { return holdsLeaf(e, leaf) })
 	}
-	return false
+	return leaf(v)
 }

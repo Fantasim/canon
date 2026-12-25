@@ -199,6 +199,12 @@ const (
 	fmtAmbiguous       = "%s:%d:%d may name a field of several cases"
 )
 
+// The Detail of a key's Rename that would turn the ref at a place into a literal of its union (API.md E11; DECISIONS 790).
+const (
+	fmtPlace   = "%s:%d:%d"
+	fmtWouldBe = "%s would be the literal %s"
+)
+
 // NameError is a RenameName refused at its name or its request (API.md E27-E29, E31, E35): Err
 // its sentinel, Detail a sentence for people, Candidates what an ambiguous name matches.
 type NameError struct {
@@ -359,6 +365,8 @@ const (
 	detailSlotField   = "a slot of its JSON source writes both fields; no value for "
 	detailBitsTwice   = "its JSON source writes it as a bitmask, which holds a member once: "
 	detailNoneMarker  = "its JSON source writes none as its value: "
+	detailBeside      = "a string would be the literal of that text here, and no bare word names the key"
+	detailBesideJSON  = "its JSON source would hold it as a string, which is the literal of that text here"
 	detailNoBranch    = "a reserved word its type alone qualifies, which its record cannot compute here"
 )
 

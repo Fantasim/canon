@@ -39,6 +39,7 @@ type work struct {
 	given   []givenValue
 	rekey   []pathMove     // a Rename's item and the elements it moves, which E15 follows (E11)
 	places  []pendingPlace // the files a Rename's templates place on the state it leaves (E11)
+	reread  *reread        // the strings a Rename wrote for refs, read again on the state it leaves (DECISIONS 790)
 }
 
 // pendingPlace is a file a Rename moves once its edits are made: to the path its template gives the

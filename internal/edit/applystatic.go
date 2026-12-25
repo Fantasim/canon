@@ -59,6 +59,7 @@ func (a *applier) sourceOp(op Operation, p Path, cause error) (*work, error) {
 		return nil, cause
 	}
 	x := &opCtx{a: a, op: op, res: resolution{Resolved: Resolved{Canonical: root.qualified()}, root: root}, w: newWork()}
+	a.names = &typeNaming{pkg: root.pkg.Path, file: root.obj.File()}
 	tt, isTable := root.obj.Type().Base().(*types.TableType)
 	if !isTable {
 		return x.w, setRoot(x, len(p.Segs), cause)

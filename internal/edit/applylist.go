@@ -63,7 +63,7 @@ func (x *opCtx) addElem(l *value.List, at int) error {
 	}
 	x.addInverse(seg)
 	grown := &value.List{T: l.T, Elems: slices.Insert(slices.Clone(l.Elems), at, v), P: l.P}
-	it := newItem{v: v, grown: grown, at: at, count: len(l.Elems), text: func() (string, error) { return x.a.canonTextAt(v, lt.Elem) }}
+	it := newItem{v: v, grown: grown, at: at, count: len(l.Elems), text: func() (string, error) { return x.a.canonTextAt(v, lt.Elem, fr) }}
 	if c := x.j.last(); c.files && c.ordersLiteral(cursor{}) {
 		return x.literalItem(c, it)
 	}
@@ -126,6 +126,9 @@ func (x *opCtx) insertItem(it newItem) error {
 	}
 	v, err := fr.symbolsIn(it.v, nil, it.t)
 	if err != nil {
+		return err
+	}
+	if err := x.itemRefs(it.grown, v, it.at); err != nil {
 		return err
 	}
 	d, err := x.jsonDiffAt(len(x.j.cur)-1, display)

@@ -59,7 +59,7 @@ func (r *renaming) moveElement(el resolution) error {
 	}
 	x := &opCtx{a: r.x.a, op: r.x.op, res: el, j: r.x.a.snap.judge(el, OpRename, r.x.a.env.EditLayer), w: r.x.w}
 	after := childPath(x.parentPath(), keySeg(to, lt.KeyedBy.Type))
-	sub := &renaming{x: x, after: after, from: old, to: to, text: r.text, done: r.done, pkgs: r.pkgs, moved: r.moved, items: r.items}
+	sub := &renaming{x: x, after: after, from: old, to: to, text: r.text, done: r.done, pkgs: r.pkgs, moved: r.moved, items: r.items, refs: r.refs}
 	if err := sub.elementKey(l); err != nil {
 		return err
 	}

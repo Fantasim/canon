@@ -109,10 +109,7 @@ func Apply(ctx context.Context, env Env, base *Snapshot, req Request) (*Plan, er
 	if err != nil {
 		return nil, refusal(err)
 	}
-	undo, err := a.verifiedUndo(kept, p.Touched)
-	if err == nil {
-		err = a.undoReplayed(undo)
-	}
+	undo, err := a.checkedUndo(kept, p.Touched)
 	p.asked = asked{ops: req.Ops, paths: a.opPaths}
 	if err != nil {
 		return nil, p.asked.undoRefusal(err)
@@ -241,6 +238,7 @@ type applier struct {
 	replaying   bool            // undoReplayed's: the inverses of an edit, judged as planned
 
 	multi, dependent, renamed bool           // what verifiedUndo needs of the request (noteUndo)
+	fed, beside               bool           // feedsDefault, of an operation applied; refBeside, of an inverse
 	allowErrors               bool           // the request's AllowErrors: an id it adds may stay unlocked (E20)
 	draft                     bool           // the request's Draft: no inverse is built (V13; DECISIONS 474, 570)
 	recheck                   Recheck        // Env.Recheck, the request's alone: no applier made inside Apply asks it
@@ -292,6 +290,7 @@ func (a *applier) operation(op Operation) error {
 // run applies op by its handler, or by h, a cascade's own change: its inverse and its touched
 // records are the cascade's to give (API.md E14, E15).
 func (a *applier) run(op Operation, h func(*opCtx) error) error {
+	var first *reread
 	for {
 		if err := a.settle(); err != nil {
 			return err
@@ -300,15 +299,16 @@ func (a *applier) run(op Operation, h func(*opCtx) error) error {
 		if err != nil {
 			return err
 		}
+		first = w.reread.placedAs(first)
 		again, err := a.normalize(w.written())
 		switch {
 		case err != nil:
 			return err
 		case !again:
-			if err := a.commit(w); err != nil || len(w.places) == 0 {
+			if err := a.commit(w); err != nil {
 				return err
 			}
-			return a.placeRenamed(w.places)
+			return a.renameLeft(w)
 		}
 	}
 }
@@ -453,8 +453,8 @@ func (a *applier) owned(changes []Change) (touched, unowned []string) {
 	return slices.Sorted(maps.Keys(pkgs)), slices.Sorted(maps.Keys(files))
 }
 
-// noteUndo records what verifiedUndo needs of x: its root, a Rename, and, in a request of several
-// operations, whether it touches a dependent field or a driver (log-2026-09-29 U-E22-r).
+// noteUndo records what verifiedUndo needs of x: its root, a Rename, and, in a request of several operations, whether
+// it touches a dependent field or a driver, or drifted (log-2026-09-29 U-E22-r).
 func (a *applier) noteUndo(x *opCtx) {
 	a.named = append(a.named, x.res.root.at())
 	if _, ok := a.opPaths[a.step]; !ok && a.step >= 0 {
@@ -462,6 +462,7 @@ func (a *applier) noteUndo(x *opCtx) {
 	}
 	a.renamed = a.renamed || x.op.Kind == OpRename
 	if a.multi && !a.dependent {
-		a.dependent = x.touchesDependent()
+		a.dependent = a.fed || x.touchesDependent() || x.drifted()
+		a.fed = a.fed || x.feedsDefault()
 	}
 }

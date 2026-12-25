@@ -67,7 +67,7 @@ func (a *applier) keepHeld(c fieldCheck) error {
 	if !decodedIn(v) {
 		return nil
 	}
-	lit, err := a.baseLit(v, c.f.Type, fieldRules(c.f), stated{})
+	lit, err := a.baseLit(v, c.f.Type, depFrame{}, fieldRules(c.f), stated{})
 	if err != nil {
 		return err
 	}
@@ -75,11 +75,13 @@ func (a *applier) keepHeld(c fieldCheck) error {
 	return nil
 }
 
-// baseLit is v, a value of the base, as E23 carries an old value in scope's rules: read, its
+// baseLit is v, a value of the base read in fr, as E23 carries an old value in scope's rules: read, its
 // tokens included, in the base snapshot through the base's host.
-func (a *applier) baseLit(v value.Value, pos types.Type, scope *types.Field, at stated) (Lit, error) {
+func (a *applier) baseLit(v value.Value, pos types.Type, fr depFrame, scope *types.Field, at stated) (Lit, error) {
 	base := &applier{ctx: a.ctx, env: a.env, snap: a.base, base: a.base, host: a.baseHost, baseHost: a.baseHost, marks: a.marks}
-	return base.sourceLit(v, pos, scope, at)
+	lit, err := base.sourceLit(v, pos, fr, scope, at)
+	a.beside = a.beside || base.beside
+	return lit, err
 }
 
 // dropBack is the inverse's value of c's field that E15 drops unread, raw its member: the value
@@ -96,7 +98,7 @@ func (a *applier) dropBack(c fieldCheck, raw []byte) (Lit, error) {
 	if v == nil {
 		return FromJSON(raw), nil
 	}
-	return a.baseLit(v, c.f.Type, fieldRules(c.f), stated{})
+	return a.baseLit(v, c.f.Type, depFrame{}, fieldRules(c.f), stated{})
 }
 
 // baseValue is c's field's value before the edit, nil when the base does not reach it.

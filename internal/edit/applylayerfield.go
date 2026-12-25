@@ -92,7 +92,7 @@ func (x *opCtx) fieldInsert(at staticSite, part linePart, mutate func(value.Valu
 	rt := present(x.typeAt(part.depth))
 	fields := fieldsOf(rt)
 	rec := &value.Record{T: rt, Fields: make([]value.Value, len(fields)), Set: make([]bool, len(fields))}
-	d := &canonDiff{a: x.a}
+	d := &canonDiff{a: x.a, fr: x.frameAt(part.depth + 1)}
 	if err := d.insertField(rec, fieldIndex(fields, x.res.Steps[part.depth].Seg.Name), nf, part.node.(*syntax.BraceLit)); err != nil {
 		return err
 	}

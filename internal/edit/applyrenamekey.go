@@ -69,6 +69,9 @@ func (r *renaming) textIn(f *syntax.File) (string, error) {
 
 // mapKey replaces a map item's key: an expression, or a bare name.
 func (r *renaming) mapKey(item syntax.Node, f *syntax.File) error {
+	if done, err := r.unionItem(f, item); done || err != nil {
+		return err
+	}
 	switch it := item.(type) {
 	case *syntax.MapItem:
 		if sel, ok := it.Key.(*syntax.SelectorExpr); ok && sel.Name != nil && namedData(r.to) {
@@ -115,9 +118,9 @@ func (r *renaming) exprKeyText(f *syntax.File, key syntax.Expr) (string, error) 
 	return callOpen + text + callClose, nil // `(word)`, the parentheses a call writes
 }
 
-// replaceItem writes key text, a string, as map item it's key, once.
-func (r *renaming) replaceItem(f *syntax.File, it *syntax.FieldItem, text string) error {
-	at := placeOf(f, it.Name)
+// replaceItem writes key text, in another form, as map item it's key, once.
+func (r *renaming) replaceItem(f *syntax.File, it syntax.Node, text string) error {
+	at := placeOf(f, itemKey(it))
 	if r.done[at] {
 		return nil
 	}
@@ -303,6 +306,9 @@ func (r *renaming) renameMember(display string, n *jsonsrc.Node) error {
 		return errNoMember
 	}
 	ks := holder.Members[i].KeySpan
+	if r.kt != nil && r.besideLiteral(key) {
+		return literalClash(r.x.a.snap.placeText(source.Span{File: provOf(r.x.res.Target).Span.File, Start: ks.Start, End: ks.End}), key)
+	}
 	r.done[tokenPlace{file: display, start: ks.Start, end: ks.End}] = true
 	rn := &keyRename{holder: holder.Pointer(), from: holder.Members[i].Key, to: key}
 	r.x.w.addJSON(display, r.pkgOf(display), []jsonEdit{{anchor: int(ks.Start), rename: rn}})

@@ -19,7 +19,7 @@ func (x *opCtx) diffAt(k int, old, nw value.Value) error {
 		return &NotEditableError{Reason: ReasonOrder}
 	}
 	if c.mode == ModeCanon {
-		d := &canonDiff{a: x.a, at: x.declaredAt(k)}
+		d := &canonDiff{a: x.a, at: x.declaredAt(k), fr: x.frameAt(k)}
 		if err := d.value(old, nw, c.node); err != nil {
 			return err
 		}
@@ -32,6 +32,9 @@ func (x *opCtx) diffAt(k int, old, nw value.Value) error {
 	}
 	fr := x.frameAt(k)
 	if nw, err = fr.symbolsIn(nw, old, x.declaredAt(k)); err != nil {
+		return err
+	}
+	if err := x.a.jsonRefs(nw, x.declaredAt(k), fr); err != nil {
 		return err
 	}
 	x.w.given = append(x.w.given, givenValue{path: x.pathAt(k), v: nw, was: old, held: fr.kept, changed: !sameValue(old, nw)})
@@ -144,8 +147,11 @@ func (x *opCtx) frameAt(k int) depFrame {
 	return fr
 }
 
-// declaredAt is the declared type of the value at cursor k, nil for the root.
+// declaredAt is the declared type of the value at cursor k, nil for the root unless a literal union.
 func (x *opCtx) declaredAt(k int) types.Type {
+	if k == 0 && x.res.root.obj != nil {
+		return unionOr(nil, typeAtDepth(x.res, 0))
+	}
 	if k == 0 || k > len(x.res.Steps) {
 		return nil
 	}

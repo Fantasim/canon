@@ -379,6 +379,9 @@ func freshFile(pkg, src string) ([]byte, error) {
 // jsonEntryFile is a new JSON element file: its wire form in canonical source layout, nested at
 // the `at:` path of the load.dir reading it so that load reads it back (N5; DECISIONS 562).
 func (x *opCtx) jsonEntryFile(load *syntax.LoadExpr, rec *value.Record) ([]byte, error) {
+	if err := x.a.jsonRefs(rec, nil, depFrame{}); err != nil {
+		return nil, err
+	}
 	n, err := x.a.entryNode(rec)
 	if err != nil {
 		return nil, err

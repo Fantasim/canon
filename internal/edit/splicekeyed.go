@@ -19,10 +19,11 @@ type kept struct {
 	val  syntax.Node
 }
 
-// fresh is an item of the new value: its identity, value and text as a new item.
+// fresh is an item of the new value: its identity, value, the frame it is read in and its text as a new item.
 type fresh struct {
 	id   string
 	v    value.Value
+	fr   depFrame
 	text func() (string, error)
 }
 
@@ -45,9 +46,11 @@ func (d *canonDiff) keyed(list syntax.Tok, olds []kept, news []fresh) (bool, err
 			d.remove(o.item)
 		}
 	}
-	at := 0
+	at, around := 0, d.fr
+	defer func() { d.fr = around }()
 	for _, n := range news {
 		if i, ok := oldAt[n.id]; ok {
+			d.fr = n.fr
 			if err := d.value(olds[i].v, n.v, olds[i].val); err != nil {
 				return true, err
 			}
@@ -98,7 +101,7 @@ func (d *canonDiff) table(old, nw *value.Table, lit *syntax.BraceLit) (bool, err
 	news := make([]fresh, len(nw.Entries))
 	for i, e := range nw.Entries {
 		key := entryKey(e).Text()
-		news[i] = fresh{id: key, v: e, text: func() (string, error) { return d.a.entryText(key, e, isRetired(e)) }}
+		news[i] = fresh{id: key, v: e, fr: d.fr, text: func() (string, error) { return d.a.entryText(key, e, isRetired(e)) }}
 	}
 	return d.keyed(lit.First(), olds, news)
 }
@@ -108,8 +111,8 @@ func entryIndex(entries []*value.Record, key string) int {
 	return slices.IndexFunc(entries, func(e *value.Record) bool { return !entryKey(e).IsInt && entryKey(e).S == key })
 }
 
-// mapItems compares a map literal key by key (M1): its items state the keys in order.
-func (d *canonDiff) mapItems(old, nw *value.Map, lit *syntax.BraceLit) (bool, error) {
+// mapItems compares a map literal at a position declared at key by key (M1): its items state the keys in order.
+func (d *canonDiff) mapItems(old, nw *value.Map, lit *syntax.BraceLit, at types.Type) (bool, error) {
 	if len(lit.Items) != len(old.Keys) {
 		return false, nil
 	}
@@ -124,14 +127,23 @@ func (d *canonDiff) mapItems(old, nw *value.Map, lit *syntax.BraceLit) (bool, er
 		default:
 			return false, nil
 		}
-		olds[i] = kept{id: k.CanonText(), v: old.Vals[i], pos: i, item: lit.Items[i], val: val}
+		olds[i] = kept{id: keyID(k), v: old.Vals[i], pos: i, item: lit.Items[i], val: val}
 	}
 	news, vt := make([]fresh, len(nw.Keys)), d.at
+	kt, _ := itemsAt(at, nw)
 	for i, k := range nw.Keys {
-		v := nw.Vals[i]
-		news[i] = fresh{id: k.CanonText(), v: v, text: func() (string, error) { return d.a.mapItemText(k, v, vt) }}
+		v, fr := nw.Vals[i], d.fr.at(nw, at, k)
+		news[i] = fresh{id: keyID(k), v: v, fr: fr, text: func() (string, error) { return d.a.mapItemText(k, v, kt, vt, fr) }}
 	}
 	return d.keyed(lit.First(), olds, news)
+}
+
+// keyID is a map key's identity in its literal: a literal of its union is not the ref of its text (TYP-09).
+func keyID(k value.Value) string {
+	if s, isStr := k.(*value.Str); isStr {
+		return canonQuote(s.V)
+	}
+	return k.CanonText()
 }
 
 // list compares a keyed list element by key, a plain list of equal length position by
@@ -166,9 +178,9 @@ func elemsKept(l *value.List, lit *syntax.ListLit, key *types.Field) []kept {
 }
 
 func elemsFresh(d *canonDiff, l *value.List, key *types.Field) []fresh {
-	out, et := make([]fresh, len(l.Elems)), d.at
+	out, et, fr := make([]fresh, len(l.Elems)), d.at, d.fr
 	for i, e := range l.Elems {
-		out[i] = fresh{id: elemID(e, key, -1-i), v: e, text: func() (string, error) { return d.a.canonTextAt(e, et) }}
+		out[i] = fresh{id: elemID(e, key, -1-i), v: e, fr: fr, text: func() (string, error) { return d.a.canonTextAt(e, et, fr) }}
 	}
 	return out
 }

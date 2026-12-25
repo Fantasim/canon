@@ -34,7 +34,8 @@ func (x *opCtx) layerSet() error {
 	if err := x.undoNewLine(); err != nil {
 		return err
 	}
-	text, err := x.a.canonTextAt(v, x.declaredAt(len(x.res.Steps)))
+	k := len(x.res.Steps)
+	text, err := x.a.canonTextAt(v, x.declaredAt(k), x.frameAt(k))
 	if err != nil {
 		return err
 	}
@@ -111,7 +112,8 @@ func (x *opCtx) layerReset() error {
 	if !ok {
 		return x.dropEntry(f, line, n) // an item only the layer has (resetReason)
 	}
-	if _, err := x.a.sourceLit(base, x.declaredAt(len(x.res.Steps)), x.scopeAt(len(x.res.Steps), true), stated{}); err != nil {
+	k := len(x.res.Steps)
+	if _, err := x.a.sourceLit(base, x.declaredAt(k), x.frameAt(k), x.scopeAt(k, true), stated{}); err != nil {
 		return &NotEditableError{Reason: ReasonComputed} // no literal states the base value
 	}
 	if x.inAmendment() {
@@ -224,7 +226,7 @@ func (x *opCtx) amendEntry(e entryParts, err error) error {
 	if err != nil {
 		return err
 	}
-	text, err := x.a.canonTextAt(e.v, e.t)
+	text, err := x.a.canonTextAt(e.v, e.t, e.around())
 	if err != nil {
 		return err
 	}

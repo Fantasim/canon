@@ -129,7 +129,9 @@ func (sr statedRename) rename(key func(*renaming) error) error {
 	}
 	old := &value.Str{V: sr.from, T: types.StringType}
 	renamed := childPath(x.res.root.qualified(), entrySeg(value.Key{S: to}))
-	x.inverse(Operation{Kind: OpRename, Path: renamed, Key: keyLit(old)})
+	if err := x.renameBack(nil, old, renamed, false); err != nil {
+		return err
+	}
 	x.w.rekey = append(x.w.rekey, pathMove{from: x.res.Canonical, to: renamed})
 	r := newRenaming(x, renamed, old, k)
 	if err := key(r); err != nil {
@@ -143,6 +145,7 @@ func (sr statedRename) rename(key func(*renaming) error) error {
 	if err := r.cascade(moved); err != nil {
 		return err
 	}
+	r.noteStrings()
 	r.flush()
 	return nil
 }

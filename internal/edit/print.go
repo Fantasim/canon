@@ -20,22 +20,33 @@ type canonPrinter struct {
 	notes  spellings   // the old value's tokens as written, for an Undo (DECISIONS 337)
 	fr     depFrame    // the record the value printed lies in, its parameters bound (TYPES.md 11.1)
 	at     types.Type  // the declared type of the position printed, nil when unknown (typedName)
+	around depFrame    // the frame p.at is computed in, for the literals a ref stands beside (literalAt)
 	names  *typeNaming // the file a typed literal's name is printed in; nil for a Source
 	unread types.Type  // the first dependent position whose text reads another branch (unreadAt)
+	beside bool        // a ref is written bare beside a literal of its text (refBeside)
+	json   bool        // judged as a JSON source writes it, a ref a string (jsonRefs)
+	slots  bool        // in a pairs list, each of whose fields a JSON source writes (WIRE.md 5.14)
 }
 
 // canonTextAt is v as a Canon literal (API.md M7) at a position of declared type at, in the file
 // the operation writes: the same text in every file but for a typed literal's name (typedName).
-func (a *applier) canonTextAt(v value.Value, at types.Type) (string, error) {
-	p := &canonPrinter{a: a, at: at, names: a.names}
+func (a *applier) canonTextAt(v value.Value, at types.Type, fr depFrame) (string, error) {
+	p := a.printer(fr)
+	p.at = at
 	p.value(v)
 	return p.b.String(), p.err
 }
 
-// mapItemText is `key: value` as a new item of a map literal whose values are declared vt.
-func (a *applier) mapItemText(k, v value.Value, vt types.Type) (string, error) {
-	p := &canonPrinter{a: a, names: a.names}
-	p.key(k)
+// printer prints in the file the operation writes a value read in fr.
+func (a *applier) printer(fr depFrame) *canonPrinter {
+	fr.a = a
+	return &canonPrinter{a: a, names: a.names, around: fr}
+}
+
+// mapItemText is `key: value` as a new item of a map literal, its key declared kt, its value vt and read in fr.
+func (a *applier) mapItemText(k, v value.Value, kt, vt types.Type, fr depFrame) (string, error) {
+	p := a.printer(fr)
+	p.key(k, kt)
 	p.at = vt
 	p.b.WriteString(colonSp)
 	p.value(v)
@@ -53,6 +64,10 @@ func (p *canonPrinter) spelling(v value.Value) (string, bool) {
 }
 
 func (p *canonPrinter) value(v value.Value) {
+	v = p.namedRef(v, p.at)
+	if p.refBeside(v, p.at, false) {
+		return
+	}
 	if text, ok := p.spelling(v); ok {
 		p.b.WriteString(text)
 		return
@@ -90,8 +105,12 @@ func refText(k value.Key) string {
 	return canonQuote(k.S)
 }
 
-// key is a map item's key: a member, case kind, symbol or ref's word key bare, the WORD before `:` (M7).
-func (p *canonPrinter) key(k value.Value) {
+// key is a map item's key, declared kt: a member, case kind, symbol or ref's word key bare, the WORD before `:` (M7).
+func (p *canonPrinter) key(k value.Value, kt types.Type) {
+	k = p.namedRef(k, kt)
+	if p.refBeside(k, kt, true) {
+		return
+	}
 	if text, ok := p.spelling(k); ok {
 		p.b.WriteString(text)
 		return
@@ -111,7 +130,10 @@ func (p *canonPrinter) key(k value.Value) {
 			return
 		}
 	}
+	at := p.at
+	p.at = nil
 	p.value(k)
+	p.at = at
 }
 
 // record is `{ f: v, … }`, a case `name { … }` or its bare name when it writes no field, a
@@ -148,8 +170,8 @@ func (p *canonPrinter) body(fr depFrame, fields []*types.Field, shown []int) {
 		p.b.WriteString(emptyBrace)
 		return
 	}
-	saved, at := p.fr, p.at
-	p.fr = fr
+	saved, at, around := p.fr, p.at, p.around
+	p.fr, p.around = fr, around.enter(fr.rec, at)
 	p.b.WriteString(braceOpenSp)
 	for k, i := range shown {
 		if k > 0 {
@@ -157,17 +179,23 @@ func (p *canonPrinter) body(fr depFrame, fields []*types.Field, shown []int) {
 		}
 		p.b.WriteString(fields[i].Name + colonSp)
 		p.at = fields[i].Type
+		if l, isList := fr.rec.Fields[i].(*value.List); isList && p.json && fields[i].Pairs != nil {
+			p.slots = true
+			p.value(p.a.pairsWritten(l))
+			p.slots = false
+			continue
+		}
 		p.value(fr.rec.Fields[i])
 	}
 	p.b.WriteString(braceCloseSp)
-	p.fr, p.at = saved, at
+	p.fr, p.at, p.around = saved, at, around
 }
 
 // list is `[e, …]`, each element at the declared element type of the position (or of l).
 func (p *canonPrinter) list(l *value.List) {
 	p.noteCollection(l, len(l.Elems))
 	at := p.at
-	p.at = listItemType(declaredOr(at, l))
+	p.at = elemsAt(at, l)
 	p.b.WriteString(string(bracketOpen))
 	for i, e := range l.Elems {
 		if i > 0 {
@@ -186,20 +214,20 @@ func (p *canonPrinter) mapValue(m *value.Map) {
 		return
 	}
 	p.noteCollection(m, len(m.Keys))
-	at := p.at
-	vt := mapValueType(declaredOr(at, m))
+	at, around := p.at, p.around
+	kt, vt := itemsAt(at, m)
 	p.b.WriteString(braceOpenSp)
 	for i, k := range m.Keys {
 		if i > 0 {
 			p.b.WriteString(listSep)
 		}
-		p.key(k)
+		p.key(k, kt)
 		p.b.WriteString(colonSp)
-		p.at = vt
+		p.at, p.around = vt, around.at(m, at, k)
 		p.value(m.Vals[i])
 	}
 	p.b.WriteString(braceCloseSp)
-	p.at = at
+	p.at, p.around = at, around
 }
 
 // declaredOr is at, the declared type of a position, else v's own type where at is unknown.
@@ -216,15 +244,6 @@ func listItemType(t types.Type) types.Type {
 		return nil
 	}
 	return elemType(present(t))
-}
-
-// mapValueType is the declared value type of map type t, nil for another type.
-func mapValueType(t types.Type) types.Type {
-	if t == nil {
-		return nil
-	}
-	_, vt, _ := mapTypes(present(t))
-	return vt
 }
 
 // table is `{ key { … }, retired key { … } }`.
@@ -257,7 +276,7 @@ func (p *canonPrinter) entry(key string, retired bool, e *value.Record) {
 func (p *canonPrinter) shown(fr depFrame) []int {
 	var out []int
 	for i := range fieldsOf(fr.rec.T) {
-		if p.a.printed(fr, i) {
+		if p.slots && fr.rec.Fields[i] != nil || p.a.printed(fr, i) {
 			out = append(out, i)
 		}
 	}
@@ -266,7 +285,7 @@ func (p *canonPrinter) shown(fr depFrame) []int {
 
 // entryText is a table entry with its key as a new item of a table literal.
 func (a *applier) entryText(key string, rec *value.Record, retired bool) (string, error) {
-	p := &canonPrinter{a: a, names: a.names}
+	p := a.printer(depFrame{})
 	p.entry(key, retired, rec)
 	return p.b.String(), p.err
 }

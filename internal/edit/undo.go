@@ -3,19 +3,20 @@ package edit
 import (
 	"slices"
 
+	"github.com/fantasim/canonlang/internal/syntax"
 	"github.com/fantasim/canonlang/internal/types"
 	"github.com/fantasim/canonlang/internal/value"
 )
 
-// sourceLit is v, at a position of declared type pos, as the literal Undo carries (API.md E23, M7):
+// sourceLit is v, at a position of declared type pos read in fr, as the literal Undo carries (API.md E23, M7):
 // Source, single-line (E26), the tokens at writes for it as written; FromJSON of its wire, in
 // scope's rules, when a JSON source states it with a decoded symbol (M4 B7-r, B10-r2).
-func (a *applier) sourceLit(v value.Value, pos types.Type, scope *types.Field, at stated) (Lit, error) {
-	return a.notedLit(v, pos, scope, a.noteSpellings(v, at))
+func (a *applier) sourceLit(v value.Value, pos types.Type, fr depFrame, scope *types.Field, at stated) (Lit, error) {
+	return a.notedLit(v, pos, fr, scope, a.noteSpellings(v, at))
 }
 
 // notedLit is sourceLit with the tokens notes spells as written.
-func (a *applier) notedLit(v value.Value, pos types.Type, scope *types.Field, notes spellings) (Lit, error) {
+func (a *applier) notedLit(v value.Value, pos types.Type, fr depFrame, scope *types.Field, notes spellings) (Lit, error) {
 	raw, ok, err := a.readWire(v, scope)
 	switch {
 	case err != nil:
@@ -23,11 +24,13 @@ func (a *applier) notedLit(v value.Value, pos types.Type, scope *types.Field, no
 	case ok:
 		return FromJSON(raw), nil
 	}
-	p := &canonPrinter{a: a, notes: notes, at: pos}
+	fr.a = a
+	p := &canonPrinter{a: a, notes: notes, at: pos, around: fr}
 	p.value(v)
 	if p.err != nil {
 		return nil, p.err
 	}
+	a.beside = a.beside || p.beside
 	text := flatText(p.b.String())
 	if p.unread != nil && a.unread == nil {
 		a.unread = &ValueError{Expected: p.unread.String(), Got: text, Detail: detailOtherBranch}
@@ -63,7 +66,7 @@ func (x *opCtx) undoSet() error {
 	v = x.spreadWritten(v, k)
 	scope, notes := x.scopeAt(k, true), x.a.noteSpellings(v, x.statedAt(k))
 	pos := x.declaredAt(k)
-	lit, err := x.a.notedLit(v, pos, scope, notes)
+	lit, err := x.a.notedLit(v, pos, x.frameAt(k), scope, notes)
 	if err != nil {
 		return err
 	}
@@ -115,7 +118,7 @@ func (x *opCtx) setBack(path string, v value.Value, k int, at stated) error {
 	if x.a.draft {
 		return nil
 	}
-	lit, err := x.a.sourceLit(v, x.declaredAt(k), x.scopeAt(k, true), at)
+	lit, err := x.a.sourceLit(v, x.declaredAt(k), x.frameAt(k), x.scopeAt(k, true), at)
 	if err != nil {
 		return err
 	}
@@ -167,7 +170,7 @@ func (x *opCtx) wholeInverse() error {
 		return nil // no Undo (V13; DECISIONS 474)
 	}
 	k := len(x.res.Steps)
-	lit, err := x.a.sourceLit(x.res.Target, x.declaredAt(k), x.scopeAt(k, true), x.statedAt(k))
+	lit, err := x.a.sourceLit(x.res.Target, x.declaredAt(k), x.frameAt(k), x.scopeAt(k, true), x.statedAt(k))
 	if err != nil {
 		return err
 	}
@@ -190,6 +193,15 @@ func keyLit(k value.Value) Lit {
 		return PathKey(x.V)
 	}
 	return PathKey(k.CanonText())
+}
+
+// wordKeyLit is keyLit of k, a key of type kt: one beside a literal of its text a word, which the JSON form of an operation
+// cannot give (API.md E25; DECISIONS 790).
+func wordKeyLit(k value.Value, kt types.Type) Lit {
+	if text, ok := syntax.ValueText(k.CanonText()); ok && literalKey(k, kt) {
+		return Source(text)
+	}
+	return keyLit(k)
 }
 
 // entryKeyLit is a table entry's key as an operation's key.
