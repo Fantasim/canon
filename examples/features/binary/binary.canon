@@ -3,9 +3,11 @@
 /// id-indexed access, and a copy that chooses its own mode. `emit bin` writes the data every
 /// reader reads; `emit json` keeps the same values for `canon decode` to be checked against.
 ///
-/// The code is `data` mode in Go and C++ and in the second TypeScript copy; the first TypeScript
-/// copy is `baked`. The two are two emits of one target, each under a root of its own: `features`
-/// holds the baked copy and `binary_web` the data copy (CODEGEN.md §2.8, ADR-0028 §4.2).
+/// The code is `data` mode in Go, C++ and C and in the second TypeScript copy; the first
+/// TypeScript copy is `baked`. The two are two emits of one target, each under a root of its own:
+/// `features` holds the baked copy and `binary_web` the data copy (CODEGEN.md §2.8, ADR-0028
+/// §4.2). The C copy chooses its own mode: `data`, its ids from `features.binary.ids` `baked`
+/// (ADR-0031 §9.3).
 package features.binary
 
 import features.binary.ids { Badge, Medium, badges }
@@ -428,5 +430,6 @@ emit bin { out: "out/data/" }
 emit json { out: "out/data/" }
 emit go { out: "out/go/bindata/", package: "bindata", mode: data }
 emit cpp { out: "out/cpp/binary/", mode: data }
+emit c { out: "out/c/binary/", mode: data }
 emit ts { out: "out/ts/binary.ts" }
 emit ts { out: "@binary_web/binary.ts", mode: data }

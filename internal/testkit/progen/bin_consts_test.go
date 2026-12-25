@@ -229,10 +229,3 @@ var binNightlySeeds = []uint64{1, 1000001, 2000001}
 
 // binAcceptance are the packages TestBinCorpora builds: the acceptance package first, and the coded package it imports.
 var binAcceptance = []string{"features.binary", "features.binary.ids"}
-
-// binCorpusEmits are the emits c TestBinCorpora adds to its copy of the examples, which have none, by source file: data
-// for the package the drivers read, baked for the ids it imports.
-var binCorpusEmits = map[string]string{
-	"features/binary/binary.canon":  "\nemit c { out: \"out/c/binary/\", mode: data }\n",
-	"features/binary/ids/ids.canon": "\nemit c { out: \"../out/c/ids/\" }\n",
-}

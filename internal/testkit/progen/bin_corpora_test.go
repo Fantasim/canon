@@ -6,7 +6,6 @@ import (
 	"flag"
 	"fmt"
 	"io/fs"
-	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -31,7 +30,7 @@ func TestBinCorpora(t *testing.T) {
 	if *flagBinCorpus == "" && *flagOpenCorpus == "" {
 		t.Skip("no corpus directory given (-progen.bincorpus, -progen.opencorpus): make fuzz-binary runs it")
 	}
-	b, err := buildBin(corpusProject(t), exampleRoots(), binAcceptance)
+	b, err := buildBin(fixture.Project(t, examplesDir), exampleRoots(), binAcceptance)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -55,23 +54,6 @@ func TestBinCorpora(t *testing.T) {
 	met, _ := d.firstMet()
 	t.Logf("TestBinCorpora: %d inputs, %d drivers, %d files read, each compared with binwire.Verdict; %d skipped (%s); first refusals: %s",
 		len(inputs), len(drivers), d.read, d.skipped, binNeverBit, met)
-}
-
-// corpusProject is a copy of the examples with the emits c of binCorpusEmits.
-func corpusProject(t *testing.T) string {
-	t.Helper()
-	root := fixture.Project(t, examplesDir)
-	for _, name := range slices.Sorted(maps.Keys(binCorpusEmits)) {
-		at := filepath.Join(root, filepath.FromSlash(name))
-		src, err := os.ReadFile(at)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if err := writeTypedFile(at, append(src, binCorpusEmits[name]...)); err != nil {
-			t.Fatal(err)
-		}
-	}
-	return root
 }
 
 // valueNames are the sorted names of the values of package pkg emit bin wrote a file of.

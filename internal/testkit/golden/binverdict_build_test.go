@@ -187,7 +187,7 @@ func otherExamples(t *testing.T) []*binBuilt {
 func acceptance(t *testing.T) *binBuilt {
 	t.Helper()
 	return acceptanceBuilt.Get(t, "the acceptance package", func() *binBuilt {
-		o := openExamplesCopy(t, appendEmits)
+		o := openExamplesCopy(t)
 		p, proj := o.p, o.copy
 		selectors := append([]string{acceptancePkgs}, exampleExtra[acceptancePkgs]...)
 		b := buildBinary(t, p, proj, selectors)

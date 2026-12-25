@@ -27,4 +27,5 @@ let badges: stable table Badge = {
 
 emit go { out: "../out/go/ids/", package: "ids" }
 emit cpp { out: "../out/cpp/ids/" }
+emit c { out: "../out/c/ids/" }
 emit ts { out: ["../out/ts/ids.ts", "@binary_web/ids.ts"] }

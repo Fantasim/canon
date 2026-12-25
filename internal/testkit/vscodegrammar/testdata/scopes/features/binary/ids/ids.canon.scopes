@@ -86,7 +86,11 @@
 29:14-15 ":" punctuation.separator.key.canon
 29:16-33 "\"../out/cpp/ids/\"" string.quoted.double.canon
 30:0-4 "emit" keyword.other.canon
-30:10-13 "out" variable.other.property.canon
-30:13-14 ":" punctuation.separator.key.canon
-30:16-34 "\"../out/ts/ids.ts\"" string.quoted.double.canon
-30:36-56 "\"@binary_web/ids.ts\"" string.quoted.double.canon
+30:9-12 "out" variable.other.property.canon
+30:12-13 ":" punctuation.separator.key.canon
+30:14-29 "\"../out/c/ids/\"" string.quoted.double.canon
+31:0-4 "emit" keyword.other.canon
+31:10-13 "out" variable.other.property.canon
+31:13-14 ":" punctuation.separator.key.canon
+31:16-34 "\"../out/ts/ids.ts\"" string.quoted.double.canon
+31:36-56 "\"@binary_web/ids.ts\"" string.quoted.double.canon

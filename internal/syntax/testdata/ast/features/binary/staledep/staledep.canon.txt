@@ -1,4 +1,4 @@
-File: File FileKind=source @1:1-46:1
+File: File FileKind=source @1:1-47:1
   Doc: DocComment "ADR-0028 §9.3's Gap 3, with neutral names: a table of specs, a dependent type over their kind\nand rows decided through a ref. A reader built from one version of the data must read data\nrebuilt with the kinds swapped by the tag the file holds, never by a table baked into code." @1:1-3:96
   Package: QualifiedName features.binary.staledep @4:9-4:33
   Decls[0]: EnumDecl @7:1-7:26
@@ -136,15 +136,25 @@ File: File FileKind=source @1:1-46:1
       Items[1]: FieldItem @44:41-44:51
         Name: Ident mode @44:41-44:45
         Value: IdentExpr data @44:47-44:51
-  Decls[10]: EmitDecl @45:1-45:59
-    Target: Ident ts @45:6-45:8
-    Options: BraceLit @45:9-45:59
-      Items[0]: FieldItem @45:11-45:45
-        Name: Ident out @45:11-45:14
-        Value: StringLit @45:16-45:45
+  Decls[10]: EmitDecl @45:1-45:49
+    Target: Ident c @45:6-45:7
+    Options: BraceLit @45:8-45:49
+      Items[0]: FieldItem @45:10-45:35
+        Name: Ident out @45:10-45:13
+        Value: StringLit @45:15-45:35
+          Parts[0]: text "../out/staledep/c/"
+      Items[1]: FieldItem @45:37-45:47
+        Name: Ident mode @45:37-45:41
+        Value: IdentExpr data @45:43-45:47
+  Decls[11]: EmitDecl @46:1-46:59
+    Target: Ident ts @46:6-46:8
+    Options: BraceLit @46:9-46:59
+      Items[0]: FieldItem @46:11-46:45
+        Name: Ident out @46:11-46:14
+        Value: StringLit @46:16-46:45
           Parts[0]: text "../out/staledep/staledep.ts"
-      Items[1]: FieldItem @45:47-45:57
-        Name: Ident mode @45:47-45:51
-        Value: IdentExpr data @45:53-45:57
+      Items[1]: FieldItem @46:47-46:57
+        Name: Ident mode @46:47-46:51
+        Value: IdentExpr data @46:53-46:57
 == findings
 0 errors, 0 warnings in 1 package (…)

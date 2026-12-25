@@ -3,12 +3,10 @@ package golden
 import (
 	"bytes"
 	"maps"
-	"os"
 	"os/exec"
 	"path"
 	"path/filepath"
 	"slices"
-	"strings"
 	"testing"
 
 	"github.com/fantasim/canonlang/internal/binwire"
@@ -182,20 +180,4 @@ func (b *binBuilt) cPlanted(t *testing.T, name string, plant cPlant) *binExe {
 	files[at] = bytes.ReplaceAll(files[at], []byte(plant.from), []byte(plant.to))
 	cb := cBuilds(t)[0]
 	return b.cExe(cb, p, cb.drivers(t, files, sources)[name])
-}
-
-// appendEmits adds to each source of the examples' copy at proj the emit c of acceptanceCEmits.
-func appendEmits(t *testing.T, proj string) {
-	t.Helper()
-	for _, name := range slices.Sorted(maps.Keys(acceptanceCEmits)) {
-		at := filepath.Join(proj, filepath.FromSlash(name))
-		src, err := os.ReadFile(at)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if strings.Contains(string(src), cEmitHead) {
-			t.Fatalf("%s declares an emit c of its own: the one the test adds would be a second", name)
-		}
-		writeFiles(t, proj, map[string][]byte{name: append(src, acceptanceCEmits[name]...)})
-	}
 }

@@ -1,0 +1,23 @@
+== checks
+items: opens with 8 bytes of scratch
+tree: opens with 24 bytes of scratch
+Big: Find is At for 785 of 785 keys
+Capped: Find is At for 3 of 3 keys
+Levels: Find is At for 4 of 4 keys
+Items: Find is At for 4 of 4 keys
+Specs: Find is At for 2 of 2 keys
+Rows: Find is At for 2 of 2 keys
+Badges: Get and Key agree for 5 of 5 ids
+sword wears the badge Champion
+shield wears the badge Founder
+potion wears the badge Veteran
+lost wears the badge Eternal
+sword is followed by Shield
+sword is at stage middle
+shield is at stage before
+byName[y] is pair 1, value -1
+byDelta[-2] is pair 0
+byRarity[epic] is pair 1, value 3
+byItem[shield] is pair 0, value 9
+refused: items.cbin: byte 136: the checksum of chunk 0 does not match; rebuild or re-fetch the file
+refused: levels.cbin: built from schema features.binary.Level@e8142627, this binary expects features.binary.Level@c83151fb. Rebuild the data or deploy the matching binary

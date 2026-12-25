@@ -1,1033 +1,1043 @@
-File: File FileKind=source @1:1-433:1
-  Doc: DocComment "The acceptance package of v0.5's binary data form (ADR-0028 §10.2, BINARY.md): every type the\nencoding covers, tables and keyed lists with their refs, a keyed list of four chunks, coded and\nid-indexed access, and a copy that chooses its own mode. `emit bin` writes the data every\nreader reads; `emit json` keeps the same values for `canon decode` to be checked against.\n\nThe code is `data` mode in Go and C++ and in the second TypeScript copy; the first TypeScript\ncopy is `baked`. The two are two emits of one target, each under a root of its own: `features`\nholds the baked copy and `binary_web` the data copy (CODEGEN.md §2.8, ADR-0028 §4.2)." @1:1-8:92
-  Package: QualifiedName features.binary @9:9-9:24
-  Imports[0]: Import @11:1-11:53
-    Path: QualifiedName features.binary.ids @11:8-11:27
-    Names[0]: Ident Badge @11:30-11:35
-    Names[1]: Ident Medium @11:37-11:43
-    Names[2]: Ident badges @11:45-11:51
-  Decls[0]: TypeDecl @14:1-14:53
-    Doc: DocComment "An image file under Resource." @13:1-13:34
-    Name: Ident Icon @14:6-14:10
-    Type: AssetType @14:13-14:53
-      Dir: StringLit @14:19-14:40
+File: File FileKind=source @1:1-436:1
+  Doc: DocComment "The acceptance package of v0.5's binary data form (ADR-0028 §10.2, BINARY.md): every type the\nencoding covers, tables and keyed lists with their refs, a keyed list of four chunks, coded and\nid-indexed access, and a copy that chooses its own mode. `emit bin` writes the data every\nreader reads; `emit json` keeps the same values for `canon decode` to be checked against.\n\nThe code is `data` mode in Go, C++ and C and in the second TypeScript copy; the first\nTypeScript copy is `baked`. The two are two emits of one target, each under a root of its own:\n`features` holds the baked copy and `binary_web` the data copy (CODEGEN.md §2.8, ADR-0028\n§4.2). The C copy chooses its own mode: `data`, its ids from `features.binary.ids` `baked`\n(ADR-0031 §9.3)." @1:1-10:22
+  Package: QualifiedName features.binary @11:9-11:24
+  Imports[0]: Import @13:1-13:53
+    Path: QualifiedName features.binary.ids @13:8-13:27
+    Names[0]: Ident Badge @13:30-13:35
+    Names[1]: Ident Medium @13:37-13:43
+    Names[2]: Ident badges @13:45-13:51
+  Decls[0]: TypeDecl @16:1-16:53
+    Doc: DocComment "An image file under Resource." @15:1-15:34
+    Name: Ident Icon @16:6-16:10
+    Type: AssetType @16:13-16:53
+      Dir: StringLit @16:19-16:40
         Parts[0]: text "@resource/Icon/Item"
-      Exts[0]: Ident dds @14:48-14:51
-  Decls[1]: EnumDecl @17:1-17:35
-    Doc: DocComment "A plain enum: a data file holds its member's name." @16:1-16:55
-    Name: Ident Rarity @17:6-17:12
-    Members[0]: EnumMember @17:15-17:21
-      Name: Ident common @17:15-17:21
-    Members[1]: EnumMember @17:23-17:27
-      Name: Ident rare @17:23-17:27
-    Members[2]: EnumMember @17:29-17:33
-      Name: Ident epic @17:29-17:33
-  Decls[2]: EnumDecl @20:1-26:2
-    Doc: DocComment "A coded enum with a retired member: the binary wire holds the member's ordinal, never the code." @19:1-19:100
-    Name: Ident Grade @20:6-20:11
-    Annotations[0]: Annotation @20:12-20:26
-      Name: Ident codes @20:13-20:18
-      Args[0]: AnnotationArg @20:19-20:25
-        Value: QualifiedName UInt16 @20:19-20:25
-    Members[0]: EnumMember @21:3-21:10
-      Name: Ident low @21:3-21:6
-      Value: IntLit Value=0 @21:9-21:10
-    Members[1]: EnumMember @22:3-22:10
-      Name: Ident mid @22:3-22:6
-      Value: IntLit Value=7 @22:9-22:10
-    Members[2]: EnumMember @23:3-23:14
-      Name: Ident high @23:3-23:7
-      Value: IntLit Value=1000 @23:10-23:14
-    Members[3]: EnumMember @24:3-24:14
-      Name: Ident top @24:3-24:6
-      Value: IntLit Value=65535 @24:9-24:14
-    Members[4]: EnumMember @25:3-25:18
-      Mods: Modifiers Retired="retired" @25:3-25:10
-      Name: Ident old @25:11-25:14
-      Value: IntLit Value=3 @25:17-25:18
-  Decls[3]: EnumDecl @29:1-29:60
-    Doc: DocComment "The members of a bits field." @28:1-28:33
-    Name: Ident Perm @29:6-29:10
-    Annotations[0]: Annotation @29:11-29:25
-      Name: Ident codes @29:12-29:17
-      Args[0]: AnnotationArg @29:18-29:24
-        Value: QualifiedName UInt32 @29:18-29:24
-    Members[0]: EnumMember @29:28-29:36
-      Name: Ident read @29:28-29:32
-      Value: IntLit Value=1 @29:35-29:36
-    Members[1]: EnumMember @29:38-29:47
-      Name: Ident write @29:38-29:43
-      Value: IntLit Value=2 @29:46-29:47
-    Members[2]: EnumMember @29:49-29:58
-      Name: Ident admin @29:49-29:54
-      Value: IntLit Value=4 @29:57-29:58
-  Decls[4]: EnumDecl @32:1-32:36
-    Doc: DocComment "What an item's parameter holds." @31:1-31:36
-    Name: Ident Shape @32:6-32:11
-    Members[0]: EnumMember @32:14-32:19
-      Name: Ident count @32:14-32:19
-    Members[1]: EnumMember @32:21-32:25
-      Name: Ident name @32:21-32:25
-    Members[2]: EnumMember @32:27-32:34
-      Name: Ident nothing @32:27-32:34
-  Decls[5]: TypeDecl @35:1-39:2
-    Doc: DocComment "A parameter, by shape: `nothing` takes none." @34:1-34:49
-    Name: Ident Param @35:6-35:11
-    Params[0]: Param @35:12-35:20
-      Name: Ident s @35:12-35:13
-      Type: NamedType @35:15-35:20
-        Name: QualifiedName Shape @35:15-35:20
-    Type: MatchType @35:24-39:2
-      Scrutinee: IdentExpr s @35:30-35:31
-      Arms[0]: TypeArm @36:3-36:20
-        Patterns[0]: Pattern @36:3-36:8
-          Name: QualifiedName count @36:3-36:8
-        Type: NamedType @36:12-36:20
-          Name: QualifiedName Int @36:12-36:15
-          Args: TypeArgs @36:15-36:20
-            Args[0]: RangeExpr Op=.. @36:16-36:19
-              Lo: IntLit Value=0 @36:16-36:17
-      Arms[1]: TypeArm @37:3-37:22
-        Patterns[0]: Pattern @37:3-37:7
-          Name: QualifiedName name @37:3-37:7
-        Type: NamedType @37:11-37:22
-          Name: QualifiedName String @37:11-37:17
-          Args: TypeArgs @37:17-37:22
-            Args[0]: RangeExpr Op=.. @37:18-37:21
-              Lo: IntLit Value=1 @37:18-37:19
-      Arms[2]: TypeArm @38:3-38:19
-        Patterns[0]: Pattern @38:3-38:10
-          Name: QualifiedName nothing @38:3-38:10
-        Type: NamedType @38:14-38:19
-          Name: QualifiedName Never @38:14-38:19
-  Decls[6]: TypeDecl @42:1-45:2
-    Doc: DocComment "A lesson, by what its badge teaches (a ref into `features.binary.ids` decides it)." @41:1-41:87
-    Name: Ident Lesson @42:6-42:12
-    Params[0]: Param @42:13-42:22
-      Name: Ident m @42:13-42:14
-      Type: NamedType @42:16-42:22
-        Name: QualifiedName Medium @42:16-42:22
-    Type: MatchType @42:26-45:2
-      Scrutinee: IdentExpr m @42:32-42:33
-      Arms[0]: TypeArm @43:3-43:22
-        Patterns[0]: Pattern @43:3-43:7
-          Name: QualifiedName text @43:3-43:7
-        Type: NamedType @43:11-43:22
-          Name: QualifiedName String @43:11-43:17
-          Args: TypeArgs @43:17-43:22
-            Args[0]: RangeExpr Op=.. @43:18-43:21
-              Lo: IntLit Value=1 @43:18-43:19
-      Arms[1]: TypeArm @44:3-44:20
-        Patterns[0]: Pattern @44:3-44:8
-          Name: QualifiedName sound @44:3-44:8
-        Type: NamedType @44:12-44:20
-          Name: QualifiedName Int @44:12-44:15
-          Args: TypeArgs @44:15-44:20
-            Args[0]: RangeExpr Op=.. @44:16-44:19
-              Lo: IntLit Value=1 @44:16-44:17
-  Decls[7]: VariantDecl @48:1-65:2
-    Doc: DocComment "An effect: a case with fields, a case without and a case with a default." @47:1-47:77
-    Name: Ident Effect @48:9-48:15
-    Annotations[0]: Annotation @48:16-48:34
-      Name: Ident json @48:17-48:21
-      Args[0]: AnnotationArg @48:22-48:33
-        Name: Ident tag @48:22-48:25
-        Value: StringLit @48:27-48:33
+      Exts[0]: Ident dds @16:48-16:51
+  Decls[1]: EnumDecl @19:1-19:35
+    Doc: DocComment "A plain enum: a data file holds its member's name." @18:1-18:55
+    Name: Ident Rarity @19:6-19:12
+    Members[0]: EnumMember @19:15-19:21
+      Name: Ident common @19:15-19:21
+    Members[1]: EnumMember @19:23-19:27
+      Name: Ident rare @19:23-19:27
+    Members[2]: EnumMember @19:29-19:33
+      Name: Ident epic @19:29-19:33
+  Decls[2]: EnumDecl @22:1-28:2
+    Doc: DocComment "A coded enum with a retired member: the binary wire holds the member's ordinal, never the code." @21:1-21:100
+    Name: Ident Grade @22:6-22:11
+    Annotations[0]: Annotation @22:12-22:26
+      Name: Ident codes @22:13-22:18
+      Args[0]: AnnotationArg @22:19-22:25
+        Value: QualifiedName UInt16 @22:19-22:25
+    Members[0]: EnumMember @23:3-23:10
+      Name: Ident low @23:3-23:6
+      Value: IntLit Value=0 @23:9-23:10
+    Members[1]: EnumMember @24:3-24:10
+      Name: Ident mid @24:3-24:6
+      Value: IntLit Value=7 @24:9-24:10
+    Members[2]: EnumMember @25:3-25:14
+      Name: Ident high @25:3-25:7
+      Value: IntLit Value=1000 @25:10-25:14
+    Members[3]: EnumMember @26:3-26:14
+      Name: Ident top @26:3-26:6
+      Value: IntLit Value=65535 @26:9-26:14
+    Members[4]: EnumMember @27:3-27:18
+      Mods: Modifiers Retired="retired" @27:3-27:10
+      Name: Ident old @27:11-27:14
+      Value: IntLit Value=3 @27:17-27:18
+  Decls[3]: EnumDecl @31:1-31:60
+    Doc: DocComment "The members of a bits field." @30:1-30:33
+    Name: Ident Perm @31:6-31:10
+    Annotations[0]: Annotation @31:11-31:25
+      Name: Ident codes @31:12-31:17
+      Args[0]: AnnotationArg @31:18-31:24
+        Value: QualifiedName UInt32 @31:18-31:24
+    Members[0]: EnumMember @31:28-31:36
+      Name: Ident read @31:28-31:32
+      Value: IntLit Value=1 @31:35-31:36
+    Members[1]: EnumMember @31:38-31:47
+      Name: Ident write @31:38-31:43
+      Value: IntLit Value=2 @31:46-31:47
+    Members[2]: EnumMember @31:49-31:58
+      Name: Ident admin @31:49-31:54
+      Value: IntLit Value=4 @31:57-31:58
+  Decls[4]: EnumDecl @34:1-34:36
+    Doc: DocComment "What an item's parameter holds." @33:1-33:36
+    Name: Ident Shape @34:6-34:11
+    Members[0]: EnumMember @34:14-34:19
+      Name: Ident count @34:14-34:19
+    Members[1]: EnumMember @34:21-34:25
+      Name: Ident name @34:21-34:25
+    Members[2]: EnumMember @34:27-34:34
+      Name: Ident nothing @34:27-34:34
+  Decls[5]: TypeDecl @37:1-41:2
+    Doc: DocComment "A parameter, by shape: `nothing` takes none." @36:1-36:49
+    Name: Ident Param @37:6-37:11
+    Params[0]: Param @37:12-37:20
+      Name: Ident s @37:12-37:13
+      Type: NamedType @37:15-37:20
+        Name: QualifiedName Shape @37:15-37:20
+    Type: MatchType @37:24-41:2
+      Scrutinee: IdentExpr s @37:30-37:31
+      Arms[0]: TypeArm @38:3-38:20
+        Patterns[0]: Pattern @38:3-38:8
+          Name: QualifiedName count @38:3-38:8
+        Type: NamedType @38:12-38:20
+          Name: QualifiedName Int @38:12-38:15
+          Args: TypeArgs @38:15-38:20
+            Args[0]: RangeExpr Op=.. @38:16-38:19
+              Lo: IntLit Value=0 @38:16-38:17
+      Arms[1]: TypeArm @39:3-39:22
+        Patterns[0]: Pattern @39:3-39:7
+          Name: QualifiedName name @39:3-39:7
+        Type: NamedType @39:11-39:22
+          Name: QualifiedName String @39:11-39:17
+          Args: TypeArgs @39:17-39:22
+            Args[0]: RangeExpr Op=.. @39:18-39:21
+              Lo: IntLit Value=1 @39:18-39:19
+      Arms[2]: TypeArm @40:3-40:19
+        Patterns[0]: Pattern @40:3-40:10
+          Name: QualifiedName nothing @40:3-40:10
+        Type: NamedType @40:14-40:19
+          Name: QualifiedName Never @40:14-40:19
+  Decls[6]: TypeDecl @44:1-47:2
+    Doc: DocComment "A lesson, by what its badge teaches (a ref into `features.binary.ids` decides it)." @43:1-43:87
+    Name: Ident Lesson @44:6-44:12
+    Params[0]: Param @44:13-44:22
+      Name: Ident m @44:13-44:14
+      Type: NamedType @44:16-44:22
+        Name: QualifiedName Medium @44:16-44:22
+    Type: MatchType @44:26-47:2
+      Scrutinee: IdentExpr m @44:32-44:33
+      Arms[0]: TypeArm @45:3-45:22
+        Patterns[0]: Pattern @45:3-45:7
+          Name: QualifiedName text @45:3-45:7
+        Type: NamedType @45:11-45:22
+          Name: QualifiedName String @45:11-45:17
+          Args: TypeArgs @45:17-45:22
+            Args[0]: RangeExpr Op=.. @45:18-45:21
+              Lo: IntLit Value=1 @45:18-45:19
+      Arms[1]: TypeArm @46:3-46:20
+        Patterns[0]: Pattern @46:3-46:8
+          Name: QualifiedName sound @46:3-46:8
+        Type: NamedType @46:12-46:20
+          Name: QualifiedName Int @46:12-46:15
+          Args: TypeArgs @46:15-46:20
+            Args[0]: RangeExpr Op=.. @46:16-46:19
+              Lo: IntLit Value=1 @46:16-46:17
+  Decls[7]: VariantDecl @50:1-67:2
+    Doc: DocComment "An effect: a case with fields, a case without and a case with a default." @49:1-49:77
+    Name: Ident Effect @50:9-50:15
+    Annotations[0]: Annotation @50:16-50:34
+      Name: Ident json @50:17-50:21
+      Args[0]: AnnotationArg @50:22-50:33
+        Name: Ident tag @50:22-50:25
+        Value: StringLit @50:27-50:33
           Parts[0]: text "kind"
-    Items[0]: VariantCase @50:3-55:4
-      Doc: DocComment "Restores health." @49:3-49:23
-      Name: Ident heal @50:3-50:7
-      Body: RecordBody @50:8-55:4
-        Items[0]: FieldDecl @52:5-52:21
-          Doc: DocComment "How much." @51:5-51:18
-          Name: Ident amount @52:5-52:11
-          Type: NamedType @52:13-52:21
-            Name: QualifiedName Int @52:13-52:16
-            Args: TypeArgs @52:16-52:21
-              Args[0]: RangeExpr Op=.. @52:17-52:20
-                Lo: IntLit Value=1 @52:17-52:18
-        Items[1]: FieldDecl @54:5-54:24
-          Doc: DocComment "Over how long." @53:5-53:23
-          Name: Ident over @54:5-54:9
-          Type: NamedType @54:11-54:19
-            Name: QualifiedName Duration @54:11-54:19
-          Default: DurationLit Millis=0 @54:22-54:24
-    Items[1]: VariantCase @57:3-57:10
-      Doc: DocComment "Removes every ailment." @56:3-56:29
-      Name: Ident cleanse @57:3-57:10
-    Items[2]: VariantCase @59:3-64:4
-      Doc: DocComment "Raises a stat." @58:3-58:21
-      Name: Ident buff @59:3-59:7
-      Body: RecordBody @59:8-64:4
-        Items[0]: FieldDecl @61:5-61:17
-          Doc: DocComment "For which rarity." @60:5-60:26
-          Name: Ident stat @61:5-61:9
-          Type: NamedType @61:11-61:17
-            Name: QualifiedName Rarity @61:11-61:17
-        Items[1]: FieldDecl @63:5-63:20
-          Doc: DocComment "By how much." @62:5-62:21
-          Name: Ident factor @63:5-63:11
-          Type: NamedType @63:13-63:20
-            Name: QualifiedName Float32 @63:13-63:20
-  Decls[8]: RecordDecl @68:1-71:2
-    Doc: DocComment "A small record: a list of these holds none elements." @67:1-67:57
-    Name: Ident Probe @68:8-68:13
-    Body: RecordBody @68:14-71:2
-      Items[0]: FieldDecl @70:3-70:10
-        Doc: DocComment "Its number." @69:3-69:18
-        Name: Ident n @70:3-70:4
-        Type: NamedType @70:6-70:10
-          Name: QualifiedName Int8 @70:6-70:10
-  Decls[9]: RecordDecl @74:1-79:2
-    Doc: DocComment "A part of an item." @73:1-73:23
-    Name: Ident Part @74:8-74:12
-    Body: RecordBody @74:13-79:2
-      Items[0]: FieldDecl @76:3-76:15
-        Doc: DocComment "Shown name." @75:3-75:18
-        Name: Ident name @76:3-76:7
-        Type: NamedType @76:9-76:15
-          Name: QualifiedName String @76:9-76:15
-      Items[1]: FieldDecl @78:3-78:19
-        Doc: DocComment "How many." @77:3-77:16
-        Name: Ident count @78:3-78:8
-        Type: NamedType @78:10-78:15
-          Name: QualifiedName UInt8 @78:10-78:15
-        Default: IntLit Value=1 @78:18-78:19
-  Decls[10]: RecordDecl @82:1-87:2
-    Doc: DocComment "A level: a keyed list with `Int` keys, negative ones included." @81:1-81:67
-    Name: Ident Level @82:8-82:13
-    Body: RecordBody @82:14-87:2
-      Items[0]: FieldDecl @84:3-84:9
-        Doc: DocComment "Its number." @83:3-83:18
-        Name: Ident n @84:3-84:4
-        Type: NamedType @84:6-84:9
-          Name: QualifiedName Int @84:6-84:9
-      Items[1]: FieldDecl @86:3-86:15
-        Doc: DocComment "Shown name." @85:3-85:18
-        Name: Ident name @86:3-86:7
-        Type: NamedType @86:9-86:15
-          Name: QualifiedName String @86:9-86:15
-  Decls[11]: LetDecl @90:1-95:2
-    Doc: DocComment "Every level." @89:1-89:17
-    Name: Ident levels @90:5-90:11
-    Type: KeyedType @90:13-90:31
-      List: ListType @90:13-90:20
-        Elem: NamedType @90:14-90:19
-          Name: QualifiedName Level @90:14-90:19
-      Key: Ident n @90:30-90:31
-    Value: ListLit @90:34-95:2
-      Elems[0]: BraceLit @91:3-91:28
-        Items[0]: FieldItem @91:5-91:10
-          Name: Ident n @91:5-91:6
-          Value: IntLit Value=-1 @91:8-91:10
-        Items[1]: FieldItem @91:12-91:26
-          Name: Ident name @91:12-91:16
-          Value: StringLit @91:18-91:26
-            Parts[0]: text "before"
-      Elems[1]: BraceLit @92:3-92:26
-        Items[0]: FieldItem @92:5-92:9
-          Name: Ident n @92:5-92:6
-          Value: IntLit Value=0 @92:8-92:9
-        Items[1]: FieldItem @92:11-92:24
-          Name: Ident name @92:11-92:15
-          Value: StringLit @92:17-92:24
-            Parts[0]: text "start"
-      Elems[2]: BraceLit @93:3-93:27
-        Items[0]: FieldItem @93:5-93:9
+    Items[0]: VariantCase @52:3-57:4
+      Doc: DocComment "Restores health." @51:3-51:23
+      Name: Ident heal @52:3-52:7
+      Body: RecordBody @52:8-57:4
+        Items[0]: FieldDecl @54:5-54:21
+          Doc: DocComment "How much." @53:5-53:18
+          Name: Ident amount @54:5-54:11
+          Type: NamedType @54:13-54:21
+            Name: QualifiedName Int @54:13-54:16
+            Args: TypeArgs @54:16-54:21
+              Args[0]: RangeExpr Op=.. @54:17-54:20
+                Lo: IntLit Value=1 @54:17-54:18
+        Items[1]: FieldDecl @56:5-56:24
+          Doc: DocComment "Over how long." @55:5-55:23
+          Name: Ident over @56:5-56:9
+          Type: NamedType @56:11-56:19
+            Name: QualifiedName Duration @56:11-56:19
+          Default: DurationLit Millis=0 @56:22-56:24
+    Items[1]: VariantCase @59:3-59:10
+      Doc: DocComment "Removes every ailment." @58:3-58:29
+      Name: Ident cleanse @59:3-59:10
+    Items[2]: VariantCase @61:3-66:4
+      Doc: DocComment "Raises a stat." @60:3-60:21
+      Name: Ident buff @61:3-61:7
+      Body: RecordBody @61:8-66:4
+        Items[0]: FieldDecl @63:5-63:17
+          Doc: DocComment "For which rarity." @62:5-62:26
+          Name: Ident stat @63:5-63:9
+          Type: NamedType @63:11-63:17
+            Name: QualifiedName Rarity @63:11-63:17
+        Items[1]: FieldDecl @65:5-65:20
+          Doc: DocComment "By how much." @64:5-64:21
+          Name: Ident factor @65:5-65:11
+          Type: NamedType @65:13-65:20
+            Name: QualifiedName Float32 @65:13-65:20
+  Decls[8]: RecordDecl @70:1-73:2
+    Doc: DocComment "A small record: a list of these holds none elements." @69:1-69:57
+    Name: Ident Probe @70:8-70:13
+    Body: RecordBody @70:14-73:2
+      Items[0]: FieldDecl @72:3-72:10
+        Doc: DocComment "Its number." @71:3-71:18
+        Name: Ident n @72:3-72:4
+        Type: NamedType @72:6-72:10
+          Name: QualifiedName Int8 @72:6-72:10
+  Decls[9]: RecordDecl @76:1-81:2
+    Doc: DocComment "A part of an item." @75:1-75:23
+    Name: Ident Part @76:8-76:12
+    Body: RecordBody @76:13-81:2
+      Items[0]: FieldDecl @78:3-78:15
+        Doc: DocComment "Shown name." @77:3-77:18
+        Name: Ident name @78:3-78:7
+        Type: NamedType @78:9-78:15
+          Name: QualifiedName String @78:9-78:15
+      Items[1]: FieldDecl @80:3-80:19
+        Doc: DocComment "How many." @79:3-79:16
+        Name: Ident count @80:3-80:8
+        Type: NamedType @80:10-80:15
+          Name: QualifiedName UInt8 @80:10-80:15
+        Default: IntLit Value=1 @80:18-80:19
+  Decls[10]: RecordDecl @84:1-89:2
+    Doc: DocComment "A level: a keyed list with `Int` keys, negative ones included." @83:1-83:67
+    Name: Ident Level @84:8-84:13
+    Body: RecordBody @84:14-89:2
+      Items[0]: FieldDecl @86:3-86:9
+        Doc: DocComment "Its number." @85:3-85:18
+        Name: Ident n @86:3-86:4
+        Type: NamedType @86:6-86:9
+          Name: QualifiedName Int @86:6-86:9
+      Items[1]: FieldDecl @88:3-88:15
+        Doc: DocComment "Shown name." @87:3-87:18
+        Name: Ident name @88:3-88:7
+        Type: NamedType @88:9-88:15
+          Name: QualifiedName String @88:9-88:15
+  Decls[11]: LetDecl @92:1-97:2
+    Doc: DocComment "Every level." @91:1-91:17
+    Name: Ident levels @92:5-92:11
+    Type: KeyedType @92:13-92:31
+      List: ListType @92:13-92:20
+        Elem: NamedType @92:14-92:19
+          Name: QualifiedName Level @92:14-92:19
+      Key: Ident n @92:30-92:31
+    Value: ListLit @92:34-97:2
+      Elems[0]: BraceLit @93:3-93:28
+        Items[0]: FieldItem @93:5-93:10
           Name: Ident n @93:5-93:6
-          Value: IntLit Value=5 @93:8-93:9
-        Items[1]: FieldItem @93:11-93:25
-          Name: Ident name @93:11-93:15
-          Value: StringLit @93:17-93:25
-            Parts[0]: text "middle"
-      Elems[3]: BraceLit @94:3-94:26
-        Items[0]: FieldItem @94:5-94:11
+          Value: IntLit Value=-1 @93:8-93:10
+        Items[1]: FieldItem @93:12-93:26
+          Name: Ident name @93:12-93:16
+          Value: StringLit @93:18-93:26
+            Parts[0]: text "before"
+      Elems[1]: BraceLit @94:3-94:26
+        Items[0]: FieldItem @94:5-94:9
           Name: Ident n @94:5-94:6
-          Value: IntLit Value=100 @94:8-94:11
-        Items[1]: FieldItem @94:13-94:24
-          Name: Ident name @94:13-94:17
-          Value: StringLit @94:19-94:24
+          Value: IntLit Value=0 @94:8-94:9
+        Items[1]: FieldItem @94:11-94:24
+          Name: Ident name @94:11-94:15
+          Value: StringLit @94:17-94:24
+            Parts[0]: text "start"
+      Elems[2]: BraceLit @95:3-95:27
+        Items[0]: FieldItem @95:5-95:9
+          Name: Ident n @95:5-95:6
+          Value: IntLit Value=5 @95:8-95:9
+        Items[1]: FieldItem @95:11-95:25
+          Name: Ident name @95:11-95:15
+          Value: StringLit @95:17-95:25
+            Parts[0]: text "middle"
+      Elems[3]: BraceLit @96:3-96:26
+        Items[0]: FieldItem @96:5-96:11
+          Name: Ident n @96:5-96:6
+          Value: IntLit Value=100 @96:8-96:11
+        Items[1]: FieldItem @96:13-96:24
+          Name: Ident name @96:13-96:17
+          Value: StringLit @96:19-96:24
             Parts[0]: text "end"
-  Decls[12]: RecordDecl @98:1-159:2
-    Doc: DocComment "An item." @97:1-97:13
-    Name: Ident Item @98:8-98:12
-    Body: RecordBody @98:13-159:2
-      Items[0]: FieldDecl @100:3-100:16
-        Doc: DocComment "Shown name." @99:3-99:18
-        Name: Ident title @100:3-100:8
-        Type: NamedType @100:10-100:16
-          Name: QualifiedName String @100:10-100:16
-      Items[1]: FieldDecl @102:3-102:26
-        Doc: DocComment "Its rarity; a data file holds the name." @101:3-101:46
-        Name: Ident rarity @102:3-102:9
-        Type: NamedType @102:11-102:17
-          Name: QualifiedName Rarity @102:11-102:17
-        Default: IdentExpr common @102:20-102:26
-      Items[2]: FieldDecl @104:3-104:21
-        Doc: DocComment "Its grade; a coded enum with a retired member." @103:3-103:53
-        Name: Ident grade @104:3-104:8
-        Type: NamedType @104:10-104:15
-          Name: QualifiedName Grade @104:10-104:15
-        Default: IdentExpr low @104:18-104:21
-      Items[3]: FieldDecl @106:3-106:25
-        Doc: DocComment "Its level, a refined integer with a default." @105:3-105:51
-        Name: Ident level @106:3-106:8
-        Type: NamedType @106:10-106:21
-          Name: QualifiedName Int @106:10-106:13
-          Args: TypeArgs @106:13-106:21
-            Args[0]: RangeExpr Op=..= @106:14-106:20
-              Lo: IntLit Value=0 @106:14-106:15
-              Hi: IntLit Value=99 @106:18-106:20
-        Default: IntLit Value=1 @106:24-106:25
-      Items[4]: FieldDecl @108:3-108:16
-        Doc: DocComment "An optional string." @107:3-107:26
-        Name: Ident note @108:3-108:7
-        Type: OptionalType @108:9-108:16
-          Elem: NamedType @108:9-108:15
-            Name: QualifiedName String @108:9-108:15
-      Items[5]: FieldDecl @110:3-110:17
-        Doc: DocComment "An optional float." @109:3-109:25
-        Name: Ident weight @110:3-110:9
-        Type: OptionalType @110:11-110:17
-          Elem: NamedType @110:11-110:16
-            Name: QualifiedName Float @110:11-110:16
-      Items[6]: FieldDecl @112:3-112:34
-        Doc: DocComment "An optional string a data file writes as `\"=\"` when it is none." @111:3-111:70
-        Name: Ident alias @112:3-112:8
-        Type: OptionalType @112:10-112:17
-          Elem: NamedType @112:10-112:16
-            Name: QualifiedName String @112:10-112:16
-        Annotations[0]: Annotation @112:18-112:34
-          Name: Ident json @112:19-112:23
-          Args[0]: AnnotationArg @112:24-112:33
-            Name: Ident none @112:24-112:28
-            Value: StringLit @112:30-112:33
+  Decls[12]: RecordDecl @100:1-161:2
+    Doc: DocComment "An item." @99:1-99:13
+    Name: Ident Item @100:8-100:12
+    Body: RecordBody @100:13-161:2
+      Items[0]: FieldDecl @102:3-102:16
+        Doc: DocComment "Shown name." @101:3-101:18
+        Name: Ident title @102:3-102:8
+        Type: NamedType @102:10-102:16
+          Name: QualifiedName String @102:10-102:16
+      Items[1]: FieldDecl @104:3-104:26
+        Doc: DocComment "Its rarity; a data file holds the name." @103:3-103:46
+        Name: Ident rarity @104:3-104:9
+        Type: NamedType @104:11-104:17
+          Name: QualifiedName Rarity @104:11-104:17
+        Default: IdentExpr common @104:20-104:26
+      Items[2]: FieldDecl @106:3-106:21
+        Doc: DocComment "Its grade; a coded enum with a retired member." @105:3-105:53
+        Name: Ident grade @106:3-106:8
+        Type: NamedType @106:10-106:15
+          Name: QualifiedName Grade @106:10-106:15
+        Default: IdentExpr low @106:18-106:21
+      Items[3]: FieldDecl @108:3-108:25
+        Doc: DocComment "Its level, a refined integer with a default." @107:3-107:51
+        Name: Ident level @108:3-108:8
+        Type: NamedType @108:10-108:21
+          Name: QualifiedName Int @108:10-108:13
+          Args: TypeArgs @108:13-108:21
+            Args[0]: RangeExpr Op=..= @108:14-108:20
+              Lo: IntLit Value=0 @108:14-108:15
+              Hi: IntLit Value=99 @108:18-108:20
+        Default: IntLit Value=1 @108:24-108:25
+      Items[4]: FieldDecl @110:3-110:16
+        Doc: DocComment "An optional string." @109:3-109:26
+        Name: Ident note @110:3-110:7
+        Type: OptionalType @110:9-110:16
+          Elem: NamedType @110:9-110:15
+            Name: QualifiedName String @110:9-110:15
+      Items[5]: FieldDecl @112:3-112:17
+        Doc: DocComment "An optional float." @111:3-111:25
+        Name: Ident weight @112:3-112:9
+        Type: OptionalType @112:11-112:17
+          Elem: NamedType @112:11-112:16
+            Name: QualifiedName Float @112:11-112:16
+      Items[6]: FieldDecl @114:3-114:34
+        Doc: DocComment "An optional string a data file writes as `\"=\"` when it is none." @113:3-113:70
+        Name: Ident alias @114:3-114:8
+        Type: OptionalType @114:10-114:17
+          Elem: NamedType @114:10-114:16
+            Name: QualifiedName String @114:10-114:16
+        Annotations[0]: Annotation @114:18-114:34
+          Name: Ident json @114:19-114:23
+          Args[0]: AnnotationArg @114:24-114:33
+            Name: Ident none @114:24-114:28
+            Value: StringLit @114:30-114:33
               Parts[0]: text "="
-      Items[7]: FieldDecl @114:3-114:14
-        Doc: DocComment "An asset: a file of an existing fixture." @113:3-113:47
-        Name: Ident icon @114:3-114:7
-        Type: OptionalType @114:9-114:14
-          Elem: NamedType @114:9-114:13
-            Name: QualifiedName Icon @114:9-114:13
-      Items[8]: FieldDecl @116:3-116:39
-        Doc: DocComment "A literal union: any string, or one of two words." @115:3-115:56
-        Name: Ident tag @116:3-116:6
-        Type: UnionType @116:8-116:31
-          Alts[0]: NamedType @116:8-116:14
-            Name: QualifiedName String @116:8-116:14
-          Alts[1]: LiteralType @116:17-116:22
-            Value: StringLit @116:17-116:22
+      Items[7]: FieldDecl @116:3-116:14
+        Doc: DocComment "An asset: a file of an existing fixture." @115:3-115:47
+        Name: Ident icon @116:3-116:7
+        Type: OptionalType @116:9-116:14
+          Elem: NamedType @116:9-116:13
+            Name: QualifiedName Icon @116:9-116:13
+      Items[8]: FieldDecl @118:3-118:39
+        Doc: DocComment "A literal union: any string, or one of two words." @117:3-117:56
+        Name: Ident tag @118:3-118:6
+        Type: UnionType @118:8-118:31
+          Alts[0]: NamedType @118:8-118:14
+            Name: QualifiedName String @118:8-118:14
+          Alts[1]: LiteralType @118:17-118:22
+            Value: StringLit @118:17-118:22
               Parts[0]: text "any"
-          Alts[2]: LiteralType @116:25-116:31
-            Value: StringLit @116:25-116:31
+          Alts[2]: LiteralType @118:25-118:31
+            Value: StringLit @118:25-118:31
               Parts[0]: text "none"
-        Default: StringLit @116:34-116:39
+        Default: StringLit @118:34-118:39
           Parts[0]: text "any"
-      Items[9]: FieldDecl @118:3-118:26
-        Doc: DocComment "A string with a length refinement." @117:3-117:41
-        Name: Ident code @118:3-118:7
-        Type: NamedType @118:9-118:21
-          Name: QualifiedName String @118:9-118:15
-          Args: TypeArgs @118:15-118:21
-            Args[0]: RangeExpr Op=..= @118:16-118:20
-              Hi: IntLit Value=8 @118:19-118:20
-        Default: StringLit @118:24-118:26
-      Items[10]: FieldDecl @120:3-120:22
-        Doc: DocComment "Optional booleans." @119:3-119:25
-        Name: Ident flags @120:3-120:8
-        Type: ListType @120:10-120:17
-          Elem: OptionalType @120:11-120:16
-            Elem: NamedType @120:11-120:15
-              Name: QualifiedName Bool @120:11-120:15
-        Default: ListLit @120:20-120:22
-      Items[11]: FieldDecl @122:3-122:23
-        Doc: DocComment "Optional records." @121:3-121:24
-        Name: Ident slots @122:3-122:8
-        Type: ListType @122:10-122:18
-          Elem: OptionalType @122:11-122:17
-            Elem: NamedType @122:11-122:16
-              Name: QualifiedName Probe @122:11-122:16
-        Default: ListLit @122:21-122:23
-      Items[12]: FieldDecl @124:3-124:27
-        Doc: DocComment "A list with an element count refinement." @123:3-123:47
-        Name: Ident counts @124:3-124:9
-        Type: ListType @124:11-124:22
-          Elem: NamedType @124:12-124:15
-            Name: QualifiedName Int @124:12-124:15
-          Args: TypeArgs @124:16-124:22
-            Args[0]: RangeExpr Op=..= @124:17-124:21
-              Hi: IntLit Value=4 @124:20-124:21
-        Default: ListLit @124:25-124:27
-      Items[13]: FieldDecl @126:3-126:21
-        Doc: DocComment "Scores: a list of 200 numbers, which needs a count of two bytes." @125:3-125:71
-        Name: Ident scores @126:3-126:9
-        Type: ListType @126:11-126:16
+      Items[9]: FieldDecl @120:3-120:26
+        Doc: DocComment "A string with a length refinement." @119:3-119:41
+        Name: Ident code @120:3-120:7
+        Type: NamedType @120:9-120:21
+          Name: QualifiedName String @120:9-120:15
+          Args: TypeArgs @120:15-120:21
+            Args[0]: RangeExpr Op=..= @120:16-120:20
+              Hi: IntLit Value=8 @120:19-120:20
+        Default: StringLit @120:24-120:26
+      Items[10]: FieldDecl @122:3-122:22
+        Doc: DocComment "Optional booleans." @121:3-121:25
+        Name: Ident flags @122:3-122:8
+        Type: ListType @122:10-122:17
+          Elem: OptionalType @122:11-122:16
+            Elem: NamedType @122:11-122:15
+              Name: QualifiedName Bool @122:11-122:15
+        Default: ListLit @122:20-122:22
+      Items[11]: FieldDecl @124:3-124:23
+        Doc: DocComment "Optional records." @123:3-123:24
+        Name: Ident slots @124:3-124:8
+        Type: ListType @124:10-124:18
+          Elem: OptionalType @124:11-124:17
+            Elem: NamedType @124:11-124:16
+              Name: QualifiedName Probe @124:11-124:16
+        Default: ListLit @124:21-124:23
+      Items[12]: FieldDecl @126:3-126:27
+        Doc: DocComment "A list with an element count refinement." @125:3-125:47
+        Name: Ident counts @126:3-126:9
+        Type: ListType @126:11-126:22
           Elem: NamedType @126:12-126:15
             Name: QualifiedName Int @126:12-126:15
-        Default: ListLit @126:19-126:21
-      Items[14]: FieldDecl @128:3-128:23
-        Doc: DocComment "Optional strings." @127:3-127:24
-        Name: Ident tags @128:3-128:7
-        Type: ListType @128:9-128:18
-          Elem: OptionalType @128:10-128:17
-            Elem: NamedType @128:10-128:16
-              Name: QualifiedName String @128:10-128:16
-        Default: ListLit @128:21-128:23
-      Items[15]: FieldDecl @130:3-130:21
-        Doc: DocComment "A list of records." @129:3-129:25
-        Name: Ident parts @130:3-130:8
-        Type: ListType @130:10-130:16
-          Elem: NamedType @130:11-130:15
-            Name: QualifiedName Part @130:11-130:15
-        Default: ListLit @130:19-130:21
-      Items[16]: FieldDecl @132:3-132:53
-        Doc: DocComment "Permissions, one mask on every data wire: a bits list loses its order (BINARY.md §1), so a value is written in code order to read back equal." @131:3-131:149
-        Name: Ident perms @132:3-132:8
-        Type: WhereType @132:10-132:36
-          Base: ListType @132:10-132:16
-            Elem: NamedType @132:11-132:15
-              Name: QualifiedName Perm @132:11-132:15
-          Pred: CallExpr @132:23-132:36
-            Fun: SelectorExpr @132:23-132:34
-              X: IdentExpr it @132:23-132:25
-              Name: Ident isUnique @132:26-132:34
-        Default: ListLit @132:39-132:41
-        Annotations[0]: Annotation @132:42-132:53
-          Name: Ident json @132:43-132:47
-          Args[0]: AnnotationArg @132:48-132:52
-            Value: QualifiedName bits @132:48-132:52
-      Items[17]: FieldDecl @134:3-134:29
-        Doc: DocComment "A map keyed by `String`." @133:3-133:31
-        Name: Ident byName @134:3-134:9
-        Type: MapType @134:11-134:24
-          Key: NamedType @134:12-134:18
-            Name: QualifiedName String @134:12-134:18
-          Value: NamedType @134:20-134:23
-            Name: QualifiedName Int @134:20-134:23
-        Default: BraceLit @134:27-134:29
-      Items[18]: FieldDecl @136:3-136:30
-        Doc: DocComment "A map keyed by a negative `Int`." @135:3-135:39
-        Name: Ident byDelta @136:3-136:10
-        Type: MapType @136:12-136:25
-          Key: NamedType @136:13-136:16
-            Name: QualifiedName Int @136:13-136:16
-          Value: NamedType @136:18-136:24
-            Name: QualifiedName String @136:18-136:24
-        Default: BraceLit @136:28-136:30
-      Items[19]: FieldDecl @138:3-138:31
-        Doc: DocComment "A map keyed by an enum." @137:3-137:30
-        Name: Ident byRarity @138:3-138:11
-        Type: MapType @138:13-138:26
-          Key: NamedType @138:14-138:20
-            Name: QualifiedName Rarity @138:14-138:20
-          Value: NamedType @138:22-138:25
-            Name: QualifiedName Int @138:22-138:25
-        Default: BraceLit @138:29-138:31
-      Items[20]: FieldDecl @140:3-140:32
-        Doc: DocComment "A map keyed by a ref." @139:3-139:28
-        Name: Ident byItem @140:3-140:9
-        Type: MapType @140:11-140:27
-          Key: RefType @140:12-140:21
-            Name: QualifiedName items @140:16-140:21
-          Value: NamedType @140:23-140:26
-            Name: QualifiedName Int @140:23-140:26
-        Default: BraceLit @140:30-140:32
-      Items[21]: FieldDecl @142:3-142:31
-        Doc: DocComment "A variant, its tag and its case fields flat in the item." @141:3-141:63
-        Name: Ident effect @142:3-142:9
-        Type: NamedType @142:11-142:17
-          Name: QualifiedName Effect @142:11-142:17
-        Annotations[0]: Annotation @142:18-142:31
-          Name: Ident json @142:19-142:23
-          Args[0]: AnnotationArg @142:24-142:30
-            Value: QualifiedName inline @142:24-142:30
-      Items[22]: FieldDecl @144:3-144:15
-        Doc: DocComment "An optional variant." @143:3-143:27
-        Name: Ident alt @144:3-144:6
-        Type: OptionalType @144:8-144:15
-          Elem: NamedType @144:8-144:14
-            Name: QualifiedName Effect @144:8-144:14
-      Items[23]: FieldDecl @146:3-146:25
-        Doc: DocComment "What the parameter holds." @145:3-145:32
-        Name: Ident shape @146:3-146:8
-        Type: NamedType @146:10-146:15
-          Name: QualifiedName Shape @146:10-146:15
-        Default: IdentExpr nothing @146:18-146:25
-      Items[24]: FieldDecl @148:3-148:23
-        Doc: DocComment "A dependent field, decided by an earlier field of its record." @147:3-147:68
-        Name: Ident param @148:3-148:8
-        Type: OptionalType @148:10-148:23
-          Elem: NamedType @148:10-148:22
-            Name: QualifiedName Param @148:10-148:15
-            Args: TypeArgs @148:15-148:22
-              Args[0]: IdentExpr shape @148:16-148:21
-      Items[25]: FieldDecl @150:3-150:20
-        Doc: DocComment "A cross-package coded ref." @149:3-149:33
-        Name: Ident badge @150:3-150:8
-        Type: RefType @150:10-150:20
-          Name: QualifiedName badges @150:14-150:20
-      Items[26]: FieldDecl @152:3-152:31
-        Doc: DocComment "A dependent field decided through a ref into another package." @151:3-151:68
-        Name: Ident lesson @152:3-152:9
-        Type: NamedType @152:11-152:31
-          Name: QualifiedName Lesson @152:11-152:17
-          Args: TypeArgs @152:17-152:31
-            Args[0]: SelectorExpr @152:18-152:30
-              X: IdentExpr badge @152:18-152:23
-              Name: Ident medium @152:24-152:30
-      Items[27]: FieldDecl @154:3-154:19
-        Doc: DocComment "A ref into the table's own keys." @153:3-153:39
-        Name: Ident next @154:3-154:7
-        Type: OptionalType @154:9-154:19
-          Elem: RefType @154:9-154:18
-            Name: QualifiedName items @154:13-154:18
-      Items[28]: FieldDecl @156:3-156:21
-        Doc: DocComment "A ref into a keyed list with `Int` keys." @155:3-155:47
-        Name: Ident stage @156:3-156:8
-        Type: OptionalType @156:10-156:21
-          Elem: RefType @156:10-156:20
-            Name: QualifiedName levels @156:14-156:20
-      Items[29]: FnDecl Self="self" @158:3-158:59
-        Doc: DocComment "A stored Bool, computed at build." @157:3-157:40
-        Mods: Modifiers Export="export" @158:3-158:9
-        Name: Ident isRare @158:13-158:19
-        Result: NamedType @158:29-158:33
-          Name: QualifiedName Bool @158:29-158:33
-        Body: Block @158:34-158:59
-          Stmts[0]: ReturnStmt @158:36-158:57
-            Value: BinaryExpr Op=== @158:43-158:57
-              X: IdentExpr rarity @158:43-158:49
-              Y: IdentExpr rare @158:53-158:57
-  Decls[13]: LetDecl @162:1-425:2
-    Doc: DocComment "Every item. Its keys are `String`s, so the table is not coded." @161:1-161:67
-    Name: Ident items @162:5-162:10
-    Type: TableType Stable="stable" @162:12-162:29
-      Name: QualifiedName Item @162:25-162:29
-    Value: BraceLit @162:32-425:2
-      Items[0]: EntryItem @163:3-394:4
-        Key: Ident sword @163:3-163:8
-        Value: BraceLit @163:9-394:4
-          Items[0]: FieldItem @164:5-164:19
-            Name: Ident title @164:5-164:10
-            Value: StringLit @164:12-164:19
+          Args: TypeArgs @126:16-126:22
+            Args[0]: RangeExpr Op=..= @126:17-126:21
+              Hi: IntLit Value=4 @126:20-126:21
+        Default: ListLit @126:25-126:27
+      Items[13]: FieldDecl @128:3-128:21
+        Doc: DocComment "Scores: a list of 200 numbers, which needs a count of two bytes." @127:3-127:71
+        Name: Ident scores @128:3-128:9
+        Type: ListType @128:11-128:16
+          Elem: NamedType @128:12-128:15
+            Name: QualifiedName Int @128:12-128:15
+        Default: ListLit @128:19-128:21
+      Items[14]: FieldDecl @130:3-130:23
+        Doc: DocComment "Optional strings." @129:3-129:24
+        Name: Ident tags @130:3-130:7
+        Type: ListType @130:9-130:18
+          Elem: OptionalType @130:10-130:17
+            Elem: NamedType @130:10-130:16
+              Name: QualifiedName String @130:10-130:16
+        Default: ListLit @130:21-130:23
+      Items[15]: FieldDecl @132:3-132:21
+        Doc: DocComment "A list of records." @131:3-131:25
+        Name: Ident parts @132:3-132:8
+        Type: ListType @132:10-132:16
+          Elem: NamedType @132:11-132:15
+            Name: QualifiedName Part @132:11-132:15
+        Default: ListLit @132:19-132:21
+      Items[16]: FieldDecl @134:3-134:53
+        Doc: DocComment "Permissions, one mask on every data wire: a bits list loses its order (BINARY.md §1), so a value is written in code order to read back equal." @133:3-133:149
+        Name: Ident perms @134:3-134:8
+        Type: WhereType @134:10-134:36
+          Base: ListType @134:10-134:16
+            Elem: NamedType @134:11-134:15
+              Name: QualifiedName Perm @134:11-134:15
+          Pred: CallExpr @134:23-134:36
+            Fun: SelectorExpr @134:23-134:34
+              X: IdentExpr it @134:23-134:25
+              Name: Ident isUnique @134:26-134:34
+        Default: ListLit @134:39-134:41
+        Annotations[0]: Annotation @134:42-134:53
+          Name: Ident json @134:43-134:47
+          Args[0]: AnnotationArg @134:48-134:52
+            Value: QualifiedName bits @134:48-134:52
+      Items[17]: FieldDecl @136:3-136:29
+        Doc: DocComment "A map keyed by `String`." @135:3-135:31
+        Name: Ident byName @136:3-136:9
+        Type: MapType @136:11-136:24
+          Key: NamedType @136:12-136:18
+            Name: QualifiedName String @136:12-136:18
+          Value: NamedType @136:20-136:23
+            Name: QualifiedName Int @136:20-136:23
+        Default: BraceLit @136:27-136:29
+      Items[18]: FieldDecl @138:3-138:30
+        Doc: DocComment "A map keyed by a negative `Int`." @137:3-137:39
+        Name: Ident byDelta @138:3-138:10
+        Type: MapType @138:12-138:25
+          Key: NamedType @138:13-138:16
+            Name: QualifiedName Int @138:13-138:16
+          Value: NamedType @138:18-138:24
+            Name: QualifiedName String @138:18-138:24
+        Default: BraceLit @138:28-138:30
+      Items[19]: FieldDecl @140:3-140:31
+        Doc: DocComment "A map keyed by an enum." @139:3-139:30
+        Name: Ident byRarity @140:3-140:11
+        Type: MapType @140:13-140:26
+          Key: NamedType @140:14-140:20
+            Name: QualifiedName Rarity @140:14-140:20
+          Value: NamedType @140:22-140:25
+            Name: QualifiedName Int @140:22-140:25
+        Default: BraceLit @140:29-140:31
+      Items[20]: FieldDecl @142:3-142:32
+        Doc: DocComment "A map keyed by a ref." @141:3-141:28
+        Name: Ident byItem @142:3-142:9
+        Type: MapType @142:11-142:27
+          Key: RefType @142:12-142:21
+            Name: QualifiedName items @142:16-142:21
+          Value: NamedType @142:23-142:26
+            Name: QualifiedName Int @142:23-142:26
+        Default: BraceLit @142:30-142:32
+      Items[21]: FieldDecl @144:3-144:31
+        Doc: DocComment "A variant, its tag and its case fields flat in the item." @143:3-143:63
+        Name: Ident effect @144:3-144:9
+        Type: NamedType @144:11-144:17
+          Name: QualifiedName Effect @144:11-144:17
+        Annotations[0]: Annotation @144:18-144:31
+          Name: Ident json @144:19-144:23
+          Args[0]: AnnotationArg @144:24-144:30
+            Value: QualifiedName inline @144:24-144:30
+      Items[22]: FieldDecl @146:3-146:15
+        Doc: DocComment "An optional variant." @145:3-145:27
+        Name: Ident alt @146:3-146:6
+        Type: OptionalType @146:8-146:15
+          Elem: NamedType @146:8-146:14
+            Name: QualifiedName Effect @146:8-146:14
+      Items[23]: FieldDecl @148:3-148:25
+        Doc: DocComment "What the parameter holds." @147:3-147:32
+        Name: Ident shape @148:3-148:8
+        Type: NamedType @148:10-148:15
+          Name: QualifiedName Shape @148:10-148:15
+        Default: IdentExpr nothing @148:18-148:25
+      Items[24]: FieldDecl @150:3-150:23
+        Doc: DocComment "A dependent field, decided by an earlier field of its record." @149:3-149:68
+        Name: Ident param @150:3-150:8
+        Type: OptionalType @150:10-150:23
+          Elem: NamedType @150:10-150:22
+            Name: QualifiedName Param @150:10-150:15
+            Args: TypeArgs @150:15-150:22
+              Args[0]: IdentExpr shape @150:16-150:21
+      Items[25]: FieldDecl @152:3-152:20
+        Doc: DocComment "A cross-package coded ref." @151:3-151:33
+        Name: Ident badge @152:3-152:8
+        Type: RefType @152:10-152:20
+          Name: QualifiedName badges @152:14-152:20
+      Items[26]: FieldDecl @154:3-154:31
+        Doc: DocComment "A dependent field decided through a ref into another package." @153:3-153:68
+        Name: Ident lesson @154:3-154:9
+        Type: NamedType @154:11-154:31
+          Name: QualifiedName Lesson @154:11-154:17
+          Args: TypeArgs @154:17-154:31
+            Args[0]: SelectorExpr @154:18-154:30
+              X: IdentExpr badge @154:18-154:23
+              Name: Ident medium @154:24-154:30
+      Items[27]: FieldDecl @156:3-156:19
+        Doc: DocComment "A ref into the table's own keys." @155:3-155:39
+        Name: Ident next @156:3-156:7
+        Type: OptionalType @156:9-156:19
+          Elem: RefType @156:9-156:18
+            Name: QualifiedName items @156:13-156:18
+      Items[28]: FieldDecl @158:3-158:21
+        Doc: DocComment "A ref into a keyed list with `Int` keys." @157:3-157:47
+        Name: Ident stage @158:3-158:8
+        Type: OptionalType @158:10-158:21
+          Elem: RefType @158:10-158:20
+            Name: QualifiedName levels @158:14-158:20
+      Items[29]: FnDecl Self="self" @160:3-160:59
+        Doc: DocComment "A stored Bool, computed at build." @159:3-159:40
+        Mods: Modifiers Export="export" @160:3-160:9
+        Name: Ident isRare @160:13-160:19
+        Result: NamedType @160:29-160:33
+          Name: QualifiedName Bool @160:29-160:33
+        Body: Block @160:34-160:59
+          Stmts[0]: ReturnStmt @160:36-160:57
+            Value: BinaryExpr Op=== @160:43-160:57
+              X: IdentExpr rarity @160:43-160:49
+              Y: IdentExpr rare @160:53-160:57
+  Decls[13]: LetDecl @164:1-427:2
+    Doc: DocComment "Every item. Its keys are `String`s, so the table is not coded." @163:1-163:67
+    Name: Ident items @164:5-164:10
+    Type: TableType Stable="stable" @164:12-164:29
+      Name: QualifiedName Item @164:25-164:29
+    Value: BraceLit @164:32-427:2
+      Items[0]: EntryItem @165:3-396:4
+        Key: Ident sword @165:3-165:8
+        Value: BraceLit @165:9-396:4
+          Items[0]: FieldItem @166:5-166:19
+            Name: Ident title @166:5-166:10
+            Value: StringLit @166:12-166:19
               Parts[0]: text "Sword"
-          Items[1]: FieldItem @165:5-165:17
-            Name: Ident rarity @165:5-165:11
-            Value: IdentExpr rare @165:13-165:17
-          Items[2]: FieldItem @166:5-166:15
-            Name: Ident grade @166:5-166:10
-            Value: IdentExpr mid @166:12-166:15
-          Items[3]: FieldItem @167:5-167:13
-            Name: Ident level @167:5-167:10
-            Value: IntLit Value=7 @167:12-167:13
-          Items[4]: FieldItem @168:5-168:18
-            Name: Ident note @168:5-168:9
-            Value: StringLit @168:11-168:18
+          Items[1]: FieldItem @167:5-167:17
+            Name: Ident rarity @167:5-167:11
+            Value: IdentExpr rare @167:13-167:17
+          Items[2]: FieldItem @168:5-168:15
+            Name: Ident grade @168:5-168:10
+            Value: IdentExpr mid @168:12-168:15
+          Items[3]: FieldItem @169:5-169:13
+            Name: Ident level @169:5-169:10
+            Value: IntLit Value=7 @169:12-169:13
+          Items[4]: FieldItem @170:5-170:18
+            Name: Ident note @170:5-170:9
+            Value: StringLit @170:11-170:18
               Parts[0]: text "sharp"
-          Items[5]: FieldItem @169:5-169:16
-            Name: Ident weight @169:5-169:11
-            Value: FloatLit Coef=15 Exp=-1 @169:13-169:16
-          Items[6]: FieldItem @170:5-170:16
-            Name: Ident alias @170:5-170:10
-            Value: NoneLit @170:12-170:16
-          Items[7]: FieldItem @171:5-171:36
-            Name: Ident icon @171:5-171:9
-            Value: StringLit @171:11-171:36
+          Items[5]: FieldItem @171:5-171:16
+            Name: Ident weight @171:5-171:11
+            Value: FloatLit Coef=15 Exp=-1 @171:13-171:16
+          Items[6]: FieldItem @172:5-172:16
+            Name: Ident alias @172:5-172:10
+            Value: NoneLit @172:12-172:16
+          Items[7]: FieldItem @173:5-173:36
+            Name: Ident icon @173:5-173:9
+            Value: StringLit @173:11-173:36
               Parts[0]: text "Itm_FaeryExperience.dds"
-          Items[8]: FieldItem @172:5-172:16
-            Name: Ident tag @172:5-172:8
-            Value: StringLit @172:10-172:16
+          Items[8]: FieldItem @174:5-174:16
+            Name: Ident tag @174:5-174:8
+            Value: StringLit @174:10-174:16
               Parts[0]: text "none"
-          Items[9]: FieldItem @173:5-173:17
-            Name: Ident code @173:5-173:9
-            Value: StringLit @173:11-173:17
+          Items[9]: FieldItem @175:5-175:17
+            Name: Ident code @175:5-175:9
+            Value: StringLit @175:11-175:17
               Parts[0]: text "SW-1"
-          Items[10]: FieldItem @174:5-174:31
-            Name: Ident flags @174:5-174:10
-            Value: ListLit @174:12-174:31
-              Elems[0]: BoolLit Value @174:13-174:17
-              Elems[1]: NoneLit @174:19-174:23
-              Elems[2]: BoolLit @174:25-174:30
-          Items[11]: FieldItem @175:5-175:41
-            Name: Ident slots @175:5-175:10
-            Value: ListLit @175:12-175:41
-              Elems[0]: BraceLit @175:13-175:21
-                Items[0]: FieldItem @175:15-175:19
-                  Name: Ident n @175:15-175:16
-                  Value: IntLit Value=1 @175:18-175:19
-              Elems[1]: NoneLit @175:23-175:27
-              Elems[2]: BraceLit @175:29-175:40
-                Items[0]: FieldItem @175:31-175:38
-                  Name: Ident n @175:31-175:32
-                  Value: IntLit Value=-128 @175:34-175:38
-          Items[12]: FieldItem @176:5-176:22
-            Name: Ident counts @176:5-176:11
-            Value: ListLit @176:13-176:22
-              Elems[0]: IntLit Value=1 @176:14-176:15
-              Elems[1]: IntLit Value=2 @176:17-176:18
-              Elems[2]: IntLit Value=3 @176:20-176:21
-          Items[13]: FieldItem @177:5-378:6
-            Name: Ident scores @177:5-177:11
-            Value: ListLit @177:13-378:6
-              Elems[0]: IntLit Value=-100 @178:7-178:11
-              Elems[1]: IntLit Value=-63 @179:7-179:10
-              Elems[2]: IntLit Value=-26 @180:7-180:10
-              Elems[3]: IntLit Value=11 @181:7-181:9
-              Elems[4]: IntLit Value=48 @182:7-182:9
-              Elems[5]: IntLit Value=85 @183:7-183:9
-              Elems[6]: IntLit Value=122 @184:7-184:10
-              Elems[7]: IntLit Value=-92 @185:7-185:10
-              Elems[8]: IntLit Value=-55 @186:7-186:10
-              Elems[9]: IntLit Value=-18 @187:7-187:10
-              Elems[10]: IntLit Value=19 @188:7-188:9
-              Elems[11]: IntLit Value=56 @189:7-189:9
-              Elems[12]: IntLit Value=93 @190:7-190:9
-              Elems[13]: IntLit Value=130 @191:7-191:10
-              Elems[14]: IntLit Value=-84 @192:7-192:10
-              Elems[15]: IntLit Value=-47 @193:7-193:10
-              Elems[16]: IntLit Value=-10 @194:7-194:10
-              Elems[17]: IntLit Value=27 @195:7-195:9
-              Elems[18]: IntLit Value=64 @196:7-196:9
-              Elems[19]: IntLit Value=101 @197:7-197:10
-              Elems[20]: IntLit Value=138 @198:7-198:10
-              Elems[21]: IntLit Value=-76 @199:7-199:10
-              Elems[22]: IntLit Value=-39 @200:7-200:10
-              Elems[23]: IntLit Value=-2 @201:7-201:9
-              Elems[24]: IntLit Value=35 @202:7-202:9
-              Elems[25]: IntLit Value=72 @203:7-203:9
-              Elems[26]: IntLit Value=109 @204:7-204:10
-              Elems[27]: IntLit Value=146 @205:7-205:10
-              Elems[28]: IntLit Value=-68 @206:7-206:10
-              Elems[29]: IntLit Value=-31 @207:7-207:10
-              Elems[30]: IntLit Value=6 @208:7-208:8
-              Elems[31]: IntLit Value=43 @209:7-209:9
-              Elems[32]: IntLit Value=80 @210:7-210:9
-              Elems[33]: IntLit Value=117 @211:7-211:10
-              Elems[34]: IntLit Value=-97 @212:7-212:10
-              Elems[35]: IntLit Value=-60 @213:7-213:10
-              Elems[36]: IntLit Value=-23 @214:7-214:10
-              Elems[37]: IntLit Value=14 @215:7-215:9
-              Elems[38]: IntLit Value=51 @216:7-216:9
-              Elems[39]: IntLit Value=88 @217:7-217:9
-              Elems[40]: IntLit Value=125 @218:7-218:10
-              Elems[41]: IntLit Value=-89 @219:7-219:10
-              Elems[42]: IntLit Value=-52 @220:7-220:10
-              Elems[43]: IntLit Value=-15 @221:7-221:10
-              Elems[44]: IntLit Value=22 @222:7-222:9
-              Elems[45]: IntLit Value=59 @223:7-223:9
-              Elems[46]: IntLit Value=96 @224:7-224:9
-              Elems[47]: IntLit Value=133 @225:7-225:10
-              Elems[48]: IntLit Value=-81 @226:7-226:10
-              Elems[49]: IntLit Value=-44 @227:7-227:10
-              Elems[50]: IntLit Value=-7 @228:7-228:9
-              Elems[51]: IntLit Value=30 @229:7-229:9
-              Elems[52]: IntLit Value=67 @230:7-230:9
-              Elems[53]: IntLit Value=104 @231:7-231:10
-              Elems[54]: IntLit Value=141 @232:7-232:10
-              Elems[55]: IntLit Value=-73 @233:7-233:10
-              Elems[56]: IntLit Value=-36 @234:7-234:10
-              Elems[57]: IntLit Value=1 @235:7-235:8
-              Elems[58]: IntLit Value=38 @236:7-236:9
-              Elems[59]: IntLit Value=75 @237:7-237:9
-              Elems[60]: IntLit Value=112 @238:7-238:10
-              Elems[61]: IntLit Value=149 @239:7-239:10
-              Elems[62]: IntLit Value=-65 @240:7-240:10
-              Elems[63]: IntLit Value=-28 @241:7-241:10
-              Elems[64]: IntLit Value=9 @242:7-242:8
-              Elems[65]: IntLit Value=46 @243:7-243:9
-              Elems[66]: IntLit Value=83 @244:7-244:9
-              Elems[67]: IntLit Value=120 @245:7-245:10
-              Elems[68]: IntLit Value=-94 @246:7-246:10
-              Elems[69]: IntLit Value=-57 @247:7-247:10
-              Elems[70]: IntLit Value=-20 @248:7-248:10
-              Elems[71]: IntLit Value=17 @249:7-249:9
-              Elems[72]: IntLit Value=54 @250:7-250:9
-              Elems[73]: IntLit Value=91 @251:7-251:9
-              Elems[74]: IntLit Value=128 @252:7-252:10
-              Elems[75]: IntLit Value=-86 @253:7-253:10
-              Elems[76]: IntLit Value=-49 @254:7-254:10
-              Elems[77]: IntLit Value=-12 @255:7-255:10
-              Elems[78]: IntLit Value=25 @256:7-256:9
-              Elems[79]: IntLit Value=62 @257:7-257:9
-              Elems[80]: IntLit Value=99 @258:7-258:9
-              Elems[81]: IntLit Value=136 @259:7-259:10
-              Elems[82]: IntLit Value=-78 @260:7-260:10
-              Elems[83]: IntLit Value=-41 @261:7-261:10
-              Elems[84]: IntLit Value=-4 @262:7-262:9
-              Elems[85]: IntLit Value=33 @263:7-263:9
-              Elems[86]: IntLit Value=70 @264:7-264:9
-              Elems[87]: IntLit Value=107 @265:7-265:10
-              Elems[88]: IntLit Value=144 @266:7-266:10
-              Elems[89]: IntLit Value=-70 @267:7-267:10
-              Elems[90]: IntLit Value=-33 @268:7-268:10
-              Elems[91]: IntLit Value=4 @269:7-269:8
-              Elems[92]: IntLit Value=41 @270:7-270:9
-              Elems[93]: IntLit Value=78 @271:7-271:9
-              Elems[94]: IntLit Value=115 @272:7-272:10
-              Elems[95]: IntLit Value=-99 @273:7-273:10
-              Elems[96]: IntLit Value=-62 @274:7-274:10
-              Elems[97]: IntLit Value=-25 @275:7-275:10
-              Elems[98]: IntLit Value=12 @276:7-276:9
-              Elems[99]: IntLit Value=49 @277:7-277:9
-              Elems[100]: IntLit Value=86 @278:7-278:9
-              Elems[101]: IntLit Value=123 @279:7-279:10
-              Elems[102]: IntLit Value=-91 @280:7-280:10
-              Elems[103]: IntLit Value=-54 @281:7-281:10
-              Elems[104]: IntLit Value=-17 @282:7-282:10
-              Elems[105]: IntLit Value=20 @283:7-283:9
-              Elems[106]: IntLit Value=57 @284:7-284:9
-              Elems[107]: IntLit Value=94 @285:7-285:9
-              Elems[108]: IntLit Value=131 @286:7-286:10
-              Elems[109]: IntLit Value=-83 @287:7-287:10
-              Elems[110]: IntLit Value=-46 @288:7-288:10
-              Elems[111]: IntLit Value=-9 @289:7-289:9
-              Elems[112]: IntLit Value=28 @290:7-290:9
-              Elems[113]: IntLit Value=65 @291:7-291:9
-              Elems[114]: IntLit Value=102 @292:7-292:10
-              Elems[115]: IntLit Value=139 @293:7-293:10
-              Elems[116]: IntLit Value=-75 @294:7-294:10
-              Elems[117]: IntLit Value=-38 @295:7-295:10
-              Elems[118]: IntLit Value=-1 @296:7-296:9
-              Elems[119]: IntLit Value=36 @297:7-297:9
-              Elems[120]: IntLit Value=73 @298:7-298:9
-              Elems[121]: IntLit Value=110 @299:7-299:10
-              Elems[122]: IntLit Value=147 @300:7-300:10
-              Elems[123]: IntLit Value=-67 @301:7-301:10
-              Elems[124]: IntLit Value=-30 @302:7-302:10
-              Elems[125]: IntLit Value=7 @303:7-303:8
-              Elems[126]: IntLit Value=44 @304:7-304:9
-              Elems[127]: IntLit Value=81 @305:7-305:9
-              Elems[128]: IntLit Value=118 @306:7-306:10
-              Elems[129]: IntLit Value=-96 @307:7-307:10
-              Elems[130]: IntLit Value=-59 @308:7-308:10
-              Elems[131]: IntLit Value=-22 @309:7-309:10
-              Elems[132]: IntLit Value=15 @310:7-310:9
-              Elems[133]: IntLit Value=52 @311:7-311:9
-              Elems[134]: IntLit Value=89 @312:7-312:9
-              Elems[135]: IntLit Value=126 @313:7-313:10
-              Elems[136]: IntLit Value=-88 @314:7-314:10
-              Elems[137]: IntLit Value=-51 @315:7-315:10
-              Elems[138]: IntLit Value=-14 @316:7-316:10
-              Elems[139]: IntLit Value=23 @317:7-317:9
-              Elems[140]: IntLit Value=60 @318:7-318:9
-              Elems[141]: IntLit Value=97 @319:7-319:9
-              Elems[142]: IntLit Value=134 @320:7-320:10
-              Elems[143]: IntLit Value=-80 @321:7-321:10
-              Elems[144]: IntLit Value=-43 @322:7-322:10
-              Elems[145]: IntLit Value=-6 @323:7-323:9
-              Elems[146]: IntLit Value=31 @324:7-324:9
-              Elems[147]: IntLit Value=68 @325:7-325:9
-              Elems[148]: IntLit Value=105 @326:7-326:10
-              Elems[149]: IntLit Value=142 @327:7-327:10
-              Elems[150]: IntLit Value=-72 @328:7-328:10
-              Elems[151]: IntLit Value=-35 @329:7-329:10
-              Elems[152]: IntLit Value=2 @330:7-330:8
-              Elems[153]: IntLit Value=39 @331:7-331:9
-              Elems[154]: IntLit Value=76 @332:7-332:9
-              Elems[155]: IntLit Value=113 @333:7-333:10
-              Elems[156]: IntLit Value=150 @334:7-334:10
-              Elems[157]: IntLit Value=-64 @335:7-335:10
-              Elems[158]: IntLit Value=-27 @336:7-336:10
-              Elems[159]: IntLit Value=10 @337:7-337:9
-              Elems[160]: IntLit Value=47 @338:7-338:9
-              Elems[161]: IntLit Value=84 @339:7-339:9
-              Elems[162]: IntLit Value=121 @340:7-340:10
-              Elems[163]: IntLit Value=-93 @341:7-341:10
-              Elems[164]: IntLit Value=-56 @342:7-342:10
-              Elems[165]: IntLit Value=-19 @343:7-343:10
-              Elems[166]: IntLit Value=18 @344:7-344:9
-              Elems[167]: IntLit Value=55 @345:7-345:9
-              Elems[168]: IntLit Value=92 @346:7-346:9
-              Elems[169]: IntLit Value=129 @347:7-347:10
-              Elems[170]: IntLit Value=-85 @348:7-348:10
-              Elems[171]: IntLit Value=-48 @349:7-349:10
-              Elems[172]: IntLit Value=-11 @350:7-350:10
-              Elems[173]: IntLit Value=26 @351:7-351:9
-              Elems[174]: IntLit Value=63 @352:7-352:9
-              Elems[175]: IntLit Value=100 @353:7-353:10
-              Elems[176]: IntLit Value=137 @354:7-354:10
-              Elems[177]: IntLit Value=-77 @355:7-355:10
-              Elems[178]: IntLit Value=-40 @356:7-356:10
-              Elems[179]: IntLit Value=-3 @357:7-357:9
-              Elems[180]: IntLit Value=34 @358:7-358:9
-              Elems[181]: IntLit Value=71 @359:7-359:9
-              Elems[182]: IntLit Value=108 @360:7-360:10
-              Elems[183]: IntLit Value=145 @361:7-361:10
-              Elems[184]: IntLit Value=-69 @362:7-362:10
-              Elems[185]: IntLit Value=-32 @363:7-363:10
-              Elems[186]: IntLit Value=5 @364:7-364:8
-              Elems[187]: IntLit Value=42 @365:7-365:9
-              Elems[188]: IntLit Value=79 @366:7-366:9
-              Elems[189]: IntLit Value=116 @367:7-367:10
-              Elems[190]: IntLit Value=-98 @368:7-368:10
-              Elems[191]: IntLit Value=-61 @369:7-369:10
-              Elems[192]: IntLit Value=-24 @370:7-370:10
-              Elems[193]: IntLit Value=13 @371:7-371:9
-              Elems[194]: IntLit Value=50 @372:7-372:9
-              Elems[195]: IntLit Value=87 @373:7-373:9
-              Elems[196]: IntLit Value=124 @374:7-374:10
-              Elems[197]: IntLit Value=-90 @375:7-375:10
-              Elems[198]: IntLit Value=-53 @376:7-376:10
-              Elems[199]: IntLit Value=-16 @377:7-377:10
-          Items[14]: FieldItem @379:5-379:33
-            Name: Ident tags @379:5-379:9
-            Value: ListLit @379:11-379:33
-              Elems[0]: StringLit @379:12-379:15
+          Items[10]: FieldItem @176:5-176:31
+            Name: Ident flags @176:5-176:10
+            Value: ListLit @176:12-176:31
+              Elems[0]: BoolLit Value @176:13-176:17
+              Elems[1]: NoneLit @176:19-176:23
+              Elems[2]: BoolLit @176:25-176:30
+          Items[11]: FieldItem @177:5-177:41
+            Name: Ident slots @177:5-177:10
+            Value: ListLit @177:12-177:41
+              Elems[0]: BraceLit @177:13-177:21
+                Items[0]: FieldItem @177:15-177:19
+                  Name: Ident n @177:15-177:16
+                  Value: IntLit Value=1 @177:18-177:19
+              Elems[1]: NoneLit @177:23-177:27
+              Elems[2]: BraceLit @177:29-177:40
+                Items[0]: FieldItem @177:31-177:38
+                  Name: Ident n @177:31-177:32
+                  Value: IntLit Value=-128 @177:34-177:38
+          Items[12]: FieldItem @178:5-178:22
+            Name: Ident counts @178:5-178:11
+            Value: ListLit @178:13-178:22
+              Elems[0]: IntLit Value=1 @178:14-178:15
+              Elems[1]: IntLit Value=2 @178:17-178:18
+              Elems[2]: IntLit Value=3 @178:20-178:21
+          Items[13]: FieldItem @179:5-380:6
+            Name: Ident scores @179:5-179:11
+            Value: ListLit @179:13-380:6
+              Elems[0]: IntLit Value=-100 @180:7-180:11
+              Elems[1]: IntLit Value=-63 @181:7-181:10
+              Elems[2]: IntLit Value=-26 @182:7-182:10
+              Elems[3]: IntLit Value=11 @183:7-183:9
+              Elems[4]: IntLit Value=48 @184:7-184:9
+              Elems[5]: IntLit Value=85 @185:7-185:9
+              Elems[6]: IntLit Value=122 @186:7-186:10
+              Elems[7]: IntLit Value=-92 @187:7-187:10
+              Elems[8]: IntLit Value=-55 @188:7-188:10
+              Elems[9]: IntLit Value=-18 @189:7-189:10
+              Elems[10]: IntLit Value=19 @190:7-190:9
+              Elems[11]: IntLit Value=56 @191:7-191:9
+              Elems[12]: IntLit Value=93 @192:7-192:9
+              Elems[13]: IntLit Value=130 @193:7-193:10
+              Elems[14]: IntLit Value=-84 @194:7-194:10
+              Elems[15]: IntLit Value=-47 @195:7-195:10
+              Elems[16]: IntLit Value=-10 @196:7-196:10
+              Elems[17]: IntLit Value=27 @197:7-197:9
+              Elems[18]: IntLit Value=64 @198:7-198:9
+              Elems[19]: IntLit Value=101 @199:7-199:10
+              Elems[20]: IntLit Value=138 @200:7-200:10
+              Elems[21]: IntLit Value=-76 @201:7-201:10
+              Elems[22]: IntLit Value=-39 @202:7-202:10
+              Elems[23]: IntLit Value=-2 @203:7-203:9
+              Elems[24]: IntLit Value=35 @204:7-204:9
+              Elems[25]: IntLit Value=72 @205:7-205:9
+              Elems[26]: IntLit Value=109 @206:7-206:10
+              Elems[27]: IntLit Value=146 @207:7-207:10
+              Elems[28]: IntLit Value=-68 @208:7-208:10
+              Elems[29]: IntLit Value=-31 @209:7-209:10
+              Elems[30]: IntLit Value=6 @210:7-210:8
+              Elems[31]: IntLit Value=43 @211:7-211:9
+              Elems[32]: IntLit Value=80 @212:7-212:9
+              Elems[33]: IntLit Value=117 @213:7-213:10
+              Elems[34]: IntLit Value=-97 @214:7-214:10
+              Elems[35]: IntLit Value=-60 @215:7-215:10
+              Elems[36]: IntLit Value=-23 @216:7-216:10
+              Elems[37]: IntLit Value=14 @217:7-217:9
+              Elems[38]: IntLit Value=51 @218:7-218:9
+              Elems[39]: IntLit Value=88 @219:7-219:9
+              Elems[40]: IntLit Value=125 @220:7-220:10
+              Elems[41]: IntLit Value=-89 @221:7-221:10
+              Elems[42]: IntLit Value=-52 @222:7-222:10
+              Elems[43]: IntLit Value=-15 @223:7-223:10
+              Elems[44]: IntLit Value=22 @224:7-224:9
+              Elems[45]: IntLit Value=59 @225:7-225:9
+              Elems[46]: IntLit Value=96 @226:7-226:9
+              Elems[47]: IntLit Value=133 @227:7-227:10
+              Elems[48]: IntLit Value=-81 @228:7-228:10
+              Elems[49]: IntLit Value=-44 @229:7-229:10
+              Elems[50]: IntLit Value=-7 @230:7-230:9
+              Elems[51]: IntLit Value=30 @231:7-231:9
+              Elems[52]: IntLit Value=67 @232:7-232:9
+              Elems[53]: IntLit Value=104 @233:7-233:10
+              Elems[54]: IntLit Value=141 @234:7-234:10
+              Elems[55]: IntLit Value=-73 @235:7-235:10
+              Elems[56]: IntLit Value=-36 @236:7-236:10
+              Elems[57]: IntLit Value=1 @237:7-237:8
+              Elems[58]: IntLit Value=38 @238:7-238:9
+              Elems[59]: IntLit Value=75 @239:7-239:9
+              Elems[60]: IntLit Value=112 @240:7-240:10
+              Elems[61]: IntLit Value=149 @241:7-241:10
+              Elems[62]: IntLit Value=-65 @242:7-242:10
+              Elems[63]: IntLit Value=-28 @243:7-243:10
+              Elems[64]: IntLit Value=9 @244:7-244:8
+              Elems[65]: IntLit Value=46 @245:7-245:9
+              Elems[66]: IntLit Value=83 @246:7-246:9
+              Elems[67]: IntLit Value=120 @247:7-247:10
+              Elems[68]: IntLit Value=-94 @248:7-248:10
+              Elems[69]: IntLit Value=-57 @249:7-249:10
+              Elems[70]: IntLit Value=-20 @250:7-250:10
+              Elems[71]: IntLit Value=17 @251:7-251:9
+              Elems[72]: IntLit Value=54 @252:7-252:9
+              Elems[73]: IntLit Value=91 @253:7-253:9
+              Elems[74]: IntLit Value=128 @254:7-254:10
+              Elems[75]: IntLit Value=-86 @255:7-255:10
+              Elems[76]: IntLit Value=-49 @256:7-256:10
+              Elems[77]: IntLit Value=-12 @257:7-257:10
+              Elems[78]: IntLit Value=25 @258:7-258:9
+              Elems[79]: IntLit Value=62 @259:7-259:9
+              Elems[80]: IntLit Value=99 @260:7-260:9
+              Elems[81]: IntLit Value=136 @261:7-261:10
+              Elems[82]: IntLit Value=-78 @262:7-262:10
+              Elems[83]: IntLit Value=-41 @263:7-263:10
+              Elems[84]: IntLit Value=-4 @264:7-264:9
+              Elems[85]: IntLit Value=33 @265:7-265:9
+              Elems[86]: IntLit Value=70 @266:7-266:9
+              Elems[87]: IntLit Value=107 @267:7-267:10
+              Elems[88]: IntLit Value=144 @268:7-268:10
+              Elems[89]: IntLit Value=-70 @269:7-269:10
+              Elems[90]: IntLit Value=-33 @270:7-270:10
+              Elems[91]: IntLit Value=4 @271:7-271:8
+              Elems[92]: IntLit Value=41 @272:7-272:9
+              Elems[93]: IntLit Value=78 @273:7-273:9
+              Elems[94]: IntLit Value=115 @274:7-274:10
+              Elems[95]: IntLit Value=-99 @275:7-275:10
+              Elems[96]: IntLit Value=-62 @276:7-276:10
+              Elems[97]: IntLit Value=-25 @277:7-277:10
+              Elems[98]: IntLit Value=12 @278:7-278:9
+              Elems[99]: IntLit Value=49 @279:7-279:9
+              Elems[100]: IntLit Value=86 @280:7-280:9
+              Elems[101]: IntLit Value=123 @281:7-281:10
+              Elems[102]: IntLit Value=-91 @282:7-282:10
+              Elems[103]: IntLit Value=-54 @283:7-283:10
+              Elems[104]: IntLit Value=-17 @284:7-284:10
+              Elems[105]: IntLit Value=20 @285:7-285:9
+              Elems[106]: IntLit Value=57 @286:7-286:9
+              Elems[107]: IntLit Value=94 @287:7-287:9
+              Elems[108]: IntLit Value=131 @288:7-288:10
+              Elems[109]: IntLit Value=-83 @289:7-289:10
+              Elems[110]: IntLit Value=-46 @290:7-290:10
+              Elems[111]: IntLit Value=-9 @291:7-291:9
+              Elems[112]: IntLit Value=28 @292:7-292:9
+              Elems[113]: IntLit Value=65 @293:7-293:9
+              Elems[114]: IntLit Value=102 @294:7-294:10
+              Elems[115]: IntLit Value=139 @295:7-295:10
+              Elems[116]: IntLit Value=-75 @296:7-296:10
+              Elems[117]: IntLit Value=-38 @297:7-297:10
+              Elems[118]: IntLit Value=-1 @298:7-298:9
+              Elems[119]: IntLit Value=36 @299:7-299:9
+              Elems[120]: IntLit Value=73 @300:7-300:9
+              Elems[121]: IntLit Value=110 @301:7-301:10
+              Elems[122]: IntLit Value=147 @302:7-302:10
+              Elems[123]: IntLit Value=-67 @303:7-303:10
+              Elems[124]: IntLit Value=-30 @304:7-304:10
+              Elems[125]: IntLit Value=7 @305:7-305:8
+              Elems[126]: IntLit Value=44 @306:7-306:9
+              Elems[127]: IntLit Value=81 @307:7-307:9
+              Elems[128]: IntLit Value=118 @308:7-308:10
+              Elems[129]: IntLit Value=-96 @309:7-309:10
+              Elems[130]: IntLit Value=-59 @310:7-310:10
+              Elems[131]: IntLit Value=-22 @311:7-311:10
+              Elems[132]: IntLit Value=15 @312:7-312:9
+              Elems[133]: IntLit Value=52 @313:7-313:9
+              Elems[134]: IntLit Value=89 @314:7-314:9
+              Elems[135]: IntLit Value=126 @315:7-315:10
+              Elems[136]: IntLit Value=-88 @316:7-316:10
+              Elems[137]: IntLit Value=-51 @317:7-317:10
+              Elems[138]: IntLit Value=-14 @318:7-318:10
+              Elems[139]: IntLit Value=23 @319:7-319:9
+              Elems[140]: IntLit Value=60 @320:7-320:9
+              Elems[141]: IntLit Value=97 @321:7-321:9
+              Elems[142]: IntLit Value=134 @322:7-322:10
+              Elems[143]: IntLit Value=-80 @323:7-323:10
+              Elems[144]: IntLit Value=-43 @324:7-324:10
+              Elems[145]: IntLit Value=-6 @325:7-325:9
+              Elems[146]: IntLit Value=31 @326:7-326:9
+              Elems[147]: IntLit Value=68 @327:7-327:9
+              Elems[148]: IntLit Value=105 @328:7-328:10
+              Elems[149]: IntLit Value=142 @329:7-329:10
+              Elems[150]: IntLit Value=-72 @330:7-330:10
+              Elems[151]: IntLit Value=-35 @331:7-331:10
+              Elems[152]: IntLit Value=2 @332:7-332:8
+              Elems[153]: IntLit Value=39 @333:7-333:9
+              Elems[154]: IntLit Value=76 @334:7-334:9
+              Elems[155]: IntLit Value=113 @335:7-335:10
+              Elems[156]: IntLit Value=150 @336:7-336:10
+              Elems[157]: IntLit Value=-64 @337:7-337:10
+              Elems[158]: IntLit Value=-27 @338:7-338:10
+              Elems[159]: IntLit Value=10 @339:7-339:9
+              Elems[160]: IntLit Value=47 @340:7-340:9
+              Elems[161]: IntLit Value=84 @341:7-341:9
+              Elems[162]: IntLit Value=121 @342:7-342:10
+              Elems[163]: IntLit Value=-93 @343:7-343:10
+              Elems[164]: IntLit Value=-56 @344:7-344:10
+              Elems[165]: IntLit Value=-19 @345:7-345:10
+              Elems[166]: IntLit Value=18 @346:7-346:9
+              Elems[167]: IntLit Value=55 @347:7-347:9
+              Elems[168]: IntLit Value=92 @348:7-348:9
+              Elems[169]: IntLit Value=129 @349:7-349:10
+              Elems[170]: IntLit Value=-85 @350:7-350:10
+              Elems[171]: IntLit Value=-48 @351:7-351:10
+              Elems[172]: IntLit Value=-11 @352:7-352:10
+              Elems[173]: IntLit Value=26 @353:7-353:9
+              Elems[174]: IntLit Value=63 @354:7-354:9
+              Elems[175]: IntLit Value=100 @355:7-355:10
+              Elems[176]: IntLit Value=137 @356:7-356:10
+              Elems[177]: IntLit Value=-77 @357:7-357:10
+              Elems[178]: IntLit Value=-40 @358:7-358:10
+              Elems[179]: IntLit Value=-3 @359:7-359:9
+              Elems[180]: IntLit Value=34 @360:7-360:9
+              Elems[181]: IntLit Value=71 @361:7-361:9
+              Elems[182]: IntLit Value=108 @362:7-362:10
+              Elems[183]: IntLit Value=145 @363:7-363:10
+              Elems[184]: IntLit Value=-69 @364:7-364:10
+              Elems[185]: IntLit Value=-32 @365:7-365:10
+              Elems[186]: IntLit Value=5 @366:7-366:8
+              Elems[187]: IntLit Value=42 @367:7-367:9
+              Elems[188]: IntLit Value=79 @368:7-368:9
+              Elems[189]: IntLit Value=116 @369:7-369:10
+              Elems[190]: IntLit Value=-98 @370:7-370:10
+              Elems[191]: IntLit Value=-61 @371:7-371:10
+              Elems[192]: IntLit Value=-24 @372:7-372:10
+              Elems[193]: IntLit Value=13 @373:7-373:9
+              Elems[194]: IntLit Value=50 @374:7-374:9
+              Elems[195]: IntLit Value=87 @375:7-375:9
+              Elems[196]: IntLit Value=124 @376:7-376:10
+              Elems[197]: IntLit Value=-90 @377:7-377:10
+              Elems[198]: IntLit Value=-53 @378:7-378:10
+              Elems[199]: IntLit Value=-16 @379:7-379:10
+          Items[14]: FieldItem @381:5-381:33
+            Name: Ident tags @381:5-381:9
+            Value: ListLit @381:11-381:33
+              Elems[0]: StringLit @381:12-381:15
                 Parts[0]: text "a"
-              Elems[1]: NoneLit @379:17-379:21
-              Elems[2]: StringLit @379:23-379:26
+              Elems[1]: NoneLit @381:17-381:21
+              Elems[2]: StringLit @381:23-381:26
                 Parts[0]: text "a"
-              Elems[3]: StringLit @379:28-379:32
+              Elems[3]: StringLit @381:28-381:32
                 Parts[0]: text "é"
-          Items[15]: FieldItem @380:5-380:59
-            Name: Ident parts @380:5-380:10
-            Value: ListLit @380:12-380:59
-              Elems[0]: BraceLit @380:13-380:30
-                Items[0]: FieldItem @380:15-380:28
-                  Name: Ident name @380:15-380:19
-                  Value: StringLit @380:21-380:28
+          Items[15]: FieldItem @382:5-382:59
+            Name: Ident parts @382:5-382:10
+            Value: ListLit @382:12-382:59
+              Elems[0]: BraceLit @382:13-382:30
+                Items[0]: FieldItem @382:15-382:28
+                  Name: Ident name @382:15-382:19
+                  Value: StringLit @382:21-382:28
                     Parts[0]: text "blade"
-              Elems[1]: BraceLit @380:32-380:58
-                Items[0]: FieldItem @380:34-380:46
-                  Name: Ident name @380:34-380:38
-                  Value: StringLit @380:40-380:46
+              Elems[1]: BraceLit @382:32-382:58
+                Items[0]: FieldItem @382:34-382:46
+                  Name: Ident name @382:34-382:38
+                  Value: StringLit @382:40-382:46
                     Parts[0]: text "hilt"
-                Items[1]: FieldItem @380:48-380:56
-                  Name: Ident count @380:48-380:53
-                  Value: IntLit Value=2 @380:55-380:56
-          Items[16]: FieldItem @381:5-381:25
-            Name: Ident perms @381:5-381:10
-            Value: ListLit @381:12-381:25
-              Elems[0]: IdentExpr read @381:13-381:17
-              Elems[1]: IdentExpr write @381:19-381:24
-          Items[17]: FieldItem @382:5-382:32
-            Name: Ident byName @382:5-382:11
-            Value: BraceLit @382:13-382:32
-              Items[0]: MapItem @382:15-382:21
-                Key: StringLit @382:15-382:18
+                Items[1]: FieldItem @382:48-382:56
+                  Name: Ident count @382:48-382:53
+                  Value: IntLit Value=2 @382:55-382:56
+          Items[16]: FieldItem @383:5-383:25
+            Name: Ident perms @383:5-383:10
+            Value: ListLit @383:12-383:25
+              Elems[0]: IdentExpr read @383:13-383:17
+              Elems[1]: IdentExpr write @383:19-383:24
+          Items[17]: FieldItem @384:5-384:32
+            Name: Ident byName @384:5-384:11
+            Value: BraceLit @384:13-384:32
+              Items[0]: MapItem @384:15-384:21
+                Key: StringLit @384:15-384:18
                   Parts[0]: text "x"
-                Value: IntLit Value=1 @382:20-382:21
-              Items[1]: MapItem @382:23-382:30
-                Key: StringLit @382:23-382:26
+                Value: IntLit Value=1 @384:20-384:21
+              Items[1]: MapItem @384:23-384:30
+                Key: StringLit @384:23-384:26
                   Parts[0]: text "y"
-                Value: IntLit Value=-1 @382:28-382:30
-          Items[18]: FieldItem @383:5-383:45
-            Name: Ident byDelta @383:5-383:12
-            Value: BraceLit @383:14-383:45
-              Items[0]: MapItem @383:16-383:31
-                Key: IntLit Value=-2 @383:16-383:18
-                Value: StringLit @383:20-383:31
+                Value: IntLit Value=-1 @384:28-384:30
+          Items[18]: FieldItem @385:5-385:45
+            Name: Ident byDelta @385:5-385:12
+            Value: BraceLit @385:14-385:45
+              Items[0]: MapItem @385:16-385:31
+                Key: IntLit Value=-2 @385:16-385:18
+                Value: StringLit @385:20-385:31
                   Parts[0]: text "minus two"
-              Items[1]: MapItem @383:33-383:43
-                Key: IntLit Value=3 @383:33-383:34
-                Value: StringLit @383:36-383:43
+              Items[1]: MapItem @385:33-385:43
+                Key: IntLit Value=3 @385:33-385:34
+                Value: StringLit @385:36-385:43
                   Parts[0]: text "three"
-          Items[19]: FieldItem @384:5-384:37
-            Name: Ident byRarity @384:5-384:13
-            Value: BraceLit @384:15-384:37
-              Items[0]: FieldItem @384:17-384:26
-                Name: Ident common @384:17-384:23
-                Value: IntLit Value=1 @384:25-384:26
-              Items[1]: FieldItem @384:28-384:35
-                Name: Ident epic @384:28-384:32
-                Value: IntLit Value=3 @384:34-384:35
-          Items[20]: FieldItem @385:5-385:36
-            Name: Ident byItem @385:5-385:11
-            Value: BraceLit @385:13-385:36
-              Items[0]: FieldItem @385:15-385:24
-                Name: Ident shield @385:15-385:21
-                Value: IntLit Value=9 @385:23-385:24
-              Items[1]: FieldItem @385:26-385:34
-                Name: Ident sword @385:26-385:31
-                Value: IntLit Value=8 @385:33-385:34
-          Items[21]: FieldItem @386:5-386:42
-            Name: Ident effect @386:5-386:11
-            Value: TypedLit @386:13-386:42
-              Type: QualifiedName heal @386:13-386:17
-              Lit: BraceLit @386:18-386:42
-                Items[0]: FieldItem @386:20-386:29
-                  Name: Ident amount @386:20-386:26
-                  Value: IntLit Value=5 @386:28-386:29
-                Items[1]: FieldItem @386:31-386:40
-                  Name: Ident over @386:31-386:35
-                  Value: DurationLit Millis=30000 @386:37-386:40
-          Items[22]: FieldItem @387:5-387:42
-            Name: Ident alt @387:5-387:8
-            Value: TypedLit @387:10-387:42
-              Type: QualifiedName buff @387:10-387:14
-              Lit: BraceLit @387:15-387:42
-                Items[0]: FieldItem @387:17-387:27
-                  Name: Ident stat @387:17-387:21
-                  Value: IdentExpr epic @387:23-387:27
-                Items[1]: FieldItem @387:29-387:40
-                  Name: Ident factor @387:29-387:35
-                  Value: FloatLit Coef=15 Exp=-1 @387:37-387:40
-          Items[23]: FieldItem @388:5-388:17
-            Name: Ident shape @388:5-388:10
-            Value: IdentExpr count @388:12-388:17
-          Items[24]: FieldItem @389:5-389:14
-            Name: Ident param @389:5-389:10
-            Value: IntLit Value=12 @389:12-389:14
-          Items[25]: FieldItem @390:5-390:20
-            Name: Ident badge @390:5-390:10
-            Value: IdentExpr champion @390:12-390:20
-          Items[26]: FieldItem @391:5-391:14
-            Name: Ident lesson @391:5-391:11
-            Value: IntLit Value=4 @391:13-391:14
-          Items[27]: FieldItem @392:5-392:17
-            Name: Ident next @392:5-392:9
-            Value: IdentExpr shield @392:11-392:17
-          Items[28]: FieldItem @393:5-393:13
-            Name: Ident stage @393:5-393:10
-            Value: IntLit Value=5 @393:12-393:13
-      Items[1]: EntryItem @395:3-407:4
-        Key: Ident shield @395:3-395:9
-        Value: BraceLit @395:10-407:4
-          Items[0]: FieldItem @396:5-396:20
-            Name: Ident title @396:5-396:10
-            Value: StringLit @396:12-396:20
+          Items[19]: FieldItem @386:5-386:37
+            Name: Ident byRarity @386:5-386:13
+            Value: BraceLit @386:15-386:37
+              Items[0]: FieldItem @386:17-386:26
+                Name: Ident common @386:17-386:23
+                Value: IntLit Value=1 @386:25-386:26
+              Items[1]: FieldItem @386:28-386:35
+                Name: Ident epic @386:28-386:32
+                Value: IntLit Value=3 @386:34-386:35
+          Items[20]: FieldItem @387:5-387:36
+            Name: Ident byItem @387:5-387:11
+            Value: BraceLit @387:13-387:36
+              Items[0]: FieldItem @387:15-387:24
+                Name: Ident shield @387:15-387:21
+                Value: IntLit Value=9 @387:23-387:24
+              Items[1]: FieldItem @387:26-387:34
+                Name: Ident sword @387:26-387:31
+                Value: IntLit Value=8 @387:33-387:34
+          Items[21]: FieldItem @388:5-388:42
+            Name: Ident effect @388:5-388:11
+            Value: TypedLit @388:13-388:42
+              Type: QualifiedName heal @388:13-388:17
+              Lit: BraceLit @388:18-388:42
+                Items[0]: FieldItem @388:20-388:29
+                  Name: Ident amount @388:20-388:26
+                  Value: IntLit Value=5 @388:28-388:29
+                Items[1]: FieldItem @388:31-388:40
+                  Name: Ident over @388:31-388:35
+                  Value: DurationLit Millis=30000 @388:37-388:40
+          Items[22]: FieldItem @389:5-389:42
+            Name: Ident alt @389:5-389:8
+            Value: TypedLit @389:10-389:42
+              Type: QualifiedName buff @389:10-389:14
+              Lit: BraceLit @389:15-389:42
+                Items[0]: FieldItem @389:17-389:27
+                  Name: Ident stat @389:17-389:21
+                  Value: IdentExpr epic @389:23-389:27
+                Items[1]: FieldItem @389:29-389:40
+                  Name: Ident factor @389:29-389:35
+                  Value: FloatLit Coef=15 Exp=-1 @389:37-389:40
+          Items[23]: FieldItem @390:5-390:17
+            Name: Ident shape @390:5-390:10
+            Value: IdentExpr count @390:12-390:17
+          Items[24]: FieldItem @391:5-391:14
+            Name: Ident param @391:5-391:10
+            Value: IntLit Value=12 @391:12-391:14
+          Items[25]: FieldItem @392:5-392:20
+            Name: Ident badge @392:5-392:10
+            Value: IdentExpr champion @392:12-392:20
+          Items[26]: FieldItem @393:5-393:14
+            Name: Ident lesson @393:5-393:11
+            Value: IntLit Value=4 @393:13-393:14
+          Items[27]: FieldItem @394:5-394:17
+            Name: Ident next @394:5-394:9
+            Value: IdentExpr shield @394:11-394:17
+          Items[28]: FieldItem @395:5-395:13
+            Name: Ident stage @395:5-395:10
+            Value: IntLit Value=5 @395:12-395:13
+      Items[1]: EntryItem @397:3-409:4
+        Key: Ident shield @397:3-397:9
+        Value: BraceLit @397:10-409:4
+          Items[0]: FieldItem @398:5-398:20
+            Name: Ident title @398:5-398:10
+            Value: StringLit @398:12-398:20
               Parts[0]: text "Shield"
-          Items[1]: FieldItem @397:5-397:15
-            Name: Ident grade @397:5-397:10
-            Value: IdentExpr top @397:12-397:15
-          Items[2]: FieldItem @398:5-398:22
-            Name: Ident alias @398:5-398:10
-            Value: StringLit @398:12-398:22
+          Items[1]: FieldItem @399:5-399:15
+            Name: Ident grade @399:5-399:10
+            Value: IdentExpr top @399:12-399:15
+          Items[2]: FieldItem @400:5-400:22
+            Name: Ident alias @400:5-400:10
+            Value: StringLit @400:12-400:22
               Parts[0]: text "shielded"
-          Items[3]: FieldItem @399:5-399:17
-            Name: Ident tag @399:5-399:8
-            Value: StringLit @399:10-399:17
+          Items[3]: FieldItem @401:5-401:17
+            Name: Ident tag @401:5-401:8
+            Value: StringLit @401:10-401:17
               Parts[0]: text "vault"
-          Items[4]: FieldItem @400:5-400:14
-            Name: Ident flags @400:5-400:10
-            Value: ListLit @400:12-400:14
-          Items[5]: FieldItem @401:5-401:20
-            Name: Ident effect @401:5-401:11
-            Value: IdentExpr cleanse @401:13-401:20
-          Items[6]: FieldItem @402:5-402:16
-            Name: Ident shape @402:5-402:10
-            Value: IdentExpr name @402:12-402:16
-          Items[7]: FieldItem @403:5-403:18
-            Name: Ident param @403:5-403:10
-            Value: StringLit @403:12-403:18
+          Items[4]: FieldItem @402:5-402:14
+            Name: Ident flags @402:5-402:10
+            Value: ListLit @402:12-402:14
+          Items[5]: FieldItem @403:5-403:20
+            Name: Ident effect @403:5-403:11
+            Value: IdentExpr cleanse @403:13-403:20
+          Items[6]: FieldItem @404:5-404:16
+            Name: Ident shape @404:5-404:10
+            Value: IdentExpr name @404:12-404:16
+          Items[7]: FieldItem @405:5-405:18
+            Name: Ident param @405:5-405:10
+            Value: StringLit @405:12-405:18
               Parts[0]: text "wall"
-          Items[8]: FieldItem @404:5-404:19
-            Name: Ident badge @404:5-404:10
-            Value: IdentExpr founder @404:12-404:19
-          Items[9]: FieldItem @405:5-405:42
-            Name: Ident lesson @405:5-405:11
-            Value: StringLit @405:13-405:42
+          Items[8]: FieldItem @406:5-406:19
+            Name: Ident badge @406:5-406:10
+            Value: IdentExpr founder @406:12-406:19
+          Items[9]: FieldItem @407:5-407:42
+            Name: Ident lesson @407:5-407:11
+            Value: StringLit @407:13-407:42
               Parts[0]: text "Teaches the founders' rules"
-          Items[10]: FieldItem @406:5-406:14
-            Name: Ident stage @406:5-406:10
-            Value: IntLit Value=-1 @406:12-406:14
-      Items[2]: EntryItem @408:3-418:4
-        Key: Ident potion @408:3-408:9
-        Value: BraceLit @408:10-418:4
-          Items[0]: FieldItem @409:5-409:14
-            Name: Ident title @409:5-409:10
-            Value: StringLit @409:12-409:14
-          Items[1]: FieldItem @410:5-410:19
-            Name: Ident rarity @410:5-410:11
-            Value: IdentExpr common @410:13-410:19
-          Items[2]: FieldItem @411:5-411:16
-            Name: Ident grade @411:5-411:10
-            Value: IdentExpr high @411:12-411:16
-          Items[3]: FieldItem @412:5-412:13
-            Name: Ident level @412:5-412:10
-            Value: IntLit Value=0 @412:12-412:13
-          Items[4]: FieldItem @413:5-413:19
-            Name: Ident weight @413:5-413:11
-            Value: FloatLit Coef=5 Exp=-324 @413:13-413:19
-          Items[5]: FieldItem @414:5-414:13
-            Name: Ident tags @414:5-414:9
-            Value: ListLit @414:11-414:13
-          Items[6]: FieldItem @415:5-415:31
-            Name: Ident effect @415:5-415:11
-            Value: TypedLit @415:13-415:31
-              Type: QualifiedName heal @415:13-415:17
-              Lit: BraceLit @415:18-415:31
-                Items[0]: FieldItem @415:20-415:29
-                  Name: Ident amount @415:20-415:26
-                  Value: IntLit Value=1 @415:28-415:29
-          Items[7]: FieldItem @416:5-416:19
-            Name: Ident badge @416:5-416:10
-            Value: IdentExpr veteran @416:12-416:19
-          Items[8]: FieldItem @417:5-417:14
-            Name: Ident lesson @417:5-417:11
-            Value: IntLit Value=2 @417:13-417:14
-      Items[3]: EntryItem @419:3-424:4
-        Mods: Modifiers Retired="retired" @419:3-419:10
-        Key: Ident lost @419:11-419:15
-        Value: BraceLit @419:16-424:4
-          Items[0]: FieldItem @420:5-420:18
-            Name: Ident title @420:5-420:10
-            Value: StringLit @420:12-420:18
+          Items[10]: FieldItem @408:5-408:14
+            Name: Ident stage @408:5-408:10
+            Value: IntLit Value=-1 @408:12-408:14
+      Items[2]: EntryItem @410:3-420:4
+        Key: Ident potion @410:3-410:9
+        Value: BraceLit @410:10-420:4
+          Items[0]: FieldItem @411:5-411:14
+            Name: Ident title @411:5-411:10
+            Value: StringLit @411:12-411:14
+          Items[1]: FieldItem @412:5-412:19
+            Name: Ident rarity @412:5-412:11
+            Value: IdentExpr common @412:13-412:19
+          Items[2]: FieldItem @413:5-413:16
+            Name: Ident grade @413:5-413:10
+            Value: IdentExpr high @413:12-413:16
+          Items[3]: FieldItem @414:5-414:13
+            Name: Ident level @414:5-414:10
+            Value: IntLit Value=0 @414:12-414:13
+          Items[4]: FieldItem @415:5-415:19
+            Name: Ident weight @415:5-415:11
+            Value: FloatLit Coef=5 Exp=-324 @415:13-415:19
+          Items[5]: FieldItem @416:5-416:13
+            Name: Ident tags @416:5-416:9
+            Value: ListLit @416:11-416:13
+          Items[6]: FieldItem @417:5-417:31
+            Name: Ident effect @417:5-417:11
+            Value: TypedLit @417:13-417:31
+              Type: QualifiedName heal @417:13-417:17
+              Lit: BraceLit @417:18-417:31
+                Items[0]: FieldItem @417:20-417:29
+                  Name: Ident amount @417:20-417:26
+                  Value: IntLit Value=1 @417:28-417:29
+          Items[7]: FieldItem @418:5-418:19
+            Name: Ident badge @418:5-418:10
+            Value: IdentExpr veteran @418:12-418:19
+          Items[8]: FieldItem @419:5-419:14
+            Name: Ident lesson @419:5-419:11
+            Value: IntLit Value=2 @419:13-419:14
+      Items[3]: EntryItem @421:3-426:4
+        Mods: Modifiers Retired="retired" @421:3-421:10
+        Key: Ident lost @421:11-421:15
+        Value: BraceLit @421:16-426:4
+          Items[0]: FieldItem @422:5-422:18
+            Name: Ident title @422:5-422:10
+            Value: StringLit @422:12-422:18
               Parts[0]: text "Lost"
-          Items[1]: FieldItem @421:5-421:20
-            Name: Ident effect @421:5-421:11
-            Value: IdentExpr cleanse @421:13-421:20
-          Items[2]: FieldItem @422:5-422:19
-            Name: Ident badge @422:5-422:10
-            Value: IdentExpr eternal @422:12-422:19
-          Items[3]: FieldItem @423:5-423:19
-            Name: Ident lesson @423:5-423:11
-            Value: StringLit @423:13-423:19
+          Items[1]: FieldItem @423:5-423:20
+            Name: Ident effect @423:5-423:11
+            Value: IdentExpr cleanse @423:13-423:20
+          Items[2]: FieldItem @424:5-424:19
+            Name: Ident badge @424:5-424:10
+            Value: IdentExpr eternal @424:12-424:19
+          Items[3]: FieldItem @425:5-425:19
+            Name: Ident lesson @425:5-425:11
+            Value: StringLit @425:13-425:19
               Parts[0]: text "gone"
-  Decls[14]: EmitDecl @427:1-427:30
-    Target: Ident bin @427:6-427:9
-    Options: BraceLit @427:10-427:30
-      Items[0]: FieldItem @427:12-427:28
-        Name: Ident out @427:12-427:15
-        Value: StringLit @427:17-427:28
+  Decls[14]: EmitDecl @429:1-429:30
+    Target: Ident bin @429:6-429:9
+    Options: BraceLit @429:10-429:30
+      Items[0]: FieldItem @429:12-429:28
+        Name: Ident out @429:12-429:15
+        Value: StringLit @429:17-429:28
           Parts[0]: text "out/data/"
-  Decls[15]: EmitDecl @428:1-428:31
-    Target: Ident json @428:6-428:10
-    Options: BraceLit @428:11-428:31
-      Items[0]: FieldItem @428:13-428:29
-        Name: Ident out @428:13-428:16
-        Value: StringLit @428:18-428:29
+  Decls[15]: EmitDecl @430:1-430:31
+    Target: Ident json @430:6-430:10
+    Options: BraceLit @430:11-430:31
+      Items[0]: FieldItem @430:13-430:29
+        Name: Ident out @430:13-430:16
+        Value: StringLit @430:18-430:29
           Parts[0]: text "out/data/"
-  Decls[16]: EmitDecl @429:1-429:67
-    Target: Ident go @429:6-429:8
-    Options: BraceLit @429:9-429:67
-      Items[0]: FieldItem @429:11-429:33
-        Name: Ident out @429:11-429:14
-        Value: StringLit @429:16-429:33
-          Parts[0]: text "out/go/bindata/"
-      Items[1]: FieldItem @429:35-429:53
-        Name: Ident package @429:35-429:42
-        Value: StringLit @429:44-429:53
-          Parts[0]: text "bindata"
-      Items[2]: FieldItem @429:55-429:65
-        Name: Ident mode @429:55-429:59
-        Value: IdentExpr data @429:61-429:65
-  Decls[17]: EmitDecl @430:1-430:48
-    Target: Ident cpp @430:6-430:9
-    Options: BraceLit @430:10-430:48
-      Items[0]: FieldItem @430:12-430:34
-        Name: Ident out @430:12-430:15
-        Value: StringLit @430:17-430:34
-          Parts[0]: text "out/cpp/binary/"
-      Items[1]: FieldItem @430:36-430:46
-        Name: Ident mode @430:36-430:40
-        Value: IdentExpr data @430:42-430:46
-  Decls[18]: EmitDecl @431:1-431:36
-    Target: Ident ts @431:6-431:8
-    Options: BraceLit @431:9-431:36
-      Items[0]: FieldItem @431:11-431:34
+  Decls[16]: EmitDecl @431:1-431:67
+    Target: Ident go @431:6-431:8
+    Options: BraceLit @431:9-431:67
+      Items[0]: FieldItem @431:11-431:33
         Name: Ident out @431:11-431:14
-        Value: StringLit @431:16-431:34
+        Value: StringLit @431:16-431:33
+          Parts[0]: text "out/go/bindata/"
+      Items[1]: FieldItem @431:35-431:53
+        Name: Ident package @431:35-431:42
+        Value: StringLit @431:44-431:53
+          Parts[0]: text "bindata"
+      Items[2]: FieldItem @431:55-431:65
+        Name: Ident mode @431:55-431:59
+        Value: IdentExpr data @431:61-431:65
+  Decls[17]: EmitDecl @432:1-432:48
+    Target: Ident cpp @432:6-432:9
+    Options: BraceLit @432:10-432:48
+      Items[0]: FieldItem @432:12-432:34
+        Name: Ident out @432:12-432:15
+        Value: StringLit @432:17-432:34
+          Parts[0]: text "out/cpp/binary/"
+      Items[1]: FieldItem @432:36-432:46
+        Name: Ident mode @432:36-432:40
+        Value: IdentExpr data @432:42-432:46
+  Decls[18]: EmitDecl @433:1-433:44
+    Target: Ident c @433:6-433:7
+    Options: BraceLit @433:8-433:44
+      Items[0]: FieldItem @433:10-433:30
+        Name: Ident out @433:10-433:13
+        Value: StringLit @433:15-433:30
+          Parts[0]: text "out/c/binary/"
+      Items[1]: FieldItem @433:32-433:42
+        Name: Ident mode @433:32-433:36
+        Value: IdentExpr data @433:38-433:42
+  Decls[19]: EmitDecl @434:1-434:36
+    Target: Ident ts @434:6-434:8
+    Options: BraceLit @434:9-434:36
+      Items[0]: FieldItem @434:11-434:34
+        Name: Ident out @434:11-434:14
+        Value: StringLit @434:16-434:34
           Parts[0]: text "out/ts/binary.ts"
-  Decls[19]: EmitDecl @432:1-432:53
-    Target: Ident ts @432:6-432:8
-    Options: BraceLit @432:9-432:53
-      Items[0]: FieldItem @432:11-432:39
-        Name: Ident out @432:11-432:14
-        Value: StringLit @432:16-432:39
+  Decls[20]: EmitDecl @435:1-435:53
+    Target: Ident ts @435:6-435:8
+    Options: BraceLit @435:9-435:53
+      Items[0]: FieldItem @435:11-435:39
+        Name: Ident out @435:11-435:14
+        Value: StringLit @435:16-435:39
           Parts[0]: text "@binary_web/binary.ts"
-      Items[1]: FieldItem @432:41-432:51
-        Name: Ident mode @432:41-432:45
-        Value: IdentExpr data @432:47-432:51
+      Items[1]: FieldItem @435:41-435:51
+        Name: Ident mode @435:41-435:45
+        Value: IdentExpr data @435:47-435:51
 == findings
 0 errors, 0 warnings in 1 package (…)

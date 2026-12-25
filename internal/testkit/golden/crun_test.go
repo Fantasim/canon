@@ -48,13 +48,18 @@ const (
 	cLongPool = 4096
 	// cTreeRoot is deeper than any emit c climbs above the project, so each output keeps its relative path in a tree.
 	cTreeRoot = "r/r/r/r/r/r/r/r"
+	// cGeneralRegs is a reference row that has no double, so a data source that gives a Float by value cannot build there.
+	cGeneralRegs = "-mgeneral-regs-only"
 )
 
 // cExamples are the packages of examples/ with an emit c (ADR-0030 §7.5).
-var cExamples = []string{"features.c", "features.c.zoo", "features.ids", "features.shared.core", "features.textemit", "resource.vocab", "telemetry"}
+var cExamples = []string{"features.binary", "features.binary.ids", "features.binary.staledep", "features.c", "features.c.zoo", "features.ids", "features.shared.core", "features.textemit", "resource.vocab", "telemetry"}
 
 // cPool is the declaration of a package's string pool, its size captured.
 var cPool = regexp.MustCompile(`(?m)^const unsigned char \w+_pool\[(\d+)\]`)
+
+// cFloatByValue is a header's function that gives a double or a float.
+var cFloatByValue = regexp.MustCompile(`(?m)^(static inline )?(double|float) \w+\(`)
 
 // cStamp is a header's declaration of a stamp object, its name captured (CS-04 rule 1).
 var cStamp = regexp.MustCompile(`(?m)^extern const unsigned char (\w+_d_\w+_L[0-9a-f]{16});$`)
@@ -180,6 +185,12 @@ func (c cPackage) cppDumps(t *testing.T) map[string]string {
 	return out
 }
 
+// cBakedPackages are the cPackages whose emit c is baked: a data one has no value of its own for a driver to dump, TestBinaryVerdicts and TestBinaryExampleProgram read its files.
+func cBakedPackages(t *testing.T) []cPackage {
+	t.Helper()
+	return slices.DeleteFunc(slices.Clone(cPackages(t)), func(c cPackage) bool { return c.e.Mode == ir.ModeData })
+}
+
 // sameDump fails t on the first line where got and want differ.
 func sameDump(t *testing.T, what, got, want string) {
 	t.Helper()
@@ -258,11 +269,22 @@ func (c cPackage) useSources(t *testing.T) map[string][]byte {
 	return out
 }
 
-// compileRow compiles c's source in dir on row at -O2, -Os and with CANON_C_PORTABLE_BITS, and the defines' user.
+// compileRow compiles c's source in dir on row at -O2, -Os and with CANON_C_PORTABLE_BITS, the binary runtime a data emit writes beside it, and the defines' user.
 func (c cPackage) compileRow(t *testing.T, dir string, row cc.Row) {
 	t.Helper()
-	for _, flags := range [][]string{{cOptO2}, {cOptOs}, {cOptO2, cPortableBits}} {
-		cc.Object(t, dir, row, c.in(c.stem+cSourceSuffix), flags...)
+	var sources []string
+	if c.files[cBinRuntime] != nil {
+		sources = append(sources, cBinRuntime)
+	}
+	if c.e.Mode == ir.ModeData && row.Optional && slices.Contains(row.Flags, cGeneralRegs) && cFloatByValue.Match(c.files[c.stem+cHeaderSuffix]) {
+		t.Logf("%s: no double exists under %s, so %s, which gives a Float by value, cannot compile there", row.Name, cGeneralRegs, c.view.Name)
+	} else {
+		sources = append(sources, c.stem+cSourceSuffix)
+	}
+	for _, src := range sources {
+		for _, flags := range [][]string{{cOptO2}, {cOptOs}, {cOptO2, cPortableBits}} {
+			cc.Object(t, dir, row, c.in(src), flags...)
+		}
 	}
 	if c.files[c.stem+cDefinesSuffix] != nil {
 		cc.Object(t, dir, row, c.in(cDefinesUse))
@@ -272,7 +294,7 @@ func (c cPackage) compileRow(t *testing.T, dir string, row cc.Row) {
 // CODEGEN.md §8a.11 CT-01, CT-02, CONFORMANCE.md §9.2: every example's C driver, built by gcc and clang over the goldens, dumps every value as binwire.DumpValue (or the C++ baked driver) does.
 func TestCValues(t *testing.T) {
 	t.Parallel()
-	for _, c := range cPackages(t) {
+	for _, c := range cBakedPackages(t) {
 		t.Run(c.view.Name, func(t *testing.T) {
 			t.Parallel()
 			want := c.want(t)
@@ -286,7 +308,7 @@ func TestCValues(t *testing.T) {
 // CODEGEN.md §8a.11 CT-08: the drivers under AddressSanitizer and UndefinedBehaviorSanitizer, with and without CANON_C_PORTABLE_BITS, give the same dump.
 func TestCSanitized(t *testing.T) {
 	t.Parallel()
-	for _, c := range cPackages(t) {
+	for _, c := range cBakedPackages(t) {
 		t.Run(c.view.Name, func(t *testing.T) {
 			t.Parallel()
 			want := c.want(t)
@@ -307,7 +329,7 @@ func TestCSanitized(t *testing.T) {
 // CODEGEN.md §8a.11 CT-09, DECISIONS 728, 740: each driver runs to its end with allocators that abort; each data object has no data section and no relocation against data; on CS-34's rows at -O2 and -Os it leaves only the trap undefined.
 func TestCNoAlloc(t *testing.T) {
 	t.Parallel()
-	for _, c := range cPackages(t) {
+	for _, c := range cBakedPackages(t) {
 		t.Run(c.view.Name, func(t *testing.T) {
 			t.Parallel()
 			want := c.want(t)

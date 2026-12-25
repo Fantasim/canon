@@ -42,4 +42,5 @@ emit bin { out: "../out/staledep/" }
 emit json { out: "../out/staledep/" }
 emit go { out: "../out/staledep/go/", package: "staledep", mode: data }
 emit cpp { out: "../out/staledep/cpp/", mode: data }
+emit c { out: "../out/staledep/c/", mode: data }
 emit ts { out: "../out/staledep/staledep.ts", mode: data }

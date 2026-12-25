@@ -19,7 +19,7 @@ var exampleTargets = map[string][]canon.Target{
 	"features.dependent":   {canon.TargetGo, canon.TargetCpp, canon.TargetJSON, canon.TargetBin},
 	"features.copies":      {canon.TargetGo, canon.TargetCpp, canon.TargetTS, canon.TargetJSON, canon.TargetBin},
 	"features.c":           {canon.TargetC},
-	"features.binary":      {canon.TargetGo, canon.TargetCpp, canon.TargetTS, canon.TargetJSON, canon.TargetBin},
+	"features.binary":      {canon.TargetGo, canon.TargetCpp, canon.TargetC, canon.TargetTS, canon.TargetJSON, canon.TargetBin},
 	"features.lookup":      {canon.TargetGo, canon.TargetCpp, canon.TargetTS},
 	"features.control":     {canon.TargetGo, canon.TargetCpp, canon.TargetTS},
 	"features.math":        {canon.TargetGo, canon.TargetCpp, canon.TargetTS},
@@ -41,16 +41,6 @@ var exampleTargets = map[string][]canon.Target{
 	"resource.events":      {canon.TargetGo, canon.TargetJSON, canon.TargetView},
 	"resource.vocab":       {canon.TargetCpp, canon.TargetC, canon.TargetView},
 	"telemetry":            {canon.TargetGo, canon.TargetCpp, canon.TargetC, canon.TargetText},
-}
-
-// cEmitHead opens an emit c declaration.
-const cEmitHead = "\nemit c "
-
-// acceptanceCEmits are the emits c the binary readers' tests add to their copy of the examples (ADR-0031 §9.2, GOLDEN-CBINVERDICT: no example of the acceptance package has one yet), by source file: data for the packages a reader of values reads, baked for the ids they import.
-var acceptanceCEmits = map[string]string{
-	"features/binary/binary.canon":            cEmitHead + "{ out: \"out/c/binary/\", mode: data }\n",
-	"features/binary/ids/ids.canon":           cEmitHead + "{ out: \"../out/c/ids/\" }\n",
-	"features/binary/staledep/staledep.canon": cEmitHead + "{ out: \"../out/staledep/c/\", mode: data }\n",
 }
 
 // targetsFor is exampleTargets[name], or defaultTargets without a row.

@@ -1,5 +1,13 @@
 @binary_web/binary.ts binary_web/binary.ts
 @binary_web/ids.ts binary_web/ids.ts
+features/binary/out/c/binary/binary.gen.c binary/out/c/binary/binary.gen.c
+features/binary/out/c/binary/binary.gen.h binary/out/c/binary/binary.gen.h
+features/binary/out/c/binary/canon_c.h binary/out/c/binary/canon_c.h
+features/binary/out/c/binary/canon_c_bin.c binary/out/c/binary/canon_c_bin.c
+features/binary/out/c/binary/canon_c_bin.h binary/out/c/binary/canon_c_bin.h
+features/binary/out/c/ids/canon_c.h binary/out/c/ids/canon_c.h
+features/binary/out/c/ids/ids.gen.c binary/out/c/ids/ids.gen.c
+features/binary/out/c/ids/ids.gen.h binary/out/c/ids/ids.gen.h
 features/binary/out/cpp/binary/binary.gen.cpp binary/out/cpp/binary/binary.gen.cpp
 features/binary/out/cpp/binary/binary.gen.h binary/out/cpp/binary/binary.gen.h
 features/binary/out/cpp/binary/canon_runtime.h binary/out/cpp/binary/canon_runtime.h
@@ -28,6 +36,11 @@ features/binary/out/go/bindata/rt/bin.go binary/out/go/bindata/rt/bin.go
 features/binary/out/go/bindata/rt/rt.go binary/out/go/bindata/rt/rt.go
 features/binary/out/go/ids/ids.gen.go binary/out/go/ids/ids.gen.go
 features/binary/out/go/ids/rt/rt.go binary/out/go/ids/rt/rt.go
+features/binary/out/staledep/c/canon_c.h binary/out/staledep/c/canon_c.h
+features/binary/out/staledep/c/canon_c_bin.c binary/out/staledep/c/canon_c_bin.c
+features/binary/out/staledep/c/canon_c_bin.h binary/out/staledep/c/canon_c_bin.h
+features/binary/out/staledep/c/staledep.gen.c binary/out/staledep/c/staledep.gen.c
+features/binary/out/staledep/c/staledep.gen.h binary/out/staledep/c/staledep.gen.h
 features/binary/out/staledep/cpp/canon_runtime.h binary/out/staledep/cpp/canon_runtime.h
 features/binary/out/staledep/cpp/canon_runtime_bin.h binary/out/staledep/cpp/canon_runtime_bin.h
 features/binary/out/staledep/cpp/staledep.gen.cpp binary/out/staledep/cpp/staledep.gen.cpp
