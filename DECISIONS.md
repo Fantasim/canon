@@ -9489,6 +9489,21 @@ round 2", "PS1 review", "PS2 round 2"):
      minutes apart; the least of more runs comes nearer to the program's own cost, which a slower reader cannot
      lower (BENCH-CBIN's 100× run, v0.5.3 run, 2026-12-25).
 
+795. **What 793 covers in 0.5.3, and the law that takes its place in v0.6: an edit's values are read back.** 793
+     is applied by following what a default reads: fields, parameters, a map's binder, refs in values and in map
+     keys, and records applied to such a value at any depth, for an op's value, an `Undo` and a value given back.
+     Not covered, all older than 0.5.3 and only where a layer is active: a field given by a name whose `let` a
+     layer amends (`e: p`, `e: { ...p }`); a default that is materialized (API.md W8) and holds a field a layer
+     changes, which is written with the base's value; an edit of a layer with another active one after it, which
+     is judged in the full session alone. There the edited view can show another value than the op gave or, for a
+     materialized sibling, than it showed before. The law for v0.6 (its editor unit): after the check an edit
+     runs anyway (E17), each value an op gave is read back from the session's view and from the edit layer's own.
+     One that reads otherwise, no layer's line giving it, is written and the edit done again; one that still does,
+     or a value no op names that materializing changed, refuses the edit (`layered`). Reason: following reads
+     finds the cases somebody thought of; EDIT-UNDO's third review found five more, each the same in 0.5.2, while
+     4,533 random edits under layers gave no wrong value where 0.5.2 gave 81, and 136 wrong Undos (v0.5.3 run,
+     2026-12-25).
+
 796. **The scan's bound on the real `items` (amends 792 (2), ADR-0031 §5.5; follows 642, 794).** The three-field scan
      through `Read` is bounded on the real `items` as on the bench table: at most 0.8 × the open of the same run. Its
      ratios to the packed array, the array of views and C++ are reported, on both. 792's half an open for the walk, its
