@@ -28,6 +28,7 @@ var (
 	flagV040    = flag.String("datagen.v040", "", "the canon 0.4.0 binary: TestV040KeptPerRow measures v040KeptPerRowCpp and v040KeptPerRowGo with it")
 	flagStandIn = flag.Bool("datagen.standin", false, "run TestRealOnStandIn: -datagen.real on a project built from examples/features/binary")
 	flagB1      = flag.Float64("datagen.b1", boundB1, "B1's bound; a scratch run with 0.01 must fail")
+	flagNeedC   = flag.Bool("datagen.requirec", false, "with -datagen.real: fail when no value has a C data emit, instead of leaving C's rows unmeasured")
 )
 
 // result is one check: its measure, target, scale, value and bound (a value at most the bound passes).
@@ -62,6 +63,7 @@ type bench struct {
 	parses  map[string]time.Duration
 	ones    map[string]time.Duration
 	dirty   map[string]int64
+	walked  map[string]int64
 
 	bounds    map[boundKey]limit
 	reportAll bool
@@ -207,7 +209,7 @@ func TestBenchBinary(t *testing.T) {
 	}
 	t.Log(benchkit.Machine())
 	b := &bench{t: t, scales: scales, bounds: generatedBounds, dir: t.TempDir(), walks: map[string]time.Duration{}, grows: map[string]int64{},
-		parses: map[string]time.Duration{}, ones: map[string]time.Duration{}, dirty: map[string]int64{}}
+		parses: map[string]time.Duration{}, ones: map[string]time.Duration{}, dirty: map[string]int64{}, walked: map[string]int64{}}
 	b.canon = benchkit.BuildCanon(context.Background(), t)
 	dir := b.buildFull()
 	src := b.stageIR(dir)

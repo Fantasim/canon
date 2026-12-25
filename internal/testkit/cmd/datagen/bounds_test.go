@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -60,7 +61,7 @@ func familyOf(target string) string {
 	return familyCpp
 }
 
-// cBounds are C's bounds of ADR-0031 §5.5, the same in both runs. No caller names a C bound: a row the table lacks has noBound, and misses.
+// cBounds are C's bounds of ADR-0031 §5.5 on the generated table (DECISIONS 792). No caller names a C bound: a row the table lacks has noBound, and misses.
 var cBounds = map[boundKey]limit{
 	{idB2, familyC, everyScale}:         {bound: boundCB2},
 	{idB2Open, familyC, everyScale}:     {bound: boundCB2},
@@ -81,25 +82,54 @@ var cBounds = map[boundKey]limit{
 	{idCRow, familyC, everyScale}:       {bound: boundCRow},
 	{idCWalk, familyC, everyScale}:      {bound: boundCWalk},
 	{idCScan, familyC, everyScale}:      {bound: boundCScan},
+	{idCScanArray, familyC, everyScale}: {reported: true},
 	{idCScanViews, familyC, everyScale}: {reported: true},
 	{idCScanCxx, familyC, everyScale}:   {reported: true},
 }
 
-// withCBounds is m and cBounds.
-func withCBounds(m map[boundKey]limit) map[boundKey]limit {
-	maps.Copy(m, cBounds)
-	return m
+// realCBounds are what the real `items` takes in place of cBounds: ADR-0031 §5.5's own bounds (DECISIONS 792).
+var realCBounds = map[boundKey]limit{
+	{idB2Cxx, familyC, everyScale}:     {bound: boundRealCB2Cxx},
+	{idB2CxxOpen, familyC, everyScale}: {bound: boundRealCB2Cxx},
+	{idB3Cxx, familyC, everyScale}:     {bound: boundRealCB3Cxx},
+	{idB3CxxOpen, familyC, everyScale}: {bound: boundRealCB3Cxx},
+	{idCWalk, familyC, everyScale}:     {bound: boundRealCWalk},
+}
+
+// overlaid is m with every row of over in place of its own.
+func overlaid(m, over map[boundKey]limit) map[boundKey]limit {
+	out := maps.Clone(m)
+	maps.Copy(out, over)
+	return out
+}
+
+// reportedRows is every row of m, reported alone.
+func reportedRows(m map[boundKey]limit) map[boundKey]limit {
+	out := map[boundKey]limit{}
+	//canon:unordered map to map
+	for key := range m {
+		out[key] = limit{reported: true}
+	}
+	return out
+}
+
+// realBoundsOf are the bounds of the real value named word: the real run's on `items`, the others reporting what `items` alone is held to.
+func realBoundsOf(word string) map[boundKey]limit {
+	if word == valueItems {
+		return realBounds
+	}
+	return realOtherBounds
 }
 
 // generatedBounds and realBounds are the bounds each run takes over the bounds its callers name (DECISIONS 693, 703; ADR-0028 §10.4, §10.5), chosen once.
 var (
-	generatedBounds = withCBounds(map[boundKey]limit{
+	generatedBounds = overlaid(cBounds, map[boundKey]limit{
 		{idB6V040, familyGo, everyScale}: {bound: boundB6Go},
 		{idB6, familyTS, everyScale}:     {bound: boundB6TS},
 		{idB6, familyTS, scaleMedium}:    {bound: boundB6TS10x},
 		{idB3, familyCpp, scaleMedium}:   {reported: true},
 	})
-	realBounds = withCBounds(map[boundKey]limit{
+	realBounds = overlaid(overlaid(cBounds, realCBounds), map[boundKey]limit{
 		{idB2, familyTS, everyScale}:              {bound: boundRealB2TS},
 		{idB2 + jsonSuffix, familyTS, everyScale}: {reported: true},
 		{idB4, familyCpp, everyScale}:             {bound: boundRealB4Cpp},
@@ -107,6 +137,7 @@ var (
 		{idB6Rows, familyCpp, everyScale}:         {bound: boundRealB6Cpp},
 		{idB6, familyTS, everyScale}:              {bound: boundB6TS},
 	})
+	realOtherBounds = overlaid(realBounds, reportedRows(realCBounds))
 )
 
 // reportedValues are the real values measured with no bound but B1's, and why (DECISIONS 693).
@@ -181,29 +212,46 @@ func TestBoundTablesAreTheADRs(t *testing.T) {
 		{idB6Rows, familyGo, 0}: {bound: 1.25}, {idB6Rows, familyCpp, 0}: {bound: 1.10}, {idB6, familyTS, 0}: {bound: 1.15},
 	}
 	maps.Copy(wantGenerated, wantC())
-	maps.Copy(wantReal, wantC())
+	maps.Copy(wantReal, wantRealC())
 	if !maps.Equal(generatedBounds, wantGenerated) || !maps.Equal(realBounds, wantReal) {
 		t.Errorf("DECISIONS 693, 703: the generated bounds are %v and the real ones %v, want %v and %v", generatedBounds, realBounds, wantGenerated, wantReal)
+	}
+	for _, id := range []string{"B2x", "B2xo", "B3x", "B3xo", "C-walk"} {
+		wantReal[boundKey{id, familyC, 0}] = limit{reported: true}
+	}
+	if !maps.Equal(realBoundsOf("items/items"), realBounds) || !maps.Equal(realBoundsOf("model/model"), wantReal) {
+		t.Errorf("DECISIONS 792: another real value's bounds are %v, want %v", realBoundsOf("model/model"), wantReal)
 	}
 	if _, ok := reportedValues["text.client/textClientTable"]; !ok || len(reportedValues) != 1 {
 		t.Errorf("DECISIONS 693: the reported values are %v, want text.client/textClientTable alone", reportedValues)
 	}
 }
 
-// wantC are the C rows of ADR-0031 §5.5's table, as the bench holds them.
+// wantC are the C rows of the generated table (ADR-0031 §5.5, DECISIONS 792), as the bench holds them.
 func wantC() map[boundKey]limit {
 	want := map[boundKey]limit{}
 	bounds := map[string]float64{
-		"B2": 0.10, "B2o": 0.10, "B2x": 0.8, "B2xo": 0.8, "B3": 0.02, "B3o": 0.02, "B3x": 0.8, "B3xo": 0.8,
+		"B2": 0.10, "B2o": 0.10, "B2x": 2, "B2xo": 2, "B3": 0.02, "B3o": 0.02, "B3x": 1.5, "B3xo": 1.5,
 		"B4": 0, "B4nm": 0, "B5": 65536, "B6": 0, "B6ctx": 56, "B7c": 12, "B7m": 8192, "B7g": 3 << 30,
-		"C-row": 1000, "C-walk": 0.5, "C-scan": 20,
+		"C-row": 1000, "C-walk": 1.5, "C-scan": 1.25,
 	}
 	//canon:unordered map to map
 	for id, bound := range bounds {
 		want[boundKey{id, familyC, 0}] = limit{bound: bound}
 	}
-	want[boundKey{"C-scan/views", familyC, 0}] = limit{reported: true}
-	want[boundKey{"C-scan/cpp", familyC, 0}] = limit{reported: true}
+	for _, id := range []string{"C-scan/array", "C-scan/views", "C-scan/cpp"} {
+		want[boundKey{id, familyC, 0}] = limit{reported: true}
+	}
+	return want
+}
+
+// wantRealC are the C rows of the real `items`: ADR-0031 §5.5's own figures where DECISIONS 792 keeps them.
+func wantRealC() map[boundKey]limit {
+	want := wantC()
+	for _, id := range []string{"B2x", "B2xo", "B3x", "B3xo"} {
+		want[boundKey{id, familyC, 0}] = limit{bound: 0.8}
+	}
+	want[boundKey{"C-walk", familyC, 0}] = limit{bound: 0.5}
 	return want
 }
 
@@ -220,20 +268,25 @@ func checkCBound(t *testing.T, table map[boundKey]limit, id string, bound float6
 	}
 }
 
-// ADR-0031 §5.5: each C row, on either compiler and at every scale, misses past its bound and passes at it, in both runs; a row the table lacks misses.
+// ADR-0031 §5.5 and DECISIONS 792: each C row, on either compiler and at every scale, misses past its bound and passes at it, in both runs; a row the table lacks misses.
 func TestCBoundsFail(t *testing.T) {
-	for _, table := range []map[boundKey]limit{generatedBounds, realBounds} {
-		//canon:unordered each row alone
-		for key, l := range wantC() {
-			if !l.reported {
-				checkCBound(t, table, key.id, l.bound)
-			}
-		}
-	}
+	checkCBounds(t, generatedBounds, wantC())
+	checkCBounds(t, realBounds, wantRealC())
 	b := &bench{t: t, bounds: generatedBounds}
 	b.check(idB6Rows, cGCC, 1, 0, noBound)
 	if len(b.failures()) != 1 {
 		t.Errorf("a C row the table lacks passes: %+v", b.results)
+	}
+}
+
+// checkCBounds is checkCBound over every bounded row of want.
+func checkCBounds(t *testing.T, table, want map[boundKey]limit) {
+	t.Helper()
+	//canon:unordered each row alone
+	for key, l := range want {
+		if !l.reported {
+			checkCBound(t, table, key.id, l.bound)
+		}
 	}
 }
 
@@ -254,7 +307,7 @@ func plantIn(t *testing.T, path string, after *regexp.Regexp, insert string) {
 	}
 }
 
-// ADR-0031 §0 and §5.5 (B4, C-row): a generated reader that allocates, or one made slower, misses its row on both compilers; the edits are the test's, in the generated C of the stand-in.
+// ADR-0031 §0 and §5.5 (B4, B5, C-row): a generated reader that allocates, one made slower, or one that dirties 256 KB in the walk, misses its row on both compilers; the edits are the test's, in the generated C of the stand-in.
 func TestCPlantedOnStandIn(t *testing.T) {
 	if !*flagStandIn {
 		t.Skip("guarded by -datagen.standin: builds three toolchains")
@@ -265,7 +318,7 @@ func TestCPlantedOnStandIn(t *testing.T) {
 	gen := filepath.Join(dir, filepath.FromSlash(standInCGen))
 	plantIn(t, gen, plantInclude, plantStdlib)
 	plantIn(t, gen, plantOpen, plantAlloc)
-	plantIn(t, gen, plantRead, plantSpin)
+	plantIn(t, gen, plantRead, plantDirty+plantSpin)
 	words := strings.Fields(standInValues)[0]
 	got := realBinary(t, dir, words, false)["features.binary/items"]
 	missed := map[measure]bool{}
@@ -277,6 +330,9 @@ func TestCPlantedOnStandIn(t *testing.T) {
 			if !missed[measure{id, c}] {
 				t.Errorf("%s %s: the planted regression passes: %+v", id, c, got)
 			}
+		}
+		if i := slices.IndexFunc(got, func(r result) bool { return r.id == idB5 && r.target == c }); i < 0 || got[i].got < plantDirtyBytes || math.IsInf(got[i].got, 1) {
+			t.Errorf("B5 %s: %d planted bytes are not seen: %+v", c, plantDirtyBytes, got)
 		}
 	}
 }

@@ -158,11 +158,9 @@ func realBinary(t *testing.T, dir, values string, gate bool) map[string][]result
 		if reported {
 			t.Logf(reportedValueFmt, v.pkg, v.name, reason)
 		}
-		b := &bench{t: t, scales: []int{1}, files: files, real: true, bounds: realBounds, reportAll: reported, sub: sub, walks: map[string]time.Duration{}, grows: map[string]int64{},
-			parses: map[string]time.Duration{}, ones: map[string]time.Duration{}, dirty: map[string]int64{}}
-		if !measureC {
-			src.cSrc = nil
-		}
+		b := &bench{t: t, scales: []int{1}, files: files, real: true, bounds: realBoundsOf(v.pkg + pathSep + v.name), reportAll: reported, sub: sub, walks: map[string]time.Duration{}, grows: map[string]int64{},
+			parses: map[string]time.Duration{}, ones: map[string]time.Duration{}, dirty: map[string]int64{}, walked: map[string]int64{}}
+		src.cSrc = cSourceOf(t, sub, src.cSrc, measureC)
 		b.rd = sub.buildReaders(t, filepath.Join(t.TempDir(), workDirName), src)
 		b.sizes()
 		for _, tg := range targetsOf(b.rd, v.name) {
@@ -179,7 +177,58 @@ func realBinary(t *testing.T, dir, values string, gate bool) map[string][]result
 	return out
 }
 
-// cMeasured reports whether C's rows are measured: every value of words is read by a C data emit, or none is. One part without the other would pass a run that measured only some of C.
+// The refusals of a real run's C part: a part of the values read by C, and none where -datagen.requirec asks for it.
+var (
+	errPartialC = errors.New("a C data emit for some values only: every one or none")
+	errNoC      = errors.New("-datagen.requirec: no value has a C data emit")
+)
+
+// cSourceOf is src where the subject's C rows are measured, after giving the subject the fields C-scan reads; nil where C is not measured, or where the value is @reload, whose container no Open of its own gives (CODEGEN.md §8a.12 CBR-14), which is logged by name.
+func cSourceOf(t *testing.T, sub *subject, src *cSource, measured bool) *cSource {
+	t.Helper()
+	if !measured {
+		return nil
+	}
+	if sub.value.Reload {
+		t.Logf(cReloadFmt, sub.data.Name, sub.value.Name)
+		return nil
+	}
+	sub.scan = realScanFields(sub.value)
+	return src
+}
+
+// realScanFields are the three fields C-scan reads of a real value, as P5 §4.1's price, kind and name: the first required Int, enum and String of its row record, nil where it lacks one.
+func realScanFields(v *ir.Value) []string {
+	if v.Type.Elem == nil {
+		return nil
+	}
+	rec, ok := v.Type.Elem.Named.(*ir.Record)
+	if !ok {
+		return nil
+	}
+	var out []string
+	for _, kind := range []types.Kind{types.Int, types.Enum, types.String} {
+		i := slices.IndexFunc(rec.Fields, func(f *ir.Field) bool { return f.Type.Kind == kind && !f.Optional && f.Input == nil })
+		if i < 0 {
+			return nil
+		}
+		out = append(out, rec.Fields[i].Name)
+	}
+	return out
+}
+
+// cCovered reports whether C's rows are measured when with of total values are read by a C data emit: every one or none, and none is a failure when required.
+func cCovered(with, total int, required bool) (bool, error) {
+	if with != 0 && with != total {
+		return false, fmt.Errorf("%d of %d values: %w", with, total, errPartialC)
+	}
+	if with == 0 && required {
+		return false, errNoC
+	}
+	return with != 0, nil
+}
+
+// cMeasured reports whether C's rows are measured: every value of words is read by a C data emit, or none is (-datagen.requirec refuses none). One part without the other would pass a run that measured only some of C.
 func cMeasured(t *testing.T, all []*ir.Package, words []realValue) bool {
 	t.Helper()
 	with := 0
@@ -188,13 +237,14 @@ func cMeasured(t *testing.T, all []*ir.Package, words []realValue) bool {
 			with++
 		}
 	}
-	if with != 0 && with != len(words) {
-		t.Fatalf("%d of %d values have a C data emit: every one or none", with, len(words))
+	measured, err := cCovered(with, len(words), *flagNeedC)
+	if err != nil {
+		t.Fatal(err)
 	}
-	if with == 0 {
+	if !measured {
 		t.Log(cNotMeasured)
 	}
-	return with != 0
+	return measured
 }
 
 // packageNamed is the package called name of all.
@@ -282,6 +332,26 @@ func TestRealOnStandIn(t *testing.T) {
 		if !keyed && (have[measure{idB3, targetGo}] || have[measure{idB3, targetTS}]) {
 			t.Errorf("%s, a value read whole, has a B3", value)
 		}
+	}
+}
+
+// ADR-0031 §5.5: the values of a real run are all read by C or none is, none fails where -datagen.requirec asks for C, and an @reload value's C rows are left out.
+func TestCOfTheRealRun(t *testing.T) {
+	for _, c := range []struct {
+		with, total int
+		required    bool
+		measured    bool
+		err         error
+	}{
+		{0, 2, false, false, nil}, {0, 2, true, false, errNoC}, {2, 2, true, true, nil}, {1, 2, false, false, errPartialC},
+	} {
+		if got, err := cCovered(c.with, c.total, c.required); got != c.measured || !errors.Is(err, c.err) {
+			t.Errorf("%d of %d, required %v: %v, %v, want %v, %v", c.with, c.total, c.required, got, err, c.measured, c.err)
+		}
+	}
+	reload := &subject{data: &ir.Package{Name: "p"}, value: &ir.Value{Name: "v", Reload: true}}
+	if src := cSourceOf(t, reload, &cSource{}, true); src != nil {
+		t.Errorf("an @reload value has C rows: %+v", src)
 	}
 }
 

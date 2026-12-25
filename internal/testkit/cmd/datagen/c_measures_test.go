@@ -52,7 +52,7 @@ func (b *bench) takesScratch() bool {
 	return out[0][keyScratch] == 1
 }
 
-// cScale is every C row at scale s; the real run measures B2 to B5 and C-row, and C-walk on `items` (the ADR's row).
+// cScale is every C row at scale s; the real run measures B2 to B5, C-row, C-walk and C-scan (DECISIONS 792).
 func (b *bench) cScale(c cBench, s int) {
 	b.t.Helper()
 	f := b.files[s]
@@ -65,11 +65,9 @@ func (b *bench) cScale(c cBench, s int) {
 	b.cMapped(c, s, f)
 	if !b.real {
 		b.cKept(c, s, f)
-		b.cScan(c, s, f)
 	}
-	if !b.real || b.sub.data.Name+pathSep+b.sub.value.Name == valueItems {
-		b.cWalkOpen(c, s, f)
-	}
+	b.cWalkOpen(c, s, f)
+	b.cScan(c, s, f)
 }
 
 // cWalk is B2: open and every field of every row against the C++ JSON parse and the C++ binary reader of the same compiler; a value with a scratch is timed twice.
@@ -124,11 +122,12 @@ func (b *bench) cRowTime(c cBench, s int, f fileSet) {
 	b.check(idCRow, c.name, s, float64(l[keyPS])/picoPerNano, noBound)
 }
 
-// cWalkOpen is C-walk: a full walk against the open alone, both in one process on the file in memory.
+// cWalkOpen is C-walk: a full walk against the open alone, both in one process on the file in memory; its walk is C-scan's base.
 func (b *bench) cWalkOpen(c cBench, s int, f fileSet) {
 	b.t.Helper()
 	l := fields(b.t, start(b.t, command(c.harness, modeWalk, f.bin), "").stdout, modeWalk)[0]
 	b.t.Logf(cWalkFmt, c.name, s, time.Duration(l[keyOpenNS]), time.Duration(l[keyWalkNS]))
+	b.walked[fmt.Sprintf(memoFmt, c.name, s)] = l[keyWalkNS]
 	b.ratio(idCWalk, c.name, s, float64(l[keyWalkNS]), float64(l[keyOpenNS]), noBound)
 }
 
@@ -201,10 +200,15 @@ func (b *bench) cKept(c cBench, s int, f fileSet) {
 	b.check(idB6Context, c.name, s, float64(l[keySizeof]), noBound)
 }
 
-// cScan is C-scan: the 3-field scan of every row through Read against the driver's eager array; its views array and the C++ reader's are reported.
+// cScan is C-scan: the 3-field scan of every row through Read against the full walk of the same run (DECISIONS 792); the driver's eager and views arrays and the C++ reader are reported. A value without fields to scan is left out by name, `items` misses.
 func (b *bench) cScan(c cBench, s int, f fileSet) {
 	b.t.Helper()
 	if len(b.sub.scan) == 0 {
+		if b.real && b.word() != valueItems {
+			b.t.Logf(cScanSkipFmt, c.name, s)
+			return
+		}
+		b.check(idCScan, c.name, s, math.Inf(1), noBound)
 		return
 	}
 	run := func(mode string) map[string]int64 {
@@ -214,9 +218,15 @@ func (b *bench) cScan(c cBench, s int, f fileSet) {
 	scan, eager := run(modeScan3), run(modeArray)
 	cxx := fields(b.t, start(b.t, c.cxx.bin(modeScan, f.bin), "").stdout, modeScan)[0]
 	b.t.Logf(cScanFmt, c.name, s, time.Duration(scan[keyCPUNS]), time.Duration(eager[keyCPUNS]), time.Duration(eager[keyViewsNS]), c.cxx.name, time.Duration(cxx[keyCPUNS]))
-	b.ratio(idCScan, c.name, s, float64(scan[keyCPUNS]), float64(eager[keyCPUNS]), noBound)
+	b.ratio(idCScan, c.name, s, float64(scan[keyCPUNS]), float64(b.walked[fmt.Sprintf(memoFmt, c.name, s)]), noBound)
+	b.ratio(idCScanArray, c.name, s, float64(scan[keyCPUNS]), float64(eager[keyCPUNS]), noBound)
 	b.ratio(idCScanViews, c.name, s, float64(scan[keyCPUNS]), float64(eager[keyViewsNS]), noBound)
 	b.ratio(idCScanCxx, c.name, s, float64(scan[keyCPUNS]), float64(cxx[keyCPUNS]), noBound)
+}
+
+// word is the value of the run as `<package>/<value>`.
+func (b *bench) word() string {
+	return b.sub.data.Name + pathSep + b.sub.value.Name
 }
 
 // cLinear is B7: 100× against 10×, in the walk's CPU, the dirty growth's difference and the peak memory of the walk.
