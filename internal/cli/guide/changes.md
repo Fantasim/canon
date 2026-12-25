@@ -220,6 +220,30 @@ Re-check: `canon build`, then the code that held such an id as a string, convert
 an integer, or stored a C++ id's value as a position. `canon guide stable` has the shapes and
 how to turn a `@codes` enum and its table into one coded table.
 
+## What 0.5.3 changes
+
+C reads binary data files: `emit c { mode: data }` (`canon guide c`, "Data files"). Source stays
+`canon: "0.2"`.
+
+- `emit c` in `data` mode was `E8019` (`unbuilt`); now it builds, and writes `canon_c_bin.h` and
+  `canon_c_bin.c` beside `canon_c.h`. `embedded` is still `E8019`. The values need an `emit bin`
+  (`E8153`), and only tables, keyed lists and records are read (`E8015`). A map with dependent keys or
+  values is `E8019`, as in every `data` emit.
+- With a C `data` emit, a `#define` of a `canon_c_bin.h` name, an `Open` parameter name or a
+  container member name is `E8005`: rename the `#define`. A `#define` with the name of a view member
+  still builds: include the defines header after the generated headers.
+- As for the other data emits, `canon rename` keeps the old wire name of a field a C `data` emit
+  reaches (a `@json("…")` appears in the source), and one whose wire name starts with `_` is `W0004`.
+- C: a value passed as an id or an enum is judged as it is, never cut to the type of its code, so a
+  value no member holds no longer finds the member its low bits name. `baked` outputs change:
+  rebuild every file that includes a regenerated header. An optional field of a record that holds
+  nothing gains a presence reader, `..._Get<F>(view)`.
+- Go: a snapshot now looks up every ref into another of its values, map values and nested lists
+  included, so a file whose key names nothing there is refused (`noEntry`): rebuild the data files
+  together.
+- `canon rename` removes a positional wire name equal to the new name's default only on a field a
+  data or load output reaches; on any other field it stays.
+
 ## What 0.5.2 changes
 
 One new emit target, `c` (`canon guide c`), and one fix that can change a value. Source stays

@@ -66,7 +66,7 @@ emit json { out: "@gen/data/" }
 |---|---|---|
 | `go` | directory | `mode`, `package` (default: last element of `out`), `values`, `open` (`types` mode) |
 | `cpp` | directory | `mode`, `namespace` (default: package path with `::`; not in `defines` mode), `values` (not in `defines` mode), `open` (`types` mode) |
-| `c` | directory | `mode` (`baked`, default, or `types`), `values`, `prefix` (default: package path with `.` as `_`), `header` (`inline`, default, or `stable`): `canon guide c` |
+| `c` | directory | `mode` (`baked`, default, `data` or `types`), `values`, `prefix` (default: package path with `.` as `_`), `header` (`inline`, default, or `stable`): `canon guide c` |
 | `ts` | a `.ts` file | `mode`, `values`, `open` (`types` mode) |
 | `json` | a `.json` file (one value) or a directory (`<value>.json` each) | `values` |
 | `bin` | a directory (`<value>.cbin` each) | `values` |
@@ -95,9 +95,9 @@ emit json { out: "@gen/data/" }
 - Go needs `go_module` for the root holding `out` (`E8007`).
 - `values: []` is refused (`E8009`): omit `values` for every value.
 - Generated: `go` and `cpp` in `baked`, `data` and `types`, `cpp` in `defines` (its defines header
-  alone), `c` in `baked` and `types`, `ts`, `json`, `bin`, `view`.
+  alone), `c` in `baked`, `data` and `types`, `ts`, `json`, `bin`, `view`.
   `canon check` refuses what no generator builds, with a message naming the way out (`E8019`):
-  `embedded` in Go and C++ (use `baked` or `data`); `data` and `embedded` in C (use `baked`);
+  `embedded` in Go, C++ and C (use `baked` or `data`);
   what C does not take (`canon guide c`); legacy C++ structs
   (`@cpp(struct:)`); a dependent value decided through an optional, a record parameter, a ref
   into a `@reload` value or a ref into an enclosing record's table field (decide it by an enum
@@ -124,7 +124,7 @@ emit json { out: "@gen/data/" }
 |---|---|---|
 | `baked` (default) | values compiled into the binary | an id enum |
 | `embedded` | refused by `check` in this release (`E8019`); use `baked` or `data` | an id enum |
-| `data` | a separate binary data file written by `emit bin`, plus a reader that checks its schema identifier (not C) | strings (a coded table: its coded id) |
+| `data` | a separate binary data file written by `emit bin`, plus a reader that checks its schema identifier | strings (a coded table: its coded id) |
 | `types` | types plus a decoder per public record (Go `Decode<X>(raw)`); the runtime reads its own file, e.g. a `@text` file | strings (a coded table: its coded id) |
 | `defines` | C++ only: the `<last>.defines.gen.h` alone (no `namespace`, no `values`); no other package's cpp emit may use its types | — |
 

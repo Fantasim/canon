@@ -11,6 +11,7 @@ import (
 
 	canon "github.com/fantasim/canonlang/api"
 	"github.com/fantasim/canonlang/internal/diag"
+	"github.com/fantasim/canonlang/internal/testkit/cc"
 )
 
 const (
@@ -26,6 +27,10 @@ const (
 	binaryValues  = ", values: [items]"
 	binaryEmitBin = "emit bin { out: \"out/data/\"" + binaryValues + " }\n"
 	binaryCpp     = "emit cpp { out: \"out/cpp/\", mode: data" + binaryValues + " }\n"
+	binaryEmitC   = "emit c { out: \"out/c/\", mode: data" + binaryValues + " }\n"
+	binaryCDir    = "guide/binarydata/out/c"
+	binaryCGen    = "binarydata.gen.c"
+	binaryCSource = "load.c"
 )
 
 // binaryMistake is a row of `canon guide binary` section 7 (or section 4) applied to the example: edit gives the
@@ -119,4 +124,31 @@ func checkGuideSource(t *testing.T, dir string) []canon.Finding {
 		t.Fatal(err)
 	}
 	return res.Findings
+}
+
+// CODEGEN.md §8a.12 CBR-01: the C sample of `canon guide binary` compiles against the C of the topic's project.
+func TestGuideBinaryCCompiles(t *testing.T) {
+	var samples []string
+	for _, f := range fencesOf(binaryTopic, guideTexts(t)[binaryTopic]) {
+		if f.lang == "c" && strings.HasPrefix(f.body, "#include <stdio.h>") {
+			samples = append(samples, f.body)
+		}
+	}
+	files := guideProjects(t)[binaryTopic]
+	if len(samples) != 1 || files == nil {
+		t.Fatalf("%d C fences, project %v", len(samples), files != nil)
+	}
+	project := writeFiles(t, files)
+	source := filepath.Join(project, filepath.FromSlash(binaryFile))
+	if err := os.WriteFile(source, []byte(files[binaryFile]+binaryEmitC), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	buildGuideProject(t, project)
+	gen := filepath.Join(project, filepath.FromSlash(binaryCDir))
+	dir := writeFiles(t, map[string]string{binaryCSource: samples[0] + "\nint main(void) { return print_dagger(NULL, 0u) ? 1 : 0; }\n"})
+	for _, row := range cc.StandardRows(t) {
+		bin := filepath.Join(t.TempDir(), "load")
+		compileGuideC(t, row, slices.Concat(row.Flags, []string{"-I", gen, "-o", bin, filepath.Join(dir, binaryCSource),
+			filepath.Join(gen, binaryCGen), filepath.Join(gen, cDataBin)}))
+	}
 }

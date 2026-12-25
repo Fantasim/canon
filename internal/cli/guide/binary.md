@@ -3,7 +3,7 @@
 A package in `data` mode keeps its values out of the program: `emit bin` writes each of them to a
 binary file (`<value>.cbin`), and the generated reader checks the file and builds the rows from it.
 This topic chooses between the modes, moves a `@text` file and a `baked` package to `data`, gives
-two copies of one target two modes, loads the file in C++, Go and TypeScript, checks the move with
+two copies of one target two modes, loads the file in C++, Go, C and TypeScript, checks the move with
 `canon decode`, and lists the mistakes. The options of each emit are in `canon guide emit`.
 
 ## 1. Which mode
@@ -113,6 +113,7 @@ that writes the values, and `mode: data` on each copy that loads them at run tim
 ```canon fragment
 emit go { out: "out/go/", package: "binarydata" }
 emit cpp { out: "out/cpp/" }
+emit c { out: "out/c/" }
 emit ts { out: "out/ts/items.ts" }
 ```
 
@@ -122,6 +123,7 @@ becomes
 emit bin { out: "out/data/" }
 emit go { out: "out/go/", package: "binarydata", mode: data }
 emit cpp { out: "out/cpp/", mode: data }
+emit c { out: "out/c/", mode: data }
 emit ts { out: "out/ts/items.ts", mode: data }
 ```
 
@@ -131,6 +133,8 @@ emit ts { out: "out/ts/items.ts", mode: data }
 - `data` refuses a package-level precomputed fn (no parameter) and a lookup fn (finite parameters
   with at most 8,192 combinations, or a `ref` into a table): `E8013`. A `@text` fn is not one, and a
   translated fn (`export fn twice(x: Int) -> Int`) is accepted. Keep the others in a `baked` package.
+- C reads `data` too (`canon guide c`); its one source change from `baked` is a ref into a table
+  of the same package, a key instead of an id.
 
 ## 4. A copy that chooses its mode
 
@@ -149,7 +153,7 @@ copy that fetches the file.
   program that links both would hold two definitions of one class.
 - `json`, `bin`, `view` and `text` stay one emit per package (`E8002`).
 
-## 5. Loading in C++, Go and TypeScript
+## 5. Loading in C++, Go, C and TypeScript
 
 C++ `Items::Open(data, size, error)` takes bytes and does no I/O, `Items::Load(path, error)` reads a
 file; Go has `OpenItems(b)` and `LoadItems(path)`. Both check the whole file and read every row at
@@ -173,6 +177,36 @@ if err != nil {
 }
 if dagger, ok := items.Find("dagger"); ok {
 	fmt.Println(dagger.Price())
+}
+```
+
+C (`emit c { out: "out/c/", mode: data, values: [items] }` beside the others, `canon guide c`,
+"Data files") takes bytes too and does no I/O: the
+caller reads, maps or links the file, and the bytes stay alive and unchanged while the container
+is used. A row is read whole into a view. A value that takes a scratch has two more arguments
+and a `ScratchSize`; `items` here takes none. A refusal is `false`, with the same text from
+`canon_bin_render`.
+
+```c fragment
+#include <stdio.h>
+#include "binarydata.gen.h"
+
+static bool print_dagger(const uint8_t *bytes, size_t len) {
+    guide_binarydata_Items items;
+    guide_binarydata_ItemsRow row;
+    guide_binarydata_ItemView item;
+    canon_bin_error err;
+    if (!guide_binarydata_Items_Open(&items, bytes, len, &err)) {
+        char text[256];
+        canon_bin_render(&err, "items.cbin", text, sizeof text);
+        fprintf(stderr, "%s\n", text);
+        return false;
+    }
+    if (guide_binarydata_Items_Find(&items, canon_str_of("dagger"), &row)) {
+        guide_binarydata_Items_Read(&items, row, &item);
+        printf("%lld\n", (long long)item.price);
+    }
+    return true;
 }
 ```
 
