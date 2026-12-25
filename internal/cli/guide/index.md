@@ -31,7 +31,7 @@ length. A project is the directory holding `project.canon`.
 | `binary` | `data` mode: choosing it, moving a `@text` file or a `baked` package to binary data, a copy that chooses its mode, loading in C++, Go, C and TypeScript, `canon decode`, mistakes |
 | `formulas` | translated `export fn` in depth: what translates, lookups, `Float32`, conformance tests, porting a legacy formula with captured vectors |
 | `views-i18n` | views, the studio package, the JSON of the `tags` `positional` `enumRow` `cards` controls, translation files |
-| `changes` | what 0.4 changed in the meaning of existing source, the one-line `project.canon` edit and what to re-check; what 0.5 changes in generated code and files (the language is the same); what 0.5.1 adds (two targets, nothing else moves); what 0.5.2 changes (the C target) |
+| `changes` | what 0.4 changed in the meaning of existing source, the one-line `project.canon` edit and what to re-check; what 0.5 changes in generated code and files (the language is the same); what 0.5.1 adds (two targets, nothing else moves); what 0.5.2 changes (the C target); what 0.5.3 changes (C reads data files) |
 | `layers` | `amend`, layer files, `--layer`, runtime `input` fields |
 | `cli` | commands, value paths, the JSON of `check`, `explain`, `refs`, `graph`, `edit`, `rename` |
 | `errors` | reading a finding, common codes, edit refusals |

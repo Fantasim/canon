@@ -333,21 +333,22 @@ that `data` has no field getters.
 | | `baked` | `data` |
 |---|---|---|
 | Values are | constant data in the program; no RAM until touched | a `.cbin` file you read, map or link in |
-| Start | none | `Open`, which checks every byte |
-| One field of one row | a getter, 0.5 to 3.6 ns | `Find`, then `Read` of the whole row, 0.1 to 0.35 µs |
-| 3 fields of every row | about 10 µs | 3 to 5 ms |
+| Start | none | `Open` checks every byte: 6 to 9 ms |
+| One field of one row | a getter, 0.5 to 3.6 ns | `Find`, then `Read` of the row, 0.1 to 0.35 µs |
+| Every row | | `Read` of each, 5 to 7 ms |
+| 3 fields of every row | about 10 µs | 3 to 5 ms; from an array of your own, 3 to 10 µs |
+| RAM the reader keeps | none | 40 bytes for a table; it allocates nothing |
 | A value change | rebuild the program | replace the file; a change of shape is refused at `Open` |
 | Data you do not trust | not applicable | every byte is checked before any read |
 
-The figures are for tables of 7,696 rows, x86-64, `-O2`, gcc 15 and clang 21, on a shared 24-core machine under load. The two columns were measured on different tables: compare orders of
-magnitude only. The `data` table is a 1.1 MB file, whose `Open` takes 6 to 9 ms and a `Read` of
-every row 5 to 7 ms. The reader keeps 40 bytes for a table and allocates nothing.
+Times are orders of magnitude, for tables of 7,696 rows (`data`: a 1.1 MB file), x86-64, `-O2`,
+gcc 15 and clang 21.
 
 Choose `baked` when the values ship with the program and hot loops read its fields. Choose
 `data` when the values change apart from the program, come from outside (a download, a patch,
 a mod), should not be in the program image, or already sit in flash or a mapped file. When a
 loop reads a few fields of every row many times, copy those fields into an array of your own
-once, at start: the same three fields from such an array take 3 to 10 µs.
+once, at start.
 
 ## Data files: `emit c { mode: data }`
 
@@ -357,9 +358,6 @@ and the generated C checks that file and reads it. Ask for both:
 ```canon guide/cdata/shop.canon
 /// A shop that a C program reads from binary data files. `canon guide c` walks through it.
 package guide.cdata
-
-/// What an item is made of.
-enum Material { wood, iron, gold }
 
 /// Something a chest holds.
 record Drop {
@@ -375,38 +373,32 @@ record Item {
   name: String(1..)
   /// Price in gold.
   price: Int(0..) = 0
-  /// What it is made of.
-  material: Material = wood
-  /// Free words the search looks in.
+  /// Search words.
   tags: [String] = []
-  /// Other names; an entry may be empty.
+  /// Other names; one may be none.
   aliases: [String?] = []
-  /// What it gives.
-  drops: [Drop] = []
   /// Numbers by name.
   stats: {String: Int} = {}
-  /// A line for the shop window.
-  note: String?
-  /// The item it becomes.
+  /// What it holds.
+  drops: [Drop] = []
+  /// What it becomes.
   next: ref items?
 }
 
 /// Every item.
 let items: table Item = {
-  club { name: "Club", price: 5, tags: ["blunt"], next: dagger }
+  club { name: "Club", price: 5, next: chest }
   dagger {
     name: "Dagger"
     price: 40
-    material: iron
     tags: ["sharp", "small"]
     aliases: ["knife", none]
     stats: { "damage": 7 }
-    note: "Light."
   }
-  chest { name: "Chest", price: 900, material: gold, drops: [{ name: "coin", count: 20 }] }
+  chest { name: "Chest", price: 900, drops: [{ name: "coin", count: 20 }] }
 }
 
-/// What the server may change while it runs.
+/// What may change while the program runs.
 record Limits {
   /// The largest stack.
   maxStack: Int(1..) = 99
@@ -420,40 +412,34 @@ emit bin { out: "out/data/" }
 emit c { out: "out/c/", mode: data, prefix: "app" }
 ```
 
-Compile the package's `.gen.c` and one `canon_c_bin.c` per program, however many data packages it
-has (every data directory gets the same copy):
+Compile the package's `.gen.c` and one `canon_c_bin.c` per program (every data directory gets the
+same copy). Include a `.defines.gen.h` after the generated headers: a `#define` of it with a view
+member's name rewrites that member.
 
 ```sh
 cc -std=c99 -I out/c main.c out/c/cdata.gen.c out/c/canon_c_bin.c -o main
 ```
 
-A `#define` from a `.defines.gen.h` that has the name of a view member rewrites that member:
-include the defines header after the generated headers.
-
 ### Open
 
-A container is a variable of yours. `Open` fills it from bytes you give:
+A container is a variable of yours. `Open` fills it from bytes you give, not from a path:
 
-- `app_Items_Open(&items, bytes, len, ..., &err)` checks the whole file, then returns `true`.
-  A refused file returns `false`, sets `err` and leaves the container empty.
-- `canon_bin_render(&err, "items.cbin", text, sizeof text)` writes the reason. `err.code` and
-  `err.offset` say the same as numbers.
+- It checks the whole file and returns `true`; a refused file returns `false`, sets `err` and
+  leaves the container empty. `canon_bin_render` writes the reason; `err.code` and `err.offset`
+  say it as numbers.
 - A value whose rows hold a map, a keyed list, a nested table or a recursive type may take a
-  **scratch**: `ScratchSize` says how many bytes this file needs (never more than 4 for each byte
-  of the file, plus a fixed part for recursive types, as the header states beside `Open`). The buffer is free again when `Open`
-  returns, and `Open` allocates nothing. Too small a scratch is refused (`CANON_BIN_SCRATCH`).
-  Other values have no scratch parameters and no `ScratchSize`.
+  **scratch**: `ScratchSize` says how many bytes this file needs (at most 4 for each byte of the
+  file, plus a fixed part for recursive types, as the header states). It is free again when
+  `Open` returns; too small a one is refused (`CANON_BIN_SCRATCH`). Other values have neither.
 - **The bytes must stay alive and unchanged while you use the container.** Strings, lists and
-  maps point into them, and reads after `Open` trust them. Never write into a mapped
-  file: deploy a new file and `rename` it over the old one.
+  maps point into them, and reads after `Open` trust them. Never write into a mapped file:
+  deploy a new file and `rename` it over the old one.
 
-`Open` takes the bytes, not a path. Read the file into memory, map it, or link it into the
-program. The program below reads it:
+The program reads the files into memory:
 
 ```c fragment
 #include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
 #include "cdata.gen.h"
 
 /* The whole file in memory of the program's own. A failed read gives a length of 0, which Open refuses. */
@@ -481,21 +467,16 @@ static void print_refusal(const canon_bin_error *err, const char *file) {
 static uint32_t scratch[1024];
 static bool open_items(app_Items *items, const uint8_t *bytes, size_t len) {
     canon_bin_error err;
-    size_t need;
-    if (!app_Items_ScratchSize(bytes, len, &need, &err)) {
-        print_refusal(&err, "items.cbin");
-        return false;
-    }
-    if (need > sizeof scratch) return false;
-    if (!app_Items_Open(items, bytes, len, scratch, sizeof scratch, &err)) {
-        print_refusal(&err, "items.cbin");
-        return false;
-    }
-    return true;
+    size_t need = 0u;
+    if (app_Items_ScratchSize(bytes, len, &need, &err) && need <= sizeof scratch
+        && app_Items_Open(items, bytes, len, scratch, sizeof scratch, &err))
+        return true;
+    if (need <= sizeof scratch) print_refusal(&err, "items.cbin");
+    return false;
 }
 ```
 
-A mapped file costs no private memory and its pages are reclaimable:
+Or map a file, whose pages are reclaimable and cost no private memory:
 
 ```c fragment
 /* map.c */
@@ -506,174 +487,161 @@ A mapped file costs no private memory and its pages are reclaimable:
 #include <unistd.h>
 #include "cdata.gen.h"
 
-/* The file's pages, read-only; NULL and a length of 0 when it cannot be mapped. */
-const uint8_t *map_file(const char *path, size_t *len);
+const uint8_t *map_file(const char *path, size_t *len); /* NULL and a length of 0 on failure */
 const uint8_t *map_file(const char *path, size_t *len) {
-    struct stat info;
-    void *at = MAP_FAILED;
+    struct stat s;
     int fd = open(path, O_RDONLY);
-    *len = 0u;
-    if (fd < 0) return NULL;
-    if (fstat(fd, &info) == 0 && info.st_size > 0)
-        at = mmap(NULL, (size_t)info.st_size, PROT_READ, MAP_PRIVATE, fd, 0);
-    close(fd);
-    if (at == MAP_FAILED) return NULL;
-    *len = (size_t)info.st_size;
-    return at;
+    void *at = fd >= 0 && fstat(fd, &s) == 0 && s.st_size > 0
+        ? mmap(NULL, (size_t)s.st_size, PROT_READ, MAP_PRIVATE, fd, 0) : MAP_FAILED;
+    if (fd >= 0) close(fd);
+    *len = at == MAP_FAILED ? 0u : (size_t)s.st_size;
+    return at == MAP_FAILED ? NULL : at;
 }
 ```
 
-A linked file stays in flash or read-only memory. `xxd` writes it as an array; add `const`:
+Or link it in, so that it stays in flash or read-only memory. `xxd` writes it as an array (add
+`const`; no alignment is needed), and a rebuilt file of the same shape only relinks:
 
 ```sh
-xxd -i limits.cbin | sed 's/^unsigned/const unsigned/' > limits_cbin.h
+xxd -i items.cbin | sed 's/^unsigned/const unsigned/' > items_cbin.h
 ```
 
 ```c fragment
 /* rom.c */
 #include "cdata.gen.h"
-#include "limits_cbin.h" /* const unsigned char limits_cbin[] and limits_cbin_len */
+#include "items_cbin.h" /* const unsigned char items_cbin[] and items_cbin_len */
 
-/* The file is part of the program: nothing is read and nothing is copied. A reload value still opens by snapshot. */
-bool open_linked(app_Snapshot *snapshot, canon_bin_error *err);
-bool open_linked(app_Snapshot *snapshot, canon_bin_error *err) {
-    app_SnapshotBytes in;
-    in.limits = limits_cbin;
-    in.limits_len = limits_cbin_len;
-    return app_Snapshot_Open(snapshot, &in, err);
+/* The file is part of the program: nothing is read and nothing is copied. */
+bool open_linked(app_Items *items, canon_bin_error *err);
+bool open_linked(app_Items *items, canon_bin_error *err) {
+    static uint32_t scratch[1024];
+    return app_Items_Open(items, items_cbin, items_cbin_len, scratch, sizeof scratch, err);
 }
 ```
-
-The array needs no alignment: the reader never reads more than one byte at a time. A rebuilt
-file of the same shape only relinks.
 
 ### Read
 
 `At(items, i)` and `Find` give a row handle, and `Read(items, row, &view)` fills a view from it.
-A `data` emit has no field getters: `Read` the row once and take the fields you need from the
-view. A value that is a record has no rows: `Read(v, &view)`.
+A `data` emit has no field getters: `Read` the row once and take the fields from the view. A
+value that is a record has no rows: `Read(v, &view)`.
 
 ```c fragment
 static void print_str(const char *label, canon_str s) {
     printf("%s=%.*s\n", label, (int)s.len, s.ptr);
 }
 
-/* Find the row, then Read it whole. An optional field has a Get on the view. */
-static void read_one(const app_Items *items) {
-    app_ItemsRow row;
-    app_ItemView item;
-    canon_str note, other;
+/* A list of strings has a cursor. */
+static void show_tags(const app_Items *items, canon_list tags) {
     canon_cursor c;
     canon_str tag;
-    uint32_t i, at;
+    app_Items_Tags_Begin(items, tags, &c);
+    while (app_Items_Tags_Next(items, &c, &tag)) print_str("tag", tag);
+}
+
+/* A list of optional values has only At, which answers false for an empty one. */
+static void show_aliases(const app_Items *items, canon_list aliases) {
+    canon_str alias;
+    uint32_t i;
+    for (i = 0u; i < app_Items_Aliases_Len(items, aliases); ++i) {
+        if (app_Items_Aliases_At(items, aliases, i, &alias)) print_str("alias", alias);
+        else puts("alias=(none)");
+    }
+}
+
+/* A map is searched by its key. */
+static void show_damage(const app_Items *items, canon_map stats) {
+    uint32_t at;
+    if (app_Items_Stats_Find(items, stats, canon_str_of("damage"), &at))
+        printf("damage=%lld\n", (long long)app_Items_Stats_ValueAt(items, stats, at));
+}
+
+/* Find the row, then Read it whole. */
+static void show_item(const app_Items *items) {
+    app_ItemsRow row;
+    app_ItemView item;
     if (!app_Items_Find(items, canon_str_of("dagger"), &row)) return;
     app_Items_Read(items, row, &item);
     print_str("name", item.name);
-    printf("price=%lld material=%d\n", (long long)item.price, (int)item.material);
-    if (app_ItemView_GetNote(&item, &note)) print_str("note", note);
-
-    /* A list of strings has a cursor. */
-    app_Items_Tags_Begin(items, item.tags, &c);
-    while (app_Items_Tags_Next(items, &c, &tag)) print_str("tag", tag);
-
-    /* A list of optional values has no cursor: only At, which answers false for an empty one. */
-    for (i = 0u; i < app_Items_Aliases_Len(items, item.aliases); ++i) {
-        if (app_Items_Aliases_At(items, item.aliases, i, &other)) print_str("alias", other);
-        else puts("alias=(none)");
-    }
-
-    /* A map is searched by its key. */
-    if (app_Items_Stats_Find(items, item.stats, canon_str_of("damage"), &at))
-        printf("damage=%lld\n", (long long)app_Items_Stats_ValueAt(items, item.stats, at));
+    printf("price=%lld\n", (long long)item.price);
+    show_tags(items, item.tags);
+    show_aliases(items, item.aliases);
+    show_damage(items, item.stats);
 }
 
-/* A ref is a key: the program looks it up with the target's Find. A list of records fills a view. */
-static void read_refs_and_records(const app_Items *items) {
-    app_ItemsRow row, target;
-    app_ItemView item, next;
-    app_DropView drop;
+/* A list of records fills a view for each. */
+static void show_drops(const app_Items *items, canon_list drops) {
     canon_cursor c;
+    app_DropView drop;
+    app_Items_Drops_Begin(items, drops, &c);
+    while (app_Items_Drops_Next(items, &c, &drop))
+        printf("drop=%.*s x%u\n", (int)drop.name.len, drop.name.ptr, (unsigned)drop.count);
+}
+
+/* A ref is a key: look it up with the target's Find. An optional field has a Get on the view. */
+static void follow_ref(const app_Items *items) {
+    app_ItemsRow row;
+    app_ItemView item, next;
     canon_str key;
-    if (app_Items_Find(items, canon_str_of("club"), &row)) {
-        app_Items_Read(items, row, &item);
-        if (app_ItemView_GetNext(&item, &key) && app_Items_Find(items, key, &target)) {
-            app_Items_Read(items, target, &next);
-            print_str("club becomes", next.name);
-        }
-    }
-    if (app_Items_Find(items, canon_str_of("chest"), &row)) {
-        app_Items_Read(items, row, &item);
-        app_Items_Drops_Begin(items, item.drops, &c);
-        while (app_Items_Drops_Next(items, &c, &drop))
-            printf("drop=%.*s x%u\n", (int)drop.name.len, drop.name.ptr, (unsigned)drop.count);
+    if (!app_Items_Find(items, canon_str_of("club"), &row)) return;
+    app_Items_Read(items, row, &item);
+    if (app_ItemView_GetNext(&item, &key) && app_Items_Find(items, key, &row)) {
+        app_Items_Read(items, row, &next);
+        print_str("club becomes", next.name);
+        show_drops(items, next.drops);
     }
 }
 
-/* A row handle is opaque: two name the same row when their bytes do. */
-static void walk_all(const app_Items *items) {
-    app_ItemsRow row, found;
-    uint32_t i;
-    for (i = 0u; i < app_Items_Len(items); ++i) {
-        row = app_Items_At(items, i);
-        if (app_Items_Find(items, app_Items_Key(items, row), &found) && memcmp(&row, &found, sizeof row) == 0)
-            print_str("key", app_Items_Key(items, row));
-    }
-}
-
-/* A loop that reads one field of every row many times keeps its own array of it, built once. */
-#define MAX_ITEMS 64u
-static int64_t prices[MAX_ITEMS];
-
-static void copy_prices(const app_Items *items) {
+/* Every row: At, then Key and Read. The prices are copied once: a loop that runs often reads the array. */
+static int64_t prices[64];
+static void walk(const app_Items *items) {
     app_ItemView item;
-    uint32_t i;
+    app_ItemsRow row;
     int64_t total = 0;
-    if (app_Items_Len(items) > MAX_ITEMS) return;
-    for (i = 0u; i < app_Items_Len(items); ++i) {
-        app_Items_Read(items, app_Items_At(items, i), &item);
+    uint32_t i, n = app_Items_Len(items) < 64u ? app_Items_Len(items) : 64u;
+    for (i = 0u; i < n; ++i) {
+        row = app_Items_At(items, i);
+        app_Items_Read(items, row, &item);
+        print_str("key", app_Items_Key(items, row));
         prices[i] = item.price;
     }
-    for (i = 0u; i < app_Items_Len(items); ++i) total += prices[i];
+    for (i = 0u; i < n; ++i) total += prices[i];
     printf("total=%lld\n", (long long)total);
 }
 ```
 
 What surprises:
 
-- A row handle is opaque. Compare two with `memcmp`.
+- A row handle is opaque: `memcmp(&a, &b, sizeof a) == 0` says whether two name the same row.
 - A `canon_str` has a length and no NUL.
-- `At` on a list of integers, strings or records is slow: element `i` is reached by stepping
-  over the ones before it, so a loop of `At` is quadratic. Walk a list with its cursor (`Begin`,
-  `Next`), which every list of plain values or records has. A list of optional values or
-  optional records has no cursor: use `At` (or `ReadAt`).
-- `Find` on a map, and `At` and `KeyAt` of a map, are linear. Walk a map with its cursor too.
-- A ref is a key, not a pointer: look it up with the target's `Find`. A ref into a table of the
-  same package that is not coded is a `canon_str` here and an id in `baked`, so `Get(v, id)` becomes
-  `Find(v, key, &row)`. That is the one change in your source when you switch modes (rebuild
-  against the new header). `Get` and `GetId` exist in `data` mode for coded tables only.
+- `At` on a list of integers, strings or records steps over the elements before it, so a loop of
+  `At` is quadratic. Walk with the cursor (`Begin`, `Next`), which every list of plain values or
+  records has. A list of optional values or records has none: use `At` (or `ReadAt`).
+- `Find`, `At` and `KeyAt` of a map are linear: walk a map with its cursor too.
+- A ref is a key, not a pointer. A ref into a table of the same package that is not coded is a
+  `canon_str` here and an id in `baked`, so `Get(v, id)` becomes `Find(v, key, &row)`: that is the
+  one change in your source when you switch modes (and rebuild against the new header). `Get` and
+  `GetId` exist in `data` mode for coded tables only.
 - A literal union gives its text only.
-- A `.gen.c` that has a getter returning `double` or `float` (a list of `Float`) does not
-  compile with the -mgeneral-regs-only option of aarch64 compilers; `canon_c_bin.c` compiles with it.
+- A `.gen.c` with a getter returning `double` or `float` (a list of `Float`) does not compile with
+  the -mgeneral-regs-only option of aarch64 compilers; `canon_c_bin.c` compiles with it.
 
 ### Snapshot
 
 `@reload` values have no `Open` of their own: `app_Snapshot_Open` opens them all, from one
-`app_SnapshotBytes`, and checks the refs between them. If a value of the snapshot takes a
-scratch, `app_Snapshot_Open` takes it too, and `app_Snapshot_ScratchSize` gives the largest
-need. There is no store: to reload, open a new snapshot over the new bytes and swap your own
-pointer; keep the old one and its bytes while a reader uses them.
+`app_SnapshotBytes`, and checks the refs between them. Its bytes may be linked the same way. If a
+value takes a scratch, so does this `Open`, and `app_Snapshot_ScratchSize` gives the largest need.
+There is no store: to reload, open a new snapshot over the new bytes and swap your own pointer,
+keeping the old one while a reader uses it. A ref into another file is checked only when a
+snapshot opens both.
 
 ```c fragment
-/* @reload values are opened together, from one set of bytes: all of them or none. */
 static void read_snapshot(void) {
     app_Snapshot snapshot;
     app_SnapshotBytes in;
     app_LimitsView limits;
     canon_bin_error err;
-    size_t len;
-    uint8_t *bytes = read_file("limits.cbin", &len);
+    uint8_t *bytes = read_file("limits.cbin", &in.limits_len);
     in.limits = bytes;
-    in.limits_len = len;
     if (app_Snapshot_Open(&snapshot, &in, &err)) {
         app_Limits_Read(app_Snapshot_Limits(&snapshot), &limits);
         printf("maxStack=%lld\n", (long long)limits.maxStack);
@@ -692,10 +660,9 @@ int main(void) {
         free(bytes);
         return 1;
     }
-    read_one(&items);
-    read_refs_and_records(&items);
-    walk_all(&items);
-    copy_prices(&items);
+    show_item(&items);
+    follow_ref(&items);
+    walk(&items);
     read_snapshot();
 
     /* One changed byte refuses the whole file, and Open leaves the container empty. */
@@ -713,14 +680,13 @@ The program prints (the last two lines: a changed byte):
 
 ```text fragment
 name=Dagger
-price=40 material=1
-note=Light.
+price=40
 tag=sharp
 tag=small
 alias=knife
 alias=(none)
 damage=7
-club becomes=Dagger
+club becomes=Chest
 drop=coin x20
 key=club
 key=dagger
@@ -731,24 +697,20 @@ refused: items.cbin: byte 128: the checksum of chunk 0 does not match; rebuild o
 rows=0
 ```
 
-Each value is one file. A ref into another file is checked only when a snapshot opens both;
-otherwise `Find` may return `false`.
-
 ### Sizes
 
-- **Stack.** The header states, beside each `Open` and `ScratchSize`, the most stack it takes at
-  `-O2` or `-Os` (1,088 bytes for `app_Items_Open` here). A value of a recursive type also needs
-  about 4 KB in each accessor that steps over it; the header says so.
-- **Code.** `canon_c_bin.c` is about 10 KB of code and 13 KB of read-only data at `-O2`, 7 KB and
-  13 KB at `-Os` (x86-64, gcc 15). Use `-Os` for the generated `.gen.c` on a small target, and
-  drop the values you never open at link time with the flags of "Leave out what you do not read".
-- `-DCANON_BIN_NO_TEXT` removes the messages and `canon_bin_render`: a refusal is then `code`
-  and `offset`. `-DCANON_BIN_CRC_SMALL` swaps the 8 KB checksum tables for a 64-byte one, and the
-  checksum is then about 12 times slower. With both, the runtime has 64 bytes of read-only data.
-  Define them for every file.
+- **Stack.** The header states the most stack each `Open` and `ScratchSize` takes at `-O2` or `-Os`
+  (1,088 bytes for `app_Items_Open`). A value of a recursive type needs about 4 KB more in each
+  accessor that steps over it.
+- **Code.** `canon_c_bin.c`: about 10 KB of code and 13 KB of read-only data at `-O2`, 7 KB and
+  13 KB at `-Os` (x86-64, gcc 15). On a small target use `-Os` for the `.gen.c` too, and drop the
+  values you never open with the flags of "Leave out what you do not read".
+- `-DCANON_BIN_NO_TEXT` removes the messages and `canon_bin_render` (a refusal is then `code` and
+  `offset`); `-DCANON_BIN_CRC_SMALL` swaps the 8 KB checksum tables for 64 bytes, about 12 times
+  slower. With both, the runtime has 64 bytes of read-only data. Define them for every file.
 
 ### A freestanding target
 
 The reader includes only `canon_c.h` and freestanding headers: no `string.h`, no allocation, no
-global state. The trap rules above hold. A compiler may still emit calls to `memcpy`, `memmove`,
-`memset` and `memcmp`: on a toolchain other than gcc and clang, supply those four.
+global state. The trap rules above hold. A compiler may still emit calls to `memcpy`,
+`memmove`, `memset` and `memcmp`: on a toolchain other than gcc and clang, supply those four.
