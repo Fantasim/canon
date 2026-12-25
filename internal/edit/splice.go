@@ -152,11 +152,12 @@ func (d *canonDiff) leftOut(old, nw *value.Record, i int, lit *syntax.BraceLit, 
 		}
 		return nil
 	}
-	dv, ok := d.a.defaultOf(nw, i)
-	switch {
-	case fi == nil && nw.Fields[i] != nil:
+	if fi == nil && nw.Fields[i] != nil {
 		return nil // the spread supplies it: the operation set no default here (W9, M6)
-	case !ok || sameValue(old.Fields[i], dv):
+	}
+	dv := d.a.filled(nw).Fields[i]
+	switch {
+	case dv == nil || sameValue(old.Fields[i], dv):
 		return nil
 	case fi != nil:
 		return d.value(old.Fields[i], dv, syntax.Unparen(fi.Value))

@@ -163,7 +163,7 @@ func renamedTo(op Operation) (string, bool) {
 	case Key:
 		seg = Seg{Kind: SegKey, Key: textKey(string(k))}
 	case Source:
-		seg = Seg{Kind: SegKey, Key: textKey(strings.Trim(string(k), wordQuote))} // wordKeyLit's
+		seg = Seg{Kind: SegKey, Key: textKey(strings.Trim(string(k), wordQuote))} // keyBack's
 	default:
 		return "", false
 	}
@@ -211,7 +211,7 @@ func (c *undoCheck) restoreFields(res resolution, p Path, rec *value.Record) []O
 			continue
 		}
 		fp := childPath(res.Canonical, Seg{Kind: SegField, Name: f.Name})
-		if !rec.Set[i] && hasDefault(f) {
+		if !toWrite(rec, i) && hasDefault(f) {
 			out = append(out, Operation{Kind: OpReset, Path: fp})
 			continue
 		}

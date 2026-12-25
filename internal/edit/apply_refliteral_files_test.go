@@ -69,8 +69,8 @@ func TestRenameEntryBesideLiteral(t *testing.T) {
 	}
 }
 
-// DECISIONS 790, API.md E22, E25: the Undo of a map entry whose key's string is a literal, which no JSON key names, is a Set of
-// the map; where that would lose a name of it, or a layer's line names the entry, the entry alone comes back, by its word.
+// DECISIONS 790, API.md E22, E23, E25: the Undo of a map entry whose key's string is a literal is the plain inverse, its key
+// Canon text, also read back from its JSON form: every file comes back, names in the map and layer lines too.
 func TestUndoOfRefKeyBesideLiteral(t *testing.T) {
 	t.Parallel()
 	const constant, line = "\n/// A size.\nconst num = 5\n", besideLayer + "  s: one\n  k[all]: 3\n}\n"
@@ -79,9 +79,9 @@ func TestUndoOfRefKeyBesideLiteral(t *testing.T) {
 		op                  edit.Operation
 		kind                edit.Op
 	}{
-		{"a Remove", "k: { all: 1, one: 2 }", "", removeAt("plan.k[all]"), edit.OpSet},
+		{"a Remove", "k: { all: 1, one: 2 }", "", removeAt("plan.k[all]"), edit.OpAddEntry},
 		{"a Remove beside a name", "k: { all: 1, one: num }", "", removeAt("plan.k[all]"), edit.OpAddEntry},
-		{"a Rename", "k: { all: 1, one: 2 }", "", renameAt("plan.k[all]", edit.Key("two")), edit.OpSet},
+		{"a Rename", "k: { all: 1, one: 2 }", "", renameAt("plan.k[all]", edit.Key("two")), edit.OpRename},
 		{"a Rename beside a name", "k: { all: 1, one: num }", "", renameAt("plan.k[all]", edit.Key("two")), edit.OpRename},
 		{"a Rename a layer's line names", "k: { all: 1, one: 2 }", line, renameAt("plan.k[all]", edit.Key("two")), edit.OpRename},
 	} {
@@ -93,10 +93,10 @@ func TestUndoOfRefKeyBesideLiteral(t *testing.T) {
 		if !ok {
 			continue
 		}
-		if plan.Undo[0].Kind != c.kind {
-			t.Errorf("DECISIONS 790, API.md E25, %s: the Undo is %+v, want kind %v first", c.name, plan.Undo, c.kind)
+		if u := plan.Undo[0]; u.Kind != c.kind || u.Key != edit.Source("all") {
+			t.Errorf("DECISIONS 790, API.md E25, %s: the Undo is %+v, want kind %v first, its key a Source", c.name, plan.Undo, c.kind)
 		}
-		if _, back, ok := applyIn(t, c.name+", Undo", after, undoView{}, plan.Undo); ok {
+		if _, back, ok := applyIn(t, c.name+", Undo", after, undoView{}, asJSON(t, c.name, plan.Undo)); ok {
 			sameFiles(t, c.name+", Undo", fs, back)
 		}
 	}
@@ -136,6 +136,26 @@ func TestLayerLineRefBesideLiteral(t *testing.T) {
 	}
 	old := besideFile("k: { all: 1 }", besideHidden, "dev.layer.canon", besideLayer+"  w: all\n}\n")
 	besideRefused(t, "the Undo of a line", open(t, old, []string{"dev"}, "dev", "d"), []edit.Operation{setAt("plan.w", edit.Key("one"))}, "value")
+}
+
+// API.md W11, E22, E25; DECISIONS 790: an edit layer's line taken away comes back under its key, the ref's word where a string
+// would be the literal.
+func TestUndoOfLayerLineBesideLiteral(t *testing.T) {
+	t.Parallel()
+	view := undoView{[]string{"dev"}, "dev"}
+	for _, line := range []string{"  k[all]: 5\n", "  k[\"all\"]: 5\n"} {
+		fs := besideFile("k: { one: 1 }", "", "dev.layer.canon", besideLayer+"  s: one\n"+line+"}\n")
+		path := "plan." + strings.TrimSuffix(strings.TrimSpace(line), ": 5")
+		for _, op := range []edit.Operation{removeAt(path), {Kind: edit.OpReset, Path: path}} {
+			plan, after, ok := applyIn(t, path, fs, view, []edit.Operation{op})
+			if !ok {
+				continue
+			}
+			if _, back, ok := applyIn(t, path+", Undo", after, view, asJSON(t, path, plan.Undo)); ok {
+				sameIn(t, "API.md E25, "+path+", Undo", fs, back, []string{"dev"})
+			}
+		}
+	}
 }
 
 const besideRows = "\n/// A row.\nrecord Row {\n  /// Its wave.\n  w: ref waves | \"all\" | \"lone\"\n}\n\n/// The rows.\n@files(\"{id}.canon\")\nlet rows: table Row = {}\n"

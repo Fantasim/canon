@@ -45,8 +45,8 @@ var fitCodes = map[diag.Code]bool{
 // jsonMembers are the members of an operation's JSON form (API.md §8.8), in writing order.
 var jsonMembers = [...]jsonMember{
 	iOp: {"op", mOp, readOp}, iPath: {opPathName, mPath, readPath}, iIndex: {"index", mIndex, readIndex},
-	iKey: {opKeyName, mKey, readKey}, iCase: {opCaseName, mCase, readCase}, iValue: {"value", mValue, readValue},
-	iSource: {"source", mValue, readSource}, iName: {opNameName, mName, readName},
+	iKey: {opKeyName, mKey, readKey}, iKeySource: {"keySource", mKey, readKeySource}, iCase: {opCaseName, mCase, readCase},
+	iValue: {"value", mValue, readValue}, iSource: {"source", mValue, readSource}, iName: {opNameName, mName, readName},
 }
 
 // recheckCodes are the wire findings about a value, not its static shape: the re-check reports

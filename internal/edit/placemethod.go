@@ -91,14 +91,37 @@ func segmentWord(v value.Value) string {
 	return v.CanonText()
 }
 
-// filled is rec with each field it leaves out at its default, computed from the fields before it
-// (API.md E6, N2): the entry a template's method runs on.
+// filled is rec with each field it leaves out at its default, computed from the fields before it, and so each record in it
+// (API.md E6, N2): the entry a template's method runs on, the record another field's default reads (`h: Int = g.i`).
 func (a *applier) filled(rec *value.Record) *value.Record {
 	full := &value.Record{T: rec.T, Fields: slices.Clone(rec.Fields), Set: slices.Clone(rec.Set), Ident: rec.Ident, P: rec.P}
 	for i, f := range full.Fields {
 		if f == nil {
 			full.Fields[i], _ = a.defaultOf(full, i)
+			continue
 		}
+		full.Fields[i] = a.filledIn(f)
 	}
 	return full
+}
+
+// filledIn is v with every record it holds filled.
+func (a *applier) filledIn(v value.Value) value.Value {
+	switch x := v.(type) {
+	case *value.Record:
+		return a.filled(x)
+	case *value.List:
+		return &value.List{T: x.T, Elems: a.filledAll(x.Elems), P: x.P}
+	case *value.Map:
+		return &value.Map{T: x.T, Keys: x.Keys, Vals: a.filledAll(x.Vals), P: x.P}
+	}
+	return v
+}
+
+func (a *applier) filledAll(vs []value.Value) []value.Value {
+	out := make([]value.Value, len(vs))
+	for i, v := range vs {
+		out[i] = a.filledIn(v)
+	}
+	return out
 }

@@ -42,13 +42,16 @@ func (ty Typer) Value(ctx context.Context, lit Lit, t types.Type) (value.Value, 
 	return v, nil
 }
 
-// Key is lit typed as a key of type kt: a map key, a table entry's key (String) or a new key
-// of Rename, where a PathKey is read as a path key (API.md E25, P1, P2).
+// Key is lit typed as a key of type kt: a map key, a table entry's key (String) or a new key of Rename, where a PathKey is
+// read as a path key, a Source as a map literal's key: a word, a string or an integer (API.md E25, P1, P2).
 func (ty Typer) Key(ctx context.Context, lit Lit, kt types.Type) (value.Value, error) {
 	if ty.Host == nil {
 		return nil, ErrNoHost
 	}
 	tc := &typing{ctx: ctx, ty: ty, fr: ty.frame()}
+	if text, ok := lit.(Source); ok && !keyToken(text) {
+		return nil, tc.mismatch(lit, kt, detailNotKey)
+	}
 	return tc.key(lit, kt)
 }
 

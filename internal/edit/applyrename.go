@@ -68,13 +68,10 @@ func (x *opCtx) renameTo(parent, old, k value.Value, kt types.Type) error {
 			return err
 		}
 	}
-	base := len(r.text)
 	if err := r.layerKeys(); err != nil {
 		return err
 	}
-	if err := x.renameBack(parent, old, renamed, len(r.text) > base); err != nil {
-		return err
-	}
+	x.renameBack(parent, old, renamed)
 	if err := r.cascade(cascades); err != nil {
 		return err
 	}
@@ -254,6 +251,8 @@ func (r *renaming) tokenText(f *syntax.File, n syntax.Node) (string, error) {
 	case *syntax.Ident: // a map literal's word key, read as the key's type reads a value (TYPES.md 4.1)
 		if _, kt := r.x.a.snap.mapItemOf(f, x); kt != nil && isWord(word) {
 			return r.x.a.snap.scopeOf(f, x).keyText(value.Key{S: word}, kt, word), nil
+		} else if kt != nil {
+			return quoted(r.to), nil // the whole item is written again (canonToken)
 		}
 	}
 	if !isWord(word) {

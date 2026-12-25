@@ -314,7 +314,7 @@ func TestRefBesideLiteralRefused(t *testing.T) {
 		{"AddEntry, a key", "k: { one: 1 }", addKeyAt("plan.k", edit.Source("all"), edit.Int(1)), "value", ""},
 		{"SetCase, a kept field", "act: go { w: all }", edit.Operation{Kind: edit.OpSetCase, Path: "plan.act", Case: "stay"}, "value", ""},
 		{"the Undo of a Rename", "w: all", renameAt("waves.all", edit.Key("max")), "  d: [ref waves | \"all\" | \"lone\"] = [", "all"}, // the first place
-		{"the Undo of a Rename of a map entry", "k: { all: 1 }", renameAt("plan.k[all]", edit.Key("one")), "value", ""},
+		{"the Undo of a Rename of a map entry", "k: { all: 1 }", renameAt("plan.k[all]", edit.Key("one")), "  k: { ", "all"},
 		{"the Undo of a Set", "w: all", setAt("plan.w", edit.Key("one")), "value", ""},
 		{"the Undo of a Set of a list", "l: [all, one]", setAt("plan.l", edit.Source("[one]")), "value", ""},
 		{"the Undo of a Remove", "l: [all, one]", removeAt("plan.l[0]"), "value", ""},

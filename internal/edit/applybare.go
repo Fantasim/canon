@@ -265,7 +265,10 @@ func (a *applier) checkedUndo(ops []Operation, touched []string) ([]Operation, e
 	undo, err := a.verifiedUndo(ops, touched)
 	switch {
 	case err == nil:
-		return undo, a.undoReplayed(undo)
+		if err := a.undoReplayed(undo); err != nil {
+			return nil, err
+		}
+		return undo, undoPrints(undo)
 	case a.beside && errors.Is(err, errUndoUnverified):
 		if refused := a.undoReplayed(ops); refused != nil {
 			return nil, refused

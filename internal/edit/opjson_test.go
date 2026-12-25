@@ -38,6 +38,11 @@ func TestOpJSONReads(t *testing.T) {
 		{`{"op": "rename", "path": "rows[7]", "key": -3}`, edit.Operation{Kind: edit.OpRename, Path: "rows[7]", Key: edit.IntKey(-3)}},
 		{`{"op": "reset", "path": "config.server.port"}`, edit.Operation{Kind: edit.OpReset, Path: "config.server.port"}},
 		{`{"op": "set", "path": "config.paths.iconDir", "value": null}`, edit.Operation{Kind: edit.OpSet, Path: "config.paths.iconDir", Value: edit.None{}}},
+		{`{"op": "rename", "path": "d:m.max", "keySource": "all"}`, edit.Operation{Kind: edit.OpRename, Path: "d:m.max", Key: edit.Source("all")}},
+		{
+			`{"op": "addEntry", "path": "m", "keySource": "\"a b\"", "source": "7"}`,
+			edit.Operation{Kind: edit.OpAddEntry, Path: "m", Key: edit.Source(`"a b"`), Value: edit.Source("7")},
+		},
 		{`{"path": "a", "op": "remove"}`, edit.Operation{Kind: edit.OpRemove, Path: "a"}},
 		{`{"op": "retire", "path": "a"}`, edit.Operation{Kind: edit.OpRetire, Path: "a"}},
 		{`{"op": "unretire", "path": "a"}`, edit.Operation{Kind: edit.OpUnretire, Path: "a"}},
@@ -54,9 +59,9 @@ func TestOpJSONReads(t *testing.T) {
 	}
 }
 
-// API.md E24: `value` and `source` never both; a member no op has, a member given twice, a
-// member the op does not take or needs and lacks, an unknown op, a key or index of the wrong
-// kind are refused.
+// API.md E24, E25: `value` and `source`, `key` and `keySource` never both; a member no op has, a
+// member given twice, a member the op does not take or needs and lacks, an unknown op, a key or
+// index of the wrong kind are refused.
 func TestOpJSONRefuses(t *testing.T) {
 	for _, in := range []string{
 		`{"op": "set", "path": "a", "value": 1, "source": "1"}`,
@@ -71,6 +76,12 @@ func TestOpJSONRefuses(t *testing.T) {
 		`{"op": "delete", "path": "a"}`,
 		`{"op": "rename", "path": "a", "key": 1.5}`,
 		`{"op": "rename", "path": "a", "key": true}`,
+		`{"op": "rename", "path": "a", "key": "b", "keySource": "b"}`,
+		`{"op": "rename", "path": "a", "keySource": "b", "key": "b"}`,
+		`{"op": "rename", "path": "a", "keySource": "b", "keySource": "b"}`,
+		`{"op": "rename", "path": "a", "keySource": 3}`,
+		`{"op": "rename", "path": "a"}`,
+		`{"op": "remove", "path": "a", "keySource": "b"}`,
 		`{"op": "move", "path": "a", "index": "0"}`,
 		`{"op": "move", "path": "a", "index": 1e2}`,
 		`{"op": "add", "path": "a", "source": 1}`,
@@ -87,7 +98,7 @@ func TestOpJSONRefuses(t *testing.T) {
 }
 
 // API.md E26: a FromJSON is written as `value`, compacted; a Source as `source`, as given; a
-// key as a JSON string or integer (E25); members in the order of the spec's example.
+// key as a JSON string or integer, a Source one as `keySource` (E25); members in the order of the spec's example.
 func TestOpJSONWrites(t *testing.T) {
 	cases := []struct {
 		op   edit.Operation
@@ -100,6 +111,11 @@ func TestOpJSONWrites(t *testing.T) {
 		},
 		{edit.Operation{Kind: edit.OpAddEntry, Path: "m", Key: edit.Member("red"), Value: edit.None{}}, `{"op":"addEntry","path":"m","key":"red","source":"none"}`},
 		{edit.Operation{Kind: edit.OpRename, Path: "r[7]", Key: edit.IntKey(8)}, `{"op":"rename","path":"r[7]","key":8}`},
+		{edit.Operation{Kind: edit.OpRename, Path: "m.max", Key: edit.Source("all")}, `{"op":"rename","path":"m.max","keySource":"all"}`},
+		{
+			edit.Operation{Kind: edit.OpAddEntry, Path: "m", Key: edit.Source("`true`"), Value: edit.FromJSON("1")},
+			"{\"op\":\"addEntry\",\"path\":\"m\",\"keySource\":\"`true`\",\"value\":1}",
+		},
 		{edit.Operation{Kind: edit.OpMove, Path: "xs[1]"}, `{"op":"move","path":"xs[1]","index":0}`},
 		{edit.Operation{Kind: edit.OpSetCase, Path: "e", Case: "dot"}, `{"op":"setCase","path":"e","case":"dot"}`},
 	}
@@ -150,6 +166,8 @@ var roundTripOps = []edit.Operation{
 	{Kind: edit.OpInsert, Path: "xs", Index: 3, Value: edit.FromJSON(`[1,"a"]`)},
 	{Kind: edit.OpAddEntry, Path: "m", Key: edit.PathKey("k \"q\""), Value: edit.Source(`"é\n"`)},
 	{Kind: edit.OpRename, Path: "r[7]", Key: edit.IntKey(-8)},
+	{Kind: edit.OpRename, Path: "m.max", Key: edit.Source("all")},
+	{Kind: edit.OpAddEntry, Path: "m", Key: edit.Source(`"k \"q\""`), Value: edit.FromJSON(`1`)},
 	{Kind: edit.OpSetCase, Path: "e", Case: "circle", Value: edit.FromJSON(`{"r":2}`)},
 	{Kind: edit.OpReset, Path: `m["a b"]`},
 	{Kind: edit.OpRetire, Path: "t.x"},

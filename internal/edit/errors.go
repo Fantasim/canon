@@ -358,6 +358,7 @@ const (
 	detailOtherType   = "its qualifier names another type than the one expected"
 	detailRange       = "integer out of range"
 	detailNameKey     = "a bare name keys only an enum or a ref"
+	detailNotKey      = "a key given as Canon text is a word, a string or an integer"
 	detailUndecoded   = "not decodable"
 	detailInput       = "an input field has no value to give: "
 	detailDeep        = "nested too deep"

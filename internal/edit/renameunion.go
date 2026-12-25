@@ -15,27 +15,15 @@ func (s *Snapshot) besideRef(k value.Value) bool {
 	return texts[k.CanonText()] || err == nil && texts[word]
 }
 
-// renameBack is the inverse of a Rename: a Rename back, which cascades as this one does; of a map's key that no string names
-// (literalKey), a Set of the whole map, unless it is no plainMap or layered, a layer's line naming the entry too: a Rename no
-// JSON holds (API.md E22, E25; DECISIONS 790).
-func (x *opCtx) renameBack(parent, old value.Value, renamed string, layered bool) error {
+// renameBack is the inverse of a Rename, a Rename back, which cascades as this one does (API.md E23).
+func (x *opCtx) renameBack(parent, old value.Value, renamed string) {
 	x.a.beside = x.a.beside || x.a.snap.besideRef(old)
 	back := keyLit(old)
 	if m, isMap := parent.(*value.Map); isMap {
 		kt, _, _ := mapTypes(m.T)
-		if k := len(x.res.Steps) - 1; !layered && x.plainMap(k) && literalKey(old, kt) {
-			return x.setBack(x.parentPath(), parent, k, x.statedAt(k))
-		}
-		back = wordKeyLit(old, kt)
+		back = x.a.keyBack(old, kt)
 	}
 	x.inverse(Operation{Kind: OpRename, Path: renamed, Key: back})
-	return nil
-}
-
-// plainMap reports the map at cursor k one a Set of the base writes back as it was: no load, expression or spread in it.
-func (x *opCtx) plainMap(k int) bool {
-	c := x.j.cur[k]
-	return x.a.env.EditLayer == "" && c.state == stTree && c.mode == ModeCanon && x.a.snap.opaqueIn(c.node) == 0
 }
 
 // besideLiteral reports the renamed map entry's new key a ref whose string, word, is a literal of the key's union.

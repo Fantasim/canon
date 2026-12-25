@@ -50,6 +50,8 @@ record Slot {
   brm: Brm(kind)?
   /// Several.
   m: {String: Brm(kind)} = {}
+  /// In a list.
+  l: [Arm(kind)] = []
 }
 
 /// The slot.
@@ -73,6 +75,16 @@ func TestLiteralOfComputedUnion(t *testing.T) {
 	} {
 		literalArm(t, c)
 	}
+}
+
+// TYPES.md 11, API.md E11; DECISIONS 790: a Rename leaves a string in a list whose element type a driver computes, where the
+// branch computed reads it as the ref, and refuses one another branch would read as a literal.
+func TestRenameInComputedList(t *testing.T) {
+	t.Parallel()
+	to := []edit.Operation{renameAt("marks[\"c\"]", edit.Key("c-d"))}
+	literalArm(t, besideCase{name: "a ref's string", fields: `kind: far; l: ["c", "all"]`, ops: to, want: `kind: far; l: ["c-d", "all"]`})
+	near := mapFS{"law/project.canon": file(projectCanon), "law/d/d.canon": file(literalArmSrc + besidePlan(`l: ["c", "all"]`))}
+	besideRefused(t, "a literal's string", open(t, near, nil, "", "d"), to, besideAt(t, near, "d/d.canon", "  l: [", "c-d"))
 }
 
 // literalArm runs c on a slot with its fields: the slot it leaves, then the one its Undo leaves, every value given back.

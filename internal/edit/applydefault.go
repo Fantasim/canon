@@ -78,12 +78,21 @@ func unwritten(r *value.Record, j int) bool {
 	return r.Fields[j] != nil && (j >= len(r.Set) || !r.Set[j])
 }
 
-// printed reports a field a new literal writes: written, and not equal to its default (M7) in fr,
+// toWrite reports field i of rec holding a value its literal writes, or a spread in it gave, which no operation lets a
+// spread give again (API.md W9).
+func toWrite(rec *value.Record, i int) bool {
+	if i >= len(rec.Set) || i >= len(rec.Fields) || rec.Fields[i] == nil {
+		return false
+	}
+	p := provOf(rec.Fields[i])
+	return rec.Set[i] || p != nil && p.Kind == value.ProvSpread
+}
+
+// printed reports a field a new literal writes: toWrite, and not equal to its default (M7) in fr,
 // the frame of its record; an undecided one is written.
 func (a *applier) printed(fr depFrame, i int) bool {
 	rec := fr.rec
-	written := i < len(rec.Set) && rec.Set[i] && i < len(rec.Fields) && rec.Fields[i] != nil
-	if !written || fieldsOf(rec.T)[i].Input != nil {
+	if !toWrite(rec, i) || fieldsOf(rec.T)[i].Input != nil {
 		return false
 	}
 	vd, _ := a.defaultVerdict(fr, i)

@@ -253,7 +253,7 @@ func (c *undoCheck) addedKey(parent string, last Seg, key string) Lit {
 	if err != nil || t == nil {
 		return PathKey(key)
 	}
-	return wordKeyLit(&value.Ref{Key: value.Key{S: key}}, keyTypeIn(present(t)))
+	return c.a.keyBack(&value.Ref{Key: value.Key{S: key}}, keyTypeIn(present(t)))
 }
 
 // stays reports the value at path present once the Undo's resets have run: one the result holds

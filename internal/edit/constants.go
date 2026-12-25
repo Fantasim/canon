@@ -263,7 +263,7 @@ const (
 	dirMode  = 0o755
 )
 
-// The members of an operation's JSON form as bits of a set; `value` and `source` are one (E24).
+// The members of an operation's JSON form as bits of a set; `value` and `source` are one (E24), `key` and `keySource` too (E25).
 const (
 	mOp members = 1 << iota
 	mPath
@@ -286,6 +286,7 @@ const (
 	iPath
 	iIndex
 	iKey
+	iKeySource
 	iCase
 	iValue
 	iSource

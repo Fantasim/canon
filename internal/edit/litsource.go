@@ -29,6 +29,16 @@ func (tc *typing) source(text Source, t types.Type) (value.Value, error) {
 	return st.expr(e, t)
 }
 
+// keyToken reports text one token a map literal's key may be: a word, bare or between backticks, a string or an integer.
+func keyToken(text Source) bool {
+	e, _ := parseLiteral(string(text))
+	switch e.(type) {
+	case *syntax.IdentExpr, *syntax.StringLit, *syntax.RawStringLit, *syntax.IntLit:
+		return true
+	}
+	return false
+}
+
 // parseLiteral is text's expression, nil when text is not exactly one expression.
 func parseLiteral(text string) (syntax.Expr, *syntax.File) {
 	var fs source.FileSet

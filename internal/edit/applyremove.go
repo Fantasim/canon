@@ -192,10 +192,7 @@ func (x *opCtx) undoRemove(parent value.Value, pos int) error {
 		x.inverse(Operation{Kind: OpAddEntry, Path: pp, Key: entryKeyLit(entryKey(p.Entries[pos])), Value: lit})
 	case *value.Map:
 		kt, _, _ := mapTypes(present(x.typeAt(k - 1)))
-		if x.plainMap(k-1) && literalKey(p.Keys[pos], kt) {
-			return x.setBack(pp, p, k-1, x.statedAt(k-1)) // whole: no string names its key (E25; DECISIONS 790)
-		}
-		x.inverse(Operation{Kind: OpAddEntry, Path: pp, Key: wordKeyLit(p.Keys[pos], kt), Value: lit})
+		x.inverse(Operation{Kind: OpAddEntry, Path: pp, Key: x.a.keyBack(p.Keys[pos], kt), Value: lit})
 	}
 	if n, ordered := literalCount(x.j.holder(), parent); ordered && pos < n-1 && x.a.env.EditLayer == "" { // a layer has no Move (W5 layer)
 		x.inverse(Operation{Kind: OpMove, Path: x.res.Canonical, Index: pos})

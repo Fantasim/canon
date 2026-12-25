@@ -84,6 +84,9 @@ func (r *renaming) mapKey(item syntax.Node, f *syntax.File) error {
 		return r.replace(f, syntax.Unparen(it.Key), text, false)
 	case *syntax.FieldItem:
 		word := r.to.CanonText()
+		if !isWord(word) {
+			return r.replaceItem(f, it, quoted(r.to)) // no word can name the key (E11)
+		}
 		if ref, isRef := r.to.(*value.Ref); isRef {
 			if text := r.x.a.snap.scopeOf(f, it.Name).keyText(ref.Key, ref.T, word); text != word {
 				return r.replaceItem(f, it, text) // a word a name in scope would read (DECISIONS 318)

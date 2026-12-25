@@ -12,7 +12,7 @@ import (
 
 // API.md E24, API.md E25, API.md E26: an Edit reads and writes the JSON form of API.md 8.8: a
 // wire value as `value`, `null` as None written back as `source`, a Canon literal as `source`,
-// a key as a string or an integer; each round trip is exact.
+// a key as a string or an integer, or as Canon text in `keySource`; each round trip is exact.
 func TestOpJSON(t *testing.T) {
 	cases := []struct{ in, out string }{
 		{`{"op":"set","path":"a:config.port","value":9000}`, `{"op":"set","path":"a:config.port","value":9000}`},
@@ -25,6 +25,8 @@ func TestOpJSON(t *testing.T) {
 		{`{"op":"reset","path":"a:config.port"}`, ""},
 		{`{"op":"retire","path":"a:codes.first"}`, ""},
 		{`{"op":"addEntry","path":"a:byCode","key":3,"value":"x"}`, ""},
+		{`{"op":"rename","path":"a:m.max","keySource":"all"}`, ""},
+		{`{"op":"addEntry","path":"a:m","keySource":"\"all\"","value":1}`, ""},
 	}
 	for _, c := range cases {
 		var op canon.Op
@@ -60,6 +62,7 @@ func TestOpJSONRefused(t *testing.T) {
 		`{"op":"set","path":"a:x"}`,
 		`{"op":"set","path":"a:x","value":1,"extra":true}`,
 		`{"op":"reset","path":"a:x","index":2}`,
+		`{"op":"rename","path":"a:x","key":"y","keySource":"y"}`,
 		`{"op":"set","path":"a:x","value":1,"value":2}`,
 		`[]`,
 	} {

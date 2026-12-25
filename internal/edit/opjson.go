@@ -42,11 +42,11 @@ func (o Operation) MarshalJSON() ([]byte, error) {
 		b = appendMember(b, iIndex, strconv.AppendInt(nil, int64(o.Index), decimalBase))
 	}
 	if o.Key != nil {
-		text, err := keyJSON(o.Key)
+		i, text, err := keyJSON(o.Key)
 		if err != nil {
 			return nil, err
 		}
-		b = appendMember(b, iKey, text)
+		b = appendMember(b, i, text)
 	}
 	if shape.takes&mCase != 0 {
 		b = appendMember(b, iCase, diag.AppendJSONString(nil, o.Case))
@@ -62,6 +62,20 @@ func (o Operation) MarshalJSON() ([]byte, error) {
 		b = appendMember(b, i, text)
 	}
 	return append(b, jsonClose), nil
+}
+
+// undoPrints refuses undo, an edit's Undo, one operation of which has no JSON form, before anything is written: canon edit
+// prints it (E25, E26). A Source value is its text, so it is not laid out again here (NFR-01).
+func undoPrints(undo []Operation) error {
+	for _, op := range undo {
+		if _, isText := op.Value.(Source); isText {
+			op.Value = None{}
+		}
+		if _, err := op.MarshalJSON(); err != nil {
+			return fmt.Errorf(fmtWrapped, ErrInternal, err)
+		}
+	}
+	return nil
 }
 
 // fitsShape refuses a member the operation does not take, or one it needs and lacks.
@@ -94,23 +108,25 @@ func appendMember(b []byte, i int, text []byte) []byte {
 	return append(b, text...)
 }
 
-// keyJSON is a key as E25 writes it: a JSON string, or an integer for an integer key.
-func keyJSON(k Lit) ([]byte, error) {
+// keyJSON is a key's member and text (E25): a Source as `keySource`, any other as `key`, an integer key as an integer.
+func keyJSON(k Lit) (int, []byte, error) {
 	switch x := k.(type) {
+	case Source:
+		return iKeySource, diag.AppendJSONString(nil, string(x)), nil
 	case PathKey:
-		return diag.AppendJSONString(nil, string(x)), nil
+		return iKey, diag.AppendJSONString(nil, string(x)), nil
 	case Key:
-		return diag.AppendJSONString(nil, string(x)), nil
+		return iKey, diag.AppendJSONString(nil, string(x)), nil
 	case Member:
-		return diag.AppendJSONString(nil, string(x)), nil
+		return iKey, diag.AppendJSONString(nil, string(x)), nil
 	case Str:
-		return diag.AppendJSONString(nil, string(x)), nil
+		return iKey, diag.AppendJSONString(nil, string(x)), nil
 	case IntKey:
-		return strconv.AppendInt(nil, int64(x), decimalBase), nil
+		return iKey, strconv.AppendInt(nil, int64(x), decimalBase), nil
 	case Int:
-		return strconv.AppendInt(nil, int64(x), decimalBase), nil
+		return iKey, strconv.AppendInt(nil, int64(x), decimalBase), nil
 	}
-	return nil, fmt.Errorf(fmtOpJSON, ErrOpJSON, jsonMembers[iKey].name)
+	return 0, nil, fmt.Errorf(fmtOpJSON, ErrOpJSON, jsonMembers[iKey].name)
 }
 
 // valueJSON is a value's member and text (E26): a FromJSON compacted as `value`, any other
@@ -154,7 +170,7 @@ func (o *Operation) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// memberNamed is the member of that name; `value` and `source` share a bit, so both is twice (E24).
+// memberNamed is the member of that name; `value` and `source`, `key` and `keySource` share a bit, so both is twice (E24, E25).
 func memberNamed(name string) (jsonMember, bool) {
 	for _, m := range jsonMembers {
 		if m.name == name {
@@ -282,6 +298,13 @@ func readKey(d *opDecode, raw json.RawMessage) error {
 	}
 	d.op.Key = IntKey(n)
 	return nil
+}
+
+// readKeySource is a key as Canon text, read later as a map literal's key is (E25).
+func readKeySource(d *opDecode, raw json.RawMessage) error {
+	text, err := jsonString(raw)
+	d.op.Key = Source(text)
+	return err
 }
 
 func readIndex(d *opDecode, raw json.RawMessage) error {
