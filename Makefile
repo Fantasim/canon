@@ -368,7 +368,7 @@ fuzz-formulas:
 # generated binary readers of TestBinReaders on every seed of PROGEN_SEEDS, FUZZ_BINARY_N programs a seed; then
 # fuzz-bin-reader, fuzz-c-reader and fuzz-open-binary for FUZZ_BINARY_TIME each; then their corpora (fuzz-bin-reader's and
 # fuzz-c-reader's kept corpora, FuzzOpenBinary's kept and cached ones) replayed by TestBinCorpora through the acceptance package's Go, C++, C and
-# TypeScript readers against binwire.Verdict. Every step runs even when one fails. FUZZ_BINARY_N is 80 (log 12-15): at the
+# TypeScript readers against binwire.Verdict; ppc-c-reader runs the C reader big-endian. Every step runs even when one fails. FUZZ_BINARY_N is 80 (log 12-15): at the
 # measured 54 to 58 s a batch of 8, about 9 min a seed, so with the three 10-minute fuzzers the target takes about an hour.
 FUZZ_BINARY_N    ?= 80
 FUZZ_BINARY_TIME ?= 10m
@@ -384,6 +384,7 @@ fuzz-binary:
 	$(MAKE) --no-print-directory fuzz-bin-reader FUZZ_BIN_READER_TIME=$(FUZZ_BINARY_TIME) || status=1; \
 	$(MAKE) --no-print-directory fuzz-c-reader FUZZ_TIME=$(FUZZ_BINARY_TIME) || status=1; \
 	$(MAKE) --no-print-directory fuzz-open-binary FUZZ_TIME=$(FUZZ_BINARY_TIME) || status=1; \
+	$(MAKE) --no-print-directory ppc-c-reader || status=1; \
 	echo "fuzz-binary: the corpora through the five-way differential"; \
 	systemd-run --user --scope -q -p MemoryMax=3G -p MemorySwapMax=0 env GOTOOLCHAIN=local \
 	  CANON_REQUIRE_CXX=1 CANON_REQUIRE_CC=1 CANON_REQUIRE_TS=1 go test -count=1 -timeout 0 -v -run '^TestBinCorpora$$' ./internal/testkit/progen \
@@ -391,6 +392,16 @@ fuzz-binary:
 	  -progen.opencorpus "$(CURDIR)/$(BINARY_FUZZ_KEEP)/FuzzOpenBinary:$$(go env GOCACHE)/fuzz/$(FUZZ_OPEN_PKG)/FuzzOpenBinary" \
 	  || status=1; \
 	exit $$status
+
+# ADR-0031 §9.2 BE-RUN, a release gate (run by fuzz-binary, release phase B): the generated C reader on a big-endian
+# processor. internal/testkit/ppc interprets the reader that clang and ld.lld build for powerpc, at -O0, -O2 and -Os with
+# the large and the small checksum table, over every request set of the data fixtures, hostile files and mutants
+# included, and over the acceptance package's example program: each run prints what the x86-64 build prints, byte for
+# byte, and each of the planted host-order reads changes that. `make check` runs a directed subset at -O2.
+.PHONY: ppc-c-reader
+ppc-c-reader:
+	systemd-run --user --scope -q -p MemoryMax=6G -p MemorySwapMax=0 env GOTOOLCHAIN=local TMPDIR=/var/tmp CANON_REQUIRE_CC=1 \
+	  CANON_PPC_ALL=1 go test -count=1 -timeout 0 -v -run 'BigEndian' ./internal/gen/c ./internal/testkit/golden
 
 # `bench` is `bench-check`, `bench-scale`, `bench-conform`, `bench-binary` and `bench-c-mem`, all opt-in and too heavy for `make check`
 # (`TestCheckClean` there runs at the PR size, 1,000). The NFR-01 time and memory targets are

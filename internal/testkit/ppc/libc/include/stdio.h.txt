@@ -1,0 +1,35 @@
+#ifndef PPC_LIBC_STDIO_H
+#define PPC_LIBC_STDIO_H
+#include <stdarg.h>
+#include <stddef.h>
+#define PPC_LIBC_BUFFER 4096
+typedef struct canon_ppc_file {
+    int fd, eof, failed;
+    unsigned at, held;
+    char buf[PPC_LIBC_BUFFER];
+} FILE;
+extern FILE *stdin, *stdout, *stderr;
+#define EOF (-1)
+#define SEEK_SET 0
+#define SEEK_CUR 1
+#define SEEK_END 2
+#define _IOFBF 0
+int printf(const char *format, ...);
+int fprintf(FILE *to, const char *format, ...);
+int snprintf(char *to, size_t room, const char *format, ...);
+int putchar(int c);
+int puts(const char *s);
+int fputs(const char *s, FILE *to);
+int fputc(int c, FILE *to);
+char *fgets(char *to, int room, FILE *from);
+size_t fwrite(const void *from, size_t size, size_t count, FILE *to);
+size_t fread(void *to, size_t size, size_t count, FILE *from);
+FILE *fopen(const char *path, const char *mode);
+int fclose(FILE *f);
+int feof(FILE *f);
+int ferror(FILE *f);
+int fflush(FILE *f);
+int fseek(FILE *f, long at, int whence);
+long ftell(FILE *f);
+int setvbuf(FILE *f, char *buf, int mode, size_t size);
+#endif

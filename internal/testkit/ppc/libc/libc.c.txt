@@ -1,0 +1,563 @@
+/* The C library of the programs testkit/ppc runs: a start, the system calls and the few functions their drivers use. */
+#include <signal.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+
+#define SYS_EXIT 1
+#define SYS_READ 3
+#define SYS_WRITE 4
+#define SYS_OPEN 5
+#define SYS_CLOSE 6
+#define SYS_LSEEK 19
+#define SYS_BRK 45
+#define BLOCK 16u
+
+int main(int argc, char **argv);
+void _start(void);
+uint64_t __udivdi3(uint64_t n, uint64_t d);
+uint64_t __umoddi3(uint64_t n, uint64_t d);
+int __nesf2(float a, float b);
+int __eqsf2(float a, float b);
+int __unordsf2(float a, float b);
+int __nedf2(double a, double b);
+int __eqdf2(double a, double b);
+int __unorddf2(double a, double b);
+double __extendsfdf2(float a);
+
+static FILE ppc_in = {0, 0, 0, 0u, 0u, {0}};
+static FILE ppc_out = {1, 0, 0, 0u, 0u, {0}};
+static FILE ppc_err = {2, 0, 0, 0u, 0u, {0}};
+FILE *stdin = &ppc_in, *stdout = &ppc_out, *stderr = &ppc_err;
+
+static long call3(long number, long a, long b, long c) {
+    register long r0 __asm__("0") = number;
+    register long r3 __asm__("3") = a;
+    register long r4 __asm__("4") = b;
+    register long r5 __asm__("5") = c;
+    __asm__ volatile("sc" : "+r"(r3) : "r"(r0), "r"(r4), "r"(r5) : "memory");
+    return r3;
+}
+
+static long address(const void *p) { return (long)(uintptr_t)p; }
+
+/* ---- streams ---- */
+
+int fflush(FILE *f) {
+    if (f->held != 0u && f->fd != 0) (void)call3(SYS_WRITE, f->fd, address(f->buf), (long)f->held);
+    f->held = 0u;
+    return 0;
+}
+
+int fputc(int c, FILE *f) {
+    f->buf[f->held++] = (char)c;
+    if (f->held == sizeof f->buf || f->fd == 2) (void)fflush(f);
+    return (unsigned char)c;
+}
+
+int putchar(int c) { return fputc(c, stdout); }
+
+int fputs(const char *s, FILE *f) {
+    while (*s != '\0') (void)fputc(*s++, f);
+    return 0;
+}
+
+int puts(const char *s) {
+    (void)fputs(s, stdout);
+    (void)fputc('\n', stdout);
+    return 0;
+}
+
+size_t fwrite(const void *from, size_t size, size_t count, FILE *f) {
+    const unsigned char *p = from;
+    size_t i;
+    for (i = 0u; i < size * count; ++i) (void)fputc(p[i], f);
+    return count;
+}
+
+static int next_byte(FILE *f) {
+    if (f->at == f->held) {
+        const long got = call3(SYS_READ, f->fd, address(f->buf), (long)sizeof f->buf);
+        f->at = 0u;
+        f->held = got > 0 ? (unsigned)got : 0u;
+        if (f->held == 0u) {
+            f->eof = 1;
+            return EOF;
+        }
+    }
+    return (unsigned char)f->buf[f->at++];
+}
+
+size_t fread(void *to, size_t size, size_t count, FILE *f) {
+    unsigned char *p = to;
+    size_t i;
+    for (i = 0u; i < size * count; ++i) {
+        const int c = next_byte(f);
+        if (c == EOF) return i / size;
+        p[i] = (unsigned char)c;
+    }
+    return count;
+}
+
+char *fgets(char *to, int room, FILE *f) {
+    int i = 0;
+    while (i < room - 1) {
+        const int c = next_byte(f);
+        if (c == EOF) break;
+        to[i++] = (char)c;
+        if (c == '\n') break;
+    }
+    to[i] = '\0';
+    return i != 0 ? to : NULL;
+}
+
+FILE *fopen(const char *path, const char *mode) {
+    const long fd = call3(SYS_OPEN, address(path), 0, 0);
+    FILE *f;
+    (void)mode;
+    if (fd < 0) return NULL;
+    f = malloc(sizeof *f);
+    if (f == NULL) return NULL;
+    f->fd = (int)fd;
+    f->eof = 0;
+    f->failed = 0;
+    f->at = 0u;
+    f->held = 0u;
+    return f;
+}
+
+int fclose(FILE *f) {
+    (void)call3(SYS_CLOSE, f->fd, 0, 0);
+    free(f);
+    return 0;
+}
+
+int feof(FILE *f) { return f->eof; }
+int ferror(FILE *f) { return f->failed; }
+
+static long position;
+
+int fseek(FILE *f, long at, int whence) {
+    const long to = call3(SYS_LSEEK, f->fd, at, whence);
+    if (to < 0) return -1;
+    position = to;
+    f->at = 0u;
+    f->held = 0u;
+    f->eof = 0;
+    return 0;
+}
+
+long ftell(FILE *f) {
+    (void)f;
+    return position;
+}
+
+int setvbuf(FILE *f, char *buf, int mode, size_t size) {
+    (void)f;
+    (void)buf;
+    (void)mode;
+    (void)size;
+    return 0;
+}
+
+/* ---- memory: blocks at the end of the heap, one freed there given back ---- */
+
+static uintptr_t break_at;
+
+static uintptr_t move_break(uintptr_t to) { return (uintptr_t)call3(SYS_BRK, (long)to, 0, 0); }
+
+void *malloc(size_t n) {
+    uintptr_t at;
+    size_t size;
+    if (break_at == 0u) break_at = move_break(0u);
+    if (n > SIZE_MAX - 2u * BLOCK) return NULL;
+    size = (n + BLOCK - 1u) / BLOCK * BLOCK;
+    at = break_at;
+    if (move_break(at + BLOCK + size) != at + BLOCK + size) return NULL;
+    break_at = at + BLOCK + size;
+    *(size_t *)at = size;
+    return (void *)(at + BLOCK);
+}
+
+static size_t block_size(const void *p) { return *(const size_t *)((uintptr_t)p - BLOCK); }
+
+void free(void *p) {
+    const uintptr_t at = (uintptr_t)p - BLOCK;
+    if (p == NULL || at + BLOCK + block_size(p) != break_at) return;
+    break_at = move_break(at);
+}
+
+void *calloc(size_t count, size_t size) {
+    void *const p = size != 0u && count > SIZE_MAX / size ? NULL : malloc(count * size);
+    return p == NULL ? NULL : memset(p, 0, count * size);
+}
+
+void *realloc(void *p, size_t n) {
+    void *q;
+    if (p == NULL) return malloc(n);
+    if (block_size(p) >= n) return p;
+    q = malloc(n);
+    if (q != NULL) (void)memcpy(q, p, block_size(p));
+    return q;
+}
+
+/* ---- the end ---- */
+
+void exit(int status) {
+    (void)fflush(stdout);
+    (void)call3(SYS_EXIT, status, 0, 0);
+    for (;;) {
+    }
+}
+
+void abort(void) {
+    (void)fputs("abort\n", stderr);
+    exit(134);
+}
+
+sighandler_t signal(int number, sighandler_t handler) {
+    (void)number;
+    (void)handler;
+    return NULL;
+}
+
+clock_t clock(void) { return 0; }
+
+long strtol(const char *s, char **end, int base) {
+    (void)s;
+    (void)end;
+    (void)base;
+    abort();
+    return 0;
+}
+
+/* ---- strings ---- */
+
+void *memcpy(void *to, const void *from, size_t n) {
+    unsigned char *t = to;
+    const unsigned char *f = from;
+    while (n-- != 0u) *t++ = *f++;
+    return to;
+}
+
+void *memmove(void *to, const void *from, size_t n) {
+    unsigned char *t = to;
+    const unsigned char *f = from;
+    if ((uintptr_t)t < (uintptr_t)f) {
+        while (n-- != 0u) *t++ = *f++;
+    } else {
+        while (n-- != 0u) t[n] = f[n];
+    }
+    return to;
+}
+
+void *memset(void *to, int c, size_t n) {
+    unsigned char *t = to;
+    while (n-- != 0u) *t++ = (unsigned char)c;
+    return to;
+}
+
+int memcmp(const void *a, const void *b, size_t n) {
+    const unsigned char *x = a, *y = b;
+    for (; n != 0u; --n, ++x, ++y) {
+        if (*x != *y) return *x < *y ? -1 : 1;
+    }
+    return 0;
+}
+
+size_t strlen(const char *s) {
+    size_t n = 0u;
+    while (s[n] != '\0') ++n;
+    return n;
+}
+
+int strncmp(const char *a, const char *b, size_t n) {
+    for (; n != 0u; --n, ++a, ++b) {
+        if (*a != *b || *a == '\0') return (int)(unsigned char)*a - (int)(unsigned char)*b;
+    }
+    return 0;
+}
+
+int strcmp(const char *a, const char *b) { return strncmp(a, b, SIZE_MAX); }
+
+char *strchr(const char *s, int c) {
+    for (;; ++s) {
+        if (*s == (char)c) return (char *)(uintptr_t)s;
+        if (*s == '\0') return NULL;
+    }
+}
+
+char *strrchr(const char *s, int c) {
+    const char *found = NULL;
+    for (;; ++s) {
+        if (*s == (char)c) found = s;
+        if (*s == '\0') return (char *)(uintptr_t)found;
+    }
+}
+
+size_t strcspn(const char *s, const char *reject) {
+    size_t n = 0u;
+    while (s[n] != '\0' && strchr(reject, s[n]) == NULL) ++n;
+    return n;
+}
+
+char *strstr(const char *a, const char *b) {
+    const size_t n = strlen(b);
+    for (; *a != '\0'; ++a) {
+        if (strncmp(a, b, n) == 0) return (char *)(uintptr_t)a;
+    }
+    return n == 0u ? (char *)(uintptr_t)a : NULL;
+}
+
+/* ---- what the compiler calls for 64-bit division and for floats without float registers ---- */
+
+static uint64_t divide(uint64_t n, uint64_t d, uint64_t *rest) {
+    uint64_t q = 0u, r = 0u;
+    int i;
+    if (n <= UINT32_MAX && d <= UINT32_MAX) { /* the processor's own divide, a few instructions for a loop of hundreds */
+        *rest = (uint32_t)n % (uint32_t)d;
+        return (uint32_t)n / (uint32_t)d;
+    }
+    for (i = 63; i >= 0; --i) {
+        r = r << 1 | (n >> i & 1u);
+        if (r >= d) {
+            r -= d;
+            q |= (uint64_t)1 << i;
+        }
+    }
+    *rest = r;
+    return q;
+}
+
+uint64_t __udivdi3(uint64_t n, uint64_t d) {
+    uint64_t rest;
+    return divide(n, d, &rest);
+}
+
+uint64_t __umoddi3(uint64_t n, uint64_t d) {
+    uint64_t rest;
+    (void)divide(n, d, &rest);
+    return rest;
+}
+
+typedef union {
+    float f;
+    uint32_t u;
+} bits32;
+
+typedef union {
+    double f;
+    uint64_t u;
+} bits64;
+
+static int is_nan32(uint32_t a) { return (a & 0x7FFFFFFFu) > 0x7F800000u; }
+static int is_nan64(uint64_t a) { return (a & 0x7FFFFFFFFFFFFFFFu) > 0x7FF0000000000000u; }
+
+int __nesf2(float a, float b) {
+    bits32 x, y;
+    x.f = a;
+    y.f = b;
+    if (is_nan32(x.u) || is_nan32(y.u)) return 1;
+    if (((x.u | y.u) & 0x7FFFFFFFu) == 0u) return 0;
+    return x.u != y.u;
+}
+
+int __eqsf2(float a, float b) { return __nesf2(a, b); }
+
+int __unordsf2(float a, float b) {
+    bits32 x, y;
+    x.f = a;
+    y.f = b;
+    return is_nan32(x.u) || is_nan32(y.u);
+}
+
+int __nedf2(double a, double b) {
+    bits64 x, y;
+    x.f = a;
+    y.f = b;
+    if (is_nan64(x.u) || is_nan64(y.u)) return 1;
+    if (((x.u | y.u) & 0x7FFFFFFFFFFFFFFFu) == 0u) return 0;
+    return x.u != y.u;
+}
+
+int __eqdf2(double a, double b) { return __nedf2(a, b); }
+
+int __unorddf2(double a, double b) {
+    bits64 x, y;
+    x.f = a;
+    y.f = b;
+    return is_nan64(x.u) || is_nan64(y.u);
+}
+
+double __extendsfdf2(float a) {
+    bits32 x;
+    bits64 y;
+    uint32_t e, m;
+    x.f = a;
+    e = x.u >> 23 & 255u;
+    m = x.u & 0x7FFFFFu;
+    y.u = (uint64_t)(x.u >> 31) << 63;
+    if (e == 255u) {
+        y.u |= (uint64_t)0x7FF << 52 | (uint64_t)m << 29;
+    } else if (e != 0u) {
+        y.u |= (uint64_t)(e + 896u) << 52 | (uint64_t)m << 29;
+    } else if (m != 0u) {
+        e = 897u;
+        while ((m & 0x800000u) == 0u) {
+            m <<= 1;
+            --e;
+        }
+        y.u |= (uint64_t)e << 52 | (uint64_t)(m & 0x7FFFFFu) << 29;
+    }
+    return y.f;
+}
+
+/* Floating-point arithmetic is what the drivers' timing mode alone does, which no run here asks for. */
+#define NOT_RUN(name)                                  \
+    void name(void);                                   \
+    void name(void) {                                  \
+        (void)fputs(#name " is not run\n", stderr);    \
+        abort();                                       \
+    }
+NOT_RUN(__divdf3)
+NOT_RUN(__muldf3)
+NOT_RUN(__floatsidf)
+NOT_RUN(__floatunsidf)
+NOT_RUN(__gtdf2)
+NOT_RUN(__ltdf2)
+
+/* ---- formats: what the drivers print, and no more ---- */
+
+typedef struct {
+    FILE *to;
+    char *out;
+    size_t room, at;
+} sink;
+
+static void give(sink *s, int c) {
+    if (s->to != NULL) {
+        (void)fputc(c, s->to);
+    } else if (s->at + 1u < s->room) {
+        s->out[s->at] = (char)c;
+    }
+    ++s->at;
+}
+
+typedef struct {
+    int zero, width, precision, longs;
+} field;
+
+static void number(sink *s, const field *f, uint64_t v, unsigned base, int minus) {
+    char digits[24];
+    int n = 0, width = f->width;
+    do {
+        uint64_t rest;
+        v = divide(v, base, &rest);
+        digits[n++] = "0123456789abcdef"[rest];
+    } while (v != 0u);
+    if (minus != 0) give(s, '-');
+    for (; width > n + minus; --width) give(s, f->zero != 0 ? '0' : ' ');
+    while (n != 0) give(s, digits[--n]);
+}
+
+static const char *take_field(const char *p, field *f, va_list *args) {
+    f->zero = 0;
+    f->width = 0;
+    f->precision = -1;
+    f->longs = 0;
+    if (*p == '0') {
+        f->zero = 1;
+        ++p;
+    }
+    while (*p >= '0' && *p <= '9') f->width = f->width * 10 + (*p++ - '0');
+    if (*p == '.' && p[1] == '*') {
+        f->precision = va_arg(*args, int);
+        p += 2;
+    }
+    while (*p == 'l') {
+        ++f->longs;
+        ++p;
+    }
+    if (*p == 'z') ++p;
+    return p;
+}
+
+static void convert(sink *s, const field *f, char kind, va_list *args) {
+    if (kind == 's') {
+        const char *text = va_arg(*args, const char *);
+        int n = 0;
+        while (f->precision < 0 ? text[n] != '\0' : n < f->precision) give(s, text[n++]);
+    } else if (kind == 'c') {
+        give(s, va_arg(*args, int));
+    } else if (kind == '%') {
+        give(s, '%');
+    } else if (kind == 'd') {
+        const int64_t v = f->longs == 2 ? va_arg(*args, long long) : va_arg(*args, int);
+        number(s, f, v < 0 ? 0u - (uint64_t)v : (uint64_t)v, 10u, v < 0);
+    } else if (kind == 'u' || kind == 'x') {
+        const uint64_t v = f->longs == 2 ? va_arg(*args, unsigned long long) : va_arg(*args, unsigned);
+        number(s, f, v, kind == 'x' ? 16u : 10u, 0);
+    } else {
+        (void)fputs("a format the library does not know\n", stderr);
+        abort();
+    }
+}
+
+static int format(sink *s, const char *p, va_list args) {
+    va_list left;
+    va_copy(left, args);
+    for (; *p != '\0'; ++p) {
+        field f;
+        if (*p != '%') {
+            give(s, *p);
+            continue;
+        }
+        p = take_field(p + 1, &f, &left);
+        convert(s, &f, *p, &left);
+    }
+    va_end(left);
+    return (int)s->at;
+}
+
+int printf(const char *format_text, ...) {
+    sink s = {NULL, NULL, 0u, 0u};
+    int n;
+    va_list args;
+    s.to = stdout;
+    va_start(args, format_text);
+    n = format(&s, format_text, args);
+    va_end(args);
+    return n;
+}
+
+int fprintf(FILE *to, const char *format_text, ...) {
+    sink s = {NULL, NULL, 0u, 0u};
+    int n;
+    va_list args;
+    s.to = to;
+    va_start(args, format_text);
+    n = format(&s, format_text, args);
+    va_end(args);
+    return n;
+}
+
+int snprintf(char *to, size_t room, const char *format_text, ...) {
+    sink s = {NULL, NULL, 0u, 0u};
+    int n;
+    va_list args;
+    s.out = to;
+    s.room = room;
+    va_start(args, format_text);
+    n = format(&s, format_text, args);
+    va_end(args);
+    if (room != 0u) to[s.at < room ? s.at : room - 1u] = '\0';
+    return n;
+}
+
+void _start(void) {
+    static char name[] = "prog";
+    static char *argv[2] = {name, NULL};
+    exit(main(1, argv));
+}

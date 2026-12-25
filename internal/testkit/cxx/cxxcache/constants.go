@@ -142,7 +142,7 @@ var plainFlags = map[string]bool{
 	"-fno-common": true, "-fno-stack-protector": true, "-fno-exceptions": true, "-fno-omit-frame-pointer": true,
 	"-ffast-math": true, "-ffinite-math-only": true, "-funsafe-math-optimizations": true, "-freciprocal-math": true,
 	"-fassociative-math": true, "-fno-signed-zeros": true, "-fno-trapping-math": true, "-fno-math-errno": true, "-frounding-math": true,
-	"-march=x86-64-v3": true, "-mgeneral-regs-only": true, "-mcpu=cortex-m4": true, "-mfpmath=387": true, "-mfpmath=sse": true,
+	"-march=x86-64-v3": true, "-mgeneral-regs-only": true, "-msoft-float": true, "-mcpu=cortex-m4": true, "-mfpmath=387": true, "-mfpmath=sse": true,
 	"-Wl,--wrap=malloc,--wrap=calloc,--wrap=realloc,--wrap=free": true,
 }
 

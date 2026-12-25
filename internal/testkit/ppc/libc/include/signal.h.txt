@@ -1,0 +1,7 @@
+#ifndef PPC_LIBC_SIGNAL_H
+#define PPC_LIBC_SIGNAL_H
+typedef void (*sighandler_t)(int);
+#define SIG_ERR ((sighandler_t)-1)
+#define SIGABRT 6
+sighandler_t signal(int number, sighandler_t handler);
+#endif
