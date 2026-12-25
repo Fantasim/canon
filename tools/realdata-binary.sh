@@ -94,20 +94,23 @@ for tool in go g++ clang++ gcc clang nm size readelf node systemd-run rsync patc
     exit 2
   fi
 done
-if [ ! -d "$repo/tools/tsc/node_modules/typescript5" ]; then # step 7 needs it, half an hour from now
-  echo "realdata-binary: typescript5 not installed (npm ci --prefix tools/tsc)" >&2
-  exit 2
-fi
+for c in typescript5 typescript-latest; do # step 7 needs both, half an hour from now
+  if [ ! -f "$repo/tools/tsc/node_modules/$c/bin/tsc" ]; then
+    echo "realdata-binary: $c not installed (npm ci --prefix tools/tsc)" >&2
+    exit 2
+  fi
+done
 if [ -z "${BIN_PATCH:-}" ] || [ ! -f "$BIN_PATCH" ]; then
   echo "realdata-binary: BIN_PATCH=<diff> is required (ADR-0028 §10.5 step 1)" >&2
   exit 2
 fi
 bin_patch=$(readlink -f "$BIN_PATCH")
-if [ -z "${C_PATCH:-}" ] || [ ! -f "$C_PATCH" ] || [ ! -f "$C_PATCH.baked" ]; then
-  echo "realdata-binary: C_PATCH=<diff>, with <diff>.baked beside it, is required (ADR-0031 §5.5)" >&2
+c_patch=""
+if [ -n "${C_PATCH:-}" ] && [ -s "$C_PATCH" ]; then c_patch=$(readlink -f "$C_PATCH"); fi
+if [ -z "$c_patch" ] || [ ! -s "$c_patch.baked" ]; then # an empty diff applies, and each part hides the other's absence
+  echo "realdata-binary: C_PATCH=<diff>, with <diff>.baked beside it, neither empty, is required (ADR-0031 §5.5)" >&2
   exit 2
 fi
-c_patch=$(readlink -f "$C_PATCH")
 rd_patch=""
 if [ -n "${RD_PATCH:-}" ]; then
   if [ ! -f "$RD_PATCH" ]; then
@@ -333,8 +336,11 @@ else
   SOVEREIGN="$sovereign" RD_PATCH="$both" C_PATCH="$c_patch.baked" bash "$repo/tools/realdata-compile.sh" > "$work/compile.log" 2>&1 || compile_rc=$?
   tail -n 3 "$work/compile.log"
   if [ "$compile_rc" -ne 0 ]; then fail "step 7: realdata-compile exited $compile_rc"; fi
+  # A data emit's directory alone holds canon_c_bin.c; the types and baked emits of the imports lie under rdbin/c too.
+  ndata=$({ find "$work/bin/$BIN_ROOT_DIR/c" -name canon_c_bin.c 2> /dev/null || true; } | wc -l)
   for c in gcc clang; do
-    if ! grep -aqE "^c/$c +Resource/Config/rdbin/c/.*\.gen\.c " "$work/compile.log"; then fail "step 7: no data emit c was compiled with $c"; fi
+    nok=$(grep -acE "^c/$c +Resource/Config/rdbin/c/.*/canon_c_bin\.c .* ok$" "$work/compile.log" || true)
+    if [ "$ndata" -eq 0 ] || [ "$nok" -ne "$ndata" ]; then fail "step 7: $c compiled $nok data emits c of $ndata"; fi
   done
 fi
 

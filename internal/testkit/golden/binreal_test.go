@@ -149,7 +149,7 @@ func (b *binBuilt) checkRealDriven(t *testing.T) {
 	}
 }
 
-// ADR-0028 §10.5 step 6, §9.6 Decision 5 (D-REALBIN): on the real project `make realdata-binary` built (CANON_REALDATA_BIN names its Resource/Config), the Go, C++ (g++ and clang++ at -O2) and TypeScript readers of every moved package read each binary file of it and realMutants seeded mutants of it, and give each the verdict binwire.Verdict gives in the driver's mode with its held set, dump and offsets included. A disagreement is reported with its file, value and mutant, never adapted to.
+// ADR-0028 §10.5 step 6, §9.6 Decision 5 (D-REALBIN): on the real project `make realdata-binary` built (CANON_REALDATA_BIN names its Resource/Config), the Go, C++ (g++ and clang++ at -O2), C (gcc and clang at -O2, gcc under the sanitizers) and TypeScript readers of every moved package read each binary file of it and realMutants seeded mutants of it, and give each the verdict binwire.Verdict gives in the driver's mode with its held set, dump and offsets included. A disagreement is reported with its file, value and mutant, never adapted to.
 func TestRealBinaryVerdicts(t *testing.T) {
 	dir := os.Getenv(realTreeEnv)
 	if dir == "" {

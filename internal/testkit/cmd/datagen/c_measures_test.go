@@ -21,13 +21,11 @@ import (
 	"github.com/fantasim/canonlang/internal/testkit/cc"
 )
 
-// The header's words openStack reads.
-const (
-	cHeaderGlob = "*.gen.h"
-	cWrapperFmt = "static inline bool %s("
-)
+// cHeaderGlob are the headers openStack reads.
+const cHeaderGlob = "*.gen.h"
 
-var cStackText = regexp.MustCompile(`takes at most (\d+) bytes of stack`)
+// cStackStated is a wrapper's stack sentence, then `///` lines alone, then the wrapper itself (gen/c's TestCBinStack reads it so).
+var cStackStated = regexp.MustCompile("it takes at most (\\d+) bytes of stack; an unoptimized build takes more\\.\n(?:///.*\n)*static inline bool (\\w+)\\(")
 
 // cBench is one compiler's rows of the bench: its programs and the C++ reader of the same compiler they are compared with.
 type cBench struct {
@@ -261,18 +259,15 @@ func (b *bench) openStack() int {
 	return 0
 }
 
-// stackStated is the figure of the last "takes at most N bytes of stack" above the wrapper of name in header.
+// stackStated is the figure the comment of the wrapper name states in header.
 func stackStated(header, name string) (int, bool) {
-	before, _, ok := strings.Cut(header, fmt.Sprintf(cWrapperFmt, name))
-	if !ok {
-		return 0, false
+	for _, m := range cStackStated.FindAllStringSubmatch(header, -1) {
+		if m[2] == name {
+			n, err := strconv.Atoi(m[1])
+			return n, err == nil
+		}
 	}
-	found := cStackText.FindAllStringSubmatch(before, -1)
-	if found == nil {
-		return 0, false
-	}
-	n, err := strconv.Atoi(found[len(found)-1][1])
-	return n, err == nil
+	return 0, false
 }
 
 // cScan is C-scan: the 3-field scan of every row through Read, bounded against the open of the same run and compiler (DECISIONS 792, 796 on the real `items`); its ratios to the driver's eager array, the views array and the C++ reader are reported. A value without fields to scan is left out by name, `items` misses.

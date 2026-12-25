@@ -220,7 +220,7 @@ func TestBoundTablesAreTheADRs(t *testing.T) {
 	maps.Copy(wantGenerated, wantC())
 	maps.Copy(wantReal, wantRealC())
 	if !maps.Equal(generatedBounds, wantGenerated) || !maps.Equal(realBounds, wantReal) {
-		t.Errorf("DECISIONS 693, 703: the generated bounds are %v and the real ones %v, want %v and %v", generatedBounds, realBounds, wantGenerated, wantReal)
+		t.Errorf("DECISIONS 693, 703, 792, 796: the generated bounds are %v and the real ones %v, want %v and %v", generatedBounds, realBounds, wantGenerated, wantReal)
 	}
 	for _, id := range []string{"B2x", "B2xo", "B3x", "B3xo", "C-walk", "C-scan"} {
 		wantReal[boundKey{id, familyC, 0}] = limit{reported: true}

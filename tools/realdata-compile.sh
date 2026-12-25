@@ -32,12 +32,12 @@
 #              every env file read by the Go reader and util.parseEnv, each name compared with the
 #              emit json twin through the reference of ADR-0029 §5.4). bash, dash and node must exist.
 #   C_PATCH    optional, the same kind of diff, applied after SH_PATCH: it adds `emit c` to the project.
-#              Given it, the gate compiles every *.gen.c (units `c/gcc` and `c/clang`, a `ct09` row
-#              for an object with .data, .bss or constructor sections), prints each package's pool with
-#              its compile time and peak RSS per compiler and each value's bytes in the object, and
+#              Given it, the gate compiles every *.gen.c and every data emit's canon_c_bin.c (units
+#              `c/gcc` and `c/clang`, a `ct09` row for an object with .data, .bss or constructor sections), prints
+#              each package's pool with its compile time and peak RSS per compiler and each value's bytes in the object, and
 #              stops there when a C unit is over MAX_RSS_KB or MAX_SECS. Then the `cvalues` unit
 #              (internal/testkit/golden's TestCValuesProject over the built project, CODEGEN.md §8a.11
-#              CT-02): every baked package's C driver linked with the clang objects, its dump compared
+#              CT-02): every baked package's C driver linked with the clang objects (the data emits' stand apart), its dump compared
 #              with binwire.DumpValue line for line. gcc, clang, nm, readelf must exist.
 # Exit: 0 PASS, or skipped (no Sovereign tree); 1 FAIL; 2 a needed tool is missing or RD_PATCH,
 # SH_PATCH or C_PATCH does not apply.

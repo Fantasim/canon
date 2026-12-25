@@ -276,7 +276,7 @@ realdata-compile:
 # BIN_VALUES, `<package>/<value>=<JSON file>@<package>/<record>`, space-separated, or the file BIN_PATCH.values, C's rows
 # required), `make realdata-compile` with the patches (the data emits c among its C units), and a report of each
 # value's scratch, context and stack figures for C. Skips with a message when the Sovereign tree is absent; opt-in, never
-# part of `check`; about 40 minutes on a quiet machine (heavy slot).
+# part of `check`; 46 minutes measured, at load 13 to 28 (heavy slot).
 .PHONY: realdata-binary
 realdata-binary:
 	@bash tools/realdata-binary.sh

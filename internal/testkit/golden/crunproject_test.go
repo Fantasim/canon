@@ -22,7 +22,7 @@ import (
 // The C drivers over a built project (ADR-0030 §7.8, CT-02): the same drivers and reference as TestCValues, the generated files and objects being the project's own.
 const (
 	cProjectFlag   = "crun.project"
-	cProjectUsage  = "a built project directory (its project.canon inside): TestCValuesProject runs the C driver of each package with a baked emit c against binwire.DumpValue"
+	cProjectUsage  = "a built project directory (its project.canon inside): TestCValuesProject runs the C driver of each package with a baked emit c against binwire.DumpValue (data emits are left out)"
 	cObjectsFlag   = "crun.objects"
 	cObjectsUsage  = "the directory of the objects of every .gen.c of -" + cProjectFlag + ", linked with each driver"
 	cInclude       = "-I"
@@ -31,7 +31,7 @@ const (
 	cFixtureEdited = "2654435769"
 	cFixtureWrong  = "2654435768"
 	cRowFmt        = "crun %s %d values %d bytes"
-	cTotalFmt      = "crun %d packages compared, %d of types mode with no value"
+	cTotalFmt      = "crun %d packages compared, %d of types mode with no value, %d data emits left to TestRealBinaryVerdicts"
 	cLineFmt       = "line %d is\n%s\nwant\n%s"
 	cLineShown     = 400
 	cNegZeros      = "own.zeros\n{f8000000000000000 f0000000000000000 f80000000 }\n"
@@ -51,8 +51,8 @@ type cBuilt struct {
 	dir string
 }
 
-// builtCPackages are the packages of the built project at dir with a baked emit c, in the project's order, and how many emits c are of types mode, which hold no value to read.
-func builtCPackages(t *testing.T, dir string) ([]cBuilt, int) {
+// builtCPackages are the packages of the built project at dir with a baked emit c, in the project's order, how many emits c are of types mode, which hold no value to read, and how many of data mode, whose files TestRealBinaryVerdicts reads.
+func builtCPackages(t *testing.T, dir string) ([]cBuilt, int, int) {
 	t.Helper()
 	p, err := build.Open(project.OS(), filepath.ToSlash(dir), build.Options{})
 	if err != nil {
@@ -70,12 +70,14 @@ func builtCPackages(t *testing.T, dir string) ([]cBuilt, int) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	at, typed := roundTripper{layout: layout}, 0
+	at, typed, data := roundTripper{layout: layout}, 0, 0
 	var out []cBuilt
 	for _, pkg := range a.IR() {
 		for _, e := range pkg.Emits {
 			switch {
-			case e.Target != ir.TargetC || e.Mode == ir.ModeData: // a data emit holds no value: TestRealBinaryVerdicts reads its files
+			case e.Target != ir.TargetC:
+			case e.Mode == ir.ModeData:
+				data++
 			case e.Mode != ir.ModeBaked:
 				typed++
 			default:
@@ -85,7 +87,7 @@ func builtCPackages(t *testing.T, dir string) ([]cBuilt, int) {
 			}
 		}
 	}
-	return out, typed
+	return out, typed, data
 }
 
 // dump is what c's driver prints, compiled on row against the header the build wrote and linked with objs.
@@ -161,7 +163,7 @@ func TestCValuesProject(t *testing.T) {
 	if err != nil || len(objs) == 0 {
 		t.Fatalf("no object in %q: %v", *cObjects, err)
 	}
-	pkgs, typed := builtCPackages(t, dir)
+	pkgs, typed, data := builtCPackages(t, dir)
 	if len(pkgs) == 0 {
 		t.Fatalf("%s: no baked emit c (C_PATCH not applied?)", dir)
 	}
@@ -175,7 +177,7 @@ func TestCValuesProject(t *testing.T) {
 			t.Logf(cRowFmt, c.view.Name, strings.Count("\n"+want, "\n"+cBlockHead), len(want))
 		})
 	}
-	t.Logf(cTotalFmt, len(pkgs), typed)
+	t.Logf(cTotalFmt, len(pkgs), typed, data)
 }
 
 // ADR-0030 §7.8: the project entry reads a built project (the fixture, a package and its importer) as TestCValues reads the examples, and sees one changed value in a generated file.
@@ -186,9 +188,9 @@ func TestCValuesProjectEntry(t *testing.T) {
 	if err != nil || res.Check.Summary.Errors > 0 {
 		t.Fatalf("build: %v, %+v", err, res.Check.Findings)
 	}
-	pkgs, typed := builtCPackages(t, dir)
-	if len(pkgs) != 2 || typed != 1 {
-		t.Fatalf("%d baked packages and %d types ones, want 2 and 1", len(pkgs), typed)
+	pkgs, typed, data := builtCPackages(t, dir)
+	if len(pkgs) != 2 || typed != 1 || data != 0 {
+		t.Fatalf("%d baked packages, %d types ones and %d data ones, want 2, 1 and 0", len(pkgs), typed, data)
 	}
 	objects := func() []string {
 		var objs []string
