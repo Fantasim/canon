@@ -126,13 +126,15 @@ let js: Plan = load("js.json")
 `
 
 // layerDefaultCase is ops on plan's text in view, dev holding the lines dev and top the lines top, each `root path: value`;
-// want is a text of file (d.canon for none) after it.
+// want is a text of file (d.canon for none) after it, undone one of it after the Undo; text is the source, layerDefaultSrc for none.
 type layerDefaultCase struct {
 	name, plan string
 	dev, top   []string
 	view       undoView
 	ops        []edit.Operation
 	file, want string
+	undone     string
+	text       string
 }
 
 // layerFileOf is a layer file of package d holding lines.
@@ -148,13 +150,17 @@ func layerFileOf(layer string, lines []string) string {
 
 // layerDefaultFS is the project of c.
 func (c layerDefaultCase) fs() mapFS {
-	plan := c.plan
+	plan, text := c.plan, c.text
 	if plan == "" {
 		plan = "{ e: { f: 3, s: 3 } }"
 	}
+	if text == "" {
+		text = layerDefaultSrc
+	}
 	return mapFS{
 		"law/project.canon":     file(projectCanon),
-		"law/d/d.canon":         file(strings.ReplaceAll(layerDefaultSrc, "%[1]s", plan)),
+		"law/d/d.canon":         file(strings.ReplaceAll(text, "%[1]s", plan)),
+		"law/d/s.json":          file("{ \"f\": 3 }\n"),
 		"law/d/js.json":         file("{\n  \"e\": { \"f\": 3, \"s\": 3 },\n  \"l\": [{ \"f\": 1 }]\n}\n"),
 		"law/d/dev.layer.canon": file(layerFileOf("dev", c.dev)),
 		"law/d/top.layer.canon": file(layerFileOf("top", c.top)),
@@ -174,19 +180,30 @@ func layerDefaultRuns(t *testing.T, cases []layerDefaultCase) {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
 			fsys := c.fs()
-			_, after, ok := applyIn(t, c.name, fsys, c.view, c.ops)
+			plan, after, ok := applyIn(t, c.name, fsys, c.view, c.ops)
 			if !ok {
 				return
 			}
-			name := "d.canon"
-			if c.file != "" {
-				name = c.file
-			}
-			if text := inline(fileText(after, "law/d/"+name)); !strings.Contains(text, inline(c.want)) {
-				t.Errorf("DECISIONS 793: %s holds\n%s\nwant in it %s", name, text, c.want)
+			c.holds(t, after, c.want)
+			if c.undone != "" {
+				if _, back, ok := applyIn(t, c.name+", Undo", after, c.view, plan.Undo); ok {
+					c.holds(t, back, c.undone)
+				}
 			}
 			undoIn(t, undoSpec{name: c.name, fsys: fsys, view: c.view, ops: c.ops, views: [][]string{c.view.layers, nil}})
 		})
+	}
+}
+
+// holds reports c's file of fsys without the text want.
+func (c layerDefaultCase) holds(t *testing.T, fsys mapFS, want string) {
+	t.Helper()
+	name := "d.canon"
+	if c.file != "" {
+		name = c.file
+	}
+	if text := inline(fileText(fsys, "law/d/"+name)); !strings.Contains(text, inline(want)) {
+		t.Errorf("DECISIONS 793: %s holds\n%s\nwant in it %s", name, text, want)
 	}
 }
 

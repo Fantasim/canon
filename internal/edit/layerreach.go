@@ -16,7 +16,9 @@ type linePath []*syntax.AmendSegment
 // (DECISIONS 793).
 type layerReach struct {
 	s     *Snapshot // the state whose files hold the lines
+	root  rootRef   // the root they amend
 	lines []linePath
+	now   func() (depFrame, bool) // the frame of the value at a cursor as the layers leave it (frameNow), nil inside it
 }
 
 // layersOver are the active layers whose lines meet what the edit writes, in stack order: every one for a
@@ -40,7 +42,7 @@ func (x *opCtx) reachAt(k int) *layerReach {
 	if len(layers) == 0 || root.obj == nil || root.enum != nil {
 		return nil
 	}
-	r := &layerReach{s: x.a.stateOf(root.pkg)}
+	r := &layerReach{s: x.a.stateOf(root.pkg), root: root, now: func() (depFrame, bool) { return x.frameNow(k) }}
 	for _, layer := range layers {
 		for _, l := range linePaths(root, layer) {
 			if rest, ok := r.s.restAt(l, x.res, k); ok {
@@ -49,6 +51,22 @@ func (x *opCtx) reachAt(k int) *layerReach {
 		}
 	}
 	return r
+}
+
+// frameNow is frameAt in the session's state; false where the session has no value there, and for an edit layer's edit.
+func (x *opCtx) frameNow(k int) (depFrame, bool) {
+	if x.a.session == nil {
+		return depFrame{}, false
+	}
+	now, err := x.a.sessionNow()
+	if err != nil {
+		return depFrame{}, false
+	}
+	res, err := now.snap.openText(x.pathAt(k))
+	if err != nil {
+		return depFrame{}, false
+	}
+	return (&opCtx{a: x.a, res: res}).frameAt(k), true
 }
 
 // reachFrame is a frame holding only what the active layers change at the value at cursor k.
@@ -113,7 +131,7 @@ func (r *layerReach) at(c value.Value, st Step) *layerReach {
 	if r == nil {
 		return nil
 	}
-	out := &layerReach{s: r.s}
+	out := &layerReach{s: r.s, root: r.root}
 	for _, l := range r.lines {
 		if len(l) == 0 {
 			continue
@@ -139,6 +157,31 @@ func (fr depFrame) item(c value.Value, i int) depFrame {
 // fieldStep is the step into field i of rec.
 func fieldStep(rec *value.Record, i int) Step {
 	return Step{Seg: Seg{Kind: SegField, Name: fieldsOf(rec.T)[i].Name}, Value: rec.Fields[i]}
+}
+
+// copied reports v, the value r stands at, given by a spread or a name from another let or a constant: a line inside it
+// re-derives none of its defaults (EVALUATION.md 9.3; DECISIONS 486). One of a JSON file is, where r's root loads none.
+func (r *layerReach) copied(v value.Value) bool {
+	p := provOf(v)
+	for p != nil && p.Via != nil && (p.Kind == value.ProvSpread || p.Kind == value.ProvDefault) {
+		p = p.Via
+	}
+	switch {
+	case p == nil:
+		return false
+	case p.Kind == value.ProvJSON:
+		return !r.loads()
+	case p.Kind != value.ProvLiteral || r.s.files[p.Span.File] == nil:
+		return false
+	}
+	from := r.s.declaring(r.s.files[p.Span.File], p.Span)
+	return len(from) > 0 && from[0].obj != r.root.obj
+}
+
+// loads reports a load in the source of r's root.
+func (r *layerReach) loads() bool {
+	entry := func(it item) bool { return loads(braceOf(it.node)) }
+	return loads(initializer(r.root.obj.Decl())) || slices.ContainsFunc(r.s.entryDecls(r.root), entry)
 }
 
 // whole reports a line giving the value r stands at: nothing the edit writes there is left.

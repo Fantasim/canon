@@ -19,10 +19,11 @@ type jkept struct {
 	at   int           // the offset of its member's key, or of the element
 }
 
-// jfresh is an item of the new value: its identity, its key in an object, its value.
+// jfresh is an item of the new value: its identity, its key in an object, its value and the frame it is read in.
 type jfresh struct {
 	id, key string
 	v       value.Value
+	fr      depFrame
 	node    func() (*jsonsrc.Node, error)
 }
 
@@ -44,9 +45,11 @@ func (d *jsonDiff) keyed(c *jsonsrc.Node, olds []jkept, news []jfresh, f *types.
 			d.remove(cmp.Or(o.item, o.node), o.at)
 		}
 	}
-	at := 0
+	at, around := 0, d.fr
+	defer func() { d.fr = around }()
 	for _, n := range news {
 		if i, ok := oldAt[n.id]; ok {
+			d.fr = n.fr
 			if err := d.value(olds[i].v, n.v, olds[i].node, f); err != nil {
 				return true, err
 			}
@@ -95,7 +98,7 @@ func (d *jsonDiff) tableIn(old, nw *value.Table, n *jsonsrc.Node) (bool, error) 
 	}
 	news := make([]jfresh, len(nw.Entries))
 	for i, e := range nw.Entries {
-		news[i] = jfresh{id: entryID(e), key: entryKey(e).Text(), v: e, node: func() (*jsonsrc.Node, error) { return d.a.entryNode(e) }}
+		news[i] = jfresh{id: entryID(e), key: entryKey(e).Text(), v: e, fr: d.fr, node: func() (*jsonsrc.Node, error) { return d.a.entryNode(e) }}
 	}
 	return d.keyed(n, olds, news, nil)
 }
@@ -141,7 +144,7 @@ func (d *jsonDiff) mapIn(old, nw *value.Map, n *jsonsrc.Node, f *types.Field) (b
 		if err != nil {
 			return true, err
 		}
-		news[i] = jfresh{id: key, key: key, v: nw.Vals[i], node: d.freshNode(nw.Vals[i], f, after, star)}
+		news[i] = jfresh{id: key, key: key, v: nw.Vals[i], fr: d.fr.at(nw, nil, k), node: d.freshNode(nw.Vals[i], f, after, star)}
 	}
 	return d.keyed(n, olds, news, f)
 }
@@ -171,7 +174,7 @@ func (d *jsonDiff) listIn(old, nw *value.List, n *jsonsrc.Node, f *types.Field) 
 		}
 		news := make([]jfresh, len(nw.Elems))
 		for i, e := range nw.Elems {
-			news[i] = jfresh{id: elemID(e, lt.KeyedBy, -1-i), v: e, node: d.freshNode(e, f, after, star)}
+			news[i] = jfresh{id: elemID(e, lt.KeyedBy, -1-i), v: e, fr: d.fr, node: d.freshNode(e, f, after, star)}
 		}
 		return d.keyed(n, olds, news, f)
 	}

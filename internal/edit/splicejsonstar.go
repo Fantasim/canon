@@ -11,7 +11,7 @@ import (
 // jsonDiffAt is a diff of the JSON source at display that states the value at cursor k, knowing
 // the containers whose items an `at:` path goes on past a `*` in (WIRE.md 6.3).
 func (x *opCtx) jsonDiffAt(k int, display string) (*jsonDiff, error) {
-	d := &jsonDiff{a: x.a}
+	d := &jsonDiff{a: x.a, fr: x.frameAt(k)}
 	steps := starSteps(x.j.cur[min(k, len(x.j.cur)-1)].load)
 	if steps == nil {
 		return d, nil

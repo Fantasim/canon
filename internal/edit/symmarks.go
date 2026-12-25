@@ -8,17 +8,18 @@ import (
 	"github.com/fantasim/canonlang/internal/value"
 )
 
-// symMarks is what the typer knew of the symbols it made: the JSON token a FromJSON value wrote
-// each decoded one with (DECISIONS 175), the keys given as path keys (API.md E25), and the words a
-// Source qualified one through (`WB` of `WB.if`, DECISIONS 366).
+// symMarks is what the typer knew of the symbols it made: the JSON token a FromJSON value wrote each decoded one with
+// (DECISIONS 175), the keys given as path keys (API.md E25), and the words a Source qualified one through (`WB` of
+// `WB.if`, DECISIONS 366); and the provenance of every value a FromJSON gave, which reads as a loaded file's.
 type symMarks struct {
+	decoded  map[*value.Prov]bool
 	tokens   map[*value.Symbol]json.RawMessage
 	pathKeys map[*value.Symbol]bool
 	through  map[*value.Symbol][]string
 }
 
 func newSymMarks() *symMarks {
-	return &symMarks{tokens: map[*value.Symbol]json.RawMessage{}, pathKeys: map[*value.Symbol]bool{}, through: map[*value.Symbol][]string{}}
+	return &symMarks{decoded: map[*value.Prov]bool{}, tokens: map[*value.Symbol]json.RawMessage{}, pathKeys: map[*value.Symbol]bool{}, through: map[*value.Symbol][]string{}}
 }
 
 // qualifier is the words a Source qualified s through, false when it gave s bare.
@@ -30,10 +31,16 @@ func (m *symMarks) qualifier(s *value.Symbol) ([]string, bool) {
 	return q, ok
 }
 
-// noteTokens notes the token of every symbol of v the decoder read from f.
+// given reports v a value a FromJSON gave.
+func (m *symMarks) given(v value.Value) bool { return m != nil && m.decoded[provOf(v)] }
+
+// noteTokens notes each value of v, which the decoder read from f, and the token of every symbol.
 func (m *symMarks) noteTokens(v value.Value, f *source.File) {
 	if m == nil {
 		return
+	}
+	if p := provOf(v); p != nil {
+		m.decoded[p] = true
 	}
 	switch x := v.(type) {
 	case *value.Symbol:

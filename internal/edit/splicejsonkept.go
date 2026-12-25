@@ -19,7 +19,7 @@ func (d *jsonDiff) dropMember(old, nw *value.Record, i int, m, holder *jsonsrc.N
 		d.remove(m, memberStart(holder, f.WirePath))
 		return nil
 	}
-	dv, ok := d.a.defaultOf(nw, i)
+	dv, ok := d.a.defaultIn(nw, i, d.fr.params)
 	def, isRec := dv.(*value.Record)
 	was, wasRec := old.Fields[i].(*value.Record)
 	switch {

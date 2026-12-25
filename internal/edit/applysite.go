@@ -19,6 +19,7 @@ func (x *opCtx) diffAt(k int, old, nw value.Value) error {
 		return &NotEditableError{Reason: ReasonOrder}
 	}
 	fr := x.frameAt(k)
+	x.a.pin(old, fr) // an item under a line the change moves away from it is under it again after the Undo
 	x.a.pin(nw, fr)
 	if c.mode == ModeCanon {
 		d := &canonDiff{a: x.a, at: x.declaredAt(k), fr: fr}

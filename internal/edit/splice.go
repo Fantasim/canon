@@ -11,10 +11,11 @@ import (
 // new value (API.md M1), as changes of one .canon file: a re-printed item, an item inserted
 // where W7 or the collection puts it, an item removed (M2-M4).
 type canonDiff struct {
-	a   *applier
-	at  types.Type // the declared type of the value compared, for its typed literals (API.md M7)
-	fr  depFrame   // the frame at is computed in (DECISIONS 790)
-	out []format.Change
+	a    *applier
+	at   types.Type    // the declared type of the value compared, for its typed literals (API.md M7)
+	fr   depFrame      // the frame at is computed in (DECISIONS 790)
+	full *value.Record // the new record being compared, filled, once a field asks for it (leftOut)
+	out  []format.Change
 }
 
 // value turns n, the node stating old, into a statement of nw: n is a value expression, a
@@ -85,9 +86,9 @@ func (d *canonDiff) replace(nw value.Value, n syntax.Node) error {
 // M7), a new one inserted in declaration order (W7), beside a spread when one supplies it (W9);
 // the field at key, which lit's entry declaration names, is never written in lit (declaredKey).
 func (d *canonDiff) record(old, nw *value.Record, lit *syntax.BraceLit, key int) error {
-	saved, around := d.at, d.fr
-	d.fr = around.enter(nw, saved)
-	defer func() { d.at, d.fr = saved, around }()
+	saved, around, full := d.at, d.fr, d.full
+	d.fr, d.full = around.enter(nw, saved), nil
+	defer func() { d.at, d.fr, d.full = saved, around, full }()
 	for i, f := range fieldsOf(nw.T) {
 		if f.Input != nil || i == key {
 			continue
@@ -126,17 +127,23 @@ func (d *canonDiff) present(old, nw *value.Record, i int, lit *syntax.BraceLit, 
 	switch {
 	case d.a.unchanged(old.Fields[i], nw.Fields[i]):
 		return nil
-	case !hasSpread(lit) && d.a.isDefault(nw, i):
+	case !hasSpread(lit) && d.isDefault(i):
 		d.remove(fi)
 		return nil
 	}
 	return d.value(old.Fields[i], nw.Fields[i], syntax.Unparen(fi.Value))
 }
 
+// isDefault reports field i of the new record holding its default, computed with the record's parameters (E6; TYPES.md 11.1).
+func (d *canonDiff) isDefault(i int) bool {
+	vd, _ := d.a.defaultVerdict(d.fr, i)
+	return vd == vEqual
+}
+
 // absent is a written field the literal lacks: inserted unless a spread supplies that value,
 // or, without a spread, the value is its default computed from the new record (W7, W9, E6).
 func (d *canonDiff) absent(old, nw *value.Record, i int, lit *syntax.BraceLit) error {
-	if hasSpread(lit) && sameValue(old.Fields[i], nw.Fields[i]) || !hasSpread(lit) && d.a.isDefault(nw, i) {
+	if hasSpread(lit) && sameValue(old.Fields[i], nw.Fields[i]) || !hasSpread(lit) && d.isDefault(i) {
 		return nil
 	}
 	return d.insertField(nw, i, nw.Fields[i], lit)
@@ -155,7 +162,10 @@ func (d *canonDiff) leftOut(old, nw *value.Record, i int, lit *syntax.BraceLit, 
 	if fi == nil && nw.Fields[i] != nil {
 		return nil // the spread supplies it: the operation set no default here (W9, M6)
 	}
-	dv := d.a.filled(nw).Fields[i]
+	if d.full == nil {
+		d.full = d.a.filled(d.fr)
+	}
+	dv := d.full.Fields[i]
 	switch {
 	case dv == nil || sameValue(old.Fields[i], dv):
 		return nil

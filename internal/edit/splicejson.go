@@ -12,6 +12,7 @@ import (
 // (API.md M1, FMT-02) and edits them in the source wire (M8).
 type jsonDiff struct {
 	a      *applier
+	fr     depFrame // the frame the value being compared is read in (TYPES.md 11.1)
 	out    []jsonEdit
 	stars  map[string][]atStep // the containers an `at:` `*` reads, by pointer (WIRE.md 6.3)
 	places []fieldPlace        // new members, placed once their record's removals are known
@@ -123,8 +124,11 @@ func (d *jsonDiff) record(old, nw *value.Record, n *jsonsrc.Node) error {
 	return nil
 }
 
-// fields is record's field by field comparison.
+// fields is record's field by field comparison, in nw's frame.
 func (d *jsonDiff) fields(old, nw *value.Record, n *jsonsrc.Node) error {
+	around := d.fr
+	d.fr = around.enter(nw, nil)
+	defer func() { d.fr = around }()
 	fields := fieldsOf(nw.T)
 	for i, f := range fields {
 		var err error
@@ -175,7 +179,8 @@ func writtenValue(rec *value.Record, i int) value.Value {
 // with a @json(none:) marker, which is written as the marker (API.md E6, E7).
 func (d *jsonDiff) omits(nw *value.Record, i int, f *types.Field) bool {
 	_, none := nw.Fields[i].(*value.None)
-	return d.a.isDefault(nw, i) && (!none || f.NoneWire == nil)
+	vd, _ := d.a.defaultVerdict(d.fr, i)
+	return vd == vEqual && (!none || f.NoneWire == nil)
 }
 
 // memberAt is the value at key path p under object n, the object holding its last key and how

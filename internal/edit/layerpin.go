@@ -2,6 +2,7 @@ package edit
 
 import (
 	"slices"
+	"sync"
 
 	"github.com/fantasim/canonlang/internal/eval"
 	"github.com/fantasim/canonlang/internal/syntax"
@@ -9,12 +10,13 @@ import (
 	"github.com/fantasim/canonlang/internal/value"
 )
 
-// pinner is one pin: what its value's defaults read, by field, and the entries it found the layers leave
-// alone (moved).
+// pinner is one pin: what its value's defaults read, by field, the entries it found the layers leave alone
+// (moved), and how many fields it restated.
 type pinner struct {
-	a     *applier
-	reads map[*types.Field]defaultReads
-	still map[value.Value]bool
+	a        *applier
+	reads    map[*types.Field]defaultReads
+	still    map[value.Value]bool
+	restated int
 }
 
 // defaultReads are the paths a default names in its record, a field, `self.f` or a parameter and the fields
@@ -24,75 +26,121 @@ type defaultReads struct {
 	alone bool
 }
 
-// scope is a record a value an edit writes holds: its frame, and what the active layers change in its
-// parameters, the first args of the changes, and its fields.
+// scope is a record a value an edit writes holds: its frame, what the active layers change in its
+// parameters, the first args of the changes, and its fields, and whether it lies in a value a spread or a name gave.
 type scope struct {
 	*pinner
 	fr      depFrame
 	changed []change
 	args    int
+	copied  bool
+	now     func() (depFrame, bool) // fr as the layers leave it, in the scope of the value pinned (layerReach)
 }
 
-// change is a value the active layers change, as the names of the fields leading to it, empty for the value itself.
-type change []string
+// change is a value the active layers change, as the names of the fields leading to it, none for the value itself;
+// here, by a line on the root the edit writes, which re-derives no default of a copy (DECISIONS 486).
+type change struct {
+	path []string
+	here bool
+}
 
 // pin notes each field inside v, a value the edit writes where fr stands, that a literal writes even equal
-// to its default: one whose default the active layers change (API.md E6; DECISIONS 793). What a parameter of
-// v itself reads is not followed: no printer computes such a default, so it is written.
+// to its default: one whose default the active layers change (API.md E6; DECISIONS 793).
 func (a *applier) pin(v value.Value, fr depFrame) {
 	if fr.reach == nil {
 		return
 	}
 	r := fr.reach()
-	if r == nil || a.session == nil && len(r.lines) == 0 {
+	if r == nil {
 		return
 	}
 	fr.a = a
 	p := &pinner{a: a, reads: map[*types.Field]defaultReads{}, still: map[value.Value]bool{}}
-	(&scope{pinner: p, fr: fr}).pinIn(v, nil, r)
+	sc := &scope{pinner: p, fr: fr}
+	if r.now != nil {
+		sc.now = sync.OnceValues(r.now)
+	}
+	sc.pinIn(v, nil, r)
 }
 
 // pinIn is pin inside v, declared t or nil, read in sc where r stands; it returns what the layers change in v:
 // what their lines give, and the defaults left out that read it.
 func (sc *scope) pinIn(v value.Value, t types.Type, r *layerReach) []change {
+	sc = sc.reading(v, r)
 	rec, isRec := v.(*value.Record)
 	if isRec && !r.whole() {
 		return sc.pinRecord(rec, t, r)
 	}
+	changed, here := len(r.lines) > 0, len(r.lines) > 0
 	if !r.whole() {
 		for i, e := range children(v) {
 			in, et := sc.item(v, t, i)
-			in.pinIn(e.v, et, r.at(v, Step{Seg: e.seg, Value: e.v}))
+			for _, c := range in.pinIn(e.v, et, r.at(v, Step{Seg: e.seg, Value: e.v})) {
+				changed, here = true, here || c.here
+			}
 		}
 	}
-	if len(r.lines) == 0 {
+	if !changed {
 		return nil
 	}
-	return []change{{}} // a default names no item: the collection changes with it
+	return []change{{here: here}} // a default names no item: the collection changes with it
+}
+
+// reading is sc for v, where r stands, copied when it lies in a value a spread or a name gave, which no operation's own is.
+func (sc *scope) reading(v value.Value, r *layerReach) *scope {
+	copied := !sc.a.marks.given(v) && (sc.copied || len(r.lines) > 0 && r.copied(v))
+	if copied == sc.copied {
+		return sc
+	}
+	in := *sc
+	in.copied = copied
+	return &in
 }
 
 // pinRecord is pinIn for a record, its fields in declaration order: a default reads earlier ones.
 func (sc *scope) pinRecord(x *value.Record, t types.Type, r *layerReach) []change {
-	in := &scope{pinner: sc.pinner, fr: sc.fr.enter(x, t), changed: sc.argChanges(appliedAs(x, t))}
+	in := &scope{pinner: sc.pinner, fr: sc.fr.enter(x, t), changed: sc.argChanges(appliedAs(x, t)), copied: sc.copied}
 	in.args = len(in.changed)
 	for i, f := range fieldsOf(x.T) {
-		if i >= len(x.Fields) || f.Input != nil {
-			continue
+		if i < len(x.Fields) && f.Input == nil {
+			in.pinField(x, i, r.at(x, fieldStep(x, i)))
 		}
-		at := r.at(x, fieldStep(x, i))
-		fed := !at.whole() && in.feeds(f)
-		if fed && !toWrite(x, i) {
-			in.changed = append(in.changed, change{f.Name})
-			continue
+	}
+	return in.changed[in.args:]
+}
+
+// pinField is pinIn for field i of x, sc's record, read where at stands, and notes what the layers change in it.
+func (sc *scope) pinField(x *value.Record, i int, at *layerReach) {
+	f := fieldsOf(x.T)[i]
+	if !at.whole() {
+		fed, here := sc.feeds(f)
+		if here && sc.copied {
+			sc.restate(x, i)
+		}
+		if fed && !sc.a.toWrite(x, i) {
+			sc.changed = append(sc.changed, change{path: []string{f.Name}, here: here})
+			return
 		}
 		if fed {
 			sc.a.mustWrite(x.Fields[i])
 		}
-		for _, c := range in.pinIn(in.held(x.Fields[i], f, at), f.Type, at) {
-			in.changed = append(in.changed, c.under(f.Name))
-		}
 	}
-	return in.changed[in.args:]
+	before := sc.restated
+	for _, c := range sc.pinIn(sc.held(x.Fields[i], f), f.Type, at) {
+		sc.changed = append(sc.changed, c.under(f.Name))
+	}
+	if sc.copied && sc.restated > before {
+		sc.restate(x, i) // it holds a field to write
+	}
+}
+
+// restate has field i of x, in a value a spread or a name gave, written as if its literal wrote it (DECISIONS 793).
+func (p *pinner) restate(x *value.Record, i int) {
+	p.restated++
+	if p.a.restated == nil {
+		p.a.restated = map[recField]bool{}
+	}
+	p.a.restated[recField{x, i}] = true
 }
 
 // mustWrite pins v, a field's value a literal writes although it equals the field's default.
@@ -103,13 +151,28 @@ func (a *applier) mustWrite(v value.Value) {
 	a.pinned[v] = true
 }
 
-// held is v, field f's value, or where the literal leaves f out its default, when the layers may change a
-// part of it.
-func (sc *scope) held(v value.Value, f *types.Field, at *layerReach) value.Value {
-	if v != nil || len(at.lines) == 0 && recordType(f.Type) == nil {
+// held is v, field f's value, or where the literal leaves f out its default, when that may hold a record, whose own
+// defaults the layers may change.
+func (sc *scope) held(v value.Value, f *types.Field) value.Value {
+	if v != nil || !holdsRecord(f.Type) {
 		return v
 	}
 	return sc.fr.field(f)
+}
+
+// holdsRecord reports a type whose values may hold a record.
+func holdsRecord(t types.Type) bool {
+	switch b := present(t).Base().(type) {
+	case *types.ListType:
+		return holdsRecord(b.Elem)
+	case *types.MapType:
+		return holdsRecord(b.Value)
+	case *types.DepMapType:
+		return holdsRecord(b.Value)
+	case *types.RecordType, *types.AppliedRecord, *types.VariantType, *types.CaseType, *types.TableType, *types.TypeAppType, *types.DepUnionType:
+		return true
+	}
+	return false
 }
 
 // item is sc at item i of c, a collection declared t or nil, a dependent map's binder bound to its key
@@ -137,12 +200,60 @@ func (sc *scope) argChanges(ar *types.AppliedRecord) []change {
 	for i, p := range ar.Rec.Params {
 		path := argPath(ar.Args[i])
 		if sc.elsewhere(path, true) {
-			out = append(out, change{p.Name})
+			out = append(out, change{path: []string{p.Name}})
 		}
 		for _, c := range sc.changed {
 			if c.meets(path) {
-				out = append(out, c[min(len(c), len(path)):].under(p.Name))
+				rest := change{path: c.path[min(len(c.path), len(path)):], here: c.here}
+				out = append(out, rest.under(p.Name))
 			}
+		}
+		if sc.now != nil && ar.Args[i].Source != types.ArgKey {
+			for _, c := range sc.argNow(ar.Args[i]) {
+				out = append(out, c.under(p.Name))
+			}
+		}
+	}
+	return out
+}
+
+// argNow are the changes of arg, read around the value pinned, as the layers leave it: of the whole when one is not known.
+func (sc *scope) argNow(arg *types.Arg) []change {
+	whole := []change{{}}
+	fr, known := sc.now()
+	if !known || fr.rec == nil || sc.fr.rec == nil {
+		return whole // a frame of the reach alone (reachFrame)
+	}
+	theirs := *arg
+	if arg.Source == types.ArgParam {
+		i, params := slices.Index(recordParams(sc.fr.rec.T), arg.Param), recordParams(fr.rec.T)
+		if i < 0 || i >= len(params) {
+			return whole
+		}
+		theirs.Param = params[i] // each analysis has its own
+	}
+	was, held := sc.fr.arg(arg)
+	is, given := fr.arg(&theirs)
+	if !held || !given {
+		return whole
+	}
+	return differing(was, is)
+}
+
+// differing are the changes that make is of was, values of one type read in two analyses.
+func differing(was, is value.Value) []change {
+	x, isRec := was.(*value.Record)
+	y, both := is.(*value.Record)
+	switch {
+	case sameText(was, is):
+		return nil
+	case !isRec || !both || x.T.String() != y.T.String():
+		return []change{{}}
+	}
+	var out []change
+	for i, f := range fieldsOf(x.T) {
+		for _, c := range differing(x.Fields[i], y.Fields[i]) {
+			out = append(out, c.under(f.Name))
 		}
 	}
 	return out
@@ -150,12 +261,14 @@ func (sc *scope) argChanges(ar *types.AppliedRecord) []change {
 
 // meets reports c the value the field names of path lead to, one inside it or one holding it.
 func (c change) meets(path []string) bool {
-	n := min(len(c), len(path))
-	return slices.Equal(c[:n], path[:n])
+	n := min(len(c.path), len(path))
+	return slices.Equal(c.path[:n], path[:n])
 }
 
 // under is c read from the record or parameter list whose field or parameter name holds it.
-func (c change) under(name string) change { return append(change{name}, c...) }
+func (c change) under(name string) change {
+	return change{path: append([]string{name}, c.path...), here: c.here}
+}
 
 // argPath is the field, parameter or binder argument a names, and the fields it selects.
 func argPath(a *types.Arg) []string {
@@ -173,19 +286,25 @@ func argPath(a *types.Arg) []string {
 	return out
 }
 
-// feeds reports the active layers changing what field f's default reads in sc.
-func (sc *scope) feeds(f *types.Field) bool {
+// feeds reports the active layers changing what field f's default reads in sc, and a line on the root doing so (here).
+func (sc *scope) feeds(f *types.Field) (fed, here bool) {
 	if f.Default == nil {
-		return false
+		return false, false
 	}
 	reads, known := sc.reads[f]
 	if !known {
 		reads = readsOf(f.Default)
 		sc.reads[f] = reads
 	}
-	return slices.ContainsFunc(reads.paths, func(path []string) bool {
-		return slices.ContainsFunc(sc.changed, func(c change) bool { return c.meets(path) }) || sc.elsewhere(path, reads.alone)
-	})
+	for _, path := range reads.paths {
+		for _, c := range sc.changed {
+			if c.meets(path) {
+				fed, here = true, here || c.here
+			}
+		}
+		fed = fed || sc.elsewhere(path, reads.alone)
+	}
+	return fed, here
 }
 
 // elsewhere reports path leading through a ref to an entry the session's layers leave otherwise than the
@@ -214,11 +333,14 @@ func (sc *scope) elsewhere(path []string, alone bool) bool {
 	return true
 }
 
-// moved reports a ref in v, or in an entry one leads to, whose entry now, the session's state, holds otherwise.
+// moved reports a ref in v, a map's keys included, or in an entry one leads to, whose entry now, the session's state,
+// holds otherwise.
 func (sc *scope) moved(now *Snapshot, v value.Value) bool {
 	ref, isRef := v.(*value.Ref)
 	if !isRef {
-		return slices.ContainsFunc(children(v), func(c child) bool { return sc.moved(now, c.v) })
+		held := func(e value.Value) bool { return sc.moved(now, e) }
+		m, isMap := v.(*value.Map)
+		return isMap && slices.ContainsFunc(m.Keys, held) || slices.ContainsFunc(childValues(v), held)
 	}
 	e := sc.entry(sc.a.snap, ref)
 	if e == nil || sc.still[e] {

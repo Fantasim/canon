@@ -55,39 +55,34 @@ func (a *applier) defaultVerdict(fr depFrame, i int) (verdict, value.Value) {
 		return vUndecided, nil
 	}
 	vd := a.sameIn(d, rec.Fields[i], fr, fr)
-	if vd == vEqual && a.adds(d, rec.Fields[i]) {
+	if vd == vEqual && len(a.pinned) > 0 && a.adds(d, rec.Fields[i], a.mustBeWritten) {
 		return vUnequal, d
 	}
 	return vd, d
 }
 
-// unchanged reports nw, a value the diff compares, equal to old and writing no field more (adds).
+// unchanged reports nw, a value the diff compares, equal to old and writing no field more: none an operation must write, and
+// none of an applied record, whose default the same operation may change with the record's argument (TYPES.md 11.1).
 func (a *applier) unchanged(old, nw value.Value) bool {
-	return sameValue(old, nw) && !a.adds(old, nw)
+	return sameValue(old, nw) && !a.adds(old, nw, func(rec *value.Record, i int) bool {
+		return a.mustBeWritten(rec, i) || len(recordParams(rec.T)) > 0
+	})
 }
 
-// adds reports nw, equal to old, holding a field an operation must write that old leaves to its default.
-func (a *applier) adds(old, nw value.Value) bool {
-	if len(a.pinned) == 0 || old == nw {
+// mustBeWritten reports field i of rec holding a value an operation must write (mustWrite).
+func (a *applier) mustBeWritten(rec *value.Record, i int) bool { return a.pinned[rec.Fields[i]] }
+
+// adds reports nw, equal to old, writing a field old leaves to its default, one of those counted.
+func (a *applier) adds(old, nw value.Value, counted func(*value.Record, int) bool) bool {
+	if old == nw {
 		return false
 	}
-	was, isRec := old.(*value.Record)
-	if x, ok := nw.(*value.Record); ok {
-		return isRec && a.addsField(was, x)
-	}
-	olds, news := children(old), children(nw)
+	was, wasRec := old.(*value.Record)
+	rec, isRec := nw.(*value.Record)
+	isRec = isRec && wasRec
+	olds, news := childValues(old), childValues(nw)
 	for i := range min(len(olds), len(news)) {
-		if a.adds(olds[i].v, news[i].v) {
-			return true
-		}
-	}
-	return false
-}
-
-// addsField is adds for records of one shape.
-func (a *applier) addsField(old, nw *value.Record) bool {
-	for i := range min(len(old.Fields), len(nw.Fields)) {
-		if a.pinned[nw.Fields[i]] && toWrite(nw, i) && !toWrite(old, i) || a.adds(old.Fields[i], nw.Fields[i]) {
+		if isRec && counted(rec, i) && a.toWrite(rec, i) && !a.toWrite(was, i) || a.adds(olds[i], news[i], counted) {
 			return true
 		}
 	}
@@ -106,21 +101,27 @@ func unwritten(r *value.Record, j int) bool {
 	return r.Fields[j] != nil && (j >= len(r.Set) || !r.Set[j])
 }
 
+// recField is field i of rec.
+type recField struct {
+	rec *value.Record
+	i   int
+}
+
 // toWrite reports field i of rec holding a value its literal writes, or a spread in it gave, which no operation lets a
-// spread give again (API.md W9).
-func toWrite(rec *value.Record, i int) bool {
+// spread give again (API.md W9), or one restated.
+func (a *applier) toWrite(rec *value.Record, i int) bool {
 	if i >= len(rec.Set) || i >= len(rec.Fields) || rec.Fields[i] == nil {
 		return false
 	}
 	p := provOf(rec.Fields[i])
-	return rec.Set[i] || p != nil && p.Kind == value.ProvSpread
+	return rec.Set[i] || p != nil && p.Kind == value.ProvSpread || a.restated[recField{rec, i}]
 }
 
 // printed reports a field a new literal writes: toWrite, and not equal to its default (M7) in fr,
 // the frame of its record; an undecided one is written.
 func (a *applier) printed(fr depFrame, i int) bool {
 	rec := fr.rec
-	if !toWrite(rec, i) || fieldsOf(rec.T)[i].Input != nil {
+	if !a.toWrite(rec, i) || fieldsOf(rec.T)[i].Input != nil {
 		return false
 	}
 	vd, _ := a.defaultVerdict(fr, i)

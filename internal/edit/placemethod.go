@@ -11,6 +11,7 @@ import (
 	"github.com/fantasim/canonlang/internal/eval"
 	"github.com/fantasim/canonlang/internal/syntax"
 	"github.com/fantasim/canonlang/internal/value"
+	"github.com/fantasim/canonlang/internal/wire"
 )
 
 // methodHost is the optional capability of a wire.Host that runs the method an @files template names,
@@ -52,7 +53,7 @@ func (x *opCtx) templateMethod(rec *value.Record, name string, fn check.Object) 
 	if !ok {
 		return "", errNoMethodHost
 	}
-	self := x.a.filled(rec)
+	self := x.a.filled(depFrame{rec: rec, a: x.a})
 	if slices.Contains(self.Fields, nil) {
 		return "", &ValueError{Expected: pathSegment, Got: called}
 	}
@@ -91,37 +92,50 @@ func segmentWord(v value.Value) string {
 	return v.CanonText()
 }
 
-// filled is rec with each field it leaves out at its default, computed from the fields before it, and so each record in it
-// (API.md E6, N2): the entry a template's method runs on, the record another field's default reads (`h: Int = g.i`).
-func (a *applier) filled(rec *value.Record) *value.Record {
+// filled is fr's record with each field it leaves out at its default, computed once from the fields before it and fr's
+// parameters (TYPES.md 11.1), and so each record in it (API.md E6, N2): the entry a template's method runs on, the record
+// another field's default reads (`h: Int = g.i`).
+func (a *applier) filled(fr depFrame) *value.Record {
+	rec := fr.rec
 	full := &value.Record{T: rec.T, Fields: slices.Clone(rec.Fields), Set: slices.Clone(rec.Set), Ident: rec.Ident, P: rec.P}
-	for i, f := range full.Fields {
-		if f == nil {
-			full.Fields[i], _ = a.defaultOf(full, i)
-			continue
+	fr.rec = full
+	for i, f := range fieldsOf(rec.T) {
+		switch v := full.Fields[i]; {
+		case v != nil:
+			full.Fields[i] = a.filledIn(v, fr)
+		case hasDefault(f):
+			full.Fields[i], _ = a.host.Default(a.ctx, f, wire.Instance{Record: full, Params: fr.params}, nil)
 		}
-		full.Fields[i] = a.filledIn(f)
 	}
 	return full
 }
 
-// filledIn is v with every record it holds filled.
-func (a *applier) filledIn(v value.Value) value.Value {
+// filledIn is v, read in fr, with every record it holds filled: v itself when none leaves out a field.
+func (a *applier) filledIn(v value.Value, fr depFrame) value.Value {
+	if !leavesOut(v) {
+		return v
+	}
 	switch x := v.(type) {
 	case *value.Record:
-		return a.filled(x)
+		return a.filled(fr.enter(x, nil))
 	case *value.List:
-		return &value.List{T: x.T, Elems: a.filledAll(x.Elems), P: x.P}
+		return &value.List{T: x.T, Elems: a.filledAll(x.Elems, func(int) depFrame { return fr }), P: x.P}
 	case *value.Map:
-		return &value.Map{T: x.T, Keys: x.Keys, Vals: a.filledAll(x.Vals), P: x.P}
+		return &value.Map{T: x.T, Keys: x.Keys, Vals: a.filledAll(x.Vals, func(i int) depFrame { return fr.at(x, nil, x.Keys[i]) }), P: x.P}
 	}
 	return v
 }
 
-func (a *applier) filledAll(vs []value.Value) []value.Value {
+// filledAll is each of vs filled, read in the frame at gives its position.
+func (a *applier) filledAll(vs []value.Value, at func(int) depFrame) []value.Value {
 	out := make([]value.Value, len(vs))
 	for i, v := range vs {
-		out[i] = a.filledIn(v)
+		out[i] = a.filledIn(v, at(i))
 	}
 	return out
+}
+
+// leavesOut reports a record in v without a value for one of its fields.
+func leavesOut(v value.Value) bool {
+	return slices.ContainsFunc(childValues(v), func(c value.Value) bool { return c == nil || leavesOut(c) })
 }

@@ -206,13 +206,14 @@ func (c *undoCheck) restoreFields(res resolution, p Path, rec *value.Record) []O
 	x, k := &opCtx{a: c.a, res: res}, len(res.Steps)
 	at, around := c.baseStated(res), x.frameAt(k)
 	fr := around.enter(rec, x.declaredAt(k))
+	c.a.pin(rec, around)
 	var out []Operation
 	for i, f := range fieldsOf(rec.T) {
 		if f.Input != nil || cur != nil && i < len(cur.Fields) && sameText(rec.Fields[i], cur.Fields[i]) {
 			continue
 		}
 		fp := childPath(res.Canonical, Seg{Kind: SegField, Name: f.Name})
-		if !toWrite(rec, i) && hasDefault(f) {
+		if !c.a.toWrite(rec, i) && hasDefault(f) {
 			out = append(out, Operation{Kind: OpReset, Path: fp})
 			continue
 		}

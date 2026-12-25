@@ -211,10 +211,10 @@ type applier struct {
 	base     *Snapshot // the state the edit started from
 	selected []string
 	files    map[string]*fileState // by display path
-	host     wire.Host             // the host of snap's analysis
-	baseHost wire.Host             // the host of base's analysis
-	dirty    bool                  // files changed since snap was analyzed
-	undo     [][]Operation         // each operation's inverses, in the order of the operations
+	host     wire.Host             // of snap's analysis, baseHost of base's
+	baseHost wire.Host
+	dirty    bool          // files changed since snap was analyzed
+	undo     [][]Operation // each operation's inverses, in the order of the operations
 	dropped  []Dropped
 	owners   map[string]string // the package owning each file written, by display path (E17)
 	records  []touched         // E15
@@ -233,6 +233,7 @@ type applier struct {
 	omit        []string             // the fields a SetCase leaves out: its refinements refuse them (E14)
 	step        int                  // the operation being applied, cascadeStep for the cascades (M6 tests)
 	pinned      map[value.Value]bool // a field's values an operation writes though they equal its default (mustWrite)
+	restated    map[recField]bool    // the fields a copy's literal left out that an operation writes (restate)
 	session     *sessionView         // a base edit while layers are active: the session's view (newPlanner)
 	gen         int                  // how many times the files changed, for sessionNow
 	replaying   bool                 // undoReplayed's: the inverses of an edit, judged as planned
@@ -319,7 +320,7 @@ func (a *applier) plan(op Operation, h func(*opCtx) error) (*work, error) {
 	if h == nil && int(op.Kind) >= len(handlers) {
 		return nil, ErrBadOp
 	}
-	a.names, a.pinned = nil, nil
+	a.names, a.pinned, a.restated = nil, nil, nil
 	p, err := Parse(op.Path)
 	if err != nil {
 		return nil, err
