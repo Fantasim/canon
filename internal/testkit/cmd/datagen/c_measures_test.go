@@ -31,19 +31,28 @@ func (c cRow) cTarget(value, name string, args ...string) target {
 // cMeasures are C's rows (ADR-0031 §5.5) of every compiler at every scale.
 func (b *bench) cMeasures() {
 	b.t.Helper()
+	for _, c := range b.cBenches() {
+		b.cSymbols(c)
+		for _, s := range b.scales {
+			b.cScale(c, s)
+		}
+		b.cLinear(c)
+	}
+}
+
+// cBenches are the C compilers' programs, each with the C++ reader it is compared with.
+func (b *bench) cBenches() []cBench {
+	b.t.Helper()
+	var out []cBench
 	for _, c := range b.rd.c {
 		all := targetsOf(b.rd, b.sub.value.Name)
 		i := slices.IndexFunc(all, func(tg target) bool { return tg.name == cxxOfC[c.name] })
 		if i < 0 {
 			b.t.Fatalf("%s: no C++ reader %s to compare with", c.name, cxxOfC[c.name])
 		}
-		cb := cBench{cRow: c, cxx: all[i], scratch: b.takesScratch()}
-		b.cSymbols(cb)
-		for _, s := range b.scales {
-			b.cScale(cb, s)
-		}
-		b.cLinear(cb)
+		out = append(out, cBench{cRow: c, cxx: all[i], scratch: b.takesScratch()})
 	}
+	return out
 }
 
 // takesScratch reports whether the value's C Open takes a caller scratch, which B2 and B3 then time twice.
@@ -60,12 +69,12 @@ func (b *bench) cScale(c cBench, s int) {
 	if f.key != "" {
 		b.cOpenRow(c, s, f)
 		b.cRowTime(c, s, f)
+	} else {
+		b.t.Logf(cNoKeyFmt, c.name, s, b.word())
 	}
 	b.cAllocs(c, s, f)
 	b.cMapped(c, s, f)
-	if !b.real {
-		b.cKept(c, s, f)
-	}
+	b.cKept(c, s, f)
 	b.cWalkOpen(c, s, f)
 	b.cScan(c, s, f)
 }
@@ -78,34 +87,32 @@ func (b *bench) cWalk(c cBench, s int, f fileSet) {
 		variants = append(variants, cVariant{idB2Open, idB2CxxOpen, c.name + cOpenSuffix, []string{walkOpenArg}})
 	}
 	for _, v := range variants {
-		walk := float64(b.walkOf(c.cTarget(b.sub.value.Name, v.memo, v.args...), s))
+		walk := b.walkOf(c.cTarget(b.sub.value.Name, v.memo, v.args...), s)
 		if f.json != "" {
-			b.ratio(v.json, c.name, s, walk, float64(b.parseOf(c.cxx, s)), noBound)
+			b.timed(v.json, c.name, s, walk, b.parseOf(c.cxx, s), noBound)
 		}
-		b.ratio(v.cxx, c.name, s, walk, float64(b.walkOf(c.cxx, s)), noBound)
+		b.timed(v.cxx, c.name, s, walk, b.walkOf(c.cxx, s), noBound)
 	}
 }
 
 // cOpenRow is B3: the open of the file in memory and one row, against the C++ JSON parse and the C++ reader's same measure.
 func (b *bench) cOpenRow(c cBench, s int, f fileSet) {
 	b.t.Helper()
-	out := start(b.t, command(c.harness, modeOne, f.bin, f.key, strconv.Itoa(oneRuns), strconv.Itoa(warmOneMS)), "").stdout
-	lines := fields(b.t, out, modeOne)
-	if err := warmed(lines); err != nil {
-		b.t.Fatalf("%s %dx: %v", c.name, s, err)
-	}
+	lines := b.oneLines(c.name, c.harness, f, s, oneRuns)
 	rows := []cVariant{{idB3, idB3Cxx, keySized, nil}}
 	if c.scratch {
 		rows = append(rows, cVariant{idB3Open, idB3CxxOpen, keyAlone, nil})
 	}
 	cxxOne := b.oneOf(c.cxx, s)
 	for _, v := range rows {
-		got := float64(least(lines, v.memo))
-		b.t.Logf(cOneFmt, c.name, s, v.memo, time.Duration(got), c.cxx.name, time.Duration(cxxOne))
+		got := seededSide(float64(least(lines, v.memo)), func(runs int) float64 {
+			return float64(least(b.oneLines(c.name, c.harness, f, s, runs), v.memo))
+		})
+		b.t.Logf(cOneFmt, c.name, s, v.memo, time.Duration(got.value), c.cxx.name, time.Duration(cxxOne.value))
 		if f.json != "" {
-			b.ratio(v.json, c.name, s, got, float64(b.parseOf(c.cxx, s)), noBound)
+			b.timed(v.json, c.name, s, got, b.parseOf(c.cxx, s), noBound)
 		}
-		b.ratio(v.cxx, c.name, s, got, float64(cxxOne), noBound)
+		b.timed(v.cxx, c.name, s, got, cxxOne, noBound)
 	}
 }
 
@@ -118,17 +125,36 @@ type cVariant struct {
 // cRowTime is C-row: Find and Read of one row, warm.
 func (b *bench) cRowTime(c cBench, s int, f fileSet) {
 	b.t.Helper()
-	l := fields(b.t, start(b.t, command(c.harness, modeRow, f.bin, f.key), "").stdout, modeRow)[0]
-	b.check(idCRow, c.name, s, float64(l[keyPS])/picoPerNano, noBound)
+	row := leastSide(1, func(int) float64 {
+		l := fields(b.t, start(b.t, command(c.harness, modeRow, f.bin, f.key), "").stdout, modeRow)[0]
+		return float64(l[keyPS]) / picoPerNano
+	})
+	b.timed(idCRow, c.name, s, row, nil, noBound)
 }
 
-// cWalkOpen is C-walk: a full walk against the open alone, both in one process on the file in memory; its walk is C-scan's base.
+// cWalkOpen is C-walk: a full walk against the open alone, both in one process on the file in memory.
 func (b *bench) cWalkOpen(c cBench, s int, f fileSet) {
 	b.t.Helper()
-	l := fields(b.t, start(b.t, command(c.harness, modeWalk, f.bin), "").stdout, modeWalk)[0]
-	b.t.Logf(cWalkFmt, c.name, s, time.Duration(l[keyOpenNS]), time.Duration(l[keyWalkNS]))
-	b.walked[fmt.Sprintf(memoFmt, c.name, s)] = l[keyWalkNS]
-	b.ratio(idCWalk, c.name, s, float64(l[keyWalkNS]), float64(l[keyOpenNS]), noBound)
+	walk, open := b.harnessWalk(c, s, f, keyWalkNS), b.harnessWalk(c, s, f, keyOpenNS)
+	b.t.Logf(cWalkFmt, c.name, s, time.Duration(open.value), time.Duration(walk.value))
+	b.timed(idCWalk, c.name, s, walk, open, noBound)
+}
+
+// harnessWalk is the side of the figure key of the harness's walk mode, open alone or walk, its first run shared by both.
+func (b *bench) harnessWalk(c cBench, s int, f fileSet, key string) *side {
+	b.t.Helper()
+	name := fmt.Sprintf(sideFmt, key, c.name, s)
+	if x, ok := b.sides[name]; ok {
+		return x
+	}
+	line := func() map[string]int64 {
+		return fields(b.t, start(b.t, command(c.harness, modeWalk, f.bin), "").stdout, modeWalk)[0]
+	}
+	first := line()
+	for _, k := range []string{keyWalkNS, keyOpenNS} {
+		b.sides[fmt.Sprintf(sideFmt, k, c.name, s)] = seededSide(float64(first[k]), func(int) float64 { return float64(line()[k]) })
+	}
+	return b.sides[name]
 }
 
 // cAllocs is B4's count: what the driver allocated from the open to the end of the walk of a file after a warm-up.
@@ -154,7 +180,7 @@ func (b *bench) cSymbols(c cBench) {
 	var found []string
 	for _, obj := range c.objects {
 		for _, sym := range cc.UndefinedSymbols(b.t, obj) {
-			if slices.Contains(allocators[:], sym) {
+			if slices.Contains(cc.Allocators, sym) {
 				found = append(found, sym)
 			}
 		}
@@ -200,7 +226,7 @@ func (b *bench) cKept(c cBench, s int, f fileSet) {
 	b.check(idB6Context, c.name, s, float64(l[keySizeof]), noBound)
 }
 
-// cScan is C-scan: the 3-field scan of every row through Read against the full walk of the same run (DECISIONS 792); the driver's eager and views arrays and the C++ reader are reported. A value without fields to scan is left out by name, `items` misses.
+// cScan is C-scan: the 3-field scan of every row through Read against the open of the same run and compiler, and against the driver's eager array, which of the two is bounded being the run's table's (DECISIONS 792); the views array and the C++ reader are reported. A value without fields to scan is left out by name, `items` misses.
 func (b *bench) cScan(c cBench, s int, f fileSet) {
 	b.t.Helper()
 	if len(b.sub.scan) == 0 {
@@ -208,20 +234,31 @@ func (b *bench) cScan(c cBench, s int, f fileSet) {
 			b.t.Logf(cScanSkipFmt, c.name, s)
 			return
 		}
-		b.check(idCScan, c.name, s, math.Inf(1), noBound)
+		id := idCScan
+		if b.real {
+			id = idCScanArray
+		}
+		b.check(id, c.name, s, math.Inf(1), noBound)
 		return
 	}
 	run := func(mode string) map[string]int64 {
 		out := start(b.t, command(c.driver, append([]string{mode}, b.sub.scan...)...), requests(b.sub.value.Name, f.bin, 1)).stdout
 		return fields(b.t, out, mode)[0]
 	}
-	scan, eager := run(modeScan3), run(modeArray)
-	cxx := fields(b.t, start(b.t, c.cxx.bin(modeScan, f.bin), "").stdout, modeScan)[0]
-	b.t.Logf(cScanFmt, c.name, s, time.Duration(scan[keyCPUNS]), time.Duration(eager[keyCPUNS]), time.Duration(eager[keyViewsNS]), c.cxx.name, time.Duration(cxx[keyCPUNS]))
-	b.ratio(idCScan, c.name, s, float64(scan[keyCPUNS]), float64(b.walked[fmt.Sprintf(memoFmt, c.name, s)]), noBound)
-	b.ratio(idCScanArray, c.name, s, float64(scan[keyCPUNS]), float64(eager[keyCPUNS]), noBound)
-	b.ratio(idCScanViews, c.name, s, float64(scan[keyCPUNS]), float64(eager[keyViewsNS]), noBound)
-	b.ratio(idCScanCxx, c.name, s, float64(scan[keyCPUNS]), float64(cxx[keyCPUNS]), noBound)
+	scan3 := func(int) float64 { return float64(run(modeScan3)[keyCPUNS]) }
+	scan := leastSide(1, scan3)
+	open := b.harnessWalk(c, s, f, keyOpenNS)
+	first := run(modeArray)
+	eager := seededSide(float64(first[keyCPUNS]), func(int) float64 { return float64(run(modeArray)[keyCPUNS]) })
+	views := seededSide(float64(first[keyViewsNS]), func(int) float64 { return float64(run(modeArray)[keyViewsNS]) })
+	cxx := leastSide(1, func(int) float64 {
+		return float64(fields(b.t, start(b.t, c.cxx.bin(modeScan, f.bin), "").stdout, modeScan)[0][keyCPUNS])
+	})
+	b.t.Logf(cScanFmt, c.name, s, time.Duration(scan.value), time.Duration(eager.value), time.Duration(views.value), c.cxx.name, time.Duration(cxx.value))
+	b.timed(idCScan, c.name, s, scan, open, noBound)
+	b.timed(idCScanArray, c.name, s, scan, eager, noBound)
+	b.timed(idCScanViews, c.name, s, scan, views, noBound)
+	b.timed(idCScanCxx, c.name, s, scan, cxx, noBound)
 }
 
 // word is the value of the run as `<package>/<value>`.
@@ -239,7 +276,7 @@ func (b *bench) cLinear(c cBench) {
 		return
 	}
 	tg := c.cTarget(b.sub.value.Name, c.name)
-	b.ratio(idB7CPU, c.name, scaleHead, float64(b.walkOf(tg, scaleHead)), float64(b.walkOf(tg, scaleMedium)), noBound)
+	b.timed(idB7CPU, c.name, scaleHead, b.walkOf(tg, scaleHead), b.walkOf(tg, scaleMedium), noBound)
 	d := b.dirty[fmt.Sprintf(memoFmt, c.name, scaleHead)] - b.dirty[fmt.Sprintf(memoFmt, c.name, scaleMedium)]
 	b.check(idB7Mem, c.name, scaleHead, math.Abs(float64(d)), noBound)
 	peak := rssOf(b.t, tg.driver(modeWalk), requests(tg.value, b.files[scaleHead].bin, 1))

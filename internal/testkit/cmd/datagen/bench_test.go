@@ -28,7 +28,7 @@ var (
 	flagV040    = flag.String("datagen.v040", "", "the canon 0.4.0 binary: TestV040KeptPerRow measures v040KeptPerRowCpp and v040KeptPerRowGo with it")
 	flagStandIn = flag.Bool("datagen.standin", false, "run TestRealOnStandIn: -datagen.real on a project built from examples/features/binary")
 	flagB1      = flag.Float64("datagen.b1", boundB1, "B1's bound; a scratch run with 0.01 must fail")
-	flagNeedC   = flag.Bool("datagen.requirec", false, "with -datagen.real: fail when no value has a C data emit, instead of leaving C's rows unmeasured")
+	flagNeedC   = flag.Bool("datagen.requirec", false, "with -datagen.real: fail when C's rows of no value are measured (an @reload value's never are) or those of items/items are not, instead of leaving them out")
 )
 
 // result is one check: its measure, target, scale, value and bound (a value at most the bound passes).
@@ -58,21 +58,24 @@ type bench struct {
 	sub     *subject
 	real    bool
 	results []result
-	walks   map[string]time.Duration
 	grows   map[string]int64
-	parses  map[string]time.Duration
-	ones    map[string]time.Duration
 	dirty   map[string]int64
-	walked  map[string]int64
+	sides   map[string]*side
+	pending []*pendingRatio
 
 	bounds    map[boundKey]limit
 	reportAll bool
 }
 
+// newBench is a run under bounds with nothing measured.
+func newBench(t *testing.T, bounds map[boundKey]limit) *bench {
+	return &bench{t: t, bounds: bounds, grows: map[string]int64{}, dirty: map[string]int64{}, sides: map[string]*side{}}
+}
+
 // limitOf is the rule of check id on target at scale: the run's table at that scale, else at every scale, else the bound
-// std the caller names; a value reported whole (DECISIONS 693) has none but B1's, which stays bounded.
+// std the caller names; a value reported whole (DECISIONS 693) has none but B1's and C's exact rows (DECISIONS 792), which stay bounded.
 func (b *bench) limitOf(id, target string, scale int, std float64) limit {
-	if b.reportAll && id != idB1 {
+	if b.reportAll && id != idB1 && !exactC(id, target) {
 		return limit{reported: true}
 	}
 	for _, s := range []int{scale, everyScale} {
@@ -141,6 +144,9 @@ func (b *bench) stageIR(dir string) driverSrc {
 	src := driversOf(b.t, a.items)
 	b.sub = subjectOf(b.t, dir, a.all, benchValue)
 	b.sub.scan = scanFields()
+	if err := needC(a.items, tableName); err != nil {
+		b.t.Fatal(err)
+	}
 	built := filepath.Join(dir, outDir)
 	binPath, jsonPath := filepath.Join(built, builtBin), filepath.Join(built, builtJSON)
 	b.files = map[int]fileSet{}
@@ -208,8 +214,8 @@ func TestBenchBinary(t *testing.T) {
 		t.Skip("guarded by -datagen.scales: run with `make bench-binary`")
 	}
 	t.Log(benchkit.Machine())
-	b := &bench{t: t, scales: scales, bounds: generatedBounds, dir: t.TempDir(), walks: map[string]time.Duration{}, grows: map[string]int64{},
-		parses: map[string]time.Duration{}, ones: map[string]time.Duration{}, dirty: map[string]int64{}, walked: map[string]int64{}}
+	b := newBench(t, generatedBounds)
+	b.scales, b.dir = scales, t.TempDir()
 	b.canon = benchkit.BuildCanon(context.Background(), t)
 	dir := b.buildFull()
 	src := b.stageIR(dir)
@@ -220,6 +226,8 @@ func TestBenchBinary(t *testing.T) {
 	}
 	b.cMeasures()
 	b.buildCost()
+	b.settle()
+	b.complete(b.shape(src.cSrc != nil))
 	for _, r := range b.failures() {
 		t.Errorf("%s %s %dx: %.4g is past %.4g", r.id, r.target, r.scale, r.got, r.bound)
 	}

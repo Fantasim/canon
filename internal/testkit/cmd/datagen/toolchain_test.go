@@ -31,7 +31,7 @@ type subject struct {
 	value  *ir.Value
 	record string
 	shape  valueShape
-	scan   []string // the fields C-scan reads, none but for the bench table
+	scan   []string // the fields C-scan reads: the bench table's scanFields, a real value's realScanFields where C reads it
 }
 
 // readers are the programs of one subject: each target's driver, and its harness over the `types` decoder and the data reader.

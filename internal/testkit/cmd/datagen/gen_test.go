@@ -18,6 +18,12 @@ import (
 
 // The bounds of B1-B8 (ADR-0028 §10.4 Decision 5, adjudication B3), canon 0.4.0's bytes kept per row, the default scales and the numbers the tests name.
 const (
+	remeasureRounds    = 3 // DECISIONS 794
+	sideFmt            = "%s %s %dx"
+	roundFmt           = "%-3s %-8s %4dx  measured again, round %d: %.6g over %.6g, was %.4g past %.4g, load %s"
+	missingFmt         = "%-3s %-8s %4dx  not measured: MISS"
+	loadFile           = "/proc/loadavg"
+	loadWords          = 3
 	boundB1            = 0.10
 	boundB2            = 0.10
 	boundB2JSON        = 0.5

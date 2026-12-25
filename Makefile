@@ -438,7 +438,8 @@ bench-conform:
 # project goes through `canon build`, larger sizes through the build's writers), the generated Go, C++ (g++, clang++ at -O2)
 # and TypeScript (node) readers against the `types` decoders of the same value's JSON text, and the generated C reader
 # (gcc, clang at -O2; ADR-0031 §5.5) against the C++ readers and its own bounds. It prints the machine, the sizes, CPU
-# times, allocations, peak memory and each ratio beside its bound. Opt-in, one 3G cap.
+# times, allocations, peak memory and each ratio beside its bound; a ratio of CPU times past its bound, and C-row, has both
+# sides measured again, up to three rounds (DECISIONS 794). Opt-in, one 3G cap.
 BENCH_BINARY_SCALES ?= 1 10 100
 .PHONY: bench-binary
 bench-binary: export CANON_REQUIRE_CXX=1

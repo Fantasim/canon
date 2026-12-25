@@ -21,9 +21,6 @@ import (
 // cxxOfC is the C++ compiler a C compiler's rows are compared with.
 var cxxOfC = map[string]string{cGCC: "g++", cClang: "clang++"}
 
-// allocators are what a C reader object may not leave undefined (ADR-0031 §0, the bug bar).
-var allocators = [...]string{"malloc", "calloc", "realloc", "free", "aligned_alloc"}
-
 // scanFields are the fields C-scan reads of the bench table: an Int, an enum and a String, as P5 §4.1's price, kind and name.
 func scanFields() []string {
 	return []string{fmt.Sprintf(intFieldFmt, 0), fmt.Sprintf(keyFieldFmt, 0), fmt.Sprintf(stringFmt, 0)}

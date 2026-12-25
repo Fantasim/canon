@@ -94,7 +94,15 @@ func (b *bench) emitCheck(p *ir.Package) {
 	b.t.Helper()
 	bin, json := emitPhases(b.t, p)
 	b.t.Logf(emitFmt, bin, json)
-	b.ratio(idB8Emit, targetBuild, 1, float64(bin), float64(json), boundB8Emit)
+	again := func(of int) *side {
+		first := [2]time.Duration{bin, json}
+		return seededSide(float64(first[of]), func(int) float64 {
+			x, y := emitPhases(b.t, p)
+			return float64([2]time.Duration{x, y}[of])
+		})
+	}
+	b.timed(idB8Emit, targetBuild, 1, again(0), again(1), boundB8Emit)
+	b.settle()
 }
 
 // buildCost is B8's two builds at 1×: the types emits and `emit bin`, against the same with `emit json`.
@@ -102,6 +110,7 @@ func (b *bench) buildCost() {
 	b.t.Helper()
 	var cpu [2]time.Duration
 	var rss [2]int64
+	var sides [2]*side
 	for i, v := range []string{variantTypesBin, variantTypesJSON} {
 		dir := filepath.Join(b.dir, v)
 		if err := writeProject(dir, v, rows1x); err != nil {
@@ -109,8 +118,12 @@ func (b *bench) buildCost() {
 		}
 		cpu[i], rss[i] = canonBuild(b.t, b.canon, dir, buildReps)
 		b.t.Logf(buildFmt, v, cpu[i], rss[i])
+		sides[i] = seededSide(float64(cpu[i]), func(runs int) float64 {
+			again, _ := canonBuild(b.t, b.canon, dir, runs)
+			return float64(again)
+		})
 	}
-	b.ratio(idB8CPU, targetBuild, 1, float64(cpu[0]), float64(cpu[1]), boundB8CPU)
+	b.timed(idB8CPU, targetBuild, 1, sides[0], sides[1], boundB8CPU)
 	b.ratio(idB8RSS, targetBuild, 1, float64(rss[0]), float64(rss[1]), boundB8RSS)
 }
 
@@ -158,8 +171,8 @@ func realBinary(t *testing.T, dir, values string, gate bool) map[string][]result
 		if reported {
 			t.Logf(reportedValueFmt, v.pkg, v.name, reason)
 		}
-		b := &bench{t: t, scales: []int{1}, files: files, real: true, bounds: realBoundsOf(v.pkg + pathSep + v.name), reportAll: reported, sub: sub, walks: map[string]time.Duration{}, grows: map[string]int64{},
-			parses: map[string]time.Duration{}, ones: map[string]time.Duration{}, dirty: map[string]int64{}, walked: map[string]int64{}}
+		b := newBench(t, realBoundsOf(v.pkg+pathSep+v.name))
+		b.scales, b.files, b.real, b.reportAll, b.sub = []int{1}, files, true, reported, sub
 		src.cSrc = cSourceOf(t, sub, src.cSrc, measureC)
 		b.rd = sub.buildReaders(t, filepath.Join(t.TempDir(), workDirName), src)
 		b.sizes()
@@ -167,6 +180,8 @@ func realBinary(t *testing.T, dir, values string, gate bool) map[string][]result
 			b.target(tg)
 		}
 		b.cMeasures()
+		b.settle()
+		b.complete(b.shape(src.cSrc != nil))
 		for _, r := range b.failures() {
 			if gate {
 				t.Errorf("%s/%s %s %s: %.4g is past %.4g", v.pkg, v.name, r.id, r.target, r.got, r.bound)
@@ -177,11 +192,23 @@ func realBinary(t *testing.T, dir, values string, gate bool) map[string][]result
 	return out
 }
 
-// The refusals of a real run's C part: a part of the values read by C, and none where -datagen.requirec asks for it.
+// The refusals of a run's C part: a generated run without C, a part of the values read by C, and, where -datagen.requirec asks for C, no value or not `items` measured.
 var (
+	errNoCEmit  = errors.New("no C data emit reads it: the generated run measures C")
 	errPartialC = errors.New("a C data emit for some values only: every one or none")
-	errNoC      = errors.New("-datagen.requirec: no value has a C data emit")
+	errNoC      = errors.New("-datagen.requirec: C's rows of no value are measured")
+	errNoItemsC = errors.New("-datagen.requirec: C's rows of items/items, which the strict bounds hang on, are not measured")
 )
+
+// shape is what decides the rows this run must hold; c is whether C's readers were built.
+func (b *bench) shape(c bool) runShape {
+	r := runShape{real: b.real, keyed: b.sub.shape.key != "", c: c, scan: !b.real || b.word() == valueItems || len(b.sub.scan) > 0, scales: b.scales}
+	if c {
+		e := emitOf(b.sub.data, ir.TargetC, ir.ModeData)
+		r.scratch = ir.PlanCNames(b.sub.data, e).TakesScratch(b.sub.value)
+	}
+	return r
+}
 
 // cSourceOf is src where the subject's C rows are measured, after giving the subject the fields C-scan reads; nil where C is not measured, or where the value is @reload, whose container no Open of its own gives (CODEGEN.md §8a.12 CBR-14), which is logged by name.
 func cSourceOf(t *testing.T, sub *subject, src *cSource, measured bool) *cSource {
@@ -217,27 +244,37 @@ func realScanFields(v *ir.Value) []string {
 	return out
 }
 
-// cCovered reports whether C's rows are measured when with of total values are read by a C data emit: every one or none, and none is a failure when required.
-func cCovered(with, total int, required bool) (bool, error) {
-	if with != 0 && with != total {
+// cCovered reports whether C's rows are measured when with of total values are read by a C data emit, measured naming
+// those whose rows are really taken (an @reload value's are not): every value is read or none is; required, some are
+// measured and `items` among them.
+func cCovered(with, total int, measured []string, required bool) (bool, error) {
+	switch {
+	case with != 0 && with != total:
 		return false, fmt.Errorf("%d of %d values: %w", with, total, errPartialC)
-	}
-	if with == 0 && required {
+	case required && len(measured) == 0:
 		return false, errNoC
+	case required && !slices.Contains(measured, valueItems):
+		return false, errNoItemsC
 	}
 	return with != 0, nil
 }
 
-// cMeasured reports whether C's rows are measured: every value of words is read by a C data emit, or none is (-datagen.requirec refuses none). One part without the other would pass a run that measured only some of C.
+// cMeasured is cCovered of the values of words in the project.
 func cMeasured(t *testing.T, all []*ir.Package, words []realValue) bool {
 	t.Helper()
 	with := 0
+	var taken []string
 	for _, v := range words {
-		if hasCData(packageNamed(t, all, v.pkg), v.name) {
-			with++
+		p := packageNamed(t, all, v.pkg)
+		if !hasCData(p, v.name) {
+			continue
+		}
+		with++
+		if i := slices.IndexFunc(p.Values, func(x *ir.Value) bool { return x.Name == v.name }); i >= 0 && !p.Values[i].Reload {
+			taken = append(taken, v.pkg+pathSep+v.name)
 		}
 	}
-	measured, err := cCovered(with, len(words), *flagNeedC)
+	measured, err := cCovered(with, len(words), taken, *flagNeedC)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -337,16 +374,20 @@ func TestRealOnStandIn(t *testing.T) {
 
 // ADR-0031 §5.5: the values of a real run are all read by C or none is, none fails where -datagen.requirec asks for C, and an @reload value's C rows are left out.
 func TestCOfTheRealRun(t *testing.T) {
+	items, other := "items/items", "model/model"
 	for _, c := range []struct {
 		with, total int
+		taken       []string
 		required    bool
 		measured    bool
 		err         error
 	}{
-		{0, 2, false, false, nil}, {0, 2, true, false, errNoC}, {2, 2, true, true, nil}, {1, 2, false, false, errPartialC},
+		{0, 2, nil, false, false, nil}, {0, 2, nil, true, false, errNoC}, {2, 2, nil, true, false, errNoC},
+		{2, 2, []string{items, other}, true, true, nil}, {2, 2, []string{other}, true, false, errNoItemsC},
+		{2, 2, []string{other}, false, true, nil}, {1, 2, []string{other}, false, false, errPartialC},
 	} {
-		if got, err := cCovered(c.with, c.total, c.required); got != c.measured || !errors.Is(err, c.err) {
-			t.Errorf("%d of %d, required %v: %v, %v, want %v, %v", c.with, c.total, c.required, got, err, c.measured, c.err)
+		if got, err := cCovered(c.with, c.total, c.taken, c.required); got != c.measured || !errors.Is(err, c.err) {
+			t.Errorf("%d of %d, %v, required %v: %v, %v, want %v, %v", c.with, c.total, c.taken, c.required, got, err, c.measured, c.err)
 		}
 	}
 	reload := &subject{data: &ir.Package{Name: "p"}, value: &ir.Value{Name: "v", Reload: true}}

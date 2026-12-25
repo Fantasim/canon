@@ -5,6 +5,7 @@ package main
 import (
 	"errors"
 	"fmt"
+	"math"
 	"os/exec"
 	"path/filepath"
 	"slices"
@@ -78,13 +79,20 @@ func (tg target) jsonCPU(t *testing.T, path string) (decoder, viaJSON time.Durat
 	return time.Duration(least(lines, keyCPUNS)), 0
 }
 
-// walkCPU is the CPU time of opening the file and reading every field of every row through the driver's walk mode: the CPU of a run of one file and of one of 1+extra files, the least of five each, the difference over extra, which leaves the process's start out.
-func (tg target) walkCPU(t *testing.T, path string, extra int) time.Duration {
+// walkSide is the CPU time of opening the file and reading every field of every row through the driver's walk mode: the CPU of a run of one file and of one of 1+extra files, the least of all runs of each, the difference over extra, which leaves the process's start out.
+func (tg target) walkSide(t *testing.T, path string, extra int) *side {
 	t.Helper()
 	mk := func() *exec.Cmd { return tg.driver(modeWalk) }
-	one := minCPU(t, minimumOf, mk, requests(tg.value, path, 1))
-	many := minCPU(t, minimumOf, mk, requests(tg.value, path, 1+extra))
-	return (many - one) / time.Duration(extra)
+	one, many := time.Duration(math.MaxInt64), time.Duration(math.MaxInt64)
+	s := &side{}
+	s.again = func() float64 {
+		one = min(one, minCPU(t, minimumOf, mk, requests(tg.value, path, 1)))
+		many = min(many, minCPU(t, minimumOf, mk, requests(tg.value, path, 1+extra)))
+		s.value = float64((many - one) / time.Duration(extra))
+		return s.value
+	}
+	s.again()
+	return s
 }
 
 // allocs are the allocations of the driver's alloc mode on path, in Open and in the read (after its warm-up file), as the target counts them; a driver line that is no two counts ends the test.
@@ -118,17 +126,14 @@ func growth(t *testing.T, mk, mkBase func() *exec.Cmd, stdin string) int64 {
 	return rssOf(t, mk(), stdin) - rssOf(t, mkBase(), "")
 }
 
-// walkOf is the walk CPU of the target at scale s, measured once.
-func (b *bench) walkOf(tg target, s int) time.Duration {
+// walkOf is the walk CPU of the target at scale s.
+func (b *bench) walkOf(tg target, s int) *side {
 	b.t.Helper()
-	key := fmt.Sprintf(memoFmt, tg.name, s)
-	if d, ok := b.walks[key]; ok {
-		return d
-	}
-	d := tg.walkCPU(b.t, b.files[s].bin, extraOf(s))
-	b.walks[key] = d
-	b.t.Logf(walkFmt, tg.name, s, d)
-	return d
+	return b.sideOf(fmt.Sprintf(sideFmt, modeWalk, tg.name, s), func() *side {
+		w := tg.walkSide(b.t, b.files[s].bin, extraOf(s))
+		b.t.Logf(walkFmt, tg.name, s, time.Duration(w.value))
+		return w
+	})
 }
 
 // extraOf is how many files past the first a walk run reads at scale s.
@@ -175,46 +180,64 @@ func (b *bench) target(tg target) {
 func (b *bench) versusJSON(tg target, s int, f fileSet) {
 	b.t.Helper()
 	dec, via := tg.jsonCPU(b.t, f.json)
-	b.parses[fmt.Sprintf(memoFmt, tg.name, s)] = dec
 	b.t.Logf(jsonFmt, tg.name, s, dec, via)
-	walk := float64(b.walkOf(tg, s))
-	b.ratio(idB2, tg.name, s, walk, float64(dec), boundB2)
+	parse := b.sideOf(fmt.Sprintf(sideFmt, modeParse, tg.name, s), func() *side {
+		return seededSide(float64(dec), func(int) float64 {
+			again, _ := tg.jsonCPU(b.t, f.json)
+			return float64(again)
+		})
+	})
+	walk := b.walkOf(tg, s)
+	b.timed(idB2, tg.name, s, walk, parse, boundB2)
 	if tg.ts {
-		b.ratio(idB2+jsonSuffix, tg.name, s, walk, float64(via), boundB2JSON)
+		b.timed(idB2+jsonSuffix, tg.name, s, walk, seededSide(float64(via), func(int) float64 {
+			_, again := tg.jsonCPU(b.t, f.json)
+			return float64(again)
+		}), boundB2JSON)
 	} else if f.key != "" {
-		b.ratio(idB3, tg.name, s, float64(b.oneOf(tg, s)), float64(dec), boundB3Native)
+		b.timed(idB3, tg.name, s, b.oneOf(tg, s), parse, boundB3Native)
 	}
 	b.allocations(tg, s, f)
 	b.memory(tg, s, f)
 	b.kept(tg, s, f)
 }
 
-// parseOf is the CPU time of tg's JSON parse at scale s, measured once.
-func (b *bench) parseOf(tg target, s int) time.Duration {
+// parseOf is the CPU time of tg's JSON parse at scale s.
+func (b *bench) parseOf(tg target, s int) *side {
 	b.t.Helper()
-	key := fmt.Sprintf(memoFmt, tg.name, s)
-	if d, ok := b.parses[key]; ok {
-		return d
-	}
-	d, _ := tg.jsonCPU(b.t, b.files[s].json)
-	b.parses[key] = d
-	return d
+	return b.sideOf(fmt.Sprintf(sideFmt, modeParse, tg.name, s), func() *side {
+		return leastSide(minimumOf, func(int) float64 {
+			d, _ := tg.jsonCPU(b.t, b.files[s].json)
+			return float64(d)
+		})
+	})
 }
 
-// oneOf is the CPU time of tg's open of the file in memory plus one row at scale s, warm, measured once.
-func (b *bench) oneOf(tg target, s int) time.Duration {
+// oneLines are the lines of the one mode of the program harness on f: runs timed ones after the warm-up.
+func (b *bench) oneLines(name, harness string, f fileSet, s, runs int) []map[string]int64 {
 	b.t.Helper()
-	key := fmt.Sprintf(memoFmt, tg.name, s)
-	if d, ok := b.ones[key]; ok {
-		return d
-	}
-	f := b.files[s]
-	lines := fields(b.t, start(b.t, tg.bin(modeOne, f.bin, f.key, strconv.Itoa(oneRuns), strconv.Itoa(warmOneMS)), "").stdout, modeOne)
+	return b.warmLines(name, s, command(harness, modeOne, f.bin, f.key, strconv.Itoa(runs), strconv.Itoa(warmOneMS)))
+}
+
+// warmLines are cmd's one-mode lines, each warmed.
+func (b *bench) warmLines(name string, s int, cmd *exec.Cmd) []map[string]int64 {
+	b.t.Helper()
+	lines := fields(b.t, start(b.t, cmd, "").stdout, modeOne)
 	if err := warmed(lines); err != nil {
-		b.t.Fatalf("%s %dx: %v", tg.name, s, err)
+		b.t.Fatalf("%s %dx: %v", name, s, err)
 	}
-	b.ones[key] = time.Duration(least(lines, keyCPUNS))
-	return b.ones[key]
+	return lines
+}
+
+// oneOf is the CPU time of tg's open of the file in memory plus one row at scale s, warm.
+func (b *bench) oneOf(tg target, s int) *side {
+	b.t.Helper()
+	return b.sideOf(fmt.Sprintf(sideFmt, modeOne, tg.name, s), func() *side {
+		f := b.files[s]
+		return leastSide(oneRuns, func(runs int) float64 {
+			return float64(least(b.warmLines(tg.name, s, tg.bin(modeOne, f.bin, f.key, strconv.Itoa(runs), strconv.Itoa(warmOneMS))), keyCPUNS))
+		})
+	})
 }
 
 // warmed is nil when each one-mode line first ran its open and find untimed for warmOneMS of CPU, as the JSON parse's
@@ -313,7 +336,7 @@ func (b *bench) linear(tg target) {
 	if _, ok := b.files[scaleHead]; !ok {
 		return
 	}
-	b.ratio(idB7CPU, tg.name, scaleHead, float64(b.walkOf(tg, scaleHead)), float64(b.walkOf(tg, scaleMedium)), boundB7)
+	b.timed(idB7CPU, tg.name, scaleHead, b.walkOf(tg, scaleHead), b.walkOf(tg, scaleMedium), boundB7)
 	b.ratio(idB7Mem, tg.name, scaleHead, float64(b.growthOf(tg, scaleHead)), float64(b.growthOf(tg, scaleMedium)), boundB7)
 	b.check(idB7Cap, tg.name, scaleHead, float64(b.grows[fmt.Sprintf(memoFmt, tg.name, scaleHead)+peakSuffix]), capB7)
 }
@@ -322,13 +345,21 @@ func (b *bench) linear(tg target) {
 func (b *bench) oneRow(tg target) {
 	b.t.Helper()
 	small, large := b.files[1], b.files[slices.Max(b.scales)]
-	out := start(b.t, tg.json(modeScale, small.bin, large.bin, small.key, large.key, strconv.Itoa(minimumOf)), "").stdout
-	l := fields(b.t, out, modeScale)[0]
-	us := func(k string) float64 { return float64(time.Duration(l[k]) * time.Microsecond) }
+	line := func(runs int) map[string]int64 {
+		out := start(b.t, tg.json(modeScale, small.bin, large.bin, small.key, large.key, strconv.Itoa(runs)), "").stdout
+		return fields(b.t, out, modeScale)[0]
+	}
+	l := line(minimumOf)
+	us := func(l map[string]int64, k string) float64 { return float64(time.Duration(l[k]) * time.Microsecond) }
 	b.t.Logf(oneRowFmt, l[keyOpen1], l[keyOne1], l[keyOpenN], l[keyOneN])
-	b.check(idB3, tg.name, 1, us(keyOne1), float64(boundB3TS))
+	b.check(idB3, tg.name, 1, us(l, keyOne1), float64(boundB3TS))
 	if len(b.scales) > 1 || b.scales[0] != 1 {
-		unscaled := float64(scaleHead)*us(keyOpen1) + max(us(keyOne1)-us(keyOpen1), 0)
-		b.ratio(idB3+scaleSuffix, tg.name, slices.Max(b.scales), us(keyOneN), unscaled, boundB3TSScale)
+		large := func(l map[string]int64) float64 { return us(l, keyOneN) }
+		unscaled := func(l map[string]int64) float64 {
+			return float64(scaleHead)*us(l, keyOpen1) + max(us(l, keyOne1)-us(l, keyOpen1), 0)
+		}
+		b.timed(idB3+scaleSuffix, tg.name, slices.Max(b.scales),
+			seededSide(large(l), func(runs int) float64 { return large(line(runs)) }),
+			seededSide(unscaled(l), func(runs int) float64 { return unscaled(line(runs)) }), boundB3TSScale)
 	}
 }

@@ -61,6 +61,11 @@ func familyOf(target string) string {
 	return familyCpp
 }
 
+// exactC reports a C row no load moves, which binds every real value (DECISIONS 792 (3)).
+func exactC(id, target string) bool {
+	return familyOf(target) == familyC && slices.Contains([]string{idB4, idB4Symbols, idB5, idB6, idB6Context}, id)
+}
+
 // cBounds are C's bounds of ADR-0031 §5.5 on the generated table (DECISIONS 792). No caller names a C bound: a row the table lacks has noBound, and misses.
 var cBounds = map[boundKey]limit{
 	{idB2, familyC, everyScale}:         {bound: boundCB2},
@@ -89,11 +94,13 @@ var cBounds = map[boundKey]limit{
 
 // realCBounds are what the real `items` takes in place of cBounds: ADR-0031 §5.5's own bounds (DECISIONS 792).
 var realCBounds = map[boundKey]limit{
-	{idB2Cxx, familyC, everyScale}:     {bound: boundRealCB2Cxx},
-	{idB2CxxOpen, familyC, everyScale}: {bound: boundRealCB2Cxx},
-	{idB3Cxx, familyC, everyScale}:     {bound: boundRealCB3Cxx},
-	{idB3CxxOpen, familyC, everyScale}: {bound: boundRealCB3Cxx},
-	{idCWalk, familyC, everyScale}:     {bound: boundRealCWalk},
+	{idB2Cxx, familyC, everyScale}:      {bound: boundRealCB2Cxx},
+	{idB2CxxOpen, familyC, everyScale}:  {bound: boundRealCB2Cxx},
+	{idB3Cxx, familyC, everyScale}:      {bound: boundRealCB3Cxx},
+	{idB3CxxOpen, familyC, everyScale}:  {bound: boundRealCB3Cxx},
+	{idCWalk, familyC, everyScale}:      {bound: boundRealCWalk},
+	{idCScan, familyC, everyScale}:      {reported: true},
+	{idCScanArray, familyC, everyScale}: {bound: boundRealCScan},
 }
 
 // overlaid is m with every row of over in place of its own.
@@ -216,7 +223,7 @@ func TestBoundTablesAreTheADRs(t *testing.T) {
 	if !maps.Equal(generatedBounds, wantGenerated) || !maps.Equal(realBounds, wantReal) {
 		t.Errorf("DECISIONS 693, 703: the generated bounds are %v and the real ones %v, want %v and %v", generatedBounds, realBounds, wantGenerated, wantReal)
 	}
-	for _, id := range []string{"B2x", "B2xo", "B3x", "B3xo", "C-walk"} {
+	for _, id := range []string{"B2x", "B2xo", "B3x", "B3xo", "C-walk", "C-scan/array"} {
 		wantReal[boundKey{id, familyC, 0}] = limit{reported: true}
 	}
 	if !maps.Equal(realBoundsOf("items/items"), realBounds) || !maps.Equal(realBoundsOf("model/model"), wantReal) {
@@ -233,7 +240,7 @@ func wantC() map[boundKey]limit {
 	bounds := map[string]float64{
 		"B2": 0.10, "B2o": 0.10, "B2x": 2, "B2xo": 2, "B3": 0.02, "B3o": 0.02, "B3x": 1.5, "B3xo": 1.5,
 		"B4": 0, "B4nm": 0, "B5": 65536, "B6": 0, "B6ctx": 56, "B7c": 12, "B7m": 8192, "B7g": 3 << 30,
-		"C-row": 1000, "C-walk": 1.5, "C-scan": 1.25,
+		"C-row": 1000, "C-walk": 1.25, "C-scan": 0.8,
 	}
 	//canon:unordered map to map
 	for id, bound := range bounds {
@@ -252,6 +259,8 @@ func wantRealC() map[boundKey]limit {
 		want[boundKey{id, familyC, 0}] = limit{bound: 0.8}
 	}
 	want[boundKey{"C-walk", familyC, 0}] = limit{bound: 0.5}
+	want[boundKey{"C-scan", familyC, 0}] = limit{reported: true}
+	want[boundKey{"C-scan/array", familyC, 0}] = limit{bound: 20}
 	return want
 }
 
@@ -287,6 +296,33 @@ func checkCBounds(t *testing.T, table, want map[boundKey]limit) {
 		if !l.reported {
 			checkCBound(t, table, key.id, l.bound)
 		}
+	}
+}
+
+// DECISIONS 792 (3): a real value 693 only reports keeps C's exact rows bound and its times reported; the other readers' rows stay reported; gcc is compared with g++ and clang with clang++.
+func TestExactRowsBindAReportedValue(t *testing.T) {
+	b := newBench(t, realBoundsOf("text.client/textClientTable"))
+	b.reportAll = true
+	for _, c := range []string{cGCC, cClang} {
+		for _, id := range []string{"B4", "B4nm", "B5", "B6", "B6ctx"} {
+			b.check(id, c, 1, 1<<30, noBound)
+		}
+		for _, id := range []string{"B2", "B2x", "B3x", "C-row", "C-walk", "C-scan/array"} {
+			b.check(id, c, 1, 1<<30, noBound)
+		}
+	}
+	b.check(idB4, targetGo, 1, 1<<30, boundB4)
+	b.check(idB6Rows, "g++", 1, 1<<30, boundB6Rows)
+	var missed []string
+	for _, r := range b.failures() {
+		missed = append(missed, r.id+" "+r.target)
+	}
+	want := []string{"B4 gcc", "B4nm gcc", "B5 gcc", "B6 gcc", "B6ctx gcc", "B4 clang", "B4nm clang", "B5 clang", "B6 clang", "B6ctx clang"}
+	if !slices.Equal(missed, want) {
+		t.Errorf("a reported value misses %v, want %v", missed, want)
+	}
+	if !maps.Equal(cxxOfC, map[string]string{"gcc": "g++", "clang": "clang++"}) {
+		t.Errorf("the C compilers are compared with %v", cxxOfC)
 	}
 }
 

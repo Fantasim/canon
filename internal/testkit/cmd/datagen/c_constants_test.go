@@ -15,11 +15,12 @@ const (
 	boundCB6Context = 56
 	boundCB7Mem     = 8 << 10
 	boundCRow       = 1000 // nanoseconds
-	boundCWalk      = 1.5
-	boundCScan      = 1.25
+	boundCWalk      = 1.25
+	boundCScan      = 0.8
 	boundRealCB2Cxx = 0.8
 	boundRealCB3Cxx = 0.8
 	boundRealCWalk  = 0.5
+	boundRealCScan  = 20 // times the packed array
 )
 
 // The C build of the bench (ADR-0031 §5.5): the compilers, the standard of their rows, the files and names, and the C++ compiler each is compared with.
@@ -60,11 +61,17 @@ const (
 
 // The planted regression (TestCPlantedOnStandIn): the file, and what is written into it.
 const (
-	standInCGen = "out/data/c/binary/binary.gen.c"
-	plantStdlib = "#include <stdlib.h>\n"
-	plantAlloc  = "    void *volatile planted = malloc(1u);\n    free(planted);\n"
-	plantSpin   = "    for (volatile uint32_t spin = 0u; spin < 100000u; ++spin) {}\n"
-	plantDirty  = "    static volatile unsigned char planted_pages[262144];\n    for (uint32_t at = 0u; at < 262144u; ++at) planted_pages[at] = 1u;\n    (void)planted_pages[0];\n"
+	standInCGen    = "out/data/c/binary/binary.gen.c"
+	plantStdlib    = "#include <stdlib.h>\n"
+	plantAlloc     = "    void *volatile planted = malloc(1u);\n    free(planted);\n"
+	plantSpin      = "    for (volatile uint32_t spin = 0u; spin < 100000u; ++spin) {}\n"
+	plantDirty     = "    static volatile unsigned char planted_pages[262144];\n    for (uint32_t at = 0u; at < 262144u; ++at) planted_pages[at] = 1u;\n    (void)planted_pages[0];\n"
+	plantedGlob    = "data/c/items/*.gen.c"
+	plantedFmt     = "PLANT %s, %s: C-scan %.4g (bound %.4g)"
+	plantCursor    = "&p"
+	plantOwnCursor = "&q"
+	plantFills     = 6 // three stand at 0.73 to 1.07 of the open, too near the bound on a loaded machine
+	plantFillFmt   = "    { const uint8_t *q = p; %s __asm__ volatile(\"\" ::: \"memory\"); }\n"
 	// plantDirtyBytes is what plantDirty writes, 256 KB.
 	plantDirtyBytes = 256 << 10
 )
@@ -123,4 +130,5 @@ const (
 	cNotMeasured = "no C data emit for any value: C's rows are not measured"
 	cReloadFmt   = "%s/%s is @reload, opened with its snapshot alone: its C rows are not measured"
 	cScanSkipFmt = "%s %dx: no Int, enum and String field to scan: C-scan is not measured"
+	cNoKeyFmt    = "%s %dx: %s has no key: B3 and C-row are not measured"
 )
