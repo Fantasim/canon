@@ -118,7 +118,7 @@ static void fuzz_mend_last(uint8_t *b, size_t size, const fuzz_framing *f) {
     const size_t entry = f->dir + ENTRY * (f->chunks - 1u);
     const size_t start = f->chunks == 1u ? f->head : canon_bin_le32(b + entry - ENTRY);
     const size_t rows = b[KIND_AT] != 0u ? canon_bin_le32(b + ROW_COUNT_AT) - CHUNK * (f->chunks - 1u) : 1u;
-    size_t data, room, end, prev, zeros = 0u;
+    size_t data, room, end, zeros = 0u;
     if (start < f->head || start > size) return;
     fuzz_put32(b + entry, (uint32_t)size);
     if (size - start < 4u * rows) return;
@@ -127,18 +127,16 @@ static void fuzz_mend_last(uint8_t *b, size_t size, const fuzz_framing *f) {
     while (zeros < ALIGN - 1u && zeros < room && b[size - 1u - zeros] == 0u) ++zeros;
     end = canon_bin_le32(b + data - 4u);
     if (end <= room && room - end <= zeros) return;
-    prev = rows > 1u ? canon_bin_le32(b + data - 8u) : 0u;
-    end = room - zeros;
-    if (end < prev && prev <= room) end = prev;
-    fuzz_put32(b + data - 4u, (uint32_t)end);
+    fuzz_put32(b + data - 4u, (uint32_t)(room - zeros));
 }
 /* The framing of a mutated file mended in place, giving its new length (ADR-0031 §5.3): the length cut to a multiple of 8, the
-   last chunk's end, its last rowEnd, then the checksums. A sound file is unchanged. */
+   last chunk's end, its last rowEnd, the head's zero word, then the checksums. A sound file is unchanged. */
 static size_t fuzz_mend(uint8_t *b, size_t size) {
     fuzz_framing f;
     size &= ~(size_t)(ALIGN - 1u);
     if (!fuzz_frame(b, size, &f)) return size;
     if (f.chunks != 0u && f.chunks <= f.head / ENTRY && f.dir + ENTRY * f.chunks <= f.head - HEAD_TAIL) fuzz_mend_last(b, size, &f);
+    fuzz_put32(b + f.head - 4u, 0u); /* the head's zero word, which its checksum does not cover */
     fuzz_reseal(b, size);
     return size;
 }
@@ -282,17 +280,27 @@ int main(int argc, char **argv) {
     return 0;
 }
 #else
+static bool fuzz_mutating; /* whether libFuzzer has mutated: the inputs read before are the seeds, which are not counted */
+static void fuzz_forget(void) {
+    memset(fuzz_accepted, 0, sizeof fuzz_accepted);
+    fuzz_refused = 0u;
+}
 /* libFuzzer's own mutation, then for half the inputs the file's framing mended. */
 size_t LLVMFuzzerMutate(uint8_t *data, size_t size, size_t max_size);
 size_t LLVMFuzzerCustomMutator(uint8_t *data, size_t size, size_t max_size, unsigned int seed);
 size_t LLVMFuzzerCustomMutator(uint8_t *data, size_t size, size_t max_size, unsigned int seed) {
+    if (!fuzz_mutating) {
+        fuzz_forget();
+        fuzz_mutating = true;
+    }
     size = LLVMFuzzerMutate(data, size, max_size);
     if ((seed & 1u) != 0u && size > 1u) size = 1u + fuzz_mend(data + 1, size - 1u);
     return size;
 }
-/* At a worker's end: the inputs each value accepted, and those refused, which the test judges. */
+/* At a worker's end: the mutated inputs each value accepted, and those refused, which the test judges. */
 static void fuzz_report(void) {
     size_t v;
+    if (!fuzz_mutating) fuzz_forget();
     for (v = 0u; v < FUZZ_VALUES; v++) fprintf(stderr, "fuzz-accepted %%s %%lu\n", fuzz_values[v], fuzz_accepted[v]);
     fprintf(stderr, "fuzz-refused %%lu\n", fuzz_refused);
 }

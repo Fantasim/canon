@@ -179,13 +179,18 @@ func fuzzBroken(good []byte) map[string][]byte {
 		binary.LittleEndian.PutUint32(b[rowEnd:], math.MaxUint32)
 		return b
 	}
+	word := func(b []byte) []byte {
+		binary.LittleEndian.PutUint32(b[f.head-fuzzHeadTail/2:], math.MaxUint32)
+		return b
+	}
 	return map[string][]byte{
 		"sound":     slices.Clone(good),
 		"length":    append(slices.Clone(good), fuzzJunk...),
 		"chunk end": end(slices.Clone(good)),
+		"zero word": word(slices.Clone(good)),
 		fuzzRowPart: row(slices.Clone(good)),
 		"checksums": fuzzStale(fuzzStale(good, false), true),
-		fuzzAllPart: append(row(end(fuzzStale(good, false))), fuzzJunk...),
+		fuzzAllPart: append(word(row(end(fuzzStale(good, false)))), fuzzJunk...),
 	}
 }
 
@@ -205,6 +210,15 @@ func fuzzGrown(good []byte) []byte {
 	binary.LittleEndian.PutUint32(b[f.lastEnd():], uint32(len(b)))
 	binary.LittleEndian.PutUint32(b[at:], uint32(len(b)-at-4))
 	return bindiff.Reseal(b)
+}
+
+// fuzzZeroEnded is good with zeros added to its last row, twice as many as the alignment, its chunk told of them and its rowEnd broken: the mending leaves out of the row seven of them, the most that padding holds.
+func fuzzZeroEnded(good []byte) []byte {
+	f := fuzzFrameOf(good)
+	b := append(slices.Clone(good), make([]byte, 2*fuzzAlign)...)
+	binary.LittleEndian.PutUint32(b[f.lastEnd():], uint32(len(b)))
+	binary.LittleEndian.PutUint32(b[f.lastRowEnd(good):], math.MaxUint32)
+	return b
 }
 
 // fuzzTwoChunks is a sound file of the framing alone, a table of one row past a chunk, each row's bytes not zero.
@@ -228,7 +242,7 @@ func fuzzTwoChunks() []byte {
 	return bindiff.Reseal(b)
 }
 
-// ADR-0031 §5.3: the mending gives back each value's good file, and a file of two chunks, from one with its length, its last chunk's end or its checksums broken, and leaves a sound one alone; bytes added at the end join the last row (fuzzGrown), and a last rowEnd that cannot be kept goes to fuzzUnpadded's.
+// ADR-0031 §5.3: the mending gives back each value's good file, and a file of two chunks, from one with its length, its last chunk's end, its zero word or its checksums broken, and leaves a sound one alone; bytes added at the end join the last row (fuzzGrown), at most seven zeros are padding (fuzzZeroEnded), and a last rowEnd that cannot be kept goes to fuzzUnpadded's.
 func fuzzMends(t *testing.T, prog string) {
 	t.Helper()
 	goods := map[string][]byte{"two chunks": fuzzTwoChunks()}
@@ -240,6 +254,8 @@ func fuzzMends(t *testing.T, prog string) {
 	for _, name := range slices.Sorted(maps.Keys(goods)) {
 		good := goods[name]
 		names, files, want = append(names, name+": grown"), append(files, append(slices.Clone(good), fuzzGrowth...)), append(want, fuzzGrown(good))
+		zeros := fuzzZeroEnded(good)
+		names, files, want = append(names, name+": zeros"), append(files, zeros), append(want, fuzzUnpadded(zeros))
 		parts := fuzzBroken(good)
 		for _, part := range slices.Sorted(maps.Keys(parts)) {
 			broken := parts[part]

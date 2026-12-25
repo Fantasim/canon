@@ -30,17 +30,15 @@ const (
 	fuzzCAt, fuzzBinAt, fuzzData = "features/binary/out/c/", "features/binary/out/", "data."
 	// fuzzDriver is the generated driver's file, which the entry ends.
 	fuzzDriver = "binary/fuzz_driver.c"
-	// fuzzSanitize are the sanitizers; fuzzRuntime the runtime's source, linked once.
+	// fuzzSanitize are the sanitizers, fuzzNoRecover what makes each report end the run.
 	fuzzSanitize, fuzzNoRecover = "address,undefined", "-fno-sanitize-recover=all"
 	// fuzzJobs is the default job count; fuzzTimeout (seconds) and fuzzRSS (MB) are libFuzzer's, fuzzMargin how long past its time it may take.
 	fuzzJobs, fuzzTimeout, fuzzRSS = 2, 10, 2048
 	fuzzMargin                     = 2 * time.Minute
-	// fuzzLenControl is libFuzzer's default -len_control, which a custom mutator turns off: kept, small inputs are tried first, which is most of the rate.
-	fuzzLenControl = 100
 	// fuzzTail is how much of a worker log a failing run shows.
 	fuzzTail = 4096
-	// fuzzFloor is the share of a worker's inputs that must be accepted: a fifth of the 0.286% one job accepted in 180 s on 2026-12-25 (3,021 of 1,057,878).
-	fuzzFloor = 0.0005
+	// fuzzFloor is the share of a worker's mutated inputs that must be accepted: a fifth of the 0.352% one job accepted in 180 s on 2026-12-25 (5,284 of 1,501,294).
+	fuzzFloor = 0.0007
 	// fuzzDirPerm is the permission of the directories a run makes.
 	fuzzDirPerm = 0o755
 	// percent turns a share into a percentage for a log.
@@ -257,7 +255,7 @@ func TestCBinReaderLibFuzzer(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(work, "corpus"), fuzzDirPerm); err != nil {
 		t.Fatal(err)
 	}
-	limits := []string{"-max_len=" + strconv.Itoa(maxLen), "-len_control=" + strconv.Itoa(fuzzLenControl), "-timeout=" + strconv.Itoa(fuzzTimeout), "-rss_limit_mb=" + strconv.Itoa(fuzzRSS)}
+	limits := []string{"-max_len=" + strconv.Itoa(maxLen), "-timeout=" + strconv.Itoa(fuzzTimeout), "-rss_limit_mb=" + strconv.Itoa(fuzzRSS)}
 	t.Logf("%d seeds, -max_len=%d", len(seeds), maxLen)
 	fuzzExec(t, bin, work, total+fuzzMargin, append(slices.Clone(limits), "-jobs="+strconv.Itoa(*fuzzWorkers), "-workers="+strconv.Itoa(*fuzzWorkers),
 		"-max_total_time="+strconv.Itoa(int(total.Seconds())), "-print_final_stats=1", "-artifact_prefix="+work+string(filepath.Separator),
@@ -268,7 +266,7 @@ func TestCBinReaderLibFuzzer(t *testing.T) {
 	}
 }
 
-// fuzzCounted judges what each worker's log says it accepted: every value something, and the whole a share not under fuzzFloor.
+// fuzzCounted judges what each worker's log says it accepted of its mutated inputs: every value something, and the whole a share not under fuzzFloor.
 func fuzzCounted(t *testing.T, work string) {
 	t.Helper()
 	logs, err := filepath.Glob(filepath.Join(work, "fuzz-*.log"))
@@ -304,7 +302,7 @@ func fuzzCounted(t *testing.T, work string) {
 	}
 }
 
-// fuzzMerge merges the run's corpus into the kept one; a merge that reports new files and writes none fails.
+// fuzzMerge merges the run's corpus into the kept one; a merge that does not write as many files as it reports fails.
 func fuzzMerge(t *testing.T, bin, work string, limits []string) {
 	t.Helper()
 	if err := os.MkdirAll(*fuzzKeep, fuzzDirPerm); err != nil {
@@ -319,8 +317,8 @@ func fuzzMerge(t *testing.T, bin, work string, limits []string) {
 	added, _ := strconv.Atoi(m[1])
 	after := fuzzKept(t)
 	t.Logf("kept corpus: %d files before, %d after; the merge reports %d new", before, after, added)
-	if added > 0 && after <= before {
-		t.Fatalf("the merge reports %d new files and wrote none into %s", added, *fuzzKeep)
+	if after-before != added {
+		t.Fatalf("the merge reports %d new files and %s grew by %d", added, *fuzzKeep, after-before)
 	}
 }
 
