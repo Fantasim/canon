@@ -9411,3 +9411,18 @@ round 2", "PS1 review", "PS2 round 2"):
      acceptance package's C could be deleted with no test noticing, a skip off Linux took Go, C++ and
      TypeScript with it, and one refused program in ten passed (the review of GOLDEN-CBINVERDICT and
      PROGEN-CBIN, v0.5.3 run, 2026-12-25).
+
+792. **The C reader's time bounds on the bench table and on real data (ADR-0031 §5.5; follows 642, 693, 703).** The bench
+     table draws each optional field's presence at random; the prototype's figures came from the real `items`,
+     whose rows resemble each other. Measured on the table, at 1× and 10×, gcc and clang, loads 14 to 40: open and
+     walk 0.66 to 1.46 of C++'s, open and one row 0.51 to 1.02, a walk 0.71 to 1.01 of an open, the scan 273 to 869
+     times a packed array of the three fields. The C reader keeps nothing, so it reads each row twice, once to
+     check it and once to give it, where C++ reads it once and stores it. (1) On the generated table: open and
+     walk ≤ 2 × C++'s; open and one row ≤ 1.5 × C++'s; C-walk ≤ 1.5; C-scan ≤ 1.25 × the full walk of the same
+     run, which reads every field, and its ratios to the packed array, the array of views and C++ are reported.
+     (2) On the real `items` §5.5's own bounds hold: 0.8, 0.8, 0.5; the other real values report them. C-scan
+     there is as in (1). (3) Every bound against the JSON parse, every exact one (allocations, growth, bytes a
+     row, the context), C-row and the linearity stay as they are, on both. (4) `canon guide binary` says so: a
+     program that scans a few fields of every row many times copies them once into an array of its own. Reason:
+     a bound no reader of this design can meet on this table gates nothing; these catch a regression, and the
+     real data keeps the strict ones (BENCH-CBIN's first run, v0.5.3 run, 2026-12-25).
