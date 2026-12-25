@@ -1,0 +1,111 @@
+// The C harness of the binary data bench over the generated reader (ADR-0031 §5.5): B3, C-row, C-walk and B6's bytes kept.
+// It includes the test driver, main renamed, so that its file reading, its open and its walk are the ones the driver runs.
+int driver_main(int argc, char **argv);
+#define main driver_main
+#include "@DRIVER@"
+#undef main
+#include <malloc.h>
+
+static volatile uint64_t h_sink;
+static canon_bin_error h_err;
+
+static double h_now(void) {
+    struct timespec t;
+    clock_gettime(CLOCK_PROCESS_CPUTIME_ID, &t);
+    return (double)t.tv_sec * 1e9 + (double)t.tv_nsec;
+}
+/* Open alone, the whole scratch given (whole), or ScratchSize then Open; the same Open for a value that takes no scratch. */
+static bool h_open(@C@ *c, const struct file *f) {
+    drv.failed = NULL;
+    return @OPEN@;
+}
+static bool h_row(const @C@ *c, const char *key) {
+@ROW@
+}
+struct h_job {
+    const struct file *f;
+    const @C@ *c;
+    const char *key;
+};
+static uint64_t h_opens(const void *job) {
+    const struct h_job *const j = job;
+    @C@ c;
+    h_sink += h_open(&c, j->f) ? 1u : 0u;
+    return h_sink;
+}
+static uint64_t h_rows(const void *job) {
+    const struct h_job *const j = job;
+    h_sink += h_row(j->c, j->key) ? 1u : 0u;
+    return h_sink;
+}
+static uint64_t h_walks(const void *job) {
+    const struct h_job *const j = job;
+    read_@NAME@(j->c);
+    return drv.sum;
+}
+/* The open and one row, warm after warm_ms of CPU untimed, reps times: once opening alone, once after ScratchSize. */
+static int h_one(const struct file *f, const char *key, int reps, long long warm_ms) {
+    @C@ c;
+    double alone = 0.0, sized = 0.0;
+    const double from = h_now();
+    double warm = 0.0;
+    int i, k;
+    do {
+        for (k = 0; k < 2; k++) {
+            drv.whole = k == 0;
+            if (!h_open(&c, f) || !h_row(&c, key)) return 1;
+        }
+        warm = h_now() - from;
+    } while (warm < (double)warm_ms * 1e6);
+    for (i = 0; i < reps; i++) {
+        for (k = 0; k < 2; k++) {
+            double took, start;
+            drv.whole = k == 0;
+            start = h_now();
+            if (!h_open(&c, f) || !h_row(&c, key)) return 1;
+            took = h_now() - start;
+            if (k == 0) alone = took;
+            else sized = took;
+        }
+        printf("one alone_ns=%.0f sized_ns=%.0f warm_ns=%.0f\n", alone, sized, warm);
+    }
+    return 0;
+}
+
+int main(int argc, char **argv) {
+    struct file f;
+    struct h_job j;
+    @C@ c;
+    unsigned long runs;
+    if (argc < 3) return 2;
+    drv.mode = MODE_WALK;
+    drv.path = argv[2];
+    drv.whole = true;
+    load(&f, argv[2]);
+    if (strcmp(argv[1], "one") == 0 && argc > 5) return h_one(&f, argv[3], atoi(argv[4]), atoll(argv[5]));
+    if (strcmp(argv[1], "kept") == 0) {
+        struct mallinfo2 before, after;
+        drv.whole = false;
+        before = mallinfo2();
+        if (!h_open(&c, &f)) return 1;
+        after = mallinfo2();
+        printf("kept sizeof=%lu rows=%lu scratch=%d bytes=%lld\n", (unsigned long)sizeof c, (unsigned long)(@ROWS@), @SCRATCH@,
+               (long long)(after.uordblks + after.hblkhd) - (long long)(before.uordblks + before.hblkhd));
+        return 0;
+    }
+    if (!h_open(&c, &f)) return 1;
+    j.f = &f;
+    j.c = &c;
+    j.key = argc > 3 ? argv[3] : "";
+    if (strcmp(argv[1], "row") == 0 && argc > 3) {
+        if (!h_row(&c, argv[3])) return 1;
+        printf("row ps=%.0f\n", timed(h_rows, &j, &runs) * 1000.0);
+        return 0;
+    }
+    if (strcmp(argv[1], "walk") == 0) {
+        const double opened = timed(h_opens, &j, &runs);
+        printf("walk open_ns=%.0f walk_ns=%.0f\n", opened, timed(h_walks, &j, &runs));
+        return 0;
+    }
+    return 2;
+}

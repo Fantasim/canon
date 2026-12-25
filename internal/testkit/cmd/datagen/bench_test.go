@@ -59,6 +59,9 @@ type bench struct {
 	results []result
 	walks   map[string]time.Duration
 	grows   map[string]int64
+	parses  map[string]time.Duration
+	ones    map[string]time.Duration
+	dirty   map[string]int64
 
 	bounds    map[boundKey]limit
 	reportAll bool
@@ -135,6 +138,7 @@ func (b *bench) stageIR(dir string) driverSrc {
 	a := analyse(b.t, dir)
 	src := driversOf(b.t, a.items)
 	b.sub = subjectOf(b.t, dir, a.all, benchValue)
+	b.sub.scan = scanFields()
 	built := filepath.Join(dir, outDir)
 	binPath, jsonPath := filepath.Join(built, builtBin), filepath.Join(built, builtJSON)
 	b.files = map[int]fileSet{}
@@ -202,7 +206,8 @@ func TestBenchBinary(t *testing.T) {
 		t.Skip("guarded by -datagen.scales: run with `make bench-binary`")
 	}
 	t.Log(benchkit.Machine())
-	b := &bench{t: t, scales: scales, bounds: generatedBounds, dir: t.TempDir(), walks: map[string]time.Duration{}, grows: map[string]int64{}}
+	b := &bench{t: t, scales: scales, bounds: generatedBounds, dir: t.TempDir(), walks: map[string]time.Duration{}, grows: map[string]int64{},
+		parses: map[string]time.Duration{}, ones: map[string]time.Duration{}, dirty: map[string]int64{}}
 	b.canon = benchkit.BuildCanon(context.Background(), t)
 	dir := b.buildFull()
 	src := b.stageIR(dir)
@@ -211,6 +216,7 @@ func TestBenchBinary(t *testing.T) {
 	for _, tg := range targetsOf(b.rd, tableName) {
 		b.target(tg)
 	}
+	b.cMeasures()
 	b.buildCost()
 	for _, r := range b.failures() {
 		t.Errorf("%s %s %dx: %.4g is past %.4g", r.id, r.target, r.scale, r.got, r.bound)

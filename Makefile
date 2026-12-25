@@ -436,12 +436,14 @@ bench-conform:
 # bench-binary (ADR-0028 §10.4, D-BINBENCH; IMPLEMENTATION-PLAN.md §7.6; a release gate, unlike bench-scale: any miss
 # exits 1 and blocks the tag): the binary data bench, B1-B8 per target at BENCH_BINARY_SCALES times 7,696 rows (the 1x
 # project goes through `canon build`, larger sizes through the build's writers), the generated Go, C++ (g++, clang++ at -O2)
-# and TypeScript (node) readers against the `types` decoders of the same value's JSON text. It prints the machine, the
-# sizes, CPU times, allocations, peak memory and each ratio beside its bound. Opt-in, one 3G cap.
+# and TypeScript (node) readers against the `types` decoders of the same value's JSON text, and the generated C reader
+# (gcc, clang at -O2; ADR-0031 §5.5) against the C++ readers and its own bounds. It prints the machine, the sizes, CPU
+# times, allocations, peak memory and each ratio beside its bound. Opt-in, one 3G cap.
 BENCH_BINARY_SCALES ?= 1 10 100
 .PHONY: bench-binary
 bench-binary: export CANON_REQUIRE_CXX=1
 bench-binary: export CANON_REQUIRE_TS=1
+bench-binary: export CANON_REQUIRE_CC=1
 bench-binary:
 	systemd-run --user --scope -q -p MemoryMax=3G -p MemorySwapMax=0 env GOTOOLCHAIN=local TMPDIR=/var/tmp \
 	  go test -count=1 -timeout 0 -run '^TestBenchBinary$$' -v ./internal/testkit/cmd/datagen \

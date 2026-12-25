@@ -1,6 +1,7 @@
 // The C++ harness of the binary data bench over the `data` header (ADR-0028 §10.4): open of the file in memory and one row, and the bytes the reader keeps.
 #include "@DATA_HEADER@"
 
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <ctime>
@@ -82,6 +83,41 @@ int One(const char* path, const char* key, int reps, long long warmMs) {
     return 0;
 }
 
+// Scan times a read of three fields of every row, the least of five batches: C's scan is reported beside it.
+template <class C>
+std::uint64_t ScanRows(const C& c) {
+    std::uint64_t sum = 0;
+    (void)c;
+    @SCAN@
+    return sum;
+}
+
+int Scan(const char* path) {
+    const std::vector<unsigned char> raw = Read(path);
+    std::string error;
+    auto c = @OPEN@(raw.data(), raw.size(), error);
+    if (!c) return 1;
+    volatile std::uint64_t sink = 0;
+    long long runs = 1;
+    long long best = -1;
+    for (int batch = 0; batch < 5;) {
+        const long long c0 = CpuNs();
+        for (long long i = 0; i < runs; ++i) {
+            sink = sink + ScanRows(*c);
+            asm volatile("" : : "g"(&*c) : "memory");
+        }
+        const long long took = CpuNs() - c0;
+        if (took < 10000000LL && batch == 0) {
+            runs *= 2;
+            continue;
+        }
+        if (best < 0 || took / runs < best) best = took / runs;
+        ++batch;
+    }
+    std::printf("scan cpu_ns=%lld\n", best);
+    return 0;
+}
+
 // IdBytes is what a table's ids cost its rows beyond the types decoder's, whose rows have no id: the id member of
 // each row and the heap of a copy of each string id (ADR-0028 §10.4 B6 (a)).
 template <class Rows>
@@ -116,5 +152,6 @@ int main(int argc, char** argv) {
     const std::string mode = argv[1];
     if (mode == "one" && argc > 5) return One(argv[2], argv[3], std::atoi(argv[4]), std::atoll(argv[5]));
     if (mode == "keptbin") return Kept(argv[2]);
+    if (mode == "scan") return Scan(argv[2]);
     return 2;
 }

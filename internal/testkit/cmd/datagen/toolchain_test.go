@@ -31,11 +31,13 @@ type subject struct {
 	value  *ir.Value
 	record string
 	shape  valueShape
+	scan   []string // the fields C-scan reads, none but for the bench table
 }
 
 // readers are the programs of one subject: each target's driver, and its harness over the `types` decoder and the data reader.
 type readers struct {
 	goDriver, goHarness string
+	c                   []cRow
 	cxx                 []cxxRow
 	js                  string
 	driverJS            string
@@ -49,6 +51,7 @@ type cxxRow struct {
 // driverSrc are the sources of the three drivers of a data package.
 type driverSrc struct {
 	goSrc, cxxSrc, tsSrc []byte
+	cSrc                 *cSource
 }
 
 // write writes content at rel under dir.
@@ -263,7 +266,7 @@ func (s *subject) buildCxx(t *testing.T, work string, drv []byte) []cxxRow {
 	if drv != nil {
 		dataE := need(t, emitOf(s.data, ir.TargetCpp, ir.ModeData), s.data, "cpp data emit")
 		dataSrc, dataInc = s.cxxSources(s.data, dataE)
-		pairs := append([]string{tokDataHeader, headerOf(s.data)}, s.shape.cxxTokens(cxxOpenOf(s.data, dataE, s.value))...)
+		pairs := append([]string{tokDataHeader, headerOf(s.data), tokScan, s.cxxScanOf(dataE)}, s.shape.cxxTokens(cxxOpenOf(s.data, dataE, s.value))...)
 		write(t, work, cxxDataMain, []byte(replaced(text(t, textCxxData), pairs...)))
 		write(t, work, cxxDriverFile, drv)
 	}
@@ -341,6 +344,7 @@ func driversOf(t *testing.T, p *ir.Package) driverSrc {
 		goSrc:  files(gogen.DriverSource(p, need(t, emitOf(p, ir.TargetGo, ir.ModeData), p, "go data emit"))),
 		cxxSrc: files(cppgen.DriverSource(p, need(t, emitOf(p, ir.TargetCpp, ir.ModeData), p, "cpp data emit"))),
 		tsSrc:  files(tsgen.DriverSource(p, need(t, emitOf(p, ir.TargetTS, ir.ModeData), p, "ts data emit"))),
+		cSrc:   cDriverOf(t, p),
 	}
 }
 
@@ -351,6 +355,7 @@ func (s *subject) buildReaders(t *testing.T, work string, src driverSrc) readers
 	r.goDriver, r.goHarness = s.buildGo(t, work, src.goSrc)
 	r.cxx = s.buildCxx(t, work, src.cxxSrc)
 	r.js, r.driverJS = s.buildTS(t, work, src.tsSrc)
+	r.c = s.buildC(t, work, src.cSrc)
 	return r
 }
 

@@ -3,3 +3,4 @@ emit go { out: "@data/go/items", package: "items", mode: data, values: [items] }
 emit cpp { out: "@data/cpp/items", namespace: "bd::items", mode: data, values: [items] }
 emit ts { out: "@data/ts/items.ts", mode: data, values: [items] }
 emit json { out: "@data/json/items", values: [items] }
+emit c { out: "@data/c/items", mode: data, values: [items] }

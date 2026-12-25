@@ -7,5 +7,5 @@
 // <dir>, it measures a built project's values, each `<package>/<value>=<JSON file>@<package>/<record>` in -datagen.values
 // (spaces between): the value, its `@text` JSON file under <dir> and the record it holds, decoded by `mode: types` emits;
 // a table or keyed list per row, any other value whole. For example, `items/items=out/items.json@items.file/ItemFile`.
-// A keyed list whose key is an enum gets no B3 there (no key text the readers' Find takes).
+// A keyed list whose key is an enum gets no B3 there (no key text to find). A C data emit adds C's rows.
 package main

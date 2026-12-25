@@ -5,3 +5,4 @@ emit ts { out: "@data/ts/binary.ts", mode: data, values: [items, big, tree] }
 emit go { out: "@types/go/binary", package: "bintypes", mode: types }
 emit cpp { out: "@types/cpp/binary", namespace: "bt::binary", mode: types }
 emit ts { out: "@types/ts/binary.ts", mode: types }
+emit c { out: "@data/c/binary", mode: data, values: [items, big, tree] }

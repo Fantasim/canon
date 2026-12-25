@@ -145,6 +145,7 @@ func realBinary(t *testing.T, dir, values string, gate bool) map[string][]result
 	}
 	t.Log(benchkit.Machine())
 	all := analyseAll(t, dir)
+	measureC := cMeasured(t, all, words)
 	for _, v := range words {
 		sub := subjectOf(t, dir, all, v)
 		src := driversOf(t, packageNamed(t, all, v.pkg))
@@ -157,12 +158,17 @@ func realBinary(t *testing.T, dir, values string, gate bool) map[string][]result
 		if reported {
 			t.Logf(reportedValueFmt, v.pkg, v.name, reason)
 		}
-		b := &bench{t: t, scales: []int{1}, files: files, real: true, bounds: realBounds, reportAll: reported, sub: sub, walks: map[string]time.Duration{}, grows: map[string]int64{}}
+		b := &bench{t: t, scales: []int{1}, files: files, real: true, bounds: realBounds, reportAll: reported, sub: sub, walks: map[string]time.Duration{}, grows: map[string]int64{},
+			parses: map[string]time.Duration{}, ones: map[string]time.Duration{}, dirty: map[string]int64{}}
+		if !measureC {
+			src.cSrc = nil
+		}
 		b.rd = sub.buildReaders(t, filepath.Join(t.TempDir(), workDirName), src)
 		b.sizes()
 		for _, tg := range targetsOf(b.rd, v.name) {
 			b.target(tg)
 		}
+		b.cMeasures()
 		for _, r := range b.failures() {
 			if gate {
 				t.Errorf("%s/%s %s %s: %.4g is past %.4g", v.pkg, v.name, r.id, r.target, r.got, r.bound)
@@ -171,6 +177,24 @@ func realBinary(t *testing.T, dir, values string, gate bool) map[string][]result
 		out[v.pkg+pathSep+v.name] = b.results
 	}
 	return out
+}
+
+// cMeasured reports whether C's rows are measured: every value of words is read by a C data emit, or none is. One part without the other would pass a run that measured only some of C.
+func cMeasured(t *testing.T, all []*ir.Package, words []realValue) bool {
+	t.Helper()
+	with := 0
+	for _, v := range words {
+		if hasCData(packageNamed(t, all, v.pkg), v.name) {
+			with++
+		}
+	}
+	if with != 0 && with != len(words) {
+		t.Fatalf("%d of %d values have a C data emit: every one or none", with, len(words))
+	}
+	if with == 0 {
+		t.Log(cNotMeasured)
+	}
+	return with != 0
 }
 
 // packageNamed is the package called name of all.
@@ -271,6 +295,12 @@ func standInMeasures(keyed bool) []measure {
 		out = append(out, measure{idB2, tg}, measure{idB4, tg}, measure{idB5, tg}, measure{idB6Rows, tg})
 		if keyed {
 			out = append(out, measure{idB3, tg})
+		}
+	}
+	for _, c := range []string{cGCC, cClang} {
+		out = append(out, measure{idB2Cxx, c}, measure{idB4, c}, measure{idB4Symbols, c}, measure{idB5, c})
+		if keyed {
+			out = append(out, measure{idB2, c}, measure{idB3, c}, measure{idB3Cxx, c}, measure{idCRow, c})
 		}
 	}
 	out = append(out, measure{idB1, targetFile}, measure{idB2, targetTS}, measure{idB5, targetTS}, measure{idB6, targetTS})

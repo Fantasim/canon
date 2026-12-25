@@ -175,21 +175,46 @@ func (b *bench) target(tg target) {
 func (b *bench) versusJSON(tg target, s int, f fileSet) {
 	b.t.Helper()
 	dec, via := tg.jsonCPU(b.t, f.json)
+	b.parses[fmt.Sprintf(memoFmt, tg.name, s)] = dec
 	b.t.Logf(jsonFmt, tg.name, s, dec, via)
 	walk := float64(b.walkOf(tg, s))
 	b.ratio(idB2, tg.name, s, walk, float64(dec), boundB2)
 	if tg.ts {
 		b.ratio(idB2+jsonSuffix, tg.name, s, walk, float64(via), boundB2JSON)
 	} else if f.key != "" {
-		lines := fields(b.t, start(b.t, tg.bin(modeOne, f.bin, f.key, strconv.Itoa(oneRuns), strconv.Itoa(warmOneMS)), "").stdout, modeOne)
-		if err := warmed(lines); err != nil {
-			b.t.Fatalf("%s %dx: %v", tg.name, s, err)
-		}
-		b.ratio(idB3, tg.name, s, float64(least(lines, keyCPUNS)), float64(dec), boundB3Native)
+		b.ratio(idB3, tg.name, s, float64(b.oneOf(tg, s)), float64(dec), boundB3Native)
 	}
 	b.allocations(tg, s, f)
 	b.memory(tg, s, f)
 	b.kept(tg, s, f)
+}
+
+// parseOf is the CPU time of tg's JSON parse at scale s, measured once.
+func (b *bench) parseOf(tg target, s int) time.Duration {
+	b.t.Helper()
+	key := fmt.Sprintf(memoFmt, tg.name, s)
+	if d, ok := b.parses[key]; ok {
+		return d
+	}
+	d, _ := tg.jsonCPU(b.t, b.files[s].json)
+	b.parses[key] = d
+	return d
+}
+
+// oneOf is the CPU time of tg's open of the file in memory plus one row at scale s, warm, measured once.
+func (b *bench) oneOf(tg target, s int) time.Duration {
+	b.t.Helper()
+	key := fmt.Sprintf(memoFmt, tg.name, s)
+	if d, ok := b.ones[key]; ok {
+		return d
+	}
+	f := b.files[s]
+	lines := fields(b.t, start(b.t, tg.bin(modeOne, f.bin, f.key, strconv.Itoa(oneRuns), strconv.Itoa(warmOneMS)), "").stdout, modeOne)
+	if err := warmed(lines); err != nil {
+		b.t.Fatalf("%s %dx: %v", tg.name, s, err)
+	}
+	b.ones[key] = time.Duration(least(lines, keyCPUNS))
+	return b.ones[key]
 }
 
 // warmed is nil when each one-mode line first ran its open and find untimed for warmOneMS of CPU, as the JSON parse's
