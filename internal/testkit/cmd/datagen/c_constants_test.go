@@ -20,7 +20,6 @@ const (
 	boundRealCB2Cxx = 0.8
 	boundRealCB3Cxx = 0.8
 	boundRealCWalk  = 0.5
-	boundRealCScan  = 20 // times the packed array
 )
 
 // The C build of the bench (ADR-0031 §5.5): the compilers, the standard of their rows, the files and names, and the C++ compiler each is compared with.
@@ -46,6 +45,9 @@ const (
 	tokCName      = "@NAME@"
 	tokScan       = "@SCAN@"
 	tokScratch    = "@SCRATCH@"
+	tokSize       = "@SIZE@"
+	cSizeFmt      = "if (!%s(f.bytes, f.len, &need, &h_err)) return 1;"
+	cNoSize       = "(void)need;"
 	cNoScratch    = "0"
 	cOpenFmt      = "%s(c, f->bytes, f->len, &h_err)"
 	cOpenSizedFmt = "open_%s(c, f, &h_err)"
@@ -87,6 +89,7 @@ const (
 	cOpenSuffix  = "-open"
 	cAllocPrefix = modeAlloc + " "
 	keyScratch   = "scratch"
+	keyNeed      = "need"
 	keySized     = "sized_ns"
 	keyAlone     = "alone_ns"
 	keyPS        = "ps"
@@ -125,7 +128,7 @@ const (
 	cWalkFmt     = "%s %dx: open alone %v, walk %v"
 	cSymbolsFmt  = "%s: allocators among the reader's undefined symbols: %v"
 	cTmpfsFmt    = "%s %dx: %s is on a tmpfs, B5 is unmeasured"
-	cKeptFmt     = "%s %dx: the reader grows the heap %d bytes over %d rows, context %d bytes"
+	cKeptFmt     = "%s %dx %s: the reader grows the heap %d bytes over %d rows, context %d bytes, takes a scratch %d, ScratchSize %d bytes, Open's stack %d bytes"
 	cScanFmt     = "%s %dx: scan of 3 fields: reader %v, eager array %v, array of views %v, %s %v"
 	cNotMeasured = "no C data emit for any value: C's rows are not measured"
 	cReloadFmt   = "%s/%s is @reload, opened with its snapshot alone: its C rows are not measured"

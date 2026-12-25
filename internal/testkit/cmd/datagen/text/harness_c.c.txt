@@ -85,11 +85,13 @@ int main(int argc, char **argv) {
     if (strcmp(argv[1], "one") == 0 && argc > 5) return h_one(&f, argv[3], atoi(argv[4]), atoll(argv[5]));
     if (strcmp(argv[1], "kept") == 0) {
         struct mallinfo2 before, after;
+        size_t need = 0u;
         drv.whole = false;
+        @SIZE@
         before = mallinfo2();
         if (!h_open(&c, &f)) return 1;
         after = mallinfo2();
-        printf("kept sizeof=%lu rows=%lu scratch=%d bytes=%lld\n", (unsigned long)sizeof c, (unsigned long)(@ROWS@), @SCRATCH@,
+        printf("kept sizeof=%lu rows=%lu scratch=%d need=%lu bytes=%lld\n", (unsigned long)sizeof c, (unsigned long)(@ROWS@), @SCRATCH@, (unsigned long)need,
                (long long)(after.uordblks + after.hblkhd) - (long long)(before.uordblks + before.hblkhd));
         return 0;
     }

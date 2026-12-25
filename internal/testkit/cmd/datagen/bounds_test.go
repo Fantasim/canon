@@ -92,15 +92,14 @@ var cBounds = map[boundKey]limit{
 	{idCScanCxx, familyC, everyScale}:   {reported: true},
 }
 
-// realCBounds are what the real `items` takes in place of cBounds: ADR-0031 §5.5's own bounds (DECISIONS 792).
+// realCBounds are what the real `items` takes in place of cBounds: ADR-0031 §5.5's own bounds (DECISIONS 792), the scan at most 0.8 of the open as on the bench table (796); the other real values report them.
 var realCBounds = map[boundKey]limit{
-	{idB2Cxx, familyC, everyScale}:      {bound: boundRealCB2Cxx},
-	{idB2CxxOpen, familyC, everyScale}:  {bound: boundRealCB2Cxx},
-	{idB3Cxx, familyC, everyScale}:      {bound: boundRealCB3Cxx},
-	{idB3CxxOpen, familyC, everyScale}:  {bound: boundRealCB3Cxx},
-	{idCWalk, familyC, everyScale}:      {bound: boundRealCWalk},
-	{idCScan, familyC, everyScale}:      {reported: true},
-	{idCScanArray, familyC, everyScale}: {bound: boundRealCScan},
+	{idB2Cxx, familyC, everyScale}:     {bound: boundRealCB2Cxx},
+	{idB2CxxOpen, familyC, everyScale}: {bound: boundRealCB2Cxx},
+	{idB3Cxx, familyC, everyScale}:     {bound: boundRealCB3Cxx},
+	{idB3CxxOpen, familyC, everyScale}: {bound: boundRealCB3Cxx},
+	{idCWalk, familyC, everyScale}:     {bound: boundRealCWalk},
+	{idCScan, familyC, everyScale}:     {bound: boundCScan},
 }
 
 // overlaid is m with every row of over in place of its own.
@@ -223,7 +222,7 @@ func TestBoundTablesAreTheADRs(t *testing.T) {
 	if !maps.Equal(generatedBounds, wantGenerated) || !maps.Equal(realBounds, wantReal) {
 		t.Errorf("DECISIONS 693, 703: the generated bounds are %v and the real ones %v, want %v and %v", generatedBounds, realBounds, wantGenerated, wantReal)
 	}
-	for _, id := range []string{"B2x", "B2xo", "B3x", "B3xo", "C-walk", "C-scan/array"} {
+	for _, id := range []string{"B2x", "B2xo", "B3x", "B3xo", "C-walk", "C-scan"} {
 		wantReal[boundKey{id, familyC, 0}] = limit{reported: true}
 	}
 	if !maps.Equal(realBoundsOf("items/items"), realBounds) || !maps.Equal(realBoundsOf("model/model"), wantReal) {
@@ -252,15 +251,13 @@ func wantC() map[boundKey]limit {
 	return want
 }
 
-// wantRealC are the C rows of the real `items`: ADR-0031 §5.5's own figures where DECISIONS 792 keeps them.
+// wantRealC are the C rows of the real `items`: ADR-0031 §5.5's own figures where DECISIONS 792 keeps them, and 796's scan.
 func wantRealC() map[boundKey]limit {
 	want := wantC()
 	for _, id := range []string{"B2x", "B2xo", "B3x", "B3xo"} {
 		want[boundKey{id, familyC, 0}] = limit{bound: 0.8}
 	}
 	want[boundKey{"C-walk", familyC, 0}] = limit{bound: 0.5}
-	want[boundKey{"C-scan", familyC, 0}] = limit{reported: true}
-	want[boundKey{"C-scan/array", familyC, 0}] = limit{bound: 20}
 	return want
 }
 
@@ -307,7 +304,7 @@ func TestExactRowsBindAReportedValue(t *testing.T) {
 		for _, id := range []string{"B4", "B4nm", "B5", "B6", "B6ctx"} {
 			b.check(id, c, 1, 1<<30, noBound)
 		}
-		for _, id := range []string{"B2", "B2x", "B3x", "C-row", "C-walk", "C-scan/array"} {
+		for _, id := range []string{"B2", "B2x", "B3x", "C-row", "C-walk", "C-scan", "C-scan/array"} {
 			b.check(id, c, 1, 1<<30, noBound)
 		}
 	}

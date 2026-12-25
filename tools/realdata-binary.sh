@@ -4,7 +4,7 @@
 #
 # Copies the Sovereign tree into a scratch directory twice (Resource without its heavy asset trees,
 # Source without its build output, each service's go.mod and go.sum, as `tools/realdata-compile.sh`
-# does), applies RD_PATCH to both copies and BIN_PATCH to the second, then:
+# does), applies RD_PATCH to both copies and BIN_PATCH then C_PATCH to the second, then:
 #   2. builds both with the compiler of this tree: the second has no finding (by code, file and message,
 #      never line) the first does not have;
 #   3. every `@text` output, in every root the project writes them to (each package's canon.outputs lists
@@ -16,9 +16,14 @@
 #      `@text` JSON text of the value (B1);
 #   6. `TestBenchBinary -datagen.real` measures B1-B6 (a) on each value of BIN_VALUES through the
 #      generated Go, C++ (g++, clang++ at -O2) and TypeScript readers, and prints each ratio;
-#   7. `tools/realdata-compile.sh` with both patches, one diff: PASS.
 #   6a. `TestRealBinaryVerdicts` (internal/testkit/golden, CANON_REALDATA_BIN): the drivers' dumps equal
 #      binwire's on every file, and each reader's verdict on 100 mutants per file equals binwire.Verdict's.
+#      The C drivers (gcc and clang -O2, gcc under the sanitizers) are among them (ADR-0031 §5.5); 6 measures
+#      C's rows too (`-datagen.requirec`), and CANON_REQUIRE_CC=1 makes a missing C toolchain a failure.
+#   7. `tools/realdata-compile.sh` with RD_PATCH, BIN_PATCH and C_PATCH as one diff and C_PATCH.baked as its
+#      C_PATCH: PASS, the data emits c compiled at the consumer's flags among the C units.
+# A report ends the run: per value, whether C's Open takes a scratch and ScratchSize's figure, the context's
+# size and Open's stack figure as the header states it (CBR-07).
 #
 # BIN_PATCH is written against the day's Resource at release time and never committed: a unified
 # diff (a/ b/ prefixes, paths from the Resource root, as RD_PATCH) that moves the values to `let`s
@@ -28,10 +33,15 @@
 # rdbin-types, holds the baselines' types copies); `emit bin` writes under <root>/bin/<package>/ and
 # `emit json` under <root>/json/<package>/; the project directory is Resource/Config.
 #
-# Usage:  SOVEREIGN=../.. BIN_PATCH=<diff> [RD_PATCH=<diff>] bash tools/realdata-binary.sh
+# C_PATCH is written the same way (never committed) and applied after BIN_PATCH: it adds `emit c { mode: data,
+# values: [...] }` to the packages BIN_PATCH moves, with prefixes of their own, and the emits c their imports
+# need. "$C_PATCH.baked", beside it, adds the baked emits c of the project on top of both, for step 7.
+#
+# Usage:  SOVEREIGN=../.. BIN_PATCH=<diff> C_PATCH=<diff> [RD_PATCH=<diff>] bash tools/realdata-binary.sh
 #   SOVEREIGN   the Sovereign root (Resource/, Source/, services/), default ../.. of this repository.
 #   BIN_PATCH   the diff above; required. It is Sovereign source, so it lives in the main checkout's
 #               git-ignored testdata-real/realdata-binary/ (BIN_PATCH, BIN_PATCH.values, gen.py), never in git.
+#   C_PATCH     the C diff above; required, with "$C_PATCH.baked" beside it (testdata-real/realdata-binary/).
 #   RD_PATCH    optional, as for realdata-compile.
 #   BIN_VALUES  the values step 6 measures, space-separated words
 #               `<package>/<value>=<JSON file>@<package>/<record>` (internal/testkit/cmd/datagen
@@ -78,17 +88,26 @@ if [ "${#missing[@]}" -gt 0 ]; then
   exit 0
 fi
 
-for tool in go g++ clang++ node systemd-run rsync patch /usr/bin/time cmp diff; do
+for tool in go g++ clang++ gcc clang nm size readelf node systemd-run rsync patch /usr/bin/time cmp diff; do
   if ! command -v "$tool" > /dev/null; then
     echo "realdata-binary: $tool not found on PATH" >&2
     exit 2
   fi
 done
+if [ ! -d "$repo/tools/tsc/node_modules/typescript5" ]; then # step 7 needs it, half an hour from now
+  echo "realdata-binary: typescript5 not installed (npm ci --prefix tools/tsc)" >&2
+  exit 2
+fi
 if [ -z "${BIN_PATCH:-}" ] || [ ! -f "$BIN_PATCH" ]; then
   echo "realdata-binary: BIN_PATCH=<diff> is required (ADR-0028 §10.5 step 1)" >&2
   exit 2
 fi
 bin_patch=$(readlink -f "$BIN_PATCH")
+if [ -z "${C_PATCH:-}" ] || [ ! -f "$C_PATCH" ] || [ ! -f "$C_PATCH.baked" ]; then
+  echo "realdata-binary: C_PATCH=<diff>, with <diff>.baked beside it, is required (ADR-0031 §5.5)" >&2
+  exit 2
+fi
+c_patch=$(readlink -f "$C_PATCH")
 rd_patch=""
 if [ -n "${RD_PATCH:-}" ]; then
   if [ ! -f "$RD_PATCH" ]; then
@@ -171,6 +190,7 @@ rd_copy_project "$sovereign" "$work/plain"
 if [ -n "$rd_patch" ]; then apply "$rd_patch" "$work/plain/Resource"; fi
 cp -a "$work/plain" "$work/bin"
 apply "$bin_patch" "$work/bin/Resource"
+apply "$c_patch" "$work/bin/Resource"
 # The patch's scratch roots (rdbin_data, rdbin_types) are the directories rdbin and rdbin-types of Resource/Config; a root that is not a directory
 # is skipped by the build (optional_roots), as it is in `realdata-compile`'s own copy.
 mkdir -p "$work/bin/$BIN_ROOT_DIR" "$work/bin/$BIN_ROOT_DIR-types"
@@ -181,10 +201,10 @@ build "$work/plain" "$work/plain.log" || {
   echo "realdata-binary: FAIL (the plain copy does not build)"
   exit 1
 }
-phase "build, BIN_PATCH copy"
+phase "build, patched copy"
 if ! build "$work/bin" "$work/bin.log"; then
   tail -n "$SHOW_LINES" "$work/bin.log"
-  fail "step 2: the BIN_PATCH copy does not build"
+  fail "step 2: the patched copy does not build"
 fi
 
 phase "step 2: findings"
@@ -280,11 +300,12 @@ done
 if [ "$nitems" -eq 0 ]; then fail "step 5: BIN_VALUES has no $ITEMS_PACKAGE word, so B1 of items is unchecked"; fi
 
 phase "step 6a: the readers against binwire, every row and 100 mutants per file"
-# TestRealBinaryVerdicts (internal/testkit/golden): the Go, C++ (g++, clang++ at -O2) and TypeScript drivers read each
+# TestRealBinaryVerdicts (internal/testkit/golden): the Go, C++ (g++, clang++ at -O2), C (gcc and clang at -O2, gcc
+# under the sanitizers) and TypeScript drivers read each
 # binary file of the moved packages and 100 seeded mutants of it; each verdict, dump included, equals binwire.Verdict's.
 verdict_rc=0
 (cd "$repo" && systemd-run --user --scope -q -p MemoryMax="$BENCH_CAP" -p MemorySwapMax=0 \
-  env GOTOOLCHAIN=local CANON_REQUIRE_CXX=1 CANON_REQUIRE_TS=1 CANON_REALDATA_BIN="$work/bin/Resource/Config" \
+  env GOTOOLCHAIN=local CANON_REQUIRE_CXX=1 CANON_REQUIRE_CC=1 CANON_REQUIRE_TS=1 CANON_REALDATA_BIN="$work/bin/Resource/Config" \
   go test -count=1 -timeout "$TEST_TIMEOUT" -v -run '^TestRealBinaryVerdicts$' ./internal/testkit/golden) > "$work/verdicts.log" 2>&1 || verdict_rc=$?
 grep -aE '^( |--- |ok |FAIL|PASS)' "$work/verdicts.log" | sed "s|$work/||g" || true
 if ! grep -aq -- '--- PASS: TestRealBinaryVerdicts ' "$work/verdicts.log"; then fail "step 6a: TestRealBinaryVerdicts did not pass (skipped, failed or absent)"; fi
@@ -294,9 +315,9 @@ phase "step 6: readers, B1-B6 (a) through -datagen.real"
 # -datagen.b1 1: B1 gates items alone (step 5, ADR-0028 §10.5); the other values print their ratio without a miss.
 bench_rc=0
 (cd "$repo" && systemd-run --user --scope -q -p MemoryMax="$BENCH_CAP" -p MemorySwapMax=0 \
-  env GOTOOLCHAIN=local CANON_REQUIRE_CXX=1 CANON_REQUIRE_TS=1 \
+  env GOTOOLCHAIN=local CANON_REQUIRE_CXX=1 CANON_REQUIRE_CC=1 CANON_REQUIRE_TS=1 \
   go test -count=1 -timeout "$TEST_TIMEOUT" -run '^TestBenchBinary$' -v ./internal/testkit/cmd/datagen \
-  -datagen.real "$work/bin/Resource/Config" -datagen.values "$values" -datagen.b1 1) > "$work/bench.log" 2>&1 || bench_rc=$?
+  -datagen.real "$work/bin/Resource/Config" -datagen.values "$values" -datagen.b1 1 -datagen.requirec) > "$work/bench.log" 2>&1 || bench_rc=$?
 grep -aE '^( |--- |ok |FAIL|PASS)' "$work/bench.log" | sed "s|$work/||g" || true
 if ! grep -aq -- '--- PASS: TestBenchBinary ' "$work/bench.log"; then fail "step 6: TestBenchBinary did not pass (a miss, a skip or absent)"; fi
 if [ "$bench_rc" -ne 0 ]; then fail "step 6: TestBenchBinary -datagen.real exited $bench_rc"; fi
@@ -305,14 +326,20 @@ if [ -n "${RB_SKIP_COMPILE:-}" ]; then
   echo "realdata-binary: step 7 SKIPPED (RB_SKIP_COMPILE set: a run for step 6 only is no release gate)"
   failures+=("step 7 skipped")
 else
-  phase "step 7: realdata-compile with both patches"
+  phase "step 7: realdata-compile with the patches"
   both="$work/both.diff"
-  cat ${rd_patch:+"$rd_patch"} "$bin_patch" > "$both"
+  cat ${rd_patch:+"$rd_patch"} "$bin_patch" "$c_patch" > "$both"
   compile_rc=0
-  SOVEREIGN="$sovereign" RD_PATCH="$both" bash "$repo/tools/realdata-compile.sh" > "$work/compile.log" 2>&1 || compile_rc=$?
+  SOVEREIGN="$sovereign" RD_PATCH="$both" C_PATCH="$c_patch.baked" bash "$repo/tools/realdata-compile.sh" > "$work/compile.log" 2>&1 || compile_rc=$?
   tail -n 3 "$work/compile.log"
   if [ "$compile_rc" -ne 0 ]; then fail "step 7: realdata-compile exited $compile_rc"; fi
+  for c in gcc clang; do
+    if ! grep -aqE "^c/$c +Resource/Config/rdbin/c/.*\.gen\.c " "$work/compile.log"; then fail "step 7: no data emit c was compiled with $c"; fi
+  done
 fi
+
+phase "report: C's scratch, context and stack per value"
+grep -a ': the reader grows the heap ' "$work/bench.log" | sed 's/^ *[A-Za-z_]*\.go:[0-9]*: /  /' || fail "report: step 6 logged no C figure"
 
 elapsed=$(($(date +%s) - start))
 if [ "${#failures[@]}" -gt 0 ]; then

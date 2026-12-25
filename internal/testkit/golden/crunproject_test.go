@@ -75,7 +75,7 @@ func builtCPackages(t *testing.T, dir string) ([]cBuilt, int) {
 	for _, pkg := range a.IR() {
 		for _, e := range pkg.Emits {
 			switch {
-			case e.Target != ir.TargetC:
+			case e.Target != ir.TargetC || e.Mode == ir.ModeData: // a data emit holds no value: TestRealBinaryVerdicts reads its files
 			case e.Mode != ir.ModeBaked:
 				typed++
 			default:

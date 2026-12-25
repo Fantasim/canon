@@ -7,7 +7,8 @@
 #   - C++        every *.gen.cpp: clang++ -O3 -g -std=c++20 -Wall -Wextra -Werror -c
 #   - Go         every generated package of the five services: go build, one compile per package
 #   - TypeScript every generated *.ts, once per compiler of tools/tsc, with the repository's flags
-#   - C          given C_PATCH (ADR-0030 §7.8, DECISIONS 732), every *.gen.c with gcc and clang:
+#   - C          given C_PATCH (ADR-0030 §7.8, DECISIONS 732), every *.gen.c and every data emit's
+#                canon_c_bin.c (ADR-0031 §5.5) with gcc and clang:
 #                -O3 -g -std=c99 -Werror and CODEGEN.md §9's warnings, then the CT-09 section check
 # A unit that does not compile, goes over MAX_RSS_KB of peak RSS or MAX_SECS seconds fails the
 # gate. Prints a table sorted by unit (kind, unit, peak RSS, time) and a PASS/FAIL line, and
@@ -150,6 +151,16 @@ c_sections() {
     awk '($1 ~ /^\.(data|tdata|bss|tbss|init_array|fini_array)(\.|$)/) && $5 !~ /^0+$/ { print $1 }'
 }
 
+# c_obj <object dir> <compiler> <unit>: the unit's object. A data emit's directory holds its own runtime
+# (canon_c_bin.c), so its objects stand apart: TestCValuesProject links every object of <object dir>/clang
+# into each baked driver, and two copies of the runtime do not link.
+c_obj() {
+  local kind=$2
+  if [ -f "$(dirname "$3")/canon_c_bin.c" ]; then kind=data-$2; fi
+  mkdir -p "$1/$kind"
+  printf '%s\n' "$1/$kind/${3//\//_}.o"
+}
+
 # c_sizes <object dir> <unit>...: the size table of the clang objects (DECISIONS 732): each
 # package pool with its compile time and peak RSS per compiler, then each value's bytes.
 c_sizes() {
@@ -157,7 +168,7 @@ c_sizes() {
   shift
   printf '%-6s %-60s %12s %12s %10s %8s %10s %8s\n' size unit pool rodata "gcc RSS" "gcc s" "clang RSS" "clang s"
   for unit; do
-    obj="$objs/clang/${unit//\//_}.o"
+    obj=$(c_obj "$objs" clang "$unit")
     [ -f "$obj" ] || continue
     printf '%-6s %-60s %10s B %10s B %s\n' pool "$unit" \
       "$(nm -S --radix=d "$obj" | awk '$3 ~ /^[Rr]$/ && $4 ~ /_pool$/ { s += $2 } END { print s + 0 }')" \
@@ -167,7 +178,7 @@ c_sizes() {
   done
   printf '%-6s %-60s %-48s %12s\n' size unit value bytes
   for unit; do
-    obj="$objs/clang/${unit//\//_}.o"
+    obj=$(c_obj "$objs" clang "$unit")
     [ -f "$obj" ] || continue
     # A value's arrays are <prefix>_d_<Name>_<n>_L<stamp> (ADR-0030 CN-03); <Name> alone is its stamp object.
     nm -S --radix=d "$obj" | awk -v u="$unit" '$3 ~ /^[Rr]$/ && match($4, /_d_.*_L[0-9a-f]+$/) {
@@ -181,7 +192,7 @@ c_sizes() {
 c_units() {
   local c cunits=() over
   export RD_OBJ="$work/cobj"
-  mapfile -d '' cunits < <(find . -name '*.gen.c' -print0 | sort -z)
+  mapfile -d '' cunits < <(find . \( -name '*.gen.c' -o -name canon_c_bin.c \) -print0 | sort -z)
   if [ "${#cunits[@]}" -eq 0 ]; then die "C_PATCH wrote no .gen.c"; fi
   cunits=("${cunits[@]#./}")
   for c in "${C_COMPILERS[@]}"; do
@@ -209,7 +220,7 @@ case "${1:-}" in
     exit 0
     ;;
   _c)
-    obj="$RD_OBJ/$2/${3//\//_}.o"
+    obj=$(c_obj "$RD_OBJ" "$2" "$3")
     if measure "c/$2" "$3" "$2" "${C_FLAGS[@]}" -c "-I$(dirname "$3")" "$3" -o "$obj"; then
       dirty=$(c_sections "$obj")
       if [ -n "$dirty" ]; then
@@ -341,6 +352,12 @@ fi
 if [ -n "${C_PATCH:-}" ]; then
   phase "applying C_PATCH"
   apply_patch "$C_PATCH" "$proj/Resource" C_PATCH
+fi
+
+# The data root of realdata-binary's patches (BIN_PATCH, rdbin_data and rdbin_types) is skipped by the build while its
+# directory is absent: with C_PATCH it is made, so the data emits c are written and compiled (ADR-0031 §5.5).
+if [ -n "${C_PATCH:-}" ] && grep -aq '^ *rdbin_data:' "$proj/Resource/Config/project.canon"; then
+  mkdir -p "$proj/Resource/Config/rdbin" "$proj/Resource/Config/rdbin-types"
 fi
 
 phase "canon build"

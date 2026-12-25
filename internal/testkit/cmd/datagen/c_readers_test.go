@@ -156,11 +156,11 @@ func (s *subject) cTokens(e *ir.Emit) []string {
 			row = fmt.Sprintf(cRowFmt, pl.Row(pos), pl.ViewName(rec), pl.Accessor(pos, cruntime.CFind), key, pl.Accessor(pos, cruntime.CRead))
 		}
 	}
-	scratch := cNoScratch
+	scratch, size := cNoScratch, cNoSize
 	if pl.TakesScratch(v) {
-		scratch = cOne
+		scratch, size = cOne, fmt.Sprintf(cSizeFmt, pl.Accessor(pos, cruntime.CScratchSize))
 	}
-	return []string{tokContainer, pl.Container(v), tokCOpen, open, tokCRow, row, tokRows, rows, tokCName, v.Name, tokScratch, scratch}
+	return []string{tokContainer, pl.Container(v), tokCOpen, open, tokCRow, row, tokRows, rows, tokCName, v.Name, tokScratch, scratch, tokSize, size}
 }
 
 // cHarness is the harness text of the subject over driver file, its tokens replaced.

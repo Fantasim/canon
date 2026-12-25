@@ -5,7 +5,10 @@ package main
 import (
 	"fmt"
 	"math"
+	"os"
 	"os/exec"
+	"path/filepath"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -13,8 +16,18 @@ import (
 	"testing"
 	"time"
 
+	cruntime "github.com/fantasim/canonlang/internal/gen/c/runtime"
+	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/testkit/cc"
 )
+
+// The header's words openStack reads.
+const (
+	cHeaderGlob = "*.gen.h"
+	cWrapperFmt = "static inline bool %s("
+)
+
+var cStackText = regexp.MustCompile(`takes at most (\d+) bytes of stack`)
 
 // cBench is one compiler's rows of the bench: its programs and the C++ reader of the same compiler they are compared with.
 type cBench struct {
@@ -219,13 +232,50 @@ func (b *bench) cMapped(c cBench, s int, f fileSet) {
 // cKept is B6: the bytes kept per row (the heap the open grows), and the context's size.
 func (b *bench) cKept(c cBench, s int, f fileSet) {
 	b.t.Helper()
-	l := keptLine(b.t, command(c.harness, modeKept, f.bin), keySizeof)
-	b.t.Logf(cKeptFmt, c.name, s, l[keyBytes], l[keyRows], l[keySizeof])
+	l := keptLine(b.t, command(c.harness, modeKept, f.bin), keySizeof, keyScratch, keyNeed)
+	b.t.Logf(cKeptFmt, c.name, s, b.word(), l[keyBytes], l[keyRows], l[keySizeof], l[keyScratch], l[keyNeed], b.openStack())
 	b.check(idB6, c.name, s, float64(l[keyBytes])/float64(max(l[keyRows], 1)), noBound)
 	b.check(idB6Context, c.name, s, float64(l[keySizeof]), noBound)
 }
 
-// cScan is C-scan: the 3-field scan of every row through Read against the open of the same run and compiler, and against the driver's eager array, which of the two is bounded being the run's table's (DECISIONS 792); the views array and the C++ reader are reported. A value without fields to scan is left out by name, `items` misses.
+// openStack is the most stack the value's C Open takes, as the generated header states it above the declaration (CODEGEN.md §8a.12 CBR-07).
+func (b *bench) openStack() int {
+	b.t.Helper()
+	e := need(b.t, emitOf(b.sub.data, ir.TargetC, ir.ModeData), b.sub.data, "c data emit")
+	pl := ir.PlanCNames(b.sub.data, e)
+	name := pl.Accessor(pl.RootPosition(b.sub.value), cruntime.COpen)
+	headers, err := filepath.Glob(filepath.Join(b.sub.dir, filepath.FromSlash(e.Dir), cHeaderGlob))
+	if err != nil {
+		b.t.Fatal(err)
+	}
+	for _, h := range headers {
+		body, err := os.ReadFile(h)
+		if err != nil {
+			b.t.Fatal(err)
+		}
+		if n, ok := stackStated(string(body), name); ok {
+			return n
+		}
+	}
+	b.t.Fatalf("no header of %s states the stack of %s", b.sub.data.Name, name)
+	return 0
+}
+
+// stackStated is the figure of the last "takes at most N bytes of stack" above the wrapper of name in header.
+func stackStated(header, name string) (int, bool) {
+	before, _, ok := strings.Cut(header, fmt.Sprintf(cWrapperFmt, name))
+	if !ok {
+		return 0, false
+	}
+	found := cStackText.FindAllStringSubmatch(before, -1)
+	if found == nil {
+		return 0, false
+	}
+	n, err := strconv.Atoi(found[len(found)-1][1])
+	return n, err == nil
+}
+
+// cScan is C-scan: the 3-field scan of every row through Read, bounded against the open of the same run and compiler (DECISIONS 792, 796 on the real `items`); its ratios to the driver's eager array, the views array and the C++ reader are reported. A value without fields to scan is left out by name, `items` misses.
 func (b *bench) cScan(c cBench, s int, f fileSet) {
 	b.t.Helper()
 	if len(b.sub.scan) == 0 {
@@ -233,11 +283,7 @@ func (b *bench) cScan(c cBench, s int, f fileSet) {
 			b.t.Logf(cScanSkipFmt, c.name, s)
 			return
 		}
-		id := idCScan
-		if b.real {
-			id = idCScanArray
-		}
-		b.check(id, c.name, s, math.Inf(1), noBound)
+		b.check(idCScan, c.name, s, math.Inf(1), noBound)
 		return
 	}
 	run := func(mode string, keys ...string) map[string]int64 {
