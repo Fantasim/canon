@@ -23,18 +23,24 @@ import (
 	"github.com/fantasim/canonlang/internal/testkit/cxx"
 )
 
-// The hand-written program over the generated C of examples/features/binary (ADR-0031 §9.3 EX-CBIN).
+// The hand-written program over the generated C of examples/features/binary (ADR-0031 §9.2 EX-CBIN).
 const (
-	useDir      = "testdata/cbinuse"
-	useProgram  = "read_binary.c"
-	useFiles    = "load_file.c"
-	useHeader   = "load.h"
-	useChecks   = "checks.txt"
-	useROM      = "rom.c"
-	useOut      = "features/binary/expected/binary/out"
-	useGOT      = "_GLOBAL_OFFSET_TABLE_" // the linker's own, which a position-independent object may name
-	useDamaged  = "damaged"
-	useStale    = "stale"
+	useDir     = "testdata/cbinuse"
+	useProgram = "read_binary.c"
+	useFiles   = "load_file.c"
+	useHeader  = "load.h"
+	useChecks  = "checks.txt"
+	useROM     = "rom.c"
+	useOut     = "features/binary/expected/binary/out"
+	useGOT     = "_GLOBAL_OFFSET_TABLE_" // the linker's own, which a position-independent object may name
+	useDamaged = "damaged"
+	useStale   = "stale"
+	useOpen    = "fopen"
+	useNoRoom  = "FAILED: items: the scratch fits\n"
+	// useCleanExit is useRun's error for status 1 with nothing on the standard error.
+	useCleanExit = "exit status 1\n"
+	// usePortable names the clang build that reads the bits by shifts.
+	usePortable = " portable bits"
 	useInclude  = "-I"
 	useNoStack  = "-fno-stack-protector"
 	useDumpHead = "== features."
@@ -63,9 +69,6 @@ var useValues = []struct{ pkg, value, dir string }{
 // useSources are the sources one build of the program links: its own two, then the generated ones.
 var useSources = []string{useProgram, useFiles, "out/c/binary/binary.gen.c", "out/c/ids/ids.gen.c",
 	"out/staledep/c/staledep.gen.c", "out/c/binary/canon_c_bin.c"}
-
-// useAllocators are the functions no object of the program or of its readers may name (CBR-11).
-var useAllocators = []string{"malloc", "calloc", "realloc", "free", "aligned_alloc", "strdup", "posix_memalign"}
 
 // useTree is the generated C, the program and its loader, each at its path, with a change to one of them where given.
 func useTree(t *testing.T, plant cPlant) string {
@@ -223,6 +226,53 @@ func useReport(out string) (string, map[string]string) {
 	return out[:at], dumps
 }
 
+// useBuilds are cBuilds and clang under both sanitizers reading bits by shifts (ADR-0031 §5.4, CS-31).
+func useBuilds(t *testing.T) []cBuild {
+	t.Helper()
+	builds := cBuilds(t)
+	clang := cHosted(t)[1]
+	return append(builds, cBuild{filepath.Base(clang.Compiler) + sanitizedTag + usePortable, clang, []string{cOptO2, cSanitizers, cNoRecover, cPortableBits}, true})
+}
+
+// useUnread is what a C data emit of the program's packages carries and useValues does not read, or the reverse.
+func useUnread(t *testing.T) []string {
+	t.Helper()
+	b := acceptance(t)
+	read := map[string]bool{}
+	for _, v := range useValues {
+		read[v.pkg+"."+v.value] = true
+	}
+	var out []string
+	for _, pkg := range []string{acceptancePkgs, staledepPkg} {
+		p := b.pkg(pkg)
+		e := dataEmit(p, ir.TargetC)
+		for _, v := range p.Values {
+			name := pkg + "." + v.Name
+			if e.Values != nil && !slices.Contains(e.Values, v.Name) {
+				continue
+			}
+			if !read[name] {
+				out = append(out, name+" is not read")
+			}
+			delete(read, name)
+		}
+	}
+	for _, name := range slices.Sorted(maps.Keys(read)) {
+		out = append(out, name+" is not carried")
+	}
+	return out
+}
+
+// useLinked is the program linked against the constant arrays of rom instead of files.
+func useLinked(t *testing.T, plant cPlant, cb cBuild, rom []byte) (string, []string, []string) {
+	t.Helper()
+	dir := useTree(t, plant)
+	writeFiles(t, dir, map[string][]byte{useROM: rom})
+	sources := slices.Replace(slices.Clone(useSources), 1, 2, useROM)
+	prog, objs := useBuild(t, dir, cb.row, sources, cb.flags...)
+	return prog, sources, objs
+}
+
 // useWant are binwire's dumps of the values' golden files, by name: the program prints in that form so the test can
 // compare every row with them, the program itself holding no expected value.
 func useWant(t *testing.T) map[string]string {
@@ -281,7 +331,10 @@ func TestBinaryExampleProgram(t *testing.T) {
 	if !readsC(runtime.GOOS) {
 		t.Skipf(cLeftOut, runtime.GOOS)
 	}
-	builds := cBuilds(t) // gcc and clang C99 at -O2, then gcc under the address and undefined behaviour sanitizers
+	if unread := useUnread(t); len(unread) != 0 {
+		t.Errorf("useValues: %v", unread)
+	}
+	builds := useBuilds(t)
 	data, want := useData(t), useWant(t)
 	checks := checksGolden(t, builds[0], data)
 	for _, text := range []string{useRefusal(t, "items", data[useDamaged]), useRefusal(t, "levels", data[useStale])} {
@@ -298,10 +351,7 @@ func TestBinaryExampleProgram(t *testing.T) {
 			if bad := useCompare(files, err, checks, want); bad != "" {
 				t.Error(bad)
 			}
-			dir := useTree(t, cPlant{})
-			writeFiles(t, dir, map[string][]byte{useROM: rom})
-			linked := slices.Replace(slices.Clone(useSources), 1, 2, useROM)
-			prog, objs := useBuild(t, dir, cb.row, linked, cb.flags...)
+			prog, linked, objs := useLinked(t, cPlant{}, cb, rom)
 			out, err := useRun(t, prog, nil)
 			if err != nil || out != files {
 				t.Errorf("linked into the program, it prints otherwise: %v\n%s", err, dumpDiff(out, files))
@@ -320,7 +370,8 @@ func useObjects(t *testing.T, row cc.Row, sources, objs []string) {
 	for i, obj := range objs {
 		syms := cc.UndefinedSymbols(t, obj)
 		for _, s := range syms {
-			if slices.Contains(useAllocators, s) {
+			// The program's own stdio is the loader's: load_file.c opens its files.
+			if slices.Contains(cc.Allocators, s) && (sources[i] != useFiles || s != useOpen) {
 				t.Errorf("%s: %s names %s", row.Name, sources[i], s)
 			}
 		}
@@ -368,7 +419,7 @@ var usePlants = []struct {
 	{"a refusal accepted", cPlant{"out/c/binary/canon_c_bin.c", "!= canon_bin_le32(entry + 4)) {", "!= canon_bin_le32(entry + 4) && size == 0u) {"}, "a file with a changed byte is refused"},
 }
 
-// ADR-0031 §9.3 EX-CBIN: each wrong reader or program of usePlants is caught, by the status, the checks or a dump.
+// ADR-0031 §9.2 EX-CBIN: each wrong reader or program of usePlants is caught, by the status, the checks or a dump.
 func TestBinaryExampleProgramPlanted(t *testing.T) {
 	t.Parallel()
 	if !readsC(runtime.GOOS) {
@@ -384,6 +435,36 @@ func TestBinaryExampleProgramPlanted(t *testing.T) {
 			out, err := useRun(t, prog, data)
 			if bad := useCompare(out, err, checks, want); !strings.Contains(bad, c.says) {
 				t.Errorf("%s is not seen by %q:\n%s", c.what, c.says, bad)
+			}
+		})
+	}
+}
+
+// useShort makes the program's scratch array one word long: items needs two.
+var useShort = cPlant{useProgram, "#define SCRATCH_WORDS 4096u", "#define SCRATCH_WORDS 1u"}
+
+// CODEGEN.md §8a.12 CBR-08
+func TestBinaryExampleProgramShortScratch(t *testing.T) {
+	t.Parallel()
+	if !readsC(runtime.GOOS) {
+		t.Skipf(cLeftOut, runtime.GOOS)
+	}
+	data := useData(t)
+	rom := romSource(data)
+	for _, cb := range useBuilds(t) {
+		if !cb.sanitized {
+			continue
+		}
+		t.Run(cb.name, func(t *testing.T) {
+			t.Parallel()
+			files, _ := useBuild(t, useTree(t, useShort), cb.row, useSources, cb.flags...)
+			linked, _, _ := useLinked(t, useShort, cb, rom)
+			for _, prog := range []string{files, linked} {
+				out, err := useRun(t, prog, data)
+				var exit *exec.ExitError
+				if !errors.As(err, &exit) || exit.ExitCode() != 1 || err.Error() != useCleanExit || !strings.HasSuffix(out, useNoRoom) {
+					t.Errorf("not a clean refusal: %v\n%s", err, out)
+				}
 			}
 		})
 	}

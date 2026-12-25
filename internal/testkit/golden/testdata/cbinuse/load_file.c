@@ -1,4 +1,5 @@
-/* load() over files in the current directory: each read once into a static buffer, nothing allocated here. */
+/* load() over files in the current directory: each read once into a static buffer. fopen and fread may allocate inside
+ * the C library; this file, the program and the readers call no allocator. */
 #include "load.h"
 
 #include <stdio.h>

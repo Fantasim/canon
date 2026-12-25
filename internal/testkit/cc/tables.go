@@ -4,6 +4,12 @@ package cc
 var (
 	Standards    = []string{std99, std11, std17, std23}
 	cxxStandards = []string{stdCXX17, stdCXX20}
+	// Allocators are what a reader's object could name to allocate or free (CODEGEN.md §8a.12 CBR-11, DECISIONS 728).
+	Allocators = []string{
+		"malloc", "calloc", "realloc", "reallocarray", "free", "aligned_alloc", "memalign", "posix_memalign", "valloc", "pvalloc",
+		"strdup", "strndup", "wcsdup", "asprintf", "vasprintf", "getline", "getdelim", "open_memstream", "fmemopen", "fopen",
+		"getcwd", "realpath", "mmap", "mremap", "brk", "sbrk",
+	}
 )
 
 // rowSpec is one reference row before its compiler is looked up: the compiler's name and the flags that make the row.

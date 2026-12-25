@@ -17,11 +17,13 @@
 /* A failed check is printed and remembered: the program ends with status 1. */
 static int failures;
 
-static void expect(bool ok, const char *what) {
+/* False when the check failed: whatever depends on what it checked is then left out, never run. */
+static bool expect(bool ok, const char *what) {
     if (!ok) {
         printf("FAILED: %s\n", what);
         ++failures;
     }
+    return ok;
 }
 
 /* ---- how one value of each type is printed ---- */
@@ -242,7 +244,8 @@ static void print_effect(const features_binary_EffectView *e) {
     putchar('}');
 }
 
-/* The lists of one item: optional elements say whether they are there, a list of records fills a view. */
+/* The lists of one item: a list of records fills a view. A list of optional elements has no cursor, so it is walked
+ * by index. */
 static void print_item_lists(const features_binary_Items *v, const features_binary_ItemView *it) {
     canon_cursor cursor;
     features_binary_PartView part;
@@ -511,7 +514,7 @@ static void print_rows(const features_binary_staledep_Rows *v) {
 
 /* ---- lookups ---- */
 
-/* A row handle is opaque: two name the same row when their bytes do (CBS-01). */
+/* A row handle is an opaque 4-byte struct (CS-06): two name the same row when their bytes do. */
 #define SAME_ROW(a, b) (memcmp(&(a), &(b), sizeof(a)) == 0)
 
 /* Find(key) is At(i) for every row of a keyed list, and a key no row has is a miss. */
@@ -588,16 +591,18 @@ static void check_refs(const features_binary_Items *items, const features_binary
         if (features_binary_ItemView_GetNext(&it, &next)) {
             features_binary_ItemsRow row;
             features_binary_ItemView target;
-            expect(features_binary_Items_Find(items, next, &row), "next names an item");
-            features_binary_Items_Read(items, row, &target);
-            printf("%.*s is followed by %.*s\n", (int)key.len, key.ptr, (int)target.title.len, target.title.ptr);
+            if (expect(features_binary_Items_Find(items, next, &row), "next names an item")) {
+                features_binary_Items_Read(items, row, &target);
+                printf("%.*s is followed by %.*s\n", (int)key.len, key.ptr, (int)target.title.len, target.title.ptr);
+            }
         }
         if (features_binary_ItemView_GetStage(&it, &stage)) {
             features_binary_LevelsRow row;
             features_binary_LevelView level;
-            expect(features_binary_Levels_Find(levels, stage, &row), "stage names a level");
-            features_binary_Levels_Read(levels, row, &level);
-            printf("%.*s is at stage %.*s\n", (int)key.len, key.ptr, (int)level.name.len, level.name.ptr);
+            if (expect(features_binary_Levels_Find(levels, stage, &row), "stage names a level")) {
+                features_binary_Levels_Read(levels, row, &level);
+                printf("%.*s is at stage %.*s\n", (int)key.len, key.ptr, (int)level.name.len, level.name.ptr);
+            }
         }
     }
 }
@@ -608,26 +613,34 @@ static void check_maps(const features_binary_Items *v) {
     features_binary_ItemView it;
     uint32_t at = 0u;
 
-    expect(features_binary_Items_Find(v, canon_str_of("sword"), &row), "sword is in items");
+    if (!expect(features_binary_Items_Find(v, canon_str_of("sword"), &row), "sword is in items")) return;
     features_binary_Items_Read(v, row, &it);
 
-    expect(features_binary_Items_ByName_Find(v, it.byName, canon_str_of("y"), &at), "byName has y");
-    printf("byName[y] is pair %" PRIu32 ", value %" PRId64 "\n", at, features_binary_Items_ByName_ValueAt(v, it.byName, at));
-    expect(!features_binary_Items_ByName_Find(v, it.byName, canon_str_of("z"), &at) && at == features_binary_Items_ByName_Len(v, it.byName),
+    /* A miss leaves the index at the number of pairs, where ValueAt would trap: a value is read after a hit alone. */
+    if (expect(features_binary_Items_ByName_Find(v, it.byName, canon_str_of("y"), &at), "byName has y")) {
+        printf("byName[y] is pair %" PRIu32 ", value %" PRId64 "\n", at,
+               features_binary_Items_ByName_ValueAt(v, it.byName, at));
+    }
+    expect(!features_binary_Items_ByName_Find(v, it.byName, canon_str_of("z"), &at) &&
+               at == features_binary_Items_ByName_Len(v, it.byName),
            "byName has no z");
 
-    expect(features_binary_Items_ByDelta_Find(v, it.byDelta, -2, &at), "byDelta has -2");
-    printf("byDelta[-2] is pair %" PRIu32 "\n", at);
+    if (expect(features_binary_Items_ByDelta_Find(v, it.byDelta, -2, &at), "byDelta has -2")) {
+        printf("byDelta[-2] is pair %" PRIu32 "\n", at);
+    }
     expect(!features_binary_Items_ByDelta_Find(v, it.byDelta, 0, &at), "byDelta has no 0");
 
-    expect(features_binary_Items_ByRarity_Find(v, it.byRarity, features_binary_Rarity_epic, &at), "byRarity has epic");
-    printf("byRarity[epic] is pair %" PRIu32 ", value %" PRId64 "\n", at,
-           features_binary_Items_ByRarity_ValueAt(v, it.byRarity, at));
+    if (expect(features_binary_Items_ByRarity_Find(v, it.byRarity, features_binary_Rarity_epic, &at),
+               "byRarity has epic")) {
+        printf("byRarity[epic] is pair %" PRIu32 ", value %" PRId64 "\n", at,
+               features_binary_Items_ByRarity_ValueAt(v, it.byRarity, at));
+    }
     expect(!features_binary_Items_ByRarity_Find(v, it.byRarity, features_binary_Rarity_rare, &at), "byRarity has no rare");
 
-    expect(features_binary_Items_ByItem_Find(v, it.byItem, canon_str_of("shield"), &at), "byItem has shield");
-    printf("byItem[shield] is pair %" PRIu32 ", value %" PRId64 "\n", at,
-           features_binary_Items_ByItem_ValueAt(v, it.byItem, at));
+    if (expect(features_binary_Items_ByItem_Find(v, it.byItem, canon_str_of("shield"), &at), "byItem has shield")) {
+        printf("byItem[shield] is pair %" PRIu32 ", value %" PRId64 "\n", at,
+               features_binary_Items_ByItem_ValueAt(v, it.byItem, at));
+    }
     expect(!features_binary_Items_ByItem_Find(v, it.byItem, canon_str_of("potion"), &at), "byItem has no potion");
 }
 
@@ -651,18 +664,20 @@ static void check_refusals(uint32_t *scratch) {
 
     bytes = load("damaged", &len);
     expect(bytes != NULL, "damaged.cbin loads");
-    expect(!features_binary_Items_Open(&items, bytes, len, scratch, SCRATCH_WORDS * sizeof *scratch, &err),
-           "a file with a changed byte is refused");
-    expect(err.code == CANON_BIN_CHUNK_CHECKSUM && features_binary_Items_Len(&items) == 0u,
-           "the refusal is a chunk checksum, and the container is empty");
-    print_refusal(&err, "items.cbin");
+    if (expect(!features_binary_Items_Open(&items, bytes, len, scratch, SCRATCH_WORDS * sizeof *scratch, &err),
+               "a file with a changed byte is refused")) {
+        expect(err.code == CANON_BIN_CHUNK_CHECKSUM && features_binary_Items_Len(&items) == 0u,
+               "the refusal is a chunk checksum, and the container is empty");
+        print_refusal(&err, "items.cbin"); /* err is set by a refusal alone */
+    }
 
     bytes = load("stale", &len);
     expect(bytes != NULL, "stale.cbin loads");
-    expect(!features_binary_Levels_Open(&levels, bytes, len, &err), "a file of another shape is refused");
-    expect(err.code == CANON_BIN_SCHEMA && features_binary_Levels_Len(&levels) == 0u,
-           "the refusal is the schema, and the container is empty");
-    print_refusal(&err, "levels.cbin");
+    if (expect(!features_binary_Levels_Open(&levels, bytes, len, &err), "a file of another shape is refused")) {
+        expect(err.code == CANON_BIN_SCHEMA && features_binary_Levels_Len(&levels) == 0u,
+               "the refusal is the schema, and the container is empty");
+        print_refusal(&err, "levels.cbin");
+    }
 }
 
 /* ---- the program ---- */
@@ -691,7 +706,10 @@ static void check_refusals(uint32_t *scratch) {
             print_refusal(&err, name ".cbin");                                                              \
             return 1;                                                                                       \
         }                                                                                                   \
-        expect(need > 0u && need <= SCRATCH_WORDS * sizeof *(scratch), name ": the scratch fits");          \
+        /* Open writes as many bytes as it is told it has: a need the array cannot hold ends here. */      \
+        if (!expect(need > 0u && need <= SCRATCH_WORDS * sizeof *(scratch), name ": the scratch fits")) {   \
+            return 1;                                                                                       \
+        }                                                                                                   \
         expect(!features_binary_##Value##_Open(v, bytes, len, scratch, need - sizeof *(scratch), &err) &&   \
                    err.code == CANON_BIN_SCRATCH,                                                           \
                name ": four bytes fewer are refused");                                                      \

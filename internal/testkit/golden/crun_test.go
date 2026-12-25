@@ -15,6 +15,7 @@ import (
 	"testing"
 
 	"github.com/fantasim/canonlang/internal/binwire"
+	cruntime "github.com/fantasim/canonlang/internal/gen/c/runtime"
 	cppgen "github.com/fantasim/canonlang/internal/gen/cpp"
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/testkit/cc"
@@ -50,6 +51,8 @@ const (
 	cTreeRoot = "r/r/r/r/r/r/r/r"
 	// cGeneralRegs is a reference row that has no double, so a data source that gives a Float by value cannot build there.
 	cGeneralRegs = "-mgeneral-regs-only"
+	// cInlineZeroes is the compiler whose -Os zeroes a struct with rep stos and calls nothing.
+	cInlineZeroes = "gcc"
 )
 
 // cExamples are the packages of examples/ with an emit c (ADR-0030 §7.5).
@@ -57,6 +60,9 @@ var cExamples = []string{"features.binary", "features.binary.ids", "features.bin
 
 // cPool is the declaration of a package's string pool, its size captured.
 var cPool = regexp.MustCompile(`(?m)^const unsigned char \w+_pool\[(\d+)\]`)
+
+// cZeroedCall is the function a compiler calls to zero a large struct: memset, or Arm's own name for it.
+var cZeroedCall = regexp.MustCompile(`memset|__aeabi_memclr`)
 
 // cFloatByValue is a header's function that gives a double or a float.
 var cFloatByValue = regexp.MustCompile(`(?m)^(static inline )?(double|float) \w+\(`)
@@ -269,6 +275,17 @@ func (c cPackage) useSources(t *testing.T) map[string][]byte {
 	return out
 }
 
+// floatLeftOut reports, and logs, that c's .gen.c cannot be compiled on row: a data one gives a Float by value, and row
+// has no double (DECISIONS 750 (5)).
+func (c cPackage) floatLeftOut(t *testing.T, row cc.Row) bool {
+	t.Helper()
+	out := c.e.Mode == ir.ModeData && row.Optional && slices.Contains(row.Flags, cGeneralRegs) && cFloatByValue.Match(c.files[c.stem+cHeaderSuffix])
+	if out {
+		t.Logf("%s: no double exists under %s, so %s, which gives a Float by value, cannot compile there", row.Name, cGeneralRegs, c.view.Name)
+	}
+	return out
+}
+
 // compileRow compiles c's source in dir on row at -O2, -Os and with CANON_C_PORTABLE_BITS, the binary runtime a data emit writes beside it, and the defines' user.
 func (c cPackage) compileRow(t *testing.T, dir string, row cc.Row) {
 	t.Helper()
@@ -276,9 +293,7 @@ func (c cPackage) compileRow(t *testing.T, dir string, row cc.Row) {
 	if c.files[cBinRuntime] != nil {
 		sources = append(sources, cBinRuntime)
 	}
-	if c.e.Mode == ir.ModeData && row.Optional && slices.Contains(row.Flags, cGeneralRegs) && cFloatByValue.Match(c.files[c.stem+cHeaderSuffix]) {
-		t.Logf("%s: no double exists under %s, so %s, which gives a Float by value, cannot compile there", row.Name, cGeneralRegs, c.view.Name)
-	} else {
+	if !c.floatLeftOut(t, row) {
 		sources = append(sources, c.stem+cSourceSuffix)
 	}
 	for _, src := range sources {
@@ -326,9 +341,126 @@ func TestCSanitized(t *testing.T) {
 	}
 }
 
+// cDataRules are what TestCNoAlloc holds a data package's objects to, per source: the other packages whose names it
+// may leave undefined.
+type cDataRules struct {
+	src    string
+	others []string
+	stamps map[string]bool
+}
+
+// cRuntimeName is a stamped name of canon_c_bin.c, which a .gen.c calls (CBR-13).
+var cRuntimeName = regexp.MustCompile(`^canon_bin_[a-z0-9_]+_` + cruntime.BinStamp + `$`)
+
+// dataSources are the generated sources of the data package c: its own, the binary runtime and each imported package's.
+func (c cPackage) dataSources() []cDataRules {
+	var others []string
+	out := []cDataRules{{src: c.in(cBinRuntime)}}
+	for _, p := range c.deps {
+		others = append(others, strings.ReplaceAll(p.view.Name, ".", "_")+"_")
+		out = append(out, cDataRules{src: p.in(p.stem + cSourceSuffix)})
+	}
+	return append(out, cDataRules{c.in(c.stem + cSourceSuffix), others, c.foreignStamps()})
+}
+
+// allows reports that r's object may leave s undefined beside what its row allows.
+func (r cDataRules) allows(s string) bool {
+	return s == useGOT || r.stamps[s] || cRuntimeName.MatchString(s) ||
+		slices.ContainsFunc(r.others, func(p string) bool { return strings.HasPrefix(s, p) })
+}
+
+// objectProblems are what is wrong with r's object in dir on row at opt: a data section, a relocation against data in
+// its position-independent build, or an undefined symbol outside CBR-13's set.
+func (r cDataRules) objectProblems(t *testing.T, dir string, row cc.Row, opt string) []string {
+	t.Helper()
+	var out []string
+	syms := row.Unexpected(cc.UndefinedSymbols(t, cc.Object(t, dir, row, r.src, opt)))
+	if bad := slices.DeleteFunc(syms, r.allows); len(bad) > 0 {
+		out = append(out, fmt.Sprintf("%s: undefined %v", opt, bad))
+	}
+	obj := cc.Object(t, dir, row, r.src, opt, cPIC, cDataSections)
+	if data := cc.DataSections(cc.Size(t, obj)); len(data) > 0 {
+		out = append(out, fmt.Sprintf("%s: data sections %v", opt, data))
+	}
+	if relocs := cc.Relocs(t, obj); len(relocs) > 0 {
+		out = append(out, fmt.Sprintf("%s: relocations into data %v", opt, relocs))
+	}
+	return out
+}
+
+// dataObjects checks every generated object of the data package c on row.
+func (c cPackage) dataObjects(t *testing.T, row cc.Row) {
+	t.Helper()
+	dir := c.tree(t, nil)
+	for _, r := range c.dataSources() {
+		if r.src == c.in(c.stem+cSourceSuffix) && c.floatLeftOut(t, row) {
+			continue
+		}
+		for _, opt := range []string{cOptO2, cOptOs} {
+			for _, p := range r.objectProblems(t, dir, row, opt) {
+				t.Errorf("%s: %s", r.src, p)
+			}
+		}
+	}
+}
+
+// cDataPackages are the cPackages whose emit c is data.
+func cDataPackages(t *testing.T) []cPackage {
+	t.Helper()
+	out := slices.DeleteFunc(slices.Clone(cPackages(t)), func(c cPackage) bool { return c.e.Mode != ir.ModeData })
+	if len(out) == 0 {
+		t.Fatal("no data package")
+	}
+	return out
+}
+
+// CODEGEN.md §8a.12 CBR-11, CBR-13, DECISIONS 728, 740, 778
+func testCDataObjects(t *testing.T) {
+	for _, c := range cDataPackages(t) {
+		for _, row := range cc.Rows(t) {
+			t.Run(c.view.Name+" "+row.Name+" objects", func(t *testing.T) {
+				t.Parallel()
+				c.dataObjects(t, row)
+			})
+		}
+	}
+}
+
+// cZeroed zeroes a whole view where the generated reader writes its members one by one (ADR-0031 §3.13).
+var cZeroed = cPlant{"binary.gen.c", "features_binary_ItemView *out, const uint8_t *end) {\n",
+	"features_binary_ItemView *out, const uint8_t *end) {\n    *out = (features_binary_ItemView){0};\n"}
+
+// testCDataObjectsPlanted: the call a compiler makes of cZeroed is seen at -Os on every freestanding clang row.
+func testCDataObjectsPlanted(t *testing.T) {
+	packages := cDataPackages(t)
+	c := packages[slices.IndexFunc(packages, func(c cPackage) bool { return c.view.Name == acceptancePkgs })]
+	c.files = maps.Clone(c.files)
+	source := c.files[cZeroed.file]
+	if !bytes.Contains(source, []byte(cZeroed.from)) {
+		t.Fatalf("%s does not hold %q", cZeroed.file, cZeroed.from)
+	}
+	c.files[cZeroed.file] = bytes.Replace(source, []byte(cZeroed.from), []byte(cZeroed.to), 1)
+	sources := c.dataSources()
+	own := sources[len(sources)-1]
+	for _, row := range cc.Rows(t) {
+		if row.Hosted || row.Optional || filepath.Base(row.Compiler) == cInlineZeroes {
+			continue
+		}
+		t.Run("zeroed "+row.Name, func(t *testing.T) {
+			t.Parallel()
+			got := strings.Join(own.objectProblems(t, c.tree(t, nil), row, cOptOs), "; ")
+			if !cZeroedCall.MatchString(got) {
+				t.Errorf("%s: the zeroed view is not seen: %q", row.Name, got)
+			}
+		})
+	}
+}
+
 // CODEGEN.md §8a.11 CT-09, DECISIONS 728, 740: each driver runs to its end with allocators that abort; each data object has no data section and no relocation against data; on CS-34's rows at -O2 and -Os it leaves only the trap undefined.
 func TestCNoAlloc(t *testing.T) {
 	t.Parallel()
+	testCDataObjects(t)
+	testCDataObjectsPlanted(t)
 	for _, c := range cBakedPackages(t) {
 		t.Run(c.view.Name, func(t *testing.T) {
 			t.Parallel()

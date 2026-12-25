@@ -7,7 +7,7 @@
 7:0-98 "/// TypeScript copy is `baked`. The two are two emits of one target, each under a root of its own:" comment.line.documentation.canon
 8:0-94 "/// `features` holds the baked copy and `binary_web` the data copy (CODEGEN.md §2.8, ADR-0028" comment.line.documentation.canon
 9:0-95 "/// §4.2). The C copy chooses its own mode: `data`, its ids from `features.binary.ids` `baked`" comment.line.documentation.canon
-10:0-21 "/// (ADR-0031 §9.3)." comment.line.documentation.canon
+10:0-21 "/// (ADR-0031 §9.2)." comment.line.documentation.canon
 11:0-7 "package" keyword.other.canon
 11:8-23 "features.binary" entity.name.namespace.canon
 13:0-6 "import" keyword.other.canon
