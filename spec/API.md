@@ -1269,7 +1269,9 @@ inside the same edit and reports it, so every client behaves the same.
   until a later op of the edit changes a field it depends on. Only the symbols the op's literal
   gives are resolved by V1; kept and carried values are left to this rule. An element a `Rename`
   moves (E11) is addressed here by its new path; the key a `Rename` cascade rewrites still names
-  the same entry, so it is not a changed driver for dependent fields (DECISIONS 310).
+  the same entry, so it is not a changed driver for dependent fields (DECISIONS 310). A re-typed value is read by
+  its text, as the source is: a key that the new branch's collection holds too, or a string that is a
+  literal of the new branch where it was a ref, or the reverse, matches, and is not in `Dropped`.
 - **E16.** Cascades never apply to anything but the records touched by the ops.
 
 ### 8.6 Checking and refusal
@@ -1434,8 +1436,7 @@ inside the same edit and reports it, so every client behaves the same.
   it; an `AddEntry` that re-creates a pending entry locks it, as the next build would (LOCK.md §4.4); `Remove` → `Insert(parent, oldPosition, old)` or
   `AddEntry(parent, key, old)` followed by a `Move` to the old position (where file paths fix the
   order, reason `order`, an `Add` or `AddEntry` alone, placed by N1–N4); `Move` → `Move` back;
-  `Rename` → `Rename` back, a cascade through keyed-list keys included (E11, DECISIONS 310); the inverse of a
-  map entry's `Rename` or `Remove` whose key is a ref with a literal's text is a `Set` of the whole map (E25; DECISIONS 790);
+  `Rename` → `Rename` back, a cascade through keyed-list keys included (E11, DECISIONS 310);
   `RenameName` → `RenameName(<canonical new name>, <old name>)` (E37); `SetCase` → `Set(old whole variant value)`. `Retire` has no inverse
   (E4): `Undo` restores every other change of the edit, and the studio warns before retiring. `Undo`
   lists the inverses in reverse order of the ops, then every cascade's inverse. Where E22 requires
@@ -1488,7 +1489,11 @@ implements `json.Unmarshaler` too, and JSON of either that does not decode is `E
   key a string is first matched as a Canon member name, then as a wire value. A key of a dependent
   key type is read against its computed branch (a bare name stays symbolic, TYPES.md §11.4,
   §11.5); on a `Never` or uncomputable branch it is kept as data. In a union a string is the literal of
-  that text (TYP-09), so no `key` names a ref beside it: such an op marshals to nothing, `ErrOpJSON` (DECISIONS 790).
+  that text (TYP-09), so no `key` names a ref beside it: `keySource`, a string, gives the key as Canon text
+  instead (`{"op":"rename","path":"d:m.max","keySource":"all"}`), never both, decoded as `Source`: a bare word
+  or one between backticks, a string literal or an integer, read as a map literal's key is; anything else is
+  `ErrBadValue`. Marshalling writes `keySource` for a `Source` key alone, and an `Undo` has one only where a
+  `key` would name the literal (DECISIONS 790).
 - **E26.** Marshalling writes `source` for every `Lit` except `FromJSON`, which is written as
   `value`. `Source` text produced by the API is canonical (FORMATTER.md), single-line. A
   `Member(name)` or `Case(name)` named by a quotable word is written quoted (`` `if` ``,
