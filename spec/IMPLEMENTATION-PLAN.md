@@ -1383,7 +1383,8 @@ sanitized row dropped is logged with the link's output; the binary verdicts, whi
 Generated C is compiled with gcc and clang (`internal/testkit/cc`, DECISIONS 731) at `-std=c99` with CODEGEN.md §9's
 warning promise and `-Werror`, the examples also at C11, C17 and C23, every header also as C++17 and C++20 from a C++
 file; every `.gen.c` freestanding for `thumbv7em-none-eabi` (clang `-Os`) and, with `CANON_C_PORTABLE_BITS`, for the
-big-endian `powerpc-linux-gnu` (compiled, not run); the undefined-symbol rows of CODEGEN.md §8a.8 (CS-34) at `-O2` and
+big-endian `powerpc-linux-gnu` (compiled; the reader of binary files also linked by `ld.lld` and run, in
+`internal/testkit/ppc`'s interpreter); the undefined-symbol rows of CODEGEN.md §8a.8 (CS-34) at `-O2` and
 `-Os`. `make check` sets `CANON_REQUIRE_CC=1` beside `CANON_REQUIRE_CXX`: a missing gcc or clang fails the C tests
 instead of skipping them; the freestanding and big-endian rows need clang's targets only, and a clang without them
 skips those rows, a failure under the switch. C compiles share `cxx.Hold()`'s slots. MSVC is not run for C. The C harness serves Linux hosts: elsewhere it skips with a logged reason, failing only under `CANON_REQUIRE_CC`, and a CI job without the switch prints the rows it lost (`TestReportDroppedRows`, DECISIONS 718, 741).
@@ -1610,7 +1611,7 @@ Every third-party dependency is listed here. Adding one needs an update of this 
 | CSV | standard `encoding/csv` | RFC 4180 (LOD-06). |
 | hashing | standard `crypto/sha256` | fingerprints, revisions, manifest. |
 | C++ JSON in generated code and tests | nlohmann/json ≥ 3.9 (vendored for tests) | SPEC §15.3. |
-| C toolchains (tests only) | gcc and clang (CODEGEN.md §9's floors; clang's freestanding `thumbv7em-none-eabi`, `i386`, `powerpc` and x86-64 targets for the freestanding and big-endian rows) | test toolchains like `g++`, never imported by the compiler (DECISIONS 277, 731); accepted by Louis, 2026-12-15 |
+| C toolchains (tests only) | gcc and clang (CODEGEN.md §9's floors; clang's freestanding `thumbv7em-none-eabi`, `i386`, `powerpc` and x86-64 targets for the freestanding and big-endian rows), and LLVM's linker `ld.lld` (package `lld`) for the powerpc programs the tests run | test toolchains like `g++`, never imported by the compiler (DECISIONS 277, 731); accepted by Louis, 2026-12-15 |
 | C++ and C reader fuzz (tests only) | clang's libFuzzer (`-fsanitize=fuzzer`), from clang's compiler-rt | A test toolchain feature like the sanitizers, never a module dependency; required by `make fuzz-reader`, `make fuzz-bin-reader` and `make fuzz-c-reader`, release steps (a missing piece fails it), and skipped by a bare `go test` where absent (ADR-0027 §15.2). |
 
 ---
