@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -18,19 +19,45 @@ import (
 	cgen "github.com/fantasim/canonlang/internal/gen/c"
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/testkit/bindiff"
+	"github.com/fantasim/canonlang/internal/testkit/cc"
 	"github.com/fantasim/canonlang/internal/testkit/cxx"
+	"github.com/fantasim/canonlang/internal/testkit/progen"
 )
 
-// binCRefusals are the codes only C gives a program (CODEGEN.md §8a.9): no C emit, C names, no C form.
-var binCRefusals = []diag.Code{diag.E8004.Def().Code, diag.E8005.Def().Code, diag.E8011.Def().Code, diag.E8019.Def().Code}
+// hostOS is the host the C drivers are judged on: cc serves Linux alone, and elsewhere they are left out (DECISIONS 741).
+var hostOS = runtime.GOOS
+
+// readsC reports that the C drivers are built, and their files and coverage asked for, on the host goos.
+func readsC(goos string) bool { return cc.Serves(goos) }
 
 // withC is p with an emit c: data in the main package, baked in ids, whose table ids it holds (BINARY.md §6.3).
 func withC(p *bprog) *bprog {
 	q := *p
 	q.files = maps.Clone(p.files)
-	q.files[p.name+"/"+p.name+canonExt] += fmt.Sprintf(binCEmit, p.name)
+	main := p.name + "/" + p.name + canonExt
+	q.files[main] += fmt.Sprintf(binCEmit, p.name)
+	if q.c2 = secondValues(p); q.c2 != nil {
+		q.files[main] += fmt.Sprintf(binCSecondEmit, p.name, strings.Join(q.c2, ", "))
+	}
 	q.files[p.name+"/ids/ids"+canonExt] += cEmit(p.name + "/ids")
 	return &q
+}
+
+// secondValues are the values of p's second C data emit, a part of its public ones, nil for none: every binCSecondEvery
+// seed has one.
+func secondValues(p *bprog) []string {
+	var lets []string
+	for _, m := range binPublicLet.FindAllStringSubmatch(p.files[p.name+"/"+p.name+canonExt], -1) {
+		lets = append(lets, m[1])
+	}
+	if p.seed%binCSecondEvery != 0 || len(lets) < binHalf {
+		return nil
+	}
+	sub := binSubset(progen.NewRand(p.seed), lets, true)
+	if len(sub) == len(lets) {
+		sub = sub[1:]
+	}
+	return sub
 }
 
 // buildAlone builds p by itself, writing nothing.
@@ -43,65 +70,22 @@ func buildAlone(p *bprog) error {
 	return err
 }
 
-// buildEither is p with its C emits when it builds with them; when C alone refuses it, with a code of binCRefusals,
-// p without them, noC naming the codes and why the findings.
-func buildEither(p *bprog) (*bprog, error) {
-	with := withC(p)
-	err := buildAlone(with)
-	if err == nil || !errors.Is(err, errBinFindings) {
-		return with, err
-	}
-	codes := findingCodes(err)
-	refused := func(c string) bool { return slices.Contains(binCRefusals, diag.Code(c)) }
-	if slices.ContainsFunc(codes, func(c string) bool { return !refused(c) }) || buildAlone(p) != nil {
-		return with, err
-	}
-	p.noC, p.why = strings.Join(codes, " "), err.Error()
-	return p, nil
+// buildCase is p with its C emits, built by itself: a program C alone refuses is a failure, as any other.
+func buildCase(p *bprog) (*bprog, error) {
+	q := withC(p)
+	return q, buildAlone(q)
 }
 
-// findingCodes are the sorted codes of the error findings err lists, a line each after errBinFindings' text.
-func findingCodes(err error) []string {
-	var codes []string
-	for line := range strings.Lines(strings.TrimPrefix(err.Error(), errBinFindings.Error()+": ")) {
-		code, _, _ := strings.Cut(line, " ")
-		codes = append(codes, code)
-	}
-	slices.Sort(codes)
-	return slices.Compact(codes)
-}
-
-// TestBinReadersWithoutC: a long String constant, C's alone to refuse, drops the C emits (CODEGEN.md §8a.9).
-func TestBinReadersWithoutC(t *testing.T) {
+// TestBinReadersRefusedByC: a long String constant, C's alone to refuse, fails the case (CODEGEN.md §8a.9).
+func TestBinReadersRefusedByC(t *testing.T) {
 	long := genBinProgram(caseSeed(suiteBinReaders, 0), 0)
 	long.files[long.name+"/"+long.name+canonExt] += fmt.Sprintf(binCLongConst, strings.Repeat("z", binCLongBytes))
-	p, err := buildEither(long)
-	if err != nil || p.noC != string(diag.E8019.Def().Code) || strings.Contains(p.files[p.name+"/"+p.name+canonExt], "emit c ") {
-		t.Fatalf("a program C alone refuses: noC %q, %v", p.noC, err)
+	if err := buildAlone(long); err != nil {
+		t.Fatalf("without its C emits: %v", err)
 	}
-	bad := genBinProgram(caseSeed(suiteBinReaders, 0), 0)
-	bad.files[bad.name+"/"+bad.name+canonExt] += binCBadConst
-	if p, err := buildEither(bad); !errors.Is(err, errBinFindings) || p.noC != "" {
-		t.Fatalf("a program every target refuses: noC %q, %v", p.noC, err)
-	}
-}
-
-// judgeNoC logs the programs of n built without their C emit, by diagnostic, and fails a run of binCJudged cases or
-// more where they are over a tenth.
-func judgeNoC(t *testing.T, progs []*bprog, n int) {
-	t.Helper()
-	by := map[string]int{}
-	total := 0
-	for _, p := range progs {
-		if p.noC != "" {
-			by[p.noC]++
-			total++
-			t.Logf("case %d seed %d has no C emit: %s", p.i, p.seed, clip(p.why))
-		}
-	}
-	t.Logf("%s: %d of %d programs built without a C emit, by diagnostic: %v", testBinReaders, total, len(progs), by)
-	if n >= binCJudged && total*binCTenth > len(progs) {
-		t.Errorf("%d of %d programs have no C emit, over a tenth: narrow the refused values with the emit's values:", total, len(progs))
+	_, err := buildCase(long)
+	if !errors.Is(err, errBinFindings) || !strings.Contains(err.Error(), string(diag.E8019.Def().Code)) {
+		t.Fatalf("a program C alone refuses: %v", err)
 	}
 }
 
@@ -111,9 +95,12 @@ type cbuild struct {
 	flags          []string
 }
 
-// cBuildsAll are gcc and clang at -O2, then gcc under AddressSanitizer and UndefinedBehaviorSanitizer (ADR-0031 §5.2).
+// cBuildsAll are gcc and clang -O2, then gcc sanitized (ADR-0031 §5.2); none on a host readsC refuses.
 func cBuildsAll(t *testing.T) []cbuild {
 	t.Helper()
+	if !readsC(hostOS) {
+		return nil
+	}
 	var out []cbuild
 	rows := c99Rows(t)
 	for _, row := range rows {
@@ -125,16 +112,35 @@ func cBuildsAll(t *testing.T) []cbuild {
 	return append(out, cbuild{name, first.compiler, append(slices.Clone(first.flags), binCSanitize, binCNoRecover)})
 }
 
-// cBuildsOf are the builds of batch: the first of cBuildsAll always, and one other on a share of the batches the seed
-// shifts, so a run of binCShares batches or more has each.
+// cShare is what batch builds beside the first of cBuildsAll, by the seed of its first case: 0 none, else that build.
+// Three runs whose seeds differ modulo binCShares give every batch each.
+func cShare(seed uint64, batch int) int {
+	return int((caseSeed(suiteBinReaders, batch*binBatch) - *flagSeed + seed) % binCShares)
+}
+
+// cBuildsOf are the builds of batch: the first of cBuildsAll always, and the one cShare names.
 func cBuildsOf(t *testing.T, batch int) []cbuild {
 	t.Helper()
 	all := cBuildsAll(t)
-	k := int((*flagSeed + uint64(batch)) % binCShares)
-	if k >= binCShares-len(all)+1 {
-		return []cbuild{all[0], all[k-(binCShares-len(all))]}
+	if k := cShare(*flagSeed, batch); k > 0 && len(all) > 0 {
+		return []cbuild{all[0], all[k]}
 	}
-	return all[:1]
+	return all[:min(1, len(all))]
+}
+
+// TestBinCShares: over the Makefile's seeds, every batch of its sizes builds with clang and with the sanitizers.
+func TestBinCShares(t *testing.T) {
+	for _, n := range binRunSizes {
+		for batch := range (n + binBatch - 1) / binBatch {
+			got := map[int]bool{}
+			for _, seed := range binNightlySeeds {
+				got[cShare(seed, batch)] = true
+			}
+			if len(got) != binCShares {
+				t.Errorf("-progen.n %d batch %d: the shares of %v are %v", n, batch, binNightlySeeds, got)
+			}
+		}
+	}
 }
 
 // cprog is a C data emit's driver to link: its sources by path under the work directory.
@@ -165,7 +171,7 @@ func (b *bbuilt) cSourcesOf(work string) ([]cprog, error) {
 		if err := writeTypedFile(filepath.Join(work, filepath.FromSlash(at)), drv[0].Content); err != nil {
 			return nil, err
 		}
-		sources, err := b.cLinked(be.p, []string{at, rt})
+		sources, err := b.cLinked(be.p, be.e, []string{at, rt})
 		if err != nil {
 			return nil, err
 		}
@@ -178,8 +184,10 @@ func (b *bbuilt) cSourcesOf(work string) ([]cprog, error) {
 func (b *bbuilt) writeC(work string) error {
 	dirs := map[string]bool{}
 	for _, p := range b.pkgs {
-		if e := cEmitOf(p); e != nil {
-			dirs[e.Dir] = true
+		for _, e := range p.Emits {
+			if e.Target == ir.TargetC {
+				dirs[e.Dir] = true
+			}
 		}
 	}
 	for q, body := range b.out { //canon:unordered each file alone
@@ -201,9 +209,8 @@ func cEmitOf(p *ir.Package) *ir.Emit {
 	return p.Emits[i]
 }
 
-// cLinked are met, then the .gen.c of p and of the packages it imports, directly or not, met does not hold.
-func (b *bbuilt) cLinked(p *ir.Package, met []string) ([]string, error) {
-	e := cEmitOf(p)
+// cLinked are met, then the .gen.c of p's emit e and of the packages p imports, directly or not, met does not hold.
+func (b *bbuilt) cLinked(p *ir.Package, e *ir.Emit, met []string) ([]string, error) {
 	if e == nil {
 		return nil, fmt.Errorf("%w: %s", errBinNoCEmit, p.Name)
 	}
@@ -214,7 +221,8 @@ func (b *bbuilt) cLinked(p *ir.Package, met []string) ([]string, error) {
 	met = append(met, src)
 	for _, imp := range p.Imports {
 		var err error
-		if met, err = b.cLinked(b.pkg(imp.Name), met); err != nil {
+		dep := b.pkg(imp.Name)
+		if met, err = b.cLinked(dep, cEmitOf(dep), met); err != nil {
 			return nil, err
 		}
 	}
@@ -224,6 +232,9 @@ func (b *bbuilt) cLinked(p *ir.Package, met []string) ([]string, error) {
 // cDrivers builds every C data emit's driver of b under work each way of builds: the drivers that compiled and linked,
 // and an error per source or program that did not, a warning included.
 func (b *bbuilt) cDrivers(work string, builds []cbuild) ([]*bdriver, []error) {
+	if len(builds) == 0 {
+		return nil, nil
+	}
 	progs, err := b.cSourcesOf(work)
 	if err != nil {
 		return nil, []error{err}

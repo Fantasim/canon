@@ -31,7 +31,11 @@ type bdiff struct {
 	failures      []string
 	first         bindiff.Coverage // the E8154 variant binwire refuses each file read with first
 	by            map[string]int   // the files read, by driver name
+	asked         map[string]bool  // the values a driver was given a file of, by askedKey
 }
+
+// askedKey names value of driver d.
+func askedKey(d *bdriver, value string) string { return d.name + " " + d.e.Dir + " " + value }
 
 // readerValues are the values of e's driver: a @reload value has no public Open in Go and C++ (CODEGEN.md §5.9).
 func readerValues(d *bdriver) ([]*ir.Value, error) {
@@ -45,7 +49,7 @@ func readerValues(d *bdriver) ([]*ir.Value, error) {
 // diffDriver runs d on cases (those of a value d does not open dropped), written under dir, and compares each verdict
 // with binwire.Verdict in d's mode with d's held set; a file binwire has no form for is skipped (binNeverBit).
 func diffDriver(d *bdriver, dir string, cases []bcase) bdiff {
-	out := bdiff{first: bindiff.Coverage{}}
+	out := bdiff{first: bindiff.Coverage{}, asked: map[string]bool{}}
 	var want []bindiff.Result
 	var reqs []bindiff.Request
 	var kept []bcase
@@ -72,9 +76,11 @@ func diffDriver(d *bdriver, dir string, cases []bcase) bdiff {
 			out.first.Add(firstVariant(d, c))
 		}
 		want, kept = append(want, ref), append(kept, c)
+		out.asked[askedKey(d, c.v.Name)] = true
 		reqs = append(reqs, bindiff.Request{Value: c.v.Name, Path: name})
 	}
 	if len(reqs) == 0 {
+		out.failures = append(out.failures, fmt.Sprintf("%s (%s) was asked nothing, of %d cases", d.name, d.e.Dir, len(cases)))
 		return out
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), d.limit)
@@ -171,6 +177,10 @@ func (d *bdiff) add(r bdiff) {
 	for name, n := range r.by { //canon:unordered sums
 		d.by[name] += n
 	}
+	if d.asked == nil {
+		d.asked = map[string]bool{}
+	}
+	maps.Copy(d.asked, r.asked)
 	for v, n := range r.first { //canon:unordered sums
 		d.first[v] += n
 	}

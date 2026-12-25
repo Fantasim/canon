@@ -3,6 +3,7 @@ package progen_test
 import (
 	"fmt"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -262,8 +263,11 @@ func (g *bgen) duration() string {
 // str is a String literal: the empty, non-ASCII and NUL strings counted.
 func (g *bgen) str() string {
 	s := pick(g.r, []string{"", "é", "日本", `a\u{0}b`, strings.Repeat("z", binLongStr), "repeat", g.ascii()})
+	if g.r.OneIn(binAstralOneIn) {
+		s = pick(g.r, binAstral)
+	}
 	g.tagIf(s == "", covStrEmpty)
-	g.tagIf(s == "é" || s == "日本", covStrNonASCII)
+	g.tagIf(s == "é" || s == "日本" || slices.Contains(binAstral, s), covStrNonASCII)
 	g.tagIf(strings.Contains(s, `\u{0}`), covStrNUL)
 	return `"` + s + `"`
 }

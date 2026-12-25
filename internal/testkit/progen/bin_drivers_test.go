@@ -40,12 +40,15 @@ type bdriver struct {
 // flagBinLimit bounds one run of a driver: a reader that never ends on a mutant fails the run, naming it (SPEC §1).
 var flagBinLimit = flag.Duration("progen.binlimit", binDriverLimit, "the longest one run of a binary reader's driver may take")
 
-// readerTargets are the targets whose readers every run must build at least one driver of.
-var readerTargets = []ir.Target{ir.TargetGo, ir.TargetCpp, ir.TargetC, ir.TargetTS}
+// readerTargets are the targets whose readers every run must build at least one driver of on the host goos.
+func readerTargets(goos string) []ir.Target {
+	all := []ir.Target{ir.TargetGo, ir.TargetCpp, ir.TargetC, ir.TargetTS}
+	return slices.DeleteFunc(all, func(tg ir.Target) bool { return tg == ir.TargetC && !readsC(goos) })
+}
 
 // missingTargets are the reader targets none of drivers reads in.
 func missingTargets(drivers []*bdriver) []ir.Target {
-	return slices.DeleteFunc(slices.Clone(readerTargets), func(tg ir.Target) bool {
+	return slices.DeleteFunc(readerTargets(hostOS), func(tg ir.Target) bool {
 		return slices.ContainsFunc(drivers, func(d *bdriver) bool { return d.e.Target == tg })
 	})
 }

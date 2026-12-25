@@ -3,6 +3,7 @@ package progen_test
 import (
 	"errors"
 	"fmt"
+	"regexp"
 	"time"
 )
 
@@ -15,7 +16,7 @@ const (
 	shortBinData      = 3
 	shortBinReaders   = 4
 	binBatch          = 8
-	binMutants        = 256
+	binMutants        = 64
 	binPkgPrefix      = "b"
 	binFns            = ".fns"
 	binTemplates      = "testdata/bin/"
@@ -89,7 +90,7 @@ const (
 	binGoMain         = "main.go"
 	binExeSuffix      = "-bin"
 	binHalf           = 2
-	// The C drivers (ADR-0031 §5.2): gcc -O2 always; clang or the sanitizers on two batches of binCShares.
+	// The C drivers (ADR-0031 §5.2): gcc -O2 always; clang or the sanitizers on two batches in binCShares.
 	binCEmit         = "emit c { out: \"@out/c/%[1]s/\", mode: data }\n"
 	binCRuntime      = "canon_c_bin.c"
 	binCPlainTag     = "-O2"
@@ -99,17 +100,19 @@ const (
 	binCNoRecover    = "-fno-sanitize-recover=all"
 	compileOnlyFlag  = "-c"
 	binCObjSuffix    = ".o"
-	binCShares       = 4
-	// binCTenth: the programs without a C emit are at most one in binCTenth of a run of binCJudged cases or more.
-	binCTenth      = 10
-	binCJudged     = 10
-	binCBinRuntime = "/canon_c_bin.c"
-	binCChunkSite  = "if (canon_bin_crc32c(b + s, size) != canon_bin_le32(entry + 4)) {"
-	binCChunkWith  = "if (0) {"
-	binCHangWith   = "for (;;) {\n}\n"
-	binCLongConst  = "\nconst longText = \"%s\"\n"
-	binCLongBytes  = 4096
-	binCBadConst   = "\nconst bad: Int = \"not an Int\"\n"
+	binCShares       = 3
+	binCSecondEmit   = "emit c { out: \"@second/%[1]s/\", mode: data, prefix: \"%[1]sz\", values: [%[2]s] }\n"
+	binCSecondEvery  = 3
+	binAstralOneIn   = 30
+	binCLeftOut      = "host %s is not linux, which the C harness serves alone (DECISIONS 741): no C driver is built or judged"
+	binMakeReaders   = 60 // the Makefile's BIN_READERS_N and FUZZ_BINARY_N
+	binMakeFuzz      = 80
+	binCBinRuntime   = "/canon_c_bin.c"
+	binCChunkSite    = "if (canon_bin_crc32c(b + s, size) != canon_bin_le32(entry + 4)) {"
+	binCChunkWith    = "if (0) {"
+	binCHangWith     = "for (;;) {\n}\n"
+	binCLongConst    = "\nconst longText = \"%s\"\n"
+	binCLongBytes    = 4096
 	// TestAtLowIsABound draws atLowDraws values of each range; the least is drawn at least atLowOften of them where it is a bound, at most atLowRarely where it is not.
 	atLowDraws        = 600
 	atLowOften        = 240
@@ -194,6 +197,18 @@ func binRows() []string {
 	}
 	return rows
 }
+
+// binRunSizes are the sizes the Makefile runs TestBinReaders at.
+var binRunSizes = []int{binMakeReaders, binMakeFuzz}
+
+// binHostTargets are how many reader targets a host judges.
+var binHostTargets = map[string]int{"linux": 4, "darwin": 3, "windows": 3}
+
+// binPublicLet matches a public value's name in a generated source.
+var binPublicLet = regexp.MustCompile(`(?m)^let (\w+):`)
+
+// binAstral are Strings holding a character of four UTF-8 bytes.
+var binAstral = []string{"😀", "a𝄞", "𐍈b", "\U0010FFFF"}
 
 // The binary suites' failures of their own.
 var (

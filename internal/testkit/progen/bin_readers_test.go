@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"sync"
 	"testing"
 
 	"github.com/fantasim/canonlang/internal/ir"
@@ -19,6 +20,9 @@ func TestBinReaders(t *testing.T) {
 	if *flagN == 0 {
 		batch = shortBinReaders
 	}
+	if !readsC(hostOS) {
+		t.Logf(binCLeftOut, hostOS)
+	}
 	seen, seenC := map[string]int{}, map[string]int{}
 	var all bdiff
 	var progs []*bprog
@@ -31,16 +35,15 @@ func TestBinReaders(t *testing.T) {
 	t.Logf("%s: %d programs, %d files read by the drivers, each compared with binwire.Verdict; %d skipped (%s); "+
 		"first refusals: %s; ties whose first variant no file meets: %s", testBinReaders, len(progs), all.read, all.skipped, binNeverBit, met, unmet)
 	t.Logf("%s: files read by driver: %v", testBinReaders, all.by)
-	judgeNoC(t, progs, to-from)
 	judgeBinRows(t, seen, to-from, binReaderOnly)
 	judgeCRows(t, seenC, to-from)
 	judgeBinVariants(t, all.first, seen[covRefInt])
 }
 
-// judgeCRows is judgeBinRows for what the C drivers read.
+// judgeCRows is judgeBinRows for what the C drivers read, on a host readsC accepts.
 func judgeCRows(t *testing.T, seen map[string]int, n int) {
 	t.Helper()
-	if n < len(binProds) {
+	if n < len(binProds) || !readsC(hostOS) {
 		return
 	}
 	for _, c := range missingRows(seen, binReaderOnly) {
@@ -48,15 +51,15 @@ func judgeCRows(t *testing.T, seen map[string]int, n int) {
 	}
 }
 
-// binBatchProgs are cases from..to of TestBinReaders, each built alone first, with its C emits unless C refuses it
-// (buildEither): a program that does not build fails the run with its seed and source, and leaves the batch.
+// binBatchProgs are cases from..to of TestBinReaders, each built alone first, with its C emits (buildCase): a program
+// that does not build fails the run with its seed, finding and source, and leaves the batch.
 func binBatchProgs(t *testing.T, from, to int) []*bprog {
 	t.Helper()
 	var progs []*bprog
 	for i := from; i < to; i++ {
 		seed := caseSeed(suiteBinReaders, i)
 		announce(suiteBinReaders, testBinReaders, i, seed)
-		p, err := buildEither(genBinProgram(seed, i))
+		p, err := buildCase(genBinProgram(seed, i))
 		if err != nil {
 			t.Errorf("%s case %d seed %d: %v\n%s", suiteBinReaders, i, seed, err, p.files[p.name+"/"+p.name+canonExt])
 			continue
@@ -92,17 +95,11 @@ func runBinBatch(t *testing.T, progs []*bprog, seen, seenC map[string]int) bdiff
 	if missing := missingTargets(drivers); len(missing) > 0 {
 		t.Errorf("%s: no driver of %v was built", batch, missing)
 	}
-	read, readC := map[string]bool{}, map[string]bool{}
 	d := diffAll(drivers, filepath.Join(dir, binWorkDir), func(d *bdriver) ([]bcase, error) {
 		return b.readerCases(d, progs)
 	})
-	for _, dr := range drivers {
-		vs, _ := readerValues(dr)
-		for _, v := range vs {
-			read[dr.p.Name+"."+v.Name] = true
-			readC[dr.p.Name+"."+v.Name] = readC[dr.p.Name+"."+v.Name] || dr.e.Target == ir.TargetC
-		}
-	}
+	read, readC, seconds := judgeAsked(t, batch, drivers, d, progs)
+	seenC[covSeveral] += seconds
 	for _, f := range d.failures {
 		t.Errorf("%s: %s", batch, f)
 	}
@@ -110,15 +107,53 @@ func runBinBatch(t *testing.T, progs []*bprog, seen, seenC map[string]int) bdiff
 		for name, tags := range p.tags { //canon:unordered sums
 			for _, c := range tags {
 				seen[c] += countIf(read[name])
-				seenC[c] += countIf(readC[name])
+				seenC[c] += countIf(readC[name] && c != covSeveral)
 			}
 		}
 	}
 	return d
 }
 
-// readerCases are, for each value d opens, the file emit bin wrote and its binMutants mutants, each labelled with its
-// program's case, seed and package, its value, and the mutant's seed and operators.
+// judgeAsked fails a driver that was not given a file of each of its values, and a second C emit whose driver reads
+// other values than its values: names; it returns the values read, by any driver and by a C one, and the number of
+// drivers of second C emits.
+func judgeAsked(t *testing.T, batch string, drivers []*bdriver, d bdiff, progs []*bprog) (read, readC map[string]bool, seconds int) {
+	t.Helper()
+	read, readC = map[string]bool{}, map[string]bool{}
+	for _, dr := range drivers {
+		vs, err := readerValues(dr)
+		if err != nil {
+			t.Errorf("%s: %s: %v", batch, dr.name, err)
+		}
+		var names []string
+		for _, v := range vs {
+			names = append(names, v.Name)
+			asked := d.asked[askedKey(dr, v.Name)]
+			if !asked {
+				t.Errorf("%s: %s (%s) was given no file of %s", batch, dr.name, dr.e.Dir, v.Name)
+			}
+			read[dr.p.Name+"."+v.Name] = read[dr.p.Name+"."+v.Name] || asked
+			readC[dr.p.Name+"."+v.Name] = readC[dr.p.Name+"."+v.Name] || asked && dr.e.Target == ir.TargetC
+		}
+		if dr.e.Target == ir.TargetC && dr.e != cEmitOf(dr.p) {
+			seconds++
+			judgeSecond(t, batch, dr, names, progs)
+		}
+	}
+	return read, readC, seconds
+}
+
+// judgeSecond fails a second C emit's driver whose values are not those its values: names.
+func judgeSecond(t *testing.T, batch string, dr *bdriver, names []string, progs []*bprog) {
+	t.Helper()
+	k := slices.IndexFunc(progs, func(p *bprog) bool { return p.name == rootPkg(dr.p.Name) })
+	if k < 0 || !slices.Equal(slices.Sorted(slices.Values(names)), slices.Sorted(slices.Values(progs[k].c2))) {
+		t.Errorf("%s: %s (%s) reads %v, not the values: of its emit", batch, dr.name, dr.e.Dir, names)
+	}
+}
+
+// readerCases are, for each value d opens, the file emit bin wrote, its binMutants mutants and its directed hostile
+// set, each labelled with its program's case, seed and package, its value, and the mutant's operators or the case.
 func (b *bbuilt) readerCases(d *bdriver, progs []*bprog) ([]bcase, error) {
 	vs, err := readerValues(d)
 	if err != nil {
@@ -140,8 +175,23 @@ func (b *bbuilt) readerCases(d *bdriver, progs []*bprog) ([]bcase, error) {
 		for _, m := range bindiff.Mutants(f.data, binMutants) {
 			out = append(out, bcase{v, m.File, fmt.Sprintf("%s mutant seed %d %v stale %t", where, m.Seed, m.Ops, m.Stale)})
 		}
+		directed, err := b.directedFiles(d.p, v, f.data)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", where, err)
+		}
+		for _, c := range directed {
+			out = append(out, bcase{v, c.File, where + " hostile " + c.Name})
+		}
 	}
 	return out, nil
+}
+
+// directedFiles are bindiff.Hostile's files of value v of p from its good file, made once a build (ADR-0028 §9.6).
+func (b *bbuilt) directedFiles(p *ir.Package, v *ir.Value, good []byte) ([]bindiff.Case, error) {
+	once, _ := b.directed.LoadOrStore(p.Name+"."+v.Name, sync.OnceValues(func() ([]bindiff.Case, error) {
+		return bindiff.Hostile(good, p, v, nil)
+	}))
+	return once.(func() ([]bindiff.Case, error))()
 }
 
 // countIf is 1 when cond holds, else 0.

@@ -56,7 +56,7 @@ var bdriversOf = map[ir.Target]func(b *bbuilt, t *testing.T, work string) ([]*bd
 func TestBinReadersPlanted(t *testing.T) {
 	t.Parallel()
 	b, progs := plantBase(t)
-	for _, pl := range bplants {
+	for _, pl := range hosted(bplants) {
 		runPlant(t, b, progs, pl)
 	}
 }
@@ -64,8 +64,23 @@ func TestBinReadersPlanted(t *testing.T) {
 // TestBinReadersTimeout proves a reader that never ends fails the run instead of hanging it (SPEC §1, always finishes).
 func TestBinReadersTimeout(t *testing.T) {
 	b, progs := plantBase(t)
-	for _, pl := range bhangs {
+	for _, pl := range hosted(bhangs) {
 		runPlant(t, b, progs, pl)
+	}
+}
+
+// hosted are the plants of a target whose readers this host judges.
+func hosted(plants []bplant) []bplant {
+	targets := readerTargets(hostOS)
+	return slices.DeleteFunc(slices.Clone(plants), func(pl bplant) bool { return !slices.Contains(targets, pl.target) })
+}
+
+// TestBinReadersHosts: off Linux the C readers alone are left out.
+func TestBinReadersHosts(t *testing.T) {
+	for goos, want := range binHostTargets { //canon:unordered each host alone
+		if got := readerTargets(goos); len(got) != want || slices.Contains(got, ir.TargetC) != readsC(goos) {
+			t.Errorf("%s: reader targets %v", goos, got)
+		}
 	}
 }
 

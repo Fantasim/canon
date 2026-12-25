@@ -4,6 +4,7 @@ project binprogs {
   roots {
     out: "out"
     web: "web"
+    second: "second"
   }
   go_module {
     out: "example.com/binprogs"

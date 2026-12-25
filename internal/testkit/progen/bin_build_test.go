@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 
 	"github.com/fantasim/canonlang/internal/build"
 	"github.com/fantasim/canonlang/internal/diag"
@@ -37,6 +38,8 @@ type bbuilt struct {
 	pkgs  []*ir.Package
 	out   map[string][]byte
 	files []bfile
+	// directed holds each value's directed files, a func() ([]bindiff.Case, error) by <package>.<value>.
+	directed *sync.Map
 }
 
 // writeBinProgs writes the programs' files under a new directory, beside one project file.
@@ -83,7 +86,7 @@ func buildTargets(dir string, roots map[string]string, selectors []string, targe
 	if err != nil {
 		return nil, err
 	}
-	b := &bbuilt{open: p, dir: dir, proj: proj, pkgs: a.IR(), out: map[string][]byte{}}
+	b := &bbuilt{open: p, dir: dir, proj: proj, pkgs: a.IR(), out: map[string][]byte{}, directed: &sync.Map{}}
 	for _, o := range res.Outputs {
 		rel, err := filepath.Rel(dir, o.Abs)
 		if err != nil {

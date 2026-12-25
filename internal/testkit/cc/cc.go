@@ -52,11 +52,14 @@ func find(r reporter) Toolchain {
 	return findOn(r, runtime.GOOS)
 }
 
+// Serves reports that the harness serves the host goos, Linux alone (DECISIONS 741): elsewhere Find and the rows gate.
+func Serves(goos string) bool { return goos == linuxOS }
+
 // findOn is find on the host goos: the harness serves Linux hosts only (DECISIONS 741), so another host gates r
 // first, whatever tools it has, and a Linux one whose compiler's object readelf cannot read gates with that reason.
 func findOn(r reporter, goos string) Toolchain {
 	r.Helper()
-	if goos != linuxOS {
+	if !Serves(goos) {
 		gate(r, fmt.Sprintf(notLinuxFmt, goos))
 		return Toolchain{}
 	}
