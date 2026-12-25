@@ -439,7 +439,8 @@ bench-conform:
 # and TypeScript (node) readers against the `types` decoders of the same value's JSON text, and the generated C reader
 # (gcc, clang at -O2; ADR-0031 §5.5) against the C++ readers and its own bounds. It prints the machine, the sizes, CPU
 # times, allocations, peak memory and each ratio beside its bound; a ratio of CPU times past its bound, and C-row, has both
-# sides measured again, up to three rounds (DECISIONS 794). Opt-in, one 3G cap.
+# sides measured again, up to three rounds 30 s apart (DECISIONS 794). It then runs the package's -datagen.standin tests,
+# which prove that a slower or an allocating reader misses; either part failing fails the target. Opt-in, one 3G cap each.
 BENCH_BINARY_SCALES ?= 1 10 100
 .PHONY: bench-binary
 bench-binary: export CANON_REQUIRE_CXX=1
@@ -448,7 +449,12 @@ bench-binary: export CANON_REQUIRE_CC=1
 bench-binary:
 	systemd-run --user --scope -q -p MemoryMax=3G -p MemorySwapMax=0 env GOTOOLCHAIN=local TMPDIR=/var/tmp \
 	  go test -count=1 -timeout 0 -run '^TestBenchBinary$$' -v ./internal/testkit/cmd/datagen \
-	  -datagen.scales '$(BENCH_BINARY_SCALES)'
+	  -datagen.scales '$(BENCH_BINARY_SCALES)'; bench=$$?; \
+	systemd-run --user --scope -q -p MemoryMax=3G -p MemorySwapMax=0 env GOTOOLCHAIN=local TMPDIR=/var/tmp \
+	  go test -count=1 -timeout 0 -run 'OnStandIn$$|^TestCPlantedRead$$' -v ./internal/testkit/cmd/datagen \
+	  -datagen.standin; standin=$$?; \
+	echo "bench-binary: the bench exits $$bench, the stand-in tests $$standin"; \
+	test $$bench -eq 0 && test $$standin -eq 0
 
 # bench-c-mem (ADR-0030 §7.7, D-CMEMGATE; IMPLEMENTATION-PLAN.md §7.6 CM-01 to CM-06; a release gate: any miss exits 1
 # and blocks the tag): the binary bench's table under `emit c { mode: baked }` at BENCH_CMEM_SCALES times 7,696 rows, the

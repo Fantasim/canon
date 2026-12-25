@@ -66,7 +66,11 @@ func (tg target) counted() bool { return !tg.ts }
 // jsonLines are the lines of the `parse` mode of the baseline harness on path, five runs in one process.
 func (tg target) jsonLines(t *testing.T, path string) []map[string]int64 {
 	t.Helper()
-	return fields(t, start(t, tg.json(modeParse, path, strconv.Itoa(minimumOf)), "").stdout, modeParse)
+	p := start(t, tg.json(modeParse, path, strconv.Itoa(minimumOf)), "")
+	if tg.ts {
+		return fields(t, p, modeParse, keyParseUS, keyJSONUS, keyDecodeUS)
+	}
+	return fields(t, p, modeParse, keyCPUNS, tg.counter())
 }
 
 // jsonCPU is the CPU time of the JSON parse of path, the least of five: the types decoder's (parse<V> for TypeScript) and, for TypeScript, JSON.parse plus decode<V>.
@@ -74,7 +78,8 @@ func (tg target) jsonCPU(t *testing.T, path string) (decoder, viaJSON time.Durat
 	t.Helper()
 	lines := tg.jsonLines(t, path)
 	if tg.ts {
-		return time.Duration(least(lines, keyParseUS)) * time.Microsecond, time.Duration(least(lines, keyJSONUS)+least(lines, keyDecodeUS)) * time.Microsecond
+		viaJSON, decode := least(lines, keyJSONUS), least(lines, keyDecodeUS)
+		return time.Duration(least(lines, keyParseUS)) * time.Microsecond, time.Duration(composed(float64(viaJSON+decode), viaJSON, decode)) * time.Microsecond
 	}
 	return time.Duration(least(lines, keyCPUNS)), 0
 }
@@ -88,7 +93,7 @@ func (tg target) walkSide(t *testing.T, path string, extra int) *side {
 	s.again = func() float64 {
 		one = min(one, minCPU(t, minimumOf, mk, requests(tg.value, path, 1)))
 		many = min(many, minCPU(t, minimumOf, mk, requests(tg.value, path, 1+extra)))
-		s.value = float64((many - one) / time.Duration(extra))
+		s.value = composed(float64((many-one)/time.Duration(extra)), int64(one), int64(many))
 		return s.value
 	}
 	s.again()
@@ -216,13 +221,13 @@ func (b *bench) parseOf(tg target, s int) *side {
 // oneLines are the lines of the one mode of the program harness on f: runs timed ones after the warm-up.
 func (b *bench) oneLines(name, harness string, f fileSet, s, runs int) []map[string]int64 {
 	b.t.Helper()
-	return b.warmLines(name, s, command(harness, modeOne, f.bin, f.key, strconv.Itoa(runs), strconv.Itoa(warmOneMS)))
+	return b.warmLines(name, s, command(harness, modeOne, f.bin, f.key, strconv.Itoa(runs), strconv.Itoa(warmOneMS)), keyAlone, keySized)
 }
 
 // warmLines are cmd's one-mode lines, each warmed.
-func (b *bench) warmLines(name string, s int, cmd *exec.Cmd) []map[string]int64 {
+func (b *bench) warmLines(name string, s int, cmd *exec.Cmd, keys ...string) []map[string]int64 {
 	b.t.Helper()
-	lines := fields(b.t, start(b.t, cmd, "").stdout, modeOne)
+	lines := fields(b.t, start(b.t, cmd, ""), modeOne, append(keys, keyWarmNS)...)
 	if err := warmed(lines); err != nil {
 		b.t.Fatalf("%s %dx: %v", name, s, err)
 	}
@@ -235,7 +240,7 @@ func (b *bench) oneOf(tg target, s int) *side {
 	return b.sideOf(fmt.Sprintf(sideFmt, modeOne, tg.name, s), func() *side {
 		f := b.files[s]
 		return leastSide(oneRuns, func(runs int) float64 {
-			return float64(least(b.warmLines(tg.name, s, tg.bin(modeOne, f.bin, f.key, strconv.Itoa(runs), strconv.Itoa(warmOneMS))), keyCPUNS))
+			return float64(least(b.warmLines(tg.name, s, tg.bin(modeOne, f.bin, f.key, strconv.Itoa(runs), strconv.Itoa(warmOneMS)), keyCPUNS), keyCPUNS))
 		})
 	})
 }
@@ -252,17 +257,21 @@ func warmed(lines []map[string]int64) error {
 	return nil
 }
 
+// counter is the key of the allocations in the JSON parse's line.
+func (tg target) counter() string {
+	if tg.name == targetGo {
+		return keyMallocs
+	}
+	return keyNews
+}
+
 // allocations is B4: the driver's allocations in Open and the read against the JSON parse's.
 func (b *bench) allocations(tg target, s int, f fileSet) {
 	b.t.Helper()
 	if !tg.counted() {
 		return
 	}
-	key := keyNews
-	if tg.name == targetGo {
-		key = keyMallocs
-	}
-	json := least(tg.jsonLines(b.t, f.json), key)
+	json := least(tg.jsonLines(b.t, f.json), tg.counter())
 	b.t.Logf(jsonAllocFmt, tg.name, s, json)
 	b.ratio(idB4, tg.name, s, float64(tg.allocs(b.t, f.bin)), float64(json), boundB4)
 }
@@ -283,9 +292,9 @@ func (b *bench) memory(tg target, s int, f fileSet) {
 
 // keptLine is the harness line `kept` of cmd: the bytes kept, the rows (1 for a value read whole) and, from a data
 // harness of C++ or Go, the bytes of the rows' ids.
-func keptLine(t *testing.T, cmd *exec.Cmd) map[string]int64 {
+func keptLine(t *testing.T, cmd *exec.Cmd, keys ...string) map[string]int64 {
 	t.Helper()
-	return fields(t, start(t, cmd, "").stdout, modeKept)[0]
+	return fields(t, start(t, cmd, ""), modeKept, append(keys, keyBytes, keyRows)...)[0]
 }
 
 // perRow is the bytes per row a harness line `kept` reports; per value for a value without rows.
@@ -300,7 +309,11 @@ func perRow(t *testing.T, cmd *exec.Cmd) float64 {
 // figure; TypeScript: all-in against JSON.parse plus decode, the file counted.
 func (b *bench) kept(tg target, s int, f fileSet) {
 	b.t.Helper()
-	jl := keptLine(b.t, tg.json(modeKeptJSON, f.json, strconv.Itoa(f.rows)))
+	var slackKey []string
+	if !tg.ts {
+		slackKey = []string{keySlack}
+	}
+	jl := keptLine(b.t, tg.json(modeKeptJSON, f.json, strconv.Itoa(f.rows)), slackKey...)
 	rowsJSON := float64(max(jl[keyRows], 1))
 	json := float64(jl[keyBytes]) / rowsJSON
 	if tg.ts {
@@ -308,7 +321,7 @@ func (b *bench) kept(tg target, s int, f fileSet) {
 		b.ratio(idB6, tg.name, s, perRow(b.t, tg.json(modeKeptBin, f.bin)), json, boundB6TS)
 		return
 	}
-	l := keptLine(b.t, tg.bin(modeKeptBin, f.bin))
+	l := keptLine(b.t, tg.bin(modeKeptBin, f.bin), keyIDs)
 	rows := float64(max(l[keyRows], 1))
 	bin := float64(l[keyBytes]) / rows
 	order := float64(b.sub.shape.orderBytes(l[keyRows])) / rows
@@ -346,17 +359,17 @@ func (b *bench) oneRow(tg target) {
 	b.t.Helper()
 	small, large := b.files[1], b.files[slices.Max(b.scales)]
 	line := func(runs int) map[string]int64 {
-		out := start(b.t, tg.json(modeScale, small.bin, large.bin, small.key, large.key, strconv.Itoa(runs)), "").stdout
-		return fields(b.t, out, modeScale)[0]
+		out := start(b.t, tg.json(modeScale, small.bin, large.bin, small.key, large.key, strconv.Itoa(runs)), "")
+		return fields(b.t, out, modeScale, keyOpen1, keyOne1, keyOpenN, keyOneN)[0]
 	}
 	l := line(minimumOf)
 	us := func(l map[string]int64, k string) float64 { return float64(time.Duration(l[k]) * time.Microsecond) }
 	b.t.Logf(oneRowFmt, l[keyOpen1], l[keyOne1], l[keyOpenN], l[keyOneN])
-	b.check(idB3, tg.name, 1, us(l, keyOne1), float64(boundB3TS))
+	b.alone(idB3, tg.name, 1, us(l, keyOne1), float64(boundB3TS))
 	if len(b.scales) > 1 || b.scales[0] != 1 {
 		large := func(l map[string]int64) float64 { return us(l, keyOneN) }
 		unscaled := func(l map[string]int64) float64 {
-			return float64(scaleHead)*us(l, keyOpen1) + max(us(l, keyOne1)-us(l, keyOpen1), 0)
+			return composed(float64(scaleHead)*us(l, keyOpen1)+max(us(l, keyOne1)-us(l, keyOpen1), 0), l[keyOpen1], l[keyOne1])
 		}
 		b.timed(idB3+scaleSuffix, tg.name, slices.Max(b.scales),
 			seededSide(large(l), func(runs int) float64 { return large(line(runs)) }),

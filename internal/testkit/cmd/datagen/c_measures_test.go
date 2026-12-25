@@ -57,11 +57,10 @@ func (b *bench) cBenches() []cBench {
 
 // takesScratch reports whether the value's C Open takes a caller scratch, which B2 and B3 then time twice.
 func (b *bench) takesScratch() bool {
-	out := fields(b.t, start(b.t, command(b.rd.c[0].harness, modeKept, b.files[b.scales[0]].bin), "").stdout, modeKept)
-	return out[0][keyScratch] == 1
+	return keptLine(b.t, command(b.rd.c[0].harness, modeKept, b.files[b.scales[0]].bin), keyScratch)[keyScratch] == 1
 }
 
-// cScale is every C row at scale s; the real run measures B2 to B5, C-row, C-walk and C-scan (DECISIONS 792).
+// cScale is every C row at scale s, B6 and the context's size included, in both runs (DECISIONS 792).
 func (b *bench) cScale(c cBench, s int) {
 	b.t.Helper()
 	f := b.files[s]
@@ -126,7 +125,7 @@ type cVariant struct {
 func (b *bench) cRowTime(c cBench, s int, f fileSet) {
 	b.t.Helper()
 	row := leastSide(1, func(int) float64 {
-		l := fields(b.t, start(b.t, command(c.harness, modeRow, f.bin, f.key), "").stdout, modeRow)[0]
+		l := fields(b.t, start(b.t, command(c.harness, modeRow, f.bin, f.key), ""), modeRow, keyPS)[0]
 		return float64(l[keyPS]) / picoPerNano
 	})
 	b.timed(idCRow, c.name, s, row, nil, noBound)
@@ -148,7 +147,7 @@ func (b *bench) harnessWalk(c cBench, s int, f fileSet, key string) *side {
 		return x
 	}
 	line := func() map[string]int64 {
-		return fields(b.t, start(b.t, command(c.harness, modeWalk, f.bin), "").stdout, modeWalk)[0]
+		return fields(b.t, start(b.t, command(c.harness, modeWalk, f.bin), ""), modeWalk, keyOpenNS, keyWalkNS)[0]
 	}
 	first := line()
 	for _, k := range []string{keyWalkNS, keyOpenNS} {
@@ -209,8 +208,8 @@ func (b *bench) cMapped(c cBench, s int, f fileSet) {
 	}
 	var grown int64
 	for range minimumOf {
-		out := start(b.t, command(c.driver, modeWalkmap), requests(b.sub.value.Name, f.bin, 1)).stdout
-		l := fields(b.t, out, modeWalkmap)[0]
+		out := start(b.t, command(c.driver, modeWalkmap), requests(b.sub.value.Name, f.bin, 1))
+		l := fields(b.t, out, modeWalkmap, keyBeforeKB, keyAfterKB)[0]
 		grown = max(grown, (l[keyAfterKB]-l[keyBeforeKB])*kibibyte)
 	}
 	b.dirty[fmt.Sprintf(memoFmt, c.name, s)] = grown
@@ -220,7 +219,7 @@ func (b *bench) cMapped(c cBench, s int, f fileSet) {
 // cKept is B6: the bytes kept per row (the heap the open grows), and the context's size.
 func (b *bench) cKept(c cBench, s int, f fileSet) {
 	b.t.Helper()
-	l := keptLine(b.t, command(c.harness, modeKept, f.bin))
+	l := keptLine(b.t, command(c.harness, modeKept, f.bin), keySizeof)
 	b.t.Logf(cKeptFmt, c.name, s, l[keyBytes], l[keyRows], l[keySizeof])
 	b.check(idB6, c.name, s, float64(l[keyBytes])/float64(max(l[keyRows], 1)), noBound)
 	b.check(idB6Context, c.name, s, float64(l[keySizeof]), noBound)
@@ -241,18 +240,18 @@ func (b *bench) cScan(c cBench, s int, f fileSet) {
 		b.check(id, c.name, s, math.Inf(1), noBound)
 		return
 	}
-	run := func(mode string) map[string]int64 {
-		out := start(b.t, command(c.driver, append([]string{mode}, b.sub.scan...)...), requests(b.sub.value.Name, f.bin, 1)).stdout
-		return fields(b.t, out, mode)[0]
+	run := func(mode string, keys ...string) map[string]int64 {
+		out := start(b.t, command(c.driver, append([]string{mode}, b.sub.scan...)...), requests(b.sub.value.Name, f.bin, 1))
+		return fields(b.t, out, mode, append(keys, keyCPUNS)...)[0]
 	}
 	scan3 := func(int) float64 { return float64(run(modeScan3)[keyCPUNS]) }
 	scan := leastSide(1, scan3)
 	open := b.harnessWalk(c, s, f, keyOpenNS)
-	first := run(modeArray)
+	first := run(modeArray, keyViewsNS)
 	eager := seededSide(float64(first[keyCPUNS]), func(int) float64 { return float64(run(modeArray)[keyCPUNS]) })
-	views := seededSide(float64(first[keyViewsNS]), func(int) float64 { return float64(run(modeArray)[keyViewsNS]) })
+	views := seededSide(float64(first[keyViewsNS]), func(int) float64 { return float64(run(modeArray, keyViewsNS)[keyViewsNS]) })
 	cxx := leastSide(1, func(int) float64 {
-		return float64(fields(b.t, start(b.t, c.cxx.bin(modeScan, f.bin), "").stdout, modeScan)[0][keyCPUNS])
+		return float64(fields(b.t, start(b.t, c.cxx.bin(modeScan, f.bin), ""), modeScan, keyCPUNS)[0][keyCPUNS])
 	})
 	b.t.Logf(cScanFmt, c.name, s, time.Duration(scan.value), time.Duration(eager.value), time.Duration(views.value), c.cxx.name, time.Duration(cxx.value))
 	b.timed(idCScan, c.name, s, scan, open, noBound)

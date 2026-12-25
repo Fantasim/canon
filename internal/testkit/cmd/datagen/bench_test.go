@@ -62,6 +62,8 @@ type bench struct {
 	dirty   map[string]int64
 	sides   map[string]*side
 	pending []*pendingRatio
+	wait    func(time.Duration) // between two rounds of DECISIONS 794
+	readsC  bool                // whether a real run's value is read by C; a generated run's always is
 
 	bounds    map[boundKey]limit
 	reportAll bool
@@ -69,7 +71,7 @@ type bench struct {
 
 // newBench is a run under bounds with nothing measured.
 func newBench(t *testing.T, bounds map[boundKey]limit) *bench {
-	return &bench{t: t, bounds: bounds, grows: map[string]int64{}, dirty: map[string]int64{}, sides: map[string]*side{}}
+	return &bench{t: t, bounds: bounds, wait: time.Sleep, grows: map[string]int64{}, dirty: map[string]int64{}, sides: map[string]*side{}}
 }
 
 // limitOf is the rule of check id on target at scale: the run's table at that scale, else at every scale, else the bound
@@ -141,12 +143,12 @@ func (b *bench) buildFull() string {
 func (b *bench) stageIR(dir string) driverSrc {
 	b.t.Helper()
 	a := analyse(b.t, dir)
-	src := driversOf(b.t, a.items)
-	b.sub = subjectOf(b.t, dir, a.all, benchValue)
-	b.sub.scan = scanFields()
-	if err := needC(a.items, tableName); err != nil {
+	src, err := generatedSources(b.t, a.items)
+	if err != nil {
 		b.t.Fatal(err)
 	}
+	b.sub = subjectOf(b.t, dir, a.all, benchValue)
+	b.sub.scan = scanFields()
 	built := filepath.Join(dir, outDir)
 	binPath, jsonPath := filepath.Join(built, builtBin), filepath.Join(built, builtJSON)
 	b.files = map[int]fileSet{}
@@ -226,11 +228,17 @@ func TestBenchBinary(t *testing.T) {
 	}
 	b.cMeasures()
 	b.buildCost()
-	b.settle()
-	b.complete(b.shape(src.cSrc != nil))
-	for _, r := range b.failures() {
+	for _, r := range b.finish() {
 		t.Errorf("%s %s %dx: %.4g is past %.4g", r.id, r.target, r.scale, r.got, r.bound)
 	}
+}
+
+// finish ends a run: the pending ratios are settled, each row the run does not hold is a miss, and the misses given.
+func (b *bench) finish() []result {
+	b.t.Helper()
+	b.settle()
+	b.complete(b.shape())
+	return b.failures()
 }
 
 // TestV040KeptPerRow measures, with canon 0.4.0 (the binary built from tag v0.4.0, -datagen.v040), the bytes per row the `types` decoders of the bench table keep in C++ (g++) and Go: the figures v040KeptPerRowCpp and v040KeptPerRowGo name. It builds the types-only variant (0.4.0 refuses `emit bin` and data emits) and runs the harnesses of B6's method.

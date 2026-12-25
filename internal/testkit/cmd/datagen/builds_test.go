@@ -174,15 +174,17 @@ func realBinary(t *testing.T, dir, values string, gate bool) map[string][]result
 		b := newBench(t, realBoundsOf(v.pkg+pathSep+v.name))
 		b.scales, b.files, b.real, b.reportAll, b.sub = []int{1}, files, true, reported, sub
 		src.cSrc = cSourceOf(t, sub, src.cSrc, measureC)
+		b.readsC = src.cSrc != nil
+		if !gate {
+			b.wait = func(time.Duration) {} // nothing is judged: the rounds need not stand apart
+		}
 		b.rd = sub.buildReaders(t, filepath.Join(t.TempDir(), workDirName), src)
 		b.sizes()
 		for _, tg := range targetsOf(b.rd, v.name) {
 			b.target(tg)
 		}
 		b.cMeasures()
-		b.settle()
-		b.complete(b.shape(src.cSrc != nil))
-		for _, r := range b.failures() {
+		for _, r := range b.finish() {
 			if gate {
 				t.Errorf("%s/%s %s %s: %.4g is past %.4g", v.pkg, v.name, r.id, r.target, r.got, r.bound)
 			}
@@ -200,8 +202,9 @@ var (
 	errNoItemsC = errors.New("-datagen.requirec: C's rows of items/items, which the strict bounds hang on, are not measured")
 )
 
-// shape is what decides the rows this run must hold; c is whether C's readers were built.
-func (b *bench) shape(c bool) runShape {
+// shape is what decides the rows this run must hold: a generated run's always holds C's.
+func (b *bench) shape() runShape {
+	c := !b.real || b.readsC
 	r := runShape{real: b.real, keyed: b.sub.shape.key != "", c: c, scan: !b.real || b.word() == valueItems || len(b.sub.scan) > 0, scales: b.scales}
 	if c {
 		e := emitOf(b.sub.data, ir.TargetC, ir.ModeData)

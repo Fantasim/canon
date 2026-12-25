@@ -211,7 +211,7 @@ func slackProbe(t *testing.T, dir string, fx *ir.Package) (got, direct int64) {
 		t.Fatalf("%s is required: %v", cxxCompilers[0], err)
 	}
 	linkCxx(t, cxxJob{cxxCompilers[0], work, exe, includes}, append(sources, filepath.Join(work, cxxProbeMain))...)
-	l := fields(t, start(t, exec.Command(exe), "").stdout, keySlack)[0]
+	l := fields(t, start(t, exec.Command(exe), ""), keySlack, fixtureMaybe, fixtureDirect)[0]
 	return l[fixtureMaybe], l[fixtureDirect]
 }
 

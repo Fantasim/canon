@@ -11,6 +11,8 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/fantasim/canonlang/internal/ir"
@@ -145,26 +147,67 @@ func (b *bench) complete(r runShape) {
 	}
 }
 
-// ADR-0031 §5.5 and DECISIONS 792: the C rows of the generated run, of the table's shape, at the three scales.
-func TestCRowsOfARun(t *testing.T) {
-	got := map[measureKey]bool{}
-	for _, k := range (runShape{keyed: true, c: true, scan: true, scales: []int{1, 10, 100}}).wanted() {
-		if k.target == cClang {
+// generatedSources are the drivers of the bench table's package, refused where no C data emit reads the table.
+func generatedSources(t *testing.T, p *ir.Package) (driverSrc, error) {
+	t.Helper()
+	if err := needC(p, tableName); err != nil {
+		return driverSrc{}, err
+	}
+	return driversOf(t, p), nil
+}
+
+// pinned is the rows of words, each `<target> <scale> <id>...`.
+func pinned(t *testing.T, words ...string) map[measureKey]bool {
+	t.Helper()
+	out := map[measureKey]bool{}
+	for _, w := range words {
+		f := strings.Fields(w)
+		s, err := strconv.Atoi(f[1])
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, id := range f[2:] {
+			out[measureKey{id, f[0], s}] = true
+		}
+	}
+	return out
+}
+
+// ADR-0031 §5.5 (DECISIONS 792): every row of a generated and of a real run, of a keyed value C reads, pinned by hand.
+func TestRowsOfARun(t *testing.T) {
+	const c = "B2x B3x C-row B4 B5 B6 B6ctx C-walk C-scan C-scan/array C-scan/views C-scan/cpp"
+	const native = "B2 B5 B4 B6a B6b B3"
+	const script = "B2 B5 B2/json B6"
+	generated := []string{
+		"file 1 B1", "file 10 B1", "build 1 B8c B8r B8e",
+		"gcc 1 B4nm B2 B3 " + c, "gcc 10 B2 B3 " + c, "gcc 100 B7c B7m B7g " + c,
+		"clang 1 B4nm B2 B3 " + c, "clang 10 B2 B3 " + c, "clang 100 B7c B7m B7g " + c,
+		"go 1 " + native, "go 10 " + native, "go 100 B7c B7m B7g",
+		"g++ 1 " + native, "g++ 10 " + native, "g++ 100 B7c B7m B7g",
+		"clang++ 1 " + native, "clang++ 10 " + native, "clang++ 100 B7c B7m B7g",
+		"ts 1 B3 " + script, "ts 10 " + script, "ts 100 B7c B7m B7g B3/scale",
+	}
+	const realNative = "B2 B5 B4 B6a B3"
+	real := []string{
+		"file 1 B1", "gcc 1 B4nm B2 B3 " + c, "clang 1 B4nm B2 B3 " + c,
+		"go 1 " + realNative, "g++ 1 " + realNative, "clang++ 1 " + realNative, "ts 1 B3 " + script,
+	}
+	for _, run := range []struct {
+		name  string
+		shape runShape
+		want  []string
+	}{
+		{"generated", runShape{keyed: true, c: true, scan: true, scales: []int{1, 10, 100}}, generated},
+		{"real", runShape{real: true, keyed: true, c: true, scan: true, scales: []int{1}}, real},
+	} {
+		got := map[measureKey]bool{}
+		rows := run.shape.wanted()
+		for _, k := range rows {
 			got[k] = true
 		}
-	}
-	every := []string{"B2x", "B3x", "C-row", "B4", "B5", "B6", "B6ctx", "C-walk", "C-scan", "C-scan/array", "C-scan/views", "C-scan/cpp"}
-	want := map[measureKey]bool{{"B4nm", cClang, 1}: true, {"B7c", cClang, 100}: true, {"B7m", cClang, 100}: true, {"B7g", cClang, 100}: true}
-	for _, s := range []int{1, 10, 100} {
-		for _, id := range every {
-			want[measureKey{id, cClang, s}] = true
+		if want := pinned(t, run.want...); !maps.Equal(got, want) || len(rows) != len(want) {
+			t.Errorf("%s: %d rows %v, want %v", run.name, len(rows), got, want)
 		}
-	}
-	for _, s := range []int{1, 10} {
-		want[measureKey{"B2", cClang, s}], want[measureKey{"B3", cClang, s}] = true, true
-	}
-	if !maps.Equal(got, want) {
-		t.Errorf("the C rows of a run are %v, want %v", got, want)
 	}
 }
 
@@ -204,14 +247,26 @@ func TestAMissingRowIsAMiss(t *testing.T) {
 	}
 }
 
-// ADR-0031 §5.5: the generated run refuses a project whose C data emit is gone, before any program is built.
+// ADR-0031 §5.5: a generated run refuses a project without its C data emit, and one that measured nothing misses its rows.
 func TestGeneratedRunNeedsTheCEmit(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), variantFull)
 	if err := writeProject(dir, variantFull, rowsSmall); err != nil {
 		t.Fatal(err)
 	}
-	if err := needC(analyse(t, dir).items, tableName); err != nil {
+	a := analyse(t, dir)
+	if _, err := generatedSources(t, a.items); err != nil {
 		t.Errorf("the bench table as written: %v", err)
+	}
+	b := newBench(t, generatedBounds)
+	b.scales, b.sub = []int{1}, subjectOf(t, dir, a.all, benchValue)
+	missed := map[measureKey]bool{}
+	for _, r := range b.finish() {
+		missed[measureKey{r.id, r.target, r.scale}] = true
+	}
+	for _, k := range []measureKey{{idB4Symbols, cGCC, 1}, {idCScan, cClang, 1}, {idB2, targetGo, 1}, {idB8CPU, targetBuild, 1}} {
+		if !missed[k] {
+			t.Errorf("a run that measured nothing does not miss %v: %v", k, missed)
+		}
 	}
 	path := filepath.Join(dir, rootDir, canonFile)
 	body, err := os.ReadFile(path)
@@ -222,7 +277,7 @@ func TestGeneratedRunNeedsTheCEmit(t *testing.T) {
 	if err := os.WriteFile(path, cut, filePerm); err != nil {
 		t.Fatal(err)
 	}
-	if err := needC(analyse(t, dir).items, tableName); !errors.Is(err, errNoCEmit) {
+	if _, err := generatedSources(t, analyse(t, dir).items); !errors.Is(err, errNoCEmit) {
 		t.Errorf("the emit deleted: %v, want %v", err, errNoCEmit)
 	}
 }

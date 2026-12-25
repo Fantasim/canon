@@ -30,6 +30,7 @@ type proc struct {
 	cpu    time.Duration
 	stdout string
 	stderr string
+	args   []string
 }
 
 // start runs cmd with stdin to its end, in the test's name: a failure ends the test with its error output.
@@ -40,7 +41,7 @@ func start(t *testing.T, cmd *exec.Cmd, stdin string) proc {
 	if err := cmd.Run(); err != nil {
 		t.Fatalf("%v: %v\n%s", cmd.Args, err, errOut.String())
 	}
-	return proc{cpu: cmd.ProcessState.UserTime() + cmd.ProcessState.SystemTime(), stdout: out.String(), stderr: errOut.String()}
+	return proc{cpu: cmd.ProcessState.UserTime() + cmd.ProcessState.SystemTime(), stdout: out.String(), stderr: errOut.String(), args: cmd.Args}
 }
 
 // rssOf is the peak resident set of cmd run on stdin, in bytes, measured by GNU time: the child's own, with a floor of time's few KB (a helper as large as this test binary would hide every peak below its own).
@@ -71,32 +72,6 @@ func minCPU(t *testing.T, reps int, mk func() *exec.Cmd, stdin string) time.Dura
 		}
 	}
 	return best
-}
-
-// fields are the `key=value` words of the harness lines starting with name, one map per line.
-func fields(t *testing.T, out, name string) []map[string]int64 {
-	t.Helper()
-	var lines []map[string]int64
-	for _, line := range strings.Split(out, "\n") {
-		words := strings.Fields(line)
-		if len(words) == 0 || words[0] != name {
-			continue
-		}
-		m := map[string]int64{}
-		for _, w := range words[1:] {
-			k, v, ok := strings.Cut(w, "=")
-			n, err := strconv.ParseInt(v, decimal, int64Bits)
-			if !ok || err != nil {
-				t.Fatalf("harness line %q: %q is no key=number", line, w)
-			}
-			m[k] = n
-		}
-		lines = append(lines, m)
-	}
-	if len(lines) == 0 {
-		t.Fatalf("no %s line in %q", name, out)
-	}
-	return lines
 }
 
 // least is the least value of key over lines.
