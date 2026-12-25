@@ -7794,7 +7794,7 @@ round 2", "PS1 review", "PS2 round 2"):
      open; v0.5 gives `types` mode the binary reader's record layout, so the layout gain is held
      against 0.4.0's fixed figure; C++ keeps `std::string`, so its bound there is 0.75; V8's heap
      slack sets TypeScript's memory bound.
-     [amended by 776]
+     [amended by 776 and 794]
 
 643. **A release proves binary equals JSON on the real project (extends 394).**
      `make realdata-binary` applies the orchestrator's `BIN_PATCH` (the largest values moved from
@@ -8368,8 +8368,8 @@ round 2", "PS1 review", "PS2 round 2"):
 693. **The binary data bench's bounds follow the real data (ADR-0028 §10.4, §10.5; Louis, 2026-12-17).**
      The real-data gate (`-datagen.real`) bounds TypeScript's B2 at 0.15, C++'s B4 at 0.15, and B6 (a) at 1.25 for Go
      and 1.10 for C++; TypeScript's B6 at 1.15. TypeScript's B2 against `JSON.parse` plus decode is reported there, not
-     bounded. `text.client/textClientTable`, almost all text, is measured and reported with no speed or memory bound;
-     its correctness checks stay. The generated bench bounds Go's B6 (b) at 0.75 and TypeScript's B6 at 1.15. Every
+     bounded. `text.client/textClientTable`, almost all text, is measured and reported with no speed or memory bound
+     (C's exact rows excepted: 792 (3)); its correctness checks stay. The generated bench bounds Go's B6 (b) at 0.75 and TypeScript's B6 at 1.15. Every
      other bound stands. Reason: the first bounds were derived on the item table and on a prototype JSON loader that
      kept its text; measured on nine real values (log-2026-12-17), small and text-heavy values miss them while every
      reader is correct. owed 152.
@@ -9231,7 +9231,7 @@ round 2", "PS1 review", "PS2 round 2"):
      chance to read it differently.
 
 776. **The C reader has bounds in the binary bench (IMPLEMENTATION-PLAN §7.6; amends 642, which names
-     its targets; amended by 792: the bounds against C++, the walk and the scan on the bench table).** make bench-binary reads the bench table with the C reader at 1x, 10x and 100x:
+     its targets; amended by 792: the bounds against C++, the walk and the scan, on the bench table and on every real value but `items`).** make bench-binary reads the bench table with the C reader at 1x, 10x and 100x:
      open and every field within 0.10 of the C++ JSON parse and 0.8 of the C++ binary reader, open and
      one row within 0.02 and 0.8 of theirs, zero allocations, at most 64 KB of private-dirty growth
      with the file mapped, no byte kept per row and a context of at most 56 bytes, 642's linearity, one
@@ -9242,7 +9242,7 @@ round 2", "PS1 review", "PS2 round 2"):
 777. **A release proves the C reader on the real project (amends 643, which names its readers;
      extends 394).** make realdata-binary with C_PATCH reads every row of every real binary file with
      the C reader, equal to binwire's dump, gives binwire.Verdict's verdict on 100 mutants per file,
-     and meets 776's per-value bounds; its report names the values that take a scratch and
+     and meets 776's per-value bounds as 792 (2) and (3) set them; its report names the values that take a scratch and
      each value's context size and stack figure. Reason: Sovereign has no C data emit, so nothing else
      reads its files in C before a release.
 
@@ -9427,15 +9427,18 @@ round 2", "PS1 review", "PS2 round 2"):
      The exact ones are measured and bound every real value, one 693 only reports included: no load moves them.
      (4) `canon guide binary` says so: a program that scans a few fields of every row many times copies them
      once into an array of its own. Reason: a bound no reader of this design can meet on this table gates
-     nothing, and a scan bound against the walk missed no slower reader, as both sides call the same `Read`; each
-     bound of (1) is about a quarter over the highest figure measured, and the real data keeps the strict ones
-     (BENCH-CBIN's first run and its review, v0.5.3 run, 2026-12-25).
+     nothing, and a scan bound against the walk missed no slower reader, as both sides call the same `Read`; the
+     walk's and the scan's bounds are about a quarter over the highest figure measured, the two against C++ a
+     third and a half over theirs (the 1.53 was load: 794 answers it), and the real data keeps the strict ones
+     (BENCH-CBIN's first run and its reviews, v0.5.3 run, 2026-12-25).
 
 794. **A missed time ratio of the binary bench is measured again (IMPLEMENTATION-PLAN §7.6; amends 642's "minimum
      of 5"; follows 693, 703, 792).** Where a ratio of CPU times is past its bound, `make bench-binary` and its real
      mode measure both sides again, one after the other, five runs more each, up to three times; each side keeps the
      least of all its runs, and the ratio of the two is judged. C-row, a time in nanoseconds, is measured again the
-     same way. Every round is logged with both figures and the load. No bound moves; a ratio still past its bound
+     same way. Rounds stand at least 30 seconds apart, so that one burst of load does not cover them
+     all; every round is logged with both figures and the load. A time of zero or less, or one a program does not
+     print, is unmeasured, and a miss. No bound moves; a ratio still past its bound
      exits 1; an exact measure (allocations, bytes, growth, peak memory) is never measured again to pass. Reason: at
      loads of 14 to 22 a few ratios of C++, TypeScript and C alike missed by a tenth to a quarter, both sides
      minutes apart; the least of more runs comes nearer to the program's own cost, which a slower reader cannot
