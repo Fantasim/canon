@@ -27,6 +27,9 @@ const (
 	binOut  = "@out/bin/"
 	// binRuntime starts the names of the binary runtime's two files.
 	binRuntime = "canon_c_bin."
+	// generatedMark is in a generated file's name; byteParam a generated function's first line that takes file bytes, byteReadPlant a read put after it.
+	generatedMark, headerExt = ".gen.", "h"
+	byteParam, byteReadPlant = "const uint8_t *bytes, size_t len, canon_bin_error *err) {", "\n    if (bytes[0] != 0u) return false;"
 )
 
 // dataNames are the fixtures with a data emit c and a golden, in name order; knotsName is one more, of what their cycles and sets have none of, and shapeName one of a hundred fields in several chunks. hostileNames are those read damaged, readNames those of the program that reads them all.

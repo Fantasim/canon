@@ -151,6 +151,36 @@ func TestCBinByteOrder(t *testing.T) {
 	}
 }
 
+// ADR-0031 §5.4: no generated file of the data fixtures reads a file byte itself, and one that did is found.
+func TestCBinReadsNoFileByte(t *testing.T) {
+	t.Parallel()
+	b := dataProject(t)
+	read, planted := 0, 0
+	for _, name := range slices.Sorted(maps.Keys(b.c)) {
+		if !strings.Contains(filepath.Base(name), generatedMark) {
+			continue
+		}
+		header := string(b.c[filepath.Join(filepath.Dir(name), binRuntime+headerExt)])
+		if header == "" {
+			continue
+		}
+		read++
+		for _, f := range cc.ByteReads(header, string(b.c[name])) {
+			t.Errorf("%s reads file bytes: %s", name, f)
+		}
+		if strings.Contains(string(b.c[name]), byteParam) {
+			planted++
+			text := strings.Replace(string(b.c[name]), byteParam, byteParam+byteReadPlant, 1)
+			if len(cc.ByteReads(header, text)) == 0 {
+				t.Errorf("%s: a read of a byte passes the scan", name)
+			}
+		}
+	}
+	if read == 0 || planted == 0 {
+		t.Errorf("%d generated files read, %d planted in", read, planted)
+	}
+}
+
 // staleValue is a value a stale header is tried on: its package, its name and its rows' view, the reader's words for it.
 type staleValue struct{ pkg, name, view string }
 

@@ -11,6 +11,7 @@ import (
 	"os/exec"
 	"path"
 	"path/filepath"
+	"reflect"
 	"regexp"
 	"slices"
 	"strings"
@@ -155,6 +156,10 @@ func roundWait(judged bool) func(time.Duration) {
 // realBinary is -datagen.real (ADR-0028 §10.4 Decision 7, §10.5 step 6; R4 of log 2026-12-14 04:05): on each value of a built project, of any kind, B1, B2, B4, B5, B6 (a), and B3 on a table or keyed list, through its data package's drivers and the project's decoders; a miss fails when gate is set. The results by `<package>/<value>`.
 func realBinary(t *testing.T, dir, values string, gate bool) map[string][]result {
 	t.Helper()
+	wait := roundWait(gate)
+	if gate && reflect.ValueOf(wait).Pointer() != reflect.ValueOf(time.Sleep).Pointer() {
+		t.Fatal("a judged run does not sleep between rounds")
+	}
 	out := map[string][]result{}
 	var words []realValue
 	for _, w := range strings.Fields(values) {
@@ -183,7 +188,7 @@ func realBinary(t *testing.T, dir, values string, gate bool) map[string][]result
 		b.scales, b.files, b.real, b.reportAll, b.sub = []int{1}, files, true, reported, sub
 		src.cSrc = cSourceOf(t, sub, src.cSrc, measureC)
 		b.readsC = src.cSrc != nil
-		b.wait = roundWait(gate)
+		b.wait = wait
 		b.rd = sub.buildReaders(t, filepath.Join(t.TempDir(), workDirName), src)
 		b.sizes()
 		for _, tg := range targetsOf(b.rd, v.name) {

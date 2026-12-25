@@ -70,6 +70,8 @@ const (
 	// cDataMark marks a data golden's C directory; its canon_c.h is both modes' runtime, not a reader, and is left out.
 	cDataMark  = "canon_c_bin.c"
 	cBinHeader = "canon_c_bin.h"
+	// cGeneratedMark is in the name of a generated C file, which reads no file byte itself (ADR-0031 §5.4).
+	cGeneratedMark = ".gen."
 )
 
 // The helpers the goldens hold, pinned: a golden added or removed changes them, and the scan must still reach each helper.
@@ -104,6 +106,15 @@ func cDataFile(p string) bool {
 	}
 	_, err := os.Stat(filepath.Join(filepath.Dir(p), cDataMark))
 	return err == nil
+}
+
+// generatedReads are the reads of file bytes in body, read from p, where p is a generated file (ADR-0031 §5.4).
+func generatedReads(t *testing.T, p, body string) []string {
+	t.Helper()
+	if !strings.Contains(filepath.Base(p), cGeneratedMark) {
+		return nil
+	}
+	return cc.ByteReads(string(readFile(t, filepath.Join(filepath.Dir(p), cBinHeader))), body)
 }
 
 // scanByteOrder fails t for each rule body, read from p, breaks.
@@ -169,6 +180,9 @@ func TestNoHostByteOrder(t *testing.T) {
 			cDirs[filepath.Dir(p)], cFiles = true, cFiles+1
 			for _, f := range cc.ByteOrderFaults(p, string(body)) {
 				t.Errorf("%s holds %s", p, f)
+			}
+			for _, f := range generatedReads(t, p, string(body)) {
+				t.Errorf("%s reads file bytes: %s", p, f)
 			}
 			return nil
 		}

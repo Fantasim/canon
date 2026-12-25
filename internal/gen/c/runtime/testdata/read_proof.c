@@ -37,6 +37,30 @@ static const uint8_t ints[24] = {0xF1u, 0xE2u, 0xD3u, 0xC4u, 0xB5u, 0xA6u, 0x97u
                                  0x09u, 0x2Bu, 0x4Du, 0x6Fu, 0u, 0u, 0u, 0u, 1u, 0u, 0u, 0u};
 static const uint8_t head[32] = {[24] = 0x05u, [25] = 0x01u};
 
+/* A NaN only where the bytes are read the other way: 64 and 32 bits. */
+static const uint8_t turned64[8] = {0x01u, 0u, 0u, 0u, 0x7Fu, 0xF0u, 0u, 0x01u};
+static const uint8_t turned32[4] = {0x7Fu, 0xC0u, 0u, 0x01u};
+/* A file of one record: its head of 64 bytes, then one chunk. */
+static const uint8_t record_file[80] = {
+    0x89u, 0x43u, 0x4Eu, 0x42u, 0x0Du, 0x0Au, 0x1Au, 0x0Au, 0x01u, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u,
+    0x40u, 0x00u, 0x00u, 0x00u, 0x01u, 0x00u, 0x00u, 0x00u, 0x11u, 0x00u, 0x76u, 0x65u, 0x63u, 0x2Eu, 0x44u, 0x72u,
+    0x6Fu, 0x70u, 0x40u, 0x36u, 0x31u, 0x31u, 0x37u, 0x64u, 0x62u, 0x36u, 0x30u, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u,
+    0x50u, 0x00u, 0x00u, 0x00u, 0x18u, 0xACu, 0xA1u, 0xA3u, 0xFEu, 0x84u, 0x82u, 0x3Du, 0x00u, 0x00u, 0x00u, 0x00u,
+    0x0Bu, 0x00u, 0x00u, 0x00u, 0x01u, 0x00u, 0x05u, 0x73u, 0x77u, 0x6Fu, 0x72u, 0x64u, 0x02u, 0x01u, 0x64u, 0x00u};
+/* A file of one row under a String key, "a", and the same under the Int key 0x8897A6B5C4D3E2F1. */
+static const uint8_t keyed_file[80] = {
+    0x89u, 0x43u, 0x4Eu, 0x42u, 0x0Du, 0x0Au, 0x1Au, 0x0Au, 0x01u, 0x00u, 0x00u, 0x00u, 0x02u, 0x00u, 0x00u, 0x00u,
+    0x48u, 0x00u, 0x00u, 0x00u, 0x01u, 0x00u, 0x00u, 0x00u, 0x0Cu, 0x00u, 0x6Bu, 0x2Eu, 0x52u, 0x40u, 0x30u, 0x30u,
+    0x30u, 0x30u, 0x30u, 0x30u, 0x30u, 0x30u, 0x00u, 0x00u, 0x50u, 0x00u, 0x00u, 0x00u, 0xCFu, 0x65u, 0xA1u, 0xF1u,
+    0x01u, 0x00u, 0x00u, 0x00u, 0x61u, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u,
+    0x5Fu, 0x05u, 0xF8u, 0x19u, 0x00u, 0x00u, 0x00u, 0x00u, 0x03u, 0x00u, 0x00u, 0x00u, 0x01u, 0x02u, 0x03u, 0x00u};
+static const uint8_t integer_file[80] = {
+    0x89u, 0x43u, 0x4Eu, 0x42u, 0x0Du, 0x0Au, 0x1Au, 0x0Au, 0x01u, 0x00u, 0x00u, 0x00u, 0x02u, 0x00u, 0x00u, 0x00u,
+    0x48u, 0x00u, 0x00u, 0x00u, 0x01u, 0x00u, 0x00u, 0x00u, 0x0Cu, 0x00u, 0x6Bu, 0x2Eu, 0x52u, 0x40u, 0x30u, 0x30u,
+    0x30u, 0x30u, 0x30u, 0x30u, 0x30u, 0x30u, 0x00u, 0x00u, 0x50u, 0x00u, 0x00u, 0x00u, 0xCFu, 0x65u, 0xA1u, 0xF1u,
+    0xF1u, 0xE2u, 0xD3u, 0xC4u, 0xB5u, 0xA6u, 0x97u, 0x88u, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u,
+    0xB9u, 0x1Fu, 0x23u, 0x1Du, 0x00u, 0x00u, 0x00u, 0x00u, 0x03u, 0x00u, 0x00u, 0x00u, 0x01u, 0x02u, 0x03u, 0x00u};
+
 static uint64_t bits64(const double *d) {
     uint64_t u;
     __builtin_memcpy(&u, d, sizeof u);
@@ -161,6 +185,10 @@ PROOF(read_f64) {
     double d;
     CHECK(canon_bin_read_f64(&c, &d));
     CHECK(bits64(&d) == UINT64_C(0x8897A6B5C4D3E2F1));
+    c = cursor(nan64, 8u, &err);
+    CHECK(!canon_bin_read_f64(&c, &d));
+    c = cursor(turned64, 8u, &err);
+    CHECK(canon_bin_read_f64(&c, &d));
 }
 #undef canon_wrong_here
 #define canon_wrong_here canon_wrong_read_f32
@@ -170,6 +198,10 @@ PROOF(read_f32) {
     float f;
     CHECK(canon_bin_read_f32(&c, &f));
     CHECK(bits32(&f) == 0xC4D3E2F1u);
+    c = cursor(nan32, 4u, &err);
+    CHECK(!canon_bin_read_f32(&c, &f));
+    c = cursor(turned32, 4u, &err);
+    CHECK(canon_bin_read_f32(&c, &f));
 }
 #undef canon_wrong_here
 #define canon_wrong_here canon_wrong_bit
@@ -463,3 +495,47 @@ PROOF(find_int) {
     CHECK(canon_bin_find_int(&k, (int64_t)UINT64_C(0x8897A6B5C4D3E2F1), &row) && row == 0u);
 }
 #undef canon_wrong_here
+#undef canon_wrong_here
+#define canon_wrong_here canon_wrong_crc32c
+PROOF(crc32c) {
+    CHECK(canon_bin_crc32c(plain, 16u) == 0x4B28B334u);
+}
+/* The head and the chunk of each file: a value's, a String key's and an Int key's. */
+#undef canon_wrong_here
+#define canon_wrong_here canon_wrong_read_head
+PROOF(read_head) {
+    static const canon_bin_expect want = {0, 0, 17u, 0u, (uint8_t)CANON_BIN_KEYS_NONE};
+    canon_bin_error err;
+    canon_bin_head h;
+    CHECK(canon_bin_read_head(&h, record_file, sizeof record_file, &want, "vec.Drop@6117db60", NULL, &err));
+    CHECK(h.k.rows == 1u && h.head == 64u);
+}
+#undef canon_wrong_here
+#define canon_wrong_here canon_wrong_string_keys
+PROOF(string_keys) {
+    static const canon_bin_expect want = {0, 0, 12u, 2u, (uint8_t)CANON_BIN_KEYS_STRING};
+    canon_bin_error err;
+    canon_bin_head h;
+    CHECK(canon_bin_read_head(&h, keyed_file, sizeof keyed_file, &want, "k.R@00000000", NULL, &err));
+    CHECK(h.k.rows == 1u && h.head == 72u && canon_bin_key_str(&h.k, 0u).len == 1u);
+}
+#undef canon_wrong_here
+#define canon_wrong_here canon_wrong_integer_keys
+PROOF(integer_keys) {
+    static const int64_t key = (int64_t)UINT64_C(0x8897A6B5C4D3E2F1);
+    const canon_bin_expect want = {key, key, 12u, 2u, (uint8_t)CANON_BIN_KEYS_INTEGER};
+    canon_bin_error err;
+    canon_bin_head h;
+    CHECK(canon_bin_read_head(&h, integer_file, sizeof integer_file, &want, "k.R@00000000", NULL, &err));
+    CHECK(h.k.rows == 1u && canon_bin_key_int(&h.k, 0u) == key);
+}
+#undef canon_wrong_here
+#define canon_wrong_here canon_wrong_read_chunk
+PROOF(read_chunk) {
+    static const canon_bin_expect want = {0, 0, 17u, 0u, (uint8_t)CANON_BIN_KEYS_NONE};
+    canon_bin_error err;
+    canon_bin_head h;
+    canon_bin_chunk k;
+    CHECK(canon_bin_read_head(&h, record_file, sizeof record_file, &want, "vec.Drop@6117db60", NULL, &err));
+    CHECK(canon_bin_read_chunk(&h, 0u, &k, &err) && k.rows == 1u && k.data == record_file + 68);
+}

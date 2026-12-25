@@ -20,6 +20,21 @@ var (
 	}
 )
 
+// The declarations of pointers to bytes, the reads of a cast to them, and the one such read a generated header makes by
+// right, of its stamp object.
+var (
+	reByteDecl   = regexp.MustCompile(`\b(?:uint8_t|unsigned\s+char)(?:\s+(?:const|volatile))*\s*((?:\*[*\s]*(?:(?:const|volatile|restrict)\s+)*[A-Za-z_]\w*\s*(?:=[^,;()]*)?,?\s*)+)`)
+	reDeclarator = regexp.MustCompile(`^\s*(\*[*\s]*)(?:(?:const|volatile|restrict)\s+)*([A-Za-z_]\w*)`)
+	reCastRead   = regexp.MustCompile(`(?:\*\s*(?:\(\s*)*` + rawCast + `|\(\s*` + rawCast + `\s*(?:\([^;]*?\)|[\w.>-]+)\s*\)\s*\[)`)
+	reStampRead  = regexp.MustCompile(`^\*\(const volatile unsigned char \*\)&\w+_d_\w+_L[0-9a-f]{16}\b`)
+	// A write through such a pointer, the subscript closed first, is no read; nor is a Bool's one byte, which has no order.
+	reWritten  = regexp.MustCompile(`^(?:[^\[\];]*\])?\)*\s*=[^=]`)
+	reBoolByte = regexp.MustCompile(`^[^*;{}]{0,2}\*\w+\+\+ != 0u;`)
+	// What bounds a definition: braces and ends, literals aside; and the lines C++ alone reads, dropped.
+	reBraceOrEnd = regexp.MustCompile(`"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|[{};]`)
+	reCxxGuard   = regexp.MustCompile(`(?m)^#ifdef __cplusplus\n.*\n#endif$`)
+)
+
 // ByteOrderPatterns are the reads of a file's bytes no generated C reader holds (ADR-0031 §5.4).
 var ByteOrderPatterns = []ByteOrderPattern{
 	{

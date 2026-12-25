@@ -100,9 +100,37 @@ const (
 	// byteCast is a cast to a pointer to bytes, one level deep.
 	byteCast = `\(\s*` + castQuals + byteType + `(?:\s+(?:const|volatile))*\s*` + castStar + `\)`
 
-	// binHeaderName matches the runtime's header, binRuntimeName either of its files (ADR-0031 §5.4).
-	binHeaderName  = `^canon_c_bin\.h$`
-	binRuntimeName = `^canon_c_bin\.[ch]$`
+	// rawCast is a cast to a pointer to the bytes of a file, not to text.
+	rawCast = `\(\s*(?:(?:const|volatile)\s+)*(?:unsigned\s+char|u?int8_t)(?:\s+(?:const|volatile))*\s*` + castStar + `\)`
+
+	// binHeaderName matches the runtime's header (ADR-0031 §5.4).
+	binHeaderName = `^canon_c_bin\.h$`
+
+	// What ByteReads splits a generated file by and names a finding with.
+	openBrace, closeBrace = "{", "}"
+	statementSep          = ";"
+	listSep               = ","
+	castName              = "read of a cast to bytes: "
+	readName              = " is read: "
+
+	// A name declared there, alone or as a member; unary is a `*` no type and no other `*` stands before.
+	localName  = `\b%s\b`
+	memberName = `(?:\.|->)\s*%s\b`
+	// declStars and declName are a declarator's groups in reDeclarator.
+	declStars = 1
+	declName  = 2
+	unary     = `(?:^|[^\w\s*]|\breturn)\s*`
+	// The reads through a pointer to bytes, and through a pointer to such a pointer: a member's object stands before it.
+	object       = `(?:[A-Za-z_]\w*(?:\[[^\]]*\])?)?`
+	deref        = `(?m)` + unary + `\*\s*(?:\(\s*)*` + object
+	derefTwice   = `(?m)` + unary + `\*\s*(?:\(\s*)?\*\s*(?:\(\s*)*` + object
+	parenDeref   = `\(\s*\*\s*` + object
+	indexed      = `\s*\[`
+	indexedClose = `\s*\)\s*\[`
+	twoIndexes   = `\s*\[[^\]]*\]\s*\[`
+	// voidKept is a void pointer given one: it converts on to any other pointer without a cast.
+	voidKept     = `\bvoid(?:\s+const)?\s*\*\s*(?:const\s+)?\w+\s*=\s*` + object
+	statementEnd = `\s*[;+)]`
 )
 
 // reFloatByValue is a header's function that gives a double or a float.
