@@ -1390,8 +1390,12 @@ inside the same edit and reports it, so every client behaves the same.
   Undo would have to write back a computed line (one whose text cannot be a `Source`, a spread
   included) is refused before anything is written, with `*NotEditableError` reason `computed`, as W5
   gives for a `Reset` of that line. Off edit layers, the Undo is verified when the request has more
-  than one op and touches a dependent field or its driver or fires a cascade (§8.5); a single op
-  never pays for it (NFR-01). An entry's file path is part of the before state: a `Rename` inverse
+  than one op and touches a dependent field or its driver, fires a cascade (§8.5), writes over a value
+  that a spread or a name gives and an earlier op changed, or follows a write to a constant or a field
+  that a default names. A single op never pays for it (NFR-01); any request whose Undo would write a ref
+  beside a literal of its text has that Undo planned once, and is refused where it would be (DECISIONS 790).
+  A field a spread gave comes back as the value it had in the source, written out (W9): a layer that amends
+  the spread's base no longer reaches it. An entry's file path is part of the before state: a `Rename` inverse
   runs after the region restores of the item it renames, and verification compares the before path
   of entries that still exist or are renamed back; an entry the request removes and re-adds counts
   as recreated (N1–N4; DECISIONS 273). A value the before state held in error (a dependent mismatch
@@ -1430,7 +1434,8 @@ inside the same edit and reports it, so every client behaves the same.
   it; an `AddEntry` that re-creates a pending entry locks it, as the next build would (LOCK.md §4.4); `Remove` → `Insert(parent, oldPosition, old)` or
   `AddEntry(parent, key, old)` followed by a `Move` to the old position (where file paths fix the
   order, reason `order`, an `Add` or `AddEntry` alone, placed by N1–N4); `Move` → `Move` back;
-  `Rename` → `Rename` back, a cascade through keyed-list keys included (E11, DECISIONS 310);
+  `Rename` → `Rename` back, a cascade through keyed-list keys included (E11, DECISIONS 310); the inverse of a
+  map entry's `Rename` or `Remove` whose key is a ref with a literal's text is a `Set` of the whole map (E25; DECISIONS 790);
   `RenameName` → `RenameName(<canonical new name>, <old name>)` (E37); `SetCase` → `Set(old whole variant value)`. `Retire` has no inverse
   (E4): `Undo` restores every other change of the edit, and the studio warns before retiring. `Undo`
   lists the inverses in reverse order of the ops, then every cascade's inverse. Where E22 requires
@@ -1482,12 +1487,14 @@ implements `json.Unmarshaler` too, and JSON of either that does not decode is `E
 - **E25.** `key` is a JSON string or integer; it is read as a path key (P1, P2), so for an enum
   key a string is first matched as a Canon member name, then as a wire value. A key of a dependent
   key type is read against its computed branch (a bare name stays symbolic, TYPES.md §11.4,
-  §11.5); on a `Never` or uncomputable branch it is kept as data.
+  §11.5); on a `Never` or uncomputable branch it is kept as data. In a union a string is the literal of
+  that text (TYP-09), so no `key` names a ref beside it: such an op marshals to nothing, `ErrOpJSON` (DECISIONS 790).
 - **E26.** Marshalling writes `source` for every `Lit` except `FromJSON`, which is written as
   `value`. `Source` text produced by the API is canonical (FORMATTER.md), single-line. A
   `Member(name)` or `Case(name)` named by a quotable word is written quoted (`` `if` ``,
   GRAMMAR.md §2.3); one named `none`, `true`, `false` or `self`, which name no member or case, has
-  no `Source` text: `ErrNoText` (DECISIONS 378).
+  no `Source` text: `ErrNoText` (DECISIONS 378). A `Key(k)` given as a value is written as a string, which
+  beside a literal of its text reads back as the literal (TYP-09): give the ref there as a `Source`.
 
 ### 8.9 Renaming a Canon name
 

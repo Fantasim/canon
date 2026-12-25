@@ -9400,7 +9400,7 @@ round 2", "PS1 review", "PS2 round 2"):
      them (BINDIFF-C, v0.5.3 run, 2026-12-24).
 
 789. **What the undo of a key's Rename does to the key's text (API.md §8.7 E22; amends 785 (3), follows 337).**
-     The undo of a `Rename` is one `Rename`, whose cascade writes the key again at each place the edit wrote
+     The undo of a `Rename` is one `Rename` (a map's key as 790 says apart), whose cascade writes the key again at each place the edit wrote
      it. Every value comes back; the key's text does, bare as bare and a string as a string, save where the
      new key could only be written in the other form (it is no word, 496, 790), which stays; in the key field
      of a keyed list's element; and for a raw string, an escape or a number in another form: there the key
@@ -9418,8 +9418,11 @@ round 2", "PS1 review", "PS2 round 2"):
      Where that names something else or nothing (the key is no word, or a name of that word is in scope),
      and in a JSON source, where a ref is a string, the op is refused before anything is written: a `Rename`
      with `*PathError` wrapping `ErrNameClash`, its `Detail` naming the place as E35's does and the literal it
-     would be; any other op with `*ValueError`. The same holds for an op of an `Undo`. A `Source` string is
-     the literal it spells, as before. Reason: a rename to a literal's text, or back from one, turned a ref
+     would be; any other op with `*ValueError`. An edit whose own `Undo` would be refused so is refused. A
+     name in scope refuses the word even where step 1 of TYPES.md 4.1 would find the key first, as in 496. A
+     `Source` string is the literal it spells, as before. An op's JSON `key` is a string and names no such ref
+     (E25): the inverse of a map entry's `Rename` or `Remove` there is a `Set` of the whole map; where the map
+     holds a name or a spread, or a layer's line names the entry, it is an op with no JSON form. Reason: a rename to a literal's text, or back from one, turned a ref
      into the literal with no finding: the value changed in silence (EDIT-UNDO's review; the rename of a bare
      ref since the union exists; v0.5.3 run, 2026-12-24).
 
