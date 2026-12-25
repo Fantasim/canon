@@ -65,7 +65,7 @@ func TestBinaryStaleReader(t *testing.T) {
 		}
 		read[x.target] += len(x.values(t))
 	}
-	for _, target := range readerTargets {
+	for _, target := range v1.targets() {
 		if read[target] == 0 {
 			t.Errorf("no %s reader of staledep ran", readerNames[target])
 		}

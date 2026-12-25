@@ -5,6 +5,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -61,7 +62,7 @@ func (b *binBuilt) bytesOf(t *testing.T, r verdictRec, bv binValue) []byte {
 	return body
 }
 
-// corpus is the files x reads (ADR-0028 §9.6 Decision 2): each file verdicts.txt lists of a value x's emit selects, its verdict there in x's mode (and equal to binwire.Verdict's), and, unless x is a sanitized C++ build, verdictMutants seeded mutants of each good file, their verdicts binwire.Verdict's alone.
+// corpus is the files x reads (ADR-0028 §9.6 Decision 2): each file verdicts.txt lists of a value x's emit selects, its verdict there in x's mode (and equal to binwire.Verdict's), the other files of bindiff.Hostile's set and this test's own (ownFiles), judged by binwire.Verdict alone, and, unless x is a sanitized C++ build, verdictMutants seeded mutants of each good file, their verdicts binwire.Verdict's alone.
 func (b *binBuilt) corpus(t *testing.T, x *binExe, recs []verdictRec) []driven {
 	t.Helper()
 	var out []driven
@@ -91,6 +92,9 @@ func (b *binBuilt) corpus(t *testing.T, x *binExe, recs []verdictRec) []driven {
 			}
 			out = append(out, driven{r.path, v.Name, file, ref})
 		}
+		if b.dir != "" {
+			out = append(out, b.unlisted(t, x, bv, recs)...)
+		}
 		if !x.sanitized || x.target == ir.TargetC {
 			out = append(out, b.mutantsOf(t, x, bv, verdictMutants)...)
 		}
@@ -108,21 +112,15 @@ func judged(t *testing.T, x *binExe, bv binValue, name string, file []byte) driv
 	return driven{name, bv.v.Name, file, ref}
 }
 
-// scratchOf are, for a project that has no verdicts.txt, bv's good file and, when b reads them, Hostile's directed files of it (those read with the reader's own held set), each with the verdict binwire.Verdict gives it in x's mode.
+// scratchOf are, for a project that has no verdicts.txt, bv's good file and, when b reads them, Hostile's directed files of it (all read with the reader's own held set), each with the verdict binwire.Verdict gives it in x's mode.
 func (b *binBuilt) scratchOf(t *testing.T, x *binExe, bv binValue) []driven {
 	t.Helper()
 	out := []driven{judged(t, x, bv, fmt.Sprintf("%s.%s good", x.p.Name, bv.v.Name), bv.file)}
 	if !b.hostile {
 		return out
 	}
-	cases, err := bindiff.Hostile(bv.file, bv.p, bv.v, nil)
-	if err != nil {
-		t.Fatalf("%s.%s: %v", bv.p.Name, bv.v.Name, err)
-	}
-	for _, c := range cases {
-		if c.Held == nil {
-			out = append(out, judged(t, x, bv, fmt.Sprintf("%s.%s hostile %s", x.p.Name, bv.v.Name, c.Name), c.File))
-		}
+	for _, c := range b.hostileOf(t, bv) {
+		out = append(out, judged(t, x, bv, fmt.Sprintf("%s.%s hostile %s", x.p.Name, bv.v.Name, c.Name), c.File))
 	}
 	return out
 }
@@ -148,7 +146,10 @@ func clip(s string) string {
 // check runs x on files and fails t for each whose verdict is not the one wanted, in full text.
 func (x *binExe) check(t *testing.T, files []driven) {
 	t.Helper()
-	bad, reqs := x.differences(t, files)
+	bad, reqs, err := x.differences(t, files)
+	if err != nil {
+		t.Fatalf("%s: %v", x.name, err)
+	}
 	for _, d := range bad[:min(len(bad), reportedFiles)] {
 		at := slices.IndexFunc(reqs, func(r bindiff.Request) bool { return r.Path == d.Path })
 		t.Errorf("%s: %s\n driver:  %s\n binwire: %s", x.name, files[at].name, clip(d.Got), clip(d.Want))
@@ -158,8 +159,8 @@ func (x *binExe) check(t *testing.T, files []driven) {
 	}
 }
 
-// differences runs x on files and returns the disagreements with the verdicts wanted, and the requests made.
-func (x *binExe) differences(t *testing.T, files []driven) ([]bindiff.Disagreement, []bindiff.Request) {
+// differences runs x on files and returns the disagreements with the verdicts wanted, and the requests made; the driver's failure is returned, a trap among them.
+func (x *binExe) differences(t *testing.T, files []driven) ([]bindiff.Disagreement, []bindiff.Request, error) {
 	t.Helper()
 	dir := t.TempDir()
 	datas, values := make([][]byte, len(files)), make([]string, len(files))
@@ -169,7 +170,7 @@ func (x *binExe) differences(t *testing.T, files []driven) ([]bindiff.Disagreeme
 	reqs := requests(t, dir, values, datas)
 	got, err := x.drive(reqs)
 	if err != nil {
-		t.Fatalf("%s: %v", x.name, err)
+		return nil, reqs, err
 	}
 	want := make([]bindiff.Result, len(files))
 	for i, f := range files {
@@ -180,7 +181,7 @@ func (x *binExe) differences(t *testing.T, files []driven) ([]bindiff.Disagreeme
 	if err != nil {
 		t.Fatal(err)
 	}
-	return bad, reqs
+	return bad, reqs, nil
 }
 
 // modeNames are the names of the modes a verdict is judged in.
@@ -220,7 +221,7 @@ func (b *binBuilt) checkUndriven(t *testing.T, recs []verdictRec) {
 	for _, r := range recs {
 		listed[r.value] = true
 	}
-	for _, target := range readerTargets {
+	for _, target := range b.targets() {
 		driven := map[string]bool{}
 		for _, x := range b.readers(t) {
 			if x.target != target || x.sanitized {
@@ -247,6 +248,9 @@ func (b *binBuilt) checkUndriven(t *testing.T, recs []verdictRec) {
 func TestBinaryVerdicts(t *testing.T) {
 	t.Parallel()
 	driversRun := 0
+	if !readsC(runtime.GOOS) {
+		t.Logf(cLeftOut, runtime.GOOS)
+	}
 	subjects := append([]*binBuilt{acceptance(t), vectors(t), valueLabel(t)}, otherExamples(t)...)
 	for _, b := range subjects {
 		var recs []verdictRec

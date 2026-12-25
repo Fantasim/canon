@@ -39,3 +39,4 @@ emit bin { out: "@out/bin/lbl/" }
 emit go { out: "@out/go/lbl", package: "lbl", mode: data }
 emit cpp { out: "@out/cpp/lbl", namespace: "bv::lbl", mode: data }
 emit ts { out: "@out/ts/lbl.ts", mode: data }
+emit c { out: "@out/c/lbl", mode: data }

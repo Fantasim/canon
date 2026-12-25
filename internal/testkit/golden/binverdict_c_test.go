@@ -20,8 +20,10 @@ import (
 	"github.com/fantasim/canonlang/internal/testkit/each"
 )
 
-// What a C driver is built from: the binary runtime beside each data emit, and the extensions of the generated files.
+// What a C driver is built from: the binary runtime beside each data emit, and the extensions of the generated files; the one host testkit/cc serves (DECISIONS 741), and the line logged on another.
 const (
+	cHost       = "linux"
+	cLeftOut    = "host %s is not linux, which the C harness serves alone (DECISIONS 741): no C driver is built or judged"
 	cBinRuntime = "canon_c_bin.c"
 	cProgSuffix = ".prog"
 	cObjSuffix  = ".o"
@@ -29,6 +31,14 @@ const (
 
 // cExts are the extensions of the files an emit c writes.
 var cExts = []string{".h", ".c"}
+
+// readsC reports that the C drivers are built and judged on the host goos: elsewhere testkit/cc would skip the whole test, and they are left out instead.
+func readsC(goos string) bool { return goos == cHost }
+
+// targets are the readerTargets b's drivers read on its host.
+func (b *binBuilt) targets() []ir.Target {
+	return slices.DeleteFunc(slices.Clone(readerTargets), func(t ir.Target) bool { return t == ir.TargetC && !readsC(b.goos) })
+}
 
 // cBuild is one way the C drivers are built (ADR-0031 §5.2): the drivers' name, the row and the flags beside its own.
 type cBuild struct {
@@ -139,11 +149,11 @@ func (b *binBuilt) cExe(cb cBuild, p *ir.Package, prog string) *binExe {
 		start: func(mode ...string) *exec.Cmd { return exec.Command(prog, mode...) }}
 }
 
-// cExes are the C drivers of b: each package with a c data emit, built every way of cBuilds.
+// cExes are the C drivers of b: each package with a c data emit, built every way of cBuilds; none on a host readsC refuses.
 func (b *binBuilt) cExes(t *testing.T) []*binExe {
 	t.Helper()
 	pkgs := b.emitted(ir.TargetC)
-	if len(pkgs) == 0 {
+	if len(pkgs) == 0 || !readsC(b.goos) {
 		return nil
 	}
 	files, sources := b.cSources(t, pkgs)

@@ -8,6 +8,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"sync"
@@ -66,6 +67,8 @@ type binBuilt struct {
 	out    map[string][]byte
 	values []binValue
 	dir    string
+	// goos is the host the drivers are built for, which decides whether the C ones are (targets).
+	goos string
 	// hostile: TestBinaryVerdicts reads the directed hostile files of each value of a project that has no verdicts.txt (the value-label project).
 	hostile bool
 }
@@ -341,7 +344,7 @@ func buildBinary(t *testing.T, p *build.Project, dir string, selectors []string)
 	if err != nil {
 		t.Fatal(err)
 	}
-	b := &binBuilt{pkgs: a.IR(), proj: proj, out: map[string][]byte{}}
+	b := &binBuilt{pkgs: a.IR(), proj: proj, out: map[string][]byte{}, goos: runtime.GOOS}
 	for _, o := range res.Outputs {
 		b.out[resolved(proj, o.Path)] = o.Content
 		if o.Target == ir.TargetBin {

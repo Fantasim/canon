@@ -122,14 +122,17 @@ func (b *binBuilt) realCorpus(t *testing.T, x *binExe) (files []driven, counts m
 // realUndriven are, by target, the values of the real project's binary files that no driver of that target reads, each with its reason (CODEGEN.md §5.9: a @reload value has no public Open in Go and C++; a UInt64 past 2^53 has no TypeScript form): the reviewed constant, as TestBinaryVerdicts' undriven. The real project has none; a value added here needs its reason.
 var realUndriven = map[ir.Target]map[string]string{}
 
-// checkRealDriven fails t for each target whose driven values are not the values of the binary files on disk less realUndriven's: a file no reader reads is a file nothing checked.
+// checkRealDriven fails t for each target whose driven values are not the values of the binary files on disk less realUndriven's: a file no reader reads is a file nothing checked. C is checked once the project has a c data emit.
 func (b *binBuilt) checkRealDriven(t *testing.T) {
 	t.Helper()
 	disk := map[string]bool{}
 	for _, bv := range b.values {
 		disk[fmt.Sprintf(valueFmt, bv.p.Name, bv.v.Name)] = true
 	}
-	for _, target := range readerTargets {
+	for _, target := range b.targets() {
+		if target == ir.TargetC && len(b.emitted(target)) == 0 {
+			continue // the real project has no c data emit yet (REALDATA-CBIN adds it)
+		}
 		driven := map[string]bool{}
 		for _, x := range b.readers(t) {
 			if x.target != target {

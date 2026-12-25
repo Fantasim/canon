@@ -136,11 +136,7 @@ func (b *binBuilt) directed(t *testing.T) map[string]hostileCand {
 	chosen := map[string]hostileCand{}
 	for _, bv := range b.sortedValues() {
 		held := b.heldOf(t, bv.p)
-		cases, err := bindiff.Hostile(bv.file, bv.p, bv.v, nil)
-		if err != nil {
-			t.Fatalf("%s.%s: %v", bv.p.Name, bv.v.Name, err)
-		}
-		for _, c := range cases {
+		for _, c := range b.hostileOf(t, bv) {
 			p := fmt.Sprintf(hostileFmt, hostileDir, bv.p.Name, bv.v.Name, c.Name)
 			cand := hostileCand{b.record(t, bv, p, c.File, held), c.File}
 			key := cand.rec.variant + variantSep + cand.rec.tsVariant
