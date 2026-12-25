@@ -13,7 +13,6 @@ import (
 	"strings"
 	"testing"
 
-	cgen "github.com/fantasim/canonlang/internal/gen/c"
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/testkit/cc"
 )
@@ -39,23 +38,23 @@ func cmemTargets(t *testing.T) []cmemTarget {
 	return out
 }
 
-// object compiles the data object with flags and keeps it under a name of its own.
-func (c cmemTarget) object(t *testing.T, dir, tag string, flags ...string) string {
+// object compiles src with flags and keeps the object under a name of its own.
+func (c cmemTarget) object(t *testing.T, dir, tag, src string, flags ...string) string {
 	t.Helper()
-	obj := cc.Object(t, dir, c.row, cmemDataSource, flags...)
-	kept := filepath.Join(dir, tag+cmemObjectSuffix)
+	obj := cc.Object(t, dir, c.row, src, flags...)
+	kept := filepath.Join(dir, tag+sectionSep+src+cmemObjectSuffix)
 	if err := os.Rename(obj, kept); err != nil {
 		t.Fatal(err)
 	}
 	return kept
 }
 
-// rodata is the data object's .rodata* bytes (CM-01).
-func rodata(t *testing.T, obj string) uint64 {
+// sectionBytes are the bytes of the object's sections of kinds, each with its -ffunction-sections and merged forms (CM-01, CM-07).
+func sectionBytes(t *testing.T, obj string, kinds ...string) uint64 {
 	t.Helper()
 	var n uint64
 	for name, size := range cc.Size(t, obj) { //canon:unordered a sum
-		if name == rodataSection || strings.HasPrefix(name, rodataSection+sectionSep) {
+		if slices.ContainsFunc(kinds, func(k string) bool { return name == k || strings.HasPrefix(name, k+sectionSep) }) {
 			n += size
 		}
 	}
@@ -94,7 +93,7 @@ func runDriver(t *testing.T, dir string, s int) float64 {
 	t.Helper()
 	host := cmemTargets(t)[0]
 	// A PIE's object: under -fPIC the pool is reached through a GOT entry, a relocation of the code, not of the data.
-	obj := host.object(t, dir, "pie", optSize, pieFlag)
+	obj := host.object(t, dir, "pie", cmemDataSource, optSize, pieFlag)
 	pie := func(name string, args ...string) (string, int) {
 		out := filepath.Join(dir, name)
 		tool(t, host.row.Compiler, slices.Concat([]string{driverOpt, pieFlag, linkPie, fmt.Sprintf(outFmt, out), filepath.Join(dir, cmemDriver)}, args)...)
@@ -143,18 +142,9 @@ func codeSizes(t *testing.T, p *ir.Package, e *ir.Emit) {
 	t.Helper()
 	stable := *e
 	stable.CHeader = ir.CHeaderStable
-	files, err := cgen.Generate(p, &stable)
-	if err != nil {
-		t.Fatal(err)
-	}
-	dir := t.TempDir()
-	for _, f := range files {
-		if err := os.WriteFile(filepath.Join(dir, f.Path), f.Content, cmemFilePerm); err != nil {
-			t.Fatal(err)
-		}
-	}
+	dir := writeGenerated(t, p, &stable)
 	for i, target := range cmemTargets(t) {
-		sum, n, read := symbolSizes(t, target.object(t, dir, "stable", codeFlags[i]))
+		sum, n, read := symbolSizes(t, target.object(t, dir, "stable", cmemDataSource, codeFlags[i]))
 		if n == 0 || read == 0 {
 			t.Fatalf("CM-05 %s: %d getters, Read %d bytes", target.name, n, read)
 		}

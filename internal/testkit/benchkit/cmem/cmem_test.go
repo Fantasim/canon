@@ -13,7 +13,7 @@ import (
 
 var flagScales = flag.String("cmem.scales", "", "run TestBenchCMem at these multiples of the bench table's rows, space-separated (make bench-c-mem: 1 10)")
 
-// TestBenchCMem is IMPLEMENTATION-PLAN.md §7.6's C memory bench, CM-01 to CM-06 (DECISIONS 729): any miss fails it.
+// IMPLEMENTATION-PLAN.md §7.6 CM-01 to CM-07 (DECISIONS 729, 776), CODEGEN.md §8a.12 CBR-13: any miss or unseen plant fails.
 func TestBenchCMem(t *testing.T) {
 	var scales []int
 	for _, w := range strings.Fields(*flagScales) {
@@ -26,5 +26,6 @@ func TestBenchCMem(t *testing.T) {
 	if len(scales) == 0 {
 		t.Skip("guarded by -cmem.scales: run with `make bench-c-mem`")
 	}
+	t.Run("planted", cmem.PlantedReader)
 	cmem.Run(t, scales)
 }

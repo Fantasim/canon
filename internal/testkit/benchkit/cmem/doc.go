@@ -1,2 +1,2 @@
-// Package cmem is the C memory bench of make bench-c-mem: the generated C's data, zeros, code size and CPU on the bench table.
+// Package cmem is make bench-c-mem, the generated C's memory bench (IMPLEMENTATION-PLAN.md §7.6 CM-01 to CM-07).
 package cmem

@@ -456,10 +456,13 @@ bench-binary:
 	echo "bench-binary: the bench exits $$bench, the stand-in tests $$standin"; \
 	test $$bench -eq 0 && test $$standin -eq 0
 
-# bench-c-mem (ADR-0030 §7.7, D-CMEMGATE; IMPLEMENTATION-PLAN.md §7.6 CM-01 to CM-06; a release gate: any miss exits 1
+# bench-c-mem (ADR-0030 §7.7, D-CMEMGATE; IMPLEMENTATION-PLAN.md §7.6 CM-01 to CM-07; a release gate: any miss exits 1
 # and blocks the tag): the binary bench's table under `emit c { mode: baked }` at BENCH_CMEM_SCALES times 7,696 rows, the
 # data object's .rodata (gcc -Os x86-64, clang -Os Cortex-M4) against benchkit's packed lower bound, no writable section
 # and no relocation, no allocation, and the CPU of reading every row; at 1x the generated code's size against its bounds.
+# CM-07 (at every run, 1x by construction): the C binary runtime and the table's `mode: data` reader at -Os on both targets,
+# no writable section, no relocation, no undefined symbol outside CODEGEN.md CBR-13's set, and .text+.rodata at most 1.25 x
+# the recorded figures; its planted regressions run with it.
 # 100x runs on request, BENCH_CMEM_SCALES='1 10 100' (DECISIONS 766: reported, not gated; its generation alone passes the
 # cap). Opt-in, one 3G cap.
 BENCH_CMEM_SCALES ?= 1 10

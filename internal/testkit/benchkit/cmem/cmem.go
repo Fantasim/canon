@@ -17,6 +17,7 @@ import (
 	"unicode"
 
 	"github.com/fantasim/canonlang/internal/build"
+	"github.com/fantasim/canonlang/internal/diag"
 	cgen "github.com/fantasim/canonlang/internal/gen/c"
 	clayout "github.com/fantasim/canonlang/internal/gen/c/layout"
 	"github.com/fantasim/canonlang/internal/ir"
@@ -32,13 +33,13 @@ type cmemScale struct {
 	readNS float64
 }
 
-// Run is the C memory bench at these multiples of the bench table's rows: CM-01 to CM-06 of IMPLEMENTATION-PLAN.md §7.6; any miss fails t.
+// Run is the C memory bench at these multiples of the bench table's rows: CM-01 to CM-07 of IMPLEMENTATION-PLAN.md §7.6; any miss fails t.
 func Run(t *testing.T, scales []int) {
 	t.Helper()
 	scales = slices.Sorted(slices.Values(scales))
 	t.Log(benchkit.Machine())
 	cc.Find(t)
-	pkg, emit := cmemFixture(t)
+	pkg, emit := cmemFixture(t, cmemEmit)
 	got := map[int]cmemScale{}
 	for _, s := range scales {
 		got[s] = measureScale(t, pkg, emit, s)
@@ -46,6 +47,7 @@ func Run(t *testing.T, scales []int) {
 		debug.FreeOSMemory()
 	}
 	judgeScale(t, got)
+	measureReader(t)
 }
 
 // judgeScale is CM-06: 10× costs at most 12 × 1× in bytes and in CPU; checked when both scales ran (DECISIONS 766 (1)).
@@ -72,8 +74,8 @@ func check(t *testing.T, id string, got, bound float64) {
 	}
 }
 
-// cmemFixture is CM-01's package: datagen's table, its emits replaced by one `emit c` of the table.
-func cmemFixture(t *testing.T) (*ir.Package, *ir.Emit) {
+// cmemFixture is CM-01's package: datagen's table, its emits replaced by line, one `emit c` of the table.
+func cmemFixture(t *testing.T, line string) (*ir.Package, *ir.Emit) {
 	t.Helper()
 	dir := filepath.Join(t.TempDir(), cmemProject)
 	goTool, err := exec.LookPath(benchkit.GoTool)
@@ -85,7 +87,7 @@ func cmemFixture(t *testing.T) (*ir.Package, *ir.Emit) {
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("datagen: %v\n%s", err, out)
 	}
-	rewriteEmits(t, dir)
+	rewriteEmits(t, dir, line)
 	p, err := build.Open(build.OS(), dir, build.Options{})
 	if err != nil {
 		t.Fatal(err)
@@ -94,6 +96,11 @@ func cmemFixture(t *testing.T) (*ir.Package, *ir.Emit) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	for _, f := range a.Result().List {
+		if f.Severity == diag.Error {
+			t.Fatalf("the fixture has an error finding: %s: %s", f.Code, f.Message)
+		}
+	}
 	for _, pkg := range a.IR() {
 		for _, e := range pkg.Emits {
 			if e.Target == ir.TargetC {
@@ -101,12 +108,12 @@ func cmemFixture(t *testing.T) (*ir.Package, *ir.Emit) {
 			}
 		}
 	}
-	t.Fatalf("no emit c in the fixture (findings: %v)", a)
+	t.Fatal("no emit c in the fixture")
 	return nil, nil
 }
 
-// rewriteEmits replaces the fixture's emits with cmemEmit.
-func rewriteEmits(t *testing.T, dir string) {
+// rewriteEmits replaces the fixture's emits with line.
+func rewriteEmits(t *testing.T, dir, line string) {
 	t.Helper()
 	root, err := os.OpenRoot(dir)
 	if err != nil {
@@ -118,7 +125,7 @@ func rewriteEmits(t *testing.T, dir string) {
 		t.Fatal(err)
 	}
 	text = regexp.MustCompile(emitLinePattern).ReplaceAll(text, nil)
-	if err := root.WriteFile(cmemSource, append(text, cmemEmit...), cmemFilePerm); err != nil {
+	if err := root.WriteFile(cmemSource, append(text, line...), cmemFilePerm); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -179,8 +186,8 @@ func measureScale(t *testing.T, base *ir.Package, e *ir.Emit, s int) cmemScale {
 	t.Logf(cmemGeneratedFmt, s, dirBytes(t, dir))
 	out := cmemScale{bytes: map[string]uint64{}, bound: bound.Bytes}
 	for _, target := range cmemTargets(t) {
-		obj := target.object(t, dir, target.name, optSize)
-		out.bytes[target.name] = rodata(t, obj)
+		obj := target.object(t, dir, target.name, cmemDataSource, optSize)
+		out.bytes[target.name] = sectionBytes(t, obj, rodataSection)
 		t.Logf(cmemBytesFmt, s, target.name, out.bytes[target.name], bound.Bytes)
 		ratio, id := float64(out.bytes[target.name])/float64(bound.Bytes), fmt.Sprintf("CM-03 %dx %s", s, target.name)
 		if s <= cmemTopScale {
@@ -198,8 +205,8 @@ func measureScale(t *testing.T, base *ir.Package, e *ir.Emit, s int) cmemScale {
 	return out
 }
 
-// cmemGenerate writes the C files of p's emit into a new directory.
-func cmemGenerate(t *testing.T, p *ir.Package, e *ir.Emit) string {
+// writeGenerated writes the C files of p's emit into a new directory.
+func writeGenerated(t *testing.T, p *ir.Package, e *ir.Emit) string {
 	t.Helper()
 	files, err := cgen.Generate(p, e)
 	if err != nil {
@@ -211,6 +218,13 @@ func cmemGenerate(t *testing.T, p *ir.Package, e *ir.Emit) string {
 			t.Fatal(err)
 		}
 	}
+	return dir
+}
+
+// cmemGenerate is writeGenerated with the bench's driver beside the files.
+func cmemGenerate(t *testing.T, p *ir.Package, e *ir.Emit) string {
+	t.Helper()
+	dir := writeGenerated(t, p, e)
 	if err := os.WriteFile(filepath.Join(dir, cmemDriver), []byte(driverText), cmemFilePerm); err != nil {
 		t.Fatal(err)
 	}
