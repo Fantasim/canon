@@ -307,8 +307,8 @@ func (sc *scope) elsewhere(path []string, alone bool) bool {
 	if sc.a.session == nil {
 		return false
 	}
-	from := sc.named(path[0])
-	base, crossed := sc.through(sc.a.snap, from, path[1:])
+	fr, from := sc.named(path[0])
+	base, crossed := sc.through(sc.a.snap, fr, from, path[1:])
 	if !crossed && alone {
 		return false
 	}
@@ -316,7 +316,7 @@ func (sc *scope) elsewhere(path []string, alone bool) bool {
 	if err != nil {
 		return true // no default computed under the layers: the field is written
 	}
-	if layered, _ := sc.through(now.snap, from, path[1:]); crossed && !sameText(base, layered) {
+	if layered, _ := sc.through(now.snap, fr, from, path[1:]); crossed && !sameText(base, layered) {
 		return true
 	}
 	if alone || !sc.moved(now.snap, base) {
@@ -343,26 +343,28 @@ func (sc *scope) moved(now *Snapshot, v value.Value) bool {
 	return !sameText(e, sc.entry(now, ref)) || sc.moved(now, e)
 }
 
-// named is the value of the map's binder, or of the field or parameter of sc's record, name; nil for none.
-func (sc *scope) named(name string) value.Value {
+// named is the value of the map's binder, or of the field or parameter of sc's record, name, and the frame it is read in; nil
+// for none.
+func (sc *scope) named(name string) (depFrame, value.Value) {
+	around := depFrame{a: sc.a}
 	if key, isBinder := sc.fr.binders[name]; isBinder || sc.fr.rec == nil {
-		return key
+		return around, key
 	}
 	fields := fieldsOf(sc.fr.rec.T)
 	if i := fieldIndex(fields, name); i >= 0 {
-		return sc.fr.field(fields[i])
+		return sc.fr, sc.fr.field(fields[i])
 	}
 	for _, p := range recordParams(sc.fr.rec.T) {
 		if p.Name == name {
-			return sc.fr.params[p]
+			return around, sc.fr.params[p]
 		}
 	}
-	return nil
+	return around, nil
 }
 
-// through is what the field names of path lead to from v, each ref's entry read in s, as far as they name
-// fields; crossed reports a ref followed.
-func (sc *scope) through(s *Snapshot, v value.Value, path []string) (out value.Value, crossed bool) {
+// through is what the field names of path lead to from v, read in fr, each ref's entry read in s, as far as they name
+// fields, one left out read as its default; crossed reports a ref followed.
+func (sc *scope) through(s *Snapshot, fr depFrame, v value.Value, path []string) (out value.Value, crossed bool) {
 	for _, name := range path {
 		if ref, isRef := v.(*value.Ref); isRef {
 			v, crossed = sc.entry(s, ref), true
@@ -371,11 +373,13 @@ func (sc *scope) through(s *Snapshot, v value.Value, path []string) (out value.V
 		if !isRec {
 			break
 		}
-		i := fieldIndex(fieldsOf(rec.T), name)
-		if i < 0 || i >= len(rec.Fields) {
+		fields := fieldsOf(rec.T)
+		i := fieldIndex(fields, name)
+		if i < 0 {
 			break
 		}
-		v = rec.Fields[i]
+		fr = fr.inside(rec, crossed)
+		v = fr.field(fields[i])
 	}
 	return v, crossed
 }
@@ -387,12 +391,13 @@ func (sc *scope) entry(s *Snapshot, ref *value.Ref) value.Value {
 		return nil
 	}
 	var coll value.Value
+	around := depFrame{a: sc.a}
 	switch {
 	case rt.Target.Kind != types.CollField:
 		root, _ := s.a.Loaded(sc.a.ctx, eval.Root{Pkg: rt.Target.Pkg, Name: rt.Target.Name}) // selected or only imported
-		coll, _ = sc.through(s, root, rt.Target.FieldPath)
+		coll, _ = sc.through(s, around, root, rt.Target.FieldPath)
 	case ref.Owner != nil:
-		coll, _ = sc.through(s, ref.Owner, rt.Target.FieldPath)
+		coll, _ = sc.through(s, around, ref.Owner, rt.Target.FieldPath)
 	}
 	if rec := keyedRecord(coll, ref.Key); rec != nil {
 		return rec

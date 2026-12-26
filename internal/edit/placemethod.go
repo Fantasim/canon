@@ -98,7 +98,7 @@ func segmentWord(v value.Value) string {
 func (a *applier) filled(fr depFrame) *value.Record {
 	rec := fr.rec
 	full := &value.Record{T: rec.T, Fields: slices.Clone(rec.Fields), Set: slices.Clone(rec.Set), Ident: rec.Ident, P: rec.P}
-	fr.rec = full
+	fr.rec, fr.full = full, &fullRecord{of: full, rec: full}
 	for i, f := range fieldsOf(rec.T) {
 		switch v := full.Fields[i]; {
 		case v != nil:

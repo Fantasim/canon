@@ -20,7 +20,11 @@ type depFrame struct {
 	kept    map[*value.Symbol]bool
 	pin     bool
 	reach   func() *layerReach // the active layers' lines where the value read in it stands (pin); nil inside it
+	full    *fullRecord        // rec with no field left out, once a default asked for it (field); nil for a frame keeping none
 }
+
+// fullRecord is record of as filled gives it.
+type fullRecord struct{ of, rec *value.Record }
 
 // branch is the type app selects in fr, and the frame binding its function's parameters (DEP-02):
 // the arm its scrutinee selects, or its body; Never for an argument reading none. False when an
@@ -45,7 +49,7 @@ func (fr depFrame) branch(app *types.TypeAppType) (types.Type, depFrame, bool) {
 	if s == nil {
 		return fn.Body, inner, fn.Body != nil
 	}
-	v, ok := fr.follow(inner.params[s.Param], s.Path)
+	v, ok := depFrame{a: fr.a}.follow(inner.params[s.Param], s.Path)
 	if !ok {
 		return nil, depFrame{}, false
 	}
@@ -67,7 +71,7 @@ func (fr depFrame) arg(a *types.Arg) (value.Value, bool) {
 		}
 		v, path = fr.field(path[0]), path[1:]
 	case types.ArgParam:
-		v = fr.params[a.Param]
+		v, fr = fr.params[a.Param], depFrame{a: fr.a} // a value from around fr's record, its own arguments not read here
 	case types.ArgKey:
 		v = fr.binders[a.Binder]
 	}
@@ -77,8 +81,8 @@ func (fr depFrame) arg(a *types.Arg) (value.Value, bool) {
 	return fr.follow(v, path)
 }
 
-// field is f's value in fr's record: the value given, else with an applier its default (TYP-15),
-// as the decoder reads a field left out; nil when there is none.
+// field is f's value in fr's record: the value given, else with an applier its default (TYP-15), as the decoder reads a field
+// left out, one reading a record that leaves out a field computed over it whole; nil when there is none.
 func (fr depFrame) field(f *types.Field) value.Value {
 	if fr.rec == nil || f.Index >= len(fr.rec.Fields) {
 		return nil
@@ -86,23 +90,44 @@ func (fr depFrame) field(f *types.Field) value.Value {
 	if v := fr.rec.Fields[f.Index]; v != nil || fr.a == nil {
 		return v
 	}
-	v, ok := fr.a.defaultIn(fr.rec, f.Index, fr.params)
-	if !ok {
-		return nil
+	if v, ok := fr.a.defaultIn(fr.rec, f.Index, fr.params); ok {
+		return v
 	}
-	return v
+	return fr.whole().Fields[f.Index]
 }
 
-// follow is the value at a field path from v, through records and, with an applier, refs.
+// whole is fr's record filled, once for the frame: that record itself while it is being filled (filled).
+func (fr depFrame) whole() *value.Record {
+	if fr.full != nil && fr.full.of == fr.rec {
+		return fr.full.rec
+	}
+	rec := fr.a.filled(fr)
+	if fr.full != nil {
+		*fr.full = fullRecord{of: fr.rec, rec: rec}
+	}
+	return rec
+}
+
+// follow is the value at a field path from v, read in fr, through records and, with an applier, refs, a field left out read as
+// its default.
 func (fr depFrame) follow(v value.Value, path []*types.Field) (value.Value, bool) {
 	for _, f := range path {
 		rec, ok := fr.record(v)
 		if !ok || f.Index >= len(rec.Fields) {
 			return nil, false
 		}
-		v = rec.Fields[f.Index]
+		fr = fr.inside(rec, rec != v)
+		v = fr.field(f)
 	}
 	return v, v != nil
+}
+
+// inside is the frame of the fields of rec, a record read in fr or an entry a ref led to, whose arguments are not read there.
+func (fr depFrame) inside(rec *value.Record, entry bool) depFrame {
+	if entry {
+		return depFrame{rec: rec, a: fr.a}
+	}
+	return fr.enter(rec, nil)
 }
 
 // record is v as a record: itself, or with an applier the entry the ref v names.
@@ -123,7 +148,7 @@ func (fr depFrame) record(v value.Value) (*value.Record, bool) {
 // enter is the frame of r's fields, t r's declared type or nil: an applied record's parameters
 // bound to its arguments read in fr.
 func (fr depFrame) enter(r *value.Record, t types.Type) depFrame {
-	in := depFrame{rec: r, a: fr.a, kept: fr.kept, pin: fr.pin}
+	in := depFrame{rec: r, a: fr.a, kept: fr.kept, pin: fr.pin, full: &fullRecord{}}
 	ar := appliedAs(r, t)
 	if ar == nil {
 		return in

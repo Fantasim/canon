@@ -300,10 +300,14 @@ func (x *opCtx) setsDefault(v value.Value) (bool, error) {
 	if !ok || !hasDefault(f) {
 		return false, nil
 	}
-	fr := x.frameAt(len(x.res.Steps)) // rec's frame, its parameters bound (TYPES.md 11.1)
-	x.a.pin(v, f.Type, fr)
+	around := x.frameAt(len(x.res.Steps)) // rec's frame, its parameters bound (TYPES.md 11.1)
+	fr := around
 	fr.rec = withField(rec, f.Index, v)
 	vd, d := x.a.defaultVerdict(fr, f.Index)
+	if r := around.reach(); r != nil && (vd != vEqual || x.a.session == nil || len(r.lines) > 0) {
+		x.a.pin(v, f.Type, around) // else v is that default whatever the layers do to an argument: inSession tells (DECISIONS 793)
+		vd, d = x.a.defaultVerdict(fr, f.Index)
+	}
 	if vd == vUndecided && x.a.env.EditLayer != "" {
 		return false, &NotEditableError{Reason: ReasonComputed} // EDIT-E6RECORD: no way out
 	}
