@@ -1,0 +1,21 @@
+CODEGEN.md §3.3 CN-03, §8a.12 CBR-13 (DECISIONS 779 (4)): a c data emit of a package with a define ref and no value writes no define table, so its plan declares none.
+-- a/a.canon --
+package a
+
+/// The monsters.
+local let monsters = load.defines("@features/a/monsters.h")
+
+/// A hit.
+record Hit {
+  /// Its monster.
+  monster: ref monsters
+}
+
+emit c { out: "@features/a/c", mode: data }
+-- names.txt --
+a
+  a CANON_C_GEN_a_H
+  a a_HitView
+  a a_d_a_pool
+  a_HitView monster
+  a_HitView monsterValue

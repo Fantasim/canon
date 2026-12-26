@@ -32,7 +32,7 @@ func probeRows() string {
 	}
 	row := func(key, ns, more string) string {
 		return fmt.Sprintf("  %s { tree: { name: \"t\", kids: [%s] }, ns: [%s], names: [\"x\", \"yy\"], pairs: { \"one\": 1, \"two\": 2 }, "+
-			"piers: [{ id: 5, next: { id: 6, quay: {} } }], kinds: [text], kind: num, picks: [3], held: [{ kind: text, pick: \"h\" }], shapes: [line { n: 1 }, dot], marks: [num, \"none\"], marked: { text: 1, \"none\": 2 }, codes: [P_ONE], gaps: [none, 5], flags: [one, eight], z: -2.0 }\n", key, more, ns)
+			"piers: [{ id: 5, next: { id: 6, quay: {} } }], kinds: [text], kind: num, picks: [3], held: [{ kind: text, pick: \"h\" }], shapes: [line { n: 1 }, dot], marks: [num, \"none\"], marked: { text: 1, \"none\": 2 }, codes: [P_ONE], gaps: [none, 5], flags: [one, eight], gates: [{ kind: num, odd: 7 }], z: -2.0 }\n", key, more, ns)
 	}
 	kids := "{ name: \"u\", kids: [{ name: \"below\", kids: [] }] }, { name: \"w\", kids: [] }"
 	return "package " + probesName + "\n\n/// The rows.\nlet rows: table Row = {\n" +

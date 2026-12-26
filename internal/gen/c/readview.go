@@ -409,12 +409,7 @@ func (w *walker) zeroField(a *accessor, depth int, target, qname string, fd *ir.
 // zeroDependent writes a dependent view at target (its lvalue's prefix, "x." or "out->") zero: its branch 0, every
 // member of branch 0's arm, and each define-ref arm's value (DECISIONS 747 (3), 751 (2)).
 func (w *walker) zeroDependent(a *accessor, depth int, target string, d *ir.Dependent) error {
-	a.body.line(depth, assignFormat, target+cruntime.CMemberBranch, fmt.Sprintf(castFormat, w.g.plan(d).BranchName(d), zeroText))
-	for _, br := range d.Branches {
-		if ir.DefinesRef(br.Type) {
-			a.body.line(depth, assignFormat, target+w.g.pl.ViewBranchValueMember(br), zeroText)
-		}
-	}
+	w.g.zeroBranch(&a.body, depth, target, d)
 	if len(d.Branches) == 0 || d.Branches[0].Type.Kind == types.Never {
 		return nil
 	}

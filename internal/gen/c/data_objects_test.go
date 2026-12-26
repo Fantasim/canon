@@ -78,7 +78,7 @@ func TestCBinSymbols(t *testing.T) {
 			for j, flags := range [][]string{{"-O2"}, {"-Os", noText}} {
 				t.Run(row.Name+" "+name+strings.Join(flags, ""), func(t *testing.T) {
 					t.Parallel()
-					src := fmt.Sprintf("%s/%d_%d.c", name, i, j)
+					src := fmt.Sprintf("%[1]s/%[1]s_%[2]d_%[3]d.c", name, i, j) // no two alike, or the cache looks for one beside another
 					writeInto(t, dir, map[string][]byte{src: []byte("#include \"" + name + ".gen.c\"\n")})
 					obj := cc.Object(t, dir, row, src, flags...)
 					bad := slices.DeleteFunc(row.Unexpected(cc.UndefinedSymbols(t, obj)), func(s string) bool {

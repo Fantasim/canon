@@ -47,17 +47,21 @@ func (r *reader) zeroMember(w *writer, depth int, lv string, t *ir.TypeRef, cut 
 	r.zero(w, depth, lv, t)
 }
 
-// zeroDependent writes the dependent view target starts as zero: its branch 0, every define arm's value, then branch 0's arm (DECISIONS 747 (3), 751 (2)).
-func (r *reader) zeroDependent(w *writer, depth int, target string, d *ir.Dependent) {
-	pl := r.g.plan(d)
-	w.line(depth, assignFormat, target+cruntime.CMemberBranch, fmt.Sprintf(castFormat, pl.BranchName(d), zeroText))
+// zeroBranch writes what a dependent view at target zero holds beside its arm, in either mode: its branch 0 and every define arm's value (DECISIONS 747 (3), 751 (2)).
+func (g *gen) zeroBranch(w *writer, depth int, target string, d *ir.Dependent) {
+	w.line(depth, assignFormat, target+cruntime.CMemberBranch, fmt.Sprintf(castFormat, g.plan(d).BranchName(d), zeroText))
 	for _, br := range d.Branches {
 		if ir.DefinesRef(br.Type) {
-			w.line(depth, assignFormat, target+pl.ViewBranchValueMember(br), zeroText)
+			w.line(depth, assignFormat, target+g.pl.ViewBranchValueMember(br), zeroText)
 		}
 	}
+}
+
+// zeroDependent writes the dependent view target starts as zero: zeroBranch's, then branch 0's arm.
+func (r *reader) zeroDependent(w *writer, depth int, target string, d *ir.Dependent) {
+	r.g.zeroBranch(w, depth, target, d)
 	if first := d.Branches[0]; first.Type.Kind != types.Never {
-		r.zero(w, depth, target+cruntime.CMemberAs+dot+pl.ViewBranchMember(first), &first.Type)
+		r.zero(w, depth, target+cruntime.CMemberAs+dot+r.g.plan(d).ViewBranchMember(first), &first.Type)
 	}
 }
 

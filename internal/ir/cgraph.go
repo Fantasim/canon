@@ -29,6 +29,7 @@ func CasesWithFields(v *Variant) []any { return casesWithFields(v) }
 
 // ClassCycles are the strongly connected components of the class graph ClassDeps draws, by Tarjan's algorithm, found as classes are asked of it (CODEGEN.md §8a.2 CL-02): package imports have no cycle, so no component crosses packages, and each is the one its package's graph has, whatever class is asked first.
 type ClassCycles struct {
+	deps  func(c any) []any
 	nodes map[any]*cycleNode
 	stack []any
 	count int
@@ -42,7 +43,12 @@ type cycleNode struct {
 }
 
 // NewClassCycles is a class graph with no class visited yet.
-func NewClassCycles() *ClassCycles { return &ClassCycles{nodes: map[any]*cycleNode{}} }
+func NewClassCycles() *ClassCycles { return newCycles(ClassDeps) }
+
+// newCycles is the components of the graph deps draws.
+func newCycles(deps func(any) []any) *ClassCycles {
+	return &ClassCycles{deps: deps, nodes: map[any]*cycleNode{}}
+}
 
 // Recursive reports a recursive class (CL-02): its component holds more than one class, or it holds itself.
 func (g *ClassCycles) Recursive(c any) bool {
@@ -66,7 +72,7 @@ func (g *ClassCycles) visit(c any) *cycleNode {
 	g.count++
 	g.nodes[c] = n
 	g.stack = append(g.stack, c)
-	for _, d := range ClassDeps(c) {
+	for _, d := range g.deps(c) {
 		n.self = n.self || d == c
 		m, seen := g.nodes[d]
 		switch {

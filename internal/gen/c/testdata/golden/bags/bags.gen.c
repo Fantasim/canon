@@ -240,6 +240,10 @@ const unsigned char bags_d_NestView_Le07724d7d2ccd1ec = 0;
 
 const unsigned char bags_d_MapsView_Lbd60f4fcc140ea00 = 0;
 
+const unsigned char bags_d_ManyView_Lf29ba55513e0369c = 0;
+
+const unsigned char bags_d_RacksView_Le42b0bdde9b10602 = 0;
+
 /* A function of many stores of zero, which clang would make a call of a string function. */
 #if defined(__clang__)
 #define bags_d_plain __attribute__((__no_builtin__))
@@ -2331,6 +2335,196 @@ static void bags_d_fill_bags_Maps(const uint8_t *b, const uint8_t **pp, bags_Map
 
 /* The end of the file v reads, NULL for an empty v. */
 static const uint8_t *bags_d_end_Maps(const bags_Maps *v) {
+    return v->b_ == NULL ? NULL : v->b_ + canon_bin_file_end(v->b_, v->head_, canon_bin_directory(v->b_), 1u);
+}
+
+static bool bags_d_judge_bags_Many(canon_bin_cursor *c) {
+    const uint8_t *bits;
+    if (!canon_bin_read_bits(c, 24u, &bits)) return false;
+    if ((!canon_bin_bit(bits, 1u) && canon_bin_bit(bits, 2u)) || (!canon_bin_bit(bits, 6u) && canon_bin_bit(bits, 7u)) || (!canon_bin_bit(bits, 12u) && canon_bin_bit(bits, 13u)) || (!canon_bin_bit(bits, 16u) && canon_bin_bit(bits, 17u)) || (!canon_bin_bit(bits, 20u) && canon_bin_bit(bits, 21u))) return bags_d_refuse(c->err, (uint32_t)(bits - c->file), 13u);
+    if (canon_bin_bit(bits, 0u)) {
+        int64_t x1;
+        if (!canon_bin_read_int(c, (-INT64_C(9223372036854775807) - 1), INT64_C(9223372036854775807), NULL, &x1)) return false;
+    }
+    if (canon_bin_bit(bits, 3u)) {
+        canon_str x2;
+        if (!canon_bin_read_str(c, &x2)) return false;
+    }
+    if (canon_bin_bit(bits, 5u)) {
+        int64_t x3;
+        if (!canon_bin_read_int(c, INT64_C(-128), INT64_C(127), bags_d_text(1u), &x3)) return false;
+    }
+    if (canon_bin_bit(bits, 8u)) {
+        double x4;
+        if (!canon_bin_read_f64(c, &x4)) return false;
+    }
+    if (canon_bin_bit(bits, 9u)) {
+        uint32_t x5;
+        if (!canon_bin_read_ordinal(c, 3u, CANON_BIN_MEMBER, bags_d_text(28u), &x5)) return false;
+    }
+    if (canon_bin_bit(bits, 11u)) {
+        uint64_t x6;
+        if (!canon_bin_read_uint(c, UINT64_C(255), bags_d_text(6u), &x6)) return false;
+    }
+    if (canon_bin_bit(bits, 14u)) {
+        canon_str x7;
+        if (!canon_bin_read_str(c, &x7)) return false;
+    }
+    if (canon_bin_bit(bits, 15u)) {
+        int64_t x8;
+        if (!canon_bin_read_int(c, (-INT64_C(9223372036854775807) - 1), INT64_C(9223372036854775807), NULL, &x8)) return false;
+    }
+    if (canon_bin_bit(bits, 18u)) {
+        int64_t x9;
+        if (!canon_bin_read_int(c, (-INT64_C(9223372036854775807) - 1), INT64_C(9223372036854775807), NULL, &x9)) return false;
+    }
+    if (canon_bin_bit(bits, 22u)) {
+        int64_t x10;
+        if (!canon_bin_read_int(c, (-INT64_C(9223372036854775807) - 1), INT64_C(9223372036854775807), NULL, &x10)) return false;
+    }
+    return true;
+}
+
+static bool bags_d_judge_bags_Racks(canon_bin_cursor *c) {
+    {
+        if (!bags_d_judge_bags_Many(c)) return false;
+    }
+    {
+        {
+            uint32_t n1;
+            if (!canon_bin_read_count(c, 1u, &n1)) return false;
+            for (uint32_t i2 = n1; i2 != 0u; --i2) {
+                if (!bags_d_judge_bags_Many(c)) return false;
+            }
+        }
+    }
+    return true;
+}
+
+static void bags_d_fill_bags_Many(const uint8_t *b, const uint8_t **pp, bags_ManyView *out, const uint8_t *end) {
+    const uint8_t *p = *pp;
+    const uint8_t *bits = p;
+    if (!canon_bin_pass(&p, end, 3u)) CANON_C_TRAP();
+    out->has_[0] = (uint8_t)(canon_bin_bits(bits, 0u, 0x03u) | (canon_bin_bits(bits, 0u, 0x08u) >> 1) | (canon_bin_bits(bits, 0u, 0x60u) >> 2) | (canon_bin_bits(bits, 1u, 0x03u) << 5) | (canon_bin_bits(bits, 1u, 0x08u) << 4));
+    out->has_[1] = (uint8_t)((canon_bin_bits(bits, 1u, 0x10u) >> 4) | (canon_bin_bits(bits, 1u, 0xc0u) >> 5) | (canon_bin_bits(bits, 2u, 0x01u) << 3) | (canon_bin_bits(bits, 2u, 0x04u) << 2) | (canon_bin_bits(bits, 2u, 0x10u) << 1) | canon_bin_bits(bits, 2u, 0x40u));
+    if (canon_bin_bit(bits, 0u)) {
+        out->n0_ = (int64_t)canon_bin_take_svarint(&p, end);
+    } else {
+        out->n0_ = (int64_t)0;
+    }
+    out->b1_ = canon_bin_bit(bits, 2u);
+    if (canon_bin_bit(bits, 3u)) {
+        out->s2_ = canon_bin_take_str(&p, end);
+    } else {
+        out->s2_ = canon_c_str(b, 0u, 0u);
+    }
+    out->b3 = canon_bin_bit(bits, 4u);
+    if (canon_bin_bit(bits, 5u)) {
+        out->n4_ = (int8_t)canon_bin_take_svarint(&p, end);
+    } else {
+        out->n4_ = (int8_t)0;
+    }
+    out->b5_ = canon_bin_bit(bits, 7u);
+    if (canon_bin_bit(bits, 8u)) {
+        canon_bin_take_f64(&p, end, &out->f6_);
+    } else {
+        out->f6_ = (double)0;
+    }
+    if (canon_bin_bit(bits, 9u)) {
+        out->k7_ = (bags_Kind)canon_bin_take_ordinal(&p, end, 3u);
+    } else {
+        out->k7_ = (bags_Kind)0;
+    }
+    out->b8 = canon_bin_bit(bits, 10u);
+    if (canon_bin_bit(bits, 11u)) {
+        out->n9_ = (uint8_t)canon_bin_take_uvarint(&p, end);
+    } else {
+        out->n9_ = (uint8_t)0;
+    }
+    out->b10_ = canon_bin_bit(bits, 13u);
+    if (canon_bin_bit(bits, 14u)) {
+        out->s11_ = canon_bin_take_str(&p, end);
+    } else {
+        out->s11_ = canon_c_str(b, 0u, 0u);
+    }
+    if (canon_bin_bit(bits, 15u)) {
+        out->n12_ = (int64_t)canon_bin_take_svarint(&p, end);
+    } else {
+        out->n12_ = (int64_t)0;
+    }
+    out->b13_ = canon_bin_bit(bits, 17u);
+    if (canon_bin_bit(bits, 18u)) {
+        out->n14_ = (int64_t)canon_bin_take_svarint(&p, end);
+    } else {
+        out->n14_ = (int64_t)0;
+    }
+    out->b15 = canon_bin_bit(bits, 19u);
+    out->odd_ = canon_bin_bit(bits, 21u);
+    if (canon_bin_bit(bits, 22u)) {
+        out->first_ = (int64_t)canon_bin_take_svarint(&p, end);
+    } else {
+        out->first_ = (int64_t)0;
+    }
+    out->last = canon_bin_bit(bits, 23u);
+    *pp = p;
+}
+
+static bool bags_d_skip_bags_Many(const uint8_t **pp, const uint8_t *end) {
+    const uint8_t *p = *pp;
+    const uint8_t *bits = p;
+    if (!canon_bin_pass(&p, end, 3u)) return false;
+    if (canon_bin_bit(bits, 0u)) {
+        if (!canon_bin_pass_varint(&p, end)) return false;
+    }
+    if (canon_bin_bit(bits, 3u)) {
+        if (!canon_bin_pass_str(&p, end)) return false;
+    }
+    if (canon_bin_bit(bits, 5u)) {
+        if (!canon_bin_pass_varint(&p, end)) return false;
+    }
+    if (canon_bin_bit(bits, 8u)) {
+        if (!canon_bin_pass(&p, end, 8u)) return false;
+    }
+    if (canon_bin_bit(bits, 9u)) {
+        if (!canon_bin_pass_varint(&p, end)) return false;
+    }
+    if (canon_bin_bit(bits, 11u)) {
+        if (!canon_bin_pass_varint(&p, end)) return false;
+    }
+    if (canon_bin_bit(bits, 14u)) {
+        if (!canon_bin_pass_str(&p, end)) return false;
+    }
+    if (canon_bin_bit(bits, 15u)) {
+        if (!canon_bin_pass_varint(&p, end)) return false;
+    }
+    if (canon_bin_bit(bits, 18u)) {
+        if (!canon_bin_pass_varint(&p, end)) return false;
+    }
+    if (canon_bin_bit(bits, 22u)) {
+        if (!canon_bin_pass_varint(&p, end)) return false;
+    }
+    *pp = p;
+    return true;
+}
+
+static void bags_d_fill_bags_Racks(const uint8_t *b, const uint8_t **pp, bags_RacksView *out, const uint8_t *end) {
+    const uint8_t *p = *pp;
+    uint32_t n1;
+    bags_d_fill_bags_Many(b, &p, &out->one, end);
+    {
+        if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
+        out->all.p_ = p;
+        out->all.n_ = n1;
+        out->all.at_ = 0u;
+        for (uint32_t i2 = n1; i2 != 0u; --i2) {
+            if (!bags_d_skip_bags_Many(&p, end)) CANON_C_TRAP();
+        }
+    }
+    *pp = p;
+}
+
+/* The end of the file v reads, NULL for an empty v. */
+static const uint8_t *bags_d_end_Racks(const bags_Racks *v) {
     return v->b_ == NULL ? NULL : v->b_ + canon_bin_file_end(v->b_, v->head_, canon_bin_directory(v->b_), 1u);
 }
 
@@ -5304,6 +5498,72 @@ bool bags_d_Maps_Some_Marks_Next_L2a621da6c8708ad5(const bags_Maps *v, canon_cur
     if (p == NULL) CANON_C_TRAP();
     if (cur->i_ >= cur->n_) return false;
     (*out) = (int8_t)canon_bin_take_svarint(&p, end);
+    cur->p_ = p;
+    ++cur->i_;
+    return true;
+}
+
+bool bags_d_Racks_Open_L2324e8dc28291790(bags_Racks *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
+    canon_bin_head head;
+    canon_bin_head *const h = &head;
+    v->b_ = NULL;
+    v->head_ = 0u;
+    static const canon_bin_expect want = {INT64_C(0), INT64_C(0), 19u, (uint8_t)CANON_BIN_KIND_VALUE, (uint8_t)CANON_BIN_KEYS_NONE};
+    static const char schema[] = "bags.Racks@03c3c9f7";
+    canon_bin_chunk k;
+    uint32_t i, j;
+    if (!canon_bin_read_head(h, bytes, len, &want, schema, NULL, err)) return false;
+    for (i = 0u; i < h->chunks; ++i) {
+        if (!canon_bin_read_chunk(h, i, &k, err)) return false;
+        for (j = 0u; j < k.rows; ++j) {
+            canon_bin_cursor c;
+            canon_bin_row(&k, j, &c, err);
+            if (!bags_d_judge_bags_Racks(&c)) return false;
+            if (!canon_bin_end_row(&c, k.first + j)) return false;
+        }
+    }
+    v->b_ = bytes;
+    v->head_ = h->head;
+    return true;
+}
+
+void bags_d_Racks_Read_L2324e8dc28291790(const bags_Racks *v, bags_RacksView *out) {
+    const uint8_t *p;
+    if (v->b_ == NULL) CANON_C_TRAP();
+    p = v->b_ + v->head_ + 4; /* its one row end */
+    const uint8_t *const end = p + canon_bin_le32(p - 4);
+    bags_d_fill_bags_Racks(v->b_, &p, out, end);
+}
+
+void bags_d_Racks_All_ReadAt_L2324e8dc28291790(const bags_Racks *v, canon_list l, uint32_t i, bags_ManyView *out) {
+    const uint8_t *const b = v->b_;
+    const uint8_t *const end = bags_d_end_Racks(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (i >= l.n_ || p == NULL) CANON_C_TRAP();
+    for (uint32_t i1 = i; i1 != 0u; --i1) {
+        if (!bags_d_skip_bags_Many(&p, end)) CANON_C_TRAP();
+    }
+    bags_d_fill_bags_Many(b, &p, &(*out), end);
+}
+
+void bags_d_Racks_All_Begin_L2324e8dc28291790(const bags_Racks *v, canon_list l, canon_cursor *cur) {
+    const uint8_t *const end = bags_d_end_Racks(v);
+    const uint8_t *const p = canon_bin_place(v->b_, end, l.p_, 0u);
+    if (p == NULL || (p == end && l.n_ != 0u)) CANON_C_TRAP();
+    cur->p_ = p;
+    cur->q_ = NULL;
+    cur->at_ = 0u;
+    cur->i_ = 0u;
+    cur->n_ = l.n_;
+}
+
+bool bags_d_Racks_All_Next_L2324e8dc28291790(const bags_Racks *v, canon_cursor *cur, bags_ManyView *out) {
+    const uint8_t *const b = v->b_;
+    const uint8_t *const end = bags_d_end_Racks(v);
+    const uint8_t *p = canon_bin_place(v->b_, end, cur->p_, 0u);
+    if (p == NULL) CANON_C_TRAP();
+    if (cur->i_ >= cur->n_) return false;
+    bags_d_fill_bags_Many(b, &p, &(*out), end);
     cur->p_ = p;
     ++cur->i_;
     return true;

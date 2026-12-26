@@ -33,11 +33,12 @@ func newClassGraph(p *Package) *classGraph {
 		g.own[c] = true
 	}
 	boxed := map[*Field]bool{}
+	byValue := newCycles(g.byValue) // one walk of the graph: c holds the class by value, so that one reaches it back only in c's component
 	for _, c := range g.classes {
 		fields, _ := classBody(c)
 		for _, f := range fields {
 			held := f.Type.Kind == types.Record || f.Type.Kind == types.Variant
-			if f.Optional && held && g.reaches(f.Type.Named, c, map[any]bool{}) {
+			if f.Optional && held && g.own[f.Type.Named] && byValue.SameCycle(f.Type.Named, c) {
 				boxed[f] = true
 			}
 		}
@@ -86,21 +87,15 @@ func classDeps(t TypeRef, strong bool, out []classDep) []classDep {
 	return out
 }
 
-// reaches reports that from holds to by value: through fields, optional or not, and cases.
-func (g *classGraph) reaches(from, to any, seen map[any]bool) bool {
-	if from == to {
-		return true
-	}
-	if !g.own[from] || seen[from] {
-		return false
-	}
-	seen[from] = true
-	for _, d := range g.deps(from) {
-		if d.strong && g.reaches(d.to, to, seen) {
-			return true
+// byValue are the package's own classes c holds by value: through fields, optional or not, and cases.
+func (g *classGraph) byValue(c any) []any {
+	var out []any
+	for _, d := range g.deps(c) {
+		if d.strong && g.own[d.to] {
+			out = append(out, d.to)
 		}
 	}
-	return false
+	return out
 }
 
 // visit orders c, entered through a stored fn's result when viaFn, after the classes it holds, noting c where it holds by value one still being visited; a class held weakly that holds by value one still being visited is left for later, as gen/cpp forward-declares it (sortClasses).

@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"maps"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -46,19 +45,11 @@ func writeFiles(t *testing.T, files []ir.File, sources map[string]string) string
 // run builds src and the other sources of dir on row, links them with the row's compiler and returns what the program prints.
 func run(t *testing.T, dir string, row cc.Row, src string, others ...string) string {
 	t.Helper()
-	objs := []string{cc.Object(t, dir, row, src, "-O2")}
-	for _, o := range others {
-		objs = append(objs, cc.Object(t, dir, row, o, "-O2"))
-	}
-	prog := filepath.Join(dir, strings.TrimSuffix(src, ".c"))
-	if out, err := exec.Command(row.Compiler, append(objs, "-o", prog)...).CombinedOutput(); err != nil {
-		t.Fatalf("link %s: %v\n%s", src, err, out)
-	}
-	out, err := exec.Command(prog).Output()
+	out, err := runProgram(buildDriver(t, dir, row, append([]string{src}, others...)))
 	if err != nil {
 		t.Fatalf("run %s: %v", src, err)
 	}
-	return string(out)
+	return out
 }
 
 // hostedC99 are the standard rows at C99, gcc's and clang's, where ISO C reads trigraphs.

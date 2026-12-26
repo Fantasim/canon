@@ -207,5 +207,65 @@ let maps: Maps = {
   lists: { text: [1, 2, 3], num: [] }, maps: { num: { low: true, high: false }, text: {} }, husks: { num: none, text: { core: {} } }, few: { text: 1 }
 }
 
+/// Optional members and Bools whose presence and value bits fill three bytes of a bit area (BINARY.md §4.5), the stored results after them.
+record Many {
+  /// n0.
+  n0: Int?
+  /// b1.
+  b1: Bool?
+  /// s2.
+  s2: String?
+  /// b3.
+  b3: Bool
+  /// n4.
+  n4: Int8?
+  /// b5.
+  b5: Bool?
+  /// f6.
+  f6: Float?
+  /// k7.
+  k7: Kind?
+  /// b8.
+  b8: Bool
+  /// n9.
+  n9: UInt8?
+  /// b10.
+  b10: Bool?
+  /// s11.
+  s11: String?
+  /// n12.
+  n12: Int?
+  /// b13.
+  b13: Bool?
+  /// n14.
+  n14: Int?
+  /// b15.
+  b15: Bool
+  /// A Bool, maybe.
+  export fn odd(self) -> Bool? { return if b3 { b8 } else { none } }
+  /// A number, maybe.
+  export fn first(self) -> Int? { return n0 }
+  /// A Bool.
+  export fn last(self) -> Bool { return b15 }
+}
+
+/// A record held alone and in a list.
+record Racks {
+  /// One.
+  one: Many
+  /// Several.
+  all: [Many]
+}
+
+/// The racks.
+let racks: Racks = {
+  one: { n0: 1, b1: true, s2: "a", b3: true, b5: false, k7: text, b8: true, b10: true, n12: -2, n14: 5, b15: true }
+  all: [
+    { b3: false, b8: false, b15: false },
+    { n0: 300, b1: false, s2: "b", b3: true, n4: -7, b5: true, f6: 1.5, k7: num, b8: false, n9: 200, b10: false, s11: "c", n12: 9, b13: true, n14: -1, b15: false },
+    { b1: true, b3: true, n4: 3, b8: true, b10: true, s11: "", b13: false, b15: true }
+  ]
+}
+
 emit c { out: "@out/c/bags", mode: data }
 emit bin { out: "@out/bin/bags" }

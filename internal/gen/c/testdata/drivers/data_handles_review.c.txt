@@ -12,6 +12,7 @@ static struct {
     probes_PierView pier;
     probes_HeldView held;
     probes_ShapeView shape;
+    probes_GateView gate;
     canon_list l;
     canon_map m;
     canon_rec h;
@@ -122,6 +123,9 @@ static void review(const char *path) {
     ROW("T", (void)probes_Rows_Picks_AtNum(v, from(r.bytes.ns, 1u, 1u), 0u, &r.n));
     ROW("T", (void)probes_Rows_Picks_AtNum(v, from(r.bytes.ns, 1u, 2u), 1u, &r.n)); /* stepped over */
     ROW("T", probes_Rows_Held_ReadAt(v, from(r.bytes.ns, 0u, 1u), 0u, &r.held));
+    ROW("R", probes_Rows_Gates_ReadAt(v, r.a.gates, 0u, &r.gate));
+    /* The bytes 01 00 01 of row a's ns: present, the kind num, and the ordinal of the text arm, which is Never. */
+    ROW("T", probes_Rows_Gates_ReadAt(v, from(r.a.ns, 1u, 1u), 0u, &r.gate));
     ROW("R", probes_Rows_Shapes_ReadAt(v, from(r.bytes.ns, 4u, 1u), 0u, &r.shape));
     ROW("T", probes_Rows_Shapes_ReadAt(v, from(r.bytes.ns, 1u, 1u), 0u, &r.shape));
     ROW("T", probes_Rows_Shapes_ReadAt(v, from(r.bytes.ns, 1u, 2u), 1u, &r.shape)); /* stepped over */

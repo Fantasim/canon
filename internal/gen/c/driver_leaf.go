@@ -66,12 +66,9 @@ func (d *driver) leafType(t *ir.TypeRef) string {
 	return typ
 }
 
-// refKey is the key type of a ref held by a key that is no string, nil for any other ref (CS-15).
-func (d *driver) refKey(t *ir.TypeRef) *ir.TypeRef { return refKey(t) }
-
 // refID is the id enum a ref returns, "" for a ref held by its key (CS-15).
 func (d *driver) refID(t *ir.TypeRef) string {
-	if d.refKey(t) != nil {
+	if refKey(t) != nil {
 		return ""
 	}
 	if typ := d.leafType(t); typ != strType {
@@ -141,7 +138,7 @@ func (d *driver) refKeyText(t *ir.TypeRef, x string) string {
 	if id := d.refID(t); id != "" {
 		return fmt.Sprintf(putStrFormat, fmt.Sprintf(callFormat, d.g.pl.Helper(id, cruntime.CToWire), x))
 	}
-	if k := d.refKey(t); k != nil {
+	if k := refKey(t); k != nil {
 		return d.leaf(k, x)
 	}
 	return d.leaf(&ir.TypeRef{Kind: types.String}, x)
@@ -159,7 +156,7 @@ func (d *driver) union(t *ir.TypeRef, x string) string {
 	base := t.Elem
 	if base != nil && base.Kind == types.Ref {
 		b.WriteString(putAt)
-		base = d.refKey(base)
+		base = refKey(base)
 	}
 	if base != nil && base.Kind == types.Enum {
 		en, _ := base.Named.(*ir.Enum)

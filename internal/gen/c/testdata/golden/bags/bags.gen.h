@@ -308,6 +308,119 @@ static inline bool bags_MapsView_GetSome(const bags_MapsView *view, canon_list *
 }
 extern const unsigned char bags_d_MapsView_Lbd60f4fcc140ea00;
 
+/// Optional members and Bools whose presence and value bits fill three bytes of a bit area (BINARY.md §4.5), the stored results after them.
+typedef struct bags_ManyView {
+    /// n0.
+    int64_t n0_;
+    /// s2.
+    canon_str s2_;
+    /// f6.
+    double f6_;
+    /// s11.
+    canon_str s11_;
+    /// n12.
+    int64_t n12_;
+    /// n14.
+    int64_t n14_;
+    /// A number, maybe.
+    int64_t first_;
+    /// k7.
+    bags_Kind k7_;
+    /// b1.
+    bool b1_;
+    /// b3.
+    bool b3;
+    /// n4.
+    int8_t n4_;
+    /// b5.
+    bool b5_;
+    /// b8.
+    bool b8;
+    /// n9.
+    uint8_t n9_;
+    /// b10.
+    bool b10_;
+    /// b13.
+    bool b13_;
+    /// b15.
+    bool b15;
+    /// A Bool, maybe.
+    bool odd_;
+    /// A Bool.
+    bool last;
+    uint8_t has_[2];
+} bags_ManyView;
+static inline bool bags_ManyView_GetN0(const bags_ManyView *view, int64_t *out) {
+    *out = view->n0_;
+    return (view->has_[0] & 1u) != 0u;
+}
+static inline bool bags_ManyView_GetS2(const bags_ManyView *view, canon_str *out) {
+    *out = view->s2_;
+    return (view->has_[0] & 4u) != 0u;
+}
+static inline bool bags_ManyView_GetF6(const bags_ManyView *view, double *out) {
+    *out = view->f6_;
+    return (view->has_[0] & 32u) != 0u;
+}
+static inline bool bags_ManyView_GetS11(const bags_ManyView *view, canon_str *out) {
+    *out = view->s11_;
+    return (view->has_[1] & 2u) != 0u;
+}
+static inline bool bags_ManyView_GetN12(const bags_ManyView *view, int64_t *out) {
+    *out = view->n12_;
+    return (view->has_[1] & 4u) != 0u;
+}
+static inline bool bags_ManyView_GetN14(const bags_ManyView *view, int64_t *out) {
+    *out = view->n14_;
+    return (view->has_[1] & 16u) != 0u;
+}
+static inline bool bags_ManyView_GetFirst(const bags_ManyView *view, int64_t *out) {
+    *out = view->first_;
+    return (view->has_[1] & 64u) != 0u;
+}
+static inline bool bags_ManyView_GetK7(const bags_ManyView *view, bags_Kind *out) {
+    *out = view->k7_;
+    return (view->has_[0] & 64u) != 0u;
+}
+static inline bool bags_ManyView_GetB1(const bags_ManyView *view, bool *out) {
+    *out = view->b1_;
+    return (view->has_[0] & 2u) != 0u;
+}
+static inline bool bags_ManyView_GetN4(const bags_ManyView *view, int8_t *out) {
+    *out = view->n4_;
+    return (view->has_[0] & 8u) != 0u;
+}
+static inline bool bags_ManyView_GetB5(const bags_ManyView *view, bool *out) {
+    *out = view->b5_;
+    return (view->has_[0] & 16u) != 0u;
+}
+static inline bool bags_ManyView_GetN9(const bags_ManyView *view, uint8_t *out) {
+    *out = view->n9_;
+    return (view->has_[0] & 128u) != 0u;
+}
+static inline bool bags_ManyView_GetB10(const bags_ManyView *view, bool *out) {
+    *out = view->b10_;
+    return (view->has_[1] & 1u) != 0u;
+}
+static inline bool bags_ManyView_GetB13(const bags_ManyView *view, bool *out) {
+    *out = view->b13_;
+    return (view->has_[1] & 8u) != 0u;
+}
+static inline bool bags_ManyView_GetOdd(const bags_ManyView *view, bool *out) {
+    *out = view->odd_;
+    return (view->has_[1] & 32u) != 0u;
+}
+extern const unsigned char bags_d_ManyView_Lf29ba55513e0369c;
+
+/// A record held alone and in a list.
+typedef struct bags_RacksView {
+    /// One.
+    bags_ManyView one;
+    /// Several.
+    canon_list all;
+} bags_RacksView;
+extern const unsigned char bags_d_RacksView_Le42b0bdde9b10602;
+
 /// Lower bound of size, from its refinement 0..=1000.
 #define bags_Part_kSizeMin INT64_C(0)
 
@@ -1591,6 +1704,38 @@ static inline void bags_Maps_Some_Marks_Begin(const bags_Maps *v, canon_list l, 
 bool bags_d_Maps_Some_Marks_Next_L2a621da6c8708ad5(const bags_Maps *v, canon_cursor *cur, int8_t *out);
 static inline bool bags_Maps_Some_Marks_Next(const bags_Maps *v, canon_cursor *cur, int8_t *out) {
     return bags_d_Maps_Some_Marks_Next_L2a621da6c8708ad5(v, cur, out);
+}
+
+/// The racks.
+typedef struct bags_Racks {
+    const uint8_t *b_;
+    uint32_t head_;
+} bags_Racks;
+bool bags_d_Racks_Open_L2324e8dc28291790(bags_Racks *v, const uint8_t *bytes, size_t len, canon_bin_error *err);
+/// Opens a binary data file of racks: checks bytes[0..len) whole, once. The caller keeps the bytes alive and unchanged while v is used. On a refusal it returns false, err holds the first failure and v is empty.
+/// Compiled by gcc or clang at -O2 or -Os, it takes at most 1088 bytes of stack; an unoptimized build takes more.
+static inline bool bags_Racks_Open(bags_Racks *v, const uint8_t *bytes, size_t len, canon_bin_error *err) {
+    return bags_d_Racks_Open_L2324e8dc28291790(v, bytes, len, err);
+}
+void bags_d_Racks_Read_L2324e8dc28291790(const bags_Racks *v, bags_RacksView *out);
+static inline void bags_Racks_Read(const bags_Racks *v, bags_RacksView *out) {
+    bags_d_Racks_Read_L2324e8dc28291790(v, out);
+}
+static inline uint32_t bags_Racks_All_Len(const bags_Racks *v, canon_list l) {
+    (void)v;
+    return l.n_;
+}
+void bags_d_Racks_All_ReadAt_L2324e8dc28291790(const bags_Racks *v, canon_list l, uint32_t i, bags_ManyView *out);
+static inline void bags_Racks_All_ReadAt(const bags_Racks *v, canon_list l, uint32_t i, bags_ManyView *out) {
+    bags_d_Racks_All_ReadAt_L2324e8dc28291790(v, l, i, out);
+}
+void bags_d_Racks_All_Begin_L2324e8dc28291790(const bags_Racks *v, canon_list l, canon_cursor *cur);
+static inline void bags_Racks_All_Begin(const bags_Racks *v, canon_list l, canon_cursor *cur) {
+    bags_d_Racks_All_Begin_L2324e8dc28291790(v, l, cur);
+}
+bool bags_d_Racks_All_Next_L2324e8dc28291790(const bags_Racks *v, canon_cursor *cur, bags_ManyView *out);
+static inline bool bags_Racks_All_Next(const bags_Racks *v, canon_cursor *cur, bags_ManyView *out) {
+    return bags_d_Racks_All_Next_L2324e8dc28291790(v, cur, out);
 }
 
 #ifdef __cplusplus

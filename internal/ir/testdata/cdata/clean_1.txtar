@@ -246,7 +246,11 @@ record Hit {
   monster: ref monsters
 }
 
+/// The hits.
+let hits: table Hit = {}
+
 emit c { out: "@features/e/c", mode: data, prefix: "a" }
+emit bin { out: "out/e/" }
 -- a.seats.json --
 { "north": { "code": 4 } }
 -- names.txt --
@@ -574,6 +578,15 @@ a
 e.f
   a CANON_C_GEN_e_f_a_H
   a a_HitView
+  a a_Hits
+  a a_HitsRow
+  a a_Hits_At
+  a a_Hits_Find
+  a a_Hits_Key
+  a a_Hits_Len
+  a a_Hits_Open
+  a a_Hits_Read
+  a a_Hits_Retired
   a a_d_e_f_MonstersDefines
   a a_d_e_f_pool
   a_HitView monster

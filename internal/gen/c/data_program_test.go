@@ -24,7 +24,8 @@ import (
 )
 
 // sanitized are the flags of the program the data tests share: every read past a file's end, misaligned load, signed overflow and shift out of range stops it.
-var sanitized = []string{"-g", "-O0", "-fsanitize=address,undefined", "-fno-sanitize-recover=all", "-fno-omit-frame-pointer"}
+// No build of a sanitized program here has -g, which writes its directory in the object and so keeps it out of the compile cache.
+var sanitized = []string{"-O0", "-fsanitize=address,undefined", "-fno-sanitize-recover=all", "-fno-omit-frame-pointer"}
 
 // kept is the directory of the programs the tests of this package share, removed when they end.
 var (

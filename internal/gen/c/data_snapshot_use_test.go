@@ -139,7 +139,7 @@ func TestCBinSnapshotAgain(t *testing.T) {
 	good := snapsProject(t).opening(t, snapsName)
 	fresh := snapsEdited(t, "snaps/snaps.canon", [2]string{"by: {}, n: 3 }", "by: {}, n: 33 }"}, [2]string{"miles: [5, -3, 5]", "miles: [-3, 5]"}).opening(t, snapsName)
 	main := driver(t, "data_snapshot_again.c", len(good.files), given(t, good.p, "s->b[%d]", "s->n[%d]"))
-	prog, dir := snapsReader(t, main, []string{"-g", "-O1", "-fsanitize=thread", "-pthread"}, nil)
+	prog, dir := snapsReader(t, main, []string{"-O1", "-fsanitize=thread", "-pthread"}, nil)
 	var args []string
 	for k, o := range []opening{good, fresh} {
 		for i, file := range o.files {

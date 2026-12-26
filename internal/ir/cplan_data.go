@@ -49,7 +49,7 @@ func (pl *CNamePlan) DefinesName(d *DefineTable) string {
 
 // declareDefineTables declares a data emit's define tables, those the C++ plan declares (emitDefineRefs), each held before any item's so that a clash is at the item's, two of one name E8005 derived; another package's emit meets them as the package's own (CN-08).
 func (pl *CNamePlan) declareDefineTables() {
-	if !pl.data() {
+	if !pl.data() || len(pl.values) == 0 { // a table is written by a value's reader alone
 		return
 	}
 	for _, d := range emitDefineRefs(pl.p, pl.e) {

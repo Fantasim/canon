@@ -90,6 +90,7 @@ func (b *dataBuild) calls(names ...string) map[string][]string {
 	}
 	out := map[string][]string{}
 	for name, body := range bodies { //canon:unordered a map of its own keys
+		out[name] = nil
 		for _, callee := range cName.FindAllString(body, -1) {
 			if _, ok := bodies[callee]; ok && callee != name && !slices.Contains(out[name], callee) {
 				out[name] = append(out[name], callee)
@@ -139,6 +140,8 @@ type stackRow struct {
 	opt   string
 	graph map[string][]string
 	frame map[string]int
+	// apart is set where the fixture's values keep each class's functions out of their callers: one with no frame then fails.
+	apart bool
 }
 
 // shared is r with what every reader of its build may call: the runtime, in the directory of package first, and the packages owners, whose tables they name.
@@ -258,17 +261,27 @@ func (r stackRow) checkClasses(t *testing.T, p *ir.Package, frame map[string]int
 	if err != nil {
 		t.Fatal(err)
 	}
+	var inside []string
 	for _, class := range slices.Sorted(maps.Keys(allotted)) {
 		var of []classFrame
 		for _, stem := range []string{"judge", "fill", "skip"} {
 			of = append(of, classFrames(p.Name+"_d_"+stem+"_"+strings.ReplaceAll(class, ".", "_"), r.graph, frame)...)
 		}
+		inside = append(inside, unframed(of, r.graph, frame)...)
 		for _, f := range of {
 			if f.own+f.part > allotted[class] {
 				t.Errorf("%s %s: %s takes %d bytes and %d in a part, %d allotted to %s", r.row.Name, r.opt, f.name, f.own, f.part, allotted[class], class)
 			}
 		}
 	}
+	if len(inside) == 0 {
+		return
+	}
+	said := t.Logf
+	if r.apart {
+		said = t.Errorf
+	}
+	said("%s %s: not measured alone, having no frame of their own (the compiler wrote them inside their callers): %s", r.row.Name, r.opt, strings.Join(inside, " "))
 }
 
 // classFrame is the stack a function of a class takes, and the most a part of it does, 0 for one that is not cut.
@@ -303,6 +316,27 @@ func classFrames(name string, graph map[string][]string, frame map[string]int) [
 		}
 	}
 	return out
+}
+
+// unframed are the functions of of that graph, naming every function written, holds and frame has no figure for: measured as 0, they would pass any bound.
+func unframed(of []classFrame, graph map[string][]string, frame map[string]int) []string {
+	var out []string
+	for _, f := range of {
+		_, written := graph[f.name]
+		if _, framed := frame[f.name]; written && !framed {
+			out = append(out, f.name)
+		}
+	}
+	return out
+}
+
+// CODEGEN.md §8a.12 CBR-07: a class's function written in the C with no frame is named, one that takes no byte and one never written are not.
+func TestUnframed(t *testing.T) {
+	of := []classFrame{{name: "inlined"}, {name: "leaf"}, {name: "unwritten"}, {name: "framed", own: 8}}
+	graph := map[string][]string{"inlined": nil, "leaf": nil, "framed": nil}
+	if got, want := unframed(of, graph, map[string]int{"leaf": 0, "framed": 8}), []string{"inlined"}; !slices.Equal(got, want) {
+		t.Errorf("%v, want %v", got, want)
+	}
 }
 
 // CODEGEN.md §8a.12 CBR-07: a class's second check is measured as its first is, each with its own parts, one the compiler wrote inside its caller included, and a part is no check of its own.
@@ -344,13 +378,15 @@ func TestCBinStack(t *testing.T) {
 	}
 }
 
-// CODEGEN.md §8a.12 CBR-07 (DECISIONS 787 (6)): the view of a record of many lists is filled in no more than its checks are allotted by gcc -Os, which under a trap keeps a place for each count declared in a block of its own.
+// CODEGEN.md §8a.12 CBR-07 (DECISIONS 787 (6)): the view of a record of many lists, and of one of many maps whose fill is cut into parts, is filled in no more than its checks are allotted by gcc -Os, which under a trap keeps a place for each count declared in a block of its own.
 func TestCBinStackFlat(t *testing.T) {
 	t.Parallel()
 	b, dir := bigProject(t), t.TempDir()
 	writeInto(t, dir, b.c)
-	r := stackRow{b: b, dir: dir, row: rowNamed(t, "hosted gcc x86-64"), opt: "-Os", graph: b.calls(flatName)}.shared(t, flatName)
-	r.check(t, b.pkg(t, flatName), mostStack)
+	for _, name := range []string{flatName, mapsName} {
+		r := stackRow{b: b, dir: dir, row: rowNamed(t, "hosted gcc x86-64"), opt: "-Os", graph: b.calls(name), apart: true}.shared(t, name)
+		r.check(t, b.pkg(t, name), mostStack)
+	}
 }
 
 // CODEGEN.md §8a.12 CBR-07, §2.11 (DECISIONS 435): the figure holds on every reference row at -O2 and at -Os for records one in another whose checks are cut into parts, a part calling the ones below, for one whose parts keep words for its notes, and for a chain of short ones: a part's own frame is counted, and a level that holds on each row.

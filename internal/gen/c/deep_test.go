@@ -14,7 +14,7 @@ import (
 )
 
 // The flags of an AddressSanitizer build on a hosted row.
-var asanFlags = []string{"-g", "-O1", "-fsanitize=address", "-fno-omit-frame-pointer", "-fno-sanitize-recover=all"}
+var asanFlags = []string{"-O1", "-fsanitize=address", "-fno-omit-frame-pointer", "-fno-sanitize-recover=all"}
 
 // CODEGEN.md §8a.5 CS-10, §8a.9, DECISIONS 760: walking a recursive table's nested rows with GetNext, Retired is false on each without reading past the id block (AddressSanitizer, both header modes), and true on the retired entry.
 func TestDeepRetired(t *testing.T) {

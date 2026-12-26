@@ -21,6 +21,20 @@ record Held {
   pick: Pick(kind)
 }
 
+/// A value by kind; a text holds none.
+type Odd(k: Kind) = match k {
+  num => Int
+  text => Never
+}
+
+/// A record whose value one kind never holds.
+record Gate {
+  /// The kind.
+  kind: Kind
+  /// What it may hold.
+  odd: Odd(kind)?
+}
+
 /// A shape.
 variant Shape {
   /// A point.
@@ -91,6 +105,8 @@ record Row {
   gaps: [Int?]
   /// Flags as a mask.
   flags: [Flag] where it.isUnique() @json(bits)
+  /// Records whose value may be of a kind that holds none.
+  gates: [Gate]
   /// The last bytes of the row, the very last of all with its high bit set, as in a varint that goes on.
   z: Float
 }

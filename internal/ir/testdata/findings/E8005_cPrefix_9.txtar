@@ -11,7 +11,11 @@ record Card {
   monster: ref monsters
 }
 
+/// The cards.
+let cards: table Card = {}
+
 emit c { out: "@features/a/c", mode: data, prefix: "g" }
+emit bin { out: "@features/a/bin/" }
 -- b/b.canon --
 package b
 

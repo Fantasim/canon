@@ -234,7 +234,7 @@ func (d *driver) miss(p missProbe, key string) string {
 // absent probes p with a key of type kt that none of the count keys keyAt gives holds (DECISIONS 763 (1)): a string
 // longer than every key, an integer past them or in a gap, an enum, kind or id member none is; where every value is held there is no probe, and the driver says so in a comment.
 func (d *driver) absent(kt *ir.TypeRef, p missProbe, count string, keyAt func(string) string) string {
-	if k := d.refKey(kt); kt.Kind == types.Ref && k != nil {
+	if k := refKey(kt); kt.Kind == types.Ref && k != nil {
 		kt = k
 	}
 	typ, j := d.leafType(kt), d.fresh(indexVar)

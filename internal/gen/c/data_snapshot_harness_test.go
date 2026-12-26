@@ -17,6 +17,7 @@ import (
 	cppgen "github.com/fantasim/canonlang/internal/gen/cpp"
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/testkit/bindiff"
+	"github.com/fantasim/canonlang/internal/testkit/cc"
 	"github.com/fantasim/canonlang/internal/testkit/cxx"
 	"github.com/fantasim/canonlang/internal/testkit/each"
 	"github.com/fantasim/canonlang/internal/testkit/fixture"
@@ -101,21 +102,7 @@ func cxxLinked(t *testing.T, dir string, sources []string) string {
 	t.Helper()
 	compilers, include := cxx.Toolchain(t)
 	flags := append(slices.Clone(cxx.Flags), "-O1", "-I", include, "-I", dir)
-	objs := make([]string, len(sources))
-	each.Row(t, sources, func(s string) string { return s }, func(t *testing.T, i int, src string) {
-		objs[i] = src + ".o"
-		cmd := exec.Command(compilers[0], append(slices.Clone(flags), "-c", "-o", objs[i], src)...)
-		cmd.Dir = dir
-		if out, err := cxx.Compile(cmd); err != nil {
-			t.Fatalf("%v\n%s", err, out)
-		}
-	})
-	link := exec.Command(compilers[0], slices.Concat(flags, objs, []string{"-o", "prog"})...)
-	link.Dir = dir
-	if out, err := cxx.Compile(link); err != nil {
-		t.Fatalf("link: %v\n%s", err, out)
-	}
-	return filepath.Join(dir, "prog")
+	return cProgram{dir: dir, sources: sources}.linkedBy(t, cc.Row{Name: compilers[0], Compiler: compilers[0], Flags: flags}, flags)
 }
 
 // reloaded are the values p's snapshot opens, in its order.

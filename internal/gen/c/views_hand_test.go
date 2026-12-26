@@ -63,7 +63,7 @@ func TestOptionalStoredResult(t *testing.T) {
 	wantLines(t, h, "typedef struct hand_TView {", "    int64_t n;", "    canon_str note_;", "    int64_t maybe_;", "    uint8_t has_[1];", "} hand_TView;",
 		"static inline bool hand_TView_GetNote(const hand_TView *view, canon_str *out) {", "    return (view->has_[0] & 1u) != 0u;",
 		"static inline bool hand_TView_GetMaybe(const hand_TView *view, int64_t *out) {", "    *out = view->maybe_;", "    return (view->has_[0] & 2u) != 0u;")
-	if contains(h, "gone") {
+	if strings.Contains(h, "gone") {
 		t.Error("a Never? result wrote a member or a reader")
 	}
 }
@@ -102,10 +102,8 @@ func TestViewlessResults(t *testing.T) {
 func noneOf(t *testing.T, h string, absent ...string) {
 	t.Helper()
 	for _, a := range absent {
-		if contains(h, a) {
+		if strings.Contains(h, a) {
 			t.Errorf("the header holds %q", a)
 		}
 	}
 }
-
-func contains(s, sub string) bool { return strings.Contains(s, sub) }

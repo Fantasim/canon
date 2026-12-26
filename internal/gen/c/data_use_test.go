@@ -70,7 +70,7 @@ func TestCBinCollTraps(t *testing.T) {
 // CODEGEN.md §8a.12 CBR-06 (ADR-0031 §5.4 TestBinReadConcurrentC): eight threads read every row of one coded table and of one table of nested values, by its number, its key, its id and its code, under -fsanitize=thread, and read what one thread alone reads.
 func TestBinReadConcurrentC(t *testing.T) {
 	t.Parallel()
-	flags := []string{"-g", "-O1", "-fsanitize=thread", "-pthread"}
+	flags := []string{"-O1", "-fsanitize=thread", "-pthread"}
 	trial := t.TempDir()
 	writeInto(t, trial, map[string][]byte{"trial.c": []byte("int main(void) { return 0; }\n")})
 	cmd := exec.Command(cc.Rows(t)[0].Compiler, append(slices.Clone(flags), "-o", "trial", "trial.c")...)

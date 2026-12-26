@@ -224,8 +224,8 @@ func (d *binDriver) read(t *ir.TypeRef, x string) string {
 	switch {
 	case t.Kind == types.LitUnion:
 		folded = putStrFormat
-	case t.Kind == types.Ref && d.refKey(t) != nil:
-		return putAt + d.read(d.refKey(t), x)
+	case t.Kind == types.Ref && refKey(t) != nil:
+		return putAt + d.read(refKey(t), x)
 	case t.Kind != types.Bool && t.Kind != types.Enum && (t.Kind != types.Ref || d.refID(t) == ""):
 		return d.leaf(t, x)
 	}

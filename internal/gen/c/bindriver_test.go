@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/fantasim/canonlang/internal/diag"
+	cgen "github.com/fantasim/canonlang/internal/gen/c"
 	"github.com/fantasim/canonlang/internal/testkit/bindiff"
 	"github.com/fantasim/canonlang/internal/testkit/each"
 	"github.com/fantasim/canonlang/internal/testkit/fixture"
@@ -66,6 +67,26 @@ func TestCBinDriver(t *testing.T) {
 		sets[i] = b.corpus(t, name, damaged(t, name, b.good(t, name)))
 	}
 	agree(t, dataDrivers(t), sets)
+}
+
+// levelTaken is the statement a driver takes a level of a recursive value with, at an element of a collection.
+const levelTaken = "if (checking && %t) nesting++;"
+
+// CODEGEN.md §8a.12 CBR-07 (ADR-0031 §5.2): an element of a collection is a level of the driver's depth only when it is of a recursive class: one of bags, whose records are on no cycle, is none, and some of trees are.
+func TestCBinDriverLevelsRecursive(t *testing.T) {
+	t.Parallel()
+	b := dataProject(t)
+	for name, recursive := range map[string]bool{"bags": false, "trees": true} { //canon:unordered each package alone
+		p := b.pkg(t, name)
+		made, err := cgen.DriverSource(p, cEmit(p))
+		if err != nil || len(made) != 1 {
+			t.Fatalf("%s: DriverSource wrote %d files: %v", name, len(made), err)
+		}
+		source := string(made[0].Content)
+		if !strings.Contains(source, fmt.Sprintf(levelTaken, false)) || strings.Contains(source, fmt.Sprintf(levelTaken, true)) != recursive {
+			t.Errorf("%s: levels of elements of recursive classes, want %t", name, recursive)
+		}
+	}
 }
 
 // The packages of BINARY.md §11's vectors a data emit c reads, with the values it selects, and the vectors it reads no file of: rewards is a plain list (E8015), and flow holds a package function (E8013).
@@ -136,11 +157,10 @@ func vectorSets(t *testing.T, b *dataBuild, names []string) (sets []corpus, left
 	return sets, left
 }
 
-// vectorDrivers are the drivers of the vectors, built once per run; their sanitized objects hold no -g, whose directory would keep them out of the compile cache.
+// vectorDrivers are the drivers of the vectors, built once per run.
 func (b *dataBuild) vectorDrivers(t *testing.T, names []string) []driven {
 	t.Helper()
 	return vectorsDriven.Get(t, "the vectors' drivers", func() []driven {
-		flags := slices.DeleteFunc(slices.Clone(sanitized), func(f string) bool { return f == "-g" })
-		return b.drivers(t, names, "vectors", compiled{flags, filepath.Join(kept, "vectors-sanitized")})
+		return b.drivers(t, names, "vectors", compiled{sanitized, filepath.Join(kept, "vectors-sanitized")})
 	})
 }
