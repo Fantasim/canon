@@ -5550,7 +5550,9 @@ round 2", "PS1 review", "PS2 round 2"):
      statically keyed table, `hasKey(lance)` turned from true to false; a `Set` of an enum-leaf ref
      read a let of the same ref type; and rewriting a map item whole then collided with a change
      inside its value (an internal error) and dropped a comment between key and value.
-     (Amended 2026-11-15: its known limit is closed; API.md M7.)
+     (Amended 2026-11-15: its known limit is closed; API.md M7.) (Amended 2026-12-26, CLEANUP-E's third review: a
+     translated text is read in the scope of what it is the text of, so the imports of every source file of its package
+     count there, and in a view or a text of an alias the names of the type the alias resolves to.)
 
 497. **A decoded instance binds its defaults' level-1 refs as a literal does (EVALUATION.md §3.4,
      §4.2; WIRE.md §6; follows 79, 173, 315, 410, 478, 486, 492).** A record decoded by `load`,
@@ -9538,7 +9540,9 @@ round 2", "PS1 review", "PS2 round 2"):
      `*PathError` wrapping `ErrNameClash`, its `Detail` `<file>:<line>:<col> would name the entry <path>`, when a bare
      word that reads today as a name in scope would then name the entry: in every package and layer file, in a draft,
      with `AllowErrors` or without. Each op is judged on the state the ops before it leave. A word in error, or one the
-     key makes ambiguous (`E2101`), is no silent change and is left to the re-check; the keys of a keyed list, of a
+     key makes ambiguous (`E2101`), is no silent change and is left to the re-check; in a translated text, whose errors
+     are all reported at the interpolation, only the ambiguous word is known to be one, so any other that names a value of
+     its scope is refused, a loud refusal being better than a value changed in silence; the keys of a keyed list, of a
      loaded table and of an edit layer's entries are not static and take no word. An op that takes away a key such a
      word names is refused where its `Undo` would be, as in 790. The check analyses again only the packages whose text
      holds the word where it may name a value: 5 to 8 ms on a table of 7,000 entries, and one analysis of an importer

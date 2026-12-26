@@ -1175,8 +1175,8 @@ type expected at the path **before** anything is written (CLI.md §5.3 "values, 
   a table a static key (an `AddEntry`, a `Rename`, a `Set` of the whole table) which a bare word, read until then as
   a name in scope, would name instead (TYPES.md §4.1) is `ErrNameClash`, `Detail` naming the word's place and the
   entry; a word in error or made ambiguous (`E2101`) is left to the re-check (DECISIONS 798).
-  In a translated text, whose errors are all at the interpolation, a word is in error when the key removes an
-  error there for each word it takes.
+  In a translated text, whose errors are all at the interpolation, only an ambiguous word is known to be in
+  error: any other that names a value of its scope and that the key would name is refused, in error or not.
 - **E4.** `Remove` on an entry of a stable table whose id the lock holds or the request locks, and
   `Rename` of such an entry, a `Set` of a whole stable table that leaves out an id the lock holds
   (DECISIONS 476), and either op on any stable entry under an `EditLayer` (LOCK.md §6.1), are
