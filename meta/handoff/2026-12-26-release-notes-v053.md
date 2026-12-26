@@ -76,7 +76,13 @@ if (!app_Items_Open(&items, bytes, len, scratch, sizeof scratch, &err)) return 1
 - A field set to its default inside a record no longer changes value while a layer is active. A rewritten record no longer
   drops a field equal to its old default when its argument changes.
 - Renaming a field that no load or output reaches keeps its `@json` name.
-- {{CLEANUP-E's fixes: the crash with errors allowed, the key rename that captures a word, E1905 on a missing item}}
+- Adding, renaming or setting an entry whose key is also a name used where a reference is expected turned that name into the
+  new entry, in silence. Such an edit is refused now: `would change what another name refers to`, with the place.
+- A rename leaves a word that is reported ambiguous (`E2101`) as it is, and writes the new key as a string where a variable
+  of that name stands around it.
+- An amendment of a list item that does not exist, of a type that takes arguments, was an internal compiler error. It is
+  `E1905`, with its place.
+- Two edits in two packages with errors allowed could end in an internal compiler error.
 
 ## Documented limits
 
