@@ -27,7 +27,7 @@ func ClassDeps(c any) []any {
 // CasesWithFields are the cases of v that hold fields, in declaration order: the classes v holds in its package's class graph (CL-02).
 func CasesWithFields(v *Variant) []any { return casesWithFields(v) }
 
-// ClassCycles are the strongly connected components of the class graph ClassDeps draws, by Tarjan's algorithm, found as classes are asked of it (CODEGEN.md §8a.2 CL-02): package imports have no cycle, so no component crosses packages, and each is the one its package's graph has, whatever class is asked first.
+// ClassCycles are the strongly connected components of a class graph, that of its deps (ClassDeps' for NewClassCycles), by Tarjan's algorithm, found as classes are asked of it (CODEGEN.md §8a.2 CL-02): package imports have no cycle, so no component crosses packages, and each is the one its package's graph has, whatever class is asked first.
 type ClassCycles struct {
 	deps  func(c any) []any
 	nodes map[any]*cycleNode
@@ -66,7 +66,7 @@ func (g *ClassCycles) node(c any) *cycleNode {
 	return g.visit(c)
 }
 
-// visit numbers c, then the classes it holds, depth first in ClassDeps' order, and closes c's component when c is its root.
+// visit numbers c, then the classes it holds, depth first in the order deps gives them, and closes c's component when c is its root.
 func (g *ClassCycles) visit(c any) *cycleNode {
 	n := &cycleNode{num: g.count, low: g.count, onStack: true}
 	g.count++

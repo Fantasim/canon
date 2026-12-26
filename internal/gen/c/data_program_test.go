@@ -24,7 +24,7 @@ import (
 )
 
 // sanitized are the flags of the program the data tests share: every read past a file's end, misaligned load, signed overflow and shift out of range stops it.
-// No build of a sanitized program here has -g, which writes its directory in the object and so keeps it out of the compile cache.
+// No sanitized build here has -g, which writes its directory in the object and keeps it out of the compile cache; the libFuzzer build of binfuzz_test.go has it, and is not kept.
 var sanitized = []string{"-O0", "-fsanitize=address,undefined", "-fno-sanitize-recover=all", "-fno-omit-frame-pointer"}
 
 // kept is the directory of the programs the tests of this package share, removed when they end.

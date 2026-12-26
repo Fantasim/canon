@@ -76,7 +76,7 @@ func asanRun(t *testing.T, dir, compiler string, flags []string, src string) (st
 	prog := filepath.Join(dir, "asan")
 	build := exec.Command(compiler, slices.Concat(flags, asanFlags, []string{"-o", prog, src, "deep.gen.c"})...)
 	build.Dir = dir
-	if out, err := build.CombinedOutput(); err != nil {
+	if out, err := cxx.Compile(build); err != nil {
 		t.Fatalf("%s: %v\n%s", compiler, err, out)
 	}
 	out, err := exec.Command(prog).CombinedOutput()
