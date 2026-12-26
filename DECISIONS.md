@@ -9569,3 +9569,9 @@ round 2", "PS1 review", "PS2 round 2"):
      before: no value can be computed (R7). Reason: `AddEntry solo`
      then `Rename` of `solo` to `duo` in one edit rewrote a comprehension's own variable to `duo`, so a value changed with
      no finding (CLEANUP-E's twin law, 14 wrong values in 8,000 cases to 2; v0.5.3 run, 2026-12-26).
+801. **A build shared by tests waits for no parallel test slot (IMPLEMENTATION-PLAN.md §7.8; follows 718).** A build that
+     several tests share (`testkit/memo`, a `sync.Once`) makes its parts on plain goroutines (`testkit/each.All`), never
+     as parallel subtests: those wait for a slot, and the tests waiting for the build may hold them all. `each.Row` inside
+     a `memo` build fails at once; a parallel `t.Run` written by hand in one, or a `Row` in a build that is not `memo`'s,
+     is not caught: the author's rule. Reason: `GOMAXPROCS=2 go test -race ./internal/gen/c` hung for an hour, and a
+     machine with three or four cores, as CI's, can meet the same (MEMO-ROWS, v0.5.3 run, 2026-12-26).

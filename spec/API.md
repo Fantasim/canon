@@ -1658,7 +1658,8 @@ comments, and a trailing comment on its last line.
   A ref's word key is printed as a string (`"shield"`, `["shield"]`) where a name of that word is
   in scope at the position written (DECISIONS 496), and never so in a union with a literal of that text,
   which the string would be: there it is written bare, or the op refused (DECISIONS 790). A name in scope there is a declaration of the
-  package other than an entry, a name the file's imports bind, a parameter, local, field or method
+  package other than an entry, a name the file's imports bind (for a translated text, the imports of every source file
+  of its package, and in a view or a text of an alias the names of the type it resolves to), a parameter, local, field or method
   of an enclosing function, lambda, record or case body, a built-in name (TYPES.md §3.3 step 6:
   built-in types and functions), a name a view brings (VIEWMODEL.md §3.4 steps 1-2 and G7: `id`,
   `key`, `index`, `self`, the target's or case's fields and methods, `value` in a define-table
