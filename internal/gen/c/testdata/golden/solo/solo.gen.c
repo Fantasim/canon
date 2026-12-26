@@ -156,7 +156,7 @@ static void solo_d_fill_solo_Step(const uint8_t *b, const uint8_t **pp, solo_Ste
     const uint8_t *bits = p;
     p += 1u;
     uint32_t n1;
-    out->has_[0] = (uint8_t)((canon_bin_bit(bits, 0u) ? 1u : 0u) | (canon_bin_bit(bits, 1u) ? 2u : 0u) | (canon_bin_bit(bits, 2u) ? 4u : 0u));
+    out->has_[0] = (uint8_t)canon_bin_bits(bits, 0u, 0x07u);
     if (canon_bin_bit(bits, 0u)) {
         out->next_ = canon_bin_get_str(&p);
     } else {

@@ -548,7 +548,7 @@ static void forms_d_fill_forms_Code(const uint8_t *b, const uint8_t **pp, forms_
     const uint8_t *bits = p;
     p += 1u;
     (void)b;
-    out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
+    out->has_[0] = (uint8_t)canon_bin_bits(bits, 0u, 0x01u);
     out->code = (uint8_t)canon_bin_get_uvarint(&p);
     if (canon_bin_bit(bits, 0u)) {
         out->next_ = (forms_CodeId)(uint8_t)canon_bin_get_uvarint(&p);
@@ -650,7 +650,7 @@ static void forms_d_fill_forms_Tier(const uint8_t *b, const uint8_t **pp, forms_
     const uint8_t *bits = p;
     p += 1u;
     (void)b;
-    out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
+    out->has_[0] = (uint8_t)canon_bin_bits(bits, 0u, 0x01u);
     out->rank = forms_Rank_Member((size_t)canon_bin_get_uvarint(&p));
     if (canon_bin_bit(bits, 0u)) {
         out->over_ = forms_Rank_Member((size_t)canon_bin_get_uvarint(&p));
@@ -808,7 +808,7 @@ static void forms_d_fill_forms_Unions(const uint8_t *b, const uint8_t **pp, form
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
     p += 1u;
-    out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
+    out->has_[0] = (uint8_t)canon_bin_bits(bits, 0u, 0x01u);
     {
         const uint32_t s = (uint32_t)canon_bin_get_uvarint(&p);
         out->us = s == 0u ? canon_bin_get_str(&p) : forms_d_literal(0u + s - 1u);
@@ -1043,7 +1043,7 @@ static void forms_d_fill_forms_Price(const uint8_t *b, const uint8_t **pp, forms
     const uint8_t *bits = p;
     p += 1u;
     (void)b;
-    out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
+    out->has_[0] = (uint8_t)canon_bin_bits(bits, 0u, 0x01u);
     out->gold = (int64_t)canon_bin_get_svarint(&p);
     if (canon_bin_bit(bits, 0u)) {
         canon_bin_get_f32(&p, &out->discount_);
@@ -1075,7 +1075,7 @@ static void forms_d_fill_own_Spot(const uint8_t *b, const uint8_t **pp, own_Spot
     const uint8_t *bits = p;
     p += 1u;
     (void)b;
-    out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
+    out->has_[0] = (uint8_t)canon_bin_bits(bits, 0u, 0x01u);
     out->x = (int64_t)canon_bin_get_svarint(&p);
     if (canon_bin_bit(bits, 0u)) {
         out->y_ = (int16_t)canon_bin_get_svarint(&p);
@@ -1098,7 +1098,7 @@ static void forms_d_fill_forms_Effect_pay(const uint8_t *b, const uint8_t **pp, 
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
     p += 1u;
-    out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
+    out->has_[0] = (uint8_t)canon_bin_bits(bits, 0u, 0x01u);
     forms_d_fill_forms_Price(b, &p, &out->price);
     if (canon_bin_bit(bits, 0u)) {
         forms_d_fill_own_Spot(b, &p, &out->at_);
@@ -1145,7 +1145,7 @@ static void forms_d_fill_forms_Item(const uint8_t *b, const uint8_t **pp, forms_
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
     p += 2u;
-    out->has_[0] = (uint8_t)((canon_bin_bit(bits, 0u) ? 1u : 0u) | (canon_bin_bit(bits, 1u) ? 2u : 0u) | (canon_bin_bit(bits, 2u) ? 4u : 0u) | (canon_bin_bit(bits, 3u) ? 8u : 0u) | (canon_bin_bit(bits, 5u) ? 16u : 0u) | (canon_bin_bit(bits, 7u) ? 32u : 0u) | (canon_bin_bit(bits, 8u) ? 64u : 0u));
+    out->has_[0] = (uint8_t)(canon_bin_bits(bits, 0u, 0x0fu) | (canon_bin_bits(bits, 0u, 0x20u) >> 1) | (canon_bin_bits(bits, 0u, 0x80u) >> 2) | (canon_bin_bits(bits, 1u, 0x01u) << 6));
     out->code = (uint16_t)canon_bin_get_uvarint(&p);
     out->slug = canon_bin_get_str(&p);
     out->serial = (int64_t)canon_bin_get_svarint(&p);
@@ -1203,7 +1203,7 @@ static void forms_d_fill_forms_Shop(const uint8_t *b, const uint8_t **pp, forms_
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
     p += 1u;
-    out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
+    out->has_[0] = (uint8_t)canon_bin_bits(bits, 0u, 0x01u);
     forms_d_fill_forms_Effect(b, &p, &out->effect);
     out->key = canon_bin_get_str(&p);
     if (canon_bin_bit(bits, 0u)) {

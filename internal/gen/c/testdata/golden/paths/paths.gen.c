@@ -167,7 +167,7 @@ static void paths_d_fill_paths_Zone(const uint8_t *b, const uint8_t **pp, paths_
     const uint8_t *bits = p;
     p += 1u;
     (void)b;
-    out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
+    out->has_[0] = (uint8_t)canon_bin_bits(bits, 0u, 0x01u);
     out->name = canon_bin_get_str(&p);
     if (canon_bin_bit(bits, 0u)) {
         out->via_ = (int64_t)canon_bin_get_svarint(&p);
@@ -265,7 +265,7 @@ static void paths_d_fill_paths_Road(const uint8_t *b, const uint8_t **pp, paths_
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
     p += 1u;
-    out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
+    out->has_[0] = (uint8_t)canon_bin_bits(bits, 0u, 0x01u);
     out->n = (int64_t)canon_bin_get_svarint(&p);
     out->from = canon_bin_get_str(&p);
     if (canon_bin_bit(bits, 0u)) {

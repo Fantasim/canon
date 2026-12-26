@@ -731,7 +731,7 @@ static void bags_d_fill_bags_Bag(const uint8_t *b, const uint8_t **pp, bags_BagV
     p += 1u;
     uint32_t n1;
     uint32_t x3;
-    out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
+    out->has_[0] = (uint8_t)canon_bin_bits(bits, 0u, 0x01u);
     {
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->ints.p_ = p;
@@ -1520,7 +1520,7 @@ static void bags_d_fill_bags_Nest(const uint8_t *b, const uint8_t **pp, bags_Nes
     uint32_t n3;
     uint32_t n5;
     uint32_t n2;
-    out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
+    out->has_[0] = (uint8_t)canon_bin_bits(bits, 0u, 0x01u);
     out->kind = (bags_Kind)canon_bin_get_uvarint(&p);
     {
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
@@ -1722,7 +1722,7 @@ static void bags_d_fill_bags_Part(const uint8_t *b, const uint8_t **pp, bags_Par
     if (!canon_bin_pass(&p, end, 1u)) CANON_C_TRAP();
     (void)b;
     uint32_t n1;
-    out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
+    out->has_[0] = (uint8_t)canon_bin_bits(bits, 0u, 0x01u);
     out->kind = (bags_Kind)canon_bin_take_ordinal(&p, end, 3u);
     out->size = (int64_t)canon_bin_take_svarint(&p, end);
     {
@@ -1784,7 +1784,7 @@ static void bags_d_fill_own_Spot(const uint8_t *b, const uint8_t **pp, own_SpotV
     const uint8_t *bits = p;
     if (!canon_bin_pass(&p, end, 1u)) CANON_C_TRAP();
     (void)b;
-    out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
+    out->has_[0] = (uint8_t)canon_bin_bits(bits, 0u, 0x01u);
     out->x = (int64_t)canon_bin_take_svarint(&p, end);
     if (canon_bin_bit(bits, 0u)) {
         out->y_ = (int16_t)canon_bin_take_svarint(&p, end);
@@ -1799,7 +1799,7 @@ static void bags_d_fill_hollow_Shape_box(const uint8_t *b, const uint8_t **pp, h
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
     if (!canon_bin_pass(&p, end, 1u)) CANON_C_TRAP();
-    out->has_[0] = (uint8_t)((canon_bin_bit(bits, 0u) ? 1u : 0u) | (canon_bin_bit(bits, 1u) ? 2u : 0u) | (canon_bin_bit(bits, 2u) ? 4u : 0u) | (canon_bin_bit(bits, 3u) ? 8u : 0u) | (canon_bin_bit(bits, 4u) ? 16u : 0u) | (canon_bin_bit(bits, 5u) ? 32u : 0u));
+    out->has_[0] = (uint8_t)canon_bin_bits(bits, 0u, 0x3fu);
     if (canon_bin_bit(bits, 0u)) {
         out->side_ = (int64_t)canon_bin_take_svarint(&p, end);
     } else {
@@ -1855,7 +1855,7 @@ static void bags_d_fill_hollow_Bits(const uint8_t *b, const uint8_t **pp, hollow
     const uint8_t *bits = p;
     if (!canon_bin_pass(&p, end, 1u)) CANON_C_TRAP();
     (void)b;
-    out->has_[0] = (uint8_t)((canon_bin_bit(bits, 0u) ? 1u : 0u) | (canon_bin_bit(bits, 1u) ? 2u : 0u));
+    out->has_[0] = (uint8_t)canon_bin_bits(bits, 0u, 0x03u);
     *pp = p;
 }
 
@@ -2141,7 +2141,7 @@ static void bags_d_fill_bags_Maps(const uint8_t *b, const uint8_t **pp, bags_Map
     uint32_t n3;
     uint32_t n2;
     uint32_t n4;
-    out->has_[0] = (uint8_t)((canon_bin_bit(bits, 0u) ? 1u : 0u) | (canon_bin_bit(bits, 1u) ? 2u : 0u));
+    out->has_[0] = (uint8_t)canon_bin_bits(bits, 0u, 0x03u);
     {
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->ints.p_ = p;

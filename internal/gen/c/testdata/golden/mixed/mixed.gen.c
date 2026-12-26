@@ -1071,7 +1071,7 @@ static void mixed_d_fill_mixed_Act_go(const uint8_t *b, const uint8_t **pp, mixe
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
     p += 1u;
-    out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
+    out->has_[0] = (uint8_t)canon_bin_bits(bits, 0u, 0x01u);
     canon_bin_get_f32(&p, &out->fast);
     if (canon_bin_bit(bits, 0u)) {
         out->says_ = canon_bin_get_str(&p);
@@ -1097,7 +1097,7 @@ static void mixed_d_fill_mixed_Before(const uint8_t *b, const uint8_t **pp, mixe
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
     p += 1u;
-    out->has_[0] = (uint8_t)((canon_bin_bit(bits, 0u) ? 1u : 0u) | (canon_bin_bit(bits, 1u) ? 2u : 0u) | (canon_bin_bit(bits, 2u) ? 4u : 0u) | (canon_bin_bit(bits, 3u) ? 8u : 0u) | (canon_bin_bit(bits, 4u) ? 16u : 0u) | (canon_bin_bit(bits, 6u) ? 32u : 0u));
+    out->has_[0] = (uint8_t)(canon_bin_bits(bits, 0u, 0x1fu) | (canon_bin_bits(bits, 0u, 0x40u) >> 1));
     canon_bin_get_f32(&p, &out->part);
     if (canon_bin_bit(bits, 0u)) {
         canon_bin_get_f64(&p, &out->whole_);
@@ -1164,7 +1164,7 @@ static void mixed_d_fill_mixed_Reach(const uint8_t *b, const uint8_t **pp, mixed
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
     p += 1u;
-    out->has_[0] = (uint8_t)((canon_bin_bit(bits, 0u) ? 1u : 0u) | (canon_bin_bit(bits, 1u) ? 2u : 0u) | (canon_bin_bit(bits, 2u) ? 4u : 0u) | (canon_bin_bit(bits, 6u) ? 8u : 0u));
+    out->has_[0] = (uint8_t)(canon_bin_bits(bits, 0u, 0x07u) | (canon_bin_bits(bits, 0u, 0x40u) >> 3));
     mixed_d_fill_mixed_Before(b, &p, &out->at);
     if (canon_bin_bit(bits, 0u)) {
         switch ((uint32_t)canon_bin_get_uvarint(&p)) {
@@ -1270,7 +1270,7 @@ static void mixed_d_fill_mixed_Text(const uint8_t *b, const uint8_t **pp, mixed_
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
     p += 1u;
-    out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
+    out->has_[0] = (uint8_t)canon_bin_bits(bits, 0u, 0x01u);
     out->below = canon_bin_get_str(&p);
     out->above = canon_bin_get_str(&p);
     out->between = canon_bin_get_str(&p);
@@ -1373,7 +1373,7 @@ static void mixed_d_fill_mixed_Case_with(const uint8_t *b, const uint8_t **pp, m
     const uint8_t *bits = p;
     p += 1u;
     (void)b;
-    out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
+    out->has_[0] = (uint8_t)canon_bin_bits(bits, 0u, 0x01u);
     if (canon_bin_bit(bits, 0u)) {
         p += 3u;
     }
@@ -1398,7 +1398,7 @@ static void mixed_d_fill_mixed_Around(const uint8_t *b, const uint8_t **pp, mixe
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
     p += 1u;
-    out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
+    out->has_[0] = (uint8_t)canon_bin_bits(bits, 0u, 0x01u);
     out->a = (int64_t)canon_bin_get_svarint(&p);
     p += 3u;
     out->b = (int64_t)canon_bin_get_svarint(&p);
@@ -1488,7 +1488,7 @@ static void mixed_d_fill_mixed_Stored(const uint8_t *b, const uint8_t **pp, mixe
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
     p += 1u;
-    out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
+    out->has_[0] = (uint8_t)canon_bin_bits(bits, 0u, 0x01u);
     out->n = (int64_t)canon_bin_get_svarint(&p);
     out->few = (int64_t)canon_bin_get_svarint(&p);
     if (canon_bin_bit(bits, 0u)) {
@@ -1868,7 +1868,7 @@ static mixed_d_plain void mixed_d_fill_mixed_Whole(const uint8_t *b, const uint8
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
     p += 1u;
-    out->has_[0] = (uint8_t)((canon_bin_bit(bits, 0u) ? 1u : 0u) | (canon_bin_bit(bits, 1u) ? 2u : 0u));
+    out->has_[0] = (uint8_t)canon_bin_bits(bits, 0u, 0x03u);
     out->code = canon_bin_get_str(&p);
     (void)mixed_d_define(out->code, mixed_d_mixed_CodesDefines.value, mixed_d_mixed_CodesDefines.ends, mixed_d_mixed_CodesDefines.text, 2u, &out->codeValue);
     p += 3u;
@@ -1960,7 +1960,7 @@ static void mixed_d_fill_mixed_Lack(const uint8_t *b, const uint8_t **pp, mixed_
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
     p += 1u;
-    out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
+    out->has_[0] = (uint8_t)canon_bin_bits(bits, 0u, 0x01u);
     out->n = (int64_t)canon_bin_get_svarint(&p);
     if (canon_bin_bit(bits, 0u)) {
         mixed_d_fill_mixed_Whole(b, &p, &out->whole_);

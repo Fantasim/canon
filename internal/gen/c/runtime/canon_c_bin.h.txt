@@ -153,6 +153,8 @@ static inline void canon_bin_set_f32(float *v, uint32_t u) {
 static inline int64_t canon_bin_zigzag(uint64_t u) { return (int64_t)((u & 1u) != 0u ? ~(u >> 1) : u >> 1); }
 /* Bit i of a bit set. */
 static inline bool canon_bin_bit(const uint8_t *bits, uint32_t i) { return ((uint32_t)bits[i >> 3] >> (i & 7u) & 1u) != 0u; }
+/* The bits of its byte i that mask names, at their places. */
+static inline uint32_t canon_bin_bits(const uint8_t *bits, uint32_t i, uint32_t mask) { return (uint32_t)bits[i] & mask; }
 
 /* ---- decoders of checked bytes: no bound is tested; each moves *pp past its item ---- */
 

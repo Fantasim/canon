@@ -292,7 +292,7 @@ static void held_d_fill_hollow_Shape_box(const uint8_t *b, const uint8_t **pp, h
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
     p += 1u;
-    out->has_[0] = (uint8_t)((canon_bin_bit(bits, 0u) ? 1u : 0u) | (canon_bin_bit(bits, 1u) ? 2u : 0u) | (canon_bin_bit(bits, 2u) ? 4u : 0u) | (canon_bin_bit(bits, 3u) ? 8u : 0u) | (canon_bin_bit(bits, 4u) ? 16u : 0u) | (canon_bin_bit(bits, 5u) ? 32u : 0u));
+    out->has_[0] = (uint8_t)canon_bin_bits(bits, 0u, 0x3fu);
     if (canon_bin_bit(bits, 0u)) {
         out->side_ = (int64_t)canon_bin_get_svarint(&p);
     } else {
@@ -340,7 +340,7 @@ static void held_d_fill_hollow_Bits(const uint8_t *b, const uint8_t **pp, hollow
     const uint8_t *bits = p;
     p += 1u;
     (void)b;
-    out->has_[0] = (uint8_t)((canon_bin_bit(bits, 0u) ? 1u : 0u) | (canon_bin_bit(bits, 1u) ? 2u : 0u));
+    out->has_[0] = (uint8_t)canon_bin_bits(bits, 0u, 0x03u);
     *pp = p;
 }
 
@@ -358,7 +358,7 @@ static void held_d_fill_held_Pick_each(const uint8_t *b, const uint8_t **pp, hel
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
     p += 1u;
-    out->has_[0] = (uint8_t)((canon_bin_bit(bits, 0u) ? 1u : 0u) | (canon_bin_bit(bits, 1u) ? 2u : 0u) | (canon_bin_bit(bits, 2u) ? 4u : 0u));
+    out->has_[0] = (uint8_t)canon_bin_bits(bits, 0u, 0x07u);
     held_d_fill_hollow_Shape(b, &p, &out->shape);
     if (canon_bin_bit(bits, 0u)) {
         held_d_fill_hollow_Bits(b, &p, &out->bits_);
@@ -393,7 +393,7 @@ static void held_d_fill_held_Place(const uint8_t *b, const uint8_t **pp, held_Pl
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
     p += 1u;
-    out->has_[0] = (uint8_t)((canon_bin_bit(bits, 0u) ? 1u : 0u) | (canon_bin_bit(bits, 1u) ? 2u : 0u) | (canon_bin_bit(bits, 2u) ? 4u : 0u) | (canon_bin_bit(bits, 3u) ? 8u : 0u) | (canon_bin_bit(bits, 4u) ? 16u : 0u) | (canon_bin_bit(bits, 5u) ? 32u : 0u));
+    out->has_[0] = (uint8_t)canon_bin_bits(bits, 0u, 0x3fu);
     out->a = (int64_t)canon_bin_get_svarint(&p);
     p += 2u;
     held_d_fill_hollow_Shape(b, &p, &out->shape);

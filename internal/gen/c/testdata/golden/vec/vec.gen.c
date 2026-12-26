@@ -291,7 +291,7 @@ static void vec_d_fill_vec_Misc(const uint8_t *b, const uint8_t **pp, vec_MiscVi
     p += 1u;
     (void)b;
     uint32_t n1;
-    out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
+    out->has_[0] = (uint8_t)canon_bin_bits(bits, 0u, 0x01u);
     {
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->weights.p_ = p;
@@ -337,7 +337,7 @@ static void vec_d_fill_vec_Cell(const uint8_t *b, const uint8_t **pp, vec_CellVi
     const uint8_t *bits = p;
     if (!canon_bin_pass(&p, end, 1u)) CANON_C_TRAP();
     (void)b;
-    out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
+    out->has_[0] = (uint8_t)canon_bin_bits(bits, 0u, 0x01u);
     out->n = (int64_t)canon_bin_take_svarint(&p, end);
     if (canon_bin_bit(bits, 0u)) {
         out->sq_ = (int64_t)canon_bin_take_svarint(&p, end);

@@ -211,6 +211,12 @@ PROOF(bit) {
     CHECK(canon_bin_bit(high, 7u) && canon_bin_bit(high, 31u));
 }
 #undef canon_wrong_here
+#define canon_wrong_here canon_wrong_bits
+PROOF(bits) {
+    CHECK(canon_bin_bits(plain, 1u, 0x02u) == 0x02u && canon_bin_bits(plain, 1u, 0x04u) == 0u);
+    CHECK(canon_bin_bits(high, 0u, 0x80u) == 0x80u && canon_bin_bits(high, 3u, 0x80u) == 0x80u);
+}
+#undef canon_wrong_here
 #define canon_wrong_here canon_wrong_take_bit
 PROOF(take_bit) {
     CHECK(canon_bin_take_bit(plain, plain + 16, 9u) && !canon_bin_take_bit(plain, plain + 16, 10u));

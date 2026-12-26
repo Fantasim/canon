@@ -179,17 +179,45 @@ func (f *fill) has() string {
 	}
 	var w writer
 	for i := 0; i < len(bits); i += bitsPerByte {
-		var terms []string
-		for j, b := range bits[i:min(i+bitsPerByte, len(bits))] {
-			terms = append(terms, fmt.Sprintf(ternaryFormat, bitText(b), countText(1<<j), zeroRow))
-		}
-		byte := strings.Join(terms, binBitOr)
-		if len(terms) > 1 {
-			byte = paren(byte)
-		}
-		w.line(1, binHasSetFormat, cruntime.CMemberHas, i/bitsPerByte, byte)
+		w.line(1, binHasSetFormat, cruntime.CMemberHas, i/bitsPerByte, hasByte(bits[i:min(i+bitsPerByte, len(bits))]))
 	}
 	return w.String()
+}
+
+// bitRun is bits of one byte of a bit area that move by one distance: the byte, the distance to the right, negative to the left, and their mask.
+type bitRun struct{ from, right, mask int }
+
+// text is the bits of r at the places they move to.
+func (r bitRun) text() string {
+	masked := fmt.Sprintf(binMaskedFormat, r.from, r.mask)
+	switch {
+	case r.right > 0:
+		return fmt.Sprintf(binRightFormat, masked, r.right)
+	case r.right < 0:
+		return fmt.Sprintf(binLeftFormat, masked, -r.right)
+	}
+	return masked
+}
+
+// hasByte is the C expression of a byte of has_ (CS-21): its bit j is the area's bit bits[j], of at most eight. Each run of them that moves by one distance is one masked term.
+func hasByte(bits []int) string {
+	var runs []bitRun
+	for to, b := range bits {
+		r := bitRun{from: b / bitsPerByte, right: b%bitsPerByte - to, mask: 1 << (b % bitsPerByte)}
+		if n := len(runs) - 1; n >= 0 && runs[n].from == r.from && runs[n].right == r.right {
+			runs[n].mask |= r.mask
+			continue
+		}
+		runs = append(runs, r)
+	}
+	terms := make([]string, len(runs))
+	for i, r := range runs {
+		terms[i] = r.text()
+	}
+	if len(terms) == 1 {
+		return terms[0]
+	}
+	return paren(strings.Join(terms, binBitOr))
 }
 
 // slot fills a field's or a stored result's member: a Bool from its bit, which is 0 when absent; an optional one from its value or as zero, member by member (CS-21).

@@ -713,7 +713,7 @@ static void refs_d_fill_refs_Link(const uint8_t *b, const uint8_t **pp, refs_Lin
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
     p += 1u;
-    out->has_[0] = (uint8_t)((canon_bin_bit(bits, 0u) ? 1u : 0u) | (canon_bin_bit(bits, 1u) ? 2u : 0u));
+    out->has_[0] = (uint8_t)canon_bin_bits(bits, 0u, 0x03u);
     if (canon_bin_bit(bits, 0u)) {
         out->to_ = canon_bin_get_str(&p);
     } else {
@@ -781,7 +781,7 @@ static refs_d_plain void refs_d_fill_refs_Node(const uint8_t *b, const uint8_t *
     uint32_t n1;
     uint32_t n2;
     uint32_t n3;
-    out->has_[0] = (uint8_t)((canon_bin_bit(bits, 0u) ? 1u : 0u) | (canon_bin_bit(bits, 1u) ? 2u : 0u) | (canon_bin_bit(bits, 2u) ? 4u : 0u) | (canon_bin_bit(bits, 3u) ? 8u : 0u) | (canon_bin_bit(bits, 4u) ? 16u : 0u));
+    out->has_[0] = (uint8_t)canon_bin_bits(bits, 0u, 0x1fu);
     if (canon_bin_bit(bits, 0u)) {
         out->next_ = canon_bin_get_str(&p);
     } else {
@@ -936,7 +936,7 @@ static void refs_d_fill_refs_Post(const uint8_t *b, const uint8_t **pp, refs_Pos
     const uint8_t *bits = p;
     p += 1u;
     (void)b;
-    out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
+    out->has_[0] = (uint8_t)canon_bin_bits(bits, 0u, 0x01u);
     out->code = (int32_t)canon_bin_get_svarint(&p);
     if (canon_bin_bit(bits, 0u)) {
         out->next_ = (refs_PostId)(int32_t)canon_bin_get_svarint(&p);
@@ -985,7 +985,7 @@ static void refs_d_fill_refs_Peer(const uint8_t *b, const uint8_t **pp, refs_Pee
     const uint8_t *bits = p;
     p += 1u;
     (void)b;
-    out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
+    out->has_[0] = (uint8_t)canon_bin_bits(bits, 0u, 0x01u);
     out->post = (refs_PostId)(int32_t)canon_bin_get_svarint(&p);
     if (canon_bin_bit(bits, 0u)) {
         out->peer_ = (refs_PostId)(int32_t)canon_bin_get_svarint(&p);
@@ -1032,7 +1032,7 @@ static void refs_d_fill_refs_Den(const uint8_t *b, const uint8_t **pp, refs_DenV
     const uint8_t *bits = p;
     p += 1u;
     (void)b;
-    out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
+    out->has_[0] = (uint8_t)canon_bin_bits(bits, 0u, 0x01u);
     (void)own_BeastId_FromWire(canon_bin_get_str(&p), &out->beast);
     if (canon_bin_bit(bits, 0u)) {
         (void)own_BeastId_FromWire(canon_bin_get_str(&p), &out->near_);
@@ -1110,7 +1110,7 @@ static void refs_d_fill_refs_Mile(const uint8_t *b, const uint8_t **pp, refs_Mil
     const uint8_t *bits = p;
     p += 1u;
     (void)b;
-    out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
+    out->has_[0] = (uint8_t)canon_bin_bits(bits, 0u, 0x01u);
     out->n = (int64_t)canon_bin_get_svarint(&p);
     if (canon_bin_bit(bits, 0u)) {
         out->back_ = (int64_t)canon_bin_get_svarint(&p);
@@ -1152,7 +1152,7 @@ static void refs_d_fill_refs_Seat(const uint8_t *b, const uint8_t **pp, refs_Sea
     const uint8_t *bits = p;
     p += 1u;
     (void)b;
-    out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
+    out->has_[0] = (uint8_t)canon_bin_bits(bits, 0u, 0x01u);
     out->n = (uint64_t)canon_bin_get_uvarint(&p);
     if (canon_bin_bit(bits, 0u)) {
         out->back_ = (uint64_t)canon_bin_get_uvarint(&p);
@@ -1193,7 +1193,7 @@ static void refs_d_fill_refs_Road(const uint8_t *b, const uint8_t **pp, refs_Roa
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
     p += 1u;
-    out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
+    out->has_[0] = (uint8_t)canon_bin_bits(bits, 0u, 0x01u);
     out->town = canon_bin_get_str(&p);
     if (canon_bin_bit(bits, 0u)) {
         out->on_ = canon_bin_get_str(&p);

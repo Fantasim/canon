@@ -311,7 +311,7 @@ static void coded_d_fill_coded_Reward(const uint8_t *b, const uint8_t **pp, code
     const uint8_t *bits = p;
     p += 1u;
     (void)b;
-    out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
+    out->has_[0] = (uint8_t)canon_bin_bits(bits, 0u, 0x01u);
     out->n = (int64_t)canon_bin_get_svarint(&p);
     out->badge = (coded_BadgeId)(uint16_t)canon_bin_get_uvarint(&p);
     if (canon_bin_bit(bits, 0u)) {

@@ -452,6 +452,7 @@ const (
 	binZeroCallFormat, binZeroPartCallFormat                   = "%s(b, &%s);", "    %s(b, out);\n"
 	binHereFormat, binBitsHere, binSkipBytesFormat             = "const uint8_t *p = %s;", "    const uint8_t *bits = p;\n", "p += %du;"
 	binHasSetFormat, binBitOr                                  = "out->%s[%d] = (uint8_t)%s;", " | "
+	binMaskedFormat, binRightFormat, binLeftFormat             = "canon_bin_bits(bits, %du, 0x%02xu)", "(%s >> %d)", "(%s << %d)"
 	binEmptyFormat                                             = "canon_c_str(%s, 0u, 0u)"
 	binSkipCallFormat, binDefineCallFormat, binFoundCallFormat = "%s(&p%s)", "%s(%s, %s, &%s)", "%s(%s, &%s)"
 	binSelectorVar, binLiteralAtFormat                         = "s", "%s(%du + s - 1u)"

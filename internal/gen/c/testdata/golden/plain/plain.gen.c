@@ -426,8 +426,8 @@ static void plain_d_fill_plain_Maybe(const uint8_t *b, const uint8_t **pp, plain
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
     p += 2u;
-    out->has_[0] = (uint8_t)((canon_bin_bit(bits, 0u) ? 1u : 0u) | (canon_bin_bit(bits, 2u) ? 2u : 0u) | (canon_bin_bit(bits, 3u) ? 4u : 0u) | (canon_bin_bit(bits, 4u) ? 8u : 0u) | (canon_bin_bit(bits, 5u) ? 16u : 0u) | (canon_bin_bit(bits, 6u) ? 32u : 0u) | (canon_bin_bit(bits, 7u) ? 64u : 0u) | (canon_bin_bit(bits, 8u) ? 128u : 0u));
-    out->has_[1] = (uint8_t)((canon_bin_bit(bits, 10u) ? 1u : 0u) | (canon_bin_bit(bits, 11u) ? 2u : 0u));
+    out->has_[0] = (uint8_t)(canon_bin_bits(bits, 0u, 0x01u) | (canon_bin_bits(bits, 0u, 0xfcu) >> 1) | (canon_bin_bits(bits, 1u, 0x01u) << 7));
+    out->has_[1] = (uint8_t)(canon_bin_bits(bits, 1u, 0x0cu) >> 2);
     out->b_ = canon_bin_bit(bits, 1u);
     if (canon_bin_bit(bits, 2u)) {
         out->i_ = (int64_t)canon_bin_get_svarint(&p);
@@ -520,7 +520,7 @@ static void plain_d_fill_plain_Sparse(const uint8_t *b, const uint8_t **pp, plai
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
     p += 1u;
-    out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
+    out->has_[0] = (uint8_t)canon_bin_bits(bits, 0u, 0x01u);
     out->n = (uint16_t)canon_bin_get_uvarint(&p);
     plain_d_fill_plain_Maybe(b, &p, &out->m);
     if (canon_bin_bit(bits, 0u)) {

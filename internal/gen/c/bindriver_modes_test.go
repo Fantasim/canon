@@ -231,7 +231,7 @@ func TestCBinDriverPlanted(t *testing.T) {
 		{"the reader swaps two fields", "plain.bounds", "", plant{"plain/plain.gen.c",
 			"out->above = (int64_t)canon_bin_get_svarint(&p);\n    out->below = ", "out->below = (int64_t)canon_bin_get_svarint(&p);\n    out->above = "}},
 		{"the reader loses an element", "vec.misc", "", plant{"vec/vec.gen.c", "cur->n_ = m.n_;", "cur->n_ = m.n_ - 1u;"}},
-		{"the reader reads another presence", "plain.sparse", "", plant{"plain/plain.gen.c", "(canon_bin_bit(bits, 2u) ? 2u : 0u)", "(canon_bin_bit(bits, 3u) ? 2u : 0u)"}},
+		{"the reader reads another presence", "plain.sparse", "", plant{"plain/plain.gen.c", "(canon_bin_bits(bits, 0u, 0xfcu) >> 1)", "(canon_bin_bits(bits, 0u, 0xf8u) >> 1) | (canon_bin_bits(bits, 0u, 0x08u) >> 2)"}},
 		{"the reader finds another row", "coded.badges", "ERR addr 1\n", plant{"coded/coded.gen.c",
 			"return canon_bin_find_int(&k, (int64_t)id, " + found, "{ const bool met = canon_bin_find_int(&k, (int64_t)id, " + found + " out->i_ = 0u; return met; }"}},
 		{"the reader gets another row", "coded.badges", "ERR addr 0\n", plant{"coded/coded.gen.c",

@@ -708,7 +708,7 @@ static void single_d_fill_single_Maybe(const uint8_t *b, const uint8_t **pp, sin
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
     p += 1u;
-    out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
+    out->has_[0] = (uint8_t)canon_bin_bits(bits, 0u, 0x01u);
     if (canon_bin_bit(bits, 0u)) {
         single_d_fill_single_Cell(b, &p, &out->n_);
     } else {
@@ -721,7 +721,7 @@ static void single_d_fill_single_Each(const uint8_t *b, const uint8_t **pp, sing
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
     p += 1u;
-    out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
+    out->has_[0] = (uint8_t)canon_bin_bits(bits, 0u, 0x01u);
     out->only = (single_Only)canon_bin_get_uvarint(&p);
     out->coin = single_Coin_Member((size_t)canon_bin_get_uvarint(&p));
     switch ((uint32_t)canon_bin_get_uvarint(&p)) {

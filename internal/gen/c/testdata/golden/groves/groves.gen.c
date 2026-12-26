@@ -1575,7 +1575,7 @@ static void groves_d_fill_trees_Dir(const uint8_t *b, const uint8_t **pp, trees_
     const uint8_t *bits = p;
     if (!canon_bin_pass(&p, end, 1u)) CANON_C_TRAP();
     uint32_t n1;
-    out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
+    out->has_[0] = (uint8_t)canon_bin_bits(bits, 0u, 0x01u);
     {
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->by.p_ = p;
@@ -1637,7 +1637,7 @@ static void groves_d_fill_trees_Part(const uint8_t *b, const uint8_t **pp, trees
     const uint8_t *bits = p;
     if (!canon_bin_pass(&p, end, 1u)) CANON_C_TRAP();
     (void)b;
-    out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
+    out->has_[0] = (uint8_t)canon_bin_bits(bits, 0u, 0x01u);
     out->name = canon_bin_take_str(&p, end);
     if (canon_bin_bit(bits, 0u)) {
         out->made_.p_ = p;
@@ -1655,7 +1655,7 @@ static void groves_d_fill_groves_Grove(const uint8_t *b, const uint8_t **pp, gro
     const uint8_t *bits = p;
     p += 1u;
     uint32_t n1;
-    out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
+    out->has_[0] = (uint8_t)canon_bin_bits(bits, 0u, 0x01u);
     groves_d_fill_trees_Tree(b, &p, &out->tree, end, words, left);
     {
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
@@ -1726,7 +1726,7 @@ static void groves_d_fill_trees_Expr_sum(const uint8_t *b, const uint8_t **pp, t
     const uint8_t *bits = p;
     if (!canon_bin_pass(&p, end, 1u)) CANON_C_TRAP();
     uint32_t n1;
-    out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
+    out->has_[0] = (uint8_t)canon_bin_bits(bits, 0u, 0x01u);
     {
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->terms.p_ = p;
@@ -1749,7 +1749,7 @@ static void groves_d_fill_trees_Expr_neg(const uint8_t *b, const uint8_t **pp, t
     const uint8_t *bits = p;
     if (!canon_bin_pass(&p, end, 1u)) CANON_C_TRAP();
     (void)b;
-    out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
+    out->has_[0] = (uint8_t)canon_bin_bits(bits, 0u, 0x01u);
     if (canon_bin_bit(bits, 0u)) {
         out->of_.p_ = p;
         if (!groves_d_skip_trees_Expr(&p, end, words, left)) CANON_C_TRAP();
@@ -1851,7 +1851,7 @@ static void groves_d_fill_trees_Machine(const uint8_t *b, const uint8_t **pp, tr
     if (!canon_bin_pass(&p, end, 1u)) CANON_C_TRAP();
     uint32_t n1;
     uint32_t n3;
-    out->has_[0] = (uint8_t)((canon_bin_bit(bits, 0u) ? 1u : 0u) | (canon_bin_bit(bits, 1u) ? 2u : 0u));
+    out->has_[0] = (uint8_t)canon_bin_bits(bits, 0u, 0x03u);
     {
         if (!canon_bin_next_count(&p, end, &n1)) CANON_C_TRAP();
         out->parts.p_ = p;

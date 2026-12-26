@@ -156,7 +156,7 @@ static void hollow_d_fill_hollow_Bits(const uint8_t *b, const uint8_t **pp, holl
     const uint8_t *bits = p;
     p += 1u;
     (void)b;
-    out->has_[0] = (uint8_t)((canon_bin_bit(bits, 0u) ? 1u : 0u) | (canon_bin_bit(bits, 1u) ? 2u : 0u));
+    out->has_[0] = (uint8_t)canon_bin_bits(bits, 0u, 0x03u);
     *pp = p;
 }
 
@@ -169,7 +169,7 @@ static void hollow_d_fill_hollow_Frame(const uint8_t *b, const uint8_t **pp, hol
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
     p += 1u;
-    out->has_[0] = (uint8_t)((canon_bin_bit(bits, 0u) ? 1u : 0u) | (canon_bin_bit(bits, 1u) ? 2u : 0u));
+    out->has_[0] = (uint8_t)canon_bin_bits(bits, 0u, 0x03u);
     out->n = (int64_t)canon_bin_get_svarint(&p);
     p += 2u;
     if (canon_bin_bit(bits, 0u)) {

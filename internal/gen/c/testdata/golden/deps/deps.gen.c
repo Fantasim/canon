@@ -490,7 +490,7 @@ static void deps_d_fill_deps_Near(const uint8_t *b, const uint8_t **pp, deps_Nea
     const uint8_t *bits = p;
     p += 1u;
     (void)b;
-    out->has_[0] = (uint8_t)((canon_bin_bit(bits, 0u) ? 1u : 0u) | (canon_bin_bit(bits, 2u) ? 2u : 0u));
+    out->has_[0] = (uint8_t)(canon_bin_bits(bits, 0u, 0x01u) | (canon_bin_bits(bits, 0u, 0x04u) >> 1));
     out->kind = (deps_Kind)canon_bin_get_uvarint(&p);
     if (canon_bin_bit(bits, 0u)) {
         switch ((uint32_t)canon_bin_get_uvarint(&p)) {
@@ -763,7 +763,7 @@ static void deps_d_fill_deps_Where(const uint8_t *b, const uint8_t **pp, deps_Wh
     const uint8_t *bits = p;
     p += 1u;
     (void)b;
-    out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
+    out->has_[0] = (uint8_t)canon_bin_bits(bits, 0u, 0x01u);
     out->kind = (deps_Kind)canon_bin_get_uvarint(&p);
     if (canon_bin_bit(bits, 0u)) {
         out->other_ = (deps_Other)canon_bin_get_uvarint(&p);
@@ -777,7 +777,7 @@ static void deps_d_fill_deps_Outer(const uint8_t *b, const uint8_t **pp, deps_Ou
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
     p += 1u;
-    out->has_[0] = (uint8_t)(canon_bin_bit(bits, 1u) ? 1u : 0u);
+    out->has_[0] = (uint8_t)(canon_bin_bits(bits, 0u, 0x02u) >> 1);
     out->first = canon_bin_bit(bits, 0u);
     if (canon_bin_bit(bits, 1u)) {
         out->n_ = (int64_t)canon_bin_get_svarint(&p);
@@ -793,7 +793,7 @@ static void deps_d_fill_deps_Down(const uint8_t *b, const uint8_t **pp, deps_Dow
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
     p += 1u;
-    out->has_[0] = (uint8_t)((canon_bin_bit(bits, 0u) ? 1u : 0u) | (canon_bin_bit(bits, 1u) ? 2u : 0u));
+    out->has_[0] = (uint8_t)canon_bin_bits(bits, 0u, 0x03u);
     out->n = (int8_t)canon_bin_get_svarint(&p);
     deps_d_fill_deps_Where(b, &p, &out->at);
     if (canon_bin_bit(bits, 0u)) {
@@ -895,7 +895,7 @@ static void deps_d_fill_deps_Behind(const uint8_t *b, const uint8_t **pp, deps_B
     const uint8_t *bits = p;
     p += 1u;
     (void)b;
-    out->has_[0] = (uint8_t)(canon_bin_bit(bits, 0u) ? 1u : 0u);
+    out->has_[0] = (uint8_t)canon_bin_bits(bits, 0u, 0x01u);
     out->to = canon_bin_get_str(&p);
     if (canon_bin_bit(bits, 0u)) {
         switch ((uint32_t)canon_bin_get_uvarint(&p)) {
@@ -1004,7 +1004,7 @@ static void deps_d_fill_deps_Gone(const uint8_t *b, const uint8_t **pp, deps_Gon
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
     p += 1u;
-    out->has_[0] = (uint8_t)((canon_bin_bit(bits, 0u) ? 1u : 0u) | (canon_bin_bit(bits, 1u) ? 2u : 0u) | (canon_bin_bit(bits, 2u) ? 4u : 0u) | (canon_bin_bit(bits, 4u) ? 8u : 0u) | (canon_bin_bit(bits, 5u) ? 16u : 0u));
+    out->has_[0] = (uint8_t)(canon_bin_bits(bits, 0u, 0x07u) | (canon_bin_bits(bits, 0u, 0x30u) >> 1));
     if (canon_bin_bit(bits, 0u)) {
         out->k_ = (deps_Kind)canon_bin_get_uvarint(&p);
     } else {

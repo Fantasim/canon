@@ -770,7 +770,7 @@ static void features_binary_d_fill_features_binary_Row(const uint8_t *b, const u
     const uint8_t *p = *pp;
     const uint8_t *bits = p;
     p += 1u;
-    out->has_[0] = (uint8_t)((canon_bin_bit(bits, 0u) ? 1u : 0u) | (canon_bin_bit(bits, 1u) ? 2u : 0u) | (canon_bin_bit(bits, 2u) ? 4u : 0u));
+    out->has_[0] = (uint8_t)canon_bin_bits(bits, 0u, 0x07u);
     out->n = (int64_t)canon_bin_get_svarint(&p);
     out->small = (int64_t)canon_bin_get_svarint(&p);
     out->wide = (int64_t)canon_bin_get_svarint(&p);
@@ -1455,7 +1455,7 @@ static void features_binary_d_fill_features_binary_Item(const uint8_t *b, const 
     const uint8_t *bits = p;
     p += 2u;
     uint32_t n1;
-    out->has_[0] = (uint8_t)((canon_bin_bit(bits, 0u) ? 1u : 0u) | (canon_bin_bit(bits, 1u) ? 2u : 0u) | (canon_bin_bit(bits, 2u) ? 4u : 0u) | (canon_bin_bit(bits, 3u) ? 8u : 0u) | (canon_bin_bit(bits, 4u) ? 16u : 0u) | (canon_bin_bit(bits, 5u) ? 32u : 0u) | (canon_bin_bit(bits, 6u) ? 64u : 0u) | (canon_bin_bit(bits, 7u) ? 128u : 0u));
+    out->has_[0] = (uint8_t)canon_bin_bits(bits, 0u, 0xffu);
     out->title = canon_bin_get_str(&p);
     out->rarity = (features_binary_Rarity)canon_bin_get_uvarint(&p);
     out->grade = features_binary_Grade_Member((size_t)canon_bin_get_uvarint(&p));
