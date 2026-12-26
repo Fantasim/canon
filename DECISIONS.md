@@ -9558,7 +9558,9 @@ round 2", "PS1 review", "PS2 round 2"):
      `Rename` of the entry away from the word ends the ambiguity and the word is the name in scope again. A word in error
      that a later op of the same request gives a meaning may still name another value than before, where a computed type
      reads it (`Rename` then `AddEntry` of the same key): a documented limit until v0.6 (owed 65). A word is ambiguous
-     whatever limit cuts the findings a call returns, and in a translated text, where T2 reports it as `E1703`, as elsewhere.
+     whatever limit cuts the findings a call returns, and in a translated text, where T2 reports it as `E1703`, as elsewhere:
+     the checker records the word where it reports the ambiguity (`check.Info.Ambiguous`, additive under
+     IMPLEMENTATION-PLAN.md §4's rule, as 470's), and a valid word beside another error is rewritten as any other.
      Where the ambiguity leaves the entry's root without a value (a `ref`, or a list of them), the `Rename` is refused as
      before: no value can be computed (R7). Reason: `AddEntry solo`
      then `Rename` of `solo` to `duo` in one edit rewrote a comprehension's own variable to `duo`, so a value changed with

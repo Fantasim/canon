@@ -765,6 +765,7 @@ type Info struct {
     BrokenTranslations map[*syntax.TranslationEntry]bool // translation entries holding an error (I18N T2; ADR-0009)
     NameKeys   map[*syntax.Ident]*types.Collection  // a bare name keying an entry: a map literal's `name:`, an amend line's `.k`; the collection the same name as a value gets in Keys (DECISIONS 470, 456)
     RefusedEmits map[*syntax.EmitDecl]bool          // emits E8002 refuses, which stage E leaves out (CODEGEN.md §2.1, 612)
+    Ambiguous  map[syntax.Node]bool                 // bare words reported ambiguous, E2101 or a translated text's E1703 (additive, DECISIONS 800)
 }
 
 func (i *Info) ObjectOf(n syntax.Node) Object   // an *Ident in Defs or NameUses, an *IdentExpr in Uses; else nil; NameKeys names a collection, not an object, and ObjectOf does not read it
