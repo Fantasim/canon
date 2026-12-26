@@ -13,13 +13,17 @@ import (
 	"github.com/fantasim/canonlang/internal/testkit/libfuzz"
 )
 
-// ADR-0027 §15.2: the dictionary stands before the directories, and the merge takes the same bounds into the kept one.
+// ADR-0027 §15.2: the run's flags, the dictionary last of them, then the corpus and the seeds.
 func TestArgs(t *testing.T) {
 	t.Parallel()
-	r := libfuzz.Run{Work: "w", Dict: "d.dict", MaxLen: 1, Jobs: 1, Total: time.Second}
-	args := r.Args()
-	if want := []string{"-dict=d.dict", filepath.Join("w", "corpus"), filepath.Join("w", "seeds")}; !slices.Equal(args[len(args)-len(want):], want) {
-		t.Errorf("args %q", args)
+	r := libfuzz.Run{Work: "w", Dict: "d.dict", MaxLen: 4096, Jobs: libfuzz.Jobs, Total: 10 * time.Minute}
+	want := []string{
+		"-max_len=4096", "-timeout=10", "-rss_limit_mb=2048", "-jobs=2", "-workers=2", "-max_total_time=600",
+		"-print_final_stats=1", "-artifact_prefix=w" + string(filepath.Separator), "-dict=d.dict",
+		filepath.Join("w", "corpus"), filepath.Join("w", "seeds"),
+	}
+	if got := libfuzz.Args(r); !slices.Equal(got, want) {
+		t.Errorf("args %q, want %q", got, want)
 	}
 }
 

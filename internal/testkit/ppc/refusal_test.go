@@ -49,6 +49,7 @@ func TestRefusals(t *testing.T) {
 		{"bcctr's reserved bits", []uint32{xForm{opXL, 20, 0, 16, xlBcctr, 0}.word()}, errUnknown, "reserved bit"},
 		{"isync with a register", []uint32{xForm{opXL, 0, 1, 0, xlIsync, 0}.word()}, errUnknown, "reserved bit"},
 		{"sync's reserved field", []uint32{xForm{opX, 4, 0, 0, xSync, 0}.word()}, errUnknown, "reserved bit"},
+		{"sync with L=3", []uint32{xForm{opX, 3, 0, 0, xSync, 0}.word()}, errUnknown, "reserved bit"},
 		{"sync with a register", []uint32{xForm{opX, 0, 0, 1, xSync, 0}.word()}, errUnknown, "reserved bit"},
 		{"eieio with a register", []uint32{xForm{opX, 1, 0, 0, xEieio, 0}.word()}, errUnknown, "reserved bit"},
 		{"dcbf with an rD", []uint32{xForm{opX, 1, 0, 3, xDcbf, 0}.word()}, errUnknown, "reserved bit"},

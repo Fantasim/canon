@@ -16,7 +16,7 @@ type byteName struct {
 	stars int
 }
 
-// ByteReads are the reads through a pointer to bytes in the generated C text, header the runtime's (ADR-0031 §5.4).
+// ByteReads are the reads through a pointer to bytes in the generated C text, header the runtime's; a text scan, which `(q)[0]` or `i[q]` passes (ADR-0031 §5.4).
 func ByteReads(header, text string) []string {
 	code := cppruntime.Code(text)
 	members := distinct(append(byteNames(cppruntime.Code(header)), byteNames(code)...))

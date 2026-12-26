@@ -69,7 +69,7 @@ func (b *binBuilt) corpus(t *testing.T, x *binExe, recs []verdictRec) []driven {
 	var out []driven
 	values := x.values(t)
 	if names := b.unwritten(x.p.Name, values); len(names) != 0 {
-		t.Logf(noBinFmt, names)
+		t.Errorf(noBinFmt, names)
 	}
 	for _, v := range values {
 		bv, ok := b.valueOf(x.p.Name, v.Name)

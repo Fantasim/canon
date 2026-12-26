@@ -22,6 +22,7 @@ import (
 	"github.com/fantasim/canonlang/internal/testkit/cc"
 	"github.com/fantasim/canonlang/internal/testkit/cxx"
 	"github.com/fantasim/canonlang/internal/testkit/fixture"
+	"github.com/fantasim/canonlang/internal/testkit/must"
 	"github.com/fantasim/canonlang/internal/testkit/progen"
 )
 
@@ -146,7 +147,12 @@ func TestBinCShares(t *testing.T) {
 
 // The Makefile's BIN_READERS_N, FUZZ_BINARY_N and PROGEN_SEEDS, which binRunSizes and binNightlySeeds copy.
 func TestBinMakefileCopies(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the Makefile asks a POSIX shell")
+	}
 	ask := func(name string) string {
+		t.Setenv(name, "") // `?=` yields to the environment: the Makefile's own value is read
+		must.NoError(t, os.Unsetenv(name))
 		return fixture.AskMake(t, makefilePath, filepath.Dir(makefilePath), "$("+name+")")
 	}
 	words := func(n ...uint64) string { return strings.Trim(fmt.Sprint(n), "[]") }

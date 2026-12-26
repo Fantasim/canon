@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"runtime"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/fantasim/canonlang/internal/ir"
@@ -24,16 +25,22 @@ var cReaderPlants = []struct {
 	{"a dump that skips a field", cPlant{"binary_driver.c", "put_i((long long)(w->small));", ";"}, false},
 }
 
-// caughtByStopping reports err a driver's stop that catches a plant marked as trapping.
-func caughtByStopping(traps bool, err error) bool { return traps && errors.Is(err, bindiff.ErrDriver) }
+// trappedText is what a C driver that the reader trapped writes (internal/gen/c's driver).
+const trappedText = "the reader trapped"
+
+// caughtByStopping reports err the reader's trap, which catches a plant marked as trapping.
+func caughtByStopping(traps bool, err error) bool {
+	return traps && errors.Is(err, bindiff.ErrDriver) && strings.Contains(err.Error(), trappedText)
+}
 
 // ADR-0028 §9.6: a driver that stops catches only a plant marked as trapping; any other stop is the plant's failure.
 func TestCaughtByStopping(t *testing.T) {
-	stop := fmt.Errorf("a file: %w", bindiff.ErrDriver)
+	stop := fmt.Errorf("a file: %w: %s", bindiff.ErrDriver, trappedText)
+	exit := fmt.Errorf("a file: %w: exit status 1", bindiff.ErrDriver)
 	for _, c := range []struct {
 		traps, want bool
 		err         error
-	}{{true, true, stop}, {false, false, stop}, {true, false, nil}, {true, false, errors.New("other")}} {
+	}{{true, true, stop}, {false, false, stop}, {true, false, nil}, {true, false, errors.New(trappedText)}, {true, false, exit}} {
 		if got := caughtByStopping(c.traps, c.err); got != c.want {
 			t.Errorf("traps %v, %v: %v", c.traps, c.err, got)
 		}

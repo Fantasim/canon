@@ -31,8 +31,8 @@ func (r Run) limits() []string {
 	return []string{maxLenFlag + strconv.Itoa(r.MaxLen), timeoutFlag + strconv.Itoa(timeoutSeconds), rssFlag + strconv.Itoa(rssLimitMB)}
 }
 
-// Args are the fuzzer's flags and directories: the corpus, then the seeds.
-func (r Run) Args() []string {
+// args are the fuzzer's flags and directories: the corpus, then the seeds.
+func (r Run) args() []string {
 	out := append(r.limits(),
 		jobsFlag+strconv.Itoa(r.Jobs), workersFlag+strconv.Itoa(r.Jobs), totalFlag+strconv.Itoa(int(r.Total.Seconds())),
 		statsFlag, artifactFlag+r.Work+string(filepath.Separator))
@@ -46,7 +46,7 @@ func (r Run) Args() []string {
 // its time.
 func (r Run) Fuzz(t testing.TB) {
 	t.Helper()
-	out, err := r.execute(r.Total+Margin, r.Args())
+	out, err := r.execute(r.Total+Margin, r.args())
 	t.Logf("%s", out)
 	if err != nil {
 		t.Fatal(r.Failure(err))

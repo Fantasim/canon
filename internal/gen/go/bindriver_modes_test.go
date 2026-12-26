@@ -164,18 +164,23 @@ type bdAllocRun struct {
 // bdAllocAttempts is how many times the alloc mode measures a file: a loaded machine adds allocations of its own to runtime.MemStats, so the least of the attempts is the file's (as testdata/binread/drvq/main.go measures).
 const bdAllocAttempts = 3
 
-// bdAllocAgain is how many times a file past its bound is measured again after the warm-up in a process of its own (as golden's allocWithin): the runtime allocates now and then beside a reader, a reader's own excess is there each time.
+// bdAllocAgain is how many times a file past its bound is measured again after the warm-up in a process of its own (as golden's allocWithin): the runtime allocates now and then beside a reader, and an excess that depends on the files opened before is measured alone and passes.
 const bdAllocAgain = 2
 
-// bdRemeasured is first, or, past most, what measure gives when run again, up to bdAllocAgain times, until one is within most.
-func bdRemeasured(most, first uint64, measure func() uint64) uint64 {
-	for again := 0; first > most && again < bdAllocAgain; again++ {
-		first = measure()
+// bdRemeasured is blk's bytes, or, past most, those of file i measured again, up to bdAllocAgain times, until within most; a verdict other than blk's is an error.
+func bdRemeasured(i int, most uint64, blk bindiff.Alloc, measure func() bindiff.Alloc) (uint64, error) {
+	bytes := blk.Bytes
+	for again := 0; bytes > most && again < bdAllocAgain; again++ {
+		got := measure()
+		if got.OK != blk.OK || got.Err != blk.Err {
+			return bytes, fmt.Errorf(bdVerdictChanged, i, blk.OK, blk.Err, got.OK, got.Err)
+		}
+		bytes = got.Bytes
 	}
-	return first
+	return bytes, nil
 }
 
-// BINARY.md §7: a file past its bound once is judged by a run of its own; one past it every time still fails.
+// BINARY.md §6 (one verdict per bytes), §7: a file past its bound once is judged by a run of its own, whose verdict must be the same; one past it every time still fails.
 func TestBdRemeasured(t *testing.T) {
 	const bound = 512
 	for _, c := range []struct {
@@ -184,16 +189,23 @@ func TestBdRemeasured(t *testing.T) {
 		later []uint64
 		want  uint64
 		runs  int
+		// refused is the run again that gives another verdict, 0 for none.
+		refused int
 	}{
-		{"within", 300, nil, 300, 0},
-		{"noise once", 5624, []uint64{300}, 300, 1},
-		{"noise twice", 5624, []uint64{5000, 300}, 300, 2},
-		{"past every time", 5624, []uint64{5000, 4000, 300}, 4000, bdAllocAgain},
+		{"within", 300, nil, 300, 0, 0},
+		{"noise once", 5624, []uint64{300}, 300, 1, 0},
+		{"noise twice", 5624, []uint64{5000, 300}, 300, 2, 0},
+		{"past every time", 5624, []uint64{5000, 4000, 300}, 4000, bdAllocAgain, 0},
+		{"refused when alone", 5624, []uint64{300}, 5624, 1, 1},
+		{"refused the second time", 5624, []uint64{5000, 300}, 5000, 2, 2},
 	} {
 		runs := 0
-		got := bdRemeasured(bound, c.first, func() uint64 { runs++; return c.later[runs-1] })
-		if got != c.want || runs != c.runs {
-			t.Errorf("%s: %d bytes in %d runs again, want %d in %d", c.name, got, runs, c.want, c.runs)
+		got, err := bdRemeasured(1, bound, bindiff.Alloc{OK: true, Bytes: c.first}, func() bindiff.Alloc {
+			runs++
+			return bindiff.Alloc{OK: runs != c.refused, Bytes: c.later[runs-1]}
+		})
+		if got != c.want || runs != c.runs || (err != nil) != (c.refused != 0) {
+			t.Errorf("%s: %d bytes in %d runs again, %v, want %d in %d", c.name, got, runs, err, c.want, c.runs)
 		}
 	}
 }
@@ -284,11 +296,14 @@ func (r bdAllocRun) problems(t *testing.T) []string {
 		if !blk.OK {
 			most += refusalCopies*uint64(len(blk.Err)) + refusalArgs
 		}
-		blk.Bytes = bdRemeasured(most, blk.Bytes, func() uint64 {
+		bytes, err := bdRemeasured(i, most, blk, func() bindiff.Alloc {
 			alone, _ := bdAlloc(t, r.exe, []diffFile{r.files[0], f})
-			return alone[len(alone)-1].Bytes
+			return alone[len(alone)-1]
 		})
-		if blk.Bytes > most {
+		if err != nil {
+			out = append(out, fmt.Sprintf("%s %s: %v", f.value, f.name, err))
+		}
+		if blk.Bytes = bytes; blk.Bytes > most {
 			out = append(out, fmt.Sprintf("%s %s: %d bytes allocated, past n × S plus a refusal's rendering = %d", f.value, f.name, blk.Bytes, most))
 		}
 	}
