@@ -109,7 +109,10 @@ func Apply(ctx context.Context, env Env, base *Snapshot, req Request) (*Plan, er
 	if err != nil {
 		return nil, refusal(err)
 	}
-	undo, err := a.checkedUndo(kept, p.Touched)
+	undo := kept
+	if len(p.Unparsed) == 0 { // else the plan is refused for the file, before any check of its Undo (E21; DECISIONS 485)
+		undo, err = a.checkedUndo(kept, p.Touched)
+	}
 	p.asked = asked{ops: req.Ops, paths: a.opPaths, scope: a.selected, unvalued: base.unvaluedOf(undo)}
 	if err != nil {
 		return nil, p.asked.undoRefusal(err)

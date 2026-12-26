@@ -34,6 +34,34 @@ func TestOwnWholePastTheCut(t *testing.T) {
 	}
 }
 
+// API.md F7, E11 (DECISIONS 800): Whole reads every finding of a package past Options.MaxFindings and leaves the cut its bag
+// reports as it was; of a package the analysis only imports it reads none, as Bag.
+func TestWholePastTheCut(t *testing.T) {
+	const wrong = "/// X.\nlet x: Int(1..) = 0\n\n/// Y.\nlet y: Int(1..) = 0\n"
+	fsys := roFS{
+		"law/project.canon": srcFile("project acme {\n  canon: \"0.2\"\n}\n"),
+		"law/a/a.canon":     srcFile("/// A.\npackage a\n\nimport b\n\n" + wrong + "\n/// Z.\nlet z: Int = b.x\n"),
+		"law/b/b.canon":     srcFile("/// B.\npackage b\n\n" + wrong),
+	}
+	p, err := Open(fsys, "/law", Options{MaxFindings: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	a, err := p.Analyze(context.Background(), []string{"a"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if whole := a.Whole("a"); len(whole) != 2 {
+		t.Errorf("Whole: %v, want both findings of a", whole)
+	}
+	if kept := a.Bag("a").Findings(); len(kept) != 1 {
+		t.Errorf("a's bag after Whole keeps %d, want its cut of 1", len(kept))
+	}
+	if whole := a.Whole("b"); len(whole) != 0 || a.Bag("b") != nil {
+		t.Errorf("Whole of b, only imported: %v, want none", whole)
+	}
+}
+
 // API.md F7, R2 (DECISIONS 196, 469): resultWhole is Result's findings uncut, the errors of a
 // package only imported included past its cut, and reading it leaves every bag's cut as it was.
 func TestResultWholeImportedPastTheCut(t *testing.T) {

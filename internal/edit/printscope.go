@@ -59,7 +59,8 @@ func (ws writeScope) names(word string) bool {
 		check.IsBuiltinName(word))
 }
 
-// brought reports word `it` anywhere, or in a view a name it brings or its target defines (DECISIONS 334, 496).
+// brought reports word `it` anywhere, or in a view or a translated text, checked in the scope of what it is the text of (I18N.md
+// T1), a name a view brings or the target defines (DECISIONS 334, 496).
 func (ws writeScope) brought(word string) bool {
 	if check.IsRefinementName(word) {
 		return true
@@ -68,18 +69,21 @@ func (ws writeScope) brought(word string) bool {
 		return false
 	}
 	for _, n := range chainTo(ws.file, ws.file, ws.file.Span(ws.at)) {
-		if vd, isView := n.(*syntax.ViewDecl); isView {
-			return check.IsViewName(word) || ws.s.targetDefines(ws.pkg, vd, word)
+		switch x := n.(type) {
+		case *syntax.ViewDecl:
+			return check.IsViewName(word) || x.Type != nil && ws.s.targetDefines(ws.pkg, x.Type.Name, word)
+		case *syntax.TranslationEntry:
+			return check.IsViewName(word) || x.Key != nil && len(x.Key.Parts) > 0 && ws.s.targetDefines(ws.pkg, x.Key.Parts[0].Name, word)
 		}
 	}
 	return false
 }
 
-// targetDefines reports view vd's target defining a field or method word.
-func (s *Snapshot) targetDefines(pkg string, vd *syntax.ViewDecl, word string) bool {
+// targetDefines reports the declaration of pkg named target defining a field or method word.
+func (s *Snapshot) targetDefines(pkg, target, word string) bool {
 	p := s.byPath[pkg]
-	return p != nil && vd.Type != nil && slices.ContainsFunc(p.Decls, func(o check.Object) bool {
-		return o.Name() == vd.Type.Name && o.Decl() != nil && s.definesIn(o.Decl(), word)
+	return p != nil && slices.ContainsFunc(p.Decls, func(o check.Object) bool {
+		return o.Name() == target && o.Decl() != nil && s.definesIn(o.Decl(), word)
 	})
 }
 
@@ -106,8 +110,8 @@ func (ws writeScope) imports(word string) bool {
 	})
 }
 
-// encloses reports a function, lambda or record holding ws's node that declares a parameter, local,
-// field or method named word (steps 2 and 3); every name of its body counts, so a word one may read is quoted.
+// encloses reports a node around ws's that binds word (steps 2 and 3, bindsName), or a function, lambda or
+// record there declaring it anywhere: every name of its body counts, so a word one may read is quoted.
 func (ws writeScope) encloses(word string) bool {
 	if ws.file == nil || ws.at == nil {
 		return false
@@ -118,6 +122,9 @@ func (ws writeScope) encloses(word string) bool {
 			if ws.s.definesIn(n, word) {
 				return true
 			}
+		}
+		if bindsName(n, word) {
+			return true
 		}
 	}
 	return false

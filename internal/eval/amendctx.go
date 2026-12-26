@@ -1,6 +1,8 @@
 package eval
 
 import (
+	"slices"
+
 	"github.com/fantasim/canonlang/internal/eval/std"
 	"github.com/fantasim/canonlang/internal/syntax"
 	"github.com/fantasim/canonlang/internal/types"
@@ -40,23 +42,42 @@ func (r *run) strayed() bool {
 	return true
 }
 
-// instanced reports a type holding an applied record or a dependent type, whose arguments its instance gives (TYPES.md §11.1).
-func (e *Evaluator) instanced(t types.Type) bool {
+// argued reports cx holding what every argument of the applications in t, a load's type, is read from (TYPES.md §11.1).
+func (cx *depCtx) argued(t types.Type) bool {
 	switch x := t.Base().(type) {
 	case *types.AppliedRecord:
-		return true
+		return cx.roots(x.Args)
+	case *types.TypeAppType:
+		return cx.roots(x.Args)
+	case *types.DepUnionType: // its static view, which names no argument
+		return false
 	case *types.OptionalType:
-		return e.instanced(x.Elem)
+		return cx.argued(x.Elem)
 	case *types.LitUnionType:
-		return e.instanced(x.Of)
+		return cx.argued(x.Of)
 	case *types.ListType:
-		return e.instanced(x.Elem)
-	case *types.MapType, *types.DepMapType:
-		return e.dependent(t) || e.instanced(mapValueType(t))
-	case *types.PairType:
-		return e.instanced(x.A) || e.instanced(x.B)
+		return cx.argued(x.Elem)
+	case *types.MapType:
+		return cx.argued(x.Key) && cx.argued(x.Value)
+	case *types.DepMapType: // its binder is bound to each key it decodes
+		return cx.withBinder(x.Binder, &value.None{T: t}, cx.at).argued(x.Value)
 	}
-	return e.dependent(t)
+	return true
+}
+
+// roots reports cx holding the parameter, binder or field each of args starts from.
+func (cx *depCtx) roots(args []*types.Arg) bool {
+	return !slices.ContainsFunc(args, func(a *types.Arg) bool {
+		switch a.Source {
+		case types.ArgParam:
+			return cx.params[a.Param] == nil
+		case types.ArgKey:
+			return cx.binders[a.Binder] == nil
+		case types.ArgField:
+			return len(a.Path) == 0 || cx.rec == nil || a.Path[0].Index >= len(cx.rec.Fields) || cx.rec.Fields[a.Path[0].Index] == nil
+		}
+		return true
+	})
 }
 
 // locStep is the value one segment names in cur and its type, m.dep then where it lands.

@@ -24,7 +24,7 @@ var (
 	ErrBadValue           = errors.New("value does not fit the type")
 	ErrKeyExists          = errors.New("key already exists")
 	ErrStableKey          = errors.New("stable id cannot be removed, renamed or un-retired")
-	ErrNameClash          = errors.New("rename would change what another name refers to")
+	ErrNameClash          = errors.New("would change what another name refers to")
 	ErrNotEditable        = errors.New("value is not editable")
 	ErrStale              = errors.New("sources changed since the base revision")
 	ErrRejected           = errors.New("edit rejected: it produces errors")

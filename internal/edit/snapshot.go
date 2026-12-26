@@ -23,6 +23,7 @@ type Snapshot struct {
 	index  declIndex
 	keys   tableKeys
 	beside refTexts
+	vague  vagueWords
 }
 
 // NewSnapshot is the snapshot of a; a's packages are the ones a path may name.

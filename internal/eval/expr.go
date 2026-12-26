@@ -176,11 +176,11 @@ func evalLoad(r *run, e syntax.Expr, at *vpath) value.Value {
 		r.bug(e)
 		return nil
 	}
-	if r.ev.instanced(r.typeOf(e)) && r.strayed() {
+	le, cx := e.(*syntax.LoadExpr), r.depAt(e)
+	if !cx.argued(r.typeOf(e)) && r.strayed() {
 		return nil
 	}
 	r.voidTrace() // what a load reads is not a value an entry's memo can compare
-	le, cx := e.(*syntax.LoadExpr), r.depAt(e)
 	site := &loadSite{r: r, at: e, coll: r.hint(at), cx: cx, field: cx.scope.of(r.ev.info, le)}
 	return r.load(le, r.typeOf(e), site)
 }

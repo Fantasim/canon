@@ -149,6 +149,7 @@ func (x *opCtx) renameRefs(parent value.Value) ([]Ref, []resolution, error) {
 // judgedRefs are the refs of l a rename rewrites, all but the computed ones, and the keyed-list
 // elements it moves; a ref not editable refuses it (API.md E12; DECISIONS 310, 503).
 func (x *opCtx) judgedRefs(l *refList) ([]Ref, []resolution, error) {
+	l = x.a.snap.named(l)
 	why, moved := x.a.planSide().judge(l)
 	why, err := x.sessionStuck(why, l)
 	if err != nil {
@@ -158,6 +159,13 @@ func (x *opCtx) judgedRefs(l *refList) ([]Ref, []resolution, error) {
 		return nil, nil, &NotEditableError{Reason: why.reason, Layer: why.layer, Refs: stuck}
 	}
 	return slices.DeleteFunc(slices.Clone(l.refs), func(r Ref) bool { return l.computed[r] }), moved, nil
+}
+
+// named is l but the words s reports ambiguous, which a Rename leaves as they are written (API.md E11; DECISIONS 800).
+func (s *Snapshot) named(l *refList) *refList {
+	out := *l
+	out.refs = slices.DeleteFunc(slices.Clone(l.refs), func(r Ref) bool { return s.namesNeither(r.Span) })
+	return &out
 }
 
 // blame is r unless it is ReasonNone, else why; `layered` wins over any other, the more specific (DECISIONS 464).

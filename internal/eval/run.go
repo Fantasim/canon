@@ -31,8 +31,8 @@ type run struct {
 	coll       *collHint
 	reports    *[]CheckReport
 	poisonAt   string
-	poisonRoot Root        // the value poisonAt names
-	poisonSpan source.Span // where the run read it
+	poisonRoot Root // the value poisonAt names, read at poisonSpan
+	poisonSpan source.Span
 	root       *rootState  // the top-level value this run evaluates, if it is one
 	cmp        *comparison // the comparison of the expect being evaluated, if any
 	h          *stdHost
@@ -41,8 +41,8 @@ type run struct {
 	mv         *moves        // what the amendments of this root copied, until settled (settle.go)
 	reads      []value.Value // under a layer, the values of the roots this run read (copies.go)
 	readFrom   map[*rootState]bool
-	dep        *depCtx // what a type argument names in the value being built (params.go)
-	lost       *amending
+	dep        *depCtx          // what a type argument names in the value being built (params.go)
+	lost       *amending        // the amendment whose value it evaluates, its path reaching nothing (amendctx.go)
 	emitted    *[]*diag.Builder // a stage-B run's findings, kept for replay (stageb.go)
 	magic      *Magic           // a view run's magic names (viewexpr.go)
 	outer      *diag.Frame      // a precomputation's frame its findings carry (EVALUATION.md §2.3)

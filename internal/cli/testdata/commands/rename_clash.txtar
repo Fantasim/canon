@@ -46,4 +46,4 @@ let v: Int = f(y: 2)
 [exit 1]
 [stdout]
 [stderr]
-canon: op 0: a:f.x: rename would change what another name refers to: a/a.canon:36:16 would name a:y, declared at a/a.canon:31:6
+canon: op 0: a:f.x: would change what another name refers to: a/a.canon:36:16 would name a:y, declared at a/a.canon:31:6

@@ -83,7 +83,7 @@ func capturedRefused(t *testing.T, name string, files map[string]string, op cano
 		before := sources(m)
 		_, err := p.Edit(context.Background(), canon.Edit{Ops: []canon.Op{op}, AllowErrors: allow})
 		if pe, ok := isErr[*canon.PathError](err, canon.ErrNameClash); !ok || pe.Op != 0 || pe.Path != op.Path || pe.Detail != want {
-			t.Errorf("API.md E3, E35, DECISIONS 790, %s, %s, AllowErrors %v: %v, want ErrNameClash at operation 0, %q", name, op.Kind, allow, err, want)
+			t.Errorf("API.md E3, E35, DECISIONS 798, %s, %s, AllowErrors %v: %v, want ErrNameClash at operation 0, %q", name, op.Kind, allow, err, want)
 		}
 		if !maps.Equal(before, sources(m)) {
 			t.Errorf("API.md E35, %s, %s: a refused edit wrote a file", name, op.Kind)
@@ -91,7 +91,7 @@ func capturedRefused(t *testing.T, name string, files map[string]string, op cano
 	}
 }
 
-// TYPES.md 4.1 step 1, API.md E3, E11, E35; DECISIONS 790: a bare word where a ref is expected names an entry of static key
+// TYPES.md 4.1 step 1, API.md E3, E11, E35; DECISIONS 798: a bare word where a ref is expected names an entry of static key
 // before a name in scope, so an operation that brings a key of a word read as such a name would change a value in silence: an
 // AddEntry, a Rename and a Set of the table are refused, naming the word's place, wherever it stands.
 func TestEditKeyCapturesName(t *testing.T) {
@@ -108,7 +108,7 @@ func TestEditKeyCapturesName(t *testing.T) {
 	}
 }
 
-// API.md E22, E11; DECISIONS 790: an edit whose own Undo would be refused is refused, so one that takes away an entry a word
+// API.md E22, E11; DECISIONS 798: an edit whose own Undo would be refused is refused, so one that takes away an entry a word
 // names, where a name of its scope has that word too, is: the word would name the other value, and the Undo take it back.
 func TestEditKeyUncoversName(t *testing.T) {
 	t.Parallel()
@@ -150,6 +150,40 @@ func TestEditKeyCapturesNoName(t *testing.T) {
 		}
 		if _, err := p.Edit(context.Background(), canon.Edit{Base: res.Revision, Ops: res.Undo, AllowErrors: true}); err != nil {
 			t.Errorf("API.md E22, %s: its Undo: %v", c.name, err)
+		}
+	}
+}
+
+// API.md E3, E19, F7; DECISIONS 798, 800: a word in error is no name's value whatever MaxFindings cuts: the edits that find it
+// so, before the key or with it, are made where the one finding kept is another's, and no key is refused for the word.
+func TestEditKeyWordInErrorPastLimit(t *testing.T) {
+	t.Parallel()
+	add, remove := canon.AddEntry("d:waves", canon.Key("solo"), canon.Obj{}), canon.Remove("d:waves.solo")
+	const param = "fn f(solo: ref waves) -> ref waves { return solo }\nlet named: Int = 1\n"
+	for _, c := range []struct {
+		name, more, decls string
+		op                canon.Op
+		wrong             string // the entries with which the word is in error
+	}{
+		{"a name of another type, a key that repairs it", "", "let solo: Int = 3\nlet named: ref waves = solo\n", add, ""},
+		{"a parameter, a key that makes it ambiguous", "", param, add, "  solo {}\n"},
+		{"an ambiguous parameter, its key taken away", "  solo {}\n", param, remove, "  solo {}\n"},
+	} {
+		files := func(more string) map[string]string {
+			return cutFiles(map[string]string{"project.canon": editLaw["project.canon"], capturedD: capturedWaves + more + "}\n\n" + c.decls})
+		}
+		cutHides(t, c.name, files(c.wrong), nil, diag.E2101.Def().Code, diag.E3027.Def().Code)
+		for _, max := range []int{0, 1} {
+			p, m := openCut(t, files(c.more), nil, max)
+			before := sources(m)
+			res, err := p.Edit(context.Background(), canon.Edit{Ops: []canon.Op{c.op}, AllowErrors: true})
+			if err != nil {
+				t.Errorf("DECISIONS 798, 800, %s, MaxFindings %d: %v, want it made", c.name, max, err)
+				continue
+			}
+			if _, err := p.Edit(context.Background(), canon.Edit{Base: res.Revision, Ops: res.Undo, AllowErrors: true}); err != nil || !maps.Equal(before, sources(m)) {
+				t.Errorf("API.md E22, %s, MaxFindings %d: its Undo: %v", c.name, max, err)
+			}
 		}
 	}
 }

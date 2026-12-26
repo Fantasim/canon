@@ -141,7 +141,7 @@ Printed on stderr as `canon: [op <n>: <path>: ]<reason>[: <detail>]`, with no JS
 | `value is not editable: broken` | 1 | fix the package's errors before `canon rename` |
 | `stable id cannot be removed, renamed or un-retired` | 1 | op `retire`; a new key for a new entry |
 | `key already exists` | 1 | another key, or `set` |
-| `rename would change what another name refers to` | 1 | another name |
+| `would change what another name refers to` | 1 | another name |
 | `value does not fit the type` | 2 | `value` is the wire form; `source` is a Canon literal |
 | `no value at path` | 2 | check with `canon explain`; `addEntry` for a new key |
 | `invalid path` | 2 | see the path syntax in `canon guide cli` |

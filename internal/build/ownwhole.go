@@ -40,6 +40,15 @@ func (a *Analysis) resultWhole() []diag.Finding {
 	return out
 }
 
+// Whole is the findings of package pkg in the source language, its bag not cut at its limit (API.md F7), read-only; none unless
+// Analyze selected pkg: what a judgement on a finding reads, which no limit may change (DECISIONS 800).
+func (a *Analysis) Whole(pkg string) []diag.Finding {
+	if !a.r.selects(pkg) {
+		return nil
+	}
+	return a.bagWhole(pkg)
+}
+
 // bagWhole is the findings of pkg's bag ("" the project's own), uncut, read-only; none for a bag
 // the run never made.
 func (a *Analysis) bagWhole(pkg string) []diag.Finding {
