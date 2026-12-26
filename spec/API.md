@@ -1171,7 +1171,10 @@ type expected at the path **before** anything is written (CLI.md §5.3 "values, 
 - **E2.** An op on a container kind it does not support (for example `Add` on a table, `AddEntry`
   on a list, `Reset` on a required field) is `ErrBadOp`.
 - **E3.** `Add`, `Insert` and `AddEntry` with a key that already exists are `ErrKeyExists`.
-  `Set` on a map key or table entry that does not exist is `ErrNoPath` (use `AddEntry`).
+  `Set` on a map key or table entry that does not exist is `ErrNoPath` (use `AddEntry`). An op that brings
+  a table a static key (an `AddEntry`, a `Rename`, a `Set` of the whole table) which a bare word, read until then as
+  a name in scope, would name instead (TYPES.md §4.1) is `ErrNameClash`, `Detail` naming the word's place and the
+  entry; a word in error or made ambiguous (`E2101`) is left to the re-check (DECISIONS 798).
 - **E4.** `Remove` on an entry of a stable table whose id the lock holds or the request locks, and
   `Rename` of such an entry, a `Set` of a whole stable table that leaves out an id the lock holds
   (DECISIONS 476), and either op on any stable entry under an `EditLayer` (LOCK.md §6.1), are
@@ -1220,7 +1223,9 @@ type expected at the path **before** anything is written (CLI.md §5.3 "values, 
     set to the new key, with the editing rules of this document;
   - every reference of kind `code`, `view`, `check` or `layer`: the identifier token is replaced;
   - a reference in a union with a literal of the new key's text is written bare, never as a string, which
-    would be the literal; where it cannot be, the op is `ErrNameClash` (DECISIONS 790);
+    would be the literal; where it cannot be, the op is `ErrNameClash` (DECISIONS 790). So is, in a JSON source,
+    a map key renamed to an enum member whose string is a literal of the key's union, and a new key that a word
+    in scope would name (E3; DECISIONS 798);
   - the entry's file, when the value (a table or a keyed list) has `@files` and the file's path
     equals the template instantiated for the old entry: the file is renamed to the template instantiated for the entry as the rename leaves it: its new key, and every reference and name the rename rewrites, in its own fields and defaults and in the methods the template names (§10.2; DECISIONS 649); under active layers, the template is instantiated on the value without them (DECISIONS 494, 650); a file placed by N4's default path, without `@files`,
     keeps its name (DECISIONS 256); the file of a `load.dir` table's entry, whose key is the file's
@@ -1297,6 +1302,9 @@ inside the same edit and reports it, so every client behaves the same.
     occurrences lie (E11, E33). A root that names no package adds none; its op fails in E21's
     order. Each op is resolved and applied against the scope's analysis (E1);
   - for each `Rename`, on the state the edit's earlier ops leave, once per declared layer that is not active and amends a let the rename's key tokens read through (E12), the scope under the active layers and that one last; these analyses judge key tokens only, never a computed ref, and nothing more is analysed when no such layer exists (NFR-01; DECISIONS 652);
+  - for each op that brings a table a static key, on the state the edit's earlier ops leave, the packages whose text holds
+    the key as a bare word that may name a value, the table's package or one importing it; none when no text does (E3;
+    DECISIONS 798);
   - after the ops, the affected packages (E17, E18), and, once per inactive layer E18 checks, the
     affected packages importing a package that declares it, under the active layers and that one
     last; and, while layers are active, the affected packages once with no layer, and, once per
@@ -1398,7 +1406,8 @@ inside the same edit and reports it, so every client behaves the same.
   than one op and touches a dependent field or its driver, fires a cascade (§8.5), writes over a value
   that a spread or a name gives and an earlier op changed, or follows a write to a constant or a field
   that a default names. A single op never pays for it (NFR-01); any request whose Undo would write a ref
-  beside a literal of its text has that Undo planned once, and is refused where it would be (DECISIONS 790).
+  beside a literal of its text, or bring back a key that a word would name in place of a value of its scope (E3), has that
+  Undo planned once, and is refused where it would be (DECISIONS 790, 798).
   A field a spread gave comes back as the value it had in the source, written out (W9): a layer that amends
   the spread's base no longer reaches it. An entry's file path is part of the before state: a `Rename` inverse
   runs after the region restores of the item it renames, and verification compares the before path
@@ -2160,7 +2169,7 @@ Errors are Go errors, distinct from findings. Every error type wraps one sentine
 | `ErrBadValue` | `*ValueError` | value does not fit the type; bad template value (V1, N2); unknown build `Target` (B1b); a rename's new name (E30) | 2 |
 | `ErrKeyExists` | `*PathError` | E3 | 1 |
 | `ErrStableKey` | `*PathError` | E4 (`Remove`, `Rename`, `Unretire` of a stable id), E13, E28, E29 | 1 |
-| `ErrNameClash` | `*PathError` | E35: a rename would change what another name refers to; a key's `Rename` that would turn a ref into a literal of its union (DECISIONS 790) | 1 |
+| `ErrNameClash` | `*PathError` | E35: a rename would change what another name refers to; a new static key would be what a word in scope names (E3; DECISIONS 798); a key's `Rename` that would turn a ref or a member into a literal of its union (DECISIONS 790) | 1 |
 | `ErrNotEditable` | `*NotEditableError` | §7.2 | 1 |
 | `ErrStale` | `*StaleError` | S5, N9 | 1 |
 | `ErrRejected` | `*RejectedError` | the edit produced errors (E19) | 1 |

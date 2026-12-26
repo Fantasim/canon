@@ -9424,7 +9424,10 @@ round 2", "PS1 review", "PS2 round 2"):
      `keySource` gives it as Canon text (E25), and an `Undo` uses it there alone. An edit whose `Undo` has no
      JSON form is refused before anything is written, so `canon edit` never writes what it cannot print. A
      change of a driver that reads the same text as a ref in one branch and as a literal in the other (E15)
-     is no op that writes the ref: the text stays and is read by the new type, as in the source. Reason: a rename to a literal's text, or back from one, turned a ref
+     is no op that writes the ref: the text stays and is read by the new type, as in the source. An enum member is the
+     same in a JSON source alone, where it is its string too: written beside a literal of that string it is refused, by
+     `*ValueError`, or by `ErrNameClash` for a map entry's `Rename`; in Canon the member is a word and the literal a
+     string, and both are written (CLEANUP-E). Reason: a rename to a literal's text, or back from one, turned a ref
      into the literal with no finding: the value changed in silence (EDIT-UNDO's review; the rename of a bare
      ref since the union exists; v0.5.3 run, 2026-12-24).
 
@@ -9529,3 +9532,23 @@ round 2", "PS1 review", "PS2 round 2"):
      went from 0.015 to 0.027 as the open and the parse landed on one kind or the other. 693's bounds were taken on
      a quiet machine, where the system gives a lone program a fast thread (CLEANUP-T1, owed 41, v0.5.3 run,
      2026-12-26).
+798. **An operation that brings a key which a word would then name is refused (TYPES.md §4.1; API.md E3, E11, E17a, E22,
+     E35; follows 496, 790).** A bare word where a ref is expected names an entry of static key before a name in scope.
+     So an `AddEntry`, a key's `Rename` or a `Set` of a table that brings a static key is refused, nothing written, with
+     `*PathError` wrapping `ErrNameClash`, its `Detail` `<file>:<line>:<col> would name the entry <path>`, when a bare
+     word that reads today as a name in scope would then name the entry: in every package and layer file, in a draft,
+     with `AllowErrors` or without. Each op is judged on the state the ops before it leave. A word in error, or one the
+     key makes ambiguous (`E2101`), is no silent change and is left to the re-check; the keys of a keyed list, of a
+     loaded table and of an edit layer's entries are not static and take no word. An op that takes away a key such a
+     word names is refused where its `Undo` would be, as in 790. The check analyses again only the packages whose text
+     holds the word where it may name a value: 5 to 8 ms on a table of 7,000 entries, and one analysis of an importer
+     whose own code uses the word. That case is kept although it can double a large edit's time: it is rare, and what it
+     prevents is a value that changes with no finding. `ErrNameClash`'s text no longer names the rename alone. Reason:
+     adding an entry whose key is also the name of a let turned every bare use of that let as a ref into the new entry,
+     in silence (EDIT-UNDO's random edits, owed 30; CLEANUP-E, v0.5.3 run, 2026-12-26).
+799. **An amendment whose path reaches nothing reports that, whatever its value's type takes (EVALUATION.md §9.3 step 2;
+     follows 272).** The value of such a line is still evaluated for its own findings. Where the field's type is applied to
+     a field of its record (`ea: Ra(q)`), no instance exists to give the argument: the value's evaluation stops at it
+     without a finding, and the line is `E1905` at its path, as with a type that takes none. Reason: such a line was an
+     internal error of the compiler, and an edit that emptied the list it amends failed instead of being
+     rejected with the line's place (EDIT-UNDO, owed 44; CLEANUP-E, v0.5.3 run, 2026-12-26).

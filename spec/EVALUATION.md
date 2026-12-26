@@ -560,7 +560,9 @@ else reads `v`**:
    - Every intermediate segment must exist at application time: a missing key, an out-of-range
      index, `none` on the way, or a variant whose current case lacks the field is `E1905` (hard: `v`
      is poisoned). The right-hand side is still evaluated, in no field scope (WIRE.md §6.1,
-     DECISIONS 272).
+     DECISIONS 272) and in no instance: where the type it is stored at takes an argument that only an
+     instance would give (TYPES.md §11.1), its evaluation stops there with no finding of its own, and
+     the `E1905` is what is reported (DECISIONS 799).
    - The **last** segment may name a new map key or a new table key: the entry is added at the
      end (a new table entry gets its identity). Adding to a `stable table` is `E6004`
      (LOCK.md). A keyed list or list never grows.
