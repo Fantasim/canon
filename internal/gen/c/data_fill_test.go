@@ -76,7 +76,7 @@ func misread(text string, bits []int) string {
 	return ""
 }
 
-// CODEGEN.md §8a.6 CS-21, WIRE.md's bit area: bit j of byte i of has_ is the area's bit of the optional member 8i+j, whatever Bools and other presence bits stand between them; terms is how many masks each byte takes.
+// CODEGEN.md §8a.6 CS-21, BINARY.md §4.5's bit area: bit j of byte i of has_ is the area's bit of the optional member 8i+j, whatever Bools and other presence bits stand between them; terms is how many masks each byte takes.
 func TestCBinHasByte(t *testing.T) {
 	t.Parallel()
 	for _, c := range []struct {
