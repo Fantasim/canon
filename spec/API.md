@@ -1226,8 +1226,8 @@ type expected at the path **before** anything is written (CLI.md §5.3 "values, 
     would be the literal; where it cannot be, the op is `ErrNameClash` (DECISIONS 790). So is, in a JSON source,
     a map key renamed to an enum member whose string is a literal of the key's union, and a new key that a word
     in scope would name (E3; DECISIONS 798);
-  - never a bare word that the state reports ambiguous (`E2101`): it names neither the entry nor the name in
-    scope, and stays as written (DECISIONS 800);
+  - never a bare word that the state reports ambiguous (`E2101`, in a translated text `E1703`, whatever `MaxFindings`
+    cuts): it names neither the entry nor the name in scope, and stays as written (DECISIONS 800);
   - the entry's file, when the value (a table or a keyed list) has `@files` and the file's path
     equals the template instantiated for the old entry: the file is renamed to the template instantiated for the entry as the rename leaves it: its new key, and every reference and name the rename rewrites, in its own fields and defaults and in the methods the template names (§10.2; DECISIONS 649); under active layers, the template is instantiated on the value without them (DECISIONS 494, 650); a file placed by N4's default path, without `@files`,
     keeps its name (DECISIONS 256); the file of a `load.dir` table's entry, whose key is the file's

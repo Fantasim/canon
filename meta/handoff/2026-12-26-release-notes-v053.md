@@ -91,6 +91,8 @@ if (!app_Items_Open(&items, bytes, len, scratch, sizeof scratch, &err)) return 1
   you need into an array of your own.
 - While a layer is active, an edit or its Undo can still leave a value the layer changes different from what you gave, in the
   cases DECISIONS 795 lists; a few edits that would change nothing are refused. Without a layer none of these is known.
+- A rename does not find a key written as a bare word where a type function computes the type, inside a function's body. When
+  another name of that word is in scope, the word silently means that name after the rename. Older than 0.5.3.
 - In one edit of several operations, a field left out because it equals its default follows a later operation that changes
   that default.
 - Promised for GCC 9 and Clang 10 or later; the floor versions are not verified. MSVC, 32-bit and embedded hosts: not run.

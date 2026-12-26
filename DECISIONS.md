@@ -9557,6 +9557,9 @@ round 2", "PS1 review", "PS2 round 2"):
      it still, for it is a place to look at, and the cascade of a `Rename`, an `Undo`'s included, does not touch it. So a
      `Rename` of the entry away from the word ends the ambiguity and the word is the name in scope again. A word in error
      that a later op of the same request gives a meaning may still name another value than before, where a computed type
-     reads it (`Rename` then `AddEntry` of the same key): a documented limit until v0.6 (owed 62). Reason: `AddEntry solo`
+     reads it (`Rename` then `AddEntry` of the same key): a documented limit until v0.6 (owed 65). A word is ambiguous
+     whatever limit cuts the findings a call returns, and in a translated text, where T2 reports it as `E1703`, as elsewhere.
+     Where the ambiguity leaves the entry's root without a value (a `ref`, or a list of them), the `Rename` is refused as
+     before: no value can be computed (R7). Reason: `AddEntry solo`
      then `Rename` of `solo` to `duo` in one edit rewrote a comprehension's own variable to `duo`, so a value changed with
      no finding (CLEANUP-E's twin law, 14 wrong values in 8,000 cases to 2; v0.5.3 run, 2026-12-26).
