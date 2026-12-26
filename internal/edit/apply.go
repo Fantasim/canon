@@ -113,7 +113,7 @@ func Apply(ctx context.Context, env Env, base *Snapshot, req Request) (*Plan, er
 	if len(p.Unparsed) == 0 { // else the plan is refused for the file, before any check of its Undo (E21; DECISIONS 485)
 		undo, err = a.checkedUndo(kept, p.Touched)
 	}
-	p.asked = asked{ops: req.Ops, paths: a.opPaths, scope: a.selected, unvalued: base.unvaluedOf(undo)}
+	p.asked = asked{ops: req.Ops, paths: a.opPaths, taken: a.taken, scope: a.selected, unvalued: base.unvaluedOf(undo)}
 	if err != nil {
 		return nil, p.asked.undoRefusal(err)
 	}
@@ -127,6 +127,7 @@ func Apply(ctx context.Context, env Env, base *Snapshot, req Request) (*Plan, er
 type asked struct {
 	ops      []Operation
 	paths    map[int]string
+	taken    map[string]int
 	scope    []string
 	unvalued []string
 }
@@ -141,7 +142,7 @@ func (q asked) undoRefusal(err error) error {
 	case len(q.ops) == 0:
 		return refusal(err)
 	case errors.As(err, &ul):
-		i := q.lineOp(ul.line)
+		i := q.inverseOp(ul)
 		return &OpError{Index: i, Path: q.ops[i].Path, Err: refusal(ul.err), Inverse: ul.line}
 	case errors.As(err, &ne):
 		return &OpError{Index: last, Path: q.ops[last].Path, Err: ne}
@@ -214,7 +215,8 @@ type applier struct {
 	ctx      context.Context
 	env      Env
 	snap     *Snapshot
-	base     *Snapshot // the state the edit started from
+	base     *Snapshot // the state the edit started from; found, of a replay, that of the edit whose Undo it is (asFound)
+	found    *Snapshot
 	selected []string
 	files    map[string]*fileState // by display path
 	host     wire.Host             // of snap's analysis, baseHost of base's
@@ -247,7 +249,7 @@ type applier struct {
 
 	multi, dependent, renamed bool           // what verifiedUndo needs of the request (noteUndo)
 	fed, beside               bool           // feedsDefault, of an operation applied; refBeside or keysFree, of an inverse
-	uncovered                 []bareWord     // the words naming a key an operation takes away, their places to name (keysFree)
+	taken                     map[string]int // the last operation to take away each entry of a static key, by path (uncover)
 	allowErrors               bool           // the request's AllowErrors: an id it adds may stay unlocked (E20)
 	draft                     bool           // the request's Draft: no inverse is built (V13; DECISIONS 474, 570)
 	recheck                   Recheck        // Env.Recheck, the request's alone: no applier made inside Apply asks it
@@ -269,7 +271,7 @@ type NameEdit struct {
 
 func newApplier(ctx context.Context, env Env, base *Snapshot) *applier {
 	h := env.Host(base.a)
-	a := &applier{ctx: ctx, env: env, snap: base, base: base, host: h, baseHost: h, files: map[string]*fileState{}, owners: map[string]string{}, emptied: map[string]string{}, held: map[string]bool{}, marks: newSymMarks(), spelled: spellings{}, opPaths: map[int]string{}}
+	a := &applier{ctx: ctx, env: env, snap: base, base: base, host: h, baseHost: h, files: map[string]*fileState{}, owners: map[string]string{}, emptied: map[string]string{}, held: map[string]bool{}, marks: newSymMarks(), spelled: spellings{}, opPaths: map[int]string{}, taken: map[string]int{}}
 	a.selected = env.Scope // each op is analyzed again over the edit's scope (API.md E1, E17a)
 	if a.selected == nil {
 		a.selected = base.a.Selected()

@@ -294,3 +294,134 @@ func TestRefsListAmbiguousWord(t *testing.T) {
 		}
 	}
 }
+
+// textFault is a project whose translated text has an error of its own, typo, beside the word solo, which names the entry there: no
+// value of its type is in the text's scope, only a name the text cannot read, or a let.
+var textFault = []struct{ name, decls, text, want string }{
+	{"a parameter of another method", "record R {\n  n: Int = 0\n  fn m(self, solo: ref waves) -> Int { return 1 }\n  check ck: true else \"Bad\"\n}\n", "R.check.ck \"Faux {place(solo) + typo}\"", "R.check.ck \"Faux {place(duo) + typo}\""},
+	{"a field of another type", "record R {\n  solo: Int = 0\n  check ck: true else \"Bad\"\n}\n", "R.check.ck \"Faux {place(solo) + typo}\"", "R.check.ck \"Faux {place(duo) + typo}\""},
+	{"a field of another case", "variant V {\n  box {\n    solo: ref waves\n  }\n  dot {\n    n: Int = 0\n    check ck: true else \"Bad\"\n  }\n}\n", "V.dot.check.ck \"Faux {place(solo) + typo}\"", "V.dot.check.ck \"Faux {place(duo) + typo}\""},
+	{"an ambiguous word beside", "record R {\n  n: Int = 0\n  check ck: true else \"Bad\"\n}\n", "R.check.ck \"Faux {ws.map(solo => place(solo)).len() + place(solo) + typo}\"", "R.check.ck \"Faux {ws.map(solo => place(solo)).len() + place(duo) + typo}\""},
+}
+
+// API.md E11, I18N.md T2; DECISIONS 800: in a translated text, too, only the word reported ambiguous stays: a valid word beside an
+// error, another's or an ambiguous one, is rewritten with the entry, and does not become the let of its word in silence.
+func TestEditRenameRewritesBesideTextError(t *testing.T) {
+	t.Parallel()
+	const lets = capturedWs + "let solo: ref waves = \"one\"\n" + ambiguousPlaceFn
+	for _, c := range textFault {
+		files := map[string]string{"project.canon": "project acme {\n  canon: \"0.2\"\n  languages: [en, fr]\n}\n",
+			capturedD: capturedWaves + "  solo {}\n}\n\n" + lets + c.decls, "d/fr.canon": capturedHeads["d/fr.canon"] + c.text + "\n"}
+		p, m := openLayers(t, files, nil)
+		start := sources(m)
+		undo := ambiguousApply(t, p, c.name, canon.Edit{Ops: []canon.Op{canon.Rename("d:waves.solo", canon.Key("duo"))}}, true)
+		if !strings.Contains(strings.Join(slices.Collect(maps.Values(sources(m))), ""), c.want) {
+			t.Errorf("DECISIONS 800, %s: want %s in\n%s", c.name, c.want, sources(m))
+		}
+		ambiguousApply(t, p, c.name+", its Undo", undo, true)
+		if diff := filesUnlike(start, sources(m)); diff != "" && !strings.Contains(diff, "place(\"solo\")") { // a name in scope has the word: DECISIONS 496
+			t.Errorf("API.md E22, DECISIONS 800, %s, undone:%s", c.name, diff)
+		}
+	}
+}
+
+// API.md E3; DECISIONS 798, I18N.md T2: a word of a translated text that names a value is refused to a new key whatever error
+// stands beside it, for the error does not say what the word names.
+func TestEditKeyCapturesBesideTextError(t *testing.T) {
+	t.Parallel()
+	const decls = capturedSolo + ambiguousPlaceFn + "record R {\n  n: Int = 0\n  check ck: true else \"Bad\"\n}\n"
+	files := map[string]string{"project.canon": "project acme {\n  canon: \"0.2\"\n  languages: [en, fr]\n}\n",
+		capturedD: capturedWaves + "}\n\n" + decls, "d/fr.canon": capturedHeads["d/fr.canon"] + "R.check.ck \"Faux {place(solo) + typo}\"\n"}
+	for _, op := range []canon.Op{canon.AddEntry("d:waves", canon.Key("solo"), canon.Obj{}), canon.Rename("d:waves.one", canon.Key("solo"))} {
+		capturedRefused(t, "a translated text in error", files, op, "d/fr.canon:4:25 would name the entry d:waves.solo")
+	}
+	files[capturedD] = capturedWaves + "  solo {}\n}\n\n" + decls
+	capturedRefused(t, "a translated text in error", files, canon.Remove("d:waves.solo"), "d/fr.canon:4:25 would name the entry d:waves.solo its Undo brings back")
+}
+
+// textUnions are texts naming the entry solo beside a literal "duo", whose bare word duo no name of their scope takes, but where
+// taken: a string would be the literal (DECISIONS 790).
+var textUnions = []struct {
+	name, decls, text string
+	taken             bool
+}{
+	{"a parameter of a method", "record R {\n  n: Int = 0\n  fn m(self, duo: Int) -> Int { return duo }\n  check ck: true else \"Bad\"\n}\n", "R.check.ck \"Faux {pick(solo)}\"\n", false},
+	{"a parameter of a method, a view", "record R {\n  n: Int = 0\n  fn m(self, duo: Int) -> Int { return duo }\n}\nview R {\n  title \"{pick(solo)}\"\n}\n", "", false},
+	{"another case's field", "variant V {\n  box {\n    duo: Int = 0\n  }\n  dot {\n    n: Int = 0\n    check ck: true else \"Bad\"\n  }\n}\n", "V.dot.check.ck \"Faux {pick(solo)}\"\n", false},
+	{"another case's field, a view", "variant V {\n  box {\n    duo: Int = 0\n  }\n  dot {\n    n: Int = 0\n  }\n}\nview V.dot {\n  title \"{pick(solo)}\"\n}\n", "", false},
+	{"the case's field", "variant V {\n  box {\n    n: Int = 0\n  }\n  dot {\n    duo: Int = 0\n    check ck: true else \"Bad\"\n  }\n}\n", "V.dot.check.ck \"Faux {pick(solo)}\"\n", true},
+	{"the case's field, a view", "variant V {\n  dot {\n    duo: Int = 0\n  }\n}\nview V.dot {\n  title \"{pick(solo)}\"\n}\n", "", true},
+	{"a method", "record R {\n  n: Int = 0\n  fn duo(self) -> Int { return n }\n  check ck: true else \"Bad\"\n}\n", "R.check.ck \"Faux {pick(solo)}\"\n", true},
+}
+
+// I18N.md T1, TYPES.md 3.3; DECISIONS 496, 790: only a name the text reads keeps an entry's word from being bare there: a rename to
+// one of another method or case writes the word, and a rename to one the text reads is refused.
+func TestEditRenameTextScope(t *testing.T) {
+	t.Parallel()
+	const head = capturedWaves + "  solo {}\n}\n\nfn pick(r: ref waves | \"duo\" | \"no\") -> Int { return if r == \"no\" { 1 } else { 0 } }\n"
+	for _, c := range textUnions {
+		files := map[string]string{"project.canon": "project acme {\n  canon: \"0.2\"\n  languages: [en, fr]\n}\n", capturedD: head + c.decls}
+		if c.text != "" {
+			files["d/fr.canon"] = capturedHeads["d/fr.canon"] + c.text
+		}
+		capturedProject{name: c.name}.analyzes(t, files)
+		p, m := openLayers(t, files, nil)
+		_, err := p.Edit(context.Background(), canon.Edit{Ops: []canon.Op{canon.Rename("d:waves.solo", canon.Key("duo"))}})
+		if c.taken {
+			if _, ok := isErr[*canon.PathError](err, canon.ErrNameClash); !ok {
+				t.Errorf("API.md E35, DECISIONS 790, %s: %v, want ErrNameClash", c.name, err)
+			}
+			continue
+		}
+		if err != nil || !strings.Contains(strings.Join(slices.Collect(maps.Values(sources(m))), ""), "{pick(duo)}") {
+			t.Errorf("DECISIONS 496, 790, %s: %v, want pick(duo) in\n%s", c.name, err, sources(m))
+		}
+	}
+}
+
+// mendedWords are expressions over solo, a value a new key solo would take the word of: refused at source in a source and at text
+// in a translated text, "" where every such word is in error, so that none changes in silence.
+var mendedWords = []struct{ name, solo, expr, source, text string }{
+	{"a value", "let solo: Int = 3\n", "place(solo)", "", ""},
+	{"a map's key", "let solo: Int = 3\n", "len({ solo: 1 })", "", ""},
+	{"an optional", "let solo: ref waves? = one\n", "place(solo)", "", ""},
+	{"an optional, a map's key", "let solo: ref waves? = one\n", "len({ solo: 1 })", "", ""},
+	{"a key", "let solo: Bool = true\n", "rooms.get(solo)?.n ?? 0", "", ""},
+	{"a valid word beside", "let solo: String = \"one\"\n", "rooms.hasKey(solo).str() + place(solo).str()", "d/d.canon:26:42", "d/fr.canon:4:32"},
+	{"one finding for two words", "let solo: Int = 3\n", "place(solo) + len({ solo: 1 })", "", "d/fr.canon:4:25"}, // its message the same (F7): refused, as one may have none
+}
+
+// API.md E19, I18N.md T2; DECISIONS 798: a word in error is no silent change to a new key that gives it a meaning, in a translated
+// text as in a source; one that had no error beside it is.
+func TestEditKeyMendsWordInError(t *testing.T) {
+	t.Parallel()
+	const roomsOf = "record Room {\n  wave: ref waves\n  n: Int = 0\n}\nlet rooms: [Room] keyed by wave = [{ wave: one }]\n"
+	const check = "record R {\n  n: Int = 0\n  check ck: true else \"Bad%s\"\n}\n"
+	for _, c := range mendedWords {
+		head := capturedWaves + "}\n\n" + ambiguousPlaceFn + capturedLen + roomsOf + c.solo
+		mendedWord(t, c.name+", a source", c.source, map[string]string{capturedD: head + fmt.Sprintf(check, " {"+c.expr+"}")})
+		mendedWord(t, c.name+", a text", c.text, map[string]string{capturedD: head + fmt.Sprintf(check, ""), "d/fr.canon": capturedHeads["d/fr.canon"] + "R.check.ck \"Faux {" + c.expr + "}\"\n"})
+	}
+}
+
+// mendedWord adds the entry solo to files, whose words in error it mends, or is refused for the one at the place at.
+func mendedWord(t *testing.T, name, at string, files map[string]string) {
+	t.Helper()
+	files["project.canon"] = "project acme {\n  canon: \"0.2\"\n  languages: [en, fr]\n}\n"
+	p, _ := openLayers(t, files, nil)
+	r, err := p.Check(context.Background())
+	if err != nil || !slices.ContainsFunc(r.Findings, func(f canon.Finding) bool { return f.Severity == canon.SeverityError }) {
+		t.Fatalf("%s: %v, want its word in error", name, err)
+	}
+	_, err = p.Edit(context.Background(), canon.Edit{Ops: []canon.Op{canon.AddEntry("d:waves", canon.Key("solo"), canon.Obj{})}})
+	if at == "" {
+		if err != nil {
+			t.Errorf("DECISIONS 798, %s: %v, want it mended", name, err)
+		}
+		return
+	}
+	want := at + " would name the entry d:waves.solo"
+	if pe, ok := isErr[*canon.PathError](err, canon.ErrNameClash); !ok || pe.Detail != want {
+		t.Errorf("DECISIONS 798, %s: %v, want ErrNameClash, %q", name, err, want)
+	}
+}

@@ -131,6 +131,7 @@ func fingerprint(prog *check.Program) string {
 		entries("literals", i.Literals, deep), entries("matches", i.Matches, deep),
 		entries("broken", i.Broken, deep), entries("brokenviews", i.BrokenViews, deep),
 		entries("brokentranslations", i.BrokenTranslations, deep), entries("namekeys", i.NameKeys, deep),
+		entries("ambiguous", i.Ambiguous, deep),
 	} {
 		b.WriteString(strings.Join(part, "\n"))
 		b.WriteByte('\n')

@@ -214,6 +214,7 @@ type NameError struct {
 	Err        error
 	Detail     string
 	Candidates []string
+	key        string // of a new key a word would name (keysFree): its entry, which finds the operation taking it away (inverseOp)
 }
 
 func (e *NameError) Error() string {

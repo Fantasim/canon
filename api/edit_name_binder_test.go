@@ -28,6 +28,7 @@ const (
 	capturedRooms = "record Room {\n  wave: ref waves\n  n: Int = 0\n}\nlet rooms: [Room] keyed by wave = [{ wave: one, n: 1 }, { wave: two, n: 2 }]\n"
 	capturedText  = "let solo: String = \"one\"\n"
 	capturedWs    = "let ws: [ref waves] = [two]\n"
+	capturedPd    = "enum Kind { ka, kb }\ntype Pd(k: Kind) = match k {\n  ka => ref waves\n  kb => String\n}\nrecord Dp {\n  k: Kind\n  m: {Pd(k): Int}\n}\n"
 	capturedLen   = "fn len(m: {ref waves: Int}) -> Int { return m.len() }\n"
 )
 
@@ -37,7 +38,7 @@ var capturedHeads = map[string]string{
 	"e/dev.layer.canon": "package e\nlayer dev\n\n", "d/fr.canon": "package d\ntranslation fr\n\n", "e/fr.canon": "package e\ntranslation fr\n\n",
 }
 
-// capturedKeys are places a ref is asked for by another type's value: a key read at its chain's leaf, a ref of another branch.
+// capturedKeys are places a ref is asked for by another type's value: a key read at its chain's leaf.
 var capturedKeys = []capturedProject{
 	{"a String key asked of a keyed list", map[string]string{capturedD: capturedRooms + capturedText + "let named: Bool = rooms.hasKey(@solo)\n"}, false},
 	{"a String key got", map[string]string{capturedD: capturedRooms + capturedText + "let named: Int = rooms.get(@solo)?.n ?? 9\n"}, false},
@@ -46,9 +47,8 @@ var capturedKeys = []capturedProject{
 	{"a const as a key", map[string]string{capturedD: capturedRooms + "const solo = \"one\"\nlet named: Bool = rooms.hasKey(@solo)\n"}, false},
 	{"another package's String key", map[string]string{capturedD: capturedRooms, capturedE: capturedText + "let named: Bool = d.rooms.hasKey(@solo)\n"}, false},
 	{"a layer path's String key", map[string]string{capturedD: capturedRooms + capturedText, capturedLayer: "amend rooms {\n  [@solo].n: 5\n}\n"}, true},
-	{"a ref to another collection, a computed type", map[string]string{"d/items.json": "{\n  \"x\": {},\n  \"solo\": {}\n}\n",
-		capturedD: "enum K { a, b }\nlet items: table Wave = load(\"items.json\")\ntype Pa(k: K) = match k {\n  a => ref waves\n  b => ref items\n}\n" +
-			"record Q {\n  k: K\n  p: Pa(k)\n}\nlet solo: ref items = items.x\nlet named: Q = { k: b, p: @solo }\n"}, false},
+	{"a map's word key, a computed type", map[string]string{capturedD: capturedPd + "let solo: ref waves = waves.two\nlet named: Dp = { k: ka, m: { @solo: 1 } }\n"}, false},
+	{"a map's key, a computed type", map[string]string{capturedD: capturedPd + "let solo: ref waves = waves.two\nlet named: Dp = { k: ka, m: { (@solo): 1 } }\n"}, false},
 }
 
 // capturedBinders bind solo in each way the grammar has whose value may be a ref (GRAMMAR.md 5.3 to 5.11), in every kind of file.

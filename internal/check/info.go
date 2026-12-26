@@ -54,6 +54,8 @@ type Info struct {
 	NameKeys map[*syntax.Ident]*types.Collection // Keys for a key written as an Ident: `name:`, an amend `.k` (DECISIONS 470)
 
 	RefusedEmits map[*syntax.EmitDecl]bool // emits E8002 refuses, which stage E leaves out (CODEGEN.md §2.1, 612)
+
+	Ambiguous map[syntax.Node]bool // bare words reported ambiguous, E2101 or a translated text's E1703 (DECISIONS 800)
 }
 
 // ObjectOf is the object an *Ident declares or names, or an *IdentExpr names; else nil.
@@ -88,8 +90,7 @@ type Selection struct {
 	Deref bool
 }
 
-// Conversion converts From to To; Inner applies to elements, map values, a pair's second and a
-// present value, Key to map keys and a pair's first; nil leaves them unchanged.
+// Conversion converts From to To; Inner applies to elements, map values, a pair's second and a present value, Key to map keys and a pair's first; nil leaves them unchanged.
 type Conversion struct {
 	Kind     ConvKind
 	From, To types.Type

@@ -100,3 +100,14 @@ func undoLine(path string, err error) error {
 	}
 	return &undoLineError{line: path, err: err}
 }
+
+// inverseOp is the operation whose inverse ul refuses: for a key a word would name again the one that takes it away, else lineOp's.
+func (q asked) inverseOp(ul *undoLineError) int {
+	var ne *NameError
+	if errors.As(ul.err, &ne) {
+		if i, ok := q.taken[ne.key]; ok {
+			return i
+		}
+	}
+	return q.lineOp(ul.line)
+}

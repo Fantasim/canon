@@ -247,3 +247,95 @@ func TestEditKeyCapturesWhereStated(t *testing.T) {
 		t.Errorf("API.md V13, a draft: %v, want ErrNameClash", err)
 	}
 }
+
+// uncoveredRooms is a project where solo names a const in three places and a new key of waves takes the last two alone.
+const uncoveredRooms = "const solo = \"one\"\nrecord Room {\n  wave: ref waves\n}\nlet rooms: [Room] keyed by wave = [{ wave: one }, { wave: two }]\n"
+
+// API.md E3, E22, W5; DECISIONS 798: a refusal names the word whose value the edit would change, at its place in the files the
+// edit found, whichever words of its spelling stand before it, on a project read before or not.
+func TestEditKeyUncoveredNamesTheWord(t *testing.T) {
+	t.Parallel()
+	const lines = "let a: ref waves = solo\n\nlet b: Bool = rooms.hasKey(solo)\n"
+	const other = "let c: ref d.waves = d.waves.one\n\nlet solo: String = \"one\"\n\nlet a: String = solo\n\nlet b: Bool = d.rooms.hasKey(solo)\n"
+	remove := canon.Remove("d:waves.solo")
+	for _, c := range []struct {
+		name, decls, other, want string
+		ops                      []canon.Op
+	}{
+		{"in the table's package", uncoveredRooms + "\n" + lines, "", "d/d.canon:25:28", []canon.Op{remove}},
+		{"beside an entry taken out with the word", uncoveredRooms + "\nlet texts: table Text = {\n  x { s: solo }\n  y {}\n}\nrecord Text {\n  s: String = \"\"\n}\n" + lines, "", "d/d.canon:32:28",
+			[]canon.Op{canon.Remove("d:texts.x"), remove}},
+		{"in an entry renamed", uncoveredRooms + "\nlet oks: table Ok = {\n  x { ok: rooms.hasKey(solo) }\n}\nrecord Ok {\n  ok: Bool\n}\n", "", "d/d.canon:24:24",
+			[]canon.Op{canon.Rename("d:oks.x", canon.Key("z")), remove}},
+		{"in an importer", uncoveredRooms, other, "e/e.canon:12:30", []canon.Op{remove}},
+	} {
+		files := map[string]string{"project.canon": editLaw["project.canon"], capturedD: strings.TrimRight(capturedWaves+"  solo {}\n}\n\n"+c.decls, "\n") + "\n"}
+		if c.other != "" {
+			files[capturedE] = capturedHeads[capturedE] + c.other
+		}
+		for _, read := range []bool{false, true} {
+			p, _ := openLaw(t, files)
+			if read {
+				_, _ = p.Check(context.Background()) // only what it leaves read counts
+			}
+			_, err := p.Edit(context.Background(), canon.Edit{Ops: c.ops})
+			want := c.want + " would name the entry d:waves.solo its Undo brings back"
+			if pe, ok := isErr[*canon.PathError](err, canon.ErrNameClash); !ok || pe.Detail != want {
+				t.Errorf("API.md E3, E22, %s, read %v: %v, want ErrNameClash, %q", c.name, read, err, want)
+			}
+		}
+	}
+}
+
+// API.md E3, E22; TYPES.md 11.4; DECISIONS 798: the refusal names the entry the word would name: where its type is computed, that
+// of the branch its record takes, which may be another table's, a let path's included.
+func TestEditKeyCapturesNamesTheEntry(t *testing.T) {
+	t.Parallel()
+	const decls = "enum Kind { ka, kb, kc }\nlet items: table Wave = load(\"items.json\")\nrecord Box {\n  own: table Wave = { solo {}, z {} }\n}\nlet box: Box = {}\n" +
+		"type Pd(k: Kind) = match k {\n  ka => ref waves\n  kb => ref items\n  kc => ref box.own\n}\nrecord Dp {\n  k: Kind\n  p: Pd(k)? = none\n  m: {Pd(k): Int} = {}\n}\n"
+	for _, c := range []struct{ kind, solo, field, entry string }{
+		{"ka", "let solo: ref waves = waves.two\n", "p: @solo", "d:waves.solo"},
+		{"kb", "let solo: ref items = items.x\n", "p: @solo", "d:items.solo"},
+		{"kb", "let solo: ref items = items.x\n", "m: { @solo: 1 }", "d:items.solo"},
+		{"kb", "let solo: ref items = items.x\n", "m: { (@solo): 1 }", "d:items.solo"},
+		{"kc", "let solo: ref box.own = \"z\"\n", "p: @solo", "d:box.own.solo"},
+	} {
+		p := capturedProject{name: "the branch " + c.kind + ", " + c.field, files: map[string]string{"d/items.json": "{\n  \"x\": {},\n  \"solo\": {}\n}\n",
+			capturedD: decls + c.solo + "let named: Dp = { k: " + c.kind + ", " + c.field + " }\n"}}
+		named := func(want string) string { return strings.Replace(want, "d:waves.solo", c.entry, 1) }
+		files, want := p.project(t, "")
+		p.analyzes(t, files)
+		for _, op := range []canon.Op{canon.AddEntry("d:waves", canon.Key("solo"), canon.Obj{}), canon.Rename("d:waves.one", canon.Key("solo")), canon.Set("d:waves", canon.Source("{ one {}, two {}, solo {} }"))} {
+			capturedRefused(t, p.name, files, op, named(want))
+		}
+		files, want = p.project(t, "  solo {}\n")
+		p.analyzes(t, files)
+		for _, op := range []canon.Op{canon.Remove("d:waves.solo"), canon.Set("d:waves", canon.Source("{ one {}, two {} }"))} {
+			capturedRefused(t, p.name, files, op, named(want)+" its Undo brings back")
+		}
+	}
+}
+
+// API.md E22, W5; DECISIONS 798: the refusal of an Undo is at the operation that takes the key away, wherever it stands in the request.
+func TestEditKeyUncoveredNamesTheOperation(t *testing.T) {
+	t.Parallel()
+	files := map[string]string{"project.canon": editLaw["project.canon"], capturedD: capturedWaves + "  solo {}\n}\n\n" + capturedSolo + "let named: ref waves = solo\n"}
+	rename, remove := canon.Rename("d:waves.one", canon.Key("uno")), canon.Remove("d:waves.solo")
+	set, field := canon.Set("d:waves", canon.Source("{ uno {}, two {} }")), canon.Set("d:waves.solo.n", canon.Int(5))
+	for _, c := range []struct {
+		name string
+		ops  []canon.Op
+		at   int
+	}{
+		{"the first", []canon.Op{remove, rename}, 0},
+		{"after another entry's", []canon.Op{rename, remove}, 1},
+		{"after one of the same entry", []canon.Op{field, remove}, 1},
+		{"a Set of the table", []canon.Op{rename, set}, 1},
+	} {
+		p, _ := openLaw(t, files)
+		_, err := p.Edit(context.Background(), canon.Edit{Ops: c.ops})
+		if pe, ok := isErr[*canon.PathError](err, canon.ErrNameClash); !ok || pe.Op != c.at || pe.Path != c.ops[c.at].Path {
+			t.Errorf("API.md E22, W5, %s: %v, want ErrNameClash at operation %d, %s", c.name, err, c.at, c.ops[c.at].Path)
+		}
+	}
+}

@@ -181,6 +181,7 @@ func (c *checker) settle(o *object) {
 	}
 	delete(c.buffered, o)
 	if c.cycled[o] {
+		c.dropAmbiguous(o)
 		return
 	}
 	p := c.pkgs[o.pkg]

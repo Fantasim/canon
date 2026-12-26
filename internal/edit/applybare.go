@@ -297,7 +297,7 @@ func (a *applier) undoReplayed(undo []Operation) error {
 	if a.session != nil {
 		b.session = &sessionView{project: a.session.project.Over(over), layers: a.session.layers}
 	}
-	b.replaying, b.allowErrors, b.uncovered = true, a.allowErrors, a.uncovered
+	b.replaying, b.allowErrors, b.found = true, a.allowErrors, a.base
 	return b.replay(undo, a.snap)
 }
 

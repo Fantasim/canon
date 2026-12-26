@@ -53,7 +53,7 @@ func vagueTime(t *testing.T, refs, vague int) (time.Duration, int) {
 	return best, left
 }
 
-// DECISIONS 800, NFR-01: a Rename reads the findings of a state once, not for each ref: with a hundred times as many ambiguous
+// DECISIONS 800, NFR-01: a Rename finds the ambiguous words of a state once, not for each ref: with a hundred times as many ambiguous
 // words, the same refs cost about the same.
 func TestVagueWordsReadOnce(t *testing.T) {
 	const fewVague, manyVague = 10, 1000

@@ -91,6 +91,9 @@ func nodeFacts(n syntax.Node, info *check.Info) []string {
 	if m, ok := info.Matches[n]; ok {
 		add("match %s %v %v %v", m.Scrutinee, m.Covers, m.Exhaustive, m.Unreachable)
 	}
+	if info.Ambiguous[n] {
+		add("ambiguous")
+	}
 	return append(out, kindFacts(n, info)...)
 }
 
@@ -157,9 +160,9 @@ func broken(b *strings.Builder, info *check.Info) {
 
 // sizes prints the size of every map of Info: a fact about a node of no checked file shows.
 func sizes(b *strings.Builder, i *check.Info) {
-	fmt.Fprintf(b, "sizes %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d\n", len(i.Types), len(i.TypeExprs), len(i.Defs),
+	fmt.Fprintf(b, "sizes %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d\n", len(i.Types), len(i.TypeExprs), len(i.Defs),
 		len(i.Uses), len(i.NameUses), len(i.Selections), len(i.Conv), len(i.Keys), len(i.Symbols), len(i.Calls),
-		len(i.Literals), len(i.Matches), len(i.Broken), len(i.BrokenViews), len(i.BrokenTranslations), len(i.NameKeys), len(i.RefusedEmits))
+		len(i.Literals), len(i.Matches), len(i.Broken), len(i.BrokenViews), len(i.BrokenTranslations), len(i.NameKeys), len(i.RefusedEmits), len(i.Ambiguous))
 }
 
 // findingsJSON renders the findings of every bag as JSON, with their summary.

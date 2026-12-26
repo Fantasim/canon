@@ -28,6 +28,7 @@ func (i *Info) cloned(broken map[Object]bool, views map[*syntax.ViewDecl]bool) *
 		BrokenTranslations: maps.Clone(i.BrokenTranslations),
 		NameKeys:           maps.Clone(i.NameKeys),
 		RefusedEmits:       maps.Clone(i.RefusedEmits),
+		Ambiguous:          maps.Clone(i.Ambiguous),
 	}
 }
 
@@ -61,6 +62,7 @@ func (i *Info) forget(n syntax.Node) {
 		delete(i.BrokenTranslations, x)
 	}
 	delete(i.Matches, n)
+	delete(i.Ambiguous, n)
 }
 
 // renewal is the new object of an old one, nil or itself when it keeps its place.
@@ -139,6 +141,7 @@ func (i *Info) move(old, n syntax.Node) {
 		moveFact(i.Literals, x, n.(*syntax.BraceLit))
 	}
 	moveFact(i.Matches, old, n)
+	moveFact(i.Ambiguous, old, n)
 }
 
 // moveFact copies m's fact about old to n.

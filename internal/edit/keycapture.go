@@ -3,6 +3,7 @@ package edit
 import (
 	"bytes"
 	"cmp"
+	"context"
 	"fmt"
 	"slices"
 
@@ -44,32 +45,75 @@ func (a *applier) keysFree(op Operation, w *work) error {
 	if err != nil {
 		return err
 	}
-	at, taken := ch.captured(words, after)
-	if !taken {
+	taken := ch.captured(words, after)
+	i := slices.IndexFunc(taken, func(k keyTaken) bool { return !k.mended(taken) })
+	if i < 0 {
 		return nil
 	}
-	text := fmtWouldName
+	text, at := fmtWouldName, taken[i].was
 	if a.replaying {
 		text, at = fmtUndoWouldName, a.asFound(at)
 	}
-	entry := childPath(ch.root.qualified(), entrySeg(value.Key{S: at.word}))
-	return &NameError{Err: ErrNameClash, Detail: fmt.Sprintf(text, at.in.placeText(at.file.Span(at.node)), entry)}
+	key := ch.entry(at.word)
+	entry, err := taken[i].is.entryNamed(a.ctx, key)
+	if err != nil {
+		return err
+	}
+	return &NameError{Err: ErrNameClash, Detail: fmt.Sprintf(text, at.in.placeText(at.file.Span(at.node)), entry), key: key}
+}
+
+// entry is the path of the entry of ch's table keyed by a word.
+func (ch keyChange) entry(word string) string {
+	return childPath(ch.root.qualified(), entrySeg(value.Key{S: word}))
+}
+
+// entryNamed is the path of the entry w names in a value of its snapshot: where w's type is computed (TYPES.md 11.4), the one its
+// record's branch reads, which may be another table's; key when no value states w.
+func (w bareWord) entryNamed(ctx context.Context, key string) (string, error) {
+	if !w.symbolic() {
+		return key, nil
+	}
+	entry, at := key, w.place()
+	named := func(_ rootRef, v, _ value.Value, _ []Seg) bool {
+		r, isRef := v.(*value.Ref)
+		if !isRef || r.P == nil || w.in.tokenOf(r.P.Span) != at {
+			return false
+		}
+		if p, ofLet := entryPath(r.T, r.Key); ofLet {
+			entry = p.String()
+		}
+		return true
+	}
+	walk := w.in.newWalk(named, false)
+	walk.onKey = named
+	err := walk.run(ctx, w.in)
+	return entry, err
 }
 
 // uncover has the edit's Undo judged when a word names a key ch takes away where a name of its scope has the word too, and
-// keeps those words; a package the edit does not analyze is taken to have one where its text allows it (bareWord.scoped).
+// notes the operation that takes it; a package the edit does not analyze is taken to have one where its text allows it
+// (bareWord.scoped).
 func (a *applier) uncover(ch keyChange) {
 	read, unread := a.snap.spelling(ch.root, ch.gone)
 	read = ch.kept(slices.DeleteFunc(read, func(w bareWord) bool { return !w.hidesName() }))
 	a.beside = a.beside || len(unread)+len(read) > 0
-	a.uncovered = append(a.uncovered, read...)
+	for _, word := range ch.gone {
+		a.taken[ch.entry(word)] = a.step
+	}
 }
 
-// asFound is w, a word an inverse meets, where the edit whose Undo is replayed found it: a line it takes away moves the others.
+// asFound is w, a word an inverse meets, where the edit whose Undo is replayed found it, as a line the edit takes away moves the
+// others: the one of its rank among those of its spelling in its declaration and entry, else, where the edit renames that one, in
+// its file; w where the edit wrote or took out one of them.
 func (a *applier) asFound(w bareWord) bareWord {
-	same := func(u bareWord) bool { return u.word == w.word && u.file.Src.Path == w.file.Src.Path }
-	if i := slices.IndexFunc(a.uncovered, same); i >= 0 {
-		return a.uncovered[i]
+	if a.found == nil {
+		return w
+	}
+	for _, near := range []bool{true, false} {
+		now, then := w.in.alike(w, near), a.found.alike(w, near)
+		if i := slices.IndexFunc(now, func(u bareWord) bool { return u.node == w.node }); i >= 0 && len(now) == len(then) {
+			return then[i]
+		}
 	}
 	return w
 }
@@ -206,21 +250,43 @@ func (a *applier) withKeys(ch keyChange, words []bareWord) (*Snapshot, error) {
 	return a.analyzed(over, slices.Compact(pkgs))
 }
 
-// captured is the first of words that after, the state with ch's keys, reads as one of them; one it reports in error is no
-// silent change, and the re-check's (E19, E35).
-func (ch keyChange) captured(words []bareWord, after *Snapshot) (bareWord, bool) {
+// keyTaken is a word a new key takes: as it was, naming a value of its scope, and as it is.
+type keyTaken struct{ was, is bareWord }
+
+// captured are the words that after, the state with ch's keys, reads as one of them; one it reports in error is no silent
+// change, and the re-check's (E19, E35).
+func (ch keyChange) captured(words []bareWord, after *Snapshot) []keyTaken {
 	at := map[tokenPlace]bareWord{}
 	now, _ := after.spelling(ch.root, ch.added)
 	for _, w := range now {
 		at[w.place()] = w
 	}
+	var out []keyTaken
 	for _, w := range words {
 		if n, ok := at[w.place()]; ok && n.namesKey() && !n.inError() {
-			return w, true
+			out = append(out, keyTaken{was: w, is: n})
 		}
 	}
-	return bareWord{}, false
+	return out
 }
+
+// mended reports k in error before the key (E19): in a translated text, whose errors are all at the interpolation (I18N.md T2),
+// when that one loses an error for each word of taken it holds. A word that had none is a silent change, whatever else is mended.
+func (k keyTaken) mended(taken []keyTaken) bool {
+	if k.was.text == nil {
+		return false
+	}
+	held := 0
+	for _, o := range taken {
+		if o.was.text == k.was.text {
+			held++
+		}
+	}
+	return k.was.textErrors()-k.is.textErrors() >= held
+}
+
+// textErrors are the errors at the interpolation of the translated text w lies in.
+func (w bareWord) textErrors() int { return w.errs[w.file.Span(w.text)] }
 
 // kept is words but those in what a Set writes over, takes out or deletes with its file.
 func (ch keyChange) kept(words []bareWord) []bareWord {

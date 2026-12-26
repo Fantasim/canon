@@ -315,17 +315,29 @@ func (r *renaming) flush() {
 // says: written, it would leave the keyed list without a value (API.md E3, V1; DECISIONS 316).
 func (x *opCtx) refKeyHeld(k value.Value, kt types.Type) error {
 	r, isRef := k.(*value.Ref)
-	rt, typed := baseOf(kt).(*types.RefType)
-	if !isRef || !typed || rt.Target == nil || rt.Target.Kind != types.CollLet {
+	if !isRef {
 		return nil
+	}
+	p, ofLet := entryPath(kt, r.Key)
+	if !ofLet {
+		return nil
+	}
+	if _, err := Resolve(x.a.snap, p); err != nil {
+		return &ValueError{Expected: kt.String(), Got: describe(x.op.Key), Detail: detailNoEntry}
+	}
+	return nil
+}
+
+// entryPath is the path of the entry keyed k that a ref of type t names in a let's collection; false for another type's.
+func entryPath(t types.Type, k value.Key) (Path, bool) {
+	rt, isRef := baseOf(t).(*types.RefType)
+	if !isRef || rt.Target == nil || rt.Target.Kind != types.CollLet {
+		return Path{}, false
 	}
 	p := Path{Package: rt.Target.Pkg, Root: rt.Target.Name}
 	for _, f := range rt.Target.FieldPath {
 		p.Segs = append(p.Segs, Seg{Kind: SegField, Name: f})
 	}
-	p.Segs = append(p.Segs, entrySeg(r.Key))
-	if _, err := Resolve(x.a.snap, p); err != nil {
-		return &ValueError{Expected: kt.String(), Got: describe(x.op.Key), Detail: detailNoEntry}
-	}
-	return nil
+	p.Segs = append(p.Segs, entrySeg(k))
+	return p, true
 }

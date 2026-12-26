@@ -229,6 +229,7 @@ func newInfo() *Info {
 		BrokenTranslations: map[*syntax.TranslationEntry]bool{},
 		NameKeys:           map[*syntax.Ident]*types.Collection{},
 		RefusedEmits:       map[*syntax.EmitDecl]bool{},
+		Ambiguous:          map[syntax.Node]bool{},
 	}
 }
 

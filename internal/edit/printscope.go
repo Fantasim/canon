@@ -71,20 +71,36 @@ func (ws writeScope) brought(word string) bool {
 	for _, n := range chainTo(ws.file, ws.file, ws.file.Span(ws.at)) {
 		switch x := n.(type) {
 		case *syntax.ViewDecl:
-			return check.IsViewName(word) || x.Type != nil && ws.s.targetDefines(ws.pkg, x.Type.Name, word)
+			return check.IsViewName(word) || ws.s.targetDefines(ws.pkg, []*syntax.Ident{x.Type, x.Case}, word)
 		case *syntax.TranslationEntry:
-			return check.IsViewName(word) || x.Key != nil && len(x.Key.Parts) > 0 && ws.s.targetDefines(ws.pkg, x.Key.Parts[0].Name, word)
+			return check.IsViewName(word) || x.Key != nil && ws.s.targetDefines(ws.pkg, x.Key.Parts, word)
 		}
 	}
 	return false
 }
 
-// targetDefines reports the declaration of pkg named target defining a field or method word.
-func (s *Snapshot) targetDefines(pkg, target, word string) bool {
+// targetDefines reports a field or a method word of the declaration of pkg that target names, a type or a type and its case at the
+// start of a translation's key: another case's, or a name a method of it binds, no text of it reads.
+func (s *Snapshot) targetDefines(pkg string, target []*syntax.Ident, word string) bool {
 	p := s.byPath[pkg]
-	return p != nil && slices.ContainsFunc(p.Decls, func(o check.Object) bool {
-		return o.Name() == target && o.Decl() != nil && s.definesIn(o.Decl(), word)
+	return p != nil && len(target) > 0 && target[0] != nil && slices.ContainsFunc(p.Decls, func(o check.Object) bool {
+		return o.Name() == target[0].Name && o.Decl() != nil && textBinds(o.Decl(), target[1:], word)
 	})
+}
+
+// textBinds reports word bound by d, its body, or a case of it that names has.
+func textBinds(d syntax.Node, names []*syntax.Ident, word string) bool {
+	switch x := d.(type) {
+	case *syntax.RecordDecl:
+		return bindsName(d, word) || x.Body != nil && bindsName(x.Body, word)
+	case *syntax.VariantDecl:
+		return bindsName(d, word) || slices.ContainsFunc(x.Items, func(it syntax.VariantItem) bool {
+			c, isCase := it.(*syntax.VariantCase)
+			return isCase && c.Body != nil && slices.ContainsFunc(names, func(n *syntax.Ident) bool { return n != nil && n.Name == c.Name.Name }) &&
+				bindsName(c.Body, word)
+		})
+	}
+	return false
 }
 
 // declares reports package pkg of s declaring a name word, of any kind but an entry (step 4).

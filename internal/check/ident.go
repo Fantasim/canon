@@ -281,7 +281,18 @@ func (c *checker) ambiguous(env *env, n syntax.Node, name string, o *object, fit
 	default:
 	}
 	c.report(env, diag.E2101.At(env.span(n), name, qualifiedMember(o), kind))
+	c.info.Ambiguous[n] = true
 	return true
+}
+
+// dropAmbiguous forgets the words of let o held as ambiguous: their findings are dropped (settle).
+func (c *checker) dropAmbiguous(o *object) {
+	syntax.Inspect(o.decl, func(n syntax.Node) bool {
+		if n != nil {
+			delete(c.info.Ambiguous, n)
+		}
+		return true
+	})
 }
 
 // qualifiedMember is the qualified form of a contextual name: `Icon.columns`, `statuses.open`.
