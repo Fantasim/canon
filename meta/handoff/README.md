@@ -140,3 +140,5 @@ their path from the receiving repository's root.
 `2026-12-18-canon-reply-v050.md` is v0.5.0's reply for the Sovereign sessions (binary data and coded ids, ADR-0028, DECISIONS 604-704): what changed, upgrade notes, the numbers of every release step, the handoffs (Source's move to binary `data` mode, the persisted-id families, Scripts' bump of the pin), every recorded miss of the run, what stays owed, what was not verified. `2026-12-18-release-notes-v050.md` is the public release body.
 
 `2026-12-22-canon-reply-v052.md` is v0.5.2's reply for the Sovereign sessions (`emit c`, ADR-0030, DECISIONS 721-768): what C gives, upgrade notes, the release's numbers and misses; `2026-12-22-release-notes-v052.md` is the text of its GitHub release
+
+`2026-12-26-canon-reply-v053.md` is v0.5.3's reply for the Sovereign sessions (`emit c { mode: data }`, ADR-0031, DECISIONS 769-801): what C data gives, upgrade notes, the figures on the real project, the release's numbers and misses; `2026-12-26-release-notes-v053.md` is the text of its GitHub release. `2026-12-22-v053-times.md` holds the time of each gate and unit, summed for the choice of a machine for 0.6.0.

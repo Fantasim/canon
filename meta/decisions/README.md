@@ -49,4 +49,4 @@ the narration.
 | [0028](0028-v05-binary-data.md) | v0.5, binary data: the encoding `canon-bin/1` (`spec/BINARY.md`), `emit bin` and a copy choosing its mode, coded tables and `canon-fp v2`, eager C++ and Go readers and a lazy TypeScript one, presence bits in every record, one verdict in four readers, a bench and a real-data gate, ADR-0027's and the v0.4 run's owed lines, speed debts, the constants room; how the run builds it |
 | [0029](0029-v051-bash-env.md) | v0.5.1, the `bash` and `env` emit targets: `spec/SHELL.md`, names, shell forms, quoting, the env value rule, ownership, real shells as the oracle, additive targets and point releases (D-TARGETLANG, D-POINTREL); how the run builds it |
 | [0030](0030-v052-c-baked.md) | v0.5.2, the C target, `baked` and `types` (accepted 2026-12-21; DECISIONS 721-733) |
-| [0031](0031-v053-c-data.md) | v0.5.3, the C target reads binary data (proposed) |
+| [0031](0031-v053-c-data.md) | v0.5.3, the C target reads binary data (accepted 2026-12-22; DECISIONS 769-801) |
