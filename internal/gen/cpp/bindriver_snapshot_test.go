@@ -130,7 +130,9 @@ func TestBinDriverSnapshotModes(t *testing.T) {
 	pr := bdSnapProject("crossed")
 	bins, _ := bdBinaries(t, pr, nil)
 	good, temp := bdSnapshot(t, pr, 0).Requests[0], t.TempDir()
-	t.Setenv("TMPDIR", temp)
+	for _, name := range []string{"TMPDIR", "TMP", "TEMP"} { // Go on Windows reads the last two
+		t.Setenv(name, temp)
+	}
 	line := good.Value + " " + good.Path + " " + good.With + "\n"
 	for cc, o := range bdExecText(t, bins, line, "walk") { //canon:unordered each compiler alone
 		if o != (bdOutcome{}) {

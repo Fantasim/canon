@@ -123,7 +123,9 @@ func TestBinDriverSnapshotPlanted(t *testing.T) {
 func TestBinDriverSnapshotModes(t *testing.T) {
 	b, asked := bdCrossed(t, bdWhole)
 	exe, temp := bdExeOf(t, b, "crossed"), t.TempDir()
-	t.Setenv("TMPDIR", temp)
+	for _, name := range []string{"TMPDIR", "TMP", "TEMP"} { // Go on Windows reads the last two
+		t.Setenv(name, temp)
+	}
 	good := asked.Requests[0]
 	line := good.Value + " " + good.Path + " " + good.With + "\n"
 	if o := bdExec(t, exe, line, "walk"); o != (bdOutcome{}) {

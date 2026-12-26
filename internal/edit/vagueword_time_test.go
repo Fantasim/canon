@@ -5,7 +5,14 @@ import (
 	"fmt"
 	"strings"
 	"testing"
-	"time"
+)
+
+// The refs and the ambiguous words a Rename's read of them is timed at, and the bound on its ratio: read once, a hundred times
+// as many words take about twice as long, read for each ref about sixty times.
+const (
+	vagueRefs           = 8000
+	fewVague, manyVague = 10, 1000
+	vagueRatio          = 11
 )
 
 // vagueTree is a package whose list names its table's entry solo refs times, and whose functions' parameter makes the word
@@ -23,11 +30,11 @@ func vagueTree(refs, vague int) rowsFS {
 	}
 }
 
-// vagueTime is what the first read of the ambiguous words of vagueTree(refs, vague) among the refs to its entry takes (perRun),
-// each on a snapshot of its own, and how many refs a Rename leaves out.
-func vagueTime(t *testing.T, refs, vague int) (time.Duration, int) {
+// namedOf is the first read of the ambiguous words of vagueTree(vagueRefs, vague) among the refs to its entry, on a snapshot of
+// its own, by a Rename, which must leave those refs out.
+func namedOf(t *testing.T, vague int) func() {
 	t.Helper()
-	s := graphSnapshot(t, vagueTree(refs, vague))
+	s := graphSnapshot(t, vagueTree(vagueRefs, vague))
 	p, err := Parse("d:waves.solo")
 	if err != nil {
 		t.Fatal(err)
@@ -40,22 +47,20 @@ func vagueTime(t *testing.T, refs, vague int) (time.Duration, int) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	left := 0
-	took := perRun(func() { left = len(l.refs) - len(NewSnapshot(s.a).named(l).refs) })
-	return took, left
+	return func() {
+		if left := len(l.refs) - len(NewSnapshot(s.a).named(l).refs); left != vague {
+			t.Fatalf("DECISIONS 800: %d words left as written, want %d", left, vague)
+		}
+	}
 }
 
 // DECISIONS 800, NFR-01: a Rename finds the ambiguous words of a state once, not for each ref: with a hundred times as many ambiguous
 // words, the same refs cost about the same.
 func TestVagueWordsReadOnce(t *testing.T) {
-	const fewVague, manyVague = 10, 1000
-	short, left := vagueTime(t, manyWords, fewVague)
-	long, all := vagueTime(t, manyWords, manyVague)
-	if left != fewVague || all != manyVague {
-		t.Fatalf("DECISIONS 800: %d and %d words left as written, want %d and %d", left, all, fewVague, manyVague)
+	timed(t)
+	short, long := fastest(namedOf(t, fewVague), namedOf(t, manyVague))
+	if long > vagueRatio*short {
+		t.Errorf("NFR-01: %v beside %d ambiguous words, %v beside %d: more than %d times", short, fewVague, long, manyVague, vagueRatio)
 	}
-	if long > wordRatio*short {
-		t.Errorf("NFR-01: %v beside %d ambiguous words, %v beside %d: more than %d times", short, fewVague, long, manyVague, wordRatio)
-	}
-	t.Logf("%d refs: %v beside %d ambiguous words, %v beside %d", manyWords, short, fewVague, long, manyVague)
+	t.Logf("%d refs: %v beside %d ambiguous words, %v beside %d", vagueRefs, short, fewVague, long, manyVague)
 }

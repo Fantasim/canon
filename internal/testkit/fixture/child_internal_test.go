@@ -131,6 +131,9 @@ func TestSeeNamesNoEntry(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = os.Chmod(dir, dirMode) })
+	if _, err := os.ReadDir(dir); err == nil {
+		t.Skip("the mode stops no listing here: root, or a file system without modes")
+	}
 	if err := see(dir); err != nil {
 		t.Error(err)
 	}
