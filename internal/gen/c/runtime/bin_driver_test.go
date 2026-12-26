@@ -108,17 +108,24 @@ func runBinCases(t *testing.T, cases []binCase) {
 	}
 }
 
-// check runs the cases through b in one process and compares each line it prints, reporting at most reportedMost.
-func (b binBuild) check(t *testing.T, cases []binCase) {
+// program is b's executable, once tool has said that this host has its compilers and is one the tests serve.
+func (b binBuild) program(t *testing.T) string {
 	t.Helper()
 	tool(t, gccName)
 	tool(t, clangName)
-	if len(cases) == 0 {
-		t.Fatal("no case")
-	}
 	exe, err := b.exe()
 	if err != nil {
 		t.Fatalf("%s: %v", b.name, err)
+	}
+	return exe
+}
+
+// check runs the cases through b in one process and compares each line it prints, reporting at most reportedMost.
+func (b binBuild) check(t *testing.T, cases []binCase) {
+	t.Helper()
+	exe := b.program(t)
+	if len(cases) == 0 {
+		t.Fatal("no case")
 	}
 	var in strings.Builder
 	for _, c := range cases {

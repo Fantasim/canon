@@ -23,7 +23,7 @@ func vagueTree(refs, vague int) rowsFS {
 	}
 }
 
-// vagueTime is the fastest of wordRuns first reads of the ambiguous words of vagueTree(refs, vague) among the refs to its entry,
+// vagueTime is what the first read of the ambiguous words of vagueTree(refs, vague) among the refs to its entry takes (perRun),
 // each on a snapshot of its own, and how many refs a Rename leaves out.
 func vagueTime(t *testing.T, refs, vague int) (time.Duration, int) {
 	t.Helper()
@@ -40,17 +40,9 @@ func vagueTime(t *testing.T, refs, vague int) (time.Duration, int) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	best, left := time.Duration(0), 0
-	for i := range wordRuns {
-		fresh := NewSnapshot(s.a)
-		start := time.Now()
-		kept := fresh.named(l)
-		if took := time.Since(start); i == 0 || took < best {
-			best = took
-		}
-		left = len(l.refs) - len(kept.refs)
-	}
-	return best, left
+	left := 0
+	took := perRun(func() { left = len(l.refs) - len(NewSnapshot(s.a).named(l).refs) })
+	return took, left
 }
 
 // DECISIONS 800, NFR-01: a Rename finds the ambiguous words of a state once, not for each ref: with a hundred times as many ambiguous

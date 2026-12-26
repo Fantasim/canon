@@ -3,6 +3,7 @@ package edit
 import (
 	"context"
 	"fmt"
+	"math"
 	"strings"
 	"testing"
 	"time"
@@ -10,13 +11,30 @@ import (
 	"github.com/fantasim/canonlang/internal/build"
 )
 
-// The sizes the word read is timed at, how many runs each takes the fastest of, and the bound on their ratio: far above the
-// step between the sizes, far below its square.
+// The sizes the word read is timed at, how many samples each takes the least of and how long one lasts, and the bound on
+// their ratio: far above the step between the sizes, far below its square.
 const (
 	fewWords, manyWords = 1000, 8000
-	wordRuns            = 7
+	wordSamples         = 3
+	wordSample          = 50 * time.Millisecond
 	wordRatio           = 28
 )
+
+// perRun is what one run of f takes, the least of wordSamples samples. A sample runs f until wordSample has gone by: one run
+// may be shorter than a step of the host's clock, which Windows moves by up to 15.6 ms at a time.
+func perRun(f func()) time.Duration {
+	best := time.Duration(math.MaxInt64)
+	for range wordSamples {
+		start, took, runs := time.Now(), time.Duration(0), 0
+		for took < wordSample {
+			f()
+			runs++
+			took = time.Since(start)
+		}
+		best = min(best, took/time.Duration(runs))
+	}
+	return best
+}
 
 // scoreTree is a table d:waves and a package e importing it, whose own table and maps spell score n times each: a field, a key.
 func scoreTree(n int) rowsFS {
@@ -37,7 +55,7 @@ func scoreTree(n int) rowsFS {
 	}
 }
 
-// foundTime is the fastest of wordRuns searches of s for the words near the last score of the tree, and how many it finds.
+// foundTime is what a search of s for the words near the last score of the tree takes (perRun), and how many it finds.
 func foundTime(t *testing.T, s *Snapshot) (time.Duration, int) {
 	t.Helper()
 	root, err := s.lookup(Path{Package: "d", Root: "waves"})
@@ -45,16 +63,9 @@ func foundTime(t *testing.T, s *Snapshot) (time.Duration, int) {
 		t.Fatal(err)
 	}
 	words, _ := s.spelling(root, []string{"score"})
-	best, found := time.Duration(0), 0
-	for i := range wordRuns {
-		start := time.Now()
-		near := s.alike(words[len(words)-1], true)
-		if took := time.Since(start); i == 0 || took < best {
-			best = took
-		}
-		found = len(near)
-	}
-	return best, found
+	found := 0
+	took := perRun(func() { found = len(s.alike(words[len(words)-1], true)) })
+	return took, found
 }
 
 // API.md E22, NFR-01: what a refused Undo reads to name its word's place grows as the text does.
@@ -84,7 +95,7 @@ func packageSnapshot(t *testing.T, tree rowsFS, pkg string) *Snapshot {
 	return NewSnapshot(a)
 }
 
-// wordTime is the fastest of wordRuns reads of the words spelling score in s, each judged as an edit bringing or taking the key
+// wordTime is what a read of the words spelling score in s takes (perRun), each judged as an edit bringing or taking the key
 // judges it, and how many it judges.
 func wordTime(t *testing.T, s *Snapshot) (time.Duration, int) {
 	t.Helper()
@@ -92,19 +103,15 @@ func wordTime(t *testing.T, s *Snapshot) (time.Duration, int) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	best, words := time.Duration(0), 0
-	for i := range wordRuns {
-		start := time.Now()
+	words := 0
+	took := perRun(func() {
 		read, _ := s.spelling(root, []string{"score"})
 		for _, w := range read {
 			_, _ = w.namesValue(), w.hidesName()
 		}
-		if took := time.Since(start); i == 0 || took < best {
-			best = took
-		}
 		words = len(read)
-	}
-	return best, words
+	})
+	return took, words
 }
 
 // DECISIONS 798, NFR-01: what an edit reads to judge a key grows as the text does: eight times the entries of an importer whose

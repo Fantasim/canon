@@ -18,7 +18,8 @@ const (
 	ticks      = 1000
 )
 
-// linuxOnly skips a test of what a Linux loader or linker reads: the cache serves no other host.
+// linuxOnly skips a test of what a Linux loader or linker reads, or of paths as Linux spells them: cxx.Compile asks the cache
+// on no other host.
 func linuxOnly(t *testing.T) {
 	t.Helper()
 	if runtime.GOOS != "linux" {
