@@ -57,16 +57,6 @@ func (cx *depCtx) below() *depCtx {
 	return &out
 }
 
-// unscoped is cx in no field's scope.
-func (cx *depCtx) unscoped() *depCtx {
-	if cx.scope == nil {
-		return cx
-	}
-	out := *cx
-	out.scope = nil
-	return &out
-}
-
 // bindParams keeps an applied record instance's arguments, which its value cannot hold (DECISIONS 147).
 func (e *Evaluator) bindParams(rec *value.Record, params map[*types.Param]value.Value) {
 	if len(params) > 0 {

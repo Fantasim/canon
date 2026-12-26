@@ -40,6 +40,8 @@ type amending struct {
 	visit  int      // the base walk's visit of the value the path has reached (copies.go)
 	inColl bool     // the record the path reaches next is an element of the table or keyed list holding it
 	place  bool     // the value the path reaches next is a let's or a collection field's: a collection its entries belong to
+	lost   bool     // a segment reaches no value, nor the last a new key: run.lost while its value is evaluated (locate)
+	stray  bool     // lost, its value stopped at an argument of its type, which no instance gives (strayed)
 }
 
 // applyLayers applies a let's amendments, layer order then source order (EVALUATION.md §9.3).
@@ -102,7 +104,11 @@ func (r *run) amend(obj check.Object, blk *syntax.AmendBlock, a *syntax.Amendmen
 	if r.locate(v, obj.Type(), m); r.failed {
 		return nil
 	}
-	if m.rhs = r.rhs(m); m.rhs == nil {
+	m.rhs = r.rhs(m)
+	switch {
+	case m.stray:
+		r.failed = false // the path's E1905 is what fails
+	case m.rhs == nil:
 		return nil
 	}
 	return r.setPath(v, obj.Type(), a.Path, m)
@@ -112,8 +118,11 @@ func (r *run) amend(obj check.Object, blk *syntax.AmendBlock, a *syntax.Amendmen
 func (r *run) rhs(m *amending) value.Value {
 	outer := r.dep
 	r.dep = m.dep
+	if m.lost {
+		r.lost = m
+	}
 	v := r.evalStored(m.a.Value, m.located())
-	r.dep = outer
+	r.dep, r.lost = outer, nil
 	if v == nil {
 		return nil
 	}

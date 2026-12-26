@@ -41,7 +41,8 @@ type run struct {
 	mv         *moves        // what the amendments of this root copied, until settled (settle.go)
 	reads      []value.Value // under a layer, the values of the roots this run read (copies.go)
 	readFrom   map[*rootState]bool
-	dep        *depCtx          // what a type argument names in the value being built (params.go)
+	dep        *depCtx // what a type argument names in the value being built (params.go)
+	lost       *amending
 	emitted    *[]*diag.Builder // a stage-B run's findings, kept for replay (stageb.go)
 	magic      *Magic           // a view run's magic names (viewexpr.go)
 	outer      *diag.Frame      // a precomputation's frame its findings carry (EVALUATION.md §2.3)

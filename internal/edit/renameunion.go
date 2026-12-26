@@ -26,10 +26,13 @@ func (x *opCtx) renameBack(parent, old value.Value, renamed string) {
 	x.inverse(Operation{Kind: OpRename, Path: renamed, Key: back})
 }
 
-// besideLiteral reports the renamed map entry's new key a ref whose string, word, is a literal of the key's union.
+// besideLiteral reports the renamed map entry's new key a ref or a member whose string, word, is a literal of the key's union.
 func (r *renaming) besideLiteral(word string) bool {
-	_, isRef := r.to.(*value.Ref)
-	return isRef && depFrame{}.literalAt(r.kt, word)
+	switch r.to.(type) {
+	case *value.Ref, *value.Member:
+		return depFrame{}.literalAt(r.kt, word)
+	}
+	return false
 }
 
 // unionKey is the new key of a map keyed by a union as written over n, before a map's `:` with key: the literal a string, a

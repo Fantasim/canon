@@ -135,6 +135,21 @@ func isTypeDecl(d syntax.Decl) bool {
 	return ok
 }
 
+// importing are pkg and every package that imports it, directly or not, in units' order: the ones whose words may name a key of
+// a let of pkg (TYPES.md 4.1).
+func importing(units []*project.Unit, pkg string) []*project.Unit {
+	in := map[string]bool{pkg: true}
+	for held := 0; held < len(in); {
+		held = len(in)
+		for _, u := range units {
+			if slices.ContainsFunc(u.Imports, func(p string) bool { return in[p] }) {
+				in[u.Name] = true
+			}
+		}
+	}
+	return slices.DeleteFunc(slices.Clone(units), func(u *project.Unit) bool { return !in[u.Name] })
+}
+
 // importedBy is pkg and every package it imports, directly or not.
 func importedBy(units []*project.Unit, pkg string) []string {
 	out := []string{pkg}

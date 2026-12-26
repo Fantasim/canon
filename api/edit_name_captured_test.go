@@ -1,0 +1,215 @@
+package canon_test
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"maps"
+	"slices"
+	"strings"
+	"testing"
+
+	canon "github.com/fantasim/canonlang/api"
+	"github.com/fantasim/canonlang/internal/diag"
+)
+
+// capturedWaves is package d's head, up to the entries of waves, which hold no solo.
+const capturedWaves = "/// D.\npackage d\n\n/// Wave.\nrecord Wave {\n  /// N.\n  n: Int = 0\n}\n\n/// Waves.\nlet waves: table Wave = {\n  one {}\n  two {}\n"
+
+// capturedPlace is a project whose word solo, where @ stands, names a value of its scope: the declarations after waves,
+// the lines of a layer, and the declarations of a package importing d.
+type capturedPlace struct{ name, decls, layer, other string }
+
+const (
+	capturedSolo = "let solo: ref waves = two\n"
+	capturedKind = "enum Kind { wave, count }\ntype Aim(k: Kind) = match k {\n  wave => ref waves\n  count => Int\n}\nrecord Q {\n  k: Kind\n  aim: Aim(k)\n}\n"
+)
+
+var capturedPlaces = []capturedPlace{
+	{"a let", capturedSolo + "let named: ref waves = @solo\n", "", ""},
+	{"a let, an entry's copy in scope", "let solo: Wave = waves.two\nlet named: ref waves = @solo\n", "", ""},
+	{"an optional", capturedSolo + "let named: ref waves? = @solo\n", "", ""},
+	{"a union", capturedSolo + "let named: ref waves | \"all\" = @solo\n", "", ""},
+	{"a list", capturedSolo + "let named: [ref waves] = [one, @solo]\n", "", ""},
+	{"a map's key", capturedSolo + "let named: {ref waves: Int} = { @solo: 1 }\n", "", ""},
+	{"a map's value", capturedSolo + "let named: {String: ref waves} = { \"a\": @solo }\n", "", ""},
+	{"a field", "record Q { w: ref waves }\n" + capturedSolo + "let named: Q = { w: @solo }\n", "", ""},
+	{"a computed type", capturedKind + capturedSolo + "let named: Q = { k: wave, aim: @solo }\n", "", ""},
+	{"a comparison", capturedSolo + "let x: ref waves = two\nlet named: Bool = x == @solo\n", "", ""},
+	{"a membership", capturedSolo + "let xs: [ref waves] = [two]\nlet named: Bool = @solo in xs\n", "", ""},
+	{"a function's body", capturedSolo + "fn f(n: Int) -> ref waves { return @solo }\nlet named: ref waves = f(1)\n", "", ""},
+	{"a layer's value", capturedSolo + "let named: [ref waves] = [one]\n", "amend named {\n  [0]: @solo\n}\n", ""},
+	{"a layer's key", capturedSolo + "let named: {ref waves: Int} = { two: 5 }\n", "amend named {\n  [@solo]: 7\n}\n", ""},
+	{"another package", "", "", "let solo: ref d.waves = two\nlet named: ref d.waves = @solo\n"},
+	{"another package, an entry's copy in scope", "", "", "let solo: d.Wave = d.waves.two\nlet named: ref d.waves = @solo\n"},
+	{"another package's map's key, a parameter", "", "", "fn f(solo: ref d.waves) -> {ref d.waves: Int} { return { @solo: 1 } }\nlet named: {ref d.waves: Int} = f(d.waves.two)\n"},
+	{"an imported name", "let solo: ref waves = two\n", "", "import d { solo }\n\nlet named: ref d.waves = @solo\n"},
+	{"another package's optional parameter", "", "", "fn f(solo: ref d.waves?, x: ref d.waves) -> Bool { return x == @solo }\nlet named: Bool = f(d.waves.two, d.waves.two)\n"},
+	{"an optional parameter compared", "fn f(solo: ref waves?, x: ref waves) -> Bool { return x == @solo }\nlet named: Bool = f(two, two)\n", "", ""},
+	{"an optional field compared", "record Q {\n  solo: ref waves? = two\n  x: ref waves = two\n  fn same(self) -> Bool { return x == @solo }\n}\nlet q: Q = {}\nlet named: Bool = q.same()\n", "", ""},
+	{"a map's key, a field in scope", "record Q {\n  solo: ref waves = two\n  m: {ref waves: Int} = { @solo: 1 }\n}\nlet named: Q = {}\n", "", ""},
+	{"a map's key, a parameter in scope", "fn f(solo: ref waves) -> {ref waves: Int} { return { @solo: 1 } }\nlet named: {ref waves: Int} = f(waves.two)\n", "", ""},
+	{"a map's key, a local in scope", "fn f(n: Int) -> {ref waves: Int} {\n  let solo: ref waves = waves.two\n  return { @solo: 1 }\n}\nlet named: {ref waves: Int} = f(1)\n", "", ""},
+	{"a union's name in scope", "let solo: ref waves | \"all\" = \"all\"\nlet named: ref waves | \"all\" = @solo\n", "", ""},
+}
+
+// capturedFiles is place c's project, waves holding entries more, and where @solo stands in it.
+func capturedFiles(t *testing.T, c capturedPlace, more string) (map[string]string, string) {
+	t.Helper()
+	files := map[string]string{"project.canon": editLaw["project.canon"], "d/d.canon": strings.TrimRight(capturedWaves+more+"}\n\n"+c.decls, "\n") + "\n"}
+	if c.layer != "" {
+		files["d/dev.layer.canon"] = "package d\nlayer dev\n\n" + c.layer
+	}
+	if c.other != "" {
+		files["e/e.canon"] = "/// E.\npackage e\n\nimport d\n\n" + c.other
+	}
+	for name, text := range files { //canon:unordered one file holds the mark
+		if at := strings.Index(text, "@solo"); at >= 0 {
+			files[name] = strings.Replace(text, "@", "", 1)
+			before := text[:at]
+			return files, fmt.Sprintf("%s:%d:%d would name the entry d:waves.solo", name, strings.Count(before, "\n")+1, at-strings.LastIndex(before, "\n"))
+		}
+	}
+	t.Fatalf("%s: no word is marked", c.name)
+	return nil, ""
+}
+
+// capturedRefused checks that op on files is refused for the word want names, nothing written, with AllowErrors or not.
+func capturedRefused(t *testing.T, name string, files map[string]string, op canon.Op, want string) {
+	t.Helper()
+	for _, allow := range []bool{false, true} {
+		p, opts := openLaw(t, files)
+		m, _ := opts.FS.(*memFS)
+		before := sources(m)
+		_, err := p.Edit(context.Background(), canon.Edit{Ops: []canon.Op{op}, AllowErrors: allow})
+		if pe, ok := isErr[*canon.PathError](err, canon.ErrNameClash); !ok || pe.Op != 0 || pe.Path != op.Path || pe.Detail != want {
+			t.Errorf("API.md E3, E35, DECISIONS 790, %s, %s, AllowErrors %v: %v, want ErrNameClash at operation 0, %q", name, op.Kind, allow, err, want)
+		}
+		if !maps.Equal(before, sources(m)) {
+			t.Errorf("API.md E35, %s, %s: a refused edit wrote a file", name, op.Kind)
+		}
+	}
+}
+
+// TYPES.md 4.1 step 1, API.md E3, E11, E35; DECISIONS 790: a bare word where a ref is expected names an entry of static key
+// before a name in scope, so an operation that brings a key of a word read as such a name would change a value in silence: an
+// AddEntry, a Rename and a Set of the table are refused, naming the word's place, wherever it stands.
+func TestEditKeyCapturesName(t *testing.T) {
+	t.Parallel()
+	for _, c := range capturedPlaces {
+		files, want := capturedFiles(t, c, "")
+		for _, op := range []canon.Op{
+			canon.AddEntry("d:waves", canon.Key("solo"), canon.Obj{}),
+			canon.Rename("d:waves.one", canon.Key("solo")),
+			canon.Set("d:waves", canon.Source("{ one {}, two {}, solo {} }")),
+		} {
+			capturedRefused(t, c.name, files, op, want)
+		}
+	}
+}
+
+// API.md E22, E11; DECISIONS 790: an edit whose own Undo would be refused is refused, so one that takes away an entry a word
+// names, where a name of its scope has that word too, is: the word would name the other value, and the Undo take it back.
+func TestEditKeyUncoversName(t *testing.T) {
+	t.Parallel()
+	for _, c := range capturedPlaces {
+		files, want := capturedFiles(t, c, "  solo {}\n")
+		for _, op := range []canon.Op{canon.Remove("d:waves.solo"), canon.Set("d:waves", canon.Source("{ one {}, two {} }"))} {
+			capturedRefused(t, c.name, files, op, want+" its Undo brings back")
+		}
+	}
+}
+
+// API.md E3, E11, E19; TYPES.md 4.1: a key no word would name in place of another value is brought as before: a word that names
+// it by its table, or is of no ref, a word in error, which the key repairs, a table whose keys are no static ones, a map's key.
+func TestEditKeyCapturesNoName(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		name, decls string
+		op          canon.Op
+		root, want  string
+	}{
+		{"a qualified name", capturedSolo + "let named: ref waves = waves.two\n", canon.AddEntry("d:waves", canon.Key("solo"), canon.Obj{}), "d:named", "two"},
+		{"an Int's name", "const solo = 4\nlet named: Int = solo\n", canon.AddEntry("d:waves", canon.Key("solo"), canon.Obj{}), "d:named", "4"},
+		{"an index", "let solo: String = \"two\"\nlet named: ref waves? = if waves.hasKey(solo) { two } else { none }\n", canon.AddEntry("d:waves", canon.Key("solo"), canon.Obj{}), "d:named", "two"},
+		{"a word naming nothing", "let named: ref waves = solo\n", canon.AddEntry("d:waves", canon.Key("solo"), canon.Obj{}), "d:named", "solo"},
+		{"a name of another type", "let solo: Int = 3\nlet named: ref waves = solo\n", canon.AddEntry("d:waves", canon.Key("solo"), canon.Obj{}), "d:named", "solo"},
+		{"a name of a computed type", capturedKind + "record Z {\n  k: Kind\n  solo: Aim(k)\n  aim: Aim(k) = solo\n}\nlet named: Z = { k: wave, solo: two }\n", canon.AddEntry("d:waves", canon.Key("solo"), canon.Obj{}), "d:named.aim", "two"},
+		{"a keyed list", "record K { id: String }\nlet ks: [K] keyed by id = [{ id: \"two\" }]\nlet solo: ref ks = two\nlet named: ref ks = solo\n", canon.Add("d:ks", canon.Obj{"id": canon.Str("solo")}), "d:named", "two"},
+		{"a map's member key", "enum Rar { solo, lone }\nlet named: {Rar: Int} = { lone: 1 }\n", canon.AddEntry("d:named", canon.Member("solo"), canon.Int(2)), "d:named", "{lone: 1, solo: 2}"},
+		{"a map's key, a name in scope", capturedSolo + "let named: {String: ref waves} = { \"a\": two }\n", canon.AddEntry("d:named", canon.Str("solo"), canon.Key("one")), "d:named", "{\"a\": two, \"solo\": one}"},
+	} {
+		p, _ := openLaw(t, map[string]string{"project.canon": editLaw["project.canon"], "d/d.canon": capturedWaves + "}\n\n" + c.decls})
+		res, err := p.Edit(context.Background(), canon.Edit{Ops: []canon.Op{c.op}})
+		if err != nil {
+			t.Errorf("API.md E3, %s: %v, want it written", c.name, err)
+			continue
+		}
+		if got := valueText(t, p, c.root); got != c.want {
+			t.Errorf("API.md E3, %s: %s is %s, want %s", c.name, c.root, got, c.want)
+		}
+		if _, err := p.Edit(context.Background(), canon.Edit{Base: res.Revision, Ops: res.Undo, AllowErrors: true}); err != nil {
+			t.Errorf("API.md E22, %s: its Undo: %v", c.name, err)
+		}
+	}
+}
+
+// API.md E17a, TYPES.md 4.1: a loaded table's keys are no static ones, nor an entry an edit layer adds: a name in scope of the
+// word comes first, so neither changes what it names. An operation refused is at its own index in the request. Where the word
+// names a parameter, the key makes it ambiguous, an error and no silent change (4.2).
+func TestEditKeyCapturesByRequest(t *testing.T) {
+	t.Parallel()
+	add := canon.AddEntry("d:waves", canon.Key("solo"), canon.Obj{})
+	names := capturedSolo + "let named: ref waves = solo\n"
+	loaded := strings.Replace(capturedWaves, "{\n  one {}\n  two {}\n", "load(\"w.json\")\n\n", 1) + names
+	p, _ := openLaw(t, map[string]string{"project.canon": editLaw["project.canon"], "d/d.canon": loaded, "d/w.json": "{\n  \"two\": {}\n}\n"})
+	if _, err := p.Edit(context.Background(), canon.Edit{Ops: []canon.Op{add}}); err != nil || valueText(t, p, "d:named") != "two" {
+		t.Errorf("TYPES.md §4.1, a loaded table: %v, d:named is %s, want two", err, valueText(t, p, "d:named"))
+	}
+	files := map[string]string{"project.canon": editLaw["project.canon"], "d/d.canon": capturedWaves + "}\n\n" + names, "d/dev.layer.canon": "package d\nlayer dev\n"}
+	opts := project(files)
+	opts.Layers, opts.EditLayer = []string{"dev"}, "dev"
+	lp, err := canon.Open("/law", opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = lp.Close() })
+	if _, err := lp.Edit(context.Background(), canon.Edit{Ops: []canon.Op{add}}); err != nil || valueText(t, lp, "d:named") != "two" {
+		t.Errorf("TYPES.md §4.1, an edit layer: %v, d:named is %s, want two", err, valueText(t, lp, "d:named"))
+	}
+	p, _ = openLaw(t, files)
+	_, err = p.Edit(context.Background(), canon.Edit{Ops: []canon.Op{canon.AddEntry("d:waves", canon.Key("free"), canon.Obj{}), add}})
+	if !errors.Is(err, canon.ErrNameClash) || opOf(err) != 1 {
+		t.Errorf("API.md E3, two operations: %v, want ErrNameClash at operation 1", err)
+	}
+	p, _ = openLaw(t, map[string]string{"project.canon": editLaw["project.canon"], "d/d.canon": capturedWaves + "}\n\nfn f(solo: ref waves) -> ref waves { return solo }\n"})
+	_, err = p.Edit(context.Background(), canon.Edit{Ops: []canon.Op{add}})
+	if rejected, ok := isErr[*canon.RejectedError](err, canon.ErrRejected); !ok || !slices.ContainsFunc(rejected.Findings, isCode(diag.E2101.Def().Code)) {
+		t.Errorf("TYPES.md §4.2, a parameter's name: %v, want the re-check's ambiguous name", err)
+	}
+}
+
+// API.md E3, E22, V13; TYPES.md 4.1: a key is static whatever states its entry: a declaration beside the table, which a Rename
+// or a Remove rewrites, or a file of its own; a draft that brings one is refused as the edit it stands for.
+func TestEditKeyCapturesWhereStated(t *testing.T) {
+	t.Parallel()
+	names := "}\n\n" + capturedSolo + "let named: ref waves = solo\n"
+	add := canon.AddEntry("d:waves", canon.Key("solo"), canon.Obj{})
+	inFiles := strings.Replace(capturedWaves, "let waves", "@files(\"waves/{id}.canon\")\nlet waves", 1)
+	for _, c := range []struct {
+		name, src, want string
+		op              canon.Op
+	}{
+		{"an entry declaration renamed", capturedWaves + names + "entry waves.three {}\n", "", canon.Rename("d:waves.three", canon.Key("solo"))},
+		{"an entry declaration removed", capturedWaves + names + "entry waves.solo {}\n", " its Undo brings back", canon.Remove("d:waves.solo")},
+		{"a file of its own", inFiles + names, "", add},
+	} {
+		files := map[string]string{"project.canon": editLaw["project.canon"], "d/d.canon": c.src}
+		at := strings.Count(c.src[:strings.Index(c.src, "named")], "\n") + 1
+		capturedRefused(t, c.name, files, c.op, fmt.Sprintf("d/d.canon:%d:24 would name the entry d:waves.solo%s", at, c.want))
+	}
+	p, _ := openLaw(t, map[string]string{"project.canon": editLaw["project.canon"], "d/d.canon": capturedWaves + names})
+	if _, err := p.Evaluate(context.Background(), canon.EvalRequest{Path: "d:named", Draft: []canon.Op{add}}); !errors.Is(err, canon.ErrNameClash) {
+		t.Errorf("API.md V13, a draft: %v, want ErrNameClash", err)
+	}
+}

@@ -1,0 +1,64 @@
+EVALUATION.md §9.3 step 3, TYPES.md §11.1, §11.4: a record a type function computes keeps the
+arguments it was built with. Left to its default, it is re-derived with the argument a layer gives:
+r2.l binds num. Written in the source, it keeps its own: r1.l, built as L(col) where the layer's k
+computes L(num), is E3802, and r3.l, in no layer, stays as written.
+-- layers --
+dev
+-- a/a.canon --
+/// A.
+package a
+
+/// K.
+enum K { col, num }
+
+/// L.
+record L(k: K) {
+  /// Its argument, as built.
+  of: K = k
+  /// Lim.
+  lim: Int = 1
+}
+
+/// L, of its argument.
+type Fn(k: K) = match k {
+  col => L(k)
+  num => L(k)
+}
+
+/// R.
+record R {
+  /// K.
+  k: K
+  /// L, defaulted.
+  l: Fn(k) = {}
+}
+
+/// R1, its l written.
+let r1: R = { k: col, l: { lim: 3 } }
+
+/// R2, its l defaulted.
+let r2: R = { k: col }
+
+/// R3, its l written, in no layer.
+let r3: R = { k: col, l: { lim: 3 } }
+-- a/dev.canon --
+package a
+layer dev
+
+amend r1 {
+  k: num
+}
+
+amend r2 {
+  k: num
+}
+-- dump.txt --
+a.r1 = R{k: num, l: L{of: col, lim: 3}}
+a.r2 = R{k: num, l: L{of: num, lim: 1}}
+a.r3 = R{k: col, l: L{of: col, lim: 3}}
+
+error[E3802]  a/a.canon:30:26
+  r1.l: value does not match L(k) = a.L(num)
+  expected by a/a.canon:26 (l: Fn(k))
+
+1 error, 0 warnings in 1 package (…)

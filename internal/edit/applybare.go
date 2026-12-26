@@ -101,7 +101,8 @@ func (a *applier) askedAt(op Operation, trial asked) asked {
 	if p, ok := trial.paths[0]; ok {
 		paths[a.step] = p
 	}
-	return asked{ops: ops, paths: paths}
+	trial.ops, trial.paths = ops, paths
+	return trial
 }
 
 // failure reports err, the trial's inner Apply's, a failure Edit would return, no refusal that withholds the
@@ -279,8 +280,8 @@ func (a *applier) checkedUndo(ops []Operation, touched []string) ([]Operation, e
 }
 
 // undoReplayed refuses an edit whose Undo would be refused (API.md E22), with that refusal, where an active layer may block it,
-// or it writes a ref beside a literal of its text (DECISIONS 790): the Undo is planned as this edit is, each inverse judged,
-// by the session when layers are active, in the state the inverses before it leave; nothing is written (DECISIONS 466, 273).
+// it writes a ref beside a literal of its text or takes away a key a word names (keysFree; DECISIONS 790): the Undo is planned as
+// this edit is, each inverse judged, by the session under layers, in the state those before it leave (DECISIONS 466, 273).
 func (a *applier) undoReplayed(undo []Operation) error {
 	if !a.beside && (a.session == nil || !a.layerBlockable(undo)) {
 		return nil
@@ -296,7 +297,7 @@ func (a *applier) undoReplayed(undo []Operation) error {
 	if a.session != nil {
 		b.session = &sessionView{project: a.session.project.Over(over), layers: a.session.layers}
 	}
-	b.replaying, b.allowErrors = true, a.allowErrors
+	b.replaying, b.allowErrors, b.uncovered = true, a.allowErrors, a.uncovered
 	return b.replay(undo, a.snap)
 }
 

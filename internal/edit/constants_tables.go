@@ -67,6 +67,11 @@ var scopeKinds = map[check.ObjKind]bool{
 	check.ObjConst: true, check.ObjLet: true, check.ObjParam: true, check.ObjLocal: true, check.ObjField: true, check.ObjFn: true,
 }
 
+// keyChanges read what the operations that bring or take a static key do, by kind and path depth (keyChange).
+var keyChanges = map[sourceShape]func(*applier, *keyChange, keyStep) error{
+	{OpAddEntry, 0}: (*applier).broughtKey, {OpRename, 1}: (*applier).broughtKey, {OpRemove, 1}: (*applier).takenKey, {OpSet, 0}: (*applier).setKeys,
+}
+
 // noValueCodes leave the value they lie in none: EVALUATION.md §7.1's hard decode and typing codes.
 var noValueCodes = codeSet(
 	diag.E2102, diag.E2110, diag.E3002, diag.E3003, diag.E3008, diag.E3301, diag.E3312,

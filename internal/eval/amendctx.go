@@ -16,15 +16,47 @@ func (r *run) locate(cur value.Value, t types.Type, m *amending) {
 	for i, seg := range m.a.Path {
 		var ok bool
 		cur, t, ok = r.locStep(cur, t, seg, m)
+		last := i == len(m.a.Path)-1
 		switch {
-		case i == len(m.a.Path)-1:
+		case last && len(m.trail) > i: // a place, or a new key
 			return
-		case !ok || cur == nil || isNone(cur): // the path reaches no field: its value is in no field's scope
-			m.dep = m.dep.unscoped()
+		case last || !ok || cur == nil || isNone(cur): // the path reaches no field: its value is in no field's scope nor instance
+			m.dep, m.lost = &depCtx{at: m.a.Value}, true
 			return
 		}
 		t = unwrapOptional(t)
 	}
+}
+
+// strayed stops a lost amendment's value, silently, at an argument no instance gives: E1905 is to come (EVALUATION.md §9.3).
+func (r *run) strayed() bool {
+	if r.lost == nil {
+		return false
+	}
+	if !r.failed {
+		r.lost.stray = true
+		r.stop()
+	}
+	return true
+}
+
+// instanced reports a type holding an applied record or a dependent type, whose arguments its instance gives (TYPES.md §11.1).
+func (e *Evaluator) instanced(t types.Type) bool {
+	switch x := t.Base().(type) {
+	case *types.AppliedRecord:
+		return true
+	case *types.OptionalType:
+		return e.instanced(x.Elem)
+	case *types.LitUnionType:
+		return e.instanced(x.Of)
+	case *types.ListType:
+		return e.instanced(x.Elem)
+	case *types.MapType, *types.DepMapType:
+		return e.dependent(t) || e.instanced(mapValueType(t))
+	case *types.PairType:
+		return e.instanced(x.A) || e.instanced(x.B)
+	}
+	return e.dependent(t)
 }
 
 // locStep is the value one segment names in cur and its type, m.dep then where it lands.

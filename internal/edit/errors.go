@@ -199,10 +199,13 @@ const (
 	fmtAmbiguous       = "%s:%d:%d may name a field of several cases"
 )
 
-// The Detail of a key's Rename that would turn the ref at a place into a literal of its union (API.md E11; DECISIONS 790).
+// The Details of a key's Rename that would turn the ref at a place into a literal of its union (API.md E11; DECISIONS 790), and
+// of an operation that brings a key the word at a place would name (API.md E3, E11).
 const (
-	fmtPlace   = "%s:%d:%d"
-	fmtWouldBe = "%s would be the literal %s"
+	fmtPlace         = "%s:%d:%d"
+	fmtWouldBe       = "%s would be the literal %s"
+	fmtWouldName     = "%s would name the entry %s"
+	fmtUndoWouldName = "%s would name the entry %s its Undo brings back"
 )
 
 // NameError is a RenameName refused at its name or its request (API.md E27-E29, E31, E35): Err

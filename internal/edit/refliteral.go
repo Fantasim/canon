@@ -10,10 +10,12 @@ import (
 	"github.com/fantasim/canonlang/internal/value"
 )
 
-// refTexts are the literals of a project's unions over a ref: the only keys DECISIONS 790 concerns.
+// refTexts are the literals of a project's unions over a ref: the only keys DECISIONS 790 concerns. members reports a union
+// over an enum with a literal that is a member's string, which a JSON source writes alike.
 type refTexts struct {
-	once  sync.Once
-	texts map[string]bool
+	once    sync.Once
+	texts   map[string]bool
+	members bool
 }
 
 // besideRefs are the texts of s's literals that stand in a union with a ref, or with a type a value computes.
@@ -22,6 +24,7 @@ func (s *Snapshot) besideRefs() map[string]bool {
 		s.beside.texts = map[string]bool{}
 		for _, t := range s.info.TypeExprs { //canon:unordered fills a set
 			u, isUnion := baseOf(t).(*types.LitUnionType)
+			s.beside.members = s.beside.members || isUnion && namesMember(u)
 			if !isUnion || !refBranch(u.Of) {
 				continue
 			}
@@ -31,6 +34,12 @@ func (s *Snapshot) besideRefs() map[string]bool {
 		}
 	})
 	return s.beside.texts
+}
+
+// namesMember reports a literal of u that is the string of a member of the enum u is over.
+func namesMember(u *types.LitUnionType) bool {
+	e, isEnum := baseOf(u.Of).(*types.EnumType)
+	return isEnum && slices.ContainsFunc(e.Members, func(m *types.Member) bool { return slices.Contains(u.Literals, m.Wire) })
 }
 
 // refBranch reports t a ref, a union of one, or a type a value computes.
@@ -114,19 +123,11 @@ func (p *canonPrinter) refBeside(v value.Value, t types.Type, key bool) bool {
 	if sym, isSym := v.(*value.Symbol); isSym && t != nil && p.around.literalAt(t, sym.CanonText()) {
 		p.beside = true // a word a cascade drops, a ref again once the Undo sets its driver back (E15)
 	}
-	x, isRef := v.(*value.Ref)
-	if !isRef || t == nil {
-		return false
-	}
 	if p.json {
-		word, err := wireKey(x)
-		if err != nil || !key && x.Key.IsInt || !p.around.literalAt(t, word) {
-			return false
-		}
-		p.clash(t, x, detailBesideJSON)
-		return true
+		return p.jsonBeside(v, t, key)
 	}
-	if x.Key.IsInt || !p.around.literalAt(t, x.Key.S) {
+	x, isRef := v.(*value.Ref)
+	if !isRef || t == nil || x.Key.IsInt || !p.around.literalAt(t, x.Key.S) {
 		return false
 	}
 	text, ok := p.scope().bareText(x.Key.S, key)
@@ -135,6 +136,22 @@ func (p *canonPrinter) refBeside(v value.Value, t types.Type, key bool) bool {
 	}
 	p.beside = true
 	p.b.WriteString(text)
+	return true
+}
+
+// jsonBeside refuses v, a ref or an enum member at a position declared t, for a JSON source, where its string is a literal of
+// t's union, key for a map's key; false for any other value (TYPES.md 13.2; DECISIONS 790).
+func (p *canonPrinter) jsonBeside(v value.Value, t types.Type, key bool) bool {
+	ref, isRef := v.(*value.Ref)
+	_, isMember := v.(*value.Member)
+	if t == nil || !isRef && !isMember || isRef && !key && ref.Key.IsInt {
+		return false
+	}
+	word, err := wireKey(v)
+	if err != nil || !p.around.literalAt(t, word) {
+		return false
+	}
+	p.clash(t, v, detailBesideJSON)
 	return true
 }
 
@@ -152,17 +169,17 @@ func (p *canonPrinter) namedRef(v value.Value, t types.Type) value.Value {
 	return v
 }
 
-// clash refuses ref x at a position declared t, whose string is a literal there.
-func (p *canonPrinter) clash(t types.Type, x *value.Ref, detail string) {
+// clash refuses x, a ref or a member at a position declared t, whose string is a literal there.
+func (p *canonPrinter) clash(t types.Type, x value.Value, detail string) {
 	if p.err == nil {
 		p.err = &ValueError{Expected: t.String(), Got: x.CanonText(), Detail: detail}
 	}
 }
 
-// jsonRefs refuses v, declared t and read in fr, for a JSON source when a ref it writes has a literal's string there
-// (DECISIONS 790).
+// jsonRefs refuses v, declared t and read in fr, for a JSON source when a ref or a member it writes has a literal's string
+// there (DECISIONS 790).
 func (a *applier) jsonRefs(v value.Value, t types.Type, fr depFrame) error {
-	if len(a.snap.besideRefs()) == 0 {
+	if len(a.snap.besideRefs()) == 0 && !a.snap.beside.members {
 		return nil
 	}
 	fr.a = a
@@ -191,7 +208,8 @@ func (x *opCtx) itemRefs(grown, v value.Value, at int) error {
 	return x.a.jsonRefs(one, x.declaredAt(k), x.frameAt(k))
 }
 
-// jsonValue is typedValue for a value a JSON source takes, a ref of it beside a literal of its string refused (DECISIONS 790).
+// jsonValue is typedValue for a value a JSON source takes, a ref or member of it beside a literal of its string refused
+// (DECISIONS 790).
 func jsonValue(x *opCtx, lit Lit, ty types.Type, scope *types.Field) (value.Value, error) {
 	v, err := typedValue(x, lit, ty, scope)
 	if err != nil {

@@ -24,7 +24,7 @@ type canonPrinter struct {
 	names  *typeNaming // the file a typed literal's name is printed in; nil for a Source
 	unread types.Type  // the first dependent position whose text reads another branch (unreadAt)
 	beside bool        // a ref is written bare beside a literal of its text (refBeside)
-	json   bool        // judged as a JSON source writes it, a ref a string (jsonRefs)
+	json   bool        // judged as a JSON source writes it, a ref or a member a string (jsonRefs)
 	slots  bool        // in a pairs list, each of whose fields a JSON source writes (WIRE.md 5.14)
 }
 

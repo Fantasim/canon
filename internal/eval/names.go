@@ -96,7 +96,7 @@ func (r *run) local(obj check.Object, at syntax.Expr) value.Value {
 	if v, ok := r.paramValue(obj, at); ok {
 		return r.read(v)
 	}
-	if r.ownParam(obj) && r.nonConstant() {
+	if r.ownParam(obj) && (r.nonConstant() || r.strayed()) {
 		return nil
 	}
 	r.bug(at)

@@ -110,7 +110,7 @@ func Apply(ctx context.Context, env Env, base *Snapshot, req Request) (*Plan, er
 		return nil, refusal(err)
 	}
 	undo, err := a.checkedUndo(kept, p.Touched)
-	p.asked = asked{ops: req.Ops, paths: a.opPaths}
+	p.asked = asked{ops: req.Ops, paths: a.opPaths, scope: a.selected, unvalued: base.unvaluedOf(undo)}
 	if err != nil {
 		return nil, p.asked.undoRefusal(err)
 	}
@@ -119,10 +119,13 @@ func Apply(ctx context.Context, env Env, base *Snapshot, req Request) (*Plan, er
 }
 
 // asked are an edit's operations as given and each one's canonical path, which name a refusal of
-// its Undo (undoRefusal).
+// its Undo (undoRefusal), with what CheckUndo replays that Undo on: the packages the edit was planned
+// over (E17a), and the paths of its Undo whose root had no value before it.
 type asked struct {
-	ops   []Operation
-	paths map[int]string
+	ops      []Operation
+	paths    map[int]string
+	scope    []string
+	unvalued []string
 }
 
 // undoRefusal is a refusal of the Undo check named by the operation it falls on, as every refusal
@@ -240,7 +243,8 @@ type applier struct {
 	replaying   bool         // undoReplayed's: the inverses of an edit, judged as planned
 
 	multi, dependent, renamed bool           // what verifiedUndo needs of the request (noteUndo)
-	fed, beside               bool           // feedsDefault, of an operation applied; refBeside, of an inverse
+	fed, beside               bool           // feedsDefault, of an operation applied; refBeside or keysFree, of an inverse
+	uncovered                 []bareWord     // the words naming a key an operation takes away, their places to name (keysFree)
 	allowErrors               bool           // the request's AllowErrors: an id it adds may stay unlocked (E20)
 	draft                     bool           // the request's Draft: no inverse is built (V13; DECISIONS 474, 570)
 	recheck                   Recheck        // Env.Recheck, the request's alone: no applier made inside Apply asks it
@@ -293,11 +297,14 @@ func (a *applier) operation(op Operation) error {
 // records are the cascade's to give (API.md E14, E15).
 func (a *applier) run(op Operation, h func(*opCtx) error) error {
 	var first *reread
-	for {
+	for judged := h != nil; ; judged = true {
 		if err := a.settle(); err != nil {
 			return err
 		}
 		w, err := a.plan(op, h)
+		if err == nil && !judged {
+			err = a.keysFree(op, w)
+		}
 		if err != nil {
 			return err
 		}
@@ -360,6 +367,7 @@ func (a *applier) plan(op Operation, h func(*opCtx) error) (*work, error) {
 	}
 	x.noteTouched()
 	a.noteUndo(x)
+	x.w.set = x.nw
 	return x.w, nil
 }
 
