@@ -96,7 +96,7 @@ func TestMemoLaterCallerWaitsForTheFirstBuild(t *testing.T) {
 	}
 }
 
-// DECISIONS 718: a test is building from the start of its build to its end, however it ends, a build nested in it
+// DECISIONS 801: a test is building from the start of its build to its end, however it ends, a build nested in it
 // included, and so are its subtests; no other test is.
 func TestBuilding(t *testing.T) {
 	var outer, inner Memo[int]

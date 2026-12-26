@@ -55,8 +55,8 @@ func (m *Memo[T]) Do(t Tester, what string, build func()) {
 	})
 }
 
-// Building is what the build that the test named test, or a test it is a subtest of, is running builds. A build must
-// not wait for a parallel test slot, which the tests waiting for it may all hold (testkit/each asks).
+// Building is what the build run by the test named test, or by one it is a subtest of, builds (testkit/each asks).
+// It knows a build by its test's name, one build a test at a time.
 func Building(test string) (what string, ok bool) {
 	for name := test; ; {
 		if v, ok := building.Load(name); ok {

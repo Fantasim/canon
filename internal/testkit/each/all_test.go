@@ -40,7 +40,7 @@ func (s *stand) Fatalf(format string, args ...any) {
 	runtime.Goexit()
 }
 
-// DECISIONS 718, IMPLEMENTATION-PLAN §7.8: every part runs, and every error, panic and exit is reported by name, in order.
+// DECISIONS 801: every part runs, and every error, panic and exit is reported by name, in order.
 func TestAllReportsEveryFailureInOrder(t *testing.T) {
 	var s stand
 	items := []string{"fails", "good", "panics", "exits"}
@@ -77,7 +77,7 @@ func TestAllReportsEveryFailureInOrder(t *testing.T) {
 	}
 }
 
-// DECISIONS 718: Row in a memo build, on the building test or on a subtest of it, fails at once and runs no row;
+// DECISIONS 801: Row in a memo build, on the building test or on a subtest of it, fails at once and runs no row;
 // after the build it runs them again.
 func TestRowRefusesAMemoBuild(t *testing.T) {
 	for _, on := range []string{"TestBuilding", "TestBuilding/sub"} {
@@ -132,7 +132,7 @@ func TestSharedBuildChild(t *testing.T) {
 	}
 }
 
-// A build that tests share waits for no parallel slot: with two slots and three tests that wait for it, it ends within its own time limit.
+// DECISIONS 801: a build that tests share waits for no parallel slot: with two slots and three tests that wait for it, it ends within its own time limit.
 func TestSharedBuildNeedsNoSlot(t *testing.T) {
 	cmd := exec.Command(os.Args[0], "-test.run=^TestSharedBuildChild$", "-test.v", "-test.parallel=2", "-test.timeout=60s")
 	cmd.Env = append(os.Environ(), sharedChild+"=1")
