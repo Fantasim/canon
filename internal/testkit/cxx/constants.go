@@ -5,8 +5,8 @@ import "time"
 const (
 	// maxParentDirs bounds the walk up to Source/External, from a checkout or a .claude/worktrees/ tree.
 	maxParentDirs = 8
-	// Timeout bounds one compile or one run in a caller's own loop.
-	Timeout = 5 * time.Minute
+	// Timeout bounds one compile or one run in a caller's own loop: g++ alone takes a minute over a 60 000-member enum, a loaded 4-CPU host five times that.
+	Timeout = 15 * time.Minute
 
 	// cpusPerSlot CPUs share a slot, up to maxSlots: one nlohmann/json compile takes hundreds of MB.
 	cpusPerSlot = 4
