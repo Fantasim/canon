@@ -100,13 +100,19 @@ if (!app_Items_Open(&items, bytes, len, scratch, sizeof scratch, &err)) return 1
 
 ## Compatibility
 
-{{the dry run on the project's real data: packages, outputs byte-identical or the lines that moved and why, findings}}
+On a real project of 165 packages, 0.5.3 and 0.5.2 report the same findings and write the same outputs, byte for byte. The
+fixes above change an output only where they apply.
 
 ## Release evidence
 
-- `make check`: {{}}. Fuzzing: {{jobs, inputs}}. Long random tests: {{}}. Race checks: {{}}.
-- The C reader against damaged files: {{inputs}}, and every good and hostile file of the tests read alike by the Go, C++, C and
+- `make check` from nothing kept: {{b29}}. Fuzzing: 43 jobs, 93 million inputs, and the 13 that reach the editor's last changes
+  again, 15 million. Long random tests: formulas on three seeds, whole programs and the binary readers on four. Race checks:
+  every package that works in parallel, at two, four and all threads.
+- The C reader against damaged files: 6.1 million inputs under the address and undefined-behaviour checkers, and every good and hostile file of the tests read alike by the Go, C++, C and
   TypeScript readers and the reference decoder.
-- C on the real project: {{files, damaged copies, units compiled}}.
-- Speed: {{bench-binary's C rows: open against C++, a row, the walk; against 0.5.2 for the editor}}.
+- C on the real project: 9 data files and 100 damaged copies of each, read alike by every reader; 1,121 generated files compiled,
+  none over its limits.
+- Speed of C, a table of 7,696 rows (1.1 MB), gcc 15 and clang 21: `Open` 4.1 to 4.3 ms, one row about 0.11 µs, every row 3.3 to
+  3.9 ms. Opening and reading every row takes 0.90 to 0.98 of the generated C++'s time there, and 0.40 to 0.48 on the real
+  project's largest table. {{the editor against 0.5.2}}
 - CI: {{}}.
