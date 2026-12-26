@@ -333,10 +333,10 @@ that `data` has no field getters.
 | | `baked` | `data` |
 |---|---|---|
 | Values are | constant data in the program; no RAM until touched | a `.cbin` file you read, map or link in |
-| Start | none | `Open` checks every byte: 6 to 9 ms |
+| Start | none | `Open` checks every byte: 4 to 9 ms |
 | One field of one row | a getter, 0.5 to 3.6 ns | `Find`, then `Read` of the row, 0.1 to 0.35 µs |
-| Every row | | `Read` of each, 5 to 7 ms |
-| 3 fields of every row | about 10 µs | 3 to 5 ms; from an array of your own, 3 to 10 µs |
+| Every row | | `Read` of each, 3 to 7 ms |
+| 3 fields of every row | about 10 µs | 2 to 5 ms; from an array of your own, 2 to 10 µs |
 | RAM the reader keeps | none | 40 bytes for a table; it allocates nothing |
 | A value change | rebuild the program | replace the file; a change of shape is refused at `Open` |
 | Data you do not trust | not applicable | every byte is checked before any read |
