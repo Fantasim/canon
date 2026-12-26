@@ -5,6 +5,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -29,6 +30,14 @@ func TestMakeFmtCheck(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("the Makefile asks a POSIX shell")
 	}
+	if _, err := exec.LookPath("make"); err != nil {
+		t.Skip("make is not installed")
+	}
+	// What a make above hands down, its flags and jobserver, is not the planted project's.
+	env := slices.DeleteFunc(os.Environ(), func(kv string) bool {
+		name, _, _ := strings.Cut(kv, "=")
+		return name == "MAKEFLAGS" || name == "MFLAGS" || name == "MAKELEVEL"
+	})
 	mk, err := filepath.Abs(makefile)
 	if err != nil {
 		t.Fatal(err)
@@ -45,12 +54,16 @@ func TestMakeFmtCheck(t *testing.T) {
 		name, want string
 		files      map[string]string
 		fails      bool
+		// locked is a directory of the project no one may read.
+		locked string
 	}{
-		{"formatted", "== fmt-check", map[string]string{"a.go": formatted, "a b.go": formatted}, false},
-		{"unformatted", "./a b.go", map[string]string{"a b.go": unformatted}, true},
-		{"gofmt cannot read it", "expected", map[string]string{"a.go": broken}, true},
-		{"no file", "no Go file found", map[string]string{"testdata/a.go": unformatted}, true},
-		{"a long list", "./z/bad.go", long, true},
+		{"formatted", "== fmt-check", map[string]string{"a.go": formatted, "a b.go": formatted}, false, ""},
+		{"unformatted", "./a b.go", map[string]string{"a b.go": unformatted}, true, ""},
+		{"gofmt cannot read it", "expected", map[string]string{"a.go": broken}, true, ""},
+		{"no file", "no Go file found", map[string]string{"testdata/a.go": unformatted}, true, ""},
+		{"a long list", "./z/bad.go", long, true, ""},
+		{"a directory it cannot read", "locked", map[string]string{"a.go": formatted, "locked/b.go": formatted}, true, "locked"},
+		{"other checkouts not entered", "== fmt-check", map[string]string{"a.go": formatted, ".claude/w/b.go": unformatted, ".git/b.go": formatted}, false, ".claude/w"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			dir := t.TempDir()
@@ -63,13 +76,16 @@ func TestMakeFmtCheck(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
+			if tt.locked != "" {
+				lock(t, filepath.Join(dir, filepath.FromSlash(tt.locked)))
+			}
 			printed := exec.Command("make", "-n", "-f", mk, "fmt-check")
-			printed.Dir = dir
+			printed.Dir, printed.Env = dir, env
 			if recipe, err := printed.Output(); err != nil || len(recipe) >= argLimit {
 				t.Errorf("the recipe is %d bytes, %v: not one argument", len(recipe), err)
 			}
 			cmd := exec.Command("make", "-f", mk, "fmt-check")
-			cmd.Dir = dir
+			cmd.Dir, cmd.Env = dir, env
 			// The source on standard input is formatted: gofmt given no name would pass on it.
 			cmd.Stdin = strings.NewReader(formatted)
 			out, err := cmd.CombinedOutput()
@@ -78,4 +94,16 @@ func TestMakeFmtCheck(t *testing.T) {
 			}
 		})
 	}
+}
+
+// lock makes dir unreadable for the test; tb is skipped for who reads it all the same.
+func lock(tb *testing.T, dir string) {
+	tb.Helper()
+	if os.Getuid() == 0 {
+		tb.Skip("root reads every directory")
+	}
+	if err := os.Chmod(dir, 0); err != nil {
+		tb.Fatal(err)
+	}
+	tb.Cleanup(func() { _ = os.Chmod(dir, 0o755) })
 }

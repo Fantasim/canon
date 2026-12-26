@@ -47,9 +47,10 @@ GOLDEN_V3    = $(shell v3=0; if [ "$$(go env GOARCH)" = amd64 ] && [ -r /proc/cp
 	  done; fi; echo $$v3)
 # Hand-written Go files: everything but goldens, generated files, fixtures and testdata.
 # A command, not a list in a make variable: the names are past the 128 KiB one argument of a recipe's shell may hold.
-GO_FIND      = find . -name '*.go' -not -path './examples/*/expected/*' \
-                 -not -path './examples/_fixtures/*' -not -path '*/testdata/*' \
-                 -not -path './.claude/*' -not -name '*.gen.go'
+# .claude, other checkouts, and .git are not entered: a directory vanishing there would fail the find, and the target.
+GO_FIND      = find . \( -path ./.claude -o -path ./.git \) -prune -o -name '*.go' \
+                 -not -path './examples/*/expected/*' -not -path './examples/_fixtures/*' \
+                 -not -path '*/testdata/*' -not -name '*.gen.go' -print
 
 .PHONY: check fmt-check vet test stress-short goldens-vet $(GOLDEN_VETS) goldens-check diag-check vm-check audit-self audit-check audit audit-tighten scope
 

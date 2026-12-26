@@ -20,9 +20,7 @@ func trimCaches(base string, now time.Time) {
 	}
 	cutoff := now.Add(-cacheUnused - cacheMarkEvery)
 	for _, root := range subdirs(top) {
-		for _, sub := range subdirs(root) {
-			trimEntries(sub, cutoff)
-		}
+		trimRoot(root, cutoff)
 	}
 	// Made anew: a stamp that is a link is removed, never written through.
 	_ = os.Remove(stamp)
@@ -44,8 +42,50 @@ func subdirs(dir string) []string {
 	return out
 }
 
-// trimEntries removes the cache entries of the subdirectory sub last used before cutoff.
-func trimEntries(sub string, cutoff time.Time) {
+// trimRoot trims one root's cache, and removes a dead one: no entry left, unused since cutoff. Only
+// os.Remove, on golangci-lint's names, so what is not empty or not known stays and keeps the root.
+func trimRoot(root string, cutoff time.Time) {
+	// Read first: removing from the root moves its own time.
+	used, ok := rootUsed(root)
+	var subs []string
+	held := false
+	for _, sub := range subdirs(root) {
+		if reCacheSubdir.MatchString(filepath.Base(sub)) {
+			subs = append(subs, sub)
+			held = trimEntries(sub, cutoff) || held
+		}
+	}
+	if held || !ok || !used.Before(cutoff) {
+		return
+	}
+	// A golangci-lint starting here makes the directories again; one already started only fails to
+	// store into a removed one, which it logs, and lints as without a cache.
+	for _, sub := range subs {
+		_ = os.Remove(sub)
+	}
+	for _, name := range []string{golangciReadme, golangciTrimFile} {
+		p := filepath.Join(root, name)
+		if info, err := os.Lstat(p); err == nil && info.Mode().IsRegular() {
+			_ = os.Remove(p)
+		}
+	}
+	_ = os.Remove(root)
+}
+
+// rootUsed is when golangci-lint last trimmed root, which it does as it ends; root's own time if it never did.
+func rootUsed(root string) (time.Time, bool) {
+	info, err := os.Lstat(filepath.Join(root, golangciTrimFile))
+	if err != nil || !info.Mode().IsRegular() {
+		info, err = os.Lstat(root)
+	}
+	if err != nil {
+		return time.Time{}, false
+	}
+	return info.ModTime(), true
+}
+
+// trimEntries removes the entries of the subdirectory sub last used before cutoff, and reports whether one is left.
+func trimEntries(sub string, cutoff time.Time) (held bool) {
 	entries, _ := os.ReadDir(sub)
 	for _, e := range entries {
 		name := e.Name()
@@ -53,8 +93,10 @@ func trimEntries(sub string, cutoff time.Time) {
 		if m == nil || m[1] != filepath.Base(sub) || !e.Type().IsRegular() {
 			continue
 		}
-		if info, err := e.Info(); err == nil && info.ModTime().Before(cutoff) {
-			_ = os.Remove(filepath.Join(sub, name))
+		info, err := e.Info()
+		if err != nil || !info.ModTime().Before(cutoff) || os.Remove(filepath.Join(sub, name)) != nil {
+			held = true
 		}
 	}
+	return held
 }

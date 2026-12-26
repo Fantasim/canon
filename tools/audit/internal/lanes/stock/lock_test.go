@@ -107,6 +107,17 @@ func TestRunGolangciLockDeadline(t *testing.T) {
 	})
 }
 
+// The lane trims its cache after golangci-lint's run, a killed one too.
+func TestRunGolangciTrims(t *testing.T) {
+	ctx := realContext(t, lockedModule(t), toolchainDir(t))
+	ctx.Enabled = map[string]bool{ruleFnComplexity: true}
+	top := filepath.Join(ctx.CacheBase, cacheDirName)
+	if _, skip := runGolangci(ctx, time.Nanosecond); skip == nil {
+		t.Fatal("a run with no time was not skipped")
+	}
+	present(t, []string{filepath.Join(top, trimStampName)}, true)
+}
+
 // realContext is the lane context main would build for root: the real thresholds, and a
 // cache base of the test's own.
 func realContext(t *testing.T, root, toolchain string) *lane.Context {

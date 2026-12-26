@@ -169,7 +169,7 @@ func scanRepo(t *testing.T) map[string]citations {
 
 // skipDir skips hidden directories anywhere and the skipped ones of the module root.
 func skipDir(rel, name string) error {
-	if rel != "." && (strings.HasPrefix(name, ".") || slices.Contains(skippedTop, rel)) {
+	if strings.HasPrefix(name, ".") || slices.Contains(skippedTop, rel) {
 		return fs.SkipDir
 	}
 	return nil

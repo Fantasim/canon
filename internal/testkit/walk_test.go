@@ -9,9 +9,9 @@ import (
 	"testing"
 )
 
-// walkModule is filepath.WalkDir over the module root's entries, .git left out. go test keys a directory it sees opened
-// by the time of each of its entries, and in a plain clone git moves .git's: the root is opened unrecorded, and its own
-// time, which an entry added or removed moves, is recorded instead.
+// walkModule walks each entry of the module root but .git, not the root itself: SkipAll ends one entry only, SkipDir on
+// a file skips nothing. go test keys an opened directory by its entries' times, which git moves for .git: so the root is
+// opened unrecorded, and its own time, which an entry added or removed moves, is recorded instead.
 func walkModule(fn fs.WalkDirFunc) error {
 	if _, err := os.Stat(moduleRoot); err != nil {
 		return err

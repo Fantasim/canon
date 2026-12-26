@@ -211,6 +211,9 @@ const (
 	cacheFilePerm  = 0o600
 	// trimStampName, in cacheDirName, is made anew by each trim; its time says when the last was.
 	trimStampName = "trimmed"
+	// What golangci-lint itself writes at the top of a root's cache.
+	golangciReadme   = "README"
+	golangciTrimFile = "trim.txt"
 
 	// dirPrefix opens the "./dir" pattern golangci-lint targets are given in.
 	dirPrefix = "./"
@@ -242,6 +245,7 @@ var (
 	reCognitive = regexp.MustCompile(`cognitive complexity (\d+)`)
 	// reCacheEntry is an entry of golangci-lint's cache, "<sha256>-a" or "-d"; its group is the subdirectory's name.
 	reCacheEntry      = regexp.MustCompile(`^([0-9a-f]{2})[0-9a-f]{62}-[ad]$`)
+	reCacheSubdir     = regexp.MustCompile(`^[0-9a-f]{2}$`)
 	reUnreachableFunc = regexp.MustCompile(`^(.+\.go):(\d+):\d+: unreachable func: (.+)$`)
 )
 
