@@ -9518,3 +9518,14 @@ round 2", "PS1 review", "PS2 round 2"):
      the packed array: the compiler adds up three packed columns with vector instructions in 2 µs, a quarter of a
      nanosecond a row, which no reader of a file can be held to; 776's 20 came from the prototype's array of whole
      rows, against which this scan costs 22 and 8 times (REALDATA-CBIN, v0.5.3 run, 2026-12-26).
+
+797. **On a machine with two kinds of cores the binary bench times its programs on the fast ones (IMPLEMENTATION-PLAN
+     §7.6; follows 693, 703, 794).** Where the `cpuinfo_max_freq` of a Linux machine's hardware threads differ by more
+     than a tenth, `make bench-binary` and its real mode start every program they time held to the threads of the
+     highest one (`taskset -c`), both sides of a ratio alike, and print which; elsewhere, or without `taskset`, a
+     program runs as before and the bench says so. No bound moves, and an exact measure is not concerned. Reason: on
+     the release machine (8 threads at 5.16 GHz, 16 at 3.29) C++'s open of the bench table is 0.0184 of a parse on a
+     fast thread and 0.0221 on a slow one with g++, 0.0173 and 0.0203 with clang++, for a bound of 0.02; single runs
+     went from 0.015 to 0.027 as the open and the parse landed on one kind or the other. 693's bounds were taken on
+     a quiet machine, where the system gives a lone program a fast thread (CLEANUP-T1, owed 41, v0.5.3 run,
+     2026-12-26).
