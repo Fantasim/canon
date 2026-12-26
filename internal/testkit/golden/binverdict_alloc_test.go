@@ -24,6 +24,7 @@ const (
 	allocMode       = "alloc"
 	refusalCopies   = 2
 	refusalArgs     = 64
+	allocAgain      = 2
 	cppRefusalSlack = 256
 	cppRefusalText  = 128
 	allocFields     = 7
@@ -281,7 +282,7 @@ func boundOf(x *binExe, blk allocBlock, n int) uint64 {
 	return most
 }
 
-// allocWithin runs every reader of target of b in alloc mode and fails t for each file that allocates more than its bound; it counts the files read.
+// allocWithin runs every reader of target of b in alloc mode and fails t for each file that allocates more than its bound; it counts the files read. A file past its bound is read again after the warm-up in a process of its own, allocAgain times at most: the language's runtime allocates now and then beside a reader (Go's, 5 KB once in a gate at load 47), a reader's own excess is there each time.
 func (b *binBuilt) allocWithin(t *testing.T, target ir.Target) int {
 	t.Helper()
 	var recs []verdictRec
@@ -298,7 +299,12 @@ func (b *binBuilt) allocWithin(t *testing.T, target ir.Target) int {
 		skip := len(files) - len(blocks)
 		for i, blk := range blocks {
 			f := files[skip+i]
-			if most := boundOf(x, blk, len(f.data)); blk.bytes > most {
+			most := boundOf(x, blk, len(f.data))
+			for again := 0; blk.bytes > most && again < allocAgain; again++ {
+				alone := b.allocBlocks(t, x, []allocFile{files[0], f})
+				blk = alone[len(alone)-1]
+			}
+			if blk.bytes > most {
 				t.Errorf("%s %s %s: %d bytes allocated, past n × S plus a refusal's rendering = %d", x.name, x.p.Name, f.name, blk.bytes, most)
 			}
 			checked++
