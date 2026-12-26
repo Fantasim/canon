@@ -267,6 +267,8 @@ func TestEditKeyUncoveredNamesTheWord(t *testing.T) {
 			[]canon.Op{canon.Remove("d:texts.x"), remove}},
 		{"in an entry renamed", uncoveredRooms + "\nlet oks: table Ok = {\n  x { ok: rooms.hasKey(solo) }\n}\nrecord Ok {\n  ok: Bool\n}\n", "", "d/d.canon:24:24",
 			[]canon.Op{canon.Rename("d:oks.x", canon.Key("z")), remove}},
+		{"beside an item taken out with the word, where the edit leaves it", uncoveredRooms + "\nrecord Pair {\n  s: String = \"\"\n  ok: Bool = true\n}\nlet pairs: [Pair] = [\n  { s: solo },\n  { ok: rooms.hasKey(solo) },\n]\n", "", "d/d.canon:26:41",
+			[]canon.Op{canon.Remove("d:pairs[0]"), remove}},
 		{"in an importer", uncoveredRooms, other, "e/e.canon:12:30", []canon.Op{remove}},
 	} {
 		files := map[string]string{"project.canon": editLaw["project.canon"], capturedD: strings.TrimRight(capturedWaves+"  solo {}\n}\n\n"+c.decls, "\n") + "\n"}

@@ -45,17 +45,16 @@ func (a *applier) keysFree(op Operation, w *work) error {
 	if err != nil {
 		return err
 	}
-	taken := ch.captured(words, after)
-	i := slices.IndexFunc(taken, func(k keyTaken) bool { return !k.mended(taken) })
-	if i < 0 {
+	at, is, taken := ch.captured(words, after)
+	if !taken {
 		return nil
 	}
-	text, at := fmtWouldName, taken[i].was
+	text := fmtWouldName
 	if a.replaying {
 		text, at = fmtUndoWouldName, a.asFound(at)
 	}
 	key := ch.entry(at.word)
-	entry, err := taken[i].is.entryNamed(a.ctx, key)
+	entry, err := is.entryNamed(a.ctx, key)
 	if err != nil {
 		return err
 	}
@@ -250,43 +249,21 @@ func (a *applier) withKeys(ch keyChange, words []bareWord) (*Snapshot, error) {
 	return a.analyzed(over, slices.Compact(pkgs))
 }
 
-// keyTaken is a word a new key takes: as it was, naming a value of its scope, and as it is.
-type keyTaken struct{ was, is bareWord }
-
-// captured are the words that after, the state with ch's keys, reads as one of them; one it reports in error is no silent
-// change, and the re-check's (E19, E35).
-func (ch keyChange) captured(words []bareWord, after *Snapshot) []keyTaken {
+// captured is the first of words that after, the state with ch's keys, reads as one of them, as it was and as it is there; one it
+// reports in error is no silent change, and the re-check's (E19, E35).
+func (ch keyChange) captured(words []bareWord, after *Snapshot) (was, is bareWord, taken bool) {
 	at := map[tokenPlace]bareWord{}
 	now, _ := after.spelling(ch.root, ch.added)
 	for _, w := range now {
 		at[w.place()] = w
 	}
-	var out []keyTaken
 	for _, w := range words {
 		if n, ok := at[w.place()]; ok && n.namesKey() && !n.inError() {
-			out = append(out, keyTaken{was: w, is: n})
+			return w, n, true
 		}
 	}
-	return out
+	return bareWord{}, bareWord{}, false
 }
-
-// mended reports k in error before the key (E19): in a translated text, whose errors are all at the interpolation (I18N.md T2),
-// when that one loses an error for each word of taken it holds. A word that had none is a silent change, whatever else is mended.
-func (k keyTaken) mended(taken []keyTaken) bool {
-	if k.was.text == nil {
-		return false
-	}
-	held := 0
-	for _, o := range taken {
-		if o.was.text == k.was.text {
-			held++
-		}
-	}
-	return k.was.textErrors()-k.is.textErrors() >= held
-}
-
-// textErrors are the errors at the interpolation of the translated text w lies in.
-func (w bareWord) textErrors() int { return w.errs[w.file.Span(w.text)] }
 
 // kept is words but those in what a Set writes over, takes out or deletes with its file.
 func (ch keyChange) kept(words []bareWord) []bareWord {

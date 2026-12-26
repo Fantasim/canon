@@ -2,6 +2,7 @@ package check_test
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"testing"
@@ -95,21 +96,26 @@ func TestAmbiguousWordOfDroppedFinding(t *testing.T) {
 	}
 }
 
-// IMPLEMENTATION-PLAN 7.6, NFR-02; DECISIONS 800: a Recheck records the ambiguous words a cold Check does, of the files edited and kept.
+// IMPLEMENTATION-PLAN 7.6, NFR-02; DECISIONS 800: a Recheck records the ambiguous words a cold Check does, of the files edited and
+// kept, and leaves the record of the program it starts from.
 func TestRecheckAmbiguousWords(t *testing.T) {
 	t.Parallel()
 	w := newWorld(t, map[string]string{
 		"a/a.canon": ambiguousHead + "local fn f(solo: ref waves) -> Int { return place(solo) }\n",
-		"a/b.canon": "package a\n\nlocal let n: [Int] = [place(one) for solo in ws]\n",
+		"a/b.canon": "package a\n\nlocal let n: [Int] = [place(solo) for solo in ws]\n",
 	})
 	prog, s, _ := w.session()
-	if n := len(prog.Info.Ambiguous); n != 1 {
-		t.Fatalf("%d words ambiguous, want that of f", n)
+	first := maps.Clone(prog.Info.Ambiguous)
+	if len(first) != 2 {
+		t.Fatalf("%d words ambiguous, want that of f and that of n", len(first))
 	}
 	for _, st := range []step{
-		{"a/b.canon", "place(one)", "place(solo)", true},
 		{"a/b.canon", "place(solo)", "place(waves.solo)", true},
+		{"a/b.canon", "place(waves.solo)", "place(solo)", true},
 	} {
 		s = w.step(s, st)
+		if !maps.Equal(prog.Info.Ambiguous, first) {
+			t.Errorf("NFR-02, %q: the first program has %d words ambiguous, want its %d", st.new, len(prog.Info.Ambiguous), len(first))
+		}
 	}
 }

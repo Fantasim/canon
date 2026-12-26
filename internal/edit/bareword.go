@@ -19,10 +19,10 @@ type bareWord struct {
 	file   *syntax.File
 	node   syntax.Node
 	word   string
-	item   *syntax.BraceLit    // the literal a `word:` is an item of, nil for a name
-	text   *syntax.Interp      // the interpolation of a translated text it lies in, where its errors are (I18N.md T2), else nil
-	scoped bool                // by the text alone, a name in scope there may have the word (wordWalk, wordsOf)
-	errs   map[source.Span]int // its package's errors at each place, none when it is not analyzed
+	item   *syntax.BraceLit     // the literal a `word:` is an item of, nil for a name
+	holder string               // the names of the declaration and the entry it lies in, "" for neither (alike)
+	scoped bool                 // by the text alone, a name in scope there may have the word (wordWalk, wordsOf)
+	errs   map[source.Span]bool // the places of its package's errors, none when it is not analyzed
 }
 
 // spelling are the bare words spelling one of keys in the package of root and in those importing it, in the files' order, and
@@ -59,7 +59,7 @@ func (s *Snapshot) wordsOf(u *project.Unit, keys []string) []bareWord {
 	stated, errs := statedNames(u), s.errorPlaces(u.Name)
 	for i := range w.out {
 		x := &w.out[i]
-		x.scoped, x.errs = x.scoped || stated[x.word] || (writeScope{file: x.file}).imports(x.word), errs
+		x.scoped, x.errs = x.scoped || stated[x.word] || importsName(x.file, x.word), errs
 	}
 	return w.out
 }
@@ -77,13 +77,11 @@ func statedNames(u *project.Unit) map[string]bool {
 	return out
 }
 
-// errorPlaces are package pkg's errors at each place, whatever limit cuts what a call reports, none when s did not analyze it.
-func (s *Snapshot) errorPlaces(pkg string) map[source.Span]int {
-	out := map[source.Span]int{}
+// errorPlaces are the places of package pkg's errors, whatever limit cuts what a call reports, none when s did not analyze it.
+func (s *Snapshot) errorPlaces(pkg string) map[source.Span]bool {
+	out := map[source.Span]bool{}
 	for _, f := range s.a.Whole(pkg) {
-		if f.Severity == diag.Error {
-			out[f.Span]++
-		}
+		out[f.Span] = out[f.Span] || f.Severity == diag.Error
 	}
 	return out
 }
@@ -95,7 +93,6 @@ type wordWalk struct {
 	want    map[string]bool
 	open    map[string]int
 	fielded int
-	text    *syntax.Interp
 	around  []syntax.Node
 	out     []bareWord
 }
@@ -104,9 +101,6 @@ func (w *wordWalk) visit(n syntax.Node) bool {
 	if n == nil {
 		last := len(w.around) - 1
 		w.scope(w.around[last], -1)
-		if w.around[last] == syntax.Node(w.text) {
-			w.text = nil
-		}
 		w.around = w.around[:last]
 		return true
 	}
@@ -116,10 +110,6 @@ func (w *wordWalk) visit(n syntax.Node) bool {
 	case *syntax.FieldItem:
 		item, _ := w.around[len(w.around)-1].(*syntax.BraceLit)
 		w.meet(x.Name, x.Name.Name, item)
-	case *syntax.Interp:
-		if w.text == nil && w.at.file.FileKind == syntax.FileTranslation {
-			w.text = x
-		}
 	}
 	w.around = append(w.around, n)
 	w.scope(n, 1)
@@ -130,7 +120,7 @@ func (w *wordWalk) visit(n syntax.Node) bool {
 func (w *wordWalk) meet(n syntax.Node, word string, item *syntax.BraceLit) {
 	if w.want[word] {
 		x := w.at
-		x.node, x.word, x.item, x.text, x.scoped = n, word, item, w.text, w.fielded > 0 || w.open[word] > 0
+		x.node, x.word, x.item, x.holder, x.scoped = n, word, item, holderName(w.around), w.fielded > 0 || w.open[word] > 0
 		w.out = append(w.out, x)
 	}
 }
@@ -189,19 +179,16 @@ func (w bareWord) symbolic() bool {
 // hidesName reports w read as an entry where a name in scope has the word too: what w names once the entry is gone.
 func (w bareWord) hidesName() bool { return w.namesKey() && w.scoped && !w.inError() }
 
-// inError reports an error of its package's analysis on w; in a translated text, whose interpolation has the errors of all its
-// words (I18N.md T2), that w is ambiguous alone: another is keyTaken.mended's to judge.
+// inError reports an error of its package's analysis on w; in a translated text, whose errors are all at the interpolation
+// (I18N.md T2), an ambiguous word alone is known to have one (API.md E3).
 func (w bareWord) inError() bool {
-	if w.text != nil {
-		return w.in.info.Ambiguous[w.node]
-	}
-	return w.errs[w.file.Span(w.node)] > 0
+	return w.in.info.Ambiguous[w.node] || w.file.FileKind != syntax.FileTranslation && w.errs[w.file.Span(w.node)]
 }
 
-// holder names the declaration and the entry of its file w lies in, "" for those without a name.
-func (w bareWord) holder() string {
+// holderName names the declaration and the entry among around, the nodes around a word, "" for those without a name.
+func holderName(around []syntax.Node) string {
 	var names []string
-	for _, n := range chainTo(w.file, w.file, w.file.Span(w.node)) {
+	for _, n := range around {
 		if d, isDecl := n.(syntax.Decl); isDecl {
 			if id, _ := declName(d); id != nil {
 				names = append(names, id.Name)
@@ -222,8 +209,7 @@ func (s *Snapshot) alike(w bareWord, near bool) []bareWord {
 	if i < 0 {
 		return nil
 	}
-	holder := w.holder()
 	return slices.DeleteFunc(s.wordsOf(units[i], []string{w.word}), func(u bareWord) bool {
-		return u.file.Src.Path != w.file.Src.Path || near && u.holder() != holder
+		return u.file.Src.Path != w.file.Src.Path || near && u.holder != w.holder
 	})
 }

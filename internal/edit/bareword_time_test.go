@@ -37,6 +37,39 @@ func scoreTree(n int) rowsFS {
 	}
 }
 
+// foundTime is the fastest of wordRuns searches of s for the words near the last score of the tree, and how many it finds.
+func foundTime(t *testing.T, s *Snapshot) (time.Duration, int) {
+	t.Helper()
+	root, err := s.lookup(Path{Package: "d", Root: "waves"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	words, _ := s.spelling(root, []string{"score"})
+	best, found := time.Duration(0), 0
+	for i := range wordRuns {
+		start := time.Now()
+		near := s.alike(words[len(words)-1], true)
+		if took := time.Since(start); i == 0 || took < best {
+			best = took
+		}
+		found = len(near)
+	}
+	return best, found
+}
+
+// API.md E22, NFR-01: what a refused Undo reads to name its word's place grows as the text does.
+func TestFoundWordLinear(t *testing.T) {
+	short, few := foundTime(t, graphSnapshot(t, scoreTree(fewWords)))
+	long, many := foundTime(t, graphSnapshot(t, scoreTree(manyWords)))
+	if few != fewWords || many != manyWords {
+		t.Fatalf("API.md E22: %d and %d words of one let, want %d and %d", few, many, fewWords, manyWords)
+	}
+	if long > wordRatio*short {
+		t.Errorf("NFR-01: %v at %d entries, %v at %d: more than %d times", short, fewWords, long, manyWords, wordRatio)
+	}
+	t.Logf("%v at %d entries, %v at %d", short, fewWords, long, manyWords)
+}
+
 // packageSnapshot is the snapshot of tree, package pkg alone analyzed.
 func packageSnapshot(t *testing.T, tree rowsFS, pkg string) *Snapshot {
 	t.Helper()

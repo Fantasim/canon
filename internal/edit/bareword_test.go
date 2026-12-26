@@ -1,6 +1,7 @@
 package edit_test
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -174,5 +175,50 @@ func TestScopeNamesEveryBinder(t *testing.T) {
 		if len(unscoped) > 0 || read < c.words {
 			t.Errorf("DECISIONS 798, %s: %d words read, no name found by the text for\n%s", c.name, read, strings.Join(unscoped, "\n"))
 		}
+	}
+}
+
+// entryWords spells the entry solo as a value, as the key of a map whose keys are refs, computed or not, and as the field of
+// literals of no map: a record without it, a value of no literal's type.
+const entryWords = `package d
+
+record Wave {}
+
+let waves: table Wave = { solo {} }
+
+enum Kind { ka, kb }
+
+type Pd(k: Kind) = match k {
+  ka => ref waves
+  kb => String
+}
+
+record Dp {
+  k: Kind = ka
+  m: {Pd(k): Int} = {}
+}
+
+let value: ref waves = solo
+
+let map: {ref waves: Int} = { solo: 1 }
+
+let dep: Dp = { m: { solo: 1 } }
+
+let field: Dp = { solo: 1 }
+
+let number: Int = { solo: 1 }
+`
+
+// TYPES.md 4.1, 11.4; DECISIONS 798: a word is read as an entry where a ref is expected, a map's key too, and never as the field of a
+// literal that is no map, whatever the checker says of that literal.
+func TestBareWordNamesEntry(t *testing.T) {
+	t.Parallel()
+	p, err := buildOpen(mapFS{"law/project.canon": file("project acme {\n  canon: \"0.2\"\n}\n"), "law/d/d.canon": file(entryWords)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := edit.EntryWords(analyze(t, p, nil, false).Snapshot, "solo")
+	if want := []string{"d/d.canon:19:24", "d/d.canon:21:31", "d/d.canon:23:22"}; !slices.Equal(got, want) {
+		t.Errorf("DECISIONS 798: solo is read as an entry at %v, want %v", got, want)
 	}
 }

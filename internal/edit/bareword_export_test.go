@@ -77,6 +77,19 @@ func UnscopedWords(s *Snapshot) (missing []string, read int) {
 	return missing, read
 }
 
+// EntryWords are the places of the bare words of s spelling word that it reads as an entry, or as what a branch names.
+func EntryWords(s *Snapshot, word string) []string {
+	var out []string
+	for _, u := range s.a.Units() {
+		for _, w := range s.wordsOf(u, []string{word}) {
+			if w.namesKey() {
+				out = append(out, s.placeText(w.file.Span(w.node)))
+			}
+		}
+	}
+	return out
+}
+
 // spelledWords are the bare words of u's files, some twice.
 func spelledWords(u *project.Unit) []string {
 	var out []string
