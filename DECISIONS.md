@@ -9552,3 +9552,11 @@ round 2", "PS1 review", "PS2 round 2"):
      without a finding, and the line is `E1905` at its path, as with a type that takes none. Reason: such a line was an
      internal error of the compiler, and an edit that emptied the list it amends failed instead of being
      rejected with the line's place (EDIT-UNDO, owed 44; CLEANUP-E, v0.5.3 run, 2026-12-26).
+800. **A key's `Rename` leaves a word reported ambiguous as it is written (TYPES.md §4.2; API.md E11, R7; follows 798).**
+     A bare word that both an entry of static key and a name in scope could be is `E2101`: it names neither. `Refs` lists
+     it still, for it is a place to look at, and the cascade of a `Rename`, an `Undo`'s included, does not touch it. So a
+     `Rename` of the entry away from the word ends the ambiguity and the word is the name in scope again. A word in error
+     that a later op of the same request gives a meaning may still name another value than before, where a computed type
+     reads it (`Rename` then `AddEntry` of the same key): a documented limit until v0.6 (owed 62). Reason: `AddEntry solo`
+     then `Rename` of `solo` to `duo` in one edit rewrote a comprehension's own variable to `duo`, so a value changed with
+     no finding (CLEANUP-E's twin law, 14 wrong values in 8,000 cases to 2; v0.5.3 run, 2026-12-26).
