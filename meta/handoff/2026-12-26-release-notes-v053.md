@@ -1,0 +1,104 @@
+# canon 0.5.3, `emit c { mode: data }`
+
+<!-- DRAFT, 2026-12-26, before the release run. Every {{…}} is filled from that run's own logs, never from memory. -->
+
+## Downloads and checksums
+
+- Linux: `canon_0.5.3_linux_amd64.tar.gz`, `canon_0.5.3_linux_arm64.tar.gz`
+- macOS: `canon_0.5.3_darwin_arm64.tar.gz` (Apple silicon), `canon_0.5.3_darwin_amd64.tar.gz` (Intel)
+- Windows: `canon_0.5.3_windows_amd64.zip` (`canon.exe`)
+
+Verify with `checksums.txt` (`sha256sum -c checksums.txt`). On Linux and macOS, `tools/install.sh` installs or updates canon.
+
+```
+{{checksums.txt}}
+```
+
+## What is new: C reads binary data files
+
+A point release. The language stays `canon: "0.2"` and no data format changes. 0.5.2 wrote your values into the C program;
+`mode: data` keeps them in `.cbin` files, the ones `emit bin` already writes for Go, C++ and TypeScript, and generates a C
+reader for them.
+
+```
+emit bin { out: "out/data/" }
+emit c { out: "out/c/", mode: data, prefix: "app" }
+```
+
+```c
+app_Items items;
+canon_bin_error err;
+if (!app_Items_Open(&items, bytes, len, scratch, sizeof scratch, &err)) return 1; /* every byte is checked here */
+```
+
+- **You give it bytes**: read, mapped or linked into flash. `Open` checks the whole file and refuses a damaged, foreign or
+  outdated one with a reason; reads after it trust the bytes.
+- **It never allocates**, keeps no global state and needs no C library beyond four memory functions. A table's reader is
+  40 bytes on a 64-bit machine; some values need a scratch buffer of yours during `Open`, whose size a function gives.
+- **The same view structs as `baked`**, with `Find`, `At`, `Read`, lists, maps, refs, and snapshots of `@reload` values.
+- C99, also valid C11, C17, C23, C++17 and C++20; little- and big-endian; hosted and freestanding.
+
+`canon guide c`, "Data files", walks through it and says when to choose `baked` and when `data`.
+
+## What it refuses
+
+- `emit c { mode: data }` without an `emit bin` that reaches the values (`E8153`);
+- a value that is no table, keyed list or record (`E8015`); a map with dependent keys or values (`E8019`);
+- `mode: embedded`, not built yet; translated functions, as in every C mode.
+
+## Fixes that change behaviour
+
+**Generated C** (0.5.2). **Rebuild every file that includes a regenerated header.**
+
+- An id or a coded enum value past the type of its code was read as the member its low bits name. It is now no member.
+- An optional record without fields was read as absent or present alike. It has a presence reader now.
+- These stopped the C compiler: a list or map of records without fields; a list or map of optional records or variants; a
+  stored result of a record declared later, or of one without fields. A finite method with a `Bool` parameter and equal results
+  failed under `-Wextra -Werror`.
+- These stopped `canon build`: a `Never?` field; an imported variant or record with an optional case field; a record that
+  holds another package's recursive record.
+
+**Generated Go** (0.5.0 to 0.5.2).
+
+- Loading a snapshot now refuses a file whose ref names a missing entry of another `@reload` value, wherever the ref stands
+  (map values, nested lists, a shared record). Before, some such files loaded. **Rebuild the data files together.**
+- A plain table whose resolved refs stand only in a lookup's cells did not compile; such a lookup alone in a snapshot
+  stopped `canon build`.
+
+**The editor** (`canon edit`, the editor API and Undo; older than 0.5.0 where not said).
+
+- A rename, a set or an Undo no longer turns a reference into the fixed word of the same text (`ref t | "all"`), or back.
+- Undoing a change to a reference written as a string gives the string back, unless it equals its field's default.
+- `canon edit` writes a reference's key as your `source` spells it, and a map key that is a bare word can be renamed to one
+  that is not.
+- Undoing two linked changes over a spread gave a wrong value; writing inside a default that holds a spread changed the
+  other fields' values. Both keep the values now.
+- A field set to its default inside a record no longer changes value while a layer is active. A rewritten record no longer
+  drops a field equal to its old default when its argument changes.
+- Renaming a field that no load or output reaches keeps its `@json` name.
+- {{CLEANUP-E's fixes: the crash with errors allowed, the key rename that captures a word, E1905 on a missing item}}
+
+## Documented limits
+
+- The C reader does not write files and there is no JSON reading in C, as in 0.5.2. Strings carry a length and no NUL.
+- `data` mode has no field getters: a loop over a few fields of every row is far slower than in `baked`; copy the fields
+  you need into an array of your own.
+- While a layer is active, an edit or its Undo can still leave a value the layer changes different from what you gave, in the
+  cases DECISIONS 795 lists; a few edits that would change nothing are refused. Without a layer none of these is known.
+- In one edit of several operations, a field left out because it equals its default follows a later operation that changes
+  that default.
+- Promised for GCC 9 and Clang 10 or later; the floor versions are not verified. MSVC, 32-bit and embedded hosts: not run.
+  Big-endian: run on an emulated PowerPC, not on a machine.
+
+## Compatibility
+
+{{the dry run on the project's real data: packages, outputs byte-identical or the lines that moved and why, findings}}
+
+## Release evidence
+
+- `make check`: {{}}. Fuzzing: {{jobs, inputs}}. Long random tests: {{}}. Race checks: {{}}.
+- The C reader against damaged files: {{inputs}}, and every good and hostile file of the tests read alike by the Go, C++, C and
+  TypeScript readers and the reference decoder.
+- C on the real project: {{files, damaged copies, units compiled}}.
+- Speed: {{bench-binary's C rows: open against C++, a row, the walk; against 0.5.2 for the editor}}.
+- CI: {{}}.
