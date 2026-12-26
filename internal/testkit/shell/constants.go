@@ -3,8 +3,9 @@ package shell
 import "time"
 
 const (
-	// runTimeout bounds one tool process.
-	runTimeout = time.Minute
+	// runTimeout bounds one tool process, to end one that hangs. It is far above the slowest run: bash sources a value of
+	// 2 MB in 0.2 s on Linux, and was still reading it after a minute on GitHub's macOS runner.
+	runTimeout = 15 * time.Minute
 
 	nameBash    = "bash"
 	nameDash    = "dash"
