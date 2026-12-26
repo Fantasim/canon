@@ -32,6 +32,7 @@ var (
 
 const (
 	examplesDir      = "../../../examples"
+	makefilePath     = "../../../Makefile"
 	specStdlib       = "../../../spec/STDLIB.md" // the built-ins' signatures, where extraArgument reads which take any number of arguments
 	kindMember       = "kind"                    // a variant value's case kind, which no case narrowing gives (TYPES.md §8.3)
 	expectedDir      = "expected"

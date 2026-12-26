@@ -170,6 +170,7 @@ func realBinary(t *testing.T, dir, values string, gate bool) map[string][]result
 		words = append(words, v)
 	}
 	t.Log(benchkit.Machine())
+	t.Log(hostCores().note)
 	all := analyseAll(t, dir)
 	measureC := cMeasured(t, all, words)
 	for _, v := range words {

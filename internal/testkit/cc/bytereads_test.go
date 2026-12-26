@@ -21,7 +21,9 @@ func TestByteReads(t *testing.T) {
 		"double d;\n    unsigned char *to = (unsigned char *)v;\n    for (i = 0; i < 8; ++i) to[i] = q[i];",
 		"const void *w = q;\n    const uint32_t *u = w;\n    return *u;",
 		"const uint8_t *const a = q, *b = q;\n    return b[0];",
-		"return ((const uint8_t *)v)[0];", "return *q == 1u;", "return *q++ != 1u;", "return *(const unsigned char *)v;", "return *((const uint8_t *)v + 1);",
+		"return ((const uint8_t *)v)[0];", "return *q == 1u;", "return *q++ != 1u;", "return *++q;", "return *--q;", "return (q + 4)[0];",
+		"return 0[q];", "return q++[0];", "return q--[0];", "return (c->p + 4)[0];", "return 0[c->p];", "return *++c->p;",
+		"const char *s = (const char *)q;\n    return s[0];", "char *s = (char *)c->p;\n    return *s;", "return *(const unsigned char *)v;", "return *((const uint8_t *)v + 1);",
 	} {
 		if len(cc.ByteReads(runtimeMembers, head+body+"\n}\n")) == 0 {
 			t.Errorf("not found: %q", body)
@@ -33,6 +35,7 @@ func TestByteReads(t *testing.T) {
 		head + "const uint8_t *p = q;\n    *pp = p + 4;\n    c->p = *pp;\n    return (uint32_t)(c->end - p) * 2u;\n}\n",
 		"void g(const uint8_t *q);\n#ifdef __cplusplus\nextern \"C\" {\n#endif\nstatic void k(uint32_t *q) { *q = '{'; }\n",
 		"static inline int a(const uint8_t *q) { return 0; }\nstatic inline void k(uint32_t *q) { *q = 1u; }\n",
+		head + "const char *s = (const char *)text;\n    return s[0] + at(q + 4)[0] + at1[q0] + q0[0];\n}\n",
 		head + "return canon_bin_bit(q, 1u);\n}\nstatic uint32_t g(const uint32_t *q) {\n    return q[0] + *q;\n}\n",
 		"static inline void h(void) {\n    (void)*(const volatile unsigned char *)&a_d_B_L0123456789abcdef;\n}\n",
 		"static void h(char *out) {\n    *out = 'a';\n    return ((const char *)out)[0];\n}\n",

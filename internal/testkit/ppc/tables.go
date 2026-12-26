@@ -15,7 +15,8 @@ var (
 // reservedTable19 and reservedTable31 are, by extended opcode, the bits a valid word holds 0.
 func reservedTable19() (t [xoCount]uint32) {
 	t[xlMcrf] = record | rdLowReserved | raLowReserved | rbReserved
-	t[xlIsync] = record
+	t[xlIsync] = record | noRegReserved
+	t[xlBclr], t[xlBcctr] = branchReserved, branchReserved
 	for xo := range crLogic { //canon:unordered each entry is set alone
 		t[xo] = record
 	}
@@ -26,9 +27,11 @@ func reservedTable31() (t [xoCount]uint32) {
 	t[xCmp], t[xCmpl] = record|cmpReserved, record|cmpReserved
 	t[xMfcr] = record | rbReserved | raReserved&^mfocrf
 	t[xMtcrf] = record | mtcrfReserved
-	for _, xo := range []uint32{xMfspr, xMtspr, xTw, xDcbst, xDcbf, xDcbtst, xDcbt, xSync, xEieio} {
+	for _, xo := range []uint32{xMfspr, xMtspr, xTw, xDcbtst, xDcbt} {
 		t[xo] = record
 	}
+	t[xDcbst], t[xDcbf] = record|rdReserved, record|rdReserved
+	t[xSync], t[xEieio] = record|syncReserved, record|noRegReserved
 	for xo := range indexed { //canon:unordered each entry is set alone
 		t[xo] = record
 	}

@@ -26,6 +26,7 @@ var (
 	reByteDecl   = regexp.MustCompile(`\b(?:uint8_t|unsigned\s+char)(?:\s+(?:const|volatile))*\s*((?:\*[*\s]*(?:(?:const|volatile|restrict)\s+)*[A-Za-z_]\w*\s*(?:=[^,;()]*)?,?\s*)+)`)
 	reDeclarator = regexp.MustCompile(`^\s*(\*[*\s]*)(?:(?:const|volatile|restrict)\s+)*([A-Za-z_]\w*)`)
 	reCastRead   = regexp.MustCompile(`(?:\*\s*(?:\(\s*)*` + rawCast + `|\(\s*` + rawCast + `\s*(?:\([^;]*?\)|[\w.>-]+)\s*\)\s*\[)`)
+	reCharCopy   = regexp.MustCompile(`\bchar(?:\s+const)?\s*\*\s*(?:const\s+)?([A-Za-z_]\w*)\s*=\s*\(\s*(?:const\s+)?char\s*\*\s*\)\s*(?:[A-Za-z_]\w*\s*(?:\.|->)\s*)*([A-Za-z_]\w*)`)
 	reStampRead  = regexp.MustCompile(`^\*\(const volatile unsigned char \*\)&\w+_d_\w+_L[0-9a-f]{16}\b`)
 	// A write through such a pointer, the subscript closed first, is no read; nor is a Bool's one byte, which has no order.
 	reWritten  = regexp.MustCompile(`^(?:[^\[\];]*\])?\)*\s*=[^=]`)

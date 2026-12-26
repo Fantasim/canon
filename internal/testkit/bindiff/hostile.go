@@ -114,6 +114,8 @@ type candidate struct {
 	row   int
 	at    int
 	held  bool
+	// byType names the file by the integer type its range refusal states, so that each type keeps its own.
+	byType bool
 }
 
 // poke is a raw change to written bytes; false when the file has no place for it.
@@ -153,13 +155,19 @@ func (h *hostile) try(c candidate) {
 		held = h.held
 	}
 	variant := h.variant(b, c.mode, held)
+	name := variant + dot + c.name
+	if c.byType {
+		if t := h.typeOf(h.refusal(b, c.mode, held)); t != "" {
+			name += dot + t
+		}
+	}
 	switch {
 	case variant == "", c.mode == binwire.TypeScript && !slices.Contains(tsOnly, variant), c.held && variant != unknownValue:
 		return
 	case c.mode == binwire.Strict && !c.held:
 		h.gave[variant] = append(h.gave[variant], c)
 	}
-	h.keep(Case{Name: variant + dot + c.name, File: b, Mode: c.mode, Held: held, Want: variant})
+	h.keep(Case{Name: name, File: b, Mode: c.mode, Held: held, Want: variant})
 }
 
 // keep adds a case under a name not taken yet.
@@ -173,15 +181,35 @@ func (h *hostile) keep(c Case) {
 
 // variant is the variant binwire.Verdict, in mode with the held set held, refuses b with first; "" when it accepts b, or fails with a Go error that is no refusal (a value with no binary form): the first such error is kept in h.err, which Hostile returns, so that a failure is never read as an accepted file.
 func (h *hostile) variant(b []byte, mode binwire.Mode, held binwire.Held) string {
+	if r := h.refusal(b, mode, held); r != nil {
+		return r.Variant
+	}
+	return ""
+}
+
+// refusal is that refusal, nil where variant is "".
+func (h *hostile) refusal(b []byte, mode binwire.Mode, held binwire.Held) *binwire.RefusalError {
 	_, err := binwire.Verdict(h.p, h.v, b, binwire.Reader{Label: h.v.Name + types.BinaryDataExt, Mode: mode, Held: held})
 	var r *binwire.RefusalError
 	switch {
 	case errors.As(err, &r):
-		return r.Variant
+		return r
 	case err != nil && h.err == nil:
 		h.err = fmt.Errorf(whyWrap, errVerdict, err)
 	}
-	return ""
+	return nil
+}
+
+// typeOf is the integer type an `intRange` refusal names (ERRORS.md E8154), "" for any other refusal.
+func (h *hostile) typeOf(r *binwire.RefusalError) string {
+	if r == nil || r.Variant != intRange || len(r.Args) == 0 {
+		return ""
+	}
+	t, ok := r.Args[len(r.Args)-1].(fmt.Stringer)
+	if !ok {
+		return ""
+	}
+	return t.String()
 }
 
 // ties adds, for each pair of TestFirstErrorOrder (BINARY.md §6), given without, a file the total order refuses with the first and, the first's checks removed, with the second: a candidate of the first alone, else the earliest pair of candidates that compose so.

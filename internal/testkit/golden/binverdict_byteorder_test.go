@@ -108,13 +108,29 @@ func cDataFile(p string) bool {
 	return err == nil
 }
 
-// generatedReads are the reads of file bytes in body, read from p, where p is a generated file (ADR-0031 §5.4).
-func generatedReads(t *testing.T, p, body string) []string {
+// generatedReads are the reads of file bytes in body, read from p, where p is a generated file (ADR-0031 §5.4), and whether it is one.
+func generatedReads(t *testing.T, p, body string) (reads []string, generated bool) {
 	t.Helper()
 	if !strings.Contains(filepath.Base(p), cGeneratedMark) {
-		return nil
+		return nil, false
 	}
-	return cc.ByteReads(string(readFile(t, filepath.Join(filepath.Dir(p), cBinHeader))), body)
+	return cc.ByteReads(string(readFile(t, filepath.Join(filepath.Dir(p), cBinHeader))), body), true
+}
+
+// ADR-0031 §5.4: a read of a file's byte put into a data golden's generated reader is found.
+func TestNoHostByteOrderPlantedRead(t *testing.T) {
+	paths, err := filepath.Glob(filepath.Join(examplesDir, filepath.FromSlash(useOut), "c", "binary", "*.gen.c"))
+	if err != nil || len(paths) == 0 {
+		t.Fatalf("no generated C file to plant in: %v", err)
+	}
+	text := string(readFile(t, paths[0]))
+	if reads, generated := generatedReads(t, paths[0], text); !generated || len(reads) != 0 {
+		t.Fatalf("%s: generated %v, reads %v", paths[0], generated, reads)
+	}
+	planted := text + "static uint32_t planted(const uint8_t *q) {\n    return q[0];\n}\n"
+	if reads, _ := generatedReads(t, paths[0], planted); len(reads) == 0 {
+		t.Error("the planted read passes the scan")
+	}
 }
 
 // scanByteOrder fails t for each rule body, read from p, breaks.
@@ -161,7 +177,7 @@ func TestNoHostByteOrder(t *testing.T) {
 		t.Fatal(err)
 	}
 	scanned, helpers := 0, map[string]int{}
-	cDirs, cFiles := map[string]bool{}, 0
+	cDirs, cFiles, cGenerated := map[string]bool{}, 0, 0
 	err = filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
@@ -181,7 +197,11 @@ func TestNoHostByteOrder(t *testing.T) {
 			for _, f := range cc.ByteOrderFaults(p, string(body)) {
 				t.Errorf("%s holds %s", p, f)
 			}
-			for _, f := range generatedReads(t, p, string(body)) {
+			reads, generated := generatedReads(t, p, string(body))
+			if generated {
+				cGenerated++
+			}
+			for _, f := range reads {
 				t.Errorf("%s reads file bytes: %s", p, f)
 			}
 			return nil
@@ -214,5 +234,8 @@ func TestNoHostByteOrder(t *testing.T) {
 	if len(cDirs) != cDataDirsPinned || cFiles != cDataFilesPinned {
 		t.Errorf("C data goldens scanned: %d directories, %d files; pinned %d, %d", len(cDirs), cFiles, cDataDirsPinned, cDataFilesPinned)
 	}
-	t.Logf("%d goldens scanned, and %d C files of data goldens", scanned, cFiles)
+	if cGenerated == 0 {
+		t.Error("no generated C file of a data golden was scanned for reads of file bytes")
+	}
+	t.Logf("%d goldens scanned, and %d C files of data goldens, %d of them generated", scanned, cFiles, cGenerated)
 }

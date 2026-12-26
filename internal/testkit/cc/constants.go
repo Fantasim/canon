@@ -119,13 +119,20 @@ const (
 	// declStars and declName are a declarator's groups in reDeclarator.
 	declStars = 1
 	declName  = 2
-	unary     = `(?:^|[^\w\s*]|\breturn)\s*`
+	// copyName and copyFrom are reCharCopy's groups.
+	copyName = 1
+	copyFrom = 2
+	unary    = `(?:^|[^\w\s*]|\breturn)\s*`
 	// The reads through a pointer to bytes, and through a pointer to such a pointer: a member's object stands before it.
-	object       = `(?:[A-Za-z_]\w*(?:\[[^\]]*\])?)?`
-	deref        = `(?m)` + unary + `\*\s*(?:\(\s*)*` + object
-	derefTwice   = `(?m)` + unary + `\*\s*(?:\(\s*)?\*\s*(?:\(\s*)*` + object
-	parenDeref   = `\(\s*\*\s*` + object
-	indexed      = `\s*\[`
+	object     = `(?:[A-Za-z_]\w*(?:\[[^\]]*\])?)?`
+	deref      = `(?m)` + unary + `\*\s*(?:(?:\+\+|--)\s*)?(?:\(\s*)*` + object
+	derefTwice = `(?m)` + unary + `\*\s*(?:\(\s*)?\*\s*(?:\(\s*)*` + object
+	parenDeref = `\(\s*\*\s*` + object
+	indexed    = `\s*(?:\+\+|--)?\s*\[`
+	// sumIndexed closes an index of a sum in parentheses, no call's argument; offsetBy opens an index by the pointer.
+	sumOpen      = `(?m)(?:^|[^\w\s]|\breturn)\s*\(\s*` + object
+	sumIndexed   = `\s*[+-][^()]*\)\s*\[`
+	offsetBy     = `\b\d\w*\s*\[\s*` + object
 	indexedClose = `\s*\)\s*\[`
 	twoIndexes   = `\s*\[[^\]]*\]\s*\[`
 	// voidKept is a void pointer given one: it converts on to any other pointer without a cast.

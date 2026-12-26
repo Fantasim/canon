@@ -272,7 +272,13 @@ const (
 	pastBits      = 40
 )
 
-var rangeVariants = []string{"value", "intRange"}
+// intRange is the variant of an integer outside its type, typeUint64 the type it names whose upper bound is past pastBits' steps.
+const (
+	intRange   = "intRange"
+	typeUint64 = "UInt64"
+)
+
+var rangeVariants = []string{"value", intRange}
 
 // badTexts are bytes no UTF-8 holds: the surrogate U+DFFF and the code point U+110000 as UTF-8 would write them.
 var badTexts = []namedBytes{

@@ -155,6 +155,7 @@ func bdAlloc(t *testing.T, exe string, files []diffFile) (blocks []bindiff.Alloc
 type bdAllocRun struct {
 	b       *bdBuilt
 	x       *differential
+	exe     string
 	files   []diffFile
 	blocks  []bindiff.Alloc
 	mallocs []bdCalls
@@ -162,6 +163,40 @@ type bdAllocRun struct {
 
 // bdAllocAttempts is how many times the alloc mode measures a file: a loaded machine adds allocations of its own to runtime.MemStats, so the least of the attempts is the file's (as testdata/binread/drvq/main.go measures).
 const bdAllocAttempts = 3
+
+// bdAllocAgain is how many times a file past its bound is measured again after the warm-up in a process of its own (as golden's allocWithin): the runtime allocates now and then beside a reader, a reader's own excess is there each time.
+const bdAllocAgain = 2
+
+// bdRemeasured is first, or, past most, what measure gives when run again, up to bdAllocAgain times, until one is within most.
+func bdRemeasured(most, first uint64, measure func() uint64) uint64 {
+	for again := 0; first > most && again < bdAllocAgain; again++ {
+		first = measure()
+	}
+	return first
+}
+
+// BINARY.md §7: a file past its bound once is judged by a run of its own; one past it every time still fails.
+func TestBdRemeasured(t *testing.T) {
+	const bound = 512
+	for _, c := range []struct {
+		name  string
+		first uint64
+		later []uint64
+		want  uint64
+		runs  int
+	}{
+		{"within", 300, nil, 300, 0},
+		{"noise once", 5624, []uint64{300}, 300, 1},
+		{"noise twice", 5624, []uint64{5000, 300}, 300, 2},
+		{"past every time", 5624, []uint64{5000, 4000, 300}, 4000, bdAllocAgain},
+	} {
+		runs := 0
+		got := bdRemeasured(bound, c.first, func() uint64 { runs++; return c.later[runs-1] })
+		if got != c.want || runs != c.runs {
+			t.Errorf("%s: %d bytes in %d runs again, want %d in %d", c.name, got, runs, c.want, c.runs)
+		}
+	}
+}
 
 // bdVerdictChanged reports a reader whose verdict on file i differs between two runs of the same bytes.
 const bdVerdictChanged = "file %d: verdict %v %q, then %v %q in a later attempt"
@@ -229,7 +264,7 @@ func bdAllocOf(t *testing.T, b *bdBuilt, x *differential, exe string, files []di
 	if err != nil {
 		t.Fatal(err)
 	}
-	return bdAllocRun{b, x, files, blocks, mallocs}
+	return bdAllocRun{b, x, exe, files, blocks, mallocs}
 }
 
 // problems are what is wrong with the run: of each file but the warm-up, a verdict binwire does not give or more than n × S bytes (and the rendering of a refusal); of each file, an allocation between the end of Open and the end of the walk, which reads through getters that return what Open built; of the good file, which follows the warm-up, no bytes or no allocations in Open.
@@ -249,6 +284,10 @@ func (r bdAllocRun) problems(t *testing.T) []string {
 		if !blk.OK {
 			most += refusalCopies*uint64(len(blk.Err)) + refusalArgs
 		}
+		blk.Bytes = bdRemeasured(most, blk.Bytes, func() uint64 {
+			alone, _ := bdAlloc(t, r.exe, []diffFile{r.files[0], f})
+			return alone[len(alone)-1].Bytes
+		})
 		if blk.Bytes > most {
 			out = append(out, fmt.Sprintf("%s %s: %d bytes allocated, past n × S plus a refusal's rendering = %d", f.value, f.name, blk.Bytes, most))
 		}

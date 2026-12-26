@@ -175,6 +175,8 @@ func TestConditions(t *testing.T) {
 		{"mtcrf of fields 0 and 7", with(0x12345678, 0), []uint32{xForm{opX, 3, 0, 0, xMtcrf, 0}.word() | 0x81<<mtcrfShift, mfcr}, r5(0x10000008), unchecked, unchecked},
 		{"isync is nothing", nil, one(xForm{opXL, 0, 0, 0, xlIsync, 0}.word()), nil, unchecked, unchecked},
 		{"sync is nothing", nil, one(xForm{opX, 0, 0, 0, xSync, 0}.word()), nil, unchecked, unchecked},
+		{"lwsync is nothing", nil, one(xForm{opX, 1, 0, 0, xSync, 0}.word()), nil, unchecked, unchecked},
+		{"eieio, dcbf and dcbst are nothing", nil, []uint32{xForm{opX, 0, 0, 0, xEieio, 0}.word(), xForm{opX, 0, 4, 5, xDcbf, 0}.word(), xForm{opX, 0, 4, 5, xDcbst, 0}.word()}, nil, unchecked, unchecked},
 	})
 }
 

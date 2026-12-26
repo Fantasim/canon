@@ -21,6 +21,7 @@ import (
 	"github.com/fantasim/canonlang/internal/binwire"
 	cppgen "github.com/fantasim/canonlang/internal/gen/cpp"
 	"github.com/fantasim/canonlang/internal/testkit/bindiff"
+	"github.com/fantasim/canonlang/internal/testkit/libfuzz"
 	"github.com/fantasim/canonlang/internal/testkit/memo"
 )
 
@@ -38,8 +39,6 @@ const (
 	binFuzzBin = "bin_fuzz"
 	// binFuzzCheck is the head checksum comparison of the runtime's reader (canon_runtime_bin.h), which the planted replay test removes.
 	binFuzzCheck = "Crc32c(b, hs - kHeadCrc) != Le32(b + hs - kHeadCrc)"
-	// binFuzzMergeFlag is libFuzzer's merge mode: the first directory keeps the units of the others that add coverage.
-	binFuzzMergeFlag = "-merge=1"
 	// binFuzzPastCrc is the least head size past a file's length whose checksum read passes its end (the head CRC's 8 bytes, plus one).
 	binFuzzPastCrc = 9
 )
@@ -48,7 +47,7 @@ var (
 	// binFuzzTime is how long make fuzz-bin-reader fuzzes; empty skips the test.
 	binFuzzTime = flag.String("binfuzz.libfuzz", "", "run TestBinReaderLibFuzzer for this duration (a Go duration, as 10m)")
 	// binFuzzWorkers is the -jobs and -workers count; the Makefile's judge expects as many logs.
-	binFuzzWorkers = flag.Int("binfuzz.jobs", readerFuzzJobs, "the number of libFuzzer jobs and workers")
+	binFuzzWorkers = flag.Int("binfuzz.jobs", libfuzz.Jobs, "the number of libFuzzer jobs and workers")
 	// binFuzzDir is where the run keeps its seeds, corpus, artifacts and fuzz-<n>.log, for the Makefile's judge.
 	binFuzzDir = flag.String("binfuzz.dir", "", "the directory TestBinReaderLibFuzzer works in (default: a temporary one)")
 	// binFuzzKeep is the kept corpus: the run's new units are merged into it when it ends.
@@ -114,13 +113,10 @@ func binFuzzSeeds(t *testing.T, dir string) (maxLen int) {
 }
 
 // binFuzzMerge merges the new units of the run's corpus into keep with libFuzzer's -merge=1 and logs how many files keep held before and after.
-func binFuzzMerge(t *testing.T, f libFuzz, keep string) {
+func binFuzzMerge(t *testing.T, f libfuzz.Run, keep string) {
 	t.Helper()
 	before := len(binFuzzList(t, keep))
-	args := []string{binFuzzMergeFlag, "-max_len=" + strconv.Itoa(f.maxLen), "-timeout=" + strconv.Itoa(readerFuzzTimeout), "-rss_limit_mb=" + strconv.Itoa(readerFuzzRSS), keep, filepath.Join(f.work, "corpus")}
-	cmd := exec.Command(f.bin, args...)
-	cmd.Dir = f.work
-	out, err := cmd.CombinedOutput()
+	out, err := f.Merge(keep, 0)
 	if err != nil {
 		t.Fatalf("merge: %v\n%s", err, out)
 	}
@@ -155,11 +151,12 @@ func TestBinReaderLibFuzzer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	f := libFuzz{bin: bin, work: work, total: total, jobs: *binFuzzWorkers, maxLen: binFuzzSeeds(t, filepath.Join(work, "seeds"))}
-	if err := os.MkdirAll(filepath.Join(work, "corpus"), 0o755); err != nil {
+	f := libfuzz.Run{Bin: bin, Work: work, Total: total, Jobs: *binFuzzWorkers}
+	f.MaxLen = binFuzzSeeds(t, f.Seeds())
+	if err := os.MkdirAll(f.Corpus(), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	f.run(t)
+	f.Fuzz(t)
 	if *binFuzzKeep != "" {
 		if err := os.MkdirAll(*binFuzzKeep, 0o755); err != nil {
 			t.Fatal(err)

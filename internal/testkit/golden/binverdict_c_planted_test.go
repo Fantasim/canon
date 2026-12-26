@@ -2,6 +2,7 @@ package golden
 
 import (
 	"errors"
+	"fmt"
 	"runtime"
 	"slices"
 	"testing"
@@ -14,11 +15,29 @@ import (
 var cReaderPlants = []struct {
 	what  string
 	plant cPlant
+	// traps marks a plant whose driver stops on a file; any other must give a verdict for each.
+	traps bool
 }{
-	{"a check left out", cPlant{"canon_c_bin.c", "!whole || !canon_bin_utf8(c->p, (uint32_t)n)", "!whole"}},
-	{"an offset off by one", cPlant{"binary.gen.c", "features_binary_d_refuse_number(c->err, at55, 10u,", "features_binary_d_refuse_number(c->err, at55 + 1u, 10u,"}},
-	{"a held set missing a table", cPlant{"binary.gen.c", "return features_binary_ids_BadgeId_FromCode((uint16_t)code, &id);", "return features_binary_ids_BadgeId_FromCode((uint16_t)code, &id) || code >= 0;"}},
-	{"a dump that skips a field", cPlant{"binary_driver.c", "put_i((long long)(w->small));", ";"}},
+	{"a check left out", cPlant{"canon_c_bin.c", "!whole || !canon_bin_utf8(c->p, (uint32_t)n)", "!whole"}, false},
+	{"an offset off by one", cPlant{"binary.gen.c", "features_binary_d_refuse_number(c->err, at55, 10u,", "features_binary_d_refuse_number(c->err, at55 + 1u, 10u,"}, false},
+	{"a held set missing a table", cPlant{"binary.gen.c", "return features_binary_ids_BadgeId_FromCode((uint16_t)code, &id);", "return features_binary_ids_BadgeId_FromCode((uint16_t)code, &id) || code >= 0;"}, true},
+	{"a dump that skips a field", cPlant{"binary_driver.c", "put_i((long long)(w->small));", ";"}, false},
+}
+
+// caughtByStopping reports err a driver's stop that catches a plant marked as trapping.
+func caughtByStopping(traps bool, err error) bool { return traps && errors.Is(err, bindiff.ErrDriver) }
+
+// ADR-0028 §9.6: a driver that stops catches only a plant marked as trapping; any other stop is the plant's failure.
+func TestCaughtByStopping(t *testing.T) {
+	stop := fmt.Errorf("a file: %w", bindiff.ErrDriver)
+	for _, c := range []struct {
+		traps, want bool
+		err         error
+	}{{true, true, stop}, {false, false, stop}, {true, false, nil}, {true, false, errors.New("other")}} {
+		if got := caughtByStopping(c.traps, c.err); got != c.want {
+			t.Errorf("traps %v, %v: %v", c.traps, c.err, got)
+		}
+	}
 }
 
 // cStalePlant is a C reader that takes a row's arm from a table baked into it, the specs of v1, and refuses a file whose tag says otherwise (ADR-0028 §9.3's Gap 3).
@@ -63,7 +82,7 @@ func TestBinaryCReaderPlanted(t *testing.T) {
 			x := v1.cPlanted(t, acceptancePkgs, c.plant)
 			files := v1.corpus(t, x, recs)
 			bad, _, err := x.differences(t, files)
-			if errors.Is(err, bindiff.ErrDriver) {
+			if caughtByStopping(c.traps, err) {
 				t.Logf("the driver stops on a file of %d: %v", len(files), err)
 				return
 			}

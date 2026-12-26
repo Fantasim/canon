@@ -21,6 +21,7 @@ import (
 	"github.com/fantasim/canonlang/internal/testkit/bindiff"
 	"github.com/fantasim/canonlang/internal/testkit/cc"
 	"github.com/fantasim/canonlang/internal/testkit/cxx"
+	"github.com/fantasim/canonlang/internal/testkit/fixture"
 	"github.com/fantasim/canonlang/internal/testkit/progen"
 )
 
@@ -139,6 +140,21 @@ func TestBinCShares(t *testing.T) {
 			if len(got) != binCShares {
 				t.Errorf("-progen.n %d batch %d: the shares of %v are %v", n, batch, binNightlySeeds, got)
 			}
+		}
+	}
+}
+
+// The Makefile's BIN_READERS_N, FUZZ_BINARY_N and PROGEN_SEEDS, which binRunSizes and binNightlySeeds copy.
+func TestBinMakefileCopies(t *testing.T) {
+	ask := func(name string) string {
+		return fixture.AskMake(t, makefilePath, filepath.Dir(makefilePath), "$("+name+")")
+	}
+	words := func(n ...uint64) string { return strings.Trim(fmt.Sprint(n), "[]") }
+	for _, c := range []struct{ name, want string }{
+		{"BIN_READERS_N", words(uint64(binMakeReaders))}, {"FUZZ_BINARY_N", words(uint64(binMakeFuzz))}, {"PROGEN_SEEDS", words(binNightlySeeds...)},
+	} {
+		if got := strings.Join(strings.Fields(ask(c.name)), " "); got != c.want {
+			t.Errorf("the Makefile's %s is %q, the tests copy %q", c.name, got, c.want)
 		}
 	}
 }

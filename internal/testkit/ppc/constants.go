@@ -63,6 +63,13 @@ const (
 	raLowReserved = 3 << raShift
 	raReserved    = fieldMask << raShift
 	rbReserved    = fieldMask << rbShift
+	// The reserved bits of bclr, bcctr, sync and an X-form naming no register, and sc's one word.
+	branchReserved = 7 << 13
+	syncLow        = 3 << 21
+	syncReserved   = rdReserved&^syncLow | raReserved | rbReserved
+	noRegReserved  = rdReserved | raReserved | rbReserved
+	rdReserved     = fieldMask << rdShift
+	scWord         = opSc<<opShift | 2
 	// crShiftField divides a CR bit number into its field.
 	crShiftField = 2
 )

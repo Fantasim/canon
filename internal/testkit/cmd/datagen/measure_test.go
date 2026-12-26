@@ -33,8 +33,18 @@ type proc struct {
 	args   []string
 }
 
-// start runs cmd with stdin to its end, in the test's name: a failure ends the test with its error output.
+// start is run for a program the bench times, held to the fast threads of a machine with two kinds (DECISIONS 797).
 func start(t *testing.T, cmd *exec.Cmd, stdin string) proc {
+	t.Helper()
+	args := cmd.Args
+	hostCores().held(cmd)
+	p := runUnheld(t, cmd, stdin)
+	p.args = args
+	return p
+}
+
+// runUnheld runs cmd with stdin to its end, in the test's name: a failure ends the test with its error output.
+func runUnheld(t *testing.T, cmd *exec.Cmd, stdin string) proc {
 	t.Helper()
 	var out, errOut bytes.Buffer
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = strings.NewReader(stdin), &out, &errOut
@@ -50,7 +60,7 @@ func rssOf(t *testing.T, cmd *exec.Cmd, stdin string) int64 {
 	report := filepath.Join(t.TempDir(), rssReport)
 	timed := exec.Command(timeBin, append([]string{timeFlag, timeFormat, timeOut, report, cmd.Path}, cmd.Args[1:]...)...)
 	timed.Dir = cmd.Dir
-	start(t, timed, stdin)
+	runUnheld(t, timed, stdin) // an exact measure: not held
 	data, err := os.ReadFile(report)
 	if err != nil {
 		t.Fatal(err)

@@ -216,6 +216,7 @@ func TestBenchBinary(t *testing.T) {
 		t.Skip("guarded by -datagen.scales: run with `make bench-binary`")
 	}
 	t.Log(benchkit.Machine())
+	t.Log(hostCores().note)
 	b := newBench(t, generatedBounds)
 	b.scales, b.dir = scales, t.TempDir()
 	b.canon = benchkit.BuildCanon(context.Background(), t)

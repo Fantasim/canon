@@ -22,7 +22,7 @@ func ByteReads(header, text string) []string {
 	members := distinct(append(byteNames(cppruntime.Code(header)), byteNames(code)...))
 	out := castReads(code)
 	for _, chunk := range topLevel(reCxxGuard.ReplaceAllString(code, "")) {
-		for _, b := range distinct(byteNames(chunk)) {
+		for _, b := range distinct(append(byteNames(chunk), charCopies(chunk, members)...)) {
 			out = append(out, nameReads(chunk, localName, b)...)
 		}
 		for _, b := range members {
@@ -72,6 +72,18 @@ func byteNames(code string) []byteName {
 	return out
 }
 
+// charCopies are the char pointers code gives a byte pointer, its own or a member's, through a cast.
+func charCopies(code string, members []byteName) []byteName {
+	var out []byteName
+	for _, m := range reCharCopy.FindAllStringSubmatch(code, -1) {
+		from := func(b byteName) bool { return b.name == m[copyFrom] }
+		if slices.ContainsFunc(byteNames(code), from) || slices.ContainsFunc(members, from) {
+			out = append(out, byteName{name: m[copyName], stars: 1})
+		}
+	}
+	return out
+}
+
 // castReads are the dereferences and indexes of a cast to bytes, a generated stamp's read aside.
 func castReads(code string) []string {
 	var out []string
@@ -93,7 +105,7 @@ func nameReads(code, pattern string, b byteName) []string {
 	if b.stars > 1 {
 		forms = []string{derefTwice + name, parenDeref + name + indexedClose, name + twoIndexes}
 	} else {
-		forms = []string{deref + name, name + indexed, voidKept + name + statementEnd}
+		forms = []string{deref + name, name + indexed, voidKept + name + statementEnd, sumOpen + name + sumIndexed, offsetBy + name}
 	}
 	var out []string
 	for _, f := range forms {

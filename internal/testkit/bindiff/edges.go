@@ -24,6 +24,7 @@ func (h *hostile) edgeCandidates() {
 			h.try(c)
 		}
 		h.pastUpper(s)
+		h.pastUint64(s)
 	}
 	h.try(sealed(opChunkShort, firstShort))
 }
@@ -43,6 +44,18 @@ func badTextOps(s slot) []candidate {
 		out = append(out, s.replace(f.name, s.rel, s.it.n, stringBytes(text+string(f.b))))
 	}
 	return out
+}
+
+// pastUint64 keeps, for a UInt64 item, the file holding 2^63: the first value past what a reader holds in an Int, further than pastUpper's steps reach.
+func (h *hostile) pastUint64(s slot) {
+	if _, k := binary.Uvarint(s.bytesOf()); k != s.it.n {
+		return
+	}
+	c := s.replace(opPast, s.rel, s.it.n, binary.AppendUvarint(nil, 1<<(intBits-1)))
+	c.byType = true
+	if b, ok := c.build(h.base); ok && h.typeOf(h.refusal(b, binwire.Strict, nil)) == typeUint64 {
+		h.try(c)
+	}
 }
 
 // pastUpper keeps, for an integer item, the file holding the least value above it that binwire refuses for a range: found by doubling the step up to 2^pastBits, then halving. A signed item is a zigzag varint, an unsigned one a plain one; 0 is both, and each is tried.
@@ -91,7 +104,9 @@ func (h *hostile) leastPast(s slot, v int64, form func(int64) []byte) {
 			lo = mid
 		}
 	}
-	h.try(at(hi))
+	c := at(hi)
+	c.byType = true
+	h.try(c)
 }
 
 // firstShort cuts a file of one chunk to that chunk's first bytes, fewer than its rowEnd table takes.

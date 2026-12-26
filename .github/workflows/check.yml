@@ -96,6 +96,8 @@ jobs:
       # The binary verdicts compare the Go, C++ and TypeScript readers: without tsc they skip whole, Go and C++
       # included, so this job installs and requires it (DECISIONS 718).
       CANON_REQUIRE_TS: "1"
+      # internal/testkit/shell (DECISIONS 711, 718): a missing or old bash, dash or node fails instead of skipping.
+      CANON_REQUIRE_SHELL: "1"
       CANON_CXX_SLOTS: "4"
     steps:
       - uses: actions/checkout@v4
@@ -114,13 +116,18 @@ jobs:
       - run: npm ci --prefix tools/tsc --no-audit --no-fund
       # Apple clang links against libc++ by default: internal/testkit/cxx's clang++ row and its
       # -stdlib=libc++ probe both run here for real.
-      - run: brew install nlohmann-json
+      - run: brew install nlohmann-json bash dash
+      # /bin/bash is 3.2, under SHELL.md SH-26's floor of 4.2: brew's comes first on PATH.
+      - run: echo "$(brew --prefix)/bin" >> "$GITHUB_PATH"
       - run: echo "CANON_NLOHMANN_INCLUDE=$(brew --prefix nlohmann-json)/include" >> "$GITHUB_ENV"
       - run: go vet ./...
       # -timeout 120m: go test's 10m default killed internal/ir and internal/gen/cpp here, and v0.5.1's
       # first run of internal/gen/cpp took 3452 s on this 3-vCPU runner (internal/gen/go passed; it timed
       # out on Windows).
       - run: go test -timeout 120m ./...
+      - name: report the shells this job found
+        if: success() || failure()
+        run: go test -count=1 -v -run '^TestFind$' ./internal/testkit/shell
       - name: report the C rows this job dropped
         if: success() || failure()
         run: go test -count=1 -v -run '^TestReportDroppedRows$' ./internal/testkit/cc

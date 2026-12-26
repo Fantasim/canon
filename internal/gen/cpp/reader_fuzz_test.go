@@ -1,7 +1,6 @@
 package cppgen_test
 
 import (
-	"context"
 	"flag"
 	"fmt"
 	"os"
@@ -17,6 +16,7 @@ import (
 	sums "github.com/fantasim/canonlang/internal/testkit/config"
 	"github.com/fantasim/canonlang/internal/testkit/cxx"
 	"github.com/fantasim/canonlang/internal/testkit/cxx/config"
+	"github.com/fantasim/canonlang/internal/testkit/libfuzz"
 )
 
 const (
@@ -26,23 +26,17 @@ const (
 	readerSanitizers = "address,undefined"
 	// readerFuzzDict is the dictionary of the fuzz target, under testdata/reader.
 	readerFuzzDict = "json.dict"
-	// readerFuzzJobs is the default worker count (ADR-0027 section 15.2: 2 workers; libFuzzer reads -workers only with -jobs).
-	readerFuzzJobs = 2
-	// readerFuzzMargin is how long past -max_total_time the fuzzer may take to wind down before it is killed.
-	readerFuzzMargin = 2 * time.Minute
 	// readerNoRecover makes a sanitizer report fatal: UBSan prints and carries on unless told otherwise.
 	readerNoRecover = "-fno-sanitize-recover=all"
-	// readerFuzzMaxLen, readerFuzzTimeout and readerFuzzRSS are -max_len, -timeout (seconds) and -rss_limit_mb.
-	readerFuzzMaxLen, readerFuzzTimeout, readerFuzzRSS = 4096, 10, 2048
-	// readerFuzzTail is how many bytes of a worker log a failing run shows.
-	readerFuzzTail = 4096
+	// readerFuzzMaxLen is -max_len.
+	readerFuzzMaxLen = 4096
 )
 
 var (
 	// readerLibFuzz is how long make fuzz-reader fuzzes; empty skips the test.
 	readerLibFuzz = flag.String("reader.libfuzz", "", "run TestReaderLibFuzzer for this duration (a Go duration, as 10m)")
 	// readerFuzzWorkers is the -jobs and -workers count; the Makefile's judge expects as many logs.
-	readerFuzzWorkers = flag.Int("reader.jobs", readerFuzzJobs, "the number of libFuzzer jobs and workers")
+	readerFuzzWorkers = flag.Int("reader.jobs", libfuzz.Jobs, "the number of libFuzzer jobs and workers")
 	// readerFuzzDir is where the run keeps its seeds, corpus, artifacts and fuzz-<n>.log, for the Makefile's judge.
 	readerFuzzDir = flag.String("reader.dir", "", "the directory TestReaderLibFuzzer works in (default: a temporary one)")
 )
@@ -136,58 +130,6 @@ func writeReaderSeeds(t *testing.T, dir string) {
 	}
 }
 
-// failureTails is the end of every worker log under dir, for the report of a failing run.
-func failureTails(dir string) string {
-	logs, _ := filepath.Glob(filepath.Join(dir, "fuzz-*.log"))
-	var out strings.Builder
-	for _, path := range logs {
-		b, err := os.ReadFile(path)
-		if err != nil {
-			continue
-		}
-		if len(b) > readerFuzzTail {
-			b = b[len(b)-readerFuzzTail:]
-		}
-		fmt.Fprintf(&out, "--- %s\n%s\n", filepath.Base(path), b)
-	}
-	return out.String()
-}
-
-// libFuzz is one libFuzzer run: the binary, the directory it works in (corpus and seeds under it), how long, how many jobs and workers, -max_len and an optional dictionary.
-type libFuzz struct {
-	bin, work, dict string
-	total           time.Duration
-	jobs, maxLen    int
-}
-
-// args are the fuzzer's flags and directories: the corpus (new units land there) then the seeds.
-func (f libFuzz) args() []string {
-	out := []string{
-		"-max_len=" + strconv.Itoa(f.maxLen), "-timeout=" + strconv.Itoa(readerFuzzTimeout),
-		"-rss_limit_mb=" + strconv.Itoa(readerFuzzRSS), "-jobs=" + strconv.Itoa(f.jobs),
-		"-workers=" + strconv.Itoa(f.jobs), "-max_total_time=" + strconv.Itoa(int(f.total.Seconds())),
-		"-print_final_stats=1", "-artifact_prefix=" + f.work + string(filepath.Separator),
-	}
-	if f.dict != "" {
-		out = append(out, "-dict="+f.dict)
-	}
-	return append(out, filepath.Join(f.work, "corpus"), filepath.Join(f.work, "seeds"))
-}
-
-// run runs the fuzzer in its work directory and fails the test, with the tails of the worker logs, when it exits with an error.
-func (f libFuzz) run(t *testing.T) {
-	t.Helper()
-	ctx, cancel := context.WithTimeout(context.Background(), f.total+readerFuzzMargin)
-	defer cancel()
-	cmd := exec.CommandContext(ctx, f.bin, f.args()...)
-	cmd.Dir, cmd.WaitDelay = f.work, readerFuzzMargin
-	out, err := cmd.CombinedOutput()
-	t.Logf("%s", out)
-	if err != nil {
-		t.Fatalf("libFuzzer: %v\n%s", err, failureTails(f.work))
-	}
-}
-
 // libFuzzDuration is the duration of the flag name's value v, at least a second, or fails the test; jobs must be at least 1.
 func libFuzzDuration(t *testing.T, name, v string, jobs int) time.Duration {
 	t.Helper()
@@ -230,5 +172,5 @@ func TestReaderLibFuzzer(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(work, "corpus"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	libFuzz{bin: bin, work: work, dict: dict, total: total, jobs: *readerFuzzWorkers, maxLen: readerFuzzMaxLen}.run(t)
+	libfuzz.Run{Bin: bin, Work: work, Dict: dict, Total: total, Jobs: *readerFuzzWorkers, MaxLen: readerFuzzMaxLen}.Fuzz(t)
 }

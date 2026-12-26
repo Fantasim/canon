@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	sums "github.com/fantasim/canonlang/internal/testkit/config"
 	"github.com/fantasim/canonlang/internal/testkit/cxx"
 	"github.com/fantasim/canonlang/internal/testkit/progen"
 )
@@ -27,6 +28,8 @@ var (
 // -progen.fixed writes it; -progen.resig never rewrites born or left).
 func TestCounterexamples(t *testing.T) {
 	t.Parallel()
+	// The children run shells, TypeScript and compilers: go test keeps this result by what this process reads.
+	_, _, _ = sums.Shells(), sums.TypeScript(), sums.Compilers()
 	paths, err := filepath.Glob(keptGlob)
 	if err != nil {
 		t.Fatal(err)

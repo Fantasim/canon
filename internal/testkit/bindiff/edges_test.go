@@ -21,13 +21,17 @@ func TestHostileEdges(t *testing.T) {
 			t.Errorf("no sample's set holds %s", name)
 		}
 	}
-	past := 0
+	if len(met["value.pastUpper"]) == 0 {
+		t.Error("no sample's set holds value.pastUpper")
+	}
+	var past []string
 	for name := range met {
-		if strings.HasSuffix(name, ".pastUpper") {
-			past++
+		if _, typ, ok := strings.Cut(name, "intRange.pastUpper."); ok && !strings.Contains(typ, ".") {
+			past = append(past, typ)
 		}
 	}
-	if past == 0 {
-		t.Errorf("no sample's set holds an integer past a bound: %v", slices.Sorted(maps.Keys(met)))
+	slices.Sort(past)
+	if want := []string{"Int32", "Int8", "UInt16", "UInt64", "UInt8"}; !slices.Equal(past, want) {
+		t.Errorf("integers past their type: %v, want %v; %v", past, want, slices.Sorted(maps.Keys(met)))
 	}
 }

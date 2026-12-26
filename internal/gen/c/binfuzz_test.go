@@ -2,9 +2,7 @@ package cgen_test
 
 import (
 	"bytes"
-	"context"
 	"flag"
-	"fmt"
 	"maps"
 	"os"
 	"os/exec"
@@ -20,6 +18,7 @@ import (
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/testkit/cc"
 	"github.com/fantasim/canonlang/internal/testkit/fixture"
+	"github.com/fantasim/canonlang/internal/testkit/libfuzz"
 	"github.com/fantasim/canonlang/internal/testkit/memo"
 )
 
@@ -32,11 +31,6 @@ const (
 	fuzzDriver = "binary/fuzz_driver.c"
 	// fuzzSanitize are the sanitizers, fuzzNoRecover what makes each report end the run.
 	fuzzSanitize, fuzzNoRecover = "address,undefined", "-fno-sanitize-recover=all"
-	// fuzzJobs is the default job count; fuzzTimeout (seconds) and fuzzRSS (MB) are libFuzzer's, fuzzMargin how long past its time it may take.
-	fuzzJobs, fuzzTimeout, fuzzRSS = 2, 10, 2048
-	fuzzMargin                     = 2 * time.Minute
-	// fuzzTail is how much of a worker log a failing run shows.
-	fuzzTail = 4096
 	// fuzzFloor is the share of a worker's mutated inputs that must be accepted: a fifth of the 0.352% one job accepted in 180 s on 2026-12-25 (5,284 of 1,501,294).
 	fuzzFloor = 0.0007
 	// fuzzDirPerm is the permission of the directories a run makes.
@@ -49,7 +43,7 @@ var (
 	// fuzzTime is how long make fuzz-c-reader fuzzes; empty skips the test.
 	fuzzTime = flag.String("binfuzz.libfuzz", "", "run TestCBinReaderLibFuzzer for this duration (a Go duration, as 10m)")
 	// fuzzWorkers is the -jobs and -workers count; the Makefile's judge expects as many logs.
-	fuzzWorkers = flag.Int("binfuzz.jobs", fuzzJobs, "the number of libFuzzer jobs and workers")
+	fuzzWorkers = flag.Int("binfuzz.jobs", libfuzz.Jobs, "the number of libFuzzer jobs and workers")
 	// fuzzDir is where the run keeps its seeds, corpus, artifacts and fuzz-<n>.log, for the Makefile's judge.
 	fuzzDir = flag.String("binfuzz.dir", "", "the directory TestCBinReaderLibFuzzer works in (default: a temporary one)")
 	// fuzzKeep is the kept corpus: the run's new units are merged into it when it ends.
@@ -171,7 +165,7 @@ func fuzzRun(t *testing.T, prog string, args ...string) string {
 	cmd := exec.Command(prog, args...)
 	cmd.Stdout, cmd.Stderr = &out, &stderr
 	if err := cmd.Run(); err != nil {
-		t.Fatalf("%v\n%s", err, tail(stderr.Bytes()))
+		t.Fatalf("%v\n%s", err, libfuzz.Tail(stderr.Bytes()))
 	}
 	return out.String()
 }
@@ -192,9 +186,6 @@ func fuzzReadsSeeds(t *testing.T, prog string) {
 	}
 	t.Logf("%d seeds", len(paths))
 }
-
-// tail is the end of a report.
-func tail(b []byte) []byte { return b[max(0, len(b)-fuzzTail):] }
 
 // writeSeeds writes each of seeds as a file of dir, and gives their paths.
 func writeSeeds(t *testing.T, dir string, seeds [][]byte) []string {
@@ -251,18 +242,16 @@ func TestCBinReaderLibFuzzer(t *testing.T) {
 		maxLen = max(maxLen, len(s))
 	}
 	maxLen = (maxLen + fuzzRound - 1) / fuzzRound * fuzzRound
-	writeSeeds(t, filepath.Join(work, "seeds"), seeds)
-	if err := os.MkdirAll(filepath.Join(work, "corpus"), fuzzDirPerm); err != nil {
+	f := libfuzz.Run{Bin: bin, Work: work, MaxLen: maxLen, Jobs: *fuzzWorkers, Total: total}
+	writeSeeds(t, f.Seeds(), seeds)
+	if err := os.MkdirAll(f.Corpus(), fuzzDirPerm); err != nil {
 		t.Fatal(err)
 	}
-	limits := []string{"-max_len=" + strconv.Itoa(maxLen), "-timeout=" + strconv.Itoa(fuzzTimeout), "-rss_limit_mb=" + strconv.Itoa(fuzzRSS)}
 	t.Logf("%d seeds, -max_len=%d", len(seeds), maxLen)
-	fuzzExec(t, bin, work, total+fuzzMargin, append(slices.Clone(limits), "-jobs="+strconv.Itoa(*fuzzWorkers), "-workers="+strconv.Itoa(*fuzzWorkers),
-		"-max_total_time="+strconv.Itoa(int(total.Seconds())), "-print_final_stats=1", "-artifact_prefix="+work+string(filepath.Separator),
-		filepath.Join(work, "corpus"), filepath.Join(work, "seeds")))
+	f.Fuzz(t)
 	fuzzCounted(t, work)
 	if *fuzzKeep != "" {
-		fuzzMerge(t, bin, work, limits)
+		fuzzMerge(t, f)
 	}
 }
 
@@ -303,14 +292,18 @@ func fuzzCounted(t *testing.T, work string) {
 }
 
 // fuzzMerge merges the run's corpus into the kept one; a merge that does not write as many files as it reports fails.
-func fuzzMerge(t *testing.T, bin, work string, limits []string) {
+func fuzzMerge(t *testing.T, f libfuzz.Run) {
 	t.Helper()
 	if err := os.MkdirAll(*fuzzKeep, fuzzDirPerm); err != nil {
 		t.Fatal(err)
 	}
 	before := fuzzKept(t)
-	out := fuzzExec(t, bin, work, fuzzMargin, append(limits, "-merge=1", *fuzzKeep, filepath.Join(work, "corpus")))
-	m := fuzzMergedLine.FindStringSubmatch(out)
+	out, err := f.Merge(*fuzzKeep, libfuzz.Margin)
+	t.Logf("%s", out)
+	if err != nil {
+		t.Fatal(f.Failure(err))
+	}
+	m := fuzzMergedLine.FindStringSubmatch(string(out))
 	if m == nil {
 		t.Fatal("the merge does not say how many files are new")
 	}
@@ -330,26 +323,4 @@ func fuzzKept(t *testing.T) int {
 		t.Fatal(err)
 	}
 	return len(entries)
-}
-
-// fuzzExec runs libFuzzer in work, killed past limit, and fails t with its output and the end of each worker log.
-func fuzzExec(t *testing.T, bin, work string, limit time.Duration, args []string) string {
-	t.Helper()
-	ctx, cancel := context.WithTimeout(context.Background(), limit)
-	defer cancel()
-	cmd := exec.CommandContext(ctx, bin, args...)
-	cmd.Dir, cmd.WaitDelay = work, fuzzMargin
-	out, err := cmd.CombinedOutput()
-	t.Logf("%s", out)
-	if err == nil {
-		return string(out)
-	}
-	logs, _ := filepath.Glob(filepath.Join(work, "fuzz-*.log"))
-	var tails strings.Builder
-	for _, path := range logs {
-		b, _ := os.ReadFile(path)
-		fmt.Fprintf(&tails, "--- %s\n%s\n", filepath.Base(path), tail(b))
-	}
-	t.Fatalf("libFuzzer: %v\n%s", err, tails.String())
-	return ""
 }

@@ -21,6 +21,7 @@ const (
 	reportedFiles  = 3
 	clipAt         = 400
 	nameFmt        = "%s %s %s"
+	noBinFmt       = "no emit bin writes %v: no file of one is read"
 )
 
 // driven is a file a driver reads: its name, the value it is a file of, its bytes and the verdict the reader must give it.
@@ -66,7 +67,11 @@ func (b *binBuilt) bytesOf(t *testing.T, r verdictRec, bv binValue) []byte {
 func (b *binBuilt) corpus(t *testing.T, x *binExe, recs []verdictRec) []driven {
 	t.Helper()
 	var out []driven
-	for _, v := range x.values(t) {
+	values := x.values(t)
+	if names := b.unwritten(x.p.Name, values); len(names) != 0 {
+		t.Logf(noBinFmt, names)
+	}
+	for _, v := range values {
 		bv, ok := b.valueOf(x.p.Name, v.Name)
 		if !ok && b.dir != "" {
 			t.Fatalf("%s.%s: the emit selects it and no emit bin writes it", x.p.Name, v.Name)
@@ -100,6 +105,26 @@ func (b *binBuilt) corpus(t *testing.T, x *binExe, recs []verdictRec) []driven {
 		}
 	}
 	return out
+}
+
+// unwritten are the values of package pkg that no emit bin of b writes, as `<package>.<value>`: a project without a verdicts.txt may hold such, and no file of one is read.
+func (b *binBuilt) unwritten(pkg string, values []*ir.Value) []string {
+	var out []string
+	for _, v := range values {
+		if _, ok := b.valueOf(pkg, v.Name); !ok {
+			out = append(out, fmt.Sprintf(valueFmt, pkg, v.Name))
+		}
+	}
+	return out
+}
+
+// CONFORMANCE.md §9: a value a reader selects and no emit bin writes is named.
+func TestUnwrittenValuesAreNamed(t *testing.T) {
+	b := &binBuilt{values: []binValue{{p: &ir.Package{Name: "a"}, v: &ir.Value{Name: "written"}}}}
+	got := b.unwritten("a", []*ir.Value{{Name: "written"}, {Name: "left"}})
+	if !slices.Equal(got, []string{"a.left"}) {
+		t.Errorf("unwritten %v", got)
+	}
 }
 
 // judged is file, a file of bv named name, with the verdict binwire.Verdict gives it in x's mode.

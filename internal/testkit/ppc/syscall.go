@@ -19,7 +19,11 @@ var calls = map[uint32]func(m *machine){
 	sysBrk:   callBrk,
 }
 
-func systemCall(m *machine, _ instruction) {
+func systemCall(m *machine, in instruction) {
+	if uint32(in) != scWord {
+		m.unknown(in, nameReserved)
+		return
+	}
 	call, ok := calls[m.r[sysNumReg]]
 	if !ok {
 		m.fail(fmt.Errorf("%w system call %d", errUnknown, m.r[sysNumReg]))
