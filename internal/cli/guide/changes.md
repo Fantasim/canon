@@ -243,6 +243,14 @@ C reads binary data files: `emit c { mode: data }` (`canon guide c`, "Data files
   together.
 - `canon rename` removes a positional wire name equal to the new name's default only on a field a
   data or load output reaches; on any other field it stays.
+- `canon edit` and `canon rename` refuse a new key that a word already written would then name
+  instead of the value it names now (`would change what another name refers to`): choose another key,
+  or write that word qualified first. A rename no longer touches a word reported ambiguous (`E2101`).
+- An edit or a rename no longer writes a reference as a string that is also a literal of its union
+  (`ref items | "all"`): it writes the bare key, or is refused where a bare key cannot stand, as in a
+  JSON source. An edit whose `undo` would be refused for one of these two reasons is refused too.
+- An amendment of an entry that does not exist is `E1905` also where its value's type takes
+  arguments.
 
 ## What 0.5.2 changes
 
