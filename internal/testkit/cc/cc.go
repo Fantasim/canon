@@ -220,10 +220,18 @@ func compile(dir, compiler string, args ...string) (string, error) {
 // A failure, or any diagnostic printed, fails t.
 func Object(t *testing.T, dir string, row Row, src string, flags ...string) string {
 	t.Helper()
-	obj := src + objectSuffix
-	args := slices.Concat(row.Flags, flags, []string{compileOnly, outFlag, obj, src})
-	if out, err := compile(dir, row.Compiler, args...); err != nil || out != "" {
-		t.Fatalf(failedFmt, row.Name, args, err, out)
+	if err := CompileObject(dir, row, src, flags...); err != nil {
+		t.Fatal(err)
 	}
-	return filepath.Join(dir, obj)
+	return filepath.Join(dir, src+objectSuffix)
+}
+
+// CompileObject is Object for a goroutine that is not its test's own, which must not end the test: the failure, or
+// the diagnostics printed, are its error, an ErrBuild.
+func CompileObject(dir string, row Row, src string, flags ...string) error {
+	args := slices.Concat(row.Flags, flags, []string{compileOnly, outFlag, src + objectSuffix, src})
+	if out, err := compile(dir, row.Compiler, args...); err != nil || out != "" {
+		return fmt.Errorf("%w: "+failedFmt, ErrBuild, row.Name, args, err, out)
+	}
+	return nil
 }

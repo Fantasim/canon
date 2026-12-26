@@ -118,8 +118,8 @@ func (cb cBuild) drivers(t *testing.T, files map[string][]byte, sources map[stri
 	dir := workDir(t, "c")
 	writeFiles(t, dir, files)
 	all := slices.Compact(slices.Sorted(slices.Values(slices.Concat(slices.Collect(maps.Values(sources))...))))
-	each.Row(t, all, func(src string) string { return cb.name + " " + src }, func(t *testing.T, _ int, src string) {
-		cc.Object(t, dir, cb.row, filepath.FromSlash(src), cb.flags...)
+	each.All(t, all, func(src string) string { return cb.name + " " + src }, func(src string) error {
+		return cc.CompileObject(dir, cb.row, filepath.FromSlash(src), cb.flags...)
 	})
 	if t.Failed() {
 		t.FailNow()

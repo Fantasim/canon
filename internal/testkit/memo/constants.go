@@ -7,6 +7,9 @@ const (
 	built
 )
 
+// subtestSep parts a subtest's name from its test's.
+const subtestSep = "/"
+
 // The messages a later caller ends with: what was not built, then the test that ran the build.
 const (
 	skippedFormat = "%s: skipped, as in %s, whose log says why"

@@ -117,8 +117,8 @@ func (d *driven) build(t *testing.T, files map[string][]byte, sources map[string
 		_, err := os.Stat(filepath.Join(d.dir, src+".o"))
 		return err == nil
 	})
-	each.Row(t, all, func(src string) string { return d.name + " " + src }, func(t *testing.T, _ int, src string) {
-		cc.Object(t, d.dir, d.row, src, d.flags...)
+	each.All(t, all, func(src string) string { return d.name + " " + src }, func(src string) error {
+		return cc.CompileObject(d.dir, d.row, src, d.flags...)
 	})
 	if t.Failed() {
 		t.FailNow()

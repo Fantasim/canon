@@ -96,6 +96,30 @@ func TestMemoLaterCallerWaitsForTheFirstBuild(t *testing.T) {
 	}
 }
 
+// DECISIONS 718: a test is building from the start of its build to its end, however it ends, a build nested in it
+// included, and so are its subtests; no other test is.
+func TestBuilding(t *testing.T) {
+	var outer, inner Memo[int]
+	s := &stand{name: firstName}
+	check := func(name, want string) {
+		if what, ok := Building(name); what != want || ok != (want != "") {
+			t.Errorf("Building(%q) = %q, %t, want %q", name, what, ok, want)
+		}
+	}
+	inGoroutine(func() {
+		outer.Get(s, caseWhat, func() int {
+			inner.Get(s, "a part", func() int { return 0 })
+			check(firstName, caseWhat)
+			check(firstName+"/sub/below", caseWhat)
+			check(firstName+"Too", "")
+			check(laterName, "")
+			s.Fatalf(caseReason)
+			return 0
+		})
+	})
+	check(firstName, "")
+}
+
 // DECISIONS 718: Do, which keeps no value, builds once and ends a later caller as the first ended.
 func TestMemoDoRemembersItsEnd(t *testing.T) {
 	var m Memo[struct{}]
