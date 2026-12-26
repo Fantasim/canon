@@ -210,11 +210,11 @@ func statSources(t *testing.T) {
 // eachSource calls do with every Go file of the module.
 func eachSource(t *testing.T, do func(path string) error) {
 	t.Helper()
-	err := filepath.WalkDir(moduleRoot, func(p string, d os.DirEntry, err error) error {
+	err := walkModule(func(p string, d os.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
-		if d.IsDir() && p != moduleRoot && (strings.HasPrefix(d.Name(), ".") || d.Name() == "testdata" || isNestedModule(p)) {
+		if d.IsDir() && (strings.HasPrefix(d.Name(), ".") || d.Name() == "testdata" || isNestedModule(p)) {
 			return filepath.SkipDir
 		}
 		if d.IsDir() || !strings.HasSuffix(p, ".go") {

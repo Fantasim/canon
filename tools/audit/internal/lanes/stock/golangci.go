@@ -53,6 +53,7 @@ func runGolangci(ctx *lane.Context, deadline time.Duration) ([]finding.Finding, 
 		return nil, nil
 	}
 	issues, err := lintIssues(ctx, deadline, wanted, targets)
+	trimCaches(ctx.CacheBase, time.Now())
 	if err != nil {
 		return nil, &lane.Skip{What: skipGolangci, Reason: err.Error()}
 	}

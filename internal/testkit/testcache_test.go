@@ -148,11 +148,13 @@ func TestHarnessesReadSums(t *testing.T) {
 		{"../gen/cpp/reader_fuzz_test.go", "libFuzzerClang", "Compilers"},
 		{"../gen/cpp/reader_diff_test.go", "fuzzToolchain", "Compilers"},
 		{"cxx/libcxx_test.go", "TestShellQuote", "Shells"},
+		{"cxx/crash_linux_test.go", "TestTrapSkipsTheCrashHandler", "Compilers"},
 		{"benchkit/measure_linux_test.go", "TestMeasuredSignal", "Shells"},
 		{"benchkit/process_linux_test.go", "TestMeasuredCancelKillsTree", "Shells"},
 		{"benchkit/process_linux_test.go", "TestMeasuredCommandIsClean", "Shells"},
 		{"install_test.go", "TestMakeRefusesInjectedVersion", "Shells"},
 		{"fixture/make.go", "AskMake", "Shells"},
+		{"fmtcheck_test.go", "TestMakeFmtCheck", "Shells"},
 	} {
 		file, err := parser.ParseFile(token.NewFileSet(), tt.file, nil, parser.SkipObjectResolution)
 		if err != nil {

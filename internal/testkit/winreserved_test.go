@@ -37,7 +37,7 @@ func reservedName(base string) bool {
 
 // Windows reserved names: no path in the repository may have a component git cannot check out on Windows.
 func TestNoWindowsReservedPaths(t *testing.T) {
-	err := filepath.WalkDir(moduleRoot, func(path string, d fs.DirEntry, err error) error {
+	err := walkModule(func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}

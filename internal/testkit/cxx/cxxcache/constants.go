@@ -134,12 +134,13 @@ var languages = map[string]bool{"c": true, "c++": true}
 // sourceExts are the files a compile reads as source.
 var sourceExts = map[string]bool{".c": true, ".cc": true, ".cpp": true}
 
-// plainFlags are the exact arguments known to change nothing but the bytes a compile writes.
+// plainFlags are the exact arguments known to change nothing but the bytes a compile writes. -g is not one: its
+// output names the compile's directory, a test's own, so no result of it would be kept.
 var plainFlags = map[string]bool{
 	CompileOnly: true, assembly: true, SyntaxOnly: true, "-nostdlibinc": true, "-pthread": true,
 	"-O0": true, "-O1": true, "-O2": true, "-O3": true, "-Os": true, "-Ofast": true,
 	"-ffreestanding": true, "-fPIC": true, "-fno-pic": true, "-fdata-sections": true, "-ffunction-sections": true,
-	"-fno-common": true, "-fno-stack-protector": true, "-fno-exceptions": true, "-fno-omit-frame-pointer": true,
+	"-fno-common": true, "-fshort-enums": true, "-fno-stack-protector": true, "-fno-exceptions": true, "-fno-omit-frame-pointer": true,
 	"-ffast-math": true, "-ffinite-math-only": true, "-funsafe-math-optimizations": true, "-freciprocal-math": true,
 	"-fassociative-math": true, "-fno-signed-zeros": true, "-fno-trapping-math": true, "-fno-math-errno": true, "-frounding-math": true,
 	"-march=x86-64-v3": true, "-mgeneral-regs-only": true, "-msoft-float": true, "-mcpu=cortex-m4": true, "-mfpmath=387": true, "-mfpmath=sse": true,

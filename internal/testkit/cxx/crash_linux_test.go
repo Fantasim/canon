@@ -10,6 +10,7 @@ import (
 	"syscall"
 	"testing"
 
+	sums "github.com/fantasim/canonlang/internal/testkit/config"
 	"github.com/fantasim/canonlang/internal/testkit/cxx"
 )
 
@@ -30,6 +31,8 @@ func TestTrapSkipsTheCrashHandler(t *testing.T) {
 		trapQuietly(t, lim.Max)
 		return
 	}
+	// The children compile: go test keeps this result by what this process reads, run alone by -run too.
+	_ = sums.Compilers()
 	for _, soft := range []uint64{0, 1024, lim.Max} {
 		cmd := exec.Command(os.Args[0], "-test.run=^TestTrapSkipsTheCrashHandler$")
 		cmd.Env = append(os.Environ(), fmt.Sprint(coreLimit, "=", min(soft, lim.Max)))

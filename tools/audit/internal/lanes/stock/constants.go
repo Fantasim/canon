@@ -208,6 +208,9 @@ const (
 	// cacheHashBytes of root's sha256 name the per-repo cache dir.
 	cacheHashBytes = 8
 	cacheDirPerm   = 0o700
+	cacheFilePerm  = 0o600
+	// trimStampName, in cacheDirName, is made anew by each trim; its time says when the last was.
+	trimStampName = "trimmed"
 
 	// dirPrefix opens the "./dir" pattern golangci-lint targets are given in.
 	dirPrefix = "./"
@@ -223,12 +226,22 @@ const (
 // killing the process (runTool's ctx), not trusted to the --timeout flag alone.
 const lintDeadline = 10 * time.Minute
 
+// What trimCaches keeps, and how often it looks: Go's build cache's own figures.
+const (
+	cacheUnused    = 5 * hoursPerDay * time.Hour
+	cacheMarkEvery = time.Hour
+	trimEvery      = hoursPerDay * time.Hour
+	hoursPerDay    = 24
+)
+
 // toolWaitDelay bounds how long runTool waits for a killed tool's grandchildren (go list,
 // compilers) to release its output pipes before Wait gives up on them.
 const toolWaitDelay = 5 * time.Second
 
 var (
-	reCognitive       = regexp.MustCompile(`cognitive complexity (\d+)`)
+	reCognitive = regexp.MustCompile(`cognitive complexity (\d+)`)
+	// reCacheEntry is an entry of golangci-lint's cache, "<sha256>-a" or "-d"; its group is the subdirectory's name.
+	reCacheEntry      = regexp.MustCompile(`^([0-9a-f]{2})[0-9a-f]{62}-[ad]$`)
 	reUnreachableFunc = regexp.MustCompile(`^(.+\.go):(\d+):\d+: unreachable func: (.+)$`)
 )
 

@@ -250,6 +250,24 @@ func TestMiss(t *testing.T) {
 	})
 }
 
+// -fshort-enums changes the bytes written and no other file: it is kept, and answers no compile without it.
+func TestHitShortEnums(t *testing.T) {
+	t.Parallel()
+	texts := map[string]string{mainFile: "enum E { A };\nint main() { return int(sizeof(E)); }\n", otherFile: "int other();\nint other() { return 0; }\n"}
+	each(t, func(t *testing.T, cc string) {
+		cache := t.TempDir()
+		for i, tt := range []struct {
+			flags      []string
+			runs, exit int
+		}{{nil, 1, 4}, {[]string{"-fshort-enums"}, 1, 1}, {[]string{"-fshort-enums"}, 0, 1}, {nil, 0, 4}} {
+			p := newProject(t, cc, texts, tt.flags...)
+			if n := ran(t, cache, p.cmd); n != tt.runs || p.exit(t) != tt.exit {
+				t.Errorf("compile %d ran %d times, want %d, and its program must exit %d", i, n, tt.runs, tt.exit)
+			}
+		}
+	})
+}
+
 // swap replaces the argument from of cmd.
 func swap(cmd *exec.Cmd, from, to string) { cmd.Args[slices.Index(cmd.Args, from)] = to }
 

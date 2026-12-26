@@ -140,7 +140,7 @@ func txtarCitations(src []byte) citations {
 // scanRepo lists, by file, what every test and golden of the repository cites.
 func scanRepo(t *testing.T) map[string]citations {
 	found := map[string]citations{}
-	err := filepath.WalkDir(moduleRoot, func(path string, d fs.DirEntry, err error) error {
+	err := walkModule(func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}

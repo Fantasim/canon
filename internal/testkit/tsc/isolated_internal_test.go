@@ -119,6 +119,31 @@ func TestClosedTreeCap(t *testing.T) {
 	}
 }
 
+// CODEGEN.md §9: a tree with a directory that cannot be read is not told closed: what it holds is not known.
+func TestClosedTreeUnreadable(t *testing.T) {
+	if os.Getuid() == 0 {
+		t.Skip("root reads every directory")
+	}
+	root := t.TempDir()
+	dir := filepath.Join(root, "sub")
+	if err := os.Mkdir(dir, dirPerm); err != nil {
+		t.Fatal(err)
+	}
+	if !closedTree(root) {
+		t.Error("an empty directory: not closed")
+	}
+	if err := os.Chmod(dir, 0); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(dir, dirPerm) })
+	if _, err := os.ReadDir(dir); err == nil {
+		t.Skip("this file system takes no mode")
+	}
+	if closedTree(root) {
+		t.Error("a directory it cannot read: closed")
+	}
+}
+
 // CODEGEN.md §9: a shared run reads the toolchain's files and modules under a job's root that name nothing outside it.
 func TestOwnFiles(t *testing.T) {
 	jobs := []*job{jobOf(t, one("one", "export const a = 1;\n"), false), jobOf(t, one("two", "export const a = 2;\n"), false)}

@@ -46,9 +46,10 @@ GOLDEN_V3    = $(shell v3=0; if [ "$$(go env GOARCH)" = amd64 ] && [ -r /proc/cp
 	    grep -m1 '^flags' /proc/cpuinfo | grep -qw "$$f" || v3=0; \
 	  done; fi; echo $$v3)
 # Hand-written Go files: everything but goldens, generated files, fixtures and testdata.
-GO_FILES     = $(shell find . -name '*.go' -not -path './examples/*/expected/*' \
+# A command, not a list in a make variable: the names are past the 128 KiB one argument of a recipe's shell may hold.
+GO_FIND      = find . -name '*.go' -not -path './examples/*/expected/*' \
                  -not -path './examples/_fixtures/*' -not -path '*/testdata/*' \
-                 -not -path './.claude/*' -not -name '*.gen.go')
+                 -not -path './.claude/*' -not -name '*.gen.go'
 
 .PHONY: check fmt-check vet test stress-short goldens-vet $(GOLDEN_VETS) goldens-check diag-check vm-check audit-self audit-check audit audit-tighten scope
 
@@ -94,7 +95,9 @@ TYPESCRIPT_SUM = $(shell p=$$(command -v node) && cksum "$$p"; d="$(TSC_TOOLS)";
 
 fmt-check:
 	@echo "== fmt-check $$(date -u +%FT%TZ)"
-	@out="$$(gofmt -l $(GO_FILES))"; if [ -n "$$out" ]; then echo "gofmt -l: not formatted:"; echo "$$out"; exit 1; fi
+	@files="$$($(GO_FIND))" || exit 1; [ -n "$$files" ] || { echo "fmt-check: no Go file found"; exit 1; }; \
+	out="$$(printf '%s\n' "$$files" | tr '\n' '\0' | xargs -0 gofmt -l)" || { echo "$$out"; exit 1; }; \
+	if [ -n "$$out" ]; then echo "gofmt -l: not formatted:"; echo "$$out"; exit 1; fi
 
 vet:
 	@echo "== vet $$(date -u +%FT%TZ)"
