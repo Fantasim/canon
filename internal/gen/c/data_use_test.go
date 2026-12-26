@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"maps"
 	"os/exec"
+	"path"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -117,8 +118,8 @@ func TestBinContextSize(t *testing.T) {
 func hostReads(files map[string][]byte) []string {
 	var out []string
 	for _, name := range slices.Sorted(maps.Keys(files)) {
-		reader := strings.HasSuffix(name, ".gen.c") && slices.Contains(readNames, filepath.Dir(name))
-		if !reader && !strings.HasPrefix(filepath.Base(name), binRuntime) {
+		reader := strings.HasSuffix(name, ".gen.c") && slices.Contains(readNames, path.Dir(name))
+		if !reader && !strings.HasPrefix(path.Base(name), binRuntime) {
 			continue
 		}
 		for _, f := range cc.ByteOrderFaults(name, string(files[name])) {
@@ -157,10 +158,10 @@ func TestCBinReadsNoFileByte(t *testing.T) {
 	b := dataProject(t)
 	read, planted := 0, 0
 	for _, name := range slices.Sorted(maps.Keys(b.c)) {
-		if !strings.Contains(filepath.Base(name), generatedMark) {
+		if !strings.Contains(path.Base(name), generatedMark) {
 			continue
 		}
-		header := string(b.c[filepath.Join(filepath.Dir(name), binRuntime+headerExt)])
+		header := string(b.c[path.Join(path.Dir(name), binRuntime+headerExt)])
 		if header == "" {
 			continue
 		}

@@ -263,11 +263,7 @@ var rePlaceholder = regexp.MustCompile(`\{([A-Za-z][A-Za-z0-9]*)\}`)
 // templatesIn is how many of canon_c_bin.c's templates b's executable holds.
 func templatesIn(t *testing.T, b binBuild) int {
 	t.Helper()
-	exe, err := b.exe()
-	if err != nil {
-		t.Fatal(err)
-	}
-	data, err := os.ReadFile(exe)
+	data, err := os.ReadFile(b.program(t))
 	if err != nil {
 		t.Fatal(err)
 	}

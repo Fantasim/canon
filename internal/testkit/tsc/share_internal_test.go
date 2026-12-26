@@ -42,10 +42,11 @@ var emitCases = []shareCase{
 		files: map[string]string{"p/a.ts": "import { o } from \"../o.js\";\nexport const a = o;\n", "o.ts": "export const o = 1;\n"}},
 }
 
-// jobOf writes c under a new directory and is its job, rooted at p; emit gives it an output directory.
+// jobOf writes c under a new directory, by its real path as resolve gives one, and is its job, rooted at p; emit gives it an
+// output directory.
 func jobOf(t *testing.T, c shareCase, emit bool) *job {
 	t.Helper()
-	dir := t.TempDir()
+	dir := realPath(t.TempDir())
 	j := &job{root: filepath.Join(dir, "p")}
 	if emit {
 		j.out = filepath.Join(dir, "js")

@@ -19,6 +19,7 @@ const (
 // A name directly under ".." is a hit when a file answers to it and never else; what stat cannot tell is an error, not a
 // name that is not there: a result kept for the one would hide the other.
 func TestFoundBeside(t *testing.T) {
+	linuxOnly(t)
 	top := t.TempDir()
 	searched, late := filepath.Join(top, "a"), filepath.Join(top, beside)
 	if err := os.Mkdir(searched, madeByTest); err != nil {
@@ -56,6 +57,7 @@ func TestFoundBeside(t *testing.T) {
 // entry of a directory a test lists an input of its result, and one above is the module's root sooner or later. What
 // appears there still changes the key, and a link to nothing still does not.
 func TestFoundAbove(t *testing.T) {
+	linuxOnly(t)
 	top := t.TempDir()
 	searched := filepath.Join(top, "a", "b")
 	if err := os.MkdirAll(searched, madeByTest); err != nil {
