@@ -95,6 +95,7 @@ var textRenames = []textRename{
 	{"an import of its source's file", "f1", map[string]string{"e/e.canon": "/// E.\npackage e\n\nimport d\nimport f { f1 }\n\n" + textCheck, "e/fr.canon": "check.cc \"Faux {d.pit(@x)}\"\n", "f/f.canon": textFar}},
 	{"an import's alias of its source's file", "g", map[string]string{"e/e.canon": "/// E.\npackage e\n\nimport d\nimport f as g\n\n" + textCheck, "e/fr.canon": "check.cc \"Faux {d.pit(@x)}\"\n", "f/f.canon": textFar}},
 	{"an import of another source file", "f1", map[string]string{"e/a.canon": "package e\n\nimport f { f1 }\n\nlet used: Int = f1.n\n", "e/e.canon": "/// E.\npackage e\n\nimport d\n\n" + textCheck, "e/fr.canon": "check.cc \"Faux {d.pit(@x)}\"\n", "f/f.canon": textFar}},
+	{"an import of a source file after it", "f1", map[string]string{"e/e.canon": "/// E.\npackage e\n\nimport d\n\n" + textCheck, "e/fr.canon": "check.cc \"Faux {d.pit(@x)}\"\n", "e/z.canon": "package e\n\nimport f { f1 }\n\nlet used: Int = f1.n\n", "f/f.canon": textFar}},
 	{"a view of an alias", "a", map[string]string{capturedD: textRecord + "type A = R\nview A {\n  title \"T {pit(@x)}\"\n}\n"}},
 	{"a view of an alias of an alias", "a", map[string]string{capturedD: textRecord + "type A = R\ntype B = A\nview B {\n  title \"T {pit(@x)}\"\n}\n"}},
 	{"a view of a case of an alias", "a", map[string]string{capturedD: textCase + "type A = V\nview A.box {\n  title \"T {pit(@x)}\"\n}\n"}},
