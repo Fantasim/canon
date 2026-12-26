@@ -105,7 +105,7 @@ fixes above change an output only where they apply.
 
 ## Release evidence
 
-- `make check` from nothing kept: {{b29}}. Fuzzing: 43 jobs, 93 million inputs, and the 13 that reach the editor's last changes
+- `make check` from nothing kept: 136 packages green, 53 minutes. Fuzzing: 43 jobs, 93 million inputs, and the 13 that reach the editor's last changes
   again, 15 million. Long random tests: formulas on three seeds, whole programs and the binary readers on four. Race checks:
   every package that works in parallel, at two, four and all threads.
 - The C reader against damaged files: 6.1 million inputs under the address and undefined-behaviour checkers, and every good and hostile file of the tests read alike by the Go, C++, C and
@@ -114,5 +114,6 @@ fixes above change an output only where they apply.
   none over its limits.
 - Speed of C, a table of 7,696 rows (1.1 MB), gcc 15 and clang 21: `Open` 4.1 to 4.3 ms, one row about 0.11 µs, every row 3.3 to
   3.9 ms. Opening and reading every row takes 0.90 to 0.98 of the generated C++'s time there, and 0.40 to 0.48 on the real
-  project's largest table. {{the editor against 0.5.2}}
+  project's largest table. Editing is as fast as in 0.5.2, on a project of 7,000 entries and on
+  the examples.
 - CI: {{}}.
