@@ -9499,7 +9499,9 @@ round 2", "PS1 review", "PS2 round 2"):
      changes, which is written with the base's value; an edit of a layer with another active one after it, which
      is judged in the full session alone; an `Undo` of several operations, where a field equals its default at its own
      step and a later step gives back a value that default reads (`n: Int = k.f`: `n` is left out while `k` is still
-     the new entry, then `k` goes back to an entry a layer amends). There the edited view can show another value than the op gave or, for a
+     the new entry, then `k` goes back to an entry a layer amends); an applied record set to its default from above
+     it (`Set` of the record that holds it) where a layer changes its argument and not that default, which is refused
+     (`E3802`) or, behind a ref, written with one field too many: no value is lost there. Elsewhere the edited view can show another value than the op gave or, for a
      materialized sibling, than it showed before. The law for v0.6 (its editor unit): after the check an edit
      runs anyway (E17), each value an op gave is read back from the session's view and from the edit layer's own.
      One that reads otherwise, no layer's line giving it, is written and the edit done again; one that still does,
