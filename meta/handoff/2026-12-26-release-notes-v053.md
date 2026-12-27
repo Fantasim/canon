@@ -9,7 +9,11 @@
 Verify with `checksums.txt` (`sha256sum -c checksums.txt`). On Linux and macOS, `tools/install.sh` installs or updates canon.
 
 ```
-{{checksums.txt}}
+1f2120507f61cf144a2e80b6f2a0b124d102b2c60470548e5c9dee7c527752dd  canon_0.5.3_darwin_amd64.tar.gz
+34a14fe336c497d331877cc25bc0a4afd70d9bb232906a1af1573927bc797ea3  canon_0.5.3_darwin_arm64.tar.gz
+934de36d2421acf1ec33335a75adccb88b6015e74379cfedf468d320ffd2f939  canon_0.5.3_linux_amd64.tar.gz
+387db93ccb2a5a2e192a8f9f6fb8ea73a4ae930ed1b0e8cfaf82752d75177146  canon_0.5.3_linux_arm64.tar.gz
+897b9661baf59271b150fd3e7efaa2b1c2577e6b098fb56b422cab9ead98736d  canon_0.5.3_windows_amd64.zip
 ```
 
 ## What is new: C reads binary data files

@@ -2,10 +2,15 @@
 
 Moved out of [state.md](state.md) on 2026-11-02 to keep it under its 80-line cap. Newest facts live in state.md and the reply of each release in [handoff/README.md](handoff/README.md).
 
+## v0.5.2 (2026-12-22)
+
+`emit c`, modes `baked` and `types`, DECISIONS 721-768 ([ADR-0030](decisions/0030-v052-c-baked.md), [reply](handoff/2026-12-22-canon-reply-v052.md), [notes](handoff/2026-12-22-release-notes-v052.md),
+[log](decisions/log-2026-12-21.md), [owed](owed-v052.md)). Tag `8d12cebd7`, published 2026-12-22 through the release workflow. Superseded by v0.5.3 (2026-12-27), which is in [state.md](state.md).
+
 ## v0.5.1 (2026-12-21)
 
 `emit bash` and `emit env`, DECISIONS 705-720 ([ADR-0029](decisions/0029-v051-bash-env.md), [reply](handoff/2026-12-21-canon-reply-v051.md), [notes](handoff/2026-12-21-release-notes-v051.md),
-[log](decisions/log-2026-12-19.md)). Tag `a7315624`, published 2026-12-21 through the release workflow. Superseded by v0.5.2 (2026-12-22), which is in [state.md](state.md).
+[log](decisions/log-2026-12-19.md)). Tag `a7315624`, published 2026-12-21 through the release workflow. Superseded by v0.5.2 (2026-12-22).
 
 ## v0.5.0 (2026-12-18)
 
