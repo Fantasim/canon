@@ -1,7 +1,5 @@
 # canon 0.5.3, `emit c { mode: data }`
 
-<!-- DRAFT, 2026-12-26, before the release run. Every {{…}} is filled from that run's own logs, never from memory. -->
-
 ## Downloads and checksums
 
 - Linux: `canon_0.5.3_linux_amd64.tar.gz`, `canon_0.5.3_linux_arm64.tar.gz`
@@ -116,4 +114,4 @@ fixes above change an output only where they apply.
   3.9 ms. Opening and reading every row takes 0.90 to 0.98 of the generated C++'s time there, and 0.40 to 0.48 on the real
   project's largest table. Editing is as fast as in 0.5.2, on a project of 7,000 entries and on
   the examples.
-- CI: {{}}.
+- CI: green on Linux with the race checks, macOS, Windows, and TypeScript on two Node versions.
